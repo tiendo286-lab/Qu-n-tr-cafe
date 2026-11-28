@@ -76,6 +76,47 @@ export default async ({ sleep, out }) => {
       const C = await rpc('app_cv_get', { p_id: id }); const rowsA = (C.rows || C.absent || []);
       ok(nghi().length === 1 && names(nghi()) === offCode, `10. sau Lưu phân loại khung vẫn đúng 1 người nghỉ ${offCode} (${names(nghi())}; máy chủ: ${JSON.stringify(rowsA).slice(0, 80)})`); }
     wide('10. thẻ Phần việc sau khi sửa');
+    // ---- Phần B (tệp 206, anh Tiến chốt 29/11): ca ĐANG CHỜ KẾ TOÁN — sửa người làm hai lần, lần sau không được đè lần trước ----
+    window.__KT_XONG = false;
+    const o2 = ov.find((x) => x.branch_id === ov[0].branch_id && x.shift !== ov[0].shift);
+    if (!o2) bad.push('B. không có ca thứ hai trong ngày ở cơ sở thử');
+    else {
+      const idB = await rpc('app_ca_open', { p_branch: o2.branch_id, p_date: day, p_shift: o2.shift });
+      const RB = await rpc('app_ca_get', { p_id: idB });
+      let sB = (RB.staff || []).map((s, i, arr) => { const off = i === arr.length - 1; return { ...s, worked: !off, time_in: off ? null : '12:30', time_out: off ? null : '17:30', absent_reason: off ? 'Nghỉ' : null }; });
+      if (sB.length < 2) { const more = emps.filter((e) => !e.pay_cash && !sB.some((s) => s.employee_id === e.id)).slice(0, 2 - sB.length); sB = [...more.map((e) => ({ employee_id: e.id, source: 'lich', worked: true, time_in: '12:30', time_out: '17:30' })), ...sB]; if (!sB.some((s) => !s.worked)) { sB[sB.length - 1] = { ...sB[sB.length - 1], worked: false, time_in: null, time_out: null, absent_reason: 'Nghỉ' }; } }
+      await rpc('app_ca_save', { p_id: idB, p: { rev_end: day + ' 17:30', total_revenue: 2000000, pos_cash: 1200000, pos_transfer: 800000, reported_transfer: 800000, cash_counted: 2200000, opening_cash: 1000000, ipos_opening: 1000000, cups: 80, pos_debt: 0, pos_diff: 0,
+        moves: [], staff: sB, handover: [], goods: [], debts: [] } });
+      await rpc('app_ca_photo_add', { p_id: idB, p_path: 'r' + idB + '/ipos.jpg', p_kind: 'ipos' });
+      for (const k of ['tien', 'nhan_su']) await rpc('app_ca_part_claim', { p_id: idB, p_part: k, p_force: false });
+      for (const k of ['tien', 'nhan_su']) await rpc('app_ca_part_done', { p_id: idB, p_part: k, p_on: true, p_as_staff: true });
+      let choKT = ''; try { await rpc('app_ca_recon', { p_id: idB }); } catch (e) { choKT = e.message || String(e); }
+      ok(/chờ kế toán/i.test(choKT), `B1. ca thử đúng là đang chờ kế toán — không đọc được bản đối soát (${choKT.slice(0, 60) || 'ĐỌC ĐƯỢC'})`);
+      location.hash = '#/__tam'; await sleep(200); location.hash = '#/ca/doi-soat?id=' + idB;
+      await wait('#dsm-cv .cv-a', 200); await sleep(900);
+      const L0 = (await rpc('app_ca_get', { p_id: idB })).staff || [];
+      const iA = L0.findIndex((s) => !(s.worked === true || s.worked === 1)); const idA = L0[iA].employee_id;
+      const iB = L0.findIndex((s) => (s.worked === true || s.worked === 1) && (s.source || 'lich') === 'lich'); const idB2 = L0[iB].employee_id;
+      const offRow = (i) => /nghỉ/i.test(txt($(`[data-dsmst="${i}"]`)?.closest('.dsm-st')));
+      ok(offRow(iA) && !offRow(iB), 'B2. lúc mở: danh sách phía trên ghi người A nghỉ, người B có làm');
+      // lần 1: A → Có làm
+      $(`[data-dsmst="${iA}"]`).click(); await wait('dialog[open] form [name=worked]'); await sleep(300);
+      { const d = dlg(); const f = d.querySelector('form'); f.worked.value = '1'; f.worked.dispatchEvent(new Event('change', { bubbles: true })); f.elements.in.value = '12:30'; f.elements.out.value = '17:30'; f.reason.value = 'Thử lần 1';
+        const e = await submit(d); ok(!e, `B3. lần 1 — đổi người A thành Có làm: lưu được (${e || 'không lỗi'})`); }
+      await until(() => !offRow(iA), 60); await sleep(500);
+      ok(!offRow(iA), 'B4. sau lần 1, danh sách phía trên ĐỔI THEO: người A không còn ghi nghỉ (trước tệp 206 vẫn ghi nghỉ)');
+      ok(nghi().length === 0, `B4. khung Nghỉ & làm thay hết người nghỉ (${nghi().length})`);
+      // lần 2: B → Phát sinh nghỉ
+      $(`[data-dsmst="${iB}"]`).click(); await wait('dialog[open] form [name=worked]'); await sleep(300);
+      { const d = dlg(); const f = d.querySelector('form'); f.worked.value = '0'; f.worked.dispatchEvent(new Event('change', { bubbles: true })); f.absent.value = 'Ốm'; f.reason.value = 'Thử lần 2';
+        const e = await submit(d); ok(!e, `B5. lần 2 — đổi người B thành Phát sinh nghỉ: lưu được (${e || 'không lỗi'})`); }
+      await until(() => offRow(iB), 60); await sleep(500);
+      const W2 = await rpc('app_ca_recon_work', { p_id: idB }); const w = (eid) => (W2.staff || []).find((s) => s.employee_id === eid) || {};
+      ok(W2.has && w(idA).worked === true && w(idB2).worked === false, `B6. sau lần 2, bản quản lý đã sửa GIỮ lần sửa 1: A có làm (${w(idA).worked}), B nghỉ (${w(idB2).worked})`);
+      ok(!offRow(iA) && offRow(iB), 'B7. danh sách phía trên: A có làm, B nghỉ');
+      ok(nghi().length === 1 && String(nghi()[0].dataset.absent) === String(idB2), `B8. khung Nghỉ & làm thay chỉ còn người B nghỉ (${nghi().length}: ${names(nghi())})`);
+      wide('B8. thẻ Phần việc, ca chờ kế toán');
+    }
   } catch (e) { bad.push('LỖI: bài thử dừng giữa chừng — ' + (e.stack || e.message || e)); }
   out.push({ cv50: { ok: good, fail: bad } });
 };

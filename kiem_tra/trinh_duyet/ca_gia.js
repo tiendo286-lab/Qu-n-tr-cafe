@@ -505,6 +505,13 @@ export function makeCa(T, me) {
     },
     app_ca_reopen({ p_id }) { const r = rep(p_id); Object.assign(r, { status: 'dang_chot', recon_status: 'chua', completed_at: null, completed_by: null }); T.shift_report_checks = T.shift_report_checks.filter((c) => c.report_id !== p_id); delete RECON[p_id];
       SF.forEach((k) => { if (k.report_id === p_id && (k.status === 'chua_xu_ly' || k.auto_tru)) { k.status = 'huy'; k.auto_tru = false; } }); MONEY.forEach((it) => delete RES[p_id + '|' + it]); RLOG.push({ report_id: p_id, action: 'lam_lai', by: name(me.account_id), at: now() }); },
+    // tệp 206: chỉ đọc người làm theo bản đối soát, không đòi kế toán xong, không tạo bản đối soát
+    app_ca_recon_work({ p_id }) {
+      const r = rep(p_id); if (r.status !== 'hoan_thanh') throw new Error('Nhân viên chưa hoàn thành phiếu này nên chưa có bản đối soát.');
+      const d = RECON[p_id]; if (!d || !Array.isArray(d.staff)) return { has: false };
+      const employees = Object.fromEntries(d.staff.map((x) => { const e = T.employees.find((y) => y.id === x.employee_id) || {}; return [String(x.employee_id), { code: e.code, name: e.name, rank: e.rank, pay_cash: !!e.pay_cash }]; }));
+      return { has: true, staff: JSON.parse(JSON.stringify(d.staff)), employees };
+    },
     app_ca_recon({ p_id }) {
       const r = rep(p_id); if (r.status !== 'hoan_thanh') throw new Error('Nhân viên chưa hoàn thành phiếu này.');
       const kt = T.__ktState ? T.__ktState(p_id) : null;
