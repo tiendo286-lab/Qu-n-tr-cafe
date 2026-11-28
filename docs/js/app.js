@@ -44,10 +44,8 @@ const PAGES = {
   '/ca/phieu': 'phieu_ca',
   '/quan-ly/doi-soat': 'doi_soat',
   '/quan-ly/nghi-lam-thay': 'duyet_x2',   // chặng 6.2: duyệt nghỉ & làm thay (x2) nhiều ca
-  '/quan-ly/doi-soat/ca': 'doi_soat_ca',
   '/ca/doi-soat': 'doi_soat_moi',   // đợt 4 (anh Tiến 24/11 'đổi toàn bộ sang trang mới'): trang đối soát ca mới (3 trang Phần việc · Tiền · Hoàn thành) là trang chính
   '/ca/doi-soat-moi': 'doi_soat_moi',   // tên của trang mới ở đợt 1–3 — giữ cho đường dẫn đã lưu
-  '/ca/doi-soat-cu': 'doi_soat_ca',   // trang đối soát cũ (3 tab, thiết kế 22/11) — dự phòng, sẽ bỏ khi anh thấy ổn
   '/quan-ly/hop': 'cv_tat_ca', // đường dẫn cũ (thông báo cũ) → Công việc
   '/viec': 'cv_toi',
   '/cong-viec/phan-cong': 'cv_phan_cong',
@@ -364,6 +362,8 @@ export async function render() {
     if (path === '/quan-ly/khoan-am' || params.xem === 'khoan-am') o.loc = 'st:tl';
     return go('/quan-ly/so-thu-chi?' + new URLSearchParams(o).toString());
   }
+  // 29/11/2026 (anh Tiến: "xoá đối soát cũ"): trang đối soát cũ đã bỏ — mọi đường cũ (thông báo, dấu trang) sang trang đối soát ca #/ca/doi-soat?id=
+  if (path === '/ca/doi-soat-cu' || path === '/quan-ly/doi-soat/ca' || (path === '/ca/phieu' && String(params.__ds || '') === '1')) return go('/ca/doi-soat' + (params.id ? '?id=' + encodeURIComponent(params.id) : ''));
   if (path === '/cai-dat/nguoi-vay') return go('/quan-ly/cong-no');   // UI-29: mục Người vay đã bỏ từ bước 85 → Công nợ
   // bước 104: giao hàng kho tổng chuyển sang menu Hàng hoá (giữ link cũ trong thông báo)
   if (path === '/quan-ly/giao-hang') return go((params.nhan ? '/hang-hoa/nhan' : params.ds || params.xem || can('doi_soat') ? '/hang-hoa/doi-soat' : '/hang-hoa/nhan') + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));

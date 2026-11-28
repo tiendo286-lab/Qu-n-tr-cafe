@@ -70,9 +70,9 @@ export default async ({ sleep, out }) => {
       ok(!!hv && (hv[2]?.p_items || []).some((x) => /Máy xay số 2/.test(x.content || '')) && /Máy xay số 2/.test(viec()?.innerText || ''), 'thêm công việc bàn giao: lưu và hiện trong danh sách'); }
     else ok(false, 'hộp thêm công việc bàn giao có ô nội dung');
     ok(fits(), `trang ① không tràn ngang (${document.documentElement.clientWidth}/${document.documentElement.scrollWidth})`);
-    // 7. trang cũ dự phòng vẫn mở được, có nút sang trang mới
-    await go('#/ca/doi-soat-cu?id=182', '#ds-newpage');
-    ok(/#\/ca\/doi-soat\?id=182$/.test($('#ds-newpage')?.getAttribute('href') || ''), `trang cũ (dự phòng) có nút sang trang mới: ${$('#ds-newpage')?.getAttribute('href') || '-'}`);
+    // 7. (29/11) trang đối soát cũ đã bỏ: đường cũ tự sang trang mới
+    await go('#/ca/doi-soat-cu?id=182', '#dsm'); await sleep(300);
+    ok(/^#\/ca\/doi-soat\?id=182/.test(location.hash) && !!$('#dsm') && !$('#pc-form'), `đường cũ #/ca/doi-soat-cu tự sang trang mới (${location.hash.slice(0, 40)})`);
   } catch (e) { bad.push('LỖI ' + e.message); }
   out.push({ route: 'trang đối soát ca mới (đợt 4: độc lập)', title: `ĐẠT ${good.length} · LỖI ${bad.length} || ${[...bad.map((x) => 'LỖI ' + x), ...good.map((x) => 'ĐẠT ' + x)].join(' || ')}`, len: 0, errs: [...window.__ERR, ...bad] });
 };

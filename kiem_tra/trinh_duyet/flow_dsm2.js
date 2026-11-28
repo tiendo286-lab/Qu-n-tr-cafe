@@ -68,9 +68,9 @@ export default async ({ sleep, out }) => {
     await go('#/ca/doi-soat-moi?id=182&tab=tien', '#dsm');
     let msg = 'được'; try { await rpc('app_stc_ds_cash', { p_report: 182, p_mode: 'ca', p_counted: 1000000 }); } catch (e) { msg = e.message; }
     ok(msg === 'được', `ca đã xác nhận, ở trang mới sửa tiền mặt được: ${msg}`);
-    location.hash = '#/ca/doi-soat-cu?id=182&tab=tien'; await sleep(600);   // đợt 4: trang cũ ở đường dẫn dự phòng
+    location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-11'; await sleep(900);   // 29/11 trang đối soát cũ đã bỏ: luật cũ còn áp ở MỌI trang khác (vd Sổ thu chi)
     msg = 'được'; try { await rpc('app_stc_ds_cash', { p_report: 182, p_mode: 'ca', p_counted: 1000000 }); } catch (e) { msg = e.message; }
-    ok(/đã chốt tiền/.test(msg), `ca đã xác nhận, ở trang cũ vẫn chặn: ${msg}`);
+    ok(/đã chốt tiền/.test(msg), `ca đã xác nhận, ngoài trang đối soát ca (Sổ thu chi) vẫn chặn theo luật cũ: ${msg}`);
     // 6. không tràn ngang
     await go('#/ca/doi-soat-moi?id=182&tab=tien', '#dsm');
     ok(fits(), `trang Tiền (sửa được) không tràn ngang (${document.documentElement.clientWidth}/${document.documentElement.scrollWidth})`);

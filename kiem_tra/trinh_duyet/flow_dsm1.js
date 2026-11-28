@@ -23,10 +23,13 @@ export default async ({ sleep, out }) => {
       const { moneyLeftList, CHK_LABEL } = await import('../js/doi_soat_moi_tinh.js');
       // ca thử phần tiền chưa có người làm trong phiếu giả → gắn 2 người đang làm (hook sẵn có của máy chủ giả)
       try { await rpc('app__test_ca_staff', { p_id: 182, p_n: 2 }); } catch (_) { /* máy chủ giả cũ không có hook */ }
-      // 1. trang cũ có nút sang trang mới
-      await go('#/ca/doi-soat-cu?id=182', '#ds-newpage');   // đợt 4: trang cũ ở đường dẫn dự phòng
-      const np = $('#ds-newpage');
-      ok(!!np && /#\/ca\/doi-soat\?id=182$/.test(np.getAttribute('href') || ''), `trang cũ (dự phòng) có nút sang trang mới: ${np?.getAttribute('href') || '-'}`);
+      // 1. (29/11) trang đối soát cũ đã bỏ: 3 đường cũ đều tự sang trang mới
+      await go('#/ca/doi-soat-cu?id=182', '#dsm'); await sleep(300);
+      ok(/^#\/ca\/doi-soat\?id=182/.test(location.hash) && !!$('#dsm') && !$('#pc-form') && !$('.ds-ptabs'), `29/11 trang đối soát cũ đã bỏ: đường cũ #/ca/doi-soat-cu tự sang trang mới (${location.hash.slice(0, 40)})`);
+      await go('#/quan-ly/doi-soat/ca?id=182', '#dsm'); await sleep(300);
+      ok(/^#\/ca\/doi-soat\?id=182/.test(location.hash) && !!$('#dsm'), `đường cũ #/quan-ly/doi-soat/ca tự sang trang mới (${location.hash.slice(0, 40)})`);
+      await go('#/ca/phieu?id=182&__ds=1', '#dsm'); await sleep(300);
+      ok(/^#\/ca\/doi-soat\?id=182/.test(location.hash) && !!$('#dsm'), `đường cũ #/ca/phieu?..&__ds=1 tự sang trang mới (${location.hash.slice(0, 40)})`);
       // 2. trang mới: dòng bản xem thử, 3 trang, đường về trang cũ
       await go('#/ca/doi-soat-moi?id=182', '#dsm');
       ok(!!$('#dsm'), 'mở được trang mới ca 182');
