@@ -1169,3 +1169,8 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
   3. Ca **còn hàng kho tổng chưa đối soát** → bước ① có dòng nhắc + đường sang Hàng hoá › Đối soát; ca không có hàng thì không hiện.
 - Trang đối soát cũ: từ web 2026.11.28.3 không còn lối vào (bỏ dòng "Trang cũ (dự phòng)"). Mã trang cũ còn trong máy, sẽ gỡ sau (xem `BAN_GIAO.md`).
 - Bài thử: `flow_dsgate` (role `ql&noassign=1` = không được giao).
+- **29/11/2026 — bỏ hẳn trang đối soát cũ** (anh Tiến: "A làm luôn bây giờ"): 3 đường cũ `#/ca/doi-soat-cu`, `#/quan-ly/doi-soat/ca`, `#/ca/phieu?..&__ds=1` tự chuyển sang `#/ca/doi-soat?id=`; `#/ca/phieu` luôn là phiếu nhân viên. Em hỏi anh từng ý về chỗ trang cũ có mà trang mới không — **anh chọn A (giữ như trang mới, không thêm) cả 3:**
+  1. Chủ sửa thẳng một mục của ca đã Hoàn thành mà không Mở lại (trang cũ) → KHÔNG giữ. Ai cũng Mở lại → sửa → Hoàn thành.
+  2. Nút "Tạo phiếu chi" ngay ở dòng báo thiếu chuyển khoản (trang cũ, bước 54) → KHÔNG thêm. Dùng "+ Thêm khoản chi" ở sổ Chuyển khoản của ca, hoặc "Phiếu chi chuyển khoản" ở Sổ thu chi › Sổ chi › Chuyển khoản.
+  3. Nút "✓ Đã xem — tích hết N mục" mỗi bước phần tiền (trang cũ, chặng 6.3) → KHÔNG thêm. Quản lý tích từng mục.
+  Đừng đề nghị lại 3 thứ này trừ khi anh nêu.

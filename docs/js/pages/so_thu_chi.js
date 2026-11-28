@@ -1768,24 +1768,7 @@ function dsPage(D) { return html`<div id="stc-ds">${dsBody(D)}</div>`; }
 // tab ② = bước 1–5 (#stc-ds), tab ③ = bước 6 (#stc-done) kèm tóm tắt phần việc (workSum). Cùng mọi nút, hộp thoại, phép tính của 6 bước cũ.
 // workLeft: nhãn phần việc còn thiếu (khoá nút Hoàn thành, trừ "Chờ Chủ duyệt x2"). Trang ca nghe sự kiện 'stc-one-tab' để đổi tab.
 // Bước đang mở giữ qua các lần vẽ lại; đường dẫn đổi ca / b= / t= (như ds= + t= của tab cũ) thì mở lại theo b= (không có → bước đầu còn thiếu).
-export async function caMoney({ cn, thang, ds, b = null, t = '', workLeft = [], workSum = '' }) {
-  P = { tab: 'doi-soat', cn: String(cn), thang, pm: 'tm', cot: '', loc: '' };
-  ONE = { workLeft: workLeft || [] }; HOOK = null;
-  const key = String(ds) + '|one|' + (b || '') + '|' + (t || '');
-  if (key !== DS_PARAM) { DS_SEL = String(ds); DS_PARAM = key; DS_B = /^[1-6]$/.test(String(b || '')) ? Number(b) - 1 : null; DSB.stepFor = null; }
-  // không mở được / không có số liệu: vẫn ghi rõ khối tiền của ca nào (#stc-page.stc-one[data-ds]) để trang ca và bài thử vùng khoá nhận đúng ca
-  const msg = (m) => ({ html: str(html`<div id="stc-page" class="stc-one" data-ds="${ds}"><section class="ds-tpane" data-tab-pane="tien">${m}</section><section class="ds-tpane" data-tab-pane="xong">${raw(workSum)}${m}</section></div>`), mount() {} });
-  let D;
-  try { D = await load(String(cn), thang); } catch (e) { return msg(html`<div class="alert warn">Chưa mở được phần tiền của ca: ${e.message || e}</div>`); }
-  const a = dsInfo(D).all.find((x) => String(x.c.id) === String(ds));
-  if (!a) return msg(html`<section class="card stc-empty">Chưa có số liệu phần tiền của ca này (ca chưa có trong sổ tháng của cơ sở).</section>`);
-  const left = dsLeft(dsChecks(a.c, dsCtx(D, a.c)));
-  return {
-    html: str(html`${STYLE}<div id="stc-page" class="stc-one" data-ds="${ds}"><section class="ds-tpane" data-tab-pane="tien"><div id="stc-ds">${dsPanel(D, a)}</div></section>
-      <section class="ds-tpane" data-tab-pane="xong">${raw(workSum)}<div id="stc-done">${doneStep(D, a, left)}</div></section></div>`),
-    mount() { bindPage(D); },
-  };
-}
+// 29/11/2026: caMoney (khối tiền 6 bước của trang đối soát cũ) đã bỏ cùng trang cũ — trang đối soát ca dùng stcMoi / stcPart / stcBind bên dưới.
 
 // Trang đối soát ca mới (#/ca/doi-soat-moi, đợt 2 — máy chủ tệp 173, luật mới: sửa tự do tới khi Hoàn thành): dùng lại nguyên khối số máy Fabi /
 // nợ của ca / tiền mặt đếm (partA), các hộp thoại và bộ bắt sự kiện của khối tiền một ca. stcMoi nạp sổ tháng của ca (bỏ bộ nhớ đệm), bật chế độ

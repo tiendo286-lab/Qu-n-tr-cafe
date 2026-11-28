@@ -224,7 +224,7 @@ export async function render({ params }) {
   const catP = catalog().catch(() => null);
   // Đối soát ca: mở bản kiểm tra (app_ca_recon) TRƯỚC khi đọc phiếu — máy chủ tự đánh dấu mục tự động (Nhập hàng của ca không gắn hàng kho tổng…)
   // nên lần mở đầu đã thấy đúng (trước đây đọc phiếu trước, lần đầu còn hiện "Nhập hàng" đỏ). Lỗi (chưa gửi / chờ kế toán / không quyền) để phần dưới xử lý như cũ.
-  const PRE = String(params.__ds || '') === '1' ? await rpc('app_ca_recon', { p_id: id }).catch(() => null) : null;
+  const PRE = null;   // 29/11/2026: trang đối soát cũ đã bỏ (anh Tiến "xoá đối soát cũ") — #/ca/phieu luôn là phiếu nhân viên; đối soát làm ở #/ca/doi-soat?id= (doi_soat_moi.js)
   const R0 = await rpc('app_ca_get', { p_id: id });
   const done = R0.status === 'hoan_thanh';
   const canRc = !!R0.can_recon && done;
@@ -237,7 +237,7 @@ export async function render({ params }) {
     <span class="toolbar" style="gap:6px"><a class="btn sm secondary" href="#/ke-toan/fabi">Mở File ca Fabi</a><a class="btn sm secondary" href="#/ke-toan/chuyen-khoan">Mở Chuyển khoản thực nhận</a></span>
   </div>`;
   // Bước 35: bản đối soát chỉ mở ở trang riêng (nay #/ca/doi-soat?id=, 3 tab — thiết kế 22/11; #/quan-ly/doi-soat/ca vẫn mở được); #/ca/phieu luôn là phiếu nhân viên
-  const wantDs = String(params.__ds || '') === '1';
+  const wantDs = false;   // 29/11/2026: chế độ đối soát của trang này (isDs) đã TẮT HẲN — app.js chuyển mọi đường cũ sang trang mới; các nhánh isDs bên dưới là mã không còn chạy, sẽ cắt dần
   // Đối soát về Chốt ca (thiết kế 22/11): trạng thái Việc · Tiền của ca + ca chưa xong của cơ sở (tệp 164) → tab mở trước, "Ca tiếp theo chưa xong ›"
   const [DSR, CON] = wantDs && canRc ? await Promise.all([
     rpc('app_ca_ds_tuan', { p_branch: R0.branch_id, p_from: R0.work_date, p_to: R0.work_date }).then((rs) => (rs || []).find((x) => Number(x.id) === id) || null).catch(() => null),
@@ -852,8 +852,7 @@ export async function render({ params }) {
       return html`<button type="button" class="stc-sr ds-wgo" data-wgo="${i}"><i class="stc-mk ${lf.length ? '' : 'ok'}">${lf.length ? '!' : '✓'}</i><b>${t}</b><span class="pill ${lf.length ? 'warn' : 'ok'}">${lf.length ? 'Còn: ' + lf.map((x) => CHECK_LABEL[x]).join(', ') : '✓ Xong'}</span></button>`; })}</div>
       ${wLeft.includes('Chờ Chủ duyệt x2') ? html`<div class="st-meta">⏳ Nghỉ & làm thay: chờ Chủ duyệt x2.</div>` : ''}
       ${R0.recon_status === 'hoan_thanh' && NX ? html`<div class="toolbar"><a class="btn" href="#/ca/doi-soat?id=${NX.id}&tab=${NX.tab || 'viec'}">Ca tiếp theo chưa xong ›</a></div>` : ''}</div>` : '';
-  const MONEY = isDs ? await import('./so_thu_chi.js?v=2026.11.29.5').then((m) => m.caMoney({ cn: R0.branch_id, thang: String(R0.work_date || '').slice(0, 7), ds: R0.id, b: params.b || null, t: params.t || '', workLeft: wLeft, workSum: str(wSum) }))
-    .catch((e) => ({ html: str(html`<div class="alert warn">Chưa mở được phần tiền: ${e.message || e}</div>`), mount() {} })) : null;
+  const MONEY = null;   // 29/11/2026: khối tiền của trang đối soát cũ (caMoney) đã bỏ
   let moneyHtml = isDs ? String(MONEY?.html || '') : '';
   if (isDs && !moneyHtml.includes('data-tab-pane')) moneyHtml = `<section data-tab-pane="tien">${moneyHtml}</section><section data-tab-pane="xong">${moneyHtml}</section>`;
   if (isDs) moneyHtml = moneyHtml.replace('data-tab-pane="tien"', `data-tab-pane="tien"${tab0 === 'tien' ? '' : ' hidden'}`).replace('data-tab-pane="xong"', `data-tab-pane="xong"${tab0 === 'xong' ? '' : ' hidden'}`);
