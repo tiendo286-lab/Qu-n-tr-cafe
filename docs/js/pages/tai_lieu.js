@@ -4,8 +4,9 @@ import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js';
 import { rating } from '../danh_gia.js';
 import { rpc, selAll } from '../sb.js';
 import { dmy, dt } from '../tien.js';
-import { $, $$, html, norm, raw, showSaved } from '../ui.js';
-import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.11.29.12';
+import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js';
+import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.11.29.16';
+import { kySign, kyView } from '../ky_tay.js?v=2026.11.29.16';
 
 export const DEFAULT_PROCEDURE = 'Quy trình nhân viên order';
 export const procedureOf = (d) => d.procedure_title || DEFAULT_PROCEDURE;
@@ -88,6 +89,10 @@ export async function render({ params, me }) {
   const publishedHandbook = kind === 'noi_quy' ? docs.filter((d) => d.published_version > 0) : [];
   const handbookRead = publishedHandbook.filter((d) => d.read_version === d.published_version).length;
   const handbookProgress = publishedHandbook.length ? Math.round(handbookRead * 100 / publishedHandbook.length) : 0;
+  // tệp 207: ký cam kết trên web sau khi đọc đủ nội quy
+  const ckSigned = myCommit?.status === 'da_ky_nop';
+  const ckTotal = myCommit?.total ?? publishedHandbook.length, ckRead = myCommit?.read ?? handbookRead;
+  const ckFull = ckTotal > 0 && ckRead >= ckTotal;
   const handbookUpdated = publishedHandbook.map((d) => d.published_at).filter(Boolean).sort().at(-1) || null;
   const firstUnread = publishedHandbook.find((d) => d.read_version !== d.published_version) || publishedHandbook[0] || null;
   const activeIds = new Set((employees || []).filter((e) => e.status === 'Đang làm').map((e) => e.id));
@@ -140,10 +145,15 @@ export async function render({ params, me }) {
     <div id="saved-indicator" class="saved" role="status" hidden></div>
     ${me.employee_id ? html`<section class="card hb-progress" aria-label="Tiến độ đọc sổ tay"><div><strong>Tiến độ của tôi</strong><span>${handbookRead}/${publishedHandbook.length} nội quy</span></div><div class="hb-progress-track" aria-label="${handbookProgress}%"><i style="width:${handbookProgress}%"></i></div><b>${handbookProgress}%</b></section>` : ''}
     ${personalStatus}
-    ${myCommit ? html`${CK_CSS}<section class="card ck-mine" id="ck-mine"><strong>Bản cam kết của tôi</strong>
-      <span class="pill ${myCommit.status === 'da_ky_nop' ? 'ok' : 'warn'}">${CK_LABEL[myCommit.status] || 'Chưa ký'}</span>
-      ${myCommit.photo_path ? html`<button type="button" class="btn sm secondary" id="ck-mine-xem" data-path="${myCommit.photo_path}">Xem ảnh bản đã ký</button>`
-        : html`<span class="st-meta">${myCommit.status === 'da_ky_nop' ? 'Kế toán chưa lưu ảnh bản đã ký.' : 'Ký bản giấy và nộp cho Kế toán.'}</span>`}</section>` : ''}
+    ${myCommit ? html`${CK_CSS}<section class="card ck-mine" id="ck-mine"><strong>Cam kết thực hiện nội quy</strong>
+      <span class="pill ${ckSigned ? 'ok' : 'warn'}">${CK_LABEL[myCommit.status] || 'Chưa ký'}</span>
+      ${ckSigned ? (myCommit.via === 'web'
+          ? html`<span class="st-meta">Ký trên web · ${myCommit.signed_at || ''}</span><button type="button" class="btn sm secondary" id="ck-xem-ky">Xem bản đã ký</button>`
+          : html`<span class="st-meta">Ký bản giấy${myCommit.photo_path ? '' : ' · Kế toán chưa lưu ảnh bản đã ký.'}</span>`)
+        : html`<div class="ck-steps"><span class="${ckFull ? 'y' : ''}">${ckFull ? '✓' : '①'} Đọc đủ nội quy (${ckRead}/${ckTotal} bài)</span><span>② Ký cam kết</span></div>
+          <span class="st-meta">${ckFull ? 'Bạn đã đọc đủ. Ký để hoàn tất.' : 'Đọc đủ các bài rồi ký ở đây.'}${myCommit.due ? ' Hạn ' + dmy(String(myCommit.due).slice(0, 10)) + '.' : ''}</span>
+          <button type="button" class="btn" id="ck-ky" ${ckFull ? '' : 'disabled'}>Ký cam kết</button>`}
+      ${myCommit.photo_path ? html`<button type="button" class="btn sm secondary" id="ck-mine-xem" data-path="${myCommit.photo_path}">Xem ảnh bản đã ký</button>` : ''}</section>` : ''}
     ${unread ? html`<div class="alert warn">Bạn còn ${unread} nội quy chưa xác nhận đã đọc.</div>` : me.employee_id && publishedHandbook.length ? html`<div class="alert ok">Bạn đã đọc đủ bản nội quy hiện hành.</div>` : ''}
     ${tools}
     <div class="hb-reader ${companyOverview ? 'has-company' : ''}">
@@ -161,6 +171,14 @@ export async function render({ params, me }) {
       mountProcedure(root, { groupHome, focus, shown, noun: isProcedure && groupHome ? 'quy trình' : 'bài' });
       $('#hb-continue', root)?.addEventListener('click', () => openDoc(root, $('#hb-continue', root).dataset.doc, true));
       $('#ck-mine-xem', root)?.addEventListener('click', async (ev) => { try { await ckView(ev.currentTarget.dataset.path, 'Bản cam kết của tôi'); } catch (e) { showSaved(e.message, true); } });
+      $('#ck-ky', root)?.addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget; if (btn.disabled) return;
+        const sig = await kySign({ who: `${myCommit.code || me.code} – ${myCommit.name || me.name}`, docs: publishedHandbook.map((d) => ({ title: d.published_title || d.title, version: d.published_version })) });
+        if (!sig) return;
+        btn.disabled = true;
+        try { await rpc('app_tl_sign', { p_signature: sig }); flash('Đã ký cam kết.'); rerender(); } catch (e) { showSaved(e.message, true); btn.disabled = false; }
+      });
+      $('#ck-xem-ky', root)?.addEventListener('click', async () => { try { kyView(await rpc('app_tl_signed', { p_employee: me.employee_id })); } catch (e) { showSaved(e.message, true); } });
       $$('.read-btn', root).forEach((b) => b.addEventListener('click', async () => {
         try { await rpc('app_tl_read', { p_id: Number(b.dataset.id) }); rerender(); } catch (e) { showSaved(e.message, true); }
       }));

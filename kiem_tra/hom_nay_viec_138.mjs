@@ -47,9 +47,9 @@ const r2 = collectWork({ now, pc: null, training: null, ka: null, todo: null, to
 const it = (k) => r2.items.find((i) => i.key === k);
 ok(!r2.failed, 'chỉ có dữ liệu Việc hôm nay vẫn không báo lỗi');
 ok(it('nq')?.title === 'Đọc nội quy' && it('nq').sub === 'Đã đọc 2/6 bài' && it('nq').link === '/noi-quy?id=31' && it('nq').group === 'later', 'việc đọc nội quy gộp 1 dòng, mở bài chưa đọc');
-ok(it('ck')?.group === 'late' && /Đã ký, chưa nộp/.test(it('ck').sub), 'việc cam kết quá hạn, ghi trạng thái');
-ok(it('nqf:33:2')?.sub === '12 người chưa đọc bản 2' && it('nqf:33:2').link === '/theo-doi-noi-quy?loc=chua_doc', 'Kế toán nhắc đọc từng bài');
-ok(it('ckf')?.sub === '5 nhân viên chưa ký và nộp · 1 quá hạn' && it('ckf').group === 'soon', 'Kế toán theo dõi cam kết');
+ok(it('ck')?.group === 'late' && it('ck').sub === 'Đã đọc 2/6 bài · đọc đủ nội quy rồi ký trên web', 'việc cam kết quá hạn, ghi số bài đã đọc + ký trên web (tệp 207)');
+ok(it('nqf:33:2')?.sub === '12 người chưa đọc bản 2' && it('nqf:33:2').link === '/cam-ket?loc=chua_doc', 'Kế toán nhắc đọc từng bài');
+ok(it('ckf')?.sub === '5 nhân viên chưa ký · 1 quá hạn' && it('ckf').link === '/cam-ket' && it('ckf').group === 'soon', 'Kế toán theo dõi cam kết');
 ok(collectWork({ now, pc: null, training: null, ka: null, todo: null, today: null }, helpers).failed, 'mọi nguồn lỗi kể cả Việc hôm nay thì báo lỗi');
 ok(GROUP_LABEL.late === 'Quá hạn' && GROUP_LABEL.waiting === 'Đang chờ', 'nhãn nhóm');
 // bước 142: nhóm / nhãn / gộp / người làm / kiểm tra
