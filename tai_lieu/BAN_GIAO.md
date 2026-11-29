@@ -89,6 +89,11 @@ Cập nhật: 24/11/2026 21:50 (**chênh lệch hiện rõ xử lý thế nào**
 5. Bản rà soát toàn bộ việc 06→21/11 (không lưu git, chỉ trên máy anh Tiến): `tai_lieu/kiem_tra_app_lan_1/` — đọc `00_DOC_TRUOC.md`; phần kỹ thuật theo mã việc ở `phu_luc_cho_phien_AI.md`. **Trước khi hỏi anh "ý anh là gì / ở ca nào" về việc cũ, tìm trong `so_viec_theo_ngay/` ở đó.**
 
 
+## 29/11/2026 — ĐÁNH GIÁ NHÂN VIÊN: BỘ LỌC XẾP LOẠI + BỘ TIÊU CHÍ — ĐÃ LÊN WEB 2026.11.29.23, không đổi máy chủ (anh Tiến bảo "đưa lên web")
+- Anh chốt: lọc theo Xếp loại và Bộ tiêu chí (hai ô cạnh ô Cơ sở, giữ trên đường dẫn `xl=` / `bo=`); bấm ô số Xuất sắc … Yếu cũng lọc. Ô số tổng không đổi theo hai bộ lọc; người chỉ có gợi ý bộ tính là Chưa chọn bộ (hai điểm này em đề xuất, anh duyệt).
+- Bài thử `flow_dgloc` (27 ý; chu / ql; máy tính + điện thoại). Bài học: máy chủ giả trừ tối đa 5 điểm mỗi tiêu chí → muốn có người Tốt / Khá / Yếu phải trừ ở nhiều tiêu chí; `rpc` giả gọi sai tên hàm không báo lỗi.
+- Chưa xác nhận với anh: "tổng tiền phạt" ở đầu bảng điểm cộng theo người đang hiện (đã báo anh, anh chưa nói gì).
+
 ## 29/11/2026 00:30 — RÀ SOÁT TOÀN BỘ ĐỐI SOÁT CA TỪ 1/11 (chỉ đọc, sau các tệp 195–201, 204)
 - **Số ca (nhân viên đã gửi phiếu, từ 1/11): 335** — 201 đã đối soát xong · 98 quản lý đã Hoàn thành, chờ nghỉ / làm thay x2 (64 "chưa phân loại": ĐK 26, LL 27, HS 8, LHP 3; 34 "chờ Chủ duyệt": HS 26, LHP 7, ĐK 1, LL 1) · 1 đã Hoàn thành nhưng mất dấu Nhân sự vì sửa người làm 27/11 (HS Tối 13/11) · 22 chưa Hoàn thành · 13 chờ kế toán.
 - **Không còn trạng thái mâu thuẫn:** 0 ca đủ điều kiện mà chưa xong · 0 ca có dấu Hoàn thành mà thiếu kết quả tiền · 0 kết quả tiền không dấu / dấu không kết quả.
