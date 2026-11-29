@@ -1,4 +1,4 @@
-# Hàng hoá: nhận hàng giao bù + hàng thừa tách thành phiếu nhận không hoá đơn
+# Hàng hoá: giao bù · hàng thừa tách phiếu · lịch sử phiếu · bỏ ghép · quản lý xoá phiếu nhận nhầm
 
 Anh Tiến chốt trong buổi rà soát thao tác Hàng hoá 29/11/2026. Nhánh `giao-bu-hang-thua` (nối tiếp `sua-nhan-hang-4-loi`).
 
@@ -66,11 +66,39 @@ Anh Tiến chốt trong buổi rà soát thao tác Hàng hoá 29/11/2026. Nhánh
 - Lần nhận **không có phiếu xuất** ngay từ đầu: không đổi gì.
 - Tiền phải trả kho: phần thừa đi vào tổng qua phiếu xuất thật sau khi ghép (như mọi phiếu), không còn qua số gõ tay.
 
+## Phần 3 — Lịch sử trên từng phiếu giao (anh Tiến chốt 29/11: "thêm cả 3 mục")
+
+Vì sao: hiện phiếu chỉ giữ lần cuối (sửa lần hai ghi đè lần một); nhật ký hệ thống chỉ có dòng kiểu "id=12 lệch 1", không có số cũ → số mới, và bỏ sót nhiều thao tác (quản lý Sửa số / Bỏ, xoá ảnh, chụp lại hoá đơn giao, kế toán Hoàn tác).
+
+- Mỗi phiếu giao có khung **Lịch sử** (thu gọn, cuối trang phiếu ở Đối soát và ở Phiếu xuất › Xem): mỗi dòng = giờ · ai · làm gì · chi tiết (số cũ → số mới, lý do).
+- **Ghi đủ các thao tác:** nhân viên gửi báo nhận (lần 1 và các lần gửi lại — món nào đổi số, cũ → mới), thêm / xoá món ngoài phiếu, thêm / xoá ảnh, chụp / đổi hoá đơn giao hoặc ghi "không mang"; quản lý Đúng / Sửa số (cũ → mới + ghi chú) / Bỏ, Xác nhận xong, Mở lại; kế toán tải / tải lại phiếu xuất, ghép, bỏ ghép, tải hoá đơn bù, Đã giao bù / Đã có hoá đơn / Huỷ / Hoàn tác; nhận giao bù, xoá, xác nhận / bỏ xác nhận giao bù; tách hàng thừa (phiếu gốc và phiếu tách đều có dòng, trỏ sang nhau).
+- **Ai xem:** quản lý (doi_soat) và kế toán. Nhân viên không thấy khung này (em tự quyết — giống các trang khác: nhân viên chỉ thấy việc của mình).
+- Lịch sử ghi **từ ngày đưa lên**; phiếu cũ hiện dòng "Lịch sử ghi từ ngày …" + các mốc đã biết (ai nhận, ai xác nhận xong).
+- Ghi ở máy chủ, trong chính các hàm làm thao tác (không ghi từ web) — không thể làm mà không để lại dấu. Không ai sửa / xoá được dòng lịch sử. Phiếu bị xoá thì lịch sử mất theo, nhưng việc xoá (ai, lúc nào, lý do, tóm tắt phiếu) ghi vào nhật ký hệ thống.
+- Không ghi tiền vào lịch sử cho người không có quyền xem tiền hàng (theo luật `app__nh_money` đang dùng).
+
+## Phần 4 — Kế toán "Bỏ ghép" phiếu xuất ghép nhầm
+
+Vì sao: ghép nhầm phiếu xuất vào phiếu nhận không hoá đơn hiện không gỡ được — chỉ Chủ xoá cả phiếu, mất ảnh, nhân viên nhận lại từ đầu.
+
+- Nút **Bỏ ghép…** (kế toán, bắt buộc lý do) trên phiếu vốn là phiếu nhận không hoá đơn đã được ghép.
+- **Chặn khi:** tháng của phiếu đã chốt; kế toán đã xử lý món lệch của phiếu ở Kiểm soát (Hoàn tác trước); phiếu đã có lần nhận giao bù.
+- **Kết quả:** phiếu quay về "chưa có phiếu xuất", nằm lại ở khung Cần ghép; số đơn, tiền, giờ kho xuất gỡ ra (tệp phiếu xuất gỡ khỏi phiếu để tải / ghép lại cho đúng phiếu); món nhân viên đã nhận giữ nguyên số + ảnh; món chỉ có trên phiếu kho (nhân viên không nhận, số 0) bị gỡ; món lệch đang chờ ở Kiểm soát do lần ghép đó sinh ra bị gỡ; dấu đối soát của quản lý giữ nguyên. Tên / đơn vị món giữ theo bản sau ghép (em tự quyết — tên kho chuẩn hơn tên gõ tay).
+- Ghi vào Lịch sử của phiếu (ai, lúc nào, lý do, số đơn đã gỡ).
+
+## Phần 5 — Quản lý xoá phiếu "nhận chưa có phiếu xuất" tạo nhầm (mở thêm quyền xoá — anh đồng ý rõ 29/11)
+
+- Quản lý (doi_soat) xoá được phiếu **nhận không hoá đơn, chưa ghép phiếu xuất**; bắt buộc lý do. Chủ vẫn xoá được mọi phiếu như cũ. Nhân viên không xoá được.
+- **Không áp dụng cho:** phiếu đã ghép (dùng Bỏ ghép trước), phiếu tách từ hàng thừa (gỡ bằng Mở lại đối soát phiếu gốc), phiếu có phiếu xuất.
+- Xoá cả ảnh của phiếu. Nhật ký hệ thống ghi: ai, lúc nào, lý do, cơ sở, ngày nhận, danh sách món + số (vì lịch sử của phiếu mất theo phiếu).
+- Nút nằm ở trang phiếu trong Đối soát, có hộp xác nhận ghi rõ "xoá hẳn, không khôi phục được".
+
 ## Máy chủ (một tệp SQL mới, số lấy theo sổ tệp ngay trước khi chạy; chạy lại nhiều lần không sao)
 
 - Bảng mới cho lần nhận giao bù (ảnh + từng món: món nợ, phiếu gốc, số, người nhận, số / ghi chú / người / giờ xác nhận) — bật RLS, không cấp quyền; web chỉ qua hàm `app_gh_bu_*` (xem danh sách nợ, nhận, xoá, xác nhận, bỏ xác nhận). Kiểm tra quyền bằng `app_can`, so sánh có `coalesce`.
 - Cột mới: phiếu tách trỏ về phiếu gốc; dòng gốc ghi số đã tách + phiếu tách; món nợ ghi cách đóng.
 - Sửa `app__nh_followups` (bỏ sinh `hd_bs` cho lần giao có phiếu, thay bằng tách phiếu; phiếu tách thì giữ luật cũ), `app_gh_recon_reopen` (2 điều kiện chặn mới, xoá phiếu tách chưa ghép), `app__nh_json` (số lệch trừ phần đã tách; thêm phần giao bù + liên kết phiếu tách / phiếu gốc), `app_gh_inbox` (phiếu gốc có giao bù chờ xác nhận), `app_gh_control` / `app__gh_fu_json` (thông tin nhận bù), `app_gh_fu_resolve` (chặn ghép tay khi đã có lần nhận bù).
+- Phần 3–5: bảng lịch sử theo phiếu (bật RLS, không cấp quyền, chỉ thêm — không có hàm sửa / xoá); một hàm nội bộ ghi lịch sử, gọi từ mọi hàm thao tác của Hàng hoá (`app_gh_*`, `app_nh_check` / `app_nh_uncheck`, `app_nh_create` phần ghép, `app_nh_replace`, các hàm mới); hàm đọc lịch sử của một phiếu (doi_soat / ke_toan); hàm bỏ ghép (ke_toan); hàm quản lý xoá phiếu nhận không hoá đơn (doi_soat, điều kiện như Phần 5 — không nới `app_nh_delete` của Chủ).
 - Thứ tự: chạy SQL trên máy chủ **trước**, rồi mới đưa giao diện lên. Chạy thử trong khối tự hoàn tác trước khi chạy thật.
 
 ## Giao diện
@@ -81,6 +109,8 @@ Anh Tiến chốt trong buổi rà soát thao tác Hàng hoá 29/11/2026. Nhánh
 ## Kiểm tra
 
 - Bài SQL cục bộ (`kiem_tra/may_chu_cuc_bo`): nhận bù đủ / thiếu / quá số nợ bị chặn / xoá / xác nhận / bỏ xác nhận / mở lại bị chặn; tách hàng thừa (thừa trong phiếu, ngoài phiếu, cả hai), tiền tháng trước và sau ghép, mở lại trước / sau ghép, phiếu tách không tách tiếp.
+- Bài SQL cục bộ thêm: mỗi thao tác sinh đúng một dòng lịch sử có số cũ → mới; nhân viên không đọc được lịch sử; bỏ ghép (3 điều kiện chặn, phiếu về đúng trạng thái trước ghép, tiền tháng trở lại); quản lý xoá (chỉ đúng loại phiếu, thiếu lý do bị chặn, nhân viên bị chặn, nhật ký hệ thống có dòng xoá).
+- Bài trình duyệt thêm: `flow_ls` (khung Lịch sử sau chuỗi nhận → gửi lại → quản lý sửa số → xác nhận → mở lại; role nv không thấy khung), bỏ ghép và quản lý xoá trong `flow_thua` / bài Phiếu xuất.
 - Giả lập `nh_gia.js` theo đúng hàm máy chủ mới. Bài trình duyệt mới: `flow_gb` (nhân viên nhận bù → quản lý xác nhận → kế toán thấy; role nv / ql / chu), `flow_thua` (thừa → phiếu tách → khung Cần ghép). Chạy lại: `flow_gh4`, `flow_gh5`, `flow_hh104`, `flow_hh106` (bài này đang kiểm "Chờ hoá đơn bổ sung" → sửa theo luật mới, ghi rõ trong bàn giao), `flow_hh_c4`, `flow_hhnv`, `flow_ghs`, `flow_nhw`, `flow_px105`, `flow_vt106`, `flow_vt107` — máy tính + điện thoại.
 
 ## Để người làm tự quyết
