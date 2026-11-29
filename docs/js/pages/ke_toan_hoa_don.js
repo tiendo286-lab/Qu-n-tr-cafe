@@ -5,6 +5,7 @@ import { rpc, sb } from '../sb.js';
 import { compressImage, dmy, dt, fmt } from '../tien.js';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js';
 import { DOW } from './ke_toan_ck.js';
+import { historyBox, wireHistory } from '../hang_lich_su.js';
 import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js';
 
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
@@ -126,7 +127,7 @@ export async function render({ params, can }) {
 </div>
         ${locBar(L, KOF[tt], (o) => q(locQuery(o)))}</section>
       ${needMerge.length ? html`<section class="card px-need"><b>🔗 Cần ghép phiếu xuất (${needMerge.length})</b> <span class="st-meta">— nhân viên đã nhận hàng nhưng chưa có phiếu xuất trên web</span>
-        ${needMerge.map((d) => html`<div class="px-nrow" data-id="${d.id}"><b>${d.branch_code}</b><span class="grow">Nhận ${d.received_at ? `${dmy(String(d.received_at).slice(0, 10)).slice(0, 5)} ${String(d.received_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by}` : ''} · ${d.n_lines} món · ${d.deliv_path ? html`<span class="pill ok">📄 có ảnh HĐ giao</span>` : html`<span class="pill off">không có HĐ giao</span>`}</span>
+        ${needMerge.map((d) => html`<div class="px-nrow" data-id="${d.id}"><b>${d.branch_code}</b><span class="grow">Nhận ${d.received_at ? `${dmy(String(d.received_at).slice(0, 10)).slice(0, 5)} ${String(d.received_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by}` : ''} · ${d.n_lines} món · ${d.split_from_doc ? html`<span class="pill info px-split">hàng thừa tách từ phiếu ${d.split_from_doc}</span> ` : ''}${d.deliv_path ? html`<span class="pill ok">📄 có ảnh HĐ giao</span>` : html`<span class="pill off">không có HĐ giao</span>`}</span>
           <span class="px-act"><button type="button" class="btn sm secondary px-view">Xem</button>${kt ? html`<button type="button" class="btn sm px-merge">Ghép phiếu xuất ›</button>` : ''}${owner ? html`<button type="button" class="btn sm secondary danger px-del">Xóa</button>` : ''}</span></div>`)}</section>` : ''}
       <div id="px-list">${days.length ? days.map((day) => { const R = list.filter((d) => dateOf(d, L.kind) === day);
           return html`<div class="px-day" data-day="${day}"><div class="px-dh"><span>${L.kind === 'giao' ? '' : `${KINDS[L.kind]} `}${dname(day)} ${dmy(day).slice(0, 5)} · ${R.length} phiếu</span>${money ? html`<span>${fmt(R.reduce((t, d) => t + Number(d.total || 0), 0))}đ</span>` : ''}</div>
@@ -165,8 +166,20 @@ export async function render({ params, can }) {
       ${d.bu_path ? html`<a class="hd-file" target="_blank" rel="noopener" data-path="${d.bu_path}">📎 Hoá đơn bù: ${d.bu_name || 'tệp'}</a>` : ''}
       ${(d.files || []).map((f) => html`<a class="hd-file" target="_blank" rel="noopener" data-path="${f.path}">📊 File gốc: ${f.name}</a>`)}
       ${d.receive_note ? html`<div class="st-meta">Ghi chú nhận hàng: ${d.receive_note}</div>` : ''}
-      <div class="toolbar" style="gap:6px;flex-wrap:wrap">${d.state !== 'dang_chuyen' ? html`<a class="btn sm secondary" href="#/hang-hoa/doi-soat?${can('doi_soat') && !d.recon_at ? 'ds' : 'xem'}=${d.id}">Mở Đối soát ›</a>` : ''}<a class="btn sm secondary" href="#/hang-hoa/kiem-soat?cn=${d.branch_id}">Kiểm soát ›</a><button type="button" class="btn sm secondary" data-x>Đóng</button></div></div>`);
-    signLinks(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close()); $$('a[href^="#"]', dl).forEach((a) => a.addEventListener('click', () => dl.close()));
+      ${historyBox(d.id)}
+      <div class="toolbar" style="gap:6px;flex-wrap:wrap">${d.state !== 'dang_chuyen' ? html`<a class="btn sm secondary" href="#/hang-hoa/doi-soat?${can('doi_soat') && !d.recon_at ? 'ds' : 'xem'}=${d.id}">Mở Đối soát ›</a>` : ''}<a class="btn sm secondary" href="#/hang-hoa/kiem-soat?cn=${d.branch_id}">Kiểm soát ›</a>${kt && d.matched_at && d.doc_no ? html`<button type="button" class="btn sm secondary danger" id="px-unmatch">Bỏ ghép…</button>` : ''}<button type="button" class="btn sm secondary" data-x>Đóng</button></div>
+      <form id="px-unmatch-f" class="stack" style="gap:6px" hidden><div class="st-meta">Bỏ ghép phiếu xuất <b>${d.doc_no || ''}</b> khỏi lần nhận này: phiếu quay về "chưa có phiếu xuất" để ghép lại cho đúng. Món, số lượng và ảnh nhân viên đã nhận giữ nguyên; món chỉ có trên phiếu kho bị gỡ.</div>
+        <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: ghép nhầm phiếu của cơ sở khác"></label><div class="px-err"></div>
+        <div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" id="px-unmatch-x">Thôi</button><button class="btn sm danger" type="submit">Bỏ ghép</button></div></form></div>`);
+    // tệp 212: kế toán bỏ ghép phiếu xuất ghép nhầm
+    const uf = dl.querySelector('#px-unmatch-f');
+    dl.querySelector('#px-unmatch')?.addEventListener('click', () => { uf.hidden = false; uf.rs.focus(); });
+    dl.querySelector('#px-unmatch-x')?.addEventListener('click', () => { uf.hidden = true; });
+    uf?.addEventListener('submit', async (e) => { e.preventDefault(); const er = (m) => { uf.querySelector('.px-err').innerHTML = str(html`<div class="alert error">${m}</div>`); };
+      if (!uf.rs.value.trim()) { er('Ghi lý do bỏ ghép.'); return; }
+      try { const paths = await rpc('app_gh_unmatch', { p_id: d.id, p_reason: uf.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash(`Đã bỏ ghép phiếu ${d.doc_no} — lần nhận quay về "Cần ghép phiếu xuất".`); rerender(); }
+      catch (x) { er(x.message); } });
+    signLinks(dl); wireHistory(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close()); $$('a[href^="#"]', dl).forEach((a) => a.addEventListener('click', () => dl.close()));
   }
 
   // ---- tải nhiều file 1 lần: bảng xem trước → Lưu tất cả

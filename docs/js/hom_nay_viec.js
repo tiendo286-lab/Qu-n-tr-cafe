@@ -112,10 +112,10 @@ export function collectWork({ now, pc, training, ka, todo, today, more }, helper
   const end = (d) => (d ? d + ' 23:59:59' : null);
   if (today?.rules) {
     const r = today.rules;
-    add({ key: 'nq', title: 'Đọc nội quy', sub: `Đã đọc ${r.read}/${r.total} bài · không đọc đủ sẽ bị phạt`, due: end(r.due), link: '/noi-quy?id=' + r.first_unread, cat: 'ns', tag: 'Nội quy' });
+    add({ key: 'nq', title: 'Đọc nội quy', sub: `Đã đọc ${r.read}/${r.total} bài · không đọc đủ đúng hạn phạt 50.000đ`, due: end(r.due), link: '/noi-quy?id=' + r.first_unread, cat: 'ns', tag: 'Nội quy' });
   }
   if (today?.commit) {
-    add({ key: 'ck', title: 'Ký cam kết', sub: today.rules ? `Đã đọc ${today.rules.read}/${today.rules.total} bài · đọc đủ nội quy rồi ký trên web · quá hạn sẽ bị phạt` : 'Đã đọc đủ nội quy · bấm để ký trên web · quá hạn sẽ bị phạt', due: end(today.commit.due), link: '/noi-quy', cat: 'ns', tag: 'Cam kết' });
+    add({ key: 'ck', title: 'Ký cam kết', sub: today.rules ? `Đã đọc ${today.rules.read}/${today.rules.total} bài · đọc đủ nội quy rồi ký trên web · quá hạn phạt 50.000đ` : 'Đã đọc đủ nội quy · bấm để ký trên web · quá hạn phạt 50.000đ', due: end(today.commit.due), link: '/noi-quy', cat: 'ns', tag: 'Cam kết' });
   }
   for (const d of today?.follow?.rules || []) {
     add({ key: `nqf:${d.doc_id}:${d.version}`, title: 'Nhắc đọc nội quy: ' + d.title, sub: `${d.unread} người chưa đọc bản ${d.version}`,

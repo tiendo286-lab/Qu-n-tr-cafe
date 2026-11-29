@@ -5,10 +5,12 @@ import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy } from '../tien.js';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js';
-import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.11.29.19';
-import { kyView } from '../ky_tay.js?v=2026.11.29.19';
+import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.11.29.23';
+import { kyView } from '../ky_tay.js?v=2026.11.29.23';
 
 export const perm = ['ke_toan', 'quan_ly_nhan_vien'];
+const PHAT = '50.000đ';        // mức phạt anh Tiến chốt 29/11/2026 — web chỉ nhắc, không tự trừ tiền
+const MOC = '2026-12-11';      // hạn của người đang làm trước ngày lên web (29/11 + 12)
 const LOC = { chua_ky: 'Chưa ký', qua_han: 'Quá hạn', chua_doc: 'Chưa đọc đủ', da_ky: 'Đã ký', tat_ca: 'Tất cả' };
 
 export async function render({ params }) {
@@ -18,10 +20,17 @@ export async function render({ params }) {
   const title = new Map(D.docs.map((d) => [d.id, d.title]));
   const done = (r) => r.commit === 'da_ky_nop';
   const late = (r) => !done(r) && String(r.commit_due || '') < D.today;
+  // Hạn đọc nội quy (tệp 209): mỗi bài = mốc muộn nhất trong (hạn của bài, hạn 12 ngày của người đó); lấy bài đến hạn sớm nhất.
+  const docDue = new Map(D.docs.map((d) => [d.id, String(d.due || '')]));
+  const readDue = (r) => (r.unread.length && r.commit_due ? r.unread.map((id) => (docDue.get(id) > String(r.commit_due) ? docDue.get(id) : String(r.commit_due))).sort()[0] : '');
+  const lateRead = (r) => !!readDue(r) && readDue(r) < D.today;
+  const fine = (r) => late(r) || lateRead(r);   // quá hạn chưa ký hoặc quá hạn chưa đọc đủ → phạt (anh Tiến 29/11)
+  const fineWhy = (r) => [late(r) ? 'chưa ký' : '', lateRead(r) ? 'chưa đọc đủ nội quy' : ''].filter(Boolean).join(', ');
+  const docDueAll = (d) => (String(d.due || '') > MOC ? String(d.due) : MOC);
   const full = (r) => total > 0 && !r.unread.length;
-  const F = { chua_ky: (r) => !done(r), qua_han: late, chua_doc: (r) => r.unread.length > 0, da_ky: done, tat_ca: () => true };
+  const F = { chua_ky: (r) => !done(r), qua_han: fine, chua_doc: (r) => r.unread.length > 0, da_ky: done, tat_ca: () => true };
   const n = (k) => D.rows.filter(F[k]).length;
-  const rows = D.rows.filter(F[loc]).sort((a, b) => (late(b) - late(a)) || (done(a) - done(b))
+  const rows = D.rows.filter(F[loc]).sort((a, b) => (fine(b) - fine(a)) || (done(a) - done(b))
     || String(a.commit_due || '').localeCompare(String(b.commit_due || '')) || String(a.code).localeCompare(String(b.code)));
   const photo = (r) => html`<div class="ck-ph" data-path="${r.commit_photo || ''}">${r.commit_photo
     ? html`<span class="pill ok">Có ảnh bản giấy</span><button type="button" class="btn sm secondary ck-xem">Xem ảnh</button><button type="button" class="btn sm secondary ck-tai">Đổi ảnh</button><button type="button" class="btn sm secondary ck-xoa">Xoá ảnh</button>
@@ -41,7 +50,8 @@ export async function render({ params }) {
           : html`<button type="button" class="btn sm ckq-giay">Đã ký bản giấy</button>`}</div></div>
       ${done(r) && !r.unread.length ? '' : html`<div class="ckq-prog ${full(r) ? 'full' : ''}"><span>Đã đọc ${read}/${total} bài</span><div class="ckq-track"><i style="width:${total ? Math.round(read * 100 / total) : 0}%"></i></div></div>
         ${done(r) ? '' : html`<div class="ckq-steps"><span class="${full(r) ? 'y' : ''}">${full(r) ? '✓' : '○'} Đọc đủ nội quy</span><span>○ Ký cam kết${full(r) ? ' · đang chờ ký' : ''}</span></div>`}
-        ${r.unread.length ? html`<div class="st-meta ckq-u">Chưa đọc: ${r.unread.map((id) => title.get(id)).join(' · ')}</div>` : ''}`}
+        ${r.unread.length ? html`<div class="st-meta ckq-u">Chưa đọc: ${r.unread.map((id) => title.get(id)).join(' · ')}${readDue(r) ? html` · <span class="${lateRead(r) ? 'ckq-late' : ''}">hạn đọc ${dmy(readDue(r))}${lateRead(r) ? ' · quá hạn' : ''}</span>` : ''}</div>` : ''}`}
+      ${fine(r) ? html`<div class="ckq-fine"><b>Phạt ${PHAT}</b> · quá hạn ${fineWhy(r)}</div>` : ''}
       ${done(r) && r.commit_via === 'web' ? '' : photo(r)}
       <div class="ckq-ask" hidden><div>Đổi <b>${r.name}</b> về <b>Chưa ký</b>?${r.commit_via === 'web' ? ' Chữ ký trên web sẽ bị gỡ, người này phải ký lại.' : ''}</div>
         <div class="ckq-acts"><button type="button" class="btn sm ckq-yes">Đổi</button><button type="button" class="btn sm secondary ckq-no">Không đổi</button></div></div>
@@ -64,17 +74,18 @@ export async function render({ params }) {
         .ckq-u { overflow-wrap: anywhere; }
         .ckq-dt { flex: 1 1 100%; } .ckq-dt summary { cursor: pointer; font-size: 13px; color: var(--ink-2); } .ckq-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .ckq-docs .pill { white-space: normal; overflow-wrap: anywhere; }
         .ckq-r [hidden] { display: none !important; }
+        .ckq-fine { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
         .ckq-ask { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
       </style>
       <div class="page-head"><div><h1>Cam kết</h1>
-        <div class="sub">Theo dõi đọc nội quy và ký cam kết. Nhân viên đọc bản nội quy đang áp dụng trong 12 ngày từ ngày đăng, đọc đủ rồi ký trên web ở trang Nội quy; trang này tự cập nhật. Ai ký bản giấy thì bấm <b>Đã ký bản giấy</b>, có thể lưu ảnh bản giấy. Hạn 12 ngày từ ngày vào làm.</div></div>
+        <div class="sub">Theo dõi đọc nội quy và ký cam kết. Nhân viên đọc đủ nội quy rồi ký trên web ở trang Nội quy, hạn 12 ngày từ ngày vào làm (người cũ: hết 11/12/2026; bài đăng mới: 12 ngày từ ngày đăng). Mục <b>Quá hạn</b> là danh sách bị phạt 50.000đ: quá hạn mà chưa ký hoặc chưa đọc đủ; trang này tự cập nhật. Ai ký bản giấy thì bấm <b>Đã ký bản giấy</b>, có thể lưu ảnh bản giấy. Hạn 12 ngày từ ngày vào làm.</div></div>
         <div id="saved-indicator" class="saved" role="status" hidden></div></div>
       <div id="ckq" class="stack" style="max-width:900px;gap:12px">
         <div class="card ckq-sum" id="ckq-sum"><span>Đã đọc đủ nội quy <b>${D.rows.filter(full).length}/${D.rows.length}</b></span><span>Đọc đủ, chờ ký <b>${D.rows.filter((r) => full(r) && !done(r)).length}</b></span>
-          <span>Đã ký <b>${n('da_ky')}/${D.rows.length}</b></span><span>Chưa ký <b>${n('chua_ky')}</b></span><span class="${n('qua_han') ? 'late' : ''}">Quá hạn <b>${n('qua_han')}</b></span>
+          <span>Đã ký <b>${n('da_ky')}/${D.rows.length}</b></span><span>Chưa ký <b>${n('chua_ky')}</b></span><span class="${n('qua_han') ? 'late' : ''}" id="ckq-fine-sum">Quá hạn, phạt ${PHAT}/người <b>${n('qua_han')}</b></span>
           <details class="ckq-dt"><summary>Từng bài nội quy: ${D.docs.filter((d) => D.rows.some((r) => r.unread.includes(d.id))).length}/${total} bài còn người chưa đọc</summary>
           <div class="ckq-docs" id="ckq-docs">${D.docs.map((d) => { const c = D.rows.filter((r) => r.unread.includes(d.id)).length;
-            return html`<span class="pill ${c ? (d.due < D.today ? 'off' : 'warn') : 'ok'}">${d.title} · bản ${d.version} · ${c ? `${c} chưa đọc · hạn ${dmy(d.due)}` : 'đủ'}</span>`; })}</div></details></div>
+            return html`<span class="pill ${c ? (docDueAll(d) < D.today ? 'off' : 'warn') : 'ok'}">${d.title} · bản ${d.version} · ${c ? `${c} chưa đọc · hạn ${dmy(docDueAll(d))}` : 'đủ'}</span>`; })}</div></details></div>
         <div class="toolbar" style="gap:8px">
           <nav class="seg ckq-seg" aria-label="Lọc">${Object.entries(LOC).map(([k, l]) => html`<a class="${k === loc ? 'on' : ''}" data-loc="${k}" href="#/cam-ket?loc=${k}">${l} ${n(k)}</a>`)}</nav>
           <input class="input" id="ckq-q" type="search" placeholder="Tìm mã hoặc tên" style="max-width:240px"></div>

@@ -1,0 +1,69 @@
+// Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 209, anh Tiến chốt 29/11/2026).
+// Máy chủ tự ghi mỗi thao tác (ai, lúc nào, số cũ → số mới); web chỉ đọc bằng app_gh_history. Chỉ quản lý / kế toán thấy.
+import { rpc } from './sb.js';
+import { dmy } from './tien.js';
+import { html, str } from './ui.js';
+
+const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
+const u = (d) => (d.unit ? ' ' + d.unit : '');
+const vnd = (n) => Number(n).toLocaleString('vi-VN') + ' đ';
+
+// câu tiếng Việt cho từng loại dòng lịch sử
+export function hisText(ev) {
+  const d = ev.data || {}; let s;
+  switch (ev.kind) {
+    case 'tao': s = d.doc_no ? `Tải phiếu xuất ${d.doc_no}` : 'Tạo phiếu nhận hàng chưa có phiếu xuất'; break;
+    case 'ghep': s = `Ghép phiếu xuất ${d.doc_no}`; break;
+    case 'bo_ghep': s = `Bỏ ghép phiếu xuất ${d.doc_no}`; break;
+    case 'tai_lai': s = `Tải lại phiếu xuất: ${d.cu} → ${d.moi}`; break;
+    case 'nhan': s = 'Gửi báo nhận hàng'; break;
+    case 'gui_lai': s = 'Mở lại báo nhận và gửi lần nữa'; break;
+    case 'nhan_lech': s = `${d.name}: phiếu ${q3(d.phieu)}, nhận ${q3(d.nhan)}${u(d)}`; break;
+    case 'sl': s = `Sửa số ${d.name}: ${q3(d.cu)} → ${q3(d.moi)}${u(d)}`; break;
+    case 'soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý soát ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý sửa số ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
+    case 'bo_soat': s = `Bỏ dấu soát ${d.name}`; break;
+    case 'them_mon': s = `Thêm món ${d.name}: ${q3(d.sl)}${u(d)}`; break;
+    case 'xoa_mon': s = `Xoá món ${d.name} (${q3(d.sl)}${u(d)})`; break;
+    case 'them_anh': s = 'Thêm ảnh hàng'; break;
+    case 'xoa_anh': s = 'Xoá ảnh hàng'; break;
+    case 'hd_giao': s = d.co_anh ? 'Chụp hoá đơn giao' : `Ghi "tài xế không mang hoá đơn giao"${d.note ? ': ' + d.note : ''}`; break;
+    case 'hd_bu': s = `Tải hoá đơn bù${d.name ? ' ' + d.name : ''}`; break;
+    case 'ds_xong': s = 'Xác nhận đối soát xong'; break;
+    case 'ds_mo_lai': s = 'Mở lại đối soát'; break;
+    case 'fu_tao': s = `${d.name}: ${d.loai === 'bu' ? 'chờ giao bù' : 'chờ hoá đơn bổ sung'} ${q3(d.sl)}${u(d)}`; break;
+    case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${d.tien != null ? ' · ' + vnd(d.tien) : ''}`; break;
+    case 'fu_huy': s = `Huỷ món chờ ${d.name}${d.note ? ': ' + d.note : ''}`; break;
+    case 'fu_hoan_tac': s = `Hoàn tác ${d.name} về chờ xử lý`; break;
+    case 'bu_nhan': s = `Nhận hàng giao bù ${d.name}: ${q3(d.sl)}${u(d)}`; break;
+    case 'bu_xoa': s = `Xoá lần nhận giao bù ${d.name} (${q3(d.sl)}${u(d)})`; break;
+    case 'bu_soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý xác nhận giao bù ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý sửa số giao bù ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
+    case 'bu_bo_soat': s = `Bỏ xác nhận giao bù ${d.name}`; break;
+    case 'tach': s = `Hàng thừa tách sang phiếu nhận chưa có phiếu xuất${d.mon ? ': ' + d.mon : ''}`; break;
+    case 'tach_tu': s = `Phiếu tách từ hàng thừa của phiếu ${d.tu || ''}`; break;
+    default: s = ev.kind;
+  }
+  return s + (d.reason ? ` — lý do: ${d.reason}` : '');
+}
+
+export const HIS_CSS = html`<style>
+  .gh-his { padding: 10px 14px; } .gh-his > summary { cursor: pointer; font-weight: 700; }
+  .gh-his-b { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .gh-his-r { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font-size: 13.5px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .gh-his-r:first-child { border-top: 0; } .gh-his-r time { color: var(--muted); white-space: nowrap; } .gh-his-r small { color: var(--muted); display: block; }
+</style>`;
+
+// khung thu gọn; mở ra mới tải (mỗi lần mở tải lại để thấy thao tác vừa làm)
+export const historyBox = (id) => html`${HIS_CSS}<details class="card gh-his" id="gh-his" data-id="${id}"><summary>🕘 Lịch sử phiếu</summary><div class="gh-his-b"><span class="st-meta">Đang tải…</span></div></details>`;
+
+export function wireHistory(root = document) {
+  const box = root.querySelector('#gh-his'); if (!box || box.dataset.wired) return; box.dataset.wired = '1';
+  box.addEventListener('toggle', async () => {
+    if (!box.open) return;
+    const body = box.querySelector('.gh-his-b');
+    try {
+      const rows = (await rpc('app_gh_history', { p_id: Number(box.dataset.id) })) || [];
+      body.innerHTML = str(rows.length ? html`${rows.map((e) => html`<div class="gh-his-r"><time>${dmy(String(e.at).slice(0, 10)).slice(0, 5)} ${String(e.at).slice(11, 16)}</time><div>${hisText(e)}<small>${e.by || ''}</small></div></div>`)}`
+        : html`<span class="st-meta">Chưa có dòng lịch sử nào. Lịch sử bắt đầu ghi từ ngày tính năng này lên web; thao tác trước đó xem ở phần đầu phiếu (ai nhận, ai xác nhận).</span>`);
+    } catch (e) { body.innerHTML = str(html`<div class="alert error">${e.message}</div>`); }
+  });
+}

@@ -42,3 +42,9 @@ echo "Xong. Chạy: (cd \"$W\" && python3 -m http.server 8765 --bind 127.0.0.1)"
 cp "$D/flow_ocfg.js" "$W/test/"   # cài đặt trang Order ca (tệp 192)
 cp "$D/flow_dg193.js" "$W/test/"   # tệp 193: phiếu phạt tiền trong đánh giá
 cp "$D/flow_nn203.js" "$W/test/"   # tệp 203: người ngoài làm ca
+cp "$D/flow_gh5.js" "$W/test/"   # nhận hàng: số lẻ dấu chấm, Nhận lại, giữ ghi chú, không nhân đôi món (29/11)
+cp "$D/flow_ls.js" "$W/test/"   # tệp 209: lịch sử phiếu giao
+cp "$D/flow_gb.js" "$W/test/"   # tệp 210: nhận hàng giao bù
+cp "$D/flow_thua.js" "$W/test/"   # tệp 211: hàng thừa tách phiếu
+cp "$D/flow_bg212.js" "$W/test/"   # tệp 212: bỏ ghép · quản lý xoá phiếu nhận nhầm
+cp "$D/flow_dgloc.js" "$W/test/"   # bộ lọc Xếp loại + Bộ tiêu chí ở trang Đánh giá

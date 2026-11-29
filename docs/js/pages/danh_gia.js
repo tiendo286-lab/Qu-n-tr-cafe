@@ -13,8 +13,14 @@ export async function render({ params }) {
   const D = await rpc('app_dg_board', { p_month: month || null, p_branch: br });
   const setName = Object.fromEntries(D.sets.map((s) => [s.code, s.name]));
   const q = params.q || '';
-  const emps = D.employees.filter((e) => !q || norm(`${e.code} ${e.name}`).includes(norm(q)));
-  const nav = (p) => go('/quan-ly/danh-gia?' + new URLSearchParams(Object.entries({ thang: D.month, cn: br || '', q, ...p }).filter(([, v]) => v !== '' && v !== null)).toString());
+  // Lọc theo xếp loại (xl) và bộ tiêu chí (bo; 'chua' = chưa chọn bộ — người mới có gợi ý cũng tính là chưa chọn)
+  const xl = XL.some(([k]) => k === params.xl) ? params.xl : '';
+  const bo = params.bo === 'chua' || D.sets.some((s) => s.code === params.bo) ? params.bo : '';
+  const xlName = Object.fromEntries(XL);
+  const emps = D.employees.filter((e) => (!q || norm(`${e.code} ${e.name}`).includes(norm(q)))
+    && (!xl || rating(e.score)[1] === xlName[xl])
+    && (!bo || (bo === 'chua' ? !e.set_saved : e.set_saved && e.set_code === bo)));
+  const nav = (p) => go('/quan-ly/danh-gia?' + new URLSearchParams(Object.entries({ thang: D.month, cn: br || '', xl, bo, q, ...p }).filter(([, v]) => v !== '' && v !== null)).toString());
   const counts = RATING_COUNT(D.employees);
   const lock = D.open
     ? html`<div class="alert ${D.reopened ? 'warn' : 'info'}">${D.reopened ? html`Chủ đã <strong>mở lại</strong> tháng ${monthLabel(D.month)} để đánh giá tiếp.` : html`Tháng ${monthLabel(D.month)} còn sửa được tới hết <strong>${dmy(D.deadline)}</strong>, sau đó tự khóa.`}
@@ -40,10 +46,14 @@ export async function render({ params }) {
         <div class="toolbar" style="gap:8px;flex-wrap:wrap">
           <label class="field" style="margin:0"><span>Tháng</span><input class="input" type="month" id="dg-m" value="${D.month}"></label>
           <label class="field" style="margin:0"><span>Cơ sở</span><select class="input" id="dg-br"><option value="">Tất cả</option>${D.branches.map((b) => html`<option value="${b.id}" ${br === b.id ? 'selected' : ''}>${b.code} – ${b.name}</option>`)}</select></label>
+          <label class="field" style="margin:0"><span>Xếp loại</span><select class="input" id="dg-xl"><option value="">Tất cả</option>${XL.map(([k, l]) => html`<option value="${k}" ${xl === k ? 'selected' : ''}>${l}</option>`)}</select></label>
+          <label class="field" style="margin:0"><span>Bộ tiêu chí</span><select class="input" id="dg-bo"><option value="">Tất cả</option>${D.sets.map((s) => html`<option value="${s.code}" ${bo === s.code ? 'selected' : ''}>${s.name}</option>`)}<option value="chua" ${bo === 'chua' ? 'selected' : ''}>Chưa chọn bộ</option></select></label>
           <label class="field" style="margin:0;flex:1 1 180px"><span>Tìm nhân viên</span><input class="input" id="dg-q" value="${q}" placeholder="Mã hoặc tên" autocomplete="off"></label>
         </div>
         ${lock}
-        <div class="dg-kpi">${counts.map(([l, n, c]) => html`<div class="card"><div class="st-meta">${l}</div><strong class="${c}">${n}</strong></div>`)}</div>
+        <div class="dg-kpi">${counts.map(([l, n, c]) => { const k = (XL.find((x) => x[1] === l) || [])[0];
+          return k ? html`<button type="button" class="card dg-k ${xl === k ? 'on' : ''}" data-xl="${k}" aria-pressed="${xl === k ? 'true' : 'false'}" title="Bấm để lọc bảng điểm theo loại ${l}"><div class="st-meta">${l}</div><strong class="${c}">${n}</strong></button>`
+            : html`<div class="card"><div class="st-meta">${l}</div><strong class="${c}">${n}</strong></div>`; })}</div>
         ${D.pending.length ? html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Giải trình chờ xem (${D.pending.length})</h2>
           ${D.pending.map((m) => html`<div class="stack" style="gap:4px" data-emp="${m.employee_id}"><div class="st-meta"><button type="button" class="dg-link dg-who-l" data-emp="${m.employee_id}">${m.employee}</button></div>${markCard(m, { acts: true })}</div>`)}</section>` : ''}
         <section class="card stack" style="gap:6px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="margin:0">Bảng điểm tháng ${monthLabel(D.month)}</h2><span class="st-meta">${emps.length} nhân viên${fineSum ? html` · <strong id="dg-fine-sum" style="color:#b91c1c">tổng tiền phạt ${fineMoney(fineSum)}</strong>` : ''} · bấm vào tên để trừ điểm / xem lịch sử · ô bên phải: bộ tiêu chí của người đó</span></div>
@@ -60,6 +70,9 @@ export async function render({ params }) {
     async mount(root) {
       $('#dg-m').addEventListener('change', (ev) => { if (ev.target.value) nav({ thang: ev.target.value }); });
       $('#dg-br').addEventListener('change', (ev) => nav({ cn: ev.target.value }));
+      $('#dg-xl').addEventListener('change', (ev) => nav({ xl: ev.target.value }));
+      $('#dg-bo').addEventListener('change', (ev) => nav({ bo: ev.target.value }));
+      $$('.dg-k').forEach((b) => b.addEventListener('click', () => nav({ xl: b.dataset.xl === xl ? '' : b.dataset.xl })));
       let t; $('#dg-q').addEventListener('input', (ev) => { clearTimeout(t); t = setTimeout(() => nav({ q: ev.target.value.trim() }), 500); });
       const open = (id) => openEmployee(id, { month: D.month, branch: br, onChange: () => rerender() });
       $$('.dg-row').forEach((b) => b.addEventListener('click', (ev) => { if (!ev.target.closest('.dg-set')) open(Number(b.dataset.emp)); }));
@@ -100,6 +113,8 @@ export async function render({ params }) {
   };
 }
 
+const XL = [['xs', 'Xuất sắc'], ['tot', 'Tốt'], ['kha', 'Khá'], ['tb', 'Trung bình'], ['yeu', 'Yếu']];
+
 function RATING_COUNT(emps) {
   const act = emps.filter((e) => e.status === 'Đang làm' || e.n_tru || e.n_nhac);
   const by = (l) => act.filter((e) => rating(e.score)[1] === l).length;
@@ -109,7 +124,7 @@ function RATING_COUNT(emps) {
 
 const STYLE = html`<style>
   .dg-kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-  .dg-kpi .card { padding: 10px 12px; } .dg-kpi strong { font-size: 20px; } .dg-kpi .bad { color: #b91c1c; } .dg-kpi .warn { color: #b45309; } .dg-kpi .ok { color: #15803d; }
+  .dg-kpi .card { padding: 10px 12px; } .dg-kpi button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; display: block; width: 100%; } .dg-kpi button.card:hover { background: var(--line-soft); } .dg-kpi button.card.on { outline: 2px solid var(--primary); outline-offset: -1px; } .dg-kpi strong { font-size: 20px; } .dg-kpi .bad { color: #b91c1c; } .dg-kpi .warn { color: #b45309; } .dg-kpi .ok { color: #15803d; }
   .dg-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 6px 12px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--line-soft); cursor: pointer; }
   .dg-row:hover { background: var(--line-soft); } .dg-row[hidden] { display: none; }
   .dg-rb { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 4px 0; }
