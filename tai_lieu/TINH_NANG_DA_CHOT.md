@@ -67,6 +67,8 @@ Thanh dưới trên điện thoại của nhân viên có 6 nút: **Order ca · 
 
 ---
 
+**Khách nợ ở Công việc (anh Tiến chốt 29/11/2026, web 2026.11.29.24, máy chủ tệp 214):** khối "⭐ Khách nợ" ở Việc của tôi và Tất cả công việc gập gọn — mỗi cơ sở một dòng (số khoản · lâu nhất · tổng tiền), bấm mới mở từng khoản. Khối này chỉ có nợ **khách hàng**; nợ Kho tổng / Chủ / Người nhà không hiện ở Công việc (xem và thu ở trang Công nợ — trang Công nợ giữ nguyên).
+
 ### 3b. Trung tâm Công việc — chốt và triển khai 15/11/2026 (bước 108, máy chủ 94)
 
 Thay giao diện mục 3 bằng **Theo dõi công việc · Phân công & tự động · Việc của tôi**; giữ đường dẫn cũ. Tông nâu, xanh rêu, nền kem; điện thoại dùng thẻ và biểu mẫu một cột.

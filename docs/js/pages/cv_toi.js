@@ -3,11 +3,10 @@ import { rpc } from '../sb.js';
 import { dmy } from '../tien.js';
 import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.11.29.24';
 import { $, html, str } from '../ui.js';
-import { GROUP, JOBS, ORDER, STYLE, bindActions, fd, gvCard, gvDue, jobName, learnJobs, money, ms, dur, pcCard, pcDue, rstate, toast, tone } from '../cv_chung.js?v=2026.11.29.24';
+import { GROUP, JOBS, ORDER, STYLE, bindActions, debtBox, fd, gvCard, gvDue, jobName, learnJobs, money, ms, dur, pcCard, pcDue, rstate, toast, tone } from '../cv_chung.js?v=2026.11.29.24';
 
 export const perm = 'nhan_viec';
 let CAT = '';
-const DEBT = { bill: 'Khách nợ', ck: 'Nợ chuyển khoản', muon: 'Khách mượn' };
 
 export async function render({ me }) {
   const load = () => Promise.all([rpc('app_pc_mine'), rpc('app_dt_work_list', { p_mine: true }).catch(() => ({ rows: [] }))]);
@@ -47,8 +46,8 @@ export async function render({ me }) {
       ${fines.length ? html`<div class="alert warn" style="margin-top:10px">Tháng này bạn bị phạt <b>${fines.length} lần · ${money(fines.reduce((s, f) => s + Number(f.amount || 0), 0))}</b> do không hoàn thành công việc đúng hạn: ${fines.map((f) => f.title).join(' · ')}</div>` : ''}
       ${cards.length || debts.length || watch.length ? html`<div class="pc-chips">${chip('', 'Tất cả hạng mục', cards.length + debts.length)}${debts.length ? chip('debt', '⭐ Khách nợ', debts.length) : ''}${watch.length ? chip('watch', '👁 Tôi đã giao', watch.length) : ''}
         ${cats.map(([j, a]) => { const l = a.filter((c) => c[3]).length; return chip(String(j), titleFor(j), l ? `${l} trễ / ${a.length}` : a.length, l); })}</div>` : ''}
-      ${debts.length && (!CAT || CAT === 'debt') ? html`<div class="pc-sec pc-cat"><span class="pc-ic debt"></span>⭐ Ưu tiên · Khách nợ <span class="pc-cnt">${debts.length}</span><small>· hiện tới khi khách trả, không đặt hạn, không phạt</small></div>
-        <div class="pc-list">${debts.map((d) => html`<div class="pc-debt"><div class="grow"><div><span class="pc-br">${d.code}</span> <b>${d.name}</b> <span class="pill mute">${DEBT[d.kind] || d.kind}</span></div><div class="pc-sub">Ghi nợ ${fd(d.at)} · đã ${dur(ms(now) - ms(d.at))}${d.note ? ' · ' + d.note : ''}</div></div><span class="amt">${money(d.amount)}</span><a class="btn sm secondary" href="#/quan-ly/cong-no?cn=${d.branch_id}">Mở Công nợ →</a></div>`)}</div>` : ''}
+      ${debts.length && (!CAT || CAT === 'debt') ? html`<div class="pc-sec pc-cat"><span class="pc-ic debt"></span>⭐ Ưu tiên · Khách nợ <span class="pc-cnt">${debts.length} khoản</span><small>· hiện tới khi khách trả, không đặt hạn, không phạt</small></div>
+        ${debtBox(debts, now)}` : ''}
       ${CAT !== 'debt' && CAT !== 'watch' ? cats.filter(([j]) => !CAT || String(j) === CAT).map(([j, a]) => {
         const l = a.filter((c) => c[3]).length;
         return html`<div class="pc-sec pc-cat"><span class="pc-ic ${GROUP[j] || 'tu'}"></span>${titleFor(j)} <span class="pc-cnt">${a.length} việc</span>${l ? html`<span class="pc-cnt red">${l} quá hạn</span>` : ''}</div>

@@ -1,11 +1,10 @@
 // Bước 109 — Tất cả công việc (Chủ / Quản lý tổng): việc tự tạo + Giao việc riêng của mọi người, chưa có người, theo dõi từng người, 5 bước việc riêng.
 import { rpc } from '../sb.js';
 import { $, html, str } from '../ui.js';
-import { JOBS, RST, jobName, learnJobs, ROLE, STYLE, bindActions, curStep, dur, fd, gvCard, gvDue, money, ms, pcCard, pcDue, rstate, shortName, toast, tone } from '../cv_chung.js?v=2026.11.29.24';
+import { JOBS, RST, jobName, learnJobs, ROLE, STYLE, bindActions, curStep, debtBox, dur, fd, gvCard, gvDue, money, ms, pcCard, pcDue, rstate, shortName, toast, tone } from '../cv_chung.js?v=2026.11.29.24';
 
 export const perm = 'hop_giao_viec';
 const F = { br: '', st: 'open', rs: '' };
-const DEBT = { bill: 'Khách nợ', ck: 'Nợ chuyển khoản', muon: 'Khách mượn' };
 
 export async function render({ me }) {
   let D = await rpc('app_pc_all');
@@ -37,8 +36,8 @@ export async function render({ me }) {
       const R = rows.filter((r) => F.st !== 'late' || r.tone === 'late');
       const groups = [['Quá hạn', 'late'], ['Sắp hết hạn (dưới 6 giờ)', 'soon'], ['Còn thời gian', ''], ['Không đặt hạn', 'none'], ['Chưa có người', 'free']];
       const debts = (D.debts || []).filter(br);
-      list = html`${F.st === 'open' && debts.length ? html`<div class="pc-sec">⭐ Khách nợ đang theo dõi <span class="pc-cnt">${debts.length}</span></div>
-          <div class="pc-list">${debts.map((d) => html`<div class="pc-debt"><div class="grow"><div><span class="pc-br">${d.code}</span> <b>${d.name}</b> <span class="pill mute">${DEBT[d.kind] || d.kind}</span></div><div class="pc-sub">Ghi nợ ${fd(d.at)} · đã ${dur(ms(now) - ms(d.at))}</div></div><span class="amt">${money(d.amount)}</span></div>`)}</div>` : ''}
+      list = html`${F.st === 'open' && debts.length ? html`<div class="pc-sec">⭐ Khách nợ đang theo dõi <span class="pc-cnt">${debts.length} khoản</span></div>
+          ${debtBox(debts, now, false)}` : ''}
         ${groups.map(([l, tn]) => { const a = R.filter((r) => r.tone === tn); return a.length ? html`<div class="pc-sec">${l} <span class="pc-cnt">${a.length}</span></div><div class="pc-list">${a.sort((x, y) => (ms(x.due) || 9e15) - (ms(y.due) || 9e15)).map(card)}</div>` : ''; })}
         ${R.length ? '' : html`<div class="card pc-sub" style="padding:16px">Không có việc</div>`}`;
     }
