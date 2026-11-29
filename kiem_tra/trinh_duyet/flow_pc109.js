@@ -62,6 +62,17 @@ export default async ({ sleep, out }) => {
     { const rs = [...document.querySelectorAll('.qh-row')], nq = rs.find((x) => /Đọc nội quy/.test(x.querySelector('.pc-jb')?.textContent || '')), ck = rs.find((x) => /Ký cam kết/.test(x.querySelector('.pc-jb')?.textContent || ''));
       if (!nq || !/vẫn chưa làm/.test(nq.textContent) || !nq.querySelector('[data-phat]') || !ck || !/đã làm, trễ/.test(ck.textContent)) window.__ERR.push('Thiếu dòng Đọc nội quy / Ký cam kết ở Quá hạn & phạt (tệp 215)');   // đưa vào errs để bộ chạy báo hỏng
       else r.push('nội quy + cam kết có trong Quá hạn & phạt: true'); }
+    { // bộ lọc loại việc + tên người
+      const E = (m) => window.__ERR.push('Bộ lọc Quá hạn & phạt: ' + m), rows = () => [...document.querySelectorAll('.qh-row')], all = rows().length;
+      const sel = $('#qh-job'), opt = [...sel.options].find((o) => /Đọc nội quy/.test(o.textContent));
+      if (!opt) E('thiếu lựa chọn Đọc nội quy'); else { sel.value = opt.value; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200);
+        if (rows().length !== 1 || !/Đọc nội quy/.test(rows()[0].textContent)) E('lọc Đọc nội quy ra ' + rows().length + ' dòng');
+        if (!/Đang lọc: \d+\/\d+ dòng/.test($('#qh-n')?.textContent || '')) E('thiếu dòng Đang lọc');
+        if (document.documentElement.scrollWidth > innerWidth + 1) E('tràn ngang khi lọc');
+        $('#qh-clr').click(); await sleep(200); if (rows().length !== all || $('#qh-clr')) E('Bỏ lọc không về đủ ' + all + ' dòng'); }
+      const q = $('#qh-q'); q.value = 'khong-co-ai'; q.dispatchEvent(new Event('input', { bubbles: true })); await sleep(200);
+      if (rows().length !== 0 || document.activeElement?.id !== 'qh-q') E('tìm tên không ai: còn ' + rows().length + ' dòng hoặc mất con trỏ');
+      $('#qh-clr').click(); await sleep(200); if (rows().length !== all) E('Bỏ lọc sau khi tìm không về đủ dòng'); }
     $('[data-phat]').click(); await sleep(900); r.push(`phạt: ${txt('#pc-toast')}`);
     $('[data-bo]').click(); await wait('dialog[open] #qh-why', 30); $('[data-ok]', dlg()).click(); await sleep(200); r.push(`bỏ qua thiếu lý do: hộp còn ${!!dlg()}`);
     $('#qh-why', dlg()).value = 'Kế toán chậm file'; $('[data-ok]', dlg()).click(); await sleep(900);
