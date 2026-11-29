@@ -104,8 +104,15 @@ export function workParts(R) {
 }
 // Đợt 4: trang hiện phần việc theo BẢN ĐỐI SOÁT (app_ca_recon — quản lý đã sửa) như trang cũ (mergeRecon của phieu_ca.js), không theo phiếu gốc.
 // Không đọc được bản đối soát (chưa có quyền / lỗi mạng) thì dùng phiếu như cũ.
+// Tệp 206 (anh Tiến 29/11): ca đang CHỜ KẾ TOÁN thì app_ca_recon từ chối → trang gọi app_ca_recon_work, nhận { work: { has, staff, employees } }:
+// chỉ thay danh sách NGƯỜI LÀM bằng bản quản lý đã sửa (không thì lần sửa sau gửi lại danh sách gốc, đè mất lần sửa trước); số tiền giữ theo phiếu.
 export function mergeRecon(R0, RC) {
   if (!RC) return R0;
+  if (RC.work) {
+    if (!RC.work.has) return R0;
+    const emp = RC.work.employees || {};
+    return { ...R0, staff: (RC.work.staff || []).map((x) => ({ ...x, worked: x.worked ? 1 : 0, ...(emp[String(x.employee_id)] || {}) })) };
+  }
   const d = RC.data || {}; const emp = RC.employees || {};
   return { ...R0, ...d, moves: d.moves || [], goods: d.goods || [],
     staff: (d.staff || []).map((x) => ({ ...x, worked: x.worked ? 1 : 0, ...(emp[String(x.employee_id)] || {}) })) };

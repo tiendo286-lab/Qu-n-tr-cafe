@@ -48,6 +48,11 @@ const Mb = mergeRecon(R0b, RCb);
 eq(Mb.staff.map((x) => [x.employee_id, x.time_out || null, x.worked, x.name]), [[1, '13:15', 1, 'Nhân viên một'], [2, null, 0, 'Nhân viên hai']], 'người làm lấy theo bản đối soát + tên từ danh sách nhân viên');
 eq([Mb.checks.nhan_su !== undefined, Mb.cash_hand.state, Mb.goods_status, Mb.id], [true, 'khop', 'du', 7], 'giữ dấu duyệt / bàn giao két của phiếu, trường đối soát theo bản đối soát');
 eq(mergeRecon(R0b, null), R0b, 'không đọc được bản đối soát: dùng phiếu như cũ');
+// ---- tệp 206: ca chờ kế toán — chỉ lấy NGƯỜI LÀM theo bản quản lý đã sửa (app_ca_recon_work), số liệu khác giữ theo phiếu ----
+const Mw = mergeRecon(R0b, { work: { has: true, staff: RCb.data.staff, employees: RCb.employees } });
+eq(Mw.staff.map((x) => [x.employee_id, x.time_out || null, x.worked, x.name]), [[1, '13:15', 1, 'Nhân viên một'], [2, null, 0, 'Nhân viên hai']], 'chờ kế toán: người làm lấy theo bản quản lý đã sửa');
+eq([Mw.goods_status, Mw.cash_hand.state, Mw.id], ['khong', 'khop', 7], 'chờ kế toán: các trường khác giữ theo phiếu (không lấy từ bản đối soát)');
+eq(mergeRecon(R0b, { work: { has: false } }), R0b, 'chờ kế toán, chưa ai sửa bản đối soát: dùng phiếu như cũ');
 // ---- staffPayload: một người làm gửi lên app_ca_recon_save (đúng các trường máy chủ nhận) ----
 eq(staffPayload({ employee_id: 2, code: 'B2', name: 'X', source: 'ho_tro', role: null, worked: 0, time_in: '', time_out: null, absent_reason: 'ốm', note: '', cash_paid: 0, pay_cash: 1 }),
   { employee_id: 2, source: 'ho_tro', role: null, worked: false, time_in: null, time_out: null, absent_reason: 'ốm', note: null, cash_paid: null }, 'người nghỉ: worked=false, ô rỗng thành null, không gửi tên');
