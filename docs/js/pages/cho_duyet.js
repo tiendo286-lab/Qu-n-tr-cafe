@@ -1,4 +1,4 @@
-// Tab "Chờ Chủ duyệt" (anh Tiến chốt 29/11/2026): gom mọi việc đang chờ Chủ (và Quản lý tổng) duyệt về một chỗ.
+// Thẻ "Yêu cầu duyệt" (anh Tiến chốt 29/11/2026; 30/11 đặt tên Yêu cầu duyệt, nằm cùng mục với Nghỉ & làm thay): gom mọi việc đang chờ Chủ (và Quản lý tổng) duyệt về một chỗ.
 //  * Số đếm + danh sách: MỘT lần gọi app_duyet_cho (chỉ đọc). Chủ thấy 8 loại; Quản lý tổng thấy 3 loại mình duyệt được.
 //  * Bấm duyệt = gọi đúng hàm duyệt SẴN CÓ của từng loại — trang này không đặt luật mới, không tính tiền.
 //  * Nghỉ & làm thay: nhúng nguyên bảng theo ca của trang Nghỉ & làm thay (mountX2Board), không viết lại.
@@ -38,7 +38,7 @@ const STYLE = raw(`<style>
 export async function render() {
   const role = state.me?.role;
   if (!['chu', 'ql_tong'].includes(role)) return { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
-  const title = role === 'chu' ? 'Chờ Chủ duyệt' : 'Chờ duyệt';
+  const title = 'Yêu cầu duyệt';
   let D = await rpc('app_duyet_cho');
   const openAll = new Set();   // nhóm đã bấm "Xem tất cả"
   const groups = () => visibleGroups(D);
@@ -67,7 +67,7 @@ export async function render() {
   const nghi = () => groups().find((g) => g.id === 'nghi');
 
   return {
-    title, hideHubTabs: true,
+    title,
     html: html`${STYLE}<div id="cd-page">
       <div class="page-head"><div><h1>${title}</h1><div class="sub">Mọi việc đang chờ duyệt, gom về một chỗ. <strong id="cd-total">${total(D)}</strong> việc đang chờ.</div></div></div>
       ${tiles()}

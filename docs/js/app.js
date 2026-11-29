@@ -11,9 +11,10 @@ const ASSET_VERSION = '2026.11.29.28';
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
 export const HUBS = [
   ['Việc hôm nay', [['Việc hôm nay', '/hom-nay', null]], null, 'Vận hành'],   // bước 62 / 138: trang chủ của cả 5 vai trò
-  // 29/11 (anh Tiến): tab gom mọi việc chờ duyệt — theo VAI (Chủ: 8 loại; Quản lý tổng: 3 loại, tên mục "Chờ duyệt"), không theo quyền
-  ['Chờ Chủ duyệt', [['Chờ Chủ duyệt', '/quan-ly/cho-duyet', 'vai:duyet']], null, 'Vận hành'],
-  ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
+  // 29/11 (anh Tiến): mục "Yêu cầu duyệt" — thẻ Yêu cầu duyệt gom mọi việc chờ duyệt, vào theo VAI (Chủ: 8 loại; Quản lý tổng: 3 loại);
+  // 30/11 (anh Tiến: "đưa về tab này, đặt tên Yêu cầu duyệt"): Nghỉ & làm thay chuyển từ Quản lý ca về đây (trang giữ nguyên, quyền Đối soát như cũ).
+  ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat']], null, 'Vận hành'],
+  ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
   ['Hàng hoá', [['Nhận hàng', '/hang-hoa/nhan', ['chot_ca', 'doi_soat', 'ke_toan']], ['Giao bù', '/hang-hoa/giao-bu', ['chot_ca', 'doi_soat', 'ke_toan']], ['Đối soát', '/hang-hoa/doi-soat', 'doi_soat'], ['Phiếu xuất', '/hang-hoa/phieu-xuat', ['ke_toan', 'doi_soat']],
     ['Kiểm soát', '/hang-hoa/kiem-soat', ['ke_toan', 'doi_soat']]], 'cn', 'Vận hành'],
@@ -88,7 +89,7 @@ const PAGES = {
   '/hang-hoa/giao-bu': 'giao_bu',   // tệp 210: nhận hàng giao bù (gắn phiếu gốc)
   '/hang-hoa/phieu-xuat': 'ke_toan_hoa_don',
   '/hang-hoa/kiem-soat': 'hang_kiem_soat',
-  '/quan-ly/cho-duyet': 'cho_duyet',   // 29/11: tab Chờ Chủ duyệt
+  '/quan-ly/cho-duyet': 'cho_duyet',   // 29/11: thẻ Yêu cầu duyệt
   '/quan-ly/chenh-lech': 'chenh_lech',   // 27/11: bảng chênh lệch tiền của các ca (xem + xử lý)
   '/quan-ly/cong-no': 'cong_no',   // bước 95
   '/cua-toi/khoan-am': 'khoan_am_toi',
@@ -201,8 +202,7 @@ function menuHtml(path) {
     const n = tabs.reduce((sum, [, href]) => sum + (b[href] || 0), 0);
     const active = tabs.some(([, href]) => onPath(path, href));
     const head = g !== grp ? (grp = g, g ? html`<div class="nav-grp" role="presentation">${g}</div>` : html`<div class="nav-grp sep" role="presentation"></div>`) : '';
-    const lb = label === 'Chờ Chủ duyệt' && state.me?.role !== 'chu' ? 'Chờ duyệt' : label;
-    return html`${head}<a class="item ${active ? 'active' : ''}" href="#${tabs[0][1]}"><span>${lb}${n ? html` <span class="badge">${n}</span>` : ''}</span></a>`;
+    return html`${head}<a class="item ${active ? 'active' : ''}" href="#${tabs[0][1]}"><span>${label}${n ? html` <span class="badge">${n}</span>` : ''}</span></a>`;
   });
 }
 
