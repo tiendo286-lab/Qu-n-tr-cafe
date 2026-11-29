@@ -42,7 +42,7 @@ ok(collectWork({ now, pc: { tasks: [], gv: [] }, training: { rows: [] }, ka: [],
 ok(r.items.find((i) => i.key === 'gv:5').title === 'Sửa máy · LHP' && r.items.find((i) => i.key === 'gv:6').waitingFor === 'Lan kiểm tra', 'việc giao riêng hiện nội dung, người đang giữ bước');
 // bước 141: Nội quy / Cam kết / theo dõi của Kế toán (lấy từ app_today_me)
 const today = { rules: { total: 6, read: 2, due: '2026-11-30', first_unread: 31 }, commit: { status: 'da_ky_chua_nop', due: '2026-11-17' },
-  follow: { rules: [{ doc_id: 33, title: 'Văn hóa phục vụ', version: 2, due: '2026-11-30', unread: 12 }], commit: { pending: 5, overdue: 1, due: '2026-11-20' } } };
+  follow: { rules: [{ doc_id: 33, title: 'Văn hóa phục vụ', version: 2, due: '2026-11-30', unread: 12 }], commit: { pending: 5, overdue: 1, due: '2026-11-20' }, photo: 3 } };
 const r2 = collectWork({ now, pc: null, training: null, ka: null, todo: null, today }, helpers);
 const it = (k) => r2.items.find((i) => i.key === k);
 ok(!r2.failed, 'chỉ có dữ liệu Việc hôm nay vẫn không báo lỗi');
@@ -50,6 +50,7 @@ ok(it('nq')?.title === 'Đọc nội quy' && it('nq').sub === 'Đã đọc 2/6 b
 ok(it('ck')?.group === 'late' && it('ck').sub === 'Đã đọc 2/6 bài · đọc đủ nội quy rồi ký trên web · quá hạn phạt 50.000đ', 'việc cam kết quá hạn, ghi số bài đã đọc + ký trên web (tệp 207)');
 ok(it('nqf:33:2')?.sub === '12 người chưa đọc bản 2' && it('nqf:33:2').link === '/cam-ket?loc=chua_doc', 'Kế toán nhắc đọc từng bài');
 ok(it('ckf')?.sub === '5 nhân viên chưa ký · 1 quá hạn' && it('ckf').link === '/cam-ket' && it('ckf').group === 'soon', 'Kế toán theo dõi cam kết');
+ok(it('cka')?.sub === '3 người ký giấy chưa có ảnh · ký trên web không cần' && it('cka').link === '/cam-ket?loc=thieu_anh', 'Kế toán có việc tải ảnh bản cam kết (tệp 218)');
 ok(collectWork({ now, pc: null, training: null, ka: null, todo: null, today: null }, helpers).failed, 'mọi nguồn lỗi kể cả Việc hôm nay thì báo lỗi');
 ok(GROUP_LABEL.late === 'Quá hạn' && GROUP_LABEL.waiting === 'Đang chờ', 'nhãn nhóm');
 // bước 142: nhóm / nhãn / gộp / người làm / kiểm tra
