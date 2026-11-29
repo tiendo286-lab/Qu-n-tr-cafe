@@ -295,9 +295,11 @@ export function makeNh(T, me) {
         else addLine(tg.id, x, k + 1, { qty_invoice: x.qty, price: x.price, amount: x.amount, qty_received: 0 });
       });
       Object.assign(tg, meta, { kind: 'hoa_don', state: 'da_nhan', matched_at: now(), matched_by: me.account_id });
+      if (tg.recon_at) followups(tg.id);   // như trigger nh_doc_trg (tệp 92): lần nhận đã đối soát xong, nay mới có phiếu xuất → tính món lệch
       return tg.id;
     },
     app_nh_delete({ p_id }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ được xóa phiếu xuất.'); const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i) return [];   // bước 108: Chủ xóa được cả phiếu đã nhận
+      T.delivery_lines.filter((l) => l.split_to === p_id).forEach((l) => { l.split_qty = null; l.split_to = null; });   // tệp 209: xoá phiếu tách → món thừa ở phiếu gốc hiện lại
       T.delivery_invoices = T.delivery_invoices.filter((x) => x !== i); return []; },
     app_nh_replace({ p_id, p }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
