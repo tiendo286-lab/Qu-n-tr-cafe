@@ -59,6 +59,9 @@ export default async ({ sleep, out }) => {
     // Quá hạn & phạt
     await go('#/cong-viec/qua-han', '#pc-body');
     r.push(`Quá hạn: ${txt('.pc-chips')} · dòng: ${txt('.qh-row').slice(0, 140)} · ${W()}`);
+    { const rs = [...document.querySelectorAll('.qh-row')], nq = rs.find((x) => /Đọc nội quy/.test(x.querySelector('.pc-jb')?.textContent || '')), ck = rs.find((x) => /Ký cam kết/.test(x.querySelector('.pc-jb')?.textContent || ''));
+      if (!nq || !/vẫn chưa làm/.test(nq.textContent) || !nq.querySelector('[data-phat]') || !ck || !/đã làm, trễ/.test(ck.textContent)) window.__ERR.push('Thiếu dòng Đọc nội quy / Ký cam kết ở Quá hạn & phạt (tệp 215)');   // đưa vào errs để bộ chạy báo hỏng
+      else r.push('nội quy + cam kết có trong Quá hạn & phạt: true'); }
     $('[data-phat]').click(); await sleep(900); r.push(`phạt: ${txt('#pc-toast')}`);
     $('[data-bo]').click(); await wait('dialog[open] #qh-why', 30); $('[data-ok]', dlg()).click(); await sleep(200); r.push(`bỏ qua thiếu lý do: hộp còn ${!!dlg()}`);
     $('#qh-why', dlg()).value = 'Kế toán chậm file'; $('[data-ok]', dlg()).click(); await sleep(900);
