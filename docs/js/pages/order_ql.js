@@ -34,7 +34,7 @@ function noteOf(log, who) {
   return `Sửa bởi ${who(log.account_id)} lúc ${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}: ${LABEL[log.old_status] || log.old_status} → ${LABEL[log.new_status] || log.new_status}`;
 }
 
-export async function render({ params }) {
+export async function render({ params, me }) {
   const start = parseWeekParam(params.tuan) || addDays(weekStart(vnToday()), 7);
   const week = await getWeek(start);
   const head = html`<div class="page-head"><div><h1>Order lịch làm</h1><div class="sub" id="ol-sub">Tuần ${weekLabel(start)}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>`;

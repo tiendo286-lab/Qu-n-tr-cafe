@@ -6,6 +6,7 @@ import { $, $$, dialog, html, raw, str } from './ui.js';
 export const JOBS = {
   1: 'Đối soát ca', 2: 'Phân chia nhân viên phát sinh', 3: 'File ca Fabi', 4: 'Chuyển khoản thực nhận', 7: 'Lệch tiền ca', 8: 'Xem giải trình khoản trừ',
   10: 'Kiểm quỹ hằng tuần', 11: 'Nhận hàng quá ngày giao', 12: 'Đối soát hàng', 13: 'Hoá đơn bù & ghép phiếu xuất', 14: 'Giao bù & hoá đơn bổ sung', 24: 'Giao việc riêng',
+  31: 'Đọc nội quy', 32: 'Ký cam kết',   // tệp 215: chỉ dùng ở Quá hạn & phạt, không có trong Bảng phân công
 };
 // Bước 123: việc tự thêm (số ≥ 100) lấy tên từ máy chủ
 export const learnJobs = (list) => (list || []).forEach((x) => { const nm = x?.job_name || x?.name; if (x?.job >= 100 && nm) JOBS[x.job] = nm; });

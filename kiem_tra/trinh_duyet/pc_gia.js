@@ -96,6 +96,9 @@ export function makePc(T, me) {
     { id: 3, job: 10, code: 'HS', account_id: 8, name: nm(8), role: 'ql', title: 'Kiểm quỹ tuần 09/11 – 15/11', step: 'Kiểm quỹ', due_at: at(-50), status: 'phat', amount: 50000, reason: 'Bị phạt do không hoàn thành công việc đúng hạn', decided_at: at(-30), fine: 50000, end_at: at(-48), others: [5] },
     { id: 5, job: 100, code: 'HS', account_id: 8, name: nm(8), role: 'ql', title: 'Vệ sinh máy pha · HS · 12/11', step: 'Làm', due_at: at(-30), status: 'cho', amount: null, reason: null, fine: 30000, end_at: null, others: [] },
     { id: 4, job: 10, code: 'HS', account_id: 5, name: nm(5), role: 'ql', title: 'Kiểm quỹ tuần 09/11 – 15/11', step: 'Kiểm quỹ', due_at: at(-50), status: 'bo', amount: null, reason: 'Nghỉ phép tuần này', decided_at: at(-30), fine: 50000, end_at: at(-48), others: [nm(8)] },
+    // tệp 215: quá hạn đọc nội quy / ký cam kết cũng vào đây
+    { id: 6, job: 31, code: null, account_id: 7, name: nm(7), role: 'nv', title: 'Đọc nội quy · mới đọc 2/6 bài', step: null, due_at: at(-60), status: 'cho', amount: null, reason: null, fine: 50000, end_at: null, others: [] },
+    { id: 7, job: 32, code: null, account_id: 7, name: nm(7), role: 'nv', title: 'Ký cam kết thực hiện nội quy', step: null, due_at: at(-60), status: 'cho', amount: null, reason: null, fine: 50000, end_at: at(-20), others: [] },
   ];
   PEN[2].others = [nm(5)];
   const isChu = me.role === 'chu';

@@ -5,8 +5,8 @@ import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy } from '../tien.js';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js';
-import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.11.29.25';
-import { kyView } from '../ky_tay.js?v=2026.11.29.25';
+import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.11.29.29';
+import { kyView } from '../ky_tay.js?v=2026.11.29.29';
 
 export const perm = ['ke_toan', 'quan_ly_nhan_vien'];
 const PHAT = '50.000đ';        // mức phạt anh Tiến chốt 29/11/2026 — web chỉ nhắc, không tự trừ tiền
@@ -51,7 +51,7 @@ export async function render({ params }) {
       ${done(r) && !r.unread.length ? '' : html`<div class="ckq-prog ${full(r) ? 'full' : ''}"><span>Đã đọc ${read}/${total} bài</span><div class="ckq-track"><i style="width:${total ? Math.round(read * 100 / total) : 0}%"></i></div></div>
         ${done(r) ? '' : html`<div class="ckq-steps"><span class="${full(r) ? 'y' : ''}">${full(r) ? '✓' : '○'} Đọc đủ nội quy</span><span>○ Ký cam kết${full(r) ? ' · đang chờ ký' : ''}</span></div>`}
         ${r.unread.length ? html`<div class="st-meta ckq-u">Chưa đọc: ${r.unread.map((id) => title.get(id)).join(' · ')}${readDue(r) ? html` · <span class="${lateRead(r) ? 'ckq-late' : ''}">hạn đọc ${dmy(readDue(r))}${lateRead(r) ? ' · quá hạn' : ''}</span>` : ''}</div>` : ''}`}
-      ${fine(r) ? html`<div class="ckq-fine"><b>Phạt ${PHAT}</b> · quá hạn ${fineWhy(r)}</div>` : ''}
+      ${fine(r) ? html`<div class="ckq-fine"><b>Phạt ${PHAT}</b> · quá hạn ${fineWhy(r)} · <a href="#/cong-viec/qua-han">Chủ xác nhận ở Quá hạn &amp; phạt</a></div>` : ''}
       ${done(r) && r.commit_via === 'web' ? '' : photo(r)}
       <div class="ckq-ask" hidden><div>Đổi <b>${r.name}</b> về <b>Chưa ký</b>?${r.commit_via === 'web' ? ' Chữ ký trên web sẽ bị gỡ, người này phải ký lại.' : ''}</div>
         <div class="ckq-acts"><button type="button" class="btn sm ckq-yes">Đổi</button><button type="button" class="btn sm secondary ckq-no">Không đổi</button></div></div>
@@ -74,11 +74,11 @@ export async function render({ params }) {
         .ckq-u { overflow-wrap: anywhere; }
         .ckq-dt { flex: 1 1 100%; } .ckq-dt summary { cursor: pointer; font-size: 13px; color: var(--ink-2); } .ckq-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .ckq-docs .pill { white-space: normal; overflow-wrap: anywhere; }
         .ckq-r [hidden] { display: none !important; }
-        .ckq-fine { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+        .ckq-fine a { color: inherit; text-decoration: underline; } .ckq-fine { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
         .ckq-ask { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
       </style>
       <div class="page-head"><div><h1>Cam kết</h1>
-        <div class="sub">Theo dõi đọc nội quy và ký cam kết. Nhân viên đọc đủ nội quy rồi ký trên web ở trang Nội quy, hạn 12 ngày từ ngày vào làm (người cũ: hết 11/12/2026; bài đăng mới: 12 ngày từ ngày đăng). Mục <b>Quá hạn</b> là danh sách bị phạt 50.000đ: quá hạn mà chưa ký hoặc chưa đọc đủ; trang này tự cập nhật. Ai ký bản giấy thì bấm <b>Đã ký bản giấy</b>, có thể lưu ảnh bản giấy. Hạn 12 ngày từ ngày vào làm.</div></div>
+        <div class="sub">Theo dõi đọc nội quy và ký cam kết. Nhân viên đọc đủ nội quy rồi ký trên web ở trang Nội quy, hạn 12 ngày từ ngày vào làm (người cũ: hết 11/12/2026; bài đăng mới: 12 ngày từ ngày đăng). Ai quá hạn mà chưa ký hoặc chưa đọc đủ thì hiện ở nút <b>Quá hạn</b> và tự vào mục <b>Quá hạn &amp; phạt</b> (menu Công việc) để Chủ xác nhận phạt 50.000đ hoặc bỏ qua; trang này tự cập nhật. Ai ký bản giấy thì bấm <b>Đã ký bản giấy</b>, có thể lưu ảnh bản giấy. Hạn 12 ngày từ ngày vào làm.</div></div>
         <div id="saved-indicator" class="saved" role="status" hidden></div></div>
       <div id="ckq" class="stack" style="max-width:900px;gap:12px">
         <div class="card ckq-sum" id="ckq-sum"><span>Đã đọc đủ nội quy <b>${D.rows.filter(full).length}/${D.rows.length}</b></span><span>Đọc đủ, chờ ký <b>${D.rows.filter((r) => full(r) && !done(r)).length}</b></span>
