@@ -74,6 +74,7 @@ Việc chờ anh Tiến duyệt đang nằm rải ở 6–7 trang; anh phải m�
 3. Quản lý tổng thấy tab với 3 loại của mình; tên mục trên menu của Quản lý tổng là "Chờ duyệt".
 4. Không lọc theo cơ sở ở bản đầu; thêm sau nếu anh cần.
 5. Thứ tự làm: Phần B trước, Phần A sau.
+6. Ngang quyền ở Phần B gồm: duyệt, sửa ca đã duyệt rồi duyệt lại (`app_cv_approve`, phần `is_owner` của `app_cv_get`, điều kiện trong `app_cv_save` / `app_cv_save_one`, người nhận thông báo "có ca chờ duyệt"). **Không gồm** quyền sửa tháng đã khoá (quá ngày 5 tháng sau, `app__cv_open`): vẫn chỉ Chủ, vì đó là khoá tháng chứ không phải việc duyệt.
 
 ## Các cách đã cân nhắc
 - **Một hàm đọc gom ở máy chủ + nút gọi hàm duyệt sẵn có (chọn).** Mở nhanh, không đặt luật mới; cần một tệp SQL chỉ đọc.
