@@ -90,6 +90,11 @@ Cập nhật: 24/11/2026 21:50 (**chênh lệch hiện rõ xử lý thế nào**
 5. Bản rà soát toàn bộ việc 06→21/11 (không lưu git, chỉ trên máy anh Tiến): `tai_lieu/kiem_tra_app_lan_1/` — đọc `00_DOC_TRUOC.md`; phần kỹ thuật theo mã việc ở `phu_luc_cho_phien_AI.md`. **Trước khi hỏi anh "ý anh là gì / ở ca nào" về việc cũ, tìm trong `so_viec_theo_ngay/` ở đó.**
 
 
+## 29/11/2026 tối — SỬA TRANG ORDER CỦA QUẢN LÝ BÁO "me is not defined" — ĐÃ LÊN WEB 2026.11.29.27, không đổi máy chủ (anh Tiến bảo "đẩy")
+- Nguyên nhân: bản 2026.11.28.2 (gộp cài đặt Order ca sang trang Cài đặt) xoá `me` khỏi `render({ params, me })` của `order_ql.js` trong khi `mount` còn dùng → trang hỏng từ 28/11 với mọi tuần đã tạo. Sửa: thêm lại `me`.
+- Bài học: bài thử cũ (`flow_ocfg`) chỉ mở trang Order khi tuần CHƯA tạo nên không bắt được. Thêm `flow_orderme` (role=chu / ql, mở `?tuan=2026-11-02` đã có dữ liệu, máy tính + `--phone`). Bỏ một tham số khỏi `render` thì tìm hết chỗ còn dùng trong cả tệp (kể cả trong `mount`), và bài thử phải mở trang ở trạng thái có dữ liệu.
+- Xem nhật ký lỗi máy chủ qua Management API: đường `analytics/endpoints/logs.all` đã bị Supabase bỏ; đường mới `analytics/endpoints/logs` chưa tìm được tên bảng đúng (chưa làm được).
+
 ## 29/11/2026 — ĐÁNH GIÁ NHÂN VIÊN: BỘ LỌC XẾP LOẠI + BỘ TIÊU CHÍ — ĐÃ LÊN WEB 2026.11.29.23, không đổi máy chủ (anh Tiến bảo "đưa lên web")
 - Anh chốt: lọc theo Xếp loại và Bộ tiêu chí (hai ô cạnh ô Cơ sở, giữ trên đường dẫn `xl=` / `bo=`); bấm ô số Xuất sắc … Yếu cũng lọc. Ô số tổng không đổi theo hai bộ lọc; người chỉ có gợi ý bộ tính là Chưa chọn bộ (hai điểm này em đề xuất, anh duyệt).
 - Bài thử `flow_dgloc` (27 ý; chu / ql; máy tính + điện thoại). Bài học: máy chủ giả trừ tối đa 5 điểm mỗi tiêu chí → muốn có người Tốt / Khá / Yếu phải trừ ở nhiều tiêu chí; `rpc` giả gọi sai tên hàm không báo lỗi.
