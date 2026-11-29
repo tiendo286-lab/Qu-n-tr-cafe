@@ -97,6 +97,9 @@ async function pool(items, n, fn) {
   return out;
 }
 
+// 30/11 (anh Tiến: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát"; tệp 223): ca đã Hoàn thành đối soát
+//   → Chủ / Quản lý tổng sửa nhân sự bằng đường Sửa thẳng (app_ca_recon_direct, mục nhan_su), ca vẫn Hoàn thành. Người đã nhận lương tiền mặt
+//   thì không cho đổi nghỉ / bỏ (sẽ đổi tiền mặt của ca đã chốt) — vẫn phải Mở lại ở trang của ca.
 // 29/11 (tab Chờ Chủ duyệt): embed = { onChange } → vẽ nguyên bảng theo ca vào trang khác (ẩn đầu trang, dãy thẻ, nút đổi kiểu xem).
 // 30/11 (anh Tiến: "cho phân loại luôn trong bảng này"): embed.all → thẻ Chờ duyệt hiện CẢ ca chờ phân loại, sửa được ngay tại cột;
 //   nút Duyệt ca này (Chủ / Quản lý tổng) = phân loại + duyệt một lần (app_cv_approve nhận luôn phần phân loại, như nút Duyệt sẵn có).
@@ -148,7 +151,7 @@ export async function render({ params, embed }) {
   const editor = (r) => {
     const hd = (id, tg) => (board && r._ctx ? r._ctx.head(id, tg) : '');   // bảng theo ca: dòng tên đứng ngay trên ô xử lý của người đó
     // tệp 186: ca đang lưu dở từng người (vẫn "Chưa phân loại" nhưng đã có dòng) → điền sẵn dòng đã lưu
-    const C = r.C, part = C.state === 'chua_phan_loai' && C.rows.length > 0, valid = C.state === 'cho_duyet' || C.state === 'da_duyet' || part;
+    const C = r.C, part = C.state === 'chua_phan_loai' && C.rows.length > 0, valid = C.state === 'cho_duyet' || C.state === 'da_duyet' || C.state === 'lech' || part;   // 30/11: nhân sự đã đổi → điền sẵn lý do cũ của người vẫn còn trong ca
     const absents = C.people.filter((p) => p.kind === 'nghi'), helpers = C.people.filter((p) => p.kind === 'ho_tro'), workers = C.workers || [];
     const rowOf = (id) => (valid ? C.rows.find((x) => x.absent_id === id) : null);
     const extraOf = (hid) => (valid ? C.rows.find((x) => x.absent_id === null && x.helper_id === hid) : null);
@@ -494,7 +497,10 @@ export async function render({ params, embed }) {
       const isW = (z) => !(z.worked === 0 || z.worked === false);
       // Phải đọc được BẢN ĐỐI SOÁT của ca (nhân sự quản lý đã sửa). Không đọc được (vd ca đang chờ kế toán) thì KHÔNG cho sửa ở đây —
       // nếu lấy tạm phiếu gốc rồi lưu sẽ ghi đè mất các chỗ quản lý đã sửa.
-      const loadCa = async (rid) => { const [R0, RC] = await Promise.all([rpc('app_ca_get', { p_id: rid }), rpc('app_ca_recon', { p_id: rid })]); return mergeRecon(R0, RC); };
+      // 30/11 ("toàn bộ nhân viên"): ca CHỜ KẾ TOÁN → đọc riêng phần nhân sự của bản đối soát (app_ca_recon_work, tệp 206 — như trang đối soát ca),
+      //   nên vẫn sửa được mà không ghi đè chỗ quản lý đã sửa. Không đọc được cả hai thì vẫn chặn như cũ.
+      const loadCa = async (rid) => { const [R0, RC] = await Promise.all([rpc('app_ca_get', { p_id: rid }),
+        rpc('app_ca_recon', { p_id: rid }).catch((e) => rpc('app_ca_recon_work', { p_id: rid }).then((w) => (w ? { work: w } : Promise.reject(e))))]); return mergeRecon(R0, RC); };
       const stForm = (title, inner, extra = '') => {
         const d = dialog(str(html`<form class="stack" style="gap:10px;max-width:460px"><h2 style="margin:0">${title}</h2>${inner}
           <label class="field"><span>Lý do sửa (bắt buộc)</span><input class="input" name="reason" autocomplete="off"></label><div class="x2p-err x2p-derr"></div>
@@ -505,6 +511,12 @@ export async function render({ params, embed }) {
       const stRun = async (d, fn) => { const b = d.querySelector('[type=submit]'); if (b) b.disabled = true; try { await fn(); d.close(); } catch (e) { if (b) b.disabled = false; d.querySelector('.x2p-derr').textContent = e.message || String(e); } };
       const stReason = (f) => { const v = (f.reason?.value || '').trim(); if (!v) throw new Error('Ghi lý do sửa (bắt buộc).'); return v; };
       const stSave = async (R, listNew, reason, date) => {
+        if (R.direct) {   // 30/11: ca đã Hoàn thành đối soát → Sửa thẳng, ca vẫn Hoàn thành; không đụng tiền mặt đã chi
+          for (const o of R.staff || []) { if (!(Number(o.cash_paid) > 0)) continue; const n = listNew.find((z) => Number(z.employee_id) === Number(o.employee_id));
+            if (!n || !isW(n) || Number(n.cash_paid || 0) !== Number(o.cash_paid)) throw new Error(`${o.code || o.name || 'Người này'} đã nhận lương tiền mặt trong ca đã đối soát — đổi nghỉ / bỏ người sẽ làm đổi tiền mặt của ca. Vào trang của ca bấm Mở lại rồi sửa.`); }
+          await rpc('app_ca_recon_direct', { p_id: R.id, p: { staff: listNew }, p_reason: reason, p_items: ['nhan_su'] });
+          await refreshCa(R.id, date); flashNow('Đã sửa nhân sự của ca (ca vẫn Hoàn thành đối soát, nhật ký đã ghi lý do).', 'info'); return;
+        }
         if ((R.checks || {}).nhan_su) await rpc('app_ca_check', { p_id: R.id, p_item: 'nhan_su', p_on: false });   // Nhân sự đã duyệt → bỏ duyệt trước, như trang đối soát ca
         await rpc('app_ca_recon_save', { p_id: R.id, p: { staff: listNew }, p_reason: reason });
         // 29/11 (anh Tiến: "cho bảng tự duyệt lại nhân sự sau khi sửa"): ca TRƯỚC ĐÓ đã duyệt Nhân sự → sửa xong đánh dấu duyệt lại luôn.
@@ -516,9 +528,10 @@ export async function render({ params, embed }) {
         flashNow(`Đã lưu nhân sự của ca.${redo}`, redo.includes('CHƯA') ? 'warn' : 'info');
       };
       const stOpen = async (rid) => { let R; try { R = await loadCa(rid); } catch (e) { flashNow(`Chưa sửa được nhân sự của ca này tại bảng: ${e.message || String(e)}`, 'error'); return null; }
-        if (R.recon_status === 'hoan_thanh') { flashNow('Ca này đã Hoàn thành đối soát — vào trang của ca bấm Mở lại rồi mới sửa nhân sự.', 'error'); return null; }
+        if (R.recon_status === 'hoan_thanh') { if (!isOwner) { flashNow('Ca này đã Hoàn thành đối soát — vào trang của ca bấm Mở lại rồi mới sửa nhân sự.', 'error'); return null; }
+          R.direct = true; }   // 30/11: Chủ / Quản lý tổng sửa thẳng
         return R; };
-      const stNote = (R) => ((R.checks || {}).nhan_su ? html`<div class="st-meta">Nhân sự của ca này đã được duyệt — sửa xong web tự duyệt lại phần Nhân sự.</div>` : '');
+      const stNote = (R) => (R.direct ? html`<div class="st-meta">Ca đã Hoàn thành đối soát — sửa thẳng: ca vẫn Hoàn thành, nhật ký ghi lý do. Phát sinh người nghỉ / làm thay thì ca hiện lại trong bảng để phân loại.</div>` : (R.checks || {}).nhan_su ? html`<div class="st-meta">Nhân sự của ca này đã được duyệt — sửa xong web tự duyệt lại phần Nhân sự.</div>` : '');
       async function staffEdit(rid, eid, date) {
         const R = await stOpen(rid); if (!R) return;
         const i = (R.staff || []).findIndex((z) => Number(z.employee_id) === Number(eid)); if (i < 0) { flashNow('Không thấy người này trong ca (tải lại trang).', 'error'); return; }
@@ -561,7 +574,7 @@ export async function render({ params, embed }) {
         if (td) { todo.splice(0, todo.length, ...td);
           const setN = (k, v) => { const n = root.querySelector(`[data-tab="${k}"] strong`); if (n) n.textContent = String(v); };
           setN('cho', td.filter((c) => c.state !== 'cho_duyet').length); setN('duyet', td.filter((c) => c.state === 'cho_duyet').length); }
-        const t = todo.find((c) => c.id === id), i = rows.findIndex((q) => q.id === id), inTab = t && (tab === 'duyet') === (t.state === 'cho_duyet');
+        const t = todo.find((c) => c.id === id), i = rows.findIndex((q) => q.id === id), inTab = t && (embed?.all || (tab === 'duyet') === (t.state === 'cho_duyet'));
         if (inTab) { if (i >= 0) Object.assign(rows[i], t, { C }); else { rows.push({ ...t, C }); if (!gorder.includes(gkey(t))) gorder.push(gkey(t)); } }
         else if (i >= 0) rows.splice(i, 1);
         await drawBoard();

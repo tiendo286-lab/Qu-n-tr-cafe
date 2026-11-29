@@ -50,4 +50,4 @@ cp "$D/flow_bg212.js" "$W/test/"   # tệp 212: bỏ ghép · quản lý xoá ph
 cp "$D/flow_dgloc.js" "$W/test/"   # bộ lọc Xếp loại + Bộ tiêu chí ở trang Đánh giá
 cp "$D/flow_cvno.js" "$W/test/"   # 29/11: khối Khách nợ ở Công việc gập theo cơ sở
 cp "$D/flow_orderme.js" "$W/test/"   # 29/11: trang Order của quản lý mở được khi tuần đã tạo (lỗi "me is not defined")
-cp "$D/cd_gia.js" "$D/flow_ccd.js" "$D/flow_ccd2.js" "$W/test/"   # 29–30/11: mục Yêu cầu duyệt (mở với &cd=1)
+cp "$D/cd_gia.js" "$D/flow_ccd.js" "$D/flow_ccd2.js" "$D/flow_ccd3.js" "$W/test/"   # 29–30/11: mục Yêu cầu duyệt (mở với &cd=1)
