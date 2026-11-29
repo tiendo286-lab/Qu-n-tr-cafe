@@ -172,7 +172,7 @@ const TTXT = { kt: 'chờ kế toán', red: 'còn ô đỏ (mở ca / doanh thu 
 //   done = đã đối soát xong · kt = chờ kế toán · wait = quản lý còn việc (dấu phần việc, ô đỏ, xác nhận Fabi, bấm Hoàn thành)
 //   hold = quản lý đã bấm Hoàn thành, còn: mục tiền thiếu dấu (🟠), Chủ duyệt x2
 const DSLB = { hold: 'QL đã đối soát', wait: 'QL chưa đối soát', kt: 'Chờ kế toán' };
-const X2 = 'Chờ Chủ duyệt x2';
+const X2 = 'Chờ duyệt x2';
 export function dsKind(x) {
   if (x.recon === 'hoan_thanh') return { k: 'done', why: [] };
   const t = x.tien?.st, thieu = x.viec?.thieu || [];

@@ -1,0 +1,40 @@
+// Bài thử phép tính của tab "Chờ Chủ duyệt" (29/11/2026). Chạy: jsc -m kiem_tra/cho_duyet_tinh.mjs
+import { GROUPS, afterAction, firstN, total, visibleGroups } from '../docs/js/cho_duyet_tinh.js';
+let n = 0;
+const ok = (c, m) => { if (!c) throw new Error('KIỂM TRA THẤT BẠI: ' + m); n++; };
+const it = (id) => ({ id, branch: 'LHP', date: '2026-11-20', shift: 'Sáng', text: 'việc ' + id, by: 'QL', amount: null, link: '#/x' });
+
+ok(GROUPS.map((g) => g.id).join() === 'nghi,phat,fabi,qc,rut,treo,ghep,kn', 'đủ 8 loại, đúng thứ tự');
+ok(GROUPS.filter((g) => g.bulk).map((g) => g.id).join() === 'phat', 'chỉ phạt được tích nhiều');
+ok(GROUPS.filter((g) => g.viewOnly).map((g) => g.id).join() === 'treo,kn', 'tiền chờ về và khiếu nại chỉ có Xem');
+ok(GROUPS.find((g) => g.id === 'rut').yes === 'Đã nhận' && !GROUPS.find((g) => g.id === 'rut').no, 'tiền rút: chỉ nút Đã nhận');
+ok(GROUPS.find((g) => g.id === 'phat').yes === 'Phạt' && GROUPS.find((g) => g.id === 'phat').no === 'Bỏ qua', 'chữ nút phạt');
+ok(GROUPS.filter((g) => g.needReason).map((g) => g.id).join() === 'phat,fabi', 'từ chối có hỏi lý do: phạt (Bỏ qua) và số sửa Fabi');
+
+const chu = { role: 'chu', counts: { nghi: 40, phat: 5, fabi: 4, qc: 2, rut: 0, treo: 0, ghep: 0, kn: 0 },
+  items: { phat: [1, 2, 3, 4, 5].map(it), fabi: [11, 12, 13, 14].map(it), qc: [21, 22].map(it), rut: [], treo: [], ghep: [], kn: [] } };
+const qlt = { role: 'ql_tong', counts: { nghi: 40, ghep: 1, kn: 0 }, items: { ghep: [it(31)], kn: [] } };
+
+let v = visibleGroups(chu);
+ok(v.length === 8 && v[0].id === 'nghi' && v[0].count === 40 && v[0].items.length === 0, 'Chủ thấy 8 nhóm, nghỉ không có danh sách riêng');
+ok(v.find((g) => g.id === 'phat').items.length === 5 && v.find((g) => g.id === 'rut').count === 0, 'nhóm mang đúng danh sách và số đếm');
+v = visibleGroups(qlt);
+ok(v.map((g) => g.id).join() === 'nghi,ghep,kn', 'Quản lý tổng chỉ 3 nhóm, đúng thứ tự');
+ok(visibleGroups(null).length === 0 && visibleGroups({}).length === 0, 'không có dữ liệu → không nhóm nào');
+
+ok(total(chu) === 51 && total(qlt) === 41 && total(null) === 0, 'tổng số việc');
+
+ok(firstN(chu.items.phat).length === 3 && firstN(chu.items.phat, 3, true).length === 5 && firstN(null).length === 0, 'hiện trước 3 dòng, mở hết thì đủ');
+
+let d = afterAction(chu, 'phat', [2, 4]);
+ok(d.items.phat.map((x) => x.id).join() === '1,3,5' && d.counts.phat === 3, 'gỡ 2 trong 5 → còn 3, số giảm 2');
+ok(chu.items.phat.length === 5 && chu.counts.phat === 5, 'không sửa dữ liệu gốc');
+d = afterAction(chu, 'phat', [99]);
+ok(d.items.phat.length === 5 && d.counts.phat === 5, 'gỡ id không có → không đổi');
+d = afterAction({ ...chu, counts: { ...chu.counts, qc: 1 } }, 'qc', [21, 22]);
+ok(d.counts.qc === 0 && d.items.qc.length === 0, 'số đếm không âm');
+d = afterAction(chu, 'nghi', [], 3);
+ok(d.counts.nghi === 37, 'nghỉ x2: giảm theo số ca vừa duyệt');
+ok(total(afterAction(chu, 'fabi', [11])) === 50, 'tổng giảm theo');
+
+print('ĐẠT ' + n + ' ý — cho_duyet_tinh');

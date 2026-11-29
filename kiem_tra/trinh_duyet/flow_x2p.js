@@ -1,6 +1,6 @@
 // Chặng 6.2 (anh Tiến duyệt hình mẫu 23/11): trang Duyệt nghỉ & làm thay (#/quan-ly/nghi-lam-thay).
 // role=chu: dựng 3 phiếu đã gửi có nghỉ / hỗ trợ → thẻ Chờ phân loại: áp hàng loạt (tự ghép 1–1, x2), bỏ lý do 1 ca → Lưu: ca đó báo đỏ, ca khác lưu
-//   → Chờ Chủ duyệt (tích sẵn) → Duyệt các ca đã tích → Đã duyệt → Sửa → Duyệt lại. role=qlt: Lưu được, không có nút Duyệt. role=ql: chỉ xem.
+//   → Chờ duyệt (tích sẵn) → Duyệt các ca đã tích → Đã duyệt → Sửa → Duyệt lại. role=qlt: như Chủ (tệp 220: Quản lý tổng duyệt ngang Chủ). role=ql: chỉ xem.
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];
   const txt = (s) => ($(s)?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -137,7 +137,7 @@ export default async ({ sleep, out }) => {
         await go('#/quan-ly/nghi-lam-thay');
         ok(c4()?.querySelector('.cv-a .cv-reason').value === 'ma_chay' && !c4().querySelector('.cv-a .x2p-saved').hidden && /Chưa phân loại/i.test(c4().innerText), 'Mở lại trang: lý do đã lưu được điền sẵn, ca vẫn Chưa phân loại');
         await go('#/quan-ly/nghi-lam-thay?tab=duyet');
-        ok(!c4(), 'Ca lưu dở KHÔNG nằm ở Chờ Chủ duyệt');
+        ok(!c4(), 'Ca lưu dở KHÔNG nằm ở Chờ duyệt');
         let e4 = ''; try { await rpc('app_cv_approve', { p_id: id4, p_items: null, p_note: '' }); } catch (e) { e4 = e.message; }
         g4 = await rpc('app_cv_get', { p_id: id4 });
         ok(g4.state === 'chua_phan_loai', `Ca lưu dở chưa duyệt được: ${e4 || g4.state}`);
@@ -148,7 +148,7 @@ export default async ({ sleep, out }) => {
         c4().querySelectorAll('.cv-e')[1].querySelector('[data-p1]').click(); await wait(() => !c4(), 100);
         g4 = await rpc('app_cv_get', { p_id: id4 });
         ok(!c4() && g4.state === 'cho_duyet' && g4.rows.length === 3, `Lưu người cuối: ca đủ người → ${g4.state}, ${g4.rows.length} dòng · ${txt('#x2p-msg')}`);
-        ok(Number($('[data-tab="duyet"] strong').textContent) === Number(n0) + 1 && !!$(`.x2p-ca[data-id="${ids[0]}"]`), 'Số ở thẻ Chờ Chủ duyệt tăng 1, các ca khác còn nguyên');
+        ok(Number($('[data-tab="duyet"] strong').textContent) === Number(n0) + 1 && !!$(`.x2p-ca[data-id="${ids[0]}"]`), 'Số ở thẻ Chờ duyệt tăng 1, các ca khác còn nguyên');
       } else r.push('(bỏ qua phần lưu từng người: dữ liệu thử không đủ 4 cơ sở)');
       ok(!!$('a[href="#/quan-ly/nghi-lam-thay"]'), 'menu Quản lý ca có "Nghỉ & làm thay"');
       ok(txt('.x2p-tabs').includes('Chờ phân loại') && txt('.x2p-tabs').includes('Đã duyệt'), `3 thẻ: ${txt('.x2p-tabs')}`);
@@ -177,25 +177,25 @@ export default async ({ sleep, out }) => {
         const s1 = (await rpc('app_cv_get', { p_id: ids[1] })).state;
         ok(!$(`.x2p-ca[data-id="${ids[1]}"]`) && s1 === 'cho_duyet', `Lưu ca này: ca rời danh sách, máy chủ ${s1} · ${txt('#x2p-msg')}`);
         ok($(`.x2p-ca[data-id="${ids[0]}"]`)?.dataset.giu === '1', 'Trang không tải lại (khung ca khác còn nguyên)');
-        ok(Number($('[data-tab="duyet"] strong').textContent) === Number(n0) + 1, `Số ở thẻ Chờ Chủ duyệt tăng 1: ${n0} → ${$('[data-tab="duyet"] strong').textContent}`);
+        ok(Number($('[data-tab="duyet"] strong').textContent) === Number(n0) + 1, `Số ở thẻ Chờ duyệt tăng 1: ${n0} → ${$('[data-tab="duyet"] strong').textContent}`);
       }
       await go('#/quan-ly/nghi-lam-thay?tab=duyet');
       {
         const d2 = $(`.x2p-ca[data-id="${ids[1]}"]`);
-        ok(/^duyệt ca này$/i.test(d2?.querySelector('[data-one]')?.textContent.trim()), `Chờ Chủ duyệt: khung ca có nút ${d2?.querySelector('[data-one]')?.innerText}`);
+        ok(/^duyệt ca này$/i.test(d2?.querySelector('[data-one]')?.textContent.trim()), `Chờ duyệt: khung ca có nút ${d2?.querySelector('[data-one]')?.innerText}`);
         d2.querySelector('[data-one]').click(); await wait(() => !$(`.x2p-ca[data-id="${ids[1]}"]`), 100);
         const s2 = (await rpc('app_cv_get', { p_id: ids[1] })).state;
         ok(!$(`.x2p-ca[data-id="${ids[1]}"]`) && s2 === 'da_duyet' && !!$(`.x2p-ca[data-id="${ids[0]}"]`), `Duyệt ca này: chỉ ca đó được duyệt (${s2}), ca khác còn chờ · ${txt('#x2p-msg')} · ${W()}`);
       }
       const d1 = $(`.x2p-ca[data-id="${ids[0]}"]`), d3 = $(`.x2p-ca[data-id="${ids[2]}"]`);
-      ok(d1 && d3 && d1.querySelector('.x2p-pick').checked && d3.querySelector('.x2p-pick').checked, `Chờ Chủ duyệt: 2 ca tích sẵn · ${txt('#x2p-count')}`);
+      ok(d1 && d3 && d1.querySelector('.x2p-pick').checked && d3.querySelector('.x2p-pick').checked, `Chờ duyệt: 2 ca tích sẵn · ${txt('#x2p-count')}`);
       ok(!!$('#x2p-ok') && !$('#x2p-save'), 'Chủ có nút Duyệt các ca đã tích');
       $('#x2p-ok').click(); await wait(() => !$(`.x2p-ca[data-id="${ids[0]}"]`) || /Đã duyệt/.test(txt('.flash, .alert.ok')), 100); await sleep(800);
       const st2 = await Promise.all(ids.map((id) => rpc('app_cv_get', { p_id: id }).then((x) => x.state)));
       ok(st2[0] === 'da_duyet' && st2[2] === 'da_duyet', `Sau Duyệt: ${st2.join(', ')} · ${txt('#root .alert')}`.slice(0, 200));
       await go('#/quan-ly/nghi-lam-thay?tab=xong');
       const x1 = $(`.x2p-ca[data-id="${ids[0]}"]`);
-      ok(!!x1 && /Chủ đã duyệt/i.test(x1.innerText) && /x2 lương/.test(x1.innerText), `Đã duyệt: ${x1?.innerText.replace(/\s+/g, ' ').slice(0, 160)}`);
+      ok(!!x1 && /Đã duyệt/i.test(x1.querySelector('.pill')?.innerText || '') && /x2 lương/.test(x1.innerText), `Đã duyệt: ${x1?.innerText.replace(/\s+/g, ' ').slice(0, 160)}`);
       x1.querySelector('[data-edit]').click(); await sleep(300);
       const x1e = $(`.x2p-ca[data-id="${ids[0]}"]`);
       ok(!!x1e.querySelector('.cv-reason') && !!x1e.querySelector('[data-reok]'), 'Sửa → mở ô sửa + nút Duyệt lại');
@@ -231,13 +231,13 @@ export default async ({ sleep, out }) => {
           ok(!cX() && !cY() && !wrap.isConnected && sp.every((x) => x === 'cho_duyet'), `Lưu cả 2 ca một lần: ${sp.join(', ')} · ${txt('#x2p-msg')}`);
           await go('#/quan-ly/nghi-lam-thay?tab=duyet');
           const w2 = cX()?.closest('.x2p-pair');
-          ok(!!w2 && w2.contains(cY()) && /Duyệt cả 2 ca/.test(w2.querySelector('[data-pairgo]')?.textContent || ''), `Chờ Chủ duyệt: cặp đổi ca một khung, nút ${w2?.querySelector('[data-pairgo]')?.innerText} · ${W()}`);
+          ok(!!w2 && w2.contains(cY()) && /Duyệt cả 2 ca/.test(w2.querySelector('[data-pairgo]')?.textContent || ''), `Chờ duyệt: cặp đổi ca một khung, nút ${w2?.querySelector('[data-pairgo]')?.innerText} · ${W()}`);
           w2.querySelector('[data-pairgo]').click(); await wait(() => !cX() && !cY(), 100);
           sp = await Promise.all([idX, idY].map((id) => rpc('app_cv_get', { p_id: id }).then((x) => x.state)));
           ok(sp.every((x) => x === 'da_duyet'), `Duyệt cả 2 ca một lần: ${sp.join(', ')} · ${txt('#x2p-msg')}`);
         }
       }
-      // 28/11 (tệp 194, anh Tiến): lý do Đổi ca + nút nhanh — ca toàn Đổi ca xong luôn, khỏi Chủ duyệt
+      // 28/11 (tệp 194, anh Tiến): lý do Đổi ca + nút nhanh — ca toàn Đổi ca xong luôn, khỏi duyệt
       {
         const more = []; for (const o of ovAll) if (!more.some((x) => x.branch_id === o.branch_id) && o.shift !== pick[0].shift && !(await rpc('app_ca_get', { p_id: await rpc('app_ca_open', { p_branch: o.branch_id, p_date: day, p_shift: o.shift }) })).status?.startsWith('hoan')) more.push(o);
         const oQ = more[2] || more[0], oD = more[3] || more[1];
@@ -255,8 +255,8 @@ export default async ({ sleep, out }) => {
           cQ().querySelector('[data-dc]').click(); await wait(() => !cQ(), 100);
           const gQ = await rpc('app_cv_get', { p_id: idQ });
           ok(!cQ() && gQ.state === 'da_duyet' && gQ.rows[0].reason === 'doi_ca' && gQ.rows[0].x2 === false, `Bấm nhanh Đổi ca ở Chờ phân loại: ${gQ.state} · ${txt('#x2p-msg')}`);
-          ok(Number($('[data-tab="xong"] strong').textContent) === nx + 1 && Number($('[data-tab="duyet"] strong').textContent) === nd, 'Số ở thẻ Đã duyệt tăng 1, thẻ Chờ Chủ duyệt không đổi');
-          // ca thứ hai: lưu lý do thường → sang Chờ Chủ duyệt → Chủ bấm nhanh Đổi ca ngay ở bước duyệt
+          ok(Number($('[data-tab="xong"] strong').textContent) === nx + 1 && Number($('[data-tab="duyet"] strong').textContent) === nd, 'Số ở thẻ Đã duyệt tăng 1, thẻ Chờ duyệt không đổi');
+          // ca thứ hai: lưu lý do thường → sang Chờ duyệt → Chủ bấm nhanh Đổi ca ngay ở bước duyệt
           cD().querySelector('.cv-reason').value = 'tu_tim'; cD().querySelector('.cv-x').checked = true; cD().querySelector('[data-one]').click(); await wait(() => !cD(), 100);
           // 28/11 (bản chạy thử): bước duyệt làm ở BẢNG THEO CA — mỗi cơ sở một cột, thao tác ngay dưới cột
           await go('#/quan-ly/nghi-lam-thay?tab=duyet');
@@ -269,7 +269,7 @@ export default async ({ sleep, out }) => {
             ok(!!col && $$('.x2p-col').length >= 2 && !!col.querySelector('.x2p-pp.x') && !!col.querySelector('.x2p-pp.p'), `Bảng theo ca: ${$$('.x2p-col').length} cột, cột của ca có người ✗ nghỉ và + làm ngoài lịch · ${txt('.x2p-gnav').slice(0, 70)} · ${W()}`);
             ok(!$('#x2p-ok') && !$('.x2p-pick') && /duyệt ca này/i.test(cD().querySelector('[data-one]')?.textContent || '') && /danh sách cũ/i.test($('#x2p-kieu').textContent), 'Bảng theo ca: nút Duyệt ca này nằm ngay dưới cột, không có tích hàng loạt, có đường về danh sách cũ');
           }
-          ok(!!cD()?.querySelector('[data-dc]') && cD().querySelector('.cv-x').checked, 'Chờ Chủ duyệt: ca đang x2 có nút nhanh Đổi ca');
+          ok(!!cD()?.querySelector('[data-dc]') && cD().querySelector('.cv-x').checked, 'Chờ duyệt: ca đang x2 có nút nhanh Đổi ca');
           // 28/11 (anh Tiến): đỏ = còn phải xử lý, xanh = có làm / đã duyệt xong
           const colD = cD().closest('.x2p-col'), colOk = $$('.x2p-col').find((c) => c !== colD && !c.querySelector('.x2p-ca') && c.querySelector('.x2p-pp'));
           ok(colD.querySelector('.x2p-pp.x').classList.contains('r') && colD.querySelector('.x2p-pp.p').classList.contains('r') && /cần xử lý/i.test(colD.querySelector('h3').textContent), 'Bảng theo ca: người nghỉ / làm ngoài lịch của ca đang chờ hiện ĐỎ');
@@ -299,11 +299,17 @@ export default async ({ sleep, out }) => {
       if (role === 'qlt') {
         ok(!!row && !!row.querySelector('.cv-reason') && !!$('#x2p-save') && !!$('#x2p-reason'), 'QL tổng: ca hiện, sửa được, có Áp + Lưu');
         if (row) { row.querySelector('.x2p-pick').checked = true; row.querySelector('.x2p-pick').dispatchEvent(new Event('change')); $('#x2p-reason').value = 'nho_ql'; $('#x2p-apply').click(); await sleep(200);
-          $('#x2p-save').click(); await sleep(1500); ok((await rpc('app_cv_get', { p_id: id })).state === 'cho_duyet', 'QL tổng lưu phân loại → chờ Chủ duyệt'); }
+          $('#x2p-save').click(); await sleep(1500); ok((await rpc('app_cv_get', { p_id: id })).state === 'cho_duyet', 'QL tổng lưu phân loại → chờ duyệt'); }
         await go('#/quan-ly/nghi-lam-thay?tab=duyet');
-        ok(!$('#x2p-ok') && !!$('#x2p-save'), 'QL tổng ở Chờ Chủ duyệt: có Lưu, không có Duyệt');
+        ok(!!$('#x2p-ok') && !$('#x2p-save'), 'QL tổng ở Chờ duyệt: có nút Duyệt như Chủ (tệp 220)');
         await goB('#/quan-ly/nghi-lam-thay?tab=duyet'); await sleep(500);
-        ok(!!$('.x2p-board') && !!$('.x2p-col .x2p-ca [data-one]') && /lưu ca này/i.test($('.x2p-col .x2p-ca [data-one]').textContent) && !$('#x2p-save'), `QL tổng mở mặc định ra bảng theo ca: ${$$('.x2p-col').length} cột, nút Lưu ca này dưới cột · ${W()}`);
+        ok(!!$('.x2p-board') && !!$('.x2p-col .x2p-ca [data-one]') && /duyệt ca này/i.test($('.x2p-col .x2p-ca [data-one]').textContent) && !$('#x2p-save'), `QL tổng mở mặc định ra bảng theo ca: ${$$('.x2p-col').length} cột, nút Duyệt ca này dưới cột · ${W()}`);
+        // tệp 220 (anh Tiến 29/11): Quản lý tổng duyệt ngang Chủ — bấm Duyệt ca này → ca thành Đã duyệt; thẻ Đã duyệt có nút Sửa
+        { const b1 = $('.x2p-col .x2p-ca [data-one]'); const idD = b1?.closest('.x2p-ca')?.dataset.id;
+          if (b1) { b1.click(); await sleep(1500); }
+          ok(!!idD && (await rpc('app_cv_get', { p_id: Number(idD) })).state === 'da_duyet', `QL tổng bấm Duyệt ca này → ca ${idD} Đã duyệt`);
+          await go('#/quan-ly/nghi-lam-thay?tab=xong'); await sleep(500);
+          ok($$('.x2p-ca button').some((x) => /^sửa$/i.test(x.textContent.trim())), 'QL tổng ở thẻ Đã duyệt: có nút Sửa như Chủ'); }
       }
       if (role === 'ql') { await goB('#/quan-ly/nghi-lam-thay'); await sleep(500); ok(!$('[data-one]') && !$('.cv-reason') && !$('[data-pairgo]'), `Quản lý cơ sở ở bảng theo ca: chỉ xem · ${W()}`); await go('#/quan-ly/nghi-lam-thay'); }
       if (role === 'ql') ok((!id || !!row) && !$('#x2p-save') && !$('#x2p-ok') && !$('.x2p-pick') && !$('.cv-reason'), `Quản lý cơ sở chỉ xem (ca ${id ? 'hiện' : 'không dựng được'}, không tích, không lưu / duyệt)`);

@@ -38,7 +38,7 @@ export function makeCv(T, me) {
   };
   // tệp 194: ca đã phân loại đủ và mọi dòng là Đổi ca → đã duyệt luôn
   const autoOk = (id) => { const rows = T.shift_covers.filter((c) => c.report_id === id); if (state(id) === 'cho_duyet' && rows.length && rows.every((c) => c.reason === 'doi_ca')) T.cover_reviews[id] = { ...T.cover_reviews[id], ok_at: now(), ok_note: 'Đổi ca — không cần Chủ duyệt' }; };
-  const isOwner = me.role === 'chu'; const canCls = ['chu', 'ql_tong'].includes(me.role);
+  const isOwner = ['chu', 'ql_tong'].includes(me.role); /* tệp 220: Quản lý tổng duyệt ngang Chủ */ const canCls = ['chu', 'ql_tong'].includes(me.role);
   T.account_perms = T.account_perms || [];
   return {
     app_account_perms: () => T.account_perms.map((x) => ({ ...x, granted_by: 'Chủ' })),
@@ -81,7 +81,7 @@ export function makeCv(T, me) {
           complaint: cx.some((c) => !c.resolved_at && (c.complaint_absent || c.complaint_helper)) }; });
     },
     app_cv_approve({ p_id, p_items, p_note }) {
-      if (!isOwner) throw new Error('Chỉ Chủ duyệt nghỉ / làm thay.');
+      if (!isOwner) throw new Error('Chỉ Chủ / Quản lý tổng duyệt nghỉ / làm thay.');
       if (p_items) write(p_id, p_items);
       if (['chua_phan_loai', 'lech'].includes(state(p_id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.');   // như máy chủ
       T.cover_reviews[p_id] = { ...(T.cover_reviews[p_id] || {}), set_at: now(), ok_at: now(), ok_note: p_note || null };

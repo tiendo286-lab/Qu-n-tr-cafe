@@ -26,7 +26,7 @@ begin
   -- mỗi loại còn lại một dòng chờ
   insert into public.pc_penalties(key, src, job, branch_id, account_id, title, step_name, due_at, detected_at, status)
   values ('thu-cd-' || gen_random_uuid(), 'pc', 1, br, nv.id, 'Việc thử chờ duyệt', 'Bước thử', d || ' 10:00:00', public.vn_now_text(), 'cho') returning id into idp;
-  insert into public.stc_fix_requests(report_id, field, old_val, new_val, reason, status, created_by) values (rid, 'dt', null, '{"net": 1000000}', 'máy không có số', 'cho', ql.id) returning id into idf;
+  insert into public.stc_fix_requests(report_id, field, old_val, new_val, reason, status, created_by) values (rid, 'mo', '{"val": 800000}', '{"val": 1000000}', 'đếm lại', 'cho', ql.id) returning id into idf;
   insert into public.stc_gap_requests(report_id, item, kind, amount, reason, status, created_by) values (rid, 'tien_mat', 'qc', 45000, 'khách quỵt', 'cho_duyet', ql.id) returning id into idq;
   insert into public.fund_withdrawals(branch_id, method, kind, wdate, amount, note, status, created_by) values (br, 'tien_mat', 'giua_thang', d, 2000000, 'rút thử', 'cho_nhan', ql.id) returning id into idw;
   insert into public.stc_treo(report_id, item, kind, amount, status, created_by) values (rid, 'chuyen_khoan', 'tien', 30000, 'mo', ql.id) returning id into idt;
@@ -39,7 +39,8 @@ begin
     if (c1 ->> k)::int = (c0 ->> k)::int + 1 then ok := ok || ('(1) ' || k || ' +1')::text; else bad := bad || format('(1) %s: %s → %s', k, c0 ->> k, c1 ->> k)::text; end if;
   end loop;
   if exists (select 1 from jsonb_array_elements(j -> 'items' -> 'phat') x where (x ->> 'id')::bigint = idp and x ->> 'text' = 'Việc thử chờ duyệt — Bước thử')
-     and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'fabi') x where (x ->> 'id')::bigint = idf and x ->> 'link' = '#/ca/doi-soat?id=' || rid and x ->> 'shift' = 'Sáng')
+     and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'fabi') x where (x ->> 'id')::bigint = idf and x ->> 'link' = '#/ca/doi-soat?id=' || rid and x ->> 'shift' = 'Sáng'
+                      and x ->> 'text' = public.app__stc_fix_label('mo') || ': 800.000đ → 1.000.000đ · đếm lại')
      and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'qc') x where (x ->> 'id')::bigint = idq and (x ->> 'amount')::bigint = 45000)
      and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'rut') x where (x ->> 'id')::bigint = idw and (x ->> 'amount')::bigint = 2000000)
      and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'treo') x where (x ->> 'id')::bigint = idt)
@@ -66,6 +67,11 @@ begin
     msg := null; begin perform public.app_duyet_cho(); exception when others then msg := sqlerrm; end;
     if msg = 'Trang này chỉ dành cho Chủ / Quản lý tổng.' and public.app_duyet_cho_count() = 0 then ok := ok || '(5) vai khác bị từ chối'::text; else bad := bad || ('(5) ' || coalesce(msg, 'KHÔNG bị từ chối'))::text; end if;
   end loop;
+
+  -- (7) số sửa viết thành chữ
+  if public.app__duyet_fix_text('{"ck": 977000, "tm": 720000, "total": 1899000}') = 'tổng 1.899.000đ · tiền mặt 720.000đ · chuyển khoản 977.000đ'
+     and public.app__duyet_fix_text(null) = 'máy không có số' and public.app__duyet_fix_text('{"val": 0}') = '0đ'
+  then ok := ok || '(7) số sửa viết thành chữ dễ đọc'::text; else bad := bad || ('(7) ' || public.app__duyet_fix_text('{"ck": 977000, "tm": 720000, "total": 1899000}'))::text; end if;
 
   -- (6) quyền gọi
   if has_function_privilege('authenticated', 'public.app_duyet_cho()', 'execute') and not has_function_privilege('anon', 'public.app_duyet_cho()', 'execute')

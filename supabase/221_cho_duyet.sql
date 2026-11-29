@@ -26,6 +26,20 @@ language sql stable security definer set search_path to 'public' as $$
 $$;
 revoke all on function public.app__duyet_counts(boolean) from public, anon, authenticated;
 
+-- Số sửa Fabi lưu dạng {val} (tiền mở ca) hoặc {total, tm, ck, no} (doanh thu / nợ) → viết thành chữ dễ đọc.
+create or replace function public.app__duyet_fix_text(j jsonb) returns text
+language sql immutable set search_path to 'public' as $$
+  select case
+    when j is null or jsonb_typeof(j) = 'null' then 'máy không có số'
+    when jsonb_typeof(j) <> 'object' then trim(both '"' from j::text)
+    when j ? 'val' and (j ->> 'val') ~ '^-?\d+$' then public.app__vnd((j ->> 'val')::bigint)
+    else coalesce((select string_agg(case e.k when 'total' then 'tổng ' when 'tm' then 'tiền mặt ' when 'ck' then 'chuyển khoản ' when 'no' then 'nợ ' else e.k || ' ' end
+                                     || public.app__vnd(e.v::bigint), ' · ' order by coalesce(array_position(array['total', 'tm', 'ck', 'no'], e.k), 9), e.k)
+                     from jsonb_each_text(j) e(k, v) where e.v ~ '^-?\d+$'), j::text)
+  end
+$$;
+revoke all on function public.app__duyet_fix_text(jsonb) from public, anon, authenticated;
+
 create or replace function public.app_duyet_cho_count() returns int
 language plpgsql stable security definer set search_path to 'public' as $$
 declare a public.accounts := public.app_account();
@@ -52,7 +66,7 @@ begin
 
     items := items || jsonb_build_object('fabi', coalesce((
       select jsonb_agg(jsonb_build_object('id', q.id, 'branch', coalesce(b.display_code, b.code), 'date', r.work_date, 'shift', r.shift,
-               'text', public.app__stc_fix_label(q.field) || ': ' || coalesce(q.old_val::text, 'máy không có số') || ' → ' || coalesce(q.new_val::text, '')
+               'text', public.app__stc_fix_label(q.field) || ': ' || public.app__duyet_fix_text(q.old_val) || ' → ' || public.app__duyet_fix_text(q.new_val)
                        || case when coalesce(q.reason, '') <> '' then ' · ' || q.reason else '' end,
                'by', public.app__acc_name(q.created_by), 'amount', null, 'link', '#/ca/doi-soat?id=' || q.report_id) order by r.work_date, q.id)
         from public.stc_fix_requests q join public.shift_reports r on r.id = q.report_id join public.branches b on b.id = r.branch_id

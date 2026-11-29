@@ -11,6 +11,8 @@ const ASSET_VERSION = '2026.11.29.28';
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
 export const HUBS = [
   ['Việc hôm nay', [['Việc hôm nay', '/hom-nay', null]], null, 'Vận hành'],   // bước 62 / 138: trang chủ của cả 5 vai trò
+  // 29/11 (anh Tiến): tab gom mọi việc chờ duyệt — theo VAI (Chủ: 8 loại; Quản lý tổng: 3 loại, tên mục "Chờ duyệt"), không theo quyền
+  ['Chờ Chủ duyệt', [['Chờ Chủ duyệt', '/quan-ly/cho-duyet', 'vai:duyet']], null, 'Vận hành'],
   ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
   ['Hàng hoá', [['Nhận hàng', '/hang-hoa/nhan', ['chot_ca', 'doi_soat', 'ke_toan']], ['Giao bù', '/hang-hoa/giao-bu', ['chot_ca', 'doi_soat', 'ke_toan']], ['Đối soát', '/hang-hoa/doi-soat', 'doi_soat'], ['Phiếu xuất', '/hang-hoa/phieu-xuat', ['ke_toan', 'doi_soat']],
@@ -86,6 +88,7 @@ const PAGES = {
   '/hang-hoa/giao-bu': 'giao_bu',   // tệp 210: nhận hàng giao bù (gắn phiếu gốc)
   '/hang-hoa/phieu-xuat': 'ke_toan_hoa_don',
   '/hang-hoa/kiem-soat': 'hang_kiem_soat',
+  '/quan-ly/cho-duyet': 'cho_duyet',   // 29/11: tab Chờ Chủ duyệt
   '/quan-ly/chenh-lech': 'chenh_lech',   // 27/11: bảng chênh lệch tiền của các ca (xem + xử lý)
   '/quan-ly/cong-no': 'cong_no',   // bước 95
   '/cua-toi/khoan-am': 'khoan_am_toi',
@@ -96,7 +99,7 @@ const PAGES = {
   '/quan-ly/so-thu-chi': 'so_thu_chi',   // bước 152: chỗ làm tiền duy nhất (thay Thu chi / Lệch tiền ca / Sổ quỹ cũ)
 };
 
-export const state = { me: null, unread: 0, warn: 0, tasks: 0, review: 0, remind: null, support: 0, ka: 0 };
+export const state = { me: null, unread: 0, warn: 0, tasks: 0, review: 0, remind: null, support: 0, ka: 0, cd: 0 };
 const root = () => document.getElementById('root');
 
 export function can(p) {
@@ -173,7 +176,7 @@ function vaBar() {
 
 export async function logout() {
   await sb.auth.signOut();
-  state.me = null; state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; badgeAt = 0;
+  state.me = null; state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
   go('/dang-nhap');
 }
 
@@ -183,10 +186,11 @@ function parseHash() {
   return { path: path || '/', params: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
 
-const allowedTab = (perm, href) => (!perm || [].concat(perm).some((p) => can(p)));
+const DUYET_ROLES = ['chu', 'ql_tong'];
+const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role) : !perm || [].concat(perm).some((p) => can(p)));
 const onPath = (path, href) => path === href || path.startsWith(href + '/');
 const visibleTabs = (tabs) => tabs.filter(([, href, perm]) => allowedTab(perm, href));
-const badges = () => ({ '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs });
+const badges = () => ({ '/quan-ly/cho-duyet': state.cd, '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs });
 
 function menuHtml(path) {
   const b = badges();
@@ -197,7 +201,8 @@ function menuHtml(path) {
     const n = tabs.reduce((sum, [, href]) => sum + (b[href] || 0), 0);
     const active = tabs.some(([, href]) => onPath(path, href));
     const head = g !== grp ? (grp = g, g ? html`<div class="nav-grp" role="presentation">${g}</div>` : html`<div class="nav-grp sep" role="presentation"></div>`) : '';
-    return html`${head}<a class="item ${active ? 'active' : ''}" href="#${tabs[0][1]}"><span>${label}${n ? html` <span class="badge">${n}</span>` : ''}</span></a>`;
+    const lb = label === 'Chờ Chủ duyệt' && state.me?.role !== 'chu' ? 'Chờ duyệt' : label;
+    return html`${head}<a class="item ${active ? 'active' : ''}" href="#${tabs[0][1]}"><span>${lb}${n ? html` <span class="badge">${n}</span>` : ''}</span></a>`;
   });
 }
 
@@ -330,6 +335,7 @@ async function refreshBadges() {
     // tệp 210: số món kho còn nợ (chờ giao bù) — nhân viên: cơ sở của mình; quản lý cộng thêm phiếu có hàng giao bù chờ xác nhận vào số của tab Đối soát
     jobs.push(rpc('app_gh_bu_inbox', { p_branch: null }).then((B) => { state.ghBu = (B.owed || []).length; }).catch(() => { state.ghBu = 0; }));
   }
+  if (DUYET_ROLES.includes(state.me.role)) jobs.push(rpc('app_duyet_cho_count').then((n) => { state.cd = Number(n) || 0; }).catch(() => { state.cd = 0; }));   // tab Chờ Chủ duyệt
   if (state.me.employee_id) jobs.push(rpc('app_ka_mine').then((K) => { state.ka = K.filter((k) => (k.status === 'chua_xu_ly' || k.auto_tru) && !k.seen_at).length; }));
   if (can('nhan_viec') || can('hop_giao_viec')) {
     jobs.push(rpc('app_viec_reminder').then((r) => { state.remind = r; state.tasks = r.open; state.review = r.to_review; state.pen = r.pen_wait || 0; }));
