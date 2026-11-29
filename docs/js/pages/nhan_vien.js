@@ -1,14 +1,14 @@
 // Nhân viên: danh sách (lọc, sửa nhanh cấp bậc) + tài khoản đăng nhập (cấp mật khẩu, khóa, in hàng loạt, tài khoản riêng) + form thêm/sửa
 import { render as rerender, can } from '../app.js';
 import { RANKS, catalog } from '../data.js';
-import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.11.29.13';
+import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.11.29.14';
 import { rpc, sel, selAll } from '../sb.js';
 import { ACC_CSS, ACC_STATES, accCell, accMenu, accState, bindAccountActions, bindBulk, bindPwButtons, bulkButton, canTouch, pwButton, standaloneSection } from './tai_khoan_chung.js';
 import { $, $$, dialog, flash, go, hhmm, html, norm, showSaved, once } from '../ui.js';
 
 // Người có quyền Quản lý nhân viên: đầy đủ. Người chỉ có quyền Đào tạo: xem danh sách + cột Đào tạo, tạo phiếu đào tạo.
 export const perm = ['quan_ly_nhan_vien', 'dao_tao'];
-const COMMIT = { chua_ky: ['Chưa ký'], da_ky_chua_nop: ['Đã ký giấy, chưa nộp'], da_ky_nop: ['Đã ký'] };   // tệp 207: chỉ còn Chưa ký / Đã ký; trạng thái giữa chỉ hiện ở dòng cũ đang mang nó
+const COMMIT = { chua_ky: ['Chưa ký'], da_ky_chua_nop: ['Đã ký giấy, chưa nộp'], da_ky_nop: ['Đã ký'] };   // tệp 207: chỉ còn Chưa ký / Đã ký; cột này chỉ xem, đổi ở trang Cam kết (#/cam-ket)
 const RANK_COLOR = { 'Quản lý': '#8a5a83', 'Cấp 2': '#4f7f9a', 'Cấp 1': '#d9922e', 'Thử việc': '#a89a8c' };
 
 export async function render({ params, me }) {
@@ -84,8 +84,7 @@ export async function render({ params, me }) {
               ${tl ? html`<td data-label="Nội quy">${e.nq === 'khong' ? html`<span class="st-meta" title="Chưa có nội quy nào được đăng">—</span>`
                 : html`<button type="button" class="nq-btn pill ${e.nq === 'da_doc' ? 'ok' : 'off'}" data-id="${e.id}" data-read="${e.nq === 'da_doc' ? 1 : 0}" data-name="${e.code} – ${e.name}"
                     title="${e.nq === 'da_doc' ? 'Đọc lúc ' + (e.tl.read_at || '') + ' · bấm để bỏ đánh dấu' : `Đã đọc ${e.tl.read || 0}/${nDocs} · bấm để đánh dấu đã đọc thay nhân viên`}">${e.nq === 'da_doc' ? 'Đã đọc' : nDocs > 1 && e.tl.read ? `Chưa đọc (${e.tl.read}/${nDocs})` : 'Chưa đọc'}</button>`}</td>
-                <td data-label="Cam kết"><select class="input sm ck-select ck-${e.tl.commit || 'chua_ky'}" data-id="${e.id}" aria-label="Cam kết của ${e.name}" title="${e.tl.commit_at ? `${e.tl.commit_by} · ${e.tl.commit_at}${e.tl.commit_note ? ' · ' + e.tl.commit_note : ''}` : ''}" ${stopped ? 'disabled' : ''}>
-                  ${Object.entries(COMMIT).filter(([k]) => k !== 'da_ky_chua_nop' || e.tl.commit === k).map(([k, [l]]) => html`<option value="${k}" ${k === (e.tl.commit || 'chua_ky') ? 'selected' : ''}>${l}</option>`)}</select></td>` : ''}
+                <td data-label="Cam kết"><a class="pill ck-pill ${e.tl.commit === 'da_ky_nop' ? 'ok' : 'warn'}" href="#/cam-ket?loc=tat_ca" title="${e.tl.commit_at ? `${e.tl.commit_by} · ${e.tl.commit_at}${e.tl.commit_note ? ' · ' + e.tl.commit_note : ''} · ` : ''}Bấm để mở trang Cam kết">${(COMMIT[e.tl.commit] || COMMIT.chua_ky)[0]}</a></td>` : ''}
               ${dts ? html`<td data-label="Đào tạo">${e.dt ? html`<a class="pill ${DT_STATUS[e.dt.status][1]}" href="#/dao-tao/phieu?id=${e.dt.id}" title="Bấm để mở phiếu${e.dt.status !== 'hoan_thanh' ? ' · còn thiếu: ' + e.dt.missing.join(', ') : ''}">${dtLabel(e.dt)}</a>
                   ${e.dt.instructor ? html`<div class="st-meta" style="font-size:11px;color:var(--muted);margin-top:2px">HD: ${e.dt.instructor}</div>` : ''}`
                 : dtAdmin && !stopped && !e.pay_cash ? html`<button type="button" class="btn sm secondary new-dt" data-id="${e.id}" data-name="${e.code} – ${e.name}" data-b="${e.branches[0] || ''}" title="Chưa đào tạo">+ Tạo phiếu</button>` : html`<span class="pill mute">Chưa đào tạo</span>`}</td>` : ''}
@@ -117,10 +116,6 @@ export async function render({ params, me }) {
         if (!confirm(read ? `Bỏ đánh dấu đã đọc nội quy của ${b.dataset.name}?` : `Xác nhận thay ${b.dataset.name}: đã đọc toàn bộ nội quy đang đăng?`)) return;
         try { await rpc('app_tl_mark_read', { p_employee: Number(b.dataset.id), p_read: !read }); rerender(); } catch (e) { showSaved(e.message, true); }
       })));
-      $$('.ck-select').forEach((s) => { let last = s.value; s.addEventListener('change', async () => {
-        try { await rpc('app_tl_set_commit', { p_employee: Number(s.dataset.id), p_status: s.value, p_note: null }); s.className = `input sm ck-select ck-${s.value}`; s.closest('tr').dataset.ck = s.value; last = s.value; showSaved('Đã lưu · ' + hhmm()); }
-        catch (e) { s.value = last; showSaved(e.message, true); }
-      }); });
       apply();
       $$('.dt-chip').forEach((c) => c.addEventListener('click', () => { const f = $('#ef-dt'); f.value = f.value === c.dataset.st ? '' : c.dataset.st; apply(); }));
       $$('.new-dt').forEach((b) => b.addEventListener('click', () => openCreateDialog({ id: Number(b.dataset.id), name: b.dataset.name, branch: b.dataset.b }).catch((e) => showSaved(e.message, true))));

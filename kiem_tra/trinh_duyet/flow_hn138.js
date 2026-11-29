@@ -43,7 +43,7 @@ export default async ({ visit, settle, out }) => {
     const owner = role === 'kt' || role === 'nvkt';
     const follow = [...root.querySelectorAll('.hn-row[data-key^="nqf:"]')];
     if (owner) {
-      assert(follow.length > 0 && follow[0].getAttribute('href') === '#/theo-doi-noi-quy?loc=chua_doc', 'Kế toán thiếu việc nhắc đọc nội quy.');
+      assert(follow.length > 0 && follow[0].getAttribute('href') === '#/cam-ket?loc=chua_doc', 'Kế toán thiếu việc nhắc đọc nội quy.');
       assert(row('ckf')?.getAttribute('href') === '#/cam-ket', 'Kế toán thiếu việc theo dõi cam kết.');
     } else assert(!follow.length && !row('ckf'), 'Chỉ Kế toán phụ trách mới có việc theo dõi nội quy / cam kết.');
     assert(fits(), 'Việc hôm nay tràn ngang.');
