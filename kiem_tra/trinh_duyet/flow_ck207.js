@@ -35,7 +35,7 @@ export default async ({ visit, sleep, out }) => {
       ok(!!q('#ck-ky') && q('#ck-ky').disabled && /Đọc đủ nội quy \(0\/\d+ bài\)/.test(txt(q('.ck-steps', m))) && !q('.ck-steps .y', m), 'chưa đọc đủ: nút Ký cam kết khoá, bước ① chưa xong');
       ok(fits(), 'trang Nội quy không tràn ngang (chưa ký)');
       await readAll(); await go('#/noi-quy'); m = q('#ck-mine');
-      ok(!!q('#ck-ky') && !q('#ck-ky').disabled && !!q('.ck-steps .y', m) && /Ký để hoàn tất/.test(txt(m)) && /Quá hạn chưa ký sẽ bị phạt/.test(txt(m)), 'đọc đủ: bước ① có dấu ✓, nút Ký cam kết mở');
+      ok(!!q('#ck-ky') && !q('#ck-ky').disabled && !!q('.ck-steps .y', m) && /Ký để hoàn tất/.test(txt(m)) && /Quá hạn chưa ký phạt 50\.000đ/.test(txt(m)), 'đọc đủ: bước ① có dấu ✓, nút Ký cam kết mở');
       q('#ck-ky').click();
       const opened = await waitFor(() => !!q('dialog[open].ky-dlg #ky-cv'));
       const d = q('dialog[open].ky-dlg');
