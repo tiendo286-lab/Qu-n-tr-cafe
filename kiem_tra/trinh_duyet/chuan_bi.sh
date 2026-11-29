@@ -45,3 +45,4 @@ cp "$D/flow_gh5.js" "$W/test/"   # nhận hàng: số lẻ dấu chấm, Nhận 
 cp "$D/flow_ls.js" "$W/test/"   # tệp 207: lịch sử phiếu giao
 cp "$D/flow_gb.js" "$W/test/"   # tệp 208: nhận hàng giao bù
 cp "$D/flow_thua.js" "$W/test/"   # tệp 209: hàng thừa tách phiếu
+cp "$D/flow_bg210.js" "$W/test/"   # tệp 210: bỏ ghép · quản lý xoá phiếu nhận nhầm

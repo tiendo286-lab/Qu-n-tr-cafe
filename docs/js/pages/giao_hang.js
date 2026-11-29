@@ -514,7 +514,20 @@ async function reconPage(id, editable0, can) {
           ${!d.has_doc ? html`<div class="ds-lock">🔒 Chờ kế toán tải <b>hoá đơn bù</b> (nhân viên không có hoá đơn giao) — vẫn đối soát từng món được, chưa xác nhận xong được.</div>` : ''}
           ${doc ? html`<div class="st-meta2">${bu.length ? html`→ Chờ giao bù: ${bu.map((l) => `${l.name} ${amt(l)}`).join(', ')}<br>` : ''}${bs.length ? html`→ ${d.split_from ? 'Chờ hoá đơn bổ sung' : 'Hàng thừa — tách thành phiếu nhận chưa có phiếu xuất (kế toán ghép phiếu xuất của kho)'}: ${bs.map((l) => `${l.name} ${amt(l)}${isEx(l) ? ' (ngoài phiếu)' : ''}`).join(', ')}` : ''}${!bu.length && !bs.length ? 'Nhận đủ — không có món chuyển sang Kiểm soát.' : ''}</div>`
             : html`<div class="st-meta2">Chưa có phiếu xuất trên web — món lệch sẽ tự sang Kiểm soát khi kế toán ghép phiếu xuất.</div>`}
-          ${can2 ? html`<button type="button" class="btn gh-ok" id="gh-done" ${nUn || !d.has_doc ? 'disabled' : ''}>XÁC NHẬN XONG · sang lần giao tiếp ›</button>` : ''}</section>` : ''}`);
+          ${can2 ? html`<button type="button" class="btn gh-ok" id="gh-done" ${nUn || !d.has_doc ? 'disabled' : ''}>XÁC NHẬN XONG · sang lần giao tiếp ›</button>` : ''}</section>` : ''}
+      ${can('doi_soat') && d.state === 'cho_hoa_don' && !d.doc_no && !d.split_from ? html`<div style="text-align:right"><button type="button" class="btn sm secondary danger" id="gh-rdel">Xoá phiếu nhận nhầm…</button></div>` : ''}`);
+    // tệp 210: quản lý xoá phiếu "nhận chưa có phiếu xuất" tạo nhầm (bắt buộc lý do; xoá hẳn)
+    $('#gh-rdel')?.addEventListener('click', () => {
+      const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Xoá phiếu nhận nhầm</h2>
+        <div class="alert warn" style="margin:0">Xoá hẳn phiếu nhận ${d.branch_code} · ${L.length} món cùng ảnh đã chụp — <b>không khôi phục được</b>. Chỉ dùng khi nhân viên tạo nhầm phiếu.</div>
+        <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: nhân viên bấm nhầm, hàng này đã có phiếu xuất"></label><div class="gh-err"></div>
+        <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm danger" type="submit">Xoá phiếu</button></div></form>`);
+      const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+      fm.addEventListener('submit', async (e) => { e.preventDefault();
+        if (!fm.rs.value.trim()) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Ghi lý do xoá.</div>`); return; }
+        try { const paths = await rpc('app_gh_receipt_delete', { p_id: d.id, p_reason: fm.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash('Đã xoá phiếu nhận nhầm.'); location.hash = qs(DS, { cn: d.branch_id }); }
+        catch (er) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
+    });
     signLinks(box);
     const busy = async (b, fn) => { b.disabled = true; try { await fn(); } catch (e) { showSaved(e.message, true); } b.disabled = false; };
     const setL = (lid, res) => { const l = byId.get(lid); l.qty_checked = res.qty; l.checked_at = new Date().toISOString(); };

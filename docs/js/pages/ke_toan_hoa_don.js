@@ -167,7 +167,18 @@ export async function render({ params, can }) {
       ${(d.files || []).map((f) => html`<a class="hd-file" target="_blank" rel="noopener" data-path="${f.path}">📊 File gốc: ${f.name}</a>`)}
       ${d.receive_note ? html`<div class="st-meta">Ghi chú nhận hàng: ${d.receive_note}</div>` : ''}
       ${historyBox(d.id)}
-      <div class="toolbar" style="gap:6px;flex-wrap:wrap">${d.state !== 'dang_chuyen' ? html`<a class="btn sm secondary" href="#/hang-hoa/doi-soat?${can('doi_soat') && !d.recon_at ? 'ds' : 'xem'}=${d.id}">Mở Đối soát ›</a>` : ''}<a class="btn sm secondary" href="#/hang-hoa/kiem-soat?cn=${d.branch_id}">Kiểm soát ›</a><button type="button" class="btn sm secondary" data-x>Đóng</button></div></div>`);
+      <div class="toolbar" style="gap:6px;flex-wrap:wrap">${d.state !== 'dang_chuyen' ? html`<a class="btn sm secondary" href="#/hang-hoa/doi-soat?${can('doi_soat') && !d.recon_at ? 'ds' : 'xem'}=${d.id}">Mở Đối soát ›</a>` : ''}<a class="btn sm secondary" href="#/hang-hoa/kiem-soat?cn=${d.branch_id}">Kiểm soát ›</a>${kt && d.matched_at && d.doc_no ? html`<button type="button" class="btn sm secondary danger" id="px-unmatch">Bỏ ghép…</button>` : ''}<button type="button" class="btn sm secondary" data-x>Đóng</button></div>
+      <form id="px-unmatch-f" class="stack" style="gap:6px" hidden><div class="st-meta">Bỏ ghép phiếu xuất <b>${d.doc_no || ''}</b> khỏi lần nhận này: phiếu quay về "chưa có phiếu xuất" để ghép lại cho đúng. Món, số lượng và ảnh nhân viên đã nhận giữ nguyên; món chỉ có trên phiếu kho bị gỡ.</div>
+        <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: ghép nhầm phiếu của cơ sở khác"></label><div class="px-err"></div>
+        <div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" id="px-unmatch-x">Thôi</button><button class="btn sm danger" type="submit">Bỏ ghép</button></div></form></div>`);
+    // tệp 210: kế toán bỏ ghép phiếu xuất ghép nhầm
+    const uf = dl.querySelector('#px-unmatch-f');
+    dl.querySelector('#px-unmatch')?.addEventListener('click', () => { uf.hidden = false; uf.rs.focus(); });
+    dl.querySelector('#px-unmatch-x')?.addEventListener('click', () => { uf.hidden = true; });
+    uf?.addEventListener('submit', async (e) => { e.preventDefault(); const er = (m) => { uf.querySelector('.px-err').innerHTML = str(html`<div class="alert error">${m}</div>`); };
+      if (!uf.rs.value.trim()) { er('Ghi lý do bỏ ghép.'); return; }
+      try { const paths = await rpc('app_gh_unmatch', { p_id: d.id, p_reason: uf.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash(`Đã bỏ ghép phiếu ${d.doc_no} — lần nhận quay về "Cần ghép phiếu xuất".`); rerender(); }
+      catch (x) { er(x.message); } });
     signLinks(dl); wireHistory(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close()); $$('a[href^="#"]', dl).forEach((a) => a.addEventListener('click', () => dl.close()));
   }
 
