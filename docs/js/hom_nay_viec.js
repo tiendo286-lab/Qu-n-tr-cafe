@@ -22,7 +22,6 @@ function whoOf(ids, names, me, many = '') {
   if (!list.length) return { text: 'Chưa có người nhận', mine: false, none: true };
   return { text: list.map((x) => x.name).join(' + ') + (list.length > 1 ? many : ''), mine: list.some((x) => x.id === me), none: false };
 }
-const COMMIT_LABEL = { chua_ky: 'Chưa ký', da_ky_chua_nop: 'Đã ký, chưa nộp', da_ky_nop: 'Đã ký và nộp' };
 const SOON_MS = 3 * 864e5;
 const ms = (s) => (s ? Date.parse(String(s).replace(' ', 'T')) : NaN);
 const dm = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : '');
@@ -116,7 +115,7 @@ export function collectWork({ now, pc, training, ka, todo, today, more }, helper
     add({ key: 'nq', title: 'Đọc nội quy', sub: `Đã đọc ${r.read}/${r.total} bài`, due: end(r.due), link: '/noi-quy?id=' + r.first_unread, cat: 'ns', tag: 'Nội quy' });
   }
   if (today?.commit) {
-    add({ key: 'ck', title: 'Ký cam kết', sub: `${COMMIT_LABEL[today.commit.status] || 'Chưa ký'} · ký bản giấy và nộp cho Kế toán`, due: end(today.commit.due), link: '/noi-quy', cat: 'ns', tag: 'Cam kết' });
+    add({ key: 'ck', title: 'Ký cam kết', sub: today.rules ? `Đã đọc ${today.rules.read}/${today.rules.total} bài · đọc đủ nội quy rồi ký trên web` : 'Đã đọc đủ nội quy · bấm để ký trên web', due: end(today.commit.due), link: '/noi-quy', cat: 'ns', tag: 'Cam kết' });
   }
   for (const d of today?.follow?.rules || []) {
     add({ key: `nqf:${d.doc_id}:${d.version}`, title: 'Nhắc đọc nội quy: ' + d.title, sub: `${d.unread} người chưa đọc bản ${d.version}`,
@@ -124,8 +123,8 @@ export function collectWork({ now, pc, training, ka, todo, today, more }, helper
   }
   const fc = today?.follow?.commit;
   if (fc && Number(fc.pending) > 0) {
-    add({ key: 'ckf', title: 'Theo dõi cam kết', sub: `${fc.pending} nhân viên chưa ký và nộp${Number(fc.overdue) ? ` · ${fc.overdue} quá hạn` : ''}`,
-      due: end(fc.due), link: '/theo-doi-noi-quy?loc=chua_ky', cat: 'ns', tag: 'Cam kết' });
+    add({ key: 'ckf', title: 'Theo dõi cam kết', sub: `${fc.pending} nhân viên chưa ký${Number(fc.overdue) ? ` · ${fc.overdue} quá hạn` : ''}`,
+      due: end(fc.due), link: '/cam-ket', cat: 'ns', tag: 'Cam kết' });
   }
   for (const x of todo || []) {
     if (x.key === 'cong_viec_cua_toi' || !(Number(x.n) > 0)) continue;

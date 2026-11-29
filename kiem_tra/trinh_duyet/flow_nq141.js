@@ -1,4 +1,4 @@
-// Bước 141: trang Theo dõi đọc & cam kết. role=kt | nvkt | chu (được xem, sửa cam kết) ; role=nv (không có quyền).
+// Bước 141 + tệp 207: trang Theo dõi đọc nội quy (phần cam kết đã chuyển sang #/cam-ket — flow_ck207). role=kt | nvkt | chu ; role=nv (không có quyền).
 export default async ({ visit, sleep, out }) => {
   const q = new URLSearchParams(location.search);
   const role = q.get('role') || 'kt';
@@ -14,21 +14,16 @@ export default async ({ visit, sleep, out }) => {
     }
     assert(root.querySelector('#nqf') && root.querySelectorAll('.nqf-r').length > 0, 'Trang theo dõi chưa có danh sách nhân viên.');
     assert(fits(), 'Trang theo dõi tràn ngang.');
-    root = await visit('#/theo-doi-noi-quy?loc=chua_ky');
-    const before = root.querySelectorAll('.nqf-r').length;
-    const card = root.querySelector('.nqf-r');
-    const id = card.dataset.id;
-    const sel = card.querySelector('.nqf-ck');
-    sel.value = 'da_ky_nop';
-    sel.dispatchEvent(new Event('change'));
-    await waitFor(() => { const r = document.getElementById('root'); return r.querySelectorAll('.nqf-r').length === before - 1 && !r.querySelector(`.nqf-r[data-id="${id}"]`); },
-      'Chọn Đã ký và nộp chưa lưu / chưa rời mục Chưa ký.');
+    assert(!root.querySelector('.nqf-ck') && !root.querySelector('.ck-ph'), 'Trang theo dõi còn phần cam kết (đã chuyển sang trang Cam kết).');
+    assert(/Theo dõi đọc nội quy/.test(root.querySelector('h1')?.textContent || ''), 'Tên trang chưa đổi thành Theo dõi đọc nội quy.');
+    location.hash = '#/theo-doi-noi-quy?loc=chua_ky';
+    await waitFor(() => location.hash.startsWith('#/cam-ket') && !!document.querySelector('#ckq'), 'Đường cũ ?loc=chua_ky chưa tự chuyển sang trang Cam kết.');
     root = await visit('#/theo-doi-noi-quy?loc=chua_doc');
     assert(root.querySelector('.nqf-u')?.textContent.startsWith('Chưa đọc:'), 'Thiếu danh sách bài chưa đọc.');
     const search = root.querySelector('#nqf-q');
     search.value = 'khong-co-ai-ten-nay'; search.dispatchEvent(new Event('input'));
     assert([...root.querySelectorAll('.nqf-r')].every((c) => c.hidden), 'Ô tìm chưa lọc được.');
     assert(fits(), 'Trang theo dõi tràn ngang (lọc).');
-    out.push(`ĐẠT trang theo dõi đọc & cam kết (${role})`);
+    out.push(`ĐẠT trang theo dõi đọc nội quy (${role})`);
   } catch (e) { out.push('KIỂM TRA THẤT BẠI: ' + e.message); }
 };

@@ -876,6 +876,19 @@ Các giả định nhỏ khác đang dùng tạm xem ở [GIA_DINH_CHO_CHOT.md](
 - Bỏ cửa sổ "Việc được giao cho bạn" lúc đăng nhập (đã có trong Việc hôm nay).
 - Máy chủ `123_noi_quy_cam_ket_viec.sql`. Phiên bản `2026.11.18.10`.
 
+## Cam kết ký tay trên web + trang Cam kết riêng (29/11/2026, tệp 207)
+
+Anh Tiến chốt 29/11. Thay cho cách "ký bản giấy, nộp Kế toán" ở mục đợt 2a phía trên (phần đọc nội quy giữ nguyên).
+- **Không còn bản cam kết riêng.** Cam kết = "đã đọc và cam kết thực hiện Nội quy". Nhân viên đọc đủ bản nội quy đang áp dụng rồi **ký một lần bằng chữ ký tay vẽ bằng ngón tay**, ở khung "Cam kết thực hiện nội quy" trong trang Nội quy. Chưa đọc đủ thì nút Ký khoá (máy chủ cũng chặn).
+- Nội quy có bản mới: chỉ đọc bài mới, **không ký lại**. Màn hình ký ghi rõ chữ ký tính cho cả các lần cập nhật sau.
+- Chỉ còn hai trạng thái **Chưa ký / Đã ký**. Người đã "Đã ký và nộp" bản giấy trước đây: coi như Đã ký, ghi "Ký giấy". Kế toán / Quản lý nhân viên vẫn bấm **Đã ký bản giấy** và lưu ảnh bản giấy (tệp 189) được. Web không còn chọn "Đã ký, chưa nộp" (máy chủ vẫn nhận để web cũ đang mở không lỗi).
+- Hạn ký: 12 ngày từ ngày vào làm; người vào trước 29/11/2026 tính từ 29/11/2026 (hạn 11/12/2026).
+- **Trang mới Nội quy & quy trình › Cam kết** (`#/cam-ket`, quyền Kế toán hoặc Quản lý nhân viên): dòng tổng (đọc đủ nội quy · đọc đủ chờ ký · đã ký · chưa ký · quá hạn), lọc Chưa ký (mặc định) / Quá hạn / Đã ký / Tất cả có số đếm, tìm mã / tên; mỗi người chưa ký có **tiến trình đọc** (thanh x/y bài, hai bước Đọc đủ → Ký, tên bài còn thiếu); người ký web có **Xem chữ ký**; **Sửa → Về Chưa ký** có hỏi lại ngay trong trang (người ký web bị gỡ chữ ký, phải ký lại).
+- Trang cũ đổi tên **Theo dõi đọc nội quy**, chỉ còn phần đọc; đường cũ `?loc=chua_ky` tự chuyển sang `#/cam-ket`. Việc hôm nay: dòng Ký cam kết ghi "đọc đủ nội quy rồi ký trên web"; việc Theo dõi cam kết của Kế toán mở trang Cam kết.
+- Xem bản đã ký (hình chữ ký, tên, giờ, các bài / số bản lúc ký): chính người đó + Kế toán / Quản lý nhân viên. Chữ ký là bằng chứng nội bộ, chưa khẳng định giá trị pháp lý.
+- Em tự quyết (anh chưa sửa): câu cam kết trên màn hình ký (`CK_STMT` trong `docs/js/ky_tay.js`); không bắt gõ lại họ tên.
+- Máy chủ `207_cam_ket_ky_web.sql` (`app_tl_sign`, `app_tl_signed`), bài thử `kiem_tra/cam_ket_ky_web_207.sql`, `flow_ck207`. Thiết kế: `tai_lieu/superpowers/specs/2026-11-29-trang-cam-ket-rieng-design.md`.
+
 ## Việc hôm nay — chia nhóm (18/11/2026, bước 142)
 
 Thiết kế: `tai_lieu/superpowers/specs/2026-11-18-viec-hom-nay-chia-nhom-design.md`, bản thử anh Tiến đã bấm duyệt.
