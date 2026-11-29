@@ -101,6 +101,11 @@ export function makePc(T, me) {
   const isChu = me.role === 'chu';
   const pcView = !!new URLSearchParams(location.search).get('pcview');   // bài thử: xem như Quản lý tổng
   const mine = (t) => !t.done_at && t.steps.some((s) => !s.done_at && s.accounts.includes(ME));
+  // 29/11: khối Khách nợ gập theo cơ sở — 3 khoản ở LHP, 1 khoản ở ĐK (máy chủ thật từ tệp 213 chỉ gửi nợ khách hàng)
+  const DEBTS = [{ id: 1, branch_id: 1, code: 'LHP', kind: 'bill', name: 'Khách Minh', note: null, amount: 120000, at: at(-100) },
+    { id: 2, branch_id: 1, code: 'LHP', kind: 'muon', name: 'Bàn 5 áo xanh', note: 'hẹn mai trả', amount: 50000, at: at(-30) },
+    { id: 3, branch_id: 1, code: 'LHP', kind: 'ck', name: 'Bàn 7', note: null, amount: 80000, at: at(-5) },
+    { id: 4, branch_id: 2, code: 'ĐK', kind: 'bill', name: 'Chị Hoa', note: null, amount: 200000, at: at(-50) }];
   const findG = (id) => GV.find((k) => k.id === id);
   const err = (m) => { throw new Error(m); };
   return {
@@ -108,12 +113,12 @@ export function makePc(T, me) {
       return { now: now(), me: ME, can_give: ['chu', 'ql_tong', 'ql'].includes(me.role), tasks: TASKS.filter(mine),
         gv: GV.filter((k) => !['hoan_thanh', 'bo'].includes(k.status) && ((['da_giao', 'dang_xu_ly'].includes(k.status) && k.assignee_id === ME) || (k.status === 'cho_duyet' && k.reviewer_id === ME) || (k.status === 'chua_phan_cong' && (k.classifiers || []).some((c) => c.id === ME)) || (k.ext && k.giver_id === ME))),
         watch: GV.filter((k) => ['da_giao', 'dang_xu_ly', 'cho_duyet'].includes(k.status) && k.giver_id === ME && k.assignee_id !== ME && k.reviewer_id !== ME && !k.ext),
-        debts: [{ id: 1, branch_id: 1, code: 'LHP', kind: 'bill', name: 'Khách Minh', note: null, amount: 120000, at: at(-100) }],
+        debts: DEBTS,
         done: DONE, fines: PEN.filter((p) => p.account_id === ME && p.status !== 'bo'), people: P, branches: B };
     },
     app_pc_all() {
       return { now: now(), me: ME, can_edit: true, tasks: TASKS.filter((t) => !t.done_at), gv: GV, done: DONE, people: P, branches: B, jobs: JOBS, late7: { 5: 2, 7: 1 },
-        debts: [{ id: 1, branch_id: 1, code: 'LHP', kind: 'bill', name: 'Khách Minh', note: null, amount: 120000, at: at(-100) }] };
+        debts: DEBTS };
     },
     app_pc_board() { return { can_edit: isChu && !pcView, jobs: JOBS.filter((j) => !j.deleted_at), assign: ASG, sched: SCHED, branches: B, people: P, kt: KT, start: '2026-11-16', old_rule_on: false }; },
     app_pc_custom_save({ p_job, p }) {

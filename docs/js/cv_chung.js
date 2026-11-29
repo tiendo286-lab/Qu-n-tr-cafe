@@ -32,6 +32,21 @@ export function dur(x) {
   const d = Math.floor(h / 24), r = h % 24; return `${d} ngày${r ? ' ' + r + ' giờ' : ''}`;
 }
 export const money = (n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`;
+// 29/11 (anh Tiến): khối Khách nợ ở Công việc gập gọn — mỗi cơ sở MỘT dòng (số khoản · lâu nhất · tổng tiền), bấm mới mở từng khoản.
+//   Máy chủ (tệp 213) chỉ gửi nợ khách hàng; nợ Kho tổng / Chủ / Người nhà xem ở trang Công nợ, không hiện ở Công việc.
+const DEBT_KIND = { bill: 'Khách nợ', ck: 'Nợ chuyển khoản', muon: 'Khách mượn' };
+export function debtBox(debts, now, link = true) {
+  const M = new Map();
+  (debts || []).forEach((d) => { if (!M.has(d.branch_id)) M.set(d.branch_id, { id: d.branch_id, code: d.code, rows: [] }); M.get(d.branch_id).rows.push(d); });
+  return html`<div class="pc-list">${[...M.values()].map((g) => {
+    const sum = g.rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+    const old = Math.min(...g.rows.map((d) => ms(d.at)).filter((x) => Number.isFinite(x)));
+    return html`<details class="pc-debtg" data-br="${g.id}"><summary><span class="grow"><span class="pc-br">${g.code}</span> <b>${g.rows.length} khoản khách nợ</b>
+        <span class="pc-sub">${Number.isFinite(old) ? `lâu nhất ${dur(ms(now) - old)} · ` : ''}bấm để xem từng khoản</span></span><span class="amt">${money(sum)}</span>
+        ${link ? html`<a class="btn sm secondary" href="#/quan-ly/cong-no?cn=${g.id}">Mở Công nợ →</a>` : ''}</summary>
+      ${g.rows.map((d) => html`<div class="pc-debt1"><div class="grow"><b>${d.name}</b> <span class="pill mute">${DEBT_KIND[d.kind] || d.kind}</span>
+        <div class="pc-sub">Ghi nợ ${fd(d.at)} · đã ${dur(ms(now) - ms(d.at))}${d.note ? ' · ' + d.note : ''}</div></div><span class="amt1">${money(d.amount)}</span></div>`)}</details>`; })}</div>`;
+}
 export const shortName = (s) => String(s || '').replace(/^[^–]*–\s*/, '');
 
 // ---- trạng thái hạn ----
@@ -358,6 +373,11 @@ export const STYLE = raw(`<style>
 .pill.pc-rs0{background:var(--off-bg);color:var(--off-ink)}.pill.pc-rs1{background:var(--warn-bg);color:var(--warn-ink)}.pill.pc-rs2{background:#e3eaf1;color:#2d4a66}.pill.pc-rs3{background:#efe5ee;color:#6b3d63}.pill.pc-rs4{background:var(--ok-bg);color:var(--ok-ink)}.pill.pc-rs-1{background:var(--line-soft);color:var(--muted)}
 .pc-debt{background:#fff8e6;border:1px solid #f3d27a;border-left:5px solid #f59e0b;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pc-debt .amt{font-weight:700;font-size:17px;color:var(--warn-ink)}.pc-debt .grow{flex:1;min-width:160px}
+.pc-debtg{background:#fff8e6;border:1px solid #f3d27a;border-left:5px solid #f59e0b;border-radius:14px}
+.pc-debtg>summary{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:12px 14px;cursor:pointer;list-style:none;text-transform:none;letter-spacing:0;font-weight:400;min-height:44px}
+.pc-debtg>summary::-webkit-details-marker{display:none}.pc-debtg .grow{flex:1;min-width:150px}.pc-debtg .pc-sub{display:block;text-transform:none;letter-spacing:0;font-weight:400}.pc-debtg{align-self:start}
+.pc-debtg .amt{font-weight:700;font-size:17px;color:var(--warn-ink);white-space:nowrap}.pc-debtg .btn{width:auto;flex:none}
+.pc-debt1{display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid #f3d27a}.pc-debt1 .grow{min-width:0;overflow-wrap:anywhere}.pc-debt1 .amt1{font-weight:600;white-space:nowrap}
 .pc-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .pc-chip{border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
 .pc-chip.on{background:var(--navy,#2f3d31);color:#fff;border-color:var(--navy,#2f3d31)}.pc-chip.on .pc-cnt{background:#fff;color:var(--ink)}

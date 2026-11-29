@@ -48,3 +48,4 @@ cp "$D/flow_gb.js" "$W/test/"   # tệp 210: nhận hàng giao bù
 cp "$D/flow_thua.js" "$W/test/"   # tệp 211: hàng thừa tách phiếu
 cp "$D/flow_bg212.js" "$W/test/"   # tệp 212: bỏ ghép · quản lý xoá phiếu nhận nhầm
 cp "$D/flow_dgloc.js" "$W/test/"   # bộ lọc Xếp loại + Bộ tiêu chí ở trang Đánh giá
+cp "$D/flow_cvno.js" "$W/test/"   # 29/11: khối Khách nợ ở Công việc gập theo cơ sở
