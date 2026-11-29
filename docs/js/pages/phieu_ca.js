@@ -5,19 +5,19 @@ import { NH_CSS } from '../nhap_hang.js';
 import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js';
 import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js';
 import { DG_CSS, mountReportEval } from '../danh_gia.js';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.11.29.18';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.11.29.19';
 import { rpc, sb } from '../sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js';
 import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js';
 import { STAFF_LABEL, dayName } from './chot_ca.js';
 import { catalog, weekStart } from '../data.js';
-import { renderNew } from '../chot_ca_moi.js?v=2026.11.29.18';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS, clearDirect, getDirect, mountLights, setDirect } from '../doi_soat_den.js?v=2026.11.29.18';
+import { renderNew } from '../chot_ca_moi.js?v=2026.11.29.19';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS, clearDirect, getDirect, mountLights, setDirect } from '../doi_soat_den.js?v=2026.11.29.19';
 import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js';
 import { watchGio } from '../gio_chot.js';
 import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.11.29.18';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.11.29.19';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';
@@ -185,7 +185,6 @@ export async function render({ params }) {
   const catP = catalog().catch(() => null);
   // Đối soát ca: mở bản kiểm tra (app_ca_recon) TRƯỚC khi đọc phiếu — máy chủ tự đánh dấu mục tự động (Nhập hàng của ca không gắn hàng kho tổng…)
   // nên lần mở đầu đã thấy đúng (trước đây đọc phiếu trước, lần đầu còn hiện "Nhập hàng" đỏ). Lỗi (chưa gửi / chờ kế toán / không quyền) để phần dưới xử lý như cũ.
-  const PRE = null;   // 29/11/2026: trang đối soát cũ đã bỏ (anh Tiến "xoá đối soát cũ") — #/ca/phieu luôn là phiếu nhân viên; đối soát làm ở #/ca/doi-soat?id= (doi_soat_moi.js)
   const R0 = await rpc('app_ca_get', { p_id: id });
   const done = R0.status === 'hoan_thanh';
   const canRc = !!R0.can_recon && done;
@@ -198,38 +197,13 @@ export async function render({ params }) {
     <span class="toolbar" style="gap:6px"><a class="btn sm secondary" href="#/ke-toan/fabi">Mở File ca Fabi</a><a class="btn sm secondary" href="#/ke-toan/chuyen-khoan">Mở Chuyển khoản thực nhận</a></span>
   </div>`;
   // Bước 35: bản đối soát chỉ mở ở trang riêng (nay #/ca/doi-soat?id=, 3 tab — thiết kế 22/11; #/quan-ly/doi-soat/ca vẫn mở được); #/ca/phieu luôn là phiếu nhân viên
-  const wantDs = false;   // 29/11/2026: chế độ đối soát của trang này (isDs) đã TẮT HẲN — app.js chuyển mọi đường cũ sang trang mới; các nhánh isDs bên dưới là mã không còn chạy, sẽ cắt dần
   // Đối soát về Chốt ca (thiết kế 22/11): trạng thái Việc · Tiền của ca + ca chưa xong của cơ sở (tệp 164) → tab mở trước, "Ca tiếp theo chưa xong ›"
-  const [DSR, CON] = wantDs && canRc ? await Promise.all([
-    rpc('app_ca_ds_tuan', { p_branch: R0.branch_id, p_from: R0.work_date, p_to: R0.work_date }).then((rs) => (rs || []).find((x) => Number(x.id) === id) || null).catch(() => null),
-    rpc('app_ca_ds_con', { p_branch: R0.branch_id }).catch(() => [])]) : [null, []];
-  const NX = nextUnfinished(CON || [], R0);
-  const dsTopOf = (back) => html`<div class="toolbar ds-top"><a class="btn sm secondary ds-staff" href="#/ca/phieu?id=${id}">Xem phiếu nhân viên</a><a class="btn sm" id="ds-newpage" href="#/ca/doi-soat?id=${id}">Sang trang đối soát mới ›</a>${NX
-    ? html`<a class="btn sm" id="ds-nextca2" href="#/ca/doi-soat?id=${NX.id}&tab=${NX.tab || 'viec'}">Ca tiếp theo chưa xong ›</a>` : html`<button type="button" class="btn sm secondary" id="ds-nextca2" disabled>✓ Hết ca chưa xong</button>`}
-    ${back ? html`<a class="btn sm secondary" href="#/ca?cn=${R0.branch_id}&tuan=${weekStart(R0.work_date)}">‹ Bảng tuần</a>` : ''}</div>`;
-  if (wantDs && !canRc) {
-    return { title: 'Đối soát ca', html: html`<div class="card stack" style="gap:10px;max-width:640px"><h1 style="margin:0">Đối soát ca ${R0.shift}</h1>
-      <div class="${done && R0.recon_note ? 'ds-norecon' : ''}">${done ? (R0.recon_note ? html`🔒 ${R0.recon_note} Muốn kiểm tra thì nhờ Chủ thêm tên bạn vào ô cơ sở này ở dòng "Đối soát ca" trong Bảng phân công.` : 'Bạn không có quyền đối soát phiếu này.') : `Nhân viên chưa hoàn thành phiếu chốt ca ${R0.shift} nên chưa đối soát được.`}</div>
-      <div class="toolbar"><a class="btn sm secondary" href="#/ca/phieu?id=${id}">Mở phiếu chốt ca</a><a class="btn sm secondary" href="#/ca">‹ Danh sách ca</a></div></div>` };
-  }
-  if (wantDs && ktBlocked) {
-    return { title: 'Phiếu chốt ca · Chờ kế toán', html: html`<div class="card stack" style="gap:12px;max-width:680px"><h1 style="margin:0">Ca ${R0.shift} · ${R0.branch_code}</h1>
-      ${ktWaitBox}${dsTopOf(true)}</div>` };
-  }
   // Bước 41: phiếu đang chốt → màn hình chốt ca mới theo phiếu Fabi (?cu=1 để xem phiếu kiểu cũ)
-  if (!wantDs && R0.status === 'dang_chot' && R0.can_edit && String(params.cu || '') !== '1') {
+  if (R0.status === 'dang_chot' && R0.can_edit && String(params.cu || '') !== '1') {
     const [P41, cat41] = await Promise.all([partsP, catP]);
     const SH41 = cat41 ? cat41.branchShifts(R0.branch_id).find((x) => x.name === R0.shift) || null : null;
     return renderNew(R0, P41, SH41);
   }
-  let reconError = null;
-  const RC = canRc && wantDs ? (PRE || await rpc('app_ca_recon', { p_id: id }).catch((error) => { reconError = error; return null; })) : null;
-  if (wantDs && reconError) {
-    return { title: 'Không mở được bước Kiểm tra', html: html`<div class="card stack" data-recon-error style="gap:12px;max-width:680px"><h1 style="margin:0">Không mở được bước Kiểm tra</h1>
-      <div class="alert error">Kết nối máy chủ bị gián đoạn hoặc tình trạng dữ liệu vừa thay đổi. Chưa có thao tác kiểm tra nào được thực hiện.</div>
-      <div class="toolbar"><a class="btn sm" href="#/ca/phieu?id=${id}">Về phiếu và thử lại</a><a class="btn sm secondary" href="#/ca">‹ Danh sách ca</a></div></div>` };
-  }
-  const isDs = !!RC;
   const R = R0;
   const cat = await catalog().catch(() => null);
   const SH = cat ? cat.branchShifts(R.branch_id).find((x) => x.name === R.shift) || null : null;
@@ -574,7 +548,6 @@ export async function render({ params }) {
   void moneyOpen;
   // bước 152 → Đối soát về Chốt ca (22/11): thẻ dẫn sang Sổ thu chi đã bỏ — phần tiền nay ở tab ② ③ ngay trong trang (caMoney)
   // Đối soát về Chốt ca: tab ② ③ = khối 6 bước của Sổ thu chi ở chế độ một ca (caMoney); ① = các bước phần việc (form)
-  const MONEY = null;   // 29/11/2026: khối tiền của trang đối soát cũ (caMoney) đã bỏ
   const dsPhone = false;   // bước 86: đối soát đi từng bước (cả máy tính)
 
   // Phiếu từng bước (điện thoại / nhân viên): 5 bước, bước cuối kiểm tra những chỗ còn thiếu rồi HOÀN THÀNH
@@ -597,7 +570,7 @@ export async function render({ params }) {
   return {
     title: `Chốt ca ${R.shift} ${R.branch_code}`,
     html: html`${STYLE}${HD_CSS}${DT_CSS}${SHIFT_CSS}<div class="${''}">${head}${''}${nhacNo}<form id="pc-form" class="stack pc ${wizard ? 'wz' : ''} ${''}" onsubmit="return false" ${''}>${body}</form>${''}</div>`,
-    mount() { return mount(R, ed, C, { isDs, RC, R0, wizard, P, PT, edH, dsPhone, dsStep: Number(params.buoc) || 0, LK, KT, DIR, edT, mEdit, paintMoney: (v) => moneyTable({...R,...v}), tcDone: false, money: MONEY, tabAfterWork: DSR?.tien?.st === 'ok' ? 'xong' : 'tien' }); },
+    mount() { return mount(R, ed, C, { R0, wizard, P, PT, edH, dsPhone, dsStep: Number(params.buoc) || 0, LK, KT, DIR, edT, mEdit, paintMoney: (v) => moneyTable({...R,...v}), tcDone: false }); },
   };
 }
 
@@ -665,17 +638,8 @@ function collect() {
 }
 
 // Đối soát về Chốt ca: ca kế tiếp còn việc sau ca đang mở (theo thứ tự máy chủ trả: ngày rồi thứ tự ca), bỏ ca chờ kế toán; hết thì quay về ca cũ nhất
-const SH_ORD = (s) => { const i = ['Sáng', 'Chiều', 'Tối'].indexOf(s); return i < 0 ? 9 : i; };
-function nextUnfinished(con, r) {
-  const ok = (x) => x.st !== 'kt' && Number(x.id) !== Number(r.id);
-  const i = con.findIndex((x) => Number(x.id) === Number(r.id));
-  if (i >= 0) return [...con.slice(i + 1), ...con.slice(0, i)].find(ok) || null;
-  const key = (x) => `${x.date || x.work_date}|${SH_ORD(x.shift)}`;
-  const me = key(r);
-  return con.filter(ok).find((x) => key(x) > me) || con.find(ok) || null;
-}
 function mount(R, ed, C0, ctx = {}) {
-  const { isDs, RC, R0, wizard, P, PT = {}, edH, dsPhone, dsStep, LK, KT, DIR, edT, tcDone } = ctx;
+  const { R0, wizard, P, PT = {}, edH, dsPhone, dsStep, LK, KT, DIR, edT, tcDone } = ctx;
   let saveNow = null;
   const gapsChanged = () => false;
   const rcWhyVal = () => [...$$('.rc-why'), $('#rc-reason')].map((x) => (x?.value || '').trim()).find(Boolean) || '';
@@ -1059,8 +1023,7 @@ function mount(R, ed, C0, ctx = {}) {
     if (payload.debts) payload.debts = payload.debts.concat((R.debts || []).filter((d) => d.kind === 'muon' || d.kind === 'ck').map((d) => ({ id: d.id, table_name: d.table_name, amount: d.amount, note: d.note || '', kind: d.kind })));
     const call0 = rpc('app_ca_save', { p_id: R.id, p: payload });
     // bước 119: Bàn giao ở bước Kiểm tra lưu riêng (không nằm trong bản kiểm tra)
-    const hoCall = null;
-    const call = hoCall ? Promise.all([call0, hoCall]).then(([r0]) => r0) : call0;
+    const call = call0;
     saving = call.then((res) => {
       {
         (res.handover_ids || []).forEach((nid, i) => { if (nid && hoRows[i]) hoRows[i].dataset.id = nid; });

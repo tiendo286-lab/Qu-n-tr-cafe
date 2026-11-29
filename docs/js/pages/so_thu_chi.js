@@ -1024,8 +1024,6 @@ function bankOutDialog(D, caId) {
   load();
 }
 // ---- bước 152: bộ lọc đầy đủ (thay trang Thu chi cũ)
-const HINT = { thu: { dt: 'khách trả TM / CK trên Fabi', no: 'khách trả nợ cũ, từng khoản', khac: 'bán đồ cũ, thu khác', lc: 'đổi TM ↔ CK, chuyển quỹ', lech: 'ca dư tiền' },
-  chi: { chi: 'phiếu ca, lương, QL tạo', no: 'khách mượn TM, nợ CK', lc: 'đổi TM ↔ CK, chuyển quỹ', lech: 'ca thiếu tiền' } };   // bước 154: như bản mẫu 18/11
 const SRC_OPTS = [['', 'Mọi nguồn'], ['ca', 'Từ phiếu ca'], ['tay', 'Quản lý tạo (ngoài ca)'], ['bu', 'Nộp bù khoản âm'], ['lech', 'Chênh lệch']];
 const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá'], ['fin', 'Ca đã chốt'], ['open', 'Ca chưa chốt']];
 const TL_ST = { tru_luong: 'Trừ lương', da_bu: 'Đã nộp bù', mien: 'Miễn', huy: 'Đã huỷ' };
@@ -1563,8 +1561,6 @@ function partB(D, a, bk = null, mk = () => '') {
   const gapB = (g) => (g === 0 ? '✓ Khớp' : signedFmt(g));
   const nb = Number(c.fabi?.debt ?? c.nv?.debt ?? 0);
   const debts = (D.open_debts || []).filter((x) => String(x.from || '').includes(`${c.shift} ${dm(c.date)}`));
-  const glRow = (x) => { const parts = gapParts(c, D.cas, x.pm, (x.book === 'thu' ? 1 : -1) * Number(x.gross ?? x.amount));
-    return html`${itemRow(x, x.book, D)}${parts.length ? html`<div class="stc-it stc-gparts"><span class="st-meta">Gồm:</span><div class="stc-itb">${parts.map((p) => html`<div class="stc-gpr"><span>${p.label}</span><b>${signedFmt(p.amount)}</b></div>`)}</div><span></span></div>` : ''}`; };
   return html`<div class="stc-part stc-pb"><div class="h">${book === 'thu' ? 'Khoản thu của ca' : 'Khoản chi của ca'} ${mk(book === 'thu' ? 'sot' : 'that')} <span class="st-meta">giống ${book === 'thu' ? 'Sổ thu' : 'Sổ chi'}, chỉ lọc ca này</span>${fin ? html`<span class="pill ok">🔒 khoá</span>` : ''}</div>
     ${done ? html`<div class="stc-warnbox">🔒 Ca đã hoàn thành đối soát nên phiếu đang khoá. Muốn thêm / sửa / xoá phiếu: bấm <b>Mở lại</b> ở tab ③ Hoàn thành.</div>` : ''}
     <div class="stc-pays" style="margin-top:0">${['tm', 'ck'].map((p) => html`<button type="button" class="stc-pay ${pm === p ? 'on' : ''}" data-dspm="${p}"><span class="k">Bảng ${PM[p]}</span><span class="v">${sg(book)}${fmt(sumItems(D.items, { book, pm: p, caId: c.id }))}</span><span class="s">Tổng ${book} ${caName(c).toLowerCase()}</span></button>`)}</div>
@@ -1581,24 +1577,6 @@ function partB(D, a, bk = null, mk = () => '') {
 }
 // ---- 🔒 Chốt ca
 // Ca sau cùng ngày nhận két của ca này phải xong ô "Tiền mở ca" (có Fabi, khớp hoặc đã chọn ca chịu) — máy chủ kiểm lại cả ca sau chưa gửi phiếu.
-function nextNeed(D, c) {
-  const i = SHIFT_ORDER.indexOf(c.shift); if (i < 0 || i >= SHIFT_ORDER.length - 1) return null;
-  const nx = (D.cas || []).find((o) => o.date === c.date && o.shift === SHIFT_ORDER[i + 1]); if (!nx) return null;
-  const mo = caChecks(nx, dayChain(D, c.date).get(nx.id)).find((k) => k.k === 'mo');
-  return nx.fabi?.has && mo?.st === 'ok' ? null : `Ca ${nx.shift} (ca sau) chưa xong tiền mở ca — xử lý ở ca ${nx.shift} trước`;
-}
-function partFinal(D, a) {
-  const { c } = a; const fin = D.finals?.[c.id];
-  if (fin) { const tr = treoOf(D, c.id);
-    return html`<div class="stc-fin done"><b>🔒 Đã chốt ca</b><span class="st-meta">${fin.by || ''} · ${fin.at || ''} — khoá vĩnh viễn: thu chi, phiếu chênh lệch, số Fabi của ca không sửa được nữa.</span>
-      ${tr.length ? html`<span class="st-meta">Khoản treo: ${tr.map((t) => `${t.pm === 'tm' ? 'TM' : 'CK'} ${fmt(t.amount)} (${treoView(t).label})`).join(' · ')} — <a href="${q({ tab: 'tong' })}">xem tab Tổng ›</a></span>` : ''}</div>`; }
-  if (D.ext) return '';
-  const { need, treo } = finalNeeds(c, D.items);
-  const nn = nextNeed(D, c); if (nn) need.push(nn);
-  if (D.locked) need.push('Tháng đã chốt');
-  return html`<div class="stc-fin"><button type="button" class="btn sm" data-dsfinal="1" ${need.length ? 'disabled' : ''}>🔒 Chốt ca</button>
-    <span class="st-meta">${need.length ? '🔒 ' + need.join(' · ') : treo.length ? `Đủ điều kiện. ${treo.length} khoản còn chờ sẽ thành Khoản treo.` : 'Đủ điều kiện chốt. Chốt xong khoá vĩnh viễn.'}</span></div>`;
-}
 // ---- bước 171 (đợt A): mở 1 ca = 6 bước, mỗi bước có khung "Quản lý cần kiểm tra". Mục nào có, xong chưa: dsChecks (so_thu_chi_tinh.js).
 const CHK = {
   mo: ['Tiền mở ca khớp tiền ca trước để lại', 'Lệch thì chọn ca nào ghi sai, ca đó chịu tiền lệch'],
@@ -1739,7 +1717,6 @@ function dsBody(D) {
       <aside class="stc-aside">${side('Chờ xác nhận Fabi', all.filter((a) => ['cho', 'lech'].includes(a.st.k)), 'Không có.')}${side('🔵 Đã xác nhận, chưa hoàn thành', all.filter((a) => a.st.k === 'xn'), 'Không có.')}${side('🟠 Còn lệch', all.filter((a) => a.st.k === 'con'), 'Không có.')}${side('🟢 Hoàn thành', all.filter((a) => a.st.k === 'xong'), 'Chưa có.')}${side('Chờ kế toán', all.filter((a) => a.st.k === 'kt'), 'Không có.')}</aside></div>
     ${sel ? dsPanel(D, sel) : ''}`;
 }
-function dsPage(D) { return html`<div id="stc-ds">${dsBody(D)}</div>`; }
 
 // Đối soát về Chốt ca (thiết kế 22/11): khối tiền của MỘT ca cho trang đối soát ca (#/ca/doi-soat?id=):
 // tab ② = bước 1–5 (#stc-ds), tab ③ = bước 6 (#stc-done) kèm tóm tắt phần việc (workSum). Cùng mọi nút, hộp thoại, phép tính của 6 bước cũ.
@@ -1771,18 +1748,6 @@ export function stcGapOpen(D, id, thang, hook) {
 export function stcGap(D, id) { const it = (D.items || []).find((x) => x.id === id); if (it?.gap) gapDialog(D, it); return !!it?.gap; }
 
 // ---------------- Khoản treo (tab Tổng) ----------------
-function treoCard(D) {
-  const list = D.treo || []; const open = list.filter((t) => t.status === 'mo'); const done = list.filter((t) => t.status !== 'mo');
-  const row = (t) => { const v = treoView(t);
-    const acts = t.status !== 'mo' || D.ext ? '' : t.kind === 'tien' && v.over
-      ? html`<button type="button" class="btn sm" data-treodo="tru" data-treo="${t.id}">Trừ tiền nhân viên</button>${D.owner ? html`<button type="button" class="btn sm secondary" data-treodo="qc" data-treo="${t.id}">Quán chịu</button>` : ''}`
-      : t.kind === 'thua' && t.thu_khac ? html`<button type="button" class="btn sm" data-treodo="thu" data-treo="${t.id}">Ghi Thu khác</button>` : html`<button type="button" class="btn sm" data-treodo="use" data-treo="${t.id}">${t.kind === 'tien' ? 'Đã về' : 'Ghép với ca thiếu'}</button>`;
-    return html`<div class="stc-si stc-treo"><span><b>${t.pm === 'tm' ? 'Tiền mặt' : 'Chuyển khoản'} ${fmt(t.left ?? t.amount)}</b>${Number(t.left) !== Number(t.amount) ? html` <span class="st-meta">/ ${fmt(t.amount)}</span>` : ''}
-      <br><span class="pill ${v.cls}">${v.label}</span><br><span class="st-meta">Từ ca ${t.shift} ${dm(t.date)} (ca gốc đã chốt)</span></span><span class="stc-tools">${acts}</span></div>`; };
-  return html`<section class="card stc-side"><h3>Khoản treo <small>${open.length} đang chờ${open.some((t) => treoView(t).over) ? ` · ${open.filter((t) => treoView(t).over).length} quá hạn` : ''}</small></h3>
-    ${open.length ? open.map(row) : html`<div class="st-meta">Không còn khoản treo. 👍</div>`}${done.map(row)}
-    <div class="st-meta stc-note">Tạo khi Chốt ca: phần lệch còn chờ tách khỏi ca. Chờ tiền về: hạn 3 ngày; tiền về thì bù vào ca có chuyển khoản dư; quá hạn thì trừ tiền nhân viên hoặc quán chịu. Tiền thừa: ghép với ca thiếu chưa chốt; hết tháng chưa ghép thì thành Thu khác. Ca gốc vẫn khoá.</div></section>`;
-}
 function treoAct(D, b) {
   const t = (D.treo || []).find((x) => String(x.id) === String(b.dataset.treo)); if (!t) return;
   const head = `${t.pm === 'tm' ? 'Tiền mặt' : 'Chuyển khoản'} ${fmt(t.left)} · từ ca ${t.shift} ${dm(t.date)}`;
