@@ -61,7 +61,10 @@ export function makeTl(T, me) {
       if (!me.perms.ke_toan && !me.perms.quan_ly_nhan_vien) throw new Error('Chỉ Kế toán hoặc người quản lý nhân viên được cập nhật cam kết.');
       if (!['chua_ky', 'da_ky_chua_nop', 'da_ky_nop'].includes(p_status)) throw new Error('Trạng thái cam kết không hợp lệ.');
       const cu = T.employee_commitments.find((x) => x.employee_id === p_employee);   // tệp 189: đổi trạng thái giữ nguyên ảnh
-      if (cu) Object.assign(cu, { status: p_status, updated_at: now() }); else T.employee_commitments.push({ employee_id: p_employee, status: p_status, updated_at: now() });
+      const keep = cu && cu.status === 'da_ky_nop' && p_status === 'da_ky_nop';   // tệp 207: về trạng thái khác thì gỡ chữ ký web
+      const via = p_status === 'da_ky_nop' ? (keep && cu.via === 'web' ? 'web' : 'giay') : null;
+      if (cu) Object.assign(cu, { status: p_status, updated_at: now(), via }, keep ? {} : { signature: null, signed_name: null, signed_at: null, signed_docs: null });
+      else T.employee_commitments.push({ employee_id: p_employee, status: p_status, updated_at: now(), via });
     },
   };
   return api;

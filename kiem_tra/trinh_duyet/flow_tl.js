@@ -122,7 +122,7 @@ export default async ({ visit, settle, sleep, out }) => {
     const after = $('.nq-btn').innerText;
     const s = $('.ck-select'); s.value = 'da_ky_nop'; s.dispatchEvent(new Event('change')); await sleep(300);
     const f = $('#ef-ck'); f.value = 'da_ky_nop'; f.dispatchEvent(new Event('input'));
-    return `cột: ${head} | nội quy: ${before} → ${after} | cam kết lưu: ${txt('#saved-indicator')} | lọc "Đã ký và nộp": ${txt('#ef-count')}`;
+    return `cột: ${head} | nội quy: ${before} → ${after} | cam kết lưu: ${txt('#saved-indicator')} | lọc "Đã ký": ${txt('#ef-count')}`;
   });
   await step('Xóa tài liệu', async () => {
     await go('#/tai-lieu/soan?id=1'); $('#ed-del').click(); await sleep(500); await settle(); return location.hash + ' | ' + txt('#root .alert') + ' | còn ' + $$('.doc-card').length;

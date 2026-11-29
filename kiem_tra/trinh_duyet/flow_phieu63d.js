@@ -62,6 +62,30 @@ export default async ({ sleep, out }) => {
       const so = [...document.querySelectorAll('#dsm .dsm-sec')].filter((x) => /40\.000/.test(x.innerText)).length;   // 28/11 bỏ trang cũ: trang mới có sổ Tiền mặt + sổ Chuyển khoản thay bước 3 / 4
       ok(so >= 2, `Luân chuyển → cặp của ca: 40.000 có ở cả sổ Tiền mặt và sổ Chuyển khoản (${so} sổ)`);
     } else ok(false, 'bước 4 không có "+ Thêm phiếu" (luân chuyển)');
+    // Chuyển từ flow_ds93 sang (anh Tiến chốt 29/11): thêm KHOẢN CHI thường trong ca → hiện trong sổ tiền của ca; xoá không lý do bị chặn, có lý do thì mất
+    await go('#/ca/doi-soat?id=183&tab=tien&b=4', '.stc-dsp');
+    if (await openAdd('chi')) {
+      const F = () => $('.stc-addp'); const fill = (n, v) => { const e = F()?.querySelector(`[name=${n}]`); if (e) e.value = v; return e; };
+      const co = [...(F().querySelector('[name=cat]')?.options || [])].find((x) => x.value); if (co) { setv('cat', co.value); await sleep(300); }
+      fill('amount', '55.000'); fill('note', 'mua chanh thử 93'); fill('name', 'mua chanh thử 93'); fill('reason', 'mua chanh thử 93');
+      ok(/Ca /.test(caOf()), `Khoản chi thường ở trong ca: "${caOf()}"`);
+      await save(); await until(() => !$('.stc-addp'), 100); await sleep(800);
+      if ($('.stc-addp')) bad.push('khoản chi trong ca: form còn mở, lỗi: ' + ($('.stc-addp .stc-err')?.innerText.trim() || '-') + ' · các ô: ' + [...F().querySelectorAll('[name]')].map((e) => e.name + '=' + e.value).join(', '));
+      await go('#/ca/doi-soat?id=183&tab=tien', '#dsm');
+      const dong = () => $$('#dsm .dsm-it').find((i) => /55\.000/.test(i.innerText));
+      ok(!!dong(), `Khoản chi 55.000 vừa thêm hiện trong sổ tiền của ca (${dong()?.innerText.replace(/\s+/g, ' ').slice(0, 70) || 'không thấy'})`);
+      if (dong() && dong().dataset.ed) {
+        dong().click(); await wait('dialog[open]', 30); await sleep(300);
+        const dl = () => $('dialog[open]');
+        ok(!!$('.stc-del', dl()), 'bấm vào khoản chi của ca: hộp có nút Xoá');
+        $('.stc-del', dl())?.click(); await sleep(1200);
+        ok(!!dl() && /lý do/i.test($('.stc-err', dl())?.innerText || ''), `xoá KHÔNG ghi lý do → chặn (${$('.stc-err', dl())?.innerText.trim().slice(0, 70) || (dl() ? 'không báo gì' : 'hộp đã đóng — đã xoá mất')})`);
+        if (dl()) { const rs = $('[name=reason]', dl()); rs.value = 'thử xoá 93'; rs.dispatchEvent(new Event('input', { bubbles: true })); $('.stc-del', dl()).click(); await sleep(1200); }
+        if (dl()) { bad.push('xoá có lý do: hộp còn mở, lỗi: ' + ($('.stc-err', dl())?.innerText.trim() || '-')); $('[data-x]', dl())?.click(); }
+        await go('#/ca/doi-soat?id=183&tab=tien', '#dsm');
+        ok(!dong(), 'xoá có lý do → khoản chi 55.000 không còn trong sổ tiền của ca');
+      } else ok(false, 'khoản chi vừa thêm không bấm vào sửa / xoá được');
+    } else ok(false, 'bước 4 không có "+ Thêm phiếu" (khoản chi thường)');
     // Sổ thu chi: không còn ô Ca
     await go('#/quan-ly/so-thu-chi?tab=thu', '.stc-add');
     const add = $('.stc-add'); if (add) { add.click(); await wait('.stc-addp'); await sleep(300); }

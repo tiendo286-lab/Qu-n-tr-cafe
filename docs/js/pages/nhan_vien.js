@@ -1,14 +1,14 @@
 // Nhân viên: danh sách (lọc, sửa nhanh cấp bậc) + tài khoản đăng nhập (cấp mật khẩu, khóa, in hàng loạt, tài khoản riêng) + form thêm/sửa
 import { render as rerender, can } from '../app.js';
 import { RANKS, catalog } from '../data.js';
-import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.11.29.11';
+import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.11.29.14';
 import { rpc, sel, selAll } from '../sb.js';
 import { ACC_CSS, ACC_STATES, accCell, accMenu, accState, bindAccountActions, bindBulk, bindPwButtons, bulkButton, canTouch, pwButton, standaloneSection } from './tai_khoan_chung.js';
 import { $, $$, dialog, flash, go, hhmm, html, norm, showSaved, once } from '../ui.js';
 
 // Người có quyền Quản lý nhân viên: đầy đủ. Người chỉ có quyền Đào tạo: xem danh sách + cột Đào tạo, tạo phiếu đào tạo.
 export const perm = ['quan_ly_nhan_vien', 'dao_tao'];
-const COMMIT = { chua_ky: ['Chưa ký'], da_ky_chua_nop: ['Đã ký, chưa nộp'], da_ky_nop: ['Đã ký và nộp'] };
+const COMMIT = { chua_ky: ['Chưa ký'], da_ky_chua_nop: ['Đã ký giấy, chưa nộp'], da_ky_nop: ['Đã ký'] };   // tệp 207: chỉ còn Chưa ký / Đã ký; trạng thái giữa chỉ hiện ở dòng cũ đang mang nó
 const RANK_COLOR = { 'Quản lý': '#8a5a83', 'Cấp 2': '#4f7f9a', 'Cấp 1': '#d9922e', 'Thử việc': '#a89a8c' };
 
 export async function render({ params, me }) {
@@ -66,7 +66,7 @@ export async function render({ params, me }) {
           <select class="input sm" id="ef-branch" aria-label="Lọc chi nhánh"><option value="">Tất cả chi nhánh</option>${cat.branches.map((b) => html`<option>${b.code}</option>`)}</select>
           <select class="input sm" id="ef-role" aria-label="Lọc vai trò"><option value="">Tất cả vai trò</option>${cat.roles.map((r) => html`<option>${r.name}</option>`)}</select>
           ${tl ? html`<select class="input sm" id="ef-nq" aria-label="Lọc nội quy"><option value="">Nội quy: tất cả</option><option value="da_doc">Đã đọc nội quy</option><option value="chua_doc">Chưa đọc nội quy</option></select>
-          <select class="input sm" id="ef-ck" aria-label="Lọc cam kết"><option value="">Cam kết: tất cả</option>${Object.entries(COMMIT).map(([k, [l]]) => html`<option value="${k}">${l}</option>`)}</select>` : ''}
+          <select class="input sm" id="ef-ck" aria-label="Lọc cam kết"><option value="">Cam kết: tất cả</option>${Object.entries(COMMIT).filter(([k]) => k !== 'da_ky_chua_nop').map(([k, [l]]) => html`<option value="${k}">${l}</option>`)}</select>` : ''}
           ${dts ? html`<select class="input sm" id="ef-dt" aria-label="Lọc đào tạo"><option value="">Đào tạo: tất cả</option>${Object.entries(DT_STATUS).map(([k, [l]]) => html`<option value="${k}">${l}</option>`)}</select>` : ''}
           ${full ? html`<select class="input sm" id="ef-state" aria-label="Lọc tài khoản"><option value="">Mọi tài khoản</option>${Object.entries(ACC_STATES).map(([k, [l]]) => html`<option value="${k}" ${params.tk === k ? 'selected' : ''}>${l}</option>`)}</select>` : ''}
           <button class="btn sm secondary" type="button" id="ef-clear">Xóa lọc</button><span class="ef-count" id="ef-count" role="status"></span></div>
@@ -85,7 +85,7 @@ export async function render({ params, me }) {
                 : html`<button type="button" class="nq-btn pill ${e.nq === 'da_doc' ? 'ok' : 'off'}" data-id="${e.id}" data-read="${e.nq === 'da_doc' ? 1 : 0}" data-name="${e.code} – ${e.name}"
                     title="${e.nq === 'da_doc' ? 'Đọc lúc ' + (e.tl.read_at || '') + ' · bấm để bỏ đánh dấu' : `Đã đọc ${e.tl.read || 0}/${nDocs} · bấm để đánh dấu đã đọc thay nhân viên`}">${e.nq === 'da_doc' ? 'Đã đọc' : nDocs > 1 && e.tl.read ? `Chưa đọc (${e.tl.read}/${nDocs})` : 'Chưa đọc'}</button>`}</td>
                 <td data-label="Cam kết"><select class="input sm ck-select ck-${e.tl.commit || 'chua_ky'}" data-id="${e.id}" aria-label="Cam kết của ${e.name}" title="${e.tl.commit_at ? `${e.tl.commit_by} · ${e.tl.commit_at}${e.tl.commit_note ? ' · ' + e.tl.commit_note : ''}` : ''}" ${stopped ? 'disabled' : ''}>
-                  ${Object.entries(COMMIT).map(([k, [l]]) => html`<option value="${k}" ${k === (e.tl.commit || 'chua_ky') ? 'selected' : ''}>${l}</option>`)}</select></td>` : ''}
+                  ${Object.entries(COMMIT).filter(([k]) => k !== 'da_ky_chua_nop' || e.tl.commit === k).map(([k, [l]]) => html`<option value="${k}" ${k === (e.tl.commit || 'chua_ky') ? 'selected' : ''}>${l}</option>`)}</select></td>` : ''}
               ${dts ? html`<td data-label="Đào tạo">${e.dt ? html`<a class="pill ${DT_STATUS[e.dt.status][1]}" href="#/dao-tao/phieu?id=${e.dt.id}" title="Bấm để mở phiếu${e.dt.status !== 'hoan_thanh' ? ' · còn thiếu: ' + e.dt.missing.join(', ') : ''}">${dtLabel(e.dt)}</a>
                   ${e.dt.instructor ? html`<div class="st-meta" style="font-size:11px;color:var(--muted);margin-top:2px">HD: ${e.dt.instructor}</div>` : ''}`
                 : dtAdmin && !stopped && !e.pay_cash ? html`<button type="button" class="btn sm secondary new-dt" data-id="${e.id}" data-name="${e.code} – ${e.name}" data-b="${e.branches[0] || ''}" title="Chưa đào tạo">+ Tạo phiếu</button>` : html`<span class="pill mute">Chưa đào tạo</span>`}</td>` : ''}

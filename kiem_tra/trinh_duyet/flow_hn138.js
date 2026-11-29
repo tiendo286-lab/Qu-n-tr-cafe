@@ -38,13 +38,13 @@ export default async ({ visit, settle, out }) => {
     const row = (k) => root.querySelector(`.hn-row[data-key="${k}"]`);
     if (staff) {
       assert(row('nq')?.getAttribute('href')?.startsWith('#/noi-quy?id=') && /Đã đọc 0\/\d+ bài/.test(row('nq').textContent), 'Thiếu việc Đọc nội quy (gộp 1 dòng).');
-      assert(row('ck') && /Chưa ký/.test(row('ck').textContent), 'Thiếu việc Ký cam kết.');
+      assert(row('ck') && /ký trên web/.test(row('ck').textContent) && row('ck').getAttribute('href') === '#/noi-quy', 'Thiếu việc Ký cam kết (ký trên web).');
     } else assert(!row('nq') && !row('ck'), 'Tài khoản không gắn nhân viên không có việc đọc nội quy / cam kết.');
     const owner = role === 'kt' || role === 'nvkt';
     const follow = [...root.querySelectorAll('.hn-row[data-key^="nqf:"]')];
     if (owner) {
       assert(follow.length > 0 && follow[0].getAttribute('href') === '#/theo-doi-noi-quy?loc=chua_doc', 'Kế toán thiếu việc nhắc đọc nội quy.');
-      assert(row('ckf')?.getAttribute('href') === '#/theo-doi-noi-quy?loc=chua_ky', 'Kế toán thiếu việc theo dõi cam kết.');
+      assert(row('ckf')?.getAttribute('href') === '#/cam-ket', 'Kế toán thiếu việc theo dõi cam kết.');
     } else assert(!follow.length && !row('ckf'), 'Chỉ Kế toán phụ trách mới có việc theo dõi nội quy / cam kết.');
     assert(fits(), 'Việc hôm nay tràn ngang.');
     if (staff) {
