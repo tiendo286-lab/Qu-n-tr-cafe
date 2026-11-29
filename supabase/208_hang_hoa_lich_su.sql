@@ -136,4 +136,4 @@ end $$;
 revoke all on function public.app_gh_history(bigint) from public, anon;
 grant execute on function public.app_gh_history(bigint) to authenticated;
 
-insert into public.app_migrations(file) values ('207_hang_hoa_lich_su.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('208_hang_hoa_lich_su.sql') on conflict (file) do nothing;

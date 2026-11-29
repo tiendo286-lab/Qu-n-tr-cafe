@@ -1,4 +1,4 @@
-// Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 207, anh Tiến chốt 29/11/2026).
+// Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 208, anh Tiến chốt 29/11/2026).
 // Máy chủ tự ghi mỗi thao tác (ai, lúc nào, số cũ → số mới); web chỉ đọc bằng app_gh_history. Chỉ quản lý / kế toán thấy.
 import { rpc } from './sb.js';
 import { dmy } from './tien.js';

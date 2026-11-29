@@ -62,7 +62,7 @@ async function nhanList(params, can) {
   const rows = (G.rows || []).filter((d) => d.branch_id === br && (d.state === 'dang_chuyen' || d.staff_edit));
   const nWait = (id) => (G.rows || []).filter((d) => d.branch_id === id && d.state === 'dang_chuyen').length;
   const nDs = (G.rows || []).filter((d) => d.branch_id === br && d.state !== 'dang_chuyen').length;
-  // tệp 208: kho còn nợ hàng giao bù của cơ sở này → dẫn sang tab Giao bù (tài xế thường giao bù kèm chuyến hàng mới)
+  // tệp 209: kho còn nợ hàng giao bù của cơ sở này → dẫn sang tab Giao bù (tài xế thường giao bù kèm chuyến hàng mới)
   const nBu = br ? (((await rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({}))).owed) || []).length : 0;
   return {
     title: 'Nhận hàng',
@@ -362,7 +362,7 @@ async function listPage(params, can) {
       <nav class="gh-tabs" aria-label="Lọc"><a href="${q({ tt: 'cho' })}">✔ Chờ đối soát</a><a class="${tab === 'dang' ? 'on' : ''}" href="${q({ tt: 'dang' })}">🚚 Chưa nhận</a><a class="${tab === 'xong' ? 'on' : ''}" href="${q({ tt: 'xong' })}">✓ Đã xong</a></nav>
       ${locTooLong(L, KOF[tab], (o) => q(locQuery(o)))}</div>`,
     mount() { wireLoc($('.gh-wrap'), L, (o) => q(locQuery(o))); } };
-  // tệp 208: phiếu gốc (đã đối soát xong) có hàng giao bù nhân viên vừa nhận, chờ quản lý xác nhận → hiện lại ở đầu Chờ đối soát
+  // tệp 209: phiếu gốc (đã đối soát xong) có hàng giao bù nhân viên vừa nhận, chờ quản lý xác nhận → hiện lại ở đầu Chờ đối soát
   const buAll = can('doi_soat') ? ((await rpc('app_gh_bu_pending').catch(() => [])) || []) : [];
   const buWait = buAll.filter((d) => br === null || d.branch_id === br);
   const nBu = (id) => buAll.filter((d) => id === null || d.branch_id === id).length;
@@ -444,11 +444,11 @@ async function reconPage(id, editable0, can) {
   d = await find();
   if (!d) return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Đối soát hàng</h1></div><div class="alert warn">Không tìm thấy lần giao này. <a href="${DS}">‹ Về Đối soát hàng</a></div></div>` };
   let editable = editable0;
-  // tệp 208: phần giao bù của phiếu này (món thiếu → các lần nhân viên nhận bù) — quản lý xác nhận ngay đây, KHÔNG mở lại phần đối soát lần đầu
+  // tệp 209: phần giao bù của phiếu này (món thiếu → các lần nhân viên nhận bù) — quản lý xác nhận ngay đây, KHÔNG mở lại phần đối soát lần đầu
   let BU = [];
   const loadBu = async () => { BU = d.recon_at ? ((await rpc('app_gh_bu_of', { p_invoice: id }).catch(() => [])) || []) : []; };
   await loadBu();
-  const canHis = can('doi_soat') || can('ke_toan');   // tệp 207: khung Lịch sử phiếu — chỉ quản lý / kế toán
+  const canHis = can('doi_soat') || can('ke_toan');   // tệp 208: khung Lịch sử phiếu — chỉ quản lý / kế toán
   return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap gh-wide" id="gh-ds"></div>${canHis ? html`<div class="gh-wrap gh-wide" style="margin-top:10px">${historyBox(id)}</div>` : ''}`, mount() { draw(); wireHistory(); } };
 
   function draw() {
@@ -516,7 +516,7 @@ async function reconPage(id, editable0, can) {
             : html`<div class="st-meta2">Chưa có phiếu xuất trên web — món lệch sẽ tự sang Kiểm soát khi kế toán ghép phiếu xuất.</div>`}
           ${can2 ? html`<button type="button" class="btn gh-ok" id="gh-done" ${nUn || !d.has_doc ? 'disabled' : ''}>XÁC NHẬN XONG · sang lần giao tiếp ›</button>` : ''}</section>` : ''}
       ${can('doi_soat') && d.state === 'cho_hoa_don' && !d.doc_no && !d.split_from ? html`<div style="text-align:right"><button type="button" class="btn sm secondary danger" id="gh-rdel">Xoá phiếu nhận nhầm…</button></div>` : ''}`);
-    // tệp 210: quản lý xoá phiếu "nhận chưa có phiếu xuất" tạo nhầm (bắt buộc lý do; xoá hẳn)
+    // tệp 211: quản lý xoá phiếu "nhận chưa có phiếu xuất" tạo nhầm (bắt buộc lý do; xoá hẳn)
     $('#gh-rdel')?.addEventListener('click', () => {
       const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Xoá phiếu nhận nhầm</h2>
         <div class="alert warn" style="margin:0">Xoá hẳn phiếu nhận ${d.branch_code} · ${L.length} món cùng ảnh đã chụp — <b>không khôi phục được</b>. Chỉ dùng khi nhân viên tạo nhầm phiếu.</div>
@@ -532,7 +532,7 @@ async function reconPage(id, editable0, can) {
     const busy = async (b, fn) => { b.disabled = true; try { await fn(); } catch (e) { showSaved(e.message, true); } b.disabled = false; };
     const setL = (lid, res) => { const l = byId.get(lid); l.qty_checked = res.qty; l.checked_at = new Date().toISOString(); };
     const lidOf = (b) => Number(b.closest('[data-l]').dataset.l);
-    // tệp 208: xác nhận / sửa số / bỏ từng lần nhận giao bù
+    // tệp 209: xác nhận / sửa số / bỏ từng lần nhận giao bù
     const biOf = (b) => Number(b.closest('[data-bi]').dataset.bi);
     const buDone = async (r) => { await loadBu(); if (r && r.closed) showSaved('Đã bù đủ — món nợ đóng'); draw(); };
     $$('.bu-ok', box).forEach((b) => b.addEventListener('click', () => busy(b, async () => buDone(await rpc('app_gh_bu_check', { p_item: biOf(b), p_qty: null, p_note: null })))));

@@ -1,6 +1,6 @@
--- Bài thử cho supabase/210_hang_hoa_bo_ghep_xoa.sql (anh Tiến chốt 29/11/2026): kế toán bỏ ghép, quản lý xoá phiếu nhận nhầm.
--- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 207–210):
---   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_bo_ghep_210_cuc_bo.sql
+-- Bài thử cho supabase/211_hang_hoa_bo_ghep_xoa.sql (anh Tiến chốt 29/11/2026): kế toán bỏ ghép, quản lý xoá phiếu nhận nhầm.
+-- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 208–211):
+--   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_bo_ghep_211_cuc_bo.sql
 do $$
 declare chu public.accounts; nv public.accounts; kt public.accounts; ql public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today(); mo text := left(public.app__nh_today(), 7); msg text;
   r1 bigint; r2 bigint; m0 bigint; paths jsonb; fu bigint; st text; n int;
@@ -17,7 +17,7 @@ begin
   perform public.app_gh_deliv(r1, 'gh' || r1 || '/hd.jpg', null);
   m0 := public.app__nh_month_total(1, mo);
   -- kế toán ghép NHẦM: phiếu kho có Đá 3 + một món nhân viên không nhận (Trà 5)
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXNHAM210', 'ship_at', t || ' 09:00', 'total', 80000, 'merge_id', r1, 'lines', jsonb_build_array(
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXNHAM211', 'ship_at', t || ' 09:00', 'total', 80000, 'merge_id', r1, 'lines', jsonb_build_array(
     jsonb_build_object('code', 'N1', 'name', 'Đá thử', 'unit', 'Bao', 'qty', 3, 'price', 10000, 'amount', 30000),
     jsonb_build_object('code', 'N2', 'name', 'Trà thử', 'unit', 'Gói', 'qty', 5, 'price', 10000, 'amount', 50000))));
   insert into public.delivery_invoice_files(invoice_id, path, name, created_by) values (r1, 'hd' || r1 || '/px.xlsx', 'px.xlsx', chu.id);
@@ -40,13 +40,13 @@ begin
      and public.app__nh_month_total(1, mo) = m0 then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗3 sau bỏ ghép: ' || st || ' ' || paths::text; end if;
   -- 4. lịch sử có dòng bỏ ghép kèm lý do
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  if exists (select 1 from jsonb_array_elements(public.app_gh_history(r1)) x where x ->> 'kind' = 'bo_ghep' and x -> 'data' ->> 'doc_no' = 'PXNHAM210' and x -> 'data' ->> 'reason' = 'ghép nhầm phiếu của ĐK') then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗4 lịch sử'; end if;
+  if exists (select 1 from jsonb_array_elements(public.app_gh_history(r1)) x where x ->> 'kind' = 'bo_ghep' and x -> 'data' ->> 'doc_no' = 'PXNHAM211' and x -> 'data' ->> 'reason' = 'ghép nhầm phiếu của ĐK') then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗4 lịch sử'; end if;
   -- 5. bỏ ghép lần hai (phiếu chưa ghép) bị chặn; ghép lại đúng phiếu được
   begin perform public.app_gh_unmatch(r1, 'thử'); bad := bad + 1; rep := rep || ' ✗5 bỏ ghép phiếu chưa ghép';
   exception when others then get stacked diagnostics msg = message_text; if msg like '%không có gì để bỏ ghép%' then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗5 ' || msg; end if; end;
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXDUNG210', 'ship_at', t || ' 09:30', 'total', 40000, 'merge_id', r1, 'lines', jsonb_build_array(
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXDUNG211', 'ship_at', t || ' 09:30', 'total', 40000, 'merge_id', r1, 'lines', jsonb_build_array(
     jsonb_build_object('code', 'N1', 'name', 'Đá thử', 'unit', 'Bao', 'qty', 4, 'price', 10000, 'amount', 40000))));
-  if (select doc_no from public.delivery_invoices where id = r1) = 'PXDUNG210' then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗5b ghép lại'; end if;
+  if (select doc_no from public.delivery_invoices where id = r1) = 'PXDUNG211' then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗5b ghép lại'; end if;
   -- 6. đối soát xong (Đá thiếu 1 → chờ giao bù; Ly ngoài phiếu → tách), kế toán huỷ món chờ → bỏ ghép bị chặn; hoàn tác → bỏ ghép được, phiếu tách + món chờ gỡ theo
   perform public.app_nh_check(l.id, null, null) from public.delivery_lines l where l.invoice_id = r1;
   perform public.app_gh_recon_done(r1);
@@ -78,9 +78,9 @@ begin
      and exists (select 1 from public.audit_log where action = 'hang_hoa_xoa_phieu_nhan' and detail like '%nhân viên bấm nhầm%' and detail like '%Nhầm thử 1 Hộp%') then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗8b xoá: ' || paths::text; end if;
   -- 9. quản lý không xoá được phiếu có phiếu xuất / phiếu đã ghép / phiếu tách
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXCO210', 'ship_at', t || ' 10:00', 'total', 10000, 'lines', jsonb_build_array(jsonb_build_object('code', 'C1', 'name', 'Có phiếu', 'unit', 'Hộp', 'qty', 1, 'price', 10000, 'amount', 10000))));
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXCO211', 'ship_at', t || ' 10:00', 'total', 10000, 'lines', jsonb_build_array(jsonb_build_object('code', 'C1', 'name', 'Có phiếu', 'unit', 'Hộp', 'qty', 1, 'price', 10000, 'amount', 10000))));
   perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
-  begin perform public.app_gh_receipt_delete((select id from public.delivery_invoices where doc_no = 'PXCO210'), 'thử'); bad := bad + 1; rep := rep || ' ✗9 xoá được phiếu có phiếu xuất';
+  begin perform public.app_gh_receipt_delete((select id from public.delivery_invoices where doc_no = 'PXCO211'), 'thử'); bad := bad + 1; rep := rep || ' ✗9 xoá được phiếu có phiếu xuất';
   exception when others then get stacked diagnostics msg = message_text; if msg like '%CHƯA có phiếu xuất%' then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗9 ' || msg; end if; end;
 
   raise exception 'REPORT>> % — % đạt, % hỏng%', case when bad = 0 then 'ĐẠT' else 'HỎNG' end, ok, bad, rep;

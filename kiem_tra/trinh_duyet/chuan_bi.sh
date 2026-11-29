@@ -43,7 +43,7 @@ cp "$D/flow_ocfg.js" "$W/test/"   # cài đặt trang Order ca (tệp 192)
 cp "$D/flow_dg193.js" "$W/test/"   # tệp 193: phiếu phạt tiền trong đánh giá
 cp "$D/flow_nn203.js" "$W/test/"   # tệp 203: người ngoài làm ca
 cp "$D/flow_gh5.js" "$W/test/"   # nhận hàng: số lẻ dấu chấm, Nhận lại, giữ ghi chú, không nhân đôi món (29/11)
-cp "$D/flow_ls.js" "$W/test/"   # tệp 207: lịch sử phiếu giao
-cp "$D/flow_gb.js" "$W/test/"   # tệp 208: nhận hàng giao bù
-cp "$D/flow_thua.js" "$W/test/"   # tệp 209: hàng thừa tách phiếu
-cp "$D/flow_bg210.js" "$W/test/"   # tệp 210: bỏ ghép · quản lý xoá phiếu nhận nhầm
+cp "$D/flow_ls.js" "$W/test/"   # tệp 208: lịch sử phiếu giao
+cp "$D/flow_gb.js" "$W/test/"   # tệp 209: nhận hàng giao bù
+cp "$D/flow_thua.js" "$W/test/"   # tệp 210: hàng thừa tách phiếu
+cp "$D/flow_bg211.js" "$W/test/"   # tệp 211: bỏ ghép · quản lý xoá phiếu nhận nhầm

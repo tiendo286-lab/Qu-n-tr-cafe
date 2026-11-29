@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Nhánh `giao-bu-hang-thua` (trên `sua-nhan-hang-4-loi`), worktree `work/wt-nhan-hang`. Không đẩy `main`, không chạy SQL máy chủ thật khi anh Tiến chưa bảo.
-- Tệp SQL: chạy lại nhiều lần không lỗi; bảng mới bật RLS, `revoke all … from anon, authenticated`; hàm web `app_*` security definer, `revoke … from public, anon` + `grant execute … to authenticated`; kiểm quyền `app_can` / `app__need`, không `= NULL` / `IN (…, NULL)`; dòng cuối ghi `app_migrations`. Số tệp tạm 207–210 — **xem lại sổ tệp + `git fetch` ngay trước khi chạy thật**.
+- Tệp SQL: chạy lại nhiều lần không lỗi; bảng mới bật RLS, `revoke all … from anon, authenticated`; hàm web `app_*` security definer, `revoke … from public, anon` + `grant execute … to authenticated`; kiểm quyền `app_can` / `app__need`, không `= NULL` / `IN (…, NULL)`; dòng cuối ghi `app_migrations`. Số tệp tạm 208–211 — **xem lại sổ tệp + `git fetch` ngay trước khi chạy thật**.
 - Giao bù không đổi tiền phải trả kho. Xác nhận giao bù không mở lại đối soát phiếu gốc. Hàng thừa không bị tính hai lần.
 - Chữ / nút theo trang Hàng hoá đang có; 390px không tràn ngang. Số lượng đọc bằng `numOf` (29/11).
 - Sửa giả lập `nh_gia.js` song song với SQL, cùng luật. Không tắt / nới bài thử cũ; `flow_hh106` đổi theo luật mới (thừa → phiếu tách) và ghi rõ trong bàn giao.
@@ -29,9 +29,9 @@
 
 ---
 
-### Task 1 (Đợt 1): Lịch sử trên phiếu — `supabase/207_hang_hoa_lich_su.sql`
+### Task 1 (Đợt 1): Lịch sử trên phiếu — `supabase/208_hang_hoa_lich_su.sql`
 
-**Files:** Create `supabase/207_hang_hoa_lich_su.sql`, `kiem_tra/hang_hoa_lich_su_207_cuc_bo.sql`, `kiem_tra/trinh_duyet/flow_ls.js`, `docs/js/hang_lich_su.js`. Modify `docs/js/pages/giao_hang.js` (reconPage), `docs/js/pages/ke_toan_hoa_don.js` (Xem phiếu), `kiem_tra/trinh_duyet/nh_gia.js`, `chuan_bi.sh`.
+**Files:** Create `supabase/208_hang_hoa_lich_su.sql`, `kiem_tra/hang_hoa_lich_su_208_cuc_bo.sql`, `kiem_tra/trinh_duyet/flow_ls.js`, `docs/js/hang_lich_su.js`. Modify `docs/js/pages/giao_hang.js` (reconPage), `docs/js/pages/ke_toan_hoa_don.js` (Xem phiếu), `kiem_tra/trinh_duyet/nh_gia.js`, `chuan_bi.sh`.
 
 **Interfaces — Produces:**
 - Bảng `delivery_events(id bigserial, invoice_id bigint fk → delivery_invoices on delete cascade, at text default vn_now_text(), account_id bigint, kind text, data jsonb)`.
@@ -44,15 +44,15 @@
 - `app_gh_history(p_id bigint) returns jsonb` — quyền `doi_soat` hoặc `ke_toan`; `[{at, by, kind, data}]` cũ → mới; không có `app__nh_money()` thì bỏ khoá `tien`.
 - Web: `hang_lich_su.js` xuất `historyBox(id)` (trả HTML khung `<details class="gh-his" id="gh-his">` + tự gọi `app_gh_history`) và `hisText(ev)` (câu tiếng Việt cho từng `kind`). Chỉ hiện khi `can('doi_soat') || can('ke_toan')`.
 
-- [ ] Viết `kiem_tra/hang_hoa_lich_su_207_cuc_bo.sql` (theo mẫu các bài `*_cuc_bo.sql`): chuỗi tạo phiếu → nhận lệch → gửi lại đổi số → quản lý sửa số → xác nhận xong → mở lại → kế toán xử lý / huỷ / hoàn tác → Chủ xoá phiếu; kiểm đúng thứ tự `kind`, `sl` có cũ → mới, nhân viên gọi `app_gh_history` bị chặn, người không xem tiền không có `tien`, xoá phiếu không lỗi.
+- [ ] Viết `kiem_tra/hang_hoa_lich_su_208_cuc_bo.sql` (theo mẫu các bài `*_cuc_bo.sql`): chuỗi tạo phiếu → nhận lệch → gửi lại đổi số → quản lý sửa số → xác nhận xong → mở lại → kế toán xử lý / huỷ / hoàn tác → Chủ xoá phiếu; kiểm đúng thứ tự `kind`, `sl` có cũ → mới, nhân viên gọi `app_gh_history` bị chặn, người không xem tiền không có `tien`, xoá phiếu không lỗi.
 - [ ] Chạy trên Postgres cục bộ: hỏng vì chưa có bảng / hàm.
-- [ ] Viết tệp 207; chạy lại: đạt. Chạy lại lần hai (idempotent): đạt.
+- [ ] Viết tệp 208; chạy lại: đạt. Chạy lại lần hai (idempotent): đạt.
 - [ ] `flow_ls.js` (role chu: có khung, có dòng "sửa số … → …"; role nv: không có khung) — hỏng trước, rồi sửa `nh_gia.js` (ghi sự kiện ở cùng các điểm) + web; đạt 2 khung.
 - [ ] Commit.
 
-### Task 2 (Đợt 2): Giao bù — `supabase/208_hang_hoa_giao_bu.sql`
+### Task 2 (Đợt 2): Giao bù — `supabase/209_hang_hoa_giao_bu.sql`
 
-**Files:** Create `supabase/208_hang_hoa_giao_bu.sql`, `kiem_tra/hang_hoa_giao_bu_208_cuc_bo.sql`, `docs/js/pages/giao_bu.js`, `kiem_tra/trinh_duyet/flow_gb.js`. Modify `docs/js/app.js` (HUBS, PAGES, số đếm), `giao_hang.js` (danh sách Chờ đối soát + khung giao bù trên phiếu), `hang_kiem_soat.js`, `nh_gia.js`, `chuan_bi.sh`.
+**Files:** Create `supabase/209_hang_hoa_giao_bu.sql`, `kiem_tra/hang_hoa_giao_bu_209_cuc_bo.sql`, `docs/js/pages/giao_bu.js`, `kiem_tra/trinh_duyet/flow_gb.js`. Modify `docs/js/app.js` (HUBS, PAGES, số đếm), `giao_hang.js` (danh sách Chờ đối soát + khung giao bù trên phiếu), `hang_kiem_soat.js`, `nh_gia.js`, `chuan_bi.sh`.
 
 **Interfaces — Produces:**
 - Bảng `delivery_bu_photos(id, branch_id, path, created_by, created_at)`; `delivery_bu_items(id, photo_id fk cascade, followup_id fk, invoice_id, line_id, qty numeric > 0, received_by, received_at, received_date, qty_checked, check_note, checked_by, checked_at)`. Cột `delivery_followups.resolved_how text` (`'nhan_bu'` khi đóng bằng nhận bù).
@@ -65,15 +65,15 @@
 - `app_gh_bu_of(p_invoice bigint) → [{followup_id, line_id, name, unit, qty, status, how, items:[{id, qty, qty_checked, check_note, checked_at, checked_by, received_by, received_at, path}]}]` — doi_soat / ke_toan / chot_ca.
 - `app_gh_bu_pending() → [app__nh_json(phiếu gốc) + {bu_wait: n}]` — doi_soat; phiếu có dòng nhận bù chưa xác nhận.
 - Sửa: `app_gh_recon_reopen` (chặn khi phiếu có dòng nhận bù: "Phiếu đã có hàng giao bù — xoá / bỏ xác nhận giao bù trước."), `app_gh_fu_resolve` + `app_gh_fu_cancel` (chặn khi món nợ đã có dòng nhận bù), `app__gh_fu_json` (thêm `bu_got`, `how`). Trigger lịch sử trên `delivery_bu_items`: `bu_nhan {name, unit, sl}`, `bu_xoa`, `bu_soat {name, nv, ql, note}`, `bu_bo_soat` (ghi vào phiếu gốc).
-- Web: đường `'/hang-hoa/giao-bu': 'giao_bu'`; menu `['Giao bù', '/hang-hoa/giao-bu', ['chot_ca', 'doi_soat', 'ke_toan']]` sau Nhận hàng; số đếm `state.ghBu` = số dòng `owed` (cơ sở của mình với nhân viên). Tệp ảnh tải vào thư mục `gb<branch>/` — kiểm chính sách bucket trước (nếu bucket chặn theo tiền tố thì thêm chính sách trong tệp 208).
+- Web: đường `'/hang-hoa/giao-bu': 'giao_bu'`; menu `['Giao bù', '/hang-hoa/giao-bu', ['chot_ca', 'doi_soat', 'ke_toan']]` sau Nhận hàng; số đếm `state.ghBu` = số dòng `owed` (cơ sở của mình với nhân viên). Tệp ảnh tải vào thư mục `gb<branch>/` — kiểm chính sách bucket trước (nếu bucket chặn theo tiền tố thì thêm chính sách trong tệp 209).
 
-- [ ] Bài SQL cục bộ: nhận đủ / một phần / quá số nợ bị chặn / 5 món một ảnh bị chặn / khác cơ sở bị chặn / xoá trong ngày / xoá sau khi đã xác nhận bị chặn / xác nhận đủ → món nợ `xong` + `nhan_bu` / sửa số bắt ghi chú / bỏ xác nhận → `cho` / mở lại đối soát bị chặn / ghép tay bị chặn / tiền tháng không đổi trước và sau / hai lần nhận liên tiếp không vượt số nợ. Hỏng → viết 208 → đạt → chạy lại lần hai.
+- [ ] Bài SQL cục bộ: nhận đủ / một phần / quá số nợ bị chặn / 5 món một ảnh bị chặn / khác cơ sở bị chặn / xoá trong ngày / xoá sau khi đã xác nhận bị chặn / xác nhận đủ → món nợ `xong` + `nhan_bu` / sửa số bắt ghi chú / bỏ xác nhận → `cho` / mở lại đối soát bị chặn / ghép tay bị chặn / tiền tháng không đổi trước và sau / hai lần nhận liên tiếp không vượt số nợ. Hỏng → viết 209 → đạt → chạy lại lần hai.
 - [ ] `flow_gb.js`: role nv (tab có số đếm, danh sách theo phiếu gốc, chụp → tick → lưu, số còn nợ giảm), role ql / chu (Chờ đối soát có nhãn "Có hàng giao bù chờ xác nhận", phiếu gốc có dòng giao bù + ✓ Đúng → món đóng, phần lần đầu không có nút sửa), Kiểm soát ghi "đã nhận giao bù". Hỏng → giả lập + web → đạt 2 khung.
 - [ ] Commit.
 
-### Task 3 (Đợt 3): Hàng thừa tách phiếu — `supabase/209_hang_hoa_tach_hang_thua.sql`
+### Task 3 (Đợt 3): Hàng thừa tách phiếu — `supabase/210_hang_hoa_tach_hang_thua.sql`
 
-**Files:** Create tệp 209, `kiem_tra/hang_hoa_tach_thua_209_cuc_bo.sql`, `kiem_tra/trinh_duyet/flow_thua.js`. Modify `giao_hang.js`, `ke_toan_hoa_don.js`, `hang_kiem_soat.js`, `nh_gia.js`, `flow_hh106.js`, `chuan_bi.sh`.
+**Files:** Create tệp 210, `kiem_tra/hang_hoa_tach_thua_210_cuc_bo.sql`, `kiem_tra/trinh_duyet/flow_thua.js`. Modify `giao_hang.js`, `ke_toan_hoa_don.js`, `hang_kiem_soat.js`, `nh_gia.js`, `flow_hh106.js`, `chuan_bi.sh`.
 
 **Interfaces — Produces:**
 - Cột `delivery_invoices.split_from bigint` (phiếu gốc); `delivery_lines.split_qty numeric`, `split_to bigint` (phiếu tách).
@@ -83,23 +83,23 @@
 - `app_gh_recon_reopen`: phiếu tách đã có `doc_no` → chặn "Hàng thừa của phiếu này đã được kế toán ghép phiếu xuất — kế toán Bỏ ghép trước."; chưa ghép → xoá phiếu tách, xoá `split_qty` / `split_to`.
 - `app_nh_delete` (Chủ) và mọi hàm trả đường dẫn tệp để xoá: bỏ các `path` còn được dòng ảnh / `deliv_path` của phiếu khác dùng.
 
-- [ ] Bài SQL cục bộ: thừa trong phiếu (5 → 6: gốc `n_mismatch` 0, phiếu tách 1 dòng số 1), ngoài phiếu, cả hai vào một phiếu, không sinh `hd_bs`, thiếu vẫn sinh `bu`, xác nhận lại sau mở lại không tạo phiếu thứ hai, mở lại sau khi ghép bị chặn, ghép phiếu kho vào phiếu tách → tiền tháng tăng đúng `total`, phiếu tách thừa tiếp → `hd_bs` (không tách), Chủ xoá phiếu tách không trả `path` gốc còn dùng. Hỏng → 209 → đạt → lần hai.
+- [ ] Bài SQL cục bộ: thừa trong phiếu (5 → 6: gốc `n_mismatch` 0, phiếu tách 1 dòng số 1), ngoài phiếu, cả hai vào một phiếu, không sinh `hd_bs`, thiếu vẫn sinh `bu`, xác nhận lại sau mở lại không tạo phiếu thứ hai, mở lại sau khi ghép bị chặn, ghép phiếu kho vào phiếu tách → tiền tháng tăng đúng `total`, phiếu tách thừa tiếp → `hd_bs` (không tách), Chủ xoá phiếu tách không trả `path` gốc còn dùng. Hỏng → 210 → đạt → lần hai.
 - [ ] `flow_thua.js` + sửa `flow_hh106.js` theo luật mới; web: phiếu gốc "→ đã chuyển sang phiếu nhận không hoá đơn" (link), khung Cần ghép có nhãn "tách từ phiếu …". Đạt 2 khung.
 - [ ] Commit.
 
-### Task 4 (Đợt 4): Bỏ ghép + quản lý xoá — `supabase/210_hang_hoa_bo_ghep_xoa.sql`
+### Task 4 (Đợt 4): Bỏ ghép + quản lý xoá — `supabase/211_hang_hoa_bo_ghep_xoa.sql`
 
-**Files:** Create tệp 210, `kiem_tra/hang_hoa_bo_ghep_210_cuc_bo.sql`. Modify `ke_toan_hoa_don.js`, `giao_hang.js`, `nh_gia.js`, `flow_thua.js` (thêm ý), `chuan_bi.sh`.
+**Files:** Create tệp 211, `kiem_tra/hang_hoa_bo_ghep_211_cuc_bo.sql`. Modify `ke_toan_hoa_don.js`, `giao_hang.js`, `nh_gia.js`, `flow_thua.js` (thêm ý), `chuan_bi.sh`.
 
 **Interfaces — Produces:**
 - `app_gh_unmatch(p_id bigint, p_reason text) → void` — ke_toan; phiếu phải có `matched_at` + `doc_no`; lý do bắt buộc; chặn khi `app__fin_locked(branch, work_date)`, khi có món chờ đã xử lý (`status <> 'cho'`), khi có dòng nhận bù. Kết quả: `kind 'khong_hd'`, `state 'cho_hoa_don'`, gỡ `doc_no, total, ship_at, kho_code, kho_name, ref, src_creator, matched_by, matched_at`; dòng có `qty_received > 0` (hoặc có ảnh): `qty_invoice, price, amount` = null; dòng còn lại xoá; xoá món chờ `cho`; gỡ các tệp phiếu xuất (`delivery_invoice_files`) và trả đường dẫn để web xoá — đổi kiểu trả về thành `jsonb` (mảng đường dẫn). Đặt `app.gh_reason` để trigger ghi lý do.
 - `app_gh_receipt_delete(p_id bigint, p_reason text) → jsonb` (đường dẫn tệp) — doi_soat; chỉ phiếu `state = 'cho_hoa_don'`, `split_from` null; lý do bắt buộc; `app_log('hang_hoa_xoa_phieu_nhan', …)` ghi cơ sở, ngày nhận, lý do, danh sách món + số.
 
-- [ ] Bài SQL cục bộ (điều kiện chặn, trạng thái sau bỏ ghép = trước ghép về số + ảnh, tiền tháng trở lại, nhân viên / kế toán không xoá được, thiếu lý do bị chặn, nhật ký có dòng xoá). Hỏng → 210 → đạt → lần hai.
+- [ ] Bài SQL cục bộ (điều kiện chặn, trạng thái sau bỏ ghép = trước ghép về số + ảnh, tiền tháng trở lại, nhân viên / kế toán không xoá được, thiếu lý do bị chặn, nhật ký có dòng xoá). Hỏng → 211 → đạt → lần hai.
 - [ ] Web: nút "Bỏ ghép…" (kế toán, trang Xem phiếu ở Phiếu xuất), nút "Xoá phiếu nhận nhầm…" (quản lý, trang phiếu ở Đối soát, hộp ghi rõ "xoá hẳn, không khôi phục được"). Bài trình duyệt đạt 2 khung.
 - [ ] Commit.
 
 ### Task 5: Chạy lại toàn bộ + tài liệu
 
 - [ ] Chạy lại 2 khung: `flow_gh4`, `flow_gh5`, `flow_hh104`, `flow_hh106`, `flow_hh_c4`, `flow_hhnv`, `flow_ghs`, `flow_nhw`, `flow_px105`, `flow_vt106`, `flow_vt107`, `flow_ls`, `flow_gb`, `flow_thua`; 4 bài SQL cục bộ.
-- [ ] Cập nhật `TINH_NANG_DA_CHOT.md` (mục 5r28 trở đi), `BAN_GIAO.md`, README bài thử; commit; đẩy nhánh; báo anh Tiến thứ tự: chạy 207 → 208 → 209 → 210 trên máy chủ rồi mới gộp giao diện.
+- [ ] Cập nhật `TINH_NANG_DA_CHOT.md` (mục 5r28 trở đi), `BAN_GIAO.md`, README bài thử; commit; đẩy nhánh; báo anh Tiến thứ tự: chạy 208 → 209 → 210 → 211 trên máy chủ rồi mới gộp giao diện.

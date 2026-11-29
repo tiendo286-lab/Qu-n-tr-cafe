@@ -1,4 +1,4 @@
-// Tệp 207: khung "Lịch sử phiếu" ở trang phiếu giao (Đối soát hàng). role=chu / ql (confirm=1): có khung, có dòng số cũ → số mới;
+// Tệp 208: khung "Lịch sử phiếu" ở trang phiếu giao (Đối soát hàng). role=chu / ql (confirm=1): có khung, có dòng số cũ → số mới;
 // role=nv: không có khung, gọi thẳng hàm bị chặn. index.html + test/phone.html. Không dùng dữ liệu thật.
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s);

@@ -89,10 +89,10 @@ export default async ({ sleep, out }) => {
     $$('.ks-row').find((x) => x.innerText.includes('Khăn')).querySelector('.ks-cancel').click(); await wait('dialog[open] form'); await sleep(300);
     f = $$('dialog[open] form').pop(); f.requestSubmit(); await sleep(300); r.push(`huỷ thiếu lý do: ${txt('dialog[open] .ks-err')}`);
     f.rs.value = 'kho đã trừ tiền'; f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');
-    // tệp 209 (anh Tiến chốt 29/11): hàng thừa KHÔNG còn sang "Chờ hoá đơn bổ sung" mà tự tách thành phiếu nhận chưa có phiếu xuất.
+    // tệp 210 (anh Tiến chốt 29/11): hàng thừa KHÔNG còn sang "Chờ hoá đơn bổ sung" mà tự tách thành phiếu nhận chưa có phiếu xuất.
     // Bản cũ bấm "Đã có hoá đơn" ngay ở món Cà phê thừa; nay: (1) Cà phê không nằm ở Kiểm soát, đã có phiếu tách; (2) kế toán ghép phiếu kho ghi 0,5
     // (đã nhận 1) vào phiếu tách → phiếu tách thừa 0,5 → theo luật cũ "chờ hoá đơn bổ sung" → nút "Đã có hoá đơn" vẫn được thử như trước.
-    if ($$('.ks-row').some((x) => x.innerText.includes('Cà phê'))) throw new Error('Cà phê thừa vẫn nằm ở Kiểm soát (trái tệp 209)');
+    if ($$('.ks-row').some((x) => x.innerText.includes('Cà phê'))) throw new Error('Cà phê thừa vẫn nằm ở Kiểm soát (trái tệp 210)');
     const SP = (await rpc('app_nh_list', { p_month: day.slice(0, 7), p_branch: 1 })); const sp = [...(SP.rows || []), ...(SP.open || [])].find((x) => x.split_from === id);
     r.push(`hàng thừa tách phiếu: ${sp ? sp.lines.map((l) => l.name + '=' + l.qty_received).join(', ') + ' · ' + sp.state : 'KHÔNG CÓ'}`);
     await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXT104C', ship_at: day + ' 16:00', total: 5000, merge_id: sp.id, lines: [{ code: 'A3', name: 'Cà phê thử', unit: 'Gói', qty: 0.5, price: 10000, amount: 5000 }] } });

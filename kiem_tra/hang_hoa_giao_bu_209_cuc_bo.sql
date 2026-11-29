@@ -1,6 +1,6 @@
--- Bài thử cho supabase/208_hang_hoa_giao_bu.sql (anh Tiến chốt 29/11/2026): nhận hàng giao bù gắn phiếu gốc, quản lý xác nhận, không đổi tiền.
--- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 207, 208):
---   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_giao_bu_208_cuc_bo.sql
+-- Bài thử cho supabase/209_hang_hoa_giao_bu.sql (anh Tiến chốt 29/11/2026): nhận hàng giao bù gắn phiếu gốc, quản lý xác nhận, không đổi tiền.
+-- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 208, 209):
+--   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_giao_bu_209_cuc_bo.sql
 do $$
 declare chu public.accounts; nv public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today(); msg text;
   inv bigint; l1 bigint; l2 bigint; f1 bigint; f2 bigint; m0 bigint; g jsonb; p1 bigint; p2 bigint; p3 bigint; it1 bigint; it2 bigint; it3 bigint; r jsonb; pth text; kinds text;
@@ -8,10 +8,10 @@ begin
   select * into chu from public.accounts where login_name = 'chu';
   select * into nv from public.accounts where login_name = 'nv6';
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXGB208', 'ship_at', t || ' 08:15', 'total', 90000, 'lines', jsonb_build_array(
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXGB209', 'ship_at', t || ' 08:15', 'total', 90000, 'lines', jsonb_build_array(
     jsonb_build_object('code', 'B1', 'name', 'Cam thử', 'unit', 'Kg', 'qty', 5, 'price', 10000, 'amount', 50000),
     jsonb_build_object('code', 'B2', 'name', 'Sữa thử', 'unit', 'Hộp', 'qty', 4, 'price', 10000, 'amount', 40000))));
-  select id into inv from public.delivery_invoices where doc_no = 'PXGB208';
+  select id into inv from public.delivery_invoices where doc_no = 'PXGB209';
   select id into l1 from public.delivery_lines where invoice_id = inv and name = 'Cam thử';
   select id into l2 from public.delivery_lines where invoice_id = inv and name = 'Sữa thử';
   perform public.app_gh_deliv(inv, null, 'quên');

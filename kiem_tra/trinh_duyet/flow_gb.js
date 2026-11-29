@@ -1,4 +1,4 @@
-// Tệp 208: nhận hàng giao bù. confirm=1, index.html + test/phone.html. Không dùng dữ liệu thật.
+// Tệp 209: nhận hàng giao bù. confirm=1, index.html + test/phone.html. Không dùng dữ liệu thật.
 //  role=chu / ql: dựng phiếu thiếu 2 món → đối soát xong → tab Giao bù (kho còn nợ theo phiếu gốc, chụp → tick → lưu, số còn nợ giảm)
 //                 → Đối soát có nhãn "Có hàng giao bù chờ xác nhận" → phiếu gốc: ✓ Đúng → đủ thì món đóng; phần đối soát lần đầu không mở lại → Kiểm soát ghi đã nhận giao bù.
 // (Nhãn và menu hiện chữ IN HOA bằng CSS nên các phép so chữ ở đó không phân biệt hoa / thường.)

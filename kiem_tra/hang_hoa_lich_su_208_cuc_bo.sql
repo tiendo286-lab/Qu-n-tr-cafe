@@ -1,6 +1,6 @@
--- Bài thử cho supabase/207_hang_hoa_lich_su.sql (anh Tiến chốt 29/11/2026): mỗi thao tác trên phiếu giao để lại đúng dòng lịch sử.
+-- Bài thử cho supabase/208_hang_hoa_lich_su.sql (anh Tiến chốt 29/11/2026): mỗi thao tác trên phiếu giao để lại đúng dòng lịch sử.
 -- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ:
---   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_lich_su_207_cuc_bo.sql
+--   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_lich_su_208_cuc_bo.sql
 do $$
 declare chu public.accounts; nv public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today();
   inv bigint; l1 bigint; l2 bigint; fu bigint; h jsonb; kinds text; msg text; e jsonb;
@@ -9,10 +9,10 @@ begin
   select * into nv from public.accounts where login_name = 'nv6';
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
 
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXLS207', 'ship_at', t || ' 08:15', 'total', 70000, 'lines', jsonb_build_array(
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXLS208', 'ship_at', t || ' 08:15', 'total', 70000, 'lines', jsonb_build_array(
     jsonb_build_object('code', 'A1', 'name', 'Cam thử', 'unit', 'Kg', 'qty', 5, 'price', 10000, 'amount', 50000),
     jsonb_build_object('code', 'A2', 'name', 'Sữa thử', 'unit', 'Hộp', 'qty', 2, 'price', 10000, 'amount', 20000))));
-  select id into inv from public.delivery_invoices where doc_no = 'PXLS207';
+  select id into inv from public.delivery_invoices where doc_no = 'PXLS208';
   select id into l1 from public.delivery_lines where invoice_id = inv and name = 'Cam thử';
   select id into l2 from public.delivery_lines where invoice_id = inv and name = 'Sữa thử';
 

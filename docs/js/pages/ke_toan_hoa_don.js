@@ -171,7 +171,7 @@ export async function render({ params, can }) {
       <form id="px-unmatch-f" class="stack" style="gap:6px" hidden><div class="st-meta">Bỏ ghép phiếu xuất <b>${d.doc_no || ''}</b> khỏi lần nhận này: phiếu quay về "chưa có phiếu xuất" để ghép lại cho đúng. Món, số lượng và ảnh nhân viên đã nhận giữ nguyên; món chỉ có trên phiếu kho bị gỡ.</div>
         <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: ghép nhầm phiếu của cơ sở khác"></label><div class="px-err"></div>
         <div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" id="px-unmatch-x">Thôi</button><button class="btn sm danger" type="submit">Bỏ ghép</button></div></form></div>`);
-    // tệp 210: kế toán bỏ ghép phiếu xuất ghép nhầm
+    // tệp 211: kế toán bỏ ghép phiếu xuất ghép nhầm
     const uf = dl.querySelector('#px-unmatch-f');
     dl.querySelector('#px-unmatch')?.addEventListener('click', () => { uf.hidden = false; uf.rs.focus(); });
     dl.querySelector('#px-unmatch-x')?.addEventListener('click', () => { uf.hidden = true; });

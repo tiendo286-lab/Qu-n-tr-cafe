@@ -83,7 +83,7 @@ const PAGES = {
   '/cai-dat/thu-chi': 'cai_dat_thu_chi',
   '/hang-hoa/nhan': 'giao_hang',   // bước 104: Hàng hoá (đường dẫn cũ /quan-ly/giao-hang, /ke-toan/hoa-don tự chuyển sang)
   '/hang-hoa/doi-soat': 'giao_hang',
-  '/hang-hoa/giao-bu': 'giao_bu',   // tệp 208: nhận hàng giao bù (gắn phiếu gốc)
+  '/hang-hoa/giao-bu': 'giao_bu',   // tệp 209: nhận hàng giao bù (gắn phiếu gốc)
   '/hang-hoa/phieu-xuat': 'ke_toan_hoa_don',
   '/hang-hoa/kiem-soat': 'hang_kiem_soat',
   '/quan-ly/chenh-lech': 'chenh_lech',   // 27/11: bảng chênh lệch tiền của các ca (xem + xử lý)
@@ -327,7 +327,7 @@ async function refreshBadges() {
       state.ghNhan = rows.filter((d) => d.state === 'dang_chuyen').length;
       state.ghDs = can('doi_soat') ? rows.filter((d) => d.state !== 'dang_chuyen').length : 0;
     }));
-    // tệp 208: số món kho còn nợ (chờ giao bù) — nhân viên: cơ sở của mình; quản lý cộng thêm phiếu có hàng giao bù chờ xác nhận vào số của tab Đối soát
+    // tệp 209: số món kho còn nợ (chờ giao bù) — nhân viên: cơ sở của mình; quản lý cộng thêm phiếu có hàng giao bù chờ xác nhận vào số của tab Đối soát
     jobs.push(rpc('app_gh_bu_inbox', { p_branch: null }).then((B) => { state.ghBu = (B.owed || []).length; }).catch(() => { state.ghBu = 0; }));
   }
   if (state.me.employee_id) jobs.push(rpc('app_ka_mine').then((K) => { state.ka = K.filter((k) => (k.status === 'chua_xu_ly' || k.auto_tru) && !k.seen_at).length; }));

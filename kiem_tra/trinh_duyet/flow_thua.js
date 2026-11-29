@@ -1,4 +1,4 @@
-// Tệp 209: hàng thừa tự tách thành phiếu nhận chưa có phiếu xuất. role=chu (confirm=1), index.html + test/phone.html. Không dùng dữ liệu thật.
+// Tệp 210: hàng thừa tự tách thành phiếu nhận chưa có phiếu xuất. role=chu (confirm=1), index.html + test/phone.html. Không dùng dữ liệu thật.
 // Phiếu Cam 5 (nhận 6), Sữa 2 (nhận 2) + món ngoài phiếu 2 → quản lý Xác nhận xong → phiếu gốc ghi "đã chuyển", có phiếu tách (2 món, đã đối soát),
 // Kiểm soát không có "chờ hoá đơn bổ sung", Phiếu xuất › Cần ghép có dòng "hàng thừa tách từ phiếu …"; mở lại đối soát phiếu gốc thì phiếu tách bị gỡ.
 // (Nhãn hiện chữ IN HOA bằng CSS nên các phép so chữ không phân biệt hoa / thường.)
