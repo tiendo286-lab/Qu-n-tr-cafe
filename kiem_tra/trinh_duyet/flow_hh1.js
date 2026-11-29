@@ -60,10 +60,24 @@ export default async ({ sleep, out }) => {
       check(!!$('.hh-wrap #gh-his'), 'Có khung Lịch sử');
       check(/Nhận hàng giao bù/i.test(txt($('#hh-head'))), 'Có nút Nhận hàng giao bù (món thiếu còn nợ)');
       check(noOverflow(), 'Trang lần nhận không tràn ngang');
+      // đợt 2 (tệp 223): bước Kế toán đối soát
+      if (me.perms.ke_toan) {
+        check(/Kế toán đối soát/i.test(txt($('#hh-kt'))) && all('#hh-kt .hh-tick').length === 3, `Kế toán: khối Kế toán đối soát, 3 nút Xem ảnh (${all('#hh-kt .hh-tick').length})`);
+        $('#hh-kt-done').click(); await sleep(1500);
+        check(/Còn 3 món chưa xem ảnh/.test(txt($('#hh-kt-err'))), `Bấm xong khi chưa khớp → báo còn 3 món (${txt($('#hh-kt-err'))})`);
+        for (let k = 0; k < 4; k++) { const b = all('#hh-kt .hh-tick').find((x) => !x.dataset.on); if (!b) break; b.click(); await sleep(1800); await wait('#hh-kt'); }
+        check(all('#hh-kt .hh-tick').length === 3 && all('#hh-kt .hh-tick').every((x) => x.dataset.on), 'Khớp đủ 3 món (nút đổi thành ✓ Khớp ảnh)');
+        check(noOverflow(), 'Khối Kế toán đối soát không tràn ngang');
+        $('#hh-kt-done').click(); await sleep(2200); await wait('#hh-kt');
+        check(/Kế toán đã đối soát xong/i.test(txt($('#hh-kt'))) && !!$('#hh-kt-reopen'), 'Xong: hiện "Kế toán đã đối soát xong" + nút Mở lại');
+        check(/Còn hàng lệch/i.test(txt($('#hh-head'))), 'Còn món thiếu / thừa → trạng thái Còn hàng lệch');
+        $('#gh-his summary')?.click(); await sleep(1500);
+        check(/Kế toán đối soát xong/.test(txt($('#gh-his'))) && /Kế toán khớp ảnh Cam thử/.test(txt($('#gh-his'))), 'Lịch sử có dòng kế toán khớp ảnh + đối soát xong');
+      } else check(!$('#hh-kt'), 'Không có quyền Kế toán → không có khối Kế toán đối soát');
       // Tổng báo cáo
       await go('#/hang-hoa?cn=1&tab=bc&nhanh=thang_nay&loai=giao', '.hh-rows');
       const bc = txt($('.hh-wrap'));
-      check(/Tình hình nhận hàng/i.test(bc) && /Chờ nhân viên nhận\s*1\b/.test(bc) && /Có hoá đơn: chờ kế toán đối soát\s*1\b/.test(bc) && /Món thiếu, kho chưa giao bù\s*1\b/.test(bc) && /Món thừa, chờ hoá đơn kho\s*1\b/.test(bc), `Tổng báo cáo đếm đúng (${bc.slice(bc.search(/Tổng số lần/i), bc.search(/Tổng số lần/i) + 320)})`);
+      check(/Tình hình nhận hàng/i.test(bc) && /Chờ nhân viên nhận\s*1\b/.test(bc) && new RegExp('Có hoá đơn: chờ kế toán đối soát\\s*' + (me.perms.ke_toan ? 0 : 1) + '\\b').test(bc) && /Món thiếu, kho chưa giao bù\s*1\b/.test(bc) && /Món thừa, chờ hoá đơn kho\s*1\b/.test(bc), `Tổng báo cáo đếm đúng (${bc.slice(bc.search(/Tổng số lần/i), bc.search(/Tổng số lần/i) + 320)})`);
       check(noOverflow(), 'Tổng báo cáo không tràn ngang');
     } else {
       await go('#/hang-hoa?cn=1', '#hh-list');

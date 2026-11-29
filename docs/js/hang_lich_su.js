@@ -38,6 +38,10 @@ export function hisText(ev) {
     case 'bu_xoa': s = `Xoá lần nhận giao bù ${d.name} (${q3(d.sl)}${u(d)})`; break;
     case 'bu_soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý xác nhận giao bù ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý sửa số giao bù ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
     case 'bu_bo_soat': s = `Bỏ xác nhận giao bù ${d.name}`; break;
+    case 'kt_soat': s = `Kế toán khớp ảnh ${d.name}${d.sl != null ? ` (${q3(d.sl)}${u(d)})` : ''}`; break;   // tệp 223
+    case 'kt_bo_soat': s = `Kế toán bỏ dấu khớp ${d.name}`; break;
+    case 'kt_xong': s = 'Kế toán đối soát xong'; break;
+    case 'kt_mo_lai': s = 'Kế toán mở lại bước đối soát'; break;
     case 'tach': s = `Hàng thừa tách sang phiếu nhận chưa có phiếu xuất${d.mon ? ': ' + d.mon : ''}`; break;
     case 'tach_tu': s = `Phiếu tách từ hàng thừa của phiếu ${d.tu || ''}`; break;
     default: s = ev.kind;

@@ -8,7 +8,8 @@
 import { catalog, vnToday } from '../data.js';
 import { rpc } from '../sb.js';
 import { dmy, vnd } from '../tien.js';
-import { $, html } from '../ui.js';
+import { $, $$, flash, html, showSaved } from '../ui.js';
+import { render as rerender } from '../app.js';
 import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js';
 import { LOC_CSS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js';
 import { historyBox, wireHistory } from '../hang_lich_su.js';
@@ -87,16 +88,17 @@ async function listPage(params, can, tab) {
   const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
   if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); } };
-  const [G, D, C, B] = await Promise.all([
+  const [G, D, C, B, KT] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
     rpc('app_gh_control', { p_branch: br, p_month: L.to.slice(0, 7), p_from: L.from, p_to: L.to, p_kind: L.kind }).catch(() => ({ open: [], done: [] })),
     can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
+    can('ke_toan') ? rpc('app_gh_kt_todo', { p_branch: br }).catch(() => []) : Promise.resolve([]),   // tệp 223: chờ kế toán đối soát (mọi ngày)
   ]);
   const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat');
   // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
   const seen = new Map();
-  [...(D.rows || []), ...(D.open || []), ...(G.rows || [])].forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
+  [...(D.rows || []), ...(D.open || []), ...(G.rows || []), ...(KT || [])].forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
   const all = [...seen.values()];
   const fusAll = [...(C.open || []), ...(C.done || [])];
   const fusOf = (id) => fusAll.filter((f) => f.invoice_id === id);
@@ -195,6 +197,23 @@ async function detailPage(id, can) {
   if (K && !K.doc_no && kt) acts.push(html`<a class="btn secondary" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn hàng thừa ›</a>`);
   if (lk.some((x) => x.open && x.k === 'thieu')) acts.push(html`<a class="btn secondary" href="${qs(GB, { cn: d.branch_id })}">Nhận hàng giao bù ›</a>`);
   if (d.state !== 'dang_chuyen' && st !== 'soat') acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
+  // tệp 223: kế toán xem ảnh, bấm khớp TỪNG MÓN (giống quản lý) → Kế toán đối soát xong; đã xong thì Mở lại
+  const ktOn = kt && !d.split_from && d.recon_at && d.doc_no && !d.kt_at;
+  const need = (l) => l.qty_invoice != null || Number(l.qty_checked ?? l.qty_received ?? 0) > 0;
+  const tick = (l) => html`<button type="button" class="btn sm ${l.kt_checked_at ? '' : 'secondary'} hh-tick" data-line="${l.id}" data-on="${l.kt_checked_at ? '1' : ''}" aria-pressed="${l.kt_checked_at ? 'true' : 'false'}">${l.kt_checked_at ? '✓ Khớp ảnh' : 'Xem ảnh'}</button>`;
+  const ktRow = (l) => html`<div class="hh-kt-r"><span>${l.name} · ${qn(l.qty_checked ?? l.qty_received)}${l.unit ? ' ' + l.unit : ''}${l.qty_invoice != null && Number(l.qty_checked ?? l.qty_received ?? 0) !== Number(l.qty_invoice) ? html` <span class="pill warn">hoá đơn ${qn(l.qty_invoice)}</span>` : ''}</span>${tick(l)}</div>`;
+  const inPh = new Set((d.photos || []).flatMap((p) => p.lines || []));
+  const groups = (d.photos || []).map((p) => ({ p, ls: lines.filter((l) => (p.lines || []).includes(l.id) && need(l)) })).filter((x) => x.ls.length);
+  const rest = lines.filter((l) => need(l) && !inPh.has(l.id));
+  const nLeft = lines.filter((l) => need(l) && !l.kt_checked_at).length;
+  const ktBox = ktOn ? html`<section class="card stack" style="gap:10px" id="hh-kt"><h2 style="margin:0">Kế toán đối soát</h2>
+      <div class="st-meta">Xem ảnh nhân viên chụp, bấm từng món cho khớp. Khớp đủ rồi bấm "Kế toán đối soát xong".${nLeft ? ` Còn ${nLeft} món chưa xem.` : ''}</div>
+      ${groups.map((x) => html`<div class="hh-ph"><a target="_blank" rel="noopener"><img data-path="${x.p.path}" alt="Ảnh hàng nhận"></a><div class="hh-ph-l">${x.ls.map(ktRow)}</div></div>`)}
+      ${rest.length ? html`<div class="hh-ph-l">${groups.length ? html`<div class="st-meta">Món không có trong ảnh:</div>` : ''}${rest.map(ktRow)}</div>` : ''}
+      <div class="alert error" id="hh-kt-err" hidden></div>
+      <div class="toolbar"><button type="button" class="btn" id="hh-kt-done">Kế toán đối soát xong</button></div></section>`
+    : kt && d.kt_at ? html`<section class="card stack" style="gap:6px" id="hh-kt"><div>✓ Kế toán đã đối soát xong${d.kt_by ? ` · ${d.kt_by}` : ''} · ${String(d.kt_at).slice(11, 16)} ${dmy(String(d.kt_at).slice(0, 10))}</div>
+      <div><button type="button" class="btn sm secondary" id="hh-kt-reopen">Mở lại</button></div></section>` : '';
   return {
     title: `Nhận hàng · ${d.branch_code}`,
     html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
@@ -207,9 +226,29 @@ async function detailPage(id, can) {
       <section class="card stack" style="gap:8px"><h2 style="margin:0">Món</h2>${itemsTbl}
         ${(d.photos || []).length ? html`<div class="st-meta">Ảnh nhân viên chụp lúc nhận:</div>${photoThumbs(d.photos)}` : ''}
         ${d.deliv_path ? html`<div class="st-meta">Hoá đơn giao tài xế mang: <a target="_blank" rel="noopener" data-path="${d.deliv_path}">xem ảnh</a></div>` : d.deliv_note ? html`<div class="st-meta">Tài xế không mang hoá đơn giao: ${d.deliv_note}</div>` : ''}</section>
+      ${ktBox}
       ${lk.length ? html`<section class="card" id="hh-lech">${lechBox(lk, money)}${K ? html`<div class="st-meta" style="margin-top:6px"><a href="${qs(HH, { id: K.id })}">Xem phiếu hàng thừa ›</a></div>` : ''}</section>` : ''}
       ${historyBox(d.id)}</div>`,
-    mount() { signLinks($('.hh-wrap')); wireHistory($('.hh-wrap')); },
+    mount() {
+      signLinks($('.hh-wrap')); wireHistory($('.hh-wrap'));
+      const err = (m) => { const e = $('#hh-kt-err'); if (e) { e.textContent = m; e.hidden = false; } else showSaved(m, true); };
+      $$('.hh-tick').forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await rpc(b.dataset.on ? 'app_gh_kt_uncheck' : 'app_gh_kt_check', { p_line: Number(b.dataset.line) }); rerender(); }
+        catch (e) { b.disabled = false; err(e.message); }
+      }));
+      $('#hh-kt-done')?.addEventListener('click', async (ev) => {
+        ev.target.disabled = true;
+        try { await rpc('app_gh_kt_done', { p_id: d.id }); flash('Kế toán đã đối soát xong lần nhận này.', 'ok'); rerender(); }
+        catch (e) { ev.target.disabled = false; err(e.message); }
+      });
+      $('#hh-kt-reopen')?.addEventListener('click', async (ev) => {
+        if (!confirm('Mở lại bước Kế toán đối soát của lần nhận này? Dấu khớp từng món vẫn giữ.')) return;
+        ev.target.disabled = true;
+        try { await rpc('app_gh_kt_reopen', { p_id: d.id }); flash('Đã mở lại bước Kế toán đối soát.'); rerender(); }
+        catch (e) { ev.target.disabled = false; showSaved(e.message, true); }
+      });
+    },
   };
 }
 
@@ -268,4 +307,9 @@ export const HH_CSS = html`<style>
   .hh-tbl tfoot td { font-weight: 700; border-bottom: none; }
   .hh-file { font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .hh-owed { border-color: var(--warn-line); background: var(--warn-bg); }
+  .hh-ph { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+  .hh-ph img { width: 96px; height: 128px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--line-soft); }
+  .hh-ph-l { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .hh-kt-r { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hh-kt-r > span { min-width: 0; overflow-wrap: anywhere; }
 </style>`;
