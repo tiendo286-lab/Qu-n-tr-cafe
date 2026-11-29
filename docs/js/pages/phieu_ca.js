@@ -270,24 +270,24 @@ export async function render({ params }) {
       <div class="toolbar"><a class="btn sm" href="#/ca/phieu?id=${id}">Về phiếu và thử lại</a><a class="btn sm secondary" href="#/ca">‹ Danh sách ca</a></div></div>` };
   }
   const isDs = !!RC;
-  const R = isDs ? mergeRecon(R0, RC) : R0;
+  const R = R0;
   const cat = await catalog().catch(() => null);
   const SH = cat ? cat.branchShifts(R.branch_id).find((x) => x.name === R.shift) || null : null;
   // bước 51: mục web tự đối soát (khớp file Fabi + ngân hàng) → nhạt đi, khoá
-  const LK = isDs ? await rpc('app_ca_auto_locks', { p_id: id }).catch(() => null) : null;
+  const LK = null;
   const DIR = isDs && (LK?.can_direct || LK?.is_chu) ? getDirect(id) : null;   // bước 67: Chủ sửa thẳng mục đã đối soát · bước 119: quản lý cũng được
-  const ed = isDs ? !!RC.editable || !!DIR : !!R.can_edit;
+  const ed = !!R.can_edit;
   const mEdit = isDs && !!R0.can_recon && MONEY_EDIT.has(id);   // bước 121: phần tiền chỉ sửa được sau khi bấm Mở
   // Bước 32: phiếu chia 3 phần việc — chỉ người nhận phần (chưa bấm Xong) được sửa phần đó
   const P = !isDs && R0.status === 'dang_chot' ? await rpc('app_ca_parts', { p_id: id }).catch(() => null) : null;
-  const PD = isDs ? await rpc('app_ca_parts', { p_id: id }).catch(() => null) : null;   // ai làm từng phần (trang đối soát)
+  const PD = null;   // ai làm từng phần (trang đối soát)
   const lkItem = (it) => !!LK && (LK.items || []).includes(it);
   const KT = KT_GATE;
-  const FB = isDs ? await rpc('app_fabi_for_report', { p_id: id }).catch(() => null) : null;   // bước 89: bảng NV ghi · file Fabi   // bước 57: phần tiền chờ kế toán?
+  const FB = null;   // bước 89: bảng NV ghi · file Fabi   // bước 57: phần tiền chờ kế toán?
   const PT = P ? Object.fromEntries((P.parts || []).map((p) => [p.part, p])) : {};
   const edFor = (k) => (P ? ed && !!PT[k]?.mine && !PT[k]?.done_at : ed && isDs);
-  const edT = isDs ? mEdit : edFor('tien'); const edN = edFor('nhan_su'); const edH = edFor('nhan_hang');   // bước 121: Kiểm tra — phần tiền theo nút Mở
-  const edSharedT = isDs ? false : edT; const edSharedN = isDs ? false : edN; // bàn giao, công nợ, ảnh dùng chung — chỉ sửa trên phiếu nhân viên
+  const edT = edFor('tien'); const edN = edFor('nhan_su'); const edH = edFor('nhan_hang');   // bước 121: Kiểm tra — phần tiền theo nút Mở
+  const edSharedT = edT; const edSharedN = edN; // bàn giao, công nợ, ảnh dùng chung — chỉ sửa trên phiếu nhân viên
   // bước 119: ở bước Kiểm tra quản lý sửa được Bàn giao (khi mục Bàn giao chưa duyệt) và ảnh phiếu Fabi (khi phần tiền đang mở)
   const hoEd = isDs && !!R.can_recon && R0.recon_status !== 'hoan_thanh' && !(R.checks || {}).ban_giao;
   const phEd = isDs && edT;
@@ -347,8 +347,7 @@ export async function render({ params }) {
   const counted = H && H.counted !== null && H.counted !== undefined;
   let openBox;
   if (first) {
-    openBox = isDs ? money('opening_cash', R.opening_cash, !edT)
-      : html`<div class="pc-fixed">1.000.000đ <span class="st-meta">(tiền lẻ cố định ca ${R.shift})</span></div><input type="hidden" id="opening_cash" value="1000000">`;
+    openBox = html`<div class="pc-fixed">1.000.000đ <span class="st-meta">(tiền lẻ cố định ca ${R.shift})</span></div><input type="hidden" id="opening_cash" value="1000000">`;
   } else if (isDs || !H) { // ca không nằm trong chuỗi két (FULL TIME): nhập tiền đầu ca trực tiếp như cũ
     openBox = html`${money('opening_cash', R.opening_cash, !edT)}${handInfo(H)}`;
   } else if (staffEd && !counted) {
@@ -411,14 +410,14 @@ export async function render({ params }) {
         <div class="st-meta">Nợ ca ${d.from_shift} ${dmy(d.from_date)}</div></div></div>`)}
     ${edT ? html`<div class="toolbar" style="gap:6px"><button type="button" class="btn sm secondary" id="add-move">+ Thêm dòng thu chi</button><button type="button" class="btn sm secondary" id="add-rut">+ Khách chuyển khoản rút tiền mặt</button></div>
       <div class="st-meta">Luân chuyển tiền mặt – CK: web ghi 2 dòng bằng nhau (TM → CK hoặc CK → TM) — <b>không tính thu chi</b>.</div>` : ''}`;
-  const secDiff = sec(isDs ? 'Chênh lệch và ngân hàng' : '3. Chênh lệch và chi tiết thu chi', isDs ? [] : ['tien_mat', 'chuyen_khoan', 'thu_chi'], html`
+  const secDiff = sec('3. Chênh lệch và chi tiết thu chi', ['tien_mat', 'chuyen_khoan', 'thu_chi'], html`
     <div class="pc-grid" id="diff-box"></div>
     ${isDs && R0.money && R0.money.next_hand ? nextHandCard(R0.money.next_hand, R.shift) : ''}
-    ${isDs ? html`<div id="bank-box"></div><div id="bank-outs" class="diff-card"></div>` : ''}
+    ${''}
     ${done && (R.shortfalls || []).length ? html`<div class="ka-box"><div class="pc-sub" style="margin:0">KHOẢN ÂM ĐÃ GÁN CHO NHÂN VIÊN</div>
       ${R.shortfalls.map((k) => html`<div class="pc-line"><strong>${k.employee}</strong> · ${CHECK_LABEL[k.item]} · ${vnd(k.amount)} <span class="pill ${KA_STATUS[k.status][1]}">${KA_STATUS[k.status][0]}</span>${k.seen_at ? html`<span class="st-meta">đã xem</span>` : ''}${k.reply ? html`<span class="st-meta">· giải trình: ${k.reply}</span>` : ''}</div>`)}
       <a class="st-meta" href="#/quan-ly/so-thu-chi?tab=chi&loc=st:tl">Mở phiếu trừ lương trong Sổ chi</a></div>` : ''}
-    ${isDs ? '' : movesEd}`);   // bước 93: đối soát — sửa / thêm thu chi ở bước Thu chi
+    ${movesEd}`);   // bước 93: đối soát — sửa / thêm thu chi ở bước Thu chi
 
   // D. Công nợ
   const secDebt = sec('4. Khách chưa thanh toán (công nợ)', ['cong_no'], html`
@@ -434,27 +433,15 @@ export async function render({ params }) {
       return html`${paid.length ? html`<div class="pc-sub">KHÁCH TRẢ NỢ TRONG CA NÀY <span class="st-meta">— ${vnd(paid.reduce((t, d) => t + Number(d.amount || 0), 0))}, đã cộng vào tiền của ca</span></div>${paid.map(row)}` : ''}
         ${open.length ? html`<div class="pc-sub">NỢ TỪ CÁC CA TRƯỚC CHƯA THU</div>${open.map(row)}` : ''}`;
     })()}
-    ${isDs ? html`<div class="pc-sub">GHI NHẬN NỢ KHI ĐỐI SOÁT <span class="st-meta">— khách nợ nhưng nhân viên bấm nhầm thanh toán chuyển khoản / tiền mặt trên Fabi</span></div>
-      ${(R.recon_debts || []).map((d) => html`<div class="pc-line carried"><div class="grow"><strong>${d.name}</strong>${d.phone ? html` · <span class="st-meta">${d.phone}</span>` : ''} · ${vnd(d.amount)}
-          <span class="st-meta">· NV bấm nhầm ${d.item === 'chuyen_khoan' ? 'chuyển khoản' : 'tiền mặt'} · ${d.closed ? `khách đã trả (${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'}) — đã bù ca này` : 'chờ khách trả'} · ${d.by || ''}</span></div>
-        ${!d.closed ? html`<button type="button" class="btn sm secondary danger rd-del" data-id="${d.id}" aria-label="Xoá khoản ghi nhận">×</button>` : ''}</div>`)}
-      <div><button type="button" class="btn sm secondary" id="rd-add">+ Ghi nhận nợ</button></div>` : ''}
-    ${isDs ? '' : html`<div class="pc-sub">NỢ PHÁT SINH CA NÀY</div>
+    ${''}
+    ${html`<div class="pc-sub">NỢ PHÁT SINH CA NÀY</div>
     <div id="debts">${(R.debts || []).filter((d) => !d.kind || d.kind === 'bill').map((d) => debtRow(d, edSharedT))}</div>`}
-    ${isDs ? '' : edSharedT ? html`<div><button type="button" class="btn sm secondary" id="add-debt">+ Thêm bàn còn nợ</button></div>` : (R.debts || []).some((d) => !d.kind || d.kind === 'bill') ? '' : html`<div class="st-meta">Không có.</div>`}`);
+    ${edSharedT ? html`<div><button type="button" class="btn sm secondary" id="add-debt">+ Thêm bàn còn nợ</button></div>` : (R.debts || []).some((d) => !d.kind || d.kind === 'bill') ? '' : html`<div class="st-meta">Không có.</div>`}`);
 
   // Bước 57: trang Đối soát — khung "Tiền của ca" gộp phần 1–3 (thời gian, nhận két / doanh thu, chênh lệch / thu chi)
   const hm = (t) => (t ? String(t).slice(11, 16) : '—');
   const timeOk = !!(R.rev_start && R.rev_end && R.rev_end > R.rev_start);
-  const secCa = isDs ? html`<section class="card stack pc-sec ca-sec" style="gap:10px">
-    <div class="pc-sec-head"><h2>Tiền của ca</h2><span class="st-meta">so theo file Fabi + ngân hàng</span></div>
-    <div class="ca-time">Giờ doanh thu <strong>${hm(R.rev_start)} → ${hm(R.rev_end)}</strong> ${(R.checks || {}).thoi_gian ? html`<span class="pill ok">✓ đã đối soát</span>` : timeOk ? html`<span class="pill ok">✓</span>` : html`<span class="pill off">chưa đúng — sửa ở "Xem / sửa số liệu"</span>`}</div>
-    <div id="ca-box" class="stack" style="gap:8px"></div>
-    <div class="pc-sub" style="margin:4px 0 0">THU CHI CỦA CA <span class="st-meta">— chọn nhóm (hoặc "Không tính") ngay trên từng dòng</span></div>
-    <div id="ds-tc"><div class="st-meta">Đang tải…</div></div>
-    <details class="ca-more" id="ca-more"><summary>Xem / sửa số liệu <span class="st-meta">(mục 1–5, ảnh iPOS, nhận két, số dư ngân hàng, phiếu chi, sửa khoản thu chi)</span></summary>
-      <div class="stack" style="gap:12px;margin-top:10px">${secTime}${secMoney}${secDiff}</div></details>
-  </section>` : '';
+  const secCa = '';
 
   // bước 89: các khung đối chiếu giống ảnh mẫu (anh Tiến duyệt 13/11)
   const t5 = (x) => (x ? String(x).slice(0, 5) : '');
@@ -512,23 +499,11 @@ export async function render({ params }) {
   })();
   // bước 113: trang đối soát dùng đúng khung của chốt ca (không nhãn "chưa đối soát"); quản lý thấy thêm dòng so với file Fabi
   const hm5 = (t) => (t ? String(t).replace('T', ' ').slice(11, 16) : '—');
-  const fbRows = isDs ? [['Số dư đầu', R.ipos_opening, FB?.dau], ['Doanh thu (NET)', R.total_revenue, FB?.net], ['Chuyển khoản', R.pos_transfer, FB?.ck], ['Tiền mặt', R.pos_cash, FB?.tm], ['Nợ', R.pos_debt, FB?.no], ['Tổng tiền', R.cash_counted, FB?.tong], ['Tiền chênh lệch', R.pos_diff, FB?.chenh]]
-    .map(([l, a, b]) => [l, a === null || a === undefined ? null : Number(a), b === null || b === undefined ? null : Number(b), FB && b !== null && b !== undefined && a !== null && a !== undefined ? Number(a) === Number(b) : null]) : [];
+  const fbRows = [];
   const fbBad = fbRows.filter((x) => x[3] === false).length;
-  const dsTimeIn = isDs ? html`<h3 style="margin:4px 0 0;font-size:15px">Thời gian doanh thu</h3><div class="sc-period"><label>Bắt đầu doanh thu<input class="input" type="datetime-local" id="rev_start" value="${toLocalInput(R.rev_start)}" ${edT ? '' : 'disabled'}></label><label>Kết thúc doanh thu<input class="input" type="datetime-local" id="rev_end" value="${toLocalInput(R.rev_end)}" ${edT ? '' : 'disabled'}></label></div>
-    <span class="st-meta">Theo giờ trên phiếu POS, không phải giờ làm của nhân viên. Qua nửa đêm chọn ngày hôm sau.${FB && (FB.open_at || FB.close_at) ? html` <b>File Fabi kế toán tải: ${hm5(FB.open_at)} → ${hm5(FB.close_at)}</b> ${hm5(FB.close_at) === hm5(R.rev_end) ? '✓' : '✗ khác giờ kết thúc'}` : ''}</span>` : '';
+  const dsTimeIn = '';
   const fbSum = !FB ? html`<span class="ds-ic">·</span><span>Phiếu Fabi <small class="st-meta">chưa có file kế toán</small></span>` : fbBad ? html`<span class="ds-ic bad">!</span><span>Phiếu Fabi khác file <b>${fbBad}</b> dòng</span>` : html`<span class="ds-ic ok">✓</span><span>Phiếu Fabi khớp file</span>`;
-  const dsFabi = isDs ? html`<details class="sc-block ds-fabi" ${fbBad ? 'open' : ''}><summary>${fbSum}<span class="ds-r">NET ${fmt(R.total_revenue)} ›</span></summary>${dsTimeIn}<h3 style="margin:4px 0 0;font-size:15px">Số trên phiếu</h3><div class="photos">${iposPhotos.map((p) => html`<figure class="ph" data-path="${p.path}"><a target="_blank" rel="noopener"><img alt="Ảnh phiếu Fabi" loading="lazy"></a>${phEd ? html`<button type="button" class="ph-del ph-del-ds" data-id="${p.id}" aria-label="Xoá ảnh phiếu Fabi">×</button>` : ''}</figure>`)}</div>${phEd ? html`<label class="btn sm secondary" style="align-self:flex-start">📷 Thêm ảnh phiếu Fabi<input type="file" class="ph-input-ds" accept="image/*" multiple hidden></label><div class="st-meta ph-status-ds"></div>` : ''}${iposPhotos.length ? '' : html`<span class="st-meta">Chưa có ảnh phiếu.</span>`}
-    ${shiftFabiFields([
-      ...[['opening_cash', 'Số dư đầu'], ['total_revenue', 'Doanh thu (NET)'], ['pos_transfer', 'Chuyển khoản'], ['pos_cash', 'Tiền mặt']].map(([k, l]) => [l, money(k, R[k], !edT)]),
-      ['Nợ trên phiếu', money('pos_debt', R.pos_debt, !edT)],   // bước 119: quản lý sửa được
-      ['Tổng tiền thực đếm', money('cash_counted', R.cash_counted, !edT), 'Số tiền thực tế trong két'],
-      ['Tiền chênh lệch trên phiếu', html`<input class="input" id="pos_diff" inputmode="text" autocomplete="off" placeholder="0 (âm gõ dấu −)" value="${R.pos_diff === null || R.pos_diff === undefined ? '' : (Number(R.pos_diff) < 0 ? '-' : '') + fmt(Math.abs(Number(R.pos_diff)))}" ${edT ? '' : 'disabled'}>`],
-      ['Số cốc bán trong ca', html`<input class="input" id="cups" inputmode="numeric" value="${R.cups ?? ''}" ${edT ? '' : 'disabled'}>`],
-    ])}
-    <input type="hidden" id="ipos_opening" value="${R.ipos_opening ?? ''}"><input type="hidden" id="opening_note" value="${R.opening_note || ''}"><div id="sum-check"></div>
-    ${FB ? html`<div class="alert ${fbBad ? 'warn' : 'ok'}" style="margin:0">${fbBad ? html`✗ Khác file Fabi kế toán tải <b>${fbBad}</b> dòng — xem bảng dưới, sửa số nhân viên ghi nếu sai.` : '✓ Doanh thu, tiền mặt, chuyển khoản khớp file Fabi kế toán tải.'}</div>
-      <div><div class="st-meta" style="margin-bottom:4px">So với file Fabi kế toán tải</div>${g4(fbRows)}</div>` : html`<span class="st-meta">Chưa có file Fabi — kế toán tải ở Kế toán › File ca Fabi. Vẫn đối soát được theo phiếu.</span>`}</details>` : '';
+  const dsFabi = '';
   // Khách nợ trong ca: HĐ / TM / CK — quản lý đổi được loại
   const canKind = isDs && !!R.can_recon && R0.recon_status !== 'hoan_thanh';
   const debtCmp = (() => {
@@ -569,18 +544,13 @@ export async function render({ params }) {
     return part === 'ck' ? ckB : part === 'tm' ? tmB : html`${ckB}${tmB}`;
   }
   // Bước 86: khung riêng cho từng bước tiền
-  const caTime = isDs ? html`<section class="card stack pc-sec" style="gap:6px"><div class="ca-time">Giờ doanh thu <strong>${hm(R.rev_start)} → ${hm(R.rev_end)}</strong> ${(R.checks || {}).thoi_gian ? html`<span class="pill ok">✓ đã đối soát</span>` : timeOk ? html`<span class="pill ok">✓</span>` : html`<span class="pill off">chưa đúng — sửa ở mục 1 bên dưới</span>`}</div>
-    <div class="st-meta">So số nhân viên ghi với phiếu Fabi (ảnh, file Fabi kế toán tải). Sai thì sửa ngay ở các ô dưới — ghi lý do ở cuối trang.</div></section>` : '';
-  const secTc = isDs ? html`<section class="card stack pc-sec" style="gap:8px"><div class="pc-sec-head"><h2>Thu chi của ca</h2><div class="rc-chips">${chip('thu_chi')}</div></div>
-    <div class="st-meta">Chọn <b>nhóm</b> cho từng khoản (vào Sổ thu chi / báo cáo); khoản quản lý rút thì chọn "Không tính". Chi lương tiền mặt chọn nhóm Lương, <b>gán cho nhân viên</b> nếu muốn Bảng công ghi đã trả.</div>
-    <div id="ds-tc"><div class="st-meta">Đang tải…</div></div></section>` : '';
-  const secThuc = isDs ? html`<section class="card stack pc-sec ca-sec" style="gap:10px"><div class="pc-sec-head"><h2>Tiền thực nhận</h2><div class="rc-chips">${chip('tien_mat')}${chip('chuyen_khoan')}</div></div>
-    <div class="st-meta">So <b>tiền phải có</b> với <b>tiền thực nhận</b>: chuyển khoản theo sao kê ngân hàng (kế toán nhập), tiền mặt theo số đếm. Lệch thì xử lý ở bước cuối.</div>
-    ${thucCmp()}</section>` : '';
+  const caTime = '';
+  const secTc = '';
+  const secThuc = '';
   const rcWhy = isDs && ed && !DIR ? html`<label class="pc-f"><span>Lý do sửa <b>(bắt buộc khi sửa số)</b></span><input class="input rc-why" placeholder="vd: nhân viên nhập nhầm số POS" autocomplete="off"></label><div class="alert error rc-need" style="margin:0" hidden>Ghi lý do sửa ở ô trên — chưa có lý do thì web chưa lưu số vừa sửa.</div>` : '';
   // bước 93: bước Thu chi — thêm / sửa khoản thu chi ngay tại đây (bắt buộc ghi lý do)
   const mvEdDs = isDs && edT ? html`<details class="ca-more ds-edit" id="ds-mv-ed"><summary>✎ Sửa số tiền / nội dung thu chi <span class="st-meta">(bắt buộc ghi lý do)</span></summary><div class="stack" style="gap:10px;margin-top:8px">${rcWhy}${movesEd}</div></details>` : '';
-  const caBoxSec = isDs ? html`<section class="card stack pc-sec" style="gap:8px"><div class="pc-sec-head"><h2>Tiền của ca <span class="st-meta">— máy chủ tính, phiếu chi chuyển khoản</span></h2></div><div id="ca-box" class="stack" style="gap:8px"></div></section>` : '';
+  const caBoxSec = '';
   const M86 = (R0 && R0.money) || {};
   // bước 88: tiền mặt thực nhận — Thu theo ca (quản lý đếm & thu ngay, lệch theo số quản lý đếm) / Thu cuối ngày (bắt buộc tiền kết ca = tiền mở ca sau)
   function cashMode() {
@@ -613,9 +583,7 @@ export async function render({ params }) {
       <div class="lx-err"></div>
       <div class="st-meta">Cách xử lý được lưu khi bấm <b>Duyệt phần tiền</b>.</div></div>`;
   };
-  const secLech = isDs ? html`<style>.lx-people[hidden] { display: none !important; }</style><section class="card stack pc-sec" style="gap:8px"><div class="pc-sec-head"><h2>Xử lý lệch</h2></div>
-    ${lxBox('tien_mat')}${lxBox('chuyen_khoan')}
-    <div class="st-meta">"Đối soát lại sau": ca thành <b>Hoàn thành 1 phần</b> (màu vàng ở bảng tuần) — mở lại lúc nào cũng được. Ca có bước Nghỉ & làm thay (x2) chỉ hoàn thành khi Chủ đã duyệt.</div></section>` : '';
+  const secLech = '';
 
   // bước 110: phần tiền 1 trang — 5 khung + 1 nút duyệt
   const itDone = doneItem;
@@ -627,16 +595,9 @@ export async function render({ params }) {
     if (g === null || g === undefined) return mChip(lbl, 'wait', '⏳ Chờ kế toán');
     return Number(g) === 0 ? mChip(lbl, 'ok', '✓ Khớp') : mChip(lbl, 'bad', `✗ ${Number(g) < 0 ? 'Thiếu' : 'Thừa'} ${fmt(Math.abs(Number(g)))}đ`); };
   const twoDone = (a, b) => itDone(a) && itDone(b);
-  const moneySum = isDs ? html`<div class="ds-msum">
-      ${mChip('Phiếu Fabi', twoDone('thoi_gian', 'doanh_thu') ? 'ok' : '', twoDone('thoi_gian', 'doanh_thu') ? '✓ Đã đối soát' : 'Chờ duyệt')}
-      ${mChip('Khách nợ', itDone('cong_no') ? 'ok' : '', itDone('cong_no') ? '✓ Đã đối soát' : 'Chờ duyệt')}
-      ${mChip('Thu chi', itDone('thu_chi') ? 'ok' : '', itDone('thu_chi') ? '✓ Đã đối soát' : 'Chờ duyệt')}
-      ${cashChip('tien_mat', 'Tiền mặt')}${cashChip('chuyen_khoan', 'Chuyển khoản')}</div>` : '';
-  const secTM = isDs ? html`<section class="card stack pc-sec ca-sec" style="gap:10px"><div class="pc-sec-head"><h2>Tiền mặt</h2><div class="rc-chips">${chip('tien_mat')}</div></div>
-    ${thucCmp('tm')}${lxBox('tien_mat')}</section>` : '';
-  const secCK = isDs ? html`<section class="card stack pc-sec ca-sec" style="gap:10px"><div class="pc-sec-head"><h2>Chuyển khoản</h2><div class="rc-chips">${chip('chuyen_khoan')}</div></div>
-    ${thucCmp('ck')}${lxBox('chuyen_khoan')}
-    <details class="ca-more ds-edit"><summary>Phiếu chi / rút bằng chuyển khoản, số dư ngân hàng</summary><div class="stack" style="gap:10px;margin-top:8px">${rcWhy}${caBoxSec}${secDiff}</div></details></section>` : '';
+  const moneySum = '';
+  const secTM = '';
+  const secCK = '';
   // bước 111: 1 bảng chung Tiền mặt | Chuyển khoản (số máy chủ tính; dòng = 0 ẩn) + 1 dòng kết luận
   function moneyTable(view = R) {
     const M = M86; const DS = debtSums(view);
@@ -717,7 +678,7 @@ export async function render({ params }) {
   })();
   const canMoney = isDs && !!R.can_recon && R0.recon_status !== 'hoan_thanh';
   const ktWait = isDs && KT && KT.need && !KT.ready;
-  const lxLeft = isDs ? ['tien_mat', 'chuyen_khoan'].filter((it) => !itDone(it) && gapOf(it) !== null && gapOf(it) !== undefined && Number(gapOf(it)) !== 0) : [];
+  const lxLeft = [];
   // bước 115: nút Duyệt nằm chung 1 hàng nút ở đáy màn hình (giống chốt ca: ‹ Quay lại · Kiểm tra · Gửi)
   const moneyBtn = canMoney && !['thoi_gian', 'doanh_thu', 'cong_no', 'thu_chi', 'tien_mat', 'chuyen_khoan'].every(itDone) ? html`<button type="button" class="btn ok" id="ds-money-ok" hidden>✓ Duyệt phần tiền &amp; hoàn thành</button>` : '';
   // E. Nhân viên
@@ -740,8 +701,8 @@ export async function render({ params }) {
             : html`<button type="button" class="btn sm ho-done" data-id="${h.id}">Đã xong</button>`)
             : h.done_at ? html`<span class="pill ok">Đã xong</span>` : html`<span class="pill off">Chưa xong</span>`}</div>`)}` : ''}
     <div class="pc-sub">BÀN GIAO CỦA CA NÀY <span class="st-meta">— công việc, thiết bị, vệ sinh, an toàn, sự cố</span></div>
-    <div id="handover" class="stack" style="gap:8px">${(R.handover || []).map((h) => hoRow(h, isDs ? hoEd : edSharedN, isDs && !!R.can_recon && !!h.id && !h.task_id && !h.done_at))}</div>
-    ${(isDs ? hoEd : edSharedN) ? html`<div><button type="button" class="btn sm secondary" id="add-ho">+ THÊM CÔNG VIỆC</button></div>` : (R.handover || []).length ? '' : html`<div class="st-meta">Không có.</div>`}`);
+    <div id="handover" class="stack" style="gap:8px">${(R.handover || []).map((h) => hoRow(h, edSharedN, isDs && !!R.can_recon && !!h.id && !h.task_id && !h.done_at))}</div>
+    ${(edSharedN) ? html`<div><button type="button" class="btn sm secondary" id="add-ho">+ THÊM CÔNG VIỆC</button></div>` : (R.handover || []).length ? '' : html`<div class="st-meta">Không có.</div>`}`);
 
   // G. Nhập hàng từ kho tổng (bước 31): hóa đơn kế toán gửi → nhân viên kiểm từng món + ảnh; quản lý đối soát từng ảnh
   const legacyGoods = ['du', 'thieu'].includes(R.goods_status) || goodsPhotos.length > 0 || (R.goods || []).length > 0;
@@ -792,7 +753,7 @@ export async function render({ params }) {
       <span class="cm-head-label">PHIẾU CHỐT CA</span>
       <h1>Ca ${R.shift} · ${R.branch_code}</h1>
       <div class="sub">${dayName(R.work_date)} ${dmy(R.work_date)} · ${R.branch_name}</div>
-      ${isDs ? html`<div class="st-meta">Nhân viên gửi ${R.completed_at ? dt(R.completed_at) : '—'}${R.completed_by_name ? ' · ' + R.completed_by_name : ''} · Fabi ${FB ? (fbBad ? '✗' : '✓') : 'chưa có file'} · ngân hàng ${M86.bank_ok ? '✓' : 'chưa đủ'}</div>` : ''}
+      ${''}
       <div class="toolbar" style="gap:6px;margin-top:6px">
         <span class="pill ${STAFF_LABEL[R.status][1]}">Nhân viên: ${STAFF_LABEL[R.status][0]}</span>
         ${!isDs && moveChanged(R).length ? html`<span class="pill warn">Quản lý đã sửa ${moveChanged(R).length} khoản thu chi</span>` : ''}
@@ -803,19 +764,9 @@ export async function render({ params }) {
       <div id="saved-indicator" class="saved" role="status" hidden></div></div></div>`;
 
   const logRow = (l) => html`<div class="rc-log"><span class="st-meta">${dt(l.at)} · ${l.by || ''}</span> <strong>${LOG_ACTION[l.action] || l.action}</strong>${['ket_qua', 'bo_ket_qua', 'mo_lai_muc', 'mo_khoa'].includes(l.action) ? html` ${CHECK_LABEL[l.field] || l.field}${l.after ? html`: <strong>${showVal(l.field, l.after)}</strong>` : ''}` : l.field ? html` ${FIELD_LABEL[l.field] || l.field}: ${showVal(l.field, l.before)} → <strong>${showVal(l.field, l.after)}</strong>` : ''}${l.reason ? html` <span class="st-meta">· Lý do: ${l.reason}</span>` : ''}</div>`;
-  const dsFoot = isDs ? html`<section class="card stack" style="gap:10px">
-      <h2 style="margin:0">Quản lý kiểm tra</h2>
-      ${R0.recon_status === 'hoan_thanh' ? html`<div class="alert ok">HOÀN THÀNH PHIẾU: ${R0.recon_by_name || ''} · ${dt(R0.recon_at)}. Số liệu trên đây là số chính thức của ca.</div>`
-        : R0.recon_status === 'mo_lai' ? html`<div class="alert warn"><strong>ĐANG SỬA</strong>: ${(R.check_items || []).filter((it) => !(R.checks || {})[it]).map((it) => CHECK_LABEL[it]).join(', ')} — duyệt lại ${(R.check_items || []).filter((it) => !(R.checks || {})[it]).length > 1 ? 'các mục này' : 'mục này'} là phiếu tự hoàn thành đối soát.</div>`
-        : html`<div class="st-meta">Quản lý kiểm tra ngay trên phiếu này; số nhân viên đã gửi vẫn được giữ nguyên. Mục đã kiểm tra sẽ khoá để tránh sửa nhầm. Đủ ${nItems} hạng mục thì phiếu tự HOÀN THÀNH.</div>`}
-      ${''/* bước 121: phần tiền hỏi lý do khi bấm Lưu — bỏ ô #rc-reason ở đây */}
-      <div class="toolbar" style="gap:8px">
-        ${LK?.is_chu && (LK.done || []).length ? html`<button type="button" class="btn sm secondary" id="rc-reopen">Mở lại cả phiếu</button>` : ''}
-        ${R0.can_reopen ? html`<button type="button" class="btn sm secondary danger" id="reopen">Mở lại phiếu cho nhân viên sửa</button>` : ''}</div>
-      <details ${RC.log.length ? '' : 'hidden'}><summary style="cursor:pointer;font-weight:600">Lịch sử sửa (${RC.log.length})</summary><div class="stack" style="gap:4px;margin-top:6px">${RC.log.map(logRow)}</div></details>
-    </section>` : '';
+  const dsFoot = '';
 
-  const foot = isDs ? dsFoot : ed
+  const foot = ed
     ? partPanel
     : html`<section class="card stack" style="gap:8px">
         ${done && R.recon_status === 'hoan_thanh' ? html`<div class="alert ok">Hoàn thành đối soát: ${R.recon_by_name} · ${dt(R.recon_at)}</div>` : ''}
@@ -828,12 +779,7 @@ export async function render({ params }) {
     ? (dsLeft(i).length ? html`<span class="pill off">Còn ${dsLeft(i).length}/${DS_ITEMS[i].length} hạng mục</span>` : html`<span class="pill ok">✓ Đã đối soát</span>`) : ''}</div>`;
   const PDT = PD ? Object.fromEntries((PD.parts || []).map((p) => [p.part, p])) : {};
   const whoPart = (k) => { const p = PDT[k]; if (!p || !p.done_at) return ''; return html`<div class="st-meta ds-who">Phần ${p.label}: ${p.done_name || p.claimed_name || ''}${p.done_ql ? html` · <strong>quản lý tự làm — đã tự đối soát</strong>` : ''}</div>`; };
-  const dsSum = isDs ? html`<section class="card stack pc-sec"><div class="pc-sec-head"><h2>Tóm tắt đối soát</h2></div>
-      ${DS_ITEMS.map((_, i) => (i === DS_X2 ? '' : html`<div class="pc-line ds-sum"><strong class="grow">Bước ${i + 1} · ${DS_STEPS[i]}</strong>${dsLeft(i).length
-        ? html`<span class="st-meta">Còn: ${dsLeft(i).map((it) => CHECK_LABEL[it]).join(', ')}</span><button type="button" class="btn sm secondary" data-ds-go="${i}">Làm bước ${i + 1}</button>`
-        : html`<span class="pill ok">✓ Xong</span>`}</div>`))}
-      <div id="ds-cv-sum"></div>
-      <div class="st-meta">Đủ ${nItems} hạng mục thì Phiếu chốt ca tự chuyển thành HOÀN THÀNH.</div></section>` : '';
+  const dsSum = '';
   // bước 113b: phần tiền đã đối soát (hoặc quản lý tự chốt) → các ô khoá; nút "Sửa phần tiền" ngay tại trang tiền (trước đây phải tìm nút Sửa trong Đèn đối soát)
   const MONEY_ALL = ['thoi_gian', 'doanh_thu', 'cong_no', 'thu_chi', 'tien_mat', 'chuyen_khoan'];
   const moneyOpen = isDs && !!R.can_recon ? MONEY_ALL.filter((it) => (doneItem(it) || lkItem(it)) && (!lkItem(it) || LK?.can_unlock)) : [];
@@ -843,32 +789,24 @@ export async function render({ params }) {
     : html`<div class="alert info ds-mlock"><span class="grow">🔒 <b>Đang xem.</b> Muốn sửa số Fabi, thu chi, khách nợ, ảnh… bấm <b>✎ Mở để sửa</b> ở dưới.</span></div>`;
   // bước 152 → Đối soát về Chốt ca (22/11): thẻ dẫn sang Sổ thu chi đã bỏ — phần tiền nay ở tab ② ③ ngay trong trang (caMoney)
   // Đối soát về Chốt ca: tab ② ③ = khối 6 bước của Sổ thu chi ở chế độ một ca (caMoney); ① = các bước phần việc (form)
-  const wLeft = isDs ? (DSR?.viec?.thieu || ['nhan_su', 'ban_giao', 'nhap_hang'].filter((it) => !doneItem(it)).map((it) => CHECK_LABEL[it])) : [];
+  const wLeft = [];
   const tab0 = ['viec', 'tien', 'xong'].includes(params.tab) ? params.tab : params.buoc ? 'viec'
     : /^[1-6]$/.test(String(params.b || '')) ? (String(params.b) === '6' ? 'xong' : 'tien') : (DSR?.tab || 'viec');
   const wRows = [[0, 'Ai làm ca', ['nhan_su']], [2, 'Bàn giao', ['ban_giao', 'nhap_hang']]];   // nhập hàng tách sang menu Hàng hoá từ 15/11 (bước 104): mục Nhập hàng tự xong, ca cũ còn hàng thì nhắc ở bước Bàn giao
-  const wSum = isDs ? html`<div class="stc-part ds-wsum"><div class="h">① Phần việc</div><div class="stc-sum">${wRows.map(([i, t, its]) => { const lf = its.filter((it) => !doneItem(it));
-      return html`<button type="button" class="stc-sr ds-wgo" data-wgo="${i}"><i class="stc-mk ${lf.length ? '' : 'ok'}">${lf.length ? '!' : '✓'}</i><b>${t}</b><span class="pill ${lf.length ? 'warn' : 'ok'}">${lf.length ? 'Còn: ' + lf.map((x) => CHECK_LABEL[x]).join(', ') : '✓ Xong'}</span></button>`; })}</div>
-      ${wLeft.includes('Chờ Chủ duyệt x2') ? html`<div class="st-meta">⏳ Nghỉ & làm thay: chờ Chủ duyệt x2.</div>` : ''}
-      ${R0.recon_status === 'hoan_thanh' && NX ? html`<div class="toolbar"><a class="btn" href="#/ca/doi-soat?id=${NX.id}&tab=${NX.tab || 'viec'}">Ca tiếp theo chưa xong ›</a></div>` : ''}</div>` : '';
+  const wSum = '';
   const MONEY = null;   // 29/11/2026: khối tiền của trang đối soát cũ (caMoney) đã bỏ
-  let moneyHtml = isDs ? String(MONEY?.html || '') : '';
+  let moneyHtml = '';
   const TSYM = { kt: '⏳', red: '🔴', xn: '🔵', ht: '🟡', lech: '🟠', ok: '✓' };
   const wN = wLeft.filter((t) => t !== 'Chờ Chủ duyệt x2').length;
-  const dsTabs = isDs ? html`<nav class="ds-ptabs" role="tablist" aria-label="Phần đối soát">${[['viec', '① Phần việc', wN ? `còn ${wN}` : '✓'], ['tien', '② Phần tiền', TSYM[DSR?.tien?.st] || ''],
-      ['xong', '③ Hoàn thành', R0.recon_status === 'hoan_thanh' ? '✓' : '']].map(([k, l, n]) => html`<button type="button" class="ds-pt" role="tab" data-ptab="${k}" aria-selected="${k === tab0 ? 'true' : 'false'}">${l}${n ? html`<span class="ds-ptn ${n === '✓' ? 'ok' : ''}">${n}</span>` : ''}</button>`)}</nav>` : '';
-  const dsMore = isDs ? html`<div class="ds-more-row"><details class="ds-more"><summary>Lịch sử sửa · mở lại phiếu</summary><div class="stack" style="gap:10px;margin-top:8px">${dsFoot}</div></details></div>` : '';
+  const dsTabs = '';
+  const dsMore = '';
   const dsPhone = isDs;   // bước 86: đối soát đi từng bước (cả máy tính)
   const dsX2 = isDs && (R.staff || []).some((s2) => !s2.worked || (s2.source && s2.source !== 'lich'));   // bước 87: có người nghỉ / làm hộ / ca bổ sung
-  const dsBody = isDs ? html`${DEN_CSS}<div id="ds-parts" class="dsp" data-left="${JSON.stringify(DS_ITEMS.map((_, i) => dsLeft(i).length))}" data-x2="${dsX2 ? 1 : 0}"></div><section class="card stack pc-sec" id="ds-lights" style="gap:10px"><div class="st-meta">Đang kiểm tra các hạng mục…</div></section>${dsPhone ? html`<nav class="wz-steps ds-steps" hidden aria-label="Các mục kiểm tra">${DS_STEPS.map((t, i) => html`<button type="button" class="wz-st ds-st" data-ds-go="${i}" ${i === DS_X2 && !dsX2 ? 'hidden' : ''}><b>${i + 1 - (!dsX2 && i > DS_X2 ? 1 : 0)}</b><span>${t}</span><i class="wz-dot" ${dsLeft(i).length ? '' : 'hidden'}></i></button>`)}</nav>` : ''}
-      <div class="ds-pane stack" data-ds="0">${dsHd(0)}${whoPart('nhan_su')}${staffCmp}<details class="ca-more ds-edit"><summary>Sửa giờ / người làm <span class="st-meta">(bắt buộc ghi lý do)</span></summary><div class="stack" style="gap:10px;margin-top:8px">${rcWhy}${secStaff}</div></details></div>
-      <div class="ds-pane stack" data-ds="1" ${dsX2 ? '' : 'data-skip="1"'}>${dsHd(1)}<section class="card stack pc-sec" style="gap:6px"><div class="st-meta">Ca có <b>người nghỉ, người làm thay hoặc ca bổ sung</b>. Quản lý cơ sở chỉ xem — <b>Quản lý tổng</b> phân loại, <b>Chủ</b> duyệt theo mức lương x2 đã chốt. ${R0.self_reconciled ? 'Ca do quản lý tự chốt đã hoàn thành; việc này tiếp tục theo dõi riêng trong Công việc.' : 'Phần tiền vẫn đối soát được trong lúc chờ; ca chỉ hoàn thành khi Chủ đã duyệt.'}</div></section>${can('doi_soat') ? html`${CV_CSS}<section class="card stack pc-sec" id="ds-cv" style="gap:8px"></section>` : ''}</div>
-      <div class="ds-pane stack" data-ds="2">${dsHd(2)}${secHand}${can('doi_soat') ? html`${DG_CSS}<section class="card stack pc-sec" id="ds-dg" style="gap:8px"></section>` : ''}${whoPart('nhan_hang')}${secGoods}</div>
-      ${dsPhone ? html`<section class="card wz-foot"><button type="button" class="btn secondary" id="ds-prev">‹ Quay lại</button><span class="st-meta" id="ds-pos"></span><button type="button" class="btn" id="ds-next">Duyệt & tiếp ›</button><div class="ds-end" id="ds-end" hidden><button type="button" class="btn ok" id="ds-done">Về danh sách</button><button type="button" class="btn" id="ds-nextca">Ca tiếp theo ›</button></div></section>` : ''}` : '';
+  const dsBody = '';
 
   // Phiếu từng bước (điện thoại / nhân viên): 5 bước, bước cuối kiểm tra những chỗ còn thiếu rồi HOÀN THÀNH
   const wizard = !isDs && ed && (!isManager() || window.matchMedia('(max-width: 760px)').matches);
-  const body = isDs ? dsBody : wizard
+  const body = wizard
     ? html`<nav class="wz-steps" aria-label="Các bước">${WZ_STEPS.map((t, i) => html`<button type="button" class="wz-st" data-go="${i}"><b>${i + 1}</b><span>${t}</span><i class="wz-dot" hidden></i></button>`)}</nav>
       <div class="wz-pane" data-step="0">${partBar('tien')}${secTime}${secMoney}</div>
       <div class="wz-pane" data-step="1" hidden>${partBar('tien')}${secDiff}${secDebt}${partDone('tien')}</div>
@@ -885,7 +823,7 @@ export async function render({ params }) {
       <div class="st-meta">${odOpen.slice(0, 4).map((d) => `${noName(d)} ${fmt(d.amount)}`).join(' · ')}${odOpen.length > 4 ? ' · …' : ''} — khách trả thì bấm "Khách đã trả" ở mục 4 (${wizard ? 'bước Tiền: thu chi' : 'Khách chưa thanh toán'}).</div></div>` : '';
   return {
     title: `Chốt ca ${R.shift} ${R.branch_code}`,
-    html: html`${STYLE}${HD_CSS}${DT_CSS}${SHIFT_CSS}<div class="${isDs ? 'ph-wrap' : ''}">${head}${isDs ? html`${dsTop}${dsTabs}` : ''}${nhacNo}<form id="pc-form" class="stack pc ${wizard ? 'wz' : ''} ${isDs ? 'ds ds-tab-viec' : ''}" onsubmit="return false" ${isDs && tab0 !== 'viec' ? 'hidden' : ''}>${body}</form>${isDs ? html`${raw(moneyHtml)}${dsMore}` : ''}</div>`,
+    html: html`${STYLE}${HD_CSS}${DT_CSS}${SHIFT_CSS}<div class="${''}">${head}${''}${nhacNo}<form id="pc-form" class="stack pc ${wizard ? 'wz' : ''} ${''}" onsubmit="return false" ${isDs && tab0 !== 'viec' ? 'hidden' : ''}>${body}</form>${''}</div>`,
     mount() { return mount(R, ed, C, { isDs, RC, R0, wizard, P, PT, edH, dsPhone, dsStep: Number(params.buoc) || 0, LK, KT, DIR, edT, mEdit, paintMoney: (v) => moneyTable({...R,...v}), tcDone: isDs && doneItem('thu_chi'), money: MONEY, tabAfterWork: DSR?.tien?.st === 'ok' ? 'xong' : 'tien' }); },
   };
 }
@@ -1074,7 +1012,7 @@ function mount(R, ed, C0, ctx = {}) {
       const nb = $('#open-note-box');
       if (nb) nb.hidden = !((H && H.state === 'lech') || ipDiff) && !(v.opening_note || R.opening_note);
     }
-    const M = isDs ? (R0 || R).money || null : null;
+    const M = null;
     const hg = M ? Number(M.handover_gap || 0) : 0;
     const box = (label, init, moves, col, left, formula, hand = 0, sal = 0, loan = 0) => html`<div class="diff-card"><div class="pc-sub" style="margin:0">${label}</div>
       <div class="kv"><div>Chênh lệch ban đầu</div><div>${init === null ? '—' : signed(init)} <span class="st-meta">${formula}</span></div>
@@ -1358,8 +1296,7 @@ function mount(R, ed, C0, ctx = {}) {
     const hoRows = $$('.ho-row'); const dbRows = $$('.db-row').filter((r) => !r.querySelector('.db-table').disabled || r.dataset.id);
     const payload = collect();
     if (payload.debts) payload.debts = payload.debts.concat((R.debts || []).filter((d) => d.kind === 'muon' || d.kind === 'ck').map((d) => ({ id: d.id, table_name: d.table_name, amount: d.amount, note: d.note || '', kind: d.kind })));
-    const call0 = isDs ? (DIR ? rpc('app_ca_recon_direct', { p_id: R.id, p: payload, p_reason: DIR.why, p_items: DIR.items })
-      : rpc('app_ca_recon_save', { p_id: R.id, p: payload, p_reason: rcWhyVal() || null })) : rpc('app_ca_save', { p_id: R.id, p: payload });
+    const call0 = rpc('app_ca_save', { p_id: R.id, p: payload });
     // bước 119: Bàn giao ở bước Kiểm tra lưu riêng (không nằm trong bản kiểm tra)
     const hoNow = JSON.stringify(payload.handover);
     const hoCall = isDs && hoNow !== hoKey && $$('.ho-row .ho-text').some((t) => !t.disabled)
@@ -1373,7 +1310,7 @@ function mount(R, ed, C0, ctx = {}) {
         (res.handover_ids || []).forEach((nid, i) => { if (nid && hoRows[i]) hoRows[i].dataset.id = nid; });
         (res.debt_ids || []).forEach((nid, i) => { if (nid && dbRows[i]) dbRows[i].dataset.id = nid; });
       }
-      if (!res?.skipped) showSaved((isDs ? 'Đã lưu bản đối soát · ' : 'Đã lưu · ') + hhmm());
+      if (!res?.skipped) showSaved(('Đã lưu · ') + hhmm());
       const sk = JSON.stringify(payload.staff);
       if (sk !== staffKey) { staffKey = sk; if (isDs) mountCover($('#ds-cv'), R, cvCtx); }
     }).catch((e) => { dirty = true; showSaved('Chưa lưu được: ' + e.message, true); throw e; }).finally(() => { saving = null; });
@@ -1574,7 +1511,7 @@ function mount(R, ed, C0, ctx = {}) {
       catch (er) { btn.disabled = false; d.querySelector('#mvd-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); }
     });
   });
-  $('#add-debt')?.addEventListener('click', () => add('#debts', ctx.isDs ? debtRowDs({}, true, false) : debtRow({}, true), '.db-amt'));
+  $('#add-debt')?.addEventListener('click', () => add('#debts', debtRow({}, true), '.db-amt'));
   $('#add-ho')?.addEventListener('click', () => add('#handover', hoRow({}, true), '.ho-text'));
   $('#add-good')?.addEventListener('click', () => add('#goods', goodRow({}, true), '.gd-item'));
 
