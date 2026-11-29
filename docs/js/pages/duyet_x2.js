@@ -93,6 +93,8 @@ async function pool(items, n, fn) {
 }
 
 // 29/11 (tab Chờ Chủ duyệt): embed = { onChange } → vẽ nguyên bảng theo ca vào trang khác (ẩn đầu trang, dãy thẻ, nút đổi kiểu xem).
+// 30/11 (anh Tiến: "cho phân loại luôn trong bảng này"): embed.all → thẻ Chờ duyệt hiện CẢ ca chờ phân loại, sửa được ngay tại cột;
+//   nút Duyệt ca này (Chủ / Quản lý tổng) = phân loại + duyệt một lần (app_cv_approve nhận luôn phần phân loại, như nút Duyệt sẵn có).
 export async function render({ params, embed }) {
   const tab = TABS.some(([k]) => k === params.tab) ? params.tab : 'cho';
   const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
@@ -101,7 +103,7 @@ export async function render({ params, embed }) {
   const todo = await rpc('app_cv_todo').catch(() => []);
   let done = null, doneErr = '';
   try { done = await rpc('app_cv_done', { p_month: month }); } catch (e) { doneErr = e.message; }
-  const lists = { cho: todo.filter((c) => c.state !== 'cho_duyet'), duyet: todo.filter((c) => c.state === 'cho_duyet'), xong: done || [] };
+  const lists = { cho: todo.filter((c) => c.state !== 'cho_duyet'), duyet: embed?.all ? todo : todo.filter((c) => c.state === 'cho_duyet'), xong: done || [] };
   const branches = [...new Map([...todo, ...(done || [])].map((c) => [c.branch_id, c.branch])).entries()];
   const inCn = (c) => !cn || c.branch_id === cn;
   // Thẻ chờ: đọc cả các cơ sở khác để nhận ra cặp đổi ca giữa hai cơ sở (lọc cơ sở vẫn thấy đủ cặp).
@@ -455,7 +457,7 @@ export async function render({ params, embed }) {
       $$('[data-tab]', root).forEach((b) => b.addEventListener('click', () => nav({ tab: b.dataset.tab })));
       $('#x2p-cn', root)?.addEventListener('change', (e) => nav({ cn: e.target.value }));
       $('#x2p-kieu', root)?.addEventListener('click', () => nav({ kieu: board ? 'ds' : '', cn: '' }));
-      list.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b && b.dataset.g) { gcur = b.dataset.g; drawBoard(); } });
+      list.addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b && list.contains(b) && b.dataset.g) { gcur = b.dataset.g; drawBoard(); } });   // 30/11: chỉ nút trong bảng (bảng nhúng ở trang Yêu cầu duyệt)
       list.addEventListener('change', (e) => { if (e.target.id === 'x2p-g') { gcur = e.target.value; drawBoard(); } });
       $('#x2p-m', root)?.addEventListener('change', (e) => nav({ thang: e.target.value }));
       $('#x2p-apply', root)?.addEventListener('click', () => {
@@ -566,8 +568,8 @@ export async function render({ params, embed }) {
 }
 
 // Dùng chung cho tab "Chờ Chủ duyệt": vẽ đúng bảng theo ca của thẻ đang chọn vào host; onChange(số ca còn chờ) sau mỗi lần lưu / duyệt.
-export async function mountX2Board(host, { tab = 'duyet', onChange } = {}) {
-  const page = await render({ params: { tab }, embed: { onChange } });
+export async function mountX2Board(host, { tab = 'duyet', onChange, all = false } = {}) {
+  const page = await render({ params: { tab }, embed: { onChange, all } });
   host.innerHTML = str(page.html);
   await page.mount(host);
 }

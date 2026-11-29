@@ -53,7 +53,7 @@ export async function render() {
         ${g.viewOnly ? '' : html`<button type="button" class="btn sm" data-yes="1">${g.yes}</button>${g.no ? html`<button type="button" class="btn sm secondary" data-no="1">${g.no}</button>` : ''}`}
         <a class="btn sm ${g.viewOnly ? '' : 'secondary'} cd-view" href="${it.link}">Xem</a></div></div>`;
   const grpHtml = (g) => { const all = openAll.has(g.id), list = firstN(g.items, 3, all).slice(0, all ? CHUNK : 3);
-    return html`<section class="cd-grp" id="cd-g-${g.id}" data-g="${g.id}">
+    return html`<section class="cd-grp" id="cd-g-${g.id}" data-grp="${g.id}">
       <div class="cd-gh"><h2>${g.name}</h2><span class="pill warn">${g.count} chờ</span></div>
       <div class="st-meta">${g.hint}</div>
       ${g.bulk ? html`<div class="cd-bulk"><label><input type="checkbox" class="check" data-all="1"><span>Tích tất cả</span></label>
@@ -72,7 +72,7 @@ export async function render() {
       <div class="page-head"><div><h1>${title}</h1><div class="sub">Mọi việc đang chờ duyệt, gom về một chỗ. <strong id="cd-total">${total(D)}</strong> việc đang chờ.</div></div></div>
       ${tiles()}
       <div class="alert" id="cd-msg" role="status" hidden></div>
-      ${nghi()?.count ? html`<section class="cd-grp" id="cd-g-nghi" data-g="nghi"><div class="cd-gh"><h2>Nghỉ & làm thay</h2><span class="pill warn" id="cd-nghi-n">${nghi().count} chờ</span></div>
+      ${nghi()?.count ? html`<section class="cd-grp" id="cd-g-nghi" data-grp="nghi"><div class="cd-gh"><h2>Nghỉ & làm thay</h2><span class="pill warn" id="cd-nghi-n">${nghi().count} chờ</span></div>
         <div id="cd-x2"><div class="st-meta">Đang tải bảng theo ca…</div></div></section>` : ''}
       ${rest()}${foot()}</div>`,
     async mount(root) {
@@ -83,7 +83,7 @@ export async function render() {
       const redraw = () => { $('#cd-tiles', page).outerHTML = str(tiles()); $('#cd-rest', page).outerHTML = str(rest()); $('#cd-foot', page).outerHTML = str(foot());
         const n = $('#cd-nghi-n', page); if (n) n.textContent = `${nghi()?.count || 0} chờ`; badge(); fill(); };
       // "Xem tất cả": các đợt sau vẽ dần
-      const fill = () => openAll.forEach((gid) => { const g = groups().find((x) => x.id === gid), box = $(`.cd-grp[data-g="${gid}"] .cd-rows`, page); if (!g || !box) return;
+      const fill = () => openAll.forEach((gid) => { const g = groups().find((x) => x.id === gid), box = $(`.cd-grp[data-grp="${gid}"] .cd-rows`, page); if (!g || !box) return;
         let i = box.children.length; const step = () => { if (!box.isConnected || i >= g.items.length) return;
           box.insertAdjacentHTML('beforeend', str(html`${g.items.slice(i, i + CHUNK).map((it) => rowHtml(g, it))}`)); i += CHUNK; setTimeout(step, 0); }; setTimeout(step, 0); });
       const reload = async () => { try { D = await rpc('app_duyet_cho'); } catch (_) { /* giữ số cũ */ } redraw(); };
@@ -120,8 +120,8 @@ export async function render() {
       };
 
       page.addEventListener('click', async (e) => {
-        const t = e.target, sec = t.closest('.cd-grp'); if (!sec || sec.dataset.g === 'nghi') return;
-        const g = groups().find((x) => x.id === sec.dataset.g); if (!g) return;
+        const t = e.target, sec = t.closest('.cd-grp'); if (!sec || sec.dataset.grp === 'nghi') return;
+        const g = groups().find((x) => x.id === sec.dataset.grp); if (!g) return;
         if (t.closest('[data-more]')) { openAll.add(g.id); sec.outerHTML = str(grpHtml(g)); fill(); return; }
         if (t.matches('[data-all]')) { $$('.cd-pick', sec).forEach((c) => { c.checked = t.checked; }); return; }
         const one = t.closest('[data-yes],[data-no]'), bulk = t.closest('[data-bulk]');
@@ -143,7 +143,7 @@ export async function render() {
 
       const host = $('#cd-x2', page);
       if (host) {
-        try { await mountX2Board(host, { tab: 'duyet', onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
+        try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
         catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
       }
       badge();
