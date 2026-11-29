@@ -103,7 +103,7 @@ export function makeNh(T, me) {
   };
   const days = (a) => Math.round((Date.parse(today()) - Date.parse(String(a).slice(0, 10))) / 864e5);
   // tệp 210: giao bù
-  for (const t of ['delivery_bu_photos', 'delivery_bu_items', 'delivery_bu_links']) T[t] = T[t] || [];
+  for (const t of ['delivery_bu_photos', 'delivery_bu_items', 'delivery_bu_links', 'hh_month_closes', 'hh_month_payments', 'hh_month_log']) T[t] = T[t] || [];
   const buItems = (fid) => T.delivery_bu_items.filter((x) => x.followup_id === fid);
   const buGot = (fid) => buItems(fid).reduce((a, x) => a + Number(x.qty_checked ?? x.qty), 0);
   const buBranchOk = (br) => can('doi_soat') || can('ke_toan') || (() => { const mine = (T.employee_branches || []).filter((e) => e.employee_id === me.employee_id).map((e) => e.branch_id); return !mine.length || mine.includes(br); })();
@@ -192,6 +192,22 @@ export function makeNh(T, me) {
     }
     T.delivery_events = T.delivery_events.filter((e) => T.delivery_invoices.some((i) => i.id === e.invoice_id));
   };
+  const hhMonth = (p_month) => {
+      const kt = can('ke_toan'); const chu = me.role === 'chu';
+      const inM = (i) => String(i.work_date).slice(0, 7) === p_month;
+      const left = (i) => (i.state === 'dang_chuyen' ? 'Chưa nhận hàng' : !i.recon_at ? 'Chưa quản lý đối soát' : !i.doc_no ? (i.split_from ? 'Hàng thừa chưa có hoá đơn kho' : 'Chưa ghép hoá đơn kho') : !i.split_from && !i.kt_at ? 'Chưa kế toán đối soát' : null);
+      const c = T.hh_month_closes.find((x) => x.month === p_month);
+      const rows = T.branches.filter((b) => b.status === 'Đang hoạt động').map((b) => {
+        const S = (f) => T.delivery_invoices.filter((i) => i.branch_id === b.id && inM(i) && i.doc_no && f(i)).reduce((a, i) => a + Number(i.total || 0), 0);
+        const hd = S((i) => !i.split_from); const th = S((i) => !!i.split_from);
+        const paid = T.hh_month_payments.filter((p) => p.branch_id === b.id && p.month === p_month).reduce((a, p) => a + p.amount, 0);
+        return { branch_id: b.id, code: b.display_code || b.code, hd, th, tot: hd + th, paid, owe: hd + th - paid }; });
+      return { month: p_month, locked: !!c, locked_at: c ? c.locked_at : null, locked_by: c ? name(c.locked_by) : null, rows,
+        not_done: T.delivery_invoices.filter((i) => inM(i) && left(i)).map((i) => ({ id: i.id, code: (T.branches.find((b) => b.id === i.branch_id) || {}).code, date: i.work_date, doc_no: i.doc_no, step: left(i), split_from: i.split_from || null })),
+        wait_bu: T.delivery_followups.filter((f) => f.kind === 'bu' && f.status === 'cho').length,
+        log: T.hh_month_log.filter((g) => g.month === p_month).slice().reverse().map((g) => ({ ...g, code: g.branch_id ? (T.branches.find((b) => b.id === g.branch_id) || {}).code : null, by: name(g.created_by), at: g.created_at })),
+        can_lock: kt || chu, can_pay: kt || chu, can_reopen: chu };
+    };
   const withEvents = (api) => { for (const k of Object.keys(api)) { const fn = api[k]; if (typeof fn !== 'function' || k === 'app_gh_history') continue;
     api[k] = (...a) => { const S = snap(); const r = fn(...a); diffEv(S); return r; }; } return api; };
   // xoá một phiếu khỏi bộ nhớ (dòng món, dòng ảnh, món chờ) — không đụng tệp ảnh
@@ -462,11 +478,41 @@ export function makeNh(T, me) {
     app_gh_kt_reopen({ p_id }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.kt_at) throw new Error('Lần nhận này kế toán chưa đối soát xong.');
+      if (T.hh_month_closes.some((c) => c.month === String(i.work_date).slice(0, 7))) throw new Error(`Tháng ${String(i.work_date).slice(0, 7)} hàng hoá đã chốt — Chủ mở lại tháng trước khi sửa.`);   // tệp 225
       Object.assign(i, { kt_at: null, kt_by: null }); ev(p_id, 'kt_mo_lai'); return { ok: true };
     },
     app_gh_kt_todo({ p_branch }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       return T.delivery_invoices.filter((i) => (p_branch == null || i.branch_id === p_branch) && i.recon_at && !i.split_from && !i.kt_at).map((i) => json(i, true));
+    },
+    // tệp 225: Chốt tháng tiền hàng kho tổng (giả lập gọn: tổng hoá đơn theo ngày giao, việc dở, thanh toán, mở lại)
+    app_hh_month({ p_month }) {
+      if (!can('ke_toan') && me.role !== 'chu' && !can('doi_soat')) throw new Error('Bạn không có quyền.');
+      return hhMonth(p_month);
+    },
+    app_hh_month_lock({ p_month }) {
+      if (!can('ke_toan') && me.role !== 'chu') throw new Error('Chỉ Chủ hoặc Kế toán được chốt tháng hàng hoá.');
+      if (T.hh_month_closes.some((c) => c.month === p_month)) throw new Error(`Tháng ${p_month} đã chốt rồi.`);
+      const M = hhMonth(p_month);
+      if (M.not_done.length) throw new Error(`Còn ${M.not_done.length} lần nhận của tháng chưa xong các bước (ảnh hưởng tiền) — xử lý xong rồi mới chốt.`);
+      T.hh_month_closes.push({ month: p_month, locked_at: now(), locked_by: me.account_id });
+      T.hh_month_log.push({ id: T.hh_month_log.length + 1, month: p_month, kind: 'chot', amount: M.rows.reduce((a, r) => a + r.tot, 0), created_by: me.account_id, created_at: now() }); return { ok: true };
+    },
+    app_hh_month_pay({ p_month, p_branch, p_amount, p_how }) {
+      if (!can('ke_toan') && me.role !== 'chu') throw new Error('Chỉ Chủ hoặc Kế toán được ghi thanh toán.');
+      if (!T.hh_month_closes.some((c) => c.month === p_month)) throw new Error('Chốt tháng trước rồi mới ghi thanh toán.');
+      if (!(p_amount > 0)) throw new Error('Nhập số tiền lớn hơn 0.');
+      const r = hhMonth(p_month).rows.find((x) => x.branch_id === p_branch); if (!r) throw new Error('Chọn cơ sở.');
+      if (p_amount > r.owe) throw new Error(`Nhiều hơn số còn nợ (${r.owe.toLocaleString('vi-VN')} đ).`);
+      T.hh_month_payments.push({ id: T.hh_month_payments.length + 1, month: p_month, branch_id: p_branch, amount: p_amount, how: p_how || null, created_by: me.account_id, created_at: now() });
+      T.hh_month_log.push({ id: T.hh_month_log.length + 1, month: p_month, kind: 'tra', branch_id: p_branch, amount: p_amount, note: p_how || null, created_by: me.account_id, created_at: now() }); return { ok: true, owe: r.owe - p_amount };
+    },
+    app_hh_month_reopen({ p_month, p_reason }) {
+      if (me.role !== 'chu') throw new Error('Chỉ Chủ được mở lại tháng hàng hoá đã chốt.');
+      if (!String(p_reason || '').trim()) throw new Error('Cần ghi lý do mở lại.');
+      if (!T.hh_month_closes.some((c) => c.month === p_month)) throw new Error('Tháng này chưa chốt.');
+      T.hh_month_closes = T.hh_month_closes.filter((c) => c.month !== p_month);
+      T.hh_month_log.push({ id: T.hh_month_log.length + 1, month: p_month, kind: 'mo_lai', note: String(p_reason).trim(), created_by: me.account_id, created_at: now() }); return { ok: true };
     },
     app_gh_bu_cands({ p_inv }) {
       if (!can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
