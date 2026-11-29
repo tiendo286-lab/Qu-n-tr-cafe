@@ -1,0 +1,79 @@
+// Hàng hoá một trang — đợt 1 (anh Tiến duyệt mẫu 30/11/2026). confirm=1, index.html + test/phone.html. Không dùng dữ liệu thật.
+//  Dựng: PXH1 (cơ sở 1) có hoá đơn, nhận thiếu Cam 2, thừa Trà 1 → quản lý xác nhận xong (thiếu → chờ giao bù, thừa → phiếu con tệp 211);
+//        PXH2 đang chuyển (chưa nhận).
+//  role=chu / ql / kt: menu Hàng hoá còn 1 mục; thẻ Nhận hàng xếp theo ngày, hàng lệch gộp trong lần nhận gốc (phiếu con không thành thẻ riêng),
+//        thanh 4 bước; lọc Còn hàng lệch; trang một lần nhận: Hoá đơn kho có đơn giá + tổng, hàng lệch, lịch sử; thẻ Tổng báo cáo; không tràn ngang.
+//  role=nv: trang nhân viên — hàng đang tới + kho còn nợ, nút Nhận hàng; không có giá, không có Tổng báo cáo.
+export default async ({ sleep, out }) => {
+  const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
+  const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
+  const wait = async (sel, n = 100) => { for (let i = 0; i < n && !$(sel); i++) await sleep(100); return !!$(sel); };
+  const fails = [], seen = []; const check = (ok, l) => { (ok ? seen : fails).push((ok ? '✓ ' : '✗ ') + l); };
+  const go = async (h, sel) => { location.hash = '#/doi-mat-khau'; await sleep(300); location.hash = h; await wait(sel, 120); await sleep(900); };
+  const noOverflow = () => document.documentElement.scrollWidth <= window.innerWidth + 1;
+  try {
+    await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
+    const { rpc } = await import('../js/sb.js');
+    const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const me = await rpc('app_me'); const boss = !!(me.perms.doi_soat || me.perms.ke_toan);
+    // ---- dựng dữ liệu (mượn quyền, trả lại ngay)
+    const P0 = { ...me.perms }; Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
+    const L3 = [{ code: 'H1', name: 'Cam thử', unit: 'Kg', qty: 5, price: 30000, amount: 150000 }, { code: 'H2', name: 'Sữa thử', unit: 'Hộp', qty: 4, price: 25000, amount: 100000 },
+      { code: 'H3', name: 'Trà thử', unit: 'Kg', qty: 2, price: 180000, amount: 360000 }];
+    await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXH1', ship_at: day + ' 07:30', total: 610000, lines: L3 } });
+    await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXH2', ship_at: day + ' 09:00', total: 90000, lines: [{ code: 'H4', name: 'Đường thử', unit: 'Kg', qty: 3, price: 30000, amount: 90000 }] } });
+    const d1 = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((r) => r.doc_no === 'PXH1');
+    const id = (n) => d1.lines.find((l) => l.name === n).id;
+    await rpc('app_gh_deliv', { p_id: d1.id, p_path: 'gh' + d1.id + '/hd.jpg', p_note: null });
+    await rpc('app_gh_receive', { p_id: d1.id, p_lines: [{ id: id('Cam thử'), qty: 3 }, { id: id('Sữa thử'), qty: 4 }, { id: id('Trà thử'), qty: 3 }], p_note: 'lệch' });
+    for (const n of ['Cam thử', 'Sữa thử', 'Trà thử']) await rpc('app_nh_check', { p_line: id(n), p_qty: null, p_note: null });
+    await rpc('app_gh_recon_done', { p_id: d1.id });
+    for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
+
+    // ---- menu
+    const items = all('a.item').filter((a) => /hàng hoá|nhận hàng/i.test(txt(a)));
+    check(!!$('a[href="#/hang-hoa"]') && !$('a.item[href^="#/hang-hoa/"]') && !$('.m-foot a[href^="#/hang-hoa/giao-bu"], .m-foot a[href^="#/hang-hoa/nhan"]'), `Menu / chân trang chỉ còn lối vào #/hang-hoa (${items.map((a) => a.getAttribute('href')).join(', ')})`);
+
+    if (boss) {
+      await go('#/hang-hoa?cn=1&nhanh=thang_nay&loai=giao', '#hh-list');
+      check(/Nhận hàng/i.test(txt($('.hh-tabs'))) && /Tổng báo cáo/i.test(txt($('.hh-tabs'))), 'Có 2 thẻ Nhận hàng · Tổng báo cáo');
+      check(all('.hh-day').some((x) => /Ngày \d\d\/\d\d\/\d{4}/.test(txt(x))), 'Danh sách có tiêu đề theo ngày');
+      const c1 = all('.hh-card').filter((c) => /PXH1/.test(txt(c)));
+      check(c1.length === 1, `PXH1 chỉ một thẻ (${c1.length})`);
+      const t1 = txt(c1[0]);
+      check(/Hàng lệch của lần nhận này/i.test(t1) && /Thiếu Cam thử 2 Kg — kho chưa giao bù/i.test(t1) && /Thừa Trà thử 1 Kg — chờ hoá đơn kho xuất thêm/i.test(t1), `Thẻ PXH1 gộp thiếu + thừa (${t1.slice(0, 300)})`);
+      check(/① Hoá đơn kho/.test(t1) && /④ Kế toán đối soát/.test(t1), 'Thanh 4 bước cho lần nhận có hoá đơn');
+      check(/≈ 60\.000/.test(t1) && /≈ 180\.000/.test(t1), `Món lệch ghi kèm giá trị ≈ 60.000đ (thiếu) và ≈ 180.000đ (thừa) (${(t1.match(/≈ [\d.]+/g) || []).join(', ')})`);
+      check(!all('.hh-card').some((c) => /tách|Chưa có hoá đơn/.test(txt(c)) && /Trà thử/.test(txt(c)) && !/PXH1/.test(txt(c))), 'Phiếu con hàng thừa không thành thẻ riêng');
+      const c2 = all('.hh-card').find((c) => /PXH2/.test(txt(c)));
+      check(c2 && /Chờ nhân viên nhận/i.test(txt(c2)), 'PXH2 ở bước Chờ nhân viên nhận');
+      check(noOverflow(), 'Thẻ Nhận hàng không tràn ngang');
+      // lọc Còn hàng lệch
+      all('.hh-chips a').find((a) => /Còn hàng lệch/.test(txt(a))).click(); await wait('#hh-list'); await sleep(1500);
+      check(all('.hh-card').some((c) => /PXH1/.test(txt(c))) && !all('.hh-card').some((c) => /PXH2/.test(txt(c))), 'Lọc Còn hàng lệch: có PXH1, không có PXH2');
+      // trang một lần nhận
+      all('.hh-card').find((c) => /PXH1/.test(txt(c))).click(); await wait('#hh-hd', 120); await sleep(1500);
+      const hd = txt($('#hh-hd')); const page = txt($('.hh-wrap'));
+      check(/Hoá đơn kho PXH1/i.test(hd), `Trang lần nhận: khung Hoá đơn kho (${hd.slice(0, 120)})`);
+      check(/Đơn giá/i.test(page) && /Tổng hoá đơn/i.test(page) && /610\.000/.test(page), 'Bảng món có Đơn giá, Thành tiền, Tổng hoá đơn 610.000');
+      check(/Thiếu Cam thử 2 Kg/i.test(txt($('#hh-lech'))) && /Xem phiếu hàng thừa/i.test(txt($('#hh-lech'))), 'Khung Hàng lệch + link phiếu hàng thừa');
+      check(!!$('.hh-wrap #gh-his'), 'Có khung Lịch sử');
+      check(/Nhận hàng giao bù/i.test(txt($('#hh-head'))), 'Có nút Nhận hàng giao bù (món thiếu còn nợ)');
+      check(noOverflow(), 'Trang lần nhận không tràn ngang');
+      // Tổng báo cáo
+      await go('#/hang-hoa?cn=1&tab=bc&nhanh=thang_nay&loai=giao', '.hh-rows');
+      const bc = txt($('.hh-wrap'));
+      check(/Tình hình nhận hàng/i.test(bc) && /Chờ nhân viên nhận\s*1\b/.test(bc) && /Có hoá đơn: chờ kế toán đối soát\s*1\b/.test(bc) && /Món thiếu, kho chưa giao bù\s*1\b/.test(bc) && /Món thừa, chờ hoá đơn kho\s*1\b/.test(bc), `Tổng báo cáo đếm đúng (${bc.slice(bc.search(/Tổng số lần/i), bc.search(/Tổng số lần/i) + 320)})`);
+      check(noOverflow(), 'Tổng báo cáo không tràn ngang');
+    } else {
+      await go('#/hang-hoa?cn=1', '#hh-list');
+      const pg = txt($('.hh-wrap'));
+      const c2 = all('.hh-card').find((c) => /PXH2/.test(txt(c)));
+      check(c2 && /NHẬN HÀNG/i.test(txt(c2)), 'Nhân viên thấy PXH2 đang chuyển + nút Nhận hàng');
+      check(/Kho còn nợ 1 món/i.test(txt($('#hh-owed'))) && /Cam thử/i.test(txt($('#hh-owed'))), 'Nhân viên thấy Kho còn nợ (Cam thử)');
+      check(!/Đơn giá|Tổng hoá đơn|≈/.test(pg) && !$('.hh-tabs'), 'Nhân viên không thấy giá, không có thẻ Tổng báo cáo');
+      check(noOverflow(), 'Trang nhân viên không tràn ngang');
+    }
+  } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
+  out.push({ route: 'hh1', title: seen.join(' · '), errs: fails });
+};

@@ -1,0 +1,271 @@
+// Hàng hoá một trang (anh Tiến duyệt mẫu 30/11/2026 — tai_lieu/superpowers/specs/2026-11-30-hang-hoa-mot-trang-design.md):
+//  * Thẻ Nhận hàng: mọi lần nhận xếp THEO NGÀY, có / không hoá đơn nằm chung; lọc Tất cả · Việc của tôi · Còn hàng lệch.
+//    Hàng lệch gộp trong lần nhận gốc: thiếu (chờ kho giao bù) · thừa (phiếu con tách ở tệp 211 — chờ hoá đơn kho xuất thêm).
+//  * Trang một lần nhận (?id=): thanh bước, hoá đơn kho (tệp gốc + đơn giá — nhân viên không thấy giá), món, ảnh, hàng lệch, lịch sử.
+//    Thao tác chi tiết vẫn ở các màn đã có: chụp ảnh nhận hàng (?nhan=), quản lý đối soát theo ảnh (?ds=), phiếu xuất (tải / ghép), giao bù.
+//  * Thẻ Tổng báo cáo: đếm theo bước + tiền hàng trong khoảng ngày.
+//  Nhân viên (chỉ quyền Chốt ca): chỉ thấy hàng đang tới cơ sở mình + kho còn nợ, không có trang chi tiết / báo cáo.
+import { catalog, vnToday } from '../data.js';
+import { rpc } from '../sb.js';
+import { dmy, vnd } from '../tien.js';
+import { $, html } from '../ui.js';
+import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js';
+import { LOC_CSS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js';
+import { historyBox, wireHistory } from '../hang_lich_su.js';
+import { branchesFor, q3, qs } from './giao_hang.js';
+
+export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
+const HH = '#/hang-hoa';
+const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const GB = '#/hang-hoa/giao-bu';
+
+// ---------------------------------------------------------------- các bước của một lần nhận
+// khd = lần nhận không có hoá đơn lúc nhận (chưa ghép, hoặc đã ghép sau — matched_at)
+export const khd = (d) => !d.doc_no || !!d.matched_at;
+// nhan → soat (quản lý) → ghep / ks (kế toán) → xong. kt_at: kế toán đối soát xong (đợt 2); phiếu con hàng thừa xong khi đã ghép hoá đơn.
+export function stepOf(d) {
+  if (d.state === 'dang_chuyen') return 'nhan';
+  if (d.split_from) return d.doc_no ? 'xong' : 'ghep';
+  if (!d.recon_at) return 'soat';
+  if (!d.doc_no) return 'ghep';
+  if (!d.kt_at) return khd(d) ? 'ghep' : 'ks';
+  return 'xong';
+}
+export const STEP_TXT = { nhan: 'Chờ nhân viên nhận', soat: 'Chờ quản lý đối soát', ghep: 'Chờ kế toán ghép hoá đơn và đối soát', ks: 'Chờ kế toán đối soát', xong: 'Xong' };
+export function stepBar(d) {
+  const st = stepOf(d);
+  const o = khd(d) ? ['nhan', 'soat', 'ghep'] : ['tai', 'nhan', 'soat', 'ks'];
+  const lab = khd(d) ? ['① Nhận hàng', '② Quản lý đối soát', '③ Kế toán ghép hoá đơn và đối soát'] : ['① Hoá đơn kho', '② Nhận hàng', '③ Quản lý đối soát', '④ Kế toán đối soát'];
+  const k = st === 'xong' ? o.length : o.indexOf(st);
+  return html`<div class="hh-steps" style="grid-template-columns:repeat(${o.length},minmax(0,1fr))">${lab.map((l, i) => html`<div class="${i < k ? 'done' : i === k ? 'now' : ''}">${l}</div>`)}</div>`;
+}
+
+// ---------------------------------------------------------------- hàng lệch của một lần nhận (gộp chung thiếu + thừa)
+// fus: món chờ của lần nhận (Kiểm soát) · kid: phiếu con hàng thừa (tệp 211) · bu: số món giao bù chờ quản lý xác nhận
+export function lechOf(d, fus, kid, bu) {
+  const out = [];
+  fus.filter((f) => f.status !== 'huy').forEach((f) => {
+    if (f.kind === 'bu') {
+      const got = Number(f.bu_got || 0); const left = Number(f.qty) - got;
+      out.push({ k: 'thieu', name: f.name, unit: f.unit, qty: f.qty, price: f.price, open: f.status === 'cho',
+        txt: f.status === 'cho' ? (got > 0 ? `kho đã bù ${q3(got)}, còn nợ ${q3(left)}` : 'kho chưa giao bù') : f.how === 'nhan_bu' ? 'đã nhận bù đủ' : 'kế toán đã xử lý' });
+    } else out.push({ k: 'thua', name: f.name, unit: f.unit, qty: f.qty, price: f.price, open: f.status === 'cho', txt: f.status === 'cho' ? 'chờ hoá đơn bổ sung' : `đã có hoá đơn bổ sung${f.resolved_ref ? ' ' + f.resolved_ref : ''}` });
+  });
+  // phiếu con chưa ghép chưa có giá → tạm lấy đơn giá của món đó trên hoá đơn gốc
+  const px = (l) => l.price ?? ((d.lines || []).find((p) => (l.code && p.code === l.code) || p.name === l.name) || {}).price;
+  if (kid) (kid.lines || []).forEach((l) => out.push({ k: 'thua', name: l.name, unit: l.unit, qty: l.qty_invoice ?? l.qty, price: px(l), open: !kid.doc_no, kid: kid.id,
+    txt: kid.doc_no ? `đã ghép hoá đơn ${kid.doc_no}` : 'chờ hoá đơn kho xuất thêm' }));
+  if (bu) out.push({ k: 'bu', name: `${bu} món giao bù`, open: true, txt: 'nhân viên đã nhận bù, chờ quản lý xác nhận' });
+  return out;
+}
+const lkLabel = { thieu: 'Thiếu', thua: 'Thừa', bu: 'Giao bù' };
+function lechBox(items, money) {
+  if (!items.length) return '';
+  return html`<div class="hh-lk"><b>Hàng lệch của lần nhận này</b>${items.map((x) => html`<div class="hh-lk-r"><span class="pill ${!x.open ? 'ok' : x.k === 'thieu' ? 'off' : 'warn'}">${lkLabel[x.k]}</span>
+    <span>${x.name}${x.qty != null ? ` ${q3(x.qty)}${x.unit ? ' ' + x.unit : ''}` : ''} — ${x.txt}${money && x.price && x.qty != null ? html` <span class="st-meta">(≈ ${vnd(Math.round(Number(x.price) * Number(x.qty)))})</span>` : ''}</span></div>`)}</div>`;
+}
+
+// ---------------------------------------------------------------- TRANG
+export async function render({ params, can }) {
+  const staff = !can('doi_soat') && !can('ke_toan');
+  if (staff) return staffPage(params, can);
+  if (params.id) return detailPage(Number(params.id), can);
+  return params.tab === 'bc' ? listPage(params, can, 'bc') : listPage(params, can, 'nhan');
+}
+
+const tabsNav = (tab, q) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a></nav>`;
+const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') || d.work_date || '';
+
+// ---------------------------------------------------------------- quản lý / kế toán / chủ: Nhận hàng + Tổng báo cáo
+async function listPage(params, can, tab) {
+  const today = vnToday();
+  const L = locRemember('hh', { params, kinds: ['giao', 'nhan'], kindsShown: ['giao', 'nhan'], today });
+  const cat = await catalog().catch(() => ({ activeBranches: [] }));
+  const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
+  const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
+  const xem = ['toi', 'lech'].includes(params.xem) ? params.xem : '';
+  const q = (o) => qs(HH, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, ...locQuery(L), ...o });
+  const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
+  if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}</div>`,
+    mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); } };
+  const [G, D, C, B] = await Promise.all([
+    rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
+    rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
+    rpc('app_gh_control', { p_branch: br, p_month: L.to.slice(0, 7), p_from: L.from, p_to: L.to, p_kind: L.kind }).catch(() => ({ open: [], done: [] })),
+    can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
+  ]);
+  const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat');
+  // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
+  const seen = new Map();
+  [...(D.rows || []), ...(D.open || []), ...(G.rows || [])].forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
+  const all = [...seen.values()];
+  const fusAll = [...(C.open || []), ...(C.done || [])];
+  const fusOf = (id) => fusAll.filter((f) => f.invoice_id === id);
+  const kidOf = (d) => (d.split_to ? all.find((x) => x.id === d.split_to) || null : null);
+  const buOf = (id) => { const x = (B || []).find((y) => y.id === id); return x ? Number(x.bu_wait || 0) : 0; };
+  const tops = all.filter((d) => !d.split_from || !all.some((p) => p.id === d.split_from));   // phiếu con hàng thừa hiện trong lần nhận gốc
+  const info = (d) => { const lk = lechOf(d, fusOf(d.id), kidOf(d), buOf(d.id)); const st = stepOf(d); const open = lk.some((x) => x.open);
+    return { d, lk, st, open, done: st === 'xong' && !open,
+      mine: (ql && (st === 'soat' || lk.some((x) => x.open && x.k === 'bu'))) || (kt && (st === 'ghep' || st === 'ks' || lk.some((x) => x.open && x.k === 'thua'))) }; };
+  const R = tops.map(info);
+  const pick = xem === 'toi' ? R.filter((x) => x.mine) : xem === 'lech' ? R.filter((x) => x.open) : R;
+  const nToi = R.filter((x) => x.mine).length; const nLech = R.filter((x) => x.open).length;
+
+  const card = (x) => { const d = x.d; return html`<a class="card hh-card" href="${q({ id: d.id, tab: '', xem: '' })}">
+      <div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${x.done ? 'ok' : 'warn'}">${x.st === 'xong' && x.open ? 'Còn hàng lệch' : STEP_TXT[x.st]}</span></div>
+      <div class="st-meta">${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}</div>
+      ${stepBar(d)}${lechBox(x.lk, money)}</a>`; };
+  const days = [...new Set(pick.map((x) => dayOf(x.d)))].sort().reverse();
+  const listHtml = days.length ? days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${pick.filter((x) => dayOf(x.d) === day).map(card)}`)
+    : html`<div class="card st-meta">${xem === 'toi' ? 'Không còn việc nào chờ bạn.' : xem === 'lech' ? 'Không còn hàng lệch nào.' : 'Không có lần nhận nào trong khoảng ngày này.'}</div>`;
+
+  const cnt = (f) => R.filter(f).length;
+  const M = C.money || null;
+  const report = html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Tình hình nhận hàng</h2><div class="hh-rows">
+      <span>Tổng số lần nhận</span><b>${R.length}</b>
+      <span>Có hoá đơn / không có hoá đơn</span><span>${cnt((x) => !khd(x.d))} / ${cnt((x) => khd(x.d))}</span>
+      <span>Chờ nhân viên nhận</span><span>${cnt((x) => x.st === 'nhan')}</span>
+      <span>Chờ quản lý đối soát</span><span>${cnt((x) => x.st === 'soat')}</span>
+      <span>Không hoá đơn: chờ kế toán ghép và đối soát</span><span>${cnt((x) => x.st === 'ghep')}</span>
+      <span>Có hoá đơn: chờ kế toán đối soát</span><span>${cnt((x) => x.st === 'ks')}</span>
+      <span>Đã xong hẳn</span><span>${cnt((x) => x.done)}</span>
+      <span>Món thiếu, kho chưa giao bù</span><span>${R.reduce((a, x) => a + x.lk.filter((l) => l.open && l.k === 'thieu').length, 0)}</span>
+      <span>Món thừa, chờ hoá đơn kho</span><span>${R.reduce((a, x) => a + x.lk.filter((l) => l.open && l.k === 'thua').length, 0)}</span></div></section>
+    ${M ? html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Tiền hàng tháng ${dmy(L.to.slice(0, 7) + '-01').slice(3)}${br === null ? '' : ' · ' + (brs.find((b) => b.id === br) || {}).code}</h2><div class="hh-rows">
+      <span>Tổng phiếu xuất (${M.n_invoices} phiếu)</span><b>${vnd(M.invoices)}</b>
+      <span>Dòng giao bù không tính tiền</span><span>${vnd(M.bu)}</span>
+      <span>Hoá đơn bổ sung</span><span>${vnd(M.hd_bs)}</span>
+      <span>Phải trả kho</span><b>${vnd(M.payable)}</b></div>
+      <div class="st-meta">Chốt tháng tài chính lấy tổng phiếu xuất theo ngày giao (mục chi "Nguyên liệu (kho tổng)").</div></section>` : ''}
+    ${kt || ql ? html`<section class="card stack" style="gap:6px"><b>Công cụ kế toán</b><div class="toolbar" style="gap:8px;flex-wrap:wrap"><a class="btn sm secondary" href="${PX}">Phiếu xuất: tải, tra cứu, ghép</a><a class="btn sm secondary" href="${KS}">Kiểm soát món lệch</a></div></section>` : ''}`;
+
+  return {
+    title: 'Nhận hàng hoá',
+    html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
+      <section class="card stack" style="gap:8px;padding:12px 14px">
+        <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}</a>`)}</nav>
+        ${locBar(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}
+        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a></nav>` : ''}</section>
+      ${tab === 'nhan' ? html`${kt ? html`<div class="toolbar"><a class="btn" href="${PX}">+ Tải hoá đơn của kho</a></div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
+    mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); },
+  };
+}
+
+// ---------------------------------------------------------------- một lần nhận
+async function findOne(id) {
+  const G = await rpc('app_gh_inbox', { p_branch: null }).catch(() => null);
+  const x0 = G && (G.rows || []).find((r) => r.id === id); if (x0) return { d: x0, G };
+  let m = vnToday().slice(0, 7);
+  for (let k = 0; k < 3; k++) {
+    const D = await rpc('app_nh_list', { p_month: m, p_branch: null }).catch(() => null);
+    const x = D && [...(D.rows || []), ...(D.open || [])].find((r) => r.id === id); if (x) return { d: x, G, D };
+    const [y, mo] = m.split('-').map(Number); m = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7);
+  }
+  return { d: null, G };
+}
+
+async function detailPage(id, can) {
+  const { d, G, D } = await findOne(id);
+  const back = HH;
+  if (!d) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><h1>Nhận hàng hoá</h1></div><div class="alert warn">Không tìm thấy lần nhận này. <a href="${back}">‹ Về Nhận hàng hoá</a></div></div>` };
+  const today = vnToday();
+  const [C, B, K] = await Promise.all([
+    rpc('app_gh_control', { p_branch: d.branch_id, p_month: (d.work_date || today).slice(0, 7), p_from: d.work_date || today, p_to: today, p_kind: 'giao' }).catch(() => ({ open: [], done: [] })),
+    can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
+    d.split_to ? findOne(d.split_to).then((r) => r.d).catch(() => null) : Promise.resolve(null),
+  ]);
+  const money = true;   // chỉ quản lý / kế toán / chủ vào trang này — đều được xem tiền (máy chủ app__nh_money)
+  const fus = [...(C.open || []), ...(C.done || [])].filter((f) => f.invoice_id === d.id);
+  const bu = Number(((B || []).find((y) => y.id === d.id) || {}).bu_wait || 0);
+  const lk = lechOf(d, fus, K, bu);
+  const st = stepOf(d); const kt = can('ke_toan'); const ql = can('doi_soat');
+  const open = lk.some((x) => x.open);
+  const lines = d.lines || [];
+  const qn = (v) => (v === null || v === undefined ? '—' : q3(v));
+  const itemsTbl = html`<div class="hh-tbl"><table><thead><tr><th>Món</th>${khd(d) && !d.doc_no ? '' : html`<th>Hoá đơn</th>`}<th>NV nhận</th><th>QL chốt</th>${money ? html`<th>Đơn giá</th><th>Thành tiền</th>` : ''}</tr></thead>
+    <tbody>${lines.map((l) => { const got = l.qty_checked ?? l.qty_received; const lech = l.qty_invoice != null && got != null && Number(got) !== Number(l.qty_invoice);
+      return html`<tr class="${lech ? 'lech' : ''}"><td>${l.name}${l.unit ? html` <span class="st-meta">${l.unit}</span>` : ''}</td>${khd(d) && !d.doc_no ? '' : html`<td>${qn(l.qty_invoice)}</td>`}<td>${qn(l.qty_received)}</td><td>${qn(l.qty_checked)}</td>
+        ${money ? html`<td>${l.price != null ? vnd(l.price) : '—'}</td><td>${l.amount != null ? vnd(l.amount) : '—'}</td>` : ''}</tr>`; })}</tbody>
+    ${money && d.total != null ? html`<tfoot><tr><td colspan="${(khd(d) && !d.doc_no ? 3 : 4) + 1}">Tổng hoá đơn</td><td>${vnd(d.total)}</td></tr></tfoot>` : ''}</table></div>`;
+  // nút sang màn thao tác theo bước + vai
+  const acts = [];
+  if (st === 'nhan' && G && G.can_recv) acts.push(html`<a class="btn" href="${qs(NHAN, { nhan: d.id })}">Nhận hàng ›</a>`);
+  if (st === 'soat' && ql) acts.push(html`<a class="btn" href="${qs(DS, { ds: d.id })}">Quản lý đối soát ›</a>`);
+  if (st === 'ghep' && kt && !d.doc_no) acts.push(html`<a class="btn" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn của kho ›</a>`);
+  if (bu && ql) acts.push(html`<a class="btn" href="${qs(DS, { xem: d.id })}">Xác nhận hàng giao bù ›</a>`);
+  if (K && !K.doc_no && kt) acts.push(html`<a class="btn secondary" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn hàng thừa ›</a>`);
+  if (lk.some((x) => x.open && x.k === 'thieu')) acts.push(html`<a class="btn secondary" href="${qs(GB, { cn: d.branch_id })}">Nhận hàng giao bù ›</a>`);
+  if (d.state !== 'dang_chuyen' && st !== 'soat') acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
+  return {
+    title: `Nhận hàng · ${d.branch_code}`,
+    html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
+        <div class="sub">${d.doc_no ? `Hoá đơn kho ${d.doc_no}` : 'Chưa có hoá đơn'}${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_by ? ` · ${d.recon_by} đối soát` : ''}</div></div></div>
+      <section class="card stack" style="gap:8px" id="hh-head"><div class="hh-h"><b>${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'}</b><span class="pill ${st === 'xong' && !open ? 'ok' : 'warn'}">${st === 'xong' && open ? 'Còn hàng lệch' : STEP_TXT[st]}</span></div>
+        ${stepBar(d)}${d.split_from ? html`<div class="st-meta">Phiếu hàng thừa tách từ lần nhận <a href="${qs(HH, { id: d.split_from })}">${d.split_from_doc || '#' + d.split_from}</a>.</div>` : ''}
+        ${acts.length ? html`<div class="toolbar" style="gap:8px;flex-wrap:wrap">${acts}</div>` : ''}</section>
+      ${money ? html`<section class="card stack" style="gap:8px" id="hh-hd"><h2 style="margin:0">Hoá đơn kho${d.doc_no ? ' ' + d.doc_no : ''}</h2>
+        ${(d.files || []).length ? html`<div class="hh-file">Tệp gốc kho gửi: ${fileLinks(d.files)}</div>` : d.doc_no ? html`<div class="st-meta">Chưa lưu tệp gốc của hoá đơn này.</div>` : html`<div class="st-meta">Chưa ghép hoá đơn nên chưa có giá.</div>`}</section>` : ''}
+      <section class="card stack" style="gap:8px"><h2 style="margin:0">Món</h2>${itemsTbl}
+        ${(d.photos || []).length ? html`<div class="st-meta">Ảnh nhân viên chụp lúc nhận:</div>${photoThumbs(d.photos)}` : ''}
+        ${d.deliv_path ? html`<div class="st-meta">Hoá đơn giao tài xế mang: <a target="_blank" rel="noopener" data-path="${d.deliv_path}">xem ảnh</a></div>` : d.deliv_note ? html`<div class="st-meta">Tài xế không mang hoá đơn giao: ${d.deliv_note}</div>` : ''}</section>
+      ${lk.length ? html`<section class="card" id="hh-lech">${lechBox(lk, money)}${K ? html`<div class="st-meta" style="margin-top:6px"><a href="${qs(HH, { id: K.id })}">Xem phiếu hàng thừa ›</a></div>` : ''}</section>` : ''}
+      ${historyBox(d.id)}</div>`,
+    mount() { signLinks($('.hh-wrap')); wireHistory($('.hh-wrap')); },
+  };
+}
+
+// ---------------------------------------------------------------- nhân viên: hàng đang tới cơ sở mình + kho còn nợ
+async function staffPage(params, can) {
+  const G = await rpc('app_gh_inbox', { p_branch: null });
+  const { brs, br, BR } = await branchesFor(params, G, can);
+  const rows = (G.rows || []).filter((d) => d.branch_id === br && (d.state === 'dang_chuyen' || d.staff_edit));
+  const owed = br ? (((await rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({}))).owed) || []) : [];
+  const nWait = (id) => (G.rows || []).filter((d) => d.branch_id === id && d.state === 'dang_chuyen').length;
+  const days = [...new Set(rows.map((d) => (d.state === 'dang_chuyen' ? d.work_date : dayOf(d))))].sort().reverse();
+  const card = (d) => html`<div class="card hh-card"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${d.state === 'dang_chuyen' ? 'warn' : 'ok'}">${d.state === 'dang_chuyen' ? 'Đang chuyển tới' : 'Đã báo nhận — còn sửa được hôm nay'}</span></div>
+      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}</div>${stepBar(d)}
+      ${G.can_recv ? html`<a class="btn ${d.state === 'dang_chuyen' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${d.state === 'dang_chuyen' ? 'NHẬN HÀNG ›' : 'XEM / SỬA ›'}</a>` : ''}</div>`;
+  return {
+    title: 'Nhận hàng hoá',
+    html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Hàng tới thì bấm Nhận hàng: chụp từng nhóm hàng, chọn món trong ảnh, chụp hoá đơn giao, xác nhận.</div></div></div>
+      ${brs.length > 1 ? html`<nav class="branch-tabs" aria-label="Cơ sở">${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${qs(HH, { cn: b.id })}">${b.code}${nWait(b.id) ? html` <span class="badge">${nWait(b.id)}</span>` : ''}</a>`)}</nav>` : ''}
+      ${G.can_recv && br ? html`<div class="toolbar"><a class="btn secondary" href="${qs(NHAN, { nhan: 'moi', cn: br })}">+ Nhận hàng không có hoá đơn · ${BR.code}</a></div>` : ''}
+      ${owed.length ? html`<section class="card stack hh-owed" style="gap:6px" id="hh-owed"><b>Kho còn nợ ${owed.length} món của ${BR.code}</b>
+        ${owed.slice(0, 6).map((o) => html`<div class="st-meta">• ${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''}${o.doc_no ? ` — từ phiếu ${o.doc_no}` : ''}</div>`)}
+        <div class="st-meta">Nếu đếm thấy dư món nào ở trên thì có thể là hàng bù.</div><a class="btn sm" href="${qs(GB, { cn: br })}">Nhận hàng giao bù ›</a></section>` : ''}
+      <div class="hh-list" id="hh-list">${days.length ? days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${rows.filter((d) => (d.state === 'dang_chuyen' ? d.work_date : dayOf(d)) === day).map(card)}`)
+        : html`<div class="card st-meta">Không có hàng kho tổng nào đang chuyển tới ${BR.code || ''}.</div>`}</div></div>`,
+  };
+}
+
+const HD_FIX = html`<style>.hh-wrap .hd-file { margin: 0 8px 0 0; } .hh-wrap .photos { display: flex; flex-wrap: wrap; gap: 6px; } .hh-wrap .ph { margin: 0; } .hh-wrap .ph img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }</style>`;
+export const HH_CSS = html`<style>
+  .hh-wrap { max-width: 860px; display: flex; flex-direction: column; gap: 12px; }
+  .hh-tabs { margin-bottom: 2px; }
+  .hh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hh-chips a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .hh-chips a.on { background: var(--sage-bg); color: var(--forest); border-color: var(--forest); }
+  .hh-list { display: flex; flex-direction: column; gap: 10px; }
+  .hh-day { font-size: 14px; font-weight: 700; color: var(--forest); background: var(--sage-bg); padding: 6px 12px; border-radius: 8px; }
+  .hh-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; padding: 14px 16px; }
+  a.hh-card:hover { border-color: var(--primary); }
+  .hh-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hh-h b { min-width: 0; overflow-wrap: anywhere; }
+  .hh-steps { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .hh-steps div { border-top: 4px solid var(--line); padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }
+  .hh-steps .done { border-color: var(--ok-line); color: var(--ok-ink); }
+  .hh-steps .now { border-color: var(--warn-line); color: var(--ink); font-weight: 700; }
+  .hh-lk { background: var(--caramel-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .hh-lk-r { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .hh-lk-r > span:last-child { min-width: 0; flex: 1; }
+  .hh-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+  .hh-rows > span:nth-child(odd) { color: var(--muted); }
+  .hh-tbl { overflow-x: auto; }
+  .hh-tbl table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .hh-tbl th, .hh-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); text-align: right; white-space: nowrap; }
+  .hh-tbl th:first-child, .hh-tbl td:first-child { text-align: left; white-space: normal; }
+  .hh-tbl th { color: var(--muted); font-weight: 600; }
+  .hh-tbl tr.lech td { background: var(--off-bg); }
+  .hh-tbl tfoot td { font-weight: 700; border-bottom: none; }
+  .hh-file { font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .hh-owed { border-color: var(--warn-line); background: var(--warn-bg); }
+</style>`;

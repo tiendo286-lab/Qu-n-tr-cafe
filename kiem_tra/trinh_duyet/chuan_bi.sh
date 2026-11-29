@@ -23,6 +23,7 @@ PY
 cp "$D/flow_dt169.js" "$D/flow_dtgop.js" "$D/menu_dt.js" "$W/test/"   # 28/11: trang Đào tạo gộp (flow_dt170 bỏ cùng thẻ Phân công / Chờ kiểm tra kiểu cũ)
 cp "$D/flow_ln174.js" "$W/test/"
 cp "$D/flow_hh_c4.js" "$W/test/"   # chặng 4
+cp "$D/flow_hh1.js" "$W/test/"   # 30/11: Hàng hoá một trang — đợt 1
 cp "$D/flow_dt_c4.js" "$W/test/"   # chặng 4: phiếu đào tạo theo tab ngày thật
 cp "$D/flow_dsca.js" "$W/test/"   # đưa Đối soát Fabi về lại Chốt ca
 cp "$D/flow_dsm1.js" "$W/test/"   # trang đối soát ca mới — đợt 1 (chỉ xem)

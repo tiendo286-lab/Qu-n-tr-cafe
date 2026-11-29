@@ -16,8 +16,9 @@ export const HUBS = [
   ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat']], null, 'Vận hành'],
   ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
-  ['Hàng hoá', [['Nhận hàng', '/hang-hoa/nhan', ['chot_ca', 'doi_soat', 'ke_toan']], ['Giao bù', '/hang-hoa/giao-bu', ['chot_ca', 'doi_soat', 'ke_toan']], ['Đối soát', '/hang-hoa/doi-soat', 'doi_soat'], ['Phiếu xuất', '/hang-hoa/phieu-xuat', ['ke_toan', 'doi_soat']],
-    ['Kiểm soát', '/hang-hoa/kiem-soat', ['ke_toan', 'doi_soat']]], 'cn', 'Vận hành'],
+  // 30/11/2026 (anh Tiến duyệt mẫu): Hàng hoá còn MỘT trang "Nhận hàng hoá" (thẻ Nhận hàng · Tổng báo cáo). Các màn thao tác cũ (nhận hàng ?nhan=,
+  // đối soát ?ds= / ?xem=, giao bù, phiếu xuất, kiểm soát) vẫn chạy, mở từ trang mới; danh sách cũ vẫn mở được bằng địa chỉ (bỏ dần ở các đợt sau).
+  ['Hàng hoá', [['Nhận hàng hoá', '/hang-hoa', ['chot_ca', 'doi_soat', 'ke_toan']]], 'cn', 'Vận hành'],
   ['Xếp lịch tuần', [['Order', '/quan-ly/order', 'xem_tat_ca'], ['Lịch cơ sở', '/quan-ly/lich-co-so', 'xem_tat_ca'], ['Lịch tổng', '/quan-ly/lich-tong', 'bao_cao'],
     ['Cảnh báo', '/quan-ly/canh-bao', 'xep_lich'], ['Chốt & báo cáo', '/quan-ly/bao-cao', 'bao_cao']], 'tuan', 'Vận hành'],
   // bước 109: Bảng phân công công việc chung (Đợt 1) — việc tự tạo theo bảng + Giao việc riêng + Quá hạn & phạt
@@ -84,6 +85,7 @@ const PAGES = {
   '/cai-dat/tai-khoan': 'cai_dat_tk',
   '/cai-dat/nhom-mon': 'cai_dat_nhom_mon',
   '/cai-dat/thu-chi': 'cai_dat_thu_chi',
+  '/hang-hoa': 'hang_hoa',   // 30/11: Hàng hoá một trang
   '/hang-hoa/nhan': 'giao_hang',   // bước 104: Hàng hoá (đường dẫn cũ /quan-ly/giao-hang, /ke-toan/hoa-don tự chuyển sang)
   '/hang-hoa/doi-soat': 'giao_hang',
   '/hang-hoa/giao-bu': 'giao_bu',   // tệp 210: nhận hàng giao bù (gắn phiếu gốc)
@@ -191,7 +193,7 @@ const DUYET_ROLES = ['chu', 'ql_tong'];
 const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role) : !perm || [].concat(perm).some((p) => can(p)));
 const onPath = (path, href) => path === href || path.startsWith(href + '/');
 const visibleTabs = (tabs) => tabs.filter(([, href, perm]) => allowedTab(perm, href));
-const badges = () => ({ '/quan-ly/cho-duyet': state.cd, '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs });
+const badges = () => ({ '/quan-ly/cho-duyet': state.cd, '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs, '/hang-hoa': (state.ghNhan || 0) + (state.ghBu || 0) + (state.ghDs || 0) });
 
 function menuHtml(path) {
   const b = badges();
@@ -256,7 +258,7 @@ function layout(path, body, flashMsg) {
         ${state.unread ? html`<span class="bell-n">${state.unread}</span>` : ''}</a></div>
       ${weekStrip(path)}</header>
     <div class="content">${alert}${ktSwitchable() ? html`<button type="button" class="kt-switch" data-ktmode="1">📊 Sang màn Kế toán <b>›</b><small>File ca Fabi · Chuyển khoản thực nhận · Phiếu xuất…</small></button>` : ''}${state.ghNhan && can('chot_ca') && !path.startsWith('/hang-hoa') ? html`<a class="gh-banner" href="#/hang-hoa/nhan">🚚 Có ${state.ghNhan} lần hàng kho tổng đang tới — <b>NHẬN HÀNG ›</b></a>` : ''}${body}
-      <div class="m-foot"><a href="#/cua-toi/khoan-am">Khoản âm${state.ka ? html` <span class="badge">${state.ka}</span>` : ''}</a><a href="#/cua-toi/dao-tao">Phiếu đào tạo</a><a href="#/cua-toi/cong">Công của tôi</a><a href="#/cua-toi/danh-gia">Điểm đánh giá</a>${can('chot_ca') ? html`<a href="#/hang-hoa/nhan">Nhận hàng${state.ghNhan ? html` <span class="badge">${state.ghNhan}</span>` : ''}</a>` : ''}${can('chot_ca') && state.ghBu ? html`<a href="#/hang-hoa/giao-bu">Giao bù <span class="badge">${state.ghBu}</span></a>` : ''}${can('ke_toan') ? html`<a href="#/hang-hoa/phieu-xuat">Kế toán</a>` : ''}<a href="#/quy-trinh">Quy trình</a><a href="#/doi-mat-khau">Đổi mật khẩu</a><button type="button" data-logout>Đăng xuất</button></div>
+      <div class="m-foot"><a href="#/cua-toi/khoan-am">Khoản âm${state.ka ? html` <span class="badge">${state.ka}</span>` : ''}</a><a href="#/cua-toi/dao-tao">Phiếu đào tạo</a><a href="#/cua-toi/cong">Công của tôi</a><a href="#/cua-toi/danh-gia">Điểm đánh giá</a>${can('chot_ca') ? html`<a href="#/hang-hoa">Nhận hàng${(state.ghNhan || 0) + (state.ghBu || 0) ? html` <span class="badge">${(state.ghNhan || 0) + (state.ghBu || 0)}</span>` : ''}</a>` : ''}${can('ke_toan') ? html`<a href="#/hang-hoa/phieu-xuat">Kế toán</a>` : ''}<a href="#/quy-trinh">Quy trình</a><a href="#/doi-mat-khau">Đổi mật khẩu</a><button type="button" data-logout>Đăng xuất</button></div>
     </div>
     <nav class="tabbar pillbar" aria-label="Menu nhân viên">
       <div class="tb-side">

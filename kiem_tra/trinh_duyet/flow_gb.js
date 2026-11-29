@@ -39,7 +39,8 @@ export default async ({ sleep, out }) => {
     await go('#/hang-hoa/giao-bu?cn=1', '#gb-page');
     const owedTxt = txt($('#gb-owed'));
     check(/Phiếu PXGB/.test(owedTxt) && /Cam thử/.test(owedTxt) && /còn thiếu 2 Kg/.test(owedTxt) && /Sữa thử/.test(owedTxt), 'Tab Giao bù: kho còn nợ xếp theo phiếu gốc, đủ 2 món');
-    if (boss) check(all('a').some((a) => /giao-bu/.test(a.getAttribute('href') || '') && /Giao bù/i.test(txt(a))), 'Menu có mục Giao bù');   // nhân viên trên điện thoại vào bằng dòng ở trang Nhận hàng / chân trang (khi kho còn nợ)
+    // 30/11 (Hàng hoá một trang): menu chỉ còn mục Nhận hàng hoá; giao bù mở từ trang đó (kho còn nợ / trang một lần nhận)
+    if (boss) check(!!$('a[href="#/hang-hoa"]') && !all('a.item').some((a) => /giao-bu/.test(a.getAttribute('href') || '')), 'Menu có mục Nhận hàng hoá (không còn mục Giao bù riêng)');
     check(!!$('#gb-shot'), 'Có nút Nhận hàng giao bù');
     await shoot();
     let r = rowOf('Cam thử'); r.querySelector('.gh-c').click(); await sleep(200);
