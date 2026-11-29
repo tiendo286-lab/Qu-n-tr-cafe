@@ -74,7 +74,7 @@ export default async ({ visit, sleep, out }) => {
       ok(await waitFor(() => !q(`.ckq-r[data-id="${id}"]`) && numOf('chua_ky') === n0 - 1), 'bấm Đã ký bản giấy: người đó rời mục Chưa ký, số giảm 1');
       await go('#/cam-ket?loc=da_ky');
       let c = q(`.ckq-r[data-id="${id}"]`);
-      ok(!!c && /Đã ký/.test(txt(q('.pill', c))) && /Ký giấy/.test(txt(c)) && !q('.ckq-xemky', c) && !q('.ckq-prog', c), 'mục Đã ký: ghi "Ký giấy", không có nút Xem chữ ký');
+      ok(!!c && /Đã ký/.test(txt(q('.pill', c))) && /Ký giấy/.test(txt(c)) && !q('.ckq-xemky', c) && !q('.ckq-steps', c) && !!q('.ckq-prog', c) && /^Chưa đọc:/.test(txt(q('.ckq-u', c))), 'mục Đã ký: ghi "Ký giấy", không có nút Xem chữ ký; đã ký mà còn bài chưa đọc thì vẫn hiện tiến trình đọc');
       if (role === 'nvkt') {
         const w = q(`.ckq-r[data-id="${me.employee_id || mine?.employee_id}"]`);
         ok(!!w && w.dataset.via === 'web' && /Ký trên web/.test(txt(w)) && !!q('.ckq-xemky', w) && !q('.ck-ph', w), 'người ký trên web: ghi "Ký trên web", có nút Xem chữ ký, không có phần ảnh giấy');
@@ -100,12 +100,14 @@ export default async ({ visit, sleep, out }) => {
       ok(qa('.ckq-r').every((x) => x.hidden) && /^0 nhân viên/.test(txt(q('#ckq-count'))), 'ô tìm lọc được, đếm lại số nhân viên');
       await go('#/cam-ket?loc=qua_han');
       ok(q('.ckq-seg a.on')?.dataset.loc === 'qua_han' && qa('.ckq-r').length === numOf('qua_han'), 'mục Quá hạn: số thẻ = số trên nút (' + numOf('qua_han') + ')');
+      await go('#/cam-ket?loc=chua_doc');
+      ok(q('.ckq-seg a.on')?.dataset.loc === 'chua_doc' && qa('.ckq-r').length === numOf('chua_doc') && qa('.ckq-r').every((x) => !!q('.ckq-u', x)), 'mục Chưa đọc đủ: số thẻ = số trên nút (' + numOf('chua_doc') + '), ai cũng ghi bài còn thiếu');
+      ok(qa('#ckq-docs .pill').length > 0, 'dòng tổng có từng bài nội quy còn mấy người chưa đọc');
       location.hash = '#/theo-doi-noi-quy?loc=chua_ky';
-      ok(await waitFor(() => location.hash.startsWith('#/cam-ket') && !!q('#ckq')), 'đường cũ ?loc=chua_ky tự chuyển sang trang Cam kết');
+      ok(await waitFor(() => location.hash.startsWith('#/cam-ket') && q('.ckq-seg a.on')?.dataset.loc === 'chua_ky'), 'đường cũ ?loc=chua_ky tự chuyển sang trang Cam kết');
       const menu = qa('a[href="#/cam-ket"]');
-      // vai nhân viên kiêm kế toán: menu của họ vốn không vẽ nhóm này (mục Theo dõi cũ cũng không có) → chỉ đòi hai mục đi cùng nhau
-      const cu = qa('a[href="#/theo-doi-noi-quy"]').length > 0;
-      ok(role === 'nvkt' ? menu.length > 0 === cu : menu.some((a) => /Cam kết/.test(txt(a))) && cu, 'menu có mục Cam kết cạnh mục Theo dõi đọc nội quy');
+      // vai nhân viên kiêm kế toán: menu của họ vốn không vẽ nhóm này
+      ok((role === 'nvkt' || menu.some((a) => /Cam kết/.test(txt(a)))) && !q('a[href="#/theo-doi-noi-quy"]'), 'menu có mục Cam kết, không còn mục Theo dõi đọc nội quy');
       ok(fits(), 'trang Cam kết không tràn ngang');
     }
   } catch (e) { bad.push('LỖI CHẠY: ' + (e.stack || e.message)); }

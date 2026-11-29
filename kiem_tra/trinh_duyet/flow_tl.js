@@ -120,9 +120,10 @@ export default async ({ visit, settle, sleep, out }) => {
     const head = [...$$('thead th')].map((t) => t.innerText).join('|');
     const b = $('.nq-btn'); const before = b.innerText; b.click(); await sleep(400); await settle();
     const after = $('.nq-btn').innerText;
-    const s = $('.ck-select'); s.value = 'da_ky_nop'; s.dispatchEvent(new Event('change')); await sleep(300);
-    const f = $('#ef-ck'); f.value = 'da_ky_nop'; f.dispatchEvent(new Event('input'));
-    return `cột: ${head} | nội quy: ${before} → ${after} | cam kết lưu: ${txt('#saved-indicator')} | lọc "Đã ký": ${txt('#ef-count')}`;
+    // 29/11: cột Cam kết chỉ xem (nhãn dẫn sang trang Cam kết), không còn ô chọn
+    const p = $('.ck-pill'); if (!p || $('.ck-select') || !p.getAttribute('href').startsWith('#/cam-ket') || !/^(Chưa ký|Đã ký)/.test(p.textContent.trim())) throw new Error('Cột Cam kết phải là nhãn chỉ xem dẫn sang trang Cam kết');
+    const f = $('#ef-ck'); f.value = 'chua_ky'; f.dispatchEvent(new Event('input'));
+    return `cột: ${head} | nội quy: ${before} → ${after} | cam kết: nhãn "${p.innerText.trim()}" → ${p.getAttribute('href')} | lọc "Chưa ký": ${txt('#ef-count')}`;
   });
   await step('Xóa tài liệu', async () => {
     await go('#/tai-lieu/soan?id=1'); $('#ed-del').click(); await sleep(500); await settle(); return location.hash + ' | ' + txt('#root .alert') + ' | còn ' + $$('.doc-card').length;

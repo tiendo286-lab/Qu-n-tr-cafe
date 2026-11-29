@@ -119,7 +119,7 @@ export function collectWork({ now, pc, training, ka, todo, today, more }, helper
   }
   for (const d of today?.follow?.rules || []) {
     add({ key: `nqf:${d.doc_id}:${d.version}`, title: 'Nhắc đọc nội quy: ' + d.title, sub: `${d.unread} người chưa đọc bản ${d.version}`,
-      due: end(d.due), link: '/theo-doi-noi-quy?loc=chua_doc', cat: 'ns', tag: 'Nội quy', kind: 'nqf', kindLabel: 'Nhắc đọc nội quy' });
+      due: end(d.due), link: '/cam-ket?loc=chua_doc', cat: 'ns', tag: 'Nội quy', kind: 'nqf', kindLabel: 'Nhắc đọc nội quy' });
   }
   const fc = today?.follow?.commit;
   if (fc && Number(fc.pending) > 0) {

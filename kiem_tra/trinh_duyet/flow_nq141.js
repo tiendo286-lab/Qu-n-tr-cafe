@@ -12,18 +12,20 @@ export default async ({ visit, sleep, out }) => {
       out.push('ĐẠT nhân viên không vào được trang theo dõi');
       return;
     }
-    assert(root.querySelector('#nqf') && root.querySelectorAll('.nqf-r').length > 0, 'Trang theo dõi chưa có danh sách nhân viên.');
-    assert(fits(), 'Trang theo dõi tràn ngang.');
-    assert(!root.querySelector('.nqf-ck') && !root.querySelector('.ck-ph'), 'Trang theo dõi còn phần cam kết (đã chuyển sang trang Cam kết).');
-    assert(/Theo dõi đọc nội quy/.test(root.querySelector('h1')?.textContent || ''), 'Tên trang chưa đổi thành Theo dõi đọc nội quy.');
+    // 29/11: trang theo dõi đã gộp vào trang Cam kết — đường cũ tự chuyển, phần đọc nội quy nằm ở mục "Chưa đọc đủ"
+    await waitFor(() => location.hash.startsWith('#/cam-ket?loc=chua_doc') && !!document.querySelector('#ckq'), 'Đường cũ #/theo-doi-noi-quy chưa tự chuyển sang trang Cam kết (mục Chưa đọc đủ).');
+    await sleep(300); root = document.getElementById('root');
+    assert(root.querySelector('.ckq-seg a.on')?.dataset.loc === 'chua_doc' && root.querySelectorAll('.ckq-r').length > 0, 'Mục Chưa đọc đủ chưa có danh sách nhân viên.');
+    assert([...root.querySelectorAll('.ckq-r')].every((c) => c.querySelector('.ckq-u')?.textContent.startsWith('Chưa đọc:') && c.querySelector('.ckq-prog')), 'Người chưa đọc đủ thiếu tiến trình / danh sách bài chưa đọc.');
+    assert(root.querySelectorAll('#ckq-docs .pill').length > 0 && /chưa đọc · hạn|đủ/.test(root.querySelector('#ckq-docs').textContent), 'Thiếu dòng từng bài nội quy còn mấy người chưa đọc.');
+    assert(!document.querySelector('a[href="#/theo-doi-noi-quy"]'), 'Menu còn mục Theo dõi đọc nội quy.');
+    assert(fits(), 'Trang Cam kết (Chưa đọc đủ) tràn ngang.');
     location.hash = '#/theo-doi-noi-quy?loc=chua_ky';
-    await waitFor(() => location.hash.startsWith('#/cam-ket') && !!document.querySelector('#ckq'), 'Đường cũ ?loc=chua_ky chưa tự chuyển sang trang Cam kết.');
-    root = await visit('#/theo-doi-noi-quy?loc=chua_doc');
-    assert(root.querySelector('.nqf-u')?.textContent.startsWith('Chưa đọc:'), 'Thiếu danh sách bài chưa đọc.');
-    const search = root.querySelector('#nqf-q');
+    await waitFor(() => /^#\/cam-ket($|\?t)/.test(location.hash) || location.hash === '#/cam-ket', 'Đường cũ ?loc=chua_ky chưa tự chuyển sang trang Cam kết.');
+    await waitFor(() => document.querySelector('.ckq-seg a.on')?.dataset.loc === 'chua_ky', 'Đường cũ ?loc=chua_ky chưa mở mục Chưa ký.');
+    const search = document.querySelector('#ckq-q');
     search.value = 'khong-co-ai-ten-nay'; search.dispatchEvent(new Event('input'));
-    assert([...root.querySelectorAll('.nqf-r')].every((c) => c.hidden), 'Ô tìm chưa lọc được.');
-    assert(fits(), 'Trang theo dõi tràn ngang (lọc).');
-    out.push(`ĐẠT trang theo dõi đọc nội quy (${role})`);
+    assert([...document.querySelectorAll('.ckq-r')].every((c) => c.hidden), 'Ô tìm chưa lọc được.');
+    out.push(`ĐẠT theo dõi đọc nội quy trong trang Cam kết (${role})`);
   } catch (e) { out.push('KIỂM TRA THẤT BẠI: ' + e.message); }
 };
