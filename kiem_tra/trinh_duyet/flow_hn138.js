@@ -37,7 +37,7 @@ export default async ({ visit, settle, out }) => {
     assert(!document.querySelector('dialog[open]'), 'Còn cửa sổ nhắc việc lúc mở web.');
     const row = (k) => root.querySelector(`.hn-row[data-key="${k}"]`);
     if (staff) {
-      assert(row('nq')?.getAttribute('href')?.startsWith('#/noi-quy?id=') && /Đã đọc 0\/\d+ bài · không đọc đủ sẽ bị phạt/.test(row('nq').textContent), 'Thiếu việc Đọc nội quy (gộp 1 dòng).');
+      assert(row('nq')?.getAttribute('href')?.startsWith('#/noi-quy?id=') && /Đã đọc 0\/\d+ bài · không đọc đủ đúng hạn phạt 50\.000đ/.test(row('nq').textContent), 'Thiếu việc Đọc nội quy (gộp 1 dòng).');
       assert(row('ck') && /ký trên web/.test(row('ck').textContent) && row('ck').getAttribute('href') === '#/noi-quy', 'Thiếu việc Ký cam kết (ký trên web).');
     } else assert(!row('nq') && !row('ck'), 'Tài khoản không gắn nhân viên không có việc đọc nội quy / cam kết.');
     const owner = role === 'kt' || role === 'nvkt';
