@@ -101,7 +101,7 @@ export function makePc(T, me) {
   const isChu = me.role === 'chu';
   const pcView = !!new URLSearchParams(location.search).get('pcview');   // bài thử: xem như Quản lý tổng
   const mine = (t) => !t.done_at && t.steps.some((s) => !s.done_at && s.accounts.includes(ME));
-  // 29/11: khối Khách nợ gập theo cơ sở — 3 khoản ở LHP, 1 khoản ở ĐK (máy chủ thật từ tệp 213 chỉ gửi nợ khách hàng)
+  // 29/11: khối Khách nợ gập theo cơ sở — 3 khoản ở LHP, 1 khoản ở ĐK (máy chủ thật từ tệp 214 chỉ gửi nợ khách hàng)
   const DEBTS = [{ id: 1, branch_id: 1, code: 'LHP', kind: 'bill', name: 'Khách Minh', note: null, amount: 120000, at: at(-100) },
     { id: 2, branch_id: 1, code: 'LHP', kind: 'muon', name: 'Bàn 5 áo xanh', note: 'hẹn mai trả', amount: 50000, at: at(-30) },
     { id: 3, branch_id: 1, code: 'LHP', kind: 'ck', name: 'Bàn 7', note: null, amount: 80000, at: at(-5) },

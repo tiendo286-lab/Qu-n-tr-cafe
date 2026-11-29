@@ -33,7 +33,7 @@ export function dur(x) {
 }
 export const money = (n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`;
 // 29/11 (anh Tiến): khối Khách nợ ở Công việc gập gọn — mỗi cơ sở MỘT dòng (số khoản · lâu nhất · tổng tiền), bấm mới mở từng khoản.
-//   Máy chủ (tệp 213) chỉ gửi nợ khách hàng; nợ Kho tổng / Chủ / Người nhà xem ở trang Công nợ, không hiện ở Công việc.
+//   Máy chủ (tệp 214) chỉ gửi nợ khách hàng; nợ Kho tổng / Chủ / Người nhà xem ở trang Công nợ, không hiện ở Công việc.
 const DEBT_KIND = { bill: 'Khách nợ', ck: 'Nợ chuyển khoản', muon: 'Khách mượn' };
 export function debtBox(debts, now, link = true) {
   const M = new Map();
