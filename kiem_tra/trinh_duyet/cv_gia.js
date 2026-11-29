@@ -38,7 +38,7 @@ export function makeCv(T, me) {
   };
   // tệp 194: ca đã phân loại đủ và mọi dòng là Đổi ca → đã duyệt luôn
   const autoOk = (id) => { const rows = T.shift_covers.filter((c) => c.report_id === id); if (state(id) === 'cho_duyet' && rows.length && rows.every((c) => c.reason === 'doi_ca')) T.cover_reviews[id] = { ...T.cover_reviews[id], ok_at: now(), ok_note: 'Đổi ca — không cần Chủ duyệt' }; };
-  const isOwner = me.role === 'chu'; const canCls = ['chu', 'ql_tong'].includes(me.role);
+  const isOwner = ['chu', 'ql_tong'].includes(me.role); /* tệp 220: Quản lý tổng duyệt ngang Chủ */ const canCls = ['chu', 'ql_tong'].includes(me.role);
   T.account_perms = T.account_perms || [];
   return {
     app_account_perms: () => T.account_perms.map((x) => ({ ...x, granted_by: 'Chủ' })),
@@ -81,7 +81,7 @@ export function makeCv(T, me) {
           complaint: cx.some((c) => !c.resolved_at && (c.complaint_absent || c.complaint_helper)) }; });
     },
     app_cv_approve({ p_id, p_items, p_note }) {
-      if (!isOwner) throw new Error('Chỉ Chủ duyệt nghỉ / làm thay.');
+      if (!isOwner) throw new Error('Chỉ Chủ / Quản lý tổng duyệt nghỉ / làm thay.');
       if (p_items) write(p_id, p_items);
       if (['chua_phan_loai', 'lech'].includes(state(p_id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.');   // như máy chủ
       T.cover_reviews[p_id] = { ...(T.cover_reviews[p_id] || {}), set_at: now(), ok_at: now(), ok_note: p_note || null };
@@ -92,7 +92,10 @@ export function makeCv(T, me) {
     app_lich_thuc_te({ p_from, p_to, p_branch }) {
       return T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date >= p_from && r.work_date <= p_to && (!p_branch || r.branch_id === p_branch))
         .flatMap((r) => (T.__eff(r.id).staff || []).map((s) => ({ report_id: r.id, date: r.work_date, shift: r.shift, branch_id: r.branch_id, employee_id: s.employee_id, code: emp(s.employee_id).code, name: emp(s.employee_id).name,
-          pay_cash: !!emp(s.employee_id).pay_cash, source: s.source, worked: !!s.worked, time_in: s.time_in, time_out: s.time_out, hours: hrs(s.time_in, s.time_out), official: T.__checks(r.id).includes('nhan_su'), reason: null, x2: null })));
+          pay_cash: !!emp(s.employee_id).pay_cash, source: s.source, worked: !!s.worked, time_in: s.time_in, time_out: s.time_out, hours: hrs(s.time_in, s.time_out), official: T.__checks(r.id).includes('nhan_su'),
+          // như máy chủ thật: lý do theo dòng phân loại; x2 chỉ khi ca đã duyệt và người này là người làm thay được x2
+          reason: (T.shift_covers.find((c) => c.report_id === r.id && (c.absent_id === s.employee_id || c.helper_id === s.employee_id)) || {}).reason || null,
+          x2: T.cover_reviews?.[r.id]?.ok_at ? (T.shift_covers.find((c) => c.report_id === r.id && c.helper_id === s.employee_id) || {}).x2 ?? null : null })));
     },
     app_bang_cong({ p_month }) {
       const reps = T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date.startsWith(p_month));

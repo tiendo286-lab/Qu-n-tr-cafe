@@ -10,7 +10,7 @@ export const REASONS = [['tu_tim', 'Tự tìm người thay — không trừ'], 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 export const CV_STATE = {
   khong_can: ['Không có người nghỉ / hỗ trợ', 'mute'], chua_phan_loai: ['Chưa phân loại', 'off'], lech: ['Nhân sự đã đổi — phân loại lại', 'off'],
-  cho_duyet: ['Chờ Chủ duyệt', 'warn'], da_duyet: ['Chủ đã duyệt', 'ok'],
+  cho_duyet: ['Chờ duyệt', 'warn'], da_duyet: ['Đã duyệt', 'ok'],
 };
 const hrs = (h) => (Number(h) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -33,7 +33,7 @@ export async function mountCover(box, R, ctx = {}) {
   const st = CV_STATE[C.state] || [C.state, 'mute'];
   if (ctx.sum) {
     ctx.sum.innerHTML = C.state === 'khong_can' ? '' : str(html`<div class="pc-line ds-sum"><strong class="grow">Nghỉ & làm thay (x2)</strong><span class="pill ${st[1]}">${st[0]}</span>
-      ${C.state === 'da_duyet' ? '' : html`<span class="st-meta">Chủ duyệt thì phiếu mới hoàn thành đối soát.</span><button type="button" class="btn sm secondary" data-ds-go="1">Mở bước Nghỉ & làm thay</button>`}</div>`);
+      ${C.state === 'da_duyet' ? '' : html`<span class="st-meta">Chủ / Quản lý tổng duyệt thì phiếu mới hoàn thành đối soát.</span><button type="button" class="btn sm secondary" data-ds-go="1">Mở bước Nghỉ & làm thay</button>`}</div>`);
   }
   if (C.state === 'khong_can') {
     box.innerHTML = str(html`<div class="pc-sec-head"><h2>Nghỉ & làm thay</h2></div><div class="st-meta">Ca này không có người nghỉ hay người hỗ trợ phát sinh — không cần phân loại.</div>`);
@@ -83,9 +83,9 @@ export async function mountCover(box, R, ctx = {}) {
   const draw = () => {
     box.innerHTML = str(html`<div class="pc-sec-head"><h2>Nghỉ & làm thay <span class="pill ${st[1]}">${st[0]}</span></h2></div>
       <div class="st-meta">Quản lý tổng chọn lý do nghỉ và đãi ngộ người làm thay (x2 hay không). Nhờ quản lý tìm người thì người nghỉ luôn bị trừ đúng số giờ người thay làm.
-        ${C.self_reconciled ? 'Ca do quản lý tự chốt đã hoàn thành; việc nghỉ / làm thay vẫn theo dõi riêng trong Công việc.' : 'Chủ duyệt thì phiếu mới hoàn thành đối soát.'} Người nghỉ và người làm thay được báo và được khiếu nại.
+        ${C.self_reconciled ? 'Ca do quản lý tự chốt đã hoàn thành; việc nghỉ / làm thay vẫn theo dõi riêng trong Công việc.' : 'Chủ / Quản lý tổng duyệt thì phiếu mới hoàn thành đối soát.'} Người nghỉ và người làm thay được báo và được khiếu nại.
         Sửa danh sách ở mục "Nhân viên thực tế làm trong ca" trước rồi mới phân loại.</div>
-      ${C.set_at ? html`<div class="st-meta">Phân loại: ${C.set_by || ''} ${dt(C.set_at)}${C.ok_at ? html` · <strong>Chủ duyệt: ${C.ok_by || ''} ${dt(C.ok_at)}</strong>${C.ok_note ? ' · ' + C.ok_note : ''}` : ''}</div>` : ''}
+      ${C.set_at ? html`<div class="st-meta">Phân loại: ${C.set_by || ''} ${dt(C.set_at)}${C.ok_at ? html` · <strong>Duyệt: ${C.ok_by || ''} ${dt(C.ok_at)}</strong>${C.ok_note ? ' · ' + C.ok_note : ''}` : ''}</div>` : ''}
       ${canEdit ? editor() : valid ? readOnly() : html`<div class="alert warn">Chờ Quản lý tổng phân loại ${absents.length} người nghỉ, ${helpers.length} người hỗ trợ.</div>`}`);
     if (canEdit) bind();
   };

@@ -104,6 +104,10 @@ export default async ({ visit, sleep, out }) => {
       ok(/Quá hạn, phạt 50\.000đ\/người/.test(txt(q('#ckq-fine-sum'))) && fits(), 'dòng tổng ghi mức phạt, không tràn ngang');
       await go('#/cam-ket?loc=tat_ca');
       ok(qa('.ckq-fine').length === numOf('qua_han'), 'khung Phạt chỉ hiện ở người quá hạn (' + qa('.ckq-fine').length + ')');
+      await go('#/cam-ket?loc=thieu_anh');
+      ok(q('.ckq-seg a.on')?.dataset.loc === 'thieu_anh' && qa('.ckq-r').length === numOf('thieu_anh') && qa('.ckq-r').every((x) => !!q('.ckq-noph', x) && !!q('.ck-tai', x) && x.dataset.via !== 'web') && fits(), 'mục Thiếu ảnh: chỉ người ký giấy chưa có ảnh (' + numOf('thieu_anh') + '), ai cũng có nút tải ảnh');
+      await go('#/cam-ket?loc=tat_ca');
+      ok(qa('.ckq-r[data-via="web"]').every((x) => !q('.ck-ph', x)) && qa('.ckq-noph').length === numOf('thieu_anh'), 'ký trên web không đòi ảnh; nhãn Thiếu ảnh chỉ ở người ký giấy');
       await go('#/cam-ket?loc=chua_doc');
       ok(q('.ckq-seg a.on')?.dataset.loc === 'chua_doc' && qa('.ckq-r').length === numOf('chua_doc') && qa('.ckq-r').every((x) => !!q('.ckq-u', x)), 'mục Chưa đọc đủ: số thẻ = số trên nút (' + numOf('chua_doc') + '), ai cũng ghi bài còn thiếu');
       ok(qa('#ckq-docs .pill').length > 0, 'dòng tổng có từng bài nội quy còn mấy người chưa đọc');

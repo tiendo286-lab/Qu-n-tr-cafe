@@ -71,7 +71,7 @@ export default async ({ sleep, out }) => {
     need(/thẻ đang mở "① Phần việc/, 'trang đối soát ca mở ở thẻ ① Phần việc');
     need(/· nghỉ 1 · làm thêm 2 \|\|/, 'khối Nghỉ & làm thay: 1 người nghỉ, 2 người làm thêm');
     need(/chọn người làm thay → giờ [1-9][\d,]* · làm thêm còn 1 /, 'chọn người làm thay thì tự điền giờ, làm thêm còn 1');
-    need(/Chủ duyệt → NGHỈ & LÀM THAY CHỦ ĐÃ DUYỆT/i, 'Chủ duyệt xong ghi "Chủ đã duyệt"');
+    need(/Chủ duyệt → NGHỈ & LÀM THAY ĐÃ DUYỆT/i, 'Chủ duyệt xong ghi "Đã duyệt"');
     need(/Bảng công: [1-9]\d* bảng .*x2: \+[\d,]+ · trừ: −[\d,]+ · tiền mặt: 150\.000đ/, 'bảng công có giờ x2, giờ bị trừ và lương tiền mặt 150.000đ');
     need(/Sửa \/ xem khiếu nại: mở khung/, 'bảng công mở được khung sửa / xem khiếu nại');
     need(/Lịch cơ sở: dấu ✓ [1-9]\d* · ✗ 1 · \+ 1 /, 'Lịch cơ sở có dấu ✓ đã làm, 1 ✗ nghỉ, 1 + phát sinh');

@@ -16,6 +16,7 @@ import { makeCv } from '../test/cv_gia.js';
 import { makeFb } from '../test/fb_gia.js';
 import { makePc } from '../test/pc_gia.js';
 import { makeHn } from '../test/hn_gia.js';
+import { makeCd } from '../test/cd_gia.js';
 export const SUPABASE_URL = 'x'; export const SUPABASE_KEY = 'x';
 const T = DATA;
 for (const t of ['order_submissions', 'notifications', 'schedule_published', 'schedule_extra_rows', 'schedule_locks', 'week_order_windows', 'notification_events', 'audit_log', 'order_edit_log']) T[t] = T[t] || [];
@@ -118,6 +119,8 @@ for (const n of DS2) CA[n.replace(/^app_(stc|ca_recon)_/, 'app_ds2_')] = functio
   window.__DS_MOI = true;
   try { if (DS2_GAP.includes(n)) CA.__ds2NoGap?.(a); return CA[n].call(CA, a); } finally { window.__DS_MOI = false; }
 };
+// tab Chờ Chủ duyệt (tệp 221): chỉ bật với &cd=1; đặt SAU phần app_ds2_* để id của dòng giả không bị phần sẵn có nhận trước; id khác thì chuyển tiếp
+Object.assign(CA, makeCd(T, ME, { ...CA }));
 const authCbs = [];
 export const sb = {
   from: (t) => new Q(t),

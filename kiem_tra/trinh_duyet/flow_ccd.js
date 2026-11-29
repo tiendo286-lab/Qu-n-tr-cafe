@@ -1,0 +1,101 @@
+// Bài thử tab "Chờ Chủ duyệt" (#/quan-ly/cho-duyet, anh Tiến chốt 29/11/2026; máy chủ tệp 221 — giả lập ở cd_gia.js).
+// Chạy: index.html?auto=1&cd=1&role=<chu|qlt|ql|nv>&script=flow_ccd  và  test/phone.html?... (điện thoại 390px).
+//   chu: 8 ô, duyệt / từ chối, bấm trùng, lỗi máy chủ, phạt nhiều khoản, nhóm chỉ Xem, bảng theo ca nhúng
+//   qlt: mục menu "Chờ duyệt", chỉ 3 loại       ql / nv: không có mục, mở thẳng bị chặn
+// Kết quả: out[].ccd = { ok, fail }.
+export default async ({ sleep, out }) => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const txt = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+  const role = new URLSearchParams(location.search).get('role') || 'chu';
+  const good = [], bad = []; const ok = (c, m) => (c ? good : bad).push(m);
+  const until = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await sleep(100); } return false; };
+  const fits = () => document.documentElement.scrollWidth <= innerWidth + 1;
+  const H = '#/quan-ly/cho-duyet';
+  const open = async () => { location.hash = '#/__tam'; await sleep(200); location.hash = H; await until(() => $('#cd-page') || /không có quyền/i.test(document.body.innerText)); await sleep(500); };
+  const calls = (name) => window.__LOG.filter((x) => x[0] === 'rpc' && x[1] === name);
+  const link = () => $(`a[href="${H}"]`);
+  const tile = (g) => Number(txt($(`[data-tile="${g}"] b`)));
+  const grp = (g) => $(`.cd-grp[data-grp="${g}"]`);
+  const dlg = () => $('dialog[open]');
+  try {
+    await until(() => $('#root .page-head, #root h1, #root .appbar'), 600); await sleep(1500);
+    if (role === 'ql' || role === 'nv') {
+      ok(!link(), `${role}: menu không có đường vào thẻ Yêu cầu duyệt`);
+      if (role === 'ql') ok($$('a.item').some((a) => /Yêu cầu duyệt/.test(txt(a)) && a.getAttribute('href') === '#/quan-ly/nghi-lam-thay'), 'ql: mục Yêu cầu duyệt dẫn thẳng tới Nghỉ & làm thay (thẻ duy nhất được xem)');
+      if (role === 'nv') ok(!$$('a.item').some((a) => /Yêu cầu duyệt/.test(txt(a))), 'nv: không có mục Yêu cầu duyệt');
+      await open();
+      ok(!$('#cd-page') && /không có quyền/i.test(document.body.innerText), `${role}: mở thẳng đường dẫn → báo không có quyền`);
+      ok(calls('app_duyet_cho').length === 0, `${role}: không gọi danh sách việc chờ`);
+    } else if (role === 'qlt') {
+      await until(() => /\d/.test(txt(link()?.querySelector('.badge, .tb-n'))), 80);
+      ok(!!link() && /Yêu cầu duyệt/.test(txt(link())), `qlt: mục menu tên "Yêu cầu duyệt" (thấy: ${txt(link())})`);
+      await open();
+      ok($$('.cd-tile').length === 3 && $$('.cd-tile').map((t) => t.dataset.tile).join() === 'nghi,ghep,kn', `qlt: chỉ 3 ô (${$$('.cd-tile').map((t) => t.dataset.tile).join()})`);
+      ok(!grp('phat') && !grp('fabi') && !grp('qc'), 'qlt: không có nhóm phạt / số sửa / Quán chịu');
+      ok(txt($('h1')) === 'Yêu cầu duyệt', `qlt: tên trang "${txt($('h1'))}"`);
+      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Nghỉ & làm thay', `qlt: mục có 2 thẻ (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
+      ok(fits(), `qlt: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
+    } else {
+      // 1. menu + 8 ô
+      await until(() => txt(link()?.querySelector('.badge, .tb-n')) === '332', 80);
+      ok(!!link() && /Yêu cầu duyệt/.test(txt(link())) && txt(link().querySelector('.badge, .tb-n')) === '332', `1a. menu có mục Yêu cầu duyệt kèm số 332 (thấy: ${txt(link())})`);
+      await open();
+      ok($$('.cd-tile').length === 8 && $$('.cd-tile.zero').length === 4, `1b. 8 ô số đếm, 4 ô bằng 0 mờ (${$$('.cd-tile').length} / ${$$('.cd-tile.zero').length})`);
+      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Nghỉ & làm thay' && $('.hub-tabs a[href^="#/quan-ly/nghi-lam-thay"]') && txt($('h1')) === 'Yêu cầu duyệt',
+        `1f. mục có 2 thẻ: Yêu cầu duyệt và Nghỉ & làm thay (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
+      ok(!$$('.hub-tabs a').some((a) => /Chốt ca|Sổ thu chi/.test(txt(a))), '1g. thẻ của mục Quản lý ca không lẫn sang');
+      ok(tile('nghi') === 40 && tile('phat') === 286 && tile('fabi') === 4 && tile('qc') === 2 && txt($('#cd-total')) === '332', '1c. số từng ô và tổng 332');
+      ok(/Xác nhận đã nhận tiền rút về · Tiền chờ về quá 3 ngày · Ghép ca thừa với ca thiếu · Khiếu nại nghỉ \/ làm thay/.test(txt($('.cd-empty'))), `1d. dòng cuối liệt kê 4 loại đang trống: ${txt($('.cd-empty'))}`);
+      ok(fits(), `1e. không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
+      // 8. bảng theo ca nhúng
+      await until(() => $('#cd-x2 #x2p-list'), 100);
+      ok(!!$('#cd-x2 #x2p-list') && !$('#cd-x2 .x2p-pick') && !$('#cd-x2 #x2p-ok'), '8a. nhóm Nghỉ & làm thay là bảng theo ca nhúng, không ô tích / duyệt hàng loạt');
+      ok($$('#cd-x2 .x2p-top, #cd-x2 .x2p-ph, #cd-x2 .x2p-kieu').every((e) => e.offsetParent === null), '8b. đầu trang / dãy thẻ / nút đổi kiểu của trang cũ đã ẩn');
+      // 2. Xem tất cả
+      ok($$('.cd-row', grp('phat')).length === 3 && txt($('[data-more]', grp('phat'))) === 'Xem tất cả 286 việc', `2a. phạt hiện 3 dòng + nút "${txt($('[data-more]', grp('phat')))}"`);
+      $('[data-more]', grp('phat')).click(); await until(() => $$('.cd-row', grp('phat')).length === 286, 100);
+      ok($$('.cd-row', grp('phat')).length === 286 && fits(), `2b. mở đủ 286 dòng, không tràn (${$$('.cd-row', grp('phat')).length} dòng · ${document.documentElement.scrollWidth}/${innerWidth})`);
+      // 3. duyệt số sửa + bấm trùng
+      { const b = $('.cd-row [data-yes]', grp('fabi')); b.click(); b.click(); b.click();
+        await until(() => tile('fabi') === 3); await sleep(300);
+        ok(calls('app_ds2_fix_decide').length === 1 && calls('app_ds2_fix_decide')[0][2].p_ok === true, `3a. bấm 3 lần chỉ gửi 1 lần Duyệt số sửa (gửi ${calls('app_ds2_fix_decide').length})`);
+        ok(tile('fabi') === 3 && $$('.cd-row', grp('fabi')).length === 3 && txt($('#cd-total')) === '331' && txt(link().querySelector('.badge, .tb-n')) === '331', `3b. dòng mất, ô còn 3, tổng và số ở menu còn 331 (menu: ${txt(link().querySelector('.badge, .tb-n'))})`); }
+      // 4. từ chối: số sửa hỏi lý do; Quán chịu hỏi xác nhận
+      { $('.cd-row [data-no]', grp('fabi')).click(); await until(() => dlg(), 30);
+        dlg().querySelector('button[type=submit]').click(); await sleep(300);
+        ok(!!dlg() && !dlg().querySelector('.cd-err').hidden && calls('app_ds2_fix_decide').length === 1, '4a. Từ chối số sửa: để trống lý do thì không gửi');
+        dlg().querySelector('[name=v]').value = 'số chưa đúng phiếu in'; dlg().querySelector('button[type=submit]').click(); await until(() => tile('fabi') === 2);
+        const c = calls('app_ds2_fix_decide'); ok(c.length === 2 && c[1][2].p_ok === false && c[1][2].p_note === 'số chưa đúng phiếu in' && tile('fabi') === 2, '4b. có lý do → gửi 1 lần Từ chối kèm lý do');
+        const cf = window.confirm; window.confirm = () => false; $('.cd-row [data-no]', grp('qc')).click(); await sleep(400);
+        ok(calls('app_stc_gap_approve').length === 0 && tile('qc') === 2, '4c. Từ chối Quán chịu: không xác nhận thì không gửi');
+        window.confirm = () => true; $('.cd-row [data-no]', grp('qc')).click(); await until(() => tile('qc') === 1);
+        const q = calls('app_stc_gap_approve'); ok(q.length === 1 && q[0][2].p_kind === 'qc' && q[0][2].p_ok === false && tile('qc') === 1, '4d. xác nhận → gửi 1 lần Từ chối Quán chịu');
+        window.confirm = cf; }
+      // 5. người khác đã xử lý trong lúc tab đang mở
+      { const row = $('.cd-row', grp('fabi')), id = row.dataset.id; window.__CD.fail['fabi:' + id] = 'Yêu cầu này đã được xử lý.';
+        $('[data-yes]', row).click(); await until(() => tile('fabi') === 1);
+        ok(/Yêu cầu này đã được xử lý\./.test(txt($('#cd-msg'))) && $('#cd-msg').classList.contains('off') && !$(`.cd-row[data-id="${id}"]`) && tile('fabi') === 1,
+          `5. máy chủ báo đã xử lý → hiện đúng câu đó, gỡ dòng, tải lại số (${txt($('#cd-msg'))} · lớp ${$('#cd-msg').className} · ô ${tile('fabi')} · dòng còn: ${!!$(`.cd-row[data-id="${id}"]`)})`); }
+      // 6. phạt nhiều khoản, một khoản lỗi
+      { const rows = $$('.cd-row', grp('phat')).slice(0, 3), ids = rows.map((r) => r.dataset.id); rows.forEach((r) => { r.querySelector('.cd-pick').checked = true; });
+        window.__CD.keep = { ['phat:' + ids[1]]: 'Không lưu được khoản này.' };
+        $('[data-bulk="phat"]', grp('phat')).click(); await until(() => dlg(), 30);
+        ok(/Phạt 3 khoản đã tích/.test(txt(dlg())) && dlg().querySelector('[name=v]').value === '50000', `6a. hộp hỏi số tiền cho 3 khoản, gợi ý 50000 (${txt(dlg().querySelector('h3'))})`);
+        dlg().querySelector('[name=v]').value = '20000'; dlg().querySelector('button[type=submit]').click(); await until(() => tile('phat') === 284);
+        const p = calls('app_pc_penalty_set');
+        ok(p.length === 3 && p.every((x) => x[2].p_status === 'phat' && x[2].p_amount === 20000), `6b. gửi 3 lần phạt 20000 (gửi ${p.length})`);
+        ok(/Đã phạt 2, lỗi 1: Không lưu được khoản này\./.test(txt($('#cd-msg'))) && tile('phat') === 284 && !!$(`.cd-row[data-id="${ids[1]}"]`) && !$(`.cd-row[data-id="${ids[0]}"]`),
+          `6c. báo "Đã phạt 2, lỗi 1", khoản lỗi còn trong danh sách (${txt($('#cd-msg'))})`);
+        window.__CD.keep = {};
+        $('[data-bulk="bo"]', grp('phat')).click(); await sleep(300);
+        ok(/Chưa tích khoản nào/.test(txt($('#cd-msg'))) && !dlg(), '6d. chưa tích khoản nào thì nhắc, không hỏi gì'); }
+      // 7. nhóm chỉ có nút Xem
+      { window.__CD.treo1 = true; await open();
+        const t = grp('treo'), k = grp('kn');
+        ok(!!t && !!k && !$('[data-yes],[data-no]', t) && !$('[data-yes],[data-no]', k), '7a. nhóm Tiền chờ về và Khiếu nại không có nút quyết');
+        ok($('a.cd-view', t)?.getAttribute('href') === '#/quan-ly/so-thu-chi?cn=1&thang=2026-11' && $('a.cd-view', k)?.getAttribute('href') === '#/quan-ly/nghi-lam-thay?tab=xong&thang=2026-11', '7b. nút Xem dẫn đúng trang gốc');
+        ok($$('.cd-tile.zero').length === 2 && fits(), `7c. còn 2 ô bằng 0, không tràn (${document.documentElement.scrollWidth}/${innerWidth})`); }
+    }
+  } catch (e) { (window.__ERR = window.__ERR || []).push('flow_ccd dừng giữa chừng: ' + (e?.message || e)); bad.push('dừng giữa chừng: ' + (e?.stack || e)); }
+  out.push({ ccd: { ok: good, fail: bad } });
+};
