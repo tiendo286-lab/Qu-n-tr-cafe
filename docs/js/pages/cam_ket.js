@@ -5,8 +5,8 @@ import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy } from '../tien.js';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js';
-import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.11.30.1';
-import { kyView } from '../ky_tay.js?v=2026.11.30.1';
+import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.11.30.2';
+import { kyView } from '../ky_tay.js?v=2026.11.30.2';
 
 export const perm = ['ke_toan', 'quan_ly_nhan_vien'];
 const PHAT = '50.000đ';        // mức phạt anh Tiến chốt 29/11/2026 — web chỉ nhắc, không tự trừ tiền
@@ -76,11 +76,15 @@ export async function render({ params }) {
         .ckq-u { overflow-wrap: anywhere; }
         .ckq-dt { flex: 1 1 100%; } .ckq-dt summary { cursor: pointer; font-size: 13px; color: var(--ink-2); } .ckq-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .ckq-docs .pill { white-space: normal; overflow-wrap: anywhere; }
         .ckq-r [hidden] { display: none !important; }
+        .ckq-note { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; }
         .ckq-fine a { color: inherit; text-decoration: underline; } .ckq-fine { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
         .ckq-ask { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
       </style>
       <div class="page-head"><div><h1>Cam kết</h1>
-        <div class="sub">Theo dõi đọc nội quy và ký cam kết. Nhân viên đọc đủ nội quy rồi ký trên web ở trang Nội quy, hạn 12 ngày từ ngày vào làm (người cũ: hết 11/12/2026; bài đăng mới: 12 ngày từ ngày đăng). Ai quá hạn mà chưa ký hoặc chưa đọc đủ thì hiện ở nút <b>Quá hạn</b> và tự vào mục <b>Quá hạn &amp; phạt</b> (menu Công việc) để Chủ xác nhận phạt 50.000đ hoặc bỏ qua. Ai ký bản giấy thì Kế toán phải tải ảnh bản đã ký lên (nút <b>Thiếu ảnh</b>); ký trên web thì không cần ảnh; trang này tự cập nhật. Ai ký bản giấy thì bấm <b>Đã ký bản giấy</b>, có thể lưu ảnh bản giấy. Hạn 12 ngày từ ngày vào làm.</div></div>
+        <div class="sub">Nhân viên đọc đủ nội quy rồi ký trên web ở trang Nội quy. Trang này tự cập nhật.
+          <ul class="ckq-note"><li><b>Hạn:</b> 12 ngày từ ngày vào làm (người cũ: hết 11/12/2026; bài đăng mới: 12 ngày từ ngày đăng).</li>
+            <li><b>Quá hạn</b> chưa ký hoặc chưa đọc đủ: tự vào mục <b>Quá hạn &amp; phạt</b> để Chủ xác nhận phạt 50.000đ hoặc bỏ qua.</li>
+            <li><b>Ký bản giấy:</b> bấm <b>Đã ký bản giấy</b>, rồi Kế toán tải ảnh bản đã ký (nút <b>Thiếu ảnh</b>). Ký trên web không cần ảnh.</li></ul></div></div>
         <div id="saved-indicator" class="saved" role="status" hidden></div></div>
       <div id="ckq" class="stack" style="max-width:900px;gap:12px">
         <div class="card ckq-sum" id="ckq-sum"><span>Đã đọc đủ nội quy <b>${D.rows.filter(full).length}/${D.rows.length}</b></span><span>Đọc đủ, chờ ký <b>${D.rows.filter((r) => full(r) && !done(r)).length}</b></span>

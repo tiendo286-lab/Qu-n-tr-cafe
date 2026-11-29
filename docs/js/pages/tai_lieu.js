@@ -5,8 +5,8 @@ import { rating } from '../danh_gia.js';
 import { rpc, selAll } from '../sb.js';
 import { dmy, dt } from '../tien.js';
 import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js';
-import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.11.30.1';
-import { kySign, kyView } from '../ky_tay.js?v=2026.11.30.1';
+import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.11.30.2';
+import { kySign, kyView } from '../ky_tay.js?v=2026.11.30.2';
 
 export const DEFAULT_PROCEDURE = 'Quy trình nhân viên order';
 export const procedureOf = (d) => d.procedure_title || DEFAULT_PROCEDURE;
