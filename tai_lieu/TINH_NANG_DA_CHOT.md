@@ -102,6 +102,7 @@ Thay giao diện mục 3 bằng **Theo dõi công việc · Phân công & tự �
 ### Kế toán › Chuyển khoản thực nhận — tài khoản nhận tiền (07/11/2026)
 - Kế toán / Chủ thêm, sửa, ngừng dùng tài khoản ngân hàng nhận tiền cho **từng chi nhánh** (một chi nhánh có thể nhiều tài khoản; mỗi tài khoản thuộc một chi nhánh).
 - Mỗi ca: nhập số dư đầu / cuối / tiền chuyển ra cho **từng tài khoản**; tiền nhận trong ca = tổng các tài khoản. Số dư đầu gợi ý = số dư cuối của cùng tài khoản ở ca trước.
+- **Số dư cuối ca trước đổi → số dư đầu ca sau luôn đổi theo (anh Tiến chốt 29/11/2026, tệp 217):** ca sau đã Hoàn thành đối soát thì web tự mở lại phần Chuyển khoản và bỏ dấu Hoàn thành (quản lý xem rồi bấm Hoàn thành lại); phiếu chênh lệch chuyển khoản còn chờ duyệt của ca đó bị xoá vì số lệch đã đổi. Tháng đã chốt và số dư đầu nhập tay thì không đụng.
 - Tài khoản đã có số dư: không xóa, không đổi số / ngân hàng / chi nhánh (chỉ **Ngừng dùng**) để giữ lịch sử. Bảng CSDL: `bank_accounts`, `bank_account_balances` (tệp `supabase/19_...`).
 
 ---
