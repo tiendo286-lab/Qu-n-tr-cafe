@@ -703,7 +703,13 @@ function gapDialog(D, x) {
   cs?.addEventListener('change', () => { const a = Number(cs.selectedOptions[0]?.dataset.amt || 0); d.querySelector('[name=match_amount]').value = fmt(Math.min(avail, a)); });
   const dsl = d.querySelector('[name=debt]');
   dsl?.addEventListener('change', () => { const a = Number(dsl.selectedOptions[0]?.dataset.amt || 0); d.querySelector('[name=debt_amount]').value = fmt(a); });
-  const run = async (fn, msg) => { try { const m = await fn(); d.close(); after(m || msg); } catch (e) { err(d, e); } };
+  // 29/11 (tệp 208): chặn bấm trùng — đang gửi thì không nhận lần bấm nữa (LHP ca Tối 10/11 từng ghi 3 phiếu Tiền dư cùng một giây)
+  let busy = false;
+  const run = async (fn, msg) => {
+    if (busy) return;
+    busy = true; const sb = d.querySelector('button[type=submit]'); if (sb) sb.disabled = true;
+    try { const m = await fn(); d.close(); after(m || msg); } catch (e) { err(d, e); } finally { busy = false; if (sb) sb.disabled = false; }
+  };
   const need = () => { const r = val(d, 'reason'); if (!r) throw new Error('Ghi lý do.'); return r; };
   const item = g.item;
   d.addEventListener('click', (ev) => {
