@@ -3,7 +3,7 @@
 -- kế toán gõ tay số hoá đơn + số tiền. Nay: khi quản lý bấm Xác nhận xong một lần giao CÓ phiếu xuất, phần thừa (món trong phiếu nhận nhiều hơn
 -- phiếu + món ngoài phiếu) tự tách sang MỘT phiếu nhận "chưa có phiếu xuất" (đã đối soát sẵn, mang theo ảnh) — nằm ở khung "Cần ghép phiếu xuất"
 -- để kế toán ghép phiếu xuất thật của kho; tiền đi vào tổng theo phiếu thật. Phiếu gốc coi phần đã tách là khớp. Phiếu tách thì KHÔNG tách tiếp
--- (thừa nữa → "Chờ hoá đơn bổ sung" như cũ). Mục "Chờ hoá đơn bổ sung" cũ đang treo giữ nguyên. Chạy lại nhiều lần không sao. Cần 208, 209 chạy trước.
+-- (thừa nữa → "Chờ hoá đơn bổ sung" như cũ). Mục "Chờ hoá đơn bổ sung" cũ đang treo giữ nguyên. Chạy lại nhiều lần không sao. Cần 209, 210 chạy trước.
 
 alter table public.delivery_invoices add column if not exists split_from bigint references public.delivery_invoices(id) on delete set null;   -- phiếu gốc của phiếu tách
 alter table public.delivery_lines add column if not exists split_qty numeric;                                                                  -- phần thừa đã tách khỏi dòng này
@@ -76,7 +76,7 @@ begin
     if l.split_qty is not null then continue; end if;   -- phần thừa đã tách
     if l.qty_invoice is null then
       if q > 0 then
-        if i.split_from is null then thua := true;   -- tệp 210: món ngoài phiếu → tách
+        if i.split_from is null then thua := true;   -- tệp 211: món ngoài phiếu → tách
         else   -- phiếu tách: chưa có giá, kế toán ghi số tiền (luật cũ)
           insert into public.delivery_followups(branch_id, invoice_id, line_id, kind, name, unit, qty, price, amount)
           values (i.branch_id, i.id, l.id, 'hd_bs', l.name, l.unit, q, null, null);
@@ -85,7 +85,7 @@ begin
       continue;
     end if;
     if q = l.qty_invoice then continue; end if;
-    if q > l.qty_invoice and i.split_from is null then thua := true; continue; end if;   -- tệp 210: thừa món trong phiếu → tách
+    if q > l.qty_invoice and i.split_from is null then thua := true; continue; end if;   -- tệp 211: thừa món trong phiếu → tách
     insert into public.delivery_followups(branch_id, invoice_id, line_id, kind, name, unit, qty, price, amount)
     values (i.branch_id, i.id, l.id, case when q < l.qty_invoice then 'bu' else 'hd_bs' end, l.name, l.unit, abs(l.qty_invoice - q), l.price,
             round(abs(l.qty_invoice - q) * coalesce(l.price, 0))::bigint);
@@ -101,14 +101,14 @@ begin
   a := public.app__need('doi_soat');
   select * into i from public.delivery_invoices where id = p_id for update;
   if i.id is null or i.recon_at is null then raise exception 'Lần giao này chưa xác nhận đối soát xong.'; end if;
-  if i.split_from is not null then raise exception 'Đây là phiếu tách từ hàng thừa — muốn sửa thì mở lại đối soát phiếu gốc.'; end if;   -- tệp 210
+  if i.split_from is not null then raise exception 'Đây là phiếu tách từ hàng thừa — muốn sửa thì mở lại đối soát phiếu gốc.'; end if;   -- tệp 211
   if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_id) then
-    raise exception 'Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.';   -- tệp 209
+    raise exception 'Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.';   -- tệp 210
   end if;
   if exists (select 1 from public.delivery_followups f where f.invoice_id = p_id and f.status <> 'cho') then
     raise exception 'Kế toán đã xử lý món lệch của lần giao này — kế toán Hoàn tác ở tab Kiểm soát trước rồi mới mở lại.';
   end if;
-  for sp in select * from public.delivery_invoices where split_from = p_id for update loop   -- tệp 210
+  for sp in select * from public.delivery_invoices where split_from = p_id for update loop   -- tệp 211
     if sp.doc_no is not null then raise exception 'Hàng thừa của phiếu này đã được kế toán ghép phiếu xuất % — kế toán Bỏ ghép trước rồi mới mở lại.', sp.doc_no; end if;
     delete from public.delivery_invoices where id = sp.id;   -- chỉ xoá dòng (ảnh dùng chung tệp với phiếu gốc, không xoá tệp)
   end loop;
@@ -169,7 +169,7 @@ begin
          'bu_path', i.bu_path, 'bu_name', i.bu_name, 'bu_at', i.bu_at, 'has_doc', i.deliv_path is not null or i.bu_path is not null,
          'n_extra', case when i.doc_no is null then 0 else (select count(*) from public.delivery_lines l where l.invoice_id = i.id and l.qty_invoice is null and (coalesce(l.qty_checked, l.qty_received, 0) - coalesce(l.split_qty, 0)) > 0) end,
          'n_fu_done', (select count(*) from public.delivery_followups f where f.invoice_id = i.id and f.status <> 'cho'))
-    || jsonb_build_object('split_from', i.split_from, 'split_from_doc', (select o.doc_no from public.delivery_invoices o where o.id = i.split_from),   -- tệp 210
+    || jsonb_build_object('split_from', i.split_from, 'split_from_doc', (select o.doc_no from public.delivery_invoices o where o.id = i.split_from),   -- tệp 211
          'split_to', (select s.id from public.delivery_invoices s where s.split_from = i.id order by s.id limit 1),
          'split_to_doc', (select s.doc_no from public.delivery_invoices s where s.split_from = i.id order by s.id limit 1));   -- bước 106
 end $fn$;
@@ -191,7 +191,7 @@ begin
     select path from public.delivery_invoice_files where invoice_id=p_id
     union all select path from public.delivery_receipt_photos where invoice_id=p_id
     union all select i.deliv_path union all select i.bu_path) x where coalesce(path,'')<>''
-    and not exists (select 1 from public.delivery_receipt_photos o where o.path = x.path and o.invoice_id <> p_id)   -- tệp 210: tệp còn phiếu khác dùng (phiếu tách hàng thừa dùng chung ảnh) thì không xoá
+    and not exists (select 1 from public.delivery_receipt_photos o where o.path = x.path and o.invoice_id <> p_id)   -- tệp 211: tệp còn phiếu khác dùng (phiếu tách hàng thừa dùng chung ảnh) thì không xoá
     and not exists (select 1 from public.delivery_invoices o where o.id <> p_id and (o.deliv_path = x.path or o.bu_path = x.path));
   update public.delivery_lines set split_qty = null, split_to = null where split_to = p_id;   -- xoá phiếu tách: món thừa ở phiếu gốc hiện lại là thừa
   delete from public.delivery_invoices where id=p_id;
@@ -227,8 +227,8 @@ begin
   return jsonb_build_object(
     'bu', (select count(*) from public.delivery_followups where invoice_id = p_id and kind = 'bu' and status = 'cho'),
     'hd_bs', (select count(*) from public.delivery_followups where invoice_id = p_id and kind = 'hd_bs' and status = 'cho'),
-    'tach', (select count(*) from public.delivery_lines where invoice_id = p_id and split_qty is not null),   -- tệp 210
+    'tach', (select count(*) from public.delivery_lines where invoice_id = p_id and split_qty is not null),   -- tệp 211
     'tach_id', (select s.id from public.delivery_invoices s where s.split_from = p_id order by s.id limit 1));
 end $fn$;
 
-insert into public.app_migrations(file) values ('210_hang_hoa_tach_hang_thua.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('211_hang_hoa_tach_hang_thua.sql') on conflict (file) do nothing;

@@ -1,4 +1,4 @@
-// Hàng hoá › Giao bù (tệp máy chủ 209, anh Tiến chốt 29/11/2026).
+// Hàng hoá › Giao bù (tệp máy chủ 210, anh Tiến chốt 29/11/2026).
 // Kho giao thiếu thì giao bù ở chuyến sau, viết tay lên phiếu giấy — phiếu xuất trên web không có dòng đó.
 // Tab này: danh sách KHO CÒN NỢ của cơ sở (xếp theo phiếu gốc) → nhân viên chụp 1 nhóm hàng giao bù → tick món có trong ảnh, ghi số
 // (không quá số còn nợ, mỗi ảnh tối đa 4 món) → lưu. Lần nhận bù gắn vào PHIẾU GỐC; quản lý xác nhận ở trang phiếu gốc (Đối soát).

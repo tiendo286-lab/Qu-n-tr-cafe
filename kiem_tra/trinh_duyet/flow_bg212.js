@@ -1,4 +1,4 @@
-// Tệp 211: kế toán "Bỏ ghép" phiếu xuất ghép nhầm · quản lý "Xoá phiếu nhận nhầm". confirm=1, index.html + test/phone.html. Không dùng dữ liệu thật.
+// Tệp 212: kế toán "Bỏ ghép" phiếu xuất ghép nhầm · quản lý "Xoá phiếu nhận nhầm". confirm=1, index.html + test/phone.html. Không dùng dữ liệu thật.
 //  role=chu (đủ quyền): ghép nhầm → Phiếu xuất › Xem → Bỏ ghép (thiếu lý do bị chặn) → phiếu về Cần ghép, giữ món nhân viên nhận; lịch sử có lý do.
 //                        Phiếu nhận nhầm → trang phiếu ở Đối soát → Xoá phiếu nhận nhầm (thiếu lý do bị chặn) → phiếu mất.
 //  role=nv: không có nút xoá, gọi thẳng hàm bị chặn.
@@ -66,5 +66,5 @@ export default async ({ sleep, out }) => {
       check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, 'Trang phiếu không tràn ngang');
     }
   } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
-  out.push({ route: 'bg211', title: seen.join(' · '), errs: fails });
+  out.push({ route: 'bg212', title: seen.join(' · '), errs: fails });
 };

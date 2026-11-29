@@ -3,7 +3,7 @@
 -- Trước đây nhân viên chỉ ghi được thành "món ngoài phiếu" (web coi là hàng thừa, tính thêm tiền) còn món "Chờ giao bù" treo mãi.
 -- Nay: tab Giao bù — nhân viên chụp ảnh, tick món kho còn nợ, ghi số; lần nhận bù GẮN VÀO PHIẾU GỐC; quản lý xác nhận trên phiếu gốc
 -- (không mở lại phần đã đối soát); đủ số thì món nợ tự đóng. KHÔNG đổi tiền phải trả kho (hoá đơn gốc giữ nguyên, hàng bù không tính tiền).
--- Chạy lại nhiều lần không sao. Cần tệp 208 (lịch sử) chạy trước.
+-- Chạy lại nhiều lần không sao. Cần tệp 209 (lịch sử) chạy trước.
 
 alter table public.delivery_followups add column if not exists resolved_how text;   -- 'nhan_bu' = đóng bằng nhận hàng giao bù
 
@@ -236,7 +236,7 @@ begin
   select * into i from public.delivery_invoices where id = p_id for update;
   if i.id is null or i.recon_at is null then raise exception 'Lần giao này chưa xác nhận đối soát xong.'; end if;
   if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_id) then
-    raise exception 'Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.';   -- tệp 209
+    raise exception 'Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.';   -- tệp 210
   end if;
   if exists (select 1 from public.delivery_followups f where f.invoice_id = p_id and f.status <> 'cho') then
     raise exception 'Kế toán đã xử lý món lệch của lần giao này — kế toán Hoàn tác ở tab Kiểm soát trước rồi mới mở lại.';
@@ -257,7 +257,7 @@ begin
   if f.status <> 'cho' then raise exception 'Mục này đã xử lý rồi.'; end if;
   if f.kind = 'bu' then
     if exists (select 1 from public.delivery_bu_items x where x.followup_id = f.id) then
-      raise exception 'Món này đã có lần nhận hàng giao bù — quản lý xác nhận ở phiếu gốc (hoặc xoá lần nhận bù) trước.';   -- tệp 209
+      raise exception 'Món này đã có lần nhận hàng giao bù — quản lý xác nhận ở phiếu gốc (hoặc xoá lần nhận bù) trước.';   -- tệp 210
     end if;
     select * into l from public.delivery_lines where id = p_line for update;
     select * into i from public.delivery_invoices where id = l.invoice_id;
@@ -286,7 +286,7 @@ begin
   if f.id is null or f.status <> 'cho' then raise exception 'Mục này đã xử lý rồi.'; end if;
   if trim(coalesce(p_reason, '')) = '' then raise exception 'Ghi lý do huỷ.'; end if;
   if exists (select 1 from public.delivery_bu_items x where x.followup_id = f.id) then
-    raise exception 'Món này đã có lần nhận hàng giao bù — quản lý xác nhận ở phiếu gốc (hoặc xoá lần nhận bù) trước.';   -- tệp 209
+    raise exception 'Món này đã có lần nhận hàng giao bù — quản lý xác nhận ở phiếu gốc (hoặc xoá lần nhận bù) trước.';   -- tệp 210
   end if;
   update public.delivery_followups set status = 'huy', note = trim(p_reason), resolved_at = public.vn_now_text(), resolved_by = a.id where id = p_id;
   perform public.app_log('hang_hoa_kiem_soat', 'huy id=' || p_id);
@@ -300,7 +300,7 @@ begin
   select * into f from public.delivery_followups where id = p_id for update;
   if f.id is null or f.status = 'cho' then return; end if;
   if coalesce(f.resolved_how, '') = 'nhan_bu' then
-    raise exception 'Món này đóng bằng nhận hàng giao bù — quản lý bấm Bỏ ở phần giao bù của phiếu gốc để mở lại.';   -- tệp 209
+    raise exception 'Món này đóng bằng nhận hàng giao bù — quản lý bấm Bỏ ở phần giao bù của phiếu gốc để mở lại.';   -- tệp 210
   end if;
   if f.resolved_month is not null and public.app__fin_locked(f.branch_id, f.resolved_month || '-01') then raise exception 'Tháng này đã chốt.'; end if;
   update public.delivery_lines set bu_followup_id = null where bu_followup_id = f.id;
@@ -320,7 +320,7 @@ language sql stable security definer set search_path = public as $$
     'received_date', public.app__nh_loc_date(d, 'nhan'), 'recon_date', coalesce(left(d.recon_at, 10), left(f.created_at, 10)),
     'extra', (select l.qty_invoice is null from public.delivery_lines l where l.id = f.line_id),
     'days', (public.app__nh_today()::date - left(f.created_at, 10)::date))
-    || jsonb_build_object('how', f.resolved_how, 'bu_got', public.app__gh_bu_got(f.id),   -- tệp 209
+    || jsonb_build_object('how', f.resolved_how, 'bu_got', public.app__gh_bu_got(f.id),   -- tệp 210
          'bu_wait', (select count(*) from public.delivery_bu_items x where x.followup_id = f.id and x.checked_at is null),
          'bu_at', (select max(x.received_at) from public.delivery_bu_items x where x.followup_id = f.id),
          'bu_by', (select public.app__acc_name(x.received_by) from public.delivery_bu_items x where x.followup_id = f.id order by x.id desc limit 1))
@@ -355,4 +355,4 @@ revoke all on function public.app_gh_bu_inbox(bigint), public.app_gh_bu_receive(
 grant execute on function public.app_gh_bu_inbox(bigint), public.app_gh_bu_receive(bigint, text, jsonb), public.app_gh_bu_del(bigint),
   public.app_gh_bu_check(bigint, numeric, text), public.app_gh_bu_uncheck(bigint), public.app_gh_bu_of(bigint), public.app_gh_bu_pending() to authenticated;
 
-insert into public.app_migrations(file) values ('209_hang_hoa_giao_bu.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('210_hang_hoa_giao_bu.sql') on conflict (file) do nothing;

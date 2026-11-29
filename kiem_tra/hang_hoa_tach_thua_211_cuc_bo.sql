@@ -1,17 +1,17 @@
--- Bài thử cho supabase/210_hang_hoa_tach_hang_thua.sql (anh Tiến chốt 29/11/2026): hàng thừa tự tách thành phiếu nhận chưa có phiếu xuất.
--- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 208, 209, 210):
---   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_tach_thua_210_cuc_bo.sql
+-- Bài thử cho supabase/211_hang_hoa_tach_hang_thua.sql (anh Tiến chốt 29/11/2026): hàng thừa tự tách thành phiếu nhận chưa có phiếu xuất.
+-- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 209, 210, 211):
+--   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_tach_thua_211_cuc_bo.sql
 do $$
 declare chu public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today(); msg text; mo text := left(public.app__nh_today(), 7);
   inv bigint; l1 bigint; l2 bigint; l3 bigint; ex bigint; sp bigint; sp2 bigint; m0 bigint; r jsonb; j jsonb; js jsonb; paths jsonb; n int; kinds text;
 begin
   select * into chu from public.accounts where login_name = 'chu';
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXT210', 'ship_at', t || ' 08:15', 'total', 100000, 'lines', jsonb_build_array(
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXT211', 'ship_at', t || ' 08:15', 'total', 100000, 'lines', jsonb_build_array(
     jsonb_build_object('code', 'T1', 'name', 'Cam thử', 'unit', 'Kg', 'qty', 5, 'price', 10000, 'amount', 50000),
     jsonb_build_object('code', 'T2', 'name', 'Sữa thử', 'unit', 'Hộp', 'qty', 2, 'price', 10000, 'amount', 20000),
     jsonb_build_object('code', 'T3', 'name', 'Trà thử', 'unit', 'Gói', 'qty', 3, 'price', 10000, 'amount', 30000))));
-  select id into inv from public.delivery_invoices where doc_no = 'PXT210';
+  select id into inv from public.delivery_invoices where doc_no = 'PXT211';
   select id into l1 from public.delivery_lines where invoice_id = inv and name = 'Cam thử';
   select id into l2 from public.delivery_lines where invoice_id = inv and name = 'Sữa thử';
   select id into l3 from public.delivery_lines where invoice_id = inv and name = 'Trà thử';
@@ -39,7 +39,7 @@ begin
   -- 4. phiếu gốc: chỉ còn 1 món lệch (Sữa thiếu), không còn "ngoài phiếu"; có liên kết hai chiều
   j := public.app__nh_json((select d from public.delivery_invoices d where d.id = inv), true);
   js := public.app__nh_json((select d from public.delivery_invoices d where d.id = sp), true);
-  if (j ->> 'n_mismatch')::int = 1 and (j ->> 'n_extra')::int = 0 and (j ->> 'split_to')::bigint = sp and js ->> 'split_from_doc' = 'PXT210'
+  if (j ->> 'n_mismatch')::int = 1 and (j ->> 'n_extra')::int = 0 and (j ->> 'split_to')::bigint = sp and js ->> 'split_from_doc' = 'PXT211'
      and (select (x ->> 'split_qty')::numeric from jsonb_array_elements(j -> 'lines') x where (x ->> 'id')::bigint = l1) = 1 then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗4 json n_mis=' || (j ->> 'n_mismatch') || ' n_extra=' || (j ->> 'n_extra'); end if;
   -- 5. tách xong tiền phải trả kho chưa đổi (phiếu tách chưa có phiếu xuất)
   if public.app__nh_month_total(1, mo) = m0 then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗5 tiền đổi'; end if;
@@ -59,7 +59,7 @@ begin
   perform public.app__nh_followups(inv);   -- gọi lại lần nữa: không tách thêm
   if (select count(*) from public.delivery_lines where invoice_id = sp) = 2 and (select count(*) from public.delivery_invoices where split_from = inv) = 1 then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗8c tách trùng'; end if;
   -- 9. kế toán ghép phiếu xuất của kho vào phiếu tách: tiền tăng đúng tổng phiếu; phiếu kho ghi Cam 0,5 (nhận 1) → phiếu tách thừa: "chờ hoá đơn bổ sung", KHÔNG tách tiếp
-  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXT210B', 'ship_at', t || ' 15:00', 'total', 25000, 'merge_id', sp, 'lines', jsonb_build_array(
+  perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'PXT211B', 'ship_at', t || ' 15:00', 'total', 25000, 'merge_id', sp, 'lines', jsonb_build_array(
     jsonb_build_object('code', 'T1', 'name', 'Cam thử', 'unit', 'Kg', 'qty', 0.5, 'price', 10000, 'amount', 5000),
     jsonb_build_object('code', 'D1', 'name', 'Món dư thử', 'unit', 'Hộp', 'qty', 2, 'price', 10000, 'amount', 20000))));
   if public.app__nh_month_total(1, mo) = m0 + 25000 then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗9 tiền sau ghép ' || (public.app__nh_month_total(1, mo) - m0); end if;

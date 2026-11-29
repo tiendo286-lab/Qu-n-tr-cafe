@@ -3,7 +3,7 @@
 --    Nay kế toán bấm "Bỏ ghép" (bắt buộc lý do): phiếu quay về "chưa có phiếu xuất", món + số + ảnh nhân viên đã nhận giữ nguyên.
 --  * Nhân viên tạo nhầm phiếu "nhận hàng chưa có phiếu xuất": trước đây chỉ Chủ xoá được. Nay quản lý (quyền đối soát) xoá được, bắt buộc lý do,
 --    CHỈ với phiếu chưa ghép và không phải phiếu tách từ hàng thừa. Đây là mở thêm quyền xoá — anh Tiến đồng ý rõ 29/11.
--- Chạy lại nhiều lần không sao. Cần 208, 209, 210 chạy trước.
+-- Chạy lại nhiều lần không sao. Cần 209, 210, 211 chạy trước.
 
 create or replace function public.app_gh_unmatch(p_id bigint, p_reason text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -70,4 +70,4 @@ end $$;
 revoke all on function public.app_gh_unmatch(bigint, text), public.app_gh_receipt_delete(bigint, text) from public, anon;
 grant execute on function public.app_gh_unmatch(bigint, text), public.app_gh_receipt_delete(bigint, text) to authenticated;
 
-insert into public.app_migrations(file) values ('211_hang_hoa_bo_ghep_xoa.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('212_hang_hoa_bo_ghep_xoa.sql') on conflict (file) do nothing;
