@@ -34,7 +34,7 @@ begin
   paths := public.app_gh_unmatch(r1, 'ghép nhầm phiếu của ĐK');
   select kind || '/' || state || '/' || coalesce(doc_no, '∅') || '/' || coalesce(total::text, '∅') || '/' || coalesce(matched_at, '∅') into st from public.delivery_invoices where id = r1;
   if st = 'khong_hd/cho_hoa_don/∅/∅/∅' and paths ? ('hd' || r1 || '/px.xlsx')
-     and (select string_agg(name || '=' || trim(to_char(qty_received, 'FM990.###')) || '/' || coalesce(qty_invoice::text, '∅'), ',' order by name) from public.delivery_lines where invoice_id = r1) = 'Ly thử=2/∅,Đá thử=3/∅'
+     and (select string_agg(name || '=' || trim(to_char(qty_received, 'FM990.###')) || '/' || coalesce(qty_invoice::text, '∅'), ',' order by name collate "C") from public.delivery_lines where invoice_id = r1) = 'Ly thử=2/∅,Đá thử=3/∅'   -- collate "C": máy chủ thật xếp chữ Đ khác máy cục bộ
      and (select count(*) from public.delivery_photo_lines pl join public.delivery_receipt_photos p on p.id = pl.photo_id where p.invoice_id = r1) = 2
      and not exists (select 1 from public.delivery_followups where invoice_id = r1)
      and public.app__nh_month_total(1, mo) = m0 then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗3 sau bỏ ghép: ' || st || ' ' || paths::text; end if;
