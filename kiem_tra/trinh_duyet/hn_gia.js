@@ -27,7 +27,7 @@ export function makeHn(T, me) {
         order: emp && ord !== '0' ? { week_id: 99, start_date: '2026-11-23', close_at: '2026-11-19T22:00', close_text: '22:00 Thứ Năm 19/11', submitted: ord === 'sent' } : null,
         rules: unread.length ? { total: pub().length, read: pub().length - unread.length, due: unread.map((d) => add12(d.published_at)).sort()[0], first_unread: unread[0].id } : null,
         commit: emp && commitOf(emp) !== 'da_ky_nop' ? { status: commitOf(emp), due: commitDue(meE) } : null,
-        follow: owner ? { rules: pub().map((d) => ({ doc_id: d.id, title: d.published_title || d.title, version: d.published_version, due: add12(d.published_at),
+        follow: owner ? { photo: active().filter((e) => ckRow(e.id).status === 'da_ky_nop' && ckRow(e.id).via !== 'web' && !ckRow(e.id).photo_path).length, rules: pub().map((d) => ({ doc_id: d.id, title: d.published_title || d.title, version: d.published_version, due: add12(d.published_at),
           unread: active().filter((e) => !isRead(d, e.id)).length })).filter((x) => x.unread),
         commit: { pending: pending.length, overdue: 0, due: pending.map(commitDue).sort()[0] || null } } : null };
     },

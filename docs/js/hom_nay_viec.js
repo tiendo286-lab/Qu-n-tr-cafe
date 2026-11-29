@@ -126,6 +126,11 @@ export function collectWork({ now, pc, training, ka, todo, today, more }, helper
     add({ key: 'ckf', title: 'Theo dõi cam kết', sub: `${fc.pending} nhân viên chưa ký${Number(fc.overdue) ? ` · ${fc.overdue} quá hạn` : ''}`,
       due: end(fc.due), link: '/cam-ket', cat: 'ns', tag: 'Cam kết' });
   }
+  // tệp 218: người ký giấy chưa có ảnh bản đã ký → việc của Kế toán
+  if (Number(today?.follow?.photo) > 0) {
+    add({ key: 'cka', title: 'Tải ảnh bản cam kết đã ký', sub: `${today.follow.photo} người ký giấy chưa có ảnh · ký trên web không cần`,
+      due: null, link: '/cam-ket?loc=thieu_anh', cat: 'ns', tag: 'Cam kết' });
+  }
   for (const x of todo || []) {
     if (x.key === 'cong_viec_cua_toi' || !(Number(x.n) > 0)) continue;
     add({ key: 'todo:' + x.key, title: x.label, sub: `${x.n} hồ sơ`, due: null, link: x.link, ...todoCat(x.key) });
