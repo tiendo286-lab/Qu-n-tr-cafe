@@ -27,11 +27,17 @@ export default async ({ sleep, out }) => {
   };
   try {
     await wait('#root .page-head, #root h1, #root .appbar, #root .m-foot', 600); await sleep(2500);
-    const { rpc } = await import('../js/sb.js');
+    const { rpc, sb } = await import('../js/sb.js');
     for (const m of ['../js/nhap_hang.js', '../js/chot_ca_moi.js', '../js/pages/phieu_ca.js']) await Promise.race([import(m).catch(() => 0), sleep(4000)]);
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const ov = await rpc('app_ca_overview', { p_date: day });
     const id = await rpc('app_ca_open', { p_branch: ov[0].branch_id, p_date: day, p_shift: ov[0].shift });
+    // giờ gợi ý theo lịch tuần của từng người (bước 74, chuyển từ flow_fix74 sang 29/11): người đầu có lịch riêng 07:15–11:45
+    // ca thử chưa có ai theo lịch → gắn 1 nhân viên GIẢ theo lịch, chưa có giờ (hook tạo nhân viên giả ở một phiếu không dùng)
+    const gia = await rpc('app__test_ca_staff', { p_id: 999999, p_n: 1 });
+    await sb.from('shift_report_staff').insert([{ report_id: id, employee_id: gia[0], source: 'lich', role: '', worked: 1 }]);
+    const lich = ((await rpc('app_ca_get', { p_id: id })).staff || []).filter((x) => x.source === 'lich');
+    if (lich.length) await sb.from('sched_fx').insert([{ employee_id: lich[0].employee_id, shift: 'FULL TIME', start: '07:15', end: '11:45' }]);
     location.hash = '#/__tam'; await sleep(200); location.hash = '#/ca/phieu?id=' + id; await wait('.cm-col'); await sleep(800);
     $$('dialog[open]').forEach((d) => d.close());
     ok(!!$('#cm-claim'), '1. mở phiếu ca chưa ai chốt: có nút "Tôi chốt ca này"');
@@ -39,6 +45,8 @@ export default async ({ sleep, out }) => {
     // ---- bước 1 Nhân viên
     const labels = $$('.sc-steps button').map((b) => b.innerText.replace(/\s+/g, ' ').replace(/^\d+\s*/, '').trim().toLowerCase());
     ok(labels.join('|') === 'nhân viên|bàn giao|tiền|kiểm tra' && stepNow() === 0, `2. thanh 4 bước Nhân viên · Bàn giao · Tiền · Kiểm tra, đang ở bước 1 (${labels.join(' · ')} / bước ${stepNow() + 1})`);
+    const gio = $$('.cm-person').slice(0, 1).map((p) => [...p.querySelectorAll('input[type=time]')].map((i) => i.value).join('–'))[0] || 'không có người';
+    ok(lich.length > 0 && gio === '07:15–11:45', `2b. giờ gợi ý theo lịch tuần của người đó: lịch riêng 07:15–11:45 → ô giờ điền sẵn đúng vậy (${lich.length} người theo lịch · ${gio})`);
     await people('06:45', '12:45');
     const t0 = $('[data-t]'); const keep = t0.value; setv(t0, ''); await next();
     ok(/Nhập giờ đến và giờ về/.test(err()) && stepNow() === 0, `3. thiếu giờ của một người → chặn, vẫn ở bước 1 (${err().slice(0, 70)})`);
