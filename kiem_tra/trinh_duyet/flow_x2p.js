@@ -59,12 +59,15 @@ export default async ({ sleep, out }) => {
         ok(c1.classList.contains('bad') && /Chưa chọn lý do/.test(c1.querySelector('.x2p-err').textContent), 'Chưa bấm nút lý do nào mà Lưu: báo đỏ'); }
       // 29/11 (phần 2): sửa nhân sự của ca ngay trên bảng — thêm người, đổi nghỉ thành có làm, bỏ người; lý do bắt buộc
       {
-        // Ca nào đọc được bản đối soát thì sửa được; ca đang chờ kế toán thì bảng phải chặn (không lấy tạm phiếu gốc)
+        // Ca đọc được bản đối soát thì sửa được; ca đang chờ kế toán (30/11) cũng sửa được — đọc phần nhân sự bằng app_ca_recon_work, không lấy tạm phiếu gốc
         const cand = [ids[2], ids[1], ids[0], id4].filter(Boolean); const okIds = [], badIds = [];
         for (const c of cand) { try { await rpc('app_ca_recon', { p_id: c }); okIds.push(c); } catch (e) { badIds.push(c); } }
         const dlg = () => document.querySelector('dialog[open]');
         if (badIds.length) { const cb = $(`.x2p-ca[data-id="${badIds[0]}"]`).closest('.x2p-col'); cb.querySelector('[data-stadd]').click(); await sleep(900);
-          ok(!dlg() && /Chưa sửa được nhân sự/.test(txt('#x2p-msg')), `Ca chưa đọc được bản đối soát: bảng chặn sửa nhân sự — ${txt('#x2p-msg').slice(0, 120)}`); }
+          // 30/11 (anh Tiến: "toàn bộ nhân viên"): ca chờ kế toán → bảng đọc phần nhân sự của bản đối soát (app_ca_recon_work, tệp 206) và cho sửa
+          const rw = window.__LOG.filter((x) => x[0] === 'rpc' && x[1] === 'app_ca_recon_work' && x[2].p_id === badIds[0]).length;
+          ok(!!dlg() && rw > 0, `Ca chờ kế toán: bảng vẫn mở hộp sửa nhân sự, đọc người làm từ bản đối soát (đọc ${rw} lần)${dlg() ? '' : ' — ' + txt('#x2p-msg').slice(0, 120)}`);
+          dlg()?.querySelector('[data-x]')?.click(); await sleep(300); }
         window.__KT_XONG = true;   // từ đây coi như kế toán đã xong → đọc được bản đối soát (giả lập fb_gia.js)
         if (!okIds.length) { try { await rpc('app_ca_recon', { p_id: cand[0] }); okIds.push(cand[0]); } catch (e) { r.push('LỖI vẫn không đọc được bản đối soát: ' + e.message); } }
         const idS = okIds[0] || cand[0], cS = () => $(`.x2p-ca[data-id="${idS}"]`), colS = () => cS()?.closest('.x2p-col');
