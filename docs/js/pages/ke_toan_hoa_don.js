@@ -5,6 +5,7 @@ import { rpc, sb } from '../sb.js';
 import { compressImage, dmy, dt, fmt } from '../tien.js';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js';
 import { DOW } from './ke_toan_ck.js';
+import { historyBox, wireHistory } from '../hang_lich_su.js';
 import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js';
 
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
@@ -165,8 +166,9 @@ export async function render({ params, can }) {
       ${d.bu_path ? html`<a class="hd-file" target="_blank" rel="noopener" data-path="${d.bu_path}">📎 Hoá đơn bù: ${d.bu_name || 'tệp'}</a>` : ''}
       ${(d.files || []).map((f) => html`<a class="hd-file" target="_blank" rel="noopener" data-path="${f.path}">📊 File gốc: ${f.name}</a>`)}
       ${d.receive_note ? html`<div class="st-meta">Ghi chú nhận hàng: ${d.receive_note}</div>` : ''}
+      ${historyBox(d.id)}
       <div class="toolbar" style="gap:6px;flex-wrap:wrap">${d.state !== 'dang_chuyen' ? html`<a class="btn sm secondary" href="#/hang-hoa/doi-soat?${can('doi_soat') && !d.recon_at ? 'ds' : 'xem'}=${d.id}">Mở Đối soát ›</a>` : ''}<a class="btn sm secondary" href="#/hang-hoa/kiem-soat?cn=${d.branch_id}">Kiểm soát ›</a><button type="button" class="btn sm secondary" data-x>Đóng</button></div></div>`);
-    signLinks(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close()); $$('a[href^="#"]', dl).forEach((a) => a.addEventListener('click', () => dl.close()));
+    signLinks(dl); wireHistory(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close()); $$('a[href^="#"]', dl).forEach((a) => a.addEventListener('click', () => dl.close()));
   }
 
   // ---- tải nhiều file 1 lần: bảng xem trước → Lưu tất cả

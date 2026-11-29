@@ -10,6 +10,7 @@ import { dmy } from '../tien.js';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js';
 import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js';
 import { KINDS, LOC_CSS, coverRange, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js';
+import { historyBox, wireHistory } from '../hang_lich_su.js';
 const MAX_PER_PHOTO = 4;   // bước 132: mỗi ảnh nhận hàng tối đa 4 món (máy chủ cũng chặn)
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
@@ -431,7 +432,8 @@ async function reconPage(id, editable0, can) {
   d = await find();
   if (!d) return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Đối soát hàng</h1></div><div class="alert warn">Không tìm thấy lần giao này. <a href="${DS}">‹ Về Đối soát hàng</a></div></div>` };
   let editable = editable0;
-  return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap gh-wide" id="gh-ds"></div>`, mount() { draw(); } };
+  const canHis = can('doi_soat') || can('ke_toan');   // tệp 207: khung Lịch sử phiếu — chỉ quản lý / kế toán
+  return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap gh-wide" id="gh-ds"></div>${canHis ? html`<div class="gh-wrap gh-wide" style="margin-top:10px">${historyBox(id)}</div>` : ''}`, mount() { draw(); wireHistory(); } };
 
   function draw() {
     const box = $('#gh-ds'); if (!box) return;

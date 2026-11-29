@@ -86,8 +86,47 @@ export function makeNh(T, me) {
   };
   const started = (id) => T.delivery_receipt_photos.some((p) => p.invoice_id === id) || (() => { const i = T.delivery_invoices.find((x) => x.id === id); return !!(i && (i.deliv_path || i.deliv_note)); })()
     || T.delivery_lines.some((l) => l.invoice_id === id && (l.qty_invoice == null || l.qty_received != null));
+  // tệp 207: lịch sử phiếu. Máy chủ ghi bằng trigger; giả lập chụp bảng trước / sau mỗi lần gọi hàm rồi so, cùng luật với trigger.
+  T.delivery_events = T.delivery_events || [];
+  const ev = (inv, kind, data = {}) => { if (T.delivery_invoices.some((i) => i.id === inv)) T.delivery_events.push({ id: T.delivery_events.length + 1, invoice_id: inv, at: now(), account_id: me.account_id, kind, data }); };
+  const snap = () => Object.fromEntries(['delivery_invoices', 'delivery_lines', 'delivery_receipt_photos', 'delivery_followups'].map((t) => [t, new Map(T[t].map((x) => [x.id, { ...x }]))]));
+  const diffEv = (S) => {
+    for (const n of T.delivery_invoices) { const o = S.delivery_invoices.get(n.id);
+      if (!o) { ev(n.id, 'tao', { loai: n.kind, doc_no: n.doc_no || null }); continue; }
+      if (!o.doc_no && n.doc_no) ev(n.id, 'ghep', { doc_no: n.doc_no }); else if (o.doc_no && !n.doc_no) ev(n.id, 'bo_ghep', { doc_no: o.doc_no }); else if ((o.doc_no || null) !== (n.doc_no || null)) ev(n.id, 'tai_lai', { cu: o.doc_no, moi: n.doc_no });
+      if (o.state === 'dang_chuyen' && n.state !== 'dang_chuyen') ev(n.id, 'nhan');
+      else if (o.state === 'da_nhan' && n.state === 'da_nhan' && ((o.received_at || null) !== (n.received_at || null) || (o.receive_note || null) !== (n.receive_note || null))) ev(n.id, 'gui_lai');
+      if ((o.deliv_path || null) !== (n.deliv_path || null) || (o.deliv_note || null) !== (n.deliv_note || null)) ev(n.id, 'hd_giao', { co_anh: !!n.deliv_path, note: n.deliv_note || null });
+      if ((o.bu_path || null) !== (n.bu_path || null)) ev(n.id, 'hd_bu', { name: n.bu_name || null });
+      if (!o.recon_at && n.recon_at) ev(n.id, 'ds_xong'); else if (o.recon_at && !n.recon_at) ev(n.id, 'ds_mo_lai');
+    }
+    const cur = new Map(T.delivery_lines.map((l) => [l.id, l]));
+    for (const [id, o] of S.delivery_lines) if (!cur.has(id) && o.qty_invoice == null) ev(o.invoice_id, 'xoa_mon', { name: o.name, unit: o.unit, sl: o.qty_received });
+    for (const n of T.delivery_lines) { const o = S.delivery_lines.get(n.id);
+      if (!o) { if (n.qty_invoice == null) ev(n.invoice_id, 'them_mon', { name: n.name, unit: n.unit, sl: n.qty_received }); continue; }
+      if (!eq(o.qty_received, n.qty_received)) {
+        if (o.qty_received != null) ev(n.invoice_id, 'sl', { name: n.name, unit: n.unit, cu: o.qty_received, moi: n.qty_received });
+        else if (n.qty_invoice != null && !eq(n.qty_received, n.qty_invoice)) ev(n.invoice_id, 'nhan_lech', { name: n.name, unit: n.unit, phieu: n.qty_invoice, nhan: n.qty_received });
+      }
+      if (!o.checked_at && n.checked_at) ev(n.invoice_id, 'soat', { name: n.name, unit: n.unit, nv: n.qty_received, ql: n.qty_checked, note: n.check_note || null });
+      else if (o.checked_at && !n.checked_at) ev(n.invoice_id, 'bo_soat', { name: n.name });
+      else if (n.checked_at && !eq(o.qty_checked, n.qty_checked)) ev(n.invoice_id, 'soat', { name: n.name, unit: n.unit, nv: n.qty_received, ql: n.qty_checked, note: n.check_note || null });
+    }
+    const curP = new Set(T.delivery_receipt_photos.map((p) => p.id));
+    for (const [id, o] of S.delivery_receipt_photos) if (!curP.has(id)) ev(o.invoice_id, 'xoa_anh');
+    for (const n of T.delivery_receipt_photos) if (!S.delivery_receipt_photos.has(n.id)) ev(n.invoice_id, 'them_anh');
+    for (const n of T.delivery_followups) { const o = S.delivery_followups.get(n.id);
+      if (!o) { ev(n.invoice_id, 'fu_tao', { loai: n.kind, name: n.name, unit: n.unit, sl: n.qty }); continue; }
+      if (o.status !== n.status) ev(n.invoice_id, n.status === 'xong' ? 'fu_xong' : n.status === 'huy' ? 'fu_huy' : 'fu_hoan_tac', { loai: n.kind, name: n.name, ref: n.resolved_ref || null, tien: n.resolved_amount ?? null, note: n.note || null });
+    }
+    T.delivery_events = T.delivery_events.filter((e) => T.delivery_invoices.some((i) => i.id === e.invoice_id));
+  };
+  const withEvents = (api) => { for (const k of Object.keys(api)) { const fn = api[k]; if (typeof fn !== 'function' || k === 'app_gh_history') continue;
+    api[k] = (...a) => { const S = snap(); const r = fn(...a); diffEv(S); return r; }; } return api; };
   const addLine = (inv, x, k, extra = {}) => { const id = nid('delivery_lines'); T.delivery_lines.push({ id, invoice_id: inv, sort: k, code: x.code || null, name: x.name, unit: x.unit || null, qty_invoice: null, price: null, amount: null, qty_received: null, qty_checked: null, ...extra }); return id; };
-  return {
+  return withEvents({
+    app_gh_history({ p_id }) { if (!can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
+      return T.delivery_events.filter((e) => e.invoice_id === p_id).map((e) => ({ at: e.at, by: name(e.account_id), kind: e.kind, data: e.data })); },
     app_nh_kho_map: () => Object.fromEntries(T.nh_kho_map.map((m) => [m.kho_code, m.branch_id])),
     app_nh_create({ p }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
@@ -292,5 +331,5 @@ export function makeNh(T, me) {
       Object.assign(f, { status: 'cho', resolved_invoice_id: null, resolved_line_id: null, resolved_ref: null, resolved_amount: null, resolved_month: null, resolved_at: null, resolved_by: null });
     },
     app_ext_kho: ({ p_month }) => ({ total: T.delivery_invoices.filter((i) => i.doc_no && i.work_date.startsWith(p_month)).reduce((s, i) => s + (i.total || 0), 0), paid: 0, by_branch: [] }),
-  };
+  });
 }
