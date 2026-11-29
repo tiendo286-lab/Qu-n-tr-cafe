@@ -59,7 +59,12 @@ const STYLE = html`<style>
   .x2p-pp.r { background: #fee2e2; color: #b91c1c; font-weight: 600; }
   .x2p-pp .st-meta { color: inherit; opacity: .85; }
   .x2p-pp.mv { outline: 2px dashed #f59e0b; }
-  .x2p-col.done .x2p-pp { background: #dcfce7; color: #166534; font-weight: 400; }
+  /* 30/11 (anh Tiến): màu theo người — đi làm xanh · được x2 xanh đậm · nghỉ đỏ · cần xử lý vàng */
+  .x2p-pp.c-lam { background: #dcfce7; color: #166534; font-weight: 400; }
+  .x2p-pp.c-x2 { background: #166534; color: #fff; font-weight: 600; }
+  .x2p-pp.c-nghi { background: #fee2e2; color: #b91c1c; font-weight: 600; }
+  .x2p-pp.c-xl { background: #fef3c7; color: #78350f; font-weight: 600; }
+  .x2p-pp.c-x2 .x2p-ed { color: #fff; }
   .x2p-col h3 .pill { font-size: 12px; }
   .x2p-ic { width: 14px; text-align: center; font-weight: 700; }
   .x2p-gnav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -200,7 +205,7 @@ export async function render({ params, embed }) {
     if (!r.C || r.C.error) return html`<div class="cv-row x2p-ca" data-id="${r.id}"><span></span><div class="x2p-body"><div class="x2p-t">${caTitle(r)}</div><div class="x2p-err">Không đọc được ca: ${r.C?.error || ''}</div></div></div>`;
     const C = r.C, ed = editable(r);
     const pill = tab === 'xong' ? html`<span class="pill ok">${String(C.ok_note || '').startsWith('Đổi ca') ? 'Đổi ca — không cần duyệt' : 'Đã duyệt'}</span>${r.complaint ? html` <span class="pill off">Có khiếu nại</span>` : ''}`
-      : C.state === 'lech' ? html`<span class="pill off">Nhân sự đã đổi — phân loại lại</span>` : C.state === 'cho_duyet' ? html`<span class="pill warn">Chờ duyệt</span>` : html`<span class="pill warn">Chưa phân loại</span>`;
+      : C.state === 'lech' ? html`<span class="pill warn">Nhân sự đã đổi — phân loại lại</span>` : C.state === 'cho_duyet' ? html`<span class="pill warn">Chờ duyệt</span>` : html`<span class="pill warn">Chưa phân loại</span>`;
     const pick = tab !== 'xong' && ed && !board ? html`<input type="checkbox" class="check x2p-pick" ${ticked.has(r.id) ? 'checked' : ''} aria-label="Chọn ca ${caTitle(r)}">` : html`<span></span>`;
     const inl = board && ed && !!r._ctx;   // sửa ngay tại dòng tên trong bảng theo ca
     return html`<div class="cv-row x2p-ca ${tab === 'xong' ? 'ok' : ''} ${inl ? 'x2p-in' : ''}" data-id="${r.id}">${pick}<div class="x2p-body">
@@ -249,7 +254,8 @@ export async function render({ params, embed }) {
     const pending = (bid) => rs.some((r) => r.branch_id === bid) || !!other(bid);
     const ppHtml = (p, bid, tg) => { const o = p.k === 'x' ? at(p.id, bid, ['v', 'p']) : p.k === 'p' ? at(p.id, bid, ['x']) : null;
       const green = p.k === 'v' || !pending(bid), why = green && p.k !== 'v' && p.reason ? ` · ${p.reason}${p.x2 ? ' · x2' : ''}` : '';
-      return html`<div class="x2p-pp ${p.k} ${green ? 'g' : 'r'} ${o ? 'mv' : ''}" ${tg ? 'data-tg' : ''}><span class="x2p-ic">${p.k === 'v' ? '✓' : p.k === 'x' ? '✗' : '+'}</span><span>${p.label}</span>
+      const cl = p.k === 'x' ? 'c-nghi' : p.k === 'p' && !green ? 'c-xl' : p.x2 ? 'c-x2' : 'c-lam';   // 30/11: màu theo người
+      return html`<div class="x2p-pp ${p.k} ${green ? 'g' : 'r'} ${cl} ${o ? 'mv' : ''}" data-emp="${p.id}" ${tg ? 'data-tg' : ''}><span class="x2p-ic">${p.k === 'v' ? '✓' : p.k === 'x' ? '✗' : '+'}</span><span>${p.label}</span>
         <span class="st-meta">${p.k === 'x' ? (o ? `nghỉ → đang làm ở ${o.name}` : 'nghỉ') : p.k === 'p' ? `làm ngoài lịch · ${hrs(p.hours)} giờ${o ? ` ← có lịch ở ${o.name}` : ''}` : `${hrs(p.hours)} giờ`}${why}</span>${canClassify && p.rid ? html`<button type="button" class="x2p-ed" data-st="${p.rid}:${p.id}" data-d="${date}">Sửa</button>` : ''}</div>`; };
     // Ca sửa được: người có làm (✓) đứng trên, mỗi người nghỉ / làm ngoài lịch có dòng tên + ô xử lý ngay dưới.
     const ctxOf = (c, r) => { const ids = new Set(r.C.people.map((p) => p.employee_id));
@@ -264,10 +270,10 @@ export async function render({ params, embed }) {
         <button type="button" class="btn sm secondary" data-g="${keys[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="Buổi trước">◀</button>
         <select class="input sm" id="x2p-g" aria-label="Chọn buổi">${keys.map((k) => { const [d, s] = k.split('|'); return html`<option value="${k}" ${k === gcur ? 'selected' : ''}>${dmy(d)} · Ca ${s} (${rows.filter((r) => gkey(r) === k).length} ca)</option>`; })}</select>
         <button type="button" class="btn sm secondary" data-g="${keys[i + 1] || ''}" ${i < keys.length - 1 ? '' : 'disabled'} aria-label="Buổi sau">▶</button>
-        <span class="st-meta">Buổi ${i + 1} / ${keys.length} · <span class="x2p-pp g" style="display:inline">xanh</span> có làm / đã duyệt xong · <span class="x2p-pp r" style="display:inline">đỏ</span> còn phải xử lý · ✓ có làm · ✗ có lịch nhưng nghỉ · + làm ngoài lịch · viền vàng: nghỉ ở cơ sở này nhưng làm ở cơ sở khác cùng ca</span></div>
+        <span class="st-meta">Buổi ${i + 1} / ${keys.length} · <span class="x2p-pp c-lam" style="display:inline">xanh</span> đi làm · <span class="x2p-pp c-x2" style="display:inline">xanh đậm</span> được x2 · <span class="x2p-pp c-nghi" style="display:inline">đỏ</span> nghỉ · <span class="x2p-pp c-xl" style="display:inline">vàng</span> cần xử lý · ✓ có làm · ✗ có lịch nhưng nghỉ · + làm ngoài lịch · viền vàng: nghỉ ở cơ sở này nhưng làm ở cơ sở khác cùng ca</span></div>
       ${rosterBy[date] === null ? html`<div class="alert warn">Chưa đọc được lịch đầy đủ của các cơ sở — chỉ hiện các ca đang chờ.</div>` : ''}
       <div class="x2p-board">${cols.map((c) => html`<div class="x2p-col" data-col="${c.bid}"><h3>${c.name}
-          ${c.r.length ? html`<span class="pill off">Cần xử lý</span>` : other(c.bid) ? html`<span class="pill off">${other(c.bid).state === 'cho_duyet' ? 'Đang ở thẻ Chờ duyệt' : 'Đang ở thẻ Chờ phân loại'}</span>`
+          ${c.r.length ? html`<span class="pill warn">Cần xử lý</span>` : other(c.bid) ? html`<span class="pill warn">${other(c.bid).state === 'cho_duyet' ? 'Đang ở thẻ Chờ duyệt' : 'Đang ở thẻ Chờ phân loại'}</span>`
             : html`<span class="pill ok">${c.P.some((p) => p.k !== 'v') ? 'Đã xử lý xong' : 'Đủ người theo lịch'}</span>`}</h3>
           ${c.r.some(editable) ? '' : c.P.length ? c.P.map((p) => ppHtml(p, c.bid)) : html`<div class="st-meta">Chưa có danh sách nhân sự.</div>`}
           ${c.r.map((r) => { r._ctx = editable(r) ? ctxOf(c, r) : null; return caHtml(r); })}
@@ -418,8 +424,11 @@ export async function render({ params, embed }) {
       // Ca đã lưu / duyệt xong rời danh sách của thẻ đang xem, số trên các thẻ đổi theo.
       function leave(r, kind) {
         const el = card(r.id), wrap = el?.closest('.x2p-pair');
+        const x2ids = new Set(el ? [...$$('.cv-a', el).filter((b) => b.querySelector('.cv-x')?.checked).map((b) => b.querySelector('.cv-helper')?.value),
+          ...$$('.cv-e', el).filter((b) => b.querySelector('.cv-x')?.checked).map((b) => b.dataset.helper)].filter(Boolean) : []);   // 30/11: ai được x2 trong lần duyệt này
         { const col = el?.closest('.x2p-col'); if (col) $$('.x2p-pp', el).forEach((p) => { p.removeAttribute('data-tg'); col.appendChild(p); });   // giữ lại các dòng tên trong cột
-          if (col && kind === 'ok') { col.classList.add('done'); const p = col.querySelector('h3 .pill'); if (p) { p.className = 'pill ok'; p.textContent = 'Đã xử lý xong'; } }   // bảng theo ca: duyệt xong → cả cột xanh
+          if (col && kind === 'ok') { col.classList.add('done'); const p = col.querySelector('h3 .pill'); if (p) { p.className = 'pill ok'; p.textContent = 'Đã xử lý xong'; }
+            $$('.x2p-pp', col).forEach((q) => { q.classList.remove('c-xl', 'c-lam', 'c-x2', 'r'); q.classList.add('g', q.classList.contains('x') ? 'c-nghi' : x2ids.has(q.dataset.emp) ? 'c-x2' : 'c-lam'); }); }   // bảng theo ca: duyệt xong → cả cột xanh
           else if (col) { const p = col.querySelector('h3 .pill'); if (p) p.textContent = 'Đang ở thẻ Chờ duyệt'; } }
         ticked.delete(r.id); rows.splice(rows.indexOf(r), 1); el?.remove(); count(); embed?.onChange?.(rows.length);
         if (wrap && !wrap.querySelector('.x2p-ca')) wrap.remove();

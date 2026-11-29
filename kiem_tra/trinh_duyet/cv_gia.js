@@ -92,7 +92,10 @@ export function makeCv(T, me) {
     app_lich_thuc_te({ p_from, p_to, p_branch }) {
       return T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date >= p_from && r.work_date <= p_to && (!p_branch || r.branch_id === p_branch))
         .flatMap((r) => (T.__eff(r.id).staff || []).map((s) => ({ report_id: r.id, date: r.work_date, shift: r.shift, branch_id: r.branch_id, employee_id: s.employee_id, code: emp(s.employee_id).code, name: emp(s.employee_id).name,
-          pay_cash: !!emp(s.employee_id).pay_cash, source: s.source, worked: !!s.worked, time_in: s.time_in, time_out: s.time_out, hours: hrs(s.time_in, s.time_out), official: T.__checks(r.id).includes('nhan_su'), reason: null, x2: null })));
+          pay_cash: !!emp(s.employee_id).pay_cash, source: s.source, worked: !!s.worked, time_in: s.time_in, time_out: s.time_out, hours: hrs(s.time_in, s.time_out), official: T.__checks(r.id).includes('nhan_su'),
+          // như máy chủ thật: lý do theo dòng phân loại; x2 chỉ khi ca đã duyệt và người này là người làm thay được x2
+          reason: (T.shift_covers.find((c) => c.report_id === r.id && (c.absent_id === s.employee_id || c.helper_id === s.employee_id)) || {}).reason || null,
+          x2: T.cover_reviews?.[r.id]?.ok_at ? (T.shift_covers.find((c) => c.report_id === r.id && c.helper_id === s.employee_id) || {}).x2 ?? null : null })));
     },
     app_bang_cong({ p_month }) {
       const reps = T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date.startsWith(p_month));

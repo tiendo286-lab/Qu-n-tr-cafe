@@ -55,12 +55,18 @@ export default async ({ sleep, out }) => {
         cA.querySelector('.x2p-rs [data-rs="nho_ql"]').click(); await sleep(300);
         ok(sl().value === 'nho_ql' && nch === 1, `5a. bấm nút lý do trong bảng nhúng → lý do được giữ, bảng không vẽ lại (lý do "${sl().value}", trước "${v0}", bảng vẽ lại: ${!cA.isConnected}) · "${v0}" → sau "${sl().value}" · số lần đổi ${nch} · số ca A trong trang ${document.querySelectorAll(`.x2p-ca[data-id="${idA}"]`).length}`); }
       const n0 = window.__LOG.filter((x) => x[0] === 'rpc' && x[1] === 'app_cv_approve').length;
-      const cA2 = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`), bA2 = cA2?.querySelector('[data-one]'); bA2?.click(); await sleep(1800);   // tìm lại: bấm nút lý do có thể vẽ lại khung
+      const cA2 = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`), bA2 = cA2?.querySelector('[data-one]');
+      const xbox = cA2?.querySelector('.cv-a .cv-x'); if (xbox) xbox.checked = true;   // cho người làm thay được x2
+      const hid = cA2?.querySelector('.cv-a .cv-helper')?.value, colA = cA2?.closest('.x2p-col');
+      bA2?.click(); await sleep(1800);   // tìm lại: bấm nút lý do có thể vẽ lại khung
       const call = window.__LOG.filter((x) => x[0] === 'rpc' && x[1] === 'app_cv_approve').slice(n0);
       const st = (await rpc('app_cv_get', { p_id: idA })).state;
       ok(call.length === 1 && call[0][2].p_id === idA && (call[0][2].p_items || []).length > 0 && st === 'da_duyet',
         `5. chọn lý do rồi bấm Duyệt ca này → gửi 1 lần kèm phân loại, ca Đã duyệt (gửi ${call.length}, trạng thái ${st}${cA2?.querySelector('.x2p-err')?.textContent ? ', báo: ' + cA2.querySelector('.x2p-err').textContent : ''})`);
       ok(!$(`#cd-x2 .x2p-ca[data-id="${idA}"]`), '6. ca vừa duyệt rời bảng');
+      { const bg = (el) => (el ? getComputedStyle(el).backgroundColor : 'không có'); const rx = colA?.querySelector('.x2p-pp.x'), rh = colA?.querySelector(`.x2p-pp[data-emp="${hid}"]`);
+        ok(bg(rx) === 'rgb(254, 226, 226)' && bg(rh) === 'rgb(22, 101, 52)' && colA.querySelector('h3 .pill').classList.contains('ok'),
+          `6b. duyệt xong: người nghỉ vẫn đỏ (${bg(rx)}), người làm thay được x2 xanh đậm (${bg(rh)}), cột ghi Đã xử lý xong`); }
     }
     ok(document.documentElement.scrollWidth <= innerWidth + 1, `7. không tràn ngang (${W()})`);
     // trang Nghỉ & làm thay giữ nguyên: thẻ Chờ duyệt chỉ có ca đã phân loại
