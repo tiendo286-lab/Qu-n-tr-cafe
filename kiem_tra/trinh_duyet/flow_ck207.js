@@ -100,6 +100,10 @@ export default async ({ visit, sleep, out }) => {
       ok(qa('.ckq-r').every((x) => x.hidden) && /^0 nhân viên/.test(txt(q('#ckq-count'))), 'ô tìm lọc được, đếm lại số nhân viên');
       await go('#/cam-ket?loc=qua_han');
       ok(q('.ckq-seg a.on')?.dataset.loc === 'qua_han' && qa('.ckq-r').length === numOf('qua_han'), 'mục Quá hạn: số thẻ = số trên nút (' + numOf('qua_han') + ')');
+      ok(qa('.ckq-r').every((x) => /Phạt 50\.000đ · quá hạn (chưa ký|chưa đọc đủ nội quy)/.test(txt(q('.ckq-fine', x) || x.ownerDocument.createElement('i')))), 'mục Quá hạn: ai cũng ghi Phạt 50.000đ và lý do');
+      ok(/Quá hạn, phạt 50\.000đ\/người/.test(txt(q('#ckq-fine-sum'))) && fits(), 'dòng tổng ghi mức phạt, không tràn ngang');
+      await go('#/cam-ket?loc=tat_ca');
+      ok(qa('.ckq-fine').length === numOf('qua_han'), 'khung Phạt chỉ hiện ở người quá hạn (' + qa('.ckq-fine').length + ')');
       await go('#/cam-ket?loc=chua_doc');
       ok(q('.ckq-seg a.on')?.dataset.loc === 'chua_doc' && qa('.ckq-r').length === numOf('chua_doc') && qa('.ckq-r').every((x) => !!q('.ckq-u', x)), 'mục Chưa đọc đủ: số thẻ = số trên nút (' + numOf('chua_doc') + '), ai cũng ghi bài còn thiếu');
       ok(qa('#ckq-docs .pill').length > 0, 'dòng tổng có từng bài nội quy còn mấy người chưa đọc');
