@@ -83,8 +83,12 @@ export default async ({ sleep, out }) => {
     const C1 = await rpc('app_gh_control', { p_branch: 1, p_month: day.slice(0, 7) });
     r.push(`mở lại → ${location.hash} · Kiểm soát còn ${C1.open.length} mục chờ · nút xong ${!!$('#gh-done')}`);
     $('#gh-done').click(); await sleep(3000);
-    const C2 = await rpc('app_gh_control', { p_branch: 1, p_month: day.slice(0, 7) }); const fx = C2.open.find((x) => x.extra);
-    await rpc('app_gh_fu_resolve', { p_id: fx.id, p_line: null, p_ref: 'BS9', p_amount: 15000, p_note: null });
+    const C2 = await rpc('app_gh_control', { p_branch: 1, p_month: day.slice(0, 7) }); const fx = C2.open.find((x) => x.kind === 'bu');
+    // tệp 209 (anh Tiến chốt 29/11): hàng thừa / món ngoài phiếu KHÔNG còn sang "Chờ hoá đơn bổ sung" mà tự tách thành phiếu nhận chưa có phiếu xuất
+    // → bước "kế toán đã xử lý" dùng món thiếu (Huỷ có lý do) thay cho món ngoài phiếu như bản cũ.
+    if (C2.open.some((x) => x.kind === 'hd_bs')) throw new Error('Hàng thừa vẫn sinh "Chờ hoá đơn bổ sung" (trái tệp 209)');
+    r.push(`hàng thừa: 0 mục chờ hoá đơn bổ sung — đã tách phiếu ${C2.open.filter((x) => x.kind === 'bu').length} mục chờ giao bù`);
+    await rpc('app_gh_fu_cancel', { p_id: fx.id, p_reason: 'kho báo hết hàng' });
     await go('#/hang-hoa/doi-soat?xem=' + id, '.ds-top');
     r.push(`xem sau khi KT xử lý: ${txt('#gh-ds .alert.ok').slice(0, 160)} · nút mở lại ${!!$('#gh-reopen')}`);
     // ---- nhận chưa có phiếu xuất

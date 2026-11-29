@@ -14,7 +14,8 @@ export function makeNh(T, me) {
   const json = (i, m = money()) => {
     const L = lines(i.id); const off = i.state !== 'dang_chuyen';
     const qty = (l) => l.qty_checked ?? l.qty_received;
-    const nMis = L.filter((l) => off && !eq(l.qty_invoice, qty(l)) && !(l.qty_invoice == null && !(qty(l) || 0))).length;
+    const eff = (l) => (qty(l) || 0) - (l.split_qty || 0);   // tệp 209: trừ phần hàng thừa đã tách sang phiếu khác
+    const nMis = L.filter((l) => off && (l.split_qty == null ? !eq(l.qty_invoice, qty(l)) : l.qty_invoice != null && !eq(l.qty_invoice, eff(l))) && !(l.qty_invoice == null && !eff(l))).length;
     const nUnph = L.filter((l) => off && (qty(l) || 0) > 0 && !tags(l.id)).length;
     const nUnchk = off ? L.filter((l) => !l.checked_at).length : 0;
     const miss = [];
@@ -31,7 +32,9 @@ export function makeNh(T, me) {
       photos: photosOf(i.id).map((p) => ({ id: p.id, path: p.path, by: name(p.created_by), at: p.created_at, lines: T.delivery_photo_lines.filter((x) => x.photo_id === p.id).map((x) => x.line_id) })),
       n_lines: L.length, n_mismatch: nMis, n_unphoto: nUnph, n_unchecked: nUnchk, missing: miss, complete: i.state === 'da_nhan' && !nUnph && !nUnchk,
       files: T.delivery_invoice_files.filter((f) => f.invoice_id === i.id),
-      has_doc: !!(i.deliv_path || i.bu_path), n_extra: i.doc_no ? L.filter((l) => l.qty_invoice == null && (qty(l) || 0) > 0).length : 0,
+      has_doc: !!(i.deliv_path || i.bu_path), n_extra: i.doc_no ? L.filter((l) => l.qty_invoice == null && eff(l) > 0).length : 0,
+      split_from: i.split_from || null, split_from_doc: (T.delivery_invoices.find((o) => o.id === i.split_from) || {}).doc_no || null,
+      split_to: (T.delivery_invoices.find((o) => o.split_from === i.id) || {}).id || null, split_to_doc: (T.delivery_invoices.find((o) => o.split_from === i.id) || {}).doc_no || null,
       n_fu_done: T.delivery_followups.filter((f) => f.invoice_id === i.id && f.status !== 'cho').length };
   };
   const staffCan = (i, r) => {
@@ -46,14 +49,38 @@ export function makeNh(T, me) {
     const i = T.delivery_invoices.find((x) => x.id === inv);
     if (!i.recon_at) { T.delivery_followups = T.delivery_followups.filter((f) => !(f.invoice_id === inv && f.status === 'cho')); return; }
     if (!i.doc_no) return;
+    let thua = false;
     lines(inv).filter((l) => !l.bu_followup_id).forEach((l) => {
       const q = l.qty_checked ?? l.qty_received ?? 0;
       if (T.delivery_followups.some((f) => f.line_id === l.id && f.status !== 'huy')) return;
+      if (l.split_qty != null) return;
+      if (!i.split_from && (l.qty_invoice == null ? q > 0 : q > l.qty_invoice + 0.0005)) { thua = true; return; }   // tệp 209: hàng thừa → tách phiếu
       if (l.qty_invoice == null) { if (q > 0) T.delivery_followups.push({ id: nid('delivery_followups'), branch_id: i.branch_id, invoice_id: i.id, line_id: l.id, kind: 'hd_bs', name: l.name, unit: l.unit, qty: q, price: null, amount: null, status: 'cho', created_at: now() }); return; }
       if (eq(q, l.qty_invoice)) return;
       const qty = Math.abs(l.qty_invoice - q);
       T.delivery_followups.push({ id: nid('delivery_followups'), branch_id: i.branch_id, invoice_id: i.id, line_id: l.id, kind: q < l.qty_invoice ? 'bu' : 'hd_bs', name: l.name, unit: l.unit, qty, price: l.price, amount: Math.round(qty * (l.price || 0)), status: 'cho', created_at: now() });
     });
+    if (thua) split(inv);
+  };
+  // tệp 209: tách phần thừa của một lần giao đã Xác nhận xong sang MỘT phiếu nhận chưa có phiếu xuất (đã đối soát sẵn, dùng lại ảnh)
+  const split = (inv) => {
+    const i = T.delivery_invoices.find((x) => x.id === inv); if (!i || !i.recon_at || !i.doc_no || i.split_from) return null;
+    let sp = T.delivery_invoices.find((x) => x.split_from === inv); const mon = [];
+    lines(inv).filter((l) => l.split_qty == null && !l.bu_followup_id).forEach((l) => {
+      const q = l.qty_checked ?? l.qty_received ?? 0; const s = l.qty_invoice == null ? q : q - l.qty_invoice; if (!(s > 0.0005)) return;
+      if (T.delivery_followups.some((f) => f.line_id === l.id && f.status !== 'huy')) return;
+      if (!sp) { sp = { id: nid('delivery_invoices'), branch_id: i.branch_id, work_date: i.received_date || i.work_date, created_by: i.recon_by, created_at: now(), kind: 'khong_hd', state: 'cho_hoa_don', received_by: i.received_by, received_at: i.received_at,
+        received_date: i.received_date || i.work_date, received_report_id: null, receive_note: `Tách từ phiếu ${i.doc_no}: hàng thừa`, deliv_path: i.deliv_path || null, deliv_note: i.deliv_note || null, recon_by: i.recon_by, recon_at: i.recon_at, split_from: inv, doc_no: null, total: null };
+        T.delivery_invoices.push(sp); }
+      const nl = addLine(sp.id, l, lines(sp.id).length + 1, { qty_received: s, qty_checked: s, checked_by: l.checked_by, checked_at: l.checked_at || now() });
+      Object.assign(l, { split_qty: s, split_to: sp.id });
+      T.delivery_photo_lines.filter((x) => x.line_id === l.id).forEach((x) => { const ph = T.delivery_receipt_photos.find((p) => p.id === x.photo_id); if (!ph) return;
+        let cp = T.delivery_receipt_photos.find((p) => p.invoice_id === sp.id && p.path === ph.path); if (!cp) { cp = { id: nid('delivery_receipt_photos'), invoice_id: sp.id, path: ph.path, created_by: ph.created_by, created_at: ph.created_at }; T.delivery_receipt_photos.push(cp); }
+        T.delivery_photo_lines.push({ photo_id: cp.id, line_id: nl }); });
+      mon.push(`${l.name} ${s}${l.unit ? ' ' + l.unit : ''}`);
+    });
+    if (sp && mon.length) { ev(inv, 'tach', { sang: sp.id, mon: mon.join(', ') }); ev(sp.id, 'tach_tu', { tu: i.doc_no, goc: inv, mon: mon.join(', ') }); }
+    return sp ? sp.id : null;
   };
   const afterCheck = (inv) => {
     const i = T.delivery_invoices.find((x) => x.id === inv);
@@ -137,6 +164,10 @@ export function makeNh(T, me) {
   };
   const withEvents = (api) => { for (const k of Object.keys(api)) { const fn = api[k]; if (typeof fn !== 'function' || k === 'app_gh_history') continue;
     api[k] = (...a) => { const S = snap(); const r = fn(...a); diffEv(S); return r; }; } return api; };
+  // xoá một phiếu khỏi bộ nhớ (dòng món, dòng ảnh, món chờ) — không đụng tệp ảnh
+  const dropInv = (id) => { const ph = T.delivery_receipt_photos.filter((p) => p.invoice_id === id).map((p) => p.id);
+    T.delivery_photo_lines = T.delivery_photo_lines.filter((x) => !ph.includes(x.photo_id)); T.delivery_receipt_photos = T.delivery_receipt_photos.filter((p) => p.invoice_id !== id);
+    T.delivery_lines = T.delivery_lines.filter((l) => l.invoice_id !== id); T.delivery_followups = T.delivery_followups.filter((f) => f.invoice_id !== id); T.delivery_invoices = T.delivery_invoices.filter((x) => x.id !== id); };
   const addLine = (inv, x, k, extra = {}) => { const id = nid('delivery_lines'); T.delivery_lines.push({ id, invoice_id: inv, sort: k, code: x.code || null, name: x.name, unit: x.unit || null, qty_invoice: null, price: null, amount: null, qty_received: null, qty_checked: null, ...extra }); return id; };
   return withEvents({
     app_gh_bu_inbox({ p_branch }) {
@@ -346,13 +377,18 @@ export function makeNh(T, me) {
       if (!i.deliv_path && !i.bu_path) throw new Error('Chưa có hoá đơn giao — chờ kế toán tải hoá đơn bù rồi mới xác nhận xong.');
       Object.assign(i, { recon_at: now(), recon_by: me.account_id }); followups(p_id);
       const F = T.delivery_followups.filter((f) => f.invoice_id === p_id && f.status === 'cho');
-      return { bu: F.filter((f) => f.kind === 'bu').length, hd_bs: F.filter((f) => f.kind === 'hd_bs').length };
+      return { bu: F.filter((f) => f.kind === 'bu').length, hd_bs: F.filter((f) => f.kind === 'hd_bs').length, tach: lines(p_id).filter((l) => l.split_qty != null).length, tach_id: (T.delivery_invoices.find((x) => x.split_from === p_id) || {}).id || null };
     },
     app_gh_recon_reopen({ p_id }) {
       if (!can('doi_soat')) throw new Error('Bạn không có quyền.');
       const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.recon_at) throw new Error('Lần giao này chưa xác nhận đối soát xong.');
+      if (i.split_from) throw new Error('Đây là phiếu tách từ hàng thừa — muốn sửa thì mở lại đối soát phiếu gốc.');
       if (T.delivery_bu_items.some((x) => x.invoice_id === p_id)) throw new Error('Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.');
       if (T.delivery_followups.some((f) => f.invoice_id === p_id && f.status !== 'cho')) throw new Error('Kế toán đã xử lý món lệch của lần giao này — kế toán Hoàn tác ở tab Kiểm soát trước rồi mới mở lại.');
+      const sp = T.delivery_invoices.find((x) => x.split_from === p_id);   // tệp 209
+      if (sp && sp.doc_no) throw new Error(`Hàng thừa của phiếu này đã được kế toán ghép phiếu xuất ${sp.doc_no} — kế toán Bỏ ghép trước rồi mới mở lại.`);
+      if (sp) dropInv(sp.id);
+      lines(p_id).forEach((l) => { l.split_qty = null; l.split_to = null; });
       Object.assign(i, { recon_at: null, recon_by: null }); T.delivery_followups = T.delivery_followups.filter((f) => !(f.invoice_id === p_id && f.status === 'cho'));
     },
     app_gh_receipt_save({ p_id, p_branch, p_lines, p_note }) {

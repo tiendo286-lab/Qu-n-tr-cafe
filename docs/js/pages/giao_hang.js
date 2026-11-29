@@ -401,7 +401,7 @@ async function listPage(params, can) {
       ${G.can_recv ? html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: d.id })}">Nhận hàng ›</a>` : ''}</div>`;
   const xcard = (d) => html`<div class="card ql-card ql-done"><div class="grow"><b class="ql-t">✓ ${d.branch_code} · ${d.doc_no || 'Chưa có phiếu xuất'}</b>
       <span class="st-meta"> · xong ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}${d.recon_by ? ` · ${d.recon_by}` : ''}</span>
-      <div class="st-meta">${d.n_mismatch ? `${d.n_mismatch} món lệch đã sang Kiểm soát${d.n_fu_done ? ' · kế toán đã xử lý' : ' · kế toán chưa xử lý'}` : 'Nhận đủ, không lệch'}</div></div>
+      <div class="st-meta">${d.n_mismatch ? `${d.n_mismatch} món lệch đã sang Kiểm soát${d.n_fu_done ? ' · kế toán đã xử lý' : ' · kế toán chưa xử lý'}` : 'Nhận đủ, không lệch'}${d.split_to ? ' · hàng thừa đã tách phiếu' : ''}${d.split_from ? ` · tách từ hàng thừa của phiếu ${d.split_from_doc || ''}` : ''}</div></div>
       <span class="ql-r"><a class="btn sm secondary" href="${qs(DS, { xem: d.id })}">Xem</a>${can('doi_soat') ? (d.n_fu_done ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã xử lý — kế toán Hoàn tác ở Kiểm soát trước">Mở lại</button>`
         : html`<button type="button" class="btn sm secondary ql-reopen" data-id="${d.id}">Mở lại đối soát</button>`) : ''}</span></div>`;
   const list = tab === 'cho' ? cho : tab === 'dang' ? dang : xong;
@@ -476,6 +476,8 @@ async function reconPage(id, editable0, can) {
         <div class="sub">${d.branch_code}${d.received_at ? ` · nhận ${dmy(String(d.received_at).slice(0, 10)).slice(0, 5)} ${String(d.received_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by}` : ''} · ${L.length} món · ${d.photos.length} ảnh</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
       ${d.recon_at ? html`<div class="alert ok" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="grow"><b>✓ Đã xác nhận đối soát xong</b> · ${d.recon_by || ''} ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}${d.n_mismatch ? ` · món lệch đã sang Kiểm soát${d.n_fu_done ? ' (kế toán đã xử lý)' : ''}` : ''}</span>
           ${can('doi_soat') ? (d.n_fu_done ? html`<span class="st-meta">Kế toán đã xử lý — muốn mở lại thì kế toán Hoàn tác ở Kiểm soát trước.</span>` : html`<button type="button" class="btn sm secondary" id="gh-reopen">Mở lại đối soát</button>`) : ''}</div>` : ''}
+      ${d.split_to ? html`<a class="card gh-link" id="gh-split-to" href="${qs(DS, { xem: d.split_to })}">📦 Hàng thừa của phiếu này đã tách thành phiếu nhận chưa có phiếu xuất${d.split_to_doc ? ` (kế toán đã ghép ${d.split_to_doc})` : ' — chờ kế toán ghép phiếu xuất của kho'} ›</a>` : ''}
+      ${d.split_from ? html`<a class="card gh-link" id="gh-split-from" href="${qs(DS, { xem: d.split_from })}">📦 Phiếu này tách từ hàng thừa của phiếu ${d.split_from_doc || ''} — đã đối soát ở phiếu gốc ›</a>` : ''}
       ${d.state === 'dang_chuyen' ? html`<div class="alert warn" style="margin:0">Nhân viên chưa báo nhận hàng này.</div>` : ''}
       <nav class="gh-steps"><span class="${ok1 ? 'ok' : 'on'}">1. Món lệch &amp; ngoài phiếu (${S1.length})${ok1 ? ' ✓' : ''}</span><span class="${ok2 ? 'ok' : ok1 ? 'on' : ''}">2. Món khớp theo ảnh (${S2.length})${ok2 ? ' ✓' : ''}</span><span class="${d.recon_at ? 'ok' : ok1 && ok2 ? 'on' : ''}">3. Xác nhận xong${d.recon_at ? ' ✓' : ''}</span></nav>
       <section class="card ds-top"><div class="ds-doc"><b>📄 Hoá đơn giao</b>
@@ -487,7 +489,7 @@ async function reconPage(id, editable0, can) {
           ${S1.length ? html`<div class="st-meta">${S1.map((l) => `${l.name} ${isEx(l) ? 'ngoài phiếu ' + q3(l.qty_received) : Number(l.qty_received) === 0 ? 'không nhận' : Number(l.qty_received) < Number(l.qty_invoice) ? 'thiếu ' + q3(Number(l.qty_invoice) - Number(l.qty_received)) : 'thừa ' + q3(Number(l.qty_received) - Number(l.qty_invoice))} ${l.unit || ''}`).join(' · ')}</div>` : ''}
           ${d.receive_note && !S1.length ? html`<div class="ds-nt">Ghi chú NV: ${d.receive_note}</div>` : ''}
           ${S1.length ? html`<h3 class="ds-h">⚠ Món lệch &amp; ngoài phiếu — xem trước</h3>${S1.map((l) => html`<div class="ds-lech ${isEx(l) ? 'ex' : ''} ${l.checked_at ? 'done' : ''}" data-l="${l.id}">${thumb(l)}
-              <div class="grow"><b>${l.name}</b>${isEx(l) ? html` <span class="pill off">ngoài phiếu</span>` : ''}
+              <div class="grow"><b>${l.name}</b>${isEx(l) ? html` <span class="pill off">ngoài phiếu</span>` : ''}${l.split_qty != null ? html` <span class="pill info ds-split-tag">→ đã chuyển ${q3(l.split_qty)} ${l.unit || ''} sang phiếu nhận chưa có phiếu xuất</span>` : ''}
                 <div class="ds-cmp"><span>Phiếu</span><span>NV đếm</span><span>${l.qty_checked != null && Number(l.qty_checked) !== Number(l.qty_received) ? 'QL sửa' : 'Lệch'}</span>
                   <b>${isEx(l) ? '—' : `${q3(l.qty_invoice)} ${l.unit || ''}`}</b><b>${q3(l.qty_received)} ${l.unit || ''}</b><span>${l.qty_checked != null && Number(l.qty_checked) !== Number(l.qty_received) ? html`<b>${q3(l.qty_checked)}</b> · ` : ''}${diff(l)}</span></div>
                 ${nvNote(l) ? html`<div class="ds-nt">NV: ${nvNote(l)}</div>` : ''}${l.check_note ? html`<div class="ds-nt">QL: ${l.check_note}</div>` : ''}</div>
@@ -510,7 +512,7 @@ async function reconPage(id, editable0, can) {
       ${!d.recon_at && d.state !== 'dang_chuyen' ? html`<section class="ds-sum"><b>3. Xác nhận đối soát xong</b>
           ${nUn ? html`<div class="st-meta2">Còn ${nUn} món chưa đối soát.</div>` : ''}
           ${!d.has_doc ? html`<div class="ds-lock">🔒 Chờ kế toán tải <b>hoá đơn bù</b> (nhân viên không có hoá đơn giao) — vẫn đối soát từng món được, chưa xác nhận xong được.</div>` : ''}
-          ${doc ? html`<div class="st-meta2">${bu.length ? html`→ Chờ giao bù: ${bu.map((l) => `${l.name} ${amt(l)}`).join(', ')}<br>` : ''}${bs.length ? html`→ Chờ hoá đơn bổ sung: ${bs.map((l) => `${l.name} ${amt(l)}${isEx(l) ? ' (ngoài phiếu)' : ''}`).join(', ')}` : ''}${!bu.length && !bs.length ? 'Nhận đủ — không có món chuyển sang Kiểm soát.' : ''}</div>`
+          ${doc ? html`<div class="st-meta2">${bu.length ? html`→ Chờ giao bù: ${bu.map((l) => `${l.name} ${amt(l)}`).join(', ')}<br>` : ''}${bs.length ? html`→ ${d.split_from ? 'Chờ hoá đơn bổ sung' : 'Hàng thừa — tách thành phiếu nhận chưa có phiếu xuất (kế toán ghép phiếu xuất của kho)'}: ${bs.map((l) => `${l.name} ${amt(l)}${isEx(l) ? ' (ngoài phiếu)' : ''}`).join(', ')}` : ''}${!bu.length && !bs.length ? 'Nhận đủ — không có món chuyển sang Kiểm soát.' : ''}</div>`
             : html`<div class="st-meta2">Chưa có phiếu xuất trên web — món lệch sẽ tự sang Kiểm soát khi kế toán ghép phiếu xuất.</div>`}
           ${can2 ? html`<button type="button" class="btn gh-ok" id="gh-done" ${nUn || !d.has_doc ? 'disabled' : ''}>XÁC NHẬN XONG · sang lần giao tiếp ›</button>` : ''}</section>` : ''}`);
     signLinks(box);
@@ -559,7 +561,7 @@ async function reconPage(id, editable0, can) {
       const r = await rpc('app_gh_recon_done', { p_id: d.id });
       const G = await rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] }));
       const nx = (G.rows || []).filter((x) => x.state !== 'dang_chuyen' && x.id !== d.id).sort((a, b) => String(a.received_at || '').localeCompare(String(b.received_at || '')))[0];
-      flash(`Đã xác nhận đối soát xong ${d.doc_no || ''}${r.bu || r.hd_bs ? ` — ${r.bu ? r.bu + ' món chờ giao bù' : ''}${r.bu && r.hd_bs ? ', ' : ''}${r.hd_bs ? r.hd_bs + ' món chờ hoá đơn bổ sung' : ''}` : ''}.${nx ? ' Sang lần giao tiếp theo.' : ''}`);
+      flash(`Đã xác nhận đối soát xong ${d.doc_no || ''}${r.bu || r.hd_bs ? ` — ${r.bu ? r.bu + ' món chờ giao bù' : ''}${r.bu && r.hd_bs ? ', ' : ''}${r.hd_bs ? r.hd_bs + ' món chờ hoá đơn bổ sung' : ''}` : ''}${r.tach ? ` — ${r.tach} món thừa đã tách thành phiếu nhận chưa có phiếu xuất` : ''}.${nx ? ' Sang lần giao tiếp theo.' : ''}`);
       location.hash = nx ? qs(DS, { ds: nx.id }) : DS;
     }));
     $('#gh-reopen')?.addEventListener('click', (ev) => busy(ev.target, async () => {

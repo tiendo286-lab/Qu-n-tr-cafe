@@ -44,3 +44,4 @@ cp "$D/flow_nn203.js" "$W/test/"   # tệp 203: người ngoài làm ca
 cp "$D/flow_gh5.js" "$W/test/"   # nhận hàng: số lẻ dấu chấm, Nhận lại, giữ ghi chú, không nhân đôi món (29/11)
 cp "$D/flow_ls.js" "$W/test/"   # tệp 207: lịch sử phiếu giao
 cp "$D/flow_gb.js" "$W/test/"   # tệp 208: nhận hàng giao bù
+cp "$D/flow_thua.js" "$W/test/"   # tệp 209: hàng thừa tách phiếu
