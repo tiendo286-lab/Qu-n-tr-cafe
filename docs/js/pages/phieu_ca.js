@@ -5,19 +5,19 @@ import { NH_CSS } from '../nhap_hang.js';
 import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js';
 import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js';
 import { DG_CSS, mountReportEval } from '../danh_gia.js';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.11.29.28';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.11.29.29';
 import { rpc, sb } from '../sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js';
 import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js';
 import { STAFF_LABEL, dayName } from './chot_ca.js';
 import { catalog, weekStart } from '../data.js';
-import { renderNew } from '../chot_ca_moi.js?v=2026.11.29.28';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS, clearDirect, getDirect, mountLights, setDirect } from '../doi_soat_den.js?v=2026.11.29.28';
+import { renderNew } from '../chot_ca_moi.js?v=2026.11.29.29';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.11.29.29';
 import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js';
 import { watchGio } from '../gio_chot.js';
 import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.11.29.28';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.11.29.29';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';
@@ -545,7 +545,7 @@ export async function render({ params }) {
   return {
     title: `Chốt ca ${R.shift} ${R.branch_code}`,
     html: html`${STYLE}${HD_CSS}${DT_CSS}${SHIFT_CSS}<div class="${''}">${head}${''}${nhacNo}<form id="pc-form" class="stack pc ${wizard ? 'wz' : ''} ${''}" onsubmit="return false" ${''}>${body}</form>${''}</div>`,
-    mount() { return mount(R, ed, C, { R0, wizard, P, PT, edH, KT, paintMoney: (v) => moneyTable({...R,...v}) }); },
+    mount() { return mount(R, ed, C, { R0, wizard, P, PT, edH, KT }); },
   };
 }
 
@@ -624,7 +624,6 @@ function mount(R, ed, C0, ctx = {}) {
   const form = $('#pc-form');
   bindMoneyInputs(form);
   // bước 119: Số dư đầu phiếu Fabi (ipos_opening) đi theo ô Số dư đầu khi quản lý sửa
-  form.addEventListener('click', async (e) => { if (!e.target.closest('[data-refresh-gap]')) return; try { if (saveNow) await saveNow(); if ($$('.rc-need').some(x => !x.hidden)) return; rerender(); } catch (err) { showSaved(err.message,true); } });
   // Bản đối soát: ghi "Phiếu NV: …" ở ô khác phiếu nhân viên
   // giờ gợi ý: sửa rồi thì bỏ tô vàng
   $$('input.st-sg').forEach((el) => el.addEventListener('input', () => el.classList.remove('st-sg')));
@@ -723,7 +722,6 @@ function mount(R, ed, C0, ctx = {}) {
         <div>Kết quả</div><div>${result(left)}</div></div></div>`;
     const db = $('#diff-box');
     if (db) db.innerHTML = str(html`${box('TIỀN MẶT', c.tmDiff, c.tmMoves - (c.loanOut || 0), c.colTM, c.tmLeft === null ? null : c.tmLeft + hg, '(Mục 5 − đầu ca − Mục 2)', hg, c.sal, c.loanOut || 0)}${box('CHUYỂN KHOẢN', c.ckDiff, c.ckMoves, c.colCK, c.ckLeft, '(Mục 4 − Mục 3)')}`);
-    const moneyBox = $('#ds-money-table'); if (moneyBox) moneyBox.innerHTML = str(srvFresh ? html`${ctx.paintMoney(v)}` : html`<p role="status">Đang tính lại bảng tiền sau khi lưu…</p>`);
     const cab = $('#ca-box'); if (cab) cab.innerHTML = str(caRows(c, v));
     const sc2 = $('#staff-count');
     if (sc2) sc2.textContent = new Set($$('.st-row').filter((r) => r.querySelector('.st-worked').value === '1').map((r) => r.dataset.emp)).size;
@@ -937,30 +935,6 @@ function mount(R, ed, C0, ctx = {}) {
     });
   }
   // bước 74: Ghi nhận nợ ở đối soát — số tiền ca không đổi; nợ vào Công nợ; khách trả ở ca sau thì tự bù ca này
-  $('#rd-add')?.addEventListener('click', async () => {
-    const people = await loadPeople(R.branch_id);   // chặng 4 (22/11): chọn người nợ trong danh sách (+ Thêm người nợ…); không lấy được thì giữ ô gõ tên
-    const d = dialog(html`<form class="stack" style="gap:12px;max-width:460px"><h2 style="margin:0">Ghi nhận nợ · ca ${R.shift} ${dmy(R.work_date)}</h2>
-      <div class="st-meta">Khách nợ nhưng nhân viên đã bấm thanh toán trên Fabi. Số tiền của ca <b>không đổi</b> (ca hiện thiếu khoản này — Đối soát Fabi ghi ca còn lệch, chờ khách trả nợ). Khoản nợ vào Công nợ và nhắc ở các ca sau; khách trả ở ca sau thì web tự bù cho ca này.</div>
-      <div class="pc-line" role="radiogroup" aria-label="Nhân viên đã bấm"><label class="radio-pill"><input type="radio" name="it" value="chuyen_khoan" checked> NV bấm Chuyển khoản</label><label class="radio-pill"><input type="radio" name="it" value="tien_mat"> NV bấm Tiền mặt</label></div>
-      ${people ? html`<label class="field"><span>Người nợ</span>${peopleSelect(people, { name: 'nm' })}</label>`
-        : html`<label class="field"><span>Tên người nợ</span><input class="input" name="nm" autocomplete="off" placeholder="vd: Chị Hoa (tên đã có trong danh sách người nợ)"></label>
-      <div class="st-meta">Chỉ ghi được tên đã có trong danh sách người nợ của cơ sở. Chưa có thì thêm trước ở Sổ thu chi › Sổ chi › 👥 Người nợ.</div>`}
-      <label class="field"><span>Số điện thoại</span><input class="input" name="ph" inputmode="tel" autocomplete="off"></label>
-      <label class="field"><span>Số tiền nợ</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span>Ghi chú</span><input class="input" name="note" autocomplete="off" placeholder="vd: hẹn trả cuối tuần"></label>
-      <div id="rd-err"></div>
-      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Ghi nhận nợ</button></div></form>`);
-    bindMoneyInputs(d); const f = d.querySelector('form');
-    if (people) bindPeopleSelect(d, people, R.branch_id, { onPick: (n) => { const q = people.find((x) => x.name === n); if (q?.phone && !f.ph.value) f.ph.value = q.phone; } });
-    d.querySelector('[data-x]').addEventListener('click', () => d.close());
-    f.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      try { if (!f.nm.value) throw new Error('Chọn người nợ.');
-        await rpc('app_ca_recon_debt', { p_report: R.id, p_item: f.querySelector('[name=it]:checked').value, p_name: f.nm.value, p_phone: f.ph.value, p_amount: parseMoney(f.amt.value), p_note: f.note.value });
-        d.close(); flash('Đã ghi nhận nợ — khoản nợ vào Công nợ, nhắc ở các ca sau.'); rerender(); }
-      catch (e) { d.querySelector('#rd-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); }
-    });
-  });
   $$('.rd-del').forEach((b) => b.addEventListener('click', async () => {
     if (!confirm('Xoá khoản nợ ghi nhận này?')) return;
     try { await rpc('app_ca_recon_debt_delete', { p_id: Number(b.dataset.id) }); flash('Đã xoá khoản nợ ghi nhận.'); rerender(); } catch (e) { showSaved(e.message, true); }
@@ -982,7 +956,6 @@ function mount(R, ed, C0, ctx = {}) {
 
   // ---------- tự động lưu
   let timer = null; let saving = null; let dirty = false;
-  const STG = { collects: [], exch: [], photos: [] }; let paintEdit = () => {};   // bước 121: thay đổi gom lại, lưu khi bấm Lưu
   let staffKey = JSON.stringify(collect().staff);
   saveNow = async () => {
     clearTimeout(timer);
@@ -1035,7 +1008,6 @@ function mount(R, ed, C0, ctx = {}) {
   $('#add-move')?.addEventListener('click', () => add('#moves', moveRow({ kind: 'tien_mat', amount: null, note: '', sign: -1 }, true, false), '.mv-amt'));
   $$('[data-addsg]').forEach((b) => b.addEventListener('click', () => add('#moves', moveRow({ kind: 'tien_mat', amount: null, note: '', sign: Number(b.dataset.addsg) }, true, false), '.mv-amt')));
   bindKindSeg(form);
-  $('#ds-dir-done')?.addEventListener('click', () => { clearDirect(); showSaved('Đã xong sửa thẳng — khoá lại.'); rerender(); });
   // bước 112: ô Loại của dòng thu chi gộp → cập nhật loại tiền / dấu; đổi loại nợ ngay trên dòng
   form.addEventListener('change', async (ev) => {
     const t = ev.target;
@@ -1126,49 +1098,7 @@ function mount(R, ed, C0, ctx = {}) {
     row.outerHTML = str(moveRow(m,true,true)); bindMoneyInputs(form); changed();
   });
   // bước 93: đối soát — "+ Thêm thu chi tiền mặt / chuyển khoản" ở bước Thu chi; "+ Thêm khách nợ" ở bước Khách nợ
-  form.addEventListener('click', (ev) => {
-    if (ev.target.closest('[data-rdgo]')) { $('#rd-add')?.click(); return; }
-    const b = ev.target.closest('[data-addmv]'); if (!b) return;
-    if (!$('#add-move')) {
-      const den = $('#ds-lights .den-edit[data-item="thu_chi"]');
-      if (den) den.click(); else showSaved('Mục Thu chi đang khoá — chưa thêm được.', true);
-      return;
-    }
-    const dd = $('#ds-mv-ed'); if (dd) dd.open = true;
-    add('#moves', moveRow({ kind: b.dataset.addmv, amount: null, note: '' }, true, false), '.mv-amt');
-    $('#moves')?.lastElementChild?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    showSaved('Ghi số tiền, nội dung và lý do sửa — web tự lưu.');
-  });
   // bước 96: Xoá khoản thu chi ở bước Thu chi — bỏ dòng khỏi bản đối soát (phiếu gốc giữ nguyên), bắt buộc lý do
-  form.addEventListener('ds-mv-del', (ev) => {
-    const r = ev.detail;
-    if (!$('#add-move')) {
-      const den = $('#ds-lights .den-edit[data-item="thu_chi"]');
-      if (den) { den.click(); showSaved('Mục Thu chi đã đối soát — mở sửa lại rồi bấm Xoá.', true); } else showSaved('Mục Thu chi đang khoá — chưa xoá được.', true);
-      return;
-    }
-    const sAmt = r.kind === 'chi' ? -Number(r.amount) : Number(r.amount); const nth = Number(String(r.mkey || '').split('#').pop()) || 1;
-    const row = $$('#moves .mv-row').filter((x) => x.querySelector('.mv-kind').value === r.pay
-      && (parseMoney(x.querySelector('.mv-amt').value) || 0) * (x.querySelector('.mv-sign').value === '-' ? -1 : 1) === sAmt
-      && x.querySelector('.mv-note').value.trim() === String(r.note || '').trim())[nth - 1];
-    if (!row) { showSaved('Không tìm thấy khoản này trong phiếu — tải lại trang rồi thử lại.', true); return; }
-    const d = dialog(html`<form class="stack" style="gap:12px;width:min(440px, calc(100vw - 56px))"><h2 style="margin:0">Xoá khoản thu chi</h2>
-      <div><strong>${r.note || '(không ghi nội dung)'}</strong> · ${r.kind === 'chi' ? '−' : '+'}${fmt(r.amount)}đ · ${r.pay === 'chuyen_khoan' ? 'chuyển khoản' : 'tiền mặt'}</div>
-      <div class="st-meta">Khoản bị bỏ khỏi bản đối soát, tiền của ca tính lại. Phiếu nhân viên gửi (gốc) giữ nguyên.</div>
-      <label class="field"><span>Lý do xoá <b>(bắt buộc)</b></span><input class="input" name="why" autocomplete="off" placeholder="vd: nhân viên ghi trùng / khách trả nợ đã ghi ở mục Khách trả nợ"></label>
-      <div id="mvd-err"></div>
-      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm danger" type="submit">Xoá khoản</button></div></form>`);
-    const f = d.querySelector('form'); d.querySelector('[data-x]').addEventListener('click', () => d.close());
-    f.addEventListener('submit', async (e2) => {
-      e2.preventDefault(); const why = f.why.value.trim();
-      if (!why) { d.querySelector('#mvd-err').innerHTML = str(html`<div class="alert error">Ghi lý do xoá.</div>`); f.why.focus(); return; }
-      const btn = f.querySelector('[type=submit]'); btn.disabled = true;
-      $$('.rc-why, #rc-reason').forEach((x) => { x.value = why; });
-      row.remove(); changed();
-      try { await saveNow(); d.close(); flash('Đã xoá khoản thu chi.'); }
-      catch (er) { btn.disabled = false; d.querySelector('#mvd-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); }
-    });
-  });
   $('#add-debt')?.addEventListener('click', () => add('#debts', debtRow({}, true), '.db-amt'));
   $('#add-ho')?.addEventListener('click', () => add('#handover', hoRow({}, true), '.ho-text'));
   $('#add-good')?.addEventListener('click', () => add('#goods', goodRow({}, true), '.gd-item'));
@@ -1261,43 +1191,8 @@ function mount(R, ed, C0, ctx = {}) {
   });
 
   // ================================================================ bước 121: Mở để sửa · Huỷ · Lưu (1 lý do, lưu cả gói)
-  function stageCollect(c) {
-    STG.collects.push(c);
-    const host = $('#moves'); if (!host) return;
-    host.insertAdjacentHTML('beforebegin', str(html`<div class="sc-row uv-row paid-row ds-new-collect"><span class="sc-kt"><b>Thu nợ</b><span class="pill">${c.kind === 'chuyen_khoan' ? 'CK' : 'TM'}</span></span><span class="mv-txt">${c.name}</span><b class="mv-amt-r">${fmt(c.amount)}</b><span class="sc-full mv-note mv-note-them">＋ khách trả nợ — lưu khi bấm Lưu</span></div>`));
-  }
   // bước 119: Khách mượn (Nợ TM) ghi nhầm → đổi thành Luân chuyển TM – CK (bỏ luôn khoản trả ở ca sau nếu có)
-  $$('[data-muon-rut]').forEach((b) => b.addEventListener('click', async () => {
-    const why = needWhy(); if (!why) return;
-    if (!confirm(b.dataset.closed === '1' ? 'Khoản này đã ghi khách trả ở ca khác — web sẽ bỏ khoản trả đó rồi ghi thành Luân chuyển TM – CK. Đồng ý?' : 'Đổi khoản Khách mượn này thành Luân chuyển TM – CK?')) return;
-    b.disabled = true;
-    try { await saveNow(); await rpc('app_ca_recon_debt_to_exchange', { p_report: R.id, p_debt: Number(b.dataset.muonRut), p_reason: why }); flash('Đã đổi thành Luân chuyển TM – CK.'); rerender(); }
-    catch (e) { b.disabled = false; showSaved(e.message, true); }
-  }));
   // bước 119: quản lý thêm / xoá ảnh phiếu Fabi ở bước Kiểm tra (bắt buộc lý do, có lịch sử) — needWhy() khai báo ở trên
-  $$('.ph-input-ds').forEach((inp) => inp.addEventListener('change', async (ev) => {
-    const files = [...ev.target.files]; if (!files.length) return;
-    const why = needWhy(); if (!why) { inp.value = ''; return; }
-    const st = $('.ph-status-ds');
-    try {
-      for (let i = 0; i < files.length; i++) {
-        if (st) st.textContent = `Đang tải ảnh ${i + 1}/${files.length}…`;
-        const blob = await compressImage(files[i]);
-        const path = `r${R.id}/ipos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-        const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
-        if (error) throw new Error(error.message);
-        await rpc('app_ca_recon_photo_add', { p_id: R.id, p_path: path, p_reason: why });
-      }
-      rerender();
-    } catch (e) { if (st) st.textContent = ''; showSaved('Không tải được ảnh: ' + e.message, true); }
-  }));
-  $$('.ph-del-ds').forEach((b) => b.addEventListener('click', async (ev) => {
-    ev.stopImmediatePropagation();
-    const why = needWhy(); if (!why) return;
-    if (!confirm('Xoá ảnh phiếu Fabi này khỏi phiếu?')) return;
-    try { await rpc('app_ca_recon_photo_del', { p_photo: Number(b.dataset.id), p_reason: why }); rerender(); }
-    catch (e) { showSaved(e.message, true); }
-  }));
   $$('.ph-del:not(.ph-del-ds)').forEach((b) => b.addEventListener('click', async () => {
     if (!confirm('Xóa ảnh này?')) return;
     try { await saveNow(); const path = await rpc('app_ca_photo_del', { p_photo: Number(b.dataset.id) }); if (path) await sb.storage.from(BUCKET).remove([path]); rerender(); }
