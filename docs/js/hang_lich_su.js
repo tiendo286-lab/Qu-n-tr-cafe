@@ -42,6 +42,10 @@ export function hisText(ev) {
     case 'kt_bo_soat': s = `Kế toán bỏ dấu khớp ${d.name}`; break;
     case 'kt_xong': s = 'Kế toán đối soát xong'; break;
     case 'kt_mo_lai': s = 'Kế toán mở lại bước đối soát'; break;
+    case 'bu_tinh_dat': s = Number(d.sl) ? `Quản lý ghi ${q3(d.sl)}${u(d)} ${d.name} là hàng giao bù${d.goc ? ' của phiếu ' + d.goc : ''}` : `Quản lý bỏ số tính là giao bù ${d.name}`; break;   // tệp 224
+    case 'bu_tinh': s = `${d.name} ${q3(d.sl)}${u(d)} tính là hàng giao bù của phiếu ${d.goc || ''}${d.ngay ? ' ngày ' + dmy(d.ngay) : ''}`; break;
+    case 'bu_trong': s = `Nhận bù ${d.name} ${q3(d.sl)}${u(d)} trong lần nhận ${d.doc ? 'phiếu ' + d.doc : ''}${d.ngay ? ' ngày ' + dmy(d.ngay) : ''}`; break;
+    case 'bu_trong_huy': s = `Gỡ hàng bù ${d.name} ${q3(d.sl)}${u(d)} (lần nhận ${d.doc || ''} mở lại đối soát)`; break;
     case 'tach': s = `Hàng thừa tách sang phiếu nhận chưa có phiếu xuất${d.mon ? ': ' + d.mon : ''}`; break;
     case 'tach_tu': s = `Phiếu tách từ hàng thừa của phiếu ${d.tu || ''}`; break;
     default: s = ev.kind;

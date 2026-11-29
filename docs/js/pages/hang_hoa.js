@@ -13,7 +13,7 @@ import { render as rerender } from '../app.js';
 import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js';
 import { LOC_CSS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js';
 import { historyBox, wireHistory } from '../hang_lich_su.js';
-import { branchesFor, q3, qs } from './giao_hang.js';
+import { branchesFor, numOf, q3, qs } from './giao_hang.js';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa';
@@ -170,15 +170,19 @@ async function detailPage(id, can) {
   const back = HH;
   if (!d) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><h1>Nhận hàng hoá</h1></div><div class="alert warn">Không tìm thấy lần nhận này. <a href="${back}">‹ Về Nhận hàng hoá</a></div></div>` };
   const today = vnToday();
-  const [C, B, K] = await Promise.all([
+  const [C, B, K, BC] = await Promise.all([
     rpc('app_gh_control', { p_branch: d.branch_id, p_month: (d.work_date || today).slice(0, 7), p_from: d.work_date || today, p_to: today, p_kind: 'giao' }).catch(() => ({ open: [], done: [] })),
     can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
     d.split_to ? findOne(d.split_to).then((r) => r.d).catch(() => null) : Promise.resolve(null),
+    d.state !== 'dang_chuyen' && !d.split_from ? rpc('app_gh_bu_cands', { p_inv: d.id }).catch(() => []) : Promise.resolve([]),   // tệp 224
   ]);
   const money = true;   // chỉ quản lý / kế toán / chủ vào trang này — đều được xem tiền (máy chủ app__nh_money)
   const fus = [...(C.open || []), ...(C.done || [])].filter((f) => f.invoice_id === d.id);
   const bu = Number(((B || []).find((y) => y.id === d.id) || {}).bu_wait || 0);
   const lk = lechOf(d, fus, K, bu);
+  // tệp 224: phần thừa đã tính là giao bù của lần nhận trước (sau khi quản lý đối soát xong)
+  (BC || []).forEach((x) => (x.cands || []).filter((c) => c.applied && c.qty_here).forEach((c) => lk.push({ k: 'bu', name: x.name, unit: x.unit, qty: c.qty_here, open: false,
+    txt: `là hàng giao bù của lần nhận ${dmy(c.received_date)}${c.doc_no ? ' · ' + c.doc_no : ''}` })));
   const st = stepOf(d); const kt = can('ke_toan'); const ql = can('doi_soat');
   const open = lk.some((x) => x.open);
   const lines = d.lines || [];
@@ -214,6 +218,17 @@ async function detailPage(id, can) {
       <div class="toolbar"><button type="button" class="btn" id="hh-kt-done">Kế toán đối soát xong</button></div></section>`
     : kt && d.kt_at ? html`<section class="card stack" style="gap:6px" id="hh-kt"><div>✓ Kế toán đã đối soát xong${d.kt_by ? ` · ${d.kt_by}` : ''} · ${String(d.kt_at).slice(11, 16)} ${dmy(String(d.kt_at).slice(0, 10))}</div>
       <div><button type="button" class="btn sm secondary" id="hh-kt-reopen">Mở lại</button></div></section>` : '';
+  // tệp 224: món thừa có thể là hàng giao bù của lần nhận trước — quản lý ghi "Số tính là giao bù" trước khi đối soát xong
+  const buEd = ql && st === 'soat';
+  const buLine = (x) => html`<div class="hh-bu-l"><b>${x.name} thừa ${q3(x.thua)}${x.unit ? ' ' + x.unit : ''} — có thể là hàng giao bù</b>
+    ${(x.cands || []).map((c) => { const sug = c.qty_here ?? Math.max(0, Math.min(Number(x.thua), Number(c.left))); const key = `${x.line_id}-${c.followup_id}`;
+      return html`<div class="hh-bu-c"><span>Kho đang nợ ${q3(c.left)}${x.unit ? ' ' + x.unit : ''} từ lần nhận ${dmy(c.received_date)}${c.doc_no ? ' · ' + c.doc_no : ''}.
+        ${c.applied ? html`<b>Đã tính ${q3(c.qty_here)} là giao bù.</b>` : c.qty_here ? html`<b>Đã ghi ${q3(c.qty_here)}</b> — áp dụng khi quản lý đối soát xong.` : buEd ? html`<span class="st-meta">Chưa ghi.</span>` : ''}</span>
+        ${buEd ? html`<label class="hh-bu-in"><span>Số tính là giao bù (0 = không phải hàng bù)</span><span class="hh-bu-row"><input class="input" id="hh-bu-${key}" inputmode="decimal" value="${String(sug).replace('.', ',')}" aria-label="Số tính là giao bù ${x.name}">
+          <button type="button" class="btn sm hh-bu-save" data-line="${x.line_id}" data-fu="${c.followup_id}" data-key="${key}">Lưu</button></span></label>` : ''}</div>`; })}</div>`;
+  const buBox = (BC || []).length ? html`<section class="card stack" style="gap:10px" id="hh-bu"><h2 style="margin:0">Có thể là hàng giao bù</h2>
+      ${buEd ? html`<div class="st-meta">Món thừa trùng món kho đang nợ của cơ sở này. Ghi số là hàng bù rồi bấm Lưu, sau đó vào Quản lý đối soát ›. Đối soát xong thì món nợ cũ tự đóng; phần thừa còn lại vẫn chờ hoá đơn kho.</div>` : ''}
+      ${(BC || []).map(buLine)}<div class="alert error" id="hh-bu-err" hidden></div></section>` : '';
   return {
     title: `Nhận hàng · ${d.branch_code}`,
     html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
@@ -226,7 +241,7 @@ async function detailPage(id, can) {
       <section class="card stack" style="gap:8px"><h2 style="margin:0">Món</h2>${itemsTbl}
         ${(d.photos || []).length ? html`<div class="st-meta">Ảnh nhân viên chụp lúc nhận:</div>${photoThumbs(d.photos)}` : ''}
         ${d.deliv_path ? html`<div class="st-meta">Hoá đơn giao tài xế mang: <a target="_blank" rel="noopener" data-path="${d.deliv_path}">xem ảnh</a></div>` : d.deliv_note ? html`<div class="st-meta">Tài xế không mang hoá đơn giao: ${d.deliv_note}</div>` : ''}</section>
-      ${ktBox}
+      ${buBox}${ktBox}
       ${lk.length ? html`<section class="card" id="hh-lech">${lechBox(lk, money)}${K ? html`<div class="st-meta" style="margin-top:6px"><a href="${qs(HH, { id: K.id })}">Xem phiếu hàng thừa ›</a></div>` : ''}</section>` : ''}
       ${historyBox(d.id)}</div>`,
     mount() {
@@ -236,6 +251,14 @@ async function detailPage(id, can) {
         b.disabled = true;
         try { await rpc(b.dataset.on ? 'app_gh_kt_uncheck' : 'app_gh_kt_check', { p_line: Number(b.dataset.line) }); rerender(); }
         catch (e) { b.disabled = false; err(e.message); }
+      }));
+      $$('.hh-bu-save').forEach((b) => b.addEventListener('click', async () => {
+        const inp = $('#hh-bu-' + b.dataset.key); const q = numOf(inp?.value);
+        const e = $('#hh-bu-err');
+        if (q === null || q < 0) { if (e) { e.textContent = 'Nhập số tính là giao bù (0 nếu không phải hàng bù). Số lẻ gõ dấu phẩy, ví dụ 1,5.'; e.hidden = false; } return; }
+        b.disabled = true;
+        try { await rpc('app_gh_bu_link_set', { p_line: Number(b.dataset.line), p_followup: Number(b.dataset.fu), p_qty: q }); flash(q ? `Đã ghi ${String(q).replace('.', ',')} là hàng giao bù.` : 'Đã bỏ số tính là giao bù.', 'ok'); rerender(); }
+        catch (x) { b.disabled = false; if (e) { e.textContent = x.message; e.hidden = false; } else showSaved(x.message, true); }
       }));
       $('#hh-kt-done')?.addEventListener('click', async (ev) => {
         ev.target.disabled = true;
@@ -312,4 +335,9 @@ export const HH_CSS = html`<style>
   .hh-ph-l { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .hh-kt-r { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .hh-kt-r > span { min-width: 0; overflow-wrap: anywhere; }
+  .hh-bu-l { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+  .hh-bu-c { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .hh-bu-in { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .hh-bu-row { display: flex; gap: 8px; align-items: center; }
+  .hh-bu-row .input { max-width: 120px; }
 </style>`;

@@ -115,6 +115,8 @@ async function receivePage(id, params = {}, can = () => false) {
   const lechTxt = (l) => (isEx(l) ? `${l.name} ngoài phiếu ${q3(Q[l.id])} ${l.unit || ''}` : Number(Q[l.id]) === 0 ? `${l.name} không nhận ${q3(base(l))} ${l.unit || ''}`
     : `${l.name} ${Number(Q[l.id]) < base(l) ? 'thiếu' : 'thừa'} ${q3(Math.abs(Number(Q[l.id]) - base(l)))} ${l.unit || ''}`).trim();
   const payload = () => d.lines.map((l) => ({ id: l.id, code: l.code, name: l.name, unit: l.unit, qty: Q[l.id] ?? l.qty_received }));
+  // tệp 224: món kho đang nợ của cơ sở này — đếm thấy dư thì có thể là hàng bù (cứ ghi đúng số đếm được)
+  const owed = d.branch_id && G.can_recv ? (((await rpc('app_gh_bu_inbox', { p_branch: d.branch_id }).catch(() => ({}))).owed) || []) : [];
   const refetch = async () => { const f = ((await rpc('app_gh_inbox', { p_branch: d.branch_id })).rows || []).find((x) => x.id === d.id); if (!f) throw new Error('Đã lưu nhưng không tải lại được phiếu — tải lại trang.'); return f; };
 
   return {
@@ -131,6 +133,8 @@ async function receivePage(id, params = {}, can = () => false) {
     const box = $('#gh-recv'); if (!box) return;
     box.innerHTML = str(html`<div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng</a><h1>Nhận hàng · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
         <div class="sub">${d.branch_code} · ${dmy(G.today || vnToday())}${!d.id ? ' · chụp nhóm hàng đầu tiên rồi ghi tên + số lượng' : d.state !== 'dang_chuyen' ? ' · đã báo nhận, sửa được tới hết hôm nay' : ''}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
+      ${owed.length ? html`<div class="alert warn" id="gh-owed"><b>Kho đang nợ ${owed.length} món của ${d.branch_code}:</b> ${owed.slice(0, 6).map((o) => `${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''} (từ lần nhận ${dmy(o.received_date || '').slice(0, 5)})`).join(' · ')}${owed.length > 6 ? ' …' : ''}.
+        Nếu đếm thấy dư các món này thì có thể là hàng bù — cứ ghi đúng số đếm được.</div>` : ''}
       <nav class="gh-steps" aria-label="Các bước"><span class="${s1 ? 'ok' : 'on'}">1. Chụp hàng${s1 ? ' ✓' : ''}</span><span class="${hasDeliv && s1 ? 'ok' : s1 ? 'on' : ''}">2. Hoá đơn giao${hasDeliv && s1 ? ' ✓' : ''}</span><span class="${s1 && hasDeliv ? 'on' : ''}">3. Xác nhận</span></nav>
       <div class="gh-prog"><b>${nh ? `Đã ghi ${L.length} món` : `Đã nhận ${nDone} / ${L.length} món`}</b><span class="pill ${lechs.length ? 'warn' : 'mute'}">${d.photos.length} ảnh${lechs.length ? ` · ${lechs.length} khác phiếu` : ''}</span></div>
       <div class="gh-bar"><i style="width:${L.length ? Math.round((nDone / L.length) * 100) : 0}%"></i></div>
