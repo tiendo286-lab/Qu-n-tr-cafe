@@ -611,6 +611,13 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - **Nhắc việc chậm**: chỉ nhắc **phiếu xuất quá ngày giao mà chưa nhận** (nhắc quản lý cơ sở). Không nhắc chờ đối soát / chờ giao bù / chờ hoá đơn bổ sung.
 - Cần máy chủ: hàm thêm món ngoài phiếu vào lần giao có phiếu (dòng `qty_invoice` trống), `app__nh_followups` tạo mục hd_bs cho dòng ngoài phiếu (giá trống), hàm mở lại đối soát kiểm tra mục Kiểm soát chưa xử lý, nhắc quá ngày giao.
 
+- **Sửa 4 lỗi thao tác nhận hàng — anh Tiến chốt 29/11/2026 (chỉ giao diện, bài thử `flow_gh5`):**
+  - **Số lượng gõ dấu chấm:** dấu phẩy luôn là số lẻ; dấu chấm theo sau đúng 3 chữ số là hàng nghìn (`4.517` = 4517 ML); dấu chấm khác là số lẻ (`0.5` = nửa ký, `1.5` = 1,5). Áp dụng cho ô số nhận hàng và ô "Sửa số" của quản lý. Điểm yếu anh đã biết: gõ `1.480` kg bị hiểu 1480 (web tô cam khác phiếu).
+  - **"Không nhận được" gỡ được:** món đã ghi 0 hiện ở khung "Không nhận được (N)" kèm nút **Nhận lại** → món quay về Chưa nhận, chụp ảnh chọn lại như thường.
+  - **Mở lại báo nhận trong ngày rồi gửi lần nữa:** lý do lệch từng món lấy lại từ ghi chú đã gửi, không mất.
+  - **Lưu ảnh lỗi mạng rồi bấm lưu lại:** món ghi tay (ngoài phiếu / phiếu chưa có phiếu xuất) không tạo lần hai; lỗi rồi bấm Huỷ ảnh thì món ngoài phiếu vừa ghi của ảnh đó cũng gỡ theo.
+  - **Còn để ngỏ (cần máy chủ, chưa làm):** nhân viên sửa số sau khi quản lý đã soát món đó thì dấu soát giữ số cũ; máy chủ chưa chặn nhận hàng theo cơ sở.
+
 ## 5r29. Hàng hoá › Phiếu xuất thiết kế lại — CHỐT 15/11/2026, mẫu đã duyệt, ĐÃ LÀM (bước 107, máy chủ `93_phieu_xuat_tai_lai.sql`)
 - **Phạm vi**: chỉ để kế toán **tải + tra cứu phiếu** (tải, ghép phiếu vào lần nhận chưa có phiếu xuất, xem / xoá / tải lại, xem ảnh hoá đơn giao). **Bỏ** phần "Hồ sơ nhận hàng còn thiếu" (đã có ở Đối soát / Kiểm soát) và ô "phải trả kho tổng" (tiền tháng chỉ xem ở Kiểm soát để không lệch số).
 - **Tải nhiều file Excel 1 lần**: chọn cùng lúc nhiều file → web đọc hết, tự nhận cơ sở theo mã kho → bảng xem trước (file trùng số đơn / lỗi đọc / chưa rõ cơ sở để chọn) → "Lưu tất cả".
