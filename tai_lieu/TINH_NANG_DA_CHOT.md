@@ -179,6 +179,7 @@ Thay cho mục 7 phiếu ca hiện tại (đang có 2 cách song song: chọn Kh
 | Ghi chú | Dòng chi do quản lý tự làm đã tính "đã đối soát" nhưng vẫn phải chọn nhóm chi ở Thu chi / Chốt tháng. Ảnh hàng: máy chủ chưa khóa theo người nhận phần (giao diện đã ẩn nút với người không nhận phần). |
 
 ## 5j. Tách riêng phần đối soát + đánh giá nhân viên — anh Tiến chốt 11/11/2026. ĐÃ LÀM 11/11/2026 phần tách đối soát (`supabase/35_doi_soat_rieng.sql`, trang `#/quan-ly/doi-soat` và `#/quan-ly/doi-soat/ca?id=`). ĐÃ LÀM 11/11/2026 phần đánh giá nhân viên (`supabase/36_danh_gia_nhan_vien.sql`, `38_danh_gia_lich_su.sql`; trang `#/quan-ly/danh-gia`, `#/cua-toi/danh-gia`, phần đánh giá ở bước Nhân sự của Đối soát ca)
+- **29/11 (anh Tiến chốt) — bộ lọc trang Đánh giá nhân viên:** thêm ô **Xếp loại** (Xuất sắc / Tốt / Khá / Trung bình / Yếu) và **Bộ tiêu chí** (Pha chế / Chạy bàn / Chưa chọn bộ) cạnh ô Cơ sở; lọc chồng được với Tháng, Cơ sở, Tìm nhân viên; lựa chọn nằm trên đường dẫn (`xl=`, `bo=`) nên đổi tháng / tải lại vẫn giữ. Bấm ô số Xuất sắc … Yếu cũng lọc, bấm lần nữa bỏ lọc. Các ô số tổng KHÔNG đổi theo hai bộ lọc này. Người mới chỉ có gợi ý bộ tiêu chí tính là Chưa chọn bộ. Chỉ sửa giao diện (`docs/js/pages/danh_gia.js`), không đổi máy chủ.
 
 | Điểm | Anh Tiến chốt |
 |---|---|
