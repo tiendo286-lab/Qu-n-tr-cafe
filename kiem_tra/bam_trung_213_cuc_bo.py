@@ -1,7 +1,7 @@
-# Bài thử CỤC BỘ cho supabase/209_chan_bam_trung_tru_luong.sql: bấm "Trừ lương" 3 lần cùng lúc cho một ca thiếu 64.000 (2 người, mỗi người 32.000)
-# → chỉ được ghi 2 khoản trừ lương (trước tệp 209: ghi cả 6). Cần 3 kết nối chạy song song nên viết bằng Python, không phải khối DO.
+# Bài thử CỤC BỘ cho supabase/213_chan_bam_trung_tru_luong.sql: bấm "Trừ lương" 3 lần cùng lúc cho một ca thiếu 64.000 (2 người, mỗi người 32.000)
+# → chỉ được ghi 2 khoản trừ lương (trước tệp 213: ghi cả 6). Cần 3 kết nối chạy song song nên viết bằng Python, không phải khối DO.
 # Dùng (sau khi dựng CSDL cục bộ + seed.sql như kiem_tra/may_chu_cuc_bo/README.md):
-#   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/bam_trung_209_cuc_bo.py
+#   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/bam_trung_213_cuc_bo.py
 import os, sys, threading, time, pgserver, psycopg2
 
 SP = os.environ.get('PG_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '_tam', 'pg')
@@ -14,14 +14,14 @@ DON = f"""
 """
 DUNG = f"""
   insert into public.fin_categories(kind, name) select 'thu', 'Thu khác' where not exists (select 1 from public.fin_categories where kind = 'thu' and name = 'Thu khác');
-  insert into public.fabi_stores(store_name, branch_id) values ('Cửa hàng thử 209', 1) on conflict do nothing;
-  insert into public.bank_accounts(id, branch_id, account_no, active) values ({A}, 1, 'thu-209', 1) on conflict do nothing;
+  insert into public.fabi_stores(store_name, branch_id) values ('Cửa hàng thử 213', 1) on conflict do nothing;
+  insert into public.bank_accounts(id, branch_id, account_no, active) values ({A}, 1, 'thu-213', 1) on conflict do nothing;
   -- mở 1.000.000 · bán 500.000 = TM 300.000 + CK 200.000 · đếm đủ 1.300.000 · ngân hàng nhận 136.000 (THIẾU 64.000)
   insert into public.shift_reports(id, branch_id, work_date, shift, status, recon_status, cash_mode, ql_counted,
       opening_cash, ipos_opening, total_revenue, pos_cash, pos_transfer, pos_debt, cash_counted, reported_transfer)
   values ({A}, 1, '2026-11-21', 'Tối', 'hoan_thanh', 'chua', 'ca', 1300000, 1000000, 1000000, 500000, 300000, 200000, 0, 1300000, 200000) on conflict do nothing;
   insert into public.fabi_shifts(ma_ca, store_name, branch_id, work_date, shift, dau, net, tm, ck, no, report_id)
-  values ('thu-209-A', 'Cửa hàng thử 209', 1, '2026-11-21', 'Tối', 1000000, 500000, 300000, 200000, 0, {A}) on conflict do nothing;
+  values ('thu-213-A', 'Cửa hàng thử 213', 1, '2026-11-21', 'Tối', 1000000, 500000, 300000, 200000, 0, {A}) on conflict do nothing;
   insert into public.bank_account_balances(report_id, account_id, opening, closing)
   select {A}, k.id, 0, case when k.id = {A} then 136000 else 0 end from public.bank_accounts k where k.branch_id = 1 and k.active = 1 on conflict do nothing;
   select set_config('app.ca_auto', '1', true);
@@ -50,7 +50,7 @@ def bam(i):
     c = psycopg2.connect(uri); cur = c.cursor()
     try:
         cur.execute(LOGIN)
-        cur.execute("select public.app_stc_gap_tl(%s, 'chuyen_khoan', %s::jsonb, 'bấm trùng 209')", (A, NGUOI))
+        cur.execute("select public.app_stc_gap_tl(%s, 'chuyen_khoan', %s::jsonb, 'bấm trùng 213')", (A, NGUOI))
         time.sleep(1.0)   # giữ giao dịch mở để 3 lần bấm chồng lên nhau như trên web
         c.commit(); kq.append((i, 'ghi'))
     except Exception as e:
