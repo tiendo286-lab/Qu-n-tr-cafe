@@ -5,8 +5,8 @@ import { rating } from '../danh_gia.js';
 import { rpc, selAll } from '../sb.js';
 import { dmy, dt } from '../tien.js';
 import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js';
-import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.11.29.16';
-import { kySign, kyView } from '../ky_tay.js?v=2026.11.29.16';
+import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.11.29.18';
+import { kySign, kyView } from '../ky_tay.js?v=2026.11.29.18';
 
 export const DEFAULT_PROCEDURE = 'Quy trình nhân viên order';
 export const procedureOf = (d) => d.procedure_title || DEFAULT_PROCEDURE;
@@ -151,10 +151,10 @@ export async function render({ params, me }) {
           ? html`<span class="st-meta">Ký trên web · ${myCommit.signed_at || ''}</span><button type="button" class="btn sm secondary" id="ck-xem-ky">Xem bản đã ký</button>`
           : html`<span class="st-meta">Ký bản giấy${myCommit.photo_path ? '' : ' · Kế toán chưa lưu ảnh bản đã ký.'}</span>`)
         : html`<div class="ck-steps"><span class="${ckFull ? 'y' : ''}">${ckFull ? '✓' : '①'} Đọc đủ nội quy (${ckRead}/${ckTotal} bài)</span><span>② Ký cam kết</span></div>
-          <span class="st-meta">${ckFull ? 'Bạn đã đọc đủ. Ký để hoàn tất.' : 'Đọc đủ các bài rồi ký ở đây.'}${myCommit.due ? ' Hạn ' + dmy(String(myCommit.due).slice(0, 10)) + '.' : ''}</span>
+          <span class="st-meta">${ckFull ? 'Bạn đã đọc đủ. Ký để hoàn tất.' : 'Đọc đủ các bài rồi ký ở đây.'}${myCommit.due ? ' Hạn ' + dmy(String(myCommit.due).slice(0, 10)) + '.' : ''} Quá hạn chưa ký sẽ bị phạt.</span>
           <button type="button" class="btn" id="ck-ky" ${ckFull ? '' : 'disabled'}>Ký cam kết</button>`}
       ${myCommit.photo_path ? html`<button type="button" class="btn sm secondary" id="ck-mine-xem" data-path="${myCommit.photo_path}">Xem ảnh bản đã ký</button>` : ''}</section>` : ''}
-    ${unread ? html`<div class="alert warn">Bạn còn ${unread} nội quy chưa xác nhận đã đọc.</div>` : me.employee_id && publishedHandbook.length ? html`<div class="alert ok">Bạn đã đọc đủ bản nội quy hiện hành.</div>` : ''}
+    ${unread ? html`<div class="alert warn">Bạn còn ${unread} nội quy chưa xác nhận đã đọc. Không đọc đủ sẽ bị phạt.</div>` : me.employee_id && publishedHandbook.length ? html`<div class="alert ok">Bạn đã đọc đủ bản nội quy hiện hành.</div>` : ''}
     ${tools}
     <div class="hb-reader ${companyOverview ? 'has-company' : ''}">
       <aside class="qt-index-side"><details class="card qt-index" open><summary>MỤC LỤC <span>${shown.length} bài</span></summary><nav>${shown.map((d, i) => html`<button type="button" class="qt-index-link" data-doc="${d.id}" data-search="${articleSearch(d)}" data-state="${!d.published_version ? 'draft' : d.has_draft ? 'changed' : 'published'}"><span>${String(i + 1).padStart(2, '0')}</span><span>${d.published_title || d.title}</span></button>`)}</nav></details></aside>
