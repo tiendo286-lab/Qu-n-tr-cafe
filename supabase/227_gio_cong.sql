@@ -18,7 +18,7 @@ revoke all on function public.app__ca_staff(bigint) from public, anon, authentic
 create or replace function public.app__gio_ngay(p_from text, p_to text, p_emp bigint default null)
 returns table(report_id bigint, work_date text, shift text, branch_id bigint, employee_id bigint, source text, time_in text, time_out text,
               gio_ghi numeric, gio_tinh numeric, ft boolean, ft_phu boolean, loi jsonb, da_duyet boolean)
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public set enable_nestloop = off as $$   -- tắt nested loop: ghép cặp bằng hash, cả tháng nhanh hơn khoảng 10 lần
   with r0 as materialized (
     select r.id rid, r.work_date wd, r.shift sh, r.branch_id br, (s ->> 'employee_id')::bigint emp, coalesce(s ->> 'source', 'lich') src,
            s ->> 'time_in' tin, s ->> 'time_out' tout, public.app__hm_min(s ->> 'time_in') a, public.app__hm_min(s ->> 'time_out') b0,
@@ -27,9 +27,8 @@ language sql stable security definer set search_path = public as $$
      where r.status = 'hoan_thanh' and r.work_date between p_from and p_to and coalesce((s ->> 'worked')::boolean, true) and (p_emp is null or (s ->> 'employee_id')::bigint = p_emp)
   ), m as materialized (
     select r0.*, case when b0 <= a and sh = 'Tối' and b0 <= 120 and b0 <> a then b0 + 1440 else b0 end b,   -- ca Tối về sau nửa đêm (tới 02:00) là hợp lệ
-           (select public.app__hm_min(bs.start_time) from public.branch_shifts bs join public.shifts s on s.id = bs.shift_id where bs.branch_id = br and s.name = sh limit 1) sa,
-           (select public.app__hm_min(bs.end_time) from public.branch_shifts bs join public.shifts s on s.id = bs.shift_id where bs.branch_id = br and s.name = sh limit 1) sb
-      from r0
+           public.app__hm_min(bw.start_time) sa, public.app__hm_min(bw.end_time) sb, bw.start_time ca_in, bw.end_time ca_out
+      from r0 left join lateral (select bs.start_time, bs.end_time from public.branch_shifts bs join public.shifts s on s.id = bs.shift_id where bs.branch_id = br and s.name = sh limit 1) bw on true
   ), k as materialized (select m.*, (a is not null and b is not null and b > a) hl from m)
   , ftw as materialized (   -- ca FULL TIME đang bật của cơ sở
     select bs.branch_id br, public.app__hm_min(bs.start_time) fa, public.app__hm_min(bs.end_time) fb
@@ -40,30 +39,31 @@ language sql stable security definer set search_path = public as $$
       join ftw f on f.br = x.br
      where x.hl and y.hl and least(x.a, y.a) between f.fa - 60 and f.fa + 60 and greatest(x.b, y.b) between f.fb - 60 and f.fb + 60
        and least(x.b, y.b) >= greatest(x.a, y.a)   -- liền nhau hoặc chồng nhau
-       and ((x.a = f.fa and x.b = f.fb) or (y.a = f.fa and y.b = f.fb) or (x.a = f.fa and y.b = f.fb)
+       -- FULL TIME: có lịch FULL TIME ngày đó, hoặc hai phiếu chồng giờ nhau mà một phiếu ghi đúng giờ FULL TIME. Hai phiếu chỉ nối giờ nhau mà không có lịch FULL TIME
+       -- (vd làm thay nửa ca Chiều rồi làm ca Tối) là hai ca bình thường.
+       and ((least(x.b, y.b) > greatest(x.a, y.a) and ((x.a = f.fa and x.b = f.fb) or (y.a = f.fa and y.b = f.fb)))
             or coalesce(not public.app__ca_chain(public.app__ca_sched(x.rid, x.emp) ->> 'shift'), false)
             or coalesce(not public.app__ca_chain(public.app__ca_sched(y.rid, y.emp) ->> 'shift'), false))
-  ), e as (
-    select k.*,
-      (select jsonb_agg(jsonb_build_object('k', 'trung', 'report_id', o.rid, 'shift', o.sh, 'branch_id', o.br, 'branch', coalesce(bo.display_code, bo.code),
-                'in', o.tin, 'out', o.tout, 'phut', least(k.b, o.b) - greatest(k.a, o.a)) order by o.rid)
-         from k o join public.branches bo on bo.id = o.br
-        where k.hl and o.hl and o.emp = k.emp and o.wd = k.wd and o.rid <> k.rid and least(k.b, o.b) - greatest(k.a, o.a) > 0
-          and not exists (select 1 from p where p.emp = k.emp and ((p.rx = k.rid and p.ry = o.rid) or (p.ry = k.rid and p.rx = o.rid)))) trung,
-      exists (select 1 from p where p.emp = k.emp and k.rid in (p.rx, p.ry)) isft,
-      (select round((greatest(0, least(p.cat, p.ub) - p.ua)) / 60.0, 2) from p where p.giao and p.emp = k.emp and p.rx = k.rid and p.cat is not null limit 1) gx,
-      (select round((greatest(0, p.ub - greatest(p.cat, p.ua))) / 60.0, 2) from p where p.giao and p.emp = k.emp and p.ry = k.rid and p.cat is not null limit 1) gy
-      from k)
-  select e.rid, e.wd, e.sh, e.br, e.emp, e.src, e.tin, e.tout, public.app__hours(e.tin, e.tout), coalesce(e.gx, e.gy, public.app__hours(e.tin, e.tout)),
-         e.isft, e.isft and e.sh = 'Chiều',
-         coalesce(e.trung, '[]'::jsonb)
+  ), tr as materialized (   -- các cặp trùng giờ (trừ cặp FULL TIME)
+    select k.rid, k.emp, jsonb_agg(jsonb_build_object('k', 'trung', 'report_id', o.rid, 'shift', o.sh, 'branch_id', o.br, 'branch', coalesce(bo.display_code, bo.code),
+             'in', o.tin, 'out', o.tout, 'phut', least(k.b, o.b) - greatest(k.a, o.a)) order by o.rid) j
+      from k join k o on o.emp = k.emp and o.wd = k.wd and o.rid <> k.rid join public.branches bo on bo.id = o.br
+     where k.hl and o.hl and least(k.b, o.b) - greatest(k.a, o.a) > 0
+       and not exists (select 1 from p where p.emp = k.emp and ((p.rx = k.rid and p.ry = o.rid) or (p.ry = k.rid and p.rx = o.rid)))
+     group by k.rid, k.emp
+  ), fx as materialized (   -- giờ tính của từng phiếu trong cặp FULL TIME
+    select z.rid, z.emp, max(z.g) g from (
+      select rx rid, emp, case when giao and cat is not null then round(greatest(0, least(cat, ub) - ua) / 60.0, 2) end g from p
+      union all select ry, emp, case when giao and cat is not null then round(greatest(0, ub - greatest(cat, ua)) / 60.0, 2) end from p) z group by z.rid, z.emp)
+  select e.rid, e.wd, e.sh, e.br, e.emp, e.src, e.tin, e.tout, public.app__hours(e.tin, e.tout), coalesce(fx.g, public.app__hours(e.tin, e.tout)),
+         fx.rid is not null, fx.rid is not null and e.sh = 'Chiều',
+         coalesce(tr.j, '[]'::jsonb)
            || case when e.a is null or e.b0 is null then '[{"k":"thieu_gio"}]'::jsonb when not e.hl then '[{"k":"ve_den"}]'::jsonb
-                   when not e.isft and e.sa is not null and e.sb is not null and least(e.b, e.sb) - greatest(e.a, e.sa) <= 0
-                     then jsonb_build_array(jsonb_build_object('k', 'ngoai_ca', 'ca_in', (select bs.start_time from public.branch_shifts bs join public.shifts s on s.id = bs.shift_id where bs.branch_id = e.br and s.name = e.sh limit 1),
-                                                               'ca_out', (select bs.end_time from public.branch_shifts bs join public.shifts s on s.id = bs.shift_id where bs.branch_id = e.br and s.name = e.sh limit 1)))
+                   when fx.rid is null and e.sa is not null and e.sb is not null and least(e.b, e.sb) - greatest(e.a, e.sa) <= 0
+                     then jsonb_build_array(jsonb_build_object('k', 'ngoai_ca', 'ca_in', e.ca_in, 'ca_out', e.ca_out))
                    else '[]'::jsonb end,
          e.dd
-    from e
+    from k e left join tr on tr.rid = e.rid and tr.emp = e.emp left join fx on fx.rid = e.rid and fx.emp = e.emp
 $$;
 
 -- Câu tiếng Việt của một danh sách lỗi

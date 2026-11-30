@@ -35,6 +35,11 @@ begin
     (s1, e[13], 'lich', 1, '06:45', null),                                                   -- 13 thiếu giờ
     (t1, e[14], 'lich', 1, '12:47', '17:30'),                                                -- 14 ngoài ca
     (c2, e[15], 'lich', 1, '15:00', '23:00'), (t2, e[15], 'lich', 1, '15:00', '23:00');      -- 15 cơ sở không bật FULL TIME → đỏ
+  -- 4: có LỊCH FULL TIME thì hai phiếu đã cắt vẫn là FULL TIME; 17: không có lịch FULL TIME, làm thay nửa ca Chiều rồi làm ca Tối → hai ca bình thường
+  insert into public.weeks(start_date, end_date) select to_char(date_trunc('week', d::date), 'YYYY-MM-DD'), to_char(date_trunc('week', d::date) + interval '6 day', 'YYYY-MM-DD') where not exists (select 1 from public.weeks where start_date <= d and end_date >= d);
+  insert into public.weekly_schedule_entries(week_id, employee_id, weekday, shift, base_status, state, branch_id) select w.id, e[4], d::date - w.start_date::date, 'FULL TIME CA TỐI', '', 'ĐÃ XẾP', b1 from public.weeks w where start_date <= d and end_date >= d;
+  insert into public.shift_report_staff(report_id, employee_id, source, worked, time_in, time_out) values (c1, e[17], 'ho_tro', 1, '15:00', '17:30'), (t1, e[17], 'lich', 1, '17:30', '23:00');
+  if (select count(*) filter (where ft_phu) = 0 and sum(gio_tinh) = 8 and count(*) filter (where loi <> '[]') = 0 from public.app__gio_ngay(d, d) where employee_id = e[17]) then ok := ok || 'làm thay nửa ca rồi làm ca kế: vẫn 2 ca'::text; else bad := bad || 'nhầm thành FULL TIME'::text; end if;
   declare w numeric[] := array[8, 8.25, 8, 8]; v numeric; p int; l int;
   begin
     for i in 1 .. 4 loop

@@ -47,13 +47,14 @@ begin
   select coalesce(array_agg(employee_id) filter (where kind = 'nghi'), '{}'), coalesce(array_agg(employee_id) filter (where kind = 'ho_tro'), '{}')
     into naf, nhf from public.app__cv_people_all(p_id);
   if cardinality(naf) = 0 and cardinality(nhf) = 0 then return 'khong_can'; end if;
-  mv := public.app__cv_chuyen(p_id);
+  select * into rv from public.shift_cover_reviews where report_id = p_id;
+  mv := case when rv.ok_at is not null and (select array_agg(distinct absent_id order by absent_id) filter (where absent_id is not null) from public.shift_covers where report_id = p_id) is not distinct from (select array_agg(z order by z) from unnest(naf) z)
+             and nhf <@ coalesce((select array_agg(helper_id) from public.shift_covers where report_id = p_id and helper_id is not null), '{}') then '{}'::bigint[] else public.app__cv_chuyen(p_id) end;   -- ca đã duyệt đủ dòng: khỏi dò chuyển quán
   na := array(select x from unnest(naf) x where not (x = any(mv))); nh := array(select x from unnest(nhf) x where not (x = any(mv)));
   select count(*) > 0, coalesce(array_agg(absent_id) filter (where absent_id is not null), '{}'), coalesce(array_agg(helper_id) filter (where helper_id is not null), '{}')
     into co, ra, rh from public.shift_covers where report_id = p_id;
   -- bước 47: người làm thay có thể là người hỗ trợ hoặc người trong lịch có làm
   select coalesce(array_agg((s ->> 'employee_id')::bigint), '{}') into wk from jsonb_array_elements(public.app__ca_staff(p_id)) s where coalesce((s ->> 'worked')::boolean, true);
-  select * into rv from public.shift_cover_reviews where report_id = p_id;
   hop := na <@ ra and ra <@ naf and nh <@ rh and rh <@ (nhf || wk);
   if co and hop and rv.ok_at is not null then return 'da_duyet'; end if;
   if cardinality(na) = 0 and cardinality(nh) = 0 then return 'khong_can'; end if;
@@ -223,6 +224,26 @@ create trigger cv_chuyen after insert or update of data on public.shift_report_r
 drop trigger if exists cv_chuyen on public.shift_reports;
 create trigger cv_chuyen after update of status on public.shift_reports for each row execute function public.app__cv_chuyen_trg();
 
+-- Danh sách chờ: dò trạng thái trước, chỉ ca còn chờ mới lấy tên người (nhẹ máy hơn)
+create or replace function public.app_cv_todo() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.app__need('doi_soat');
+  return coalesce((with c as materialized (
+      select r.id, r.branch_id, r.work_date, r.shift, public.app__cv_state(r.id) st from public.shift_reports r
+       where r.status = 'hoan_thanh' /* tệp 223, 226: cả ca đã hoàn thành đối soát */ and r.work_date >= to_char(public.vn_now()::date - 60, 'YYYY-MM-DD')),
+    q as materialized (select c.*, coalesce(b.display_code, b.code) branch, b.sort_order, pp.absent, pp.helper from c join public.branches b on b.id = c.branch_id
+      cross join lateral (select string_agg(e.code || ' – ' || e.name, ', ' order by e.code) filter (where p.kind = 'nghi') absent,
+                                 string_agg(e.code || ' – ' || e.name, ', ' order by e.code) filter (where p.kind = 'ho_tro') helper
+                            from public.app__cv_people(c.id) p join public.employees e on e.id = p.employee_id) pp
+      where c.st in ('chua_phan_loai', 'lech', 'cho_duyet'))
+    select jsonb_agg(jsonb_build_object('id', q.id, 'branch_id', q.branch_id, 'branch', q.branch, 'date', q.work_date, 'shift', q.shift,
+            'state', q.st, 'absent', q.absent, 'helper', q.helper,
+            'x2', (select string_agg(coalesce(e.code, c2.helper_name), ', ') from public.shift_covers c2 left join public.employees e on e.id = c2.helper_id where c2.report_id = q.id and c2.x2),
+            'set_by', (select public.app__acc_name(v.set_by) from public.shift_cover_reviews v where v.report_id = q.id))
+           order by q.work_date, array_position(public.app__shifts(), q.shift), q.sort_order) from q), '[]');
+end $$;
+
 -- 8) Bảng công / Công của tôi: người chuyển quán không đếm là nghỉ, TRỪ khi ca đã duyệt có dòng nghỉ của người đó (giữ nguyên số cũ)
 select public.app__va_ham('public.app_bang_cong(text)', 'tệp 228',
   $q$'absent', count(*) filter (where not w.worked and not w.swapped),   -- 194$q$,
@@ -248,6 +269,10 @@ select public.app__va_ham('public.app_cv_get(bigint)', 'tệp 228',
   $q$    'fine', public.app__cv_fine(),
     'gio_lich', coalesce((select jsonb_object_agg(p.employee_id, public.app__ca_gio_lich(p_id, p.employee_id)) from public.app__cv_people(p_id) p where p.kind = 'nghi'), '{}'),   -- tệp 228
     'moved', public.app__cv_chuyen(p_id),$q$);
+-- người chuyển quán tới ca này cũng chọn được làm người làm thay (không x2)
+select public.app__va_ham('public.app_cv_get(bigint)', 'any(public.app__cv_chuyen(p_id))',
+  $q$where coalesce((s ->> 'worked')::boolean, true) and s ->> 'source' = 'lich'), '[]'),$q$,
+  $q$where coalesce((s ->> 'worked')::boolean, true) and (s ->> 'source' = 'lich' or e.id = any(public.app__cv_chuyen(p_id)))), '[]'),$q$);
 
 -- 10) Thông tin cả ngày cho bảng theo ca: giờ đỏ · chuyển quán · gợi ý đổi ca · làm 3 ca · lịch đã đổi
 create or replace function public.app_cv_ngay(p_date text) returns jsonb
