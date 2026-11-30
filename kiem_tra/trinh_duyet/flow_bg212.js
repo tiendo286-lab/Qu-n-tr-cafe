@@ -8,6 +8,7 @@ export default async ({ sleep, out }) => {
   const wait = async (sel, n = 100) => { for (let i = 0; i < n && !$(sel); i++) await sleep(100); return !!$(sel); };
   const fails = [], seen = []; const check = (ok, l) => { (ok ? seen : fails).push((ok ? '✓ ' : '✗ ') + l); };
   const go = async (h, sel) => { location.hash = '#/doi-mat-khau'; await sleep(300); location.hash = h; await wait(sel, 120); await sleep(900); };
+  const hien = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0;   // thấy trên màn hình (không chỉ đọc dấu hidden)
   try {
     await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
     const { rpc } = await import('../js/sb.js');
@@ -29,16 +30,27 @@ export default async ({ sleep, out }) => {
       me.perms.ke_toan = true;
       const r1 = await mk('Đá thử');
       await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXNHAM', ship_at: day + ' 09:00', total: 80000, merge_id: r1, lines: [{ code: 'N1', name: 'Đá thử', unit: 'Bao', qty: 3, price: 10000, amount: 30000 }, { code: 'N2', name: 'Trà thử', unit: 'Gói', qty: 5, price: 10000, amount: 50000 }] } });
+      // ---- 30/11: phiếu CHƯA ghép không có khung Bỏ ghép (kế toán từng bấm 10 lần, máy chủ từ chối hết)
+      await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXCHUA', ship_at: day + ' 09:30', total: 10000, lines: [{ code: 'N9', name: 'Cam thử', unit: 'Kg', qty: 1, price: 10000, amount: 10000 }] } });
+      await go('#/hang-hoa/phieu-xuat?cn=1', '.page-head'); await sleep(600);
+      all('[data-id]').find((x) => /PXCHUA/.test(txt(x)))?.querySelector('.px-view')?.click(); await wait('.px-dlg', 40); await sleep(300);
+      check(!!$('.px-dlg') && !$('#px-unmatch') && !hien($('#px-unmatch-f')), 'Phiếu chưa ghép: không có nút, không có khung Bỏ ghép');
+      $('.px-dlg [data-x]')?.click(); await sleep(300);
       // ---- kế toán bỏ ghép
       await go('#/hang-hoa/phieu-xuat?cn=1', '.page-head'); await sleep(600);
       const card = all('[data-id]').find((x) => /PXNHAM/.test(txt(x)));
       check(!!card, 'Phiếu xuất: thấy phiếu PXNHAM đã ghép');
       card?.querySelector('.px-view')?.click(); await wait('#px-unmatch', 40); await sleep(300);
       check(!!$('#px-unmatch'), 'Hộp Xem phiếu: kế toán có nút "Bỏ ghép…"');
+      check(!hien($('#px-unmatch-f')), 'Phiếu đã ghép: khung Bỏ ghép chưa hiện khi chưa bấm nút');
+      $('#px-unmatch').click(); await sleep(200);
+      check(hien($('#px-unmatch-f')), 'Bấm "Bỏ ghép…" → khung hiện');
+      $('#px-unmatch-x').click(); await sleep(200); check(!hien($('#px-unmatch-f')), 'Bấm Thôi → khung ẩn');
       $('#px-unmatch').click(); await sleep(200);
       const f = $('#px-unmatch-f'); f.requestSubmit(); await sleep(400);
       check(/lý do/i.test(txt(f.querySelector('.px-err'))), 'Bỏ ghép không ghi lý do: bị chặn');
-      f.rs.value = 'ghép nhầm phiếu của ĐK'; f.requestSubmit(); await sleep(2200);
+      f.rs.value = 'ghép nhầm phiếu của ĐK'; f.requestSubmit();
+      check(f.querySelector('[type=submit]').disabled, 'Đang gửi: nút Bỏ ghép khoá (không bấm dồn được)'); await sleep(2200);
       const row = all('.px-nrow').find((x) => x.dataset.id === String(r1));
       check(!!row && /2 món/.test(txt(row)), 'Bỏ ghép xong: lần nhận quay về "Cần ghép phiếu xuất", còn đúng 2 món nhân viên đã nhận');
       check(!all('[data-id]').some((x) => /PXNHAM/.test(txt(x))), 'Không còn phiếu PXNHAM trên trang');
