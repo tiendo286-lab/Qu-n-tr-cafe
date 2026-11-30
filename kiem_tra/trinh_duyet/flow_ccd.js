@@ -50,6 +50,28 @@ export default async ({ sleep, out }) => {
       await until(() => $('#cd-x2 #x2p-list'), 100);
       ok(!!$('#cd-x2 #x2p-list') && !$('#cd-x2 .x2p-pick') && !$('#cd-x2 #x2p-ok'), '8a. nhóm Nghỉ & làm thay là bảng theo ca nhúng, không ô tích / duyệt hàng loạt');
       ok($$('#cd-x2 .x2p-top, #cd-x2 .x2p-ph, #cd-x2 .x2p-kieu').every((e) => e.offsetParent === null), '8b. đầu trang / dãy thẻ / nút đổi kiểu của trang cũ đã ẩn');
+      // 9. bấm ô số ở đầu trang: ở lại trang, cuộn tới đúng nhóm (30/11: trước đây ra "Đường dẫn không đúng")
+      { const top = (el) => Math.round(el.getBoundingClientRect().top), seen = (el) => { const r = el.getBoundingClientRect(); return r.top >= -2 && r.top <= innerHeight * 0.75; };
+        for (const g of ['nghi', 'phat', 'fabi', 'qc']) { scrollTo(0, 0); await sleep(100); const page0 = $('#cd-page'); $(`[data-tile="${g}"]`).click(); await sleep(900);
+          const h = grp(g)?.querySelector('h2'); const r = h?.getBoundingClientRect(), hit = r && document.elementFromPoint(r.left + 4, r.top + r.height / 2);
+          ok(location.hash === H && $('#cd-page') === page0 && !!h && seen(h) && h.contains(hit), `9a. bấm ô ${g} → ở lại trang, thấy tiêu đề nhóm (${location.hash}, còn trang: ${$('#cd-page') === page0}, cách mép trên: ${h ? top(h) : 'không có'})`);
+          if (location.hash !== H) await open(); }
+        for (const g of ['rut', 'kn']) { scrollTo(0, 0); await sleep(100); $(`[data-tile="${g}"]`).click(); await sleep(900); const f = $('.cd-empty'), r = f?.getBoundingClientRect();
+          ok(location.hash === H && !!r && r.top >= 0 && r.bottom <= innerHeight, `9b. bấm ô ${g} đang bằng 0 → tới dòng "Đang không có việc chờ" (${location.hash}, ${r ? Math.round(r.top) : 'không có'}/${innerHeight})`);
+          if (location.hash !== H) await open(); }
+        // bảng theo ca chưa tải xong mà đã bấm ô số: bảng hiện ra rồi vẫn đứng ở nhóm vừa bấm, không nhảy về đầu trang
+        // bảng cao như thật + tắt tính năng tự giữ chỗ của Chrome (Safari iPhone không chắc có) → phải tự cuộn lại
+        const css = document.createElement('style'); css.textContent = '#cd-x2 #x2p-list{min-height:1600px}html,body,main{overflow-anchor:none!important}'; document.head.append(css);
+        window.__CHAM = { app_cv_todo: 2500 }; location.hash = '#/__tam'; await sleep(200); location.hash = H; await until(() => $('#cd-page')); await sleep(300);
+        const som = !$('#cd-x2 #x2p-list'); $('[data-tile="phat"]').click(); await until(() => $('#cd-x2 #x2p-list'), 100); await sleep(900); window.__CHAM = null;
+        const h2 = grp('phat')?.querySelector('h2');
+        ok(som && location.hash === H && !!h2 && seen(h2) && scrollY > 0, `9c. bấm ô Phạt lúc bảng theo ca còn đang tải → tải xong vẫn ở nhóm Phạt (bấm sớm: ${som}, cách mép trên ${h2 ? top(h2) : 'không có'}, cuộn ${Math.round(scrollY)})`);
+        // người dùng tự cuộn sau khi bấm thì bảng tải xong không kéo về nhóm nữa
+        window.__CHAM = { app_cv_todo: 2500 }; location.hash = '#/__tam'; await sleep(200); location.hash = H; await until(() => $('#cd-page')); await sleep(300);
+        $('[data-tile="phat"]').click(); await sleep(300); $('#cd-page').dispatchEvent(new WheelEvent('wheel', { bubbles: true })); scrollTo(0, 0); await until(() => $('#cd-x2 #x2p-list'), 100); await sleep(900); window.__CHAM = null;
+        ok(scrollY < 50, `9d. tự cuộn đi chỗ khác thì không bị kéo về (cuộn ${Math.round(scrollY)})`);
+        css.remove();
+        scrollTo(0, 0); await open(); await until(() => $('#cd-x2 #x2p-list'), 100); }
       // 2. Xem tất cả
       ok($$('.cd-row', grp('phat')).length === 3 && txt($('[data-more]', grp('phat'))) === 'Xem tất cả 286 việc', `2a. phạt hiện 3 dòng + nút "${txt($('[data-more]', grp('phat')))}"`);
       $('[data-more]', grp('phat')).click(); await until(() => $$('.cd-row', grp('phat')).length === 286, 100);

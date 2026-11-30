@@ -17,7 +17,7 @@ const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : ''
 const STYLE = raw(`<style>
 #cd-page{max-width:1240px;display:flex;flex-direction:column;gap:20px}
 .cd-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.cd-tile{display:flex;flex-direction:column;gap:2px;min-height:68px;justify-content:center;padding:10px 14px;border-radius:14px;text-decoration:none;background:var(--card);border:1px solid var(--line-strong);color:var(--ink)}
+.cd-tile{display:flex;flex-direction:column;gap:2px;min-height:68px;justify-content:center;padding:10px 14px;border-radius:14px;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--line-strong);color:var(--ink)}
 .cd-tile b{font-size:24px;line-height:1.1}.cd-tile span{font-size:13px;font-weight:500;line-height:1.3}
 .cd-tile.zero{background:var(--subtle);border-color:var(--line);color:var(--muted)}
 .cd-grp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -43,7 +43,8 @@ export async function render() {
   const openAll = new Set();   // nhóm đã bấm "Xem tất cả"
   const groups = () => visibleGroups(D);
 
-  const tiles = () => html`<div class="cd-tiles" id="cd-tiles">${groups().map((g) => html`<a class="cd-tile ${g.count ? '' : 'zero'}" href="#cd-g-${g.id}" data-tile="${g.id}"><b>${g.count}</b><span>${g.name}</span></a>`)}</div>`;
+  // 30/11: ô số là NÚT cuộn tới nhóm, không phải đường dẫn — "#cd-g-…" bị bộ chuyển trang hiểu là một trang và báo "Đường dẫn không đúng".
+  const tiles = () => html`<div class="cd-tiles" id="cd-tiles">${groups().map((g) => html`<button type="button" class="cd-tile ${g.count ? '' : 'zero'}" data-tile="${g.id}"><b>${g.count}</b><span>${g.name}</span></button>`)}</div>`;
   const rowHtml = (g, it) => html`<div class="cd-row" data-id="${it.id}">
       ${g.bulk ? html`<input type="checkbox" class="check cd-pick" aria-label="Tích khoản này">` : ''}
       <div class="cd-tx"><div><strong>${[it.branch, it.shift ? 'Ca ' + it.shift : '', it.by && g.id === 'phat' ? it.by : ''].filter(Boolean).join(' · ')}</strong>${it.date ? html` <span class="st-meta">· ${g.id === 'phat' ? 'hạn ' : ''}${dm(it.date)}</span>` : ''}</div>
@@ -119,6 +120,12 @@ export async function render() {
         return '';
       };
 
+      // Ô số → cuộn tới nhóm; nhóm đang bằng 0 (không vẽ) → dòng cuối trang. Bảng theo ca tải xong đẩy nội dung xuống thì cuộn lại, trừ khi người dùng đã tự cuộn.
+      let toi = null; const thoi = () => { toi = null; };
+      const cuonToi = (id) => ($(`#cd-g-${id}`, page) || $('.cd-empty', page) || page).scrollIntoView({ block: $(`#cd-g-${id}`, page) ? 'start' : 'center' });
+      ['wheel', 'touchmove', 'keydown'].forEach((k) => document.addEventListener(k, thoi, { passive: true }));
+      page.addEventListener('click', (e) => { const o = e.target.closest('[data-tile]'); toi = o ? o.dataset.tile : null; if (o) cuonToi(toi); });
+
       page.addEventListener('click', async (e) => {
         const t = e.target, sec = t.closest('.cd-grp'); if (!sec || sec.dataset.grp === 'nghi') return;
         const g = groups().find((x) => x.id === sec.dataset.grp); if (!g) return;
@@ -142,11 +149,14 @@ export async function render() {
       });
 
       const host = $('#cd-x2', page);
-      if (host) {
+      const taiBang = async () => {
         try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
         catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); }
-      }
+        if (toi && page.isConnected) cuonToi(toi);
+      };
+      if (host) taiBang();   // không bắt trang chờ bảng: chờ thì app.js kéo về đầu trang sau khi bảng tải xong, mất chỗ đang xem
       badge();
+      return () => ['wheel', 'touchmove', 'keydown'].forEach((k) => document.removeEventListener(k, thoi));
     },
   };
 }
