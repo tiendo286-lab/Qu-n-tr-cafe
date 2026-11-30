@@ -20,9 +20,9 @@ export default async ({ sleep, out }) => {
     const cv = document.createElement('canvas'); cv.width = 60; cv.height = 40; cv.getContext('2d').fillRect(0, 0, 60, 40);
     const img = () => new Promise((ok) => cv.toBlob((b) => ok(new File([b], 'hang.png', { type: 'image/png' })), 'image/png'));
     // menu
-    await go('#/hang-hoa/nhan', '.gh-wrap');
+    await go('#/hang-hoa/nhan', '#hh-list');
     r.push(`menu Hàng hoá: ${$$('.hub-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')} · Quản lý ca còn Giao hàng: ${/Giao hàng/.test(txt('.sidebar'))} · ${W()}`);
-    r.push(`trang Nhận hàng: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · thẻ: ${txt('.gh-hero').slice(0, 90)} · nút không HĐ ${!!$('.gh-nohd')}`);
+    r.push(`trang Nhận hàng: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · thẻ: ${txt('.hh-card').slice(0, 90)} · nút không HĐ ${!!$('.gh-nohd, #hh-nohd')}`);
     // Chốt ca không còn thẻ hàng
     await go('#/ca', '.cw-bar'); r.push(`Chốt ca còn thẻ hàng: ${!!$('#gh-home, .gh-hero')}`);
     // đường dẫn cũ
@@ -69,8 +69,8 @@ export default async ({ sleep, out }) => {
     G = await rpc('app_gh_inbox', { p_branch: 1 }); const K = G.rows.find((x) => x.kind === 'khong_hd');
     r.push(`không HĐ máy chủ: ${K.state} · ${K.lines.map((l) => l.name + '=' + l.qty_received + ' ' + (l.unit || '')).join(', ')} · ${K.photos.length} ảnh · ghi chú ${K.receive_note} · về ${location.hash}`);
     // đối soát
-    await go('#/hang-hoa/doi-soat?cn=1', '.gh-tabs');
-    r.push(`trang Đối soát: ${$$('.gh-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')} · ${W()}`);
+    await go('#/hang-hoa/doi-soat?cn=1', '#hh-list');
+    r.push(`trang Đối soát: ${$$('.hh-chips a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')} · ${W()}`);
     await go('#/hang-hoa/doi-soat?ds=' + id, '.ds-top');
     for (let k = 0; k < 8 && $('.gh-one, .gh-all'); k++) { $('.gh-one, .gh-all').click(); await sleep(1200); }
     $('#gh-done').click(); await sleep(3000);

@@ -59,7 +59,7 @@ export default async ({ sleep, out }) => {
       await chip('Đã đối soát'); check(has('PXH1') && !has('PXH2'), 'Lọc Đã đối soát: có PXH1, không có PXH2');
       check(/Đã đối soát \(1\)/i.test(txt($('.hh-chips'))) && noOverflow(), `Nút lọc tình trạng có số đếm, không tràn ngang (${txt($('.hh-chips'))})`);
       // trang một lần nhận
-      all('.hh-card').find((c) => /PXH1/.test(txt(c))).click(); await wait('#hh-hd', 120); await sleep(1500);
+      all('.hh-card').find((c) => /PXH1/.test(txt(c))).querySelector('.hh-go').click(); await wait('#hh-hd', 120); await sleep(1500);
       const hd = txt($('#hh-hd')); const page = txt($('.hh-wrap'));
       check(/Hoá đơn kho PXH1/i.test(hd), `Trang lần nhận: khung Hoá đơn kho (${hd.slice(0, 120)})`);
       check(/Đơn giá/i.test(page) && /Tổng hoá đơn/i.test(page) && /610\.000/.test(page), 'Bảng món có Đơn giá, Thành tiền, Tổng hoá đơn 610.000');
@@ -93,7 +93,7 @@ export default async ({ sleep, out }) => {
         Object.assign(DATA.delivery_invoices.find((x) => x.id === i), { received_at: ago(n) + ' 20:00:00', received_date: ago(n), work_date: ago(n) }); return i; };
       const idA = await mk(1, 'Ổi A', 1), idB = await mk(1, 'Ổi B', 3), idC = await mk(2, 'Ổi C', 2);
       for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
-      const tid = (i) => all('#hh-list .hh-card').findIndex((c) => new RegExp('[?&]id=' + i + '(&|$)').test(c.getAttribute('href')));
+      const tid = (i) => all('#hh-list .hh-card').findIndex((c) => new RegExp('[?&]id=' + i + '(&|$)').test(c.querySelector('.hh-go')?.getAttribute('href') || ''));
       await go('#/hang-hoa?cn=all&nhanh=hom_nay&loai=giao', '#hh-list');
       const bdg = (c) => txt(all('.branch-tabs a').find((x) => new RegExp('^' + c).test(txt(x)))?.querySelector('.badge')); const codes = all('.branch-tabs a').map((x) => txt(x).split(' ')[0]);
       check(txt(all('.branch-tabs a')[0].querySelector('.badge')) === '3' && bdg(codes[1]) === '2' && bdg(codes[2]) === '1', `Số chờ đối soát theo cơ sở: 3 · 2 · 1 (${txt($('.branch-tabs'))})`);
@@ -102,7 +102,7 @@ export default async ({ sleep, out }) => {
         check(/Chờ đối soát · Ngày/i.test(txt($('.hh-day'))) && /chờ 3 ngày/i.test(txt(all('.hh-card')[0])), `Có tiêu đề Chờ đối soát + nhãn chờ 3 ngày (${txt($('.hh-day'))} | ${txt(all('.hh-card')[0]).slice(0, 120)})`);
       } else check(tid(idB) > 0 && !all('.hh-day').some((x) => /Chờ đối soát/i.test(txt(x))), 'Kế toán: danh sách xếp theo ngày như cũ');
       check(noOverflow(), 'Danh sách có nhóm chờ đối soát không tràn ngang');
-      all('#hh-list .hh-card')[tid(idB)].click(); await wait('#hh-head'); await sleep(1200);
+      all('#hh-list .hh-card')[tid(idB)].querySelector('.hh-go').click(); await wait('#hh-head'); await sleep(1200);
       const toDs = all('#hh-head a.btn').find((x) => /đối soát/i.test(txt(x)));
       if (me.perms.doi_soat) {
         toDs.click(); await wait('#gh-ds .page-head'); await sleep(1200);
@@ -122,7 +122,76 @@ export default async ({ sleep, out }) => {
         await go('#/hang-hoa?cn=all&nhanh=hom_nay&loai=giao', '#hh-list');
         check(tid(iv.id) === 0 && /giao bù/i.test(txt(all('.hh-card')[0])) && txt(all('.branch-tabs a')[0].querySelector('.badge')) === '1', `Giao bù chờ xác nhận ngoài khoảng ngày vẫn lên đầu (${tid(iv.id)} · ${txt($('.branch-tabs'))})`);
       } else check(!!toDs === false || /Xem/.test(txt(toDs)) || /Ghép/.test(txt($('#hh-head'))), 'Kế toán không có nút Quản lý đối soát');
+      // anh Tiến 30/11 "sửa nốt" (tệp 234): Còn hàng lệch hiện hết mọi ngày, không theo khoảng ngày đang lọc
+      Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
+      await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXCU', ship_at: day + ' 07:00', total: 150000, lines: [{ code: 'C9', name: 'Dứa cũ', unit: 'Kg', qty: 5, price: 30000, amount: 150000 }] } });
+      const cu = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((x) => x.doc_no === 'PXCU');
+      await rpc('app_gh_photo_add', { p_id: cu.id, p_path: 'gh' + cu.id + '/c.jpg', p_lines: cu.lines.map((l) => l.id) });
+      await rpc('app_gh_deliv', { p_id: cu.id, p_path: 'gh' + cu.id + '/hd.jpg', p_note: null });
+      await rpc('app_gh_receive', { p_id: cu.id, p_lines: cu.lines.map((l) => ({ id: l.id, qty: 4 })), p_note: 'thiếu' });
+      for (const l of cu.lines) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
+      await rpc('app_gh_recon_done', { p_id: cu.id });
+      for (const i of DATA.delivery_invoices.filter((x) => x.id === cu.id || x.split_from === cu.id)) Object.assign(i, { work_date: ago(130), received_date: ago(130), received_at: ago(130) + ' 09:00:00', recon_at: ago(130) + ' 10:00:00', kt_at: ago(129) + ' 10:00:00' });
+      for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
+      // anh Tiến 30/11 "đưa sang rồi bỏ": thẻ trang mới có đủ phần của danh sách cũ
+      Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
+      const mkP = async (doc, name, code, qty, got, dl, n = 0) => { await rpc('app_nh_create', { p: { branch_id: 1, doc_no: doc, ship_at: ago(n) + ' 07:00', total: 0, lines: [{ code, name, unit: 'Kg', qty, price: 0, amount: 0 }, { code: code + 'b', name: name + ' hai', unit: 'Kg', qty: 1, price: 0, amount: 0 }] } });
+        const x = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((y) => y.doc_no === doc); if (got === null) return x.id;
+        await rpc('app_gh_photo_add', { p_id: x.id, p_path: 'gh' + x.id + '/p.jpg', p_lines: x.lines.map((l) => l.id) });
+        await rpc('app_gh_deliv', { p_id: x.id, p_path: dl ? 'gh' + x.id + '/hd.jpg' : null, p_note: dl ? null : 'tài xế quên' });
+        await rpc('app_gh_receive', { p_id: x.id, p_lines: x.lines.map((l, i) => ({ id: l.id, qty: i ? 1 : got })), p_note: 'x' }); return x.id; };
+      const pA = await mkP('PXA', 'Mận thử', 'MA', 5, 3, true), pB = await mkP('PXB', 'Nho thử', 'NH', 5, 5, false), pC = await mkP('PXC', 'Lê thử', 'LE', 5, null, false, 2);
+      const pD = await mkP('PXD', 'Dứa cũ', 'C9', 5, 6, true);   // thừa trùng món kho đang nợ (PXCU thiếu Dứa cũ 1)
+      const pE = await mkP('PXE', 'Táo thử', 'TA', 5, 5, true); for (const l of DATA.delivery_lines.filter((x) => x.invoice_id === pE)) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
+      await rpc('app_gh_recon_done', { p_id: pE });
+      for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
+      await go('#/hang-hoa?cn=1&nhanh=7_ngay&loai=giao', '#hh-list');
+      const cd = (n) => all('#hh-list .hh-card').find((c) => new RegExp('· ' + n + '\\b').test(txt(c))); const act = (c) => c?.querySelector('.hh-act a.btn, .hh-act button');
+      check(/1 khớp/i.test(txt(cd('PXA'))) && /1 lệch/i.test(txt(cd('PXA'))) && /có HĐ giao/i.test(txt(cd('PXA'))) && !!cd('PXA').querySelector('img[data-path]'), `Thẻ chờ đối soát: món khớp / lệch, có HĐ giao, ảnh nhỏ (${txt(cd('PXA')).slice(0, 160)})`);
+      check(/2 khớp/i.test(txt(cd('PXB'))) && /thiếu HĐ giao/i.test(txt(cd('PXB'))), 'Thẻ thiếu HĐ giao có nhãn chờ hoá đơn bù');
+      check(/quá ngày giao .* chưa nhận/i.test(txt(cd('PXC'))), 'Hàng quá ngày giao chưa nhận có nhãn');
+      check(!document.querySelector('.hh-card a a, .hh-go button'), 'Nút không lồng trong link của thẻ');
+      if (me.perms.doi_soat) {
+        check(act(cd('PXA'))?.getAttribute('href') === '#/hang-hoa/doi-soat?ds=' + pA && /ĐỐI SOÁT/i.test(txt(act(cd('PXA')))), 'Nút ĐỐI SOÁT trên thẻ vào thẳng màn đối soát');
+        check(/[?&]id=/.test(act(cd('PXD'))?.getAttribute('href') || '') && /giao bù/i.test(txt(act(cd('PXD')))), `Thừa trùng món kho nợ: nút vào trang lần nhận trước (${txt(act(cd('PXD')))})`);
+        await go('#/hang-hoa/doi-soat?ds=' + pD, '#gh-ds .page-head'); check(/Dứa cũ/.test(txt($('#gh-bu-nhac'))) && $('#gh-bu-nhac a').getAttribute('href') === '#/hang-hoa?id=' + pD, 'Màn đối soát nhắc ghi số giao bù'); check(noOverflow(), 'Nhắc giao bù không tràn ngang');
+        await go('#/hang-hoa/doi-soat?ds=' + pA, '#gh-ds .page-head'); check(!$('#gh-bu-nhac'), 'Không có món trùng thì không nhắc');
+        // Đã đối soát: nút Mở lại + lọc Ngày đối soát
+        await go('#/hang-hoa?cn=1&nhanh=hom_nay&loai=ds&xem=ds', '#hh-list');
+        check($('[data-loc-kind]')?.value === 'ds' && !!cd('PXE') && !cd('PXCU') && all('.hh-day').some((x) => /đối soát/i.test(txt(x))), `Lọc theo Ngày đối soát (${all('.hh-day').map(txt).join('|')})`);
+        check(/đối soát \d\d\/\d\d/i.test(txt(cd('PXE'))) && !!cd('PXE').querySelector('.hh-reopen'), 'Đã đối soát: ghi ai đối soát ngày nào, có nút Mở lại');
+        cd('PXE').querySelector('.hh-reopen').click(); await wait('#gh-ds .page-head'); await sleep(1500);
+        check(location.hash === '#/hang-hoa/doi-soat?ds=' + pE && !DATA.delivery_invoices.find((x) => x.id === pE).recon_at, `Mở lại đối soát từ thẻ (${location.hash})`);
+      } else check(!all('.hh-reopen').length && !all('.hh-act a').some((a) => /ĐỐI SOÁT ›/i.test(txt(a))), 'Kế toán không có nút đối soát / mở lại trên thẻ');
+      const rc = (await rpc('app_gh_inbox', { p_branch: null })).can_recv;
+      await go('#/hang-hoa?cn=1&nhanh=7_ngay&loai=giao', '#hh-list');
+      check(rc === (act(cd('PXC'))?.getAttribute('href') === '#/hang-hoa/nhan?nhan=' + pC), `Nút Nhận hàng trên thẻ chỉ khi có quyền nhận (${rc})`);
+      check(rc === !!$('a[href="#/hang-hoa/nhan?nhan=moi&cn=1"]') && rc === !!$('#hh-bu-link'), 'Có quyền nhận: nút Nhận hàng không có hoá đơn + link nhận giao bù');
+      await go('#/hang-hoa?cn=all&nhanh=7_ngay&loai=giao', '#hh-list');
+      if (rc) { $('#hh-nohd summary').click(); await sleep(200); check(all('#hh-nohd a').length >= 2 && all('#hh-nohd a').every((a) => /nhan=moi&cn=\d/.test(a.getAttribute('href'))), 'Xem Tất cả: Nhận hàng không có hoá đơn bắt chọn cơ sở'); }
+      check(noOverflow(), 'Danh sách có nút trên thẻ không tràn ngang');
+      // đường dẫn cũ tự sang trang mới
+      const to = async (h) => { location.hash = '#/doi-mat-khau'; await sleep(400); location.hash = h; await sleep(600); await wait('#hh-list'); await sleep(900); return location.hash; };
+      const m = [await to('#/hang-hoa/doi-soat?cn=1'), await to('#/hang-hoa/doi-soat?tt=dang'), await to('#/hang-hoa/doi-soat?tt=xong&cn=1&loai=ds&nhanh=hom_nay'), await to('#/hang-hoa/nhan?cn=1'), await to('#/quan-ly/giao-hang')];
+      const t0 = me.perms.doi_soat ? 'xem=toi' : '';
+      check(m.every((h) => /^#\/hang-hoa(\?|$)/.test(h)) && m[0].includes('cn=1') && m[0].includes(t0) && m[1].includes('xem=cho') && m[2].includes('xem=ds') && m[2].includes('loai=ds') && m[3].includes('xem=cho'), `Đường dẫn danh sách cũ sang trang mới (${m.join(' , ')})`);
+      const hasCu = () => all('#hh-list .hh-card').some((c) => /PXCU/.test(txt(c)));
+      await go('#/hang-hoa?cn=all&nhanh=hom_nay&loai=giao', '#hh-list');
+      const nL = Number((txt($('.hh-chips')).match(/Còn hàng lệch \((\d+)\)/i) || [])[1]); const nAll = all('#hh-list .hh-card').length;
+      check(!hasCu() && new RegExp(`Tất cả \\(${nAll}\\)`, 'i').test(txt($('.hh-chips'))), `Tất cả: vẫn theo khoảng ngày, số đếm khớp danh sách (${txt($('.hh-chips'))} / ${nAll})`);
+      all('.hh-chips a').find((a) => /Còn hàng lệch/.test(txt(a))).click(); await sleep(400); await wait('#hh-list'); await sleep(1500);
+      check(hasCu() && all('#hh-list .hh-card').length === nL && /mọi ngày/i.test(txt($('#hh-lech-note'))), `Còn hàng lệch: có lần nhận cũ, số đếm khớp danh sách (${nL} / ${all('#hh-list .hh-card').length})`);
+      check(noOverflow(), 'Còn hàng lệch không tràn ngang');
+      await go('#/hang-hoa?cn=2&nhanh=hom_nay&loai=giao&xem=lech', '#hh-list'); check(!hasCu(), 'Còn hàng lệch lọc đúng cơ sở');
+      await go('#/hang-hoa?id=' + cu.id, '#hh-lech'); check(/Dứa cũ/.test(txt($('#hh-lech'))), 'Mở được lần nhận cũ hơn 3 tháng');
+      await go('#/hang-hoa/doi-soat?xem=' + cu.id, '#gh-ds .page-head'); check(/PXCU/.test(txt($('#gh-ds .page-head'))), 'Xem đối soát theo ảnh của lần nhận cũ hơn 3 tháng');
+      await go('#/hang-hoa?cn=1&tab=bc&nhanh=hom_nay&loai=giao', '.hh-rows'); check(!/PXCU/.test(txt($('.hh-wrap'))), 'Tổng báo cáo không đổi');
     } else {
+      await go('#/lich', '.main'); await sleep(800);
+      const bn = $('.gh-banner'); check(!bn || bn.getAttribute('href') === '#/hang-hoa', `Thẻ nhắc có hàng tới → trang mới (${bn ? bn.getAttribute('href') : 'chưa hiện'})`);
+      const r2 = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((x) => x.doc_no === 'PXH2');
+      await go('#/hang-hoa/nhan?nhan=' + r2.id, '#gh-recv .page-head a'); check($('#gh-recv .page-head a').getAttribute('href') === '#/hang-hoa?cn=1', `Màn nhận hàng: quay lại → trang mới (${$('#gh-recv .page-head a').getAttribute('href')})`);
+      location.hash = '#/hang-hoa/nhan?cn=1'; await sleep(600); await wait('#hh-list'); await sleep(900); check(location.hash === '#/hang-hoa?cn=1' && !!$('#hh-loc'), `Nhân viên mở đường dẫn cũ → trang mới (${location.hash})`);
       await go('#/hang-hoa?cn=1', '#hh-list');
       const pg = txt($('.hh-wrap'));
       const c2 = all('.hh-card').find((c) => /PXH2/.test(txt(c)));

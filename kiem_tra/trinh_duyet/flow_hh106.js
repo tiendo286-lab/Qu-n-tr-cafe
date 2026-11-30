@@ -51,9 +51,9 @@ export default async ({ sleep, out }) => {
     r.push(`nhận đủ: ${txt('#gh-step3 .alert')} · ${txt('.gh-okbox')} · nút: ${txt('#gh-send')}`);
     $('#gh-send').click(); await sleep(3000);
     // ---- ② quản lý: danh sách
-    await go('#/hang-hoa/doi-soat', '.gh-tabs');
-    r.push(`danh sách: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · ${$$('.gh-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')}`);
-    r.push(`thẻ: ${$$('.ql-card').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 130)).join(' // ')} · ${W()}`);
+    await go('#/hang-hoa/doi-soat', '#hh-list');
+    r.push(`danh sách: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · ${$$('.hh-chips a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')}`);
+    r.push(`thẻ: ${$$('.hh-card').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 130)).join(' // ')} · ${W()}`);
     // ---- đối soát PXT106
     await go('#/hang-hoa/doi-soat?ds=' + id, '.ds-top');
     r.push(`đối soát: ${txt('#gh-ds .sub')} · ${txt('.gh-steps')} · NV xác nhận: ${txt('.ds-main > div')} · ${$$('.ds-lech').length} món lệch · ${$$('.ds-split').length} ảnh khớp · nút xong khoá ${$('#gh-done')?.disabled}`);
@@ -77,9 +77,9 @@ export default async ({ sleep, out }) => {
     await go('#/hang-hoa/kiem-soat?cn=1', '.ks-wrap');
     r.push(`Kiểm soát LHP: ${$$('.ks-h').map((h) => h.innerText.replace(/\s+/g, ' ')).join(' | ')} · ${$$('.ks-sec .ks-row').map((x) => x.querySelector('.grow').innerText.replace(/\s+/g, ' ').slice(0, 60)).join(' // ')} · ${W()}`);
     // ---- mở lại đối soát
-    await go('#/hang-hoa/doi-soat?tt=xong&cn=1', '.gh-tabs');
-    r.push(`đã xong: ${$$('.ql-card').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 110)).join(' // ')}`);
-    $('.ql-reopen')?.click(); await sleep(3000); await wait('.ds-top');
+    await go('#/hang-hoa/doi-soat?tt=xong&cn=1', '#hh-list');
+    r.push(`đã xong: ${$$('.hh-card').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 110)).join(' // ')}`);
+    $('.hh-reopen').click(); await sleep(3000); await wait('.ds-top');
     const C1 = await rpc('app_gh_control', { p_branch: 1, p_month: day.slice(0, 7) });
     r.push(`mở lại → ${location.hash} · Kiểm soát còn ${C1.open.length} mục chờ · nút xong ${!!$('#gh-done')}`);
     $('#gh-done').click(); await sleep(3000);

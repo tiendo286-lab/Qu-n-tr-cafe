@@ -21,29 +21,27 @@ export default async ({ sleep, out }) => {
     const E = await ins({ doc_no: 'LN-E', work_date: add(day, -5), state: 'da_nhan', received_at: add(day, -5) + ' 09:00:00', received_date: add(day, -5), recon_at: add(day, -1) + ' 15:00:00', deliv_path: 'x/e.jpg' });
     const all = await sb.from('delivery_invoices').select('*'); const eid = E?.id || (all.data || []).find((x) => x.doc_no === 'LN-E')?.id;
     await sb.from('delivery_followups').insert({ branch_id: 1, invoice_id: eid, kind: 'bu', name: 'Món LN thiếu', unit: 'Cái', qty: 1, status: 'cho', created_at: add(day, -1) + ' 15:00:00' });
-    const order = () => $$('.ql-t').map((x) => (x.textContent.match(/LN-[A-E]/) || [''])[0]).filter(Boolean).join(',');
+    const order = () => $$('#hh-list .hh-go').map((x) => (x.textContent.match(/LN-[A-E]/) || [''])[0]).filter(Boolean).join(',');
 
     if (role !== 'kt') {
-      // ---- Đối soát: Chờ đối soát — anh Tiến chốt 20/11: luôn hiện tất cả (không có thanh lọc ngày), cũ nhất trên theo ngày nhận
-      await go('#/hang-hoa/doi-soat?cn=1&tt=cho&nhanh=7_ngay&loai=giao', '.gh-tabs');
-      if ($('.gh-mon')) throw new Error('Đối soát: vẫn còn nút chuyển tháng');
-      if ($('[data-loc]')) throw new Error('Chờ đối soát: không được có thanh lọc ngày');
-      if (!$('#gh-all')) throw new Error('Chờ đối soát: thiếu dòng ghi "luôn hiện tất cả"');
-      if (order() !== 'LN-A,LN-C,LN-B') throw new Error('Chờ đối soát: phải hiện tất cả A,C,B (cũ nhất trên) dù link có 7 ngày — có ' + order());
-      if ($('#gh-hidden')) throw new Error('Chờ đối soát: không được có dòng "Còn N… ngoài khoảng ngày"');
-      res.push('Chờ đối soát: luôn hiện tất cả, cũ nhất trên, không thanh lọc');
+      // ---- 30/11: danh sách Đối soát cũ đã chuyển vào trang Nhận hàng hoá — hàng chờ vẫn hiện tất cả, cũ nhất trên (anh Tiến chốt 20/11)
+      const has = (n) => $$('#hh-list .hh-go').some((x) => x.textContent.includes(n));
+      await go('#/hang-hoa/doi-soat?cn=1&tt=cho&nhanh=7_ngay&loai=giao', '#hh-list');
+      if (order().split(',').filter((x) => ['LN-A', 'LN-B', 'LN-C'].includes(x)).join(',') !== 'LN-A,LN-C,LN-B') throw new Error('Việc của tôi: hàng chờ phải hiện tất cả A,C,B (cũ nhất trên) dù lọc 7 ngày — có ' + order());
+      if (has('LN-D')) throw new Error('Việc của tôi: không được có D (chưa nhận)');
+      res.push('Chờ đối soát: luôn hiện tất cả, cũ nhất trên');
       wide();
-      // Chưa nhận: chỉ Ngày giao (không có ô chọn loại)
-      await go('#/hang-hoa/doi-soat?cn=1&tt=dang', '[data-loc]');
-      if ($('[data-loc-kind]') || !/Ngày giao/.test(kinds())) throw new Error('Chưa nhận: chỉ được có Ngày giao — có ' + kinds());
-      if (!$$('.ql-t').some((x) => x.textContent.includes('LN-D'))) throw new Error('Chưa nhận: thiếu D (giao hôm nay, lọc Hôm nay đã nhớ)');
-      // Đã xong: đủ 3 loại, Ngày đối soát 7 ngày → E
-      await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=7_ngay', '[data-loc]');
-      if (kinds() !== 'giao,nhan,ds') throw new Error('Đã xong: phải đủ 3 loại ngày — có ' + kinds());
-      if (!$$('.ql-t').some((x) => x.textContent.includes('LN-E'))) throw new Error('Đã xong (Ngày đối soát 7 ngày): thiếu E');
-      await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=hom_nay', '[data-loc]');
-      if ($$('.ql-t').some((x) => x.textContent.includes('LN-E'))) throw new Error('Đã xong (Ngày đối soát hôm nay): không được có E (đối soát hôm qua)');
-      res.push('Chưa nhận chỉ Ngày giao; Đã xong đủ 3 loại, lọc đúng');
+      await go('#/hang-hoa/doi-soat?cn=1&tt=dang', '#hh-list');
+      if (order() !== 'LN-D') throw new Error('Chưa nhận: chỉ có D — có ' + order());
+      // Đã đối soát: đủ 3 loại, Ngày đối soát 7 ngày → E
+      await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=7_ngay', '#hh-list');
+      if (kinds() !== 'giao,nhan,ds') throw new Error('Đã đối soát: phải đủ 3 loại ngày — có ' + kinds());
+      if (!has('LN-E') || has('LN-A')) throw new Error('Đã đối soát (Ngày đối soát 7 ngày): phải có E, không có A — có ' + order());
+      const E0 = $$('#hh-list .hh-day').map((x) => x.textContent).join('|');
+      if (!E0.includes('Đối soát ngày ' + add(day, -1).split('-').reverse().join('/'))) throw new Error('Đã đối soát: phải nhóm theo ngày đối soát — có ' + E0);
+      await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=hom_nay', '#hh-list');
+      if (has('LN-E')) throw new Error('Đã đối soát (Ngày đối soát hôm nay): không được có E (đối soát hôm qua)');
+      res.push('Chưa nhận đúng; Đã đối soát đủ 3 loại, lọc đúng');
       wide();
       // nhớ lựa chọn: bấm nút nhanh "Tháng trước" rồi mở lại trang không tham số
       $$('.loc-p').find((a) => a.dataset.nhanh === 'thang_truoc').click(); await sleep(900); await wait('[data-loc]');
@@ -70,11 +68,11 @@ export default async ({ sleep, out }) => {
     res.push('Phiếu xuất: lọc theo loại ngày, ẩn loại không áp dụng');
     wide();
     // ---- Kiểm soát: lọc chỉ danh sách; tiền tháng không đổi
-    await go('#/hang-hoa/kiem-soat?cn=1&loai=giao&nhanh=thang_nay', '[data-loc]');
+    await go('#/hang-hoa/kiem-soat?cn=1&loai=giao&tu=' + add(day, -10) + '&den=' + day, '[data-loc]');   // 01/12: không dùng Tháng này (5 ngày đầu tháng E nằm ở tháng trước)
     if ($('.ks-mon')) throw new Error('Kiểm soát: vẫn còn nút chuyển tháng');
     const money1 = $('.ks-money')?.textContent || '';
     const hasItem = () => $$('.ks-row').some((r) => r.textContent.includes('Món LN thiếu'));
-    if (!hasItem()) throw new Error('Kiểm soát (Ngày giao tháng này): thiếu món chờ giao bù của E');
+    if (!hasItem()) throw new Error('Kiểm soát (Ngày giao 10 ngày): thiếu món chờ giao bù của E');
     await go('#/hang-hoa/kiem-soat?cn=1&loai=giao&nhanh=hom_nay', '[data-loc]');
     if (hasItem()) throw new Error('Kiểm soát (Ngày giao hôm nay): không được có món của E (giao 5 ngày trước)');
     if (!$('#ks-hidden')) throw new Error('Kiểm soát: thiếu dòng báo mục chờ ngoài khoảng ngày');

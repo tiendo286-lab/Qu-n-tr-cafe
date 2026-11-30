@@ -9,8 +9,10 @@ export default async ({ sleep, out }) => {
   try {
     location.hash = '#/__tam'; await sleep(200); location.hash = '#/hang-hoa/doi-soat?cn=1'; await sleep(2500);
     const h = location.hash; const ds = role === 'ql' || role === 'chu';
-    if (ds) ok(h.startsWith('#/hang-hoa/doi-soat') && !!$('.gh-tabs'), `${role}: có quyền Đối soát → vẫn thấy danh sách Đối soát (${h})`);
-    else ok(h.startsWith('#/hang-hoa/nhan') && !/Bạn không có quyền/.test($('#root')?.innerText || ''), `${role}: gõ địa chỉ Đối soát → về Nhận hàng (${h})`);
+    // 30/11 (anh Tiến: "đưa sang rồi bỏ"): danh sách Đối soát cũ đã bỏ — ai cũng về trang Nhận hàng hoá; chỉ người có quyền Đối soát mới có nút / mục đối soát
+    ok(h.startsWith('#/hang-hoa?') && h.includes('cn=1') && !!$('#hh-list'), `${role}: đường cũ → trang Nhận hàng hoá, giữ cơ sở (${h})`);
+    ok(ds === h.includes('xem=toi'), `${role}: có quyền Đối soát thì mở Việc của tôi`);
+    if (!ds) ok(![...document.querySelectorAll('.hh-act a, .hh-reopen')].some((a) => /ĐỐI SOÁT|MỞ LẠI/i.test(a.innerText)) && !/Bạn không có quyền/.test($('#root')?.innerText || ''), `${role}: không có nút đối soát, không báo lỗi quyền`);
     ok(!document.querySelector('#root .alert.error:not([hidden])'), `${role}: không báo lỗi`);
     if (window.innerWidth <= 400) ok(document.documentElement.scrollWidth <= window.innerWidth + 1, `${role}: không tràn ngang`);
   } catch (e) { bad.push('LỖI CHẠY: ' + (e?.message || e)); }

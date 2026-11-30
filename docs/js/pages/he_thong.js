@@ -1,5 +1,6 @@
 // LOG hệ thống (chỉ Chủ): tài nguyên, phiên bản hiện tại, lịch sử cập nhật web, lịch sử thao tác (chỉ xem)
 import { catalog, vnToday, addDays } from '../data.js';
+import { actLabel } from '../log_nhan.js?v=2026.12.01.2';
 import { rpc } from '../sb.js';
 import { dmy, fmt } from '../tien.js';
 import { $, html } from '../ui.js';
@@ -7,28 +8,11 @@ import { $, html } from '../ui.js';
 export const perm = 'phan_quyen';
 
 const BUCKET_LABEL = { 'phieu-ca': 'Ảnh phiếu chốt ca', 'tai-lieu': 'Ảnh trong nội quy / quy trình', 'hoa-don': 'Hóa đơn & ảnh hàng nhận' };
-const ACTION = {
-  mo_phieu_chot_ca: 'Mở phiếu chốt ca', hoan_thanh_chot_ca: 'Hoàn thành chốt ca', mo_lai_phieu_ca: 'Mở lại phiếu cho nhân viên sửa', mo_lai_phieu_cho_nv: 'Bản đối soát làm lại (NV sửa phiếu gốc)',
-  doi_soat_ca: 'Đánh dấu hạng mục đối soát', hoan_thanh_doi_soat: 'Hoàn thành đối soát', mo_lai_doi_soat: 'Mở lại đối soát', sua_ban_doi_soat: 'Sửa bản đối soát',
-  doi_soat_cuoi_ngay: 'Đối soát tiền cuối ngày', ke_toan_sua_so_du: 'Kế toán sửa số dư', ke_toan_so_du: 'Kế toán lưu số dư', ke_toan_them_hoa_don: 'Kế toán thêm hóa đơn', ke_toan_them_tai_khoan: 'Thêm tài khoản nhận tiền', ke_toan_sua_tai_khoan: 'Sửa tài khoản nhận tiền', ke_toan_xoa_tai_khoan: 'Xóa tài khoản nhận tiền',
-  ke_toan_xoa_hoa_don: 'Kế toán xóa hóa đơn', bao_nhan_hang: 'Báo nhận hàng',
-  tao_tuan: 'Tạo tuần', sua_order: 'Sửa order', xoa_order_tuan: 'Xóa order tuần', bat_dau_xep_lich: 'Bắt đầu xếp lịch', xep_lich: 'Xếp lịch', xep_lich_tong: 'Xếp lịch tổng',
-  xep_lich_tu_dong: 'Xếp lịch tự động', chot_tuan: 'Chốt tuần', mo_lai_tuan: 'Mở lại tuần', quay_lai_order: 'Quay lại order', gianh_quyen_xep: 'Giành quyền xếp', vuot_dinh_bien: 'Thêm vượt định biên',
-  xoa_lich_tuan: 'Xóa lịch tuần', cap_nhat_order_vao_lich: 'Cập nhật order vào lịch',
-  sua_cap_bac: 'Sửa cấp bậc', xoa_nhan_vien: 'Xóa nhân viên', doi_vai_tro: 'Đổi vai trò tài khoản', phan_quyen: 'Sửa phân quyền', sua_quyen: 'Sửa phân quyền',
-  cap_mat_khau_tam: 'Cấp mật khẩu tạm', cap_mat_khau_hang_loat: 'Cấp mật khẩu hàng loạt', khoa_tai_khoan: 'Khóa tài khoản', mo_khoa_tai_khoan: 'Mở khóa tài khoản',
-  dang_xuat_moi_thiet_bi: 'Đăng xuất mọi nơi', tao_tai_khoan: 'Tạo tài khoản riêng', xoa_tai_khoan: 'Xóa tài khoản',
-  dang_tai_lieu: 'Đăng nội quy / quy trình', xoa_tai_lieu: 'Xóa tài liệu', danh_dau_doc_noi_quy: 'Đánh dấu đã đọc nội quy', cam_ket: 'Cập nhật cam kết',
-  tao_phieu_dao_tao: 'Tạo phiếu đào tạo', xoa_phieu_dao_tao: 'Xóa phiếu đào tạo', xoa_cong_viec: 'Xóa công việc',
-  cong_viec_tao: 'Tạo việc', cong_viec_giao: 'Giao việc', cong_viec_bat_dau: 'Nhận việc', cong_viec_bao_cao: 'Báo đã xử lý', cong_viec_lam_lai: 'Yêu cầu làm lại', cong_viec_sua: 'Sửa việc',
-  nhap_du_lieu: 'Nhập dữ liệu', xuat_du_lieu_zip: 'Tải gói sao lưu', them_ca: 'Thêm ca', sua_ca: 'Sửa ca', xoa_ca: 'Xóa ca', xoa_co_so: 'Xóa cơ sở', them_vai_tro: 'Thêm vai trò', sua_vai_tro: 'Sửa vai trò',
-};
 const FIELD = {
   rev_start: 'Bắt đầu doanh thu', rev_end: 'Kết thúc doanh thu', total_revenue: 'Tổng doanh thu', pos_cash: 'Tiền mặt POS', pos_transfer: 'CK POS', reported_transfer: 'CK NV báo',
   cash_counted: 'Tiền két', opening_cash: 'Tiền đầu ca', cups: 'Số cốc', goods_status: 'Nhận hàng', goods_note: 'Ghi chú nhận hàng', moves: 'Thu chi', staff: 'Nhân viên', goods: 'Hàng thiếu',
   bank_opening: 'Số dư đầu', bank_closing: 'Số dư cuối', bank_transfers_out: 'Tiền chuyển ra', bank_note: 'Ghi chú kế toán',
 };
-const actLabel = (a) => ACTION[a] || a.replace(/_/g, ' ');
 const OBJ = { report: 'Phiếu ca', invoice: 'Hóa đơn', task: 'Việc', week: 'Tuần', meeting: 'Cuộc họp', account: 'Tài khoản' };
 const objLabel = (o) => { const m = /^([a-z]+)=(\d+)$/.exec(o || ''); return m ? `${OBJ[m[1]] || m[1]} #${m[2]}` : o || ''; };
 const val = (v) => (v === null || v === undefined ? '(trống)' : Array.isArray(v) ? `${v.length} dòng` : typeof v === 'number' ? fmt(v) : String(v));

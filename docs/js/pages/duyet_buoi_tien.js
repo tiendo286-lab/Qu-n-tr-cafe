@@ -3,7 +3,7 @@
 import { rpc } from '../sb.js';
 import { html, str } from '../ui.js';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney } from '../tien.js';
-import { chiaPhieu, conLai, cungCa, dongMacDinh, goiYPhieu, haiDanhSach, khongDau, khopTen, laLuong, phieuChung, soGhi, trongHan } from '../tien_mat_tinh.js?v=2026.11.30.24';
+import { chiaPhieu, conLai, cungCa, dongMacDinh, goiYPhieu, haiDanhSach, khongDau, khopTen, laLuong, nhacPhieu, noiPhieu, phieuChung, soGhi, trongHan } from '../tien_mat_tinh.js?v=2026.12.01.2';
 
 const hrs = (h) => (Number(h) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const d5 = (d) => dmy(d).slice(0, 5);
@@ -38,7 +38,7 @@ export function taoTien(ctx) {
     D.ds = co.map((x) => ({ report_id: x.report_id, employee_id: x.employee_id, so: fmt(x.amount) }));
     if (D.n && !D.ds.some((x) => cung(x, D.n))) {
       if (co.length) { D.tay = true; D.ds.push({ report_id: D.n.report_id, employee_id: D.n.employee_id, so: fmt(Math.min(conLai(p), soGhi(D.n, p)?.so ?? conLai(p))) }); }
-      else D.ds = dongMacDinh(D.n, p, D.K.nguoi).map((x) => ({ report_id: x.report_id, employee_id: x.employee_id, so: '' }));
+      else D.ds = dongMacDinh(D.n, p, D.K.nguoi, D.K.phieu).map((x) => ({ report_id: x.report_id, employee_id: x.employee_id, so: '' }));
     } else if (co.length) D.tay = true;
     chiaLai();
   }
@@ -140,9 +140,10 @@ export async function veTienMat(host, V, { mo, dem }) {
   const tai = async () => { T = await rpc('app_tm_thang', { p_month: V.thang }); H = haiDanhSach(T.nguoi, T.phieu, V.cs); dem?.(T); };
   const flashNow = (m, kind) => { let n = host.querySelector('#tm-msg'); if (!n) { n = document.createElement('div'); n.id = 'tm-msg'; host.prepend(n); } n.className = `alert ${kind === 'error' ? 'error' : kind === 'warn' ? 'warn' : 'info'}`; n.setAttribute('role', 'alert'); n.textContent = m; n.scrollIntoView({ block: 'nearest' }); };
   const khung = taoTien({ flashNow, xong: async () => { await tai(); ve(); } });
-  const hang = (n) => html`<div class="tm-r" data-n="${n.report_id}:${n.employee_id}"><div>${d5(n.date)} ${n.shift} ${n.branch}</div><div><b>${ten(n)}</b> · ${hrs(n.gio)} giờ · ${n.st === 'doi' ? html`<span class="tm-kt">phiếu đã đổi, ghép lại</span>` : n.goi_y ? html`gợi ý "${n.goi_y.note}" ${fmt(n.goi_y.amount)}đ, ${cungCa(n, n.goi_y) ? 'cùng ca' : noi(n.goi_y)}` : html`<span class="tm-kt">không thấy phiếu</span>${n.chung ? ` · cùng ngày có "${n.chung.note}" ${fmt(n.chung.amount)}đ ở ${noi(n.chung)}` : ''}`}</div>
+  const hang = (n) => html`<div class="tm-r" data-n="${n.report_id}:${n.employee_id}"><div>${d5(n.date)} ${n.shift} ${n.branch}</div><div><b>${ten(n)}</b> · ${hrs(n.gio)} giờ · ${n.st === 'doi' ? html`<span class="tm-kt">phiếu đã đổi, ghép lại</span>` : n.goi_y ? html`gợi ý "${n.goi_y.note}" ${fmt(n.goi_y.amount)}đ, ${noiPhieu(n, n.goi_y)}` : html`<span class="tm-kt">không thấy phiếu</span>${n.chung ? ` · cùng ngày có "${n.chung.note}" ${fmt(n.chung.amount)}đ ở ${noi(n.chung)}` : ''}`}</div>
       <div class="tm-n">${T.open ? html`${n.goi_y && n.st !== 'doi' ? html`<button type="button" class="btn sm" data-mon>Ghép</button>` : ''}<button type="button" class="btn sm secondary" data-mon="chon">${n.goi_y && n.st !== 'doi' ? 'Phiếu khác' : 'Chọn phiếu'}</button>${n.ngoai ? '' : html`<button type="button" class="btn sm secondary" data-hrmn>Tính lương HRM</button>`}` : ''}<button type="button" class="btn sm secondary" data-buoi="${n.date}|${n.shift}">Mở buổi</button></div></div>`;
-  const hangP = (p) => html`<div class="tm-r" data-p="${khoa(p)}"><div>${noi(p)}</div><div><b>"${p.note}"</b> · ${fmt(p.amount)}đ${p.kind === 'chuyen_khoan' ? ' (chuyển khoản)' : ''}</div><div class="tm-n">${T.open ? html`<button type="button" class="btn sm secondary" data-mop>Chọn người</button><button type="button" class="btn sm secondary" data-kpp>Không phải trả ca</button>` : ''}</div></div>`;
+  const nhac = (p) => { const t = nhacPhieu(p, T.nguoi, T.phieu); return t ? html`<span class="st-meta"> · ${t}</span>` : ''; };
+  const hangP = (p) => html`<div class="tm-r" data-p="${khoa(p)}"><div>${noi(p)}</div><div><b>"${p.note}"</b> · ${fmt(p.amount)}đ${p.kind === 'chuyen_khoan' ? ' (chuyển khoản)' : ''}${nhac(p)}</div><div class="tm-n">${T.open ? html`<button type="button" class="btn sm secondary" data-mop>Chọn người</button><button type="button" class="btn sm secondary" data-kpp>Không phải trả ca</button>` : ''}</div></div>`;
   function ve() { khung.dong(); const loc = (L) => L.filter((x) => !V.cs || x.branch_id === V.cs), da = loc(T.nguoi.filter((n) => n.st === 'da' || n.st === 'cu')), hr = loc(T.nguoi.filter((n) => n.st === 'hrm')), kp = loc(T.phieu.filter((p) => p.khong_phai)), tien = da.reduce((t, n) => t + Number(n.tien), 0);
     const cu = host.querySelector('#tm-msg')?.outerHTML || '';
     host.innerHTML = cu + str(html`<div id="tm-page"><div class="st-meta">Người ngoài, người có hồ sơ "trả lương tiền mặt", và nhân viên đã ngừng làm trước ngày của ca mà làm ngoài lịch. Ghép chỉ nối người với phiếu chi đã có, không thêm hay sửa thu chi.${T.open ? '' : ' Tháng này đã khoá, chỉ xem.'}</div>

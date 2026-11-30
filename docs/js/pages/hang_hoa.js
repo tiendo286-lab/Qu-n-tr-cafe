@@ -80,27 +80,32 @@ const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') |
 // ---------------------------------------------------------------- quản lý / kế toán / chủ: Nhận hàng + Tổng báo cáo
 async function listPage(params, can, tab) {
   const today = vnToday();
-  const L = locRemember('hh', { params, kinds: ['giao', 'nhan'], kindsShown: ['giao', 'nhan'], today });
+  const KS_ = tab === 'bc' ? ['giao', 'nhan'] : ['giao', 'nhan', 'ds'];   // Ngày đối soát: chuyển từ danh sách đối soát cũ (anh Tiến 30/11)
+  const L = locRemember('hh', { params, kinds: ['giao', 'nhan', 'ds'], kindsShown: KS_, today });
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
   const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
   const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
   const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
   const q = (o) => qs(HH, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, ...locQuery(L), ...o });
   const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
-  if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}</div>`,
+  if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, KS_, (o) => q(locQuery(o)))}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); } };
-  const [G, D, C, B, KT] = await Promise.all([
+  const [G, D, C, B, KT, LO] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
     rpc('app_gh_control', { p_branch: br, p_month: L.to.slice(0, 7), p_from: L.from, p_to: L.to, p_kind: L.kind }).catch(() => ({ open: [], done: [] })),
     can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
     can('ke_toan') ? rpc('app_gh_kt_todo', { p_branch: br }).catch(() => []) : Promise.resolve([]),   // tệp 223: chờ kế toán đối soát (mọi ngày)
+    tab === 'nhan' ? rpc('app_gh_lech_open', { p_branch: br }).catch(() => null) : Promise.resolve([]),   // tệp 234: còn hàng lệch (mọi ngày) — cho nút Còn hàng lệch
   ]);
   const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat');
   // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
   const seen = new Map();
   [...(D.rows || []), ...(D.open || []), ...(G.rows || []), ...(KT || []), ...(B || [])]   // B: có hàng giao bù chờ xác nhận, mọi ngày
     .forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
+  // lần nhận ngoài khoảng ngày chỉ vì còn hàng lệch: chỉ hiện ở Còn hàng lệch (ext); phiếu con đang hiện sẵn thì phiếu gốc vào thay chỗ, không tính ext
+  const ext = new Set((LO || []).filter((r) => !seen.has(r.id) && !(r.split_to && seen.has(r.split_to))).map((r) => r.id));
+  (LO || []).forEach((r) => { if (!seen.has(r.id)) seen.set(r.id, r); });
   const all = [...seen.values()];
   const fusAll = [...(C.open || []), ...(C.done || [])];
   const fusOf = (id) => fusAll.filter((f) => f.invoice_id === id);
@@ -108,11 +113,12 @@ async function listPage(params, can, tab) {
   const buOf = (id) => { const x = (B || []).find((y) => y.id === id); return x ? Number(x.bu_wait || 0) : 0; };
   const tops = all.filter((d) => !d.split_from || !all.some((p) => p.id === d.split_from));   // phiếu con hàng thừa hiện trong lần nhận gốc
   const info = (d) => { const lk = lechOf(d, fusOf(d.id), kidOf(d), buOf(d.id)); const st = stepOf(d); const open = lk.some((x) => x.open);
-    return { d, lk, st, open, done: st === 'xong' && !open,
+    return { d, lk, st, open, ext: ext.has(d.id), done: st === 'xong' && !open,
       mine: (ql && (st === 'soat' || lk.some((x) => x.open && x.k === 'bu'))) || (kt && (st === 'ghep' || st === 'ks' || lk.some((x) => x.open && x.k === 'thua'))) }; };
   const R = tops.map(info);
-  const VIEW = { '': () => true, toi: (x) => x.mine, lech: (x) => x.open, cho: (x) => x.st === 'nhan', nhan: (x) => x.st === 'soat', ds: (x) => !['nhan', 'soat'].includes(x.st) };   // cho / nhan / ds: chưa nhận · đã nhận chờ đối soát · quản lý đã đối soát
-  const pick = R.filter(VIEW[xem]);
+  const inRange = new Set((D.rows || []).map((r) => r.id));
+  const VIEW = { '': (x) => !x.ext, toi: (x) => x.mine, lech: (x) => x.open, cho: (x) => !x.ext && x.st === 'nhan', nhan: (x) => !x.ext && x.st === 'soat', ds: (x) => inRange.has(x.d.id) && !['nhan', 'soat'].includes(x.st) };   // cho / nhan / ds: chưa nhận · đã nhận chờ đối soát · quản lý đã đối soát
+  const pick = R.filter(VIEW[xem]);   // Đã đối soát: đúng khoảng ngày đang lọc (như danh sách Đã xong cũ), không lẫn lần còn mở ngoài khoảng
   const nToi = R.filter((x) => x.mine).length; const nLech = R.filter((x) => x.open).length;
 
   // quản lý: lần chờ đối soát (và hàng giao bù chờ xác nhận) lên đầu, cũ nhất trước, mọi ngày (như danh sách đối soát cũ — anh Tiến 30/11)
@@ -124,14 +130,44 @@ async function listPage(params, can, tab) {
   // số lần chờ đối soát của từng cơ sở (không theo khoảng ngày đang lọc)
   const nSoat = (id) => (G.rows || []).filter((d) => (id === null || d.branch_id === id) && stepOf(d) === 'soat').length + (B || []).filter((d) => id === null || d.branch_id === id).length;
   const badge = (id) => { const n = nSoat(id); return n ? html` <span class="badge" title="${n} lần chờ quản lý đối soát">${n}</span>` : ''; };
-  const card = (x) => { const d = x.d; const nd = late(x); return html`<a class="card hh-card" href="${q({ id: d.id, tab: '', xem: '' })}">
-      <div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${x.done ? 'ok' : 'warn'}">${x.st === 'xong' && x.open ? 'Còn hàng lệch' : STEP_TXT[x.st]}</span></div>
-      <div class="st-meta">${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}${nd > 0 ? html` · <b class="hh-late">chờ ${nd} ngày</b>` : ''}</div>
-      ${stepBar(d)}${lechBox(x.lk, money)}</a>`; };
-  const days = [...new Set(rest.map((x) => dayOf(x.d)))].sort().reverse();
+  // thẻ: đủ phần của danh sách đối soát cũ — khớp / lệch, HĐ giao, ảnh nhỏ, nút vào thẳng màn thao tác, mở lại (anh Tiến 30/11 "đưa sang rồi bỏ")
+  const nm = (v) => String(v || '').trim().toLowerCase();
+  // món thừa trùng tên món kho đang nợ của cơ sở → vào trang lần nhận trước để ghi số giao bù (tệp 224; trùng mã mà khác tên thì màn đối soát tự nhắc)
+  const maybeBu = (d) => !!d.doc_no && (d.lines || []).some((l) => Number(l.qty_checked ?? l.qty_received ?? 0) > Number(l.qty_invoice ?? 0)
+    && fusAll.some((f) => f.kind === 'bu' && f.status === 'cho' && f.branch_id === d.branch_id && f.invoice_id !== d.id && nm(f.name) === nm(l.name)));
+  const pills = (x) => { const d = x.d; const P = []; const pill = (c, t) => P.push(html`<span class="pill ${c}">${t}</span>`);
+    if (x.st === 'soat') { const ls = d.lines || [];
+      if (!d.doc_no) pill('info', `${ls.length} món NV ghi · chưa có hoá đơn`);
+      else { const ng = ls.filter((l) => l.qty_invoice == null && Number(l.qty_received ?? 0) > 0).length; const le = ls.filter((l) => l.qty_invoice != null && Number(l.qty_received ?? 0) !== Number(l.qty_invoice)).length;
+        pill('ok', `${ls.length - ng - le} khớp`); if (le) pill('warn', `${le} lệch`); if (ng) pill('off', `${ng} ngoài phiếu`); }
+      if (d.deliv_path) pill('ok', 'có HĐ giao'); else if (d.bu_path) pill('ok', 'có hoá đơn bù'); else pill('off', 'thiếu HĐ giao — chờ hoá đơn bù');
+      if (d.n_unchecked < d.n_lines) pill('mute', `đã soát ${d.n_lines - d.n_unchecked}/${d.n_lines}`);
+    } else if (x.st === 'nhan' && d.work_date < today) pill('off', `quá ngày giao ${dmy(d.work_date).slice(0, 5)} — chưa nhận`);
+    return P.length ? html`<div class="hh-pills">${P}</div>` : ''; };
+  const acts = (x) => { const d = x.d; const A = [];
+    if (x.st === 'nhan' && G.can_recv) A.push(html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: d.id })}">NHẬN HÀNG ›</a>`);
+    if (ql && x.st === 'soat') A.push(maybeBu(d) ? html`<a class="btn sm" href="${q({ id: d.id, tab: '', xem: '' })}">XEM GIAO BÙ, ĐỐI SOÁT ›</a>` : html`<a class="btn sm" href="${qs(DS, { ds: d.id })}">ĐỐI SOÁT ›</a>`);
+    if (ql && x.lk.some((l) => l.open && l.k === 'bu')) A.push(html`<a class="btn sm" href="${qs(DS, { xem: d.id })}">XÁC NHẬN GIAO BÙ ›</a>`);
+    if (xem === 'ds' && ql && d.recon_at && !d.split_from && !d.kt_at) A.push(d.n_fu_done ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã xử lý — kế toán Hoàn tác ở Kiểm soát trước">MỞ LẠI ĐỐI SOÁT</button>`
+      : html`<button type="button" class="btn sm secondary hh-reopen" data-id="${d.id}">MỞ LẠI ĐỐI SOÁT</button>`);
+    return A; };
+  const thumbs = (x) => (x.st === 'soat' && (x.d.photos || []).length ? html`<div class="hh-th">${x.d.photos.slice(0, 3).map((p) => html`<img data-path="${p.path}" alt="">`)}</div>` : '');
+  const foot = (x) => { const a = acts(x); const t = thumbs(x); return a.length || t ? html`<div class="hh-foot">${t}<div class="hh-act">${a}</div></div>` : ''; };
+  const card = (x) => { const d = x.d; const nd = late(x); return html`<div class="card hh-card hh-link">
+      <div class="hh-h"><a class="hh-go" href="${q({ id: d.id, tab: '', xem: '' })}"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b></a><span class="pill ${x.done ? 'ok' : 'warn'}">${x.st === 'xong' && x.open ? 'Còn hàng lệch' : STEP_TXT[x.st]}</span></div>
+      <div class="st-meta">${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_at ? ` · ${d.recon_by || 'quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}${nd > 0 ? html` · <b class="hh-late">chờ ${nd} ngày</b>` : ''}</div>
+      ${pills(x)}${stepBar(d)}${lechBox(x.lk, money)}${foot(x)}</div>`; };
+  const byDs = L.kind === 'ds'; const gday = (d) => (byDs && d.recon_at ? 'ds' + String(d.recon_at).slice(0, 10) : '--' + dayOf(d));   // lọc Ngày đối soát thì nhóm theo ngày đối soát
+  const days = [...new Set(rest.map((x) => gday(x.d)))].sort((a, b) => b.slice(2).localeCompare(a.slice(2)) || b.localeCompare(a));
   const waitHtml = [...new Set(wait.map((x) => recvDay(x.d)))].map((day) => html`<div class="hh-day hh-wait">Chờ đối soát · Ngày ${dmy(day)}</div>${wait.filter((x) => recvDay(x.d) === day).map(card)}`);
-  const listHtml = pick.length ? [...waitHtml, ...days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${rest.filter((x) => dayOf(x.d) === day).map(card)}`)]
+  const listHtml = pick.length ? [...waitHtml, ...days.map((k) => html`<div class="hh-day">${k.startsWith('ds') ? 'Đối soát ngày' : 'Ngày'} ${dmy(k.slice(2))}</div>${rest.filter((x) => gday(x.d) === k).map(card)}`)]
     : html`<div class="card st-meta">${xem === 'toi' ? 'Không còn việc nào chờ bạn.' : xem === 'lech' ? 'Không còn hàng lệch nào.' : xem === 'cho' ? 'Không có hàng nào chưa nhận.' : xem === 'nhan' ? 'Không có lần nhận nào đang chờ đối soát.' : 'Không có lần nhận nào trong khoảng ngày này.'}</div>`;
+  // người có quyền nhận hàng: nhận hàng không có hoá đơn (đang xem Tất cả thì chọn cơ sở trước) + kho còn nợ giao bù
+  const brOf = (id) => brs.find((b) => b.id === id) || {};
+  const nohd = !G.can_recv ? '' : br !== null ? html`<a class="btn secondary gh-nohd" href="${qs(NHAN, { nhan: 'moi', cn: br })}">+ Nhận hàng không có hoá đơn · ${brOf(br).code}</a>`
+    : html`<details id="hh-nohd"><summary class="btn secondary">+ Nhận hàng không có hoá đơn</summary><div class="hh-nohd-b">${brs.map((b) => html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: 'moi', cn: b.id })}">${b.code}</a>`)}</div></details>`;
+  const nOwe = fusAll.filter((f) => f.kind === 'bu' && f.status === 'cho' && (br === null || f.branch_id === br)).length;
+  const owe = G.can_recv && nOwe ? html`<a class="card st-meta" id="hh-bu-link" href="${qs(GB, { cn: br ?? '' })}">Kho còn nợ ${nOwe} món${br === null ? '' : ` của ${brOf(br).code}`} — nhận hàng giao bù ›</a>` : '';
 
   const cnt = (f) => R.filter(f).length;
   const M = C.money || null;
@@ -158,10 +194,16 @@ async function listPage(params, can, tab) {
     html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
       <section class="card stack" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
-        ${locBar(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}
-        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
-      ${tab === 'nhan' ? html`${kt ? html`<div class="toolbar"><a class="btn" href="${PX}">+ Tải hoá đơn của kho</a></div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
-    mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); },
+        ${locBar(L, KS_, (o) => q(locQuery(o)))}
+        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.filter(VIEW['']).length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
+      ${tab === 'nhan' ? html`${kt || G.can_recv ? html`<div class="toolbar hh-tools">${kt ? html`<a class="btn" href="${PX}">+ Tải hoá đơn của kho</a>` : ''}${nohd}</div>` : ''}${owe}${xem === 'lech' ? html`<div class="st-meta" id="hh-lech-note">${LO === null ? 'Chưa tải được hàng lệch của ngày cũ — tải lại trang để thử lại.' : 'Còn hàng lệch hiện mọi ngày, không theo khoảng ngày đang lọc.'}</div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
+    mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); signLinks($('.hh-wrap'));
+      $$('.hh-reopen').forEach((b) => b.addEventListener('click', async () => {
+        if (!confirm('Mở lại đối soát lần nhận này? Hàng lệch của lần nhận gỡ ra cho tới khi xác nhận xong lại.')) return;
+        b.disabled = true;
+        try { await rpc('app_gh_recon_reopen', { p_id: Number(b.dataset.id) }); flash('Đã mở lại đối soát.'); location.hash = qs(DS, { ds: b.dataset.id }); }
+        catch (e) { b.disabled = false; showSaved(e.message, true); }
+      })); },
   };
 }
 
@@ -244,7 +286,8 @@ async function findOne(id) {
     const x = D && [...(D.rows || []), ...(D.open || [])].find((r) => r.id === id); if (x) return { d: x, G, D };
     const [y, mo] = m.split('-').map(Number); m = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7);
   }
-  return { d: null, G };
+  const x = ((await rpc('app_gh_lech_open', { p_branch: null }).catch(() => [])) || []).find((r) => r.id === id);   // tệp 234: lần nhận cũ hơn 3 tháng còn hàng lệch
+  return { d: x || null, G };
 }
 
 async function detailPage(id, can) {
@@ -451,7 +494,13 @@ export const HH_CSS = html`<style>
   .hh-day.hh-wait { background: #ffedd5; color: #9a3412; }
   .hh-card .hh-late { color: #b91c1c; white-space: nowrap; }
   .hh-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; padding: 14px 16px; }
-  a.hh-card:hover { border-color: var(--primary); }
+  .hh-link { position: relative; } .hh-link:hover { border-color: var(--primary); }
+  .hh-go { color: inherit; text-decoration: none; min-width: 0; } .hh-go::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .hh-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .hh-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .hh-th { display: flex; gap: 4px; } .hh-th img { width: 52px; height: 40px; object-fit: cover; border-radius: 6px; background: var(--line-soft); }
+  .hh-act { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; position: relative; z-index: 1; } .hh-act:empty { display: none; } .hh-act .btn { width: auto; }
+  .hh-tools { gap: 8px; flex-wrap: wrap; align-items: flex-start; } #hh-nohd > summary { list-style: none; } #hh-nohd > summary::-webkit-details-marker { display: none; }
+  .hh-nohd-b { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; } .hh-nohd-b .btn { width: auto; } #hh-bu-link { display: block; text-decoration: none; font-weight: 700; color: var(--primary); }
   .hh-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .hh-h b { min-width: 0; overflow-wrap: anywhere; }
   .hh-steps { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }

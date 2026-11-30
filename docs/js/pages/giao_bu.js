@@ -37,7 +37,7 @@ export async function render({ params, can }) {
             <div class="grow">${(p.items || []).map((x) => html`<div><b>${x.name}</b> · ${q3(x.qty)} ${x.unit || ''} <span class="st-meta">phiếu ${x.doc_no || ''}</span>${x.checked ? html` <span class="pill ok">✓ đã xác nhận</span>` : ''}</div>`)}
               <span class="st-meta">${String(p.at).slice(11, 16)}${p.by ? ` · ${p.by}` : ''}</span></div>
             ${(G.can_recv || G.can_recon) && !(p.items || []).some((x) => x.checked) ? html`<button type="button" class="btn sm secondary danger gb-del">Xoá</button>` : ''}</div>`)}</section>` : ''}
-      ${can('doi_soat') ? html`<a class="card gh-link" href="#/hang-hoa/doi-soat">✔ Xác nhận hàng giao bù ở tab Đối soát ›</a>` : ''}</div>`,
+      ${can('doi_soat') ? html`<a class="card gh-link" href="#/hang-hoa?xem=toi">✔ Xác nhận hàng giao bù ở Nhận hàng hoá ›</a>` : ''}</div>`,
     mount() {
       const root = $('#gb-page'); if (!root) return;
       signLinks(root);

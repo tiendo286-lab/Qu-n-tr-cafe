@@ -51,11 +51,7 @@ export default async ({ sleep, out }) => {
     await tooLong('Phiếu xuất', '#/hang-hoa/phieu-xuat?tt=', 'px', '#px-list');
     await tooLong('Kiểm soát', '#/hang-hoa/kiem-soat?cn=1', 'ks', '.ks-sec');
     if (role !== 'kt') {
-      await tooLong('Đối soát › Đã xong', '#/hang-hoa/doi-soat?tt=xong', 'ds', '.gh-tabs');
-      // Chờ đối soát không lọc ngày → đường dẫn mang khoảng quá dài vẫn hiện danh sách bình thường
-      await go('#/hang-hoa/doi-soat?tt=cho&' + LONG, '#gh-all');
-      if ($('#loc-qua-dai')) throw new Error('Chờ đối soát: không lọc ngày nên không được báo quá dài');
-      res.push('Chờ đối soát: không bị ảnh hưởng');
+      await tooLong('Nhận hàng hoá', '#/hang-hoa?xem=ds', 'hh', '#hh-list');   // 30/11: thay danh sách Đối soát › Đã xong đã bỏ
     }
 
     // ---- (2) loại ngày không mất khi qua mục Chưa nhận
@@ -76,13 +72,15 @@ export default async ({ sleep, out }) => {
     res.push('Phiếu xuất: loại ngày giữ nguyên khi qua Chưa nhận');
     wide();
     if (role !== 'kt') {
-      localStorage.removeItem('locNgay:ds');
-      await go('#/hang-hoa/doi-soat?tt=xong&loai=ds&nhanh=thang_nay', '[data-loc-kind]');
-      tabLink('.gh-tabs', 'Chưa nhận').click(); await sleep(900); await wait('.loc-k1');
-      $$('.loc-p').find((a) => a.dataset.nhanh === '7_ngay').click(); await sleep(900); await wait('.loc-k1');
-      tabLink('.gh-tabs', 'Đã xong').click(); await sleep(900); await wait('[data-loc-kind]');
-      if (kindNow() !== 'ds') throw new Error('Đối soát: qua Chưa nhận rồi về Đã xong thì mất loại ngày — còn ' + kindNow());
-      res.push('Đối soát: loại ngày giữ nguyên khi qua Chưa nhận');
+      // 30/11: trang Nhận hàng hoá — loại Ngày đối soát giữ khi qua Tổng báo cáo rồi quay lại (báo cáo không có Ngày đối soát)
+      localStorage.removeItem('locNgay:hh');
+      await go('#/hang-hoa?xem=ds&loai=ds&nhanh=thang_nay', '[data-loc-kind]');
+      tabLink('.hh-tabs', 'Tổng báo cáo').click(); await sleep(900); await wait('[data-loc-kind]');
+      if (kindNow() === 'ds') throw new Error('Tổng báo cáo: không được có Ngày đối soát');
+      $$('.loc-p').find((a) => a.dataset.nhanh === '7_ngay').click(); await sleep(900); await wait('[data-loc-kind]');
+      tabLink('.hh-tabs', 'Nhận hàng').click(); await sleep(900); await wait('#hh-list');
+      if (kindNow() !== 'ds') throw new Error('Nhận hàng hoá: qua Tổng báo cáo rồi quay lại thì mất Ngày đối soát — còn ' + kindNow());
+      res.push('Nhận hàng hoá: loại ngày giữ nguyên khi qua Tổng báo cáo');
       wide();
     }
   } catch (e) { res.push('FAIL: ' + (e.stack || e)); }

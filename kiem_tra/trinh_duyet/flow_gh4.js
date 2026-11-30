@@ -20,8 +20,8 @@ export default async ({ sleep, out }) => {
     const lines = Array.from({ length: 6 }, (_, i) => ({ code: 'G' + i, name: 'Món thử ' + (i + 1), unit: 'Hộp', qty: 2, price: 0, amount: 0 }));
     await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PX4MON', ship_at: day + ' 08:15', total: 0, lines } });
     delete me.perms.ke_toan;
-    location.hash = '#/hang-hoa/nhan'; await wait('.gh-wrap'); await sleep(1500);
-    const big = $$('.gh-hero .gh-big, .gh-big').find((b) => /PX4MON/.test(txt(b.closest('.gh-hero, .card') || b))) || $('.gh-hero .gh-big');
+    location.hash = '#/hang-hoa/nhan'; await wait('#hh-list'); await sleep(1500);   // 30/11: đường cũ tự sang trang Nhận hàng hoá
+    const big = $$('#hh-list .hh-card a.btn').find((b) => /PX4MON/.test(txt(b.closest('.hh-card'))));
     big?.click(); await wait('#gh-shot'); await sleep(800);
     await shoot();
     const rows = $$('#gh-pick .gh-sel');

@@ -15,9 +15,9 @@ export default async ({ sleep, out }) => {
     delete me.perms.ke_toan;
     location.hash = '#/lich'; await sleep(62000); location.hash = '#/order'; await wait('.nvl .main'); await sleep(2500);
     r.push(`thẻ nhắc: ${txt('.gh-banner') || 'KHÔNG'} · menu: ${$$('.nvl .sidebar a').map((a) => a.textContent.trim().replace(/\s+/g, ' ')).filter((t) => /Nhận hàng|Kế toán/.test(t)).join(', ')} · ${W()}`);
-    location.hash = '#/hang-hoa/nhan'; await wait('.gh-wrap'); await sleep(1500);
-    r.push(`trang nhận: ${txt('.gh-wrap h1')} · cơ sở: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ') || '(1 cơ sở)'} · ${txt('.gh-hero').slice(0, 80) || txt('.gh-wrap .card').slice(0, 80)} · thẻ nhắc trên trang này ${!!$('.gh-banner')} · ${W()}`);
-    $('.gh-hero .gh-big')?.click(); await wait('#gh-recv .gh-prog'); await sleep(1000);
+    location.hash = '#/hang-hoa/nhan'; await wait('#hh-list'); await sleep(1500);
+    r.push(`trang nhận: ${txt('.hh-wrap h1')} · cơ sở: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ') || '(1 cơ sở)'} · ${txt('#hh-list .hh-card').slice(0, 80)} · thẻ nhắc trên trang này ${!!$('.gh-banner')} · ${W()}`);
+    $('#hh-list .hh-card a.btn')?.click(); await wait('#gh-recv .gh-prog'); await sleep(1000);
     r.push(`mở nhận: ${txt('#gh-recv h1')} · ${txt('.gh-prog')} · nút chụp ${!!$('#gh-shot')} · ${W()}`);
     if (new URLSearchParams(location.search).get('dung')) { await new Promise(() => {}); }
   } catch (e) { r.push('LỖI ' + e.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (e.message || e)); }

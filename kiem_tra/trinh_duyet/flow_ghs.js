@@ -27,7 +27,7 @@ export default async ({ sleep, out }) => {
   setFiles($('#gh-dshot'), [await img()]); await sleep(3000); await wait('#gh-send');
   if (D === 'xn') { $('#gh-step3').scrollIntoView(); return hold(); }
   $('#gh-send').click(); await sleep(3000);
-  location.hash = '#/hang-hoa/doi-soat?cn=1'; await wait('.gh-tabs'); await sleep(1500);
+  location.hash = '#/hang-hoa/doi-soat?cn=1'; await wait('#hh-list'); await sleep(1500);
   if (D === 'ql') { window.scrollTo(0, 0); return hold(); }
   location.hash = '#/hang-hoa/doi-soat?ds=' + id; await wait('.ds-top'); await sleep(2000);
   if (D === 'ds') { window.scrollTo(0, 0); return hold(); }
