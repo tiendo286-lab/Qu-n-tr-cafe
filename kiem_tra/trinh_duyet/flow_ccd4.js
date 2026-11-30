@@ -74,6 +74,27 @@ export default async ({ sleep, out }) => {
       const bg = (el) => (el ? getComputedStyle(el).backgroundColor : 'không có');
       ok($(`${P} #x2p-g`)?.value === g && !cA() && bg(colOf(oA.branch_id)?.querySelector(`.x2p-pp[data-emp="${hp.employee_id}"]`)) === 'rgb(22, 101, 52)' && !!btn(),
         `8. vẫn đứng ở buổi đó, người làm thay chuyển xanh đậm (${bg(colOf(oA.branch_id)?.querySelector(`.x2p-pp[data-emp="${hp.employee_id}"]`))}), sửa lại được tiếp`);
+      // 12–14 (anh Tiến: "đây t muốn chọn … đổi ca"): trong hộp Sửa của người NGHỈ có lựa chọn Đổi ca
+      const dlgOf = async (id, eid) => { $(`${P} [data-st="${id}:${eid}"]`)?.click(); await wait('dialog[open] form', 40); await sleep(200); return $('dialog[open] form'); };
+      const abA = C0.people.find((p) => p.kind === 'nghi').employee_id;
+      let f = await dlgOf(idA, abA); const vis = (x) => !!f?.querySelector(x) && f.querySelector(x).getClientRects().length > 0;
+      ok(!!f && !vis('[name=in]') && !vis('[name=out]') && vis('[name=absent]'), '12. hộp Sửa người nghỉ: KHÔNG hiện ô giờ đến / về');
+      ok(!!f && [...f.worked.options].some((o) => o.value === 'dc'), '13. hộp Sửa người nghỉ có lựa chọn Đổi ca');
+      const nA = window.__LOG.filter((x) => x[1] === 'app_cv_approve').length, nD = window.__LOG.filter((x) => x[1] === 'app_ca_recon_direct').length;
+      if (f && [...f.worked.options].some((o) => o.value === 'dc')) { f.worked.value = 'dc'; f.worked.dispatchEvent(new Event('change', { bubbles: true }));
+        ok(!vis('[name=in]') && !vis('[name=absent]') && !vis('[name=reason]') && !vis('[name=note]'), '13b. chọn Đổi ca → không phải nhập gì thêm');
+        f.querySelector('[type=submit]').click(); await sleep(1800); }
+      { const C2 = await rpc('app_cv_get', { p_id: idA }), x = C2.rows.find((y) => y.absent_id === abA) || {};
+        ok(window.__LOG.filter((y) => y[1] === 'app_cv_approve').length === nA + 1 && window.__LOG.filter((y) => y[1] === 'app_ca_recon_direct').length === nD && x.reason === 'doi_ca' && !x.x2 && C2.state === 'da_duyet' && DATA.shift_reports.find((r) => r.id === idA).recon_status === 'hoan_thanh' && !$('dialog[open]') && $(`${P} #x2p-g`)?.value === g,
+          `14. Lưu Đổi ca ở ca đã duyệt → duyệt lại 1 lần với lý do Đổi ca, không x2, ca vẫn Đã duyệt + Hoàn thành (${x.reason}, ${txt('#x2p-msg')})`); }
+      // người ĐANG LÀM thì không có lựa chọn Đổi ca
+      f = await dlgOf(idA, hp.employee_id); ok(!!f && ![...f.worked.options].some((o) => o.value === 'dc'), '15. người có làm: không có lựa chọn Đổi ca'); f?.querySelector('[data-x]').click(); await sleep(200);
+      { const k = `${day}|${oB.shift}`; await pick(k); const abB = (await rpc('app_cv_get', { p_id: idB })).people.find((p) => p.kind === 'nghi').employee_id;
+        f = await dlgOf(idB, abB); const n = window.__LOG.filter((x) => x[1] === 'app_cv_save_one').length;
+        if (f && [...f.worked.options].some((o) => o.value === 'dc')) { f.worked.value = 'dc'; f.worked.dispatchEvent(new Event('change', { bubbles: true })); f.querySelector('[type=submit]').click(); await sleep(1800); }
+        const C2 = await rpc('app_cv_get', { p_id: idB });
+        ok(window.__LOG.filter((x) => x[1] === 'app_cv_save_one').length === n + 1 && C2.rows.some((x) => x.absent_id === abB && x.reason === 'doi_ca') && $(`${P} .x2p-ca[data-id="${idB}"] [data-dc]`)?.classList.contains('on'),
+          `16. ca còn chờ: Đổi ca trong hộp chỉ lưu người đó, thẻ hiện Đổi ca đang chọn (${C2.state})`); }
       // duyệt ca chờ cuối cùng của buổi B rồi quay lại buổi B sửa được
       const gB = `${day}|${oB.shift}`; await pick(gB);
       const cB = () => $(`${P} .x2p-ca[data-id="${idB}"]`); cB()?.querySelector('[data-rs="tu_tim"]')?.click(); await sleep(200);
