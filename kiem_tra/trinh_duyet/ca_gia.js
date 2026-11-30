@@ -571,6 +571,14 @@ export function makeCa(T, me) {
       T.daily_cash_closings = T.daily_cash_closings.filter((x) => !(x.branch_id === p_branch && x.work_date === p_date));
       T.daily_cash_closings.push({ branch_id: p_branch, work_date: p_date, counted: p_counted, note: p_note, done_by: me.account_id, done_at: now() });
     },
+    app_ca_gio_khac({ p_id, p_emps }) {   // tệp 234: giờ của những người này ở phiếu ĐÃ GỬI khác cùng ngày (cùng luật máy chủ)
+      if (window.__KO234) throw new Error('Could not find the function public.app_ca_gio_khac');
+      const r = rep(p_id); if (!me.perms.doi_soat && !Object.values(partsOf(p_id)).some((x) => x?.claimed_by === me.account_id)) throw new Error('Chỉ người đang chốt ca này xem được.');
+      const ft = T.branch_shifts.filter((x) => x.branch_id === r.branch_id && x.enabled && /^\s*full\s*time/i.test((T.shifts.find((s) => s.id === x.shift_id) || {}).name || '')).map((x) => ({ start: x.start_time, end: x.end_time }));
+      const khac = T.shift_reports.filter((q) => q.work_date === r.work_date && q.id !== r.id && q.status === 'hoan_thanh').flatMap((q) => (eff(q.id).staff || []).filter((s) => s.worked && (p_emps || []).includes(s.employee_id))
+        .map((s) => ({ employee_id: s.employee_id, report_id: q.id, shift: q.shift, branch_id: q.branch_id, branch: (T.branches.find((b) => b.id === q.branch_id) || {}).display_code || (T.branches.find((b) => b.id === q.branch_id) || {}).code, time_in: s.time_in, time_out: s.time_out, lich_ft: false })));
+      return window.__CHAM234 ? new Promise((xong) => setTimeout(() => xong({ ft, khac }), window.__CHAM234)) : { ft, khac };
+    },
     app_ca_helpers() {   // bước 48: nhân viên trong quán (kèm cơ sở) / nhân viên cũ
       const br = (id) => (T.employee_branches || []).filter((x) => x.employee_id === id).map((x) => x.branch_id);
       const js = ({ id, code, name: n, rank, pay_cash }) => ({ id, code, name: n, rank, pay_cash: !!pay_cash, branches: br(id) });

@@ -5,6 +5,7 @@ import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.11.30.24';
 import { rpc, sb } from './sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js';
 import { $, $$, dialog, flash, html, raw, showSaved, str } from './ui.js';
+import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.11.30.24';
 
 import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.11.30.24';
 
@@ -73,8 +74,15 @@ export async function renderNew(R0, P, SH) {
     sign: Number(R.pos_diff) < 0 ? -1 : 1,
     opening_note: R.opening_note || '', debts: (R.debts || []).map((d) => ({ ...d })), reported_transfer: num(R.reported_transfer), transfer_note: R.transfer_note || '',
     moves: collapseMoves(R.moves || []).map((m, i) => { const saved = mem.categories?.[i]; return {...m, category: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.category : undefined}; }), noMoves: !!mem.noMoves, cups: num(R.cups), diff_note: R.diff_note || '',
-    handover: (R.handover || []).map((h) => ({ ...h })), tried: false, gaps: {},
+    handover: (R.handover || []).map((h) => ({ ...h })), tried: false, gaps: {}, gioOk: mem.gioOk || {},
   };
+  // Giờ lạ (tệp 234, anh Tiến chọn "A" 30/11): trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn bất thường → báo, tích "Đúng giờ này" rồi mới đi tiếp. Đổi giờ thì phải xem lại.
+  let KH = null;   // giờ của mọi người trong phiếu ở phiếu khác cùng ngày. null = chưa đọc được (máy chủ chưa có hàm, mạng lỗi) → bỏ qua phần trùng giờ, vẫn chốt ca được
+  const gioCa = { shift: R.shift, start: SH?.start, end: SH?.end, branch_id: R.branch_id };
+  const laCua = (s) => (s.worked ? gioLa(s, gioCa, KH) : []);
+  const daXem = (s) => { const la = laCua(s); return !la.length || V.gioOk[s.employee_id] === khoaGio(s, la); };
+  const taiGio = async () => { try { KH = await Promise.race([rpc('app_ca_gio_khac', { p_id: R.id, p_emps: V.staff.map((s) => s.employee_id) }), new Promise((_, hong) => setTimeout(() => hong(new Error('chậm')), 4000))]); } catch (_) { /* giữ câu trả lời cũ */ } };
+  const gioBox = (s, i) => { const la = laCua(s); return la.length ? html`<div class="cm-gio">${la.map((z) => html`<div>⚠ ${z.chu}</div>`)}<label><input type="checkbox" class="check" data-gio-ok="${i}" ${daXem(s) ? 'checked' : ''}> Đúng giờ này, đã xem lại</label></div>` : ''; };
   const photos = (R.photos || []).filter((p) => p.kind === 'ipos');
   // bước 77: phần việc xong (đã bấm "Xong phần việc", hoặc phiếu đã có số tiền) thì mới mở phần tiền
   V.viecDone = !!mem.viecDone || V.f.ipos_opening !== null || photos.length > 0;
@@ -130,7 +138,7 @@ export async function renderNew(R0, P, SH) {
     if (r.skipped) throw new Error('Bạn không còn nhận phần chốt ca này. Tải lại trang để kiểm tra.');
     const ho = V.handover.filter((h) => !h.task_id); (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
     (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; });
-    try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category}) => ({kind, amount, note, category})) })); } catch (_) { /* bỏ qua */ }
+    try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category}) => ({kind, amount, note, category})), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
   }
 
   // ------------------------------------------------------------ các bước
@@ -246,7 +254,7 @@ export async function renderNew(R0, P, SH) {
         <div class="cm-seg" role="group" aria-label="${s.name} có làm không"><button type="button" data-w="${i}" data-v="1" aria-pressed="${s.worked}">Có làm</button><button type="button" data-w="${i}" data-v="0" aria-pressed="${!s.worked}">Nghỉ</button></div></div>
         ${s.worked ? html`<div class="cm-times"><label>Đến <input class="input sm" type="time" data-t="${i}" data-k="time_in" value="${s.time_in || ''}"></label><label>Về <input class="input sm" type="time" data-t="${i}" data-k="time_out" value="${s.time_out || ''}"></label>
             ${s.pay_cash && Number(s.cash_paid) > 0 ? html`<label>Đã trả lương tiền mặt <input class="input sm money" data-cash="${i}" inputmode="numeric" placeholder="0" value="${s.cash_paid ? fmt(parseMoney(s.cash_paid)) : ''}" style="width:120px"></label>` : ''}
-            ${s.source !== 'lich' ? html`<button type="button" class="btn sm secondary danger" data-rm="${i}">Bỏ</button>` : ''}</div>`
+            ${s.source !== 'lich' ? html`<button type="button" class="btn sm secondary danger" data-rm="${i}">Bỏ</button>` : ''}</div><div data-gio-box="${i}">${gioBox(s, i)}</div>`
           : html`<input class="input sm" data-reason="${i}" placeholder="Lý do nghỉ (bắt buộc)" value="${s.absent_reason || ''}">`}</div>`)}
       <div class="cm-hp"><div class="pc-sub" style="margin:0">THÊM NGƯỜI LÀM HỘ</div>
         <div class="cm-seg cm-hp-tabs" role="group" aria-label="Chọn nhóm nhân viên"><button type="button" data-hp="in" aria-pressed="${HP.tab === 'in'}">Nhân viên trong quán</button><button type="button" data-hp="old" aria-pressed="${HP.tab === 'old'}">Nhân viên cũ</button><button type="button" data-hp="out" aria-pressed="${HP.tab === 'out'}">Người ngoài</button></div>
@@ -409,6 +417,7 @@ export async function renderNew(R0, P, SH) {
         if (!V.staff.some((s) => s.worked)) return 'Phải có ít nhất 1 người làm.';
         const b = V.staff.find((s) => s.worked && (!s.time_in || !s.time_out)); if (b) return `Nhập giờ đến và giờ về của ${b.name}.`;
         const g = V.staff.map((s) => (s.worked ? loiGio(s, R.shift) : '')).find(Boolean); if (g) return g;
+        const l = V.staff.find((s) => !daXem(s)); if (l) return `Bước Nhân viên: xem lại giờ của ${l.name}. ${laCua(l).map((z) => z.chu).join(' ')} Đúng thì tích "Đúng giờ này", sai thì sửa giờ.`;
         const r = V.staff.find((s) => !s.worked && !(s.absent_reason || '').trim()); if (r) return `Ghi lý do nghỉ của ${r.name}.`;
         return '';
       }
@@ -479,6 +488,13 @@ export async function renderNew(R0, P, SH) {
         if (ORDER[V.step] === 11) { $('#cm-checks').innerHTML = str(fabiChecks().h); const w = $('#cm-open-wrap'); if (w) w.hidden = !money().startBad; }
         if (V.tried) { const e = stepError(); $('#cm-err').innerHTML = e ? str(html`<div class="alert error">${e}</div>`) : ''; }
       };
+      const veGio = () => $$('[data-gio-box]', root).forEach((x) => { const s = V.staff[x.dataset.gioBox]; if (s) x.innerHTML = str(html`${gioBox(s, x.dataset.gioBox)}`); });   // chỉ vẽ khung báo, không đụng ô giờ đang gõ
+      const xemGio = async () => { await taiGio(); veGio(); soft(); };
+      root.addEventListener('change', (e) => { const c = e.target.closest('[data-gio-ok]'); if (!c) return; const s = V.staff[c.dataset.gioOk];
+        if (c.checked) V.gioOk[s.employee_id] = khoaGio(s, laCua(s)); else delete V.gioOk[s.employee_id];
+        try { sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key) || '{}'), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
+        soft(); });
+      if (tienMine && !waiting) xemGio();
       let inFlight = false;
       const busy = async (fn) => { if (inFlight) return; inFlight = true; try { await fn(); } catch (e) { showSaved(e.message, true); } finally { inFlight = false; } };
       function bind() {
@@ -524,6 +540,7 @@ export async function renderNew(R0, P, SH) {
         })));
         $('#cm-back')?.addEventListener('click', () => busy(async () => { await save(); V.step--; if (ORDER[V.step] === 10 && !hasCover()) V.step--; V.tried = false; draw(true); }));
         $('#cm-next')?.addEventListener('click', () => busy(async () => {
+          if (ORDER[V.step] === 1) { await taiGio(); veGio(); }   // phiếu quán kia có thể vừa gửi
           const e = stepError();
           if (e) { V.tried = true; $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); $('#cm-err').scrollIntoView({ block: 'nearest' }); return; }
           V.tried = false;
@@ -538,7 +555,7 @@ export async function renderNew(R0, P, SH) {
         }));
         // bước 1
         $$('[data-w]', root).forEach((b) => b.addEventListener('click', () => { V.staff[b.dataset.w].worked = b.dataset.v === '1'; draw(); }));
-        $$('[data-t]', root).forEach((i) => i.addEventListener('input', () => { V.staff[i.dataset.t][i.dataset.k] = i.value || null; soft(); }));
+        $$('[data-t]', root).forEach((i) => i.addEventListener('input', () => { V.staff[i.dataset.t][i.dataset.k] = i.value || null; veGio(); soft(); }));
         $$('[data-cash]', root).forEach((i) => i.addEventListener('input', () => { V.staff[i.dataset.cash].cash_paid = parseMoney(i.value); }));
         $$('[data-reason]', root).forEach((i) => i.addEventListener('input', () => { V.staff[i.dataset.reason].absent_reason = i.value; soft(); }));
         $$('[data-rm]', root).forEach((b) => b.addEventListener('click', () => { V.staff.splice(Number(b.dataset.rm), 1); draw(); }));
@@ -551,7 +568,7 @@ export async function renderNew(R0, P, SH) {
           const addEmp = (e) => {
             if (V.staff.some((st) => st.employee_id === e.id)) { showSaved('Người này đã có trong danh sách.', true); return; }
             V.staff.push({ employee_id: e.id, code: e.code, name: e.name, rank: e.rank, source: 'ho_tro', worked: true, pay_cash: e.pay_cash, time_in: null, time_out: null });   // bước 74: người làm hộ để trống giờ
-            showSaved(`Đã thêm ${e.code} – ${e.name}`); draw();
+            showSaved(`Đã thêm ${e.code} – ${e.name}`); draw(); xemGio();
           };
           const showList = () => {
             const box = $('#cm-help-list'); if (!box || !HELP) return;
@@ -760,6 +777,7 @@ const CM_CSS = html`<style>
   .cm-ph { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
   .cm-times { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
   .cm-times label { display: inline-flex; gap: 4px; align-items: center; } .cm-times input[type=time] { width: 110px; }
+  [data-gio-box]:empty { display: none; } .cm-gio { border: 1px solid #f59e0b; background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 10px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; } .cm-gio label { display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 40px; cursor: pointer; }
   .cm-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; flex: none; }
   .cm-seg button { border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; padding: 7px 12px; min-height: 38px; cursor: pointer; }
   .cm-seg button[aria-pressed="true"] { background: var(--forest); color: #fff; }
