@@ -11,6 +11,8 @@ Ca thật Tối 06/11: A1 có lịch LHP, A2 có lịch ĐK, cả hai nghỉ. Ý
 3. Người làm hộ ở quán cũ ("B") giữ x2, thành "làm thêm" ở quán cũ.
 4. Trừ giờ và x2 nằm ở quán mà lịch được đổi tới; bảng hiện rõ ai nghỉ, ai nhận ca của ai.
 
+5. (Ý 3, anh: "là 1") "Quản lý không xếp đủ lịch" và "làm hộ do quản lý yêu cầu" là MỘT: chỉ đổi chữ ở mọi chỗ hiện (bảng, khung Sửa, lịch sử, Công của tôi, nhãn máy chủ `app__cv_label`), mã `thieu_lich` và số đã duyệt giữ nguyên. Người ngoài lịch không gắn người nghỉ nào hiện "làm hộ do quản lý yêu cầu" thay cho "làm ngoài lịch". Riêng B ở mục 3 hiện "x2 · làm hộ · trước nhận ca từ A".
+
 ## Em tự chọn (anh thấy sai thì bảo)
 - Lịch tuần của người nghỉ đổi theo (cả bản nhân viên xem); ca đã qua không báo nhân viên. Người vẫn đi làm: đường cũ, lịch tuần không đổi.
 - Quán mới chưa duyệt: chờ bấm Duyệt. Quán mới đã duyệt: lưu xong duyệt lại luôn với đủ dòng.
