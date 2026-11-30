@@ -70,7 +70,7 @@ $$;
 create or replace function public.app__gio_chu(p_loi jsonb) returns text
 language sql immutable as $$
   select string_agg(case x ->> 'k'
-      when 'trung' then 'trùng ' || (x ->> 'phut') || ' phút với ' || (x ->> 'branch') || ' ca ' || (x ->> 'shift') || ' (' || (x ->> 'in') || '–' || (x ->> 'out') || ')'
+      when 'trung' then 'trùng ' || concat_ws(' ', nullif((x ->> 'phut')::int / 60, 0) || ' giờ', nullif((x ->> 'phut')::int % 60, 0) || ' phút') || ' với ' || (x ->> 'branch') || ' ca ' || (x ->> 'shift') || ' (' || (x ->> 'in') || '–' || (x ->> 'out') || ')'
       when 've_den' then 'giờ về trước hoặc bằng giờ đến' when 'thieu_gio' then 'thiếu giờ đến / giờ về'
       when 'ngoai_ca' then 'giờ không thuộc ca (' || coalesce(x ->> 'ca_in', '') || '–' || coalesce(x ->> 'ca_out', '') || ')' end, '; ')
     from jsonb_array_elements(coalesce(p_loi, '[]'::jsonb)) x

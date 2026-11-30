@@ -324,6 +324,7 @@ export async function render({ params, embed }) {
       ${rosterBy[date] === null ? html`<div class="alert warn">Chưa đọc được lịch đầy đủ của các cơ sở — chỉ hiện các ca đang chờ.</div>` : ''}
       <div class="x2p-board">${cols.map((c) => html`<div class="x2p-col" data-col="${c.bid}"><h3>${c.name}
           ${c.r.length ? html`<span class="pill warn">Cần xử lý</span>` : c.d.length ? html`<span class="pill warn">Đang sửa lại</span>` : other(c.bid) ? html`<span class="pill warn">${other(c.bid).state === 'cho_duyet' ? 'Đang ở thẻ Chờ duyệt' : 'Đang ở thẻ Chờ phân loại'}</span>`
+            : c.P.some((p) => p.rid && loiOf(p.rid, date).some((g) => g.employee_id === p.id)) ? html`<span class="pill off">Giờ sai</span>`
             : html`<span class="pill ok">${!c.P.some((p) => p.k !== 'v') ? 'Đủ người theo lịch' : c.P.every((p) => p.k === 'v' || (p.rid && mvOf(p.rid, p.id, date))) ? 'Tự xong (chuyển quán)' : 'Đã xử lý xong'}</span>`}</h3>
           ${ridOf(c) && ng(date).lich_doi.includes(ridOf(c)) ? html`<div class="st-meta x2p-ld">Lịch đã đổi so với phiếu của ca — kết quả giữ theo phiếu.</div>` : ''}
           ${[...c.r, ...c.d].some(editable) ? '' : c.P.length ? c.P.map((p) => ppHtml(p, c.bid)) : html`<div class="st-meta">Chưa có danh sách nhân sự.</div>`}
@@ -368,7 +369,7 @@ export async function render({ params, embed }) {
           n.querySelector('.cv-x').checked = false; n.insertAdjacentHTML('beforeend', '<button type="button" class="btn sm secondary" data-delh aria-label="Bỏ người thay này">✕</button>');
           ls[ls.length - 1].after(n); bindH(n.querySelector('.cv-helper')); lockX(box); n.querySelector('.cv-helper').focus(); }));
         el.addEventListener('click', (e) => { const d = e.target.closest('[data-delh]'); if (!d) return; const box = d.closest('.cv-a'); d.closest('.cv-hr').remove(); hideUsed(el); box.dispatchEvent(new Event('change', { bubbles: true })); });
-        el.addEventListener('change', () => buoiSync());
+        el.addEventListener('change', () => { const x = el.querySelector('.x2p-err'); if (x && !x.hidden) mark(el, ''); buoiSync(); });   // sửa rồi thì bỏ dòng đỏ cũ
         el.querySelector('[data-edit]')?.addEventListener('click', () => { editing.add(r.id); redrawCa(r); });
         el.querySelector('[data-undo]')?.addEventListener('click', () => { if (r.done) { redo.delete(r.id); redrawCol(r.branch_id); return; } editing.delete(r.id); redrawCa(r); });
         el.querySelector('[data-reok]')?.addEventListener('click', () => approveOne(r));

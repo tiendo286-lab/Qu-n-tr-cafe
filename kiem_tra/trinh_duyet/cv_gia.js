@@ -18,7 +18,7 @@ export function makeCv(T, me) {
       if (x.a === null || x.b === null) loi.push({ k: 'thieu_gio' }); else if (!hop) loi.push({ k: 've_den' });
       else L.forEach((y) => { if (y === x || y.e !== x.e || y.r.work_date !== x.r.work_date || y.r.id === x.r.id || !(y.b > y.a)) return; const o = Math.min(x.b, y.b) - Math.max(x.a, y.a); if (o <= 0) return;
         if (ft(x, y)) { f = true; const cut = Math.max(SW[x.r.shift][0], SW[y.r.shift][0]), u = [Math.min(x.a, y.a), Math.max(x.b, y.b)]; g = (SW[x.r.shift][0] < cut ? cut - u[0] : u[1] - cut) / 60; return; }
-        loi.push({ k: 'trung', t: `trùng ${o} phút với ${bcode(y.r.branch_id)} ca ${y.r.shift} (${y.s.time_in}–${y.s.time_out})` }); });
+        loi.push({ k: 'trung', t: `trùng ${[o >= 60 ? `${Math.floor(o / 60)} giờ` : '', o % 60 ? `${o % 60} phút` : ''].filter(Boolean).join(' ')} với ${bcode(y.r.branch_id)} ca ${y.r.shift} (${y.s.time_in}–${y.s.time_out})` }); });
       const w = SW[x.r.shift]; if (hop && !f && w && Math.min(x.b, w[1]) - Math.max(x.a, w[0]) <= 0) loi.push({ k: 'ngoai_ca' });
       return { ...x, loi, f, g, text: loi.map((l) => l.t || ({ thieu_gio: 'thiếu giờ đến / giờ về', ve_den: 'giờ về trước hoặc bằng giờ đến', ngoai_ca: 'giờ không thuộc ca' })[l.k]).join('; ') }; }); };
   const gioDo = (id) => { const r = T.shift_reports.find((x) => x.id === id); return gio(r.work_date).filter((g) => g.r.id === id && g.loi.length); };

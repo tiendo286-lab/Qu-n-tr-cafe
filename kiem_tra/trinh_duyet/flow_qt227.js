@@ -68,6 +68,7 @@ export default async ({ sleep, out }) => {
       set(1, E[9].id); $$('.cv-x', box())[1].click(); await sleep(150);
       ok($$('.cv-e', card(c0)).every((x) => x.hidden && getComputedStyle(x).display === 'none') && $$('.cv-h', box()).map((x) => x.value).join() === '2,3', `9. hai người thay: giờ tự điền, dòng hỗ trợ tự ẩn (${$$('.cv-h', box()).map((x) => x.value).join()})`); tran('9b');
       ok(/Có thể là đổi ca/.test(txt(card(c1))) && /làm 3 ca trong ngày/.test(txt(col(1))), '10. gợi ý đổi ca + cảnh báo làm 3 ca');
+      ok(!card(c0).querySelector('.x2p-err:not([hidden])'), '10b. sửa xong thì dòng đỏ cũ tự mất');
       card(c0).querySelector('[data-one]').click(); await sleep(1800);
       const rows = DATA.shift_covers.filter((x) => x.report_id === c0);
       ok(await st(c0) === 'da_duyet' && rows.length === 2 && rows.map((x) => x.deduct_hours).join() === '5,0' && rows.map((x) => x.x2).join() === 'false,true', `11. duyệt: trừ 5 giờ một lần, x2 đúng người (${JSON.stringify(rows.map((x) => [x.hours, x.x2, x.deduct_hours]))})`);
@@ -77,9 +78,10 @@ export default async ({ sleep, out }) => {
       ok($$('.cv-hr', box()).length === 1 && !$(`.cv-e[data-helper="${E[9].id}"]`, card(c0))?.hidden, '13. bỏ người thay thứ hai → dòng hỗ trợ hiện lại'); card(c0).querySelector('[data-undo]').click(); await sleep(500);
 
       await pick('Sáng');
-      ok($$(`${P} .x2p-do`).some((x) => /trùng 345 phút/.test(txt(x))) && card(s1)?.querySelector('[data-one]').disabled && /sai giờ/.test(txt(card(s1).querySelector('.x2p-chan'))), '14. trùng giờ: nhãn đỏ ở dòng tên, nút Duyệt ca này tắt');
+      ok($$(`${P} .x2p-do`).some((x) => /trùng 5 giờ 45 phút/.test(txt(x))) && card(s1)?.querySelector('[data-one]').disabled && /sai giờ/.test(txt(card(s1).querySelector('.x2p-chan'))), '14. trùng giờ: nhãn đỏ ở dòng tên, nút Duyệt ca này tắt');
       card(s1).querySelector('[data-rs="tu_tim"]').click(); await sleep(150);
       ok(btn().disabled && /sai giờ/.test(txt($(`${P} #x2p-bn`))), '15. còn giờ sai → Duyệt cả buổi vẫn tắt');
+      ok(/Giờ sai/i.test(txt($('h3', col(2)))), '15b. cột có người sai giờ ghi Giờ sai, không ghi Tự xong');
       ok(/Lịch đã đổi/.test(txt(col(1))), '16. báo lịch đã đổi'); tran('16b');
       let m = null; try { await rpc('app_cv_approve', { p_id: s1, p_items: [{ absent_id: E[12].id, reason: 'tu_tim', helper_id: E[11].id }], p_note: '' }); } catch (x) { m = x.message; }
       ok(/giờ sai/.test(m || ''), '17. gọi thẳng máy chủ cũng bị chặn');

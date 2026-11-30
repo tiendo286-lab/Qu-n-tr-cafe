@@ -33,7 +33,7 @@ export default async ({ sleep, out }) => {
       ok($$('.cd-tile').length === 3 && $$('.cd-tile').map((t) => t.dataset.tile).join() === 'nghi,ghep,kn', `qlt: chỉ 3 ô (${$$('.cd-tile').map((t) => t.dataset.tile).join()})`);
       ok(!grp('phat') && !grp('fabi') && !grp('qc'), 'qlt: không có nhóm phạt / số sửa / Quán chịu');
       ok(txt($('h1')) === 'Yêu cầu duyệt', `qlt: tên trang "${txt($('h1'))}"`);
-      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Nghỉ & làm thay', `qlt: mục có 2 thẻ (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
+      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Nghỉ & làm thay | Giờ cần sửa', `qlt: mục có 3 thẻ (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
       ok(fits(), `qlt: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
     } else {
       // 1. menu + 8 ô

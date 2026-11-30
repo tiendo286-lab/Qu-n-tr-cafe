@@ -72,7 +72,7 @@ begin
   -- chặn duyệt nghỉ & làm thay; ca Đổi ca lưu được mà chưa tự xong
   insert into public.shift_report_staff(report_id, employee_id, source, worked, absent_reason) values (s2, e[16], 'lich', 0, 'nghỉ');
   msg := null; begin perform public.app_cv_approve(s2, jsonb_build_array(jsonb_build_object('absent_id', e[16], 'reason', 'tu_tim', 'helper_id', e[7], 'hours', 5.75)), ''); exception when others then msg := sqlerrm; end;
-  if msg like '%giờ sai%trùng 345 phút%' then ok := ok || 'chặn duyệt'::text; else bad := bad || ('không chặn duyệt: ' || coalesce(msg, 'duyệt được'))::text; end if;
+  if msg like '%giờ sai%trùng 5 giờ 45 phút%' then ok := ok || 'chặn duyệt'::text; else bad := bad || ('không chặn duyệt: ' || coalesce(msg, 'duyệt được'))::text; end if;
   st := public.app_cv_save(s2, jsonb_build_array(jsonb_build_object('absent_id', e[16], 'reason', 'doi_ca', 'helper_id', e[7], 'hours', 5.75)));
   if st = 'cho_duyet' then ok := ok || 'ca Đổi ca giờ đỏ: lưu được, chưa tự xong'::text; else bad := bad || ('Đổi ca giờ đỏ: ' || st)::text; end if;
   -- chặn mục Nhân sự (tay) · bỏ qua khi quản lý tự chốt
