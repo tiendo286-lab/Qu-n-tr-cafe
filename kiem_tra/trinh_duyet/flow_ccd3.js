@@ -1,6 +1,7 @@
 // Bài thử 30/11 (anh Tiến: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát"; máy chủ tệp 226):
 // ca đã Hoàn thành đối soát → Sửa nhân sự ngay trong bảng (Sửa thẳng, ca vẫn Hoàn thành); thêm người → ca hiện lại để phân loại + duyệt.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_ccd3  (và role=qlt)  và  test/phone.html?...
+import { chon } from './chon_buoi.js';   // 30/11: chọn buổi bằng thanh chọn ngày
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s);
   const txt = (s) => ($(s)?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -43,8 +44,7 @@ export default async ({ sleep, out }) => {
     ok(!!idB && (await rpc('app_cv_get', { p_id: idA })).state === 'da_duyet', `Dựng: ca A đã duyệt + Hoàn thành đối soát, ca B chờ cùng buổi (${idB ? 'có' : 'không có'} B)`);
     location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet';
     await wait('#cd-x2 .x2p-board', 200); await sleep(500);
-    const g = `${day}|${oA.shift}`, sel = $('#cd-x2 #x2p-g');
-    if (sel && sel.value !== g) { sel.value = g; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900); }
+    const g = `${day}|${oA.shift}`; await chon('#cd-x2', g, sleep);
     const colA = () => $(`#cd-x2 .x2p-col[data-col="${oA.branch_id}"]`);
     await wait(() => colA()?.querySelector(`[data-st^="${idA}:"]`), 60);
     ok(!!colA() && !colA().querySelector('.x2p-ca') && /đã xử lý xong/i.test(colA().querySelector('h3 .pill')?.textContent || ''), `1. cột của ca đã đối soát: "${colA()?.querySelector('h3 .pill')?.textContent}"`);

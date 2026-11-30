@@ -5,12 +5,12 @@ import { rpc } from '../sb.js';
 import { $, go, html, raw, str } from '../ui.js';
 import { dmy } from '../tien.js';
 import { DB_CSS } from '../dinh_bien_tinh.js';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.2';
-import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.01.2';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.01.2';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.01.2';
-import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.01.2';
-import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.01.2';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.3';
+import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.01.3';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.01.3';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.01.3';
+import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.01.3';
+import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.01.3';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233
@@ -63,7 +63,7 @@ export async function render({ params } = {}) {
         dlBox.innerHTML = ds.length ? str(html`<div class="card"><h3>Buổi cần xem lại: đổi lịch nhờ người thay</h3><div class="st-meta">Buổi có người nghỉ, người quán khác về làm thay và người làm ngoài lịch ở quán kia. Web chỉ liệt kê, không tự đổi; bấm Mở rồi bấm gợi ý 💡 ở cột của người nghỉ.</div>${nhom('Đã duyệt, cần xem lại', ds.filter((x) => x.duyet))}${nhom('Chưa duyệt', ds.filter((x) => !x.duyet))}</div>`) : ''; };
       dlBox?.addEventListener('click', (e) => { const b = e.target.closest('[data-dlmo]'); if (b) mo.ca(b.dataset.dlmo); });
       const doiXong = async () => { await demLai(); await veDl(); };
-      const bang = { cs: V.cs, quan, onMo: mo.ca, onEdit: doiXong, onChange: doiXong, onTien: demTien };
+      const bang = { cs: V.cs, quan, thang: { [V.thang]: V._thang }, onMo: mo.ca, onEdit: doiXong, onChange: doiXong, onTien: demTien };
       try {
         if (V.xem === 'can') { await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
