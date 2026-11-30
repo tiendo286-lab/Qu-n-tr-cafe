@@ -1,5 +1,5 @@
 // Nhân viên order ca cho tuần kế tiếp (ưu tiên điện thoại)
-import { render as rerender, isManager } from '../app.js';
+import { render as rerender } from '../app.js';
 import { CODE, addDays, catalog, ftShort, isFT, withFtAfter, getWeek, orderWindow, remaining, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
 import { rpc, sel } from '../sb.js';
 import { $, $$, flash, html } from '../ui.js';
@@ -26,9 +26,7 @@ const STYLE = html`<style>
 </style>`;
 
 function wrap(inner) {
-  return isManager()
-    ? html`<div class="page-head"><h1>Order ca của tôi</h1></div><div class="stack" style="max-width:480px;gap:12px">${inner}</div>`
-    : inner;
+  return html`<div class="page-head"><h1>Order ca của tôi</h1></div><div class="stack" style="max-width:480px;gap:12px">${inner}</div>`;
 }
 
 export async function render({ me }) {

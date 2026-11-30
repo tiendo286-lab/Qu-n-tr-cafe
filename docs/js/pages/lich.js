@@ -1,5 +1,5 @@
 // Lịch làm: Lịch của tôi (ca đã chốt) + Lịch cơ sở 4 chi nhánh (bản rút gọn cho nhân viên)
-import { isManager, state } from '../app.js';
+import { isManager, state, weekStrip } from '../app.js';
 import { RANKS, SHIFT_COLORS, ST_SUA, hm, isFT, toMin, WEEKDAYS, WD_SHORT, addDays, catalog, dm, parseWeekParam, vnToday, weekDays, weekLabel, weekStart, when } from '../data.js';
 import { rpc, sel } from '../sb.js';
 import { html } from '../ui.js';
@@ -124,8 +124,6 @@ export async function render({ me, params }) {
   return {
     title: 'Lịch làm',
     mount: () => { const el = document.querySelector('.dcard.sel'); if (el) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50); },
-    html: isManager()
-      ? html`<div class="page-head"><div><h1>Lịch làm</h1></div></div>${tabs}<div class="stack" style="max-width:560px;gap:12px">${body}</div>`
-      : html`${tabs}${body}`,
+    html: html`<div class="page-head"><div><h1>Lịch làm</h1></div></div>${isManager() ? '' : weekStrip(params.ngay === undefined ? NaN : Number(params.ngay))}${tabs}<div class="stack" style="max-width:560px;gap:12px">${body}</div>`,
   };
 }

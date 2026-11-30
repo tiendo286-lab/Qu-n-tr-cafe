@@ -252,58 +252,63 @@ function layout(path, body, flashMsg) {
       </nav>
       <main class="main">${alert}${body}</main></div>`;
   }
-  return html`<div class="mobile">
-    <header class="appbar hero"><div class="row"><div>
-      <div class="t1">${greet()}</div><div class="t2">${me.name}</div></div>
-      <a class="bell" href="#/thong-bao" aria-label="Thông báo${state.unread ? `, ${state.unread} chưa đọc` : ''}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-        ${state.unread ? html`<span class="bell-n">${state.unread}</span>` : ''}</a></div>
-      ${weekStrip(path)}</header>
-    <div class="content">${alert}${ktSwitchable() ? html`<button type="button" class="kt-switch" data-ktmode="1">📊 Sang màn Kế toán <b>›</b><small>File ca Fabi · Chuyển khoản thực nhận · Phiếu xuất…</small></button>` : ''}${state.ghNhan && can('chot_ca') && !path.startsWith('/hang-hoa') ? html`<a class="gh-banner" href="#/hang-hoa/nhan">🚚 Có ${state.ghNhan} lần hàng kho tổng đang tới — <b>NHẬN HÀNG ›</b></a>` : ''}${body}
-      <div class="m-foot"><a href="#/cua-toi/khoan-am">Khoản âm${state.ka ? html` <span class="badge">${state.ka}</span>` : ''}</a><a href="#/cua-toi/dao-tao">Phiếu đào tạo</a><a href="#/cua-toi/cong">Công của tôi</a><a href="#/cua-toi/danh-gia">Điểm đánh giá</a>${can('chot_ca') ? html`<a href="#/hang-hoa">Nhận hàng${(state.ghNhan || 0) + (state.ghBu || 0) ? html` <span class="badge">${(state.ghNhan || 0) + (state.ghBu || 0)}</span>` : ''}</a>` : ''}${can('ke_toan') ? html`<a href="#/hang-hoa/phieu-xuat">Kế toán</a>` : ''}<a href="#/quy-trinh">Quy trình</a><a href="#/doi-mat-khau">Đổi mật khẩu</a><button type="button" data-logout>Đăng xuất</button></div>
-    </div>
-    <nav class="tabbar pillbar" aria-label="Menu nhân viên">
-      <div class="tb-side">
-        ${tabItem(path.startsWith('/lich'), '#/lich', 'Lịch', ICONS.lich)}
-        ${tabItem(path === '/hom-nay' || path === '/viec', '#/hom-nay', 'Hôm nay', ICONS.viec, state.tasks)}
-        ${can('chot_ca') ? tabItem(path.startsWith('/ca'), '#/ca', 'Chốt ca', ICONS.ca) : ''}
-      </div>
-      <a class="tb-plus ${path === '/order' ? 'on' : ''}" href="#/order"><i class="tb-c">${ICONS.plus}</i><span>Order ca</span></a>
-      <div class="tb-side">
-        ${tabItem(path === '/noi-quy' || path === '/quy-trinh', '#/noi-quy', 'Nội quy', ICONS.noiquy)}
-        ${tabItem(path.startsWith('/ho-tro'), '#/ho-tro', 'Hỗ trợ', ICONS.hotro, state.support)}
-      </div>
-    </nav></div>`;
+  // 30/11/2026 (anh Tiến: "chỉnh lại cho giống quản lý cho dễ nhìn"): khung như quản lý; điện thoại thêm thanh dưới 4 nút, ẩn ở phiếu chốt ca.
+  // Giữ lớp "mobile": CSS của phiếu ca / hỗ trợ dựa vào.
+  const b = nvBadges();
+  const hid = b['/cua-toi/khoan-am'] + b['/hang-hoa'] + b['/ho-tro'];   // các mục chỉ có trong menu
+  return html`<div class="layout mobile nvl ${path === '/ca/phieu' ? 'nvl-phieu' : ''}">
+    <nav class="sidebar" aria-label="Menu nhân viên">
+      <div class="brand-row"><div class="brand">Quản trị cafe</div>
+        <a class="sb-bell ${path === '/thong-bao' ? 'on' : ''}" href="#/thong-bao" title="Thông báo" aria-label="Thông báo${state.unread ? `, ${state.unread} chưa đọc` : ''}">${BELL}${state.unread ? html`<span class="bell-n">${state.unread}</span>` : ''}</a></div>
+      <div class="who">${me.code} – ${me.name} · ${ROLE_LABELS[me.role]}</div>
+      <details class="navd" open><summary>☰ Menu${hid && !me.must_change ? html` <span class="badge">${hid}</span>` : ''}</summary>
+      <div class="nav">${me.must_change ? '' : NV_MENU.map(([group, items]) => {
+        const list = items.filter(([, , perm]) => !perm || can(perm));
+        return list.length ? html`<div class="nav-grp" role="presentation">${group}</div>${list.map(([label, href]) => html`<a class="item ${onPath(path, href) ? 'active' : ''}" href="#${href}"><span>${label}${b[href] ? html` <span class="badge">${b[href]}</span>` : ''}</span></a>`)}` : '';
+      })}</div>
+      <div class="bottom">
+        ${ktSwitchable() && !me.must_change ? html`<button type="button" class="kt-back" data-ktmode="1">📊 Sang màn Kế toán</button>` : ''}
+        <a href="#/doi-mat-khau">Đổi mật khẩu</a>
+        <button type="button" data-logout>Đăng xuất</button>
+      </div></details>
+    </nav>
+    <main class="main">${alert}${state.ghNhan && can('chot_ca') && !path.startsWith('/hang-hoa') ? html`<a class="gh-banner" href="#/hang-hoa/nhan">🚚 Có ${state.ghNhan} lần hàng kho tổng đang tới — <b>NHẬN HÀNG ›</b></a>` : ''}${body}</main>
+    ${me.must_change ? '' : html`<nav class="tabbar pillbar" aria-label="Mục hay dùng">
+      ${tabItem(path === '/hom-nay' || path === '/viec', '#/hom-nay', 'Hôm nay', ICONS.viec, state.tasks)}
+      ${can('xem_lich_minh') ? tabItem(path.startsWith('/lich'), '#/lich', 'Lịch', ICONS.lich) : ''}
+      ${can('order_ca') ? tabItem(path === '/order', '#/order', 'Order', ICONS.order) : ''}
+      ${can('chot_ca') ? tabItem(path.startsWith('/ca'), '#/ca', 'Chốt ca', ICONS.ca) : ''}
+    </nav>`}</div>`;
 }
 
-// ---------- Giao diện điện thoại nhân viên (mẫu: đầu trang xanh bo tròn, dải ngày, thanh dưới dạng viên thuốc) ----------
+// Menu của nhân viên: [nhóm, [[nhãn, đường dẫn, quyền cần]]] — tách khỏi HUBS (HUBS có mục không cần quyền, sẽ lộ mục quản lý)
+const NV_MENU = [
+  ['Ca làm', [['Việc hôm nay', '/hom-nay'], ['Lịch làm', '/lich', 'xem_lich_minh'], ['Order ca', '/order', 'order_ca'], ['Chốt ca', '/ca', 'chot_ca'], ['Nhận hàng', '/hang-hoa', 'chot_ca']]],
+  ['Của tôi', [['Công của tôi', '/cua-toi/cong'], ['Khoản âm', '/cua-toi/khoan-am'], ['Điểm đánh giá', '/cua-toi/danh-gia'], ['Phiếu đào tạo', '/cua-toi/dao-tao']]],
+  ['Quán', [['Nội quy', '/noi-quy'], ['Quy trình', '/quy-trinh'], ['Hỗ trợ', '/ho-tro']]],
+];
+const nvBadges = () => ({ '/hom-nay': state.tasks || 0, '/cua-toi/khoan-am': state.ka || 0, '/hang-hoa': can('chot_ca') ? (state.ghNhan || 0) + (state.ghBu || 0) : 0, '/ho-tro': state.support || 0 });
+
+// ---------- Thanh dưới điện thoại của nhân viên + dải 7 ngày (trang Lịch) ----------
 const svg = (inner) => html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICONS = {
   lich: svg(html`<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>`),
   viec: svg(html`<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>`),
   ca: svg(html`<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>`),
-  noiquy: svg(html`<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>`),
-  hotro: svg(html`<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>`),
-  plus: html`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
-  cal: html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  order: svg(html`<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>`),
 };
 function tabItem(on, href, label, icon, badge) {
   return html`<a class="tb-it ${on ? 'on' : ''}" href="${href}">${icon}<span>${label}</span>${badge ? html`<b class="tb-n">${badge}</b>` : ''}</a>`;
 }
-function greet() {
-  const h = new Date(Date.now() + 7 * 3600e3).getUTCHours();
-  return h < 11 ? 'Chào buổi sáng' : h < 13 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
-}
 const WD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-function weekStrip(path) {
+// Dải 7 ngày tuần này ở trang Lịch; ngay = ngày đang chọn (0 = Thứ 2)
+export function weekStrip(ngay) {
   const today = vnToday();
   const start = weekStart(today);
-  const sel = path.startsWith('/lich') ? Number(parseHash().params.ngay) : NaN;
   return html`<div class="wstrip" role="group" aria-label="Tuần này">${WD.map((w, i) => {
     const d = addDays(start, i);
     const isToday = d === today;
-    return html`<a class="ws-d ${isToday ? 'today' : ''} ${sel === i ? 'sel' : ''}" href="#/lich?tab=cua-toi&ngay=${i}" aria-label="${w} ${d.slice(8, 10)}/${d.slice(5, 7)}${isToday ? ' (hôm nay)' : ''}">
-      ${isToday ? html`<i class="ws-ic">${ICONS.cal}</i>` : ''}<b>${Number(d.slice(8, 10))}</b><span>${w}</span>${isToday ? html`<em></em>` : ''}</a>`;
+    return html`<a class="ws-d ${isToday ? 'today' : ''} ${ngay === i ? 'sel' : ''}" href="#/lich?tab=cua-toi&ngay=${i}" aria-label="${w} ${d.slice(8, 10)}/${d.slice(5, 7)}${isToday ? ' (hôm nay)' : ''}"><b>${Number(d.slice(8, 10))}</b><span>${w}</span></a>`;
   })}</div>`;
 }
 

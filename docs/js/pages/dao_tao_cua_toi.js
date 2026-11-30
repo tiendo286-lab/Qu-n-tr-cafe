@@ -1,5 +1,4 @@
 // Phiếu đào tạo của tôi: phiếu tôi đang học, hoặc tôi hướng dẫn (bước 174, tệp 155: không còn "Quản lý phụ trách" cũ; nhãn quan_ly giữ cho máy chủ chưa cập nhật)
-import { isManager } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy } from '../tien.js';
 import { html } from '../ui.js';
@@ -16,6 +15,6 @@ export async function render() {
       : html`<div class="card">Bạn chưa có phiếu đào tạo nào.</div>`}`;
   return {
     title: 'Phiếu đào tạo của tôi',
-    html: isManager() ? html`<div class="page-head"><h1>Phiếu đào tạo của tôi</h1></div><div class="stack" style="max-width:720px;gap:10px">${body}</div>` : html`<div class="stack" style="gap:10px"><h2 style="margin:0">Phiếu đào tạo</h2>${body}</div>`,
+    html: html`<div class="page-head"><h1>Phiếu đào tạo của tôi</h1></div><div class="stack" style="max-width:720px;gap:10px">${body}</div>`,
   };
 }

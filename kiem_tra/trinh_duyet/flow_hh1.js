@@ -32,7 +32,7 @@ export default async ({ sleep, out }) => {
 
     // ---- menu
     const items = all('a.item').filter((a) => /hàng hoá|nhận hàng/i.test(txt(a)));
-    check(!!$('a[href="#/hang-hoa"]') && !$('a.item[href^="#/hang-hoa/"]') && !$('.m-foot a[href^="#/hang-hoa/giao-bu"], .m-foot a[href^="#/hang-hoa/nhan"]'), `Menu / chân trang chỉ còn lối vào #/hang-hoa (${items.map((a) => a.getAttribute('href')).join(', ')})`);
+    check(!!$('a[href="#/hang-hoa"]') && !$('a.item[href^="#/hang-hoa/"]') && !$('.sidebar a[href^="#/hang-hoa/giao-bu"], .sidebar a[href^="#/hang-hoa/nhan"]'), `Menu / chân trang chỉ còn lối vào #/hang-hoa (${items.map((a) => a.getAttribute('href')).join(', ')})`);
 
     if (boss) {
       await go('#/hang-hoa?cn=1&nhanh=thang_nay&loai=giao', '#hh-list');

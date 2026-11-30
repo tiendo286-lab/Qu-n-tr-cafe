@@ -287,3 +287,24 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
   details.navd > summary { position: absolute; top: 8px; right: 12px; margin: 0; padding: 8px 12px; min-height: 38px; display: flex; align-items: center; }
   details.navd[open] > .nav { margin-top: 8px; }
 }
+
+/* ---- 30/11/2026: khung nhân viên cùng kiểu quản lý (anh Tiến duyệt mẫu) ---- */
+.mobile.nvl { max-width: none; margin: 0; flex-direction: row; }
+.nvl .wstrip { background: var(--forest); border-radius: 18px; padding: 10px 8px; max-width: 560px; width: 100%; box-sizing: border-box; }
+.nvl .ws-d.today { margin-bottom: 0; box-shadow: none; padding: 6px 0; }
+/* thanh dưới: 4 nút ngang nhau */
+.nvl .tabbar.pillbar { margin-top: 0; padding: 4px; }
+.nvl .pillbar .tb-it, .nvl .pillbar .tb-it span { font-size: 12.5px; }
+.nvl .pillbar .tb-it { min-height: 52px; justify-content: center; }
+.nvl.nvl-phieu .tabbar.pillbar { display: none; }
+.nvl.nvl-phieu .pc-foot, .nvl.nvl-phieu .wz-foot { bottom: 8px; }
+@media (min-width: 901px) {
+  .nvl .tabbar.pillbar { display: none; }
+  .nvl .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; box-sizing: border-box; }
+  body:has(#va-bar) .nvl .sidebar { top: 48px; height: calc(100vh - 48px); }
+}
+@media (max-width: 900px) {
+  .mobile.nvl { flex-direction: column; }
+  .nvl .main { flex: 1 0 auto; padding: 16px 16px 24px; gap: 12px; }
+  .nvl details.navd > summary .badge { margin-left: 6px; }
+}

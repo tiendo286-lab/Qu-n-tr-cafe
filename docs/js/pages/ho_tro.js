@@ -33,9 +33,8 @@ export async function render() {
     ${list.length ? list.map(card) : html`<div class="card">Chưa có yêu cầu hỗ trợ nào.</div>`}`;
   return {
     title: 'Yêu cầu hỗ trợ',
-    html: mgr ? html`<div class="page-head"><div><h1>Yêu cầu hỗ trợ</h1><div class="sub">Nhân viên gửi yêu cầu và nhắn trao đổi; mọi quản lý xem và trả lời được.</div></div>
-        <div id="saved-indicator" class="saved" role="status" hidden></div></div><div class="stack" style="max-width:820px;gap:10px">${body}</div>`
-      : html`<div class="stack" style="gap:10px"><h2 style="margin:0">Yêu cầu hỗ trợ</h2>${body}</div>`,
+    html: html`<div class="page-head"><div><h1>Yêu cầu hỗ trợ</h1><div class="sub">${mgr ? 'Nhân viên gửi yêu cầu và nhắn trao đổi; mọi quản lý xem và trả lời được.' : 'Gửi yêu cầu và nhắn trao đổi với quản lý.'}</div></div>
+        <div id="saved-indicator" class="saved" role="status" hidden></div></div><div class="stack" style="max-width:820px;gap:10px">${body}</div>`,
     mount() {
       $('#ht-new').addEventListener('submit', async (ev) => {
         ev.preventDefault(); const f = ev.target; const b = f.querySelector('button'); b.disabled = true;
