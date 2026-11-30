@@ -33,7 +33,7 @@
 ## Khi làm một mình (anh Tiến không có mặt)
 - Bắt đầu: `git pull`, `git log -5`, đọc `CLAUDE.md`, `tai_lieu/BAN_GIAO.md`. `TINH_NANG_DA_CHOT.md` chỉ tìm đọc mục liên quan.
 - Không dùng quy trình brainstorm / hỏi từng câu. Không dừng lại chờ.
-- Không đẩy lên `main`. Không chạy SQL lên Supabase thật, không cần mã `sbp_`, không đụng dữ liệu thật. Chạy thử bằng Supabase giả lập. Mỗi phần việc một nhánh riêng từ `main` + một PR riêng.
+- Không đẩy lên `main` (trừ **ngoại lệ lỗi nhỏ giao diện** bên dưới). Không chạy SQL lên Supabase thật, không cần mã `sbp_`, không đụng dữ liệu thật. Chạy thử bằng Supabase giả lập. Mỗi phần việc một nhánh riêng từ `main` + một PR riêng.
 - Tệp SQL mới: viết chạy lại nhiều lần không lỗi; dòng cuối ghi `app_migrations` như quy định.
 - Bài thử trong `kiem_tra/trinh_duyet`: máy tính + điện thoại 390px. Hỏng thì sửa đến khi đạt; không tắt / sửa bài thử cho qua.
 - Cập nhật `TINH_NANG_DA_CHOT.md` (đúng mục) theo quy tắc mới.
@@ -67,3 +67,25 @@
 ## Kiểm tra
 - Giao diện chạy thử với Supabase giả lập: `kiem_tra/trinh_duyet/` (xem README ở đó). Không có dữ liệu thật thì bỏ qua bước dựng dữ liệu, chỉ kiểm tra cú pháp + logic.
 - Sau khi đổi giao diện, kiểm tra cả khung điện thoại (390px) không bị tràn ngang.
+
+## Ngoại lệ: lỗi nhỏ giao diện được tự đưa lên web (anh Tiến cho phép 25/11/2026)
+Khi làm một mình, ĐƯỢC tự đẩy lên `main` nếu thoả **tất cả**:
+- Chỉ sửa phần hiển thị trong `docs/`: chữ sai, nút lệch, màu, căn chỉnh, khoảng cách.
+- KHÔNG đổi cách tính tiền, đối soát, quyền, đăng nhập, dữ liệu; KHÔNG có tệp SQL mới.
+- Bài thử `kiem_tra/trinh_duyet` đạt trên máy tính và điện thoại 390px.
+- Tăng số trong `docs/version.json`; ghi `app_releases` nếu có mã, nếu không thì ghi vào `tai_lieu/BAN_GIAO.md` để anh Tiến bổ sung.
+Sau khi đẩy: báo anh Tiến ngay (sửa gì, ở trang nào); khoảng 7 phút sau mở web thật kiểm tra lại. Có lỗi thì hoàn lại ngay bằng `git revert` và báo anh.
+Không chắc có phải "lỗi nhỏ" hay không → coi là việc lớn, làm nhánh + PR như bình thường.
+
+## Bảng việc (anh Tiến chốt 26/11/2026; 27/11 bỏ bảng `VIEC.md`, chỉ dùng trang Công ty AI)
+- Phiên VS Code này là phòng **Kỹ sư web** (mã phòng `web`) của Công ty AI. **Bảng việc duy nhất** là trang "Công ty AI Milano" (địa chỉ ở `CLAUDE.local.md` trên máy anh, không đưa lên GitHub) — đọc / ghi bằng công cụ `ArtifactData` (nhóm `tasks`: `title`, `room`, `status` = `giao` | `lam` | `cho` | `ket` | `xong` | `huy`, `note`, `created`, `updated`, `source`).
+- Tệp `VIEC.md` cũ **không ghi thêm nữa** (giữ lại để tra việc trước 27/11, không xoá, không đưa lên GitHub).
+- **Việc anh giao trực tiếp ở phiên VS Code thì KHÔNG ghi bảng, không nhắc chuyện chưa ghi (anh Tiến 27/11/2026).** Các dòng dưới chỉ dùng cho việc giao qua trang Công ty AI.
+- Bắt đầu phiên: xem việc đang mở của phòng `web` trên bảng (`room` = `web`).
+- Khi anh giao một việc: nếu đã có trên bảng (hoặc phiếu có "Mã việc" — mã đó là mã dòng trên bảng) thì đổi dòng đó thành `lam`; chưa có thì thêm dòng mới (`room` = `web`, `status` = `lam`, `source` = `Kỹ sư web`).
+- Khi xong / lên web: đổi thành `xong`, `note` ghi 1–2 câu kết quả (kèm số bản web hoặc PR nếu có). Cần anh duyệt hoặc quyết: `cho`. Không làm tiếp được: `ket` và ghi lý do vào `note`. Luôn điền `updated` (giờ hiện tại, dạng ISO).
+- Cuối câu trả lời ghi "Đã ghi bảng: <tên việc> — <trạng thái>". Không ghi được thì nói rõ, không im lặng bỏ qua.
+- Câu hỏi ngắn, trả lời ngay thì không cần ghi.
+- Không ghi mật khẩu, mã bí mật, số tiền thật, tên nhân viên thật vào bảng.
+- Khi anh nói "cho xem bảng việc": đọc việc phòng `web` trên bảng và trả lời gọn — việc `lam` / `cho` / `ket` trước, rồi 5 việc `xong` gần nhất.
+- **Bài học sau mỗi việc:** xong một việc, ghi vào `tai_lieu/BAN_GIAO.md` những điều đáng nhớ lâu dài: điều anh đã chốt hoặc đã sửa, kết quả anh đã duyệt, lỗi đã gặp và cách xử lý. Điều tự suy ra mà anh chưa xác nhận thì ghi rõ "chưa xác nhận". Không có gì đáng nhớ thì không ghi; không ghi lại điều đã có.
