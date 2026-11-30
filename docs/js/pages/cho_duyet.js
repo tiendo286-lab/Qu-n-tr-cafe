@@ -33,6 +33,9 @@ const STYLE = raw(`<style>
 .cd-more{border:1px dashed var(--line-strong);border-radius:12px;background:transparent;color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
 .cd-foot{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
 #cd-x2{min-width:0;overflow-x:auto}
+#cd-msg{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;width:max-content;max-width:min(560px,calc(100% - 32px));gap:12px;align-items:center;box-shadow:0 8px 24px rgba(43,29,20,.22)}
+#cd-msg:not([hidden]){display:flex}#cd-msg span{min-width:0;overflow-wrap:anywhere}#cd-msg .btn{flex:none;min-height:40px}
+body:has(#ver-bar) #cd-msg{bottom:100px}
 </style>`);
 
 export async function render() {
@@ -72,13 +75,16 @@ export async function render() {
     html: html`${STYLE}<div id="cd-page">
       <div class="page-head"><div><h1>${title}</h1><div class="sub">Mọi việc đang chờ duyệt, gom về một chỗ. <strong id="cd-total">${total(D)}</strong> việc đang chờ.</div></div></div>
       ${tiles()}
-      <div class="alert" id="cd-msg" role="status" hidden></div>
+      <div class="alert" id="cd-msg" role="status" hidden><span></span><button type="button" class="btn sm secondary" data-dong="1">Đóng</button></div>
       ${nghi() ? html`<section class="cd-grp" id="cd-g-nghi" data-grp="nghi"><div class="cd-gh"><h2>Nghỉ & làm thay</h2><span class="pill warn" id="cd-nghi-n">${nghi().count} chờ</span></div>
         <div id="cd-x2"><div class="st-meta">Đang tải bảng theo ca…</div></div></section>` : ''}
       ${rest()}${foot()}</div>`,
     async mount(root) {
       const page = $('#cd-page', root); let busy = false;
-      const msg = (t, bad) => { const m = $('#cd-msg', page); m.textContent = t; m.className = 'alert ' + (bad ? 'off' : 'ok'); m.hidden = !t; };
+      // Câu báo nổi trên màn hình (30/11: trước đây nằm ở đầu trang, đang ở dưới thì không thấy). Báo xong việc tự ẩn sau 5 giây; báo lỗi ở lại tới khi bấm Đóng hoặc làm việc khác.
+      let hen = 0;
+      const msg = (t, bad) => { const m = $('#cd-msg', page); clearTimeout(hen); $('span', m).textContent = t; m.className = 'alert ' + (bad ? 'error off' : 'ok'); m.setAttribute('role', bad ? 'alert' : 'status'); m.hidden = !t;
+        if (t && !bad) hen = setTimeout(() => { m.hidden = true; }, 5000); };
       const badge = () => { state.cd = total(D); $('#cd-total', page).textContent = String(state.cd);
         document.querySelectorAll(`a[href="#${HREF}"]`).forEach((a) => { const b = a.querySelector('.badge, .tb-n'); if (b) { b.textContent = String(state.cd); b.hidden = !state.cd; } }); };   // menu nằm ngoài trang → tìm trên cả tài liệu
       const redraw = () => { $('#cd-tiles', page).outerHTML = str(tiles()); $('#cd-rest', page).outerHTML = str(rest()); $('#cd-foot', page).outerHTML = str(foot());
@@ -92,7 +98,7 @@ export async function render() {
       const ask = (head, label, { type = 'text', value = '', need = true } = {}) => new Promise((res) => {
         const d = dialog(html`<form class="stack" method="dialog" style="gap:12px;min-width:min(86vw,360px)"><h3 style="margin:0">${head}</h3>
           <label class="field"><span>${label}</span><input class="input" name="v" type="${type}" value="${value}" ${type === 'number' ? 'min="1" step="1000" inputmode="numeric"' : ''}></label>
-          <div class="alert off cd-err" hidden></div>
+          <div class="alert error off cd-err" hidden></div>
           <div class="toolbar" style="justify-content:flex-end;gap:8px"><button type="button" class="btn secondary" data-x="1">Đóng</button><button type="submit" class="btn">Đồng ý</button></div></form>`);
         let out = null; d.querySelector('[data-x]').onclick = () => d.close();
         d.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); const v = d.querySelector('[name=v]').value.trim();
@@ -124,7 +130,7 @@ export async function render() {
       let toi = null; const thoi = () => { toi = null; };
       const cuonToi = (id) => ($(`#cd-g-${id}`, page) || $('.cd-empty', page) || page).scrollIntoView({ block: $(`#cd-g-${id}`, page) ? 'start' : 'center' });
       ['wheel', 'touchmove', 'keydown'].forEach((k) => document.addEventListener(k, thoi, { passive: true }));
-      page.addEventListener('click', (e) => { const o = e.target.closest('[data-tile]'); toi = o ? o.dataset.tile : null; if (o) cuonToi(toi); });
+      page.addEventListener('click', (e) => { const o = e.target.closest('[data-tile]'); toi = o ? o.dataset.tile : null; if (o) cuonToi(toi); if (e.target.closest('[data-dong]')) msg(''); });
 
       page.addEventListener('click', async (e) => {
         const t = e.target, sec = t.closest('.cd-grp'); if (!sec || sec.dataset.grp === 'nghi') return;
@@ -136,7 +142,7 @@ export async function render() {
         const yes = one ? !!one.dataset.yes : bulk.dataset.bulk === 'phat';
         const ids = one ? [Number(one.closest('.cd-row').dataset.id)] : $$('.cd-pick:checked', sec).map((c) => Number(c.closest('.cd-row').dataset.id));
         if (!ids.length) { msg('Chưa tích khoản nào.', true); return; }
-        busy = true; const btn = one || bulk; btn.disabled = true;   // chặn bấm trùng: đang gửi thì không nhận lần bấm nữa
+        busy = true; msg(''); const btn = one || bulk; btn.disabled = true;   // chặn bấm trùng: đang gửi thì không nhận lần bấm nữa
         try {
           const extra = await extraFor(g, yes, ids.length); if (extra === null) return;
           const done = [], errs = [];
@@ -151,7 +157,7 @@ export async function render() {
       const host = $('#cd-x2', page);
       const taiBang = async () => {
         try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
-        catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); }
+        catch (e) { host.innerHTML = str(html`<div class="alert error off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); }
         if (toi && page.isConnected) cuonToi(toi);
       };
       if (host) taiBang();   // không bắt trang chờ bảng: chờ thì app.js kéo về đầu trang sau khi bảng tải xong, mất chỗ đang xem

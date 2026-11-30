@@ -125,6 +125,29 @@ export default async ({ sleep, out }) => {
         await di('ghep', '.cl-month strong', (t) => txt(t) === 'Tháng 10/2026');
         $('a.cd-view', grp('kn')).click(); await until(() => /duyet-buoi/.test(location.hash), 60); await sleep(300);
         ok(location.hash === '#/quan-ly/duyet-buoi?xem=lichsu&thang=2026-11', `10. Xem của nhóm khiếu nại → Lịch sử đã duyệt đúng tháng (${location.hash})`); }
+      // 11. câu báo kết quả luôn nằm trong màn hình, dù đang ở đoạn nào của trang (30/11: trước đây nằm ở đầu trang nên không thấy)
+      { const M = () => $('#cd-msg'), R = () => M().getBoundingClientRect(), an = () => getComputedStyle(M()).display === 'none' || R().height === 0;
+        const thay = () => { const r = R(); return !an() && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth + 1 && M().contains(document.elementFromPoint(r.left + 14, r.top + r.height / 2)); };
+        const o = () => { const r = R(); return `${an() ? 'ẩn' : 'hiện'}, ${Math.round(r.top)}–${Math.round(r.bottom)}/${innerHeight}, ngang ${Math.round(r.left)}–${Math.round(r.right)}/${innerWidth}`; };
+        const mau = () => getComputedStyle(M()).backgroundColor, cao = () => document.documentElement.scrollHeight;
+        const cf = window.confirm; window.confirm = () => true; await open(); await until(() => $('#cd-x2 #x2p-list'), 100);
+        ok(an(), '11a. chưa bấm gì thì không có câu báo');
+        grp('qc').scrollIntoView({ block: 'center' }); await sleep(200); $('.cd-row [data-yes]', grp('qc')).click(); await until(() => !an(), 40); await sleep(150);
+        ok(thay() && /Đồng ý/.test(txt(M())), `11b. đang ở dưới trang, duyệt xong thấy câu báo ngay trên màn hình (${o()})`);
+        const xanh = mau(); await until(() => an(), 80); ok(an(), `11c. báo xong việc thì tự ẩn sau vài giây (${o()})`);
+        const row = $('.cd-row', grp('fabi')); window.__CD.keep = { ['fabi:' + row.dataset.id]: 'Máy chủ từ chối thử.' };
+        row.scrollIntoView({ block: 'center' }); await sleep(200); $('[data-yes]', row).click(); await until(() => /Máy chủ từ chối thử/.test(txt(M())) && !an(), 40); await sleep(150);
+        ok(thay() && /Máy chủ từ chối thử\./.test(txt(M())), `11d. lỗi cũng hiện ngay trên màn hình (${o()})`);
+        const nen = (c) => (c.match(/[\d.]+/g) || []).map(Number), dk = nen(mau());
+        ok(dk.length >= 3 && (dk[3] ?? 1) > 0.9 && dk[0] > dk[1] + 8 && dk[0] > dk[2] + 8 && mau() !== xanh, `11e. câu lỗi nền đỏ, khác câu báo xong (lỗi ${mau()} · xong ${xanh})`);
+        await sleep(6500); ok(!an(), '11f. câu lỗi KHÔNG tự ẩn, chờ người dùng đọc');
+        $('#cd-msg [data-dong]')?.click(); await sleep(100); ok(an(), '11g. bấm Đóng thì ẩn hẳn');
+        grp('phat').scrollIntoView({ block: 'start' }); await sleep(200); const h0 = cao(); $('[data-bulk="phat"]', grp('phat')).click(); await until(() => !an(), 30); await sleep(150);
+        ok(thay() && /Chưa tích khoản nào/.test(txt(M())), `11h. nhắc "Chưa tích khoản nào" thấy ngay (${o()})`);
+        ok(cao() === h0 && fits(), `11i. hiện câu báo không xô lệch trang, không tràn ngang (cao ${h0} → ${cao()})`);
+        const v = document.createElement('div'); v.id = 'ver-bar'; v.innerHTML = '<span>Web vừa có bản cập nhật mới.</span><button type="button" class="btn sm">Tải lại</button>'; document.body.append(v); await sleep(150);
+        const r1 = R(), r2 = v.getBoundingClientRect(); ok(r1.bottom <= r2.top || r2.bottom <= r1.top, `11k. không chồng lên dòng "có bản mới" (${Math.round(r1.top)}–${Math.round(r1.bottom)} và ${Math.round(r2.top)}–${Math.round(r2.bottom)})`); v.remove();
+        $('#cd-msg [data-dong]')?.click(); window.__CD.keep = {}; window.confirm = cf; }
     }
   } catch (e) { (window.__ERR = window.__ERR || []).push('flow_ccd dừng giữa chừng: ' + (e?.message || e)); bad.push('dừng giữa chừng: ' + (e?.stack || e)); }
   out.push({ ccd: { ok: good, fail: bad } });
