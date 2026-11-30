@@ -10,6 +10,7 @@ import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.11.30.24';
 import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.11.30.24';
 
 const BUCKET = 'phieu-ca';
+const XEM_LAI = 'Bước Nhân viên: xem lại giờ của';
 const GOI_DAU = 1000000;
 // Nội dung từng bước theo mã (B[mã], stepError); thứ tự hiện ra theo ORDER — ghi hết các khoản tiền (Thu chi) TRƯỚC khi đối chiếu
 // chuyển khoản hotline, để không phải lùi lại khi thu chi / khách trả tiền mượn bằng chuyển khoản làm lệch (anh Tiến chốt 12/11/2026)
@@ -417,7 +418,7 @@ export async function renderNew(R0, P, SH) {
         if (!V.staff.some((s) => s.worked)) return 'Phải có ít nhất 1 người làm.';
         const b = V.staff.find((s) => s.worked && (!s.time_in || !s.time_out)); if (b) return `Nhập giờ đến và giờ về của ${b.name}.`;
         const g = V.staff.map((s) => (s.worked ? loiGio(s, R.shift) : '')).find(Boolean); if (g) return g;
-        const l = V.staff.find((s) => !daXem(s)); if (l) return `Bước Nhân viên: xem lại giờ của ${l.name}. ${laCua(l).map((z) => z.chu).join(' ')} Đúng thì tích "Đúng giờ này", sai thì sửa giờ.`;
+        const l = V.staff.find((s) => !daXem(s)); if (l) return `${XEM_LAI} ${l.name}. ${laCua(l).map((z) => z.chu).join(' ')} Đúng thì tích "Đúng giờ này", sai thì sửa giờ.`;
         const r = V.staff.find((s) => !s.worked && !(s.absent_reason || '').trim()); if (r) return `Ghi lý do nghỉ của ${r.name}.`;
         return '';
       }
@@ -542,7 +543,7 @@ export async function renderNew(R0, P, SH) {
         $('#cm-next')?.addEventListener('click', () => busy(async () => {
           if (ORDER[V.step] === 1) { await taiGio(); veGio(); }   // phiếu quán kia có thể vừa gửi
           const e = stepError();
-          if (e) { V.tried = true; $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); $('#cm-err').scrollIntoView({ block: 'nearest' }); return; }
+          if (e) { V.tried = true; $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); const o = e.startsWith(XEM_LAI) ? $('[data-gio-ok]:not(:checked)', root) : null; (o || $('#cm-err')).scrollIntoView({ block: o ? 'center' : 'nearest' }); return; }   // giờ lạ chưa xác nhận: đưa tới đúng khung vàng
           V.tried = false;
           if (V.step === lastViec) V.viecDone = true;   // bước 77: xong phần việc → mở phần tiền
           if (V.step < STEPS.length - 1) { const previousStep = V.step; if (ORDER[V.step] === 11) V.checked = true; V.step++; try { await save(); } catch (er) { V.step = previousStep; throw er; } draw(true, V.checked); showSaved(V.step === firstTien ? 'Đã xong phần việc — làm tiếp phần tiền' : 'Đã lưu'); return; }
@@ -777,7 +778,7 @@ const CM_CSS = html`<style>
   .cm-ph { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
   .cm-times { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
   .cm-times label { display: inline-flex; gap: 4px; align-items: center; } .cm-times input[type=time] { width: 110px; }
-  [data-gio-box]:empty { display: none; } .cm-gio { border: 1px solid #f59e0b; background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 10px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; } .cm-gio label { display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 40px; cursor: pointer; }
+  [data-gio-box]:empty { display: none; } .cm-gio { border: 1px solid #f59e0b; background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 10px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; } .cm-gio label { display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 40px; margin: 0; cursor: pointer; }
   .cm-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; flex: none; }
   .cm-seg button { border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; padding: 7px 12px; min-height: 38px; cursor: pointer; }
   .cm-seg button[aria-pressed="true"] { background: var(--forest); color: #fff; }
