@@ -1,6 +1,7 @@
 // Bài thử 30/11 (tệp 231): đổi lịch giữa hai cơ sở rồi nghỉ nhờ người thay — nhánh "Nghỉ, nhờ người làm thay" của nút Đổi cơ sở, gợi ý, nhãn SỬA LỊCH, Buổi cần xem lại.
 // Dây chuyền: A (lịch quán 0) nghỉ nhờ B · C (lịch quán 1) về quán 0 làm ngoài lịch · B làm ngoài lịch ở quán 1.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_dl231  (role=qlt, ql)  và  test/phone.html?...
+import { dangXem } from './chon_buoi.js';   // 30/11: chọn buổi bằng thanh chọn ngày
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (e) => (e?.innerText || e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -46,7 +47,7 @@ export default async ({ sleep, out }) => {
     // ---- Buổi cần xem lại (danh sách của tháng)
     await mo('', '#db-dl [data-dlmo]');
     { const d = $('#db-dl'), L = $$('[data-dlmo]', d); ok(d && /Đã duyệt[^0-9]*1/.test(txt(d)) && /Chưa duyệt[^0-9]*2/.test(txt(d)) && L.length === 3, `d1. Buổi cần xem lại: 1 đã duyệt, 2 chưa duyệt (${txt(d).slice(0, 140)})`); tran('d2. danh sách');
-      L.find((x) => x.dataset.dlmo === `${day}|Sáng`).click(); await wait(`${P} .x2p-board`, 150); await sleep(700); ok($(`${P} #x2p-g`)?.value === `${day}|Sáng` && row(0, 0), 'd3. bấm Mở → tới đúng buổi'); }
+      L.find((x) => x.dataset.dlmo === `${day}|Sáng`).click(); await wait(`${P} .x2p-board`, 150); await sleep(700); ok(dangXem(P) === `${day}|Sáng` && row(0, 0), 'd3. bấm Mở → tới đúng buổi'); }
 
     // ---- khung Sửa: nhánh Nghỉ, nhờ người làm thay
     await buoi('Sáng');

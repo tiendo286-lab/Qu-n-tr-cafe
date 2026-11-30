@@ -1,6 +1,7 @@
 // Bài thử 30/11 (anh Tiến: "cho phân loại luôn trong bảng này"; máy chủ tệp 222): thẻ Yêu cầu duyệt hiện cả ca CHƯA phân loại,
 // sửa được ngay tại cột, nút Duyệt ca này = phân loại + duyệt một lần. Trang Nghỉ & làm thay (thẻ Chờ duyệt) giữ nguyên.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_ccd2  và  test/phone.html?...
+import { chon } from './chon_buoi.js';   // 30/11: chọn buổi bằng thanh chọn ngày
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s);
   const wait = async (fn, n = 300) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
@@ -39,8 +40,7 @@ export default async ({ sleep, out }) => {
     ok(stA === 'chua_phan_loai', `Dựng ca A chưa phân loại (${stA})`);
     location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet';
     await wait('#cd-x2 .x2p-board', 200); await sleep(500);
-    const g = `${day}|${pickOv[0].shift}`, sel = $('#cd-x2 #x2p-g');
-    if (sel && sel.value !== g) { sel.value = g; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(800); }
+    const g = `${day}|${pickOv[0].shift}`; await chon('#cd-x2', g, sleep);
     await wait(`#cd-x2 .x2p-ca[data-id="${idA}"]`, 100);
     const cA = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`);
     ok(!!cA && /chưa phân loại/i.test(cA.querySelector('.x2p-t')?.innerText || ''), `1. thẻ Yêu cầu duyệt hiện ca chưa phân loại (${cA ? cA.querySelector('.x2p-t')?.innerText.replace(/\s+/g, ' ') : 'không thấy'})`);
