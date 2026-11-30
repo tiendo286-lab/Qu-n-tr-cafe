@@ -100,7 +100,7 @@ export function makeCv(T, me) {
     app_cv_todo() {
       return T.shift_reports.filter((r) => r.status === 'hoan_thanh' && ['chua_phan_loai', 'lech', 'cho_duyet'].includes(state(r.id)))   /* tệp 226: cả ca đã hoàn thành đối soát */.map((r) => {
         const b = T.branches.find((x) => x.id === r.branch_id) || {}; const P = people(r.id); const nm = (k) => P.filter((p) => p.kind === k).map((p) => `${p.code} – ${p.name}`).join(', ') || null;
-        return { id: r.id, branch_id: r.branch_id, branch: b.display_code || b.code, date: r.work_date, shift: r.shift, state: state(r.id), absent: nm('nghi'), helper: nm('ho_tro'), x2: null, set_by: null }; });
+        return { id: r.id, branch_id: r.branch_id, branch: b.display_code || b.code, date: r.work_date, shift: r.shift, state: state(r.id), absent: nm('nghi'), helper: nm('ho_tro'), x2: null, set_by: null }; }).sort((x, y) => x.date.localeCompare(y.date) || ['Sáng', 'Chiều', 'Tối'].indexOf(x.shift) - ['Sáng', 'Chiều', 'Tối'].indexOf(y.shift));
     },
     // tệp 165: ca đã Chủ duyệt trong tháng + cờ khiếu nại chưa xem
     app_cv_done({ p_month }) {
@@ -139,7 +139,7 @@ export function makeCv(T, me) {
       if (!canCls) throw new Error('Chỉ Chủ / Quản lý tổng xem được giờ cần sửa.');
       const by = {}; gio(p_month).filter((g) => g.loi.length).forEach((g) => { const done = g.r.recon_status === 'hoan_thanh' || !!T.cover_reviews[g.r.id]?.ok_at; const x = by[g.r.work_date + '|' + g.e] ||= { date: g.r.work_date, employee_id: g.e, code: emp(g.e).code, name: emp(g.e).name, done: true, items: [] };
         x.done = x.done && done; x.items.push({ report_id: g.r.id, branch: bcode(g.r.branch_id), shift: g.r.shift, in: g.s.time_in, out: g.s.time_out, hours: g.g, loi: g.loi, text: g.text, done }); });
-      return { month: p_month, open: true, rows: Object.values(by) };
+      return { month: p_month, open: true, rows: Object.values(by).sort((x, y) => x.date.localeCompare(y.date)) };
     },
     app_cv_chuyen_cu({ p_month }) { return T.shift_covers.filter((c) => c.absent_id && c.reason !== 'doi_ca' && T.cover_reviews[c.report_id]?.ok_at).flatMap((c) => { const r = T.shift_reports.find((x) => x.id === c.report_id); const m = r && String(r.work_date).startsWith(p_month) && moved(r.id).find((z) => z.employee_id === c.absent_id && z.dir === 'ra');
       return m ? [{ ...js(c), date: r.work_date, shift: r.shift, branch: bcode(r.branch_id), other: m.other, open: true }] : []; }); },
@@ -152,7 +152,7 @@ export function makeCv(T, me) {
         .flatMap((r) => (T.__eff(r.id).staff || []).map((s) => ({ report_id: r.id, date: r.work_date, shift: r.shift, branch_id: r.branch_id, employee_id: s.employee_id, code: emp(s.employee_id).code, name: emp(s.employee_id).name,
           pay_cash: !!emp(s.employee_id).pay_cash, source: s.source, worked: !!s.worked, time_in: s.time_in, time_out: s.time_out, hours: hrs(s.time_in, s.time_out), official: T.__checks(r.id).includes('nhan_su'),
           // như máy chủ thật: lý do theo dòng phân loại; x2 chỉ khi ca đã duyệt và người này là người làm thay được x2
-          reason: (T.shift_covers.find((c) => c.report_id === r.id && (c.absent_id === s.employee_id || c.helper_id === s.employee_id)) || {}).reason || null,
+          reason: ((k) => LBL[k] || k)((T.shift_covers.find((c) => c.report_id === r.id && (c.absent_id === s.employee_id || c.helper_id === s.employee_id)) || {}).reason) || null,
           x2: T.cover_reviews?.[r.id]?.ok_at ? (T.shift_covers.find((c) => c.report_id === r.id && c.helper_id === s.employee_id) || {}).x2 ?? null : null })));
     },
     app_bang_cong({ p_month }) {

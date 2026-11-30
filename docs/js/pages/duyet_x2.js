@@ -701,8 +701,8 @@ export async function render({ params, embed }) {
 }
 
 // Dùng chung cho tab "Chờ Chủ duyệt": vẽ đúng bảng theo ca của thẻ đang chọn vào host; onChange(số ca còn chờ) sau mỗi lần lưu / duyệt.
-export async function mountX2Board(host, { tab = 'duyet', onChange, all = false } = {}) {
-  const page = await render({ params: { tab }, embed: { onChange, all } });
+export async function mountX2Board(host, { tab = 'duyet', onChange, all = false, ca = '' } = {}) {   // ca = 'YYYY-MM-DD|Ca': mở thẳng buổi đó
+  const page = await render({ params: { tab, ca }, embed: { onChange, all } });
   host.innerHTML = str(page.html);
   await page.mount(host);
 }

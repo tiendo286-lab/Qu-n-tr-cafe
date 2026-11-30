@@ -31,7 +31,7 @@ export async function render({ params }) {
   const can = D.rows.filter((r) => !r.done), xong = D.rows.filter((r) => r.done);
   const row = (r) => html`<div class="gs-row" data-emp="${r.employee_id}" data-date="${r.date}"><div><strong>${r.code} – ${r.name}</strong> <span class="st-meta">· ${dmy(r.date)}</span></div>
       ${r.items.map((it) => html`<div class="gs-it"><div>${it.branch} ca ${it.shift}: <strong>${hm(it.in) || '?'}–${hm(it.out) || '?'}</strong>${goiY(it)} ${it.done && !r.done ? html`<span class="pill mute">ca đã duyệt</span>` : ''}<div class="gs-err">${it.text}</div></div>
-        ${D.open ? html`<button type="button" class="btn sm" data-fix="${it.report_id}">Sửa ở ${it.branch}</button>` : ''}<a class="btn sm secondary" href="#/ca/doi-soat?id=${it.report_id}">Mở ca</a></div>`)}</div>`;
+        ${D.open ? html`<button type="button" class="btn sm" data-fix="${it.report_id}">Sửa ${it.branch} · ${it.shift}</button>` : ''}<a class="btn sm secondary" href="#/ca/doi-soat?id=${it.report_id}">Mở ca</a></div>`)}</div>`;
   const grp = (id, name, hint, list, cls) => html`<section class="gs-grp" id="${id}"><div class="toolbar" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${name}</h2><span class="pill ${list.length ? cls : 'ok'}">${list.length} người – ngày</span></div>
       <div class="st-meta">${hint}</div>${list.length ? list.map(row) : html`<div class="st-meta">Không có.</div>`}</section>`;
   return {
