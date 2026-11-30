@@ -3,7 +3,7 @@
 import { rpc } from '../sb.js';
 import { dt } from '../tien.js';
 import { html, str } from '../ui.js';
-import { thu } from './duyet_buoi_tong.js?v=2026.11.30.15';
+import { thu } from './duyet_buoi_tong.js?v=2026.11.30.16';
 
 const LY = { tu_tim: 'Tự tìm người thay', nho_ql: 'Nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'Bỏ ca', doi_ca: 'Đổi ca (cũ)', thieu_lich: 'làm thêm' };
 const KIND = { goc: 'Duyệt', cu: 'Duyệt', duyet: 'Duyệt', duyet_lai: 'Duyệt lại', doi_ca: 'Đổi ca, không cần duyệt', sua: 'Sửa sau duyệt' };
