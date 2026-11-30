@@ -89,18 +89,22 @@ async function listPage(params, can, tab) {
   const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
   if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); } };
-  const [G, D, C, B, KT] = await Promise.all([
+  const [G, D, C, B, KT, LO] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
     rpc('app_gh_control', { p_branch: br, p_month: L.to.slice(0, 7), p_from: L.from, p_to: L.to, p_kind: L.kind }).catch(() => ({ open: [], done: [] })),
     can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
     can('ke_toan') ? rpc('app_gh_kt_todo', { p_branch: br }).catch(() => []) : Promise.resolve([]),   // tệp 223: chờ kế toán đối soát (mọi ngày)
+    tab === 'nhan' ? rpc('app_gh_lech_open', { p_branch: br }).catch(() => null) : Promise.resolve([]),   // tệp 234: còn hàng lệch (mọi ngày) — cho nút Còn hàng lệch
   ]);
   const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat');
   // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
   const seen = new Map();
   [...(D.rows || []), ...(D.open || []), ...(G.rows || []), ...(KT || []), ...(B || [])]   // B: có hàng giao bù chờ xác nhận, mọi ngày
     .forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
+  // lần nhận ngoài khoảng ngày chỉ vì còn hàng lệch: chỉ hiện ở Còn hàng lệch (ext); phiếu con đang hiện sẵn thì phiếu gốc vào thay chỗ, không tính ext
+  const ext = new Set((LO || []).filter((r) => !seen.has(r.id) && !(r.split_to && seen.has(r.split_to))).map((r) => r.id));
+  (LO || []).forEach((r) => { if (!seen.has(r.id)) seen.set(r.id, r); });
   const all = [...seen.values()];
   const fusAll = [...(C.open || []), ...(C.done || [])];
   const fusOf = (id) => fusAll.filter((f) => f.invoice_id === id);
@@ -108,10 +112,10 @@ async function listPage(params, can, tab) {
   const buOf = (id) => { const x = (B || []).find((y) => y.id === id); return x ? Number(x.bu_wait || 0) : 0; };
   const tops = all.filter((d) => !d.split_from || !all.some((p) => p.id === d.split_from));   // phiếu con hàng thừa hiện trong lần nhận gốc
   const info = (d) => { const lk = lechOf(d, fusOf(d.id), kidOf(d), buOf(d.id)); const st = stepOf(d); const open = lk.some((x) => x.open);
-    return { d, lk, st, open, done: st === 'xong' && !open,
+    return { d, lk, st, open, ext: ext.has(d.id), done: st === 'xong' && !open,
       mine: (ql && (st === 'soat' || lk.some((x) => x.open && x.k === 'bu'))) || (kt && (st === 'ghep' || st === 'ks' || lk.some((x) => x.open && x.k === 'thua'))) }; };
   const R = tops.map(info);
-  const VIEW = { '': () => true, toi: (x) => x.mine, lech: (x) => x.open, cho: (x) => x.st === 'nhan', nhan: (x) => x.st === 'soat', ds: (x) => !['nhan', 'soat'].includes(x.st) };   // cho / nhan / ds: chưa nhận · đã nhận chờ đối soát · quản lý đã đối soát
+  const VIEW = { '': (x) => !x.ext, toi: (x) => x.mine, lech: (x) => x.open, cho: (x) => !x.ext && x.st === 'nhan', nhan: (x) => !x.ext && x.st === 'soat', ds: (x) => !x.ext && !['nhan', 'soat'].includes(x.st) };   // cho / nhan / ds: chưa nhận · đã nhận chờ đối soát · quản lý đã đối soát
   const pick = R.filter(VIEW[xem]);
   const nToi = R.filter((x) => x.mine).length; const nLech = R.filter((x) => x.open).length;
 
@@ -159,8 +163,8 @@ async function listPage(params, can, tab) {
       <section class="card stack" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
         ${locBar(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}
-        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
-      ${tab === 'nhan' ? html`${kt ? html`<div class="toolbar"><a class="btn" href="${PX}">+ Tải hoá đơn của kho</a></div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
+        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.filter(VIEW['']).length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
+      ${tab === 'nhan' ? html`${kt ? html`<div class="toolbar"><a class="btn" href="${PX}">+ Tải hoá đơn của kho</a></div>` : ''}${xem === 'lech' ? html`<div class="st-meta" id="hh-lech-note">${LO === null ? 'Chưa tải được hàng lệch của ngày cũ — tải lại trang để thử lại.' : 'Còn hàng lệch hiện mọi ngày, không theo khoảng ngày đang lọc.'}</div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); },
   };
 }
@@ -244,7 +248,8 @@ async function findOne(id) {
     const x = D && [...(D.rows || []), ...(D.open || [])].find((r) => r.id === id); if (x) return { d: x, G, D };
     const [y, mo] = m.split('-').map(Number); m = new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7);
   }
-  return { d: null, G };
+  const x = ((await rpc('app_gh_lech_open', { p_branch: null }).catch(() => [])) || []).find((r) => r.id === id);   // tệp 234: lần nhận cũ hơn 3 tháng còn hàng lệch
+  return { d: x || null, G };
 }
 
 async function detailPage(id, can) {

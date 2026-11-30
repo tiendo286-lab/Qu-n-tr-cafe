@@ -490,6 +490,11 @@ export function makeNh(T, me) {
           state: d.state, work_date: d.work_date, ship_at: d.ship_at, received_at: d.received_at, received_by: d.received_by, recon_at: d.recon_at, recon_by: d.recon_by, kt_at: d.kt_at, n_lines: d.n_lines,
           lines: d.lines.map((l) => ({ id: l.id, code: l.code, name: l.name, unit: l.unit, qty_invoice: l.qty_invoice, qty_received: l.qty_received, qty: l.qty, bu: linkQty(l.id) })) }));
     },
+    app_gh_lech_open({ p_branch }) {   // tệp 234: lần nhận còn hàng lệch, mọi ngày
+      if (!can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
+      return T.delivery_invoices.filter((i) => (p_branch == null || i.branch_id === p_branch) && (T.delivery_followups.some((f) => f.invoice_id === i.id && f.status === 'cho')
+        || (i.split_from && !i.doc_no) || T.delivery_invoices.some((k) => k.split_from === i.id && !k.doc_no))).map((i) => json(i));
+    },
     app_gh_kt_todo({ p_branch }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       return T.delivery_invoices.filter((i) => (p_branch == null || i.branch_id === p_branch) && i.recon_at && !i.split_from && !i.kt_at).map((i) => json(i, true));
