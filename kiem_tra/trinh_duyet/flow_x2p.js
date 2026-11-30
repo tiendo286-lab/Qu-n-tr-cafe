@@ -273,6 +273,12 @@ export default async ({ sleep, out }) => {
           // 28/11 (anh Tiến): đỏ = còn phải xử lý, xanh = có làm / đã duyệt xong
           const colD = cD().closest('.x2p-col'), colOk = $$('.x2p-col').find((c) => c !== colD && !c.querySelector('.x2p-ca') && c.querySelector('.x2p-pp'));
           ok(colD.querySelector('.x2p-pp.x').classList.contains('r') && colD.querySelector('.x2p-pp.p').classList.contains('r') && /cần xử lý/i.test(colD.querySelector('h3').textContent), 'Bảng theo ca: người nghỉ / làm ngoài lịch của ca đang chờ hiện ĐỎ');
+          // 30/11 (anh Tiến): màu theo người — nghỉ đỏ · cần xử lý vàng · đi làm xanh · x2 xanh đậm
+          { const bg = (el) => getComputedStyle(el).backgroundColor; const rx = colD.querySelector('.x2p-pp.x'), rp = colD.querySelector('.x2p-pp.p'), rv = colD.querySelector('.x2p-pp.v');
+            ok(bg(rx) === 'rgb(254, 226, 226)' && bg(rp) === 'rgb(254, 243, 199)' && (!rv || bg(rv) === 'rgb(220, 252, 231)') && colD.querySelector('h3 .pill').classList.contains('warn'),
+              `Màu: nghỉ đỏ (${bg(rx)}), làm ngoài lịch chưa xử lý vàng (${bg(rp)}), đi làm xanh (${rv ? bg(rv) : 'không có'}), nhãn Cần xử lý vàng`);
+            const okRows = colOk ? [...colOk.querySelectorAll('.x2p-pp')] : [];
+            ok(okRows.every((p) => (p.classList.contains('x') ? bg(p) === 'rgb(254, 226, 226)' : ['rgb(220, 252, 231)', 'rgb(22, 101, 52)'].includes(bg(p)))), `Màu cột đã xong: nghỉ vẫn đỏ, người làm xanh / xanh đậm (${okRows.map((p) => bg(p)).join(' ')})`); }
           ok(!colOk || [...colOk.querySelectorAll('.x2p-pp')].every((p) => p.classList.contains('g')), `Bảng theo ca: cột đã duyệt xong hiện XANH (${colOk ? colOk.querySelector('h3').textContent.replace(/\s+/g, ' ').trim() : 'không có cột nào khác'})`);
           // 28/11 khuya: sửa ngay tại dòng tên — ô xử lý nằm liền dưới dòng của người nghỉ, bấm dòng để thu gọn / mở
           { const rowX = colD.querySelector('.x2p-pp.x'), box = rowX.nextElementSibling;

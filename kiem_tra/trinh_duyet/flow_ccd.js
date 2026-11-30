@@ -15,7 +15,7 @@ export default async ({ sleep, out }) => {
   const calls = (name) => window.__LOG.filter((x) => x[0] === 'rpc' && x[1] === name);
   const link = () => $(`a[href="${H}"]`);
   const tile = (g) => Number(txt($(`[data-tile="${g}"] b`)));
-  const grp = (g) => $(`.cd-grp[data-g="${g}"]`);
+  const grp = (g) => $(`.cd-grp[data-grp="${g}"]`);
   const dlg = () => $('dialog[open]');
   try {
     await until(() => $('#root .page-head, #root h1, #root .appbar'), 600); await sleep(1500);

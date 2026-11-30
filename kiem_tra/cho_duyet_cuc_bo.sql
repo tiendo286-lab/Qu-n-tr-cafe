@@ -20,6 +20,9 @@ begin
   -- nghỉ x2 chờ duyệt + có khiếu nại
   insert into public.shift_report_staff(report_id, employee_id, source, worked, absent_reason) values (rid, emp, 'lich', 0, 'Nghỉ thử');
   insert into public.shift_report_staff(report_id, employee_id, source, worked, time_in, time_out) values (rid, emp2, 'ho_tro', 1, '06:45', '12:30');
+  -- (0) tệp 222: ca CHƯA phân loại cũng được đếm (bảng trong thẻ Yêu cầu duyệt cho phân loại luôn)
+  if (public.app_duyet_cho() -> 'counts' ->> 'nghi')::int = (c0 ->> 'nghi')::int + 1 then ok := ok || '(0) ca chưa phân loại đã được đếm'::text;
+  else bad := bad || format('(0) ca chưa phân loại chưa được đếm: %s → %s', c0 ->> 'nghi', public.app_duyet_cho() -> 'counts' ->> 'nghi')::text; end if;
   perform set_config('request.jwt.claim.sub', qlt.auth_user_id::text, true);
   perform public.app_cv_save(rid, jsonb_build_array(jsonb_build_object('absent_id', emp, 'reason', 'nho_ql', 'helper_id', emp2, 'hours', 5.75, 'x2', true)));
   update public.shift_covers set complaint_helper = 'Em làm 6 giờ' where report_id = rid returning id into idc;

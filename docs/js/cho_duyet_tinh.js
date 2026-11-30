@@ -4,7 +4,7 @@
 // 8 loại theo thứ tự hiện trên trang. yes / no = chữ trên nút quyết; bulk = tích nhiều dòng; viewOnly = chỉ có nút Xem
 // (phải chọn thêm thông tin ở trang gốc); needReason = bấm nút "no" thì hỏi lý do (hàm duyệt sẵn có bắt buộc).
 export const GROUPS = [
-  { id: 'nghi', name: 'Nghỉ & làm thay', hint: 'Ca có người nghỉ, người làm thay — duyệt ngay tại bảng theo ca.' },
+  { id: 'nghi', name: 'Nghỉ & làm thay', hint: 'Ca có người nghỉ, người làm thay — phân loại và duyệt ngay tại bảng theo ca.' },
   { id: 'phat', name: 'Phạt việc quá hạn', hint: 'Việc được giao không xong đúng hạn. Chọn phạt hay bỏ qua.', yes: 'Phạt', no: 'Bỏ qua', bulk: true, needReason: true },
   { id: 'fabi', name: 'Sửa số khác máy Fabi', hint: 'Quản lý ghi số khác máy bán hàng, cần duyệt mới đối soát tiếp được.', yes: 'Duyệt số sửa', no: 'Từ chối', needReason: true },
   { id: 'qc', name: 'Xin Quán chịu', hint: 'Ca thiếu tiền, quản lý xin để quán chịu thay vì trừ lương nhân viên.', yes: 'Đồng ý', no: 'Từ chối' },
