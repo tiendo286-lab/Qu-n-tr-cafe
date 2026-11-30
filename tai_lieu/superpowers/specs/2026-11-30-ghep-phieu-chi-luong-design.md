@@ -1,6 +1,6 @@
 # Ghép phiếu chi trả lương tiền mặt ở tab Duyệt theo buổi (30/11/2026)
 
-Trạng thái: CHỜ ANH TIẾN DUYỆT. Anh chốt ý và xem ảnh mẫu 8–12 ngày 30/11 ("chốt ý 7"). Làm SAU bản "đổi cơ sở giữ nguyên trạng thái", lên web riêng. Tài liệu không ghi tên nhân viên thật.
+Trạng thái: ANH TIẾN DUYỆT 30/11/2026 ("làm cả 3"), xem số chạy thử rồi "duyệt" → ĐÃ LÊN WEB 2026.11.30.24, tệp 233. Anh chốt ý và xem ảnh mẫu 8–12 cùng ngày ("chốt ý 7"). Làm SAU bản "đổi cơ sở giữ nguyên trạng thái", lên web riêng. Tài liệu không ghi tên nhân viên thật.
 
 ## Vì sao
 Người ngoài và nhân viên cũ làm ca nào được trả tiền mặt ngay bằng phiếu chi trong thu chi của ca. Hiện không nối được phiếu với người và ca: nút "Gán cho nhân viên" (bước 90) không còn chỗ bấm thuận tiện, một phiếu chỉ gán một người, cả tháng 11 không phiếu nào được gán. Hệ quả: Bảng công xếp ba nhân viên cũ vào nhóm HRM (khoảng 145 giờ, 4,75 giờ x2), tiền mặt đã trả = 0 → nguy cơ trả hai lần.
@@ -12,11 +12,12 @@ Người ngoài và nhân viên cũ làm ca nào được trả tiền mặt nga
 4. **Không có trả ngoài phiếu chi**: thiếu phiếu là sót thật; không làm nút "Đã trả ngoài ca".
 
 ## Em tự chọn (anh thấy sai thì bảo)
-- "Nhân viên cũ" = đã Ngừng làm TRƯỚC ngày của ca (ngày lấy từ nhật ký `ngung_lam`; không có nhật ký thì lấy ngày sửa hồ sơ). Người mới nghỉ trong tháng: các ca trước ngày nghỉ vẫn tính HRM. Hồ sơ đánh dấu "trả lương tiền mặt" thì luôn là ca tiền mặt. Tháng 11: 32 lượt (29 có gợi ý, 3 không thấy phiếu) thay cho 39.
-- Phiếu chi chọn được: khoản chi (tiền mặt hoặc chuyển khoản) của ca bất kỳ quán nào, từ ngày của ca tới 7 ngày sau. Gợi ý theo tên trong nội dung, cùng ca trước; luôn phải bấm Ghép, web không tự ghép.
-- Phiếu nhiều ca / nhiều người: chia sẵn theo giờ làm, tròn nghìn, phần lẻ cho dòng đầu; sửa được. Phần không chia hết hiện "Còn … không phải lương".
+- "Nhân viên cũ" = đã Ngừng làm TRƯỚC ngày của ca (ngày lấy từ nhật ký `ngung_lam`; không có nhật ký thì lấy ngày sửa hồ sơ). Người mới nghỉ trong tháng: các ca trước ngày nghỉ vẫn tính HRM. Hồ sơ đánh dấu "trả lương tiền mặt" thì luôn là ca tiền mặt. Tháng 11 (chạy thử trên máy chủ thật 30/11): 32 lượt (28 có gợi ý, 4 không thấy phiếu) thay cho 39; số cũ 29 / 3 sai vì một phiếu bị đếm cho hai ca.
+- Phiếu chi chọn được: khoản chi (tiền mặt hoặc chuyển khoản) của ca **và khoản chi NGOÀI CA ở Sổ thu chi** (dò số thật 30/11: hai lượt tưởng thiếu phiếu thật ra ghi ngoài ca), bất kỳ quán nào, từ ngày của ca tới 7 ngày sau. Gợi ý theo tên trong nội dung, cùng ca trước; luôn phải bấm Ghép, web không tự ghép.
+- Phiếu nhiều ca / nhiều người: nội dung ghi rõ từng khoản và các số cộng lại đúng bằng số tiền phiếu thì điền sẵn số ghi (đúng Ảnh 9); không thì chia sẵn theo giờ làm, tròn nghìn, phần lẻ cho dòng đầu. Sửa được. Phần không chia hết hiện "Còn … không phải lương".
 - Ca đã có ô "Đã trả lương tiền mặt" (kiểu cũ) coi như đã trả đúng số đó; khoản chi web tự sinh không vào danh sách phiếu.
 - Phiếu bị sửa / xoá sau khi ghép: hiện "Phiếu đã đổi, ghép lại", số đã ghép không được tính nữa.
+- Ô lương tiền mặt kiểu cũ luôn thắng dấu "tính lương HRM" (đã đưa tiền thì không trả lại qua HRM). Số tiền ở Bảng công chỉ Chủ / Quản lý tổng thấy. Cột "Lương tiền mặt đã trả" ghi số đã ghép phiếu.
 - Người ngoài không có nút "Ca này tính lương HRM". Tháng đã khoá chỉ xem, trừ Chủ (`app__cv_open`). Chỉ Chủ / Quản lý tổng.
 
 ## Không làm

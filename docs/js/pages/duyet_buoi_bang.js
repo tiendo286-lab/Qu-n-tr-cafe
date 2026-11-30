@@ -30,7 +30,8 @@ import { $, $$, flash, go, html, raw, str } from '../ui.js';
 import { CV_CSS, REASONS, REASON_CU } from '../nghi_thay.js';
 import { loadCa } from '../sua_nhan_su.js';
 import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
-import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.11.30.23';
+import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.11.30.24';
+import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.11.30.24';
 
 export const perm = 'doi_soat';
 
@@ -108,7 +109,7 @@ const STYLE = html`<style>
   .x2p-gy2 .toolbar { gap: 6px; flex-wrap: wrap; }
   .x2p-buoi3 { display: flex; flex-direction: column; gap: 8px; }
   .x2p-p1 { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 4px; }
-${raw(DB_CSS + SUA_CSS)}</style>`;
+${raw(DB_CSS + SUA_CSS + TIEN_CSS)}</style>`;
 
 // Chạy song song có giới hạn để mở trang nhanh mà không dồn máy chủ.
 async function pool(items, n, fn) {
@@ -251,7 +252,11 @@ export async function render({ params, embed }) {
   const dongBy = {};   // ngày → { mã ca: các dòng ĐÃ DUYỆT } (app_cv_get) — để ghi rõ ai nhận ca của ai
   const buoiBy = {};   // ngày → app_cv_buoi (tệp 229: định biên, nhãn); máy chủ chưa có hàm / không có quyền thì rỗng
   const dlBy = {}, gyBy = {};   // tệp 231: ngày → các lần đổi lịch (app_cv_doi_lich_ngay); tháng → gợi ý dây chuyền ba người (app_cv_goi_y_doi_lich). Máy chủ chưa có hàm thì rỗng.
-  const loadDl = async (d) => { if (!d || !isOwner || d in dlBy) return; dlBy[d] = []; const m = d.slice(0, 7);
+  const tmBy = {};   // tệp 233: ngày → ca trả tiền mặt (app_tm_ngay); máy chủ chưa có hàm thì rỗng
+  const loadTm = (d) => rpc('app_tm_ngay', { p_date: d }).then((x) => { tmBy[d] = x || []; }).catch(() => { tmBy[d] = []; });
+  const tmOf = (rid, eid, d) => (tmBy[d] || []).find((n) => n.report_id === rid && n.employee_id === eid) || null;
+  const loadDl = async (d) => { if (d && isOwner && !(d in tmBy)) { tmBy[d] = []; await Promise.all([loadTm(d), loadDl0(d)]); return; } await loadDl0(d); };
+  const loadDl0 = async (d) => { if (!d || !isOwner || d in dlBy) return; dlBy[d] = []; const m = d.slice(0, 7);
     await Promise.all([rpc('app_cv_doi_lich_ngay', { p_date: d }).then((x) => { dlBy[d] = x || []; }).catch(() => {}), m in gyBy ? null : rpc('app_cv_goi_y_doi_lich', { p_month: m }).then((x) => { gyBy[m] = x || []; }).catch(() => { gyBy[m] = []; })]); };
   const loadRoster = async (d) => { await loadDl(d); if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
   // Câu ghi thêm ở dòng tên của ca đã duyệt. Không có dòng nào thì trả null (dùng câu cũ).
@@ -366,7 +371,7 @@ export async function render({ params, embed }) {
       const mv = p.rid ? mvOf(p.rid, p.id, date) : null, loi = p.rid ? loiOf(p.rid, date).filter((g) => g.employee_id === p.id) : [], ba = p.k !== 'x' && ng(date).ba_ca.includes(p.id);
       const nh = p.rid ? nhanOf(p.rid, p.id, date) : null, ncl = nh ? (nh.k === 'ngoai' ? 'nl' : 'ql') : '';
       const doHtml = html`${nhanCt(nh)}${ba ? html`<span class="st-meta">⚠ làm 3 ca trong ngày</span>` : ''}${loi.map((g) => html`<span class="x2p-do">Giờ sai: ${g.text}</span>`)}`;
-      const edBtn = canClassify && p.rid ? html`<button type="button" class="x2p-ed" data-st="${p.rid}:${p.id}" data-d="${date}">Sửa</button>` : '', nbtn = nhanBtn(nh);
+      const edBtn = canClassify && p.rid ? html`<button type="button" class="x2p-ed" data-st="${p.rid}:${p.id}" data-d="${date}">Sửa</button>` : '', nbtn = html`${nhanBtn(nh)}${p.rid && p.k !== 'x' ? nhanTien(tmOf(p.rid, p.id, date), date) : ''}`;
       const tc = nc && p.k !== 'x' && / trước nhận ca từ /.test(nc) ? thayCu(p.rid, p.id) : null;
       const hai = p.k !== 'x' && !mv ? (tc ? html`<div class="x2p-gy2" data-tc>💡 ${tc.a_name} đã chuyển sang ${tc.branch_c}. ${p.label.split(' – ').slice(1).join(' – ')} làm hộ người khác ở đây thì bấm Sửa để chọn lại.</div>` : haiQuan(p, bid, date, shift)) : '';
       if (mv) return html`<div class="x2p-pp ${p.k} g c-mv ${ncl}" data-emp="${p.id}" data-mv="${mv.dir}"><span class="x2p-ic">⇄</span><span>${p.label}</span>
@@ -445,7 +450,7 @@ export async function render({ params, embed }) {
         el.querySelector('[data-reok]')?.addEventListener('click', () => approveOne(r));
         el.querySelector('[data-one]')?.addEventListener('click', (e) => oneCa(r, e.currentTarget));
         $$('[data-p1]', el).forEach((b) => b.addEventListener('click', () => onePerson(r, b)));
-        $$('.x2p-pp[data-tg]', el).forEach((h) => h.addEventListener('click', (e) => { if (e.target.closest('[data-st], [data-nhan]')) return; h.nextElementSibling?.classList.toggle('x2p-fold'); }));   // bấm dòng tên: thu gọn / mở ô xử lý
+        $$('.x2p-pp[data-tg]', el).forEach((h) => h.addEventListener('click', (e) => { if (e.target.closest('[data-st], [data-nhan], [data-tm]')) return; h.nextElementSibling?.classList.toggle('x2p-fold'); }));   // bấm dòng tên: thu gọn / mở ô xử lý
         // Đổi ca thì không có x2 (máy chủ cũng bỏ) → khoá ô x2 của người đó
         // nút lý do: bấm là đặt giá trị cho ô lý do (ẩn) của người đó; nút đang chọn được tô màu
         $$('[data-rs]', el).forEach((b) => b.addEventListener('click', () => { const s = b.closest('.cv-a').querySelector('.cv-reason'); s.value = s.value === b.dataset.rs ? '' : b.dataset.rs; s.dispatchEvent(new Event('change', { bubbles: true })); }));
@@ -591,7 +596,7 @@ export async function render({ params, embed }) {
         }
       }
       const stale = new Set();   // ngày vừa có ca duyệt / sửa → đọc lại lịch trước khi vẽ (màu x2, lý do)
-      const fresh = async () => { const d = gcur.split('|')[0]; if (stale.delete(d)) { delete rosterBy[d]; delete buoiBy[d]; delete dongBy[d]; delete dlBy[d]; delete gyBy[d.slice(0, 7)]; } await loadRoster(d); };
+      const fresh = async () => { const d = gcur.split('|')[0]; if (stale.delete(d)) { delete rosterBy[d]; delete buoiBy[d]; delete dongBy[d]; delete dlBy[d]; delete gyBy[d.slice(0, 7)]; delete tmBy[d]; } await loadRoster(d); };
       // Vẽ lại đúng MỘT cột (mở / đóng / duyệt lại thẻ của ca đã duyệt) — chỗ đang điền dở ở các cột khác giữ nguyên.
       async function redrawCol(bid) { await fresh(); const t = document.createElement('template'); t.innerHTML = str(boardHtml());
         const a = list.querySelector(`.x2p-col[data-col="${bid}"]`), b = t.content.querySelector(`.x2p-col[data-col="${bid}"]`);
@@ -667,10 +672,13 @@ export async function render({ params, embed }) {
           R.direct = true; }   // 30/11: Chủ / Quản lý tổng sửa thẳng
         return R; };
       const khung = taoKhung({ list, stOpen, flashNow, isOwner, bname, mvOf, hrs, dbx: (rid, d) => (buoiBy[d]?.db || []).find((x) => x.report_id === rid), roster: (d) => rosterBy[d] || [], moSua: (rid, eid, d, opt) => { const b = list.querySelector(`[data-st="${rid}:${eid}"]`); if (b) khung.sua(rid, eid, d, b, opt); }, xong: async (ids, date) => { stale.add(date); for (const id of ids) await refreshCa(id, date, true); await drawBoard(); } });
+      // tệp 233: khung Ghép phiếu chi mở dưới tên; ghép xong chỉ đọc lại nhãn tiền, không vẽ lại bảng (chỗ đang điền dở còn nguyên)
+      const tien = taoTien({ flashNow, xong: async (ds) => { for (const d of new Set([...ds, ...Object.keys(tmBy)])) if (d in tmBy) await loadTm(d);
+        $$('[data-tm]', list).forEach((b) => { const [rid, eid] = b.dataset.tm.split(':').map(Number), t = document.createElement('template'); t.innerHTML = str(nhanTien(tmOf(rid, eid, b.dataset.d), b.dataset.d)); if (t.content.firstElementChild) b.replaceWith(t.content.firstElementChild); else b.remove(); }); embed?.onTien?.(); } });
       // Sau khi sửa nhân sự: đọc lại danh sách chờ + chi tiết ca đó + lịch của ngày, rồi vẽ lại bảng (không tải lại cả trang).
       async function refreshCa(id, date, im = false) {
         const [td, C] = await Promise.all([rpc('app_cv_todo').catch(() => null), rpc('app_cv_get', { p_id: id }).catch((e) => ({ error: e.message }))]);
-        delete rosterBy[date]; delete ngayBy[date]; delete buoiBy[date]; delete dongBy[date]; redo.delete(id); embed?.onEdit?.();
+        delete rosterBy[date]; delete ngayBy[date]; delete buoiBy[date]; delete dongBy[date]; delete tmBy[date]; redo.delete(id); embed?.onEdit?.();
         if (td) { todo.splice(0, todo.length, ...td);
           const setN = (k, v) => { const n = root.querySelector(`[data-tab="${k}"] strong`); if (n) n.textContent = String(v); };
           setN('cho', td.filter((c) => c.state !== 'cho_duyet').length); setN('duyet', td.filter((c) => c.state === 'cho_duyet').length); }
@@ -687,6 +695,7 @@ export async function render({ params, embed }) {
       list.addEventListener('click', (e) => { const hit = (q) => e.target.closest(q); let b;
         if ((b = hit('[data-nhan]'))) { const c = b.closest('.x2p-pp').querySelector('.x2p-nct'); if (c) c.hidden = !c.hidden; }
         else if ((b = hit('[data-st]'))) { const [rid, eid] = b.dataset.st.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b); }
+        else if ((b = hit('[data-tm]'))) { const [rid, eid] = b.dataset.tm.split(':').map(Number); tien.mo({ rid, eid, date: b.dataset.d }, b, b.closest('.x2p-pp')); }
         else if ((b = hit('[data-dlgy]'))) { const [rid, eid] = b.dataset.dlgy.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b, { w: '2', toi: Number(b.dataset.toi), voi: Number(b.dataset.voi), kia: 'nghi', h: Number(b.dataset.h) }); }
         else if ((b = hit('[data-dcs]'))) { const [rid, eid] = b.dataset.dcs.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b, { w: '2', toi: Number(b.dataset.toi) || null }); }
         else if ((b = hit('[data-stadd]'))) khung.them(Number(b.dataset.stadd), b.dataset.d, b);

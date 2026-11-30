@@ -54,7 +54,7 @@ export default async ({ sleep, out }) => {
 
     // ---- ba nút, chọn quán
     await buoi('Chiều');
-    ok($$('#db-bar [data-xem]').map(txt).join('|').match(/^Cần duyệt \d+\|Tổng quan\|Lịch sử đã duyệt$/) && $$('#db-bar [data-cs]').length >= 4, `1. ba nút và hàng chọn quán (${$$('#db-bar [data-xem]').map(txt).join('|')})`); tran('1b');
+    ok($$('#db-bar [data-xem]').map(txt).join('|').match(/^Cần duyệt \d+\|Tổng quan\|Lịch sử đã duyệt\|Trả tiền mặt( \d+)?$/) && $$('#db-bar [data-cs]').length >= 4, `1. bốn nút (nút thứ tư Trả tiền mặt: tệp 233) và hàng chọn quán (${$$('#db-bar [data-xem]').map(txt).join('|')})`); tran('1b');
     ok(!$(`${P} [data-dc]`) && !$$(`${P} .cv-reason option`).some((o) => o.value === 'doi_ca') && col(0).querySelector('[data-dcs]'), '2. không còn Đổi ca, có nút Đổi cơ sở');
     ok(/^4 ?\/? ?/.test('4 / 4') && /3 \/ 4 người · thiếu 1/.test(txt($('.dbx', col(0)))) && /2 \/ 2 người · đủ định biên/.test(txt($('.dbx', col(1)))) && /3 \/ 3 người/.test(txt($('.dbx', col(2)))), `3. ô định biên từng quán (${[0, 1, 2].map((b) => txt($('.dbx', col(b)))).join(' | ')})`);
     ok(row(0, 3).matches('.nl') && /NGOÀI LỊCH/.test(txt(row(0, 3))) && !row(0, 0).querySelector('.x2p-nhan'), '4. người ngoài lịch từ phiếu có nhãn xanh ngọc, người thường không nhãn');

@@ -14,7 +14,15 @@ export async function renderBangCong(params, nav) {
   const [D, H] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null)]);
   // tệp 205: người ngoài làm hộ ca (kể cả người đã ẩn) — ghi rõ trong bảng công. Không đọc được danh sách thì bảng vẫn hiện như cũ.
   const NN = new Set([...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id))); const isNN = (r) => NN.has(Number(r.employee_id));
-  const app = D.rows.filter((r) => !r.pay_cash); const cash = D.rows.filter((r) => r.pay_cash);
+  // tệp 233: ca trả tiền mặt (người ngoài, nhân viên cũ làm ngoài lịch…) tách khỏi phần trả qua HRM, kể cả x2. Tổng giờ, giờ trừ, phạt giữ nguyên. Máy chủ chưa có trường tm_* thì như cũ.
+  const tmG = (r) => Number(r.tm_hours) || 0, hrmG = (r) => Math.round((Number(r.hours) - tmG(r)) * 100) / 100, hrmX = (r) => Math.round((Number(r.x2_hours) - (Number(r.tm_x2_hours) || 0)) * 100) / 100, hetTm = (r) => Number(r.tm_ca) > 0 && hrmG(r) <= 0;
+  const daTra = (r) => Math.max(Number(r.cash_paid) || 0, Number(r.tm_paid) || 0);   // ô lương cũ của phiếu, hoặc số đã ghép phiếu chi (đã gồm ô cũ)
+  const app = D.rows.filter((r) => !r.pay_cash && !hetTm(r)); const cash = D.rows.filter((r) => r.pay_cash || hetTm(r));
+  const tm = D.rows.filter((r) => Number(r.tm_ca) > 0), thieu = tm.filter((r) => Number(r.tm_thieu_ca) > 0), thieuCa = thieu.reduce((t, r) => t + Number(r.tm_thieu_ca), 0);
+  const tmTable = () => html`<section class="card flush" id="bc-tm"><div class="card-head"><h2>Trả tiền mặt và HRM (${tm.length})</h2>${D.can_resolve ? html`<a class="st-meta" href="#/quan-ly/duyet-buoi?xem=tien&thang=${month}">Ghép phiếu chi</a>` : ''}</div><div class="table-wrap"><table class="table rt"><thead><tr><th>Nhân viên</th><th class="r">Tổng giờ</th><th class="r">Trả tiền mặt</th><th class="r">Chưa ghép phiếu</th><th class="r">Trả qua HRM</th><th class="r">x2 qua HRM</th></tr></thead>
+    <tbody>${tm.map((r) => html`<tr data-tm="${r.employee_id}"><td data-label="Nhân viên"><strong>${r.code} – ${r.name}</strong>${isNN(r) ? html` <span class="pill warn">Người ngoài</span>` : r.status !== 'Đang làm' ? html` <span class="pill mute">${r.status}</span>` : ''}</td><td class="r" data-label="Tổng giờ">${h2(r.hours)}</td>
+      <td class="r" data-label="Trả tiền mặt"><span>${h2(tmG(r))} giờ${r.tm_paid == null ? '' : html` · <strong>${fmt(r.tm_paid)}đ</strong>`}</span></td><td class="r" data-label="Chưa ghép phiếu">${Number(r.tm_thieu_ca) ? html`<strong style="color:#b91c1c">${h2(r.tm_thieu_hours)} giờ (${r.tm_thieu_ca} ca)</strong>` : '—'}</td>
+      <td class="r" data-label="Trả qua HRM"><strong>${h2(hrmG(r))}</strong></td><td class="r" data-label="x2 qua HRM"><span><strong>${h2(hrmX(r))}</strong>${Number(r.tm_x2_hours) ? html`<br><span class="st-meta" style="display:inline-block;max-width:130px;white-space:normal">${h2(r.tm_x2_hours)} giờ ${Number(r.tm_thieu_ca) ? 'thuộc ca tiền mặt' : 'đã trả tiền mặt'}</span>` : ''}</span></td></tr>`)}</tbody></table></div></section>`;
   const outs = D.covers.filter((c) => c.outsider);
   const ml = `${month.slice(5)}/${month.slice(0, 4)}`;
   const note = (r) => {
@@ -25,12 +33,12 @@ export async function renderBangCong(params, nav) {
       ${isCash ? html`<th class="r">Lương tiền mặt đã trả</th>` : ''}<th>Ghi chú</th></tr></thead>
     <tbody>${rows.length ? rows.map((r) => html`<tr><td data-label="Nhân viên"><strong>${r.code} – ${r.name}</strong>${isNN(r) ? html` <span class="pill warn">Người ngoài</span>` : r.status !== 'Đang làm' ? html` <span class="pill mute">${r.status}</span>` : ''}</td>
       <td class="r" data-label="Ca">${r.shifts}${r.pending ? html` <span class="st-meta">(${r.pending} chờ xác nhận)</span>` : ''}${r.absent ? html` <span class="st-meta">· nghỉ ${r.absent}</span>` : ''}</td>
-      <td class="r" data-label="Giờ thực tế">${h2(r.hours)}</td>
+      <td class="r" data-label="Giờ thực tế"><span>${h2(r.hours)}${tmG(r) && !isCash ? html`<br><span class="st-meta">qua HRM <strong>${h2(hrmG(r))}</strong></span>` : ''}</span></td>
       <td class="r" data-label="Giờ đang đỏ">${Number(r.red) ? html`<strong style="color:#b91c1c">${h2(r.red_hours)}</strong> <span class="st-meta">(${r.red} chỗ)</span>` : '—'}</td>
-      <td class="r" data-label="Giờ x2 được cộng">${Number(r.x2_hours) ? html`<strong style="color:#15803d">+${h2(r.x2_hours)}</strong>` : '—'}</td>
+      <td class="r" data-label="Giờ x2 được cộng">${Number(r.x2_hours) ? html`<span><strong style="color:#15803d">+${h2(r.x2_hours)}</strong>${Number(r.tm_x2_hours) && !isCash ? html`<br><span class="st-meta">qua HRM <strong>${h2(hrmX(r))}</strong></span>` : ''}</span>` : '—'}</td>
       <td class="r" data-label="Giờ bị trừ">${Number(r.deduct_hours) ? html`<strong style="color:#b91c1c">−${h2(r.deduct_hours)}</strong>` : '—'}</td>
       <td class="r" data-label="Phạt">${Number(r.fine) ? html`<strong style="color:#b91c1c">${fmt(r.fine)}đ</strong>` : '—'}</td>
-      ${isCash ? html`<td class="r" data-label="Lương tiền mặt">${Number(r.cash_paid) ? fmt(r.cash_paid) + 'đ' : '—'}</td>` : ''}
+      ${isCash ? html`<td class="r" data-label="Lương tiền mặt">${daTra(r) ? fmt(daTra(r)) + 'đ' : '—'}</td>` : ''}
       <td data-label="Ghi chú" style="font-size:13px">${note(r) || '—'}</td></tr>`) : html`<tr><td colspan="9">Không có dữ liệu.</td></tr>`}</tbody></table>`;
   const coverRow = (c) => html`<tr data-id="${c.id}"><td data-label="Ngày">${dmy(c.date)} · ${c.shift} ${c.branch}</td>
       <td data-label="Người nghỉ">${c.absent || '—'}</td><td data-label="Lý do">${c.reason_label}</td>
@@ -50,8 +58,10 @@ export async function renderBangCong(params, nav) {
           <div class="st-meta">Lấy từ phiếu chốt ca đã hoàn thành. "Chờ xác nhận" = quản lý chưa đối soát bước Nhân sự. Người FULL TIME nằm hai phiếu được tính giờ một lần, đếm 1 ca. Giờ x2 / giờ bị trừ chỉ tính dòng Chủ đã duyệt. Dùng để đối chiếu khi chốt lương trên HRM.</div></div>
           <div class="toolbar" style="gap:6px"><input class="input sm" type="month" id="bc-m" value="${month}" aria-label="Tháng"><button type="button" class="btn sm secondary" id="bc-xls">Tải Excel</button></div></div>
         ${redN ? html`<div class="alert error" id="bc-red">Còn ${redN} người có giờ đang đỏ (${h2(redH)} giờ, vẫn đang cộng như phiếu ghi). <a href="#/quan-ly/gio-can-sua?thang=${month}">Sửa hết ở Giờ cần sửa</a> rồi hãy chốt lương.</div>` : ''}
+        ${thieuCa ? html`<div class="alert warn" id="bc-thieu">Còn ${thieuCa} ca trả tiền mặt chưa ghép phiếu chi (${thieu.length} người). Các ca này không nằm trong phần trả qua HRM.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi?xem=tien&thang=${month}">Ghép ở Trả tiền mặt</a>.` : ''}</div>` : ''}
         ${pendingKN ? html`<div class="alert warn">Có ${pendingKN} khiếu nại nghỉ / làm thay chưa xem — xem ở bảng "Nghỉ & làm thay" bên dưới.</div>` : ''}
       </section>
+      ${tm.length ? tmTable() : ''}
       <section class="card flush"><div class="card-head"><h2>Nhân viên dùng HRM (${app.length})</h2></div><div class="table-wrap">${table(app, false)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Trả lương tiền mặt (${cash.length})</h2></div><div class="table-wrap">${table(cash, true)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Nghỉ & làm thay trong tháng (${D.covers.length})</h2></div><div class="table-wrap">
@@ -62,8 +72,8 @@ export async function renderBangCong(params, nav) {
     mount() {
       $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value); });
       $('#bc-xls').addEventListener('click', () => downloadXlsx(`Bang_cong_${month}.xlsx`, [
-        { name: 'BANG_CONG', rows: [['MÃ NV', 'TÊN', 'NHÓM', 'SỐ CA', 'GIỜ THỰC TẾ', 'GIỜ ĐANG ĐỎ', 'CA CHỜ XÁC NHẬN', 'SỐ CA NGHỈ', 'GIỜ X2 ĐƯỢC CỘNG', 'GIỜ BỊ TRỪ', 'PHẠT', 'LƯƠNG TIỀN MẶT ĐÃ TRẢ', 'GHI CHÚ'],
-          ...D.rows.map((r) => [r.code, r.name, isNN(r) ? 'Người ngoài (tiền mặt)' : r.pay_cash ? 'Tiền mặt' : 'HRM', r.shifts, Number(r.hours), Number(r.red_hours || 0), r.pending, r.absent, Number(r.x2_hours), Number(r.deduct_hours), Number(r.fine || 0), Number(r.cash_paid), note(r)])] },
+        { name: 'BANG_CONG', rows: [['MÃ NV', 'TÊN', 'NHÓM', 'SỐ CA', 'GIỜ THỰC TẾ', 'GIỜ ĐANG ĐỎ', 'CA CHỜ XÁC NHẬN', 'SỐ CA NGHỈ', 'GIỜ X2 ĐƯỢC CỘNG', 'GIỜ BỊ TRỪ', 'PHẠT', 'LƯƠNG TIỀN MẶT ĐÃ TRẢ', 'GIỜ TRẢ TIỀN MẶT', 'TIỀN MẶT ĐÃ GHÉP PHIẾU', 'GIỜ CHƯA GHÉP PHIẾU', 'GIỜ TRẢ QUA HRM', 'GIỜ X2 QUA HRM', 'GHI CHÚ'],
+          ...D.rows.map((r) => [r.code, r.name, isNN(r) ? 'Người ngoài (tiền mặt)' : r.pay_cash ? 'Tiền mặt' : hetTm(r) ? 'Tiền mặt (theo ca)' : 'HRM', r.shifts, Number(r.hours), Number(r.red_hours || 0), r.pending, r.absent, Number(r.x2_hours), Number(r.deduct_hours), Number(r.fine || 0), daTra(r), tmG(r), r.tm_paid == null ? '' : Number(r.tm_paid), Number(r.tm_thieu_hours || 0), hrmG(r), hrmX(r), note(r)])] },
         { name: 'NGHI_LAM_THAY', rows: [['NGÀY', 'CA', 'CƠ SỞ', 'NGƯỜI NGHỈ', 'LÝ DO', 'NGƯỜI LÀM THAY', 'NGOÀI QUÁN', 'GIỜ', 'X2', 'GIỜ TRỪ', 'PHẠT', 'CHỦ DUYỆT'],
           ...D.covers.map((c) => [c.date, c.shift, c.branch, c.absent || '', c.reason_label, c.helper || '', c.outsider ? 'Có' : '', Number(c.hours), c.x2 ? 'x2' : '', Number(c.deduct_hours), Number(c.fine || 0), c.approved ? 'Đã duyệt' : 'Chờ'])] },
       ]));
