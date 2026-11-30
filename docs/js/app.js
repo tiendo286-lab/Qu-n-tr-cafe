@@ -389,6 +389,12 @@ export async function render() {
   if (path === '/cai-dat/nguoi-vay') return go('/quan-ly/cong-no');   // UI-29: mục Người vay đã bỏ từ bước 85 → Công nợ
   // bước 104: giao hàng kho tổng chuyển sang menu Hàng hoá (giữ link cũ trong thông báo)
   if (path === '/quan-ly/giao-hang') return go((params.nhan ? '/hang-hoa/nhan' : params.ds || params.xem || can('doi_soat') ? '/hang-hoa/doi-soat' : '/hang-hoa/nhan') + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));
+  // 30/11 (anh Tiến: "đưa sang rồi bỏ"): danh sách Đối soát hàng / Nhận hàng cũ đã bỏ → trang Nhận hàng hoá, đúng mục, giữ cơ sở + lọc ngày
+  if ((path === '/hang-hoa/doi-soat' && !params.ds && !params.xem) || (path === '/hang-hoa/nhan' && !params.nhan)) {
+    const { tt, nhan, ds, xem, ...keep } = params; const boss = can('doi_soat') || can('ke_toan');
+    const v = !boss ? '' : path === '/hang-hoa/nhan' || tt === 'dang' ? 'cho' : tt === 'xong' ? 'ds' : can('doi_soat') ? 'toi' : '';
+    const q = new URLSearchParams({ ...keep, ...(v ? { xem: v } : {}) }).toString(); return go('/hang-hoa' + (q ? '?' + q : ''));
+  }
   if (path === '/dao-tao/phan-cong') return go('/cong-viec/dao-tao');   // 28/11: Phân công đào tạo gộp vào trang Đào tạo (giữ đường cũ trong thông báo)
   if (path === '/ke-toan/hoa-don') return go('/hang-hoa/phieu-xuat' + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));
   if (cleanup) { try { cleanup(); } catch (_) { /* bỏ qua */ } cleanup = null; }

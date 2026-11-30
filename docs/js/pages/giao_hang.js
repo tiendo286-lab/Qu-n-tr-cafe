@@ -9,7 +9,6 @@ import { rpc, sb } from '../sb.js';
 import { dmy } from '../tien.js';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js';
 import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js';
-import { KINDS, LOC_CSS, coverRange, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js';
 import { historyBox, wireHistory } from '../hang_lich_su.js';
 const MAX_PER_PHOTO = 4;   // bước 132: mỗi ảnh nhận hàng tối đa 4 món (máy chủ cũng chặn)
 
@@ -26,7 +25,6 @@ const noHd = (d) => d.state === 'cho_hoa_don';
 export const numOf = (v) => { let s = String(v ?? '').trim(); if (s === '') return null;
   if (s.includes(',') || /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
   const n = Number(s); return Number.isFinite(n) ? n : null; };
-const routePath = () => location.hash.slice(1).split('?')[0];
 const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const HH = '#/hang-hoa';   // HH: trang Nhận hàng hoá mới — màn nhận hàng + màn đối soát quay về đây (anh Tiến 30/11)
 export const qs = (base, o) => base + '?' + Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
@@ -46,36 +44,8 @@ export async function branchesFor(params, G, can) {
 export async function render({ params, can }) {
   if (params.nhan) return receivePage(params.nhan === 'moi' ? 'moi' : Number(params.nhan), params, can);
   if (params.ds || params.xem) return reconPage(Number(params.ds || params.xem), !!params.ds && can('doi_soat'), can);
-  // chặng 4 (anh Tiến chốt 22/11): danh sách Đối soát hàng chỉ dành cho người có quyền Đối soát (menu cũng chỉ hiện cho họ); người khác gõ địa chỉ
-  // thì về Nhận hàng. Máy chủ vốn đã chặn mọi nút đối soát (app__need('doi_soat')) và không trả tiền hàng; ?xem= (xem một lần giao) vẫn mở như cũ.
-  if (routePath() === '/hang-hoa/doi-soat' && !can('doi_soat')) {
-    try { history.replaceState(null, '', NHAN + (params.cn ? `?cn=${encodeURIComponent(params.cn)}` : '')); } catch (_) { /* giữ địa chỉ cũ */ }
-    return nhanList(params, can);
-  }
-  return routePath() === '/hang-hoa/doi-soat' ? listPage(params, can) : nhanList(params, can);
-}
-
-// ---------------------------------------------------------------- Nhận hàng: hàng đang chuyển tới cơ sở
-async function nhanList(params, can) {
-  const G = await rpc('app_gh_inbox', { p_branch: null });
-  const { brs, br, BR } = await branchesFor(params, G, can);
-  const rows = (G.rows || []).filter((d) => d.branch_id === br && (d.state === 'dang_chuyen' || d.staff_edit));
-  const nWait = (id) => (G.rows || []).filter((d) => d.branch_id === id && d.state === 'dang_chuyen').length;
-  const nDs = (G.rows || []).filter((d) => d.branch_id === br && d.state !== 'dang_chuyen').length;
-  // tệp 210: kho còn nợ hàng giao bù của cơ sở này → dẫn sang tab Giao bù (tài xế thường giao bù kèm chuyến hàng mới)
-  const nBu = br ? (((await rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({}))).owed) || []).length : 0;
-  return {
-    title: 'Nhận hàng',
-    html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><div><h1>Nhận hàng kho tổng</h1><div class="sub">Hàng tới thì bấm Nhận hàng: chụp từng nhóm hàng → chọn món trong ảnh → chụp hoá đơn giao → xác nhận. Không cần mở phiếu chốt ca.</div></div></div>
-      ${brs.length > 1 ? html`<nav class="branch-tabs" aria-label="Cơ sở">${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${qs(NHAN, { cn: b.id })}">${b.code}${nWait(b.id) ? html` <span class="badge">${nWait(b.id)}</span>` : ''}</a>`)}</nav>` : ''}
-      ${rows.length ? rows.map((d) => html`<div class="card gh-hero ${d.state === 'dang_chuyen' ? '' : 'gh-hero2'}"><div class="gh-hero-t">${d.state === 'dang_chuyen' ? '🚚 Đang chuyển tới' : noHd(d) ? '🧾 Chưa có phiếu xuất — chờ kế toán ghép ·' : '✓ Đã báo nhận — còn sửa được hôm nay ·'} ${d.branch_code}</div>
-            <div class="st-meta">${d.doc_no ? `Phiếu ${d.doc_no}` : 'Chưa có phiếu xuất'} · ${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)} ${dmy(d.ship_at.slice(0, 10)).slice(0, 5)}` : ''}${d.received_by ? ` · ${d.received_by}` : ''}</div>
-            ${G.can_recv ? html`<a class="btn gh-big ${d.state === 'dang_chuyen' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${d.state === 'dang_chuyen' ? 'NHẬN HÀNG ›' : 'XEM / SỬA ›'}</a>` : ''}</div>`)
-        : html`<div class="card st-meta">Không có hàng kho tổng nào đang chuyển tới ${BR.code || ''}.</div>`}
-      ${G.can_recv && br ? html`<div class="toolbar"><a class="btn secondary gh-nohd" href="${qs(NHAN, { nhan: 'moi', cn: br })}">+ Nhận hàng chưa có phiếu xuất · ${BR.code}</a></div>` : ''}
-      ${nBu ? html`<a class="card gh-link" id="gh-bu-link" href="${qs('#/hang-hoa/giao-bu', { cn: br })}">🔁 Kho còn nợ ${nBu} món của ${BR.code} — nhận hàng giao bù ›</a>` : ''}
-      ${can('doi_soat') && nDs ? html`<a class="card gh-link" href="${qs(DS, { cn: br })}">✔ ${nDs} lần giao của ${BR.code} chờ đối soát ›</a>` : ''}</div>`,
-  };
+  // anh Tiến 30/11 "đưa sang rồi bỏ": danh sách Đối soát hàng + danh sách Nhận hàng cũ đã bỏ — app.js tự chuyển đường cũ sang trang Nhận hàng hoá
+  return { title: 'Nhận hàng hoá', html: html`<div class="card st-meta">Danh sách này đã chuyển sang <a href="${HH}">Nhận hàng hoá ›</a></div>` };
 }
 
 // ---------------------------------------------------------------- nhân viên: nhận 1 lần giao — 3 bước (bước 106, anh Tiến chốt 15/11/2026)
@@ -347,90 +317,6 @@ async function receivePage(id, params = {}, can = () => false) {
   }
 }
 
-// ---------------------------------------------------------------- Đối soát: danh sách (bước 106) — tất cả cơ sở, cũ nhất trước; Chờ đối soát · Chưa nhận · Đã xong
-async function listPage(params, can) {
-  const today = vnToday();
-  const tab = ['cho', 'dang', 'xong'].includes(params.tt) ? params.tt : 'cho';
-  // bước 167: lọc theo loại ngày + khoảng ngày (thay nút chuyển tháng). Loại không áp dụng thì ẩn: Chưa nhận chỉ có ngày giao.
-  // Anh Tiến chốt 20/11: tab Chờ đối soát LUÔN hiện tất cả (không lọc ngày, không có thanh lọc), cũ nhất lên trước theo ngày nhận.
-  const KOF = { cho: ['giao', 'nhan'], dang: ['giao'], xong: ['giao', 'nhan', 'ds'] };
-  const L = locRemember('ds', { params, kinds: KOF.xong, kindsShown: KOF[tab], today });
-  const Lof = (t) => ({ ...L, kind: KOF[t].includes(L.wantKind) ? L.wantKind : KOF[t][0] });
-  const G = await rpc('app_gh_inbox', { p_branch: null });
-  const cat = await catalog().catch(() => ({ activeBranches: [] }));
-  const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
-  const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
-  const q = (o) => qs(DS, { cn: br ?? '', tt: tab, ...locQuery(L), ...o });
-  // bước 174: khoảng ngày quá 400 ngày (mục có thanh lọc) → không lọc / không gọi máy chủ, hiện thanh lọc để chọn lại. Chờ đối soát không lọc ngày nên vẫn hiện bình thường.
-  if (L.tooLong && tab !== 'cho') return { title: 'Đối soát hàng', html: html`${GH_CSS}${LOC_CSS}<div class="gh-wrap gh-wide"><div class="page-head"><div><h1>Đối soát hàng kho tổng</h1></div></div>
-      <nav class="gh-tabs" aria-label="Lọc"><a href="${q({ tt: 'cho' })}">✔ Chờ đối soát</a><a class="${tab === 'dang' ? 'on' : ''}" href="${q({ tt: 'dang' })}">🚚 Chưa nhận</a><a class="${tab === 'xong' ? 'on' : ''}" href="${q({ tt: 'xong' })}">✓ Đã xong</a></nav>
-      ${locTooLong(L, KOF[tab], (o) => q(locQuery(o)))}</div>`,
-    mount() { wireLoc($('.gh-wrap'), L, (o) => q(locQuery(o))); } };
-  // tệp 210: phiếu gốc (đã đối soát xong) có hàng giao bù nhân viên vừa nhận, chờ quản lý xác nhận → hiện lại ở đầu Chờ đối soát
-  const buAll = can('doi_soat') ? ((await rpc('app_gh_bu_pending').catch(() => [])) || []) : [];
-  const buWait = buAll.filter((d) => br === null || d.branch_id === br);
-  const nBu = (id) => buAll.filter((d) => id === null || d.branch_id === id).length;
-  const bcard = (d) => html`<div class="card ql-card ql-bu"><div class="grow"><b class="ql-t">${d.branch_code} · ${d.doc_no || 'Chưa có phiếu xuất'}</b>
-      <span class="st-meta"> · nhận bù ${d.bu_at ? `${dmy(String(d.bu_at).slice(0, 10)).slice(0, 5)} ${String(d.bu_at).slice(11, 16)}` : ''}</span>
-      <div class="ql-p"><span class="pill info">🔁 Có hàng giao bù chờ xác nhận · ${d.bu_wait} món</span></div></div>
-      <span class="ql-r"><a class="btn sm" href="${qs(DS, { xem: d.id })}">XÁC NHẬN GIAO BÙ ›</a></span></div>`;
-  const open = (G.rows || []).filter((d) => br === null || d.branch_id === br);
-  const choAll = open.filter((d) => d.state !== 'dang_chuyen'); const dangAll = open.filter((d) => d.state === 'dang_chuyen');
-  const cho = sortLoc(choAll, 'nhan', true);   // Chờ đối soát: tất cả, cũ nhất lên trước
-  const dang = sortLoc(dangAll.filter((d) => inLoc(d, Lof('dang'))), 'giao');
-  let xong = [];
-  if (tab === 'xong') {
-    const Dm = await rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind });
-    xong = sortLoc((Dm.rows || []).filter((d) => d.recon_at && inLoc(d, L)), L.kind);
-  }
-  const hidden = tab === 'dang' ? dangAll.filter((d) => !dang.includes(d)) : [];
-  const cover = hidden.length ? coverRange(hidden, L) : null;
-  const nCho = (id) => (G.rows || []).filter((d) => (id === null || d.branch_id === id) && d.state !== 'dang_chuyen').length + nBu(id);
-  const days = (d) => (d.received_date ? Math.round((Date.parse(today) - Date.parse(d.received_date)) / 864e5) : 0);
-  const thumbs = (d) => html`<div class="ql-th">${(d.photos || []).slice(0, 3).map((p) => html`<img data-path="${p.path}" alt="">`)}</div>`;
-  const cnts = (d) => { const doc = !!d.doc_no; const L = d.lines || [];
-    const ex = doc ? L.filter((l) => l.qty_invoice == null && Number(l.qty_received ?? 0) > 0).length : 0;
-    const le = doc ? L.filter((l) => l.qty_invoice != null && Number(l.qty_received ?? 0) !== Number(l.qty_invoice)).length : 0;
-    return doc ? html`<span class="pill ok">${L.length - ex - le} khớp</span>${le ? html`<span class="pill warn">${le} lệch</span>` : ''}${ex ? html`<span class="pill off">${ex} ngoài phiếu</span>` : ''}`
-      : html`<span class="pill info">${L.length} món NV ghi · chưa có phiếu xuất</span>`; };
-  const docTag = (d) => (d.deliv_path ? html`<span class="pill ok">📄 có HĐ giao</span>` : d.bu_path ? html`<span class="pill ok">📄 có hoá đơn bù</span>`
-    : d.state === 'dang_chuyen' ? '' : html`<span class="pill off">📄 thiếu HĐ giao — chờ hoá đơn bù</span>`);
-  const card = (d) => html`<div class="card ql-card">${thumbs(d)}<div class="grow"><b class="ql-t">${d.branch_code} · ${d.doc_no || 'Chưa có phiếu xuất'}</b>
-      <span class="st-meta"> · nhận ${d.received_at ? `${dmy(String(d.received_at).slice(0, 10)).slice(0, 5)} ${String(d.received_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by}` : ''}</span>
-      <div class="ql-p">${cnts(d)}${docTag(d)}${d.n_unchecked < d.n_lines ? html`<span class="pill mute">đã soát ${d.n_lines - d.n_unchecked}/${d.n_lines}</span>` : ''}</div></div>
-      <span class="ql-r">${days(d) > 0 ? html`<span class="${days(d) >= 1 ? 'neg' : ''}">chờ ${days(d)} ngày</span>` : html`<span class="st-meta">hôm nay</span>`}
-        <a class="btn sm" href="${qs(DS, { [can('doi_soat') ? 'ds' : 'xem']: d.id })}">${can('doi_soat') ? 'ĐỐI SOÁT ›' : 'Xem ›'}</a></span></div>`;
-  const dcard = (d) => html`<div class="card ql-card"><div class="grow"><b class="ql-t">${d.branch_code} · ${d.doc_no || ''}</b><span class="st-meta"> · ${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)} ${dmy(String(d.ship_at).slice(0, 10)).slice(0, 5)}` : ''}</span>
-      <div class="ql-p">${d.work_date < today ? html`<span class="pill off">quá ngày giao ${dmy(d.work_date).slice(0, 5)} — chưa nhận</span>` : html`<span class="pill info">đang chuyển</span>`}</div></div>
-      ${G.can_recv ? html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: d.id })}">Nhận hàng ›</a>` : ''}</div>`;
-  const xcard = (d) => html`<div class="card ql-card ql-done"><div class="grow"><b class="ql-t">✓ ${d.branch_code} · ${d.doc_no || 'Chưa có phiếu xuất'}</b>
-      <span class="st-meta"> · xong ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}${d.recon_by ? ` · ${d.recon_by}` : ''}</span>
-      <div class="st-meta">${d.n_mismatch ? `${d.n_mismatch} món lệch đã sang Kiểm soát${d.n_fu_done ? ' · kế toán đã xử lý' : ' · kế toán chưa xử lý'}` : 'Nhận đủ, không lệch'}${d.split_to ? ' · hàng thừa đã tách phiếu' : ''}${d.split_from ? ` · tách từ hàng thừa của phiếu ${d.split_from_doc || ''}` : ''}</div></div>
-      <span class="ql-r"><a class="btn sm secondary" href="${qs(DS, { xem: d.id })}">Xem</a>${can('doi_soat') ? (d.n_fu_done ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã xử lý — kế toán Hoàn tác ở Kiểm soát trước">Mở lại</button>`
-        : html`<button type="button" class="btn sm secondary ql-reopen" data-id="${d.id}">Mở lại đối soát</button>`) : ''}</span></div>`;
-  const list = tab === 'cho' ? cho : tab === 'dang' ? dang : xong;
-  return {
-    title: 'Đối soát hàng',
-    html: html`${GH_CSS}${LOC_CSS}<div class="gh-wrap gh-wide"><div class="page-head"><div><h1>Đối soát hàng kho tổng</h1><div class="sub">Lần giao nhân viên đã nhận — món lệch xem trước, món khớp theo từng ảnh, rồi Xác nhận xong. Chờ đối soát: cũ nhất lên trước.</div></div></div>
-      <section class="card stack" style="gap:8px;padding:12px 14px"><nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${nCho(null) ? html` <span class="badge">${nCho(null)}</span>` : ''}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${nCho(b.id) ? html` <span class="badge">${nCho(b.id)}</span>` : ''}</a>`)}</nav>
-        <nav class="gh-tabs" aria-label="Lọc"><a class="${tab === 'cho' ? 'on' : ''}" href="${q({ tt: 'cho' })}">✔ Chờ đối soát <b>${cho.length + buWait.length}</b></a><a class="${tab === 'dang' ? 'on' : ''}" href="${q({ tt: 'dang' })}">🚚 Chưa nhận <b>${dang.length}</b></a><a class="${tab === 'xong' ? 'on' : ''}" href="${q({ tt: 'xong' })}">✓ Đã xong</a></nav>
-        ${tab === 'cho' ? html`<div class="st-meta" id="gh-all">Chờ đối soát luôn hiện <b>tất cả</b> lần giao chưa đối soát — cũ nhất lên trước.</div>` : locBar(L, KOF[tab], (o) => q(locQuery(o)))}</section>
-      ${hidden.length ? html`<div class="card loc-more" id="gh-hidden"><span>Còn <b>${hidden.length}</b> lần giao chưa nhận ngoài khoảng ngày đang lọc.</span>${cover ? html`<a class="btn sm secondary" href="${q(locQuery(cover))}">Hiện cả</a>` : ''}</div>` : ''}
-      ${tab === 'cho' ? buWait.map(bcard) : ''}
-      ${list.length ? list.map(tab === 'cho' ? card : tab === 'dang' ? dcard : xcard) : tab === 'cho' && buWait.length ? '' : html`<div class="card st-meta">${tab === 'cho' ? 'Không có lần giao nào chờ đối soát.' : tab === 'dang' ? `Không có phiếu xuất nào đang chuyển${hidden.length ? ' trong khoảng ngày này' : ''}.` : `Chưa có lần giao nào đối soát xong (${KINDS[L.kind].toLowerCase()} ${locLabel(L)}).`}</div>`}</div>`,
-    mount() {
-      signLinks($('.gh-wrap'));
-      wireLoc($('.gh-wrap'), L, (o) => q(locQuery(o)));
-      $$('.ql-reopen').forEach((b) => b.addEventListener('click', async () => {
-        if (!confirm('Mở lại đối soát lần giao này? Các món lệch đang chờ ở Kiểm soát sẽ gỡ ra cho tới khi xác nhận xong lại.')) return;
-        b.disabled = true;
-        try { await rpc('app_gh_recon_reopen', { p_id: Number(b.dataset.id) }); flash('Đã mở lại đối soát.'); location.hash = qs(DS, { ds: b.dataset.id }); }
-        catch (e) { b.disabled = false; showSaved(e.message, true); }
-      }));
-    },
-  };
-}
-
 // ---------------------------------------------------------------- Đối soát 1 lần giao (bước 106): ① món lệch + ngoài phiếu xem trước · ② món khớp theo ảnh · ③ Xác nhận xong
 async function reconPage(id, editable0, can) {
   let d = null;
@@ -452,6 +338,8 @@ async function reconPage(id, editable0, can) {
   let BU = [];
   const loadBu = async () => { BU = d.recon_at ? ((await rpc('app_gh_bu_of', { p_invoice: id }).catch(() => [])) || []) : []; };
   await loadBu();
+  // tệp 224: có món thừa trùng món kho đang nợ mà chưa ghi số giao bù → nhắc (số ghi ở trang lần nhận)
+  const CD = editable && !d.recon_at && d.doc_no ? (((await rpc('app_gh_bu_cands', { p_inv: id }).catch(() => [])) || []).filter((x) => (x.cands || []).length && !x.cands.some((c) => c.qty_here != null))) : [];
   const canHis = can('doi_soat') || can('ke_toan');   // tệp 209: khung Lịch sử phiếu — chỉ quản lý / kế toán
   return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap gh-wide" id="gh-ds"></div>${canHis ? html`<div class="gh-wrap gh-wide" style="margin-top:10px">${historyBox(id)}</div>` : ''}`, mount() { draw(); wireHistory(); } };
 
@@ -482,6 +370,7 @@ async function reconPage(id, editable0, can) {
           ${can('doi_soat') ? (d.n_fu_done ? html`<span class="st-meta">Kế toán đã xử lý — muốn mở lại thì kế toán Hoàn tác ở Kiểm soát trước.</span>` : html`<button type="button" class="btn sm secondary" id="gh-reopen">Mở lại đối soát</button>`) : ''}</div>` : ''}
       ${d.split_to ? html`<a class="card gh-link" id="gh-split-to" href="${qs(DS, { xem: d.split_to })}">📦 Hàng thừa của phiếu này đã tách thành phiếu nhận chưa có phiếu xuất${d.split_to_doc ? ` (kế toán đã ghép ${d.split_to_doc})` : ' — chờ kế toán ghép phiếu xuất của kho'} ›</a>` : ''}
       ${d.split_from ? html`<a class="card gh-link" id="gh-split-from" href="${qs(DS, { xem: d.split_from })}">📦 Phiếu này tách từ hàng thừa của phiếu ${d.split_from_doc || ''} — đã đối soát ở phiếu gốc ›</a>` : ''}
+      ${CD.length && !d.recon_at ? html`<div class="alert warn" style="margin:0" id="gh-bu-nhac"><b>${CD.map((x) => x.name).join(', ')}</b> thừa, trùng món kho đang nợ — có thể là hàng giao bù. Ghi số giao bù trước khi xác nhận xong. <a href="${qs(HH, { id: d.id })}">Ghi số giao bù ›</a></div>` : ''}
       ${d.state === 'dang_chuyen' ? html`<div class="alert warn" style="margin:0">Nhân viên chưa báo nhận hàng này.</div>` : ''}
       <nav class="gh-steps"><span class="${ok1 ? 'ok' : 'on'}">1. Món lệch &amp; ngoài phiếu (${S1.length})${ok1 ? ' ✓' : ''}</span><span class="${ok2 ? 'ok' : ok1 ? 'on' : ''}">2. Món khớp theo ảnh (${S2.length})${ok2 ? ' ✓' : ''}</span><span class="${d.recon_at ? 'ok' : ok1 && ok2 ? 'on' : ''}">3. Xác nhận xong${d.recon_at ? ' ✓' : ''}</span></nav>
       <section class="card ds-top"><div class="ds-doc"><b>📄 Hoá đơn giao</b>
@@ -592,9 +481,8 @@ async function reconPage(id, editable0, can) {
 
 export const GH_CSS = html`<style>
   .gh-wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; } .gh-wrap.gh-wide { max-width: 1000px; }
-  .gh-hero { background: #fde9b8; border: 2px solid #d99a3a; display: flex; flex-direction: column; gap: 6px; } .gh-hero-t { font-weight: 800; font-size: 16px; } .gh-hero2 { background: var(--card); border-color: var(--line); }
   .gh-link { display: block; text-decoration: none; font-weight: 700; color: var(--primary); }
-  .ql-bu { border-left: 4px solid #2563eb; } .bu-f { border-top: 1px solid var(--line); padding-top: 8px; } .bu-f:first-of-type { border-top: 0; padding-top: 0; }
+  .bu-f { border-top: 1px solid var(--line); padding-top: 8px; } .bu-f:first-of-type { border-top: 0; padding-top: 0; }
   .bu-it { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .bu-it .grow { min-width: 140px; } .bu-it .st-meta { display: block; }
   .gh-big { display: block; text-align: center; font-size: 16px; padding: 12px; width: 100%; } .gh-ok { background: #2f7a3e !important; border-color: #2f7a3e !important; color: #fff !important; }
   .gh-prog { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
@@ -629,9 +517,6 @@ export const GH_CSS = html`<style>
   .gh-cmp { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; } .gh-cmp .grow { min-width: 0; overflow-wrap: anywhere; } .gh-cmp b { white-space: nowrap; }
   .gh-warnbox { background: #fff7e6; border: 2px solid #e9b44c; border-radius: 12px; padding: 10px 12px; font-size: 14px; } .gh-okbox { background: var(--ok-bg); border: 2px solid #b7d8ab; border-radius: 12px; padding: 10px 12px; color: var(--ok-ink); }
   .gh-big { white-space: normal; } .gh-extra { border: 2px dashed var(--primary); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-  .ql-card { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .ql-card .grow { min-width: 0; flex: 1 1 260px; } .ql-t { font-size: 15px; } .ql-p { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
-  .ql-th { display: flex; gap: 4px; } .ql-th img { width: 52px; height: 40px; object-fit: cover; border-radius: 6px; background: var(--line-soft); }
-  .ql-r { display: flex; gap: 8px; align-items: center; margin-left: auto; font-size: 12.5px; } .ql-r .btn { width: auto; } .ql-r .neg { color: #b91c1c; font-weight: 700; } .ql-done { opacity: .9; }
   .ds-top { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; } .ds-doc { display: flex; flex-direction: column; gap: 6px; } .ds-doc .btn { width: auto; }
   .ds-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .ds-h { margin: 6px 0 0; font-size: 14px; text-transform: uppercase; letter-spacing: .03em; }
   .ds-lech { display: flex; gap: 10px; align-items: center; border: 2px solid #e9b44c; background: #fffaf0; border-radius: 12px; padding: 9px 10px; } .ds-lech.ex { border-color: #e3a3a3; background: #fff6f5; } .ds-lech.done { opacity: .75; }
@@ -644,6 +529,6 @@ export const GH_CSS = html`<style>
   .ds-sum { background: #1f2622; color: #eef3ef; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; } .st-meta2 { font-size: 13px; color: #c9d4cc; }
   .ds-sum .btn { align-self: flex-start; width: auto; } .ds-sum .btn[disabled] { background: #777 !important; border-color: #777 !important; opacity: .7; }
   .ds-lock { background: #fde2e2; color: #7f1d1d; border-radius: 9px; padding: 7px 10px; font-size: 13px; }
-  @media (max-width: 700px) { .ds-top, .ds-split { grid-template-columns: minmax(0, 1fr); } .ds-lech { flex-wrap: wrap; } .ds-act { flex-direction: row; } .ql-r { margin-left: 0; } }
+  @media (max-width: 700px) { .ds-top, .ds-split { grid-template-columns: minmax(0, 1fr); } .ds-lech { flex-wrap: wrap; } .ds-act { flex-direction: row; } }
   .gh-nr { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px; gap: 6px; } .gh-nrs { display: flex; flex-direction: column; gap: 6px; }
 </style>`;

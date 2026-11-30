@@ -33,8 +33,8 @@ export default async ({ sleep, out }) => {
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
 
     // ---- trang Nhận hàng dẫn sang Giao bù
-    await go('#/hang-hoa/nhan?cn=1', '.gh-wrap');
-    check(/Kho còn nợ 2 món/.test(txt($('#gh-bu-link'))), 'Trang Nhận hàng có dòng "Kho còn nợ 2 món … nhận hàng giao bù"');
+    await go('#/hang-hoa/nhan?cn=1', '#hh-list');   // 30/11: đường cũ tự sang trang Nhận hàng hoá
+    check(/Kho còn nợ 2 món/.test(txt($('#hh-bu-link, #hh-owed'))), 'Trang Nhận hàng có dòng "Kho còn nợ 2 món … nhận hàng giao bù"');
     // ---- tab Giao bù
     await go('#/hang-hoa/giao-bu?cn=1', '#gb-page');
     const owedTxt = txt($('#gb-owed'));
@@ -61,10 +61,10 @@ export default async ({ sleep, out }) => {
       check(!all('a').some((a) => /Xác nhận hàng giao bù/.test(txt(a))), 'Nhân viên không có lối sang xác nhận');
     } else {
       // ---- Đối soát: phiếu gốc hiện lại
-      await go('#/hang-hoa/doi-soat', '.gh-wrap');
-      const bc = all('.ql-bu').find((c) => /PXGB/.test(txt(c)));
-      check(!!bc && /Có hàng giao bù chờ xác nhận · 2 món/i.test(txt(bc)), 'Chờ đối soát: phiếu gốc có nhãn "Có hàng giao bù chờ xác nhận · 2 món"');
-      bc?.querySelector('a.btn')?.click(); await wait('#gh-bu', 80); await sleep(900);
+      await go('#/hang-hoa/doi-soat', '#hh-list');
+      const bc = all('.hh-card').find((c) => /PXGB/.test(txt(c)));
+      check(!!bc && /2 món giao bù .*chờ quản lý xác nhận/i.test(txt(bc)), 'Việc của tôi: phiếu gốc có dòng "2 món giao bù — chờ quản lý xác nhận"');
+      [...bc.querySelectorAll('.hh-act a')].find((a) => /XÁC NHẬN GIAO BÙ/i.test(txt(a)))?.click(); await wait('#gh-bu', 80); await sleep(900);
       check(!!$('#gh-bu') && all('#gh-bu .bu-it').length === 2, 'Phiếu gốc: khung Hàng giao bù có 2 lần nhận');
       check(!all('#gh-ds .gh-fix, #gh-ds .gh-one, #gh-ds .gh-un, #gh-ds .gh-all').length, 'Phần đối soát lần đầu không có nút sửa (không mở lại)');
       const fu = (name) => all('#gh-bu .bu-f').find((f) => txt(f).includes(name));

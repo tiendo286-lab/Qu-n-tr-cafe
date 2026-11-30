@@ -39,8 +39,8 @@ export default async ({ sleep, out }) => {
     check(/2 món/.test(t2) && /Cam thử/.test(t2) && /Món dư thử/.test(t2) && /Đã xác nhận đối soát xong/i.test(t2), 'Phiếu tách: 2 món (Cam 1, Món dư 2), đã đối soát sẵn');
     check(!all('#gh-ds .gh-fix, #gh-ds .gh-one, #gh-ds #gh-done').length, 'Phiếu tách: quản lý không phải soát lần hai');
     // ---- Đối soát: phiếu tách không nằm trong Chờ đối soát
-    await go('#/hang-hoa/doi-soat', '.gh-wrap');
-    check(!all('.ql-card').some((c) => /ĐỐI SOÁT ›/i.test(txt(c)) && /Chưa có phiếu xuất/i.test(txt(c))), 'Chờ đối soát: không có phiếu tách');
+    await go('#/hang-hoa/doi-soat', '#hh-list');
+    check(!all('.hh-card').some((c) => /ĐỐI SOÁT ›/i.test(txt(c)) && /Chưa có hoá đơn/i.test(txt(c))), 'Chờ đối soát: không có phiếu tách');
     // ---- Kiểm soát: không có "chờ hoá đơn bổ sung"
     await go('#/hang-hoa/kiem-soat?cn=1', '.ks-wrap');
     check(!all('.ks-row').some((x) => /Cam thử|Món dư thử/.test(txt(x))), 'Kiểm soát: hàng thừa không nằm ở "Chờ hoá đơn bổ sung"');
