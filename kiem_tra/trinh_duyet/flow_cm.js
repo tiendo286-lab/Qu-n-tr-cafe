@@ -51,6 +51,13 @@ export default async ({ sleep, out }) => {
     const t0 = $('[data-t]'); const keep = t0.value; setv(t0, ''); await next();
     ok(/Nhập giờ đến và giờ về/.test(err()) && stepNow() === 0, `3. thiếu giờ của một người → chặn, vẫn ở bước 1 (${err().slice(0, 70)})`);
     setv($('[data-t]'), keep || '06:45'); await sleep(200);
+    // 30/11: giờ về bằng / trước giờ đến thì chặn ngay ở phiếu (trước đây lọt, tới lúc duyệt mới bị máy chủ từ chối)
+    { const o = $('[data-t][data-k="time_out"]'), i = $('[data-t][data-k="time_in"]'), o0 = o.value;
+      setv(o, i.value); await next(); ok(/phải sau giờ đến/.test(err()) && stepNow() === 0, `3b. giờ về bằng giờ đến → chặn (${err().slice(0, 80)})`);
+      setv($('[data-t][data-k="time_out"]'), '00:30'); await next(); ok(/phải sau giờ đến/.test(err()) && /12:30/.test(err()) && stepNow() === 0, `3c. giờ trưa gõ nhầm thành 00:30 → chặn, câu báo nhắc 12:30 (${err().slice(0, 140)})`);
+      wide('3c. câu báo giờ ngược'); setv($('[data-t][data-k="time_out"]'), o0); await sleep(200); ok(!/phải sau giờ đến/.test(err()), '3d. sửa lại giờ đúng → câu báo tự mất');
+      const { loiGio } = await import('../js/chot_ca_moi.js'), g = (a, b, c) => !loiGio({ name: 'A', time_in: a, time_out: b }, c);
+      ok(!!loiGio && g('17:30', '23:00', 'Tối') && g('17:30', '00:30', 'Tối') && g('17:30', '02:00', 'Tối') && !g('17:30', '02:01', 'Tối') && !g('17:30', '17:30', 'Tối') && !g('00:30', '00:30', 'Tối') && !g('06:45', '00:30', 'Sáng') && !g('12:30', '05:00', 'Chiều') && g('06:45', '18:00', 'Chiều') && g('6:45', '12:30', 'Sáng') && g('6:45', '12:30:00', 'Sáng') && g('', '12:30', 'Sáng'), '3e. ca Tối về sau nửa đêm tới 02:00 vẫn được; ca Sáng, Chiều thì không'); }
     wide('3. bước Nhân viên');
     await next();
     // ---- bước 2 Bàn giao
