@@ -186,6 +186,38 @@ export default async ({ sleep, out }) => {
       await go('#/hang-hoa?id=' + cu.id, '#hh-lech'); check(/Dứa cũ/.test(txt($('#hh-lech'))), 'Mở được lần nhận cũ hơn 3 tháng');
       await go('#/hang-hoa/doi-soat?xem=' + cu.id, '#gh-ds .page-head'); check(/PXCU/.test(txt($('#gh-ds .page-head'))), 'Xem đối soát theo ảnh của lần nhận cũ hơn 3 tháng');
       await go('#/hang-hoa?cn=1&tab=bc&nhanh=hom_nay&loai=giao', '.hh-rows'); check(!/PXCU/.test(txt($('.hh-wrap'))), 'Tổng báo cáo không đổi');
+      // anh Tiến 01/12 "làm": phiếu con hàng thừa ghép hoá đơn mà lệch số → món lệch phải hiện ở lần nhận gốc + Còn hàng lệch + trang một lần nhận
+      Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
+      const pT = await mkP('PXT', 'Vải thử', 'VA', 5, 7, true); for (const l of DATA.delivery_lines.filter((x) => x.invoice_id === pT)) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
+      await rpc('app_gh_recon_done', { p_id: pT }); const kT = DATA.delivery_invoices.find((x) => x.split_from === pT);
+      await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXT2', ship_at: day + ' 10:00', total: 120000, merge_id: kT.id, lines: [{ code: 'VA', name: 'Vải thử', unit: 'Kg', qty: 3, price: 40000, amount: 120000 }] } });
+      for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
+      const fT = DATA.delivery_followups.find((f) => f.invoice_id === kT.id && f.status === 'cho'); check(fT?.kind === 'bu' && Number(fT.qty) === 1, 'Dựng: thừa 2, hoá đơn ghép ghi 3 → kho nợ 1 trên phiếu con');
+      await go('#/hang-hoa?cn=1&nhanh=7_ngay&loai=giao&xem=lech', '#hh-list');
+      check(!!cd('PXT') && /Vải thử 1 Kg — kho chưa giao bù/.test(txt(cd('PXT'))) && !cd('PXT2'), `Còn hàng lệch: món lệch của phiếu con hiện ở lần nhận gốc (${txt(cd('PXT')).slice(0, 260)})`);
+      check(/còn hàng lệch|chờ kế toán/i.test(txt(cd('PXT'))) && !cd('PXT').querySelector('.hh-h .pill.ok'), 'Lần nhận gốc không được ghi Xong');
+      await go('#/hang-hoa?id=' + pT, '#hh-lech'); check(/Vải thử 1 Kg — kho chưa giao bù/.test(txt($('#hh-lech'))) && all('#hh-head a.btn').some((a) => /Nhận hàng giao bù/i.test(txt(a))), `Trang một lần nhận: có món lệch của phiếu con + nút Nhận hàng giao bù (${txt($('#hh-lech')).slice(0, 200)})`);
+      if (me.perms.doi_soat) {
+        DATA.delivery_bu_items.push({ id: 9911, followup_id: fT.id, invoice_id: kT.id, branch_id: 1, qty: 1, received_at: day + ' 08:00:00', checked_at: null });
+        await go('#/hang-hoa?cn=1&nhanh=7_ngay&loai=giao&xem=toi', '#hh-list');
+        const b = [...(cd('PXT')?.querySelectorAll('.hh-act a') || [])].find((a) => /XÁC NHẬN GIAO BÙ/i.test(txt(a)));
+        check(b?.getAttribute('href') === '#/hang-hoa/doi-soat?xem=' + kT.id, `Giao bù của phiếu con: nút xác nhận mở đúng phiếu con (${b?.getAttribute('href')})`);
+        await go('#/hang-hoa?id=' + pT, '#hh-head'); check(all('#hh-head a.btn').some((a) => /Xác nhận hàng giao bù/i.test(txt(a)) && a.getAttribute('href').endsWith('xem=' + kT.id)), 'Trang một lần nhận: nút xác nhận giao bù mở đúng phiếu con');
+      }
+      // điện thoại: khung lọc gọn
+      await go('#/hang-hoa?cn=all&nhanh=7_ngay&loai=giao', '#hh-list');
+      if (window.innerWidth <= 400) {
+        const box = $('#hh-locq'); const rowsOf = (sel) => new Set(all(sel).map((a) => Math.round(a.getBoundingClientRect().top / 8))).size;
+        const tran = all('#hh-locq a, #hh-loc-nut, .hh-tabs a').filter((a) => { const g = document.createRange(); g.selectNodeContents(a); const t = [...g.getClientRects()].filter((x) => x.width); const b0 = a.getBoundingClientRect(); const bd = a.querySelector('.badge'); return !bd && t.some((x) => x.right > b0.right - 1 || x.left < b0.left + 1); });
+        check(!tran.length, `Điện thoại: chữ nằm gọn trong nút (${tran.map(txt).join(', ')})`);
+        check(box.offsetHeight <= 230, `Điện thoại: khung lọc gọn (cao ${box.offsetHeight}px)`);
+        check(rowsOf('.hh-tabs a') === 1 && rowsOf('.hh-wrap .branch-tabs a') === 1, `Điện thoại: thẻ trang và cơ sở mỗi loại một dòng (${rowsOf('.hh-tabs a')}, ${rowsOf('.hh-wrap .branch-tabs a')})`);
+        check(!$('[data-loc]').offsetParent && /Ngày giao/.test(txt($('#hh-loc-nut'))) && /7 ngày/.test(txt($('#hh-loc-nut'))), `Điện thoại: bộ lọc ngày thu lại, ghi đang lọc gì (${txt($('#hh-loc-nut'))})`);
+        $('#hh-loc-nut').click(); await sleep(200); check(!!$('[data-loc]').offsetParent, 'Bấm thì mở bộ lọc ngày');
+        all('.loc-p').find((a) => a.dataset.nhanh === 'thang_nay').click(); await sleep(400); await wait('#hh-list'); await sleep(1200); check(/Tháng này/.test(txt($('#hh-loc-nut'))) && !!$('[data-loc]').offsetParent, `Chọn khoảng ngày: nút ghi theo, bộ lọc vẫn mở (${txt($('#hh-loc-nut'))})`);
+        $('#hh-loc-nut').click(); await sleep(200); check(!$('[data-loc]').offsetParent, 'Bấm lại thì thu gọn');
+      } else check(!!$('[data-loc]').offsetParent && !$('#hh-loc-nut').offsetParent, 'Máy tính: bộ lọc ngày luôn hiện, không có nút thu gọn');
+      check(noOverflow(), 'Khung lọc gọn không tràn ngang');
     } else {
       await go('#/lich', '.main'); await sleep(800);
       const bn = $('.gh-banner'); check(!bn || bn.getAttribute('href') === '#/hang-hoa', `Thẻ nhắc có hàng tới → trang mới (${bn ? bn.getAttribute('href') : 'chưa hiện'})`);
@@ -199,6 +231,7 @@ export default async ({ sleep, out }) => {
       check(/Kho còn nợ 1 món/i.test(txt($('#hh-owed'))) && /Cam thử/i.test(txt($('#hh-owed'))), 'Nhân viên thấy Kho còn nợ (Cam thử)');
       check(!/Đơn giá|Tổng hoá đơn|≈/.test(pg) && !$('.hh-tabs'), 'Nhân viên không thấy giá, không có thẻ Tổng báo cáo');
       check(noOverflow(), 'Trang nhân viên không tràn ngang');
+      const bn2 = $('a.gh-nohd'); check(!!bn2 && bn2.offsetHeight <= 50 && bn2.scrollWidth <= bn2.clientWidth + 1 && bn2.getClientRects().length === 1 && Math.round(bn2.scrollHeight) <= 50 && (() => { const g = document.createRange(); g.selectNodeContents(bn2); return new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size === 1; })(), `Nút Nhận hàng không có hoá đơn gọn một dòng (cao ${bn2?.offsetHeight})`);
       // bộ lọc của trang nhân viên (anh Tiến 30/11): tình trạng · hoá đơn · ngày · tìm — dựng thêm 1 chuyến của hôm qua + 1 lần nhận không hoá đơn
       const dm = (x) => x.split('-').reverse().join('/');
       const y = new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10);
