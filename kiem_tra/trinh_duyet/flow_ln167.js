@@ -68,11 +68,11 @@ export default async ({ sleep, out }) => {
     res.push('Phiếu xuất: lọc theo loại ngày, ẩn loại không áp dụng');
     wide();
     // ---- Kiểm soát: lọc chỉ danh sách; tiền tháng không đổi
-    await go('#/hang-hoa/kiem-soat?cn=1&loai=giao&nhanh=thang_nay', '[data-loc]');
+    await go('#/hang-hoa/kiem-soat?cn=1&loai=giao&tu=' + add(day, -10) + '&den=' + day, '[data-loc]');   // 01/12: không dùng Tháng này (5 ngày đầu tháng E nằm ở tháng trước)
     if ($('.ks-mon')) throw new Error('Kiểm soát: vẫn còn nút chuyển tháng');
     const money1 = $('.ks-money')?.textContent || '';
     const hasItem = () => $$('.ks-row').some((r) => r.textContent.includes('Món LN thiếu'));
-    if (!hasItem()) throw new Error('Kiểm soát (Ngày giao tháng này): thiếu món chờ giao bù của E');
+    if (!hasItem()) throw new Error('Kiểm soát (Ngày giao 10 ngày): thiếu món chờ giao bù của E');
     await go('#/hang-hoa/kiem-soat?cn=1&loai=giao&nhanh=hom_nay', '[data-loc]');
     if (hasItem()) throw new Error('Kiểm soát (Ngày giao hôm nay): không được có món của E (giao 5 ngày trước)');
     if (!$('#ks-hidden')) throw new Error('Kiểm soát: thiếu dòng báo mục chờ ngoài khoảng ngày');
