@@ -35,7 +35,7 @@ export async function render({ params }) {
           ${fine ? html`<div class="card"><div class="st-meta">Tiền phạt</div><strong style="color:#b91c1c">${fine.toLocaleString('vi-VN')}đ</strong></div>` : ''}</div>
         ${D.covers.length ? html`<strong>Nghỉ & làm thay (Chủ đã duyệt)</strong>${D.covers.map((c) => html`<div class="cg-c ${c.me_absent ? 'minus' : ''}" data-id="${c.id}">
             <div><strong>${dmy(c.date)} · ca ${c.shift} ${c.branch}</strong></div>
-            <div>${c.me_absent ? html`Bạn nghỉ · ${c.reason_label}${c.helper ? ` · người làm thay: ${c.helper}` : ''}` : html`Bạn ${c.absent ? `làm thay ${c.absent}` : 'làm thêm (quản lý không xếp đủ lịch)'} · ${h2(c.hours)} giờ`}</div>
+            <div>${c.me_absent ? html`Bạn nghỉ · ${c.reason_label}${c.helper ? ` · người làm thay: ${c.helper}` : ''}` : html`Bạn ${c.absent ? `làm thay ${c.absent}` : 'làm hộ do quản lý yêu cầu'} · ${h2(c.hours)} giờ`}</div>
             <div>${c.me_absent ? (Number(c.fine) ? html`<strong style="color:#b91c1c">Bỏ ca — bị phạt ${Number(c.fine).toLocaleString('vi-VN')}đ</strong>` : Number(c.deduct_hours) ? html`<strong style="color:#b91c1c">Bị trừ ${h2(c.deduct_hours)} giờ</strong>` : 'Không bị trừ') : c.x2 ? html`<strong style="color:#15803d">Được x2 lương (+${h2(c.hours)} giờ)</strong>` : 'Lương thường'}</div>
             ${myKN(c) ? html`<div class="st-meta">Bạn đã khiếu nại: ${myKN(c)}</div>` : ''}
             ${c.resolved_at ? html`<div class="st-meta">Đã được xem ${dt(c.resolved_at)}${c.resolve_note ? ' · ' + c.resolve_note : ''}</div>` : ''}

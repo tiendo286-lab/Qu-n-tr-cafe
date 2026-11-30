@@ -189,6 +189,8 @@ export async function render({ params, embed }) {
     const extraOf = (hid) => (valid ? C.rows.find((x) => x.absent_id === null && x.helper_id === hid) : null);
     const moreOf = (id) => (valid ? C.rows.filter((x) => x.absent_id === id).slice(1) : []);   // người thay thứ hai trở đi
     const used = new Set(valid ? C.rows.filter((x) => x.absent_id !== null && x.helper_id).map((x) => String(x.helper_id)) : []);
+    // tệp 232: người TRONG LỊCH đang được x2 mà không gắn người nghỉ nào (người làm hộ cũ của người đã đổi cơ sở) → vẽ ô để Lưu / Duyệt không làm mất dòng
+    const giuX2 = valid ? C.rows.filter((x) => x.absent_id === null && x.helper_id && x.x2 && !helpers.some((h) => h.employee_id === x.helper_id) && !(C.moved || []).map(Number).includes(x.helper_id)).map((x) => workers.find((w) => w.employee_id === x.helper_id)).filter(Boolean) : [];
     // 27/11 (cách 2): ca có từ 2 người trở lên → mỗi người một nút Lưu riêng (chỉ ở thẻ Chờ phân loại)
     // 27/11 (anh Tiến): ca đúng 1 người nghỉ + 1 người hỗ trợ, chưa lưu gì → ghép sẵn người hỗ trợ làm người thay,
     // cả ca chỉ còn một khung, một nút Lưu ca này (không phải làm 2 lần cho người nghỉ và người được nhờ).
@@ -220,12 +222,14 @@ export async function render({ params, embed }) {
       ${helpers.filter((h) => !used.has(String(h.employee_id))).map((h) => { const x = extraOf(h.employee_id) || {};
         return html`${hd(h.employee_id, true)}<div class="cv-e" data-helper="${h.employee_id}"><div class="cv-grid"><strong>${h.code} – ${h.name}</strong> <span class="pill warn">Hỗ trợ</span> · ${hrs(h.hours)} giờ
           <label class="cv-x2"><input type="checkbox" class="check cv-x" ${x.x2 ? 'checked' : ''}> x2</label></div>
-          <div class="st-meta">Không làm thay ai → tính là Quản lý không xếp đủ lịch (không ai bị trừ). Chọn người này làm người thay ở trên thì dòng này tự bỏ.</div>${p1(!!x.reason)}</div>`; })}
+          <div class="st-meta">Không làm thay ai → tính là Làm hộ do quản lý yêu cầu (không ai bị trừ). Chọn người này làm người thay ở trên thì dòng này tự bỏ.</div>${p1(!!x.reason)}</div>`; })}
+      ${giuX2.filter((h) => !used.has(String(h.employee_id))).map((h) => html`<div class="cv-e" data-helper="${h.employee_id}" data-lich><div class="st-meta"><b>${h.code} – ${h.name}</b> · ${hrs(h.hours)} giờ, trong lịch, đang được x2 làm hộ do quản lý yêu cầu. Bỏ tích thì không còn x2.</div>
+          <label class="cv-x2"><input type="checkbox" class="check cv-x" checked> x2</label></div>`)}
       ${helpers.filter((h) => used.has(String(h.employee_id))).map((h) => hd(h.employee_id, false))}${board && r._ctx ? r._ctx.post : ''}
       ${absents.length > 1 ? html`<div class="st-meta">Ca có ${absents.length} người nghỉ — chọn tay người làm thay cho từng người.</div>` : ''}`;
   };
   const readOnly = (r) => html`${r.C.rows.map((x) => html`<div>
-      ${x.absent ? html`<strong>${x.absent}</strong> nghỉ · ${x.reason_label}` : html`<strong>${x.helper}</strong> làm thêm · ${x.reason_label}`}
+      ${x.absent ? html`<strong>${x.absent}</strong> nghỉ · ${x.reason_label}` : html`<strong>${x.helper}</strong> · ${x.reason_label}`}
       ${x.absent && x.helper ? html`<div>Người làm thay: <strong>${x.helper}</strong>${x.outsider ? ' (người ngoài quán)' : ''} · ${hrs(x.hours)} giờ</div>` : ''}
       <div>${x.helper ? html`Đãi ngộ: <strong>${x.x2 ? 'x2 lương' : 'lương thường'}</strong>` : ''}${Number(x.deduct_hours) > 0 ? html` · <span class="x2p-err">${x.absent} bị trừ ${hrs(x.deduct_hours)} giờ</span>` : ''}</div>
       ${x.complaint_absent ? html`<div class="st-meta">Khiếu nại của người nghỉ: ${x.complaint_absent}</div>` : ''}
@@ -254,7 +258,10 @@ export async function render({ params, embed }) {
   const LY_NGAN = { tu_tim: 'tự tìm người thay', nho_ql: 'nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'bỏ ca', doi_ca: 'đổi ca' }, tenKo = (t) => String(t || '').split(' – ').slice(1).join(' – ') || String(t || '');
   const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
     if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper); return ` · ${L[0].reason_label}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
-    const x = R.find((y) => y.helper_id === eid && y.absent_id); return x ? `${x.x2 ? 'x2 · ' : ''}nhận ca từ ${tenKo(x.absent)} (${LY_NGAN[x.reason] || x.reason_label})` : null; };
+    const x = R.find((y) => y.helper_id === eid && y.absent_id); if (x) return `${x.x2 ? 'x2 · ' : ''}nhận ca từ ${tenKo(x.absent)} (${LY_NGAN[x.reason] || x.reason_label})`;
+    const z = R.find((y) => y.helper_id === eid && !y.absent_id), cu = z ? thayCu(rid, eid) : null; return z ? `${z.x2 ? 'x2 · ' : ''}${cu ? `làm hộ · trước nhận ca từ ${cu.a_name}` : 'làm hộ do quản lý yêu cầu'}` : null; };
+  // tệp 232: người này từng nhận ca của người đã đổi sang quán khác (lần đổi sau cùng)
+  const thayCu = (rid, eid) => Object.values(dlBy).flat().filter((x) => x.a_from_report === rid && (x.thay_cu || []).map(Number).includes(eid)).sort((a, b) => b.id - a.id)[0] || null;
   const dbOf = (rid, d) => tinhDB((buoiBy[d]?.db || []).find((x) => x.report_id === rid));
   const nhanOf = (rid, eid, d) => (buoiBy[d]?.nhan || []).find((x) => x.report_id === rid && x.employee_id === eid);
   const cuoiOf = (n) => n.lan[n.lan.length - 1];
@@ -262,8 +269,8 @@ export async function render({ params, embed }) {
   const nhanCt0 = (n) => (!n ? '' : n.k === 'ngoai' ? html`<div class="x2p-nct t" hidden><div><b>Không có trong lịch tuần</b>, ghi từ phiếu chốt ca: ${n.to}.</div>${n.note ? html`<div>Ghi chú: ${n.note}</div>` : ''}<div class="st-meta">${n.by || ''}${n.at ? ` · ${dt(n.at)}` : ''}</div></div>`
     : html`<div class="x2p-nct" hidden><div><b>Lúc chốt ca:</b> ${n.from}</div><div><b>Hiện tại:</b> ${n.to}</div>${n.lan.length ? n.lan.map((l) => html`<div class="st-meta">${l.by || ''} · ${dt(l.at)}: ${l.from} → ${l.to}${l.why ? ` · lý do: ${l.why}` : ''}</div>`) : html`<div class="st-meta">Không thấy lần sửa trong nhật ký của ca.</div>`}</div>`);
   // tệp 231: người vừa được đổi lịch giữa hai cơ sở → nhãn tím "<vai> SỬA LỊCH" (thay nhãn NGOÀI LỊCH / THÊM / BỎ), bấm thấy trước → sau
-  const dlOf = (rid, eid) => { for (const L of Object.values(dlBy)) for (const x of L) { if (rid !== x.a_from_report && rid !== x.c_from_report) continue;
-    if (x.a_emp === eid) return { ...x, tu: x.branch_a, ve: x.branch_c }; if (x.c_emp === eid) return { ...x, tu: x.branch_c, ve: x.branch_a }; } return null; };
+  const dlOf = (rid, eid) => { for (const x of Object.values(dlBy).flat().sort((a, b) => b.id - a.id)) { if (rid !== x.a_from_report && rid !== x.c_from_report) continue;
+    if (x.a_emp === eid) return { ...x, tu: x.branch_a, ve: x.branch_c }; if (x.c_emp && x.c_emp === eid) return { ...x, tu: x.branch_c, ve: x.branch_a }; } return null; };
   const nhanBtn = (n) => { if (!n) return ''; const dl = dlOf(n.report_id, n.employee_id); return dl ? html`<button type="button" class="x2p-nhan" data-nhan>${dl.vai} SỬA LỊCH</button>` : nhanBtn0(n); };
   const nhanCt = (n) => { if (!n) return ''; const dl = dlOf(n.report_id, n.employee_id); return dl ? html`<div class="x2p-nct" hidden><div><b>Trước:</b> có lịch ở ${dl.tu}</div><div><b>Sau:</b> lịch đổi về ${dl.ve}</div><div class="st-meta">${dl.by || ''}${dl.at ? ` · ${dt(dl.at)}` : ''}${dl.reason ? ` · lý do: ${dl.reason}` : ''}</div></div>` : nhanCt0(n); };
   const dlVe = (n) => { const dl = dlOf(n.report_id, n.employee_id); return dl ? html`<span class="st-meta">Lịch đã đổi về ${dl.ve}</span>` : ''; };
@@ -360,7 +367,8 @@ export async function render({ params, embed }) {
       const nh = p.rid ? nhanOf(p.rid, p.id, date) : null, ncl = nh ? (nh.k === 'ngoai' ? 'nl' : 'ql') : '';
       const doHtml = html`${nhanCt(nh)}${ba ? html`<span class="st-meta">⚠ làm 3 ca trong ngày</span>` : ''}${loi.map((g) => html`<span class="x2p-do">Giờ sai: ${g.text}</span>`)}`;
       const edBtn = canClassify && p.rid ? html`<button type="button" class="x2p-ed" data-st="${p.rid}:${p.id}" data-d="${date}">Sửa</button>` : '', nbtn = nhanBtn(nh);
-      const hai = p.k !== 'x' && !mv ? haiQuan(p, bid, date, shift) : '';
+      const tc = nc && p.k !== 'x' && / trước nhận ca từ /.test(nc) ? thayCu(p.rid, p.id) : null;
+      const hai = p.k !== 'x' && !mv ? (tc ? html`<div class="x2p-gy2" data-tc>💡 ${tc.a_name} đã chuyển sang ${tc.branch_c}. ${p.label.split(' – ').slice(1).join(' – ')} làm hộ người khác ở đây thì bấm Sửa để chọn lại.</div>` : haiQuan(p, bid, date, shift)) : '';
       if (mv) return html`<div class="x2p-pp ${p.k} g c-mv ${ncl}" data-emp="${p.id}" data-mv="${mv.dir}"><span class="x2p-ic">⇄</span><span>${p.label}</span>
         <span class="st-meta">${mv.dir === 'ra' ? `đổi cơ sở → sang ${mv.other}` : `đổi cơ sở ← từ ${mv.other} · ${hrs(p.hours)} giờ`}${why}</span>${nbtn}${edBtn}${doHtml}</div>`;
       const cl = p.k === 'x' ? 'c-nghi' : p.k === 'p' && !green ? 'c-xl' : p.x2 ? 'c-x2' : 'c-lam';   // 30/11: màu theo người
@@ -467,7 +475,7 @@ export async function render({ params, embed }) {
         return $$('.cv-hr', b).map((h) => ({ h, v: h.querySelector('.cv-helper').value })).filter((z, k) => k === 0 || z.v).map(({ h, v: hv }) => (
           { absent_id: Number(b.dataset.absent), reason: b.querySelector('.cv-reason').value, helper_id: hv && hv !== 'ngoai' ? Number(hv) : null,
             helper_name: hv === 'ngoai' ? h.querySelector('.cv-on').value.trim() : null, hours: hv ? h.querySelector('.cv-h').value : null, x2: hv ? h.querySelector('.cv-x').checked : false })); };
-      const items = (el) => [...$$('.cv-a', el), ...$$('.cv-e', el).filter((e) => !e.hidden)].flatMap(itemOf);
+      const items = (el) => [...$$('.cv-a', el), ...$$('.cv-e', el).filter((e) => !e.hidden && !('lich' in e.dataset && !e.querySelector('.cv-x').checked))].flatMap(itemOf);
       // Thiếu gì thì báo ngay dòng đó (máy chủ vẫn kiểm lại).
       const problemOf = (b) => {
         if (b.classList.contains('cv-e')) return '';
@@ -658,7 +666,7 @@ export async function render({ params, embed }) {
         if (R.recon_status === 'hoan_thanh') { if (!isOwner) { flashNow('Ca này đã Hoàn thành đối soát — vào trang của ca bấm Mở lại rồi mới sửa nhân sự.', 'error'); return null; }
           R.direct = true; }   // 30/11: Chủ / Quản lý tổng sửa thẳng
         return R; };
-      const khung = taoKhung({ list, stOpen, flashNow, isOwner, bname, mvOf, hrs, dbx: (rid, d) => (buoiBy[d]?.db || []).find((x) => x.report_id === rid), roster: (d) => rosterBy[d] || [], xong: async (ids, date) => { stale.add(date); for (const id of ids) await refreshCa(id, date, true); await drawBoard(); } });
+      const khung = taoKhung({ list, stOpen, flashNow, isOwner, bname, mvOf, hrs, dbx: (rid, d) => (buoiBy[d]?.db || []).find((x) => x.report_id === rid), roster: (d) => rosterBy[d] || [], moSua: (rid, eid, d, opt) => { const b = list.querySelector(`[data-st="${rid}:${eid}"]`); if (b) khung.sua(rid, eid, d, b, opt); }, xong: async (ids, date) => { stale.add(date); for (const id of ids) await refreshCa(id, date, true); await drawBoard(); } });
       // Sau khi sửa nhân sự: đọc lại danh sách chờ + chi tiết ca đó + lịch của ngày, rồi vẽ lại bảng (không tải lại cả trang).
       async function refreshCa(id, date, im = false) {
         const [td, C] = await Promise.all([rpc('app_cv_todo').catch(() => null), rpc('app_cv_get', { p_id: id }).catch((e) => ({ error: e.message }))]);

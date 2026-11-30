@@ -51,16 +51,17 @@ export default async ({ sleep, out }) => {
     // ---- khung Sửa: nhánh Nghỉ, nhờ người làm thay
     await buoi('Sáng');
     await sua(0, 0); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`);
-    { const o = $$('[data-k="voi"] option', K()).find((x) => x.value === String(E[1].id)); ok(o && /đang làm ở/.test(o.textContent) && !$('[data-o]', K()), '1. ô "đổi với ai" có người quán kia đang làm ở đây; chưa chọn thì chưa hỏi đi làm hay nghỉ'); }
-    await dien('voi', E[1].id); ok($$('[data-o]', K()).map(txt).join('|') === '✓ Có đi làm|✗ Nghỉ, nhờ người làm thay', '2. chọn người đổi lịch → hai nút Có đi làm / Nghỉ, nhờ người làm thay');
-    await dien('why', ''); await bam('[data-luu=""]', 300); ok(/đi làm hay nghỉ/.test(err()) && !LOG('app_cv_doi_lich').length && !LOG('app_ca_recon_save').length, '3. chưa chọn đi làm hay nghỉ → chặn, chưa lưu gì');
+    { const o = $$('[data-k="voi"] option', K()).find((x) => x.value === String(E[1].id)); ok(o && /đang làm ở/.test(o.textContent) && $('[data-o="nghi"]', K()).getAttribute('aria-pressed') === 'true', '1. ô "đổi với ai" có người quán kia đang làm ở đây; người đang nghỉ chọn sẵn Vẫn nghỉ (tệp 232)'); }
+    ok(!$('[data-ly].on', K()), '1b. chưa chọn người đổi lịch: chưa có lý do thì không chọn sẵn lý do');
+    await dien('voi', E[1].id); await sleep(400); ok($$('[data-o]', K()).map(txt).join('|') === '✓ Có đi làm|✗ Vẫn nghỉ', '2. hai nút Có đi làm / Vẫn nghỉ');
+    await dien('why', ''); await bam('[data-luu=""]', 300); ok(/Ghi lý do sửa/.test(err()) && !LOG('app_cv_doi_lich').length && !LOG('app_cv_doi_co_so').length && !LOG('app_ca_recon_save').length, '3. thiếu lý do sửa → chặn, chưa lưu gì');
     await bam('[data-o="nghi"]');
     ok($$('[data-ly]', K()).length === 4 && $('[data-ly="tu_tim"]', K()).matches('.on'), '4. bốn lý do, mặc định Tự tìm người thay');
     { const s = $('[data-k="dh"]', K()), os = $$('option', s); ok(s.value === String(E[3].id) && os[0].value === String(E[3].id) && os.some((x) => x.value === String(E[4].id)) && os.some((x) => x.value === '') && !os.some((x) => x.value === String(E[1].id)), '5. người thay: người đang làm ở quán kia, người ngoài lịch đứng đầu và chọn sẵn'); }
     ok($('[data-k="dx2"]', K()) && !$('[data-k="dx2"]', K()).checked && $('[data-k="why"]', K()).value === 'Quản lý sửa lịch', '6. có ô x2 (chưa tích), lý do sửa điền sẵn "Quản lý sửa lịch"');
-    { const t = txt($('.dbs-kq', K())); ok([0, 1, 3].every((i) => t.includes(E[i].name)) && /Không trừ/.test(t) && /không x2/.test(t), `7. khung kết quả đủ ba người (${t.slice(0, 90)})`); }
-    await bam('[data-ly="bo_ca"]'); ok($('[data-k="dh"]', K()) && $('[data-k="dx2"]', K()) && /Phạt 200\.000/.test(txt($('.dbs-kq', K()))), '8. Bỏ ca: vẫn chọn được người nhận ca và x2');
-    await bam('[data-ly="nho_ql"]'); ok(/Trừ 5,75 giờ/.test(txt($('.dbs-kq', K()))), '9. Nhờ QL tìm: nói rõ trừ cả ca'); await bam('[data-ly="tu_tim"]');
+    { const t = txt($('[data-kq]', K())); ok([0, 1, 3].every((i) => t.includes(E[i].name)) && /Không trừ/.test(t) && /không x2/.test(t), `7. khung kết quả đủ ba người (${t.slice(0, 90)})`); }
+    await bam('[data-ly="bo_ca"]'); ok($('[data-k="dh"]', K()) && $('[data-k="dx2"]', K()) && /Phạt 200\.000/.test(txt($('[data-kq]', K()))), '8. Bỏ ca: vẫn chọn được người nhận ca và x2');
+    await bam('[data-ly="nho_ql"]'); ok(/Trừ 5,75 giờ/.test(txt($('[data-kq]', K()))), '9. Nhờ QL tìm: nói rõ trừ cả ca'); await bam('[data-ly="tu_tim"]');
     ok(!/sau khi lưu/.test(txt(K())), `9b. định biên: C đã làm ở đây, A vốn nghỉ → số người không đổi (${(txt(K()).match(/Định biên[^L]*/) || [''])[0].slice(0, 80)})`);
     tran('10. khung');
     await dien('why', ''); await bam('[data-luu=""]', 300); ok(/Ghi lý do sửa/.test(err()) && !LOG('app_cv_doi_lich').length, '11. thiếu lý do sửa → báo đỏ, không gọi máy chủ');

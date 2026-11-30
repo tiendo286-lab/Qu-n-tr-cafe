@@ -43,6 +43,8 @@ select public.app__va_ham('public.app__cv_write(bigint, jsonb, boolean)', 'app__
   $q$coalesce(public.app__cv_tru_cu(p_id, ab), public.app__ca_gio_lich(p_id, ab), hrs)$q$);
 select public.app__va_ham('public.app_cv_approve(bigint, jsonb, text)', 'Làm hộ do quản lý yêu cầu',
   $q$'Làm thêm (quản lý không xếp đủ lịch)'$q$, $q$'Làm hộ do quản lý yêu cầu'$q$);
+select public.app__va_ham('public.app__cv_write(bigint, jsonb, boolean)', 'lý do "Làm hộ do quản lý yêu cầu"', $q$lý do "Quản lý không xếp đủ lịch"$q$, $q$lý do "Làm hộ do quản lý yêu cầu"$q$);
+select public.app__va_ham('public.app__cv_write(bigint, jsonb, boolean)', 'hoặc "Làm hộ do quản lý yêu cầu"', $q$hoặc "Quản lý không xếp đủ lịch"$q$, $q$hoặc "Làm hộ do quản lý yêu cầu"$q$);
 
 drop function if exists public.app_cv_doi_co_so(bigint, bigint, bigint, jsonb, text, boolean);
 create or replace function public.app_cv_doi_co_so(p_report_a bigint, p_a bigint, p_report_c bigint, p_nghi jsonb, p_reason text, p_duyet boolean) returns jsonb

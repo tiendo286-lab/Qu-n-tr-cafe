@@ -54,7 +54,7 @@ export async function mountCover(box, R, ctx = {}) {
   const canEdit = !multiHelp && C.can_classify && (C.recon_status !== 'hoan_thanh' || C.self_reconciled) && C.open;
 
   const readOnly = () => html`${C.rows.map((r) => html`<div class="cv-row ${C.state === 'da_duyet' ? 'ok' : ''}">
-      <div>${r.absent ? html`<strong>${r.absent}</strong> nghỉ · ${r.reason_label}` : html`<strong>${r.helper}</strong> làm thêm · ${r.reason_label}`}</div>
+      <div>${r.absent ? html`<strong>${r.absent}</strong> nghỉ · ${r.reason_label}` : html`<strong>${r.helper}</strong> · ${r.reason_label}`}</div>
       ${r.absent && r.helper ? html`<div>Người làm thay: <strong>${r.helper}</strong>${r.outsider ? ' (người ngoài quán — chỉ ghi chú báo cáo lương)' : ''} · ${hrs(r.hours)} giờ</div>` : ''}
       <div>${r.helper ? html`Đãi ngộ: <strong>${r.x2 ? 'x2 lương' : 'lương thường'}</strong>` : ''}${Number(r.deduct_hours) > 0 ? html` · <span style="color:#b91c1c;font-weight:700">${r.absent} bị trừ ${hrs(r.deduct_hours)} giờ</span>` : ''}${Number(r.fine) > 0 ? html` · <span style="color:#b91c1c;font-weight:700">${r.absent} bị phạt ${vnd(r.fine)}</span>` : ''}</div>
       ${r.complaint_absent ? html`<div class="st-meta">Khiếu nại của người nghỉ: ${r.complaint_absent}</div>` : ''}
@@ -94,21 +94,26 @@ export async function mountCover(box, R, ctx = {}) {
       ${canEdit ? editor() : valid ? readOnly() : html`<div class="alert warn">Chờ Quản lý tổng phân loại ${absents.length} người nghỉ, ${helpers.length} người hỗ trợ.</div>`}`);
     if (canEdit) bind();
   };
-  // người hỗ trợ chưa gắn với người nghỉ nào → làm thêm vì quản lý không xếp đủ lịch
+  // người hỗ trợ chưa gắn với người nghỉ nào → làm hộ do quản lý yêu cầu (30/11 đổi chữ, trước là "quản lý không xếp đủ lịch")
+  // tệp 232: người TRONG LỊCH đang được x2 mà không gắn người nghỉ nào → cũng vẽ ô, để Lưu ở đây không làm mất x2 của họ
+  const giuX2 = filled ? C.rows.filter((r) => r.absent_id === null && r.helper_id && r.x2 && !helpers.some((h) => h.employee_id === r.helper_id) && !(C.moved || []).map(Number).includes(r.helper_id)).map((r) => workers.find((w) => w.employee_id === r.helper_id)).filter(Boolean) : [];
   const drawExtra = () => {
     const used = new Set($$('.cv-a .cv-helper', box).map((s) => s.value).filter((v) => v && v !== 'ngoai'));
     const wrap = box.querySelector('.cv-extra'); if (!wrap) return;
     const keep = Object.fromEntries($$('.cv-e', wrap).map((e) => [e.dataset.helper, e.querySelector('.cv-x').checked]));
     wrap.innerHTML = str(html`${helpers.filter((h) => !used.has(String(h.employee_id))).map((h) => { const r = extraOf(h.employee_id) || {}; const x2 = keep[h.employee_id] ?? !!r.x2;
       return html`<div class="cv-row cv-e" data-helper="${h.employee_id}"><div><strong>${h.code} – ${h.name}</strong> <span class="pill warn">Hỗ trợ</span> · ${hrs(h.hours)} giờ</div>
-        <div class="st-meta">Không làm thay ai → tính là <strong>Quản lý không xếp đủ lịch</strong> (không ai bị trừ).</div>
-        <label class="cv-x2"><input type="checkbox" class="check cv-x" ${x2 ? 'checked' : ''}> Được x2</label></div>`; })}`);
+        <div class="st-meta">Không làm thay ai → tính là <strong>Làm hộ do quản lý yêu cầu</strong> (không ai bị trừ).</div>
+        <label class="cv-x2"><input type="checkbox" class="check cv-x" ${x2 ? 'checked' : ''}> Được x2</label></div>`; })}
+      ${giuX2.filter((h) => !used.has(String(h.employee_id))).map((h) => html`<div class="cv-row cv-e" data-helper="${h.employee_id}" data-lich><div><strong>${h.code} – ${h.name}</strong> <span class="pill">Trong lịch</span> · ${hrs(h.hours)} giờ</div>
+        <div class="st-meta">Đang được x2 làm hộ do quản lý yêu cầu. Bỏ tích thì không còn x2.</div>
+        <label class="cv-x2"><input type="checkbox" class="check cv-x" ${(keep[h.employee_id] ?? true) ? 'checked' : ''}> Được x2</label></div>`)}`);
   };
   const items = () => [
     ...$$('.cv-a', box).map((r) => { const hv = r.querySelector('.cv-helper').value;
       return { absent_id: Number(r.dataset.absent), reason: r.querySelector('.cv-reason').value, helper_id: hv && hv !== 'ngoai' ? Number(hv) : null,
         helper_name: hv === 'ngoai' ? r.querySelector('.cv-on').value.trim() : null, hours: hv ? r.querySelector('.cv-h').value : null, x2: hv ? r.querySelector('.cv-x').checked : false }; }),
-    ...$$('.cv-e', box).map((r) => ({ absent_id: null, reason: 'thieu_lich', helper_id: Number(r.dataset.helper), x2: r.querySelector('.cv-x').checked })),
+    ...$$('.cv-e', box).filter((r) => !('lich' in r.dataset && !r.querySelector('.cv-x').checked)).map((r) => ({ absent_id: null, reason: 'thieu_lich', helper_id: Number(r.dataset.helper), x2: r.querySelector('.cv-x').checked })),
   ];
   const err = (m) => { const x = box.querySelector('#cv-err'); if (x) x.innerHTML = str(html`<div class="alert error">${m}</div>`); };
   // tích x2 mà chưa chọn người → mở ô chọn người ngay
