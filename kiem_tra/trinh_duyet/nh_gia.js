@@ -481,6 +481,15 @@ export function makeNh(T, me) {
       if (T.hh_month_closes.some((c) => c.month === String(i.work_date).slice(0, 7))) throw new Error(`Tháng ${String(i.work_date).slice(0, 7)} hàng hoá đã chốt — Chủ mở lại tháng trước khi sửa.`);   // tệp 225
       Object.assign(i, { kt_at: null, kt_by: null }); ev(p_id, 'kt_mo_lai'); return { ok: true };
     },
+    app_gh_staff_done({ p_branch }) {   // tệp 230: nhân viên xem lại lần nhận đã đối soát 7 ngày, không có giá / tệp / ảnh
+      if (!can('chot_ca') && !can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
+      if (!p_branch || !buBranchOk(p_branch)) throw new Error('Bạn chỉ xem được hàng của cơ sở mình.');
+      const d0 = new Date(Date.parse(today()) - 6 * 864e5).toISOString().slice(0, 10);
+      return T.delivery_invoices.filter((i) => i.branch_id === p_branch && i.recon_at && !i.split_from && String(i.recon_at).slice(0, 10) >= d0)
+        .sort((a, b) => String(b.recon_at).localeCompare(String(a.recon_at)) || b.id - a.id).map((i) => json(i, false)).map((d) => ({ id: d.id, branch_id: d.branch_id, branch_code: d.branch_code, doc_no: d.doc_no || null, matched_at: d.matched_at || null,
+          state: d.state, work_date: d.work_date, ship_at: d.ship_at, received_at: d.received_at, received_by: d.received_by, recon_at: d.recon_at, recon_by: d.recon_by, kt_at: d.kt_at, n_lines: d.n_lines,
+          lines: d.lines.map((l) => ({ id: l.id, code: l.code, name: l.name, unit: l.unit, qty_invoice: l.qty_invoice, qty_received: l.qty_received, qty: l.qty, bu: linkQty(l.id) })) }));
+    },
     app_gh_kt_todo({ p_branch }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       return T.delivery_invoices.filter((i) => (p_branch == null || i.branch_id === p_branch) && i.recon_at && !i.split_from && !i.kt_at).map((i) => json(i, true));

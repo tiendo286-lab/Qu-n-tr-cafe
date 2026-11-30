@@ -12,6 +12,7 @@ export default async ({ sleep, out }) => {
   const type = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
   const noOverflow = () => document.documentElement.scrollWidth <= window.innerWidth + 1;
   const row = (code) => all('#hh-chot ~ section .hh-tbl tbody tr, .hh-tbl tbody tr').find((r) => txt(r.cells[0]) === code);
+  const hien = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0;   // thấy trên màn hình (không chỉ đọc dấu hidden)
   try {
     await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
     const { rpc } = await import('../js/sb.js');
@@ -40,18 +41,24 @@ export default async ({ sleep, out }) => {
     if (!boss) {
       check(!$('#hh-lock') && !$('.hh-pay') && /Bạn chỉ xem/.test(txt($('#hh-chot'))), 'Quản lý: chỉ xem, không có nút Chốt / Thanh toán');
     } else {
+      check(!hien($('#hh-lock-f')), 'Chưa bấm Chốt: hộp xác nhận không hiện');
+      $('#hh-lock').click(); await sleep(300); check(hien($('#hh-lock-f')), 'Bấm Chốt → hộp xác nhận hiện');
+      $('#hh-lock-x').click(); await sleep(200); check(!hien($('#hh-lock-f')), 'Bấm Thôi → hộp xác nhận ẩn');
       $('#hh-lock').click(); await sleep(300);
       check(!$('#hh-lock-f').hidden && /500\.000/.test(txt($('#hh-lock-f'))), 'Bấm Chốt → hộp xác nhận ngay trên trang kèm tổng tiền');
       $('#hh-lock-ok').click(); await sleep(1800); await wait('#hh-chot');
       check(/Đã chốt/i.test(txt($('#hh-chot'))) && !!$('.hh-pay'), 'Đã chốt → có nút Thanh toán');
+      check(!hien($('#hh-pay-f')), 'Chưa bấm Thanh toán: khung trả tiền không hiện');
+      if (chu) check(!hien($('#hh-reopen-f')), 'Chưa bấm Mở lại: khung lý do không hiện');
       all('.hh-pay').find((b) => b.dataset.code === 'LHP').click(); await sleep(300);
+      check(hien($('#hh-pay-f')), 'Bấm Thanh toán → khung trả tiền hiện');
       type($('#hh-pay-amt'), '900.000'); $('#hh-pay-ok').click(); await sleep(1500);
       check(/Nhiều hơn số còn nợ/.test(txt($('#hh-chot-err'))), `Trả quá số nợ → báo lỗi (${txt($('#hh-chot-err'))})`);
       type($('#hh-pay-amt'), '200.000'); $('#hh-pay-ok').click(); await sleep(1800); await wait('#hh-chot');
       check(/200\.000/.test(txt(row('LHP'))) && /300\.000/.test(txt(row('LHP'))), `Trả 200.000 → LHP còn nợ 300.000 (${txt(row('LHP'))})`);
       check(noOverflow(), 'Bảng tiền sau thanh toán không tràn ngang');
       if (chu) {
-        $('#hh-reopen').click(); await sleep(300); $('#hh-reopen-ok').click(); await sleep(800);
+        $('#hh-reopen').click(); await sleep(300); check(hien($('#hh-reopen-f')), 'Bấm Mở lại → khung lý do hiện'); $('#hh-reopen-ok').click(); await sleep(800);
         check(/lý do/.test(txt($('#hh-chot-err'))), 'Mở lại thiếu lý do → bị chặn');
         type($('#hh-reopen-why'), 'kho gửi lại hoá đơn'); $('#hh-reopen-ok').click(); await sleep(1800); await wait('#hh-chot');
         check(/Chưa chốt/i.test(txt($('#hh-chot'))) && all('#hh-log .st-meta').length === 3 && /kho gửi lại hoá đơn/.test(txt($('#hh-log'))), `Mở lại → Chưa chốt, lịch sử 3 dòng (${txt($('#hh-log')).slice(0, 200)})`);
