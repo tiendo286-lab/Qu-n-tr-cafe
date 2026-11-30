@@ -90,7 +90,9 @@ export async function render() {
       const msg = (t, bad) => { const m = $('#cd-msg', page); clearTimeout(hen); $('span', m).textContent = t; m.className = 'alert ' + (bad ? 'error off' : 'ok'); m.setAttribute('role', bad ? 'alert' : 'status'); m.hidden = !t;
         if (t && !bad) hen = setTimeout(() => { m.hidden = true; }, 5000); };
       const badge = () => { state.cd = total(D); $('#cd-total', page).textContent = String(state.cd);
-        document.querySelectorAll(`a[href="#${HREF}"]`).forEach((a) => { const b = a.querySelector('.badge, .tb-n'); if (b) { b.textContent = String(state.cd); b.hidden = !state.cd; } }); };   // menu nằm ngoài trang → tìm trên cả tài liệu
+        document.querySelectorAll(`a[href="#${HREF}"]`).forEach((a) => { let b = a.querySelector('.badge, .tb-n');   // menu nằm ngoài trang → tìm trên cả tài liệu
+          if (!b && state.cd && a.matches('.item, .hub-tabs a')) { (a.querySelector('span') || a).insertAdjacentHTML('beforeend', ' <span class="badge"></span>'); b = a.querySelector('.badge'); }   // lúc mở trang đang 0 thì menu chưa có chấm
+          if (b) { b.textContent = String(state.cd); b.hidden = !state.cd; b.style.display = state.cd ? '' : 'none'; } }); };   // .badge có display riêng nên chỉ hidden thì vẫn hiện số 0
       const redraw = () => { donTich(); $('#cd-tiles', page).outerHTML = str(tiles()); $('#cd-rest', page).outerHTML = str(rest()); $('#cd-foot', page).outerHTML = str(foot());
         const n = $('#cd-nghi-n', page); if (n) n.textContent = `${nghi()?.count || 0} chờ`; badge(); fill(); };
       // "Xem tất cả": các đợt sau vẽ dần
@@ -165,7 +167,7 @@ export async function render() {
 
       const host = $('#cd-x2', page);
       const taiBang = async () => {
-        try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
+        try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], cur - left); redraw(); } }); }   // số đi đúng theo bảng, cả khi tăng
         catch (e) { host.innerHTML = str(html`<div class="alert error off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); }
         if (toi && page.isConnected) cuonToi(toi);
       };

@@ -683,7 +683,7 @@ export async function render({ params, embed }) {
           const setN = (k, v) => { const n = root.querySelector(`[data-tab="${k}"] strong`); if (n) n.textContent = String(v); };
           setN('cho', td.filter((c) => c.state !== 'cho_duyet').length); setN('duyet', td.filter((c) => c.state === 'cho_duyet').length); }
         const t = todo.find((c) => c.id === id), i = rows.findIndex((q) => q.id === id), inTab = t && (embed?.all || (tab === 'duyet') === (t.state === 'cho_duyet'));
-        if (inTab) { if (i >= 0) Object.assign(rows[i], t, { C }); else { rows.push({ ...t, C }); if (!gorder.includes(gkey(t))) gorder.push(gkey(t)); } }
+        if (inTab) { if (i >= 0) Object.assign(rows[i], t, { C }); else { rows.push({ ...t, C }); if (!gorder.includes(gkey(t))) gorder.push(gkey(t)); embed?.onChange?.(rows.length); } }   // 01/12: ca quay lại chờ duyệt cũng báo số (trước chỉ báo khi bớt ca)
         else if (i >= 0) { const [r] = rows.splice(i, 1); if (C && C.state === 'da_duyet' && done && !done.some((x) => x.id === id)) done.push({ id, branch_id: r.branch_id, branch: r.branch, date: r.date, shift: r.shift }); embed?.onChange?.(rows.length); }
         const sh = (t || rows[i] || {}).shift || gcur.split('|')[1], near = new Set([...rows.filter((q) => q.date === date && q.shift === sh), ...todo.filter((q) => q.date === date && q.shift === sh && (embed?.all || (tab === 'duyet') === (q.state === 'cho_duyet')))].map((q) => q.id).filter((x) => x !== id));
         for (const oid of near) { const q = todo.find((x) => x.id === oid), k = rows.findIndex((x) => x.id === oid);
