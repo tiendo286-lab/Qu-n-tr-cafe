@@ -21,6 +21,11 @@ const ACTION = {
   dang_tai_lieu: 'Đăng nội quy / quy trình', xoa_tai_lieu: 'Xóa tài liệu', danh_dau_doc_noi_quy: 'Đánh dấu đã đọc nội quy', cam_ket: 'Cập nhật cam kết',
   tao_phieu_dao_tao: 'Tạo phiếu đào tạo', xoa_phieu_dao_tao: 'Xóa phiếu đào tạo', xoa_cong_viec: 'Xóa công việc',
   cong_viec_tao: 'Tạo việc', cong_viec_giao: 'Giao việc', cong_viec_bat_dau: 'Nhận việc', cong_viec_bao_cao: 'Báo đã xử lý', cong_viec_lam_lai: 'Yêu cầu làm lại', cong_viec_sua: 'Sửa việc',
+  nhan_phan_ca: 'Nhận phần chốt ca', nhan_lai_phan_ca: 'Nhận lại phần chốt ca', xong_phan_ca: 'Xong phần chốt ca', sua_lai_phan_ca: 'Sửa lại phần chốt ca',
+  phan_loai_nghi_lam_thay: 'Phân loại nghỉ / làm thay', duyet_nghi_lam_thay: 'Duyệt nghỉ / làm thay', doi_ca_khoi_duyet: 'Đổi ca, khỏi duyệt', bo_dong_nghi_chuyen_quan: 'Bỏ dòng nghỉ (đã chuyển quán)',
+  doi_lich_nho_thay: 'Đổi lịch, nhờ người làm thay', doi_co_so_giu_trang_thai: 'Đổi cơ sở, giữ nguyên nghỉ / đi làm', doi_soat_sua_thang: 'Sửa thẳng ca đã đối soát',
+  ghep_phieu_chi: 'Ghép phiếu chi trả lương', bo_ghep_phieu_chi: 'Bỏ ghép phiếu chi trả lương', tra_tien_mat_ngoai_le: 'Trả tiền mặt: ca tính HRM / phiếu không phải trả ca',
+  them_nhan_vien: 'Thêm nhân viên', sua_nhan_vien: 'Sửa hồ sơ nhân viên', ngung_lam: 'Cho nhân viên ngừng làm',
   nhap_du_lieu: 'Nhập dữ liệu', xuat_du_lieu_zip: 'Tải gói sao lưu', them_ca: 'Thêm ca', sua_ca: 'Sửa ca', xoa_ca: 'Xóa ca', xoa_co_so: 'Xóa cơ sở', them_vai_tro: 'Thêm vai trò', sua_vai_tro: 'Sửa vai trò',
 };
 const FIELD = {
