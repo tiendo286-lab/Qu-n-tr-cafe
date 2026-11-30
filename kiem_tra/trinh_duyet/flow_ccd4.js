@@ -1,5 +1,6 @@
 // Bài thử 30/11 (anh Tiến: "ngày 1 tôi muốn sửa lại nhưng không hiện thẻ như đã chốt"): buổi / ca ĐÃ DUYỆT vẫn chọn lại được trong bảng và mở lại thẻ để sửa.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_ccd4  (role=qlt, ql)  và  test/phone.html?...
+import { chon, dangXem, moLich } from './chon_buoi.js';   // 30/11: chọn buổi bằng thanh chọn ngày
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s);
   const txt = (s) => ($(s)?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -45,13 +46,13 @@ export default async ({ sleep, out }) => {
     const g = `${day}|${oA.shift}`, embedPage = role !== 'ql', P = '#cd-x2';
     location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet';
     await wait(`${P} .x2p-board`, 200); await sleep(500);
-    const opt = () => [...($(`${P} #x2p-g`)?.options || [])].find((o) => o.value === g);
+    const opt = () => $(`${P} .cnb`), nutCa = () => $(`${P} [data-cnca="${oA.shift}"]`);
     const colOf = (bid) => $(`${P} .x2p-col[data-col="${bid}"]`);
     if (!embedPage) {
-      ok(!$(P) && !opt() && !$('[data-redo]') && !$('#x2p-d'), '1. quản lý cơ sở: không vào được bảng, không có nút Sửa lại, không có ô ngày');
+      ok(!$(P) && !opt() && !$('[data-redo]') && !$('.cnb'), '1. quản lý cơ sở: không vào được bảng, không có nút Sửa lại, không có ô ngày');
     } else {
-      ok(!!opt() && /đã duyệt/i.test(opt().parentElement.label || ''), `1. ô chọn buổi có buổi đã duyệt xong (${opt()?.textContent || 'không có'})`);
-      const pick = async (k) => { const s = $(`${P} #x2p-g`); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900); };
+      await moLich(P, day.slice(0, 7), sleep); { const o = $(`${P} [data-cnd="${day}"]`); ok(!!opt() && o && !o.disabled && /đã duyệt/i.test(nutCa()?.getAttribute('aria-label') || ''), `1. thanh chọn ngày có buổi đã duyệt xong (${nutCa()?.getAttribute('aria-label') || 'không có'})`); }
+      const pick = (k) => chon(P, k, sleep);
       if (opt()) await pick(g);
       const btn = () => colOf(oA.branch_id)?.querySelector(`[data-redo="${idA}"]`);
       ok(!!btn() && !$(`${P} .x2p-ca`), '2. mở buổi đã duyệt: cột đã duyệt có nút Sửa lại, chưa hiện thẻ khi chưa bấm');
@@ -72,7 +73,7 @@ export default async ({ sleep, out }) => {
       ok(call.length === 1 && call[0][2].p_id === idA && C.state === 'da_duyet' && C.rows[0].x2 && C.rows[0].reason === 'nho_ql' && DATA.shift_reports.find((r) => r.id === idA).recon_status === 'hoan_thanh',
         `7. Duyệt lại → gửi 1 lần, lý do + x2 mới, ca vẫn Đã duyệt + Hoàn thành đối soát (gửi ${call.length})`);
       const bg = (el) => (el ? getComputedStyle(el).backgroundColor : 'không có');
-      ok($(`${P} #x2p-g`)?.value === g && !cA() && bg(colOf(oA.branch_id)?.querySelector(`.x2p-pp[data-emp="${hp.employee_id}"]`)) === 'rgb(22, 101, 52)' && !!btn(),
+      ok(dangXem(P) === g && !cA() && bg(colOf(oA.branch_id)?.querySelector(`.x2p-pp[data-emp="${hp.employee_id}"]`)) === 'rgb(22, 101, 52)' && !!btn(),
         `8. vẫn đứng ở buổi đó, người làm thay chuyển xanh đậm (${bg(colOf(oA.branch_id)?.querySelector(`.x2p-pp[data-emp="${hp.employee_id}"]`))}), sửa lại được tiếp`);
       // 12–16 (30/11: khung Sửa thay hộp thoại; bỏ Đổi ca, thay bằng Đổi cơ sở)
       const K = () => $(`${P} .dbs`), moK = async (id, eid) => { $(`${P} [data-st="${id}:${eid}"]`)?.click(); await wait(() => K(), 60); await sleep(250); return K(); };
@@ -83,7 +84,7 @@ export default async ({ sleep, out }) => {
       const nA = window.__LOG.filter((x) => x[1] === 'app_cv_approve').length, nD = window.__LOG.filter((x) => x[1] === 'app_ca_recon_direct').length;
       k?.querySelector('[data-ly="ma_chay"]').click(); await sleep(150); K()?.querySelector('[data-luu=""]').click(); await sleep(2000);
       { const C2 = await rpc('app_cv_get', { p_id: idA }), x = C2.rows.find((y) => y.absent_id === abA) || {};
-        ok(window.__LOG.filter((y) => y[1] === 'app_cv_approve').length === nA + 1 && window.__LOG.filter((y) => y[1] === 'app_ca_recon_direct').length === nD && x.reason === 'ma_chay' && C2.state === 'da_duyet' && DATA.shift_reports.find((r) => r.id === idA).recon_status === 'hoan_thanh' && !K() && $(`${P} #x2p-g`)?.value === g,
+        ok(window.__LOG.filter((y) => y[1] === 'app_cv_approve').length === nA + 1 && window.__LOG.filter((y) => y[1] === 'app_ca_recon_direct').length === nD && x.reason === 'ma_chay' && C2.state === 'da_duyet' && DATA.shift_reports.find((r) => r.id === idA).recon_status === 'hoan_thanh' && !K() && dangXem(P) === g,
           `14. đổi lý do ở ca đã duyệt → duyệt lại 1 lần, không đụng nhân sự, ca vẫn Đã duyệt + Hoàn thành (${x.reason}, ${txt('#x2p-msg')})`); }
       k = await moK(idA, hp.employee_id); ok(!!k && k.querySelector('[data-w="1"]').getAttribute('aria-pressed') === 'true' && !k.querySelector('[data-w="2"]'), '15. người ngoài lịch: mở sẵn Đi làm, không có Đổi cơ sở'); k?.querySelector('[data-dong]').click(); await sleep(200);
       { const kk = `${day}|${oB.shift}`; await pick(kk); const abB = (await rpc('app_cv_get', { p_id: idB })).people.find((p) => p.kind === 'nghi').employee_id;
@@ -96,10 +97,10 @@ export default async ({ sleep, out }) => {
       const cB = () => $(`${P} .x2p-ca[data-id="${idB}"]`); cB()?.querySelector('[data-rs="tu_tim"]')?.click(); await sleep(200);
       cB()?.querySelector('[data-one="ok"]')?.click(); await sleep(1800);
       const n1 = (await rpc('app_cv_get', { p_id: idB })).state;
-      if ($(`${P} #x2p-g`)?.value !== gB) await pick(gB);
-      ok(n1 === 'da_duyet' && $(`${P} #x2p-g`)?.value === gB && !!$(`${P} [data-redo="${idB}"]`), `9. duyệt xong ca cuối của buổi → vẫn chọn lại được buổi đó và có nút Sửa lại (${n1})`);
-      const dI = $(`${P} #x2p-d`); if (dI) { const y = new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10); dI.value = y; dI.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900);
-        ok($(`${P} #x2p-g`)?.value.startsWith(y + '|') && [...$(`${P} #x2p-g`).options].filter((o) => o.value.startsWith(y + '|')).length >= 3, `10. ô ngày: xem được ngày bất kỳ, đủ 3 ca (${$(`${P} #x2p-g`)?.value})`); } else ok(false, '10. thiếu ô ngày');
+      if (dangXem(P) !== gB) await pick(gB);
+      ok(n1 === 'da_duyet' && dangXem(P) === gB && !!$(`${P} [data-redo="${idB}"]`), `9. duyệt xong ca cuối của buổi → vẫn chọn lại được buổi đó và có nút Sửa lại (${n1})`);
+      if ($(`${P} .cnb`)) { const y = new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10); await moLich(P, y.slice(0, 7), sleep); $(`${P} [data-cnd="${y}"]`)?.click(); await sleep(900);
+        ok(dangXem(P).startsWith(y + '|') && [...document.querySelectorAll(`${P} [data-cnca]`)].filter((b) => !b.disabled).length >= 3, `10. lịch: xem được ngày bất kỳ, đủ 3 ca (${dangXem(P)})`); } else ok(false, '10. thiếu ô ngày');
     }
     ok(document.documentElement.scrollWidth <= innerWidth + 1, `11. không tràn ngang (${W()})`);
   } catch (e) { r.push('LỖI ' + e.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (e.message || e)); }

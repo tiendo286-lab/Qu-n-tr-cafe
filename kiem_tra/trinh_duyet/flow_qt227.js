@@ -1,5 +1,6 @@
 // Bài thử 30/11 (tệp 227 + 228): giờ công đúng, chặn duyệt khi giờ sai, chuyển quán không phải duyệt, nhiều người thay, trừ cả ca, Duyệt cả buổi, trang Giờ cần sửa.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_qt227  (role=qlt, ql, nv)  và  test/phone.html?...
+import { chon } from './chon_buoi.js';   // 30/11: chọn buổi bằng thanh chọn ngày
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (e) => (e?.innerText || e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -43,7 +44,7 @@ export default async ({ sleep, out }) => {
       ok(!$('.x2p-board') && !$('#x2p-buoi') && !$('[data-st]'), 'q2. quản lý cơ sở: tab cũ đã bỏ, không có Duyệt cả buổi');
     } else {
       const P = '#db-x2'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600);
-      const pick = async (sh) => { const s = $(`${P} #x2p-g`); s.value = `${day}|${sh}`; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(1000); };
+      const pick = (sh) => chon(P, `${day}|${sh}`, sleep);
       const col = (b) => $(`${P} .x2p-col[data-col="${B[b].id}"]`), card = (x) => $(`${P} .x2p-ca[data-id="${x}"]`), btn = () => $(`${P} #x2p-buoi`);
       ok(!$$('.hub-tabs a').some((a) => /Nghỉ & làm thay/i.test(txt(a))) && ['Giờ cần sửa', 'Duyệt theo buổi'].every((n) => $$('.hub-tabs a').some((a) => txt(a).toLowerCase().includes(n.toLowerCase()))), '0. có Duyệt theo buổi + Giờ cần sửa, tab cũ đã bỏ');
       await pick('Tối');
