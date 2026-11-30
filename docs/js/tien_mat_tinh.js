@@ -23,11 +23,23 @@ export const nhacNgay = (note, date) => [...String(note || '').matchAll(/(\d{1,2
 // phiếu ghi ngay ở một ca KHÁC chưa có tiền của chính người đó → nhiều khả năng là trả cho ca kia
 const choCaKhac = (n, p, ds) => (ds || []).some((x) => x.employee_id === n.employee_id && x.report_id !== n.report_id && chuaTra(x) && cungCa(x, p));
 
+// Phiếu ghi ở ca KHÁC cùng ngày của chính người đó mà số tiền chỉ hợp lý khi tính cả ca này (Ảnh 10 anh Tiến duyệt): trả riêng ca kia thì cao bất thường,
+// chia cho cả hai ca thì ra mức bình thường → một phiếu trả chung hai ca. Phiếu ghi x2 / x3, hoặc ca này có phiếu riêng thì không gộp.
+const GIO_CAO = 45000, GIO_THAP = 20000;   // đồng một giờ (tháng 11: 22.000–32.000)
+const coTen = (p, x) => khopTen(p.note, x.name, x.ngoai);
+const coPhieuRieng = (n, p, phieu) => (phieu || []).some((q) => q !== p && dung(q) && trongHan(n, q) && coTen(q, n) && (cungCa(n, q) || nhacNgay(q.note, n.date)));
+function traChung(n, p, ds, phieu) {
+  const x = (ds || []).find((z) => z.employee_id === n.employee_id && z.report_id !== n.report_id && z.date === n.date && chuaTra(z) && cungCa(z, p));
+  if (!x || /(^|[^a-z0-9])x ?[23]([^a-z0-9]|$)/.test(khongDau(p.note)) || coPhieuRieng(n, p, phieu)) return false;
+  const gio = (ds || []).filter((z) => z.report_id === x.report_id && (z.employee_id === x.employee_id || (chuaTra(z) && coTen(p, z)))).reduce((t, z) => t + (Number(z.gio) || 0), 0), tien = conLai(p);
+  return gio > 0 && tien / gio > GIO_CAO && tien / (gio + (Number(n.gio) || 0)) >= GIO_THAP;
+}
+
 // Phiếu nên ghép cho một người ở một ca (phải có tên, trong 0–7 ngày sau ca, còn tiền):
 //   hạng 0: cùng ca, hoặc nhắc đúng ngày của ca, hoặc phiếu hai ca cùng ngày · hạng 1: phiếu không thuộc ca nào khác của người đó (gồm phiếu ngoài ca).
 // Không có thì null. Phiếu ghi ở ca KHÁC cùng ngày của chính người đó: xem phieuChung (chỉ nhắc, không gợi ý ghép).
 export function goiYPhieu(n, phieu, ds) {
-  const hang = (p) => (cungCa(n, p) || nhacNgay(p.note, n.date) || (haiCa(p.note) && p.date === n.date) ? 0 : !choCaKhac(n, p, ds) ? 1 : 9);
+  const hang = (p) => (cungCa(n, p) || nhacNgay(p.note, n.date) || (haiCa(p.note) && p.date === n.date) ? 0 : traChung(n, p, ds, phieu) ? 0.5 : !choCaKhac(n, p, ds) ? 1 : 9);
   const diem = (p) => [hang(p), cungCa(n, p) ? 0 : 1, laLuong(p.note) ? 0 : 1, cachNgay(n, p), p.branch_id === n.branch_id ? 0 : 1, CA[p.shift] ?? 9];
   const L = (phieu || []).filter((p) => dung(p) && trongHan(n, p) && khopTen(p.note, n.name, n.ngoai) && hang(p) < 9);
   L.sort((a, b) => { const x = diem(a), y = diem(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
@@ -38,12 +50,13 @@ export function goiYPhieu(n, phieu, ds) {
 export const phieuChung = (n, phieu) => (phieu || []).find((p) => dung(p) && p.date === n.date && !cungCa(n, p) && khopTen(p.note, n.name, n.ngoai)) || null;
 
 // Các dòng chọn sẵn khi ghép một người với một phiếu: chính người đó; người tiền mặt khác cùng ca chưa có tiền mà có tên trong phiếu ("lương lam + khải");
-// cùng người, ca khác cùng ngày chưa có tiền nếu phiếu ghi hai ca ("2 ca", "hai ca").
-export function dongMacDinh(n, p, ds) {
+// cùng người, ca khác cùng ngày chưa có tiền nếu phiếu ghi hai ca ("2 ca", "hai ca") hoặc số tiền cho thấy trả chung hai ca (traChung).
+export function dongMacDinh(n, p, ds, phieu) {
   const out = [n], chua = chuaTra, da = (x) => out.some((y) => y.report_id === x.report_id && y.employee_id === x.employee_id);
   for (const x of ds || []) if (!da(x) && chua(x) && x.report_id === n.report_id && x.employee_id !== n.employee_id && khopTen(p.note, x.name, x.ngoai)) out.push(x);
   for (const x of ds || []) if (!da(x) && chua(x) && x.employee_id === n.employee_id && x.date !== n.date && nhacNgay(p.note, x.date) && trongHan(x, p)) out.push(x);   // phiếu nhắc thêm ngày khác
-  if (haiCa(p.note)) for (const x of ds || []) if (!da(x) && chua(x) && x.employee_id === n.employee_id && x.date === n.date && trongHan(x, p)) out.push(x);
+  if (haiCa(p.note)) { for (const x of ds || []) if (!da(x) && chua(x) && x.employee_id === n.employee_id && x.date === n.date && trongHan(x, p)) out.push(x); }
+  else for (const x of ds || []) if (!da(x) && chua(x) && x.employee_id === n.employee_id && x.date === n.date && (cungCa(x, p) ? traChung(n, p, ds, phieu) : cungCa(n, p) && traChung(x, p, ds, phieu))) out.push(x);
   const tt = (x) => `${x.date}${CA[x.shift] ?? 9}`;   // theo thời gian, mở từ ca nào cũng ra cùng thứ tự; cùng ca thì người đang mở đứng trước
   return out.sort((a, b) => (tt(a) < tt(b) ? -1 : tt(a) > tt(b) ? 1 : 0));
 }
@@ -78,6 +91,18 @@ export function chiaPhieu(p, L) {
   const g = (L || []).map((n) => soGhi(n, p));
   if (g.length && g.every(Boolean) && new Set(g.map((x) => x.i)).size === g.length) return { ghi: true, so: g.map((x) => x.so) };
   return { ghi: false, so: chia(Number(p.amount), (L || []).map((n) => n?.gio)) };
+}
+
+// Phiếu ghi ở đâu, nói theo ca của người đó: "cùng ca" · "ca Tối cùng ngày" · "23/11 ca Tối LL" · "22/11 ngoài ca LHP"
+export const noiPhieu = (n, p) => (cungCa(n, p) ? 'cùng ca' : p.shift && p.date === n.date ? `ca ${p.shift} cùng ngày${p.branch_id === n.branch_id ? '' : ` ở ${p.branch}`}`
+  : `${p.date.slice(8)}/${p.date.slice(5, 7)} ${p.shift ? `ca ${p.shift}` : 'ngoài ca'} ${p.branch}`);
+// Lời nhắc cạnh phiếu lương chưa có người (Ảnh 10): phiếu ghi tên người không có trong ca, hoặc ca đó có người chưa trả. Không biết thì rỗng.
+const tenHien = (n) => (n.ngoai ? n.name : String(n.name || '').replace(/\s+(nvm|cb)\s*$/i, '').trim().split(/\s+/).pop());
+export function nhacPhieu(p, nguoi, phieu) {
+  const L = nguoi || [], ghi = [...new Map(L.filter((n) => coTen(p, n)).map((n) => [n.employee_id, n])).values()].filter((n) => !L.some((x) => x.employee_id === n.employee_id && cungCa(x, p)));
+  if (ghi.length) { const t = ghi.map(tenHien).join(', '); return p.pay_report_id ? `trong ca không có tên ${t}` : `không thấy ca nào của ${t} trong 7 ngày trước`; }
+  const co = L.filter((n) => cungCa(n, p) && chuaTra(n) && !goiYPhieu(n, phieu, L));   // người đã có phiếu gợi ý riêng thì không nêu
+  return co.length && p.shift ? `${p.shift.toLowerCase()} đó ${co.map(tenHien).join(', ')} làm ở ${p.branch}` : '';
 }
 
 // Hai danh sách của nút "Trả tiền mặt": người chưa có phiếu (kèm phiếu gợi ý, mỗi phiếu chỉ gợi ý cho tới khi hết tiền) và phiếu lương chưa có người.

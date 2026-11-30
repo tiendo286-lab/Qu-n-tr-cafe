@@ -1,5 +1,5 @@
 // Bài thử hàm thuần docs/js/tien_mat_tinh.js (tệp 233). Chạy: jsc -m kiem_tra/tien_mat_tinh.mjs
-import { chia, chiaPhieu, conLai, dongMacDinh, goiYPhieu, haiCa, haiDanhSach, khoanGhi, khopTen, khongDau, laLuong, nhacNgay, phieuChung, soGhi, tenGoi, trongHan } from '../docs/js/tien_mat_tinh.js';
+import { chia, chiaPhieu, conLai, dongMacDinh, goiYPhieu, haiCa, haiDanhSach, khoanGhi, khopTen, khongDau, laLuong, nhacNgay, nhacPhieu, noiPhieu, phieuChung, soGhi, tenGoi, trongHan } from '../docs/js/tien_mat_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -79,6 +79,39 @@ ok(true, 'quét 200 số');
   ok(!chiaPhieu(P({ amount: 240000, note: '90 đá, 150 lương bình' }), [N({}), N({ report_id: 2, shift: 'Tối' })]).ghi, 'hai ca cùng trỏ vào một khoản thì chia theo giờ');
   { const x = chiaPhieu(P({ amount: 325000, note: 'Lương bình 2 ca chiều tối' }), [N({}), N({ report_id: 2, shift: 'Tối', gio: 5.5 })]); ok(!x.ghi && x.so.join() === '155000,170000', 'không ghi số thì chia theo giờ như cũ'); }
   ok(chiaPhieu(P320, []).so.length === 0 && chiaPhieu(P320, [undefined, t20]).so.length === 2, 'không dòng, dòng không còn người'); }
+
+// một phiếu trả chung hai ca cùng ngày (Ảnh 10: phiếu ghi ở ca Tối ngắn mà số tiền chỉ hợp lý khi tính cả ca Chiều)
+{ const chieu = N({ name: 'Khang Vĩnh', ngoai: true, gio: 5 }), toi = N({ report_id: 2, name: 'Khang Vĩnh', ngoai: true, shift: 'Tối', gio: 2.5 }), D = [chieu, toi];
+  const g = P({ pay_report_id: 2, mkey: 'g', shift: 'Tối', amount: 225000, note: 'Lương a Khang' }), sau = P({ pay_report_id: 9, mkey: 'sau', date: '2026-11-23', shift: 'Tối', amount: 140000, note: '110 k lương anh Khang  (30k âm két)' });
+  ok(goiYPhieu(chieu, [g, sau], D).mkey === 'g' && goiYPhieu(toi, [g, sau], D).mkey === 'g', 'trả riêng ca ngắn thì 90.000đ/giờ, trả cả hai ca thì 30.000đ/giờ: gợi ý cho cả hai ca, trước phiếu hôm sau');
+  ok(dongMacDinh(chieu, g, D, [g, sau]).map((x) => x.shift).join() === 'Chiều,Tối' && dongMacDinh(toi, g, D, [g, sau]).map((x) => x.shift).join() === 'Chiều,Tối', 'mở từ ca nào cũng chọn sẵn hai ca');
+  ok(chiaPhieu(g, dongMacDinh(toi, g, D, [g, sau])).so.join() === '150000,75000', 'chia theo giờ');
+  ok(goiYPhieu(chieu, [{ ...g, amount: 112500 }, sau], D).mkey === 'sau' && dongMacDinh(toi, { ...g, amount: 112500 }, D, [g]).length === 1, 'số tiền đã hợp lý cho riêng ca đó (45.000đ/giờ trở xuống): không gộp');
+  ok(goiYPhieu(chieu, [{ ...g, amount: 149000 }], D) === null && goiYPhieu(chieu, [{ ...g, amount: 150000 }], D).mkey === 'g', 'chia cả hai ca mà dưới 20.000đ/giờ: không gộp');
+  { const dai = { ...toi, gio: 5 }, q = [chieu, dai]; ok(goiYPhieu(chieu, [{ ...g, amount: 225000 }], q) === null && goiYPhieu(chieu, [{ ...g, amount: 226000 }], q).mkey === 'g', 'đúng 45.000đ/giờ chưa gộp, cao hơn mới gộp'); }
+  ok(goiYPhieu(chieu, [{ ...g, note: 'trả a Khang' }, P({ pay_report_id: 0, mkey: 'ngoai', shift: null, note: 'lương a Khang' })], [chieu, { ...toi, st: 'da' }]).mkey === 'ngoai', 'ca kia đã trả rồi thì không coi là phiếu trả chung');
+  ok(goiYPhieu(chieu, [{ ...g, note: 'lương a Khang hỗ trợ x3' }], D) === null && goiYPhieu(chieu, [{ ...g, note: 'lương a Khang x2' }], D) === null, 'phiếu ghi x2, x3: số cao là vì nhân, không phải hai ca');
+  ok(goiYPhieu(chieu, [g, P({ pay_report_id: 1, mkey: 'rieng', amount: 150000, note: 'lương a Khang' })], D).mkey === 'rieng' && dongMacDinh(toi, g, D, [g, P({ pay_report_id: 1, mkey: 'rieng', note: 'lương a Khang' })]).length === 1, 'ca kia có phiếu riêng: không gộp');
+  ok(goiYPhieu(chieu, [g], [chieu, { ...toi, st: 'da' }]).mkey === 'g' && goiYPhieu({ ...chieu, date: '2026-11-21' }, [g], [{ ...chieu, date: '2026-11-21' }, toi]) === null, 'ca kia đã trả thì phiếu còn tiền vẫn gợi ý như cũ; khác ngày thì không gộp');
+  ok(dongMacDinh(toi, g, [{ ...chieu, st: 'da' }, toi], [g]).length === 1, 'ca kia đã có tiền: không chọn thêm');
+  { const a = N({ name: 'Trần Văn Bình', gio: 5 }), b = N({ employee_id: 11, name: 'Lê An', gio: 5 }), c = N({ report_id: 3, shift: 'Tối', gio: 5.5 }), p = P({ amount: 230000, note: 'lương bình + an' }); ok(goiYPhieu(c, [p], [a, b, c]) === null && dongMacDinh(a, p, [a, b, c], [p]).length === 2, 'phiếu chung hai người: tính giờ của cả hai, không gộp nhầm thêm ca khác'); }
+  { const H = haiDanhSach(D, [g, sau], null); ok(H.nguoi.every((n) => n.goi_y?.mkey === 'g') && H.phieu.map((p) => p.mkey).join() === 'sau' && H.khongThay === 0, 'danh sách: hai ca chung một phiếu, phiếu hôm sau thành phiếu chưa có người'); } }
+// chỗ ghi của phiếu
+ok(noiPhieu(N({}), P({})) === 'cùng ca' && noiPhieu(N({}), P({ pay_report_id: 2, shift: 'Tối', branch: 'LL' })) === 'ca Tối cùng ngày' && noiPhieu(N({}), P({ pay_report_id: 2, shift: 'Tối', branch_id: 2, branch: 'ĐK' })) === 'ca Tối cùng ngày ở ĐK', 'cùng ca, ca khác cùng ngày');
+ok(noiPhieu(N({}), P({ pay_report_id: 2, date: '2026-11-23', shift: 'Tối', branch: 'LL' })) === '23/11 ca Tối LL' && noiPhieu(N({}), P({ pay_report_id: 0, shift: null, branch: 'LHP' })) === '22/11 ngoài ca LHP', 'hôm khác, ngoài ca');
+// lời nhắc cạnh phiếu lương chưa có người (Ảnh 10)
+{ const L = [N({ report_id: 5, employee_id: 21, name: 'Trần Văn Bình', date: '2026-11-07', shift: 'Tối' }), N({ report_id: 6, employee_id: 22, name: 'Lê An nvm', date: '2026-11-20', shift: 'Tối' }), N({ report_id: 7, employee_id: 23, name: 'Khang Vĩnh', ngoai: true, date: '2026-11-28', shift: 'Chiều' })];
+  const Q = (o) => P({ pay_report_id: 99, date: '2026-11-07', shift: 'Tối', branch: 'LL', note: 'x', ...o });
+  ok(nhacPhieu(Q({ note: 'Lương Bình' }), L) === 'trong ca không có tên Bình', 'phiếu ghi tên người không có trong ca');
+  ok(nhacPhieu(Q({ pay_report_id: 6, date: '2026-11-20', branch: 'ĐK', note: 'Lương nv hỗ trợ' }), L) === 'tối đó An làm ở ĐK', 'phiếu không ghi tên, ca đó có người chưa trả');
+  ok(nhacPhieu(Q({ pay_report_id: 5, note: 'Lương Bình' }), [{ ...L[0], st: 'da' }]) === '' && nhacPhieu(Q({ note: 'Lương Bình' }), [L[0], { ...L[0], report_id: 8, shift: 'Chiều' }]) === 'trong ca không có tên Bình', 'người có trong ca thì không nhắc thiếu tên; làm nhiều ca chỉ nhắc một lần');
+  ok(nhacPhieu(Q({ note: 'lương Khang Vĩnh' }), L) === 'trong ca không có tên Khang Vĩnh', 'người ngoài ghi đủ tên');
+  ok(nhacPhieu(Q({ note: 'lương bác nào đó' }), L) === '' && nhacPhieu(Q({ note: '' }), []) === '' && nhacPhieu(Q({ note: 'lương bình' }), null) === '', 'không biết ai thì không nhắc');
+  ok(nhacPhieu(Q({ pay_report_id: 6, note: 'Lương Bình' }), L) === 'trong ca không có tên Bình', 'phiếu ghi rõ tên: nhắc theo tên trước');
+  ok(nhacPhieu(Q({ pay_report_id: 6, note: 'Lương nv' }), [{ ...L[1], st: 'da' }]) === '', 'người trong ca đã có tiền: không nhắc');
+  ok(nhacPhieu(Q({ pay_report_id: 6, date: '2026-11-20', branch: 'ĐK', note: 'Lương nv' }), [L[1], { ...L[0], report_id: 6 }]) === 'tối đó An, Bình làm ở ĐK', 'hai người trong ca');
+  { const an = L[1], binh = { ...L[0], report_id: 6, date: '2026-11-20' }, q = Q({ pay_report_id: 6, date: '2026-11-20', branch: 'ĐK', note: 'Lương nv' }), rieng = Q({ pay_report_id: 6, mkey: 'r', date: '2026-11-20', note: 'lương an' }); ok(nhacPhieu(q, [an, binh], [q, rieng]) === 'tối đó Bình làm ở ĐK' && nhacPhieu(q, [an], [q, rieng]) === '', 'người đã có phiếu gợi ý riêng thì không nêu'); }
+  ok(nhacPhieu(Q({ pay_report_id: 0, shift: null, note: 'Lương Bình' }), L) === 'không thấy ca nào của Bình trong 7 ngày trước', 'phiếu ngoài ca'); }
 
 // hai danh sách
 { const ng = [N({}), N({ employee_id: 11, name: 'Lê An', report_id: 7, branch_id: 1 }), N({ employee_id: 12, name: 'Vũ Cường', st: 'da' }), N({ employee_id: 14, name: 'Hồ Hải', st: 'hrm' }), N({ employee_id: 15, name: 'Đinh Khoa', st: 'doi' })];
