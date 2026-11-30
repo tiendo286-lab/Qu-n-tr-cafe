@@ -1,4 +1,4 @@
-// Bài thử hàm thuần docs/js/gio_ca_tinh.js (tệp 234: giờ lạ ở phiếu chốt ca). Chạy: jsc -m kiem_tra/gio_ca_tinh.mjs
+// Bài thử hàm thuần docs/js/gio_ca_tinh.js (tệp 235: giờ lạ ở phiếu chốt ca). Chạy: jsc -m kiem_tra/gio_ca_tinh.mjs
 import { gioLa, khoaGio, phut } from '../docs/js/gio_ca_tinh.js';
 
 let n = 0; const hong = [];

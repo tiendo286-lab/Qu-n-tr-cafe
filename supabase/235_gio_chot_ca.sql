@@ -1,14 +1,14 @@
--- 234 (anh Tiến chọn "A" 30/11/2026, thiết kế tai_lieu/superpowers/specs/2026-11-30-gio-chot-ca-design.md): GIỜ CỦA NHÂN VIÊN Ở PHIẾU CHỐT CA. Vùng khoá 2 (giờ công), đã báo anh.
+-- 235 (anh Tiến chọn "A" 30/11/2026, thiết kế tai_lieu/superpowers/specs/2026-11-30-gio-chot-ca-design.md): GIỜ CỦA NHÂN VIÊN Ở PHIẾU CHỐT CA. Vùng khoá 2 (giờ công), đã báo anh.
 --   1) Gửi phần Nhân viên: giờ về trước hoặc bằng giờ đến → máy chủ chặn (trước chỉ màn hình chặn, máy mở web cũ vẫn lọt). Cùng luật app__gio_ngay (tệp 227): ca Tối về tới 02:00 là hợp lệ.
 --   2) app_ca_gio_khac: giờ của những người trong phiếu đang chốt ở các phiếu ĐÃ GỬI khác cùng ngày, để màn hình báo trùng giờ (báo rồi cho gửi, không chặn). Chỉ đọc.
 -- Không đổi cách tính giờ công, duyệt, đối soát, quyền. Cần tệp 227. Chạy lại nhiều lần không sao.
 
-select public.app__va_ham('public.app__ca_part_check(bigint, text)', 'tệp 234',
+select public.app__va_ham('public.app__ca_part_check(bigint, text)', 'tệp 235',
   $q$        raise exception 'Nhập giờ đến và giờ về của % – %.', s.code, s.name;
       end if;$q$,
   $q$        raise exception 'Nhập giờ đến và giờ về của % – %.', s.code, s.name;
       end if;
-      -- tệp 234: giờ về phải sau giờ đến (ca Tối về sau nửa đêm, tới 02:00, là hợp lệ)
+      -- tệp 235: giờ về phải sau giờ đến (ca Tối về sau nửa đêm, tới 02:00, là hợp lệ)
       if s.worked = 1 and not coalesce(public.app__hm_min(s.time_out) > public.app__hm_min(s.time_in)
            or (r.shift = 'Tối' and public.app__hm_min(s.time_out) <= 120 and public.app__hm_min(s.time_out) <> public.app__hm_min(s.time_in)), false) then
         raise exception 'Giờ về của % – % (%) phải sau giờ đến (%).', s.code, s.name, s.time_out, s.time_in;
@@ -35,4 +35,4 @@ end $$;
 revoke all on function public.app_ca_gio_khac(bigint, bigint[]) from public, anon;
 grant execute on function public.app_ca_gio_khac(bigint, bigint[]) to authenticated;
 
-insert into public.app_migrations(file) values ('234_gio_chot_ca.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('235_gio_chot_ca.sql') on conflict (file) do nothing;

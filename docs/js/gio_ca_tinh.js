@@ -1,4 +1,4 @@
-// Giờ lạ ở phiếu chốt ca (tệp 234, anh Tiến chọn "A" 30/11/2026: báo, nhân viên xác nhận rồi cho gửi) — hàm thuần.
+// Giờ lạ ở phiếu chốt ca (tệp 235, anh Tiến chọn "A" 30/11/2026: báo, nhân viên xác nhận rồi cho gửi) — hàm thuần.
 // Luật trùng giờ / ngoài ca / cặp FULL TIME giống máy chủ app__gio_ngay (tệp 227). Bài thử: kiem_tra/gio_ca_tinh.mjs
 export const phut = (t) => { const m = /^\s*(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const hm = (t) => String(t).trim().slice(0, 5);

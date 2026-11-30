@@ -1,6 +1,6 @@
 # Giờ của nhân viên ở phiếu chốt ca (30/11/2026)
 
-Trạng thái: ANH TIẾN CHỌN "A" 30/11/2026 (báo, xác nhận rồi cho gửi). Vùng khoá 2 (giờ công), đã báo anh trước khi làm. Thử xong báo anh, anh "DUYỆT" → web 2026.11.30.25, tệp 234. Tài liệu không ghi tên thật.
+Trạng thái: ANH TIẾN CHỌN "A" 30/11/2026 (báo, xác nhận rồi cho gửi). Vùng khoá 2 (giờ công), đã báo anh trước khi làm. Thử xong báo anh, anh "DUYỆT" → web 2026.11.30.25, tệp 235. Tài liệu không ghi tên thật.
 
 ## Vì sao
 Anh hỏi "chốt ca đã chặn giờ của nhân viên chưa". Đo trên mã và máy chủ: lúc gửi phiếu mới chặn thiếu giờ và (chỉ ở màn hình, từ bản .19) giờ về ≤ giờ đến. Trùng giờ, giờ ngoài ca, giờ dài bất thường đều lọt; trùng giờ và giờ ngoài ca chỉ lộ lúc duyệt, dài bất thường không lộ ở đâu. Tháng 11: 34 dòng trùng giờ (17 cặp), 7 dòng giờ ngược.
@@ -18,7 +18,7 @@ Anh hỏi "chốt ca đã chặn giờ của nhân viên chưa". Đo trên mã v
 - Máy chủ chưa có hàm mới hoặc mạng lỗi thì bỏ qua phần trùng giờ, vẫn chốt ca được.
 - Chỉ người đang nhận phiếu, hoặc người có quyền Đối soát, đọc được giờ ở phiếu khác, và chỉ của những người có tên trong phiếu.
 
-## Máy chủ (tệp 234)
+## Máy chủ (tệp 235)
 - `app__ca_part_check` (vá một câu): phần nhân sự, người có làm mà giờ về ≤ giờ đến → báo lỗi.
 - `app_ca_gio_khac(p_id, p_emps bigint[])` → `{ ft: [{start, end}], khac: [{employee_id, report_id, shift, branch_id, branch, time_in, time_out, lich_ft}] }`: giờ của các người đó ở phiếu ĐÃ GỬI khác cùng ngày (bản đối soát nếu có).
 

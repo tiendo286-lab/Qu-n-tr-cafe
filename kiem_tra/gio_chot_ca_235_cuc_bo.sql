@@ -1,16 +1,16 @@
--- Bài thử cục bộ cho supabase/234_gio_chot_ca.sql (CSDL thử có seed.sql, đã chạy tới 234). Tự hoàn tác; mỗi tình huống hoàn tác riêng (raise 'RB').
+-- Bài thử cục bộ cho supabase/235_gio_chot_ca.sql (CSDL thử có seed.sql, đã chạy tới 235). Tự hoàn tác; mỗi tình huống hoàn tác riêng (raise 'RB').
 DO $test$
 declare nv public.accounts; nv2 public.accounts; ql public.accounts; chu public.accounts; bx bigint; bz bigint; E1 bigint; E2 bigint; E3 bigint; r1 bigint; r2 bigint; r3 bigint; r4 bigint; r5 bigint; r6 bigint;
   d text := to_char(public.vn_now()::date, 'YYYY-MM-DD'); d1 text := to_char(public.vn_now()::date - 1, 'YYYY-MM-DD'); j jsonb; k jsonb; i int; msg text; pos text; ok text[] := '{}'; bad text[] := '{}'; s0 text; s1 text; n int;
 begin
   select * into chu from public.accounts where login_name = 'chu'; select * into nv from public.accounts where login_name = 'nv1'; select * into nv2 from public.accounts where login_name = 'nv6'; select * into ql from public.accounts where login_name = 'ql1';
-  insert into public.branches(code, name, sort_order) values ('T234X', 'Thử X', 951) returning id into bx; insert into public.branches(code, name, sort_order) values ('T234Z', 'Thử Z', 952) returning id into bz;
+  insert into public.branches(code, name, sort_order) values ('T235X', 'Thử X', 951) returning id into bx; insert into public.branches(code, name, sort_order) values ('T235Z', 'Thử Z', 952) returning id into bz;
   insert into public.branch_shifts(branch_id, shift_id, enabled, start_time, end_time, sort_order)
     select b.id, s.id, 1, v.a, v.b, 1 from (values ('Sáng', '06:45', '12:30'), ('Chiều', '12:30', '17:30'), ('Tối', '17:30', '23:00')) v(nn, a, b) join public.shifts s on s.name = v.nn cross join (values (bx), (bz)) b(id)
     on conflict (branch_id, shift_id) do update set enabled = 1, start_time = excluded.start_time, end_time = excluded.end_time;
-  insert into public.shifts(code, name, color, sort_order) select 'FT_T234', 'FULL TIME T234', '#999999', 99 where not exists (select 1 from public.shifts where name = 'FULL TIME T234');
-  insert into public.branch_shifts(branch_id, shift_id, enabled, start_time, end_time, sort_order) select bx, s.id, 1, '06:45', '15:00', 9 from public.shifts s where s.name = 'FULL TIME T234';
-  insert into public.employees(code, name, rank) values ('T234_A', 'Người A', '1') returning id into E1; insert into public.employees(code, name, rank) values ('T234_B', 'Người B', '1') returning id into E2; insert into public.employees(code, name, rank) values ('T234_C', 'Người C', '1') returning id into E3;
+  insert into public.shifts(code, name, color, sort_order) select 'FT_T235', 'FULL TIME T235', '#999999', 99 where not exists (select 1 from public.shifts where name = 'FULL TIME T235');
+  insert into public.branch_shifts(branch_id, shift_id, enabled, start_time, end_time, sort_order) select bx, s.id, 1, '06:45', '15:00', 9 from public.shifts s where s.name = 'FULL TIME T235';
+  insert into public.employees(code, name, rank) values ('T235_A', 'Người A', '1') returning id into E1; insert into public.employees(code, name, rank) values ('T235_B', 'Người B', '1') returning id into E2; insert into public.employees(code, name, rank) values ('T235_C', 'Người C', '1') returning id into E3;
   insert into public.shift_reports(branch_id, work_date, shift, status, created_by) values (bx, d, 'Chiều', 'dang_chot', nv.id) returning id into r1;   -- phiếu đang chốt
   insert into public.shift_report_parts(report_id, part, claimed_by, claimed_at) values (r1, 'nhan_su', nv.id, d), (r1, 'tien', nv.id, d);
   insert into public.shift_report_staff(report_id, employee_id, source, worked, time_in, time_out) values (r1, E1, 'lich', 1, '12:30', '17:30'), (r1, E2, 'ho_tro', 1, '12:30', '17:30'), (r1, E3, 'lich', 0, null, null);
@@ -21,9 +21,9 @@ begin
   for i in 1 .. 12 loop
     begin
       pos := null;
-      if i = 1 then update public.shift_report_staff set time_out = '00:30' where report_id = r1 and employee_id = E2; pos := 'Giờ về của T234\_B – Người B (00:30) phải sau giờ đến (12:30).';
-      elsif i = 2 then update public.shift_report_staff set time_out = '12:30' where report_id = r1 and employee_id = E2; pos := 'Giờ về của T234\_B%phải sau giờ đến%';
-      elsif i = 3 then update public.shift_report_staff set time_out = null where report_id = r1 and employee_id = E2; pos := 'Nhập giờ đến và giờ về của T234\_B%';
+      if i = 1 then update public.shift_report_staff set time_out = '00:30' where report_id = r1 and employee_id = E2; pos := 'Giờ về của T235\_B – Người B (00:30) phải sau giờ đến (12:30).';
+      elsif i = 2 then update public.shift_report_staff set time_out = '12:30' where report_id = r1 and employee_id = E2; pos := 'Giờ về của T235\_B%phải sau giờ đến%';
+      elsif i = 3 then update public.shift_report_staff set time_out = null where report_id = r1 and employee_id = E2; pos := 'Nhập giờ đến và giờ về của T235\_B%';
       elsif i = 4 then null;   -- giờ thường: qua
       elsif i = 5 then update public.shift_report_staff set time_in = '17:30', time_out = '00:30' where report_id = r1 and employee_id = E2; pos := 'Giờ về của %';   -- Chiều về 00:30: chặn
       elsif i between 6 and 10 then
@@ -50,7 +50,7 @@ begin
   j := public.app_ca_gio_khac(r1, array[E1, E2]);
   if (select string_agg((z ->> 'report_id') || ':' || (z ->> 'employee_id'), ',' order by (z ->> 'report_id')::bigint) from jsonb_array_elements(j -> 'khac') z) = r2 || ':' || E1 || ',' || r3 || ':' || E1 then ok := ok || 'chỉ phiếu đã gửi cùng ngày, chỉ người có làm, chỉ người được hỏi'::text; else bad := bad || ('phiếu khác: ' || j::text); end if;
   select z into k from jsonb_array_elements(j -> 'khac') z where (z ->> 'report_id')::bigint = r2;
-  if k ->> 'branch' = 'T234Z' and k ->> 'shift' = 'Chiều' and k ->> 'time_in' = '12:30' and k ->> 'time_out' = '17:30' and (k ->> 'branch_id')::bigint = bz and k -> 'lich_ft' = 'false'::jsonb then ok := ok || 'đủ quán, ca, giờ'::text; else bad := bad || ('dòng: ' || coalesce(k::text, '-')); end if;
+  if k ->> 'branch' = 'T235Z' and k ->> 'shift' = 'Chiều' and k ->> 'time_in' = '12:30' and k ->> 'time_out' = '17:30' and (k ->> 'branch_id')::bigint = bz and k -> 'lich_ft' = 'false'::jsonb then ok := ok || 'đủ quán, ca, giờ'::text; else bad := bad || ('dòng: ' || coalesce(k::text, '-')); end if;
   if j -> 'ft' = jsonb_build_array(jsonb_build_object('start', '06:45', 'end', '15:00')) then ok := ok || 'giờ FULL TIME của quán'::text; else bad := bad || ('ft: ' || coalesce(j ->> 'ft', '-')); end if;
   begin   -- phiếu của mình đã gửi (quản lý xem lại): không tự so với chính nó
     update public.shift_reports set status = 'hoan_thanh' where id = r1;
@@ -66,7 +66,7 @@ begin
   -- lịch FULL TIME của người đó ở phiếu kia
   begin
     insert into public.weeks(start_date, end_date) select d, d where not exists (select 1 from public.weeks w where w.start_date <= d and w.end_date >= d);
-    insert into public.weekly_schedule_entries(week_id, branch_id, employee_id, weekday, shift, base_status, state) select w.id, bx, E1, (d::date - w.start_date::date), 'FULL TIME T234', 'x', 'ĐÃ XẾP' from public.weeks w where w.start_date <= d and w.end_date >= d limit 1;
+    insert into public.weekly_schedule_entries(week_id, branch_id, employee_id, weekday, shift, base_status, state) select w.id, bx, E1, (d::date - w.start_date::date), 'FULL TIME T235', 'x', 'ĐÃ XẾP' from public.weeks w where w.start_date <= d and w.end_date >= d limit 1;
     if (select z -> 'lich_ft' from jsonb_array_elements(public.app_ca_gio_khac(r1, array[E1]) -> 'khac') z where (z ->> 'report_id')::bigint = r3) = 'true'::jsonb then ok := ok || 'nhận ra lịch FULL TIME'::text; else bad := bad || ('lịch FULL TIME: ' || (public.app_ca_gio_khac(r1, array[E1]) ->> 'khac')); end if;
     raise exception 'RB';
   exception when others then if sqlerrm <> 'RB' then bad := bad || ('FULL TIME: ' || sqlerrm); end if; end;

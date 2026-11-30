@@ -77,7 +77,7 @@ export async function renderNew(R0, P, SH) {
     moves: collapseMoves(R.moves || []).map((m, i) => { const saved = mem.categories?.[i]; return {...m, category: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.category : undefined}; }), noMoves: !!mem.noMoves, cups: num(R.cups), diff_note: R.diff_note || '',
     handover: (R.handover || []).map((h) => ({ ...h })), tried: false, gaps: {}, gioOk: mem.gioOk || {},
   };
-  // Giờ lạ (tệp 234, anh Tiến chọn "A" 30/11): trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn bất thường → báo, tích "Đúng giờ này" rồi mới đi tiếp. Đổi giờ thì phải xem lại.
+  // Giờ lạ (tệp 235, anh Tiến chọn "A" 30/11): trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn bất thường → báo, tích "Đúng giờ này" rồi mới đi tiếp. Đổi giờ thì phải xem lại.
   let KH = null;   // giờ của mọi người trong phiếu ở phiếu khác cùng ngày. null = chưa đọc được (máy chủ chưa có hàm, mạng lỗi) → bỏ qua phần trùng giờ, vẫn chốt ca được
   const gioCa = { shift: R.shift, start: SH?.start, end: SH?.end, branch_id: R.branch_id };
   const laCua = (s) => (s.worked ? gioLa(s, gioCa, KH) : []);

@@ -294,7 +294,7 @@ Mục tiêu anh Tiến đặt: **dễ hiểu, dễ làm, không bao giờ sai s�
 - Số dư đầu khác cả 2 cách → báo lệch, bắt ghi lý do (như cũ). Tiền nộp quỹ mà không thực sự vào quỹ sẽ lộ ra khi **kiểm quỹ** (Sổ quỹ).
 
 ## 5q. Nghỉ & làm thay (x2) gọn thao tác — CHỐT và ĐÃ LÀM 12/11/2026 (`supabase/46_nghi_thay_gon.sql`)
-- **30/11/2026 tối — GIỜ CỦA NHÂN VIÊN Ở PHIẾU CHỐT CA (anh Tiến hỏi "chốt ca đã chặn giờ của nhân viên chưa", chọn "A": báo, xác nhận rồi cho gửi, "DUYỆT"; ĐÃ LÊN WEB 2026.11.30.25, tệp `234_gio_chot_ca.sql` chạy thật 30/11; thiết kế `tai_lieu/superpowers/specs/2026-11-30-gio-chot-ca-design.md`):**
+- **30/11/2026 tối — GIỜ CỦA NHÂN VIÊN Ở PHIẾU CHỐT CA (anh Tiến hỏi "chốt ca đã chặn giờ của nhân viên chưa", chọn "A": báo, xác nhận rồi cho gửi, "DUYỆT"; ĐÃ LÊN WEB 2026.11.30.25, tệp `235_gio_chot_ca.sql` chạy thật 30/11; thiết kế `tai_lieu/superpowers/specs/2026-11-30-gio-chot-ca-design.md`):**
   - **Giờ về trước hoặc bằng giờ đến:** màn hình chặn và **máy chủ chặn luôn lúc gửi** (`app__ca_part_check`); ca Tối về sau nửa đêm, tới 02:00, là hợp lệ.
   - **Trùng giờ** với phiếu khác cùng ngày ĐÃ GỬI (quán khác hoặc ca khác): khung vàng dưới ô giờ ghi rõ đang ghi ở quán nào, ca nào, trùng bao nhiêu; phải tích "Đúng giờ này, đã xem lại" mới đi tiếp. **Không chặn hẳn** vì lỗi có thể nằm ở phiếu quán kia. Người FULL TIME nằm hai phiếu không tính là trùng (cùng luật `app__gio_ngay`).
   - **Giờ ngoài ca**, và **đến sớm / về muộn từ 60 phút** so với giờ ca: cũng hỏi lại như vậy. Giờ khớp ca FULL TIME của quán (lệch tới 60 phút) thì không hỏi.

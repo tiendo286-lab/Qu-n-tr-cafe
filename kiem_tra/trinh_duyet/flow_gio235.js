@@ -1,5 +1,5 @@
-// Bài thử 30/11 (tệp 234, anh Tiến chọn "A"): giờ lạ ở phiếu chốt ca — trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn từ 60 phút: báo, xác nhận rồi cho gửi.
-// Chạy: index.html?auto=1&confirm=1&role=nv&script=flow_gio234  (role=chu: quản lý tự chốt)  và  test/phone.html?...
+// Bài thử 30/11 (tệp 235, anh Tiến chọn "A"): giờ lạ ở phiếu chốt ca — trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn từ 60 phút: báo, xác nhận rồi cho gửi.
+// Chạy: index.html?auto=1&confirm=1&role=nv&script=flow_gio235  (role=chu: quản lý tự chốt)  và  test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -61,9 +61,9 @@ export default async ({ sleep, out }) => {
     // ---- lưu xuống máy chủ không có gì lạ
     await next(); { const s = LOG('app_ca_save').pop()[2].p.staff; ok(step() === 1 && s.length === 3 && s.every((x) => Object.keys(x).join() === 'employee_id,source,role,worked,time_in,time_out,absent_reason,note,cash_paid'), `30. nội dung lưu không đổi: không thêm trường nào (${Object.keys(s[0]).join()})`); }
     // ---- máy chủ chưa có hàm / mạng lỗi: vẫn chốt ca được, vẫn báo giờ ngoài ca
-    await lui(); window.__KO234 = true; await moPhieu(); await lui(); ok(!txt(box(E[1])).includes('trùng'), '31. máy chủ chưa có hàm: không báo trùng'); await gio(E[0], '18:00', '22:00'); ok(/không thuộc ca/.test(txt(box(E[0]))), '32. vẫn báo giờ ngoài ca'); await gio(E[0], '12:30', '17:30'); await next(); ok(step() === 1, `33. vẫn đi tiếp được (${err()})`); window.__KO234 = false;
+    await lui(); window.__KO235 = true; await moPhieu(); await lui(); ok(!txt(box(E[1])).includes('trùng'), '31. máy chủ chưa có hàm: không báo trùng'); await gio(E[0], '18:00', '22:00'); ok(/không thuộc ca/.test(txt(box(E[0]))), '32. vẫn báo giờ ngoài ca'); await gio(E[0], '12:30', '17:30'); await next(); ok(step() === 1, `33. vẫn đi tiếp được (${err()})`); window.__KO235 = false;
     // ---- máy chủ chậm: không treo
-    await lui(); window.__CHAM234 = 9000; { const t = Date.now(); $('#cm-next').click(); await wait(() => step() === 1 || err(), 70); ok(Date.now() - t < 6500 && step() === 1, `34. máy chủ trả lời chậm: không đợi quá lâu, vẫn đi tiếp (${Date.now() - t} ms, bước ${step() + 1})`); } window.__CHAM234 = 0;
+    await lui(); window.__CHAM235 = 9000; { const t = Date.now(); $('#cm-next').click(); await wait(() => step() === 1 || err(), 70); ok(Date.now() - t < 6500 && step() === 1, `34. máy chủ trả lời chậm: không đợi quá lâu, vẫn đi tiếp (${Date.now() - t} ms, bước ${step() + 1})`); } window.__CHAM235 = 0;
     ok(!window.__ERR.length, `35. không có lỗi trang (${window.__ERR.slice(0, 2).join(' | ')})`);
   } catch (x) { r.push('LỖI ' + x.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (x.message || x)); }
   xong();
