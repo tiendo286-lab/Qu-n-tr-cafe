@@ -42,13 +42,13 @@ export default async ({ sleep, out }) => {
       DATA.shift_covers.push({ id: 9000 + id, report_id: id, absent_id: a.employee_id, helper_id: h.employee_id, reason: 'tu_tim', hours: 5.9, x2: false, fine: 0, deduct_hours: 0 });
       DATA.cover_reviews[id] = { set_at: day + ' 13:00', ok_at: day + ' 13:05' }; DATA.shift_reports.find((r) => r.id === id).recon_status = 'hoan_thanh'; }
     ok((await rpc('app_cv_get', { p_id: idA })).state === 'da_duyet', 'Dựng: ca A đã duyệt + Hoàn thành đối soát, cả buổi không còn ca chờ');
-    const g = `${day}|${oA.shift}`, embedPage = role !== 'ql', P = embedPage ? '#cd-x2' : '#x2p-list';
-    location.hash = '#/__tam'; await sleep(200); location.hash = embedPage ? '#/quan-ly/cho-duyet' : '#/quan-ly/nghi-lam-thay?tab=cho';
+    const g = `${day}|${oA.shift}`, embedPage = role !== 'ql', P = '#cd-x2';
+    location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet';
     await wait(`${P} .x2p-board`, 200); await sleep(500);
     const opt = () => [...($(`${P} #x2p-g`)?.options || [])].find((o) => o.value === g);
     const colOf = (bid) => $(`${P} .x2p-col[data-col="${bid}"]`);
     if (!embedPage) {
-      ok(!opt() && !$(`${P} [data-redo]`) && !$(`${P} #x2p-d`), '1. quản lý cơ sở: không có buổi đã duyệt, không có nút Sửa lại, không có ô ngày');
+      ok(!$(P) && !opt() && !$('[data-redo]') && !$('#x2p-d'), '1. quản lý cơ sở: không vào được bảng, không có nút Sửa lại, không có ô ngày');
     } else {
       ok(!!opt() && /đã duyệt/i.test(opt().parentElement.label || ''), `1. ô chọn buổi có buổi đã duyệt xong (${opt()?.textContent || 'không có'})`);
       const pick = async (k) => { const s = $(`${P} #x2p-g`); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900); };

@@ -40,7 +40,7 @@ export default async ({ sleep, out }) => {
     if (role === 'ql') {
       await mo('', '#root .card, #root h1'); ok(!$('#db-page'), 'q1. quản lý cơ sở không vào được tab');
       let n = 0; for (const [f, a] of [['app_cv_thang', { p_month: day.slice(0, 7) }], ['app_cv_buoi', { p_date: day }], ['app_cv_lich_su', { p_month: day.slice(0, 7) }]]) try { await rpc(f, a); } catch (_) { n++; } ok(n === 3, 'q2. ba hàm xem bị chặn');
-      location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Chiều`)}`; await wait('.x2p-board', 150); await sleep(500); ok(!$('.dbx') && !$('.x2p-nhan'), 'q3. tab cũ của quản lý: không có định biên, nhãn');
+      location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Chiều`)}`; await sleep(2500); ok(!/nghi-lam-thay/.test(location.hash) && !$('.x2p-board') && !$('.dbx') && !$('.x2p-nhan'), 'q3. tab cũ đã bỏ với quản lý cơ sở: không bảng, không định biên, không nhãn');
       out.push({ route: 'duyệt theo buổi ba nút', title: r.filter((x) => x.startsWith('LỖI')).join(' || ') || `${r.length} ý đạt`, len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] }); return;
     }
     // ---- phần tính

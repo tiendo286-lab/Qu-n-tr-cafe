@@ -76,9 +76,9 @@ export default async ({ sleep, out }) => {
       await buoi(pick[1]); { const c = ca(ids[1]); c.querySelector('[data-rs="tu_tim"]').click(); await sleep(150); c.querySelector('[data-one]').click(); await sleep(1800); ok((await rpc('app_cv_get', { p_id: ids[1] })).state === 'da_duyet', `${role}: chọn lý do rồi Duyệt ca này → Đã duyệt`); }
       r.push(`Khung: ${W()}`); ok(document.documentElement.scrollWidth <= innerWidth + 1, `Không tràn ngang · ${W()}`);
     } else {
-      let id = null; try { id = await mkCa(pickOv[0], true); } catch (e) { r.push(`(không dựng được ca bằng vai ${role}: ${e.message})`); }
-      await goB('#/quan-ly/nghi-lam-thay'); await sleep(500); ok(/nghi-lam-thay/.test(location.hash) && !$('[data-one]') && !$('.cv-reason') && !$('[data-pairgo]') && !$('[data-st]'), `Quản lý cơ sở: trang cũ vẫn mở, bảng theo ca chỉ xem · ${W()}`);
-      await go('#/quan-ly/nghi-lam-thay'); ok((!id || !!$(`.x2p-ca[data-id="${id}"]`)) && !$('#x2p-save') && !$('#x2p-ok') && !$('.x2p-pick') && !$('.cv-reason'), `Quản lý cơ sở chỉ xem (ca ${id ? 'hiện' : 'không dựng được'}, không tích, không lưu / duyệt)`);
+      location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/nghi-lam-thay?tab=cho'; await sleep(2500);
+      ok(!/nghi-lam-thay/.test(location.hash) && /Trang Nghỉ & làm thay đã bỏ/.test(document.body.innerText) && !$('.x2p-board') && !$('.x2p-ca'), `${role}: đường cũ báo trang đã bỏ, không hiện danh sách (${location.hash})`);
+      ok(!$$('a').some((a) => /nghi-lam-thay/.test(a.getAttribute('href') || '')), `${role}: không còn đường nào dẫn tới trang cũ · ${W()}`);
     }
   } catch (e) { r.push('LỖI ' + e.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (e.message || e)); }
   out.push({ route: 'duyệt nghỉ & làm thay', title: r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });

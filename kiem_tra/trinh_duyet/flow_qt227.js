@@ -39,8 +39,8 @@ export default async ({ sleep, out }) => {
     } else if (role === 'ql') {
       location.hash = '#/quan-ly/gio-can-sua'; await sleep(1200);
       ok(!$('#gs-page') && !$('a[href="#/quan-ly/gio-can-sua"]'), 'q1. quản lý cơ sở: không vào được Giờ cần sửa, không có thẻ');
-      location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Tối`)}`; await wait('.x2p-board', 150); await sleep(600);
-      ok(!$('#x2p-buoi') && !$('[data-st]'), 'q2. quản lý cơ sở: bảng chỉ xem, không có Duyệt cả buổi');
+      location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Tối`)}`; await sleep(2500);
+      ok(!$('.x2p-board') && !$('#x2p-buoi') && !$('[data-st]'), 'q2. quản lý cơ sở: tab cũ đã bỏ, không có Duyệt cả buổi');
     } else {
       const P = '#db-x2'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600);
       const pick = async (sh) => { const s = $(`${P} #x2p-g`); s.value = `${day}|${sh}`; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(1000); };

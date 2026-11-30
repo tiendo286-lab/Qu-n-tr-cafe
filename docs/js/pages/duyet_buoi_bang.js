@@ -1,4 +1,4 @@
-// BẢNG CỦA TAB RIÊNG "Duyệt theo buổi" (anh Tiến 30/11/2026: "đưa lên tab riêng") — bản mới của duyet_x2.js, tab cũ giữ nguyên.
+// BẢNG CỦA TAB RIÊNG "Duyệt theo buổi" (anh Tiến 30/11/2026: "đưa lên tab riêng") — thay trang Nghỉ & làm thay cũ (đã bỏ 30/11).
 // Chặng 6.2 (anh Tiến duyệt hình mẫu 23/11/2026): trang "Duyệt nghỉ & làm thay" — nhiều ca trên một trang.
 // 3 thẻ: Chờ phân loại (Quản lý tổng) · Chờ duyệt · Đã duyệt (theo tháng; Chủ Sửa → Duyệt lại).
 // Mỗi ca một dòng, sửa tại chỗ như khung "Nghỉ & làm thay" trong từng ca (nghi_thay.js). Áp hàng loạt chỉ điền sẵn, chưa lưu.

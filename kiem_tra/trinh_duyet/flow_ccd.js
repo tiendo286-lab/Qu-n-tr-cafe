@@ -21,8 +21,7 @@ export default async ({ sleep, out }) => {
     await until(() => $('#root .page-head, #root h1, #root .appbar'), 600); await sleep(1500);
     if (role === 'ql' || role === 'nv') {
       ok(!link(), `${role}: menu không có đường vào thẻ Yêu cầu duyệt`);
-      if (role === 'ql') ok($$('a.item').some((a) => /Yêu cầu duyệt/.test(txt(a)) && a.getAttribute('href') === '#/quan-ly/nghi-lam-thay'), 'ql: mục Yêu cầu duyệt dẫn thẳng tới Nghỉ & làm thay (thẻ duy nhất được xem)');
-      if (role === 'nv') ok(!$$('a.item').some((a) => /Yêu cầu duyệt/.test(txt(a))), 'nv: không có mục Yêu cầu duyệt');
+      ok(!$$('a.item').some((a) => /Yêu cầu duyệt/.test(txt(a))), `${role}: không có mục Yêu cầu duyệt (ql: tệp 232, trang Nghỉ & làm thay đã bỏ)`);
       await open();
       ok(!$('#cd-page') && /không có quyền/i.test(document.body.innerText), `${role}: mở thẳng đường dẫn → báo không có quyền`);
       ok(calls('app_duyet_cho').length === 0, `${role}: không gọi danh sách việc chờ`);
