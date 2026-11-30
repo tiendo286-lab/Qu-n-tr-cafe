@@ -61,6 +61,7 @@ export default async ({ sleep, out }) => {
     { const t = txt($('.dbs-kq', K())); ok([0, 1, 3].every((i) => t.includes(E[i].name)) && /Không trừ/.test(t) && /không x2/.test(t), `7. khung kết quả đủ ba người (${t.slice(0, 90)})`); }
     await bam('[data-ly="bo_ca"]'); ok($('[data-k="dh"]', K()) && $('[data-k="dx2"]', K()) && /Phạt 200\.000/.test(txt($('.dbs-kq', K()))), '8. Bỏ ca: vẫn chọn được người nhận ca và x2');
     await bam('[data-ly="nho_ql"]'); ok(/Trừ 5,75 giờ/.test(txt($('.dbs-kq', K()))), '9. Nhờ QL tìm: nói rõ trừ cả ca'); await bam('[data-ly="tu_tim"]');
+    ok(!/sau khi lưu/.test(txt(K())), `9b. định biên: C đã làm ở đây, A vốn nghỉ → số người không đổi (${(txt(K()).match(/Định biên[^L]*/) || [''])[0].slice(0, 80)})`);
     tran('10. khung');
     await dien('why', ''); await bam('[data-luu=""]', 300); ok(/Ghi lý do sửa/.test(err()) && !LOG('app_cv_doi_lich').length, '11. thiếu lý do sửa → báo đỏ, không gọi máy chủ');
     await dien('why', 'Quản lý sửa lịch'); await dien('dx2', true);
