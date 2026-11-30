@@ -27,7 +27,7 @@ export const numOf = (v) => { let s = String(v ?? '').trim(); if (s === '') retu
   if (s.includes(',') || /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
   const n = Number(s); return Number.isFinite(n) ? n : null; };
 const routePath = () => location.hash.slice(1).split('?')[0];
-const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat';
+const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const HH = '#/hang-hoa';   // HH: trang Nhận hàng hoá mới — màn đối soát quay về đây (anh Tiến 30/11)
 export const qs = (base, o) => base + '?' + Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 // cơ sở: nhân viên chỉ thấy cơ sở mình làm (employee_branches); quản lý / kế toán thấy tất cả
@@ -446,7 +446,7 @@ async function reconPage(id, editable0, can) {
     return null;
   };
   d = await find();
-  if (!d) return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Đối soát hàng</h1></div><div class="alert warn">Không tìm thấy lần giao này. <a href="${DS}">‹ Về Đối soát hàng</a></div></div>` };
+  if (!d) return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Đối soát hàng</h1></div><div class="alert warn">Không tìm thấy lần giao này. <a href="${HH}">‹ Về Nhận hàng hoá</a></div></div>` };
   let editable = editable0;
   // tệp 210: phần giao bù của phiếu này (món thiếu → các lần nhân viên nhận bù) — quản lý xác nhận ngay đây, KHÔNG mở lại phần đối soát lần đầu
   let BU = [];
@@ -476,7 +476,7 @@ async function reconPage(id, editable0, can) {
     const amt = (l) => (isEx(l) ? `${q3(qOf(l))} ${l.unit || ''}` : `${q3(Math.abs(qOf(l) - Number(l.qty_invoice)))} ${l.unit || ''}`).trim();
     const photos = d.photos.map((p, i) => ({ p, i, ls: (p.lines || []).map((x) => byId.get(x)).filter((l) => l && !isLech(l)) })).filter((x) => x.ls.length);
     const noPh = S2.filter((l) => !photoOf(l));
-    box.innerHTML = str(html`<div class="page-head"><div><a href="${qs(DS, { cn: d.branch_id })}" class="st-meta">‹ Đối soát hàng</a><h1>${can2 ? 'Đối soát' : 'Lần giao'} · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
+    box.innerHTML = str(html`<div class="page-head"><div><a href="${qs(HH, { cn: d.branch_id })}" class="st-meta">‹ Nhận hàng hoá</a><h1>${can2 ? 'Đối soát' : 'Lần giao'} · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
         <div class="sub">${d.branch_code}${d.received_at ? ` · nhận ${dmy(String(d.received_at).slice(0, 10)).slice(0, 5)} ${String(d.received_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by}` : ''} · ${L.length} món · ${d.photos.length} ảnh</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
       ${d.recon_at ? html`<div class="alert ok" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="grow"><b>✓ Đã xác nhận đối soát xong</b> · ${d.recon_by || ''} ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}${d.n_mismatch ? ` · món lệch đã sang Kiểm soát${d.n_fu_done ? ' (kế toán đã xử lý)' : ''}` : ''}</span>
           ${can('doi_soat') ? (d.n_fu_done ? html`<span class="st-meta">Kế toán đã xử lý — muốn mở lại thì kế toán Hoàn tác ở Kiểm soát trước.</span>` : html`<button type="button" class="btn sm secondary" id="gh-reopen">Mở lại đối soát</button>`) : ''}</div>` : ''}
@@ -529,7 +529,7 @@ async function reconPage(id, editable0, can) {
       const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
       fm.addEventListener('submit', async (e) => { e.preventDefault();
         if (!fm.rs.value.trim()) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Ghi lý do xoá.</div>`); return; }
-        try { const paths = await rpc('app_gh_receipt_delete', { p_id: d.id, p_reason: fm.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash('Đã xoá phiếu nhận nhầm.'); location.hash = qs(DS, { cn: d.branch_id }); }
+        try { const paths = await rpc('app_gh_receipt_delete', { p_id: d.id, p_reason: fm.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash('Đã xoá phiếu nhận nhầm.'); location.hash = qs(HH, { cn: d.branch_id }); }
         catch (er) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
     });
     signLinks(box);
@@ -579,7 +579,7 @@ async function reconPage(id, editable0, can) {
       const G = await rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] }));
       const nx = (G.rows || []).filter((x) => x.state !== 'dang_chuyen' && x.id !== d.id).sort((a, b) => String(a.received_at || '').localeCompare(String(b.received_at || '')))[0];
       flash(`Đã xác nhận đối soát xong ${d.doc_no || ''}${r.bu || r.hd_bs ? ` — ${r.bu ? r.bu + ' món chờ giao bù' : ''}${r.bu && r.hd_bs ? ', ' : ''}${r.hd_bs ? r.hd_bs + ' món chờ hoá đơn bổ sung' : ''}` : ''}${r.tach ? ` — ${r.tach} món thừa đã tách thành phiếu nhận chưa có phiếu xuất` : ''}.${nx ? ' Sang lần giao tiếp theo.' : ''}`);
-      location.hash = nx ? qs(DS, { ds: nx.id }) : DS;
+      location.hash = nx ? qs(DS, { ds: nx.id }) : HH;
     }));
     $('#gh-reopen')?.addEventListener('click', (ev) => busy(ev.target, async () => {
       if (!confirm('Mở lại đối soát lần giao này? Các món lệch đang chờ ở Kiểm soát sẽ gỡ ra cho tới khi xác nhận xong lại.')) return;

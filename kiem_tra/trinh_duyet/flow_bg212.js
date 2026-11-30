@@ -67,7 +67,7 @@ export default async ({ sleep, out }) => {
       check(/lý do/i.test(txt(fm.querySelector('.gh-err'))), 'Xoá không ghi lý do: bị chặn');
       fm.rs.value = 'nhân viên bấm nhầm'; fm.requestSubmit(); await sleep(2200);
       const still = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).some((r) => r.id === r2);
-      check(!still && /doi-soat/.test(location.hash) && !/ds=/.test(location.hash), 'Xoá xong: phiếu mất, quay về danh sách Đối soát');
+      check(!still && /^#\/hang-hoa(\?|$)/.test(location.hash) && !!$('#hh-list'), 'Xoá xong: phiếu mất, quay về trang Nhận hàng hoá');
       // phiếu có phiếu xuất: không có nút xoá
       me.perms.ke_toan = true;
       await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXCO', ship_at: day + ' 10:00', total: 0, lines: [{ code: 'C1', name: 'Có phiếu', unit: 'Hộp', qty: 1, price: 0, amount: 0 }] } });

@@ -99,7 +99,8 @@ async function listPage(params, can, tab) {
   const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat');
   // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
   const seen = new Map();
-  [...(D.rows || []), ...(D.open || []), ...(G.rows || []), ...(KT || [])].forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
+  [...(D.rows || []), ...(D.open || []), ...(G.rows || []), ...(KT || []), ...(B || [])]   // B: có hàng giao bù chờ xác nhận, mọi ngày
+    .forEach((r) => { if ((br === null || r.branch_id === br) && !seen.has(r.id)) seen.set(r.id, r); });
   const all = [...seen.values()];
   const fusAll = [...(C.open || []), ...(C.done || [])];
   const fusOf = (id) => fusAll.filter((f) => f.invoice_id === id);
@@ -114,12 +115,22 @@ async function listPage(params, can, tab) {
   const pick = R.filter(VIEW[xem]);
   const nToi = R.filter((x) => x.mine).length; const nLech = R.filter((x) => x.open).length;
 
-  const card = (x) => { const d = x.d; return html`<a class="card hh-card" href="${q({ id: d.id, tab: '', xem: '' })}">
+  // quản lý: lần chờ đối soát (và hàng giao bù chờ xác nhận) lên đầu, cũ nhất trước, mọi ngày (như danh sách đối soát cũ — anh Tiến 30/11)
+  const recvDay = (d) => d.received_date || dayOf(d);
+  const isWait = (x) => x.st === 'soat' || x.lk.some((l) => l.open && l.k === 'bu');
+  const wait = ql && ['', 'toi', 'nhan'].includes(xem) ? pick.filter(isWait).sort((a, b) => String(recvDay(a.d)).localeCompare(String(recvDay(b.d))) || String(a.d.received_at || '').localeCompare(String(b.d.received_at || ''))) : [];
+  const rest = pick.filter((x) => !wait.includes(x));
+  const late = (x) => (wait.includes(x) && x.st === 'soat' && x.d.received_date ? Math.round((Date.parse(today) - Date.parse(x.d.received_date)) / 864e5) : 0);
+  // số lần chờ đối soát của từng cơ sở (không theo khoảng ngày đang lọc)
+  const nSoat = (id) => (G.rows || []).filter((d) => (id === null || d.branch_id === id) && stepOf(d) === 'soat').length + (B || []).filter((d) => id === null || d.branch_id === id).length;
+  const badge = (id) => { const n = nSoat(id); return n ? html` <span class="badge" title="${n} lần chờ quản lý đối soát">${n}</span>` : ''; };
+  const card = (x) => { const d = x.d; const nd = late(x); return html`<a class="card hh-card" href="${q({ id: d.id, tab: '', xem: '' })}">
       <div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${x.done ? 'ok' : 'warn'}">${x.st === 'xong' && x.open ? 'Còn hàng lệch' : STEP_TXT[x.st]}</span></div>
-      <div class="st-meta">${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}</div>
+      <div class="st-meta">${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}${nd > 0 ? html` · <b class="hh-late">chờ ${nd} ngày</b>` : ''}</div>
       ${stepBar(d)}${lechBox(x.lk, money)}</a>`; };
-  const days = [...new Set(pick.map((x) => dayOf(x.d)))].sort().reverse();
-  const listHtml = days.length ? days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${pick.filter((x) => dayOf(x.d) === day).map(card)}`)
+  const days = [...new Set(rest.map((x) => dayOf(x.d)))].sort().reverse();
+  const waitHtml = [...new Set(wait.map((x) => recvDay(x.d)))].map((day) => html`<div class="hh-day hh-wait">Chờ đối soát · Ngày ${dmy(day)}</div>${wait.filter((x) => recvDay(x.d) === day).map(card)}`);
+  const listHtml = pick.length ? [...waitHtml, ...days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${rest.filter((x) => dayOf(x.d) === day).map(card)}`)]
     : html`<div class="card st-meta">${xem === 'toi' ? 'Không còn việc nào chờ bạn.' : xem === 'lech' ? 'Không còn hàng lệch nào.' : xem === 'cho' ? 'Không có hàng nào chưa nhận.' : xem === 'nhan' ? 'Không có lần nhận nào đang chờ đối soát.' : 'Không có lần nhận nào trong khoảng ngày này.'}</div>`;
 
   const cnt = (f) => R.filter(f).length;
@@ -146,7 +157,7 @@ async function listPage(params, can, tab) {
     title: 'Nhận hàng hoá',
     html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
       <section class="card stack" style="gap:8px;padding:12px 14px">
-        <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}</a>`)}</nav>
+        <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
         ${locBar(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}
         ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
       ${tab === 'nhan' ? html`${kt ? html`<div class="toolbar"><a class="btn" href="${PX}">+ Tải hoá đơn của kho</a></div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
@@ -437,6 +448,8 @@ export const HH_CSS = html`<style>
   .hh-wrap [hidden] { display: none !important; }
   .hh-list { display: flex; flex-direction: column; gap: 10px; }
   .hh-day { font-size: 14px; font-weight: 700; color: var(--forest); background: var(--sage-bg); padding: 6px 12px; border-radius: 8px; }
+  .hh-day.hh-wait { background: #ffedd5; color: #9a3412; }
+  .hh-card .hh-late { color: #b91c1c; white-space: nowrap; }
   .hh-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; padding: 14px 16px; }
   a.hh-card:hover { border-color: var(--primary); }
   .hh-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
