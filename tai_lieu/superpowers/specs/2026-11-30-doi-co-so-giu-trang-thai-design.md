@@ -56,3 +56,7 @@ Ca thật Tối 06/11: A1 có lịch LHP, A2 có lịch ĐK, cả hai nghỉ. Ý
 - SQL cục bộ, chạy tệp hai lần: ca 06/11 đủ hai người (từ trạng thái đang sai và từ phiếu gốc); giữ từng lý do; giữ giờ trừ cũ; B ngoài lịch / trong lịch / ngoài quán giữ x2; chuyển đi rồi về; từng điều kiện từ chối so đúng lời báo; hỏng giữa chừng không đổi gì; bảng công trước – sau.
 - Trình duyệt: bài mới (chu / qlt; ql bị chặn) ở máy tính + 390px; chạy lại `flow_db229`, `flow_dl231`, `flow_x2p`, `flow_ccd*`, `flow_qt227` và bộ vùng khoá (`flow_ql_tu_ds` ql + chu, `flow_stc6`, `flow_stc7`, `flow_dsca`).
 - Máy chủ thật: REPORT>> tự hoàn tác cho ca 06/11 và 7 buổi "Buổi cần xem lại", so giờ công / x2 / trừ / phạt / số ca nghỉ từng người, rồi HỎI anh mới chạy thật và đẩy web.
+
+## Làm cùng đợt, tách lần lưu riêng: bỏ trang Nghỉ & làm thay cũ (ý 4, anh Tiến 30/11: "chọn a")
+- Quản lý cơ sở không còn mục Nghỉ & làm thay; vẫn xem từng ca (chỉ xem) ở khung Nghỉ & làm thay trong trang đối soát của ca. Đường cũ `#/quan-ly/nghi-lam-thay`: Chủ / Quản lý tổng sang Duyệt theo buổi như nay; vai khác báo trang đã bỏ, dẫn về Đối soát.
+- Trước khi gỡ `duyet_x2.js`: dò mọi chỗ còn nhập / gọi; gỡ quyền thẻ `vai:xem_nghi`. Trang đối soát cũ (`doi_soat.js`) đang gọi `app_cv_todo`: giữ. Máy chủ không đổi quyền.
