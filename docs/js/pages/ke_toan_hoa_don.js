@@ -168,17 +168,18 @@ export async function render({ params, can }) {
       ${d.receive_note ? html`<div class="st-meta">Ghi chú nhận hàng: ${d.receive_note}</div>` : ''}
       ${historyBox(d.id)}
       <div class="toolbar" style="gap:6px;flex-wrap:wrap">${d.state !== 'dang_chuyen' ? html`<a class="btn sm secondary" href="#/hang-hoa/doi-soat?${can('doi_soat') && !d.recon_at ? 'ds' : 'xem'}=${d.id}">Mở Đối soát ›</a>` : ''}<a class="btn sm secondary" href="#/hang-hoa/kiem-soat?cn=${d.branch_id}">Kiểm soát ›</a>${kt && d.matched_at && d.doc_no ? html`<button type="button" class="btn sm secondary danger" id="px-unmatch">Bỏ ghép…</button>` : ''}<button type="button" class="btn sm secondary" data-x>Đóng</button></div>
-      <form id="px-unmatch-f" class="stack" style="gap:6px" hidden><div class="st-meta">Bỏ ghép phiếu xuất <b>${d.doc_no || ''}</b> khỏi lần nhận này: phiếu quay về "chưa có phiếu xuất" để ghép lại cho đúng. Món, số lượng và ảnh nhân viên đã nhận giữ nguyên; món chỉ có trên phiếu kho bị gỡ.</div>
+      ${kt && d.matched_at && d.doc_no ? html`<form id="px-unmatch-f" class="stack" style="gap:6px" hidden><div class="st-meta">Bỏ ghép phiếu xuất <b>${d.doc_no || ''}</b> khỏi lần nhận này: phiếu quay về "chưa có phiếu xuất" để ghép lại cho đúng. Món, số lượng và ảnh nhân viên đã nhận giữ nguyên; món chỉ có trên phiếu kho bị gỡ.</div>
         <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: ghép nhầm phiếu của cơ sở khác"></label><div class="px-err"></div>
-        <div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" id="px-unmatch-x">Thôi</button><button class="btn sm danger" type="submit">Bỏ ghép</button></div></form></div>`);
+        <div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" id="px-unmatch-x">Thôi</button><button class="btn sm danger" type="submit">Bỏ ghép</button></div></form>` : ''}</div>`);
     // tệp 212: kế toán bỏ ghép phiếu xuất ghép nhầm
     const uf = dl.querySelector('#px-unmatch-f');
     dl.querySelector('#px-unmatch')?.addEventListener('click', () => { uf.hidden = false; uf.rs.focus(); });
     dl.querySelector('#px-unmatch-x')?.addEventListener('click', () => { uf.hidden = true; });
     uf?.addEventListener('submit', async (e) => { e.preventDefault(); const er = (m) => { uf.querySelector('.px-err').innerHTML = str(html`<div class="alert error">${m}</div>`); };
       if (!uf.rs.value.trim()) { er('Ghi lý do bỏ ghép.'); return; }
-      try { const paths = await rpc('app_gh_unmatch', { p_id: d.id, p_reason: uf.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash(`Đã bỏ ghép phiếu ${d.doc_no} — lần nhận quay về "Cần ghép phiếu xuất".`); rerender(); }
-      catch (x) { er(x.message); } });
+      const btn = uf.querySelector('button[type=submit]'); btn.disabled = true;   // 30/11: khoá khi đang gửi (từng bị bấm dồn 10 lần)
+      try { const paths = await rpc('app_gh_unmatch', { p_id: d.id, p_reason: uf.rs.value }); if (paths?.length) sb.storage.from(BUCKET).remove(paths).catch(() => {}); dl.close(); flash(`Đã bỏ ghép phiếu ${d.doc_no} — lần nhận quay về "Cần ghép phiếu xuất".`); rerender(); }
+      catch (x) { btn.disabled = false; er(x.message); } });
     signLinks(dl); wireHistory(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close()); $$('a[href^="#"]', dl).forEach((a) => a.addEventListener('click', () => dl.close()));
   }
 
@@ -279,6 +280,7 @@ const PX_CSS = html`<style>
   .px-need { border: 2px solid #d99a3a; background: #fff8ea; display: flex; flex-direction: column; gap: 4px; }
   .px-nrow { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); flex-wrap: wrap; } .px-nrow .grow { flex: 1 1 240px; min-width: 0; }
   .px-day[hidden], .px-row[hidden] { display: none; }
+  .px-dlg [hidden] { display: none !important; }   /* 30/11: .stack đè dấu hidden → khung Bỏ ghép hiện ở mọi phiếu */
   .px-dh { display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; color: var(--ink-2); margin: 6px 4px 4px; }
   .px-rows { padding: 2px 12px; }
   .px-row { display: grid; grid-template-columns: 48px 120px 64px 100px minmax(0, 1fr) 130px 250px; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }

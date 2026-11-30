@@ -48,8 +48,8 @@ export default async ({ sleep, out }) => {
       ok(['Giờ cần sửa', 'Duyệt theo buổi', 'Nghỉ & làm thay'].every((n) => $$('.hub-tabs a').some((a) => txt(a).toLowerCase().includes(n.toLowerCase()))), '0. có tab riêng Duyệt theo buổi + Giờ cần sửa, tab cũ vẫn còn');
       await pick('Tối');
       ok($$(`${P} .x2p-board .cv-a`).length === 1 && card(t1)?.querySelector('.cv-a').dataset.absent === String(E[5].id) && !$(`${P} .cv-e:not([hidden])`), `1. vòng ba cơ sở + đổi thẳng: chỉ còn 1 người phải xử lý (${$$(`${P} .x2p-board .cv-a`).length})`);
-      ok($$(`${P} .x2p-pp.c-mv[data-mv]`).length === 10 && /chuyển quán → sang/.test(txt(col(0))) && /chuyển quán ← từ/.test(txt(col(2))), `2. 10 dòng ghi rõ chuyển quán (${$$(`${P} .x2p-pp.c-mv[data-mv]`).length})`);
-      ok([0, 2].every((b) => /Tự xong \(chuyển quán\)/i.test(txt($('h3', col(b))))) && await st(t0) === 'khong_can' && await st(t2) === 'khong_can', '3. ca toàn người chuyển quán ghi Tự xong, khỏi duyệt');
+      ok($$(`${P} .x2p-pp.c-mv[data-mv]`).length === 10 && /đổi cơ sở → sang/.test(txt(col(0))) && /đổi cơ sở ← từ/.test(txt(col(2))), `2. 10 dòng ghi rõ chuyển quán (${$$(`${P} .x2p-pp.c-mv[data-mv]`).length})`);
+      ok([0, 2].every((b) => /Tự xong \(đổi cơ sở\)/i.test(txt($('h3', col(b))))) && await st(t0) === 'khong_can' && await st(t2) === 'khong_can', '3. ca toàn người chuyển quán ghi Tự xong, khỏi duyệt');
       ok(!col(0).querySelector('[data-redo]'), '3b. ca tự xong không có nút Sửa lại');
       ok(btn()?.disabled && /chưa đủ lý do/.test(txt($(`${P} #x2p-bn`))), '4. Duyệt cả buổi tắt khi còn người chưa có lý do');
       { const x = DATA.shift_report_staff.find((z) => z.report_id === t2 && z.employee_id === E[3].id), g0 = [x.time_in, x.time_out]; x.time_in = '12:47'; x.time_out = '17:30'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối');
@@ -72,7 +72,7 @@ export default async ({ sleep, out }) => {
       ok(/hai lần/.test(txt(card(c0).querySelector('.x2p-err:not([hidden])'))) && await st(c0) === 'chua_phan_loai', '8. chọn trùng một người thay hai lần → báo đỏ, chưa lưu');
       set(1, E[9].id); $$('.cv-x', box())[1].click(); await sleep(150);
       ok($$('.cv-e', card(c0)).every((x) => x.hidden && getComputedStyle(x).display === 'none') && $$('.cv-h', box()).map((x) => x.value).join() === '2,3', `9. hai người thay: giờ tự điền, dòng hỗ trợ tự ẩn (${$$('.cv-h', box()).map((x) => x.value).join()})`); tran('9b');
-      ok(/Có thể là đổi ca/.test(txt(card(c1))) && /làm 3 ca trong ngày/.test(txt(col(1))), '10. gợi ý đổi ca + cảnh báo làm 3 ca');
+      ok(/Cùng ngày có làm ngoài lịch ca Sáng/.test(txt(card(c1))) && /làm 3 ca trong ngày/.test(txt(col(1))), '10. gợi ý đổi ca + cảnh báo làm 3 ca');
       ok(!card(c0).querySelector('.x2p-err:not([hidden])'), '10b. sửa xong thì dòng đỏ cũ tự mất');
       card(c0).querySelector('[data-one]').click(); await sleep(1800);
       const rows = DATA.shift_covers.filter((x) => x.report_id === c0);
