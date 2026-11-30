@@ -52,3 +52,4 @@ cp "$D/flow_dgloc.js" "$W/test/"   # bộ lọc Xếp loại + Bộ tiêu chí �
 cp "$D/flow_cvno.js" "$W/test/"   # 29/11: khối Khách nợ ở Công việc gập theo cơ sở
 cp "$D/flow_orderme.js" "$W/test/"   # 29/11: trang Order của quản lý mở được khi tuần đã tạo (lỗi "me is not defined")
 cp "$D/cd_gia.js" "$D/flow_ccd.js" "$D/flow_ccd2.js" "$D/flow_ccd3.js" "$D/flow_ccd4.js" "$W/test/"   # 29–30/11: mục Yêu cầu duyệt (mở với &cd=1)
+cp "$D/flow_qt227.js" "$W/test/"   # 30/11: giờ công + chuyển quán (tệp 227, 228)

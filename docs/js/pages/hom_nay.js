@@ -160,7 +160,7 @@ function luongBlock(cong, ka) {
   const kaM = (ka || []).filter((k) => k.status !== 'huy' && String(k.work_date || '').startsWith(cong.month));
   const notes = cong.covers.slice(0, 3);
   return html`<section id="hn-luong" class="card stack" style="gap:10px"><h2 style="margin:0">Bảng lương của tôi · tháng ${ml}</h2>
-    <div class="hn-k"><div><span>Số ca</span><b>${worked.length}</b></div><div><span>Giờ thực tế</span><b>${h2(hours)}</b></div>
+    <div class="hn-k"><div><span>Số ca</span><b>${worked.filter((x) => !x.ft_phu).length}</b></div><div><span>Giờ thực tế</span><b>${h2(hours)}</b></div>
       <div><span>Giờ x2 cộng</span><b style="color:#15803d">${plus ? '+' + h2(plus) : '0'}</b></div><div><span>Giờ bị trừ</span><b style="color:#b91c1c">${minus ? '−' + h2(minus) : '0'}</b></div></div>
     ${notes.length ? html`<div class="stack" style="gap:4px"><strong>Ghi chú nghỉ / làm thay</strong>${notes.map((c) => html`<div class="sub">${dmy(c.date)} · ca ${c.shift} ${c.branch} · ${c.me_absent
       ? `nghỉ (${c.reason_label})${Number(c.deduct_hours) ? ` · trừ ${h2(c.deduct_hours)} giờ` : ''}` : `làm thay${c.absent ? ' ' + c.absent : ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}`}</div>`)}</div>` : ''}

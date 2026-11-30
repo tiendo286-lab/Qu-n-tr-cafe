@@ -21,16 +21,17 @@ export async function renderBangCong(params, nav) {
     const cs = D.covers.filter((c) => c.approved && (c.absent_id === r.employee_id || c.helper_id === r.employee_id));
     return cs.map((c) => (c.absent_id === r.employee_id ? `${dmy(c.date)} nghỉ (${c.reason_label})${Number(c.deduct_hours) > 0 ? ` −${h2(c.deduct_hours)}g` : ''}${Number(c.fine) > 0 ? ` phạt ${fmt(c.fine)}đ` : ''}` : `${dmy(c.date)} làm thay${c.x2 ? ` x2 +${h2(c.hours)}g` : ''}`)).join('; ');
   };
-  const table = (rows, isCash) => html`<table class="table rt"><thead><tr><th>Nhân viên</th><th class="r">Ca</th><th class="r">Giờ thực tế</th><th class="r">Giờ x2 được cộng</th><th class="r">Giờ bị trừ</th><th class="r">Phạt</th>
+  const table = (rows, isCash) => html`<table class="table rt"><thead><tr><th>Nhân viên</th><th class="r">Ca</th><th class="r">Giờ thực tế</th><th class="r">Giờ đang đỏ</th><th class="r">Giờ x2 được cộng</th><th class="r">Giờ bị trừ</th><th class="r">Phạt</th>
       ${isCash ? html`<th class="r">Lương tiền mặt đã trả</th>` : ''}<th>Ghi chú</th></tr></thead>
     <tbody>${rows.length ? rows.map((r) => html`<tr><td data-label="Nhân viên"><strong>${r.code} – ${r.name}</strong>${isNN(r) ? html` <span class="pill warn">Người ngoài</span>` : r.status !== 'Đang làm' ? html` <span class="pill mute">${r.status}</span>` : ''}</td>
       <td class="r" data-label="Ca">${r.shifts}${r.pending ? html` <span class="st-meta">(${r.pending} chờ xác nhận)</span>` : ''}${r.absent ? html` <span class="st-meta">· nghỉ ${r.absent}</span>` : ''}</td>
       <td class="r" data-label="Giờ thực tế">${h2(r.hours)}</td>
+      <td class="r" data-label="Giờ đang đỏ">${Number(r.red) ? html`<strong style="color:#b91c1c">${h2(r.red_hours)}</strong> <span class="st-meta">(${r.red} chỗ)</span>` : '—'}</td>
       <td class="r" data-label="Giờ x2 được cộng">${Number(r.x2_hours) ? html`<strong style="color:#15803d">+${h2(r.x2_hours)}</strong>` : '—'}</td>
       <td class="r" data-label="Giờ bị trừ">${Number(r.deduct_hours) ? html`<strong style="color:#b91c1c">−${h2(r.deduct_hours)}</strong>` : '—'}</td>
       <td class="r" data-label="Phạt">${Number(r.fine) ? html`<strong style="color:#b91c1c">${fmt(r.fine)}đ</strong>` : '—'}</td>
       ${isCash ? html`<td class="r" data-label="Lương tiền mặt">${Number(r.cash_paid) ? fmt(r.cash_paid) + 'đ' : '—'}</td>` : ''}
-      <td data-label="Ghi chú" style="font-size:13px">${note(r) || '—'}</td></tr>`) : html`<tr><td colspan="8">Không có dữ liệu.</td></tr>`}</tbody></table>`;
+      <td data-label="Ghi chú" style="font-size:13px">${note(r) || '—'}</td></tr>`) : html`<tr><td colspan="9">Không có dữ liệu.</td></tr>`}</tbody></table>`;
   const coverRow = (c) => html`<tr data-id="${c.id}"><td data-label="Ngày">${dmy(c.date)} · ${c.shift} ${c.branch}</td>
       <td data-label="Người nghỉ">${c.absent || '—'}</td><td data-label="Lý do">${c.reason_label}</td>
       <td data-label="Người làm thay">${c.helper || '—'}${c.outsider ? ' (ngoài quán)' : ''}${c.helper ? ` · ${h2(c.hours)}g` : ''}</td>
@@ -39,14 +40,16 @@ export async function renderBangCong(params, nav) {
         ${c.complaint_absent ? html`<div class="st-meta">KN người nghỉ: ${c.complaint_absent}</div>` : ''}${c.complaint_helper ? html`<div class="st-meta">KN người làm thay: ${c.complaint_helper}</div>` : ''}
         ${c.resolved_at ? html`<div class="st-meta">Đã xem ${dt(c.resolved_at)}${c.resolve_note ? ' · ' + c.resolve_note : ''}</div>` : ''}
         ${D.can_resolve && c.approved && c.open ? html`<button type="button" class="btn sm ${(c.complaint_absent || c.complaint_helper) && !c.resolved_at ? '' : 'secondary'} bc-fix">${(c.complaint_absent || c.complaint_helper) && !c.resolved_at ? 'Xem khiếu nại' : 'Sửa'}</button>` : ''}</td></tr>`;
+  const redN = D.rows.filter((r) => Number(r.red)).length, redH = D.rows.reduce((t, r) => t + Number(r.red_hours || 0), 0);   // tệp 227
   const pendingKN = D.covers.filter((c) => (c.complaint_absent || c.complaint_helper) && !c.resolved_at).length;
   return {
     title: 'Bảng công tháng',
     html: html`<div class="page-head"><div><h1>Chốt lịch &amp; báo cáo</h1></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>${nav}
       <section class="card stack" style="gap:10px">
         <div class="toolbar" style="justify-content:space-between;gap:8px"><div><h2 style="margin:0">Bảng công tháng ${ml}</h2>
-          <div class="st-meta">Lấy từ phiếu chốt ca đã hoàn thành. "Chờ xác nhận" = quản lý chưa đối soát bước Nhân sự. Giờ x2 / giờ bị trừ chỉ tính dòng Chủ đã duyệt. Dùng để đối chiếu khi chốt lương trên HRM.</div></div>
+          <div class="st-meta">Lấy từ phiếu chốt ca đã hoàn thành. "Chờ xác nhận" = quản lý chưa đối soát bước Nhân sự. Người FULL TIME nằm hai phiếu được tính giờ một lần, đếm 1 ca. Giờ x2 / giờ bị trừ chỉ tính dòng Chủ đã duyệt. Dùng để đối chiếu khi chốt lương trên HRM.</div></div>
           <div class="toolbar" style="gap:6px"><input class="input sm" type="month" id="bc-m" value="${month}" aria-label="Tháng"><button type="button" class="btn sm secondary" id="bc-xls">Tải Excel</button></div></div>
+        ${redN ? html`<div class="alert error" id="bc-red">Còn ${redN} người có giờ đang đỏ (${h2(redH)} giờ, vẫn đang cộng như phiếu ghi). <a href="#/quan-ly/gio-can-sua?thang=${month}">Sửa hết ở Giờ cần sửa</a> rồi hãy chốt lương.</div>` : ''}
         ${pendingKN ? html`<div class="alert warn">Có ${pendingKN} khiếu nại nghỉ / làm thay chưa xem — xem ở bảng "Nghỉ & làm thay" bên dưới.</div>` : ''}
       </section>
       <section class="card flush"><div class="card-head"><h2>Nhân viên dùng HRM (${app.length})</h2></div><div class="table-wrap">${table(app, false)}</div></section>
@@ -59,8 +62,8 @@ export async function renderBangCong(params, nav) {
     mount() {
       $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value); });
       $('#bc-xls').addEventListener('click', () => downloadXlsx(`Bang_cong_${month}.xlsx`, [
-        { name: 'BANG_CONG', rows: [['MÃ NV', 'TÊN', 'NHÓM', 'SỐ CA', 'GIỜ THỰC TẾ', 'CA CHỜ XÁC NHẬN', 'SỐ CA NGHỈ', 'GIỜ X2 ĐƯỢC CỘNG', 'GIỜ BỊ TRỪ', 'PHẠT', 'LƯƠNG TIỀN MẶT ĐÃ TRẢ', 'GHI CHÚ'],
-          ...D.rows.map((r) => [r.code, r.name, isNN(r) ? 'Người ngoài (tiền mặt)' : r.pay_cash ? 'Tiền mặt' : 'HRM', r.shifts, Number(r.hours), r.pending, r.absent, Number(r.x2_hours), Number(r.deduct_hours), Number(r.fine || 0), Number(r.cash_paid), note(r)])] },
+        { name: 'BANG_CONG', rows: [['MÃ NV', 'TÊN', 'NHÓM', 'SỐ CA', 'GIỜ THỰC TẾ', 'GIỜ ĐANG ĐỎ', 'CA CHỜ XÁC NHẬN', 'SỐ CA NGHỈ', 'GIỜ X2 ĐƯỢC CỘNG', 'GIỜ BỊ TRỪ', 'PHẠT', 'LƯƠNG TIỀN MẶT ĐÃ TRẢ', 'GHI CHÚ'],
+          ...D.rows.map((r) => [r.code, r.name, isNN(r) ? 'Người ngoài (tiền mặt)' : r.pay_cash ? 'Tiền mặt' : 'HRM', r.shifts, Number(r.hours), Number(r.red_hours || 0), r.pending, r.absent, Number(r.x2_hours), Number(r.deduct_hours), Number(r.fine || 0), Number(r.cash_paid), note(r)])] },
         { name: 'NGHI_LAM_THAY', rows: [['NGÀY', 'CA', 'CƠ SỞ', 'NGƯỜI NGHỈ', 'LÝ DO', 'NGƯỜI LÀM THAY', 'NGOÀI QUÁN', 'GIỜ', 'X2', 'GIỜ TRỪ', 'PHẠT', 'CHỦ DUYỆT'],
           ...D.covers.map((c) => [c.date, c.shift, c.branch, c.absent || '', c.reason_label, c.helper || '', c.outsider ? 'Có' : '', Number(c.hours), c.x2 ? 'x2' : '', Number(c.deduct_hours), Number(c.fine || 0), c.approved ? 'Đã duyệt' : 'Chờ'])] },
       ]));

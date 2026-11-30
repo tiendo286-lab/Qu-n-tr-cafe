@@ -13,7 +13,7 @@ export const HUBS = [
   ['Việc hôm nay', [['Việc hôm nay', '/hom-nay', null]], null, 'Vận hành'],   // bước 62 / 138: trang chủ của cả 5 vai trò
   // 29/11 (anh Tiến): mục "Yêu cầu duyệt" — thẻ Yêu cầu duyệt gom mọi việc chờ duyệt, vào theo VAI (Chủ: 8 loại; Quản lý tổng: 3 loại);
   // 30/11 (anh Tiến: "đưa về tab này, đặt tên Yêu cầu duyệt"): Nghỉ & làm thay chuyển từ Quản lý ca về đây (trang giữ nguyên, quyền Đối soát như cũ).
-  ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat']], null, 'Vận hành'],
+  ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat'], ['Giờ cần sửa', '/quan-ly/gio-can-sua', 'vai:duyet']], null, 'Vận hành'],
   ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
   // 30/11/2026 (anh Tiến duyệt mẫu): Hàng hoá còn MỘT trang "Nhận hàng hoá" (thẻ Nhận hàng · Tổng báo cáo). Các màn thao tác cũ (nhận hàng ?nhan=,
@@ -91,6 +91,7 @@ const PAGES = {
   '/hang-hoa/giao-bu': 'giao_bu',   // tệp 210: nhận hàng giao bù (gắn phiếu gốc)
   '/hang-hoa/phieu-xuat': 'ke_toan_hoa_don',
   '/hang-hoa/kiem-soat': 'hang_kiem_soat',
+  '/quan-ly/gio-can-sua': 'gio_sua',   // 30/11 (tệp 227): giờ công sai / trùng cần sửa
   '/quan-ly/cho-duyet': 'cho_duyet',   // 29/11: thẻ Yêu cầu duyệt
   '/quan-ly/chenh-lech': 'chenh_lech',   // 27/11: bảng chênh lệch tiền của các ca (xem + xử lý)
   '/quan-ly/cong-no': 'cong_no',   // bước 95

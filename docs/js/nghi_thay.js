@@ -5,7 +5,7 @@ import { dt } from './tien.js';
 import { $$, html, str } from './ui.js';
 
 // bước 47: thêm Bỏ ca (phạt 200.000đ); ma_chay đổi tên thành Quản lý đồng ý cho nghỉ
-export const REASONS = [['tu_tim', 'Tự tìm người thay — không trừ'], ['nho_ql', 'Nhờ quản lý tìm — người nghỉ bị trừ giờ'], ['ma_chay', 'Quản lý đồng ý cho nghỉ — không trừ lương'], ['bo_ca', 'Bỏ ca — phạt 200.000đ'],
+export const REASONS = [['tu_tim', 'Tự tìm người thay — không trừ'], ['nho_ql', 'Nhờ quản lý tìm — người nghỉ bị trừ cả ca'], ['ma_chay', 'Quản lý đồng ý cho nghỉ — không trừ lương'], ['bo_ca', 'Bỏ ca — phạt 200.000đ'],
   ['doi_ca', 'Đổi ca (lịch chưa sửa) — không trừ, không x2, khỏi duyệt']];   // tệp 194 (anh Tiến 28/11)
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 export const CV_STATE = {
@@ -48,7 +48,9 @@ export async function mountCover(box, R, ctx = {}) {
   const filled = valid || (C.state === 'chua_phan_loai' && C.rows.length > 0);   // tệp 186: ca đang lưu dở từng người → điền sẵn dòng đã lưu
   const rowOf = (absentId) => (filled ? C.rows.find((r) => r.absent_id === absentId) : null);
   const extraOf = (hid) => (filled ? C.rows.find((r) => r.absent_id === null && r.helper_id === hid) : null);
-  const canEdit = C.can_classify && (C.recon_status !== 'hoan_thanh' || C.self_reconciled) && C.open;
+  // 30/11 (tệp 228): một người nghỉ có nhiều người thay → chỉ sửa ở bảng theo ca (khung này mỗi người nghỉ một người thay, lưu ở đây sẽ mất người thứ hai)
+  const multiHelp = C.rows.some((r, i) => r.absent_id !== null && C.rows.findIndex((q) => q.absent_id === r.absent_id) !== i);
+  const canEdit = !multiHelp && C.can_classify && (C.recon_status !== 'hoan_thanh' || C.self_reconciled) && C.open;
 
   const readOnly = () => html`${C.rows.map((r) => html`<div class="cv-row ${C.state === 'da_duyet' ? 'ok' : ''}">
       <div>${r.absent ? html`<strong>${r.absent}</strong> nghỉ · ${r.reason_label}` : html`<strong>${r.helper}</strong> làm thêm · ${r.reason_label}`}</div>
@@ -82,10 +84,11 @@ export async function mountCover(box, R, ctx = {}) {
 
   const draw = () => {
     box.innerHTML = str(html`<div class="pc-sec-head"><h2>Nghỉ & làm thay <span class="pill ${st[1]}">${st[0]}</span></h2></div>
-      <div class="st-meta">Quản lý tổng chọn lý do nghỉ và đãi ngộ người làm thay (x2 hay không). Nhờ quản lý tìm người thì người nghỉ luôn bị trừ đúng số giờ người thay làm.
+      <div class="st-meta">Quản lý tổng chọn lý do nghỉ và đãi ngộ người làm thay (x2 hay không). Nhờ quản lý tìm người thì người nghỉ luôn bị trừ cả ca theo lịch. Người chuyển quán cùng buổi không phải phân loại.
         ${C.self_reconciled ? 'Ca do quản lý tự chốt đã hoàn thành; việc nghỉ / làm thay vẫn theo dõi riêng trong Công việc.' : 'Chủ / Quản lý tổng duyệt thì phiếu mới hoàn thành đối soát.'} Người nghỉ và người làm thay được báo và được khiếu nại.
         Sửa danh sách ở mục "Nhân viên thực tế làm trong ca" trước rồi mới phân loại.</div>
       ${C.set_at ? html`<div class="st-meta">Phân loại: ${C.set_by || ''} ${dt(C.set_at)}${C.ok_at ? html` · <strong>Duyệt: ${C.ok_by || ''} ${dt(C.ok_at)}</strong>${C.ok_note ? ' · ' + C.ok_note : ''}` : ''}</div>` : ''}
+      ${multiHelp ? html`<div class="st-meta">Có người nghỉ được nhiều người làm thay — sửa ở <a href="#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${R.work_date || ''}|${R.shift || ''}`)}">bảng theo ca</a>.</div>` : ''}
       ${canEdit ? editor() : valid ? readOnly() : html`<div class="alert warn">Chờ Quản lý tổng phân loại ${absents.length} người nghỉ, ${helpers.length} người hỗ trợ.</div>`}`);
     if (canEdit) bind();
   };

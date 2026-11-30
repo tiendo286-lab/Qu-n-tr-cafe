@@ -24,11 +24,11 @@ export async function render({ params }) {
     html: html`${KA_STYLE}<style>.cg-k { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .cg-k .card { padding: 10px 12px; } .cg-k strong { font-size: 20px; }
         .cg-c { border: 1px solid var(--line-soft); border-left: 4px solid #6366f1; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
         .cg-c.minus { border-left-color: #dc2626; } .cg-s { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 6px 0; border-top: 1px solid var(--line-soft); }</style>
-      <div class="page-head"><div><h1>Công của tôi</h1><div class="sub">Các ca bạn làm theo phiếu chốt ca. Nghỉ mà nhờ quản lý tìm người thay thì bị trừ đúng số giờ người thay làm; làm thay có thể được x2 (Chủ quyết). Không đồng ý thì gửi khiếu nại.</div></div>
+      <div class="page-head"><div><h1>Công của tôi</h1><div class="sub">Các ca bạn làm theo phiếu chốt ca. Nghỉ mà nhờ quản lý tìm người thay thì bị trừ cả ca theo lịch; làm thay có thể được x2 (Chủ quyết). Không đồng ý thì gửi khiếu nại.</div></div>
         <div id="saved-indicator" class="saved" role="status" hidden></div></div>
       <div class="stack" style="max-width:680px;gap:12px">
         <label class="field" style="max-width:220px"><span>Tháng</span><input class="input" type="month" id="cg-m" value="${D.month}"></label>
-        <div class="cg-k"><div class="card"><div class="st-meta">Số ca tháng ${ml}</div><strong>${worked.length}</strong></div>
+        <div class="cg-k"><div class="card"><div class="st-meta">Số ca tháng ${ml}</div><strong>${worked.filter((x) => !x.ft_phu).length}</strong></div>
           <div class="card"><div class="st-meta">Giờ thực tế</div><strong>${h2(hours)}</strong></div>
           <div class="card"><div class="st-meta">Giờ x2 được cộng</div><strong style="color:#15803d">${plus ? '+' + h2(plus) : '0'}</strong></div>
           <div class="card"><div class="st-meta">Giờ bị trừ</div><strong style="color:#b91c1c">${minus ? '−' + h2(minus) : '0'}</strong></div>
@@ -44,7 +44,7 @@ export async function render({ params }) {
               <div><button type="button" class="btn sm secondary cg-send">Gửi khiếu nại</button></div></div></details></div>`)}` : ''}
         <strong>Các ca trong tháng (${D.shifts.length})</strong>
         <div class="card" style="padding:4px 14px">${D.shifts.length ? D.shifts.map((x) => html`<div class="cg-s"><span>${dmy(x.date)} · ca ${x.shift} ${x.branch}${x.source === 'ho_tro' ? ' · hỗ trợ' : ''}</span>
-            <span>${x.worked ? html`${x.time_in ? `${String(x.time_in).slice(0, 5)}–${String(x.time_out || '').slice(0, 5)} · ` : ''}<strong>${h2(x.hours)} giờ</strong>` : html`<span style="color:#b91c1c">Nghỉ</span>`}
+            <span>${x.worked ? html`${x.time_in ? `${String(x.time_in).slice(0, 5)}–${String(x.time_out || '').slice(0, 5)} · ` : ''}<strong>${h2(x.hours)} giờ</strong>${x.ft ? html` <span class="pill mute">FULL TIME</span>` : ''}${x.red ? html` <span class="pill off" title="${x.red}">Giờ cần kiểm tra</span>` : ''}` : x.moved ? html`<span class="pill mute">Chuyển sang ${x.moved}</span>` : html`<span style="color:#b91c1c">Nghỉ</span>`}
               ${x.official ? '' : html` <span class="pill warn">chờ xác nhận</span>`}</span></div>`) : html`<div class="st-meta" style="padding:8px 0">Chưa có ca nào trong tháng này.</div>`}</div>
         <section id="cg-ka" class="stack" style="gap:10px"><strong>Khoản âm tháng ${ml} (${ka.length})</strong>
           ${kaAll === null ? html`<div class="alert warn">Chưa tải được khoản âm.</div>` : ka.length ? ka.map(kaCard) : html`<div class="st-meta">Không có khoản âm trong tháng này.</div>`}
