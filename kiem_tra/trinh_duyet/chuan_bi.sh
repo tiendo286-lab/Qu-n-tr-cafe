@@ -55,3 +55,4 @@ cp "$D/cd_gia.js" "$D/flow_ccd.js" "$D/flow_ccd2.js" "$D/flow_ccd3.js" "$D/flow_
 cp "$D/flow_qt227.js" "$W/test/"   # 30/11: giờ công + chuyển quán (tệp 227, 228)
 cp "$D/flow_gdnv.js" "$W/test/"   # 30/11: giao diện nhân viên cùng kiểu quản lý
 cp "$D/flow_db229.js" "$W/test/"   # 30/11: Duyệt theo buổi ba nút (tệp 229)
+cp "$D/flow_dl231.js" "$W/test/"   # 30/11: đổi lịch giữa hai cơ sở rồi nghỉ nhờ người thay (tệp 231)

@@ -3,6 +3,7 @@
 import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { $, go, html, raw, str } from '../ui.js';
+import { dmy } from '../tien.js';
 import { DB_CSS } from '../dinh_bien_tinh.js';
 import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.18';
 import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.11.30.18';
@@ -14,6 +15,8 @@ const CSS = `#db-page{max-width:1500px;display:flex;flex-direction:column;gap:14
 .db-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.db-tab,.db-sub{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:6px 16px}
 .db-sub{font-size:14px;min-height:36px;padding:4px 14px}.db-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}.db-sub[aria-pressed="true"]{background:var(--caramel-soft);border-color:var(--primary);color:var(--primary-dark)}
 .db-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--primary);text-decoration:underline;cursor:pointer}
+#db-dl .card{display:flex;flex-direction:column;gap:8px}#db-dl h3{margin:0;font-size:16px}#db-dl ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px}
+#db-dl li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;min-width:0}#db-dl li span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:640px){.db-tab{flex:1 1 auto;padding:6px 10px}}`;
 
 export async function render({ params } = {}) {
@@ -36,7 +39,7 @@ export async function render({ params } = {}) {
     html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}</style>`)}<div id="db-page">
       <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở. Người đổi cơ sở cùng buổi không phải duyệt. Nhờ quản lý tìm người thì người nghỉ bị trừ cả ca theo lịch. Còn giờ sai thì chưa duyệt được, xem ở <a href="#/quan-ly/gio-can-sua">Giờ cần sửa</a>.</div></div></div>
       <div id="db-bar" class="stack" style="gap:8px">${thanh()}</div>
-      <div id="db-x2"><div class="st-meta">Đang tải…</div></div></div>`,
+      <div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
     async mount(root) {
       const host = $('#db-x2', root), bar = $('#db-bar', root);
       const demLai = async () => { const t = await rpc('app_cv_todo').catch(() => null); if (t) { todo = t; bar.innerHTML = str(thanh()); } };
@@ -44,9 +47,19 @@ export async function render({ params } = {}) {
         if (d.xem) go(url({ xem: d.xem, ca: '', nv: '' })); else if ('cs' in d) go(url({ cs: d.cs, nv: V.nv || '' })); else if (d.kieu) go(url({ kieu: d.kieu, ngay: d.kieu === 'ngay' ? V.ngay : '' })); });
       bar.addEventListener('change', (e) => { if (e.target.id === 'db-m' && e.target.value) go(url({ thang: e.target.value })); });
       const mo = { ngay: (d) => go(url({ xem: 'tong', kieu: 'ngay', ngay: d, thang: '' })), ca: (k) => go(url({ xem: 'can', ca: k, kieu: '', ngay: '', thang: '' })), nguoi: (id) => go(url({ xem: 'tong', kieu: 'nguoi', nv: id || '', ngay: '' })), lichsu: () => go(url({ xem: 'lichsu', kieu: '', ngay: '' })) };
-      const bang = { cs: V.cs, quan, onMo: mo.ca, onEdit: demLai, onChange: demLai };
+      // tệp 231 — Buổi cần xem lại: buổi có dây chuyền ba người (người nghỉ, người quán khác về thay, người làm ngoài lịch ở quán kia). Chỉ liệt kê + mở buổi, không tự đổi.
+      // Tháng đang xem; từ ngày 1 đến ngày 5 xem thêm tháng trước (tháng trước còn sửa được tới ngày 5).
+      const dlBox = $('#db-dl', root), thangTruoc = (m) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
+      const veDl = async () => { if (V.xem !== 'can' || !dlBox) return; const ms = V.thang === nay.slice(0, 7) && Number(nay.slice(8)) <= 5 ? [thangTruoc(V.thang), V.thang] : [V.thang];
+        const L = (await Promise.all(ms.map((m) => rpc('app_cv_goi_y_doi_lich', { p_month: m }).catch(() => [])))).flat().filter((g) => g && (!V.cs || [g.branch_a, g.branch_c].includes((quan.find((q) => q.id === V.cs) || {}).name)));
+        const B = new Map(); for (const g of L) { const k = `${g.date}|${g.shift}`, x = B.get(k) || { k, date: g.date, shift: g.shift, quan: new Set(), duyet: false }; x.quan.add(`${g.branch_a} ⇄ ${g.branch_c}`); x.duyet = x.duyet || !!g.da_duyet; B.set(k, x); }
+        const ds = [...B.values()], nhom = (t, a) => (a.length ? html`<div><b>${t} (${a.length})</b></div><ul>${a.map((x) => html`<li><span>${dmy(x.date)} · Ca ${x.shift} · ${[...x.quan].join(', ')}</span><button type="button" class="btn sm secondary" data-dlmo="${x.k}">Mở</button></li>`)}</ul>` : '');
+        dlBox.innerHTML = ds.length ? str(html`<div class="card"><h3>Buổi cần xem lại: đổi lịch nhờ người thay</h3><div class="st-meta">Buổi có người nghỉ, người quán khác về làm thay và người làm ngoài lịch ở quán kia. Web chỉ liệt kê, không tự đổi; bấm Mở rồi bấm gợi ý 💡 ở cột của người nghỉ.</div>${nhom('Đã duyệt, cần xem lại', ds.filter((x) => x.duyet))}${nhom('Chưa duyệt', ds.filter((x) => !x.duyet))}</div>`) : ''; };
+      dlBox?.addEventListener('click', (e) => { const b = e.target.closest('[data-dlmo]'); if (b) mo.ca(b.dataset.dlmo); });
+      const doiXong = async () => { await demLai(); await veDl(); };
+      const bang = { cs: V.cs, quan, onMo: mo.ca, onEdit: doiXong, onChange: doiXong };
       try {
-        if (V.xem === 'can') await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang });
+        if (V.xem === 'can') { await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
         else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });
       } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
