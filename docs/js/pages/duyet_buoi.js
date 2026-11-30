@@ -4,9 +4,9 @@ import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { $, go, html, raw, str } from '../ui.js';
 import { DB_CSS } from '../dinh_bien_tinh.js';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.13';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.11.30.13';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.11.30.13';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.14';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.11.30.14';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.11.30.14';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt']];

@@ -294,7 +294,7 @@ Mục tiêu anh Tiến đặt: **dễ hiểu, dễ làm, không bao giờ sai s�
 - Số dư đầu khác cả 2 cách → báo lệch, bắt ghi lý do (như cũ). Tiền nộp quỹ mà không thực sự vào quỹ sẽ lộ ra khi **kiểm quỹ** (Sổ quỹ).
 
 ## 5q. Nghỉ & làm thay (x2) gọn thao tác — CHỐT và ĐÃ LÀM 12/11/2026 (`supabase/46_nghi_thay_gon.sql`)
-- **30/11/2026 chiều (anh Tiến duyệt "duyệt, 1 tab mới, 2 được"; máy chủ tệp 229 chạy thật 30/11 15:05, web 2026.11.30.13):** tab **Duyệt theo buổi** có ba nút **Cần duyệt · Tổng quan · Lịch sử đã duyệt**, hàng chọn quán; giữ bảng theo ca kiểu cũ. Thiết kế `tai_lieu/superpowers/specs/2026-11-30-duyet-theo-buoi-ba-nut-design.md`.
+- **30/11/2026 chiều (anh Tiến duyệt "duyệt, 1 tab mới, 2 được"; máy chủ tệp 229 chạy thật 30/11 15:05, web 2026.11.30.14):** tab **Duyệt theo buổi** có ba nút **Cần duyệt · Tổng quan · Lịch sử đã duyệt**, hàng chọn quán; giữ bảng theo ca kiểu cũ. Thiết kế `tai_lieu/superpowers/specs/2026-11-30-duyet-theo-buoi-ba-nut-design.md`.
   - **Khung Sửa** mở ngay dưới tên: Đi làm / Nghỉ làm (4 lý do, nhiều người thay, x2) / Đổi cơ sở, Bỏ khỏi ca (chỉ người ngoài lịch), Lưu, Lưu và duyệt. Lý do sửa bắt buộc khi đổi nhân sự. Ca đã Hoàn thành sửa vẫn Hoàn thành.
   - **Bỏ Đổi ca, thay bằng Đổi cơ sở — chỉ ở tab này** (tab cũ và trang đối soát ca vẫn còn Đổi ca): chọn quán, giờ, đổi với ai; không nghỉ, không trừ, không x2, khỏi duyệt; dòng nghỉ đã duyệt của người đó được bỏ. Đổi ca buổi khác / ngày khác = **Tự tìm người thay** (không trừ, phải duyệt).
   - **Gợi ý** (chỉ nhắc): làm hai quán cùng buổi; nghỉ mà làm ngoài lịch buổi khác cùng ngày; còn quán chưa chốt buổi đó.
