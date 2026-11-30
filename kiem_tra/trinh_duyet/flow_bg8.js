@@ -70,6 +70,9 @@ export default async ({ sleep, out }) => {
     $(`#cm-carried [data-hodone="${hId}"]`).click();
     await until(() => T.handover_items.find((x) => x.id === hId).done_at);
     if (role !== 'nv') {
+      // anh Tiến chốt 28/11: phiếu CHƯA GỬI thì trang đối soát bị chặn cửa → gửi phiếu rồi mới xem thẻ
+      location.hash = '#/__tam'; await sleep(250); location.hash = '#/ca/doi-soat?id=' + id; ok(!!(await wait('#dsm-gate', 60)) && !$('#dsm-carried'), 'phiếu chưa gửi: trang đối soát ca bị chặn cửa');
+      T.shift_reports.find((x) => x.id === id).status = 'hoan_thanh';
       location.hash = '#/__tam'; await sleep(250); location.hash = '#/ca/doi-soat?id=' + id; await wait('#dsm'); await sleep(600);
       $('[data-dsm-tab="viec"]')?.click(); await sleep(300);
       const c = await wait('#dsm-carried', 40);
