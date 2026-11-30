@@ -22,9 +22,11 @@ export default async ({ sleep, out }) => {
     const L = (i, t) => [i, 'lich', 1, ...t], N = (i) => [i, 'lich', 0], H = (i, t) => [i, 'ho_tro', 1, ...t];
     // SÁNG: A = 0, C = 1, B = 3 · CHIỀU: A = 6, C = 7, B = 9 (thử nhánh Có đi làm) · TỐI: A = 12, C = 13, B = 15 (ca quán 1 đã duyệt B làm thêm, quán 0 đã Hoàn thành đối soát)
     const s0 = mk(0, 'Sáng', [N(0), H(1, S), L(2, S)]), s1 = mk(1, 'Sáng', [N(1), H(3, S), L(4, S), L(5, S)]);
-    const c0 = mk(0, 'Chiều', [N(6), H(7, C), L(8, C)]), c1 = mk(1, 'Chiều', [N(7), H(9, C), L(10, C)]);
+    const c0 = mk(0, 'Chiều', [N(6), H(7, C), L(8, C)]), c1 = mk(1, 'Chiều', [N(7), H(9, C), L(10, C), H(11, C)]); mk(2, 'Chiều', [N(11), L(17, C)]);   // 11 chuyển quán sang quán 1
     const t0 = mk(0, 'Tối', [N(12), H(13, T), L(14, T)], 'hoan_thanh'), t1 = mk(1, 'Tối', [N(13), H(15, T), L(16, T)]);
     DATA.shift_covers.push({ id: 97001, report_id: t0, absent_id: E[12].id, helper_id: E[13].id, helper_name: null, reason: 'tu_tim', hours: 5.5, x2: false, fine: 0, deduct_hours: 0 }); DATA.cover_reviews[t0] = { set_at: day, ok_at: day };
+    // quán 1 ca Tối đã duyệt: C còn dòng Đổi ca cũ, B làm thêm ĐƯỢC X2
+    DATA.shift_covers.push({ id: 97002, report_id: t1, absent_id: E[13].id, helper_id: null, helper_name: null, reason: 'doi_ca', hours: 0, x2: false, fine: 0, deduct_hours: 0 }, { id: 97003, report_id: t1, absent_id: null, helper_id: E[15].id, helper_name: null, reason: 'thieu_lich', hours: 5.5, x2: true, fine: 0, deduct_hours: 0 }); DATA.cover_reviews[t1] = { set_at: day, ok_at: day };
     const st = async (x) => (await rpc('app_cv_get', { p_id: x })).state, LOG = (n) => window.__LOG.filter((x) => x[1] === n);
     const P = '#db-x2', mo = async (q, sel) => { location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi' + q; await wait(sel, 250); await sleep(700); };
     const buoi = (sh) => mo(`?ca=${encodeURIComponent(`${day}|${sh}`)}`, `${P} .x2p-board`);
@@ -78,7 +80,7 @@ export default async ({ sleep, out }) => {
     await buoi('Chiều'); { const n0 = LOG('app_cv_doi_lich').length;
       { const g = $('[data-dlgy]', col(0))?.closest('.x2p-gy2'); ok(g && [6, 7, 9].every((i) => txt(g).includes(E[i].name)), `g1. hộp gợi ý nêu đủ A, C, B (${txt(g).slice(0, 120)})`);
         $('[data-gyx]', g).click(); await sleep(150); ok(!$('[data-dlgy]', col(0)), 'g2. bấm Không phải → hộp gợi ý ẩn'); }
-      await sua(0, 6); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`); await dien('voi', E[7].id); await bam('[data-o="lam"]'); ok($('[data-k="i"]', K()) && !$('[data-k="dh"]', K()), `17. Có đi làm: hiện giờ, không hiện người thay (${$('[data-k="i"]', K())?.value}–${$('[data-k="o"]', K())?.value})`);
+      await sua(0, 6); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`); await dien('voi', E[7].id); await bam('[data-o="nghi"]', 500); await dien('dh', E[11].id); ok(!$('[data-k="dx2"]', K()) && /đổi cơ sở nên không x2/.test(txt(K())), '16b. người thay là người đổi cơ sở → không có ô x2, nói rõ'); await bam('[data-o="lam"]'); ok($('[data-k="i"]', K()) && !$('[data-k="dh"]', K()), `17. Có đi làm: hiện giờ, không hiện người thay (${$('[data-k="i"]', K())?.value}–${$('[data-k="o"]', K())?.value})`);
       await dien('why', 'hai bạn đổi quán'); await bam('[data-luu=""]', 2500); ok(LOG('app_cv_doi_lich').length === n0 && (await eff(c1, 6))?.worked && (await eff(c0, 7))?.worked, `18. Có đi làm đi đường cũ: A làm ở quán kia, không gọi hàm đổi lịch (${K() ? err() : msg()} · ${LOG('app_cv_doi_lich').length - n0} · ${JSON.stringify([await eff(c1, 6), await eff(c0, 7)]).slice(0, 300)})`); }
 
     // ---- Lưu và duyệt, ca đã duyệt + đã Hoàn thành đối soát
@@ -86,9 +88,11 @@ export default async ({ sleep, out }) => {
     { const n0 = LOG('app_cv_doi_lich').length; $('[data-dlgy]', col(0)).click(); await wait(() => K(), 60); await sleep(300);
       ok($('[data-w="2"]', K()).getAttribute('aria-pressed') === 'true' && $(`[data-toi="${B[1].id}"]`, K()).matches('.on') && $('[data-k="voi"]', K()).value === String(E[13].id) && $('[data-o="nghi"]', K()).getAttribute('aria-pressed') === 'true'
         && $('[data-k="dh"]', K()).value === String(E[15].id) && $('[data-ly="tu_tim"]', K()).matches('.on') && LOG('app_cv_doi_lich').length === n0 && !(await eff(t1, 12)), 'g3. buổi đã duyệt vẫn có gợi ý; bấm Đúng → khung điền sẵn A, quán, C, nghỉ, B; chưa lưu gì'); }
+    await sleep(400); ok($('[data-k="dx2"]', K())?.checked, '18b. người thay đang được x2 → ô x2 tích sẵn, không mất x2 đã duyệt');
     ok($('[data-luu="duyet"]', K()), '19. nhánh nghỉ có nút Lưu và duyệt');
     await bam('[data-luu="duyet"]', 2500);
     ok((await st(t1)) === 'da_duyet' && !cvs(t0).some((x) => x.absent_id === E[12].id) && cvs(t1).some((x) => x.absent_id === E[12].id && x.helper_id === E[15].id) && DATA.shift_reports.find((x) => x.id === t0).recon_status === 'hoan_thanh' && /Đã duyệt/.test(msg()), `20. Lưu và duyệt: quán kia đã duyệt, dòng nghỉ cũ ở quán này mất, ca vẫn Hoàn thành (${msg().slice(0, 80)})`);
+    { const k = cvs(t1); ok(k.length === 1 && k[0].x2 === true && k[0].hours === 5.5, `20b. x2 của người thay còn nguyên, dòng Đổi ca cũ của C đã bỏ (${JSON.stringify(k).slice(0, 200)})`); }
     await mo('', `${P}`); await sleep(800); ok(!$('#db-dl [data-dlmo]'), `d4. ghi lại hết thì danh sách Buổi cần xem lại trống (${txt($('#db-dl')).slice(0, 80)})`);
     if (role === 'qlt') { xong(); return; }
     ok(!window.__ERR.length, `21. không có lỗi trang (${window.__ERR.slice(0, 2).join(' | ')})`);

@@ -4,7 +4,7 @@
 DO $test$
 declare chu public.accounts; qlt public.accounts; bx bigint; by_ bigint; e bigint[] := '{}'; x bigint; i int; d text := to_char(public.vn_now()::date - 3, 'YYYY-MM-DD'); d0 text := to_char(public.vn_now()::date - 80, 'YYYY-MM-DD');
   wd int; w bigint; w0 bigint; m text; j jsonb; k jsonb; n int; ry bigint; rx bigint; rz bigint; oy bigint; ox bigint; A bigint; B bigint; C bigint;
-  ok text[] := '{}'; bad text[] := '{}'; msg text; t text; s0 text; s1 text; nghi jsonb;
+  ok text[] := '{}'; bad text[] := '{}'; msg text; pos text; t text; s0 text; s1 text; nghi jsonb;
 begin
   m := left(d, 7); wd := extract(isodow from d::date)::int - 1;
   select * into chu from public.accounts where login_name = 'chu'; select * into qlt from public.accounts where login_name = 'qlt';
@@ -108,18 +108,63 @@ begin
      || public.app__ca_staff(ry)::text || public.app__ca_staff(rx)::text || coalesce((select string_agg(to_jsonb(q)::text, '|' order by q.id) from public.shift_covers q where q.report_id in (ry, rx)), ''));
   if msg is not null and s0 = s1 and not exists (select 1 from public.cv_doi_lich) then ok := ok || 'hỏng giữa chừng: không đổi gì'::text; else bad := bad || ('hoàn tác: ' || coalesce(msg, 'không báo lỗi')); end if;
 
-  -- 7) Các trường hợp bị chặn
-  for t, msg in select * from (values
-      ('A đang có làm', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, e[3], rx, C)),
-      ('C không làm ở phiếu A', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, rx, e[5])),
-      ('C không phải người trong lịch đang nghỉ ở phiếu C', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, rx, e[8])),
-      ('cùng một phiếu', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, ry, C)),
-      ('khác ca', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, rz, C)),
-      ('thiếu lý do sửa', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''  '')', ry, A, rx, C)),
-      ('lý do nghỉ lạ', format('select public.app_cv_doi_lich(%s, %s, %s, %s, ''{"reason":"thieu_lich","helpers":[]}'', ''x'')', ry, A, rx, C)),
-      ('ca FULL TIME không có dòng lịch đúng ca', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, e[9], rx, C))) v(a, b) loop
-    begin execute msg; bad := bad || ('không chặn: ' || t); exception when others then ok := ok || ('chặn: ' || t); end;
+  -- 7) Các trường hợp bị chặn: phải đúng LỜI báo, lỗi khác không tính là đạt
+  for t, msg, pos in select * from (values
+      ('A đang có làm', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, e[3], rx, C), 'Người nghỉ phải là người trong lịch%'),
+      ('C làm ở quán mình, không có tên ở phiếu A', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, rx, e[5]), 'Người đổi lịch phải có lịch ở cơ sở kia%'),
+      ('người ngoài lịch không có lịch ở quán kia', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, rx, e[8]), 'Người đổi lịch phải có lịch ở cơ sở kia%'),
+      ('cùng một phiếu', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, ry, C), 'Chọn hai người ở hai cơ sở khác nhau.'),
+      ('khác ca', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, A, rz, C), 'Hai phiếu phải cùng ngày, cùng ca%'),
+      ('thiếu lý do sửa', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''  '')', ry, A, rx, C), 'Ghi lý do sửa.'),
+      ('lý do nghỉ lạ', format('select public.app_cv_doi_lich(%s, %s, %s, %s, ''{"reason":"thieu_lich","helpers":[]}'', ''x'')', ry, A, rx, C), 'Chọn lý do nghỉ.'),
+      ('ca FULL TIME không có dòng lịch đúng ca', format('select public.app_cv_doi_lich(%s, %s, %s, %s, null, ''x'')', ry, e[9], rx, C), 'Không thấy lịch ca Sáng của%')) v(a, b, c) loop
+    begin execute msg; bad := bad || ('không chặn: ' || t);
+    exception when others then if sqlerrm like pos then ok := ok || ('chặn: ' || t); else bad := bad || ('chặn sai lời (' || t || '): ' || sqlerrm); end if; end;
   end loop;
+  -- C đang được ghi làm thay cho người khác ở quán này → không tự bỏ, báo rõ
+  begin
+    insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2, deduct_hours, fine) values (ry, e[7], 'tu_tim', C, 5.75, false, 0, 0);
+    msg := null; begin perform public.app_cv_doi_lich(ry, A, rx, C, null, 'x'); exception when others then msg := sqlerrm; end;
+    if msg like '%đang ghi làm thay cho%' then ok := ok || 'chặn: C đang ghi làm thay người khác'::text; else bad := bad || ('C thay người khác: ' || coalesce(msg, 'không chặn')); end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('7c) ' || sqlerrm); end if; end;
+  -- Nhân sự của ca đang khoá (lưu không ăn) → phải báo lỗi và không đổi gì
+  begin
+    execute $f$create or replace function public.app__ca_locked_fields(p_id bigint) returns text[] language sql stable security definer set search_path = public as 'select array[''staff'']'$f$;
+    msg := null; begin perform public.app_cv_doi_lich(ry, A, rx, C, jsonb_build_object('reason', 'tu_tim', 'helpers', '[]'::jsonb), 'x'); exception when others then msg := sqlerrm; end;
+    if msg like '%đang khoá%' and (select branch_id from public.weekly_schedule_entries where week_id = w and employee_id = A and weekday = wd and shift = 'Sáng') = by_ then ok := ok || 'nhân sự đang khoá: báo rõ, không đổi nửa vời'::text;
+    else bad := bad || ('nhân sự khoá: ' || coalesce(msg, 'không báo lỗi')); end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('7d) ' || sqlerrm); end if; end;
+  -- Quán X ĐÃ DUYỆT, có sẵn dòng của C kiểu cũ (Đổi ca, C ← B)
+  begin
+    insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2, deduct_hours, fine) values (rx, C, 'doi_ca', B, 5.75, false, 0, 0);
+    insert into public.shift_cover_reviews(report_id, set_by, set_at, ok_by, ok_at) values (rx, chu.id, '2026-01-01 00:00:00', chu.id, '2026-01-01 00:00:00');
+    j := public.app_cv_doi_lich(ry, A, rx, C, jsonb_build_object('reason', 'tu_tim', 'helpers', jsonb_build_array(jsonb_build_object('helper_id', B, 'x2', false))), 'Quản lý sửa lịch');
+    if j ->> 'state_c' = 'da_duyet' and (select count(*) from public.shift_covers q where q.report_id = rx) = 1 and exists (select 1 from public.shift_covers q where q.report_id = rx and q.absent_id = A and q.helper_id = B and q.reason = 'tu_tim')
+    then ok := ok || 'ca X đã duyệt có dòng Đổi ca cũ của C: ghi lại được'::text; else bad := bad || format('dòng C cũ: %s · %s', j, (select jsonb_agg(to_jsonb(q)) from public.shift_covers q where q.report_id = rx)); end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('5b) ' || sqlerrm); end if; end;
+  -- Dòng cũ của C có NGƯỜI NGOÀI làm thay được x2 → thành làm thêm, x2 giữ nguyên
+  begin
+    insert into public.shift_covers(report_id, absent_id, reason, helper_id, helper_name, hours, x2, deduct_hours, fine) values (rx, C, 'ma_chay', null, 'người ngoài', 5, true, 0, 0), (rx, null, 'thieu_lich', B, null, 5.75, true, 0, 0);
+    insert into public.shift_cover_reviews(report_id, set_by, set_at, ok_by, ok_at) values (rx, chu.id, '2026-01-01 00:00:00', chu.id, '2026-01-01 00:00:00');
+    j := public.app_cv_doi_lich(ry, A, rx, C, jsonb_build_object('reason', 'tu_tim', 'helpers', jsonb_build_array(jsonb_build_object('helper_id', B, 'x2', true))), 'Quản lý sửa lịch');
+    if j ->> 'state_c' = 'da_duyet' and (select count(*) from public.shift_covers q where q.report_id = rx) = 2 and exists (select 1 from public.shift_covers q where q.report_id = rx and q.absent_id is null and q.helper_name = 'người ngoài' and q.x2 and q.hours = 5 and q.reason = 'thieu_lich')
+       and exists (select 1 from public.shift_covers q where q.report_id = rx and q.absent_id = A and q.helper_id = B and q.x2)
+    then ok := ok || 'người ngoài thay C: giữ x2, thành làm thêm'::text; else bad := bad || format('người ngoài: %s · %s', j, (select jsonb_agg(to_jsonb(q)) from public.shift_covers q where q.report_id = rx)); end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('5c) ' || sqlerrm); end if; end;
+  -- Phần Nhân sự của ca đã tích: sửa xong tích lại; nhãn của tệp 229 có đủ BỎ / THÊM để giao diện đè chữ SỬA LỊCH
+  begin
+    insert into public.shift_report_checks(report_id, item, checked_by, checked_at) values (ry, 'nhan_su', chu.id, d), (rx, 'nhan_su', chu.id, d);
+    j := public.app_cv_doi_lich(ry, A, rx, C, jsonb_build_object('reason', 'tu_tim', 'helpers', jsonb_build_array(jsonb_build_object('helper_id', B, 'x2', false))), 'Quản lý sửa lịch');
+    if (select count(*) from public.shift_report_checks where report_id in (ry, rx) and item = 'nhan_su') = 2 and j -> 'canh' = '[]'::jsonb then ok := ok || 'dấu Nhân sự tích lại ở cả hai ca'::text; else bad := bad || ('dấu Nhân sự: ' || j::text); end if;
+    k := public.app_cv_buoi(d) -> 'nhan';
+    if (select count(*) from jsonb_array_elements(k) z where (z ->> 'k', (z ->> 'report_id')::bigint, (z ->> 'employee_id')::bigint) in (('BỎ', ry, A), ('BỎ', rx, C), ('THÊM', rx, A), ('ngoai', ry, C))) = 4
+    then ok := ok || 'nhãn thật của tệp 229 có đủ bốn chỗ'::text; else bad := bad || ('nhãn: ' || k::text); end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('7e) ' || sqlerrm); end if; end;
   begin
     update public.shift_report_staff set cash_paid = 100000 where report_id = ry and employee_id = C;
     msg := null; begin perform public.app_cv_doi_lich(ry, A, rx, C, null, 'x'); exception when others then msg := sqlerrm; end;
@@ -140,7 +185,7 @@ begin
     raise exception 'RB';
   exception when others then if sqlerrm <> 'RB' then bad := bad || ('qlt: ' || sqlerrm); end if; end;
   n := 0;
-  for t in select a.auth_user_id::text from public.accounts a where a.system_role in ('ql', 'nv') and a.auth_user_id is not null loop
+  for t in select a.auth_user_id::text from public.accounts a where a.system_role in ('ql', 'nv', 'ke_toan') and a.auth_user_id is not null loop
     perform set_config('request.jwt.claim.sub', t, true);
     begin perform public.app_cv_doi_lich(ry, A, rx, C, null, 'x'); n := n + 1; exception when others then null; end;
   end loop;
@@ -180,8 +225,19 @@ begin
     then ok := ok || 'danh sách đã đổi lịch của ngày'::text; else bad := bad || ('đã đổi lịch: ' || j::text); end if;
     raise exception 'RB';
   exception when others then if sqlerrm <> 'RB' then bad := bad || ('8c) ' || sqlerrm); end if; end;
+  -- gợi ý ghép theo dòng đã lưu: C đang ghi thay ai thì A là người đó; người nghỉ đã có người khác thay thì không là A
+  begin
+    insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2, deduct_hours, fine) values (ry, e[7], 'tu_tim', C, 5.75, false, 0, 0);
+    if (select z #>> '{a,id}' from jsonb_array_elements(public.app_cv_goi_y_doi_lich(m)) z where (z ->> 'report_a')::bigint = ry) = e[7]::text then ok := ok || 'gợi ý: A là người C đang ghi thay'::text; else bad := bad || ('gợi ý theo dòng: ' || public.app_cv_goi_y_doi_lich(m)::text); end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('8d) ' || sqlerrm); end if; end;
+  begin
+    insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2, deduct_hours, fine) values (ry, A, 'tu_tim', e[8], 5.75, false, 0, 0);
+    if (select z #>> '{a,id}' from jsonb_array_elements(public.app_cv_goi_y_doi_lich(m)) z where (z ->> 'report_a')::bigint = ry) = e[7]::text then ok := ok || 'gợi ý: người nghỉ đã có người khác thay thì bỏ qua'::text; else bad := bad || 'gợi ý: A đã có người thay'::text; end if;
+    raise exception 'RB';
+  exception when others then if sqlerrm <> 'RB' then bad := bad || ('8e) ' || sqlerrm); end if; end;
   n := 0;
-  for t in select a.auth_user_id::text from public.accounts a where a.system_role in ('ql', 'nv') and a.auth_user_id is not null loop
+  for t in select a.auth_user_id::text from public.accounts a where a.system_role in ('ql', 'nv', 'ke_toan') and a.auth_user_id is not null loop
     perform set_config('request.jwt.claim.sub', t, true);
     begin perform public.app_cv_goi_y_doi_lich(m); n := n + 1; exception when others then null; end; begin perform public.app_cv_doi_lich_ngay(d); n := n + 1; exception when others then null; end;
   end loop;

@@ -36,7 +36,12 @@ export function taoKhung(ctx) {
   const laC = (x) => !!D.z && !isW(D.z) && x.source === 'lich' && !x.worked && (D.R.staff || []).some((s) => Number(s.employee_id) === x.employee_id && s.source === 'ho_tro' && isW(s));
   const voiC = () => (D.toi && D.voi ? khac().find((x) => x.branch_id === D.toi && String(x.employee_id) === D.voi && laC(x)) || null : null);
   const lamKia = () => khac().filter((x) => x.branch_id === D.toi && x.worked && String(x.employee_id) !== D.voi && x.employee_id !== D.eid).sort((a, b) => (a.source === 'ho_tro' ? 0 : 1) - (b.source === 'ho_tro' ? 0 : 1));
-  const vaoNghi = () => { if (!D.r) D.r = 'tu_tim'; if (!D.why.trim()) D.why = 'Quản lý sửa lịch'; if (!lamKia().some((x) => String(x.employee_id) === D.dh)) { D.dh = String(lamKia().find((x) => x.source === 'ho_tro')?.employee_id || ''); D.dx2 = false; } };
+  // Ca quán kia: dòng đã lưu (giữ x2 đang có của người thay) và ai là người đổi cơ sở (máy chủ không cho x2). Chưa đọc được thì không cho lưu.
+  const ridKia = () => khac().find((x) => x.branch_id === D.toi)?.report_id || null;
+  const mvKia = (id) => !!D.caK && (D.caK.moved || []).map(Number).includes(Number(id));
+  const x2Kia = (id) => !!D.caK && !mvKia(id) && (D.caK.rows || []).some((x) => Number(x.helper_id) === Number(id) && x.x2);
+  const taiKia = async () => { const d = D, rid2 = ridKia(); if (!rid2 || d.ridK === rid2) return; d.caK = null; const C2 = await rpc('app_cv_get', { p_id: rid2 }).catch(() => null); if (D !== d || !C2 || ridKia() !== rid2) return; d.ridK = rid2; d.caK = C2; d.dx2 = x2Kia(d.dh); };
+  const vaoNghi = async () => { if (!D.r) D.r = 'tu_tim'; if (!D.why.trim()) D.why = 'Quản lý sửa lịch'; if (!lamKia().some((x) => String(x.employee_id) === D.dh)) D.dh = String(lamKia().find((x) => x.source === 'ho_tro')?.employee_id || ''); const d = D; await taiKia(); if (D === d) d.dx2 = x2Kia(d.dh); };
 
   async function mo(rid, date, btn, f) {
     if (D?.busy) return;
@@ -55,7 +60,7 @@ export function taoKhung(ctx) {
       cho: lam?.absent_id ? String(lam.absent_id) : '', x2: !!lam?.x2, abs: z?.absent_reason || '', note: z?.note || '', why: '', err: '', busy: false };
     if (!D.hs.length) D.hs.push({ v: '', n: '', g: '', i: i0, o: o0, x2: false });
     D.goc = JSON.stringify([D.r, D.hs, D.cho, D.x2]);
-    if (D.kia === 'nghi') { if (voiC()) vaoNghi(); else D.kia = ''; }
+    if (D.kia === 'nghi') { if (voiC()) { const d = D; await vaoNghi(); if (D !== d || !btn.isConnected) return; } else D.kia = ''; }
     P = document.createElement('div'); P.className = 'dbs'; P.dataset.key = key;
     const row = f.eid ? btn.closest('.x2p-col')?.querySelector(`.x2p-pp[data-emp="${f.eid}"]`) : btn.closest('.x2p-colfoot');
     let sau = row || btn.closest('.x2p-col').lastElementChild; if (f.eid && sau.nextElementSibling?.matches('.cv-a, .cv-e')) sau = sau.nextElementSibling;   // ô xử lý của người đó vẫn đứng ngay dưới tên
@@ -88,7 +93,7 @@ export function taoKhung(ctx) {
       const kqA = { tu_tim: 'Không trừ giờ.', nho_ql: `Trừ ${gl != null ? `${ctx.hrs(gl)} giờ, ` : ''}cả ca theo lịch, kể cả khi không có người thay.`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ người nghỉ.' }[D.r] || 'Chưa chọn lý do.';
       return html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>
         <label class="field"><span>Người làm thay (đang làm ở ${B2})</span><select class="input" data-k="dh">${L.map((x) => opt(x.employee_id, `${x.code} – ${x.name}${x.source === 'ho_tro' ? ' (ngoài lịch)' : ''}`, D.dh))}${opt('', '— Không có người làm thay —', D.dh)}</select></label>
-        ${h ? html`<label class="cv-x2"><input type="checkbox" class="check" data-k="dx2" ${D.dx2 ? 'checked' : ''}> x2 cho ${h.name}</label>` : ''}
+        ${h && mvKia(h.employee_id) ? html`<div class="st-meta">${h.name} là người đổi cơ sở nên không x2.</div>` : h ? html`<label class="cv-x2"><input type="checkbox" class="check" data-k="dx2" ${D.dx2 ? 'checked' : ''}> x2 cho ${h.name}</label>` : ''}
         <div class="dbs-kq"><div><b>${ten(z)}:</b> lịch về ${B2}, nghỉ. ${kqA}</div><div><b>${ten(C0)}:</b> lịch về ${ctx.bname(R.branch_id)}, đi làm như bình thường. Không nghỉ, không trừ, không x2.</div>${h ? html`<div><b>${ten(h)}:</b> làm thay ở ${B2}${D.dx2 ? ', được x2' : ', lương thường'}.</div>` : ''}</div>`; };
     const doiCs = lich ? (D.mv?.dir === 'ra' && !D.toi ? html`<div class="dbs-kq">Đang là đổi cơ sở sang <b>${D.mv.other}</b>: không tính nghỉ, không trừ, khỏi duyệt. Muốn đổi lại thì sửa ở cột ${D.mv.other}.</div>`
       : !quan.length ? html`<div class="dbs-kq">Chưa có quán nào khác chốt ca này. Khi quán kia chốt và có tên người này, web tự nhận là đổi cơ sở.</div>` : html`<div class="st-meta">Làm ở cơ sở nào</div><div class="dbs-l">${quan.map(([b]) => html`<button type="button" class="x2p-chip ${D.toi === b ? 'on' : ''}" data-toi="${b}">${ctx.bname(b)}</button>`)}</div>
@@ -120,7 +125,7 @@ export function taoKhung(ctx) {
   }
   function doi(e) {
     e.stopPropagation(); const k = e.target.dataset.k; if (!D || !['hv', 'cho', 'voi', 'dh'].includes(k)) return;
-    if (k === 'voi') D.kia = ''; if (k === 'dh') D.dx2 = false;
+    if (k === 'voi') D.kia = ''; if (k === 'dh') D.dx2 = x2Kia(D.dh);
     if (k === 'hv') { const h = D.hs[Number(e.target.dataset.i)], x = (D.R.staff || []).find((y) => String(y.employee_id) === h.v); if (x) h.g = tron(phut(hm(x.time_in), hm(x.time_out), D.R.shift)); else if (h.v === 'ngoai') h.g = tron(phut(D.i0, D.o0, D.R.shift)); }
     nhoPick(); ve();
   }
@@ -128,7 +133,7 @@ export function taoKhung(ctx) {
     const b = e.target.closest('button'); if (!b || !D || D.busy) return; e.stopPropagation(); const s = b.dataset;
     if ('dong' in s) { dong(); return; }
     if ('luu' in s || 'bo' in s) { await luu('bo' in s ? 'bo' : s.luu); return; }
-    if (s.w) D.w = s.w; else if (s.ly) D.r = D.r === s.ly ? '' : s.ly; else if (s.toi) { D.toi = D.toi === Number(s.toi) ? null : Number(s.toi); D.voi = ''; D.kia = ''; } else if (s.o) { D.kia = s.o; if (s.o === 'nghi') vaoNghi(); } else if ('gc' in s) { D.i = ca().i; D.o = ca().o; }
+    if (s.w) D.w = s.w; else if (s.ly) D.r = D.r === s.ly ? '' : s.ly; else if (s.toi) { D.toi = D.toi === Number(s.toi) ? null : Number(s.toi); D.voi = ''; D.kia = ''; } else if (s.o) { D.kia = s.o; if (s.o === 'nghi') { const d = D; b.disabled = true; await vaoNghi(); if (D !== d) return; } } else if ('gc' in s) { D.i = ca().i; D.o = ca().o; }
     else if ('hthem' in s) D.hs.push({ v: '', n: '', g: '', i: D.i0, o: D.o0, x2: false }); else if (s.hbo) D.hs.splice(Number(s.hbo), 1); else return;
     D.err = ''; nhoPick(); ve();
   }
@@ -224,13 +229,14 @@ export function taoKhung(ctx) {
   async function doiLich(d, ids, mode, dat) {
     const why = d.why.trim(); if (!why) throw new Error('Ghi lý do sửa.'); if (!d.r) throw new Error('Chọn lý do nghỉ.');
     const rid2 = khac().find((x) => x.branch_id === d.toi)?.report_id; if (!rid2) throw new Error('Quán đó chưa chốt ca này.');
+    if (d.ridK !== rid2 || !d.caK) throw new Error('Chưa đọc được ca của quán kia. Đóng khung rồi mở lại.');
     const A = ctx.bname(d.R.branch_id), B = ctx.bname(d.toi);
     const kq = await rpc('app_cv_doi_lich', { p_report_a: d.rid, p_a: d.eid, p_report_c: rid2, p_c: Number(d.voi), p_nghi: { reason: d.r, helpers: d.dh ? [{ helper_id: Number(d.dh), x2: !!d.dx2 }] : [] }, p_reason: why });
     ids.push(rid2); dat(`Đã đổi lịch ở cả ${A} và ${B}. `); let cuoi = ` Ca ${B} chờ duyệt.`;
     if (mode === 'duyet') { if (kq?.state_c === 'cho_duyet') { const C = await rpc('app_cv_get', { p_id: rid2 }); await rpc('app_cv_approve', { p_id: rid2, p_items: C.rows.map(keep), p_note: '' }); cuoi = ` Đã duyệt ca ${B}, người nghỉ và người làm thay đã được báo.`; }
       else cuoi = kq?.state_c === 'da_duyet' ? ` Đã duyệt ca ${B}.` : ` CHƯA duyệt: ca ${B} còn người chưa chọn lý do.`; }
     else if (kq?.state_c === 'da_duyet') cuoi = ` Ca ${B} vẫn đã duyệt.`; else if (kq?.state_c !== 'cho_duyet') cuoi = ` Ca ${B} còn người chưa chọn lý do.`;
-    dong(); await ctx.xong(ids, d.date); ctx.flashNow(`Đã đổi lịch, xong ở cả ${A} và ${B}.${cuoi}`, cuoi.includes('CHƯA') ? 'warn' : 'info');
+    dong(); await ctx.xong(ids, d.date); ctx.flashNow(`Đã đổi lịch, xong ở cả ${A} và ${B}.${cuoi}${(kq?.canh || []).map((t) => ` ${t}`).join('')}`, cuoi.includes('CHƯA') || (kq?.canh || []).length ? 'warn' : 'info');
   }
 
   return { dong, sua: (rid, eid, date, btn, opt) => mo(rid, date, btn, { eid, opt }), them: (rid, date, btn) => mo(rid, date, btn, {}) };

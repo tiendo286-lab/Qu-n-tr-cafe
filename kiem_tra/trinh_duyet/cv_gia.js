@@ -173,6 +173,7 @@ export function makeCv(T, me) {
       if (!zca || zca.source !== 'ho_tro' || !zca.worked) throw new Error('Người đổi lịch phải đang làm ngoài lịch ở cơ sở của người nghỉ.');
       if (f(sc, p_a)) throw new Error('Người nghỉ đã có tên ở phiếu cơ sở kia — sửa ở phiếu đó.');
       if ([...sa, ...sc].some((s) => [p_a, p_c].includes(s.employee_id) && Number(s.cash_paid) > 0)) throw new Error('Người này đã nhận lương tiền mặt trong ca. Vào trang của ca bấm Mở lại rồi sửa.');
+      { const k = T.shift_covers.find((c) => c.report_id === p_report_a && c.helper_id === p_c && c.absent_id && c.absent_id !== p_a); if (k) throw new Error(`Người đổi lịch đang ghi làm thay cho ${emp(k.absent_id).code} – ${emp(k.absent_id).name} ở ca này. Sửa dòng nghỉ của người đó trước rồi đổi lịch.`); }
       const rs = p_nghi ? p_nghi.reason : null, hs = (p_nghi?.helpers || []).filter((h) => h.helper_id);
       if (p_nghi && !['tu_tim', 'nho_ql', 'ma_chay', 'bo_ca'].includes(rs)) throw new Error('Chọn lý do nghỉ.');
       if (hs.some((h) => !sc.some((s) => s.employee_id === h.helper_id && s.worked))) throw new Error('Người làm thay phải đang làm ở cơ sở kia trong ca này.');
@@ -181,12 +182,14 @@ export function makeCv(T, me) {
       ghi(rc, [...sc.filter((s) => s.employee_id !== p_c), { employee_id: p_a, source: 'lich', role: za.role || null, worked: false, time_in: null, time_out: null, absent_reason: LBL[rs] || 'Đổi lịch', note: null, cash_paid: null }]);
       T.shift_covers = T.shift_covers.flatMap((c) => { if (c.report_id !== p_report_a || !(c.absent_id === p_a || (!c.absent_id && c.helper_id === p_c))) return [c];
         return c.absent_id === p_a && ((c.helper_id && c.helper_id !== p_c && people(p_report_a).some((p) => p.employee_id === c.helper_id && p.kind === 'ho_tro')) || (!c.helper_id && c.helper_name)) ? [{ ...c, absent_id: null, reason: 'thieu_lich', deduct_hours: 0, fine: 0 }] : []; });
+      T.shift_covers = T.shift_covers.flatMap((c) => { if (c.report_id !== p_report_c || c.absent_id !== p_c) return [c];
+        return (c.helper_id && people(p_report_c).some((p) => p.employee_id === c.helper_id && p.kind === 'ho_tro') && !T.shift_covers.some((k) => k !== c && k.report_id === p_report_c && k.helper_id === c.helper_id)) || (!c.helper_id && c.helper_name) ? [{ ...c, absent_id: null, reason: 'thieu_lich', deduct_hours: 0, fine: 0 }] : []; });
       ghiLog(p_report_a, 'sua');
       if (p_nghi) { const its = hs.length ? hs.map((h) => ({ absent_id: p_a, reason: rs, helper_id: h.helper_id, x2: !!h.x2 })) : [{ absent_id: p_a, reason: rs, helper_id: null, x2: false }];
         if (T.cover_reviews[p_report_c]?.ok_at) this.app_cv_approve({ p_id: p_report_c, p_items: [...T.shift_covers.filter((c) => c.report_id === p_report_c && !(!c.absent_id && hs.some((h) => h.helper_id === c.helper_id))), ...its], p_note: '' });
         else this.app_cv_save_one({ p_id: p_report_c, p_item: its }); }
       (T.cv_doi_lich = T.cv_doi_lich || []).push({ id: (T.cv_doi_lich || []).length + 1, work_date: ra.work_date, shift: ra.shift, a_emp: p_a, a_from_report: p_report_a, c_emp: p_c, c_from_report: p_report_c, by: me.name, vai: me.role === 'chu' ? 'CHỦ' : 'QLT', at: now(), reason: p_reason });
-      return { state_a: state(p_report_a), state_c: state(p_report_c) };
+      return { state_a: state(p_report_a), state_c: state(p_report_c), canh: [] };
     },
     app_cv_goi_y_doi_lich({ p_month }) { chiDuyet(); const S = sent(p_month).flatMap((r) => (T.__eff(r.id).staff || []).map((s) => ({ r, e: s.employee_id, src: s.source || 'lich', w: !!s.worked }))), same = (x, y) => x.r.work_date === y.r.work_date && x.r.shift === y.r.shift;
       const Cs = S.filter((y) => y.src === 'ho_tro' && y.w).flatMap((y) => S.filter((x) => same(x, y) && x.e === y.e && x.r.id !== y.r.id && x.src === 'lich' && !x.w).map((x) => ({ ry: y.r, rx: x.r, e: y.e })))

@@ -18,28 +18,35 @@ revoke all on public.cv_doi_lich from public, anon, authenticated;
 create index if not exists cv_doi_lich_ngay on public.cv_doi_lich(work_date, shift);
 
 -- Ghi danh sách nhân sự mới của một phiếu qua đúng đường đang có (ca đã Hoàn thành: sửa thẳng; chưa: bỏ dấu Nhân sự, lưu, tích lại)
-create or replace function public.app__cv_dl_staff(p_id bigint, p_staff jsonb, p_reason text) returns void
+drop function if exists public.app__cv_dl_staff(bigint, jsonb, text);
+create or replace function public.app__cv_dl_staff(p_id bigint, p_staff jsonb, p_reason text) returns text
 language plpgsql security definer set search_path = public as $$
-declare r public.shift_reports; had boolean;
+declare r public.shift_reports; had boolean; canh text;
 begin
   select * into r from public.shift_reports where id = p_id;
   if r.recon_status = 'hoan_thanh' then
     perform public.app_ca_recon_direct(p_id, jsonb_build_object('staff', p_staff), p_reason, array['nhan_su']);
-    return;
+  else
+    had := exists (select 1 from public.shift_report_checks c where c.report_id = p_id and c.item = 'nhan_su');
+    if had then perform public.app_ca_check(p_id, 'nhan_su', false); end if;
+    perform public.app_ca_recon_save(p_id, jsonb_build_object('staff', p_staff), p_reason);
+    if had then
+      begin perform public.app_ca_check(p_id, 'nhan_su', true);
+      exception when others then canh := 'CHƯA tự duyệt lại được phần Nhân sự của ' || public.app__ca_title(r) || ' (' || sqlerrm || ').'; end;
+    end if;
   end if;
-  had := exists (select 1 from public.shift_report_checks c where c.report_id = p_id and c.item = 'nhan_su');
-  if had then perform public.app_ca_check(p_id, 'nhan_su', false); end if;
-  perform public.app_ca_recon_save(p_id, jsonb_build_object('staff', p_staff), p_reason);
-  if had then
-    begin perform public.app_ca_check(p_id, 'nhan_su', true);
-    exception when others then raise notice '231: chưa tích lại Nhân sự của phiếu %: %', p_id, sqlerrm; end;
+  -- app_ca_recon_save bỏ qua trường đang khoá mà KHÔNG báo lỗi: phải đọc lại, không khớp thì dừng hết
+  if (select array_agg(x order by x) from (select (z ->> 'employee_id') || '|' || coalesce(z ->> 'source', '') || '|' || coalesce(z ->> 'worked', '') x from jsonb_array_elements(public.app__ca_staff(p_id)) z) q)
+     is distinct from (select array_agg(x order by x) from (select (z ->> 'employee_id') || '|' || coalesce(z ->> 'source', '') || '|' || coalesce(z ->> 'worked', '') x from jsonb_array_elements(p_staff) z) q) then
+    raise exception 'Phần nhân sự của % đang khoá nên chưa đổi được. Chưa đổi gì.', public.app__ca_title(r);
   end if;
+  return canh;
 end $$;
 
 create or replace function public.app_cv_doi_lich(p_report_a bigint, p_a bigint, p_report_c bigint, p_c bigint, p_nghi jsonb, p_reason text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a public.accounts; ra public.shift_reports; rc public.shift_reports; why text := nullif(trim(coalesce(p_reason, '')), '');
-        sa jsonb; sc jsonb; za jsonb; zca jsonb; zc jsonb; wk bigint; wday int; ea bigint; ec bigint; rs text; hs jsonb; h jsonb; its jsonb; bf jsonb; cu jsonb; x public.shift_covers; ten text;
+        sa jsonb; sc jsonb; za jsonb; zca jsonb; zc jsonb; wk bigint; wday int; ea bigint; ec bigint; rs text; hs jsonb; h jsonb; its jsonb; bf jsonb; cu jsonb; x public.shift_covers; ten text; c1 text; c2 text;
 begin
   a := public.app__need('doi_soat');
   if not public.app__cv_approve_can() then raise exception 'Chỉ Chủ / Quản lý tổng đổi lịch giữa hai cơ sở.'; end if;
@@ -60,6 +67,8 @@ begin
   if exists (select 1 from jsonb_array_elements(sc) s where (s ->> 'employee_id')::bigint = p_a) then raise exception 'Người nghỉ đã có tên ở phiếu cơ sở kia — sửa ở phiếu đó.'; end if;
   if exists (select 1 from jsonb_array_elements(sa || sc) s where (s ->> 'employee_id')::bigint in (p_a, p_c) and coalesce(nullif(s ->> 'cash_paid', '')::bigint, 0) > 0) then
     raise exception 'Người này đã nhận lương tiền mặt trong ca. Vào trang của ca bấm Mở lại rồi sửa.'; end if;
+  select e.code || ' – ' || e.name into ten from public.shift_covers k join public.employees e on e.id = k.absent_id where k.report_id = p_report_a and k.helper_id = p_c and k.absent_id <> p_a limit 1;
+  if ten is not null then raise exception 'Người đổi lịch đang ghi làm thay cho % ở ca này. Sửa dòng nghỉ của người đó trước rồi đổi lịch.', ten; end if;
   rs := p_nghi ->> 'reason'; hs := coalesce(p_nghi -> 'helpers', '[]'::jsonb);
   if p_nghi is not null and jsonb_typeof(p_nghi) <> 'null' then
     if rs is null or rs not in ('tu_tim', 'nho_ql', 'ma_chay', 'bo_ca') then raise exception 'Chọn lý do nghỉ.'; end if;
@@ -86,15 +95,22 @@ begin
   update public.schedule_published set branch_id = ra.branch_id, changed_at = public.vn_now_text() where week_id = wk and weekday = wday and shift = ra.shift and employee_id = p_c and branch_id = rc.branch_id;
 
   -- Phiếu của A: bỏ A; C thành người trong lịch (giữ giờ, ghi chú, vai trò theo lịch của C)
-  perform public.app__cv_dl_staff(p_report_a,
+  c1 := public.app__cv_dl_staff(p_report_a,
     (select jsonb_agg(case when (s ->> 'employee_id')::bigint = p_c then s || jsonb_build_object('source', 'lich', 'role', coalesce(s ->> 'role', zc ->> 'role')) else s end order by o)
        from jsonb_array_elements(sa) with ordinality t(s, o) where (s ->> 'employee_id')::bigint <> p_a), why);
   -- Phiếu của C: bỏ C; thêm A là người trong lịch, không làm
-  perform public.app__cv_dl_staff(p_report_c,
+  c2 := public.app__cv_dl_staff(p_report_c,
     (select coalesce(jsonb_agg(s order by o), '[]'::jsonb) from jsonb_array_elements(sc) with ordinality t(s, o) where (s ->> 'employee_id')::bigint <> p_c)
       || jsonb_build_array(jsonb_build_object('employee_id', p_a, 'source', 'lich', 'role', za ->> 'role', 'worked', false, 'time_in', null, 'time_out', null,
            'absent_reason', coalesce(public.app__cv_label(rs), 'Đổi lịch'), 'note', null, 'cash_paid', null)), why);
 
+  -- Dòng nghỉ cũ của C ở phiếu của C (kiểu Đổi ca / QL cho nghỉ trước đây): C không còn ở phiếu này. Người làm thay trong dòng đó còn làm ở ca, hoặc là người ngoài, thì thành "làm thêm", x2 giữ nguyên.
+  for x in select * from public.shift_covers k where k.report_id = p_report_c and k.absent_id = p_c order by k.id loop
+    if (x.helper_id is not null and exists (select 1 from public.app__cv_people(p_report_c) p where p.employee_id = x.helper_id and p.kind = 'ho_tro')
+        and not exists (select 1 from public.shift_covers k2 where k2.report_id = p_report_c and k2.id <> x.id and k2.helper_id = x.helper_id)) or (x.helper_id is null and x.helper_name is not null) then
+      update public.shift_covers set absent_id = null, reason = 'thieu_lich', deduct_hours = 0, fine = 0 where id = x.id;
+    else delete from public.shift_covers where id = x.id; end if;
+  end loop;
   -- Dòng nghỉ cũ ở phiếu của A: bỏ dòng của A (người thay khác C còn là người làm thêm thì thành "làm thêm"); bỏ dòng "làm thêm" của C
   for x in select * from public.shift_covers k where k.report_id = p_report_a and (k.absent_id = p_a or (k.absent_id is null and k.helper_id = p_c)) order by k.id loop
     if x.absent_id = p_a and ((x.helper_id is not null and x.helper_id <> p_c and exists (select 1 from public.app__cv_people(p_report_a) p where p.employee_id = x.helper_id and p.kind = 'ho_tro'))
@@ -126,7 +142,7 @@ begin
   insert into public.cv_doi_lich(work_date, shift, a_emp, a_from_report, c_emp, c_from_report, by_account, reason, before)
   values (ra.work_date, ra.shift, p_a, p_report_a, p_c, p_report_c, a.id, why, bf);
   perform public.app_log('doi_lich_nho_thay', 'ngay=' || ra.work_date || ' ca=' || ra.shift || ' a=' || p_a || ' phieu_a=' || p_report_a || ' c=' || p_c || ' phieu_c=' || p_report_c || ' ly_do=' || coalesce(rs, '-'));
-  return jsonb_build_object('state_a', public.app__cv_state(p_report_a), 'state_c', public.app__cv_state(p_report_c));
+  return jsonb_build_object('state_a', public.app__cv_state(p_report_a), 'state_c', public.app__cv_state(p_report_c), 'canh', to_jsonb(array_remove(array[c1, c2], null)));
 end $$;
 
 -- Gợi ý (chỉ đọc): buổi có A nghỉ thật ở quán Y (không làm đâu buổi đó), C có lịch quán X nhưng làm ngoài lịch ở Y, và X có người ngoài lịch B không có lịch nơi nào buổi đó.
@@ -144,16 +160,21 @@ begin
     c as (select y.rid ry, x.rid rx, y.d, y.sh, y.e from s y join s x on x.d = y.d and x.sh = y.sh and x.e = y.e and x.rid <> y.rid and x.src = 'lich' and not x.w
            where y.src = 'ho_tro' and y.w
              and not exists (select 1 from s d1 join s d2 on d2.e = d1.e and d2.rid = x.rid and d2.src = 'ho_tro' and d2.w where d1.rid = y.rid and d1.src = 'lich' and not d1.w)),
-    cn as (select c.*, row_number() over (partition by c.ry order by c.e) ky, row_number() over (partition by c.rx order by c.e) kx from c),
-    a as (select n.rid, n.e, row_number() over (partition by n.rid order by n.e) k from s n
-           where n.src = 'lich' and not n.w and not exists (select 1 from s l where l.d = n.d and l.sh = n.sh and l.e = n.e and l.w)),
+    cx as (select c.*, (select k.absent_id from public.shift_covers k where k.report_id = c.ry and k.helper_id = c.e and k.absent_id is not null
+                          and exists (select 1 from s n where n.rid = c.ry and n.e = k.absent_id and n.src = 'lich' and not n.w) order by k.id limit 1) ex from c),   -- C đang ghi thay ai thì A là người đó
+    cn as (select cx.*, row_number() over (partition by cx.ry, cx.ex is null order by cx.e) ky, row_number() over (partition by cx.rx order by cx.e) kx from cx),
+    a0 as (select n.rid, n.e, exists (select 1 from cx where cx.ry = n.rid and cx.ex = n.e) gan from s n
+           where n.src = 'lich' and not n.w and not exists (select 1 from s l where l.d = n.d and l.sh = n.sh and l.e = n.e and l.w)
+             and not exists (select 1 from public.shift_covers k where k.report_id = n.rid and k.absent_id = n.e and (k.helper_name is not null or (k.helper_id is not null and not exists (select 1 from cx where cx.ry = n.rid and cx.e = k.helper_id))))),   -- đã có người khác thay thì thôi
+    a as (select a0.*, row_number() over (partition by a0.rid, a0.gan order by a0.e) k from a0),
     b as (select h.rid, h.e, row_number() over (partition by h.rid order by h.e) k from s h
-           where h.src = 'ho_tro' and h.w and not exists (select 1 from s l where l.d = h.d and l.sh = h.sh and l.e = h.e and l.src = 'lich'))
+           where h.src = 'ho_tro' and h.w and not exists (select 1 from s l where l.d = h.d and l.sh = h.sh and l.e = h.e and l.src = 'lich')
+             and not exists (select 1 from public.shift_covers k where k.report_id = h.rid and k.helper_id = h.e and k.absent_id is not null and not exists (select 1 from cx where cx.rx = h.rid and cx.e = k.absent_id)))
     select jsonb_agg(jsonb_build_object('date', cn.d, 'shift', cn.sh, 'report_a', cn.ry, 'branch_a', coalesce(by_.display_code, by_.code), 'report_c', cn.rx, 'branch_c', coalesce(bx.display_code, bx.code),
              'a', jsonb_build_object('id', ea.id, 'code', ea.code, 'name', ea.name), 'c', jsonb_build_object('id', ec.id, 'code', ec.code, 'name', ec.name), 'b', bb.ds,
              'da_duyet', exists (select 1 from public.shift_cover_reviews v where v.report_id in (cn.ry, cn.rx) and v.ok_at is not null))
            order by cn.d, array_position(public.app__shifts(), cn.sh), by_.sort_order, ea.code)
-      from cn join a on a.rid = cn.ry and a.k = cn.ky
+      from cn join a on a.rid = cn.ry and ((cn.ex is not null and a.e = cn.ex) or (cn.ex is null and not a.gan and a.k = cn.ky))
       join public.employees ea on ea.id = a.e join public.employees ec on ec.id = cn.e
       join r ry on ry.id = cn.ry join public.branches by_ on by_.id = ry.branch_id join r rx on rx.id = cn.rx join public.branches bx on bx.id = rx.branch_id
       cross join lateral (select jsonb_agg(jsonb_build_object('id', eb.id, 'code', eb.code, 'name', eb.name) order by b.k) ds from b join public.employees eb on eb.id = b.e where b.rid = cn.rx and b.k >= cn.kx) bb
