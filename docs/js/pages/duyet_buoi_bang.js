@@ -30,7 +30,7 @@ import { $, $$, flash, go, html, raw, str } from '../ui.js';
 import { CV_CSS, REASONS, REASON_CU } from '../nghi_thay.js';
 import { loadCa } from '../sua_nhan_su.js';
 import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
-import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.11.30.19';
+import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.11.30.21';
 
 export const perm = 'doi_soat';
 
@@ -246,7 +246,10 @@ export async function render({ params, embed }) {
   const rosterBy = {};   // ngày → dòng app_lich_thuc_te (null = không đọc được)
   const dongBy = {};   // ngày → { mã ca: các dòng ĐÃ DUYỆT } (app_cv_get) — để ghi rõ ai nhận ca của ai
   const buoiBy = {};   // ngày → app_cv_buoi (tệp 229: định biên, nhãn); máy chủ chưa có hàm / không có quyền thì rỗng
-  const loadRoster = async (d) => { if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
+  const dlBy = {}, gyBy = {};   // tệp 231: ngày → các lần đổi lịch (app_cv_doi_lich_ngay); tháng → gợi ý dây chuyền ba người (app_cv_goi_y_doi_lich). Máy chủ chưa có hàm thì rỗng.
+  const loadDl = async (d) => { if (!d || !isOwner || d in dlBy) return; dlBy[d] = []; const m = d.slice(0, 7);
+    await Promise.all([rpc('app_cv_doi_lich_ngay', { p_date: d }).then((x) => { dlBy[d] = x || []; }).catch(() => {}), m in gyBy ? null : rpc('app_cv_goi_y_doi_lich', { p_month: m }).then((x) => { gyBy[m] = x || []; }).catch(() => { gyBy[m] = []; })]); };
+  const loadRoster = async (d) => { await loadDl(d); if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
   // Câu ghi thêm ở dòng tên của ca đã duyệt. Không có dòng nào thì trả null (dùng câu cũ).
   const LY_NGAN = { tu_tim: 'tự tìm người thay', nho_ql: 'nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'bỏ ca', doi_ca: 'đổi ca' }, tenKo = (t) => String(t || '').split(' – ').slice(1).join(' – ') || String(t || '');
   const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
@@ -255,9 +258,20 @@ export async function render({ params, embed }) {
   const dbOf = (rid, d) => tinhDB((buoiBy[d]?.db || []).find((x) => x.report_id === rid));
   const nhanOf = (rid, eid, d) => (buoiBy[d]?.nhan || []).find((x) => x.report_id === rid && x.employee_id === eid);
   const cuoiOf = (n) => n.lan[n.lan.length - 1];
-  const nhanBtn = (n) => (n ? html`<button type="button" class="x2p-nhan ${n.k === 'ngoai' ? 't' : ''}" data-nhan>${n.k === 'ngoai' ? 'NGOÀI LỊCH' : `${cuoiOf(n)?.vai ? cuoiOf(n).vai + ' ' : ''}${n.k}`}</button>` : '');
-  const nhanCt = (n) => (!n ? '' : n.k === 'ngoai' ? html`<div class="x2p-nct t" hidden><div><b>Không có trong lịch tuần</b>, ghi từ phiếu chốt ca: ${n.to}.</div>${n.note ? html`<div>Ghi chú: ${n.note}</div>` : ''}<div class="st-meta">${n.by || ''}${n.at ? ` · ${dt(n.at)}` : ''}</div></div>`
+  const nhanBtn0 = (n) => (n ? html`<button type="button" class="x2p-nhan ${n.k === 'ngoai' ? 't' : ''}" data-nhan>${n.k === 'ngoai' ? 'NGOÀI LỊCH' : `${cuoiOf(n)?.vai ? cuoiOf(n).vai + ' ' : ''}${n.k}`}</button>` : '');
+  const nhanCt0 = (n) => (!n ? '' : n.k === 'ngoai' ? html`<div class="x2p-nct t" hidden><div><b>Không có trong lịch tuần</b>, ghi từ phiếu chốt ca: ${n.to}.</div>${n.note ? html`<div>Ghi chú: ${n.note}</div>` : ''}<div class="st-meta">${n.by || ''}${n.at ? ` · ${dt(n.at)}` : ''}</div></div>`
     : html`<div class="x2p-nct" hidden><div><b>Lúc chốt ca:</b> ${n.from}</div><div><b>Hiện tại:</b> ${n.to}</div>${n.lan.length ? n.lan.map((l) => html`<div class="st-meta">${l.by || ''} · ${dt(l.at)}: ${l.from} → ${l.to}${l.why ? ` · lý do: ${l.why}` : ''}</div>`) : html`<div class="st-meta">Không thấy lần sửa trong nhật ký của ca.</div>`}</div>`);
+  // tệp 231: người vừa được đổi lịch giữa hai cơ sở → nhãn tím "<vai> SỬA LỊCH" (thay nhãn NGOÀI LỊCH / THÊM / BỎ), bấm thấy trước → sau
+  const dlOf = (rid, eid) => { for (const L of Object.values(dlBy)) for (const x of L) { if (rid !== x.a_from_report && rid !== x.c_from_report) continue;
+    if (x.a_emp === eid) return { ...x, tu: x.branch_a, ve: x.branch_c }; if (x.c_emp === eid) return { ...x, tu: x.branch_c, ve: x.branch_a }; } return null; };
+  const nhanBtn = (n) => { if (!n) return ''; const dl = dlOf(n.report_id, n.employee_id); return dl ? html`<button type="button" class="x2p-nhan" data-nhan>${dl.vai} SỬA LỊCH</button>` : nhanBtn0(n); };
+  const nhanCt = (n) => { if (!n) return ''; const dl = dlOf(n.report_id, n.employee_id); return dl ? html`<div class="x2p-nct" hidden><div><b>Trước:</b> có lịch ở ${dl.tu}</div><div><b>Sau:</b> lịch đổi về ${dl.ve}</div><div class="st-meta">${dl.by || ''}${dl.at ? ` · ${dt(dl.at)}` : ''}${dl.reason ? ` · lý do: ${dl.reason}` : ''}</div></div>` : nhanCt0(n); };
+  const dlVe = (n) => { const dl = dlOf(n.report_id, n.employee_id); return dl ? html`<span class="st-meta">Lịch đã đổi về ${dl.ve}</span>` : ''; };
+  // Gợi ý dây chuyền ba người ở cột của người nghỉ: chỉ mở khung điền sẵn, không tự đổi
+  const dlGy = (rid, date) => { if (!rid || !date) return ''; const tn = (z) => `${z.code} – ${z.name}`;
+    return (gyBy[date.slice(0, 7)] || []).filter((g) => g.report_a === rid && g.date === date && g.b?.length && !anGy.has(`dl:${rid}:${g.a.id}`)).map((g) => { const toi = (rosterBy[date] || []).find((x) => x.report_id === g.report_c)?.branch_id;
+      return html`<div class="x2p-gy2"><div>💡 ${tn(g.a)} nghỉ; ${tn(g.c)} có lịch ở ${g.branch_c} nhưng làm ở đây; ${g.b.map(tn).join(', ')} làm ngoài lịch ở ${g.branch_c}. Có phải ${g.a.name} đổi lịch về ${g.branch_c} với ${g.c.name} và nhờ ${g.b[0].name} làm thay?</div>
+        ${canClassify && isOwner && toi ? html`<div class="toolbar"><button type="button" class="x2p-chip" data-dlgy="${rid}:${g.a.id}" data-d="${date}" data-toi="${toi}" data-voi="${g.c.id}" data-h="${g.b[0].id}">Đúng, mở khung điền sẵn</button><button type="button" class="x2p-chip" data-gyx="dl:${rid}:${g.a.id}">Không phải</button></div>` : ''}</div>`; }); };
   const SH = ['Sáng', 'Chiều', 'Tối'];
   const doneKeys = () => (isOwner ? [...new Set((done || []).map(gkey))] : []);   // buổi có ca đã duyệt trong tháng
   const gcmp = (a, b) => { const [d1, s1] = a.split('|'), [d2, s2] = b.split('|'); return d1 < d2 ? -1 : d1 > d2 ? 1 : SH.indexOf(s1) - SH.indexOf(s2); };
@@ -371,10 +385,11 @@ export async function render({ params, embed }) {
             : c.P.some((p) => p.rid && loiOf(p.rid, date).some((g) => g.employee_id === p.id)) ? html`<span class="pill off">Giờ sai</span>`
             : html`<span class="pill ok">${!c.P.some((p) => p.k !== 'v') ? 'Đủ người theo lịch' : c.P.every((p) => p.k === 'v' || (p.rid && mvOf(p.rid, p.id, date))) ? 'Tự xong (đổi cơ sở)' : 'Đã xử lý xong'}</span>`}</h3>
           ${dbHtml(dbOf(ridOf(c), date))}
+          ${dlGy(ridOf(c), date)}
           ${ridOf(c) && ng(date).lich_doi.includes(ridOf(c)) ? html`<div class="st-meta x2p-ld">Lịch đã đổi so với phiếu của ca — kết quả giữ theo phiếu.</div>` : ''}
           ${[...c.r, ...c.d].some(editable) ? '' : c.P.length ? c.P.map((p) => ppHtml(p, c.bid)) : html`<div class="st-meta">Chưa có danh sách nhân sự.</div>`}
           ${[...c.r, ...c.d].map((r) => { r._ctx = editable(r) ? ctxOf(c, r) : null; return caHtml(r); })}
-          ${(buoiBy[date]?.nhan || []).filter((n) => n.k === 'BỎ' && n.report_id === ridOf(c)).map((n) => html`<div class="x2p-pp bo ql" data-bo="${n.employee_id}"><span class="x2p-ic">–</span><span>${n.code} – ${n.name}</span>${nhanBtn(n)}${nhanCt(n)}</div>`)}
+          ${(buoiBy[date]?.nhan || []).filter((n) => n.k === 'BỎ' && n.report_id === ridOf(c)).map((n) => html`<div class="x2p-pp bo ql" data-bo="${n.employee_id}"><span class="x2p-ic">–</span><span>${n.code} – ${n.name}</span>${dlVe(n)}${nhanBtn(n)}${nhanCt(n)}</div>`)}
           ${canClassify && ridOf(c) ? html`<div class="x2p-colfoot">${canRedo(c) ? html`<button type="button" class="btn sm" data-redo="${canRedo(c)}">Sửa lại</button>` : ''}<button type="button" class="btn sm secondary" data-stadd="${ridOf(c)}" data-d="${date}">+ Thêm người</button></div>` : ''}</div>`;
     return { cols, bars, colHtml };
   };
@@ -568,7 +583,7 @@ export async function render({ params, embed }) {
         }
       }
       const stale = new Set();   // ngày vừa có ca duyệt / sửa → đọc lại lịch trước khi vẽ (màu x2, lý do)
-      const fresh = async () => { const d = gcur.split('|')[0]; if (stale.delete(d)) { delete rosterBy[d]; delete buoiBy[d]; delete dongBy[d]; } await loadRoster(d); };
+      const fresh = async () => { const d = gcur.split('|')[0]; if (stale.delete(d)) { delete rosterBy[d]; delete buoiBy[d]; delete dongBy[d]; delete dlBy[d]; delete gyBy[d.slice(0, 7)]; } await loadRoster(d); };
       // Vẽ lại đúng MỘT cột (mở / đóng / duyệt lại thẻ của ca đã duyệt) — chỗ đang điền dở ở các cột khác giữ nguyên.
       async function redrawCol(bid) { await fresh(); const t = document.createElement('template'); t.innerHTML = str(boardHtml());
         const a = list.querySelector(`.x2p-col[data-col="${bid}"]`), b = t.content.querySelector(`.x2p-col[data-col="${bid}"]`);
@@ -664,6 +679,7 @@ export async function render({ params, embed }) {
       list.addEventListener('click', (e) => { const hit = (q) => e.target.closest(q); let b;
         if ((b = hit('[data-nhan]'))) { const c = b.closest('.x2p-pp').querySelector('.x2p-nct'); if (c) c.hidden = !c.hidden; }
         else if ((b = hit('[data-st]'))) { const [rid, eid] = b.dataset.st.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b); }
+        else if ((b = hit('[data-dlgy]'))) { const [rid, eid] = b.dataset.dlgy.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b, { w: '2', toi: Number(b.dataset.toi), voi: Number(b.dataset.voi), kia: 'nghi', h: Number(b.dataset.h) }); }
         else if ((b = hit('[data-dcs]'))) { const [rid, eid] = b.dataset.dcs.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b, { w: '2', toi: Number(b.dataset.toi) || null }); }
         else if ((b = hit('[data-stadd]'))) khung.them(Number(b.dataset.stadd), b.dataset.d, b);
         else if ((b = hit('[data-mo]'))) embed?.onMo?.(b.dataset.mo);

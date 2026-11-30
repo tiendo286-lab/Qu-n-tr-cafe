@@ -1,12 +1,12 @@
 // Bước 41 — Chốt ca mới (anh Tiến chốt 12/11/2026): 1 người chốt chính, gõ số theo đúng thứ tự trên phiếu Fabi,
 // web tự kiểm tra từng bước; người khác trong ca chỉ giúp phần nhận hàng. Máy chủ kiểm tra lại khi GỬI (app__ca_part_check).
 import { render as rerender, can, state } from './app.js';
-import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.11.30.19';
+import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.11.30.21';
 import { rpc, sb } from './sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js';
 import { $, $$, dialog, flash, html, raw, showSaved, str } from './ui.js';
 
-import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.11.30.19';
+import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.11.30.21';
 
 const BUCKET = 'phieu-ca';
 const GOI_DAU = 1000000;
@@ -27,6 +27,14 @@ function toDT(date, time) {
   if (time >= '05:00') return `${date} ${time}`;
   const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1);
   return `${d.toISOString().slice(0, 10)} ${time}`;
+}
+
+// 30/11: giờ về bằng / trước giờ đến thì không cho qua (cùng luật máy chủ, tệp 227). Ca Tối về sau nửa đêm, tới 02:00, là hợp lệ.
+export function loiGio(s, shift) {
+  const ph = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const a = ph(s.time_in), b = ph(s.time_out);
+  if (a == null || b == null || b > a || (shift === 'Tối' && b <= 120 && b !== a)) return '';
+  return `Giờ về của ${s.name} (${hm(s.time_out)}) phải sau giờ đến (${hm(s.time_in)}).${b < 60 ? ` ${hm(s.time_out)} là nửa đêm, buổi trưa phải ghi 12:${hm(s.time_out).slice(3)}.` : ''}`;
 }
 
 export async function renderNew(R0, P, SH) {
@@ -400,6 +408,7 @@ export async function renderNew(R0, P, SH) {
       case 1: {
         if (!V.staff.some((s) => s.worked)) return 'Phải có ít nhất 1 người làm.';
         const b = V.staff.find((s) => s.worked && (!s.time_in || !s.time_out)); if (b) return `Nhập giờ đến và giờ về của ${b.name}.`;
+        const g = V.staff.map((s) => (s.worked ? loiGio(s, R.shift) : '')).find(Boolean); if (g) return g;
         const r = V.staff.find((s) => !s.worked && !(s.absent_reason || '').trim()); if (r) return `Ghi lý do nghỉ của ${r.name}.`;
         return '';
       }
