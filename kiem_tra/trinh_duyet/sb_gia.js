@@ -142,6 +142,7 @@ const TRE = Number(new URLSearchParams(location.search).get('tre') || 2); window
 export async function rpc(name0, args = {}) {
   const name = ds2Name(name0, location.hash);   // tệp 173 (như sb.js thật)
   window.__LOG.push(['rpc', name, args]);
+  if (window.__RPC_HOOK) window.__RPC_HOOK(name, args);   // bài thử giả lỗi máy chủ ở một lệnh
   const t0 = performance.now(); await new Promise((ok) => setTimeout(ok, TRE)); window.__RPCT.push([name, t0, performance.now()]);
   if (name === 'app_tc_check' && CA.__tc_check && CA.__tc_check(args)) return null;   // bước 155: khoản Sổ thu chi giả
   if (name === 'app_view_as_people') { if (role !== 'chu') throw new Error('Chỉ Chủ dùng được Xem như người khác.'); return VA_PEOPLE; }

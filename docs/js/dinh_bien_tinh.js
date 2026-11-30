@@ -1,0 +1,29 @@
+// Định biên TỔNG của một ca (anh Tiến chốt 30/11/2026: "định biên tổng thôi k cần pha chế hay chạy bàn"). Chỉ để nhìn, không chặn gì.
+// x = { need, ca_in, ca_out, co: [[mã người, giờ đến, giờ về], …] } (app_cv_thang / app_cv_buoi, tệp 229).
+import { html } from './ui.js';
+
+const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const MIN = 15;   // lệch dưới 15 phút coi như đủ
+
+// st: du · thieu (thiếu người) · lech (đủ người, thiếu một khoảng giờ) · thua
+export function tinhDB(x) {
+  if (!x) return null;
+  const need = Number(x.need) || 0, have = (x.co || []).length, diff = have - need, a = ph(x.ca_in), b = ph(x.ca_out);
+  let segs = [];
+  if (a != null && b != null && b > a) {
+    const iv = (x.co || []).map(([, i, o]) => { const p = ph(i), q0 = ph(o); const q = q0 != null && p != null && q0 <= p && q0 <= 120 ? q0 + 1440 : q0;   // ca Tối về sau nửa đêm
+      return p == null || q == null || q <= p ? [a, b] : [Math.max(a, p), Math.min(b, q)]; });
+    const pts = [...new Set([a, b, ...iv.flat()])].filter((z) => z >= a && z <= b).sort((m, n) => m - n);
+    for (let k = 0; k + 1 < pts.length; k++) { const n = iv.filter(([p, q]) => p < pts[k + 1] && q > pts[k]).length - need, l = segs[segs.length - 1]; if (l && l.n === n) l.to = pts[k + 1]; else segs.push({ from: pts[k], to: pts[k + 1], n }); }
+    segs = segs.filter((s) => s.n && s.to - s.from >= MIN);
+  }
+  return { need, have, diff, segs, st: diff < 0 ? 'thieu' : segs.some((s) => s.n < 0) ? 'lech' : diff > 0 ? 'thua' : 'du' };
+}
+export const dbTxt = (d) => (d.st === 'du' ? 'đủ định biên' : d.st === 'thua' ? `thừa ${d.diff}` : d.st === 'thieu' ? `thiếu ${-d.diff}` : 'thiếu một khoảng giờ');
+export const segTxt = (d) => d.segs.map((s) => `${s.n < 0 ? 'Thiếu' : 'Thừa'} ${Math.abs(s.n)}: ${hm(s.from)}–${hm(s.to)}`).join(' · ');
+// dấu nhỏ ở lịch tháng
+export const dbMk = (d) => (!d || d.st === 'du' ? '' : d.st === 'lech' ? '−giờ' : d.st === 'thieu' ? `−${-d.diff}` : `+${d.diff}`);
+export const dbHtml = (d) => (d ? html`<div class="dbx ${d.st}"><div><b>${d.have} / ${d.need} người</b> · ${dbTxt(d)}</div>${d.segs.length ? html`<div>${segTxt(d)}</div>` : ''}</div>` : '');
+export const DB_CSS = `.dbx{border-radius:8px;padding:4px 8px;font-size:13px;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere}.dbx.du{background:#eef5ea;color:#24502a}.dbx.thieu{background:#fee2e2;color:#b91c1c}.dbx.lech{background:#fef3c7;color:#78350f}.dbx.thua{background:#fdebd2;color:#8a3d0c}
+.dbmk{display:block;font-size:11px;line-height:1;font-weight:700}.dbmk.thieu{color:#b91c1c}.dbmk.lech{color:#78350f}.dbmk.thua{color:#8a3d0c}`;

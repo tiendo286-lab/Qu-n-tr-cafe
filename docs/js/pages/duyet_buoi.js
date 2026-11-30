@@ -1,21 +1,55 @@
-// Tab riêng "Duyệt theo buổi" (anh Tiến 30/11/2026): bảng theo ca với quy tắc mới — chuyển quán không phải duyệt, giờ sai báo đỏ, nhiều người thay, Duyệt cả buổi.
-// Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên để dự phòng. ?ca=YYYY-MM-DD|Ca mở thẳng một buổi. Chỉ Chủ / Quản lý tổng.
+// Tab riêng "Duyệt theo buổi" (anh Tiến 30/11/2026; ba nút + chọn quán: tệp 229, anh duyệt 30/11): Cần duyệt · Tổng quan · Lịch sử đã duyệt.
+// Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên. Chỉ Chủ / Quản lý tổng. Địa chỉ: ?xem=can|tong|lichsu&kieu=thang|ngay|nguoi|db&cs=<mã quán>&thang=YYYY-MM&ngay=YYYY-MM-DD&nv=<mã người>; ?ca=YYYY-MM-DD|Ca mở thẳng một buổi.
 import { state } from '../app.js';
-import { html, raw, str, $ } from '../ui.js';
+import { rpc } from '../sb.js';
+import { $, go, html, raw, str } from '../ui.js';
+import { DB_CSS } from '../dinh_bien_tinh.js';
 import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.11';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.11.30.11';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.11.30.11';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
+const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt']];
+const CSS = `#db-page{max-width:1500px;display:flex;flex-direction:column;gap:14px}#db-x2{min-width:0;display:flex;flex-direction:column;gap:12px;overflow-x:auto}
+.db-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.db-tab,.db-sub{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:6px 16px}
+.db-sub{font-size:14px;min-height:36px;padding:4px 14px}.db-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}.db-sub[aria-pressed="true"]{background:var(--caramel-soft);border-color:var(--primary);color:var(--primary-dark)}
+.db-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--primary);text-decoration:underline;cursor:pointer}
+@media(max-width:640px){.db-tab{flex:1 1 auto;padding:6px 10px}}`;
+
 export async function render({ params } = {}) {
   if (!['chu', 'ql_tong'].includes(state.me?.role)) return { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
+  const p = params || {}, nay = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10), ngayOk = /^\d{4}-\d{2}-\d{2}$/.test(p.ngay || '');
+  const V = { xem: p.ca ? 'can' : XEM.some(([k]) => k === p.xem) ? p.xem : 'can', kieu: KIEU.some(([k]) => k === p.kieu) ? p.kieu : 'thang', cs: Number(p.cs) || null, ca: p.ca || '', nv: Number(p.nv) || null,
+    thang: /^\d{4}-\d{2}$/.test(p.thang || '') ? p.thang : ngayOk ? p.ngay.slice(0, 7) : nay.slice(0, 7), ngay: ngayOk ? p.ngay : nay, nay };
+  const url = (x) => { const q = { xem: V.xem, kieu: V.xem === 'tong' ? V.kieu : '', cs: V.cs || '', thang: V.thang === nay.slice(0, 7) ? '' : V.thang, ngay: V.kieu === 'ngay' && V.xem === 'tong' ? V.ngay : '', ...x };
+    return '/quan-ly/duyet-buoi?' + Object.entries(q).filter(([k, v]) => v !== '' && v != null && !(k === 'xem' && v === 'can') && !(k === 'kieu' && v === 'thang')).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
+  let todo = await rpc('app_cv_todo').catch(() => []);
+  const quan = [...new Map((await rpc('app_cv_thang', { p_month: V.thang }).then((L) => (V._thang = L)).catch(() => []) || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
+  for (const t of todo) if (!quan.some((q) => q.id === t.branch_id)) quan.push({ id: t.branch_id, name: t.branch });
+  if (V.cs && !quan.some((q) => q.id === V.cs)) V.cs = null;
+  const dem = (id) => todo.filter((t) => !id || t.branch_id === id).length;
+  const thanh = () => html`<div class="db-tabs" role="group" aria-label="Kiểu xem">${XEM.map(([k, l]) => html`<button type="button" class="db-tab" data-xem="${k}" aria-pressed="${V.xem === k}">${l}${k === 'can' ? ` ${dem()}` : ''}</button>`)}</div>
+      <div class="db-tabs" role="group" aria-label="Cơ sở"><button type="button" class="db-sub" data-cs="" aria-pressed="${!V.cs}">Tất cả cơ sở${dem() ? ` · ${dem()}` : ''}</button>${quan.map((q) => html`<button type="button" class="db-sub" data-cs="${q.id}" aria-pressed="${V.cs === q.id}">${q.name}${dem(q.id) ? ` · ${dem(q.id)}` : ''}</button>`)}</div>
+      ${V.xem === 'tong' ? html`<div class="db-tabs" role="group" aria-label="Cách xem tổng quan">${KIEU.map(([k, l]) => html`<button type="button" class="db-sub" data-kieu="${k}" aria-pressed="${V.kieu === k}">${l}</button>`)}${V.kieu === 'ngay' ? '' : html`<input class="input sm" type="month" id="db-m" value="${V.thang}" aria-label="Tháng" style="width:auto;margin-left:auto">`}</div>` : V.xem === 'lichsu' ? html`<div class="db-tabs"><input class="input sm" type="month" id="db-m" value="${V.thang}" aria-label="Tháng" style="width:auto"></div>` : ''}`;
   return {
     title: 'Duyệt theo buổi',
-    html: html`${raw('<style>#db-page{max-width:1500px;display:flex;flex-direction:column;gap:16px}#db-x2{min-width:0;overflow-x:auto}</style>')}<div id="db-page">
-      <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của cả bốn cơ sở trong một buổi. Người chuyển quán cùng buổi không phải duyệt. Nhờ quản lý tìm người thì người nghỉ bị trừ cả ca theo lịch. Còn giờ sai thì chưa duyệt được, xem ở <a href="#/quan-ly/gio-can-sua">Giờ cần sửa</a>.</div></div></div>
-      <div id="db-x2"><div class="st-meta">Đang tải bảng theo ca…</div></div></div>`,
+    html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}</style>`)}<div id="db-page">
+      <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở. Người đổi cơ sở cùng buổi không phải duyệt. Nhờ quản lý tìm người thì người nghỉ bị trừ cả ca theo lịch. Còn giờ sai thì chưa duyệt được, xem ở <a href="#/quan-ly/gio-can-sua">Giờ cần sửa</a>.</div></div></div>
+      <div id="db-bar" class="stack" style="gap:8px">${thanh()}</div>
+      <div id="db-x2"><div class="st-meta">Đang tải…</div></div></div>`,
     async mount(root) {
-      const host = $('#db-x2', root);
-      try { await mountX2Board(host, { tab: 'duyet', all: true, ca: params?.ca || '' }); }
-      catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
+      const host = $('#db-x2', root), bar = $('#db-bar', root);
+      const demLai = async () => { const t = await rpc('app_cv_todo').catch(() => null); if (t) { todo = t; bar.innerHTML = str(thanh()); } };
+      bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+        if (d.xem) go(url({ xem: d.xem, ca: '', nv: '' })); else if ('cs' in d) go(url({ cs: d.cs, nv: V.nv || '' })); else if (d.kieu) go(url({ kieu: d.kieu, ngay: d.kieu === 'ngay' ? V.ngay : '' })); });
+      bar.addEventListener('change', (e) => { if (e.target.id === 'db-m' && e.target.value) go(url({ thang: e.target.value })); });
+      const mo = { ngay: (d) => go(url({ xem: 'tong', kieu: 'ngay', ngay: d, thang: '' })), ca: (k) => go(url({ xem: 'can', ca: k, kieu: '', ngay: '', thang: '' })), nguoi: (id) => go(url({ xem: 'tong', kieu: 'nguoi', nv: id || '', ngay: '' })), lichsu: () => go(url({ xem: 'lichsu', kieu: '', ngay: '' })) };
+      const bang = { cs: V.cs, quan, onMo: mo.ca, onEdit: demLai, onChange: demLai };
+      try {
+        if (V.xem === 'can') await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang });
+        else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
+        else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });
+      } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
     },
   };
 }
