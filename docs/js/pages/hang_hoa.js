@@ -498,6 +498,7 @@ export const HH_CSS = html`<style>
     #hh-loc-c { display: none; } #hh-loc-c.mo { display: block; }
     #hh-locq .hh-chips { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr) minmax(0, 1.16fr); gap: 5px; } #hh-locq .hh-chips a { padding: 8px 1px; font-size: 12px; text-align: center; white-space: nowrap; letter-spacing: -.01em; }
     #hh-bu-link { padding: 10px 14px; }
+    .hh-tools { gap: 8px; } .hh-tools > .btn, .hh-tools > details { flex: 1 1 100%; } .hh-tools > .btn { min-height: 44px; font-size: 14px; } #hh-nohd > summary { width: 100%; }
     .hh-wrap a.gh-nohd, #hh-nohd > summary { font-size: 13px; letter-spacing: 0; padding: 0 10px; min-height: 44px; white-space: nowrap; }
   }
   .hh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
