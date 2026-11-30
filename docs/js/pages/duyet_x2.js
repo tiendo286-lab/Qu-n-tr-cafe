@@ -97,7 +97,7 @@ async function pool(items, n, fn) {
   return out;
 }
 
-// 30/11 (anh Tiến: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát"; tệp 223): ca đã Hoàn thành đối soát
+// 30/11 (anh Tiến: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát"; tệp 226): ca đã Hoàn thành đối soát
 //   → Chủ / Quản lý tổng sửa nhân sự bằng đường Sửa thẳng (app_ca_recon_direct, mục nhan_su), ca vẫn Hoàn thành. Người đã nhận lương tiền mặt
 //   thì không cho đổi nghỉ / bỏ (sẽ đổi tiền mặt của ca đã chốt) — vẫn phải Mở lại ở trang của ca.
 // 29/11 (tab Chờ Chủ duyệt): embed = { onChange } → vẽ nguyên bảng theo ca vào trang khác (ẩn đầu trang, dãy thẻ, nút đổi kiểu xem).

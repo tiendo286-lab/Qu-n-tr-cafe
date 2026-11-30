@@ -1,4 +1,4 @@
--- Bài thử cục bộ cho supabase/223_x2_ca_da_doi_soat.sql (CSDL thử có seed.sql; tài khoản giả chu, qlt, ql1). Tự hoàn tác.
+-- Bài thử cục bộ cho supabase/226_x2_ca_da_doi_soat.sql (CSDL thử có seed.sql; tài khoản giả chu, qlt, ql1). Tự hoàn tác.
 -- Ca đã duyệt nghỉ & làm thay + đã HOÀN THÀNH đối soát → Chủ sửa thẳng nhân sự (thêm 1 người hỗ trợ) → ca hiện lại ở danh sách chờ,
 -- Quản lý tổng phân loại + duyệt được, ca vẫn Hoàn thành; quản lý cơ sở vẫn bị chặn.
 DO $test$

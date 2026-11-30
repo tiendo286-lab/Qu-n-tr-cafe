@@ -1,4 +1,4 @@
-// Bài thử 30/11 (anh Tiến: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát"; máy chủ tệp 223):
+// Bài thử 30/11 (anh Tiến: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát"; máy chủ tệp 226):
 // ca đã Hoàn thành đối soát → Sửa nhân sự ngay trong bảng (Sửa thẳng, ca vẫn Hoàn thành); thêm người → ca hiện lại để phân loại + duyệt.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_ccd3  (và role=qlt)  và  test/phone.html?...
 export default async ({ sleep, out }) => {
