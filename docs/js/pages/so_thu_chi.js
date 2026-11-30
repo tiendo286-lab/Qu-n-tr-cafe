@@ -200,14 +200,14 @@ function bindPage(D, root = $('#stc-page')) {
     const tw = ev.target.closest('[data-treodo]');
     if (tw && root.contains(tw)) { treoAct(D, tw); return; }
     const bw = ev.target.closest('[data-dsbook],[data-dspm]');
-    if (bw && root.contains(bw)) { if (bw.dataset.dsbook) DSB.book = bw.dataset.dsbook; if (bw.dataset.dspm) DSB.pm = bw.dataset.dspm; const box = $('#stc-ds'); if (box) box.innerHTML = str(dsBody(D)); return; }
+    if (bw && root.contains(bw)) { if (bw.dataset.dsbook) DSB.book = bw.dataset.dsbook; if (bw.dataset.dspm) DSB.pm = bw.dataset.dspm; return; }
     const sw = ev.target.closest('[data-dsstep],[data-dsprev],[data-dsnext]');   // bước 171: đổi bước trong 6 bước đối soát
     if (sw && root.contains(sw) && !sw.disabled) { const nx = sw.dataset.dsstep != null ? Number(sw.dataset.dsstep) : Math.max(0, Math.min(5, DSB.step + (sw.dataset.dsnext ? 1 : -1)));
       if (ONE && nx >= 5) { window.dispatchEvent(new CustomEvent('stc-one-tab', { detail: { tab: 'xong' } })); return; }   // Đối soát về Chốt ca: bước 6 = tab ③
       if (ONE && sw.closest('[data-tab-pane="xong"]')) window.dispatchEvent(new CustomEvent('stc-one-tab', { detail: { tab: 'tien' } }));
       DSB.step = nx;
       if (DSB.step === 2) DSB.book = 'thu'; if (DSB.step === 3) DSB.book = 'chi';
-      const box = $('#stc-ds'); if (box) box.innerHTML = str(dsBody(D)); $('.stc-dsp')?.scrollIntoView({ block: 'start' }); return; }
+      $('.stc-dsp')?.scrollIntoView({ block: 'start' }); return; }
     const fw = ev.target.closest('[data-dsfocus]');   // chặng 2: "Còn thiếu" → tới ô cần nhập (cùng bước)
     if (fw && root.contains(fw)) { const inp = root.querySelector(`.stc-dsp [name="${fw.dataset.dsfocus}"]`); if (inp) { inp.scrollIntoView({ block: 'center' }); inp.focus(); } return; }
     const dw = ev.target.closest('[data-dsfabi],[data-dsblame],[data-dsunblame],[data-dsmode],[data-dscash],[data-dsclose],[data-dsreopen],[data-dsfinal],[data-dsdone],[data-dsundone],[data-tick],[data-dssau]');
@@ -215,9 +215,9 @@ function bindPage(D, root = $('#stc-page')) {
     const jw = ev.target.closest('[data-dsjump]');   // bước 168: thanh cuối màn hình → nhảy tới chỗ cần xử lý
     if (jw && root.contains(jw)) { dsJump(D, jw); return; }
     const pk = ev.target.closest('[data-dspick]');   // bước 168 (điện thoại): ‹ Chọn ca khác → về lịch thu
-    if (pk && root.contains(pk)) { DS_SEL = null; const box = $('#stc-ds'); if (box) box.innerHTML = str(dsBody(D)); $('#stc-ds')?.scrollIntoView({ block: 'start' }); return; }
+    if (pk && root.contains(pk)) { DS_SEL = null; $('#stc-ds')?.scrollIntoView({ block: 'start' }); return; }
     const ds = ev.target.closest('[data-dsca]');
-    if (ds && root.contains(ds)) { DS_SEL = ds.dataset.dsca; const box = $('#stc-ds'); if (box) box.innerHTML = str(dsBody(D)); if (isPhone()) $('#stc-ds')?.scrollIntoView({ block: 'start' }); else if (ds.classList.contains('stc-go')) $('.stc-dsp')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (ds && root.contains(ds)) { DS_SEL = ds.dataset.dsca; if (isPhone()) $('#stc-ds')?.scrollIntoView({ block: 'start' }); else if (ds.classList.contains('stc-go')) $('.stc-dsp')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const zw = ev.target.closest('[data-showzero]');   // bước 164: hiện lại cột cả tháng bằng 0
     if (zw && root.contains(zw)) { SHOW_ZERO = true; const b0 = $('#stc-book'); if (b0) b0.innerHTML = str(bookCard(D, P.tab)); return; }
     const t = ev.target.closest('[data-day],[data-ca],.stc-all,.stc-none'); if (!t || !root.contains(t)) return;
@@ -1541,72 +1541,10 @@ function gapNote(gaps) {
 }
 // ---- phần B · Thu chi của ca (giống Sổ thu / Sổ chi, lọc ca này)
 // một dòng Chênh lệch + phần "Gồm:" (dùng ở bước 5)
-function glRowOf(D, c, x) {
-  const parts = gapParts(c, D.cas, x.pm, (x.book === 'thu' ? 1 : -1) * Number(x.gross ?? x.amount));
-  return html`${itemRow(x, x.book, D)}${parts.length ? html`<div class="stc-it stc-gparts"><span class="st-meta">Gồm:</span><div class="stc-itb">${parts.map((p) => html`<div class="stc-gpr"><span>${p.label}</span><b>${signedFmt(p.amount)}</b></div>`)}</div><span></span></div>` : ''}`;
-}
 // bước 171: bk = 'thu' (bước 3 Khoản thu) | 'chi' (bước 4 Khoản chi)
-function partB(D, a, bk = null, mk = () => '') {
-  const { c, link } = a; const m = link ? link.money : null; const fin = isFin(D, c.id);
-  if (!c.recon_money_done) return html`<div class="stc-part stc-pb stc-lockp"><div class="h">B · Thu chi của ca</div><div class="st-meta">🔒 Xác nhận Fabi ở phần A thì phần này mới mở.</div></div>`;
-  const book = bk || DSB.book, pm = DSB.pm; const cols = COLS[book]; const n = cols.length; const done = !!c.done; const lk = fin || done;
-  const its = D.items.filter((x) => x.ca_id === c.id && x.book === book && x.pm === pm && x.col !== 'lech');
-  const by = (col) => sumItems(D.items, { book, pm, col, caId: c.id }); const tot = sumItems(D.items, { book, pm, caId: c.id });
-  const byCol = Object.fromEntries(cols.map(([k]) => [k, by(k)]));
-  const glAll = D.items.filter((x) => x.ca_id === c.id && x.col === 'lech' && !x.void);
-  const gl = glAll.filter((x) => x.book === book && x.pm === pm);
-  const other = glAll.filter((x) => !gl.includes(x));
-  const kt = c.kt_wait || c.bank_ck == null;
-  const r = (lab, a1, b1, cls = '') => html`<div class="stc-mr ${cls}"><span>${lab}</span><b>${a1}</b><b>${b1}</b></div>`;
-  const gapB = (g) => (g === 0 ? '✓ Khớp' : signedFmt(g));
-  const nb = Number(c.fabi?.debt ?? c.nv?.debt ?? 0);
-  const debts = (D.open_debts || []).filter((x) => String(x.from || '').includes(`${c.shift} ${dm(c.date)}`));
-  return html`<div class="stc-part stc-pb"><div class="h">${book === 'thu' ? 'Khoản thu của ca' : 'Khoản chi của ca'} ${mk(book === 'thu' ? 'sot' : 'that')} <span class="st-meta">giống ${book === 'thu' ? 'Sổ thu' : 'Sổ chi'}, chỉ lọc ca này</span>${fin ? html`<span class="pill ok">🔒 khoá</span>` : ''}</div>
-    ${done ? html`<div class="stc-warnbox">🔒 Ca đã hoàn thành đối soát nên phiếu đang khoá. Muốn thêm / sửa / xoá phiếu: bấm <b>Mở lại</b> ở tab ③ Hoàn thành.</div>` : ''}
-    <div class="stc-pays" style="margin-top:0">${['tm', 'ck'].map((p) => html`<button type="button" class="stc-pay ${pm === p ? 'on' : ''}" data-dspm="${p}"><span class="k">Bảng ${PM[p]}</span><span class="v">${sg(book)}${fmt(sumItems(D.items, { book, pm: p, caId: c.id }))}</span><span class="s">Tổng ${book} ${caName(c).toLowerCase()}</span></button>`)}</div>
-    <div class="st-meta stc-formula"><b>Tổng ${book}</b> = ${cols.filter(([k]) => k !== 'lech').map(([, l], i) => html`${i ? ' + ' : ''}<b>${l}</b>`)} <span class="st-meta">· chênh lệch xem ở bước 5</span></div>
-    <div class="stc-tiles">${cols.filter(([k]) => k !== 'lech').map(([k, l]) => html`<div class="stc-tile"><span class="stc-tag t-${k}">${l}${k === 'no' && book === 'thu' ? html` ${mk('tn')}` : ''}${k === 'chi' ? html` ${mk('cat')} ${mk('lon')}` : ''}</span><b>${fmt(byCol[k])}</b></div>`)}</div>
-    ${book === 'thu' && (nb || debts.length) ? html`<div class="stc-mt stc-box">${r('Nợ bill của ca (chưa phải tiền · không vào Sổ thu / Sổ chi)', '', 'Số tiền', 'hd')}${r('Phiếu nhân viên khai nợ hoá đơn', '', fmt(c.nv?.debt ?? 0))}${r('Máy Fabi', '', fmt(c.fabi?.debt ?? 0), 't')}
-      ${debts.map((x) => r(html`→ Khách đang nợ: <b>${x.who}</b>`, '', fmt(x.left)))}<div class="st-meta">Khoản nợ nằm ở Sổ thu › bấm ô Thu nợ › Khách còn nợ. Khách trả thì ghi Thu nợ ở ca nhận tiền.</div></div>` : ''}
-    <section class="card stc-book stc-cab"><div class="stc-ch"><h2>${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} · ${PM[pm]} <small>${caName(c)}</small></h2>${lk || D.locked ? '' : html`<span class="stc-tools"><button type="button" class="btn sm stc-addca" data-addca="${c.id}" data-book="${book}">+ Thêm phiếu</button></span>`}</div>
-      <div class="stc-g stc-hdr" style="--n:${n}"><span>Ca</span>${cols.map(([, l]) => html`<span>${l}</span>`)}<span>Tổng ${book}</span></div>
-      <div class="stc-ca open"><div class="stc-crow stc-g" style="--n:${n}"><span class="stc-lab">${caName(c)} <small>${c.staff || ''}</small></span>${cells(byCol, book, tot)}</div>
-        <div class="stc-its">${its.length ? its.map((x) => itemRow(x, book, D, { who: true, quiet: done })) : html`<div class="st-meta stc-empty">Không có khoản ${book} ${PM[pm].toLowerCase()}.</div>`}
-          <div class="stc-it add">${fin ? html`<span class="st-meta">🔒 Ca đã chốt — không thêm / sửa được nữa</span>` : done ? html`<span class="st-meta">🔒 Ca đã hoàn thành đối soát — Mở lại ở tab ③ Hoàn thành để thêm / sửa</span>` : addBtn(D, { caId: c.id }, book, 'ca ' + c.shift)}</div></div></div></section>
-    <div class="st-meta"><span class="stc-who">Nhân viên ghi</span> là phiếu trên phiếu chốt ca · <span class="stc-who ql">Quản lý ghi</span> là phiếu quản lý thêm hoặc sửa khi đối soát, kèm lý do.</div></div>`;
-}
 // ---- 🔒 Chốt ca
 // Ca sau cùng ngày nhận két của ca này phải xong ô "Tiền mở ca" (có Fabi, khớp hoặc đã chọn ca chịu) — máy chủ kiểm lại cả ca sau chưa gửi phiếu.
 // ---- bước 171 (đợt A): mở 1 ca = 6 bước, mỗi bước có khung "Quản lý cần kiểm tra". Mục nào có, xong chưa: dsChecks (so_thu_chi_tinh.js).
-const CHK = {
-  mo: ['Tiền mở ca khớp tiền ca trước để lại', 'Lệch thì chọn ca nào ghi sai, ca đó chịu tiền lệch'],
-  dt: ['Doanh thu trên phiếu khớp máy Fabi', 'Lệch thì bấm "Lấy số máy Fabi"'],
-  no: ['Nợ bill trên phiếu khớp máy Fabi', 'Lệch thì bấm "Lấy số máy Fabi"'],
-  phanloai: ['Nợ khác của ca đã phân loại (Chủ / Người nhà / Kho tổng)', 'Ở khung "Nợ mới trong ca" bên dưới: chọn nhóm + người trong danh sách rồi bấm Xếp (nợ khách hàng không cần xếp)'],
-  hd: ['Đã hỏi về hoá đơn bị sửa / xoá trên máy', 'Hỏi nhân viên hoặc xem camera, rõ lý do rồi tích'],
-  anh: ['Ảnh phiếu Fabi in cuối ca đúng với số máy', 'Bấm 📷 xem ảnh, so doanh thu, tiền mặt, chuyển khoản'],
-  cash: ['Đã đếm két và nhập tiền mặt thực nhận', 'Quản lý tự đếm, không lấy số nhân viên đếm'],
-  ck: ['Chuyển khoản đã có số ngân hàng', 'Số này kế toán nhập; chưa có thì ca chờ kế toán'],
-  goi: ['Két để lại đúng 1.000.000 cho ca sau', 'Tiền gối đầu; thiếu thì ca sau báo lệch tiền mở ca'],
-  ket: ['Tiền đóng ca này bằng tiền mở ca sau', 'Web tự so với ô Tiền mở ca của ca sau'],
-  fabi: ['Đã Xác nhận Fabi', 'Bấm nút Xác nhận Fabi ở cuối bước này; xong thì bước 3, 4, 5 mở'],
-  tn: ['Thu nợ đúng khách, đúng tiền mặt / chuyển khoản', 'Khách chuyển khoản mà ghi tiền mặt thì két sẽ thiếu'],
-  sot: ['Không sót khoản thu ngoài bán hàng', 'Ví dụ bán vỏ chai, khách trả nợ mà nhân viên quên ghi'],
-  cat: ['Mọi khoản chi đã chọn nhóm', 'Chọn nhóm = đã kiểm khoản đó'],
-  that: ['Khoản chi là thật, đúng số tiền', 'Khoản lạ hoặc không rõ nội dung thì hỏi nhân viên'],
-  lon: ['Đã xem kỹ khoản từ 300.000 trở lên', 'Khoản lớn có nhãn vàng "Khoản lớn"'],
-  tm: ['Tiền mặt lệch đã chọn cách xử lý', 'Lệch từ 5.000 trở xuống coi như khớp; chưa xử lý được thì bấm Để sau'],
-  ck5: ['Chuyển khoản lệch đã chọn cách xử lý', 'Như tiền mặt'],
-  ld: ['Đã hỏi người làm ca lý do thiếu / thừa', 'Ghi lý do trong phiếu chênh lệch để Chủ xem được'],
-};
-function chkBox(c, list, ro) {
-  if (!list.length) return '';
-  const done = list.filter((x) => x.ok).length;
-  return html`<section class="stc-chk"><h3>Quản lý cần kiểm tra ở bước này <em>${done}/${list.length} xong</em></h3>${list.map((x, n) => { const [t, how] = CHK[x.k] || [x.k, ''];
-    const inner = html`<span class="bx">✓</span><span class="t"><i class="stc-mk ${x.ok ? 'ok' : ''}">${n + 1}</i> <b>${t}</b><span class="how">${how} · <b>${x.auto ? (x.wait ? 'đang chờ ca sau gửi phiếu' : 'web tự tích') : 'quản lý bấm để tích'}</b></span></span>`;
-    return x.auto ? html`<div class="stc-ci auto ${x.ok ? 'ok' : ''}">${inner}</div>`
-      : html`<button type="button" class="stc-ci ${x.ok ? 'ok' : ''}" data-tick="${x.k}" aria-pressed="${x.ok ? 'true' : 'false'}" ${ro || c.done ? 'disabled' : ''}>${inner}</button>`; })}</section>`;
-}
 // bước 2: số ở bước này sai thì sửa ở đâu (anh Tiến hỏi 20/11)
 function fixHelp(c) {
   const row = (t, d) => html`<div class="stc-fhr"><b>${t}</b><span class="st-meta">${d}</span></div>`;
@@ -1617,61 +1555,8 @@ function fixHelp(c) {
     ${row('Chuyển khoản thực nhận sai', 'Số này kế toán nhập theo sao kê ngân hàng. Quản lý không sửa ở đây: báo kế toán nhập lại, số ở đây tự đổi theo.')}</div>`;
 }
 // bước 5: chênh lệch tiền mặt / chuyển khoản — số luôn tính lại theo dữ liệu mới nhất của bước 1–4
-function gapStep(D, a, mk) {
-  const { c, link } = a; const m = link ? link.money : null; const kt = c.kt_wait || c.bank_ck == null; const ro = !!D.ext || !!D.locked || !!c.done;
-  const glAll = D.items.filter((x) => x.ca_id === c.id && x.col === 'lech' && !x.void);
-  const gapB = (g) => (g === 0 ? '✓ Khớp' : signedFmt(g));
-  const r = (lab, a1, b1, cls = '') => html`<div class="stc-mr ${cls}"><span>${lab}</span><b>${a1}</b><b>${b1}</b></div>`;
-  const card = (pm) => { const rows = glAll.filter((x) => x.pm === pm); const pend = (a.gaps || []).some((g) => g.pm === pm && !(g.small || g.done || g.wait)); const sau = (c.ticks || []).includes('sau_' + pm);
-    return html`<section class="card stc-book stc-glc"><div class="stc-ch"><h2>${PM[pm]} ${mk(pm === 'tm' ? 'tm' : 'ck5')} <small>${!rows.length ? 'khớp' : pend ? (sau ? 'để sau' : 'còn lệch chưa xử lý') : 'đã có cách xử lý'}</small></h2></div>
-      <div class="stc-its" style="margin:8px 10px 10px">${rows.length ? rows.map((x) => glRowOf(D, c, x)) : html`<div class="st-meta stc-empty">Không lệch ${PM[pm].toLowerCase()}.</div>`}
-        ${pend ? html`<div class="stc-it add"><button type="button" class="btn sm secondary ${sau ? 'on' : ''}" data-dssau="${pm}" ${ro ? 'disabled' : ''}>${sau ? '✓ Để sau · bấm để bỏ' : 'Để sau'}</button><span class="st-meta">Chưa xử lý ngay được thì bấm Để sau: ca hiện 🟠 và nằm trong Việc cần làm tới khi xử lý.</span></div>` : ''}</div></section>`; };
-  return html`<div class="stc-part stc-pb"><div class="h">Chênh lệch <span class="st-meta">luôn tính lại theo số mới nhất của bước 1 đến 4 · bấm "Phiếu chênh lệch" để xử lý</span></div>
-    ${m ? html`<div class="stc-mt stc-box">${r('Tiền của ca', 'Tiền mặt', 'Chuyển khoản', 'hd')}${r('Phải có / phải nhận', fmt(m.tm.must), fmt(m.ck.must))}${r('Thực nhận', fmt(m.tm.real), kt ? '⏳' : fmt(m.ck.real))}${r('Lệch = thực nhận − phải có', gapB(m.tm.gap), kt ? '–' : gapB(m.ck.gap), 't')}</div>` : ''}
-    ${card('tm')}${card('ck')}
-    ${mk('ld') ? html`<div class="st-meta">${mk('ld')} Hỏi người làm ca lý do thiếu / thừa, ghi lý do trong phiếu chênh lệch để Chủ xem được, rồi tích mục ở trên.</div>` : ''}</div>`;
-}
 // bước 6: tóm tắt + Hoàn thành đối soát ca (phải tích đủ; máy chủ tự kiểm lại)
-function doneStep(D, a, left) {
-  const c = a.c; const n = left.reduce((s, v) => s + v, 0); const ro = !!D.ext || !!D.locked; const pend = (a.gaps || []).filter((g) => !g.done);
-  // Đối soát về Chốt ca: phải xong phần việc (tab ①); chỉ còn chờ Chủ duyệt x2 thì vẫn bấm được (ca tự thành Đã đối soát khi Chủ duyệt)
-  const wl = ONE ? (ONE.workLeft || []) : []; const wb = wl.filter((t) => t !== 'Chờ Chủ duyệt x2');
-  return html`<div class="stc-part"><div class="h">Hoàn thành đối soát ca</div>
-    <div class="stc-sum">${[0, 1, 2, 3, 4].map((i) => html`<button type="button" class="stc-sr" data-dsstep="${i}"><i class="stc-mk ${left[i] ? '' : 'ok'}">${left[i] ? i + 1 : '✓'}</i><b>${DS_STEPS[i]}</b><span class="pill ${left[i] ? 'warn' : 'ok'}">${left[i] ? `còn ${left[i]} mục ›` : 'xong'}</span></button>`)}</div>
-    ${c.done ? html`<div class="alert ${pend.length ? 'warn' : 'ok'}">${pend.length ? `🟠 Đã đối soát, còn ${pend.length} chênh lệch chờ xử lý / chờ Chủ duyệt. Xong thì ca tự chuyển 🟢.` : '🟢 Đã hoàn thành đối soát ca.'} <span class="st-meta">${c.done.by || ''}${c.done.at ? ' · ' + c.done.at : ''}</span></div>
-        <div class="st-meta">Phiếu thu chi của ca đang khoá. Bấm Mở lại để sửa; các mục đã tích được giữ.</div>
-        ${ro ? '' : html`<div class="stc-tools"><button type="button" class="btn sm secondary" data-dsundone="1">Mở lại</button></div>`}`
-      : html`<div class="st-meta">${n ? html`Còn <b>${n} mục</b> chưa kiểm tra. Bấm vào bước còn thiếu ở trên để tới đúng chỗ.`
-          : wb.length ? html`Còn phần việc: <b>${wb.join(', ')}</b> — làm ở tab ① Phần việc.`
-          : wl.length ? 'Chỉ còn chờ Chủ duyệt x2 — bấm Hoàn thành được, ca tự thành Đã đối soát khi Chủ duyệt.' : 'Đã kiểm tra đủ mọi mục.'}</div>
-        ${ro ? '' : html`<div class="stc-tools"><button type="button" class="btn" data-dsdone="1" ${n || wb.length ? 'disabled' : ''}>🔒 Hoàn thành đối soát ca</button></div>`}
-        <div class="st-meta">${ONE ? 'Phải xong phần việc và tích đủ mọi mục ở 5 bước phần tiền mới bấm được.' : 'Phải tích đủ mọi mục ở 5 bước mới bấm được.'} Ca chỉ thành "đã đối soát" sau nút này.</div>`}</div>`;
-}
-function dsPanel(D, a) {
-  const c = a.c; const steps = dsChecks(c, dsCtx(D, c)); const left = dsLeft(steps); const ro = !!D.ext || !!D.locked;
-  if (DSB.stepFor !== c.id) {   // ca mới mở: theo đường dẫn b=, không thì ca đã hoàn thành → bước 6, còn lại → bước đầu tiên còn thiếu
-    const f = left.findIndex((n, i) => n > 0 && (c.recon_money_done || i < 2));
-    DSB.stepFor = c.id; DSB.step = DS_B != null ? DS_B : c.done || f < 0 ? 5 : f; DS_B = null;
-    if (ONE) DSB.step = Math.min(4, DSB.step);   // bước 6 nằm ở tab ③ của trang đối soát ca
-    if (DSB.step === 2) DSB.book = 'thu'; if (DSB.step === 3) DSB.book = 'chi';
-  }
-  const i = DSB.step; const list = steps[i] || [];
-  const mk = (k) => { const n = list.findIndex((x) => x.k === k); return n < 0 ? '' : html`<i class="stc-mk ${list[n].ok ? 'ok' : ''}" data-mk="${k}">${list[n].ok ? '✓' : n + 1}</i>`; };
-  const lock = !c.recon_money_done && i >= 2 && i <= 4;
-  const body = lock ? html`<div class="stc-part stc-lockp"><div class="h">${DS_STEPS[i]}</div><div class="st-meta">🔒 Bước này mở sau khi <b>Xác nhận Fabi</b> ở bước 2.</div><div class="stc-tools"><button type="button" class="btn sm" data-dsstep="1">Về bước 2</button></div></div>`
-    : i === 0 ? partA(D, a, 1, mk) : i === 1 ? partA(D, a, 2, mk) : i === 2 ? partB(D, a, 'thu', mk) : i === 3 ? partB(D, a, 'chi', mk) : i === 4 ? gapStep(D, a, mk) : doneStep(D, a, left);
-  return html`<div class="stc-dsp stc-full"><div class="stc-dsh"><b>${caName(c)}</b> <span class="st-meta">${c.staff || ''}</span> <span class="pill ${a.st.cls.replace('p-', '')}">${a.st.txt}</span></div>
-    <nav class="stc-steps" aria-label="Các bước đối soát">${(ONE ? DS_STEPS.slice(0, 5) : DS_STEPS).map((t, k) => { const n = k < 5 ? left[k] : (c.done ? 0 : 1);
-      return html`<button type="button" class="stc-st ${k === i ? 'on' : ''} ${n ? (k < i ? 'todo' : '') : 'done'}" data-dsstep="${k}" aria-current="${k === i ? 'step' : 'false'}"><i>${!n && k !== i ? '✓' : k + 1}</i><span>${t}</span></button>`; })}</nav>
-    <section class="stc-step" data-step="${i}">${lock || i === 5 ? '' : chkBox(c, list, ro)}${body}</section>${dsBar(D, a, left)}</div>`;
-}
 // thanh cố định cuối màn hình: Quay lại · bước này còn N mục · Tiếp (nút Xác nhận Fabi ở cuối bước 2, nút Hoàn thành ở bước 6)
-function dsBar(D, a, left = []) {
-  const i = DSB.step; const n = i < 5 ? left[i] || 0 : 0;
-  return html`<div class="stc-dsbar" role="region" aria-label="Các bước đối soát"><div class="stc-dbh"><button type="button" class="btn sm secondary" data-dsprev="1" ${i ? '' : 'disabled'}>‹ Quay lại</button>
-    <span class="st-meta stc-dbm">${i === 5 ? (a.c.done ? 'Ca đã hoàn thành đối soát' : 'Bước cuối') : n ? html`Bước này còn <b>${n} mục</b> chưa xong` : '✓ Bước này đã xong'}</span>
-    <button type="button" class="btn sm" data-dsnext="1" ${i === 5 ? 'disabled' : ''}>Tiếp ›</button></div></div>`;
-}
 const isPhone = () => { try { return matchMedia('(max-width: 600px)').matches; } catch (_) { return false; } };
 // nhảy tới chỗ cần xử lý từ thanh cuối màn hình
 function dsJump(D, b) {
@@ -1679,43 +1564,7 @@ function dsJump(D, b) {
   if (k === 'red') go($('#ds-s1 .stc-c4.red') || $('#ds-s1'));
   else if (k === 'kt') go($('#ds-s2 .stc-mt') || $('#ds-s2'));
   else if (k === 'cash') { const i = $('.stc-dsp [name=ds_tm]'); go(i || $('#ds-s2')); if (i) setTimeout(() => i.focus({ preventScroll: true }), 400); }
-  else if (k === 'gap') { DSB.book = b.dataset.jbook || DSB.book; DSB.pm = b.dataset.jpm || DSB.pm; const box = $('#stc-ds'); if (box) box.innerHTML = str(dsBody(D)); go($('.stc-glc')); }
-}
-function dsBody(D) {
-  const { dates, all } = dsInfo(D);
-  if (ONE) { const a1 = all.find((x) => String(x.c.id) === String(DS_SEL)); return a1 ? dsPanel(D, a1) : html`<section class="card stc-empty">Chưa có số liệu phần tiền của ca này.</section>`; }
-  if (!all.length) return html`<section class="card stc-empty">Tháng này chưa có ca nào.</section>`;
-  const extra = [...new Set(all.map((a) => a.c.shift).filter((s) => !SHIFT_ORDER.includes(s)))];
-  const cols = [...SHIFT_ORDER, ...extra];
-  const ph = isPhone();   // bước 168: điện thoại không tự chọn ca — chọn ca thì phần xử lý ca lên đầu trang
-  if (!all.some((a) => String(a.c.id) === String(DS_SEL))) DS_SEL = ph ? null : (all.find((a) => !['fin', 'xong'].includes(a.st.k)) || all[all.length - 1]).c.id;
-  const sel = all.find((a) => String(a.c.id) === String(DS_SEL));
-  if (ph && sel) return html`<button type="button" class="stc-pick" data-dspick="1">‹ Chọn ca khác <span class="st-meta">· lịch thu ${all.length} ca</span></button>${dsPanel(D, sel)}`;
-  const cnt = (k) => all.filter((a) => a.st.k === k).length;
-  const cell = (d, s) => { const a = all.find((x) => x.c.date === d && x.c.shift === s); if (!a) return html`<span class="st-meta">–</span>`;
-    return html`<button type="button" class="stc-dsc d-${a.st.k} ${String(a.c.id) === String(DS_SEL) ? 'on' : ''}" data-dsca="${a.c.id}"><span class="pill ${a.st.cls.replace('p-', '')}">${a.st.txt}</span>${a.st.note ? html`<small>${a.st.note}</small>` : ''}</button>`; };
-  const side = (title, list, empty) => ph ? html`<details class="card stc-side stc-sidep"><summary><b>${title}</b> <small>${list.length}</small></summary>${list.length ? html`<div class="stc-dsl">${list.map((a) => html`<button type="button" class="stc-si stc-go" data-dsca="${a.c.id}"><span>${caName(a.c)}${a.st.note ? html`<br><span class="st-meta">${a.st.note}</span>` : ''}</span><span class="pill ${a.st.cls.replace('p-', '')}">${a.st.txt}</span></button>`)}</div>` : html`<div class="st-meta">${empty}</div>`}</details>`
-    : html`<section class="card stc-side"><h3>${title} <small>${list.length}</small></h3>${list.length ? html`<div class="stc-dsl">${list.map((a) => html`<button type="button" class="stc-si stc-go" data-dsca="${a.c.id}"><span>${caName(a.c)}${a.st.note ? html`<br><span class="st-meta">${a.st.note}</span>` : ''}</span><span class="pill ${a.st.cls.replace('p-', '')}">${a.st.txt}</span></button>`)}</div>` : html`<div class="st-meta">${empty}</div>`}</section>`;   // danh sách dài → cuộn trong khung, không đẩy phần ca xuống
-  const how = html`Mỗi ca: <b>A · Fabi</b> (so phiếu nhân viên với máy Fabi · tiền mặt / chuyển khoản thực nhận) → đi <b>6 bước</b>: ① Số máy Fabi → ② Tiền thực nhận, <b>Xác nhận Fabi</b> → ③ Khoản thu → ④ Khoản chi → ⑤ Chênh lệch → ⑥ <b>🔒 Hoàn thành đối soát ca</b> (phải tích đủ mục kiểm tra; còn lệch chưa xử lý → 🟠, hết lệch → 🟢). Khoá cuối cùng là <b>Chốt tháng</b> (chỉ Chủ mở lại).`;
-  const top = ph ? html`<div class="stc-dsmini"><span>🟢 ${cnt('xong')}/${all.length}</span><span class="${cnt('xn') ? 'w' : ''}">🔵 Chưa hoàn thành ${cnt('xn')}</span><span class="${cnt('con') ? 'w' : ''}">🟠 Còn lệch ${cnt('con')}</span><span class="${cnt('cho') ? 'w' : ''}">Chờ xác nhận ${cnt('cho')}</span><span class="${cnt('lech') ? 'w' : ''}">Ô đỏ ${cnt('lech')}</span><span class="${cnt('kt') ? 'w' : ''}">Chờ KT ${cnt('kt')}</span></div>
-    <details class="stc-how"><summary>ⓘ Cách làm</summary><div class="st-meta">${how}</div></details>` : '';
-  return ph ? html`${top}<div class="stc-layout"><section class="card stc-book">
-        <div class="stc-wk"><div class="stc-wr stc-hdr" style="--k:${cols.length}"><span>Ngày</span>${cols.map((s) => html`<span>${s}</span>`)}</div>
-          ${[...dates].reverse().map((d) => html`<div class="stc-wr" style="--k:${cols.length}"><span class="stc-lab">${dm(d)} <small>${wd(d)}</small></span>${cols.map((s) => cell(d, s))}</div>`)}</div></section>
-      <aside class="stc-aside">${side('Chờ xác nhận Fabi', all.filter((a) => ['cho', 'lech'].includes(a.st.k)), 'Không có.')}${side('🔵 Đã xác nhận, chưa hoàn thành', all.filter((a) => a.st.k === 'xn'), 'Không có.')}${side('🟠 Còn lệch', all.filter((a) => a.st.k === 'con'), 'Không có.')}${side('🟢 Hoàn thành', all.filter((a) => a.st.k === 'xong'), 'Chưa có.')}${side('Chờ kế toán', all.filter((a) => a.st.k === 'kt'), 'Không có.')}</aside></div>`
-    : html`<div class="stc-tiles">
-      <div class="stc-tile"><span>🟢 Hoàn thành</span><b>${cnt('xong')} / ${all.length}</b><small>đã bấm Hoàn thành đối soát ca, hết tiền lệch cần xử lý</small></div>
-      <div class="stc-tile ${cnt('xn') ? 'warn' : ''}"><span>🔵 Chưa hoàn thành</span><b>${cnt('xn')}</b><small>đã xác nhận Fabi, chưa bấm Hoàn thành đối soát ca</small></div>
-      <div class="stc-tile ${cnt('con') ? 'warn' : ''}"><span>🟠 Còn lệch</span><b>${cnt('con')}</b><small>đã hoàn thành, còn chênh lệch chờ xử lý ở bước 5</small></div>
-      <div class="stc-tile ${cnt('cho') ? 'warn' : ''}"><span>Chờ xác nhận Fabi</span><b>${cnt('cho')}</b><small>bước 1 đã khớp</small></div>
-      <div class="stc-tile ${cnt('lech') ? 'warn' : ''}"><span>Còn ô đỏ Fabi</span><b>${cnt('lech')}</b><small>tiền mở ca / doanh thu / nợ</small></div>
-      <div class="stc-tile ${cnt('kt') ? 'warn' : ''}"><span>Chờ kế toán</span><b>${cnt('kt')}</b><small>thiếu file Fabi / ngân hàng</small></div></div>
-    <div class="st-meta stc-formula">${how}</div>
-    <div class="stc-layout"><section class="card stc-book">
-        <div class="stc-wk"><div class="stc-wr stc-hdr" style="--k:${cols.length}"><span>Ngày</span>${cols.map((s) => html`<span>${s}</span>`)}</div>
-          ${[...dates].reverse().map((d) => html`<div class="stc-wr" style="--k:${cols.length}"><span class="stc-lab">${dm(d)} <small>${wd(d)}</small></span>${cols.map((s) => cell(d, s))}</div>`)}</div></section>
-      <aside class="stc-aside">${side('Chờ xác nhận Fabi', all.filter((a) => ['cho', 'lech'].includes(a.st.k)), 'Không có.')}${side('🔵 Đã xác nhận, chưa hoàn thành', all.filter((a) => a.st.k === 'xn'), 'Không có.')}${side('🟠 Còn lệch', all.filter((a) => a.st.k === 'con'), 'Không có.')}${side('🟢 Hoàn thành', all.filter((a) => a.st.k === 'xong'), 'Chưa có.')}${side('Chờ kế toán', all.filter((a) => a.st.k === 'kt'), 'Không có.')}</aside></div>
-    ${sel ? dsPanel(D, sel) : ''}`;
+  else if (k === 'gap') { DSB.book = b.dataset.jbook || DSB.book; DSB.pm = b.dataset.jpm || DSB.pm; go($('.stc-glc')); }
 }
 
 // Đối soát về Chốt ca (thiết kế 22/11): khối tiền của MỘT ca cho trang đối soát ca (#/ca/doi-soat?id=):
