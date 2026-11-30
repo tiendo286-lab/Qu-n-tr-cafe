@@ -1,6 +1,6 @@
 # Tab Duyệt theo buổi: Cần duyệt · Tổng quan · Lịch sử (30/11/2026)
 
-Trạng thái: CHỜ ANH TIẾN DUYỆT. Mẫu bấm thử đã duyệt từng phần: https://claude.ai/artifact/8ncUPsAewn8iJMtjrubZs4 (bản 10). Mẫu là chuẩn về bố cục; chỗ nào bản này nói khác thì theo bản này.
+Trạng thái: CHỜ ANH TIẾN DUYỆT. Mẫu bấm thử đã duyệt từng phần: https://claude.ai/artifact/8ncUPsAewn8iJMtjrubZs4 (bản 11). Mẫu là chuẩn về bố cục; chỗ nào bản này nói khác thì theo bản này.
 
 ## Ý định
 Chủ và Quản lý tổng làm hết việc nghỉ / làm thay ở một tab: thấy ngay còn gì phải duyệt, xem được cả tháng, biết ai đã đụng vào ca sau khi chốt, tra lại đã duyệt gì, và biết ca nào thiếu / thừa người.
@@ -43,6 +43,7 @@ Mọi hàm mới: chỉ đọc, kiểm `app__cv_approve_can()`, thu hồi `anon`
 - `duyet_buoi_tong.js` (mới): Cả tháng, Theo người, Định biên. `duyet_buoi_ls.js` (mới): Lịch sử. `dinh_bien_tinh.js` (mới, thuần tính): khoảng giờ thiếu / thừa; dùng lại `segText` của `data.js`.
 - **Khung Sửa** nối đúng ba đường sẵn có, theo thứ tự: lưu nhân sự (`saveStaff`) → lưu lý do nghỉ của người đó (`app_cv_save_one`; ca đã duyệt thì `app_cv_approve` đủ dòng) → nếu bấm Lưu và duyệt thì duyệt ca khi cả ca đã đủ lý do, chưa đủ thì báo còn ai. Bước sau hỏng thì khung ở lại và ghi rõ **phần nào đã lưu, phần nào chưa**. Chỉ đổi lý do / người thay / x2 thì không gọi bước lưu nhân sự. Chưa đổi gì thì nút Lưu tắt. Người chuyển quán không hiện lý do. Giữ các chặn cũ (đã nhận tiền mặt, giờ sai, tháng khoá, Quản lý tổng không có quyền thì ẩn nút).
 - **Đổi cơ sở** = hai lần `saveStaff` đã có, không cần hàm mới: phiếu quán đi ghi người đó không làm (`absent_reason` = "Đổi cơ sở sang X"), phiếu quán đến thêm người đó `ho_tro` với giờ đã chọn; máy chủ tự nhận là chuyển quán (tệp 228). Đổi với ai thì cả hai người trong cùng hai lần lưu. Lưu quán ĐẾN trước (hỏng thì chưa có gì đổi); quán đi hỏng thì báo rõ và cho bấm lưu lại riêng phần đó. Quán đến chưa có phiếu đã chốt → không cho chọn. Người đã có sẵn ở phiếu quán đến → chỉ lưu quán đi. Kiểm trùng giờ cả ngày trước khi lưu.
+- **Gợi ý đổi cơ sở** (anh hỏi 30/11), chỉ nhắc, không tự đổi; nguồn `app_cv_ngay` + `app_gio_buoi` sẵn có: (0) nghỉ nơi này + làm nơi khác cùng buổi → máy chủ TỰ NHẬN, không cần gợi ý (tệp 228); (1) có làm ở hai quán cùng buổi, giờ trùng → "Có phải đổi cơ sở sang X?", bấm thì mở khung Đổi cơ sở điền sẵn (người vẫn phải Lưu), hoặc "Không phải, sửa giờ"; X = quán người đó là người ngoài lịch; ca đã duyệt / tháng khoá thì chỉ nhắc, không có nút; (2) nghỉ nhưng làm ngoài lịch buổi khác cùng ngày (cùng / khác quán) → gợi ý "Tự tìm người thay", thay câu cũ "bấm Đổi ca"; (3) còn quán chưa chốt buổi đó → nhắc chờ. Bấm "Không phải" chỉ ẩn trong lần mở trang đó.
 - Người thay chưa có trong ca: lưu nhân sự thêm người đó (`ho_tro`) trước rồi mới lưu lý do.
 - Điện thoại 390px không tràn ngang; Cả tháng chọn một quán thì ô to.
 
