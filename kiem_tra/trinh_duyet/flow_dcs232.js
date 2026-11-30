@@ -62,6 +62,7 @@ export default async ({ sleep, out }) => {
     await sua(1, 3); await bam('[data-w="2"]'); await bam(`[data-toi="${B[0].id}"]`, 600); ok($('[data-k="dh"]', K()).value === String(E[1].id), '15. chọn sẵn người ngoài lịch ở quán đến'); await bam('[data-ly="nho_ql"]'); await dien('dx2', true); await bam('[data-ly="nho_ql"]', 100); await bam('[data-ly="nho_ql"]', 100);
     ok(new RegExp(`Trừ 5,75 giờ ở ${bc(0)}, cả ca`).test(kq()) && kq().includes(`nhận ca từ ${E[3].name} ở ${bc(0)}, x2 5,75 giờ`), `16. nói rõ trừ bao nhiêu, x2 bao nhiêu, ở quán nào (${kq()})`);
     await bam('[data-luu="duyet"]', 2600); { const k = cvs(s0); ok((await st(s0)) === 'da_duyet' && k.length === 1 && k[0].absent_id === E[3].id && k[0].helper_id === E[1].id && k[0].x2 && k[0].deduct_hours === 5.75 && /đã duyệt/.test(msg()), `17. Lưu và duyệt: quán đến duyệt xong, trừ 5,75, x2 (${msg()})`); }
+    ok(/trừ 5,75 giờ/.test(txt(row(0, 3))) && !/trừ/.test(txt(row(0, 1))), `17b. dòng người nghỉ ghi rõ trừ bao nhiêu giờ (${txt(row(0, 3))})`);
     ok(txt(row(0, 3)).includes(`${E[1].name} nhận ca, x2`) && txt(row(0, 1)).includes(`x2 · nhận ca từ ${E[3].name} (nhờ QL tìm)`), `18. bảng ghi rõ ai nghỉ, ai nhận ca của ai (${txt(row(0, 3))} | ${txt(row(0, 1))})`);
     ok((await st(s1)) === 'cho_duyet', '19. quán kia chỉ còn chờ duyệt');
 

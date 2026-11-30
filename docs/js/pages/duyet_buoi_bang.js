@@ -257,7 +257,7 @@ export async function render({ params, embed }) {
   // Câu ghi thêm ở dòng tên của ca đã duyệt. Không có dòng nào thì trả null (dùng câu cũ).
   const LY_NGAN = { tu_tim: 'tự tìm người thay', nho_ql: 'nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'bỏ ca', doi_ca: 'đổi ca' }, tenKo = (t) => String(t || '').split(' – ').slice(1).join(' – ') || String(t || '');
   const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
-    if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper); return ` · ${L[0].reason_label}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
+    if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper), tru = L.reduce((t, x) => t + Number(x.deduct_hours || 0), 0); return ` · ${L[0].reason_label}${tru ? `, trừ ${hrs(tru)} giờ` : ''}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
     const x = R.find((y) => y.helper_id === eid && y.absent_id); if (x) return `${x.x2 ? 'x2 · ' : ''}nhận ca từ ${tenKo(x.absent)} (${LY_NGAN[x.reason] || x.reason_label})`;
     const z = R.find((y) => y.helper_id === eid && !y.absent_id), cu = z ? thayCu(rid, eid) : null; return z ? `${z.x2 ? 'x2 · ' : ''}${cu ? `làm hộ · trước nhận ca từ ${cu.a_name}` : 'làm hộ do quản lý yêu cầu'}` : null; };
   // tệp 232: người này từng nhận ca của người đã đổi sang quán khác (lần đổi sau cùng)

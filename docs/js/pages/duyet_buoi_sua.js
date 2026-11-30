@@ -206,10 +206,10 @@ export function taoKhung(ctx) {
       if (doiNs && !why) throw new Error('Ghi lý do sửa.');
       if (!doiNs && !doiLd && mode !== 'duyet') throw new Error('Chưa đổi gì.');
       let kq = { msg: '', kind: 'info' };
+      const boVao = mode === 'bo' && d.mv?.dir === 'vao' ? phieuDi() : null, R1 = boVao ? await ctx.stOpen(boVao.report_id) : null;   // bỏ người đã đổi cơ sở sang đây: quán cũ hiện Nghỉ, chưa có lý do
+      if (boVao && !R1) throw new Error(`Chưa mở được ca của ${ctx.bname(boVao.branch_id)} nên chưa bỏ. Chưa đổi gì.`);
       if (doiNs) { kq = await saveStaff(d.R, N, why); buoc = 'Đã lưu nhân sự. '; }
-      const boVao = mode === 'bo' && d.mv?.dir === 'vao' ? phieuDi() : null;   // bỏ người đã đổi cơ sở sang đây: quán cũ hiện Nghỉ, chưa có lý do
-      if (boVao) { const R1 = await ctx.stOpen(boVao.report_id); if (!R1) throw new Error(`Chưa mở được ca của ${ctx.bname(boVao.branch_id)}.`);
-        const N1 = (R1.staff || []).map(staffPayload), x = N1.find((y) => y.employee_id === d.eid); ids.push(boVao.report_id);
+      if (boVao) { const N1 = (R1.staff || []).map(staffPayload), x = N1.find((y) => y.employee_id === d.eid); ids.push(boVao.report_id);
         if (x && /^Đổi cơ sở/.test(x.absent_reason || '')) { x.absent_reason = 'Nghỉ'; await saveStaff(R1, N1, why); buoc += `Đã sửa ${ctx.bname(boVao.branch_id)}. `; } }
       if (mode !== 'bo' && (doiLd || doiNs)) { const t = await luuLyDo(d, eid); if (t) buoc += t; }
       let cuoi = '';
