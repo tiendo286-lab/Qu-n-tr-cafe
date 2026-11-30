@@ -4,7 +4,7 @@
 //  * Trang một lần nhận (?id=): thanh bước, hoá đơn kho (tệp gốc + đơn giá — nhân viên không thấy giá), món, ảnh, hàng lệch, lịch sử.
 //    Thao tác chi tiết vẫn ở các màn đã có: chụp ảnh nhận hàng (?nhan=), quản lý đối soát theo ảnh (?ds=), phiếu xuất (tải / ghép), giao bù.
 //  * Thẻ Tổng báo cáo: đếm theo bước + tiền hàng trong khoảng ngày.
-//  Nhân viên (chỉ quyền Chốt ca): chỉ thấy hàng đang tới cơ sở mình + kho còn nợ, không có trang chi tiết / báo cáo.
+//  Nhân viên (chỉ quyền Chốt ca): hàng chưa nhận · đã nhận chờ đối soát · đã đối soát 7 ngày (tệp 230, chỉ xem, không giá) + kho còn nợ; không có trang chi tiết / báo cáo.
 import { catalog, vnToday } from '../data.js';
 import { rpc } from '../sb.js';
 import { dmy, vnd } from '../tien.js';
@@ -84,7 +84,7 @@ async function listPage(params, can, tab) {
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
   const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
   const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
-  const xem = ['toi', 'lech'].includes(params.xem) ? params.xem : '';
+  const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
   const q = (o) => qs(HH, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, ...locQuery(L), ...o });
   const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
   if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}</div>`,
@@ -110,7 +110,8 @@ async function listPage(params, can, tab) {
     return { d, lk, st, open, done: st === 'xong' && !open,
       mine: (ql && (st === 'soat' || lk.some((x) => x.open && x.k === 'bu'))) || (kt && (st === 'ghep' || st === 'ks' || lk.some((x) => x.open && x.k === 'thua'))) }; };
   const R = tops.map(info);
-  const pick = xem === 'toi' ? R.filter((x) => x.mine) : xem === 'lech' ? R.filter((x) => x.open) : R;
+  const VIEW = { '': () => true, toi: (x) => x.mine, lech: (x) => x.open, cho: (x) => x.st === 'nhan', nhan: (x) => x.st === 'soat', ds: (x) => !['nhan', 'soat'].includes(x.st) };   // cho / nhan / ds: chưa nhận · đã nhận chờ đối soát · quản lý đã đối soát
+  const pick = R.filter(VIEW[xem]);
   const nToi = R.filter((x) => x.mine).length; const nLech = R.filter((x) => x.open).length;
 
   const card = (x) => { const d = x.d; return html`<a class="card hh-card" href="${q({ id: d.id, tab: '', xem: '' })}">
@@ -119,7 +120,7 @@ async function listPage(params, can, tab) {
       ${stepBar(d)}${lechBox(x.lk, money)}</a>`; };
   const days = [...new Set(pick.map((x) => dayOf(x.d)))].sort().reverse();
   const listHtml = days.length ? days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${pick.filter((x) => dayOf(x.d) === day).map(card)}`)
-    : html`<div class="card st-meta">${xem === 'toi' ? 'Không còn việc nào chờ bạn.' : xem === 'lech' ? 'Không còn hàng lệch nào.' : 'Không có lần nhận nào trong khoảng ngày này.'}</div>`;
+    : html`<div class="card st-meta">${xem === 'toi' ? 'Không còn việc nào chờ bạn.' : xem === 'lech' ? 'Không còn hàng lệch nào.' : xem === 'cho' ? 'Không có hàng nào chưa nhận.' : xem === 'nhan' ? 'Không có lần nhận nào đang chờ đối soát.' : 'Không có lần nhận nào trong khoảng ngày này.'}</div>`;
 
   const cnt = (f) => R.filter(f).length;
   const M = C.money || null;
@@ -147,7 +148,7 @@ async function listPage(params, can, tab) {
       <section class="card stack" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}</a>`)}</nav>
         ${locBar(L, ['giao', 'nhan'], (o) => q(locQuery(o)))}
-        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a></nav>` : ''}</section>
+        ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
       ${tab === 'nhan' ? html`${kt ? html`<div class="toolbar"><a class="btn" href="${PX}">+ Tải hoá đơn của kho</a></div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); },
   };
@@ -351,19 +352,37 @@ let SLOC = null;
 async function staffPage(params, can) {
   const G = await rpc('app_gh_inbox', { p_branch: null });
   const { brs, br, BR } = await branchesFor(params, G, can);
-  const rows = (G.rows || []).filter((d) => d.branch_id === br && (d.state === 'dang_chuyen' || d.staff_edit));
-  const owed = br ? (((await rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({}))).owed) || []) : [];
+  const [BI, DONE] = br ? await Promise.all([rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({})), rpc('app_gh_staff_done', { p_branch: br }).catch(() => null)]) : [{}, []];
+  const owed = BI.owed || [];
+  // tt: cho = chưa nhận · nhan = đã nhận, chờ quản lý đối soát (mọi ngày; chỉ sửa được trong ngày nhận) · ds = đã đối soát 7 ngày gần nhất (chỉ xem)
+  const tt = (d) => (d.recon_at ? 'ds' : d.state === 'dang_chuyen' ? 'cho' : 'nhan');
+  const rows = [...(G.rows || []).filter((d) => d.branch_id === br), ...(DONE || [])];
   const nWait = (id) => (G.rows || []).filter((d) => d.branch_id === id && d.state === 'dang_chuyen').length;
   const dOf = (d) => (d.state === 'dang_chuyen' ? d.work_date : dayOf(d)) || '';
   const days = [...new Set(rows.map(dOf))].sort().reverse();
-  const nCho = rows.filter((d) => d.state === 'dang_chuyen').length;
+  const nOf = (k) => rows.filter((d) => tt(d) === k).length;
   const key = `${br}|${vnToday()}`;
   if (!SLOC || SLOC.key !== key) SLOC = { key, tt: '', hd: '', ngay: '', tim: '' };
   const F = SLOC; if (F.ngay && !days.includes(F.ngay)) F.ngay = '';
   const find = (d) => norm([d.doc_no || 'Chưa có hoá đơn', ...(d.lines || []).map((l) => `${l.name} ${l.code || ''}`)].join(' '));
-  const card = (d) => html`<div class="card hh-card" data-tt="${d.state === 'dang_chuyen' ? 'cho' : 'nhan'}" data-hd="${khd(d) ? 'khong' : 'co'}" data-ngay="${dOf(d)}" data-tim="${find(d)}"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${d.state === 'dang_chuyen' ? 'warn' : 'ok'}">${d.state === 'dang_chuyen' ? 'Đang chuyển tới' : 'Đã báo nhận — còn sửa được hôm nay'}</span></div>
-      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}</div>${stepBar(d)}
-      ${G.can_recv ? html`<a class="btn ${d.state === 'dang_chuyen' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${d.state === 'dang_chuyen' ? 'NHẬN HÀNG ›' : 'XEM / SỬA ›'}</a>` : ''}</div>`;
+  const un = (l) => (l.unit ? ' ' + l.unit : '');
+  // một món của lần nhận đã đối soát: số hoá đơn · nhân viên nhận · quản lý chốt, lệch tính sau khi trừ phần là giao bù
+  const lech = (d, l) => (d.doc_no ? Math.round((Number(l.qty || 0) - Number(l.bu || 0) - Number(l.qty_invoice || 0)) * 1000) / 1000 : 0);
+  const line = (d, l) => { const x = tt(d) === 'ds' ? lech(d, l) : 0; const fix = tt(d) === 'ds' && l.qty_received != null && Number(l.qty) !== Number(l.qty_received);
+    return html`<div class="hh-mon"><b>${l.name}</b><span class="st-meta">${tt(d) === 'ds'
+      ? `${d.doc_no ? `Hoá đơn ${q3(l.qty_invoice ?? 0)} · ` : ''}Nhân viên nhận ${q3(l.qty_received ?? 0)} · Quản lý chốt ${q3(l.qty ?? 0)}${un(l)}${Number(l.bu) ? ` · trong đó ${q3(l.bu)} là giao bù` : ''}`
+      : `Nhân viên nhận ${q3(l.qty_received ?? 0)}${un(l)}`}</span>${x < 0 ? html`<span class="pill off">Thiếu ${q3(-x)}</span>` : x > 0 ? html`<span class="pill warn">Thừa ${q3(x)}</span>` : ''}${fix ? html`<span class="pill warn">Quản lý sửa số</span>` : ''}</div>`; };
+  const PILL = { cho: ['warn', 'Đang chuyển tới'], ds: ['ok', 'Đã đối soát'] };
+  const card = (d) => { const k = tt(d); const nl = k === 'ds' ? (d.lines || []).filter((l) => lech(d, l)).length : 0;
+    const [pc, pt] = PILL[k] || (d.staff_edit ? ['ok', 'Đã báo nhận — còn sửa được hôm nay'] : ['ok', 'Chờ quản lý đối soát']);
+    const go = k === 'cho' ? 'NHẬN HÀNG ›' : d.staff_edit ? 'XEM / SỬA ›' : '';
+    return html`<div class="card hh-card" data-tt="${k}" data-hd="${khd(d) ? 'khong' : 'co'}" data-ngay="${dOf(d)}" data-tim="${find(d)}"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${nl ? 'warn' : pc}">${pt}${nl ? ` · lệch ${nl} món` : ''}</span></div>
+      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by} nhận` : ''}${k === 'ds' ? ` · ${d.recon_by || 'Quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}</div>${stepBar(d)}
+      ${k === 'ds' || (k === 'nhan' && !d.staff_edit) ? html`<details class="hh-ct"><summary>Xem từng món</summary>${(d.lines || []).map((l) => line(d, l))}</details>` : ''}
+      ${go && G.can_recv ? html`<a class="btn ${k === 'cho' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${go}</a>` : ''}</div>`; };
+  // hàng chưa nhận đứng trên cùng, phần còn lại theo ngày
+  const group = (list, pre) => [...new Set(list.map(dOf))].sort().reverse().map((day) => html`<div class="hh-day" data-g="${pre}${day}">${pre ? 'Chưa nhận · ' : ''}Ngày ${dmy(day)}</div>${list.filter((d) => dOf(d) === day).map(card)}`);
+  const listHtml = [...group(rows.filter((d) => tt(d) === 'cho'), 'c'), ...group(rows.filter((d) => tt(d) !== 'cho'), '')];
   return {
     title: 'Nhận hàng hoá',
     html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Hàng tới thì bấm Nhận hàng: chụp từng nhóm hàng, chọn món trong ảnh, chụp hoá đơn giao, xác nhận.</div></div></div>
@@ -373,14 +392,14 @@ async function staffPage(params, can) {
         ${owed.slice(0, 6).map((o) => html`<div class="st-meta">• ${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''}${o.doc_no ? ` — từ phiếu ${o.doc_no}` : ''}</div>`)}
         <div class="st-meta">Nếu đếm thấy dư món nào ở trên thì có thể là hàng bù.</div><a class="btn sm" href="${qs(GB, { cn: br })}">Nhận hàng giao bù ›</a></section>` : ''}
       ${rows.length ? html`<section class="card stack hh-loc" id="hh-loc" aria-label="Bộ lọc">
-        <nav class="hh-chips" aria-label="Tình trạng">${[['', 'Tất cả', rows.length], ['cho', 'Chờ nhận', nCho], ['nhan', 'Đã nhận', rows.length - nCho]].map(([v, t, n]) => html`<button type="button" data-tt="${v}">${t} (${n})</button>`)}</nav>
+        <nav class="hh-chips" aria-label="Tình trạng">${[['', 'Tất cả', rows.length], ['cho', 'Chưa nhận', nOf('cho')], ['nhan', 'Đã nhận', nOf('nhan')], ['ds', 'Đã đối soát', nOf('ds')]].map(([v, t, n]) => html`<button type="button" data-tt="${v}">${t} (${n})</button>`)}</nav>
         <div class="hh-loc-2"><select class="input" id="hh-loc-hd" aria-label="Hoá đơn"><option value="">Mọi hoá đơn</option><option value="co">Có hoá đơn</option><option value="khong">Không hoá đơn</option></select>
           <select class="input" id="hh-loc-ngay" aria-label="Ngày"><option value="">Mọi ngày</option>${days.map((x) => html`<option value="${x}">${dmy(x)}</option>`)}</select></div>
         <input class="input" id="hh-loc-tim" type="search" autocomplete="off" placeholder="Tìm số phiếu hoặc tên món" aria-label="Tìm số phiếu hoặc tên món">
         <div class="hh-h" id="hh-loc-on" hidden><span class="st-meta" id="hh-loc-n"></span><button type="button" class="btn sm secondary" id="hh-loc-xoa">Bỏ lọc</button></div></section>` : ''}
       <div class="card st-meta" id="hh-loc-0" hidden>Không có lần nhận nào khớp bộ lọc.</div>
-      <div class="hh-list" id="hh-list">${days.length ? days.map((day) => html`<div class="hh-day" data-day="${day}">Ngày ${dmy(day)}</div>${rows.filter((d) => dOf(d) === day).map(card)}`)
-        : html`<div class="card st-meta">Không có hàng kho tổng nào đang chuyển tới ${BR.code || ''}.</div>`}</div></div>`,
+      ${DONE === null ? html`<div class="st-meta">Chưa tải được phần đã đối soát — tải lại trang để thử lại.</div>` : ''}
+      <div class="hh-list" id="hh-list">${rows.length ? listHtml : html`<div class="card st-meta">Không có hàng kho tổng nào đang chuyển tới ${BR.code || ''}.</div>`}</div></div>`,
     mount() {
       const box = $('#hh-loc'); if (!box) return;
       const hd = $('#hh-loc-hd'); const ngay = $('#hh-loc-ngay'); const tim = $('#hh-loc-tim');
@@ -388,8 +407,8 @@ async function staffPage(params, can) {
         const k = norm(F.tim).trim(); let n = 0; const on = new Set();
         $$('#hh-list .hh-card').forEach((c) => { const x = c.dataset;
           const ok = (!F.tt || x.tt === F.tt) && (!F.hd || x.hd === F.hd) && (!F.ngay || x.ngay === F.ngay) && (!k || x.tim.includes(k));
-          c.hidden = !ok; if (ok) { n += 1; on.add(x.ngay); } });
-        $$('#hh-list .hh-day').forEach((x) => { x.hidden = !on.has(x.dataset.day); });
+          c.hidden = !ok; if (ok) { n += 1; on.add((x.tt === 'cho' ? 'c' : '') + x.ngay); } });
+        $$('#hh-list .hh-day').forEach((x) => { x.hidden = !on.has(x.dataset.g); });
         $$('#hh-loc [data-tt]').forEach((b) => { b.classList.toggle('on', b.dataset.tt === F.tt); b.setAttribute('aria-pressed', String(b.dataset.tt === F.tt)); });
         hd.value = F.hd; ngay.value = F.ngay; if (tim.value !== F.tim) tim.value = F.tim;
         $('#hh-loc-on').hidden = !(F.tt || F.hd || F.ngay || k); $('#hh-loc-n').textContent = `Đang lọc: hiện ${n} / ${rows.length} lần nhận`;
@@ -451,5 +470,9 @@ export const HH_CSS = html`<style>
   .hh-bu-row { display: flex; gap: 8px; align-items: center; }
   .hh-bu-row .input { max-width: 120px; }
   .hh-mon { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hh-ct summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 6px 0; }
+  .hh-ct .hh-mon { padding: 8px 0; border-top: 1px solid var(--line-soft); }
+  .hh-ct .hh-mon .st-meta { flex: 1 1 100%; }
+  .hh-ct .hh-mon b { min-width: 0; overflow-wrap: anywhere; }
   .hh-form { background: var(--caramel-soft); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 </style>`;
