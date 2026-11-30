@@ -27,16 +27,15 @@ import { render as rerender, state } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy, dt } from '../tien.js';
 import { $, $$, flash, go, html, raw, str } from '../ui.js';
-import { CV_CSS, REASONS as REASONS0 } from '../nghi_thay.js';
+import { CV_CSS, REASONS, REASON_CU } from '../nghi_thay.js';
 import { loadCa } from '../sua_nhan_su.js';
 import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
-import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.11.30.18';
+import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.11.30.19';
 
 export const perm = 'doi_soat';
 
 const hrs = (h) => (Number(h) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 // Nút lý do ở bảng theo ca (tên ngắn); Đổi ca là nút riêng (bấm là lưu luôn)
-const REASONS = REASONS0.filter(([k]) => k !== 'doi_ca'), REASON_CU = REASONS0.find(([k]) => k === 'doi_ca');   // dòng Đổi ca cũ vẫn hiện được
 const CHIPS = [['tu_tim', 'Tự tìm người thay'], ['nho_ql', 'Nhờ QL tìm (trừ cả ca)'], ['ma_chay', 'QL cho nghỉ'], ['bo_ca', 'Bỏ ca (phạt 200k)']];
 const TABS = [['cho', 'Chờ phân loại'], ['duyet', 'Chờ duyệt'], ['xong', 'Đã duyệt']];
 const STYLE = html`<style>
@@ -168,7 +167,7 @@ export async function render({ params, embed }) {
   const roleOk = !anyC && ['chu', 'ql_tong'].includes(state.me?.role);   // 30/11: hết ca chờ thì lấy theo vai (máy chủ vẫn kiểm khi lưu)
   const canClassify = anyC ? !!anyC.can_classify : roleOk, isOwner = anyC ? !!anyC.is_owner : roleOk;
   const redo = new Map();   // ca đã duyệt đang mở thẻ sửa lại: mã ca → dòng { ..., C, done: true }
-  const nav = (p) => go('/quan-ly/nghi-lam-thay?' + new URLSearchParams(Object.entries({ tab, cn: cn || '', thang: tab === 'xong' ? month : '', kieu: params.kieu === 'ds' ? 'ds' : '', ...p }).filter(([, v]) => v !== '' && v != null)).toString());
+  const nav = (p) => go('/quan-ly/duyet-buoi?' + new URLSearchParams(Object.entries({ tab, cn: cn || '', thang: tab === 'xong' ? month : '', kieu: params.kieu === 'ds' ? 'ds' : '', ...p }).filter(([, v]) => v !== '' && v != null)).toString());
   const ticked = new Set(tab === 'duyet' ? rows.filter((r) => r.C && !r.C.error).map((r) => r.id) : []);
   const editing = new Set();
 

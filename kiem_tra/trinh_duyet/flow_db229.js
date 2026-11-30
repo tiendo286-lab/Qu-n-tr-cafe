@@ -143,8 +143,16 @@ export default async ({ sleep, out }) => {
 
     // ---- máy chủ chưa có tệp 229 → tab vẫn chạy
     window.__KO229 = true; await buoi('Chiều'); ok($(`${P} .x2p-board`) && !$('.dbx') && !$('.x2p-nhan') && $(`${P} [data-st]`), '55. máy chủ chưa có tệp 229: bảng vẫn chạy, chỉ thiếu định biên và nhãn'); window.__KO229 = false;
-    // tab cũ không đổi
-    location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Tối`)}`; await wait('.x2p-board', 150); await sleep(500); ok(!$('.dbx') && !$('.dbs') && ($$('.cv-a').length === 0 || $('[data-dc]')), '56. tab cũ giữ nguyên, vẫn có Đổi ca');
+    // ---- bỏ tab cũ (anh Tiến 30/11): menu, đường dẫn cũ, thẻ Yêu cầu duyệt, trang đối soát ca
+    ok(!$$('a').some((a) => (a.getAttribute('href') || '').startsWith('#/quan-ly/nghi-lam-thay')), '56. không còn đường nào trên màn hình dẫn tới tab cũ');
+    location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Tối`)}`; await wait(`${P} .x2p-board`, 200); await sleep(500); ok(/^#\/quan-ly\/duyet-buoi/.test(location.hash) && $('#x2p-g')?.value === `${day}|Tối`, `64. đường cũ kèm buổi → đúng buổi ở tab mới (${location.hash})`);
+    location.hash = `#/quan-ly/nghi-lam-thay?tab=xong&thang=${day.slice(0, 7)}`; await wait('#dbl', 200); ok($('#dbl') && /xem=lichsu/.test(location.hash), '65. đường cũ thẻ Đã duyệt → Lịch sử đã duyệt');
+    { const c = DATA.shift_covers.find((x) => x.report_id === m0 && x.absent_id === E[15].id); c.complaint_absent = 'Em có báo nghỉ trước'; await mo('?xem=lichsu', '#dbl-kn'); const t = txt($('#dbl-kn'));
+      ok(/1 khiếu nại chưa xem/i.test(t) && t.includes('Em có báo nghỉ trước') && t.includes(E[15].name) && $(`#dbl-kn a[href^="#/quan-ly/bao-cao?tab=bang-cong"]`), `66. Lịch sử: khiếu nại chưa xem hiện trên cùng, có đường sang Bảng công (${t})`); tran('66b');
+      c.resolved_at = day; await mo('?xem=lichsu', '#dbl'); ok(!$('#dbl-kn'), '67. khiếu nại đã xem thì hết hiện'); delete c.complaint_absent; delete c.resolved_at; }
+    location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait('#cd-x2 .x2p-board', 250); await sleep(700); ok($('#cd-x2 [data-dcs], #cd-x2 [data-st]') && !$('#cd-x2 [data-dc]') && $('#cd-x2 .dbx'), '68. thẻ Yêu cầu duyệt dùng bảng mới (Đổi cơ sở, định biên), không còn Đổi ca'); tran('68b');
+    { const N = await import('../js/nghi_thay.js'); const h = document.createElement('div'); document.body.append(h); await N.mountCover(h, { id: t0, work_date: day, shift: 'Tối' }, {}); const o = [...h.querySelectorAll('.cv-reason option')].map((x) => x.value);
+      ok(o.length && !o.includes('doi_ca') && o.includes('bo_ca') && /Đổi cơ sở/.test(txt(h)) && h.querySelector('a[href^="#/quan-ly/duyet-buoi?ca="]'), `69. trang đối soát ca: không còn Đổi ca, chỉ đường sang Đổi cơ sở (${o.join()})`); h.remove(); }
   } catch (x) { r.push('LỖI ' + x.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (x.message || x)); }
   out.push({ route: 'duyệt theo buổi ba nút', title: r.filter((x) => x.startsWith('LỖI')).join(' || ') || `${r.length} ý đạt`, len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
 };

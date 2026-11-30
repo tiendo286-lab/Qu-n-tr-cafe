@@ -4,9 +4,9 @@ import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { $, go, html, raw, str } from '../ui.js';
 import { DB_CSS } from '../dinh_bien_tinh.js';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.18';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.11.30.18';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.11.30.18';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.19';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.11.30.19';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.11.30.19';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt']];
@@ -49,7 +49,7 @@ export async function render({ params } = {}) {
         if (V.xem === 'can') await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang });
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
         else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });
-      } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
+      } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e}. Tải lại trang rồi thử lại.</div>`); }
     },
   };
 }

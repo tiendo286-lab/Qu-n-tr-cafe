@@ -69,11 +69,9 @@ export default async ({ sleep, out }) => {
           `6b. duyệt xong: người nghỉ vẫn đỏ (${bg(rx)}), người làm thay được x2 xanh đậm (${bg(rh)}), cột ghi Đã xử lý xong`); }
     }
     ok(document.documentElement.scrollWidth <= innerWidth + 1, `7. không tràn ngang (${W()})`);
-    // trang Nghỉ & làm thay giữ nguyên: thẻ Chờ duyệt chỉ có ca đã phân loại
-    location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/nghi-lam-thay?tab=duyet'; await wait('.x2p-tabs'); await sleep(1000);
-    const sel2 = $('#x2p-g'); const g2 = `${day}|${pickOv[1].shift}`;
-    if (sel2 && [...sel2.options].some((o) => o.value === g2)) { sel2.value = g2; sel2.dispatchEvent(new Event('change', { bubbles: true })); await sleep(800); }
-    ok(!$(`.x2p-ca[data-id="${idC}"]`), '8. trang Nghỉ & làm thay, thẻ Chờ duyệt: KHÔNG hiện ca chưa phân loại (giữ như cũ)');
+    // 30/11 (anh Tiến: "bỏ tab cũ"): đường cũ tự chuyển sang Duyệt theo buổi
+    location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/nghi-lam-thay?tab=duyet'; await wait('#db-page'); await sleep(1000);
+    ok(/^#\/quan-ly\/duyet-buoi/.test(location.hash) && !!$('#db-page'), `8. đường dẫn trang cũ tự chuyển sang Duyệt theo buổi (${location.hash})`);
   } catch (e) { r.push('LỖI ' + e.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (e.message || e)); }
   out.push({ route: 'phân loại trong Yêu cầu duyệt', title: r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
 };

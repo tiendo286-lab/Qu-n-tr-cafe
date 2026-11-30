@@ -11,7 +11,7 @@ export const GROUPS = [
   { id: 'rut', name: 'Xác nhận đã nhận tiền rút về', hint: 'Phiếu rút tiền quản lý đã ghi, chờ xác nhận đã nhận.', yes: 'Đã nhận' },
   { id: 'treo', name: 'Tiền chờ về quá 3 ngày', hint: 'Khoản chờ tiền về đã quá hạn — mở Sổ thu chi để chọn trừ tiền hay quán chịu.', viewOnly: true },
   { id: 'ghep', name: 'Ghép ca thừa với ca thiếu', hint: 'Quản lý cơ sở xin ghép tiền thừa của ca này với tiền thiếu của ca khác.', yes: 'Duyệt', no: 'Từ chối' },
-  { id: 'kn', name: 'Khiếu nại nghỉ / làm thay', hint: 'Nhân viên khiếu nại lần phân loại — mở trang Nghỉ & làm thay để xử lý.', viewOnly: true },
+  { id: 'kn', name: 'Khiếu nại nghỉ / làm thay', hint: 'Nhân viên khiếu nại lần phân loại — bấm Xem để đọc ở Lịch sử đã duyệt, trả lời ở Bảng công.', viewOnly: true },
 ];
 
 // Các nhóm tài khoản này được thấy (theo khoá có trong counts), kèm số đếm và danh sách.

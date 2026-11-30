@@ -5,8 +5,9 @@ import { dt } from './tien.js';
 import { $$, html, str } from './ui.js';
 
 // bước 47: thêm Bỏ ca (phạt 200.000đ); ma_chay đổi tên thành Quản lý đồng ý cho nghỉ
-export const REASONS = [['tu_tim', 'Tự tìm người thay — không trừ'], ['nho_ql', 'Nhờ quản lý tìm — người nghỉ bị trừ cả ca'], ['ma_chay', 'Quản lý đồng ý cho nghỉ — không trừ lương'], ['bo_ca', 'Bỏ ca — phạt 200.000đ'],
-  ['doi_ca', 'Đổi ca (lịch chưa sửa) — không trừ, không x2, khỏi duyệt']];   // tệp 194 (anh Tiến 28/11)
+export const REASONS = [['tu_tim', 'Tự tìm người thay — không trừ'], ['nho_ql', 'Nhờ quản lý tìm — người nghỉ bị trừ cả ca'], ['ma_chay', 'Quản lý đồng ý cho nghỉ — không trừ lương'], ['bo_ca', 'Bỏ ca — phạt 200.000đ']];
+// Đổi ca (tệp 194) bỏ 30/11 (anh Tiến): sang cơ sở khác làm thì dùng Đổi cơ sở, đổi buổi / ngày khác thì Tự tìm người thay. Dòng cũ vẫn hiện được.
+export const REASON_CU = ['doi_ca', 'Đổi ca (cũ) — không trừ, không x2, khỏi duyệt'];
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 export const CV_STATE = {
   khong_can: ['Không có người nghỉ / hỗ trợ', 'mute'], chua_phan_loai: ['Chưa phân loại', 'off'], lech: ['Nhân sự đã đổi — phân loại lại', 'off'],
@@ -70,7 +71,7 @@ export async function mountCover(box, R, ctx = {}) {
     ${absents.map((a) => { const r = rowOf(a.employee_id) || {}; const hsel = r.helper_id || (r.outsider ? 'ngoai' : '') || (auto ? auto.employee_id : '');
       return html`<div class="cv-row cv-a" data-absent="${a.employee_id}">
         <div><strong>${a.code} – ${a.name}</strong> <span class="pill off">Nghỉ</span></div>
-        <div class="cv-grid"><select class="input sm cv-reason" aria-label="Lý do nghỉ của ${a.code}"><option value="">— Chọn lý do —</option>${REASONS.map(([k, l]) => html`<option value="${k}" ${r.reason === k ? 'selected' : ''}>${l}</option>`)}</select></div>
+        <div class="cv-grid"><select class="input sm cv-reason" aria-label="Lý do nghỉ của ${a.code}"><option value="">— Chọn lý do —</option>${(r.reason === 'doi_ca' ? [...REASONS, REASON_CU] : REASONS).map(([k, l]) => html`<option value="${k}" ${r.reason === k ? 'selected' : ''}>${l}</option>`)}</select></div>
         <div class="cv-grid"><label class="cv-x2"><input type="checkbox" class="check cv-x" ${r.x2 ? 'checked' : ''}> Có người được x2</label>
           <select class="input sm cv-helper" aria-label="Người làm thay / được x2 cho ${a.code}">${helperOpts(hsel, a.employee_id)}</select>
           <input class="input sm cv-on" placeholder="Tên người ngoài quán" value="${r.outsider ? r.helper_name || r.helper || '' : ''}" ${hsel === 'ngoai' ? '' : 'hidden'} aria-label="Tên người ngoài quán">
@@ -89,6 +90,7 @@ export async function mountCover(box, R, ctx = {}) {
         Sửa danh sách ở mục "Nhân viên thực tế làm trong ca" trước rồi mới phân loại.</div>
       ${C.set_at ? html`<div class="st-meta">Phân loại: ${C.set_by || ''} ${dt(C.set_at)}${C.ok_at ? html` · <strong>Duyệt: ${C.ok_by || ''} ${dt(C.ok_at)}</strong>${C.ok_note ? ' · ' + C.ok_note : ''}` : ''}</div>` : ''}
       ${multiHelp ? html`<div class="st-meta">Có người nghỉ được nhiều người làm thay — sửa ở <a href="#/quan-ly/duyet-buoi?ca=${encodeURIComponent(`${R.work_date || ''}|${R.shift || ''}`)}">Duyệt theo buổi</a>.</div>` : ''}
+      ${canEdit && C.is_owner && absents.length ? html`<div class="st-meta">Người nghỉ ở đây mà sang cơ sở khác làm thì bấm Đổi cơ sở ở <a href="#/quan-ly/duyet-buoi?ca=${encodeURIComponent(`${R.work_date || ''}|${R.shift || ''}`)}">Duyệt theo buổi</a>, không phải chọn lý do nghỉ.</div>` : ''}
       ${canEdit ? editor() : valid ? readOnly() : html`<div class="alert warn">Chờ Quản lý tổng phân loại ${absents.length} người nghỉ, ${helpers.length} người hỗ trợ.</div>`}`);
     if (canEdit) bind();
   };

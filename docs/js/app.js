@@ -5,15 +5,16 @@ import { ROLE_LABELS, dialog, esc, go, html, str, takeFlash } from './ui.js';
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
 // thay vì giữ bản cũ tối đa 10 phút theo bộ nhớ đệm của GitHub Pages.
-const ASSET_VERSION = '2026.11.30.18';
+const ASSET_VERSION = '2026.11.30.19';
 
 // Menu quản lý (phương án C, 11/11/2026): các mục chia theo nhóm có tiêu đề (Vận hành · Tiền · Nhân sự · Hệ thống).
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
 export const HUBS = [
   ['Việc hôm nay', [['Việc hôm nay', '/hom-nay', null]], null, 'Vận hành'],   // bước 62 / 138: trang chủ của cả 5 vai trò
   // 29/11 (anh Tiến): mục "Yêu cầu duyệt" — thẻ Yêu cầu duyệt gom mọi việc chờ duyệt, vào theo VAI (Chủ: 8 loại; Quản lý tổng: 3 loại);
+  // 30/11 chiều (anh Tiến: "bỏ tab cũ"): Chủ / Quản lý tổng chỉ còn Duyệt theo buổi; trang Nghỉ & làm thay cũ giữ cho quản lý cơ sở XEM (vai:xem_nghi).
   // 30/11 (anh Tiến: "đưa về tab này, đặt tên Yêu cầu duyệt"): Nghỉ & làm thay chuyển từ Quản lý ca về đây (trang giữ nguyên, quyền Đối soát như cũ).
-  ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'doi_soat'], ['Duyệt theo buổi', '/quan-ly/duyet-buoi', 'vai:duyet'], ['Giờ cần sửa', '/quan-ly/gio-can-sua', 'vai:duyet']], null, 'Vận hành'],
+  ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Nghỉ & làm thay', '/quan-ly/nghi-lam-thay', 'vai:xem_nghi'], ['Duyệt theo buổi', '/quan-ly/duyet-buoi', 'vai:duyet'], ['Giờ cần sửa', '/quan-ly/gio-can-sua', 'vai:duyet']], null, 'Vận hành'],
   ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
   // 30/11/2026 (anh Tiến duyệt mẫu): Hàng hoá còn MỘT trang "Nhận hàng hoá" (thẻ Nhận hàng · Tổng báo cáo). Các màn thao tác cũ (nhận hàng ?nhan=,
@@ -192,7 +193,7 @@ function parseHash() {
 }
 
 const DUYET_ROLES = ['chu', 'ql_tong'];
-const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role) : !perm || [].concat(perm).some((p) => can(p)));
+const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role) : perm === 'vai:xem_nghi' ? can('doi_soat') && !DUYET_ROLES.includes(state.me?.role) : !perm || [].concat(perm).some((p) => can(p)));
 const onPath = (path, href) => path === href || path.startsWith(href + '/');
 const visibleTabs = (tabs) => tabs.filter(([, href, perm]) => allowedTab(perm, href));
 const badges = () => ({ '/quan-ly/cho-duyet': state.cd, '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs, '/hang-hoa': (state.ghNhan || 0) + (state.ghBu || 0) + (state.ghDs || 0) });
@@ -383,6 +384,8 @@ export async function render() {
   }
   // 29/11/2026 (anh Tiến: "xoá đối soát cũ"): trang đối soát cũ đã bỏ — mọi đường cũ (thông báo, dấu trang) sang trang đối soát ca #/ca/doi-soat?id=
   if (path === '/ca/doi-soat-cu' || path === '/quan-ly/doi-soat/ca' || (path === '/ca/phieu' && String(params.__ds || '') === '1')) return go('/ca/doi-soat' + (params.id ? '?id=' + encodeURIComponent(params.id) : ''));
+  // 30/11: tab cũ bỏ với Chủ / Quản lý tổng — đường cũ (thông báo, trang khác) tự sang Duyệt theo buổi, giữ buổi / tháng
+  if (path === '/quan-ly/nghi-lam-thay' && DUYET_ROLES.includes(me?.role)) { const q = params.ca ? { ca: params.ca } : params.tab === 'xong' ? { xem: 'lichsu', ...(params.thang ? { thang: params.thang } : {}) } : {}; return go('/quan-ly/duyet-buoi' + (Object.keys(q).length ? '?' + new URLSearchParams(q).toString() : '')); }
   if (path === '/cai-dat/nguoi-vay') return go('/quan-ly/cong-no');   // UI-29: mục Người vay đã bỏ từ bước 85 → Công nợ
   // bước 104: giao hàng kho tổng chuyển sang menu Hàng hoá (giữ link cũ trong thông báo)
   if (path === '/quan-ly/giao-hang') return go((params.nhan ? '/hang-hoa/nhan' : params.ds || params.xem || can('doi_soat') ? '/hang-hoa/doi-soat' : '/hang-hoa/nhan') + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));
