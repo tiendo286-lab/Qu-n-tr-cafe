@@ -22,6 +22,10 @@ export default async ({ sleep, out }) => {
     // TỐI: 9 ghi có làm ở cả quán 0 (lịch) và quán 1 (ngoài lịch) · quán 2 chưa chốt · 10 nghỉ ở quán 0, làm ngoài lịch ca Chiều quán 2
     const t0 = mk(0, 'Tối', [L(9, T), N(10), L(11, T)]), t1 = mk(1, 'Tối', [L(12, T), H(9, T), N(13)]);
     DATA.shift_report_staff.push({ id: ++sid, report_id: a2, employee_id: E[10].id, source: 'ho_tro', worked: 1, time_in: C[0], time_out: C[1] });
+    // SÁNG (đã duyệt): quán 0 — 15 BỎ CA, 16 ngoài lịch nhận ca, x2 · quán 1 — 18 nghỉ, 17 (trong lịch) nhận ca, không x2 · 19 làm thêm không thay ai
+    const S1 = ['06:45', '12:30'], m0 = mk(0, 'Sáng', [L(14, S1), N(15), H(16, S1)], 'hoan_thanh'), m1 = mk(1, 'Sáng', [L(17, S1), N(18), H(19, S1)], 'hoan_thanh');
+    DATA.shift_covers.push({ id: 96001, report_id: m0, absent_id: E[15].id, helper_id: E[16].id, helper_name: null, reason: 'bo_ca', hours: 5.75, x2: true, fine: 200000, deduct_hours: 0 }, { id: 96002, report_id: m1, absent_id: E[18].id, helper_id: E[17].id, helper_name: null, reason: 'tu_tim', hours: 5.75, x2: false, fine: 0, deduct_hours: 0 }, { id: 96003, report_id: m1, absent_id: null, helper_id: E[19].id, helper_name: null, reason: 'thieu_lich', hours: 5.75, x2: true, fine: 0, deduct_hours: 0 });
+    DATA.cover_reviews[m0] = { set_at: day, ok_at: day }; DATA.cover_reviews[m1] = { set_at: day, ok_at: day };
     const wd = (new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7; DATA.staffing_requirements = (DATA.staffing_requirements || []).filter((x) => !B.some((b) => b.id === x.branch_id)).concat([[0, 'Chiều', 4], [1, 'Chiều', 2], [2, 'Chiều', 3], [0, 'Tối', 2], [1, 'Tối', 3]].map(([b, s, n], i) => ({ id: 9000 + i, branch_id: B[b].id, weekday: wd, shift: s, role: 'Pha chế', required_count: n })));
     const st = async (x) => (await rpc('app_cv_get', { p_id: x })).state, LOG = (n) => window.__LOG.filter((x) => x[1] === n);
     const P = '#db-x2', mo = async (q, sel) => { location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi' + q; await wait(sel, 250); await sleep(700); };
@@ -69,7 +73,7 @@ export default async ({ sleep, out }) => {
     await dien('hv', E[20].id, 1); await dien('hi', '15:00'); await dien('hx', true, 1); await dien('hg', 2.5); tran('14b');
     await bam('[data-luu="duyet"]', 2500); { const c = cvs(a0); ok(/CHƯA duyệt/.test(msg()) && c.filter((x) => x.absent_id === E[1].id).length === 2 && c.find((x) => x.helper_id === E[20].id)?.x2 && c.reduce((n, x) => n + x.deduct_hours, 0) === 5 && await st(a0) === 'chua_phan_loai', `15. Lưu và duyệt khi ca còn người chưa có lý do: lưu đủ, nói CHƯA duyệt (${msg()})`); }
     ok(/CHỦ THÊM/.test(txt(row(0, 20))) && (await eff(a0, 20)).time_in === '15:00', '16. người thay mới được thêm vào ca, nhãn CHỦ THÊM');
-    await sua(0, 2); ok($('[data-w="0"]', K()).getAttribute('aria-pressed') === 'true', '17. người đang nghỉ mở sẵn Nghỉ làm'); await bam('[data-ly="bo_ca"]'); ok(/Phạt 200\.000đ/.test(txt(K())) && !$('[data-k="hv"]', K()), '18. Bỏ ca: báo phạt, không có người thay');
+    await sua(0, 2); ok($('[data-w="0"]', K()).getAttribute('aria-pressed') === 'true', '17. người đang nghỉ mở sẵn Nghỉ làm'); await bam('[data-ly="bo_ca"]'); ok(/Phạt 200\.000đ/.test(txt(K())) && !!$('[data-k="hv"]', K()), '18. Bỏ ca: báo phạt, VẪN chọn được người thay');
     await bam('[data-ly="tu_tim"]'); const s0 = LOG('app_ca_recon_save').length; await bam('[data-luu="duyet"]', 2500); ok(await st(a0) === 'da_duyet' && /Đã duyệt ca/.test(msg()) && LOG('app_ca_recon_save').length === s0, `19. chỉ chọn lý do: không lưu lại nhân sự, không bắt lý do sửa, duyệt xong (${msg()})`);
     // sửa ca đã duyệt: đổi lý do → duyệt lại đủ dòng
     await buoi('Chiều'); await sua(0, 2); await bam('[data-ly="ma_chay"]'); await bam('[data-luu=""]', 2200); { const c = cvs(a0); ok(await st(a0) === 'da_duyet' && c.find((x) => x.absent_id === E[2].id).reason === 'ma_chay' && c.filter((x) => x.absent_id === E[1].id).length === 2, '20. sửa ca đã duyệt: duyệt lại, dòng người khác giữ nguyên'); }
@@ -94,6 +98,20 @@ export default async ({ sleep, out }) => {
     { const cu = window.__RPC_HOOK; window.__RPC_HOOK = (n) => { if (n === 'app_cv_save_one') throw new Error('mất mạng giả'); return cu?.(n); }; await bam('[data-luu=""]', 2500); window.__RPC_HOOK = cu; const x = await eff(a1, 5);
       ok(!x.worked && /Đã lưu nhân sự\. PHẦN CÒN LẠI CHƯA LƯU: mất mạng giả/.test(msg()), `35. lưu nhân sự xong mà lý do hỏng → nói rõ phần nào đã lưu (${msg()})`); }
 
+    // ---- ca đã duyệt: ai nhận ca của ai (anh Tiến 30/11: "t muốn hiện cường x2 nhận từ hằng bỏ ca")
+    await buoi('Sáng'); { const t16 = txt(row(0, 16)), t15 = txt(row(0, 15)), t17 = txt(row(1, 17)), t19 = txt(row(1, 19));
+      ok(t16.includes(`x2 · nhận ca từ ${E[15].name} (bỏ ca)`) && /5,75 giờ/.test(t16) && row(0, 16).matches('.c-x2'), `57. người thay ghi rõ x2, nhận ca từ ai, vì sao (${t16})`);
+      ok(/Bỏ ca/.test(t15) && t15.includes(`${E[16].name} nhận ca, x2`), `58. người bỏ ca ghi rõ ai nhận ca (${t15})`);
+      ok(t17.includes(`nhận ca từ ${E[18].name} (tự tìm người thay)`) && !/x2/.test(t17), `59. người trong lịch nhận ca cũng ghi rõ, không x2 thì không ghi x2 (${t17})`);
+      ok(/x2/.test(t19) && !/nhận ca/.test(t19), `60. làm thêm không thay ai: không ghi nhận ca (${t19})`); tran('60b'); }
+    // sửa người BỎ CA đã duyệt: người thay + x2 + phạt phải còn nguyên
+    await sua(0, 15); ok($('[data-k="hv"]', K())?.value === String(E[16].id) && $('[data-k="hx"]', K())?.checked, '61. mở Sửa người bỏ ca: điền sẵn người thay và x2');
+    if ($('[data-k="hg"]', K())) await dien('hg', 5); else await bam('[data-ly="bo_ca"]'); if (!$('[data-k="hg"]', K())) await bam('[data-ly="bo_ca"]'); await dien('abs', 'bỏ ca thử'); await dien('why', 'thử'); await bam('[data-luu=""]', 2400);
+    { const c = cvs(m0); ok(c.length === 1 && c[0].absent_id === E[15].id && c[0].helper_id === E[16].id && c[0].x2 && c[0].reason === 'bo_ca' && Number(c[0].fine) === 200000 && Number(c[0].hours) === 5 && await st(m0) === 'da_duyet', `62. lưu xong: còn bỏ ca, người thay, x2, phạt (${JSON.stringify(c.map((x) => [x.reason, x.helper_id === E[16].id, x.x2, x.fine, x.hours]))})`); }
+    // đổi một người đang làm thành bỏ ca, có người thay x2
+    await sua(0, 14); await bam('[data-w="0"]'); await bam('[data-ly="bo_ca"]'); if ($('[data-k="hv"]', K())) { await dien('hv', E[22].id); await dien('hx', true); } await dien('why', 'bỏ ca'); await bam('[data-luu="duyet"]', 3000);
+    { const c = cvs(m0).find((x) => x.absent_id === E[14].id); ok(c && c.reason === 'bo_ca' && c.helper_id === E[22].id && c.x2 && c.fine === 200000 && cvs(m0).some((x) => x.absent_id === E[15].id && x.helper_id === E[16].id && x.x2), '63. ghi mới bỏ ca kèm người thay x2; dòng bỏ ca cũ giữ nguyên'); }
+
     // ---- gợi ý (TỐI)
     await buoi('Tối'); ok(/Ghi có làm cả ở đây và ở/.test(txt($('[data-hai]', col(0)))) && !$('[data-hai]', col(1)), '36. làm hai quán cùng buổi → gợi ý đổi cơ sở, chỉ ở quán có lịch');
     ok(/Cùng ngày có làm ngoài lịch ca Chiều/.test(txt(col(0))) && new RegExp(`${bc(2)} chưa chốt ca này`).test(txt(col(1))), `37. gợi ý đổi ca buổi khác; nhắc quán chưa chốt (${txt($('.x2p-gy2', col(1)))})`); tran('37b');
@@ -105,8 +123,8 @@ export default async ({ sleep, out }) => {
     await mo(`?ca=${encodeURIComponent(`${day}|Tối`)}&cs=${B[1].id}`, `${P} .x2p-board`); ok($$(`${P} .x2p-col`).length === 1 && col(1) && !$('#x2p-buoi') && $(`#db-bar [data-cs="${B[1].id}"]`).getAttribute('aria-pressed') === 'true', '41. chọn một quán: chỉ một cột, không có Duyệt cả buổi');
 
     // ---- Tổng quan
-    await mo('?xem=tong', '#dbt-thang'); const oT = $$('#dbt-thang [data-d]').filter((b) => b.dataset.d === day); ok(oT.length === 5 && oT.some((b) => /còn chờ/.test(b.getAttribute('aria-label'))) && oT.some((b) => b.querySelector('.dbmk')), `42. Cả tháng: đủ 5 ca của ngày, có ô còn chờ và dấu định biên (${oT.map((b) => b.getAttribute('aria-label')).join(' | ')})`); tran('42b');
-    oT[0].click(); await wait('#db-ngay [data-buoi]', 200); await sleep(800); ok($$('#db-ngay [data-buoi]').length === 3 && $$('#db-ngay .x2p-col').length === 5 && !$('#db-ngay .x2p-ca') && !$('#db-ngay [data-redo]') && $('#db-ngay [data-mo]'), '43. Theo ngày: ba bảng, không có thẻ duyệt, có Mở để duyệt'); tran('43b');
+    await mo('?xem=tong', '#dbt-thang'); const oT = $$('#dbt-thang [data-d]').filter((b) => b.dataset.d === day); ok(oT.length === 7 && oT.some((b) => /còn chờ/.test(b.getAttribute('aria-label'))) && oT.some((b) => b.querySelector('.dbmk')), `42. Cả tháng: đủ 7 ca của ngày, có ô còn chờ và dấu định biên (${oT.map((b) => b.getAttribute('aria-label')).join(' | ')})`); tran('42b');
+    oT[0].click(); await wait('#db-ngay [data-buoi]', 200); await sleep(800); ok($$('#db-ngay [data-buoi]').length === 3 && $$('#db-ngay .x2p-col').length === 7 && !$('#db-ngay .x2p-ca') && !$('#db-ngay [data-redo]') && $('#db-ngay [data-mo]'), '43. Theo ngày: ba bảng, không có thẻ duyệt, có Mở để duyệt'); tran('43b');
     { const p = $(`#db-ngay [data-buoi="Tối"] .x2p-pp[data-emp="${E[12].id}"]`); p.querySelector('[data-st]').click(); await wait(() => $('#db-ngay .dbs'), 60); await sleep(200); await dien('o', '22:30'); await dien('why', 'về sớm'); await bam('[data-luu=""]', 2000); ok((await eff(t1, 12)).time_out === '22:30' && /SỬA/.test(txt($(`#db-ngay [data-buoi="Tối"] .x2p-pp[data-emp="${E[12].id}"]`))) && $$('#db-ngay [data-buoi]').length === 3, '44. Theo ngày: sửa được ngay tại chỗ'); }
     { const m = $('#db-ngay [data-mo]'), k = m.dataset.mo; m.click(); await wait(`${P} .x2p-ca`, 200); await sleep(500); ok($('#x2p-g')?.value === k && location.hash.includes('ca='), '45. Mở để duyệt → sang Cần duyệt đúng buổi'); }
     await mo('?xem=tong&kieu=db', '#dbt-db'); ok($$('#dbt-db [data-loc]').length === 4 && $$('#dbt-db .dbx').length > 0 && !/Pha chế|Chạy bàn/.test(txt($('#dbt-db'))), '46. Định biên: bốn nhóm, không chia Pha chế / Chạy bàn'); tran('46b');

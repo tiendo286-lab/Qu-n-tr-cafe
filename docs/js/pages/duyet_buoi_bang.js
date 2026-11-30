@@ -245,8 +245,14 @@ export async function render({ params, embed }) {
   const loiOf = (rid, date) => ng(date).gio.filter((g) => g.report_id === rid);
   const mvOf = (rid, eid, date) => ng(date).moved.find((m) => m.report_id === rid && m.employee_id === eid);
   const rosterBy = {};   // ngày → dòng app_lich_thuc_te (null = không đọc được)
+  const dongBy = {};   // ngày → { mã ca: các dòng ĐÃ DUYỆT } (app_cv_get) — để ghi rõ ai nhận ca của ai
   const buoiBy = {};   // ngày → app_cv_buoi (tệp 229: định biên, nhãn); máy chủ chưa có hàm / không có quyền thì rỗng
-  const loadRoster = async (d) => { if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]); };
+  const loadRoster = async (d) => { if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
+  // Câu ghi thêm ở dòng tên của ca đã duyệt. Không có dòng nào thì trả null (dùng câu cũ).
+  const LY_NGAN = { tu_tim: 'tự tìm người thay', nho_ql: 'nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'bỏ ca', doi_ca: 'đổi ca' }, tenKo = (t) => String(t || '').split(' – ').slice(1).join(' – ') || String(t || '');
+  const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
+    if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper); return ` · ${L[0].reason_label}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
+    const x = R.find((y) => y.helper_id === eid && y.absent_id); return x ? `${x.x2 ? 'x2 · ' : ''}nhận ca từ ${tenKo(x.absent)} (${LY_NGAN[x.reason] || x.reason_label})` : null; };
   const dbOf = (rid, d) => tinhDB((buoiBy[d]?.db || []).find((x) => x.report_id === rid));
   const nhanOf = (rid, eid, d) => (buoiBy[d]?.nhan || []).find((x) => x.report_id === rid && x.employee_id === eid);
   const cuoiOf = (n) => n.lan[n.lan.length - 1];
@@ -335,7 +341,8 @@ export async function render({ params, embed }) {
     // Xanh: có làm theo lịch (quản lý đã tích), hoặc ca đó đã duyệt xong nghỉ / làm thay. Đỏ: ca còn chờ phân loại / chờ Chủ duyệt.
     const pending = (bid) => rs.some((r) => r.branch_id === bid) || !!other(bid);
     const ppHtml = (p, bid, tg) => { const o = p.k === 'x' ? at(p.id, bid, ['v', 'p']) : p.k === 'p' ? at(p.id, bid, ['x']) : null;
-      const green = p.k === 'v' || !pending(bid), why = green && p.k !== 'v' && p.reason ? ` · ${p.reason}${p.x2 ? ' · x2' : ''}` : '';
+      const nc = p.rid && !pending(bid) ? nhanCa(p.rid, p.id, date, p.k === 'x') : null;
+      const green = p.k === 'v' || !pending(bid), why = nc != null ? (p.k === 'x' ? nc : ` · ${nc}`) : green && p.k !== 'v' && p.reason ? ` · ${p.reason}${p.x2 ? ' · x2' : ''}` : '';
       const mv = p.rid ? mvOf(p.rid, p.id, date) : null, loi = p.rid ? loiOf(p.rid, date).filter((g) => g.employee_id === p.id) : [], ba = p.k !== 'x' && ng(date).ba_ca.includes(p.id);
       const nh = p.rid ? nhanOf(p.rid, p.id, date) : null, ncl = nh ? (nh.k === 'ngoai' ? 'nl' : 'ql') : '';
       const doHtml = html`${nhanCt(nh)}${ba ? html`<span class="st-meta">⚠ làm 3 ca trong ngày</span>` : ''}${loi.map((g) => html`<span class="x2p-do">Giờ sai: ${g.text}</span>`)}`;
@@ -345,7 +352,7 @@ export async function render({ params, embed }) {
         <span class="st-meta">${mv.dir === 'ra' ? `đổi cơ sở → sang ${mv.other}` : `đổi cơ sở ← từ ${mv.other} · ${hrs(p.hours)} giờ`}${why}</span>${nbtn}${edBtn}${doHtml}</div>`;
       const cl = p.k === 'x' ? 'c-nghi' : p.k === 'p' && !green ? 'c-xl' : p.x2 ? 'c-x2' : 'c-lam';   // 30/11: màu theo người
       return html`<div class="x2p-pp ${p.k} ${green ? 'g' : 'r'} ${cl} ${o ? 'mv' : ''} ${ncl}" data-emp="${p.id}" ${tg ? 'data-tg' : ''}><span class="x2p-ic">${p.k === 'v' ? '✓' : p.k === 'x' ? '✗' : '+'}</span><span>${p.label}</span>
-        <span class="st-meta">${p.k === 'x' ? (o ? `nghỉ → đang làm ở ${o.name}` : 'nghỉ') : p.k === 'p' ? `làm ngoài lịch · ${hrs(p.hours)} giờ${o ? ` ← có lịch ở ${o.name}` : ''}` : `${hrs(p.hours)} giờ`}${why}</span>${nbtn}${edBtn}${doHtml}</div>${hai}`; };
+        <span class="st-meta">${p.k === 'x' ? (o ? `nghỉ → đang làm ở ${o.name}` : 'nghỉ') : p.k === 'p' ? nc ? `${nc} · ${hrs(p.hours)} giờ` : `làm ngoài lịch · ${hrs(p.hours)} giờ${o ? ` ← có lịch ở ${o.name}` : ''}` : `${hrs(p.hours)} giờ`}${nc && p.k === 'p' ? '' : why}</span>${nbtn}${edBtn}${doHtml}</div>${hai}`; };
     // Gợi ý: ghi có làm ở HAI quán cùng buổi và trùng giờ → có phải đổi cơ sở sang quán mà người đó là người ngoài lịch?
     const haiQuan = (p, bid, d, sh) => { const me = ros.find((x) => x.report_id === p.rid && x.employee_id === p.id); if (!me || me.source !== 'lich' || anGy.has(`${p.rid}:${p.id}`)) return '';
       const q = ros.find((x) => x.employee_id === p.id && x.branch_id !== bid && x.worked && x.source === 'ho_tro' && x.time_in < me.time_out && me.time_in < x.time_out); if (!q) return '';
@@ -562,7 +569,7 @@ export async function render({ params, embed }) {
         }
       }
       const stale = new Set();   // ngày vừa có ca duyệt / sửa → đọc lại lịch trước khi vẽ (màu x2, lý do)
-      const fresh = async () => { const d = gcur.split('|')[0]; if (stale.delete(d)) { delete rosterBy[d]; delete buoiBy[d]; } await loadRoster(d); };
+      const fresh = async () => { const d = gcur.split('|')[0]; if (stale.delete(d)) { delete rosterBy[d]; delete buoiBy[d]; delete dongBy[d]; } await loadRoster(d); };
       // Vẽ lại đúng MỘT cột (mở / đóng / duyệt lại thẻ của ca đã duyệt) — chỗ đang điền dở ở các cột khác giữ nguyên.
       async function redrawCol(bid) { await fresh(); const t = document.createElement('template'); t.innerHTML = str(boardHtml());
         const a = list.querySelector(`.x2p-col[data-col="${bid}"]`), b = t.content.querySelector(`.x2p-col[data-col="${bid}"]`);
@@ -641,7 +648,7 @@ export async function render({ params, embed }) {
       // Sau khi sửa nhân sự: đọc lại danh sách chờ + chi tiết ca đó + lịch của ngày, rồi vẽ lại bảng (không tải lại cả trang).
       async function refreshCa(id, date, im = false) {
         const [td, C] = await Promise.all([rpc('app_cv_todo').catch(() => null), rpc('app_cv_get', { p_id: id }).catch((e) => ({ error: e.message }))]);
-        delete rosterBy[date]; delete ngayBy[date]; delete buoiBy[date]; redo.delete(id); embed?.onEdit?.();
+        delete rosterBy[date]; delete ngayBy[date]; delete buoiBy[date]; delete dongBy[date]; redo.delete(id); embed?.onEdit?.();
         if (td) { todo.splice(0, todo.length, ...td);
           const setN = (k, v) => { const n = root.querySelector(`[data-tab="${k}"] strong`); if (n) n.textContent = String(v); };
           setN('cho', td.filter((c) => c.state !== 'cho_duyet').length); setN('duyet', td.filter((c) => c.state === 'cho_duyet').length); }

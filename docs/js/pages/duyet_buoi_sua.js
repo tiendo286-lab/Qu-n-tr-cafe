@@ -75,7 +75,7 @@ export function taoKhung(ctx) {
         ${h.v ? html`<label class="cv-x2"><input type="checkbox" class="check" data-k="hx" data-i="${k}" ${h.x2 ? 'checked' : ''}> x2 cho người này</label>` : ''}${k ? html`<button type="button" class="btn sm secondary" data-hbo="${k}" style="align-self:flex-start">Bỏ người thay này</button>` : ''}</div>`; })}
       ${D.hs[D.hs.length - 1].v ? html`<div><button type="button" class="btn sm secondary" data-hthem>+ Thêm người thay</button></div>` : ''}`;
     const gioLich = D.C.gio_lich?.[D.eid] ?? (D.db.ca_in ? tron(phut(ca().i, ca().o, R.shift)) : null);
-    const kq = { tu_tim: 'Không trừ giờ của người nghỉ.', nho_ql: `Trừ ${gioLich != null ? `${ctx.hrs(gioLich)} giờ, ` : ''}cả ca theo lịch, kể cả khi không có người thay.`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ.' }[D.r];
+    const kq = { tu_tim: 'Không trừ giờ của người nghỉ.', nho_ql: `Trừ ${gioLich != null ? `${ctx.hrs(gioLich)} giờ, ` : ''}cả ca theo lịch, kể cả khi không có người thay.`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ người nghỉ. Người nhận ca vẫn chọn được x2.' }[D.r];
     const quan = [...new Map(khac().map((x) => [x.branch_id, x.report_id])).entries()].sort((a, b) => a[0] - b[0]);
     const doiCs = lich ? (D.mv?.dir === 'ra' && !D.toi ? html`<div class="dbs-kq">Đang là đổi cơ sở sang <b>${D.mv.other}</b>: không tính nghỉ, không trừ, khỏi duyệt. Muốn đổi lại thì sửa ở cột ${D.mv.other}.</div>`
       : !quan.length ? html`<div class="dbs-kq">Chưa có quán nào khác chốt ca này. Khi quán kia chốt và có tên người này, web tự nhận là đổi cơ sở.</div>` : html`<div class="st-meta">Làm ở cơ sở nào</div><div class="dbs-l">${quan.map(([b]) => html`<button type="button" class="x2p-chip ${D.toi === b ? 'on' : ''}" data-toi="${b}">${ctx.bname(b)}</button>`)}</div>
@@ -87,7 +87,7 @@ export function taoKhung(ctx) {
       ${them ? html`<form class="stack" data-pick style="gap:8px">${pickerHtml()}</form>` : html`<div class="${lich ? 'dbs-3' : 'dbs-2'}"><button type="button" class="dbs-b g" data-w="1" aria-pressed="${w === '1'}">✓ Đi làm</button><button type="button" class="dbs-b r" data-w="0" aria-pressed="${w === '0'}">✗ Nghỉ làm</button>${lich ? html`<button type="button" class="dbs-b b" data-w="2" aria-pressed="${w === '2'}">⇄ Đổi cơ sở</button>` : ''}</div>`}
       ${w === '1' ? html`${gioO}${them || (!lich && D.mv?.dir !== 'vao') ? thay : ''}` : ''}
       ${w === '0' ? (!lich ? html`<div class="dbs-kq">Người này không có trong lịch của ca. Không làm thì bấm Bỏ khỏi ca.</div>` : D.mv?.dir === 'ra' ? html`<div class="dbs-kq">Người này đang làm ở ${D.mv.other} cùng buổi nên được tính là đổi cơ sở, không phải chọn lý do nghỉ.</div>`
-        : html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>${D.r === 'bo_ca' ? '' : nguoiThay}${kq ? html`<div class="dbs-kq">${kq}</div>` : ''}`) : ''}
+        : html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>${nguoiThay}${kq ? html`<div class="dbs-kq">${kq}</div>` : ''}`) : ''}
       ${w === '2' ? doiCs : ''}
       ${n2 != null ? html`<div class="st-meta">Định biên ca này: ${n} / ${D.db.need} người${n2 !== n ? html` → sau khi lưu <b>${n2} / ${D.db.need}</b>${n2 < D.db.need ? `, thiếu ${D.db.need - n2}` : n2 > D.db.need ? `, thừa ${n2 - D.db.need}` : ''}` : ''}</div>` : ''}
       ${w === '2' ? '' : html`<label class="field"><span>Ghi chú</span><input class="input" data-k="${w === '0' ? 'abs' : 'note'}" value="${w === '0' ? D.abs : D.note}" autocomplete="off"></label>`}
@@ -139,9 +139,9 @@ export function taoKhung(ctx) {
         if (d.cho && !d.C.rows.some((y) => String(y.absent_id) === d.cho)) throw new Error('Người nghỉ này chưa có lý do. Chọn lý do nghỉ ở dòng người đó trước, rồi chọn người thay.');
       } else if (lich && d.mv?.dir !== 'ra') {
         if (!d.r) throw new Error('Chọn lý do nghỉ.');
-        const hs = d.r === 'bo_ca' ? [] : d.hs.filter((h) => h.v);
+        const hs = d.hs.filter((h) => h.v);
         if (new Set(hs.filter((h) => h.v !== 'ngoai').map((h) => h.v)).size < hs.filter((h) => h.v !== 'ngoai').length) throw new Error('Một người được chọn làm thay hai lần.');
-        if (d.hs.some((h) => h.v === 'ngoai' && !h.n.trim()) && d.r !== 'bo_ca') throw new Error('Ghi tên người ngoài quán.');
+        if (d.hs.some((h) => h.v === 'ngoai' && !h.n.trim())) throw new Error('Ghi tên người ngoài quán.');
         if (isW(d.z)) Object.assign(N[k], { worked: false, time_in: null, time_out: null, cash_paid: null, absent_reason: d.abs.trim() || (LY.find(([x]) => x === d.r) || [])[1] });
         else if (d.abs.trim() && d.abs.trim() !== (d.z.absent_reason || '')) N[k].absent_reason = d.abs.trim();
         for (const h of hs) if (h.v !== 'ngoai' && !N.some((x) => x.employee_id === Number(h.v))) { if (!phut(h.i, h.o, d.R.shift)) throw new Error('Giờ của người làm thay chưa đúng.'); const t = trung(Number(h.v), h.i, h.o); if (t) throw new Error(t); N.push(staffPayload({ employee_id: Number(h.v), source: 'ho_tro', worked: 1, time_in: h.i, time_out: h.o })); }
@@ -169,7 +169,7 @@ export function taoKhung(ctx) {
     const C = await rpc('app_cv_get', { p_id: d.rid }); let items = [], bo = (x) => false;   // eslint-disable-line no-unused-vars
     if (d.w === '0') {
       if (!C.people.some((x) => x.kind === 'nghi' && x.employee_id === eid)) return '';   // máy chủ nhận là đổi cơ sở
-      const hs = d.r === 'bo_ca' ? [] : d.hs.filter((h) => h.v), mk = (h) => ({ absent_id: eid, reason: d.r, helper_id: h && h.v !== 'ngoai' ? Number(h.v) : null, helper_name: h?.v === 'ngoai' ? h.n.trim() : null,
+      const hs = d.hs.filter((h) => h.v), mk = (h) => ({ absent_id: eid, reason: d.r, helper_id: h && h.v !== 'ngoai' ? Number(h.v) : null, helper_name: h?.v === 'ngoai' ? h.n.trim() : null,
         hours: h ? (h.v !== 'ngoai' && !(d.R.staff || []).some((x) => String(x.employee_id) === h.v) ? tron(phut(h.i, h.o, d.R.shift)) : h.g === '' ? null : h.g) : null, x2: !!h?.x2 });
       items = hs.length ? hs.map(mk) : [mk(null)]; const hid = items.map((i) => i.helper_id).filter(Boolean); bo = (x) => x.absent_id === eid || (x.absent_id === null && hid.includes(x.helper_id));
     } else {
