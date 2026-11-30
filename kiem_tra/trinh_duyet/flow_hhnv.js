@@ -7,14 +7,14 @@ export default async ({ sleep, out }) => {
   const W = () => `rộng ${document.documentElement.clientWidth}/${document.documentElement.scrollWidth}`;
   const r = [];
   try {
-    await wait('#root .appbar', 600); await sleep(2500);
+    await wait('#root .nvl', 600); await sleep(2500);
     const { rpc } = await import('../js/sb.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const me = await rpc('app_me'); me.perms.ke_toan = true;   // tạm làm kế toán để tạo phiếu xuất thử
     await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXNV1', ship_at: day + ' 08:15', total: 0, lines: [{ code: 'A1', name: 'Sữa thử', unit: 'Hộp', qty: 3, price: 0, amount: 0 }] } });
     delete me.perms.ke_toan;
-    location.hash = '#/lich'; await sleep(62000); location.hash = '#/order'; await wait('.content'); await sleep(2500);
-    r.push(`thẻ nhắc: ${txt('.gh-banner') || 'KHÔNG'} · chân trang: ${$$('.m-foot a').map((a) => a.innerText.replace(/\s+/g, ' ')).filter((t) => /Nhận hàng|Kế toán/.test(t)).join(', ')} · ${W()}`);
+    location.hash = '#/lich'; await sleep(62000); location.hash = '#/order'; await wait('.nvl .main'); await sleep(2500);
+    r.push(`thẻ nhắc: ${txt('.gh-banner') || 'KHÔNG'} · menu: ${$$('.nvl .sidebar a').map((a) => a.textContent.trim().replace(/\s+/g, ' ')).filter((t) => /Nhận hàng|Kế toán/.test(t)).join(', ')} · ${W()}`);
     location.hash = '#/hang-hoa/nhan'; await wait('.gh-wrap'); await sleep(1500);
     r.push(`trang nhận: ${txt('.gh-wrap h1')} · cơ sở: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ') || '(1 cơ sở)'} · ${txt('.gh-hero').slice(0, 80) || txt('.gh-wrap .card').slice(0, 80)} · thẻ nhắc trên trang này ${!!$('.gh-banner')} · ${W()}`);
     $('.gh-hero .gh-big')?.click(); await wait('#gh-recv .gh-prog'); await sleep(1000);

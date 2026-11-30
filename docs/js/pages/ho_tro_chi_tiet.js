@@ -1,5 +1,5 @@
 // Một yêu cầu hỗ trợ: các tin nhắn (người gửi, thời gian) + ô nhắn; tự làm mới mỗi 15 giây
-import { render as rerender, isManager } from '../app.js';
+import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
 import { dt } from '../tien.js';
 import { $, html, showSaved, str } from '../ui.js';
@@ -19,7 +19,7 @@ export async function render({ params }) {
       .msg-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
       .pill.info { background: var(--info-bg); color: var(--info-ink); }
       .ht-send { position: sticky; bottom: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
-      .mobile .ht-send { bottom: 58px; }
+      @media (max-width: 900px) { .mobile .ht-send { bottom: 84px; } }
     </style>
     <section class="card stack" style="gap:6px;padding:14px">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><strong style="font-size:17px">${R.title}</strong>
@@ -33,8 +33,7 @@ export async function render({ params }) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12px;color:var(--muted)">Tự làm mới mỗi 15 giây.</span><button class="btn sm" type="submit">Gửi</button></div></form>`;
   return {
     title: R.title,
-    html: isManager() ? html`<div class="page-head"><h1>Yêu cầu hỗ trợ</h1><div id="saved-indicator" class="saved" role="status" hidden></div></div><div class="stack" style="max-width:760px;gap:10px">${body}</div>`
-      : html`<div class="stack" style="gap:10px">${body}</div>`,
+    html: html`<div class="page-head"><h1>Yêu cầu hỗ trợ</h1><div id="saved-indicator" class="saved" role="status" hidden></div></div><div class="stack" style="max-width:760px;gap:10px">${body}</div>`,
     mount() {
       let count = R.messages.length;
       const scroll = () => { const last = $('#msgs').lastElementChild; if (last) last.scrollIntoView({ block: 'end' }); };

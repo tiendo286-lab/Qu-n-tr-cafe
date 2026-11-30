@@ -1,4 +1,4 @@
-import { isManager, loadMe, state } from '../app.js';
+import { loadMe, state } from '../app.js';
 import { rpc, sb, viError } from '../sb.js';
 import { $, flash, go, html } from '../ui.js';
 
@@ -20,9 +20,7 @@ export async function render({ me }) {
     </form>`;
   return {
     title: 'Đổi mật khẩu',
-    html: isManager()
-      ? html`<div class="page-head"><h1>Đổi mật khẩu</h1></div><div class="card stack" style="max-width:460px">${form}</div>`
-      : html`<div class="card stack">${form}</div>`,
+    html: html`<div class="page-head"><h1>Đổi mật khẩu</h1></div><div class="card stack" style="max-width:460px">${form}</div>`,
     mount() {
       const err = $('#pw-err');
       const btn = $('#pw-btn');

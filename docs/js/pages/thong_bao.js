@@ -1,4 +1,4 @@
-import { isManager, state } from '../app.js';
+import { state } from '../app.js';
 import { when } from '../data.js';
 import { rpc, sel } from '../sb.js';
 import { html } from '../ui.js';
@@ -37,8 +37,6 @@ export async function render({ me }) {
     <div class="det" style="text-align:center;padding-top:4px">Thông báo tự xóa sau 60 ngày.</div>`;
   return {
     title: 'Thông báo',
-    html: isManager()
-      ? html`<div class="page-head"><div><h1>Thông báo</h1><div class="sub">${nUnread ? `${nUnread} chưa đọc · ` : ''}Thông báo cũ hơn 60 ngày tự xóa.</div></div></div><div class="stack" style="max-width:640px;gap:12px">${body}</div>`
-      : body,
+    html: html`<div class="page-head"><div><h1>Thông báo</h1><div class="sub">${nUnread ? `${nUnread} chưa đọc · ` : ''}Thông báo cũ hơn 60 ngày tự xóa.</div></div></div><div class="stack" style="max-width:640px;gap:12px">${body}</div>`,
   };
 }

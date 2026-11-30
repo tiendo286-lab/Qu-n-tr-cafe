@@ -16,7 +16,7 @@ export default async ({ visit, settle, sleep, out }) => {
     return;
   }
   if (q.get('role') === 'nv') {
-    await step('NV: phiếu của tôi', async () => { await go('#/cua-toi/dao-tao'); return txt('#root .card') + ' | chân trang: ' + txt('.m-foot'); });
+    await step('NV: phiếu của tôi', async () => { await go('#/cua-toi/dao-tao'); return txt('#root .card') + ' | menu: ' + txt('.sidebar .nav'); });
     await step('NV: mở phiếu, ô chấm bị khóa', async () => { await go('#/dao-tao/phieu?id=1'); return `ô giới thiệu khóa=${$$('.it-intro').every((x) => x.disabled)} | nút NV xác nhận bật=${!$('.day-ok[data-who=nv]').disabled} | nút HD bật=${!$('.day-ok[data-who=hd]').disabled}`; });
     await step('NV xác nhận ngày 1', async () => { $('.day-ok[data-who=nv]').click(); await sleep(400); await settle(); return txt('.dt-tab:not([data-tab=next])') + ' | ' + txt('.day-ok[data-who=nv]'); });   // chặng 4: xác nhận theo ngày thật (tab ngày)
     await step('NV vào danh sách Nhân viên', async () => { await go('#/quan-ly/nhan-vien'); return document.title; });

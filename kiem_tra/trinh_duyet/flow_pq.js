@@ -9,8 +9,8 @@ export default async ({ sleep, out }) => {
     await wait('#root .page-head, #root h1, #root .appbar, #root .m-foot', 600); await sleep(1500);
     const { rpc } = await import('../js/sb.js');
     if ((await rpc('app_me')).role === 'nv') {
-      location.hash = '#/__tam'; await sleep(200); location.hash = '#/lich'; await wait('.m-foot'); await sleep(800);
-      r.push(`NV chân trang: ${$$('.m-foot a').map((a) => a.innerText.trim()).join(' | ')} · ${W()}`);
+      location.hash = '#/__tam'; await sleep(200); location.hash = '#/lich'; await wait('.nvl .sidebar'); await sleep(800);
+      r.push(`NV menu: ${$$('.nvl .sidebar a').map((a) => a.textContent.trim()).join(' | ')} · ${W()}`);
     } else {
       window.confirm = () => true;
       location.hash = '#/quan-ly/phan-quyen'; await wait('.kt-box'); await sleep(500);

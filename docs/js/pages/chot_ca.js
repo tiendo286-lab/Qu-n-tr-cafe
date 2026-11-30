@@ -150,8 +150,7 @@ export async function render({ params }) {
     ${debtSection(DEBT, days.flatMap((d, i) => shifts.map((sh) => mine[i].find((r) => r.shift === sh)).filter((s) => s && s.report_id).map((s) => ({ report_id: s.report_id, day: d, shift: s.shift }))))}`}`;
   return {
     title: 'Chốt ca',
-    html: isManager() ? html`<div class="page-head"><div><h1>Chốt ca</h1><div class="sub">Xem theo tuần, từng cơ sở: nhân viên chốt ca, quản lý đối soát. Ô đỏ là ngày đã qua mà chưa có phiếu.</div></div></div><div class="stack" style="max-width:1200px;gap:12px">${body}</div>`
-      : html`<div class="stack" style="gap:12px">${body}</div>`,
+    html: html`<div class="page-head"><div><h1>Chốt ca</h1><div class="sub">Xem theo tuần, từng cơ sở${isManager() ? ': nhân viên chốt ca, quản lý đối soát' : ''}. Ô đỏ là ngày đã qua mà chưa có phiếu.</div></div></div><div class="stack" style="max-width:1200px;gap:12px">${body}</div>`,
     mount() {
       $$('.cw-c[data-b]').forEach((b) => b.addEventListener('click', async () => {
         if (b.dataset.id) return go(b.dataset.ds ? `/ca/doi-soat?id=${b.dataset.id}&tab=${b.dataset.tab || 'viec'}` : `/ca/phieu?id=${b.dataset.id}`);   // người đối soát → trang đối soát của ca
