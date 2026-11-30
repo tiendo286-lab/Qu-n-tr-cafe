@@ -1,12 +1,12 @@
 // Bước 41 — Chốt ca mới (anh Tiến chốt 12/11/2026): 1 người chốt chính, gõ số theo đúng thứ tự trên phiếu Fabi,
 // web tự kiểm tra từng bước; người khác trong ca chỉ giúp phần nhận hàng. Máy chủ kiểm tra lại khi GỬI (app__ca_part_check).
 import { render as rerender, can, state } from './app.js';
-import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.11.30.11';
+import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.11.30.12';
 import { rpc, sb } from './sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js';
 import { $, $$, dialog, flash, html, raw, showSaved, str } from './ui.js';
 
-import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.11.30.11';
+import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.11.30.12';
 
 const BUCKET = 'phieu-ca';
 const GOI_DAU = 1000000;
@@ -767,6 +767,7 @@ const CM_CSS = html`<style>
   .cm-ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
   .cm-hp { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
   .cm-hp-tabs { align-self: flex-start; max-width: 100%; } .cm-hp-tabs button { white-space: nowrap; }
+  @media (max-width: 480px) { .cm-hp-tabs { display: flex; width: 100%; } .cm-hp-tabs button { flex: 1 1 0; min-width: 0; padding: 7px 4px; font-size: 13px; line-height: 1.25; white-space: normal; } }   /* 30/11: thẻ Người ngoài bị cắt mép phải */
   .cm-hlist { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
   .cm-hp-g { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); padding: 6px 4px 2px; }
   .cm-hp-it { display: flex; justify-content: space-between; gap: 8px; align-items: center; text-align: left; font: inherit; font-size: 14px; background: var(--card); color: var(--ink);

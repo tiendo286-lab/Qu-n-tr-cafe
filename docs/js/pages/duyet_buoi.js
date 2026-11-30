@@ -2,7 +2,7 @@
 // Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên để dự phòng. ?ca=YYYY-MM-DD|Ca mở thẳng một buổi. Chỉ Chủ / Quản lý tổng.
 import { state } from '../app.js';
 import { html, raw, str, $ } from '../ui.js';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.11';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.12';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 export async function render({ params } = {}) {
