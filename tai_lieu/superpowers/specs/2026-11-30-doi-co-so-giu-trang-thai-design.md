@@ -1,6 +1,6 @@
 # Đổi cơ sở giữ nguyên trạng thái (30/11/2026)
 
-Trạng thái: CHỜ ANH TIẾN DUYỆT. Anh đã chốt ý (trao đổi 30/11 chiều) và xem ảnh mẫu. Thay cho bản `2026-11-30-bo-nguoi-doi-co-so-design.md` (nhánh `sua-gio-nguoc`, không dùng nữa). Tài liệu không ghi tên nhân viên thật.
+Trạng thái: ANH TIẾN DUYỆT 30/11/2026 ("duyệt ý 1"). Chưa code: anh đang trao đổi nốt các ý còn lại, bảo làm mới viết kế hoạch. Thay cho bản `2026-11-30-bo-nguoi-doi-co-so-design.md` (nhánh `sua-gio-nguoc`, không dùng nữa). Tài liệu không ghi tên nhân viên thật.
 
 ## Vì sao
 Ca thật Tối 06/11: A1 có lịch LHP, A2 có lịch ĐK, cả hai nghỉ. Ý anh: lịch A1 về ĐK, B1 làm hộ ở ĐK; lịch A2 về LHP, nhờ quản lý tìm (trừ cả ca), B2 làm hộ ở LHP và được x2. Nút Đổi cơ sở tự đổi người đang nghỉ thành ĐI LÀM nên A1, A2 mỗi người bị cộng 5,5 giờ, A2 không bị trừ, không thấy ai làm hộ ai. Chọn Nghỉ ở quán đến thì web chỉ bảo Bỏ khỏi ca, bỏ xong mất dòng nghỉ đã duyệt. Kiểu đổi lịch của tệp 231 không ghi được vì bắt có người đổi ngược lại và người đó phải đang đi làm.
