@@ -25,7 +25,8 @@ Từ ngày 07/11/2026, **web là nơi duy nhất** lưu lịch, order và các d
 | | **Hỗ trợ** | Yêu cầu hỗ trợ | Nhắn qua lại giữa nhân viên và quản lý |
 | — | **Của tôi** | Order ca · Lịch của tôi · Phiếu đào tạo · Khoản âm của tôi | |
 
-Thanh dưới trên điện thoại của nhân viên có 6 nút: **Order ca · Lịch làm · Việc · Chốt ca · Nội quy · Hỗ trợ**.
+**Màn nhân viên cùng kiểu màn quản lý (anh Tiến duyệt mẫu 30/11/2026):** đầu trang mỏng có tên web · chuông · ☰ MENU; menu ba nhóm **Ca làm** (Việc hôm nay · Lịch làm · Order ca · Chốt ca · Nhận hàng) · **Của tôi** (Công của tôi · Khoản âm · Điểm đánh giá · Phiếu đào tạo) · **Quán** (Nội quy · Quy trình · Hỗ trợ), dưới cùng Đổi mật khẩu · Đăng xuất (và Sang màn Kế toán nếu có quyền). Nút MENU có số đỏ = khoản âm chưa xem + hàng chờ nhận / giao bù + tin Hỗ trợ. Máy tính: cột menu bên trái, không có thanh dưới.
+Thanh dưới trên điện thoại của nhân viên có 4 nút: **Hôm nay · Lịch · Order · Chốt ca**; ẩn ở phiếu chốt ca (anh Tiến chọn 30/11). Dải 7 ngày chỉ ở trang Lịch. Menu nhân viên là `NV_MENU` trong `app.js` (không dùng `HUBS`); `isManager()` không đổi.
 
 ---
 

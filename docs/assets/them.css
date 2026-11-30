@@ -306,5 +306,5 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
 @media (max-width: 900px) {
   .mobile.nvl { flex-direction: column; }
   .nvl .main { flex: 1 0 auto; padding: 16px 16px 24px; gap: 12px; }
-  .nvl details.navd > summary .badge { margin-left: 6px; }
+  .nvl details.navd > summary .badge { position: absolute; top: -4px; right: -6px; }   /* gắn ở góc: nút không phình ra che chuông */
 }
