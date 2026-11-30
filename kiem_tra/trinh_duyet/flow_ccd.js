@@ -148,6 +148,49 @@ export default async ({ sleep, out }) => {
         const v = document.createElement('div'); v.id = 'ver-bar'; v.innerHTML = '<span>Web vừa có bản cập nhật mới.</span><button type="button" class="btn sm">Tải lại</button>'; document.body.append(v); await sleep(150);
         const r1 = R(), r2 = v.getBoundingClientRect(); ok(r1.bottom <= r2.top || r2.bottom <= r1.top, `11k. không chồng lên dòng "có bản mới" (${Math.round(r1.top)}–${Math.round(r1.bottom)} và ${Math.round(r2.top)}–${Math.round(r2.bottom)})`); v.remove();
         $('#cd-msg [data-dong]')?.click(); window.__CD.keep = {}; window.confirm = cf; }
+      // 12. dấu tích của khoản phạt còn nguyên khi duyệt việc khác (30/11: trước đây trang vẽ lại là mất hết)
+      { const tich = () => $$('.cd-pick:checked', grp('phat')).map((c) => c.closest('.cd-row').dataset.id).join(), dong = (id) => $(`.cd-row[data-id="${id}"]`, grp('phat'));
+        const cf = window.confirm; window.confirm = () => true; await open(); await until(() => $('#cd-x2 #x2p-list'), 100);
+        const pick = (id) => $('.cd-pick', dong(id)).click(), gui = async () => { await until(() => dlg(), 30); dlg().querySelector('button[type=submit]').click(); };
+        const [a, b, c] = $$('.cd-row', grp('phat')).map((r) => r.dataset.id);
+        pick(a); pick(b); const muon = [a, b].join(); ok(tich() === muon, `12a. tích 2 khoản (${tich()})`);
+        const n0 = tile('qc'); $('.cd-row [data-yes]', grp('qc')).click(); await until(() => tile('qc') === n0 - 1, 40); await sleep(200);
+        ok(tile('qc') === n0 - 1 && tich() === muon, `12b. duyệt một việc nhóm khác → 2 dấu tích còn nguyên (muốn ${muon}, thấy ${tich()})`);
+        const f = $('.cd-row', grp('fabi')); window.__CD.keep = { ['fabi:' + f.dataset.id]: 'Lỗi thử.' };
+        const n1 = calls('app_duyet_cho').length; $('[data-yes]', f).click(); await until(() => calls('app_duyet_cho').length > n1, 40); await sleep(300); window.__CD.keep = {};
+        ok(tich() === muon, `12c. việc khác bị lỗi, trang tải lại → dấu tích còn nguyên (${tich()})`);
+        $('[data-more]', grp('phat')).click(); await sleep(900);
+        ok($$('.cd-row', grp('phat')).length > 50 && tich() === muon, `12d. bấm Xem tất cả → dấu tích còn nguyên (${$$('.cd-row', grp('phat')).length} dòng, ${tich()})`);
+        // dòng nằm ở đợt vẽ sau (dòng thứ 120) cũng giữ dấu tích
+        const xa = $$('.cd-row', grp('phat'))[120].dataset.id; pick(xa); const n9 = tile('ghep'); $('.cd-row [data-yes]', grp('ghep')).click(); await until(() => tile('ghep') === n9 - 1, 40); await sleep(900);
+        ok(tich() === [a, b, xa].join(), `12d2. dòng thứ 120 vẫn tích sau khi vẽ lại (${tich()})`); pick(xa);
+        // phạt riêng một khoản đang tích: khoản đó mất, khoản kia vẫn tích
+        $('[data-yes]', dong(a)).click(); await gui(); await until(() => !dong(a), 40); await sleep(900);
+        ok(!dong(a) && tich() === b, `12e. phạt riêng một khoản đã tích → khoản còn lại vẫn tích (${tich()})`);
+        pick(b); ok(tich() === '', '12f. bỏ tích được');
+        const n2 = tile('fabi'); $('.cd-row [data-yes]', grp('fabi')).click(); await until(() => tile('fabi') === n2 - 1, 40); await sleep(900);
+        ok(tich() === '', `12g. đã bỏ tích thì vẽ lại không tự tích lại (${tich()})`);
+        // phạt hàng loạt chỉ gửi đúng khoản đang tích; khoản người khác vừa xử lý thì không bị gửi
+        pick(b); pick(c); window.__CD.fail['phat:' + c] = 'Yêu cầu này đã được xử lý.';
+        $('[data-yes]', dong(c)).click(); await gui(); await until(() => !dong(c), 40); await sleep(900);
+        ok(tich() === b, `12h. khoản người khác vừa xử lý biến mất, khoản kia vẫn tích (${tich()})`);
+        const n3 = calls('app_pc_penalty_set').length; $('[data-bulk="phat"]', grp('phat')).click(); await gui(); await until(() => !dong(b), 40); await sleep(900);
+        const g = calls('app_pc_penalty_set').slice(n3).map((x) => String(x[2].p_id)).join();
+        ok(g === b, `12i. phạt hàng loạt chỉ gửi khoản đang tích (muốn ${b}, gửi ${g})`);
+        ok(tich() === '', `12k. gửi xong không còn dấu tích sót (${tich()})`);
+        // khoản bị máy chủ từ chối khi gửi hàng loạt: bỏ tích như trước, không để sót dấu tích cho lần bấm sau
+        const [d1, d2] = $$('.cd-row', grp('phat')).map((r) => r.dataset.id); pick(d1); pick(d2); window.__CD.keep = { ['phat:' + d2]: 'Không lưu được khoản này.' };
+        $('[data-bulk="phat"]', grp('phat')).click(); await gui(); await until(() => !dong(d1), 40); await sleep(900); window.__CD.keep = {};
+        ok(!!dong(d2) && tich() === '', `12l. khoản bị từ chối còn trong danh sách nhưng không còn tích (${tich()})`);
+        // ô "Tích tất cả": cách tích giữ như cũ (ý 4 anh Tiến để kiểm tra sau), chỉ không được hiện sai dấu
+        await open(); await until(() => $('#cd-x2 #x2p-list'), 100); const all = () => $('[data-all]', grp('phat')); all().click();
+        const n4 = $$('.cd-pick', grp('phat')).length; ok(n4 === 3 && tich().split(',').length === 3 && all().checked, `12m. Tích tất cả vẫn như cũ (tích ${tich().split(',').length} / ${n4} dòng đang hiện)`);
+        const e0 = $$('.cd-row', grp('phat'))[0].dataset.id; pick(e0); ok(!all().checked, '12n. bỏ một dòng thì ô Tích tất cả mất dấu');
+        pick(e0); ok(all().checked, '12o. tích lại đủ thì ô Tích tất cả có dấu');
+        $('[data-more]', grp('phat')).click(); await sleep(900); ok(!all().checked && tich().split(',').length === 3, `12p. Xem tất cả: mới tích 3 dòng thì ô Tích tất cả không có dấu (tích ${tich().split(',').length})`);
+        all().click(); await sleep(100); const n5 = $$('.cd-row', grp('phat')).length; ok(tich().split(',').length === n5, `12q. Tích tất cả lúc đã mở hết → đủ ${n5} dòng`);
+        all().click(); await sleep(100); ok(tich() === '', '12r. bấm lần nữa thì bỏ hết');
+        window.confirm = cf; }
     }
   } catch (e) { (window.__ERR = window.__ERR || []).push('flow_ccd dừng giữa chừng: ' + (e?.message || e)); bad.push('dừng giữa chừng: ' + (e?.stack || e)); }
   out.push({ ccd: { ok: good, fail: bad } });

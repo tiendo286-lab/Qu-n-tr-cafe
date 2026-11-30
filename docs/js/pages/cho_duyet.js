@@ -45,11 +45,15 @@ export async function render() {
   let D = await rpc('app_duyet_cho');
   const openAll = new Set();   // nhóm đã bấm "Xem tất cả"
   const groups = () => visibleGroups(D);
+  // 30/11: dấu tích nhớ ngoài trang, để vẽ lại (duyệt việc khác, Xem tất cả, tải lại) không mất. Gửi đi vẫn lấy theo ô đang tích trên màn hình.
+  const tick = new Set(), khoa = (gid, id) => `${gid}:${id}`;
+  const tichDu = (g, list) => list.length > 0 && list.every((it) => tick.has(khoa(g.id, it.id)));
+  const donTich = () => { const con = new Set(groups().flatMap((g) => g.items.map((it) => khoa(g.id, it.id)))); tick.forEach((k) => { if (!con.has(k)) tick.delete(k); }); };   // việc không còn trong danh sách thì bỏ dấu tích
 
   // 30/11: ô số là NÚT cuộn tới nhóm, không phải đường dẫn — "#cd-g-…" bị bộ chuyển trang hiểu là một trang và báo "Đường dẫn không đúng".
   const tiles = () => html`<div class="cd-tiles" id="cd-tiles">${groups().map((g) => html`<button type="button" class="cd-tile ${g.count ? '' : 'zero'}" data-tile="${g.id}"><b>${g.count}</b><span>${g.name}</span></button>`)}</div>`;
   const rowHtml = (g, it) => html`<div class="cd-row" data-id="${it.id}">
-      ${g.bulk ? html`<input type="checkbox" class="check cd-pick" aria-label="Tích khoản này">` : ''}
+      ${g.bulk ? html`<input type="checkbox" class="check cd-pick" aria-label="Tích khoản này" ${tick.has(khoa(g.id, it.id)) ? 'checked' : ''}>` : ''}
       <div class="cd-tx"><div><strong>${[it.branch, it.shift ? 'Ca ' + it.shift : '', it.by && g.id === 'phat' ? it.by : ''].filter(Boolean).join(' · ')}</strong>${it.date ? html` <span class="st-meta">· ${g.id === 'phat' ? 'hạn ' : ''}${dm(it.date)}</span>` : ''}</div>
         <div>${it.text}${it.amount != null ? html` · <b>${fmt(it.amount)}đ</b>` : ''}</div>
         ${it.by && g.id !== 'phat' ? html`<div class="st-meta">${it.by} gửi</div>` : ''}</div>
@@ -60,7 +64,7 @@ export async function render() {
     return html`<section class="cd-grp" id="cd-g-${g.id}" data-grp="${g.id}">
       <div class="cd-gh"><h2>${g.name}</h2><span class="pill warn">${g.count} chờ</span></div>
       <div class="st-meta">${g.hint}</div>
-      ${g.bulk ? html`<div class="cd-bulk"><label><input type="checkbox" class="check" data-all="1"><span>Tích tất cả</span></label>
+      ${g.bulk ? html`<div class="cd-bulk"><label><input type="checkbox" class="check" data-all="1" ${tichDu(g, firstN(g.items, 3, all)) ? 'checked' : ''}><span>Tích tất cả</span></label>
         <button type="button" class="btn sm" data-bulk="phat">Phạt các khoản đã tích</button><button type="button" class="btn sm secondary" data-bulk="bo">Bỏ qua các khoản đã tích</button></div>` : ''}
       <div class="cd-rows">${list.map((it) => rowHtml(g, it))}</div>
       ${!all && g.items.length > 3 ? html`<button type="button" class="cd-more" data-more="1">Xem tất cả ${g.items.length} việc</button>` : ''}</section>`; };
@@ -87,7 +91,7 @@ export async function render() {
         if (t && !bad) hen = setTimeout(() => { m.hidden = true; }, 5000); };
       const badge = () => { state.cd = total(D); $('#cd-total', page).textContent = String(state.cd);
         document.querySelectorAll(`a[href="#${HREF}"]`).forEach((a) => { const b = a.querySelector('.badge, .tb-n'); if (b) { b.textContent = String(state.cd); b.hidden = !state.cd; } }); };   // menu nằm ngoài trang → tìm trên cả tài liệu
-      const redraw = () => { $('#cd-tiles', page).outerHTML = str(tiles()); $('#cd-rest', page).outerHTML = str(rest()); $('#cd-foot', page).outerHTML = str(foot());
+      const redraw = () => { donTich(); $('#cd-tiles', page).outerHTML = str(tiles()); $('#cd-rest', page).outerHTML = str(rest()); $('#cd-foot', page).outerHTML = str(foot());
         const n = $('#cd-nghi-n', page); if (n) n.textContent = `${nghi()?.count || 0} chờ`; badge(); fill(); };
       // "Xem tất cả": các đợt sau vẽ dần
       const fill = () => openAll.forEach((gid) => { const g = groups().find((x) => x.id === gid), box = $(`.cd-grp[data-grp="${gid}"] .cd-rows`, page); if (!g || !box) return;
@@ -132,11 +136,15 @@ export async function render() {
       ['wheel', 'touchmove', 'keydown'].forEach((k) => document.addEventListener(k, thoi, { passive: true }));
       page.addEventListener('click', (e) => { const o = e.target.closest('[data-tile]'); toi = o ? o.dataset.tile : null; if (o) cuonToi(toi); if (e.target.closest('[data-dong]')) msg(''); });
 
+      const nhoTich = (c) => { const k = khoa(c.closest('.cd-grp').dataset.grp, c.closest('.cd-row').dataset.id); if (c.checked) tick.add(k); else tick.delete(k); };
+      page.addEventListener('change', (e) => { const c = e.target; if (!c.matches('.cd-pick')) return; nhoTich(c);
+        const sec = c.closest('.cd-grp'); $('[data-all]', sec).checked = $$('.cd-pick', sec).every((x) => x.checked); });
+
       page.addEventListener('click', async (e) => {
         const t = e.target, sec = t.closest('.cd-grp'); if (!sec || sec.dataset.grp === 'nghi') return;
         const g = groups().find((x) => x.id === sec.dataset.grp); if (!g) return;
         if (t.closest('[data-more]')) { openAll.add(g.id); sec.outerHTML = str(grpHtml(g)); fill(); return; }
-        if (t.matches('[data-all]')) { $$('.cd-pick', sec).forEach((c) => { c.checked = t.checked; }); return; }
+        if (t.matches('[data-all]')) { $$('.cd-pick', sec).forEach((c) => { c.checked = t.checked; nhoTich(c); }); return; }
         const one = t.closest('[data-yes],[data-no]'), bulk = t.closest('[data-bulk]');
         if ((!one && !bulk) || busy) return;
         const yes = one ? !!one.dataset.yes : bulk.dataset.bulk === 'phat';
@@ -147,6 +155,7 @@ export async function render() {
           const extra = await extraFor(g, yes, ids.length); if (extra === null) return;
           const done = [], errs = [];
           for (const id of ids) { const er = await send(g.id, id, yes, extra); if (er) errs.push(er); else done.push(id); }
+          (bulk ? ids : done).forEach((id) => tick.delete(khoa(g.id, id)));   // gửi hàng loạt xong thì bỏ hết dấu tích của lượt đó, kể cả khoản bị từ chối
           D = afterAction(D, g.id, done);
           const verb = yes ? g.yes : g.no;
           if (!errs.length) { redraw(); msg(ids.length > 1 ? `Đã ${verb.toLowerCase()} ${done.length} khoản.` : `Đã bấm "${verb}".`); }

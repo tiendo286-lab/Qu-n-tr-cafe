@@ -58,7 +58,9 @@ export default async ({ sleep, out }) => {
       const cA2 = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`), bA2 = cA2?.querySelector('[data-one]');
       const xbox = cA2?.querySelector('.cv-a .cv-x'); if (xbox) xbox.checked = true;   // cho người làm thay được x2
       const hid = cA2?.querySelector('.cv-a .cv-helper')?.value, colA = cA2?.closest('.x2p-col');
+      const pk = $('.cd-grp[data-grp="phat"] .cd-pick'), pid = pk?.closest('.cd-row').dataset.id; if (pk) pk.click();   // Chủ: tích sẵn một khoản phạt, duyệt ca xong phải còn tích (Quản lý tổng không có nhóm này)
       bA2?.click(); await sleep(1800);   // tìm lại: bấm nút lý do có thể vẽ lại khung
+      if (pk) ok($(`.cd-grp[data-grp="phat"] .cd-row[data-id="${pid}"] .cd-pick`)?.checked === true, '5b. duyệt ca ở bảng Nghỉ & làm thay → dấu tích khoản phạt còn nguyên');
       const call = window.__LOG.filter((x) => x[0] === 'rpc' && x[1] === 'app_cv_approve').slice(n0);
       const st = (await rpc('app_cv_get', { p_id: idA })).state;
       ok(call.length === 1 && call[0][2].p_id === idA && (call[0][2].p_items || []).length > 0 && st === 'da_duyet',
