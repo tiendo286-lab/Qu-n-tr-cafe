@@ -116,6 +116,15 @@ export default async ({ sleep, out }) => {
         ok(!!t && !!k && !$('[data-yes],[data-no]', t) && !$('[data-yes],[data-no]', k), '7a. nhóm Tiền chờ về và Khiếu nại không có nút quyết');
         ok($('a.cd-view', t)?.getAttribute('href') === '#/quan-ly/so-thu-chi?cn=1&thang=2026-11' && $('a.cd-view', k)?.getAttribute('href') === '#/quan-ly/nghi-lam-thay?tab=xong&thang=2026-11', '7b. nút Xem dẫn đúng trang gốc');
         ok($$('.cd-tile.zero').length === 2 && fits(), `7c. còn 2 ô bằng 0, không tràn (${document.documentElement.scrollWidth}/${innerWidth})`); }
+      // 10. nút Xem mở đúng THÁNG của việc (30/11: sang tháng mới thì trang gốc mở tháng mới → trống)
+      { window.__CD.thang10 = true; await open();
+        const di = async (g, chon, thang) => { const a = $('a.cd-view', grp(g)), href = a?.getAttribute('href'); a?.click(); await until(() => $(chon), 80); await sleep(400);
+          const t = $(chon); ok(!!t && thang(t), `10. Xem của nhóm ${g} mở đúng tháng 10 (${href} → ${t ? txt(t) || t.value : 'không mở được trang'})`); await open(); };
+        await di('phat', '#qh-m', (t) => t.value === '2026-10');
+        await di('qc', '.cl-month strong', (t) => txt(t) === 'Tháng 10/2026');
+        await di('ghep', '.cl-month strong', (t) => txt(t) === 'Tháng 10/2026');
+        $('a.cd-view', grp('kn')).click(); await until(() => /duyet-buoi/.test(location.hash), 60); await sleep(300);
+        ok(location.hash === '#/quan-ly/duyet-buoi?xem=lichsu&thang=2026-11', `10. Xem của nhóm khiếu nại → Lịch sử đã duyệt đúng tháng (${location.hash})`); }
     }
   } catch (e) { (window.__ERR = window.__ERR || []).push('flow_ccd dừng giữa chừng: ' + (e?.message || e)); bad.push('dừng giữa chừng: ' + (e?.stack || e)); }
   out.push({ ccd: { ok: good, fail: bad } });

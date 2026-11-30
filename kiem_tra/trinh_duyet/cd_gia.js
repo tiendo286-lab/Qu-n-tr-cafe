@@ -17,8 +17,11 @@ export function makeCd(T, me, base = {}) {
   const extra = () => { if (W.treo1 && !S._t) { S._t = 1;
     S.treo.push({ id: B + 9901, branch: 'LHP', date: '2026-11-10', shift: 'Tối', text: 'Chờ tiền về quá 3 ngày · Chuyển khoản', by: 'QL thử', amount: 30000, link: '#/quan-ly/so-thu-chi?cn=1&thang=2026-11' });
     S.kn.push({ id: B + 9902, branch: 'HS', date: '2026-11-12', shift: 'Sáng', text: 'Khiếu nại: Em làm 6 giờ', by: 'NV2 – Nhân viên thử', amount: null, link: '#/quan-ly/nghi-lam-thay?tab=xong&thang=2026-11' }); } };
+  // window.__CD.thang10: việc của tháng trước (nút Xem phải mở đúng tháng của việc, không phải tháng hiện tại)
+  const extra10 = () => { if (W.thang10 && !S._t10) { S._t10 = 1; S.phat[0].date = '2026-10-31'; S.qc.unshift({ id: B + 9903, branch: 'ĐK', date: '2026-10-30', shift: 'Tối', text: 'Thiếu Tiền mặt · thử', by: 'QL thử', amount: 45000, link: '#/quan-ly/chenh-lech' });
+    S.ghep.push({ id: B + 9904, branch: 'HS', date: '2026-10-29', shift: 'Sáng', text: 'Ghép Tiền mặt: thử', by: 'QL thử', amount: 20000, link: '#/quan-ly/chenh-lech' }); } };
   const keys = () => (chu ? ['phat', 'fabi', 'qc', 'rut', 'treo', 'ghep', 'kn'] : ['ghep', 'kn']);
-  const counts = () => { extra(); const c = { nghi: S.nghi }; keys().forEach((k) => { c[k] = S[k].length; }); return c; };
+  const counts = () => { extra(); extra10(); const c = { nghi: S.nghi }; keys().forEach((k) => { c[k] = S[k].length; }); return c; };
   const mine = (id) => Number(id) > B;
   const take = (k, id, who) => {
     if (who && !who.includes(me.role)) throw new Error('Chỉ Chủ duyệt.');

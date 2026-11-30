@@ -7,7 +7,7 @@ import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { fmt } from '../tien.js';
 import { $, $$, dialog, html, raw, str } from '../ui.js';
-import { afterAction, firstN, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.11.30.24';
+import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.11.30.24';
 import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.24';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
@@ -52,7 +52,7 @@ export async function render() {
         ${it.by && g.id !== 'phat' ? html`<div class="st-meta">${it.by} gửi</div>` : ''}</div>
       <div class="cd-acts">
         ${g.viewOnly ? '' : html`<button type="button" class="btn sm" data-yes="1">${g.yes}</button>${g.no ? html`<button type="button" class="btn sm secondary" data-no="1">${g.no}</button>` : ''}`}
-        <a class="btn sm ${g.viewOnly ? '' : 'secondary'} cd-view" href="${it.link}">Xem</a></div></div>`;
+        <a class="btn sm ${g.viewOnly ? '' : 'secondary'} cd-view" href="${linkOf(g.id, it)}">Xem</a></div></div>`;
   const grpHtml = (g) => { const all = openAll.has(g.id), list = firstN(g.items, 3, all).slice(0, all ? CHUNK : 3);
     return html`<section class="cd-grp" id="cd-g-${g.id}" data-grp="${g.id}">
       <div class="cd-gh"><h2>${g.name}</h2><span class="pill warn">${g.count} chờ</span></div>

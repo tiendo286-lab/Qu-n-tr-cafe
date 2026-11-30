@@ -1,5 +1,5 @@
 // Bài thử phép tính của tab "Chờ Chủ duyệt" (29/11/2026). Chạy: jsc -m kiem_tra/cho_duyet_tinh.mjs
-import { GROUPS, afterAction, firstN, total, visibleGroups } from '../docs/js/cho_duyet_tinh.js';
+import { GROUPS, afterAction, firstN, linkOf, total, visibleGroups } from '../docs/js/cho_duyet_tinh.js';
 let n = 0;
 const ok = (c, m) => { if (!c) throw new Error('KIỂM TRA THẤT BẠI: ' + m); n++; };
 const it = (id) => ({ id, branch: 'LHP', date: '2026-11-20', shift: 'Sáng', text: 'việc ' + id, by: 'QL', amount: null, link: '#/x' });
@@ -36,5 +36,16 @@ ok(d.counts.qc === 0 && d.items.qc.length === 0, 'số đếm không âm');
 d = afterAction(chu, 'nghi', [], 3);
 ok(d.counts.nghi === 37, 'nghỉ x2: giảm theo số ca vừa duyệt');
 ok(total(afterAction(chu, 'fabi', [11])) === 50, 'tổng giảm theo');
+
+// 30/11: nút Xem mở đúng tháng của việc (trang Quá hạn & phạt, Chênh lệch tiền mặc định mở tháng hiện tại)
+const L = (g, date, link) => linkOf(g, { ...it(1), date, link });
+ok(L('phat', '2026-10-31', '#/cong-viec/qua-han') === '#/cong-viec/qua-han?thang=2026-10', 'phạt: kèm tháng của hạn');
+ok(L('qc', '2026-11-03', '#/quan-ly/chenh-lech') === '#/quan-ly/chenh-lech?thang=2026-11', 'quán chịu: kèm tháng của ca');
+ok(L('ghep', '2026-11-03', '#/quan-ly/chenh-lech') === '#/quan-ly/chenh-lech?thang=2026-11', 'ghép ca: kèm tháng của ca thiếu');
+ok(L('fabi', '2026-11-03', '#/ca/doi-soat?id=5') === '#/ca/doi-soat?id=5', 'số sửa: mở thẳng ca, giữ nguyên');
+ok(L('treo', '2026-11-03', '#/quan-ly/so-thu-chi?cn=1&thang=2026-11') === '#/quan-ly/so-thu-chi?cn=1&thang=2026-11', 'chờ tiền về: đã có tháng, giữ nguyên');
+ok(L('phat', '2026-11-03', '#/cong-viec/qua-han?thang=2026-09') === '#/cong-viec/qua-han?thang=2026-09', 'máy chủ đã kèm tháng thì không thêm lần nữa');
+ok(L('qc', '2026-11-03', '#/quan-ly/chenh-lech?cn=2') === '#/quan-ly/chenh-lech?cn=2&thang=2026-11', 'đã có tham số khác thì nối bằng &');
+ok(L('phat', null, '#/cong-viec/qua-han') === '#/cong-viec/qua-han' && L('phat', 'abc', '#/cong-viec/qua-han') === '#/cong-viec/qua-han', 'không có ngày thì để nguyên');
 
 print('ĐẠT ' + n + ' ý — cho_duyet_tinh');

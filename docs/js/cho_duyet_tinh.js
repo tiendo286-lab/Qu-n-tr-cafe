@@ -24,6 +24,13 @@ export const total = (data) => Object.values(data?.counts || {}).reduce((t, n) =
 
 export const firstN = (items, n = 3, all = false) => (all ? [...(items || [])] : (items || []).slice(0, n));
 
+// Đường của nút Xem. Trang Quá hạn & phạt và Chênh lệch tiền mở sẵn THÁNG HIỆN TẠI → kèm tháng của việc, không thì sang tháng mới bấm Xem ra trang trống (30/11).
+const THEO_THANG = ['phat', 'qc', 'ghep'];
+export function linkOf(groupId, item) {
+  const link = item?.link || '', m = /^\d{4}-\d{2}/.exec(item?.date || '')?.[0];
+  return !m || !THEO_THANG.includes(groupId) || /[?&]thang=/.test(link) ? link : `${link}${link.includes('?') ? '&' : '?'}thang=${m}`;
+}
+
 // Sau khi duyệt / từ chối: gỡ các dòng có id trong ids, số đếm giảm theo (không âm). Nhóm không có danh sách (nghỉ x2) giảm theo `drop`.
 export function afterAction(data, groupId, ids = [], drop = 0) {
   const set = new Set((ids || []).map(String)), old = data?.items?.[groupId] || [];
