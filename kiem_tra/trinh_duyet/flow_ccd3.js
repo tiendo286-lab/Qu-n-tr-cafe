@@ -48,27 +48,23 @@ export default async ({ sleep, out }) => {
     const colA = () => $(`#cd-x2 .x2p-col[data-col="${oA.branch_id}"]`);
     await wait(() => colA()?.querySelector(`[data-st^="${idA}:"]`), 60);
     ok(!!colA() && !colA().querySelector('.x2p-ca') && /đã xử lý xong/i.test(colA().querySelector('h3 .pill')?.textContent || ''), `1. cột của ca đã đối soát: "${colA()?.querySelector('h3 .pill')?.textContent}"`);
-    // 2. bấm Sửa ở một người của ca đã đối soát → mở hộp sửa (trước đây báo "Mở lại")
+    // 2. bấm Sửa ở một người của ca đã đối soát → mở khung Sửa ngay dưới tên (30/11: bảng mới thay hộp thoại)
+    const K = () => $('#cd-x2 .dbs'), gan = (k, v) => { const x = K().querySelector(`[data-k="${k}"]`); x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
     const stBtn = colA()?.querySelector(`.x2p-pp.v [data-st^="${idA}:"], .x2p-pp [data-st^="${idA}:"]`);
-    stBtn?.click(); await wait(() => $('dialog[open] form'), 40);
-    const dlg = $('dialog[open]');
-    ok(!!dlg && /sửa thẳng/i.test(dlg.innerText), `2. Sửa người của ca đã đối soát → mở hộp sửa, ghi rõ "sửa thẳng" (${dlg ? 'có hộp' : txt('#x2p-msg') || 'không có hộp'})`);
-    if (dlg) {
-      const f = dlg.querySelector('form'); if (f.elements.out && !f.elements.out.closest('[hidden]')) f.elements.out.value = '12:00';
-      f.reason.value = 'sửa giờ về thử'; const n0 = window.__LOG.filter((x) => x[1] === 'app_ca_recon_direct').length;
-      dlg.querySelector('[type=submit]').click(); await sleep(1500);
+    stBtn?.click(); await wait(() => K(), 60); await sleep(200);
+    ok(!!K() && /sửa thẳng/i.test(K().innerText) && !$('dialog[open]'), `2. Sửa người của ca đã đối soát → mở khung Sửa, ghi rõ "sửa thẳng" (${K() ? 'có khung' : txt('#x2p-msg') || 'không có khung'})`);
+    if (K()) {
+      if (K().querySelector('[data-k="o"]')) gan('o', '12:00'); else gan('abs', 'sửa thử'); gan('why', 'sửa giờ về thử'); const n0 = window.__LOG.filter((x) => x[1] === 'app_ca_recon_direct').length;
+      K().querySelector('[data-luu=""]').click(); await sleep(1800);
       const c = window.__LOG.filter((x) => x[1] === 'app_ca_recon_direct').slice(n0);
-      ok(c.length === 1 && c[0][2].p_id === idA && JSON.stringify(c[0][2].p_items) === '["nhan_su"]' && !$('dialog[open]') && DATA.shift_reports.find((r) => r.id === idA).recon_status === 'hoan_thanh',
+      ok(c.length === 1 && c[0][2].p_id === idA && JSON.stringify(c[0][2].p_items) === '["nhan_su"]' && !K() && DATA.shift_reports.find((r) => r.id === idA).recon_status === 'hoan_thanh',
         `3. Lưu → gửi 1 lần Sửa thẳng mục Nhân sự, ca vẫn Hoàn thành (gửi ${c.length}, ${txt('#x2p-msg')})`);
     }
     // 4. Thêm người vào ca đã đối soát → phát sinh người làm thêm → ca hiện lại trong bảng để phân loại + duyệt
-    const addBtn = colA()?.querySelector('[data-stadd]'); addBtn?.click(); await wait(() => $('dialog[open] form'), 40);
-    const d2 = $('dialog[open]');
-    if (d2) {
-      const f = d2.querySelector('form'), pick = f.querySelector('[name=emp]');
-      const opt = pick && [...pick.options].find((o) => o.value && !o.disabled); if (opt) { pick.value = opt.value; pick.dispatchEvent(new Event('change', { bubbles: true })); }
-      f.elements.in.value = f.elements.in.value || '07:00'; f.elements.out.value = f.elements.out.value || '11:00'; f.reason.value = 'thêm người thử';
-      d2.querySelector('[type=submit]').click(); await sleep(1800);
+    colA()?.querySelector('[data-stadd]')?.click(); await wait(() => K(), 60); await sleep(250);
+    if (K()) {
+      const pick = K().querySelector('[name=emp]'), opt = pick && [...pick.options].find((o) => o.value && !o.disabled); if (opt) { pick.value = opt.value; pick.dispatchEvent(new Event('change', { bubbles: true })); }
+      gan('i', '07:00'); gan('o', '11:00'); gan('why', 'thêm người thử'); K().querySelector('[data-luu=""]').click(); await sleep(2000);
     }
     await wait(() => $(`#cd-x2 .x2p-ca[data-id="${idA}"]`), 40);
     const cA = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`);

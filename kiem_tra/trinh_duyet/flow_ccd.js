@@ -33,7 +33,7 @@ export default async ({ sleep, out }) => {
       ok($$('.cd-tile').length === 3 && $$('.cd-tile').map((t) => t.dataset.tile).join() === 'nghi,ghep,kn', `qlt: chỉ 3 ô (${$$('.cd-tile').map((t) => t.dataset.tile).join()})`);
       ok(!grp('phat') && !grp('fabi') && !grp('qc'), 'qlt: không có nhóm phạt / số sửa / Quán chịu');
       ok(txt($('h1')) === 'Yêu cầu duyệt', `qlt: tên trang "${txt($('h1'))}"`);
-      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Nghỉ & làm thay | Duyệt theo buổi | Giờ cần sửa', `qlt: mục có 4 thẻ (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
+      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Duyệt theo buổi | Giờ cần sửa', `qlt: mục có 3 thẻ (30/11 anh Tiến: bỏ tab cũ) (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
       ok(fits(), `qlt: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
     } else {
       // 1. menu + 8 ô
@@ -41,8 +41,8 @@ export default async ({ sleep, out }) => {
       ok(!!link() && /Yêu cầu duyệt/.test(txt(link())) && txt(link().querySelector('.badge, .tb-n')) === '332', `1a. menu có mục Yêu cầu duyệt kèm số 332 (thấy: ${txt(link())})`);
       await open();
       ok($$('.cd-tile').length === 8 && $$('.cd-tile.zero').length === 4, `1b. 8 ô số đếm, 4 ô bằng 0 mờ (${$$('.cd-tile').length} / ${$$('.cd-tile.zero').length})`);
-      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Nghỉ & làm thay | Duyệt theo buổi | Giờ cần sửa' && $('.hub-tabs a[href^="#/quan-ly/nghi-lam-thay"]') && txt($('h1')) === 'Yêu cầu duyệt',
-        `1f. mục có 4 thẻ: Yêu cầu duyệt, Nghỉ & làm thay, Giờ cần sửa (thẻ thứ ba: 30/11, tệp 227) (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
+      ok($$('.hub-tabs a').map((a) => txt(a).replace(/\s*\d+$/, '')).join(' | ') === 'Yêu cầu duyệt | Duyệt theo buổi | Giờ cần sửa' && !$('a[href^="#/quan-ly/nghi-lam-thay"]') && txt($('h1')) === 'Yêu cầu duyệt',
+        `1f. mục có 3 thẻ, không còn đường nào trên menu tới Nghỉ & làm thay (${$$('.hub-tabs a').map((a) => txt(a)).join(' | ')})`);
       ok(!$$('.hub-tabs a').some((a) => /Chốt ca|Sổ thu chi/.test(txt(a))), '1g. thẻ của mục Quản lý ca không lẫn sang');
       ok(tile('nghi') === 40 && tile('phat') === 286 && tile('fabi') === 4 && tile('qc') === 2 && txt($('#cd-total')) === '332', '1c. số từng ô và tổng 332');
       ok(/Xác nhận đã nhận tiền rút về · Tiền chờ về quá 3 ngày · Ghép ca thừa với ca thiếu · Khiếu nại nghỉ \/ làm thay/.test(txt($('.cd-empty'))), `1d. dòng cuối liệt kê 4 loại đang trống: ${txt($('.cd-empty'))}`);

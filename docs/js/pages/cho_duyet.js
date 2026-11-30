@@ -1,14 +1,14 @@
 // Thẻ "Yêu cầu duyệt" (anh Tiến chốt 29/11/2026; 30/11 đặt tên Yêu cầu duyệt, nằm cùng mục với Nghỉ & làm thay): gom mọi việc đang chờ Chủ (và Quản lý tổng) duyệt về một chỗ.
 //  * Số đếm + danh sách: MỘT lần gọi app_duyet_cho (chỉ đọc). Chủ thấy 8 loại; Quản lý tổng thấy 3 loại mình duyệt được.
 //  * Bấm duyệt = gọi đúng hàm duyệt SẴN CÓ của từng loại — trang này không đặt luật mới, không tính tiền.
-//  * Nghỉ & làm thay: nhúng nguyên bảng theo ca của trang Nghỉ & làm thay (mountX2Board), không viết lại.
+//  * Nghỉ & làm thay: nhúng nguyên bảng của tab Duyệt theo buổi (mountX2Board trong duyet_buoi_bang.js — 30/11 anh Tiến bỏ tab cũ), không viết lại.
 //  * Thiết kế: tai_lieu/superpowers/specs/2026-11-29-cho-chu-duyet-design.md
 import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { fmt } from '../tien.js';
 import { $, $$, dialog, html, raw, str } from '../ui.js';
-import { afterAction, firstN, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.11.30.19';
-import { mountX2Board } from './duyet_x2.js?v=2026.11.30.19';
+import { afterAction, firstN, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.11.30.21';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.11.30.21';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
 const HREF = '/quan-ly/cho-duyet';
@@ -144,7 +144,7 @@ export async function render() {
       const host = $('#cd-x2', page);
       if (host) {
         try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
-        catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
+        catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); }
       }
       badge();
     },

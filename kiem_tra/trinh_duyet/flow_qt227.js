@@ -45,7 +45,7 @@ export default async ({ sleep, out }) => {
       const P = '#db-x2'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600);
       const pick = async (sh) => { const s = $(`${P} #x2p-g`); s.value = `${day}|${sh}`; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(1000); };
       const col = (b) => $(`${P} .x2p-col[data-col="${B[b].id}"]`), card = (x) => $(`${P} .x2p-ca[data-id="${x}"]`), btn = () => $(`${P} #x2p-buoi`);
-      ok(['Giờ cần sửa', 'Duyệt theo buổi', 'Nghỉ & làm thay'].every((n) => $$('.hub-tabs a').some((a) => txt(a).toLowerCase().includes(n.toLowerCase()))), '0. có tab riêng Duyệt theo buổi + Giờ cần sửa, tab cũ vẫn còn');
+      ok(!$$('.hub-tabs a').some((a) => /Nghỉ & làm thay/i.test(txt(a))) && ['Giờ cần sửa', 'Duyệt theo buổi'].every((n) => $$('.hub-tabs a').some((a) => txt(a).toLowerCase().includes(n.toLowerCase()))), '0. có Duyệt theo buổi + Giờ cần sửa, tab cũ đã bỏ');
       await pick('Tối');
       ok($$(`${P} .x2p-board .cv-a`).length === 1 && card(t1)?.querySelector('.cv-a').dataset.absent === String(E[5].id) && !$(`${P} .cv-e:not([hidden])`), `1. vòng ba cơ sở + đổi thẳng: chỉ còn 1 người phải xử lý (${$$(`${P} .x2p-board .cv-a`).length})`);
       ok($$(`${P} .x2p-pp.c-mv[data-mv]`).length === 10 && /đổi cơ sở → sang/.test(txt(col(0))) && /đổi cơ sở ← từ/.test(txt(col(2))), `2. 10 dòng ghi rõ chuyển quán (${$$(`${P} .x2p-pp.c-mv[data-mv]`).length})`);
@@ -92,8 +92,8 @@ export default async ({ sleep, out }) => {
       ok(/giờ sai/.test(m || ''), '17. gọi thẳng máy chủ cũng bị chặn');
 
       // tab cũ vẫn mở được; ca có hai người thay không cho sửa ở tab cũ (lưu ở đó sẽ mất người thứ hai)
-      location.hash = `#/quan-ly/nghi-lam-thay?tab=duyet`; await wait('#x2p-list', 100); await sleep(800);
-      ok(!$('#x2p-buoi') && $('#x2p-list'), '17b. tab cũ Nghỉ & làm thay vẫn mở được, không có nút mới');
+      location.hash = `#/quan-ly/nghi-lam-thay?tab=duyet`; await wait('#db-page', 100); await sleep(800);
+      ok(/duyet-buoi/.test(location.hash) && $('#db-page'), '17b. đường dẫn tab cũ tự chuyển sang Duyệt theo buổi');
       location.hash = '#/quan-ly/gio-can-sua'; await wait('#gs-page', 100); await sleep(400);
       const row = (g, i) => $(`#${g} .gs-row[data-emp="${E[i].id}"]`);
       ok(row('gs-can', 11) && $$('[data-fix]', row('gs-can', 11)).length === 2 && !row('gs-can', 16) && !row('gs-xong', 16), '18. Giờ cần sửa: người trùng giờ có 2 nút Sửa; FULL TIME không bị liệt kê');
