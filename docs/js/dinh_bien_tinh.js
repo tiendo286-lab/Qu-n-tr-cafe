@@ -4,7 +4,7 @@ import { html } from './ui.js';
 
 const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-const MIN = 15;   // lệch dưới 15 phút coi như đủ
+const MIN = 30;   // anh Tiến 30/11: lệch tới 30 phút (giao ca) bỏ qua — tính cả quãng liền nhau, không tính từng đoạn
 
 // st: du · thieu (thiếu người) · lech (đủ người, thiếu một khoảng giờ) · thua
 export function tinhDB(x) {
@@ -16,7 +16,8 @@ export function tinhDB(x) {
       return p == null || q == null || q <= p ? [a, b] : [Math.max(a, p), Math.min(b, q)]; });
     const iv = doi(x.co), ph2 = doi(x.phu), pts = [...new Set([a, b, ...iv.flat(), ...ph2.flat()])].filter((z) => z >= a && z <= b).sort((m, n) => m - n);
     for (let k = 0; k + 1 < pts.length; k++) { const dem = (L) => L.filter(([p, q]) => p < pts[k + 1] && q > pts[k]).length, n0 = dem(iv) - need, n = n0 < 0 ? Math.min(0, n0 + dem(ph2)) : n0, l = segs[segs.length - 1]; if (l && l.n === n) l.to = pts[k + 1]; else segs.push({ from: pts[k], to: pts[k + 1], n }); }
-    segs = segs.filter((s) => s.n && s.to - s.from >= MIN);
+    const quang = (s) => { let i = segs.indexOf(s), k = i; while (segs[i - 1] && Math.sign(segs[i - 1].n) === Math.sign(s.n)) i--; while (segs[k + 1] && Math.sign(segs[k + 1].n) === Math.sign(s.n)) k++; return segs[k].to - segs[i].from; };
+    segs = segs.filter((s) => s.n && quang(s) > MIN);
   }
   return { need, have, diff, segs, st: diff < 0 ? 'thieu' : segs.some((s) => s.n < 0) ? 'lech' : diff > 0 ? 'thua' : 'du' };
 }

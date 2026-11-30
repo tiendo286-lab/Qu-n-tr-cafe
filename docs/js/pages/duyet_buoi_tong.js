@@ -44,7 +44,7 @@ function dinhBien(host, V, A, B, L) {
       <div class="dbt-cot">${B.map((b) => { const Z = X.filter((x) => x.branch_id === b.id), M = Z.filter((x) => x.d.st === loc);
         return html`<div class="dbt-c"><h3>${b.name} <span class="pill ${dem(Z, 'thieu') ? 'warn' : 'ok'}">${dem(Z, 'thieu')} ca thiếu</span></h3><div class="st-meta">Đủ ${dem(Z, 'du')} · thừa ${dem(Z, 'thua')} · thiếu người ${dem(Z, 'thieu')} · thiếu một khoảng giờ ${dem(Z, 'lech')} trên ${Z.length} ca</div>
           ${M.length ? M.map((x) => html`<div class="dbx ${x.d.st}"><div style="display:flex;gap:6px;flex-wrap:wrap"><b>${thu(x.date)} · Ca ${x.shift}</b><button type="button" class="db-link" data-d="${x.date}" style="margin-left:auto">mở</button></div><div>${x.d.have} / ${x.d.need} người · ${dbTxt(x.d)}</div>${x.d.segs.length ? html`<div>${segTxt(x.d)}</div>` : ''}</div>`) : html`<div class="st-meta">Không có ca nào.</div>`}</div>`; })}</div>
-      <div class="st-meta">So tổng số người có mặt với định biên cần của ca (Cài đặt › Định biên; tuần đã chốt lịch thì theo bản lưu lúc chốt). Chỉ để theo dõi, không chặn duyệt. Lệch dưới 15 phút coi như đủ.</div></div>`);
+      <div class="st-meta">So tổng số người có mặt với định biên cần của ca (Cài đặt › Định biên; tuần đã chốt lịch thì theo bản lưu lúc chốt). Chỉ để theo dõi, không chặn duyệt. Lệch tới 30 phút lúc giao ca bỏ qua.</div></div>`);
     host.querySelectorAll('[data-loc]').forEach((b) => b.addEventListener('click', () => { loc = b.dataset.loc; ve(); })); host.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => A.mo.ngay(b.dataset.d))); };
   ve();
 }

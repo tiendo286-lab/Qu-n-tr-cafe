@@ -155,9 +155,9 @@ export function taoKhung(ctx) {
       let cuoi = '';
       if (mode === 'duyet') { const C = await rpc('app_cv_get', { p_id: d.rid });
         if (C.state === 'cho_duyet') { await rpc('app_cv_approve', { p_id: d.rid, p_items: C.rows.map(keep), p_note: '' }); cuoi = ' Đã duyệt ca, người nghỉ và người làm thay đã được báo.'; }
-        else if (C.state === 'da_duyet') cuoi = ' Đã duyệt ca.'; else cuoi = ' CHƯA duyệt: ca còn người chưa chọn lý do.'; }
+        else if (C.state === 'da_duyet') cuoi = doiNs || doiLd ? ' Đã duyệt ca.' : ' Không có gì thay đổi, ca đã duyệt từ trước.'; else cuoi = ' CHƯA duyệt: ca còn người chưa chọn lý do.'; }
       const loiNs = kq.kind === 'warn'; dong(); await ctx.xong(ids, d.date);
-      ctx.flashNow(`${kq.msg || 'Đã lưu.'}${cuoi}`, loiNs || cuoi.includes('CHƯA') ? 'warn' : 'info');
+      ctx.flashNow(`${kq.msg || (doiLd ? 'Đã lưu.' : '')}${cuoi}`.trim(), loiNs || cuoi.includes('CHƯA') ? 'warn' : 'info');
     } catch (e) { const t = e.message || String(e);
       if (buoc) { dong(); await ctx.xong(ids, d.date); ctx.flashNow(`${buoc}PHẦN CÒN LẠI CHƯA LƯU: ${t}`, 'error'); }
       else if (P) { ghi(false); loi(t); } else ctx.flashNow(t, 'error'); }
