@@ -361,7 +361,7 @@ export async function render({ params, embed }) {
     const canRedo = (c) => (isOwner && !xem && !c.r.length && !c.d.length && !other(c.bid) && c.P.some((p) => p.k !== 'v' && !(p.rid && mvOf(p.rid, p.id, date))) ? ridOf(c) : null);   // ca đã duyệt → nút Sửa lại
     const bars = rs.filter((r) => r.mate && rs.includes(r.mate) && !cs);
     const colHtml = (c) => html`<div class="x2p-col" data-col="${c.bid}"><h3>${c.name}
-          ${c.r.length ? html`<span class="pill warn">Cần xử lý</span>` : c.d.length ? html`<span class="pill warn">Đang sửa lại</span>` : other(c.bid) ? html`<span class="pill warn">${other(c.bid).state === 'cho_duyet' ? 'Đang ở thẻ Chờ duyệt' : 'Đang ở thẻ Chờ phân loại'}</span>`
+          ${c.r.length ? html`<span class="pill warn">Cần xử lý</span>` : c.d.length ? html`<span class="pill warn">Đang sửa lại</span>` : other(c.bid) ? html`<span class="pill warn">${xem ? 'Cần xử lý' : other(c.bid).state === 'cho_duyet' ? 'Đang ở thẻ Chờ duyệt' : 'Đang ở thẻ Chờ phân loại'}</span>`
             : c.P.some((p) => p.rid && loiOf(p.rid, date).some((g) => g.employee_id === p.id)) ? html`<span class="pill off">Giờ sai</span>`
             : html`<span class="pill ok">${!c.P.some((p) => p.k !== 'v') ? 'Đủ người theo lịch' : c.P.every((p) => p.k === 'v' || (p.rid && mvOf(p.rid, p.id, date))) ? 'Tự xong (đổi cơ sở)' : 'Đã xử lý xong'}</span>`}</h3>
           ${dbHtml(dbOf(ridOf(c), date))}

@@ -44,6 +44,7 @@ export default async ({ sleep, out }) => {
     ok(D(2, [full, full]).st === 'du' && D(2, [full]).st === 'thieu' && D(1, [full, full]).st === 'thua', 't1. định biên: đủ, thiếu, thừa');
     { const x = D(2, [full, ['12:30', '17:00']]), y = D(2, [full, ['12:30', '17:20']]); ok(x.st === 'lech' && x.segs.length === 1 && x.segs[0].n === -1 && x.segs[0].from === 1020 && y.st === 'du', 't2. thiếu 30 phút báo vàng, lệch dưới 15 phút coi như đủ'); }
     ok(D(1, [['15:00', '23:00']]).segs[0]?.to === 900 && tinhDB({ need: 1, ca_in: '17:30', ca_out: '23:00', co: [[1, '17:30', '00:30']] }).st === 'du' && tinhDB({ need: 0, co: [] }).st === 'du', 't3. FULL TIME phủ một phần, ca Tối về sau nửa đêm, chưa có giờ ca');
+    ok(tinhDB({ need: 1, ca_in: '17:30', ca_out: '23:00', co: [[1, '18:00', '23:00']], phu: [[2, '12:00', '18:00']] }).st === 'du' && tinhDB({ need: 1, ca_in: '17:30', ca_out: '23:00', co: [[1, '18:00', '23:00']] }).st === 'lech' && tinhDB({ need: 1, ca_in: '17:30', ca_out: '23:00', co: [[1, '17:30', '23:00']], phu: [[2, '12:00', '18:00']] }).segs.length === 0, 't3b. giao ca: người ca trước còn ở lại thì không báo thiếu, cũng không báo thừa');
     ok(soSanh([{ absent_id: 1, reason: 'tu_tim', helper_id: 2, hours: 5, x2: true, deduct_hours: 0, fine: 0 }], [{ absent_id: 1, reason: 'nho_ql', helper_id: 2, hours: 5, x2: false, deduct_hours: 5, fine: 0 }], { 1: 'A', 2: 'B' }).join() === 'A: lý do: Tự tìm người thay → Nhờ QL tìm; người thay: B 5 giờ x2 → B 5 giờ; trừ giờ: 0 → 5', 't4. lịch sử: câu trước → sau');
 
     // ---- ba nút, chọn quán

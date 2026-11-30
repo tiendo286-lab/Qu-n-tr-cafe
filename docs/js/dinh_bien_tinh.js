@@ -1,5 +1,5 @@
 // Định biên TỔNG của một ca (anh Tiến chốt 30/11/2026: "định biên tổng thôi k cần pha chế hay chạy bàn"). Chỉ để nhìn, không chặn gì.
-// x = { need, ca_in, ca_out, co: [[mã người, giờ đến, giờ về], …] } (app_cv_thang / app_cv_buoi, tệp 229).
+// x = { need, ca_in, ca_out, co: [[mã người, giờ đến, giờ về], …], phu: [người ca liền kề còn ở quán lúc giao ca — chỉ để không báo thiếu khoảng giờ đó] } (app_cv_thang / app_cv_buoi, tệp 229).
 import { html } from './ui.js';
 
 const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
@@ -12,10 +12,10 @@ export function tinhDB(x) {
   const need = Number(x.need) || 0, have = (x.co || []).length, diff = have - need, a = ph(x.ca_in), b = ph(x.ca_out);
   let segs = [];
   if (a != null && b != null && b > a) {
-    const iv = (x.co || []).map(([, i, o]) => { const p = ph(i), q0 = ph(o); const q = q0 != null && p != null && q0 <= p && q0 <= 120 ? q0 + 1440 : q0;   // ca Tối về sau nửa đêm
+    const doi = (L) => (L || []).map(([, i, o]) => { const p = ph(i), q0 = ph(o); const q = q0 != null && p != null && q0 <= p && q0 <= 120 ? q0 + 1440 : q0;   // ca Tối về sau nửa đêm
       return p == null || q == null || q <= p ? [a, b] : [Math.max(a, p), Math.min(b, q)]; });
-    const pts = [...new Set([a, b, ...iv.flat()])].filter((z) => z >= a && z <= b).sort((m, n) => m - n);
-    for (let k = 0; k + 1 < pts.length; k++) { const n = iv.filter(([p, q]) => p < pts[k + 1] && q > pts[k]).length - need, l = segs[segs.length - 1]; if (l && l.n === n) l.to = pts[k + 1]; else segs.push({ from: pts[k], to: pts[k + 1], n }); }
+    const iv = doi(x.co), ph2 = doi(x.phu), pts = [...new Set([a, b, ...iv.flat(), ...ph2.flat()])].filter((z) => z >= a && z <= b).sort((m, n) => m - n);
+    for (let k = 0; k + 1 < pts.length; k++) { const dem = (L) => L.filter(([p, q]) => p < pts[k + 1] && q > pts[k]).length, n0 = dem(iv) - need, n = n0 < 0 ? Math.min(0, n0 + dem(ph2)) : n0, l = segs[segs.length - 1]; if (l && l.n === n) l.to = pts[k + 1]; else segs.push({ from: pts[k], to: pts[k + 1], n }); }
     segs = segs.filter((s) => s.n && s.to - s.from >= MIN);
   }
   return { need, have, diff, segs, st: diff < 0 ? 'thieu' : segs.some((s) => s.n < 0) ? 'lech' : diff > 0 ? 'thua' : 'du' };

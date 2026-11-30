@@ -59,9 +59,11 @@ insert into public.cv_duyet_log(report_id, at, by_account, kind, before, after)
    where v.ok_at is not null and not exists (select 1 from public.cv_duyet_log l where l.report_id = v.report_id);
 
 -- 2) ĐỊNH BIÊN TỔNG của từng ca: cần bao nhiêu người (tuần đã chốt lịch: bản lưu lúc chốt) và ai có mặt
+--    phu = người ca liền kề của quán còn ở lại một khoảng giờ của ca này (giao ca): chỉ để không báo thiếu khoảng giờ đó, không tính vào số người của ca.
 --    Có mặt = có làm trên phiếu ca đó, cộng người cùng quán cùng ngày ở phiếu ca khác mà giờ làm phủ từ nửa ca này trở lên (FULL TIME ghi một phiếu). Mỗi người đếm một lần.
-create or replace function public.app__cv_dinh_bien(p_from text, p_to text)
-returns table(report_id bigint, need int, ca_in text, ca_out text, co jsonb)
+drop function if exists public.app__cv_dinh_bien(text, text);
+create function public.app__cv_dinh_bien(p_from text, p_to text)
+returns table(report_id bigint, need int, ca_in text, ca_out text, co jsonb, phu jsonb)
 language sql stable security definer set search_path = public set enable_nestloop = off as $$
   with r as materialized (
     select q.id, q.work_date wd, q.branch_id br, q.shift sh, extract(isodow from q.work_date::date)::int - 1 d, bw.start_time tin, bw.end_time tout
@@ -82,12 +84,13 @@ language sql stable security definer set search_path = public set enable_nestloo
   ), nw as materialized (select s.branch_id br, s.weekday d, s.shift sh, sum(s.required_count)::int n from public.staffing_requirements s group by 1, 2, 3
   ), g as materialized (select x.report_id, x.work_date, x.branch_id, x.employee_id, x.time_in, x.time_out, public.app__hm_min(x.time_in) a, public.app__hm_min(x.time_out) b from public.app__gio_ngay(p_from, p_to) x
   ), m as materialized (
-    select r.id, g.employee_id e, g.time_in, g.time_out, g.report_id = r.id chinh
+    select r.id, g.employee_id e, g.time_in, g.time_out, g.report_id = r.id chinh,
+           g.report_id = r.id or (least(g.b, public.app__hm_min(r.tout)) - greatest(g.a, public.app__hm_min(r.tin))) * 2 >= public.app__hm_min(r.tout) - public.app__hm_min(r.tin) du
       from r join g on g.work_date = r.wd and g.branch_id = r.br
-     where g.report_id = r.id or (least(g.b, public.app__hm_min(r.tout)) - greatest(g.a, public.app__hm_min(r.tin))) * 2 >= public.app__hm_min(r.tout) - public.app__hm_min(r.tin)
-  ), m1 as materialized (select distinct on (m.id, m.e) m.* from m order by m.id, m.e, m.chinh desc
-  ), cm as materialized (select m1.id, jsonb_agg(jsonb_build_array(m1.e, m1.time_in, m1.time_out) order by m1.e) j from m1 group by 1)
-  select r.id, coalesce(sn.n, case when exists (select 1 from sn z where z.br = r.br and r.wd between z.start_date and z.end_date) then 0 end, nw.n, 0), r.tin, r.tout, coalesce(cm.j, '[]'::jsonb)
+     where g.report_id = r.id or least(g.b, public.app__hm_min(r.tout)) > greatest(g.a, public.app__hm_min(r.tin))
+  ), m1 as materialized (select distinct on (m.id, m.e) m.* from m order by m.id, m.e, m.chinh desc, m.du desc
+  ), cm as materialized (select m1.id, jsonb_agg(jsonb_build_array(m1.e, m1.time_in, m1.time_out) order by m1.e) filter (where m1.du) j, jsonb_agg(jsonb_build_array(m1.e, m1.time_in, m1.time_out) order by m1.e) filter (where not m1.du) p from m1 group by 1)
+  select r.id, coalesce(sn.n, case when exists (select 1 from sn z where z.br = r.br and r.wd between z.start_date and z.end_date) then 0 end, nw.n, 0), r.tin, r.tout, coalesce(cm.j, '[]'::jsonb), coalesce(cm.p, '[]'::jsonb)
     from r left join sn on sn.br = r.br and sn.d = r.d and sn.sh = r.sh and r.wd between sn.start_date and sn.end_date
     left join nw on nw.br = r.br and nw.d = r.d and nw.sh = r.sh left join cm on cm.id = r.id
 $$;
@@ -102,7 +105,7 @@ begin
   if coalesce(p_month, '') !~ '^\d{4}-\d{2}$' then raise exception 'Tháng không hợp lệ.'; end if;
   f := p_month || '-01'; t := to_char(f::date + interval '1 month' - interval '1 day', 'YYYY-MM-DD');
   return coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'date', r.work_date, 'shift', r.shift, 'branch_id', r.branch_id, 'branch', coalesce(b.display_code, b.code),
-            'st', public.app__cv_state(r.id), 'do', coalesce(g.n, 0), 'need', d.need, 'ca_in', d.ca_in, 'ca_out', d.ca_out, 'co', d.co)
+            'st', public.app__cv_state(r.id), 'do', coalesce(g.n, 0), 'need', d.need, 'ca_in', d.ca_in, 'ca_out', d.ca_out, 'co', d.co, 'phu', d.phu)
             order by r.work_date, array_position(public.app__shifts(), r.shift), b.sort_order)
        from public.shift_reports r join public.branches b on b.id = r.branch_id join public.app__cv_dinh_bien(f, t) d on d.report_id = r.id
        left join (select x.report_id, count(*) n from public.app__gio_ngay(f, t) x where x.loi <> '[]'::jsonb and not x.da_duyet group by 1) g on g.report_id = r.id), '[]');

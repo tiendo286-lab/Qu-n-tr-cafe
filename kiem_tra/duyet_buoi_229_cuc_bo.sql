@@ -48,6 +48,10 @@ begin
   insert into public.staffing_requirements(branch_id, weekday, shift, role, required_count) values (b1, wd, 'Chiều', 'Pha chế', 1), (b1, wd, 'Chiều', 'Chạy bàn', 2), (b1, wd, 'Tối', 'Pha chế', 1), (b1, wd, 'Tối', 'Chạy bàn', 1);
   select jsonb_object_agg(q.report_id, jsonb_build_array(q.need, jsonb_array_length(q.co))) into j from public.app__cv_dinh_bien(d, d) q where q.report_id in (r1, r2);
   if j -> r1::text = '[3, 4]' and j -> r2::text = '[2, 2]' then ok := ok || 'định biên tổng, FULL TIME một phiếu đếm hai ca'::text; else bad := bad || ('định biên: ' || j::text); end if;
+  update public.shift_report_staff set time_out = '18:00' where report_id = r1 and employee_id = e[5];
+  select q.co || '[]'::jsonb, q.phu into j, k from public.app__cv_dinh_bien(d, d) q where q.report_id = r2;
+  if jsonb_array_length(j) = 2 and jsonb_array_length(k) = 1 and (k #>> '{0,0}')::bigint = e[5] then ok := ok || 'người ca liền kề còn ở lại lúc giao ca: chỉ tính phủ giờ'::text; else bad := bad || format('giao ca: %s %s', j, k); end if;
+  update public.shift_report_staff set time_out = '17:30' where report_id = r1 and employee_id = e[5];
   select id into w from public.weeks where start_date <= d and end_date >= d;
   if w is null then insert into public.weeks(start_date, end_date) values (to_char(d::date - wd, 'YYYY-MM-DD'), to_char(d::date - wd + 6, 'YYYY-MM-DD')) returning id into w; end if;
   delete from public.schedule_closures where week_id = w;
