@@ -46,7 +46,7 @@ export default async ({ sleep, out }) => {
     ok($('.navd > summary .badge')?.textContent.trim() === '6', 'nút MENU cộng khoản âm + hàng + hỗ trợ = 6: ' + $('.navd > summary .badge')?.textContent);
     { const bell = $('.sb-bell'), q = bell.getBoundingClientRect(), trung = (x) => { const e = document.elementFromPoint(x, q.top + q.height / 2); return !!e && bell.contains(e); };
       ok(trung(q.left + 6) && trung(q.left + q.width / 2) && trung(q.right - 4), 'chuông không bị nút MENU (có số đỏ) che'); }
-    ok(!!$('.gh-banner'), 'vẫn có thẻ nhắc nhận hàng');
+    ok($('.gh-banner')?.getAttribute('href') === '#/hang-hoa', 'vẫn có thẻ nhắc nhận hàng, dẫn về trang Nhận hàng hoá mới');
     [state.ka, state.ghNhan, state.support, state.ghBu] = [0, 0, 0, 0]; location.hash = '#/cua-toi/cong'; await sleep(1500);
     ok(!$('.navd > summary .badge'), 'không có gì mới → MENU không có số'); [state.ka, state.ghNhan, state.support, state.ghBu] = keep;
 

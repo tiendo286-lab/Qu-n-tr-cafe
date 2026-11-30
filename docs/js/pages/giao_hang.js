@@ -27,7 +27,7 @@ export const numOf = (v) => { let s = String(v ?? '').trim(); if (s === '') retu
   if (s.includes(',') || /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
   const n = Number(s); return Number.isFinite(n) ? n : null; };
 const routePath = () => location.hash.slice(1).split('?')[0];
-const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const HH = '#/hang-hoa';   // HH: trang Nhận hàng hoá mới — màn đối soát quay về đây (anh Tiến 30/11)
+const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const HH = '#/hang-hoa';   // HH: trang Nhận hàng hoá mới — màn nhận hàng + màn đối soát quay về đây (anh Tiến 30/11)
 export const qs = (base, o) => base + '?' + Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 // cơ sở: nhân viên chỉ thấy cơ sở mình làm (employee_branches); quản lý / kế toán thấy tất cả
@@ -91,11 +91,11 @@ async function receivePage(id, params = {}, can = () => false) {
     if (BR.id) d = { id: null, state: 'cho_hoa_don', kind: 'khong_hd', branch_id: BR.id, branch_code: BR.code, lines: [], photos: [], staff_edit: true, receive_note: null };
   } else d = (G.rows || []).find((y) => y.id === id);
   const cat = G.catalog || [];
-  const back = d ? qs(NHAN, { cn: d.branch_id }) : NHAN;
+  const back = d ? qs(HH, { cn: d.branch_id }) : HH;
   const why = !d ? 'Không tìm thấy lần giao này (quản lý đã đối soát xong, hoặc kế toán đã xoá phiếu).'
     : !G.can_recv ? 'Tài khoản của bạn không có quyền nhận hàng.'
       : d.state !== 'dang_chuyen' && !d.staff_edit && !G.can_recon ? 'Báo nhận hàng chỉ sửa được trong ngày nhận.' : '';
-  if (why) return { title: 'Nhận hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Nhận hàng</h1></div><div class="alert warn">${why} <a href="${back}">‹ Về Nhận hàng</a></div></div>` };
+  if (why) return { title: 'Nhận hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Nhận hàng</h1></div><div class="alert warn">${why} <a href="${back}">‹ Về Nhận hàng hoá</a></div></div>` };
   const dr = draftGet(id);
   const Q = {}; const N = {};   // số thực nhận / ghi chú từng món
   // 29/11: mở lại báo nhận đã gửi (nháp trên máy đã xoá) → lấy lại lý do lệch từng món từ ghi chú đã gửi ("Tên: phiếu 5, nhận 4 — lý do"), gửi lại không mất.
@@ -131,7 +131,7 @@ async function receivePage(id, params = {}, can = () => false) {
     const lechs = L.filter(lech);
     const zeros = nh ? [] : L.filter((l) => !isEx(l) && Q[l.id] === 0);   // 29/11: món đã bấm "Không nhận được" — gỡ được bằng "Nhận lại"
     const box = $('#gh-recv'); if (!box) return;
-    box.innerHTML = str(html`<div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng</a><h1>Nhận hàng · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
+    box.innerHTML = str(html`<div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>Nhận hàng · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
         <div class="sub">${d.branch_code} · ${dmy(G.today || vnToday())}${!d.id ? ' · chụp nhóm hàng đầu tiên rồi ghi tên + số lượng' : d.state !== 'dang_chuyen' ? ' · đã báo nhận, sửa được tới hết hôm nay' : ''}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
       ${owed.length ? html`<div class="alert warn" id="gh-owed"><b>Kho đang nợ ${owed.length} món của ${d.branch_code}:</b> ${owed.slice(0, 6).map((o) => `${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''} (từ lần nhận ${dmy(o.received_date || '').slice(0, 5)})`).join(' · ')}${owed.length > 6 ? ' …' : ''}.
         Nếu đếm thấy dư các món này thì có thể là hàng bù — cứ ghi đúng số đếm được.</div>` : ''}
@@ -443,7 +443,7 @@ async function reconPage(id, editable0, can) {
       const x = D && [...(D.rows || []), ...(D.open || [])].find((r) => r.id === id); if (x) return x;
       m = addDays(m + '-01', -1).slice(0, 7);
     }
-    return null;
+    return ((await rpc('app_gh_lech_open', { p_branch: null }).catch(() => [])) || []).find((r) => r.id === id) || null;   // tệp 234: cũ hơn 3 tháng còn hàng lệch
   };
   d = await find();
   if (!d) return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Đối soát hàng</h1></div><div class="alert warn">Không tìm thấy lần giao này. <a href="${HH}">‹ Về Nhận hàng hoá</a></div></div>` };

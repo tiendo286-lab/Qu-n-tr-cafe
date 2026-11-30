@@ -122,7 +122,33 @@ export default async ({ sleep, out }) => {
         await go('#/hang-hoa?cn=all&nhanh=hom_nay&loai=giao', '#hh-list');
         check(tid(iv.id) === 0 && /giao bù/i.test(txt(all('.hh-card')[0])) && txt(all('.branch-tabs a')[0].querySelector('.badge')) === '1', `Giao bù chờ xác nhận ngoài khoảng ngày vẫn lên đầu (${tid(iv.id)} · ${txt($('.branch-tabs'))})`);
       } else check(!!toDs === false || /Xem/.test(txt(toDs)) || /Ghép/.test(txt($('#hh-head'))), 'Kế toán không có nút Quản lý đối soát');
+      // anh Tiến 30/11 "sửa nốt" (tệp 234): Còn hàng lệch hiện hết mọi ngày, không theo khoảng ngày đang lọc
+      Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
+      await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXCU', ship_at: day + ' 07:00', total: 150000, lines: [{ code: 'C9', name: 'Dứa cũ', unit: 'Kg', qty: 5, price: 30000, amount: 150000 }] } });
+      const cu = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((x) => x.doc_no === 'PXCU');
+      await rpc('app_gh_photo_add', { p_id: cu.id, p_path: 'gh' + cu.id + '/c.jpg', p_lines: cu.lines.map((l) => l.id) });
+      await rpc('app_gh_deliv', { p_id: cu.id, p_path: 'gh' + cu.id + '/hd.jpg', p_note: null });
+      await rpc('app_gh_receive', { p_id: cu.id, p_lines: cu.lines.map((l) => ({ id: l.id, qty: 4 })), p_note: 'thiếu' });
+      for (const l of cu.lines) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
+      await rpc('app_gh_recon_done', { p_id: cu.id });
+      for (const i of DATA.delivery_invoices.filter((x) => x.id === cu.id || x.split_from === cu.id)) Object.assign(i, { work_date: ago(130), received_date: ago(130), received_at: ago(130) + ' 09:00:00', recon_at: ago(130) + ' 10:00:00', kt_at: ago(129) + ' 10:00:00' });
+      for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
+      const hasCu = () => all('#hh-list .hh-card').some((c) => /PXCU/.test(txt(c)));
+      await go('#/hang-hoa?cn=all&nhanh=hom_nay&loai=giao', '#hh-list');
+      const nL = Number((txt($('.hh-chips')).match(/Còn hàng lệch \((\d+)\)/i) || [])[1]); const nAll = all('#hh-list .hh-card').length;
+      check(!hasCu() && new RegExp(`Tất cả \\(${nAll}\\)`, 'i').test(txt($('.hh-chips'))), `Tất cả: vẫn theo khoảng ngày, số đếm khớp danh sách (${txt($('.hh-chips'))} / ${nAll})`);
+      all('.hh-chips a').find((a) => /Còn hàng lệch/.test(txt(a))).click(); await sleep(400); await wait('#hh-list'); await sleep(1500);
+      check(hasCu() && all('#hh-list .hh-card').length === nL && /mọi ngày/i.test(txt($('#hh-lech-note'))), `Còn hàng lệch: có lần nhận cũ, số đếm khớp danh sách (${nL} / ${all('#hh-list .hh-card').length})`);
+      check(noOverflow(), 'Còn hàng lệch không tràn ngang');
+      await go('#/hang-hoa?cn=2&nhanh=hom_nay&loai=giao&xem=lech', '#hh-list'); check(!hasCu(), 'Còn hàng lệch lọc đúng cơ sở');
+      await go('#/hang-hoa?id=' + cu.id, '#hh-lech'); check(/Dứa cũ/.test(txt($('#hh-lech'))), 'Mở được lần nhận cũ hơn 3 tháng');
+      await go('#/hang-hoa/doi-soat?xem=' + cu.id, '#gh-ds .page-head'); check(/PXCU/.test(txt($('#gh-ds .page-head'))), 'Xem đối soát theo ảnh của lần nhận cũ hơn 3 tháng');
+      await go('#/hang-hoa?cn=1&tab=bc&nhanh=hom_nay&loai=giao', '.hh-rows'); check(!/PXCU/.test(txt($('.hh-wrap'))), 'Tổng báo cáo không đổi');
     } else {
+      await go('#/lich', '.main'); await sleep(800);
+      const bn = $('.gh-banner'); check(!bn || bn.getAttribute('href') === '#/hang-hoa', `Thẻ nhắc có hàng tới → trang mới (${bn ? bn.getAttribute('href') : 'chưa hiện'})`);
+      const r2 = ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((x) => x.doc_no === 'PXH2');
+      await go('#/hang-hoa/nhan?nhan=' + r2.id, '#gh-recv .page-head a'); check($('#gh-recv .page-head a').getAttribute('href') === '#/hang-hoa?cn=1', `Màn nhận hàng: quay lại → trang mới (${$('#gh-recv .page-head a').getAttribute('href')})`);
       await go('#/hang-hoa?cn=1', '#hh-list');
       const pg = txt($('.hh-wrap'));
       const c2 = all('.hh-card').find((c) => /PXH2/.test(txt(c)));

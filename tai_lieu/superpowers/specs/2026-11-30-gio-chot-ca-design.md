@@ -1,6 +1,6 @@
 # Giờ của nhân viên ở phiếu chốt ca (30/11/2026)
 
-Trạng thái: ANH TIẾN CHỌN "A" 30/11/2026 (báo, xác nhận rồi cho gửi). Vùng khoá 2 (giờ công), đã báo anh trước khi làm. Thử xong báo anh, anh "DUYỆT" → web 2026.11.30.25, tệp 235. Tài liệu không ghi tên thật.
+Trạng thái: ANH TIẾN CHỌN "A" 30/11/2026 (báo, xác nhận rồi cho gửi). Vùng khoá 2 (giờ công), đã báo anh trước khi làm. Thử xong báo anh, anh "DUYỆT" → web 2026.11.30.26, tệp 235. Tài liệu không ghi tên thật.
 
 ## Vì sao
 Anh hỏi "chốt ca đã chặn giờ của nhân viên chưa". Đo trên mã và máy chủ: lúc gửi phiếu mới chặn thiếu giờ và (chỉ ở màn hình, từ bản .19) giờ về ≤ giờ đến. Trùng giờ, giờ ngoài ca, giờ dài bất thường đều lọt; trùng giờ và giờ ngoài ca chỉ lộ lúc duyệt, dài bất thường không lộ ở đâu. Tháng 11: 34 dòng trùng giờ (17 cặp), 7 dòng giờ ngược.

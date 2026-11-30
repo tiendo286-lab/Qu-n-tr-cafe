@@ -5,7 +5,7 @@ import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
 // thay vì giữ bản cũ tối đa 10 phút theo bộ nhớ đệm của GitHub Pages.
-const ASSET_VERSION = '2026.11.30.25';
+const ASSET_VERSION = '2026.11.30.26';
 
 // Menu quản lý (phương án C, 11/11/2026): các mục chia theo nhóm có tiêu đề (Vận hành · Tiền · Nhân sự · Hệ thống).
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
@@ -272,7 +272,7 @@ function layout(path, body, flashMsg) {
         <button type="button" data-logout>Đăng xuất</button>
       </div></details>
     </nav>
-    <main class="main">${alert}${state.ghNhan && can('chot_ca') && !path.startsWith('/hang-hoa') ? html`<a class="gh-banner" href="#/hang-hoa/nhan">🚚 Có ${state.ghNhan} lần hàng kho tổng đang tới — <b>NHẬN HÀNG ›</b></a>` : ''}${body}</main>
+    <main class="main">${alert}${state.ghNhan && can('chot_ca') && !path.startsWith('/hang-hoa') ? html`<a class="gh-banner" href="#/hang-hoa">🚚 Có ${state.ghNhan} lần hàng kho tổng đang tới — <b>NHẬN HÀNG ›</b></a>` : ''}${body}</main>
     ${me.must_change ? '' : html`<nav class="tabbar pillbar" aria-label="Mục hay dùng">
       ${tabItem(path === '/hom-nay' || path === '/viec', '#/hom-nay', 'Hôm nay', ICONS.viec, state.tasks)}
       ${can('xem_lich_minh') ? tabItem(path.startsWith('/lich'), '#/lich', 'Lịch', ICONS.lich) : ''}
