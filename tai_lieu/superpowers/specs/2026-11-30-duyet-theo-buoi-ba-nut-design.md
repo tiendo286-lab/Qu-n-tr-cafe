@@ -1,6 +1,6 @@
 # Tab Duyệt theo buổi: Cần duyệt · Tổng quan · Lịch sử (30/11/2026)
 
-Trạng thái: CHỜ ANH TIẾN DUYỆT. Mẫu bấm thử đã duyệt từng phần: https://claude.ai/artifact/8ncUPsAewn8iJMtjrubZs4 (bản 9). Mẫu là chuẩn về bố cục; chỗ nào bản này nói khác thì theo bản này.
+Trạng thái: CHỜ ANH TIẾN DUYỆT. Mẫu bấm thử đã duyệt từng phần: https://claude.ai/artifact/8ncUPsAewn8iJMtjrubZs4 (bản 10). Mẫu là chuẩn về bố cục; chỗ nào bản này nói khác thì theo bản này.
 
 ## Ý định
 Chủ và Quản lý tổng làm hết việc nghỉ / làm thay ở một tab: thấy ngay còn gì phải duyệt, xem được cả tháng, biết ai đã đụng vào ca sau khi chốt, tra lại đã duyệt gì, và biết ca nào thiếu / thừa người.
@@ -10,10 +10,11 @@ Chủ và Quản lý tổng làm hết việc nghỉ / làm thay ở một tab: 
 2. **Giống giao diện cũ:** bảng theo ca, mỗi quán một cột, màu theo người, nút lý do dưới tên, Sửa, + Thêm người, Duyệt ca này, Duyệt cả buổi, Sửa lại.
 3. Tổng quan đủ ba cách xem (Cả tháng · Theo ngày · Theo người) và thêm **Định biên**.
 4. **Nhãn theo người sửa** (viền tím): CHỦ / QLT / QL + THÊM / SỬA / BỎ cho mọi lần sửa nhân sự sau khi chốt ca; **NGOÀI LỊCH** (viền xanh ngọc) cho người ghi từ phiếu chốt ca. Bấm nhãn thấy trước → sau, ai, lúc nào, lý do.
-5. **Khung Sửa đủ tính năng**, mở ngay dưới tên: Đi làm / Nghỉ làm, giờ, năm lý do, nhiều người thay, x2, Bỏ khỏi ca, Lưu, Lưu và duyệt. Lý do sửa bắt buộc.
+5. **Khung Sửa đủ tính năng**, mở ngay dưới tên: Đi làm / Nghỉ làm / Đổi cơ sở, giờ, bốn lý do, nhiều người thay, x2, Bỏ khỏi ca, Lưu, Lưu và duyệt. Lý do sửa bắt buộc.
 6. **Định biên tổng** (không chia Pha chế / Chạy bàn). Chỉ để nhìn, không chặn gì.
 7. **Quản lý cơ sở không cần xem** → tab vẫn chỉ Chủ / Quản lý tổng; trang đối soát ca của quản lý không đổi.
-8. Sửa nhân sự ca đã Hoàn thành đối soát → ca vẫn Hoàn thành (chốt 30/11, tệp 226 — giữ nguyên).
+8. **Bỏ Đổi ca, thay bằng Đổi cơ sở** (anh Tiến 30/11; 39 / 40 lần Đổi ca tháng 11 thật ra là hai quán cùng buổi). Chọn cơ sở, giờ, tuỳ chọn đổi với ai. Không tính nghỉ, không trừ, không x2, khỏi duyệt; lưu một lần ở cả hai quán. Dòng Đổi ca cũ giữ nguyên, hiện "Đổi ca (cũ)". Chỉ đổi ở tab này; lý do `doi_ca` trên máy chủ, tab cũ và trang đối soát ca chưa đụng.
+9. Sửa nhân sự ca đã Hoàn thành đối soát → ca vẫn Hoàn thành (chốt 30/11, tệp 226 — giữ nguyên).
 
 ## Không làm
 - Không đổi cách tính giờ, x2, trừ, phạt, bảng công, quyền, vùng khoá tiền đối soát.
@@ -41,6 +42,7 @@ Mọi hàm mới: chỉ đọc, kiểm `app__cv_approve_can()`, thu hồi `anon`
 - `duyet_buoi_bang.js`: bảng giữ nguyên, thêm ô định biên đầu cột, nhãn, khung Sửa tại chỗ thay hộp thoại, lọc quán. Theo ngày = ba bảng của ngày, ca chờ có nút Mở để duyệt.
 - `duyet_buoi_tong.js` (mới): Cả tháng, Theo người, Định biên. `duyet_buoi_ls.js` (mới): Lịch sử. `dinh_bien_tinh.js` (mới, thuần tính): khoảng giờ thiếu / thừa; dùng lại `segText` của `data.js`.
 - **Khung Sửa** nối đúng ba đường sẵn có, theo thứ tự: lưu nhân sự (`saveStaff`) → lưu lý do nghỉ của người đó (`app_cv_save_one`; ca đã duyệt thì `app_cv_approve` đủ dòng) → nếu bấm Lưu và duyệt thì duyệt ca khi cả ca đã đủ lý do, chưa đủ thì báo còn ai. Bước sau hỏng thì khung ở lại và ghi rõ **phần nào đã lưu, phần nào chưa**. Chỉ đổi lý do / người thay / x2 thì không gọi bước lưu nhân sự. Chưa đổi gì thì nút Lưu tắt. Người chuyển quán không hiện lý do. Giữ các chặn cũ (đã nhận tiền mặt, giờ sai, tháng khoá, Quản lý tổng không có quyền thì ẩn nút).
+- **Đổi cơ sở** = hai lần `saveStaff` đã có, không cần hàm mới: phiếu quán đi ghi người đó không làm (`absent_reason` = "Đổi cơ sở sang X"), phiếu quán đến thêm người đó `ho_tro` với giờ đã chọn; máy chủ tự nhận là chuyển quán (tệp 228). Đổi với ai thì cả hai người trong cùng hai lần lưu. Lưu quán ĐẾN trước (hỏng thì chưa có gì đổi); quán đi hỏng thì báo rõ và cho bấm lưu lại riêng phần đó. Quán đến chưa có phiếu đã chốt → không cho chọn. Người đã có sẵn ở phiếu quán đến → chỉ lưu quán đi. Kiểm trùng giờ cả ngày trước khi lưu.
 - Người thay chưa có trong ca: lưu nhân sự thêm người đó (`ho_tro`) trước rồi mới lưu lý do.
 - Điện thoại 390px không tràn ngang; Cả tháng chọn một quán thì ô to.
 
@@ -51,4 +53,4 @@ Mọi hàm mới: chỉ đọc, kiểm `app__cv_approve_can()`, thu hồi `anon`
 - Ca đang chốt dở không vào Định biên. Lịch sử và Tổng quan xem được tháng trước.
 
 ## Kiểm tra trước khi đưa lên
-Máy thử: tệp 229 chạy lại hai lần; duyệt, duyệt lại, đổi ca, chuyển quán ghi đúng một dòng lịch sử; trigger hỏng không làm hỏng duyệt; `shift_covers`, bảng công trước – sau không đổi. Trình duyệt: bài mới `flow_db229` (chu, qlt, ql bị chặn; máy tính + 390px) + `flow_qt227`, `flow_x2p`, `flow_ccd*` + bộ vùng khoá (`flow_ql_tu_ds`, stc6, stc7, dsca, dsgate, dsm1–4). Máy chủ thật: REPORT>> tự hoàn tác, so số người / giờ / ca chờ trước – sau, rồi hỏi anh mới chạy thật.
+Máy thử: tệp 229 chạy lại hai lần; duyệt, duyệt lại, đổi cơ sở, chuyển quán ghi đúng một dòng lịch sử; trigger hỏng không làm hỏng duyệt; `shift_covers`, bảng công trước – sau không đổi. Trình duyệt: bài mới `flow_db229` (chu, qlt, ql bị chặn; máy tính + 390px) + `flow_qt227`, `flow_x2p`, `flow_ccd*` + bộ vùng khoá (`flow_ql_tu_ds`, stc6, stc7, dsca, dsgate, dsm1–4). Máy chủ thật: REPORT>> tự hoàn tác, so số người / giờ / ca chờ trước – sau, rồi hỏi anh mới chạy thật.
