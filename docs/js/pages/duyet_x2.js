@@ -490,11 +490,12 @@ export async function render({ params, embed }) {
       }
       // 30/11 (tệp 228): DUYỆT CẢ BUỔI — mọi ca còn chờ của buổi đang xem, một lần gọi; một ca lỗi thì không ca nào được lưu.
       const buoiRows = () => rows.filter((r) => gkey(r) === gcur && editable(r) && card(r.id));
+      const noi = (L) => { const c = [...new Set(L.map((g) => $$('.x2p-col', list).find((x) => $$('.x2p-ed', x).some((b) => b.dataset.st?.startsWith(g.report_id + ':')))).filter(Boolean).map((x) => bname(Number(x.dataset.col))))]; return c.length ? ` ở ${c.join(', ')}` : ''; };
       function buoiSync() {
         const btn = $('#x2p-buoi', list), note = $('#x2p-bn', list); if (!btn) return;
-        const rs = buoiRows(), thieu = rs.reduce((t, r) => t + $$('.cv-a', card(r.id)).filter((b) => problemOf(b)).length, 0), dos = rs.reduce((t, r) => t + loiOf(r.id, r.date).length, 0);
+        const rs = buoiRows(), thieu = rs.reduce((t, r) => t + $$('.cv-a', card(r.id)).filter((b) => problemOf(b)).length, 0), [d, sh] = gcur.split('|'), do1 = ng(d).gio.filter((g) => g.shift === sh), dos = do1.length;   // cả buổi, kể cả ca tự xong không nằm trong danh sách chờ
         btn.textContent = `Duyệt cả buổi (${rs.length} ca)`; btn.disabled = !rs.length || thieu > 0 || dos > 0;
-        note.textContent = dos ? `Còn ${dos} chỗ sai giờ — sửa giờ xong mới duyệt được.` : thieu ? `Còn ${thieu} người chưa đủ lý do.` : rs.length ? 'Mọi người đã có lý do, không còn giờ sai.' : '';
+        note.textContent = dos ? `Còn ${dos} chỗ sai giờ${noi(do1)} — sửa giờ xong mới duyệt cả buổi được.` : thieu ? `Còn ${thieu} người chưa đủ lý do.` : rs.length ? 'Mọi người đã có lý do, không còn giờ sai.' : '';
       }
       // Duyệt xong máy chủ xét lại phần tiền; ca bị mở lại vì tiền thì nói rõ (phần nghỉ vẫn đã duyệt).
       async function moLai(rs) {

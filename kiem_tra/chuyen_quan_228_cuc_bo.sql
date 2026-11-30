@@ -110,6 +110,12 @@ begin
   if msg is null and jsonb_array_length(j) = 2 and public.app__cv_state(s[2]) = 'da_duyet' and public.app__cv_state(s[3]) = 'da_duyet' then ok := ok || 'duyệt cả buổi xong'::text; else bad := bad || ('cả buổi: ' || coalesce(msg, j::text))::text; end if;
   msg := null; begin perform public.app_cv_approve_buoi(d, 'Tối', jsonb_build_array(jsonb_build_object('id', s[2], 'items', null))); exception when others then msg := sqlerrm; end;
   if msg like '%không thuộc buổi%' then ok := ok || 'ca khác buổi bị từ chối'::text; else bad := bad || 'ca khác buổi lọt'::text; end if;
+  -- ca tự xong (toàn chuyển quán) của buổi còn giờ sai → không duyệt cả buổi
+  update public.shift_report_staff set time_in = '12:47', time_out = '17:30' where report_id = t[3] and employee_id = e[4];
+  insert into public.shift_report_staff(report_id, employee_id, source, worked, time_in, time_out) values (t[2], e[24], 'lich', 0, null, null);
+  msg := null; begin perform public.app_cv_approve_buoi(d, 'Tối', jsonb_build_array(jsonb_build_object('id', t[2], 'items', jsonb_build_array(jsonb_build_object('absent_id', e[6], 'reason', 'ma_chay'), jsonb_build_object('absent_id', e[24], 'reason', 'ma_chay'))))); exception when others then msg := sqlerrm; end;
+  if msg like 'Chưa duyệt ca nào. Buổi này còn giờ sai%T2283%' then ok := ok || 'cơ sở khác cùng buổi còn giờ sai: chặn duyệt cả buổi'::text; else bad := bad || ('buổi còn giờ sai: ' || coalesce(msg, 'duyệt được'))::text; end if;
+  update public.shift_report_staff set time_in = '17:30', time_out = '23:00' where report_id = t[3] and employee_id = e[4];
   -- thông tin cả ngày
   j := public.app_cv_ngay(d);
   if exists (select 1 from jsonb_array_elements(j -> 'moved') z where (z ->> 'employee_id')::bigint = e[1] and z ->> 'dir' = 'ra' and z ->> 'other' = 'T2282') and j ? 'goi_y' and j ? 'ba_ca' and j ? 'lich_doi'

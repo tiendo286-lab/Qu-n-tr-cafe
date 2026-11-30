@@ -52,6 +52,11 @@ export default async ({ sleep, out }) => {
       ok([0, 2].every((b) => /Tự xong \(chuyển quán\)/i.test(txt($('h3', col(b))))) && await st(t0) === 'khong_can' && await st(t2) === 'khong_can', '3. ca toàn người chuyển quán ghi Tự xong, khỏi duyệt');
       ok(!col(0).querySelector('[data-redo]'), '3b. ca tự xong không có nút Sửa lại');
       ok(btn()?.disabled && /chưa đủ lý do/.test(txt($(`${P} #x2p-bn`))), '4. Duyệt cả buổi tắt khi còn người chưa có lý do');
+      { const x = DATA.shift_report_staff.find((z) => z.report_id === t2 && z.employee_id === E[3].id), g0 = [x.time_in, x.time_out]; x.time_in = '12:47'; x.time_out = '17:30'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối');
+        card(t1).querySelector('[data-rs="ma_chay"]').click(); await sleep(200); let m = null; try { await rpc('app_cv_approve_buoi', { p_date: day, p_shift: 'Tối', p_items: [{ id: t1, items: [{ absent_id: E[5].id, reason: 'ma_chay' }] }] }); } catch (y) { m = y.message; }
+        const bn = txt($(`${P} #x2p-bn`)); ok(btn().disabled && /sai giờ/.test(bn) && bn.includes(bc(2)) && /Buổi này còn giờ sai/.test(m || ''), `4b. ca TỰ XONG của buổi còn giờ sai → Duyệt cả buổi tắt, ghi rõ cơ sở, máy chủ cũng chặn (${bn} | ${m})`);
+        [x.time_in, x.time_out] = g0; if (DATA.cover_reviews[t1]) { delete DATA.cover_reviews[t1]; DATA.shift_covers = DATA.shift_covers.filter((z) => z.report_id !== t1); }
+        location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối'); }
       card(t1).querySelector('[data-rs="ma_chay"]').click(); await sleep(200);
       ok(btn() && !btn().disabled, '5. chọn lý do xong → Duyệt cả buổi bật'); tran('5b');
       window.__MOLAI = t1; const n0 = LOG('app_cv_approve_buoi').length; btn().click(); await sleep(2000);

@@ -183,11 +183,15 @@ select public.app__va_ham('public.app_cv_approve(bigint, jsonb, text)', 'trừ c
 -- 6) Duyệt cả buổi: mọi ca gửi lên trong MỘT giao dịch — một ca lỗi thì không ca nào được lưu
 create or replace function public.app_cv_approve_buoi(p_date text, p_shift text, p_items jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare x jsonb; r public.shift_reports; st text; kq jsonb := '[]';
+declare x jsonb; r public.shift_reports; st text; kq jsonb := '[]'; m text;
 begin
   perform public.app__need('doi_soat');
   if not public.app__cv_approve_can() then raise exception 'Chỉ Chủ / Quản lý tổng duyệt nghỉ / làm thay.'; end if;
   if jsonb_typeof(coalesce(p_items, 'null')) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'Buổi này không có ca nào chờ duyệt.'; end if;
+  -- cả buổi phải sạch giờ, kể cả ca tự xong (toàn người chuyển quán) không nằm trong danh sách gửi lên
+  select string_agg(coalesce(b.display_code, b.code) || ': ' || e.code || ' – ' || e.name || ' ' || public.app__gio_chu(g.loi), '. ' order by b.sort_order, e.code) into m
+    from public.app__gio_ngay(p_date, p_date) g join public.branches b on b.id = g.branch_id join public.employees e on e.id = g.employee_id where g.shift = p_shift and g.loi <> '[]'::jsonb;
+  if m is not null then raise exception 'Chưa duyệt ca nào. Buổi này còn giờ sai. %.', m; end if;
   for x in select z from jsonb_array_elements(p_items) z order by (z ->> 'id')::bigint loop
     select * into r from public.shift_reports where id = (x ->> 'id')::bigint;
     if r.id is null or r.work_date is distinct from p_date or r.shift is distinct from p_shift then raise exception 'Ca không thuộc buổi đang duyệt — tải lại trang.'; end if;

@@ -121,6 +121,7 @@ export function makeCv(T, me) {
     },
     app_cv_approve_buoi({ p_date, p_shift, p_items }) {   // tệp 228: một ca lỗi → không ca nào được lưu
       if (!isOwner) throw new Error('Chỉ Chủ / Quản lý tổng duyệt nghỉ / làm thay.');
+      { const x = gio(p_date).filter((g) => g.r.shift === p_shift && g.loi.length); if (x.length) throw new Error(`Chưa duyệt ca nào. Buổi này còn giờ sai. ${x.map((g) => `${bcode(g.r.branch_id)}: ${emp(g.e).name} ${g.text}`).join('. ')}`); }
       const s0 = JSON.stringify([T.shift_covers, T.cover_reviews]); const kq = [];
       for (const x of p_items) { const r = T.shift_reports.find((q) => q.id === x.id); try { if (r.work_date !== p_date || r.shift !== p_shift) throw new Error('Ca không thuộc buổi đang duyệt — tải lại trang.');
         write(x.id, x.items); if (['chua_phan_loai', 'lech'].includes(state(x.id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.'); chan(x.id);
