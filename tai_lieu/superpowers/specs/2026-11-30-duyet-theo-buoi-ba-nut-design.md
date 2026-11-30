@@ -1,6 +1,6 @@
 # Tab Duyệt theo buổi: Cần duyệt · Tổng quan · Lịch sử (30/11/2026)
 
-Trạng thái: CHỜ ANH TIẾN DUYỆT. Mẫu bấm thử đã duyệt từng phần: https://claude.ai/artifact/8ncUPsAewn8iJMtjrubZs4 (bản 11). Mẫu là chuẩn về bố cục; chỗ nào bản này nói khác thì theo bản này.
+Trạng thái: ANH TIẾN DUYỆT 30/11/2026 ("duyệt, 1 tab mới, 2 được"). Đổi nhỏ khi làm: số Theo người lấy từ `app_bang_cong` (không cần hàm mới); nhãn + định biên của ngày chung một hàm `app_cv_buoi`; người TRONG lịch không có nút Bỏ khỏi ca; Lý do sửa chỉ bắt buộc khi đổi nhân sự. Mẫu bấm thử đã duyệt từng phần: https://claude.ai/artifact/8ncUPsAewn8iJMtjrubZs4 (bản 11). Mẫu là chuẩn về bố cục; chỗ nào bản này nói khác thì theo bản này.
 
 ## Ý định
 Chủ và Quản lý tổng làm hết việc nghỉ / làm thay ở một tab: thấy ngay còn gì phải duyệt, xem được cả tháng, biết ai đã đụng vào ca sau khi chốt, tra lại đã duyệt gì, và biết ca nào thiếu / thừa người.
