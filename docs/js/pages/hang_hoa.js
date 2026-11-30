@@ -8,7 +8,7 @@
 import { catalog, vnToday } from '../data.js';
 import { rpc } from '../sb.js';
 import { dmy, vnd } from '../tien.js';
-import { $, $$, flash, html, showSaved } from '../ui.js';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js';
 import { render as rerender } from '../app.js';
 import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js';
 import { LOC_CSS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js';
@@ -346,14 +346,22 @@ async function detailPage(id, can) {
 }
 
 // ---------------------------------------------------------------- nhân viên: hàng đang tới cơ sở mình + kho còn nợ
+// bộ lọc giữ trong lúc mở web (vào màn nhận hàng rồi quay lại vẫn còn); đổi cơ sở, sang ngày mới hoặc tải lại trang thì về Tất cả để không sót hàng
+let SLOC = null;
 async function staffPage(params, can) {
   const G = await rpc('app_gh_inbox', { p_branch: null });
   const { brs, br, BR } = await branchesFor(params, G, can);
   const rows = (G.rows || []).filter((d) => d.branch_id === br && (d.state === 'dang_chuyen' || d.staff_edit));
   const owed = br ? (((await rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({}))).owed) || []) : [];
   const nWait = (id) => (G.rows || []).filter((d) => d.branch_id === id && d.state === 'dang_chuyen').length;
-  const days = [...new Set(rows.map((d) => (d.state === 'dang_chuyen' ? d.work_date : dayOf(d))))].sort().reverse();
-  const card = (d) => html`<div class="card hh-card"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${d.state === 'dang_chuyen' ? 'warn' : 'ok'}">${d.state === 'dang_chuyen' ? 'Đang chuyển tới' : 'Đã báo nhận — còn sửa được hôm nay'}</span></div>
+  const dOf = (d) => (d.state === 'dang_chuyen' ? d.work_date : dayOf(d)) || '';
+  const days = [...new Set(rows.map(dOf))].sort().reverse();
+  const nCho = rows.filter((d) => d.state === 'dang_chuyen').length;
+  const key = `${br}|${vnToday()}`;
+  if (!SLOC || SLOC.key !== key) SLOC = { key, tt: '', hd: '', ngay: '', tim: '' };
+  const F = SLOC; if (F.ngay && !days.includes(F.ngay)) F.ngay = '';
+  const find = (d) => norm([d.doc_no || 'Chưa có hoá đơn', ...(d.lines || []).map((l) => `${l.name} ${l.code || ''}`)].join(' '));
+  const card = (d) => html`<div class="card hh-card" data-tt="${d.state === 'dang_chuyen' ? 'cho' : 'nhan'}" data-hd="${khd(d) ? 'khong' : 'co'}" data-ngay="${dOf(d)}" data-tim="${find(d)}"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || 'Chưa có hoá đơn'}</b><span class="pill ${d.state === 'dang_chuyen' ? 'warn' : 'ok'}">${d.state === 'dang_chuyen' ? 'Đang chuyển tới' : 'Đã báo nhận — còn sửa được hôm nay'}</span></div>
       <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}</div>${stepBar(d)}
       ${G.can_recv ? html`<a class="btn ${d.state === 'dang_chuyen' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${d.state === 'dang_chuyen' ? 'NHẬN HÀNG ›' : 'XEM / SỬA ›'}</a>` : ''}</div>`;
   return {
@@ -364,8 +372,36 @@ async function staffPage(params, can) {
       ${owed.length ? html`<section class="card stack hh-owed" style="gap:6px" id="hh-owed"><b>Kho còn nợ ${owed.length} món của ${BR.code}</b>
         ${owed.slice(0, 6).map((o) => html`<div class="st-meta">• ${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''}${o.doc_no ? ` — từ phiếu ${o.doc_no}` : ''}</div>`)}
         <div class="st-meta">Nếu đếm thấy dư món nào ở trên thì có thể là hàng bù.</div><a class="btn sm" href="${qs(GB, { cn: br })}">Nhận hàng giao bù ›</a></section>` : ''}
-      <div class="hh-list" id="hh-list">${days.length ? days.map((day) => html`<div class="hh-day">Ngày ${dmy(day)}</div>${rows.filter((d) => (d.state === 'dang_chuyen' ? d.work_date : dayOf(d)) === day).map(card)}`)
+      ${rows.length ? html`<section class="card stack hh-loc" id="hh-loc" aria-label="Bộ lọc">
+        <nav class="hh-chips" aria-label="Tình trạng">${[['', 'Tất cả', rows.length], ['cho', 'Chờ nhận', nCho], ['nhan', 'Đã nhận', rows.length - nCho]].map(([v, t, n]) => html`<button type="button" data-tt="${v}">${t} (${n})</button>`)}</nav>
+        <div class="hh-loc-2"><select class="input" id="hh-loc-hd" aria-label="Hoá đơn"><option value="">Mọi hoá đơn</option><option value="co">Có hoá đơn</option><option value="khong">Không hoá đơn</option></select>
+          <select class="input" id="hh-loc-ngay" aria-label="Ngày"><option value="">Mọi ngày</option>${days.map((x) => html`<option value="${x}">${dmy(x)}</option>`)}</select></div>
+        <input class="input" id="hh-loc-tim" type="search" autocomplete="off" placeholder="Tìm số phiếu hoặc tên món" aria-label="Tìm số phiếu hoặc tên món">
+        <div class="hh-h" id="hh-loc-on" hidden><span class="st-meta" id="hh-loc-n"></span><button type="button" class="btn sm secondary" id="hh-loc-xoa">Bỏ lọc</button></div></section>` : ''}
+      <div class="card st-meta" id="hh-loc-0" hidden>Không có lần nhận nào khớp bộ lọc.</div>
+      <div class="hh-list" id="hh-list">${days.length ? days.map((day) => html`<div class="hh-day" data-day="${day}">Ngày ${dmy(day)}</div>${rows.filter((d) => dOf(d) === day).map(card)}`)
         : html`<div class="card st-meta">Không có hàng kho tổng nào đang chuyển tới ${BR.code || ''}.</div>`}</div></div>`,
+    mount() {
+      const box = $('#hh-loc'); if (!box) return;
+      const hd = $('#hh-loc-hd'); const ngay = $('#hh-loc-ngay'); const tim = $('#hh-loc-tim');
+      const paint = () => {
+        const k = norm(F.tim).trim(); let n = 0; const on = new Set();
+        $$('#hh-list .hh-card').forEach((c) => { const x = c.dataset;
+          const ok = (!F.tt || x.tt === F.tt) && (!F.hd || x.hd === F.hd) && (!F.ngay || x.ngay === F.ngay) && (!k || x.tim.includes(k));
+          c.hidden = !ok; if (ok) { n += 1; on.add(x.ngay); } });
+        $$('#hh-list .hh-day').forEach((x) => { x.hidden = !on.has(x.dataset.day); });
+        $$('#hh-loc [data-tt]').forEach((b) => { b.classList.toggle('on', b.dataset.tt === F.tt); b.setAttribute('aria-pressed', String(b.dataset.tt === F.tt)); });
+        hd.value = F.hd; ngay.value = F.ngay; if (tim.value !== F.tim) tim.value = F.tim;
+        $('#hh-loc-on').hidden = !(F.tt || F.hd || F.ngay || k); $('#hh-loc-n').textContent = `Đang lọc: hiện ${n} / ${rows.length} lần nhận`;
+        $('#hh-loc-0').hidden = n > 0;
+      };
+      $$('#hh-loc [data-tt]').forEach((b) => b.addEventListener('click', () => { F.tt = b.dataset.tt; paint(); }));
+      hd.addEventListener('change', () => { F.hd = hd.value; paint(); });
+      ngay.addEventListener('change', () => { F.ngay = ngay.value; paint(); });
+      tim.addEventListener('input', () => { F.tim = tim.value; paint(); });
+      $('#hh-loc-xoa').addEventListener('click', () => { Object.assign(F, { tt: '', hd: '', ngay: '', tim: '' }); paint(); });
+      paint();
+    },
   };
 }
 
@@ -374,8 +410,12 @@ export const HH_CSS = html`<style>
   .hh-wrap { max-width: 860px; display: flex; flex-direction: column; gap: 12px; }
   .hh-tabs { margin-bottom: 2px; }
   .hh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .hh-chips a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-weight: 600; font-size: 14px; text-decoration: none; }
-  .hh-chips a.on { background: var(--sage-bg); color: var(--forest); border-color: var(--forest); }
+  .hh-chips a, .hh-chips button { font-family: inherit; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .hh-chips a.on, .hh-chips button.on { background: var(--sage-bg); color: var(--forest); border-color: var(--forest); }
+  .hh-loc { gap: 8px; padding: 10px 12px; }
+  .hh-loc-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hh-loc-2 .input, .hh-loc > .input { width: 100%; min-width: 0; }
+  .hh-wrap [hidden] { display: none !important; }
   .hh-list { display: flex; flex-direction: column; gap: 10px; }
   .hh-day { font-size: 14px; font-weight: 700; color: var(--forest); background: var(--sage-bg); padding: 6px 12px; border-radius: 8px; }
   .hh-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; padding: 14px 16px; }

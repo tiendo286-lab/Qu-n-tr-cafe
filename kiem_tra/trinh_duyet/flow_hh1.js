@@ -87,6 +87,34 @@ export default async ({ sleep, out }) => {
       check(/Kho còn nợ 1 món/i.test(txt($('#hh-owed'))) && /Cam thử/i.test(txt($('#hh-owed'))), 'Nhân viên thấy Kho còn nợ (Cam thử)');
       check(!/Đơn giá|Tổng hoá đơn|≈/.test(pg) && !$('.hh-tabs'), 'Nhân viên không thấy giá, không có thẻ Tổng báo cáo');
       check(noOverflow(), 'Trang nhân viên không tràn ngang');
+      // bộ lọc của trang nhân viên (anh Tiến 30/11): tình trạng · hoá đơn · ngày · tìm — dựng thêm 1 chuyến của hôm qua + 1 lần nhận không hoá đơn
+      const dm = (x) => x.split('-').reverse().join('/');
+      const y = new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10);
+      Object.assign(me.perms, { ke_toan: true, doi_soat: true });
+      await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXH3', ship_at: y + ' 08:00', total: 50000, lines: [{ code: 'H5', name: 'Sữa đặc thử', unit: 'Hộp', qty: 2, price: 25000, amount: 50000 }] } });
+      for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
+      await rpc('app_gh_receipt_save', { p_id: null, p_branch: 1, p_lines: [{ code: 'H6', name: 'Chanh thử', unit: 'Kg', qty: 3 }], p_note: null });
+      const cards = () => all('#hh-list .hh-card').filter((c) => c.offsetParent !== null).map((c) => /PXH2/.test(txt(c)) ? '2' : /PXH3/.test(txt(c)) ? '3' : /Chưa có hoá đơn/.test(txt(c)) ? 'K' : '').filter(Boolean).sort().join('');
+      const dayHeads = () => all('#hh-list .hh-day').filter((c) => c.offsetParent !== null).map(txt).join('|');
+      const pickS = async (k, v) => { const e = $(k); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); };
+      const tinh = async (v) => { $(`#hh-loc [data-tt="${v}"]`).click(); await sleep(300); };
+      await go('#/hang-hoa?cn=1', '#hh-loc');
+      check(cards() === '23K', `Chưa lọc: đủ 3 lần nhận (${cards()})`);
+      check(/Tất cả \(3\)/i.test(txt($('#hh-loc'))) && /Chờ nhận \(2\)/i.test(txt($('#hh-loc'))) && /Đã nhận \(1\)/i.test(txt($('#hh-loc'))), `Nút lọc có số đếm (${txt($('#hh-loc')).slice(0, 80)})`);
+      await tinh('cho'); check(cards() === '23', `Lọc Chờ nhận (${cards()})`);
+      await tinh('nhan'); check(cards() === 'K', `Lọc Đã nhận (${cards()})`);
+      await tinh(''); await pickS('#hh-loc-hd', 'co'); check(cards() === '23', `Lọc Có hoá đơn (${cards()})`);
+      await pickS('#hh-loc-hd', 'khong'); check(cards() === 'K', `Lọc Không hoá đơn (${cards()})`);
+      await pickS('#hh-loc-hd', ''); await pickS('#hh-loc-ngay', y); check(cards() === '3' && dayHeads().includes(dm(y)) && !dayHeads().includes(dm(day)), `Lọc ngày hôm qua: chỉ PXH3, ẩn tiêu đề ngày khác (${cards()} · ${dayHeads()})`);
+      await pickS('#hh-loc-ngay', ''); const tim = $('#hh-loc-tim'); tim.value = 'sua dac'; tim.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
+      check(cards() === '3', `Tìm tên món không dấu "sua dac" (${cards()})`);
+      tim.value = 'pxh2'; tim.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300); check(cards() === '2', `Tìm số phiếu "pxh2" (${cards()})`);
+      tim.value = 'khongco'; tim.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
+      check(cards() === '' && /Không có lần nhận nào khớp bộ lọc/.test(txt($('#hh-loc-0'))) && !!$('#hh-owed'), 'Không khớp → có dòng báo, khung Kho còn nợ vẫn hiện');
+      $('#hh-loc-xoa').click(); await sleep(300); check(cards() === '23K' && tim.value === '', `Bỏ lọc → về đủ (${cards()})`);
+      // quay lại từ màn nhận hàng → bộ lọc giữ nguyên
+      await tinh('cho'); await go('#/hang-hoa?cn=1', '#hh-loc'); check(cards() === '23' && $('#hh-loc [data-tt="cho"]').classList.contains('on'), `Mở lại trang cùng cơ sở: giữ lọc Chờ nhận (${cards()})`);
+      check(noOverflow(), 'Bộ lọc nhân viên không tràn ngang');
     }
   } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
   out.push({ route: 'hh1', title: seen.join(' · '), errs: fails });
