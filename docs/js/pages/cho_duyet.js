@@ -7,8 +7,8 @@ import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { fmt } from '../tien.js';
 import { $, $$, dialog, html, raw, str } from '../ui.js';
-import { afterAction, firstN, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.11.30.7';
-import { mountX2Board } from './duyet_x2.js?v=2026.11.30.7';
+import { afterAction, firstN, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.11.30.9';
+import { mountX2Board } from './duyet_x2.js?v=2026.11.30.9';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
 const HREF = '/quan-ly/cho-duyet';
@@ -72,7 +72,7 @@ export async function render() {
       <div class="page-head"><div><h1>${title}</h1><div class="sub">Mọi việc đang chờ duyệt, gom về một chỗ. <strong id="cd-total">${total(D)}</strong> việc đang chờ.</div></div></div>
       ${tiles()}
       <div class="alert" id="cd-msg" role="status" hidden></div>
-      ${nghi()?.count ? html`<section class="cd-grp" id="cd-g-nghi" data-grp="nghi"><div class="cd-gh"><h2>Nghỉ & làm thay</h2><span class="pill warn" id="cd-nghi-n">${nghi().count} chờ</span></div>
+      ${nghi() ? html`<section class="cd-grp" id="cd-g-nghi" data-grp="nghi"><div class="cd-gh"><h2>Nghỉ & làm thay</h2><span class="pill warn" id="cd-nghi-n">${nghi().count} chờ</span></div>
         <div id="cd-x2"><div class="st-meta">Đang tải bảng theo ca…</div></div></section>` : ''}
       ${rest()}${foot()}</div>`,
     async mount(root) {

@@ -1,4 +1,4 @@
--- 223: Chủ / Quản lý tổng sửa nhân sự + phân loại, duyệt nghỉ & làm thay của ca ĐÃ hoàn thành đối soát, ca vẫn Hoàn thành
+-- 226 (chạy thật 30/11 08:10 dưới tên 223, đổi số vì phiên Hàng hoá đã lấy 223–225; dấu vá trong hàm vẫn ghi "tệp 223"): Chủ / Quản lý tổng sửa nhân sự + phân loại, duyệt nghỉ & làm thay của ca ĐÃ hoàn thành đối soát, ca vẫn Hoàn thành
 --      (anh Tiến 30/11/2026: "quản lý tổng và chủ sửa được nhân viên ở tab này, toàn bộ nhân viên kể cả là đã đối soát";
 --       chọn "Sửa thẳng, ca vẫn Hoàn thành" và "Cho phân loại + duyệt luôn trong bảng"). Đã báo anh trước khi sửa (vùng khoá đối soát).
 -- Nhân sự: web dùng đường Sửa thẳng sẵn có (app_ca_recon_direct, mục 'nhan_su') — tệp này KHÔNG đổi hàm đó.
@@ -56,4 +56,6 @@ language sql stable security definer set search_path to 'public' as $$
 $$;
 revoke all on function public.app__duyet_counts(boolean) from public, anon, authenticated;
 
-insert into public.app_migrations(file) values ('223_x2_ca_da_doi_soat.sql') on conflict (file) do nothing;
+update public.app_migrations set file = '226_x2_ca_da_doi_soat.sql' where file = '223_x2_ca_da_doi_soat.sql'
+  and not exists (select 1 from public.app_migrations where file = '226_x2_ca_da_doi_soat.sql');
+insert into public.app_migrations(file) values ('226_x2_ca_da_doi_soat.sql') on conflict (file) do nothing;
