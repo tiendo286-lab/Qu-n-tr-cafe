@@ -35,7 +35,7 @@ const STYLE = raw(`<style>
 #cd-x2{min-width:0;overflow-x:auto}
 </style>`);
 
-export async function render({ params } = {}) {
+export async function render() {
   const role = state.me?.role;
   if (!['chu', 'ql_tong'].includes(role)) return { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
   const title = 'Yêu cầu duyệt';
@@ -143,7 +143,7 @@ export async function render({ params } = {}) {
 
       const host = $('#cd-x2', page);
       if (host) {
-        try { await mountX2Board(host, { tab: 'duyet', all: true, ca: params?.ca || '', onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
+        try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], Math.max(0, cur - left)); redraw(); } }); }
         catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/nghi-lam-thay?tab=duyet">Mở trang Nghỉ & làm thay</a></div>`); }
       }
       badge();

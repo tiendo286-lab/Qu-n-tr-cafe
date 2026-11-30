@@ -88,7 +88,7 @@ export async function mountCover(box, R, ctx = {}) {
         ${C.self_reconciled ? 'Ca do quản lý tự chốt đã hoàn thành; việc nghỉ / làm thay vẫn theo dõi riêng trong Công việc.' : 'Chủ / Quản lý tổng duyệt thì phiếu mới hoàn thành đối soát.'} Người nghỉ và người làm thay được báo và được khiếu nại.
         Sửa danh sách ở mục "Nhân viên thực tế làm trong ca" trước rồi mới phân loại.</div>
       ${C.set_at ? html`<div class="st-meta">Phân loại: ${C.set_by || ''} ${dt(C.set_at)}${C.ok_at ? html` · <strong>Duyệt: ${C.ok_by || ''} ${dt(C.ok_at)}</strong>${C.ok_note ? ' · ' + C.ok_note : ''}` : ''}</div>` : ''}
-      ${multiHelp ? html`<div class="st-meta">Có người nghỉ được nhiều người làm thay — sửa ở <a href="#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${R.work_date || ''}|${R.shift || ''}`)}">bảng theo ca</a>.</div>` : ''}
+      ${multiHelp ? html`<div class="st-meta">Có người nghỉ được nhiều người làm thay — sửa ở <a href="#/quan-ly/duyet-buoi?ca=${encodeURIComponent(`${R.work_date || ''}|${R.shift || ''}`)}">Duyệt theo buổi</a>.</div>` : ''}
       ${canEdit ? editor() : valid ? readOnly() : html`<div class="alert warn">Chờ Quản lý tổng phân loại ${absents.length} người nghỉ, ${helpers.length} người hỗ trợ.</div>`}`);
     if (canEdit) bind();
   };

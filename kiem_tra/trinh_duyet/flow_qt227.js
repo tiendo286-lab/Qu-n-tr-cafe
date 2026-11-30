@@ -42,21 +42,21 @@ export default async ({ sleep, out }) => {
       location.hash = `#/quan-ly/nghi-lam-thay?tab=cho&ca=${encodeURIComponent(`${day}|Tối`)}`; await wait('.x2p-board', 150); await sleep(600);
       ok(!$('#x2p-buoi') && !$('[data-st]'), 'q2. quản lý cơ sở: bảng chỉ xem, không có Duyệt cả buổi');
     } else {
-      const P = '#cd-x2'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait(`${P} .x2p-board`, 250); await sleep(600);
+      const P = '#db-x2'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600);
       const pick = async (sh) => { const s = $(`${P} #x2p-g`); s.value = `${day}|${sh}`; s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(1000); };
       const col = (b) => $(`${P} .x2p-col[data-col="${B[b].id}"]`), card = (x) => $(`${P} .x2p-ca[data-id="${x}"]`), btn = () => $(`${P} #x2p-buoi`);
-      ok($$('.hub-tabs a').some((a) => /Giờ cần sửa/i.test(txt(a))), '0. mục Yêu cầu duyệt có thẻ Giờ cần sửa');
+      ok(['Giờ cần sửa', 'Duyệt theo buổi', 'Nghỉ & làm thay'].every((n) => $$('.hub-tabs a').some((a) => txt(a).toLowerCase().includes(n.toLowerCase()))), '0. có tab riêng Duyệt theo buổi + Giờ cần sửa, tab cũ vẫn còn');
       await pick('Tối');
       ok($$(`${P} .x2p-board .cv-a`).length === 1 && card(t1)?.querySelector('.cv-a').dataset.absent === String(E[5].id) && !$(`${P} .cv-e:not([hidden])`), `1. vòng ba cơ sở + đổi thẳng: chỉ còn 1 người phải xử lý (${$$(`${P} .x2p-board .cv-a`).length})`);
       ok($$(`${P} .x2p-pp.c-mv[data-mv]`).length === 10 && /chuyển quán → sang/.test(txt(col(0))) && /chuyển quán ← từ/.test(txt(col(2))), `2. 10 dòng ghi rõ chuyển quán (${$$(`${P} .x2p-pp.c-mv[data-mv]`).length})`);
       ok([0, 2].every((b) => /Tự xong \(chuyển quán\)/i.test(txt($('h3', col(b))))) && await st(t0) === 'khong_can' && await st(t2) === 'khong_can', '3. ca toàn người chuyển quán ghi Tự xong, khỏi duyệt');
       ok(!col(0).querySelector('[data-redo]'), '3b. ca tự xong không có nút Sửa lại');
       ok(btn()?.disabled && /chưa đủ lý do/.test(txt($(`${P} #x2p-bn`))), '4. Duyệt cả buổi tắt khi còn người chưa có lý do');
-      { const x = DATA.shift_report_staff.find((z) => z.report_id === t2 && z.employee_id === E[3].id), g0 = [x.time_in, x.time_out]; x.time_in = '12:47'; x.time_out = '17:30'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối');
+      { const x = DATA.shift_report_staff.find((z) => z.report_id === t2 && z.employee_id === E[3].id), g0 = [x.time_in, x.time_out]; x.time_in = '12:47'; x.time_out = '17:30'; location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối');
         card(t1).querySelector('[data-rs="ma_chay"]').click(); await sleep(200); let m = null; try { await rpc('app_cv_approve_buoi', { p_date: day, p_shift: 'Tối', p_items: [{ id: t1, items: [{ absent_id: E[5].id, reason: 'ma_chay' }] }] }); } catch (y) { m = y.message; }
         const bn = txt($(`${P} #x2p-bn`)); ok(btn().disabled && /sai giờ/.test(bn) && bn.includes(bc(2)) && /Buổi này còn giờ sai/.test(m || ''), `4b. ca TỰ XONG của buổi còn giờ sai → Duyệt cả buổi tắt, ghi rõ cơ sở, máy chủ cũng chặn (${bn} | ${m})`);
         [x.time_in, x.time_out] = g0; if (DATA.cover_reviews[t1]) { delete DATA.cover_reviews[t1]; DATA.shift_covers = DATA.shift_covers.filter((z) => z.report_id !== t1); }
-        location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối'); }
+        location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Tối'); }
       card(t1).querySelector('[data-rs="ma_chay"]').click(); await sleep(200);
       ok(btn() && !btn().disabled, '5. chọn lý do xong → Duyệt cả buổi bật'); tran('5b');
       window.__MOLAI = t1; const n0 = LOG('app_cv_approve_buoi').length; btn().click(); await sleep(2000);
@@ -91,6 +91,9 @@ export default async ({ sleep, out }) => {
       let m = null; try { await rpc('app_cv_approve', { p_id: s1, p_items: [{ absent_id: E[12].id, reason: 'tu_tim', helper_id: E[11].id }], p_note: '' }); } catch (x) { m = x.message; }
       ok(/giờ sai/.test(m || ''), '17. gọi thẳng máy chủ cũng bị chặn');
 
+      // tab cũ vẫn mở được; ca có hai người thay không cho sửa ở tab cũ (lưu ở đó sẽ mất người thứ hai)
+      location.hash = `#/quan-ly/nghi-lam-thay?tab=duyet`; await wait('#x2p-list', 100); await sleep(800);
+      ok(!$('#x2p-buoi') && $('#x2p-list'), '17b. tab cũ Nghỉ & làm thay vẫn mở được, không có nút mới');
       location.hash = '#/quan-ly/gio-can-sua'; await wait('#gs-page', 100); await sleep(400);
       const row = (g, i) => $(`#${g} .gs-row[data-emp="${E[i].id}"]`);
       ok(row('gs-can', 11) && $$('[data-fix]', row('gs-can', 11)).length === 2 && !row('gs-can', 16) && !row('gs-xong', 16), '18. Giờ cần sửa: người trùng giờ có 2 nút Sửa; FULL TIME không bị liệt kê');
@@ -104,7 +107,7 @@ export default async ({ sleep, out }) => {
       f = await dlg('gs-can', 11, s0); f.kieu.value = '0'; f.kieu.dispatchEvent(new Event('change', { bubbles: true })); f.reason.value = 'chuyển quán'; f.querySelector('[type=submit]').click(); await sleep(1800);
       ok(!row('gs-can', 11), '23. "Không làm ca này" ở một cơ sở → hết trùng');
       $(`#gs-cu [data-cq]`)?.click(); await sleep(1500); ok($$('#gs-cu [data-cover]').length === 0 && !DATA.shift_covers.some((x) => x.id === 97001), '24. Đổi thành chuyển quán: dòng rời danh sách');
-      location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/cho-duyet'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Sáng');
+      location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi'; await wait(`${P} .x2p-board`, 250); await sleep(600); await pick('Sáng');
       ok(!$(`${P} .x2p-do`) && $(`${P} .x2p-pp[data-emp="${E[11].id}"][data-mv="ra"]`) && !card(s1).querySelector('[data-one]').disabled, '25. sửa giờ xong: hết nhãn đỏ, người đó thành chuyển quán, nút Duyệt bật');
       // người chuyển quán chọn làm người thay: ô x2 khoá
       { const b = card(s1).querySelector('.cv-a'), s = b.querySelector('.cv-helper'); s.value = String(E[11].id); s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); ok(s.value === String(E[11].id) && b.querySelector('.cv-x').disabled, '26. người chuyển quán làm người thay: ô x2 khoá'); }
