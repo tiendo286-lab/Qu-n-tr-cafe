@@ -46,6 +46,8 @@ export const ACTION = {
   thu_chi_thanh_no: 'Thu chi: đổi khoản chi thành nợ', thu_chi_bo_thanh_no: 'Thu chi: bỏ đổi khoản chi thành nợ', thu_chi_doi_cho_vay: 'Thu chi: đổi khoản thành cho vay', chi_luong_gan: 'Gán khoản chi lương cho nhân viên', loai_thu_chi: 'Loại thu chi: thêm / sửa', nhom_thu_chi_loai: 'Nhóm thu chi: xếp vào loại',
   xoa_phieu_mo_nham: 'Chốt ca: xoá phiếu mở nhầm',
   chot_thang: 'Chốt tháng thu chi', mo_lai_thang: 'Mở lại tháng thu chi', chot_thang_khoan: 'Ghi khoản thu chi ngoài ca', chot_thang_xoa_khoan: 'Xóa khoản thu chi ngoài ca', giao_co_so_chot_thang: 'Giao người chốt tháng theo cơ sở',
+  khach_no_tru_luong: 'Khách không trả nợ: trừ lương', khach_no_tru_luong_huy: 'Khách không trả nợ: huỷ trừ lương', ca_thieu_phieu: 'Chốt tháng: ghi ca không có phiếu',
+  kho_quy_so_dau: 'Quỹ kho: số dư đầu', kho_quy_ghi: 'Quỹ kho: ghi mượn / chi / trả', kho_quy_tra: 'Quỹ kho: Chủ ghi trả kho', kho_quy_nhan: 'Quỹ kho: kế toán đã nhận', kho_quy_bu_tru: 'Quỹ kho: bù trừ', kho_quy_huy: 'Quỹ kho: huỷ giao dịch', kho_quy_ca_muon: 'Quỹ kho: két ca trả hộ kho',
   khach_no_them: 'Khách nợ: thêm khoản', khach_no_sua: 'Khách nợ: sửa khoản', khach_no_xoa: 'Khách nợ: xóa khoản', khach_no_thu: 'Khách nợ: thu nợ', khach_no_bo_thu: 'Khách nợ: bỏ lần thu', khach_no_gia_dinh: 'Khách nợ: bật / tắt dấu gia đình',
   nguoi_vay: 'Cho vay: thêm / sửa người vay', cho_vay: 'Cho vay: thêm khoản', cho_vay_sua: 'Cho vay: sửa khoản', cho_vay_xoa: 'Cho vay: xóa khoản', tra_no_vay: 'Cho vay: ghi lần trả', tra_no_vay_sua: 'Cho vay: sửa lần trả', tra_no_vay_xoa: 'Cho vay: xóa lần trả', tra_ho_kho_tong: 'Trả hộ kho tổng',
   // — Sổ quỹ —

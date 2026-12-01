@@ -2,6 +2,7 @@
 // Quyền thật sự được kiểm tra trong cơ sở dữ liệu (RLS + hàm kiểm tra quyền).
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { ds2Name } from './ds2.js';
+import { hoiTrung } from './hoi_trung.js';
 
 export const SUPABASE_URL = 'https://krndtaskjhjpnqauoqiw.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_PCwfHHqV2_5AmzU72B1Gdw_pb2BXBkf';
@@ -40,10 +41,11 @@ export function viError(err) {
 // Lỗi đã dịch, kèm mã + trạng thái để nơi gọi biết là lỗi mạng / máy chủ hay hết phiên
 function loi(error, status) {
   const e = new Error(viError({ message: error.message, code: error.code, status: error.status || status }));
-  e.vi = true; e.code = error.code; e.status = Number(error.status || status) || 0; return e;
+  e.vi = true; e.code = error.code; e.hint = error.hint; e.status = Number(error.status || status) || 0; return e;
 }
 // Trang đối soát ca mới (#/ca/doi-soat-moi): hàm sửa tiền đổi sang bản luật mới app_ds2_* (máy chủ tệp 173) — xem ds2.js
-export async function rpc(name, args = {}) {
+export const rpc = (name, args = {}) => hoiTrung((a) => rpc1(name, a), args);
+async function rpc1(name, args) {
   const { data, error, status } = await sb.rpc(ds2Name(name, location.hash), args);
   if (error) throw loi(error, status);
   return data;

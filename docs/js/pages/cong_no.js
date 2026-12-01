@@ -9,6 +9,8 @@ import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from '../tien.js';
 import { $, $$, dialog, flash, html, str } from '../ui.js';
 import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js';
 import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from '../ca_chung.js';
+import { khoaNut } from '../hoi_trung.js';
+import { khoaMinh } from '../khoa_minh.js';
 
 export const perm = 'doi_soat';
 const LS_BR = 'tcBranch';
@@ -49,11 +51,15 @@ export async function render(ctx) {
   const late = (r) => r.grp === 'khach' && !r.closed && days(r.date, today) > LATE;
   const fromTxt = (r) => (r.report_id ? `ca ${r.shift || ''}` : r.mv_report ? `từ thu chi ca ${r.mv_ca || ''}` : r.gap_report ? `ghi ở đối soát ca ${r.gap_ca || ''}` : 'QL ghi');
   const paidTxt = (r) => `${dmy(r.paid_date).slice(0, 5)}${r.paid_report ? ` ca ${r.paid_shift || ''}` : ' · quản lý thu'} · ${({ tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' })[r.paid_kind] || PAY[r.paid_kind] || ''}`;
+  // tệp 242: khách không trả → trừ lương người làm ca
+  const tlTxt = (r) => html`<span class="cn-tl"><b>Khách không trả — đã trừ lương</b>${(r.tl || []).length ? `: ${r.tl.map((t) => `${t.name} ${fmt(t.amount)}`).join(', ')}` : ''}. Khách trả thì đưa nhân viên, không cho vào két.</span>`;
+  const tlHuy = (r) => (r.paid_kind === 'tru_luong' && ed && !(r.tl || []).some((t) => khoaMinh(t.employee_id)) ? html` <button type="button" class="btn sm secondary cn-tlhuy" data-id="${r.id}">Huỷ trừ lương</button>` : '');
+  const moBtn = (r) => html`${!r.closed && ed && r.grp === 'khach' && r.can_tl ? html` <button type="button" class="btn sm secondary cn-tlb" data-id="${r.id}">Khách không trả → Trừ lương</button>` : ''}${!r.closed && ed && r.can_fix ? html` <button type="button" class="btn sm secondary cn-fix" data-id="${r.id}">Sửa số / Xoá</button>` : ''}`;
   const line = (r, full = false) => html`<div class="cn-l ${r.closed ? 'done' : ''}">
       <div class="cn-l1"><span>${r.grp === 'khach' ? html`<b class="cn-who">${dispName(r)}</b> · ` : ''}Nợ <b>${dmy(r.date).slice(0, 5)}</b> · ${fromTxt(r)} · ${noKind(r.kind)}${r.split && !r.closed ? ' (phần còn lại)' : ''}</span><b class="cn-amt">${fmt(r.amount)}</b></div>
-      <div class="cn-l2">→ ${r.closed ? html`<span class="cn-ok">Trả <b>${paidTxt(r)}</b> ✓</span>` : html`<span class="${late(r) ? 'cn-late' : ''}">chưa trả · ${days(r.date, today) ? `${days(r.date, today)} ngày` : 'hôm nay'}${late(r) ? ' ⚠' : ''}</span>`}
+      <div class="cn-l2">→ ${r.closed ? r.paid_kind === 'tru_luong' ? tlTxt(r) : html`<span class="cn-ok">Trả <b>${paidTxt(r)}</b> ✓</span>` : html`<span class="${late(r) ? 'cn-late' : ''}">chưa trả · ${days(r.date, today) ? `${days(r.date, today)} ngày` : 'hôm nay'}${late(r) ? ' ⚠' : ''}</span>`}
         ${full && r.note ? html`<span class="st-meta"> · ${r.note}</span>` : ''}${full && r.closed && r.paid_note && !['Đã thu', 'Quản lý thu'].includes(r.paid_note) ? html`<span class="st-meta"> · ${r.paid_note}</span>` : ''}
-        ${full && r.closed && r.can_unthu && ed ? html` <button type="button" class="btn sm secondary cn-unthu" data-id="${r.id}">Bỏ đã thu</button>` : ''}${full && !r.closed && ed && r.grp === 'khach' ? html` <button type="button" class="btn sm cn-thu1" data-id="${r.id}">Đã thu</button> <button type="button" class="btn sm secondary cn-edit1" data-id="${r.id}">Sửa / đổi nhóm</button>` : ''}</div></div>`;
+        ${full && r.closed && r.can_unthu && ed ? html` <button type="button" class="btn sm secondary cn-unthu" data-id="${r.id}">Bỏ đã thu</button>` : ''}${full && !r.closed && ed && r.grp === 'khach' ? html` <button type="button" class="btn sm cn-thu1" data-id="${r.id}">Đã thu</button> <button type="button" class="btn sm secondary cn-edit1" data-id="${r.id}">Sửa / đổi nhóm</button>` : ''}${full ? html`${moBtn(r)}${tlHuy(r)}` : ''}</div></div>`;
 
   // ---------- trang chi tiết 1 người
   if (params.p) {
@@ -98,13 +104,13 @@ export async function render(ctx) {
   const khRow = (r) => { const n = days(r.date, today);
     return html`<div class="cn-r" data-s="${nameOf(r).toLowerCase()}">
       <div class="who"><b>${nameOf(r)}</b><small>Nợ ${dmy(r.date).slice(0, 5)} · ${fromTxt(r)} · ${noKind(r.kind)}${r.split ? ' (phần còn lại)' : ''} · <span class="${late(r) ? 'cn-late' : ''}">${n ? `${n} ngày` : 'hôm nay'}${late(r) ? ' ⚠' : ''}</span></small></div>
-      <b class="cn-amt">${fmt(r.amount)}</b>${ed ? html`<button type="button" class="btn sm cn-thu1" data-id="${r.id}">Đã thu</button>` : ''}</div>`; };
+      <b class="cn-amt">${fmt(r.amount)}</b>${ed ? html`<button type="button" class="btn sm cn-thu1" data-id="${r.id}">Đã thu</button>` : ''}${ed && (r.can_tl || r.can_fix) ? html`<div class="cn-more">${moBtn(r)}</div>` : ''}</div>`; };
   const pRow = (p) => html`<div class="cn-p" data-s="${(p.name + ' ' + (p.phone || '')).toLowerCase()}"><a class="cn-ph cn-r" href="${q({ p: p.key })}">
       <span class="who"><b>${p.name}</b>${p.phone ? html` <span class="st-meta">${p.phone}</span>` : ''}<small>${p.open.length} khoản · ${p.oldest ? `lâu nhất ${p.oldest} ngày` : 'ghi hôm nay'}</small></span>
       <b class="cn-amt">${fmt(p.owe)}</b><span class="go">›</span></a></div>`;
   const paidRow = (r) => html`<div class="cn-r paid" data-s="${(nameOf(r) + ' ' + (r.phone || '')).toLowerCase()}">
-      <div class="who"><span>${nameOf(r)}</span> <span class="st-meta">· nợ ${dmy(r.date).slice(0, 5)}</span><small class="cn-ok">✓ Trả ${paidTxt(r)}</small></div>
-      <span class="cn-amt">${fmt(r.amount)}</span>${r.can_unthu && ed ? html`<button type="button" class="btn sm secondary cn-unthu" data-id="${r.id}">Bỏ đã thu</button>` : ''}</div>`;
+      <div class="who"><span>${nameOf(r)}</span> <span class="st-meta">· nợ ${dmy(r.date).slice(0, 5)}</span>${r.paid_kind === 'tru_luong' ? html`<small>${tlTxt(r)}</small>` : html`<small class="cn-ok">✓ Trả ${paidTxt(r)}</small>`}</div>
+      <span class="cn-amt">${fmt(r.amount)}</span>${tlHuy(r)}${r.can_unthu && ed ? html`<button type="button" class="btn sm secondary cn-unthu" data-id="${r.id}">Bỏ đã thu</button>` : ''}</div>`;
   const group = (g) => {
     const rows = D.rows.filter((r) => r.grp === g);
     const open = g === 'khach' ? rows.filter((r) => !r.closed && (!onlyLate || late(r))).sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.id - b.id) : [];
@@ -122,7 +128,7 @@ export async function render(ctx) {
     title: `Công nợ ${BR.code}`,
     html: html`${STYLE}<div class="cn-wrap"><div class="page-head"><div><h1>Công nợ</h1></div></div>
       <nav class="branch-tabs" aria-label="Cơ sở">${D.branches.map((b) => html`<a class="${cn === b.id ? 'on' : ''}" href="${'#/quan-ly/cong-no?cn=' + b.id}" title="${b.name}">${b.code}</a>`)}</nav>
-      <div class="cn-top"><div class="cn-big">Còn nợ <b>${fmt(total)}</b> <span class="st-meta">· ${nOpen} khoản</span></div><div class="cn-paidm">Đã thu tháng này <b>${fmt(sumOf(paidM))}</b></div></div>
+      <div class="cn-top"><div class="cn-big">Còn nợ <b>${fmt(total)}</b> <span class="st-meta">· ${nOpen} khoản</span></div><div class="cn-paidm">Đã thu tháng này <b>${fmt(sumOf(paidM.filter((r) => r.paid_kind !== 'tru_luong')))}</b></div></div>
       <div class="cn-ks"><a class="cn-k tot ${gOn ? '' : 'on'}" href="${q({ qua: params.qua })}"><span class="k">Tất cả</span></a>${DEBT_GRPS.map(chip)}</div>
       ${lateRows.length ? html`<a class="cn-latebox ${onlyLate ? 'on' : ''}" href="${q({ qua: onlyLate ? '' : '1' })}">⚠ Khách nợ quá ${LATE} ngày: <b>${lateRows.length} khoản · ${fmt(sumOf(lateRows))}</b> ${onlyLate ? '— bấm để xem tất cả' : '— bấm để lọc'}</a>` : ''}
       <input class="input" id="cn-find" type="search" placeholder="Tìm tên / số điện thoại…" autocomplete="off">
@@ -143,11 +149,61 @@ export async function render(ctx) {
   function err(dl, e) { dl.querySelector('.cn-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); }
   function namesOf(g) { return [...new Set(P.filter((p) => p.grp === g).map((p) => p.name))]; }
   function bindUnthu() {
+    const of = (b) => D.rows.find((r) => String(r.id) === String(b.dataset.id));
+    $$('.cn-tlb').forEach((b) => b.addEventListener('click', () => khoaNut(b.parentElement, async () => { const r = of(b); if (r) await truLuong(r).catch((e) => alert(e.message)); })));
+    $$('.cn-tlhuy').forEach((b) => b.addEventListener('click', () => { const r = of(b); if (r) lyDoDlg(r, 'Huỷ trừ lương', 'Khoản trừ lương bị huỷ (nhân viên được báo), khoản nợ mở lại.', 'Huỷ trừ lương', (why) => rpc('app_cn_tl_huy', { p_debt: r.id, p_reason: why }), 'Đã huỷ — khoản nợ mở lại.'); }));
+    $$('.cn-fix').forEach((b) => b.addEventListener('click', () => { const r = of(b); if (r) suaSo(r); }));
     $$('.cn-unthu').forEach((b) => b.addEventListener('click', async () => {
       if (!confirm('Bỏ lần thu này? Khoản nợ quay lại "chưa trả", Sổ thu chi bỏ khoản thu.')) return;
       b.disabled = true;
       try { await rpc('app_cn_debt_uncollect', { p_id: Number(b.dataset.id) }); flash('Đã bỏ lần thu.'); rerender(); } catch (e) { b.disabled = false; alert(e.message); }
     }));
+  }
+  // tệp 242
+  async function truLuong(r) {
+    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./so_thu_chi.js')]);
+    const dl = dialog(html`<form class="stack cn-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
+      <div>${dispName(r) || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
+      <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>
+      ${(X.people || []).length ? T.tlPick(X.people, Number(X.amount), 'kn') : html`<div class="alert warn">Phiếu ca chưa có người làm ca.</div>`}
+      <div class="alert info cn-nhac">Đã trừ lương — khách trả thì đưa nhân viên, không cho vào két.</div>
+      <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="why" maxlength="300" autocomplete="off" placeholder="vd: khách quỵt, không liên lạc được"></label>
+      <div class="cn-err" role="alert"></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm" type="submit">Trừ lương</button></div></form>`);
+    dl.querySelectorAll('[data-money]').forEach((i) => i.classList.add('money')); bindMoneyInputs(dl); T.bindTlPick(dl);
+    dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+    dl.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(dl, async () => {
+      try {
+        const ps = T.tlPicked(dl, X.people || [], 'kn').filter((p) => p.amount > 0); const why = dl.querySelector('[name=why]').value.trim();
+        if (!ps.length) throw new Error('Tích người phải chịu.');
+        const t = ps.reduce((a, p) => a + p.amount, 0); if (t !== Number(X.amount)) throw new Error(`Tổng ${fmt(t)} — phải đúng ${fmt(X.amount)}.`);
+        if (!why) throw new Error('Ghi lý do.');
+        await rpc('app_cn_tl', { p_debt: r.id, p_people: ps, p_reason: why }); dl.close(); flash('Đã trừ lương — khách trả thì đưa nhân viên, không cho vào két.'); rerender();
+      } catch (e) { err(dl, e); }
+    }); });
+  }
+  function lyDoDlg(r, tieu, note, nut, fn, xong) {
+    const dl = dialog(html`<form class="stack cn-dlg" style="gap:12px"><h2 style="margin:0">${tieu}</h2><div>${dispName(r) || 'Khách'} · ${vnd(r.amount)}</div><div class="st-meta">${note}</div>
+      <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="why" maxlength="300" autocomplete="off"></label><div class="cn-err" role="alert"></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm" type="submit">${nut}</button></div></form>`);
+    dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+    dl.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(dl, async () => {
+      try { const why = dl.querySelector('[name=why]').value.trim(); if (!why) throw new Error('Ghi lý do.'); await fn(why); dl.close(); flash(xong); rerender(); } catch (e) { err(dl, e); }
+    }); });
+  }
+  function suaSo(r) {
+    const dl = dialog(html`<form class="stack cn-dlg cn-fixd" style="gap:12px"><h2 style="margin:0">Sửa số / Xoá khoản ghi nhầm</h2><div>${dispName(r) || 'Khách'} · ghi ${dmy(r.date).slice(0, 5)} · ${noKind(r.kind)} · ${vnd(r.amount)}</div>
+      <label class="field"><span>Số tiền đúng</span><input class="input money" name="amount" inputmode="numeric" autocomplete="off" value="${fmt(r.amount)}"></label>
+      <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="why" maxlength="300" autocomplete="off" placeholder="vd: gõ thừa số 0, ghi trùng"></label><div class="cn-err" role="alert"></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary danger cn-xoa" style="margin-right:auto">Xoá khoản này</button><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
+    bindMoneyInputs(dl); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+    const go = (xoa) => khoaNut(dl, async () => {
+      try { const why = dl.querySelector('[name=why]').value.trim(); if (!why) throw new Error('Ghi lý do.');
+        const amt = xoa ? null : parseMoney(dl.querySelector('[name=amount]').value); if (!xoa && !(amt > 0)) throw new Error('Nhập số tiền nợ lớn hơn 0.');
+        await rpc('app_cn_debt_fix', { p_id: r.id, p_amount: amt, p_reason: why }); dl.close(); flash(xoa ? 'Đã xoá khoản nợ.' : 'Đã sửa số nợ.'); rerender(); } catch (e) { err(dl, e); }
+    });
+    dl.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); go(false); });
+    dl.querySelector('.cn-xoa').addEventListener('click', () => go(true));
   }
   async function newDebt(g, p = null) {
     const people = p ? null : await loadPeople(cn);   // chặng 4 (22/11): chọn người nợ trong danh sách (+ Thêm người nợ…); không lấy được thì giữ ô gõ tên
@@ -247,6 +303,8 @@ const STYLE = html`<style>
   .cn-empty h2 { display: inline; font-size: 14px; letter-spacing: 0; text-transform: none; color: inherit; } .cn-empty .btn { width: auto; flex: none; }
   .cn-r { display: flex; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); min-height: 44px; color: inherit; text-decoration: none; } .cn-r[hidden], .cn-p[hidden] { display: none; }
   .cn-r .who { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; } .cn-r .who small { display: block; color: var(--ink-2); font-size: 13px; } .cn-r .cn-late { white-space: nowrap; }
+  .cn-r { flex-wrap: wrap; } .cn-more { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; } .cn-more:empty { display: none; } .cn-tl { color: #92400e; font-weight: 400; } .cn-l2 .btn { margin-top: 4px; }
+  .stc-tkp { display: flex; flex-direction: column; gap: 6px; } .stc-tkr { display: flex; gap: 8px; align-items: center; } .stc-tkc { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; } .stc-tkr .input { flex: 0 1 130px; min-width: 0; } .stc-tkw { color: var(--ink-2); }
   .cn-r .btn { width: auto; flex: none; } .cn-r .go { color: var(--ink-2); font-size: 18px; font-weight: 400; text-decoration: none; }
   @media (min-width: 700px) { .cn-ks { flex-wrap: wrap; overflow: visible; } }
   .cn-paid { border-top: 1px solid var(--line); } .cn-paid summary { padding: 10px 0; color: var(--ink-2); font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; cursor: pointer; } .cn-paid[open] summary { color: inherit; font-weight: 600; }

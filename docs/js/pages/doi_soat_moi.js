@@ -226,6 +226,7 @@ function bookSec(S, b, pm, ticks) {
     return html`<div class="dsm-it ${cls}" ${ed ? raw(`data-ed="${String(x.id).replace(/["<>&]/g, '')}" role="button" tabindex="0"`) : ''}><span class="k">${x.kind}</span><span class="a">${cls === 'thu' ? '+' : '−'}${money(x.amount)}</span><span class="t">${x.title || '—'}</span>
     <span class="m"><span class="dsm-who">${x.who}</span>${sel || (cls === 'chi' && x.col === 'chi' ? (x.cat ? html`<span>Nhóm: ${x.cat}</span>` : it?.no_cost ? html`<span>Không tính chi phí</span>` : html`<span style="color:var(--off-ink)">chưa chọn nhóm</span>`) : '')}${it && !it.cat && it.no_cost && ((D.khong_tinh || {})[it.id] || {}).ly_do ? html`<span class="dsm-lydo">Lý do: ${D.khong_tinh[it.id].ly_do}</span>` : ''}${ed ? html`<span>· bấm để sửa / xoá</span>` : ''}</span></div>`; };
   const addBtn = (book) => (ro ? '' : html`<button type="button" class="btn sm secondary dsm-add" data-addca="${ca.id}" data-book="${book}">+ Thêm khoản ${book === 'thu' ? 'thu' : 'chi'}</button>`);
+  const boBtn = ro || isTm ? '' : html`<button type="button" class="btn sm secondary dsm-bo" data-bankout="${ca.id}">Phiếu chi chuyển khoản</button>`;   // tệp 242: xoá / xem phiếu chi CK của ca
   const realLabel = isTm ? (ca.cash_mode === 'ca' ? 'Quản lý đếm được' : 'Tiền mặt trong két') : 'Ngân hàng nhận (kế toán nhập)';
   const gl = (D.items || []).filter((x) => x.ca_id === ca.id && x.col === 'lech' && !x.void && x.pm === pm);
   const pend = caGaps(D.items || [], ca.id).some((g) => g.pm === pm && !(g.small || g.done || g.wait));
@@ -239,7 +240,7 @@ function bookSec(S, b, pm, ticks) {
     <div class="dsm-row dsm-tot thu"><span>Tổng thu</span><b>${money(b.tongThu)}</b></div>
     <div class="dsm-grp chi">Khoản chi</div>
     ${b.chi.length ? b.chi.map((x) => box(x, 'chi')) : html`<div class="dsm-sub">không có</div>`}
-    ${addBtn('chi')}
+    ${addBtn('chi')}${boBtn}
     <div class="dsm-row dsm-tot chi"><span>Tổng chi</span><b>${money(b.tongChi)}</b></div>
     <div class="dsm-row dsm-must" data-pm="${pm}" data-v="${b.must}"><span>= ${isTm ? 'Phải có' : 'Phải nhận'}</span><b>${money(b.must)}</b></div>
     <div class="dsm-row"><span>${realLabel}</span><b>${b.real == null ? '⏳ chờ kế toán' : money(b.real)}</b></div>

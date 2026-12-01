@@ -1,6 +1,7 @@
 // GIẢ LẬP Supabase để chạy thử trên Chrome (không kết nối dữ liệu thật)
 import { DATA } from '../test/data.js';
 import { DS2, ds2Name } from '../js/ds2.js';   // tệp 173: trang đối soát ca mới dùng bản luật mới app_ds2_* (giống sb.js thật)
+import { hoiTrung } from '../js/hoi_trung.js';
 import { makeCa, makeStorage } from '../test/ca_gia.js';
 import { makeViec } from '../test/viec_gia.js';
 import { makeTl } from '../test/tl_gia.js';
@@ -139,7 +140,8 @@ export const sb = {
 export function viError(e) { return String(e?.message || e); }
 // &tre=300: giả lập mỗi lần hỏi máy chủ mất 300ms (mạng thật VN → Singapore); window.__RPCT ghi [tên, bắt đầu, kết thúc]
 const TRE = Number(new URLSearchParams(location.search).get('tre') || 2); window.__RPCT = [];
-export async function rpc(name0, args = {}) {
+export const rpc = (name, args = {}) => hoiTrung((a) => rpc1(name, a), args);
+async function rpc1(name0, args = {}) {
   const name = ds2Name(name0, location.hash);   // tệp 173 (như sb.js thật)
   window.__LOG.push(['rpc', name, args]);
   if (window.__CHAM && window.__CHAM[name]) await new Promise((r) => setTimeout(r, window.__CHAM[name]));   // bài thử cho máy chủ giả trả lời chậm

@@ -7,6 +7,7 @@ import { rpc, sb } from '../sb.js';
 import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js';
 import { $, dialog, go, html, raw, showSaved, str } from '../ui.js';
 import { mountBankOuts } from '../phieu_chi_ck.js';
+import { khoaNut } from '../hoi_trung.js';
 import { DEBT_GRP_SHORT } from '../ca_chung.js';
 import { khoaMinh } from '../khoa_minh.js';
 import { watchGio } from '../gio_chot.js';
@@ -262,7 +263,8 @@ let CATS = null;
 let FT = null;   // app_fin_types: { types, cats }
 let FTV = null;  // danh mục đã tải xong (vẽ đồng bộ)
 const finTypes = async () => (FT ||= rpc('app_fin_types').catch(() => ({ types: [], cats: [] })).then((r) => (FTV = r)));
-const cats = async () => (CATS ||= finTypes().then((r) => r.cats || []));
+export const nhomKho = (c) => /kho tổng/i.test(c.name || '');   // tệp 242: tiền hàng kho tự tính theo phiếu kho, không ghi tay — trả kho ở Quỹ kho
+const cats = async () => (CATS ||= finTypes().then((r) => (r.cats || []).filter((c) => !nhomKho(c))));
 const idNum = (id) => Number(String(id).split(':')[1]);
 const after = (msg, info) => { CACHE = null; showSaved(msg); if (HOOK) HOOK(msg, info); else rerender(); };
 const redraw = (info) => (HOOK ? HOOK(null, info) : rerender());   // vẽ lại (trang mới: chỉ phần thân)
@@ -280,8 +282,8 @@ const catSel = async (kind, curName) => { const cs = (await cats()).filter((c) =
 function open(d, onSubmit, onDel) {
   d.querySelectorAll('[data-money]').forEach((i) => i.classList.add('money')); bindMoneyInputs(d);
   d.querySelector('[data-x]').addEventListener('click', () => d.close());
-  d.querySelector('form').addEventListener('submit', async (ev) => { ev.preventDefault(); try { await onSubmit(); d.close(); } catch (e) { err(d, e); } });
-  d.querySelector('.stc-del')?.addEventListener('click', async () => { try { await onDel(); d.close(); } catch (e) { err(d, e); } });
+  d.querySelector('form').addEventListener('submit', async (ev) => { ev.preventDefault(); khoaNut(d, async () => { try { await onSubmit(); d.close(); } catch (e) { err(d, e); } }); });   // tệp 242: khoá nút khi đang gửi
+  d.querySelector('.stc-del')?.addEventListener('click', () => khoaNut(d, async () => { try { await onDel(); d.close(); } catch (e) { err(d, e); } }));
 }
 async function editDialog(D, x) {
   const br = D.branch.id;
@@ -324,9 +326,9 @@ async function editDialog(D, x) {
     const sign = kind === 'chi' ? -1 : 1;
     open(d, async () => { await rpc('app_stc_move_save', { p_report: Number(rid), p_mkey: mk.join(':'), p: { kind: val(d, 'pay'), amount: sign * money(d, 'amount'), note: val(d, 'note'), category_id: val(d, 'cat') || null }, p_reason: val(d, 'reason') }); after('Đã sửa khoản của ca — phiếu cũ gạch ngang'); },
       async () => { await rpc('app_stc_move_save', { p_report: Number(rid), p_mkey: mk.join(':'), p: { delete: true }, p_reason: val(d, 'reason') }); after('Đã xoá khoản của ca'); });
-    d.querySelector('.stc-2lc').addEventListener('click', async () => {
+    d.querySelector('.stc-2lc').addEventListener('click', () => khoaNut(d, async () => {
       try { await rpc('app_stc_move_exchange', { p_report: Number(rid), p_mkey: mk.join(':'), p_reason: val(d, 'reason') }); d.close(); after('Đã đổi thành Luân chuyển TM – CK'); } catch (e) { err(d, e); }
-    });
+    }));
   } else if (x.id.startsWith('x:')) { return extDialog(D, x);
   } else if (x.id.startsWith('dn:')) {
     const name = x.title.replace(/^Nợ (TM|CK): /, '');
@@ -604,7 +606,7 @@ async function extDialog(D, x) {
   let E = null; try { E = await rpc('app_ext_month', { p_month: P.thang }); } catch (e) { showSaved(e.message, true); return; }
   const e = x ? (E.entries || []).find((i) => 'x:' + i.id === x.id) || {} : {};
   const kind = e.kind || (x ? (x.book === 'chi' ? 'chi' : 'thu') : P.tab === 'thu' ? 'thu' : 'chi');
-  const cats = (k) => (E.categories || []).filter((c) => c.kind === k && c.active !== false);
+  const cats = (k) => (E.categories || []).filter((c) => c.kind === k && (c.active !== false) && (!nhomKho(c) || String(c.id) === String(e.category_id)));
   const opts = (k, sel) => html`<option value="">— Chọn nhóm —</option>${cats(k).map((c) => html`<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}`;
   const MODE = { doanh_thu: 'Theo tỉ lệ doanh thu tháng', deu: 'Chia đều', mot: 'Một cơ sở', tu_nhap: 'Tự nhập' };
   const mode = e.alloc_mode || 'doanh_thu'; const man = e.manual || {};
@@ -639,10 +641,10 @@ const gapStatus = (s) => String(s || '').replace('Chờ xử lý (dư)', 'Chờ 
 // người được tích (làm tròn nghìn, phần lẻ cho người tích đầu tiên), sau đó sửa tay được từng người. Dùng ở Phiếu chênh lệch → Trừ lương và → Trừ lương ở khoản chi.
 const splitEven = (total, n) => { const b = Math.floor(total / n / 1000) * 1000; return Array.from({ length: n }, (_, i) => (i === 0 ? total - b * (n - 1) : b)); };
 const tlWho = (p) => [p.role, p.rank, p.chot ? 'người chốt ca' : ''].filter(Boolean).join(' · ');   // tệp 238 (8.1): vai trò, cấp bậc, người chốt ca
-const tlPick = (people, total, pre) => html`<div class="stc-tkp" data-total="${total}" data-pre="${pre}">${people.map((p) => html`<div class="stc-tkr">
+export const tlPick = (people, total, pre) => html`<div class="stc-tkp" data-total="${total}" data-pre="${pre}">${people.map((p) => html`<div class="stc-tkr">
   <label class="stc-tkc"><input type="checkbox" data-tlc="${p.id}"><span>${p.name}${tlWho(p) ? html` <small class="stc-tkw">${tlWho(p)}</small>` : ''}</span></label>
   <input class="input" name="${pre}_${p.id}" inputmode="numeric" data-money value="" disabled placeholder="—" aria-label="Số tiền trừ ${p.name}"></div>`)}</div>`;
-function bindTlPick(d) {
+export function bindTlPick(d) {
   const box = d.querySelector('.stc-tkp'); if (!box) return;
   box.addEventListener('change', (ev) => {
     if (!ev.target.matches('[data-tlc]')) return;
@@ -651,7 +653,7 @@ function bindTlPick(d) {
     rows.forEach((r) => { const inp = r.querySelector('input.input'); const k = on.indexOf(r); inp.disabled = k < 0; inp.value = k < 0 ? '' : fmt(parts[k]); });
   });
 }
-const tlPicked = (d, people, pre) => people.filter((p) => d.querySelector(`[data-tlc="${p.id}"]`)?.checked).map((p) => ({ employee_id: p.id, amount: money(d, `${pre}_${p.id}`) }));
+export const tlPicked = (d, people, pre) => people.filter((p) => d.querySelector(`[data-tlc="${p.id}"]`)?.checked).map((p) => ({ employee_id: p.id, amount: money(d, `${pre}_${p.id}`) }));
 function gapDialog(D, x) {
   const g = x.gap; const thieu = g.kind === 'thieu'; const ca = (D.cas || []).find((c) => c.id === x.ca_id) || {};
   const mm = dayChain(D, x.date).get(ca.id)?.money?.[x.pm] || {}; const gross = Number(x.gross ?? x.amount);
@@ -708,7 +710,7 @@ function gapDialog(D, x) {
   cs?.addEventListener('change', () => { const a = Number(cs.selectedOptions[0]?.dataset.amt || 0); d.querySelector('[name=match_amount]').value = fmt(Math.min(avail, a)); });
   const dsl = d.querySelector('[name=debt]');
   dsl?.addEventListener('change', () => { const a = Number(dsl.selectedOptions[0]?.dataset.amt || 0); d.querySelector('[name=debt_amount]').value = fmt(a); });
-  const run = async (fn, msg) => { try { const m = await fn(); d.close(); after(m || msg); } catch (e) { err(d, e); } };
+  const run = (fn, msg) => khoaNut(d, async () => { try { const m = await fn(); d.close(); after(m || msg); } catch (e) { err(d, e); } });
   const need = () => { const r = val(d, 'reason'); if (!r) throw new Error('Ghi lý do.'); return r; };
   const item = g.item;
   d.addEventListener('click', (ev) => {
@@ -803,7 +805,8 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
       : debtOfCa ? 'Khách mượn / nợ CK của ca — sửa ở bước 1 · Nợ của ca' : luong ? 'Lương tiền mặt — sửa ở Đối soát ca › Ai làm ca'
         : ca && !ca.recon_money_done ? 'Xác nhận Fabi ở trang đối soát ca (tab ② Phần tiền) mới sửa được' : ca ? 'Khoản tự động / đổi tiền / đã thành nợ — sửa ở phiếu ca' : 'Sửa ở trang cũ';
     const open1 = !caDone && !(ca && isFin(D, ca.id));
-    const whyUi = debtOfCa && open1 ? html`${x.pm === 'ck' ? 'Nợ CK' : 'Khách mượn'} — sửa ở ${who ? html`<button type="button" class="stc-lk" data-dsstep="0">bước 1</button>` : html`<a href="${caHref(ca.id, 'tien', 1)}">trang đối soát ca › bước 1</a>`} · Nợ của ca`
+    const bk = (D?.bank_ca || {})[x.id];   // tệp 242: khoản sinh từ phiếu chi chuyển khoản của ca → chỉ sửa ở ca
+    const whyUi = bk ? html`Sinh từ phiếu chi chuyển khoản của ca — <a href="${caHref(bk.id)}">Mở ca ${bk.shift} ${dm(bk.date)} để sửa</a>` : x.src === 'kho' ? html`Ghi ở <a href="#/quan-ly/quy-kho">Quỹ kho</a>` : debtOfCa && open1 ? html`${x.pm === 'ck' ? 'Nợ CK' : 'Khách mượn'} — sửa ở ${who ? html`<button type="button" class="stc-lk" data-dsstep="0">bước 1</button>` : html`<a href="${caHref(ca.id, 'tien', 1)}">trang đối soát ca › bước 1</a>`} · Nợ của ca`
       : luong && open1 ? html`Lương tiền mặt — sửa ở <a href="${caHref(ca.id, 'viec')}">Đối soát ca › Ai làm ca</a>` : why;
     pills.push(html`<button type="button" class="btn sm secondary stc-act" disabled title="${why}">Sửa / Xoá</button><span class="st-meta">🔒 ${whyUi}</span>`);
   }
@@ -858,18 +861,26 @@ function catSelect(D, x) {
   // khoản của ca: chọn nhóm được khi ca chưa chốt (không đổi tiền; máy chủ chặn ca đã chốt); khoản ngoài ca: như nút Sửa
   if (isMove ? (x.src !== 'move' || isFin(D, x.ca_id) || isDone(D, x.ca_id) || kaOf(D, x).length) : !(String(x.id).startsWith('e:') && x.can_edit)) return null;
   const types = (FTV.types || []).filter((t) => t.kind === 'chi' && t.active !== false);
-  const cats = (FTV.cats || []).filter((c) => c.kind === 'chi' && c.active !== false);
+  const cats = (FTV.cats || []).filter((c) => c.kind === 'chi' && c.active !== false && (!nhomKho(c) || x.cat === c.name));
+  const muonKho = (D.kho_ca || []).includes(String(x.id)); const choKho = isMove && D.kho_lhp && x.meta === 'Phiếu ca';   // tệp 242: két ca trả hộ kho
   const opt = (c) => html`<option value="${c.id}" ${x.cat === c.name ? 'selected' : ''}>${c.name}</option>`;
   const loose = cats.filter((c) => !types.some((t) => String(t.id) === String(c.type_id)));
   return html`<select class="input sm stc-cat ${x.cat || x.no_cost ? '' : 'need'}" data-catx="${x.id}" aria-label="Nhóm chi"><option value="">— Chọn nhóm —</option>
     ${types.map((t) => { const cc = cats.filter((c) => String(c.type_id) === String(t.id)); return cc.length ? html`<optgroup label="${t.name}">${cc.map(opt)}</optgroup>` : ''; })}${loose.map(opt)}
-    ${isMove ? html`<option value="x" ${x.no_cost && !x.cat ? 'selected' : ''}>Không tính</option>` : ''}</select>`;
+    ${isMove ? html`<option value="x" ${x.no_cost && !x.cat && !muonKho ? 'selected' : ''}>Không tính</option>` : ''}${choKho || muonKho ? html`<option value="kho" ${muonKho ? 'selected' : ''}>Cho kho tổng mượn</option>` : ''}</select>`;
 }
 async function setCat(D, x, v) {
   if (String(x.id).startsWith('m:')) {
     let ld = null;
     if (v === 'x' && !khongTinh(x) && x.meta === 'Phiếu ca') { ld = await hoiLyDo(`${x.title} · ${fmt(x.amount)}`); if (ld === null) { redraw({ kind: 'ui' }); return; } }   // tệp 240
     const [, rid, ...mk] = String(x.id).split(':');
+    if (v === 'kho') {
+      await rpc('app_kho_ca_muon', { p_report: Number(rid), p_mkey: mk.join(':') });
+      if (D.khong_tinh) D.khong_tinh[x.id] = { ly_do: 'Cho kho tổng mượn' };
+      D.kho_ca = [...new Set([...(D.kho_ca || []), String(x.id)])];
+      after('Đã ghi: cho kho tổng mượn', { kind: 'cat', id: x.id, cat: null, no_cost: true }); return;
+    }
+    if (D.kho_ca) D.kho_ca = D.kho_ca.filter((k) => k !== String(x.id));
     await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v && v !== 'x' ? Number(v) : null, p_excluded: v === 'x', p_checked: !!v, p_ly_do: ld });
     if (D.khong_tinh) { if (v === 'x' && ld) D.khong_tinh[x.id] = { ly_do: ld }; else if (v !== 'x') delete D.khong_tinh[x.id]; }
   } else {
@@ -1029,7 +1040,7 @@ function kaUndoDialog(D, x) {
 function bankOutDialog(D, caId) {
   const ca = (D.cas || []).find((c) => c.id === caId);
   const d = dialog(html`<div class="stack stc-dlg" style="gap:10px"><h2 style="margin:0">Phiếu chi chuyển khoản · ${ca ? caName(ca) : 'ca'}</h2>
-    <div class="st-meta">Tiền đã đi ra khỏi tài khoản trong ca (trả tiền hàng, chủ / quản lý rút…). Xoá được khi ghi nhầm. Tạo / xoá: Chủ, Quản lý tổng, Kế toán.</div>
+    <div class="st-meta">Tiền đã đi ra khỏi tài khoản trong ca (trả tiền hàng, chủ / quản lý rút…). Tạo: Chủ, Quản lý tổng, Kế toán. Ghi nhầm thì xoá (thêm Quản lý cơ sở), phải ghi lý do.</div>
     <div id="stc-bo" class="stack" style="gap:8px"><div class="st-meta">Đang tải…</div></div>
     <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Đóng</button></div></div>`);
   let changed = false;
@@ -1257,7 +1268,7 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
   }
   const qnBox = html`<section class="card stc-side"><h3>${ext ? 'Tiền các cơ sở chuyển về' : 'Chuyển về Quỹ ngoài'} <small>${incoming.length} lần · ${fmt(sumItems(incoming))}${waitN ? ` · ${waitN} chờ Chủ nhận` : ''}</small></h3>
       ${incoming.length ? incoming.map((x) => html`<div class="stc-si stc-qnl"><span><b>${ext ? (x.from || '') + ' · ' : ''}${x.pm === 'tm' ? 'Tiền mặt' : 'Chuyển khoản'} · ${dm(x.date)}</b><br>${x.title.includes(' · ') ? html`<span class="st-meta">${x.title.split(' · ').slice(1).join(' · ')}</span><br>` : ''}<span class="pill ${x.recv === 'cho' ? 'warn' : 'ok'}">${x.status || ''}</span>
-        ${x.recv === 'cho' ? html`${D.owner ? html` <button type="button" class="btn sm" data-qnok="${idNum(x.id)}">Đã nhận tiền</button>` : ''}${ext ? '' : html` <button type="button" class="btn sm secondary" data-qned="${idNum(x.id)}">Sửa / Xoá</button>`}` : html` <span class="st-meta">🔒</span>`}</span><b>${fmt(x.amount)}</b></div>`)
+        ${x.recv === 'cho' ? html`${D.owner ? html` <button type="button" class="btn sm" data-qnok="${idNum(x.id)}">Đã nhận tiền</button>` : ''}${ext ? '' : (D.bank_ca || {})[x.id] ? html` <span class="st-meta">🔒 <a href="${caHref(D.bank_ca[x.id].id)}">Mở ca ${D.bank_ca[x.id].shift} ${dm(D.bank_ca[x.id].date)} để sửa</a></span>` : html` <button type="button" class="btn sm secondary" data-qned="${idNum(x.id)}">Sửa / Xoá</button>`}` : html` <span class="st-meta">🔒</span>`}</span><b>${fmt(x.amount)}</b></div>`)
         : html`<div class="st-meta">Tháng này chưa có.</div>`}
       <div class="st-meta stc-note">Thay cho phiếu rút cũ. Chủ bấm "Đã nhận tiền" thì khoá cả 2 bên.</div></section>`;
   const kqBox = ext ? '' : html`<section class="card stc-side"><h3>Kiểm quỹ <button type="button" class="btn sm secondary stc-kq">Kiểm quỹ</button></h3>
@@ -1362,7 +1373,7 @@ function dsInfo(D) {
 // ---- phần A · Fabi
 // bước 157: nợ của ca ngay dưới ô Nợ bill — hiện ngay khi nhân viên gửi phiếu (không chờ Xác nhận Fabi). Chỉ xem.
 // bước 159: khách trả nợ MỘT LẦN, đủ cả khoản — ghi ngày / ca trả; đưa thiếu thì hỏi trước, phần còn thiếu thành nợ mới
-const paidTxt = (p) => (p ? `${dm(p.date)}${p.shift ? ' ca ' + p.shift : ' · quản lý thu'} · ${p.pm === 'chuyen_khoan' ? 'chuyển khoản' : 'tiền mặt'}` : '');
+const paidTxt = (p) => (p ? p.pm === 'tru_luong' ? 'khách không trả, đã trừ lương' : `${dm(p.date)}${p.shift ? ' ca ' + p.shift : ' · quản lý thu'} · ${p.pm === 'chuyen_khoan' ? 'chuyển khoản' : 'tiền mặt'}` : '');
 const shortOk = (left, amt) => !(amt > 0 && amt < left) || confirm(`Khách đưa thiếu ${fmt(left - amt)}. Khoản nợ ghi đã trả đủ ${fmt(left)}, phần còn thiếu ${fmt(left - amt)} ghi thành nợ mới (tiền đưa từ quỹ). Đồng ý?`);
 const DEBT_TAG = { bill: ['HĐ', 'hd', ''], muon: ['TM', 'tm', 'két thiếu'], ck: ['CK', 'ck', 'hotline thiếu'] };
 function debtList(D, c) {
