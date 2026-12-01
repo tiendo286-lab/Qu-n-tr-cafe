@@ -111,13 +111,13 @@ export function workParts(R) {
 export function mergeRecon(R0, RC) {
   if (!RC) return R0;
   if (RC.work) {
-    R0 = { ...R0, recon_ver: RC.work.ver || null };   // tệp 254: dấu phiên bản của bản đối soát lúc mở trang
+    if (RC.work.ver) R0 = { ...R0, recon_ver: RC.work.ver };   // tệp 254: dấu phiên bản của bản đối soát lúc mở trang
     if (!RC.work.has) return R0;
     const emp = RC.work.employees || {};
     return { ...R0, staff: (RC.work.staff || []).map((x) => ({ ...x, worked: x.worked ? 1 : 0, ...(emp[String(x.employee_id)] || {}) })) };
   }
   const d = RC.data || {}; const emp = RC.employees || {};
-  return { ...R0, ...d, recon_ver: RC.ver || null, moves: d.moves || [], goods: d.goods || [],
+  return { ...R0, ...d, ...(RC.ver ? { recon_ver: RC.ver } : {}), moves: d.moves || [], goods: d.goods || [],
     staff: (d.staff || []).map((x) => ({ ...x, worked: x.worked ? 1 : 0, ...(emp[String(x.employee_id)] || {}) })) };
 }
 // Đợt 4: một người làm gửi lên app_ca_recon_save — đúng các trường máy chủ nhận (ô rỗng → null, không gửi tên / mã)
