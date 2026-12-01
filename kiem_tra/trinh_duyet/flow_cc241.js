@@ -1,5 +1,6 @@
 // Chốt ca của nhân viên — phần 3 (tệp 241): giữ chiều Thu / Chi, tự lưu nháp, mất mạng, hết phiên, xoá phiếu mở nhầm, ai mở phiếu, ô lương tiền mặt, lệch nhỏ, trần giờ.
 // Chạy: script=flow_cc241&confirm=1 với role = c1 | nv | ql | qlt | chu, máy tính và --phone.
+import thuNoMat from './flow_tn241.js';
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const wait = async (sel, n = 200) => { for (let i = 0; i < n && !$(sel); i++) await sleep(100); return !!$(sel); };
@@ -71,6 +72,7 @@ export default async ({ sleep, out }) => {
     ok((await noMoi()).length === 1, 'nền: trả 40.000 / 100.000 sinh nợ mới'); setv($('#cm-diff-note'), 'gõ sau khi mất mạng'); await den(() => /Đã lưu nháp/.test(nhap()), 60);
     await mo(); ok(/bản nháp/.test(nhap()), 'vẽ lại có nháp: ' + nhap()); await buoc(2); await buoc(1); const nm = await noMoi(); ok(nm.length === 1 && Number(nm[0].amount) === 60000, 'vẽ lại có nháp rồi Lưu: nợ mới 60.000 còn (' + nm.length + ')');
     await buoc(2); const soNo = (await may()).debts.length; $$('[data-dbx]').pop()?.click(); await sleep(300); await sleep(3500); await mo(); await buoc(2); await buoc(1); ok(soNo > 0 && (await may()).debts.length === soNo - 1, 'nợ cố ý xoá trong nháp không hiện lại (' + soNo + ')'); await buoc(2);
+    { const o2 = []; await thuNoMat({ sleep, out: o2 }); r.push(o2[0].title); errs.push(...o2[0].errs); await mo(); }
     // --- 3.3 xoá phiếu mở nhầm
     if (cao) {
       await buoc(1); $('#cm-xoa').click(); await wait('#xn-f'); ok(/Chỉ xoá được phiếu còn trống/.test($('#xn-f').innerText), 'hỏi lại trước khi xoá'); setv($('#xn-f [name=ly]'), 'x'); $('#xn-f').requestSubmit(); await sleep(600); ok(/Không xoá được/.test($('#xn-err').innerText), 'phiếu có số: ' + $('#xn-err').innerText); $('#xn-thoi').click();

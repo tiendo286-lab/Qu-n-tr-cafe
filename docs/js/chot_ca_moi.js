@@ -154,9 +154,37 @@ export async function renderNew(R0, P, SH) {
       goods: (R.goods || []).map((g) => ({ item: g.item, qty: g.qty })), goods_status: R.goods_status || null, goods_note: R.goods_note || null,
     };
   }
-  let veLai = () => {};   // mount() gán hàm vẽ lại
+  let veLai = () => {}, veKhoa = () => {};   // mount() gán hàm vẽ lại
+  // Thu nợ / bỏ trả mà mất câu trả lời (mất mạng, hết giờ): không biết máy chủ đã ghi chưa → khoá Lưu + Gửi, đọc lại phiếu rồi mới mở. Nhớ trong phiên (tải lại trang vẫn nhớ).
+  // ngo[mã nợ] = { thu, doi (khoản Thu đã đổi thành Thu nợ, để trả lại nếu chưa ghi), daTra }. Chưa thấy ghi thì vẫn nhớ: máy chủ có thể ghi muộn nên lần Lưu sau đọc lại trước.
+  const ngoKey = 'cmNgo:' + R.id; let ngo = {}; try { ngo = JSON.parse(sessionStorage.getItem(ngoKey) || '{}'); } catch (_) { /* bỏ qua */ }
+  const ngoGhi = () => { try { if (Object.keys(ngo).length) sessionStorage.setItem(ngoKey, JSON.stringify(ngo)); else sessionStorage.removeItem(ngoKey); } catch (_) { /* bỏ qua */ } };
+  let khoa = false, dangThu = false;
+  const CHUA_BIET = 'Chưa biết khoản thu nợ đã ghi vào máy chủ hay chưa nên tạm khoá Lưu và Gửi. Số đang gõ vẫn còn. Có mạng thì bấm Thử lại.';
+  const tuChoi = (e) => /^([0-9A-Z]{5}|PGRST\d+)$/.test(String(e?.code || '')) || (Number(e?.status) >= 400 && Number(e?.status) < 500 && Number(e?.status) !== 408);   // máy chủ từ chối rõ ràng
+  const traKhoan = (o) => { const x = o.doi; if (!x) return; const i = x.con ? V.moves.findIndex((m) => m.kind === x.m.kind && m.note === x.m.note && Number(m.amount) === x.con) : -1; if (i >= 0) V.moves[i].amount = x.m.amount; else V.moves.splice(Math.min(x.i, V.moves.length), 0, { ...x.m }); };
+  const giaiNgo = (r) => {
+    R.open_debts = r.open_debts; V.debts = V.debts.filter((d) => !d.id || (r.debts || []).some((z) => z.id === d.id));
+    (r.debts || []).forEach((z) => { if (!V.noBiet.includes(z.id)) { V.noBiet.push(z.id); if (!V.debts.some((d) => d.id === z.id)) V.debts.push({ ...z }); } });
+    Object.entries(ngo).forEach(([k, o]) => { const daThu = (r.open_debts || []).some((d) => String(d.id) === k && d.closed_at && d.closed_report_id === R.id);
+      if (daThu === o.thu) { delete ngo[k]; if (o.daTra && o.doi) showSaved('Khoản thu nợ vừa được máy chủ ghi xong. Kiểm tra lại, xoá khoản Thu trùng nếu có.', true); } else if (!o.daTra) { traKhoan(o); o.daTra = true; } });
+    khoa = false;
+  };
+  const docLai = async () => { giaiNgo(await rpc('app_ca_get', { p_id: R.id })); };
+  async function thuNo(ten, args, doi) {
+    const k = String(args.p_debt); ngo[k] = { thu: args.p_kind !== null, doi: doi || null }; ngoGhi(); dangThu = true;
+    try { await rpc(ten, args); delete ngo[k]; ngoGhi(); } catch (e) {
+      if (tuChoi(e)) { traKhoan(ngo[k]); delete ngo[k]; ngoGhi(); throw e; }
+      khoa = true; try { await docLai(); } catch (_) { veKhoa(); throw new Error(CHUA_BIET); }
+      veLai(); if (ngo[k]) throw new Error(args.p_kind === null ? 'Chưa bỏ được khoản khách trả. Kiểm tra mạng rồi làm lại.' : 'Khoản thu nợ chưa ghi được. Kiểm tra mạng rồi làm lại.');
+    } finally { dangThu = false; }
+  }
+  if (tienMine && !waiting && Object.keys(ngo).length) giaiNgo(R);
   async function save() {
     if (!tienMine || waiting) return;
+    if (dangThu) throw new Error('Đang ghi khoản thu nợ, đợi một chút rồi bấm lại.');
+    if (khoa) throw new Error(CHUA_BIET);
+    if (Object.keys(ngo).length) { try { await docLai(); } catch (_) { khoa = true; veKhoa(); throw new Error(CHUA_BIET); } }
     const s0 = N ? await N.truoc() : '';
     try {
     const hoGui = V.handover.filter((h) => !h.task_id), p = payload(); let hoBao = '';
@@ -170,7 +198,7 @@ export async function renderNew(R0, P, SH) {
     V.hoXoa = []; const ho = hoGui; (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
     (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; if (id && !V.noBiet.includes(id)) V.noBiet.push(id); });
     try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category, ly_do}) => ({kind, amount, note, category, ly_do})), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
-    N?.xong(r.goc || `${r.at}|${state.me?.account_id || 0}`, conDoi);
+    ngoGhi(); N?.xong(r.goc || `${r.at}|${state.me?.account_id || 0}`, conDoi);
     if (hoBao) { veLai(); alert(hoBao); }
     } catch (e) { N?.hong(e); throw e; }
   }
@@ -515,6 +543,7 @@ export async function renderNew(R0, P, SH) {
     return html`${s ? stepNav : ''}${s === 0 ? nhac : ''}${hoBox ? html`<div class="card stack cm-card">${hoBox}</div>` : s && ORDER[s] !== 8 ? carriedNhac() : ''}
       <div class="card stack cm-card" id="cm-body">${s === 1 || ORDER[s] === 8 ? html`<section class="sc-block"><h2>${STEPS[s]}</h2>${B[ORDER[s]]()}</section>` : B[ORDER[s]]()}${s === 0 && tienOther ? nhanHang() : ''}</div>
       <div id="cm-err" role="alert">${err ? html`<div class="alert error">${err}</div>` : ''}</div>
+      <div id="cm-khoa"></div>
       ${s > 0 ? html`<div class="cm-nav"><button type="button" class="btn secondary" id="cm-back" ${s === 1 ? 'hidden' : ''}>‹ Quay lại</button><button type="button" class="btn" id="cm-next">${s === STEPS.length - 1 ? managerClose ? 'Gửi & hoàn thành' : 'Gửi phiếu' : ORDER[s] === 11 ? 'Kiểm tra & tiếp ›' : 'Lưu & tiếp tục ›'}</button></div>` : ''}
       ${R.can_xoa_nham ? html`<button type="button" class="btn sm secondary danger" id="cm-xoa" style="align-self:flex-start;margin-top:8px">Xoá phiếu mở nhầm</button>` : ''}`;
   }
@@ -527,8 +556,11 @@ export async function renderNew(R0, P, SH) {
     mount() {
       const root = $('#cm-root'); bindKindSeg(root);
       root.addEventListener('click', (e) => { if (e.target.closest('#cm-fabi-sum')) { const d = $('#cm-fabi'); if (d) V.fabiOpen = !d.open; } });   // nhớ khi nhân viên tự bấm mở / gọn Phiếu Fabi
-      const draw = (top, checked = false) => { V.checked = checked; const y = window.scrollY; root.innerHTML = str(shell()); bind(); if (top) window.scrollTo(0, 0); else window.scrollTo(0, y); };
+      const draw = (top, checked = false) => { V.checked = checked; const y = window.scrollY; root.innerHTML = str(shell()); bind(); veKhoa(); if (top) window.scrollTo(0, 0); else window.scrollTo(0, y); };
       veLai = () => draw();
+      veKhoa = () => { const x = $('#cm-khoa', root); if (!x) return; x.innerHTML = khoa ? str(html`<div class="alert error" role="alert" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span>${CHUA_BIET}</span><button type="button" class="btn sm" id="cm-thulai">Thử lại</button></div>`) : '';
+        ['#cm-next', '#cm-back'].forEach((b) => { const y = $(b, root); if (y) y.disabled = khoa; });
+        $('#cm-thulai', root)?.addEventListener('click', () => busy(async () => { try { await docLai(); } catch (_) { throw new Error('Vẫn chưa đọc lại được phiếu. Kiểm tra mạng rồi bấm Thử lại.'); } draw(); showSaved('Đã đọc lại phiếu — làm tiếp được.'); })); };
       const soft = () => {
         V.checked = false;
         const mt = $('#cm-money-table'); if (mt) mt.innerHTML = str(commonMoney());
@@ -726,9 +758,9 @@ export async function renderNew(R0, P, SH) {
           const amt = am ? parseMoney(am.value || '0') : Number(d.amount);
           if (s.value) {
             if (!shortOk(d, amt)) { s.value = ''; return; }
-            await rpc('app_ca_debt_collect_part', { p_debt: Number(s.dataset.paid), p_report: R.id, p_kind: s.value, p_amount: amt, p_note: null });
+            await thuNo('app_ca_debt_collect_part', { p_debt: Number(s.dataset.paid), p_report: R.id, p_kind: s.value, p_amount: amt, p_note: null });
             if (amt < Number(d.amount)) { showSaved(`Đã lưu — khoản cũ trả đủ, phần còn thiếu ${fmt(Number(d.amount) - amt)} thành nợ mới ở bước Khách nợ.`); rerender(); return; }
-          } else { await rpc('app_ca_debt_collect', { p_debt: Number(s.dataset.paid), p_report: R.id, p_kind: null, p_note: null }); showSaved('Đã bỏ trả'); rerender(); return; }
+          } else { await thuNo('app_ca_debt_collect', { p_debt: Number(s.dataset.paid), p_report: R.id, p_kind: null, p_note: null }); showSaved('Đã bỏ trả'); rerender(); return; }
           if (s.value) { d.closed_at = 'x'; d.closed_report_id = R.id; d.collect_kind = s.value; } else { d.closed_at = null; d.closed_report_id = null; d.collect_kind = null; }
           showSaved('Đã lưu'); soft();
         })));
@@ -772,13 +804,13 @@ export async function renderNew(R0, P, SH) {
             d.querySelector('#cp-list').innerHTML = str(html`${rows.length ? rows.map(debtPayRow) : html`<p>Không có khoản nợ phù hợp.</p>`}`);
             if (m0) d.querySelectorAll('[data-paidamt]').forEach((x) => { const debt = list.find((y) => String(y.id) === x.dataset.paidamt); x.value = fmt(Math.min(amt0, Number(debt.amount))); });
             d.querySelectorAll('[data-paid]').forEach((sel) => sel.addEventListener('change', async () => {
-              if (!sel.value) return; sel.disabled = true; const keep = m0 ? V.moves.slice() : null;
+              if (!sel.value) return; sel.disabled = true; let doi = null, daLuu = false;
               try {
                 const debt = list.find((x) => String(x.id) === sel.dataset.paid); const amt = parseMoney(d.querySelector(`[data-paidamt="${sel.dataset.paid}"]`).value);
                 if (!shortOk(debt, amt)) { sel.value = ''; sel.disabled = false; return; }
-                if (m0) { const rest = amt0 - amt; if (rest > 0) m0.amount = (Number(m0.amount) < 0 ? -1 : 1) * rest; else V.moves.splice(conv, 1); }
-                await save(); await rpc('app_ca_debt_collect_part', {p_debt:debt.id,p_report:R.id,p_kind:sel.value,p_amount:amt,p_note:null}); d.close(); rerender();
-              } catch(e) { if (keep) { V.moves = keep; await save().catch(() => {}); } sel.disabled = false; showSaved(e.message,true); } })); bindMoneyInputs(d); };
+                if (m0) { const rest = amt0 - amt; doi = { m: { ...m0 }, i: conv, con: rest > 0 ? (Number(m0.amount) < 0 ? -1 : 1) * rest : 0 }; if (rest > 0) m0.amount = (Number(m0.amount) < 0 ? -1 : 1) * rest; else V.moves.splice(conv, 1); }
+                await save(); daLuu = true; await thuNo('app_ca_debt_collect_part', {p_debt:debt.id,p_report:R.id,p_kind:sel.value,p_amount:amt,p_note:null}, doi); d.close(); rerender();
+              } catch(e) { if (doi && !daLuu) traKhoan({ doi }); if (doi && !khoa) await save().catch(() => {}); if (daLuu) { if (!khoa) draw(); d.close(); } sel.disabled = false; showSaved(e.message,true); } })); bindMoneyInputs(d); };
           d.querySelector('#cp-find').addEventListener('input',paint); d.querySelector('#cp-close').onclick = () => d.close(); paint();
         };
         $('#cm-pick-debt')?.addEventListener('click', () => pickDebt());
