@@ -98,6 +98,8 @@ begin
       case when tg_table_name = 'delivery_photo_lines' then (select p.invoice_id from public.delivery_receipt_photos p where p.id = (r.n ->> 'photo_id')::bigint) else (r.n ->> 'invoice_id')::bigint end], null) loop
       select * into i from public.delivery_invoices where id = v_id;
       m := public.app__gh_khoa(i);
+      -- tháng tài chính đã chốt mà phiếu chưa đối soát: vẫn nhận hàng, thêm ảnh được (không đổi tiền); xoá / sửa thì không
+      if tg_op = 'INSERT' and tg_table_name <> 'delivery_invoice_files' and i.recon_at is null and i.kt_at is null and not public.app__hh_locked(i.work_date) then m := null; end if;
       -- tệp gốc của kho: quản lý đối soát rồi kế toán mới ghép (thêm tệp) là đúng luồng; chỉ cấm thêm khi kế toán đã xong / tháng đã chốt
       if m is not null and not (tg_table_name = 'delivery_invoice_files' and tg_op = 'INSERT' and i.kt_at is null and not public.app__hh_locked(i.work_date) and not public.app__fin_locked(i.branch_id, i.work_date)) then
         raise exception '%', m;

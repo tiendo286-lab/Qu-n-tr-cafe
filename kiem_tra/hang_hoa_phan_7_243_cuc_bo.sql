@@ -94,6 +94,8 @@ begin
   end loop;
   insert into _k values ('C23 cơ sở khác chưa chốt vẫn tải được', pg_temp.thu('kt', format('select public.app_nh_create(''{"branch_id":2,"doc_no":"P7-T5","ship_at":"%s 07:00","total":1,"lines":[{"name":"a","qty":1}]}'')', t0)) = 'OK', '');
   s := pg_temp.thu('nv1', format('select public.app_gh_deliv(%s, null, ''x'')', d)); insert into _k values ('C23 nhận hàng (không đổi tiền) vẫn được', s = 'OK', s);
+  s := pg_temp.thu('nv1', format('do $x$ begin perform public.app_gh_photo_add(%s, ''gh%s/n.jpg'', array(select id from public.delivery_lines where invoice_id = %s)); end $x$', d, d, d)); insert into _k values ('C23 thêm ảnh nhận hàng vẫn được', s = 'OK', s);
+  s := pg_temp.thu('chu', format('delete from public.delivery_receipt_photos where invoice_id = %s', c)); insert into _k values ('C23 không xoá ảnh phiếu đã đối soát', s like 'CHẶN%', s);
   delete from public.fin_month_closes where branch_id = 1 and month = m0;
   s := pg_temp.thu('chu', format('select public.app_gh_recon_reopen(%s)', c)); insert into _k values ('C23 mở lại tháng rồi thì làm được', s = 'OK', s);
 
