@@ -105,12 +105,13 @@ do $va$
 declare k text; f record; d text; o text;
 begin
   foreach k in array array['app_ca_auto_locks','app_ca_check','app_ca_item_reopen','app_ca_recon','app_ca_recon_direct','app_ca_recon_handover_save','app_ca_recon_save','app_ca_recon_work',
-                           'app_ca_result_set','app_ca_result_clear','app_fabi_for_report','app_cv_get','app_ca_money','app_ca_cash_mode'] loop
+                           'app_ca_result_set','app_ca_result_clear','app_fabi_for_report','app_ca_money','app_ca_cash_mode'] loop
     perform pg_temp.va(k, 'app__need(''doi_soat'');', 'app__need(''doi_soat''); perform public.app__cs_phieu(p_id);');
   end loop;
   foreach k in array array['app_ca_recon_debt_collect','app_ca_recon_debt_uncollect','app_ca_recon_debt_set','app_ca_recon_debt_remove'] loop
     perform pg_temp.va(k, 'app__need(''doi_soat'');', 'app__need(''doi_soat''); perform public.app__cs_phieu(p_report);');
   end loop;
+  perform pg_temp.va('app_cv_get', '''ok_note'', rv.ok_note);', '''ok_note'', rv.ok_note) || case when public.app__cs_ok(r.branch_id) then ''{}''::jsonb else ''{"rows":[]}''::jsonb end;');   -- phạt / giờ trừ / x2 của cơ sở không được giao
   perform pg_temp.va('app_ca_day_save', 'app__need(''doi_soat'');', 'app__need(''doi_soat''); perform public.app__cs_need(p_branch);');
   perform pg_temp.va('app_ca_bank_outs', 'm := public.app__ca_money(p_id);', 'perform public.app__cs_phieu(p_id, true); m := public.app__ca_money(p_id);');
   perform pg_temp.va('app_kt_bank_get', 'return public.app__kt_bank_json(r);', 'perform public.app__cs_phieu(p_report, true); return public.app__kt_bank_json(r);');

@@ -17,7 +17,7 @@ export default async ({ sleep, out }) => {
     // máy chủ bận: giữ phiên, hiện Thử lại, bấm thì vào lại
     const gs = sb.auth.getSession; sb.auth.getSession = async () => ({ data: { session: null }, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 } });
     await App.loadMe(); await App.render();
-    chk('Hiện "Máy chủ đang bận — Thử lại"', /Máy chủ đang bận — Thử lại/.test(document.querySelector('#may-chu-ban')?.innerText || ''), document.getElementById('root').innerText.slice(0, 120));
+    chk('Hiện "Máy chủ đang bận — Thử lại"', /Máy chủ đang bận — Thử lại/i.test(document.querySelector('#may-chu-ban')?.innerText || ''), document.getElementById('root').innerText.slice(0, 120));
     chk('Không gọi đăng xuất', sc === null, JSON.stringify(sc));
     chk('Không tràn ngang', document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, document.documentElement.scrollWidth);
     sb.auth.getSession = gs; document.querySelector('#thu-lai')?.click();

@@ -233,7 +233,7 @@ for k in truoc:
     if ly: dem.setdefault(ly, []).append(k)
     # điều phải có sau 239
     if o2 and c in ('cs1', 'cs2') and u in ((4, 9914) if c == 'cs1' else (3, 9914)) and fn not in ('app_ca_get', 'app_ca_parts', 'app_ca_debts_paid', 'app_ca_kt_state', 'app_ca_debt_people') and not re.match(r'app_(gh|nh|hd|hh|kt_invoice)', fn) and 'photo' not in fn:
-        if fn == 'app_ds_todo' and '"reports": []' in r2 or r2 in ('[null]', '[""]') and not d2: pass
+        if fn == 'app_cv_get' and '"rows": []' in r2 or fn == 'app_ds_todo' and '"reports": []' in r2 or r2 in ('[null]', '[""]') and not d2: pass
         else: sai.append(('QL khác cơ sở vẫn ĐƯỢC', k, (r2[:80], d2)))
     if o2 and c == 'bang': sai.append(('bảng còn ghi thẳng', k, '')) if cu else 0
     if c == 'giu' and o1 != o2: sai.append(('đường web đang ghi bị mất', k, r2))
