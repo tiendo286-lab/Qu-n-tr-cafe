@@ -43,12 +43,13 @@ export default async ({ sleep, out }) => {
     const g = `${day}|${pickOv[0].shift}`; await chon('#cd-x2', g, sleep);
     await wait(`#cd-x2 .x2p-ca[data-id="${idA}"]`, 100);
     const cA = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`);
-    ok(!!cA && /chưa phân loại/i.test(cA.querySelector('.x2p-t')?.innerText || ''), `1. thẻ Yêu cầu duyệt hiện ca chưa phân loại (${cA ? cA.querySelector('.x2p-t')?.innerText.replace(/\s+/g, ' ') : 'không thấy'})`);
+    const nhan = () => cA?.closest('.x2p-col')?.querySelector('h3 .pill')?.textContent || '';   // 01/12: nhãn của ca nằm ở đầu cột
+    ok(!!cA && /chưa phân loại/i.test(nhan()), `1. thẻ Yêu cầu duyệt hiện ca chưa phân loại (${cA ? nhan() : 'không thấy'})`);
     ok(!!cA?.querySelector('.cv-a .cv-reason') && !!cA.querySelector('.x2p-rs [data-rs]'), '2. sửa được ngay: có nút lý do nghỉ, ô người làm thay');
     const bA = cA?.querySelector('[data-one]');
     ok(!!bA && /^duyệt ca này$/i.test(bA.textContent.trim()), `3. nút "${bA?.textContent.trim()}" (phân loại + duyệt một lần)`);
     const col = cA?.closest('.x2p-col');
-    ok(/cần xử lý/i.test(col?.querySelector('h3 .pill')?.textContent || ''), `4. đầu cột ghi "${col?.querySelector('h3 .pill')?.textContent}"`);
+    ok(/chưa phân loại/i.test(col?.querySelector('h3 .pill')?.textContent || '') && !cA?.querySelector('.x2p-t'), `4. đầu cột ghi "${col?.querySelector('h3 .pill')?.textContent}"`);
     if (cA) {
       { const sl = () => $(`#cd-x2 .x2p-ca[data-id="${idA}"] .cv-a .cv-reason`); const v0 = sl().value;
         let nch = 0; sl().addEventListener('change', () => nch++);

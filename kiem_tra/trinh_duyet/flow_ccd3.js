@@ -69,7 +69,7 @@ export default async ({ sleep, out }) => {
     await wait(() => $(`#cd-x2 .x2p-ca[data-id="${idA}"]`), 40);
     const cA = $(`#cd-x2 .x2p-ca[data-id="${idA}"]`);
     ok(!!cA && !!cA.querySelector('.cv-e, .cv-a') && /duyệt ca này/i.test(cA.querySelector('[data-one]')?.textContent || ''),
-      `4. thêm người vào ca đã đối soát → ca hiện lại trong bảng, phân loại + Duyệt ca này được (${cA ? cA.querySelector('.x2p-t')?.innerText.replace(/\s+/g, ' ') : 'không thấy · ' + txt('#x2p-msg')})`);
+      `4. thêm người vào ca đã đối soát → ca hiện lại trong bảng, phân loại + Duyệt ca này được (${cA ? cA.closest('.x2p-col')?.querySelector('h3 .pill')?.textContent : 'không thấy · ' + txt('#x2p-msg')})`);
     if (cA) {
       cA.querySelector('[data-one]').click(); await sleep(1800);
       const st = (await rpc('app_cv_get', { p_id: idA })).state;

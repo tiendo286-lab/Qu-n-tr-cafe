@@ -294,6 +294,10 @@ Mục tiêu anh Tiến đặt: **dễ hiểu, dễ làm, không bao giờ sai s�
 - Số dư đầu khác cả 2 cách → báo lệch, bắt ghi lý do (như cũ). Tiền nộp quỹ mà không thực sự vào quỹ sẽ lộ ra khi **kiểm quỹ** (Sổ quỹ).
 
 ## 5q. Nghỉ & làm thay (x2) gọn thao tác — CHỐT và ĐÃ LÀM 12/11/2026 (`supabase/46_nghi_thay_gon.sql`)
+- **01/12/2026 chiều — DUYỆT THEO BUỔI DỌN GỌN + SỬA HAI LỖI (anh Tiến xem 3 ảnh: "A, sửa cả hai lỗi", "Đưa web"; chỉ giao diện, không SQL; ĐÃ LÊN WEB 2026.12.01.10; thiết kế `tai_lieu/superpowers/specs/2026-12-01-duyet-buoi-gon-design.md`):**
+  - Chú thích và quy định gập vào một dòng; mở rồi thì đổi ca vẫn mở. Nhãn đầu quán ghi Chưa phân loại / Chờ duyệt / Nhân sự đã đổi. Nút **⋯** ở góc mỗi quán: Thêm người vào ca, Mở trang đối soát ca. Đổi cơ sở là nút nhỏ cùng hàng lý do. **Duyệt cả buổi** dính đáy màn hình, chỉ khi còn từ 2 ca chờ.
+  - **Khung Sửa** mở thì ô dưới tên của người đó ẩn; khung điền sẵn **chỉ** những gì đang chọn dở dưới tên (không chọn dở thì khung như cũ, không tự thêm người thay web ghép sẵn). Đóng không lưu thì ô dưới tên còn nguyên.
+  - **Lưu ở khung Sửa / Thêm người / Đổi cơ sở không làm mất lựa chọn dở ở các ô khác.** Giờ người thay: web tự điền thì theo giờ MỚI của người đó, tự gõ thì giữ. Bản đã lưu của người đó đã đổi thì theo bản đã lưu. Sang buổi khác thì không điền lại.
 - **30/11/2026 đêm — THANH CHỌN NGÀY (anh Tiến: "bảng chọn ngày đang bị quá dài" → chọn "một dòng ngày + 3 ca" → "duyệt", xem ảnh rồi "đưa web"; chỉ giao diện, không SQL; ĐÃ LÊN WEB 2026.12.01.3; thiết kế `tai_lieu/superpowers/specs/2026-11-30-chon-ngay-gon-design.md`):** bỏ ô chọn buổi (tới gần 90 dòng) và ô Xem ngày của bảng Duyệt theo buổi (cả ở trang Yêu cầu duyệt).
   - Một dòng: ◀ ngày ▶ · ba nút Sáng / Chiều / Tối (số ca chờ, ✓ xong, – không ai nghỉ, ⚠ giờ sai, viền đứt = chưa chốt) · "Còn N ca chờ, ở M ngày". **◀ ▶ nhảy theo NGÀY còn chờ**, vào ca chờ đầu tiên của ngày.
   - Bấm ngày → lịch tháng: đỏ giờ sai, vàng còn chờ (ghi số ca), xanh đã duyệt xong, xám không ai nghỉ; tháng khác còn ca chờ có dòng nhắc. Màu theo Tổng quan › Cả tháng (ca đã duyệt xong không đỏ). Chọn quán thì chỉ tính quán đó.
