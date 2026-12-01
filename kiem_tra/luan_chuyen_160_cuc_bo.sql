@@ -17,7 +17,7 @@ begin
     (996001, A, 'tien_mat', -500000, 'Khách CK rút tiền mặt', 1), (996002, A, 'tien_mat', -40000, 'Mua đá', 2), (996003, B, 'tien_mat', -30000, 'Mua chanh', 1);
   insert into public.shift_report_results(report_id, item, result, amount) select A, it, 'khop', 0 from unnest(public.app__ca_money_items()) it;
   select m.mkey into mk from public.app__tc_moves_x(1, '2026-10-09', '2026-10-09') m where m.report_id = A and m.amount = -500000;
-  select id into cat from public.fin_categories where kind = 'chi' order by sort_order, id limit 1;
+  select id into cat from public.fin_categories where kind = 'chi' and name not ilike '%kho tổng%' order by sort_order, id limit 1;
   insert into public.fin_move_cats(report_id, mkey, category_id, excluded, checked) values (A, mk, cat, 0, 1);   -- trước đây đã chọn nhóm như một khoản chi
   m0 := public.app__ca_money(A);
   chi0 := (public.app__fin_full(1, '2026-10') -> 'totals' ->> 'chi')::bigint;

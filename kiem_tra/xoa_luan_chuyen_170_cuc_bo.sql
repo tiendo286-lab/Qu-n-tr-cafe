@@ -19,7 +19,7 @@ begin
   insert into public.shift_report_results(report_id, item, result, amount) select A, it, 'khop', 0 from unnest(public.app__ca_money_items()) it;
   perform set_config('session_replication_role', 'origin', true);
   select m.mkey into mkda from public.app__tc_moves_x(1, '2026-10-09', '2026-10-09') m where m.report_id = A and m.amount = -40000;
-  select id into cat from public.fin_categories where kind = 'chi' order by sort_order, id limit 1;
+  select id into cat from public.fin_categories where kind = 'chi' and name not ilike '%kho tổng%' order by sort_order, id limit 1;
   insert into public.fin_move_cats(report_id, mkey, category_id, excluded, checked) values (A, mkda, cat, 0, 1);
   m0 := public.app__ca_money(A);
 

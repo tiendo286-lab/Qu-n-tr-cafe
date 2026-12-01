@@ -28,7 +28,7 @@ begin
   delete from public.shift_report_checks where report_id = A;
   update public.shift_reports set recon_status = 'chua', recon_by = null, recon_at = null where id = A;
   perform set_config('app.ca_auto', '', true);
-  select id into cat from public.fin_categories where kind = 'chi' order by sort_order, id limit 1;
+  select id into cat from public.fin_categories where kind = 'chi' and name not ilike '%kho tổng%' order by sort_order, id limit 1;
 
   -- (1) chưa xác nhận Fabi: hàm cũ không cho thêm khoản chi, bản mới cho
   begin perform public.app_stc_move_save(A, null, jsonb_build_object('kind', 'tien_mat', 'amount', -50000, 'note', 'Mua đá', 'category_id', cat), 'thử'); msg := 'không chặn';
