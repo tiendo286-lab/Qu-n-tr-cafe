@@ -13,6 +13,8 @@ export const fineMoney = (n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`;
 export const fineLabel = (m) => (Number(m.fine) > 0 ? ` · phạt ${fineMoney(m.fine)}${m.status === 'hoan' ? ' (đã huỷ)' : ''}` : '');
 const fineNum = (v) => Number(String(v ?? '').replace(/\D/g, '')) || 0;
 export const monthLabel = (m) => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : '');
+// Kho ảnh trả lỗi tiếng Anh → câu dễ hiểu
+const anhLoi = (e) => (/row-level security|unauthorized|not authorized|permission/i.test(String(e?.message)) ? 'Bạn không có quyền gửi ảnh đánh giá. Tải lại trang rồi thử lại.' : /fetch|network|timeout/i.test(String(e?.message)) ? 'Mạng yếu, chưa gửi được ảnh. Thử lại.' : 'Không gửi được ảnh: ' + e?.message);
 const STATUS = { tru: '', hoan: 'Đã hoàn điểm' };
 
 export const DG_CSS = html`<style>
@@ -200,7 +202,7 @@ export async function openEmployee(empId, ctx = {}) {
           const blob = await compressImage(file, 1280, 0.75);
           photo = `dg/${empId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
           const { error } = await sb.storage.from(DG_BUCKET).upload(photo, blob, { contentType: 'image/jpeg' });
-          if (error) throw new Error('Không tải được ảnh: ' + error.message);
+          if (error) throw new Error(anhLoi(error));
         }
         await rpc('app_dg_add', { p_employee: empId, p_date: date, p_criterion: v.crit, p_points: Number(v.pts), p_note: v.note, p_photo: photo,
           p_report: ctx.report ? ctx.report.id : null, p_branch: ctx.report ? null : (ctx.branch || null), p_set: null, p_fine: fine });

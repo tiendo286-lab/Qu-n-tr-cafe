@@ -858,10 +858,12 @@ function mount(R, ed, C0, ctx = {}) {
     const hoRows = $$('.ho-row'); const dbRows = $$('.db-row').filter((r) => !r.querySelector('.db-table').disabled || r.dataset.id);
     const payload = collect();
     if (payload.debts) payload.debts = payload.debts.concat((R.debts || []).filter((d) => d.kind === 'muon' || d.kind === 'ck').map((d) => ({ id: d.id, table_name: d.table_name, amount: d.amount, note: d.note || '', kind: d.kind })));
+    if (payload.handover) { const con = new Set(payload.handover.map((h) => h.id)); const xoa = (R.handover || []).filter((h) => h.id && !con.has(h.id)).map((h) => h.id); if (xoa.length) payload.handover_xoa = xoa; }   // tệp 244
     const call0 = rpc('app_ca_save', { p_id: R.id, p: payload });
     // bước 119: Bàn giao ở bước Kiểm tra lưu riêng (không nằm trong bản kiểm tra)
     const call = call0;
     saving = call.then((res) => {
+      if ((res?.handover_giu || []).length) { alert(`Dòng bàn giao “${res.handover_giu.map((g) => g.content).join('”, “')}” đã vào Công việc nên không sửa / xoá ở phiếu được — nhờ quản lý xử lý ở Công việc.`); setTimeout(rerender, 50); }
       {
         (res.handover_ids || []).forEach((nid, i) => { if (nid && hoRows[i]) hoRows[i].dataset.id = nid; });
         (res.debt_ids || []).forEach((nid, i) => { if (nid && dbRows[i]) dbRows[i].dataset.id = nid; });

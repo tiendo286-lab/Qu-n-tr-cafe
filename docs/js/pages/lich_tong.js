@@ -1,6 +1,6 @@
 // Xếp lịch làm tổng (bản offline): mỗi nhân viên một dòng × mọi ca trong tuần; chọn "cơ sở – vị trí" ngay trong ô
 import { render as rerender, can, state } from '../app.js';
-import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, focusWeek, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
+import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, daNgung, focusWeek, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
 import { typed } from '../parts.js';
 import { rpc, sel, selAll } from '../sb.js';
 import { $, $$, flash, hhmm, html, norm, raw, showSaved, once } from '../ui.js';
@@ -8,7 +8,9 @@ import { isOver, isShort, loadReport } from '../reports.js';
 
 export const perm = 'bao_cao';
 const abbr = (n) => String(n || '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase();
-const ACT_CSS = `<style>.act { display: inline-block; margin: 2px 0 0 4px; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 17px; white-space: nowrap; border: 1px solid transparent; }
+const ACT_CSS = `<style>.lt-ngs { border: 2px solid #b91c1c; background: #fef2f2; display: flex; flex-direction: column; gap: 8px; } .lt-ng { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid #fecaca; }
+  .lt-ngc { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #991b1b; } .lt-nga { display: flex; gap: 6px; }
+  .act { display: inline-block; margin: 2px 0 0 4px; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 17px; white-space: nowrap; border: 1px solid transparent; }
   .act.ok { background: #dcfce7; color: #166534; } .act.no { background: #fee2e2; color: #b91c1c; } .act.plus { background: #e0e7ff; color: #3730a3; }
   .act.pend { border-style: dashed; border-color: currentColor; background: transparent; }</style>`;
 const STATE_FILTERS = [['', 'Tất cả trạng thái'], ['unassigned', 'Chưa được xếp'], ['assigned', 'Đã được xếp'], ['off', 'Có ca nghỉ'], ['no_order', 'Chưa order'], ['fixed', 'Có lịch cố định'], ['manual', 'Quản lý đã sửa']];
@@ -57,6 +59,13 @@ export async function render({ params, me }) {
   const matrix = new Map(rep.wse.map((r) => [`${r.employee_id}|${r.weekday}|${r.shift}`, r]));
   const sm = rep.summary(); const stats = rep.pageStats();
   const emps = rep.active.slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  // Người đã ngừng làm còn ca đã xếp (từ ngày ngừng trở đi): hàng đỏ trên cùng, gỡ tại chỗ hoặc sang Lịch cơ sở xếp người thay
+  const ngungHtml = [...new Set(rep.ngung.map((r) => r.employee_id))].map((id) => { const e = rep.em.get(id) || { code: '?', name: 'Đã ngừng làm' };
+    return html`<div class="lt-ng" data-ng="${id}"><div><strong>${e.code} – ${e.name}</strong> <span class="pill off">Đã ngừng làm</span></div>
+      ${rep.ngung.filter((r) => r.employee_id === id).sort((a, b) => a.weekday - b.weekday).map((r) => { const b = rep.bById.get(r.branch_id);
+        return html`<div class="lt-ngc"><span>${days[r.weekday].short} ${days[r.weekday].date} · ${r.shift} · ${b?.code || '?'} – ${r.role}</span><span class="lt-nga">
+          ${editable ? html`<button type="button" class="btn sm danger" data-go-ngung="${id}|${r.weekday}|${r.shift}">Gỡ</button>` : ''}
+          ${editable ? html`<a class="btn sm secondary" href="#/quan-ly/lich-co-so?tuan=${start}&cn=${r.branch_id}">Thay người</a>` : ''}</span></div>`; })}</div>`; });
   const rowsHtml = emps.map((e) => {
     const options = cat.activeBranches.filter((b) => (ebm[e.id] || []).includes(b.id))
       .flatMap((b) => (erm[e.id] || []).filter((r) => roles.includes(r)).map((r) => ({ v: `${b.id}|${r}`, t: `${b.code} – ${abbr(r)}`, bid: b.id })));
@@ -114,11 +123,12 @@ export async function render({ params, me }) {
       ${raw(ACT_CSS)}<div class="page-head"><div><h1>Xếp lịch làm tổng <span class="pill warn">${statusLabel(cl.status, published)}</span></h1><div class="sub">${headTxt}</div></div>${nav}<div id="saved-indicator" class="saved" role="status" hidden></div></div>
       <div class="toolbar">
         ${can('xep_lich') && cl.status !== ST_CHOT ? html`
-          <button class="btn sm" type="button" id="auto-btn">Xếp theo order &amp; lịch cố định</button>
+          ${published ? html`<span style="font-size:13px;color:var(--ink-2)">Tuần đã công bố cho nhân viên nên không xếp lại từ đầu được — sửa trực tiếp rồi chốt lại.</span>` : html`<button class="btn sm" type="button" id="auto-btn">Xếp theo order &amp; lịch cố định</button>`}
           <button class="btn sm secondary" type="button" id="reapply-btn">Cập nhật order vào lịch</button>
           ${published ? '' : html`<button class="btn sm secondary danger" type="button" id="clear-btn">Xóa lịch tuần</button>`}` : ''}
         <a class="btn sm secondary" href="#/quan-ly/bao-cao?tuan=${start}">Chốt lịch &amp; báo cáo →</a></div>
       ${lockBox}
+      ${ngungHtml.length ? html`<section class="card lt-ngs" id="lt-ngung"><h2 style="margin:0;font-size:16px">Người đã ngừng làm còn ${rep.ngung.length} ca đã xếp</h2><div style="font-size:13px">Các ca này tính là <strong>thiếu người</strong>. Web không tự xoá: bấm Gỡ, hoặc Thay người để xếp người khác.</div>${ngungHtml}</section>` : ''}
       <div class="alert warn m-only" role="note">📱 Lịch tổng là bảng lớn, nên xếp trên <strong>máy tính</strong>.${can('xem_tat_ca') ? html` Trên điện thoại, dùng <a href="#/quan-ly/lich-co-so?tuan=${start}">Lịch cơ sở</a> (xếp theo từng ngày).` : ''}</div>
       <div class="tiles">
         <div class="tile" style="border-top-color:var(--primary)"><div class="n">${stats.active}</div><div class="l">Nhân viên đang làm</div></div>
@@ -200,6 +210,12 @@ export async function render({ params, me }) {
           if (ft || pft) setTimeout(rerender, 400);   // cập nhật ô FULL TIME ở các ca chồng giờ
         } catch (e) { s.value = s.dataset.prev; showSaved(e.message, true); }
       }));
+      $$('[data-go-ngung]').forEach((b) => b.addEventListener('click', once(async () => {
+        const [e, d, s] = b.dataset.goNgung.split('|');
+        try { await rpc('app_master_cell', { p_week: week.id, p_emp: Number(e), p_day: Number(d), p_shift: s, p_branch: null, p_role: null }); flash('Đã gỡ ca của người đã ngừng làm. Ô này đang thiếu người.'); }
+        catch (x) { flash(x.message, 'error'); }
+        rerender();
+      })));
       $('#auto-btn')?.addEventListener('click', once(async () => {
         if (!confirm('Xếp lại từ đầu theo order và lịch cố định?\n\nMọi ca đã xếp tay của tuần này sẽ bị xóa.')) return;
         try { const n = await rpc('app_master_auto', { p_week: week.id }); flash(`Đã xếp theo order & lịch cố định: ${n} ca từ lịch cố định. Các ô khác để trống cho quản lý xếp tay.`); } catch (e) { flash(e.message, 'error'); }

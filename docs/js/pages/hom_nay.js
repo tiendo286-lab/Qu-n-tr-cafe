@@ -135,7 +135,7 @@ function coSoBlock(V) {
 function theoDoiBlock(pc, can, V) {
   const watch = pc?.watch || [];
   const w = (k) => html`<a class="hn-row ${rstate(k) === 3 ? 'waiting' : ''}" href="#/viec"><div class="grow"><div><span class="hn-tag">${k.handover ? 'Bàn giao ca' : 'Giao việc riêng'}</span><strong>${k.content}${k.code ? ' · ' + k.code : ''}</strong></div>
-    ${rstate(k) === 3 ? html`<div><span class="pill mute">Chờ ${short(k.reviewer) || 'người kiểm tra'} kiểm tra</span></div>` : ''}${whoHtml({ text: short(k.assignee) || 'Chưa có người nhận', mine: false, none: !k.assignee })}</div>${dueHtml(k.due)}<i>›</i></a>`;
+    ${rstate(k) === 3 ? html`<div><span class="pill mute">Chờ ${short(k.reviewer) || 'người kiểm tra'} kiểm tra</span></div>` : ''}${whoHtml({ text: k.trong ? 'Chưa có người nhận' : short(k.assignee) || 'Chưa có người nhận', mine: false, none: k.trong || !k.assignee })}</div>${dueHtml(k.due)}<i>›</i></a>`;
   return html`<details id="hn-theo-doi" class="card" ${innerWidth > 700 ? 'open' : ''}><summary><h2 style="margin:0;display:inline">Theo dõi</h2></summary>
     <div class="stack" style="gap:8px;margin-top:8px">
       ${coSoBlock(V)}

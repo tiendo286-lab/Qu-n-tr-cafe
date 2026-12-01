@@ -32,6 +32,8 @@ export function dur(x) {
   const h = Math.floor(m / 60); if (h < 24) return `${h} giờ`;
   const d = Math.floor(h / 24), r = h % 24; return `${d} ngày${r ? ' ' + r + ' giờ' : ''}`;
 }
+// hạn mới khi giao lại việc đã quá hạn: 'YYYY-MM-DDTHH:MM' của ô nhập → chuỗi giờ VN
+export const hanMoi = (v) => (v ? v.replace('T', ' ').slice(0, 16) : null);
 export const money = (n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`;
 // 29/11 (anh Tiến): khối Khách nợ ở Công việc gập gọn — mỗi cơ sở MỘT dòng (số khoản · lâu nhất · tổng tiền), bấm mới mở từng khoản.
 //   Máy chủ (tệp 214) chỉ gửi nợ khách hàng; nợ Kho tổng / Chủ / Người nhà xem ở trang Công nợ, không hiện ở Công việc.
@@ -130,7 +132,7 @@ export function gvCard(k, { ctx, me, now, mgr }) {
   const st = rstate(k), due = gvDue(k), late = due && ms(due) < ms(now);
   const bar = html`<div class="pc-steps">${RST.map((n, i) => html`<span class="pc-st ${i < st ? 'ok' : i === st ? 'on' : ''}">${i < st ? '✓ ' : ''}${n}</span>`)}</div>`;
   const roles = st === 0 ? html`Người phân loại: <b>${(k.classifiers || []).map((x) => shortName(x.name)).join(', ') || 'chưa có người'}</b>`
-    : html`Giao: <b>${shortName(k.giver) || '—'}</b> · Làm: <b>${shortName(k.assignee)}</b> · Kiểm tra: <b>${shortName(k.reviewer)}</b>`;
+    : html`Giao: <b>${shortName(k.giver) || '—'}</b> · Làm: <b>${shortName(k.assignee)}</b> · Kiểm tra: <b>${shortName(k.reviewer)}</b>${k.trong ? html` <b class="red">— Chưa có người nhận: ${shortName(st === 3 ? k.reviewer : k.assignee)} đã ngừng làm${mgr || k.giver_id === me ? ', bấm "Đổi người"' : ''}</b>` : ''}`;
   const dueTxt = due ? `${['Hạn phân loại', 'Hạn làm', 'Hạn làm', 'Hạn kiểm tra'][st]} ${fdw(due)}` : '';
   const holder = st === 0 ? 'người phân loại' : st === 3 ? shortName(k.reviewer) : shortName(k.assignee);
   const B = (a, l, c = '') => html`<button class="btn sm ${c}" data-a="${a}" data-id="${k.id}">${l}</button>`;
@@ -149,7 +151,7 @@ export function gvCard(k, { ctx, me, now, mgr }) {
     ${bar}<div class="pc-who">${roles}</div>
     ${k.last ? html`<div class="pc-last">🕒 ${fd(k.last.at)} · <b>${shortName(k.last.by) || 'Nhân viên'}</b>: ${k.last.note}${k.last.photo ? ' · 📷 có ảnh' : ''}</div>` : ''}
     ${k.ext ? html`<div class="pc-warn">⏳ ${shortName(k.assignee)} xin gia hạn thêm ${k.ext.days} ngày: ${k.ext.reason} — chờ ${shortName(k.giver)} duyệt</div>` : ''}
-    ${st >= 0 && st < 4 ? (late ? html`<div class="pc-warn late">⚠ Quá hạn ở bước "${RST[st]}" — ${holder} · chờ Chủ xác nhận phạt ${money(k.fine)}</div>` : due && k.fine ? html`<div class="pc-warn">⚠ Quá hạn sẽ bị phạt ${money(k.fine)} / lần (người đang giữ việc)</div>` : '') : ''}
+    ${st >= 0 && st < 4 ? (late ? html`<div class="pc-warn late">⚠ Quá hạn ở bước "${RST[st]}" — ${holder} ${k.ext ? '· đang chờ duyệt gia hạn' : k.trong ? '· chưa có người nhận' : `· chờ Chủ xác nhận phạt ${money(k.fine)}`}</div>` : due && k.fine ? html`<div class="pc-warn">⚠ Quá hạn sẽ bị phạt ${money(k.fine)} / lần (người đang giữ việc)</div>` : '') : ''}
     <div class="pc-act">${acts}</div></article>`;
 }
 
@@ -175,11 +177,14 @@ const priSel = (id) => html`<select class="input" id="${id}">${Object.entries(PR
 const photoIn = (id) => html`<label class="pc-photo">📷 Chụp / chọn ảnh <input type="file" accept="image/*" id="${id}"></label>`;
 const giaoFields = (people, me) => html`<div class="pc-grid2">${fld('Người làm', html`<select class="input" id="g-who">${pplOpts(people, '', '— chọn người làm —')}</select>`)}${fld('Người kiểm tra', html`<select class="input" id="g-rv">${pplOpts(people, me, '— chọn người kiểm tra —')}</select>`)}${fld('Hạn làm', dueSel('g-due'))}${fld('Mức độ', priSel('g-pri'))}</div>`;
 
+// Kho ảnh trả lỗi tiếng Anh → câu dễ hiểu
+export function anhLoi(error, quyen) { const m = String(error?.message || error); return /row-level security|unauthorized|not authorized|permission/i.test(m) ? quyen : /fetch|network|timeout/i.test(m) ? 'Mạng yếu, chưa gửi được ảnh. Thử lại.' : 'Không gửi được ảnh: ' + m; }
+
 async function upload(taskId, file, prefix = 'cv') {
   const blob = await compressImage(file);
   const path = `${prefix}${taskId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(anhLoi(error, 'Việc này không còn giao cho bạn (hoặc đã xong) nên không gửi ảnh được. Tải lại trang để xem.'));
   return path;
 }
 
@@ -239,10 +244,17 @@ export function gvRedo(k, { done }) {
   $('[data-ok]', d).addEventListener('click', (e) => run(d, e.target, async () => { await rpc('app_gv_review', { p_task: k.id, p_ok: false, p_note: $('#g-rw', d).value, p_days: +$('#g-rd', d).value }); done('Đã trả về làm lại'); }));
 }
 
+// hạn mới: hiện khi việc đã quá hạn VÀ có người nhận mới (máy chủ cũng chặn)
+const hanFld = html`<div data-han hidden>${fld('Hạn mới (bắt buộc — việc đã quá hạn)', html`<input class="input" type="datetime-local" id="g-han">`)}<div class="sub">Người mới nhận chỉ bị tính quá hạn theo hạn mới này.</div></div>`;
+const hanCheck = (d) => { if ($('[data-han]', d).hidden) return null; const v = hanMoi($('#g-han', d).value); if (!v) throw new Error('Việc đã quá hạn — chọn hạn mới cho người nhận.'); if (v <= dueText(0)) throw new Error('Chọn hạn mới sau thời điểm hiện tại.'); return v; };
 export function gvReassign(k, { people, done }) {
-  const d = modal(html`<h2>Đổi người</h2><div class="sub">${k.content}</div><div class="pc-grid2">${fld('Người làm', html`<select class="input" id="g-who">${pplOpts(people, k.assignee_id)}</select>`)}${fld('Người kiểm tra', html`<select class="input" id="g-rv">${pplOpts(people, k.reviewer_id)}</select>`)}</div>${acts('Lưu')}`);
+  const st = rstate(k), due = gvDue(k), late = due && due.slice(0, 16) < dueText(0);
+  const d = modal(html`<h2>Đổi người</h2><div class="sub">${k.content}</div><div class="pc-grid2">${fld('Người làm', html`<select class="input" id="g-who">${pplOpts(people, k.assignee_id, (people || []).some((p) => p.id === k.assignee_id) ? '' : `${shortName(k.assignee) || ''} (đã ngừng làm) — chọn người khác`)}</select>`)}${fld('Người kiểm tra', html`<select class="input" id="g-rv">${pplOpts(people, k.reviewer_id, (people || []).some((p) => p.id === k.reviewer_id) ? '' : `${shortName(k.reviewer) || ''} (đã ngừng làm) — chọn người khác`)}</select>`)}</div>${hanFld}${acts('Lưu')}`);
+  const sync = () => { const w = +$('#g-who', d).value, r = +$('#g-rv', d).value; $('[data-han]', d).hidden = !(late && (st === 3 ? r && r !== k.reviewer_id : w && w !== k.assignee_id)); };
+  d.addEventListener('change', sync);
   $('[data-ok]', d).addEventListener('click', (e) => run(d, e.target, async () => {
-    await rpc('app_gv_reassign', { p_task: k.id, p_assignee: +$('#g-who', d).value || null, p_reviewer: +$('#g-rv', d).value || null }); done('Đã đổi người');
+    const han = hanCheck(d);
+    await rpc('app_gv_reassign', { p_task: k.id, p_assignee: +$('#g-who', d).value || null, p_reviewer: +$('#g-rv', d).value || null, ...(han ? { p_due: han } : {}) }); done('Đã đổi người');
   }));
 }
 
@@ -299,11 +311,13 @@ export async function pcPhotos(t) {
 }
 
 export function pcReassign(t, { people, done }) {
-  const s = curStep(t);
+  const s = curStep(t), due = pcDue(t), late = due && due.slice(0, 16) < dueText(0);
   const d = modal(html`<h2>${s?.accounts?.length ? 'Đổi người' : 'Giao người'}: ${jobName(t.job)}${t.code ? ' · ' + t.code : ''}</h2><div class="sub">${t.title} · bước "${s?.name}". Chỉ đổi cho việc này — muốn đổi cho việc sau thì sửa Bảng phân công. Chọn 2 người = ai làm trước cũng được.</div>
-    <div class="pc-grid2">${(people || []).map((p) => html`<label class="pc-ck"><input type="checkbox" value="${p.id}" ${(s?.accounts || []).includes(p.id) ? 'checked' : ''}> ${shortName(p.name)} <span class="sub">${ROLE[p.role] || ''}</span></label>`)}</div>${acts('Lưu')}`, true);
+    <div class="pc-grid2">${(people || []).map((p) => html`<label class="pc-ck"><input type="checkbox" value="${p.id}" ${(s?.accounts || []).includes(p.id) ? 'checked' : ''}> ${shortName(p.name)} <span class="sub">${ROLE[p.role] || ''}</span></label>`)}</div>${hanFld}${acts('Lưu')}`, true);
+  d.addEventListener('change', () => { $('[data-han]', d).hidden = !(late && $$('.pc-grid2 input:checked', d).some((i) => !(s?.accounts || []).includes(+i.value))); });
   $('[data-ok]', d).addEventListener('click', (e) => run(d, e.target, async () => {
-    await rpc('app_pc_reassign', { p_task: t.id, p_accounts: $$('.pc-grid2 input:checked', d).map((i) => +i.value) }); done('Đã giao — người làm đã được báo');
+    const han = hanCheck(d);
+    await rpc('app_pc_reassign', { p_task: t.id, p_accounts: $$('.pc-grid2 input:checked', d).map((i) => +i.value), ...(han ? { p_due: han } : {}) }); done('Đã giao — người làm đã được báo');
   }));
 }
 

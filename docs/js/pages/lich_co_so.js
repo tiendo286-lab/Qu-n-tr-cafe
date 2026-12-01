@@ -1,6 +1,6 @@
 // Xếp lịch cơ sở: lưới ca – vị trí × 7 ngày, chọn người, vượt định biên, khóa 1 người xếp, chốt tuần
 import { render as rerender, can, state } from '../app.js';
-import { CODE, RANKS, SENIOR, ST_CHOT, ST_SUA, ST_XEP, addDays, catalog, ftShort, hm, overlap, segText, staffSegments, toMin, closure, getWeek, hasPublished, orderWindow, parseWeekParam, requirements, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
+import { CODE, RANKS, SENIOR, ST_CHOT, ST_SUA, ST_XEP, addDays, catalog, daNgung, ftShort, hm, overlap, segText, staffSegments, toMin, closure, getWeek, hasPublished, orderWindow, parseWeekParam, requirements, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
 import { bindWeekPick, typed } from '../parts.js';
 import { rpc, sel, selAll } from '../sb.js';
 import { $, esc, flash, go, html, raw, showSaved, hhmm, once } from '../ui.js';
@@ -32,6 +32,7 @@ const CSS = raw(`<style>
   .cell.empty { background: #fff; border-color: var(--line-strong); color: var(--ink); } .cell.extra { background: #fff; border: 1px dashed var(--line-strong); color: var(--muted); font-weight: 500; }
   .cell.blocked { background: var(--line-soft); color: var(--muted); font-weight: 500; justify-content: center; }
   .cell.filled { background: #fef3c7; border-color: #f59e0b; color: #78350f; } .cell.warnc { border: 2px solid #dc2626; }
+  .cell.filled.ngung { background: #fee2e2; border: 2px solid #b91c1c; color: #991b1b; } .lg.ngung { background: #fee2e2; border: 1px solid #b91c1c; color: #991b1b; }
   .cell .ftb { flex-shrink: 0; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; background: var(--plum-ink); color: #fff; margin-right: 6px; }
   .cell.ftc { background: var(--plum-bg); border-color: var(--plum-ink); color: var(--plum-ink); }
   .cell.ftc.away { border-style: dashed; }
@@ -155,9 +156,11 @@ export async function render({ params, me }) {
   // UI-13: người đã ngừng làm nhưng còn trong lịch tuần — tải riêng để hiện mã – tên
   const known = new Set(emps.map((e) => e.id));
   const goneIds = [...new Set(assign.map((a) => a.eid).filter((id) => !known.has(id)))];
-  const gone = goneIds.length ? await sel('employees', 'id, code, name, rank', (b) => b.in('id', goneIds)).catch(() => []) : [];
+  const gone = goneIds.length ? await sel('employees', 'id, code, name, rank, status, stopped_at', (b) => b.in('id', goneIds)).catch(() => []) : [];
+  const gm = new Map((gone || []).map((e) => [e.id, e]));
+  assign.forEach((a) => { const e = gm.get(a.eid); a.ngung = e ? daNgung(e, week.start_date, a.d) : false; });   // ca từ ngày ngừng trở đi: hiện đỏ, không tính vào số người
   const P = {
-    week_id: week.id, gone: Object.fromEntries((gone || []).map((e) => [e.id, { ...e, name: `${e.name} (đã nghỉ)` }])), branch: { id: branch.id, code: branch.code, name: branch.name }, days: weekDays(week.start_date),
+    week_id: week.id, gone: Object.fromEntries((gone || []).map((e) => [e.id, { ...e, name: `${e.name} (đã nghỉ)`, senior: SENIOR.has(e.rank) }])), branch: { id: branch.id, code: branch.code, name: branch.name }, days: weekDays(week.start_date),
     shifts: cat.ftOf(branch.id).main, ft: cat.ftOf(branch.id).ft,
     allShifts: cat.branchShifts(branch.id).map((s) => ({ name: s.name, start: s.start, end: s.end })),
     roles: cat.activeRoles.map((r) => r.name),
@@ -199,12 +202,12 @@ export async function render({ params, me }) {
         Chú giải: <span class="lg empty">Trắng: chưa xếp</span> <span class="lg filled">Vàng: đã xếp ca</span> CĐ: lịch cố định ·
         <span style="color:#dc2626">•</span> quản lý đã xếp tay · <span class="lg warn">⚠ Viền đỏ: order Nghỉ / Chưa order</span> ·
         <span class="lg ft">FT: làm FULL TIME</span> (hiện ở ca chính và tính cho mọi ca chồng giờ) ·
-        Tổng ca: <span style="color:#b91c1c">đỏ thiếu</span>, <span style="color:var(--ok-line)">xanh đủ</span>, <span style="color:#a16207">vàng vượt</span>, <strong>!</strong> thiếu người Cấp 2 hoặc Quản lý<br>
+        Tổng ca: <span style="color:#b91c1c">đỏ thiếu</span>, <span style="color:var(--ok-line)">xanh đủ</span>, <span style="color:#a16207">vàng vượt</span>, <strong>!</strong> thiếu người Cấp 1 hoặc Quản lý · <span class="lg ngung">Đỏ: người đã ngừng làm</span> (tính là thiếu, bấm để gỡ / thay)<br>
         Thực tế (từ phiếu chốt ca): <span class="act ok">✓ đã làm</span> <span class="act no">✗ nghỉ</span> <span class="act plus lg-inl">+ phát sinh</span> · <span class="act ok pend">viền nét đứt</span> = chờ quản lý xác nhận</div>
       <details class="m-legend"><summary>Chú giải màu &amp; ký hiệu</summary><div>
         <span class="lg empty">Trắng: chưa xếp</span> <span class="lg filled">Vàng: đã xếp</span> <span class="lg warn">⚠ Viền đỏ: order Nghỉ / Chưa order</span>
         <span class="lg ft">FT: FULL TIME</span> · CĐ: lịch cố định · <span style="color:#dc2626">•</span> quản lý xếp tay · <span style="color:#dc2626">●</span> trên ngày: ngày còn thiếu người<br>
-        Tổng ca: <span style="color:#b91c1c">đỏ thiếu</span>, <span style="color:var(--ok-line)">xanh đủ</span>, <span style="color:#a16207">vàng vượt</span>, <strong>!</strong> thiếu Cấp 2 / Quản lý · <span class="act ok">✓ đã làm</span> <span class="act no">✗ nghỉ</span> <span class="act plus lg-inl">+ phát sinh</span></div></details>
+        Tổng ca: <span style="color:#b91c1c">đỏ thiếu</span>, <span style="color:var(--ok-line)">xanh đủ</span>, <span style="color:#a16207">vàng vượt</span>, <strong>!</strong> thiếu Cấp 1 / Quản lý · <span class="lg ngung">Đỏ: đã ngừng làm</span> · <span class="act ok">✓ đã làm</span> <span class="act no">✗ nghỉ</span> <span class="act plus lg-inl">+ phát sinh</span></div></details>
       <section class="card flush"><div class="grid-wrap" id="grid"></div></section>
       <div id="picker" class="picker" role="listbox" hidden></div>
       <dialog id="extra-dialog"><form class="stack" id="extra-form"><h2>Thêm vượt định biên</h2>
@@ -265,15 +268,16 @@ function mountGrid(P, { week, start, holds }) {
     if (f) attrs = ` data-d="${d}" data-s="${esc(a.s)}" data-r="${esc(a.r)}" data-i="${a.slot ?? 0}" data-blk="${esc(f.parent)}"`;
     const b = baseOf(a.eid, d, a.s); const warn = b !== 'ok';
     const title = `${e.code} – ${e.name} · ${e.rank || ''}${f ? ` · ${a.s} ${hm(f.start)}–${hm(f.end)}` : ''}${a.fixed ? ' · Lịch cố định' : ''}${a.manual ? ' · Quản lý xếp tay' : ''}${warn ? ` · Order: ${WARN_LABEL[b]}` : ''}`;
-    return `<div class="cell filled ${f ? `ftc ${away ? 'away ' : ''}` : ''}${mobile ? 'm ' : ''}${warn ? 'warnc ' : ''}${P.can_edit ? 'sel' : ''}"${attrs} data-e="${a.eid}" title="${esc(title)}">`
+    return `<div class="cell filled ${f ? `ftc ${away ? 'away ' : ''}` : ''}${mobile ? 'm ' : ''}${a.ngung ? 'ngung ' : ''}${warn ? 'warnc ' : ''}${P.can_edit ? 'sel' : ''}"${attrs} data-e="${a.eid}" title="${esc(title)}">`
       + (f ? `<span class="ftb">${esc(`FT ${hm(f.start)}–${hm(f.end)}`)}</span>` : '')
       + (a.fixed && !a.manual ? 'CĐ ' : (a.manual ? '<span style="color:#dc2626;margin-right:4px">•</span>' : '')) + esc(`${e.code} – ${e.name}`.toUpperCase())
+      + (a.ngung ? `<span class="tag">ĐÃ NGỪNG LÀM${P.can_edit ? ' · bấm để gỡ / thay' : ''}</span>` : '')
       + (warn ? `<span class="tag">⚠ ${WARN_LABEL[b]}</span>` : '') + actBadge(a.eid, d, s) + '</div>';
   };
   function shiftTotal(d, s) {
-    const asg = P.assign.filter((a) => a.b === P.branch.id && a.d === d && inBlock(a, s));
+    const asg = P.assign.filter((a) => a.b === P.branch.id && a.d === d && !a.ngung && inBlock(a, s));
     const need = P.roles.reduce((t, r) => t + reqOf(d, s, r), 0);
-    const senior = asg.filter((a) => (empById.get(a.eid) || {}).senior).length;
+    const senior = asg.filter((a) => (empById.get(a.eid) || P.gone[a.eid] || {}).senior).length;
     let cls = !need && !asg.length ? 'zero' : asg.length < need ? 'short' : asg.length > need ? 'over' : 'ok';
     // Có người FULL TIME (chỉ có mặt một phần ca): ghi rõ thừa / thiếu từ mấy giờ đến mấy giờ
     const segAll = asg.some((a) => P.ft[a.s]) ? staffSegments(shiftObj(s), asg.map((a) => P.ft[a.s] || null), need) : [];
@@ -287,7 +291,7 @@ function mountGrid(P, { week, start, holds }) {
     // con số hiển thị: có người FT thì là số người CÓ MẶT CÙNG LÚC (vd "3/3", "3–4/3")
     const lo = segAll.length ? Math.min(...segAll.map((x) => x.n)) : asg.length; const hi = segAll.length ? Math.max(...segAll.map((x) => x.n)) : asg.length;
     const label = `${lo === hi ? lo : `${lo}–${hi}`}/${need}`;
-    const tip = [`Tổng: ${asg.length} người${segAll.length ? ` (có mặt cùng lúc ${label})` : `/${need}`}`].concat(P.roles.map((r) => `${r}: ${asg.filter((a) => a.r === r).length}/${reqOf(d, s, r)}`), [`Cấp 2+: ${senior}`], segs).join('\n');
+    const tip = [`Tổng: ${asg.length} người${segAll.length ? ` (có mặt cùng lúc ${label})` : `/${need}`}`].concat(P.roles.map((r) => `${r}: ${asg.filter((a) => a.r === r).length}/${reqOf(d, s, r)}`), [`Cấp 1+: ${senior}`], segs).join('\n');
     return { n: asg.length, need, label, cls, bang: (need || asg.length) && senior === 0, tip, segs };
   }
   function renderGrid() {
@@ -397,7 +401,8 @@ function mountGrid(P, { week, start, holds }) {
     const line = (e, g) => `<button type="button" class="g-${g}${e.id === cur ? ' cur' : ''}" data-pick="${e.id}">${e.id === cur ? '✓ ' : ''}${g === 'off' ? '⚠ ' : ''}${esc(`${e.code} – ${e.name} – ${e.rank}`)}${g === 'none' ? ' – CHƯA ORDER' : ''}</button>`;
     let h = '<button type="button" class="pk-close" data-close-pk aria-label="Đóng bảng chọn">✕ Đóng</button>';   // UI-16
     if (modes.length > 1) h += '<div class="pk-modes" role="group" aria-label="Loại ca">' + modes.map((m) => { const o = shiftObj(m); return `<button type="button" data-mode="${esc(m)}" class="${m === mode ? 'on' : ''}">${esc(P.ft[m] ? 'FULL TIME' : `Ca ${m}`)} ${hm(o.start)}–${hm(o.end)}</button>`; }).join('') + '</div>';
-    h += '<button type="button" data-pick="">ĐỂ TRỐNG</button>';
+    const ng = cur && P.assign.find((a) => a.eid === cur && a.d === d && a.s === pickCtx.s)?.ngung;
+    h += `<button type="button" data-pick="">${ng ? 'GỠ NGƯỜI ĐÃ NGỪNG LÀM (để trống)' : 'ĐỂ TRỐNG'}</button>`;
     if (groups.ok.length) h += '<div class="hd">ĐI LÀM ĐƯỢC</div>' + groups.ok.map((e) => line(e, 'ok')).join('');
     if (groups.none.length) h += '<div class="hd">CHƯA ORDER</div>' + groups.none.map((e) => line(e, 'none')).join('');
     if (showOff && groups.off.length) h += '<div class="hd">ĐÃ ĐĂNG KÝ NGHỈ</div>' + groups.off.map((e) => line(e, 'off')).join('');
@@ -475,7 +480,7 @@ function mountGrid(P, { week, start, holds }) {
       const box = $('#chot-summary');
       try {
         const w = await computeWarnings(week);
-        const items = [['thieu', 'ca thiếu người so với định biên'], ['thieu_cap2', 'ca thiếu người Cấp 2 hoặc Quản lý'], ['xep_nghi', 'ô xếp người order Nghỉ'], ['xep_chua_order', 'ô xếp người Chưa order'], ['vuot', 'ca xếp vượt định biên'], ['thong_3_ca', 'người làm thông 3 ca']];
+        const items = [['thieu', 'ca thiếu người so với định biên'], ['ngung_lam', 'ca xếp người đã ngừng làm'], ['thieu_cap2', 'ca thiếu người Cấp 1 hoặc Quản lý'], ['xep_nghi', 'ô xếp người order Nghỉ'], ['xep_chua_order', 'ô xếp người Chưa order'], ['vuot', 'ca xếp vượt định biên'], ['thong_3_ca', 'người làm thông 3 ca']];
         const bad = items.filter(([k]) => w[k].length > 0);
         box.innerHTML = bad.length ? 'Còn: <ul style="margin:6px 0 0 18px">' + bad.map(([k, l]) => `<li><strong>${w[k].length}</strong> ${l}</li>`).join('') + '</ul>Vẫn chốt?' : 'Không có cảnh báo nào.';
       } catch (e) { box.textContent = 'Không lấy được tóm tắt cảnh báo.'; }

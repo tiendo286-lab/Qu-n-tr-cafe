@@ -1,18 +1,17 @@
 // Báo cáo lịch tuần (chuyển từ database.py của bản offline 1.7.6: week_schedule_summary, schedule_warning_report,
 // staffing_report_rows, employee_schedule_report, order_report_details, branch_schedule_report, ...)
-import { ASSIGNED, WD_SHORT, WEEKDAYS, catalog, closure, isFT, requirements, segText, staffSegments } from './data.js';
+import { ASSIGNED, SENIOR, WD_SHORT, WEEKDAYS, catalog, closure, daNgung, isFT, rankCmp, requirements, segText, staffSegments } from './data.js';
 
 // Thiếu / thừa của một ô (cơ sở · ngày · ca). Ô có người FULL TIME: theo số người có mặt từng khoảng giờ (x.st).
 export const isShort = (x) => (x.st ? x.st === 'short' : x.actual < x.required);
 export const isOver = (x) => (x.st ? x.st === 'over' : x.actual > x.required);
 import { sel, selAll } from './sb.js';
 
-const RANK_ORDER = { 'Quản lý': 0, 'Cấp 1': 1, 'Cấp 2': 2 };
-const rankSort = (a, b) => (RANK_ORDER[a.rank] ?? 3) - (RANK_ORDER[b.rank] ?? 3) || String(a.name).localeCompare(String(b.name), 'vi');
+const rankSort = (a, b) => rankCmp(a.rank, b.rank) || String(a.name).localeCompare(String(b.name), 'vi');
 
 export async function loadReport(week) {
   const [cat, cl, emps, wse, orders] = await Promise.all([
-    catalog(), closure(week.id), sel('employees', 'id, code, name, rank, status'),
+    catalog(), closure(week.id), sel('employees', 'id, code, name, rank, status, stopped_at'),
     selAll('weekly_schedule_entries', 'employee_id, weekday, shift, base_status, state, branch_id, role, source, is_manual', (b) => b.eq('week_id', week.id)),
     selAll('order_entries', 'employee_id, weekday, shift, status', (b) => b.eq('week_id', week.id)),
   ]);
@@ -27,7 +26,9 @@ export class Report {
     this.active = emps.filter((e) => e.status === 'Đang làm');
     this.roles = cat.roles.map((r) => r.name);
     this.bById = new Map(cat.branches.map((b) => [b.id, b]));
-    this.assigned = wse.filter((r) => r.state === ASSIGNED && r.branch_id);
+    const xep = wse.filter((r) => r.state === ASSIGNED && r.branch_id);
+    this.ngung = xep.filter((r) => daNgung(this.em.get(r.employee_id), week.start_date, r.weekday));   // người ngừng làm còn ca: không tính vào số người
+    this.assigned = this.ngung.length ? xep.filter((r) => !this.ngung.includes(r)) : xep;
     // Ca FULL TIME không có định biên riêng: người FT tính vào mọi ca chính chồng giờ
     this.allShiftNames = cat.shifts.map((s) => s.name);
     this.shiftNames = cat.shifts.filter((s) => !isFT(s.name)).map((s) => s.name);
@@ -42,7 +43,7 @@ export class Report {
       const k = `${b.code}|${r.weekday}|${r.shift}`;
       if (!actual.has(k)) actual.set(k, { actual: 0, roles: {}, senior: 0, people: [] });
       const a = actual.get(k); a.actual++; a.roles[r.role] = (a.roles[r.role] || 0) + 1; a.people.push(r);
-      if (['Quản lý', 'Cấp 1'].includes(this.em.get(r.employee_id)?.rank)) a.senior++;
+      if (SENIOR.has(this.em.get(r.employee_id)?.rank)) a.senior++;
     }
     const branches = new Map(); const chain = new Map();
     for (const b of this.cat.branches) for (let d = 0; d < 7; d++) for (const s of this.shiftNames) {
@@ -64,7 +65,7 @@ export class Report {
 
   warningReport() {
     const sm = this.summary(); const lines = [];
-    const counts = { shortage: 0, overstaff: 0, role_mismatch: 0, missing_senior: 0, assigned_off: 0, assigned_no_order: 0, unassigned: 0, three_shifts: 0 };
+    const counts = { shortage: 0, overstaff: 0, role_mismatch: 0, missing_senior: 0, assigned_off: 0, assigned_no_order: 0, stopped: 0, unassigned: 0, three_shifts: 0 };
     for (const [k, d] of sm.branches) {
       const [code, wd, shift] = k.split('|'); const label = `${code} – ${WD_SHORT[wd]} – ${shift}`;
       const tail = d.segs?.length ? ` (${d.segs.join(', ')})` : '';
@@ -82,8 +83,12 @@ export class Report {
       if (r.base_status === 'NGHỈ') { counts.assigned_off++; lines.push('XẾP CA ĐÃ NGHỈ: ' + text); }
       else { counts.assigned_no_order++; lines.push('XẾP KHI CHƯA ORDER: ' + text); }
     }
+    for (const r of this.ngung) {
+      const e = this.em.get(r.employee_id) || {};
+      counts.stopped++; lines.push(`NGƯỜI NGỪNG LÀM: ${e.code} – ${e.name} – ${WD_SHORT[r.weekday]} ${r.shift} – ${this.bById.get(r.branch_id)?.code} ${r.role}`);
+    }
     const g = new Map();
-    this.wse.filter((r) => r.state === ASSIGNED).forEach((r) => { const k = `${r.employee_id}|${r.weekday}`; if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+    this.wse.filter((r) => r.state === ASSIGNED && !this.ngung.includes(r)).forEach((r) => { const k = `${r.employee_id}|${r.weekday}`; if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
     for (const [k, rows] of g) {
       if (new Set(this.cat.expandFT(rows.filter((r) => r.branch_id)).map((r) => r.shift)).size < 3) continue;
       counts.three_shifts++;
@@ -176,10 +181,11 @@ export class Report {
 
   pageStats() {
     const sm = this.summary();
-    const assignedEmp = new Set(this.wse.filter((r) => r.state === ASSIGNED).map((r) => r.employee_id)).size;
+    const live = this.wse.filter((r) => r.state === ASSIGNED && !this.ngung.includes(r));
+    const assignedEmp = new Set(live.map((r) => r.employee_id)).size;
     let shortage = 0; let missingSenior = 0;
     for (const d of sm.branches.values()) { if (isShort(d)) shortage++; if (d.actual > 0 && d.senior === 0) missingSenior++; }
     return { active: this.active.length, assigned_employees: assignedEmp, unassigned_employees: Math.max(0, this.active.length - assignedEmp),
-      total_assignments: this.wse.filter((r) => r.state === ASSIGNED).length, shortage, missing_senior: missingSenior };
+      total_assignments: live.length, shortage, missing_senior: missingSenior };
   }
 }

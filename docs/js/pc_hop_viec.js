@@ -11,6 +11,13 @@ export const CHECK_H = [2, 4, 12, 24, 48, 72];
 export const DUE_H = [0, 4, 12, 24, 48, 72, 96, 120, 168];   // hạn làm việc có sẵn (0 = không đặt hạn)
 const dueTxt = (h) => (!+h ? 'Không đặt hạn' : hTxt(h));
 // ô cơ sở của việc có sẵn: "1 ngày · 50.000đ"
+// Ô tiền: gõ 50.000 hay 50000 đều là năm mươi nghìn
+export const fmtTien = (n) => Number(n || 0).toLocaleString('vi-VN');
+export const tienSo = (v) => Number(String(v ?? '').replace(/\D/g, '')) || 0;
+export function bindTien(root) {
+  root.addEventListener('input', (e) => { const i = e.target; if (!i.matches || !i.matches('[data-tien]')) return;
+    const back = i.value.length - i.selectionStart; i.value = i.value.replace(/\D/g, '') === '' ? '' : fmtTien(tienSo(i.value)); const p = Math.max(0, i.value.length - back); try { i.setSelectionRange(p, p); } catch (_) { /* bỏ qua */ } });
+}
 export const webTxt = (job, s) => (job === 10 ? schedTxt(s) : `${!+s.due_h ? 'không hạn' : hTxt(s.due_h)} · ${money(s.fine)}`);
 export const hTxt = (h) => (+h === 0 ? 'xong trong ngày' : +h < 24 ? `${+h} giờ` : `${+h / 24} ngày`);
 const dayTxt = (s) => (s.cycle === 'ngay' ? 'Hằng ngày' : s.cycle === 'tuan' ? `${DOW[s.day] || '?'} hằng tuần` : `Ngày ${s.day} hằng tháng`);
@@ -70,7 +77,7 @@ export function openJobDialog({ D, job, done, mode = 'custom', info = {} }) {
   const dueSel = (r) => html`<select class="input" data-k="due">${DUE_H.map((h) => opt(h, dueTxt(h), r.due))}</select>`;
   const oneHtml = (r) => html`<div class="pv-row" data-i="0"><div class="pv-c pv-on"><b>Mọi cơ sở</b></div>
     <div class="pv-c"><span class="pv-l">Hạn làm (từ lúc web tạo việc)</span>${dueSel(r)}</div>
-    <div class="pv-c"><span class="pv-l">Mức phạt (đ)</span><input class="input" type="number" min="0" step="1000" data-k="fine" value="${r.fine}"></div></div>`;
+    <div class="pv-c"><span class="pv-l">Mức phạt (đ)</span><input class="input" inputmode="numeric" data-tien data-k="fine" value="${fmtTien(r.fine)}"></div></div>`;
   const rowHtml = (r, i) => html`<div class="pv-row ${r.on ? '' : 'off'}" data-i="${i}" data-b="${r.b.id}">
     <label class="pv-c pv-on"><input type="checkbox" data-k="on" ${r.on ? 'checked' : ''}> <b>${r.b.code}</b></label>
     <div class="pv-c"><span class="pv-l">Người làm</span>${ktJob ? html`<span class="pb-ch kt">${D.kt ? nameOf(D.kt) : 'Chưa chọn kế toán'}</span>` : picker('acc', r.acc)}</div>
@@ -80,7 +87,7 @@ export function openJobDialog({ D, job, done, mode = 'custom', info = {} }) {
     <div class="pv-c"><span class="pv-l">Ngày làm</span>${daySel(r)}</div>
     <div class="pv-c"><span class="pv-l">Quá hạn cho phép</span><select class="input" data-k="grace">${GRACE.map((h) => opt(h, h === 0 ? '0 (xong trong ngày)' : hTxt(h), r.grace))}</select></div>`
     : html`<div class="pv-c"><span class="pv-l">Hạn làm (từ lúc web tạo việc)</span>${dueSel(r)}</div>`}
-    <div class="pv-c"><span class="pv-l">Mức phạt (đ)</span><input class="input" type="number" min="0" step="1000" data-k="fine" value="${r.fine}"></div>
+    <div class="pv-c"><span class="pv-l">Mức phạt (đ)</span><input class="input" inputmode="numeric" data-tien data-k="fine" value="${fmtTien(r.fine)}"></div>
   </div>`;
   const head = one ? html`<div class="pv-row pv-hd"><span></span><span>Hạn làm</span><span>Mức phạt (đ)</span></div>`
     : html`<div class="pv-row pv-hd"><span>Bật</span><span>Người làm</span><span class="pv-ckc">Người kiểm tra</span><span class="pv-ckc">Hạn kiểm tra</span>${sch ? html`<span>Chu kỳ</span><span>Ngày làm</span><span>Quá hạn cho phép</span>` : html`<span>Hạn làm (từ lúc web tạo việc)</span>`}<span>Mức phạt (đ)</span></div>`;
@@ -126,9 +133,10 @@ export function openJobDialog({ D, job, done, mode = 'custom', info = {} }) {
     else if (k === 'grace') r.grace = +e.target.value;
     else if (k === 'ckh') r.ckh = +e.target.value;
     else if (k === 'due') r.due = +e.target.value;
-    else if (k === 'fine') r.fine = Math.max(0, +e.target.value || 0);
+    else if (k === 'fine') r.fine = tienSo(e.target.value);
   });
-  $('#pv-rows', d).addEventListener('input', (e) => { if (e.target.dataset.k === 'fine') { const i = +e.target.closest('.pv-row').dataset.i; (one ? ONE : R[i]).fine = Math.max(0, +e.target.value || 0); } });
+  bindTien(d);
+  $('#pv-rows', d).addEventListener('input', (e) => { if (e.target.dataset.k === 'fine') { const i = +e.target.closest('.pv-row').dataset.i; (one ? ONE : R[i]).fine = tienSo(e.target.value); } });
   $('#pv-pause', d)?.addEventListener('click', (e) => { enabled = !enabled; e.target.textContent = enabled ? '⏸ Tạm tắt cả việc' : '▶ Bật lại cả việc'; $('#pv-pst', d).textContent = enabled ? 'Bấm Lưu để bật lại' : 'Bấm Lưu để tạm tắt'; });
   $('#pv-del', d)?.addEventListener('click', () => { $('#pv-cf', d).hidden = false; });
   $('#pv-del-no', d)?.addEventListener('click', () => { $('#pv-cf', d).hidden = true; });
