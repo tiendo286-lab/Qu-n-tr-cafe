@@ -1312,7 +1312,8 @@ function dsAct(D, b) {
     bindPersonSelect(D, d);
     open(d, async () => { if (needReason && !val(d, 'reason')) throw new Error('Ghi lý do.'); await fn(d); after(msg); });
   };
-  const run = async (fn, msg, info) => { try { await fn(); after(msg, info); } catch (e) { showSaved(e.message, true); } };
+  let dang = false;   // tệp 242: đang gửi thì bỏ qua lần bấm nữa
+  const run = async (fn, msg, info) => { if (dang) return; dang = true; try { await fn(); after(msg, info); } catch (e) { showSaved(e.message, true); } finally { dang = false; } };
   const f = c.fabi || {}, nv = c.nv || {};
   if (b.dataset.dsfabi) {
     const k = b.dataset.dsfabi; const L = { mo: ['Tiền mở ca', nv.opening, f.opening], dt: ['Doanh thu', nv.revenue, f.revenue], no: ['Nợ bill', nv.debt, f.debt] }[k];
