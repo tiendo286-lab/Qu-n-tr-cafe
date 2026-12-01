@@ -80,7 +80,7 @@ const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n)
 const started = (d) => (d.photos || []).length > 0 || !!d.deliv_path || !!d.deliv_note || (d.lines || []).some((l) => l.qty_invoice == null || l.qty_received != null);
 
 export async function render({ params, can }) {
-  const { parseXuatExcel, guessBranch } = await import('../nhap_hang.js');
+  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js');
   const today = vnToday();
   const cat = await catalog(); const branches = cat.activeBranches;
   const bcode = (b) => b.display_code || b.code;
@@ -250,10 +250,11 @@ export async function render({ params, can }) {
   // ---- ghép phiếu xuất vào lần nhận chưa có phiếu: ảnh hoá đơn giao + so món
   async function mergeBox(t, file) {
     let P; try { P = await parseXuatExcel(file); } catch (e) { showSaved(e.message, true); return; }
+    const PL = gopTrung(P.lines, ['qty', 'amount']);   // tệp 243: so sau khi gộp dòng trùng (máy chủ cũng gộp)
     const used = new Set();
-    const pairs = (t.lines || []).map((l) => { const i = P.lines.findIndex((x, k) => !used.has(k) && ((x.code && l.code && String(x.code).toUpperCase() === String(l.code).toUpperCase()) || normName(x.name) === normName(l.name)));
-      if (i >= 0) used.add(i); return { l, x: i >= 0 ? P.lines[i] : null }; });
-    const rest = P.lines.filter((_, k) => !used.has(k));
+    const pairs = gopTrung(t.lines || [], ['qty_received']).map((l) => { const i = PL.findIndex((x, k) => !used.has(k) && ((x.code && l.code && String(x.code).toUpperCase() === String(l.code).toUpperCase()) || normName(x.name) === normName(l.name)));
+      if (i >= 0) used.add(i); return { l, x: i >= 0 ? PL[i] : null }; });
+    const rest = PL.filter((_, k) => !used.has(k));
     const dl = dialog(html`<form class="stack px-dlg" style="gap:8px"><b style="font-size:16px">Ghép ${P.doc_no || '(không có số đơn)'} vào lần nhận ${t.branch_code} · ${t.received_at ? dmy(String(t.received_at).slice(0, 10)).slice(0, 5) : ''}</b>
       ${t.deliv_path ? html`<a target="_blank" rel="noopener" class="px-inv"><img data-path="${t.deliv_path}" alt="Ảnh hoá đơn giao NV chụp"><span>📄 ảnh hoá đơn giao NV chụp · bấm để phóng to</span></a>` : html`<div class="alert warn" style="margin:0">Không có ảnh hoá đơn giao${t.deliv_note ? ` — ${t.deliv_note}` : ''}.</div>`}
       <div class="table-wrap"><table class="table px-t"><thead><tr><th>NV ghi</th><th>Phiếu xuất</th><th></th></tr></thead><tbody>
