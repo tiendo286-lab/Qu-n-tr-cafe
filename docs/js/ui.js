@@ -2,7 +2,7 @@
 export const ROLE_LABELS = { chu: 'Chủ', ql_tong: 'Quản lý tổng', ql: 'Quản lý', nv: 'Nhân viên', ke_toan: 'Kế toán' };
 
 // Tệp này bị nạp ở hai số bản trong một cửa sổ = trang đang mở là bản cũ, trang vừa tải là bản mới → app.js mời tải lại, không chạy lẫn hai bản
-{ const v = new URL(import.meta.url).searchParams.get('v'); if (!window.__UI_BAN) window.__UI_BAN = v || '-'; else if (window.__UI_BAN !== (v || '-')) window.__BAN_MOI = v || '-'; }
+if (typeof window !== 'undefined') { const v = (/[?&]v=([^&#]+)/.exec(import.meta.url) || [])[1] || '-'; if (!window.__UI_BAN) window.__UI_BAN = v; else if (window.__UI_BAN !== v) window.__BAN_MOI = v; }
 
 // Thoát ký tự HTML
 export function esc(v) {
