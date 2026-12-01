@@ -738,6 +738,8 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - **Soát lại (C28):** nhân viên đổi số món đã soát → mất dấu soát, hiện "5 → 2, soát lại", chưa soát lại không Xác nhận xong. Số chính thức đổi (kể cả quản lý mở lại sửa) → mất dấu khớp của kế toán món đó.
 - **Kèm:** hai người cùng ghi một lần nhận → người sau được báo tải lại; tổng tiền lẻ làm tròn; số lẻ in đủ ("2,5"); ghép phiếu gộp dòng trùng cả hai phía (cùng mã / tên và cùng đơn vị) trước khi so; lần nhận cũ chờ kế toán mở được; Excel có số âm, số lượng chữ / trống, ngày sai → báo, không lưu.
 
+- **Mức Vừa sau rà soát (02/12, máy chủ `255_hang_hoa_dao_tao_vua.sql`, CHƯA chạy thật):** người lưu sau bị báo "Có người vừa sửa lúc HH:MM — tải lại trang rồi sửa tiếp", chữ đang gõ giữ nguyên, gửi lại sau khi rớt mạng không tự chặn mình. **Mở lại đối soát thì gỡ dấu khớp của kế toán mọi món + báo kế toán** (thay luật "soát lại cùng số: giữ dấu khớp" của tệp 243). Món nhận được mà chưa có ảnh thì máy chủ không cho Xác nhận xong (lần đã xong trước đó không đụng). Giao bù tay ở Kiểm soát chỉ chọn dòng thực nhận > 0 của phiếu đã đối soát; phiếu chứa dòng bù bị xoá / thay thì món nợ mở lại. Kho tệp: quản lý quán khác không xoá được; ảnh ca đã Hoàn thành hoặc tháng chốt không ai xoá; người chụp vẫn xoá được khi còn đang làm.
+
 ## 5r29. Hàng hoá › Phiếu xuất thiết kế lại — CHỐT 15/11/2026, mẫu đã duyệt, ĐÃ LÀM (bước 107, máy chủ `93_phieu_xuat_tai_lai.sql`)
 - **Phạm vi**: chỉ để kế toán **tải + tra cứu phiếu** (tải, ghép phiếu vào lần nhận chưa có phiếu xuất, xem / xoá / tải lại, xem ảnh hoá đơn giao). **Bỏ** phần "Hồ sơ nhận hàng còn thiếu" (đã có ở Đối soát / Kiểm soát) và ô "phải trả kho tổng" (tiền tháng chỉ xem ở Kiểm soát để không lệch số).
 - **Tải nhiều file Excel 1 lần**: chọn cùng lúc nhiều file → web đọc hết, tự nhận cơ sở theo mã kho → bảng xem trước (file trùng số đơn / lỗi đọc / chưa rõ cơ sở để chọn) → "Lưu tất cả".
@@ -942,6 +944,8 @@ Các giả định nhỏ khác đang dùng tạm xem ở [GIA_DINH_CHO_CHOT.md](
   - **Giữ kiểu phân công theo ca làm 24/11** (tệp 174). **Bỏ** thẻ Phân công + Chờ kiểm tra kiểu cũ (bước 170: tích hạng mục theo Ngày 1…8 rồi giao một lần). Nút **Giao giai đoạn 2** mang sang phần Chờ kiểm tra mới.
   - Trang phiếu riêng `#/dao-tao/phieu?id=` vẫn còn (trang Nhân viên, thông báo, Việc của tôi dẫn tới).
   - Em tự quyết, anh chưa bác: người **Đã hoàn thành** mặc định ẩn (bấm nút trạng thái mới hiện); ai có mục chờ kiểm tra / ca chưa giao xếp lên đầu; mỗi lúc chỉ mở một phiếu trong trang (mở phiếu người khác thì phiếu trước thu về nút "Mở phiếu ở đây"); nhãn "N ca chưa giao" chỉ tính khi còn mục chưa đạt chưa xếp vào ca nào.
+
+- **02/12 (tệp 255, CHƯA chạy thật):** chỉ **Chủ** xoá phiếu đào tạo, bắt lý do, giữ nguyên bản cũ (mức, ngày, phân công, lịch sử) và khôi phục ở Đào tạo › **Phiếu đã xóa** (đã có phiếu mới cùng chương trình thì không đè). **Người học, dù ở vai nào, không tự chấm / tự xác nhận đạt / ghi phần người hướng dẫn / nhận xét cuối phiếu của mình**; phần "nhân viên xác nhận" vẫn do người học tích; người đào tạo tiếp không được là người học. Phiếu đã có nhận xét cuối không đổi ngày, cơ sở, nhận xét. Ngày phải có thật.
 
 - Đào tạo có hai mục **Pha chế** và **Chạy bàn**. Mỗi mục dùng phiếu riêng. Phiếu Pha chế chờ danh sách hạng mục.
 
