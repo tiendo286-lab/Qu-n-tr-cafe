@@ -1,6 +1,6 @@
 # Bài thử "web chạy ổn định" — chạy ĐÚNG mã thật trong docs/ (sb.js thật + thư viện thật trong docs/lib); mọi lệnh tới máy chủ bị chặn và trả lời giả ngay trong trình duyệt.
 # Dùng: <venv>/bin/python kiem_tra/trinh_duyet/thu_on_dinh.py <thư mục docs> <ý cách nhau bởi dấu phẩy | tat> [--webkit] [--phone]
-# Ý: cdn phong cham lenh phien khac tuDX ban index noim loi cho ck
+# Ý: cdn phong cham lenh phien khac tuDX ban index noim loi ck selall
 import sys, json, re, threading, functools, http.server, socketserver, os, time, base64, shutil, tempfile, traceback
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(sys.argv[1]); Y = sys.argv[2].split(','); PHONE = '--phone' in sys.argv; WK = '--webkit' in sys.argv
@@ -170,6 +170,16 @@ with sync_playwright() as p:
         q = d + '/js/pages/hang_hoa.js'; s = open(q, encoding='utf-8').read(); s = re.sub(r"from '\.\./hang_lich_su\.js", "from '../hang_lich_su.js", s); open(q, 'w', encoding='utf-8').write("import { hamMoi } from '../hang_lich_su.js?v=%s'; hamMoi();\n" % MOI + s)
         return d
     def doi(js, v): return sorted({u.split('/js/')[1] for u in js if '?v=' + v in u})
+    def t_selall():   # a5.21
+        G = []; st_ = {'n': 10}
+        def m(u, r):
+            q = re.search(r'/rest/v1/(order_entries|employee_branches)\?(.*)', u)
+            if not q: return
+            o = re.search(r'offset=(\d+)', u); f = int(o[1]) if o else 0; G.append(re.sub('%2C', ',', q[2])); J(r, [{'id': i} for i in range(f, min(f + 1000, st_['n']))]); return 1
+        x = moi(m); vao(x); S = "async([t,n])=>(await (await import('./js/sb.js?v=%s')).selAll(t,'*')).length" % VER; pg = x['pg']
+        st_['n'] = 2345; ok(pg.evaluate(S, ['order_entries', 0]) == 2345 and len(G) == 3 and all('order=id.asc' in g for g in G), 'đọc nhiều trang: luôn theo khoá chính, đủ dòng', G); G.clear()
+        st_['n'] = 10; ok(pg.evaluate(S, ['employee_branches', 0]) == 10 and len(G) == 1 and 'order=' not in G[0], 'bảng không có id, một trang: đọc như cũ', G); G.clear()
+        st_['n'] = 1500; ok(pg.evaluate(S, ['employee_branches', 0]) == 1500 and all('order=employee_id.asc,branch_id.asc' in g for g in G[1:]) and len(G) == 3, 'bảng không có id, quá một trang: theo đúng khoá chính', G); x['ctx'].close()
     def t_ban():
         D = ban_moi(); st['index'] = st['root'] = ROOT
         x = moi(); vao(x); pg = x['pg']; ok(not pg.query_selector('#ver-bar'), 'cùng số bản: không nhắc'); js0 = x['js'][:]
@@ -236,7 +246,7 @@ with sync_playwright() as p:
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'không tràn ngang'); DEM['hong'] = None; n = DEM['luu']; pg.click('.ckw-lai'); pg.wait_for_selector('.ckw-lai', state='detached'); ok(DEM['luu'] == n + 1 and DEM['goi']['p_rows'][0].get('closing') == 50000, 'Thử lại ở ô: gửi đúng 1 lần, đúng số')
         DEM['hong'] = (400, {'code': 'P0001', 'message': 'Vừa có người sửa số dư đóng ca của tài khoản — tải lại trang rồi nhập lại (số của bạn chưa được lưu).'}); pg.fill('.ckw-close', '60000'); pg.press('.ckw-close', 'Enter'); pg.wait_for_selector('#ck-sua'); ok(not pg.query_selector('.ckw-lai'), 'C17: người khác vừa sửa → bắt Tải lại, không mời Thử lại đè số')
         DEM['hong'] = None; pg.click('.ckw-more'); pg.evaluate("document.querySelector('details.ckw-late').open=true"); pg.fill('.m-lamt', '5000'); pg.click('.m-ladd'); pg.wait_for_selector('dialog .m-err .alert'); pg.click('.m-ladd'); pg.wait_for_selector('dialog', state='detached'); ok(DEM['late'] == 1, 'Tiền về chậm: rớt mạng sau khi máy chủ đã ghi, bấm lại KHÔNG ghi đôi', DEM['late']); ok(not x['errs'], 'không lỗi console', x['errs']); x['ctx'].close()
-    TEN = ['cdn', 'phong', 'cham', 'lenh', 'phien', 'khac', 'tuDX', 'ban', 'index', 'noim', 'loi', 'ck']
+    TEN = ['cdn', 'phong', 'cham', 'lenh', 'phien', 'khac', 'tuDX', 'ban', 'index', 'noim', 'loi', 'ck', 'selall']
     for y in (TEN if Y == ['tat'] else Y):
         print('—', y, flush=True)
         st.update(index=ROOT, root=ROOT, noim=False)

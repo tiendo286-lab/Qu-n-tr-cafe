@@ -1422,3 +1422,13 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - **Phạt nhiều khoản:** tích nhiều khoản → "Phạt các khoản đã tích" hỏi MỘT số tiền áp cho mọi khoản (gợi ý 50.000đ); "Bỏ qua các khoản đã tích" hỏi một lý do. Khoản nào máy chủ từ chối thì ở lại danh sách, trang báo "Đã phạt X, lỗi Y".
 - **Chỉ có nút Xem** (phải chọn thêm thông tin ở trang gốc): Tiền chờ về quá 3 ngày, Khiếu nại.
 - **Em tự quyết, chưa xác nhận lại với anh:** Từ chối Quán chịu / ghép ca chỉ hỏi "có chắc không", KHÔNG ghi lý do (hàm duyệt sẵn có không nhận lý do, và việc này cấm sửa hàm duyệt); bấm "Đã nhận" tiền rút có hỏi lại vì phiếu sẽ khoá; chưa có lọc theo cơ sở.
+
+## Web chạy ổn định — các lỗi mức Vừa (02/12/2026, chỉ giao diện, không SQL; chưa lên web lúc ghi dòng này)
+- **Một tệp một địa chỉ:** mọi import trong `docs/js` ghi kèm `?v=<số bản>`; `index.html` giữ bản đồ importmap đủ mọi tệp. Tăng số bản như cũ (đổi chuỗi số cũ → mới trong `docs`), rồi **chạy `python3 kiem_tra/so_ban.py` trước mỗi lần phát hành**; thêm tệp mới hoặc ghép nhánh thì chạy `--sua`.
+- Web nhắc "Có bản mới" so với số của mã ĐANG CHẠY. Trang đang mở là bản cũ mà trang vừa tải là bản mới thì mời Tải lại, không chạy lẫn hai bản.
+- **Thư viện** (supabase-js 2.45.4, jszip, sql.js, xlsx) nằm ở `docs/lib`, nguồn + sha512 + giấy phép ở `docs/lib/README.md`. Phông chữ Google nạp không chặn trang. Quá 10 giây chưa lên thì có câu báo + nút Tải lại.
+- **Phiên hết / bị thu hồi lúc đang làm** (`phien_lai.js`): hộp "Phiên đã hết — đăng nhập lại" phủ kín, trang và chữ giữ nguyên, trong lúc chờ không gửi gì. Đúng tài khoản thì làm tiếp; khác tài khoản thì bỏ trang; tự bấm Đăng xuất (kể cả ở thẻ khác cùng máy) thì ra màn đăng nhập như cũ.
+- `viError`: câu máy (tiếng Anh, HTML) ra câu Việt; câu máy chủ mình viết (P0001) giữ nguyên.
+- Công nợ, Duyệt theo buổi, Yêu cầu duyệt, Việc hôm nay: đọc lỗi thì báo lỗi + Thử lại, không báo "không có việc / không có quyền".
+- Chuyển khoản thực nhận: lưu lỗi thì hộp không đóng, ô ghi CHƯA LƯU + Thử lại; Tiền về chậm bấm lại sau khi rớt mạng thì xem máy chủ đã ghi chưa rồi mới gửi. Cách tính và luật C16, C17 không đổi.
+- `selAll` đọc nhiều trang theo khoá chính.

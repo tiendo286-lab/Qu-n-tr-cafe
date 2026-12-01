@@ -76,6 +76,11 @@ const KHOA_BANG = { employee_branches: ['employee_id', 'branch_id'], employee_ro
 export async function selAll(table, cols = '*', q = (b) => b, page = 1000) {
   cua();
   let out = [];
+  if (KHOA_BANG[table]) {   // bảng nhỏ, một trang là đủ: đọc như cũ để thứ tự hiện ra không đổi; đủ một trang đầy mới đọc lại theo khoá chính
+    const { data, error, status } = await q(sb.from(table).select(cols)).range(0, page - 1);
+    if (error) throw loi(error, status);
+    if (!data || data.length < page) return data || [];
+  }
   const khoa = KHOA_BANG[table] || ['id'];   // a5.21: đọc từng trang phải có thứ tự cố định, không thì sót / lặp dòng khi có người lưu giữa hai lượt
   for (let from = 0; ; from += page) {
     const { data, error, status } = await khoa.reduce((b, k) => b.order(k), q(sb.from(table).select(cols))).range(from, from + page - 1);
