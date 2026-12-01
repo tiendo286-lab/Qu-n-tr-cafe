@@ -290,6 +290,7 @@ export function makeCa(T, me) {
       Object.assign(d, { closed_at: now(), closed_by: me.account_id, closed_report_id: p_report, close_note: p_note || 'Đã thu', collect_kind: p_kind });
       if (p_amount < d.amount) T.shift_debts.push({ id: Math.max(...T.shift_debts.map((x) => x.id)) + 1, branch_id: d.branch_id, report_id: p_report, table_name: d.table_name, phone: d.phone || null,
         amount: d.amount - p_amount, kind: p_kind === 'chuyen_khoan' ? 'ck' : 'muon', grp: d.grp || 'khach', family: d.family || 0, rest_of: d.id, note: 'Còn thiếu khi trả nợ', created_at: now(), closed_at: null });
+      if (window.__matTraLoi) { window.__matTraLoi = false; throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }   // đã ghi xong nhưng mất câu trả lời
     },
     app_ca_debt_collect({ p_debt, p_report, p_kind, p_note }) { needEdit(p_report); const d = T.shift_debts.find((x) => x.id === p_debt);
       if (p_kind === null) { if (T.shift_debts.some((x) => x.rest_of === p_debt && x.closed_at)) throw new Error('Phần còn thiếu của khoản này (nợ mới) đã được trả — bỏ trả khoản đó trước.'); T.shift_debts = T.shift_debts.filter((x) => !(x.rest_of === p_debt && !x.closed_at)); } Object.assign(d, p_kind === null ? { closed_at: null, closed_by: null, closed_report_id: null, close_note: null, collect_kind: null } : { closed_at: now(), closed_by: me.account_id, closed_report_id: p_report, close_note: p_note || 'Đã thu', collect_kind: p_kind }); },

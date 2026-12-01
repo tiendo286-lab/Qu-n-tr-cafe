@@ -2,6 +2,8 @@
 -- 3.1 giữ chiều Thu / Chi của dòng chưa có số · 3.2 nháp phiếu đang chốt (bảng ca_nhap, không đụng bảng tiền nào) · 3.3 Xoá phiếu mở nhầm
 -- 3.4 ai mở phiếu mới của ca nào · 1d ô lương tiền mặt chỉ cho người diện tiền mặt · lệch nhỏ khi quản lý tự chốt · trần giờ kết thúc doanh thu.
 -- Hàm chung chỉ vá bằng cách thay chuỗi trên bản đang chạy.
+-- Gửi cả tệp trong một lượt (một giao dịch) để thời hạn dưới đây có hiệu lực.
+set local lock_timeout = '3s'; set local statement_timeout = '90s';
 
 create or replace function pg_temp.va241(p_fn text, p_cu text, p_moi text, p_dau text default null) returns void language plpgsql as $va$
 declare d text; o oid; n int;
@@ -91,16 +93,16 @@ begin
      or exists (select 1 from public.fabi_phu f where f.branch_id = r.branch_id and f.work_date = r.work_date and f.shift = r.shift) then return 'ca đã có file Fabi'; end if;
   -- mọi bảng gắn với phiếu (kể cả bảng thêm sau này)
   for t in select c.table_name tb, c.column_name col from information_schema.columns c join information_schema.tables z on z.table_schema = c.table_schema and z.table_name = c.table_name and z.table_type = 'BASE TABLE'
-            where c.table_schema = 'public' and c.column_name in ('report_id', 'closed_report_id') and c.table_name not in ('shift_report_staff', 'shift_report_parts', 'ca_nhap', 'ca_da_xoa')
+            where c.table_schema = 'public' and c.column_name in ('report_id', 'closed_report_id', 'done_report_id', 'pay_report_id', 'mv_report', 'prev_report', 'a_from_report', 'c_from_report') and c.table_name not in ('shift_report_staff', 'shift_report_parts', 'ca_nhap', 'ca_da_xoa')
            union select k.conrelid::regclass::text, at.attname::text from pg_constraint k join pg_attribute at on at.attrelid = k.conrelid and at.attnum = k.conkey[1]
             where k.confrelid = 'public.shift_reports'::regclass and k.contype = 'f' and k.conrelid::regclass::text not in ('shift_report_staff', 'shift_report_parts', 'ca_nhap')
   loop
     execute format('select exists (select 1 from public.%I where %I::text = $1)', t.tb, t.col) into n using p_id::text;
-    if n then return case when t.tb = 'shift_report_photos' then 'đã có ảnh' when t.tb = 'shift_report_moves' then 'đã có khoản thu chi' when t.tb = 'shift_debts' then 'đã có khoản nợ'
+    if n then return case when t.col = 'done_report_id' then 'đã đánh dấu xong việc bàn giao' when t.tb = 'shift_report_photos' then 'đã có ảnh' when t.tb = 'shift_report_moves' then 'đã có khoản thu chi' when t.tb = 'shift_debts' then 'đã có khoản nợ'
       when t.tb = 'handover_items' then 'đã ghi bàn giao' when t.tb like 'bank%' or t.tb like 'kt_bank%' or t.tb = 'shift_bank_outs' then 'đã có số ngân hàng' when t.tb = 'delivery_invoices' or t.tb = 'shift_report_goods' then 'đã có phiếu hàng'
       when t.tb = 'eval_marks' then 'đã có đánh giá' when t.tb = 'fabi_shifts' then 'ca đã có file Fabi' else 'đã có dữ liệu khác gắn với phiếu (' || t.tb || ')' end; end if;
   end loop;
-  for d in select n2.data from public.ca_nhap n2 where n2.report_id = p_id and n2.goc = public.app__ca_goc(p_id) loop   -- đang có người gõ dở
+  for d in select n2.data from public.ca_nhap n2 where n2.report_id = p_id and n2.goc = public.app__ca_goc(p_id) and public.app__ca_dang_giu(p_id, n2.account_id) loop   -- người ĐANG giữ phần gõ dở
     if exists (select 1 from jsonb_each(case when jsonb_typeof(d -> 'f') = 'object' then d -> 'f' else '{}' end) e where e.value <> 'null') or coalesce(d ->> 'reported_transfer', d ->> 'cups', nullif(d ->> 'close', '')) is not null
        or coalesce(d ->> 'opening_note', '') || coalesce(d ->> 'transfer_note', '') || coalesce(d ->> 'diff_note', '') <> ''
        or jsonb_array_length(case when jsonb_typeof(d -> 'moves') = 'array' then d -> 'moves' else '[]' end) + jsonb_array_length(case when jsonb_typeof(d -> 'debts') = 'array' then d -> 'debts' else '[]' end) > 0
@@ -195,6 +197,12 @@ $a$, $a$    perform public.app__ca_gio_tran(r, r.rev_end);   -- tệp 241
     end if;
     if r.rev_start is not null and r.rev_end is not null and r.rev_end <= r.rev_start then
 $a$, 'app__ca_gio_tran');
+
+-- cửa Sửa giờ ở trang đối soát (app_ca_gio_save): chỉ khi người sửa sang giờ MỚI; giờ giữ nguyên (đã trả về ở trên) và giờ tự lấy theo file Fabi không qua trần
+select pg_temp.va241('app__ca_gio_set', $a$  perform set_config('app.ca_gio', r.id::text, true);
+  insert into public.shift_report_recon$a$, $a$  if p_action = 'sua_gio' then perform public.app__ca_gio_tran(r, p_end); end if;   -- tệp 241
+  perform set_config('app.ca_gio', r.id::text, true);
+  insert into public.shift_report_recon$a$, 'app__ca_gio_tran');
 
 -- ---------- quản lý tự chốt, lệch nhỏ (≤ 5.000đ): web tự tạo phiếu khi Hoàn thành, bỏ qua lựa chọn xử lý ----------
 select pg_temp.va241('app_ca_submit_unified', $a$     choice := coalesce(p_gaps->it->>'action','sau'); people:='[]';$a$,
