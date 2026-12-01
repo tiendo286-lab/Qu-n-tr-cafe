@@ -155,6 +155,8 @@ export async function render({ params }) {
     if (['done', 'ok'].includes(z)) n.xong += 1; else if (z === 'miss') n.miss += 1; else if (['wait', 'hold', 'kt', 'dang', 'warn'].includes(z)) n.chua += 1; });
     return html`${n.xong} ca xong · ${n.chua} ca chưa xong${n.miss ? html` · <b class="neg">${n.miss} thiếu phiếu</b>` : ''}`; };
   const nhanNgay = `${thuNgay(day, today)}${day === today ? ' · Hôm nay' : day === quaMay ? ' · Hôm qua' : ''}`;
+  // dòng nhắc nằm DƯỚI ba thẻ ca / bảng (anh Tiến 01/12: để nhân viên thấy ngay ca đang làm)
+  const nhac = DO.length ? html`<section class="card ccn-do"><b>Phiếu chưa chốt xong 7 ngày qua</b><div class="ccn-dl">${DO.slice(0, 3).map((x) => html`<button type="button" class="ca-mo ${x.k}" data-b="${x.b}" data-s="${x.s}" data-d="${x.d}" data-id="${x.id || ''}">${tat ? `${x.code} · ` : ''}${thuNgay(x.d, today)} · ${x.s} · ${x.k === 'dang' ? 'đang chốt' : 'thiếu phiếu'} ›</button>`)}${DO.length > 3 ? html`<button type="button" class="ccn-them" data-lich>còn ${DO.length - 3} phiếu nữa, xem lịch</button>` : ''}</div></section>` : '';
   const body = html`${STYLE}${WSTYLE}${NB_CSS}${ND_CSS}${CCN_CSS}
     <section class="card ccn-bar"><nav class="branch-tabs" aria-label="Cơ sở">${mgr ? html`<a class="${tat ? 'on' : ''}" href="${q({ cn: 'tat' })}" title="Tất cả cơ sở">Tất cả</a>` : ''}${QUAN.map((b) => html`<a class="${cn === b.id ? 'on' : ''}" href="${q({ cn: b.id })}" title="${b.name}">${b.code}</a>`)}</nav>
       <div class="ccn-h"><div class="ccn-d">${day > START ? html`<a class="ccn-mui" id="ccn-tr" href="${q({ ngay: addDays(day, -1) })}" aria-label="Ngày trước">◀</a>` : html`<span class="ccn-mui tat" aria-disabled="true">◀</span>`}
@@ -165,12 +167,12 @@ export async function render({ params }) {
           ? html` · <a href="#/ca/doi-soat?id=${conOk[0].id}&tab=${conOk[0].tab || 'viec'}">Làm ca cũ nhất ›</a>` : ' · các ca còn lại đều chờ kế toán'}</div>` : tat && rows.length ? html`<div class="ccn-dem">${demTat()}</div>` : ''}</div>
       <div id="ccn-lich"></div></section>
     ${M.quaDem ? html`<div class="alert info" id="ccn-dem">Đang xem hôm qua vì còn ca chưa chốt xong. <a href="${q({ ngay: today })}">Về hôm nay</a></div>` : ''}
-    ${DO.length ? html`<section class="card ccn-do"><b>Phiếu chưa chốt xong 7 ngày qua</b><div class="ccn-dl">${DO.slice(0, 3).map((x) => html`<button type="button" class="ca-mo ${x.k}" data-b="${x.b}" data-s="${x.s}" data-d="${x.d}" data-id="${x.id || ''}">${tat ? `${x.code} · ` : ''}${thuNgay(x.d, today)} · ${x.s} · ${x.k === 'dang' ? 'đang chốt' : 'thiếu phiếu'} ›</button>`)}${DO.length > 3 ? html`<button type="button" class="ccn-them" data-lich>còn ${DO.length - 3} phiếu nữa, xem lịch</button>` : ''}</div></section>` : ''}
     ${!QUAN.length ? html`<div class="card">Chưa có cơ sở nào bật ca làm việc.</div>` : tat
       ? html`<section class="card cw-card"><div class="cw-h"><h2>${dayName(day)}, ${dmy(day)}</h2><span class="st-meta">Bấm ô để mở ca</span></div>
-        <div class="cw-wrap"><table class="cw-t"><thead><tr><th></th>${ca.map((s) => html`<th>${s}</th>`)}</tr></thead><tbody>${QUAN.map((b) => html`<tr><th><b>${b.code}</b></th>${ca.map((sh) => oTat(rows.find((r) => r.branch_id === b.id && r.shift === sh)))}</tr>`)}</tbody></table></div>${chuThich(true)}</section>`
+        <div class="cw-wrap"><table class="cw-t"><thead><tr><th></th>${ca.map((s) => html`<th>${s}</th>`)}</tr></thead><tbody>${QUAN.map((b) => html`<tr><th><b>${b.code}</b></th>${ca.map((sh) => oTat(rows.find((r) => r.branch_id === b.id && r.shift === sh)))}</tr>`)}</tbody></table></div>${chuThich(true)}</section>${nhac}`
       : html`<section class="card cw-card"><div class="cw-h"><h2>${BR.code} – ${BR.name}</h2><span class="st-meta">${DSW.size ? `${nDs} / ${mine.length} ca đối soát xong` : `${nXong} / ${mine.length} phiếu xong`}</span></div>
         <div class="ccn-3">${mine.map(the)}</div>${chuThich(DSW.size > 0)}</section>
+      ${nhac}
       ${debtSection(DEBT, mine.filter((s) => s.report_id).map((s) => ({ report_id: s.report_id, day, shift: s.shift })), { title: 'Khách nợ trong ngày', foot: 'Khoản nợ của các ngày trước: quản lý xem ở Quản lý ca › Công nợ.' })}`}`;
   return {
     title: 'Chốt ca',
@@ -233,7 +235,7 @@ const CCN_CSS = html`<style>
   .ccn-h { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; } .ccn-d { display: flex; gap: 6px; align-items: center; }
   .ccn-mui, .ccn-ng { min-height: 44px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); border-radius: 10px; font: inherit; cursor: pointer; }
   .ccn-mui { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; } .ccn-mui.tat, .ccn-mui:disabled { opacity: .4; cursor: default; }
-  .ccn-ng { min-width: 190px; padding: 4px 14px; font-weight: 700; white-space: nowrap; } .ccn-ng[aria-expanded="true"] { border-color: var(--primary); background: var(--caramel-soft); }
+  .ccn-ng { scroll-margin-top: 110px; min-width: 190px; padding: 4px 14px; font-weight: 700; white-space: nowrap; } .ccn-ng[aria-expanded="true"] { border-color: var(--primary); background: var(--caramel-soft); }
   .ccn-ve { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; } .ccn-h .cw-con, .ccn-dem { margin-left: auto; font-size: 14px; } .ccn-dem { color: var(--muted); } .ccn-dem .neg { color: #b91c1c; }
   .ccn-do { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; } .ccn-dl { display: flex; flex-wrap: wrap; gap: 8px; } .ca-mo, .ccn-them { font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 6px 12px; border-radius: 10px; cursor: pointer; text-align: left; }
   .ca-mo.miss { background: var(--off-bg); border: 1px solid #f3b4ad; color: #991b1b; } .ca-mo.dang { background: var(--warn-bg); border: 1px solid #f6d58a; color: var(--warn-ink); } .ccn-them { border: 0; background: none; color: var(--primary); text-decoration: underline; padding: 6px 4px; }
