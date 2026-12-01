@@ -47,7 +47,7 @@ export async function render({ params } = {}) {
       const host = $('#db-x2', root), bar = $('#db-bar', root);
       // số trên nút Trả tiền mặt: người chưa có phiếu + phiếu lương chưa có người của tháng đang xem. Đọc sau, không làm chậm trang; máy chủ chưa có hàm thì để trống.
       const ghiTien = (T) => { if (!T) return; const H = haiDanhSach(T.nguoi, T.phieu, V.cs); V.nTien = H.nguoi.length + H.phieu.length || ''; const n = $('#db-tien-n', bar); if (n) n.textContent = V.nTien; };
-      const demTien = () => rpc('app_tm_thang', { p_month: V.thang }).then(ghiTien).catch(() => { const n = $('#db-tien-n', bar); if (n) n.textContent = '?'; });
+      const demTien = () => rpc('app_tm_thang', { p_month: V.thang }).then(ghiTien).catch(() => {});
       const demLai = async () => { const t = await rpc('app_cv_todo').catch(() => null); if (t) { todo = t; bar.innerHTML = str(thanh()); } };
       bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
         if (d.xem) go(url({ xem: d.xem, ca: '', nv: '' })); else if ('cs' in d) go(url({ cs: d.cs, nv: V.nv || '' })); else if (d.kieu) go(url({ kieu: d.kieu, ngay: d.kieu === 'ngay' ? V.ngay : '' })); });
