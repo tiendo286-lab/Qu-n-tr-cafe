@@ -29,7 +29,7 @@ export async function render({ params } = {}) {
     thang: /^\d{4}-\d{2}$/.test(p.thang || '') ? p.thang : ngayOk ? p.ngay.slice(0, 7) : nay.slice(0, 7), ngay: ngayOk ? p.ngay : nay, nay };
   const url = (x) => { const q = { xem: V.xem, kieu: V.xem === 'tong' ? V.kieu : '', cs: V.cs || '', thang: V.thang === nay.slice(0, 7) ? '' : V.thang, ngay: V.kieu === 'ngay' && V.xem === 'tong' ? V.ngay : '', ...x };
     return '/quan-ly/duyet-buoi?' + Object.entries(q).filter(([k, v]) => v !== '' && v != null && !(k === 'xem' && v === 'can') && !(k === 'kieu' && v === 'thang')).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
-  let todo; [todo, V._thang] = await Promise.all([rpc('app_cv_todo'), rpc('app_cv_thang', { p_month: V.thang })]);
+  let todo; [todo, V._thang] = await Promise.all([rpc('app_cv_todo'), rpc('app_cv_thang', { p_month: V.thang }).catch((e) => { if (V.xem === 'tong') throw e; return null; })]);
   const quan = [...new Map((V._thang || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
   for (const t of todo) if (!quan.some((q) => q.id === t.branch_id)) quan.push({ id: t.branch_id, name: t.branch });
   if (V.cs && !quan.some((q) => q.id === V.cs)) V.cs = null;
