@@ -32,6 +32,7 @@ begin
   -- a)
   begin perform public.app_pc_report_done(t1, 'Đã lau', '{}'); e1 := 'không lỗi'; exception when others then e1 := sqlerrm; end;
   begin
+    insert into storage.objects(bucket_id, name) values ('phieu-ca', 'pc' || t1 || '/a.jpg');   -- tệp 244: ảnh phải có thật trong kho
     perform public.app_pc_report_done(t1, 'Đã lau', array['pc' || t1 || '/a.jpg']);
     a_ok := e1 = 'Cần ít nhất 1 ảnh mới báo xong được.' and (select done_at is not null from public.pc_tasks where id = t1)
       and (select photos = array['pc' || t1 || '/a.jpg'] and note = 'Đã lau' and done_by = d1 from public.pc_steps where task_id = t1 and step = 0);
