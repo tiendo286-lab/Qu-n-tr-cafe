@@ -132,6 +132,7 @@ export async function render({ params }) {
       ${menuMissing.length ? html`<div class="alert warn" id="fb-menu-warn"><strong>${menuMissing.length} món chưa có nhóm</strong> — <a href="#/cai-dat/nhom-mon">chọn nhóm món</a> để tính đủ số cốc.</div>` : ''}
     </div>`,
     mount() {
+      if (BAO) { $('#fb-msg').innerHTML = BAO; BAO = null; }
       $('#fb-reload').onclick = () => rerender();
       $('#fb-wday').onchange = (e) => { if (e.target.value) go(query({ ngay: e.target.value }).slice(1)); };
       $$('[data-day]').forEach((b) => { b.onclick = () => go(query({ ngay: b.dataset.day }).slice(1)); });
@@ -177,6 +178,7 @@ function hoiNhieu(x, xong) {
   }; });
 }
 
+let BAO = null;   // báo lỗi từng file, hiện lại sau khi trang vẽ lại
 async function importFiles(e, nav) {
   const files = [...e.target.files]; if (!files.length) return;
   const msg = $('#fb-msg'); msg.innerHTML = str(html`<div class="alert">Đang đọc ${files.length} file…</div>`);
@@ -207,7 +209,8 @@ async function importFiles(e, nav) {
     const days = res.map((x) => x.work_date).filter(Boolean).sort();
     const loiAll = [...loiDoc, ...chan.map((x) => x.error)];
     // tải tay một file trùng ca: hỏi ngay (nhiều file / tiện ích: xếp vào danh sách cần trả lời)
-    if (loiAll.length) { msg.innerHTML = str(html`${baoLoi(loiAll)}${res.length > chan.length ? html`<div class="st-meta">Các file còn lại đã nhận: ${lines[0]}${cho.length ? `; ${cho.length} file chờ chọn Cộng hay Thay — bấm Làm mới để trả lời` : ''}.</div>` : ''}`); return; }
+    if (loiAll.length) { BAO = str(html`${baoLoi(loiAll)}${res.length > chan.length ? html`<div class="st-meta">Các file còn lại đã nhận${cho.length ? `; ${cho.length} file chờ chọn Cộng hay Thay` : ''}.</div>` : ''}`);
+      const ng = res.filter((x) => !chan.includes(x)).map((x) => x.work_date).filter(Boolean).sort(); if (ng.length) nav(ng[ng.length - 1]); else rerender(); return; }
     if (cho.length === 1 && rows.length === 1) { hoiNhieu(cho[0], () => nav(cho[0].work_date)); return; }
     if (days.length) nav(days[days.length - 1]); else rerender();
   } catch (err) { if (msg.isConnected) msg.innerHTML = str(html`<div class="alert error">Không tải được: ${err.message}</div>`); }

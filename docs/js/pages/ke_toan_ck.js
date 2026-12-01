@@ -197,7 +197,7 @@ export async function render({ params }) {
       const gia = { closing: st.closing, transfers_out: st.out || 0, note: st.note || '', opening: st.manual ? st.opening : (st.prevC ?? st.opening), opening_manual: !!st.manual };
       const it = { account_id: st.acc, goc: {} };
       keys.forEach((k) => { it[k] = gia[k]; it.goc[k] = st.goc[k]; });
-      if ('opening' in it && !st.manual && !st.goc.opening_manual) delete it.goc.opening;   // số đầu tự lấy theo ca trước: không so
+      if ('opening' in it && !st.goc.opening_manual && (!st.manual || st.prevC !== null)) delete it.goc.opening;   // số đầu tự lấy theo ca trước: không so
       try { await rpc('app_kt_bank_save_accounts', { p_report: st.report, p_rows: [it] }); keys.forEach((k) => { st.goc[k] = gia[k]; }); st.saved = true; r._q_ok = true; showSaved(`Đã lưu ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} · ${hhmm()}`); }
       catch (e) { showSaved(`Ca ${r.shift} ${dmy(r.work_date).slice(0, 5)}: ${e.message}`, true); alertSua(e, r); }
     });
