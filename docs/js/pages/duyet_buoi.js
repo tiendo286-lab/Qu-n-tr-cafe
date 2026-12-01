@@ -5,12 +5,12 @@ import { rpc } from '../sb.js';
 import { $, go, html, raw, str } from '../ui.js';
 import { dmy } from '../tien.js';
 import { DB_CSS } from '../dinh_bien_tinh.js';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.9';
-import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.01.9';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.01.9';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.01.9';
-import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.01.9';
-import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.01.9';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.10';
+import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.01.10';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.01.10';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.01.10';
+import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.01.10';
+import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.01.10';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233

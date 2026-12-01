@@ -36,8 +36,8 @@ Vai trò hệ thống: Chủ, Quản lý tổng, Quản lý, Nhân viên.
 ## Nhân viên
 - Mã NV do quản lý đặt, sửa được; không trùng. Đăng nhập bằng mã mới sau khi đổi, mật khẩu giữ nguyên. Lịch sử liên kết qua ID nội bộ.
 - Thông tin: mã, tên, cấp bậc, trạng thái, vai trò làm việc (nhiều), chi nhánh làm được (nhiều), email, số điện thoại, ngày bắt đầu vào làm.
-- Cấp bậc cố định: Thử việc < Cấp 1 < Cấp 2 < Quản lý. Tạm thời không cần thêm/sửa danh sách cấp bậc.
-- Cấp bậc ảnh hưởng xếp lịch (vd "mỗi ca ít nhất 1 người từ Cấp 2 trở lên").
+- Cấp bậc cố định: Thử việc < Cấp 2 < Cấp 1 < Quản lý (anh Tiến chốt lại 01/12/2026: Cấp 1 giỏi hơn Cấp 2; thay luật cũ). Tạm thời không cần thêm/sửa danh sách cấp bậc.
+- Cấp bậc ảnh hưởng xếp lịch (vd "mỗi ca ít nhất 1 người từ Cấp 1 trở lên").
 - Vai trò làm việc (Chạy bàn, Pha chế…) thêm được vai trò mới.
 - Vai trò làm việc ≠ vai trò hệ thống (Chủ/Quản lý tổng/Quản lý/Nhân viên).
 
@@ -75,7 +75,7 @@ Phạm vi đợt đầu: đăng nhập, danh mục/nhân viên, order ca, xếp 
 - Không có định biên riêng theo tuần (lễ/Tết sửa trực tiếp).
 - Người Thử việc tính bình thường vào định biên.
 ## Quy tắc cấp bậc
-- Mỗi chi nhánh × ca cần ít nhất 1 người từ Cấp 2 trở lên (không phân biệt vai trò).
+- Mỗi chi nhánh × ca cần ít nhất 1 người từ Cấp 1 trở lên (Cấp 1 hoặc Quản lý — anh chốt 01/12/2026) (không phân biệt vai trò).
 - Chỉ cảnh báo, không chặn.
 - Hiển thị: dấu chấm than (!) tại dòng "Tổng ca" của ca thiếu trên màn hình xếp lịch/lịch cơ sở.
 ## Lịch cố định (giao diện như bản offline)
@@ -93,13 +93,13 @@ Phạm vi đợt đầu: đăng nhập, danh mục/nhân viên, order ca, xếp 
 - Order tự động chảy sang xếp lịch (không có nút "Ghi đè order vào lịch tổng").
 - BỎ màn hình "Xếp lịch làm tổng". Xếp lịch chỉ làm trên màn hình Xếp lịch cơ sở của từng chi nhánh.
 - Người được xếp lịch: Chủ và Quản lý tổng (theo tab Phân quyền).
-- Dấu "!" ở dòng Tổng ca = ca thiếu người Cấp 2 hoặc Quản lý (theo chi nhánh × ca). Khung chi tiết ghi "Cấp 2+: x".
+- Dấu "!" ở dòng Tổng ca = ca thiếu người Cấp 1 hoặc Quản lý (theo chi nhánh × ca). Khung chi tiết ghi "Cấp 1+: x".
 ## Màn hình Xếp lịch cơ sở (theo bản offline 1.7.6)
 - Chọn tuần (tuần trước/sau, chọn/tạo tuần).
 - Thanh công cụ: tick "Hiện cả nhân viên đã đăng ký nghỉ"; nút "Thêm vượt định biên"; Làm mới; nhãn Đã lưu. Tự động lưu.
 - Hàng = ca – vai trò – số thứ tự vị trí; số hàng theo ngày cần nhiều nhất; ô thừa ghi "— Ngoài định biên —".
 - Màu: trắng = Để trống; vàng = đã xếp; "CĐ" = từ lịch cố định; chấm đỏ = quản lý sửa; nhãn cảnh báo cho Chưa order; viền đỏ ⚠ = Nghỉ hoặc dữ liệu cần kiểm tra.
-- Dòng Tổng ca: đã xếp/cần (vd 2/1 là vượt); đỏ khi thiếu, xanh khi đủ; "!" khi thiếu Cấp 2+; rê chuột hiện chi tiết theo vai trò và Cấp 2+.
+- Dòng Tổng ca: đã xếp/cần (vd 2/1 là vượt); đỏ khi thiếu, xanh khi đủ; "!" khi thiếu Cấp 1+; rê chuột hiện chi tiết theo vai trò và Cấp 1+.
 - Danh sách chọn người khi bấm ô: "Để trống" + 3 nhóm: xanh = Đi làm được; xám = Chưa order; đỏ ⚠ = Nghỉ (chỉ hiện khi tick). Mỗi dòng: mã – tên – cấp bậc. Chỉ NV đang làm, khai báo ở chi nhánh đó và đúng vị trí.
 - Người đã xếp ở chi nhánh khác trong cùng ca: ẨN khỏi danh sách.
 ## Thêm vượt định biên
@@ -113,10 +113,10 @@ Phạm vi đợt đầu: đăng nhập, danh mục/nhân viên, order ca, xếp 
 - Khóa áp dụng cho cả tuần (cả 4 chi nhánh).
 ## Tab Cảnh báo (theo tuần)
 - Ai xem: người có quyền xếp lịch. Bấm một dòng → nhảy đến ô đó trên lịch cơ sở. Chỉ cảnh báo, không chặn.
-- 7 nhóm: 1) Ca thiếu người so với định biên; 2) Ca thiếu người Cấp 2 hoặc Quản lý; 3) Đã xếp người order Nghỉ; 4) Đã xếp người Chưa order; 5) Xếp vượt định biên; 6) Làm thông 3 ca (≥3 ca/ngày, kể cả khác chi nhánh); 7) Số ca mỗi người trong tuần (chỉ bảng xem).
+- 8 nhóm (01/12/2026 thêm nhóm Người đã ngừng làm còn ca đã xếp, đứng thứ 3): 1) Ca thiếu người so với định biên; 2) Ca thiếu người Cấp 1 hoặc Quản lý; 3) Đã xếp người order Nghỉ; 4) Đã xếp người Chưa order; 5) Xếp vượt định biên; 6) Làm thông 3 ca (≥3 ca/ngày, kể cả khác chi nhánh); 7) Số ca mỗi người trong tuần (chỉ bảng xem).
 - Đã bỏ: "Đi làm được nhưng chưa xếp", "Lịch cố định nhưng order Nghỉ", "Nhân viên chưa order".
 ## Ghi chú triển khai (02/10/2026)
-- Cảnh báo: 6 ô tóm tắt trên đầu, các nhóm đánh số 1–7, thu gọn/mở rộng từng nhóm, mỗi dòng có "Xem trên lịch →". Chi tiết thiếu người theo vai trò, vd "Đã xếp 0/2 (Pha chế 0/1, Chạy bàn 0/1)"; thiếu Cấp 2+ ghi "Cấp 2+: 0 · đang có 2 người Thử việc". Huy hiệu đỏ số cảnh báo trên menu.
+- Cảnh báo: 6 ô tóm tắt trên đầu, các nhóm đánh số 1–7, thu gọn/mở rộng từng nhóm, mỗi dòng có "Xem trên lịch →". Chi tiết thiếu người theo vai trò, vd "Đã xếp 0/2 (Pha chế 0/1, Chạy bàn 0/1)"; thiếu Cấp 1+ ghi "Cấp 1+: 0 · đang có 2 người Thử việc". Huy hiệu đỏ số cảnh báo trên menu.
 - Nhóm 7: lọc theo mã/tên và cấp bậc, có đếm số người đang hiện.
 - Xóa hàng vượt định biên: nút × trên hàng; xóa được cả hàng đã có người (hỏi xác nhận, gỡ người khỏi ô).
 - Màu "Đi làm được" trong danh sách chọn người làm đậm hơn.
@@ -125,7 +125,7 @@ Phạm vi đợt đầu: đăng nhập, danh mục/nhân viên, order ca, xếp 
 # 7. Chốt tuần và nhân viên xem lịch (chốt 01/10/2026)
 ## Chốt tuần
 - 3 trạng thái: Đang xếp → Đã chốt (khóa lịch, NV thấy lịch) → Đang chỉnh sửa (mở lại; NV vẫn xem bản đã chốt gần nhất) → chốt lại.
-- Chốt khi còn cảnh báo: vẫn cho chốt, hiện bảng xác nhận tóm tắt (vd "Còn 3 ca thiếu người, 2 ca thiếu Cấp 2+. Vẫn chốt?").
+- Chốt khi còn cảnh báo: vẫn cho chốt, hiện bảng xác nhận tóm tắt (vd "Còn 3 ca thiếu người, 2 ca thiếu Cấp 1+. Vẫn chốt?").
 - Sửa sau khi chốt: phải "Mở lại tuần", sửa, rồi chốt lại. Quyền chốt/mở lại theo tab Phân quyền.
 ## Nhân viên xem lịch
 - Xem được: lịch của bản thân + lịch cơ sở của cả 4 chi nhánh.

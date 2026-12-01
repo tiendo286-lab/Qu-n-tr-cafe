@@ -1,6 +1,6 @@
 // Nhân viên order ca cho tuần kế tiếp (ưu tiên điện thoại)
 import { render as rerender } from '../app.js';
-import { CODE, addDays, catalog, ftShort, isFT, withFtAfter, getWeek, orderWindow, remaining, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
+import { CODE, addDays, catalog, closure, ftShort, isFT, withFtAfter, getWeek, orderWindow, remaining, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
 import { rpc, sel } from '../sb.js';
 import { $, $$, flash, html } from '../ui.js';
 
@@ -38,14 +38,15 @@ export async function render({ me }) {
   if (!week) {
     return { title: 'Order ca', html: wrap(html`<div class="card">Quản lý chưa mở tuần mới (${weekLabel(start)}). Hãy quay lại sau.</div>`) };
   }
-  const [win, shifts0, entries, subs, cat, cfg] = await Promise.all([
+  const [win0, shifts0, entries, subs, cat, cfg, cl] = await Promise.all([
     orderWindow(week.id),
     sel('shifts', 'id, name, sort_order', (b) => b.eq('status', 'Đang sử dụng').order('sort_order').order('id')),
     sel('order_entries', 'weekday, shift, status, is_manual', (b) => b.eq('week_id', week.id).eq('employee_id', me.employee_id)),
     sel('order_submissions', 'employee_id', (b) => b.eq('week_id', week.id).eq('employee_id', me.employee_id)),
     catalog(),
-    orderCfg(),
+    orderCfg(), closure(week.id),
   ]);
+  const win = cl ? { ...win0, state: 'da_dong', dang_xep: true } : win0;   // tệp 244: tuần đã bắt đầu xếp lịch thì không nhận order nữa
   const par = cat.ftParents();
   const shifts = withFtAfter(shifts0, par);
   const ent = new Map(entries.map((e) => [`${e.weekday}|${e.shift}`, e]));
@@ -72,7 +73,7 @@ export function orderView(o) {
     <section class="card stack" style="gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
         <div style="font-size:17px;font-weight:700">Tuần ${weekLabel(week.start_date)}</div>
-        ${win.state === 'dang_mo' ? html`<span class="pill ok">Đang mở</span>` : win.state === 'chua_mo' ? html`<span class="pill mute">Chưa mở</span>` : html`<span class="pill off">Đã hết hạn</span>`}
+        ${win.state === 'dang_mo' ? html`<span class="pill ok">Đang mở</span>` : win.state === 'chua_mo' ? html`<span class="pill mute">Chưa mở</span>` : html`<span class="pill off">${win.dang_xep ? 'Đã xếp lịch' : 'Đã hết hạn'}</span>`}
       </div>
       ${win.state === 'dang_mo' ? html`
         <div style="font-size:14px;color:var(--ink-2)">Hạn order: <strong>${win.close_text}</strong> · ${remaining(win.close, win.now)}</div>

@@ -160,11 +160,12 @@ export function makeCa(T, me) {
       T.shift_report_goods = T.shift_report_goods.filter((m) => m.report_id !== r.id).concat(p.goods.filter((g) => g.item).map((g) => ({ id: Math.random(), report_id: r.id, ...g })));
       const keepH = p.handover.filter((h) => h.id).map((h) => h.id);
       T.handover_items = T.handover_items.filter((h) => h.report_id !== r.id || h.task_id || keepH.includes(h.id));
-      const hIds = p.handover.map((h) => { if (!h.content.trim()) return null; if (h.id) { T.handover_items.find((x) => x.id === h.id).content = h.content.trim(); return h.id; } const id = nid('handover_items'); T.handover_items.push({ id, branch_id: r.branch_id, report_id: r.id, content: h.content.trim(), created_by: me.account_id, created_at: now() }); return id; });
+      const giu = T.handover_items.filter((x) => x.report_id === r.id && x.task_id && ((p.handover_xoa || []).includes(x.id) || p.handover.some((h) => h.id === x.id && h.content.trim() !== x.content))).map((x) => ({ id: x.id, content: x.content, task_id: x.task_id }));   // tệp 244
+      const hIds = p.handover.map((h) => { if (!h.content.trim()) return null; if (h.id) { const o = T.handover_items.find((x) => x.id === h.id); if (o && !o.task_id) o.content = h.content.trim(); return h.id; } const id = nid('handover_items'); T.handover_items.push({ id, branch_id: r.branch_id, report_id: r.id, content: h.content.trim(), created_by: me.account_id, created_at: now() }); return id; });
       const keepD = p.debts.filter((d) => d.id).map((d) => d.id);
       T.shift_debts = T.shift_debts.filter((d) => d.report_id !== r.id || d.closed_at || keepD.includes(d.id));
       const dIds = p.debts.map((d) => { if (!d.table_name.trim()) return null; if (d.id) { Object.assign(T.shift_debts.find((x) => x.id === d.id), { table_name: d.table_name, amount: d.amount || 0, note: d.note, grp: d.grp || 'khach', ...(d.kind ? { kind: d.kind } : {}) }); return d.id; } const id = nid('shift_debts'); T.shift_debts.push({ id, branch_id: r.branch_id, report_id: r.id, table_name: d.table_name, amount: d.amount || 0, note: d.note, kind: ['muon', 'ck'].includes(d.kind) ? d.kind : 'bill', grp: ['khach', 'kho', 'khac'].includes(d.grp) ? d.grp : 'khach', created_by: me.account_id, created_at: now() }); return id; });
-      return { at: now(), rev_start: r.rev_start, handover_ids: hIds, debt_ids: dIds };
+      return { at: now(), rev_start: r.rev_start, handover_ids: hIds, debt_ids: dIds, handover_giu: giu };
     },
     app_ca_debt_kind({ p_debt, p_kind }) {   // bước 89
       const d = T.shift_debts.find((x) => x.id === p_debt); if (!d || d.closed_at) throw new Error('Khoản nợ đã thu.'); if (!['bill', 'muon', 'ck'].includes(p_kind)) throw new Error('Loại nợ không đúng.'); d.kind = p_kind;

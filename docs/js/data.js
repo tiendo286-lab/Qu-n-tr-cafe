@@ -8,8 +8,14 @@ export const LABEL = { [OK]: 'Đi làm được', [OFF]: 'Nghỉ', [NONE]: 'Chư
 export const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 export const WD_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 export const DOW_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
-export const RANKS = ['Thử việc', 'Cấp 1', 'Cấp 2', 'Quản lý'];
-export const SENIOR = new Set(['Cấp 2', 'Quản lý']);
+// Thứ tự cấp bậc (anh Tiến chốt 01/12/2026: CẤP 1 GIỎI HƠN CẤP 2). Mọi nơi dùng chung hai danh sách này.
+export const RANKS = ['Thử việc', 'Cấp 2', 'Cấp 1', 'Quản lý'];
+export const SENIOR = new Set(['Cấp 1', 'Quản lý']);   // người cấp cao: mỗi ca cần ít nhất một
+export const rankCmp = (a, b) => RANKS.indexOf(b) - RANKS.indexOf(a);   // cao xuống thấp; cấp lạ xuống cuối
+// Người Ngừng làm còn ca đã xếp (anh Tiến chốt 01/12/2026): web không tự xoá ca, nhưng ca TỪ NGÀY NGỪNG trở đi tính là thiếu người.
+// Không biết ngày ngừng (hồ sơ cũ) thì tính từ hôm nay để không đổi các ca đã qua.
+export const ngungTu = (e) => (e && e.status === 'Ngừng làm' ? String(e.stopped_at || '').slice(0, 10) || vnToday() : null);
+export const daNgung = (e, start, weekday) => { const t = ngungTu(e); return !!t && addDays(start, weekday) >= t; };
 export const ST_XEP = 'ĐANG XẾP', ST_CHOT = 'ĐÃ CHỐT', ST_SUA = 'ĐANG CHỈNH SỬA';
 export const SHIFT_COLORS = ['#d9922e', '#4f7f9a', '#8a5a83', '#5f8a4e', '#c0605a'];
 

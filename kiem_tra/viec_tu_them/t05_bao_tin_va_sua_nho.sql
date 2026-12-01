@@ -23,6 +23,7 @@ begin
     tid := public.app_gv_create(jsonb_build_object('content', 'Thử báo tin 126', 'branch_id', b1, 'assignee_id', d1, 'reviewer_id', k1, 'due', to_char(public.vn_now() + interval '1 day', 'YYYY-MM-DD HH24:MI'), 'priority', 'binh_thuong'));
     perform set_config('request.jwt.claims', json_build_object('sub', ud1, 'role', 'authenticated')::text, true);
     perform public.app_gv_accept(tid);
+    insert into storage.objects(bucket_id, name) values ('phieu-ca', 'cv' || tid || '/a.jpg');   -- tệp 244: ảnh phải có thật trong kho
     perform public.app_gv_submit(tid, 'Đã làm', 'cv' || tid || '/a.jpg');
     b_ok := exists (select 1 from public.notifications where account_id = uchu and title = 'Việc đã báo xong' and body like '%Thử báo tin 126%');
     perform set_config('request.jwt.claims', json_build_object('sub', uk1, 'role', 'authenticated')::text, true);

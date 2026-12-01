@@ -1,8 +1,8 @@
 // Bước 109 — Bảng phân công: mỗi việc × mỗi cơ sở ai làm, hạn bao lâu, mấy bước, mức phạt. Chỉ tài khoản Chủ sửa; Quản lý tổng xem.
 import { rpc } from '../sb.js';
 import { $, $$, dialog, html, str } from '../ui.js';
-import { GROUP, GROUPS, JOBS, MERGED, ORDER, ROLE, STYLE, learnJobs, money, shortName, toast } from '../cv_chung.js?v=2026.12.01.9';
-import { hTxt, openJobDialog, schedTxt, webTxt } from '../pc_hop_viec.js?v=2026.12.01.9';
+import { GROUP, GROUPS, JOBS, MERGED, ORDER, ROLE, STYLE, learnJobs, money, shortName, toast } from '../cv_chung.js?v=2026.12.01.10';
+import { bindTien, fmtTien, hTxt, openJobDialog, schedTxt, tienSo, webTxt } from '../pc_hop_viec.js?v=2026.12.01.10';
 
 export const perm = 'phan_cong';
 const FROM = {
@@ -20,7 +20,7 @@ export async function render() {
   let D = await rpc('app_pc_board');
   const draw = () => {
     learnJobs(D.jobs);
-    const ed = D.can_edit, P = D.people || [], nameOf = (id) => shortName(P.find((p) => p.id === id)?.name) || `#${id}`;
+    const ed = D.can_edit, P = D.people || [], nameOf = (id) => shortName(P.find((p) => p.id === id)?.name) || 'đã ngừng làm';
     const J = (j) => D.jobs.find((x) => x.job === j);
     const asg = (j, b) => (D.assign.find((x) => x.job === (J(j)?.same_as_1 ? 1 : j) && x.branch_id === b)?.accounts) || [];
     const chips = (ids, cls = '') => (ids.length ? ids.map((id) => html`<span class="pb-ch ${cls}">${nameOf(id)}</span>`) : html`<span class="pb-ch none">Chưa giao</span>`);
@@ -98,7 +98,7 @@ export async function render() {
     mount(root) {
       const body = $('#pc-body', root);
       const reload = async (msg) => { D = await rpc('app_pc_board'); body.innerHTML = str(draw()); if (msg) toast(msg); };
-      const modal = (inner) => { const d = dialog(html`<div class="stack pc-dlg">${inner}<div class="alert error pc-err" hidden></div><div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn secondary" data-close>Đóng</button><button type="button" class="btn" data-ok>Lưu</button></div></div>`); d.style.maxWidth = '640px'; $('[data-close]', d).onclick = () => d.close(); return d; };
+      const modal = (inner) => { const d = dialog(html`<div class="stack pc-dlg">${inner}<div class="alert error pc-err" hidden></div><div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn secondary" data-close>Đóng</button><button type="button" class="btn" data-ok>Lưu</button></div></div>`); d.style.maxWidth = '640px'; $('[data-close]', d).onclick = () => d.close(); bindTien(d); return d; };
       const run = async (d, b, fn) => { b.disabled = true; $('.pc-err', d).hidden = true; try { await fn(); d.close(); } catch (e) { $('.pc-err', d).textContent = e.message; $('.pc-err', d).hidden = false; } finally { b.disabled = false; } };
       body.addEventListener('change', (e) => {
         if (e.target.id !== 'pb-kt') return;
@@ -120,7 +120,7 @@ export async function render() {
             ${j === 1 ? html`<div class="pc-info">Cột này cũng áp dụng cho các việc ghi "= như Đối soát ca" (Lệch tiền, Giải trình, Kiểm quỹ, Hàng hoá, phân loại bàn giao) — trừ việc đã sửa riêng.</div>` : job.same_as_1 ? html`<div class="pc-info">Đang "= như Đối soát ca". Lưu ở đây sẽ tách việc này ra để chọn người riêng.</div>` : html`<div class="pc-info">Việc này đang chọn người riêng. <button type="button" class="btn sm secondary" id="pb-relink">Dùng lại như Đối soát ca</button></div>`}
             <div class="pc-grid2">${D.people.filter((p) => p.role !== 'nv' || cur.includes(p.id) || p.kt).map((p) => html`<label class="pc-ck"><input type="checkbox" value="${p.id}" ${cur.includes(p.id) ? 'checked' : ''}> ${shortName(p.name)} <span class="pc-sub">${ROLE[p.role] || ''}</span></label>`)}</div>
             <details><summary class="pc-sub" style="cursor:pointer">Chọn nhân viên khác…</summary><select class="input" id="pb-more"><option value="">— thêm nhân viên —</option>${D.people.filter((p) => p.role === 'nv' && !cur.includes(p.id) && !p.kt).map((p) => html`<option value="${p.id}">${shortName(p.name)}</option>`)}</select></details>
-            <label class="pc-ck"><input type="checkbox" id="pb-ap" checked> Chuyển luôn các việc đang mở của ô này sang người mới</label>`);
+            <label class="pc-ck"><input type="checkbox" id="pb-ap" checked> Chuyển luôn các việc đang mở của ô này sang người mới <span class="pc-sub">(việc đã quá hạn giữ người cũ — bấm Đổi người ở việc đó để chọn hạn mới)</span></label>`);
           $('#pb-relink', d)?.addEventListener('click', async () => { await rpc('app_pc_unlink', { p_job: j, p_link: true }); d.close(); reload('Đã dùng lại như Đối soát ca'); });
           $('[data-ok]', d).onclick = (ev) => run(d, ev.target, async () => {
             const ids = $$('.pc-grid2 input:checked', d).map((i) => +i.value); const more = +$('#pb-more', d).value; if (more) ids.push(more);
@@ -133,8 +133,8 @@ export async function render() {
             const d = modal(html`<h2>Sửa việc: Giao việc riêng</h2><label class="pc-ck"><input type="checkbox" id="pj-on" ${job.enabled ? 'checked' : ''}> Bật — mỗi nội dung bàn giao ca tự thành 1 việc</label>
               <div class="pc-sub"><b>Các bước cố định:</b> 1. Phân loại / giao (người đối soát ca của cơ sở) → 2. Nhận & làm (người được giao; ghi tiến độ, xin gia hạn; báo xong bắt buộc ảnh) → 3. Kiểm tra (người kiểm tra do người giao chọn): Đạt / Làm lại.</div>
               <div class="pc-grid2"><label class="pc-fld"><span>Hạn phân loại (ngày)</span><input class="input" id="pj-d0" type="number" step="0.5" min="0.5" value="${job.steps[0].d}"></label><label class="pc-fld"><span>Hạn kiểm tra (ngày)</span><input class="input" id="pj-d2" type="number" step="0.5" min="0.5" value="${job.steps[2].d}"></label></div>
-              <label class="pc-fld"><span>Mức phạt mỗi lần quá hạn (đồng)</span><input class="input" id="pj-fine" type="number" step="1000" min="0" value="${job.fine}"></label>`);
-            $('[data-ok]', d).onclick = (ev) => run(d, ev.target, async () => { await rpc('app_pc_job_save', { p_job: 24, p: { enabled: $('#pj-on', d).checked, fine: +$('#pj-fine', d).value, d0: +$('#pj-d0', d).value, d2: +$('#pj-d2', d).value } }); await reload('Đã lưu Giao việc riêng'); });
+              <label class="pc-fld"><span>Mức phạt mỗi lần quá hạn (đồng)</span><input class="input" id="pj-fine" inputmode="numeric" data-tien value="${fmtTien(job.fine)}"></label>`);
+            $('[data-ok]', d).onclick = (ev) => run(d, ev.target, async () => { await rpc('app_pc_job_save', { p_job: 24, p: { enabled: $('#pj-on', d).checked, fine: tienSo($('#pj-fine', d).value), d0: +$('#pj-d0', d).value, d2: +$('#pj-d2', d).value } }); await reload('Đã lưu Giao việc riêng'); });
             return;
           }
           const auto = j === 2 ? 2 : 1, isKt = GROUP[j] === 'kt';
@@ -146,14 +146,14 @@ export async function render() {
             <div><div class="pc-sub" style="margin-bottom:6px"><b>Các bước</b> — ${auto > 1 ? `${auto} bước đầu tự xong theo hồ sơ` : 'bước 1 tự xong khi làm xong hồ sơ'}; bước thêm sau đó người làm bấm "Xong bước". Bỏ trống hạn = không đặt hạn.</div>
               <div id="pj-rows" style="display:flex;flex-direction:column;gap:6px">${job.steps.map(row)}</div>
               ${MERGED.includes(j) ? '' : html`<button type="button" class="btn sm secondary" id="pj-add" style="margin-top:8px">+ Thêm bước (vd thêm cấp kiểm tra)</button>`}</div>
-            <label class="pc-fld"><span>Mức phạt mỗi lần quá hạn (đồng, 0 = không phạt)</span><input class="input" id="pj-fine" type="number" step="1000" min="0" value="${job.fine}"></label>
+            <label class="pc-fld"><span>Mức phạt mỗi lần quá hạn (đồng, 0 = không phạt)</span><input class="input" id="pj-fine" inputmode="numeric" data-tien value="${fmtTien(job.fine)}"></label>
             <div class="pc-sub">Đổi bước / hạn chỉ áp dụng cho việc tạo mới; việc đang mở giữ như cũ.</div>`);
           const wire = () => $$('[data-x]', d).forEach((x) => { x.onclick = () => { x.closest('[data-row]').remove(); $$('[data-row] > b', d).forEach((n, i) => { n.textContent = i + 1; }); }; });
           wire();
           $('#pj-add', d)?.addEventListener('click', () => { $('#pj-rows', d).insertAdjacentHTML('beforeend', str(row({ n: 'Kiểm tra', who: 'acc:' + (D.people.find((p) => p.role === 'ql_tong')?.id || ''), d: 1 }, $$('[data-row]', d).length))); wire(); });
           $('[data-ok]', d).onclick = (ev) => run(d, ev.target, async () => {
             const steps = $$('[data-row]', d).map((r) => ({ n: $('[data-n]', r).value.trim(), who: $('[data-w]', r).value, d: $('[data-d]', r).value === '' ? null : +$('[data-d]', r).value }));
-            await rpc('app_pc_job_save', { p_job: j, p: { enabled: $('#pj-on', d).checked, fine: +$('#pj-fine', d).value, steps } });
+            await rpc('app_pc_job_save', { p_job: j, p: { enabled: $('#pj-on', d).checked, fine: tienSo($('#pj-fine', d).value), steps } });
             await reload(`Đã lưu "${JOBS[j]}"`);
           });
         }

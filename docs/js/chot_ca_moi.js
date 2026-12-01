@@ -1,13 +1,13 @@
 // Bước 41 — Chốt ca mới (anh Tiến chốt 12/11/2026): 1 người chốt chính, gõ số theo đúng thứ tự trên phiếu Fabi,
 // web tự kiểm tra từng bước; người khác trong ca chỉ giúp phần nhận hàng. Máy chủ kiểm tra lại khi GỬI (app__ca_part_check).
 import { render as rerender, can, state } from './app.js';
-import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.01.9';
+import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.01.10';
 import { rpc, sb } from './sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js';
 import { $, $$, dialog, flash, html, raw, showSaved, str } from './ui.js';
-import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.01.9';
+import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.01.10';
 
-import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.01.9';
+import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.01.10';
 
 const BUCKET = 'phieu-ca';
 const XEM_LAI = 'Bước Nhân viên: xem lại giờ của';
@@ -133,13 +133,20 @@ export async function renderNew(R0, P, SH) {
       goods: (R.goods || []).map((g) => ({ item: g.item, qty: g.qty })), goods_status: R.goods_status || null, goods_note: R.goods_note || null,
     };
   }
+  let veLai = () => {};   // mount() gán hàm vẽ lại
   async function save() {
     if (!tienMine || waiting) return;
-    const r = await rpc('app_ca_save', { p_id: R.id, p: payload() });
+    const hoGui = V.handover.filter((h) => !h.task_id), p = payload(); let hoBao = '';
+    const r = await rpc('app_ca_save', { p_id: R.id, p: V.hoXoa?.length ? { ...p, handover_xoa: V.hoXoa } : p });
     if (r.skipped) throw new Error('Bạn không còn nhận phần chốt ca này. Tải lại trang để kiểm tra.');
-    const ho = V.handover.filter((h) => !h.task_id); (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
+    if ((r.handover_giu || []).length) {   // tệp 244: dòng đã thành việc trong Công việc — máy chủ giữ nguyên, trả lại màn hình và nói rõ
+      r.handover_giu.forEach((g) => { const h = V.handover.find((x) => x.id === g.id); if (h) { h.task_id = g.task_id; h.content = g.content; } else V.handover.push({ id: g.id, content: g.content, task_id: g.task_id }); });
+      hoBao = `Dòng bàn giao “${r.handover_giu.map((g) => g.content).join('”, “')}” đã vào Công việc nên không sửa / xoá ở phiếu được — nhờ quản lý xử lý ở Công việc.`;
+    }
+    V.hoXoa = []; const ho = hoGui; (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
     (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; });
     try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category}) => ({kind, amount, note, category})), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
+    if (hoBao) { veLai(); alert(hoBao); }
   }
 
   // ------------------------------------------------------------ các bước
@@ -489,6 +496,7 @@ export async function renderNew(R0, P, SH) {
       const root = $('#cm-root'); bindKindSeg(root);
       root.addEventListener('click', (e) => { if (e.target.closest('#cm-fabi-sum')) { const d = $('#cm-fabi'); if (d) V.fabiOpen = !d.open; } });   // nhớ khi nhân viên tự bấm mở / gọn Phiếu Fabi
       const draw = (top, checked = false) => { V.checked = checked; const y = window.scrollY; root.innerHTML = str(shell()); bind(); if (top) window.scrollTo(0, 0); else window.scrollTo(0, y); };
+      veLai = () => draw();
       const soft = () => {
         V.checked = false;
         const mt = $('#cm-money-table'); if (mt) mt.innerHTML = str(commonMoney());
@@ -745,7 +753,7 @@ export async function renderNew(R0, P, SH) {
         $('#cm-diff-note')?.addEventListener('input', (e) => { V.diff_note = e.target.value; soft(); });
         $('#cm-add-ho')?.addEventListener('click', () => { V.handover.push({ content: '' }); draw(); });
         $$('[data-ho]', root).forEach((t) => t.addEventListener('input', () => { V.handover[t.dataset.ho].content = t.value; }));
-        $$('[data-hox]', root).forEach((b) => b.addEventListener('click', () => { V.handover.splice(Number(b.dataset.hox), 1); draw(); }));
+        $$('[data-hox]', root).forEach((b) => b.addEventListener('click', () => { const h = V.handover.splice(Number(b.dataset.hox), 1)[0]; if (h?.id) (V.hoXoa ||= []).push(h.id); draw(); }));
         $$('[data-hodone]', root).forEach((b) => b.addEventListener('click', () => busy(async () => {
           await save(); await rpc('app_ca_handover_done', { p_item: Number(b.dataset.hodone), p_report: R.id, p_done: !b.dataset.undo });
           const h = R.carried.find((x) => String(x.id) === b.dataset.hodone); h.done_at = b.dataset.undo ? null : 'x'; h.done_by_name = null; draw();

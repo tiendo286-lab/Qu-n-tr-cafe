@@ -5,12 +5,12 @@ import { render as rerender, state } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy, vnd } from '../tien.js';
 import { $, $$, ROLE_LABELS, html, raw, str } from '../ui.js';
-import { curStep, gvDue, jobName, learnJobs, pcDue, rstate } from '../cv_chung.js?v=2026.12.01.9';
-import { collectWork, dueText } from '../hom_nay_viec.js?v=2026.12.01.9';
-import { ROLE_TABS, branchSummary, buildSections, byBranch, byFlag, byRole, doneRows, everyoneWork, isLate, isNone } from '../hom_nay_nhom.js?v=2026.12.01.9';
+import { curStep, gvDue, jobName, learnJobs, pcDue, rstate } from '../cv_chung.js?v=2026.12.01.10';
+import { collectWork, dueText } from '../hom_nay_viec.js?v=2026.12.01.10';
+import { ROLE_TABS, branchSummary, buildSections, byBranch, byFlag, byRole, doneRows, everyoneWork, isLate, isNone } from '../hom_nay_nhom.js?v=2026.12.01.10';
 import { KA_STATUS } from './phieu_ca.js';
-import { kaCaLink } from './khoan_am_toi.js?v=2026.12.01.9';   // khoản âm nối với ca: đường mở phiếu ca
-import { mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.01.9';   // tệp 174: việc đào tạo của tôi
+import { kaCaLink } from './khoan_am_toi.js?v=2026.12.01.10';   // khoản âm nối với ca: đường mở phiếu ca
+import { mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.01.10';   // tệp 174: việc đào tạo của tôi
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const soft = (p) => p.catch(() => null);
@@ -135,7 +135,7 @@ function coSoBlock(V) {
 function theoDoiBlock(pc, can, V) {
   const watch = pc?.watch || [];
   const w = (k) => html`<a class="hn-row ${rstate(k) === 3 ? 'waiting' : ''}" href="#/viec"><div class="grow"><div><span class="hn-tag">${k.handover ? 'Bàn giao ca' : 'Giao việc riêng'}</span><strong>${k.content}${k.code ? ' · ' + k.code : ''}</strong></div>
-    ${rstate(k) === 3 ? html`<div><span class="pill mute">Chờ ${short(k.reviewer) || 'người kiểm tra'} kiểm tra</span></div>` : ''}${whoHtml({ text: short(k.assignee) || 'Chưa có người nhận', mine: false, none: !k.assignee })}</div>${dueHtml(k.due)}<i>›</i></a>`;
+    ${rstate(k) === 3 ? html`<div><span class="pill mute">Chờ ${short(k.reviewer) || 'người kiểm tra'} kiểm tra</span></div>` : ''}${whoHtml({ text: k.trong ? 'Chưa có người nhận' : short(k.assignee) || 'Chưa có người nhận', mine: false, none: k.trong || !k.assignee })}</div>${dueHtml(k.due)}<i>›</i></a>`;
   return html`<details id="hn-theo-doi" class="card" ${innerWidth > 700 ? 'open' : ''}><summary><h2 style="margin:0;display:inline">Theo dõi</h2></summary>
     <div class="stack" style="gap:8px;margin-top:8px">
       ${coSoBlock(V)}

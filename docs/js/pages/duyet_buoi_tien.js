@@ -3,7 +3,7 @@
 import { rpc } from '../sb.js';
 import { html, str } from '../ui.js';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney } from '../tien.js';
-import { chiaPhieu, conLai, cungCa, dongMacDinh, goiYPhieu, haiDanhSach, khongDau, khopTen, laLuong, nhacPhieu, noiPhieu, phieuChung, soGhi, trongHan } from '../tien_mat_tinh.js?v=2026.12.01.9';
+import { chiaPhieu, conLai, cungCa, dongMacDinh, goiYPhieu, haiDanhSach, khongDau, khopTen, laLuong, nhacPhieu, noiPhieu, phieuChung, soGhi, trongHan } from '../tien_mat_tinh.js?v=2026.12.01.10';
 
 const hrs = (h) => (Number(h) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const d5 = (d) => dmy(d).slice(0, 5);

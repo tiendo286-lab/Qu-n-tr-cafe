@@ -1,10 +1,11 @@
 // Cảnh báo của một tuần (chuyển từ schedule.warnings của bản Python)
-import { ASSIGNED, OFF, OK, RANKS, SENIOR, catalog, closure, isFT, requirements, segText, staffSegments, weekDays } from './data.js';
+import { ASSIGNED, OFF, OK, RANKS, SENIOR, catalog, closure, daNgung, isFT, requirements, segText, staffSegments, weekDays } from './data.js';
 import { sel, selAll } from './sb.js';
 
 export const WARN_GROUPS = [
   ['thieu', 'Ca thiếu người so với định biên', 'Ca thiếu người', '#dc2626'],
-  ['thieu_cap2', 'Ca thiếu người Cấp 2 hoặc Quản lý', 'Thiếu Cấp 2+', '#ea580c'],
+  ['thieu_cap2', 'Ca thiếu người Cấp 1 hoặc Quản lý', 'Thiếu Cấp 1+', '#ea580c'],
+  ['ngung_lam', 'Người đã ngừng làm còn ca đã xếp', 'Người ngừng làm', '#991b1b'],
   ['xep_nghi', 'Đã xếp người order Nghỉ', 'Xếp người Nghỉ', '#b91c1c'],
   ['xep_chua_order', 'Đã xếp người Chưa order', 'Xếp người Chưa order', 'var(--muted)'],
   ['vuot', 'Xếp vượt định biên', 'Vượt định biên', '#ca8a04'],
@@ -14,19 +15,21 @@ export const WARN_GROUPS = [
 export async function computeWarnings(week, ctx = {}) {
   const cat = ctx.cat || await catalog();
   const cl = ctx.closure !== undefined ? ctx.closure : await closure(week.id);
-  const [req, emps, rows] = await Promise.all([
+  const [req, emps, all] = await Promise.all([
     ctx.req || requirements(week.id, cl),
-    ctx.emps || sel('employees', 'id, code, name, rank'),
+    ctx.emps || sel('employees', 'id, code, name, rank, status, stopped_at'),
     ctx.rows || selAll('weekly_schedule_entries', '*', (b) => b.eq('week_id', week.id).eq('state', ASSIGNED).not('branch_id', 'is', null)),
   ]);
   const days = weekDays(week.start_date);
   const em = new Map(emps.map((e) => [e.id, e]));
+  const ngung = all.filter((r) => daNgung(em.get(r.employee_id), week.start_date, r.weekday));   // không tính vào số người đã xếp
+  const rows = ngung.length ? all.filter((r) => !ngung.includes(r)) : all;
   const roleOrder = new Map(cat.roles.map((r, i) => [r.name, i]));
   const byCell = new Map();
   // Người FULL TIME tính cho mọi ca chính chồng giờ
   const counted = cat.expandFT(rows);
   counted.forEach((r) => { const k = `${r.branch_id}|${r.weekday}|${r.shift}`; if (!byCell.has(k)) byCell.set(k, []); byCell.get(k).push(r); });
-  const out = { thieu: [], thieu_cap2: [], xep_nghi: [], xep_chua_order: [], vuot: [], thong_3_ca: [] };
+  const out = { thieu: [], thieu_cap2: [], ngung_lam: [], xep_nghi: [], xep_chua_order: [], vuot: [], thong_3_ca: [] };
   for (const b of cat.activeBranches) {
     for (const s of cat.branchShifts(b.id).filter((x) => !isFT(x.name))) {
       for (const d of days) {
@@ -61,13 +64,18 @@ export async function computeWarnings(week, ctx = {}) {
           const rk = {};
           assigned.forEach((a) => { const r = em.get(a.employee_id)?.rank; rk[r] = (rk[r] || 0) + 1; });
           const have = Object.entries(rk).sort((x, y) => RANKS.indexOf(x[0]) - RANKS.indexOf(y[0])).map(([r, n]) => `${n} người ${r}`).join(', ');
-          out.thieu_cap2.push({ ...ctxW, detail: `Cấp 2+: 0${have ? ` · đang có ${have}` : ''}` });
+          out.thieu_cap2.push({ ...ctxW, detail: `Cấp 1+: 0${have ? ` · đang có ${have}` : ''}` });
         }
       }
     }
   }
   const bcode = new Map(cat.branches.map((b) => [b.id, b.code]));
   const dname = Object.fromEntries(days.map((d) => [d.index, `${d.name} ${d.date}`]));
+  for (const r of ngung) {
+    const e = em.get(r.employee_id) || { code: '?', name: '?' };
+    out.ngung_lam.push({ branch_id: r.branch_id, weekday: r.weekday, shift: r.shift, label: `${e.code} – ${e.name}`,
+      detail: `Đã ngừng làm · ${bcode.get(r.branch_id) || '?'} · ${dname[r.weekday]} · ${r.shift} · ${r.role} — gỡ hoặc xếp người khác` });
+  }
   const perDay = new Map();
   for (const r of rows) {
     const e = em.get(r.employee_id) || { code: '?', name: '?' };
@@ -94,8 +102,8 @@ export async function computeWarnings(week, ctx = {}) {
   return out;
 }
 
-export const warnTotal = (w) => WARN_GROUPS.reduce((t, [k]) => t + w[k].length, 0);
+export const warnTotal = (w) => WARN_GROUPS.reduce((t, [k]) => t + (w[k] || []).length, 0);
 // Số đỏ trên menu (anh Tiến chốt 27/11/2026): tuần đang xếp dở chỉ đếm LỖI XẾP SAI (xếp người Nghỉ / Chưa order, vượt định biên, thông 3 ca);
 // ô còn thiếu người chưa đếm vì chưa xếp xong. Tuần ĐÃ CHỐT thì đếm đủ như trang Cảnh báo.
-export const WRONG_KEYS = ['xep_nghi', 'xep_chua_order', 'vuot', 'thong_3_ca'];
-export const warnMenu = (w, chot) => (chot ? warnTotal(w) : WRONG_KEYS.reduce((t, k) => t + w[k].length, 0));
+export const WRONG_KEYS = ['ngung_lam', 'xep_nghi', 'xep_chua_order', 'vuot', 'thong_3_ca'];
+export const warnMenu = (w, chot) => (chot ? warnTotal(w) : WRONG_KEYS.reduce((t, k) => t + (w[k] || []).length, 0));

@@ -1,7 +1,7 @@
 // Nhân viên: danh sách (lọc, sửa nhanh cấp bậc) + tài khoản đăng nhập (cấp mật khẩu, khóa, in hàng loạt, tài khoản riêng) + form thêm/sửa
 import { render as rerender, can } from '../app.js';
 import { RANKS, catalog } from '../data.js';
-import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.12.01.9';
+import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.12.01.10';
 import { rpc, sel, selAll } from '../sb.js';
 import { ACC_CSS, ACC_STATES, accCell, accMenu, accState, bindAccountActions, bindBulk, bindPwButtons, bulkButton, canTouch, pwButton, standaloneSection } from './tai_khoan_chung.js';
 import { $, $$, dialog, flash, go, hhmm, html, norm, showSaved, once } from '../ui.js';
@@ -49,7 +49,7 @@ export async function render({ params, me }) {
         <div class="es" style="--ac:var(--forest)"><div class="n">${list.length}</div><div class="l">Tổng NV</div></div>
         <div class="es" style="--ac:var(--ok-line)"><div class="n" style="color:var(--ok-ink)">${on.length}</div><div class="l">Đang làm</div></div>
         <div class="es" style="--ac:var(--muted)"><div class="n" style="color:var(--muted)">${list.length - on.length}</div><div class="l">Ngừng làm</div></div>
-        ${['Quản lý', 'Cấp 2', 'Cấp 1', 'Thử việc'].map((r) => html`<div class="es" style="--ac:${RANK_COLOR[r]}"><div class="n" data-rank-count="${r}">${list.filter((e) => e.rank === r).length}</div><div class="l">${r}</div></div>`)}
+        ${['Quản lý', 'Cấp 1', 'Cấp 2', 'Thử việc'].map((r) => html`<div class="es" style="--ac:${RANK_COLOR[r]}"><div class="n" data-rank-count="${r}">${list.filter((e) => e.rank === r).length}</div><div class="l">${r}</div></div>`)}
       </div>
       <section class="card flush">
         <div class="card-head">

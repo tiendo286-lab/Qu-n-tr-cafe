@@ -65,3 +65,4 @@ cp "$D/flow_cn.js" "$D/chon_buoi.js" "$W/test/"   # 30/11: thanh chọn ngày c�
 cp "$D/flow_ccn.js" "$W/test/"   # 01/12: Chốt ca xem từng ngày (tệp 236)
 cp "$D/flow_q239.js" "$W/test/"   # 01/12: quyền và đăng nhập (tệp 239)
 cp "$D/flow_hh243.js" "$W/test/"   # 01/12: hàng hoá phần 7 — soát lại, huỷ / sửa trả kho, gỡ phần bù, tháng chưa hết (tệp 243)
+cp "$D/flow_lv244.js" "$D/flow_bg244.js" "$W/test/"   # 01/12: xếp lịch · công việc · đánh giá (tệp 244)

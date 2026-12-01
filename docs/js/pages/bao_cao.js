@@ -8,7 +8,7 @@ import { $, flash, html, norm, raw, once } from '../ui.js';
 import { loadReport, isShort } from '../reports.js';
 
 export const perm = 'bao_cao';
-const WARN_CATS = ['THIẾU TỔNG', 'THỪA TỔNG', 'LỆCH VỊ TRÍ', 'THIẾU CẤP 1+', 'XẾP CA ĐÃ NGHỈ', 'XẾP KHI CHƯA ORDER', 'LÀM THÔNG 3 CA', 'CHƯA CÓ CA'];
+const WARN_CATS = ['THIẾU TỔNG', 'THỪA TỔNG', 'LỆCH VỊ TRÍ', 'THIẾU CẤP 1+', 'NGƯỜI NGỪNG LÀM', 'XẾP CA ĐÃ NGHỈ', 'XẾP KHI CHƯA ORDER', 'LÀM THÔNG 3 CA', 'CHƯA CÓ CA'];
 const TABS = [['lich', 'Xem lịch tuần'], ['bang-cong', 'Bảng công tháng'], ['canh-bao', 'Cảnh báo'], ['dinh-bien', 'Định biên'], ['nhan-vien', 'Nhân viên'], ['order', 'Order'], ['co-so', 'Cơ sở'], ['lich-su', 'Lịch 30 ngày']];
 const roleCode = (r) => String(r || '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase();
 
@@ -147,7 +147,7 @@ export async function render({ params }) {
       const search = (inp, rowsSel) => inp?.addEventListener('input', () => { const t = norm(inp.value.trim()); document.querySelectorAll(rowsSel).forEach((tr) => { tr.hidden = t && !tr.dataset.search.includes(t); }); });
       search($('#emp-q'), '#emp-t tbody tr'); search($('#nv-q'), '#nv-grid tbody tr');
       $('#chot-btn')?.addEventListener('click', once(async () => {
-        const msg = `Chốt lịch tuần ${weekLabel(start)}?\n\nCa thiếu tổng: ${counts.shortage}\nCa thừa: ${counts.overstaff}\nLệch vị trí: ${counts.role_mismatch}\nThiếu QL/Cấp 1+: ${counts.missing_senior}\nXếp vào ca Nghỉ: ${counts.assigned_off}\nXếp khi Chưa order: ${counts.assigned_no_order}\nLàm thông 3 ca: ${counts.three_shifts}\nNhân viên chưa có ca: ${counts.unassigned}\n\nVẫn chốt?`;
+        const msg = `Chốt lịch tuần ${weekLabel(start)}?\n\nCa thiếu tổng: ${counts.shortage}\nCa thừa: ${counts.overstaff}\nLệch vị trí: ${counts.role_mismatch}\nThiếu QL/Cấp 1+: ${counts.missing_senior}\nNgười đã ngừng làm còn ca: ${counts.stopped}\nXếp vào ca Nghỉ: ${counts.assigned_off}\nXếp khi Chưa order: ${counts.assigned_no_order}\nLàm thông 3 ca: ${counts.three_shifts}\nNhân viên chưa có ca: ${counts.unassigned}\n\nVẫn chốt?`;
         if (!confirm(msg)) return;
         try { const r = await rpc('app_chot', { p_week: week.id }); flash(r.first ? `Đã chốt lịch tuần ${weekLabel(start)}. Nhân viên đã xem được lịch.` : `Đã chốt lại lịch tuần ${weekLabel(start)}. Đã gửi thông báo cho ${r.changed} nhân viên có ca thay đổi.`); }
         catch (e) { flash(e.message, 'error'); }
