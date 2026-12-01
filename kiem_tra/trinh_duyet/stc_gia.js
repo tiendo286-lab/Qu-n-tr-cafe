@@ -251,6 +251,7 @@ export function makeStc(T, me) {
       const b = d.branches.find((x) => x.id === Number(p_branch)) || d.branches[0];
       d.branch = { id: b.id, code: b.code, name: b.code };
       if (p_month !== '2026-11') { Object.assign(d, { month: p_month, from: p_month + '-01', to: p_month + '-28', cas: [], items: [], compare: { fund_days: [], gaps: [] } }); }
+      d.khong_tinh = copy(window.__KHONGTINH || {});   // tệp 240
       d.gap_du = copy(window.__GAPDU || []);   // tệp 238: phần đã xử lý nhiều hơn số lệch
       if (new URLSearchParams(location.search).get('stclock')) d.locked = true;   // bước 163: &stclock=1 giả tháng đã Chốt tháng
       return d;
@@ -630,9 +631,10 @@ export function makeStc(T, me) {
       x.no_cost = true; x.can_edit = false; return (p_people || []).length;
     },
     // bước 155: chọn nhóm ngay trên dòng chi của ca (trang thật gọi app_tc_check) — chỉ xử lý khoản của Sổ thu chi giả, còn lại để fin_gia
-    __tc_check({ p_report, p_mkey, p_category, p_excluded }) {
+    __tc_check({ p_report, p_mkey, p_category, p_excluded, p_ly_do }) {
       const x = items().find((i) => i.id === `m:${p_report}:${p_mkey}`); if (!x) return false; finGuard(p_report);
-      x.cat = p_excluded ? null : catName(p_category); x.no_cost = !!p_excluded; return true;
+      if (p_excluded && !x.no_cost && x.col === 'chi' && x.meta === 'Phiếu ca' && !(p_ly_do || '').trim()) throw new Error('Chọn "Không tính" phải ghi lý do.');
+      (window.__KHONGTINH ||= {})[x.id] = p_excluded ? { ly_do: p_ly_do, by: 'Người thử' } : undefined; x.cat = p_excluded ? null : catName(p_category); x.no_cost = !!p_excluded; return true;
     },
     app_tc_move_ka_undo({ p_report, p_mkey }) {
       finGuard(p_report); sfs().filter((k) => k.report_id === Number(p_report) && k.move_mkey === p_mkey).forEach((k) => { k.status = 'huy'; });

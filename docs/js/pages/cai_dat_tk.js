@@ -15,6 +15,7 @@ function accountForm(branches, a = {}) {
     <label class="pc-f"><span>Số tài khoản</span><input class="input sm" name="no" value="${a.account_no || ''}" inputmode="numeric" required placeholder="Chỉ chữ số"></label>
     <label class="pc-f"><span>Chủ tài khoản</span><input class="input sm" name="holder" value="${a.holder || ''}" placeholder="Không bắt buộc"></label>
     <label class="pc-f"><span>Tên gọi / ghi chú</span><input class="input sm" name="label" value="${a.label || ''}" placeholder="vd: TK quét QR quầy"></label>
+    <label class="pc-f"><span>Dùng từ ngày</span><input class="input sm" name="tu" type="date" value="${a.tu_ngay || ''}" title="${a.id ? 'Để trống = giữ như cũ' : 'Để trống = từ hôm nay; ca trước ngày này không phải nhập tài khoản này'}"></label>
     <div class="pc-f" style="justify-content:flex-end"><button class="btn sm" type="submit">${a.id ? 'Lưu' : '+ Thêm tài khoản'}</button></div>
   </form>`;
 }
@@ -29,7 +30,7 @@ export async function render() {
     return html`<div class="ck-ab"><div class="ck-abh">${b.code} – ${b.name}${list.some((a) => a.active) ? '' : html` <span class="pill warn">chưa có tài khoản đang dùng</span>`}</div>
       ${list.length ? list.map((a) => html`<div class="ck-al ${a.active ? '' : 'off'}" data-id="${a.id}">
         <div class="ck-ali"><strong>${a.bank} ${a.account_no}</strong>
-          <span class="st-meta">${[a.holder, a.label].filter(Boolean).join(' · ')}</span>
+          <span class="st-meta">${[a.holder, a.label, a.tu_ngay ? 'dùng từ ' + a.tu_ngay.split('-').reverse().join('/') : ''].filter(Boolean).join(' · ')}</span>
           ${a.active ? html`<span class="pill ok">Đang dùng</span>` : html`<span class="pill mute">Ngừng dùng</span>`}</div>
         <div class="ck-alb">
           <button type="button" class="btn sm secondary ck-edit">Sửa</button>
@@ -60,7 +61,7 @@ export async function render() {
         const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
         try {
           await rpc('app_kt_account_save', { p_id: a.id || null, p_branch: Number(f.branch.value) || null, p_bank: f.bank.value, p_no: f.no.value,
-            p_holder: f.holder.value, p_label: f.label.value, p_active: a.id ? a.active : true });
+            p_holder: f.holder.value, p_label: f.label.value, p_active: a.id ? a.active : true, p_tu_ngay: f.tu.value || null });
           flash(a.id ? 'Đã lưu tài khoản.' : 'Đã thêm tài khoản nhận tiền.'); rerender(); return true;
         } catch (e) { showSaved(e.message, true); btn.disabled = false; return false; }
       };

@@ -63,6 +63,7 @@ cp "$D/flow_gio235.js" "$W/test/"   # 30/11: giờ lạ ở phiếu chốt ca (t
 cp "$D/flow_dcs232.js" "$W/test/"   # 30/11: đổi cơ sở giữ nguyên trạng thái (tệp 232)
 cp "$D/flow_cn.js" "$D/chon_buoi.js" "$W/test/"   # 30/11: thanh chọn ngày của Duyệt theo buổi (chon_buoi.js dùng chung cho các bài chọn buổi)
 cp "$D/flow_ccn.js" "$W/test/"   # 01/12: Chốt ca xem từng ngày (tệp 236)
+cp "$D/flow_ds240.js" "$W/test/"   # 01/12: đối soát, Fabi, chuyển khoản (tệp 240)
 cp "$D/flow_q239.js" "$W/test/"   # 01/12: quyền và đăng nhập (tệp 239)
 cp "$D/flow_hh243.js" "$W/test/"   # 01/12: hàng hoá phần 7 — soát lại, huỷ / sửa trả kho, gỡ phần bù, tháng chưa hết (tệp 243)
 cp "$D/flow_lv244.js" "$D/flow_bg244.js" "$W/test/"   # 01/12: xếp lịch · công việc · đánh giá (tệp 244)

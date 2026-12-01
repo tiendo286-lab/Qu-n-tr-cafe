@@ -59,6 +59,10 @@ const live = (items) => items.filter((x) => !x.void);
 const total = (items) => items.reduce((a, x) => a + Number(x.amount || 0), 0);
 const shiftRank = (s) => { const i = SHIFT_ORDER.indexOf(s); return i < 0 ? 99 : i; };
 
+// tệp 240: khoản chi còn phải phân loại — "→ Trừ lương" và "Không tính" (no_cost) coi là đã phân loại (như app__stc_ds_missing)
+export const needCat = (x) => x.book === 'chi' && x.col === 'chi' && !x.cat && !x.no_cost;
+export const khongTinh = (x) => x.book === 'chi' && x.col === 'chi' && !x.cat && !!x.no_cost;
+
 export function sumItems(items, { book, pm, col, date, caId } = {}) {
   return total(live(items).filter((x) => (!book || x.book === book) && (!pm || x.pm === pm) && (!col || x.col === col)
     && (!date || x.date === date) && (caId === undefined || (x.ca_id ?? null) === caId)));
@@ -74,7 +78,7 @@ export function tileInfo(D, book, pm, k) {
   if (k === 'lech') { const w = its.filter((x) => x.book === book && x.pm === pm && x.col === 'lech' && /Chờ/.test(x.status || '')).length; if (w) { sub = `${w} ca chờ xử lý`; warn = true; } }
   else if (book === 'thu' && k === 'no') { const c = (D.open_debts || []).length; if (c) sub = `+ ${c} khách còn nợ`; }
   else if (book === 'chi' && k === 'chi') {
-    const todo = its.filter((x) => x.book === 'chi' && x.pm === pm && x.col === 'chi' && !x.cat).length;
+    const todo = its.filter((x) => x.pm === pm && needCat(x)).length;
     if (todo) { sub = `${todo} khoản cần phân loại`; warn = true; }
     else { const nc = sumItems(its.filter((x) => x.no_cost), { book: 'chi', pm, col: 'chi' }); if (nc) sub = `trong đó ${fmt(nc)} không tính chi phí`; }
   } else if (book === 'chi' && k === 'no') { const c = (D.people || []).filter((p) => Number(p.open) > 0).length; if (c) sub = `${c} người nợ`; }
@@ -165,7 +169,9 @@ export function caChecks(ca, link) {
   const f = ca.fabi || {}, nv = ca.nv || {}, has = !!f.has;
   // bước 173: máy Fabi ghi sai → số Chủ đã duyệt thay số máy (phiếu đã được ghi theo số đó); fx = yêu cầu sửa mới nhất của ô
   const fx = ca.fixes || {};
-  const okFix = (k, v) => fx[k]?.status === 'duyet' && Number(v ?? 0) === Number((k === 'dt' ? fx[k].new?.total : fx[k].new?.val) ?? NaN);
+  // tệp 240: Doanh thu đã duyệt thì tổng trên phiếu cũng phải = tiền mặt + chuyển khoản + nợ (ca đã Hoàn thành giữ như cũ)
+  const okTong = (n) => !!ca.done || !n || n.tm == null || n.ck == null || Number(nv.revenue ?? 0) === Number(n.tm) + Number(n.ck) + Number(nv.debt ?? 0);
+  const okFix = (k, v) => fx[k]?.status === 'duyet' && (k !== 'dt' || okTong(fx[k].new)) && Number(v ?? 0) === Number((k === 'dt' ? fx[k].new?.total : fx[k].new?.val) ?? NaN);
   const moFix = has && okFix('mo', nv.opening);
   const open = has && !moFix ? Number(f.opening ?? 0) : Number(nv.opening ?? 0);
   const exp = link ? link.expOpen : open;
@@ -286,7 +292,7 @@ export function finalNeeds(ca, items) {
   const need = [], treo = [];
   if (!ca.recon_money_done) need.push('Chưa xác nhận Fabi (phần A)');
   const mine = live(items).filter((x) => (x.ca_id ?? null) === ca.id);
-  const todo = mine.filter((x) => x.book === 'chi' && x.col === 'chi' && !x.cat).length;
+  const todo = mine.filter(needCat).length;
   if (todo) need.push(`Còn ${todo} khoản chi chưa phân loại`);
   const gaps = mine.filter((x) => x.col === 'lech' && x.gap);
   if (gaps.some((x) => (x.gap.qc_wait || []).length || (x.gap.matches || []).some((m) => m.status === 'cho_duyet'))) need.push('Còn khoản chờ Chủ duyệt (quán chịu / ghép)');
@@ -351,13 +357,14 @@ export function filterItems(items, f, ctx = {}) {
     if (f.src === 'lech' && x.col !== 'lech') return false;
     if (f.type && String(x.cat_type ?? '') !== String(f.type)) return false;
     if (f.cat && x.cat !== f.cat) return false;
-    if (f.st === 'todo' && !(x.book === 'chi' && x.col === 'chi' && !x.cat)) return false;
+    if (f.st === 'todo' && !needCat(x)) return false;
+    if (f.st === 'kt' && !khongTinh(x)) return false;
     if (f.st === 'cho' && !/Chờ/.test(x.status || '')) return false;
     if (f.st === 'tl' && !(x.col === 'lech' && liveTl(x).length)) return false;
     if (f.st === 'fin' && !(x.ca_id != null && fin(x.ca_id))) return false;
     if (f.st === 'open' && !(x.ca_id != null && !fin(x.ca_id))) return false;
     if (q) {
-      const hay = fold([x.title, x.cat, x.meta, ...((x.gap && x.gap.tl) || []).flatMap((t) => [t.name, t.reply])].filter(Boolean).join(' · '));
+      const hay = fold([x.title, x.cat, x.meta, x.ly_do, ...((x.gap && x.gap.tl) || []).flatMap((t) => [t.name, t.reply])].filter(Boolean).join(' · '));
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -374,7 +381,7 @@ export function todoItems(D, waitQN = []) {
     ...(D?.cas || []).filter((c) => !c.recon_money_done).map((c) => ({ kind: 'fabi', red: true, date: c.date, text: `Ca ${c.shift} ${dmShort(c.date)} chưa xác nhận Fabi`, amount: null, ref: c })),
     ...(D?.cas || []).filter((c) => c.recon_money_done && !c.done).map((c) => ({ kind: 'xn', red: false, date: c.date, text: `Ca ${c.shift} ${dmShort(c.date)} đã xác nhận Fabi, chưa hoàn thành`, amount: null, ref: c })),   // bước 171
     ...its.filter((x) => x.col === 'lech' && /Chờ/.test(x.status || '')).map((x) => ({ kind: 'lech', red: false, date: x.date, text: `${x.title} · ${dmShort(x.date)}`, sub: x.status, amount: Number(x.amount || 0), ref: x })),
-    ...its.filter((x) => x.book === 'chi' && x.col === 'chi' && !x.cat).map((x) => ({ kind: 'cat', red: false, date: x.date, text: `Chưa phân loại · ${x.title} · ${dmShort(x.date)}`, amount: Number(x.amount || 0), ref: x })),
+    ...its.filter(needCat).map((x) => ({ kind: 'cat', red: false, date: x.date, text: `Chưa phân loại · ${x.title} · ${dmShort(x.date)}`, amount: Number(x.amount || 0), ref: x })),
     ...(waitQN || []).map((x) => ({ kind: 'qn', red: false, date: x.date, text: `Chuyển về Quỹ ngoài ${dmShort(x.date)} · chờ Chủ nhận`, amount: Number(x.amount || 0), ref: x })),
   ];
   return out.sort(byRedDate);
@@ -419,6 +426,9 @@ export function dsChecks(ca, { checks = [], items = [], gaps = [], next = null, 
   const oth = owe.filter((x) => (x.grp || 'khach') !== 'khach');
   if (oth.length) { const left = oth.filter((x) => !x.sorted).length; b1.push(a('phanloai', left === 0, { n: left })); }
   if (Number(ca.fabi?.edited_bills || 0) > 0) b1.push(m('hd'));
+  // tệp 240: còn số sửa chờ Chủ duyệt / bị từ chối chưa xử lý
+  const fx = Object.values(ca.fixes || {}).filter((q) => q && ['cho', 'tu_choi'].includes(q.status));
+  if (fx.length) b1.push(a('suaso', false, { n: fx.length, wait: fx.every((q) => q.status === 'cho') }));
   b1.push(m('anh'));
   // cash: chỉ bắt quản lý nhập khi Thu theo ca (đúng điều kiện Xác nhận Fabi đang có); gối đầu: ca có để két lại (thu theo ca, hoặc ca cuối ngày)
   const b2 = [];
@@ -429,7 +439,7 @@ export function dsChecks(ca, { checks = [], items = [], gaps = [], next = null, 
   const b3 = [];
   if (mine.some((x) => x.book === 'thu' && x.col === 'no')) b3.push(m('tn'));
   b3.push(m('sot'));
-  const b4 = [a('cat', chi.every((x) => x.cat))];
+  const b4 = [a('cat', chi.every((x) => !needCat(x)))];
   if (chi.length) b4.push(m('that'));
   if (chi.some((x) => Number(x.amount || 0) >= BIG)) b4.push(m('lon'));
   const b5 = [a('tm', gapOk('tm')), a('ck5', gapOk('ck'))];

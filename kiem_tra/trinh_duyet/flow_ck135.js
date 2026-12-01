@@ -1,4 +1,4 @@
-// Bước 135: Chuyển khoản thực nhận trên ĐIỆN THOẠI — gõ số dư là tự lưu, KHÔNG cần bấm ra ngoài ô.
+// Bước 135: Chuyển khoản thực nhận trên ĐIỆN THOẠI — gõ số dư là giữ NHÁP ngay (tệp 240, anh chốt B 01/12: rời ô / Enter mới ghi thật).
 // Trên điện thoại, ẩn bàn phím / bấm chỗ trống / chuyển sang app ngân hàng thì ô vẫn đang chọn → trước đây web không lưu.
 // role=nvkt (kế toán là nhân viên) · chạy trên test/phone.html và máy tính.
 export default async ({ sleep, out }) => {
@@ -24,16 +24,20 @@ export default async ({ sleep, out }) => {
     type(inp, '7.300.000'); await sleep(2500);
     check(!changed && !inp.disabled, 'Chỉ gõ, chưa rời ô (không có sự kiện "change" — giống điện thoại: ẩn bàn phím / bấm chỗ trống)');
     let b2 = await rpc('app_kt_bank_get', { p_report: id2 });
-    check(b2.accounts[0].closing === 7300000, `Gõ 7.300.000 rồi dừng tay → tự lưu, không cần bấm ra ngoài (máy chủ: ${b2.accounts[0].closing})`);
+    check(b2.accounts[0].closing === null, `Tệp 240: gõ rồi dừng tay → chỉ giữ nháp, chưa ghi thật (máy chủ: ${b2.accounts[0].closing})`);
+    const nhap = async () => ((await rpc('app_kt_bank_nhap_list', { p_from: day, p_to: day })).find((x) => x.report_id === id2) || {}).so;
+    check(await nhap() === 7300000, `Nháp 7.300.000 đã giữ ở máy chủ (${await nhap()})`);
     const ind = $('#saved-indicator'); const rc = ind.getBoundingClientRect();
-    check(!ind.hidden && /Đã lưu/.test(ind.textContent) && rc.top >= 0 && rc.bottom <= innerHeight, `Thấy chữ "Đã lưu" trên màn hình (${ind.textContent}; top ${Math.round(rc.top)})`);
-    // gõ tiếp rồi rời trang ngay (chuyển app / tắt màn hình) trước khi kịp tự lưu → vẫn lưu
+    check(!ind.hidden && /nháp/.test(ind.textContent) && rc.top >= 0 && rc.bottom <= innerHeight, `Thấy chữ giữ nháp trên màn hình (${ind.textContent}; top ${Math.round(rc.top)})`);
+    // gõ tiếp rồi rời trang ngay (chuyển app / tắt màn hình) → nháp không mất
     type(inp, '7.450.000');
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-    document.dispatchEvent(new Event('visibilitychange')); await sleep(400);   // chưa tới lúc tự lưu (dừng tay ~1 giây)
+    document.dispatchEvent(new Event('visibilitychange')); await sleep(400);   // chưa tới lúc tự giữ nháp (dừng tay ~1 giây)
     delete document.visibilityState;
     b2 = await rpc('app_kt_bank_get', { p_report: id2 });
-    check(b2.accounts[0].closing === 7450000, `Gõ rồi chuyển sang app khác ngay → vẫn lưu (máy chủ: ${b2.accounts[0].closing})`);
+    check(await nhap() === 7450000 && b2.accounts[0].closing === null, `Gõ rồi chuyển sang app khác ngay → chỉ giữ nháp (${await nhap()})`);
+    inp.dispatchEvent(new Event('change', { bubbles: true })); await sleep(700); b2 = await rpc('app_kt_bank_get', { p_report: id2 });
+    check(b2.accounts[0].closing === 7450000 && await nhap() === undefined, `Rời ô → ghi thật, hết nháp (máy chủ: ${b2.accounts[0].closing})`);
     check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, 'Không tràn ngang');
   } catch (e) { fail = e.message; r.push('FAIL: ' + e.message); }
   out.push({ route: 'ck135', title: r.join(' | '), errs: [...(window.__ERR || []), ...(fail ? [fail] : [])] });

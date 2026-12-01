@@ -68,6 +68,8 @@ export async function milanoPage(command, args) {
   for (const k of ['dau', 'cuoi', 'net', 'hd', 'tong']) if (!Number.isFinite(row[k]) || row[k] < 0) throw Error(`Excel thiếu/sai số ${k}.`);
   if (row.pay.some((p) => !Number.isFinite(p.amount)) || row.pay.reduce((n, p) => n + p.amount, 0) !== row.net) throw Error('Tổng phương thức thanh toán khác doanh thu NET.');
   if (row.bills.some((b) => !Number.isFinite(b.tong) || !Number.isFinite(b.sl) || b.sl < 0 || b.menh_gia * b.sl !== b.tong)) throw Error('Thông tin tờ tiền không hợp lệ.');
+  const loi = parseDetail.kiem ? parseDetail.kiem(raw, row) : [];   // tệp 240: bộ kiểm chung với nút Chọn Excel thủ công
+  if (loi.length) throw Error('File không nhận: ' + loi.join('; ') + '.');
   const canonical = (v) => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canonical(v[k])])) : v;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonical(row))));
   const hash = [...new Uint8Array(digest)].map((n) => n.toString(16).padStart(2, '0')).join('');

@@ -224,7 +224,7 @@ function bookSec(S, b, pm, ticks) {
   const item = (x) => (D.items || []).find((i) => i.id === x.id);
   const box = (x, cls) => { const it = item(x); const ed = canEd(D, ca, it); const sel = cls === 'chi' && x.col === 'chi' && it ? stcCatSelect(D, it) : null;
     return html`<div class="dsm-it ${cls}" ${ed ? raw(`data-ed="${String(x.id).replace(/["<>&]/g, '')}" role="button" tabindex="0"`) : ''}><span class="k">${x.kind}</span><span class="a">${cls === 'thu' ? '+' : '−'}${money(x.amount)}</span><span class="t">${x.title || '—'}</span>
-    <span class="m"><span class="dsm-who">${x.who}</span>${sel || (cls === 'chi' && x.col === 'chi' ? (x.cat ? html`<span>Nhóm: ${x.cat}</span>` : html`<span style="color:var(--off-ink)">chưa chọn nhóm</span>`) : '')}${ed ? html`<span>· bấm để sửa / xoá</span>` : ''}</span></div>`; };
+    <span class="m"><span class="dsm-who">${x.who}</span>${sel || (cls === 'chi' && x.col === 'chi' ? (x.cat ? html`<span>Nhóm: ${x.cat}</span>` : it?.no_cost ? html`<span>Không tính chi phí</span>` : html`<span style="color:var(--off-ink)">chưa chọn nhóm</span>`) : '')}${it && !it.cat && it.no_cost && ((D.khong_tinh || {})[it.id] || {}).ly_do ? html`<span class="dsm-lydo">Lý do: ${D.khong_tinh[it.id].ly_do}</span>` : ''}${ed ? html`<span>· bấm để sửa / xoá</span>` : ''}</span></div>`; };
   const addBtn = (book) => (ro ? '' : html`<button type="button" class="btn sm secondary dsm-add" data-addca="${ca.id}" data-book="${book}">+ Thêm khoản ${book === 'thu' ? 'thu' : 'chi'}</button>`);
   const realLabel = isTm ? (ca.cash_mode === 'ca' ? 'Quản lý đếm được' : 'Tiền mặt trong két') : 'Ngân hàng nhận (kế toán nhập)';
   const gl = (D.items || []).filter((x) => x.ca_id === ca.id && x.col === 'lech' && !x.void && x.pm === pm);

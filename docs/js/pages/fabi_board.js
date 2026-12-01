@@ -4,7 +4,7 @@ import { addDays, catalog, vnToday } from '../data.js';
 import { rpc } from '../sb.js';
 import { xlsx } from '../excel.js';
 import { dmy, dt, fmt, signed } from '../tien.js';
-import { $, $$, flash, go, html, showSaved, str } from '../ui.js';
+import { $, $$, dialog, flash, go, html, showSaved, str } from '../ui.js';
 import { mountSync, syncPanel } from '../fabi_sync.js';
 import { parseDetail } from './ke_toan_fabi.js';
 import { DOW, mondayOf } from './ke_toan_ck.js';
@@ -18,7 +18,7 @@ const stateOf = (f) => reviewOf(f)?.kind || (f.report_status !== 'hoan_thanh' ? 
 const lsGet = () => { try { return localStorage.getItem('ckBranch'); } catch (_) { return null; } };
 const lsSet = (v) => { try { localStorage.setItem('ckBranch', String(v)); } catch (_) { /* bộ nhớ bị chặn */ } };
 const validDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
-const total = (rows, key) => rows.reduce((n, f) => n + Number(f[key] || 0), 0);
+const total = (rows, key) => rows.reduce((n, f) => n + (f.nhom === 'cho' || f.nhom === 'bo' ? 0 : Number(f[key] || 0)), 0);
 
 export async function render({ params }) {
   const today = vnToday();
@@ -35,7 +35,17 @@ export async function render({ params }) {
   const belongs = (f) => [branch.code, branch.display_code].filter(Boolean).includes(f.branch_code);
   const files = D.files.filter(belongs), missing = D.missing.filter(belongs);
   const unknown = D.files.filter((f) => !f.branch_code);
-  const review = files.filter((f) => reviewOf(f)).sort((a, b) => (a.work_date + a.open_at < b.work_date + b.open_at ? -1 : 1));
+  // tệp 240: một ca nhiều file — file đang chờ / không dùng thì không cộng vào số nào; nhóm chưa trả lời vào danh sách cho kế toán
+  const tinh = (f) => f.nhom !== 'cho' && f.nhom !== 'bo';
+  const nhoms = []; D.files.filter((f) => f.branch_id != null || f.branch_code).forEach((f) => { const k = `${f.branch_code}|${f.work_date}|${f.shift}`; let g = nhoms.find((x) => x.k === k); if (!g) nhoms.push(g = { k, fs: [] }); g.fs.push(f); });
+  const nhieu = nhoms.filter((g) => g.fs.length > 1).map((g) => ({ ...g, fs: [...g.fs].sort((a, b) => (a.open_at < b.open_at ? -1 : 1)), chua: g.fs.some((f) => f.nhom === 'cho') || g.fs.filter((f) => !f.nhom || f.nhom === 'cu').length > 1 }));
+  const gio = (f) => `${(f.open_at || '').slice(11, 16)}–${(f.close_at || '').slice(11, 16)}`;
+  const nhomRow = (g) => { const i = nhieu.indexOf(g); const f0 = g.fs[0];
+    return html`<div class="fb-nhom" data-nhom="${i}"><b>${f0.branch_code} · Ca ${f0.shift} ${dmy(f0.work_date).slice(0, 5)} có ${g.fs.length} file Fabi</b>
+      ${g.fs.map((f) => html`<div class="st-meta">${gio(f)} · mã ${f.ma_ca} · NET ${fmt(f.net)} · TM ${fmt(f.tm)} · CK ${fmt(f.ck)} — ${f.nhom === 'cho' ? 'đang chờ trả lời, chưa tính' : f.nhom === 'bo' ? 'không dùng' : 'đang tính'}</div>`)}
+      ${isKT ? html`<div class="fb-nhom-b"><button type="button" class="btn sm" data-chon="cong">Cộng ${g.fs.length} file</button>${g.fs.map((f, j) => html`<button type="button" class="btn sm secondary" data-chon="${j}">${f.nhom === 'cho' ? 'Thay file cũ: chỉ dùng file' : 'Chỉ dùng file'} ${gio(f)}</button>`)}
+        ${g.fs.map((f, j) => (Number((f.open_at || '').slice(11, 13)) < 5 && f.work_date === (f.open_at || '').slice(0, 10) ? html`<button type="button" class="btn sm secondary" data-ve="${j}">File ${gio(f)} thuộc ca Tối hôm trước</button>` : ''))}</div>` : ''}</div>`; };
+  const review = files.filter((f) => tinh(f) && reviewOf(f)).sort((a, b) => (a.work_date + a.open_at < b.work_date + b.open_at ? -1 : 1));
   const isKT = can('ke_toan'), isDS = can('doi_soat');
   const wait = KW.filter((k) => String(k.branch_id) === String(branch.id) && k.date >= mon && k.date <= days[6]);
   const menuMissing = (MN.items || []).filter((x) => !x.grp);
@@ -45,7 +55,7 @@ export async function render({ params }) {
   const shifts = [...new Set([...SHIFTS, ...files.map((f) => f.shift).filter(Boolean)])];
   const summaryCell = (d, sh) => {
     const rows = at(d, sh), miss = missingAt(d, sh);
-    const bad = rows.map(reviewOf).filter(Boolean), why = bad.map((v) => v.short).join(' · ');
+    const bad = rows.filter(tinh).map(reviewOf).filter(Boolean), why = bad.map((v) => v.short).join(' · ');
     return html`<td><button class="fb-cell ${bad.length ? 'review' : rows.length ? 'ready' : miss ? 'missing' : 'empty'} ${d === day ? 'selected' : ''}"
       data-day="${d}" aria-label="${sh} ${dmy(d)}: ${rows.length ? `${rows.length} file` : miss ? 'thiếu file' : 'chưa có dữ liệu'}">
       ${rows.length ? html`<b>${fmt(total(rows, 'net'))}</b><span>CK ${fmt(total(rows, 'ck'))}</span><small title="${why}">${bad.length ? (why.length > 44 ? why.slice(0, 42) + '…' : why) : rows.some((f) => stateOf(f) === 'dang_chot') ? 'Đang chốt phiếu' : '✓ Đã có file'}</small>`
@@ -57,13 +67,13 @@ export async function render({ params }) {
     <tbody>${compareRows(f).map((x) => html`<tr class="${x.same ? '' : 'bad'}"><td>${x.label}</td><td>${x.nv === null ? '—' : fmt(x.nv)}</td><td>${x.fabi === null ? '—' : fmt(x.fabi)}</td>
       <td>${x.same ? '✓' : x.gap === null ? 'chưa ghi' : signed(x.gap)}</td></tr>`)}</tbody></table></div>`;
   const fileCard = (f) => {
-    const st = STATES[stateOf(f)], rv = reviewOf(f);
+    const phu = !tinh(f); const st = phu ? [f.nhom === 'cho' ? 'Chờ chọn Cộng / Thay' : 'Không dùng', 'mute'] : STATES[stateOf(f)], rv = phu ? null : reviewOf(f);
     return html`<article class="fb-file ${rv ? 'has-review' : ''}" id="fb-ca-${f.ma_ca}"><div class="fb-file-head"><strong>${(f.open_at || '').slice(11, 16)}–${(f.close_at || '').slice(11, 16)}</strong><span class="pill ${st[1]}">${st[0]}</span></div>
       ${rv ? html`<div class="fb-why"><div class="fb-reason"><b>Lỗi:</b>${rv.lines.map((l) => html`<div>${l}</div>`)}</div>
         ${f.nguoi_chot ? html`<p class="st-meta">Người chốt phiếu: <b>${f.nguoi_chot}</b></p>` : ''}
-        ${f.nv ? cmpTable(f) : ''}
+        ${f.gop ? html`<p class="st-meta">Số Fabi dưới đây là tổng các file của ca.</p>` : ''}${f.nv ? cmpTable({ ...f, ...(f.gop || {}) }) : ''}
         ${isDS && f.report_id ? html`<a class="btn sm secondary fb-open-ds" href="#/ca/doi-soat?id=${f.report_id}&tab=tien">Mở đối soát ca ›</a>` : ''}</div>` : ''}
-      ${!rv && confirmedNote(f) ? html`<p class="st-meta fb-xn">✓ ${confirmedNote(f)}</p>` : ''}
+      ${!rv && !phu && confirmedNote(f) ? html`<p class="st-meta fb-xn">✓ ${confirmedNote(f)}</p>` : ''}
       <div class="fb-money">${money('Doanh thu NET', f.net)}${money('Chuyển khoản', f.ck)}${money('Tiền mặt', f.tm)}${money('Nợ trên Fabi', f.no)}</div>
       <details><summary>Xem số tiền và thông tin file</summary><div class="fb-extra">
         <div class="fb-money">${money('Số dư đầu ca', f.dau)}${money('Tiền đếm thực tế', f.tong)}</div>
@@ -93,6 +103,8 @@ export async function render({ params }) {
       <div class="fb-stats"><div><span>File đã có · ${code}</span><b>${files.length}</b><small>trong tuần đang xem</small></div>
         <div class="${missing.length ? 'needs' : ''}"><span>Phiếu thiếu file</span><b>${missing.length}</b><small>đã có phiếu trên web</small></div>
         <div class="${review.length ? 'needs' : ''}"><span>Cần quản lý xem</span><b>${review.length}</b><small>khác phiếu hoặc chưa có phiếu</small></div></div>
+      ${nhieu.some((g) => g.chua) ? html`<section class="card fb-review" id="fb-nhieu"><div class="fb-section-head"><h2>Một ca nhiều file — cần trả lời</h2><span class="st-meta">${nhieu.filter((g) => g.chua).length} ca trong tuần (mọi cơ sở)</span></div>
+        <p class="st-meta">Chưa trả lời thì web giữ số cũ. Cộng: máy đóng rồi mở lại giữa ca. Thay: file cũ xuất sai / thiếu.</p>${nhieu.filter((g) => g.chua).map(nhomRow)}</section>` : ''}
       ${reviewBox}
       ${unknown.length ? html`<div class="alert warn">${unknown.length} file trong tuần chưa nhận ra cơ sở: ${unknown.map((f) => f.store).join(', ')}. Báo Chủ kiểm tra.</div>` : ''}
       <section class="card fb-week"><div class="fb-section-head"><h2>Tuần của ${code}</h2><span class="st-meta">Bấm ô ca để xem chi tiết ngày</span></div>
@@ -107,6 +119,7 @@ export async function render({ params }) {
         ${shifts.map((sh) => {
           const rows = at(day, sh), miss = missingAt(day, sh);
           return html`<section class="card fb-shift"><div class="fb-section-head"><h3>Ca ${sh}</h3>${!rows.length ? html`<span class="pill ${miss ? 'warn' : 'mute'}">${miss ? 'Thiếu file Fabi' : 'Chưa có dữ liệu'}</span>` : ''}</div>
+            ${nhieu.filter((g) => !g.chua && g.fs[0].work_date === day && g.fs[0].shift === sh && belongs(g.fs[0])).map((g) => html`<details><summary>Ca có ${g.fs.length} file — đổi cách tính</summary>${nhomRow(g)}</details>`)}
             ${rows.length ? rows.map(fileCard) : html`<p class="st-meta">${miss ? 'Phiếu chốt ca đã có trên web. Chạy đồng bộ nếu là hôm qua, hoặc chọn Excel của ca này để bổ sung.' : day >= today ? 'Chưa có file của ca này. Tiện ích tự lấy ca đã đóng của hôm qua.' : 'Chưa có file và chưa có phiếu để đối chiếu. Cần kiểm tra nếu cơ sở có mở ca.'}</p>`}</section>`;
         })}
         <div class="fb-day-total"><span>Doanh thu ngày ${dmy(day).slice(0, 5)}<small>Theo các file đã có</small></span><b>${fmt(total(files.filter((f) => f.work_date === day), 'net'))}đ</b></div>
@@ -126,10 +139,42 @@ export async function render({ params }) {
       const target = params.ca && document.getElementById('fb-ca-' + params.ca);
       if (target) { target.classList.add('focus'); setTimeout(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50); }
       if (!isKT) return undefined;
+      $$('[data-nhom] button').forEach((b) => { b.onclick = async () => {
+        const g = nhieu[Number(b.closest('[data-nhom]').dataset.nhom)], f0 = g.fs[0]; const ve = b.dataset.ve;
+        if (ve !== undefined ? !confirm(`Chuyển file ${gio(g.fs[ve])} về ca Tối hôm trước?`) : !confirm(b.dataset.chon === 'cong' ? `Cộng ${g.fs.length} file thành số của ca ${f0.shift} ${dmy(f0.work_date)}?` : `Chỉ dùng file ${gio(g.fs[b.dataset.chon])} cho ca ${f0.shift} ${dmy(f0.work_date)}?`)) return;
+        b.disabled = true;
+        try {
+          if (ve !== undefined) await rpc('app_fabi_doi_ca', { p_ma: g.fs[ve].ma_ca });
+          else await rpc('app_fabi_chon', { p_branch: f0.branch_id, p_date: f0.work_date, p_shift: f0.shift, p_mas: b.dataset.chon === 'cong' ? g.fs.map((f) => f.ma_ca) : [g.fs[b.dataset.chon].ma_ca] });
+          flash('Đã lưu lựa chọn, số của ca tính lại theo file đã chọn.'); rerender();
+        } catch (e) { b.disabled = false; showSaved(e.message, true); const m = $('#fb-msg'); m.innerHTML = str(html`<div class="alert error">${e.message}</div>`); m.scrollIntoView({ block: 'nearest' }); }
+      }; });
       $('#fb-file').onchange = (e) => importFiles(e, (date) => go(query({ ngay: date }).slice(1)));
       return mountSync(() => rerender());
     },
   };
+}
+
+// hỏi ngay khi tải tay một file trùng ca
+function hoiNhieu(x, xong) {
+  const d = dialog(html`<div class="stack" id="fb-hoi" style="gap:12px;width:min(440px, calc(100vw - 56px))"><h2 style="margin:0">Ca ${x.shift} ${dmy(x.work_date)} đã có file Fabi khác</h2>
+    <p style="margin:0">File vừa tải: mã <b>${x.ma_ca}</b>${x.open ? `, mở ${x.open.slice(11, 16)}` : ''}. Số của ca đang giữ như cũ.</p>
+    <div class="toolbar" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn sm" data-h="cong">Cộng hai file</button><button type="button" class="btn sm secondary" data-h="thay">Thay file cũ</button>
+    ${Number((x.open || '').slice(11, 13)) < 5 ? html`<button type="button" class="btn sm secondary" data-h="ve">Thuộc ca Tối hôm trước</button>` : ''}<button type="button" class="btn sm secondary" data-x>Trả lời sau</button></div><div class="fb-hoi-err" role="alert" style="color:var(--off-ink)"></div></div>`);
+  d.addEventListener('close', xong);
+  d.querySelector('[data-x]').onclick = () => d.close();
+  d.querySelectorAll('[data-h]').forEach((b) => { b.onclick = async () => {
+    b.disabled = true;
+    try {
+      if (b.dataset.h === 've') await rpc('app_fabi_doi_ca', { p_ma: x.ma_ca });
+      else {
+        const L = await rpc('app_fabi_list', { p_from: x.work_date, p_to: x.work_date });
+        const mas = L.files.filter((f) => f.branch_code === x.branch_code && f.shift === x.shift && f.nhom !== 'bo').map((f) => f.ma_ca);
+        await rpc('app_fabi_chon', { p_branch: x.branch_id, p_date: x.work_date, p_shift: x.shift, p_mas: b.dataset.h === 'cong' ? mas : [x.ma_ca] });
+      }
+      flash('Đã lưu lựa chọn.'); d.close();
+    } catch (e) { b.disabled = false; d.querySelector('.fb-hoi-err').textContent = e.message; }
+  }; });
 }
 
 async function importFiles(e, nav) {
@@ -139,26 +184,38 @@ async function importFiles(e, nav) {
   try {
     const X = await xlsx(), rows = [], bad = [];
     for (const f of files) {
-      try { const row = parseDetail(X, X.read(await f.arrayBuffer(), { type: 'array' })); if (row?.ma_ca) rows.push(row); else bad.push(f.name); }
-      catch (_) { bad.push(f.name); }
+      try {
+        const wb = X.read(await f.arrayBuffer(), { type: 'array' }); const row = parseDetail(X, wb);
+        if (!row) { bad.push({ ten: f.name, loi: 'không phải file chi tiết ca (đầu file phải là “BÁO CÁO CA CHI TIẾT”)' }); continue; }
+        const loi = parseDetail.kiem(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }), row);
+        if (loi.length) bad.push({ ten: f.name, loi: `${parseDetail.ca(row.open)}${row.store ? ' · ' + row.store : ''}: ${loi.join('; ')}` }); else rows.push({ ...row, ten_file: f.name });
+      } catch (_) { bad.push({ ten: f.name, loi: 'không đọc được (file hỏng hoặc không phải Excel)' }); }
     }
-    if (!rows.length) throw Error('Không thấy file chi tiết ca. File đúng bắt đầu bằng “BÁO CÁO CA CHI TIẾT”, xuất từ chi tiết từng ca trên Fabi.');
+    const baoLoi = (L) => html`<div class="alert error" id="fb-chan" style="display:block"><b>Không nhận ${L.length} file:</b><ul style="margin:4px 0 0;padding-left:18px">${L.map((x) => html`<li>${x}</li>`)}</ul></div>`;
+    const loiDoc = bad.map((b) => `${b.ten} — ${b.loi}`);
+    if (!rows.length) { msg.innerHTML = str(baoLoi(loiDoc)); return; }
     const res = await rpc('app_fabi_upload', { p_rows: rows });
     if (!e.target.isConnected) return;
     const count = (s) => res.filter((x) => x.status === s).length;
-    const chan = res.filter((x) => x.status === 'bi_chan');   // tệp 238: ca đã xử lý chênh lệch, file làm đổi số lệch → máy chủ không lưu file đó
+    const chan = res.filter((x) => ['bi_chan', 'khong_nhan'].includes(x.status));   // tệp 238 / 240: máy chủ không nhận file đó, file khác vẫn nhận
+    const cho = res.filter((x) => x.status === 'cho_chon'), canhBao = res.filter((x) => (x.canh_bao || []).length);
     const lines = [`Đã tải ${res.length - chan.length} ca`, count('khop') ? `${count('khop')} khớp` : '', count('lech') ? `${count('lech')} khác phiếu, đã báo quản lý` : '',
       count('chua_phieu') ? `${count('chua_phieu')} chưa có phiếu` : '', count('chua_ro_co_so') ? `${count('chua_ro_co_so')} chưa nhận ra cơ sở` : '',
-      bad.length ? `bỏ qua ${bad.length} file sai mẫu` : ''].filter(Boolean);
+      cho.length ? `${cho.length} file trùng ca đã có file — chọn Cộng hay Thay` : '', bad.length + chan.length ? `${bad.length + chan.length} file không nhận` : '',
+      canhBao.length ? canhBao.map((x) => `${x.ten_file || x.ma_ca}: ${x.canh_bao.join(', ')}`).join('; ') : ''].filter(Boolean);
     showSaved('Đã tải file Fabi'); flash(lines.join(' · '), count('lech') || count('chua_phieu') || bad.length ? 'warn' : 'ok');
-    if (chan.length) { msg.innerHTML = str(html`<div class="alert error" id="fb-chan" style="display:block"><b>Không lưu ${chan.length} file:</b><ul style="margin:4px 0 0;padding-left:18px">${chan.map((x) => html`<li>${x.ma_ca}: ${x.error}</li>`)}</ul></div>`); return; }
     const days = res.map((x) => x.work_date).filter(Boolean).sort();
+    const loiAll = [...loiDoc, ...chan.map((x) => x.error)];
+    // tải tay một file trùng ca: hỏi ngay (nhiều file / tiện ích: xếp vào danh sách cần trả lời)
+    if (loiAll.length) { msg.innerHTML = str(html`${baoLoi(loiAll)}${res.length > chan.length ? html`<div class="st-meta">Các file còn lại đã nhận: ${lines[0]}${cho.length ? `; ${cho.length} file chờ chọn Cộng hay Thay — bấm Làm mới để trả lời` : ''}.</div>` : ''}`); return; }
+    if (cho.length === 1 && rows.length === 1) { hoiNhieu(cho[0], () => nav(cho[0].work_date)); return; }
     if (days.length) nav(days[days.length - 1]); else rerender();
   } catch (err) { if (msg.isConnected) msg.innerHTML = str(html`<div class="alert error">Không tải được: ${err.message}</div>`); }
   finally { if (e.target.isConnected) { e.target.disabled = false; e.target.value = ''; } }
 }
 
 const CSS = html`
+.fb-nhom { padding:10px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }.fb-nhom-b { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
 .fb-sync[data-connected="no"] .fb-sync-actions,.fb-sync[data-connected="no"] .fb-sync-foot label { display:none; }
 .fb-board { max-width:1200px; gap:16px; }.fb-board p { margin:6px 0; }.fb-board h2,.fb-board h3 { margin:0; }
 .fb-head-actions,.fb-sync-actions { display:flex; flex-wrap:wrap; gap:8px; }.fb-eyebrow { color:var(--primary); font-size:11px; font-weight:800; letter-spacing:1.5px; margin-bottom:5px; }

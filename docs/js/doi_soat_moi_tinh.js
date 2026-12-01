@@ -9,6 +9,7 @@ export const CHK_LABEL = {
   dt: 'Doanh thu trên phiếu khớp máy Fabi',
   no: 'Nợ bill trên phiếu khớp máy Fabi',
   phanloai: 'Nợ khác của ca đã phân loại (Chủ / Người nhà / Kho tổng)',
+  suaso: 'Số sửa chờ Chủ duyệt / bị Chủ từ chối đã xử lý xong',
   hd: 'Đã hỏi về hoá đơn bị sửa / xoá trên máy',
   anh: 'Ảnh phiếu Fabi in cuối ca đúng với số máy',
   cash: 'Đã đếm két và nhập tiền mặt thực nhận',

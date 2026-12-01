@@ -15,10 +15,20 @@ export const signed = (n) => (Number(n) > 0 ? '+' : Number(n) < 0 ? '−' : '') 
 
 // "1.250.000" → 1250000 ; rỗng → null
 export function parseMoney(s) {
-  const d = String(s ?? '').replace(/[^\d]/g, '');
+  // tệp 240: số dán có phần lẻ rõ ràng ("12,345,678.00", "12.345.678,00") → bỏ phần lẻ 00
+  const t = String(s ?? '').trim().replace(/^(\d{1,3}(?:,\d{3})+)\.0{1,2}(?=\D*$)/, '$1').replace(/^(\d{1,3}(?:\.\d{3})+),0{1,2}(?=\D*$)/, '$1');
+  const d = t.replace(/[^\d]/g, '');
   return d === '' ? null : Number(d);
 }
 
+// Chữ trong ô tiền không đọc chắc được ("1.5tr", số âm, phần lẻ khác 00, chữ) → câu báo; đọc được → null
+export function moneyBad(s) {
+  const t = String(s ?? '').trim().replace(/[\s\u00a0]*(đ|₫|vnđ|vnd)\.?$/i, '').replace(/^\+/, '').trim();
+  if (t === '') return null;
+  if (/[^\d.,\s\u00a0]/.test(t)) return /^[-−–(]/.test(t) ? `Ô tiền không nhận số âm: "${t}"` : `Không đọc được số tiền "${t}" — gõ đủ chữ số, vd 1.500.000`;
+  if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(t) ? !/\.0+$/.test(t) : /^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t) && !/,0+$/.test(t)) return `Số tiền có phần lẻ: "${t}" — gõ số nguyên đồng`;
+  return null;
+}
 // Kết quả: âm = THIẾU, dương = THỪA, 0 = KHỚP
 export function result(n) {
   if (n === null || n === undefined || Number.isNaN(n)) return html`<span class="pill mute">Chưa đủ số liệu</span>`;
@@ -27,16 +37,27 @@ export function result(n) {
   return html`<span class="pill ok">KHỚP</span>`;
 }
 
+function baoTien(i, text) {
+  const box = i.closest('dialog') || document.body; box.querySelectorAll('.money-bao').forEach((x) => x.remove());
+  const d = document.createElement('div'); d.className = 'money-bao alert warn'; d.setAttribute('role', 'alert'); d.textContent = text;
+  d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:90;max-width:520px;margin:0 auto';
+  box.appendChild(d); setTimeout(() => d.remove(), 5000);
+}
 // Ô nhập tiền: gõ số, tự thêm dấu chấm
 export function bindMoneyInputs(root) {
   root.querySelectorAll('input.money').forEach((i) => {
     if (i.dataset.bound) return;
     i.dataset.bound = '1';
+    let truoc = i.value;
+    i.addEventListener('focus', () => { truoc = i.value; });
     i.addEventListener('input', () => {
+      const bad = moneyBad(i.value);   // tệp 240: không đọc chắc được thì giữ số cũ và báo
+      if (bad) { i.value = moneyBad(truoc) ? '' : truoc; baoTien(i, bad); return; }
       const v = parseMoney(i.value);
       const pos = i.value.length - i.selectionStart;
       i.value = v === null ? '' : fmt(v);
       const p = Math.max(0, i.value.length - pos);
+      truoc = i.value;
       try { i.setSelectionRange(p, p); } catch (_) { /* bỏ qua */ }
     });
   });

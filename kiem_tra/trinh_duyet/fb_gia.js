@@ -84,12 +84,16 @@ export function makeFb(T, me) {
         const f = { ma_ca: x.ma_ca, store: x.store, code: STORES[x.store.toLowerCase()] || null, work_date: op.slice(0, 10), shift: shiftOf(op), open_at: op, close_at: ts(x.close),
           dau: x.dau, cuoi: x.cuoi, net: x.net, hd: x.hd, tong: x.tong, tra_no: x.tra_no || [], sua: x.sua || [],
           items: x.items || [], groups: x.groups || [], ck: sumPay(x.pay, (n) => n.includes('chuyển khoản')), tm: sumPay(x.pay, (n) => n === 'tiền mặt'), no: sumPay(x.pay, (n) => n === 'nợ'), uploaded_at: '2026-11-12 10:00' };
+        const cu240 = T.fabi_shifts.filter((y) => y.ma_ca !== f.ma_ca && y.code === f.code && y.work_date === f.work_date && y.shift === f.shift);   // tệp 240
+        if (f.code && cu240.length && !T.fabi_shifts.some((y) => y.ma_ca === f.ma_ca)) { cu240.forEach((y) => { y.nhom = y.nhom || 'tinh'; }); f.nhom = 'cho'; T.fabi_shifts.push(f); return { ma_ca: f.ma_ca, store: f.store, branch_id: (T.branches.find((b) => b.code === f.code) || {}).id, branch_code: f.code, work_date: f.work_date, shift: f.shift, open: f.open_at, status: 'cho_chon', canh_bao: [] }; }
         T.fabi_shifts = T.fabi_shifts.filter((y) => y.ma_ca !== f.ma_ca).concat(f);
         const res = apply(f); cups(f);
         return { ma_ca: f.ma_ca, store: f.store, branch_code: f.code, work_date: f.work_date, shift: f.shift, cups: f.cups, cups_unknown: f.cups_unknown, ...res };
       });
   }
   Object.assign(API, {
+    app_fabi_chon({ p_branch, p_date, p_shift, p_mas }) { (window.__FB_CHON ||= []).push({ p_branch, p_date, p_shift, p_mas }); T.fabi_shifts.filter((f) => f.work_date === p_date && f.shift === p_shift && (T.branches.find((b) => b.code === f.code) || {}).id === p_branch).forEach((f) => { f.nhom = p_mas.includes(f.ma_ca) ? 'tinh' : 'bo'; }); return { status: 'khop' }; },
+    app_fabi_doi_ca({ p_ma }) { (window.__FB_CHON ||= []).push({ p_ma }); return { status: 'khop' }; },
     app_fabi_menu() {
       const by = {}; T.fabi_shifts.forEach((f) => (f.items || []).forEach((x) => { const o = (by[x.name] ||= { name: x.name, files: 0, qty: 0 }); o.files += 1; o.qty += x.qty; }));
       const groups = [...new Set([...T.fabi_shifts.flatMap((f) => (f.groups || []).map((g) => g.name)), ...Object.values(T.fabi_menu)])].sort();

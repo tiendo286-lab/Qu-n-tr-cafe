@@ -10,7 +10,7 @@ export function makeKt(T, me) {
     created_by_name: name(i.created_by), received_by_name: name(i.received_by), received_shift: i.received_report_id ? rep(i.received_report_id)?.shift : null,
     files: FILES.filter((f) => f.invoice_id === i.id), photos: PH.filter((p) => p.invoice_id === i.id), items: ITEMS.filter((x) => x.invoice_id === i.id) });
   const order = ['Sáng', 'Chiều', 'Tối'];
-  const ACC = []; const BAL = {}; // BAL[reportId][accId]
+  const ACC = []; const NHAP = {}; const BAL = {}; // BAL[reportId][accId]
   const rec = (x) => (x && x.opening != null && x.closing != null ? x.closing - x.opening + (x.transfers_out || 0) : null);
   // bước 117: số cuối gần nhất trước ca r của tài khoản k
   const prevOf = (r, kid) => T.shift_reports.filter((p) => p.branch_id === r.branch_id && BAL[p.id]?.[kid]?.closing != null && (p.work_date < r.work_date || (p.work_date === r.work_date && order.indexOf(p.shift) < order.indexOf(r.shift))))
@@ -93,9 +93,16 @@ export function makeKt(T, me) {
       Object.assign(ACC.find((k) => k.id === p_id), { branch_id: p_branch, bank, account_no: no, holder: p_holder || null, label: p_label || null, active: p_active !== false }); return p_id;
     },
     app_kt_account_delete({ p_id }) { if (Object.values(BAL).some((m) => m[p_id])) throw new Error('Tài khoản đã có số dư theo ca nên không xóa được.'); ACC.splice(ACC.findIndex((k) => k.id === p_id), 1); },
+    app_kt_bank_nhap({ p_report, p_account, p_so }) { const k = p_report + '|' + p_account; if (p_so == null) delete NHAP[k]; else NHAP[k] = p_so; },
+    app_kt_bank_nhap_list: () => Object.entries(NHAP).map(([k, so]) => ({ report_id: Number(k.split('|')[0]), account_id: Number(k.split('|')[1]), so })),
     app_kt_bank_save_accounts({ p_report, p_rows }) {
       const r = rep(p_report); if (r.recon_status === 'hoan_thanh') throw new Error('Quản lý đã HOÀN THÀNH ĐỐI SOÁT ca này nên số liệu kế toán đã khóa.');
       const m = (BAL[p_report] ||= {});
+      (window.__CKGOI ||= []).push(JSON.parse(JSON.stringify({ p_report, p_rows })));   // tệp 240: gói web gửi
+      p_rows = p_rows.map((x) => { const o = m[x.account_id] || {}; const cur = { closing: o.closing ?? null, transfers_out: o.transfers_out || 0, note: o.note || '', opening: o.opening ?? null, opening_manual: !!o.opening_manual };
+        Object.keys(x.goc || {}).forEach((k) => { if (cur[k] !== x.goc[k] && cur[k] !== x[k]) throw new Error('Vừa có người sửa số này — tải lại trang rồi nhập lại (số của bạn chưa được lưu).'); });
+        if ('closing' in x) delete NHAP[p_report + '|' + x.account_id];
+        return { ...cur, ...x }; });
       p_rows.forEach((x) => { if (!m[x.account_id] && x.closing == null && !x.transfers_out && !x.note && !x.opening_manual) return; const pv = prevOf(r, x.account_id); const op = !x.opening_manual && pv ? BAL[pv.id][x.account_id].closing : x.opening; const ch = m[x.account_id]?.closing !== x.closing || !m[x.account_id]; m[x.account_id] = { opening_manual: !!x.opening_manual, opening: op, closing: x.closing, transfers_out: x.transfers_out || 0, note: x.note || null, updated_by: me.account_id, updated_at: now() };  if (ch) nextSync(r, x.account_id); });
     },
   };

@@ -25,7 +25,7 @@ const hm = (s) => (s ? String(s).slice(11, 16) : '');
 export async function render({ params }) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(params.ngay || '') ? params.ngay : vnToday();
   const mon = mondayOf(day); const days = [...Array(7)].map((_, i) => addDays(mon, i));
-  const [all, FB] = await Promise.all([Promise.all(days.map((d) => rpc('app_kt_bank_day', { p_date: d }))),
+  const [all, NHAP, FB] = await Promise.all([Promise.all(days.map((d) => rpc('app_kt_bank_day', { p_date: d }))), rpc('app_kt_bank_nhap_list', { p_from: days[0], p_to: days[6] }).catch(() => []),
     rpc('app_fabi_list', { p_from: days[0], p_to: days[6] }).catch(() => null)]);
   const branches = []; all.forEach((rows) => rows.forEach((r) => { if (!branches.some((b) => b.id === r.branch_id)) branches.push({ id: r.branch_id, code: r.branch_code, name: r.branch_name }); }));
   if (!branches.length) return { title: 'Chuyển khoản thực nhận', html: html`<div class="page-head"><h1>Chuyển khoản thực nhận</h1></div><div class="card">Chưa có cơ sở nào.</div>` };
@@ -39,7 +39,8 @@ export async function render({ params }) {
 
   // trạng thái từng ô (phiếu ca × tài khoản); ORDER = các phiếu ca theo thời gian (để điền số dư đầu cho ca sau)
   const S = new Map(); const ROW = new Map(); const ORDER = []; const accMap = new Map();
-  const T = new Map();   // bước 135: hẹn tự lưu theo phiếu ca
+  const T = new Map();   // tệp 240: hẹn lưu NHÁP theo ô (phiếu ca × tài khoản)
+  const nhapOf = (rid, acc) => { const n = (NHAP || []).find((x) => Number(x.report_id) === Number(rid) && Number(x.account_id) === Number(acc)); return n ? Number(n.so) : null; };
   days.forEach((d, i) => shifts.forEach((sh) => {
     const x = get(i, sh); const r = x && x.row; if (!r) return;
     ROW.set(r.report_id, { ...r, shift: sh, work_date: d }); ORDER.push(r.report_id);
@@ -48,6 +49,7 @@ export async function render({ params }) {
       // bước 117: số dư đầu = số dư cuối ca trước (tự lấy); chỉ khi kế toán tích "khác số cuối ca trước" mới giữ số tự nhập
       const prevC = a.prev ? a.prev.closing : null; const saved = a.opening !== null || a.closing !== null; const manual = !!a.opening_manual;
       S.set(`${r.report_id}|${a.account_id}`, { report: r.report_id, acc: a.account_id, a, saved, manual, opening: manual ? a.opening : (prevC ?? a.opening), closing: a.closing,
+        goc: { closing: a.closing ?? null, transfers_out: Number(a.transfers_out || 0), note: a.note || '', opening_manual: manual, opening: a.opening ?? null }, nhap: r.locked ? null : nhapOf(r.report_id, a.account_id),
         out: Number(a.transfers_out || 0), note: a.note || '', prevC, prev: a.prev, late: Number(a.late_in || 0) - Number(a.late_out || 0), lock: !!r.locked });
     });
   }));
@@ -63,7 +65,7 @@ export async function render({ params }) {
   const accRow = (sh, a) => html`<tr><th class="ckw-l ckw-acc"><b>${a.bank} …${String(a.account_no).slice(-4)}</b>${a.label ? html`<span>${a.label}</span>` : ''}</th>${days.map((d, i) => {
     const x = get(i, sh); const st = x && x.row && S.get(`${x.row.report_id}|${a.account_id}`);
     if (!st) return html`<td class="ckw-na">${x && x.row ? '—' : 'chưa có ca'}</td>`;
-    return html`<td class="ckw-c" data-k="${st.report}|${st.acc}"><div class="ckw-in">${money('ckw-close', st.closing, st.lock)}<button type="button" class="ckw-more" aria-label="Số dư đầu, chuyển ra, ghi chú, tiền về chậm" title="Số dư đầu, chuyển ra, ghi chú, tiền về chậm">⋯</button></div><div class="ckw-o"></div></td>`; })}<td></td></tr>`;
+    return html`<td class="ckw-c" data-k="${st.report}|${st.acc}"><div class="ckw-in">${money('ckw-close', st.nhap ?? st.closing, st.lock)}<button type="button" class="ckw-more" aria-label="Số dư đầu, chuyển ra, ghi chú, tiền về chậm" title="Số dư đầu, chuyển ra, ghi chú, tiền về chậm">⋯</button></div><div class="ckw-o"></div></td>`; })}<td></td></tr>`;
   const sumRow = (sh) => html`<tr class="ckw-tn"><th class="ckw-l">Thực nhận ca ${sh}</th>${days.map((d, i) => { const x = get(i, sh); return html`<td class="ckw-t" data-r="${x && x.row ? x.row.report_id : ''}" data-sh="${sh}" data-i="${i}">—</td>`; })}<td class="ckw-t ckw-wk" data-sh="${sh}">—</td></tr>`;
 
   // bước 101 (anh chốt cách A): ĐIỆN THOẠI (≤ 700px) — dải 7 ngày bấm chọn, 3 ca của ngày xếp dọc, ô gõ to; máy tính giữ bảng cả tuần
@@ -84,7 +86,7 @@ export async function render({ params }) {
     const accs = ACC.filter((a) => S.has(`${r.report_id}|${a.account_id}`));
     return html`<div class="ckm-card"><div class="ckm-h"><b>Ca ${sh}</b><span>${f && f.close_at ? html`đóng <b>${hm(f.close_at)}</b> (Fabi)` : r.rev_end ? `đóng ${hm(r.rev_end)} (phiếu)` : 'chưa có giờ đóng ca'}${r.locked ? ' · 🔒 đã đối soát' : ''}</span></div>
       ${accs.length ? accs.map((a) => { const st = S.get(`${r.report_id}|${a.account_id}`);
-        return html`<div class="ckw-c ckm-acc" data-k="${st.report}|${st.acc}"><div class="ckm-n"><b>${a.bank} …${String(a.account_no).slice(-4)}</b><div class="ckw-o"></div></div>${money('ckw-close ckm-box', st.closing, st.lock)}<button type="button" class="ckw-more" aria-label="Số dư đầu, chuyển ra, ghi chú, tiền về chậm">⋯</button></div>`; })
+        return html`<div class="ckw-c ckm-acc" data-k="${st.report}|${st.acc}"><div class="ckm-n"><b>${a.bank} …${String(a.account_no).slice(-4)}</b><div class="ckw-o"></div></div>${money('ckw-close ckm-box', st.nhap ?? st.closing, st.lock)}<button type="button" class="ckw-more" aria-label="Số dư đầu, chuyển ra, ghi chú, tiền về chậm">⋯</button></div>`; })
         : html`<div class="st-meta">Ca này chưa có tài khoản.</div>`}
       <div class="ckm-tn"><span>Thực nhận</span><span class="ckw-t" data-r="${r.report_id}" data-sh="${sh}" data-i="${i}">—</span></div></div>`;
   };
@@ -95,7 +97,7 @@ export async function render({ params }) {
   return {
     title: `Chuyển khoản thực nhận ${BR.code}`,
     html: html`<style>${CKW_CSS}</style>
-      <div class="page-head"><div><h1>Chuyển khoản thực nhận</h1>${mob ? html`<div class="sub">Gõ <b>số dư lúc đóng ca trên Fabi</b> · tự tính Thực nhận, tự lưu · ⋯ để sửa số dư đầu, chuyển ra, ghi chú, tiền về chậm.` : html`<div class="sub">Chọn cơ sở · gõ <b>số dư của từng tài khoản lúc đóng ca trên Fabi</b> · web tự tính <b>Thực nhận</b> từng ca, từng ngày, cả tuần và <b>tự lưu</b>. Số dư đầu ca tự điền bằng số dư lúc đóng ca trước (chỉ với ca chưa nhập). Bấm <b>⋯</b> để sửa số dư đầu, tiền chuyển ra, ghi chú, tiền về chậm.`}</div></div>
+      <div class="page-head"><div><h1>Chuyển khoản thực nhận</h1>${mob ? html`<div class="sub">Gõ <b>số dư lúc đóng ca trên Fabi</b> · tự tính Thực nhận · rời ô (hoặc Enter) là lưu, đang gõ dở chỉ giữ nháp · ⋯ để sửa số dư đầu, chuyển ra, ghi chú, tiền về chậm.` : html`<div class="sub">Chọn cơ sở · gõ <b>số dư của từng tài khoản lúc đóng ca trên Fabi</b> · web tự tính <b>Thực nhận</b> từng ca, từng ngày, cả tuần và <b>tự lưu khi rời ô (hoặc Enter)</b>; đang gõ dở chỉ giữ nháp, chưa tính. Số dư đầu ca tự điền bằng số dư lúc đóng ca trước (chỉ với ca chưa nhập). Bấm <b>⋯</b> để sửa số dư đầu, tiền chuyển ra, ghi chú, tiền về chậm.`}</div></div>
         <div id="saved-indicator" class="saved ${mob ? 'ckm-saved' : ''}" role="status" hidden></div></div>
       <section class="card ckw-bar">
         <nav class="branch-tabs" aria-label="Cơ sở">${branches.map((b) => html`<a class="${b.id === cn ? 'on' : ''}" href="${q({ cn: b.id })}" title="${b.name}">${b.code}</a>`)}</nav>
@@ -109,6 +111,7 @@ export async function render({ params }) {
           <div class="st-meta">⋯ trong ô: số dư đầu, tiền chuyển ra, ghi chú, tiền về chậm (chấm cam = có dùng). Bảng không báo khớp / lệch — quản lý so ở Đối soát ca.</div>`
         : html`<div class="st-meta">Cơ sở này chưa có tài khoản nhận tiền (hoặc tuần này chưa có phiếu ca) — thêm tài khoản ở <a href="#/cai-dat/tai-khoan">Cài đặt › Tài khoản ngân hàng</a>.</div>`}</section>`,
     mount() {
+      let roi = false;
       bindMoneyInputs($('#root') || document.body);
       paint();
       $$('.ckm-d').forEach((b) => b.addEventListener('click', () => {   // bước 101: chọn ngày trên điện thoại
@@ -118,15 +121,23 @@ export async function render({ params }) {
       $$('.ckw-c').forEach((td) => {
         const st = S.get(td.dataset.k); const inp = td.querySelector('.ckw-close'); const r = ROW.get(st.report);
         inp.setAttribute('aria-label', `Số dư ${st.a.bank} ${st.a.account_no} lúc đóng ca ${r.shift} ${dmy(r.work_date)}`);
-        inp.addEventListener('input', () => { st.closing = parseMoney(inp.value); fillNext(st); paint(); later(st.report); });
-        inp.addEventListener('change', () => { st.closing = parseMoney(inp.value); fillNext(st); paint(); now(st.report); });
+        // tệp 240 (anh chốt B): đang gõ = nháp, chưa tính; rời ô / Enter mới ghi thật và kéo ca sau
+        inp.addEventListener('input', () => { st.go = true; const v = parseMoney(inp.value); st.nhap = v === st.closing ? null : v; paint(); later(st); });
+        const chot = (ev) => {
+          if (st.lock || roi || !inp.isConnected || (!st.go && st.nhap === null)) return;
+          // chuyển app / tắt màn hình cũng làm ô "mất chọn" nhưng không phải rời ô: chỉ giữ nháp
+          if (ev && ev.isTrusted && ev.type !== 'keydown' && (document.visibilityState === 'hidden' || !document.hasFocus())) { nhapNow(st); return; }
+          st.go = false; ghi(st, inp);
+        };
+        inp.addEventListener('change', chot); inp.addEventListener('blur', chot);
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chot(e); } });
         td.querySelector('.ckw-more').addEventListener('click', () => more(st));
       });
-      // bước 135: trên điện thoại ẩn bàn phím / bấm chỗ trống / chuyển sang app ngân hàng thì ô KHÔNG mất chọn → không có 'change'.
-      // Vì vậy: dừng gõ ~1 giây là tự lưu; trang bị ẩn (chuyển app, tắt màn hình) hoặc rời trang thì lưu ngay.
+      // bước 135: trên điện thoại ẩn bàn phím / chuyển sang app ngân hàng thì ô KHÔNG mất chọn → không có 'change'.
+      // Vì vậy: dừng gõ ~1 giây là lưu nháp; trang bị ẩn (chuyển app, tắt màn hình) hoặc rời trang thì lưu nháp ngay (không ghi thật).
       const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
       document.addEventListener('visibilitychange', onHide); window.addEventListener('pagehide', flush);
-      return () => { flush(); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush); };
+      return () => { roi = true; flush(); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush); };
     },
   };
 
@@ -141,7 +152,7 @@ export async function render({ params }) {
     $$('.ckw-c').forEach((td) => {
       const st = S.get(td.dataset.k);
       const mm = st.manual && st.opening !== null && st.prevC !== null && Number(st.opening) !== Number(st.prevC);
-      td.querySelector('.ckw-o').innerHTML = str(html`${st.opening === null ? html`<span class="ckw-warn">chưa có số dư đầu — bấm ⋯</span>` : mm ? html`<span class="ckw-warn">đầu ${fmt(st.opening)} ≠ cuối ca trước ${fmt(st.prevC)}</span>` : html`đầu ${fmt(st.opening)}`}${st.out ? html` · ra ${fmt(st.out)}` : ''}${st.late ? html` · chậm ${signed(st.late)}` : ''}${mm ? html`<span class="ckw-warn">khác cuối ca trước (${fmt(st.prevC)})</span>` : ''}`);
+      td.querySelector('.ckw-o').innerHTML = str(html`${st.nhap !== null ? html`<span class="ckw-warn ckw-nhap">nháp ${fmt(st.nhap)} — chưa ghi, bấm vào ô rồi Enter</span>` : ''}${st.opening === null ? html`<span class="ckw-warn">chưa có số dư đầu — bấm ⋯</span>` : mm ? html`<span class="ckw-warn">đầu ${fmt(st.opening)} ≠ cuối ca trước ${fmt(st.prevC)}</span>` : html`đầu ${fmt(st.opening)}`}${st.out ? html` · ra ${fmt(st.out)}` : ''}${st.late ? html` · chậm ${signed(st.late)}` : ''}${mm ? html`<span class="ckw-warn">khác cuối ca trước (${fmt(st.prevC)})</span>` : ''}`);
       td.querySelector('.ckw-more').classList.toggle('dot', !!(st.out || st.note || st.late || mm));
     });
     const dayT = days.map(() => ({ v: 0, any: false })); const wk = { v: 0, any: false }; const shT = {};
@@ -157,24 +168,54 @@ export async function render({ params }) {
     $$('.ckw-t[data-day]').forEach((td) => { const x = td.dataset.day === 'wk' ? wk : dayT[Number(td.dataset.day)]; td.innerHTML = x.any ? str(html`<b>${fmt(x.v)}</b>`) : '—'; });
     $$('[data-ds]').forEach((el) => { const st = dayState(Number(el.dataset.ds)); el.textContent = stripLbl(st); el.className = st === 'ok' ? 'ok' : st === 'none' ? '' : 'no'; });
   }
-  // hẹn lưu sau khi dừng gõ; lưu ngay khi rời ô / ẩn trang
-  function later(rid) { clearTimeout(T.get(rid)); T.set(rid, setTimeout(() => now(rid), 1000)); }
-  function now(rid) { clearTimeout(T.get(rid)); T.delete(rid); save(rid); }
-  function flush() { [...T.keys()].forEach(now); }
-  // tự lưu đúng phiếu ca vừa sửa (lần lượt, không chồng nhau)
-  function save(rid) {
-    const r = ROW.get(rid); if (!r || r.locked) return Promise.resolve();
+  // nháp: hẹn lưu sau khi dừng gõ; lưu ngay khi ẩn trang / rời trang
+  function key(st) { return `${st.report}|${st.acc}`; }
+  function later(st) { clearTimeout(T.get(key(st))); T.set(key(st), setTimeout(() => nhapNow(st), 1000)); }
+  function nhapNow(st) {
+    clearTimeout(T.get(key(st))); T.delete(key(st)); const r = ROW.get(st.report); if (!r || r.locked) return;
+    const so = st.nhap;
     r._q = (r._q || Promise.resolve()).then(async () => {
-      const L = [...S.values()].filter((x) => x.report === rid);
-      const items = L.map((x) => ({ account_id: x.acc, opening: x.manual ? x.opening : (x.prevC ?? x.opening), opening_manual: !!x.manual, closing: x.closing, transfers_out: x.out || 0, note: x.note }));
-      try { await rpc('app_kt_bank_save_accounts', { p_report: rid, p_rows: items }); L.forEach((x) => { if (x.opening !== null || x.closing !== null) x.saved = true; }); showSaved(`Đã lưu ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} · ${hhmm()}`); }
-      catch (e) { showSaved(`Ca ${r.shift} ${dmy(r.work_date).slice(0, 5)}: ${e.message}`, true); }
+      try { await rpc('app_kt_bank_nhap', { p_report: st.report, p_account: st.acc, p_so: so }); if (so !== null && st.nhap === so) showSaved(`Đã giữ nháp ${fmt(so)} — rời ô (hoặc Enter) để ghi`); }
+      catch (e) { showSaved(`Chưa giữ được nháp ca ${r.shift}: ${e.message}`, true); }
+    });
+  }
+  function flush() { [...T.keys()].forEach((k) => nhapNow(S.get(k))); }
+  // rời ô / Enter: ghi thật
+  function ghi(st, inp) {
+    const r = ROW.get(st.report); const v = parseMoney(inp.value); clearTimeout(T.get(key(st))); T.delete(key(st));
+    if (v === null && st.closing !== null && !confirm(`Xoá trắng số dư ${st.a.bank} …${String(st.a.account_no).slice(-4)} ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} (đang là ${fmt(st.closing)})?`)) {
+      inp.value = fmt(st.closing); st.nhap = null; paint(); nhapNow(st); return; }
+    st.nhap = null;
+    if (v === st.closing) { paint(); nhapNow(st); return; }
+    st.closing = v; fillNext(st); paint(); save(st, ['closing']);
+  }
+  // tự lưu đúng phiếu ca vừa sửa (lần lượt, không chồng nhau)
+  // tệp 240: chỉ gửi ô vừa sửa, kèm số lúc mở trang (goc) để máy chủ báo khi vừa có người sửa đúng ô đó
+  function save(st, keys) {
+    const r = ROW.get(st.report); if (!r || r.locked) return Promise.resolve(false);
+    r._q = (r._q || Promise.resolve()).then(async () => {
+      const gia = { closing: st.closing, transfers_out: st.out || 0, note: st.note || '', opening: st.manual ? st.opening : (st.prevC ?? st.opening), opening_manual: !!st.manual };
+      const it = { account_id: st.acc, goc: {} };
+      keys.forEach((k) => { it[k] = gia[k]; it.goc[k] = st.goc[k]; });
+      if ('opening' in it && !st.manual && !st.goc.opening_manual) delete it.goc.opening;   // số đầu tự lấy theo ca trước: không so
+      try { await rpc('app_kt_bank_save_accounts', { p_report: st.report, p_rows: [it] }); keys.forEach((k) => { st.goc[k] = gia[k]; }); st.saved = true; r._q_ok = true; showSaved(`Đã lưu ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} · ${hhmm()}`); }
+      catch (e) { showSaved(`Ca ${r.shift} ${dmy(r.work_date).slice(0, 5)}: ${e.message}`, true); alertSua(e, r); }
     });
     return r._q;
+  }
+  // máy chủ từ chối vì vừa có người sửa: hiện rõ, không để số trên màn hình bị hiểu là đã lưu
+  function alertSua(e, r) {
+    if (!/Vừa có người sửa/.test(e.message || '')) return;
+    document.getElementById('ck-sua')?.remove();
+    const el = document.createElement('div'); el.id = 'ck-sua'; el.className = 'alert error'; el.setAttribute('role', 'alert');
+    el.innerHTML = str(html`Ca ${r.shift} ${dmy(r.work_date).slice(0, 5)}: ${e.message} <button type="button" class="btn sm secondary">Tải lại</button>`);
+    el.querySelector('button').onclick = () => rerender();
+    ($('.page-head') || document.body).after(el); el.scrollIntoView({ block: 'nearest' });
   }
   // hộp ⋯: số dư đầu, chuyển ra, ghi chú, tiền về chậm
   function more(st) {
     const r = ROW.get(st.report); const a = st.a; const late = r.late || []; const lock = st.lock;
+    const moBan = { opening: st.opening, opening_manual: !!st.manual, transfers_out: st.out, note: st.note || '' };
     const d = dialog(html`<form class="stack" style="gap:12px;width:min(460px, calc(100vw - 56px))"><h2 style="margin:0">${a.bank} ${a.account_no} · ca ${r.shift} ${dmy(r.work_date)}</h2>
       <label class="field"><span>Số dư đầu ca</span>${money('m-open', st.opening, lock || (st.prevC !== null && !st.manual))}
         <span class="st-meta">${st.prevC !== null ? html`Tự lấy = số dư cuối ca trước${st.prev ? ` (${st.prev.shift} ${dmy(st.prev.work_date)})` : ''}: <b>${vnd(st.prevC)}</b>` : 'Chưa có ca trước — nhập số dư ban đầu.'}</span></label>
@@ -197,7 +238,10 @@ export async function render({ params }) {
       ev.preventDefault();
       const man = !!f.querySelector('.m-man')?.checked; st.manual = man;
       st.opening = st.prevC !== null && !man ? st.prevC : parseMoney(f.querySelector('.m-open').value); st.out = parseMoney(f.querySelector('.m-out').value) || 0; st.note = f.note.value.trim();
-      paint(); await save(st.report); d.close();
+      const gia = { opening: st.opening, opening_manual: man, transfers_out: st.out, note: st.note };
+      const keys = Object.keys(gia).filter((k) => gia[k] !== moBan[k]);
+      if (keys.includes('opening') !== keys.includes('opening_manual')) { if (!keys.includes('opening')) keys.push('opening'); else keys.push('opening_manual'); }
+      paint(); if (keys.length) await save(st, keys); d.close();
     });
     d.querySelector('.m-ladd')?.addEventListener('click', async (ev) => {
       ev.target.disabled = true;

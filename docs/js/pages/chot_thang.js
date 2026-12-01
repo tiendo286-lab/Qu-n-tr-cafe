@@ -1,5 +1,6 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
+import { hoiLyDo } from '../ly_do.js';
 import { render as rerender } from '../app.js';
 import { vnToday } from '../data.js';
 import { rpc } from '../sb.js';
@@ -247,8 +248,10 @@ export async function render({ params }) {
 
 function mountBranch(D, cn, month, cats, catOpts) {
   $$('.ct-mv').forEach((s) => s.addEventListener('change', async () => {
+    let ld = null; const mv = (D.moves || []).find((m) => String(m.report_id) === s.dataset.r && m.mkey === s.dataset.k);
+    if (s.value === 'x' && mv && mv.amount < 0 && !mv.excluded && !/^(Chi lương – |Khách mượn – )/.test(mv.note || '')) { ld = await hoiLyDo(`${mv.note || ''} · ${fmt(-mv.amount)}đ`); if (ld === null) { rerender(); return; } }   // tệp 240
     s.disabled = true;
-    try { await rpc('app_fin_move_set', { p_report: Number(s.dataset.r), p_mkey: s.dataset.k, p_category: s.value && s.value !== 'x' ? Number(s.value) : null, p_excluded: s.value === 'x' }); rerender(); }
+    try { await rpc('app_fin_move_set', { p_report: Number(s.dataset.r), p_mkey: s.dataset.k, p_category: s.value && s.value !== 'x' ? Number(s.value) : null, p_excluded: s.value === 'x', p_ly_do: ld }); rerender(); }
     catch (e) { s.disabled = false; showSaved(e.message, true); }
   }));
   const entryForm = (e = {}) => {

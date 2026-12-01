@@ -10,7 +10,8 @@ import { mountBankOuts } from '../phieu_chi_ck.js';
 import { DEBT_GRP_SHORT } from '../ca_chung.js';
 import { khoaMinh } from '../khoa_minh.js';
 import { watchGio } from '../gio_chot.js';
-import { ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, compareDays, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js';
+import { hoiLyDo } from '../ly_do.js';
+import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, compareDays, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -50,6 +51,7 @@ async function load(cn, month) {
     // bước 172: người nợ là danh sách thật (app_stc_people), gọi song song với sổ tháng; người chỉ xem được sổ thì dùng danh sách suy từ tên như cũ (không có nút sửa)
     const [M, PP] = await Promise.all([rpc('app_stc_month', { p_branch: Number(cn), p_month: month }), rpc('app_stc_people', { p_branch: Number(cn) }).catch(() => null)]);
     D = M; D.finals = {}; D.treo = [];
+    Object.entries(D.khong_tinh || {}).forEach(([k, v]) => { const it = (D.items || []).find((x) => x.id === k); if (it && v) it.ly_do = v.ly_do; });   // tệp 240: tìm theo lý do Không tính
     // chặng 4 (22/11): tổng danh sách khách nợ hoá đơn của từng ca — ô Nợ ở bước 1 so với số này (máy chủ tệp 162 cùng điều kiện)
     if (Array.isArray(D.ca_debts)) (D.cas || []).forEach((c) => { c.bill_list = billListOf(D, c.id); });
     D.people_real = Array.isArray(PP);
@@ -771,8 +773,10 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
   }
   if (book === 'chi' && x.col === 'chi') {
     const cs = D ? catSelect(D, x) : null;   // bước 155: chọn nhóm ngay trên dòng (như bản mẫu 18/11)
-    pills.push(cs || (x.cat ? html`<span class="pill mute">${x.cat}</span>` : html`<span class="pill warn">Chưa phân loại</span>`));
+    pills.push(cs || (x.cat ? html`<span class="pill mute">${x.cat}</span>` : x.no_cost ? '' : html`<span class="pill warn">Chưa phân loại</span>`));
     if (x.no_cost) pills.push(html`<span class="pill stc-nc">Không tính chi phí</span>`);
+    const lyDo = khongTinh(x) && ((D && D.khong_tinh) || {})[x.id];   // tệp 240
+    if (lyDo && lyDo.ly_do) pills.push(html`<span class="st-meta stc-lydo">Lý do: ${lyDo.ly_do}${lyDo.by ? ' · ' + lyDo.by : ''}</span>`);
     if (D && !D.ext && x.src === 'move') {   // bước 153: khoản chi nhân viên ghi → phiếu trừ lương
       const ka = kaOf(D, x); const ca = (D.cas || []).find((c) => c.id === x.ca_id); const live = !!ca?.recon_money_done && !ca.done && !isFin(D, x.ca_id) && !D.locked;
       if (ka.length) pills.push(html`<span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}`);
@@ -861,8 +865,11 @@ function catSelect(D, x) {
 }
 async function setCat(D, x, v) {
   if (String(x.id).startsWith('m:')) {
+    let ld = null;
+    if (v === 'x' && !khongTinh(x) && x.meta === 'Phiếu ca') { ld = await hoiLyDo(`${x.title} · ${fmt(x.amount)}`); if (ld === null) { redraw({ kind: 'ui' }); return; } }   // tệp 240
     const [, rid, ...mk] = String(x.id).split(':');
-    await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v && v !== 'x' ? Number(v) : null, p_excluded: v === 'x', p_checked: !!v });
+    await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v && v !== 'x' ? Number(v) : null, p_excluded: v === 'x', p_checked: !!v, p_ly_do: ld });
+    if (D.khong_tinh) { if (v === 'x' && ld) D.khong_tinh[x.id] = { ly_do: ld }; else if (v !== 'x') delete D.khong_tinh[x.id]; }
   } else {
     await rpc('app_stc_entry_save', { p_id: idNum(x.id), p: { entry_date: x.date, kind: 'chi', amount: Number(x.amount), note: x.title, pay_method: x.pm === 'ck' ? 'chuyen_khoan' : 'tien_mat', category_id: v ? Number(v) : null }, p_reason: 'Chọn nhóm' });
   }
@@ -1030,7 +1037,7 @@ function bankOutDialog(D, caId) {
 }
 // ---- bước 152: bộ lọc đầy đủ (thay trang Thu chi cũ)
 const SRC_OPTS = [['', 'Mọi nguồn'], ['ca', 'Từ phiếu ca'], ['tay', 'Quản lý tạo (ngoài ca)'], ['bu', 'Nộp bù khoản âm'], ['lech', 'Chênh lệch']];
-const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá'], ['fin', 'Ca đã chốt'], ['open', 'Ca chưa chốt']];
+const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['kt', 'Không tính'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá'], ['fin', 'Ca đã chốt'], ['open', 'Ca chưa chốt']];
 const TL_ST = { tru_luong: 'Trừ lương', da_bu: 'Đã nộp bù', mien: 'Miễn', huy: 'Đã huỷ' };
 function filterBar(book) {   // bước 164: mỗi ô chọn ghi tên trước giá trị, ô đang lọc tô nâu; điện thoại gom vào ⚙ Lọc
   const f = parseLoc(P.loc); const nOn = ['src', 'type', 'cat', 'st'].filter((k) => f[k]).length;
@@ -1045,7 +1052,7 @@ function filterBar(book) {   // bước 164: mỗi ô chọn ghi tên trước g
     ${sel('st', ST_OPTS, 'Trạng thái', ST_HELP)}
     <button type="button" class="btn sm secondary" id="stc-lfclr" ${P.loc ? '' : 'hidden'}>Bỏ lọc</button></div>`;
 }
-const ST_HELP = { todo: 'khoản chi chưa chọn nhóm', cho: 'ca dư / thiếu chưa xử lý', tl: 'hiện danh sách phiếu trừ lương', void: 'phiếu đã xoá (gạch ngang)' };
+const ST_HELP = { todo: 'khoản chi chưa chọn nhóm', kt: 'chi không tính chi phí, có lý do', cho: 'ca dư / thiếu chưa xử lý', tl: 'hiện danh sách phiếu trừ lương', void: 'phiếu đã xoá (gạch ngang)' };
 // dòng "Đang lọc:" — mỗi điều kiện một nút ✕, Bỏ hết, số khoản · tổng tiền
 function locRow(f, n, sum) {
   const names = { src: SRC_OPTS, st: ST_OPTS, type: Object.fromEntries(((FTV && FTV.types) || []).map((t) => [String(t.id), t.name])) };
@@ -1175,7 +1182,7 @@ function colView(D, book, col) {
   const sect = (h, xs) => (xs.length ? html`<div class="stc-sech">${h} · ${xs.length}</div>${xs.map(row)}` : '');
   let top = '', body;
   if (book === 'thu' && col === 'no') { top = debtBox(D); body = sect('Đã thu nợ tháng này', list); }
-  else if (book === 'chi' && col === 'chi') { top = html`${D.ext ? qnShare(D) : ''}${catBox(D)}`; const todo = list.filter((x) => !x.void && !x.cat); body = html`${sect('⚠ Cần phân loại', todo)}${sect('Đã phân loại', list.filter((x) => !todo.includes(x)))}`; }
+  else if (book === 'chi' && col === 'chi') { top = html`${D.ext ? qnShare(D) : ''}${catBox(D)}`; const todo = list.filter((x) => !x.void && needCat(x)); body = html`${sect('⚠ Cần phân loại', todo)}${sect('Đã phân loại', list.filter((x) => !todo.includes(x)))}`; }
   else if (book === 'chi' && col === 'no') { top = peopleBox(D); body = sect('Các khoản cho nợ', list); }
   else body = list.map(row);
   return html`<div class="stc-ch"><h2>${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} · ${PM[P.pm]} · chỉ hiện <span class="stc-tag t-${col}">${colName(book, col)}</span> <small>${live.length} khoản · ${fmt(sum)}</small></h2>
