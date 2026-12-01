@@ -60,6 +60,8 @@ export default async ({ sleep, out }) => {
     }
     const ca = { id: 7, ticks: [], fabi: { has: true }, nv: {}, recon_money_done: true };
     const kq = (fixes) => ST.dsChecks({ ...ca, fixes }).flat().find((k) => k.k === 'suaso'); ok(kq({ dt: { status: 'cho' } })?.ok === false && kq({ no: { status: 'tu_choi' } })?.ok === false && !kq({ dt: { status: 'duyet' } }) && !kq({}), '9. còn số sửa chờ / bị từ chối là mục chưa xong');
+    const nhieu = (v) => ST.dsChecks({ ...ca, fabi_cho: v }).flat().find((k) => k.k === 'fabinhieu'); ok(nhieu(true)?.ok === false && !nhieu(false), '9b. còn file Fabi chờ chọn là mục chưa xong');
+    ok(ST.filterItems([{ id: 1, book: 'thu', col: 'khac', ly_do: 'x' }, { id: 2, book: 'thu', col: 'khac' }], { st: 'kt' }).length === 1, '9c. lọc Không tính có khoản thu ghi lý do');
     const cat = (i) => ST.dsChecks(ca, { items: [{ ca_id: 7, book: 'chi', col: 'chi', amount: 5, ...i }] })[3].find((k) => k.k === 'cat').ok; ok(!cat({}) && cat({ no_cost: true }) && cat({ cat: 'A' }), '10. Trừ lương / Không tính coi là đã phân loại');
     const dt = (nv, done) => ST.caChecks({ id: 1, done, fabi: { has: true, opening: 0, revenue: 600, debt: 0 }, nv, fixes: { dt: { status: 'duyet', new: { tm: 300, ck: 150, total: nv.revenue } } }, cash_mode: 'ngay' }, null).find((k) => k.k === 'dt').st;
     ok(dt({ revenue: 500, debt: 50, opening: 0 }) === 'ok' && dt({ revenue: 450, debt: 50, opening: 0 }) === 'red' && dt({ revenue: 450, debt: 50, opening: 0 }, {}) === 'ok', '11. ô Doanh thu chỉ xanh khi tổng khớp, ca đã xong giữ như cũ');

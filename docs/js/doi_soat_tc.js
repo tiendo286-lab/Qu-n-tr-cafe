@@ -55,7 +55,7 @@ export function tcList(box, rows, { cats = [], brById = null, showReport = true,
   box.innerHTML = str(rows.length ? html`${rows.map(row)}` : html`<div class="st-meta" style="padding:6px 0">Không có khoản thu chi nào.</div>`);
   const call = async (b, r, catVal, ok) => {
     let ld = null;
-    if (ok && catVal === 'x' && !r.excluded && r.kind === 'chi' && !r.auto) { ld = await hoiLyDo(`${r.note || ''} · ${fmt(r.amount)}đ`); if (ld === null) return; }   // tệp 240
+    if (ok && catVal === 'x' && !r.auto && !(r.excluded && r.ly_do)) { ld = await hoiLyDo(`${r.note || ''} · ${fmt(r.amount)}đ`); if (ld === null) return; }   // tệp 240
     b.disabled = true;
     try {
       await rpc('app_tc_check', { p_report: r.report_id, p_mkey: r.mkey, p_category: catVal && catVal !== 'x' ? Number(catVal) : null, p_excluded: catVal === 'x', p_checked: ok, p_ly_do: ld });

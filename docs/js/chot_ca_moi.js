@@ -350,7 +350,7 @@ export async function renderNew(R0, P, SH) {
       <button type="button" class="btn secondary danger" data-mx="${i}" aria-label="Xóa khoản ${i + 1}">×</button>
       <input class="input sc-full" data-mv="${i}" data-k="note" value="${m.note || ''}" aria-label="Nội dung khoản ${i + 1}" placeholder="${exchange ? 'Nội dung luân chuyển (vd khách CK rút TM, rút tiền về két)' : 'Thu / chi việc gì'}">
       ${exchange ? html`<small class="sc-full">Tiền mặt ${exchSigns(m.dir).tm < 0 ? '−' : '+'}${fmt(Math.abs(m.amount || 0))} · chuyển khoản ${exchSigns(m.dir).ck < 0 ? '−' : '+'}${fmt(Math.abs(m.amount || 0))} · không tính thu chi của quán.</small>` : html`<div class="sc-full sc-conv"><span class="st-meta">Đổi thành:</span><button type="button" class="btn sm secondary" data-tothu="${i}">Thu nợ</button><button type="button" class="btn sm secondary" data-tono="${i}">Báo nợ</button><button type="button" class="btn sm secondary" data-exchange="${i}">Luân chuyển TM – CK</button></div>`}
-      ${managerClose && !exchange ? html`<label class="sc-full">Nhóm <select class="input" data-mcat="${i}" aria-label="Nhóm khoản ${i + 1}"><option value="">— Chọn nhóm —</option>${cats().filter((c) => c.active && c.kind === (positive ? 'thu' : 'chi')).map((c) => html`<option value="${c.id}" ${String(m.category) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}<option value="x" ${m.category === 'x' ? 'selected' : ''}>Không tính</option></select></label>${m.category === 'x' && !positive ? html`<label class="sc-full">Lý do không tính <input class="input" data-mld="${i}" maxlength="300" value="${m.ly_do || ''}" placeholder="Bắt buộc ghi" aria-label="Lý do không tính khoản ${i + 1}"></label>` : ''}` : ''}
+      ${managerClose && !exchange ? html`<label class="sc-full">Nhóm <select class="input" data-mcat="${i}" aria-label="Nhóm khoản ${i + 1}"><option value="">— Chọn nhóm —</option>${cats().filter((c) => c.active && c.kind === (positive ? 'thu' : 'chi')).map((c) => html`<option value="${c.id}" ${String(m.category) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}<option value="x" ${m.category === 'x' ? 'selected' : ''}>Không tính</option></select></label>${m.category === 'x' ? html`<label class="sc-full">Lý do không tính <input class="input" data-mld="${i}" maxlength="300" value="${m.ly_do || ''}" placeholder="Bắt buộc ghi" aria-label="Lý do không tính khoản ${i + 1}"></label>` : ''}` : ''}
     </div>`;
   }
   function commonMoney() {
@@ -429,7 +429,7 @@ export async function renderNew(R0, P, SH) {
       case 11: {
         for (const k of [1, 2, 3, 4, 5, ...(fabiBranch ? [] : [6])]) { const e = stepError(k); if (e) return e; }
         if (managerClose && V.moves.some((m) => m.kind !== 'doi_tien' && !m.category)) return 'Chọn nhóm cho từng khoản Thu / Chi.';
-        if (managerClose && V.moves.some((m) => m.kind !== 'doi_tien' && m.category === 'x' && (Number(m.amount) < 0 || m.sign === -1) && !(m.ly_do || '').trim())) return 'Khoản chi chọn "Không tính" phải ghi lý do.';
+        if (managerClose && V.moves.some((m) => m.kind !== 'doi_tien' && m.category === 'x' && !(m.ly_do || '').trim())) return 'Khoản chọn "Không tính" phải ghi lý do.';
         return '';
       }
       case 1: {
