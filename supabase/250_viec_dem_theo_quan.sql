@@ -1,4 +1,4 @@
--- 239: Việc hôm nay — 4 dòng đếm hồ sơ của Quản lý chỉ tính quán được giao đối soát (anh Tiến 01/12: "sửa đi em").
+-- 250: Việc hôm nay — 4 dòng đếm hồ sơ của Quản lý chỉ tính quán được giao đối soát (anh Tiến 01/12: "sửa đi em").
 -- Chỉ đổi cách đếm để hiện, không đổi quyền, không đổi dữ liệu. Chạy lại nhiều lần không sao.
 
 CREATE OR REPLACE FUNCTION public.app__cv_home_legacy()
@@ -13,7 +13,7 @@ declare a public.accounts; items jsonb := '[]'; today text := to_char(public.vn_
 begin
   a := public.app__need(null);
   if public.app_can('doi_soat') then
-    -- tệp 239: Quản lý chỉ đếm quán được giao Đối soát ca (cùng luật app__ca_auto_ok); Chủ / Quản lý tổng: mọi quán
+    -- tệp 250: Quản lý chỉ đếm quán được giao Đối soát ca (cùng luật app__ca_auto_ok); Chủ / Quản lý tổng: mọi quán
     mine := array(select b.id from public.branches b where public.app__ca_auto_ok(a, b.id));
     -- ca đã gửi, kế toán đã đủ số (hoặc cơ sở không dùng Fabi), chưa hoàn thành đối soát
     select count(*) into n from public.shift_reports r
@@ -59,4 +59,4 @@ begin
   return jsonb_build_object('today', today, 'items', items);
 end $function$;
 
-insert into public.app_migrations(file) values ('239_viec_dem_theo_quan.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('250_viec_dem_theo_quan.sql') on conflict (file) do nothing;
