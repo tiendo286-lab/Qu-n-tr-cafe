@@ -163,6 +163,14 @@ export function makeStc(T, me) {
       return (T.shift_reports || []).filter((r) => r.branch_id === Number(p_branch) && r.status === 'hoan_thanh' && r.work_date >= p_from && r.work_date <= p_to)
         .sort(byCa).map((r) => dsRow(r));
     },
+    // tệp 236 (Chốt ca xem từng ngày): phiếu của một khoảng ngày + trạng thái nhẹ cho người đối soát. window.__KO236: máy chủ chưa có hàm.
+    app_ca_lich({ p_from, p_to, p_branch = null }) {
+      if (window.__KO236) throw new Error('Could not find the function');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p_from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(p_to || '') || p_to < p_from || (Date.parse(p_to) - Date.parse(p_from)) / 864e5 > 92) throw new Error('Khoảng ngày không hợp lệ.');
+      const q = !!me.perms.doi_soat && ['chu', 'ql_tong', 'ql'].includes(me.role);
+      return (T.shift_reports || []).filter((r) => r.work_date >= p_from && r.work_date <= p_to && (p_branch == null || r.branch_id === Number(p_branch))).sort(byCa)
+        .map((r) => ({ id: r.id, b: r.branch_id, d: r.work_date, s: r.shift, st: r.status, rc: r.recon_status, q, ds: q && r.status === 'hoan_thanh' && r.recon_status !== 'hoan_thanh' ? dsRow(r, true) : null }));
+    },
     app_ca_ds_con({ p_branch }) {
       if (!me.perms.doi_soat || !['chu', 'ql_tong', 'ql'].includes(me.role)) return [];
       const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);

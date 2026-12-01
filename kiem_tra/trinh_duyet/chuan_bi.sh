@@ -61,3 +61,4 @@ cp "$D/flow_tm233.js" "$W/test/"   # 30/11: ghép phiếu chi trả lương ti�
 cp "$D/flow_gio235.js" "$W/test/"   # 30/11: giờ lạ ở phiếu chốt ca (tệp 235)
 cp "$D/flow_dcs232.js" "$W/test/"   # 30/11: đổi cơ sở giữ nguyên trạng thái (tệp 232)
 cp "$D/flow_cn.js" "$D/chon_buoi.js" "$W/test/"   # 30/11: thanh chọn ngày của Duyệt theo buổi (chon_buoi.js dùng chung cho các bài chọn buổi)
+cp "$D/flow_ccn.js" "$W/test/"   # 01/12: Chốt ca xem từng ngày (tệp 236)
