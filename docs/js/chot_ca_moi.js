@@ -85,14 +85,18 @@ export async function renderNew(R0, P, SH) {
     handover: (R.handover || []).map((h) => ({ ...h })), tried: false, gaps: {}, gioOk: mem.gioOk || {},
   };
   // tệp 241: mở lại bản nháp. Dòng nợ / bàn giao đã đổi ở nơi khác (đã thu, đã thành việc, đã xoá) thì theo máy chủ
-  const NHAP = ['staff', 'open', 'close', 'f', 'sign', 'opening_note', 'debts', 'reported_transfer', 'transfer_note', 'moves', 'noMoves', 'cups', 'diff_note', 'handover', 'gioOk', 'hoXoa'];
+  const NHAP = ['staff', 'open', 'close', 'f', 'sign', 'opening_note', 'debts', 'reported_transfer', 'transfer_note', 'moves', 'noMoves', 'cups', 'diff_note', 'handover', 'gioOk', 'hoXoa', 'noBiet'];   // noBiet: mã mọi dòng nợ màn hình này đã từng thấy
   const chup = () => JSON.stringify(Object.fromEntries(NHAP.map((k) => [k, V[k] ?? null])));
-  const nenNhap = NH?.data ? { debts: V.debts, handover: V.handover } : null;
+  V.noBiet = (R.debts || []).map((d) => d.id);
+  const noR = V.noBiet, nenNhap = NH?.data ? { debts: V.debts, handover: V.handover } : null;
   if (NH?.data) {
     NHAP.forEach((k) => { if (NH.data[k] !== undefined && NH.data[k] !== null) V[k] = NH.data[k]; });
     ['reported_transfer', 'cups'].forEach((k) => { if (k in NH.data) V[k] = NH.data[k]; });
     const theo = (L, goc, khoa) => [...L.filter((x) => !x.id || goc.some((z) => z.id === x.id)).map((x) => goc.find((z) => z.id === x.id && z[khoa]) || x), ...goc.filter((z) => z[khoa] && !L.some((x) => x.id === z.id))];
-    V.debts = theo(V.debts || [], nenNhap.debts, 'closed_at'); V.handover = theo(V.handover || [], nenNhap.handover, 'task_id');
+    V.debts = theo(V.debts || [], nenNhap.debts, 'closed_at');
+    // nợ máy chủ có mà lúc ghi nháp chưa từng thấy (khách trả thiếu sinh nợ mới) → giữ; đã từng thấy mà nháp không còn = người dùng cố ý xoá
+    if (Array.isArray(NH.data.noBiet)) { V.debts.push(...nenNhap.debts.filter((z) => !NH.data.noBiet.includes(z.id) && !V.debts.some((x) => x.id === z.id))); V.noBiet = [...new Set([...NH.data.noBiet, ...noR])]; }
+    V.handover = theo(V.handover || [], nenNhap.handover, 'task_id');
   }
   // Giờ lạ (tệp 235, anh Tiến chọn "A" 30/11): trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn bất thường → báo, tích "Đúng giờ này" rồi mới đi tiếp. Đổi giờ thì phải xem lại.
   let KH = null;   // giờ của mọi người trong phiếu ở phiếu khác cùng ngày. null = chưa đọc được (máy chủ chưa có hàm, mạng lỗi) → bỏ qua phần trùng giờ, vẫn chốt ca được
@@ -164,7 +168,7 @@ export async function renderNew(R0, P, SH) {
       hoBao = `Dòng bàn giao “${r.handover_giu.map((g) => g.content).join('”, “')}” đã vào Công việc nên không sửa / xoá ở phiếu được — nhờ quản lý xử lý ở Công việc.`;
     }
     V.hoXoa = []; const ho = hoGui; (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
-    (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; });
+    (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; if (id && !V.noBiet.includes(id)) V.noBiet.push(id); });
     try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category, ly_do}) => ({kind, amount, note, category, ly_do})), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
     N?.xong(r.goc || `${r.at}|${state.me?.account_id || 0}`, conDoi);
     if (hoBao) { veLai(); alert(hoBao); }

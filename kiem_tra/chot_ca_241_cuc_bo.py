@@ -13,6 +13,12 @@ luu = lambda s, rid, who='nv1', **k: s.call(who, 'app_ca_save', rid, P0(**k))
 get = lambda s, rid, who='nv1': s.call(who, 'app_ca_get', rid)[1]
 NG = lambda e, cash=None, src='ho_tro': dict(employee_id=e, source=src, worked=True, time_in='06:45', time_out='14:00', cash_paid=cash)
 
+doc_goc = lambda s, rid: s.one('select app__ca_goc(%s)', rid)
+def s_cot():   # cột số trỏ phiếu ca (tên có "report")
+    s = S(); r = s.q("select c.table_name, c.column_name from information_schema.columns c join information_schema.tables z using (table_schema, table_name) where c.table_schema='public' and z.table_type='BASE TABLE' and c.column_name ~ 'report' and c.data_type='bigint' and c.table_name not in ('shift_reports','shift_report_staff','shift_report_parts','ca_nhap','ca_da_xoa')"); s.rb(); return r
+def quet(): s = S(); r = s.one("select pg_get_functiondef('app__ca_co_so(bigint)'::regprocedure)"); s.rb(); return r
+def khoa_ngoai(): s = S(); r = s.q("select conrelid::regclass::text, a.attname::text from pg_constraint k join pg_attribute a on a.attrelid=k.conrelid and a.attnum=k.conkey[1] where k.contype='f' and k.confrelid='shift_reports'::regclass"); s.rb(); return r
+
 # ---- 3.4 mở phiếu
 for t, d, sh, nv, ql, ten in (('2026-12-01 10:00:00', '2026-12-01', 'Sáng', 1, 1, 'hôm nay'), ('2026-12-01 10:00:00', '2026-11-30', 'Tối', 1, 1, 'hôm qua'), ('2026-12-01 10:00:00', '2026-11-29', 'Tối', 0, 1, 'hôm kia'),
     ('2026-12-01 12:59:00', '2026-12-01', 'Chiều', 0, 0, 'sớm 61 phút'), ('2026-12-01 13:00:00', '2026-12-01', 'Chiều', 1, 1, 'sớm 60 phút'), ('2026-12-01 10:00:00', '2026-12-02', 'Sáng', 0, 0, 'ngày mai'),
@@ -70,9 +76,23 @@ CO = {'số bán': "update shift_reports set total_revenue=0 where id=%s", 'gi�
     'nháp có số': "insert into ca_nhap(report_id,account_id,data,goc,at) select id,5,'{\"f\":{\"pos_cash\":1}}',app__ca_goc(id),'x' from shift_reports where id=%s", 'nháp giờ sửa': "insert into ca_nhap(report_id,account_id,data,goc,at) select id,5,'{\"staff\":[{\"employee_id\":5,\"source\":\"lich\",\"worked\":true,\"time_in\":\"07:00\"}]}',app__ca_goc(id),'x' from shift_reports where id=%s",
     'file Fabi': "insert into fabi_shifts(ma_ca,store_name,branch_id,work_date,shift) select 'F1','CH thử 1',branch_id,work_date,shift from shift_reports where id=%s"}
 for ten, q in CO.items():
-    s = moi(); lich(s); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; s.q(q, rid); r = xoa(s, rid); dat(f'3.3 có {ten}: không xoá', not r[0] and 'Không xoá được' in r[1] and s.one("select count(*) from shift_reports where id=%s", rid) == 1, r); s.rb()
+    s = moi(); lich(s); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; s.q(q, rid); (s.call('nv1', 'app_ca_part_claim', rid, 'tien', False) if 'nháp' in ten else None); r = xoa(s, rid); dat(f'3.3 có {ten}: không xoá', not r[0] and 'Không xoá được' in r[1] and s.one("select count(*) from shift_reports where id=%s", rid) == 1, r); s.rb()
 s = moi(); lich(s); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; s.q("insert into ca_nhap(report_id,account_id,data,goc,at) select id,5,'{\"f\":{\"pos_cash\":null},\"moves\":[],\"staff\":[{\"employee_id\":5,\"source\":\"lich\",\"worked\":true,\"time_in\":\"06:45\",\"time_out\":\"14:00\"}]}',app__ca_goc(id),'x' from shift_reports where id=%s", rid); r = xoa(s, rid); dat('3.3 nháp chỉ có giờ web tự điền: vẫn xoá được', r[0], r); s.rb()
 s = moi(); s.q("insert into fin_branch_managers(branch_id,account_id) values(1,1) on conflict do nothing"); rid = mo(s, 'ql1', '2026-11-25', 'Chiều')[1]; r1 = s.call('chu', 'app_fin_close', 1, '2026-11', 'thử'); xoa(s, rid); r2 = s.call('chu', 'app_fin_close', 1, '2026-11', 'thử'); dat('3.3 xoá xong chốt tháng hết bị chặn', 'đang chốt dở' in str(r1[1]) and 'đang chốt dở' not in str(r2[1]), (r1, r2)); s.rb()
+
+# soát 01/12 lỗi 4: nháp của người không còn giữ phần không chặn xoá; của người đang giữ vẫn chặn
+s = moi(); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; nhan(s, rid); s.call('nv1', 'app_ca_nhap_luu', rid, DL, doc_goc(s, rid)); dat('3.3 nháp người đang giữ: chặn', 'bản nháp' in str(xoa(s, rid)[1]))
+nhan(s, rid, 'ql1', True); r = xoa(s, rid); dat('3.3 nháp người cũ, người mới chưa gõ: xoá được', r[0], r); s.rb()
+s = moi(); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; nhan(s, rid); s.call('nv1', 'app_ca_nhap_luu', rid, DL, doc_goc(s, rid)); s.call('nv1', 'app_ca_part_release', rid, 'tien'); r = xoa(s, rid); dat('3.3 bỏ nhận phần: nháp cũ không chặn', r[0], r); s.rb()
+s = moi(); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; nhan(s, rid); s.call('nv1', 'app_ca_nhap_luu', rid, DL, doc_goc(s, rid)); nhan(s, rid, 'ql1', True); s.call('ql1', 'app_ca_nhap_luu', rid, DL, doc_goc(s, rid)); dat('3.3 người mới cũng gõ dở: chặn', 'bản nháp' in str(xoa(s, rid)[1])); s.rb()
+# lỗi 3: phiếu đã đánh dấu Xong việc bàn giao của ca trước
+def bg3():
+    s = moi(); rc = mo(s, 'nv1', '2026-11-30', 'Tối')[1]; s.q("insert into handover_items(branch_id,report_id,content) values(1,%s,'việc')", rc); h = s.one("select max(id) from handover_items"); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; nhan(s, rid)
+    r = s.call('nv1', 'app_ca_handover_done', h, rid, True); assert r[0], r; return s, rid, h
+s, rid, h = bg3(); r = xoa(s, rid); dat('3.3 đã tích Xong việc bàn giao: không xoá', not r[0] and 'xong việc bàn giao' in r[1], r); s.rb()
+s, rid, h = bg3(); s.call('nv1', 'app_ca_handover_done', h, rid, False); r = xoa(s, rid); dat('3.3 bỏ tích rồi xoá được', r[0], r); s.rb()
+_q, _k = quet(), khoa_ngoai()
+for b, c in s_cot(): dat(f'3.3 cột {b}.{c} có trong vòng quét', f"'{c}'" in _q or (b, c) in _k)
 
 # ---- 1d ô lương tiền mặt
 bo = lambda s, rid: (s.q("set local session_replication_role=replica"), s.q("delete from shift_report_checks where report_id=%s", rid), s.q("delete from shift_report_results where report_id=%s", rid), s.q("set local session_replication_role=origin"))   # bỏ dấu duyệt tiền: ở đây chỉ thử ô lương, không thử khoá tiền
@@ -111,6 +131,19 @@ for end, ok in (('2026-12-01 20:00', 1), ('2026-12-01 20:01', 0), ('2026-12-02 1
 s = moi('2026-12-01 21:00:00'); rid = mo(s, 'nv1', '2026-12-01', 'Sáng')[1]; nhan(s, rid); gui(s, rid, '2026-12-01 14:00'); s.q("update shift_reports set rev_end='2026-12-02 14:00' where id=%s", rid)
 r2 = mo(s, 'nv1', '2026-12-01', 'Chiều')[1]; nhan(s, r2); r = gui(s, r2, '2026-12-01 18:00'); dat('ca sau báo rõ ca nào ghi sai', not r[0] and 'Ca Sáng ghi giờ kết thúc doanh thu 14:00 02/12/2026' in r[1], r); s.rb()
 s = moi(); rid = ca(s, date='2026-12-01'); bo(s, rid); r = s.call('chu', 'app_ca_recon_save', rid, {'rev_end': '2026-12-02 09:00'}, 'x'); dat('đối soát sửa giờ kết thúc quá trần: chặn', not r[0] and '6 tiếng' in r[1], r); r = s.call('chu', 'app_ca_recon_save', rid, {'rev_end': '2026-12-01 15:00'}, 'x'); dat('đối soát sửa giờ hợp lệ', r[0], r); s.rb()
+
+# soát 01/12 lỗi 2: cửa Sửa giờ (app_ca_gio_save). Giờ giữ nguyên thì không chặn; giờ theo file Fabi không qua trần
+def nen_gio():
+    s = moi('2026-12-01 21:00:00'); rid = ca(s, date='2026-12-01'); bo(s, rid); return s, rid
+giosua = lambda s, rid, t: s.call('ql1', 'app_ca_gio_save', rid, t, 'x')
+for t, ok in (('2026-12-01 20:00', 1), ('2026-12-01 20:01', 0), ('2026-12-06 09:00', 0), ('2026-12-01 14:30', 1)):
+    s, rid = nen_gio(); r = giosua(s, rid, t); dat(f'sửa giờ → {t}', r[0] == bool(ok) and (ok or '6 tiếng' in r[1]), r); dat(f'sửa giờ → {t}: số lưu', (s.one("select app__ca_eff(%s)->>'rev_end'", rid) == t) == bool(ok)); s.rb()
+s, rid = nen_gio(); s.q("insert into shift_report_recon(report_id,data,updated_by) values(%s,app__recon_snapshot(%s),1) on conflict do nothing", rid, rid); s.q("update shift_report_recon set data=data||'{\"rev_end\":\"2026-12-06 09:00\"}' where report_id=%s", rid)
+r = giosua(s, rid, '2026-12-06 09:00'); dat('giờ cũ quá trần, giữ nguyên: không chặn', r[0] and r[1]['changed'] is False, r); r = giosua(s, rid, '2026-12-01 14:00'); dat('giờ cũ quá trần: sửa về đúng được', r[0] and r[1]['changed'], r); s.rb()
+s, rid = nen_gio(); r = s.q("select app__ca_gio_set(%s,'2026-12-06 09:00','fabi_gio','x',1)", rid); dat('giờ theo file Fabi: không qua trần', r[0][0]['changed'], r); s.rb()
+# lỗi 6
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'supabase', '241_chot_ca_phan_3.sql'), encoding='utf-8').read(); _d = [x for x in _src.splitlines() if x and not x.startswith('--')][0]
+dat('tệp 241 có thời hạn khoá', "set local lock_timeout = '3s'" in _d and "statement_timeout = '90s'" in _d, _d)
 
 # ---- quản lý tự chốt lệch nhỏ
 for lech in (3000, -3000, 5000, -5000, -5001, -50000):

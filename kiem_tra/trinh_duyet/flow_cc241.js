@@ -63,6 +63,14 @@ export default async ({ sleep, out }) => {
     setv($('.cm-num[data-f="cash_counted"]'), '1177000'); await sleep(400);
     if (ql) { ok(!!$('[data-gap-nho="tien_mat"]') && !$('[data-gap-action="tien_mat"]') && !/đđ/.test($('#cm-gap-choices').innerText), 'lệch nhỏ: ' + ($('#cm-gap-choices').innerText || '(trống)').slice(0, 90)); setv($('.cm-num[data-f="cash_counted"]'), '1100000'); await sleep(400); ok(!!$('[data-gap-action="tien_mat"]') && !/đđ/.test($('#cm-gap-choices').innerText), 'lệch lớn: có chọn cách xử lý'); }
     const w = document.documentElement; ok(w.scrollWidth <= w.clientWidth + 1, `không tràn ngang (${w.clientWidth}/${w.scrollWidth})`);
+    // --- soát 01/12 lỗi 1: khách trả thiếu (máy chủ sinh nợ mới), mất câu trả lời, gõ tiếp thành nháp, vẽ lại rồi Lưu → nợ mới phải còn; nợ cố ý xoá trong nháp không hiện lại
+    const noMoi = async () => (await may()).debts.filter((x) => x.table_name === 'Bàn thử 241');
+    await sb.from('shift_debts').insert([{ id: 99001, branch_id: B, report_id: null, table_name: 'Bàn thử 241', amount: 100000, kind: 'bill', grp: 'khach', family: 0, created_at: lui(3) + ' 10:00:00', closed_at: null }]);
+    await buoc(1); await mo(); await buoc(2); $('#cm-pick-debt').click(); await wait('#cp-list [data-paidamt="99001"]'); $('#cp-list [data-paidamt="99001"]').value = '40000'; window.__matTraLoi = true;
+    const tra = $('#cp-list [data-paid="99001"]'); tra.value = 'tien_mat'; tra.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900); $('#cp-close')?.click(); await sleep(200);
+    ok((await noMoi()).length === 1, 'nền: trả 40.000 / 100.000 sinh nợ mới'); setv($('#cm-diff-note'), 'gõ sau khi mất mạng'); await den(() => /Đã lưu nháp/.test(nhap()), 60);
+    await mo(); ok(/bản nháp/.test(nhap()), 'vẽ lại có nháp: ' + nhap()); await buoc(2); await buoc(1); const nm = await noMoi(); ok(nm.length === 1 && Number(nm[0].amount) === 60000, 'vẽ lại có nháp rồi Lưu: nợ mới 60.000 còn (' + nm.length + ')');
+    await buoc(2); const soNo = (await may()).debts.length; $$('[data-dbx]').pop()?.click(); await sleep(300); await sleep(3500); await mo(); await buoc(2); await buoc(1); ok(soNo > 0 && (await may()).debts.length === soNo - 1, 'nợ cố ý xoá trong nháp không hiện lại (' + soNo + ')'); await buoc(2);
     // --- 3.3 xoá phiếu mở nhầm
     if (cao) {
       await buoc(1); $('#cm-xoa').click(); await wait('#xn-f'); ok(/Chỉ xoá được phiếu còn trống/.test($('#xn-f').innerText), 'hỏi lại trước khi xoá'); setv($('#xn-f [name=ly]'), 'x'); $('#xn-f').requestSubmit(); await sleep(600); ok(/Không xoá được/.test($('#xn-err').innerText), 'phiếu có số: ' + $('#xn-err').innerText); $('#xn-thoi').click();
