@@ -92,7 +92,6 @@ select pg_temp.va242('app__ca_gap_source_guard', $a$declare rid bigint; rid2 big
 begin$a$, $a$declare rid bigint; rid2 bigint;
 begin
   if TG_TABLE_NAME = 'shift_shortfalls' and coalesce(to_jsonb(NEW) ->> 'item', to_jsonb(OLD) ->> 'item') = 'khach_no' then return case when TG_OP = 'DELETE' then OLD else NEW end; end if;   -- tệp 242: không thuộc đối soát ca$a$);
-select pg_temp.va242('app_ca_reopen', $a$where s.report_id = p_id and s.status <> 'huy') then raise exception 'Ca này còn phiếu trừ lương$a$, $a$where s.report_id = p_id and s.status <> 'huy' and s.item <> 'khach_no') then raise exception 'Ca này còn phiếu trừ lương$a$);
 create or replace function public.app__khach_no_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
 declare o jsonb := case when TG_OP <> 'INSERT' then to_jsonb(OLD) end; n jsonb := case when TG_OP <> 'DELETE' then to_jsonb(NEW) end;
 begin
@@ -178,18 +177,24 @@ begin
   perform public.app_log('khach_no_tru_luong_huy', 'debt=' || d.id || ' ' || d.amount || ' · ' || rs);
 end $$;
 -- nợ khách hàng phát sinh trong tháng (theo ngày ca; không có ca thì theo ngày ghi) còn chưa thu / chưa trừ lương
+create or replace function public.app__ca_thieu(p_branch bigint, p_month text) returns table(d text, shift text, so int, kind text, reason text, by_account bigint, at text) language sql stable security definer set search_path to 'public' as $$
+  with k as (select (p_month || '-01')::date d0, (p_month || '-01')::date + interval '1 month' - interval '1 day' d1, to_char(public.vn_now(), 'YYYY-MM-DD') nay),
+  x as (select to_char(g, 'YYYY-MM-DD') d, s.name, s.sort_order from k, generate_series(k.d0, k.d1, interval '1 day') g, public.branch_shifts bs join public.shifts s on s.id = bs.shift_id
+    where bs.branch_id = p_branch and bs.enabled = 1 and s.status = 'Đang sử dụng' and public.app__ca_chain(s.name) and to_char(g, 'YYYY-MM-DD') < k.nay)
+  select x.d, x.name, x.sort_order::int, c.kind, c.reason, c.by_account, c.at from x left join public.ca_thieu_phieu c on c.branch_id = p_branch and c.work_date = x.d and c.shift = x.name
+   where not exists (select 1 from public.shift_reports r where r.branch_id = p_branch and r.work_date = x.d and r.shift = x.name and r.status in ('hoan_thanh', 'dang_chot'))
+$$;
+create or replace function public.app__ca_thieu_ghi(p_branch bigint, p_month text) returns jsonb language sql stable security definer set search_path to 'public' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('date', t.d, 'shift', t.shift, 'kind', t.kind, 'reason', t.reason, 'by', public.app__acc_name(t.by_account), 'at', t.at) order by t.d, t.so), '[]') from public.app__ca_thieu(p_branch, p_month) t where t.kind is not null
+$$;
 create or replace function public.app__fin_chan(p_branch bigint, p_month text) returns jsonb language sql stable security definer set search_path to 'public' as $$
-  with k as (select p_month || '-01' d0, to_char((p_month || '-01')::date + interval '1 month' - interval '1 day', 'YYYY-MM-DD') d1, to_char(public.vn_now(), 'YYYY-MM-DD') nay),
-  du_kien as (select to_char(g, 'YYYY-MM-DD') d, s.name, s.sort_order from k, generate_series(k.d0::date, k.d1::date, interval '1 day') g, public.branch_shifts bs join public.shifts s on s.id = bs.shift_id
-    where bs.branch_id = p_branch and bs.enabled = 1 and s.status = 'Đang sử dụng' and public.app__ca_chain(s.name) and to_char(g, 'YYYY-MM-DD') < k.nay),
-  thieu as (select x.*, c.kind, c.reason, public.app__acc_name(c.by_account) by_, c.at from du_kien x left join public.ca_thieu_phieu c on c.branch_id = p_branch and c.work_date = x.d and c.shift = x.name
-    where not exists (select 1 from public.shift_reports r where r.branch_id = p_branch and r.work_date = x.d and r.shift = x.name and r.status in ('hoan_thanh', 'dang_chot')))
+  with k as (select p_month || '-01' d0, to_char((p_month || '-01')::date + interval '1 month' - interval '1 day', 'YYYY-MM-DD') d1)
   select jsonb_build_object(
     'no_khach', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'name', q.table_name, 'amount', q.amount, 'date', q.d, 'shift', q.shift, 'kind', coalesce(q.kind, 'bill')) order by q.d, q.id)
       from (select d.id, d.table_name, d.amount, d.kind, o.shift, coalesce(o.work_date, left(d.created_at, 10)) d from public.shift_debts d left join public.shift_reports o on o.id = public.app__no_goc(d.id)
              where d.branch_id = p_branch and d.closed_at is null and d.amount > 0 and coalesce(d.grp, 'khach') = 'khach' and coalesce(d.family, 0) = 0) q, k where q.d between k.d0 and k.d1), '[]'),
-    'thieu_phieu', coalesce((select jsonb_agg(jsonb_build_object('date', t.d, 'shift', t.name) order by t.d, t.sort_order) from thieu t where t.kind is null), '[]'),
-    'thieu_ghi', coalesce((select jsonb_agg(jsonb_build_object('date', t.d, 'shift', t.name, 'kind', t.kind, 'reason', t.reason, 'by', t.by_, 'at', t.at) order by t.d, t.sort_order) from thieu t where t.kind is not null), '[]'),
+    'thieu_phieu', coalesce((select jsonb_agg(jsonb_build_object('date', t.d, 'shift', t.shift) order by t.d, t.so) from public.app__ca_thieu(p_branch, p_month) t where t.kind is null), '[]'),
+    'thieu_ghi', public.app__ca_thieu_ghi(p_branch, p_month),
     'ca_du', coalesce((select jsonb_agg(jsonb_build_object('id', g.report_id, 'date', g.work_date, 'shift', g.shift, 'item', g.item, 'amount', g.remain) order by g.work_date, g.report_id) from k, public.app__gap_rows(p_branch, k.d0, k.d1) g where g.kind = 'du' and g.state = 'du'), '[]'))
 $$;
 select pg_temp.va242('app_fin_close', $a$declare a public.accounts; j jsonb;$a$, $a$declare kk jsonb; a public.accounts; j jsonb;$a$);
@@ -216,8 +221,7 @@ begin
     if public.app__fin_locked(p_branch, x ->> 'date') then raise exception 'Tháng này đã CHỐT.'; end if;
     if p_kind = 'bo' then delete from public.ca_thieu_phieu where branch_id = p_branch and work_date = x ->> 'date' and shift = x ->> 'shift';
     else
-      if not exists (select 1 from jsonb_array_elements(public.app__fin_chan(p_branch, left(x ->> 'date', 7)) -> 'thieu_phieu') z where z ->> 'date' = x ->> 'date' and z ->> 'shift' = x ->> 'shift')
-         and not exists (select 1 from public.ca_thieu_phieu c where c.branch_id = p_branch and c.work_date = x ->> 'date' and c.shift = x ->> 'shift') then raise exception 'Ca % ngày % không phải ca thiếu phiếu.', x ->> 'shift', to_char((x ->> 'date')::date, 'DD/MM'); end if;
+      if not exists (select 1 from public.app__ca_thieu(p_branch, left(x ->> 'date', 7)) z where z.d = x ->> 'date' and z.shift = x ->> 'shift') then raise exception 'Ca % ngày % không phải ca thiếu phiếu.', x ->> 'shift', to_char((x ->> 'date')::date, 'DD/MM'); end if;
       insert into public.ca_thieu_phieu(branch_id, work_date, shift, kind, reason, by_account) values (p_branch, x ->> 'date', x ->> 'shift', p_kind, rs, a.id)
       on conflict (branch_id, work_date, shift) do update set kind = excluded.kind, reason = excluded.reason, by_account = excluded.by_account, at = public.vn_now_text();
     end if;
@@ -289,7 +293,7 @@ create or replace function public.app__bank_out_map(p_branch bigint, p_from text
     join public.shift_reports r on r.id = q.report_id where r.branch_id = p_branch and r.work_date between p_from and p_to
 $$;
 select pg_temp.va242('app_stc_month', $a$  return res || jsonb_build_object('khong_tinh',$a$, $a$  return res || jsonb_build_object('bank_ca', public.app__bank_out_map(p_branch, d0, d1), 'kho_lhp', public.app__kho_lhp() = p_branch and public.app__kho_start() <= d1, 'kho_ca', public.app__kho_ca_keys(p_branch, d0, d1)) || jsonb_build_object('khong_tinh',$a$, $a$'bank_ca'$a$);
-select pg_temp.va242('app_fin_month', $a$    'can_reopen',$a$, $a$    'bank_ca', public.app__bank_out_map(p_branch, p_month || '-01', p_month || '-31'), 'thieu_ghi', public.app__fin_chan(p_branch, p_month) -> 'thieu_ghi',   -- tệp 242
+select pg_temp.va242('app_fin_month', $a$    'can_reopen',$a$, $a$    'bank_ca', public.app__bank_out_map(p_branch, p_month || '-01', p_month || '-31'), 'thieu_ghi', public.app__ca_thieu_ghi(p_branch, p_month),   -- tệp 242
     'can_reopen',$a$);
 
 -- ==================== Ý 4: MỘT công thức tồn quỹ (như Sổ thu chi › Tổng): mỗi ca = tiền thật − tiền đầu ca; tiền thật = quản lý đếm, chưa đếm thì số nhân viên ====================
@@ -699,7 +703,7 @@ create or replace function public.app__kho_rows(p_id bigint) returns jsonb langu
 -- ---------- quyền gọi ----------
 do $$ declare o record; begin
   for o in select p.oid::regprocedure::text s, p.proname n from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in (
-    'app__luong_ten_trg', 'app__khach_no_trg', 'app__no_goc', 'app__no_tl_need', 'app_cn_tl_xem', 'app_cn_tl', 'app_cn_tl_huy', 'app__fin_chan', 'app_fin_thieu_ghi', 'app__bank_out_ca', 'app__bank_out_guard', 'app__bank_out_xoa',
+    'app__luong_ten_trg', 'app__khach_no_trg', 'app__no_goc', 'app__no_tl_need', 'app__ca_thieu', 'app__ca_thieu_ghi', 'app_cn_tl_xem', 'app_cn_tl', 'app_cn_tl_huy', 'app__fin_chan', 'app_fin_thieu_ghi', 'app__bank_out_ca', 'app__bank_out_guard', 'app__bank_out_xoa',
     'app_ca_bank_out_delete', 'app__bank_out_map', 'app__fund_ca', 'app__cn_fix_chan', 'app_cn_debt_fix', 'app__xac_nhan', 'app__trung_trg', 'app_fund_count_save', 'app__kho_ten', 'app__kho_lhp', 'app__kho_start', 'app__kho_role', 'app__kho_need',
     'app__kho_ca', 'app__kho_ca_keys', 'app__kho_ton', 'app__kho_no_lhp', 'app__kho_quan_no', 'app__kho_ngay', 'app_kho_dau', 'app_kho_ghi', 'app_kho_tra', 'app_kho_nhan', 'app__kho_bu_toi_da', 'app_kho_bu_tru', 'app_kho_huy', 'app__kho_pay_guard',
     'app__kho_move_trg', 'app_kho_ca_muon', 'app__kho_nhom_trg', 'app_kho_quy', 'app__kho_rows') loop
