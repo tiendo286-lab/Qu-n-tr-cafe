@@ -33,9 +33,9 @@ import { $, $$, flash, go, html, raw, str } from '../ui.js';
 import { CV_CSS, REASONS, REASON_CU } from '../nghi_thay.js';
 import { loadCa } from '../sua_nhan_su.js';
 import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
-import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.02.3';
-import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.02.3';
-import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.02.3';
+import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.02.4';
+import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.02.4';
+import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.02.4';
 
 export const perm = 'doi_soat';
 
@@ -257,6 +257,7 @@ export async function render({ params, embed }) {
   const ng = (d) => ngayBy[d] || NG0;
   const loiOf = (rid, date) => ng(date).gio.filter((g) => g.report_id === rid);
   const mvOf = (rid, eid, date) => ng(date).moved.find((m) => m.report_id === rid && m.employee_id === eid);
+  const tenQuan = new Map();   // tên mọi quán theo app_cv_ngay (tệp 253): quán chưa có ca chờ / ca đã duyệt trong tháng vẫn có tên
   const rosterBy = {};   // ngày → dòng app_lich_thuc_te (null = không đọc được)
   const dongBy = {};   // ngày → { mã ca: các dòng ĐÃ DUYỆT } (app_cv_get) — để ghi rõ ai nhận ca của ai
   const buoiBy = {};   // ngày → app_cv_buoi (tệp 229: định biên, nhãn); máy chủ chưa có hàm / không có quyền thì rỗng
@@ -267,7 +268,7 @@ export async function render({ params, embed }) {
   const loadDl = async (d) => { if (d && isOwner && !(d in tmBy)) { tmBy[d] = []; await Promise.all([loadTm(d), loadDl0(d)]); return; } await loadDl0(d); };
   const loadDl0 = async (d) => { if (!d || !isOwner || d in dlBy) return; dlBy[d] = []; const m = d.slice(0, 7);
     await Promise.all([rpc('app_cv_doi_lich_ngay', { p_date: d }).then((x) => { dlBy[d] = x || []; }).catch(() => {}), m in gyBy ? null : rpc('app_cv_goi_y_doi_lich', { p_month: m }).then((x) => { gyBy[m] = x || []; }).catch(() => { gyBy[m] = []; })]); };
-  const loadRoster = async (d) => { await loadDl(d); if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
+  const loadRoster = async (d) => { await loadDl(d); if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { for (const q of kq[1]?.quan || []) tenQuan.set(q.id, q.name); const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
   // Câu ghi thêm ở dòng tên của ca đã duyệt. Không có dòng nào thì trả null (dùng câu cũ).
   const LY_NGAN = { tu_tim: 'tự tìm người thay', nho_ql: 'nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'bỏ ca', doi_ca: 'đổi ca' }, tenKo = (t) => String(t || '').split(' – ').slice(1).join(' – ') || String(t || '');
   const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
@@ -341,7 +342,7 @@ export async function render({ params, embed }) {
     return html`<div class="x2p-pair"><div class="x2p-pt"><span>Đổi ca: ${r.swapTitle}</span><span class="st-meta">Hai ca này là một lần đổi ca — ${kind === 'ok' ? 'duyệt' : 'lưu'} một lần cho cả hai.</span></div>
       ${caHtml(r)}${caHtml(r.mate)}
       ${editable(r) || editable(r.mate) ? html`<div class="x2p-foot"><button type="button" class="btn sm" data-pairgo="${kind}">${kind === 'ok' ? 'Duyệt cả 2 ca' : 'Lưu cả 2 ca'}</button></div>` : ''}</div>`; };
-  const bname = (id) => (branches.find(([b]) => b === id) || [])[1] || `Cơ sở ${id}`;
+  const bname = (id) => (branches.find(([b]) => b === id) || [])[1] || tenQuan.get(id) || `Cơ sở ${id}`;
   const boardHtml = () => {
     const keys = gkeys(); if (!keys.includes(gcur) && !free(gcur)) gcur = keys[0] || '';
     const [date, shift] = gcur.split('|'), rs = rows.filter((r) => gkey(r) === gcur), i = keys.indexOf(gcur);

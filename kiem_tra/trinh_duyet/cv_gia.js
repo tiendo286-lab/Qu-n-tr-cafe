@@ -167,7 +167,7 @@ export function makeCv(T, me) {
       return { gio: gio(p_date).filter((g) => g.loi.length).map((g) => ({ report_id: g.r.id, employee_id: g.e, shift: g.r.shift, text: g.text })),
         moved: sent(p_date).flatMap((r) => moved(r.id).map((m) => ({ report_id: r.id, ...m }))),
         goi_y: QT() ? st.filter((a) => a.src === 'lich' && !a.w).flatMap((a) => st.filter((o) => o.e === a.e && o.r.shift !== a.r.shift && o.src === 'ho_tro' && o.w).map((o) => ({ report_id: a.r.id, employee_id: a.e, shift: o.r.shift, branch: bcode(o.r.branch_id) }))) : [],
-        ba_ca: QT() ? [...new Set(st.map((a) => a.e))].filter((e) => new Set(st.filter((a) => a.e === e && a.w).map((a) => a.r.shift)).size >= 3) : [], lich_doi: window.__LICHDOI || [] };
+        ba_ca: QT() ? [...new Set(st.map((a) => a.e))].filter((e) => new Set(st.filter((a) => a.e === e && a.w).map((a) => a.r.shift)).size >= 3) : [], lich_doi: window.__LICHDOI || [], quan: T.branches.map((b) => ({ id: b.id, name: bcode(b.id) })) };
     },
     app_gio_sua({ p_month }) {
       if (!canCls) throw new Error('Chỉ Chủ / Quản lý tổng xem được giờ cần sửa.');
