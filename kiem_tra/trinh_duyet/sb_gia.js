@@ -165,6 +165,18 @@ async function rpc1(name0, args = {}) {
     rows: [{ at: '2026-11-07 01:48:00', by: 'admin – Chủ', action: 'sua_ban_doi_soat', object: 'report=1', link: '/ca/phieu?id=1', branch: 'LHP', field: 'pos_cash', before: 1200000, after: 1250000, note: 'NV nhập nhầm' },
            { at: '2026-11-07 00:59:57', by: 'admin – Chủ', action: 'mo_phieu_chot_ca', object: 'report=1', link: '/ca/phieu?id=1', branch: 'LHP', field: null, before: null, after: null, note: 'report=1' }].filter((r) => !args.p_action || r.action === args.p_action) };
   if (name === 'app_backup_counts') return { shift_reports: (T.shift_reports || []).length, tasks: (T.tasks || []).length, docs: (T.docs || []).length, trainings: (T.trainings || []).length, support_requests: (T.support_requests || []).length };
+  if (name === 'app_log' && args.p_action === 'xuat_du_lieu_zip') { window.__LOGZIP_N = (window.__LOGZIP_N || 0) + 1; return null; }
+  if (/^app_backup_goi_|^app_auto_backups$/.test(name)) {   // tệp 245: gói đóng băng + md5. ?slhong=bảng|tên → lỗi ở trang cuối của bảng đó; slsai=bảng → bớt một dòng; slcanh=1 → sao lưu tự động hỏng
+    if (role !== 'chu') throw new Error('Chỉ Chủ được tải bản sao lưu.');
+    const Q = new URLSearchParams(location.search), hong = window.__SLHONG || Q.get('slhong'), sai = window.__SLSAI || Q.get('slsai');
+    if (name === 'app_auto_backups') return { list: [{ id: 9, at: '2026-11-06 02:30:00', tables: 170, rows: 1234, kb: 900 }], last_zip: window.__LOGZIP || null, trang_thai: Q.get('slcanh') ? { hong: true, ly_do: 'Quá 26 giờ chưa có bản sao lưu tự động (bản cuối 2026-11-05 02:30)', ban_cuoi: '2026-11-05 02:30', chi_tiet: null } : { hong: false, ly_do: null, ban_cuoi: '2026-11-06 02:30:00', chi_tiet: null } };
+    const { md5 } = await import('./md5.js');
+    const G = (window.__GOI ||= Object.fromEntries(Object.entries({ shift_reports: [], tasks: [], trainings: [], ...T }).filter(([, v]) => Array.isArray(v)).map(([t, v]) => [t, v.map((x) => JSON.stringify(x))])));
+    if (name === 'app_backup_goi_tao') return { dang: 'milano-sao-luu-1', goi: 1, luc: '2026-11-06 10:00:00', cot: {}, ngoai: ['account_temp_pw', 'ai_cai_dat', 'ai_tep', 'ai_thong_bao'], tep: ['245_sao_luu_khoi_phuc.sql'], so_dem: {}, bang: Object.fromEntries(Object.entries(G).map(([t, v]) => [t, { dong: v.length, trang: Math.ceil(v.length / 1000), md5: md5(v.join('\n')) }])) };
+    const tr = G[args.p_bang].slice(args.p_trang * 1000, args.p_trang * 1000 + 1000), cuoi = args.p_trang === Math.ceil(G[args.p_bang].length / 1000) - 1;
+    if (hong === args.p_bang && cuoi) throw new Error('Mất kết nối mạng.');
+    return (sai === args.p_bang && cuoi ? tr.slice(1) : tr).join('\n');
+  }
   if (name === 'app_backup_extra') return { shift_reports: T.shift_reports || [], tasks: T.tasks || [], trainings: T.trainings || [] };
   if (name === 'app_login_email') return { email: 'a1@milano.invalid' };
   if (name === 'app_order_window') {

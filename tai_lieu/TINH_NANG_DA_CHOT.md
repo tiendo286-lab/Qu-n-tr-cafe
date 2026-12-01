@@ -98,6 +98,11 @@ Thay giao diện mục 3 bằng **Theo dõi công việc · Phân công & tự �
 
 - Xem số liệu hiện có: nhân viên, tuần, ô order, ô lịch, phiếu chốt ca, công việc…
 - Nút **Tải gói dữ liệu ZIP**: gói gồm toàn bộ dữ liệu (lịch, order, nhân viên… + phiếu chốt ca, công việc, nội quy, cam kết, đào tạo, hỗ trợ). Không gồm mật khẩu và ảnh. Nên tải hằng tuần và cất vào máy tính hoặc Google Drive.
+- **Từ tệp 245 (phần 9 sau rà soát, 01/12/2026):**
+  - Gói ZIP: máy chủ chụp mọi bảng trong một lần rồi web tải từng trang, đối chiếu số dòng + md5 từng bảng (`KE.json`, `du_lieu/*.jsonl`). Lỗi một bảng (kể cả giữa trang) thì dừng, nói rõ bảng, không tải tệp, không ghi đã sao lưu. Có đủ 4 cột nhân viên (trả tiền mặt, người ngoài, ẩn người ngoài, ngày ngừng làm). Nút Tải về của bản tự động cũng ra gói ZIP này (không tính là "đã tải gói").
+  - Không có trong gói: đăng nhập / mật khẩu, ảnh và tệp, Edge Function, `ai_tep`, `ai_cai_dat`, `ai_thong_bao`, `account_temp_pw`. Quyền tải: chỉ Chủ.
+  - Quá 26 giờ chưa có bản tự động, hoặc lần gần nhất lỗi: dòng đỏ đầu Việc hôm nay + khung ở Dữ liệu & sao lưu + thông báo + LOG, chỉ Chủ; thông báo 24 giờ một lần.
+  - Khôi phục: `cong_cu/khoi_phuc` (chỉ nạp vào CSDL trống, không bao giờ xoá), diễn tập trên máy; hướng dẫn `tai_lieu/KHOI_PHUC.md`. Chép ra nơi khác hằng tuần: `cong_cu/chep_sao_luu` (anh tự bật). Không làm thùng rác.
 - **Đã bỏ** phần nhập dữ liệu từ bản offline.
 
 ### Kế toán › Chuyển khoản thực nhận — tài khoản nhận tiền (07/11/2026)

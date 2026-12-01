@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- MẪU: thay THU_MUC_CHUA_SCRIPT và THU_MUC_NHA rồi làm theo tai_lieu/KHOI_PHUC.md. Chạy 10:00 sáng thứ Hai; máy ngủ thì chạy lúc mở máy. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>vn.milano.chep-sao-luu</string>
+  <key>ProgramArguments</key><array><string>/usr/bin/python3</string><string>THU_MUC_CHUA_SCRIPT/cong_cu/chep_sao_luu/chep_sao_luu.py</string></array>
+  <key>StartCalendarInterval</key><dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>THU_MUC_NHA/.milano_sao_luu/nhat_ky.txt</string>
+  <key>StandardErrorPath</key><string>THU_MUC_NHA/.milano_sao_luu/nhat_ky.txt</string>
+</dict></plist>

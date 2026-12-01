@@ -196,7 +196,8 @@ export async function render({ me, can }) {
   const H = { jobName, pcDue, gvDue, rstate, curStep };
   const now = T?.now || pc?.now || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
   NOW = now;
-  const W = collectWork({ now, pc, training, ka, todo: todo ? todo.items || [] : null, today: T, more }, H);
+  const W = collectWork({ now, pc, training, ka, todo: todo ? (todo.items || []).filter((x) => x.key !== 'sao_luu_hong') : null, today: T, more }, H);
+  const slHong = isChu ? (todo?.items || []).find((x) => x.key === 'sao_luu_hong' && Number(x.n) > 0) : null;   // tệp 245: luôn ở đầu trang (Chủ mở mặc định ở thẻ Mọi người, không thấy dòng hồ sơ)
   const today0 = T?.today || now.slice(0, 10);
   const V = { W, E: canAll ? everyoneWork(pcAll, dtAll, me.account_id, H) : null, done: more ? doneRows(more.done_today, today0, me.account_id) : null, isChu, canAll, me,
     codes: (pcAll?.branches || []).map((b) => b.code) };
@@ -263,6 +264,7 @@ export async function render({ me, can }) {
       <div class="page-head"><div><h1>Việc hôm nay</h1><div class="sub">Xin chào, ${me.name} · ${ROLE_LABELS[me.role] || ''} · ${dmy(today)}</div></div>
         ${order ? html`<a id="hn-order" class="btn hn-order" href="#/order">Order ca tuần ${dmy(order.start_date)}<small>Hạn ${order.close_text || order.close_at}</small></a>` : ''}</div>
       <div class="stack hn-wrap">
+        ${slHong ? html`<a class="hn-row late" id="hn-sao-luu" href="#${slHong.link}"><div class="grow"><strong>${slHong.label}</strong><div class="sub">Bấm để tải gói sao lưu ZIP về máy ngay</div></div><i>›</i></a>` : ''}
         ${caBlock(T, can)}
         <div class="hn-cols">
           <div class="stack" style="gap:14px">${hasPlan ? myPlanHtml(plan) : ''}${viecBlock(V)}</div>

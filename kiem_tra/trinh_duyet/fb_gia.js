@@ -59,6 +59,7 @@ export function makeFb(T, me) {
       const items = [];
       if (me.perms.doi_soat || me.role === 'chu') items.push({ key: 'cho_doi_soat', group: 'Quản lý', label: 'Ca chờ đối soát', n: done.filter((r) => ktState(r.id)?.ready !== false).length, link: '/quan-ly/doi-soat', tone: 'warn' });
       if (me.perms.ke_toan || me.role === 'chu') items.push({ key: 'thieu_fabi', group: 'Kế toán', label: 'Ca thiếu file chốt ca Fabi', n: done.filter((r) => ktState(r.id)?.need && !ktState(r.id)?.fabi).length, link: '/ke-toan/fabi', tone: 'warn' });
+      if (me.role === 'chu') items.push({ key: 'sao_luu_hong', group: 'Chủ', label: 'Quá 26 giờ chưa có bản sao lưu tự động (bản cuối 2026-11-05 02:30)', n: new URLSearchParams(location.search).get('slcanh') ? 1 : 0, link: '/quan-ly/du-lieu', tone: 'off' });   // tệp 245
       return { today: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), items };
     },
     app_ca_kt_state: ({ p_id }) => ktState(p_id),
