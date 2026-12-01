@@ -4,8 +4,8 @@ import { WEEKDAYS, addDays, vnToday } from '../data.js';
 import { rpc } from '../sb.js';
 import { dmy, fmt, noKind, signed } from '../tien.js';
 import { $, $$, go, html, showSaved, str } from '../ui.js';
-import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.01.7';
-import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.01.7';
+import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.01.8';
+import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.01.8';
 
 export const perm = 'chot_ca';
 
