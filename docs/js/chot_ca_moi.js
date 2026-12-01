@@ -500,7 +500,6 @@ export async function renderNew(R0, P, SH) {
       root.addEventListener('change', (e) => { const c = e.target.closest('[data-gio-ok]'); if (!c) return; const s = V.staff[c.dataset.gioOk];
         if (c.checked) V.gioOk[s.employee_id] = khoaGio(s, laCua(s)); else delete V.gioOk[s.employee_id];
         try { sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key) || '{}'), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
-    if (hoBao) { draw(); alert(hoBao); }
         soft(); });
       if (tienMine && !waiting) xemGio();
       let inFlight = false;
