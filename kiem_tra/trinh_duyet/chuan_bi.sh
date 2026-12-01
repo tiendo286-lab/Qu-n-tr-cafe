@@ -56,8 +56,8 @@ cp "$D/flow_qt227.js" "$W/test/"   # 30/11: giờ công + chuyển quán (tệp 
 cp "$D/flow_gdnv.js" "$W/test/"   # 30/11: giao diện nhân viên cùng kiểu quản lý
 cp "$D/flow_db229.js" "$W/test/"   # 30/11: Duyệt theo buổi ba nút (tệp 229)
 cp "$D/flow_dl231.js" "$W/test/"   # 30/11: đổi lịch giữa hai cơ sở rồi nghỉ nhờ người thay (tệp 231)
+cp "$D/flow_l237.js" "$W/test/"   # 01/12: khoá lương, dòng không còn khớp, giờ x2 FULL TIME, đổi cơ sở một lần (tệp 237)
 cp "$D/flow_tm233.js" "$W/test/"   # 30/11: ghép phiếu chi trả lương tiền mặt (tệp 233)
 cp "$D/flow_gio235.js" "$W/test/"   # 30/11: giờ lạ ở phiếu chốt ca (tệp 235)
 cp "$D/flow_dcs232.js" "$W/test/"   # 30/11: đổi cơ sở giữ nguyên trạng thái (tệp 232)
 cp "$D/flow_cn.js" "$D/chon_buoi.js" "$W/test/"   # 30/11: thanh chọn ngày của Duyệt theo buổi (chon_buoi.js dùng chung cho các bài chọn buổi)
-cp "$D/flow_l237.js" "$W/test/"   # 01/12: khoá lương, dòng không còn khớp, giờ x2 FULL TIME, đổi cơ sở một lần (tệp 237)
