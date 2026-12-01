@@ -22,7 +22,7 @@ open(p,'w').write(s)
 PY
 cp "$D/flow_dt169.js" "$D/flow_dtgop.js" "$D/menu_dt.js" "$W/test/"   # 28/11: trang Đào tạo gộp (flow_dt170 bỏ cùng thẻ Phân công / Chờ kiểm tra kiểu cũ)
 cp "$D/flow_ln174.js" "$W/test/"
-cp "$D/p5_gia.js" "$D/flow_ct242.js" "$W/test/"   # tệp 242: chốt tháng, công nợ, Quỹ kho (phần 5)
+cp "$D/p5_gia.js" "$D/flow_ct242.js" "$D/flow_ct242b.js" "$W/test/"   # tệp 242: chốt tháng, công nợ, Quỹ kho (phần 5)
 cp "$D/flow_hh_c4.js" "$W/test/"   # chặng 4
 cp "$D/flow_hh1.js" "$D/flow_hh3.js" "$D/flow_hh4.js" "$W/test/"   # 30/11: Hàng hoá một trang — đợt 1 · đợt 3 (hàng thừa tính là giao bù)
 cp "$D/flow_dt_c4.js" "$W/test/"   # chặng 4: phiếu đào tạo theo tab ngày thật

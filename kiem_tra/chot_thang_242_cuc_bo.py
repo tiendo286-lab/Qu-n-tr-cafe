@@ -170,7 +170,7 @@ for who in VAI + ('nv6',):
     for lo in ('muon_ck', 'muon_tra_ho', 'chi', 'tra_lhp'): r = gk(s, who, lo, 10000); dat(f'3 ghi {lo} · {who}', r[0] == (who in ('chu', 'kt', 'qlt')), r)
     r = s.call(who, 'app_kho_tra', dict(ngay='2026-12-01', rows=[dict(branch_id=2, month='2026-11', amount=1000)])); dat(f'3d ghi trả kho chỉ Chủ · {who}', r[0] == (who == 'chu'), r)
     r = s.call(who, 'app_kho_bu_tru', dict(so_tien=5000)); dat(f'3e bù trừ · {who}', r[0] == (who in ('chu', 'kt')), r); s.rb()
-    s = moi(); kho(s); k = s.call('chu', 'app_kho_tra', dict(ngay='2026-12-01', rows=[dict(branch_id=2, month='2026-11', amount=1000)]))[1]; r = s.call(who, 'app_kho_nhan', k); dat(f'3d Đã nhận chỉ Kế toán · {who}', r[0] == (who == 'kt'), r); s.rb()
+    s = moi(); kho(s); k = s.call('chu', 'app_kho_tra', dict(ngay='2026-12-01', rows=[dict(branch_id=2, month='2026-11', amount=1000)]))[1]; r = s.call(who, 'app_kho_nhan', k); dat(f'3d Đã nhận: Kế toán, Chủ bấm thay · {who}', r[0] == (who in ('kt', 'chu')) and (not r[0] or (s.one('select nhan_vai from kho_quy where id=%s', k), s.one('select nhan_by from kho_quy where id=%s', k)) == (who, UID[who])), r); s.rb()
 s = moi(); kho(s); ca(s); f0 = full(s, '2026-12')['totals']; m0 = full(s, '2026-12')['recon']; a = n3(s); r = gk(s, 'qlt', 'muon_ck', 200000); b = n3(s); dat('3b LHP chuyển vào TK kho', r[0] and b == (a[0] + 200000, a[1] + 200000, a[2], a[3] - 200000), (a, b))
 gk(s, 'kt', 'muon_tra_ho', 50000, hinh_thuc='tien_mat'); c = n3(s); dat('3b LHP trả hộ NCC (tiền mặt)', c == (b[0], b[1] + 50000, b[2] - 50000, b[3]), (b, c)); gk(s, 'kt', 'muon_tra_ho', 60000, hinh_thuc='chuyen_khoan'); d = n3(s); dat('3b LHP trả hộ NCC (tài khoản)', d == (c[0], c[1] + 60000, c[2], c[3] - 60000), (c, d))
 gk(s, 'qlt', 'chi', 30000); e = n3(s); dat('3c chi của kho', e == (d[0] - 30000, d[1], d[2], d[3])); gk(s, 'chu', 'tra_lhp', 70000); g = n3(s); dat('3e kho trả LHP', g == (e[0] - 70000, e[1] - 70000, e[2], e[3] + 70000)); dat('3 không phải chi phí / thu của LHP', full(s, '2026-12')['totals'] == f0)
@@ -203,6 +203,33 @@ r = s.call('ql1', 'app_tc_check', rid, mv['Trả hộ NCC'], 8, False, True); da
 s = moi(); kho(s); s.q("update settings set value='CS2' where key='kho_quy_co_so'"); rid = ca(s, moves=[M(-40000, 'x')]); dat('3b2 cơ sở khác không chọn được', bao(s.call('chu', 'app_kho_ca_muon', rid, full(s)['moves'][0]['mkey']), 'cơ sở cho mượn')); s.rb()
 s = moi(); kho(s, ngay='2026-11-25'); rid = ca(s, moves=[M(-40000, 'x')]); dat('3b2 trước ngày bắt đầu: không', bao(s.call('chu', 'app_kho_ca_muon', rid, full(s)['moves'][0]['mkey']), 'chưa hoạt động')); s.rb()
 s = moi(); kho(s); s.q("insert into fin_month_closes(branch_id,month,closed_by,snapshot) values(1,'2026-11',1,'{}')"); dat('3 tháng LHP đã chốt: không ghi mượn vào', bao(gk(s, 'chu', 'muon_ck', 5, '2026-11-20'), 'CHỐT')); dat('3 chi của kho vẫn ghi được', gk(s, 'chu', 'chi', 5, '2026-11-20')[0]); s.rb()
+# kho nợ không âm: mọi đường
+def am(): s = moi(); kho(s); rid = ca(s, moves=[M(-40000, 'Trả hộ NCC'), M(-9000, 'Mua đá')]); mk = {m['note']: m['mkey'] for m in full(s)['moves']}['Trả hộ NCC']; nguoi(s, 'Kho tổng', 'kho') if not s.one("select 1 from debt_people where branch_id=1 and name='Kho tổng'") else None; assert s.call('ql1', 'app_kho_ca_muon', rid, mk)[0]; return s, rid, mk
+BA = 'huỷ lần trả / bù trừ trước'
+DUONG = {'đổi nhóm (Sổ chi)': lambda s, r, m: s.call('ql1', 'app_tc_check', r, m, 8, False, True), 'chọn Không tính': lambda s, r, m: s.call('ql1', 'app_tc_check', r, m, None, True, True, 'lý do khác'), 'bỏ nhóm': lambda s, r, m: s.call('ql1', 'app_tc_check', r, m, None, False, False),
+  'đổi nhóm (Chốt tháng)': lambda s, r, m: s.call('chu', 'app_fin_move_set', r, m, 8, False), 'sửa số': lambda s, r, m: s.call('ql1', 'app_ds2_move_save', r, m, dict(amount=-30000), 'x'), 'sửa nội dung': lambda s, r, m: s.call('ql1', 'app_ds2_move_save', r, m, dict(note='khác'), 'x'),
+  'xoá': lambda s, r, m: s.call('ql1', 'app_ds2_move_save', r, m, dict(delete=True), 'x'), 'đổi luân chuyển': lambda s, r, m: s.call('ql1', 'app_ds2_move_exchange', r, m, 'x'), 'thành nợ': lambda s, r, m: s.call('ql1', 'app_tc_move_to_debt', r, m, 'kho', 'Kho tổng', '', 'x'),
+  'trừ lương': lambda s, r, m: s.call('ql1', 'app_tc_move_to_ka', r, m, [dict(employee_id=5, amount=40000)], 'x'), 'mở lại phiếu': lambda s, r, m: s.call('chu', 'app_ca_reopen', r)}
+for tra in ('tra_lhp', 'bu_tru'):
+    for ten, fn in DUONG.items():
+        s, rid, mk = am(); (gk(s, 'chu', 'tra_lhp', 40000) if tra == 'tra_lhp' else s.call('chu', 'app_kho_bu_tru', dict(so_tien=40000))); r = fn(s, rid, mk); dat(f'âm · {tra} · {ten}: kho nợ không âm', s.one('select app__kho_no_lhp()') >= 0 and not (r[0] and s.one('select app__kho_no_lhp()') < 0), r)
+        dat(f'âm · {tra} · {ten}: chặn, câu báo', bao(r, BA) and 'Kho đã trả 40.000' in r[1], r)
+        k = s.one("select max(id) from kho_quy where loai=%s", tra); r = s.call('chu', 'app_kho_huy', k, 'x'); dat(f'âm · {tra}: huỷ lần trả không bị chặn', r[0] and s.one('select app__kho_no_lhp()') == 40000, r); r = fn(s, rid, mk); dat(f'âm · {ten}: huỷ xong thì hết chặn vì kho', not bao(r, BA), r); s.rb()
+s, rid, mk = am(); gk(s, 'chu', 'tra_lhp', 40000); s.q("update shift_report_recon set data=data||'{\"moves\":[]}' where report_id=%s", rid) if s.one("select count(*) from shift_report_recon where report_id=%s", rid) else s.q("delete from shift_report_moves where report_id=%s", rid)
+try: s.flush(); r = True
+except psycopg2.Error as e: r = str(e)
+dat('âm · ghi thẳng bảng cũng chặn', r is not True and BA in r, r); s.con.rollback(); s.rb()
+for lo in ('muon_ck', 'muon_tra_ho'): s = moi(); kho(s); k = gk(s, 'chu', lo, 60000)[1]; gk(s, 'chu', 'muon_ck', 10000); gk(s, 'kt', 'tra_lhp', 20000); r = s.call('chu', 'app_kho_huy', k, 'x'); dat(f'âm · huỷ khoản {lo} đã trả một phần', bao(r, BA) and 'Kho đã trả 20.000' in r[1], r); s.rb()
+# web cũ (.12) gọi tham số cũ sau khi đã chạy 242 (PostgREST gọi theo TÊN tham số)
+s = moi(); rid, o, e = out(s); g = lambda fn, **a: (s.cur.execute('savepoint w'), s.q("select set_config('request.jwt.claims', %s, true)", json.dumps({'sub': '00000000-0000-0000-0000-000000000001', 'role': 'authenticated'})), s.cur.execute('set local role authenticated'), s.q(f"select public.{fn}(" + ','.join(f'{k} => %s' for k in a) + ')', *a.values()))[-1]
+try: g('app_ca_bank_out_delete', p_out=o); r = True
+except psycopg2.Error as x: r = str(x); s.cur.execute('rollback to savepoint w')
+dat('web cũ · xoá phiếu chi không lý do: báo tiếng Việt, không mất gì', r is not True and 'Ghi lý do xoá phiếu chi' in r and s.one("select count(*) from shift_bank_outs where id=%s", o) == 1 and s.one("select count(*) from fin_entries where id=%s", e) == 1, r)
+P0_ = dict(p_branch=1, p_method='tien_mat', p_date='2026-11-30', p_counted=290000, p_note='x'); r = g('app_fund_count_save', **P0_); s.cur.execute('reset role'); dat('web cũ · Kiểm quỹ: chạy đúng', set(r[0][0]) == {'id', 'book', 'diff'} and s.one("select count(*) from fund_counts") == 1, r)
+try: g('app_fund_count_save', **P0_); r = True
+except psycopg2.Error as x: r = str(x); s.cur.execute('rollback to savepoint w')
+dat('web cũ · Kiểm quỹ trùng: báo tiếng Việt, không ghi đôi', r is not True and 'Vừa có phiếu giống' in r and s.one("select count(*) from fund_counts") == 1, r); s.rb()
+dat('mỗi hàm chỉ một bản (không nhập nhằng tham số)', S().one("select count(*) from pg_proc where proname in ('app_ca_bank_out_delete','app_fund_count_save')") == 2)
 # N6
 s = moi(); kho(s); rid = ca(s, moves=[M(-40000, 'x')]); mk = full(s)['moves'][0]['mkey']; P = dict(branch_id=1, entry_date=D, kind='chi', category_id=10, amount=5000, note='x', pay_method='tien_mat')
 for fn, a in (('app_fin_entry_save', (None, P)), ('app_stc_entry_save', (None, P, None)), ('app_ext_entry_save', (None, {**P, 'alloc_mode': 'deu'})), ('app_fin_move_set', (rid, mk, 10, False)), ('app_tc_check', (rid, mk, 10, False, True)), ('app_ca_bank_out_save', (rid, dict(kind='chi_phi', account_id=901, amount=1000, category_id=10, note='x')))): r = s.call('chu', fn, *a); dat(f'N6 {fn} chặn nhóm kho tổng', bao(r, 'Quỹ kho'), r)
@@ -234,6 +261,21 @@ for ten, (fn, a) in GHI.items():
     def gui(w):
         c = S(); r = c.call(w, fn, *a({})); time.sleep(0.3); c.con.commit() if r[0] else c.con.rollback(); kq.append(r[0]); c.con.close()
     th = [threading.Thread(target=gui, args=(w,)) for w in ('chu', 'qlt' if ten != 'Quỹ ngoài' else 'chu')]; [t.start() for t in th]; [t.join() for t in th]; dat(f'6 {ten}: gửi song song chỉ một', sorted(kq) == [False, True], kq)
+# song song: một bên kho trả, một bên sửa khoản két ca / huỷ khoản mượn — không bao giờ cùng qua (có LƯU rồi dọn)
+for ten in ('đổi nhóm', 'huỷ mượn'):
+    for nhanh in ('trả', 'sửa'):
+        s = S(); s.q("update kho_quy set huy_at='x'"); s.q("set session_replication_role = replica"); s.q("delete from kho_quy_tra; delete from kho_quy; delete from fin_move_cats where kho_so is not null"); s.q("set session_replication_role = default"); s.con.commit()
+        if ten == 'đổi nhóm':
+            rid = s.one("select min(id) from shift_reports where branch_id=1 and work_date='2026-11-20'")
+            if rid is None: rid = ca(s, moves=[M(-40000, 'Trả hộ NCC')])
+            mk = s.one("select mkey from app__tc_moves_x(1,'2026-11-20','2026-11-20') where note='Trả hộ NCC'"); r = s.call('ql1', 'app_kho_ca_muon', rid, mk); assert r[0], r
+        else: r = gk(s, 'chu', 'muon_tra_ho', 40000, nd=f'{ten} {nhanh}'); assert r[0], r; mk = r[1]
+        s.con.commit(); s.con.close(); kq = {}
+        def lam(viec, cho):
+            c = S(); time.sleep(cho); r = gk(c, 'chu', 'tra_lhp', 40000, nd=nhanh) if viec == 'trả' else c.call('ql1', 'app_tc_check', rid, mk, 8, False, True) if ten == 'đổi nhóm' else c.call('chu', 'app_kho_huy', mk, 'x')
+            time.sleep(0.4); kq[viec] = r; c.con.commit() if r[0] else c.con.rollback(); c.con.close()
+        th = [threading.Thread(target=lam, args=(v, 0 if v == nhanh else 0.15)) for v in ('trả', 'sửa')]; [t.start() for t in th]; [t.join() for t in th]
+        s = S(); dat(f'song song {ten}, {nhanh} trước: chỉ một bên qua, kho nợ không âm', [kq[nhanh][0], kq['sửa' if nhanh == 'trả' else 'trả'][0]] == [True, False] and s.one('select app__kho_no_lhp()') == 0, (kq, s.one('select app__kho_no_lhp()'))); s.con.close()
 s = S(); s.q("set session_replication_role = replica")
 for t in ('fin_entries', 'fund_transfers', 'ext_entries', 'fund_counts', 'shift_debts', 'fund_withdrawals', 'kho_quy', 'phieu_vua_ghi', 'delivery_invoices', 'hh_month_closes', 'kho_quy_dau'): s.q(f'delete from {t}')
 s.con.commit(); s.con.close()

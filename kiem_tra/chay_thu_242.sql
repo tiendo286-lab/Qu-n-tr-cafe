@@ -35,7 +35,8 @@ begin
 -- 242 — CHỐT THÁNG, SỔ QUỸ, CÔNG NỢ, QUỸ KHO TỔNG — PHẦN 5 (anh Tiến chốt 01/12/2026). Chạy lại nhiều lần không sao; không sửa dòng dữ liệu nào đang có. Đụng VÙNG KHOÁ 1 và 2 (trừ lương).
 -- 1 khách mượn / cho nợ không bao giờ là chi phí; khách không trả → Trừ lương · 2 khoản sinh từ phiếu chi CK của ca chỉ sửa ở ca · 3 Quỹ kho tổng
 -- 4 một công thức tồn quỹ · 5 sửa số / xoá nợ ghi nhầm · 6 hỏi lại phiếu giống hệt trong 5 phút · 7 ca thiếu phiếu · 8 ca dư để sau chặn chốt tháng.
--- Hàm chung chỉ vá bằng cách thay chuỗi trên bản đang chạy.
+-- Hàm chung chỉ vá bằng cách thay chuỗi trên bản đang chạy. Chạy cả tệp trong MỘT giao dịch (một lần gửi).
+set local lock_timeout = '3s'; set local statement_timeout = '90s';
 
 create or replace function pg_temp.va242(p_fn text, p_cu text, p_moi text, p_dau text default null) returns void language plpgsql as $va$
 declare d text; o oid; n int;
@@ -63,7 +64,7 @@ alter table public.fin_move_cats add column if not exists kho_so bigint;   -- k�
 create table if not exists public.kho_quy(
   id bigint generated always as identity primary key, loai text not null check (loai in ('muon_ck', 'muon_tra_ho', 'chi', 'tra_lhp', 'tra_kho', 'bu_tru')),
   ngay text not null, so_tien bigint not null check (so_tien > 0), noi_dung text not null default '', hinh_thuc text not null default 'chuyen_khoan' check (hinh_thuc in ('tien_mat', 'chuyen_khoan')),
-  branch_id bigint references public.branches(id), trang_thai text not null default 'xong' check (trang_thai in ('cho_nhan', 'xong')), nhan_ngay text, nhan_by bigint, nhan_at text,
+  branch_id bigint references public.branches(id), trang_thai text not null default 'xong' check (trang_thai in ('cho_nhan', 'xong')), nhan_ngay text, nhan_by bigint, nhan_at text, nhan_vai text,
   created_by bigint, created_at text not null default public.vn_now_text(), huy_at text, huy_by bigint, huy_ly_do text);
 create table if not exists public.kho_quy_tra(
   id bigint generated always as identity primary key, kho_id bigint not null references public.kho_quy(id), branch_id bigint not null references public.branches(id), month text not null,
@@ -586,10 +587,37 @@ begin
   perform public.app_log('kho_quy_tra', 'id=' || nid || ' ' || tot);
   return nid;
 end $$;
+-- kho nợ cơ sở cho mượn không bao giờ âm: mọi đường làm mất khoản mượn (két ca, khoản mượn) xét lại lúc kết thúc giao dịch, có khoá chung với trả / bù trừ nên gửi song song cũng chặn
+create index if not exists fin_move_cats_kho on public.fin_move_cats(report_id) where kho_so is not null;
+create or replace function public.app__kho_am_kiem() returns void language plpgsql security definer set search_path to 'public' as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('kho_quy'));
+  if public.app__kho_no_lhp() < 0 then
+    raise exception 'Kho đã trả % — huỷ lần trả / bù trừ trước rồi mới sửa / xoá khoản cho kho mượn này.', public.app__vnd((select coalesce(sum(k.so_tien), 0) from public.kho_quy k where k.loai in ('tra_lhp', 'bu_tru') and k.huy_at is null)::bigint); end if;
+end $$;
+create or replace function public.app__kho_am_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare o jsonb := case when TG_OP <> 'INSERT' then to_jsonb(OLD) end; n jsonb := case when TG_OP <> 'DELETE' then to_jsonb(NEW) end; rid bigint;
+begin
+  if TG_TABLE_NAME = 'kho_quy' then
+    if coalesce(n ->> 'loai', o ->> 'loai') in ('tra_lhp', 'bu_tru') and (TG_OP = 'DELETE' or n ->> 'huy_at' is not null) then return null; end if;   -- huỷ lần trả / bù trừ: không chặn
+    perform public.app__kho_am_kiem(); return null;
+  elsif TG_TABLE_NAME = 'fin_move_cats' then
+    if o ->> 'kho_so' is not null then perform public.app__kho_am_kiem(); end if; return null;
+  end if;
+  rid := coalesce(n ->> case when TG_TABLE_NAME = 'shift_reports' then 'id' else 'report_id' end, o ->> case when TG_TABLE_NAME = 'shift_reports' then 'id' else 'report_id' end)::bigint;
+  if exists (select 1 from public.fin_move_cats f where f.report_id = rid and f.kho_so is not null) then perform public.app__kho_am_kiem(); end if;
+  return null;
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['fin_move_cats', 'kho_quy', 'shift_report_recon', 'shift_report_moves', 'shift_reports'] loop
+    execute format('drop trigger if exists z_kho_am on public.%I', t);
+    execute format('create constraint trigger z_kho_am after insert or update or delete on public.%I deferrable initially deferred for each row execute function public.app__kho_am_trg()', t);
+  end loop;
+end $$;
 create or replace function public.app_kho_nhan(p_id bigint) returns void language plpgsql security definer set search_path to 'public' as $$
 declare a public.accounts; k public.kho_quy; t record; pid bigint;
 begin
-  a := public.app__kho_need(array['kt']);
+  a := public.app__kho_need(array['kt', 'chu']);   -- Chủ bấm thay được, ghi rõ ai bấm
   perform pg_advisory_xact_lock(hashtext('kho_quy'));
   select * into k from public.kho_quy where id = p_id for update;
   if k.id is null or k.loai <> 'tra_kho' then raise exception 'Không tìm thấy lần trả kho.'; end if;
@@ -600,9 +628,11 @@ begin
     select max(id) into pid from public.hh_month_payments where month = t.month and branch_id = t.branch_id and amount = t.amount and huy_at is null;
     update public.kho_quy_tra set payment_id = pid where id = t.id;
   end loop;
-  update public.kho_quy set trang_thai = 'xong', nhan_by = a.id, nhan_at = public.vn_now_text(), nhan_ngay = greatest(to_char(public.vn_now(), 'YYYY-MM-DD'), ngay) where id = k.id;
-  if k.created_by is not null then perform public.app__notify(k.created_by, 'Kế toán đã nhận ' || public.app__vnd(k.so_tien) || ' trả kho tổng', 'Quỹ kho đã cộng, tiền hàng các quán đã ghi trả.', '/quan-ly/quy-kho'); end if;
-  perform public.app_log('kho_quy_nhan', 'id=' || k.id || ' ' || k.so_tien);
+  update public.kho_quy set trang_thai = 'xong', nhan_by = a.id, nhan_vai = public.app__kho_role(), nhan_at = public.vn_now_text(), nhan_ngay = greatest(to_char(public.vn_now(), 'YYYY-MM-DD'), ngay) where id = k.id;
+  if public.app__kho_role() = 'chu' then
+    perform public.app__notify(o.id, 'Chủ đã bấm Đã nhận thay: ' || public.app__vnd(k.so_tien) || ' trả kho tổng', 'Quỹ kho đã cộng, tiền hàng các quán đã ghi trả.', '/quan-ly/quy-kho') from public.accounts o where o.system_role = 'ke_toan' and coalesce(o.locked, 0) = 0;
+  elsif k.created_by is not null then perform public.app__notify(k.created_by, 'Kế toán đã nhận ' || public.app__vnd(k.so_tien) || ' trả kho tổng', 'Quỹ kho đã cộng, tiền hàng các quán đã ghi trả.', '/quan-ly/quy-kho'); end if;
+  perform public.app_log('kho_quy_nhan', 'id=' || k.id || ' ' || k.so_tien || case when public.app__kho_role() = 'chu' then ' (Chủ bấm thay kế toán)' else '' end);
 end $$;
 create or replace function public.app__kho_bu_toi_da() returns bigint language sql stable security definer set search_path to 'public' as $$
   select greatest(least(public.app__kho_no_lhp(), coalesce((select sum(greatest(q.tong - q.da - q.cho, 0)) from public.app__kho_quan_no() q where q.branch_id = public.app__kho_lhp() and q.chot), 0)), 0)::bigint $$;
@@ -642,7 +672,7 @@ begin
   if rs is null then raise exception 'Ghi lý do huỷ.'; end if;
   if k.loai in ('muon_ck', 'muon_tra_ho', 'tra_lhp') and public.app__fin_locked(k.branch_id, k.ngay) then raise exception 'Tháng này của cơ sở cho mượn đã CHỐT — Chủ mở lại tháng trước.'; end if;
   if k.loai = 'tra_kho' and public.app__ext_month_locked(left(k.ngay, 7)) then raise exception 'Tháng % của Quỹ ngoài đã có cơ sở chốt — mở lại tháng trước.', left(k.ngay, 7); end if;
-  if k.loai in ('muon_ck', 'muon_tra_ho') and public.app__kho_no_lhp() < k.so_tien then raise exception 'Khoản mượn này đã được trả / bù trừ — huỷ lần trả / bù trừ đó trước.'; end if;
+  if k.loai in ('muon_ck', 'muon_tra_ho') and public.app__kho_no_lhp() < k.so_tien then raise exception 'Kho đã trả % — huỷ lần trả / bù trừ trước rồi mới huỷ khoản mượn này.', public.app__vnd((select coalesce(sum(z.so_tien), 0) from public.kho_quy z where z.loai in ('tra_lhp', 'bu_tru') and z.huy_at is null)::bigint); end if;
   if (k.loai = 'muon_ck' or (k.loai = 'tra_kho' and k.trang_thai = 'xong')) and public.app__kho_ton() < k.so_tien then raise exception 'Tiền này Quỹ kho đã dùng (chỉ còn %) — huỷ khoản chi / trả trước.', public.app__vnd(public.app__kho_ton()); end if;
   perform set_config('app.kho_quy', '1', true);
   for t in select * from public.kho_quy_tra where kho_id = k.id and payment_id is not null order by month loop
@@ -711,7 +741,7 @@ select pg_temp.va242('app_stc_ext', $a$from public.ext_entries e left join publi
   $a$from public.ext_entries e left join public.fin_categories c on c.id = e.category_id where e.entry_date between st and d1
     union all   -- tệp 242
     select k.ngay, 'chi', case when k.hinh_thuc = 'chuyen_khoan' then 'ck' else 'tm' end, 'lc', k.so_tien, 'Trả kho tổng' || case when k.noi_dung <> '' then ' · ' || k.noi_dung else '' end, 'Quỹ kho tổng', null, null, true, true,
-           case when k.trang_thai = 'xong' then 'Kế toán đã nhận' else 'Chờ kế toán nhận' end, null, false, null, null, 'kq:' || k.id, 'kho'
+           case when k.trang_thai = 'xong' then case when k.nhan_vai = 'chu' then 'Chủ đã nhận thay kế toán' else 'Kế toán đã nhận' end else 'Chờ kế toán nhận' end, null, false, null, null, 'kq:' || k.id, 'kho'
       from public.kho_quy k where k.loai = 'tra_kho' and k.huy_at is null and k.ngay between st and d1)$a$, $a$'kq:'$a$);
 create or replace function public.app_kho_quy(p_month text default null) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
 declare a public.accounts := public.app_account(); ro text := public.app__kho_role(); m text := coalesce(p_month, to_char(public.vn_now(), 'YYYY-MM')); j jsonb; lhp bigint := public.app__kho_lhp();
@@ -740,7 +770,7 @@ do $$ declare o record; begin
     'app__luong_ten_trg', 'app__khach_no_trg', 'app__no_goc', 'app__no_tl_need', 'app__ca_thieu', 'app__ca_thieu_ghi', 'app_cn_tl_xem', 'app_cn_tl', 'app_cn_tl_huy', 'app__fin_chan', 'app_fin_thieu_ghi', 'app__bank_out_ca', 'app__bank_out_guard', 'app__bank_out_xoa',
     'app_ca_bank_out_delete', 'app__bank_out_map', 'app__fund_ca', 'app__cn_fix_chan', 'app_cn_debt_fix', 'app__xac_nhan', 'app__trung_trg', 'app_fund_count_save', 'app__kho_ten', 'app__kho_lhp', 'app__kho_start', 'app__kho_role', 'app__kho_need',
     'app__kho_ca', 'app__kho_ca_keys', 'app__kho_ton', 'app__kho_no_lhp', 'app__kho_quan_no', 'app__kho_ngay', 'app_kho_dau', 'app_kho_ghi', 'app_kho_tra', 'app_kho_nhan', 'app__kho_bu_toi_da', 'app_kho_bu_tru', 'app_kho_huy', 'app__kho_pay_guard',
-    'app__kho_move_trg', 'app_kho_ca_muon', 'app__kho_nhom_trg', 'app_kho_quy', 'app__kho_rows') loop
+    'app__kho_move_trg', 'app_kho_ca_muon', 'app__kho_nhom_trg', 'app_kho_quy', 'app__kho_rows', 'app__kho_am_kiem', 'app__kho_am_trg') loop
     execute 'revoke execute on function ' || o.s || ' from public, anon, authenticated';
     if o.n not like 'app\_\_%' then execute 'grant execute on function ' || o.s || ' to authenticated'; end if;
   end loop;

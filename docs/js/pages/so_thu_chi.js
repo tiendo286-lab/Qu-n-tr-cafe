@@ -234,7 +234,7 @@ function bindPage(D, root = $('#stc-page')) {
   });
   root.addEventListener('change', async (ev) => {   // bước 155: chọn nhóm / người nợ ngay trên dòng
     const cx = ev.target.closest('[data-catx]'); const wx = ev.target.closest('[data-whox]');
-    if (cx) { const it = D.items.find((x) => x.id === cx.dataset.catx); if (!it) return; cx.disabled = true; try { await setCat(D, it, cx.value); } catch (e) { showSaved(e.message || e, true); cx.disabled = false; } }
+    if (cx) { const it = D.items.find((x) => x.id === cx.dataset.catx); if (!it) return; cx.disabled = true; try { await setCat(D, it, cx.value); } catch (e) { showSaved(e.message || e, true); cx.disabled = false; const cu = [...cx.options].find((o) => o.defaultSelected); cx.value = cu ? cu.value : ''; } }
     else if (wx) { const it = D.items.find((x) => x.id === wx.dataset.whox); if (it) setWho(D, it, wx.value, wx); }
   });
   if ((P.tab === 'thu' || P.tab === 'chi') && !FTV) finTypes().then(() => { const b = $('#stc-book'); if (b) b.innerHTML = str(bookCard(D, P.tab)); });
@@ -880,8 +880,8 @@ async function setCat(D, x, v) {
       D.kho_ca = [...new Set([...(D.kho_ca || []), String(x.id)])];
       after('Đã ghi: cho kho tổng mượn', { kind: 'cat', id: x.id, cat: null, no_cost: true }); return;
     }
-    if (D.kho_ca) D.kho_ca = D.kho_ca.filter((k) => k !== String(x.id));
     await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v && v !== 'x' ? Number(v) : null, p_excluded: v === 'x', p_checked: !!v, p_ly_do: ld });
+    if (D.kho_ca) D.kho_ca = D.kho_ca.filter((k) => k !== String(x.id));
     if (D.khong_tinh) { if (v === 'x' && ld) D.khong_tinh[x.id] = { ly_do: ld }; else if (v !== 'x') delete D.khong_tinh[x.id]; }
   } else {
     await rpc('app_stc_entry_save', { p_id: idNum(x.id), p: { entry_date: x.date, kind: 'chi', amount: Number(x.amount), note: x.title, pay_method: x.pm === 'ck' ? 'chuyen_khoan' : 'tien_mat', category_id: v ? Number(v) : null }, p_reason: 'Chọn nhóm' });

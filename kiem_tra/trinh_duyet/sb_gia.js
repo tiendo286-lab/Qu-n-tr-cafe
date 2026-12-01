@@ -149,7 +149,7 @@ async function rpc1(name0, args = {}) {
   if (window.__CHAM && window.__CHAM[name]) await new Promise((r) => setTimeout(r, window.__CHAM[name]));   // bài thử cho máy chủ giả trả lời chậm
   if (window.__RPC_HOOK) window.__RPC_HOOK(name, args);   // bài thử giả lỗi máy chủ ở một lệnh
   const t0 = performance.now(); await new Promise((ok) => setTimeout(ok, TRE)); window.__RPCT.push([name, t0, performance.now()]);
-  if (name === 'app_tc_check' && CA.__tc_check && CA.__tc_check(args)) return null;   // bước 155: khoản Sổ thu chi giả
+  if (name === 'app_tc_check' && !(window.__P5?.khoDa || []).length && CA.__tc_check && CA.__tc_check(args)) return null;   // bước 155: khoản Sổ thu chi giả
   if (name === 'app_view_as_people') { if (role !== 'chu') throw new Error('Chỉ Chủ dùng được Xem như người khác.'); return VA_PEOPLE; }
   if (name === 'app_view_as_start') { if (role !== 'chu') throw new Error('Chỉ Chủ dùng được Xem như người khác.'); const k = VA_KEY(args.p_account); if (!k) throw new Error('Không xem như tài khoản này.');
     localStorage.setItem('test_viewas', k); if (!new URLSearchParams(location.search).get('xnexp')) localStorage.setItem('test_viewas_until', String(Date.now() + 1800000)); return null; }
