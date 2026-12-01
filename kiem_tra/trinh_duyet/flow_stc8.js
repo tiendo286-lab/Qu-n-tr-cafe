@@ -21,13 +21,13 @@ export default async ({ sleep, out }) => {
     const lan = rows().find((r) => txt(r).includes('lan')); const minh = rows().find((r) => txt(r).includes('minh'));
     ok(!!lan && txt(lan).includes('em đếm nhầm tờ 20 nghìn') && !!lan.querySelector('[data-kaed]') && !!lan.querySelector('[data-kadel]'), '1. phiếu của Lan: giải trình + nút Sửa / Xoá');
     wide('1. danh sách trừ lương');
-    // 2. Sửa: số tiền 15.000, Đã nộp bù
+    // 2. Sửa: số tiền 15.000, Miễn (tệp 238: không còn lựa chọn Đã nộp bù)
     lan.querySelector('[data-kaed]').click(); await wait('dialog[open] [name=amount]', 40); await sleep(300);
-    setv('[name=amount]', '15.000'); setv('[name=st]', 'da_bu'); setv('[name=reason]', 'đã nộp lại'); await submit();
+    ok(!$('dialog[open] [name=st] option[value=da_bu]'), '2. hộp Sửa không còn Đã nộp bù'); setv('[name=amount]', '15.000'); setv('[name=st]', 'mien'); setv('[name=reason]', 'đã giải trình'); await submit();
     if (dlg()) { bad.push('2. sửa lỗi: ' + txt($('.stc-err', dlg()))); $('[data-x]', dlg())?.click(); }
     await go(BASE + '&loc=st:tl');
     const lan2 = rows().find((r) => txt(r).includes('lan'));
-    ok(!!lan2 && txt(lan2).includes('đã nộp bù') && txt(lan2).includes('15.000'), '2. sửa phiếu: Đã nộp bù · 15.000');
+    ok(!!lan2 && txt(lan2).includes('miễn') && txt(lan2).includes('15.000'), '2. sửa phiếu: Miễn · 15.000');
     // 3. Xoá phiếu của Minh
     rows().find((r) => txt(r).includes('minh'))?.querySelector('[data-kadel]')?.click(); await wait('dialog[open]', 40); await sleep(200);
     setv('[name=reason]', 'ghi nhầm'); await submit();
