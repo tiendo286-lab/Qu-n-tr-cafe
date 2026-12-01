@@ -1270,6 +1270,22 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
   - **Đã chạy thật 27/11 14:26 + lên web 2026.11.27.7.** Chạy thử trước đó 14:22 (tự hoàn tác), số chạy thật y hệt: tạo bù 127 phiếu ở 112 ca (35 phiếu chi quán chịu = 92.000; 92 phiếu thu khác = 222.700; 0 lỗi; chạy lại không thêm); **Sổ thu chi tổng thu / tổng chi / số dòng, số chênh lệch chờ, số ca đã đối soát của cả 5 cơ sở KHÔNG đổi**; chỉ kết quả tháng có thêm chi quán chịu và thu khác đúng bằng các số đó. Còn 24 dòng "lệch nhỏ" là của ca chưa Hoàn thành.
   - Bài thử: cục bộ `kiem_tra/lech_nho_190_cuc_bo.sql` (14 dòng); `jsc -m kiem_tra/chenh_lech_tinh.mjs` (25); `flow_cl` chu / ql 19 (điện thoại 20), nv 1.
 
+## Trừ lương và chênh lệch ca, phần 2 (anh Tiến chốt 01/12/2026 — máy chủ `238_tru_luong_phan_2.sql`, VÙNG KHOÁ 1 + 2; xem sổ tệp + `git log` để biết đã lên chưa)
+- **Ca đã xử lý chênh lệch** (trừ lương còn hiệu lực, quán chịu / thu khác ghi tay, ghép, đề nghị đang chờ duyệt): không lưu được thao tác nào làm **đổi số lệch** của ca đó, kể cả làm ở ca khác (số dư ngân hàng, tiền về chậm, phiếu chi CK, số cuối ca trước, file Fabi, số sửa, thu chi, luân chuyển, nợ, đếm tiền, cách thu két, ca chịu lệch giao ca). Báo "Ca Sáng 10/11 LHP đã trừ lương 100.000đ — quản lý Huỷ xử lý trước rồi sửa." Người không được xử lý chênh lệch (kế toán, nhân viên) chỉ thấy "đã xử lý chênh lệch". Không đổi số lệch thì vẫn lưu. Xét riêng từng loại tiền: ca đã xử lý tiền mặt thì số chuyển khoản vẫn nhập được. Phiếu lệch nhỏ web tự tạo không tính là đã xử lý, số đổi thì tính lại. Tải nhiều file Fabi: chỉ bỏ file của ca bị chặn.
+- Ngoại lệ: khai báo thêm / ngừng tài khoản ngân hàng không bị chặn (nếu chặn thì không bao giờ thêm được tài khoản).
+- **Hoàn thành** bị chặn khi đã xử lý NHIỀU HƠN số lệch. Khối đỏ có nút Huỷ từng phần ở trang đối soát ca và bảng Chênh lệch tiền, kể cả khi lệch đang bằng 0. Huỷ không cần ca đủ nguồn kế toán.
+- **Nhân viên không nộp bù:** bỏ lựa chọn "Đã nộp bù"; phiếu cũ giữ để xem, chỉ Huỷ được (thay luật cũ).
+- **Bảng công** có cột Trừ âm tiền: tổng phiếu trừ lương còn hiệu lực của tháng (theo ngày của ca), mọi cơ sở, gồm cả khoản chi đã "→ Trừ lương"; bấm xem từng ca; có trong bản Excel.
+- Tổng trừ mọi người không quá số thiếu trừ phần đã xử lý khác; người chịu phải làm ca đó (cả tạo, sửa, hàm cũ).
+- **Mở lại phiếu cho nhân viên sửa:** còn phần xử lý chênh lệch / phiếu trừ lương thì phải Huỷ trước (trước đây trừ lương tự huỷ).
+- **Lệch giao ca chưa chọn ca chịu** không được xử lý (phần ca tự thiếu vẫn được); chọn ca chịu thì cả hai ca phải chưa xử lý phần bị đổi.
+- **Duyệt ghép:** khoá hai ca, tính lại; không còn đủ hoặc tháng đã chốt thì không duyệt, bấm Từ chối để quản lý làm lại. Đề nghị trùng khi đang chờ bị chặn.
+- **Hộp trừ lương không tích sẵn ai;** cạnh tên có vai trò, cấp bậc, "người chốt ca"; tích ai thì chia đều cho người đó (làm tròn nghìn), sửa được. Áp cả phiếu quản lý tự chốt.
+- **Đã khoá lương** (tệp 237) thì phiếu trừ lương của tháng không tạo / sửa / huỷ được tới khi Chủ mở khoá; giải trình và các phần tiền khác vẫn làm được.
+- Giữ nguyên: lệch từ 5.000 trở xuống web tự quán chịu / thu khác, hạn 5 ngày, tích đã hỏi lý do, giải trình lúc nào cũng được.
+- Hoàn thành lại ca mới trừ lương một phần: giữ phần đã chia (trước đây bị xoá rồi báo chưa xử lý).
+- Cách làm: trigger `a0_gap238` chụp số lệch trước khi ghi, `z_gap238` tính lại lúc lưu xong. Thêm bảng nguồn tiền mới của ca thì phải gắn hai trigger này.
+
 ## Cài đặt trang Order ca (anh Tiến chốt mẫu 27/11/2026 — máy chủ `192_cai_dat_order_ca.sql` đã chạy thật 28/11, web 2026.11.28.1)
 
 - **28/11 anh Tiến sửa: gộp với Giờ order.** Phần cài đặt này nằm ở menu Cài đặt › Order ca (`#/quan-ly/gio-order`, trang Giờ order cũ), KHÔNG còn là thẻ ở trang Xếp lịch tuần › Order. Chủ thấy 4 phần + hình xem trước + bảng giờ riêng từng tuần; người khác có quyền cài giờ chỉ thấy giờ order như cũ (web 2026.11.28.2). Các dòng dưới nói "thẻ Cài đặt" thì hiểu là trang này.

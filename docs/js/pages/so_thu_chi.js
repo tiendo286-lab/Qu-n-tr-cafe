@@ -994,7 +994,7 @@ async function toKaDialog(D, x) {
   // người làm ca (đã làm) lấy từ phiếu ca; không lấy được thì như cũ: chọn nhân viên + số tiền
   const [list, R] = await Promise.all([emps(), rpc('app_ca_get', { p_id: x.ca_id }).catch(() => null)]);
   const ids = [...new Set((R?.staff || []).filter((st) => st.worked).map((st) => Number(st.employee_id)).filter(Boolean))];
-  const staff = ids.map((id) => ({ id, name: (list.find((e) => Number(e.id) === id) || {}).name || (R.staff.find((st) => Number(st.employee_id) === id) || {}).name || 'NV ' + id }));
+  const staff = ids.map((id) => ({ id, name: (list.find((e) => Number(e.id) === id) || {}).name || (R.staff.find((st) => Number(st.employee_id) === id) || {}).name || 'NV ' + id, role: (R.staff.find((st) => Number(st.employee_id) === id) || {}).role, rank: (list.find((e) => Number(e.id) === id) || {}).rank }));
   const others = staff.length ? list.filter((e) => !ids.includes(Number(e.id))) : list; const nRow = staff.length ? 1 : 3;
   const row = (i) => html`<div class="stc-tlp" style="display:flex;gap:6px;flex-wrap:wrap"><select class="input" name="emp_${i}" style="flex:1 1 160px;min-width:0"><option value="">— ${staff.length ? 'Người ngoài ca (nếu có)' : 'Chọn nhân viên'} —</option>${empOpts(others, null)}</select>
     <input class="input" name="amt_${i}" inputmode="numeric" data-money placeholder="Số tiền" value="${i || staff.length ? '' : fmt(amt)}" style="flex:0 1 120px;min-width:0"></div>`;
