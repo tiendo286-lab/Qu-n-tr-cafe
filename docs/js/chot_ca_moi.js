@@ -133,6 +133,7 @@ export async function renderNew(R0, P, SH) {
       goods: (R.goods || []).map((g) => ({ item: g.item, qty: g.qty })), goods_status: R.goods_status || null, goods_note: R.goods_note || null,
     };
   }
+  let veLai = () => {};   // mount() gán hàm vẽ lại
   async function save() {
     if (!tienMine || waiting) return;
     const hoGui = V.handover.filter((h) => !h.task_id), p = payload(); let hoBao = '';
@@ -145,7 +146,7 @@ export async function renderNew(R0, P, SH) {
     V.hoXoa = []; const ho = hoGui; (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
     (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; });
     try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category}) => ({kind, amount, note, category})), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
-    if (hoBao) { draw(); alert(hoBao); }
+    if (hoBao) { veLai(); alert(hoBao); }
   }
 
   // ------------------------------------------------------------ các bước
@@ -485,6 +486,7 @@ export async function renderNew(R0, P, SH) {
       const root = $('#cm-root'); bindKindSeg(root);
       root.addEventListener('click', (e) => { if (e.target.closest('#cm-fabi-sum')) { const d = $('#cm-fabi'); if (d) V.fabiOpen = !d.open; } });   // nhớ khi nhân viên tự bấm mở / gọn Phiếu Fabi
       const draw = (top, checked = false) => { V.checked = checked; const y = window.scrollY; root.innerHTML = str(shell()); bind(); if (top) window.scrollTo(0, 0); else window.scrollTo(0, y); };
+      veLai = () => draw();
       const soft = () => {
         V.checked = false;
         const mt = $('#cm-money-table'); if (mt) mt.innerHTML = str(commonMoney());
