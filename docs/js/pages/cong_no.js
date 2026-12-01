@@ -3,14 +3,14 @@
 //  * Mỗi người 1 dòng tổng còn nợ; từng khoản "Nợ ngày … → Trả ngày …" (chưa trả: N ngày, quá 7 ngày ⚠; đã trả hết hiện mờ trong tháng).
 //  * Ô tìm tên / SĐT, đếm khách nợ quá 7 ngày. Bấm vào người: còn nợ, thu gộp (trừ khoản cũ nhất trước), lịch sử đã trả, sửa tên / SĐT / nhóm.
 //  * Đối soát ca › Thu chi: khoản chi "Thành nợ" (doi_soat_tc.js) → vào đây.
-import { render as rerender } from '../app.js';
-import { rpc } from '../sb.js';
-import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from '../tien.js';
-import { $, $$, dialog, flash, html, str } from '../ui.js';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js';
-import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from '../ca_chung.js';
-import { khoaNut } from '../hoi_trung.js';
-import { khoaMinh } from '../khoa_minh.js';
+import { render as rerender } from '../app.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from '../tien.js?v=2026.12.02.4';
+import { $, $$, dialog, flash, html, str } from '../ui.js?v=2026.12.02.4';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.02.4';
+import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from '../ca_chung.js?v=2026.12.02.4';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.02.4';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.02.4';
 
 export const perm = 'doi_soat';
 const LS_BR = 'tcBranch';
@@ -23,6 +23,7 @@ const lsGet = () => { try { return Number(localStorage.getItem(LS_BR)) || null; 
 const lsSet = (v) => { try { localStorage.setItem(LS_BR, String(v)); } catch (_) { /* bỏ qua */ } };
 const days = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
 export const dispName = (r) => `${(r.kind === 'bill' || !r.kind) && !r.by_ql && /^\s*\d+\s*$/.test(r.name || '') ? 'Bàn ' : ''}${(r.name || '').trim()}`;
+const tamThoi = (e) => !/^(P0001|42501)$/.test(String(e?.code || ''));   // câu máy chủ tự từ chối thì có mã này
 const keyOf = (r) => (r.grp === 'khach' ? 'khach|khách' : `${r.grp}|${dispName(r).toLowerCase()}`);   // chặng 6.4: nợ khách gộp một dòng
 
 function people(rows, today) {
@@ -37,10 +38,12 @@ function people(rows, today) {
 export async function render(ctx) {
   const { params } = ctx;
   let cn = Number(params.cn) || lsGet();
-  let D = cn ? await rpc('app_cn_book', { p_branch: cn }).catch(() => null) : null;
+  // a10b.10: chỉ "không có quyền ở cơ sở này" mới coi là không có; mất mạng / máy chủ bận thì báo lỗi + Thử lại, không nhảy sang cơ sở khác
+  const so = (b) => rpc('app_cn_book', { p_branch: b }).catch((e) => { if (tamThoi(e)) throw e; return null; });
+  let D = cn ? await so(cn) : null;
   if (!D) {
-    const L = await rpc('app_tc_list', { p_branch: null, p_from: '2000-01-01', p_to: '2000-01-01' }).catch(() => ({ branches: [] }));
-    for (const b of L.branches || []) { D = await rpc('app_cn_book', { p_branch: b.id }).catch(() => null); if (D) { cn = b.id; break; } }
+    const L = await rpc('app_tc_list', { p_branch: null, p_from: '2000-01-01', p_to: '2000-01-01' }).catch((e) => { if (tamThoi(e)) throw e; return { branches: [] }; });
+    for (const b of L.branches || []) { D = await so(b.id); if (D) { cn = b.id; break; } }
     if (!D) return { title: 'Công nợ', html: html`<div class="page-head"><h1>Công nợ</h1></div><div class="alert warn">Chỉ Chủ, Quản lý tổng, Quản lý cơ sở dùng tab Công nợ.</div>` };
   }
   lsSet(cn);
@@ -161,7 +164,7 @@ export async function render(ctx) {
   }
   // tệp 242
   async function truLuong(r) {
-    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./so_thu_chi.js')]);
+    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./so_thu_chi.js?v=2026.12.02.4')]);
     const dl = dialog(html`<form class="stack cn-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${dispName(r) || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>

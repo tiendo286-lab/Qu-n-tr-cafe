@@ -1,10 +1,10 @@
 // Nội quy / Quy trình: thư viện nhiều bộ quy trình, trạng thái training & đánh giá của nhân viên
-import { render as rerender, can, isManager } from '../app.js';
-import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js';
-import { rating } from '../danh_gia.js';
-import { rpc, selAll } from '../sb.js';
-import { dmy, dt } from '../tien.js';
-import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js';
+import { render as rerender, can, isManager } from '../app.js?v=2026.12.02.4';
+import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js?v=2026.12.02.4';
+import { rating } from '../danh_gia.js?v=2026.12.02.4';
+import { rpc, selAll } from '../sb.js?v=2026.12.02.4';
+import { dmy, dt } from '../tien.js?v=2026.12.02.4';
+import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js?v=2026.12.02.4';
 import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.12.02.4';
 import { kySign, kyView } from '../ky_tay.js?v=2026.12.02.4';
 

@@ -26,13 +26,13 @@
 // 01/12 (anh Tiến: "A, sửa cả hai lỗi"): chú thích gập lại; nút phụ vào ⋯ ở góc mỗi quán; Duyệt cả buổi dính đáy, chỉ khi còn từ 2 ca; khung Sửa nhận lựa chọn đang dở dưới tên;
 //   lưu ở khung Sửa xong thì lựa chọn dở ở các ô khác được điền lại (trước đây mất). Không đổi gì ở lệnh lưu / duyệt.
 // Danh sách: app_cv_todo (chờ) + app_cv_done (đã duyệt, tệp 165); chi tiết từng ca: app_cv_get.
-import { render as rerender, state } from '../app.js';
-import { rpc } from '../sb.js';
-import { dmy, dt } from '../tien.js';
-import { $, $$, flash, go, html, raw, str } from '../ui.js';
-import { CV_CSS, REASONS, REASON_CU, cvKem } from '../nghi_thay.js';
-import { loadCa } from '../sua_nhan_su.js';
-import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
+import { render as rerender, state } from '../app.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { dmy, dt } from '../tien.js?v=2026.12.02.4';
+import { $, $$, flash, go, html, raw, str } from '../ui.js?v=2026.12.02.4';
+import { CV_CSS, REASONS, REASON_CU, cvKem } from '../nghi_thay.js?v=2026.12.02.4';
+import { loadCa } from '../sua_nhan_su.js?v=2026.12.02.4';
+import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.02.4';
 import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.02.4';
 import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.02.4';
 import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.02.4';
@@ -142,7 +142,7 @@ export async function render({ params, embed }) {
   const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
   const board = params.kieu !== 'ds' && tab !== 'xong';   // bảng theo ca (mặc định); ?kieu=ds = danh sách cũ
   const cn = params.cn && !board ? Number(params.cn) : null;
-  const todo = await rpc('app_cv_todo').catch(() => []);
+  const todo = await rpc('app_cv_todo');   // a10b.10: đọc lỗi thì báo lỗi, không giả như "Không có ca nào"
   let done = null, doneErr = '';
   try { done = await rpc('app_cv_done', { p_month: month }); } catch (e) { doneErr = e.message; }
   const lists = { cho: todo.filter((c) => c.state !== 'cho_duyet'), duyet: embed?.all ? todo : todo.filter((c) => c.state === 'cho_duyet'), xong: done || [] };

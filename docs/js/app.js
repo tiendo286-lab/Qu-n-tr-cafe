@@ -1,9 +1,10 @@
 // Lõi trang web: phiên đăng nhập, menu theo quyền, chuyển trang (dùng #/duong-dan vì GitHub Pages là trang tĩnh).
-import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js';
-import { rpc, sb, viError } from './sb.js';
-import { hetPhien } from './het_phien.js';
-import { napKhoaMinh } from './khoa_minh.js';
-import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js';
+import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.02.4';
+import { rpc, sb, viError } from './sb.js?v=2026.12.02.4';
+import { hetPhien } from './het_phien.js?v=2026.12.02.4';
+import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.02.4';
+import { napKhoaMinh } from './khoa_minh.js?v=2026.12.02.4';
+import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.02.4';
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
 // thay vì giữ bản cũ tối đa 10 phút theo bộ nhớ đệm của GitHub Pages.
@@ -127,6 +128,7 @@ export async function loadMe() {
   state.ban = null;
   const { data, error } = await sb.auth.getSession();
   if (!data?.session) { state.me = null; if (error && !hetPhien(error) && (!error.status || error.status >= 500 || error.status === 429)) state.ban = viError(error); return null; }
+  state.uid = data.session.user?.id || null;
   try {
     state.me = await rpc('app_me');
   } catch (e) {
@@ -175,7 +177,7 @@ function vaBar() {
       if (k === 'desk' || k === 'phone') { try { localStorage.setItem('vaMode', k); } catch (_) { /* bỏ qua */ } vaBar(); render(); }
       else if (k === 'swap') (await import(`./pages/xem_nhu.js?v=${ASSET_VERSION}`)).pickPerson();
       else if (k === 'exit') {
-        try { await rpc('app_view_as_stop'); } catch (e) { alert('Không thoát được (' + viError(e) + ') — đăng xuất để thoát chắc chắn, rồi đăng nhập lại.'); vaStamp(); await sb.auth.signOut({ scope: 'local' }); location.reload(); return; }
+        try { await rpc('app_view_as_stop'); } catch (e) { alert('Không thoát được (' + viError(e) + ') — đăng xuất để thoát chắc chắn, rồi đăng nhập lại.'); vaStamp(); state.tuDangXuat = true; await sb.auth.signOut({ scope: 'local' }); location.reload(); return; }
         vaStamp(); location.hash = '#/hom-nay'; location.reload();
       }
     });
@@ -188,7 +190,7 @@ function vaBar() {
 }
 
 export async function logout() {
-  state.tuDangXuat = true; try { await sb.auth.signOut({ scope: 'local' }); } finally { state.tuDangXuat = false; }   // tệp 239: chỉ máy này (Đăng xuất mọi nơi ở trang Tài khoản)
+  danhDauDangXuat(); state.tuDangXuat = true; try { await sb.auth.signOut({ scope: 'local' }); } finally { state.tuDangXuat = false; }   // tệp 239: chỉ máy này (Đăng xuất mọi nơi ở trang Tài khoản)
   state.me = null; napKhoaMinh(null); state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
   go('/dang-nhap');
 }
@@ -361,7 +363,7 @@ async function refreshBadges() {
     warnBusy = true;
     (async () => {
       const w = await focusWeek();
-      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js'); const { closure, ST_CHOT } = await import('./data.js'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
+      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.02.4'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.02.4'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
     })().catch(() => { /* bỏ qua */ }).finally(() => { warnBusy = false; });
   }
   await Promise.all(jobs.map((j) => j.catch(() => { /* bỏ qua */ })));
@@ -370,6 +372,7 @@ async function refreshBadges() {
 let cleanup = null;
 let renderSeq = 0;
 export async function render() {
+  if (dangCho()) return;   // a10.6: đang chờ đăng nhập lại, giữ nguyên trang bên dưới
   const seq = ++renderSeq;
   const { path, params } = parseHash();
   const me = state.me;
@@ -424,6 +427,7 @@ export async function render() {
   try {
     if (mod) {
       const m = await import(`./pages/${mod}.js?v=${ASSET_VERSION}`);
+      if (window.__BAN_MOI) throw new Error('Web vừa có bản mới. Tải lại trang để dùng tiếp.');   // trang vừa tải là mã bản khác: không chạy lẫn hai bản
       if (m.perm && ![].concat(m.perm).some((p) => can(p))) page = { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
       else page = await m.render({ params, me: state.me, can });
     } else {
@@ -431,7 +435,9 @@ export async function render() {
     }
   } catch (e) {
     console.error(e);
-    page = { title: 'Lỗi', html: html`<div class="alert error">${viError(e)}</div>` };
+    const cau = viError(e), taiLai = /tải lại trang/i.test(cau);   // a10b.10: đọc lỗi thì báo + cho thử lại
+    page = { title: 'Lỗi', html: html`<div class="alert error">${cau}</div><div style="margin-top:12px"><button type="button" class="btn secondary" id="trang-lai">${taiLai ? 'Tải lại trang' : 'Thử lại'}</button></div>`,
+      mount: () => document.getElementById('trang-lai')?.addEventListener('click', (ev) => { ev.target.disabled = true; if (taiLai) taiBanMoi(); else render(); }) };
   }
   if (seq !== renderSeq) return; // người dùng đã chuyển trang khác
   document.title = `${page.title || 'Quản trị cafe'} · Quản trị cafe`;
@@ -451,35 +457,43 @@ export async function render() {
 }
 
 
-window.addEventListener('hashchange', render);
-
-// Bản mới: so docs/version.json lúc mở trang với bản trên máy chủ (mỗi 10 phút, và khi quay lại thẻ) → báo "Có bản mới — Tải lại"
-let appVer = null;
+// a9.11 / a9b.14: so docs/version.json với số của MÃ ĐANG CHẠY (không phải số đọc lúc mở trang) — mở lúc mở web, mỗi 10 phút và khi quay lại thẻ.
+// Tải lại: lấy lại index.html thẳng từ máy chủ trước, không dùng bản trong bộ nhớ đệm 10 phút.
+async function taiBanMoi() {
+  try { await fetch(location.pathname + location.search, { cache: 'reload' }); } catch (_) { /* mất mạng: cứ tải lại */ }
+  location.reload();
+}
 async function checkVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
-    if (!appVer) { appVer = v; return; }
-    if (v && v !== appVer && !document.getElementById('ver-bar')) {
+    if (v && v !== ASSET_VERSION && !document.getElementById('ver-bar')) {
       const b = document.createElement('div'); b.id = 'ver-bar'; b.setAttribute('role', 'status');
       b.innerHTML = '<span>Web vừa có bản cập nhật mới.</span><button type="button" class="btn sm">Tải lại</button>';
-      b.querySelector('button').addEventListener('click', () => location.reload());
+      b.querySelector('button').addEventListener('click', taiBanMoi);
       document.body.appendChild(b);
     }
   } catch (_) { /* mất mạng: bỏ qua */ }
 }
-checkVersion();
-setInterval(() => { if (!document.hidden) checkVersion(); }, 600000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
-sb.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT' && state.me) {
-    if (!state.tuDangXuat && location.hash.startsWith('#/ca/phieu')) { try { sessionStorage.setItem('after_login', location.hash.slice(1)); } catch (_) { /* bỏ qua */ } }   // tệp 241: hết phiên giữa lúc chốt ca → đăng nhập xong quay lại đúng phiếu
-    state.me = null; go('/dang-nhap');
-  }
-});
 
-(async () => {
-  await loadMe();
-  render();
-})();
+function chay() {
+  window.addEventListener('hashchange', render);
+  checkVersion();
+  setInterval(() => { if (!document.hidden) checkVersion(); }, 600000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+  window.addEventListener('het-phien', () => { if (state.me && !state.tuDangXuat) moHop(render); });   // máy chủ trả 401 cho một lệnh
+  sb.auth.onAuthStateChange((event) => {
+    if (event !== 'SIGNED_OUT' || !state.me || dangCho()) return;
+    if (!state.tuDangXuat && !vuaDangXuat()) { setTimeout(() => { if (state.me) moHop(render); }, 0); return; }   // a10.6
+    state.me = null; go('/dang-nhap');
+  });
+  (async () => { await loadMe(); render(); })();
+}
+
+// Mỗi cửa sổ chỉ chạy MỘT bản. index.html cũ (còn trong bộ nhớ đệm) có thể gọi app.js?v=<số cũ> mà nhận mã mới → chuyển sang đúng địa chỉ của mã này.
+const soDiaChi = new URL(import.meta.url).searchParams.get('v');
+if (!window.__WEB) {
+  if (soDiaChi && soDiaChi !== ASSET_VERSION) import(`./app.js?v=${ASSET_VERSION}`);
+  else { window.__WEB = ASSET_VERSION; chay(); }
+} else if (window.__WEB !== ASSET_VERSION) window.__BAN_MOI = ASSET_VERSION;
 
 export { esc };

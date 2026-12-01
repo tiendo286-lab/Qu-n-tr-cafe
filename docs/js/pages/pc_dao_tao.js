@@ -7,10 +7,10 @@
 //  * Chờ kiểm tra: Xác nhận đạt · đổi mức rồi xác nhận · Giao giai đoạn 2 (mang từ thẻ Chờ kiểm tra cũ sang, 28/11).
 //  * Ô lọc: một người dạy phải dạy gì trong một ngày.
 //  * Ai có bảng (máy chủ quyết, can_board): Chủ, người phụ trách chính (mọi phiếu), HD chính (phiếu của mình).
-import { catalog } from '../data.js';
-import { rpc } from '../sb.js';
-import { $, dialog, flash, html, showSaved, str } from '../ui.js';
-import { openItemGuide } from './dt_cong_viec.js';
+import { catalog } from '../data.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { $, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.4';
+import { openItemGuide } from './dt_cong_viec.js?v=2026.12.02.4';
 import { allShifts, cards, dayNo, groupsOf, itemWhere, shiftState, shortfall, span, workOf } from './pc_dao_tao_tinh.js?v=2026.12.02.4';
 import { LEVEL, dm, wd } from './pc_dao_tao_toi.js?v=2026.12.02.4';
 

@@ -1,6 +1,6 @@
-import { rpc, sel, selAll } from '../sb.js';
-import { $, $$, ROLE_LABELS, hhmm, html, norm, showSaved } from '../ui.js';
-import { bindPwButtons, canTouch, pwButton } from './tai_khoan_chung.js';
+import { rpc, sel, selAll } from '../sb.js?v=2026.12.02.4';
+import { $, $$, ROLE_LABELS, hhmm, html, norm, showSaved } from '../ui.js?v=2026.12.02.4';
+import { bindPwButtons, canTouch, pwButton } from './tai_khoan_chung.js?v=2026.12.02.4';
 
 export const perm = 'phan_quyen';
 

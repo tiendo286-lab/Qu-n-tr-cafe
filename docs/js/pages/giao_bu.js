@@ -2,12 +2,12 @@
 // Kho giao thiếu thì giao bù ở chuyến sau, viết tay lên phiếu giấy — phiếu xuất trên web không có dòng đó.
 // Tab này: danh sách KHO CÒN NỢ của cơ sở (xếp theo phiếu gốc) → nhân viên chụp 1 nhóm hàng giao bù → tick món có trong ảnh, ghi số
 // (không quá số còn nợ, mỗi ảnh tối đa 4 món) → lưu. Lần nhận bù gắn vào PHIẾU GỐC; quản lý xác nhận ở trang phiếu gốc (Đối soát).
-import { render as rerender } from '../app.js';
-import { rpc, sb } from '../sb.js';
-import { dmy } from '../tien.js';
-import { $, $$, flash, html, showSaved, str } from '../ui.js';
-import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js';
-import { GH_CSS, branchesFor, numOf, q3, qs } from './giao_hang.js';
+import { render as rerender } from '../app.js?v=2026.12.02.4';
+import { rpc, sb } from '../sb.js?v=2026.12.02.4';
+import { dmy } from '../tien.js?v=2026.12.02.4';
+import { $, $$, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.4';
+import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.02.4';
+import { GH_CSS, branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.02.4';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const BU = '#/hang-hoa/giao-bu';

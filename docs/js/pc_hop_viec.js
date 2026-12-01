@@ -1,7 +1,7 @@
 // Bước 123 — hộp cài đặt 1 việc trong Bảng phân công, chia từng cơ sở: người làm, (người + hạn kiểm tra), chu kỳ, ngày làm, quá hạn cho phép, mức phạt.
 // Lần 1 dùng cho việc tự thêm (mode 'custom'); lần 2 dùng lại cho việc có sẵn.
-import { rpc } from './sb.js';
-import { $, $$, dialog, html, str } from './ui.js';
+import { rpc } from './sb.js?v=2026.12.02.4';
+import { $, $$, dialog, html, str } from './ui.js?v=2026.12.02.4';
 import { money, shortName, ROLE } from './cv_chung.js?v=2026.12.02.4';
 
 export const CYCLE = { ngay: 'Hằng ngày', tuan: 'Hằng tuần', thang: 'Hằng tháng' };

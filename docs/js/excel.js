@@ -1,8 +1,8 @@
 // Đọc / ghi Excel ngay trên trình duyệt (SheetJS). Chuyển từ excel_io.py của bản offline 1.7.6.
-import { RANKS, WEEKDAYS } from './data.js';
-import { loadScript } from './ui.js';
+import { RANKS, WEEKDAYS } from './data.js?v=2026.12.02.4';
+import { loadScript } from './ui.js?v=2026.12.02.4';
 
-const XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const XLSX_URL = 'lib/xlsx-0.18.5/xlsx.full.min.js';
 export async function xlsx() { await loadScript(XLSX_URL); return window.XLSX; }
 
 export const normText = (v) => String(v ?? '').trim().split(/\s+/).filter(Boolean).join(' ');

@@ -1,9 +1,9 @@
 // Cài đặt › Order ca: giờ mở / hết hạn order (lặp lại hằng tuần + giờ riêng từng tuần).
 // Chủ thấy thêm phần cài đặt trang Order ca (lời nhắn, nút chọn nhanh, luật khi gửi + hình xem trước) — order_cai_dat.js, gộp 28/11 theo anh Tiến.
-import { render as rerender } from '../app.js';
-import { DOW_LABELS, orderWindow, vnToday, weekLabel } from '../data.js';
-import { rpc, sb, sel, viError } from '../sb.js';
-import { $$, flash, html } from '../ui.js';
+import { render as rerender } from '../app.js?v=2026.12.02.4';
+import { DOW_LABELS, orderWindow, vnToday, weekLabel } from '../data.js?v=2026.12.02.4';
+import { rpc, sb, sel, viError } from '../sb.js?v=2026.12.02.4';
+import { $$, flash, html } from '../ui.js?v=2026.12.02.4';
 
 export const perm = 'cai_gio_order';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

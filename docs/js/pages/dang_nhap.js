@@ -1,6 +1,6 @@
-import { loadMe, state } from '../app.js';
-import { rpc, sb, viError } from '../sb.js';
-import { $, go, html } from '../ui.js';
+import { loadMe, state } from '../app.js?v=2026.12.02.4';
+import { rpc, sb, viError } from '../sb.js?v=2026.12.02.4';
+import { $, go, html } from '../ui.js?v=2026.12.02.4';
 
 const LOGIN_ERROR = 'Mã nhân viên hoặc mật khẩu không đúng. Nếu chưa có mật khẩu, hãy liên hệ quản lý.';
 

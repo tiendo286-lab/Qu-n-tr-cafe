@@ -1,10 +1,10 @@
 // Tab riêng "Duyệt theo buổi" (anh Tiến 30/11/2026; ba nút + chọn quán: tệp 229, anh duyệt 30/11): Cần duyệt · Tổng quan · Lịch sử đã duyệt.
 // Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên. Chỉ Chủ / Quản lý tổng. Địa chỉ: ?xem=can|tong|lichsu|tien&kieu=thang|ngay|nguoi|db&cs=<mã quán>&thang=YYYY-MM&ngay=YYYY-MM-DD&nv=<mã người>; ?ca=YYYY-MM-DD|Ca mở thẳng một buổi.
-import { state } from '../app.js';
-import { rpc } from '../sb.js';
-import { $, go, html, raw, str } from '../ui.js';
-import { dmy } from '../tien.js';
-import { DB_CSS } from '../dinh_bien_tinh.js';
+import { render as rerender, state } from '../app.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { $, go, html, raw, str } from '../ui.js?v=2026.12.02.4';
+import { dmy } from '../tien.js?v=2026.12.02.4';
+import { DB_CSS } from '../dinh_bien_tinh.js?v=2026.12.02.4';
 import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.02.4';
 import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.02.4';
 import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.02.4';
@@ -29,7 +29,7 @@ export async function render({ params } = {}) {
     thang: /^\d{4}-\d{2}$/.test(p.thang || '') ? p.thang : ngayOk ? p.ngay.slice(0, 7) : nay.slice(0, 7), ngay: ngayOk ? p.ngay : nay, nay };
   const url = (x) => { const q = { xem: V.xem, kieu: V.xem === 'tong' ? V.kieu : '', cs: V.cs || '', thang: V.thang === nay.slice(0, 7) ? '' : V.thang, ngay: V.kieu === 'ngay' && V.xem === 'tong' ? V.ngay : '', ...x };
     return '/quan-ly/duyet-buoi?' + Object.entries(q).filter(([k, v]) => v !== '' && v != null && !(k === 'xem' && v === 'can') && !(k === 'kieu' && v === 'thang')).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
-  let todo; [todo, V._thang] = await Promise.all([rpc('app_cv_todo').catch(() => []), rpc('app_cv_thang', { p_month: V.thang }).catch(() => null)]);
+  let todo; [todo, V._thang] = await Promise.all([rpc('app_cv_todo'), rpc('app_cv_thang', { p_month: V.thang }).catch((e) => { if (V.xem === 'tong') throw e; return null; })]);
   const quan = [...new Map((V._thang || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
   for (const t of todo) if (!quan.some((q) => q.id === t.branch_id)) quan.push({ id: t.branch_id, name: t.branch });
   if (V.cs && !quan.some((q) => q.id === V.cs)) V.cs = null;
@@ -47,7 +47,7 @@ export async function render({ params } = {}) {
       const host = $('#db-x2', root), bar = $('#db-bar', root);
       // số trên nút Trả tiền mặt: người chưa có phiếu + phiếu lương chưa có người của tháng đang xem. Đọc sau, không làm chậm trang; máy chủ chưa có hàm thì để trống.
       const ghiTien = (T) => { if (!T) return; const H = haiDanhSach(T.nguoi, T.phieu, V.cs); V.nTien = H.nguoi.length + H.phieu.length || ''; const n = $('#db-tien-n', bar); if (n) n.textContent = V.nTien; };
-      const demTien = () => rpc('app_tm_thang', { p_month: V.thang }).then(ghiTien).catch(() => {});
+      const demTien = () => rpc('app_tm_thang', { p_month: V.thang }).then(ghiTien).catch(() => { const n = $('#db-tien-n', bar); if (n) n.textContent = '?'; });
       const demLai = async () => { const t = await rpc('app_cv_todo').catch(() => null); if (t) { todo = t; bar.innerHTML = str(thanh()); } };
       bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
         if (d.xem) go(url({ xem: d.xem, ca: '', nv: '' })); else if ('cs' in d) go(url({ cs: d.cs, nv: V.nv || '' })); else if (d.kieu) go(url({ kieu: d.kieu, ngay: d.kieu === 'ngay' ? V.ngay : '' })); });
@@ -56,11 +56,13 @@ export async function render({ params } = {}) {
       // tệp 231 — Buổi cần xem lại: buổi có dây chuyền ba người (người nghỉ, người quán khác về thay, người làm ngoài lịch ở quán kia). Chỉ liệt kê + mở buổi, không tự đổi.
       // Tháng đang xem; từ ngày 1 đến ngày 5 xem thêm tháng trước (tháng trước còn sửa được tới ngày 5).
       const dlBox = $('#db-dl', root), thangTruoc = (m) => { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
-      const veDl = async () => { if (V.xem !== 'can' || !dlBox) return; const ms = V.thang === nay.slice(0, 7) && Number(nay.slice(8)) <= 5 ? [thangTruoc(V.thang), V.thang] : [V.thang];
-        const L = (await Promise.all(ms.map((m) => rpc('app_cv_goi_y_doi_lich', { p_month: m }).catch(() => [])))).flat().filter((g) => g && (!V.cs || [g.branch_a, g.branch_c].includes((quan.find((q) => q.id === V.cs) || {}).name)));
+      let hongDl = false;
+      const veDl = async () => { hongDl = false; if (V.xem !== 'can' || !dlBox) return; const ms = V.thang === nay.slice(0, 7) && Number(nay.slice(8)) <= 5 ? [thangTruoc(V.thang), V.thang] : [V.thang];
+        const L = (await Promise.all(ms.map((m) => rpc('app_cv_goi_y_doi_lich', { p_month: m }).catch(() => { hongDl = true; return []; })))).flat().filter((g) => g && (!V.cs || [g.branch_a, g.branch_c].includes((quan.find((q) => q.id === V.cs) || {}).name)));
         const B = new Map(); for (const g of L) { const k = `${g.date}|${g.shift}`, x = B.get(k) || { k, date: g.date, shift: g.shift, quan: new Set(), duyet: false }; x.quan.add(`${g.branch_a} ⇄ ${g.branch_c}`); x.duyet = x.duyet || !!g.da_duyet; B.set(k, x); }
         const ds = [...B.values()], nhom = (t, a) => (a.length ? html`<div><b>${t} (${a.length})</b></div><ul>${a.map((x) => html`<li><span>${dmy(x.date)} · Ca ${x.shift} · ${[...x.quan].join(', ')}</span><button type="button" class="btn sm secondary" data-dlmo="${x.k}">Mở</button></li>`)}</ul>` : '');
-        dlBox.innerHTML = ds.length ? str(html`<div class="card"><h3>Buổi cần xem lại: đổi lịch nhờ người thay</h3><div class="st-meta">Buổi có người nghỉ, người quán khác về làm thay và người làm ngoài lịch ở quán kia. Web chỉ liệt kê, không tự đổi; bấm Mở rồi bấm gợi ý 💡 ở cột của người nghỉ.</div>${nhom('Đã duyệt, cần xem lại', ds.filter((x) => x.duyet))}${nhom('Chưa duyệt', ds.filter((x) => !x.duyet))}</div>`) : ''; };
+        dlBox.innerHTML = ds.length ? str(html`<div class="card"><h3>Buổi cần xem lại: đổi lịch nhờ người thay</h3><div class="st-meta">Buổi có người nghỉ, người quán khác về làm thay và người làm ngoài lịch ở quán kia. Web chỉ liệt kê, không tự đổi; bấm Mở rồi bấm gợi ý 💡 ở cột của người nghỉ.</div>${nhom('Đã duyệt, cần xem lại', ds.filter((x) => x.duyet))}${nhom('Chưa duyệt', ds.filter((x) => !x.duyet))}</div>`) : '';
+        if (hongDl) { dlBox.insertAdjacentHTML('beforeend', '<div class="alert off" id="db-dl-hong">Chưa đọc được phần Buổi cần xem lại. <button type="button" class="btn sm secondary">Thử lại</button></div>'); $('#db-dl-hong button', dlBox).onclick = () => veDl(); } };
       dlBox?.addEventListener('click', (e) => { const b = e.target.closest('[data-dlmo]'); if (b) mo.ca(b.dataset.dlmo); });
       const doiXong = async () => { await demLai(); await veDl(); };
       const bang = { cs: V.cs, quan, thang: { [V.thang]: V._thang }, onMo: mo.ca, onEdit: doiXong, onChange: doiXong, onTien: demTien };
@@ -69,7 +71,7 @@ export async function render({ params } = {}) {
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
         else if (V.xem === 'tien') await veTienMat(host, V, { mo, dem: ghiTien });
         else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });
-      } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e}. Tải lại trang rồi thử lại.</div>`); }
+      } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e} <button type="button" class="btn sm secondary" id="db-lai">Thử lại</button></div>`); $('#db-lai', host).onclick = () => rerender(); }
       if (V.xem !== 'tien') demTien();
     },
   };

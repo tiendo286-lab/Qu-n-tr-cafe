@@ -1,8 +1,8 @@
 // Tab Duyệt theo buổi › LỊCH SỬ ĐÃ DUYỆT (tệp 229, app_cv_lich_su): mỗi quán một cột, mới nhất trên cùng: ai duyệt, lúc nào, kết quả, lần sửa lại thì trước → sau.
 // Lần duyệt trước khi có sổ (kind = cu): chỉ người + giờ.
-import { rpc } from '../sb.js';
-import { dt } from '../tien.js';
-import { html, str } from '../ui.js';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { dt } from '../tien.js?v=2026.12.02.4';
+import { html, str } from '../ui.js?v=2026.12.02.4';
 import { thu } from './duyet_buoi_tong.js?v=2026.12.02.4';
 
 const LY = { tu_tim: 'Tự tìm người thay', nho_ql: 'Nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'Bỏ ca', doi_ca: 'Đổi ca (cũ)', thieu_lich: 'làm hộ do quản lý yêu cầu' };
@@ -31,7 +31,7 @@ export function soSanh(a, b, ten) {
 }
 
 export async function veLichSu(host, V, mo) {
-  const [D, done] = await Promise.all([rpc('app_cv_lich_su', { p_month: V.thang }), rpc('app_cv_done', { p_month: V.thang }).catch(() => [])]), ten = D.ten || {};
+  const [D, done] = await Promise.all([rpc('app_cv_lich_su', { p_month: V.thang }), rpc('app_cv_done', { p_month: V.thang })]), ten = D.ten || {};
   // khiếu nại chưa xem (trước ở thẻ Đã duyệt của tab cũ): đọc ở đây, trả lời ở Bảng công
   const kn = (await Promise.all((done || []).filter((x) => x.complaint && (!V.cs || x.branch_id === V.cs)).map(async (x) => { const C = await rpc('app_cv_get', { p_id: x.id }).catch(() => null); return (C?.rows || []).filter((r) => !r.resolved_at).flatMap((r) => [[r.complaint_absent, r.absent], [r.complaint_helper, r.helper]].filter(([t]) => t).map(([t, ai]) => ({ ...x, t, ai }))); }))).flat(); const F = { by: '', nv: '', sua: false, n: 30 };
   const all = D.rows.filter((x) => !V.cs || x.branch_id === V.cs).map((x) => ({ ...x, doi: x.before && x.after ? soSanh(x.before, x.after, ten) : [] }));

@@ -3,10 +3,10 @@
 //  * Bấm duyệt = gọi đúng hàm duyệt SẴN CÓ của từng loại — trang này không đặt luật mới, không tính tiền.
 //  * Nghỉ & làm thay: nhúng nguyên bảng của tab Duyệt theo buổi (mountX2Board trong duyet_buoi_bang.js — 30/11 anh Tiến bỏ tab cũ), không viết lại.
 //  * Thiết kế: tai_lieu/superpowers/specs/2026-11-29-cho-chu-duyet-design.md
-import { state } from '../app.js';
-import { rpc } from '../sb.js';
-import { fmt } from '../tien.js';
-import { $, $$, dialog, html, raw, str } from '../ui.js';
+import { state } from '../app.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { fmt } from '../tien.js?v=2026.12.02.4';
+import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.02.4';
 import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.02.4';
 import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.02.4';
 
@@ -99,7 +99,7 @@ export async function render() {
       const fill = () => openAll.forEach((gid) => { const g = groups().find((x) => x.id === gid), box = $(`.cd-grp[data-grp="${gid}"] .cd-rows`, page); if (!g || !box) return;
         let i = box.children.length; const step = () => { if (!box.isConnected || i >= g.items.length) return;
           box.insertAdjacentHTML('beforeend', str(html`${g.items.slice(i, i + CHUNK).map((it) => rowHtml(g, it))}`)); i += CHUNK; setTimeout(step, 0); }; setTimeout(step, 0); });
-      const reload = async () => { try { D = await rpc('app_duyet_cho'); } catch (_) { /* giữ số cũ */ } redraw(); };
+      const reload = async () => { try { D = await rpc('app_duyet_cho'); } catch (e) { redraw(); msg(`Chưa đọc lại được danh sách (${e?.message || e}) — số đang hiện là số cũ.`, true); return false; } redraw(); return true; };
       // Hỏi một ô (lý do / số tiền). Trả về chuỗi đã nhập, hoặc null nếu đóng.
       const ask = (head, label, { type = 'text', value = '', need = true } = {}) => new Promise((res) => {
         const d = dialog(html`<form class="stack" method="dialog" style="gap:12px;min-width:min(86vw,360px)"><h3 style="margin:0">${head}</h3>
@@ -168,7 +168,7 @@ export async function render() {
       const host = $('#cd-x2', page);
       const taiBang = async () => {
         try { await mountX2Board(host, { tab: 'duyet', all: true, onChange: (left) => { const cur = nghi()?.count || 0; D = afterAction(D, 'nghi', [], cur - left); redraw(); } }); }   // số đi đúng theo bảng, cả khi tăng
-        catch (e) { host.innerHTML = str(html`<div class="alert error off">Không tải được bảng theo ca: ${e?.message || e}. <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); }
+        catch (e) { host.innerHTML = str(html`<div class="alert error off">Không tải được bảng theo ca: ${e?.message || e} <button type="button" class="btn sm secondary" id="cd-lai">Thử lại</button> <a href="#/quan-ly/duyet-buoi">Mở Duyệt theo buổi</a></div>`); $('#cd-lai', host).onclick = () => { host.innerHTML = '<div class="st-meta">Đang tải bảng theo ca…</div>'; taiBang(); }; }
         if (toi && page.isConnected) cuonToi(toi);
       };
       if (host) taiBang();   // không bắt trang chờ bảng: chờ thì app.js kéo về đầu trang sau khi bảng tải xong, mất chỗ đang xem
