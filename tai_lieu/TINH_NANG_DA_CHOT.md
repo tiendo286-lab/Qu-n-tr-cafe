@@ -1270,6 +1270,17 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
   - **Đã chạy thật 27/11 14:26 + lên web 2026.11.27.7.** Chạy thử trước đó 14:22 (tự hoàn tác), số chạy thật y hệt: tạo bù 127 phiếu ở 112 ca (35 phiếu chi quán chịu = 92.000; 92 phiếu thu khác = 222.700; 0 lỗi; chạy lại không thêm); **Sổ thu chi tổng thu / tổng chi / số dòng, số chênh lệch chờ, số ca đã đối soát của cả 5 cơ sở KHÔNG đổi**; chỉ kết quả tháng có thêm chi quán chịu và thu khác đúng bằng các số đó. Còn 24 dòng "lệch nhỏ" là của ca chưa Hoàn thành.
   - Bài thử: cục bộ `kiem_tra/lech_nho_190_cuc_bo.sql` (14 dòng); `jsc -m kiem_tra/chenh_lech_tinh.mjs` (25); `flow_cl` chu / ql 19 (điện thoại 20), nv 1.
 
+## Xếp lịch · công việc · đánh giá — sửa sau rà soát (anh Tiến chốt 01/12/2026; máy chủ `244_lich_viec_danh_gia.sql`, CHƯA chạy thật / chưa lên web lúc ghi dòng này)
+- **Cấp 1 giỏi hơn Cấp 2.** Thứ tự Thử việc < Cấp 2 < Cấp 1 < Quản lý. Người cấp cao = Cấp 1 + Quản lý, một danh sách dùng chung (`SENIOR`, `RANKS` ở `data.js`) cho Cảnh báo, dấu "!" Lịch cơ sở, hộp Chốt tuần, Chốt & báo cáo, Lịch tổng, Excel, thứ tự sắp người. Thay luật "Cấp 2 trở lên" trong DAC_TA. Phần Đào tạo không đổi.
+- **Người Ngừng làm còn ca đã xếp:** web KHÔNG tự xoá ca. Ca từ ngày ngừng trở đi tính là THIẾU người ở định biên / cảnh báo / báo cáo, có nhóm cảnh báo riêng, hộp Chốt tuần liệt kê; hiện đỏ ở Lịch cơ sở (bấm để gỡ / thay) và khung đỏ ở Lịch tổng (Gỡ / Thay người). Mở phiếu chốt ca không tự đưa vào. Ca trước ngày ngừng, ca và giờ công đã ghi không đụng.
+- **Tuần đã công bố** (đã chốt ít nhất một lần): "Xếp theo order & lịch cố định" bị chặn và ẩn nút, như Xóa lịch tuần. **Order không nhận** khi tuần đã bắt đầu xếp, kể cả khi sửa giờ order mở lại.
+- **Kho ảnh phieu-ca:** `pc<id>/` (ảnh Báo xong) chỉ người được giao bước đang mở của việc đó và Chủ tải lên; `dg/<nv>/` chỉ người có quyền đánh giá. Xem `dg/`: Chủ, Quản lý tổng, người có quyền đánh giá, chính người đó; xem `pc/`, `cv/`: người liên quan và quản lý. Ảnh phiếu ca giữ luật cũ. Bắt buộc ảnh thì máy chủ kiểm ảnh có thật trong kho.
+- **Bàn giao ca** chỉ thành việc khi phiếu đã gửi, hạn phân loại tính từ lúc gửi. Dòng đã thành việc mà sửa / xoá ở phiếu: máy chủ giữ nguyên, màn hình báo rõ.
+- **Người Ngừng làm / bị khoá:** không tự giao việc, không chọn được khi giao, không thông báo công việc, không ghi phạt mới. Bước đang mở của họ thành "chưa có người nhận" ở lượt dò kế tiếp (tối đa 5 phút), báo Chủ, Quản lý tổng và quản lý đối soát cơ sở một lần. Đi làm lại không bị phạt các hạn đã qua lúc nghỉ; bước đã gỡ không tự quay lại (quản lý giao lại).
+- **Giao việc:** tự mình kiểm tra vẫn hiện ở Việc tôi đã giao. Đang xin gia hạn thì không ghi phạt; được duyệt thì dòng phạt còn chờ tự bỏ (dòng Chủ đã phạt giữ). Giao lại việc đã quá hạn phải chọn hạn mới; chuyển hàng loạt ở Bảng phân công thì việc quá hạn giữ người cũ.
+- **Phạt nội quy / cam kết:** trống ngày vào làm thì tính từ ngày tạo hồ sơ; đi làm lại / mở khoá tính lại từ ngày đó; mỗi người một dòng cho tới khi đọc đủ.
+- Mức phạt ở Bảng phân công là ô tiền (50.000 = năm mươi nghìn). Chủ Xem như người khác: Việc của tôi, Quá hạn & phạt, chi tiết Hỗ trợ mở được.
+
 ## Cài đặt trang Order ca (anh Tiến chốt mẫu 27/11/2026 — máy chủ `192_cai_dat_order_ca.sql` đã chạy thật 28/11, web 2026.11.28.1)
 
 - **28/11 anh Tiến sửa: gộp với Giờ order.** Phần cài đặt này nằm ở menu Cài đặt › Order ca (`#/quan-ly/gio-order`, trang Giờ order cũ), KHÔNG còn là thẻ ở trang Xếp lịch tuần › Order. Chủ thấy 4 phần + hình xem trước + bảng giờ riêng từng tuần; người khác có quyền cài giờ chỉ thấy giờ order như cũ (web 2026.11.28.2). Các dòng dưới nói "thẻ Cài đặt" thì hiểu là trang này.
@@ -1308,4 +1319,3 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - **Phạt nhiều khoản:** tích nhiều khoản → "Phạt các khoản đã tích" hỏi MỘT số tiền áp cho mọi khoản (gợi ý 50.000đ); "Bỏ qua các khoản đã tích" hỏi một lý do. Khoản nào máy chủ từ chối thì ở lại danh sách, trang báo "Đã phạt X, lỗi Y".
 - **Chỉ có nút Xem** (phải chọn thêm thông tin ở trang gốc): Tiền chờ về quá 3 ngày, Khiếu nại.
 - **Em tự quyết, chưa xác nhận lại với anh:** Từ chối Quán chịu / ghép ca chỉ hỏi "có chắc không", KHÔNG ghi lý do (hàm duyệt sẵn có không nhận lý do, và việc này cấm sửa hàm duyệt); bấm "Đã nhận" tiền rút có hỏi lại vì phiếu sẽ khoá; chưa có lọc theo cơ sở.
-
