@@ -642,7 +642,7 @@ export async function render({ params, embed }) {
         const id = Number(b.dataset.redo), bid = Number(b.closest('.x2p-col').dataset.col), [date, shift] = gcur.split('|'), key = gcur;
         let C; try { C = await rpc('app_cv_get', { p_id: id }); } catch (er) { b.disabled = false; flashNow(er.message || String(er), 'error'); return; }
         if (gcur !== key) return;
-        if (!C.open) { b.disabled = false; flashNow('Tháng này đã khoá nghỉ & làm thay — chỉ xem.', 'error'); return; }
+        if (!C.open) { b.disabled = false; flashNow('Tháng này đã khoá lương, chỉ xem. Chủ mở khoá ở Bảng công.', 'error'); return; }
         if (C.state !== 'da_duyet') { b.disabled = false; flashNow(C.state === 'khong_can' ? 'Ca này không có ai nghỉ hay làm thay.' : 'Ca này vừa đổi trạng thái — tải lại trang.', 'warn'); return; }
         redo.set(id, { id, branch_id: bid, branch: bname(bid), date, shift, C, done: true }); await redrawCol(bid); });
       $('#x2p-m', root)?.addEventListener('change', (e) => nav({ thang: e.target.value }));

@@ -1005,10 +1005,10 @@ AS $function$
 begin
   perform public.app__need(null);
   if not (public.app_can('xem_tat_ca') or public.app_can('bao_cao')) then raise exception 'Bạn không có quyền thực hiện thao tác này.'; end if;
-  return coalesce((with tn as materialized (select * from public.app__cv_tinh(p_from, p_to)), gn as materialized (select * from public.app__gio_ngay(p_from, p_to)) select jsonb_agg(jsonb_build_object('report_id', r.id, 'date', r.work_date, 'shift', r.shift, 'branch_id', r.branch_id,
+  return coalesce((with tn as materialized (select * from public.app__cv_tinh(p_from, p_to)) select jsonb_agg(jsonb_build_object('report_id', r.id, 'date', r.work_date, 'shift', r.shift, 'branch_id', r.branch_id,
             'employee_id', (s ->> 'employee_id')::bigint, 'code', e.code, 'name', e.name, 'pay_cash', e.pay_cash,
             'source', s ->> 'source', 'worked', coalesce((s ->> 'worked')::boolean, true), 'time_in', s ->> 'time_in', 'time_out', s ->> 'time_out',
-            'hours', public.app__hours(s ->> 'time_in', s ->> 'time_out'), 'gio', coalesce(gn.gio_tinh, public.app__hours(s ->> 'time_in', s ->> 'time_out')),   -- tệp 237: gio = giờ đã chia của FULL TIME hai phiếu
+            'hours', public.app__hours(s ->> 'time_in', s ->> 'time_out'),
             'official', exists (select 1 from public.shift_report_checks k where k.report_id = r.id and k.item = 'nhan_su'),
             'reason', (select public.app__cv_label(c.reason) from public.shift_covers c join tn on tn.id = c.id where c.report_id = r.id and ((c.absent_id = e.id and tn.nghi) or (c.helper_id = e.id and tn.thay)) limit 1),
             'x2', (select c.x2 from public.shift_covers c join tn on tn.id = c.id and tn.thay join public.shift_cover_reviews v on v.report_id = c.report_id and v.ok_at is not null
@@ -1016,7 +1016,7 @@ begin
            order by r.work_date, r.shift, e.code)
       from public.shift_reports r
       cross join lateral jsonb_array_elements(coalesce(public.app__ca_eff(r.id) -> 'staff', '[]'::jsonb)) s
-      join public.employees e on e.id = (s ->> 'employee_id')::bigint left join gn on gn.report_id = r.id and gn.employee_id = e.id
+      join public.employees e on e.id = (s ->> 'employee_id')::bigint
      where r.status = 'hoan_thanh' and r.work_date between p_from and p_to and (p_branch is null or r.branch_id = p_branch)), '[]');
 end $function$;
 

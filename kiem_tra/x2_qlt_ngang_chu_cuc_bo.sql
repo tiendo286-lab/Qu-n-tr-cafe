@@ -50,7 +50,8 @@ begin
   -- (e) tháng đã khoá vẫn chỉ Chủ
   if not public.app__cv_open('2026-01-10') then ok := ok || '(e) qlt không mở được tháng đã khoá'::text; else bad := bad || '(e) qlt mở được tháng đã khoá'::text; end if;
   perform set_config('request.jwt.claim.sub', chu.auth_user_id::text, true);
-  if (public.app_cv_get(rid) ->> 'is_owner')::boolean and public.app__cv_open('2026-01-10') then ok := ok || '(c3) chu vẫn đủ quyền'::text; else bad := bad || '(c3) chu mất quyền'::text; end if;
+  -- anh Tiến chốt 01/12/2026 (tệp 237, câu 4): tháng quá hạn khoá với cả Chủ, Chủ phải bấm Mở khoá lương
+  if (public.app_cv_get(rid) ->> 'is_owner')::boolean and not public.app__cv_open('2026-01-10') then ok := ok || '(c3) chu vẫn đủ quyền'::text; else bad := bad || '(c3) chu mất quyền'::text; end if;
 
   -- quyền gọi hàm phụ
   if not has_function_privilege('anon', 'public.app__cv_approve_can()', 'execute') and not has_function_privilege('authenticated', 'public.app__cv_approve_can()', 'execute')

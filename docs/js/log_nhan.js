@@ -17,6 +17,7 @@ export const ACTION = {
   nhan_phan_ca: 'Nhận phần chốt ca', nhan_lai_phan_ca: 'Nhận lại phần chốt ca', xong_phan_ca: 'Xong phần chốt ca', sua_lai_phan_ca: 'Sửa lại phần chốt ca',
   phan_loai_nghi_lam_thay: 'Phân loại nghỉ / làm thay', duyet_nghi_lam_thay: 'Duyệt nghỉ / làm thay', doi_ca_khoi_duyet: 'Đổi ca, khỏi duyệt', bo_dong_nghi_chuyen_quan: 'Bỏ dòng nghỉ (đã chuyển quán)',
   doi_lich_nho_thay: 'Đổi lịch, nhờ người làm thay', doi_co_so_giu_trang_thai: 'Đổi cơ sở, giữ nguyên nghỉ / đi làm', doi_soat_sua_thang: 'Sửa thẳng ca đã đối soát',
+  luong_mo_khoa: 'Mở khoá lương', luong_khoa_lai: 'Khoá lại lương', doi_co_so_di_lam: 'Đổi cơ sở, vẫn đi làm',
   ghep_phieu_chi: 'Ghép phiếu chi trả lương', bo_ghep_phieu_chi: 'Bỏ ghép phiếu chi trả lương', tra_tien_mat_ngoai_le: 'Trả tiền mặt: ca tính HRM / phiếu không phải trả ca',
   them_nhan_vien: 'Thêm nhân viên', sua_nhan_vien: 'Sửa hồ sơ nhân viên', ngung_lam: 'Cho nhân viên ngừng làm',
   nhap_du_lieu: 'Nhập dữ liệu', xuat_du_lieu_zip: 'Tải gói sao lưu', them_ca: 'Thêm ca', sua_ca: 'Sửa ca', xoa_ca: 'Xóa ca', xoa_co_so: 'Xóa cơ sở', them_vai_tro: 'Thêm vai trò', sua_vai_tro: 'Sửa vai trò',

@@ -79,7 +79,7 @@ export default async ({ sleep, out }) => {
     await sua(1, 10); await bam('[data-bo]'); await bam('[data-hoi="nghi"]', 800); ok(!$('[data-hoi]', K()) && on('[data-w="0"]') && $$('[data-ly]', K()).length === 4 && (await eff(c1, 10)).worked, '28. nút Nghỉ làm trong câu hỏi: sang khung lý do, chưa ghi gì'); await bam('[data-dong]');
     // người nghỉ đã duyệt có HAI người làm hộ, đổi cơ sở và có đi làm → bỏ đủ hai dòng, người x2 giữ x2
     await sua(2, 11); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`, 600); ok(/Đang nghỉ, Nhờ QL tìm, trừ 5 giờ ở/.test(txt(K())) && (kq().match(/thành làm hộ do quản lý yêu cầu/g) || []).length === 2, `29. nói rõ hai người làm hộ cũ (${kq()})`);
-    { const n0 = LOG('app_cv_bo_dong_chuyen').length; await bam('[data-o="lam"]'); await dien('why', 'có sang làm'); await bam('[data-luu=""]', 3200); ok(LOG('app_cv_bo_dong_chuyen').length === n0 + 2 && !cvs(c2).some((x) => x.absent_id) && cvs(c2).find((x) => x.helper_id === E[18].id)?.x2 && (await eff(c1, 11))?.worked, `30. Có đi làm: bỏ đủ hai dòng nghỉ, người làm hộ giữ x2 (${JSON.stringify(cvs(c2)).slice(0, 200)})`); }
+    { const n0 = LOG('app_cv_doi_lam').length; await bam('[data-o="lam"]'); await dien('why', 'có sang làm'); await bam('[data-luu=""]', 3200); ok(LOG('app_cv_doi_lam').length === n0 + 1 && !cvs(c2).some((x) => x.absent_id) && cvs(c2).find((x) => x.helper_id === E[18].id)?.x2 && (await eff(c1, 11))?.worked, `30. Có đi làm: bỏ đủ hai dòng nghỉ, người làm hộ giữ x2 (${JSON.stringify(cvs(c2)).slice(0, 200)})`); }
 
     // ---- TỐI: giữ lý do, đúng giờ trừ đã duyệt; hai người làm hộ cũ giữ x2; ca đã Hoàn thành vẫn Hoàn thành
     await buoi('Tối'); await sua(0, 12); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`, 700);

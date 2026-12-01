@@ -1,6 +1,6 @@
 // KHUNG SỬA của tab Duyệt theo buổi (anh Tiến duyệt 30/11/2026, tệp 229): mở ngay dưới tên, đủ Đi làm / Nghỉ làm / Đổi cơ sở + lý do, nhiều người thay, x2, giờ, Bỏ khỏi ca, Lưu, Lưu và duyệt.
 // KHÔNG có đường lưu mới: nhân sự = saveStaff (app_ca_recon_save / _direct), lý do nghỉ = app_cv_save_one (ca đã duyệt: app_cv_approve đủ dòng), duyệt = app_cv_approve.
-// Đổi cơ sở = hai lần saveStaff (quán ĐẾN trước, quán đi sau); máy chủ tự nhận là chuyển quán (tệp 228). Bước sau hỏng thì nói rõ phần nào đã lưu.
+// Đổi cơ sở, vẫn đi làm = MỘT lần gọi app_cv_doi_lam (tệp 237): lưu cả hai quán, hỏng thì không đổi gì; máy chủ tự nhận là chuyển quán (tệp 228).
 import { rpc } from '../sb.js';
 import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js';
 import { dmy } from '../tien.js';
@@ -14,6 +14,8 @@ const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Num
 // số phút làm; ca Tối về tới 02:00 là hợp lệ
 const phut = (i, o, sh) => { const a = ph(i), b = ph(o); if (a == null || b == null) return 0; return b > a ? b - a : sh === 'Tối' && b <= 120 && b !== a ? b + 1440 - a : 0; };
 const tron = (p) => Math.round(p / 60 * 100) / 100;
+// giờ làm máy chủ đã tính (FULL TIME nằm hai phiếu thì đã chia, tệp 237)
+const gioNg = (C, id) => [...(C?.people || []), ...(C?.workers || [])].find((x) => String(x.employee_id) === String(id))?.hours;
 const keep = (x) => ({ absent_id: x.absent_id, reason: x.reason, helper_id: x.helper_id, helper_name: x.helper_name || null, hours: x.hours, x2: !!x.x2, note: x.note || null });
 
 export const SUA_CSS = `.dbs{border:2px solid var(--primary);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0;font-weight:400;font-size:14px}
@@ -60,7 +62,7 @@ export function taoKhung(ctx) {
     if (R) try { [C, H] = await Promise.all([rpc('app_cv_get', { p_id: rid }), loadHelpers().catch(() => null)]); } catch (e) { ctx.flashNow(e.message || String(e), 'error'); }
     if (btn.isConnected) btn.disabled = false;
     if (!R || !C || !btn.isConnected) return;
-    if (!C.open) { ctx.flashNow('Tháng này đã khoá nghỉ & làm thay — chỉ xem.', 'error'); return; }
+    if (!C.open) { ctx.flashNow('Tháng này đã khoá lương, chỉ xem. Chủ mở khoá ở Bảng công.', 'error'); return; }
     const z = f.eid ? (R.staff || []).find((x) => Number(x.employee_id) === f.eid) : null;
     if (f.eid && !z) { ctx.flashNow('Không thấy người này trong ca (tải lại trang).', 'error'); return; }
     const db = ctx.dbx(rid, date) || {}, ref = (R.staff || []).find((x) => isW(x) && x.time_in && x.time_out) || {}, i0 = hm(db.ca_in) || hm(ref.time_in), o0 = hm(db.ca_out) || hm(ref.time_out);
@@ -103,7 +105,7 @@ export function taoKhung(ctx) {
     // Nghỉ ở quán đến: lý do + người làm thay đang làm ở đó + x2; nói rõ ai bị trừ, ai được x2, ở quán nào.
     const cuR = dongCu(), truCu = cuR.reduce((t, x) => t + Number(x.deduct_hours || 0), 0), phatCu = cuR.some((x) => Number(x.fine) > 0), lyTen = (k) => (LY.find(([x]) => x === k) || [])[1]?.replace(/ \(.*\)$/, '') || '';
     const nghiKia = () => { const L = lamKia(), B3 = ctx.bname(bDen()), A3 = bDi() ? ctx.bname(bDi()) : '', h = L.find((x) => String(x.employee_id) === D.dh), gl = D.db.ca_in ? tron(phut(ca().i, ca().o, R.shift)) : null;
-      const giu = D.r === 'nho_ql' && cuR.length && cuR[0].reason === 'nho_ql' && (vao() ? D.caDi : D.C)?.ok_at && !C0, gT = giu ? truCu : gl, gh = h ? tron(phut(hm(h.time_in), hm(h.time_out), R.shift)) : 0;
+      const giu = D.r === 'nho_ql' && cuR.length && cuR[0].reason === 'nho_ql' && (vao() ? D.caDi : D.C)?.ok_at && !C0, gT = giu ? truCu : gl, gh = h ? gioNg(D.caK, D.dh) ?? tron(phut(hm(h.time_in), hm(h.time_out), R.shift)) : 0;
       const kqA = { tu_tim: 'Không trừ giờ.', nho_ql: `Trừ ${gT != null ? `${ctx.hrs(gT)} giờ ` : ''}ở ${B3}${giu ? ' (giữ như đã duyệt).' : ', cả ca theo lịch, kể cả khi không có người thay.'}`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ người nghỉ.' }[D.r] || 'Chưa chọn lý do: lưu được, ca thành Cần xử lý.';
       const thayCu = cuR.filter((x) => (x.helper_id || x.helper_name) && !(C0 && x.helper_id === C0.employee_id));
       return html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>
@@ -153,7 +155,7 @@ export function taoKhung(ctx) {
   function doi(e) {
     e.stopPropagation(); const k = e.target.dataset.k; if (!D || !['hv', 'cho', 'voi', 'dh'].includes(k)) return;
     if (k === 'dh') D.dx2 = x2Kia(D.dh);
-    if (k === 'hv') { const h = D.hs[Number(e.target.dataset.i)], x = (D.R.staff || []).find((y) => String(y.employee_id) === h.v); if (x) h.g = tron(phut(hm(x.time_in), hm(x.time_out), D.R.shift)); else if (h.v === 'ngoai') h.g = tron(phut(D.i0, D.o0, D.R.shift)); }
+    if (k === 'hv') { const h = D.hs[Number(e.target.dataset.i)], x = (D.R.staff || []).find((y) => String(y.employee_id) === h.v); if (x) h.g = gioNg(D.C, h.v) ?? tron(phut(hm(x.time_in), hm(x.time_out), D.R.shift)); else if (h.v === 'ngoai') h.g = tron(phut(D.i0, D.o0, D.R.shift)); }
     nhoPick(); if (k === 'voi' && D.kia === 'nghi') { const d = D; vaoNghi().then(() => { if (D === d) ve(); }); } ve();
   }
   async function bam(e) {
@@ -182,7 +184,7 @@ export function taoKhung(ctx) {
       if (mode !== 'bo' && (vao() || (d.w === '2' && d.kia === 'nghi' && !voiC()))) { await doiNghi(d, ids, mode); return; }
       if (d.w === '2' && mode !== 'bo') {
         if (voiC()) { if (!d.kia) throw new Error(`Chọn ${ten(d.z)} có đi làm hay nghỉ ở ${ctx.bname(d.toi)}.`); if (d.kia === 'nghi') { await doiLich(d, ids, mode, (t) => { buoc = t; }); return; } }
-        await doiCoSo(d, ids, (t) => { buoc = t; }); return; }
+        await doiCoSo(d, ids); return; }
       const them = !d.eid, lich = d.z && (d.z.source || 'lich') === 'lich', L0 = (d.R.staff || []).map(staffPayload), N = L0.map((x) => ({ ...x })), k = d.eid ? N.findIndex((x) => x.employee_id === d.eid) : -1;
       let eid = d.eid, why = d.why.trim();
       if (mode === 'bo') N.splice(k, 1);
@@ -248,8 +250,8 @@ export function taoKhung(ctx) {
     return 'Đã lưu lý do nghỉ. ';
   }
 
-  // Đổi cơ sở: quán ĐẾN trước (hỏng thì chưa có gì đổi), quán đi sau; dòng nghỉ ĐÃ DUYỆT của người đó được bỏ (không còn tính nghỉ, trừ, phạt).
-  async function doiCoSo(d, ids, dat) {
+  // Đổi cơ sở: lưu hai quán trong một lần (tệp 237); dòng nghỉ ĐÃ DUYỆT của người đó được bỏ (không còn tính nghỉ, trừ, phạt).
+  async function doiCoSo(d, ids) {
     if (!d.toi) throw new Error('Chọn cơ sở.'); if (!phut(d.i, d.o, d.R.shift)) throw new Error('Giờ về phải sau giờ đến.'); const why = d.why.trim(); if (!why) throw new Error('Ghi lý do sửa.');
     const rows = khac().filter((x) => x.branch_id === d.toi), rid2 = rows[0]?.report_id; if (!rid2) throw new Error('Quán đó chưa chốt ca này.');
     const voi = Number(d.voi) || null, A = ctx.bname(d.R.branch_id), B = ctx.bname(d.toi); let t = trung(d.eid, d.i, d.o, [rid2]); if (t) throw new Error(t);
@@ -259,9 +261,8 @@ export function taoKhung(ctx) {
     const di = (L, e, sang) => { const k = L.findIndex((x) => x.employee_id === e); if (k < 0) throw new Error('Danh sách ca vừa đổi, tải lại trang.'); Object.assign(L[k], { worked: false, time_in: null, time_out: null, cash_paid: null, absent_reason: `Đổi cơ sở sang ${sang}` }); };
     const L2 = (R2.staff || []).map(staffPayload), L1 = (d.R.staff || []).map(staffPayload), s2 = JSON.stringify(L2), s1 = JSON.stringify(L1);
     den(L2, d.eid, d.i, d.o); if (voi) di(L2, voi, A); di(L1, d.eid, B); if (voi) den(L1, voi, d.i0, d.o0);
-    ids.push(rid2); let canh = ''; const luuMot = async (R, L, s, noi) => { if (JSON.stringify(L) === s) return; const kq = await saveStaff(R, L, why); if (kq.kind === 'warn') canh += ` ${noi}: ${kq.msg}`; dat(`Đã lưu ${noi}. `); };
-    await luuMot(R2, L2, s2, B); await luuMot(d.R, L1, s1, A);
-    for (const [rid, e] of [[d.rid, d.eid], ...(voi ? [[rid2, voi]] : [])]) { const C = await rpc('app_cv_get', { p_id: rid }); if (C.ok_at && ctx.isOwner) for (const x of C.rows.filter((y) => y.absent_id === e)) await rpc('app_cv_bo_dong_chuyen', { p_cover: x.id }); }   // người nghỉ có hai người làm hộ = hai dòng
+    ids.push(rid2); const ca = [[R2, L2, s2], [d.R, L1, s1]].filter(([, L, g]) => JSON.stringify(L) !== g).map(([R, L]) => ({ id: R.id, staff: L }));
+    const kq = await rpc('app_cv_doi_lam', { p_ca: ca, p_di: [{ id: d.rid, employee_id: d.eid }, ...(voi ? [{ id: rid2, employee_id: voi }] : [])], p_reason: why }), canh = (kq?.canh || []).map((x) => ` ${x}`).join('');
     dong(); await ctx.xong(ids, d.date); ctx.flashNow(`Đã đổi cơ sở, xong ở cả ${A} và ${B}.${canh}`, canh ? 'warn' : 'info');
   }
 

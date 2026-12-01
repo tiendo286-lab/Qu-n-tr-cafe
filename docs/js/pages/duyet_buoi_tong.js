@@ -55,8 +55,8 @@ async function nguoi(host, V, A, B) {
   const C = D.covers.filter((c) => !V.cs || tenB.has(c.branch)), by = new Map(), get = (id, nm) => { if (!by.has(id)) by.set(id, { id, ten: ten.get(id) || nm || `NV ${id}`, nghi: 0, tu_tim: 0, nho_ql: 0, ma_chay: 0, bo_ca: 0, doi_ca: 0, tru: 0, phat: 0, thay: 0, x2: 0, cho: 0, L: [] }); return by.get(id); };
   const seen = new Set();
   for (const c of C) {
-    if (c.absent_id) { const x = get(c.absent_id, c.absent), k = `${c.report_id}|${c.absent_id}`; x.L.push({ c, vai: 'nghi' }); if (!c.approved) { if (!seen.has(k)) x.cho++; } else { if (!seen.has(k)) { x[c.reason] = (x[c.reason] || 0) + 1; if (c.reason !== 'doi_ca') x.nghi++; } x.tru += Number(c.deduct_hours) || 0; x.phat += Number(c.fine) || 0; } seen.add(k); }
-    if (c.helper_id) { const x = get(c.helper_id, c.helper); x.L.push({ c, vai: 'thay' }); if (!c.approved) x.cho++; else { x.thay++; if (c.x2) x.x2++; } }
+    if (c.absent_id && !(c.approved && c.nghi_tinh === false)) { const x = get(c.absent_id, c.absent), k = `${c.report_id}|${c.absent_id}`; x.L.push({ c, vai: 'nghi' }); if (!c.approved) { if (!seen.has(k)) x.cho++; } else { if (!seen.has(k)) { x[c.reason] = (x[c.reason] || 0) + 1; if (c.reason !== 'doi_ca') x.nghi++; } x.tru += Number(c.deduct_hours) || 0; x.phat += Number(c.fine) || 0; } seen.add(k); }
+    if (c.helper_id && !(c.approved && c.thay_tinh === false)) { const x = get(c.helper_id, c.helper); x.L.push({ c, vai: 'thay' }); if (!c.approved) x.cho++; else { x.thay++; if (c.x2) x.x2++; } }
   }
   const R = [...by.values()].sort((a, b) => b.nghi - a.nghi || b.cho - a.cho || a.ten.localeCompare(b.ten, 'vi')), o = (v, t) => html`<td class="n">${v ? t ?? v : html`<span class="st-meta">–</span>`}</td>`;
   if (V.nv) { const x = by.get(V.nv), L = (x?.L || []).sort((a, b) => (a.c.date < b.c.date ? -1 : 1));
