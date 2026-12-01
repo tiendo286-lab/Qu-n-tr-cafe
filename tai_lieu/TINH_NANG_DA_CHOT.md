@@ -1288,6 +1288,14 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - Hoàn thành lại ca mới trừ lương một phần: giữ phần đã chia (trước đây bị xoá rồi báo chưa xử lý).
 - Cách làm: trigger `a0_gap238` chụp số lệch trước khi ghi, `z_gap238` tính lại lúc lưu xong. Thêm bảng nguồn tiền mới của ca thì phải gắn hai trigger này.
 
+## Quyền và đăng nhập, phần 6 (anh Tiến chốt 01/12/2026 — máy chủ `239_quyen_dang_nhap.sql`, VÙNG KHOÁ 1 + 2; xem sổ tệp + `git log` để biết đã lên chưa)
+- **Tiền theo cơ sở:** quản lý cơ sở chỉ xem / ghi tiền, thu chi, nợ, quỹ, chênh lệch, trừ lương, đối soát của cơ sở ĐƯỢC GIAO (Bảng phân công việc 1, hoặc được giao ở Chốt tháng). Chủ, Quản lý tổng, Kế toán như cũ; quản lý có thêm quyền Kế toán vẫn xem được phần kế toán. Cơ sở chưa giao ai thì không quản lý nào vào được tiền. Bảng tuần và bảng ca vẫn hiện mọi cơ sở, số tiền cơ sở khác để trống. Quản lý làm ca ở quán không được giao: gửi phiếu như nhân viên (không tự đối soát).
+- **Của mình:** trừ Chủ, không ai sửa / xoá / hoàn / miễn / huỷ / chuyển phạt, điểm, trừ lương của chính mình. Khoản của Quản lý tổng: chỉ Chủ. Khoản của quản lý cơ sở: Quản lý tổng, Chủ. Ai được GHI đánh giá giữ như cũ. Quản lý tổng không tự bớt phạt / giờ trừ của mình ở Phân loại nghỉ và Khiếu nại.
+- **Phiếu ca:** nhân viên không thuộc quán, không làm ca đó (và quản lý không được giao): không thấy trừ lương + giải trình của người khác, dòng chi lương, SĐT khách. Công của tôi không có phạt / khiếu nại của người khác. Thu nợ trong ca: nợ phải cùng cơ sở.
+- **Mật khẩu tạm:** máy chủ chỉ cho xem tài khoản của mình và đổi mật khẩu; bỏ dấu chỉ khi mật khẩu thật sự đổi. Kho ảnh và hàm quản trị cũng chặn.
+- **Đăng nhập:** mất mạng / máy chủ bận thì GIỮ phiên, hiện "Máy chủ đang bận — Thử lại". Đăng xuất chỉ máy đang bấm; "Đăng xuất mọi nơi" ở trang quản trị giữ nguyên. Mã nhân viên không được trùng tên đăng nhập của tài khoản riêng.
+- **Ghi thẳng bảng:** chỉ còn cơ sở, ca của cơ sở, định biên (thêm / sửa), giờ order (4 khoá `order_*`), tuần order, lịch cố định. 86 hàm web không gọi đã thu hồi quyền gọi (không xoá).
+
 ## Cài đặt trang Order ca (anh Tiến chốt mẫu 27/11/2026 — máy chủ `192_cai_dat_order_ca.sql` đã chạy thật 28/11, web 2026.11.28.1)
 
 - **28/11 anh Tiến sửa: gộp với Giờ order.** Phần cài đặt này nằm ở menu Cài đặt › Order ca (`#/quan-ly/gio-order`, trang Giờ order cũ), KHÔNG còn là thẻ ở trang Xếp lịch tuần › Order. Chủ thấy 4 phần + hình xem trước + bảng giờ riêng từng tuần; người khác có quyền cài giờ chỉ thấy giờ order như cũ (web 2026.11.28.2). Các dòng dưới nói "thẻ Cài đặt" thì hiểu là trang này.

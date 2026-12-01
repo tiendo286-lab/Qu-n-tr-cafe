@@ -8,6 +8,7 @@ import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js';
 import { $, dialog, go, html, raw, showSaved, str } from '../ui.js';
 import { mountBankOuts } from '../phieu_chi_ck.js';
 import { DEBT_GRP_SHORT } from '../ca_chung.js';
+import { khoaMinh } from '../khoa_minh.js';
 import { watchGio } from '../gio_chot.js';
 import { ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, compareDays, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js';
 
@@ -662,7 +663,7 @@ function gapDialog(D, x) {
   const bOk = (ref) => html`<button type="button" class="btn sm" data-ok="${ref}">Duyệt</button><button type="button" class="btn sm secondary" data-no="${ref}">Từ chối</button>`;
   const owner = !!D.owner;
   const done = [
-    ...(g.tl || []).map((t) => html`<div class="stc-gd"><span>Trừ lương ${t.name}</span><b>${fmt(t.amount)}</b>${bU(`tl:${t.id}`)}</div>`),
+    ...(g.tl || []).map((t) => html`<div class="stc-gd"><span>Trừ lương ${t.name}</span><b>${fmt(t.amount)}</b>${khoaTl(D, t.id) ? '' : bU(`tl:${t.id}`)}</div>`),
     ...(g.decisions || []).map((d) => html`<div class="stc-gd"><span>${d.kind === 'quan_chiu' ? 'Quán chịu' : d.kind === 'thu_khac' ? 'Phiếu thu (Thu khác)' : d.kind === 'treo' ? 'Khoản treo của ca đã chốt (tiền về / ghép) — huỷ thì khoản treo mở lại' : d.kind}</span><b>${fmt(d.amount)}</b>${bU(`decision:${d.id}`)}</div>`),
     ...(g.debts || []).map((o) => html`<div class="stc-gd"><span>Gán nợ khách trả · ${o.who}</span><b>${fmt(o.amount)}</b>${bU(`debt:${o.id}`)}</div>`),
     ...(g.matches || []).map((m) => html`<div class="stc-gd"><span>Ghép với ${m.with}${m.status === 'cho_duyet' ? ' · ⏳ chờ Chủ duyệt' : ''}</span><b>${fmt(m.amount)}</b>
@@ -774,7 +775,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
     if (x.no_cost) pills.push(html`<span class="pill stc-nc">Không tính chi phí</span>`);
     if (D && !D.ext && x.src === 'move') {   // bước 153: khoản chi nhân viên ghi → phiếu trừ lương
       const ka = kaOf(D, x); const ca = (D.cas || []).find((c) => c.id === x.ca_id); const live = !!ca?.recon_money_done && !ca.done && !isFin(D, x.ca_id) && !D.locked;
-      if (ka.length) pills.push(html`<span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}`);
+      if (ka.length) pills.push(html`<span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}`);
       else if (live && x.can_edit) pills.push(html`<button type="button" class="btn sm secondary" data-toka="${x.id}">→ Trừ lương</button>`);
     }
   }
@@ -968,6 +969,8 @@ async function photoDialog(D, caId) {
   } catch (e) { box.innerHTML = str(html`<div class="alert error">Không mở được ảnh: ${e.message || e}</div>`); }
 }
 // ---- bước 153: phiếu trừ lương / → Trừ lương / phiếu chi chuyển khoản
+// tệp 239: khoản trừ lương của mình / của quản lý cấp trên → không hiện Sửa / Xoá / Huỷ
+const khoaTl = (D, id) => khoaMinh((D?.shortfalls || []).find((k) => String(k.id) === String(id))?.employee_id);
 const mkeyOf = (x) => String(x.id).split(':').slice(2).join(':');
 const kaOf = (D, x) => (D.shortfalls || []).filter((k) => k.item === 'am_tien' && k.report_id === x.ca_id && k.move_mkey && k.move_mkey === mkeyOf(x));
 let EMPS = null;
@@ -1069,7 +1072,7 @@ function kaList(D, f) {
     return html`<div class="stc-fr"><div class="st-meta stc-frh">${dm(k.date)} · Ca ${k.shift} · ${KA_ITEM[k.item] || k.item}</div>
       <div class="stc-tlr"><span><b>${k.name}</b> · ${TL_ST[k.status] || 'Chờ xử lý'}${k.reason ? html`<br><span class="st-meta">Lý do: ${k.reason}</span>` : ''}
         ${k.reply ? html`<br><span class="st-meta">Giải trình: “${k.reply}”</span>` : ''}${k.note ? html`<br><span class="st-meta">Ghi chú: ${k.note}</span>` : ''}</span><b>${fmt(k.amount)}</b></div>
-      <div class="stc-tlr"><span class="st-meta">${live ? '' : '🔒 Ca đã chốt — không sửa được'}</span><span class="stc-tools">${live ? html`<button type="button" class="btn sm secondary" data-kaed="${k.id}">Sửa</button><button type="button" class="btn sm secondary" data-kadel="${k.id}">Xoá</button>` : ''}${g && live ? html`<button type="button" class="btn sm secondary" data-gap="${g.id}">Mở phiếu chênh lệch</button>` : ''}</span></div></div>`; });
+      <div class="stc-tlr"><span class="st-meta">${live ? '' : '🔒 Ca đã chốt — không sửa được'}</span><span class="stc-tools">${live && !khoaMinh(k.employee_id) ? html`<button type="button" class="btn sm secondary" data-kaed="${k.id}">Sửa</button><button type="button" class="btn sm secondary" data-kadel="${k.id}">Xoá</button>` : ''}${g && live ? html`<button type="button" class="btn sm secondary" data-gap="${g.id}">Mở phiếu chênh lệch</button>` : ''}</span></div></div>`; });
   return html`<div class="stc-ch"><h2>Phiếu trừ lương · đang lọc</h2></div>${locRow(f, list.length, list.reduce((a, k) => a + Number(k.amount || 0), 0))}
     ${rows.length ? html`<div class="stc-its stc-flat">${rows}</div>` : html`<div class="stc-empty">Không có phiếu trừ lương nào khớp bộ lọc.</div>`}`;
 }
@@ -1600,7 +1603,7 @@ export function stcGapOpen(D, id, thang, hook) {
 const DU_DC = { quan_chiu: 'Quán chịu', thu_khac: 'Phiếu thu (Thu khác)', treo: 'Khoản treo' };
 export const stcDuList = (D, ca = null) => (D?.gap_du || []).filter((g) => !ca || Number(g.ca_id) === Number(ca));
 export function stcDuBox(D, g) {
-  const dong = (ref, l, v) => html`<li>${l}: <b>${fmt(v)}</b>${D.locked ? '' : html` <button type="button" class="btn sm secondary" data-duundo="${ref}">Huỷ</button>`}</li>`;
+  const dong = (ref, l, v) => html`<li>${l}: <b>${fmt(v)}</b>${D.locked || (String(ref).startsWith('tl:') && khoaTl(D, String(ref).slice(3))) ? '' : html` <button type="button" class="btn sm secondary" data-duundo="${ref}">Huỷ</button>`}</li>`;
   return html`<div class="alert error gap-du" data-du="${g.ca_id}:${g.pm}" style="display:block"><b>Ca ${g.shift} ${dm(g.date)} · ${PM[g.pm]}: đã xử lý ${fmt(g.done)} nhưng số lệch nay là ${Number(g.lech) < 0 ? '−' : Number(g.lech) > 0 ? '+' : ''}${fmt(Math.abs(g.lech))}</b>
     <div class="st-meta">Bấm Huỷ rồi xử lý lại theo số mới. Chưa Huỷ thì ca không Hoàn thành được.</div>
     <ul style="margin:4px 0 0;padding-left:18px;display:grid;gap:6px;overflow-wrap:anywhere">${[...(g.tl || []).map((t) => dong('tl:' + t.id, 'Trừ lương ' + (t.name || '') + (t.status === 'da_bu' ? ' (cũ: đã nộp bù)' : ''), t.amount)), ...(g.decisions || []).map((x) => dong('decision:' + x.id, DU_DC[x.kind] || x.kind, x.amount)),

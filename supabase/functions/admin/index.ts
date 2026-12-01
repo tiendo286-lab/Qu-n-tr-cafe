@@ -55,6 +55,7 @@ Deno.serve(async (req) => {
     });
     const { data: me, error: meErr } = await asUser.rpc("app_me");
     if (meErr || !me) return fail("Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.", 401);
+    if (me.must_change) return fail("Bạn đang dùng mật khẩu tạm — hãy đổi mật khẩu trước khi dùng tiếp.", 403);   // tệp 239
     const can = (p: string) => !!me.perms?.[p];
     const isOwner = me.role === "chu";
 

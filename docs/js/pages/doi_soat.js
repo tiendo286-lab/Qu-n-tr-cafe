@@ -3,6 +3,7 @@
 import { render as rerender } from '../app.js';
 import { addDays, vnToday } from '../data.js';   // bước 77: Đối soát theo tuần, 1 cơ sở
 import { DOW, WEEK_CSS, mondayOf } from './ke_toan_ck.js';
+import { khoaMinh } from '../khoa_minh.js';
 import { rpc } from '../sb.js';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js';
 import { $, $$, flash, html, showSaved } from '../ui.js';
@@ -208,7 +209,7 @@ export async function render({ params }) {
       <div class="td-m"><strong>${k.employee} · −${fmt(k.amount)}đ</strong> <span class="pill ${KA_STATUS[k.status][1]}">${KA_STATUS[k.status][0]}${k.auto_tru ? ' (mặc định)' : ''}</span>
         <div class="st-meta">Ca ${k.shift} ${k.branch} ${dmy(k.work_date)} · ${k.item_label}${k.reason ? ` · ${k.reason}` : ''}</div>
         <div class="td-rep">Giải trình ${dt(k.reply_at)}: ${k.reply}</div></div>
-      <span class="toolbar" style="gap:6px"><button type="button" class="btn sm td-keep">Giữ trừ lương</button><a class="btn sm secondary" href="#/quan-ly/so-thu-chi?tab=chi&loc=st:tl&thang=${String(k.work_date).slice(0, 7)}">Sửa / xóa</a></span></div>`;
+      <span class="toolbar" style="gap:6px">${khoaMinh(k.employee_id) ? '' : html`<button type="button" class="btn sm td-keep">Giữ trừ lương</button>`}<a class="btn sm secondary" href="#/quan-ly/so-thu-chi?tab=chi&loc=st:tl&thang=${String(k.work_date).slice(0, 7)}">Sửa / xóa</a></span></div>`;
   const loanRow = (d) => html`<div class="td-r" data-br="${d.branch_id}">
       <div class="td-m"><strong>${d.name} · ${fmt(d.amount)}đ</strong> ${d.days >= 3 ? html`<span class="pill off">${d.days} ngày</span>` : html`<span class="pill mute">${d.days} ngày</span>`}
         <div class="st-meta">${d.branch} · Nợ TM ca ${d.shift} ${dmy(d.date)}${d.by ? ` · ${d.by} ghi` : ''}${d.note ? ` · ${d.note}` : ''}</div></div>
