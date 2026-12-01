@@ -144,7 +144,7 @@ def n1():
 def n1_khac():
     # ca ĐÃ Hoàn thành: kế toán sửa ca trước, tải lại file; ghép: sửa ca DƯ
     s = S(); t = ca(s, date='2026-11-19'); a, _ = dung(s, 'chuyen_khoan', 'tl'); r = xong(s, a); dat('nền Hoàn thành', r[0], r)
-    r = kt(s, t, 30000); dat('217: ca đã xong', chan(r) and '100.000' not in r[1], r); r = up(s, a, 300000, 100000); dat('Fabi: ca đã xong', r[0] and r[1][0]['status'] == 'bi_chan', r)
+    r = kt(s, t, 30000); dat('217: ca đã xong', chan(r) and '100.000' not in r[1], r); r = up(s, a, 300000, 100000); dat('Fabi: ca đã xong', chan(r) and '100.000' not in r[1], r)
     dat('ca vẫn Hoàn thành', s.one("select count(*) from stc_ca_done where report_id=%s", a) == 1 and s.one("select net from fabi_shifts where report_id=%s", a) == 500000)
     dat('không lộ tên / số cho kế toán', not any(x in str(r) for x in ('100.000', 'NV', 'Nhân viên 1')), r)
     s.q("update shift_reports set recon_status='mo_lai' where id=%s", a); r = s.call('qlt', 'app_ca_bank_out_save', a, dict(kind='chi_phi', amount=100000, account_id=901, category_id=s.one("select id from fin_categories where kind='chi' and name='Nguyên liệu'"), note='x')); dat('câu báo cho quản lý có số', chan(r) and 'đã trừ lương 100.000' in r[1] and 'Sáng 20/11' in r[1], r); s.rb()

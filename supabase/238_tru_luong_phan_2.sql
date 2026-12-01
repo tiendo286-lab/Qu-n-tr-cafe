@@ -1044,7 +1044,7 @@ begin
     perform public.app__gap238_kiem();
     exception when raise_exception then
       get stacked diagnostics hint_ = pg_exception_hint, msg_ = message_text;
-      if coalesce(hint_, '') <> 'gap238' then raise; end if;
+      if coalesce(hint_, '') <> 'gap238' or jsonb_array_length(p_rows) = 1 then raise; end if;   -- tải một file (nút chọn file, tiện ích Chrome): báo lỗi thẳng
       out := out || jsonb_build_object('status', 'bi_chan', 'error', msg_, 'ma_ca', ma, 'store', nm, 'branch_code', (select code from public.branches where id = bid), 'work_date', left(op, 10), 'shift', public.app__fabi_shift(op));
       continue;
     end;

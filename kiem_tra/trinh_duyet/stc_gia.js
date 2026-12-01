@@ -251,6 +251,7 @@ export function makeStc(T, me) {
       const b = d.branches.find((x) => x.id === Number(p_branch)) || d.branches[0];
       d.branch = { id: b.id, code: b.code, name: b.code };
       if (p_month !== '2026-11') { Object.assign(d, { month: p_month, from: p_month + '-01', to: p_month + '-28', cas: [], items: [], compare: { fund_days: [], gaps: [] } }); }
+      d.gap_du = copy(window.__GAPDU || []);   // tệp 238: phần đã xử lý nhiều hơn số lệch
       if (new URLSearchParams(location.search).get('stclock')) d.locked = true;   // bước 163: &stclock=1 giả tháng đã Chốt tháng
       return d;
     },
@@ -405,6 +406,8 @@ export function makeStc(T, me) {
     },
     app_stc_gap_undo({ p_kind, p_id, p_reason }) {
       const rr = reason(p_reason);
+      { const K = { tl: 'tl', decision: 'decisions', match: 'matches', qc: 'qc_wait' }[p_kind]; let co = false; (window.__GAPDU || []).forEach((g) => { const i = (g[K] || []).findIndex((x) => x.id === p_id); if (i >= 0) { g[K].splice(i, 1); co = true; } });
+        if (co) { window.__GAPDU = window.__GAPDU.filter((g) => ['tl', 'decisions', 'matches', 'qc_wait'].some((k) => g[k]?.length)); return; } }
       if (p_kind === 'debt') { const dc = items().find((i) => i.id === 'dc:' + p_id && i.gan); if (!dc) throw new Error('Không phải khoản gán nợ của Sổ thu chi.'); return ganUndo(dc, rr); }
       gapAll().forEach((x) => {
         const g = x.gap; const list = { tl: g.tl, decision: g.decisions, match: g.matches, qc: g.qc_wait }[p_kind];
@@ -609,6 +612,7 @@ export function makeStc(T, me) {
     app_ds2_reopen({ p_report, p_reason }) { this.app_stc_ds_undone({ p_report }); this.app_stc_ds_reopen({ p_report, p_reason }); },
     // bước 153: phiếu trừ lương — sửa / xoá; khoản chi → trừ lương / bỏ chuyển
     app_ka_edit({ p_id, p_employee, p_amount, p_status, p_note }) {
+      if (p_status === 'da_bu') throw new Error('Nhân viên không nộp bù — chọn Trừ lương hoặc Miễn.');   // tệp 238
       const k = sfs().find((x) => x.id === Number(p_id)); if (!k || k.status === 'huy') throw new Error('Không tìm thấy phiếu (có thể đã bị xóa).'); finGuard(k.report_id);
       if (!['tru_luong', 'da_bu', 'mien'].includes(p_status)) throw new Error('Chọn Trừ lương, Đã bù hoặc Miễn.');
       if (p_status === 'mien' && !String(p_note || '').trim()) throw new Error('Miễn khoản âm phải ghi lý do.');

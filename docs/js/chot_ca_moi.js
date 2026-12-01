@@ -351,12 +351,22 @@ export async function renderNew(R0, P, SH) {
     const ordinary = (kind, positive) => sum(V.moves.filter((m) => m.kind === kind && (positive ? Number(m.amount) > 0 : Number(m.amount) < 0)), (m) => m.amount);
     return shiftMoneyTable({ rows: [['Số dư đầu ca', first ? GOI_DAU : V.f.ipos_opening, null, true], ['+ Doanh thu Fabi', V.f.pos_cash, V.f.pos_transfer], ['+ Thu nợ', c.colTM, c.colCK], ['+ Thu', ordinary('tien_mat', true), ordinary('chuyen_khoan', true)], ['− Chi', ordinary('tien_mat', false), ordinary('chuyen_khoan', false)], ['− Báo nợ', -c.loanOut, -c.ckOut], ['± Luân chuyển TM – CK', -ex, ex], ['− Lương tiền mặt', -c.sal, null]], expected: [c.tmLeft === null ? null : V.f.cash_counted - c.tmLeft, V.f.pos_transfer === null ? null : c.ckExp], actual: [V.f.cash_counted, V.reported_transfer], gap: [c.tmLeft, c.ckLeft] });
   }
+  // tệp 238 (8.1): không tích sẵn ai; tích ai thì chia đều số thiếu cho người đã tích (làm tròn nghìn, phần lẻ cho người đầu), sửa tay được
+  const gapPick = (item, gap) => { const pp = V.gaps[item]?.people || [];
+    return html`<div class="stack" data-gap-box="${item}" style="gap:6px">${V.staff.filter((s) => s.worked).map((s) => { const p = pp.find((x) => Number(x.employee_id) === Number(s.employee_id)); const w = [s.role, s.rank, Number(s.employee_id) === Number(state.me?.employee_id) ? 'người chốt ca' : ''].filter(Boolean).join(' · ');
+      return html`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="flex:1 1 180px;display:flex;flex-direction:row;gap:8px;align-items:center;min-width:0"><input type="checkbox" class="check" data-gap-p="${item}" value="${s.employee_id}" ${p ? 'checked' : ''}><span>${s.name}${w ? html` <small class="st-meta">${w}</small>` : ''}</span></label>
+        <input class="input money" inputmode="numeric" data-gap-a="${item}" data-emp="${s.employee_id}" value="${p ? fmt(p.amount) : ''}" ${p ? '' : 'disabled'} style="flex:0 1 130px;min-width:0" aria-label="Số tiền trừ ${s.name}"></div>`; })}
+      <span class="st-meta" data-gap-sum="${item}">${gapSum(item, gap)}</span></div>`; };
+  const gapSum = (item, gap) => { const t = (V.gaps[item]?.people || []).reduce((a, p) => a + (Number(p.amount) || 0), 0); return t === Math.abs(gap) ? `Đã chia đủ ${fmt(t)}đ.` : `Đã chia ${fmt(t)}đ / ${fmt(Math.abs(gap))}đ.`; };
+  const gapLoi = () => { for (const [item, g] of Object.entries(V.gaps)) { if (g.action !== 'chia') continue; const pp = g.people || []; const l = item === 'tien_mat' ? 'Tiền mặt' : 'Chuyển khoản';
+    if (!pp.length) return `${l}: tích người phải chịu khoản thiếu.`; if (pp.some((p) => !(Number(p.amount) > 0))) return `${l}: số tiền từng người phải lớn hơn 0.`;
+    if (pp.reduce((a, p) => a + Number(p.amount), 0) !== Math.abs(g.expected)) return `${l}: ${gapSum(item, g.expected)} Tổng phải bằng số thiếu.`; } return ''; };
   function gapChoices() {
     if (!managerClose) return '';
     const c = money();
     return html`${[['tien_mat', 'Tiền mặt', c.tmLeft], ['chuyen_khoan', 'Chuyển khoản', c.ckLeft]].filter(([, , g]) => g != null && g !== 0).map(([item, label, gap]) => {
       const choice = V.gaps[item]?.expected === gap ? V.gaps[item].action : 'sau';
-      return html`<section class="sc-block"><h2>Xử lý lệch · ${label}</h2><strong>${signed(gap)}đ</strong><label>Cách xử lý<select class="input" data-gap-action="${item}">${[['sau','Để sau — xử lý ở trang đối soát của ca (Chốt ca)'],['qc',gap < 0 ? 'Quán chịu (Chủ / Quản lý tổng)' : 'Ghi thu khác (quán giữ)'],...(gap < 0 ? [['chia','Chia đều tất cả người có làm ca — trừ lương']] : [])].map(([k,label]) => html`<option value="${k}" ${choice === k ? 'selected' : ''}>${label}</option>`)}</select></label><span class="st-meta">${choice === 'chia' ? 'Khoản thiếu sẽ chia cho: ' + V.staff.filter(s => s.worked).map(s => s.name).join(', ') + '. Mỗi người được báo khoản trừ lương khi gửi.' : 'Ca vẫn hoàn thành đối soát; khoản để sau được giữ riêng để xử lý.'}</span></section>`;
+      return html`<section class="sc-block"><h2>Xử lý lệch · ${label}</h2><strong>${signed(gap)}đ</strong><label>Cách xử lý<select class="input" data-gap-action="${item}">${[['sau','Để sau — xử lý ở trang đối soát của ca (Chốt ca)'],['qc',gap < 0 ? 'Quán chịu (Chủ / Quản lý tổng)' : 'Ghi thu khác (quán giữ)'],...(gap < 0 ? [['chia','Trừ lương người phải chịu']] : [])].map(([k,label]) => html`<option value="${k}" ${choice === k ? 'selected' : ''}>${label}</option>`)}</select></label>${choice === 'chia' ? gapPick(item, gap) : ''}<span class="st-meta">${choice === 'chia' ? 'Mỗi người được tích sẽ được báo khoản trừ lương khi gửi.' : 'Ca vẫn hoàn thành đối soát; khoản để sau được giữ riêng để xử lý.'}</span></section>`;
     })}`;
   }
   B[10] = () => html`<section class="sc-block"><h2>Nghỉ & làm thay</h2>${V.staff.filter((s) => !s.worked || s.source !== 'lich').map((s) => html`<div class="cm-person"><strong>${s.code} – ${s.name}</strong><span>${s.worked ? 'Làm hộ / hỗ trợ' : 'Nghỉ: ' + (s.absent_reason || 'chưa ghi lý do')}</span>${s.worked ? html`<span>${s.time_in || '—'} → ${s.time_out || '—'}</span>` : ''}</div>`)}<div class="alert info">Quản lý tổng phân loại và Chủ duyệt trong Công việc.${managerClose ? ' Việc này không chặn hoàn thành ca do quản lý tự chốt.' : ''}</div>${CV_CSS}<section class="stack" id="cm-cv" hidden></section></section>`;
@@ -501,7 +511,11 @@ export async function renderNew(R0, P, SH) {
       function bind() {
         $('#cm-check')?.addEventListener('click', () => { const e = stepError(11); if (e) { V.tried = true; $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); $('#cm-err').scrollIntoView({block:'center'}); } else { draw(false, true); $('#cm-verdict')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
         $$('[data-shift-step]', root).forEach((b) => b.addEventListener('click', () => busy(async () => { await save(); V.step = [1, 2, 3, 4][Number(b.dataset.shiftStep)]; V.tried = false; draw(true); })));
-        root.oninput = (ev) => { if (ev.target.matches('input,textarea,select') && !ev.target.matches('[data-gap-action]')) soft(); };
+        root.oninput = (ev) => {
+          const ga = ev.target.closest('[data-gap-a]');   // tệp 238: sửa số từng người chịu — không vẽ lại khung (mất con trỏ)
+          if (ga) { const g = V.gaps[ga.dataset.gapA]; const p = g?.people?.find((x) => Number(x.employee_id) === Number(ga.dataset.emp)); if (!p) return;
+            p.amount = parseMoney(ga.value) || 0; const s = $(`[data-gap-sum="${ga.dataset.gapA}"]`, root); if (s) s.textContent = gapSum(ga.dataset.gapA, g.expected); return; }
+          if (ev.target.matches('input,textarea,select') && !ev.target.matches('[data-gap-action],[data-gap-p]')) soft(); };
         bindMoneyInputs(root);
         loadPhotos();
         // bước 46: Chủ / Quản lý tổng tự chốt ca → phân loại (Chủ duyệt luôn) nghỉ / làm thay ngay tại đây
@@ -549,6 +563,7 @@ export async function renderNew(R0, P, SH) {
           if (V.step < STEPS.length - 1) { const previousStep = V.step; if (ORDER[V.step] === 11) V.checked = true; V.step++; try { await save(); } catch (er) { V.step = previousStep; throw er; } draw(true, V.checked); showSaved(V.step === firstTien ? 'Đã xong phần việc — làm tiếp phần tiền' : 'Đã lưu'); return; }
           await save();
           if (!V.checked) throw new Error('Bấm Kiểm tra lại trước khi gửi phiếu.');
+          { const e = gapLoi(); if (e) { $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); $('#cm-err').scrollIntoView({ block: 'nearest' }); return; } }
           const r = await rpc('app_ca_submit_unified', { p_id: R.id, p_gaps: V.gaps, p_categories: V.moves.filter((m) => m.kind !== 'doi_tien').map((m) => ({kind:m.kind,amount:m.amount,note:(m.note || '').trim(),category:m.category || null})) });
           try { sessionStorage.removeItem(key); } catch (_) { /* bỏ qua */ }
           flash(r.self_reconciled ? 'Đã gửi và hoàn thành đối soát. Nghỉ / làm thay tiếp tục nhắc trong Công việc.' : r.completed ? 'Đã gửi phiếu chốt ca. Quản lý sẽ đối soát.' : 'Đã gửi phần chốt ca.');
@@ -688,7 +703,10 @@ export async function renderNew(R0, P, SH) {
         }));
         $$('[data-exchange]', root).forEach((x) => x.addEventListener('click', () => { const m = V.moves[x.dataset.exchange]; m.dir = (m.kind === 'tien_mat') === (Number(m.amount) > 0) ? 'ck_tm' : 'tm_ck'; m.kind = 'doi_tien'; m.amount = Math.abs(m.amount || 0); m.exchange_key = newExchangeKey(); delete m.category; draw(); }));
         $$('[data-mkind]', root).forEach((x) => x.addEventListener('change', () => { const m = V.moves[x.dataset.mkind]; m.kind = x.value.endsWith('ck') ? 'chuyen_khoan' : 'tien_mat'; m.sign = x.value.startsWith('thu') ? 1 : -1; m.amount = m.amount == null ? null : Math.abs(m.amount) * m.sign; delete m.category; draw(); }));
-        root.onchange = (e) => { const x = e.target.closest('[data-gap-action]'); if (x) { const c = money(); V.gaps[x.dataset.gapAction] = {action:x.value, expected:x.dataset.gapAction === 'tien_mat' ? c.tmLeft : c.ckLeft}; draw(); } };
+        root.onchange = (e) => { const k = e.target.closest('[data-gap-p]');
+          if (k) { const g = V.gaps[k.dataset.gapP]; if (!g) return; const on = $$(`[data-gap-p="${k.dataset.gapP}"]:checked`, root).map((x) => Number(x.value)); const tot = Math.abs(g.expected), b = Math.floor(tot / Math.max(on.length, 1) / 1000) * 1000;
+            g.people = on.map((id, i) => ({ employee_id: id, amount: i ? b : tot - b * (on.length - 1) })); const box = $('#cm-gap-choices'); if (box) { box.innerHTML = str(gapChoices()); bindMoneyInputs(box); } return; }
+          const x = e.target.closest('[data-gap-action]'); if (x) { const c = money(); V.gaps[x.dataset.gapAction] = {action:x.value, expected:x.dataset.gapAction === 'tien_mat' ? c.tmLeft : c.ckLeft}; draw(); } };
         $$('[data-mcat]', root).forEach((x) => x.addEventListener('change', () => { V.moves[x.dataset.mcat].category = x.value; soft(); }));
         // bước 116: danh sách khách đang nợ — dùng cho "+ Thu nợ" và "Đổi thành Thu nợ" (conv = vị trí khoản Thu / Chi đang đổi)
         const pickDebt = (conv = null) => {

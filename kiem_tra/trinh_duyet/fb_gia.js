@@ -69,7 +69,7 @@ export function makeFb(T, me) {
     },
     app_fabi_upload({ p_rows }) {
       if (!me.perms.ke_toan && me.role !== 'chu') throw new Error('Bạn không có quyền thực hiện thao tác này.');
-      return upload(p_rows);
+      { const ch = (p) => (window.__BICHAN || {})[p.ma_ca]; const bi = p_rows.filter(ch); if (bi.length && p_rows.length === 1) throw new Error(ch(bi[0])); const ok = p_rows.filter((p) => !ch(p)); return [...(ok.length ? upload(ok) : []), ...bi.map((p) => ({ status: 'bi_chan', error: ch(p), ma_ca: p.ma_ca }))]; }   // tệp 238
     },
     // bước 136: chỉ bộ thử — dựng file Fabi cho vai không có quyền Kế toán (quản lý), tuỳ chọn gắn 'fixed' (số đối soát web đã sửa)
     app__test_fabi_seed({ p_rows, p_fixed }) {

@@ -634,8 +634,9 @@ const gapStatus = (s) => String(s || '').replace('Chờ xử lý (dư)', 'Chờ 
 // Trừ tiền nhân viên (anh Tiến chốt 22/11): người làm ca có ô tích — mặc định không ai được tích; tích / bỏ tích là web chia đều lại số tiền cho
 // người được tích (làm tròn nghìn, phần lẻ cho người tích đầu tiên), sau đó sửa tay được từng người. Dùng ở Phiếu chênh lệch → Trừ lương và → Trừ lương ở khoản chi.
 const splitEven = (total, n) => { const b = Math.floor(total / n / 1000) * 1000; return Array.from({ length: n }, (_, i) => (i === 0 ? total - b * (n - 1) : b)); };
+const tlWho = (p) => [p.role, p.rank, p.chot ? 'người chốt ca' : ''].filter(Boolean).join(' · ');   // tệp 238 (8.1): vai trò, cấp bậc, người chốt ca
 const tlPick = (people, total, pre) => html`<div class="stc-tkp" data-total="${total}" data-pre="${pre}">${people.map((p) => html`<div class="stc-tkr">
-  <label class="stc-tkc"><input type="checkbox" data-tlc="${p.id}"><span>${p.name}</span></label>
+  <label class="stc-tkc"><input type="checkbox" data-tlc="${p.id}"><span>${p.name}${tlWho(p) ? html` <small class="stc-tkw">${tlWho(p)}</small>` : ''}</span></label>
   <input class="input" name="${pre}_${p.id}" inputmode="numeric" data-money value="" disabled placeholder="—" aria-label="Số tiền trừ ${p.name}"></div>`)}</div>`;
 function bindTlPick(d) {
   const box = d.querySelector('.stc-tkp'); if (!box) return;
@@ -973,11 +974,12 @@ let EMPS = null;
 const emps = async () => (EMPS ||= rpc('app_ca_employees').then((r) => r || []).catch(() => []));
 const empOpts = (list, cur) => list.map((e) => html`<option value="${e.id}" ${Number(cur) === Number(e.id) ? 'selected' : ''}>${e.code ? e.code + ' – ' : ''}${e.name}</option>`);
 async function kaEditDialog(D, k) {
-  if (!k) return; const list = await emps();
+  if (!k) return; if (k.status === 'da_bu') { showSaved('Phiếu cũ đã nộp bù: giữ nguyên để xem, chỉ Huỷ được.', true); return; }   // tệp 238
+  const list = await emps();
   const d = dialog(form(`Sửa phiếu trừ lương · ca ${k.shift} ${dm(k.date)}`, html`
     <label class="field"><span>Nhân viên chịu</span><select class="input" name="emp">${empOpts(list, k.employee_id)}</select></label>
     <label class="field"><span>Số tiền</span><input class="input" name="amount" inputmode="numeric" data-money value="${fmt(k.amount)}"></label>
-    <label class="field"><span>Trạng thái</span><select class="input" name="st">${[['tru_luong', 'Trừ lương'], ['da_bu', 'Đã nộp bù'], ['mien', 'Miễn (ghi lý do)']].map(([v, l]) => html`<option value="${v}" ${k.status === v ? 'selected' : ''}>${l}</option>`)}</select></label>
+    <label class="field"><span>Trạng thái</span><select class="input" name="st">${[['tru_luong', 'Trừ lương'], ['mien', 'Miễn (ghi lý do)']].map(([v, l]) => html`<option value="${v}" ${k.status === v ? 'selected' : ''}>${l}</option>`)}</select></label>
     <div class="st-meta">Nhân viên được báo khi đổi người / số tiền / trạng thái.</div>`));
   d.querySelector('[name=reason]').value = k.note || '';
   open(d, async () => { await rpc('app_ka_edit', { p_id: k.id, p_employee: Number(val(d, 'emp')), p_amount: money(d, 'amount'), p_status: val(d, 'st'), p_note: val(d, 'reason') || null }); after('Đã sửa phiếu trừ lương'); });
@@ -1594,6 +1596,24 @@ export function stcGapOpen(D, id, thang, hook) {
   P = { tab: 'tong', cn: String(D.branch.id), thang, pm: 'tm', cot: '', loc: '' };
   return stcGap(D, id);
 }
+// tệp 238: phần đã xử lý NHIỀU HƠN số lệch hiện tại (kể cả lệch đang 0) — hiện ở trang ca và bảng Chênh lệch, Huỷ được từng phần
+const DU_DC = { quan_chiu: 'Quán chịu', thu_khac: 'Phiếu thu (Thu khác)', treo: 'Khoản treo' };
+export const stcDuList = (D, ca = null) => (D?.gap_du || []).filter((g) => !ca || Number(g.ca_id) === Number(ca));
+export function stcDuBox(D, g) {
+  const dong = (ref, l, v) => html`<li>${l}: <b>${fmt(v)}</b>${D.locked ? '' : html` <button type="button" class="btn sm secondary" data-duundo="${ref}">Huỷ</button>`}</li>`;
+  return html`<div class="alert error gap-du" data-du="${g.ca_id}:${g.pm}" style="display:block"><b>Ca ${g.shift} ${dm(g.date)} · ${PM[g.pm]}: đã xử lý ${fmt(g.done)} nhưng số lệch nay là ${Number(g.lech) < 0 ? '−' : Number(g.lech) > 0 ? '+' : ''}${fmt(Math.abs(g.lech))}</b>
+    <div class="st-meta">Bấm Huỷ rồi xử lý lại theo số mới. Chưa Huỷ thì ca không Hoàn thành được.</div>
+    <ul style="margin:4px 0 0;padding-left:18px;display:grid;gap:6px;overflow-wrap:anywhere">${[...(g.tl || []).map((t) => dong('tl:' + t.id, 'Trừ lương ' + (t.name || '') + (t.status === 'da_bu' ? ' (cũ: đã nộp bù)' : ''), t.amount)), ...(g.decisions || []).map((x) => dong('decision:' + x.id, DU_DC[x.kind] || x.kind, x.amount)),
+      ...(g.matches || []).map((m) => dong('match:' + m.id, `Ghép với ${m.with}${m.status === 'cho_duyet' ? ' (chờ duyệt)' : ''}`, m.amount)), ...(g.qc_wait || []).map((w) => dong('qc:' + w.id, `Quán chịu chờ Chủ duyệt${w.by ? ' · ' + w.by : ''}`, w.amount))]}</ul></div>`;
+}
+export function stcDuBind(el, xong) {
+  el?.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-duundo]'); if (!b || !el.contains(b)) return;
+    ev.stopPropagation(); const [kind, id] = b.dataset.duundo.split(':');
+    const d = dialog(form('Huỷ phần đã xử lý', html`<div class="st-meta">Huỷ xong ca trở lại theo đúng số lệch hiện tại; cần thì xử lý lại.</div>`));
+    open(d, async () => { const r = val(d, 'reason'); if (!r) throw new Error('Ghi lý do.'); await rpc('app_stc_gap_undo', { p_kind: kind, p_id: Number(id), p_reason: r }); CACHE = null; d.close(); showSaved('Đã huỷ'); await xong(); });
+  });
+}
 export function stcGap(D, id) { const it = (D.items || []).find((x) => x.id === id); if (it?.gap) gapDialog(D, it); return !!it?.gap; }
 
 // ---------------- Khoản treo (tab Tổng) ----------------
@@ -1615,13 +1635,14 @@ function treoAct(D, b) {
       await rpc('app_stc_treo_use', { p_treo: t.id, p_report: Number(ca.value), p_amount: money(d, 'amount'), p_reason: val(d, 'reason') || null }); after(t.kind === 'tien' ? 'Đã ghi tiền về' : 'Đã ghép'); });
   } else if (b.dataset.treodo === 'tru') {
     const g = D.items.find((x) => x.ca_id === t.report_id && x.col === 'lech' && x.pm === t.pm)?.gap; const people = g?.people || [];
-    const left = Number(t.left); const each = people.length ? Math.floor(left / people.length / 1000) * 1000 : 0;
+    const left = Number(t.left);
     const d = dialog(form(`Trừ tiền nhân viên · ${head}`, html`<div class="st-meta">Quá hạn 3 ngày chưa thấy tiền về. Ghi phiếu trừ tiền lên ca gốc (ca gốc vẫn khoá, số chênh lệch không đổi). Tổng phải đúng ${fmt(left)}.</div>
-      ${people.length ? people.map((p, i) => html`<label class="field"><span>${p.name}</span><input class="input" name="tl_${p.id}" inputmode="numeric" data-money value="${fmt(i ? each : left - each * (people.length - 1))}"></label>`)
+      ${people.length ? tlPick(people, left, 'tl')
         : html`<div class="alert warn">Mở tháng của ca gốc để thấy người làm ca.</div>`}`));
+    bindTlPick(d);
     open(d, async () => { if (!val(d, 'reason')) throw new Error('Ghi lý do.');
-      const ps = people.map((p) => ({ employee_id: p.id, amount: money(d, 'tl_' + p.id) })).filter((p) => p.amount > 0);
-      if (!ps.length) throw new Error('Nhập số tiền trừ.');
+      const ps = tlPicked(d, people, 'tl').filter((p) => p.amount > 0);
+      if (!ps.length) throw new Error('Tích người phải chịu và số tiền trừ lương.');
       const tot = ps.reduce((s, p) => s + p.amount, 0); if (tot !== left) throw new Error(`Tổng trừ ${fmt(tot)} — phải đúng ${fmt(left)}.`);
       await rpc('app_stc_treo_close', { p_treo: t.id, p_kind: 'tru', p_people: ps, p_reason: val(d, 'reason') }); after('Đã tạo phiếu trừ tiền'); });
   } else if (b.dataset.treodo === 'qc') {
@@ -1637,6 +1658,7 @@ function treoAct(D, b) {
 
 
 const STYLE = html`<style>
+  .stc-tkw { color: var(--muted); font-weight: 400; }
   .stc-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 10px; }
   .stc-lc .st-meta { overflow-wrap: anywhere; }
   .stc-bar { display: flex; flex-direction: column; gap: 10px; }

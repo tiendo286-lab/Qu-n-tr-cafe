@@ -12,7 +12,7 @@ import { fmt, parseMoney } from '../tien.js';
 import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.01.7';
 import { DG_CSS, mountReportEval } from '../danh_gia.js';
 import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js';
-import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle } from './so_thu_chi.js?v=2026.12.01.7';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList } from './so_thu_chi.js?v=2026.12.01.7';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
 import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js';
 
 export const perm = 'doi_soat';
@@ -245,6 +245,7 @@ function bookSec(S, b, pm, ticks) {
     <div class="dsm-row"><span>${realLabel}</span><b>${b.real == null ? '⏳ chờ kế toán' : money(b.real)}</b></div>
     <div class="dsm-row dsm-gap ${b.real == null ? '' : Math.abs(b.gap) <= 5000 ? 'ok' : 'bad'}" data-pm="${pm}"><span>Lệch = thực nhận − ${isTm ? 'phải có' : 'phải nhận'}</span><b>${b.real == null ? '—' : b.gap === 0 ? '✓ khớp' : signedM(b.gap)}</b></div>
     ${gl.map((x) => gapBlock(x, ca.ticks || [], x.gap && !D.locked ? html`<button type="button" class="btn sm" data-dsmgap="${x.id}">Xử lý lệch</button>` : ''))}
+    ${stcDuList(D, ca.id).filter((g) => g.pm === pm).map((g) => stcDuBox(D, g))}
     ${pend && !ro ? html`<button type="button" class="dsm-tick dsm-tk" data-dssau="${pm}" aria-pressed="${sau ? 'true' : 'false'}"><i>${sau ? '✓' : '☐'}</i><span>Để sau (xử lý lệch sau — ca hiện 🟠 tới khi xong)</span></button>` : ''}
     ${ticks}</section>`;
 }
@@ -309,7 +310,7 @@ function sumPane(S) {
         ${chi.length ? html`<ul class="dsm-sum-l">${chi.map((x) => html`<li>${x.kind && x.kind !== 'Chi' ? x.kind + ': ' : ''}${x.title || x.kind} <span>· ${x.pm} ${money(x.amount)}${x.cat ? ' · ' + x.cat : ''}</span></li>`)}</ul>` : ''}
         ${row('Nợ mới trong ca', moi.length ? `${moi.length} khoản · ${money(sumAmt(moi))}` : 'không có')}
         ${row('Khách trả nợ cũ trong ca', tra.length ? `${tra.length} lần · ${money(sumAmt(tra))}` : 'không có')}
-        ${gl.length ? gl.map((x) => gapBlock(x, ca.ticks || [])) : row('Chênh lệch', 'không có')}`
+        ${stcDuList(S.D, ca.id).map((g) => stcDuBox(S.D, g))}${gl.length ? gl.map((x) => gapBlock(x, ca.ticks || [])) : row('Chênh lệch', 'không có')}`
       : html`<div class="dsm-sub">${S.err || 'Chưa có số liệu phần tiền.'}</div>`}
       <div class="dsm-grp">Kiểm tra</div>
       ${ca ? row('Mục kiểm tra', `${okN}/${all.length} xong${basicLeft ? ` · ${basicLeft} ô cơ bản xác nhận khi bấm Hoàn thành` : ''}`) : ''}
@@ -402,6 +403,7 @@ export async function render({ params }) {
         $('#dsm-hoadd', el)?.addEventListener('click', () => hoDialog(null));
         $$('[data-dsmgiao]', el).forEach((b) => b.addEventListener('click', () => hoGiao(b.dataset.dsmgiao)));
         mountWork(el);
+        stcDuBind(el, reload);
         if (S.D) stcBind(el, S.D);
       };
       // keep: chỉ đổi tại chỗ (tích / Để sau / chọn nhóm) — giữ dòng giờ chốt đã lấy, khỏi hỏi lại máy chủ

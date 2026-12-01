@@ -146,10 +146,12 @@ async function importFiles(e, nav) {
     const res = await rpc('app_fabi_upload', { p_rows: rows });
     if (!e.target.isConnected) return;
     const count = (s) => res.filter((x) => x.status === s).length;
-    const lines = [`Đã tải ${res.length} ca`, count('khop') ? `${count('khop')} khớp` : '', count('lech') ? `${count('lech')} khác phiếu, đã báo quản lý` : '',
+    const chan = res.filter((x) => x.status === 'bi_chan');   // tệp 238: ca đã xử lý chênh lệch, file làm đổi số lệch → máy chủ không lưu file đó
+    const lines = [`Đã tải ${res.length - chan.length} ca`, count('khop') ? `${count('khop')} khớp` : '', count('lech') ? `${count('lech')} khác phiếu, đã báo quản lý` : '',
       count('chua_phieu') ? `${count('chua_phieu')} chưa có phiếu` : '', count('chua_ro_co_so') ? `${count('chua_ro_co_so')} chưa nhận ra cơ sở` : '',
       bad.length ? `bỏ qua ${bad.length} file sai mẫu` : ''].filter(Boolean);
     showSaved('Đã tải file Fabi'); flash(lines.join(' · '), count('lech') || count('chua_phieu') || bad.length ? 'warn' : 'ok');
+    if (chan.length) { msg.innerHTML = str(html`<div class="alert error" id="fb-chan" style="display:block"><b>Không lưu ${chan.length} file:</b><ul style="margin:4px 0 0;padding-left:18px">${chan.map((x) => html`<li>${x.ma_ca}: ${x.error}</li>`)}</ul></div>`); return; }
     const days = res.map((x) => x.work_date).filter(Boolean).sort();
     if (days.length) nav(days[days.length - 1]); else rerender();
   } catch (err) { if (msg.isConnected) msg.innerHTML = str(html`<div class="alert error">Không tải được: ${err.message}</div>`); }

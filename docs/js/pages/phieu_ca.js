@@ -812,16 +812,13 @@ function mount(R, ed, C0, ctx = {}) {
       if (e.target.name === 'res') {
         d.querySelector('.rs-more').hidden = val() === 'khop'; const rw = d.querySelector('.rs-who'); if (rw) rw.hidden = val() !== 'thieu';
         d.querySelector('.rs-people').hidden = val() !== 'thieu' || (MONEY_DEFER && who() !== 'now');
-        if (!d.querySelector('.rs-people').hidden && !d.querySelector('.rs-p input[type=checkbox]:checked')) tickAll();
       }
-      if (e.target.name === 'who') { d.querySelector('.rs-people').hidden = who() !== 'now'; if (who() === 'now' && !d.querySelector('.rs-p input[type=checkbox]:checked')) tickAll(); }
+      if (e.target.name === 'who') { d.querySelector('.rs-people').hidden = who() !== 'now'; }
       if (e.target.type === 'checkbox') split();
     });
     f.amt.addEventListener('input', split);
     d.querySelectorAll('.rs-pa').forEach((x) => x.addEventListener('input', sumTxt));
-    // mặc định tích hết nhân viên làm trong ca rồi chia đều
-    function tickAll() { d.querySelectorAll('.rs-p input[type=checkbox]').forEach((x) => { x.checked = true; }); split(); }
-    if (sug === 'thieu' && !had.length && staff.length) tickAll(); else sumTxt();
+    sumTxt();   // tệp 238 (8.1): không tích sẵn ai
     d.querySelector('#rs-x').addEventListener('click', () => d.close());
     d.querySelector('#rs-clear')?.addEventListener('click', async () => {
       try { await rpc('app_ca_result_clear', { p_id: R.id, p_item: item }); d.close(); flash('Đã bỏ kết quả.'); rerender(); }

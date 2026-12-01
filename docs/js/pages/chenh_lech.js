@@ -8,7 +8,7 @@ import { rpc } from '../sb.js';
 import { fmt } from '../tien.js';
 import { $, flash, html, showSaved, str } from '../ui.js';
 import { CL_ST, filterRows, gapRows, sortRows, summary, waitingCas } from '../chenh_lech_tinh.js?v=2026.12.01.7';
-import { stcGapOpen, stcLoadFor, stcStyle } from './so_thu_chi.js?v=2026.12.01.7';   // cùng bản với trang Sổ thu chi; số ?v= tăng khi phát hành
+import { stcDuBind, stcDuBox, stcDuList, stcGapOpen, stcLoadFor, stcStyle } from './so_thu_chi.js?v=2026.12.01.7';   // cùng bản với trang Sổ thu chi; số ?v= tăng khi phát hành
 
 export const perm = 'doi_soat';
 const F = { st: '', dir: '', pm: '' };   // lọc (giữ trong phiên)
@@ -78,10 +78,12 @@ export async function render({ params }) {
         ${hidden.length && cn === 'all' ? html`<div class="st-meta">Không gồm cơ sở bạn không được xem tiền: ${hidden.join(', ')}.</div>` : ''}
         ${chuaXong ? html`<div class="st-meta" id="cl-chua">Còn ${chuaXong} ca có lệch nhưng quản lý chưa đối soát xong — đối soát xong (bấm Hoàn thành ở ca) thì chênh lệch mới về bảng này. <a href="#/ca">Mở Chốt ca ›</a></div>` : ''}
         ${tiles(S)}${S.nho || S.tam.n ? html`<div class="st-meta">${S.tam.n ? `${S.tam.n} dòng là số tạm (ca chưa xác nhận xong phần tiền, ${fmt(S.tam.v)}). ` : ''}${S.nho ? `${S.nho} dòng lệch nhỏ (từ 5.000 trở xuống) đang ẩn — ${S.nhoAuto.n} dòng web đã tự tạo phiếu khi Hoàn thành ca (chi quán chịu ${fmt(S.nhoAuto.chi)}, thu khác ${fmt(S.nhoAuto.thu)}). Bấm "Lệch nhỏ" để xem.` : ''}</div>` : ''}
+        ${Ds.map((D) => stcDuList(D).map((g) => html`<div class="cl-du">${all.length > 1 ? html`<div class="st-meta">${D.branch.code} · <a href="#/ca/doi-soat?id=${g.ca_id}&tab=tien&b=5">xem ca</a></div>` : ''}${stcDuBox(D, g)}</div>`))}
         ${filters()}${table()}
       </div>`,
     mount(root) {
       const page = $('#cl-page', root); if (!page) return;
+      stcDuBind(page, () => rerender());
       const find = (key) => rowsAll.find((r) => r.key === key);
       page.addEventListener('click', async (ev) => {
         const t = ev.target;

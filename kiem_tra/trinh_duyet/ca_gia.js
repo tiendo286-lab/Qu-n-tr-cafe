@@ -239,7 +239,8 @@ export function makeCa(T, me) {
       if (!left.length) F.app_ca_complete({ p_id });
       return { completed: !left.length, left: left.map((k) => PLBL[k]) };
     },
-    app_ca_submit_unified({ p_id }) {
+    app_ca_submit_unified({ p_id, p_gaps }) {
+      for (const g of Object.values(p_gaps || {})) if (g.action === 'chia' && !(g.people || []).length) throw new Error('Tích người phải chịu khoản thiếu, rồi gửi lại.');   // tệp 238
       F.app_ca_part_done({p_id,p_part:'tien',p_on:true});
       const result = F.app_ca_part_done({p_id,p_part:'nhan_su',p_on:true});
       const kt = T.__ktState ? T.__ktState(p_id) : null;
@@ -488,6 +489,7 @@ export function makeCa(T, me) {
     app_ka_reply({ p_id, p_text }) { if (!(p_text || '').trim()) throw new Error('Nhập nội dung giải trình.'); const k = SF.find((x) => x.id === p_id && x.employee_id === me.employee_id); if (!k) throw new Error('Không tìm thấy khoản âm của bạn.'); Object.assign(k, { reply: p_text.trim(), reply_at: now(), seen_at: k.seen_at || now() }); },
     app_ka_all: ({ p_from, p_to }) => SF.filter((k) => k.status !== 'huy').map(kaJson).filter((k) => (!p_from || k.work_date >= p_from) && (!p_to || k.work_date <= p_to)),
     app_ka_edit({ p_id, p_employee, p_amount, p_status, p_note }) {
+      if (p_status === 'da_bu') throw new Error('Nhân viên không nộp bù — chọn Trừ lương hoặc Miễn.');   // tệp 238
       const k = SF.find((x) => x.id === p_id); if (!k || k.status === 'huy') throw new Error('Không tìm thấy phiếu (có thể đã bị xóa).');
       if (p_status === 'mien' && !(p_note || '').trim()) throw new Error('Miễn khoản âm phải ghi lý do.');
       if (!(p_amount > 0)) throw new Error('Số tiền phải lớn hơn 0.');
