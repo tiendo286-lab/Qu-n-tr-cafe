@@ -562,7 +562,7 @@ export function makeCa(T, me) {
     app_ca_recon_save({ p_id, p, p_reason }) {
       const r = rep(p_id); if (r.recon_status === 'hoan_thanh') throw new Error('Phiếu đã HOÀN THÀNH ĐỐI SOÁT. Bấm "Mở lại đối soát" trước khi sửa.');
       if (!RECON[p_id]) RECON[p_id] = snap(p_id);
-      const old = RECON[p_id]; kiem254(p_id, p._ver, FIELDS.filter((k) => k in p && JSON.stringify(old[k] ?? null) !== JSON.stringify(p[k] ?? null)));
+      const old = RECON[p_id]; kiem254(p_id, p._ver || (p.staff?.[0]?._ver ? { staff: p.staff[0]._ver } : null), FIELDS.filter((k) => k in p && JSON.stringify(old[k] ?? null) !== JSON.stringify(p[k] ?? null)));
       for (const k of FIELDS) {
         if (!(k in p)) continue;
         let v = p[k];

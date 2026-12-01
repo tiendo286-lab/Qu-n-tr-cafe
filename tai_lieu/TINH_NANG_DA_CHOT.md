@@ -1365,6 +1365,21 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
   - Bù trừ: chỉ Chủ và Kế toán bấm, không quá cả hai số, trừ tháng cũ trước, không tự làm cuối tháng. Không tính lãi kho.
   - Nhóm "Nguyên liệu (kho tổng)" không chọn được cho khoản chi thường ở Quỹ ngoài, Chốt tháng, Sổ chi, phiếu chi CK (khoản cũ giữ nguyên).
 
+## Tiền và lương — các lỗi mức Vừa (anh Tiến chốt 02/12/2026 — máy chủ `254_tien_luong_muc_vua.sql`, VÙNG KHOÁ 1 + 2; CHƯA chạy thật)
+- **Ngày ghi:** phiếu ngoài ca, chuyển quỹ, phiếu rút, cho nợ (đưa tiền từ quỹ), quỹ ngoài, thu nợ phải là ngày có thật, từ ngày bắt đầu sổ quỹ, không quá hôm nay. Giữ: nút Thêm ở Chốt tháng vẫn ghi được ngày cuối tháng đang chạy và tháng 10; ghi lại nợ cũ không đưa tiền từ quỹ vẫn được ngày trước 01/11; khoản cũ lỡ ghi ngày lạ vẫn sửa được nếu không đổi ngày.
+- **Thu nợ gộp:** gửi lại đúng lệnh trong 5 phút thì hỏi "Vừa có phiếu giống lúc HH:MM, vẫn ghi?" (như tệp 242), kể cả gửi song song; đã bỏ thu hết thì không hỏi.
+- **Nhóm "Thu khác", "Âm tiền – quán chịu"** nhận theo khoá cố định (`fin_categories.sys_key`), đổi tên vẫn chạy; đổi tên nhóm có dòng ở LOG.
+- **Chốt tháng** chặn khi tháng đó còn phiếu rút quỹ chờ Chủ xác nhận, nêu từng phiếu.
+- **Sửa cùng lúc:** bản đối soát của ca, nhân sự ca, phân loại / duyệt nghỉ, làm thay: người lưu SAU bị chặn "Có người vừa sửa lúc HH:MM — tải lại trang rồi sửa tiếp", chữ đang gõ còn trên màn. Hai người sửa hai phần khác nhau của bản đối soát thì không chặn. Web bản cũ không gửi dấu phiên bản thì chạy như cũ. Nhân viên gửi khiếu nại không tính là sửa.
+- **Lưu phân loại mà không đổi gì** trên ca đã duyệt: giữ duyệt, x2, khiếu nại (trước đây về chờ duyệt).
+- **Khoản phạt đã quyết:** màn hình cũ không phạt lại / bỏ qua được nữa; muốn đổi thì bấm Huỷ ở Quá hạn & phạt rồi quyết lại.
+- **Xoá hẳn** (Quỹ ngoài, phiếu rút, khoản Chốt tháng): hỏi lý do, LOG giữ ngày, cơ sở, nhóm, hình thức, nội dung, cách chia, người tạo. Không có nút khôi phục.
+- **Khôi phục khoản của ca đang "Không tính"** thì vẫn là Không tính, giữ lý do (khoản xoá từ tệp 254 trở đi).
+- **Một người chỉ một dòng** trong bản đối soát của một ca.
+- **Trả lương tiền mặt:** phiếu chi ngoài ca đã ghép mà bị sửa ngày sang tháng khác / nội dung / cơ sở thì báo "đã bị sửa" như khi sửa số tiền; ngày khác trong cùng tháng, đổi nhóm thì vẫn tính. Dòng ghép trước tệp 254 nhớ theo phiếu hiện có lúc chạy tệp. Tháng đã khoá lương giữ kết quả lúc khoá (luật 237).
+- **Yêu cầu duyệt › Khiếu nại** hiện lời và tên người gửi SAU CÙNG. **Tải lại file Fabi** làm mất dấu Hoàn thành thì ca về Mở lại và báo quản lý (trước đây nửa vời).
+- **Chờ anh quyết:** a3b.6, a1.13, a6b.4, a6.17 (xem báo cáo phiên 02/12).
+
 ## Cài đặt trang Order ca (anh Tiến chốt mẫu 27/11/2026 — máy chủ `192_cai_dat_order_ca.sql` đã chạy thật 28/11, web 2026.11.28.1)
 
 - **28/11 anh Tiến sửa: gộp với Giờ order.** Phần cài đặt này nằm ở menu Cài đặt › Order ca (`#/quan-ly/gio-order`, trang Giờ order cũ), KHÔNG còn là thẻ ở trang Xếp lịch tuần › Order. Chủ thấy 4 phần + hình xem trước + bảng giờ riêng từng tuần; người khác có quyền cài giờ chỉ thấy giờ order như cũ (web 2026.11.28.2). Các dòng dưới nói "thẻ Cài đặt" thì hiểu là trang này.

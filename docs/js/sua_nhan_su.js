@@ -15,7 +15,7 @@ export async function kiemMoi(rid, ver) {
   const w = await rpc('app_ca_recon_work', { p_id: rid }).catch(() => null);
   if (w?.ver?.staff && w.ver.staff !== ver.staff) throw new Error(`Có người vừa sửa lúc ${String(w.ver.luc || '').slice(11, 16) || 'mới đây'} — tải lại trang rồi sửa tiếp.`);
 }
-export const kemVer = (staff, ver) => (ver ? { staff, _ver: ver } : { staff });
+export const kemVer = (staff, ver) => ({ staff: ver?.staff && staff.length ? [{ ...staff[0], _ver: ver.staff }, ...staff.slice(1)] : staff });   // dấu đi ở người đầu danh sách: gói gửi lên vẫn chỉ có người làm
 
 // Lưu danh sách nhân sự mới. R = loadCa(...), R.direct = ca đã Hoàn thành (sửa thẳng). Trả về { msg, kind }.
 export async function saveStaff(R, listNew, reason) {

@@ -87,6 +87,8 @@ st = R('ql1')['data']['staff']; dat('5 chỗ người trước sửa còn nguyê
 dat('5 lưu lại đúng bản đang có (không đổi gì) thì không báo lỗi', gui('chu', st, B['ver'])[0])
 L0 = s.one("select count(*) from shift_recon_log where report_id=%s", rid); dat('5 không đổi gì: không ghi nhật ký', gui('chu', st, None)[0] and s.one("select count(*) from shift_recon_log where report_id=%s", rid) == L0)
 C2 = R('chu'); sc = copy.deepcopy(C2['data']['staff']); sc[1]['time_in'] = '08:00'; r = gui('chu', sc, C2['ver']); dat('5 tải lại rồi lưu được', r[0], r)
+se = copy.deepcopy(R('ql1')['data']['staff']); se[0] = dict(se[0], time_out='12:45', _ver=B['ver']['staff']); r = s.call('ql1', 'app_ca_recon_save', rid, dict(staff=se), 'dấu ở người đầu'); dat('5 dấu gửi ở người đầu danh sách (web đang dùng): chặn', bao(r, SUA), r)
+se[0]['_ver'] = R('ql1')['ver']['staff']; r = s.call('ql1', 'app_ca_recon_save', rid, dict(staff=se), 'x'); dat('5 dấu đúng thì lưu, dấu không lẫn vào bản đối soát', r[0] and '_ver' not in json.dumps(R('ql1')['data']['staff']), r)
 r = gui('ql1', sb_, None); dat('5 web bản cũ (không gửi dấu) chạy như cũ', r[0], r)
 B = R('qlt'); r = s.call('ql1', 'app_ca_recon_save', rid, dict(cups=99, _ver=A['ver']), 'sửa cốc'); dat('5 hai người sửa hai phần khác nhau: không chặn', r[0], r)
 w = s.call('ql1', 'app_ca_recon_work', rid)[1]; dat('5 bản chỉ người làm (ca chờ kế toán) cũng có dấu', w['ver']['staff'] == R('ql1')['ver']['staff'], w.get('ver'))

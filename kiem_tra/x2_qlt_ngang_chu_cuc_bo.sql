@@ -42,8 +42,8 @@ begin
   if msg is null and public.app__cv_state(rid) = 'da_duyet' and (select ok_by from public.shift_cover_reviews where report_id = rid) = qlt.id
   then ok := ok || '(a) qlt duyệt được, ghi đúng người duyệt'::text; else bad := bad || ('(a) qlt: ' || coalesce(msg, 'state ' || public.app__cv_state(rid)))::text; end if;
 
-  -- (d) Quản lý tổng sửa ca đã duyệt rồi duyệt lại — kết quả như Chủ làm
-  msg := null; begin st := public.app_cv_save(rid, items); perform public.app_cv_approve(rid, null, 'duyệt lại'); exception when others then msg := sqlerrm; end;
+  -- (d) Quản lý tổng sửa ca đã duyệt rồi duyệt lại — kết quả như Chủ làm (từ tệp 254 lưu KHÔNG đổi gì thì giữ duyệt, nên ở đây phải sửa thật một dòng)
+  msg := null; begin st := public.app_cv_save(rid, jsonb_set(items, '{0,note}', '"qlt sửa"')); perform public.app_cv_approve(rid, null, 'duyệt lại'); exception when others then msg := sqlerrm; end;
   if msg is null and st = 'cho_duyet' and public.app__cv_state(rid) = 'da_duyet'
   then ok := ok || '(d) qlt sửa ca đã duyệt rồi duyệt lại'::text; else bad := bad || ('(d) ' || coalesce(msg, 'sau lưu: ' || coalesce(st, '?') || ', cuối: ' || public.app__cv_state(rid)))::text; end if;
 

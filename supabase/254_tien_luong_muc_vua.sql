@@ -115,7 +115,7 @@ $a$, $a$    'data', d, 'ver', public.app__recon_ver(p_id),   -- tệp 254
 $a$);
 select pg_temp.va254('app_ca_recon_work', $a$return jsonb_build_object('has', false);$a$, $a$return jsonb_build_object('has', false, 'ver', public.app__recon_ver(p_id));$a$);
 select pg_temp.va254('app_ca_recon_work', $a$return jsonb_build_object('has', true, $a$, $a$return jsonb_build_object('ver', public.app__recon_ver(p_id), 'has', true, $a$);
-select pg_temp.va254('app_ca_recon_save', $a$  perform public.app__ca_validate_exchanges(new->'moves');$a$, $a$  perform public.app__recon_ver_kiem(p_id, p -> '_ver', old, new);   -- tệp 254
+select pg_temp.va254('app_ca_recon_save', $a$  perform public.app__ca_validate_exchanges(new->'moves');$a$, $a$  perform public.app__recon_ver_kiem(p_id, coalesce(p -> '_ver', jsonb_build_object('staff', p #> '{staff,0,_ver}')), old, new);   -- tệp 254 (web gửi dấu ở người đầu danh sách)
   perform public.app__ca_validate_exchanges(new->'moves');$a$);
 -- 10 (a9b.6): một người chỉ một dòng trong một ca
 select pg_temp.va254('app_ca_recon_save', $a$    elsif k = 'staff' then
