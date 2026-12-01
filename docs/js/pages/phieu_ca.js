@@ -137,7 +137,7 @@ function staffRow(s, ed, SH) {
       <span class="st-times" ${worked ? '' : 'hidden'}>
         <label>Đến <input class="input sm st-in ${sgIn ? 'st-sg' : ''}" type="time" value="${s.time_in || sgIn}" ${ed ? '' : 'disabled'} ${sgIn ? 'title="Gợi ý theo khung giờ ca — sửa theo thực tế"' : ''}></label>
         <label>Về <input class="input sm st-out ${sgOut ? 'st-sg' : ''}" type="time" value="${s.time_out || sgOut}" ${ed ? '' : 'disabled'} ${sgOut ? 'title="Gợi ý theo khung giờ ca — sửa theo thực tế"' : ''}></label>
-        ${s.pay_cash ? html`<label>Đã trả lương tiền mặt <input class="input sm money st-cash" inputmode="numeric" placeholder="0" value="${s.cash_paid ? fmt(s.cash_paid) : ''}" style="width:120px" ${ed ? '' : 'disabled'}> đ</label>` : ''}</span>
+        ${s.pay_cash || Number(s.cash_paid) > 0 ? html`<label>Đã trả lương tiền mặt <input class="input sm money st-cash" inputmode="numeric" placeholder="0" value="${s.cash_paid ? fmt(s.cash_paid) : ''}" style="width:120px" ${ed ? '' : 'disabled'}> đ</label>` : ''}</span>
       <input class="input sm st-reason grow" placeholder="Lý do nghỉ" aria-label="Lý do nghỉ" value="${s.absent_reason || ''}" ${worked ? 'hidden' : ''} ${ed ? '' : 'disabled'}>
       <input class="input sm st-note grow" placeholder="Ghi chú" aria-label="Ghi chú" value="${s.note || ''}" ${ed ? '' : 'disabled'}>
       ${ed && s.source !== 'lich' ? html`<button type="button" class="btn sm secondary danger pc-del" aria-label="Bỏ người hỗ trợ">×</button>` : ''}</div></div>`;

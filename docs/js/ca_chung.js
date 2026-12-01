@@ -45,7 +45,7 @@ export function expandMoves(moves = []) {
   return moves.flatMap((m) => m.kind === 'doi_tien' ? [
     { kind: 'tien_mat', amount: exchSigns(m.dir).tm * Math.abs(Number(m.amount) || 0), note: m.note || '', exchange_key: m.exchange_key },
     { kind: 'chuyen_khoan', amount: exchSigns(m.dir).ck * Math.abs(Number(m.amount) || 0), note: m.note || '', exchange_key: m.exchange_key },
-  ] : [{ kind: m.kind, amount: m.amount, note: m.note || '', ...(m.exchange_key ? { exchange_key: m.exchange_key } : {}) }]);
+  ] : [{ kind: m.kind, amount: m.amount, note: m.note || '', ...(m.exchange_key ? { exchange_key: m.exchange_key } : {}), ...(m.sign && !Number(m.amount) ? { chieu: m.sign } : {}) }]);
 }
 export function periodError(start, end) {
   if (!start || !end) return 'Nhập đủ thời gian bắt đầu và kết thúc doanh thu.';

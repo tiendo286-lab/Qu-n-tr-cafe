@@ -9,6 +9,8 @@ export function makeCa(T, me) {
   const ord = (r) => r.work_date + ':' + shifts().indexOf(r.shift);
   const rep = (id) => { const r = T.shift_reports.find((x) => x.id === id); if (!r) throw new Error('Không tìm thấy phiếu chốt ca.'); return r; };
   const needEdit = (id) => { const r = rep(id); if (r.status === 'hoan_thanh') throw new Error('Phiếu đã hoàn thành, không sửa được.'); return r; };
+  const gocOf = (r) => `${r.updated_at}#${r.__so || 0}|${r.updated_by || 0}`;   // tệp 241
+  const thuLoi = () => { if (window.__matMang) throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); if (window.__hetPhien) throw Object.assign(new Error('Phiên đăng nhập đã hết.'), { status: 401 }); };
   const forced = (r) => {
     const s = shifts(); if (r.shift === s[0]) return r.work_date + ' 06:45';
     const ps = s[s.indexOf(r.shift) - 1];
@@ -105,6 +107,21 @@ export function makeCa(T, me) {
       }
       return out.sort((a, c) => 0);
     },
+    // tệp 241: nháp phiếu đang chốt, xoá phiếu mở nhầm. window.__matMang / __hetPhien: giả mất mạng / hết phiên
+    app_ca_nhap_luu({ p_id, p, p_goc }) {
+      thuLoi(); const x = partsOf(p_id).tien; if (!x || x.claimed_by !== me.account_id || x.done_at) return { ok: false, ly_do: 'giu' };
+      if (p_goc !== gocOf(rep(p_id))) return { ok: false, ly_do: 'cu' };
+      T.ca_nhap = (T.ca_nhap || []).filter((z) => !(z.report_id === p_id && z.account_id === me.account_id)).concat({ report_id: p_id, account_id: me.account_id, data: JSON.parse(JSON.stringify(p)), goc: p_goc }); T.__nhapLan = (T.__nhapLan || 0) + 1; window.__nhapLan = T.__nhapLan; return { ok: true, at: now() };
+    },
+    app_ca_nhap_doc({ p_id }) {
+      const x = partsOf(p_id).tien, r = rep(p_id); if (!x || x.claimed_by !== me.account_id || x.done_at || r.status !== 'dang_chot') return null;
+      const n = (T.ca_nhap || []).find((z) => z.report_id === p_id && z.account_id === me.account_id && z.goc === gocOf(r)); return { goc: gocOf(r), nhap: n ? { data: n.data, at: now() } : null };
+    },
+    app_ca_xoa_nham({ p_id, p_ly_do }) {
+      if (!['chu', 'qlt'].includes(me.role) && !['chu', 'ql_tong'].includes(me.system_role)) throw new Error('Chỉ Chủ / Quản lý tổng xoá được phiếu mở nhầm.'); if (!String(p_ly_do || '').trim()) throw new Error('Ghi lý do xoá phiếu.');
+      const r = rep(p_id); if (r.total_revenue != null || T.shift_report_moves.some((m) => m.report_id === p_id)) throw new Error('Không xoá được: đã có số tiền. Chỉ xoá phiếu đang chốt còn trống.');
+      T.shift_reports = T.shift_reports.filter((x) => x.id !== p_id); T.shift_report_staff = T.shift_report_staff.filter((x) => x.report_id !== p_id);
+    },
     app_ca_open({ p_branch, p_date, p_shift }) {
       const ex = T.shift_reports.find((x) => x.branch_id === p_branch && x.work_date === p_date && x.shift === p_shift); if (ex) return ex.id;
       const r = { id: nid('shift_reports'), branch_id: p_branch, work_date: p_date, shift: p_shift, status: 'dang_chot', recon_status: 'chua', created_by: me.account_id, created_at: now(), updated_at: now(), updated_by: me.account_id };
@@ -147,10 +164,10 @@ export function makeCa(T, me) {
         open_debts: T.shift_debts.filter((d) => d.branch_id === r.branch_id && d.report_id !== r.id && (d.report_id == null || before(rep(d.report_id))) && (!d.closed_at || d.closed_report_id === r.id))
           .map((d) => (d.report_id == null ? { ...d, by_ql: true, from_date: (d.created_at || '').slice(0, 10), from_shift: null, closed_by_name: name(d.closed_by) } : { ...d, from_date: rep(d.report_id).work_date, from_shift: rep(d.report_id).shift, closed_by_name: name(d.closed_by) })),
         checks: Object.fromEntries(T.shift_report_checks.filter((c) => c.report_id === r.id).map((c) => [c.item, { by: name(c.checked_by), at: c.checked_at }])),
-        check_items: ITEMS, forced_start: forced(r), can_edit: r.status === 'dang_chot', can_recon: !!me.perms.doi_soat && r.status === 'hoan_thanh' && !(me.role !== 'chu' && new URLSearchParams(location.search).get('noassign')), recon_note: me.role !== 'chu' && new URLSearchParams(location.search).get('noassign') && r.status === 'hoan_thanh' ? 'Chỉ quản lý đối soát cơ sở này (Bảng phân công), Quản lý tổng hoặc Chủ kiểm tra / sửa được phiếu này.' : null, can_reopen: !!me.perms.mo_lai_phieu_ca && r.status === 'hoan_thanh' };
+        check_items: ITEMS, end_at: `${r.work_date} 23:00`, can_xoa_nham: ['chu', 'qlt', 'ql_tong'].includes(me.system_role || me.role) && r.status === 'dang_chot', tm_ids: T.shift_report_staff.filter((x) => x.report_id === r.id && (emp(x.employee_id).pay_cash || emp(x.employee_id).is_outsider || (emp(x.employee_id).status === 'Ngừng làm' && x.source !== 'lich'))).map((x) => x.employee_id), forced_start: forced(r), can_edit: r.status === 'dang_chot', can_recon: !!me.perms.doi_soat && r.status === 'hoan_thanh' && !(me.role !== 'chu' && new URLSearchParams(location.search).get('noassign')), recon_note: me.role !== 'chu' && new URLSearchParams(location.search).get('noassign') && r.status === 'hoan_thanh' ? 'Chỉ quản lý đối soát cơ sở này (Bảng phân công), Quản lý tổng hoặc Chủ kiểm tra / sửa được phiếu này.' : null, can_reopen: !!me.perms.mo_lai_phieu_ca && r.status === 'hoan_thanh' };
     },
     app_ca_save({ p_id, p }) {
-      const r = needEdit(p_id); const f = forced(r);
+      thuLoi(); const r = needEdit(p_id); const f = forced(r); r.__so = (r.__so || 0) + 1; T.ca_nhap = (T.ca_nhap || []).filter((z) => z.report_id !== p_id);
       Object.assign(r, { rev_start: f || p.rev_start, rev_end: p.rev_end, total_revenue: p.total_revenue, pos_cash: p.pos_cash, pos_transfer: p.pos_transfer, reported_transfer: p.reported_transfer,
         cash_counted: p.cash_counted, opening_cash: r.shift === shifts()[0] ? 1000000 : (p.ipos_opening ?? r.opening_cash ?? null), opening_note: p.opening_note || null, ipos_opening: 'ipos_opening' in p ? p.ipos_opening : r.ipos_opening, cups: p.cups, goods_status: p.goods_status || r.goods_status || 'khong', goods_note: p.goods_note, updated_at: now(), updated_by: me.account_id,
         // bước 41
@@ -165,7 +182,7 @@ export function makeCa(T, me) {
       const keepD = p.debts.filter((d) => d.id).map((d) => d.id);
       T.shift_debts = T.shift_debts.filter((d) => d.report_id !== r.id || d.closed_at || keepD.includes(d.id));
       const dIds = p.debts.map((d) => { if (!d.table_name.trim()) return null; if (d.id) { Object.assign(T.shift_debts.find((x) => x.id === d.id), { table_name: d.table_name, amount: d.amount || 0, note: d.note, grp: d.grp || 'khach', ...(d.kind ? { kind: d.kind } : {}) }); return d.id; } const id = nid('shift_debts'); T.shift_debts.push({ id, branch_id: r.branch_id, report_id: r.id, table_name: d.table_name, amount: d.amount || 0, note: d.note, kind: ['muon', 'ck'].includes(d.kind) ? d.kind : 'bill', grp: ['khach', 'kho', 'khac'].includes(d.grp) ? d.grp : 'khach', created_by: me.account_id, created_at: now() }); return id; });
-      return { at: now(), rev_start: r.rev_start, handover_ids: hIds, debt_ids: dIds, handover_giu: giu };
+      return { at: now(), rev_start: r.rev_start, handover_ids: hIds, debt_ids: dIds, handover_giu: giu, goc: gocOf(r) };
     },
     app_ca_debt_kind({ p_debt, p_kind }) {   // bước 89
       const d = T.shift_debts.find((x) => x.id === p_debt); if (!d || d.closed_at) throw new Error('Khoản nợ đã thu.'); if (!['bill', 'muon', 'ck'].includes(p_kind)) throw new Error('Loại nợ không đúng.'); d.kind = p_kind;

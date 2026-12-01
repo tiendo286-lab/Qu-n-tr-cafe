@@ -489,7 +489,7 @@ export async function render({ params }) {
         const d = form(`${s.code ? s.code + ' – ' : ''}${s.name || 'NV ' + s.employee_id}`, html`
           <label class="field"><span>Đi làm</span><select class="input" name="worked"><option value="1" ${w ? raw('selected') : ''}>Có làm</option><option value="0" ${w ? '' : raw('selected')}>Phát sinh nghỉ</option></select></label>
           <div class="pc-line" data-w="1" style="gap:8px"><label class="field grow"><span>Giờ đến</span><input class="input" type="time" name="in" value="${hm(s.time_in)}"></label><label class="field grow"><span>Giờ về</span><input class="input" type="time" name="out" value="${hm(s.time_out)}"></label></div>
-          ${s.pay_cash ? html`<label class="field" data-w="1"><span>Đã trả lương tiền mặt (đ)</span><input class="input" name="cash" inputmode="numeric" value="${s.cash_paid ? fmt(s.cash_paid) : ''}"></label>` : ''}
+          ${Number(s.cash_paid) > 0 || (S.R.tm_ids ? S.R.tm_ids.map(Number).includes(Number(s.employee_id)) : s.pay_cash) ? html`<label class="field" data-w="1"><span>Đã trả lương tiền mặt (đ)</span><input class="input" name="cash" inputmode="numeric" value="${s.cash_paid ? fmt(s.cash_paid) : ''}"></label>` : ''}
           <label class="field" data-w="0"><span>Lý do nghỉ</span><input class="input" name="absent" value="${s.absent_reason || ''}"></label>
           <label class="field"><span>Ghi chú</span><input class="input" name="note" value="${s.note || ''}"></label>`,
           s.source && s.source !== 'lich' ? html`<button type="button" class="btn sm secondary danger" data-del style="margin-right:auto">Bỏ người này</button>` : '');

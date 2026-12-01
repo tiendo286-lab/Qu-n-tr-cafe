@@ -186,7 +186,7 @@ function vaBar() {
 }
 
 export async function logout() {
-  await sb.auth.signOut({ scope: 'local' });   // tệp 239: chỉ máy này (Đăng xuất mọi nơi ở trang Tài khoản)
+  state.tuDangXuat = true; try { await sb.auth.signOut({ scope: 'local' }); } finally { state.tuDangXuat = false; }   // tệp 239: chỉ máy này (Đăng xuất mọi nơi ở trang Tài khoản)
   state.me = null; napKhoaMinh(null); state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
   go('/dang-nhap');
 }
@@ -469,7 +469,10 @@ checkVersion();
 setInterval(() => { if (!document.hidden) checkVersion(); }, 600000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
 sb.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT' && state.me) { state.me = null; go('/dang-nhap'); }
+  if (event === 'SIGNED_OUT' && state.me) {
+    if (!state.tuDangXuat && location.hash.startsWith('#/ca/phieu')) { try { sessionStorage.setItem('after_login', location.hash.slice(1)); } catch (_) { /* bỏ qua */ } }   // tệp 241: hết phiên giữa lúc chốt ca → đăng nhập xong quay lại đúng phiếu
+    state.me = null; go('/dang-nhap');
+  }
 });
 
 (async () => {

@@ -38,7 +38,9 @@ begin
   r := public.app_ca_open(1, '2026-12-14', 'Sáng'); perform pg_temp.ok((select count(*) from public.shift_report_staff where report_id = r) = 2, 'C30 ca TRƯỚC ngày ngừng vẫn đưa vào như cũ');
   perform pg_temp.ok((select count(*) from public.weekly_schedule_entries where week_id = w and employee_id = 6 and state = 'ĐÃ XẾP') = 3, 'C30 không tự xoá ca đã xếp');
   perform pg_temp.ngung(6, 'Đang làm');
+  perform pg_temp.gio('2026-12-16 08:00:00');   -- tệp 241: không mở ca chưa tới giờ
   r := public.app_ca_open(1, '2026-12-16', 'Sáng'); perform pg_temp.ok((select count(*) from public.shift_report_staff where report_id = r) = 2, 'C30 đi làm lại: đưa vào như thường');
+  perform pg_temp.gio('2026-12-15 08:00:00');
 
   -- ===== C31 đã công bố thì không xếp lại từ đầu
   insert into public.schedule_closures(week_id, status) values (w, 'ĐANG XẾP') on conflict (week_id) do update set status = 'ĐANG XẾP';

@@ -1,5 +1,5 @@
 // Chốt ca: xem từng ngày (anh Tiến 01/12/2026, thay bảng tuần bước 76) — ba thẻ ca của một cơ sở hoặc bảng cơ sở × ca, bấm để mở phiếu / đối soát ca
-import { isManager } from '../app.js';
+import { can, isManager } from '../app.js';
 import { WEEKDAYS, addDays, vnToday } from '../data.js';
 import { rpc } from '../sb.js';
 import { dmy, fmt, noKind, signed } from '../tien.js';
@@ -131,9 +131,16 @@ export async function render({ params }) {
   const q = (o) => '#/ca?' + Object.entries({ ngay: day, cn, ...o }).map(([k, v]) => `${k}=${v}`).join('&');
   const chua = (b, d) => (S ? chuaDung(S.coNgay.get(b), d, today) : false);
   const miss = (s) => !s.report_id && day < today && day >= START && !chua(s.branch_id, day);
+  // tệp 241: ai được MỞ phiếu mới của ca này (máy chủ chặn lại lần nữa). '' = được
+  const khongMo = (s) => {
+    if (s.report_id) return ''; if (day > today) return 'Chưa tới ngày làm việc này.';
+    const [h, p] = /^\d{1,2}:\d{2}/.test(s.start_time || '') ? s.start_time.split(':').map(Number) : [], luc = h === undefined ? null : Date.parse(`${day}T00:00:00Z`) + (h * 60 + p - 60) * 6e4;
+    if (luc !== null && Date.now() + 7 * 3600e3 < luc) return `Chưa tới giờ ca ${s.shift} — mở phiếu được từ ${new Date(luc).toISOString().slice(11, 16)}.`;
+    return cuQua(day); };
+  const cuQua = (d) => (d < quaMay && !can('doi_soat') ? 'Nhân viên chỉ mở phiếu mới của hôm nay và hôm qua. Ca cũ hơn nhờ quản lý cơ sở, Quản lý tổng hoặc Chủ mở.' : '');
   const tien = (s) => (s.status === 'hoan_thanh' && s.cash_left != null ? html`<span class="cw-m"><span class="${Number(s.cash_left) < 0 ? 'neg' : Number(s.cash_left) > 0 ? 'pos' : ''}">TM ${kfmt(s.cash_left)}</span><span class="${Number(s.transfer_left) < 0 ? 'neg' : Number(s.transfer_left) > 0 ? 'pos' : ''}">CK ${kfmt(s.transfer_left)}</span></span>` : '');
   const KL = { hoan_thanh: 'ok' }, loai = (s) => (s.status === 'hoan_thanh' ? 'ok' : s.report_id ? 'warn' : miss(s) ? 'miss' : 'none');
-  const nut = (s, x, k) => (x ? (k.k === 'done' || k.k === 'kt' ? 'Xem ca' : 'Đối soát ca này') : KL[s.status] ? 'Xem phiếu' : s.report_id ? 'Chốt tiếp' : miss(s) ? 'Mở phiếu bổ sung' : 'Mở phiếu chốt ca');
+  const nut = (s, x, k) => (x ? (k.k === 'done' || k.k === 'kt' ? 'Xem ca' : 'Đối soát ca này') : KL[s.status] ? 'Xem phiếu' : s.report_id ? 'Chốt tiếp' : khongMo(s) ? (cuQua(day) ? 'Nhờ quản lý mở' : 'Chưa tới giờ') : miss(s) ? 'Mở phiếu bổ sung' : 'Mở phiếu chốt ca');
   // ---- thẻ của một ca (xem một quán)
   const the = (s) => {
     const x = s.report_id ? DSW.get(Number(s.report_id)) : null, k = x ? dsKind(x) : null;   // người đối soát: màu theo AI đang giữ việc (anh Tiến 28/11)
@@ -180,7 +187,8 @@ export async function render({ params }) {
     mount(root) {
       $$('.cw-c[data-b], .ca-mo[data-b]').forEach((b) => b.addEventListener('click', async () => {
         if (b.dataset.id) return go(b.dataset.ds ? `/ca/doi-soat?id=${b.dataset.id}&tab=${b.dataset.tab || 'viec'}` : `/ca/phieu?id=${b.dataset.id}`);   // người đối soát → trang đối soát của ca
-        const d = b.dataset.d;
+        const d = b.dataset.d, cam = d === day ? khongMo(rows.find((r) => String(r.branch_id) === b.dataset.b && r.shift === b.dataset.s) || {}) : cuQua(d);
+        if (cam) { showSaved(cam, true); return; }
         if (!confirm(`Mở phiếu chốt ca ${b.dataset.s} ngày ${dmy(d)}${d < vnToday() ? ' (phiếu bổ sung)' : ''}?`)) return;
         b.disabled = true;
         try { const id = await rpc('app_ca_open', { p_branch: Number(b.dataset.b), p_date: d, p_shift: b.dataset.s }); go(`/ca/phieu?id=${id}`); }

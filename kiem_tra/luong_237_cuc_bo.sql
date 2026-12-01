@@ -280,7 +280,7 @@ begin
     perform pg_temp.luu(r, pg_temp.sua(r, E[1], '{"cash_paid":null}'));
     select x -> 'thu_lai' into j from jsonb_array_elements(public.app_bang_cong('2026-11') -> 'rows') x where (x ->> 'employee_id')::bigint = E[1];
     if j = '[]' then ok := ok || '1a xoá ô thì hết'::text; else bad := bad || ('1a xoá ô ' || coalesce(j::text, '-')); end if;
-    perform pg_temp.luu(r, pg_temp.sua(r, E[1], '{"cash_paid":90000}'));
+    update public.employees set pay_cash = true where id = E[1]; perform pg_temp.luu(r, pg_temp.sua(r, E[1], '{"cash_paid":90000}')); delete from public.cv_tm_giu where employee_id = E[1]; alter table public.employees disable trigger user; update public.employees set pay_cash = false where id = E[1]; alter table public.employees enable trigger user;   -- tệp 241: nhân viên HRM không ghi mới được, dựng lại ô cũ
     update public.employees set is_outsider = true where id = E[8]; perform pg_temp.phieu(B, d, 'Sáng', jsonb_build_array(jsonb_build_array(E[8], 'ho_tro', 1, '06:45', '12:30', 70000), jsonb_build_array(E[7], 'lich', 0, null, null, 60000)));
     perform pg_temp.phieu(B, '2026-10-30', 'Sáng', jsonb_build_array(jsonb_build_array(E[8], 'ho_tro', 1, '06:45', '12:30', 70000)));
     if (select bool_and(x -> 'thu_lai' = '[]') from jsonb_array_elements((public.app_bang_cong('2026-11') -> 'rows') || (public.app_bang_cong('2026-10') -> 'rows')) x where (x ->> 'employee_id')::bigint in (E[7], E[8])) then ok := ok || '1a người ngoài, người không làm, trước 11/2026: không nhãn'::text; else bad := bad || '1a nhãn nhầm'::text; end if;

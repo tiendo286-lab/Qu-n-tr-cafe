@@ -4,7 +4,8 @@ import { render as rerender, can, state } from './app.js';
 import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.01.11';
 import { rpc, sb } from './sb.js';
 import { bindMoneyInputs, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js';
-import { $, $$, dialog, flash, html, raw, showSaved, str } from './ui.js';
+import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js';
+import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.01.11';
 import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.01.11';
 
 import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.01.11';
@@ -39,6 +40,10 @@ export function loiGio(s, shift) {
   return `Giờ về của ${s.name} (${hm(s.time_out)}) phải sau giờ đến (${hm(s.time_in)}).${b < 60 ? ` ${hm(s.time_out)} là nửa đêm, buổi trưa phải ghi 12:${hm(s.time_out).slice(3)}.` : ''}`;
 }
 
+const SMALL = 5000;   // lệch nhỏ: máy chủ tự tạo phiếu khi Hoàn thành (tệp 190)
+const chieu = (m) => (Number(m.amount) > 0 ? 1 : Number(m.amount) < 0 ? -1 : Number(m.sign || m.chieu) > 0 ? 1 : -1);   // Thu 1 / Chi -1; chưa có số thì theo nút đang chọn
+const gioNgay = (x) => { const z = String(x).replace('T', ' '); return `${z.slice(11, 16)} ${dmy(z.slice(0, 10))}`; };
+
 export async function renderNew(R0, P, SH) {
   const R = R0;
   const managerClose = can('doi_soat');
@@ -62,6 +67,8 @@ export async function renderNew(R0, P, SH) {
   const tienMine = !!PT.tien?.mine; const tienOther = PT.tien?.claimed_by && !PT.tien?.mine;
   const waiting = tienMine && PT.tien?.done_at;   // đã gửi, còn chờ phần nhận hàng của người khác
 
+  const NH = tienMine && !waiting ? await moNhap(R) : null;   // tệp 241: bản nháp gõ dở
+  let N = null;   // mount() gán
   // Dữ liệu đang sửa
   const V = {
     step: tienMine && !waiting ? Math.min(STEPS.length - 1, Math.max(1, Number(mem.step) || 1)) : 0,
@@ -74,9 +81,19 @@ export async function renderNew(R0, P, SH) {
       pos_debt: num(R.pos_debt), cash_counted: num(R.cash_counted), pos_diff: num(R.pos_diff) },
     sign: Number(R.pos_diff) < 0 ? -1 : 1,
     opening_note: R.opening_note || '', debts: (R.debts || []).map((d) => ({ ...d })), reported_transfer: num(R.reported_transfer), transfer_note: R.transfer_note || '',
-    moves: collapseMoves(R.moves || []).map((m, i) => { const saved = mem.categories?.[i]; return {...m, category: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.category : undefined, ly_do: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.ly_do : undefined}; }), noMoves: !!mem.noMoves, cups: num(R.cups), diff_note: R.diff_note || '',
+    moves: collapseMoves(R.moves || []).map((m, i) => { const saved = mem.categories?.[i]; return {...m, ...(m.kind === 'doi_tien' ? {} : { sign: chieu(m) }), category: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.category : undefined, ly_do: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.ly_do : undefined}; }), noMoves: !!mem.noMoves, cups: num(R.cups), diff_note: R.diff_note || '',
     handover: (R.handover || []).map((h) => ({ ...h })), tried: false, gaps: {}, gioOk: mem.gioOk || {},
   };
+  // tệp 241: mở lại bản nháp. Dòng nợ / bàn giao đã đổi ở nơi khác (đã thu, đã thành việc, đã xoá) thì theo máy chủ
+  const NHAP = ['staff', 'open', 'close', 'f', 'sign', 'opening_note', 'debts', 'reported_transfer', 'transfer_note', 'moves', 'noMoves', 'cups', 'diff_note', 'handover', 'gioOk', 'hoXoa'];
+  const chup = () => JSON.stringify(Object.fromEntries(NHAP.map((k) => [k, V[k] ?? null])));
+  const nenNhap = NH?.data ? { debts: V.debts, handover: V.handover } : null;
+  if (NH?.data) {
+    NHAP.forEach((k) => { if (NH.data[k] !== undefined && NH.data[k] !== null) V[k] = NH.data[k]; });
+    ['reported_transfer', 'cups'].forEach((k) => { if (k in NH.data) V[k] = NH.data[k]; });
+    const theo = (L, goc, khoa) => [...L.filter((x) => !x.id || goc.some((z) => z.id === x.id)).map((x) => goc.find((z) => z.id === x.id && z[khoa]) || x), ...goc.filter((z) => z[khoa] && !L.some((x) => x.id === z.id))];
+    V.debts = theo(V.debts || [], nenNhap.debts, 'closed_at'); V.handover = theo(V.handover || [], nenNhap.handover, 'task_id');
+  }
   // Giờ lạ (tệp 235, anh Tiến chọn "A" 30/11): trùng giờ với phiếu khác đã gửi, giờ ngoài ca, đến sớm / về muộn bất thường → báo, tích "Đúng giờ này" rồi mới đi tiếp. Đổi giờ thì phải xem lại.
   let KH = null;   // giờ của mọi người trong phiếu ở phiếu khác cùng ngày. null = chưa đọc được (máy chủ chưa có hàm, mạng lỗi) → bỏ qua phần trùng giờ, vẫn chốt ca được
   const gioCa = { shift: R.shift, start: SH?.start, end: SH?.end, branch_id: R.branch_id };
@@ -101,7 +118,7 @@ export async function renderNew(R0, P, SH) {
     const f = V.f; const colTM = col('tien_mat'); const colTMbill = col('tien_mat', true); const colTMloan = colTM - colTMbill; const colCK = col('chuyen_khoan');
     const colTMfab = traNoFabi(R.work_date) ? colTMbill : 0;   // bước 96: từ 15/11 Fabi không cộng khách trả nợ → không trừ ra
     const loanOut = sum(V.debts.filter(isLoan), (d) => d.amount); const ckOut = sum(V.debts.filter(isCK), (d) => d.amount);
-    const sal = sum(V.staff.filter((s) => s.worked && s.pay_cash), (s) => parseMoney(s.cash_paid) || 0);
+    const sal = sum(V.staff.filter((s) => s.worked), (s) => parseMoney(s.cash_paid) || 0);
     const mvTM = sum(expandMoves(V.moves).filter((m) => m.kind === 'tien_mat'), (m) => m.amount); const mvCK = sum(expandMoves(V.moves).filter((m) => m.kind === 'chuyen_khoan'), (m) => m.amount);
     const op = first ? GOI_DAU : f.ipos_opening;
     const ok = (...k) => k.every((x) => f[x] !== null);
@@ -127,7 +144,7 @@ export async function renderNew(R0, P, SH) {
       cups: V.cups, diff_note: V.diff_note.trim() || null,
       moves: expandMoves(V.moves).map((m) => ({ ...m, note: m.note.trim() })),
       staff: V.staff.map((s) => ({ employee_id: s.employee_id, source: s.source, role: s.role || null, worked: !!s.worked, time_in: s.worked ? s.time_in || null : null,
-        time_out: s.worked ? s.time_out || null : null, absent_reason: s.worked ? null : (s.absent_reason || '').trim() || null, note: s.note || null, cash_paid: s.pay_cash && s.worked ? parseMoney(s.cash_paid) : null })),
+        time_out: s.worked ? s.time_out || null : null, absent_reason: s.worked ? null : (s.absent_reason || '').trim() || null, note: s.note || null, cash_paid: s.worked ? parseMoney(s.cash_paid) : null })),
       handover: V.handover.filter((h) => !h.task_id).map((h) => ({ id: h.id || null, content: h.content || '' })),
       debts: V.debts.map((d) => ({ id: d.id || null, table_name: d.table_name || '', amount: d.amount, note: d.note || '', kind: d.kind || 'bill', grp: d.grp || 'khach' })),
       goods: (R.goods || []).map((g) => ({ item: g.item, qty: g.qty })), goods_status: R.goods_status || null, goods_note: R.goods_note || null,
@@ -136,8 +153,11 @@ export async function renderNew(R0, P, SH) {
   let veLai = () => {};   // mount() gán hàm vẽ lại
   async function save() {
     if (!tienMine || waiting) return;
+    const s0 = N ? await N.truoc() : '';
+    try {
     const hoGui = V.handover.filter((h) => !h.task_id), p = payload(); let hoBao = '';
     const r = await rpc('app_ca_save', { p_id: R.id, p: V.hoXoa?.length ? { ...p, handover_xoa: V.hoXoa } : p });
+    const conDoi = !!N && N.doi(s0);
     if (r.skipped) throw new Error('Bạn không còn nhận phần chốt ca này. Tải lại trang để kiểm tra.');
     if ((r.handover_giu || []).length) {   // tệp 244: dòng đã thành việc trong Công việc — máy chủ giữ nguyên, trả lại màn hình và nói rõ
       r.handover_giu.forEach((g) => { const h = V.handover.find((x) => x.id === g.id); if (h) { h.task_id = g.task_id; h.content = g.content; } else V.handover.push({ id: g.id, content: g.content, task_id: g.task_id }); });
@@ -146,7 +166,9 @@ export async function renderNew(R0, P, SH) {
     V.hoXoa = []; const ho = hoGui; (r.handover_ids || []).forEach((id, i) => { if (ho[i] && id) ho[i].id = id; });
     (r.debt_ids || []).forEach((id, i) => { if (V.debts[i] && id) V.debts[i].id = id; });
     try { sessionStorage.setItem(key, JSON.stringify({ step: V.step, noMoves: V.noMoves, viecDone: V.viecDone, categories: V.moves.map(({kind, amount, note, category, ly_do}) => ({kind, amount, note, category, ly_do})), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
+    N?.xong(r.goc || `${r.at}|${state.me?.account_id || 0}`, conDoi);
     if (hoBao) { veLai(); alert(hoBao); }
+    } catch (e) { N?.hong(e); throw e; }
   }
 
   // ------------------------------------------------------------ các bước
@@ -205,7 +227,7 @@ export async function renderNew(R0, P, SH) {
     const paidOld = (R.open_debts || []).filter((d) => d.closed_report_id === R.id);
     const tmIn = V.moves.filter((m) => m.kind === 'tien_mat' && Number(m.amount) > 0); const tmOut = V.moves.filter((m) => m.kind === 'tien_mat' && Number(m.amount) < 0);
     const ckIn = V.moves.filter((m) => m.kind === 'chuyen_khoan' && Number(m.amount) > 0); const ckOutMv = V.moves.filter((m) => m.kind === 'chuyen_khoan' && Number(m.amount) < 0);
-    const salRows = V.staff.filter((s) => s.worked && s.pay_cash && parseMoney(s.cash_paid) > 0);
+    const salRows = V.staff.filter((s) => s.worked && parseMoney(s.cash_paid) > 0);
     const sg = (n) => (Number(n) < 0 ? '−' : Number(n) > 0 ? '+' : '') + fmt(Math.abs(Number(n) || 0));
     const row = (l, v, cls = '') => html`<div class="${cls}">${l}</div><div class="${cls}">${v}</div>`;
     const sub = (list) => list.map(([l, v]) => row(l, fmt(Math.abs(v)), 'cm-sub'));
@@ -258,10 +280,10 @@ export async function renderNew(R0, P, SH) {
       ${V.staff.length ? '' : html`<div class="st-meta">Lịch chưa xếp ai cho ca này — thêm người làm bên dưới.</div>`}
       ${notInCa() ? html`<div class="alert info cm-notinca" style="margin:0">Bạn <b>không có tên trong lịch</b> ca này (có thể quản lý chưa đổi kịp lịch). Nếu bạn làm ca này, thêm tên mình ở mục <b>THÊM NGƯỜI LÀM HỘ</b> bên dưới; người có tên mà nghỉ thì bấm <b>Nghỉ</b> và ghi lý do.</div>` : ''}
       ${V.staff.map((s, i) => html`<div class="cm-person"><div class="cm-ph"><div><strong>${s.code} – ${s.name}</strong> <span class="st-meta">${s.role || ''}${s.source === 'lich' ? '' : ' · làm hộ / phát sinh'}</span>
-          ${s.pay_cash && Number(s.cash_paid) > 0 ? html` <span class="pill info">Trả lương tiền mặt</span>` : ''}</div>
+          ${Number(s.cash_paid) > 0 ? html` <span class="pill info">Trả lương tiền mặt</span>` : ''}</div>
         <div class="cm-seg" role="group" aria-label="${s.name} có làm không"><button type="button" data-w="${i}" data-v="1" aria-pressed="${s.worked}">Có làm</button><button type="button" data-w="${i}" data-v="0" aria-pressed="${!s.worked}">Nghỉ</button></div></div>
         ${s.worked ? html`<div class="cm-times"><label>Đến <input class="input sm" type="time" data-t="${i}" data-k="time_in" value="${s.time_in || ''}"></label><label>Về <input class="input sm" type="time" data-t="${i}" data-k="time_out" value="${s.time_out || ''}"></label>
-            ${s.pay_cash && Number(s.cash_paid) > 0 ? html`<label>Đã trả lương tiền mặt <input class="input sm money" data-cash="${i}" inputmode="numeric" placeholder="0" value="${s.cash_paid ? fmt(parseMoney(s.cash_paid)) : ''}" style="width:120px"></label>` : ''}
+            ${Number(s.cash_paid) > 0 ? html`<label>Đã trả lương tiền mặt <input class="input sm money" data-cash="${i}" inputmode="numeric" placeholder="0" value="${s.cash_paid ? fmt(parseMoney(s.cash_paid)) : ''}" style="width:120px"></label>` : ''}
             ${s.source !== 'lich' ? html`<button type="button" class="btn sm secondary danger" data-rm="${i}">Bỏ</button>` : ''}</div><div data-gio-box="${i}">${gioBox(s, i)}</div>`
           : html`<input class="input sm" data-reason="${i}" placeholder="Lý do nghỉ (bắt buộc)" value="${s.absent_reason || ''}">`}</div>`)}
       <div class="cm-hp"><div class="pc-sub" style="margin:0">THÊM NGƯỜI LÀM HỘ</div>
@@ -343,7 +365,7 @@ export async function renderNew(R0, P, SH) {
   const notInCa = () => tienMine && !managerClose && !!state.me?.employee_id && !V.staff.some((x) => Number(x.employee_id) === Number(state.me.employee_id));
   const cats = () => Array.isArray(categories) ? categories : categories.cats || categories.categories || [];
   function ledgerRow(m, i) {
-    const exchange = m.kind === 'doi_tien'; const positive = Number(m.amount) > 0 || m.sign === 1;
+    const exchange = m.kind === 'doi_tien'; const positive = chieu(m) > 0;
     return html`<div class="sc-row ${exchange ? 'sc-exchange' : ''}">
       ${exchange ? html`<span class="sc-kt"><strong>${EXCH_LABEL}</strong><span class="sc-seg" role="group" aria-label="Chiều luân chuyển">${EXCH_DIRS.map(([k, l]) => html`<button type="button" data-xdir="${i}" data-v="${k}" class="${(m.dir || 'tm_ck') === k ? 'on' : ''}" aria-pressed="${(m.dir || 'tm_ck') === k}">${l}</button>`)}</span></span>` : html`<span class="sc-kt">${kindSeg(positive ? 'thu' : 'chi', m.kind === 'chuyen_khoan' ? 'ck' : 'tm')}<select data-mkind="${i}" hidden aria-hidden="true"><option value="chi_tm" ${!positive && m.kind === 'tien_mat' ? 'selected' : ''}>Chi · tiền mặt</option><option value="chi_ck" ${!positive && m.kind === 'chuyen_khoan' ? 'selected' : ''}>Chi · chuyển khoản</option><option value="thu_tm" ${positive && m.kind === 'tien_mat' ? 'selected' : ''}>Thu · tiền mặt</option><option value="thu_ck" ${positive && m.kind === 'chuyen_khoan' ? 'selected' : ''}>Thu · chuyển khoản</option></select></span>`}
       <input class="input money" data-mv="${i}" data-k="amount" inputmode="numeric" aria-label="Số tiền khoản ${i + 1}" value="${m.amount ? fmt(Math.abs(m.amount)) : ''}" placeholder="Số tiền">
@@ -372,8 +394,9 @@ export async function renderNew(R0, P, SH) {
     if (!managerClose) return '';
     const c = money();
     return html`${[['tien_mat', 'Tiền mặt', c.tmLeft], ['chuyen_khoan', 'Chuyển khoản', c.ckLeft]].filter(([, , g]) => g != null && g !== 0).map(([item, label, gap]) => {
+      if (Math.abs(gap) <= SMALL) return html`<section class="sc-block" data-gap-nho="${item}"><h2>Lệch nhỏ · ${label} ${signed(gap)}</h2><span class="st-meta">Từ ${fmt(SMALL)}đ trở xuống: web tự tạo phiếu khi Hoàn thành, không phải chọn cách xử lý, không trừ lương ai.</span></section>`;
       const choice = V.gaps[item]?.expected === gap ? V.gaps[item].action : 'sau';
-      return html`<section class="sc-block"><h2>Xử lý lệch · ${label}</h2><strong>${signed(gap)}đ</strong><label>Cách xử lý<select class="input" data-gap-action="${item}">${[['sau','Để sau — xử lý ở trang đối soát của ca (Chốt ca)'],['qc',gap < 0 ? 'Quán chịu (Chủ / Quản lý tổng)' : 'Ghi thu khác (quán giữ)'],...(gap < 0 ? [['chia','Trừ lương người phải chịu']] : [])].map(([k,label]) => html`<option value="${k}" ${choice === k ? 'selected' : ''}>${label}</option>`)}</select></label>${choice === 'chia' ? gapPick(item, gap) : ''}<span class="st-meta">${choice === 'chia' ? 'Mỗi người được tích sẽ được báo khoản trừ lương khi gửi.' : 'Ca vẫn hoàn thành đối soát; khoản để sau được giữ riêng để xử lý.'}</span></section>`;
+      return html`<section class="sc-block"><h2>Xử lý lệch · ${label}</h2><strong>${signed(gap)}</strong><label>Cách xử lý<select class="input" data-gap-action="${item}">${[['sau','Để sau — xử lý ở trang đối soát của ca (Chốt ca)'],['qc',gap < 0 ? 'Quán chịu (Chủ / Quản lý tổng)' : 'Ghi thu khác (quán giữ)'],...(gap < 0 ? [['chia','Trừ lương người phải chịu']] : [])].map(([k,label]) => html`<option value="${k}" ${choice === k ? 'selected' : ''}>${label}</option>`)}</select></label>${choice === 'chia' ? gapPick(item, gap) : ''}<span class="st-meta">${choice === 'chia' ? 'Mỗi người được tích sẽ được báo khoản trừ lương khi gửi.' : 'Ca vẫn hoàn thành đối soát; khoản để sau được giữ riêng để xử lý.'}</span></section>`;
     })}`;
   }
   B[10] = () => html`<section class="sc-block"><h2>Nghỉ & làm thay</h2>${V.staff.filter((s) => !s.worked || s.source !== 'lich').map((s) => html`<div class="cm-person"><strong>${s.code} – ${s.name}</strong><span>${s.worked ? 'Làm hộ / hỗ trợ' : 'Nghỉ: ' + (s.absent_reason || 'chưa ghi lý do')}</span>${s.worked ? html`<span>${s.time_in || '—'} → ${s.time_out || '—'}</span>` : ''}</div>`)}<div class="alert info">Quản lý tổng phân loại và Chủ duyệt trong Công việc.${managerClose ? ' Việc này không chặn hoàn thành ca do quản lý tự chốt.' : ''}</div>${CV_CSS}<section class="stack" id="cm-cv" hidden></section></section>`;
@@ -442,7 +465,10 @@ export async function renderNew(R0, P, SH) {
       }
       case 2: {
         if (!photos.length) return 'Chụp ảnh phiếu chốt ca Fabi trước.';
-        const pe = periodError(R.forced_start || V.open, V.close); if (pe) return pe;
+        const bd = R.forced_start || V.open, pe = periodError(bd, V.close);
+        if (pe && V.close && R.forced_start && !first && Date.parse(V.close) <= Date.parse(bd.replace(' ', 'T'))) return `Ca ${R.prev?.shift || 'trước'} ghi giờ kết thúc doanh thu ${gioNgay(bd)} nên giờ kết thúc ca này phải sau giờ đó. Nếu ca ${R.prev?.shift || 'trước'} ghi sai, nhờ quản lý sửa ở trang đối soát ca ${R.prev?.shift || 'trước'}.`;
+        if (pe) return pe;
+        if (R.end_at && Date.parse(V.close) > Date.parse(R.end_at.replace(' ', 'T')) + 6 * 3600e3) return `Giờ kết thúc doanh thu ca ${R.shift} ghi ${gioNgay(V.close)} — quá giờ hết ca hơn 6 tiếng. Kiểm tra lại ngày và giờ.`;
         const ch = fabiChecks();
         if (!ch.all) return 'Còn ô chưa nhập. Không có dòng nào thì nhập 0.';
         if (ch.bad) return 'Các số chưa khớp nhau: có số gõ nhầm, xem lại phiếu.';
@@ -485,13 +511,14 @@ export async function renderNew(R0, P, SH) {
     return html`${s ? stepNav : ''}${s === 0 ? nhac : ''}${hoBox ? html`<div class="card stack cm-card">${hoBox}</div>` : s && ORDER[s] !== 8 ? carriedNhac() : ''}
       <div class="card stack cm-card" id="cm-body">${s === 1 || ORDER[s] === 8 ? html`<section class="sc-block"><h2>${STEPS[s]}</h2>${B[ORDER[s]]()}</section>` : B[ORDER[s]]()}${s === 0 && tienOther ? nhanHang() : ''}</div>
       <div id="cm-err" role="alert">${err ? html`<div class="alert error">${err}</div>` : ''}</div>
-      ${s > 0 ? html`<div class="cm-nav"><button type="button" class="btn secondary" id="cm-back" ${s === 1 ? 'hidden' : ''}>‹ Quay lại</button><button type="button" class="btn" id="cm-next">${s === STEPS.length - 1 ? managerClose ? 'Gửi & hoàn thành' : 'Gửi phiếu' : ORDER[s] === 11 ? 'Kiểm tra & tiếp ›' : 'Lưu & tiếp tục ›'}</button></div>` : ''}`;
+      ${s > 0 ? html`<div class="cm-nav"><button type="button" class="btn secondary" id="cm-back" ${s === 1 ? 'hidden' : ''}>‹ Quay lại</button><button type="button" class="btn" id="cm-next">${s === STEPS.length - 1 ? managerClose ? 'Gửi & hoàn thành' : 'Gửi phiếu' : ORDER[s] === 11 ? 'Kiểm tra & tiếp ›' : 'Lưu & tiếp tục ›'}</button></div>` : ''}
+      ${R.can_xoa_nham ? html`<button type="button" class="btn sm secondary danger" id="cm-xoa" style="align-self:flex-start;margin-top:8px">Xoá phiếu mở nhầm</button>` : ''}`;
   }
 
   return {
     title: `Chốt ca ${R.shift}`,
     html: html`${CM_CSS}${SHIFT_CSS}<div class="ph-wrap sc-wrap"><div class="page-head cm-mobile-head"><div><a href="#/ca?ngay=${R.work_date}">‹ Danh sách ca</a><span class="cm-head-label">Phiếu chốt ca</span>
-        <h1>Ca ${R.shift} · ${R.branch_code || ''}</h1><small>${dmy(R.work_date)} · ${managerClose ? 'Quản lý chốt và đối soát trên cùng phiếu' : 'Đang chốt · tự động lưu'}</small></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
+        <h1>Ca ${R.shift} · ${R.branch_code || ''}</h1><small>${dmy(R.work_date)} · ${managerClose ? 'Quản lý chốt và đối soát trên cùng phiếu' : 'Đang chốt'}</small>${NH ? html`<small id="cm-nhap" role="status">${NH.data ? `Đã mở lại bản nháp ${NH.luc} — chưa gửi` : NH.cu ? 'Số đang gõ giữ ở máy này tới khi bấm Lưu' : 'Dừng gõ là tự lưu nháp'}</small>` : ''}</div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
       <div class="cm-col" id="cm-root">${shell()}</div></div>`,
     mount() {
       const root = $('#cm-root'); bindKindSeg(root);
@@ -515,6 +542,11 @@ export async function renderNew(R0, P, SH) {
         try { sessionStorage.setItem(key, JSON.stringify({ ...JSON.parse(sessionStorage.getItem(key) || '{}'), gioOk: V.gioOk })); } catch (_) { /* bỏ qua */ }
         soft(); });
       if (tienMine && !waiting) xemGio();
+      if (NH) {
+        const bao = (chu, loi) => { const x = $('#cm-nhap'); if (!x || !root.isConnected) return; x.textContent = chu; x.classList.toggle('loi', !!loi); };
+        N = theoDoi({ id: R.id, goc: NH.goc, chup, root, bao, cu: NH.cu });
+        if (NH.bo) showSaved(`Số gõ dở lúc ${NH.bo} không mở lại được vì phiếu đã được lưu sau đó.`, true);
+      }
       let inFlight = false;
       const busy = async (fn) => { if (inFlight) return; inFlight = true; try { await fn(); } catch (e) { showSaved(e.message, true); } finally { inFlight = false; } };
       function bind() {
@@ -526,6 +558,15 @@ export async function renderNew(R0, P, SH) {
             p.amount = parseMoney(ga.value) || 0; const s = $(`[data-gap-sum="${ga.dataset.gapA}"]`, root); if (s) s.textContent = gapSum(ga.dataset.gapA, g.expected); return; }
           if (ev.target.matches('input,textarea,select') && !ev.target.matches('[data-gap-action],[data-gap-p]')) soft(); };
         bindMoneyInputs(root);
+        $('#cm-xoa')?.addEventListener('click', () => {   // tệp 241
+          const d = dialog(html`<form class="stack" style="gap:12px" id="xn-f"><h2>Xoá phiếu mở nhầm?</h2><p style="margin:0">Ca <b>${R.shift}</b> ${dmy(R.work_date)} · <b>${R.branch_code || ''} ${R.branch_name || ''}</b>. Chỉ xoá được phiếu còn trống (người web tự đổ từ lịch không tính). Xoá xong mở lại ca được.</p>
+            <label class="field"><span>Lý do xoá (bắt buộc)</span><input class="input" name="ly" maxlength="300" required></label><div id="xn-err" role="alert"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="btn danger">Xoá phiếu</button><button type="button" class="btn secondary" id="xn-thoi">Thôi</button></div></form>`);
+          d.querySelector('#xn-thoi').onclick = () => d.close();
+          d.querySelector('#xn-f').onsubmit = async (ev) => { ev.preventDefault(); const b = d.querySelector('[type=submit]'), ly = d.querySelector('[name=ly]').value.trim(); if (!ly) return; b.disabled = true;
+            try { await rpc('app_ca_xoa_nham', { p_id: R.id, p_ly_do: ly }); N?.tat(); xoaNhap(R.id); try { sessionStorage.removeItem(key); } catch (_) { /* bỏ qua */ } d.close(); flash('Đã xoá phiếu mở nhầm.'); go(`/ca?ngay=${R.work_date}&cn=${R.branch_id}`); }
+            catch (e) { b.disabled = false; d.querySelector('#xn-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); } };
+        });
         loadPhotos();
         // bước 46: Chủ / Quản lý tổng tự chốt ca → phân loại (Chủ duyệt luôn) nghỉ / làm thay ngay tại đây
         const cvBox = $('#cm-cv');
@@ -574,7 +615,7 @@ export async function renderNew(R0, P, SH) {
           if (!V.checked) throw new Error('Bấm Kiểm tra lại trước khi gửi phiếu.');
           { const e = gapLoi(); if (e) { $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); $('#cm-err').scrollIntoView({ block: 'nearest' }); return; } }
           const r = await rpc('app_ca_submit_unified', { p_id: R.id, p_gaps: V.gaps, p_categories: V.moves.filter((m) => m.kind !== 'doi_tien').map((m) => ({kind:m.kind,amount:m.amount,note:(m.note || '').trim(),category:m.category || null,ly_do:(m.ly_do || '').trim() || null})) });
-          try { sessionStorage.removeItem(key); } catch (_) { /* bỏ qua */ }
+          N?.tat(); try { sessionStorage.removeItem(key); } catch (_) { /* bỏ qua */ }
           flash(r.self_reconciled ? 'Đã gửi và hoàn thành đối soát. Nghỉ / làm thay tiếp tục nhắc trong Công việc.' : r.completed ? 'Đã gửi phiếu chốt ca. Quản lý sẽ đối soát.' : 'Đã gửi phần chốt ca.');
           rerender();
         }));
@@ -710,7 +751,7 @@ export async function renderNew(R0, P, SH) {
           V.moves.splice(i, 1); V.debts.push({ table_name: (m.note || '').trim(), amount: m.amount ? Math.abs(Number(m.amount)) : null, note: '', kind: m.kind === 'chuyen_khoan' ? 'ck' : 'muon' });
           if (!V.moves.length) V.noMoves = false; draw(); showSaved('Đã đổi thành Báo nợ — kiểm tra tên khách và TM / CK.');
         }));
-        $$('[data-exchange]', root).forEach((x) => x.addEventListener('click', () => { const m = V.moves[x.dataset.exchange]; m.dir = (m.kind === 'tien_mat') === (Number(m.amount) > 0) ? 'ck_tm' : 'tm_ck'; m.kind = 'doi_tien'; m.amount = Math.abs(m.amount || 0); m.exchange_key = newExchangeKey(); delete m.category; draw(); }));
+        $$('[data-exchange]', root).forEach((x) => x.addEventListener('click', () => { const m = V.moves[x.dataset.exchange]; m.dir = (m.kind === 'tien_mat') === (chieu(m) > 0) ? 'ck_tm' : 'tm_ck'; m.kind = 'doi_tien'; m.amount = Math.abs(m.amount || 0); m.exchange_key = newExchangeKey(); delete m.category; draw(); }));
         $$('[data-mkind]', root).forEach((x) => x.addEventListener('change', () => { const m = V.moves[x.dataset.mkind]; m.kind = x.value.endsWith('ck') ? 'chuyen_khoan' : 'tien_mat'; m.sign = x.value.startsWith('thu') ? 1 : -1; m.amount = m.amount == null ? null : Math.abs(m.amount) * m.sign; delete m.category; draw(); }));
         root.onchange = (e) => { const k = e.target.closest('[data-gap-p]');
           if (k) { const g = V.gaps[k.dataset.gapP]; if (!g) return; const on = $$(`[data-gap-p="${k.dataset.gapP}"]:checked`, root).map((x) => Number(x.value)); const tot = Math.abs(g.expected), b = Math.floor(tot / Math.max(on.length, 1) / 1000) * 1000;
@@ -747,7 +788,7 @@ export async function renderNew(R0, P, SH) {
         $$('[data-mv]', root).forEach((i) => i.addEventListener('input', () => {
           const m = V.moves[i.dataset.mv];
           if (i.dataset.k === 'note') m.note = i.value;
-          else { const n = parseMoney(i.value); const sg = m.kind === 'doi_tien' ? 1 : m.sign || (Number(m.amount) > 0 ? 1 : -1); m.amount = n === null ? null : n * sg; }
+          else { const n = parseMoney(i.value); const sg = m.kind === 'doi_tien' ? 1 : chieu(m); m.amount = n === null ? null : n * sg; }
           soft();
         }));
         // bước 6–8
@@ -791,6 +832,7 @@ const CM_CSS = html`<style>
   .cm-mobile-head a { color: inherit; font-size: 13px; font-weight: 600; opacity: .9; }
   .cm-mobile-head .cm-head-label { display: block; margin-top: 12px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .78; }
   .cm-mobile-head h1 { color: inherit; margin: 3px 0 0; font-size: 22px; }
+  #cm-nhap.loi { background: #fff; color: #9b1c1c; border-radius: 8px; padding: 4px 8px; opacity: 1; font-weight: 600; }
   .cm-mobile-head small { display: block; margin-top: 5px; font-size: 12px; opacity: .82; }
   .cm-four-steps { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .cm-review-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }

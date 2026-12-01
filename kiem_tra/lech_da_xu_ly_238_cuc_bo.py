@@ -40,7 +40,7 @@ def nen(s):
     s.q('grant usage on schema public, auth to anon, authenticated')
 D = '2026-11-20'
 def ca(s, date=D, shift='Sáng', nv='nv1', tm=300000, ck=200000, dau=1000000, lech=0, nh=0, moves=(), debts=(), emps=(5, 6), gui=True, fb=True):
-    ok, rid = s.call(nv, 'app_ca_open', 1, date, shift); assert ok, rid
+    ok, rid = s.call('ql1', 'app_ca_open', 1, date, shift); assert ok, rid   # tệp 241: ca cũ do quản lý cơ sở mở
     for p in ('tien', 'nhan_su'): r = s.call(nv, 'app_ca_part_claim', rid, p, False); assert r[0], r
     s.q("insert into shift_report_photos(report_id,path,kind,created_by) values(%s,%s,'ipos',5)", rid, f'r{rid}/ipos/x.jpg')
     cc = dau + tm + sum(m['amount'] for m in moves if m['kind'] == 'tien_mat') - sum(d['amount'] for d in debts if d.get('kind') == 'muon') + lech
