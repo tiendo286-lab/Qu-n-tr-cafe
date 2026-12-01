@@ -242,6 +242,7 @@ export function makePc(T, me) {
       const k = findG(p_task); if ((p_reviewer || k.reviewer_id) === (p_assignee || k.assignee_id)) err('Người kiểm tra phải khác người làm.');
       Object.assign(k, { assignee_id: p_assignee || k.assignee_id, assignee: nm(p_assignee || k.assignee_id), reviewer_id: p_reviewer || k.reviewer_id, reviewer: nm(p_reviewer || k.reviewer_id) }); evAdd(k, ME, 'Đổi người');
     },
+    app_gv_cancel({ p_task, p_reason }) { const k = findG(p_task); if (!p_reason?.trim()) err('Ghi lý do huỷ việc.'); k.status = 'bo'; k.drop_reason = p_reason.trim(); evAdd(k, ME, 'Huỷ việc: ' + p_reason); },   // tệp 256
     app_gv_detail({ p_task }) { const k = findG(p_task); return { ...k, events: [{ at: k.created_at, by: 'Nhân viên ca', action: 'x', note: 'Ghi bàn giao ở phiếu ca: ' + k.content, photo: null }, ...EV[k.id]] }; },
   };
 }

@@ -1384,6 +1384,15 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - **Yêu cầu duyệt › Khiếu nại** hiện lời và tên người gửi SAU CÙNG. **Tải lại file Fabi** làm mất dấu Hoàn thành thì ca về Mở lại và báo quản lý (trước đây nửa vời).
 - **Chờ anh quyết:** a3b.6, a1.13, a6b.4, a6.17 (xem báo cáo phiên 02/12).
 
+## Phạt · lịch · riêng tư — các lỗi mức Vừa (anh Tiến chốt 02/12/2026 — máy chủ `256_phat_lich_rieng_tu.sql`, VÙNG KHOÁ 2; CHƯA chạy thật)
+- **Một người không xếp vào hai ca chồng giờ, dù một phút, kể cả hai quán** (anh: "CHẶN HẾT"): xếp tay ở Lịch cơ sở / Lịch tổng, FULL TIME, lưu lịch cố định, tự đổ lịch cố định, cập nhật order vào lịch, Đổi lịch, Đổi cơ sở sau ca. Báo quán + ca + số phút. Ca Sáng → Chiều, Chiều → Tối CÙNG quán (giao ca) như cũ: được. Lịch và ô cố định đã có không bị gỡ, lưu lại đúng ô vẫn được, không chặn chốt tuần. Lúc tự đổ: giữ ca trước trong ngày, ca chồng để trống, báo người bấm. Đổi thành không chặn: `settings.chong_gio = 'canh_bao'` (luật FULL TIME cũ vẫn chặn).
+- **Giờ ca kết thúc sau 0h** tính cộng 24 giờ ở chồng giờ và định biên. Tự xếp khi cập nhật order chỉ ở cơ sở, vai trò đã khai và đã order Đi làm được.
+- **Ca, cơ sở đã có phiếu chốt ca:** không đổi tên ca, không xoá ca / cơ sở (đổi tên, mã cơ sở vẫn được vì phiếu giữ theo số của cơ sở). **Cơ sở ngừng hoạt động:** không xếp thêm, không mở phiếu mới; đóng cơ sở / tắt ca / tắt vai trò mà còn lịch thì hỏi, nêu số ca và số ô cố định; nhóm cảnh báo "Nơi đã ngừng"; báo cáo không tính thiếu.
+- **Hồ sơ nhân viên:** không tự đặt mình Ngừng làm, không đặt Chủ Ngừng làm; bỏ cơ sở / vai trò làm mất ô lịch cố định thì hỏi nêu số ô, có dòng ở LOG. **Xếp lịch:** người khác đang giữ quyền thì không Chốt / Xoá / Quay lại order; thẻ cũ không gỡ nhầm người ở ô khác; Lịch tổng hỏi trước khi đóng order sớm.
+- **Huỷ việc giao riêng** (`app_gv_cancel`): người giao (không phải việc mình tự nhận làm) hoặc Chủ, bắt lý do, báo người làm. Hàm cũ không huỷ / dời hạn / chuyển được việc người khác giao. **Phạt nội quy:** đọc đủ rồi thì nhớ lúc xong, bài đăng lại không đưa dòng cũ về chưa làm; dòng đã quyết không đổi.
+- **Riêng tư:** phiếu ca ĐÃ GỬI, nhân viên không giữ phần Nhân sự / Tiền, không phải người gửi thì chỉ thấy giờ và lương tiền mặt của mình, khoản lương trong Thu chi ẩn; phiếu đang chốt, bàn giao, két như cũ. Công của tôi: không gửi xuống ghi chú, giờ trừ, phạt, khiếu nại của người kia.
+- **Em tự quyết, chưa xác nhận:** huỷ việc sau khi đã quá hạn thì dòng phạt còn chờ vẫn để Chủ quyết; huỷ việc từ bàn giao ca thì nội dung bàn giao tính là đã đóng.
+
 ## Cài đặt trang Order ca (anh Tiến chốt mẫu 27/11/2026 — máy chủ `192_cai_dat_order_ca.sql` đã chạy thật 28/11, web 2026.11.28.1)
 
 - **28/11 anh Tiến sửa: gộp với Giờ order.** Phần cài đặt này nằm ở menu Cài đặt › Order ca (`#/quan-ly/gio-order`, trang Giờ order cũ), KHÔNG còn là thẻ ở trang Xếp lịch tuần › Order. Chủ thấy 4 phần + hình xem trước + bảng giờ riêng từng tuần; người khác có quyền cài giờ chỉ thấy giờ order như cũ (web 2026.11.28.2). Các dòng dưới nói "thẻ Cài đặt" thì hiểu là trang này.

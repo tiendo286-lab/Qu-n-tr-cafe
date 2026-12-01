@@ -185,6 +185,7 @@ async function rpc1(name0, args = {}) {
     return open ? { open: '2026-11-02T08:00', close: '2026-11-08T22:00', custom: false, state: 'dang_mo', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 02/11', close_text: '22:00 Chủ Nhật 08/11' }
       : { open: '2026-10-26T08:00', close: '2026-10-29T22:00', custom: false, state: 'da_dong', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 26/10', close_text: '22:00 Thứ Năm 29/10' };
   }
+  if (name === 'app_con_lich') return window.__CONLICH || { lich: 0, co_dinh: 0 };   // tệp 256
   if (name === 'app_schedule_lock') return { ok: true, lock: null };
   if (name === 'app_schedule_poll') return { version: 'v', status: 'ĐANG CHỈNH SỬA', lock: null, mine: true };
   if (name === 'app_import_tables') return ['settings','branches','shifts','branch_shifts','work_roles','weeks','employees','employee_contacts','employee_branches','employee_roles','employee_work_plans','staffing_requirements','staffing_history','order_entries','order_import_batches','order_snapshots','order_submissions','fixed_schedule_members','fixed_schedule_entries','weekly_schedule_entries','schedule_closures','schedule_published','evaluation_rounds','evaluation_round_scores'];
