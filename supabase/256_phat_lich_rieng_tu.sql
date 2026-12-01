@@ -218,7 +218,7 @@ begin
     'moves', coalesce((select jsonb_agg(m) from jsonb_array_elements(o -> 'moves') m where coalesce(m ->> 'note', '') !~* 'lương|luong|lg\M'), '[]'),
     'move_notes', coalesce((select jsonb_agg(m) from jsonb_array_elements(case when jsonb_typeof(o -> 'move_notes') = 'array' then o -> 'move_notes' else '[]' end) m where coalesce(m ->> 'note', '') || coalesce(m -> 'before' ->> 'note', '') !~* 'lương|luong|lg\M'), '[]'));
 end $f$;
-select pg_temp.va256('app_ca_get', 'return public.app__ca_get_loc(out, a, r);', 'return public.app__ca_get_rieng(public.app__ca_get_loc(out, a, r), a, r);   -- tệp 256' || E'\n');
+select pg_temp.va256('app_ca_get', 'return public.app__ca_get_loc(out, a, r);', E'out := public.app__ca_get_rieng(out, a, r);   -- tệp 256\n  return public.app__ca_get_loc(out, a, r);');
 -- ===== a6.16 — công của tôi: người làm thay không nhận ghi chú, giờ trừ, mức phạt của người nghỉ; người nghỉ không nhận giờ của người làm thay
 select pg_temp.va256('app__cong_mine_loc', $n$'{"fine":0,"complaint_absent":null,"complaint_absent_at":null}'$n$, $n$'{"fine":0,"complaint_absent":null,"complaint_absent_at":null,"note":null,"deduct_hours":0}'$n$);
 select pg_temp.va256('app_cong_mine', $n$'hours', tn.gio) order by$n$, $n$'hours', case when c.absent_id = a.employee_id then null else tn.gio end /* tệp 256 */) order by$n$);

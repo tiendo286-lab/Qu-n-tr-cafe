@@ -25,8 +25,8 @@ export default async ({ sleep, out }) => {
     const r1 = await rep(); r1.cat = { ...r1.cat, activeBranches: r1.cat.activeBranches.filter((x) => x.id !== b.id) }; const so = (x) => [...x.summary().branches].filter(([k]) => k.startsWith(b.code + '|'));
     r1.assigned = []; r1.counted = []; ok(so(r1).every(([, x]) => !R.isShort(x) && !x.required) && !r1.staffingRows().some((x) => x.branch_code === b.code), '7. cơ sở đã tắt: không báo thiếu, không vào bảng định biên');
     const w0 = await W.computeWarnings(wk), w1 = await W.computeWarnings(wk, { cat: r1.cat }); ok(w1.da_tat.length > w0.da_tat.length && w1.da_tat.some((x) => x.branch_id === b.id), `8. cơ sở đã tắt còn người xếp: cảnh báo (${w0.da_tat.length} → ${w1.da_tat.length})`);
+    if (role === 'chu') {   // vai giả lập khác không có quyền các trang này
     await di('#/quan-ly/canh-bao?tuan=' + wk.start_date, '.warn-grid'); ok(/đã ngừng còn người đã xếp/.test(txt($('#root'))), '9. trang Cảnh báo có nhóm Nơi đã ngừng'); tran('9');
-    if (role === 'chu') {
       // đóng cơ sở / tắt ca
       window.__CONLICH = { lich: 5, co_dinh: 3 }; await di('#/quan-ly/chi-nhanh', '.br-row'); const row = $$('.br-row').find((x) => +x.dataset.id === b.id), st = $('[data-f=status]', row);
       dong = false; hoi = []; doi(st, 'Ngừng hoạt động'); await sleep(400); ok(hoi.length === 1 && /còn 5 ca đã xếp.*3 ô lịch cố định/.test(hoi[0]) && st.value === 'Đang hoạt động' && b.status === 'Đang hoạt động', '10. đóng cơ sở còn lịch: hỏi, bấm Huỷ thì giữ nguyên');
@@ -40,13 +40,12 @@ export default async ({ sleep, out }) => {
         hoi = []; dong = false; $('#emp-form [type=submit]').click(); await sleep(500); ok(lan === 1 && hoi.length === 1 && /4 ô lịch cố định/.test(hoi[0]) && !$('#emp-form [type=submit]').disabled, '13. mất ô lịch cố định: hỏi nêu số ô, Huỷ thì không lưu');
         hoi = []; dong = true; $('#emp-form [type=submit]').click(); await sleep(600); ok(lan === 3 && LOG('app_save_employee').slice(-1)[0][2].p.xoa_co_dinh === true, '14. đồng ý: gửi lại kèm xác nhận'); window.__RPC_HOOK = null;
       } else r.push('LỖI 13. không mở được trang sửa nhân viên');
-    }
     // đóng order sớm ở Lịch tổng
     localStorage.setItem('test_open', '1'); const cls = T.schedule_closures; T.schedule_closures = cls.filter((c) => c.week_id !== wk.id); dong = false; hoi = [];
     await di(`#/quan-ly/lich-tong?tuan=${wk.start_date}`, '#auto-btn'); const l0 = LOG('app_master_auto').length; $('#auto-btn')?.click(); await sleep(500);
     ok(hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_master_auto').length === l0, '15. Lịch tổng: order đang mở thì hỏi, Huỷ thì không xếp'); localStorage.removeItem('test_open'); hoi = []; tran('15'); await sleep(1000);
     $('#auto-btn')?.click(); await sleep(500); ok(!hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_master_auto').length === l0 + 1, '16. order đã đóng: không hỏi'); T.schedule_closures = cls;
-    // lịch cố định: lỗi chồng giờ của máy chủ hiện nguyên câu
+    }
     // huỷ việc
     const C = await import('../js/cv_chung.js'), { str } = await import('../js/ui.js'); const k = (o) => ({ id: 77, content: 'Việc thử', status: 'da_giao', assignee_id: 5, assignee: '5 – A', reviewer_id: 8, reviewer: '8 – B', giver_id: 8, giver: '8 – B', due: '2030-11-01 10:00:00', src: 'x', ...o });
     const card = (o, me) => { const h = document.createElement('div'); h.innerHTML = str(C.gvCard(k(o), { ctx: 'all', me, now: '2026-11-28 10:00:00', mgr: false })); return !!$('[data-a="gv-cancel"]', h); };
