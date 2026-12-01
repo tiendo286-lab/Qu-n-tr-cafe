@@ -5,8 +5,8 @@ import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy } from '../tien.js';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js';
-import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.12.02.2';
-import { kyView } from '../ky_tay.js?v=2026.12.02.2';
+import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.12.02.3';
+import { kyView } from '../ky_tay.js?v=2026.12.02.3';
 
 export const perm = ['ke_toan', 'quan_ly_nhan_vien'];
 const PHAT = '50.000đ';        // mức phạt anh Tiến chốt 29/11/2026 — web chỉ nhắc, không tự trừ tiền

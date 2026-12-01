@@ -167,6 +167,9 @@ Cập nhật: 24/11/2026 21:50 (**chênh lệch hiện rõ xử lý thế nào**
 5. Bản rà soát toàn bộ việc 06→21/11 (không lưu git, chỉ trên máy anh Tiến): `tai_lieu/kiem_tra_app_lan_1/` — đọc `00_DOC_TRUOC.md`; phần kỹ thuật theo mã việc ở `phu_luc_cho_phien_AI.md`. **Trước khi hỏi anh "ý anh là gì / ở ca nào" về việc cũ, tìm trong `so_viec_theo_ngay/` ở đó.**
 
 
+## 02/12/2026 — web 2026.12.02.3 + tệp 242: Phần 5 sau rà soát (chốt tháng, sổ quỹ, công nợ, Quỹ kho tổng)
+Khách mượn không bao giờ là chi phí; Khách không trả → Trừ lương; nợ khách / ca thiếu phiếu / ca dư Để sau chặn chốt tháng; phiếu chi CK của ca chỉ sửa ở ca; một công thức tồn quỹ; Quỹ kho tổng (#/quan-ly/quy-kho; Chủ bấm thay Đã nhận được; kho nợ LHP không âm); hỏi lại phiếu trùng. Chạy thử máy thật: khác = 0. Vá app__fund_rows, app__ca_eff… (xem tệp). LLB thiếu phiếu: anh tự bấm Tích hết → Quán nghỉ. 22 khoản nhóm kho ghi tay tháng 11 (N6): anh xem, web không tự sửa.
+
 ## 02/12/2026 — web 2026.12.02.2 + tệp 245: Phần 9 sau rà soát (sao lưu và khôi phục)
 Gói ZIP chụp một lần + md5 từng bảng, lỗi thì dừng; quá 26 giờ báo Chủ; cong_cu/khoi_phuc (diễn tập cục bộ đạt, CHƯA thử Supabase thật); cong_cu/chep_sao_luu: anh chọn Mac tự lấy, mật khẩu Chủ ANH TỰ GÕ vào Keychain. Sao lưu ảnh: để sau 9 phần. Sau này vá app__cv_home_legacy phải giữ dòng app__backup_viec.
 

@@ -33,9 +33,9 @@ import { $, $$, flash, go, html, raw, str } from '../ui.js';
 import { CV_CSS, REASONS, REASON_CU } from '../nghi_thay.js';
 import { loadCa } from '../sua_nhan_su.js';
 import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
-import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.02.2';
-import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.02.2';
-import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.02.2';
+import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.02.3';
+import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.02.3';
+import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.02.3';
 
 export const perm = 'doi_soat';
 
