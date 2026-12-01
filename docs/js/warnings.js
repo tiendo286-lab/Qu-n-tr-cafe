@@ -6,6 +6,7 @@ export const WARN_GROUPS = [
   ['thieu', 'Ca thiếu người so với định biên', 'Ca thiếu người', '#dc2626'],
   ['thieu_cap2', 'Ca thiếu người Cấp 1 hoặc Quản lý', 'Thiếu Cấp 1+', '#ea580c'],
   ['ngung_lam', 'Người đã ngừng làm còn ca đã xếp', 'Người ngừng làm', '#991b1b'],
+  ['da_tat', 'Cơ sở / ca / vai trò đã ngừng còn người đã xếp', 'Nơi đã ngừng', '#7c2d12'],
   ['xep_nghi', 'Đã xếp người order Nghỉ', 'Xếp người Nghỉ', '#b91c1c'],
   ['xep_chua_order', 'Đã xếp người Chưa order', 'Xếp người Chưa order', 'var(--muted)'],
   ['vuot', 'Xếp vượt định biên', 'Vượt định biên', '#ca8a04'],
@@ -29,7 +30,7 @@ export async function computeWarnings(week, ctx = {}) {
   // Người FULL TIME tính cho mọi ca chính chồng giờ
   const counted = cat.expandFT(rows);
   counted.forEach((r) => { const k = `${r.branch_id}|${r.weekday}|${r.shift}`; if (!byCell.has(k)) byCell.set(k, []); byCell.get(k).push(r); });
-  const out = { thieu: [], thieu_cap2: [], ngung_lam: [], xep_nghi: [], xep_chua_order: [], vuot: [], thong_3_ca: [] };
+  const out = { thieu: [], thieu_cap2: [], ngung_lam: [], da_tat: [], xep_nghi: [], xep_chua_order: [], vuot: [], thong_3_ca: [] };
   for (const b of cat.activeBranches) {
     for (const s of cat.branchShifts(b.id).filter((x) => !isFT(x.name))) {
       for (const d of days) {
@@ -76,6 +77,13 @@ export async function computeWarnings(week, ctx = {}) {
     out.ngung_lam.push({ branch_id: r.branch_id, weekday: r.weekday, shift: r.shift, label: `${e.code} – ${e.name}`,
       detail: `Đã ngừng làm · ${bcode.get(r.branch_id) || '?'} · ${dname[r.weekday]} · ${r.shift} · ${r.role} — gỡ hoặc xếp người khác` });
   }
+  const onCa = new Set(cat.activeBranches.flatMap((b) => cat.branchShifts(b.id).map((s) => `${b.id}|${s.name}`))), onVt = new Set(cat.activeRoles.map((r) => r.name));
+  for (const r of rows) {
+    if (onCa.has(`${r.branch_id}|${r.shift}`) && onVt.has(r.role)) continue;
+    const e = em.get(r.employee_id) || { code: '?', name: '?' };
+    out.da_tat.push({ branch_id: r.branch_id, weekday: r.weekday, shift: r.shift, label: `${e.code} – ${e.name}`,
+      detail: `${bcode.get(r.branch_id) || '?'} · ${dname[r.weekday]} · ${r.shift} · ${r.role} — cơ sở, ca hoặc vai trò này đã ngừng; gỡ ở Lịch tổng hoặc bật lại` });
+  }
   const perDay = new Map();
   for (const r of rows) {
     const e = em.get(r.employee_id) || { code: '?', name: '?' };
@@ -105,5 +113,5 @@ export async function computeWarnings(week, ctx = {}) {
 export const warnTotal = (w) => WARN_GROUPS.reduce((t, [k]) => t + (w[k] || []).length, 0);
 // Số đỏ trên menu (anh Tiến chốt 27/11/2026): tuần đang xếp dở chỉ đếm LỖI XẾP SAI (xếp người Nghỉ / Chưa order, vượt định biên, thông 3 ca);
 // ô còn thiếu người chưa đếm vì chưa xếp xong. Tuần ĐÃ CHỐT thì đếm đủ như trang Cảnh báo.
-export const WRONG_KEYS = ['ngung_lam', 'xep_nghi', 'xep_chua_order', 'vuot', 'thong_3_ca'];
+export const WRONG_KEYS = ['ngung_lam', 'da_tat', 'xep_nghi', 'xep_chua_order', 'vuot', 'thong_3_ca'];
 export const warnMenu = (w, chot) => (chot ? warnTotal(w) : WRONG_KEYS.reduce((t, k) => t + (w[k] || []).length, 0));

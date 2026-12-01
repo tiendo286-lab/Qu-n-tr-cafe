@@ -480,7 +480,7 @@ function mountGrid(P, { week, start, holds }) {
       const box = $('#chot-summary');
       try {
         const w = await computeWarnings(week);
-        const items = [['thieu', 'ca thiếu người so với định biên'], ['ngung_lam', 'ca xếp người đã ngừng làm'], ['thieu_cap2', 'ca thiếu người Cấp 1 hoặc Quản lý'], ['xep_nghi', 'ô xếp người order Nghỉ'], ['xep_chua_order', 'ô xếp người Chưa order'], ['vuot', 'ca xếp vượt định biên'], ['thong_3_ca', 'người làm thông 3 ca']];
+        const items = [['thieu', 'ca thiếu người so với định biên'], ['ngung_lam', 'ca xếp người đã ngừng làm'], ['da_tat', 'ca ở cơ sở / ca / vai trò đã ngừng'], ['thieu_cap2', 'ca thiếu người Cấp 1 hoặc Quản lý'], ['xep_nghi', 'ô xếp người order Nghỉ'], ['xep_chua_order', 'ô xếp người Chưa order'], ['vuot', 'ca xếp vượt định biên'], ['thong_3_ca', 'người làm thông 3 ca']];
         const bad = items.filter(([k]) => w[k].length > 0);
         box.innerHTML = bad.length ? 'Còn: <ul style="margin:6px 0 0 18px">' + bad.map(([k, l]) => `<li><strong>${w[k].length}</strong> ${l}</li>`).join('') + '</ul>Vẫn chốt?' : 'Không có cảnh báo nào.';
       } catch (e) { box.textContent = 'Không lấy được tóm tắt cảnh báo.'; }

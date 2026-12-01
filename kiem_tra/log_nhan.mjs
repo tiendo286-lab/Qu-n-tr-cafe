@@ -32,7 +32,7 @@ sua_gio_order sua_gio_order_tuan sua_lai_phan_ca sua_nhan_vien sua_order sua_vai
 tao_phieu_dao_tao tao_tai_khoan tao_tuan them_ca them_chi_nhanh them_lich_co_dinh them_nhan_vien them_vai_tro
 thu_chi_bo_doi_soat thu_chi_bo_thanh_no thu_chi_doi_cho_vay thu_chi_doi_nhom_loat thu_chi_doi_soat thu_chi_khoan thu_chi_sua_khoan_ca thu_chi_thanh_no
 thu_chi_xoa_khoan tra_ho_kho_tong tra_no_vay tra_no_vay_sua tra_no_vay_xoa tra_tien_mat_ngoai_le tu_kiem_tien_lech vuot_dinh_bien
-xem_nhu xep_lich xep_lich_tong xep_lich_tu_dong xoa_ca xoa_co_so xoa_lich_tuan xoa_nhan_vien
+tu_xep_bo_chong_gio mat_o_lich_co_dinh huy_viec_giao xem_nhu xep_lich xep_lich_tong xep_lich_tu_dong xoa_ca xoa_co_so xoa_lich_tuan xoa_nhan_vien
 xoa_order_tuan xoa_phieu_dao_tao xoa_tai_khoan xoa_tai_lieu xong_phan_ca xu_ly_khieu_nai_lam_thay xuat_du_lieu_zip sao_luu_hong`.split(/\s+/).filter(Boolean);
 let n = 0; const hong = []; const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
 for (const a of L) { const t = ACTION[a]; ok(t && !/_/.test(t) && t[0] === t[0].toUpperCase() && t.length >= 5 && t.length <= 70, `${a}: ${t || 'chưa có chữ'}`); ok(actLabel(a) === t, `${a}: nhãn hiện ra khác bảng`); }

@@ -227,7 +227,11 @@ async function renderForm(params, me) {
         const p = { code: f.get('code'), name: f.get('name'), rank: f.get('rank'), status: f.get('status'), roles: f.getAll('roles'), preferred_role: f.get('preferred_role'),
           branch_ids: f.getAll('branches').map(Number), email: f.get('email'), phone: f.get('phone'), start_date: f.get('start_date'), pay_cash: f.get('pay_cash') === 'on' };
         try {
-          await rpc('app_save_employee', { p_id: emp ? emp.id : null, p });
+          try { await rpc('app_save_employee', { p_id: emp ? emp.id : null, p }); } catch (e) {
+            if (e.hint !== 'xoa_co_dinh') throw e;
+            if (!confirm(e.message)) { saving = false; if (sbtn) sbtn.disabled = false; return; }
+            await rpc('app_save_employee', { p_id: emp.id, p: { ...p, xoa_co_dinh: true } });
+          }
           flash(emp ? `Đã lưu ${p.code} – ${p.name}.` : p.pay_cash ? `Đã thêm ${p.code} – ${p.name} (trả lương tiền mặt, không cần tài khoản).` : `Đã thêm ${p.code} – ${p.name}. Hãy cấp mật khẩu tạm để nhân viên đăng nhập.`);
           go('/quan-ly/nhan-vien');
         } catch (e) { saving = false; if (sbtn) sbtn.disabled = false; const el = $('#emp-err'); el.textContent = e.message; el.hidden = false; window.scrollTo(0, 0); }

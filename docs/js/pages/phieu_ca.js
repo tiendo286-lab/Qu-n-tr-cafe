@@ -55,8 +55,8 @@ export function calc(v, x = {}) {
     sal,
     sumGap: total !== null && pc !== null && pt !== null ? total - pc - pt - debtNew : null,
     debtNew, loanOut, colTM, colCK, ckDiff, tmDiff, ckMoves, tmMoves,
-    ckLeft: ckDiff === null ? null : ckDiff - ckMoves - colCK + ckOut,
-    tmLeft: tmDiff === null ? null : tmDiff - tmMoves - colTM + loanOut,
+    ckLeft: ckDiff === null || v.an_bot ? null : ckDiff - ckMoves - colCK + ckOut,
+    tmLeft: tmDiff === null || v.an_bot ? null : tmDiff - tmMoves - colTM + loanOut,
   };
 }
 

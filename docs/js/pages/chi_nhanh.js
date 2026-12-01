@@ -61,19 +61,28 @@ export async function render() {
         <form class="toolbar" id="add-role" style="padding:14px 20px;border-top:1px solid var(--line-soft)">
           <strong style="font-size:14px">Thêm vai trò</strong>
           <input class="input sm" name="name" placeholder="Vd: Thu ngân" maxlength="30" required aria-label="Tên vai trò mới" style="width:200px">
-          <button class="btn sm" type="submit">Thêm</button><span style="font-size:13px;color:var(--muted)">Đổi tên vai trò hoặc ca sẽ cập nhật cả dữ liệu cũ.</span></form>
+          <button class="btn sm" type="submit">Thêm</button><span style="font-size:13px;color:var(--muted)">Đổi tên vai trò sẽ cập nhật cả dữ liệu cũ. Ca đã có phiếu chốt ca thì không đổi tên được.</span></form>
       </section>`,
     mount() {
       const val = (scope, f) => { const el = scope.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
       const saved = () => showSaved('Đã lưu · ' + hhmm());
       const fail = (e) => showSaved(viError(e), true);
+      // đóng / tắt khi còn người đã xếp từ hôm nay trở đi hoặc còn lịch cố định thì hỏi trước
+      const conLich = async (cau, a) => {
+        const n = await rpc('app_con_lich', { p_branch: null, p_shift: null, p_role: null, ...a });
+        return !(n.lich || n.co_dinh) || confirm(`${cau} còn ${n.lich} ca đã xếp từ hôm nay trở đi và ${n.co_dinh} ô lịch cố định.\n\nCác ca đó KHÔNG tự gỡ; sau khi tắt sẽ không xếp thêm vào đây được. Vẫn tắt?`);
+      };
       // Chi nhánh
       $$('.br-row').forEach((row) => row.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('change', async () => {
         const code = val(row, 'code'), name = val(row, 'name'), status = val(row, 'status');
         if (!code || !name) { showSaved('Mã và tên chi nhánh không được để trống.', true); return; }
         if (cat.branches.some((b) => b.id !== Number(row.dataset.id) && b.code.toLowerCase() === code.toLowerCase())) { showSaved(`Mã chi nhánh ${code} đã có.`, true); return; }
+        const cu = cat.branches.find((b) => b.id === Number(row.dataset.id));
+        if (status !== 'Đang hoạt động' && cu.status === 'Đang hoạt động') {
+          try { if (!(await conLich(`Chi nhánh ${code}`, { p_branch: cu.id }))) { el.value = cu.status; return; } } catch (e) { el.value = cu.status; fail(e); return; }
+        }
         const { error } = await sb.from('branches').update({ code, name, status, display_code: code }).eq('id', Number(row.dataset.id));
-        if (error) fail(error); else { saved(); rpc('app_log', { p_action: 'sua_chi_nhanh', p_detail: `${row.dataset.id}:${code}|${name}|${status}` }); }
+        if (error) fail(error); else { cu.status = status; saved(); rpc('app_log', { p_action: 'sua_chi_nhanh', p_detail: `${row.dataset.id}:${code}|${name}|${status}` }); }
       })));
       $$('.del-br').forEach((b) => b.addEventListener('click', once(async () => {
         if (!confirm(`Xóa hẳn chi nhánh ${b.dataset.code}? Chỉ xóa được khi chưa có nhân viên, định biên, lịch nào gắn với chi nhánh này. Nếu đã có dữ liệu, hãy chuyển sang Ngừng hoạt động.`)) return;
@@ -101,13 +110,19 @@ export async function render() {
         const s = cat.shifts.find((x) => x.id === id);
         const status = get('status');
         if (status === 'Ngừng sử dụng' && s.status === 'Đang sử dụng' && cat.shifts.filter((x) => x.status === 'Đang sử dụng').length <= 1) { showSaved('Phải còn ít nhất một ca đang sử dụng.', true); return; }
-        try { await rpc('app_save_shift', { p_id: id, p_name: get('name'), p_code: get('code'), p_status: status }); s.status = status; saved(); } catch (e) { fail(e); }
+        try {
+          if (status === 'Ngừng sử dụng' && s.status === 'Đang sử dụng' && !(await conLich(`Ca ${s.name}`, { p_shift: id }))) { el.value = s.status; return; }
+          await rpc('app_save_shift', { p_id: id, p_name: get('name'), p_code: get('code'), p_status: status }); s.status = status; s.name = get('name'); saved();
+        } catch (e) { if (el.dataset.f === 'name') el.value = s.name; else if (el.dataset.f === 'status') el.value = s.status; fail(e); }
       }));
       $$('.bs-cell [data-f]').forEach((el) => el.addEventListener('change', async () => {
         const c = el.closest('.bs-cell');
         const enabled = val(c, 'enabled'); const st = val(c, 'start_time'); const en = val(c, 'end_time');
         if ((enabled || st) && !TIME_RE.test(st)) { showSaved('Giờ bắt đầu phải có dạng giờ:phút, ví dụ 06:30.', true); return; }
         if ((enabled || en) && !TIME_RE.test(en)) { showSaved('Giờ kết thúc phải có dạng giờ:phút, ví dụ 12:00.', true); return; }
+        if (el.dataset.f === 'enabled' && !enabled) {
+          try { if (!(await conLich('Ca này ở cơ sở đã chọn', { p_branch: Number(c.dataset.b), p_shift: Number(c.dataset.s) }))) { el.checked = true; return; } } catch (e) { el.checked = true; fail(e); return; }
+        }
         const { error } = await sb.from('branch_shifts').upsert({ branch_id: Number(c.dataset.b), shift_id: Number(c.dataset.s), enabled: enabled ? 1 : 0, start_time: st || null, end_time: en || null, sort_order: Number(c.dataset.order) || 0 });
         if (error) fail(error); else saved();
       }));
@@ -124,8 +139,9 @@ export async function render() {
       });
       // Vai trò
       $$('.role-row [data-f]').forEach((el) => el.addEventListener('change', async () => {
-        const row = el.closest('.role-row');
-        try { await rpc('app_save_role', { p_id: Number(row.dataset.id), p_name: val(row, 'name'), p_status: val(row, 'status') }); saved(); } catch (e) { fail(e); }
+        const row = el.closest('.role-row'), vt = cat.roles.find((r) => r.id === Number(row.dataset.id));
+        try {
+          if (el.dataset.f === 'status' && el.value === 'Ngừng sử dụng' && !(await conLich(`Vai trò ${vt.name}`, { p_role: vt.id }))) { el.value = vt.status; return; } await rpc('app_save_role', { p_id: Number(row.dataset.id), p_name: val(row, 'name'), p_status: val(row, 'status') }); saved(); } catch (e) { fail(e); }
       }));
       $('#add-role').addEventListener('submit', async (ev) => {
         ev.preventDefault(); const f = new FormData(ev.target);

@@ -35,6 +35,12 @@ export class Report {
     this.counted = cat.expandFT(this.assigned);
   }
 
+  // cơ sở / ca đã tắt: không tính định biên, không báo thiếu (còn người đã xếp thì vẫn hiện là thừa để gỡ)
+  on(bid, s) {
+    this._on ||= new Set(this.cat.activeBranches.flatMap((b) => this.cat.branchShifts(b.id).map((x) => `${b.id}|${x.name}`)));
+    return this._on.has(`${bid}|${s}`);
+  }
+
   summary() {
     if (this._summary) return this._summary;
     const actual = new Map();
@@ -48,7 +54,8 @@ export class Report {
     const branches = new Map(); const chain = new Map();
     for (const b of this.cat.branches) for (let d = 0; d < 7; d++) for (const s of this.shiftNames) {
       const a = actual.get(`${b.code}|${d}|${s}`) || { actual: 0, roles: {}, senior: 0 };
-      const roleReq = Object.fromEntries(this.roles.map((r) => [r, this.req[`${b.id}|${d}|${s}|${r}`] || 0]));
+      const on = this.on(b.id, s);
+      const roleReq = Object.fromEntries(this.roles.map((r) => [r, on ? this.req[`${b.id}|${d}|${s}|${r}`] || 0 : 0]));
       const required = Object.values(roleReq).reduce((t, n) => t + n, 0);
       let st = null; let segs = [];
       if ((a.people || []).some((r) => r.ft)) {   // có người FULL TIME: tính theo giờ có mặt
@@ -108,6 +115,7 @@ export class Report {
     const [r1, r2] = [this.roles.includes('Pha chế') ? 'Pha chế' : this.roles[0], this.roles.includes('Chạy bàn') ? 'Chạy bàn' : this.roles[1]];
     for (const b of this.cat.branches) for (let d = 0; d < 7; d++) for (const s of this.shiftNames) {
       const x = sm.branches.get(`${b.code}|${d}|${s}`); const issues = [];
+      if (!this.on(b.id, s) && !x.actual) continue;
       if (isShort(x)) issues.push('THIẾU'); else if (isOver(x)) issues.push('THỪA');
       if (this.roles.some((r) => x.roles[r] !== x.role_required[r])) issues.push('LỆCH VỊ TRÍ');
       if (x.actual > 0 && x.senior === 0) issues.push('THIẾU CẤP 1+');
@@ -170,7 +178,7 @@ export class Report {
   branchCompact(branch) {
     const rows = [];
     for (const s of this.shiftNames) for (const r of this.roles) {
-      const required = WEEKDAYS.map((_, d) => this.req[`${branch.id}|${d}|${s}|${r}`] || 0);
+      const required = WEEKDAYS.map((_, d) => (this.on(branch.id, s) ? this.req[`${branch.id}|${d}|${s}|${r}`] || 0 : 0));
       const days = WEEKDAYS.map((_, d) => this.counted.filter((x) => x.branch_id === branch.id && x.weekday === d && x.shift === s && x.role === r)
         .map((x) => ({ ...x, ...(this.em.get(x.employee_id) || {}) })).sort(rankSort));
       if (Math.max(...required) === 0 && !days.some((x) => x.length)) continue;

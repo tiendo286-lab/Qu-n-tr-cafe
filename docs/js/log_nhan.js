@@ -7,7 +7,7 @@ export const ACTION = {
   ke_toan_xoa_hoa_don: 'Kế toán xóa hóa đơn', bao_nhan_hang: 'Báo nhận hàng',
   tao_tuan: 'Tạo tuần', sua_order: 'Sửa order', xoa_order_tuan: 'Xóa order tuần', bat_dau_xep_lich: 'Bắt đầu xếp lịch', xep_lich: 'Xếp lịch', xep_lich_tong: 'Xếp lịch tổng',
   xep_lich_tu_dong: 'Xếp lịch tự động', chot_tuan: 'Chốt tuần', mo_lai_tuan: 'Mở lại tuần', quay_lai_order: 'Quay lại order', gianh_quyen_xep: 'Giành quyền xếp', vuot_dinh_bien: 'Thêm vượt định biên',
-  xoa_lich_tuan: 'Xóa lịch tuần', cap_nhat_order_vao_lich: 'Cập nhật order vào lịch',
+  xoa_lich_tuan: 'Xóa lịch tuần', tu_xep_bo_chong_gio: 'Tự xếp: bỏ ca chồng giờ', mat_o_lich_co_dinh: 'Sửa hồ sơ: mất ô lịch cố định', huy_viec_giao: 'Huỷ việc đã giao', cap_nhat_order_vao_lich: 'Cập nhật order vào lịch',
   sua_cap_bac: 'Sửa cấp bậc', xoa_nhan_vien: 'Xóa nhân viên', doi_vai_tro: 'Đổi vai trò tài khoản', phan_quyen: 'Sửa phân quyền', sua_quyen: 'Sửa phân quyền',
   cap_mat_khau_tam: 'Cấp mật khẩu tạm', cap_mat_khau_hang_loat: 'Cấp mật khẩu hàng loạt', khoa_tai_khoan: 'Khóa tài khoản', mo_khoa_tai_khoan: 'Mở khóa tài khoản',
   dang_xuat_moi_thiet_bi: 'Đăng xuất mọi nơi', tao_tai_khoan: 'Tạo tài khoản riêng', xoa_tai_khoan: 'Xóa tài khoản',

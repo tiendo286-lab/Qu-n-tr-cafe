@@ -1,6 +1,6 @@
 // Xếp lịch làm tổng (bản offline): mỗi nhân viên một dòng × mọi ca trong tuần; chọn "cơ sở – vị trí" ngay trong ô
 import { render as rerender, can, state } from '../app.js';
-import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, daNgung, focusWeek, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
+import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, daNgung, focusWeek, getWeek, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js';
 import { typed } from '../parts.js';
 import { rpc, sel, selAll } from '../sb.js';
 import { $, $$, flash, hhmm, html, norm, raw, showSaved, once } from '../ui.js';
@@ -37,6 +37,8 @@ export async function render({ params, me }) {
       mount() {
         pickMount();
         $('#auto-btn')?.addEventListener('click', once(async () => {
+          const win = await orderWindow(week.id).catch(() => null);
+          if (win?.state !== 'da_dong' && !confirm(`Order tuần ${weekLabel(start)} chưa hết hạn${win?.close_text ? ` (${win.close_text})` : ''}.\n\nBắt đầu xếp lịch bây giờ sẽ ĐÓNG ORDER ngay: nhân viên không order thêm hoặc sửa order được nữa.\n\nVẫn bắt đầu?`)) return;
           try { const n = await rpc('app_master_auto', { p_week: week.id }); flash(`Đã xếp theo order & lịch cố định: ${n} ca từ lịch cố định. Các ô khác để trống cho quản lý xếp tay.`); } catch (e) { flash(e.message, 'error'); }
           rerender();
         }));

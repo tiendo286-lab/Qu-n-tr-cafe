@@ -3,16 +3,16 @@
 import { html } from './ui.js';
 
 const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
-const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const MIN = 30;   // anh Tiến 30/11: lệch tới 30 phút (giao ca) bỏ qua — tính cả quãng liền nhau, không tính từng đoạn
 
 // st: du · thieu (thiếu người) · lech (đủ người, thiếu một khoảng giờ) · thua
 export function tinhDB(x) {
   if (!x) return null;
-  const need = Number(x.need) || 0, have = (x.co || []).length, diff = have - need, a = ph(x.ca_in), b = ph(x.ca_out);
+  const need = Number(x.need) || 0, have = (x.co || []).length, diff = have - need, a = ph(x.ca_in), b0 = ph(x.ca_out), dem = a != null && b0 != null && b0 < a, b = dem ? b0 + 1440 : b0;   // ca qua nửa đêm: cộng 24 giờ
   let segs = [];
   if (a != null && b != null && b > a) {
-    const doi = (L) => (L || []).map(([, i, o]) => { const p = ph(i), q0 = ph(o); const q = q0 != null && p != null && q0 <= p && q0 <= 120 ? q0 + 1440 : q0;   // ca Tối về sau nửa đêm
+    const doi = (L) => (L || []).map(([, i, o]) => { const p0 = ph(i), q0 = ph(o), p = dem && p0 != null && p0 < b0 ? p0 + 1440 : p0; const q = q0 != null && p != null && q0 <= p && (dem || q0 <= 120) ? q0 + 1440 : q0;   // ca Tối về sau nửa đêm
       return p == null || q == null || q <= p ? [a, b] : [Math.max(a, p), Math.min(b, q)]; });
     const iv = doi(x.co), ph2 = doi(x.phu), pts = [...new Set([a, b, ...iv.flat(), ...ph2.flat()])].filter((z) => z >= a && z <= b).sort((m, n) => m - n);
     for (let k = 0; k + 1 < pts.length; k++) { const dem = (L) => L.filter(([p, q]) => p < pts[k + 1] && q > pts[k]).length, n0 = dem(iv) - need, n = n0 < 0 ? Math.min(0, n0 + dem(ph2)) : n0, l = segs[segs.length - 1]; if (l && l.n === n) l.to = pts[k + 1]; else segs.push({ from: pts[k], to: pts[k + 1], n }); }

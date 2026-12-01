@@ -144,6 +144,7 @@ export function gvCard(k, { ctx, me, now, mgr }) {
   if (k.ext && k.giver_id === me) { acts.push(B('gv-extok', `Đồng ý gia hạn ${k.ext.days} ngày`, 'solid')); acts.push(B('gv-extno', 'Không đồng ý', 'secondary')); }
   acts.push(B('gv-detail', 'Chi tiết', 'secondary'));
   if ((mgr || k.giver_id === me) && (st === 1 || st === 2 || st === 3)) acts.push(B('gv-reassign', 'Đổi người', 'secondary'));
+  if (k.giver_id === me && k.assignee_id !== me && (st === 1 || st === 2 || st === 3)) acts.push(B('gv-cancel', 'Huỷ việc', 'danger'));
   return html`<article class="pc-task ${st === 4 ? '' : tone(due, now, false)}">
     <div class="pc-top">${ctx === 'my' ? '' : html`<span class="pc-jb">Giao việc riêng</span>`}${k.code ? html`<span class="pc-br">${k.code}</span>` : ''}<span class="pill pc-rs${st}">${st < 0 ? 'Không cần xử lý' : RST[st]}</span>${k.priority === 'gap' ? html`<span class="pill off">GẤP</span>` : ''}${st >= 0 && st < 4 ? dueBadge(due, now) : ''}</div>
     <div class="pc-title">${k.content}</div>
@@ -244,6 +245,11 @@ export function gvRedo(k, { done }) {
   $('[data-ok]', d).addEventListener('click', (e) => run(d, e.target, async () => { await rpc('app_gv_review', { p_task: k.id, p_ok: false, p_note: $('#g-rw', d).value, p_days: +$('#g-rd', d).value }); done('Đã trả về làm lại'); }));
 }
 
+export function gvCancel(k, { done }) {
+  const d = modal(html`<h2>Huỷ việc</h2><div class="sub">${k.content} · người làm: ${shortName(k.assignee)}</div>${fld('Lý do huỷ (bắt buộc)', html`<input class="input" id="g-cw" maxlength="200" placeholder="vd: giao nhầm người">`)}<div class="sub">Người làm và người kiểm tra được báo. Việc huỷ rồi không mở lại được.</div>${acts('Huỷ việc', 'danger')}`);
+  $('[data-ok]', d).addEventListener('click', (e) => run(d, e.target, async () => { if (!$('#g-cw', d).value.trim()) throw new Error('Ghi lý do huỷ việc.'); await rpc('app_gv_cancel', { p_task: k.id, p_reason: $('#g-cw', d).value }); done('Đã huỷ việc — người làm đã được báo'); }));
+}
+
 // hạn mới: hiện khi việc đã quá hạn VÀ có người nhận mới (máy chủ cũng chặn)
 const hanFld = html`<div data-han hidden>${fld('Hạn mới (bắt buộc — việc đã quá hạn)', html`<input class="input" type="datetime-local" id="g-han">`)}<div class="sub">Người mới nhận chỉ bị tính quá hạn theo hạn mới này.</div></div>`;
 const hanCheck = (d) => { if ($('[data-han]', d).hidden) return null; const v = hanMoi($('#g-han', d).value); if (!v) throw new Error('Việc đã quá hạn — chọn hạn mới cho người nhận.'); if (v <= dueText(0)) throw new Error('Chọn hạn mới sau thời điểm hiện tại.'); return v; };
@@ -341,6 +347,7 @@ export function bindActions(root, ctx) {
     else if (a === 'gv-redo') gvRedo(k, opt);
     else if (a === 'gv-detail') gvDetail(id).catch((e) => alert(e.message || e));
     else if (a === 'gv-reassign') gvReassign(k, opt);
+    else if (a === 'gv-cancel') gvCancel(k, opt);
     else if (a === 'pc-reassign') pcReassign(t, opt);
     else if (a === 'pc-done') pcReportDone(t, opt);
     else if (a === 'pc-ok') quick(() => rpc('app_pc_check', { p_task: id, p_ok: true, p_note: null, p_hours: null }), 'Đã Đạt — việc đã hoàn thành');

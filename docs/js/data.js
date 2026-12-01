@@ -29,8 +29,8 @@ export const hm = (t) => { const v = toMin(t); return v == null ? '' : `${String
 export function ftModel(list) {
   const main = list.filter((s) => !isFT(s.name)); const ft = {};
   for (const f of list.filter((s) => isFT(s.name))) {
-    const fs = toMin(f.start), fe = toMin(f.end);
-    const ov = (s) => { const a = toMin(s?.start), b = toMin(s?.end); return fs == null || fe == null || a == null || b == null ? 0 : Math.max(0, Math.min(fe, b) - Math.max(fs, a)); };
+    const fs = toMin(f.start), fe = endMin(f.start, f.end);
+    const ov = (s) => { const a = toMin(s?.start), b = endMin(s?.start, s?.end); return fs == null || fe == null || a == null || b == null ? 0 : Math.max(0, Math.min(fe, b) - Math.max(fs, a)); };
     let covers = main.filter((s) => ov(s) > 0).map((s) => s.name);
     const word = /sáng/i.test(f.name) ? /sáng/i : /tối/i.test(f.name) ? /tối/i : null;
     if (!covers.length && word) covers = main.filter((s) => word.test(s.name)).map((s) => s.name);
@@ -42,10 +42,12 @@ export function ftModel(list) {
   return { main, ft };
 }
 // Số người có mặt theo từng khoảng giờ trong một ca: người ca chính có mặt cả ca (null), người FULL TIME chỉ phần chồng giờ ({start, end})
+// giờ hết ca (phút): nhỏ hơn giờ bắt đầu là qua nửa đêm, cộng 24 giờ
+export const endMin = (a, b) => { const x = toMin(a), y = toMin(b); return x != null && y != null && y < x ? y + 1440 : y; };
 export function staffSegments(shift, people, need) {
-  const s0 = toMin(shift?.start), s1 = toMin(shift?.end);
+  const s0 = toMin(shift?.start), s1 = endMin(shift?.start, shift?.end);
   if (s0 == null || s1 == null || s1 <= s0) return [];
-  const iv = people.map((p) => (p ? [Math.max(s0, toMin(p.start) ?? s0), Math.min(s1, toMin(p.end) ?? s1)] : [s0, s1]));
+  const iv = people.map((p) => (p ? [Math.max(s0, toMin(p.start) ?? s0), Math.min(s1, endMin(p.start, p.end) ?? s1)] : [s0, s1]));
   const pts = [...new Set([s0, s1, ...iv.flat()].filter((x) => x >= s0 && x <= s1))].sort((a, b) => a - b);
   const out = [];
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -55,7 +57,7 @@ export function staffSegments(shift, people, need) {
   }
   return out;
 }
-const fmtMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const fmtMin = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 // ["Thừa 1: 12:30–15:00", "Thiếu 1: 15:00–17:30"] — chỉ các khoảng giờ lệch định biên
 export const segText = (segs) => segs.filter((x) => x.diff).map((x) => `${x.diff > 0 ? 'Thừa' : 'Thiếu'} ${Math.abs(x.diff)}: ${fmtMin(x.from)}–${fmtMin(x.to)}`);
 
@@ -68,7 +70,7 @@ export function withFtAfter(list, par) {
 }
 // Hai ca của cùng cơ sở có chồng giờ không (dùng để chặn xếp trùng với ca FULL TIME)
 export function overlap(a, b) {
-  const [a1, a2, b1, b2] = [toMin(a?.start), toMin(a?.end), toMin(b?.start), toMin(b?.end)];
+  const [a1, a2, b1, b2] = [toMin(a?.start), endMin(a?.start, a?.end), toMin(b?.start), endMin(b?.start, b?.end)];
   if ([a1, a2, b1, b2].some((x) => x == null)) return a?.name === b?.name;
   return Math.min(a2, b2) - Math.max(a1, b1) > 0;
 }
