@@ -2,7 +2,8 @@
 -- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 225):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_chot_thang_225_cuc_bo.sql
 do $$
-declare chu public.accounts; kt public.accounts; ql public.accounts; nv public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today(); mo text := left(t, 7);
+declare chu public.accounts; kt public.accounts; ql public.accounts; nv public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := to_char(date_trunc('month', public.app__nh_today()::date) - interval '1 day', 'YYYY-MM-DD');   -- tệp 243: chỉ chốt được tháng đã qua
+  mo text := left(t, 7);
   r1 bigint; msg text; j jsonb; lhp jsonb;
 begin
   select * into chu from public.accounts where login_name = 'chu';

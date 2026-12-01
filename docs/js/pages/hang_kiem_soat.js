@@ -81,7 +81,7 @@ export async function render({ params }) {
       const all = [...(C.open || []), ...done];
       const fOf = (b) => all.find((x) => x.id === Number(b.closest('[data-f]').dataset.f));
       const err = (dl, m) => { dl.querySelector('.ks-err').innerHTML = str(html`<div class="alert error">${m}</div>`); };
-      $$('.ks-bu').forEach((b) => b.addEventListener('click', async () => {
+      $$('button.ks-bu').forEach((b) => b.addEventListener('click', async () => {
         const f = fOf(b); let L = [];
         try { L = await rpc('app_gh_bu_lines', { p_followup: f.id }); } catch (e) { showSaved(e.message, true); return; }
         const dl = dialog(html`<form class="stack" style="gap:8px;width:min(480px, calc(100vw - 40px))"><h2 style="margin:0">Đã giao bù · ${f.name}</h2>

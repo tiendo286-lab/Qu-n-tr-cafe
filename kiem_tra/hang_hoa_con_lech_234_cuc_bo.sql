@@ -21,7 +21,9 @@ begin
   if not exists (select 1 from jsonb_array_elements(j) y where (y ->> 'id')::bigint in (r1, r2, r3)) then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗1'; end if;
   perform public.app_gh_recon_done(r1); perform public.app_gh_recon_done(r2); perform public.app_gh_recon_done(r3);
   select id into kid from public.delivery_invoices where split_from = r2;
+  perform set_config('app.gh_trong', '1', true);   -- tệp 243 khoá ngày của phiếu đã đối soát: bài thử tự dời ngày
   update public.delivery_invoices set work_date = old, received_date = old, received_at = old || ' 09:00:00', recon_at = old || ' 10:00:00', kt_at = case when id <> kid then old || ' 11:00:00' end where id in (r1, r2, r3, kid);
+  perform set_config('app.gh_trong', '', true);
   -- 2. thiếu 70 ngày trước vẫn có; thừa: có cả phiếu gốc và phiếu con; phiếu đủ không có
   j := public.app_gh_lech_open(null);
   if exists (select 1 from jsonb_array_elements(j) y where (y ->> 'id')::bigint = r1) then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗2 thiếu'; end if;
