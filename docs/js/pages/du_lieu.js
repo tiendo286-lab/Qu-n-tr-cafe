@@ -1,14 +1,14 @@
 // Dữ liệu & sao lưu (chỉ Chủ): số liệu hiện có + tải gói sao lưu ZIP.
 // (Phần nhập dữ liệu từ bản offline đã bỏ theo yêu cầu chủ hệ thống — ngày 07/11/2026.)
-import { rpc, sb } from '../sb.js';
-import { md5 } from '../md5.js';
-import { SQLITE_SCHEMA } from '../sqlite_schema.js';
-import { $, html, loadScript } from '../ui.js';
+import { rpc, sb } from '../sb.js?v=2026.12.02.4';
+import { md5 } from '../md5.js?v=2026.12.02.4';
+import { SQLITE_SCHEMA } from '../sqlite_schema.js?v=2026.12.02.4';
+import { $, html, loadScript } from '../ui.js?v=2026.12.02.4';
 
 export const perm = 'du_lieu';
 
-const SQLJS = 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/';
-const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+const SQLJS = 'lib/sql.js-1.10.3/';
+const JSZIP = 'lib/jszip-3.10.1/jszip.min.js';
 const LABELS = {
   employees: 'Nhân viên', weeks: 'Tuần làm việc', order_entries: 'Ô order', weekly_schedule_entries: 'Ô lịch tuần',
   branches: 'Cơ sở', shifts: 'Ca làm việc', fixed_schedule_entries: 'Ô lịch cố định', staffing_requirements: 'Ô định biên',

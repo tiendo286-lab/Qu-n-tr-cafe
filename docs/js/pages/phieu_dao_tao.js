@@ -5,15 +5,15 @@
 //   Ở các ngày khác hạng mục hiện thành thẻ lịch sử chỉ xem (.dt-hcard). Nhận xét + 2 lần xác nhận theo ngày thật (máy chủ tệp 163:
 //   app_dt_history, app_dt_dnote_comment / confirm). Nhận xét theo ngày giáo trình cũ (training_days): chỉ xem.
 //   Chấm ở tab Ngày tiếp theo thì lưu tại chỗ (hàng không nhảy đi dưới tay); mở tab một ngày thì phiếu tải lại lịch sử.
-import { render as rerender } from '../app.js';
-import { rpc } from '../sb.js';
-import { vnToday } from '../data.js';
-import { dmy, dt } from '../tien.js';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str, once } from '../ui.js';
-import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js';
-import { bindTrainingWork, openItemGuide, trainingWork } from './dt_cong_viec.js';
+import { render as rerender } from '../app.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { vnToday } from '../data.js?v=2026.12.02.4';
+import { dmy, dt } from '../tien.js?v=2026.12.02.4';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str, once } from '../ui.js?v=2026.12.02.4';
+import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js?v=2026.12.02.4';
+import { bindTrainingWork, openItemGuide, trainingWork } from './dt_cong_viec.js?v=2026.12.02.4';
 import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.02.4';
-import { STATUS as TASK_STATUS } from './viec.js';
+import { STATUS as TASK_STATUS } from './viec.js?v=2026.12.02.4';
 import { planUi } from './pc_dao_tao.js?v=2026.12.02.4';   // tệp 202: phân công nằm trong thẻ ngày
 import { PCD_CSS, wd } from './pc_dao_tao_toi.js?v=2026.12.02.4';
 

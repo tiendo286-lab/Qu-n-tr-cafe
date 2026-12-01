@@ -1,18 +1,18 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { render as rerender } from '../app.js';
-import { catalog, vnToday, weekStart } from '../data.js';
-import { rpc, sb } from '../sb.js';
-import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js';
-import { mountBankOuts } from '../phieu_chi_ck.js';
-import { khoaNut } from '../hoi_trung.js';
-import { DEBT_GRP_SHORT } from '../ca_chung.js';
-import { khoaMinh } from '../khoa_minh.js';
-import { watchGio } from '../gio_chot.js';
-import { hoiLyDo } from '../ly_do.js';
-import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, compareDays, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js';
+import { render as rerender } from '../app.js?v=2026.12.02.4';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.02.4';
+import { rpc, sb } from '../sb.js?v=2026.12.02.4';
+import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.02.4';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.02.4';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.02.4';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.02.4';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.02.4';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.02.4';
+import { watchGio } from '../gio_chot.js?v=2026.12.02.4';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.02.4';
+import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, compareDays, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.02.4';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';

@@ -1,8 +1,8 @@
 // GHÉP PHIẾU CHI TRẢ LƯƠNG TIỀN MẶT (tệp 233, anh Tiến duyệt 30/11/2026) — nhãn ở dòng tên, khung Ghép phiếu chi, nút "Trả tiền mặt" của tab Duyệt theo buổi.
 // Ghép chỉ NỐI người + ca với phiếu chi và chia số tiền; không thêm / sửa khoản thu chi, không đụng két. Web chỉ gợi ý, luôn phải bấm Ghép. Chỉ Chủ / Quản lý tổng (máy chủ kiểm lại).
-import { rpc } from '../sb.js';
-import { html, str } from '../ui.js';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney } from '../tien.js';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { html, str } from '../ui.js?v=2026.12.02.4';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney } from '../tien.js?v=2026.12.02.4';
 import { chiaPhieu, conLai, cungCa, dongMacDinh, goiYPhieu, haiDanhSach, khongDau, khopTen, laLuong, nhacPhieu, noiPhieu, phieuChung, soGhi, trongHan } from '../tien_mat_tinh.js?v=2026.12.02.4';
 
 const hrs = (h) => (Number(h) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });

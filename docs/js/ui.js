@@ -1,6 +1,9 @@
 // Tiện ích giao diện dùng chung
 export const ROLE_LABELS = { chu: 'Chủ', ql_tong: 'Quản lý tổng', ql: 'Quản lý', nv: 'Nhân viên', ke_toan: 'Kế toán' };
 
+// Tệp này bị nạp ở hai số bản trong một cửa sổ = trang đang mở là bản cũ, trang vừa tải là bản mới → app.js mời tải lại, không chạy lẫn hai bản
+{ const v = new URL(import.meta.url).searchParams.get('v'); if (!window.__UI_BAN) window.__UI_BAN = v || '-'; else if (window.__UI_BAN !== (v || '-')) window.__BAN_MOI = v || '-'; }
+
 // Thoát ký tự HTML
 export function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,7 +77,7 @@ export function loadScript(src) {
   if (!loaded[src]) {
     loaded[src] = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Không tải được thư viện ' + src));
+      s.src = src; s.onload = resolve; s.onerror = () => { delete loaded[src]; s.remove(); reject(new Error('Chưa tải được phần đọc tệp (mạng yếu hoặc mất mạng). Kiểm tra mạng rồi thử lại.')); };
       document.head.appendChild(s);
     });
   }

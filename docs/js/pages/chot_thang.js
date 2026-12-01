@@ -1,12 +1,12 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js';
-import { render as rerender } from '../app.js';
-import { vnToday } from '../data.js';
-import { rpc } from '../sb.js';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js';
-import { khoaNut } from '../hoi_trung.js';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.02.4';
+import { render as rerender } from '../app.js?v=2026.12.02.4';
+import { vnToday } from '../data.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.02.4';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.4';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.02.4';
 
 export const perm = 'chot_thang';
 

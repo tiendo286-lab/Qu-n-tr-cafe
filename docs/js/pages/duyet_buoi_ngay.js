@@ -1,7 +1,7 @@
 // THANH CHỌN NGÀY của bảng Duyệt theo buổi (anh Tiến duyệt 30/11/2026: "một dòng ngày + 3 ca") — thay ô chọn buổi dài và ô Xem ngày.
 // ◀ ngày ▶ (nhảy theo NGÀY còn chờ) · ba nút Sáng Chiều Tối · còn bao nhiêu ca; bấm ngày bật lịch tháng; đang chọn dở mà đổi buổi thì hỏi lại.
 // Chỉ chọn buổi: không lưu, không duyệt. Hàm thuần ở chon_ngay_tinh.js. Trạng thái tháng (app_cv_thang) chỉ đọc khi mở lịch hoặc khi ngày đang xem ở tháng khác tháng đã đọc.
-import { $, html, str } from '../ui.js';
+import { $, html, str } from '../ui.js?v=2026.12.02.4';
 import { SH, caCua, gan, gomCa, ngayCho, ngayCua, oLich, thangKhac, thuNgay, vaoCa } from '../chon_ngay_tinh.js?v=2026.12.02.4';
 
 export const NGAY_CSS = `.cnb{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}

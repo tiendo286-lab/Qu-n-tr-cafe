@@ -1,10 +1,10 @@
 // Tab riêng "Duyệt theo buổi" (anh Tiến 30/11/2026; ba nút + chọn quán: tệp 229, anh duyệt 30/11): Cần duyệt · Tổng quan · Lịch sử đã duyệt.
 // Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên. Chỉ Chủ / Quản lý tổng. Địa chỉ: ?xem=can|tong|lichsu|tien&kieu=thang|ngay|nguoi|db&cs=<mã quán>&thang=YYYY-MM&ngay=YYYY-MM-DD&nv=<mã người>; ?ca=YYYY-MM-DD|Ca mở thẳng một buổi.
-import { state } from '../app.js';
-import { rpc } from '../sb.js';
-import { $, go, html, raw, str } from '../ui.js';
-import { dmy } from '../tien.js';
-import { DB_CSS } from '../dinh_bien_tinh.js';
+import { state } from '../app.js?v=2026.12.02.4';
+import { rpc } from '../sb.js?v=2026.12.02.4';
+import { $, go, html, raw, str } from '../ui.js?v=2026.12.02.4';
+import { dmy } from '../tien.js?v=2026.12.02.4';
+import { DB_CSS } from '../dinh_bien_tinh.js?v=2026.12.02.4';
 import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.02.4';
 import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.02.4';
 import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.02.4';
