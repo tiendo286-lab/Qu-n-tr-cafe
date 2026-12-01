@@ -20,7 +20,7 @@ export const ACTION = {
   luong_mo_khoa: 'Mở khoá lương', luong_khoa_lai: 'Khoá lại lương', doi_co_so_di_lam: 'Đổi cơ sở, vẫn đi làm',
   ghep_phieu_chi: 'Ghép phiếu chi trả lương', bo_ghep_phieu_chi: 'Bỏ ghép phiếu chi trả lương', tra_tien_mat_ngoai_le: 'Trả tiền mặt: ca tính HRM / phiếu không phải trả ca',
   them_nhan_vien: 'Thêm nhân viên', sua_nhan_vien: 'Sửa hồ sơ nhân viên', ngung_lam: 'Cho nhân viên ngừng làm',
-  nhap_du_lieu: 'Nhập dữ liệu', xuat_du_lieu_zip: 'Tải gói sao lưu', them_ca: 'Thêm ca', sua_ca: 'Sửa ca', xoa_ca: 'Xóa ca', xoa_co_so: 'Xóa cơ sở', them_vai_tro: 'Thêm vai trò', sua_vai_tro: 'Sửa vai trò',
+  nhap_du_lieu: 'Nhập dữ liệu', xuat_du_lieu_zip: 'Tải gói sao lưu', sao_luu_hong: 'Sao lưu tự động hỏng', them_ca: 'Thêm ca', sua_ca: 'Sửa ca', xoa_ca: 'Xóa ca', xoa_co_so: 'Xóa cơ sở', them_vai_tro: 'Thêm vai trò', sua_vai_tro: 'Sửa vai trò',
   // — Âm tiền, khoản âm, khoản treo —
   am_tien_tru_luong: 'Âm tiền: trừ lương', am_tien_bo_tru_luong: 'Âm tiền: bỏ trừ lương', am_tien_bo_gan: 'Âm tiền: bỏ gán khoản chi', am_tien_quan_chiu: 'Âm tiền: quán chịu', am_tien_bo_quan_chiu: 'Âm tiền: bỏ quán chịu',
   am_tien_thu_khac: 'Âm tiền: ghi Thu khác', am_tien_bo_thu_khac: 'Âm tiền: bỏ ghi Thu khác', am_tien_ghep: 'Âm tiền: ghép hai ca', am_tien_duyet_ghep: 'Âm tiền: duyệt ghép hai ca', am_tien_tu_choi_ghep: 'Âm tiền: từ chối ghép hai ca', am_tien_bo_ghep: 'Âm tiền: bỏ ghép hai ca',

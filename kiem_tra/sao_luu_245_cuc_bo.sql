@@ -12,8 +12,8 @@ begin
     n := n + 1; if md5(coalesce(s, '')) <> k #>> array['bang', t, 'md5'] then sai := sai || ' md5 ' || t; end if;
     if coalesce(cardinality(string_to_array(s, E'\n')), 0) <> (k #>> array['bang', t, 'dong'])::int then sai := sai || ' dòng ' || t; end if;
   end loop;
-  if n <> (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r') - 3 then sai := sai || ' thiếu bảng'; end if;
-  if k -> 'ngoai' <> '["ai_cai_dat","ai_tep","ai_thong_bao"]' then sai := sai || ' ngoài ' || (k ->> 'ngoai'); end if;
+  if n <> (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r') - 4 then sai := sai || ' thiếu bảng'; end if;
+  if k -> 'ngoai' <> '["account_temp_pw","ai_cai_dat","ai_tep","ai_thong_bao"]' then sai := sai || ' ngoài ' || (k ->> 'ngoai'); end if;
   for t in select unnest(array['pay_cash','is_outsider','outsider_hidden','stopped_at']) loop
     if not exists (select 1 from jsonb_array_elements_text(k #> '{cot,employees}') c where c like t || ' %') then sai := sai || ' thiếu cột ' || t; end if; end loop;
   begin perform public.app_backup_goi_trang(g, 'employees', 99); sai := sai || ' trang lạ không báo'; exception when raise_exception then null; end;

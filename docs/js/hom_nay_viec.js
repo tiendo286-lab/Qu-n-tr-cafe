@@ -133,7 +133,7 @@ export function collectWork({ now, pc, training, ka, todo, today, more }, helper
   }
   for (const x of todo || []) {
     if (x.key === 'cong_viec_cua_toi' || !(Number(x.n) > 0)) continue;
-    add({ key: 'todo:' + x.key, title: x.label, sub: `${x.n} hồ sơ`, due: null, link: x.link, ...todoCat(x.key) });
+    add({ key: 'todo:' + x.key, title: x.label, sub: x.key === 'sao_luu_hong' ? 'Bấm để tải gói ZIP về máy ngay' : `${x.n} hồ sơ`, due: null, link: x.link, ...todoCat(x.key) });
   }
 
   for (const it of items) it.group = groupOf(it, now);
