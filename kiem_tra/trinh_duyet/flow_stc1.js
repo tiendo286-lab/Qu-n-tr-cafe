@@ -75,14 +75,14 @@ export default async ({ sleep, out }) => {
   ok(qn.some((r) => txt(r).includes('chờ chủ nhận') && $('button[data-qnok]:not([disabled])', r)), '13. khoản chờ Chủ nhận: Chủ có nút Đã nhận tiền (đợt 5)');
   // 14–17. Đối soát Fabi — 22/11 (anh Tiến duyệt) về lại Chốt ca: bảng tuần ở Chốt ca (ô ca hai dòng Việc · Tiền, trạng thái đọc ở ô + chú thích khi rê chuột),
   //   trang đối soát của ca: tab ② Phần tiền = bước 1–5, tab ③ Hoàn thành = bước 6 cũ; ca chờ kế toán: trang báo Chờ kế toán (luật 17/11). Chỉ đổi chỗ trỏ, ý kiểm giữ nguyên.
-  await go('#/ca?cn=1&tuan=2026-11-16', '.cw-c[data-id="182"]');
-  const hdr = txt($('.cw-t thead'));
-  ok(hdr.includes('sáng') && hdr.includes('chiều') && hdr.includes('tối') && !hdr.includes('cuối ngày'), '14. bảng tuần Sáng / Chiều / Tối, không có cột Cuối ngày');
-  const cell = (id) => $(`.cw-c[data-id="${id}"]`); const tip = (id) => (cell(id)?.getAttribute('title') || '').toLowerCase();
+  // 01/12: Chốt ca xem từng ngày (bỏ bảng tuần) — chụp thẻ 172 ở ngày 17/11, thẻ 182, 183 ở ngày 18/11
+  const C = {}; for (const id of [172, 183, 182]) { await go(`#/ca?cn=1&ngay=2026-11-${Math.floor(id / 10)}`, `.cw-c[data-id="${id}"]`); const c = $(`.cw-c[data-id="${id}"]`); C[id] = { t: txt(c), dt: txt(c?.querySelector('.cw-dt')), tip: (c?.getAttribute('title') || '').toLowerCase() }; }
+  const hdr = $$('.ccn-the .ccn-t b').map(txt).join(' ');
+  ok(hdr.includes('sáng') && hdr.includes('chiều') && hdr.includes('tối') && !hdr.includes('cuối ngày'), '14. ba thẻ Sáng / Chiều / Tối, không có thẻ Cuối ngày');
   const pick = async (id) => { await go(`#/ca/doi-soat?id=${id}&tab=tien`, '#root .card'); await wait('.stc-dsp, #ds-nextca2', 100); await sleep(300); };
   // ca 183 đã bấm Hoàn thành nhưng còn lệch tiền mặt chờ xử lý → dòng Tiền 🟠 (anh Tiến chốt 23/11, như ô cam "Còn lệch" của lịch cũ)
-  ok(txt(cell(183)?.querySelector('.cw-dt')).includes('🟠') && tip(183).includes('còn chênh lệch') && txt(cell(182)?.querySelector('.cw-dt')).includes('🔴') && tip(182).includes('mở ca')
-    && txt(cell(172)?.querySelector('.cw-dt')).includes('⏳') && tip(172).includes('chờ kế toán'), '14. ô ghi trạng thái ca (' + [183, 182, 172].map((i) => txt(cell(i)) + ' / ' + tip(i)).join(' | ') + ')');
+  ok(C[183].dt.includes('🟠') && C[183].tip.includes('còn chênh lệch') && C[182].dt.includes('🔴') && C[182].tip.includes('mở ca')
+    && C[172].dt.includes('⏳') && C[172].tip.includes('chờ kế toán'), '14. thẻ ghi trạng thái ca (' + [183, 182, 172].map((i) => C[i].t + ' / ' + C[i].tip).join(' | ') + ')');
   // bước 171: khung ca = 6 bước (① Số máy Fabi ② Tiền thực nhận ③ Khoản thu ④ Khoản chi ⑤ Chênh lệch ⑥ Hoàn thành) — nay ①–⑤ ở tab ②, ⑥ ở tab ③
   // 28/11/2026 bỏ trang đối soát cũ (khối 6 bước): mục 15–17 kiểm trên trang mới — 3 bước ① Phần việc · ② Tiền · ③ Hoàn thành
   await pick(181); await wait('#dsm', 100); await sleep(400);

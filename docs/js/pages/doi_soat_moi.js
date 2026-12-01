@@ -9,10 +9,10 @@ import { rpc } from '../sb.js';
 import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js';
 import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js';
 import { fmt, parseMoney } from '../tien.js';
-import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.01.5';
+import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.01.6';
 import { DG_CSS, mountReportEval } from '../danh_gia.js';
 import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js';
-import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle } from './so_thu_chi.js?v=2026.12.01.5';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle } from './so_thu_chi.js?v=2026.12.01.6';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
 import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js';
 
 export const perm = 'doi_soat';
@@ -444,7 +444,7 @@ export async function render({ params }) {
           const nx = nextUnfinished(S.con, S.R); const box = $('#dsm-after', root); if (!box) return;
           box.className = 'dsm-after';
           box.innerHTML = str(nx ? html`<span>✓ Đã hoàn thành. Sang ca tiếp theo chưa xong (${nx.shift || ''} ${String(nx.date || nx.work_date || '').slice(8, 10)}/${String(nx.date || nx.work_date || '').slice(5, 7)}) sau 1,5 giây…</span><button type="button" class="btn sm secondary" id="dsm-stay">Ở lại ca này</button>`
-            : html`<span>✓ Đã hoàn thành. Hết ca chưa xong của cơ sở — về bảng tuần Chốt ca sau 1,5 giây…</span><button type="button" class="btn sm secondary" id="dsm-stay">Ở lại ca này</button>`);
+            : html`<span>✓ Đã hoàn thành. Hết ca chưa xong của cơ sở — về Chốt ca sau 1,5 giây…</span><button type="button" class="btn sm secondary" id="dsm-stay">Ở lại ca này</button>`);
           $('#dsm-stay', root)?.addEventListener('click', () => { clearTimeout(timer); timer = null; box.innerHTML = str(html`<span class="dsm-sub">Ở lại ca này.</span>`); });
           timer = setTimeout(() => { if (!root.isConnected) return; location.hash = nx ? `#/ca/doi-soat?id=${nx.id}` : `#/ca?cn=${S.R.branch_id}`; }, 1500);
         } catch (e) {

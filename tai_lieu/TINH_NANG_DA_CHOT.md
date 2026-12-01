@@ -539,6 +539,14 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - **Nhắc chung khách nợ + khách mượn** (bước 75, sau vụ LHP ca Chiều 07/11 "Anh thắng 128k" ghi nhầm vào Khách mượn nên ca Tối không thấy): dòng nhắc đầu phiếu chốt ca và danh sách "Khách trả nợ / trả tiền mượn trong ca" (bước Phiếu Fabi) hiện cả khách nợ lẫn khách mượn tiền két (ghi rõ "Khách mượn – …").
 
 ## 5r12. Tab Chốt ca xem theo tuần — CHỐT và ĐÃ LÀM 13/11/2026 (chỉ giao diện)
+- **01/12/2026 — THAY BẰNG XEM TỪNG NGÀY (anh Tiến: "phần chốt ca t cũng muốn chọn ngày như vậy" → xem hình → "1 B 2 Đổi cả" → "duyệt a"; ĐÃ LÊN WEB 2026.12.01.6, tệp `236_chot_ca_lich.sql` chạy thật 01/12 13:25; thiết kế `tai_lieu/superpowers/specs/2026-12-01-chot-ca-xem-ngay-design.md`):** bỏ bảng tuần cho cả nhân viên lẫn quản lý; các dòng dưới về bảng tuần là cách cũ.
+  - Một quán: dòng ◀ ngày ▶ (từng ngày, **▶ dừng ở hôm nay**) và **ba thẻ Sáng / Chiều / Tối**: giờ ca, trạng thái (chữ, màu như ô bảng tuần cũ), Việc · Tiền, TM / CK lệch, khoản nợ, nút việc cần làm. Bấm thẻ mở đúng nơi như cũ.
+  - **Tất cả** (Chủ / Quản lý tổng / quản lý): bảng quán × ca của một ngày. Nhân viên không có.
+  - **Phiếu chưa chốt xong 7 ngày qua:** phiếu đang chốt dở hoặc thiếu, tối đa 3 phiếu, bấm là mở.
+  - **0 giờ – 5 giờ sáng:** hôm qua còn ca chưa chốt xong thì mở hôm qua.
+  - **Quán 7 ngày liền không có phiếu nào** (từ 01/11 tới hôm nay): ghi Chưa mở xám, không tính thiếu (anh chọn a — LLB).
+  - **Lịch tháng:** quản lý: đỏ thiếu phiếu, vàng chưa đối soát / đang chốt, tím chờ kế toán, xanh dương QL đã bấm Hoàn thành, xanh lá xong; nhân viên: đỏ, vàng, xanh. Khách nợ của **ngày** đang xem.
+  - Đường dẫn: `?ngay=` đúng ngày; `?tuan=` cũ → hôm nay nếu cùng tuần, không thì Thứ 2 tuần đó; ngày chưa tới → hôm nay.
 - Quản lý ca › **Chốt ca**: bảng **tuần** (hàng = ngày Thứ 2 → CN, cột = ca), **mỗi lần 1 cơ sở** (nút chọn cơ sở, web nhớ cơ sở xem lần trước, chung với Thu chi / Âm tiền / Sổ quỹ); nút ‹ › đổi tuần, "Về tuần này".
 - Mỗi ô ca: màu + chữ ngắn — **Xong** (xanh), **Đang chốt** (vàng), **Chưa mở** (trắng), **Thiếu phiếu** (đỏ: ngày đã qua mà chưa mở phiếu, từ 01/11); phiếu xong ghi thêm **TM / CK lệch** (âm = thiếu). Bấm ô để mở phiếu (ô thiếu phiếu → mở phiếu bổ sung). Đường dẫn cũ `#/ca?ngay=…` mở đúng tuần của ngày đó.
 
