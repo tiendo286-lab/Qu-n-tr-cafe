@@ -1,6 +1,6 @@
 // LOG hệ thống (chỉ Chủ): tài nguyên, phiên bản hiện tại, lịch sử cập nhật web, lịch sử thao tác (chỉ xem)
 import { catalog, vnToday, addDays } from '../data.js';
-import { actLabel } from '../log_nhan.js?v=2026.12.01.13';
+import { actLabel } from '../log_nhan.js?v=2026.12.02.2';
 import { rpc } from '../sb.js';
 import { dmy, fmt } from '../tien.js';
 import { $, html } from '../ui.js';
