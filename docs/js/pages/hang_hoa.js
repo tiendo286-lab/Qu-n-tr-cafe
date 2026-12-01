@@ -11,7 +11,7 @@ import { dmy, vnd } from '../tien.js';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js';
 import { render as rerender } from '../app.js';
 import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js';
-import { LOC_CSS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js';
+import { KINDS, LOC_CSS, PRESETS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js';
 import { historyBox, wireHistory } from '../hang_lich_su.js';
 import { branchesFor, numOf, q3, qs } from './giao_hang.js';
 
@@ -41,7 +41,7 @@ export function stepBar(d) {
 }
 
 // ---------------------------------------------------------------- hàng lệch của một lần nhận (gộp chung thiếu + thừa)
-// fus: món chờ của lần nhận (Kiểm soát) · kid: phiếu con hàng thừa (tệp 211) · bu: số món giao bù chờ quản lý xác nhận
+// fus: món chờ của lần nhận VÀ của phiếu con hàng thừa (Kiểm soát; phiếu con ghép hoá đơn lệch số thì món lệch nằm ở phiếu con) · kid: phiếu con hàng thừa (tệp 211) · bu: số món giao bù chờ quản lý xác nhận
 export function lechOf(d, fus, kid, bu) {
   const out = [];
   fus.filter((f) => f.status !== 'huy').forEach((f) => {
@@ -53,8 +53,9 @@ export function lechOf(d, fus, kid, bu) {
   });
   // phiếu con chưa ghép chưa có giá → tạm lấy đơn giá của món đó trên hoá đơn gốc
   const px = (l) => l.price ?? ((d.lines || []).find((p) => (l.code && p.code === l.code) || p.name === l.name) || {}).price;
-  if (kid) (kid.lines || []).forEach((l) => out.push({ k: 'thua', name: l.name, unit: l.unit, qty: l.qty_invoice ?? l.qty, price: px(l), open: !kid.doc_no, kid: kid.id,
-    txt: kid.doc_no ? `đã ghép hoá đơn ${kid.doc_no}` : 'chờ hoá đơn kho xuất thêm' }));
+  // số thừa = số thực có của phiếu con (không lấy số trên hoá đơn ghép — lệch thì món lệch của phiếu con nằm ở fus); dòng chỉ có trên hoá đơn (số 0) không phải hàng thừa
+  if (kid) (kid.lines || []).filter((l) => Number(l.qty ?? 0) > 0).forEach((l) => out.push({ k: 'thua', name: l.name, unit: l.unit, qty: l.qty, price: px(l), open: !kid.doc_no, kid: kid.id,
+    txt: kid.doc_no ? `đã ghép hoá đơn ${kid.doc_no}${l.qty_invoice != null && Number(l.qty_invoice) !== Number(l.qty) ? ` (hoá đơn ghi ${q3(l.qty_invoice)})` : ''}` : 'chờ hoá đơn kho xuất thêm' }));
   if (bu) out.push({ k: 'bu', name: `${bu} món giao bù`, open: true, txt: 'nhân viên đã nhận bù, chờ quản lý xác nhận' });
   return out;
 }
@@ -78,6 +79,7 @@ const tabsNav = (tab, q) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng
 const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') || d.work_date || '';
 
 // ---------------------------------------------------------------- quản lý / kế toán / chủ: Nhận hàng + Tổng báo cáo
+let LOC_MO = false;   // điện thoại: bộ lọc ngày đang mở hay thu gọn (nhớ trong lúc mở web)
 async function listPage(params, can, tab) {
   const today = vnToday();
   const KS_ = tab === 'bc' ? ['giao', 'nhan'] : ['giao', 'nhan', 'ds'];   // Ngày đối soát: chuyển từ danh sách đối soát cũ (anh Tiến 30/11)
@@ -112,8 +114,8 @@ async function listPage(params, can, tab) {
   const kidOf = (d) => (d.split_to ? all.find((x) => x.id === d.split_to) || null : null);
   const buOf = (id) => { const x = (B || []).find((y) => y.id === id); return x ? Number(x.bu_wait || 0) : 0; };
   const tops = all.filter((d) => !d.split_from || !all.some((p) => p.id === d.split_from));   // phiếu con hàng thừa hiện trong lần nhận gốc
-  const info = (d) => { const lk = lechOf(d, fusOf(d.id), kidOf(d), buOf(d.id)); const st = stepOf(d); const open = lk.some((x) => x.open);
-    return { d, lk, st, open, ext: ext.has(d.id), done: st === 'xong' && !open,
+  const info = (d) => { const kid = kidOf(d); const kb = kid ? buOf(kid.id) : 0; const lk = lechOf(d, [...fusOf(d.id), ...(kid ? fusOf(kid.id) : [])], kid, buOf(d.id) + kb); const st = stepOf(d); const open = lk.some((x) => x.open);
+    return { d, lk, st, open, buId: kb && !buOf(d.id) ? kid.id : d.id, ext: ext.has(d.id), done: st === 'xong' && !open,
       mine: (ql && (st === 'soat' || lk.some((x) => x.open && x.k === 'bu'))) || (kt && (st === 'ghep' || st === 'ks' || lk.some((x) => x.open && x.k === 'thua'))) }; };
   const R = tops.map(info);
   const inRange = new Set((D.rows || []).map((r) => r.id));
@@ -147,7 +149,7 @@ async function listPage(params, can, tab) {
   const acts = (x) => { const d = x.d; const A = [];
     if (x.st === 'nhan' && G.can_recv) A.push(html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: d.id })}">NHẬN HÀNG ›</a>`);
     if (ql && x.st === 'soat') A.push(maybeBu(d) ? html`<a class="btn sm" href="${q({ id: d.id, tab: '', xem: '' })}">XEM GIAO BÙ, ĐỐI SOÁT ›</a>` : html`<a class="btn sm" href="${qs(DS, { ds: d.id })}">ĐỐI SOÁT ›</a>`);
-    if (ql && x.lk.some((l) => l.open && l.k === 'bu')) A.push(html`<a class="btn sm" href="${qs(DS, { xem: d.id })}">XÁC NHẬN GIAO BÙ ›</a>`);
+    if (ql && x.lk.some((l) => l.open && l.k === 'bu')) A.push(html`<a class="btn sm" href="${qs(DS, { xem: x.buId })}">XÁC NHẬN GIAO BÙ ›</a>`);
     if (xem === 'ds' && ql && d.recon_at && !d.split_from && !d.kt_at) A.push(d.n_fu_done ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã xử lý — kế toán Hoàn tác ở Kiểm soát trước">MỞ LẠI ĐỐI SOÁT</button>`
       : html`<button type="button" class="btn sm secondary hh-reopen" data-id="${d.id}">MỞ LẠI ĐỐI SOÁT</button>`);
     return A; };
@@ -169,6 +171,8 @@ async function listPage(params, can, tab) {
   const nOwe = fusAll.filter((f) => f.kind === 'bu' && f.status === 'cho' && (br === null || f.branch_id === br)).length;
   const owe = G.can_recv && nOwe ? html`<a class="card st-meta" id="hh-bu-link" href="${qs(GB, { cn: br ?? '' })}">Kho còn nợ ${nOwe} món${br === null ? '' : ` của ${brOf(br).code}`} — nhận hàng giao bù ›</a>` : '';
 
+  // điện thoại: bộ lọc ngày thu vào một nút ghi đang lọc gì
+  const d5 = (v) => dmy(v).slice(0, 5); const locTxt = `${(PRESETS.find(([k]) => k === L.preset) || [])[1] || 'Khoảng ngày'} (${d5(L.from)} – ${d5(L.to)})`;
   const cnt = (f) => R.filter(f).length;
   const M = C.money || null;
   const report = html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Tình hình nhận hàng</h2><div class="hh-rows">
@@ -192,12 +196,14 @@ async function listPage(params, can, tab) {
   return {
     title: 'Nhận hàng hoá',
     html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
-      <section class="card stack" style="gap:8px;padding:12px 14px">
+      <section class="card stack" id="hh-locq" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
-        ${locBar(L, KS_, (o) => q(locQuery(o)))}
+        <button type="button" id="hh-loc-nut" aria-expanded="${LOC_MO ? 'true' : 'false'}"><span>${KINDS[L.kind]} · ${locTxt}</span><span aria-hidden="true">${LOC_MO ? '▴' : '▾'}</span></button>
+        <div id="hh-loc-c" class="${LOC_MO ? 'mo' : ''}">${locBar(L, KS_, (o) => q(locQuery(o)))}</div>
         ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.filter(VIEW['']).length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
       ${tab === 'nhan' ? html`${kt || G.can_recv ? html`<div class="toolbar hh-tools">${kt ? html`<a class="btn" href="${PX}">+ Tải hoá đơn của kho</a>` : ''}${nohd}</div>` : ''}${owe}${xem === 'lech' ? html`<div class="st-meta" id="hh-lech-note">${LO === null ? 'Chưa tải được hàng lệch của ngày cũ — tải lại trang để thử lại.' : 'Còn hàng lệch hiện mọi ngày, không theo khoảng ngày đang lọc.'}</div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); signLinks($('.hh-wrap'));
+      $('#hh-loc-nut')?.addEventListener('click', (ev) => { LOC_MO = !LOC_MO; const b = ev.currentTarget; b.setAttribute('aria-expanded', String(LOC_MO)); b.lastElementChild.textContent = LOC_MO ? '▴' : '▾'; $('#hh-loc-c').classList.toggle('mo', LOC_MO); });
       $$('.hh-reopen').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm('Mở lại đối soát lần nhận này? Hàng lệch của lần nhận gỡ ra cho tới khi xác nhận xong lại.')) return;
         b.disabled = true;
@@ -302,8 +308,9 @@ async function detailPage(id, can) {
     d.state !== 'dang_chuyen' && !d.split_from ? rpc('app_gh_bu_cands', { p_inv: d.id }).catch(() => []) : Promise.resolve([]),   // tệp 224
   ]);
   const money = true;   // chỉ quản lý / kế toán / chủ vào trang này — đều được xem tiền (máy chủ app__nh_money)
-  const fus = [...(C.open || []), ...(C.done || [])].filter((f) => f.invoice_id === d.id);
-  const bu = Number(((B || []).find((y) => y.id === d.id) || {}).bu_wait || 0);
+  const fus = [...(C.open || []), ...(C.done || [])].filter((f) => f.invoice_id === d.id || (K && f.invoice_id === K.id));
+  const buN = (i) => Number(((B || []).find((y) => y.id === i) || {}).bu_wait || 0);
+  const bu = buN(d.id) + (K ? buN(K.id) : 0); const buId = K && buN(K.id) && !buN(d.id) ? K.id : d.id;
   const lk = lechOf(d, fus, K, bu);
   // tệp 224: phần thừa đã tính là giao bù của lần nhận trước (sau khi quản lý đối soát xong)
   (BC || []).forEach((x) => (x.cands || []).filter((c) => c.applied && c.qty_here).forEach((c) => lk.push({ k: 'bu', name: x.name, unit: x.unit, qty: c.qty_here, open: false,
@@ -322,7 +329,7 @@ async function detailPage(id, can) {
   if (st === 'nhan' && G && G.can_recv) acts.push(html`<a class="btn" href="${qs(NHAN, { nhan: d.id })}">Nhận hàng ›</a>`);
   if (st === 'soat' && ql) acts.push(html`<a class="btn" href="${qs(DS, { ds: d.id })}">Quản lý đối soát ›</a>`);
   if (st === 'ghep' && kt && !d.doc_no) acts.push(html`<a class="btn" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn của kho ›</a>`);
-  if (bu && ql) acts.push(html`<a class="btn" href="${qs(DS, { xem: d.id })}">Xác nhận hàng giao bù ›</a>`);
+  if (bu && ql) acts.push(html`<a class="btn" href="${qs(DS, { xem: buId })}">Xác nhận hàng giao bù ›</a>`);
   if (K && !K.doc_no && kt) acts.push(html`<a class="btn secondary" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn hàng thừa ›</a>`);
   if (lk.some((x) => x.open && x.k === 'thieu')) acts.push(html`<a class="btn secondary" href="${qs(GB, { cn: d.branch_id })}">Nhận hàng giao bù ›</a>`);
   if (d.state !== 'dang_chuyen' && st !== 'soat') acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
@@ -441,7 +448,7 @@ async function staffPage(params, can) {
     title: 'Nhận hàng hoá',
     html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Hàng tới thì bấm Nhận hàng: chụp từng nhóm hàng, chọn món trong ảnh, chụp hoá đơn giao, xác nhận.</div></div></div>
       ${brs.length > 1 ? html`<nav class="branch-tabs" aria-label="Cơ sở">${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${qs(HH, { cn: b.id })}">${b.code}${nWait(b.id) ? html` <span class="badge">${nWait(b.id)}</span>` : ''}</a>`)}</nav>` : ''}
-      ${G.can_recv && br ? html`<div class="toolbar"><a class="btn secondary" href="${qs(NHAN, { nhan: 'moi', cn: br })}">+ Nhận hàng không có hoá đơn · ${BR.code}</a></div>` : ''}
+      ${G.can_recv && br ? html`<div class="toolbar"><a class="btn secondary gh-nohd" href="${qs(NHAN, { nhan: 'moi', cn: br })}">+ Nhận hàng không có hoá đơn · ${BR.code}</a></div>` : ''}
       ${owed.length ? html`<section class="card stack hh-owed" style="gap:6px" id="hh-owed"><b>Kho còn nợ ${owed.length} món của ${BR.code}</b>
         ${owed.slice(0, 6).map((o) => html`<div class="st-meta">• ${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''}${o.doc_no ? ` — từ phiếu ${o.doc_no}` : ''}</div>`)}
         <div class="st-meta">Nếu đếm thấy dư món nào ở trên thì có thể là hàng bù.</div><a class="btn sm" href="${qs(GB, { cn: br })}">Nhận hàng giao bù ›</a></section>` : ''}
@@ -482,6 +489,18 @@ const HD_FIX = html`<style>.hh-wrap .hd-file { margin: 0 8px 0 0; } .hh-wrap .ph
 export const HH_CSS = html`<style>
   .hh-wrap { max-width: 860px; display: flex; flex-direction: column; gap: 12px; }
   .hh-tabs { margin-bottom: 2px; }
+  #hh-loc-nut { display: none; }
+  @media (max-width: 600px) {
+    .hh-tabs { flex-wrap: nowrap; } .hh-tabs a { padding: 10px 8px; font-size: 13px; flex: 1 1 auto; text-align: center; white-space: nowrap; }
+    #hh-locq { padding: 10px !important; } #hh-locq .branch-tabs { flex-wrap: nowrap; gap: 5px; } #hh-locq .branch-tabs a { position: relative; flex: 1 1 auto; padding: 8px 2px; font-size: 13px; text-align: center; white-space: nowrap; }
+    #hh-locq .branch-tabs .badge { position: absolute; top: -7px; right: -3px; }
+    #hh-loc-nut { display: flex; justify-content: space-between; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 40px; align-items: center; cursor: pointer; }
+    #hh-loc-c { display: none; } #hh-loc-c.mo { display: block; }
+    #hh-locq .hh-chips { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr) minmax(0, 1.16fr); gap: 5px; } #hh-locq .hh-chips a { padding: 8px 1px; font-size: 12px; text-align: center; white-space: nowrap; letter-spacing: -.01em; }
+    #hh-bu-link { padding: 10px 14px; }
+    .hh-tools { gap: 8px; } .hh-tools > .btn, .hh-tools > details { flex: 1 1 100%; } .hh-tools > .btn { min-height: 44px; font-size: 14px; } #hh-nohd > summary { width: 100%; }
+    .hh-wrap a.gh-nohd, #hh-nohd > summary { font-size: 13px; letter-spacing: 0; padding: 0 10px; min-height: 44px; white-space: nowrap; }
+  }
   .hh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .hh-chips a, .hh-chips button { font-family: inherit; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-weight: 600; font-size: 14px; text-decoration: none; }
   .hh-chips a.on, .hh-chips button.on { background: var(--sage-bg); color: var(--forest); border-color: var(--forest); }
