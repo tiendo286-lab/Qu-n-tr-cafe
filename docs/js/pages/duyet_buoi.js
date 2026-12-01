@@ -5,12 +5,12 @@ import { rpc } from '../sb.js';
 import { $, go, html, raw, str } from '../ui.js';
 import { dmy } from '../tien.js';
 import { DB_CSS } from '../dinh_bien_tinh.js';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.9';
-import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.01.9';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.01.9';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.01.9';
-import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.01.9';
-import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.01.9';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.10';
+import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.01.10';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.01.10';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.01.10';
+import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.01.10';
+import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.01.10';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233
@@ -40,7 +40,7 @@ export async function render({ params } = {}) {
   return {
     title: 'Duyệt theo buổi',
     html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}${SUA_CSS}${TIEN_CSS}</style>`)}<div id="db-page">
-      <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở. Người đổi cơ sở cùng buổi không phải duyệt. Nhờ quản lý tìm người thì người nghỉ bị trừ cả ca theo lịch. Còn giờ sai thì chưa duyệt được, xem ở <a href="#/quan-ly/gio-can-sua">Giờ cần sửa</a>.</div></div></div>
+      <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở.</div></div></div>
       <div id="db-bar" class="stack" style="gap:8px">${thanh()}</div>
       <div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
     async mount(root) {

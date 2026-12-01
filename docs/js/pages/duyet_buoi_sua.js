@@ -18,7 +18,7 @@ const tron = (p) => Math.round(p / 60 * 100) / 100;
 const gioNg = (C, id) => [...(C?.people || []), ...(C?.workers || [])].find((x) => String(x.employee_id) === String(id))?.hours;
 const keep = (x) => ({ absent_id: x.absent_id, reason: x.reason, helper_id: x.helper_id, helper_name: x.helper_name || null, hours: x.hours, x2: !!x.x2, note: x.note || null });
 
-export const SUA_CSS = `.dbs{border:2px solid var(--primary);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0;font-weight:400;font-size:14px}
+export const SUA_CSS = `.cv-a.dbs-an,.cv-e.dbs-an{display:none!important}.dbs{border:2px solid var(--primary);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0;font-weight:400;font-size:14px}
 .dbs h4{margin:0;font-size:15px}.dbs-hd{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.dbs-hd [data-dong]{margin-left:auto}
 .dbs-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dbs-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.dbs-2 .input,.dbs .field .input{width:100%;min-width:0}
 .dbs-b{border:2px solid var(--line);background:var(--card);border-radius:10px;min-height:46px;font:inherit;font-weight:700;cursor:pointer;padding:4px;color:var(--ink)}
@@ -28,8 +28,8 @@ export const SUA_CSS = `.dbs{border:2px solid var(--primary);border-radius:12px;
 
 // ctx: list, stOpen(rid), flashNow, isOwner, bname, mvOf, hrs, dbx(rid, date), roster(date), xong(ids, date)
 export function taoKhung(ctx) {
-  let P = null, D = null;   // khung đang mở, dữ liệu đang điền
-  const dong = () => { P?.remove(); P = null; D = null; };
+  let P = null, D = null, O = null;   // khung đang mở, dữ liệu đang điền, ô dưới tên đang ẩn (01/12: mở khung thì ẩn, đóng thì hiện lại, lựa chọn còn nguyên)
+  const dong = () => { P?.remove(); P = null; D = null; O?.classList.remove('dbs-an'); O = null; };
   const ca = () => ({ i: hm(D.db?.ca_in), o: hm(D.db?.ca_out) });
   const ten = (z) => `${z.code ? z.code + ' – ' : ''}${z.name || 'NV ' + (z.employee_id ?? z.id)}`;
   const khac = () => ctx.roster(D.date).filter((x) => x.shift === D.R.shift && x.report_id !== D.rid);
@@ -73,11 +73,13 @@ export function taoKhung(ctx) {
     if (!D.hs.length) D.hs.push({ v: '', n: '', g: '', i: i0, o: o0, x2: false });
     D.goc = JSON.stringify([D.r, D.hs, D.cho, D.x2]);
     D.r0 = D.r;
+    // 01/12: ô dưới tên đang chọn dở thì điền sang khung (D.goc vẫn là bản đã lưu, nên bấm Lưu là lưu). Không chọn dở thì khung như cũ.
+    if (f.dien && 'x' in f.dien) D.x2 = f.dien.x; else if (f.dien) { D.r = f.dien.r === 'doi_ca' ? '' : f.dien.r; D.hs = f.dien.hs.map((h) => ({ v: h.v, n: h.n, g: h.tu ? gioNg(C, h.v) ?? h.g : h.g, i: i0, o: o0, x2: h.x })); }
     if (D.w === '2' && D.toi) { if (!D.kia || (D.voi && !voiC())) { D.kia = isW(D.z) ? 'lam' : 'nghi'; if (!voiC()) D.voi = ''; } if (D.kia === 'nghi') { const d = D; await vaoNghi(); if (D !== d || !btn.isConnected) return; } }
     P = document.createElement('div'); P.className = 'dbs'; P.dataset.key = key;
     const row = f.eid ? btn.closest('.x2p-col')?.querySelector(`.x2p-pp[data-emp="${f.eid}"]`) : btn.closest('.x2p-colfoot');
     let sau = row || btn.closest('.x2p-col').lastElementChild; if (f.eid && sau.nextElementSibling?.matches('.cv-a, .cv-e')) sau = sau.nextElementSibling;   // ô xử lý của người đó vẫn đứng ngay dưới tên
-    sau.after(P);
+    sau.after(P); if (f.eid && sau.matches('.cv-a, .cv-e')) { O = sau; O.classList.add('dbs-an'); }
     P.addEventListener('click', bam); P.addEventListener('input', go); P.addEventListener('change', doi);
     ve(); P.scrollIntoView({ block: 'nearest' });
   }
@@ -292,5 +294,5 @@ export function taoKhung(ctx) {
     dong(); await ctx.xong(ids, d.date); ctx.flashNow(`Đã đổi lịch, xong ở cả ${A} và ${B}.${cuoi}${(kq?.canh || []).map((t) => ` ${t}`).join('')}`, cuoi.includes('CHƯA') || (kq?.canh || []).length ? 'warn' : 'info');
   }
 
-  return { dong, sua: (rid, eid, date, btn, opt) => mo(rid, date, btn, { eid, opt }), them: (rid, date, btn) => mo(rid, date, btn, {}) };
+  return { dong, sua: (rid, eid, date, btn, opt, dien) => mo(rid, date, btn, { eid, opt, dien }), them: (rid, date, btn) => mo(rid, date, btn, {}) };
 }
