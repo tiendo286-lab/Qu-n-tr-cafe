@@ -23,6 +23,7 @@ const lsGet = () => { try { return Number(localStorage.getItem(LS_BR)) || null; 
 const lsSet = (v) => { try { localStorage.setItem(LS_BR, String(v)); } catch (_) { /* bỏ qua */ } };
 const days = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
 export const dispName = (r) => `${(r.kind === 'bill' || !r.kind) && !r.by_ql && /^\s*\d+\s*$/.test(r.name || '') ? 'Bàn ' : ''}${(r.name || '').trim()}`;
+const tamThoi = (e) => !/^(P0001|42501)$/.test(String(e?.code || ''));   // câu máy chủ tự từ chối thì có mã này
 const keyOf = (r) => (r.grp === 'khach' ? 'khach|khách' : `${r.grp}|${dispName(r).toLowerCase()}`);   // chặng 6.4: nợ khách gộp một dòng
 
 function people(rows, today) {
@@ -37,10 +38,12 @@ function people(rows, today) {
 export async function render(ctx) {
   const { params } = ctx;
   let cn = Number(params.cn) || lsGet();
-  let D = cn ? await rpc('app_cn_book', { p_branch: cn }).catch(() => null) : null;
+  // a10b.10: chỉ "không có quyền ở cơ sở này" mới coi là không có; mất mạng / máy chủ bận thì báo lỗi + Thử lại, không nhảy sang cơ sở khác
+  const so = (b) => rpc('app_cn_book', { p_branch: b }).catch((e) => { if (tamThoi(e)) throw e; return null; });
+  let D = cn ? await so(cn) : null;
   if (!D) {
-    const L = await rpc('app_tc_list', { p_branch: null, p_from: '2000-01-01', p_to: '2000-01-01' }).catch(() => ({ branches: [] }));
-    for (const b of L.branches || []) { D = await rpc('app_cn_book', { p_branch: b.id }).catch(() => null); if (D) { cn = b.id; break; } }
+    const L = await rpc('app_tc_list', { p_branch: null, p_from: '2000-01-01', p_to: '2000-01-01' }).catch((e) => { if (tamThoi(e)) throw e; return { branches: [] }; });
+    for (const b of L.branches || []) { D = await so(b.id); if (D) { cn = b.id; break; } }
     if (!D) return { title: 'Công nợ', html: html`<div class="page-head"><h1>Công nợ</h1></div><div class="alert warn">Chỉ Chủ, Quản lý tổng, Quản lý cơ sở dùng tab Công nợ.</div>` };
   }
   lsSet(cn);

@@ -142,7 +142,7 @@ export async function render({ params, embed }) {
   const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
   const board = params.kieu !== 'ds' && tab !== 'xong';   // bảng theo ca (mặc định); ?kieu=ds = danh sách cũ
   const cn = params.cn && !board ? Number(params.cn) : null;
-  const todo = await rpc('app_cv_todo').catch(() => []);
+  const todo = await rpc('app_cv_todo');   // a10b.10: đọc lỗi thì báo lỗi, không giả như "Không có ca nào"
   let done = null, doneErr = '';
   try { done = await rpc('app_cv_done', { p_month: month }); } catch (e) { doneErr = e.message; }
   const lists = { cho: todo.filter((c) => c.state !== 'cho_duyet'), duyet: embed?.all ? todo : todo.filter((c) => c.state === 'cho_duyet'), xong: done || [] };

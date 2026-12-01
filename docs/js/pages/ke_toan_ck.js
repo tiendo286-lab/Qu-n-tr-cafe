@@ -132,6 +132,7 @@ export async function render({ params }) {
         inp.addEventListener('change', chot); inp.addEventListener('blur', chot);
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); chot(e); } });
         td.querySelector('.ckw-more').addEventListener('click', () => more(st));
+        td.querySelector('.ckw-o').addEventListener('click', (ev) => { if (ev.target.closest('.ckw-lai') && st.loi) { ev.target.disabled = true; save(st, st.loi); } });   // a10b.12
       });
       // bước 135: trên điện thoại ẩn bàn phím / chuyển sang app ngân hàng thì ô KHÔNG mất chọn → không có 'change'.
       // Vì vậy: dừng gõ ~1 giây là lưu nháp; trang bị ẩn (chuyển app, tắt màn hình) hoặc rời trang thì lưu nháp ngay (không ghi thật).
@@ -152,7 +153,7 @@ export async function render({ params }) {
     $$('.ckw-c').forEach((td) => {
       const st = S.get(td.dataset.k);
       const mm = st.manual && st.opening !== null && st.prevC !== null && Number(st.opening) !== Number(st.prevC);
-      td.querySelector('.ckw-o').innerHTML = str(html`${st.nhap !== null ? html`<span class="ckw-warn ckw-nhap">nháp ${fmt(st.nhap)} — chưa ghi, bấm vào ô rồi Enter</span>` : ''}${st.opening === null ? html`<span class="ckw-warn">chưa có số dư đầu — bấm ⋯</span>` : mm ? html`<span class="ckw-warn">đầu ${fmt(st.opening)} ≠ cuối ca trước ${fmt(st.prevC)}</span>` : html`đầu ${fmt(st.opening)}`}${st.out ? html` · ra ${fmt(st.out)}` : ''}${st.late ? html` · chậm ${signed(st.late)}` : ''}${mm ? html`<span class="ckw-warn">khác cuối ca trước (${fmt(st.prevC)})</span>` : ''}`);
+      td.querySelector('.ckw-o').innerHTML = str(html`${st.nhap !== null ? html`<span class="ckw-warn ckw-nhap">nháp ${fmt(st.nhap)} — chưa ghi, bấm vào ô rồi Enter</span>` : ''}${st.loi ? html`<span class="ckw-warn ckw-chua">CHƯA LƯU <button type="button" class="btn sm secondary ckw-lai">Thử lại</button></span>` : ''}${st.opening === null ? html`<span class="ckw-warn">chưa có số dư đầu — bấm ⋯</span>` : mm ? html`<span class="ckw-warn">đầu ${fmt(st.opening)} ≠ cuối ca trước ${fmt(st.prevC)}</span>` : html`đầu ${fmt(st.opening)}`}${st.out ? html` · ra ${fmt(st.out)}` : ''}${st.late ? html` · chậm ${signed(st.late)}` : ''}${mm ? html`<span class="ckw-warn">khác cuối ca trước (${fmt(st.prevC)})</span>` : ''}`);
       td.querySelector('.ckw-more').classList.toggle('dot', !!(st.out || st.note || st.late || mm));
     });
     const dayT = days.map(() => ({ v: 0, any: false })); const wk = { v: 0, any: false }; const shT = {};
@@ -186,20 +187,23 @@ export async function render({ params }) {
     if (v === null && st.closing !== null && !confirm(`Xoá trắng số dư ${st.a.bank} …${String(st.a.account_no).slice(-4)} ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} (đang là ${fmt(st.closing)})?`)) {
       inp.value = fmt(st.closing); st.nhap = null; paint(); nhapNow(st); return; }
     st.nhap = null;
+    if (v === st.closing && st.loi?.includes('closing')) { save(st, st.loi); return; }   // lần trước gửi lỗi: cùng số đó vẫn chưa ở máy chủ
     if (v === st.closing) { paint(); nhapNow(st); return; }
     st.closing = v; fillNext(st); paint(); save(st, ['closing']);
   }
   // tự lưu đúng phiếu ca vừa sửa (lần lượt, không chồng nhau)
   // tệp 240: chỉ gửi ô vừa sửa, kèm số lúc mở trang (goc) để máy chủ báo khi vừa có người sửa đúng ô đó
-  function save(st, keys) {
+  function save(st, keys, trongHop) {
     const r = ROW.get(st.report); if (!r || r.locked) return Promise.resolve(false);
     r._q = (r._q || Promise.resolve()).then(async () => {
       const gia = { closing: st.closing, transfers_out: st.out || 0, note: st.note || '', opening: st.manual ? st.opening : (st.prevC ?? st.opening), opening_manual: !!st.manual };
       const it = { account_id: st.acc, goc: {} };
       keys.forEach((k) => { it[k] = gia[k]; it.goc[k] = st.goc[k]; });
       if ('opening' in it && !st.goc.opening_manual && (!st.manual || st.prevC !== null)) delete it.goc.opening;   // số đầu tự lấy theo ca trước: không so
-      try { await rpc('app_kt_bank_save_accounts', { p_report: st.report, p_rows: [it] }); keys.forEach((k) => { st.goc[k] = gia[k]; }); st.saved = true; r._q_ok = true; showSaved(`Đã lưu ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} · ${hhmm()}`); }
-      catch (e) { showSaved(`Ca ${r.shift} ${dmy(r.work_date).slice(0, 5)}: ${e.message}`, true); alertSua(e, r); }
+      try { await rpc('app_kt_bank_save_accounts', { p_report: st.report, p_rows: [it] }); keys.forEach((k) => { st.goc[k] = gia[k]; }); st.saved = true; r._q_ok = true; if (st.loi) { st.loi = st.loi.filter((k) => !keys.includes(k)); if (!st.loi.length) st.loi = null; paint(); } showSaved(`Đã lưu ca ${r.shift} ${dmy(r.work_date).slice(0, 5)} · ${hhmm()}`); return true; }
+      catch (e) { showSaved(`Ca ${r.shift} ${dmy(r.work_date).slice(0, 5)}: ${e.message}`, true); alertSua(e, r); st.vi = e.message;
+        // a10b.12: lỗi mạng / máy chủ → ô ghi rõ CHƯA LƯU + Thử lại. Máy chủ từ chối (vừa có người sửa, ca đã khoá) thì không mời thử lại
+        st.loi = trongHop ? st.loi : /^(P0001|42501)$/.test(String(e.code || '')) || /Vừa có người sửa/.test(e.message || '') ? null : [...new Set([...(st.loi || []), ...keys])]; paint(); return false; }
     });
     return r._q;
   }
@@ -236,20 +240,33 @@ export async function render({ params }) {
     d.querySelector('[data-x]').addEventListener('click', () => d.close());
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (f.querySelector('button[type=submit]').disabled) return;
       const man = !!f.querySelector('.m-man')?.checked; st.manual = man;
       st.opening = st.prevC !== null && !man ? st.prevC : parseMoney(f.querySelector('.m-open').value); st.out = parseMoney(f.querySelector('.m-out').value) || 0; st.note = f.note.value.trim();
       const gia = { opening: st.opening, opening_manual: man, transfers_out: st.out, note: st.note };
       const keys = Object.keys(gia).filter((k) => gia[k] !== moBan[k]);
       if (keys.includes('opening') !== keys.includes('opening_manual')) { if (!keys.includes('opening')) keys.push('opening'); else keys.push('opening_manual'); }
-      paint(); if (keys.length) await save(st, keys); d.close();
+      if (!keys.length) { paint(); d.close(); return; }
+      // a10b.12: lưu lỗi thì hộp không đóng, chữ giữ nguyên, trả số trên bảng về như cũ; đang gửi thì không nhận bấm nữa
+      const nut = f.querySelector('button[type=submit]'); nut.disabled = true; paint();
+      if (await save(st, keys, true)) { d.close(); return; }
+      st.opening = moBan.opening; st.manual = moBan.opening_manual; st.out = moBan.transfers_out; st.note = moBan.note; paint();
+      nut.disabled = false; nut.textContent = 'Thử lại'; err({ message: `Chưa lưu: ${st.vi}` });
     });
+    let nghi = false;
     d.querySelector('.m-ladd')?.addEventListener('click', async (ev) => {
       ev.target.disabled = true;
       try {
+        // a10b.12: lần trước rớt mạng giữa chừng, có thể máy chủ ĐÃ ghi → xem lại trước khi gửi, kẻo cộng đôi
+        if (nghi) {
+          const moi = (await rpc('app_kt_bank_day', { p_date: r.work_date })).find((x) => x.row?.report_id === st.report)?.row?.late || [];
+          if (moi.some((l) => !late.some((c) => c.id === l.id) && Number(l.amount) === parseMoney(f.querySelector('.m-lamt').value))) { d.close(); flash('Đã ghi tiền về chậm từ lần bấm trước.'); rerender(); return; }
+          nghi = false;
+        }
         await rpc('app_kt_late_add', { p_arrived: st.report, p_account: st.acc, p_origin_date: f.querySelector('.m-ldate').value, p_origin_shift: f.querySelector('.m-lshift').value,
           p_amount: parseMoney(f.querySelector('.m-lamt').value), p_note: f.querySelector('.m-lnote').value });
         d.close(); flash('Đã ghi tiền về chậm: cộng vào ca gốc, trừ khỏi ca này.'); rerender();
-      } catch (e) { ev.target.disabled = false; err(e); }
+      } catch (e) { nghi = nghi || !/^(P0001|42501)$/.test(String(e.code || '')); ev.target.disabled = false; err(e); }
     });
     d.querySelectorAll('.m-ldel').forEach((b) => b.addEventListener('click', async () => {
       if (!confirm('Xoá dòng tiền về chậm này?')) return;

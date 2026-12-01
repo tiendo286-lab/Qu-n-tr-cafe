@@ -31,7 +31,7 @@ export function soSanh(a, b, ten) {
 }
 
 export async function veLichSu(host, V, mo) {
-  const [D, done] = await Promise.all([rpc('app_cv_lich_su', { p_month: V.thang }), rpc('app_cv_done', { p_month: V.thang }).catch(() => [])]), ten = D.ten || {};
+  const [D, done] = await Promise.all([rpc('app_cv_lich_su', { p_month: V.thang }), rpc('app_cv_done', { p_month: V.thang })]), ten = D.ten || {};
   // khiếu nại chưa xem (trước ở thẻ Đã duyệt của tab cũ): đọc ở đây, trả lời ở Bảng công
   const kn = (await Promise.all((done || []).filter((x) => x.complaint && (!V.cs || x.branch_id === V.cs)).map(async (x) => { const C = await rpc('app_cv_get', { p_id: x.id }).catch(() => null); return (C?.rows || []).filter((r) => !r.resolved_at).flatMap((r) => [[r.complaint_absent, r.absent], [r.complaint_helper, r.helper]].filter(([t]) => t).map(([t, ai]) => ({ ...x, t, ai }))); }))).flat(); const F = { by: '', nv: '', sua: false, n: 30 };
   const all = D.rows.filter((x) => !V.cs || x.branch_id === V.cs).map((x) => ({ ...x, doi: x.before && x.after ? soSanh(x.before, x.after, ten) : [] }));

@@ -13,7 +13,8 @@ import { kaCaLink } from './khoan_am_toi.js?v=2026.12.02.4';   // khoản âm n�
 import { mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.02.4';   // tệp 174: việc đào tạo của tôi
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-const soft = (p) => p.catch(() => null);
+let HONG = [];   // a10b.10: phần nào đọc lỗi thì nói rõ ở đầu trang, không giả như không có việc
+const soft = (p, ten) => p.catch(() => { HONG.push(ten); return null; });
 const REPORT = { hoan_thanh: 'Đã gửi phiếu chốt ca' };
 
 function caBlock(T, can) {
@@ -140,7 +141,7 @@ function theoDoiBlock(pc, can, V) {
     <div class="stack" style="gap:8px;margin-top:8px">
       ${coSoBlock(V)}
       ${watch.length ? html`<div class="sub">Việc bạn đã giao, chưa xong (${watch.length})</div>${watch.map(w)}`
-        : html`<div class="sub">Không có việc bạn giao đang chờ người khác.</div>`}
+        : html`<div class="sub">${pc ? 'Không có việc bạn giao đang chờ người khác.' : 'Chưa tải được việc bạn đã giao.'}</div>`}
       <div class="toolbar" style="gap:8px">
         ${can('hop_giao_viec') ? html`<a class="btn sm secondary" href="#/quan-ly/giao-viec">Tất cả công việc</a>` : ''}
         ${can('phan_cong') ? html`<a class="btn sm secondary" href="#/cong-viec/qua-han">Quá hạn & phạt</a>` : ''}
@@ -178,17 +179,18 @@ export async function render({ me, can }) {
   // Đợt 2 (27/11): thẻ Mọi người + Theo cơ sở mở cho ai có quyền xem Tất cả công việc (hop_giao_viec) — cùng dữ liệu với trang đó, không mở thêm quyền
   const canAll = isChu || can('hop_giao_viec');
   if (VIEW_OF !== me.account_id) { VIEW_OF = me.account_id; VIEW = isChu ? 'all' : 'mine'; ROLE = ''; BR = null; FLAG = ''; }
+  HONG = []; const hong = HONG;
   const [T, todo, pc, training, ka, cong, more, pcAll, dtAll, plan] = await Promise.all([
-    soft(rpc('app_today_me')),
-    soft(rpc('app_home_todo')),
-    can('nhan_viec') ? soft(rpc('app_pc_mine')) : Promise.resolve({ tasks: [], gv: [], watch: [] }),
-    soft(rpc('app_dt_work_list', { p_mine: true })),
-    emp ? soft(rpc('app_ka_mine')) : Promise.resolve([]),
-    emp ? soft(rpc('app_cong_mine', { p_month: null })) : Promise.resolve(null),
-    soft(rpc('app_today_more')),
-    canAll ? soft(rpc('app_pc_all')) : Promise.resolve(null),
-    canAll ? soft(rpc('app_dt_work_list', { p_mine: false })) : Promise.resolve(null),
-    emp ? soft(rpc('app_dt_my_plan')) : Promise.resolve(null),
+    soft(rpc('app_today_me'), 'ca hôm nay'),
+    soft(rpc('app_home_todo'), 'hồ sơ cần làm'),
+    can('nhan_viec') ? soft(rpc('app_pc_mine'), 'việc được giao') : Promise.resolve({ tasks: [], gv: [], watch: [] }),
+    soft(rpc('app_dt_work_list', { p_mine: true }), 'đào tạo'),
+    emp ? soft(rpc('app_ka_mine'), 'khoản âm') : Promise.resolve([]),
+    emp ? soft(rpc('app_cong_mine', { p_month: null }), 'giờ công') : Promise.resolve(null),
+    soft(rpc('app_today_more'), 'việc đã xong'),
+    canAll ? soft(rpc('app_pc_all'), 'việc của mọi người') : Promise.resolve(null),
+    canAll ? soft(rpc('app_dt_work_list', { p_mine: false }), 'đào tạo của mọi người') : Promise.resolve(null),
+    emp ? soft(rpc('app_dt_my_plan'), 'phân công đào tạo') : Promise.resolve(null),
   ]);
   const hasPlan = !!(plan && ((plan.shifts || []).length || (plan.checks || []).length));
   if (pc) learnJobs(pc.tasks);
@@ -264,6 +266,7 @@ export async function render({ me, can }) {
       <div class="page-head"><div><h1>Việc hôm nay</h1><div class="sub">Xin chào, ${me.name} · ${ROLE_LABELS[me.role] || ''} · ${dmy(today)}</div></div>
         ${order ? html`<a id="hn-order" class="btn hn-order" href="#/order">Order ca tuần ${dmy(order.start_date)}<small>Hạn ${order.close_text || order.close_at}</small></a>` : ''}</div>
       <div class="stack hn-wrap">
+        ${hong.length ? html`<div class="alert warn" id="hn-hong" role="alert" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Chưa tải được: ${[...new Set(hong)].join(', ')}. Danh sách bên dưới có thể còn thiếu việc.</span><button type="button" class="btn sm secondary" data-hnlai="1">Thử lại</button></div>` : ''}
         ${slHong ? html`<a class="hn-row late" id="hn-sao-luu" href="#${slHong.link}"><div class="grow"><strong>${slHong.label}</strong><div class="sub">Bấm để tải gói sao lưu ZIP về máy ngay</div></div><i>›</i></a>` : ''}
         ${caBlock(T, can)}
         <div class="hn-cols">
@@ -276,7 +279,7 @@ export async function render({ me, can }) {
       const setOpen = (el, btn, key, open) => { el.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); O[key] = open; };
       const onClick = (e) => {
         const t = e.target;
-        if (t.closest('#hn-retry')) { rerender(); return; }
+        if (t.closest('#hn-retry, [data-hnlai]')) { rerender(); return; }
         const gh = t.closest('.hn-gh');
         if (gh) { const s = gh.closest('.hn-grp'); setOpen(s, gh, 'cat:' + s.dataset.cat, !s.classList.contains('open')); saveOpen(me, O); return; }
         const bh = t.closest('.hn-bh');
