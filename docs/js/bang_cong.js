@@ -97,8 +97,8 @@ export async function renderBangCong(params, nav) {
           <div>${c.absent ? html`<strong>${c.absent}</strong> nghỉ · ${c.reason_label}` : c.reason_label}${c.helper ? html` · làm thay: <strong>${c.helper}</strong> (${h2(c.hours)} giờ)` : ''}</div>
           ${c.complaint_absent ? html`<div class="alert warn">Người nghỉ khiếu nại: ${c.complaint_absent}</div>` : ''}
           ${c.complaint_helper ? html`<div class="alert warn">Người làm thay khiếu nại: ${c.complaint_helper}</div>` : ''}
-          ${c.helper ? html`<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" class="check" name="x2" ${c.x2 ? 'checked' : ''}> Người làm thay được x2</label>` : ''}
-          ${c.absent ? html`<label class="field"><span>Giờ người nghỉ bị trừ</span><input class="input" type="number" name="ded" min="0" max="24" step="0.25" value="${c.deduct_hours}"></label>` : ''}
+          ${c.helper && c.thay_tinh !== false ? html`<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" class="check" name="x2" ${c.x2 ? 'checked' : ''}> Người làm thay được x2</label>` : ''}
+          ${c.absent && c.nghi_tinh !== false ? html`<label class="field"><span>Giờ người nghỉ bị trừ</span><input class="input" type="number" name="ded" min="0" max="24" step="0.25" value="${c.deduct_hours}"></label>` : ''}
           <label class="field"><span>Trả lời (gửi cho cả 2 người)</span><input class="input" name="note" placeholder="vd: Giữ nguyên / đã sửa theo khiếu nại" autocomplete="off"></label>
           <div id="bc-err"></div>
           <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm" type="submit">Lưu & báo</button></div></form>`);
