@@ -554,7 +554,7 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - **01/12/2026 — THAY BẰNG XEM TỪNG NGÀY (anh Tiến: "phần chốt ca t cũng muốn chọn ngày như vậy" → xem hình → "1 B 2 Đổi cả" → "duyệt a"; ĐÃ LÊN WEB 2026.12.01.6, tệp `236_chot_ca_lich.sql` chạy thật 01/12 13:25; thiết kế `tai_lieu/superpowers/specs/2026-12-01-chot-ca-xem-ngay-design.md`):** bỏ bảng tuần cho cả nhân viên lẫn quản lý; các dòng dưới về bảng tuần là cách cũ.
   - Một quán: dòng ◀ ngày ▶ (từng ngày, **▶ dừng ở hôm nay**) và **ba thẻ Sáng / Chiều / Tối**: giờ ca, trạng thái (chữ, màu như ô bảng tuần cũ), Việc · Tiền, TM / CK lệch, khoản nợ, nút việc cần làm. Bấm thẻ mở đúng nơi như cũ.
   - **Tất cả** (Chủ / Quản lý tổng / quản lý): bảng quán × ca của một ngày. Nhân viên không có.
-  - **Phiếu chưa chốt xong 7 ngày qua:** phiếu đang chốt dở hoặc thiếu, tối đa 3 phiếu, bấm là mở.
+  - **Phiếu chưa chốt xong 7 ngày qua:** phiếu đang chốt dở hoặc thiếu, tối đa 3 phiếu, bấm là mở; **nằm dưới ba thẻ ca / bảng Tất cả, trên Khách nợ** (anh Tiến 01/12 chiều: "chuyển dòng nhắc xuống dưới ba thẻ ca").
   - **0 giờ – 5 giờ sáng:** hôm qua còn ca chưa chốt xong thì mở hôm qua.
   - **Quán 7 ngày liền không có phiếu nào** (từ 01/11 tới hôm nay): ghi Chưa mở xám, không tính thiếu (anh chọn a — LLB).
   - **Lịch tháng:** quản lý: đỏ thiếu phiếu, vàng chưa đối soát / đang chốt, tím chờ kế toán, xanh dương QL đã bấm Hoàn thành, xanh lá xong; nhân viên: đỏ, vàng, xanh. Khách nợ của **ngày** đang xem.
@@ -972,6 +972,8 @@ Các giả định nhỏ khác đang dùng tạm xem ở [GIA_DINH_CHO_CHOT.md](
 - **Bảng lương của tôi**: số ca, giờ thực tế, giờ x2 cộng, giờ bị trừ, 3 ghi chú nghỉ / làm thay gần nhất và khoản âm trong tháng; không có tổng lương hay tiền mặt đã trả. **Xem chi tiết** mở Công của tôi — trang này có thêm mục **Khoản âm** của tháng (xem, Tôi đã xem, gửi giải trình).
 - Máy chủ: `121_viec_hom_nay.sql` (`app_today_me`). Phiên bản web `2026.11.18.7`.
 - Để đợt sau: việc Nội quy / Cam kết hạn 12 ngày, Theo dõi theo bộ phận / cơ sở có số quá hạn, khoản âm nối trạng thái Lệch tiền ca và nút Mở ca từng dòng, máy chủ chặn nhân viên mở / gửi phiếu ca không có tên mình.
+
+- **Đếm theo quán (01/12, tệp 250, anh Tiến: "sửa đi em"):** Ca chờ đối soát, Ca đang sửa, Phiếu quá ngày, Thu chi chờ chọn nhóm của Quản lý chỉ tính quán được giao Đối soát ca; Ca chờ đối soát của Quản lý bỏ ca đã có việc Đối soát ca đang mở. Chủ / Quản lý tổng: mọi quán. Dòng Nghỉ & làm thay chưa đổi (vùng khoá 2).
 
 ## Việc hôm nay — đợt 2a: Nội quy & Cam kết (18/11/2026, bước 141)
 

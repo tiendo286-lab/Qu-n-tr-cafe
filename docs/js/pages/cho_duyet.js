@@ -7,8 +7,8 @@ import { state } from '../app.js';
 import { rpc } from '../sb.js';
 import { fmt } from '../tien.js';
 import { $, $$, dialog, html, raw, str } from '../ui.js';
-import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.01.7';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.7';
+import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.01.9';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.01.9';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
 const HREF = '/quan-ly/cho-duyet';
