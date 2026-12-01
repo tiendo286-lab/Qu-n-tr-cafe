@@ -10,11 +10,11 @@
 import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
 import { $, $$, flash, html, str } from '../ui.js';
-import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.01.13';
-import { chipCounts, matchRow, optionsOf, sortRows } from './dao_tao_loc.js?v=2026.12.01.13';
-import { planUi } from './pc_dao_tao.js?v=2026.12.01.13';
-import { PCD_CSS, dm, mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.01.13';
-import { render as phieuRender } from './phieu_dao_tao.js?v=2026.12.01.13';
+import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.02.1';
+import { chipCounts, matchRow, optionsOf, sortRows } from './dao_tao_loc.js?v=2026.12.02.1';
+import { planUi } from './pc_dao_tao.js?v=2026.12.02.1';
+import { PCD_CSS, dm, mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.02.1';
+import { render as phieuRender } from './phieu_dao_tao.js?v=2026.12.02.1';
 
 export const perm = null;
 const PROG = { chay_ban: 'Chạy bàn', pha_che: 'Pha chế' };
