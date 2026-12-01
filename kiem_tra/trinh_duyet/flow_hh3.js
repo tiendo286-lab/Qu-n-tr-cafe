@@ -3,6 +3,11 @@
 //  role=chu / ql: trang lần nhận PXB3 có khung "Có thể là hàng giao bù" (thừa 2, kho đang nợ 2); ghi 3 → báo tối đa 2; ghi 2 → Lưu;
 //        quản lý đối soát xong → PXB3: "Giao bù … là hàng giao bù của lần nhận …", không còn thừa Sữa đặc; PXA3: món nợ "đã nhận bù đủ"; không tràn ngang.
 //  role=nv: màn nhận hàng PXC3 có dòng nhắc "Kho đang nợ … Sữa đặc".
+// tệp 255: xác nhận xong phải đủ ảnh từng món nhận được — phần dựng gắn ảnh cho món chưa có
+const duAnh = async (id) => { const { DATA } = await import('../test/data.js'); DATA.delivery_receipt_photos ||= []; DATA.delivery_photo_lines ||= [];
+  const L = DATA.delivery_lines.filter((l) => l.invoice_id === id && !DATA.delivery_photo_lines.some((x) => x.line_id === l.id)); if (!L.length) return;
+  const pid = 99000 + id; if (!DATA.delivery_receipt_photos.some((p) => p.id === pid)) DATA.delivery_receipt_photos.push({ id: pid, invoice_id: id, path: 'gh' + id + '/dung255.jpg', created_at: '2026-01-01 08:00:00' });
+  L.forEach((l) => DATA.delivery_photo_lines.push({ photo_id: pid, line_id: l.id })); };
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -28,7 +33,7 @@ export default async ({ sleep, out }) => {
       for (const l of d.lines) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
       return d;
     };
-    const A = await mk('PXA3', 12, 10); await rpc('app_gh_recon_done', { p_id: A.id });
+    const A = await mk('PXA3', 12, 10); await duAnh(A.id); await rpc('app_gh_recon_done', { p_id: A.id });
     const B = ql ? await mk('PXB3', 14, 16) : null;
     const Cc = await mk('PXC3', 6, null);
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
@@ -43,7 +48,7 @@ export default async ({ sleep, out }) => {
       check(/tối đa 2/.test(txt($('#hh-bu-err'))), `Ghi 3 → báo tối đa 2 (${txt($('#hh-bu-err'))})`);
       type($('#hh-bu input'), '2'); $('.hh-bu-save').click(); await sleep(1800); await wait('#hh-bu');
       check(/Đã ghi 2/i.test(txt($('#hh-bu'))), `Ghi 2 → "Đã ghi 2 — áp dụng khi quản lý đối soát xong" (${txt($('#hh-bu')).slice(0, 220)})`);
-      await rpc('app_gh_recon_done', { p_id: B.id });   // quản lý đối soát xong (màn đối soát theo ảnh)
+      await duAnh(B.id); await rpc('app_gh_recon_done', { p_id: B.id });   // quản lý đối soát xong (màn đối soát theo ảnh)
       await go('#/hang-hoa?id=' + B.id, '#hh-head');
       const lb = txt($('#hh-lech'));
       check(/Giao bù Sữa đặc thử 2 Hộp — là hàng giao bù của lần nhận/i.test(lb) && !/Thừa Sữa đặc/i.test(lb), `PXB3: hàng lệch ghi Giao bù, không còn Thừa Sữa đặc (${lb.slice(0, 200)})`);

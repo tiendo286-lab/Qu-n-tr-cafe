@@ -4,6 +4,11 @@
 //  role=chu / ql / kt: menu Hàng hoá còn 1 mục; thẻ Nhận hàng xếp theo ngày, hàng lệch gộp trong lần nhận gốc (phiếu con không thành thẻ riêng),
 //        thanh 4 bước; lọc Còn hàng lệch; trang một lần nhận: Hoá đơn kho có đơn giá + tổng, hàng lệch, lịch sử; thẻ Tổng báo cáo; không tràn ngang.
 //  role=nv: trang nhân viên — hàng đang tới + kho còn nợ, nút Nhận hàng; không có giá, không có Tổng báo cáo.
+// tệp 255: xác nhận xong phải đủ ảnh từng món nhận được — phần dựng gắn ảnh cho món chưa có
+const duAnh = async (id) => { const { DATA } = await import('../test/data.js'); DATA.delivery_receipt_photos ||= []; DATA.delivery_photo_lines ||= [];
+  const L = DATA.delivery_lines.filter((l) => l.invoice_id === id && !DATA.delivery_photo_lines.some((x) => x.line_id === l.id)); if (!L.length) return;
+  const pid = 99000 + id; if (!DATA.delivery_receipt_photos.some((p) => p.id === pid)) DATA.delivery_receipt_photos.push({ id: pid, invoice_id: id, path: 'gh' + id + '/dung255.jpg', created_at: '2026-01-01 08:00:00' });
+  L.forEach((l) => DATA.delivery_photo_lines.push({ photo_id: pid, line_id: l.id })); };
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -27,7 +32,7 @@ export default async ({ sleep, out }) => {
     await rpc('app_gh_deliv', { p_id: d1.id, p_path: 'gh' + d1.id + '/hd.jpg', p_note: null });
     await rpc('app_gh_receive', { p_id: d1.id, p_lines: [{ id: id('Cam thử'), qty: 3 }, { id: id('Sữa thử'), qty: 4 }, { id: id('Trà thử'), qty: 3 }], p_note: 'lệch' });
     for (const n of ['Cam thử', 'Sữa thử', 'Trà thử']) await rpc('app_nh_check', { p_line: id(n), p_qty: null, p_note: null });
-    await rpc('app_gh_recon_done', { p_id: d1.id });
+    await duAnh(d1.id); await rpc('app_gh_recon_done', { p_id: d1.id });
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
 
     // ---- menu
@@ -109,8 +114,8 @@ export default async ({ sleep, out }) => {
         const bk = $('#gh-ds .page-head a'); check(/^#\/hang-hoa\?cn=1$/.test(bk.getAttribute('href')) && /Nhận hàng hoá/.test(txt(bk)), `Nút quay lại về trang mới (${bk.getAttribute('href')} ${txt(bk)})`);
         check(noOverflow(), 'Màn đối soát không tràn ngang');
         // đối soát hết ba lần → về trang Nhận hàng hoá mới
-        for (const x of [idA, idB, idC]) { const d0 = DATA.delivery_invoices.find((i) => i.id === x); d0.deliv_path = 'gh' + x + '/hd.jpg'; }
-        for (const x of [idB, idC, idA]) { await go('#/hang-hoa/doi-soat?ds=' + x, '#gh-ds .page-head'); for (let k = 0; k < 4 && $('.gh-one'); k++) { $('.gh-one').click(); await sleep(700); } $('#gh-done')?.click(); await sleep(2200); }
+        for (const x of [idA, idB, idC]) { const d0 = DATA.delivery_invoices.find((i) => i.id === x); d0.deliv_path = 'gh' + x + '/hd.jpg'; await duAnh(x); }
+        for (const x of [idB, idC, idA]) { await go('#/hang-hoa/doi-soat?ds=' + x, '#gh-ds .page-head'); for (let k = 0; k < 4 && $('.gh-one, .gh-all'); k++) { $('.gh-one, .gh-all').click(); await sleep(700); } $('#gh-done')?.click(); await sleep(2200); }
         check(/^#\/hang-hoa(\?|$)/.test(location.hash) && !!$('#hh-list'), `Đối soát xong lần cuối → về trang Nhận hàng hoá mới (${location.hash})`);
         check(!$('.branch-tabs .badge'), 'Hết hàng chờ đối soát → không còn số đếm');
         // hàng giao bù chờ xác nhận của lần nhận từ tháng trước: vẫn hiện ở đầu danh sách
@@ -130,7 +135,7 @@ export default async ({ sleep, out }) => {
       await rpc('app_gh_deliv', { p_id: cu.id, p_path: 'gh' + cu.id + '/hd.jpg', p_note: null });
       await rpc('app_gh_receive', { p_id: cu.id, p_lines: cu.lines.map((l) => ({ id: l.id, qty: 4 })), p_note: 'thiếu' });
       for (const l of cu.lines) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
-      await rpc('app_gh_recon_done', { p_id: cu.id });
+      await duAnh(cu.id); await rpc('app_gh_recon_done', { p_id: cu.id });
       for (const i of DATA.delivery_invoices.filter((x) => x.id === cu.id || x.split_from === cu.id)) Object.assign(i, { work_date: ago(130), received_date: ago(130), received_at: ago(130) + ' 09:00:00', recon_at: ago(130) + ' 10:00:00', kt_at: ago(129) + ' 10:00:00' });
       for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
       // anh Tiến 30/11 "đưa sang rồi bỏ": thẻ trang mới có đủ phần của danh sách cũ
@@ -143,7 +148,7 @@ export default async ({ sleep, out }) => {
       const pA = await mkP('PXA', 'Mận thử', 'MA', 5, 3, true), pB = await mkP('PXB', 'Nho thử', 'NH', 5, 5, false), pC = await mkP('PXC', 'Lê thử', 'LE', 5, null, false, 2);
       const pD = await mkP('PXD', 'Dứa cũ', 'C9', 5, 6, true);   // thừa trùng món kho đang nợ (PXCU thiếu Dứa cũ 1)
       const pE = await mkP('PXE', 'Táo thử', 'TA', 5, 5, true); for (const l of DATA.delivery_lines.filter((x) => x.invoice_id === pE)) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
-      await rpc('app_gh_recon_done', { p_id: pE });
+      await duAnh(pE); await rpc('app_gh_recon_done', { p_id: pE });
       for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
       await go('#/hang-hoa?cn=1&nhanh=7_ngay&loai=giao', '#hh-list');
       const cd = (n) => all('#hh-list .hh-card').find((c) => new RegExp('· ' + n + '\\b').test(txt(c))); const act = (c) => c?.querySelector('.hh-act a.btn, .hh-act button');
@@ -189,7 +194,7 @@ export default async ({ sleep, out }) => {
       // anh Tiến 01/12 "làm": phiếu con hàng thừa ghép hoá đơn mà lệch số → món lệch phải hiện ở lần nhận gốc + Còn hàng lệch + trang một lần nhận
       Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
       const pT = await mkP('PXT', 'Vải thử', 'VA', 5, 7, true); for (const l of DATA.delivery_lines.filter((x) => x.invoice_id === pT)) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
-      await rpc('app_gh_recon_done', { p_id: pT }); const kT = DATA.delivery_invoices.find((x) => x.split_from === pT);
+      await duAnh(pT); await rpc('app_gh_recon_done', { p_id: pT }); const kT = DATA.delivery_invoices.find((x) => x.split_from === pT);
       await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXT2', ship_at: day + ' 10:00', total: 120000, merge_id: kT.id, lines: [{ code: 'VA', name: 'Vải thử', unit: 'Kg', qty: 3, price: 40000, amount: 120000 }] } });
       for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
       const fT = DATA.delivery_followups.find((f) => f.invoice_id === kT.id && f.status === 'cho'); check(fT?.kind === 'bu' && Number(fT.qty) === 1, 'Dựng: thừa 2, hoá đơn ghép ghi 3 → kho nợ 1 trên phiếu con');

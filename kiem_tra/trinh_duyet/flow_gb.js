@@ -3,6 +3,11 @@
 //                 → Đối soát có nhãn "Có hàng giao bù chờ xác nhận" → phiếu gốc: ✓ Đúng → đủ thì món đóng; phần đối soát lần đầu không mở lại → Kiểm soát ghi đã nhận giao bù.
 // (Nhãn và menu hiện chữ IN HOA bằng CSS nên các phép so chữ ở đó không phân biệt hoa / thường.)
 //  role=nv: thấy tab Giao bù (không có quyền đối soát): danh sách + nút nhận; không có nút xác nhận.
+// tệp 255: xác nhận xong phải đủ ảnh từng món nhận được — phần dựng gắn ảnh cho món chưa có
+const duAnh = async (id) => { const { DATA } = await import('../test/data.js'); DATA.delivery_receipt_photos ||= []; DATA.delivery_photo_lines ||= [];
+  const L = DATA.delivery_lines.filter((l) => l.invoice_id === id && !DATA.delivery_photo_lines.some((x) => x.line_id === l.id)); if (!L.length) return;
+  const pid = 99000 + id; if (!DATA.delivery_receipt_photos.some((p) => p.id === pid)) DATA.delivery_receipt_photos.push({ id: pid, invoice_id: id, path: 'gh' + id + '/dung255.jpg', created_at: '2026-01-01 08:00:00' });
+  L.forEach((l) => DATA.delivery_photo_lines.push({ photo_id: pid, line_id: l.id })); };
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -29,7 +34,7 @@ export default async ({ sleep, out }) => {
     await rpc('app_gh_deliv', { p_id: d0.id, p_path: 'gh' + d0.id + '/hd.jpg', p_note: null });
     await rpc('app_gh_receive', { p_id: d0.id, p_lines: [{ id: l1, qty: 3 }, { id: l2, qty: 2 }], p_note: 'thiếu' });
     await rpc('app_nh_check', { p_line: l1, p_qty: null, p_note: null }); await rpc('app_nh_check', { p_line: l2, p_qty: null, p_note: null });
-    await rpc('app_gh_recon_done', { p_id: d0.id });
+    await duAnh(d0.id); await rpc('app_gh_recon_done', { p_id: d0.id });
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
 
     // ---- trang Nhận hàng dẫn sang Giao bù

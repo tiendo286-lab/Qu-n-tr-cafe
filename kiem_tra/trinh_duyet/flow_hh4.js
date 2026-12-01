@@ -3,6 +3,11 @@
 //  role=kt / chu: tháng 02 → báo còn việc dở, không có nút Chốt; tháng 01 → Chốt (hộp xác nhận ngay trên trang) → Đã chốt; Thanh toán 200.000 → còn nợ 300.000;
 //        trả quá số nợ → báo lỗi; chu: Mở lại (thiếu lý do bị chặn, có lý do → Chưa chốt, lịch sử 3 dòng); kt: không có nút Mở lại.
 //  role=ql: chỉ xem (không có nút Chốt / Thanh toán).
+// tệp 255: xác nhận xong phải đủ ảnh từng món nhận được — phần dựng gắn ảnh cho món chưa có
+const duAnh = async (id) => { const { DATA } = await import('../test/data.js'); DATA.delivery_receipt_photos ||= []; DATA.delivery_photo_lines ||= [];
+  const L = DATA.delivery_lines.filter((l) => l.invoice_id === id && !DATA.delivery_photo_lines.some((x) => x.line_id === l.id)); if (!L.length) return;
+  const pid = 99000 + id; if (!DATA.delivery_receipt_photos.some((p) => p.id === pid)) DATA.delivery_receipt_photos.push({ id: pid, invoice_id: id, path: 'gh' + id + '/dung255.jpg', created_at: '2026-01-01 08:00:00' });
+  L.forEach((l) => DATA.delivery_photo_lines.push({ photo_id: pid, line_id: l.id })); };
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -24,7 +29,7 @@ export default async ({ sleep, out }) => {
     await rpc('app_gh_deliv', { p_id: d.id, p_path: 'gh' + d.id + '/hd.jpg', p_note: null });
     await rpc('app_gh_receive', { p_id: d.id, p_lines: d.lines.map((l) => ({ id: l.id, qty: 10 })), p_note: null });
     for (const l of d.lines) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null });
-    await rpc('app_gh_recon_done', { p_id: d.id });
+    await duAnh(d.id); await rpc('app_gh_recon_done', { p_id: d.id });
     for (const l of d.lines) await rpc('app_gh_kt_check', { p_line: l.id });
     await rpc('app_gh_kt_done', { p_id: d.id });
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);

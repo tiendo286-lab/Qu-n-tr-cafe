@@ -2,6 +2,11 @@
 // Phiếu Cam 5 (nhận 6), Sữa 2 (nhận 2) + món ngoài phiếu 2 → quản lý Xác nhận xong → phiếu gốc ghi "đã chuyển", có phiếu tách (2 món, đã đối soát),
 // Kiểm soát không có "chờ hoá đơn bổ sung", Phiếu xuất › Cần ghép có dòng "hàng thừa tách từ phiếu …"; mở lại đối soát phiếu gốc thì phiếu tách bị gỡ.
 // (Nhãn hiện chữ IN HOA bằng CSS nên các phép so chữ không phân biệt hoa / thường.)
+// tệp 255: xác nhận xong phải đủ ảnh từng món nhận được — phần dựng gắn ảnh cho món chưa có
+const duAnh = async (id) => { const { DATA } = await import('../test/data.js'); DATA.delivery_receipt_photos ||= []; DATA.delivery_photo_lines ||= [];
+  const L = DATA.delivery_lines.filter((l) => l.invoice_id === id && !DATA.delivery_photo_lines.some((x) => x.line_id === l.id)); if (!L.length) return;
+  const pid = 99000 + id; if (!DATA.delivery_receipt_photos.some((p) => p.id === pid)) DATA.delivery_receipt_photos.push({ id: pid, invoice_id: id, path: 'gh' + id + '/dung255.jpg', created_at: '2026-01-01 08:00:00' });
+  L.forEach((l) => DATA.delivery_photo_lines.push({ photo_id: pid, line_id: l.id })); };
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -54,7 +59,7 @@ export default async ({ sleep, out }) => {
     await rpc('app_gh_recon_reopen', { p_id: id });
     await go('#/hang-hoa/phieu-xuat?cn=1', '.page-head'); await sleep(600);
     check(!all('.px-nrow').some((x) => /PXTHUA/.test(txt(x))), 'Mở lại đối soát phiếu gốc: phiếu tách bị gỡ khỏi Cần ghép');
-    const r = await rpc('app_gh_recon_done', { p_id: id });
+    await duAnh(id); const r = await rpc('app_gh_recon_done', { p_id: id });
     await go('#/hang-hoa/phieu-xuat?cn=1', '.page-head'); await sleep(600);
     check(r.tach === 2 && all('.px-nrow').filter((x) => /PXTHUA/.test(txt(x))).length === 1, 'Xác nhận lại: đúng MỘT phiếu tách');
   } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
