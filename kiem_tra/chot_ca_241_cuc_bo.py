@@ -44,14 +44,14 @@ s.call('ql1', 'app_ca_part_claim', rid, 'nhan_su', True); gio(s, '2026-12-01 10:
 dat('3.2 nhận lại sau khi người kia đã lưu: không đè số mới', doc()[1]['nhap'] is None and s.one("select cups from shift_reports where id=%s", rid) == 7, doc())
 r = s.call('nv1', 'app_ca_nhap_luu', rid, [], doc()[1]['goc']); dat('3.2 nháp sai kiểu bị từ chối', not r[0], r); s.q("update shift_reports set status='hoan_thanh' where id=%s", rid); dat('3.2 phiếu đã gửi: không có nháp', doc()[1] is None); s.rb()
 s = moi(); rid = ca(s); dat('3.2 sau khi gửi bảng nháp trống', s.one("select count(*) from ca_nhap") == 0); s.rb()
-s = moi(); s.cur.execute("set role anon"); r = None
+s = S()
 for q in ("select * from ca_nhap", "select * from ca_da_xoa", "select app_ca_xoa_nham(1,'x')", "select app_ca_nhap_doc(1)", "select app__ca_co_so(1)"):
     for role in ('anon', 'authenticated'):
-        s.cur.execute('rollback'); s.cur.execute(f"set role {role}")
+        s.con.rollback(); s.cur.execute('grant usage on schema public, auth to anon, authenticated'); s.cur.execute(f"set local role {role}")
         try: s.cur.execute(q); r = True
         except psycopg2.Error as e: r = False; msg = str(e)
         dat(f'quyền {role}: {q[:30]}', (not r) and ('permission denied' in msg or role == 'authenticated'), q) if role == 'anon' or '__' in q or 'from' in q else None
-s.cur.execute('rollback'); s.rb()
+s.rb()
 
 # ---- 3.3 xoá phiếu mở nhầm
 def lich(s, d='2026-12-01'):

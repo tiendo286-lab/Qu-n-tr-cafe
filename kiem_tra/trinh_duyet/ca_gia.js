@@ -118,7 +118,7 @@ export function makeCa(T, me) {
       const n = (T.ca_nhap || []).find((z) => z.report_id === p_id && z.account_id === me.account_id && z.goc === gocOf(r)); return { goc: gocOf(r), nhap: n ? { data: n.data, at: now() } : null };
     },
     app_ca_xoa_nham({ p_id, p_ly_do }) {
-      if (!['chu', 'qlt'].includes(me.role) && !['chu', 'ql_tong'].includes(me.system_role)) throw new Error('Chỉ Chủ / Quản lý tổng xoá được phiếu mở nhầm.'); if (!String(p_ly_do || '').trim()) throw new Error('Ghi lý do xoá phiếu.');
+      if (!['chu', 'ql_tong'].includes(me.role) && !['chu', 'ql_tong'].includes(me.system_role)) throw new Error('Chỉ Chủ / Quản lý tổng xoá được phiếu mở nhầm.'); if (!String(p_ly_do || '').trim()) throw new Error('Ghi lý do xoá phiếu.');
       const r = rep(p_id); if (r.total_revenue != null || T.shift_report_moves.some((m) => m.report_id === p_id)) throw new Error('Không xoá được: đã có số tiền. Chỉ xoá phiếu đang chốt còn trống.');
       T.shift_reports = T.shift_reports.filter((x) => x.id !== p_id); T.shift_report_staff = T.shift_report_staff.filter((x) => x.report_id !== p_id);
     },

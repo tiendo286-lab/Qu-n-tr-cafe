@@ -16,10 +16,10 @@ export default async ({ sleep, out }) => {
     // --- 3.4 danh sách ca
     const nutCa = async (d, i) => { await go(`#/ca?ngay=${d}&cn=${B}`, '.ccn-the'); const b = $$('.ccn-the')[i]; return b; };
     let b = await nutCa(day, 2); const toi = ov.filter((x) => x.branch_id === B)[2];
-    if (toi?.start_time) { ok(/Chưa tới giờ/.test(b.innerText), 'ca Tối chưa tới giờ: ' + b.innerText.replace(/\s+/g, ' ')); b.click(); await sleep(500); ok(!/phieu/.test(location.hash) && /Chưa tới giờ ca/.test($('#saved-indicator')?.innerText || ''), 'bấm thì báo, không mở'); }
+    if (toi?.start_time) { ok(/Chưa tới giờ/.test(b.innerText), 'ca Tối chưa tới giờ: ' + b.innerText.replace(/\s+/g, ' ')); const al = window.alert; let bao = ''; window.alert = (m) => { bao = m; }; b.click(); await sleep(500); window.alert = al; ok(!/phieu/.test(location.hash) && /Chưa tới giờ ca/.test(bao + ($('#saved-indicator')?.innerText || '')), 'bấm thì báo, không mở'); }
     b = $$('.ccn-the')[0]; ok(/Mở phiếu|Chốt tiếp|Xem phiếu/.test(b.innerText), 'ca Sáng hôm nay mở được');
     b = await nutCa(lui(1), 2); ok(!/Nhờ quản lý|Chưa tới/.test(b.innerText), 'ca Tối hôm qua mở được');
-    b = await nutCa(lui(4), 0); if (!b.dataset.id) { ok(/Nhờ quản lý mở/.test(b.innerText) === !ql, 'ca cũ: ' + b.innerText.replace(/\s+/g, ' ')); if (!ql) { b.click(); await sleep(400); ok(!/phieu/.test(location.hash), 'nhân viên bấm ca cũ: không mở'); } }
+    b = await nutCa(lui(4), 0); if (!b.dataset.id) { ok(/Nhờ quản lý mở/.test(b.innerText) === !ql, 'ca cũ: ' + b.innerText.replace(/\s+/g, ' ')); if (!ql) { const al = window.alert; window.alert = () => {}; b.click(); await sleep(400); window.alert = al; ok(!/phieu/.test(location.hash), 'nhân viên bấm ca cũ: không mở'); } }
     // --- phiếu
     const id = await rpc('app_ca_open', { p_branch: B, p_date: day, p_shift: ov[0].shift });
     const gia = (await rpc('app__test_ca_staff', { p_id: 999999, p_n: 2 })); await sb.from('shift_report_staff').insert(gia.map((e, i) => ({ report_id: id, employee_id: e, source: 'lich', role: '', worked: 1, time_in: '06:45', time_out: '12:30', cash_paid: i ? 50000 : null })));

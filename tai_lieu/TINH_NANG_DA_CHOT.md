@@ -1334,6 +1334,16 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - **Kèm:** ô tiền dán "12,345,678.00" đọc đúng, "1.5tr" / số âm / phần lẻ thì báo và giữ số cũ; tài khoản ngân hàng có "Dùng từ ngày" (thêm mới = hôm nay, tài khoản cũ từ đầu) nên ca cũ không thành thiếu; gán nhóm món bỏ qua ca của tháng đã chốt; khách trả nợ số lẻ không làm hỏng Sổ thu chi.
 - **Em tự quyết, chưa xác nhận:** ca chỉ duyệt Nợ (không duyệt Doanh thu) thì tổng vẫn theo máy; lý do Không tính chỉ bắt ở khoản CHI; file đang chờ chọn không chặn Hoàn thành ca; thêm nút "Chỉ dùng file…" cho từng file để giữ file cũ.
 
+## Chốt ca của nhân viên — phần 3 (anh Tiến chốt 01/12/2026 — máy chủ `241_chot_ca_phan_3.sql`, VÙNG KHOÁ 1 + 2; CHƯA chạy thật / chưa lên web lúc ghi dòng này, xem sổ tệp + `git log`)
+- **Thu / Chi không tự lật chiều:** dòng đang là Thu thì xoá hết số gõ lại vẫn là Thu, kể cả sau tải lại / Thu nợ; dòng chưa có số cũng nhớ chiều (`shift_report_moves.chieu`).
+- **Tự lưu nháp phiếu đang chốt:** dừng gõ 2 giây, rời trang, ẩn trang thì lưu nháp (`ca_nhap`, riêng từng người); bấm chuyển bước vẫn lưu thật như cũ. Nháp không đụng số tiền, khoản thu chi, nợ, bàn giao, việc, phần đã xong, đối soát. Chỉ người đang giữ phần Tiền lưu / đọc được nháp của mình; đã có lần lưu thật mới hơn (máy khác, người khác nhận lại) thì nháp cũ bị bỏ, không đè. Mất mạng: giữ ở máy, có mạng tự lưu; đầu phiếu ghi "Đã lưu nháp HH:MM" / "Chưa lưu được…". Hết phiên: giữ chữ đang gõ, hỏi đăng nhập lại, đăng nhập xong về đúng phiếu.
+- **Xoá phiếu mở nhầm:** chỉ Chủ / QL tổng, phiếu đang chốt, chưa từng gửi, TRỐNG (người web tự đổ từ lịch với giờ đúng lịch / ca không tính; nháp gõ dở có số thì tính là có); bắt lý do, hỏi lại, ghi LOG, giữ bản cũ ở `ca_da_xoa`; xoá xong mở lại ca được, chốt tháng hết bị chặn.
+- **Mở phiếu MỚI:** nhân viên (và quản lý ở cơ sở không được giao) chỉ ca hôm nay / hôm qua; mọi người chỉ mở từ 60 phút trước giờ bắt đầu ca; quản lý cơ sở được giao, QL tổng, Chủ mở được ca cũ; không ai mở ca tương lai, ngày không có thật bị chặn. Phiếu đã có thì xem / làm tiếp không giới hạn.
+- **Ô "Đã trả lương tiền mặt"** chỉ người diện tiền mặt của ca đó (cùng luật tệp 233 / 237: người ngoài, hồ sơ trả tiền mặt, nhân viên cũ ngoài lịch). Nhân viên HRM: web ẩn, máy chủ từ chối ghi mới / tăng ở phiếu, đối soát, sửa thẳng; số cũ giữ nguyên, giảm / xoá được.
+- **Quản lý tự chốt, lệch ≤ 5.000đ:** không hiện khung chọn xử lý, máy chủ bỏ qua lựa chọn, không trừ lương.
+- **Giờ kết thúc doanh thu** quá giờ hết ca + 6 giờ thì chặn (gửi phiếu và khi quản lý SỬA giờ ở đối soát); ca sau bị vướng giờ ca trước thì báo rõ ca nào ghi sai, giờ nào.
+- **Em tự quyết, chưa xác nhận:** người khác nhận lại phần thì không thấy nháp của người cũ; ca chưa khai giờ bắt đầu thì chỉ xét ngày; ca đã có file Fabi không cho xoá phiếu.
+
 ## Cài đặt trang Order ca (anh Tiến chốt mẫu 27/11/2026 — máy chủ `192_cai_dat_order_ca.sql` đã chạy thật 28/11, web 2026.11.28.1)
 
 - **28/11 anh Tiến sửa: gộp với Giờ order.** Phần cài đặt này nằm ở menu Cài đặt › Order ca (`#/quan-ly/gio-order`, trang Giờ order cũ), KHÔNG còn là thẻ ở trang Xếp lịch tuần › Order. Chủ thấy 4 phần + hình xem trước + bảng giờ riêng từng tuần; người khác có quyền cài giờ chỉ thấy giờ order như cũ (web 2026.11.28.2). Các dòng dưới nói "thẻ Cài đặt" thì hiểu là trang này.
