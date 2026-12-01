@@ -365,7 +365,7 @@ async function addPanel(D, btn, book, { caId = null, preset = null } = {}) {
       ${f('Chiều', html`<select class="input" name="dir">${caFix ? html`<option value="tm_tk">Tiền mặt ra, chuyển khoản vào</option><option value="tk_tm">Chuyển khoản ra, tiền mặt vào (khách CK lấy tiền mặt)</option>`
         : html`<option value="tm_tk">Tiền mặt → Tài khoản</option><option value="tk_tm">Tài khoản → Tiền mặt</option>`}</select>`, 'lc')}
       ${f('Tiền', pmOpt('pay2'), 'no-thu')}
-      ${f('Ngày', html`<input class="input" type="date" name="date" value="${day0}">`)}
+      ${f('Ngày', html`<input class="input" type="date" name="date" value="${day0}" max="${today}">`)}
       ${f('Ca', html`<select class="input" name="ca"><option value="">Ngoài ca</option></select><small class="st-meta stc-canote" hidden></small><small class="st-meta stc-nohint" hidden>Sổ thu chi ghi ngoài ca. Phiếu trong một ca: vào trang đối soát của ca đó (bước 3, bước 4).</small><span class="stc-cajump" hidden></span>`)}
       ${f('Số tiền', html`<input class="input money" name="amount" inputmode="numeric">`, '', 'stc-am')}
     </div>
@@ -490,7 +490,7 @@ async function addPanel(D, btn, book, { caId = null, preset = null } = {}) {
 function collectDialog(D, debtId) {
   const x = (D.open_debts || []).find((o) => o.id === debtId); if (!x) return;
   const d = dialog(form(`Thu nợ · ${x.who}`, html`<div class="st-meta">Còn nợ ${fmt(x.left)} · từ ${x.from}. Khách trả một lần, đủ cả khoản — đưa thiếu thì phần còn thiếu ghi thành nợ mới.</div>
-    <label class="field"><span>Ngày thu</span><input class="input" type="date" name="date" value="${vnToday()}"></label>${pmSel('pay', P.pm)}
+    <label class="field"><span>Ngày thu</span><input class="input" type="date" name="date" value="${vnToday()}" max="${vnToday()}"></label>${pmSel('pay', P.pm)}
     <label class="field"><span>Số tiền</span><input class="input" name="amount" inputmode="numeric" data-money value="${fmt(x.left)}"></label>`, ' '));
   open(d, async () => { if (!debtBefore(x, { date: val(d, 'date') })) throw new Error(`Khoản nợ này ghi ${x.from || dm(x.date)} — ngày thu phải từ ngày đó trở đi.`);
     if (!shortOk(Number(x.left), money(d, 'amount'))) throw new Error('Chưa ghi — sửa số tiền khách trả.');
@@ -552,8 +552,10 @@ function qnDialog(D, x) {
   d.addEventListener('change', (ev) => { if (['m', 'k', 'd'].includes(ev.target.name)) bal(true); }); bal(false);
   const p = () => ({ branch_id: br, method: val(d, 'm'), kind: val(d, 'k'), wdate: val(d, 'd'), amount: money(d, 'amount'), note: val(d, 'note') });
   open(d, async () => { await rpc('app_fund_withdraw_save', { p_id: x ? idNum(x.id) : null, p: p() }); after(x ? 'Đã sửa' : D.owner ? 'Đã tạo Chuyển về Quỹ ngoài' : 'Đã tạo — đã báo Chủ xác nhận'); },
-    async () => { await rpc('app_fund_withdraw_delete', { p_id: idNum(x.id) }); after('Đã xoá'); });
+    async () => { await rpc('app_fund_withdraw_delete', { p_id: idNum(x.id), p_reason: lyDoXoa(`phiếu rút ${fmt(x.amount)}`) }); after('Đã xoá'); });
 }
+// tệp 254: xoá hẳn thì nhật ký giữ bản cũ + lý do
+const lyDoXoa = (ten) => { const l = window.prompt(`Xoá ${ten}? Ghi lý do:`, 'Ghi nhầm'); if (l === null) throw new Error('Đã huỷ xoá.'); if (!l.trim()) throw new Error('Ghi lý do xoá.'); return l.trim(); };
 const pmOf = (m) => (m === 'chuyen_khoan' ? 'ck' : 'tm');
 let qnBusy = false;   // UI-25: bấm "Đã nhận tiền" nhanh 2 lần chỉ gửi 1 lệnh
 async function qnConfirm(D, id) {
@@ -631,7 +633,7 @@ async function extDialog(D, x) {
     const p = { entry_date: val(d, 'date'), kind: val(d, 'kind'), category_id: val(d, 'cat') || null, note: val(d, 'note'), amount: money(d, 'amount'),
       pay_method: val(d, 'pay'), alloc_mode: val(d, 'mode'), alloc_branch: val(d, 'br') || null, manual };
     await rpc('app_ext_entry_save', { p_id: x ? idNum(x.id) : null, p }); after(x ? 'Đã sửa khoản ngoài' : 'Đã thêm khoản ngoài');
-  }, async () => { if (!confirm(`Xoá khoản ${x.title} ${fmt(x.amount)}?`)) throw new Error('Đã huỷ xoá.'); await rpc('app_ext_entry_delete', { p_id: idNum(x.id) }); after('Đã xoá khoản ngoài'); });
+  }, async () => { await rpc('app_ext_entry_delete', { p_id: idNum(x.id), p_reason: lyDoXoa(`khoản ${x.title} ${fmt(x.amount)}`) }); after('Đã xoá khoản ngoài'); });
 }
 
 // ---------------- Phiếu chênh lệch (đợt 3) ----------------
@@ -830,11 +832,11 @@ function canRestore(D, x) {
 async function restoreDialog(D, x) {
   const kind = x.book === 'chi' ? 'chi' : 'thu'; const pay = x.pm === 'ck' ? 'chuyen_khoan' : 'tien_mat';
   const cat = (await cats()).find((c) => c.name === x.cat && c.kind === kind);
-  const d = dialog(form(`Khôi phục phiếu đã xoá · ${dm(x.date)}`, html`<div class="st-meta">Thêm lại phiếu y hệt: <b>${x.title}</b> · ${PM[x.pm]} · ${sg(kind)}${fmt(x.amount)}${x.cat ? ' · ' + x.cat : ''}. Phiếu đã xoá vẫn hiện gạch ngang.</div>`));
+  const d = dialog(form(`Khôi phục phiếu đã xoá · ${dm(x.date)}`, html`<div class="st-meta">Thêm lại phiếu y hệt: <b>${x.title}</b> · ${PM[x.pm]} · ${sg(kind)}${fmt(x.amount)}${x.cat ? ' · ' + x.cat : x.khong_tinh ? ' · Không tính chi phí' : ''}. Phiếu đã xoá vẫn hiện gạch ngang.</div>`));
   d.querySelector('[name=reason]').value = 'Khôi phục phiếu xoá nhầm';
   open(d, async () => {
     const rs = val(d, 'reason'); if (!rs) throw new Error('Ghi lý do.');
-    if (x.src === 'move') await rpc('app_stc_move_save', { p_report: x.ca_id, p_mkey: null, p: { kind: pay, amount: (kind === 'chi' ? -1 : 1) * Number(x.amount), note: x.title, category_id: cat?.id || null }, p_reason: rs });
+    if (x.src === 'move') await rpc('app_stc_move_save', { p_report: x.ca_id, p_mkey: null, p: { kind: pay, amount: (kind === 'chi' ? -1 : 1) * Number(x.amount), note: x.title, category_id: cat?.id || null, ...(x.khong_tinh ? { no_cost: true, ly_do: x.khong_tinh_ly_do || rs } : {}) }, p_reason: rs });
     else await rpc('app_stc_entry_save', { p_id: null, p: { branch_id: D.branch.id, entry_date: x.date, kind, amount: Number(x.amount), note: x.title, pay_method: pay, category_id: cat?.id || null }, p_reason: rs });
     after('Đã khôi phục phiếu');
   });

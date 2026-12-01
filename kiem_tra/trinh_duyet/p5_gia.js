@@ -14,7 +14,7 @@ export function makeP5(T, me, CA) {
   const boc = (ten, fn) => { const cu = CA[ten]; return cu ? (a) => fn(cu.call(CA, a), a) : undefined; };
   const chan = (ten) => { const cu = CA[ten]; return cu ? (a) => { trung(a); P.log.push([ten, a]); return cu.call(CA, a); } : undefined; };
   const O = {
-    app_fin_missing: boc('app_fin_missing', (r, a) => ({ ...r, no_khach: (T.shift_debts || []).filter((d) => d.branch_id === a.p_branch && !d.closed_at && (d.grp || 'khach') === 'khach' && P.no_khach).map((d) => ({ id: d.id, name: d.table_name, amount: d.amount, date: a.p_month + '-10', shift: 'Sáng' })), thieu_phieu: P.thieu, thieu_ghi: P.ghi, ca_du: P.du })),
+    app_fin_missing: boc('app_fin_missing', (r, a) => ({ ...r, rut_cho: window.__RUT254 || [], no_khach: (T.shift_debts || []).filter((d) => d.branch_id === a.p_branch && !d.closed_at && (d.grp || 'khach') === 'khach' && P.no_khach).map((d) => ({ id: d.id, name: d.table_name, amount: d.amount, date: a.p_month + '-10', shift: 'Sáng' })), thieu_phieu: P.thieu, thieu_ghi: P.ghi, ca_du: P.du })),
     app_fin_month: boc('app_fin_month', (r) => ({ ...r, thieu_ghi: P.ghi, bank_ca: P.bank })),
     app_fin_thieu_ghi({ p_ca, p_kind, p_reason }) { P.log.push(['app_fin_thieu_ghi', p_kind, p_ca.length]); const k = (x) => x.date + x.shift; const s = p_ca.map(k);
       if (p_kind === 'bo') { P.thieu.push(...P.ghi.filter((x) => s.includes(k(x)))); P.ghi = P.ghi.filter((x) => !s.includes(k(x))); } else { if (p_kind === 'ly_do') ly(p_reason); P.ghi.push(...p_ca.map((x) => ({ ...x, kind: p_kind, reason: p_reason, by: 'Người thử', at: now() }))); P.thieu = P.thieu.filter((x) => !s.includes(k(x))); } return p_ca.length; },

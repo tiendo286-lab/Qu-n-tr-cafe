@@ -72,3 +72,4 @@ cp "$D/flow_dbg.js" "$W/test/"   # 01/12: Duyệt theo buổi dọn gọn
 cp "$D/flow_cc241.js" "$D/flow_tn241.js" "$W/test/"   # 01/12: chốt ca của nhân viên — nháp, chiều Thu / Chi, xoá phiếu mở nhầm, ai mở phiếu (tệp 241)
 cp "$D/flow_sl245.js" "$W/test/"   # 01/12: sao lưu — gói đủ bảng, lỗi thì dừng, báo Chủ khi hỏng (tệp 245)
 cp "$D/flow_ten253.js" "$W/test/"   # tệp 253: tên quán trong khung Đổi cơ sở
+cp "$D/flow_tl254.js" "$W/test/"   # tệp 254: người lưu sau bị chặn, phiếu rút chờ chặn chốt tháng, xoá ghi lý do, khôi phục Không tính

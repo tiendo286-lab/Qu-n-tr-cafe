@@ -54,6 +54,8 @@ function missBox(M, D, cn, month, cur) {
     <details><summary>Chọn ca (${tp.length})</summary><div class="ct-chips">${tp.map((x, i) => html`<label class="ct-chip"><input type="checkbox" class="ct-tpc" value="${i}"> ${caLb(x)}</label>`)}</div>
       <div class="toolbar ct-tpb"><button type="button" class="btn sm secondary" id="ct-tp-all">Tích hết</button><button type="button" class="btn sm" data-tp="nghi">Quán nghỉ</button><button type="button" class="btn sm" data-tp="ly_do">Ghi lý do…</button></div></details></li>`);
   if (cd.length) lines.push(html`<li class="ct-cd"><b>${cd.length} ca dư tiền đang "Để sau"</b> — xử lý phiếu chênh lệch của ca.${chips(cd, href.tien)}</li>`);
+  const rc2 = M?.rut_cho || [];   // tệp 254: phiếu rút quỹ chờ Chủ xác nhận cũng chặn chốt tháng
+  if (rc2.length) lines.push(html`<li class="ct-rut"><b>${rc2.length} phiếu rút quỹ chờ Chủ xác nhận đã nhận</b>: ${rc2.map((x) => `${dmy(x.date).slice(0, 5)} ${x.method === 'tien_mat' ? 'tiền mặt' : 'chuyển khoản'} ${vnd(x.amount)}`).join(', ')} — Chủ bấm Đã nhận tiền ở <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng</a> (phiếu ghi nhầm thì xoá ở đó).</li>`);
   const gap = Number(RC.gap || 0);
   return html`<section class="card ct-miss ${lines.length ? '' : 'ok'}" id="ct-miss">
     <h2>${lines.length ? `Còn thiếu để chốt ${monthLabel(month).toLowerCase()}` : `✓ Không còn việc nào chặn chốt ${monthLabel(month).toLowerCase()}`}</h2>
@@ -74,6 +76,7 @@ function missOverview(rows, MS, month, cur, q) {
       if (Number(M?.gap_pending)) it.push(`${M.gap_pending} ca có chênh lệch chờ xử lý`);
       if ((M?.no_khach || []).length) it.push(`${M.no_khach.length} khoản nợ khách chưa xử lý`);
       if ((M?.thieu_phieu || []).length) it.push(`${M.thieu_phieu.length} ca thiếu phiếu`);
+      if ((M?.rut_cho || []).length) it.push(`${M.rut_cho.length} phiếu rút chờ xác nhận`);
       if ((M?.ca_du || []).length) it.push(`${M.ca_du.length} ca dư để sau`);
       if (r.recon?.active && Number(r.recon.gap)) it.push(`tiền rút về lệch ${signed(r.recon.gap)} (ghi lý do khi chốt)`);
       return html`<li><a href="${q({ cn: r.branch_id })}"><b>${r.code}</b></a>: ${r.closed ? html`<span class="pill ok">Đã chốt</span>` : it.length ? it.join(' · ') : html`<span class="pill ok">Đủ điều kiện chốt</span>`}</li>`;
@@ -294,8 +297,8 @@ function mountBranch(D, cn, month, cats, catOpts) {
   $('#ct-add')?.addEventListener('click', () => entryForm());
   $$('.ct-ed').forEach((b) => b.addEventListener('click', () => entryForm(D.entries.find((x) => x.id === Number(b.dataset.id)))));
   $$('.ct-del').forEach((b) => b.addEventListener('click', async () => {
-    if (b.disabled || !confirm('Xóa khoản này?')) return;
-    b.disabled = true; try { await rpc('app_fin_entry_delete', { p_id: Number(b.dataset.id) }); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); }
+    if (b.disabled) return; const ld = window.prompt('Xóa khoản này? Ghi lý do:', 'Ghi nhầm'); if (ld === null) return; if (!ld.trim()) { showSaved('Ghi lý do xoá.', true); return; }   // tệp 254
+    b.disabled = true; try { await rpc('app_fin_entry_delete', { p_id: Number(b.dataset.id), p_reason: ld.trim() }); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); }
   }));
   $('#ct-close')?.addEventListener('click', async () => {
     const g = D.recon?.active ? Number(D.recon.gap) : 0;
