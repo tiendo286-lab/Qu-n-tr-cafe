@@ -32,15 +32,16 @@ export async function render({ me }) {
           if (moi.length < 6) throw new Error('Mật khẩu phải có ít nhất 6 ký tự.');
           if (moi !== $('#lai').value) throw new Error('Hai lần nhập mật khẩu không khớp.');
           btn.disabled = true;
-          const { data } = await sb.auth.getUser();
+          const { data, error: eu } = await sb.auth.getUser();
+          if (eu || !data?.user) throw new Error(viError(eu || 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.'));
           if (!state.me.must_change) {
             const { error } = await sb.auth.signInWithPassword({ email: data.user.email, password: $('#cu').value });
-            if (error) throw new Error('Mật khẩu hiện tại không đúng.');
+            if (error) throw new Error(/Invalid login credentials/i.test(error.message || '') ? 'Mật khẩu hiện tại không đúng.' : viError(error));
           }
           const { error } = await sb.auth.updateUser({ password: moi });
           if (error) throw new Error(viError(error));
           await rpc('app_password_changed');
-          await loadMe();
+          if (!(await loadMe()) && state.ban) throw new Error('Đã đổi mật khẩu. ' + state.ban);
           flash('Đã đổi mật khẩu.');
           go('/');
         } catch (e) {

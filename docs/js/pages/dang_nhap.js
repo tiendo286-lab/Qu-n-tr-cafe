@@ -1,4 +1,4 @@
-import { loadMe } from '../app.js';
+import { loadMe, state } from '../app.js';
 import { rpc, sb, viError } from '../sb.js';
 import { $, go, html } from '../ui.js';
 
@@ -37,7 +37,7 @@ export async function render() {
           if (error) throw new Error(/Invalid login credentials/i.test(error.message || '') ? LOGIN_ERROR : viError(error));   // bước 63: sai mã hay sai mật khẩu đều cùng 1 câu
           await rpc('app_touch_login');
           const me = await loadMe();
-          if (!me) throw new Error('Tài khoản không còn hoạt động.');
+          if (!me) throw new Error(state.ban || 'Tài khoản không còn hoạt động.');
           let back = null; try { back = sessionStorage.getItem('after_login'); sessionStorage.removeItem('after_login'); } catch (_) { /* bỏ qua */ }
           go(me.must_change ? '/doi-mat-khau' : back && back.startsWith('/') && !back.startsWith('/dang-nhap') ? back : '/');   // UI-24
         } catch (e) {

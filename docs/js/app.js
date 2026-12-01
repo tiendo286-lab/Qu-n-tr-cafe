@@ -1,6 +1,8 @@
 // Lõi trang web: phiên đăng nhập, menu theo quyền, chuyển trang (dùng #/duong-dan vì GitHub Pages là trang tĩnh).
 import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js';
 import { rpc, sb, viError } from './sb.js';
+import { hetPhien } from './het_phien.js';
+import { napKhoaMinh } from './khoa_minh.js';
 import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js';
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
@@ -119,14 +121,18 @@ function setKtMode(on) { try { localStorage.setItem('ktMode', on ? '1' : '0'); }
 export function isManager() { return ['chu', 'ql_tong', 'ql', 'ke_toan'].includes(state.me?.role) || (ktSwitchable() && ktMode()); }
 
 export async function loadMe() {
-  const { data } = await sb.auth.getSession();
-  if (!data.session) { state.me = null; return null; }
+  // C46 (tệp 239): mất mạng / máy chủ bận thì GIỮ phiên, hiện "Thử lại"; chỉ đăng xuất (riêng máy này) khi phiên hết hoặc tài khoản không còn
+  state.ban = null;
+  const { data, error } = await sb.auth.getSession();
+  if (!data?.session) { state.me = null; if (error && !hetPhien(error) && (!error.status || error.status >= 500 || error.status === 429)) state.ban = viError(error); return null; }
   try {
     state.me = await rpc('app_me');
   } catch (e) {
     state.me = null;
+    if (!hetPhien(e)) { state.ban = viError(e); return null; }
   }
-  if (!state.me) await sb.auth.signOut();
+  if (!state.me) await sb.auth.signOut({ scope: 'local' });
+  napKhoaMinh(state.me);
   return state.me;
 }
 
@@ -167,7 +173,7 @@ function vaBar() {
       if (k === 'desk' || k === 'phone') { try { localStorage.setItem('vaMode', k); } catch (_) { /* bỏ qua */ } vaBar(); render(); }
       else if (k === 'swap') (await import(`./pages/xem_nhu.js?v=${ASSET_VERSION}`)).pickPerson();
       else if (k === 'exit') {
-        try { await rpc('app_view_as_stop'); } catch (e) { alert('Không thoát được (' + viError(e) + ') — đăng xuất để thoát chắc chắn, rồi đăng nhập lại.'); vaStamp(); await sb.auth.signOut(); location.reload(); return; }
+        try { await rpc('app_view_as_stop'); } catch (e) { alert('Không thoát được (' + viError(e) + ') — đăng xuất để thoát chắc chắn, rồi đăng nhập lại.'); vaStamp(); await sb.auth.signOut({ scope: 'local' }); location.reload(); return; }
         vaStamp(); location.hash = '#/hom-nay'; location.reload();
       }
     });
@@ -180,8 +186,8 @@ function vaBar() {
 }
 
 export async function logout() {
-  await sb.auth.signOut();
-  state.me = null; state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
+  await sb.auth.signOut({ scope: 'local' });   // tệp 239: chỉ máy này (Đăng xuất mọi nơi ở trang Tài khoản)
+  state.me = null; napKhoaMinh(null); state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
   go('/dang-nhap');
 }
 
@@ -366,6 +372,12 @@ export async function render() {
   const { path, params } = parseHash();
   const me = state.me;
   vaSetup();   // bước 165
+  if (!me && state.ban) {   // C46: đang còn phiên nhưng máy chủ chưa trả lời
+    root().innerHTML = str(html`<main class="main" style="max-width:520px;margin:12vh auto;padding:16px"><div class="card stack" id="may-chu-ban" role="alert"><h1 style="font-size:20px;margin:0">Máy chủ đang bận — Thử lại</h1>
+      <div>${state.ban}</div><div class="st-meta">Bạn vẫn đang đăng nhập, không cần gõ lại mật khẩu.</div><button type="button" class="btn" id="thu-lai">Thử lại</button></div></main>`);
+    document.getElementById('thu-lai').addEventListener('click', async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Đang thử lại…'; await loadMe(); render(); });
+    return;
+  }
   if (!me && path !== '/dang-nhap') {   // UI-24: nhớ trang đang mở để đăng nhập xong quay lại đúng trang
     if (path !== '/') { try { sessionStorage.setItem('after_login', location.hash.slice(1)); } catch (_) { /* bỏ qua */ } }
     return go('/dang-nhap');

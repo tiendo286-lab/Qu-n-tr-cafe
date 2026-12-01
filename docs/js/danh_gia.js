@@ -2,6 +2,7 @@
 // Dùng chung: trang Đánh giá nhân viên, bước Nhân sự của trang Đối soát ca, trang Điểm của tôi.
 import { rpc, sb } from './sb.js';
 import { compressImage, dmy, dt } from './tien.js';
+import { khoaMinh } from './khoa_minh.js';
 import { $, $$, dialog, html, str } from './ui.js';
 
 export const DG_BUCKET = 'phieu-ca';
@@ -54,7 +55,7 @@ export function markCard(m, opt = {}) {
     ${m.reply ? html`<div class="dg-rep"><span class="st-meta">${opt.mine ? 'Bạn' : 'Nhân viên'} giải trình ${dt(m.reply_at)}:</span> ${m.reply}</div>` : ''}
     ${m.reviewed_at ? html`<div class="st-meta">${m.status === 'hoan' ? (Number(m.fine) > 0 ? 'Đã hoàn điểm, huỷ tiền phạt' : 'Đã hoàn điểm') : 'Giữ nguyên'} · ${m.reviewed_by || ''} ${dt(m.reviewed_at)}${m.review_note ? ` · ${m.review_note}` : ''}</div>`
       : m.status === 'hoan' ? html`<div class="st-meta">${STATUS.hoan}</div>` : ''}
-    ${opt.acts && m.open ? html`<div class="dg-acts">
+    ${opt.acts && khoaMinh(m.employee_id ?? opt.emp) ? html`<div class="st-meta">Khoản của mình / của quản lý — nhờ cấp trên sửa, xoá, hoàn.</div>` : opt.acts && m.open ? html`<div class="dg-acts">
         ${m.pending ? html`<button type="button" class="btn sm dg-keep">${Number(m.fine) > 0 ? 'Giữ điểm + phạt' : 'Giữ điểm'}</button><button type="button" class="btn sm secondary dg-refund">${Number(m.fine) > 0 ? 'Hoàn điểm + huỷ phạt' : 'Hoàn điểm'}</button>` : ''}
         ${m.status === 'tru' && !m.pending ? html`<button type="button" class="btn sm secondary dg-refund">${Number(m.fine) > 0 ? 'Hoàn điểm + huỷ phạt' : 'Hoàn điểm'}</button>` : ''}
         <button type="button" class="btn sm secondary dg-edit">Sửa</button><button type="button" class="btn sm secondary danger dg-del">Xóa</button></div>`
@@ -139,7 +140,7 @@ export async function openEmployee(empId, ctx = {}) {
           <div class="toolbar" style="justify-content:flex-end;gap:6px">${ed ? html`<button type="button" class="btn sm secondary dg-cancel">Hủy sửa</button>` : ''}<button class="btn sm" type="submit">${ed ? 'Lưu sửa' : 'Ghi đánh giá'}</button></div>
         </form>`}
         <div class="stack" style="gap:8px"><strong>Lịch sử trừ điểm / nhắc nhở (${marks.length})</strong>
-          ${marks.length ? marks.map((m) => markCard(m, { nth: m.status === 'tru' ? nth.get(m.id) : 0, same: sel && m.criterion === sel, acts: true }))
+          ${marks.length ? marks.map((m) => markCard(m, { emp: empId, nth: m.status === 'tru' ? nth.get(m.id) : 0, same: sel && m.criterion === sel, acts: true }))
             : html`<div class="st-meta">Chưa bị trừ điểm hay nhắc nhở lần nào.</div>`}</div>
       </div>`);
     fillPhotos(d);
