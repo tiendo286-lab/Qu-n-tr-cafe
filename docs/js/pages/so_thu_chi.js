@@ -51,6 +51,7 @@ async function load(cn, month) {
     // bước 172: người nợ là danh sách thật (app_stc_people), gọi song song với sổ tháng; người chỉ xem được sổ thì dùng danh sách suy từ tên như cũ (không có nút sửa)
     const [M, PP] = await Promise.all([rpc('app_stc_month', { p_branch: Number(cn), p_month: month }), rpc('app_stc_people', { p_branch: Number(cn) }).catch(() => null)]);
     D = M; D.finals = {}; D.treo = [];
+    (D.cas || []).forEach((c) => { c.fabi_cho = (D.fabi_cho || []).some((id) => Number(id) === Number(c.id)); });
     Object.entries(D.khong_tinh || {}).forEach(([k, v]) => { const it = (D.items || []).find((x) => x.id === k); if (it && v) it.ly_do = v.ly_do; });   // tệp 240: tìm theo lý do Không tính
     // chặng 4 (22/11): tổng danh sách khách nợ hoá đơn của từng ca — ô Nợ ở bước 1 so với số này (máy chủ tệp 162 cùng điều kiện)
     if (Array.isArray(D.ca_debts)) (D.cas || []).forEach((c) => { c.bill_list = billListOf(D, c.id); });
@@ -783,6 +784,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
       else if (live && x.can_edit) pills.push(html`<button type="button" class="btn sm secondary" data-toka="${x.id}">→ Trừ lương</button>`);
     }
   }
+  else if (x.ly_do && x.col === 'khac') pills.push(html`<span class="pill stc-nc">Không tính</span><span class="st-meta stc-lydo">Lý do: ${x.ly_do}</span>`);   // tệp 240
   if (x.chia) pills.push(html`<span class="pill info">${x.chia}</span>`);
   if (D && !D.ext && x.book === 'chi' && x.col === 'no' && String(x.id).startsWith('dn:')) pills.push(debtPills(D, x));   // bước 155
   const caDone = String(x.id).startsWith('m:') && !!x.ca_id && isDone(D, x.ca_id);   // bước 171: chỉ khoá phiếu thu chi của ca; khoản sinh ra khi xử lý chênh lệch (gán nợ…) vẫn huỷ được sau khi ca đã hoàn thành

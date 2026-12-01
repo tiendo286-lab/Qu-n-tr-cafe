@@ -48,6 +48,13 @@ s = moi(); rid = ca(s, moves=MV); k = mk(s, rid); s.q("insert into fin_branch_ma
 r = s.call('chu', 'app_fin_move_set', rid, k, None, True); dat('4.2 Chốt tháng: Không tính thiếu lý do bị chặn', not r[0] and 'lý do' in r[1], r); r = s.call('chu', 'app_fin_move_set', rid, k, None, True, 'lý do B'); dat('4.2 Chốt tháng: có lý do', r[0], r)
 r = s.call('chu', 'app_fin_move_set', rid, k, s.one(CHI), False); dat('4.2 chọn nhóm thì bỏ lý do', r[0] and s.one("select ly_do from fin_move_cats where report_id=%s", rid) is None, r); s.rb()
 
+# khoản THU chọn Không tính bằng tay cũng bắt lý do
+TH = [dict(kind='tien_mat', amount=20000, note='bán thùng')]
+s = moi(); rid = ca(s, moves=TH); k = mk(s, rid); r = s.call('ql1', 'app_tc_check', rid, k, None, True, True); dat('4.2 thu: Không tính thiếu lý do bị chặn', not r[0] and 'lý do' in r[1], r)
+r = s.call('ql1', 'app_tc_check', rid, k, None, True, True, 'tiền ngoài'); dat('4.2 thu: có lý do', r[0], r); r = s.call('ql1', 'app_tc_check', rid, k, None, True, False); dat('4.2 bỏ đối soát giữ lý do', r[0] and s.one("select ly_do from fin_move_cats where report_id=%s", rid) == 'tiền ngoài', r)
+s.rb()
+s = moi(); rid = ca(s, moves=TH); k = mk(s, rid); dong(s, rid); r = xong(s, rid); dat('4.2 thu để mặc định (web tự đặt) vẫn Hoàn thành, không hỏi', r[0], r); s.rb()
+s = moi(); rid = ca(s, moves=TH); k = mk(s, rid); s.q("insert into fin_move_cats(report_id,mkey,excluded,checked) values(%s,%s,1,1)", rid, k); r = s.call('ql1', 'app_tc_check', rid, k, None, True, True); dat('4.2 thu: khoản Không tính cũ không bắt lý do', r[0], r); s.rb()
 # ---- 4.3 + 4.4
 s = moi(); s.q("insert into bank_accounts(id,branch_id,account_no,active) values(911,1,'thu-911',1)"); rid = ca(s, fb=False); sv = lambda *r: s.call('kt', 'app_kt_bank_save_accounts', rid, list(r)); B = lambda a: s.q("select opening,closing,transfers_out,note from bank_account_balances where report_id=%s and account_id=%s", rid, a)
 R = lambda a, **k: dict(account_id=a, **k)
@@ -111,6 +118,10 @@ dat('4.7 chọn file không thuộc ca bị chặn', not s.call('kt', 'app_fabi_
 for c, n in (('cong', 500000), ('thay', 200000)):
     s = moi(); rid = ca(s, fb=False); s.call('kt', 'app_fabi_upload', [f1]); r = s.call('kt', 'app_fabi_upload', [dict(f2, chon_ca=c)]); dat(f'4.7 tải kèm lựa chọn {c}', r[0] and eff(s, rid)[0] == n, (r, eff(s, rid))); s.rb()
 s = moi(); rid = ca(s, fb=False); s.call('kt', 'app_fabi_upload', [f1, f2]); dat('4.7 hai file trong một lượt: giữ file đầu, file sau chờ', eff(s, rid)[0] == 300000); s.rb()
+for who in ('chu', 'qlt', 'ql1'):
+    s = moi(); rid = ca(s); r = s.call('kt', 'app_fabi_upload', [g2('X2', '10:00', '13:00', 1000, 0, 1000000)]); r = xong(s, rid, who); dat(f'4.7 {who}: còn file chờ chọn thì không Hoàn thành', not r[0] and 'Kế toán chọn Cộng hay Thay ở File ca Fabi' in r[1], r)
+    r = s.call(who, 'app_stc_month', 1, '2026-11'); dat(f'4.7 {who}: trang biết ca còn file chờ', r[0] and r[1]['fabi_cho'] == [rid], r[1]['fabi_cho'] if r[0] else r); s.call('kt', 'app_fabi_chon', 1, D, 'Sáng', [f'F{rid}']); r = xong(s, rid, who); dat(f'4.7 {who}: chọn xong thì Hoàn thành được', r[0], r); s.rb()
+s = moi(); rid = ca(s); s.q("insert into fabi_shifts(ma_ca,store_name,branch_id,work_date,shift,open_at,dau,net,tm,ck,no,tong,report_id) select 'CU2',store_name,branch_id,work_date,shift,work_date||' 08:00',dau,net,tm,ck,no,tong,report_id from fabi_shifts where ma_ca=%s", f'F{rid}'); s.flush(); r = xong(s, rid); dat('4.7 ca nhiều dòng có sẵn không bị chặn', r[0], r); s.rb()
 # dữ liệu đang có 2 dòng: giữ nguyên tới khi chọn
 s = moi(); rid = ca(s, fb=False)
 for m, n in (('O1', 300000), ('O2', 200000)): s.q("insert into fabi_shifts(ma_ca,store_name,branch_id,work_date,shift,open_at,close_at,dau,cuoi,net,tm,ck,no,tong,hd,report_id) values(%s,'CH thử 1',1,%s,'Sáng',%s,%s,1000000,1000000+%s,%s,%s,0,0,1000000+%s,1,%s)", m, D, f'{D} 0{6 if m == "O1" else 9}:00', f'{D} 13:00', n, n, n, n, rid)

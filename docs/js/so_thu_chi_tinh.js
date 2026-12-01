@@ -61,6 +61,7 @@ const shiftRank = (s) => { const i = SHIFT_ORDER.indexOf(s); return i < 0 ? 99 :
 
 // tệp 240: khoản chi còn phải phân loại — "→ Trừ lương" và "Không tính" (no_cost) coi là đã phân loại (như app__stc_ds_missing)
 export const needCat = (x) => x.book === 'chi' && x.col === 'chi' && !x.cat && !x.no_cost;
+export const coLyDo = (x) => x.col === 'khac' && !x.cat && !!x.ly_do;   // khoản thu chọn Không tính bằng tay
 export const khongTinh = (x) => x.book === 'chi' && x.col === 'chi' && !x.cat && !!x.no_cost;
 
 export function sumItems(items, { book, pm, col, date, caId } = {}) {
@@ -358,7 +359,7 @@ export function filterItems(items, f, ctx = {}) {
     if (f.type && String(x.cat_type ?? '') !== String(f.type)) return false;
     if (f.cat && x.cat !== f.cat) return false;
     if (f.st === 'todo' && !needCat(x)) return false;
-    if (f.st === 'kt' && !khongTinh(x)) return false;
+    if (f.st === 'kt' && !khongTinh(x) && !coLyDo(x)) return false;
     if (f.st === 'cho' && !/Chờ/.test(x.status || '')) return false;
     if (f.st === 'tl' && !(x.col === 'lech' && liveTl(x).length)) return false;
     if (f.st === 'fin' && !(x.ca_id != null && fin(x.ca_id))) return false;
@@ -429,6 +430,7 @@ export function dsChecks(ca, { checks = [], items = [], gaps = [], next = null, 
   // tệp 240: còn số sửa chờ Chủ duyệt / bị từ chối chưa xử lý
   const fx = Object.values(ca.fixes || {}).filter((q) => q && ['cho', 'tu_choi'].includes(q.status));
   if (fx.length) b1.push(a('suaso', false, { n: fx.length, wait: fx.every((q) => q.status === 'cho') }));
+  if (ca.fabi_cho) b1.push(a('fabinhieu', false));   // tệp 240: còn file Fabi chờ kế toán chọn Cộng / Thay
   b1.push(m('anh'));
   // cash: chỉ bắt quản lý nhập khi Thu theo ca (đúng điều kiện Xác nhận Fabi đang có); gối đầu: ca có để két lại (thu theo ca, hoặc ca cuối ngày)
   const b2 = [];

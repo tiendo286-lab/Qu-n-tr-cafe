@@ -14,7 +14,7 @@ begin
       insert into _so240 values (1, b.ma || ' ' || m, 'chi phí + lãi + số chốt tháng', coalesce(f #>> '{totals,chi}', '-') || ' · ' || coalesce(f #>> '{totals,profit}', '-') || ' · ' || left(md5((f - 'at')::text), 8)),
         (1, b.ma || ' ' || m, 'tồn quỹ', public.app__fund_balance(b.id, 'tien_mat', c) || ' · ' || public.app__fund_balance(b.id, 'chuyen_khoan', c)),
         (1, b.ma || ' ' || m, 'lệch từng ca', (select coalesce(md5(string_agg(g::text, '|' order by g.report_id, g.item)), '-') from public.app__gap_rows(b.id, m || '-01', c) g)),
-        (1, b.ma || ' ' || m, 'sổ thu chi', case when m >= left(public.app__fund_start(), 7) then (select md5((public.app_stc_month(b.id, m) - 'khong_tinh')::text) where exists (select 1 from public.branches z where z.id = b.id and z.status = 'Đang hoạt động')) end);
+        (1, b.ma || ' ' || m, 'sổ thu chi', case when m >= left(public.app__fund_start(), 7) then (select md5((public.app_stc_month(b.id, m) - 'khong_tinh' - 'fabi_cho')::text) where exists (select 1 from public.branches z where z.id = b.id and z.status = 'Đang hoạt động')) end);
     end loop;
   end loop;
   insert into _so240 select 1, 'báo cáo doanh thu', t::text, md5(public.app__sl_doanh_thu(t, d)::text) from (values ('2026-10-15', '2026-11-30'), ('2026-12-01', '2026-12-31')) v(t, d);
@@ -91,6 +91,14 @@ select pg_temp.va240('app__stc_ds_missing', $a$if public.app__gap238_du_txt(p_re
   if exists (select 1 from (select distinct on (q.field) q.status from public.stc_fix_requests q where q.report_id = p_report order by q.field, q.id desc) z where z.status = 'tu_choi') then
     out := array_append(out, 'Chủ đã từ chối số sửa — sửa lại số hoặc bấm "Bỏ sửa, lấy số máy Fabi"'::text); end if;
   if public.app__gap238_du_txt(p_report) is not null then out$a$, 'tệp 240: còn số sửa');
+-- còn file Fabi chờ kế toán chọn Cộng / Thay (ca nhiều dòng có sẵn từ trước: cho = false, không chặn)
+select pg_temp.va240('app__stc_ds_missing', $a$if public.app__gap238_du_txt(p_report) is not null then out$a$,
+  $a$if exists (select 1 from public.fabi_phu p where p.cho and p.branch_id = r.branch_id and p.work_date = r.work_date and p.shift = r.shift) then
+    out := array_append(out, 'Kế toán chọn Cộng hay Thay ở File ca Fabi (ca có nhiều file)'::text); end if;
+  if public.app__gap238_du_txt(p_report) is not null then out$a$, 'Kế toán chọn Cộng hay Thay');
+select pg_temp.va240('app_stc_month', $a$return res || jsonb_build_object($a$, $a$return res || jsonb_build_object('fabi_cho', coalesce((   -- tệp 240: ca còn file Fabi chờ chọn
+    select jsonb_agg(distinct x.id) from public.fabi_phu p join public.shift_reports x on x.branch_id = p.branch_id and x.work_date = p.work_date and x.shift = p.shift
+    where p.cho and p.branch_id = p_branch and p.work_date between d0 and d1), '[]'::jsonb)) || jsonb_build_object($a$, 'fabi_cho');
 -- Từ chối / Bỏ một yêu cầu chưa duyệt không đổi số nào → làm được cả khi ca đã Hoàn thành hoặc đã xử lý chênh lệch
 select pg_temp.va240('app_ds2_fix_decide', $a$perform public.app__ds2_no_gap((select q.report_id from public.stc_fix_requests q where q.id = p_req));$a$,
   $a$if coalesce(p_ok, false) then perform public.app__ds2_no_gap((select q.report_id from public.stc_fix_requests q where q.id = p_req)); end if;   -- tệp 240$a$, 'tệp 240');
@@ -108,14 +116,14 @@ select pg_temp.va240('app_stc_month', $a$return res || jsonb_build_object($a$, $
     where x.branch_id = p_branch and x.work_date between d0 and d1 and fc.excluded = 1 and fc.ly_do is not null), '{}'::jsonb)) || jsonb_build_object($a$, 'khong_tinh');
 select pg_temp.va240('app_tc_list', $a$'excluded', coalesce(fc.excluded, case when m.amount > 0 then 1 else 0 end) = 1,$a$,
   $a$'excluded', coalesce(fc.excluded, case when m.amount > 0 then 1 else 0 end) = 1, 'ly_do', fc.ly_do,$a$);
--- lý do: khoản CHI người ghi (không phải web tự đặt); khoản đã Không tính từ trước giữ nguyên thì không bắt
+-- lý do: khoản THU / CHI người ghi (không phải web tự đặt); khoản đã Không tính từ trước giữ nguyên thì không bắt
 create or replace function public.app__kt_ly_do(p_report bigint, p_mkey text, p_amount bigint, p_auto text, p_ly_do text) returns text language plpgsql stable security definer set search_path to 'public' as $$
 declare v text := nullif(trim(coalesce(p_ly_do, '')), ''); o public.fin_move_cats;
 begin
   if v is not null then return left(v, 300); end if;
   select * into o from public.fin_move_cats where report_id = p_report and mkey = p_mkey;
-  if coalesce(o.excluded, 0) = 1 then return o.ly_do; end if;
-  if p_amount < 0 and p_auto is null then raise exception 'Chọn "Không tính" phải ghi lý do.'; end if;
+  if coalesce(o.excluded, 0) = 1 and (coalesce(o.checked, 0) = 1 or o.ly_do is not null) then return o.ly_do; end if;
+  if p_auto is null then raise exception 'Chọn "Không tính" phải ghi lý do.'; end if;
   return null;
 end $$;
 do $$
@@ -166,6 +174,9 @@ select pg_temp.va240('app_ca_submit_unified', 'app_tc_check(p_id,x.mkey,cat_id,i
 select pg_temp.va240('app_tc_move_edit', $a$if not ex and cat is null then raise exception$a$,
   $a$if ex and k = 'chi' and why is null then raise exception 'Chọn "Không tính" phải ghi lý do.'; end if;   -- tệp 240
   if not ex and cat is null then raise exception$a$, 'tệp 240');
+select pg_temp.va240('app_tc_move_edit', $a$if ex and k = 'chi' and why is null then$a$, $a$if ex and why is null then$a$);   -- khoản thu cũng bắt lý do
+select pg_temp.va240('app_tc_check', $a$  if ex and ok then ld :=$a$, $a$  if ex and not ok then select f.ly_do into ld from public.fin_move_cats f where f.report_id = p_report and f.mkey = p_mkey; end if;   -- bỏ đối soát: giữ lý do
+  if ex and ok then ld :=$a$, 'if ex and not ok then select');
 select pg_temp.va240('app_tc_move_edit', $a$-- khoản vừa sửa: nhóm mới, tính là đã đối soát$a$,
   $a$update public.fin_move_cats f set ly_do = saved -> s2.key ->> 'ly_do' from jsonb_each(saved) s2
     where f.report_id = p_report and f.mkey = newk ->> s2.key and s2.key <> m.ord::text and saved -> s2.key ->> 'ly_do' is not null;
@@ -536,7 +547,7 @@ $m240$;
       insert into _so240 values (2, b.ma || ' ' || m, 'chi phí + lãi + số chốt tháng', coalesce(f #>> '{totals,chi}', '-') || ' · ' || coalesce(f #>> '{totals,profit}', '-') || ' · ' || left(md5((f - 'at')::text), 8)),
         (2, b.ma || ' ' || m, 'tồn quỹ', public.app__fund_balance(b.id, 'tien_mat', c) || ' · ' || public.app__fund_balance(b.id, 'chuyen_khoan', c)),
         (2, b.ma || ' ' || m, 'lệch từng ca', (select coalesce(md5(string_agg(g::text, '|' order by g.report_id, g.item)), '-') from public.app__gap_rows(b.id, m || '-01', c) g)),
-        (2, b.ma || ' ' || m, 'sổ thu chi', case when m >= left(public.app__fund_start(), 7) then (select md5((public.app_stc_month(b.id, m) - 'khong_tinh')::text) where exists (select 1 from public.branches z where z.id = b.id and z.status = 'Đang hoạt động')) end);
+        (2, b.ma || ' ' || m, 'sổ thu chi', case when m >= left(public.app__fund_start(), 7) then (select md5((public.app_stc_month(b.id, m) - 'khong_tinh' - 'fabi_cho')::text) where exists (select 1 from public.branches z where z.id = b.id and z.status = 'Đang hoạt động')) end);
     end loop;
   end loop;
   insert into _so240 select 2, 'báo cáo doanh thu', t::text, md5(public.app__sl_doanh_thu(t, d)::text) from (values ('2026-10-15', '2026-11-30'), ('2026-12-01', '2026-12-31')) v(t, d);
@@ -558,6 +569,7 @@ $m240$;
   kq := kq || E'\nCa có hơn một file (giữ nguyên, chờ kế toán chọn): ' || n || coalesce(' → ' || s, '') || E'\nFile mở 0h–5h: ' || (select count(*) from public.fabi_shifts where substr(open_at, 12, 2) < '05');
   select count(*), string_agg('yêu cầu ' || q.id || ' ca ' || q.report_id || ' ' || q.status, ', ') into n, s from public.stc_fix_requests q where (q.status = 'cho' or (q.status = 'tu_choi' and not exists (select 1 from public.stc_fix_requests z where z.report_id = q.report_id and z.field = q.field and z.id > q.id))) and exists (select 1 from public.stc_ca_done d where d.report_id = q.report_id);
   kq := kq || E'\nYêu cầu sửa số kẹt ở ca đã Hoàn thành: ' || n || coalesce(' → ' || s, '') || E'\nYêu cầu chờ / bị từ chối ở ca chưa xong (nay chặn Hoàn thành): ' || (select count(*) from public.stc_fix_requests q where (q.status = 'cho' or (q.status = 'tu_choi' and not exists (select 1 from public.stc_fix_requests z where z.report_id = q.report_id and z.field = q.field and z.id > q.id))) and not exists (select 1 from public.stc_ca_done d where d.report_id = q.report_id));
+  kq := kq || E'\nCa bị chặn Hoàn thành vì file Fabi chờ chọn (phải 0 lúc mới nạp): ' || (select count(*) from public.fabi_phu where cho);
   kq := kq || E'\nKhoản chi đang Không tính: ' || (select count(*) from public.fin_move_cats where excluded = 1) || ' · khách trả nợ số lạ trong file: ' || (select count(*) from public.fabi_shifts fz, jsonb_array_elements(case when jsonb_typeof(fz.tra_no) = 'array' then fz.tra_no else '[]' end) t where coalesce(t ->> 'amount', '') !~ '^-?\d+$')
     || ' · tài khoản có ngày bắt đầu: ' || (select count(*) from public.bank_accounts where tu_ngay is not null)
     || E'\nỞ ca CHƯA xong, ô Doanh thu đã duyệt chuyển đỏ vì tổng không khớp: ' || (select count(*) from _so240 a join _so240 z using (noi, muc) where a.lan = 1 and z.lan = 2 and a.muc = 'ô Doanh thu đã duyệt' and a.so = 'true' and z.so = 'false');
