@@ -167,6 +167,9 @@ Cập nhật: 24/11/2026 21:50 (**chênh lệch hiện rõ xử lý thế nào**
 5. Bản rà soát toàn bộ việc 06→21/11 (không lưu git, chỉ trên máy anh Tiến): `tai_lieu/kiem_tra_app_lan_1/` — đọc `00_DOC_TRUOC.md`; phần kỹ thuật theo mã việc ở `phu_luc_cho_phien_AI.md`. **Trước khi hỏi anh "ý anh là gì / ở ca nào" về việc cũ, tìm trong `so_viec_theo_ngay/` ở đó.**
 
 
+## 02/12/2026 — web 2026.12.02.2 + tệp 245: Phần 9 sau rà soát (sao lưu và khôi phục)
+Gói ZIP chụp một lần + md5 từng bảng, lỗi thì dừng; quá 26 giờ báo Chủ; cong_cu/khoi_phuc (diễn tập cục bộ đạt, CHƯA thử Supabase thật); cong_cu/chep_sao_luu: anh chọn Mac tự lấy, mật khẩu Chủ ANH TỰ GÕ vào Keychain. Sao lưu ảnh: để sau 9 phần. Sau này vá app__cv_home_legacy phải giữ dòng app__backup_viec.
+
 ## 02/12/2026 — web 2026.12.02.1 + tệp 241: Phần 3 sau rà soát (chốt ca)
 Nháp giữ theo người giữ phần (người nhận lại không thấy nháp cũ), xoá phiếu mở nhầm khi còn trống, trần giờ +6 tiếng, sửa lỗi mất khoản nợ mới khi rớt mạng lúc thu nợ (web cũ có lỗi này; thử bằng flow_tn241). Chạy thử máy thật: 442 mục, 0 đổi; riêng app_stc_month.open_debts có thể đổi THỨ TỰ khi hai khoản trùng khoá xếp, đừng nhầm là đổi số. flow_sl245 phải có slcanh=1.
 
