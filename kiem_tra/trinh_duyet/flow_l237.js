@@ -24,6 +24,11 @@ export default async ({ sleep, out }) => {
     { const t = $('tr[data-id="97001"] [data-lech]'); ok(t && /không tính nghỉ/.test(txt(t)) && /không tính làm thay/.test(txt(t)) && !$('tr[data-id="97002"] [data-lech]'), `2. dòng không còn khớp ghi rõ, dòng còn khớp không ghi (${txt(t)})`); }
     { const t = $$('tbody tr').find((x) => txt(x).startsWith(`${E[0].code} – `) && !x.dataset.id); ok(t && !/Bỏ ca|bỏ ca|200\.000/.test(txt(t)), `3. ghi chú của người nay đi làm không còn phạt (${txt(t)})`); }
     tran('4');
+    { const thu = mk(1, 'Sáng', [[9, 'lich', 1, '06:45', '12:30'], [10, 'lich', 1, '06:45', '12:30']]), th2 = mk(2, 'Sáng', [[9, 'ho_tro', 1, '06:45', '12:30']]), o = DATA.shift_report_staff.filter((x) => [thu, th2].includes(x.report_id) && x.employee_id === E[9].id); o[0].cash_paid = 90000; o[1].cash_paid = 30000; await bang();
+      const n = $(`[data-thu="${E[9].id}"]`); ok(n && /Cần thu lại 120\.000đ/.test(txt(n)) && !n.open && !$(`[data-thu="${E[10].id}"]`), `4b. nhãn đỏ Cần thu lại, chỉ người có ô (${txt(n)})`);
+      n?.querySelector('summary').click(); await sleep(200); const A = n ? $$('a', n) : []; ok(n?.open && A.length === 2 && A.every((x) => x.getBoundingClientRect().height > 0) && A[0].getAttribute('href') === `#/ca/doi-soat?id=${thu}` && /ca Sáng/.test(txt(A[0])) && /90\.000đ/.test(txt(n)) && /30\.000đ/.test(txt(n)), '4c. bấm ra từng ca, có liên kết tới ca'); tran('4d');
+      o[0].cash_paid = null; await bang(); ok(/Cần thu lại 30\.000đ/.test(txt($(`[data-thu="${E[9].id}"]`))), '4e. xoá ô một ca: chỉ còn ca kia'); o[1].cash_paid = null; await bang(); ok(!$('[data-thu]'), '4f. xoá hết ô: nhãn tự hết');
+      DATA.shift_reports = DATA.shift_reports.filter((x) => ![thu, th2].includes(x.id)); }
     (window.__LUONG ||= {})[thang] = { qua_han: true, mo: false }; await bang();
     ok(/đã khoá/.test(txt($('#bc-khoa'))) && !!$('#bc-mo-khoa') === (role === 'chu'), '5. tháng quá hạn: ghi đã khoá, nút Mở khoá lương chỉ Chủ có'); tran('6');
     if (role === 'chu') {

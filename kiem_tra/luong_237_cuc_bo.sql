@@ -271,9 +271,99 @@ begin
     if pg_temp.loi(format('select pg_temp.luu(%s, %L::jsonb)', r2, pg_temp.sua(r2, E[3], '{"time_out":"21:00"}'))) like '%đã khoá lương%' and (public.app_bang_cong('2026-11') #>> '{khoa,mo}') = 'false' and exists (select 1 from public.audit_log where action = 'luong_khoa_lai') then ok := ok || 'K khoá lại'::text; else bad := bad || 'K khoá lại'::text; end if;
     raise exception 'RB'; exception when others then if sqlerrm <> 'RB' then bad := bad || ('K: ' || sqlerrm); end if; end;
 
+  -- 1a: HRM bình thường có ô tiền mặt kiểu cũ thì vẫn qua HRM
+  begin
+    r := pg_temp.phieu(A, d, 'Sáng', jsonb_build_array(jsonb_build_array(E[1], 'lich', 1, '06:45', '12:30', 90000)));
+    if pg_temp.bc(E[1], 'tm_ca') = 0 and pg_temp.bc(E[1], 'tm_hours') = 0 then ok := ok || '1a HRM có ô cũ: qua HRM'::text; else bad := bad || '1a HRM ô cũ'::text; end if;
+    select x -> 'thu_lai' into j from jsonb_array_elements(public.app_bang_cong('2026-11') -> 'rows') x where (x ->> 'employee_id')::bigint = E[1];
+    if jsonb_array_length(j) = 1 and j -> 0 ->> 'tien' = '90000' and (j -> 0 ->> 'report_id')::bigint = r and j -> 0 ->> 'shift' = 'Sáng' and j -> 0 ->> 'date' = d and j -> 0 ->> 'branch' = 'T237A' then ok := ok || '1a cần thu lại: đúng ca, đúng tiền'::text; else bad := bad || ('1a thu lại ' || coalesce(j::text, '-')); end if;
+    perform pg_temp.luu(r, pg_temp.sua(r, E[1], '{"cash_paid":null}'));
+    select x -> 'thu_lai' into j from jsonb_array_elements(public.app_bang_cong('2026-11') -> 'rows') x where (x ->> 'employee_id')::bigint = E[1];
+    if j = '[]' then ok := ok || '1a xoá ô thì hết'::text; else bad := bad || ('1a xoá ô ' || coalesce(j::text, '-')); end if;
+    perform pg_temp.luu(r, pg_temp.sua(r, E[1], '{"cash_paid":90000}'));
+    update public.employees set is_outsider = true where id = E[8]; perform pg_temp.phieu(B, d, 'Sáng', jsonb_build_array(jsonb_build_array(E[8], 'ho_tro', 1, '06:45', '12:30', 70000), jsonb_build_array(E[7], 'lich', 0, null, null, 60000)));
+    perform pg_temp.phieu(B, '2026-10-30', 'Sáng', jsonb_build_array(jsonb_build_array(E[8], 'ho_tro', 1, '06:45', '12:30', 70000)));
+    if (select bool_and(x -> 'thu_lai' = '[]') from jsonb_array_elements((public.app_bang_cong('2026-11') -> 'rows') || (public.app_bang_cong('2026-10') -> 'rows')) x where (x ->> 'employee_id')::bigint in (E[7], E[8])) then ok := ok || '1a người ngoài, người không làm, trước 11/2026: không nhãn'::text; else bad := bad || '1a nhãn nhầm'::text; end if;
+    perform public.app_set_employee_status(E[1], 'Ngừng làm'); perform public.app_set_employee_status(E[1], 'Đang làm');
+    if pg_temp.bc(E[1], 'tm_ca') = 0 then ok := ok || '1a ngừng rồi đi làm lại: vẫn HRM'::text; else bad := bad || '1a ngừng đi làm lại'::text; end if;
+    update public.employees set pay_cash = true where id = E[2]; perform pg_temp.phieu(A, d, 'Chiều', jsonb_build_array(jsonb_build_array(E[2], 'lich', 1, '12:30', '17:30', 80000))); update public.employees set pay_cash = false where id = E[2];
+    if pg_temp.bc(E[2], 'tm_ca') = 1 then ok := ok || '1a hồ sơ tiền mặt có ô cũ, tắt đi: vẫn tiền mặt'::text; else bad := bad || '1a pay_cash'::text; end if;
+    raise exception 'RB'; exception when others then if sqlerrm <> 'RB' then bad := bad || ('1a: ' || sqlerrm); end if; end;
+  -- 1b: tháng đã khoá không đổi theo hồ sơ, lịch tuần, phiếu chi
+  begin
+    update public.employees set pay_cash = true where id = E[2];
+    r := pg_temp.phieu(A, d, 'Sáng', jsonb_build_array(jsonb_build_array(E[1], 'lich', 1, '06:45', '12:30'), jsonb_build_array(E[2], 'lich', 1, '06:45', '12:30'), jsonb_build_array(E[4], 'ho_tro', 1, '06:45', '12:30'), jsonb_build_array(E[6], 'lich', 1, '06:45', '15:00')));
+    -- lịch FULL TIME: hai phiếu nối giờ chỉ là một cặp khi có lịch
+    insert into public.weeks(start_date, end_date) values ('2026-11-23', '2026-11-29') on conflict do nothing; select id into f from public.weeks where start_date = '2026-11-23';
+    insert into public.weekly_schedule_entries(week_id, weekday, shift, employee_id, branch_id, role, state, base_status) values (f, 4, 'FULL TIME T237', E[7], A, 'Pha chế', 'ĐÃ XẾP', 'ĐÃ XẾP');
+    perform pg_temp.phieu(A, d, 'Chiều', jsonb_build_array(jsonb_build_array(E[7], 'lich', 1, '15:00', '17:30'), jsonb_build_array(E[8], 'lich', 0, null, null))); perform pg_temp.phieu(A, d, 'Tối', jsonb_build_array(jsonb_build_array(E[7], 'lich', 1, '17:30', '23:00')));
+    update public.employees set status = 'Ngừng làm' where id = E[4]; update public.employees set stopped_at = '2026-11-05 10:00:00' where id = E[4];
+    insert into public.fin_entries(branch_id, entry_date, kind, amount, note, created_by) values (A, d, 'chi', 150000, 'lương', (select id from public.accounts where login_name = 'chu')) returning id into cid;
+    perform public.app_tm_ghep(0, 'so:' || cid, jsonb_build_array(jsonb_build_object('report_id', r, 'employee_id', E[4], 'amount', 150000)), '[]');
+    perform pg_temp.gio('2026-12-06 08:00:00');
+    S := (select jsonb_agg(x order by x ->> 'code') from jsonb_array_elements(public.app_bang_cong('2026-11') -> 'rows') x where (x ->> 'employee_id')::bigint = any(E));
+    if pg_temp.bc(E[7], 'shifts') = 1 and pg_temp.bc(E[4], 'tm_paid') = 150000 and pg_temp.bc(E[2], 'tm_ca') = 1 then ok := ok || '1b nền'::text; else bad := bad || ('1b nền ' || pg_temp.bc(E[7], 'shifts') || ' ' || pg_temp.bc(E[4], 'tm_paid') || ' ' || pg_temp.bc(E[2], 'tm_ca')); end if;
+    for i in 1 .. 7 loop
+      if i = 1 then update public.employees set pay_cash = true where id = E[1]; elsif i = 2 then update public.employees set pay_cash = false where id = E[2];
+      elsif i = 3 then perform public.app_set_employee_status(E[4], 'Đang làm'); elsif i = 4 then perform public.app_set_employee_status(E[4], 'Ngừng làm');
+      elsif i = 5 then delete from public.weekly_schedule_entries where week_id = f and employee_id = E[7]; elsif i = 6 then update public.fin_entries set amount = 99000 where id = cid; else delete from public.fin_entries where id = cid; end if;
+      j := (select jsonb_agg(x order by x ->> 'code') from jsonb_array_elements(public.app_bang_cong('2026-11') -> 'rows') x where (x ->> 'employee_id')::bigint = any(E));
+      if (select jsonb_agg(x - 'pay_cash' - 'status') from jsonb_array_elements(j) x) = (select jsonb_agg(x - 'pay_cash' - 'status') from jsonb_array_elements(S) x) then ok := ok || ('1b giữ ' || i); else bad := bad || ('1b đổi ' || i); end if;
+    end loop;
+    -- tháng sau theo hồ sơ mới
+    perform pg_temp.phieu(A, '2026-12-06', 'Sáng', jsonb_build_array(jsonb_build_array(E[1], 'lich', 1, '06:45', '12:30'), jsonb_build_array(E[2], 'lich', 1, '06:45', '12:30')));
+    if pg_temp.bc(E[1], 'tm_ca', '2026-12') = 1 and pg_temp.bc(E[2], 'tm_ca', '2026-12') = 0 then ok := ok || '1b tháng sau theo hồ sơ mới'::text; else bad := bad || '1b tháng sau'::text; end if;
+    -- Chủ mở khoá: không tự đổi người nào; sửa hồ sơ trong lúc mở thì theo hồ sơ mới; khoá lại thì giữ
+    perform public.app_luong_mo('2026-11', 'thử');
+    if pg_temp.bc(E[2], 'tm_ca') = 1 and pg_temp.bc(E[1], 'tm_ca') = 0 and pg_temp.bc(E[7], 'shifts') = 1 then ok := ok || '1b mở khoá không tự đổi'::text; else bad := bad || '1b mở khoá tự đổi'::text; end if;
+    update public.employees set pay_cash = true where id = E[2]; update public.employees set pay_cash = false where id = E[2];
+    if pg_temp.bc(E[2], 'tm_ca') = 0 and pg_temp.bc(E[1], 'tm_ca') = 0 then ok := ok || '1b sửa hồ sơ lúc mở: theo hồ sơ mới'::text; else bad := bad || '1b sửa lúc mở'::text; end if;
+    perform public.app_luong_khoa('2026-11'); update public.employees set pay_cash = true where id = E[2];
+    if pg_temp.bc(E[2], 'tm_ca') = 0 then ok := ok || '1b khoá lại giữ kết quả mới'::text; else bad := bad || '1b khoá lại'::text; end if;
+    raise exception 'RB'; exception when others then if sqlerrm <> 'RB' then bad := bad || ('1b: ' || sqlerrm); end if; end;
+  -- 1c: phiếu mở lại trước khi khoá vẫn gửi được, Chủ được báo
+  begin
+    r := pg_temp.phieu(A, d, 'Tối', jsonb_build_array(jsonb_build_array(E[1], 'lich', 1, '17:30', '23:00'))); r2 := pg_temp.phieu(B, d, 'Tối', jsonb_build_array(jsonb_build_array(E[2], 'lich', 1, '17:30', '23:00')));
+    perform public.app_ca_reopen(r); perform pg_temp.gio('2026-12-06 08:00:00'); select count(*) into n from public.notifications;
+    t := pg_temp.loi(format('update public.shift_report_staff set time_out = ''22:00'' where report_id = %s', r)); m := pg_temp.loi(format('update public.shift_reports set status = ''hoan_thanh'' where id = %s', r));
+    if t = 'OK' and m = 'OK' and pg_temp.bc(E[1], 'hours') = 4.5 then ok := ok || '1c làm nốt, gửi được'::text; else bad := bad || ('1c ' || t || m); end if;
+    if (select count(*) from public.notifications x join public.accounts a on a.id = x.account_id where a.system_role = 'chu' and x.title like '%đã khoá lương%') >= 1 then ok := ok || '1c Chủ được báo'::text; else bad := bad || '1c không báo'::text; end if;
+    perform pg_temp.phieu(A, d, 'Sáng', jsonb_build_array(jsonb_build_array(E[5], 'lich', 1, '06:45', '12:30')));
+    if (select count(*) from public.notifications x where x.title like '%đã khoá lương%') = (select count(*) from public.accounts where system_role = 'chu' and coalesce(locked, 0) = 0) then ok := ok || '1c chốt ca thường không báo'::text; else bad := bad || '1c báo thừa'::text; end if;
+    raise exception 'RB'; exception when others then if sqlerrm <> 'RB' then bad := bad || ('1c: ' || sqlerrm); end if; end;
+  -- C38 soát riêng hai cửa: không cột tiền nào sửa được
+  perform pg_temp.dn('chu');
+  begin
+    r := pg_temp.phieu(A, d, 'Chiều', jsonb_build_array(jsonb_build_array(E[1], 'lich', 1, '12:30', '17:30'), jsonb_build_array(E[2], 'ho_tro', 1, '12:30', '17:30', 70000)));
+    update public.shift_reports set total_revenue = 100000, pos_cash = 100000, pos_transfer = 0, reported_transfer = 0, cash_counted = 100000, opening_cash = 0, cups = 5, ipos_opening = 0, pos_debt = 0, pos_diff = 0, rev_start = '2026-11-27 12:30', rev_end = '2026-11-27 17:30', goods_status = 'khong', goods_note = 'x' where id = r;
+    insert into public.shift_report_moves(report_id, kind, amount, note, exchange_key) values (r, 'tien_mat', -50000, 'đổi', md5('t237')::uuid), (r, 'chuyen_khoan', 50000, 'đổi', md5('t237')::uuid), (r, 'tien_mat', -20000, 'đá', null); perform public.app__ca_exchange_cats(r, (select id from public.accounts where login_name = 'chu'));
+    create or replace function public.app__ca_kt_state(p_id bigint) returns jsonb language sql stable as $k$ select '{"need":true,"ready":false,"missing":["file Fabi"]}'::jsonb $k$;
+    for i in 1 .. 2 loop   -- 1: chưa có bản đối soát · 2: đã lưu nhân sự một lần (cửa đã mở trong cùng giao dịch)
+      S := public.app__ca_eff(r) - 'staff';
+      foreach m in array public.app__recon_fields() loop continue when m = 'staff';
+        j := case when m = 'moves' then '[{"kind":"tien_mat","amount":-1,"note":"x"}]' when m = 'goods' then '[{"item":"x","qty":"1"}]' when m = 'goods_status' then '"du"' when m = 'goods_note' then '"khác"' when m in ('rev_start', 'rev_end') then '"2026-11-27 13:00"' else '777' end::jsonb;
+        t := pg_temp.loi(format('select public.app_ca_recon_save(%s, %L, ''x'')', r, jsonb_build_object(m, j, 'staff', pg_temp.sua(r, E[1], '{"time_out":"15:15"}'))));
+        if t <> 'OK' and public.app__ca_eff(r) - 'staff' = S then ok := ok || ('C38 ' || i || ' ' || m); else bad := bad || ('C38 LỌT ' || i || ' ' || m || ': ' || t); end if;
+        t := pg_temp.loi(format('update public.shift_report_recon set data = jsonb_set(data, ''{%s}'', %L) where report_id = %s', m, j, r));
+        if i = 1 or (t <> 'OK' and public.app__ca_eff(r) - 'staff' = S) then ok := ok || ('C38 bảng ' || i || ' ' || m); else bad := bad || ('C38 LỌT bảng ' || m); end if;
+        if i = 2 then t := pg_temp.loi(format('update public.shift_report_recon set data = jsonb_set(data, ''{%s}'', ''null'') where report_id = %s', m, r)); if t <> 'OK' then ok := ok || ('C38 null ' || m); else bad := bad || ('C38 LỌT null ' || m); end if; end if;
+      end loop;
+      foreach m in array array['{"cash_paid":1}', '{"cash_paid":null}', '{"worked":false}', '{"cash_paid":70001}'] loop
+        t := pg_temp.loi(format('select public.app_ca_recon_save(%s, %L, ''x'')', r, jsonb_build_object('staff', pg_temp.sua(r, E[2], m::jsonb)))); if t <> 'OK' then ok := ok || ('C38 lương ' || m); else bad := bad || ('C38 LỌT lương ' || m); end if; end loop;
+      t := pg_temp.loi(format('select public.app_ca_recon_save(%s, %L, ''x'')', r, jsonb_build_object('staff', pg_temp.bo(r, E[2])))); if t <> 'OK' then ok := ok || 'C38 bỏ người có lương'::text; else bad := bad || 'C38 LỌT bỏ người có lương'::text; end if;
+      t := pg_temp.loi(format('select public.app_ca_recon_save(%s, %L, ''x'')', r, jsonb_build_object('staff', pg_temp.sua(r, E[1], '{"cash_paid":30000}')))); if t <> 'OK' then ok := ok || 'C38 thêm lương'::text; else bad := bad || 'C38 LỌT thêm lương'::text; end if;
+      if i = 1 then perform pg_temp.luu(r, pg_temp.sua(r, E[1], '{"time_out":"16:30"}')); end if;
+      -- bảng dấu thu chi, nhật ký, kết quả tiền
+      foreach m in array array['update public.fin_move_cats set excluded = 0 where report_id = %s', 'update public.fin_move_cats set checked = 0 where report_id = %s', 'update public.fin_move_cats set employee_id = 1 where report_id = %s', 'update public.fin_move_cats set mkey = ''zz'' where report_id = %s and mkey = (select min(mkey) from public.fin_move_cats where report_id = %1$s)', 'delete from public.fin_move_cats where report_id = %s',
+          'insert into public.fin_move_cats(report_id, mkey, excluded, checked) values (%s, ''moi'', 1, 1)', 'insert into public.shift_recon_log(report_id, action, field) values (%s, ''sua'', ''cash_counted'')', 'update public.shift_recon_log set field = ''cash_counted'' where report_id = %s', 'delete from public.shift_recon_log where report_id = %s',
+          'insert into public.shift_report_checks(report_id, item, checked_at) values (%s, ''tien_mat'', ''x'')', 'insert into public.shift_report_results(report_id, item, result, amount) values (%s, ''tien_mat'', ''khop'', 0)'] loop
+        t := pg_temp.loi(format(m, r)); if t like '%chờ kế toán%' then ok := ok || ('C38 cửa ' || left(m, 30)); else bad := bad || ('C38 cửa ' || m || ': ' || t); end if; end loop;
+    end loop;
+    raise exception 'RB'; exception when others then if sqlerrm <> 'RB' then bad := bad || ('C38 soát: ' || sqlerrm); end if; end;
+
   -- quyền gọi hàm / bảng
-  select string_agg(p.oid::regprocedure::text, ', ') into t from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('app__cv_tinh', 'app__cv_go_tay_cu', 'app__bs_ngay', 'app__luong_chan', 'app__emp_co_dau_vet', 'app__shift_overlap_ngay', 'app__cv_giu') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
+  select string_agg(p.oid::regprocedure::text, ', ') into t from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('app__cv_tinh', 'app__cv_go_tay_cu', 'app__bs_ngay', 'app__luong_chan', 'app__emp_co_dau_vet', 'app__shift_overlap_ngay', 'app__cv_giu', 'app__luong_chot', 'app__luong_chot_ca', 'app__luong_chot_trg', 'app__tm_giu_trg', 'app__luong_mo_lich_trg', 'app__luong_gui_trg') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
   select string_agg(p.oid::regprocedure::text, ', ') into m from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('app_cv_doi_lam', 'app_luong_mo', 'app_luong_khoa') and (has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute'));
-  if t is null and m is null and coalesce(not has_table_privilege('authenticated', to_regclass('public.branch_shifts_cu'), 'select') and not has_table_privilege('authenticated', to_regclass('public.luong_mo_khoa'), 'select'), false) then ok := ok || 'quyền hàm và bảng'::text; else bad := bad || ('quyền ' || coalesce(t, '') || coalesce(m, '')); end if;
+  if t is null and m is null and coalesce(not has_table_privilege('authenticated', to_regclass('public.branch_shifts_cu'), 'select') and not has_table_privilege('authenticated', to_regclass('public.luong_mo_khoa'), 'select') and not has_table_privilege('authenticated', to_regclass('public.luong_chot_ca'), 'select') and not has_table_privilege('authenticated', to_regclass('public.cv_tm_giu'), 'select'), false) then ok := ok || 'quyền hàm và bảng'::text; else bad := bad || ('quyền ' || coalesce(t, '') || coalesce(m, '')); end if;
   raise exception 'REPORT>> % %/% · hỏng: % · đạt: %', case when cardinality(bad) = 0 then 'ĐẠT' else 'HỎNG' end, cardinality(ok), cardinality(ok) + cardinality(bad), array_to_string(bad, ' | '), array_to_string(ok, ' · ');
 end $test$;

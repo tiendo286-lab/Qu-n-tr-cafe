@@ -11,6 +11,13 @@
 create table if not exists public.branch_shifts_cu (   -- giờ ca TRƯỚC khi đổi, dùng cho các ngày tới hết "den"
   branch_id bigint not null, shift_id bigint not null, den text not null, enabled integer not null default 0, start_time text, end_time text, at text not null default public.vn_now_text(), primary key (branch_id, shift_id, den));
 create table if not exists public.luong_mo_khoa (month text primary key, reason text not null, by_account bigint, at text not null default public.vn_now_text());
+-- kết quả chốt lúc khoá lương: lịch của từng người ở từng ca, diện tiền mặt, dòng ghép phiếu chi còn đúng hay không
+create table if not exists public.luong_chot (month text primary key, at text not null default public.vn_now_text());
+create table if not exists public.luong_chot_ca (report_id bigint not null references public.shift_reports(id) on delete cascade, employee_id bigint not null, co_lich boolean not null default true, sched jsonb, tm boolean, primary key (report_id, employee_id));
+create table if not exists public.luong_chot_tra (id bigint primary key references public.cv_tra_tien(id) on delete cascade, con boolean not null);
+create table if not exists public.cv_tm_giu (report_id bigint not null references public.shift_reports(id) on delete cascade, employee_id bigint not null, primary key (report_id, employee_id));   -- N5: ca có ô tiền mặt cũ của người lúc đó thuộc diện tiền mặt
+alter table public.luong_chot enable row level security; alter table public.luong_chot_ca enable row level security; alter table public.luong_chot_tra enable row level security; alter table public.cv_tm_giu enable row level security;
+revoke all on public.luong_chot, public.luong_chot_ca, public.luong_chot_tra, public.cv_tm_giu from public, anon, authenticated;
 alter table public.branch_shifts_cu enable row level security; alter table public.luong_mo_khoa enable row level security;
 revoke all on public.branch_shifts_cu, public.luong_mo_khoa from public, anon, authenticated;
 alter table public.shift_covers add column if not exists go_tay boolean;   -- true: người duyệt gõ giờ x2 ít hơn giờ làm
@@ -50,7 +57,8 @@ CREATE OR REPLACE FUNCTION public.app__ca_sched(p_report bigint, p_emp bigint)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  select jsonb_build_object('shift', e.shift, 'start', bs.start_time, 'end', bs.end_time)
+  select k.sched from public.luong_chot_ca k where k.report_id = p_report and k.employee_id = p_emp and k.co_lich   -- tệp 237: tháng đã khoá lương giữ lịch lúc khoá
+  union all (select jsonb_build_object('shift', e.shift, 'start', bs.start_time, 'end', bs.end_time)
     from public.shift_reports r
     join public.weeks w on w.start_date <= r.work_date and w.end_date >= r.work_date
     join public.weekly_schedule_entries e on e.week_id = w.id and e.weekday = (r.work_date::date - w.start_date::date) and e.branch_id = r.branch_id
@@ -60,7 +68,8 @@ AS $function$
     left join lateral public.app__bs_ngay(r.branch_id, r.work_date) bs on bs.shift_id = s.id
    where r.id = p_report
    order by (e.shift = r.shift) desc
-   limit 1
+   limit 1)
+  limit 1
 $function$;
 
 CREATE OR REPLACE FUNCTION public.app__ca_gio_lich(p_id bigint, p_emp bigint)
@@ -190,6 +199,7 @@ begin
   if why is null then raise exception 'Ghi lý do mở khoá lương.'; end if;
   if length(why) > 500 then raise exception 'Lý do quá dài.'; end if;
   if exists (select 1 from public.luong_mo_khoa k where k.month = p_month) then raise exception 'Tháng này đang mở khoá rồi.'; end if;
+  perform public.app__luong_chot();
   if public.app__cv_open(p_month || '-01') then raise exception 'Tháng này chưa khoá nên không cần mở.'; end if;
   insert into public.luong_mo_khoa(month, reason, by_account, at) values (p_month, why, a.id, public.vn_now_text()) on conflict (month) do nothing;
   perform public.app_log('luong_mo_khoa', 'thang=' || p_month || ' ly_do=' || why);
@@ -199,8 +209,9 @@ declare a public.accounts; k public.luong_mo_khoa;
 begin
   a := public.app__need(null);
   if coalesce(a.system_role, '') <> 'chu' then raise exception 'Chỉ Chủ khoá lại lương.'; end if;
+  if not exists (select 1 from public.luong_mo_khoa where month = p_month) then raise exception 'Tháng này không ở trạng thái mở khoá — tải lại trang.'; end if;
+  perform public.app__luong_chot_ca(null, p_month, true);   -- chốt lại kết quả sau khi Chủ sửa (đang mở nên đọc số đang chạy)
   delete from public.luong_mo_khoa where month = p_month returning * into k;
-  if k.month is null then raise exception 'Tháng này không ở trạng thái mở khoá — tải lại trang.'; end if;
   perform public.app_log('luong_khoa_lai', 'thang=' || p_month || ' mo_luc=' || k.at);
 end $$;
 -- Cửa chặn ở bảng: mọi đường ghi (kể cả đường không qua hàm cv). Chốt ca thường và tiền đối soát không bị chặn.
@@ -936,10 +947,11 @@ begin
                         where c.absent_id = e.id and r2.work_date between f and t), 0))
           || jsonb_build_object('tm_ca', count(*) filter (where w.worked and w.tm), 'tm_hours', coalesce(sum(w.hours) filter (where w.worked and w.tm), 0), 'tm_paid', case when public.app__cv_approve_can() then coalesce(sum(w.tm_tien) filter (where w.worked and w.tm), 0) end,   -- số tiền: chỉ Chủ / Quản lý tổng
                'tm_thieu_ca', count(*) filter (where w.worked and w.tm and w.tm_tien = 0), 'tm_thieu_hours', coalesce(sum(w.hours) filter (where w.worked and w.tm and w.tm_tien = 0), 0),
+               'thu_lai', case when public.app__cv_approve_can() then coalesce(jsonb_agg(jsonb_build_object('report_id', w.rid, 'date', w.ngay, 'shift', w.ca, 'branch', w.quan, 'tien', w.cash) order by w.ngay, w.rid) filter (where w.worked and w.cash > 0 and not w.tm and w.ngay >= '2026-11-01'), '[]'::jsonb) else '[]'::jsonb end,   -- tệp 237: ca qua HRM mà còn ô tiền mặt: phải thu lại (số tiền: chỉ Chủ / Quản lý tổng)
                'tm_x2_hours', coalesce((select sum(tn.gio) from public.shift_covers c join tn on tn.id = c.id and tn.thay join public.shift_reports r2 on r2.id = c.report_id join public.shift_cover_reviews v on v.report_id = c.report_id and v.ok_at is not null
                          join tm on tm.report_id = c.report_id and tm.employee_id = c.helper_id where c.helper_id = e.id and c.x2 and r2.work_date between f and t), 0)) x
           from public.employees e
-          join (select (s ->> 'employee_id')::bigint eid, coalesce((s ->> 'worked')::boolean, true) worked, coalesce(gn.gio_tinh, public.app__hours(s ->> 'time_in', s ->> 'time_out')) hours,
+          join (select (s ->> 'employee_id')::bigint eid, r.id rid, r.work_date ngay, r.shift ca, (select coalesce(bq.display_code, bq.code) from public.branches bq where bq.id = r.branch_id) quan, coalesce((s ->> 'worked')::boolean, true) worked, coalesce(gn.gio_tinh, public.app__hours(s ->> 'time_in', s ->> 'time_out')) hours,
                        coalesce(gn.ft_phu, false) ft_phu, coalesce(gn.loi <> '[]'::jsonb, false) red,
                        (s ->> 'source' = 'lich' and not coalesce((s ->> 'worked')::boolean, true)
                         and exists (select 1 from gn g2 where g2.work_date = r.work_date and g2.shift = r.shift and g2.report_id <> r.id and g2.employee_id = (s ->> 'employee_id')::bigint)
@@ -1032,10 +1044,108 @@ AS $function$
          not coalesce(e.is_outsider, false) and coalesce(nullif(s ->> 'cash_paid', '')::bigint, 0) = 0 and exists (select 1 from public.cv_tra_tien_bo b where b.kind = 'hrm' and b.report_id = r.id and b.employee_id = e.id)
     from public.shift_reports r cross join lateral jsonb_array_elements(public.app__ca_staff(r.id)) s join public.employees e on e.id = (s ->> 'employee_id')::bigint
    where r.status = 'hoan_thanh' and r.work_date between greatest(p_from, '2026-11-01') and p_to and coalesce((s ->> 'worked')::boolean, true)
-     and (coalesce(e.is_outsider, false) or coalesce(e.pay_cash, false)
-          or coalesce(nullif(s ->> 'cash_paid', '')::bigint, 0) > 0 or exists (select 1 from public.cv_tra_tien tt where tt.report_id = r.id and tt.employee_id = e.id)   -- tệp 237
-          or (e.status = 'Ngừng làm' and coalesce(s ->> 'source', 'lich') <> 'lich' and r.work_date > left(coalesce(e.stopped_at, '9999-12-31'), 10)))
+     and (exists (select 1 from public.cv_tra_tien tt where tt.report_id = r.id and tt.employee_id = e.id)   -- tệp 237: đã ghép phiếu chi; tháng đã khoá lương giữ diện lúc khoá; ca có ô tiền mặt cũ của người lúc đó thuộc diện tiền mặt
+      or coalesce((select k.tm from public.luong_chot_ca k where k.report_id = r.id and k.employee_id = e.id),
+          (coalesce(nullif(s ->> 'cash_paid', '')::bigint, 0) > 0 and exists (select 1 from public.cv_tm_giu g where g.report_id = r.id and g.employee_id = e.id))
+          or coalesce(e.is_outsider, false) or coalesce(e.pay_cash, false)
+          or (e.status = 'Ngừng làm' and coalesce(s ->> 'source', 'lich') <> 'lich' and r.work_date > left(coalesce(e.stopped_at, '9999-12-31'), 10))))
 $function$;
+
+CREATE OR REPLACE FUNCTION public.app__tm_ct(p_from text, p_to text)
+ RETURNS TABLE(id bigint, report_id bigint, employee_id bigint, pay_report_id bigint, mkey text, amount bigint, pay_amount bigint, pay_note text, by_account bigint, at text, con boolean, pay_date text, pay_shift text, pay_branch_id bigint)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select t.id, t.report_id, t.employee_id, t.pay_report_id, t.mkey, t.amount, t.pay_amount, t.pay_note, t.by_account, t.at,
+         coalesce((select k.con from public.luong_chot_tra k where k.id = t.id and not public.app__cv_open(r.work_date)),   -- tệp 237: tháng đã khoá lương giữ kết quả lúc khoá
+         case when t.pay_report_id = 0 then so.id is not null and so.kind = 'chi' and so.amount = t.pay_amount
+              else pr.id is not null and pr.status = 'hoan_thanh' and exists (select 1 from public.app__tc_moves_x(pr.branch_id, pr.work_date, pr.work_date) m where m.report_id = pr.id and m.mkey = t.mkey and m.amount = -t.pay_amount) end),
+         coalesce(pr.work_date, so.entry_date), pr.shift, coalesce(pr.branch_id, so.branch_id)
+    from public.cv_tra_tien t join public.shift_reports r on r.id = t.report_id left join public.shift_reports pr on pr.id = t.pay_report_id
+    left join public.fin_entries so on t.pay_report_id = 0 and t.mkey = 'so:' || so.id
+   where r.work_date between p_from and p_to
+$function$;
+
+create or replace function public.app__luong_chot_ca(p_report bigint, p_month text, p_lai boolean) returns void language plpgsql security definer set search_path to 'public' as $$
+declare f text; t text;
+begin
+  select min(q.work_date), max(q.work_date) into f, t from public.shift_reports q where case when p_report is not null then q.id = p_report else q.work_date like p_month || '-%' end;
+  if f is null then return; end if;
+  insert into public.luong_chot_ca as k(report_id, employee_id, co_lich, sched, tm)
+  with d as materialized (select x.report_id, x.employee_id from public.app__tm_dien(f, t) x),
+  s as materialized (select distinct on (q.id, e.id) q.id rid, e.id eid, coalesce((z ->> 'worked')::boolean, true) w from public.shift_reports q cross join lateral jsonb_array_elements(public.app__ca_staff(q.id)) z join public.employees e on e.id = (z ->> 'employee_id')::bigint
+       where q.status = 'hoan_thanh' and q.work_date between f and t and (p_report is null or q.id = p_report))
+  select s.rid, s.eid, true, public.app__ca_sched(s.rid, s.eid), case when s.w then exists (select 1 from d where d.report_id = s.rid and d.employee_id = s.eid) end from s
+  on conflict (report_id, employee_id) do update set tm = case when p_lai then excluded.tm else coalesce(k.tm, excluded.tm) end, sched = case when p_lai or not k.co_lich then excluded.sched else k.sched end, co_lich = true;
+  if p_report is null then
+    insert into public.luong_chot_tra(id, con) select c.id, c.con from public.app__tm_ct(f, t) c on conflict (id) do update set con = excluded.con where p_lai;
+  end if;
+end $$;
+-- chốt mọi tháng đã quá hạn mà chưa chốt; gọi trước mọi thao tác có thể làm đổi kết quả (rẻ: tháng gần nhất đã chốt thì thoát ngay)
+create or replace function public.app__luong_chot() returns void language plpgsql security definer set search_path to 'public' as $$
+declare l text; m text;
+begin
+  l := to_char(date_trunc('month', public.vn_now() - interval '5 days') - interval '1 month', 'YYYY-MM');   -- tháng gần nhất đã quá ngày 5 tháng sau
+  if exists (select 1 from public.luong_chot c where c.month = l) then return; end if;
+  for m in select distinct left(r.work_date, 7) from public.shift_reports r where r.work_date < l || '-32' union select l order by 1 loop
+    continue when exists (select 1 from public.luong_chot c where c.month = m);
+    perform public.app__luong_chot_ca(null, m, false); insert into public.luong_chot(month) values (m) on conflict do nothing;
+  end loop;
+end $$;
+create or replace function public.app__luong_chot_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  begin perform public.app__luong_chot(); exception when others then raise notice '237: chưa chốt được kết quả lương: %', sqlerrm; end;   -- không bao giờ làm hỏng thao tác đang chạy
+  return null;
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['employees', 'weekly_schedule_entries', 'weeks', 'fin_entries', 'shift_report_moves', 'shift_report_recon', 'shift_reports'] loop
+    execute format('drop trigger if exists a_luong_chot on public.%I', t); execute format('create trigger a_luong_chot before update or delete on public.%I for each statement execute function public.app__luong_chot_trg()', t);
+  end loop;
+end $$;
+drop trigger if exists a_luong_chot_them on public.weekly_schedule_entries;
+create trigger a_luong_chot_them before insert on public.weekly_schedule_entries for each statement execute function public.app__luong_chot_trg();
+-- đổi hồ sơ: ca có ô tiền mặt cũ mà lúc này đang thuộc diện tiền mặt thì ghi lại để mãi là ca tiền mặt (N5); tháng Chủ đang mở khoá thì theo hồ sơ mới
+create or replace function public.app__tm_giu_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  if (OLD.status, OLD.pay_cash, OLD.is_outsider, OLD.stopped_at) is not distinct from (NEW.status, NEW.pay_cash, NEW.is_outsider, NEW.stopped_at) then return NEW; end if;
+  insert into public.cv_tm_giu(report_id, employee_id) select d.report_id, d.employee_id from public.app__tm_dien('2026-11-01', '9999-12-31') d where d.employee_id = OLD.id and d.cash > 0 on conflict do nothing;
+  update public.luong_chot_ca k set tm = null from public.shift_reports r join public.luong_mo_khoa o on o.month = left(r.work_date, 7) where k.report_id = r.id and k.employee_id = OLD.id;
+  return NEW;
+end $$;
+drop trigger if exists b_tm_giu on public.employees;
+create trigger b_tm_giu before update on public.employees for each row execute function public.app__tm_giu_trg();
+create or replace function public.app__luong_mo_lich_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare j jsonb;
+begin
+  if not exists (select 1 from public.luong_mo_khoa) then return null; end if;
+  foreach j in array array[case when TG_OP <> 'INSERT' then to_jsonb(OLD) end, case when TG_OP <> 'DELETE' then to_jsonb(NEW) end] loop
+    continue when j is null;
+    update public.luong_chot_ca k set co_lich = false from public.weeks w, public.shift_reports r join public.luong_mo_khoa o on o.month = left(r.work_date, 7)
+     where w.id = (j ->> 'week_id')::bigint and r.work_date::date = w.start_date::date + (j ->> 'weekday')::int and k.report_id = r.id and k.employee_id = (j ->> 'employee_id')::bigint;
+  end loop;
+  return null;
+end $$;
+drop trigger if exists luong_mo_lich on public.weekly_schedule_entries;
+create trigger luong_mo_lich after insert or update or delete on public.weekly_schedule_entries for each row execute function public.app__luong_mo_lich_trg();
+-- ca gửi muộn ở tháng đã chốt: chốt luôn ca đó; phiếu Mở lại trước khi khoá nay gửi thì báo Chủ
+create or replace function public.app__luong_gui_trg() returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare x bigint;
+begin
+  if NEW.status <> 'hoan_thanh' or OLD.status = 'hoan_thanh' or public.app__cv_open(NEW.work_date) then return null; end if;
+  begin
+    perform public.app__luong_chot_ca(NEW.id, null, false);
+    if exists (select 1 from public.shift_recon_log l where l.report_id = NEW.id and l.action = 'lam_lai') then
+      for x in select id from public.accounts where system_role = 'chu' and coalesce(locked, 0) = 0 loop
+        perform public.app__notify(x, 'Phiếu ca tháng đã khoá lương vừa gửi lại', public.app__ca_title(NEW) || E'\nPhiếu được Mở lại trước khi khoá lương, nay làm xong và gửi. Giờ công tháng ' || right(left(NEW.work_date, 7), 2) || '/' || left(NEW.work_date, 4) || ' có thể đổi. Xem lại Bảng công.', '/quan-ly/bao-cao?tab=bang-cong&thang=' || left(NEW.work_date, 7));
+      end loop;
+    end if;
+  exception when others then raise notice '237: chưa chốt / báo được phiếu gửi muộn %: %', NEW.id, sqlerrm; end;
+  return null;
+end $$;
+drop trigger if exists luong_gui on public.shift_reports;
+create trigger luong_gui after update of status on public.shift_reports for each row execute function public.app__luong_gui_trg();
+select public.app__luong_chot();
 
 -- ===== N4: không xoá người đã có dấu vết =====
 create or replace function public.app__emp_co_dau_vet(p_id bigint) returns boolean language sql stable security definer set search_path to 'public' as $$
@@ -1128,8 +1238,9 @@ begin
     if NEW.action='ke_toan' then return NEW; end if;
     if NEW.action in ('sua_gio','gio_fabi','sua_gio_theo') and current_setting('app.ca_gio',true)=rid::text then return NEW; end if;   -- bước 162 (tệp 144)
   end if;
-  if TG_TABLE_NAME='fin_move_cats' and TG_OP<>'DELETE' and current_setting('app.ca_nhan_su',true)=rid::text then   -- tệp 237: lưu nhân sự kéo theo ghi lại dấu luân chuyển sẵn có (không đổi gì)
-    if (to_jsonb(NEW)->>'category_id') is null and to_jsonb(NEW)->>'excluded'='1' and exists(select 1 from public.fin_move_cats f where f.report_id=rid and f.mkey=to_jsonb(NEW)->>'mkey' and f.category_id is null and f.excluded=1 and f.checked=1) then return NEW; end if;
+  if TG_TABLE_NAME='fin_move_cats' and TG_OP='UPDATE' and to_jsonb(NEW)-'by_account'-'at'-'checked_by'-'checked_at' is distinct from to_jsonb(OLD)-'by_account'-'at'-'checked_by'-'checked_at' then null;   -- đổi bất cứ cột nào có nghĩa: theo cửa chờ kế toán
+  elsif TG_TABLE_NAME='fin_move_cats' and TG_OP<>'DELETE' and current_setting('app.ca_nhan_su',true)=rid::text then   -- tệp 237: lưu nhân sự kéo theo ghi lại dấu luân chuyển sẵn có (không đổi gì)
+    if (to_jsonb(NEW)->>'category_id') is null and to_jsonb(NEW)->>'excluded'='1' and to_jsonb(NEW)->>'checked'='1' and (to_jsonb(NEW)->>'employee_id') is null and exists(select 1 from public.fin_move_cats f where f.report_id=rid and f.mkey=to_jsonb(NEW)->>'mkey' and f.category_id is null and f.excluded=1 and f.checked=1) then return NEW; end if;
   end if;
   if exists(select 1 from public.shift_reports r where r.id=rid and r.status='hoan_thanh') then
     perform public.app__ca_recon_require_ready(rid);
@@ -1212,7 +1323,7 @@ end $$;
 
 -- ===== Quyền =====
 revoke execute on function public.app__bs_ngay(bigint, text), public.app__bs_cu_trg(), public.app__shift_overlap_ngay(bigint, text, text, text), public.app__luong_chan(text), public.app__luong_nguoi(jsonb), public.app__luong_khoa_trg(),
-  public.app__cv_tinh(text, text, bigint, bigint), public.app__cv_giu(bigint), public.app__cv_go_tay_cu(), public.app__emp_co_dau_vet(bigint), public.app__emp_xoa_trg() from public, anon, authenticated;
+  public.app__cv_tinh(text, text, bigint, bigint), public.app__cv_giu(bigint), public.app__cv_go_tay_cu(), public.app__emp_co_dau_vet(bigint), public.app__emp_xoa_trg(), public.app__luong_chot(), public.app__luong_chot_ca(bigint, text, boolean), public.app__luong_chot_trg(), public.app__tm_giu_trg(), public.app__luong_mo_lich_trg(), public.app__luong_gui_trg() from public, anon, authenticated;
 revoke execute on function public.app_luong_mo(text, text), public.app_luong_khoa(text), public.app_cv_doi_lam(jsonb, jsonb, text) from public, anon;
 grant execute on function public.app_luong_mo(text, text), public.app_luong_khoa(text), public.app_cv_doi_lam(jsonb, jsonb, text) to authenticated;
 insert into public.app_migrations(file) values ('237_luong_phan_1.sql') on conflict (file) do nothing;
