@@ -82,7 +82,8 @@ export async function render({ params }) {
     const assignment = followups.get(no);
     return !T.workflow_review_at && !cap1Locked(no) && (ed || (assignment?.mine && (!assignment.is_extra || !assignment.finished_at)));
   };
-  const adm = !!T.can_admin;
+  const adm = !!T.can_admin && !T.is_trainee;   // tệp 255: người học không tự sửa phiếu của mình, dù ở vai nào
+  const fin = !!T.workflow_review_at;   // đã có nhận xét cuối: không đổi ngày, cơ sở, nhận xét
   // bước 169: người phụ trách chính hoặc Chủ (anh chốt 20/11 — người có quyền Đào tạo không còn đổi được) chọn / đổi người hướng dẫn chính — danh sách Quản lý có tài khoản đang hoạt động
   const pickHdc = !!T.can_pick_hdc && T.status !== 'hoan_thanh';
   const hdcList = T.hdc_choices || [];
@@ -222,9 +223,9 @@ export async function render({ params }) {
   const day8 = days.some((dd) => dd.day === 8) ? html`<section class="card stack" style="gap:10px" id="dt-day8">
       <div class="pc-sub">NGÀY 8 CỦA SƯỜN · CA LÀM ĐỘC LẬP</div>
       <div class="pc-grid">
-        <label class="pc-f"><span>Ca làm độc lập</span><select class="input info-f" data-f="day8_shift" ${ed ? '' : 'disabled'}><option value="">—</option>${['Sáng', 'Chiều', 'Tối'].map((s) => html`<option ${T.day8_shift === s ? 'selected' : ''}>${s}</option>`)}</select></label>
-        <label class="pc-f"><span>Ngày</span><input class="input info-f" type="date" data-f="day8_date" value="${T.day8_date || ''}" ${ed ? '' : 'disabled'}></label></div>
-      <label class="pc-f"><span>Hạng mục ôn lại (ghi STT)</span><input class="input info-f" data-f="day8_review" value="${T.day8_review || ''}" placeholder="${tb.length ? 'Gợi ý — đang ở mức Trung bình: ' + tb.join(', ') : 'vd: 12, 31, 45'}" ${ed ? '' : 'disabled'}></label>
+        <label class="pc-f"><span>Ca làm độc lập</span><select class="input info-f" data-f="day8_shift" ${ed && !fin ? '' : 'disabled'}><option value="">—</option>${['Sáng', 'Chiều', 'Tối'].map((s) => html`<option ${T.day8_shift === s ? 'selected' : ''}>${s}</option>`)}</select></label>
+        <label class="pc-f"><span>Ngày</span><input class="input info-f" type="date" data-f="day8_date" value="${T.day8_date || ''}" ${ed && !fin ? '' : 'disabled'}></label></div>
+      <label class="pc-f"><span>Hạng mục ôn lại (ghi STT)</span><input class="input info-f" data-f="day8_review" value="${T.day8_review || ''}" placeholder="${tb.length ? 'Gợi ý — đang ở mức Trung bình: ' + tb.join(', ') : 'vd: 12, 31, 45'}" ${ed && !fin ? '' : 'disabled'}></label>
     </section>` : '';
   // nhận xét / xác nhận theo ngày giáo trình đã ghi trước chặng 4: chỉ xem
   const oldDays = days.filter((dd) => { const l = dlog(dd.day); return l.comment || l.trainee_at || l.instructor_at; });
@@ -247,8 +248,8 @@ export async function render({ params }) {
         <section class="card stack" style="gap:10px">
           <div class="dt-prog"><div class="dt-bar"><div id="dt-bar" style="width:${Math.round((T.achieved / T.total) * 100)}%"></div></div><strong><span id="dt-ach">${T.achieved}</span>/${T.total} hạng mục đạt</strong></div>
           <div class="pc-grid">
-            ${!T.due ? html`<label class="pc-f"><span>Cơ sở</span>${adm ? html`<select class="input info-f" data-f="branch_id"><option value="">—</option>${opt.branches.map((b) => html`<option value="${b.id}" ${b.id === T.branch_id ? 'selected' : ''}>${b.code}</option>`)}</select>` : html`<div class="pc-fixed">${T.branch || '—'}</div>`}</label>` : ''}
-            <label class="pc-f"><span>Ngày bắt đầu</span>${adm ? html`<input class="input info-f" type="date" data-f="start_date" value="${T.start_date}">` : html`<div class="pc-fixed">${dmy(T.start_date)}</div>`}</label>
+            ${!T.due ? html`<label class="pc-f"><span>Cơ sở</span>${adm ? html`<select class="input info-f" data-f="branch_id" ${fin ? 'disabled' : ''}><option value="">—</option>${opt.branches.map((b) => html`<option value="${b.id}" ${b.id === T.branch_id ? 'selected' : ''}>${b.code}</option>`)}</select>` : html`<div class="pc-fixed">${T.branch || '—'}</div>`}</label>` : ''}
+            <label class="pc-f"><span>Ngày bắt đầu</span>${adm ? html`<input class="input info-f" type="date" data-f="start_date" value="${T.start_date}" ${fin ? 'disabled' : ''}>` : html`<div class="pc-fixed">${dmy(T.start_date)}</div>`}</label>
             <label class="pc-f"><span>Người hướng dẫn chính</span>${pickHdc ? html`<select class="input" id="dt-hdc" aria-label="Người hướng dẫn chính"><option value="" ${T.instructor_id ? '' : 'selected'} disabled>— Chọn quản lý —</option>${hdcList.map((e) => html`<option value="${e.id}" ${e.id === T.instructor_id ? 'selected' : ''}>${e.code} – ${e.name}</option>`)}</select>` : html`<div class="pc-fixed">${T.instructor || '—'}</div>`}</label>
             <label class="pc-f"><span>Người phụ trách chính</span><div class="pc-fixed">${T.ptc || 'Chủ chưa chọn'}</div></label>
           </div>
@@ -285,8 +286,8 @@ export async function render({ params }) {
             <div>Chưa được đánh giá</div><div>${missing.length ? `${missing.length}: ${missing.join(', ')}` : 'Không còn'}</div>
             <div>Bài kiểm tra lý thuyết</div><div><span class="pill mute">Chờ bổ sung</span></div></div>
           <div class="pc-sub">B. NHẬN XÉT CỦA NGƯỜI HƯỚNG DẪN</div>
-          <label class="pc-f"><span>Điểm mạnh</span><textarea class="input info-f" data-f="strengths" rows="2" ${ed ? '' : 'disabled'}>${T.strengths || ''}</textarea></label>
-          <label class="pc-f"><span>Điểm cần cải thiện</span><textarea class="input info-f" data-f="improvements" rows="2" ${ed ? '' : 'disabled'}>${T.improvements || ''}</textarea></label>
+          <label class="pc-f"><span>Điểm mạnh</span><textarea class="input info-f" data-f="strengths" rows="2" ${ed && !fin ? '' : 'disabled'}>${T.strengths || ''}</textarea></label>
+          <label class="pc-f"><span>Điểm cần cải thiện</span><textarea class="input info-f" data-f="improvements" rows="2" ${ed && !fin ? '' : 'disabled'}>${T.improvements || ''}</textarea></label>
           <div class="pc-sub">C. KẾT LUẬN</div>
           <div><span class="pill ${DT_STATUS[st][1]}">${dtLabel(T)}</span></div>
           ${st !== 'hoan_thanh' && !T.due ? html`<div class="pc-sub">E. ĐÀO TẠO TIẾP</div>
@@ -297,7 +298,7 @@ export async function render({ params }) {
               <label class="pc-f"><span>Ngày hoàn thành</span><input class="input info-f" type="date" data-f="cont_done_date" value="${T.cont_done_date || ''}" ${ed ? '' : 'disabled'}></label>
               <label class="pc-f"><span>Kết quả kiểm tra lại</span><label style="display:flex;gap:6px;align-items:center;min-height:48px"><input type="checkbox" class="check" id="cont-ok" ${T.cont_result === 'dat' ? 'checked' : ''} ${ed ? '' : 'disabled'}> Đạt</label></label></div>
             <div class="st-meta">Các hạng mục còn lại: ${missing.join(', ') || 'không'}</div>` : ''}
-          ${adm ? html`<div style="margin-top:8px"><button type="button" class="btn sm secondary danger" id="dt-del">Xóa phiếu đào tạo</button></div>` : ''}
+          ${T.can_del ? html`<div style="margin-top:8px"><button type="button" class="btn sm secondary danger" id="dt-del">Xóa phiếu đào tạo</button></div>` : ''}
         </section>
       </div>`,
     mount(root) {
@@ -535,10 +536,19 @@ export async function render({ params }) {
         await fillImages(w);
       }
       $$('.it-guide').forEach((b) => b.addEventListener('click', () => openGuide(Number(b.dataset.no))));
-      $('#dt-del')?.addEventListener('click', once(async () => {
-        if (!confirm(`Xóa hẳn phiếu đào tạo của ${T.employee.code} – ${T.employee.name}? Mọi kết quả đã ghi sẽ mất.`)) return;
-        try { await rpc('app_dt_delete', { p_id: T.id }); flash('Đã xóa phiếu đào tạo.'); go('/quan-ly/nhan-vien'); } catch (e) { showSaved(e.message, true); }
-      }));
+      $('#dt-del')?.addEventListener('click', () => {   // tệp 255: chỉ Chủ, bắt lý do, giữ bản cũ
+        const d = dialog(html`<form class="stack" style="gap:10px" id="dt-del-f"><h2 style="margin:0">Xóa phiếu đào tạo</h2>
+          <div><strong>${T.employee.code} – ${T.employee.name}</strong></div><div class="sub">Phiếu và mọi kết quả được giữ lại. Khôi phục ở trang Đào tạo › Phiếu đã xóa.</div>
+          <label class="stack" style="gap:4px">Lý do xóa<textarea class="input" name="rs" rows="2"></textarea></label><div id="dt-del-err" role="alert"></div>
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn secondary" id="dt-del-no">Hủy</button><button class="btn danger" type="submit">Xóa phiếu</button></div></form>`);
+        const err = (m) => { d.querySelector('#dt-del-err').innerHTML = str(html`<div class="alert error">${m}</div>`); };
+        d.querySelector('#dt-del-no').addEventListener('click', () => d.close());
+        d.querySelector('#dt-del-f').addEventListener('submit', async (ev) => {
+          ev.preventDefault(); const f = ev.target; const rs = f.rs.value.trim(); if (!rs) { err('Ghi lý do xóa phiếu.'); return; }
+          const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+          try { await rpc('app_dt_delete', { p_id: T.id, p_reason: rs }); d.close(); flash('Đã xóa phiếu đào tạo — khôi phục ở Đào tạo › Phiếu đã xóa.'); go('/cong-viec/dao-tao'); } catch (e) { btn.disabled = false; err(e.message); }
+        });
+      });
     },
   };
 }

@@ -9,7 +9,8 @@
 //  * Quyền không đổi: web chỉ ẩn / hiện theo can_board, can_check, accounts máy chủ trả.
 import { render as rerender } from '../app.js';
 import { rpc } from '../sb.js';
-import { $, $$, flash, html, str } from '../ui.js';
+import { $, $$, dialog, flash, html, str } from '../ui.js';
+import { dmy, dt } from '../tien.js';
 import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.02.4';
 import { chipCounts, matchRow, optionsOf, sortRows } from './dao_tao_loc.js?v=2026.12.02.4';
 import { planUi } from './pc_dao_tao.js?v=2026.12.02.4';
@@ -40,6 +41,20 @@ const CSS = html`<style>
   .dtg [hidden] { display: none !important; }
   @media (max-width: 640px) { .dtg-row label, .dtg-row label.wide { flex: 1 1 100%; } }
 </style>`;
+
+// tệp 255: phiếu đã xoá — chỉ Chủ xem và khôi phục
+async function openTrash(reload) {
+  let X; try { X = await rpc('app_dt_xoa_list'); } catch (e) { flash(e.message, 'error'); return; }
+  const d = dialog(html`<div class="stack" style="gap:10px"><h2 style="margin:0">Phiếu đã xóa</h2><div id="dtx-err" role="alert"></div>
+    ${X.length ? X.map((x) => html`<div class="card dtx" style="padding:10px;overflow-wrap:anywhere"><div><strong>${x.employee}</strong> · ${x.program || ''} · bắt đầu ${dmy(x.start_date)} · đã chấm ${x.dat} mục</div>
+      <div class="sub">${x.by} xóa lúc ${dt(x.at)} · Lý do: ${x.ly_do}</div><button type="button" class="btn sm secondary" data-kp="${x.id}">Khôi phục</button></div>`) : html`<div class="sub">Chưa có phiếu nào bị xóa.</div>`}
+    <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn secondary" data-dong>Đóng</button></div></div>`);
+  d.querySelector('[data-dong]').addEventListener('click', () => d.close());
+  d.querySelectorAll('[data-kp]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await rpc('app_dt_khoi_phuc', { p_id: Number(b.dataset.kp) }); d.close(); flash('Đã khôi phục phiếu đào tạo.'); await reload(); } catch (e) { b.disabled = false; d.querySelector('#dtx-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); }
+  }));
+}
 
 export async function render({ params }) {
   if (params.muc !== undefined && params.muc !== mucDone) { mucDone = params.muc; if (PROG[params.muc]) F.prog = params.muc; }
@@ -76,7 +91,7 @@ export async function render({ params }) {
 
   return {
     title: 'Đào tạo',
-    html: html`${PCD_CSS}${CSS}<div class="page-head"><div><h1>Đào tạo</h1><div class="sub">Bấm vào một người để mở phiếu; phân công và chấm mức nằm trong từng thẻ ngày</div></div><a class="btn secondary" href="#/viec">Việc của tôi</a></div>
+    html: html`${PCD_CSS}${CSS}<div class="page-head"><div><h1>Đào tạo</h1><div class="sub">Bấm vào một người để mở phiếu; phân công và chấm mức nằm trong từng thẻ ngày</div></div><div class="toolbar">${D.accounts ? html`<button type="button" class="btn secondary" id="dtg-xoa">Phiếu đã xóa</button>` : ''}<a class="btn secondary" href="#/viec">Việc của tôi</a></div></div>
       <div id="pcd" class="stack pcd dtg">
         ${D.accounts ? html`<details class="card dtg-rv"><summary>Người phụ trách chính: ${D.reviewer || 'chưa chọn'}</summary>
           <form id="dt-reviewer" class="stack" style="gap:8px;margin-top:10px">
@@ -101,6 +116,7 @@ export async function render({ params }) {
         <div class="card" id="dtg-empty" hidden>${rows.length ? 'Không có ai khớp bộ lọc. Bấm "Bỏ lọc" để xem lại (người đã hoàn thành chỉ hiện khi bấm nút "Đã hoàn thành").' : 'Chưa có phiếu đào tạo nào.'}</div>
       </div>`,
     mount(root) {
+      $('#dtg-xoa', root)?.addEventListener('click', () => openTrash(reload));
       const byId = new Map(rows.map((t) => [t.id, t]));
       let phOff = null; let phSeq = 0;
       const offPh = () => { if (typeof phOff === 'function') { try { phOff(); } catch (_) { /* bỏ qua */ } } phOff = null; };

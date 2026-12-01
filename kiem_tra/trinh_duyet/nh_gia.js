@@ -220,7 +220,7 @@ export function makeNh(T, me) {
     if (o.kt_checked_at && !eq(o.qty_checked ?? o.qty_received, n.qty_checked ?? n.qty_received)) Object.assign(n, { kt_checked_at: null, kt_checked_by: null }); });
   const finKhoa = (br, d) => { if ((T.fin_month_closes || []).some((c) => c.branch_id === br && c.month === String(d).slice(0, 7))) throw new Error(`Tháng ${String(d).slice(5, 7)}/${String(d).slice(0, 4)} của cơ sở này đã chốt sổ tài chính — báo Chủ mở lại tháng (trang Chốt tháng) rồi mới sửa phiếu kho.`); };
   const seenOk = (i, p_lines, p_seen) => { if (p_seen === undefined || p_seen === null) return;
-    if ((i.received_at || '') !== p_seen) throw new Error(`${name(i.received_by) || 'Người khác'} đã ghi lần nhận này lúc ${(i.received_at || '').slice(11, 16)} — tải lại trang để xem số của họ rồi mới sửa.`);
+    if ((i.received_at || '') !== p_seen) throw new Error(`Có người vừa sửa lúc ${(i.received_at || '').slice(11, 16)} — tải lại trang rồi sửa tiếp (${name(i.received_by) || 'người khác'}).`);
     const x = p_lines && lines(i.id).find((l) => !p_lines.some((y) => y.id === l.id)); if (x) throw new Error(`Có người vừa thêm món "${x.name}" vào lần nhận này — tải lại trang rồi gửi.`); };
   const buMa = (x) => !!x.src_line_id && !T.delivery_bu_links.some((k) => k.bu_item_id === x.id);
   // xoá một phiếu khỏi bộ nhớ (dòng món, dòng ảnh, món chờ) — không đụng tệp ảnh
@@ -595,6 +595,7 @@ export function makeNh(T, me) {
       const i = T.delivery_invoices.find((x) => x.id === p_id);
       if (i.state === 'dang_chuyen') throw new Error('Nhân viên chưa báo nhận hàng này.'); if (i.recon_at) throw new Error('Lần giao này đã xác nhận đối soát xong.');
       const n = lines(p_id).filter((l) => !l.checked_at).length; if (n) throw new Error(`Còn ${n} món chưa đối soát.`);
+      const ka = lines(p_id).filter((l) => Number(l.qty_checked ?? l.qty_received ?? 0) > 0 && !T.delivery_photo_lines.some((x) => x.line_id === l.id)).length; if (ka) throw new Error(`Còn ${ka} món nhận được chưa có ảnh — chụp thêm ảnh rồi mới xác nhận xong.`);   // tệp 255
       if (!i.deliv_path && !i.bu_path) throw new Error('Chưa có hoá đơn giao — chờ kế toán tải hoá đơn bù rồi mới xác nhận xong.');
       Object.assign(i, { recon_at: now(), recon_by: me.account_id }); buApply(i); followups(p_id);
       const F = T.delivery_followups.filter((f) => f.invoice_id === p_id && f.status === 'cho');
@@ -610,7 +611,7 @@ export function makeNh(T, me) {
       const sp = T.delivery_invoices.find((x) => x.split_from === p_id);   // tệp 211
       if (sp && sp.doc_no) throw new Error(`Hàng thừa của phiếu này đã được kế toán ghép phiếu xuất ${sp.doc_no} — kế toán Bỏ ghép trước rồi mới mở lại.`);
       if (sp) dropInv(sp.id);
-      lines(p_id).forEach((l) => { l.split_qty = null; l.split_to = null; });
+      lines(p_id).forEach((l) => { l.split_qty = null; l.split_to = null; l.kt_checked_at = null; l.kt_checked_by = null; });   // tệp 255
       Object.assign(i, { recon_at: null, recon_by: null }); buUnapply(i); T.delivery_followups = T.delivery_followups.filter((f) => !(f.invoice_id === p_id && f.status === 'cho'));
     },
     app_gh_receipt_save({ p_id, p_branch, p_lines, p_note, p_seen }) {

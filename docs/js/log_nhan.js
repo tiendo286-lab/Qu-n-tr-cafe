@@ -12,7 +12,7 @@ export const ACTION = {
   cap_mat_khau_tam: 'Cấp mật khẩu tạm', cap_mat_khau_hang_loat: 'Cấp mật khẩu hàng loạt', khoa_tai_khoan: 'Khóa tài khoản', mo_khoa_tai_khoan: 'Mở khóa tài khoản',
   dang_xuat_moi_thiet_bi: 'Đăng xuất mọi nơi', tao_tai_khoan: 'Tạo tài khoản riêng', xoa_tai_khoan: 'Xóa tài khoản',
   dang_tai_lieu: 'Đăng nội quy / quy trình', xoa_tai_lieu: 'Xóa tài liệu', danh_dau_doc_noi_quy: 'Đánh dấu đã đọc nội quy', cam_ket: 'Cập nhật cam kết',
-  tao_phieu_dao_tao: 'Tạo phiếu đào tạo', xoa_phieu_dao_tao: 'Xóa phiếu đào tạo', xoa_cong_viec: 'Xóa công việc',
+  tao_phieu_dao_tao: 'Tạo phiếu đào tạo', xoa_phieu_dao_tao: 'Xóa phiếu đào tạo', khoi_phuc_phieu_dao_tao: 'Khôi phục phiếu đào tạo', xoa_cong_viec: 'Xóa công việc',
   cong_viec_tao: 'Tạo việc', cong_viec_giao: 'Giao việc', cong_viec_bat_dau: 'Nhận việc', cong_viec_bao_cao: 'Báo đã xử lý', cong_viec_lam_lai: 'Yêu cầu làm lại', cong_viec_sua: 'Sửa việc',
   nhan_phan_ca: 'Nhận phần chốt ca', nhan_lai_phan_ca: 'Nhận lại phần chốt ca', xong_phan_ca: 'Xong phần chốt ca', sua_lai_phan_ca: 'Sửa lại phần chốt ca',
   phan_loai_nghi_lam_thay: 'Phân loại nghỉ / làm thay', duyet_nghi_lam_thay: 'Duyệt nghỉ / làm thay', doi_ca_khoi_duyet: 'Đổi ca, khỏi duyệt', bo_dong_nghi_chuyen_quan: 'Bỏ dòng nghỉ (đã chuyển quán)',

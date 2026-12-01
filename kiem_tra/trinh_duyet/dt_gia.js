@@ -100,7 +100,7 @@ export function makeDt(T, me) {
   };
   // tệp 122: người hướng dẫn chính phải là nhân viên cấp Quản lý đang làm
   const mainGuide = (id) => { if (!id) throw new Error('Chọn người hướng dẫn chính (nhân viên cấp Quản lý).'); const e = emp(Number(id)); if (!e || e.rank !== 'Quản lý' || e.status !== 'Đang làm') throw new Error('Người hướng dẫn chính phải là nhân viên cấp Quản lý đang làm.'); };
-  const canEdit = (t) => !!me.perms.dao_tao || [t.instructor_id, t.cont_trainer_id].includes(me.employee_id);
+  const canEdit = (t) => t.employee_id !== me.employee_id && (!!me.perms.dao_tao || [t.instructor_id, t.cont_trainer_id].includes(me.employee_id));
   const sum = (t) => ({ id: t.id, employee_id: t.employee_id, start_date: t.start_date, branch_id: t.branch_id, branch: (T.branches.find((b) => b.id === t.branch_id) || {}).code,
     instructor: t.instructor_id ? `${emp(t.instructor_id).code} – ${emp(t.instructor_id).name}` : null, manager: t.manager_id ? 'admin – Chủ' : null,
     achieved: ach(t), total, status: status(t), n_check: T.training_marks.filter((m) => m.training_id === t.id && m.level && m.cho_kiem_tra).length,
@@ -342,7 +342,7 @@ export function makeDt(T, me) {
         days_log: Object.fromEntries(T.training_days.filter((d) => d.training_id === t.id).map((d) => [d.day, d])), tasks: [],
         ...(workflow ? { due: due(t), today, review_from: dayFromStart(t, 8), followups: part(t).map((f) => ({ ...f, mine: f.employee_id != null && f.employee_id === me.employee_id })), can_review: me.account_id === reviewer,
           can_assign: canAssign(t), item_branches: canAssign(t) ? T.branches : null, helpers: canAssign(t) ? T.employees.filter((e) => e.id !== t.employee_id && (e.id === t.instructor_id || ['Cấp 1', 'Quản lý'].includes(e.rank))).map((e) => ({ id: e.id, name: `${e.code} – ${e.name}` })) : null } : {}),
-        can_edit: canEdit(t), can_admin: !!me.perms.dao_tao, is_trainee: me.employee_id === t.employee_id };
+        can_edit: canEdit(t), can_admin: !!me.perms.dao_tao, can_del: me.role === 'chu', is_trainee: me.employee_id === t.employee_id };
     },
     app_dt_update({ p_id, p }) { const t = tr(p_id); if (!canEdit(t)) throw new Error('Bạn không có quyền.'); if ('instructor_id' in p && p.instructor_id !== t.instructor_id) { if (!isPtc() && me.role !== 'chu') throw new Error('Chỉ người phụ trách chính đào tạo hoặc Chủ được đổi người hướng dẫn chính.'); mainGuide(p.instructor_id); } Object.assign(t, p); },
     app_dt_mark({ p_id, p_no, p: p0 }) {
@@ -395,7 +395,9 @@ export function makeDt(T, me) {
       const n = dayNote(t, p_day); const k = p_who === 'nv' ? 'trainee' : 'instructor';
       n[k + '_at'] = p_on ? now() : null; n[k + '_by'] = p_on ? meName() : null;
     },
-    app_dt_delete({ p_id }) { T.trainings = T.trainings.filter((t) => t.id !== p_id); },
+    app_dt_xoa_list: () => (T.training_xoa || []).filter((x) => !x.kp),
+    app_dt_khoi_phuc({ p_id }) { const x = T.training_xoa.find((y) => y.id === p_id); x.kp = 1; T.trainings.push(x.t); return x.t.id; },
+    app_dt_delete({ p_id, p_reason }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ được xoá phiếu đào tạo.'); if (!p_reason) throw new Error('Ghi lý do xoá phiếu.'); const t = tr(p_id); (T.training_xoa ||= []).push({ id: p_id, t, employee: emp(t.employee_id).name, program: 'Chạy bàn', start_date: t.start_date, dat: 1, ly_do: p_reason, by: 'Chủ', at: today + ' 08:00:00' }); T.trainings = T.trainings.filter((t) => t.id !== p_id); },
     app_dt_mine: () => T.trainings.filter((t) => me.employee_id && [t.employee_id, t.instructor_id, t.cont_trainer_id].includes(me.employee_id))   // bước 174 (tệp 155): bỏ Quản lý phụ trách cũ
       .map((t) => ({ ...sum(t), employee: `${emp(t.employee_id).code} – ${emp(t.employee_id).name}`, role: t.employee_id === me.employee_id ? 'hoc' : 'huong_dan' })),
   };

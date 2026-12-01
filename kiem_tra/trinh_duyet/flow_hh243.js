@@ -68,7 +68,7 @@ export default async ({ sleep, out }) => {
       await go('#/hang-hoa/nhan?nhan=' + V.id, '#gh-recv .gh-steps');
       const vi = T.delivery_invoices.find((x) => x.id === V.id); Object.assign(vi, { state: 'da_nhan', received_at: day + ' 07:15:00', received_date: day, received_by: me.account_id });
       $('#gh-send')?.click(); await sleep(1500);
-      check(/đã ghi lần nhận này lúc 07:15 — tải lại/.test(txt(document.body)), 'Người khác gửi trước → báo tải lại, không đè số');
+      check(/Có người vừa sửa lúc 07:15 — tải lại trang rồi sửa tiếp/.test(txt(document.body)), 'Người khác gửi trước → báo tải lại, không đè số');
     }
     // ---- C24, C25
     if (!nv) {

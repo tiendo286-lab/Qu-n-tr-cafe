@@ -1,5 +1,11 @@
 -- Bài thử cho supabase/243_hang_hoa_phan_7.sql (anh Tiến chốt 01/12/2026). Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 243):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_phan_7_243_cuc_bo.sql
+-- tệp 255: xác nhận xong phải đủ ảnh — dựng ảnh cho món chưa có
+create or replace function pg_temp.du_anh(i bigint) returns void language plpgsql as $$
+declare p bigint; begin
+  if not exists (select 1 from public.delivery_lines l where l.invoice_id = i and not exists (select 1 from public.delivery_photo_lines x where x.line_id = l.id)) then return; end if;
+  insert into public.delivery_receipt_photos(invoice_id, path) values (i, 'gh' || i || '/dung255.jpg') returning id into p;
+  insert into public.delivery_photo_lines(photo_id, line_id) select p, l.id from public.delivery_lines l where l.invoice_id = i and not exists (select 1 from public.delivery_photo_lines x where x.line_id = l.id); end $$;
 create or replace function pg_temp.la(p text) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from public.accounts where login_name = p), 'role', 'authenticated')::text, true); end $$;
 create or replace function pg_temp.goi(p text, q text) returns text language plpgsql as $$   -- 'OK …' hoặc 'CHẶN …'; lệnh được thì GIỮ kết quả
@@ -14,7 +20,7 @@ begin perform pg_temp.la('nv1');
   perform public.app_gh_deliv(i, 'gh' || i || '/hd.jpg', null);
   perform public.app_gh_receive(i, (select jsonb_agg(jsonb_build_object('id', id, 'qty', coalesce(q ->> code, qty_invoice::text))) from public.delivery_lines where invoice_id = i), 'thử'); end $$;
 create or replace function pg_temp.soat(i bigint) returns void language plpgsql as $$
-begin perform pg_temp.la('ql1'); perform public.app_nh_check(l.id, null, null) from public.delivery_lines l where l.invoice_id = i and l.checked_at is null; perform public.app_gh_recon_done(i); end $$;
+begin perform pg_temp.la('ql1'); perform public.app_nh_check(l.id, null, null) from public.delivery_lines l where l.invoice_id = i and l.checked_at is null; perform pg_temp.du_anh(i); perform public.app_gh_recon_done(i); end $$;
 create or replace function pg_temp.ktx(i bigint) returns void language plpgsql as $$
 begin perform pg_temp.la('kt'); perform public.app_gh_kt_check(l.id) from public.delivery_lines l where l.invoice_id = i; perform public.app_gh_kt_done(i); end $$;
 create or replace function pg_temp.so(i bigint, c text) returns numeric language sql as $$ select coalesce(qty_checked, qty_received) from public.delivery_lines where invoice_id = i and code = c limit 1 $$;
@@ -181,14 +187,14 @@ begin
   perform pg_temp.la('ql1'); perform public.app_nh_check(l, null, null); insert into _k values ('C28 soát lại: hết dấu', (select doi_tu is null and qty_checked = 2 from public.delivery_lines where id = l), '');
   perform public.app_gh_recon_done(a); insert into _k values ('C28 thiếu 3 được theo dõi', (select qty from public.delivery_followups where invoice_id = a and status = 'cho') = 3, '');
   perform pg_temp.la('kt'); perform public.app_gh_kt_check(l); perform pg_temp.la('ql1'); perform public.app_gh_recon_reopen(a);
-  perform public.app_nh_check(l, null, null); insert into _k values ('V4 soát lại cùng số: giữ dấu khớp', (select kt_checked_at is not null from public.delivery_lines where id = l), '');
+  perform public.app_nh_check(l, null, null); insert into _k values ('V4 mở lại: gỡ dấu khớp kế toán (tệp 255)', (select kt_checked_at is null from public.delivery_lines where id = l), '');
   perform public.app_nh_check(l, 1, 'đếm lại'); insert into _k values ('V4 QL đổi số: mất dấu khớp kế toán', (select kt_checked_at is null from public.delivery_lines where id = l), '');
   perform public.app_gh_recon_done(a); s := pg_temp.thu('kt', format('select public.app_gh_kt_done(%s)', a)); insert into _k values ('V4 kt phải xem lại', s like 'CHẶN Còn 1 món chưa xem%', s);
 
   -- V2, V3
   a := pg_temp.phieu('P7-V3', 1, t, '250000', one); select id into l from public.delivery_lines where invoice_id = a;
   perform pg_temp.la('nv1'); perform public.app_gh_deliv(a, null, 'x'); perform public.app_gh_receive(a, jsonb_build_array(jsonb_build_object('id', l, 'qty', 4)), 'thiếu 1', '');
-  s := pg_temp.thu('ql1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null, '''')', a, l)); insert into _k values ('V3 người sau bị báo tải lại', s like 'CHẶN %đã ghi lần nhận này lúc%tải lại%', s);
+  s := pg_temp.thu('ql1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null, '''')', a, l)); insert into _k values ('V3 người sau bị báo tải lại', s like 'CHẶN %Có người vừa sửa lúc%tải lại%', s);
   s := pg_temp.thu('nv1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null, %L)', a, l, (select received_at from public.delivery_invoices where id = a))); insert into _k values ('V3 tự sửa lại được', s = 'OK', s);
   s := pg_temp.thu('nv1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null)', a, l)); insert into _k values ('V3 web cũ (không gửi giờ) như trước', s = 'OK', s);
   perform public.app_gh_extra_add(a, '[{"name":"Đá","qty":1}]');

@@ -1,6 +1,12 @@
 -- Bài thử cho supabase/210_hang_hoa_giao_bu.sql (anh Tiến chốt 29/11/2026): nhận hàng giao bù gắn phiếu gốc, quản lý xác nhận, không đổi tiền.
 -- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 209, 210):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_giao_bu_210_cuc_bo.sql
+-- tệp 255: xác nhận xong phải đủ ảnh — dựng ảnh cho món chưa có
+create or replace function pg_temp.du_anh(i bigint) returns void language plpgsql as $$
+declare p bigint; begin
+  if not exists (select 1 from public.delivery_lines l where l.invoice_id = i and not exists (select 1 from public.delivery_photo_lines x where x.line_id = l.id)) then return; end if;
+  insert into public.delivery_receipt_photos(invoice_id, path) values (i, 'gh' || i || '/dung255.jpg') returning id into p;
+  insert into public.delivery_photo_lines(photo_id, line_id) select p, l.id from public.delivery_lines l where l.invoice_id = i and not exists (select 1 from public.delivery_photo_lines x where x.line_id = l.id); end $$;
 do $$
 declare chu public.accounts; nv public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today(); msg text;
   inv bigint; l1 bigint; l2 bigint; f1 bigint; f2 bigint; m0 bigint; g jsonb; p1 bigint; p2 bigint; p3 bigint; it1 bigint; it2 bigint; it3 bigint; r jsonb; pth text; kinds text;
@@ -18,7 +24,7 @@ begin
   perform public.app_gh_receive(inv, jsonb_build_array(jsonb_build_object('id', l1, 'qty', 3), jsonb_build_object('id', l2, 'qty', 2)), null);
   perform public.app_nh_check(l1, null, null); perform public.app_nh_check(l2, null, null);
   perform public.app_gh_bu_file(inv, 'hd' || inv || '/a.pdf', 'a.pdf');
-  perform public.app_gh_recon_done(inv);
+  perform pg_temp.du_anh(inv); perform public.app_gh_recon_done(inv);
   select id into f1 from public.delivery_followups where invoice_id = inv and line_id = l1 and kind = 'bu';
   select id into f2 from public.delivery_followups where invoice_id = inv and line_id = l2 and kind = 'bu';
   m0 := public.app__nh_month_total(1, left(t, 7));
