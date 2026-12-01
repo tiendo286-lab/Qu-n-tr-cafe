@@ -27,6 +27,9 @@ export const CV_CSS = html`<style>
   .cv-sum { font-size: 14px; }
 </style>`;
 
+// Tệp 254: kèm dấu phiên bản của màn hình đang xem; ai đó đã sửa / duyệt từ lúc mở trang thì máy chủ chặn và báo giờ. Máy chủ chưa trả dấu thì gửi như cũ.
+export const cvKem = (items, ver) => (!ver ? items : Array.isArray(items) ? (items.length ? [{ ...items[0], _ver: ver }, ...items.slice(1)] : [{ _ver: ver }]) : { ...items, _ver: ver });
+
 export async function mountCover(box, R, ctx = {}) {
   if (!box) return;
   let C;
@@ -129,12 +132,12 @@ export async function mountCover(box, R, ctx = {}) {
     }));
     box.querySelector('#cv-save').addEventListener('click', async () => {
       if (x2Need()) { err('Tích x2 thì chọn người được x2.'); return; }
-      try { await ctx.flush?.(); await rpc('app_cv_save', { p_id: R.id, p_items: items() }); ctx.onChange?.(); } catch (e) { err(e.message); }
+      try { await ctx.flush?.(); await rpc('app_cv_save', { p_id: R.id, p_items: cvKem(items(), C.ver) }); ctx.onChange?.(); } catch (e) { err(e.message); }
     });
     box.querySelector('#cv-ok')?.addEventListener('click', async () => {
       if (x2Need()) { err('Tích x2 thì chọn người được x2.'); return; }
       const note = prompt('Duyệt nghỉ / làm thay. Ghi chú (không bắt buộc):', ''); if (note === null) return;
-      try { await ctx.flush?.(); await rpc('app_cv_approve', { p_id: R.id, p_items: items(), p_note: note }); ctx.onChange?.(); } catch (e) { err(e.message); }
+      try { await ctx.flush?.(); await rpc('app_cv_approve', { p_id: R.id, p_items: cvKem(items(), C.ver), p_note: note }); ctx.onChange?.(); } catch (e) { err(e.message); }
     });
   }
   draw();

@@ -6,6 +6,7 @@
 // 3 trang: ① Phần việc · ② Tiền (Số máy Fabi, Tiền mặt, Chuyển khoản — từng khoản thu / chi và tổng) · ③ Hoàn thành (còn thiếu, xác nhận).
 // Đọc: app_ca_get, sổ tháng của Sổ thu chi (app_stc_month + app_stc_people), app_ca_ds_tuan một ngày, app_ca_ds_con; số tính bằng hàm của Sổ thu chi nên khớp trang cũ.
 import { rpc } from '../sb.js';
+import { kemVer, kiemMoi } from '../sua_nhan_su.js';
 import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js';
 import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js';
 import { fmt, parseMoney } from '../tien.js';
@@ -481,8 +482,9 @@ export async function render({ params }) {
       // người làm: gửi ĐỦ danh sách vào bản đối soát (máy chủ giữ nguyên khoá khác); Nhân sự đã duyệt thì bỏ duyệt trước (máy chủ khoá trường của mục đã duyệt)
       const staffList = () => (S.R.staff || []).map(staffPayload);
       const saveStaff = async (list, reason) => {
+        await kiemMoi(id, S.R.recon_ver);
         if ((S.R.checks || {}).nhan_su) await rpc('app_ca_check', { p_id: id, p_item: 'nhan_su', p_on: false });
-        await rpc('app_ca_recon_save', { p_id: id, p: { staff: list }, p_reason: reason });
+        await rpc('app_ca_recon_save', { p_id: id, p: kemVer(list, S.R.recon_ver), p_reason: reason });
         await reload(); showSaved('Đã lưu người làm');
       };
       const staffDialog = (i) => {

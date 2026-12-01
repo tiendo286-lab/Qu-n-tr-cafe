@@ -30,7 +30,7 @@ import { render as rerender, state } from '../app.js';
 import { rpc } from '../sb.js';
 import { dmy, dt } from '../tien.js';
 import { $, $$, flash, go, html, raw, str } from '../ui.js';
-import { CV_CSS, REASONS, REASON_CU } from '../nghi_thay.js';
+import { CV_CSS, REASONS, REASON_CU, cvKem } from '../nghi_thay.js';
 import { loadCa } from '../sua_nhan_su.js';
 import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js';
 import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.02.4';
@@ -518,6 +518,7 @@ export async function render({ params, embed }) {
           { absent_id: Number(b.dataset.absent), reason: b.querySelector('.cv-reason').value, helper_id: hv && hv !== 'ngoai' ? Number(hv) : null,
             helper_name: hv === 'ngoai' ? h.querySelector('.cv-on').value.trim() : null, hours: hv ? h.querySelector('.cv-h').value : null, x2: hv ? h.querySelector('.cv-x').checked : false })); };
       const items = (el) => [...$$('.cv-a', el), ...$$('.cv-e', el).filter((e) => !e.hidden && !('lich' in e.dataset && !e.querySelector('.cv-x').checked))].flatMap(itemOf);
+      const kem = (el, r) => cvKem(items(el), r?.C?.ver);   // tệp 254: dấu phiên bản lúc mở màn hình
       // Thiếu gì thì báo ngay dòng đó (máy chủ vẫn kiểm lại).
       const problemOf = (b) => {
         if (b.classList.contains('cv-e')) return '';
@@ -538,8 +539,9 @@ export async function render({ params, embed }) {
           const el = card(id); if (!el) continue;
           const msg = problem(el); if (msg) { mark(el, msg + ' Ca này chưa lưu.'); fail++; continue; }
           try {
-            if (kind === 'ok') await rpc('app_cv_approve', { p_id: id, p_items: items(el), p_note: '' });
-            else await rpc('app_cv_save', { p_id: id, p_items: items(el) });
+            if (kind === 'ok') await rpc('app_cv_approve', { p_id: id, p_items: kem(el, rowById(id)), p_note: '' });
+            else await rpc('app_cv_save', { p_id: id, p_items: kem(el, rowById(id)) });
+            const r1 = rowById(id), C1 = r1 && await rpc('app_cv_get', { p_id: id }).catch(() => null); if (C1) r1.C = C1;   // ca vừa lưu xong: lần bấm sau không bị coi là màn hình cũ
             ok++; mark(el, '');
           } catch (e) { mark(el, e.message); fail++; }
         }
@@ -554,8 +556,8 @@ export async function render({ params, embed }) {
         if (msg) { mark(el, msg + ' Ca này chưa lưu.'); return false; }
         let st;
         try {
-          if (kind === 'ok') st = await rpc('app_cv_approve', { p_id: r.id, p_items: items(el), p_note: '' });
-          else st = await rpc('app_cv_save', { p_id: r.id, p_items: items(el) });
+          if (kind === 'ok') st = await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' });
+          else st = await rpc('app_cv_save', { p_id: r.id, p_items: kem(el, r) });
         } catch (e) { mark(el, e.message); return false; }
         const auto = kind === 'save' && st === 'da_duyet';   // tệp 194: ca toàn Đổi ca → xong luôn, khỏi duyệt
         if (kind === 'save' && tab === 'duyet' && !auto) {   // vẫn ở Chờ duyệt → chỉ vẽ lại khung ca
@@ -606,7 +608,7 @@ export async function render({ params, embed }) {
         const rs = buoiRows(); if (!rs.length) return;
         for (const r of rs) { const m = problem(card(r.id)); mark(card(r.id), m); if (m) { flashNow(`${caTitle(r)}: ${m} Chưa duyệt ca nào.`, 'error'); return; } }
         const [d, sh] = gcur.split('|'); btn.disabled = true;
-        try { await rpc('app_cv_approve_buoi', { p_date: d, p_shift: sh, p_items: rs.map((r) => ({ id: r.id, items: items(card(r.id)) })) }); }
+        try { await rpc('app_cv_approve_buoi', { p_date: d, p_shift: sh, p_items: rs.map((r) => ({ id: r.id, items: kem(card(r.id), r) })) }); }
         catch (e) { btn.disabled = false; flashNow(e.message || String(e), 'error'); return; }
         const note = await moLai(rs); rs.forEach((r) => leave(r, 'ok'));
         flashNow(`Đã duyệt cả buổi ${dmy(d)} · Ca ${sh} (${rs.length} ca). Người nghỉ và người làm thay đã được báo.${note}`, note ? 'warn' : 'info');
@@ -648,7 +650,7 @@ export async function render({ params, embed }) {
         const who = box.querySelector('strong')?.textContent || 'người này';
         if (msg) { mark(el, `${who}: ${msg} Chưa lưu.`); return; }
         btn.disabled = true; let st;
-        try { st = await rpc('app_cv_save_one', { p_id: r.id, p_item: ((i) => (Array.isArray(i) && i.length === 1 ? i[0] : i))(itemOf(box)) }); } catch (e) { mark(el, `${who}: ${e.message}`); btn.disabled = false; return; }
+        try { st = await rpc('app_cv_save_one', { p_id: r.id, p_item: cvKem(((i) => (Array.isArray(i) && i.length === 1 ? i[0] : i))(itemOf(box)), r.C?.ver) }); } catch (e) { mark(el, `${who}: ${e.message}`); btn.disabled = false; return; }
         btn.disabled = false; mark(el, '');
         if (st === 'da_duyet') { leave(r, 'ok'); flashNow(`Đã ghi Đổi ca cho ${who}. Ca ${caTitle(r)} xong, không cần duyệt.`, 'info'); return; }   // tệp 194
         if (st === 'cho_duyet') { leave(r, 'save'); flashNow(`Đã lưu ${who}. Ca ${caTitle(r)} đủ người — chuyển sang Chờ duyệt.`, 'info'); return; }
@@ -664,10 +666,10 @@ export async function render({ params, embed }) {
         const el = card(r.id), msg = problem(el); if (msg) { mark(el, msg); return; }
         if (r.done) {   // 30/11: sửa lại ca đã duyệt ngay trong bảng — không tải lại trang
           const b = el.querySelector('[data-reok]'); if (b.disabled) return; b.disabled = true;
-          try { await rpc('app_cv_approve', { p_id: r.id, p_items: items(el), p_note: '' }); } catch (e) { mark(el, e.message); b.disabled = false; return; }
+          try { await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' }); } catch (e) { mark(el, e.message); b.disabled = false; return; }
           redo.delete(r.id); stale.add(r.date); await redrawCol(r.branch_id); flashNow(`Đã duyệt lại ca ${caTitle(r)}. Người nghỉ và người làm thay được báo lại.`, 'info'); return;
         }
-        try { await rpc('app_cv_approve', { p_id: r.id, p_items: items(el), p_note: '' }); flash('Đã duyệt lại 1 ca. Người nghỉ và người làm thay được báo lại.'); rerender(); } catch (e) { mark(el, e.message); }
+        try { await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' }); flash('Đã duyệt lại 1 ca. Người nghỉ và người làm thay được báo lại.'); rerender(); } catch (e) { mark(el, e.message); }
       }
       const flashNow = (m, kind) => { let n = $('#x2p-msg', root); if (!n) { n = document.createElement('div'); n.id = 'x2p-msg'; list.before(n); } n.className = `alert ${kind === 'error' ? 'error' : kind === 'warn' ? 'warn' : 'info'}`; n.setAttribute('role', 'alert'); n.textContent = m; n.scrollIntoView({ block: 'nearest' }); };
       $$('[data-tab]', root).forEach((b) => b.addEventListener('click', () => nav({ tab: b.dataset.tab })));

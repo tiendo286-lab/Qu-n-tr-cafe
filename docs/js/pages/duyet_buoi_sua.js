@@ -7,6 +7,7 @@ import { dmy } from '../tien.js';
 import { html, str } from '../ui.js';
 import { staffPayload } from '../doi_soat_moi_tinh.js';
 import { isW, saveStaff } from '../sua_nhan_su.js';
+import { cvKem } from '../nghi_thay.js';
 
 const LY = [['tu_tim', 'Tự tìm người thay'], ['nho_ql', 'Nhờ QL tìm (trừ cả ca)'], ['ma_chay', 'QL cho nghỉ'], ['bo_ca', 'Bỏ ca (phạt 200k)']];
 const hm = (x) => (x ? String(x).slice(0, 5) : '');
@@ -209,6 +210,7 @@ export function taoKhung(ctx) {
       const doiNs = JSON.stringify(L0) !== JSON.stringify(N), doiLd = them || d.goc !== JSON.stringify([d.r, d.hs, d.cho, d.x2]);
       if (doiNs && !why) throw new Error('Ghi lý do sửa.');
       if (!doiNs && !doiLd && mode !== 'duyet') throw new Error('Chưa đổi gì.');
+      if (d.C?.ver && mode !== 'bo') { const C1 = await rpc('app_cv_get', { p_id: d.rid }); if (C1.ver && C1.ver !== d.C.ver) throw new Error(`Có người vừa sửa lúc ${String([C1.ok_at, C1.set_at].filter(Boolean).sort().pop() || '').slice(11, 16) || 'mới đây'} — tải lại trang rồi sửa tiếp.`); }   // tệp 254
       let kq = { msg: '', kind: 'info' };
       const boVao = mode === 'bo' && d.mv?.dir === 'vao' ? phieuDi() : null, R1 = boVao ? await ctx.stOpen(boVao.report_id) : null;   // bỏ người đã đổi cơ sở sang đây: quán cũ hiện Nghỉ, chưa có lý do
       if (boVao && !R1) throw new Error(`Chưa mở được ca của ${ctx.bname(boVao.branch_id)} nên chưa bỏ. Chưa đổi gì.`);
@@ -218,7 +220,7 @@ export function taoKhung(ctx) {
       if (mode !== 'bo' && (doiLd || doiNs)) { const t = await luuLyDo(d, eid); if (t) buoc += t; }
       let cuoi = '';
       if (mode === 'duyet') { const C = await rpc('app_cv_get', { p_id: d.rid });
-        if (C.state === 'cho_duyet') { await rpc('app_cv_approve', { p_id: d.rid, p_items: C.rows.map(keep), p_note: '' }); cuoi = ' Đã duyệt ca, người nghỉ và người làm thay đã được báo.'; }
+        if (C.state === 'cho_duyet') { await rpc('app_cv_approve', { p_id: d.rid, p_items: cvKem(C.rows.map(keep), C.ver), p_note: '' }); cuoi = ' Đã duyệt ca, người nghỉ và người làm thay đã được báo.'; }
         else if (C.state === 'da_duyet') cuoi = doiNs || doiLd ? ' Đã duyệt ca.' : ' Không có gì thay đổi, ca đã duyệt từ trước.'; else cuoi = ' CHƯA duyệt: ca còn người chưa chọn lý do.'; }
       const loiNs = kq.kind === 'warn'; dong(); await ctx.xong(ids, d.date);
       if (boVao) cuoi = ` Ở ${ctx.bname(boVao.branch_id)} người này đang là nghỉ, chưa có lý do: chọn lý do ở đó.`;
@@ -247,7 +249,7 @@ export function taoKhung(ctx) {
       items.push(...(a ? [...nhom(a), { absent_id: a, reason: ly.reason, helper_id: eid, helper_name: null, hours: g, x2: d.x2 }] : [{ absent_id: null, reason: 'thieu_lich', helper_id: eid, helper_name: null, hours: g, x2: d.x2 }]));
       const ab = [a, cu?.absent_id].filter(Boolean); bo = (x) => ab.includes(x.absent_id) || x.helper_id === eid;
     }
-    if (C.state === 'da_duyet') { if (!ctx.isOwner) throw new Error('Ca đã duyệt — chỉ Chủ / Quản lý tổng sửa.'); await rpc('app_cv_approve', { p_id: d.rid, p_items: [...C.rows.filter((x) => !bo(x)).map(keep), ...items], p_note: C.ok_note && !String(C.ok_note).startsWith('Đổi ca') ? C.ok_note : '' }); }
+    if (C.state === 'da_duyet') { if (!ctx.isOwner) throw new Error('Ca đã duyệt — chỉ Chủ / Quản lý tổng sửa.'); await rpc('app_cv_approve', { p_id: d.rid, p_items: cvKem([...C.rows.filter((x) => !bo(x)).map(keep), ...items], C.ver), p_note: C.ok_note && !String(C.ok_note).startsWith('Đổi ca') ? C.ok_note : '' }); }
     else await rpc('app_cv_save_one', { p_id: d.rid, p_item: items.length === 1 ? items[0] : items });
     return 'Đã lưu lý do nghỉ. ';
   }
@@ -263,7 +265,7 @@ export function taoKhung(ctx) {
     const di = (L, e, sang) => { const k = L.findIndex((x) => x.employee_id === e); if (k < 0) throw new Error('Danh sách ca vừa đổi, tải lại trang.'); Object.assign(L[k], { worked: false, time_in: null, time_out: null, cash_paid: null, absent_reason: `Đổi cơ sở sang ${sang}` }); };
     const L2 = (R2.staff || []).map(staffPayload), L1 = (d.R.staff || []).map(staffPayload), s2 = JSON.stringify(L2), s1 = JSON.stringify(L1);
     den(L2, d.eid, d.i, d.o); if (voi) di(L2, voi, A); di(L1, d.eid, B); if (voi) den(L1, voi, d.i0, d.o0);
-    ids.push(rid2); const ca = [[R2, L2, s2], [d.R, L1, s1]].filter(([, L, g]) => JSON.stringify(L) !== g).map(([R, L]) => ({ id: R.id, staff: L }));
+    ids.push(rid2); const ca = [[R2, L2, s2], [d.R, L1, s1]].filter(([, L, g]) => JSON.stringify(L) !== g).map(([R, L]) => ({ id: R.id, staff: L, ...(R.recon_ver ? { _ver: R.recon_ver } : {}) }));
     const kq = await rpc('app_cv_doi_lam', { p_ca: ca, p_di: [{ id: d.rid, employee_id: d.eid }, ...(voi ? [{ id: rid2, employee_id: voi }] : [])], p_reason: why }), canh = (kq?.canh || []).map((x) => ` ${x}`).join('');
     dong(); await ctx.xong(ids, d.date); ctx.flashNow(`Đã đổi cơ sở, xong ở cả ${A} và ${B}.${canh}`, canh ? 'warn' : 'info');
   }

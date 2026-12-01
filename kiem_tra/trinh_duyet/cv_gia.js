@@ -95,6 +95,10 @@ export function makeCv(T, me) {
   const dinhBien = (r) => { const d = (new Date(r.work_date + 'T00:00:00Z').getUTCDay() + 6) % 7, w = SW[r.shift] || [0, 0], hh = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const L = sent(r.work_date).filter((q) => q.branch_id === r.branch_id).flatMap((q) => (T.__eff(q.id).staff || []).filter((x) => x.worked).map((x) => { const g = Math.min(mn(x.time_out), w[1]) - Math.max(mn(x.time_in), w[0]); return [x.employee_id, x.time_in, x.time_out, q.id === r.id || g * 2 >= w[1] - w[0] ? 2 : g > 0 ? 1 : 0]; })).filter((x) => x[3]).sort((a, b) => a[3] - b[3]), M = [...new Map(L.map((x) => [x[0], x])).values()];
     return { report_id: r.id, need: (T.staffing_requirements || []).filter((x) => x.branch_id === r.branch_id && x.weekday === d && x.shift === r.shift).reduce((n, x) => n + x.required_count, 0), ca_in: hh(w[0]), ca_out: hh(w[1]), co: M.filter((x) => x[3] === 2), phu: M.filter((x) => x[3] === 1) }; };
+  // tệp 254: dấu phiên bản của dòng nghỉ / làm thay (như app__cv_ver / app__cv_ver_kiem)
+  const cvVer = (id) => { const v = T.cover_reviews[id] || {}; return JSON.stringify(T.shift_covers.filter((c) => c.report_id === id).map((c) => [c.absent_id || null, c.reason, c.helper_id || null, c.helper_name || null, Number(c.hours) || 0, !!c.x2, Number(c.deduct_hours) || 0, Number(c.fine) || 0].join('|')).sort()) + (v.set_at ? 's' : '') + (v.ok_at ? 'o' : ''); };
+  const cvKiem = (id, it) => { const L = it == null ? [] : Array.isArray(it) ? it : [it]; const v = L.find((x) => x?._ver)?._ver; if (!v) return it;
+    if (v !== cvVer(id)) throw Object.assign(new Error(`Có người vừa sửa lúc 10:15 — tải lại trang rồi sửa tiếp.`), { hint: 'sua_truoc' }); const bo = (x) => { const { _ver, ...y } = x; return y; }; return Array.isArray(it) ? it.map(bo).filter((x) => Object.keys(x).length) : bo(it); };
   return {
     app_account_perms: () => T.account_perms.map((x) => ({ ...x, granted_by: 'Chủ' })),
     app_set_account_perm({ p_account, p_perm, p_on }) {
@@ -105,13 +109,13 @@ export function makeCv(T, me) {
     app_cv_get({ p_id }) {
       const r = T.shift_reports.find((x) => x.id === p_id); const rv = T.cover_reviews[p_id] || {};
       const workers = (T.__eff(p_id).staff || []).filter((s) => s.worked && (s.source === 'lich' || mvIds(p_id).includes(s.employee_id))).map((s) => ({ employee_id: s.employee_id, code: emp(s.employee_id).code, name: emp(s.employee_id).name, hours: gioChia(p_id, s) }));
-      return { state: state(p_id), can_classify: canCls, is_owner: isOwner, open: true, recon_status: r.recon_status, people: people(p_id), workers, fine: 200000, moved: mvIds(p_id), gio_lich: QT() ? Object.fromEntries(people(p_id).filter((p) => p.kind === 'nghi').map((p) => [p.employee_id, gioLich(p_id)])) : {},
+      return { ver: cvVer(p_id), state: state(p_id), can_classify: canCls, is_owner: isOwner, open: true, recon_status: r.recon_status, people: people(p_id), workers, fine: 200000, moved: mvIds(p_id), gio_lich: QT() ? Object.fromEntries(people(p_id).filter((p) => p.kind === 'nghi').map((p) => [p.employee_id, gioLich(p_id)])) : {},
         rows: T.shift_covers.filter((c) => c.report_id === p_id).map(js), set_by: rv.set_at ? me.name : null, set_at: rv.set_at || null, ok_by: rv.ok_at ? 'admin – Chủ' : null, ok_at: rv.ok_at || null, ok_note: rv.ok_note || null };
     },
     // tệp 186: lưu riêng 1 người, giữ dòng đã lưu của người khác; đủ người thì như Lưu cả ca
     app_cv_save_one({ p_id, p_item }) {
       if (!canCls) throw new Error('Chỉ Quản lý tổng / Chủ phân loại nghỉ và làm thay.');
-      const its = Array.isArray(p_item) ? p_item : [p_item], hs = its.map((i) => i.helper_id).filter(Boolean); p_item = its[0];
+      p_item = cvKiem(p_id, p_item); const its = Array.isArray(p_item) ? p_item : [p_item], hs = its.map((i) => i.helper_id).filter(Boolean); p_item = its[0];
       const ab = p_item.absent_id || null, hp = p_item.helper_id || null; if (!ab && !hp) throw new Error('Dữ liệu phân loại không hợp lệ.');
       const keep = T.shift_covers.filter((c) => c.report_id === p_id && !(ab && c.absent_id === ab) && !(!ab && !c.absent_id && c.helper_id === hp) && !(!c.absent_id && hs.includes(c.helper_id)));
       write(p_id, [...keep, ...its], true);
@@ -121,7 +125,7 @@ export function makeCv(T, me) {
       if (full) autoOk(p_id);
       return state(p_id);
     },
-    app_cv_save({ p_id, p_items }) { if (!canCls) throw new Error('Chỉ Quản lý tổng / Chủ phân loại nghỉ và làm thay.'); write(p_id, p_items); T.cover_reviews[p_id] = { set_at: now() }; autoOk(p_id); return state(p_id); },
+    app_cv_save({ p_id, p_items }) { if (!canCls) throw new Error('Chỉ Quản lý tổng / Chủ phân loại nghỉ và làm thay.'); p_items = cvKiem(p_id, p_items); write(p_id, p_items); T.cover_reviews[p_id] = { set_at: now() }; autoOk(p_id); return state(p_id); },
     app_cv_todo() {
       return T.shift_reports.filter((r) => r.status === 'hoan_thanh' && ['chua_phan_loai', 'lech', 'cho_duyet'].includes(state(r.id)))   /* tệp 226: cả ca đã hoàn thành đối soát */.map((r) => {
         const b = T.branches.find((x) => x.id === r.branch_id) || {}; const P = people(r.id); const nm = (k) => P.filter((p) => p.kind === k).map((p) => `${p.code} – ${p.name}`).join(', ') || null;
@@ -138,7 +142,7 @@ export function makeCv(T, me) {
     },
     app_cv_approve({ p_id, p_items, p_note }) {
       if (!isOwner) throw new Error('Chỉ Chủ / Quản lý tổng duyệt nghỉ / làm thay.');
-      if (p_items) write(p_id, p_items);
+      p_items = cvKiem(p_id, p_items); if (p_items) write(p_id, p_items);
       if (['chua_phan_loai', 'lech'].includes(state(p_id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.');   // như máy chủ
       if (state(p_id) !== 'khong_can') chan(p_id);   // tệp 227
       T.cover_reviews[p_id] = { ...(T.cover_reviews[p_id] || {}), set_at: now(), ok_at: now(), ok_note: p_note || null }; ghiLog(p_id, 'duyet');
@@ -211,6 +215,7 @@ export function makeCv(T, me) {
     },
     // tệp 237: đổi cơ sở, vẫn đi làm — hai phiếu một lần
     app_cv_doi_lam({ p_ca, p_di, p_reason }) { if (!String(p_reason || '').trim()) throw new Error('Ghi lý do sửa.'); if (window.__CHAN237) throw new Error(window.__CHAN237);
+      p_ca.forEach(({ id, _ver }) => T.__reconKiem?.(id, _ver, ['staff']));
       p_ca.forEach(({ id, staff }) => { const r = T.shift_reports.find((x) => x.id === id); if (r.recon_status === 'hoan_thanh') this.app_ca_recon_direct({ p_id: id, p: { staff }, p_reason, p_items: ['nhan_su'] }); else this.app_ca_recon_save({ p_id: id, p: { staff }, p_reason }); });
       if (isOwner) p_di.forEach((z) => { if (T.cover_reviews[z.id]?.ok_at) T.shift_covers.filter((c) => c.report_id === z.id && c.absent_id === z.employee_id).map((c) => c.id).forEach((id) => this.app_cv_bo_dong_chuyen({ p_cover: id })); });
       return { canh: [] }; },

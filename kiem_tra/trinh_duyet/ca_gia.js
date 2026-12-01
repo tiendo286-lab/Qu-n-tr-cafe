@@ -75,6 +75,10 @@ export function makeCa(T, me) {
   const emp = (id) => T.employees.find((e) => e.id === id) || {};
   const kaJson = (k) => { const r = rep(k.report_id); const b = T.branches.find((x) => x.id === r.branch_id) || {};
     return { ...k, item_label: LBL[k.item], employee: `${emp(k.employee_id).code} – ${emp(k.employee_id).name}`, work_date: r.work_date, shift: r.shift, branch: b.display_code || b.code, branch_id: r.branch_id, created_by: name(k.created_by) }; };
+  // tệp 254: dấu phiên bản từng phần của bản đối soát (như app__recon_ver / app__recon_ver_kiem)
+  const ver254 = (id) => { const d = RECON[id] || snap(id); return Object.fromEntries(FIELDS.map((k) => [k, JSON.stringify(d[k] ?? null)]).concat([['luc', '2026-11-28 10:15:00']])); };
+  const kiem254 = (id, v, ks) => { if (!v) return; const m = ver254(id); if (ks.some((k) => v[k] != null && v[k] !== m[k])) throw Object.assign(new Error(`Có người vừa sửa lúc 10:15 — tải lại trang rồi sửa tiếp.`), { hint: 'sua_truoc' }); };
+  T.__reconKiem = kiem254;
   const RECON = {}; const RLOG = []; T.__eff = (id) => eff(id); T.__checks = (id) => T.shift_report_checks.filter((c) => c.report_id === id).map((c) => c.item);
   const PARTS = {}; const partsOf = (id) => (PARTS[id] ||= {});
   const PLBL = { tien: 'TIỀN', nhan_su: 'NHÂN SỰ & BÀN GIAO', nhan_hang: 'NHẬN HÀNG' };
@@ -529,9 +533,9 @@ export function makeCa(T, me) {
     // tệp 206: chỉ đọc người làm theo bản đối soát, không đòi kế toán xong, không tạo bản đối soát
     app_ca_recon_work({ p_id }) {
       const r = rep(p_id); if (r.status !== 'hoan_thanh') throw new Error('Nhân viên chưa hoàn thành phiếu này nên chưa có bản đối soát.');
-      const d = RECON[p_id]; if (!d || !Array.isArray(d.staff)) return { has: false };
+      const d = RECON[p_id]; if (!d || !Array.isArray(d.staff)) return { has: false, ver: ver254(p_id) };
       const employees = Object.fromEntries(d.staff.map((x) => { const e = T.employees.find((y) => y.id === x.employee_id) || {}; return [String(x.employee_id), { code: e.code, name: e.name, rank: e.rank, pay_cash: !!e.pay_cash }]; }));
-      return { has: true, staff: JSON.parse(JSON.stringify(d.staff)), employees };
+      return { has: true, ver: ver254(p_id), staff: JSON.parse(JSON.stringify(d.staff)), employees };
     },
     app_ca_recon({ p_id }) {
       const r = rep(p_id); if (r.status !== 'hoan_thanh') throw new Error('Nhân viên chưa hoàn thành phiếu này.');
@@ -543,7 +547,7 @@ export function makeCa(T, me) {
         T.shift_report_checks.push({ report_id: p_id, item: 'nhap_hang', checked_by: me.account_id, checked_at: now() });
       const ids = new Set([...RECON[p_id].staff, ...snap(p_id).staff].map((x) => x.employee_id));
       const employees = Object.fromEntries([...ids].map((id) => { const e = T.employees.find((x) => x.id === id) || {}; return [String(id), { code: e.code, name: e.name, rank: e.rank, pay_cash: !!e.pay_cash }]; }));
-      return { data: JSON.parse(JSON.stringify(RECON[p_id])), original: snap(p_id), employees, editable: r.recon_status !== 'hoan_thanh', recon_status: r.recon_status,
+      return { ver: ver254(p_id), data: JSON.parse(JSON.stringify(RECON[p_id])), original: snap(p_id), employees, editable: r.recon_status !== 'hoan_thanh', recon_status: r.recon_status,
         log: RLOG.filter((l) => l.report_id === p_id).slice().reverse() };
     },
     // bước 67: Chủ sửa thẳng — chỉ trường của mục đang sửa
@@ -558,7 +562,7 @@ export function makeCa(T, me) {
     app_ca_recon_save({ p_id, p, p_reason }) {
       const r = rep(p_id); if (r.recon_status === 'hoan_thanh') throw new Error('Phiếu đã HOÀN THÀNH ĐỐI SOÁT. Bấm "Mở lại đối soát" trước khi sửa.');
       if (!RECON[p_id]) RECON[p_id] = snap(p_id);
-      const old = RECON[p_id];
+      const old = RECON[p_id]; kiem254(p_id, p._ver || (p.staff?.[0]?._ver ? { staff: p.staff[0]._ver } : null), FIELDS.filter((k) => k in p && JSON.stringify(old[k] ?? null) !== JSON.stringify(p[k] ?? null)));
       for (const k of FIELDS) {
         if (!(k in p)) continue;
         let v = p[k];

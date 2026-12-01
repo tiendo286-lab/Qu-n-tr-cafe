@@ -73,3 +73,4 @@ cp "$D/flow_cc241.js" "$D/flow_tn241.js" "$W/test/"   # 01/12: chốt ca của n
 cp "$D/flow_sl245.js" "$W/test/"   # 01/12: sao lưu — gói đủ bảng, lỗi thì dừng, báo Chủ khi hỏng (tệp 245)
 cp "$D/flow_ten253.js" "$W/test/"   # tệp 253: tên quán trong khung Đổi cơ sở
 cp "$D/flow_dt255.js" "$W/test/"   # tệp 255: xoá / khôi phục phiếu đào tạo, người học không tự chấm
+cp "$D/flow_tl254.js" "$W/test/"   # tệp 254: người lưu sau bị chặn, phiếu rút chờ chặn chốt tháng, xoá ghi lý do, khôi phục Không tính
