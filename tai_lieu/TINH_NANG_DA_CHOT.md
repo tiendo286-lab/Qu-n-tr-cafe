@@ -973,7 +973,7 @@ Các giả định nhỏ khác đang dùng tạm xem ở [GIA_DINH_CHO_CHOT.md](
 - Máy chủ: `121_viec_hom_nay.sql` (`app_today_me`). Phiên bản web `2026.11.18.7`.
 - Để đợt sau: việc Nội quy / Cam kết hạn 12 ngày, Theo dõi theo bộ phận / cơ sở có số quá hạn, khoản âm nối trạng thái Lệch tiền ca và nút Mở ca từng dòng, máy chủ chặn nhân viên mở / gửi phiếu ca không có tên mình.
 
-- **Đếm theo quán (01/12, tệp 250, anh Tiến: "sửa đi em"):** Ca chờ đối soát, Ca đang sửa, Phiếu quá ngày, Thu chi chờ chọn nhóm của Quản lý chỉ tính quán được giao Đối soát ca; Ca chờ đối soát của Quản lý bỏ ca đã có việc Đối soát ca đang mở. Chủ / Quản lý tổng: mọi quán. Dòng Nghỉ & làm thay chưa đổi (vùng khoá 2).
+- **Đếm theo quán (01/12, tệp 250, anh Tiến: "sửa đi em"):** Ca chờ đối soát, Ca đang sửa, Phiếu quá ngày, Thu chi chờ chọn nhóm của Quản lý chỉ tính quán được giao Đối soát ca; Ca chờ đối soát của Quản lý bỏ ca đã có việc Đối soát ca đang mở. Chủ / Quản lý tổng: mọi quán. Dòng Nghỉ & làm thay chỉ Chủ và Quản lý tổng thấy (tệp 251, anh Tiến 01/12).
 
 ## Việc hôm nay — đợt 2a: Nội quy & Cam kết (18/11/2026, bước 141)
 
