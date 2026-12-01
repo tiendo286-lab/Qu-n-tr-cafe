@@ -8,6 +8,7 @@ export default async ({ sleep, out }) => {
   await step('Việc hôm nay', async (ok) => {
     await di('#/hom-nay', 'h1'); for (let i = 0; i < 60 && !/Quá 26 giờ/.test(document.body.innerText) && role === 'chu'; i++) await sleep(100); await sleep(1200);
     const co = /Quá 26 giờ chưa có bản sao lưu/.test(document.body.innerText);
+    ok(!!$('#hn-sao-luu') === (role === 'chu') && (document.body.innerText.match(/Quá 26 giờ chưa có/g) || []).length === (role === 'chu' ? 1 : 0), 'phải đúng một dòng đầu trang với Chủ');
     ok(co === (role === 'chu'), `dòng sao lưu hỏng: ${co} với vai ${role}`); ok(tran(), 'tràn ngang'); return 'thấy=' + co;
   });
   if (role !== 'chu') {
