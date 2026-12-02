@@ -19,6 +19,7 @@ import { makePc } from '../test/pc_gia.js';
 import { makeHn } from '../test/hn_gia.js';
 import { makeCd } from '../test/cd_gia.js';
 import { makeP5 } from '../test/p5_gia.js';
+import { makeRct } from '../test/rct_gia.js';
 export const SUPABASE_URL = 'x'; export const SUPABASE_KEY = 'x';
 const T = DATA;
 for (const t of ['order_submissions', 'notifications', 'schedule_published', 'schedule_extra_rows', 'schedule_locks', 'week_order_windows', 'notification_events', 'audit_log', 'order_edit_log']) T[t] = T[t] || [];
@@ -112,6 +113,7 @@ const VA_WRITE = /_(save|set|add|del|delete|mark|seen|ack|create|update|upsert|s
 const CA0 = { ...makeCa(T, ME), ...makeViec(T, ME), ...makeTl(T, ME), ...makeDt(T, ME), ...makeHt(T, ME), ...makeKt(T, ME), ...makeFin(T, ME), ...makeFund(T, ME), ...makeStc(T, ME), ...makeNh(T, ME), ...makeDg(T, ME), ...makeCv(T, ME), ...makeFb(T, ME), ...makePc(T, ME), ...makeHn(T, ME) };
 // chặng 6.3b: app_ca_recon_debt_uncollect — dòng "Khách trả nợ cũ" của sổ tháng giả (stc) xử lý trước, còn lại như ca_gia
 Object.assign(CA0, makeP5(T, ME, CA0));   // tệp 242
+Object.assign(CA0, makeRct(T, ME, CA0));   // tệp 265–267: rút tiền cuối tháng, hạng mục
 const CA = CA0;
 { const base = CA.app_ca_recon_debt_collect; CA.app_ca_recon_debt_collect = function (a) { if (CA.__stcTraCollect?.(a)) return null; return base.call(this, a); }; }   // chặng 6.3c
 { const base = CA.app_ca_recon_debt_uncollect; CA.app_ca_recon_debt_uncollect = function (a) { if (CA.__stcTraUncollect?.(a)) return null; return base.call(this, a); }; }

@@ -807,7 +807,8 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
         : ca && !ca.recon_money_done ? 'Đủ tệp Fabi + số chuyển khoản ở trang đối soát ca (bước ② Tiền) mới sửa được' : ca ? 'Khoản tự động / đổi tiền / đã thành nợ — sửa ở phiếu ca' : 'Sửa ở trang cũ';
     const open1 = !caDone && !(ca && isFin(D, ca.id));
     const bk = (D?.bank_ca || {})[x.id];   // tệp 242: khoản sinh từ phiếu chi chuyển khoản của ca → chỉ sửa ở ca
-    const whyUi = bk ? html`Sinh từ phiếu chi chuyển khoản của ca — <a href="${caHref(bk.id)}">Mở ca ${bk.shift} ${dm(bk.date)} để sửa</a>` : x.src === 'kho' ? html`Ghi ở <a href="#/quan-ly/quy-kho">Quỹ kho</a>` : debtOfCa && open1 ? html`${x.pm === 'ck' ? 'Nợ CK' : 'Khách mượn'} — sửa ở ${who ? html`<button type="button" class="stc-lk" data-dsstep="0">bước 1</button>` : html`<a href="${caHref(ca.id, 'tien', 1)}">trang đối soát ca › bước 1</a>`} · Nợ của ca`
+    const whyUi = x.src === 'lech_thang' ? html`Lệch quỹ cuối tháng (tệp 265) — xem và xử lý ở <a href="#/quan-ly/chot-thang?thang=${D?.month || ''}&cn=${D?.branch?.id || ''}">Chốt tháng › ① Rút tiền cuối tháng</a>`
+      : bk ? html`Sinh từ phiếu chi chuyển khoản của ca — <a href="${caHref(bk.id)}">Mở ca ${bk.shift} ${dm(bk.date)} để sửa</a>` : x.src === 'kho' ? html`Ghi ở <a href="#/quan-ly/quy-kho">Quỹ kho</a>` : debtOfCa && open1 ? html`${x.pm === 'ck' ? 'Nợ CK' : 'Khách mượn'} — sửa ở ${who ? html`<button type="button" class="stc-lk" data-dsstep="0">bước 1</button>` : html`<a href="${caHref(ca.id, 'tien', 1)}">trang đối soát ca › bước 1</a>`} · Nợ của ca`
       : luong && open1 ? html`Lương tiền mặt — sửa ở <a href="${caHref(ca.id, 'viec')}">Đối soát ca › Ai làm ca</a>` : why;
     pills.push(html`<button type="button" class="btn sm secondary stc-act" disabled title="${why}">Sửa / Xoá</button><span class="st-meta">🔒 ${whyUi}</span>`);
   }

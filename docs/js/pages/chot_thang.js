@@ -7,6 +7,7 @@ import { rpc } from '../sb.js?v=2026.12.03.1';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.1';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.1';
 import { khoaNut } from '../hoi_trung.js?v=2026.12.03.1';
+import { goiLech, hangMuc, phanTramChu, phepTinh } from '../chot_thang_tinh.js?v=2026.12.03.1';
 
 export const perm = 'chot_thang';
 
@@ -15,6 +16,7 @@ const PAY = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
 const monthLabel = (m) => `Tháng ${Number(m.slice(5, 7))}/${m.slice(0, 4)}`;
 const shiftMonth = (m, k) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 + k, 1)); return d.toISOString().slice(0, 7); };
 const sum = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
+const MO = new Set();   // hạng mục đang mở (giữ lại khi trang vẽ lại sau mỗi lần lưu)
 
 // chặng 3 (anh Tiến chốt 22/11/2026): khung "Còn thiếu để chốt tháng" — đếm đúng các việc nút Chốt tháng chặn (máy chủ app_fin_missing,
 // cùng điều kiện với app_fin_close), chia ca chưa hoàn thành đối soát theo chỗ kẹt, bấm vào là tới chỗ làm.
@@ -42,7 +44,7 @@ function missBox(M, D, cn, month, cur) {
     lines.push(html`<li><b>${left} ca chưa hoàn thành đối soát</b>${grp.length ? html`<ul class="ct-sub">${grp.map(([k, t, w]) => html`<li><details><summary>${rc[k].length} ca ${t}</summary>${chips(rc[k], href[w], k === 'kt' || k === 'viec')}</details></li>`)}</ul>` : ''}</li>`);
   }
   const nMv = Math.max(Number(M?.unchecked || 0), Number(Tt.uncat || 0));
-  if (nMv) lines.push(html`<li><b>${nMv} khoản thu chi ở phiếu ca chưa chọn nhóm</b> — chọn nhóm (hoặc "Không tính") ở <button type="button" class="ct-go" data-go="ct-s4">mục 4 bên dưới</button> hoặc ở <a href="${stc({ tab: 'chi', loc: 'st:todo' })}">Sổ thu chi › Sổ chi</a>.</li>`);
+  if (nMv) lines.push(html`<li><b>${nMv} khoản thu chi ở phiếu ca chưa chọn nhóm</b> — chọn nhóm (hoặc "Không tính") ở <button type="button" class="ct-go" data-go="ct-s4">khung ③ Thu chi theo hạng mục</button> hoặc ở <a href="${stc({ tab: 'chi', loc: 'st:todo' })}">Sổ thu chi › Sổ chi</a>.</li>`);
   if (Number(M?.gap_pending)) lines.push(html`<li><b>${M.gap_pending} ca có chênh lệch tiền đang chờ xử lý</b> — xử lý ở trang đối soát của từng ca (<a href="#/ca?cn=${cn}">Chốt ca</a> › bấm ô ca › ② Phần tiền, bước Chênh lệch) hoặc <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng › Việc cần làm</a>.</li>`);
   const ext = Number(M?.ext_bad ?? D.ext_bad ?? 0);
   if (ext) lines.push(html`<li><b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.</li>`);
@@ -132,8 +134,9 @@ export async function render({ params }) {
     return { title: 'Chốt tháng', html: html`${STYLE}${head}${miss}${body}`, mount: () => mountSettings(B) };
   }
 
-  const [D, M] = await Promise.all([rpc('app_fin_month', { p_branch: cn, p_month: month }),
-    rpc('app_fin_missing', { p_branch: cn, p_month: month }).catch(() => null)]);
+  const [D, M, STC] = await Promise.all([rpc('app_fin_month', { p_branch: cn, p_month: month }),
+    rpc('app_fin_missing', { p_branch: cn, p_month: month }).catch(() => null),
+    rpc('app_stc_month', { p_branch: cn, p_month: month }).catch(() => null)]);   // khung ②: gom chính các dòng của Sổ thu chi
   const R = D.revenue; const Tt = D.totals; const locked = !!D.closed;
   const cats = (k) => D.categories.filter((c) => c.kind === k && c.active && !/kho tổng/i.test(c.name || ''));   // tệp 242: tiền hàng kho không ghi tay — trả kho ở Quỹ kho
   const RC = D.recon || {}; const gap = Number(RC.gap || 0);
@@ -191,75 +194,121 @@ export async function render({ params }) {
     ${K.shifts_ok < K.shifts ? html`<div class="st-meta">Còn ${K.shifts - K.shifts_ok} ca kế toán chưa nhập đủ số dư ngân hàng (tab Kế toán › Chuyển khoản thực nhận).</div>` : ''}</section>`;
 
   const catOpts = (kind, sel, withNone) => html`${withNone ? html`<option value="">— Chưa phân nhóm —</option>` : ''}${[...cats(kind), ...D.categories.filter((c) => sel && String(c.id) === String(sel) && !cats(kind).includes(c))].map((c) => html`<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}`;
-  const byChi = D.by_cat.filter((x) => x.kind === 'chi'); const byThu = D.by_cat.filter((x) => x.kind === 'thu');
-  const secCost = html`<section class="card stack ct-sec" id="ct-s4"><h2>4. Chi phí và thu khác</h2>
-    <div class="ct-cats">
-      <div><div class="pc-sub">CHI PHÍ THEO NHÓM</div>${byChi.length ? html`<div class="kv">${byChi.map((x) => html`<div>${x.name}</div><div>${vnd(x.amount)}</div>`)}<div><strong>Tổng chi</strong></div><div><strong>${vnd(Tt.chi)}</strong></div></div>` : html`<div class="st-meta">Chưa có khoản chi.</div>`}</div>
-      <div><div class="pc-sub">THU KHÁC THEO NHÓM</div>${byThu.length ? html`<div class="kv">${byThu.map((x) => html`<div>${x.name}</div><div>${vnd(x.amount)}</div>`)}<div><strong>Tổng thu khác</strong></div><div><strong>${vnd(Tt.thu)}</strong></div></div>` : html`<div class="st-meta">Chưa có khoản thu khác.</div>`}</div></div>
+  // ===== ① Rút tiền cuối tháng (tệp 265) =====
+  const RT = D.rut || null; const isChu = !!(RT && RT.can_close); const thangSo = `${month.slice(5)}/${month.slice(0, 4)}`;
+  const lechPill = (gp) => (gp === 0 ? html`<span class="pill ok">Khớp</span>` : html`<span class="pill ${gp > 0 ? 'off' : 'warn'}">${gp > 0 ? 'Thiếu' : 'Thừa'} ${fmt(Math.abs(gp))}</span>`);
+  const rutBlock = (p, ten) => { const x = RT[p]; const sl = x.slip; const nhan = !!sl && sl.status === 'da_nhan'; const gp = sl ? Number(x.gap) : null;
+    return html`<div class="ct-rb" id="ct-rut-${p}">
+      <div class="ct-rbh">${ten}</div>
+      <div class="ct-rbb">
+        <div class="ct-rl"><span>Theo sổ (phải rút)</span><b>${vnd(x.book)}</b></div>
+        ${p === 'ck' && RT.bank_real !== null && RT.bank_real !== undefined ? html`<div class="ct-rl st-meta"><span>Số dư ngân hàng thật ${dmy(RT.date).slice(0, 5)}</span><span>${vnd(RT.bank_real)}${Number(RT.bank_real) !== Number(x.book) ? ` · khác sổ ${fmt(Math.abs(Number(RT.bank_real) - Number(x.book)))}` : ' · khớp sổ'}</span></div>` : ''}
+        <div class="ct-rl"><label for="ct-ri-${p}">${p === 'tm' ? 'Thực tế quản lý đưa' : 'Thực tế chuyển về'}</label>
+          <input class="input money ct-ri" id="ct-ri-${p}" inputmode="numeric" value="${sl ? fmt(sl.amount) : ''}" placeholder="nhập số" autocomplete="off" ${locked || nhan || !RT.ready ? 'disabled' : ''}></div>
+        ${sl ? html`<div class="ct-rl ct-rg"><b>Lệch</b>${lechPill(gp)}</div>` : ''}
+        <div class="ct-rl"><span class="st-meta">${!RT.ready ? 'Hết tháng mới rút được.' : !sl ? 'Chưa nhập số thực tế (không có tiền để rút thì nhập 0).' : nhan ? `Chủ đã nhận ${dt(sl.received_at)} · đã khoá` : `${sl.by || ''} nhập · chờ Chủ nhận`}</span>
+          <span class="toolbar" style="gap:6px">${!locked && RT.ready && !nhan ? html`<button type="button" class="btn sm secondary ct-rsave" data-p="${p}">${sl ? 'Sửa số' : 'Lưu số'}</button>` : ''}
+            ${!locked && sl && !nhan && isChu ? html`<button type="button" class="btn sm ct-rok" data-p="${p}">Đã nhận tiền</button>` : ''}</span></div>
+      </div></div>`; };
+  const xuLy = RT ? RT.xu_ly || [] : [];
+  const secRut = RT ? html`<section class="card stack ct-sec" id="ct-s-rut"><div><h2>① Rút tiền cuối tháng</h2>
+      <div class="st-meta">Tính đến hết ngày ${dmy(RT.date)}. Rút xong quỹ quán về 0, tháng sau bắt đầu từ 0 (không tính 1.000.000 gối đầu để lại két).</div></div>
+    ${locked ? '' : R.recon < R.done ? html`<div class="alert warn">Còn ${R.done - R.recon} ca chưa đối soát xong — số theo sổ và phần lệch còn đổi khi đối soát tiếp.</div>` : html`<div class="alert ok">Mọi ca của tháng đã đối soát xong.</div>`}
+    ${(RT.dups || []).length && !locked ? html`<details class="ct-dup"><summary>${RT.dups.length} khoản nghi ghi trùng — cùng ngày, cùng số tiền: một bên là chi, một bên là nợ lấy từ quỹ</summary>
+      <div class="ct-list">${RT.dups.map((x) => html`<div class="ct-row"><div class="grow"><strong>${dmy(x.date).slice(0, 5)} · ${x.pm === 'chuyen_khoan' ? 'Chuyển khoản' : 'Tiền mặt'}</strong>
+        <div class="st-meta">Chi: ${x.chi || '(không ghi nội dung)'} · Nợ: ${x.no}</div></div><div class="ct-amt">${vnd(x.amount)}</div></div>`)}</div>
+      <div class="st-meta">Web chỉ báo, không tự sửa. Nếu đúng là ghi trùng thì xoá một bên ở <a href="#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}">Sổ thu chi › Sổ chi</a>.</div></details>` : ''}
+    <div class="ct-rbs">${rutBlock('tm', 'Tiền mặt')}${rutBlock('ck', 'Tài khoản')}</div>
+    ${xuLy.length ? html`<div class="ct-xl"><div class="pc-sub">ĐÃ XỬ LÝ LỆCH KHI CHỐT</div>${xuLy.map((g) => html`<div class="ct-row"><div class="grow"><strong>${g.method === 'tien_mat' ? 'Tiền mặt' : 'Tài khoản'}: ${Number(g.gap) === 0 ? 'khớp' : `${g.gap > 0 ? 'thiếu' : 'thừa'} ${fmt(Math.abs(g.gap))}`}</strong>
+      ${Number(g.gap) ? html`<div class="st-meta">${[g.gap < 0 ? 'ghi thu khác' : Number(g.quan_chiu) ? `quán chịu ${fmt(g.quan_chiu)}` : '', ...(g.people || []).map((x) => `${x.name} chịu ${fmt(x.amount)} (trừ lương)`)].filter(Boolean).join(' · ')}${g.reason ? ` · lý do: ${g.reason}` : ''}</div>` : ''}</div></div>`)}</div>` : ''}</section>` : '';
 
-    <div class="pc-sub">KHOẢN THU CHI GHI Ở PHIẾU CHỐT CA (${D.moves.length}) <span class="st-meta">— chọn nhóm (hoặc "Không tính" nếu không phải chi phí, vd: giải trình lệch tiền) là đã đối soát khoản đó. Xem đầy đủ ở <a href="#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}">Sổ thu chi › Sổ chi</a></span></div>
-    ${D.moves.length ? html`<div class="ct-list">${D.moves.map((m) => { const k = m.amount < 0 ? 'chi' : 'thu'; const v = m.excluded ? 'x' : m.category_id || '';
-      return html`<div class="ct-row ${!m.excluded && !m.category_id ? 'todo' : ''} ${m.excluded ? 'off' : ''}">
-        <div class="grow"><strong>${m.note || '(không ghi nội dung)'}</strong><div class="st-meta"><a href="#/ca/phieu?id=${m.report_id}">Ca ${m.shift} ${dmy(m.date)}</a> · ${PAY[m.kind]}</div></div>
-        <div class="ct-amt ${m.amount < 0 ? 'ct-neg' : ''}">${signed(m.amount)}</div>
-        <select class="input sm ct-mv" data-r="${m.report_id}" data-k="${m.mkey}" aria-label="Nhóm" ${locked || m.auto === 'muon' ? 'disabled' : ''}>${catOpts(k, v, true)}<option value="x" ${v === 'x' ? 'selected' : ''}>Không tính</option></select></div>`; })}</div>`
-      : html`<div class="st-meta">Không có khoản thu chi nào ở phiếu ca.</div>`}
+  // ===== ② Doanh thu − phiếu chi − nợ = phải rút về =====
+  const PT = RT && STC ? phepTinh(STC, RT) : null;
+  const ptRow = (r) => { const so = r.k === 'dt' ? vnd(r.total) : signed(r.total);
+    return r.people ? html`<details class="ct-pr"><summary><span>${r.name}</span><b>${so}</b></summary>${r.people.map((x) => html`<div class="ct-prs"><span>${x.name}</span><span>${signed(x.total)}</span></div>`)}</details>`
+      : html`<div class="ct-pr"><span>${r.name}</span><b>${so}</b></div>`; };
+  const secPhep = PT ? html`<section class="card stack ct-sec" id="ct-s-phep"><div><h2>② Doanh thu − phiếu chi − nợ</h2>
+      <div class="st-meta">Cộng từ chính các dòng của <a href="#/quan-ly/so-thu-chi?tab=tong&thang=${month}&cn=${cn}">Sổ thu chi</a>. Dấu − là tiền ra khỏi quỹ, dấu + là tiền vào.</div></div>
+    ${PT.khop ? '' : html`<div class="alert warn">Số ở khung này chưa khớp với "theo sổ" ở khung ① — tải lại trang; vẫn lệch thì báo kỹ thuật.</div>`}
+    <div class="ct-prl">${PT.rows.map(ptRow)}
+      <div class="ct-pr ct-prt"><span>= Phải rút về</span><b>${vnd(PT.phai.total)}</b></div>
+      <div class="ct-prs"><span>Tiền mặt ${vnd(PT.phai.tm)} · Tài khoản ${vnd(PT.phai.ck)}</span></div>
+      ${PT.giua.total ? html`<div class="ct-pr"><span>Đã rút giữa tháng</span><b>${vnd(PT.giua.total)}</b></div>` : ''}
+      <div class="ct-pr"><span>Rút cuối tháng (thực tế)</span><b>${PT.cuoi.tm === null && PT.cuoi.ck === null ? 'chưa nhập' : vnd(Number(PT.cuoi.tm) + Number(PT.cuoi.ck))}</b></div>
+      <div class="ct-prs"><span>Tiền mặt ${PT.cuoi.tm === null ? 'chưa nhập' : vnd(PT.cuoi.tm)} · Tài khoản ${PT.cuoi.ck === null ? 'chưa nhập' : vnd(PT.cuoi.ck)}</span></div>
+      <div class="ct-pr"><span><strong>Thực tế rút về</strong></span><b>${vnd(PT.thuc.total)}</b></div></div>
+    <div class="ct-lq ${!PT.du ? 'cho' : PT.lechTong === 0 && !PT.lech.tm ? 'ok' : 'bad'}" id="ct-lq"><div class="ct-pr"><span><strong>Lệch quỹ cuối tháng</strong></span>
+        <b>${!PT.du ? 'Chưa nhập đủ số rút' : !PT.lech.tm && !PT.lech.ck ? 'Khớp' : `${PT.lechTong > 0 ? 'Thiếu' : PT.lechTong < 0 ? 'Thừa' : 'Lệch'} ${fmt(Math.abs(PT.lechTong))}`}</b></div>
+      ${PT.du && (PT.lech.tm || PT.lech.ck) ? html`<div class="st-meta">${[['tm', 'Tiền mặt'], ['ck', 'Tài khoản']].filter(([k]) => PT.lech[k]).map(([k, l]) => `${l} ${PT.lech[k] > 0 ? 'thiếu' : 'thừa'} ${fmt(Math.abs(PT.lech[k]))}`).join(' · ')}.${locked ? '' : ' Phải chọn ai chịu khi bấm Chốt tháng.'}</div>` : ''}</div></section>` : '';
 
-    <div class="ct-subhead"><div class="pc-sub" style="margin:0">KHOẢN NHẬP THÊM (${D.entries.length}) <span class="st-meta">— mặt bằng, lương, điện nước… (trả tiền kho tổng ghi ở <a href="#/quan-ly/quy-kho">Quỹ kho</a>)</span></div>
-      ${locked ? '' : html`<button type="button" class="btn sm" id="ct-add">+ Thêm khoản chi / thu</button>`}</div>
-    ${D.entries.length ? html`<div class="ct-list">${D.entries.map((e) => html`<div class="ct-row">
-        <div class="grow"><strong>${e.note}</strong><div class="st-meta">${dmy(e.entry_date)} · ${e.kind === 'chi' ? 'Chi' : 'Thu'} · ${e.category || 'Chưa phân nhóm'} · ${PAY[e.pay_method]} · ${e.by || ''}</div></div>
-        <div class="ct-amt ${e.kind === 'chi' ? 'ct-neg' : ''}">${e.kind === 'chi' ? '−' : '+'}${vnd(e.amount)}</div>
-        ${(D.bank_ca || {})['e:' + e.id] ? html`<span class="st-meta ct-bk">🔒 <a href="#/ca/doi-soat?id=${D.bank_ca['e:' + e.id].id}&tab=tien">Mở ca ${D.bank_ca['e:' + e.id].shift} ${dmy(D.bank_ca['e:' + e.id].date).slice(0, 5)} để sửa</a></span>` : locked ? '' : html`<span class="toolbar" style="gap:6px"><button type="button" class="btn sm secondary ct-ed" data-id="${e.id}">Sửa</button><button type="button" class="btn sm secondary danger ct-del" data-id="${e.id}" aria-label="Xóa">×</button></span>`}</div>`)}</div>`
-      : html`<div class="st-meta">Chưa nhập khoản nào.</div>`}
-    <div class="pc-sub" style="margin-top:8px">HÀNG KHO TỔNG (${(D.kho || []).length} hóa đơn · ${vnd(Tt.chi_kho || 0)}) <span class="st-meta">— tổng bill phiếu xuất kho tổng trong tháng, thanh toán 1 lần cuối tháng (không lấy tiền của quán) · <a href="#/hang-hoa/kiem-soat?thang=${month}&cn=${cn}">Nhận hàng hoá ›</a></span></div>
-    ${(D.kho || []).length ? html`<div class="ct-list">${D.kho.map((x) => html`<div class="ct-row"><div class="grow"><strong>${x.doc_no}</strong><div class="st-meta">${dmy(x.date)} · ${x.state === 'dang_chuyen' ? 'đang chuyển' : 'đã nhận'}</div></div><div class="ct-amt ct-neg">−${vnd(x.total)}</div></div>`)}</div>` : ''}
-    <div class="pc-sub" style="margin-top:8px">CHI PHÍ / THU CHIA TỪ QUỸ NGOÀI (${(D.ext || []).length}) <span class="st-meta">— Chủ ghi ở Sổ thu chi › Quỹ ngoài, chia cho cơ sở; không lấy tiền của quán</span></div>
-    ${(D.ext || []).length ? html`<div class="ct-list">${D.ext.map((x) => html`<div class="ct-row">
-        <div class="grow"><strong>${x.note}</strong><div class="st-meta">${dmy(x.date)} · ${x.kind === 'chi' ? 'Chi' : 'Thu'} · ${x.category || ''} · phần của cơ sở / tổng ${vnd(x.total)}</div></div>
-        <div class="ct-amt ${x.kind === 'chi' ? 'ct-neg' : ''}">${x.kind === 'chi' ? '−' : '+'}${vnd(x.amount)}</div></div>`)}</div>`
-      : html`<div class="st-meta">Không có.</div>`}</section>`;
+  // ===== ③ Thu chi theo hạng mục (thay mục "4. Chi phí và thu khác") =====
+  const HM = hangMuc(D); const KO = D.kho_ok || null; const khoXong = !!(KO && KO.khop);
+  const rowMove = (m) => { const k = m.amount < 0 ? 'chi' : 'thu'; const v = m.excluded ? 'x' : m.category_id || '';
+    return html`<div class="ct-row ${!m.excluded && !m.category_id ? 'todo' : ''} ${m.excluded ? 'off' : ''}">
+      <div class="grow"><strong>${m.note || '(không ghi nội dung)'}</strong><div class="st-meta"><a href="#/ca/phieu?id=${m.report_id}">Ca ${m.shift} ${dmy(m.date)}</a> · ${PAY[m.kind]} · ghi ở phiếu ca · <a href="#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}">sửa số tiền ở Sổ thu chi</a></div></div>
+      <div class="ct-amt ${m.amount < 0 ? 'ct-neg' : ''}">${signed(m.amount)}</div>
+      <select class="input sm ct-mv" data-r="${m.report_id}" data-k="${m.mkey}" aria-label="Đổi mục" ${locked || m.auto === 'muon' ? 'disabled' : ''}>${catOpts(k, v, true)}<option value="x" ${v === 'x' ? 'selected' : ''}>Không tính</option></select></div>`; };
+  const rowEntry = (e) => html`<div class="ct-row">
+      <div class="grow"><strong>${e.note}</strong><div class="st-meta">${dmy(e.entry_date)} · ${PAY[e.pay_method]} · thêm tay, lấy từ quỹ quán · ${e.by || ''}</div></div>
+      <div class="ct-amt ${e.kind === 'chi' ? 'ct-neg' : ''}">${e.kind === 'chi' ? '−' : '+'}${vnd(e.amount)}</div>
+      ${(D.bank_ca || {})['e:' + e.id] ? html`<span class="st-meta ct-bk">🔒 <a href="#/ca/doi-soat?id=${D.bank_ca['e:' + e.id].id}&tab=tien">Mở ca ${D.bank_ca['e:' + e.id].shift} ${dmy(D.bank_ca['e:' + e.id].date).slice(0, 5)} để sửa</a></span>` : locked || e.no_fund ? '' : html`<span class="toolbar" style="gap:6px"><button type="button" class="btn sm secondary ct-ed" data-id="${e.id}">Sửa</button><button type="button" class="btn sm secondary danger ct-del" data-id="${e.id}" aria-label="Xóa">×</button></span>`}</div>`;
+  const rowExt = (x) => html`<div class="ct-row">
+      <div class="grow"><strong>${x.note}</strong><div class="st-meta">${dmy(x.date)} · anh trả ngoài, không lấy tiền quán${Number(x.total) !== Number(x.amount) ? ` · phần của cơ sở / tổng ${vnd(x.total)}` : ''}</div></div>
+      <div class="ct-amt ${x.kind === 'chi' ? 'ct-neg' : ''}">${x.kind === 'chi' ? '−' : '+'}${vnd(x.amount)}</div>
+      ${!locked && isChu && x.mode === 'mot' ? html`<button type="button" class="btn sm secondary danger ct-xdel" data-id="${x.entry_id}" aria-label="Xóa khoản trả ngoài">×</button>` : ''}</div>`;
+  const rowKho = (x) => html`<div class="ct-row"><div class="grow"><strong>${x.doc_no}</strong><div class="st-meta">${dmy(x.date)} · ${x.state === 'dang_chuyen' ? 'đang chuyển' : 'đã nhận'}</div></div><div class="ct-amt ct-neg">−${vnd(x.total)}</div></div>`;
+  const hmRow = (r, kind) => { const key = `${kind}:${r.id}`; const it = r.items; const rong = r.amount === 0 && !r.n;
+    const tag = r.kho ? (khoXong ? html`<span class="pill ok">Đã xác nhận</span>` : html`<span class="pill warn">Chưa chốt</span>`) : r.todo ? html`<span class="pill warn">Cần chọn nhóm</span>` : r.traNcc ? html`<span class="pill warn">Xem lại</span>` : '';
+    return html`<details class="ct-hm ${rong ? 'rong' : ''}" data-hm="${key}" ${MO.has(key) ? 'open' : ''}>
+      <summary><span class="ct-hmn">${r.name} ${tag}</span><b class="ct-hma">${rong ? html`<span class="st-meta">Chưa ghi</span>` : vnd(r.amount)}</b><span class="ct-hmp">${rong ? '—' : phanTramChu(r.pct)}</span>
+        <span class="ct-hmb"><i style="width:${Math.max(0, Math.min(100, (r.pct || 0) * 2)).toFixed(1)}%"></i></span></summary>
+      <div class="ct-hmd">
+        ${r.kho ? html`<div class="ct-row"><div class="grow st-meta">${it.kho.length} phiếu xuất kho tổng trong tháng, web tự cộng (không lấy tiền của quán) · <a href="#/hang-hoa/kiem-soat?thang=${month}&cn=${cn}">Nhận hàng hoá ›</a>${KO && !KO.khop ? html`<br><b>Số đã đổi sau lần xác nhận trước (${vnd(KO.total)}) — xác nhận lại.</b>` : KO ? html`<br>${KO.by || ''} xác nhận ${dt(KO.at)}` : ''}</div>
+          ${locked || !isChu || !RT || !RT.ready ? '' : khoXong ? html`<button type="button" class="btn sm secondary ct-khook" data-ok="0">Bỏ xác nhận</button>` : html`<button type="button" class="btn sm ct-khook" data-ok="1">Xác nhận đã đủ</button>`}</div>` : ''}
+        ${r.traNcc ? html`<div class="alert warn">Nếu đây là tiền quán trả hộ kho tổng thì không phải chi phí của quán: đổi khoản đó thành nợ kho tổng ở <a href="#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}">Sổ thu chi › Sổ chi</a>. Web không tự đổi.</div>` : ''}
+        <div class="ct-list">${(it.kho || []).map(rowKho)}${it.moves.map(rowMove)}${it.entries.map(rowEntry)}${it.ext.map(rowExt)}</div>
+        ${locked || r.kho || r.todo || r.traNcc ? '' : html`<button type="button" class="btn sm secondary ct-addc" data-cat="${r.cat}" data-kind="${kind}">+ Thêm khoản vào mục này</button>`}</div></details>`; };
+  const tongRow = (ten, v, cls = '') => html`<div class="ct-hmt ${cls}"><span class="ct-hmn">${ten}</span><b class="ct-hma">${vnd(v)}</b><span class="ct-hmp">${phanTramChu(HM.rev > 0 ? (v / HM.rev) * 100 : null)}</span></div>`;
+  const conThieu = [...(HM.thieu.length ? [`chưa ghi khoản nào: ${HM.thieu.join(', ')}`] : []), ...(khoXong ? [] : ['tiền nguyên liệu kho tổng chưa xác nhận'])];
+  const secCost = html`<section class="card stack ct-sec" id="ct-s4"><div class="ct-subhead" style="margin:0"><div><h2>③ Thu chi theo hạng mục</h2>
+      <div class="st-meta">% tính trên doanh thu. Bấm một dòng để xem, sửa, đổi mục từng khoản.</div></div>
+      ${locked ? '' : html`<button type="button" class="btn sm" id="ct-add">+ Thêm khoản</button>`}</div>
+    <div class="ct-hmt ct-hmr"><span class="ct-hmn">Doanh thu</span><b class="ct-hma">${vnd(HM.rev)}</b><span class="ct-hmp">100%</span></div>
+    <div class="pc-sub">CHI PHÍ</div>
+    <div class="ct-hml">${HM.chi.map((r) => hmRow(r, 'chi'))}</div>
+    ${tongRow('Tổng chi phí', HM.tongChi)}
+    <div class="pc-sub">THU KHÁC</div>
+    <div class="ct-hml">${HM.thu.length ? HM.thu.map((r) => hmRow(r, 'thu')) : html`<div class="st-meta">Chưa có khoản thu khác.</div>`}</div>
+    ${tongRow('Lãi tạm tính', HM.lai, HM.lai < 0 ? 'ct-neg' : 'ct-lai')}
+    ${conThieu.length && !locked ? html`<div class="alert warn" id="ct-hm-thieu">Còn thiếu: ${conThieu.join(' · ')}. Lãi tạm tính sẽ giảm khi thêm đủ.</div>` : ''}
+    ${HM.khong.length ? html`<details class="ct-hm" data-hm="khong" ${MO.has('khong') ? 'open' : ''}><summary><span class="ct-hmn">Khoản ở phiếu ca "Không tính" (${HM.khong.length})</span><b class="ct-hma"></b><span class="ct-hmp"></span></summary>
+      <div class="ct-hmd"><div class="st-meta">Không phải chi phí / thu khác (vd: khách mượn, đổi tiền, giải trình lệch). Chọn mục khác nếu xếp nhầm.</div><div class="ct-list">${HM.khong.map(rowMove)}</div></div></details>` : ''}</section>`;
 
   const S = D.shortfalls;
-  const secKa = html`<section class="card stack ct-sec"><h2>5. Khoản âm của nhân viên</h2>
+  const secKa = html`<section class="card stack ct-sec"><h2>4. Khoản âm của nhân viên</h2>
     ${S.count ? html`<div class="kv"><div><strong>Tổng khoản âm (${S.count})</strong></div><div><strong>${vnd(S.total)}</strong></div>${KA.map(([k, l]) => html`<div>${l}</div><div>${vnd(S[k])}</div>`)}</div>
       <a class="st-meta" href="#/quan-ly/so-thu-chi?tab=chi&loc=st:tl&thang=${month}">Mở phiếu trừ lương trong Sổ chi ›</a>` : html`<div class="st-meta">Không có khoản âm trong tháng.</div>`}
     ${Number(S.khach_no) ? html`<div class="st-meta">Riêng: khách không trả nợ, đã trừ lương <b>${vnd(S.khach_no)}</b> (không thuộc tiền thiếu của ca, không phải chi phí).</div>` : ''}</section>`;
 
-  const secEnd = html`<section class="card stack ct-sec" id="ct-s6"><h2>6. Kết quả và chốt tháng</h2>
+  const secEnd = html`<section class="card stack ct-sec" id="ct-s6"><h2>5. Kết quả và chốt tháng</h2>
     <div class="kv">
       <div>Doanh thu</div><div>${vnd(Tt.revenue)}</div>
       <div>+ Thu khác</div><div>${vnd(Tt.thu)}</div>
       <div>− Chi phí</div><div>${vnd(Tt.chi)} <span class="st-meta">(ở phiếu ca ${vnd(Tt.chi_ca)} · nhập thêm ${vnd(Tt.chi_tay)}${Tt.chi_ngoai ? ` · chia từ quỹ ngoài ${vnd(Tt.chi_ngoai)}` : ''}${Tt.chi_kho ? ` · hàng kho tổng ${vnd(Tt.chi_kho)}` : ''})</span></div>
       <div><strong>Lãi tạm tính</strong></div><div class="${Tt.profit < 0 ? 'ct-neg' : 'ct-pos'}"><strong>${signed(Tt.profit)}</strong></div></div>
     <div class="st-meta">"Tạm tính" vì chỉ gồm các khoản đã nhập. Khoản âm của nhân viên không trừ vào lãi (đã nằm trong tiền thiếu của ca).</div>
-    ${RC.active ? html`<div class="pc-sub" style="margin-top:6px">ĐỐI CHIẾU: LÃI TẠM TÍNH → TIỀN PHẢI RÚT VỀ</div>
-      <div class="kv ct-rc">
-        <div>Lãi tạm tính</div><div>${signed(RC.profit)}</div>
-        ${RC.debt_new ? html`<div>− Khách nợ phát sinh (chưa thu)</div><div>−${vnd(RC.debt_new)}</div>` : ''}
-        ${RC.debt_col ? html`<div>+ Thu được nợ</div><div>+${vnd(RC.debt_col)}</div>` : ''}
-        ${RC.ext_cost ? html`<div>+ Chi phí chia từ Quỹ ngoài (không lấy tiền quán)</div><div>${signed(RC.ext_cost)}</div>` : ''}
-        ${RC.kho_cost ? html`<div>+ Hàng kho tổng (thanh toán cuối tháng, không lấy tiền quán)</div><div>+${vnd(RC.kho_cost)}</div>` : ''}
-        ${RC.moves_excluded ? html`<div>+ Thu chi phiếu ca "Không tính"</div><div>${signed(RC.moves_excluded)}</div>` : ''}
-        ${RC.shortfalls ? html`<div>− Khoản âm nhân viên (tiền thiếu)</div><div>−${vnd(RC.shortfalls)}</div>` : ''}
-        ${RC.kho_quy ? html`<div>${RC.kho_quy < 0 ? '− Cho kho tổng mượn' : '+ Kho tổng trả tiền mượn'} (Quỹ kho)</div><div>${signed(RC.kho_quy)}</div>` : ''}
-        ${RC.bu ? html`<div>+ Nhân viên bù khoản âm vào quỹ</div><div>+${vnd(RC.bu)}</div>` : ''}
-        ${RC.opening ? html`<div>+ Số dư quỹ đầu tháng</div><div>+${vnd(RC.opening)}</div>` : ''}
-        <div><strong>= Tiền phải rút về</strong></div><div><strong>${vnd(RC.must)}</strong></div>
-        <div><strong>Tiền đã rút về</strong> <a class="st-meta" href="#/quan-ly/so-thu-chi?tab=tong&thang=${month}&cn=${cn}">Sổ thu chi ›</a></div><div><strong>${vnd(RC.withdrawn)}</strong> <span class="st-meta">(TM ${vnd(RC.withdrawn_tm)} · CK ${vnd(RC.withdrawn_ck)})</span></div>
-        <div><strong>Kết quả</strong></div><div>${gap === 0 ? html`<span class="pill ok">KHỚP</span>` : html`<span class="pill warn">LỆCH ${signed(gap)}</span>`}</div></div>
-      ${gap !== 0 ? html`<div class="st-meta">Lệch do: ${[RC.closing ? `còn trong quỹ chưa rút ${vnd(RC.closing)}` : '', RC.cash_diff ? `tiền mặt nộp quỹ chênh so với phiếu ca ${signed(RC.cash_diff)}` : '', RC.bank_diff ? `chuyển khoản về chênh so với phiếu ca ${signed(RC.bank_diff)}` : ''].filter(Boolean).join(' · ') || 'xem Sổ thu chi › Tổng'}. Khi chốt tháng phải ghi lý do lệch.</div>` : ''}` : ''}
     <div class="toolbar">
       ${locked ? (D.can_reopen ? html`<button type="button" class="btn secondary danger" id="ct-reopen">Mở lại tháng (Chủ)</button>` : '')
         : month >= cur ? html`<button type="button" class="btn" disabled title="Chỉ chốt được tháng đã kết thúc">Chốt tháng (sau khi hết tháng)</button>`
+        : RT && !isChu ? html`<span class="st-meta" id="ct-chi-chu">Chỉ Chủ chốt tháng. Quản lý nhập số rút, thêm / sửa khoản và đổi mục ở các khung trên.</span>`
         : html`<button type="button" class="btn" id="ct-close">CHỐT ${monthLabel(month).toUpperCase()}</button>`}</div>
     ${D.log.length ? html`<details><summary>Lịch sử chốt / mở lại (${D.log.length})</summary>${D.log.map((l) => html`<div class="rc-log">${dt(l.at)} · ${l.by} · <strong>${l.action === 'chot' ? 'Chốt tháng' : 'Mở lại tháng'}</strong>${l.reason ? ` · ${l.reason}` : ''}</div>`)}</details>` : ''}</section>`;
 
   return {
     title: `Chốt tháng ${D.branch_code}`,
-    html: html`${STYLE}${head}${status}${miss}${kpi}<div class="ct-grid">${secRev}${secCash}${secBank}${secKa}</div>${secTg}${secCost}${secEnd}`,
+    html: html`${STYLE}${head}${status}${miss}${kpi}<div class="ct-grid ct-top">${secRut}${secPhep}</div>${secCost}<div class="ct-grid">${secRev}${secCash}${secBank}${secKa}</div>${secTg}${secEnd}`,
     mount() {
-      mountSettings(B); mountBranch(D, cn, month, cats, catOpts); mountThieu(D, M, cn);
+      mountSettings(B); mountBranch(D, cn, month, cats, catOpts); mountRut(D, cn, month); mountThieu(D, M, cn);
       $$('.ct-go').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
     },
   };
@@ -273,10 +322,13 @@ function mountBranch(D, cn, month, cats, catOpts) {
     try { await rpc('app_fin_move_set', { p_report: Number(s.dataset.r), p_mkey: s.dataset.k, p_category: s.value && s.value !== 'x' ? Number(s.value) : null, p_excluded: s.value === 'x', p_ly_do: ld }); rerender(); }
     catch (e) { delete s.dataset.gui; s.disabled = false; showSaved(e.message, true); }
   }));
+  const RT = D.rut || null; const isChu = !!(RT && RT.can_close);
   const entryForm = (e = {}) => {
-    const kind = e.kind || 'chi';
+    const kind = e.kind || 'chi'; const chonNguon = isChu && !e.id;   // khoản thêm ở Chốt tháng: mặc định anh trả ngoài (anh Tiến chốt 03/12)
     const d = dialog(html`<form class="stack ct-dlg" style="gap:12px"><h2 style="margin:0">${e.id ? 'Sửa khoản' : 'Thêm khoản chi / thu'}</h2>
       <div class="pc-line" role="radiogroup" aria-label="Loại"><label class="radio-pill"><input type="radio" name="kind" value="chi" ${kind === 'chi' ? 'checked' : ''}> Chi phí</label><label class="radio-pill"><input type="radio" name="kind" value="thu" ${kind === 'thu' ? 'checked' : ''}> Thu khác</label></div>
+      ${chonNguon ? html`<div class="stack" style="gap:6px"><span class="pc-sub">TIỀN LẤY TỪ ĐÂU</span><div class="pc-line" role="radiogroup" aria-label="Tiền lấy từ đâu"><label class="radio-pill"><input type="radio" name="nguon" value="ngoai" checked> Anh trả ngoài</label><label class="radio-pill"><input type="radio" name="nguon" value="quy"> Lấy từ quỹ quán</label></div>
+        <div class="st-meta" id="ct-nguon-gt">Không trừ vào quỹ quán, không đổi số phải rút về; chỉ tính vào chi phí của quán.</div></div>` : ''}
       <label class="field"><span>Ngày</span><input class="input" type="date" name="date" value="${e.entry_date || (vnToday().startsWith(month) ? vnToday() : month + '-01')}" min="${month}-01" max="${D.to}"></label>
       <label class="field"><span>Nhóm</span><select class="input" name="cat">${catOpts(kind, e.category_id || '', true)}</select></label>
       <label class="field"><span>Nội dung</span><input class="input" name="note" value="${e.note || ''}" placeholder="vd: Tiền nhà tháng ${Number(month.slice(5))}" autocomplete="off"></label>
@@ -286,27 +338,60 @@ function mountBranch(D, cn, month, cats, catOpts) {
       <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
     bindMoneyInputs(d);
     const f = d.querySelector('form');
-    f.addEventListener('change', (ev) => { if (ev.target.name === 'kind') f.cat.innerHTML = str(catOpts(ev.target.value, '', true)); });
+    f.addEventListener('change', (ev) => { if (ev.target.name === 'kind') f.cat.innerHTML = str(catOpts(ev.target.value, '', true));
+      if (ev.target.name === 'nguon') d.querySelector('#ct-nguon-gt').textContent = ev.target.value === 'ngoai' ? 'Không trừ vào quỹ quán, không đổi số phải rút về; chỉ tính vào chi phí của quán.' : 'Trừ vào quỹ quán: số phải rút về giảm theo. Tháng đã rút tiền rồi thì sẽ sinh lệch quỹ.'; });
     d.querySelector('[data-x]').addEventListener('click', () => d.close());
     f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
       const p = { branch_id: cn, entry_date: f.date.value, kind: f.querySelector('input[name=kind]:checked').value, category_id: f.cat.value || null, note: f.note.value, amount: parseMoney(f.amt.value), pay_method: f.querySelector('input[name=pay]:checked').value };
-      try { await rpc('app_fin_entry_save', { p_id: e.id || null, p }); d.close(); flash('Đã lưu.'); rerender(); }
+      const ngoai = chonNguon && f.querySelector('input[name=nguon]:checked').value === 'ngoai';
+      try { if (ngoai) await rpc('app_ext_entry_save', { p_id: null, p: { entry_date: p.entry_date, kind: p.kind, category_id: p.category_id, note: p.note, amount: p.amount, pay_method: p.pay_method, alloc_mode: 'mot', alloc_branch: cn, manual: {} } });
+        else await rpc('app_fin_entry_save', { p_id: e.id || null, p });
+        d.close(); flash('Đã lưu.'); rerender(); }
       catch (err) { d.querySelector('#ct-err').innerHTML = str(html`<div class="alert error">${err.message}</div>`); }
     }); });
   };
   $('#ct-add')?.addEventListener('click', () => entryForm());
+  $$('.ct-addc').forEach((b) => b.addEventListener('click', () => entryForm({ kind: b.dataset.kind, category_id: Number(b.dataset.cat) || '' })));
+  $$('.ct-xdel').forEach((b) => b.addEventListener('click', async () => {
+    if (b.disabled) return; const ld = window.prompt('Xoá khoản anh trả ngoài này? Ghi lý do:', 'Ghi nhầm'); if (ld === null) return; if (!ld.trim()) { showSaved('Ghi lý do xoá.', true); return; }
+    b.disabled = true; try { await rpc('app_ext_entry_delete', { p_id: Number(b.dataset.id), p_reason: ld.trim() }); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); }
+  }));
   $$('.ct-ed').forEach((b) => b.addEventListener('click', () => entryForm(D.entries.find((x) => x.id === Number(b.dataset.id)))));
   $$('.ct-del').forEach((b) => b.addEventListener('click', async () => {
     if (b.disabled) return; const ld = window.prompt('Xóa khoản này? Ghi lý do:', 'Ghi nhầm'); if (ld === null) return; if (!ld.trim()) { showSaved('Ghi lý do xoá.', true); return; }   // tệp 254
     b.disabled = true; try { await rpc('app_fin_entry_delete', { p_id: Number(b.dataset.id), p_reason: ld.trim() }); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); }
   }));
-  $('#ct-close')?.addEventListener('click', async () => {
-    const g = D.recon?.active ? Number(D.recon.gap) : 0;
-    const note = prompt(`Chốt ${D.branch_code} tháng ${month.slice(5)}/${month.slice(0, 4)}?\nSau khi chốt, phiếu ca, đối soát, kiểm đếm cuối ngày, chi phí và sổ quỹ của tháng này bị khóa.\n${g ? `Tiền đã rút về LỆCH ${fmt(g)}đ so với tiền phải rút về — ghi lý do (bắt buộc):` : 'Ghi chú (không bắt buộc):'}`, '');
-    if (note === null) return;
-    if (g && !note.trim()) { showSaved('Phải ghi lý do lệch tiền rồi mới chốt tháng.', true); return; }
-    const bt = $('#ct-close'); if (bt.disabled) return; bt.disabled = true;
-    try { await rpc('app_fin_close', { p_branch: cn, p_month: month, p_note: note }); flash('Đã chốt tháng.'); rerender(); } catch (e) { bt.disabled = false; showSaved(e.message, true); }
+  $('#ct-close')?.addEventListener('click', () => {
+    if (!RT) return;
+    const thieuSo = ['tm', 'ck'].filter((k) => !RT[k].slip);
+    if (thieuSo.length) { showSaved(`Chưa nhập số rút thực tế ${thieuSo.map((k) => (k === 'tm' ? 'tiền mặt' : 'tài khoản')).join(' và ')} ở khung ① (không có tiền để rút thì nhập 0).`, true); $('#ct-s-rut')?.scrollIntoView({ block: 'start' }); return; }
+    const lech = { tm: Number(RT.tm.gap), ck: Number(RT.ck.gap) }; const QL = RT.managers || [];
+    const khoi = (k, ten) => { const gp = lech[k]; if (!gp) return '';
+      return html`<div class="ct-cl" data-p="${k}"><div class="ct-pr"><strong>${ten}: ${gp > 0 ? 'thiếu' : 'thừa'} ${vnd(Math.abs(gp))}</strong></div>
+        ${gp < 0 ? html`<div class="st-meta">Tiền thừa được ghi vào Thu khác của tháng.</div>` : html`<div class="pc-line" role="radiogroup" aria-label="Ai chịu"><label class="radio-pill"><input type="radio" name="cach-${k}" value="quan" checked> Quán chịu</label><label class="radio-pill"><input type="radio" name="cach-${k}" value="ql" ${QL.length ? '' : 'disabled'}> Quản lý chịu</label></div>
+          <div class="ct-clq stack" style="gap:6px" hidden>${QL.map((m) => html`<label class="ct-rl"><span>${m.name}${m.cua_quan ? '' : ' (quản lý tổng)'}</span><input class="input money ct-clp" data-e="${m.employee_id}" inputmode="numeric" placeholder="0" autocomplete="off"></label>`)}
+            <div class="st-meta">Trừ vào lương tháng ${month.slice(5)}/${month.slice(0, 4)} của người đó. Phần còn lại quán chịu: <b class="ct-clr">${vnd(gp)}</b></div></div>`}
+        <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="reason-${k}" autocomplete="off" placeholder="${gp > 0 ? 'vd: mất tiền lẻ, đếm thiếu' : 'vd: khách không lấy tiền thừa'}"></label></div>`; };
+    const d = dialog(html`<form class="stack ct-dlg" id="ct-chot" style="gap:12px"><h2 style="margin:0">Chốt ${D.branch_code} tháng ${month.slice(5)}/${month.slice(0, 4)}</h2>
+      <div class="st-meta">Sau khi chốt, phiếu ca, đối soát, chi phí và sổ quỹ của tháng này bị khoá. Tháng sau bắt đầu từ 0.</div>
+      ${lech.tm || lech.ck ? html`<div class="pc-sub">XỬ LÝ LỆCH QUỸ CUỐI THÁNG</div>${khoi('tm', 'Tiền mặt')}${khoi('ck', 'Tài khoản')}` : html`<div class="alert ok">Quỹ cuối tháng khớp, không có lệch.</div>`}
+      <label class="field"><span>Ghi chú (không bắt buộc)</span><input class="input" name="note" autocomplete="off"></label>
+      <div id="ct-err"></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm" type="submit">Chốt tháng</button></div></form>`);
+    bindMoneyInputs(d); const f = d.querySelector('form');
+    const tinhLai = (box) => { const k = box.dataset.p; const ps = [...box.querySelectorAll('.ct-clp')].reduce((s, i) => s + parseMoney(i.value), 0); const r = box.querySelector('.ct-clr'); if (r) r.textContent = vnd(Math.max(lech[k] - ps, 0)); };
+    f.addEventListener('change', (ev) => { if (/^cach-/.test(ev.target.name)) ev.target.closest('.ct-cl').querySelector('.ct-clq').hidden = ev.target.value !== 'ql'; });
+    f.addEventListener('input', (ev) => { if (ev.target.classList.contains('ct-clp')) tinhLai(ev.target.closest('.ct-cl')); });
+    d.querySelector('[data-x]').addEventListener('click', () => d.close());
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
+      const chon = {};
+      d.querySelectorAll('.ct-cl').forEach((box) => { const k = box.dataset.p; chon[k] = { cach: box.querySelector(`input[name=cach-${k}]:checked`)?.value || 'quan', reason: f[`reason-${k}`].value,
+        people: [...box.querySelectorAll('.ct-clp')].map((i) => ({ employee_id: Number(i.dataset.e), amount: parseMoney(i.value) })) }; });
+      const g = goiLech(lech, chon); const err = d.querySelector('#ct-err');
+      if (g.loi.length) { err.innerHTML = str(html`<div class="alert error">${g.loi.join(' ')}</div>`); return; }
+      try { await rpc('app_fin_close', { p_branch: cn, p_month: month, p_note: f.note.value, p_lech: g.lech }); d.close(); flash('Đã chốt tháng.'); rerender(); }
+      catch (e) { err.innerHTML = str(html`<div class="alert error">${e.message}</div>`); }
+    }); });
   });
   $('#ct-reopen')?.addEventListener('click', async () => {
     const why = prompt('Mở lại tháng đã chốt để sửa. Lý do (bắt buộc):', '');
@@ -317,6 +402,31 @@ function mountBranch(D, cn, month, cats, catOpts) {
 }
 
 // tệp 242: ca dự kiến thiếu phiếu — ghi "Quán nghỉ" hoặc lý do
+function mountRut(D, cn, month) {
+  const RT = D.rut || null;
+  $$('details[data-hm]').forEach((x) => x.addEventListener('toggle', () => { if (x.open) MO.add(x.dataset.hm); else MO.delete(x.dataset.hm); }));
+  if (!RT) return;
+  $$('.ct-rsave').forEach((b) => b.addEventListener('click', async () => {
+    const k = b.dataset.p; const sl = RT[k].slip; const raw = ($(`#ct-ri-${k}`).value || '').trim();
+    if (!raw) { showSaved('Nhập số thực tế (không có tiền để rút thì nhập 0).', true); return; }
+    if (b.disabled) return; b.disabled = true;
+    try { await rpc('app_fund_withdraw_save', { p_id: sl ? sl.id : null, p: { branch_id: cn, method: k === 'tm' ? 'tien_mat' : 'chuyen_khoan', kind: 'cuoi_thang', wdate: RT.date, amount: parseMoney(raw), note: sl ? sl.note || '' : '' } });
+      flash(RT.can_close ? 'Đã lưu số rút.' : 'Đã lưu số rút — đã báo Chủ xác nhận.'); rerender(); }
+    catch (e) { b.disabled = false; showSaved(e.message, true); }
+  }));
+  $$('.ct-rok').forEach((b) => b.addEventListener('click', async () => {
+    const k = b.dataset.p; const sl = RT[k].slip; if (!sl || b.disabled) return;
+    if (parseMoney($(`#ct-ri-${k}`).value) !== Number(sl.amount)) { showSaved('Số trong ô đã đổi mà chưa lưu — bấm Sửa số trước.', true); return; }
+    if (!window.confirm(`Xác nhận đã nhận ${fmt(sl.amount)}đ ${k === 'tm' ? 'tiền mặt' : 'chuyển về từ tài khoản'}?\nNhận rồi thì số này bị khoá.`)) return;
+    b.disabled = true; try { await rpc('app_fund_withdraw_confirm', { p_id: sl.id }); flash('Đã nhận tiền — đã khoá.'); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); }
+  }));
+  $$('.ct-khook').forEach((b) => b.addEventListener('click', async () => {
+    if (b.disabled) return; b.disabled = true;
+    try { await rpc('app_fin_kho_ok', { p_branch: cn, p_month: month, p_ok: b.dataset.ok === '1' }); flash(b.dataset.ok === '1' ? 'Đã xác nhận tiền nguyên liệu kho tổng.' : 'Đã bỏ xác nhận.'); rerender(); }
+    catch (e) { b.disabled = false; showSaved(e.message, true); }
+  }));
+}
+
 function mountThieu(D, M, cn) {
   const tp = M?.thieu_phieu || [];
   $('#ct-tp-all')?.addEventListener('click', () => { const cs = $$('.ct-tpc'); const on = !cs.every((c) => c.checked); cs.forEach((c) => { c.checked = on; }); });
@@ -422,6 +532,38 @@ const STYLE = html`<style>
   .ct-chip { display: inline-block; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; font-size: 13px; text-decoration: none; background: var(--card); max-width: 100%; overflow-wrap: anywhere; }
   .ct-chip small { color: var(--ink-2); }
   .ct-go { background: none; border: 0; padding: 0; color: var(--primary-dark); text-decoration: underline; cursor: pointer; font: inherit; }
+  .ct-hm > summary, .ct-dup > summary, details.ct-pr > summary { text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; }
+  .ct-rbs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ct-rb { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
+  .ct-rbh { background: var(--sage-bg); font-weight: 700; padding: 8px 12px; }
+  .ct-rbb { padding: 6px 12px 10px; display: flex; flex-direction: column; }
+  .ct-rl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; min-width: 0; }
+  .ct-rl b, .ct-pr b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ct-rl .ct-ri, .ct-rl .ct-clp { width: 150px; max-width: 100%; text-align: right; }
+  .ct-rg { border-top: 1px dashed var(--line); }
+  .ct-dup { border: 1px solid var(--warn-line); background: var(--warn-bg); border-radius: 10px; padding: 8px 12px; }
+  .ct-xl { border-top: 1px dashed var(--line); padding-top: 8px; }
+  .ct-prl { display: flex; flex-direction: column; }
+  .ct-pr { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); min-width: 0; }
+  details.ct-pr { display: block; } details.ct-pr > summary { display: flex; justify-content: space-between; gap: 10px; font-weight: 400; }
+  .ct-prs { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--ink-2); padding: 2px 0 4px 12px; flex-wrap: wrap; }
+  .ct-prt { background: var(--sage-bg); border-radius: 8px; padding: 8px; font-weight: 700; border-bottom: 0; margin-top: 4px; }
+  .ct-lq { border-radius: 10px; padding: 4px 12px 8px; border: 1px solid var(--line); }
+  .ct-lq .ct-pr { border-bottom: 0; }
+  .ct-lq.ok { background: var(--ok-bg, #ecfdf5); border-color: var(--ok-line); } .ct-lq.bad { background: var(--warn-bg); border-color: var(--warn-line); }
+  .ct-hml { display: flex; flex-direction: column; }
+  .ct-hm { border-bottom: 1px dashed var(--line); min-width: 0; }
+  .ct-hm > summary, .ct-hmt { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; column-gap: 10px; row-gap: 4px; align-items: center; padding: 9px 0; font-weight: 400; }
+  .ct-hm > summary { list-style: none; } .ct-hm > summary::-webkit-details-marker { display: none; }
+  .ct-hmn { min-width: 0; overflow-wrap: anywhere; } .ct-hm > summary .ct-hmn::before { content: '▸ '; color: var(--ink-2); } .ct-hm[open] > summary .ct-hmn::before { content: '▾ '; }
+  .ct-hma { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .ct-hmp { text-align: right; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .ct-hmb { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--line-soft, #eee); overflow: hidden; } .ct-hmb i { display: block; height: 100%; background: var(--primary); }
+  .ct-hm.rong > summary .ct-hmn { color: var(--ink-2); } .ct-hm.rong .ct-hmb { display: none; }
+  .ct-hmd { padding: 4px 0 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .ct-hmt { font-weight: 700; border-top: 2px solid var(--line-strong); } .ct-hmt.ct-hmr { border-top: 0; background: var(--sage-bg); border-radius: 8px; padding: 9px 8px; }
+  .ct-hmt.ct-lai b { color: var(--ok-ink); }
+  .ct-cl { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; } .ct-cl .ct-pr { border-bottom: 0; padding: 0; }
+  [hidden].ct-clq { display: none !important; }
   @media (max-width: 900px) { .ct-grid, .ct-cats { grid-template-columns: minmax(0, 1fr); } .ct-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) { .ct-k b { font-size: 17px; } .ct-row select { width: 100%; } }
 </style>`;
