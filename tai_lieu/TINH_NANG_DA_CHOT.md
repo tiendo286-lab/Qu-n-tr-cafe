@@ -453,6 +453,17 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 | 12 | Lấy số liệu tự động từ iPOS | iPOS **không có cổng kết nối công khai**; chỉ mở cho đối tác. Anh Tiến hỏi iPOS về API / xuất Excel báo cáo ca rồi tính tiếp. |
 
 
+## 5d2. Chốt tháng: rút tiền cuối tháng + thu chi theo hạng mục — anh Tiến CHỐT 03/12/2026 ("Chốt toàn bộ hãy làm cho t"), máy chủ tệp `267` · `268` · `269`, thiết kế `tai_lieu/superpowers/specs/2026-12-03-rut-tien-cuoi-thang-design.md`
+- **① Rút tiền cuối tháng** (mỗi quán, tiền mặt và tài khoản riêng): số theo sổ tính đến hết ngày cuối tháng; quản lý nhập số thực tế (không có tiền thì nhập 0); Chủ bấm Đã nhận tiền thì khoá. Rút xong quỹ quán về 0, tháng sau bắt đầu từ 0. Hết tháng mới rút được; mỗi quán / tháng / loại tiền một phiếu, ngày phiếu là ngày cuối tháng.
+- **Lệch quỹ cuối tháng** = theo sổ − thực tế. Có phiếu là sổ quỹ và Sổ thu chi có ngay một dòng lệch (cột Luân chuyển, `src = 'lech_thang'`, chỉ xem). Khi bấm Chốt tháng phải xử lý từng loại tiền: **thừa** → ghi Thu khác (bắt lý do); **thiếu** → Quán chịu (chi phí nhóm "Lệch quỹ cuối tháng", bắt lý do) hoặc Quản lý chịu (Chủ chọn người + số tiền, phần còn lại quán chịu; trừ vào **lương của tháng vừa chốt** → phải chốt tháng trước khi lương tháng đó khoá).
+- **② Doanh thu − phiếu chi − nợ = phải rút về:** cộng từ chính các dòng của Sổ thu chi (nợ từ 500.000đ hiện tên từng người, nhỏ hơn gộp "Nợ lẻ khác"); thay khối "Đối chiếu: lãi tạm tính → tiền phải rút về" cũ (công thức cũ sai).
+- **③ Thu chi theo hạng mục:** mỗi nhóm một dòng có số tiền và % trên doanh thu; bấm mở ra để sửa / thêm / đổi mục / xoá từng khoản. Khoản thêm ở Chốt tháng mặc định là **anh trả ngoài** (Quỹ ngoài tính trọn cho quán đó, không lấy quỹ quán, không đổi số phải rút; chỉ Chủ). Khoản ghi ở phiếu ca chỉ đổi mục ở đây, sửa số tiền ở Sổ thu chi.
+- **Nguyên liệu kho tổng:** web tự cộng phiếu xuất kho tổng của tháng; Chủ bấm "Xác nhận đã đủ" mới chốt được, số đổi sau đó thì phải xác nhận lại. Khoản quán trả nhà cung cấp đang xếp mục Nguyên liệu kho tổng là **trả hộ kho tổng**, hiện thành dòng riêng kèm cảnh báo; web không tự đổi.
+- **Chỉ Chủ bấm Chốt tháng** (đổi quyền: trước đây Quản lý tổng và quản lý được giao quán cũng bấm được). Quản lý / Quản lý tổng vẫn nhập số rút, thêm / sửa khoản quỹ quán, đổi mục.
+- **Tháng đã chốt khoá thêm** (tệp 268): luân chuyển, nợ ghi tay và thu nợ ngoài ca, cho vay / trả vay, Quỹ kho, nhân viên bù khoản âm, số dư ngân hàng, phiếu chi chuyển khoản, tồn đầu, phiếu xuất kho tổng, khoản Quỹ ngoài của riêng quán đó. Muốn sửa thì Chủ mở lại tháng.
+- Khoản nghi ghi trùng (cùng ngày, cùng số tiền: một bên là chi, một bên là nợ lấy từ quỹ) chỉ cảnh báo, không tự sửa. Không thêm ô "Trả hộ kho tổng" trên phiếu ca.
+- **Chưa làm:** màn kế toán nhắc ghi "chuyển đi" khi có phiếu rút tài khoản cuối tháng (tiền thật chuyển sau ngày cuối tháng).
+
 ## 5d. Chốt tháng — chốt và ĐÃ LÀM 07/11/2026 (tệp supabase/24_chot_thang.sql, trang #/quan-ly/chot-thang)
 
 | Điểm | Anh Tiến chốt |

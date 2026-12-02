@@ -1,4 +1,4 @@
-// GIẢ LẬP tệp 265–267 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục). Dữ liệu mẫu do bài thử gán vào window.__RCT.
+// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục). Dữ liệu mẫu do bài thử gán vào window.__RCT.
 import { phepTinh } from '../js/chot_thang_tinh.js';
 export function makeRct(T, me, CA) {
   const R = window.__RCT = { slips: { tm: null, ck: null }, kho: [], kho_ok: null, ext: [], dups: [], bank_real: null, xu_ly: {}, log: [],
@@ -9,6 +9,8 @@ export function makeRct(T, me, CA) {
   const het = (m) => m < today().slice(0, 7);
   const khoa = (b, m) => (T.fin_month_closes || []).some((c) => c.branch_id === b && c.month === m);
   const khoTong = () => R.kho.reduce((s, x) => s + x.total, 0);
+  const extOf = (b, m) => [...R.ext, ...(T.ext_entries || []).filter((e) => e.alloc_mode === 'mot' && Number(e.alloc_branch) === Number(b) && String(e.entry_date).startsWith(m))
+    .map((e) => ({ entry_id: e.id, date: e.entry_date, kind: e.kind, category_id: e.category_id ? Number(e.category_id) : null, note: e.note, total: e.amount, amount: e.amount, mode: 'mot' }))];
   const stc = (b, m) => { try { return CA.app_stc_month({ p_branch: b, p_month: m }); } catch (e) { return null; } };
   const soSach = (b, m) => { const s = stc(b, m); if (!s) return { tm: 0, ck: 0 }; const p = phepTinh(s, null); return { tm: p.phai.tm - p.giua.tm, ck: p.phai.ck - p.giua.ck }; };
   const rut = (b, m) => { const bk = soSach(b, m); const mot = (k) => { const sl = R.slips[k]; return { book: bk[k], actual: sl ? sl.amount : null, gap: sl ? bk[k] - sl.amount : null, slip: sl }; };
@@ -20,10 +22,10 @@ export function makeRct(T, me, CA) {
       const cats = r.categories.some((c) => /kho tổng/i.test(c.name)) ? r.categories : [...r.categories, { id: 99, kind: 'chi', name: 'Nguyên liệu kho tổng', sort_order: 0, active: 1, type_id: 2 }];
       const kid = cats.find((c) => /kho tổng/i.test(c.name)).id; const by = r.by_cat.map((x) => ({ ...x }));
       const cong = (kind, cid, v) => { if (!v) return; const x = by.find((y) => y.kind === kind && (y.category_id ?? null) === (cid ?? null)); if (x) x.amount += v; else by.push({ kind, category_id: cid ?? null, name: cats.find((c) => c.id === cid)?.name || 'Chưa phân nhóm', amount: v }); };
-      cong('chi', kid, khoTong()); R.ext.forEach((e) => cong(e.kind, e.category_id, e.amount));
-      const ec = R.ext.filter((e) => e.kind === 'chi').reduce((s, e) => s + e.amount, 0) + khoTong(); const et = R.ext.filter((e) => e.kind === 'thu').reduce((s, e) => s + e.amount, 0);
+      const EX = extOf(a.p_branch, a.p_month); cong('chi', kid, khoTong()); EX.forEach((e) => cong(e.kind, e.category_id, e.amount));
+      const ec = EX.filter((e) => e.kind === 'chi').reduce((s, e) => s + e.amount, 0) + khoTong(); const et = EX.filter((e) => e.kind === 'thu').reduce((s, e) => s + e.amount, 0);
       return { ...r, categories: cats, by_cat: by, totals: { ...r.totals, chi_kho: khoTong(), chi: r.totals.chi + ec, thu: r.totals.thu + et, profit: r.totals.profit - ec + et },
-        rut: rut(a.p_branch, a.p_month), kho: R.kho, ext: R.ext, kho_ok: R.kho_ok ? { ...R.kho_ok, khop: R.kho_ok.total === khoTong() } : null }; }),
+        rut: rut(a.p_branch, a.p_month), kho: R.kho, ext: EX, kho_ok: R.kho_ok ? { ...R.kho_ok, khop: R.kho_ok.total === khoTong() } : null }; }),
     app_fund_withdraw_save: ((cu) => (a) => {
       if (a.p.kind !== 'cuoi_thang') return cu.call(CA, a);
       R.log.push(['app_fund_withdraw_save', a.p.method, a.p.amount, a.p_id]); const k = a.p.method === 'tien_mat' ? 'tm' : 'ck'; const m = a.p.wdate.slice(0, 7);

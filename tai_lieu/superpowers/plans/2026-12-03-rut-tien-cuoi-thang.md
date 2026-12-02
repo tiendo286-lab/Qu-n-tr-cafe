@@ -32,7 +32,7 @@
 
 ### Task 1 (chặng A): Sổ quỹ có dòng Lệch quỹ cuối tháng
 
-**Files:** Create `supabase/265_rut_cuoi_thang.sql`, `kiem_tra/rut_cuoi_thang_265_cuc_bo.sql`.
+**Files:** Create `supabase/267_rut_cuoi_thang.sql`, `kiem_tra/rut_cuoi_thang_267_cuc_bo.sql`.
 
 **Interfaces — Produces:**
 - `app__fund_rows_goc(p_branch bigint, p_from text, p_to text)` — thân hàm `app__fund_rows` hiện tại, cùng cột trả về.
@@ -42,12 +42,12 @@
 - `app_fund_withdraw_save`: `kind = 'cuoi_thang'` ⇒ `wdate` phải là ngày cuối tháng, tháng đã hết, mỗi (quán, tháng, loại tiền) một phiếu.
 
 - [ ] Bài thử cục bộ: (a) thiếu, (b) thừa, (c) khớp, (d) ghi bổ sung sau khi rút, (e) hai tháng liên tiếp, (f) chỉ một loại tiền, (g) Sổ thu chi và sổ quỹ cùng tồn; chạy thấy hỏng.
-- [ ] Viết tệp 265 phần này; chạy 2 lần; bài thử đạt.
+- [ ] Viết tệp 267 phần này; chạy 2 lần; bài thử đạt.
 - [ ] Commit.
 
 ### Task 2 (chặng A): Chốt tháng đọc và xử lý lệch
 
-**Files:** tiếp `supabase/265_…sql`, bài thử trên.
+**Files:** tiếp `supabase/267_…sql`, bài thử trên.
 
 **Interfaces — Produces:**
 - Bảng `fin_month_gaps(branch_id, month, method, book, actual, gap, quan_chiu, reason, by_account, at)`, `fin_month_gap_people(id, branch_id, month, method, employee_id, amount, shortfall_id)`.
@@ -61,7 +61,7 @@
 
 ### Task 3 (chặng B): Khoá ghi lùi vào tháng đã chốt
 
-**Files:** Create `supabase/266_khoa_thang_da_chot.sql`, `kiem_tra/khoa_thang_266_cuc_bo.sql`.
+**Files:** Create `supabase/268_khoa_thang_da_chot.sql`, `kiem_tra/khoa_thang_268_cuc_bo.sql`.
 
 - `app__fin_guard_ngay()` (trigger, `TG_ARGV[0]` = cột ngày): `fund_transfers.tdate`, `kho_quy.ngay`, `branch_loans.loan_date`, `branch_loan_payments.pay_date`, `delivery_invoices.work_date`; riêng `shift_debts` (nợ quản lý ghi tay / thu nợ ngoài ca) và `shift_shortfalls` (bù khoản âm) chỉ chặn khi đổi số làm đổi quỹ của tháng đã chốt; `fund_openings` chặn khi quán đã có tháng chốt.
 - [ ] Bài thử từng bảng: tháng chốt → chặn, tháng chưa chốt → được, thu nợ hôm nay của khoản nợ tháng đã chốt → được.
@@ -69,7 +69,7 @@
 
 ### Task 4 (chặng C): Hạng mục, trả ngoài, kho tổng
 
-**Files:** Create `supabase/267_chot_thang_hang_muc.sql`, bài thử cục bộ.
+**Files:** Create `supabase/269_chot_thang_hang_muc.sql`, bài thử cục bộ.
 
 - `app_fin_month.by_cat`: nhóm "Nguyên liệu (kho tổng)" tách `kho_giao` (phiếu xuất) và `tra_ncc` (khoản quán trả); thêm `kho_ok: {total, by, at}|null`.
 - `app_fin_kho_ok(p_branch, p_month, p_ok boolean)`; chưa xác nhận hoặc tổng đổi → `app_fin_close` chặn.
@@ -86,5 +86,5 @@
 
 ### Task 6 (chặng E): Chạy thử trên máy chủ thật, báo anh
 
-- [ ] Chạy 265 → 267 trong khối tự hoàn tác; in tồn quỹ tiền mặt / tài khoản cuối 30/11 và đầu 01/12 của 4 quán trước – sau, lãi tạm tính trước – sau.
+- [ ] Chạy 267 → 269 trong khối tự hoàn tác; in tồn quỹ tiền mặt / tài khoản cuối 30/11 và đầu 01/12 của 4 quán trước – sau, lãi tạm tính trước – sau.
 - [ ] Báo anh Tiến; anh đồng ý mới chạy thật, đẩy web, ghi `app_releases`, `BAN_GIAO.md`, `TINH_NANG_DA_CHOT.md`.

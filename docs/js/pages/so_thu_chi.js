@@ -1,18 +1,18 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { render as rerender } from '../app.js?v=2026.12.03.1';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.03.1';
-import { rpc, sb } from '../sb.js?v=2026.12.03.1';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.03.1';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.03.1';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.03.1';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.03.1';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.03.1';
-import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.1';
-import { watchGio } from '../gio_chot.js?v=2026.12.03.1';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.03.1';
-import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.03.1';
+import { render as rerender } from '../app.js?v=2026.12.03.2';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.03.2';
+import { rpc, sb } from '../sb.js?v=2026.12.03.2';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.03.2';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.03.2';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.03.2';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.03.2';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.03.2';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.2';
+import { watchGio } from '../gio_chot.js?v=2026.12.03.2';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.03.2';
+import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.03.2';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -807,7 +807,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
         : ca && !ca.recon_money_done ? 'Đủ tệp Fabi + số chuyển khoản ở trang đối soát ca (bước ② Tiền) mới sửa được' : ca ? 'Khoản tự động / đổi tiền / đã thành nợ — sửa ở phiếu ca' : 'Sửa ở trang cũ';
     const open1 = !caDone && !(ca && isFin(D, ca.id));
     const bk = (D?.bank_ca || {})[x.id];   // tệp 242: khoản sinh từ phiếu chi chuyển khoản của ca → chỉ sửa ở ca
-    const whyUi = x.src === 'lech_thang' ? html`Lệch quỹ cuối tháng (tệp 265) — xem và xử lý ở <a href="#/quan-ly/chot-thang?thang=${D?.month || ''}&cn=${D?.branch?.id || ''}">Chốt tháng › ① Rút tiền cuối tháng</a>`
+    const whyUi = x.src === 'lech_thang' ? html`Lệch quỹ cuối tháng (tệp 267) — xem và xử lý ở <a href="#/quan-ly/chot-thang?thang=${D?.month || ''}&cn=${D?.branch?.id || ''}">Chốt tháng › ① Rút tiền cuối tháng</a>`
       : bk ? html`Sinh từ phiếu chi chuyển khoản của ca — <a href="${caHref(bk.id)}">Mở ca ${bk.shift} ${dm(bk.date)} để sửa</a>` : x.src === 'kho' ? html`Ghi ở <a href="#/quan-ly/quy-kho">Quỹ kho</a>` : debtOfCa && open1 ? html`${x.pm === 'ck' ? 'Nợ CK' : 'Khách mượn'} — sửa ở ${who ? html`<button type="button" class="stc-lk" data-dsstep="0">bước 1</button>` : html`<a href="${caHref(ca.id, 'tien', 1)}">trang đối soát ca › bước 1</a>`} · Nợ của ca`
       : luong && open1 ? html`Lương tiền mặt — sửa ở <a href="${caHref(ca.id, 'viec')}">Đối soát ca › Ai làm ca</a>` : why;
     pills.push(html`<button type="button" class="btn sm secondary stc-act" disabled title="${why}">Sửa / Xoá</button><span class="st-meta">🔒 ${whyUi}</span>`);

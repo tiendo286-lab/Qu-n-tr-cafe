@@ -1,13 +1,13 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.03.1';
-import { render as rerender } from '../app.js?v=2026.12.03.1';
-import { vnToday } from '../data.js?v=2026.12.03.1';
-import { rpc } from '../sb.js?v=2026.12.03.1';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.1';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.1';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.03.1';
-import { goiLech, hangMuc, phanTramChu, phepTinh } from '../chot_thang_tinh.js?v=2026.12.03.1';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.03.2';
+import { render as rerender } from '../app.js?v=2026.12.03.2';
+import { vnToday } from '../data.js?v=2026.12.03.2';
+import { rpc } from '../sb.js?v=2026.12.03.2';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.2';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.2';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.03.2';
+import { goiLech, hangMuc, phanTramChu, phepTinh } from '../chot_thang_tinh.js?v=2026.12.03.2';
 
 export const perm = 'chot_thang';
 
@@ -194,7 +194,7 @@ export async function render({ params }) {
     ${K.shifts_ok < K.shifts ? html`<div class="st-meta">Còn ${K.shifts - K.shifts_ok} ca kế toán chưa nhập đủ số dư ngân hàng (tab Kế toán › Chuyển khoản thực nhận).</div>` : ''}</section>`;
 
   const catOpts = (kind, sel, withNone) => html`${withNone ? html`<option value="">— Chưa phân nhóm —</option>` : ''}${[...cats(kind), ...D.categories.filter((c) => sel && String(c.id) === String(sel) && !cats(kind).includes(c))].map((c) => html`<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}`;
-  // ===== ① Rút tiền cuối tháng (tệp 265) =====
+  // ===== ① Rút tiền cuối tháng (tệp 267) =====
   const RT = D.rut || null; const isChu = !!(RT && RT.can_close); const thangSo = `${month.slice(5)}/${month.slice(0, 4)}`;
   const lechPill = (gp) => (gp === 0 ? html`<span class="pill ok">Khớp</span>` : html`<span class="pill ${gp > 0 ? 'off' : 'warn'}">${gp > 0 ? 'Thiếu' : 'Thừa'} ${fmt(Math.abs(gp))}</span>`);
   const rutBlock = (p, ten) => { const x = RT[p]; const sl = x.slip; const nhan = !!sl && sl.status === 'da_nhan'; const gp = sl ? Number(x.gap) : null;

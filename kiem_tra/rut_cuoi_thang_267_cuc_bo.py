@@ -1,5 +1,5 @@
-# Bài thử cục bộ tệp 265 + 266 + 267 (rút tiền cuối tháng trong Chốt tháng; tháng đã chốt không ghi lùi được). CSDL THỬ có seed.sql, đã chạy tới 265. KHÔNG chạy trên máy chủ thật.
-# Dùng: <pgv>/bin/python kiem_tra/rut_cuoi_thang_265_cuc_bo.py <thư mục socket> <CSDL thử>. Mỗi ý tự hoàn tác. Dùng chung bộ dựng ca của lech_da_xu_ly_238_cuc_bo.py.
+# Bài thử cục bộ tệp 267 + 268 + 269 (rút tiền cuối tháng trong Chốt tháng; tháng đã chốt không ghi lùi được). CSDL THỬ có seed.sql, đã chạy tới 265. KHÔNG chạy trên máy chủ thật.
+# Dùng: <pgv>/bin/python kiem_tra/rut_cuoi_thang_267_cuc_bo.py <thư mục socket> <CSDL thử>. Mỗi ý tự hoàn tác. Dùng chung bộ dựng ca của lech_da_xu_ly_238_cuc_bo.py.
 import os
 _src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lech_da_xu_ly_238_cuc_bo.py'), encoding='utf-8').read()
 exec(_src[:_src.index('def huy(s, a')])
@@ -16,7 +16,7 @@ def nhan(s, m=M11):
 def san(s, rid, m=M11):   # dọn mọi chốt chặn khác của Chốt tháng
     s.q("update shift_reports set recon_status='hoan_thanh' where id=%s", rid); s.q("update fin_move_cats set checked=1 where report_id=%s", rid); s.q("delete from shift_shortfalls")
     t = s.one("select app__fin_chan(1,%s)", m)['thieu_phieu']; r = s.call('chu', 'app_fin_thieu_ghi', 1, t, 'nghi', None); assert r[0], r
-    r = s.call('chu', 'app_fin_kho_ok', 1, m, True); assert r[0], r   # tệp 267
+    r = s.call('chu', 'app_fin_kho_ok', 1, m, True); assert r[0], r   # tệp 269
 close = lambda s, lech=None, who='chu', m=M11: s.call(who, 'app_fin_close', 1, m, None, lech)
 bao = lambda r, t: not r[0] and t in str(r[1])
 L = lambda pm, qc=0, rs='đếm lại vẫn thiếu', people=(): dict(method=pm, quan_chiu=qc, reason=rs, people=[dict(employee_id=e, amount=a) for e, a in people])
@@ -97,7 +97,7 @@ r2 = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người kh
 w = sorted((x['who'], x['amount']) for x in stc(s)['items'] if x['col'] == 'no'); dat('5 dòng nợ trong Sổ thu chi có tên người nợ', w == [('Kho thử', 70000), ('Người khác', 33000)], w)
 j = rutj(s); dat('5 báo đúng một cặp nghi trùng', len(j['dups']) == 1 and (j['dups'][0]['amount'], j['dups'][0]['no'], j['dups'][0]['chi']) == (70000, 'Kho thử', 'tt đơn hàng'), j['dups'])
 s.rb()
-# ================= 6. Tệp 266: tháng đã chốt không ghi lùi được
+# ================= 6. Tệp 268: tháng đã chốt không ghi lùi được
 s = moi(); rid = ca(s); s.q("insert into debt_people(branch_id,name,grp) values(1,'Người khác','khac')")
 r = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người khác', grp='khac', kind='muon', amount=40000, date='2026-11-21', fund_out=True)); assert r[0], r; no = r[1]
 san(s, rid); r = rut(s, 'tien_mat', 260000); assert r[0], r; r = rut(s, 'chuyen_khoan', 200000); assert r[0], r; nhan(s)
@@ -120,7 +120,7 @@ r = tho("update bank_account_balances set note = 'ghi chú' where report_id=%s",
 r = s.call('chu', 'app_fin_reopen', 1, M11, 'cần ghi bổ sung'); assert r[0], r
 r = lc('2026-11-15'); dat('6 mở lại tháng rồi thì ghi được', r[0], r)
 s.rb()
-# ================= 7. Tệp 267: xác nhận tiền kho tổng + khoản anh trả ngoài của một quán
+# ================= 7. Tệp 269: xác nhận tiền kho tổng + khoản anh trả ngoài của một quán
 s = moi(); rid = ca(s); san(s, rid); r = rut(s, 'tien_mat', 300000); assert r[0], r; r = rut(s, 'chuyen_khoan', 200000); assert r[0], r; nhan(s)
 s.q("delete from fin_kho_ok"); r = close(s); dat('7 chưa xác nhận tiền kho tổng: chặn', bao(r, 'Chưa xác nhận tiền nguyên liệu kho tổng'), r)
 for who in ('qlt', 'ql1'): r = s.call(who, 'app_fin_kho_ok', 1, M11, True); dat(f'7 {who} không xác nhận được', not r[0] and ('Chỉ Chủ' in r[1] or 'không được' in r[1]), r)

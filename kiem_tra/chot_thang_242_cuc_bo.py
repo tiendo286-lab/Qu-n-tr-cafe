@@ -85,8 +85,8 @@ for a, t in (((T[1:2], 'ly_do', ' '), 'lý do'), (([dict(date=D, shift='Sáng')]
 r = s.call('chu', 'app_fin_thieu_ghi', 1, T[1:3], 'ly_do', 'mất phiếu'); c = chan(s); dat('7 ghi lý do, hiện lại', r == (True, 2) and len(c['thieu_phieu']) == 86 and any(x['reason'] == 'mất phiếu' and x['kind'] == 'ly_do' for x in c['thieu_ghi']), c['thieu_ghi'])
 r = s.call('chu', 'app_fin_thieu_ghi', 1, T[1:2], 'bo', None); dat('7 bỏ ghi', len(chan(s)['thieu_phieu']) == 87, r)
 s.q("update shift_reports set recon_status='hoan_thanh' where id=%s", rid)
-def du(s, m='2026-11'):   # tệp 265: chốt tháng cần phiếu rút cuối tháng của cả hai loại tiền (Chủ đã nhận) + cách xử lý phần lệch
-    lech = []; s.call('chu', 'app_fin_kho_ok', 1, m, True)   # tệp 267
+def du(s, m='2026-11'):   # tệp 267: chốt tháng cần phiếu rút cuối tháng của cả hai loại tiền (Chủ đã nhận) + cách xử lý phần lệch
+    lech = []; s.call('chu', 'app_fin_kho_ok', 1, m, True)   # tệp 269
     for pm in ('tien_mat', 'chuyen_khoan'):
         if not s.one("select count(*) from fund_withdrawals where branch_id=1 and kind='cuoi_thang' and method=%s and left(wdate,7)=%s", pm, m):
             r = s.call('chu', 'app_fund_withdraw_save', None, dict(branch_id=1, method=pm, kind='cuoi_thang', wdate=s.one("select app__thang_cuoi(%s)", m), amount=max(ton(s, pm), 0), note='')); assert r[0], r

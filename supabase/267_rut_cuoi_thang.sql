@@ -1,4 +1,4 @@
--- 265 — Rút tiền cuối tháng trong Chốt tháng (anh Tiến chốt 03/12/2026).
+-- 267 — Rút tiền cuối tháng trong Chốt tháng (anh Tiến chốt 03/12/2026).
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-03-rut-tien-cuoi-thang-design.md
 --  1. Sổ quỹ: mỗi (tháng, loại tiền) có phiếu rút cuối tháng thì có dòng "Lệch quỹ cuối tháng" = theo sổ − thực tế, quỹ cuối tháng về 0.
 --  2. Phiếu rút cuối tháng: ghi ngày cuối tháng, mỗi quán / tháng / loại tiền một phiếu, cho nhập 0.
@@ -12,7 +12,7 @@ create table if not exists public.fin_month_gaps (
   method text not null check (method in ('tien_mat', 'chuyen_khoan')),
   book bigint not null, actual bigint not null, gap bigint not null,
   quan_chiu bigint not null default 0, reason text, fin_entry_id bigint,
-  rows_sum bigint not null default 0,   -- tổng các dòng sổ quỹ (gốc) của tháng lúc chốt — tệp 266 dùng để chặn ghi lùi
+  rows_sum bigint not null default 0,   -- tổng các dòng sổ quỹ (gốc) của tháng lúc chốt — tệp 268 dùng để chặn ghi lùi
   by_account bigint, at text not null default public.vn_now_text(),
   primary key (branch_id, month, method));
 create table if not exists public.fin_month_gap_people (
@@ -40,7 +40,7 @@ create or replace function public.app__thang_cuoi(p_month text) returns text lan
 do $$ declare d text; begin
   if not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'app__fund_rows_goc') then
     d := pg_get_functiondef('public.app__fund_rows(bigint,text,text)'::regprocedure);
-    if position('FUNCTION public.app__fund_rows(' in d) = 0 then raise exception '265: không thấy đầu hàm app__fund_rows.'; end if;
+    if position('FUNCTION public.app__fund_rows(' in d) = 0 then raise exception '267: không thấy đầu hàm app__fund_rows.'; end if;
     execute replace(d, 'FUNCTION public.app__fund_rows(', 'FUNCTION public.app__fund_rows_goc(');
   end if; end $$;
 
@@ -85,9 +85,9 @@ create or replace function public.app__fund_rows(p_branch bigint, p_from text, p
 do $$ declare d text; cu text := 'allit as (select * from it union all select * from lech),'; begin
   d := pg_get_functiondef('public.app_stc_month(bigint,text)'::regprocedure);
   if position('lech_thang' in d) > 0 then return; end if;
-  if position(cu in d) = 0 then raise exception '265: không thấy đoạn cần vá trong app_stc_month.'; end if;
+  if position(cu in d) = 0 then raise exception '267: không thấy đoạn cần vá trong app_stc_month.'; end if;
   execute replace(d, cu, $v$allit as (select * from it union all select * from lech
-    union all   -- tệp 265: lệch quỹ cuối tháng (thiếu = ra khỏi quỹ, thừa = vào quỹ)
+    union all   -- tệp 267: lệch quỹ cuối tháng (thiếu = ra khỏi quỹ, thừa = vào quỹ)
     select l.d, null::bigint, case when l.gap > 0 then 'chi' else 'thu' end, case when l.method = 'chuyen_khoan' then 'ck' else 'tm' end, 'lc', abs(l.gap),
            'Lệch quỹ cuối tháng ' || to_char(l.d::date, 'MM/YYYY') || case when l.gap > 0 then ' · thiếu' else ' · thừa' end,
            'Theo sổ ' || public.app__vnd(l.book) || ' · thực tế rút ' || public.app__vnd(l.actual), null::text, null::bigint, true, true, null::text, null::text, false, null::text,
@@ -119,17 +119,17 @@ end $$;
 do $$ declare d text; cu text := $v$'who', null, 'to_qn', x.to_qn$v$; begin
   d := pg_get_functiondef('public.app_stc_month(bigint,text)'::regprocedure);
   if position('app__stc_no_nguoi' in d) > 0 then return; end if;
-  if position(cu in d) = 0 then raise exception '265: không thấy chỗ ghi tên người nợ trong app_stc_month.'; end if;
+  if position(cu in d) = 0 then raise exception '267: không thấy chỗ ghi tên người nợ trong app_stc_month.'; end if;
   execute replace(d, cu, $v$'who', case when x.col = 'no' then public.app__stc_no_nguoi(x.id, x.title) end, 'to_qn', x.to_qn$v$);
 end $$;
 
 -- ===== 2. Phiếu rút cuối tháng =====
 do $$ declare d text; cu text := $v$  if amt is null or amt <= 0 then raise exception 'Nhập số tiền rút lớn hơn 0.'; end if;$v$; begin
   d := pg_get_functiondef('public.app_fund_withdraw_save(bigint,jsonb)'::regprocedure);
-  if position('tệp 265' in d) > 0 then return; end if;
-  if position(cu in d) = 0 then raise exception '265: không thấy đoạn cần vá trong app_fund_withdraw_save.'; end if;
+  if position($v$amt = 0 and k <> 'cuoi_thang'$v$ in d) > 0 then return; end if;   -- đã vá (dấu nhận không phụ thuộc số tệp)
+  if position(cu in d) = 0 then raise exception '267: không thấy đoạn cần vá trong app_fund_withdraw_save.'; end if;
   execute replace(d, cu, $v$  if amt is null or amt < 0 or (amt = 0 and k <> 'cuoi_thang') then raise exception 'Nhập số tiền rút lớn hơn 0.'; end if;
-  if k = 'cuoi_thang' then   -- tệp 265
+  if k = 'cuoi_thang' then   -- tệp 267
     if d <> public.app__thang_cuoi(left(d, 7)) then raise exception 'Phiếu rút cuối tháng phải ghi ngày cuối tháng (%).', to_char(public.app__thang_cuoi(left(d, 7))::date, 'DD/MM/YYYY'); end if;
     if left(d, 7) >= to_char(public.vn_now(), 'YYYY-MM') then raise exception 'Hết tháng mới rút cuối tháng được.'; end if;
     if exists (select 1 from public.fund_withdrawals w where w.branch_id = br and w.kind = 'cuoi_thang' and w.method = m and left(w.wdate, 7) = left(d, 7) and w.id is distinct from p_id) then
@@ -188,10 +188,10 @@ end $$;
 do $$ declare d text; cu text := $v$  return public.app__fin_full(p_branch, p_month) || jsonb_build_object($v$; begin
   d := pg_get_functiondef('public.app_fin_month(bigint,text)'::regprocedure);
   if position('app__fin_rut' in d) > 0 then return; end if;
-  if position(cu in d) = 0 or position('begin' || chr(10) in d) = 0 then raise exception '265: không thấy đoạn cần vá trong app_fin_month.'; end if;
+  if position(cu in d) = 0 or position('begin' || chr(10) in d) = 0 then raise exception '267: không thấy đoạn cần vá trong app_fin_month.'; end if;
   d := replace(d, 'AS $function$' || chr(10) || 'begin', 'AS $function$' || chr(10) || 'declare j jsonb;' || chr(10) || 'begin');
   d := replace(d, cu, $v$  j := public.app__fin_full(p_branch, p_month);
-  return j || jsonb_build_object('rut', public.app__fin_rut(p_branch, p_month, j -> 'moves'),   -- tệp 265
+  return j || jsonb_build_object('rut', public.app__fin_rut(p_branch, p_month, j -> 'moves'),   -- tệp 267
 $v$);
   execute d;
 end $$;
@@ -279,11 +279,11 @@ begin
   if exists (select 1 from pg_proc where oid = to_regprocedure('public.app_fin_close(bigint,text,text,jsonb)')) then return; end if;
   d := pg_get_functiondef('public.app_fin_close(bigint,text,text)'::regprocedure);
   i := position(c3a in d); k := position(c3b in d);
-  if position(c1 in d) = 0 or position(c2 in d) = 0 or i = 0 or k = 0 or k < i then raise exception '265: không thấy đoạn cần vá trong app_fin_close.'; end if;
-  d := left(d, i - 1) || $v$  perform public.app__fin_lech_ghi(p_branch, p_month, p_lech, a.id);   -- tệp 265: quỹ cuối tháng về 0, lệch phải có người chịu
+  if position(c1 in d) = 0 or position(c2 in d) = 0 or i = 0 or k = 0 or k < i then raise exception '267: không thấy đoạn cần vá trong app_fin_close.'; end if;
+  d := left(d, i - 1) || $v$  perform public.app__fin_lech_ghi(p_branch, p_month, p_lech, a.id);   -- tệp 267: quỹ cuối tháng về 0, lệch phải có người chịu
 $v$ || substr(d, k);
   d := replace(d, c1, 'FUNCTION public.app_fin_close(p_branch bigint, p_month text, p_note text, p_lech jsonb DEFAULT NULL::jsonb)');
-  d := replace(d, c2, c2 || chr(10) || $v$  if coalesce(a.system_role, '') <> 'chu' then raise exception 'Chỉ Chủ được chốt tháng.'; end if;   -- tệp 265$v$);
+  d := replace(d, c2, c2 || chr(10) || $v$  if coalesce(a.system_role, '') <> 'chu' then raise exception 'Chỉ Chủ được chốt tháng.'; end if;   -- tệp 267$v$);
   execute d;
   drop function public.app_fin_close(bigint, text, text);
 end $$;
@@ -291,8 +291,8 @@ end $$;
 do $$ declare d text; cu text := $v$  if not found then raise exception 'Tháng này chưa chốt.'; end if;$v$; begin
   d := pg_get_functiondef('public.app_fin_reopen(bigint,text,text)'::regprocedure);
   if position('app__fin_lech_go' in d) > 0 then return; end if;
-  if position(cu in d) = 0 then raise exception '265: không thấy đoạn cần vá trong app_fin_reopen.'; end if;
-  execute replace(d, cu, cu || chr(10) || '  perform public.app__fin_lech_go(p_branch, p_month);   -- tệp 265');
+  if position(cu in d) = 0 then raise exception '267: không thấy đoạn cần vá trong app_fin_reopen.'; end if;
+  execute replace(d, cu, cu || chr(10) || '  perform public.app__fin_lech_go(p_branch, p_month);   -- tệp 267');
 end $$;
 
 revoke execute on function public.app__thang_cuoi(text), public.app__fund_rows_goc(bigint, text, text), public.app__fund_lech(bigint), public.app__fund_rows(bigint, text, text),
@@ -300,4 +300,4 @@ revoke execute on function public.app__thang_cuoi(text), public.app__fund_rows_g
 revoke execute on function public.app_fin_close(bigint, text, text, jsonb) from public, anon;
 grant execute on function public.app_fin_close(bigint, text, text, jsonb) to authenticated;
 
-insert into public.app_migrations(file) values ('265_rut_cuoi_thang.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('267_rut_cuoi_thang.sql') on conflict (file) do nothing;

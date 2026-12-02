@@ -1,7 +1,7 @@
--- 266 — Tháng đã chốt thì không ghi lùi được nữa (anh Tiến chốt 03/12/2026, rà soát phần tiền điểm 2).
+-- 268 — Tháng đã chốt thì không ghi lùi được nữa (anh Tiến chốt 03/12/2026, rà soát phần tiền điểm 2).
 -- Trước đây chốt tháng chỉ khoá phiếu ca, đối soát, khoản thêm tay, phiếu rút. Còn ghi lùi được: luân chuyển tiền mặt – tài khoản, nợ quản lý ghi tay / thu nợ ngoài ca,
 -- cho vay / trả vay, quỹ kho tổng mượn trả, nhân viên bù khoản âm, số ngân hàng kế toán nhập, tồn đầu, phiếu xuất kho tổng.
--- Cách chặn: lúc chốt, tệp 265 lưu tổng các dòng sổ quỹ của tháng (fin_month_gaps.rows_sum). Sau mỗi lần ghi vào các bảng trên mà dòng có ngày thuộc tháng đã chốt,
+-- Cách chặn: lúc chốt, tệp 267 lưu tổng các dòng sổ quỹ của tháng (fin_month_gaps.rows_sum). Sau mỗi lần ghi vào các bảng trên mà dòng có ngày thuộc tháng đã chốt,
 -- tính lại tổng đó; khác thì báo lỗi (thao tác bị hoàn lại). Thao tác không làm đổi quỹ của tháng (vd: tách khoản nợ để thu một phần hôm nay) vẫn qua.
 -- VÙNG KHOÁ tiền. Chạy lại nhiều lần không sao.
 
@@ -81,4 +81,4 @@ do $$ begin
 
 revoke execute on function public.app__fin_khoa_kiem(bigint, text), public.app__fin_khoa_trg(), public.app__fin_khoa_dau_trg(), public.app__fin_khoa_hd_trg() from public, anon, authenticated;
 
-insert into public.app_migrations(file) values ('266_khoa_thang_da_chot.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('268_khoa_thang_da_chot.sql') on conflict (file) do nothing;

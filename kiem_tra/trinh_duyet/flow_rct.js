@@ -1,4 +1,4 @@
-// Tệp 265–267 (Chốt tháng): ① Rút tiền cuối tháng · ② Doanh thu − phiếu chi − nợ · ③ Thu chi theo hạng mục · hộp Chốt tháng (ai chịu lệch) · chỉ Chủ chốt. role=chu / qlt / ql, máy tính + --phone
+// Tệp 267–269 (Chốt tháng): ① Rút tiền cuối tháng · ② Doanh thu − phiếu chi − nợ · ③ Thu chi theo hạng mục · hộp Chốt tháng (ai chịu lệch) · chỉ Chủ chốt. role=chu / qlt / ql, máy tính + --phone
 export default async ({ sleep, out }) => {
   const fails = []; let ok = 0; const chk = (c, m) => { if (c) ok++; else fails.push(m); };
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)]; const txt = (s) => ($(s)?.innerText || '').replace(/\s+/g, ' ').trim();
