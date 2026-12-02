@@ -203,7 +203,7 @@ export function orderMount(o) {
           box.textContent = `Chưa gửi được: ${e.message}. Các ô đã chọn vẫn giữ nguyên — bấm gửi lại.`;
           return;
         }
-        flash((r.first ? 'Đã gửi order. ' : 'Đã cập nhật order. ') + `Bạn vẫn sửa được đến ${r.close_text}.`);
+        flash((r.first ? 'Đã gửi order. ' : 'Đã cập nhật order. ') + (cfg.edit_after ? `Bạn vẫn sửa được đến ${r.close_text}.` : 'Order đã khoá, không sửa lại được nữa.'));
         rerender();
       });
     }

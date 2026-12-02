@@ -517,12 +517,18 @@ function mountGrid(P, { week, start, holds }) {
   });
 
   // Tự cập nhật (60 giây, bỏ qua khi thẻ đang ẩn — quyền xếp giữ được 15 phút) & giữ quyền xếp
+  // a5.23: chỉ gia hạn quyền xếp khi có thao tác trong 14 phút gần nhất — trang mở để đó thì sau 15 phút người khác xếp được
+  let lastAct = Date.now();
+  const onAct = () => { const lau = Date.now() - lastAct > 14 * 60e3; lastAct = Date.now(); if (lau) poll(); };
+  document.addEventListener('pointerdown', onAct); document.addEventListener('keydown', onAct);
   const poll = async () => {
     if (document.hidden) return;
     try {
       const r = await rpc('app_schedule_poll', { p_week: P.week_id });
-      if (P.can_edit && !r.mine) { showSaved(`Quyền xếp lịch đã chuyển cho ${r.lock || 'người khác'}. Đang chuyển sang chỉ xem…`, true); setTimeout(rerender, 1500); }
-      else if (P.can_edit) await rpc('app_schedule_lock', { p_week: P.week_id, p_force: false });
+      const busy = Date.now() - lastAct < 14 * 60e3;
+      if (P.can_edit && !r.mine && !r.lock) { if (busy) await rpc('app_schedule_lock', { p_week: P.week_id, p_force: false }); }
+      else if (P.can_edit && !r.mine) { showSaved(`Quyền xếp lịch đã chuyển cho ${r.lock || 'người khác'}. Đang chuyển sang chỉ xem…`, true); setTimeout(rerender, 1500); }
+      else if (P.can_edit && busy) await rpc('app_schedule_lock', { p_week: P.week_id, p_force: false });
       else if (r.version !== P.version && picker.hidden) rerender();
     } catch (_) { /* mất mạng tạm thời */ }
   };
@@ -538,6 +544,7 @@ function mountGrid(P, { week, start, holds }) {
     document.removeEventListener('visibilitychange', onVis);
     document.removeEventListener('click', docClick);
     document.removeEventListener('keydown', docKey);
+    document.removeEventListener('pointerdown', onAct); document.removeEventListener('keydown', onAct);
     window.removeEventListener('pagehide', release);
     mq.removeEventListener('change', onMq);
     if (holds) release();

@@ -153,7 +153,7 @@ export class Report {
     const rows = this.staffingRows();
     return this.cat.branches.map((b) => {
       const s = rows.filter((r) => r.branch_code === b.code);
-      return { branch_code: b.code, branch_name: b.name, total_assignments: s.reduce((t, r) => t + r.actual, 0),
+      return { branch_code: b.code, branch_name: b.name, total_assignments: this.assigned.filter((r) => r.branch_id === b.id).length,   // a5.28: đếm ca đã xếp thật (người FULL TIME một lần)
         exact: s.filter((r) => !isShort(r) && !isOver(r)).length, shortage: s.filter(isShort).length,
         overstaff: s.filter(isOver).length,
         role_mismatch: s.filter((r) => r.bar_actual !== r.bar_required || r.floor_actual !== r.floor_required).length,
