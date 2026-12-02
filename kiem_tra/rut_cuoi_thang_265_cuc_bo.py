@@ -94,6 +94,7 @@ s = moi(); rid = ca(s, moves=[dict(kind='tien_mat', amount=-70000, note='tt đơ
 s.q("insert into debt_people(branch_id,name,grp) values(1,'Kho thử','kho'),(1,'Người khác','khac')")
 r = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Kho thử', grp='kho', kind='muon', amount=70000, date=D, fund_out=True)); assert r[0], r
 r2 = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người khác', grp='khac', kind='muon', amount=33000, date=D, fund_out=True)); assert r2[0], r2
+w = sorted((x['who'], x['amount']) for x in stc(s)['items'] if x['col'] == 'no'); dat('5 dòng nợ trong Sổ thu chi có tên người nợ', w == [('Kho thử', 70000), ('Người khác', 33000)], w)
 j = rutj(s); dat('5 báo đúng một cặp nghi trùng', len(j['dups']) == 1 and (j['dups'][0]['amount'], j['dups'][0]['no'], j['dups'][0]['chi']) == (70000, 'Kho thử', 'tt đơn hàng'), j['dups'])
 s.rb()
 # ================= 6. Tệp 266: tháng đã chốt không ghi lùi được

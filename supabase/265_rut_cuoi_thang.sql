@@ -95,6 +95,34 @@ do $$ declare d text; cu text := 'allit as (select * from it union all select * 
       from public.app__fund_lech(p_branch) l where l.gap <> 0 and l.d <= d1),$v$);
 end $$;
 
+-- tên người nợ của một dòng cột Nợ trong Sổ thu chi (để Chốt tháng gom "Nợ <tên>")
+create or replace function public.app__stc_no_nguoi(p_id text, p_title text) returns text language plpgsql stable security definer set search_path to 'public' as $$
+declare k text := split_part(p_id, ':', 1); r text;
+begin
+  if k in ('dn', 'dc') then
+    select coalesce(p.name, d.table_name) into r from public.shift_debts d left join public.debt_people p on p.id = d.person_id where d.id = nullif(split_part(p_id, ':', 2), '')::bigint;
+  elsif k = 'l' then
+    select case when l.kind = 'tra_ho' then 'Kho tổng' else p.name end into r from public.branch_loans l left join public.loan_people p on p.id = l.person_id where l.id = nullif(split_part(p_id, ':', 2), '')::bigint;
+  elsif k = 'm' then
+    select coalesce(p.name, d.table_name) into r from public.shift_debts d left join public.debt_people p on p.id = d.person_id
+     where d.mv_report = nullif(split_part(p_id, ':', 2), '')::bigint and d.mv_key = substr(p_id, length(split_part(p_id, ':', 1) || ':' || split_part(p_id, ':', 2)) + 2) limit 1;
+    if r is null then
+      select case when l.kind = 'tra_ho' then 'Kho tổng' else p.name end into r from public.branch_loans l left join public.loan_people p on p.id = l.person_id
+       where l.report_id = nullif(split_part(p_id, ':', 2), '')::bigint and l.mkey = substr(p_id, length(split_part(p_id, ':', 1) || ':' || split_part(p_id, ':', 2)) + 2) limit 1;
+    end if;
+    if r is null and p_title like 'Khách mượn – %' then r := substr(p_title, length('Khách mượn – ') + 1); end if;
+  end if;
+  return nullif(trim(coalesce(r, '')), '');
+exception when others then return null;
+end $$;
+
+do $$ declare d text; cu text := $v$'who', null, 'to_qn', x.to_qn$v$; begin
+  d := pg_get_functiondef('public.app_stc_month(bigint,text)'::regprocedure);
+  if position('app__stc_no_nguoi' in d) > 0 then return; end if;
+  if position(cu in d) = 0 then raise exception '265: không thấy chỗ ghi tên người nợ trong app_stc_month.'; end if;
+  execute replace(d, cu, $v$'who', case when x.col = 'no' then public.app__stc_no_nguoi(x.id, x.title) end, 'to_qn', x.to_qn$v$);
+end $$;
+
 -- ===== 2. Phiếu rút cuối tháng =====
 do $$ declare d text; cu text := $v$  if amt is null or amt <= 0 then raise exception 'Nhập số tiền rút lớn hơn 0.'; end if;$v$; begin
   d := pg_get_functiondef('public.app_fund_withdraw_save(bigint,jsonb)'::regprocedure);
@@ -268,7 +296,7 @@ do $$ declare d text; cu text := $v$  if not found then raise exception 'Tháng 
 end $$;
 
 revoke execute on function public.app__thang_cuoi(text), public.app__fund_rows_goc(bigint, text, text), public.app__fund_lech(bigint), public.app__fund_rows(bigint, text, text),
-  public.app__fin_ql(bigint), public.app__fin_rut(bigint, text, jsonb), public.app__fin_lech_ghi(bigint, text, jsonb, bigint), public.app__fin_lech_go(bigint, text) from public, anon, authenticated;
+  public.app__stc_no_nguoi(text, text), public.app__fin_ql(bigint), public.app__fin_rut(bigint, text, jsonb), public.app__fin_lech_ghi(bigint, text, jsonb, bigint), public.app__fin_lech_go(bigint, text) from public, anon, authenticated;
 revoke execute on function public.app_fin_close(bigint, text, text, jsonb) from public, anon;
 grant execute on function public.app_fin_close(bigint, text, text, jsonb) to authenticated;
 
