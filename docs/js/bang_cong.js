@@ -131,6 +131,7 @@ export async function renderBangCong(params, nav) {
         d.querySelector('form').addEventListener('submit', async (ev) => {
           ev.preventDefault(); const f = ev.target;
           try {
+            if (f.ded && String(f.ded.value).trim() === '') throw new Error('Nhập số giờ người nghỉ bị trừ (không trừ thì ghi 0).');   // a6.27: ô trống không tự thành 0
             const a = { p_cover: c.id, p_x2: f.x2 ? f.x2.checked : null, p_deduct: f.ded ? Number(f.ded.value) : null, p_note: f.note.value };
             if (f.fine) a.p_fine = f.fine.checked ? 200000 : 0;   // tệp 258: sửa / bỏ phạt
             await rpc('app_cv_resolve', a);

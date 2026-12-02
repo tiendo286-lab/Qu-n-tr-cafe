@@ -20,3 +20,8 @@ quy_trinh_goc/
 
 # Khoá vùng quyền đối soát trên máy anh Tiến (không đưa lên GitHub)
 .claude/settings.local.json
+
+# Tệp môi trường / ghi chú riêng trên máy (a7.23)
+.env
+.env.*
+CLAUDE.local.md

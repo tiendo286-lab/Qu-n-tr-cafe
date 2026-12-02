@@ -82,6 +82,7 @@ export function vnToday() {
 }
 export function addDays(iso, n) {
   const d = new Date(iso + 'T00:00:00Z');
+  if (isNaN(d)) throw new Error('Ngày không hợp lệ: ' + iso + ' (cần dạng năm-tháng-ngày, vd 2026-12-01).');   // a5.29
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }

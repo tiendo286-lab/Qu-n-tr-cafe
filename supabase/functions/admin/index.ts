@@ -56,6 +56,7 @@ Deno.serve(async (req) => {
     const { data: me, error: meErr } = await asUser.rpc("app_me");
     if (meErr || !me) return fail("Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.", 401);
     if (me.must_change) return fail("Bạn đang dùng mật khẩu tạm — hãy đổi mật khẩu trước khi dùng tiếp.", 403);   // tệp 239
+    if (me.view_as) return fail("Đang ở chế độ Xem như — hãy tắt Xem như rồi làm lại.", 403);   // a7.20: không làm việc tài khoản dưới tên người được xem
     const can = (p: string) => !!me.perms?.[p];
     const isOwner = me.role === "chu";
 
@@ -160,9 +161,11 @@ Deno.serve(async (req) => {
       const why = cannotTouch(t);
       if (why) return fail(why, 403);
       const locked = t.locked ? 0 : 1;
-      await admin.from("accounts").update({ locked }).eq("id", t.id);
+      const { error: lkErr } = await admin.from("accounts").update({ locked }).eq("id", t.id);   // a7.21: ghi lỗi thì báo, không báo thành công
+      if (lkErr) return fail("Chưa khoá / mở khoá được: " + lkErr.message);
       if (t.auth_user_id) {
-        await admin.auth.admin.updateUserById(t.auth_user_id, { ban_duration: locked ? "876000h" : "none" });
+        const { error: banErr } = await admin.auth.admin.updateUserById(t.auth_user_id, { ban_duration: locked ? "876000h" : "none" });
+        if (banErr) { await admin.from("accounts").update({ locked: t.locked ? 1 : 0 }).eq("id", t.id); return fail("Chưa khoá / mở khoá được (đăng nhập chưa cập nhật): " + banErr.message + ". Thử lại sau."); }
         if (locked) await admin.rpc("app_kill_sessions", { p_uid: t.auth_user_id });
       }
       await audit(locked ? "khoa_tai_khoan" : "mo_khoa_tai_khoan", `account=${t.id}`);
