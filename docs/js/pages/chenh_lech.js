@@ -2,13 +2,13 @@
 //  * Mỗi dòng = một chênh lệch của một ca (tiền mặt / chuyển khoản). Số lấy NGUYÊN từ sổ tháng của Sổ thu chi (stcLoadFor → gapRows) — không tính lại.
 //  * Xử lý ngay tại bảng bằng đúng Phiếu chênh lệch của Sổ thu chi (stcGapOpen) và đúng hàm Chủ duyệt (app_stc_gap_approve) — không có luật riêng.
 //  * Ai vào: người có quyền đối soát; chỉ thấy cơ sở mà Sổ thu chi cho mình xem (cơ sở không được xem thì bỏ qua).
-import { render as rerender } from '../app.js?v=2026.12.02.4';
-import { catalog, vnToday } from '../data.js?v=2026.12.02.4';
-import { rpc } from '../sb.js?v=2026.12.02.4';
-import { fmt } from '../tien.js?v=2026.12.02.4';
-import { $, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.4';
-import { CL_ST, filterRows, gapRows, sortRows, summary, waitingCas } from '../chenh_lech_tinh.js?v=2026.12.02.4';
-import { stcDuBind, stcDuBox, stcDuList, stcGapOpen, stcLoadFor, stcStyle } from './so_thu_chi.js?v=2026.12.02.4';   // cùng bản với trang Sổ thu chi; số ?v= tăng khi phát hành
+import { render as rerender } from '../app.js?v=2026.12.02.5';
+import { catalog, vnToday } from '../data.js?v=2026.12.02.5';
+import { rpc } from '../sb.js?v=2026.12.02.5';
+import { fmt } from '../tien.js?v=2026.12.02.5';
+import { $, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.5';
+import { CL_ST, filterRows, gapRows, sortRows, summary, waitingCas } from '../chenh_lech_tinh.js?v=2026.12.02.5';
+import { stcDuBind, stcDuBox, stcDuList, stcGapOpen, stcLoadFor, stcStyle } from './so_thu_chi.js?v=2026.12.02.5';   // cùng bản với trang Sổ thu chi; số ?v= tăng khi phát hành
 
 export const perm = 'doi_soat';
 const F = { st: '', dir: '', pm: '' };   // lọc (giữ trong phiên)
