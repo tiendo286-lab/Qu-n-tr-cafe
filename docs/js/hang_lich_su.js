@@ -24,6 +24,8 @@ export function hisText(ev) {
     case 'bo_soat': s = `Bỏ dấu soát ${d.name}`; break;
     case 'them_mon': s = `Thêm món ${d.name}: ${q3(d.sl)}${u(d)}`; break;
     case 'xoa_mon': s = `Xoá món ${d.name} (${q3(d.sl)}${u(d)})`; break;
+    case 'ghep_ten': s = `Gộp món gõ sai tên "${d.tu}"${d.tu_unit ? ' (' + d.tu_unit + ')' : ''} vào ${d.sang}${d.sl != null ? ' — ' + q3(d.sl) + u(d) : ''}${d.luc === 'ghep' ? ' khi ghép phiếu xuất' : ''}${d.bo_phieu_thua ? ' · bỏ phiếu hàng thừa' : ''}`; break;   // tệp 261
+    case 'ghep_ten_bo': s = `Bỏ món "${d.tu}" khỏi phiếu hàng thừa — là ${d.sang} của phiếu ${d.goc || 'gốc'} (gõ sai tên)`; break;   // tệp 261
     case 'gop_mon': s = `Gộp ${d.n} dòng trùng của ${d.name} thành một dòng ${q3(d.sl)}${u(d)} khi ghép phiếu xuất`; break;   // tệp 243
     case 'them_anh': s = 'Thêm ảnh hàng'; break;
     case 'xoa_anh': s = 'Xoá ảnh hàng'; break;

@@ -391,19 +391,32 @@ async function detailPage(id, can) {
   const buBox = (BC || []).length ? html`<section class="card stack" style="gap:10px" id="hh-bu"><h2 style="margin:0">Có thể là hàng giao bù</h2>
       ${buEd ? html`<div class="st-meta">Món thừa trùng món kho đang nợ của cơ sở này. Ghi số là hàng bù rồi bấm Lưu, sau đó vào Quản lý đối soát ›. Đối soát xong thì món nợ cũ tự đóng; phần thừa còn lại vẫn chờ hoá đơn kho.</div>` : ''}
       ${(BC || []).map(buLine)}<div class="alert error" id="hh-bu-err" hidden></div></section>` : '';
+  // tệp 261: món nhân viên gõ sai tên (hoá đơn kho không có) → kế toán gộp vào món đúng trên hoá đơn (hết thừa + thiếu giả)
+  const gotOf = (l) => Number(l.qty_checked ?? l.qty_received ?? 0);
+  const sai = kt && !d.split_from && d.doc_no ? lines.filter((l) => l.qty_invoice == null && gotOf(l) > 0) : [];
+  const dich = lines.filter((l) => Number(l.qty_invoice || 0) > 0 && gotOf(l) < Number(l.qty_invoice));
+  const uOf = (l) => (l.unit ? ' ' + l.unit : '');
+  const tenBox = sai.length && dich.length ? html`<section class="card stack" style="gap:8px" id="hh-ten"><h2 style="margin:0">Món gõ sai tên?</h2>
+      <div class="st-meta">Món nhân viên ghi mà hoá đơn kho không có. Nếu thật ra là một món trên hoá đơn (vd "cốt xả" = NƯỚC CỐT SẢ), chọn món đúng rồi bấm Gộp — món đó hết bị tính thừa / thiếu, phiếu hàng thừa bỏ món đó.</div>
+      ${d.kt_at ? html`<div class="alert warn" style="margin:0">Kế toán đã đối soát xong lần nhận này — bấm <b>Mở lại</b> ở khung trên trước rồi mới gộp được.</div>` : ''}
+      ${sai.map((l) => html`<div class="hh-ten-r"><span><b>${l.name}</b> ${q3(gotOf(l))}${uOf(l)}${l.split_qty != null ? html` <span class="st-meta">· đang chờ hoá đơn hàng thừa</span>` : ''}</span>
+        <span class="hh-ten-in"><select class="input" id="hh-ten-${l.id}" aria-label="${l.name} là món nào trên hoá đơn"><option value="">— là món nào trên hoá đơn? —</option>
+          ${dich.map((t) => html`<option value="${t.id}">${t.name} — hoá đơn ${q3(t.qty_invoice)}${uOf(t)}, đã nhận ${q3(gotOf(t))}</option>`)}</select>
+        <button type="button" class="btn sm hh-ten-ok" data-line="${l.id}" ${d.kt_at ? 'disabled' : ''}>Gộp</button></span></div>`)}
+      <div class="alert error" id="hh-ten-err" hidden></div></section>` : '';
   return {
     title: `Nhận hàng · ${d.branch_code}`,
     html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
         <div class="sub">${d.doc_no ? `Hoá đơn kho ${d.doc_no}` : 'Chưa có hoá đơn'}${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_by ? ` · ${d.recon_by} đối soát` : ''}</div></div></div>
       <section class="card stack" style="gap:8px" id="hh-head"><div class="hh-h"><b>${khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn'}</b><span class="pill ${st === 'xong' && !open ? 'ok' : 'warn'}">${st === 'xong' && open ? 'Còn hàng lệch' : STEP_TXT[st]}</span></div>
-        ${stepBar(d)}${d.split_from ? html`<div class="st-meta">Phiếu hàng thừa tách từ lần nhận <a href="${qs(HH, { id: d.split_from })}">${d.split_from_doc || '#' + d.split_from}</a>.</div>` : ''}
+        ${stepBar(d)}${d.split_from ? html`<div class="st-meta">Phiếu hàng thừa tách từ lần nhận <a href="${qs(HH, { id: d.split_from })}">${d.split_from_doc || '#' + d.split_from}</a>.${kt && !d.doc_no ? ' Nếu món ở đây là món trên hoá đơn bị gõ sai tên, vào lần nhận gốc để gộp.' : ''}</div>` : ''}
         ${acts.length ? html`<div class="toolbar" style="gap:8px;flex-wrap:wrap">${acts}</div>` : ''}</section>
       ${money ? html`<section class="card stack" style="gap:8px" id="hh-hd"><h2 style="margin:0">Hoá đơn kho${d.doc_no ? ' ' + d.doc_no : ''}</h2>
         ${(d.files || []).length ? html`<div class="hh-file">Tệp gốc kho gửi: ${fileLinks(d.files)}</div>` : d.doc_no ? html`<div class="st-meta">Chưa lưu tệp gốc của hoá đơn này.</div>` : html`<div class="st-meta">Chưa ghép hoá đơn nên chưa có giá.</div>`}</section>` : ''}
       <section class="card stack" style="gap:8px"><h2 style="margin:0">Món</h2>${itemsTbl}
         ${(d.photos || []).length ? html`<div class="st-meta">Ảnh nhân viên chụp lúc nhận:</div>${photoThumbs(d.photos)}` : ''}
         ${d.deliv_path ? html`<div class="st-meta">Hoá đơn giao tài xế mang: <a target="_blank" rel="noopener" data-path="${d.deliv_path}">xem ảnh</a></div>` : d.deliv_note ? html`<div class="st-meta">Tài xế không mang hoá đơn giao: ${d.deliv_note}</div>` : ''}</section>
-      ${buBox}${ktBox}
+      ${buBox}${ktBox}${tenBox}
       ${lk.length ? html`<section class="card" id="hh-lech">${lechBox(lk, money)}${K ? html`<div class="st-meta" style="margin-top:6px"><a href="${qs(HH, { id: K.id })}">Xem phiếu hàng thừa ›</a></div>` : ''}</section>` : ''}
       ${historyBox(d.id)}</div>`,
     mount() {
@@ -421,6 +434,17 @@ async function detailPage(id, can) {
         b.disabled = true;
         try { await rpc('app_gh_bu_link_set', { p_line: Number(b.dataset.line), p_followup: Number(b.dataset.fu), p_qty: q }); flash(q ? `Đã ghi ${String(q).replace('.', ',')} là hàng giao bù.` : 'Đã bỏ số tính là giao bù.', 'ok'); rerender(); }
         catch (x) { b.disabled = false; if (e) { e.textContent = x.message; e.hidden = false; } else showSaved(x.message, true); }
+      }));
+      $$('.hh-ten-ok').forEach((b) => b.addEventListener('click', async () => {
+        const e = $('#hh-ten-err'); const say = (m) => { e.textContent = m; e.hidden = false; };
+        const l = lines.find((x) => x.id === Number(b.dataset.line)); const t = lines.find((x) => x.id === Number($('#hh-ten-' + b.dataset.line)?.value));
+        if (!l) return; if (!t) { say(`Chọn "${l.name}" là món nào trên hoá đơn.`); return; }
+        const khacDv = l.unit && t.unit && norm(l.unit) !== norm(t.unit) ? `\n(Đơn vị khác nhau: nhân viên ghi "${l.unit}", hoá đơn ghi "${t.unit}" — số giữ nguyên ${q3(gotOf(l))}.)` : '';
+        if (!confirm(`Gộp "${l.name} ${q3(gotOf(l))}${uOf(l)}" vào "${t.name}" trên hoá đơn?\n${t.name} sẽ thành đã nhận ${q3(gotOf(t) + gotOf(l))}${uOf(t)}; dòng "${l.name}" bỏ khỏi hàng thừa.${khacDv}`)) return;
+        b.disabled = true; e.hidden = true;
+        try { const r = await rpc('app_gh_ghep_ten', { p_line: l.id, p_target: t.id });
+          flash(`Đã gộp "${l.name}" vào ${t.name}.${r && r.bo_phieu_thua ? ' Phiếu hàng thừa không còn món nào nên đã bỏ.' : ''}`, 'ok'); rerender(); }
+        catch (x) { b.disabled = false; say(x.message); }
       }));
       $('#hh-kt-done')?.addEventListener('click', async (ev) => {
         ev.target.disabled = true;
@@ -581,6 +605,9 @@ export const HH_CSS = html`<style>
   .hh-bu-in { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
   .hh-bu-row { display: flex; gap: 8px; align-items: center; }
   .hh-bu-row .input { max-width: 120px; }
+  .hh-ten-r { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); }   /* tệp 261 */
+  .hh-ten-in { display: flex; gap: 8px; align-items: center; min-width: 0; } .hh-ten-in .input { flex: 1 1 auto; min-width: 0; max-width: 100%; } .hh-ten-in .btn { flex: 0 0 auto; width: auto; }
+  #hh-ten [hidden] { display: none !important; }
   .hh-mon { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .hh-ct summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 6px 0; }
   .hh-ct .hh-mon { padding: 8px 0; border-top: 1px solid var(--line-soft); }
