@@ -24,7 +24,9 @@ Tháng 11/2026 làm tay ở Sổ thu chi thì gặp: nhân viên tự gõ số v
 - Không đổi phiếu rút giữa tháng (giữ hộ) ở Sổ thu chi.
 - Không tự biến khoản kế toán ghi "chuyển đi" thành phiếu rút.
 - Không làm bảng rút tiền chung cho nhiều quán (anh chọn làm trong từng quán).
-- Chưa làm phần tự dò khoản ghi trùng / khoản chưa ghi (để sau).
+- Không tự sửa khoản ghi trùng; không làm phần dò khoản CHƯA ghi.
+- Không thêm ô "Trả hộ kho tổng" trên phiếu ca: nhân viên vẫn ghi là chi, quản lý đổi khoản chi thành nợ ở Sổ thu chi như đang có (anh chốt 03/12).
+- Không sửa hộ số tháng 11: anh Tiến và quản lý tự sửa trên web theo danh sách đã đưa (13 khoản kho tổng ghi trùng, 2 lần rút tài khoản chưa ghi, 1 lần nộp tiền mặt vào tài khoản không có thật).
 
 ## Điều không được xảy ra
 
@@ -54,8 +56,11 @@ Tiền mặt
 ```
 
 - **Theo sổ** = tồn quỹ của Sổ thu chi đến hết ngày cuối tháng (gồm tồn đầu), chưa trừ phiếu rút cuối tháng. Vì tính trực tiếp từ sổ nên ai ghi bổ sung khoản của tháng đó thì số này và dòng lệch tự đổi theo, cho tới khi chốt tháng.
-- **Thực tế**: quản lý được giao quán (hoặc Chủ / Quản lý tổng) nhập. Lưu thành phiếu "Chuyển về Quỹ ngoài" loại cuối tháng như đang có, ngày = ngày cuối tháng; Chủ bấm Đã nhận như bây giờ. Mỗi quán mỗi tháng mỗi loại tiền chỉ một phiếu cuối tháng (sửa được tới khi Chủ nhận).
-- Tháng 11/2026: phiếu cuối tháng tiền mặt đã có sẵn → hiện luôn là "thực tế"; tài khoản chưa có → quản lý nhập.
+- **Thực tế**: quản lý được giao quán (hoặc Chủ / Quản lý tổng) nhập. Lưu thành phiếu "Chuyển về Quỹ ngoài" loại cuối tháng như đang có, ngày = ngày cuối tháng. **Chủ bấm Đã nhận** (sửa được số nếu đếm khác) thì mới tính là rút xong; chưa bấm thì chưa chốt tháng được. Mỗi quán mỗi tháng mỗi loại tiền chỉ một phiếu cuối tháng (sửa được tới khi Chủ nhận).
+- **Tài khoản**: phải rút lấy **theo sổ**; bên cạnh hiện số dư ngân hàng thật cuối ngày cuối tháng (kế toán nhập) và báo nếu hai số khác nhau.
+- **Khi nào làm được**: từ ngày 1 tháng sau, kể cả khi còn ca chưa đối soát xong; web nhắc còn bao nhiêu ca dở, số theo sổ và dòng lệch tự cập nhật khi đối soát tiếp.
+- **Cảnh báo khoản nghi ghi trùng** (chỉ báo, không tự sửa): liệt kê các cặp cùng quán, cùng ngày, cùng số tiền, cùng loại tiền mà một bên là khoản chi (phiếu ca / phiếu chi) và một bên là khoản nợ ghi "tiền đưa từ quỹ"; kèm đường mở tới từng khoản.
+- **Tháng 11/2026 chốt theo cách mới** (anh chốt 03/12): phiếu cuối tháng tiền mặt đã có sẵn → hiện luôn là "thực tế"; tài khoản chưa có → quản lý nhập. Tồn đầu tài khoản 01/11 đã ghi bằng số dư ngân hàng (tệp 264).
 
 ### Dòng Lệch quỹ cuối tháng
 
@@ -68,7 +73,7 @@ Tiền mặt
 - Chưa nhập thực tế cho cả hai loại tiền (kể cả nhập 0) → chưa chốt được, mục "Còn thiếu để chốt" ghi rõ.
 - Còn lệch khác 0 → hộp chốt hiện từng dòng lệch, Chủ phải chọn:
   - **Quán chịu**: bắt buộc lý do. Thiếu → tính vào chi phí của quán tháng đó (nhóm "Lệch quỹ cuối tháng"); thừa → thu khác.
-  - **Quản lý chịu** (chỉ khi thiếu): chọn quản lý của quán → tạo khoản âm chờ trừ lương cho người đó, cùng đường với khoản âm của ca. Không tính vào chi phí quán.
+  - **Quản lý chịu** (chỉ khi thiếu): hộp liệt kê quản lý của quán, Chủ gõ số tiền từng người chịu; phần còn lại (nếu có) quán chịu, bắt buộc lý do. Mỗi người thành một khoản âm chờ trừ lương, cùng đường với khoản âm của ca. Phần quản lý chịu không tính vào chi phí quán.
 - Mở lại tháng (Chủ) thì cách xử lý lệch bị gỡ, khoản âm đã tạo từ đây bị huỷ nếu chưa trừ; đã trừ rồi thì chặn mở lại và báo rõ.
 
 ### Phần kết quả ở Chốt tháng (thay khối "Lãi tạm tính → tiền phải rút về")
