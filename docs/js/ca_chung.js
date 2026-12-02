@@ -1,6 +1,6 @@
 // Cùng bố cục cho chốt ca và đối soát. Hai vế đổi tiền chỉ là bút toán của một phiếu.
-import { html } from './ui.js?v=2026.12.02.6';
-import { fmt } from './tien.js?v=2026.12.02.6';
+import { html } from './ui.js?v=2026.12.02.7';
+import { fmt } from './tien.js?v=2026.12.02.7';
 
 // bước 156: bỏ bước Tiền. Đối soát về Chốt ca (22/11): bỏ bước Hoàn thành — trang đối soát ca có tab ② Phần tiền / ③ Hoàn thành riêng
 export const SHIFT_STEPS = ['Ai làm ca', 'Nghỉ & làm thay', 'Bàn giao'];
