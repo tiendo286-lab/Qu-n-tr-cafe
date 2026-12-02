@@ -1,6 +1,6 @@
-import { addDays, vnToday } from './data.js?v=2026.12.02.7';
-import { dmy } from './tien.js?v=2026.12.02.7';
-import { $, html } from './ui.js?v=2026.12.02.7';
+import { addDays, vnToday } from './data.js?v=2026.12.02.8';
+import { dmy } from './tien.js?v=2026.12.02.8';
+import { $, html } from './ui.js?v=2026.12.02.8';
 
 // ID công khai của tiện ích trên máy làm việc; không phải khóa đăng nhập.
 const EXTENSION = 'jeipbpnccocfgojbjdfabkbdeiknfeba';

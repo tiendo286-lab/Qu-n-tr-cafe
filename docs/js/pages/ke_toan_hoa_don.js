@@ -1,12 +1,12 @@
 // Hàng hoá › Phiếu xuất (trước là Kế toán › Hóa đơn giao hàng, bước 31; chuyển menu bước 104; thiết kế lại bước 107): kế toán tải + tra cứu phiếu xuất kho tổng
-import { render as rerender } from '../app.js?v=2026.12.02.7';
-import { catalog, vnToday } from '../data.js?v=2026.12.02.7';
-import { rpc, sb } from '../sb.js?v=2026.12.02.7';
-import { compressImage, dmy, dt, fmt } from '../tien.js?v=2026.12.02.7';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.7';
-import { DOW } from './ke_toan_ck.js?v=2026.12.02.7';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.02.7';
-import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.02.7';
+import { render as rerender } from '../app.js?v=2026.12.02.8';
+import { catalog, vnToday } from '../data.js?v=2026.12.02.8';
+import { rpc, sb } from '../sb.js?v=2026.12.02.8';
+import { compressImage, dmy, dt, fmt } from '../tien.js?v=2026.12.02.8';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.8';
+import { DOW } from './ke_toan_ck.js?v=2026.12.02.8';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.02.8';
+import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.02.8';
 
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
 export const BUCKET = 'hoa-don';
@@ -82,7 +82,7 @@ const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n)
 const started = (d) => (d.photos || []).length > 0 || !!d.deliv_path || !!d.deliv_note || (d.lines || []).some((l) => l.qty_invoice == null || l.qty_received != null);
 
 export async function render({ params, can }) {
-  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js?v=2026.12.02.7');
+  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js?v=2026.12.02.8');
   const today = vnToday();
   const cat = await catalog(); const branches = cat.activeBranches;
   const bcode = (b) => b.display_code || b.code;
@@ -257,18 +257,27 @@ export async function render({ params, can }) {
     const pairs = gopTrung(t.lines || [], ['qty_received']).map((l) => { const i = PL.findIndex((x, k) => !used.has(k) && ((x.code && l.code && String(x.code).toUpperCase() === String(l.code).toUpperCase()) || normName(x.name) === normName(l.name)));
       if (i >= 0) used.add(i); return { l, x: i >= 0 ? PL[i] : null }; });
     const rest = PL.filter((_, k) => !used.has(k));
+    // tệp 261: nhân viên gõ sai tên ("cốt xả" = NƯỚC CỐT SẢ) → kế toán chọn món đúng trên phiếu, máy đổi tên trước khi so (không thành hàng thừa + thiếu)
+    const up = (v) => String(v ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+    const keyOf = (x) => (up(x.code) ? 'm:' + up(x.code) : 't:' + up(x.name)) + '|' + up(x.unit);
+    const pairSel = (l, i) => (rest.length ? html`<select class="input sm px-pair" data-i="${i}" aria-label="${l.name} là món nào trên phiếu xuất"><option value="">Không có trên phiếu (hàng thừa)</option>
+      ${rest.map((x, k) => html`<option value="${k}">Là ${x.name} ${q3(x.qty)}${x.unit ? ' ' + x.unit : ''} (gõ sai tên)</option>`)}</select>` : '');
     const dl = dialog(html`<form class="stack px-dlg" style="gap:8px"><b style="font-size:16px">Ghép ${P.doc_no || '(không có số đơn)'} vào lần nhận ${t.branch_code} · ${t.received_at ? dmy(String(t.received_at).slice(0, 10)).slice(0, 5) : ''}</b>
       ${t.deliv_path ? html`<a target="_blank" rel="noopener" class="px-inv"><img data-path="${t.deliv_path}" alt="Ảnh hoá đơn giao NV chụp"><span>📄 ảnh hoá đơn giao NV chụp · bấm để phóng to</span></a>` : html`<div class="alert warn" style="margin:0">Không có ảnh hoá đơn giao${t.deliv_note ? ` — ${t.deliv_note}` : ''}.</div>`}
       <div class="table-wrap"><table class="table px-t"><thead><tr><th>NV ghi</th><th>Phiếu xuất</th><th></th></tr></thead><tbody>
-        ${pairs.map(({ l, x }) => html`<tr><td>${l.name} <b>${q3(l.qty_received)}</b></td><td>${x ? html`${x.name} <b>${q3(x.qty)}</b>` : '—'}</td><td>${!x ? html`<span class="pill off">ngoài phiếu</span>` : Number(x.qty) === Number(l.qty_received) ? html`<span class="pill ok">khớp</span>` : html`<span class="pill warn">${Number(l.qty_received) < Number(x.qty) ? 'thiếu' : 'thừa'} ${q3(Math.abs(Number(x.qty) - Number(l.qty_received)))}</span>`}</td></tr>`)}
+        ${pairs.map(({ l, x }, i) => html`<tr><td>${l.name} <b>${q3(l.qty_received)}</b></td><td>${x ? html`${x.name} <b>${q3(x.qty)}</b>` : '—'}</td><td>${!x ? html`<span class="pill off">ngoài phiếu</span>${pairSel(l, i)}` : Number(x.qty) === Number(l.qty_received) ? html`<span class="pill ok">khớp</span>` : html`<span class="pill warn">${Number(l.qty_received) < Number(x.qty) ? 'thiếu' : 'thừa'} ${q3(Math.abs(Number(x.qty) - Number(l.qty_received)))}</span>`}</td></tr>`)}
         ${rest.map((x) => html`<tr><td>—</td><td>${x.name} <b>${q3(x.qty)}</b></td><td><span class="pill warn">NV chưa ghi (nhận 0)</span></td></tr>`)}</tbody></table></div>
+      ${rest.length && pairs.some((p) => !p.x) ? html`<div class="alert warn px-pair-note" style="margin:0">Có món nhân viên ghi mà phiếu không có, và món trên phiếu nhân viên chưa ghi. Nếu là <b>cùng một món nhưng gõ sai tên</b> (vd "cốt xả" = NƯỚC CỐT SẢ), chọn món đúng ở ô "ngoài phiếu" trước khi bấm Ghép phiếu — không thì máy tính là hàng thừa + kho giao thiếu.</div>` : ''}
       <div class="st-meta">${P.lines.length} món · ${fmt(P.total)}đ · ngày xuất ${P.ship_at ? dmy(P.ship_at.slice(0, 10)) : '?'}</div>
       <div class="px-err"></div><div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Ghép phiếu</button></div></form>`);
     signLinks(dl);
     const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
     f.addEventListener('submit', async (e) => { e.preventDefault(); const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      // mỗi món NV ghi (gộp dòng trùng như máy chủ) → mọi dòng của nhóm đó đổi sang tên món đúng
+      const prs = [...f.querySelectorAll('.px-pair')].filter((s) => s.value !== '').flatMap((s) => { const l = pairs[Number(s.dataset.i)].l; const x = rest[Number(s.value)];
+        return (t.lines || []).filter((y) => keyOf(y) === keyOf(l)).map((y) => ({ line_id: y.id, code: x.code || null, name: x.name, unit: x.unit || null })); });
       try {
-        const id = await rpc('app_nh_create', { p: { branch_id: t.branch_id, doc_no: P.doc_no, ship_at: P.ship_at, kho_code: P.kho_code, kho_name: P.kho_name, ref: P.ref, src_creator: P.src_creator, total: P.total, lines: P.lines, merge_id: t.id } });
+        const id = await rpc('app_nh_create', { p: { branch_id: t.branch_id, doc_no: P.doc_no, ship_at: P.ship_at, kho_code: P.kho_code, kho_name: P.kho_name, ref: P.ref, src_creator: P.src_creator, total: P.total, lines: P.lines, merge_id: t.id, pairs: prs } });
         try { await uploadFiles('hd' + id, [file], (path, ff, size, mime) => rpc('app_kt_invoice_file_add', { p_invoice: id, p_path: path, p_name: ff.name, p_mime: mime, p_size: size })); } catch (_) { /* tệp gốc không bắt buộc */ }
         dl.close(); flash(`Đã ghép phiếu ${P.doc_no}.`); rerender();
       } catch (er) { btn.disabled = false; dl.querySelector('.px-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
@@ -283,7 +292,8 @@ const PX_CSS = html`<style>
   .px-need { border: 2px solid #d99a3a; background: #fff8ea; display: flex; flex-direction: column; gap: 4px; }
   .px-nrow { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); flex-wrap: wrap; } .px-nrow .grow { flex: 1 1 240px; min-width: 0; }
   .px-day[hidden], .px-row[hidden] { display: none; }
-  .px-dlg [hidden] { display: none !important; }   /* 30/11: .stack đè dấu hidden → khung Bỏ ghép hiện ở mọi phiếu */
+  .px-dlg [hidden] { display: none !important; }
+  .px-pair { display: block; width: 100%; max-width: 100%; min-width: 0; margin-top: 4px; }   /* tệp 261: chọn món đúng khi nhân viên gõ sai tên */   /* 30/11: .stack đè dấu hidden → khung Bỏ ghép hiện ở mọi phiếu */
   .px-dh { display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; color: var(--ink-2); margin: 6px 4px 4px; }
   .px-rows { padding: 2px 12px; }
   .px-row { display: grid; grid-template-columns: 48px 120px 64px 100px minmax(0, 1fr) 130px 250px; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }

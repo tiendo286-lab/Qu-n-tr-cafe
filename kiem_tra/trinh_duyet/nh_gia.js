@@ -356,6 +356,11 @@ export function makeNh(T, me) {
       }
       const tg = T.delivery_invoices.find((i) => i.id === p.merge_id);
       if (!tg || tg.state !== 'cho_hoa_don') throw new Error('Phiếu nhận hàng cần ghép không còn ở trạng thái Chờ hóa đơn.');
+      (Array.isArray(p.pairs) ? p.pairs : []).forEach((x) => {   // tệp 261: món nhân viên gõ sai tên → đổi đúng tên món trên phiếu trước khi so
+        const l = lines(tg.id).find((y) => y.id === x.line_id && y.qty_invoice == null); if (!(x.name || '').trim()) throw new Error('Chưa chọn món trên phiếu xuất để ghép.');
+        if (!l) throw new Error('Món cần đổi tên không còn trong lần nhận này — tải lại trang rồi ghép lại.');
+        ev(tg.id, 'ghep_ten', { tu: l.name, tu_unit: l.unit, sang: x.name, unit: x.unit, sl: l.qty_checked ?? l.qty_received, luc: 'ghep' }); Object.assign(l, { code: x.code || null, name: x.name, unit: x.unit || l.unit }); });
+      (window.__PAIRS = window.__PAIRS || []).push(p.pairs);
       p.lines.forEach((x, k) => {
         const hit = lines(tg.id).find((l) => l.qty_invoice == null && ((x.code && (l.code || '').toUpperCase() === x.code.toUpperCase()) || l.name.toUpperCase() === x.name.toUpperCase()));
         if (hit) Object.assign(hit, { code: x.code || hit.code, name: x.name, unit: x.unit || hit.unit, qty_invoice: x.qty, price: x.price, amount: x.amount, sort: k + 1 });
@@ -498,6 +503,31 @@ export function makeNh(T, me) {
       const n = lines(p_id).filter((x) => !x.kt_checked_at && (x.qty_invoice != null || (x.qty_checked ?? x.qty_received ?? 0) > 0)).length;
       if (n) throw new Error(`Còn ${n} món chưa xem ảnh. Bấm "Xem ảnh" từng món cho khớp.`);
       Object.assign(i, { kt_at: now(), kt_by: me.account_id }); ev(p_id, 'kt_xong'); return { ok: true };
+    },
+    app_gh_ghep_ten({ p_line, p_target }) {   // tệp 261 (giản lược: cùng điều kiện chính + gộp + gỡ khỏi phiếu hàng thừa)
+      if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
+      const l = T.delivery_lines.find((x) => x.id === p_line); const t = T.delivery_lines.find((x) => x.id === p_target);
+      if (!l || !t || l.invoice_id !== t.invoice_id) throw new Error('Hai món không cùng một lần nhận — tải lại trang rồi chọn lại.');
+      const i = T.delivery_invoices.find((x) => x.id === l.invoice_id);
+      if (i.split_from) throw new Error('Đây là phiếu hàng thừa — vào lần nhận gốc để gộp tên món.');
+      if (l.qty_invoice != null) throw new Error('Chỉ gộp được món nhân viên ghi mà phiếu xuất không có.');
+      if (!(Number(t.qty_invoice) > 0)) throw new Error('Chọn một món có trên phiếu xuất của kho.');
+      if (i.kt_at) throw new Error('Kế toán đã đối soát xong lần nhận này — bấm Mở lại ở khung Kế toán đối soát trước rồi gộp.');
+      const g = (x) => Number(x.qty_checked ?? x.qty_received ?? 0); const q = g(t) + g(l);
+      if (i.recon_at && q > Number(t.qty_invoice)) throw new Error(`Gộp vào thì ${t.name} nhận ${q} — nhiều hơn phiếu xuất (${t.qty_invoice}). Chưa gộp được: báo quản lý kiểm lại số.`);
+      let bo = false;
+      if (l.split_to) { const k = T.delivery_invoices.find((x) => x.id === l.split_to);
+        if (k && k.doc_no) throw new Error(`Hàng thừa của món này đã ghép phiếu xuất ${k.doc_no} — Bỏ ghép phiếu đó trước rồi mới gộp tên.`);
+        if (k) { const kl = lines(k.id).find((x) => x.name === l.name && (x.unit || null) === (l.unit || null)); if (kl) T.delivery_lines = T.delivery_lines.filter((x) => x !== kl);
+          if (!lines(k.id).length) { dropInv(k.id); bo = true; } } }
+      const du = !!(t.checked_at && l.checked_at);
+      Object.assign(t, { qty_received: Number(t.qty_received || 0) + Number(l.qty_received || 0), qty_checked: du ? q : null, checked_at: du ? t.checked_at : null, kt_checked_at: null, kt_checked_by: null });
+      T.delivery_photo_lines.filter((x) => x.line_id === l.id).forEach((x) => { x.line_id = t.id; });
+      T.delivery_lines = T.delivery_lines.filter((x) => x !== l);
+      T.delivery_followups = T.delivery_followups.filter((f) => !(f.line_id === t.id && f.status === 'cho'));
+      if (i.recon_at && q < Number(t.qty_invoice)) T.delivery_followups.push({ id: nid('delivery_followups'), branch_id: i.branch_id, invoice_id: i.id, line_id: t.id, kind: 'bu', name: t.name, unit: t.unit, qty: Number(t.qty_invoice) - q, price: t.price, amount: null, status: 'cho', created_at: now() });
+      ev(i.id, 'ghep_ten', { tu: l.name, tu_unit: l.unit, sang: t.name, unit: t.unit, sl: g(l), luc: 'sau', bo_phieu_thua: bo });
+      return { ok: true, bo_phieu_thua: bo, con_thieu: Math.max(Number(t.qty_invoice) - q, 0) };
     },
     app_gh_kt_reopen({ p_id }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
