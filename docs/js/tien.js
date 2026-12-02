@@ -1,5 +1,5 @@
 // Tiện ích tiền (VND), giờ, nén ảnh — dùng cho Quản lý ca
-import { html } from './ui.js?v=2026.12.02.8';
+import { html } from './ui.js?v=2026.12.02.9';
 
 // 1250000 → "1.250.000"
 export function fmt(n) {
