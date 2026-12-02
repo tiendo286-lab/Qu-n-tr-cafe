@@ -107,6 +107,21 @@ Doanh thu (khách đã trả)
 
 Khối lãi tạm tính và các mục 1–3, 5 giữ nguyên bên dưới; mục 4 đổi thành khung "Thu chi theo hạng mục" ở trên.
 
+## Rà soát phần tiền đang chạy (03/12/2026, chỉ đọc) — điều phải làm kèm
+
+Đã đọc hàm đang chạy trên máy chủ: `app__fin_calc`, `app__fin_full`, `app_fin_close`, `app_fin_reopen`, `app__fin_missing`, `app__fin_chan`, `app__fin_guard`, `app__fund_rows`, `app__fund_sum`, `app_fund_withdraw_*`, `app_fin_entry_save`.
+
+**Đã có sẵn, dùng lại:** chốt tháng đã chặn khi còn phiếu rút chờ Chủ nhận (`rut_cho`, tệp 254); phiếu Chủ đã nhận thì khoá; tháng đã chốt khoá phiếu ca, đối soát, `fin_entries`, `fund_withdrawals`, kiểm quỹ.
+
+1. **Khối "tiền phải rút về" hiện nay (`recon.must`) không khớp sổ quỹ.** Tháng 11: LHP lệch khoảng 98,4 triệu (công thức chỉ trừ nợ ghi trong ca, bỏ sót nợ quản lý ghi tay "tiền đưa từ quỹ"), ĐK 57.000, HS 723.000, Lela 202.000. → Bỏ công thức đi từ lãi. Khối ② dựng bằng cách **gom chính các dòng của sổ quỹ** (mỗi dòng thuộc đúng một nhóm: doanh thu, phiếu chi, nợ từng người, lệch ca, thu khác, tồn đầu) nên tổng luôn bằng "theo sổ"; không có dòng bù trừ tự tính. Bỏ luôn điều kiện "lệch thì ghi lý do" cũ trong `app_fin_close`, thay bằng xử lý lệch mới.
+2. **Tháng đã chốt vẫn ghi lùi ngày được ở nhiều nơi** (không có khoá): luân chuyển tiền mặt – tài khoản (`fund_transfers`), nợ quản lý ghi tay và thu nợ ngoài ca (`shift_debts`), cho vay / trả vay (`branch_loans`, `branch_loan_payments`), quỹ kho tổng mượn / trả (`kho_quy`), nhân viên bù khoản âm (`shift_shortfalls.status_at`), khoản Quỹ ngoài (`ext_entries`), phiếu xuất kho tổng (`delivery_invoices`), tồn đầu (`fund_openings`), số ngân hàng kế toán nhập. Ghi vào đó sau khi chốt thì quỹ đầu tháng sau lệch khỏi 0. → Thêm khoá: mọi dòng làm đổi quỹ / chi phí có ngày thuộc tháng đã chốt đều bị chặn, báo "Chủ mở lại tháng trước".
+3. **Nguyên liệu LHP đang tính hai lần** (anh chốt 03/12: các khoản LHP trả nhà cung cấp là **trả hộ kho tổng**). Tháng 11: 72,9 triệu trả nhà cung cấp đang xếp mục "Nguyên liệu (kho tổng)" + 65,1 triệu hàng kho tổng giao cho LHP. Đúng ra chi phí nguyên liệu LHP chỉ là hàng được giao (65,1 triệu ≈ 18%), phần trả hộ là kho tổng nợ LHP. → Khung ③ tách hai dòng: "Hàng kho tổng giao (phiếu xuất)" và "Quán trả nhà cung cấp — xếp mục Nguyên liệu (kho tổng)"; dòng sau có cảnh báo "nếu là trả hộ kho tổng thì đổi thành nợ kho tổng" kèm đường tới chỗ đổi. Không tự đổi.
+4. **"Anh trả ngoài" dùng Quỹ ngoài có sẵn** (`ext_entries`, hiện chưa có khoản nào): nút Thêm ở Chốt tháng tạo một khoản Quỹ ngoài tính trọn cho quán đó; đã có sẵn dòng "chi phí chia từ Quỹ ngoài (không lấy tiền quán)". Không thêm cờ mới.
+5. **Quản lý chịu → trừ lương** (vùng khoá 2, báo anh trước khi làm): khoản trừ lương hiện gắn với một ca và tính vào lương theo tháng của ca; lương đã khoá thì không thêm được. Anh chốt 03/12: **trừ vào lương của tháng vừa chốt** → thứ tự bắt buộc: Chốt tháng trước, khoá lương sau; lương tháng đó đã khoá thì hộp chốt báo "mở khoá lương trước". Người làm chọn cách gắn (gắn vào ca cuối cùng của tháng hay cho phép khoản không gắn ca) rồi báo anh.
+6. **Chỉ Chủ được bấm Chốt tháng** (anh chốt 03/12; hiện Chủ, Quản lý tổng, Quản lý được giao quán đều bấm được). Quản lý / Quản lý tổng vẫn nhập số rút, thêm / sửa khoản, đổi mục. Đây là đổi quyền: dò cả máy chủ (`app__fin_need` trong `app_fin_close`) lẫn giao diện.
+7. **Rút tài khoản: tiền thật đi sau ngày cuối tháng.** Phiếu đề ngày cuối tháng nhưng anh chuyển tiền ngày 1–3 tháng sau. Nếu kế toán không ghi lần chuyển đó vào ô "chuyển đi" của ngày chuyển thì sổ coi là ca hôm đó nhận âm (HS ca Sáng 02/12 đang hiện −131,3 triệu) và tiền bị trừ hai lần. → Khi có phiếu rút tài khoản cuối tháng đã nhận, màn kế toán nhập ngân hàng của những ngày đầu tháng sau nhắc "có phiếu rút cuối tháng … chưa thấy ghi chuyển đi"; bài thử phải có trường hợp này.
+8. **Cả bốn phiếu rút tiền mặt cuối tháng 11 đang "chờ Chủ nhận"** — anh bấm Đã nhận tiền thì mới chốt được (luật đang có).
+
 ## Ràng buộc
 
 - Đụng tiền và (qua "Quản lý chịu") đụng trừ lương: làm nhánh riêng, chạy thử tự hoàn tác trên máy chủ thật, so tồn quỹ từng quán trước – sau, anh Tiến duyệt mới lên web.
