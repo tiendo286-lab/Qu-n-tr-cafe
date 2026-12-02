@@ -6,6 +6,11 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 02/12/2026 — BỎ PHẠT QUÁ HẠN THÁNG 11, TÍNH TỪ 01/12 — tệp 262 + 263 chạy thật 02/12, chỉ máy chủ (anh Tiến: "xoá việc phạt quá hạn tháng 11, bắt đầu tính từ tháng 12", "Đóng luôn 10 việc")
+- Tệp 262: xoá 316 lượt phạt **đang chờ** có hạn trước 01/12 (chưa lượt nào được xác nhận, không đổi lương ai). Trigger `pc_pen_tu_t12` trên `pc_penalties` bỏ mọi lượt mới có `due_at` < 2026-12-01 (mọi nguồn pc / pci / tk / nq / ck) — xoá thẳng thì `app__pc_tick` tạo lại theo `key`, nên phải có chặn.
+- Tệp 263: đóng 10 việc Kiểm quỹ tuần 16/11 + 23/11 (5 cơ sở, chưa giao ai) và dời `pc_sched.from_date` của job 10 sang 2026-11-30 — đóng không dời thì nguồn `app__pc_sources` tự mở lại việc tuần chưa có phiếu kiểm quỹ.
+- Chờ anh: việc Kiểm quỹ cả 5 cơ sở chưa có người làm → quá hạn không ai bị phạt. Cam kết / nội quy hạn tháng 11 mà chưa làm sẽ không bị phạt lượt đó (hiện 0 người).
+
 ## 02/12/2026 — ĐỔI CƠ SỞ CHO NGƯỜI FULL TIME + TÊN QUÁN "Cơ sở 2" — tệp 253 chạy thật 02/12, web 2026.12.02.4 (anh Tiến: "đúng t muốn sửa lỗi", "Đưa lên")
 - Đổi cơ sở / đổi lịch người FULL TIME báo "Không thấy lịch ca…": nay chỉ chuyển phiếu của đúng ca, dòng lịch FULL TIME không dời; quán hiện tại của người đó ở ca tra ở `cv_doi_lich` (`app__cv_ft_quan`).
 - Tên quán trong bảng lấy từ ca chờ + ca đã duyệt TRONG THÁNG nên đầu tháng hiện "Cơ sở <số>": nay `app_cv_ngay` trả `quan`. Bài thử `flow_ten253`, `doi_co_so_ft_253_cuc_bo.sql`.

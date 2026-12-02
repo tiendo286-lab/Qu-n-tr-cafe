@@ -1,7 +1,7 @@
 // Trang đối soát ca mới — hàm thuần (đợt 1: chỉ xem). Không gọi máy chủ, không đụng giao diện: giao diện và bài thử dùng chung.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-24-trang-doi-soat-ca-moi-design.md (mục 5.2). Bài thử: kiem_tra/doi_soat_moi_tinh_dot1.mjs (jsc -m).
 // Số tiền tính bằng đúng hàm của Sổ thu chi (dayChain → caMoney) nên khớp trang đối soát cũ; danh sách mục kiểm lấy từ dsChecks / dsCtx.
-import { dayChain, dsChecks, dsCtx } from './so_thu_chi_tinh.js?v=2026.12.02.8';
+import { dayChain, dsChecks, dsCtx } from './so_thu_chi_tinh.js?v=2026.12.02.9';
 
 // Chữ của từng mục kiểm (chép chữ đầu của CHK trong pages/so_thu_chi.js)
 export const CHK_LABEL = {

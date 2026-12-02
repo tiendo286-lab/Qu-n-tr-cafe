@@ -1,18 +1,18 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { render as rerender } from '../app.js?v=2026.12.02.8';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.02.8';
-import { rpc, sb } from '../sb.js?v=2026.12.02.8';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.02.8';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.02.8';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.02.8';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.02.8';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.02.8';
-import { khoaMinh } from '../khoa_minh.js?v=2026.12.02.8';
-import { watchGio } from '../gio_chot.js?v=2026.12.02.8';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.02.8';
-import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.02.8';
+import { render as rerender } from '../app.js?v=2026.12.02.9';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.02.9';
+import { rpc, sb } from '../sb.js?v=2026.12.02.9';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.02.9';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.02.9';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.02.9';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.02.9';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.02.9';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.02.9';
+import { watchGio } from '../gio_chot.js?v=2026.12.02.9';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.02.9';
+import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.02.9';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -1241,7 +1241,7 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
       <div class="l"><span>− Tổng chi <a href="${q({ tab: 'chi', pm })}">Sổ chi ›</a></span><b class="stc-amt chi">−${fmt(f.chi)}</b></div>
       ${ext ? '' : html`<div class="l"><span>− Chuyển về Quỹ ngoài${F.waitQN.some((x) => x.pm === pm) ? html` <span class="pill warn">có khoản chờ Chủ nhận</span>` : ''}</span><b class="stc-amt chi">−${fmt(f.toQN)}</b></div>`}
       <div class="l t"><span>= Tồn quỹ</span><b class="${pm === 'tm' && hot ? 'stc-red' : ''}">${fmt(f.ton)}</b></div>
-      ${pm === 'tm' && !ext ? html`<div class="st-meta">Tồn đầu tháng đã gồm 1.000.000 gối đầu trong két</div>` : ''}</div>`; };
+      ${pm === 'tm' && !ext ? html`<div class="st-meta">không gồm 1.000.000 gối đầu để lại két</div>` : ''}</div>`; };
   const daily = F.daily[P.pm];
   const incoming = ext ? its.filter((x) => x.src === 'withdrawal') : F.toQN;
   const waitN = (ext ? incoming.filter((x) => x.recv === 'cho') : F.waitQN).length;
@@ -1279,7 +1279,7 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
       <div class="st-meta stc-kqlast">Lần cuối: đang tải…</div><div id="stc-kqbox"><div class="st-meta">Đang tải…</div></div></section>`;
   return html`${top}
     <div class="stc-bigs">${big(`Tồn ${name}`, F.tm.ton + F.ck.ton, `${ext ? 'Chỉ Chủ thấy · ' : ''}Tiền mặt + Tài khoản`)}
-      ${big('Tiền mặt', F.tm.ton, hot ? `quá ${fmt(ALERT)} · nên chuyển về Quỹ ngoài` : ext ? 'Chủ giữ' : 'đã gồm 1.000.000 gối đầu trong két (có sẵn trong tồn đầu tháng)', hot ? 'hot' : '')}
+      ${big('Tiền mặt', F.tm.ton, hot ? `quá ${fmt(ALERT)} · nên chuyển về Quỹ ngoài` : ext ? 'Chủ giữ' : 'không gồm 1.000.000 gối đầu để lại két', hot ? 'hot' : '')}
       ${big('Tài khoản', F.ck.ton, 'theo sổ')}</div>
     <div class="st-meta stc-formula">${ext ? html`<b>Tồn Quỹ ngoài</b> = Tồn đầu tháng + Tổng thu (gồm tiền các cơ sở chuyển về) − Tổng chi (chi ngoài)`
       : html`<b>Tồn quỹ</b> = Tồn đầu tháng + Tổng thu − Tổng chi − Chuyển về Quỹ ngoài`}</div>
