@@ -106,9 +106,9 @@ export async function render({ params, me }) {
 
   const stepBox = st === null
     ? html`<strong style="font-size:14px">Bước tiếp theo:</strong>
-      ${canStart ? (win.state === 'da_dong'
-        ? html`<button class="btn sm" type="button" id="start-btn" style="min-height:40px">Bắt đầu xếp lịch</button><span style="font-size:13px;color:var(--muted)">Kiểm tra, bổ sung order xong rồi bấm.</span>`
-        : html`<button class="btn sm" type="button" disabled style="min-height:40px">Bắt đầu xếp lịch</button><span style="font-size:13px;color:var(--muted)">Mở sau giờ hết hạn order: ${win.close_text}</span>`)
+      ${canStart ? html`<button class="btn sm" type="button" id="start-btn" style="min-height:40px">Bắt đầu xếp lịch</button>${win.state === 'da_dong'
+        ? html`<span style="font-size:13px;color:var(--muted)">Kiểm tra, bổ sung order xong rồi bấm.</span>`
+        : html`<span style="font-size:13px;color:#9a3412">Order ${win.state === 'dang_mo' ? `đang mở tới ${win.close_text}` : `chưa mở (mở lúc ${win.open_text})`}. Bắt đầu xếp bây giờ thì order đóng ngay.</span>`}`
       : html`<span style="font-size:13px;color:var(--muted)">Chờ người có quyền xếp lịch bắt đầu xếp.</span>`}`
     : html`<span class="pill ${st === ST_CHOT ? 'ok' : 'warn'}">${statusLabel(st, published)}</span>
       <span style="font-size:14px">Tuần này đã bắt đầu xếp lịch. Sửa order vẫn được; ô đã xếp mà đổi sang Nghỉ sẽ có cảnh báo trên lịch.</span>
@@ -137,6 +137,7 @@ export async function render({ params, me }) {
         <div class="toolbar">
           <strong style="font-size:14px">Cả tuần:</strong>
           <button class="btn sm secondary danger" type="button" id="clear-btn">Xóa order tuần</button>
+          <button class="btn sm secondary" type="button" id="restore-week" title="Lấy lại order từ bản web tự lưu lúc xoá gần nhất">Khôi phục order đã xoá</button>
           ${can('xoa_du_lieu_tuan') ? html`<button class="btn sm secondary danger" type="button" id="del-week" style="margin-left:auto">Xóa dữ liệu tuần</button>` : ''}
         </div></section>` : html`<div class="alert warn">Bạn chỉ có quyền xem order. Muốn sửa cần quyền “Sửa order sau hạn”.</div>`}
       <section class="card stack" style="padding:14px 18px;gap:10px">
@@ -165,7 +166,8 @@ export async function render({ params, me }) {
       bindWeekPick();
       const sb = $('#start-btn');
       if (sb) sb.addEventListener('click', async () => {
-        if (!confirm(`Bắt đầu xếp lịch tuần ${weekLabel(start)}? Web sẽ đưa lịch cố định vào các ô nhân viên order Đi làm được.`)) return;
+        if (win.state !== 'da_dong' && !confirm(`Order tuần ${weekLabel(start)} chưa hết hạn (${win.close_text}).\n\nBắt đầu xếp lịch bây giờ sẽ ĐÓNG ORDER ngay: nhân viên không order thêm hoặc sửa order được nữa.\n\nVẫn bắt đầu?`)) return;   // a5.25: luật 09/11
+        if (win.state === 'da_dong' && !confirm(`Bắt đầu xếp lịch tuần ${weekLabel(start)}? Web sẽ đưa lịch cố định vào các ô nhân viên order Đi làm được.`)) return;
         try { const n = await rpc('app_start_scheduling', { p_week: week.id }); flash(`Đã bắt đầu xếp lịch tuần ${weekLabel(start)}. Đã đưa ${n} ca từ lịch cố định vào lịch.`); go(`/quan-ly/lich-co-so?tuan=${start}`); }
         catch (e) { flash(e.message, 'error'); rerender(); }
       });
@@ -177,9 +179,15 @@ export async function render({ params, me }) {
         catch (e) { flash(e.message, 'error'); }
         rerender();
       }));
+      $('#restore-week')?.addEventListener('click', once(async () => {   // a5.31: bản lưu lúc xoá (Xóa order tuần / Xóa dữ liệu tuần)
+        if (!confirm(`Khôi phục order tuần ${weekLabel(start)} từ bản web tự lưu lúc xoá gần nhất? Order hiện có của tuần sẽ được thay bằng bản đó.`)) { rerender(); return; }
+        try { const r = await rpc('app_order_restore', { p_week: week.id }); flash(r?.ok ? 'Đã khôi phục order của tuần từ bản lưu.' : 'Không có bản lưu nào để khôi phục.', r?.ok ? undefined : 'error'); }
+        catch (e) { flash(e.message, 'error'); }
+        rerender();
+      }));
       const del = $('#del-week');
       if (del) del.addEventListener('click', once(async () => {
-        if (!typed(`Xóa toàn bộ order tuần ${weekLabel(start)}? Mọi order của tuần này (kể cả nhân viên tự gửi) sẽ bị xóa và không khôi phục được. Lịch đã xếp không bị ảnh hưởng.`, 'XOA')) return;
+        if (!typed(`Xóa toàn bộ order tuần ${weekLabel(start)}? Mọi order của tuần này (kể cả nhân viên tự gửi) sẽ bị xóa. Web lưu một bản trước khi xoá — lấy lại bằng nút "Khôi phục order đã xoá". Lịch đã xếp không bị ảnh hưởng.`, 'XOA')) return;
         try { const n = await rpc('app_delete_week_orders', { p_week: week.id }); flash(`Đã xóa toàn bộ order tuần ${weekLabel(start)} (${n} ô).`); }
         catch (e) { flash(e.message, 'error'); }
         rerender();

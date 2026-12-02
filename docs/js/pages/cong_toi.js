@@ -8,7 +8,7 @@ import { KA_STYLE, bindKa, kaCard } from './khoan_am_toi.js?v=2026.12.02.7';
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
 export async function render({ params }) {
-  const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : '';
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.thang || '') ? params.thang : '';   // a6.28
   // bước 138: giờ làm, ghi chú và khoản âm của tháng trong cùng một trang
   const [D, kaAll] = await Promise.all([rpc('app_cong_mine', { p_month: month || null }), rpc('app_ka_mine').catch(() => null)]);
   const ka = (kaAll || []).filter((k) => k.status !== 'huy' && String(k.work_date || '').startsWith(D.month));

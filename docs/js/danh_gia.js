@@ -144,6 +144,10 @@ export async function openEmployee(empId, ctx = {}) {
         <div class="stack" style="gap:8px"><strong>Lịch sử trừ điểm / nhắc nhở (${marks.length})</strong>
           ${marks.length ? marks.map((m) => markCard(m, { emp: empId, nth: m.status === 'tru' ? nth.get(m.id) : 0, same: sel && m.criterion === sel, acts: true }))
             : html`<div class="st-meta">Chưa bị trừ điểm hay nhắc nhở lần nào.</div>`}</div>
+        ${(H.deleted || []).length ? html`<details class="dg-xoa"><summary style="cursor:pointer;font-weight:600">Đã xoá (${H.deleted.length}) — xoá nhầm thì khôi phục</summary>
+          <div class="stack" style="gap:8px;margin-top:8px">${H.deleted.map((m) => html`<div class="stack" style="gap:4px">${markCard(m, {})}
+            <div class="st-meta">Đã xoá ${dt(m.deleted_at)}${m.deleted_by ? ` · ${m.deleted_by}` : ''}</div>
+            ${m.can_restore && !khoaMinh(m.employee_id ?? empId) ? html`<div><button type="button" class="btn sm secondary dg-restore" data-id="${m.id}">Khôi phục</button></div>` : ''}</div>`)}</div></details>` : ''}
       </div>`);
     fillPhotos(d);
   }
@@ -172,6 +176,9 @@ export async function openEmployee(empId, ctx = {}) {
     const t = ev.target;
     if (t.closest('.dg-x')) { finish(); return; }
     if (t.closest('.dg-cancel')) { editing = null; draw(false); return; }
+    const rs = t.closest('.dg-restore');   // tệp 262 (a8.21)
+    if (rs) { if (!confirm('Khôi phục lần đánh giá đã xoá này? Nhân viên sẽ được báo.')) return; rs.disabled = true;
+      try { await rpc('app_dg_restore', { p_id: Number(rs.dataset.id) }); await reload(); draw(false); } catch (e2) { rs.disabled = false; alert(e2.message); } return; }
     const card = t.closest('.dg-mk'); if (!card) return;
     const m = H.marks.find((x) => String(x.id) === card.dataset.id); if (!m) return;
     try {

@@ -531,9 +531,13 @@ export async function render({ params, embed }) {
         return '';
       };
       const problem = (el) => { for (const b of $$('.cv-a', el)) { const m = problemOf(b); if (m) return m; } return ''; };
+      // a6.21 (tệp 262): giờ làm thay gõ quá 12 giờ → hỏi lại trước khi lưu
+      const gioQua = (els) => els.flatMap((el) => $$('.cv-hr', el).filter((h) => h.querySelector('.cv-helper').value).map((h) => Number(String(h.querySelector('.cv-h').value).replace(',', '.'))).filter((g) => g > 12));
+      const hoiGio = (els) => { const g = gioQua(els); return !g.length || confirm(`Có người làm thay ${g.join(', ')} giờ — nhiều hơn 12 giờ một ca. Kiểm tra lại số giờ.\n\nVẫn lưu?`); };
       const mark = (el, msg) => { el.classList.toggle('bad', !!msg); const e = el.querySelector('.x2p-err'); e.hidden = !msg; e.textContent = msg || ''; };
       async function run(kind) {
         const ids = [...ticked]; if (!ids.length) { flashNow('Chưa tích ca nào.', 'error'); return; }
+        if (!hoiGio(ids.map(card).filter(Boolean))) return;
         let ok = 0, fail = 0;
         for (const id of ids) {
           const el = card(id); if (!el) continue;
@@ -554,6 +558,7 @@ export async function render({ params, embed }) {
       async function doCa(r, kind) {
         const el = card(r.id), msg = problem(el);
         if (msg) { mark(el, msg + ' Ca này chưa lưu.'); return false; }
+        if (!hoiGio([el])) return false;
         let st;
         try {
           if (kind === 'ok') st = await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' });
