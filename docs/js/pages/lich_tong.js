@@ -1,6 +1,6 @@
 // Xếp lịch làm tổng (bản offline): mỗi nhân viên một dòng × mọi ca trong tuần; chọn "cơ sở – vị trí" ngay trong ô
 import { render as rerender, can, state } from '../app.js?v=2026.12.02.6';
-import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, closure, daNgung, focusWeek, getWeek, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.02.6';
+import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, daNgung, focusWeek, getWeek, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.02.6';
 import { typed } from '../parts.js?v=2026.12.02.6';
 import { rpc, sel, selAll } from '../sb.js?v=2026.12.02.6';
 import { $, $$, flash, hhmm, html, norm, raw, showSaved, once } from '../ui.js?v=2026.12.02.6';
@@ -26,7 +26,7 @@ export async function render({ params, me }) {
     <a class="btn sm secondary" href="#/quan-ly/lich-tong?tuan=${addDays(start, 7)}">Tuần sau ›</a>
     <input class="input sm" type="date" id="pick-week" value="${start}" aria-label="Chọn tuần theo ngày"></div>`;
   const headTxt = 'Mỗi nhân viên một dòng, mỗi cột là một ca trong tuần. Xếp tự động chỉ đưa trạng thái order và lịch cố định vào bảng. Mọi thao tác xếp tay được lưu ngay và đồng bộ với Lịch cơ sở.';
-  const cl = week ? await closure(week.id) : null;   // a5.32: như Lịch cơ sở (tuần đã có ca xếp mà chưa có dòng trạng thái = đang xếp)
+  const cl = week ? (await sel('schedule_closures', '*', (b) => b.eq('week_id', week.id)))[0] : null;
   const pickMount = () => $('#pick-week').addEventListener('change', (ev) => { location.hash = `/quan-ly/lich-tong?tuan=${ev.target.value}`; });
   if (!week || !cl) {
     return {
