@@ -85,14 +85,23 @@ for a, t in (((T[1:2], 'ly_do', ' '), 'lý do'), (([dict(date=D, shift='Sáng')]
 r = s.call('chu', 'app_fin_thieu_ghi', 1, T[1:3], 'ly_do', 'mất phiếu'); c = chan(s); dat('7 ghi lý do, hiện lại', r == (True, 2) and len(c['thieu_phieu']) == 86 and any(x['reason'] == 'mất phiếu' and x['kind'] == 'ly_do' for x in c['thieu_ghi']), c['thieu_ghi'])
 r = s.call('chu', 'app_fin_thieu_ghi', 1, T[1:2], 'bo', None); dat('7 bỏ ghi', len(chan(s)['thieu_phieu']) == 87, r)
 s.q("update shift_reports set recon_status='hoan_thanh' where id=%s", rid)
-close = lambda who='chu': s.call(who, 'app_fin_close', 1, '2026-11', 'lệch vì đang thử')
+def du(s, m='2026-11'):   # tệp 265: chốt tháng cần phiếu rút cuối tháng của cả hai loại tiền (Chủ đã nhận) + cách xử lý phần lệch
+    lech = []
+    for pm in ('tien_mat', 'chuyen_khoan'):
+        if not s.one("select count(*) from fund_withdrawals where branch_id=1 and kind='cuoi_thang' and method=%s and left(wdate,7)=%s", pm, m):
+            r = s.call('chu', 'app_fund_withdraw_save', None, dict(branch_id=1, method=pm, kind='cuoi_thang', wdate=s.one("select app__thang_cuoi(%s)", m), amount=max(ton(s, pm), 0), note='')); assert r[0], r
+        g = [x for x in s.q("select gap from app__fund_lech(1) where month=%s and method=%s", m, pm)][0][0]
+        if g: lech.append(dict(method=pm, quan_chiu=g, reason='đang thử', people=[]))
+    for (i,) in s.q("select id from fund_withdrawals where branch_id=1 and kind='cuoi_thang' and status<>'da_nhan'"): s.call('chu', 'app_fund_withdraw_confirm', i)
+    return lech
+close = lambda who='chu': s.call(who, 'app_fin_close', 1, '2026-11', 'lệch vì đang thử', du(s))
 s.q("update fin_move_cats set checked=1 where report_id=%s", rid); s.q("delete from shift_shortfalls"); r = close(); dat('1 chốt tháng chặn nợ khách', bao(r, 'nợ khách hàng') and '50.000' in r[1], r)
 for g in ('khac', 'kho', 'chu'): s.q("update shift_debts set grp=%s where id=%s", g, d); r = close(); dat(f'1 nợ nhóm {g} không chặn', 'nợ khách hàng' not in str(r[1]) and bao(r, 'chưa có phiếu'), r)
 s.q("update shift_debts set grp='khach' where id=%s", d); r = s.call('chu', 'app_cn_tl', d, [dict(employee_id=6, amount=50000)], 'x'); r = close(); dat('7 chốt tháng chặn ca thiếu phiếu', bao(r, 'ca dự kiến chưa có phiếu'), r)
 don(s); r = close(); dat('chốt tháng được khi đủ', r[0], r)
 dat('7 tháng chốt không ghi được', not s.call('chu', 'app_fin_thieu_ghi', 1, T[:1], 'nghi', None)[0]); s.rb()
 s = moi(); rid = ca(s, lech=50000); dong(s, rid); s.q("update shift_reports set recon_status='hoan_thanh' where id=%s", rid); don(s); m = chan(s); dat('8 liệt kê ca dư', len(m['ca_du']) == 1 and m['ca_du'][0]['amount'] == 50000, m['ca_du']); r = s.call('chu', 'app_fin_close', 1, '2026-11', 'x'); dat('8 ca dư Để sau chặn chốt', bao(r, 'Để sau'), r)
-xu(s, rid, 'tien_mat', 'thu', 50000); dat('8 xử lý rồi thì hết', chan(s)['ca_du'] == []); r = s.call('chu', 'app_fin_close', 1, '2026-11', 'x'); dat('8 chốt được', r[0], r); s.rb()
+xu(s, rid, 'tien_mat', 'thu', 50000); dat('8 xử lý rồi thì hết', chan(s)['ca_du'] == []); r = s.call('chu', 'app_fin_close', 1, '2026-11', 'x', du(s)); dat('8 chốt được', r[0], r); s.rb()
 s = moi(); rid = ca(s, lech=4000); dat('8 dư nhỏ không chặn', chan(s)['ca_du'] == []); s.rb()
 
 # ================= Ý 2
