@@ -1,4 +1,4 @@
-# Bài thử cục bộ tệp 265 + 266 (rút tiền cuối tháng trong Chốt tháng; tháng đã chốt không ghi lùi được). CSDL THỬ có seed.sql, đã chạy tới 265. KHÔNG chạy trên máy chủ thật.
+# Bài thử cục bộ tệp 265 + 266 + 267 (rút tiền cuối tháng trong Chốt tháng; tháng đã chốt không ghi lùi được). CSDL THỬ có seed.sql, đã chạy tới 265. KHÔNG chạy trên máy chủ thật.
 # Dùng: <pgv>/bin/python kiem_tra/rut_cuoi_thang_265_cuc_bo.py <thư mục socket> <CSDL thử>. Mỗi ý tự hoàn tác. Dùng chung bộ dựng ca của lech_da_xu_ly_238_cuc_bo.py.
 import os
 _src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lech_da_xu_ly_238_cuc_bo.py'), encoding='utf-8').read()
@@ -16,6 +16,7 @@ def nhan(s, m=M11):
 def san(s, rid, m=M11):   # dọn mọi chốt chặn khác của Chốt tháng
     s.q("update shift_reports set recon_status='hoan_thanh' where id=%s", rid); s.q("update fin_move_cats set checked=1 where report_id=%s", rid); s.q("delete from shift_shortfalls")
     t = s.one("select app__fin_chan(1,%s)", m)['thieu_phieu']; r = s.call('chu', 'app_fin_thieu_ghi', 1, t, 'nghi', None); assert r[0], r
+    r = s.call('chu', 'app_fin_kho_ok', 1, m, True); assert r[0], r   # tệp 267
 close = lambda s, lech=None, who='chu', m=M11: s.call(who, 'app_fin_close', 1, m, None, lech)
 bao = lambda r, t: not r[0] and t in str(r[1])
 L = lambda pm, qc=0, rs='đếm lại vẫn thiếu', people=(): dict(method=pm, quan_chiu=qc, reason=rs, people=[dict(employee_id=e, amount=a) for e, a in people])
@@ -117,5 +118,26 @@ r = tho("update bank_account_balances set closing = closing + 1000 where report_
 r = tho("update bank_account_balances set note = 'ghi chú' where report_id=%s", rid); dat('6 sửa ghi chú (không đổi tiền) của ca tháng đã chốt: được', r[0], r)
 r = s.call('chu', 'app_fin_reopen', 1, M11, 'cần ghi bổ sung'); assert r[0], r
 r = lc('2026-11-15'); dat('6 mở lại tháng rồi thì ghi được', r[0], r)
+s.rb()
+# ================= 7. Tệp 267: xác nhận tiền kho tổng + khoản anh trả ngoài của một quán
+s = moi(); rid = ca(s); san(s, rid); r = rut(s, 'tien_mat', 300000); assert r[0], r; r = rut(s, 'chuyen_khoan', 200000); assert r[0], r; nhan(s)
+s.q("delete from fin_kho_ok"); r = close(s); dat('7 chưa xác nhận tiền kho tổng: chặn', bao(r, 'Chưa xác nhận tiền nguyên liệu kho tổng'), r)
+for who in ('qlt', 'ql1'): r = s.call(who, 'app_fin_kho_ok', 1, M11, True); dat(f'7 {who} không xác nhận được', not r[0] and ('Chỉ Chủ' in r[1] or 'không được' in r[1]), r)
+r = s.call('chu', 'app_fin_kho_ok', 1, M11, True); k = chu(s, "select app_fin_month(1,%s)", M11)['kho_ok']; dat('7 Chủ xác nhận (chưa có phiếu xuất: 0)', r[0] and k['total'] == 0 and k['khop'], (r, k))
+s.q("insert into delivery_invoices(branch_id, work_date, doc_no, total) values(1,'2026-11-18','XNB-THU-1',120000)")
+k = chu(s, "select app_fin_month(1,%s)", M11)['kho_ok']; r = close(s); dat('7 có phiếu xuất mới sau khi xác nhận: hết khớp, chặn chốt', k['khop'] is False and bao(r, 'đang là 120.000'), (k, r))
+r = s.call('chu', 'app_fin_kho_ok', 1, M11, False); dat('7 bỏ xác nhận', r[0] and chu(s, "select app_fin_month(1,%s)", M11)['kho_ok'] is None, r)
+X = lambda **k: s.call(k.pop('who', 'chu'), 'app_ext_entry_save', None, {**dict(entry_date='2026-11-30', kind='chi', category_id=3, note='tiền nhà tháng 11', amount=900000, pay_method='chuyen_khoan', alloc_mode='mot', alloc_branch=1, manual={}), **k})
+r = X(who='ql1'); dat('7 quản lý không ghi được khoản trả ngoài', bao(r, 'Chỉ Chủ'), r)
+t0 = (ton(s), ton(s, 'chuyen_khoan')); l0 = s.one("select app__fin_full(1,%s)", M11)['totals']['profit']
+s.q("insert into fin_month_closes(branch_id,month,closed_by,snapshot) values(2,%s,1,'{}')", M11)   # quán khác đã chốt tháng
+r = X(); f = s.one("select app__fin_full(1,%s)", M11); dat('7 quán khác đã chốt: vẫn thêm được tiền nhà cho quán chưa chốt', r[0] and f['totals']['chi_ngoai'] == 900000 and f['totals']['profit'] == l0 - 900000, (r, f['totals']))
+dat('7 khoản trả ngoài không đổi quỹ quán', (ton(s), ton(s, 'chuyen_khoan')) == t0, (ton(s), ton(s, 'chuyen_khoan'), t0)); xid = r[1]
+r = X(alloc_branch=2); dat('7 thêm cho quán đã chốt: chặn', bao(r, 'đã có cơ sở chốt'), r)
+r = X(alloc_mode='deu', alloc_branch=None); dat('7 khoản chia nhiều quán khi đã có quán chốt: chặn như cũ', bao(r, 'đã có cơ sở chốt'), r)
+r = s.call('chu', 'app_ext_entry_save', xid, dict(entry_date='2026-11-30', kind='chi', category_id=3, note='tiền nhà tháng 11', amount=950000, pay_method='chuyen_khoan', alloc_mode='mot', alloc_branch=1, manual={}))
+dat('7 sửa khoản một quán', r[0] and s.one("select app__fin_full(1,%s)", M11)['totals']['chi_ngoai'] == 950000, r)
+r = s.call('chu', 'app_fin_kho_ok', 1, M11, True); r = close(s); dat('7 xác nhận lại rồi chốt được', r[0], r)
+r = s.call('chu', 'app_ext_entry_delete', xid, 'thử'); dat('7 quán đã chốt: không xoá được khoản trả ngoài của quán đó', bao(r, 'đã có cơ sở chốt'), r)
 s.rb()
 print(f'{len(OK)} ĐẠT, {len(BAD)} HỎNG'); sys.exit(1 if BAD else 0)
