@@ -3,6 +3,7 @@
 import { render as rerender } from '../app.js?v=2026.12.02.6';
 import { adminFn, rpc, sel } from '../sb.js?v=2026.12.02.6';
 import { $, $$, ROLE_LABELS, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.6';
+import { dt } from '../tien.js?v=2026.12.02.6';
 
 export const ACC_STATES = {
   chua_co: ['Chưa có mật khẩu', 'mute'],
@@ -25,7 +26,7 @@ export function accCell(state, a) {
   if (state === 'none') return html`<span class="st-meta">Không có tài khoản</span>`;
   if (state === 'ngung') return html`<span class="pill mute">Đã khóa (ngừng làm)</span>`;
   return html`<span class="pill ${ACC_STATES[state][1]}">${ACC_STATES[state][0]}</span>
-    <div class="st-meta" style="font-size:11px;margin-top:2px">${ROLE_LABELS[a.system_role] || ''}${a.last_login_at ? ' · vào lần cuối ' + a.last_login_at.slice(0, 16) : ' · chưa đăng nhập'}</div>`;
+    <div class="st-meta" style="font-size:11px;margin-top:2px">${ROLE_LABELS[a.system_role] || ''}${a.last_login_at ? ' · vào lần cuối ' + dt(String(a.last_login_at).replace('T', ' ').slice(0, 16)) : ' · chưa đăng nhập'}</div>`;
 }
 
 // Được thao tác tài khoản này không (Quản lý tổng không đụng được tài khoản Chủ / Quản lý tổng khác)

@@ -199,7 +199,7 @@ function viecPane(S) {
       ${Object.keys(WORK_LABEL).map((k) => tick(!!(R.checks || {})[k], WORK_LABEL[k] + ((R.checks || {})[k] ? ' — đã duyệt' : ' — chưa duyệt')))}
       ${workMark(S).length ? html`<div class="dsm-sub">Còn: ${workMark(S).join(', ')}.</div>` : ''}
       ${wp.blocked.map((t) => html`<div class="alert warn">⚠ ${t} — nhân viên ca này cùng người ca trước đếm lại ở <a href="#/ca/phieu?id=${R.id}">phiếu chốt ca ›</a></div>`)}
-      ${!(R.checks || {}).nhap_hang && (((S.dsRow || {}).viec || {}).thieu || []).some((t) => /nhập hàng/i.test(t)) ? html`<div class="alert warn" id="dsm-goods">Ca này còn hàng kho tổng chưa đối soát — làm ở <a href="#/hang-hoa/doi-soat?cn=${R.branch_id}">Hàng hoá › Đối soát ›</a></div>` : ''}
+      ${!(R.checks || {}).nhap_hang && (((S.dsRow || {}).viec || {}).thieu || []).some((t) => /nhập hàng/i.test(t)) ? html`<div class="alert warn" id="dsm-goods">Ca này còn hàng kho tổng chưa đối soát — làm ở <a href="#/hang-hoa/doi-soat?cn=${R.branch_id}">Nhận hàng hoá ›</a></div>` : ''}
       </section>
     <div class="dsm-step">${wp.parts.length && !done && !ro && !wp.blocked.length
         ? html`<button type="button" class="btn" id="dsm-next1">✓ Duyệt phần việc (${wp.parts.map((k) => WORK_LABEL[k]).join(', ')}), sang bước 2: Tiền ›</button>`

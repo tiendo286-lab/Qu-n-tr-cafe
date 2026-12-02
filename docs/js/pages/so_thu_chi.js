@@ -262,7 +262,7 @@ function bindPage(D, root = $('#stc-page')) {
 let CATS = null;
 let FT = null;   // app_fin_types: { types, cats }
 let FTV = null;  // danh mục đã tải xong (vẽ đồng bộ)
-const finTypes = async () => (FT ||= rpc('app_fin_types').catch(() => ({ types: [], cats: [] })).then((r) => (FTV = r)));
+const finTypes = async () => (FT ||= rpc('app_fin_types').catch(() => { FT = null; CATS = null; return { types: [], cats: [] }; }).then((r) => (FTV = r)));   // a10.11: tải lỗi thì lần sau tải lại, không nhớ danh sách rỗng
 export const nhomKho = (c) => /kho tổng/i.test(c.name || '');   // tệp 242: tiền hàng kho tự tính theo phiếu kho, không ghi tay — trả kho ở Quỹ kho
 const cats = async () => (CATS ||= finTypes().then((r) => (r.cats || []).filter((c) => !nhomKho(c))));
 const idNum = (id) => Number(String(id).split(':')[1]);
@@ -454,12 +454,12 @@ async function addPanel(D, btn, book, { caId = null, preset = null } = {}) {
         if (!v('debt')) throw new Error('Chọn khách đang nợ.');
         if (ca.recon_money_done && box.dataset.okReopen !== '1') {
           box.dataset.okReopen = '1'; sb.disabled = false;
-          throw new Error(`Ghi thu nợ vào ${caName(ca)} sẽ MỞ LẠI xác nhận Fabi của ca (bước 2, phải bấm Xác nhận Fabi lại). Bấm Lưu phiếu lần nữa để đồng ý.`);
+          throw new Error(`Ghi thu nợ vào ${caName(ca)} sẽ MỞ LẠI phần tiền của ca (phải bấm Hoàn thành lại ở trang đối soát ca). Bấm Lưu phiếu lần nữa để đồng ý.`);
         }
         if (ca.recon_money_done) await rpc('app_stc_ds_reopen', { p_report: ca.id, p_reason: 'Ghi khách trả nợ vào ca: ' + reason });
         await rpc('app_ca_recon_debt_collect', { p_report: ca.id, p_debt: idNum(v('debt')), p_kind: v('pay2'), p_amount: amount, p_reason: reason });
         if (ca.recon_money_done) DSB.step = 1;
-        return after(ca.recon_money_done ? `Đã ghi thu nợ vào ${caName(ca)} — ca đã Mở lại xác nhận, bấm Xác nhận Fabi lại ở bước 2` : `Đã ghi thu nợ vào ${caName(ca)}`);
+        return after(ca.recon_money_done ? `Đã ghi thu nợ vào ${caName(ca)} — ca đã Mở lại, bấm Hoàn thành lại ở trang đối soát ca` : `Đã ghi thu nợ vào ${caName(ca)}`);
       }
       if (ca) {
         if (!reason) throw new Error('Ghi lý do (thêm vào ca bắt buộc lý do).');
@@ -773,7 +773,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
     const tr = isFin(D, x.ca_id) ? treoOf(D, x.ca_id).filter((t) => t.pm === x.pm) : [];
     pills.push(isFin(D, x.ca_id) ? html`<span class="pill ok">🔒 Ca đã chốt</span>${tr.map((t) => html`<span class="pill ${treoView(t).cls}">Khoản treo · ${treoView(t).label}</span>`)}`
       : ca?.recon_money_done ? html`<button type="button" class="btn sm secondary stc-gapb" data-gap="${x.id}">Phiếu chênh lệch</button>`
-      : html`<button type="button" class="btn sm secondary stc-act" data-gap="${x.id}" disabled>Phiếu chênh lệch</button><span class="st-meta">🔒 Xác nhận Fabi ở trang đối soát ca (tab ② Phần tiền) mới xử lý được</span>`);
+      : html`<button type="button" class="btn sm secondary stc-act" data-gap="${x.id}" disabled>Phiếu chênh lệch</button><span class="st-meta">🔒 Đủ tệp Fabi + số chuyển khoản ở trang đối soát ca (bước ② Tiền) mới xử lý được</span>`);
   }
   if (book === 'chi' && x.col === 'chi') {
     const cs = D ? catSelect(D, x) : null;   // bước 155: chọn nhóm ngay trên dòng (như bản mẫu 18/11)
@@ -804,7 +804,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
     const luong = !!ca && x.meta === 'Lương trả tiền mặt';
     const why = ca && isFin(D, ca.id) ? 'Ca đã chốt — không sửa được nữa' : caDone ? 'Ca đã hoàn thành đối soát — Mở lại ở tab ③ Hoàn thành (trang đối soát ca) mới sửa được'
       : debtOfCa ? 'Khách mượn / nợ CK của ca — sửa ở bước 1 · Nợ của ca' : luong ? 'Lương tiền mặt — sửa ở Đối soát ca › Ai làm ca'
-        : ca && !ca.recon_money_done ? 'Xác nhận Fabi ở trang đối soát ca (tab ② Phần tiền) mới sửa được' : ca ? 'Khoản tự động / đổi tiền / đã thành nợ — sửa ở phiếu ca' : 'Sửa ở trang cũ';
+        : ca && !ca.recon_money_done ? 'Đủ tệp Fabi + số chuyển khoản ở trang đối soát ca (bước ② Tiền) mới sửa được' : ca ? 'Khoản tự động / đổi tiền / đã thành nợ — sửa ở phiếu ca' : 'Sửa ở trang cũ';
     const open1 = !caDone && !(ca && isFin(D, ca.id));
     const bk = (D?.bank_ca || {})[x.id];   // tệp 242: khoản sinh từ phiếu chi chuyển khoản của ca → chỉ sửa ở ca
     const whyUi = bk ? html`Sinh từ phiếu chi chuyển khoản của ca — <a href="${caHref(bk.id)}">Mở ca ${bk.shift} ${dm(bk.date)} để sửa</a>` : x.src === 'kho' ? html`Ghi ở <a href="#/quan-ly/quy-kho">Quỹ kho</a>` : debtOfCa && open1 ? html`${x.pm === 'ck' ? 'Nợ CK' : 'Khách mượn'} — sửa ở ${who ? html`<button type="button" class="stc-lk" data-dsstep="0">bước 1</button>` : html`<a href="${caHref(ca.id, 'tien', 1)}">trang đối soát ca › bước 1</a>`} · Nợ của ca`
@@ -995,7 +995,7 @@ const khoaTl = (D, id) => khoaMinh((D?.shortfalls || []).find((k) => String(k.id
 const mkeyOf = (x) => String(x.id).split(':').slice(2).join(':');
 const kaOf = (D, x) => (D.shortfalls || []).filter((k) => k.item === 'am_tien' && k.report_id === x.ca_id && k.move_mkey && k.move_mkey === mkeyOf(x));
 let EMPS = null;
-const emps = async () => (EMPS ||= rpc('app_ca_employees').then((r) => r || []).catch(() => []));
+const emps = async () => (EMPS ||= rpc('app_ca_employees').then((r) => r || []).catch(() => { EMPS = null; return []; }));
 const empOpts = (list, cur) => list.map((e) => html`<option value="${e.id}" ${Number(cur) === Number(e.id) ? 'selected' : ''}>${e.code ? e.code + ' – ' : ''}${e.name}</option>`);
 async function kaEditDialog(D, k) {
   if (!k) return; if (k.status === 'da_bu') { showSaved('Phiếu cũ đã nộp bù: giữ nguyên để xem, chỉ Huỷ được.', true); return; }   // tệp 238
@@ -1120,8 +1120,8 @@ const hiddenCols = (D, book) => (SHOW_ZERO ? [] : zeroCols(D.items || [], book, 
 // bước 164: trạng thái của ca ghi một lần ở dòng ca; ca không thêm / sửa được → 1 dòng ghi chú đầu danh sách khoản
 const caPill = (D, cx) => (!cx ? '' : D.locked ? html`<span class="pill mute stc-cst">🔒 Tháng đã chốt</span>` : cx.recon_money_done ? html`<span class="pill ok stc-cst">Đã xác nhận Fabi</span>` : html`<span class="pill info stc-cst">⏳ Chưa xác nhận Fabi</span>`);
 const caLock = (D, cx) => (!cx ? null : D.locked ? { t: '🔒 Tháng đã chốt: không thêm / sửa được', why: 'Tháng đã Chốt tháng — Chủ mở lại tháng mới sửa được' }
-  : !cx.recon_money_done ? { t: '⏳ Chưa xác nhận Fabi: chưa thêm / sửa được', why: 'Xác nhận Fabi ở trang đối soát ca (tab ② Phần tiền) mới thêm / sửa được khoản của ca' }
-  : cx.done ? { t: '🔒 Ca đã hoàn thành đối soát: Mở lại ở bước 6 mới thêm / sửa được', why: 'Vào Đối soát Fabi, bước 6 của ca, bấm Mở lại rồi mới thêm / sửa / xoá phiếu của ca' } : null);   // bước 171
+  : !cx.recon_money_done ? { t: '⏳ Chưa xác nhận Fabi: chưa thêm / sửa được', why: 'Đủ tệp Fabi + số chuyển khoản ở trang đối soát ca (bước ② Tiền) mới thêm / sửa được khoản của ca' }
+  : cx.done ? { t: '🔒 Ca đã hoàn thành đối soát: Mở lại mới thêm / sửa được', why: 'Vào trang đối soát ca, bước ③ Hoàn thành, bấm Mở lại rồi mới thêm / sửa / xoá phiếu của ca' } : null);   // bước 171
 const visCols = (D, book) => { const h = hiddenCols(D, book); return COLS[book].filter(([k]) => !h.includes(k)); };
 function bookCard(D, book) {
   const lf = parseLoc(P.loc); if (locStr(lf)) return bookFlat(D, book, lf);

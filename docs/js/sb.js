@@ -24,7 +24,10 @@ export function viError(err) {
   if (c === '53300' || /^PGRST00\d$/.test(c) || /too many clients|connection pool|schema cache\. Retrying/i.test(m)) return BAN;
   if (c === '23505' || /duplicate key value/i.test(m)) return 'Dữ liệu này đã có rồi (trùng). Tải lại trang để xem.';
   if (c === '22P02' || /invalid input syntax/i.test(m)) return 'Có ô nhập sai kiểu (chữ / số / ngày). Kiểm tra lại rồi lưu.';
-  if (c === '22003' || /is out of range/i.test(m)) return 'Số nhập quá lớn. Kiểm tra lại rồi lưu.';
+  if (c === '22008' || /date\/time field value out of range/i.test(m)) return 'Ngày nhập không có thật (vd 30/02). Kiểm tra lại rồi lưu.';
+  if (c === '22003' || /is out of range|numeric field overflow/i.test(m)) return 'Số nhập quá lớn. Kiểm tra lại rồi lưu.';
+  if (c === '23502' || /null value in column/i.test(m)) return 'Còn ô bắt buộc chưa nhập. Kiểm tra lại rồi lưu.';
+  if (c === '23503' || /violates foreign key constraint/i.test(m)) return 'Mục này đang được chỗ khác dùng (hoặc mục liên quan đã bị xoá) nên chưa làm được. Tải lại trang để xem.';
   if (c === 'PGRST202' || /Could not find the function/i.test(m)) return 'Máy chủ chưa có phần này (web vừa cập nhật). Tải lại trang; vẫn lỗi thì báo Chủ.';
   if (st === 429 || /rate limit|too many requests/i.test(m)) return 'Thao tác quá nhiều lần. Đợi vài phút rồi thử lại.';
   if (/does not provide an export|Importing binding name/i.test(m)) return 'Web vừa có bản mới. Tải lại trang để dùng tiếp.';

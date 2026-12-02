@@ -254,24 +254,24 @@ export async function render({ params }) {
     <div class="pc-sub" style="margin:0">NHẬN KÉT ĐẦU CA</div>
     <div class="pc-grid">
       <div class="pc-f"><span>Tiền nhận két đầu ca</span>${openBox}</div>
-      <div class="pc-f"><span>Số dư đầu trên phiếu iPOS</span>${money('ipos_opening', R.ipos_opening, !staffEd)}
-        <span class="pc-hint">Lúc mở ca trên iPOS, nhập Số dư đầu đúng bằng tiền nhận két (không để sẵn 1.000.000 nếu két có nhiều hơn).</span><div id="ipos-check"></div></div>
+      <div class="pc-f"><span>Số dư đầu trên phiếu Fabi</span>${money('ipos_opening', R.ipos_opening, !staffEd)}
+        <span class="pc-hint">Lúc mở ca trên Fabi, nhập Số dư đầu đúng bằng tiền nhận két (không để sẵn 1.000.000 nếu két có nhiều hơn).</span><div id="ipos-check"></div></div>
       <label class="pc-f" id="open-note-box" ${R.opening_note ? '' : 'hidden'}><span>Lý do lệch tiền đầu ca (bắt buộc khi lệch)</span><input class="input" id="opening_note" value="${R.opening_note || ''}" placeholder="vd: chủ rút 500.000đ lúc 14:00" autocomplete="off" ${staffEd ? '' : 'disabled'}></label>
     </div>
-    <div class="pc-sub">DOANH THU VÀ TIỀN CUỐI CA <span class="st-meta">— lấy theo phiếu chốt ca iPOS</span></div>
+    <div class="pc-sub">DOANH THU VÀ TIỀN CUỐI CA <span class="st-meta">— lấy theo phiếu chốt ca Fabi</span></div>
     <div class="pc-grid">
       <label class="pc-f"><span>Mục 1 · Tổng doanh thu</span>${money('total_revenue', R.total_revenue, !edT)}</label>
-      <label class="pc-f"><span>Mục 2 · Doanh thu tiền mặt theo POS</span>${money('pos_cash', R.pos_cash, !edT)}</label>
-      <label class="pc-f"><span>Mục 3 · Doanh thu chuyển khoản theo POS</span>${money('pos_transfer', R.pos_transfer, !edT)}</label>
+      <label class="pc-f"><span>Mục 2 · Doanh thu tiền mặt theo Fabi</span>${money('pos_cash', R.pos_cash, !edT)}</label>
+      <label class="pc-f"><span>Mục 3 · Doanh thu chuyển khoản theo Fabi</span>${money('pos_transfer', R.pos_transfer, !edT)}</label>
       <div class="pc-f"><span>Kiểm tra Mục 1 = Mục 2 + Mục 3 + Nợ phát sinh</span><div id="sum-check"></div></div>
       <label class="pc-f"><span>Mục 4 · Chuyển khoản thực tế (tự cộng hóa đơn trên hotline)</span>${money('reported_transfer', R.reported_transfer, !edT)}</label>
       <label class="pc-f"><span>Mục 5 · Tiền trong két thực đếm cuối ca</span>${R.cash_hidden ? html`<div class="pc-fixed st-meta">Ẩn tới khi ca sau đếm nhận két</div>` : money('cash_counted', R.cash_counted, !edT)}</label>
       <label class="pc-f"><span>Số cốc bán trong ca</span><input class="input" id="cups" inputmode="numeric" placeholder="0" value="${R.cups ?? ''}" ${edT ? '' : 'disabled'}></label>
     </div>
-    <div class="pc-f"><span>Ảnh phiếu chốt ca iPOS (bắt buộc)</span>
-      <div class="photos">${iposPhotos.map((p) => phFig(p, 'Ảnh phiếu chốt ca iPOS'))}</div>
+    <div class="pc-f"><span>Ảnh phiếu chốt ca Fabi (bắt buộc)</span>
+      <div class="photos">${iposPhotos.map((p) => phFig(p, 'Ảnh phiếu chốt ca Fabi'))}</div>
       ${iposPhotos.length ? '' : R.cash_hidden ? html`<div class="st-meta">Ẩn tới khi ca sau đếm nhận két.</div>` : edSharedT ? '' : html`<div class="st-meta">Chưa có ảnh.</div>`}
-      ${edSharedT ? html`<label class="btn sm secondary" style="align-self:flex-start">📷 Chụp phiếu chốt ca iPOS<input type="file" class="ph-input" data-kind="ipos" id="ipos-input" accept="image/*" multiple hidden></label><div class="st-meta ph-status"></div>` : ''}</div>`);
+      ${edSharedT ? html`<label class="btn sm secondary" style="align-self:flex-start">📷 Chụp phiếu chốt ca Fabi<input type="file" class="ph-input" data-kind="ipos" id="ipos-input" accept="image/*" multiple hidden></label><div class="st-meta ph-status"></div>` : ''}</div>`);
 
   function fabiBranchPlaceholder() { return html`<span class="st-meta">${FB ? 'Đã có file Fabi; xem bảng đối chiếu bên dưới.' : 'Chưa có file Fabi.'}</span>`; }
   // C. Chênh lệch, thu chi
@@ -539,7 +539,7 @@ function missingList(v, c, R) {
   const H = R.cash_hand;
   if (R.shift !== R.first_shift && empty(v.opening_cash)) m(0, 'Đếm nhận két đầu ca');
   if (H && H.state === 'can_dem_lai') m(0, 'Nhận két lệch: cùng người ca trước đếm lại');
-  if (empty(v.ipos_opening)) m(0, 'Số dư đầu trên phiếu iPOS');
+  if (empty(v.ipos_opening)) m(0, 'Số dư đầu trên phiếu Fabi');
   if ($('#rev_start') && !v.rev_start) m(0, 'Giờ bắt đầu doanh thu');
   if (!v.rev_end) m(0, 'Giờ kết thúc doanh thu');
   [['total_revenue', 'Mục 1 Tổng doanh thu'], ['pos_cash', 'Mục 2 Tiền mặt POS'], ['pos_transfer', 'Mục 3 Chuyển khoản POS'], ['reported_transfer', 'Mục 4 Chuyển khoản thực tế'],
@@ -547,7 +547,7 @@ function missingList(v, c, R) {
   if (c.sumGap !== null && c.sumGap !== 0) m(0, `Mục 1 lệch ${signed(c.sumGap)} so với Mục 2 + Mục 3 + Nợ phát sinh`);
   const ipDiff = !empty(v.ipos_opening) && !empty(v.opening_cash) && Number(v.ipos_opening) !== Number(v.opening_cash);
   if (((H && H.state === 'lech') || ipDiff) && !(v.opening_note || '').trim()) m(0, 'Ghi lý do lệch tiền đầu ca');
-  if (!(R.photos || []).some((p) => p.kind === 'ipos')) m(0, 'Ảnh phiếu chốt ca iPOS');
+  if (!(R.photos || []).some((p) => p.kind === 'ipos')) m(0, 'Ảnh phiếu chốt ca Fabi');
   if (v.moves.some((x) => !x.amount || !x.note)) m(1, 'Dòng thu chi thiếu số tiền hoặc nội dung');
   if (v.moves.some((x) => !x.auto && /(âm|thiếu|thieu|hụt|hut)\s*(tiền|tien|két|ket)/i.test(x.note || ''))) m(1, 'Không ghi "âm / thiếu tiền" vào thu chi — két thiếu thì đếm đúng số thực tế, web tự tính chênh lệch');   // bước 73
   if (v.debts.some((d) => (d.table_name || '').trim() && !(Number(d.amount) > 0))) m(1, 'Bàn còn nợ thiếu số tiền');
@@ -1049,13 +1049,13 @@ function mount(R, ed, C0, ctx = {}) {
       <div class="kv">
         <div>Doanh thu từ</div><div>${startTxt || '—'} → ${dt(v.rev_end)}</div>
         <div>Mục 1 Tổng doanh thu</div><div>${vnd(v.total_revenue)}</div>
-        <div>Mục 2 Tiền mặt POS</div><div>${vnd(v.pos_cash)}</div>
-        <div>Mục 3 Chuyển khoản POS</div><div>${vnd(v.pos_transfer)}</div>
+        <div>Mục 2 Tiền mặt Fabi</div><div>${vnd(v.pos_cash)}</div>
+        <div>Mục 3 Chuyển khoản Fabi</div><div>${vnd(v.pos_transfer)}</div>
         <div>Mục 4 Chuyển khoản thực tế</div><div>${vnd(v.reported_transfer)}</div>
         <div>Mục 5 Tiền trong két</div><div>${vnd(v.cash_counted)}</div>
         <div>Tiền nhận két đầu ca</div><div>${vnd(v.opening_cash)}</div>
-        <div>Số dư đầu iPOS</div><div>${vnd(v.ipos_opening)}</div>
-        <div>Ảnh phiếu iPOS</div><div>${(R.photos || []).filter((p) => p.kind === 'ipos').length} ảnh</div>
+        <div>Số dư đầu Fabi</div><div>${vnd(v.ipos_opening)}</div>
+        <div>Ảnh phiếu Fabi</div><div>${(R.photos || []).filter((p) => p.kind === 'ipos').length} ảnh</div>
         <div>Số cốc</div><div>${v.cups ?? '—'}</div>
         <div>Số người thực tế làm</div><div>${$('#staff-count')?.textContent}</div>
         ${c.debtNew ? html`<div>Nợ phát sinh ca này</div><div>${vnd(c.debtNew)}</div>` : ''}

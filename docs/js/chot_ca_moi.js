@@ -303,9 +303,9 @@ export async function renderNew(R0, P, SH) {
   const carriedNhac = () => { const n = carriedLeft().length; return n ? html`<div class="alert warn cm-ho-nhac" style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0">
       <span><strong>Còn ${n} việc chưa xong từ ca trước</strong> <span class="st-meta">· xem ở bước Bàn giao</span></span><button type="button" class="btn sm secondary" data-shift-step="1">Xem việc ›</button></div>` : ''; };
   const B = {
-    0: () => html`<div class="st-meta">Mỗi ca chỉ <strong>1 người chốt chính</strong>, chịu trách nhiệm cả phiếu. Hàng kho tổng tới thì nhận ở menu <b>Hàng hoá › Nhận hàng</b> (không cần phiếu chốt ca).</div>
+    0: () => html`<div class="st-meta">Mỗi ca chỉ <strong>1 người chốt chính</strong>, chịu trách nhiệm cả phiếu. Hàng kho tổng tới thì nhận ở trang <b>Nhận hàng hoá</b> (không cần phiếu chốt ca).</div>
       <div class="kv"><div>Cơ sở</div><div>${R.branch_code || ''} ${R.branch_name || ''}</div><div>Ca</div><div>${R.shift} · ${dmy(R.work_date)}</div></div>
-      ${tienOther ? html`<div class="alert info"><strong>${PT.tien.claimed_name}</strong> đang chốt ca này (nhận lúc ${dt(PT.tien.claimed_at)}). Hàng kho tổng tới thì nhận ở menu Hàng hoá › Nhận hàng.</div>
+      ${tienOther ? html`<div class="alert info"><strong>${PT.tien.claimed_name}</strong> đang chốt ca này (nhận lúc ${dt(PT.tien.claimed_at)}). Hàng kho tổng tới thì nhận ở trang Nhận hàng hoá.</div>
         ${P.can_claim ? html`<button type="button" class="btn secondary" id="cm-force">Nhận lại việc chốt ca này</button>` : ''}`
         : html`<button type="button" class="btn" id="cm-claim">Tôi chốt ca này</button>`}`,
     1: () => html`<div class="st-meta">Danh sách lấy sẵn từ lịch. Chỉ sửa chỗ khác thực tế.</div>

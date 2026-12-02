@@ -383,3 +383,6 @@ details.navd { display: flex; flex-direction: column; flex-grow: 1; }
 .va-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft, #eee); }
 .va-row > span { min-width: 0; overflow-wrap: anywhere; }
 .va-row[hidden] { display: none; }
+
+/* a10.17 (rà soát 01/12): iPhone tự phóng to khi chạm ô chữ dưới 16px → màn hẹp dùng 16px */
+@media (max-width: 600px) { .input.sm, .mtx select { font-size: 16px; } }

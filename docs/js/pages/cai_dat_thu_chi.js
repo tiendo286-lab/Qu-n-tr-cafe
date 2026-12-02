@@ -42,11 +42,11 @@ export async function render() {
     mount() {
       if (!ed) return;
       $$('[data-at]').forEach((b) => b.addEventListener('click', async () => {
-        const k = b.dataset.at; const name = $(`[data-nt="${k}"]`).value.trim(); if (!name) return;
+        const k = b.dataset.at; const name = $(`[data-nt="${k}"]`).value.trim(); if (!name) { showSaved('Nhập tên loại trước.', true); $(`[data-nt="${k}"]`).focus(); return; }
         try { await rpc('app_fin_type_save', { p_id: null, p_kind: k, p_name: name, p_sort: 50, p_active: true }); flash('Đã thêm loại.'); rerender(); } catch (e) { showSaved(e.message, true); }
       }));
       $$('[data-ac]').forEach((b) => b.addEventListener('click', async () => {
-        const k = b.dataset.ac; const name = $(`[data-nc="${k}"]`).value.trim(); if (!name) return;
+        const k = b.dataset.ac; const name = $(`[data-nc="${k}"]`).value.trim(); if (!name) { showSaved('Nhập tên nhóm trước.', true); $(`[data-nc="${k}"]`).focus(); return; }
         try {
           const id = await rpc('app_fin_category_save', { p_id: null, p_kind: k, p_name: name, p_sort: 50, p_active: true });
           const t = Number($(`[data-nct="${k}"]`).value) || null; if (t) await rpc('app_fin_category_type_set', { p_cat: id, p_type: t });

@@ -2,7 +2,7 @@
 import { catalog, vnToday, addDays } from '../data.js?v=2026.12.02.6';
 import { actLabel } from '../log_nhan.js?v=2026.12.02.6';
 import { rpc } from '../sb.js?v=2026.12.02.6';
-import { dmy, fmt } from '../tien.js?v=2026.12.02.6';
+import { dmy, dt, fmt } from '../tien.js?v=2026.12.02.6';
 import { $, html } from '../ui.js?v=2026.12.02.6';
 
 export const perm = 'phan_quyen';
@@ -21,7 +21,7 @@ const bar = (used, limit) => {
   const pct = Math.min(100, Math.round((used / limit) * 1000) / 10);
   return html`<div class="sys-bar" role="img" aria-label="Đã dùng ${pct}%"><div style="width:${pct}%;background:${pct > 80 ? '#dc2626' : pct > 60 ? '#f59e0b' : 'var(--ok-line)'}"></div></div><div class="st-meta">${size(used)} / ${size(limit)} · ${pct}%</div>`;
 };
-const releaseCard = (r, open) => html`<details class="card sys-rel" ${open ? 'open' : ''}><summary><strong>Phiên bản ${r.version}</strong> <span class="st-meta">· ${r.released_at} · ${r.released_by}</span></summary>
+const releaseCard = (r, open) => html`<details class="card sys-rel" ${open ? 'open' : ''}><summary><strong>Phiên bản ${r.version}</strong> <span class="st-meta">· ${dt(String(r.released_at || '').replace('T', ' ').slice(0, 16))} · ${r.released_by}</span></summary>
   ${[['Thêm', r.added], ['Thay đổi', r.changed], ['Sửa lỗi', r.fixed], ['Loại bỏ', r.removed]].filter(([, a]) => a && a.length).map(([t, a]) => html`<div class="sys-sub">${t}</div><ul>${a.map((x) => html`<li>${x}</li>`)}</ul>`)}</details>`;
 
 export async function render({ params }) {
@@ -39,7 +39,7 @@ export async function render({ params }) {
           <div class="kv"><div>RAM</div><div>Không có số liệu</div><div>Lưu lượng tải tháng này</div><div>Không có số liệu</div></div>
           <div class="st-meta">Web chạy trên GitHub Pages + Supabase nên không có "RAM chung" của cả hệ thống. Lưu lượng tải xem ở trang Supabase → Usage.</div></section>
         <section class="card stack" style="gap:10px"><h2 style="margin:0">Phiên bản hiện tại</h2>
-          ${o.current ? html`<div style="font-size:22px;font-weight:700">${o.current.version}</div><div class="st-meta">Cập nhật ${o.current.released_at} · ${o.current.released_by}</div>${releaseCard(o.current, true)}` : html`<div>Không có số liệu</div>`}</section></div>`;
+          ${o.current ? html`<div style="font-size:22px;font-weight:700">${o.current.version}</div><div class="st-meta">Cập nhật ${dt(String(o.current.released_at || '').replace('T', ' ').slice(0, 16))} · ${o.current.released_by}</div>${releaseCard(o.current, true)}` : html`<div>Không có số liệu</div>`}</section></div>`;
   } else if (tab === 'may-chu') {
     const M = (await rpc('app_migrations_list').catch(() => null)) || [];
     body = html`<div class="st-meta">Mỗi lần thay đổi máy chủ (tệp trong thư mục supabase/) tự ghi 1 dòng ở đây khi chạy — biết chắc tệp nào đã chạy, lúc nào.</div>
