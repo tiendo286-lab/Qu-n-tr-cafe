@@ -5,15 +5,15 @@
 //    Thao tác chi tiết vẫn ở các màn đã có: chụp ảnh nhận hàng (?nhan=), quản lý đối soát theo ảnh (?ds=), phiếu xuất (tải / ghép), giao bù.
 //  * Thẻ Tổng báo cáo: đếm theo bước + tiền hàng trong khoảng ngày.
 //  Nhân viên (chỉ quyền Chốt ca): hàng chưa nhận · đã nhận chờ đối soát · đã đối soát 7 ngày (tệp 230, chỉ xem, không giá) + kho còn nợ; không có trang chi tiết / báo cáo.
-import { catalog, vnToday } from '../data.js?v=2026.12.02.9';
-import { rpc } from '../sb.js?v=2026.12.02.9';
-import { dmy, vnd } from '../tien.js?v=2026.12.02.9';
-import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.02.9';
-import { render as rerender } from '../app.js?v=2026.12.02.9';
-import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.02.9';
-import { KINDS, LOC_CSS, PRESETS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.02.9';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.02.9';
-import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.02.9';
+import { catalog, vnToday } from '../data.js?v=2026.12.03.1';
+import { rpc } from '../sb.js?v=2026.12.03.1';
+import { dmy, vnd } from '../tien.js?v=2026.12.03.1';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.03.1';
+import { render as rerender } from '../app.js?v=2026.12.03.1';
+import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.03.1';
+import { KINDS, LOC_CSS, PRESETS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.03.1';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.03.1';
+import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.03.1';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa';

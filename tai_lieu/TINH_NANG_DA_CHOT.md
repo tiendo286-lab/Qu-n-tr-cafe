@@ -1458,3 +1458,12 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - Công nợ, Duyệt theo buổi, Yêu cầu duyệt, Việc hôm nay: đọc lỗi thì báo lỗi + Thử lại, không báo "không có việc / không có quyền".
 - Chuyển khoản thực nhận: lưu lỗi thì hộp không đóng, ô ghi CHƯA LƯU + Thử lại; Tiền về chậm bấm lại sau khi rớt mạng thì xem máy chủ đã ghi chưa rồi mới gửi. Cách tính và luật C16, C17 không đổi.
 - `selAll` đọc nhiều trang theo khoá chính.
+
+## Lỗi Thấp sau rà soát — 47 câu anh Tiến chốt 02/12/2026 (web 2026.12.03.1, tệp 265 + 266)
+- Tiền: chia đều tới từng đồng (lẻ cho người đầu); mở lại phiếu xoá dấu tích; xoá nợ sinh từ khoản chi thì trả khoản chi về; nút Khôi phục ở Sổ thu chi; tiền về chậm trùng thì hỏi lại, thêm / xoá thì tự mở lại Chuyển khoản; quản lý sửa thẳng số Fabi rồi báo Chủ (số Chủ đã sửa thì chỉ Chủ đổi); kiểm số nhập phiếu đối soát; LOG bỏ tích / huỷ Quán chịu. Nhân viên vẫn mở được phiếu ca hôm qua (0–5 giờ).
+- Hàng: đơn giá lẻ; tiền hàng theo ngày xuất kho (lần ghép mới, phiếu cũ giữ); phiếu con lấy ngày phiếu gốc; quản lý chỉ đối soát phiếu cơ sở mình; xoá phiếu ghi LOG đủ món, ảnh giữ 30 ngày; hỏi lại khi giao bù lớn hơn số nợ; bỏ khung So với trang cũ.
+- Lịch: Lịch tổng hiện lưới như Lịch cơ sở; Bắt đầu xếp hỏi lại khi order còn mở; "Xóa dữ liệu tuần" và "Xóa lịch tuần" lưu bản + Khôi phục; LOG mỗi lần lưu định biên / giờ ca / lịch cố định.
+- Lương: QLT không tự duyệt x2 của mình; giờ làm thay > 12 hỏi lại; "đã trả" cộng hai kiểu trả tiền mặt; ghép theo mã phiếu; giờ gợi ý tiền mặt = giờ tính thật; bỏ giới hạn 60 ngày; tháng sai báo tiếng Việt; tháng đã chốt khoá phạt / trừ / x2; dòng chờ phạt ghi rõ trạng thái việc.
+- Riêng tư, việc, đánh giá: nhân viên không thấy doanh thu cơ sở khác / khoản trừ người khác; chặn tự giao rồi tự duyệt / tự kiểm; Kế toán / QLT phải tự ký (Chủ tự đánh dấu được); quản lý đánh giá nhân viên mọi cơ sở, không đánh giá quản lý / QLT / Chủ; khôi phục đánh giá đã xoá; việc giao báo xong phải có ảnh; bỏ nhắc 0 giờ; giới hạn độ dài chữ / hạn việc / tiền phạt.
+- Giữ như cũ (anh chọn): a1.21, a3b.10, a3b.14, a4b.2, a5.27, a6.25, a5.13, nút Huỷ theo dõi.
+
