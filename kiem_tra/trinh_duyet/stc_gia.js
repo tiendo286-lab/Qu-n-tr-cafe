@@ -338,6 +338,16 @@ export function makeStc(T, me) {
         title: x.title, meta: 'Phiếu ca', src: 'move', can_edit: false, no_cost: true, xk: 'lc-' + nk });
       return 'lc-' + nk;
     },
+    // tệp 257: luân chuyển TM ↔ CK trong ca bằng MỘT lệnh — vế hai lỗi thì bỏ cả vế một (như một giao dịch máy chủ)
+    app_stc_move_lc({ p_report, p_out, p_amount, p_note, p_reason }) {
+      if (!['tien_mat', 'chuyen_khoan'].includes(p_out)) throw new Error('Chọn chiều luân chuyển.');
+      if (!(Number(p_amount) > 0)) throw new Error('Nhập số tiền lớn hơn 0.');
+      const snap = items().slice();
+      try {
+        const mk = this.app_stc_move_save({ p_report, p_mkey: null, p: { kind: p_out, amount: -Number(p_amount), note: p_note || 'Luân chuyển TM ↔ CK', category_id: null }, p_reason });
+        return this.app_stc_move_exchange({ p_report, p_mkey: mk, p_reason });
+      } catch (e) { items().splice(0, items().length, ...snap); throw e; }
+    },
     // tệp 170: xoá phiếu Luân chuyển TM – CK của ca — xoá cả 2 vế cùng mã, bắt lý do, hiện gạch ngang
     app_stc_move_exchange_delete({ p_report, p_mkey, p_reason }) {
       need(); const r = reason(p_reason); const ca = st().cas.find((c) => c.id === Number(p_report)); finGuard(p_report);

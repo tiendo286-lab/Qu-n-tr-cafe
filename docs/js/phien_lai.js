@@ -5,7 +5,7 @@ import { sb, viError } from './sb.js?v=2026.12.02.5';
 import { CUA } from './het_phien.js?v=2026.12.02.5';
 import { dialog, html } from './ui.js?v=2026.12.02.5';
 
-const SAI = 'Mã nhân viên hoặc mật khẩu không đúng. Nếu chưa có mật khẩu, hãy liên hệ quản lý.';
+const SAI = 'Sai mã hoặc mật khẩu. Nếu chưa có mật khẩu, hãy liên hệ quản lý.';
 const KHOA = 'dangXuatLuc';
 export const danhDauDangXuat = () => { try { localStorage.setItem(KHOA, String(Date.now())); } catch (_) { /* bỏ qua */ } };
 // thẻ khác cùng máy vừa TỰ bấm Đăng xuất → thẻ này cũng ra màn đăng nhập như trước, không mở hộp

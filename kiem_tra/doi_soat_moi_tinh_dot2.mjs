@@ -21,7 +21,7 @@ eq(ds2Name('app_stc_tick', '#/ca/doi-soat-moi?id=5'), 'app_stc_tick', 'tích: kh
 eq(ds2Name('app_stc_ds_close', '#/ca/doi-soat-moi?id=5'), 'app_stc_ds_close', 'Xác nhận Fabi cũ: không đổi (trang mới không gọi)');
 eq(ds2Name('app_stc_gap_thu', '#/ca/doi-soat-moi?id=5'), 'app_stc_gap_thu', 'xử lý lệch: giữ hàm cũ (cần đã xác nhận — trang mới tự xác nhận trước)');
 eq([...DS2].every((x) => /^app_(stc|ca_recon)_/.test(x)), true, 'mọi tên trong danh sách đổi được sang app_ds2_');
-eq(DS2.size, 12, 'đủ 12 hàm sửa tiền (tệp 173 có đủ bản app_ds2_*)');
+eq(DS2.size, 13, 'đủ 13 hàm sửa tiền (tệp 173 có đủ bản app_ds2_*; tệp 257 thêm app_stc_move_lc ↔ app_ds2_move_lc)');
 
 // ---- workParts: phần việc sẽ duyệt khi bấm Duyệt phần việc / Hoàn thành ----
 const R0 = (checks = {}, hand = null) => ({ id: 501, checks, cash_hand: hand });

@@ -7,7 +7,7 @@ export const DS2_PAGE = DS2_PAGES[0];
 export const DS2 = new Set([
   'app_stc_ds_fabi', 'app_stc_ds_cash', 'app_stc_ds_blame', 'app_stc_ds_blame_undo',
   'app_stc_fix_request', 'app_stc_fix_cancel', 'app_stc_fix_decide',
-  'app_stc_move_save', 'app_stc_move_exchange', 'app_stc_move_exchange_delete',
+  'app_stc_move_save', 'app_stc_move_exchange', 'app_stc_move_exchange_delete', 'app_stc_move_lc',
   'app_ca_recon_debt_collect', 'app_ca_recon_debt_uncollect',
 ]);
 const onPage = (hash) => DS2_PAGES.includes(String(hash || '').split('?')[0]);

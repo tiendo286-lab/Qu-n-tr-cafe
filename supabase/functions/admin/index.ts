@@ -68,6 +68,10 @@ Deno.serve(async (req) => {
         const { data: e } = await admin.from("employees").select("code, name, status").eq("id", data.employee_id).maybeSingle();
         (data as any).employees = e;
       }
+      if (data) {   // tệp 257 (a7.14): tài khoản có quyền Kế toán cộng thêm
+        const { data: kp } = await admin.from("account_perms").select("account_id").eq("account_id", id).eq("perm", "ke_toan").maybeSingle();
+        (data as any).ke_toan_perm = !!kp;
+      }
       return data as any;
     };
     // Lý do không được thao tác (null = được)
@@ -76,6 +80,9 @@ Deno.serve(async (req) => {
       if (t.id === me.account_id) return "Không thao tác được trên tài khoản của chính bạn (dùng mục Đổi mật khẩu).";
       if ((t.system_role === "chu" || t.system_role === "ql_tong") && !isOwner)
         return "Chỉ Chủ được thao tác trên tài khoản Chủ / Quản lý tổng.";
+      // tệp 257 (a7.14): tài khoản Kế toán hoặc có quyền Kế toán — chỉ Chủ cấp lại mật khẩu / khoá / đổi
+      if ((t.system_role === "ke_toan" || t.ke_toan_perm) && !isOwner)
+        return "Chỉ Chủ được thao tác trên tài khoản Kế toán (hoặc tài khoản có quyền Kế toán).";
       return null;
     };
     const audit = (actionName: string, detail: string) =>
@@ -107,6 +114,9 @@ Deno.serve(async (req) => {
         .eq("id", t.id);
       if (upErr) throw new Error(upErr.message);
       await admin.rpc("app_kill_sessions", { p_uid: uid });
+      // tệp 257 (a7.9): cấp lại mật khẩu thì xoá đếm đăng nhập sai của mã này
+      const lgs = [t.employees?.code, t.employee_code, t.login_name].filter(Boolean).map((x: string) => String(x).trim().toLowerCase());
+      if (lgs.length) await admin.from("login_fails").delete().in("login", lgs);
     };
 
     if (action === "temp_password") {
@@ -128,7 +138,9 @@ Deno.serve(async (req) => {
       if (error) return fail(error.message);
       const { data: emps } = await admin.from("employees").select("id, code, name, status").eq("status", "Đang làm");
       const byId = new Map((emps || []).map((e: any) => [e.id, e]));
-      const rows = (accs || []).filter((a: any) => byId.has(a.employee_id)).map((a: any) => ({ ...a, employees: byId.get(a.employee_id) }));
+      const { data: kps } = await admin.from("account_perms").select("account_id").eq("perm", "ke_toan");   // tệp 257 (a7.14)
+      const kt = new Set((kps || []).map((x: any) => x.account_id));
+      const rows = (accs || []).filter((a: any) => byId.has(a.employee_id)).map((a: any) => ({ ...a, employees: byId.get(a.employee_id), ke_toan_perm: kt.has(a.id) }));
       const targets = rows.filter((r: any) =>
         (r.has_password === 0 || (includeTemp && r.must_change === 1)) && !cannotTouch(r));
       const out = [];

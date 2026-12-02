@@ -131,7 +131,7 @@ export const sb = {
   auth: {
     getSession: async () => ({ data: { session: localStorage.getItem('fake_login') ? {} : null } }),
     getUser: async () => ({ data: { user: { email: 'a1@milano.invalid' } } }),
-    signInWithPassword: async () => { localStorage.setItem('fake_login', '1'); return { error: null }; },
+    signInWithPassword: async ({ password } = {}) => { if (password === 'sai') return { error: { message: 'Invalid login credentials' } }; localStorage.setItem('fake_login', '1'); return { error: null }; },   // tệp 257: mật khẩu 'sai' = sai mật khẩu
     updateUser: async () => ({ error: null }),
     signOut: async () => { localStorage.removeItem('fake_login'); authCbs.forEach((f) => f('SIGNED_OUT')); },
     onAuthStateChange(f) { authCbs.push(f); },
@@ -178,7 +178,15 @@ async function rpc1(name0, args = {}) {
     return (sai === args.p_bang && cuoi ? tr.slice(1) : tr).join('\n');
   }
   if (name === 'app_backup_extra') return { shift_reports: T.shift_reports || [], tasks: T.tasks || [], trainings: T.trainings || [] };
-  if (name === 'app_login_email') return { email: 'a1@milano.invalid' };
+  if (name === 'app_login_email') {   // tệp 257: đếm theo mã — quá 5 lần trong 15 phút thì chặn (mọi mã cùng một câu); app_touch_login xoá đếm
+    const lg = String(args.p_login || '').trim().toLowerCase(), k = 'fake_fail_' + lg; window.__LOGIN_LG = lg;
+    let f = null; try { f = JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { /* bỏ qua */ }
+    const het = !f || Date.now() - f.at > 15 * 60000;
+    if (!het && f.n >= 5) throw new Error('Đăng nhập sai quá 5 lần. Đợi 15 phút rồi thử lại, hoặc nhờ quản lý cấp lại mật khẩu.');
+    if (lg) localStorage.setItem(k, JSON.stringify({ n: het ? 1 : f.n + 1, at: Date.now() }));
+    return { email: 'a1@milano.invalid' };
+  }
+  if (name === 'app_touch_login') { if (window.__LOGIN_LG) localStorage.removeItem('fake_fail_' + window.__LOGIN_LG); return null; }
   if (name === 'app_order_window') {
     const w = T.weeks.find((x) => x.id === args.p_week_id || x.id === args.p_week);
     const open = localStorage.getItem('test_open') === '1';

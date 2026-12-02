@@ -1432,6 +1432,13 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - **Chỉ có nút Xem** (phải chọn thêm thông tin ở trang gốc): Tiền chờ về quá 3 ngày, Khiếu nại.
 - **Em tự quyết, chưa xác nhận lại với anh:** Từ chối Quán chịu / ghép ca chỉ hỏi "có chắc không", KHÔNG ghi lý do (hàm duyệt sẵn có không nhận lý do, và việc này cấm sửa hàm duyệt); bấm "Đã nhận" tiền rút có hỏi lại vì phiếu sẽ khoá; chưa có lọc theo cơ sở.
 
+## Tiền + đăng nhập — lỗi mức Vừa đợt 2 (anh Tiến chốt 02/12/2026 — máy chủ `257_vua_dot2_tien.sql`, hàm Edge `admin`, VÙNG KHOÁ 1; CHƯA chạy thật)
+- **Quán chịu của Quản lý tổng** (phiếu ca tự chốt, `app_gap_decide`) thành đề nghị chờ Chủ duyệt như Sổ thu chi (`stc_gap_requests`, duyệt ở Yêu cầu duyệt); phần đang chờ được tính là đã dùng. Chủ bấm thì ghi ngay như cũ.
+- **Số Chủ đã duyệt (sửa số Fabi) giữ qua lần mở lại phiếu:** gửi lại phiếu mà số khác số Chủ duyệt (lần duyệt mới nhất từng mục) thì máy chủ không cho gửi, báo rõ hai số; số mới đúng thật thì gửi theo số đã duyệt rồi báo Chủ sửa lại ở trang đối soát ca (chỉ Chủ đổi được số đã duyệt).
+- **Luân chuyển TM ↔ CK trong ca** là MỘT lệnh máy chủ (`app_stc_move_lc`, trang mới `app_ds2_move_lc`): đủ hai vế hoặc không vế nào; cách tính tiền, quyền, cờ luật mới như cũ.
+- **Tài khoản Kế toán hoặc có quyền Kế toán:** chỉ Chủ cấp lại mật khẩu / khoá / đăng xuất (hàm Edge `admin`, `cannotTouch`).
+- **Đăng nhập:** mỗi mã sai quá 5 lần trong 15 phút thì chờ 15 phút (áp cho mọi mã, có tài khoản hay không, cùng một câu); đăng nhập được hoặc Chủ / quản lý cấp lại mật khẩu thì xoá đếm; không ai bị khoá vĩnh viễn. Câu báo sai: "Sai mã hoặc mật khẩu". Mã không có tài khoản trả địa chỉ giả cùng kiểu địa chỉ thật. Giới hạn: người biết sẵn địa chỉ đăng nhập nội bộ gọi thẳng dịch vụ đăng nhập Supabase thì không qua bộ đếm này.
+
 ## Web chạy ổn định — các lỗi mức Vừa (02/12/2026, chỉ giao diện, không SQL; chưa lên web lúc ghi dòng này)
 - **Một tệp một địa chỉ:** mọi import trong `docs/js` ghi kèm `?v=<số bản>`; `index.html` giữ bản đồ importmap đủ mọi tệp. Tăng số bản như cũ (đổi chuỗi số cũ → mới trong `docs`), rồi **chạy `python3 kiem_tra/so_ban.py` trước mỗi lần phát hành**; thêm tệp mới hoặc ghép nhánh thì chạy `--sua`.
 - Web nhắc "Có bản mới" so với số của mã ĐANG CHẠY. Trang đang mở là bản cũ mà trang vừa tải là bản mới thì mời Tải lại, không chạy lẫn hai bản.

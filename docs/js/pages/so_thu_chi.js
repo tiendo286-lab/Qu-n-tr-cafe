@@ -439,10 +439,9 @@ async function addPanel(D, btn, book, { caId = null, preset = null } = {}) {
       sb.disabled = true;
       if (ca && (k === 'no' || k === 'lc')) {   // chặng 6.3d: Thu nợ / Cho nợ / Luân chuyển trong ca (chỉ ở trang đối soát ca)
         if (!reason) throw new Error('Ghi lý do (thêm vào ca bắt buộc lý do).');
-        if (k === 'lc') {   // ghi một vế rồi đổi thành Luân chuyển → cặp TM ↔ CK của ca, không tính thu / chi
+        if (k === 'lc') {   // tệp 257: MỘT lệnh máy chủ ghi đủ cặp TM ↔ CK của ca (đủ hai vế hoặc không vế nào), không tính thu / chi
           const out = v('dir') === 'tk_tm' ? 'chuyen_khoan' : 'tien_mat';
-          const mk = await rpc('app_stc_move_save', { p_report: ca.id, p_mkey: null, p: { kind: out, amount: -amount, note: v('note') || 'Luân chuyển TM ↔ CK', category_id: null }, p_reason: reason });
-          await rpc('app_stc_move_exchange', { p_report: ca.id, p_mkey: mk, p_reason: reason });
+          await rpc('app_stc_move_lc', { p_report: ca.id, p_out: out, p_amount: amount, p_note: v('note') || 'Luân chuyển TM ↔ CK', p_reason: reason });
           return after(`Đã thêm luân chuyển TM ↔ CK vào ${caName(ca)}`);
         }
         if (book === 'chi') {   // Cho nợ → khoản nợ mới của ca
