@@ -800,7 +800,7 @@ function mount(R, ed, C0, ctx = {}) {
     const who = () => f.querySelector('input[name=who]:checked')?.value || 'now';
     const split = () => {
       const tot = parseMoney(f.amt.value) || 0; const on = [...d.querySelectorAll('.rs-p')].filter((r) => r.querySelector('input[type=checkbox]').checked);
-      if (on.length) { const ps = chiaDeu(tot, on.length); on.forEach((r, i) => { r.querySelector('.rs-pa').value = fmt(ps[i]); });   // a1.22 }
+      if (on.length) { const ps = chiaDeu(tot, on.length); on.forEach((r, i) => { r.querySelector('.rs-pa').value = fmt(ps[i]); }); /* a1.22 */ }
       d.querySelectorAll('.rs-p').forEach((r) => { if (!r.querySelector('input[type=checkbox]').checked) r.querySelector('.rs-pa').value = ''; });
       sumTxt();
     };

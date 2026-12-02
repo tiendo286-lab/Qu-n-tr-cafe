@@ -10,6 +10,8 @@ import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember,
 
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
 export const BUCKET = 'hoa-don';
+// tệp 261 (a4.30, anh Tiến 02/12): tệp ảnh của phiếu đã xoá giữ 30 ngày; quá hạn thì máy chủ trả về để xoá khỏi kho tệp
+export const hetHan = () => rpc('app_gh_anh_het_han').then((x) => { if (x?.length) sb.storage.from(BUCKET).remove(x).catch(() => {}); }).catch(() => {});
 export const HD_STATUS = { chua_nhan: ['Chưa nhận', 'off'], du: ['Đã nhận đủ', 'ok'], thieu: ['Báo thiếu', 'warn'] };
 export const HD_ACCEPT = 'image/*,.pdf,.xls,.xlsx,.csv';
 
@@ -143,7 +145,7 @@ export async function render({ params, can }) {
       $$('.px-del').forEach((b) => b.addEventListener('click', async () => {
         const d = byId(idOf(b)); const got = d.state !== 'dang_chuyen' || started(d);
         if (!confirm(`${d.doc_no ? `Xóa phiếu xuất ${d.doc_no}` : 'Xóa phiếu nhận hàng KHÔNG HOÁ ĐƠN'} của ${d.branch_code}?\n\n${got ? 'Phiếu này ĐÃ CÓ NHÂN VIÊN NHẬN HÀNG. Xóa sẽ mất luôn số lượng đã nhận, ảnh nhận hàng, hoá đơn giao / hoá đơn bù và ghi chú thiếu hàng. Không khôi phục được.' : 'Phiếu chưa có nhân viên nhận. Xóa sẽ mất luôn file phiếu xuất đã tải lên.'}`)) return;
-        try { const paths = await rpc('app_nh_delete', { p_id: d.id }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); flash(d.doc_no ? `Đã xóa phiếu ${d.doc_no}.` : `Đã xóa phiếu nhận không hoá đơn của ${d.branch_code}.`); rerender(); } catch (e) { showSaved(e.message, true); }
+        try { const paths = await rpc('app_nh_delete', { p_id: d.id }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); hetHan(); flash(d.doc_no ? `Đã xóa phiếu ${d.doc_no}.` : `Đã xóa phiếu nhận không hoá đơn của ${d.branch_code}.`); rerender(); } catch (e) { showSaved(e.message, true); }
       }));
       const pickOne = (fn) => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xls'; inp.addEventListener('change', () => inp.files[0] && fn(inp.files[0])); inp.click(); };
       $$('.px-re').forEach((b) => b.addEventListener('click', () => pickOne((f) => replaceBox(byId(idOf(b)), f))));

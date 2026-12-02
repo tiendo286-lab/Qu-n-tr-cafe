@@ -188,7 +188,7 @@ export function caChecks(ca, link) {
   const dtEmpty = has && f.revenue == null;
   const dt = { ...(has ? dtEmpty
       ? { k: 'dt', name: 'Doanh thu', a: `NV báo ${fmt(nv.revenue ?? 0)}`, b: 'Fabi không có số doanh thu', st: 'red', empty: true,
-          txt: '🔴 Fabi không có số doanh thu — ghi số theo phiếu máy in để Chủ duyệt', ...(okFix('dt', nv.revenue) ? approved('dt') : {}) }
+          txt: '🔴 Fabi không có số doanh thu — ghi số theo phiếu máy in', ...(okFix('dt', nv.revenue) ? approved('dt') : {}) }
       : { ...cmp('dt', 'Doanh thu', `NV báo ${fmt(nv.revenue ?? 0)}`, `Fabi ${fmt(f.revenue ?? 0)}`, Number(nv.revenue ?? 0), Number(f.revenue ?? 0)), ...(okFix('dt', nv.revenue) ? approved('dt') : {}) }
     : { k: 'dt', name: 'Doanh thu', a: `NV báo ${fmt(nv.revenue ?? 0)}`, b: 'Fabi chưa có', st: 'kt', txt: '⏳ Chờ file Fabi' }), fx: fx.dt || null };
   if (dt.st === 'ok') delete dt.fix;

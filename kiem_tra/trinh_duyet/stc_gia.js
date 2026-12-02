@@ -499,23 +499,24 @@ export function makeStc(T, me) {
       if (!['mo', 'dt', 'no'].includes(p_field)) throw new Error('Ô cần sửa không hợp lệ.');
       c.fixes = c.fixes || {}; const cur = c.fixes[p_field]; const chu = me.role === 'chu';
       if (cur?.status === 'cho') throw new Error('Ô này đang chờ Chủ duyệt — bấm Bỏ sửa trước khi gửi lại.');
-      if (cur?.status === 'duyet' && !chu) throw new Error('Chủ đã duyệt số cho ô này — chỉ Chủ bỏ được.');
+      if (cur?.status === 'duyet' && !chu && cur.chu !== false) throw new Error('Chủ đã sửa / duyệt số cho ô này — chỉ Chủ đổi được.');
       const nw = p_field === 'dt' ? { tm: Number(p.tm), ck: Number(p.ck) } : { val: Number(p.val) };
       if (Object.values(nw).some((v) => !(v >= 0))) throw new Error('Nhập số đúng (số không âm).');
-      const q = { id: ++N, status: chu ? 'duyet' : 'cho', new: nw, reason: r, by: by(), at: 'vừa xong' }; c.fixes[p_field] = q;
-      if (chu) fixApply(c, p_field, q);
+      // tệp 261 (a6b.9): ai sửa cũng có hiệu lực ngay; quản lý sửa thì máy chủ báo Chủ kiểm tra
+      const q = { id: ++N, status: 'duyet', chu, new: nw, reason: r, by: by(), at: 'vừa xong' }; c.fixes[p_field] = q;
+      fixApply(c, p_field, q);
       return q.id;
     },
     app_stc_fix_cancel({ p_req }) {
       const { c, k, q } = fixFind(p_req); dsCa(c.id, true);
-      if (q.status === 'duyet' && me.role !== 'chu') throw new Error('Chỉ Chủ bỏ được số Chủ đã duyệt.');
+      if (q.status === 'duyet' && me.role !== 'chu' && q.chu !== false) throw new Error('Chỉ Chủ bỏ được số Chủ đã sửa / duyệt.');
       delete c.fixes[k];
     },
     app_stc_fix_decide({ p_req, p_ok, p_note }) {
       if (me.role !== 'chu') throw new Error('Chỉ Chủ duyệt / từ chối số sửa.');
       const { c, k, q } = fixFind(p_req); dsCa(c.id, true);
       if (q.status !== 'cho') throw new Error('Yêu cầu này không còn chờ duyệt.');
-      Object.assign(q, { status: p_ok ? 'duyet' : 'tu_choi', note: p_note || null, decided_by: by() });
+      Object.assign(q, { status: p_ok ? 'duyet' : 'tu_choi', chu: true, note: p_note || null, decided_by: by() });
       if (p_ok) fixApply(c, k, q);
     },
     // CHỈ DÙNG TRONG BÀI THỬ: tạo sẵn một số sửa đang chờ Chủ duyệt (như quản lý vừa gửi)

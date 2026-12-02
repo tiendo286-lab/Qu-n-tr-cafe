@@ -1420,7 +1420,7 @@ function debtList(D, c) {
         : html`<button type="button" class="btn sm secondary" data-traadd="${c.id}">+ Khách trả nợ cũ trong ca</button>`}</div>` : ''}
     ${tra.length ? html`<div class="stc-cdh">Khách trả nợ cũ trong ca</div>${tra.map(rowTra)}` : ''}</div>`;
 }
-// bước 173: hộp "Sai, sửa số" — máy Fabi ghi sai, gửi số đúng + lý do cho Chủ duyệt (Chủ gửi thì duyệt ngay)
+// bước 173: hộp "Sai, sửa số" — máy Fabi ghi sai. Tệp 261 (anh Tiến 02/12, a6b.9): ai sửa cũng có hiệu lực ngay; quản lý sửa thì web báo Chủ kiểm tra
 function fixDialog(D, c, k) {
   const f = c.fabi || {}, nv = c.nv || {};
   const name = { mo: 'Tiền mở ca', dt: 'Doanh thu', no: 'Nợ bill' }[k];
@@ -1432,14 +1432,14 @@ function fixDialog(D, c, k) {
     : html`<label class="field"><span>${name} đúng là</span><input class="input" name="fval" inputmode="numeric" data-money value="${fmt((k === 'mo' ? nv.opening : c.bill_list ?? nv.debt) ?? 0)}"></label>
       ${k === 'no' && c.bill_list != null ? html`<div class="st-meta">Danh sách khách nợ hoá đơn của ca: <b>${fmt(c.bill_list)}</b> — Nợ bill phải bằng số này mới Xác nhận Fabi được.</div>` : ''}`;
   const d = dialog(html`<form class="stack stc-dlg" style="gap:10px"><h2 style="margin:0">${dtEmpty ? 'Máy Fabi không có số' : 'Máy Fabi ghi sai'} · ${name}</h2>
-    <div class="st-meta">${dtEmpty ? 'Tệp Fabi của ca này không có số doanh thu — ghi số theo phiếu máy in.' : `Máy ghi ${fmt((k === 'mo' ? f.opening : k === 'dt' ? f.revenue : f.debt) ?? 0)}.`} ${D.owner ? 'Chủ gửi thì duyệt ngay.' : 'Số sửa phải chờ Chủ duyệt; chưa duyệt thì chưa Xác nhận Fabi được.'}</div>
+    <div class="st-meta">${dtEmpty ? 'Tệp Fabi của ca này không có số doanh thu — ghi số theo phiếu máy in.' : `Máy ghi ${fmt((k === 'mo' ? f.opening : k === 'dt' ? f.revenue : f.debt) ?? 0)}.`} ${D.owner ? 'Lưu là có hiệu lực ngay.' : 'Lưu là có hiệu lực ngay; web báo Chủ kiểm tra (số cũ → số mới).'}</div>
     ${body}<label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="reason" placeholder="vd: máy không ghi hoá đơn bàn 4"></label>
-    <div class="stc-err"></div><div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">${D.owner ? 'Lưu (Chủ duyệt)' : 'Gửi Chủ duyệt'}</button></div></form>`);
+    <div class="stc-err"></div><div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu số đúng</button></div></form>`);
   open(d, async () => {
     if (!val(d, 'reason')) throw new Error('Ghi lý do.');
     const p = k === 'dt' ? { tm: money(d, 'ftm'), ck: money(d, 'fck') } : { val: money(d, 'fval') };
     await rpc('app_stc_fix_request', { p_report: c.id, p_field: k, p, p_reason: val(d, 'reason') });
-    after(D.owner ? 'Đã sửa số (Chủ duyệt)' : 'Đã gửi Chủ duyệt');
+    after(D.owner ? 'Đã sửa số' : 'Đã sửa số — đã báo Chủ kiểm tra');
   });
 }
 // thiết kế sua-no-cua-ca (tệp 152): hộp sửa / xoá / đổi Luân chuyển một khoản nợ TM, CK của ca; hộp thêm khoản nợ quên ghi
@@ -1497,7 +1497,7 @@ function partA(D, a, part = 1, mk = () => '') {
   }
   const effect = { mo: (x) => (x.blame ? html`<span class="st-meta">→ <b>Có vào sổ:</b> ${x.blame.who === 'doi' ? `dòng Chênh lệch tiền mặt ${signedFmt(blameShare(x.blame).prev)} của ca trước và ${signedFmt(blameShare(x.blame).nay)} của ca này`
       : `dòng Chênh lệch tiền mặt ${signedFmt(Number(x.blame.diff))} của ${x.blame.who === 'nay' ? 'ca này' : 'ca trước'}`}.</span>` : x.fix === 'fabi' ? html`<span class="st-meta">→ Lấy số máy: chỉ sửa số trên phiếu nhân viên, không tạo phiếu.</span>` : ''),
-    dt: (x) => (x.st === 'red' && x.empty ? html`<span class="st-meta">→ Bấm "Sai, sửa số": ghi bán tiền mặt + bán chuyển khoản theo phiếu máy in (doanh thu = tiền mặt + chuyển khoản + nợ bill — nợ sai thì sửa ô Nợ bill trước). Chủ duyệt xong ô thành xanh.</span>`
+    dt: (x) => (x.st === 'red' && x.empty ? html`<span class="st-meta">→ Bấm "Sai, sửa số": ghi bán tiền mặt + bán chuyển khoản theo phiếu máy in (doanh thu = tiền mặt + chuyển khoản + nợ bill — nợ sai thì sửa ô Nợ bill trước). Lưu xong ô thành xanh.</span>`
       : x.st === 'red' ? html`<span class="st-meta">→ Phiếu thu không đổi: sổ luôn lấy doanh thu máy Fabi; thiếu tiền thật thì hiện ở dòng Chênh lệch.</span>` : ''),
     no: (x) => { const bl = c.bill_list ?? Number(nv.debt ?? 0);   // chặng 4: so với danh sách khách nợ hoá đơn của ca
       if (x.st === 'red' && f.has && Number(f.debt ?? 0) < bl) return html`<span class="st-meta">→ Danh sách khách nợ hoá đơn của ca: <b>${fmt(bl)}</b> — máy ghi ít hơn nên không lấy số máy được. Khách nợ thật thì bấm "Sai, sửa số", ghi Nợ bill = ${fmt(bl)} để Chủ duyệt.</span>`;
@@ -1514,10 +1514,11 @@ function partA(D, a, part = 1, mk = () => '') {
       <span class="stc-tools">${D.owner ? html`<button type="button" class="btn sm" data-dsfixok="${q.id}">Duyệt</button><button type="button" class="btn sm secondary" data-dsfixno="${q.id}">Từ chối</button>` : ''}<button type="button" class="btn sm secondary" data-dsfixcancel="${q.id}">Bỏ sửa</button></span>`;
     if (q?.status === 'tu_choi') return html`<div class="stc-fxq no">✗ Chủ từ chối số ${fxNum(x.k, q)}${q.note ? ' · ' + q.note : ''}${by}</div>
       <span class="stc-tools"><button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}">Sửa lại số</button><button type="button" class="btn sm secondary" data-dsfixfabi="${q.id}" data-k="${x.k}" data-ca="${c.id}">Bỏ sửa, lấy số máy Fabi</button></span>`;
-    if (q?.status === 'duyet') return html`<div class="stc-fxq ok">✓ Chủ đã duyệt số ${fxNum(x.k, q)} (${x.empty ? 'máy không có số' : 'máy ghi ' + fmt(fbT)})${by}</div>
-      ${(!c.recon_money_done || ONE?.moi) && (D.owner || x.list) ? html`<span class="stc-tools">${x.list ? html`<button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}">Sửa lại số</button>` : ''}${D.owner ? html`<button type="button" class="btn sm secondary" data-dsfixcancel="${q.id}">Bỏ số đã duyệt</button>` : ''}</span>` : ''}`;
+    if (q?.status === 'duyet') { const minh = D.owner || q.chu === false;   // tệp 261: số quản lý sửa thì quản lý sửa lại / bỏ được; số Chủ sửa thì chỉ Chủ
+      return html`<div class="stc-fxq ok">✓ ${q.chu === false ? 'Đã sửa số' : 'Chủ đã duyệt số'} ${fxNum(x.k, q)} (${x.empty ? 'máy không có số' : 'máy ghi ' + fmt(fbT)})${by}${q.chu === false ? ' · đã báo Chủ kiểm tra' : ''}</div>
+      ${(!c.recon_money_done || ONE?.moi) && (minh || x.list) ? html`<span class="stc-tools">${x.list || minh ? html`<button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}">Sửa lại số</button>` : ''}${minh ? html`<button type="button" class="btn sm secondary" data-dsfixcancel="${q.id}">${q.chu === false ? 'Bỏ số đã sửa' : 'Bỏ số đã duyệt'}</button>` : ''}</span>` : ''}`; }
     if (c.recon_money_done && !ONE?.moi) return '';
-    return x.st === 'red' ? html`<span class="stc-tools"><button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}" title="Máy Fabi cũng ghi sai: gửi số đúng cho Chủ duyệt">Sai, sửa số</button></span>`
+    return x.st === 'red' ? html`<span class="stc-tools"><button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}" title="Máy Fabi cũng ghi sai: ghi số đúng (có hiệu lực ngay)">Sai, sửa số</button></span>`
       : html`<span class="stc-tools"><button type="button" class="stc-lk" data-dsfix="${x.k}" data-ca="${c.id}">Máy ghi sai? Sửa số</button></span>`; };
   const box = (x) => { const [a1, b1] = raw[x.k]; const nvT = Number(a1 ?? 0), fbT = Number(b1 ?? 0);
     const held = x.fx && ['cho', 'tu_choi'].includes(x.fx.status);   // đang chờ / bị từ chối: ẩn "Lấy số máy Fabi" (bấm Bỏ sửa trước)

@@ -424,7 +424,7 @@ async function reconPage(id, editable0, can) {
       const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
       fm.addEventListener('submit', async (e) => { e.preventDefault();
         if (!fm.rs.value.trim()) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Ghi lý do xoá.</div>`); return; }
-        try { const paths = await rpc('app_gh_receipt_delete', { p_id: d.id, p_reason: fm.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); dl.close(); flash('Đã xoá phiếu nhận nhầm.'); location.hash = qs(HH, { cn: d.branch_id }); }
+        try { const paths = await rpc('app_gh_receipt_delete', { p_id: d.id, p_reason: fm.rs.value }); if (paths?.length) await sb.storage.from(BUCKET).remove(paths); rpc('app_gh_anh_het_han').then((x) => { if (x?.length) sb.storage.from(BUCKET).remove(x).catch(() => {}); }).catch(() => {}); /* tệp 261 (a4.30): ảnh phiếu đã xoá giữ 30 ngày, quá hạn mới xoá khỏi kho */ dl.close(); flash('Đã xoá phiếu nhận nhầm.'); location.hash = qs(HH, { cn: d.branch_id }); }
         catch (er) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
     });
     signLinks(box);

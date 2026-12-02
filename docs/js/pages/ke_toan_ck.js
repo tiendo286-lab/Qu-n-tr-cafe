@@ -263,8 +263,14 @@ export async function render({ params }) {
           if (moi.some((l) => !late.some((c) => c.id === l.id) && Number(l.amount) === parseMoney(f.querySelector('.m-lamt').value))) { d.close(); flash('Đã ghi tiền về chậm từ lần bấm trước.'); rerender(); return; }
           nghi = false;
         }
-        await rpc('app_kt_late_add', { p_arrived: st.report, p_account: st.acc, p_origin_date: f.querySelector('.m-ldate').value, p_origin_shift: f.querySelector('.m-lshift').value,
-          p_amount: parseMoney(f.querySelector('.m-lamt').value), p_note: f.querySelector('.m-lnote').value });
+        const gui = (ok) => rpc('app_kt_late_add', { p_arrived: st.report, p_account: st.acc, p_origin_date: f.querySelector('.m-ldate').value, p_origin_shift: f.querySelector('.m-lshift').value,
+          p_amount: parseMoney(f.querySelector('.m-lamt').value), p_note: f.querySelector('.m-lnote').value, ...(ok ? { p_ok: true } : {}) });
+        // tệp 261 (a2b.12 / a3.11): đã có dòng giống hệt (cùng tài khoản, số tiền, ngày gốc) → hỏi lại
+        try { await gui(false); } catch (e1) {
+          const m = String(e1.message || ''); if (!m.startsWith('TRUNG>>')) throw e1;
+          if (!confirm(m.replace(/^TRUNG>>\s*/, ''))) { ev.target.disabled = false; return; }
+          await gui(true);
+        }
         d.close(); flash('Đã ghi tiền về chậm: cộng vào ca gốc, trừ khỏi ca này.'); rerender();
       } catch (e) { nghi = nghi || !/^(P0001|42501)$/.test(String(e.code || '')); ev.target.disabled = false; err(e); }
     });

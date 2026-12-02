@@ -38,7 +38,7 @@ export const ACTION = {
   // — Sổ thu chi —
   stc_chot_ca: 'Sổ thu chi: chốt ca', stc_mo_lai_chot: 'Sổ thu chi: mở lại chốt ca', stc_chot_tien_ca: 'Sổ thu chi: chốt phần tiền của ca', stc_hoan_thanh_ds: 'Sổ thu chi: hoàn thành đối soát ca', stc_mo_lai_hoan_thanh: 'Sổ thu chi: mở lại hoàn thành đối soát',
   stc_doi_luan_chuyen: 'Sổ thu chi: đổi khoản thành luân chuyển', stc_xoa_luan_chuyen: 'Sổ thu chi: xóa luân chuyển của ca', stc_sua_no_ca: 'Sổ thu chi: thêm / sửa nợ của ca', stc_xoa_no_ca: 'Sổ thu chi: xóa nợ của ca', stc_no_ca_thanh_luan_chuyen: 'Sổ thu chi: đổi nợ của ca thành luân chuyển',
-  stc_sua_so_fabi: 'Sổ thu chi: xin sửa số Fabi', stc_duyet_sua_so_fabi: 'Sổ thu chi: duyệt sửa số Fabi', stc_bo_sua_so_fabi: 'Sổ thu chi: bỏ xin sửa số Fabi', stc_sua_theo_fabi: 'Sổ thu chi: sửa số của ca theo Fabi',
+  stc_sua_so_fabi: 'Sổ thu chi: sửa số Fabi', stc_duyet_sua_so_fabi: 'Sổ thu chi: duyệt sửa số Fabi', stc_bo_sua_so_fabi: 'Sổ thu chi: bỏ xin sửa số Fabi', stc_sua_theo_fabi: 'Sổ thu chi: sửa số của ca theo Fabi',
   stc_gan_no: 'Sổ thu chi: gán nợ vào ca lệch', stc_huy_gan_no: 'Sổ thu chi: bỏ gán nợ', stc_ghep_cho_duyet: 'Sổ thu chi: ghép hai ca, chờ duyệt', stc_quan_chiu_cho_duyet: 'Sổ thu chi: quán chịu, chờ duyệt', stc_quan_chiu_duyet: 'Sổ thu chi: duyệt quán chịu', stc_quan_chiu_tu_choi: 'Sổ thu chi: từ chối quán chịu',
   stc_huy_xu_ly_lech: 'Sổ thu chi: bỏ xử lý lệch', stc_lech_mo_ca: 'Sổ thu chi: chọn ca chịu lệch mở ca', stc_huy_lech_mo_ca: 'Sổ thu chi: bỏ chọn ca chịu lệch mở ca', stc_tra_ve_ca_web: 'Sổ thu chi: trả các ca về chờ quản lý xem',
   stc_nguoi_no: 'Sổ thu chi: nhắc / không nhắc người nợ', stc_nguoi_no_luu: 'Sổ thu chi: thêm / sửa người nợ', stc_xep_no: 'Sổ thu chi: xếp nợ vào người nợ', cong_no_nguoi: 'Công nợ: xếp các khoản vào một người',
@@ -69,6 +69,8 @@ export const ACTION = {
   danh_gia_tru: 'Đánh giá: ghi lỗi trừ điểm', danh_gia_sua: 'Đánh giá: sửa lỗi trừ điểm', danh_gia_xoa: 'Đánh giá: xóa lỗi trừ điểm', danh_gia_tra_loi: 'Đánh giá: nhân viên gửi giải trình', danh_gia_giai_trinh: 'Đánh giá: xử lý giải trình', danh_gia_bo_tieu_chi: 'Đánh giá: chọn bộ tiêu chí', danh_gia_ten_tieu_chi: 'Đánh giá: đổi tên tiêu chí', danh_gia_mo_thang: 'Đánh giá: mở / khóa tháng',
   pc_assign_save: 'Bảng phân công: giao người làm', pc_job_save: 'Bảng phân công: sửa việc', pc_custom_save: 'Bảng phân công: thêm / sửa việc riêng', pc_custom_delete: 'Bảng phân công: xóa việc riêng', pc_reassign: 'Bảng phân công: đổi người làm', pc_penalty_set: 'Bảng phân công: quyết định phạt', pc_kt_set: 'Bảng phân công: đổi người làm Kế toán',
   quy_tac_cong_viec: 'Lưu quy tắc giao việc', tao_cuoc_hop: 'Tạo cuộc họp',
+  // tệp 261 (lỗi Thấp phần tiền / hàng hoá)
+  stc_bo_tich: 'Sổ thu chi: bỏ tích mục đối soát', stc_huy_quan_chiu: 'Sổ thu chi: huỷ đề nghị Quán chịu', stc_khoi_phuc: 'Sổ thu chi: khôi phục phiếu đã xoá', ke_toan_tien_ve_cham_xoa: 'Kế toán xoá tiền về chậm',
 };
 // thao tác chưa có chữ thì hiện tên mã bỏ dấu gạch dưới
 export const actLabel = (a) => ACTION[a] || a.replace(/_/g, ' ');

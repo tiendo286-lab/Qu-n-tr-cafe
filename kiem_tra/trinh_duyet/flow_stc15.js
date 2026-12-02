@@ -46,8 +46,8 @@ export default async ({ sleep, out }) => {
     if (role === 'chu') {
       ok(dt()?.classList.contains('ok') && txt(dt()).includes('chủ đã duyệt') && txt(dt()).includes('máy không có số'), '10. Chủ gửi → duyệt ngay: ô xanh, ghi "máy không có số"');
     } else {
-      ok(txt(dt()).includes('chờ chủ duyệt') && !dt().querySelector('[data-dsfabi]'), '10. quản lý: chờ Chủ duyệt, vẫn không có "Lấy số máy Fabi"');
-      await open(2); ok($('.stc-dsp [data-dsclose]')?.disabled === true, '11. bước 2: Xác nhận Fabi còn khoá'); await open(1);
+      // tệp 261 (anh Tiến 02/12, a6b.9): quản lý sửa thẳng, có hiệu lực ngay
+      ok(dt()?.classList.contains('ok') && txt(dt()).includes('đã sửa số') && txt(dt()).includes('máy không có số') && !dt().querySelector('[data-dsfabi]'), '10. quản lý sửa thẳng: ô xanh "Đã sửa số", ghi "máy không có số"');
     }
     wide('ô bước 1 sau khi gửi số');
   } catch (e) { bad.push('LỖI CHẠY: ' + (e?.message || e)); }
