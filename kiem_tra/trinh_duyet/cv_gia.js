@@ -260,7 +260,13 @@ export function makeCv(T, me) {
         .sort((x, y) => x.date.localeCompare(y.date) || thu.indexOf(x.shift) - thu.indexOf(y.shift)); },
     app_cv_doi_lich_ngay({ p_date }) { chiDuyet(); const br = (id) => bcode((T.shift_reports.find((r) => r.id === id) || {}).branch_id); return (T.cv_doi_lich || []).filter((l) => l.work_date === p_date).map((l) => ({ ...l, branch_a: br(l.a_from_report), branch_c: br(l.c_from_report) })); },
     app_cv_complain({ p_cover, p_text }) { const c = T.shift_covers.find((x) => x.id === p_cover); if (!String(p_text || '').trim()) throw new Error('Nhập nội dung khiếu nại.'); if (c.absent_id === me.employee_id) c.complaint_absent = p_text; else c.complaint_helper = p_text; c.resolved_at = null; },
-    app_cv_resolve({ p_cover, p_x2, p_deduct, p_note }) { const c = T.shift_covers.find((x) => x.id === p_cover); if (p_x2 !== null && p_x2 !== undefined) c.x2 = p_x2; if (p_deduct !== null && p_deduct !== undefined) c.deduct_hours = p_deduct; c.resolved_at = now(); c.resolve_note = p_note || null; },
+    app_cv_resolve({ p_cover, p_x2, p_deduct, p_note, p_fine }) { if (!canCls) throw new Error('Chỉ Quản lý tổng / Chủ xử lý khiếu nại.'); const c = T.shift_covers.find((x) => x.id === p_cover);
+      // tệp 258: sửa / bỏ phạt — chỉ 0 hoặc 200.000đ, chỉ dòng Bỏ ca (như máy chủ)
+      if (p_fine !== null && p_fine !== undefined && p_fine !== Number(c.fine || 0)) { if (![0, 200000].includes(p_fine)) throw new Error('Tiền phạt chỉ là 0đ hoặc 200.000đ.'); if (!c.absent_id || c.reason !== 'bo_ca') throw new Error('Chỉ dòng "Bỏ ca" mới có phạt.'); c.fine = p_fine; window.__FINE258 = (window.__FINE258 || []).concat([{ id: c.id, fine: p_fine }]); }
+      if (p_x2 !== null && p_x2 !== undefined) c.x2 = p_x2; if (p_deduct !== null && p_deduct !== undefined) c.deduct_hours = p_deduct; c.resolved_at = now(); c.resolve_note = p_note || null; },
+    // tệp 258: khiếu nại của dòng đã đổi (bài thử đặt sẵn window.__KG258 = [...])
+    app_kn258_list({ p_month }) { if (!canCls) return []; return (window.__KG258 || []).filter((g) => String(g.date).startsWith(p_month)); },
+    app_kn258_xong({ p_id, p_note }) { if (!canCls) throw new Error('Chỉ Quản lý tổng / Chủ xử lý khiếu nại.'); const g = (window.__KG258 || []).find((x) => x.id === p_id); if (!g) throw new Error('Không tìm thấy.'); Object.assign(g, { resolved_at: now(), resolve_note: p_note || null, resolved_by_name: me.name || 'tôi' }); },
     app_lich_thuc_te({ p_from, p_to, p_branch }) {
       return T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date >= p_from && r.work_date <= p_to && (!p_branch || r.branch_id === p_branch))
         .flatMap((r) => (T.__eff(r.id).staff || []).map((s) => ({ report_id: r.id, date: r.work_date, shift: r.shift, branch_id: r.branch_id, employee_id: s.employee_id, code: emp(s.employee_id).code, name: emp(s.employee_id).name,
@@ -306,7 +312,8 @@ export function makeCv(T, me) {
       return { month: m,
         shifts: reps.flatMap((r) => (T.__eff(r.id).staff || []).filter((s) => s.employee_id === me.employee_id).map((s) => ({ date: r.work_date, shift: r.shift, branch: 'LHP', worked: !!s.worked, source: s.source, time_in: s.time_in, time_out: s.time_out, ...((g) => ({ hours: g ? g.g : hrs(s.time_in, s.time_out), ft: !!g?.f, ft_phu: !!g?.f && r.shift === 'Chiều', red: g?.text || null }))(gio(r.work_date).find((z) => z.r.id === r.id && z.e === s.employee_id)), moved: moved(r.id).find((z) => z.employee_id === s.employee_id && z.dir === 'ra')?.other || null, official: T.__checks(r.id).includes('nhan_su') }))),
         covers: T.shift_covers.filter((c) => (c.absent_id === me.employee_id || c.helper_id === me.employee_id) && T.cover_reviews[c.report_id]?.ok_at)
-          .map((c) => { const r = T.shift_reports.find((x) => x.id === c.report_id); return { ...js(c), date: r.work_date, shift: r.shift, branch: 'LHP', me_absent: c.absent_id === me.employee_id }; }) };
+          .map((c) => { const r = T.shift_reports.find((x) => x.id === c.report_id); return { ...js(c), date: r.work_date, shift: r.shift, branch: 'LHP', me_absent: c.absent_id === me.employee_id }; }),
+        kn_khac: window.__KNK258 || [] };   // tệp 258
     },
   };
 }
