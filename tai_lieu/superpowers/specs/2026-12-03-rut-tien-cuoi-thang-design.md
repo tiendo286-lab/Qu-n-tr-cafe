@@ -76,6 +76,16 @@ Tiền mặt
   - **Quản lý chịu** (chỉ khi thiếu): hộp liệt kê quản lý của quán, Chủ gõ số tiền từng người chịu; phần còn lại (nếu có) quán chịu, bắt buộc lý do. Mỗi người thành một khoản âm chờ trừ lương, cùng đường với khoản âm của ca. Phần quản lý chịu không tính vào chi phí quán.
 - Mở lại tháng (Chủ) thì cách xử lý lệch bị gỡ, khoản âm đã tạo từ đây bị huỷ nếu chưa trừ; đã trừ rồi thì chặn mở lại và báo rõ.
 
+### Thu chi theo hạng mục (anh Tiến bổ sung 03/12)
+
+Thay mục "4. Chi phí và thu khác" bằng một khung dễ đọc:
+
+- Dòng đầu là Doanh thu (100%). Mỗi nhóm chi một dòng: số tiền, **% trên doanh thu**, thanh dài ngắn theo %. Nhóm chưa có khoản nào vẫn hiện ("Chưa ghi") kèm nút **+ Thêm** để thấy ngay mục còn thiếu (tiền nhà, điện nước…). Dưới cùng: Tổng chi phí, Thu khác, Lãi tạm tính — đều có %.
+- Bấm một dòng thì mở danh sách các khoản của nhóm đó (như đang có).
+- **Khoản thêm ở Chốt tháng là anh trả ngoài** (anh chốt 03/12): chỉ tính vào chi phí và lãi, không lấy tiền quỹ quán, nên quỹ đã rút về 0 không đổi.
+- **Nguyên liệu kho tổng**: web tự cộng các phiếu xuất của kho tổng cho quán trong tháng (như đang có). Dòng này mang nhãn "Chưa chốt" cho tới khi Chủ bấm **Xác nhận đã đủ**; chưa xác nhận thì chưa chốt tháng được. Số đổi sau khi xác nhận (thêm / sửa phiếu xuất) thì nhãn tự quay lại "Chưa chốt".
+- Còn khoản chưa phân nhóm thì dòng "Chưa phân nhóm" có nhãn "Cần chọn nhóm" (đang chặn chốt tháng như hiện nay).
+
 ### Phần kết quả ở Chốt tháng (thay khối "Lãi tạm tính → tiền phải rút về")
 
 ```
@@ -91,7 +101,7 @@ Doanh thu (khách đã trả)
   Lệch quỹ cuối tháng    → Khớp / Thiếu … / Thừa …
 ```
 
-Khối lãi tạm tính và các mục 1–5 giữ nguyên bên dưới.
+Khối lãi tạm tính và các mục 1–3, 5 giữ nguyên bên dưới; mục 4 đổi thành khung "Thu chi theo hạng mục" ở trên.
 
 ## Ràng buộc
 
