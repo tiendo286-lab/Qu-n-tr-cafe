@@ -41,10 +41,11 @@ export default async ({ sleep, out }) => {
         hoi = []; dong = true; $('#emp-form [type=submit]').click(); await sleep(600); ok(lan === 3 && LOG('app_save_employee').slice(-1)[0][2].p.xoa_co_dinh === true, '14. đồng ý: gửi lại kèm xác nhận'); window.__RPC_HOOK = null;
       } else r.push('LỖI 13. không mở được trang sửa nhân viên');
     // đóng order sớm ở Lịch tổng
-    localStorage.setItem('test_open', '1'); const cls = T.schedule_closures; T.schedule_closures = cls.filter((c) => c.week_id !== wk.id); dong = false; hoi = [];
+    // tệp 262 (a5.32): tuần đã có ca xếp mà chưa có dòng trạng thái nay hiện lưới như Lịch cơ sở → tuần thử 'chưa bắt đầu' phải bỏ cả ca đã xếp
+    localStorage.setItem('test_open', '1'); const cls = T.schedule_closures, wse = T.weekly_schedule_entries; T.schedule_closures = cls.filter((c) => c.week_id !== wk.id); T.weekly_schedule_entries = wse.filter((x) => x.week_id !== wk.id); dong = false; hoi = [];
     await di(`#/quan-ly/lich-tong?tuan=${wk.start_date}`, '#auto-btn'); const l0 = LOG('app_master_auto').length; $('#auto-btn')?.click(); await sleep(500);
     ok(hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_master_auto').length === l0, '15. Lịch tổng: order đang mở thì hỏi, Huỷ thì không xếp'); localStorage.removeItem('test_open'); hoi = []; tran('15'); await sleep(1000);
-    $('#auto-btn')?.click(); await sleep(500); ok(!hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_master_auto').length === l0 + 1, '16. order đã đóng: không hỏi'); T.schedule_closures = cls;
+    $('#auto-btn')?.click(); await sleep(500); ok(!hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_master_auto').length === l0 + 1, '16. order đã đóng: không hỏi'); T.schedule_closures = cls; T.weekly_schedule_entries = wse;
     }
     // huỷ việc
     const C = await import('../js/cv_chung.js'), { str } = await import('../js/ui.js'); const k = (o) => ({ id: 77, content: 'Việc thử', status: 'da_giao', assignee_id: 5, assignee: '5 – A', reviewer_id: 8, reviewer: '8 – B', giver_id: 8, giver: '8 – B', due: '2030-11-01 10:00:00', src: 'x', ...o });

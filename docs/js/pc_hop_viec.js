@@ -145,6 +145,8 @@ export function openJobDialog({ D, job, done, mode = 'custom', info = {} }) {
     const n = await rpc('app_pc_custom_delete', { p_job: J.job });
     await done(`Đã xoá "${J.name}"${n ? ' · huỷ ' + n + ' lần đang mở' : ''}`);
   }));
+  // a8.26 (tệp 262): cơ sở đang bật mà chưa có người làm → hỏi lại (việc tạo ra sẽ không ai nhận)
+  const hoiTrong = () => { const t = R.filter((r) => r.on && !r.acc.length).map((r) => r.b.code); if (enabled && t.length && !confirm(`${t.join(', ')} đang bật nhưng chưa có người làm — việc tạo ra sẽ không ai nhận.\n\nVẫn lưu?`)) throw new Error(`Chưa lưu — chọn người làm cho ${t.join(', ')} hoặc tắt cơ sở đó.`); };
   $('#pv-save', d).addEventListener('click', (e) => run(e.target, async () => {
     if (web) {
       const apply = $('#pv-apply', d)?.checked ?? false;
@@ -159,6 +161,7 @@ export function openJobDialog({ D, job, done, mode = 'custom', info = {} }) {
       return;
     }
     const name = $('#pv-name', d).value.trim();
+    hoiTrong();
     await rpc('app_pc_custom_save', { p_job: J.job || null, p: {
       name, guide: $('#pv-guide', d).value.trim(), need_photo: $('#pv-photo', d).checked, need_check: chk, enabled, apply: $('#pv-apply', d)?.checked ?? false,
       rows: R.map((r) => ({ branch_id: r.b.id, enabled: r.on, accounts: r.acc, cycle: r.cy, day: r.cy === 'ngay' ? null : +r.day, grace_h: r.grace, fine: r.fine, checkers: chk ? r.ckr : [], check_h: r.ckh })),
