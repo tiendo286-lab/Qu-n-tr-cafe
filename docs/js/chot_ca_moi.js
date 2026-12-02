@@ -3,7 +3,7 @@
 import { render as rerender, can, state } from './app.js?v=2026.12.02.7';
 import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.02.7';
 import { rpc, sb } from './sb.js?v=2026.12.02.7';
-import { bindMoneyInputs, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.02.7';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.02.7';
 import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.02.7';
 import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.02.7';
 import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.02.7';
@@ -412,7 +412,7 @@ export async function renderNew(R0, P, SH) {
     const ordinary = (kind, positive) => sum(V.moves.filter((m) => m.kind === kind && (positive ? Number(m.amount) > 0 : Number(m.amount) < 0)), (m) => m.amount);
     return shiftMoneyTable({ rows: [['Số dư đầu ca', first ? GOI_DAU : V.f.ipos_opening, null, true], ['+ Doanh thu Fabi', V.f.pos_cash, V.f.pos_transfer], ['+ Thu nợ', c.colTM, c.colCK], ['+ Thu', ordinary('tien_mat', true), ordinary('chuyen_khoan', true)], ['− Chi', ordinary('tien_mat', false), ordinary('chuyen_khoan', false)], ['− Báo nợ', -c.loanOut, -c.ckOut], ['± Luân chuyển TM – CK', -ex, ex], ['− Lương tiền mặt', -c.sal, null]], expected: [c.tmLeft === null ? null : V.f.cash_counted - c.tmLeft, V.f.pos_transfer === null ? null : c.ckExp], actual: [V.f.cash_counted, V.reported_transfer], gap: [c.tmLeft, c.ckLeft] });
   }
-  // tệp 238 (8.1): không tích sẵn ai; tích ai thì chia đều số thiếu cho người đã tích (làm tròn nghìn, phần lẻ cho người đầu), sửa tay được
+  // tệp 238 (8.1): không tích sẵn ai; tích ai thì chia đều số thiếu cho người đã tích (tới từng đồng, phần lẻ cho người đầu — a1.22), sửa tay được
   const gapPick = (item, gap) => { const pp = V.gaps[item]?.people || [];
     return html`<div class="stack" data-gap-box="${item}" style="gap:6px">${V.staff.filter((s) => s.worked).map((s) => { const p = pp.find((x) => Number(x.employee_id) === Number(s.employee_id)); const w = [s.role, s.rank, Number(s.employee_id) === Number(state.me?.employee_id) ? 'người chốt ca' : ''].filter(Boolean).join(' · ');
       return html`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="flex:1 1 180px;display:flex;flex-direction:row;gap:8px;align-items:center;min-width:0"><input type="checkbox" class="check" data-gap-p="${item}" value="${s.employee_id}" ${p ? 'checked' : ''}><span>${s.name}${w ? html` <small class="st-meta">${w}</small>` : ''}</span></label>
@@ -790,8 +790,8 @@ export async function renderNew(R0, P, SH) {
         $$('[data-exchange]', root).forEach((x) => x.addEventListener('click', () => { const m = V.moves[x.dataset.exchange]; m.dir = (m.kind === 'tien_mat') === (chieu(m) > 0) ? 'ck_tm' : 'tm_ck'; m.kind = 'doi_tien'; m.amount = Math.abs(m.amount || 0); m.exchange_key = newExchangeKey(); delete m.category; draw(); }));
         $$('[data-mkind]', root).forEach((x) => x.addEventListener('change', () => { const m = V.moves[x.dataset.mkind]; m.kind = x.value.endsWith('ck') ? 'chuyen_khoan' : 'tien_mat'; m.sign = x.value.startsWith('thu') ? 1 : -1; m.amount = m.amount == null ? null : Math.abs(m.amount) * m.sign; delete m.category; draw(); }));
         root.onchange = (e) => { const k = e.target.closest('[data-gap-p]');
-          if (k) { const g = V.gaps[k.dataset.gapP]; if (!g) return; const on = $$(`[data-gap-p="${k.dataset.gapP}"]:checked`, root).map((x) => Number(x.value)); const tot = Math.abs(g.expected), b = Math.floor(tot / Math.max(on.length, 1) / 1000) * 1000;
-            g.people = on.map((id, i) => ({ employee_id: id, amount: i ? b : tot - b * (on.length - 1) })); const box = $('#cm-gap-choices'); if (box) { box.innerHTML = str(gapChoices()); bindMoneyInputs(box); } return; }
+          if (k) { const g = V.gaps[k.dataset.gapP]; if (!g) return; const on = $$(`[data-gap-p="${k.dataset.gapP}"]:checked`, root).map((x) => Number(x.value)); const tot = Math.abs(g.expected), ps = chiaDeu(tot, on.length);   // a1.22: chia tới từng đồng
+            g.people = on.map((id, i) => ({ employee_id: id, amount: ps[i] })); const box = $('#cm-gap-choices'); if (box) { box.innerHTML = str(gapChoices()); bindMoneyInputs(box); } return; }
           const x = e.target.closest('[data-gap-action]'); if (x) { const c = money(); V.gaps[x.dataset.gapAction] = {action:x.value, expected:x.dataset.gapAction === 'tien_mat' ? c.tmLeft : c.ckLeft}; draw(); } };
         $$('[data-mcat]', root).forEach((x) => x.addEventListener('change', () => { V.moves[x.dataset.mcat].category = x.value; soft(); draw(); }));
         $$('[data-mld]', root).forEach((x) => x.addEventListener('input', () => { V.moves[x.dataset.mld].ly_do = x.value; soft(); }));

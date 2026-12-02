@@ -10,6 +10,8 @@ export function fmt(n) {
 // bước 96: từ ca 15/11/2026 anh Tiến tắt "khách thanh toán nợ" trên Fabi POS — Fabi không ghi khách trả nợ nữa (máy chủ: app__fabi_tra_no_on)
 export const traNoFabi = (d) => String(d || '') < '2026-11-15';
 export const vnd = (n) => (n === null || n === undefined || n === '' ? '—' : fmt(n) + 'đ');
+// Chia đều tới từng đồng (anh Tiến 02/12, a1.22): 5.001 / 3 → 1.667 · 1.667 · 1.667; phần lẻ (nhỏ hơn số người) cho người đầu
+export const chiaDeu = (total, n) => { const t = Math.round(Number(total) || 0); if (!(n > 0)) return []; const b = Math.floor(t / n); return Array.from({ length: n }, (_, i) => (i === 0 ? t - b * (n - 1) : b)); };
 // Có dấu: +50.000đ / −20.000đ
 export const signed = (n) => (Number(n) > 0 ? '+' : Number(n) < 0 ? '−' : '') + fmt(Math.abs(Number(n) || 0)) + 'đ';
 

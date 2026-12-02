@@ -25,7 +25,7 @@ export default async ({ sleep, out }) => {
     ok(!!top && !!$('.stc-todo', top) && !!$('.stc-debts', top), '1. đầu trang có 2 khung Việc cần làm | Ai còn nợ');
     ok(!!top && top.compareDocumentPosition($('.stc-bigs')) & Node.DOCUMENT_POSITION_FOLLOWING, '1. 2 khung đứng trước 3 số lớn');
     ok(!$('#stc-page .stc-tiles') && !$('#stc-page .stc-tile') && !$('#stc-page .stc-aside'), '1. bỏ 5 ô nhỏ và cột phải');
-    ok(!!$('details.stc-cmp') && !$('details.stc-cmp').open && $$('#stc-page > *').slice(-1)[0] === $('details.stc-cmp'), '1. So với trang cũ thu gọn ở cuối trang');
+    ok(!$('details.stc-cmp'), '1. không còn khung So với trang cũ (anh Tiến 02/12, a10b.3)');
     ok($$('.stc-tf').length === 2 && $$('.stc-dd').length > 0 && !!$('button.stc-qnadd') && !!$('button.stc-lcadd') && !!$('button.stc-kq'), '1. vẫn đủ cách tính, bảng ngày, nút Chuyển về QN / Luân chuyển / Kiểm quỹ');
     // 2. Việc cần làm
     const rows = $$('.stc-todo .stc-ti');

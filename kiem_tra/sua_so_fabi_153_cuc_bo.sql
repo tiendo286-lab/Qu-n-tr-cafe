@@ -1,4 +1,5 @@
 -- Bài thử CỤC BỘ cho supabase/153_sua_so_fabi.sql (bước 173 đợt C — máy Fabi ghi sai: quản lý gửi số đúng, Chủ duyệt / từ chối).
+-- Từ tệp 261 (anh Tiến 02/12, a6b.9): quản lý sửa THẲNG, hiệu lực ngay, báo Chủ kiểm tra — các ý (1)–(8), (10) đã đổi theo luật mới. Ý (10) hỏng sẵn từ trước tệp 261 (base19).
 -- Chạy trên Postgres cục bộ đã có tệp 150–152. REPORT>> tự hoàn tác.
 --   PG_DIR=<thư mục> sh kiem_tra/may_chu_cuc_bo/dat.sh <pgv>/bin/python kiem_tra/sua_so_fabi_153_cuc_bo.sql
 do $$
@@ -28,76 +29,70 @@ begin
   s := public.app__stc_ds_state(F);
   rep := rep || format(E'\n    ca F trước khi sửa: ô doanh thu %s', s ->> 'dt');
 
-  -- (1) quản lý gửi sửa ô Doanh thu (TM 320.000, CK 200.000) → chờ Chủ duyệt; ô vẫn đỏ
+  -- tệp 261 (a6b.9, anh Tiến 02/12) ĐỔI LUẬT: quản lý sửa số Fabi là SỬA THẲNG, hiệu lực ngay, báo Chủ kiểm tra (bỏ bước chờ Chủ duyệt).
+  -- Các ý (1)–(8), (10) dưới đây kiểm luật mới; ý (6b) kiểm yêu cầu "chờ duyệt" cũ còn sót vẫn duyệt / từ chối được.
+  -- (1) quản lý sửa ô Doanh thu (TM 320.000, CK 200.000) → có hiệu lực ngay: ô xanh, phiếu theo số mới, Chủ nhận thông báo kiểm tra
   perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
+  m0 := (public.app__ca_money(F) ->> 'tm_left')::bigint;
+  n := (select count(*) from public.notifications x where x.account_id = chu.id);
   q1 := public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 320000, 'ck', 200000), 'Máy Fabi lỗi mất 1 hoá đơn 40.000');
-  s := public.app__stc_ds_state(F);
-  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q1) = 'cho' and not (s ->> 'dt')::boolean and s -> 'fix' -> 'dt' ->> 'status' = 'cho'
-        then 'ĐẠT' else 'HỎNG' end || format(' (1) quản lý gửi sửa doanh thu: trạng thái %s · ô doanh thu %s', s -> 'fix' -> 'dt' ->> 'status', s ->> 'dt');
+  s := public.app__stc_ds_state(F); e := public.app__ca_eff(F); m1 := (public.app__ca_money(F) ->> 'tm_left')::bigint;
+  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q1) = 'duyet' and (s ->> 'dt')::boolean and (e ->> 'pos_cash')::bigint = 320000
+        and (e ->> 'total_revenue')::bigint = 520000 and m1 - m0 = -40000 and (s ->> 'fabi_rev')::bigint = 500000 then 'ĐẠT' else 'HỎNG' end
+      || format(' (1) quản lý sửa thẳng doanh thu: trạng thái %s · ô %s · TM %s · doanh thu %s · TM dư %s → %s', (select status from public.stc_fix_requests where id = q1), s ->> 'dt', e ->> 'pos_cash', e ->> 'total_revenue', m0, m1);
+  rep := rep || E'\n' || case when (select count(*) from public.notifications x where x.account_id = chu.id) = n + 1
+        and exists (select 1 from public.notifications x where x.account_id = chu.id and x.title like '%Chủ kiểm tra%' and x.body like '%TM 280.000đ + CK 200.000đ → TM 320.000đ + CK 200.000đ%') then 'ĐẠT' else 'HỎNG' end
+      || ' (2) Chủ nhận thông báo kiểm tra (số cũ → số mới): ' || coalesce((select body from public.notifications x where x.account_id = chu.id order by x.id desc limit 1), 'không có');
+  rep := rep || E'\n' || case when exists (select 1 from public.audit_log l where l.action = 'stc_sua_so_fabi' and l.detail like '%→%quản lý sửa thẳng%') then 'ĐẠT' else 'HỎNG' end || ' (2b) LOG ghi số cũ → mới';
 
-  -- (2) đang chờ → Xác nhận Fabi bị chặn, báo rõ
-  begin perform public.app_stc_ds_close(F); t := 'XÁC NHẬN ĐƯỢC'; exception when others then t := sqlerrm; end;
-  rep := rep || E'\n' || case when t like '%chờ Chủ duyệt%' then 'ĐẠT' else 'HỎNG' end || ' (2) Xác nhận Fabi khi số sửa đang chờ: ' || t;
+  -- (3) gửi lại đúng số đang có → báo "đã sửa đúng số này rồi"
+  begin perform public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 320000, 'ck', 200000), 'x'); t := 'GỬI ĐƯỢC'; exception when others then t := sqlerrm; end;
+  rep := rep || E'\n' || case when t like '%đã sửa đúng số này%' then 'ĐẠT' else 'HỎNG' end || ' (3) sửa lại y số cũ: ' || t;
 
-  -- (3) đang chờ thì không gửi thêm yêu cầu cho cùng ô
-  begin perform public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 1, 'ck', 1), 'x'); t := 'GỬI ĐƯỢC'; exception when others then t := sqlerrm; end;
-  rep := rep || E'\n' || case when t like '%đang chờ Chủ duyệt%' then 'ĐẠT' else 'HỎNG' end || ' (3) gửi lần hai khi đang chờ: ' || t;
+  -- (4) quản lý sửa lại số khác (số do quản lý sửa thì quản lý sửa lại được) → lần cũ thành bo, lần mới hiệu lực
+  q2 := public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 330000, 'ck', 200000), 'gõ nhầm, sửa lại');
+  e := public.app__ca_eff(F);
+  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q1) = 'bo' and (select status from public.stc_fix_requests where id = q2) = 'duyet' and (e ->> 'pos_cash')::bigint = 330000
+        then 'ĐẠT' else 'HỎNG' end || ' (4) quản lý sửa lại số của mình: TM ' || (e ->> 'pos_cash');
 
-  -- (4) quản lý không duyệt được
-  begin perform public.app_stc_fix_decide(q1, true, null); t := 'DUYỆT ĐƯỢC'; exception when others then t := sqlerrm; end;
-  rep := rep || E'\n' || case when t like '%Chỉ Chủ%' then 'ĐẠT' else 'HỎNG' end || ' (4) quản lý tự duyệt: ' || t;
+  -- (5) quản lý Bỏ số của mình được; quản lý không duyệt / từ chối được
+  perform public.app_stc_fix_cancel(q2);
+  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q2) = 'bo' then 'ĐẠT' else 'HỎNG' end || ' (5) quản lý bỏ số mình đã sửa';
+  begin perform public.app_stc_fix_decide(q2, true, null); t := 'DUYỆT ĐƯỢC'; exception when others then t := sqlerrm; end;
+  rep := rep || E'\n' || case when t like '%Chỉ Chủ%' then 'ĐẠT' else 'HỎNG' end || ' (5b) quản lý bấm duyệt: ' || t;
+  q3 := public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 320000, 'ck', 200000), 'Đã xem camera: có hoá đơn 40.000');
 
-  -- (5) quản lý Bỏ sửa → bo; gửi lại được
-  perform public.app_stc_fix_cancel(q1);
-  q2 := public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 320000, 'ck', 200000), 'Máy Fabi lỗi mất 1 hoá đơn 40.000');
-  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q1) = 'bo' and (select status from public.stc_fix_requests where id = q2) = 'cho'
-        then 'ĐẠT' else 'HỎNG' end || ' (5) Bỏ sửa rồi gửi lại';
+  -- (6) Chủ sửa ô Tiền mở ca (ca G: 950.000) → hiệu lực ngay; quản lý không đổi / bỏ được số Chủ đã sửa
+  perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
+  q1 := public.app_stc_fix_request(G, 'mo', jsonb_build_object('val', 950000), 'Máy nhập nhầm tiền đầu ca');
+  s := public.app__stc_ds_state(G);
+  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q1) = 'duyet' and (s ->> 'mo1')::boolean then 'ĐẠT' else 'HỎNG' end
+      || format(' (6) Chủ sửa tiền mở ca → hiệu lực ngay · ô tiền mở ca %s', s ->> 'mo1');
+  perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
+  begin perform public.app_stc_fix_request(G, 'mo', jsonb_build_object('val', 900000), 'x'); t := 'GỬI ĐƯỢC'; exception when others then t := sqlerrm; end;
+  rep := rep || E'\n' || case when t like '%chỉ Chủ đổi được%' then 'ĐẠT' else 'HỎNG' end || ' (7) quản lý đổi số Chủ đã sửa: ' || t;
+  begin perform public.app_stc_fix_cancel(q1); t := 'BỎ ĐƯỢC'; exception when others then t := sqlerrm; end;
+  rep := rep || E'\n' || case when t like '%Chỉ Chủ%' then 'ĐẠT' else 'HỎNG' end || ' (8) quản lý bỏ số Chủ đã sửa: ' || t;
 
-  -- (6) Chủ từ chối (có lý do) → Xác nhận Fabi vẫn bị chặn, báo "Chủ từ chối"
+  -- (6b) yêu cầu "chờ Chủ duyệt" cũ (gửi trước tệp 261) vẫn duyệt / từ chối được như cũ
+  insert into public.stc_fix_requests(report_id, field, old_val, new_val, reason, status, created_by) values (G, 'dt', '{"tm":300000,"ck":200000}', '{"tm":300000,"ck":210000}', 'yêu cầu cũ', 'cho', ql.id) returning id into q2;
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
   perform public.app_stc_fix_decide(q2, false, 'Xem lại camera');
-  begin perform public.app_stc_ds_close(F); t := 'XÁC NHẬN ĐƯỢC'; exception when others then t := sqlerrm; end;
-  s := public.app__stc_ds_state(F);
-  rep := rep || E'\n' || case when (select status || '|' || decide_note from public.stc_fix_requests where id = q2) = 'tu_choi|Xem lại camera' and t like '%từ chối%' and s -> 'fix' -> 'dt' ->> 'status' = 'tu_choi'
-        then 'ĐẠT' else 'HỎNG' end || ' (6) Chủ từ chối: ' || t;
+  rep := rep || E'\n' || case when (select status || '|' || decide_note from public.stc_fix_requests where id = q2) = 'tu_choi|Xem lại camera' then 'ĐẠT' else 'HỎNG' end || ' (6b) Chủ từ chối yêu cầu cũ còn chờ';
+  update public.stc_fix_requests set status = 'bo' where id = q2;
 
-  -- (7) quản lý sửa lại số → yêu cầu mới; Chủ duyệt → phiếu theo số đã duyệt, ô xanh, tiền của ca theo số mới
-  perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
-  q3 := public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 320000, 'ck', 200000), 'Đã xem camera: có hoá đơn 40.000');
-  perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  m0 := (public.app__ca_money(F) ->> 'tm_left')::bigint;
-  perform public.app_stc_fix_decide(q3, true, null);
-  e := public.app__ca_eff(F); s := public.app__stc_ds_state(F); m1 := (public.app__ca_money(F) ->> 'tm_left')::bigint;
-  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q3) = 'duyet' and (e ->> 'pos_cash')::bigint = 320000 and (e ->> 'pos_transfer')::bigint = 200000
-        and (e ->> 'total_revenue')::bigint = 520000 and (s ->> 'dt')::boolean and m1 - m0 = -40000 and (s ->> 'fabi_rev')::bigint = 500000 then 'ĐẠT' else 'HỎNG' end
-      || format(' (7) Chủ duyệt: phiếu TM %s · CK %s · doanh thu %s · ô doanh thu %s · TM dư %s → %s (phải có +40.000) · số máy vẫn %s', e ->> 'pos_cash', e ->> 'pos_transfer', e ->> 'total_revenue', s ->> 'dt', m0, m1, s ->> 'fabi_rev');
-
-  -- (8) quản lý không bỏ được số Chủ đã duyệt
-  perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
-  begin perform public.app_stc_fix_cancel(q3); t := 'BỎ ĐƯỢC'; exception when others then t := sqlerrm; end;
-  rep := rep || E'\n' || case when t like '%Chỉ Chủ%' then 'ĐẠT' else 'HỎNG' end || ' (8) quản lý bỏ số Chủ đã duyệt: ' || t;
-
-  -- (16) kế toán tải lại file Fabi (máy vẫn ghi 500.000) → số Chủ đã duyệt trên phiếu giữ nguyên, ô vẫn xanh
-  perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
+  -- (16) kế toán tải lại file Fabi (máy vẫn ghi 500.000) → số đã sửa trên phiếu giữ nguyên, ô vẫn xanh
   perform public.app__fabi_apply('thu-153-F');
   e := public.app__ca_eff(F); s := public.app__stc_ds_state(F);
   rep := rep || E'\n' || case when (e ->> 'total_revenue')::bigint = 520000 and (e ->> 'pos_cash')::bigint = 320000 and (s ->> 'dt')::boolean then 'ĐẠT' else 'HỎNG' end
       || format(' (16) tải lại file Fabi: doanh thu phiếu %s · TM %s · ô doanh thu %s', e ->> 'total_revenue', e ->> 'pos_cash', s ->> 'dt');
 
-  -- (9) Chủ tự gửi ô Tiền mở ca (ca G: 950.000) → duyệt ngay; ô tiền mở ca xanh theo số đã duyệt
-  perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  q1 := public.app_stc_fix_request(G, 'mo', jsonb_build_object('val', 950000), 'Máy nhập nhầm tiền đầu ca');
-  s := public.app__stc_ds_state(G);
-  rep := rep || E'\n' || case when (select status from public.stc_fix_requests where id = q1) = 'duyet' and (s ->> 'mo1')::boolean then 'ĐẠT' else 'HỎNG' end
-      || format(' (9) Chủ tự gửi sửa tiền mở ca → duyệt ngay · ô tiền mở ca %s', s ->> 'mo1');
-
-  -- (10) ô Nợ bill (ca G: máy 0, thật 30.000) — quản lý gửi, Chủ duyệt → ô xanh, nợ bill trên phiếu 30.000
+  -- (10) ô Nợ bill (ca G: máy 0, thật 30.000) — quản lý sửa thẳng → ô xanh, nợ bill trên phiếu 30.000
   perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
   q2 := public.app_stc_fix_request(G, 'no', jsonb_build_object('val', 30000), 'Máy không ghi nợ bàn 4');
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  perform public.app_stc_fix_decide(q2, true, null);
   s := public.app__stc_ds_state(G);
-  rep := rep || E'\n' || case when (s ->> 'no')::boolean and (public.app__ca_eff(G) ->> 'pos_debt')::bigint = 30000 then 'ĐẠT' else 'HỎNG' end || ' (10) ô Nợ bill theo số đã duyệt: ' || (s ->> 'no');
+  rep := rep || E'\n' || case when (s ->> 'no')::boolean and (public.app__ca_eff(G) ->> 'pos_debt')::bigint = 30000 then 'ĐẠT' else 'HỎNG' end || ' (10) ô Nợ bill theo số quản lý sửa: ' || (s ->> 'no');
 
   -- (11) mọi ô xanh nhờ số đã duyệt → Xác nhận Fabi không còn bị chặn vì số sửa (ca F)
   begin perform public.app_stc_ds_close(F); t := 'XÁC NHẬN ĐƯỢC'; exception when others then t := sqlerrm; end;

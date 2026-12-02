@@ -1,6 +1,7 @@
 -- Bài thử cho supabase/224_hang_hoa_bu_trong_lan_nhan.sql (anh Tiến duyệt mẫu 30/11/2026): hàng thừa tính là giao bù của lần nhận trước.
 -- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 224):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_bu_trong_lan_nhan_224_cuc_bo.sql
+insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 261 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 do $$
 declare chu public.accounts; ql public.accounts; nv public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today();
   ra bigint; rb bigint; fa bigint; lsd bigint; kid bigint; it bigint; msg text; j jsonb; st text;

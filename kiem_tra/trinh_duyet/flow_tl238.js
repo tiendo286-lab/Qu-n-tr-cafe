@@ -28,7 +28,7 @@ export default async ({ sleep, out }) => {
     { const d = $('dialog[open]'); const C = $$('[data-tlc]', d); ok(C.length > 1 && C.every((c) => !c.checked), `1. hộp trừ lương không tích sẵn ai (${C.length} người)`);
       ok(/Pha chế · Cấp 1 · người chốt ca/.test(txt(d)) && /Phục vụ · Cấp 2/.test(txt(d)), '2. cạnh tên có vai trò, cấp bậc, người chốt ca');
       C[0].click(); await sleep(100); const I = $$('.stc-tkr input.input', d); const so = (e) => Number(e.value.replace(/\D/g, '')); ok(so(I[0]) === x.gap.avail && I[1].disabled, '3. tích một người: chịu cả số thiếu');
-      C[1].click(); await sleep(100); ok(so(I[0]) + so(I[1]) === x.gap.avail && so(I[1]) === Math.floor(x.gap.avail / 2 / 1000) * 1000, '4. tích hai người: chia đều làm tròn nghìn, đủ tổng'); tran('5. hộp trừ lương'); dong(); }
+      C[1].click(); await sleep(100); ok(so(I[0]) + so(I[1]) === x.gap.avail && so(I[1]) === Math.floor(x.gap.avail / 2), '4. tích hai người: chia đều tới từng đồng (anh Tiến 02/12, a1.22), đủ tổng'); tran('5. hộp trừ lương'); dong(); }
     // 6: sửa phiếu không còn Đã nộp bù
     await go('#/quan-ly/so-thu-chi?tab=chi&cn=1&thang=2026-11', '#stc-page'); const b0 = $('[data-ka-ed],[data-kaed]'); 
     { const src = await (await fetch('../js/pages/so_thu_chi.js')).text().catch(() => ''), s2 = src.includes('kaEditDialog') ? src : await (await fetch('js/pages/so_thu_chi.js')).text(); ok(s2.includes("'mien', 'Miễn (ghi lý do)'") && !s2.includes("['da_bu', 'Đã nộp bù']"), `6. hộp Sửa phiếu không còn lựa chọn Đã nộp bù${b0 ? ' ·' : ''}`); }

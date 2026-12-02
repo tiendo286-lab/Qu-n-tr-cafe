@@ -7,7 +7,7 @@ import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?
 import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.02.7';
 import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.02.7';
 import { rpc, sb } from '../sb.js?v=2026.12.02.7';
-import { bindMoneyInputs, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.02.7';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.02.7';
 import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.02.7';
 import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.02.7';
 import { catalog, weekStart } from '../data.js?v=2026.12.02.7';
@@ -800,7 +800,7 @@ function mount(R, ed, C0, ctx = {}) {
     const who = () => f.querySelector('input[name=who]:checked')?.value || 'now';
     const split = () => {
       const tot = parseMoney(f.amt.value) || 0; const on = [...d.querySelectorAll('.rs-p')].filter((r) => r.querySelector('input[type=checkbox]').checked);
-      if (on.length) { const each = Math.floor(tot / on.length / 1000) * 1000; on.forEach((r, i) => { r.querySelector('.rs-pa').value = fmt(i === on.length - 1 ? tot - each * (on.length - 1) : each); }); }
+      if (on.length) { const ps = chiaDeu(tot, on.length); on.forEach((r, i) => { r.querySelector('.rs-pa').value = fmt(ps[i]); });   // a1.22 }
       d.querySelectorAll('.rs-p').forEach((r) => { if (!r.querySelector('input[type=checkbox]').checked) r.querySelector('.rs-pa').value = ''; });
       sumTxt();
     };

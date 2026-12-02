@@ -93,6 +93,9 @@ export async function render({ params }) {
         const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
         fm.addEventListener('submit', async (e) => { e.preventDefault(); const ln = fm.querySelector('input[name=ln]:checked');
           if (!ln) { err(dl, 'Chọn dòng hàng giao bù.'); return; }
+          // a4.31 (anh Tiến 02/12): dòng giao bù nhiều hơn số còn nợ → cả dòng không tính tiền, hỏi lại trước khi lưu
+          const pick = L.find((l) => String(l.line_id) === ln.value);
+          if (pick && Number(pick.qty) > Number(f.qty) && !confirm(`Dòng ${pick.name} có ${q3(pick.qty)} ${pick.unit || ''}, nhiều hơn số còn nợ ${q3(f.qty)} ${f.unit || ''}.\nLưu làm giao bù thì CẢ DÒNG không tính tiền. Vẫn lưu?`)) return;
           try { await rpc('app_gh_fu_resolve', { p_id: f.id, p_line: Number(ln.value), p_ref: null, p_amount: null, p_note: fm.nt.value }); dl.close(); flash('Đã ghi giao bù — dòng hàng đó không tính tiền.'); rerender(); }
           catch (er) { err(dl, er.message); } });
       }));

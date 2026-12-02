@@ -54,7 +54,7 @@ begin
   values (C, 'dt', '{"tm":1000000,"ck":1000000}', '{"tm":1100000,"ck":900000}', 'Fabi ghi sai', 'duyet', 3, '2026-11-10 12:00:00'),
          (C, 'mo', '{"val":1000000}', '{"val":950000}', 'Fabi ghi sai', 'duyet', 3, '2026-11-10 12:00:00');
   s := pg_temp.loi('nv1', format('update public.shift_reports set status = ''hoan_thanh'' where id = %s', C));
-  perform pg_temp.la(s, '%khác số Chủ đã duyệt%Doanh thu%1.100.000%báo Chủ sửa lại%', 'gửi lại với số gõ khác số Chủ duyệt: chặn, báo rõ số + cách xin duyệt lại');
+  perform pg_temp.la(s, '%khác số đã sửa ở đối soát%Doanh thu%1.100.000%báo quản lý / Chủ sửa lại%', 'gửi lại với số gõ khác số đã sửa (tệp 261: số Chủ duyệt hoặc quản lý sửa thẳng): chặn, báo rõ số + cách sửa lại');
   perform pg_temp.ok(position('950.000' in s) > 0, 'báo cả mục Tiền đầu ca lệch số duyệt');
   update public.shift_reports set pos_cash = 1100000, pos_transfer = 900000 where id = C;
   perform pg_temp.la(pg_temp.loi('nv1', format('update public.shift_reports set status = ''hoan_thanh'' where id = %s', C)), '%950.000%', 'sửa đúng Doanh thu, còn Tiền đầu ca sai: vẫn chặn');
