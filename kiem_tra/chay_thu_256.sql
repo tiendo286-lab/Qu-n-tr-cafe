@@ -90,11 +90,7 @@ select pg_temp.va256('app__assign', E'raise exception ''Nhân viên này đã đ
 select pg_temp.va256('app__start_scheduling', E'  select count(*) into n_fixed from public.weekly_schedule_entries', E'  perform public.app__chong_don(w.id, 0);   -- tệp 256\n  select count(*) into n_fixed from public.weekly_schedule_entries');
 select pg_temp.va256('app__reapply_order', 'declare updated int := 0;', 'declare mid256 bigint := coalesce((select max(id) from public.weekly_schedule_entries), 0); updated int := 0;');
 select pg_temp.va256('app__reapply_order', E'  get diagnostics inserted = row_count;\n', E'  get diagnostics inserted = row_count;\n  perform public.app__chong_don(p_week, mid256);   -- tệp 256\n');
--- a5.13 — cùng điều kiện với lúc bắt đầu xếp
-select pg_temp.va256('app__reapply_order', $n$select (f.id is not null and t.b <> 'NGHỈ' and public.app__shift_enabled(f.branch_id, t.shift)) as ok) fx$n$, $n$select (f.id is not null and t.b = 'ĐI LÀM ĐƯỢC' and public.app__shift_enabled(f.branch_id, t.shift)   /* tệp 256 */
-         and exists (select 1 from public.branches b where b.id = f.branch_id and b.status = 'Đang hoạt động')
-         and exists (select 1 from public.employee_branches eb where eb.employee_id = t.employee_id and eb.branch_id = f.branch_id)
-         and exists (select 1 from public.employee_roles er where er.employee_id = t.employee_id and er.role = f.role)) as ok) fx$n$);
+-- a5.13: anh Tiến 02/12 chọn GIỮ như cũ (vẫn tự xếp người chưa order theo lịch cố định)
 -- đổi lịch giữa hai cơ sở / đổi cơ sở sau ca
 select pg_temp.va256('app_cv_doi_co_so', E'  -- Giờ trừ đã duyệt: chỉ mang theo', $n$  if not fa and public.app__chong_chan() and public.app__chong_gio(wk, p_a, wday, rc.branch_id, rc.shift, ea) is not null then   -- tệp 256
     raise exception 'Chưa đổi gì: người này %. Sửa lịch ca kia trước.', public.app__chong_gio(wk, p_a, wday, rc.branch_id, rc.shift, ea); end if;

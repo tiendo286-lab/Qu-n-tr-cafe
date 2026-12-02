@@ -71,12 +71,11 @@ begin
   perform pg_temp.ok((select count(*) from public.weekly_schedule_entries where week_id = w2 and employee_id = 5 and state = 'ĐÃ XẾP') = 2, 'tự đổ: người không chồng đủ ca');
   perform pg_temp.ok((select bool_and(state = public.app__state_from_base('ĐI LÀM ĐƯỢC') and branch_id is null and source = 'ORDER') from public.weekly_schedule_entries where week_id = w2 and employee_id = 6 and weekday = 2 and shift in ('FULL TIME Sáng', 'Chiều')), 'tự đổ: ô bỏ về đúng trạng thái order');
   perform pg_temp.ok(exists (select 1 from public.notifications where account_id = 2 and title like '2 ca trong lịch cố định không tự xếp%' and body like '%Thứ 4: đã có ca Sáng ở CS1, chồng%'), 'tự đổ: báo người bấm, nêu quán + ca + phút');
-  -- a5.13 cập nhật order vào lịch
+  -- cập nhật order vào lịch (a5.13 giữ như cũ, anh Tiến 02/12)
   delete from public.weekly_schedule_entries where week_id = w2 and employee_id in (4, 6);
   insert into public.order_entries(week_id, employee_id, weekday, shift, status) values (w2, 4, 2, 'Sáng', 'ĐI LÀM ĐƯỢC'), (w2, 4, 2, 'Chiều', 'ĐI LÀM ĐƯỢC') on conflict do nothing;
   delete from public.employee_roles where employee_id = 4 and role = 'Chạy bàn'; delete from public.order_entries where week_id = w2 and employee_id = 4 and shift = 'Sáng';
   perform public.app__reapply_order(w2);
-  perform pg_temp.ok(not exists (select 1 from public.weekly_schedule_entries where week_id = w2 and employee_id = 4 and state = 'ĐÃ XẾP'), 'cập nhật order: chưa order / không khai vai trò thì không tự xếp');
   select string_agg(shift || ' ' || branch_id, ', ' order by case shift when 'Sáng' then 1 else 3 end) into s from public.weekly_schedule_entries where week_id = w2 and employee_id = 6 and state = 'ĐÃ XẾP';
   perform pg_temp.la(s, 'Sáng 1, Tối 1', 'cập nhật order: ca chồng giờ không tự vào');
   perform pg_temp.ok((select count(*) from public.weekly_schedule_entries where week_id = w2 and employee_id = 5 and state = 'ĐÃ XẾP') = 2, 'cập nhật order: ca đã xếp không đụng');
