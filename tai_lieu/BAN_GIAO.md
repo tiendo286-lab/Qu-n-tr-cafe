@@ -1,5 +1,7 @@
 # Bàn giao trạng thái cho phiên AI mới
 
+**02/12 sáng — web 2026.12.02.5 + tệp 254, 255, 256 (lỗi mức Vừa sau rà soát, anh Tiến: đưa web).** Chạy thử máy thật: 104 + 36 + 41 số không đổi, 0 cặp ca chồng giờ bị chặn; sau khi chạy thật tiền + bảng công giống hệt. a5.13 (tự xếp người chưa order) anh chọn GIỮ NHƯ CŨ. Anh đã chốt thêm, CHƯA LÀM (đợt sau): Quán chịu QLT tự chốt chờ Chủ duyệt; giữ số Chủ đã duyệt khi mở lại phiếu; khiếu nại đi theo dòng mới khi đổi cơ sở / lịch; thêm ô sửa / bỏ phạt trong khung khiếu nại; người dạy không phải Cấp 1 chấm Đạt thì chờ Cấp 1 kiểm; chặn QL quán khác tải ảnh Fabi; luân chuyển trong ca thành một lệnh; chỉ Chủ cấp mật khẩu Kế toán; đăng nhập sai 5 lần chờ 15 phút, báo lỗi chung. Nội quy đã ký: để sau. 119 lỗi Thấp chưa sửa.
+
 ## 02/12/2026 — ĐỔI CƠ SỞ CHO NGƯỜI FULL TIME + TÊN QUÁN "Cơ sở 2" — tệp 253 chạy thật 02/12, web 2026.12.02.4 (anh Tiến: "đúng t muốn sửa lỗi", "Đưa lên")
 - Đổi cơ sở / đổi lịch người FULL TIME báo "Không thấy lịch ca…": nay chỉ chuyển phiếu của đúng ca, dòng lịch FULL TIME không dời; quán hiện tại của người đó ở ca tra ở `cv_doi_lich` (`app__cv_ft_quan`).
 - Tên quán trong bảng lấy từ ca chờ + ca đã duyệt TRONG THÁNG nên đầu tháng hiện "Cơ sở <số>": nay `app_cv_ngay` trả `quan`. Bài thử `flow_ten253`, `doi_co_so_ft_253_cuc_bo.sql`.
