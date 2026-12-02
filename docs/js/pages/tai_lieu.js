@@ -1,12 +1,12 @@
 // Nội quy / Quy trình: thư viện nhiều bộ quy trình, trạng thái training & đánh giá của nhân viên
-import { render as rerender, can, isManager } from '../app.js?v=2026.12.02.7';
-import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js?v=2026.12.02.7';
-import { rating } from '../danh_gia.js?v=2026.12.02.7';
-import { rpc, selAll } from '../sb.js?v=2026.12.02.7';
-import { dmy, dt } from '../tien.js?v=2026.12.02.7';
-import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js?v=2026.12.02.7';
-import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.12.02.7';
-import { kySign, kyView } from '../ky_tay.js?v=2026.12.02.7';
+import { render as rerender, can, isManager } from '../app.js?v=2026.12.02.8';
+import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js?v=2026.12.02.8';
+import { rating } from '../danh_gia.js?v=2026.12.02.8';
+import { rpc, selAll } from '../sb.js?v=2026.12.02.8';
+import { dmy, dt } from '../tien.js?v=2026.12.02.8';
+import { $, $$, flash, html, norm, raw, showSaved } from '../ui.js?v=2026.12.02.8';
+import { CK_CSS, CK_LABEL, ckView } from '../cam_ket_anh.js?v=2026.12.02.8';
+import { kySign, kyView } from '../ky_tay.js?v=2026.12.02.8';
 
 export const DEFAULT_PROCEDURE = 'Quy trình nhân viên order';
 export const procedureOf = (d) => d.procedure_title || DEFAULT_PROCEDURE;

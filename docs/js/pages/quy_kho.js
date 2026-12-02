@@ -1,11 +1,11 @@
 // Tệp 242 (anh Tiến chốt 01/12/2026): Quỹ kho tổng — chỉ có TÀI KHOẢN. Mượn tiền của một cơ sở (mặc định LHP), chi mua hàng, quán trả kho, bù trừ.
 // Xem + ghi: Chủ, Kế toán, Quản lý tổng. Quản lý cơ sở chỉ thấy quán mình còn nợ kho. Máy chủ kiểm quyền và số tiền thật (app_kho_*).
-import { render as rerender } from '../app.js?v=2026.12.02.7';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.02.7';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.02.7';
-import { rpc } from '../sb.js?v=2026.12.02.7';
-import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from '../tien.js?v=2026.12.02.7';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.7';
+import { render as rerender } from '../app.js?v=2026.12.02.8';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.02.8';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.02.8';
+import { rpc } from '../sb.js?v=2026.12.02.8';
+import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from '../tien.js?v=2026.12.02.8';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.8';
 
 export const perm = ['ke_toan', 'doi_soat'];
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
