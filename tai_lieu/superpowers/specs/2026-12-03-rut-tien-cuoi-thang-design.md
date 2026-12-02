@@ -81,7 +81,11 @@ Tiền mặt
 Thay mục "4. Chi phí và thu khác" bằng một khung dễ đọc:
 
 - Dòng đầu là Doanh thu (100%). Mỗi nhóm chi một dòng: số tiền, **% trên doanh thu**, thanh dài ngắn theo %. Nhóm chưa có khoản nào vẫn hiện ("Chưa ghi") kèm nút **+ Thêm** để thấy ngay mục còn thiếu (tiền nhà, điện nước…). Dưới cùng: Tổng chi phí, Thu khác, Lãi tạm tính — đều có %.
-- Bấm một dòng thì mở danh sách các khoản của nhóm đó (như đang có).
+- Bấm một dòng thì mở ngay tại chỗ danh sách các khoản của nhóm đó (anh Tiến 03/12: "tại tab này chỉnh sửa, thêm thu chi hoặc thay đổi mục chi được"):
+  - Mọi khoản đều **đổi mục** được bằng ô chọn (gồm "Không tính"), chọn là lưu — dùng lại hàm đang có.
+  - Khoản thêm ở Chốt tháng: **Sửa / Xoá** tại chỗ (xoá phải ghi lý do như đang có).
+  - Khoản ghi ở phiếu ca: ở đây chỉ đổi mục; sửa số tiền thì có đường mở sang Sổ thu chi (em tự quyết — sửa tiền của ca thuộc vùng khoá đối soát, không mở thêm đường sửa mới).
+  - Cuối danh sách có "+ Thêm khoản vào mục này" (điền sẵn mục).
 - **Khoản thêm ở Chốt tháng là anh trả ngoài** (anh chốt 03/12): chỉ tính vào chi phí và lãi, không lấy tiền quỹ quán, nên quỹ đã rút về 0 không đổi.
 - **Nguyên liệu kho tổng**: web tự cộng các phiếu xuất của kho tổng cho quán trong tháng (như đang có). Dòng này mang nhãn "Chưa chốt" cho tới khi Chủ bấm **Xác nhận đã đủ**; chưa xác nhận thì chưa chốt tháng được. Số đổi sau khi xác nhận (thêm / sửa phiếu xuất) thì nhãn tự quay lại "Chưa chốt".
 - Còn khoản chưa phân nhóm thì dòng "Chưa phân nhóm" có nhãn "Cần chọn nhóm" (đang chặn chốt tháng như hiện nay).
