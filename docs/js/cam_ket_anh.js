@@ -1,8 +1,8 @@
 // Ảnh bản cam kết đã ký (tệp 189, anh Tiến chốt 27/11/2026). Kho riêng tư `cam-ket`, đường dẫn `<mã số nhân viên>/<tệp>`.
 // Kế toán / người quản lý nhân viên tải · đổi · xoá; họ và chính nhân viên đó xem được (luật ở máy chủ).
-import { sb } from './sb.js?v=2026.12.02.5';
-import { compressImage } from './tien.js?v=2026.12.02.5';
-import { dialog, html } from './ui.js?v=2026.12.02.5';
+import { sb } from './sb.js?v=2026.12.02.6';
+import { compressImage } from './tien.js?v=2026.12.02.6';
+import { dialog, html } from './ui.js?v=2026.12.02.6';
 
 export const CK_BUCKET = 'cam-ket';
 export const CK_LABEL = { chua_ky: 'Chưa ký', da_ky_chua_nop: 'Chưa ký · đã ký giấy, chưa nộp', da_ky_nop: 'Đã ký' };   // tệp 207: chỉ còn Chưa ký / Đã ký

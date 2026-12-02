@@ -1,12 +1,12 @@
 // Hàng hoá › Phiếu xuất (trước là Kế toán › Hóa đơn giao hàng, bước 31; chuyển menu bước 104; thiết kế lại bước 107): kế toán tải + tra cứu phiếu xuất kho tổng
-import { render as rerender } from '../app.js?v=2026.12.02.5';
-import { catalog, vnToday } from '../data.js?v=2026.12.02.5';
-import { rpc, sb } from '../sb.js?v=2026.12.02.5';
-import { compressImage, dmy, dt, fmt } from '../tien.js?v=2026.12.02.5';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.5';
-import { DOW } from './ke_toan_ck.js?v=2026.12.02.5';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.02.5';
-import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.02.5';
+import { render as rerender } from '../app.js?v=2026.12.02.6';
+import { catalog, vnToday } from '../data.js?v=2026.12.02.6';
+import { rpc, sb } from '../sb.js?v=2026.12.02.6';
+import { compressImage, dmy, dt, fmt } from '../tien.js?v=2026.12.02.6';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.02.6';
+import { DOW } from './ke_toan_ck.js?v=2026.12.02.6';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.02.6';
+import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.02.6';
 
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
 export const BUCKET = 'hoa-don';
@@ -80,7 +80,7 @@ const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n)
 const started = (d) => (d.photos || []).length > 0 || !!d.deliv_path || !!d.deliv_note || (d.lines || []).some((l) => l.qty_invoice == null || l.qty_received != null);
 
 export async function render({ params, can }) {
-  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js?v=2026.12.02.5');
+  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js?v=2026.12.02.6');
   const today = vnToday();
   const cat = await catalog(); const branches = cat.activeBranches;
   const bcode = (b) => b.display_code || b.code;
