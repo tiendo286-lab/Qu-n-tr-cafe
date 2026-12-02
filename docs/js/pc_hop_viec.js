@@ -145,7 +145,7 @@ export function openJobDialog({ D, job, done, mode = 'custom', info = {} }) {
     const n = await rpc('app_pc_custom_delete', { p_job: J.job });
     await done(`Đã xoá "${J.name}"${n ? ' · huỷ ' + n + ' lần đang mở' : ''}`);
   }));
-  // a8.26 (tệp 263): cơ sở đang bật mà chưa có người làm → hỏi lại (việc tạo ra sẽ không ai nhận)
+  // a8.26 (tệp 266): cơ sở đang bật mà chưa có người làm → hỏi lại (việc tạo ra sẽ không ai nhận)
   const hoiTrong = () => { const t = R.filter((r) => r.on && !r.acc.length).map((r) => r.b.code); if (enabled && t.length && !confirm(`${t.join(', ')} đang bật nhưng chưa có người làm — việc tạo ra sẽ không ai nhận.\n\nVẫn lưu?`)) throw new Error(`Chưa lưu — chọn người làm cho ${t.join(', ')} hoặc tắt cơ sở đó.`); };
   $('#pv-save', d).addEventListener('click', (e) => run(e.target, async () => {
     if (web) {

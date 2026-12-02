@@ -1,7 +1,7 @@
 -- Bài thử cho supabase/243_hang_hoa_phan_7.sql (anh Tiến chốt 01/12/2026). Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 243):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_phan_7_243_cuc_bo.sql
 -- tệp 255: xác nhận xong phải đủ ảnh — dựng ảnh cho món chưa có
-insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 262 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
+insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 265 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 create or replace function pg_temp.du_anh(i bigint) returns void language plpgsql as $$
 declare p bigint; begin
   if not exists (select 1 from public.delivery_lines l where l.invoice_id = i and not exists (select 1 from public.delivery_photo_lines x where x.line_id = l.id)) then return; end if;

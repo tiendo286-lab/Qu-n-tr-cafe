@@ -62,7 +62,7 @@ export const ACTION = {
   // — Lịch, order, cơ sở —
   sua_gio_order: 'Sửa giờ mở / đóng order', sua_gio_order_tuan: 'Sửa giờ order của một tuần', sua_cai_dat_order: 'Sửa cài đặt order', dong_order_som: 'Đóng order trước hạn', khoi_phuc_order: 'Khôi phục order', nhap_form_order: 'Nhập order từ tệp Form', them_lich_co_dinh: 'Thêm lịch cố định',
   them_chi_nhanh: 'Thêm cơ sở', sua_chi_nhanh: 'Sửa cơ sở',
-  sua_dinh_bien: 'Sửa định biên', sua_gio_ca: 'Sửa giờ ca của cơ sở', sua_lich_co_dinh: 'Sửa ô lịch cố định', xoa_lich_co_dinh: 'Xoá người khỏi lịch cố định', danh_gia_khoi_phuc: 'Đánh giá: khôi phục lần đã xoá', khoi_phuc_lich_tuan: 'Khôi phục lịch tuần đã xoá',   // tệp 263
+  sua_dinh_bien: 'Sửa định biên', sua_gio_ca: 'Sửa giờ ca của cơ sở', sua_lich_co_dinh: 'Sửa ô lịch cố định', xoa_lich_co_dinh: 'Xoá người khỏi lịch cố định', danh_gia_khoi_phuc: 'Đánh giá: khôi phục lần đã xoá', khoi_phuc_lich_tuan: 'Khôi phục lịch tuần đã xoá',   // tệp 266
   // — Nhân viên, đào tạo, đánh giá, công việc —
   di_lam_lai: 'Cho nhân viên đi làm lại', nhap_excel_nhan_vien: 'Nhập nhân viên từ Excel', quyen_cong_them: 'Cộng / bỏ quyền thêm của tài khoản', xem_nhu: 'Xem như người khác', cam_ket_anh: 'Tải / xóa ảnh cam kết', cap_nhat_quy_trinh: 'Báo nhân viên: quy trình có cập nhật',
   dao_tao_phan_cong_huong_dan: 'Đào tạo: phân công người hướng dẫn', dao_tao_phan_cong_ca: 'Đào tạo: phân công theo ca', dao_tao_giao_hang_loat: 'Đào tạo: giao hàng loạt', dao_tao_bo_giao_ca: 'Đào tạo: bỏ giao theo ca', dao_tao_bo_sung: 'Đào tạo: giao mục đào tạo bổ sung', dao_tao_doi_hd_chinh: 'Đào tạo: đổi hướng dẫn chính',
@@ -70,7 +70,7 @@ export const ACTION = {
   danh_gia_tru: 'Đánh giá: ghi lỗi trừ điểm', danh_gia_sua: 'Đánh giá: sửa lỗi trừ điểm', danh_gia_xoa: 'Đánh giá: xóa lỗi trừ điểm', danh_gia_tra_loi: 'Đánh giá: nhân viên gửi giải trình', danh_gia_giai_trinh: 'Đánh giá: xử lý giải trình', danh_gia_bo_tieu_chi: 'Đánh giá: chọn bộ tiêu chí', danh_gia_ten_tieu_chi: 'Đánh giá: đổi tên tiêu chí', danh_gia_mo_thang: 'Đánh giá: mở / khóa tháng',
   pc_assign_save: 'Bảng phân công: giao người làm', pc_job_save: 'Bảng phân công: sửa việc', pc_custom_save: 'Bảng phân công: thêm / sửa việc riêng', pc_custom_delete: 'Bảng phân công: xóa việc riêng', pc_reassign: 'Bảng phân công: đổi người làm', pc_penalty_set: 'Bảng phân công: quyết định phạt', pc_kt_set: 'Bảng phân công: đổi người làm Kế toán',
   quy_tac_cong_viec: 'Lưu quy tắc giao việc', tao_cuoc_hop: 'Tạo cuộc họp',
-  // tệp 262 (lỗi Thấp phần tiền / hàng hoá)
+  // tệp 265 (lỗi Thấp phần tiền / hàng hoá)
   stc_bo_tich: 'Sổ thu chi: bỏ tích mục đối soát', stc_huy_quan_chiu: 'Sổ thu chi: huỷ đề nghị Quán chịu', stc_khoi_phuc: 'Sổ thu chi: khôi phục phiếu đã xoá', ke_toan_tien_ve_cham_xoa: 'Kế toán xoá tiền về chậm',
 };
 // thao tác chưa có chữ thì hiện tên mã bỏ dấu gạch dưới

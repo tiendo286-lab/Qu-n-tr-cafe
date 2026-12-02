@@ -1,4 +1,4 @@
--- Bài thử cục bộ cho supabase/262_thap_quyet_tien.sql (CSDL thử có seed.sql, đã chạy tới 262). Dữ liệu giả (id 996xxx), tự hoàn tác, cuối luôn REPORT>> n/n ĐẠT.
+-- Bài thử cục bộ cho supabase/265_thap_quyet_tien.sql (CSDL thử có seed.sql, đã chạy tới 265). Dữ liệu giả (id 996xxx), tự hoàn tác, cuối luôn REPORT>> n/n ĐẠT.
 -- Vai: chu · qlt · ql1 (giao cơ sở 1) · ql2 (giao cơ sở 2) · nv1 · kt. CHỈ chạy trên Postgres cục bộ (đổi đồng hồ vn_now trong bài).
 create function pg_temp.dn(p text) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', a.auth_user_id, 'role', 'authenticated')::text, true) from public.accounts a where a.login_name = p $$;
 create function pg_temp.loi(w text, p text) returns text language plpgsql as $$ begin perform pg_temp.dn(w); execute p; return 'OK'; exception when others then return sqlerrm; end $$;
@@ -95,19 +95,19 @@ begin
   perform pg_temp.ok(position('Ca mở lại đối soát' in pg_get_functiondef('public.app__ca_auto_green'::regproc)) > 0, 'ca bị web mở lại (khách trả nợ đổi): có báo quản lý');
 
   -- ===== a3.14 quản lý cơ sở chỉ xem Fabi / tài khoản của cơ sở mình (có sẵn trên máy chủ, kiểm lại)
-  insert into public.fabi_shifts(ma_ca, store_name, branch_id, work_date, shift, net) values ('thu-262-1', 'CS thử 1', 1, '2026-11-18', 'Sáng', 100), ('thu-262-2', 'CS thử 2', 2, '2026-11-18', 'Sáng', 200);
+  insert into public.fabi_shifts(ma_ca, store_name, branch_id, work_date, shift, net) values ('thu-265-1', 'CS thử 1', 1, '2026-11-18', 'Sáng', 100), ('thu-265-2', 'CS thử 2', 2, '2026-11-18', 'Sáng', 200);
   perform pg_temp.dn('ql2'); j := public.app_fabi_list('2026-11-18', '2026-11-18');
-  perform pg_temp.ok(not exists (select 1 from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' = 'thu-262-1') and exists (select 1 from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' = 'thu-262-2'),
+  perform pg_temp.ok(not exists (select 1 from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' = 'thu-265-1') and exists (select 1 from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' = 'thu-265-2'),
     'ql cơ sở 2: chỉ thấy file Fabi cơ sở 2');
   perform pg_temp.ok(not exists (select 1 from jsonb_array_elements(public.app_kt_accounts()) k where (k ->> 'branch_id')::bigint = 1), 'ql cơ sở 2: không thấy tài khoản ngân hàng cơ sở 1');
   perform pg_temp.ok(pg_temp.loi('ql2', format('select public.app_kt_bank_get(%s)', R)) <> 'OK', 'ql cơ sở 2 xem số ngân hàng ca cơ sở 1: chặn');
   perform pg_temp.dn('qlt'); j := public.app_fabi_list('2026-11-18', '2026-11-18');
-  perform pg_temp.ok((select count(*) from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' like 'thu-262-%') = 2, 'Quản lý tổng: thấy cả hai cơ sở');
+  perform pg_temp.ok((select count(*) from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' like 'thu-265-%') = 2, 'Quản lý tổng: thấy cả hai cơ sở');
 
   -- ===== a4.25 · a4.28 · a4b.3 · a4.29 · a4.30
   perform pg_temp.ok((select data_type from information_schema.columns where table_name = 'delivery_lines' and column_name = 'price') = 'numeric', 'cột đơn giá: lưu số lẻ được');
   perform pg_temp.dn('kt');
-  inv := public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'THU262A', 'ship_at', '2026-11-19 07:00', 'total', '35500',
+  inv := public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'THU265A', 'ship_at', '2026-11-19 07:00', 'total', '35500',
            'lines', jsonb_build_array(jsonb_build_object('code', 'G1', 'name', 'Bột thử', 'unit', 'g', 'qty', '1000', 'price', '35.5', 'amount', '35500'))));
   select price into v from public.delivery_lines where invoice_id = inv;
   perform pg_temp.ok(v = 35.5, 'đơn giá 35,5 đ/g lưu đúng: ' || v);
@@ -115,13 +115,13 @@ begin
   insert into public.delivery_invoices(id, branch_id, work_date, created_by, kind, state, received_by, received_at, received_date)
   values (996201, 1, '2026-12-01', 1, 'khong_hd', 'cho_hoa_don', 5, '2026-12-01 09:00:00', '2026-12-01');
   insert into public.delivery_lines(invoice_id, sort, name, unit, qty_received) values (996201, 1, 'Sữa thử', 'hộp', 5);
-  s := pg_temp.loi('kt', 'select public.app_nh_create(''{"branch_id":1,"doc_no":"THU262B","ship_at":"2026-11-30 18:00","total":"100000","merge_id":996201,"lines":[{"name":"Sữa thử","unit":"hộp","qty":"5","price":"20000","amount":"100000"}]}''::jsonb)');
+  s := pg_temp.loi('kt', 'select public.app_nh_create(''{"branch_id":1,"doc_no":"THU265B","ship_at":"2026-11-30 18:00","total":"100000","merge_id":996201,"lines":[{"name":"Sữa thử","unit":"hộp","qty":"5","price":"20000","amount":"100000"}]}''::jsonb)');
   perform pg_temp.la(s, 'OK', 'ghép phiếu kho xuất 30/11 vào lần nhận 01/12');
   perform pg_temp.ok((select work_date || '|' || received_date from public.delivery_invoices where id = 996201) = '2026-11-30|2026-12-01', 'tính theo ngày xuất kho (30/11), ngày nhận giữ 01/12: ' || (select work_date || '|' || received_date from public.delivery_invoices where id = 996201));
   perform pg_temp.ok(public.app__nh_month_total(1, '2026-12') = 0, 'tiền hàng không rơi vào tháng 12');
   perform pg_temp.la(pg_temp.loi('kt', 'select public.app_gh_unmatch(996201, ''ghép nhầm'')'), 'OK', 'bỏ ghép');
   perform pg_temp.ok((select work_date from public.delivery_invoices where id = 996201) = '2026-12-01', 'bỏ ghép: về lại ngày nhận 01/12');
-  perform pg_temp.ok(position('i.work_date /*262 a4b.3*/' in pg_get_functiondef('public.app__nh_split'::regproc)) > 0, 'phiếu con hàng thừa lấy ngày phiếu gốc');
+  perform pg_temp.ok(position('i.work_date /*265 a4b.3*/' in pg_get_functiondef('public.app__nh_split'::regproc)) > 0, 'phiếu con hàng thừa lấy ngày phiếu gốc');
   insert into public.delivery_receipt_photos(invoice_id, path, created_by, created_at) values (996201, 'gh996201/a.jpg', 5, '2026-12-01 09:00:00');
   select id into lid from public.delivery_lines where invoice_id = 996201 limit 1;
   perform pg_temp.la(pg_temp.loi('ql2', format('select public.app_nh_check(%s, 5, null)', lid)), '%cơ sở khác%', 'ql cơ sở 2 đối soát món phiếu cơ sở 1: chặn');
@@ -131,7 +131,7 @@ begin
   perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_nh_check(%s, 5, null)', lid)), 'OK', 'Quản lý tổng: được mọi cơ sở');
   perform pg_temp.dn('chu'); j := public.app_nh_delete(inv);
   perform pg_temp.ok(j = '[]'::jsonb, 'xoá phiếu kho: web không xoá tệp ngay');
-  perform pg_temp.ok(exists (select 1 from public.audit_log where action = 'nhap_hang_xoa_hoa_don' and detail like '%THU262A%tổng 35.500%Bột thử 1000 g = 35500%'), 'LOG đủ món + tổng: '
+  perform pg_temp.ok(exists (select 1 from public.audit_log where action = 'nhap_hang_xoa_hoa_don' and detail like '%THU265A%tổng 35.500%Bột thử 1000 g = 35500%'), 'LOG đủ món + tổng: '
     || coalesce((select detail from public.audit_log where action = 'nhap_hang_xoa_hoa_don' order by id desc limit 1), 'không có'));
   perform pg_temp.la(pg_temp.loi('ql1', 'select public.app_gh_receipt_delete(996201, ''nhân viên bấm nhầm'')'), 'OK', 'ql cơ sở 1 xoá phiếu nhận nhầm');
   perform pg_temp.ok((select xoa_sau from public.gh_anh_cho_xoa where path = 'gh996201/a.jpg') = '2026-12-31', 'ảnh của phiếu đã xoá giữ tới 31/12 (30 ngày)');

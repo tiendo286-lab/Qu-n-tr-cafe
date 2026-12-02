@@ -531,7 +531,7 @@ export async function render({ params, embed }) {
         return '';
       };
       const problem = (el) => { for (const b of $$('.cv-a', el)) { const m = problemOf(b); if (m) return m; } return ''; };
-      // a6.21 (tệp 263): giờ làm thay gõ quá 12 giờ → hỏi lại trước khi lưu
+      // a6.21 (tệp 266): giờ làm thay gõ quá 12 giờ → hỏi lại trước khi lưu
       const gioQua = (els) => els.flatMap((el) => $$('.cv-hr', el).filter((h) => h.querySelector('.cv-helper').value).map((h) => Number(String(h.querySelector('.cv-h').value).replace(',', '.'))).filter((g) => g > 12));
       const hoiGio = (els) => { const g = gioQua(els); return !g.length || confirm(`Có người làm thay ${g.join(', ')} giờ — nhiều hơn 12 giờ một ca. Kiểm tra lại số giờ.\n\nVẫn lưu?`); };
       const mark = (el, msg) => { el.classList.toggle('bad', !!msg); const e = el.querySelector('.x2p-err'); e.hidden = !msg; e.textContent = msg || ''; };

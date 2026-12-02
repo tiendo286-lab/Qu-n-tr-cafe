@@ -176,7 +176,7 @@ export async function openEmployee(empId, ctx = {}) {
     const t = ev.target;
     if (t.closest('.dg-x')) { finish(); return; }
     if (t.closest('.dg-cancel')) { editing = null; draw(false); return; }
-    const rs = t.closest('.dg-restore');   // tệp 263 (a8.21)
+    const rs = t.closest('.dg-restore');   // tệp 266 (a8.21)
     if (rs) { if (!confirm('Khôi phục lần đánh giá đã xoá này? Nhân viên sẽ được báo.')) return; rs.disabled = true;
       try { await rpc('app_dg_restore', { p_id: Number(rs.dataset.id) }); await reload(); draw(false); } catch (e2) { rs.disabled = false; alert(e2.message); } return; }
     const card = t.closest('.dg-mk'); if (!card) return;

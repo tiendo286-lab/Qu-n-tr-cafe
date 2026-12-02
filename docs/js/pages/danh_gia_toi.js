@@ -10,7 +10,7 @@ export async function render() {
   const cur = D.marks.filter((m) => m.month === D.month && m.status === 'tru');
   const lost = {}; cur.forEach((m) => { lost[m.criterion] = (lost[m.criterion] || 0) + Number(m.points); });
   const hit = (D.criteria || []).filter((c) => lost[c.code]);
-  const canReply = (m) => m.status === 'tru' && !m.reviewed_at && m.open !== false;   // tệp 263 (a8.21): tháng đã khoá đánh giá thì không gửi giải trình
+  const canReply = (m) => m.status === 'tru' && !m.reviewed_at && m.open !== false;   // tệp 266 (a8.21): tháng đã khoá đánh giá thì không gửi giải trình
   return {
     title: 'Điểm đánh giá của tôi',
     html: html`${DG_CSS}

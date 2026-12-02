@@ -56,7 +56,7 @@ export default async ({ sleep, out }) => {
       box().querySelector('[data-dsfixok]').click(); await redraw();
       ok(box()?.classList.contains('red') && txt(box()).includes('danh sách khách nợ') && !!box().querySelector('[data-dsfix="no"]'), 'duyệt 77.000 ≠ danh sách 120.000 → ô vẫn đỏ, ghi danh sách, có Sửa lại số');
     } else {
-      // tệp 262 (anh Tiến 02/12, a6b.9): quản lý sửa thẳng, có hiệu lực ngay, web báo Chủ kiểm tra
+      // tệp 265 (anh Tiến 02/12, a6b.9): quản lý sửa thẳng, có hiệu lực ngay, web báo Chủ kiểm tra
       ok(box()?.classList.contains('ok') && txt(box()).includes('đã sửa số') && txt(box()).includes('đã báo chủ kiểm tra') && !box().querySelector('[data-dsfixok]') && !!box().querySelector('[data-dsfixcancel]'), 'quản lý: sửa thẳng → ô xanh "Đã sửa số · đã báo Chủ kiểm tra", có Bỏ số đã sửa, không có nút Duyệt');
       ok(!!box().querySelector('[data-dsfix="no"]'), 'quản lý sửa lại được số của mình');
       // (nút Xác nhận Fabi khoá khi số sửa chờ Chủ duyệt): bỏ 28/11 cùng trang đối soát cũ — trang mới ẩn khung Xác nhận Fabi; ô Nợ còn "chờ Chủ duyệt" thì bước ② chưa xong (kiểm ở dòng trên).

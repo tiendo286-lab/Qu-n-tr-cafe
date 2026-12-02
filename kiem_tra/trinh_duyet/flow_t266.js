@@ -1,6 +1,6 @@
-// Bài thử 02/12 (tệp 263, phần web): Order — Bắt đầu xếp bấm được khi order còn mở (hỏi lại), nút Khôi phục order đã xoá;
+// Bài thử 02/12 (tệp 266, phần web): Order — Bắt đầu xếp bấm được khi order còn mở (hỏi lại), nút Khôi phục order đã xoá;
 // Lịch tổng — tuần có ca xếp mà chưa có dòng trạng thái hiện lưới; Lịch cố định — xoá người bằng một lệnh; Bảng công — tiền đã trả cộng lại.
-// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_t263 và test/phone.html?...
+// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_t266 và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const wait = async (fn, n = 150) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
@@ -51,5 +51,5 @@ export default async ({ sleep, out }) => {
     } else r.push('ĐẠT 7. (không có người trong lịch cố định / không có quyền — bỏ qua)');
   } catch (e) { if (e !== 'bo') r.push('LỖI flow: ' + e.message + ' ' + String(e.stack).slice(0, 300)); }
   const er = (window.__ERR || []).filter((e) => !/404/.test(e)); if (er.length) r.push('LỖI console: ' + er.slice(0, 3).join(' | '));
-  const hong = r.filter((m) => m.startsWith('LỖI')); out.length = 0; out.push({ route: 't263', title: `${r.length - hong.length} đạt, ${hong.length} hỏng`, errs: hong, text: r.join(' · ') });
+  const hong = r.filter((m) => m.startsWith('LỖI')); out.length = 0; out.push({ route: 't266', title: `${r.length - hong.length} đạt, ${hong.length} hỏng`, errs: hong, text: r.join(' · ') });
 };

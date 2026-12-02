@@ -41,7 +41,7 @@ begin
   foreach k in array array['nghi', 'phat', 'fabi', 'qc', 'rut', 'treo', 'ghep', 'kn'] loop
     if (c1 ->> k)::int = (c0 ->> k)::int + 1 then ok := ok || ('(1) ' || k || ' +1')::text; else bad := bad || format('(1) %s: %s → %s', k, c0 ->> k, c1 ->> k)::text; end if;
   end loop;
-  if exists (select 1 from jsonb_array_elements(j -> 'items' -> 'phat') x where (x ->> 'id')::bigint = idp and x ->> 'text' like 'Việc thử chờ duyệt — Bước thử%')   -- tệp 263 (a6b.8): phạt giả không gắn việc thật nên có thêm chữ ⚠ Việc đã bị xoá
+  if exists (select 1 from jsonb_array_elements(j -> 'items' -> 'phat') x where (x ->> 'id')::bigint = idp and x ->> 'text' like 'Việc thử chờ duyệt — Bước thử%')   -- tệp 266 (a6b.8): phạt giả không gắn việc thật nên có thêm chữ ⚠ Việc đã bị xoá
      and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'fabi') x where (x ->> 'id')::bigint = idf and x ->> 'link' = '#/ca/doi-soat?id=' || rid and x ->> 'shift' = 'Sáng'
                       and x ->> 'text' = public.app__stc_fix_label('mo') || ': 800.000đ → 1.000.000đ · đếm lại')
      and exists (select 1 from jsonb_array_elements(j -> 'items' -> 'qc') x where (x ->> 'id')::bigint = idq and (x ->> 'amount')::bigint = 45000)

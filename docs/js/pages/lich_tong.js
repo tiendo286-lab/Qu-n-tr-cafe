@@ -36,7 +36,7 @@ export async function render({ params, me }) {
           : html`Tuần này chưa bắt đầu xếp lịch.${can('xep_lich') ? html`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="auto-btn">Xếp theo order &amp; lịch cố định</button><button class="btn secondary" type="button" id="restore-sched">Khôi phục lịch đã xoá</button></div><div style="font-size:13px;color:var(--muted);margin-top:6px">Order chưa hết hạn thì web hỏi lại; bắt đầu xếp là order của tuần này đóng ngay.</div>` : ''}`}</div>`,
       mount() {
         pickMount();
-        $('#restore-sched')?.addEventListener('click', async () => {   // a5.31 (tệp 263): lấy lại lịch từ bản web tự lưu lúc Xóa lịch tuần
+        $('#restore-sched')?.addEventListener('click', async () => {   // a5.31 (tệp 266): lấy lại lịch từ bản web tự lưu lúc Xóa lịch tuần
           if (!confirm(`Khôi phục lịch tuần ${weekLabel(start)} từ bản web tự lưu lúc bấm "Xóa lịch tuần" gần nhất?`)) return;
           try { const r = await rpc('app_schedule_restore', { p_week: week.id }); flash(r?.ok ? `Đã khôi phục lịch tuần (${r.rows} ca).` : 'Không có bản lịch đã xoá nào để khôi phục.', r?.ok ? undefined : 'error'); }
           catch (e) { flash(e.message, 'error'); }

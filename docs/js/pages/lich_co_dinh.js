@@ -87,7 +87,7 @@ export async function render() {
       $$('.rm-emp').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm(`Xóa ${b.dataset.name} khỏi lịch cố định?`)) return;
         const eid = Number(b.dataset.id);
-        try { await rpc('app_fixed_remove', { p_emp: eid }); flash('Đã xóa khỏi lịch cố định. Lịch các tuần đã xếp không bị thay đổi.'); }   // tệp 263: một lệnh, ghi LOG
+        try { await rpc('app_fixed_remove', { p_emp: eid }); flash('Đã xóa khỏi lịch cố định. Lịch các tuần đã xếp không bị thay đổi.'); }   // tệp 266: một lệnh, ghi LOG
         catch (e) { flash(e.message, 'error'); }
         rerender();
       }));

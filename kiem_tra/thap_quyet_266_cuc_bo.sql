@@ -1,4 +1,4 @@
--- Bài thử cục bộ cho supabase/263_thap_quyet_luong.sql (CSDL thử có seed.sql, đã chạy tới 263). Dữ liệu giả, tự hoàn tác, cuối luôn REPORT>>.
+-- Bài thử cục bộ cho supabase/266_thap_quyet_luong.sql (CSDL thử có seed.sql, đã chạy tới 266). Dữ liệu giả, tự hoàn tác, cuối luôn REPORT>>.
 create function pg_temp.dn(p text) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', a.auth_user_id, 'role', 'authenticated')::text, true) from public.accounts a where a.login_name = p $$;
 create function pg_temp.loi(w text, p text) returns text language plpgsql as $$ begin perform pg_temp.dn(w); execute p; return 'OK'; exception when others then return sqlerrm; end $$;
 create temp table kq(i serial, ok boolean, m text);
@@ -10,11 +10,11 @@ declare chu public.accounts; qlt public.accounts; ql public.accounts; nv public.
 begin
   select * into chu from public.accounts where login_name = 'chu'; select * into qlt from public.accounts where login_name = 'qlt';
   select * into ql from public.accounts where login_name = 'ql1'; select * into nv from public.accounts where login_name = 'nv6'; select * into kt from public.accounts where login_name = 'kt';
-  insert into public.branches(code, name, sort_order, status) values ('T263A', 'Cơ sở thử 263 A', 990, 'Đang hoạt động') returning id into br;
-  insert into public.branches(code, name, sort_order, status) values ('T263B', 'Cơ sở thử 263 B', 991, 'Đang hoạt động') returning id into br2;
-  insert into public.employees(code, name, rank, status, pay_cash) values ('T263E1', 'Thử một', 'Cấp 1', 'Đang làm', true) returning id into e1;
-  insert into public.employees(code, name, rank, status) values ('T263E2', 'Thử hai', 'Cấp 1', 'Đang làm') returning id into e2;
-  insert into public.employees(code, name, rank, status) values ('T263E3', 'Thử ba (cơ sở B)', 'Cấp 1', 'Đang làm') returning id into e3;
+  insert into public.branches(code, name, sort_order, status) values ('T266A', 'Cơ sở thử 266 A', 990, 'Đang hoạt động') returning id into br;
+  insert into public.branches(code, name, sort_order, status) values ('T266B', 'Cơ sở thử 266 B', 991, 'Đang hoạt động') returning id into br2;
+  insert into public.employees(code, name, rank, status, pay_cash) values ('T266E1', 'Thử một', 'Cấp 1', 'Đang làm', true) returning id into e1;
+  insert into public.employees(code, name, rank, status) values ('T266E2', 'Thử hai', 'Cấp 1', 'Đang làm') returning id into e2;
+  insert into public.employees(code, name, rank, status) values ('T266E3', 'Thử ba (cơ sở B)', 'Cấp 1', 'Đang làm') returning id into e3;
   insert into public.employee_branches(employee_id, branch_id) values (e1, br), (e2, br), (e3, br2);
 
   -- ===== a5.31: xoá dữ liệu tuần lưu một bản, khôi phục lại được
@@ -67,7 +67,7 @@ begin
   perform pg_temp.la((select count(*) from public.audit_log)::text, n::text, 'a5b.4 hàm máy chủ ghi: không thêm LOG trùng');
   insert into public.fixed_schedule_members(employee_id) values (e1) on conflict do nothing;
   perform pg_temp.la(pg_temp.loi('chu', format('select public.app_fixed_remove(%s)', e1)), 'OK', 'a5b.4 xoá khỏi lịch cố định bằng một lệnh');
-  perform pg_temp.la((select count(*) from public.audit_log)::text || ' ' || (select detail from public.audit_log order by id desc limit 1), (n + 1) || ' T263E1%bỏ 2 ô', 'a5b.4 xoá người: đúng một dòng LOG');
+  perform pg_temp.la((select count(*) from public.audit_log)::text || ' ' || (select detail from public.audit_log order by id desc limit 1), (n + 1) || ' T266E1%bỏ 2 ô', 'a5b.4 xoá người: đúng một dòng LOG');
   perform pg_temp.la(pg_temp.loi('nv6', format('select public.app_fixed_remove(%s)', e1)), '%quyền%', 'a5b.4 nhân viên không xoá được');
 
   -- ===== ca thử cho phần lương
@@ -112,7 +112,7 @@ begin
   delete from public.shift_report_moves where report_id = pr and sort_order = 1;
   insert into public.stc_edits(branch_id, kind, ref, action, by_account) values (br, 'move', 'm:' || pr || ':' || mk, 'xoa', chu.id);
   perform pg_temp.la((select string_agg(e.code || '=' || c.con, ',' order by e.code) from public.app__tm_ct(d, d) c join public.employees e on e.id = c.employee_id where c.pay_report_id = pr),
-    'T263E1=false,T263E2=true', 'a6.23 xoá phiếu của người 1: người 1 thôi hiệu lực, người 2 vẫn đúng');
+    'T266E1=false,T266E2=true', 'a6.23 xoá phiếu của người 1: người 1 thôi hiệu lực, người 2 vẫn đúng');
 
   -- ===== a6.24, a6.26, a8.24: đọc mã
   perform pg_temp.la(case when pg_get_functiondef('public.app__tm_dien(text,text)'::regprocedure) like '%app__gio_ngay%' then 'co' end, 'co', 'a6.24 giờ trả tiền mặt dùng giờ tính thật');
@@ -197,7 +197,7 @@ begin
   perform pg_temp.la(pg_temp.loi('chu', 'select public.app_pc_custom_save(null, ''{"name":"V","rows":[{"branch_id":1,"enabled":true,"accounts":[3],"cycle":"ngay","grace_h":0,"fine":50000.5}]}'')'), 'Tiền phạt ở % phải là số nguyên%', 'a8.25 mức phạt lẻ: báo tiếng Việt');
   perform pg_temp.la(pg_temp.loi('chu', 'select public.app_pc_custom_save(null, ''{"name":"V","rows":[{"branch_id":1,"enabled":true,"accounts":[3],"cycle":"ngay","grace_h":0,"fine":999999999999}]}'')'), 'Tiền phạt ở % phải là số nguyên%', 'a8.25 mức phạt khổng lồ: chặn');
   perform pg_temp.la(pg_temp.loi('chu', 'select public.app_pc_custom_save(null, ''{"name":"V","rows":[{"branch_id":1,"enabled":true,"accounts":[3],"cycle":"ngay","grace_h":0,"fine":50000}]}'')'), 'OK', 'a8.25 việc tự thêm đúng: lưu được');
-  insert into public.pc_penalties(key, src, ref_id, job, branch_id, account_id, title, due_at) values ('t263:x', 'tk', 0, 24, br, nv.id, 'Phạt thử', d || ' 09:00:00') returning id into m;
+  insert into public.pc_penalties(key, src, ref_id, job, branch_id, account_id, title, due_at) values ('t266:x', 'tk', 0, 24, br, nv.id, 'Phạt thử', d || ' 09:00:00') returning id into m;
   perform pg_temp.la(pg_temp.loi('chu', format('select public.app_pc_penalty_set(%s, ''phat'', 999999999999999, null)', m)), 'Tiền phạt tối đa%', 'a8.25 số phạt khổng lồ: chặn');
   perform pg_temp.la(pg_temp.loi('chu', format('select public.app_pc_penalty_set(%s, ''phat'', 50000, null)', m)), 'OK', 'a8.25 số phạt đúng: được');
 

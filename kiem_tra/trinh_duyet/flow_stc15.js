@@ -46,7 +46,7 @@ export default async ({ sleep, out }) => {
     if (role === 'chu') {
       ok(dt()?.classList.contains('ok') && txt(dt()).includes('chủ đã duyệt') && txt(dt()).includes('máy không có số'), '10. Chủ gửi → duyệt ngay: ô xanh, ghi "máy không có số"');
     } else {
-      // tệp 262 (anh Tiến 02/12, a6b.9): quản lý sửa thẳng, có hiệu lực ngay
+      // tệp 265 (anh Tiến 02/12, a6b.9): quản lý sửa thẳng, có hiệu lực ngay
       ok(dt()?.classList.contains('ok') && txt(dt()).includes('đã sửa số') && txt(dt()).includes('máy không có số') && !dt().querySelector('[data-dsfabi]'), '10. quản lý sửa thẳng: ô xanh "Đã sửa số", ghi "máy không có số"');
     }
     wide('ô bước 1 sau khi gửi số');

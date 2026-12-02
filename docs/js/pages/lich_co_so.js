@@ -112,7 +112,7 @@ export async function render({ params, me }) {
           : html`<div class="alert warn">Chỉ người có quyền xếp lịch mới bắt đầu được.</div>`}</section>${CSS}`,
       mount() {
         bindWeekPick();
-        $('#restore-sched')?.addEventListener('click', async () => {   // a5.31 (tệp 263): lấy lại lịch từ bản web tự lưu lúc Xóa lịch tuần
+        $('#restore-sched')?.addEventListener('click', async () => {   // a5.31 (tệp 266): lấy lại lịch từ bản web tự lưu lúc Xóa lịch tuần
           if (!confirm(`Khôi phục lịch tuần ${weekLabel(start)} từ bản web tự lưu lúc bấm "Xóa lịch tuần" gần nhất?`)) return;
           try { const r = await rpc('app_schedule_restore', { p_week: week.id }); flash(r?.ok ? `Đã khôi phục lịch tuần (${r.rows} ca).` : 'Không có bản lịch đã xoá nào để khôi phục.', r?.ok ? undefined : 'error'); }
           catch (e) { flash(e.message, 'error'); }

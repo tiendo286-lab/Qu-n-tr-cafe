@@ -41,7 +41,7 @@ export default async ({ sleep, out }) => {
         hoi = []; dong = true; $('#emp-form [type=submit]').click(); await sleep(600); ok(lan === 3 && LOG('app_save_employee').slice(-1)[0][2].p.xoa_co_dinh === true, '14. đồng ý: gửi lại kèm xác nhận'); window.__RPC_HOOK = null;
       } else r.push('LỖI 13. không mở được trang sửa nhân viên');
     // đóng order sớm ở Lịch tổng
-    // tệp 263 (a5.32): tuần đã có ca xếp mà chưa có dòng trạng thái nay hiện lưới như Lịch cơ sở → tuần thử 'chưa bắt đầu' phải bỏ cả ca đã xếp
+    // tệp 266 (a5.32): tuần đã có ca xếp mà chưa có dòng trạng thái nay hiện lưới như Lịch cơ sở → tuần thử 'chưa bắt đầu' phải bỏ cả ca đã xếp
     localStorage.setItem('test_open', '1'); const cls = T.schedule_closures, wse = T.weekly_schedule_entries; T.schedule_closures = cls.filter((c) => c.week_id !== wk.id); T.weekly_schedule_entries = wse.filter((x) => x.week_id !== wk.id); dong = false; hoi = [];
     await di(`#/quan-ly/lich-tong?tuan=${wk.start_date}`, '#auto-btn'); const l0 = LOG('app_master_auto').length; $('#auto-btn')?.click(); await sleep(500);
     ok(hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_master_auto').length === l0, '15. Lịch tổng: order đang mở thì hỏi, Huỷ thì không xếp'); localStorage.removeItem('test_open'); hoi = []; tran('15'); await sleep(1000);
