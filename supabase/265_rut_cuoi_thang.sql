@@ -12,6 +12,7 @@ create table if not exists public.fin_month_gaps (
   method text not null check (method in ('tien_mat', 'chuyen_khoan')),
   book bigint not null, actual bigint not null, gap bigint not null,
   quan_chiu bigint not null default 0, reason text, fin_entry_id bigint,
+  rows_sum bigint not null default 0,   -- tổng các dòng sổ quỹ (gốc) của tháng lúc chốt — tệp 266 dùng để chặn ghi lùi
   by_account bigint, at text not null default public.vn_now_text(),
   primary key (branch_id, month, method));
 create table if not exists public.fin_month_gap_people (
@@ -211,8 +212,9 @@ begin
         end if;
       end if;
     end if;
-    insert into public.fin_month_gaps(branch_id, month, method, book, actual, gap, quan_chiu, reason, fin_entry_id, by_account)
-    values (p_branch, p_month, m, l.book, l.actual, l.gap, qc, rs, fid, p_by);
+    insert into public.fin_month_gaps(branch_id, month, method, book, actual, gap, quan_chiu, reason, fin_entry_id, by_account, rows_sum)
+    values (p_branch, p_month, m, l.book, l.actual, l.gap, qc, rs, fid, p_by,
+            coalesce((select sum(r.amount) from public.app__fund_rows_goc(p_branch, p_month || '-01', d1) r where r.method = m), 0));
     if l.gap > 0 then
       for x in select * from jsonb_array_elements(pp) loop
         eid := (x ->> 'employee_id')::bigint;

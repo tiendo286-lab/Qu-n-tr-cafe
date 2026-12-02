@@ -1,4 +1,4 @@
-# Bài thử cục bộ tệp 265 (rút tiền cuối tháng trong Chốt tháng). CSDL THỬ có seed.sql, đã chạy tới 265. KHÔNG chạy trên máy chủ thật.
+# Bài thử cục bộ tệp 265 + 266 (rút tiền cuối tháng trong Chốt tháng; tháng đã chốt không ghi lùi được). CSDL THỬ có seed.sql, đã chạy tới 265. KHÔNG chạy trên máy chủ thật.
 # Dùng: <pgv>/bin/python kiem_tra/rut_cuoi_thang_265_cuc_bo.py <thư mục socket> <CSDL thử>. Mỗi ý tự hoàn tác. Dùng chung bộ dựng ca của lech_da_xu_ly_238_cuc_bo.py.
 import os
 _src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lech_da_xu_ly_238_cuc_bo.py'), encoding='utf-8').read()
@@ -94,5 +94,28 @@ s.q("insert into debt_people(branch_id,name,grp) values(1,'Kho thử','kho'),(1,
 r = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Kho thử', grp='kho', kind='muon', amount=70000, date=D, fund_out=True)); assert r[0], r
 r2 = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người khác', grp='khac', kind='muon', amount=33000, date=D, fund_out=True)); assert r2[0], r2
 j = rutj(s); dat('5 báo đúng một cặp nghi trùng', len(j['dups']) == 1 and (j['dups'][0]['amount'], j['dups'][0]['no'], j['dups'][0]['chi']) == (70000, 'Kho thử', 'tt đơn hàng'), j['dups'])
+s.rb()
+# ================= 6. Tệp 266: tháng đã chốt không ghi lùi được
+s = moi(); rid = ca(s); s.q("insert into debt_people(branch_id,name,grp) values(1,'Người khác','khac')")
+r = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người khác', grp='khac', kind='muon', amount=40000, date='2026-11-21', fund_out=True)); assert r[0], r; no = r[1]
+san(s, rid); r = rut(s, 'tien_mat', 260000); assert r[0], r; r = rut(s, 'chuyen_khoan', 200000); assert r[0], r; nhan(s)
+r = close(s); dat('6 chốt tháng (khớp sau khi trừ khoản nợ 40.000)', r[0], r)
+def tho(sql, *a):   # ghi thẳng vào bảng (hàm cũ của Sổ quỹ không còn gọi được từ web): chốt chặn nằm ở bảng nên đường nào cũng bị chặn
+    s.cur.execute('savepoint k')
+    try: s.q(sql, *a); s.flush(); s.cur.execute('release savepoint k'); return True, None
+    except psycopg2.Error as e: s.cur.execute('rollback to savepoint k'); return False, str(e)
+lc = lambda d: tho("insert into fund_transfers(branch_id,tdate,direction,amount,note,created_by) values(1,%s,'tm_tk',10000,'thử',3)", d)
+r = lc('2026-11-15'); dat('6 luân chuyển lùi ngày vào tháng đã chốt: chặn', bao(r, 'đã CHỐT'), r)
+r = lc('2026-12-01'); dat('6 luân chuyển ngày tháng sau: được', r[0], r)
+r = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người khác', grp='khac', kind='muon', amount=15000, date='2026-11-22', fund_out=True)); dat('6 ghi nợ lùi ngày (tiền đưa từ quỹ): chặn', bao(r, 'đã CHỐT'), r)
+r = s.call('ql1', 'app_cn_debt_save', None, dict(branch_id=1, name='Người khác', grp='khac', kind='muon', amount=15000, date='2026-12-01', fund_out=True)); dat('6 ghi nợ ngày tháng sau: được', r[0], r)
+r = s.call('ql1', 'app_cn_debt_collect', no, '2026-11-25', 'tien_mat', 40000, ''); dat('6 thu nợ lùi ngày vào tháng đã chốt: chặn', bao(r, 'đã CHỐT'), r)
+r = s.call('ql1', 'app_cn_debt_collect', no, '2026-12-01', 'tien_mat', 25000, ''); dat('6 hôm nay thu một phần khoản nợ của tháng đã chốt: được', r[0], r)
+dat('6 quỹ tháng đã chốt vẫn 0, tháng sau có đúng các khoản mới', (ton(s), ton(s, 'tien_mat', '2026-12-01')) == (0, -10000 - 15000 + 25000), (ton(s), ton(s, 'tien_mat', '2026-12-01')))
+r = tho("insert into fund_openings(branch_id,method,amount,note,updated_by) values(1,'tien_mat',5000,'thử',1) on conflict (branch_id,method) do update set amount=5000"); dat('6 đổi tồn đầu khi đã có tháng chốt: chặn', bao(r, 'đã có tháng CHỐT'), r)
+r = tho("update bank_account_balances set closing = closing + 1000 where report_id=%s", rid); dat('6 sửa số ngân hàng của ca tháng đã chốt: chặn', bao(r, 'đã CHỐT'), r)
+r = tho("update bank_account_balances set note = 'ghi chú' where report_id=%s", rid); dat('6 sửa ghi chú (không đổi tiền) của ca tháng đã chốt: được', r[0], r)
+r = s.call('chu', 'app_fin_reopen', 1, M11, 'cần ghi bổ sung'); assert r[0], r
+r = lc('2026-11-15'); dat('6 mở lại tháng rồi thì ghi được', r[0], r)
 s.rb()
 print(f'{len(OK)} ĐẠT, {len(BAD)} HỎNG'); sys.exit(1 if BAD else 0)
