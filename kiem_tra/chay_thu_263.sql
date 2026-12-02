@@ -44,6 +44,46 @@ select pg_temp.va263('public.app_delete_week_orders(bigint)',
   E'  perform public.app__week(p_week);\n  delete from public.order_entries where week_id = p_week;',
   E'  perform public.app__week(p_week);\n  if exists (select 1 from public.order_entries where week_id = p_week) then perform public.app__order_snapshot(p_week, ''Xóa dữ liệu tuần''); end if;   -- tệp 263 (a5.31): lưu một bản để khôi phục\n  delete from public.order_entries where week_id = p_week;');
 
+-- ===== a5.31 (anh Tiến 02/12) — Xóa lịch tuần (xoá ca đã xếp): lưu một bản trước khi xoá, nút Khôi phục lấy lại
+create table if not exists public.schedule_backups(
+  id bigserial primary key, week_id bigint not null, entries jsonb not null, extra_rows jsonb not null default '[]', closure jsonb,
+  created_by bigint, created_at text default public.vn_now_text(), restored_at text);
+revoke all on table public.schedule_backups from public, anon, authenticated;
+revoke all on sequence public.schedule_backups_id_seq from public, anon, authenticated;
+create index if not exists schedule_backups_week on public.schedule_backups(week_id, id desc);
+select pg_temp.va263('public.app_clear_schedule(bigint)', E'  delete from public.weekly_schedule_entries where week_id = p_week;',
+  E'  if exists (select 1 from public.weekly_schedule_entries where week_id = p_week) then   -- tệp 263 (a5.31): lưu một bản để khôi phục\n'
+  || E'    insert into public.schedule_backups(week_id, entries, extra_rows, closure, created_by)\n'
+  || E'    select p_week, (select jsonb_agg(to_jsonb(x)) from public.weekly_schedule_entries x where x.week_id = p_week),\n'
+  || E'           coalesce((select jsonb_agg(to_jsonb(x)) from public.schedule_extra_rows x where x.week_id = p_week), ''[]''),\n'
+  || E'           (select to_jsonb(x) from public.schedule_closures x where x.week_id = p_week), (public.app_account()).id;\n'
+  || E'  end if;\n'
+  || E'  delete from public.weekly_schedule_entries where week_id = p_week;');
+create or replace function public.app_schedule_restore(p_week bigint) returns jsonb language plpgsql security definer set search_path = public as $$
+declare b public.schedule_backups; n int;
+begin
+  perform public.app__need('xep_lich');
+  perform public.app__week(p_week);
+  select * into b from public.schedule_backups where week_id = p_week and restored_at is null order by id desc limit 1 for update;
+  if b.id is null then return jsonb_build_object('ok', false); end if;
+  if exists (select 1 from public.weekly_schedule_entries where week_id = p_week and state = 'ĐÃ XẾP') or exists (select 1 from public.schedule_closures where week_id = p_week) then
+    raise exception 'Tuần này đã bắt đầu xếp lại nên không khôi phục đè lên được. Bấm "Xóa lịch tuần" trước (web lưu bản đang có), rồi mới khôi phục bản cũ.'; end if;
+  delete from public.weekly_schedule_entries where week_id = p_week;
+  insert into public.weekly_schedule_entries(week_id, employee_id, weekday, shift, base_status, state, branch_id, role, slot, source, is_manual, updated_at)
+  select p_week, x.employee_id, x.weekday, x.shift, x.base_status, x.state, x.branch_id, x.role, x.slot, x.source, x.is_manual, x.updated_at
+    from jsonb_populate_recordset(null::public.weekly_schedule_entries, b.entries) x where exists (select 1 from public.employees e where e.id = x.employee_id);
+  get diagnostics n = row_count;
+  delete from public.schedule_extra_rows where week_id = p_week;
+  insert into public.schedule_extra_rows select * from jsonb_populate_recordset(null::public.schedule_extra_rows, b.extra_rows) where week_id = p_week;
+  if b.closure is not null then insert into public.schedule_closures select * from jsonb_populate_record(null::public.schedule_closures, b.closure) on conflict do nothing;
+  else insert into public.schedule_closures(week_id, status) values (p_week, 'ĐANG XẾP') on conflict do nothing; end if;
+  update public.schedule_backups set restored_at = public.vn_now_text() where id = b.id;
+  perform public.app_log('khoi_phuc_lich_tuan', 'week=' || p_week || ' rows=' || n);
+  return jsonb_build_object('ok', true, 'rows', n);
+end $$;
+revoke all on function public.app_schedule_restore(bigint) from public, anon;
+grant execute on function public.app_schedule_restore(bigint) to authenticated;
+
 -- ===== a5b.4 — đổi định biên, giờ ca, ô lịch cố định: ghi LOG, mỗi lần lưu một dòng
 -- Web ghi thẳng các bảng này (quyền sửa danh mục). Trigger theo câu lệnh: chỉ ghi khi chính web (vai authenticated) ghi;
 -- hàm máy chủ (SECURITY DEFINER) tự ghi LOG của nó nên không ghi trùng. Hàm trigger chạy với quyền người gọi (không gọi hàm app__*).
@@ -257,19 +297,18 @@ select pg_temp.va263('public.app_gv_reassign(bigint,bigint,bigint,text)', $c$if 
 select pg_temp.va263('public.app_cv_transfer(jsonb,bigint,text)', $c$perform public.app__need('hop_giao_viec'); perform pg_advisory_xact_lock(930107);$c$,
   $c$perform public.app__need('hop_giao_viec'); perform pg_advisory_xact_lock(930107); perform public.app__gv_nguoi(p_to);   -- tệp 263 (a7b.7)$c$);
 
--- ===== a7b.8 — Kế toán / QLT không tự đánh dấu đã ký cam kết / đã đọc nội quy cho chính mình
+-- ===== a7b.8 — Kế toán / QLT không tự đánh dấu đã ký cam kết / đã đọc nội quy cho chính mình (Chủ thì được — anh Tiến 02/12)
 select pg_temp.va263('public.app_tl_set_commit(bigint,text,text)', $c$if p_status not in ('chua_ky', 'da_ky_chua_nop', 'da_ky_nop') then$c$,
-  $c$if a.employee_id is not null and a.employee_id = p_employee then raise exception 'Không tự cập nhật cam kết của chính mình được — tự ký ở trang Cam kết của bạn, hoặc nhờ người khác cập nhật.'; end if;   -- tệp 263 (a7b.8)
+  $c$if a.employee_id is not null and a.employee_id = p_employee and coalesce(a.system_role, '') <> 'chu' then raise exception 'Không tự cập nhật cam kết của chính mình được — tự ký ở trang Cam kết của bạn, hoặc nhờ người khác cập nhật.'; end if;   -- tệp 263 (a7b.8)
   if p_status not in ('chua_ky', 'da_ky_chua_nop', 'da_ky_nop') then$c$);
 select pg_temp.va263('public.app_tl_mark_read(bigint,boolean)', E'  a := public.app__need(''quan_ly_nhan_vien'');\n  if p_read then',
-  E'  a := public.app__need(''quan_ly_nhan_vien'');\n  if a.employee_id is not null and a.employee_id = p_employee then raise exception ''Không tự đánh dấu đã đọc nội quy cho chính mình được — tự đọc ở trang Nội quy.''; end if;   -- tệp 263 (a7b.8)\n  if p_read then');
+  E'  a := public.app__need(''quan_ly_nhan_vien'');\n  if a.employee_id is not null and a.employee_id = p_employee and coalesce(a.system_role, '''') <> ''chu'' then raise exception ''Không tự đánh dấu đã đọc nội quy cho chính mình được — tự đọc ở trang Nội quy.''; end if;   -- tệp 263 (a7b.8)\n  if p_read then');
 
--- ===== a8.20 — Quản lý cơ sở chỉ đánh giá / phạt nhân viên cơ sở mình, không đánh giá Quản lý / QLT / Chủ
+-- ===== a8.20 — Quản lý cơ sở đánh giá / phạt được nhân viên mọi cơ sở, nhưng không đánh giá Quản lý khác / QLT / Chủ (anh Tiến 02/12)
 select pg_temp.va263('public.app_dg_add(bigint,text,text,integer,text,text,bigint,bigint,text,bigint)', $c$if a.employee_id is not null and a.employee_id = e.id then raise exception 'Không tự trừ điểm của mình được.'; end if;$c$,
   $c$if a.employee_id is not null and a.employee_id = e.id then raise exception 'Không tự trừ điểm của mình được.'; end if;
   if coalesce(a.system_role, '') = 'ql' then   -- tệp 263 (a8.20)
     if exists (select 1 from public.accounts x where x.employee_id = e.id and x.system_role in ('chu', 'ql_tong', 'ql')) then raise exception 'Quản lý cơ sở chỉ đánh giá nhân viên — Quản lý, Quản lý tổng, Chủ do cấp trên đánh giá.'; end if;
-    if not exists (select 1 from public.employee_branches eb where eb.employee_id = e.id and coalesce(public.app__stc_can(eb.branch_id), false)) then raise exception 'Quản lý cơ sở chỉ đánh giá nhân viên của cơ sở mình.'; end if;
   end if;$c$);
 
 -- ===== a8.21 — đánh giá đã xoá: khôi phục được; tháng đã khoá thì không gửi giải trình

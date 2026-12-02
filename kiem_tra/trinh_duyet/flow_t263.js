@@ -28,6 +28,13 @@ export default async ({ sleep, out }) => {
     ok(hoi.some((m) => /ĐÓNG ORDER/.test(m)) && LOG('app_start_scheduling').length === l0, '3. bấm khi order còn mở: hỏi lại, Huỷ thì không bắt đầu');
     dong = true; hoi = []; $('#start-btn')?.click(); await sleep(800);
     ok(LOG('app_start_scheduling').length === l0 + 1, '4. đồng ý: bắt đầu xếp');
+    // a5.31 (anh Tiến 02/12): tuần chưa xếp (vd vừa Xóa lịch tuần) có nút Khôi phục lịch đã xoá ở Lịch tổng và Lịch cơ sở
+    T.schedule_closures = cls.filter((c) => c.week_id !== wk.id); T.weekly_schedule_entries = wse.filter((x) => x.week_id !== wk.id);
+    for (const [k, h] of [['8', `#/quan-ly/lich-tong?tuan=${wk.start_date}`], ['9', `#/quan-ly/lich-co-so?tuan=${wk.start_date}`]]) {
+      await di(h, '#restore-sched'); const k0 = LOG('app_schedule_restore').length; dong = false; hoi = []; $('#restore-sched')?.click(); await sleep(400);
+      const huy = hoi.length === 1 && LOG('app_schedule_restore').length === k0; await di(h, '#restore-sched'); dong = true; $('#restore-sched')?.click(); await sleep(800);
+      ok(huy && LOG('app_schedule_restore').length === k0 + 1, `${k}. ${h.includes('tong') ? 'Lịch tổng' : 'Lịch cơ sở'}: nút Khôi phục lịch đã xoá hỏi lại rồi gọi máy chủ`); tran(k);
+    }
     localStorage.removeItem('test_open'); T.schedule_closures = cls; T.weekly_schedule_entries = wse;
     // a5.31: nút Khôi phục order đã xoá
     await di(`#/quan-ly/order?tuan=${wk.start_date}`, '#order-grid');

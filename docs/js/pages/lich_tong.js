@@ -33,9 +33,15 @@ export async function render({ params, me }) {
       title: 'Xếp lịch làm tổng',
       html: html`<div class="page-head"><div><h1>Xếp lịch làm tổng</h1><div class="sub">${headTxt}</div></div>${nav}</div>
         <div class="card">${!week ? html`Tuần này chưa được tạo. Vào <a href="#/quan-ly/order?tuan=${start}">Order lịch làm</a> để tạo tuần và cho nhân viên order.`
-          : html`Tuần này chưa bắt đầu xếp lịch.${can('xep_lich') ? html`<div style="margin-top:12px"><button class="btn" type="button" id="auto-btn">Xếp theo order &amp; lịch cố định</button></div><div style="font-size:13px;color:var(--muted);margin-top:6px">Order chưa hết hạn thì web hỏi lại; bắt đầu xếp là order của tuần này đóng ngay.</div>` : ''}`}</div>`,
+          : html`Tuần này chưa bắt đầu xếp lịch.${can('xep_lich') ? html`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="auto-btn">Xếp theo order &amp; lịch cố định</button><button class="btn secondary" type="button" id="restore-sched">Khôi phục lịch đã xoá</button></div><div style="font-size:13px;color:var(--muted);margin-top:6px">Order chưa hết hạn thì web hỏi lại; bắt đầu xếp là order của tuần này đóng ngay.</div>` : ''}`}</div>`,
       mount() {
         pickMount();
+        $('#restore-sched')?.addEventListener('click', async () => {   // a5.31 (tệp 263): lấy lại lịch từ bản web tự lưu lúc Xóa lịch tuần
+          if (!confirm(`Khôi phục lịch tuần ${weekLabel(start)} từ bản web tự lưu lúc bấm "Xóa lịch tuần" gần nhất?`)) return;
+          try { const r = await rpc('app_schedule_restore', { p_week: week.id }); flash(r?.ok ? `Đã khôi phục lịch tuần (${r.rows} ca).` : 'Không có bản lịch đã xoá nào để khôi phục.', r?.ok ? undefined : 'error'); }
+          catch (e) { flash(e.message, 'error'); }
+          rerender();
+        });
         $('#auto-btn')?.addEventListener('click', once(async () => {
           const win = await orderWindow(week.id).catch(() => null);
           if (win?.state !== 'da_dong' && !confirm(`Order tuần ${weekLabel(start)} chưa hết hạn${win?.close_text ? ` (${win.close_text})` : ''}.\n\nBắt đầu xếp lịch bây giờ sẽ ĐÓNG ORDER ngay: nhân viên không order thêm hoặc sửa order được nữa.\n\nVẫn bắt đầu?`)) return;
@@ -232,7 +238,7 @@ export async function render({ params, me }) {
         rerender();
       }));
       $('#clear-btn')?.addEventListener('click', once(async () => {
-        if (!typed('Xóa toàn bộ lịch tuần này (order vẫn giữ)?', 'XOA')) return;
+        if (!typed('Xóa toàn bộ lịch tuần này (order vẫn giữ)? Web lưu một bản trước khi xoá — lấy lại bằng nút "Khôi phục lịch đã xoá".', 'XOA')) return;
         try { await rpc('app_clear_schedule', { p_week: week.id }); flash('Đã xóa lịch tuần. Order vẫn giữ nguyên; bấm “Xếp theo order & lịch cố định” để xếp lại.'); } catch (e) { flash(e.message, 'error'); }
         rerender();
       }));

@@ -27,6 +27,19 @@ begin
   delete from public.order_entries where week_id = w;
   perform pg_temp.la(pg_temp.loi('chu', format('select public.app_delete_week_orders(%s)', w)), 'OK', 'a5.31 tuần trống: xoá được');
   perform pg_temp.la((select count(*) from public.order_snapshots where week_id = w)::text, '0', 'a5.31 tuần trống: không lưu bản rỗng');
+  -- a5.31 (anh Tiến 02/12): Xóa lịch tuần lưu một bản, Khôi phục lấy lại
+  insert into public.weekly_schedule_entries(week_id, employee_id, weekday, shift, base_status, state, branch_id, role, slot) values (w, e1, 0, 'Sáng', 'ĐI LÀM ĐƯỢC', 'ĐÃ XẾP', br, 'Pha chế', 1), (w, e2, 1, 'Chiều', 'ĐI LÀM ĐƯỢC', 'ĐÃ XẾP', br, 'Pha chế', 1);
+  insert into public.schedule_closures(week_id, status) values (w, 'ĐANG XẾP');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_clear_schedule(%s)', w)), 'OK', 'a5.31 xoá lịch tuần');
+  perform pg_temp.la((select count(*) from public.schedule_backups where week_id = w)::text || ' bản · ' || (select count(*) from public.weekly_schedule_entries where week_id = w) || ' ca', '1 bản · 0 ca', 'a5.31 xoá lịch tuần: có bản lưu, lịch đã xoá');
+  perform pg_temp.la(pg_temp.loi('nv6', format('select public.app_schedule_restore(%s)', w)), '%quyền%', 'a5.31 nhân viên không khôi phục được');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_schedule_restore(%s)', w)), 'OK', 'a5.31 khôi phục lịch tuần');
+  perform pg_temp.la((select count(*) from public.weekly_schedule_entries where week_id = w and state = 'ĐÃ XẾP')::text || ' ca · ' || coalesce((select status from public.schedule_closures where week_id = w), '-'), '2 ca · ĐANG XẾP', 'a5.31 khôi phục đủ ca và trạng thái');
+  perform pg_temp.dn('chu'); perform pg_temp.la(public.app_schedule_restore(w) ->> 'ok', 'false', 'a5.31 khôi phục lần hai: không còn bản');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_clear_schedule(%s)', w)), 'OK', 'a5.31 xoá lại');
+  insert into public.schedule_closures(week_id, status) values (w, 'ĐANG XẾP');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_schedule_restore(%s)', w)), 'Tuần này đã bắt đầu xếp lại%', 'a5.31 đã bắt đầu xếp lại: không khôi phục đè');
+  delete from public.schedule_closures where week_id = w;
 
   -- ===== a5b.4: web ghi thẳng định biên / giờ ca / lịch cố định → mỗi lệnh một dòng LOG; hàm máy chủ không ghi trùng
   grant usage on schema public to authenticated;
@@ -146,12 +159,15 @@ begin
   perform pg_temp.la(pg_temp.loi('kt', format('select public.app_tl_set_commit(%s, ''da_ky_nop'', null)', kt.employee_id)), 'Không tự cập nhật cam kết%', 'a7b.8 Kế toán tự đánh dấu đã ký: chặn');
   perform pg_temp.la(pg_temp.loi('kt', format('select public.app_tl_set_commit(%s, ''da_ky_nop'', null)', nv.employee_id)), 'OK', 'a7b.8 Kế toán đánh dấu cho người khác: được');
   perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_tl_mark_read(%s, true)', qlt.employee_id)), 'Không tự đánh dấu đã đọc%', 'a7b.8 QLT tự đánh dấu đã đọc: chặn');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_tl_set_commit(%s, ''da_ky_nop'', null)', chu.employee_id)), 'OK', 'a7b.8 Chủ tự đánh dấu đã ký: được (anh Tiến 02/12)');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_tl_mark_read(%s, true)', chu.employee_id)), 'OK', 'a7b.8 Chủ tự đánh dấu đã đọc: được');
 
-  -- ===== a8.20: quản lý cơ sở chỉ đánh giá nhân viên cơ sở mình
+  -- ===== a8.20 (anh Tiến 02/12): quản lý cơ sở đánh giá nhân viên mọi cơ sở, không đánh giá Quản lý / QLT / Chủ
   insert into public.pc_assign(job, branch_id, accounts) values (1, br, array[ql.id]) on conflict (job, branch_id) do update set accounts = excluded.accounts;
   s := (select code from public.eval_criteria where set_code = 'pc' order by sort_order limit 1);
   perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', qlt.employee_id, d, s)), 'Quản lý cơ sở chỉ đánh giá nhân viên —%', 'a8.20 QL đánh giá QLT: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e3, d, s)), 'Quản lý cơ sở chỉ đánh giá nhân viên của cơ sở mình.', 'a8.20 QL đánh giá NV cơ sở khác: chặn');
+  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e3, d, s)), 'OK', 'a8.20 QL đánh giá NV cơ sở khác: được');
+  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', (select employee_id from public.accounts where login_name = 'ql2'), d, s)), 'Quản lý cơ sở chỉ đánh giá nhân viên —%', 'a8.20 QL đánh giá Quản lý khác: chặn');
   perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e1, d, s)), 'OK', 'a8.20 QL đánh giá NV cơ sở mình: được');
   perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e3, d, s)), 'OK', 'a8.20 Chủ đánh giá NV mọi cơ sở: được');
 

@@ -62,7 +62,7 @@ export const ACTION = {
   // — Lịch, order, cơ sở —
   sua_gio_order: 'Sửa giờ mở / đóng order', sua_gio_order_tuan: 'Sửa giờ order của một tuần', sua_cai_dat_order: 'Sửa cài đặt order', dong_order_som: 'Đóng order trước hạn', khoi_phuc_order: 'Khôi phục order', nhap_form_order: 'Nhập order từ tệp Form', them_lich_co_dinh: 'Thêm lịch cố định',
   them_chi_nhanh: 'Thêm cơ sở', sua_chi_nhanh: 'Sửa cơ sở',
-  sua_dinh_bien: 'Sửa định biên', sua_gio_ca: 'Sửa giờ ca của cơ sở', sua_lich_co_dinh: 'Sửa ô lịch cố định', xoa_lich_co_dinh: 'Xoá người khỏi lịch cố định', danh_gia_khoi_phuc: 'Đánh giá: khôi phục lần đã xoá',   // tệp 263
+  sua_dinh_bien: 'Sửa định biên', sua_gio_ca: 'Sửa giờ ca của cơ sở', sua_lich_co_dinh: 'Sửa ô lịch cố định', xoa_lich_co_dinh: 'Xoá người khỏi lịch cố định', danh_gia_khoi_phuc: 'Đánh giá: khôi phục lần đã xoá', khoi_phuc_lich_tuan: 'Khôi phục lịch tuần đã xoá',   // tệp 263
   // — Nhân viên, đào tạo, đánh giá, công việc —
   di_lam_lai: 'Cho nhân viên đi làm lại', nhap_excel_nhan_vien: 'Nhập nhân viên từ Excel', quyen_cong_them: 'Cộng / bỏ quyền thêm của tài khoản', xem_nhu: 'Xem như người khác', cam_ket_anh: 'Tải / xóa ảnh cam kết', cap_nhat_quy_trinh: 'Báo nhân viên: quy trình có cập nhật',
   dao_tao_phan_cong_huong_dan: 'Đào tạo: phân công người hướng dẫn', dao_tao_phan_cong_ca: 'Đào tạo: phân công theo ca', dao_tao_giao_hang_loat: 'Đào tạo: giao hàng loạt', dao_tao_bo_giao_ca: 'Đào tạo: bỏ giao theo ca', dao_tao_bo_sung: 'Đào tạo: giao mục đào tạo bổ sung', dao_tao_doi_hd_chinh: 'Đào tạo: đổi hướng dẫn chính',

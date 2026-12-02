@@ -107,11 +107,17 @@ export async function render({ params, me }) {
       title: 'Lịch cơ sở',
       html: html`${head('')}<section class="card stack" style="max-width:680px"><h2>Chưa bắt đầu xếp lịch</h2>
         <div style="color:var(--ink-2);line-height:1.6">Kiểm tra và bổ sung order ở trang <a href="#/quan-ly/order?tuan=${start}">Order lịch làm</a>. Khi bấm “Bắt đầu xếp lịch”, web tự đưa lịch cố định vào các ô nhân viên order “Đi làm được”.</div>
-        ${can('xep_lich') ? html`<div class="toolbar"><button class="btn" type="button" id="start-btn">Bắt đầu xếp lịch</button>
+        ${can('xep_lich') ? html`<div class="toolbar"><button class="btn" type="button" id="start-btn">Bắt đầu xếp lịch</button><button class="btn secondary" type="button" id="restore-sched">Khôi phục lịch đã xoá</button>
             ${win.state === 'da_dong' ? '' : html`<span style="font-size:14px;color:#9a3412">${win.state === 'dang_mo' ? `Order đang mở tới ${win.close_text}.` : `Order chưa mở (mở lúc ${win.open_text}).`} Bắt đầu xếp bây giờ thì order đóng ngay, nhân viên không order thêm được.</span>`}</div>`
           : html`<div class="alert warn">Chỉ người có quyền xếp lịch mới bắt đầu được.</div>`}</section>${CSS}`,
       mount() {
         bindWeekPick();
+        $('#restore-sched')?.addEventListener('click', async () => {   // a5.31 (tệp 263): lấy lại lịch từ bản web tự lưu lúc Xóa lịch tuần
+          if (!confirm(`Khôi phục lịch tuần ${weekLabel(start)} từ bản web tự lưu lúc bấm "Xóa lịch tuần" gần nhất?`)) return;
+          try { const r = await rpc('app_schedule_restore', { p_week: week.id }); flash(r?.ok ? `Đã khôi phục lịch tuần (${r.rows} ca).` : 'Không có bản lịch đã xoá nào để khôi phục.', r?.ok ? undefined : 'error'); }
+          catch (e) { flash(e.message, 'error'); }
+          rerender();
+        });
         const b = $('#start-btn');
         if (b) b.addEventListener('click', async () => {
           if (win.state !== 'da_dong' && !confirm(`Order tuần ${weekLabel(start)} chưa hết hạn (${win.close_text}).\n\nBắt đầu xếp lịch bây giờ sẽ ĐÓNG ORDER ngay: nhân viên không order thêm hoặc sửa order được nữa.\n\nVẫn bắt đầu?`)) return;
@@ -505,7 +511,7 @@ function mountGrid(P, { week, start, holds }) {
     rerender();
   });
   $('#clear-btn')?.addEventListener('click', once(async () => {
-    if (!typed(`Xóa toàn bộ lịch tuần ${weekLabel(start)} của TẤT CẢ cơ sở?\n\nMọi ca đã xếp (kể cả lịch cố định) bị xóa, order của nhân viên vẫn giữ. Sau đó bấm "Bắt đầu xếp lịch" để xếp lại.`, 'XOA')) return;
+    if (!typed(`Xóa toàn bộ lịch tuần ${weekLabel(start)} của TẤT CẢ cơ sở?\n\nMọi ca đã xếp (kể cả lịch cố định) bị xóa, order của nhân viên vẫn giữ. Web lưu một bản trước khi xoá — lấy lại bằng nút "Khôi phục lịch đã xoá". Sau đó bấm "Bắt đầu xếp lịch" để xếp lại.`, 'XOA')) return;
     try { await rpc('app_clear_schedule', { p_week: P.week_id }); flash(`Đã xóa lịch tuần ${weekLabel(start)}. Order vẫn giữ nguyên; bấm “Bắt đầu xếp lịch” để xếp lại.`); }
     catch (e) { flash(e.message, 'error'); }
     rerender();
