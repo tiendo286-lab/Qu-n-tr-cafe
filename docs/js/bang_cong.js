@@ -11,7 +11,9 @@ const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigi
 export async function renderBangCong(params, nav) {
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
   const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : today;
-  const [D, H] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null)]);
+  const [D, H, KG] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null), rpc('app_kn258_list', { p_month: month }).catch(() => [])]);
+  // tệp 258: khiếu nại của dòng đã đổi (chuyển quán / đổi cơ sở / đổi lịch) mà người gửi không còn dòng nào trong ca — giữ lại để xem
+  const kg = Array.isArray(KG) ? KG : [], kgCho = kg.filter((g) => !g.resolved_at).length;
   // tệp 205: người ngoài làm hộ ca (kể cả người đã ẩn) — ghi rõ trong bảng công. Không đọc được danh sách thì bảng vẫn hiện như cũ.
   const NN = new Set([...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id))); const isNN = (r) => NN.has(Number(r.employee_id));
   // tệp 233: ca trả tiền mặt (người ngoài, nhân viên cũ làm ngoài lịch…) tách khỏi phần trả qua HRM, kể cả x2. Tổng giờ, giờ trừ, phạt giữ nguyên. Máy chủ chưa có trường tm_* thì như cũ.
@@ -68,6 +70,7 @@ export async function renderBangCong(params, nav) {
         ${redN ? html`<div class="alert error" id="bc-red">Còn ${redN} người có giờ đang đỏ (${h2(redH)} giờ, vẫn đang cộng như phiếu ghi). <a href="#/quan-ly/gio-can-sua?thang=${month}">Sửa hết ở Giờ cần sửa</a> rồi hãy chốt lương.</div>` : ''}
         ${thieuCa ? html`<div class="alert warn" id="bc-thieu">Còn ${thieuCa} ca trả tiền mặt chưa ghép phiếu chi (${thieu.length} người). Các ca này không nằm trong phần trả qua HRM.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi?xem=tien&thang=${month}">Ghép ở Trả tiền mặt</a>.` : ''}</div>` : ''}
         ${pendingKN ? html`<div class="alert warn">Có ${pendingKN} khiếu nại nghỉ / làm thay chưa xem — xem ở bảng "Nghỉ & làm thay" bên dưới.</div>` : ''}
+        ${kgCho ? html`<div class="alert warn" id="bc-kg-nhac">Có ${kgCho} khiếu nại của dòng đã đổi chưa xem — xem ở khung "Khiếu nại của dòng đã đổi" bên dưới.</div>` : ''}
       </section>
       ${tm.length ? tmTable() : ''}
       <section class="card flush"><div class="card-head"><h2>Nhân viên dùng HRM (${app.length})</h2></div><div class="table-wrap">${table(app, false)}</div></section>
@@ -75,6 +78,12 @@ export async function renderBangCong(params, nav) {
       <section class="card flush"><div class="card-head"><h2>Nghỉ & làm thay trong tháng (${D.covers.length})</h2></div><div class="table-wrap">
         <table class="table rt"><thead><tr><th>Ca</th><th>Người nghỉ</th><th>Lý do</th><th>Người làm thay</th><th>Đãi ngộ</th><th>Trạng thái</th></tr></thead>
         <tbody>${D.covers.length ? D.covers.map(coverRow) : html`<tr><td colspan="6">Không có.</td></tr>`}</tbody></table></div></section>
+      ${kg.length ? html`<section class="card stack" id="bc-kg" style="gap:8px"><h2 style="margin:0">Khiếu nại của dòng đã đổi (${kg.length})</h2>
+        <div class="st-meta">Dòng nghỉ / làm thay đã được đổi (chuyển quán, đổi cơ sở, đổi lịch) và người gửi không còn dòng nào trong ca đó.</div>
+        ${kg.map((g) => html`<div class="bc-kg-i" data-kg="${g.id}" style="border:1px solid var(--line-soft);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between">
+          <div style="min-width:0;flex:1 1 220px"><strong>${dmy(g.date)} · ca ${g.shift} ${g.branch || ''}</strong> · ${g.who || ''} (${g.vai === 'thay' ? 'người làm thay' : 'người nghỉ'}) · ${g.why || ''}
+            <div style="overflow-wrap:anywhere">${g.text}</div>${g.resolved_at ? html`<div class="st-meta">Đã xem: ${g.resolve_note || 'giữ nguyên'} · ${g.resolved_by_name || ''}</div>` : ''}</div>
+          ${!g.resolved_at && D.can_resolve ? html`<button type="button" class="btn sm bc-kg-xong">Đã xem</button>` : g.resolved_at ? html`<span class="pill ok">Đã xem</span>` : html`<span class="pill warn">Chưa xem</span>`}</div>`)}</section>` : ''}
       ${outs.length ? html`<section class="card"><h2 style="margin-top:0">Người ngoài quán làm thay (ghi chú báo cáo lương)</h2>
         ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`,
     mount() {
@@ -96,6 +105,16 @@ export async function renderBangCong(params, nav) {
         { name: 'NGHI_LAM_THAY', rows: [['NGÀY', 'CA', 'CƠ SỞ', 'NGƯỜI NGHỈ', 'LÝ DO', 'NGƯỜI LÀM THAY', 'NGOÀI QUÁN', 'GIỜ', 'X2', 'GIỜ TRỪ', 'PHẠT', 'CHỦ DUYỆT'],
           ...D.covers.map((c) => [c.date, c.shift, c.branch, c.absent || '', c.reason_label, c.helper || '', c.outsider ? 'Có' : '', Number(c.hours), c.x2 ? 'x2' : '', Number(c.deduct_hours), Number(c.fine || 0), c.approved ? 'Đã duyệt' : 'Chờ'])] },
       ]));
+      $$('.bc-kg-xong').forEach((b) => b.addEventListener('click', () => {
+        const g = kg.find((x) => String(x.id) === b.closest('[data-kg]').dataset.kg); if (!g) return;
+        const d = dialog(html`<form class="stack" style="gap:10px"><h2 style="margin:0">Khiếu nại ${dmy(g.date)} · ${g.shift} ${g.branch || ''}</h2><div>${g.who || ''}: ${g.text}</div>
+          <label class="field"><span>Trả lời (gửi cho người gửi)</span><input class="input" name="note" placeholder="vd: Đã xem, giữ nguyên" autocomplete="off"></label><div data-err></div>
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm" type="submit">Lưu & báo</button></div></form>`);
+        d.querySelector('[data-x]').addEventListener('click', () => { d.close(); d.remove(); });
+        d.querySelector('form').addEventListener('submit', async (ev) => { ev.preventDefault(); const sb = ev.target.querySelector('[type=submit]'); sb.disabled = true;
+          try { await rpc('app_kn258_xong', { p_id: g.id, p_note: ev.target.note.value }); d.close(); d.remove(); flash('Đã lưu và báo cho người gửi.'); rerender(); }
+          catch (e) { sb.disabled = false; d.querySelector('[data-err]').innerHTML = str(html`<div class="alert error">${e.message}</div>`); } });
+      }));
       $$('.bc-fix').forEach((b) => b.addEventListener('click', () => {
         const c = D.covers.find((x) => String(x.id) === b.closest('tr').dataset.id); if (!c) return;
         const d = dialog(html`<form class="stack" style="gap:10px"><h2 style="margin:0">Nghỉ / làm thay ${dmy(c.date)} · ${c.shift} ${c.branch}</h2>
@@ -103,6 +122,7 @@ export async function renderBangCong(params, nav) {
           ${c.complaint_absent ? html`<div class="alert warn">Người nghỉ khiếu nại: ${c.complaint_absent}</div>` : ''}
           ${c.complaint_helper ? html`<div class="alert warn">Người làm thay khiếu nại: ${c.complaint_helper}</div>` : ''}
           ${c.helper && c.thay_tinh !== false ? html`<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" class="check" name="x2" ${c.x2 ? 'checked' : ''}> Người làm thay được x2</label>` : ''}
+          ${c.absent && c.reason === 'bo_ca' && c.nghi_tinh !== false ? html`<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" class="check" name="fine" ${Number(c.fine) ? 'checked' : ''}> Phạt bỏ ca 200.000đ (bỏ tích = bỏ phạt)</label>` : ''}
           ${c.absent && c.nghi_tinh !== false ? html`<label class="field"><span>Giờ người nghỉ bị trừ</span><input class="input" type="number" name="ded" min="0" max="24" step="0.25" value="${c.deduct_hours}"></label>` : ''}
           <label class="field"><span>Trả lời (gửi cho cả 2 người)</span><input class="input" name="note" placeholder="vd: Giữ nguyên / đã sửa theo khiếu nại" autocomplete="off"></label>
           <div id="bc-err"></div>
@@ -111,7 +131,9 @@ export async function renderBangCong(params, nav) {
         d.querySelector('form').addEventListener('submit', async (ev) => {
           ev.preventDefault(); const f = ev.target;
           try {
-            await rpc('app_cv_resolve', { p_cover: c.id, p_x2: f.x2 ? f.x2.checked : null, p_deduct: f.ded ? Number(f.ded.value) : null, p_note: f.note.value });
+            const a = { p_cover: c.id, p_x2: f.x2 ? f.x2.checked : null, p_deduct: f.ded ? Number(f.ded.value) : null, p_note: f.note.value };
+            if (f.fine) a.p_fine = f.fine.checked ? 200000 : 0;   // tệp 258: sửa / bỏ phạt
+            await rpc('app_cv_resolve', a);
             d.close(); d.remove(); flash('Đã lưu và báo cho người nghỉ / người làm thay.'); rerender();
           } catch (e) { d.querySelector('#bc-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); }
         });

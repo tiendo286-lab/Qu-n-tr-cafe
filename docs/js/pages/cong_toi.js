@@ -42,6 +42,10 @@ export async function render({ params }) {
             <details><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--primary)">${myKN(c) ? 'Sửa khiếu nại' : 'Không đồng ý? Gửi khiếu nại'}</summary>
               <div class="stack" style="gap:6px;margin-top:6px"><textarea class="input cg-t" rows="2" placeholder="Giải thích cho quản lý tổng / Chủ">${myKN(c) || ''}</textarea>
               <div><button type="button" class="btn sm secondary cg-send">Gửi khiếu nại</button></div></div></details></div>`)}` : ''}
+        ${(D.kn_khac || []).length ? html`<section id="cg-kn-khac" class="stack" style="gap:8px"><strong>Khiếu nại của bạn ở dòng đã được đổi</strong>
+          ${D.kn_khac.map((k) => html`<div class="cg-c"><div><strong>${dmy(k.date)} · ca ${k.shift} ${k.branch || ''}</strong> · ${k.why || ''}</div>
+            <div class="st-meta" style="overflow-wrap:anywhere">Bạn đã khiếu nại: ${k.text}</div>
+            <div>${k.state === 'xong' ? html`<span class="pill ok">Đã xem</span> ${k.note || ''}` : html`<span class="pill warn">Chờ quản lý tổng / Chủ xem</span>`}</div></div>`)}</section>` : ''}
         <strong>Các ca trong tháng (${D.shifts.length})</strong>
         <div class="card" style="padding:4px 14px">${D.shifts.length ? D.shifts.map((x) => html`<div class="cg-s"><span>${dmy(x.date)} · ca ${x.shift} ${x.branch}${x.source === 'ho_tro' ? ' · hỗ trợ' : ''}</span>
             <span>${x.worked ? html`${x.time_in ? `${String(x.time_in).slice(0, 5)}–${String(x.time_out || '').slice(0, 5)} · ` : ''}<strong>${h2(x.hours)} giờ</strong>${x.ft ? html` <span class="pill mute">FULL TIME</span>` : ''}${x.red ? html` <span class="pill off" title="${x.red}">Giờ cần kiểm tra</span>` : ''}` : x.moved ? html`<span class="pill mute">Chuyển sang ${x.moved}</span>` : html`<span style="color:#b91c1c">Nghỉ</span>`}
