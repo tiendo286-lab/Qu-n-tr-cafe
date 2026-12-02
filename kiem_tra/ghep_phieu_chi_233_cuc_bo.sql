@@ -65,7 +65,7 @@ begin
     if (k ->> 'da_chia')::bigint = 154000 and jsonb_array_length(k -> 'dong') = 1 then ok := ok || 'phiếu lẫn khoản khác: chia một phần'::text; else bad := bad || ('lẫn khoản: ' || coalesce(k::text, '-')); end if;
     k := public.app_tm_ghep(r2, k394, jsonb_build_array(jsonb_build_object('report_id', r2, 'employee_id', CU, 'amount', 154000), jsonb_build_object('report_id', r1, 'employee_id', CU, 'amount', 150000)), jsonb_build_array(jsonb_build_object('report_id', r2, 'employee_id', CU, 'amount', 154000)));
     if (select (z ->> 'tien')::bigint from jsonb_array_elements(public.app_tm_ngay(d)) z where (z ->> 'report_id')::bigint = r1 and (z ->> 'employee_id')::bigint = CU) = 250000 then ok := ok || 'một phiếu hai ca; một ca nhận hai phiếu thì cộng lại'::text; else bad := bad || 'hai phiếu một ca'::text; end if;
-    -- bảng công (tệp 262 a6.22: trường mới da_tra = tổng đã trả, đổi theo ghép nên bỏ khỏi phép so)
+    -- bảng công (tệp 263 a6.22: trường mới da_tra = tổng đã trả, đổi theo ghép nên bỏ khỏi phép so)
     b1 := public.app_bang_cong(m);
     if (select jsonb_agg(z - array['tm_ca', 'tm_hours', 'tm_paid', 'tm_thieu_ca', 'tm_thieu_hours', 'tm_x2_hours', 'da_tra'] order by z ->> 'code') from jsonb_array_elements(b0 -> 'rows') z) = (select jsonb_agg(z - array['tm_ca', 'tm_hours', 'tm_paid', 'tm_thieu_ca', 'tm_thieu_hours', 'tm_x2_hours', 'da_tra'] order by z ->> 'code') from jsonb_array_elements(b1 -> 'rows') z)
        and b0 - 'rows' = b1 - 'rows' then ok := ok || 'bảng công: mọi trường cũ y nguyên'::text; else bad := bad || 'bảng công: trường cũ bị đổi'::text; end if;

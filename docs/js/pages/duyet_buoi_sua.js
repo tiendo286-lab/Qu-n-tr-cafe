@@ -249,7 +249,7 @@ export function taoKhung(ctx) {
       items.push(...(a ? [...nhom(a), { absent_id: a, reason: ly.reason, helper_id: eid, helper_name: null, hours: g, x2: d.x2 }] : [{ absent_id: null, reason: 'thieu_lich', helper_id: eid, helper_name: null, hours: g, x2: d.x2 }]));
       const ab = [a, cu?.absent_id].filter(Boolean); bo = (x) => ab.includes(x.absent_id) || x.helper_id === eid;
     }
-    const qua = items.map((i) => Number(String(i.hours ?? '').replace(',', '.'))).filter((g) => g > 12);   // a6.21 (tệp 262): giờ làm thay quá 12 giờ → hỏi lại
+    const qua = items.map((i) => Number(String(i.hours ?? '').replace(',', '.'))).filter((g) => g > 12);   // a6.21 (tệp 263): giờ làm thay quá 12 giờ → hỏi lại
     if (qua.length && !confirm(`Giờ làm thay ${qua.join(', ')} giờ — nhiều hơn 12 giờ một ca. Kiểm tra lại số giờ.\n\nVẫn lưu?`)) throw new Error('Chưa lưu lý do nghỉ — kiểm tra lại số giờ làm thay.');
     if (C.state === 'da_duyet') { if (!ctx.isOwner) throw new Error('Ca đã duyệt — chỉ Chủ / Quản lý tổng sửa.'); await rpc('app_cv_approve', { p_id: d.rid, p_items: cvKem([...C.rows.filter((x) => !bo(x)).map(keep), ...items], C.ver), p_note: C.ok_note && !String(C.ok_note).startsWith('Đổi ca') ? C.ok_note : '' }); }
     else await rpc('app_cv_save_one', { p_id: d.rid, p_item: items.length === 1 ? items[0] : items });

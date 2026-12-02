@@ -1,194 +1,164 @@
--- Bài thử cục bộ cho supabase/262_thap_quyet_luong.sql (CSDL thử có seed.sql, đã chạy tới 262). Dữ liệu giả, tự hoàn tác, cuối luôn REPORT>>.
+-- Bài thử cục bộ cho supabase/262_thap_quyet_tien.sql (CSDL thử có seed.sql, đã chạy tới 262). Dữ liệu giả (id 996xxx), tự hoàn tác, cuối luôn REPORT>> n/n ĐẠT.
+-- Vai: chu · qlt · ql1 (giao cơ sở 1) · ql2 (giao cơ sở 2) · nv1 · kt. CHỈ chạy trên Postgres cục bộ (đổi đồng hồ vn_now trong bài).
 create function pg_temp.dn(p text) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', a.auth_user_id, 'role', 'authenticated')::text, true) from public.accounts a where a.login_name = p $$;
 create function pg_temp.loi(w text, p text) returns text language plpgsql as $$ begin perform pg_temp.dn(w); execute p; return 'OK'; exception when others then return sqlerrm; end $$;
+create function pg_temp.gio(p text) returns void language plpgsql as $$ begin
+  execute format('create or replace function public.vn_now() returns timestamp language sql stable set search_path to ''public'' as $f$ select %L::timestamp $f$', p);
+  execute format('create or replace function public.vn_now_text() returns text language sql stable set search_path to ''public'' as $f$ select %L::text $f$', p); end $$;
 create temp table kq(i serial, ok boolean, m text);
+create function pg_temp.ok(c boolean, p text) returns void language sql as $$ insert into kq(ok, m) values (coalesce(c, false), p) $$;
 create function pg_temp.la(c text, mau text, p text) returns void language sql as $$ insert into kq(ok, m) values (coalesce(c like mau, false), p || ' → ' || coalesce(c, 'null')) $$;
+insert into public.pc_assign(job, branch_id, accounts) select 1, v.b, array[a.id] from public.accounts a, (values (1, 'ql1'), (2, 'ql2')) v(b, n) where a.login_name = v.n
+  on conflict (job, branch_id) do update set accounts = excluded.accounts;
 do $thu$
-declare chu public.accounts; qlt public.accounts; ql public.accounts; nv public.accounts; kt public.accounts;
-  w bigint; br bigint; br2 bigint; e1 bigint; e2 bigint; e3 bigint; rid bigint; pr bigint; pr2 bigint; mk text; t bigint; m bigint; n int; s text; j jsonb; o jsonb;
-  d text := to_char(public.vn_now(), 'YYYY-MM-DD'); thang text := to_char(public.vn_now(), 'YYYY-MM');
+declare R constant bigint := 996001; R2 constant bigint := 996002; Y constant bigint := 996003; X constant bigint := 996004; T1 constant bigint := 996011;
+  s text; j jsonb; eid bigint; did bigint; inv bigint; lid bigint; v numeric; sh1 text;
 begin
-  select * into chu from public.accounts where login_name = 'chu'; select * into qlt from public.accounts where login_name = 'qlt';
-  select * into ql from public.accounts where login_name = 'ql1'; select * into nv from public.accounts where login_name = 'nv6'; select * into kt from public.accounts where login_name = 'kt';
-  insert into public.branches(code, name, sort_order, status) values ('T262A', 'Cơ sở thử 262 A', 990, 'Đang hoạt động') returning id into br;
-  insert into public.branches(code, name, sort_order, status) values ('T262B', 'Cơ sở thử 262 B', 991, 'Đang hoạt động') returning id into br2;
-  insert into public.employees(code, name, rank, status, pay_cash) values ('T262E1', 'Thử một', 'Cấp 1', 'Đang làm', true) returning id into e1;
-  insert into public.employees(code, name, rank, status) values ('T262E2', 'Thử hai', 'Cấp 1', 'Đang làm') returning id into e2;
-  insert into public.employees(code, name, rank, status) values ('T262E3', 'Thử ba (cơ sở B)', 'Cấp 1', 'Đang làm') returning id into e3;
-  insert into public.employee_branches(employee_id, branch_id) values (e1, br), (e2, br), (e3, br2);
+  perform pg_temp.gio('2026-11-20 10:00:00');
+  insert into public.branch_shifts(branch_id, shift_id, enabled) select 1, s.id, 1 from public.shifts s on conflict do nothing;
+  sh1 := (public.app__shifts())[1];
 
-  -- ===== a5.31: xoá dữ liệu tuần lưu một bản, khôi phục lại được
-  insert into public.weeks(start_date, end_date) values ('2027-05-03', '2027-05-09') returning id into w;
-  insert into public.order_entries(week_id, employee_id, weekday, shift, status) values (w, e1, 0, 'Sáng', 'Đi làm được'), (w, e2, 1, 'Chiều', 'Nghỉ');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_delete_week_orders(%s)', w)), 'OK', 'a5.31 xoá dữ liệu tuần');
-  perform pg_temp.la((select count(*) from public.order_snapshots where week_id = w)::text, '1', 'a5.31 có một bản lưu');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_order_restore(%s)', w)), 'OK', 'a5.31 khôi phục');
-  perform pg_temp.la((select count(*) from public.order_entries where week_id = w)::text, '2', 'a5.31 khôi phục đủ 2 ô');
-  delete from public.order_entries where week_id = w;
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_delete_week_orders(%s)', w)), 'OK', 'a5.31 tuần trống: xoá được');
-  perform pg_temp.la((select count(*) from public.order_snapshots where week_id = w)::text, '0', 'a5.31 tuần trống: không lưu bản rỗng');
+  -- ===== a1.23 mở phiếu ca
+  perform pg_temp.la(pg_temp.loi('nv1', format('select public.app_ca_open(1, %L, %L)', '2026-11-21', sh1)), '%Chưa tới ngày%', 'NV mở ca ngày mai: chặn');
+  perform pg_temp.la(pg_temp.loi('nv1', format('select public.app_ca_open(1, %L, %L)', '2026-02-30', sh1)), '%không có thật%', 'NV mở ngày không có thật: chặn');
+  perform pg_temp.la(pg_temp.loi('nv1', format('select public.app_ca_open(1, %L, %L)', '2020-01-01', sh1)), '%nhờ quản lý%', 'NV mở ngày cũ: chặn, nhờ quản lý');
+  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_ca_open(1, %L, %L)', '2026-11-10', sh1)), 'OK', 'quản lý cơ sở mở phiếu bổ sung ngày cũ: được');
+  perform pg_temp.la(pg_temp.loi('nv1', format('select public.app_ca_open(1, %L, %L)', '2026-11-10', sh1)), 'OK', 'NV mở phiếu ngày cũ ĐÃ CÓ (xem để kiểm tra): được');
 
-  -- ===== a5b.4: web ghi thẳng định biên / giờ ca / lịch cố định → mỗi lệnh một dòng LOG; hàm máy chủ không ghi trùng
-  grant usage on schema public to authenticated;
-  grant select, insert, update, delete on public.staffing_requirements, public.branch_shifts, public.fixed_schedule_entries, public.fixed_schedule_members to authenticated;
-  grant select on public.branches, public.shifts, public.employees to authenticated;
-  insert into public.work_roles(name) values ('Pha chế') on conflict do nothing;
-  perform pg_temp.dn('chu'); select coalesce(max(id), 0) into n from public.audit_log;
-  perform set_config('role', 'authenticated', true);
-  insert into public.staffing_requirements(branch_id, weekday, shift, role, required_count) values (br, 0, 'Sáng', 'Pha chế', 2)
-    on conflict (branch_id, weekday, shift, role) do update set required_count = excluded.required_count;
-  insert into public.staffing_requirements(branch_id, weekday, shift, role, required_count) values (br, 0, 'Sáng', 'Pha chế', 3)
-    on conflict (branch_id, weekday, shift, role) do update set required_count = excluded.required_count;
-  insert into public.branch_shifts(branch_id, shift_id, enabled, start_time, end_time, sort_order) select br, s.id, 1, '06:30', '12:30', 1 from public.shifts s where s.name = 'Sáng'
-    on conflict (branch_id, shift_id) do update set start_time = excluded.start_time, end_time = excluded.end_time, enabled = excluded.enabled;
-  update public.branch_shifts set end_time = '13:00' where branch_id = br;
-  insert into public.fixed_schedule_entries(employee_id, weekday, shift, branch_id, role) values (e1, 2, 'Sáng', br, 'Pha chế')
-    on conflict (employee_id, weekday, shift) do update set branch_id = excluded.branch_id, role = excluded.role;
-  delete from public.fixed_schedule_entries where employee_id = e1 and weekday = 2;
-  perform set_config('role', 'postgres', true);
-  perform pg_temp.la((select string_agg(action, ',' order by id) from public.audit_log where id > n), 'sua_dinh_bien,sua_dinh_bien,sua_gio_ca,sua_gio_ca,sua_lich_co_dinh,sua_lich_co_dinh', 'a5b.4 mỗi lệnh một dòng LOG');
-  perform pg_temp.la((select detail from public.audit_log where action = 'sua_dinh_bien' order by id desc limit 1), '%T2 Sáng Pha chế: 2 → 3%', 'a5b.4 LOG định biên ghi số cũ → mới');
-  perform pg_temp.la((select detail from public.audit_log where action = 'sua_gio_ca' order by id desc limit 1), '%06:30–12:30 → bật 06:30–13:00%', 'a5b.4 LOG giờ ca cũ → mới');
-  select count(*) into n from public.audit_log;
-  insert into public.fixed_schedule_entries(employee_id, weekday, shift, branch_id, role) values (e1, 3, 'Sáng', br, 'Pha chế'), (e1, 4, 'Sáng', br, 'Pha chế');   -- máy chủ ghi (không phải web): không LOG
-  perform pg_temp.la((select count(*) from public.audit_log)::text, n::text, 'a5b.4 hàm máy chủ ghi: không thêm LOG trùng');
-  insert into public.fixed_schedule_members(employee_id) values (e1) on conflict do nothing;
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_fixed_remove(%s)', e1)), 'OK', 'a5b.4 xoá khỏi lịch cố định bằng một lệnh');
-  perform pg_temp.la((select count(*) from public.audit_log)::text || ' ' || (select detail from public.audit_log order by id desc limit 1), (n + 1) || ' T262E1%bỏ 2 ô', 'a5b.4 xoá người: đúng một dòng LOG');
-  perform pg_temp.la(pg_temp.loi('nv6', format('select public.app_fixed_remove(%s)', e1)), '%quyền%', 'a5b.4 nhân viên không xoá được');
+  insert into public.shift_reports(id, branch_id, work_date, shift, status, recon_status, cash_mode, opening_cash, ipos_opening, total_revenue, pos_cash, pos_transfer, pos_debt, cash_counted, reported_transfer)
+  values (R, 1, '2026-11-18', 'Sáng', 'hoan_thanh', 'chua', 'ngay', 1000000, 1000000, 2000000, 1000000, 1000000, 0, 2000000, 1000000),
+         (R2, 1, '2026-11-18', 'Chiều', 'hoan_thanh', 'chua', 'ngay', 1000000, 1000000, 2000000, 1000000, 1000000, 0, 2000000, 1000000);
 
-  -- ===== ca thử cho phần lương
-  insert into public.shift_reports(branch_id, work_date, shift, status, created_by) values (br, d, 'Sáng', 'hoan_thanh', chu.id) returning id into rid;
-  insert into public.shift_report_staff(report_id, employee_id, source, worked, absent_reason) values (rid, e2, 'lich', 0, 'Nghỉ thử');
-  insert into public.shift_report_staff(report_id, employee_id, source, worked, time_in, time_out) values (rid, qlt.employee_id, 'ho_tro', 1, '06:30', '12:30');
-  j := jsonb_build_array(jsonb_build_object('absent_id', e2, 'reason', 'nho_ql', 'helper_id', qlt.employee_id, 'hours', 6, 'x2', true));
-  -- a6.21: Quản lý tổng không tự duyệt x2 cho chính mình
-  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_cv_approve(%s, %L::jsonb, null)', rid, j)), '%x2 cho chính bạn%', 'a6.21 QLT tự duyệt x2 cho mình: chặn');
-  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_cv_save(%s, %L::jsonb)', rid, j)), 'OK', 'a6.21 QLT lưu (không duyệt) được');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_cv_approve(%s, null, null)', rid)), 'OK', 'a6.21 Chủ duyệt được');
-  perform pg_temp.la(public.app__cv_state(rid), 'da_duyet', 'a6.21 ca đã duyệt');
-  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_cv_approve(%s, null, ''duyệt lại'')', rid)), 'OK', 'a6.21 dòng x2 Chủ đã duyệt, không đổi: QLT duyệt lại được');
-  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_cv_resolve((select id from public.shift_covers where report_id = %s limit 1), true, null, null, null)', rid)), 'OK', 'a6.21 khiếu nại: x2 đã bật sẵn thì giữ được');
-  update public.shift_covers set x2 = false where report_id = rid;
-  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_cv_resolve((select id from public.shift_covers where report_id = %s limit 1), true, null, null, null)', rid)), 'Không tự bật x2%', 'a6.21 khiếu nại: QLT tự bật x2 cho mình: chặn');
-  update public.shift_covers set x2 = true where report_id = rid;
-  -- a6b.5: tháng đã CHỐT của cơ sở → khoá cả Chủ
-  insert into public.fin_month_closes(branch_id, month, closed_by) values (br, thang, chu.id);
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_cv_save(%s, %L::jsonb)', rid, jsonb_set(j, '{0,note}', '"sửa"'))), '%đã CHỐT%', 'a6b.5 tháng đã chốt: Chủ phân loại lại bị chặn');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_cv_approve(%s, null, null)', rid)), '%đã CHỐT%', 'a6b.5 tháng đã chốt: duyệt bị chặn');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_cv_resolve((select id from public.shift_covers where report_id = %s limit 1), false, 0, null, null)', rid)), '%đã CHỐT%', 'a6b.5 tháng đã chốt: khiếu nại đổi x2 / trừ bị chặn');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_cv_save_one(%s, %L::jsonb)', rid, j -> 0)), '%đã CHỐT%', 'a6b.5 tháng đã chốt: lưu một người bị chặn');
-  delete from public.fin_month_closes where branch_id = br and month = thang;
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_cv_approve(%s, null, null)', rid)), 'OK', 'a6b.5 mở lại tháng: sửa được');
+  -- ===== a2.17 xoá khoản nợ sinh từ khoản chi → khoản chi được tính lại
+  insert into public.shift_debts(id, branch_id, report_id, table_name, amount, created_by, created_at, kind, grp, mv_report, mv_key)
+  values (996101, 1, null, 'Người thử', 50000, 1, '2026-11-18 10:00:00', 'muon', 'khach', R, 'k-thu');
+  insert into public.fin_move_cats(report_id, mkey, category_id, excluded, by_account, at, checked, checked_by, checked_at) values (R, 'k-thu', null, 1, 1, '2026-11-18 10:00:00', 1, 1, '2026-11-18 10:00:00');
+  perform pg_temp.la(pg_temp.loi('chu', 'select public.app_cn_debt_delete(996101)'), 'OK', 'xoá khoản nợ sinh từ khoản chi: được');
+  perform pg_temp.ok(not exists (select 1 from public.shift_debts where id = 996101) and (select excluded from public.fin_move_cats where report_id = R and mkey = 'k-thu') = 0,
+    'khoản chi trở lại được tính (bỏ "Không tính")');
 
-  -- ===== a6.22 + a6.23: trả tiền mặt cũ + ghép phiếu chi cộng lại; xoá phiếu giống hệt thì dòng ghép không nhận nhầm
-  insert into public.shift_reports(branch_id, work_date, shift, status, created_by) values (br, d, 'Chiều', 'hoan_thanh', chu.id) returning id into pr;
-  insert into public.shift_report_staff(report_id, employee_id, source, worked, time_in, time_out) values (pr, e1, 'lich', 1, '12:30', '18:00'), (pr, e2, 'lich', 1, '12:30', '18:00');
-  insert into public.shift_report_moves(report_id, kind, amount, note, sort_order) values (pr, 'tien_mat', -120000, 'Lương', 1), (pr, 'tien_mat', -120000, 'Lương', 2), (pr, 'tien_mat', -100000, 'Lương kiểu cũ', 3);
-  select mkey into mk from public.app__tc_moves_x(br, d, d) where report_id = pr and ord = 1;
-  insert into public.cv_tra_tien(report_id, employee_id, pay_report_id, mkey, pay_amount, pay_note, pay_kind, amount, by_account) values (pr, e1, pr, mk, 120000, 'Lương', 'tien_mat', 120000, chu.id);
-  insert into public.cv_tra_tien(report_id, employee_id, pay_report_id, mkey, pay_amount, pay_note, pay_kind, amount, by_account)
-    select pr, e2, pr, x.mkey, 120000, 'Lương', 'tien_mat', 120000, chu.id from public.app__tc_moves_x(br, d, d) x where x.report_id = pr and x.ord = 2;
-  insert into public.fin_move_cats(report_id, mkey, employee_id) select pr, x.mkey, e1 from public.app__tc_moves_x(br, d, d) x where x.report_id = pr and x.ord = 3;
-  perform pg_temp.dn('chu'); o := (select x from jsonb_array_elements(public.app_bang_cong(thang) -> 'rows') x where (x ->> 'employee_id')::bigint = e1);
-  perform pg_temp.la((o ->> 'cash_paid') || ' / ' || (o ->> 'tm_paid') || ' / ' || (o ->> 'da_tra'), '100000 / 120000 / 220000', 'a6.22 trả kiểu cũ 100k + ghép 120k = 220k');
-  begin perform pg_temp.dn('kt'); o := (select x from jsonb_array_elements(public.app_bang_cong(thang) -> 'rows') x where (x ->> 'employee_id')::bigint = e1); s := coalesce(o ->> 'da_tra', 'ẩn');
-  exception when others then s := 'ẩn (không vào được Bảng công)'; end;
-  perform pg_temp.la(s, 'ẩn%', 'a6.22 số tiền chỉ Chủ / QLT thấy');
-  -- a6.23: xoá phiếu thứ nhất (giống hệt phiếu thứ hai)
-  delete from public.shift_report_moves where report_id = pr and sort_order = 1;
-  insert into public.stc_edits(branch_id, kind, ref, action, by_account) values (br, 'move', 'm:' || pr || ':' || mk, 'xoa', chu.id);
-  perform pg_temp.la((select string_agg(e.code || '=' || c.con, ',' order by e.code) from public.app__tm_ct(d, d) c join public.employees e on e.id = c.employee_id where c.pay_report_id = pr),
-    'T262E1=false,T262E2=true', 'a6.23 xoá phiếu của người 1: người 1 thôi hiệu lực, người 2 vẫn đúng');
+  -- ===== a2.18 mở lại phiếu cho nhân viên sửa → xoá dấu tích đối soát
+  insert into public.stc_ca_ticks(report_id, item, by_account) values (R2, 'tn', 1), (R2, 'anh', 1);
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_reopen(%s)', R2)), 'OK', 'Chủ mở lại phiếu cho nhân viên sửa');
+  perform pg_temp.ok(not exists (select 1 from public.stc_ca_ticks where report_id = R2), 'dấu tích đối soát của ca đã xoá');
 
-  -- ===== a6.24, a6.26, a8.24: đọc mã
-  perform pg_temp.la(case when pg_get_functiondef('public.app__tm_dien(text,text)'::regprocedure) like '%app__gio_ngay%' then 'co' end, 'co', 'a6.24 giờ trả tiền mặt dùng giờ tính thật');
-  perform pg_temp.la(case when pg_get_functiondef('public.app_cv_todo()'::regprocedure) like '%- 60%' or pg_get_functiondef('public.app__duyet_counts(boolean)'::regprocedure) like '%- 60%' then 'con' else 'het' end, 'het', 'a6.26 bỏ giới hạn 60 ngày');
-  update public.shift_cover_reviews set ok_at = null, ok_by = null where report_id = rid;
-  update public.shift_reports set work_date = to_char(public.vn_now()::date - 90, 'YYYY-MM-DD') where id = rid;
-  perform pg_temp.dn('chu'); perform pg_temp.la(case when public.app_cv_todo()::text like '%"id": ' || rid || ',%' then 'co' end, 'co', 'a6.26 ca chờ duyệt 90 ngày vẫn ở Cần duyệt');
-  perform pg_temp.la(case when pg_get_functiondef('public.app__cv_tick()'::regprocedure) like '%cancelled_at is null and cv_kind is not null%' then 'co' end, 'co', 'a8.24 bỏ nhắc 0 giờ việc giao');
+  -- ===== a9b.5 LOG bỏ tích / huỷ Quán chịu
+  perform pg_temp.ok(position('stc_bo_tich' in pg_get_functiondef('public.app_stc_tick'::regproc)) > 0, 'bỏ tích mục đối soát: ghi LOG');
+  perform pg_temp.ok(position('stc_huy_quan_chiu' in pg_get_functiondef('public.app_stc_gap_undo'::regproc)) > 0, 'huỷ Quán chịu chờ duyệt: ghi LOG kèm ca + số tiền');
 
-  -- ===== a6.28: tháng sai định dạng
-  perform pg_temp.la(pg_temp.loi('chu', 'select public.app_bang_cong(''2026-13'')'), 'Tháng không hợp lệ%', 'a6.28 Bảng công tháng 13');
-  perform pg_temp.la(pg_temp.loi('nv6', 'select public.app_cong_mine(''2026-13'')'), 'Tháng không hợp lệ%', 'a6.28 Công của tôi tháng 13');
-  perform pg_temp.la(pg_temp.loi('nv6', 'select public.app_cong_mine(''2026-11'')'), 'OK', 'a6.28 tháng đúng vẫn chạy');
+  -- ===== a2b.6 khôi phục Luân chuyển quỹ / Cho nợ ngoài ca / Huỷ thu nợ ngoài ca
+  perform pg_temp.dn('chu');
+  did := public.app_stc_transfer_save(null, jsonb_build_object('branch_id', 1, 'date', '2026-11-19', 'direction', 'tm_tk', 'amount', 300000, 'note', 'nộp thử'), 'thử');
+  perform public.app_stc_transfer_delete(did, 'xoá nhầm');
+  select id into eid from public.stc_edits where kind = 'transfer' and ref = 't:' || did and action = 'xoa';
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_stc_restore(%s, ''xoá nhầm'')', eid)), 'OK', 'khôi phục luân chuyển quỹ');
+  perform pg_temp.ok((select count(*) from public.fund_transfers where branch_id = 1 and tdate = '2026-11-19' and amount = 300000 and direction = 'tm_tk' and note = 'nộp thử') = 1, 'luân chuyển quỹ có lại y hệt');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_stc_restore(%s, ''lần hai'')', eid)), '%đã được khôi phục%', 'khôi phục lần hai: chặn (không thêm trùng)');
+  perform pg_temp.dn('chu');
+  select it into j from jsonb_array_elements(public.app_stc_month(1, '2026-11') -> 'items') it where it ->> 'id' = 'v:' || eid || ':chi';
+  perform pg_temp.ok((j ->> 'restored')::boolean, 'sổ tháng: dòng gạch có restored = true (web ẩn nút)');
+  did := public.app_stc_debt_save(null, jsonb_build_object('branch_id', 1, 'name', 'Khách thử', 'amount', 70000, 'kind', 'muon', 'grp', 'khach', 'date', '2026-11-19'), 'thử');
+  perform public.app_stc_debt_delete(did, 'xoá nhầm');
+  select id into eid from public.stc_edits where kind = 'debt' and ref = 'dn:' || did and action = 'xoa';
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_stc_restore(%s, ''xoá nhầm'')', eid)), 'OK', 'khôi phục cho nợ ngoài ca');
+  perform pg_temp.ok((select count(*) from public.shift_debts where branch_id = 1 and table_name = 'Khách thử' and amount = 70000 and fund_out = 1 and closed_at is null) = 1, 'khoản cho nợ có lại');
+  select id into did from public.shift_debts where table_name = 'Khách thử' and amount = 70000;
+  perform pg_temp.dn('chu'); perform public.app_stc_collect(did, jsonb_build_object('date', '2026-11-19', 'kind', 'tien_mat', 'amount', 70000), 'thu');
+  perform public.app_stc_uncollect(did, 'huỷ nhầm');
+  select id into eid from public.stc_edits where kind = 'collect' and ref = 'dc:' || did and action = 'xoa';
+  perform pg_temp.ok(pg_temp.loi('nv1', format('select public.app_stc_restore(%s, ''x'')', eid)) <> 'OK', 'nhân viên không khôi phục được');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_stc_restore(%s, ''huỷ nhầm'')', eid)), 'OK', 'khôi phục lần thu nợ đã huỷ');
+  perform pg_temp.ok((select closed_at is not null and collect_kind = 'tien_mat' from public.shift_debts where id = did), 'khoản nợ thành đã thu lại');
 
-  -- ===== a6b.8: chờ phạt — việc đã huỷ hiện rõ
-  insert into public.tasks(kind, content, branch_id, assignee_id, giver_id, created_by, status, due_date, cancelled_at) values ('viec', 'Việc thử huỷ', br, nv.id, ql.id, ql.id, 'da_giao', d, public.vn_now_text()) returning id into t;
-  insert into public.pc_penalties(key, src, ref_id, job, branch_id, account_id, title, step_name, due_at) values ('tk:' || t || ':work:x', 'tk', t, 24, br, nv.id, 'Việc thử huỷ', 'Nhận & làm', d || ' 10:00:00');
-  perform pg_temp.dn('chu'); perform pg_temp.la((select x ->> 'text' from jsonb_array_elements(public.app_duyet_cho() -> 'items' -> 'phat') x where (x ->> 'id')::bigint = (select id from public.pc_penalties where ref_id = t and src = 'tk')), '%⚠ Việc đã huỷ lúc%', 'a6b.8 việc đã huỷ: ghi rõ');
+  -- ===== a2b.12 / a3.11 tiền về chậm
+  insert into public.shift_reports(id, branch_id, work_date, shift, status, recon_status, cash_mode) values (X, 1, '2026-11-17', 'Sáng', 'hoan_thanh', 'chua', 'ngay'), (Y, 1, '2026-11-17', 'Chiều', 'hoan_thanh', 'chua', 'ngay');
+  insert into public.bank_accounts(id, branch_id, bank, account_no, active) values (T1, 1, 'NH thử', '996011', 1);
+  perform pg_temp.la(pg_temp.loi('kt', format('select public.app_kt_late_add(%s, %s, ''2026-11-17'', ''Sáng'', 50000, ''lần 1'')', Y, T1)), 'OK', 'ghi tiền về chậm lần 1');
+  perform pg_temp.la(pg_temp.loi('kt', format('select public.app_kt_late_add(%s, %s, ''2026-11-17'', ''Sáng'', 50000, ''lần 2'')', Y, T1)), 'TRUNG>>%giống hệt%Vẫn ghi%', 'ghi lần 2 giống hệt: hỏi lại');
+  perform pg_temp.ok((select count(*) from public.bank_late_receipts where account_id = T1) = 1, 'chưa trả lời: chưa ghi dòng thứ hai');
+  perform set_config('session_replication_role', 'replica', true);
+  insert into public.shift_report_results(report_id, item, result, amount) values (X, 'chuyen_khoan', 'khop', 0);
+  insert into public.shift_report_checks(report_id, item, checked_by, checked_at, auto) values (X, 'chuyen_khoan', 1, '2026-11-18', 0);
+  perform set_config('session_replication_role', 'origin', true);
+  perform pg_temp.la(pg_temp.loi('kt', format('select public.app_kt_late_add(%s, %s, ''2026-11-17'', ''Sáng'', 50000, ''lần 2'', true)', Y, T1)), 'OK', 'trả lời "vẫn ghi": ghi được');
+  perform pg_temp.ok((select count(*) from public.bank_late_receipts where account_id = T1) = 2, 'có 2 dòng');
+  perform pg_temp.ok(not exists (select 1 from public.shift_report_results where report_id = X and item = 'chuyen_khoan') and not exists (select 1 from public.shift_report_checks where report_id = X and item = 'chuyen_khoan'),
+    'ca gốc đã xác nhận Chuyển khoản → tự mở lại sau khi thêm tiền về chậm');
+  perform set_config('session_replication_role', 'replica', true);
+  insert into public.shift_report_results(report_id, item, result, amount) values (Y, 'chuyen_khoan', 'khop', 0);
+  perform set_config('session_replication_role', 'origin', true);
+  perform pg_temp.la(pg_temp.loi('kt', format('select public.app_kt_late_del(%s)', (select max(id) from public.bank_late_receipts where account_id = T1))), 'OK', 'xoá một dòng tiền về chậm');
+  perform pg_temp.ok(not exists (select 1 from public.shift_report_results where report_id = Y and item = 'chuyen_khoan'), 'ca tiền về đã xác nhận → tự mở lại sau khi xoá');
+  perform pg_temp.ok(exists (select 1 from public.audit_log where action = 'ke_toan_tien_ve_cham_xoa'), 'xoá tiền về chậm: có LOG');
 
-  -- ===== a7.19: nhân viên cơ sở khác không thấy doanh thu; khoản trừ chỉ của mình
-  update public.shift_reports set total_revenue = 5000000, pos_cash = 3000000 where id = pr;
-  perform pg_temp.dn('nv6'); o := public.app__ca_get_loc(jsonb_build_object('total_revenue', 5000000, 'pos_cash', 3000000, 'staff', '[]'::jsonb, 'shortfalls', '[]'::jsonb, 'open_debts', '[]'::jsonb, 'recon_debts', '[]'::jsonb, 'debts', '[]'::jsonb, 'moves', '[]'::jsonb, 'results', '{}'::jsonb, 'prev', jsonb_build_object('rev_end', 9)),
-    (select a from public.accounts a where a.login_name = 'nv6'), (select r from public.shift_reports r where r.id = pr));
-  perform pg_temp.la(coalesce(o ->> 'total_revenue', 'ẩn') || ' ' || coalesce(o -> 'prev' ->> 'rev_end', 'ẩn'), 'ẩn ẩn', 'a7.19 NV cơ sở khác: doanh thu che');
-  update public.employee_branches set branch_id = br where employee_id = nv.employee_id and branch_id = 1;
-  o := public.app__ca_get_loc(jsonb_build_object('total_revenue', 5000000, 'staff', '[]'::jsonb), (select a from public.accounts a where a.login_name = 'nv6'), (select r from public.shift_reports r where r.id = pr));
-  perform pg_temp.la(o ->> 'total_revenue', '5000000', 'a7.19 NV cùng cơ sở: vẫn thấy doanh thu');
-  o := public.app__ca_get_rieng(jsonb_build_object('staff', '[]'::jsonb, 'moves', '[]'::jsonb, 'shortfalls', jsonb_build_array(jsonb_build_object('employee_id', e1, 'amount', 1), jsonb_build_object('employee_id', nv.employee_id, 'amount', 2))),
-    (select a from public.accounts a where a.login_name = 'nv6'), (select r from public.shift_reports r where r.id = pr));
-  perform pg_temp.la((select string_agg(x ->> 'amount', ',') from jsonb_array_elements(o -> 'shortfalls') x), '2', 'a7.19 NV chỉ thấy khoản trừ của mình');
+  -- ===== a3b.11
+  perform pg_temp.ok(position('Ca mở lại đối soát' in pg_get_functiondef('public.app__ca_auto_green'::regproc)) > 0, 'ca bị web mở lại (khách trả nợ đổi): có báo quản lý');
 
-  -- ===== a7b.7: việc tự giao
-  perform pg_temp.dn('ql1'); t := public.app_gv_create(jsonb_build_object('content', 'Tự làm thử', 'assignee_id', ql.id, 'reviewer_id', chu.id, 'due', to_char(public.vn_now() + interval '2 days', 'YYYY-MM-DD HH24:MI')));
-  perform public.app_gv_ext(t, 2, 'xin thêm');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_ext_decide(%s, true)', t)), 'Việc bạn tự làm%', 'a7b.7 tự duyệt gia hạn việc của mình: chặn');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_gv_ext_decide(%s, true)', t)), 'OK', 'a7b.7 Chủ duyệt gia hạn được');
-  insert into public.tasks(kind, content, branch_id, assignee_id, reviewer_id, giver_id, created_by, status, due_date, due_time) values ('viec', 'Việc cũ không người kiểm', br, nv.id, null, ql.id, ql.id, 'da_giao', to_char(public.vn_now()::date + 3, 'YYYY-MM-DD'), '12:00') returning id into t;
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_reassign(%s, %s, null, null)', t, ql.id)), 'Người kiểm tra phải khác người làm.', 'a7b.7 đổi sang tự làm khi chính mình là người kiểm: chặn');
-  update public.accounts set locked = 1 where id = kt.id;
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_reassign(%s, %s, null, null)', t, kt.id)), '%ngừng làm hoặc tài khoản đang khoá%', 'a7b.7 giao cho tài khoản khoá: chặn');
-  update public.accounts set locked = 0 where id = kt.id;
+  -- ===== a3.14 quản lý cơ sở chỉ xem Fabi / tài khoản của cơ sở mình (có sẵn trên máy chủ, kiểm lại)
+  insert into public.fabi_shifts(ma_ca, store_name, branch_id, work_date, shift, net) values ('thu-262-1', 'CS thử 1', 1, '2026-11-18', 'Sáng', 100), ('thu-262-2', 'CS thử 2', 2, '2026-11-18', 'Sáng', 200);
+  perform pg_temp.dn('ql2'); j := public.app_fabi_list('2026-11-18', '2026-11-18');
+  perform pg_temp.ok(not exists (select 1 from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' = 'thu-262-1') and exists (select 1 from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' = 'thu-262-2'),
+    'ql cơ sở 2: chỉ thấy file Fabi cơ sở 2');
+  perform pg_temp.ok(not exists (select 1 from jsonb_array_elements(public.app_kt_accounts()) k where (k ->> 'branch_id')::bigint = 1), 'ql cơ sở 2: không thấy tài khoản ngân hàng cơ sở 1');
+  perform pg_temp.ok(pg_temp.loi('ql2', format('select public.app_kt_bank_get(%s)', R)) <> 'OK', 'ql cơ sở 2 xem số ngân hàng ca cơ sở 1: chặn');
+  perform pg_temp.dn('qlt'); j := public.app_fabi_list('2026-11-18', '2026-11-18');
+  perform pg_temp.ok((select count(*) from jsonb_array_elements(j -> 'files') f where f ->> 'ma_ca' like 'thu-262-%') = 2, 'Quản lý tổng: thấy cả hai cơ sở');
 
-  -- ===== a7b.8: không tự đánh dấu cho chính mình
-  perform pg_temp.la(pg_temp.loi('kt', format('select public.app_tl_set_commit(%s, ''da_ky_nop'', null)', kt.employee_id)), 'Không tự cập nhật cam kết%', 'a7b.8 Kế toán tự đánh dấu đã ký: chặn');
-  perform pg_temp.la(pg_temp.loi('kt', format('select public.app_tl_set_commit(%s, ''da_ky_nop'', null)', nv.employee_id)), 'OK', 'a7b.8 Kế toán đánh dấu cho người khác: được');
-  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_tl_mark_read(%s, true)', qlt.employee_id)), 'Không tự đánh dấu đã đọc%', 'a7b.8 QLT tự đánh dấu đã đọc: chặn');
+  -- ===== a4.25 · a4.28 · a4b.3 · a4.29 · a4.30
+  perform pg_temp.ok((select data_type from information_schema.columns where table_name = 'delivery_lines' and column_name = 'price') = 'numeric', 'cột đơn giá: lưu số lẻ được');
+  perform pg_temp.dn('kt');
+  inv := public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'THU262A', 'ship_at', '2026-11-19 07:00', 'total', '35500',
+           'lines', jsonb_build_array(jsonb_build_object('code', 'G1', 'name', 'Bột thử', 'unit', 'g', 'qty', '1000', 'price', '35.5', 'amount', '35500'))));
+  select price into v from public.delivery_lines where invoice_id = inv;
+  perform pg_temp.ok(v = 35.5, 'đơn giá 35,5 đ/g lưu đúng: ' || v);
+  perform pg_temp.gio('2026-12-01 09:00:00');
+  insert into public.delivery_invoices(id, branch_id, work_date, created_by, kind, state, received_by, received_at, received_date)
+  values (996201, 1, '2026-12-01', 1, 'khong_hd', 'cho_hoa_don', 5, '2026-12-01 09:00:00', '2026-12-01');
+  insert into public.delivery_lines(invoice_id, sort, name, unit, qty_received) values (996201, 1, 'Sữa thử', 'hộp', 5);
+  s := pg_temp.loi('kt', 'select public.app_nh_create(''{"branch_id":1,"doc_no":"THU262B","ship_at":"2026-11-30 18:00","total":"100000","merge_id":996201,"lines":[{"name":"Sữa thử","unit":"hộp","qty":"5","price":"20000","amount":"100000"}]}''::jsonb)');
+  perform pg_temp.la(s, 'OK', 'ghép phiếu kho xuất 30/11 vào lần nhận 01/12');
+  perform pg_temp.ok((select work_date || '|' || received_date from public.delivery_invoices where id = 996201) = '2026-11-30|2026-12-01', 'tính theo ngày xuất kho (30/11), ngày nhận giữ 01/12: ' || (select work_date || '|' || received_date from public.delivery_invoices where id = 996201));
+  perform pg_temp.ok(public.app__nh_month_total(1, '2026-12') = 0, 'tiền hàng không rơi vào tháng 12');
+  perform pg_temp.la(pg_temp.loi('kt', 'select public.app_gh_unmatch(996201, ''ghép nhầm'')'), 'OK', 'bỏ ghép');
+  perform pg_temp.ok((select work_date from public.delivery_invoices where id = 996201) = '2026-12-01', 'bỏ ghép: về lại ngày nhận 01/12');
+  perform pg_temp.ok(position('i.work_date /*262 a4b.3*/' in pg_get_functiondef('public.app__nh_split'::regproc)) > 0, 'phiếu con hàng thừa lấy ngày phiếu gốc');
+  insert into public.delivery_receipt_photos(invoice_id, path, created_by, created_at) values (996201, 'gh996201/a.jpg', 5, '2026-12-01 09:00:00');
+  select id into lid from public.delivery_lines where invoice_id = 996201 limit 1;
+  perform pg_temp.la(pg_temp.loi('ql2', format('select public.app_nh_check(%s, 5, null)', lid)), '%cơ sở khác%', 'ql cơ sở 2 đối soát món phiếu cơ sở 1: chặn');
+  perform pg_temp.la(pg_temp.loi('ql2', 'select public.app_gh_recon_done(996201)'), '%cơ sở khác%', 'ql cơ sở 2 xác nhận đối soát phiếu cơ sở 1: chặn');
+  perform pg_temp.la(pg_temp.loi('ql2', 'select public.app_gh_receipt_delete(996201, ''x'')'), '%cơ sở khác%', 'ql cơ sở 2 xoá phiếu nhận cơ sở 1: chặn');
+  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_nh_check(%s, 5, null)', lid)), 'OK', 'ql cơ sở 1 đối soát món phiếu cơ sở mình: được');
+  perform pg_temp.la(pg_temp.loi('qlt', format('select public.app_nh_check(%s, 5, null)', lid)), 'OK', 'Quản lý tổng: được mọi cơ sở');
+  perform pg_temp.dn('chu'); j := public.app_nh_delete(inv);
+  perform pg_temp.ok(j = '[]'::jsonb, 'xoá phiếu kho: web không xoá tệp ngay');
+  perform pg_temp.ok(exists (select 1 from public.audit_log where action = 'nhap_hang_xoa_hoa_don' and detail like '%THU262A%tổng 35.500%Bột thử 1000 g = 35500%'), 'LOG đủ món + tổng: '
+    || coalesce((select detail from public.audit_log where action = 'nhap_hang_xoa_hoa_don' order by id desc limit 1), 'không có'));
+  perform pg_temp.la(pg_temp.loi('ql1', 'select public.app_gh_receipt_delete(996201, ''nhân viên bấm nhầm'')'), 'OK', 'ql cơ sở 1 xoá phiếu nhận nhầm');
+  perform pg_temp.ok((select xoa_sau from public.gh_anh_cho_xoa where path = 'gh996201/a.jpg') = '2026-12-31', 'ảnh của phiếu đã xoá giữ tới 31/12 (30 ngày)');
+  perform pg_temp.dn('chu'); perform pg_temp.ok(public.app_gh_anh_het_han() = '[]'::jsonb, 'chưa đủ 30 ngày: chưa trả tệp để xoá');
+  perform pg_temp.gio('2026-12-31 09:00:00'); perform pg_temp.dn('chu');
+  j := public.app_gh_anh_het_han();
+  perform pg_temp.ok(j ? 'gh996201/a.jpg' and not exists (select 1 from public.gh_anh_cho_xoa where path = 'gh996201/a.jpg'), 'đủ 30 ngày: trả tệp để web xoá khỏi kho');
+  perform pg_temp.gio('2026-11-20 10:00:00');
 
-  -- ===== a8.20: quản lý cơ sở chỉ đánh giá nhân viên cơ sở mình
-  insert into public.pc_assign(job, branch_id, accounts) values (1, br, array[ql.id]) on conflict (job, branch_id) do update set accounts = excluded.accounts;
-  s := (select code from public.eval_criteria where set_code = 'pc' order by sort_order limit 1);
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', qlt.employee_id, d, s)), 'Quản lý cơ sở chỉ đánh giá nhân viên —%', 'a8.20 QL đánh giá QLT: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e3, d, s)), 'Quản lý cơ sở chỉ đánh giá nhân viên của cơ sở mình.', 'a8.20 QL đánh giá NV cơ sở khác: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e1, d, s)), 'OK', 'a8.20 QL đánh giá NV cơ sở mình: được');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_add(%s, %L, %L, 1, ''thử'', null, null, null, ''pc'', 0)', e3, d, s)), 'OK', 'a8.20 Chủ đánh giá NV mọi cơ sở: được');
+  -- ===== a6b.9 (chi tiết ở sua_so_fabi_153_cuc_bo.sql) · a6b.10
+  perform pg_temp.ok(position('''duyet'', a.id, a.id' in pg_get_functiondef('public.app_stc_fix_request'::regproc)) > 0 and position('Chủ kiểm tra' in pg_get_functiondef('public.app_stc_fix_request'::regproc)) > 0,
+    'sửa số Fabi: ai sửa cũng có hiệu lực ngay, quản lý sửa thì báo Chủ kiểm tra');
+  perform pg_temp.ok(position('app__gap_con(mm.short_report' in pg_get_functiondef('public.app_gap_match_approve'::regproc)) > 0, 'duyệt ghép: kiểm lại số còn lệch của hai ca lúc bấm (có sẵn từ tệp 238)');
 
-  -- ===== a8.21: khôi phục đánh giá đã xoá; tháng khoá không gửi giải trình
-  select id into m from public.eval_marks where employee_id = e1 order by id desc limit 1;
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_delete(%s, null)', m)), 'OK', 'a8.21 xoá');
-  perform pg_temp.dn('chu'); perform pg_temp.la((select string_agg(x ->> 'id', ',') from jsonb_array_elements(public.app_dg_history(e1) -> 'deleted') x), m::text, 'a8.21 lịch sử có mục đã xoá');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_restore(%s)', m)), 'OK', 'a8.21 khôi phục');
-  perform pg_temp.la((select status from public.eval_marks where id = m), 'tru', 'a8.21 khôi phục về trạng thái cũ');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_restore(%s)', m)), 'Không tìm thấy lần đánh giá đã xoá%', 'a8.21 khôi phục hai lần: báo');
-  insert into public.eval_marks(employee_id, work_date, criterion, points, note, created_by) values (nv.employee_id, '2026-01-10', s, 1, 'tháng cũ', chu.id) returning id into m;
-  perform pg_temp.la(pg_temp.loi('nv6', format('select public.app_dg_reply(%s, ''giải trình'')', m)), '%đã khoá đánh giá nên không gửi giải trình%', 'a8.21 tháng khoá: chặn gửi giải trình');
+  -- ===== a9b.7 kiểm số nhập
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_recon_save(%s, ''{"staff":[{"employee_id":5,"time_in":"25:99","time_out":"12:00"}]}'', ''x'')', R)), '%Giờ đến%không hợp lệ%', 'giờ đến 25:99: chặn');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_recon_save(%s, ''{"staff":[{"employee_id":5,"time_in":"abc"}]}'', ''x'')', R)), '%Giờ đến%không hợp lệ%', 'giờ đến "abc": chặn');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_recon_save(%s, ''{"moves":[{"kind":"tien_mat","amount":"12.5","note":"lẻ"}]}'', ''x'')', R)), '%số nguyên đồng%', 'thu chi số lẻ: báo tiếng Việt');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_recon_save(%s, ''{"moves":[{"kind":"la","amount":5000,"note":"lạ"}]}'', ''x'')', R)), '%tiền mặt hay chuyển khoản%', 'thu chi loại lạ: chặn');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_recon_save(%s, ''{"cash_counted":9000000000000000000}'', ''x'')', R)), '%quá lớn%', 'số cực lớn: chặn');
+  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_ca_recon_save(%s, ''{"staff":[{"employee_id":5,"time_in":"07:30","time_out":"24:00"}]}'', ''x'')', R)), 'OK', 'giờ hợp lệ (07:30 – 24:00): vẫn lưu');
+  perform pg_temp.ok(position('app__ca_so_kiem(p)' in pg_get_functiondef('public.app_ca_save'::regproc)) > 0, 'phiếu nháp (app_ca_save) cũng kiểm số');
+  begin perform public.app__ca_so_kiem('{"pos_debt":-5000}'); s := 'OK'; exception when others then s := sqlerrm; end;
+  perform pg_temp.la(s, '%không được âm%', 'phiếu nháp nợ âm: chặn');
+  begin perform public.app__ca_so_kiem('{"opening_cash":-5000,"pos_diff":-200}'); s := 'OK'; exception when others then s := sqlerrm; end;
+  perform pg_temp.la(s, 'OK', 'tiền đầu ca / chênh lệch âm: vẫn nhận như cũ');
 
-  -- ===== a8.23: việc giao báo xong bằng hàm cũ (không ảnh): chặn
-  insert into public.tasks(kind, content, branch_id, assignee_id, reviewer_id, giver_id, created_by, status, due_date) values ('viec', 'Việc giao', br, nv.id, ql.id, ql.id, ql.id, 'dang_xu_ly', d) returning id into t;
-  perform pg_temp.la(pg_temp.loi('nv6', format('select public.app_viec_submit(%s, ''xong'')', t)), 'Việc này báo xong ở Việc của tôi, bắt buộc kèm ảnh%', 'a8.23 hàm cũ không ảnh: chặn');
-
-  -- ===== a8.25: giới hạn nhập
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_create(%L::jsonb)', jsonb_build_object('content', E'   \n ', 'assignee_id', nv.id, 'reviewer_id', chu.id, 'due', to_char(public.vn_now() + interval '1 day', 'YYYY-MM-DD HH24:MI')))), 'Ghi nội dung việc.', 'a8.25 nội dung chỉ xuống dòng: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_create(%L::jsonb)', jsonb_build_object('content', repeat('a', 2001), 'assignee_id', nv.id, 'reviewer_id', chu.id, 'due', to_char(public.vn_now() + interval '1 day', 'YYYY-MM-DD HH24:MI')))), 'Nội dung việc dài quá%', 'a8.25 nội dung 2.001 chữ: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_create(%L::jsonb)', jsonb_build_object('content', 'x', 'assignee_id', nv.id, 'reviewer_id', chu.id, 'due', '2020-01-01 12:00'))), 'Hạn làm đã qua%', 'a8.25 hạn năm 2020: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_create(%L::jsonb)', jsonb_build_object('content', 'x', 'assignee_id', nv.id, 'reviewer_id', chu.id, 'due', '2027-02-31 12:00'))), 'Hạn làm không có thật%', 'a8.25 hạn 31/02: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_create(%L::jsonb)', jsonb_build_object('content', 'x', 'assignee_id', nv.id, 'reviewer_id', chu.id, 'due', to_char(public.vn_now() + interval '400 days', 'YYYY-MM-DD HH24:MI')))), 'Hạn làm quá xa%', 'a8.25 hạn quá 1 năm: chặn');
-  perform pg_temp.la(pg_temp.loi('ql1', format('select public.app_gv_create(%L::jsonb)', jsonb_build_object('content', 'Việc 😀 đúng', 'assignee_id', nv.id, 'reviewer_id', chu.id, 'due', to_char(public.vn_now() + interval '1 day', 'YYYY-MM-DD HH24:MI')))), 'OK', 'a8.25 việc đúng: nhận');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_add(%s, %L, %L, 1, %L, null, null, null, ''pc'', 0)', e1, d, (select code from public.eval_criteria where set_code = 'pc' order by sort_order offset 1 limit 1), repeat('a', 2001))), 'Ghi chú dài quá%', 'a8.25 ghi chú đánh giá 2.001 chữ: chặn');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_dg_add(%s, %L, %L, 1, %L, null, null, null, ''pc'', 0)', e1, d, (select code from public.eval_criteria where set_code = 'pc' order by sort_order offset 1 limit 1), E'\n\n')), 'Ghi rõ nhân viên phạm lỗi gì.', 'a8.25 ghi chú chỉ xuống dòng: chặn');
-  perform pg_temp.la(pg_temp.loi('chu', 'select public.app_pc_custom_save(null, ''{"name":"V","rows":[{"branch_id":1,"enabled":true,"accounts":[3],"cycle":"ngay","grace_h":0,"fine":50000.5}]}'')'), 'Tiền phạt ở % phải là số nguyên%', 'a8.25 mức phạt lẻ: báo tiếng Việt');
-  perform pg_temp.la(pg_temp.loi('chu', 'select public.app_pc_custom_save(null, ''{"name":"V","rows":[{"branch_id":1,"enabled":true,"accounts":[3],"cycle":"ngay","grace_h":0,"fine":999999999999}]}'')'), 'Tiền phạt ở % phải là số nguyên%', 'a8.25 mức phạt khổng lồ: chặn');
-  perform pg_temp.la(pg_temp.loi('chu', 'select public.app_pc_custom_save(null, ''{"name":"V","rows":[{"branch_id":1,"enabled":true,"accounts":[3],"cycle":"ngay","grace_h":0,"fine":50000}]}'')'), 'OK', 'a8.25 việc tự thêm đúng: lưu được');
-  insert into public.pc_penalties(key, src, ref_id, job, branch_id, account_id, title, due_at) values ('t262:x', 'tk', 0, 24, br, nv.id, 'Phạt thử', d || ' 09:00:00') returning id into m;
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_pc_penalty_set(%s, ''phat'', 999999999999999, null)', m)), 'Tiền phạt tối đa%', 'a8.25 số phạt khổng lồ: chặn');
-  perform pg_temp.la(pg_temp.loi('chu', format('select public.app_pc_penalty_set(%s, ''phat'', 50000, null)', m)), 'OK', 'a8.25 số phạt đúng: được');
-
-  -- quyền gọi hàm phụ
-  perform pg_temp.la(case when has_function_privilege('authenticated', 'public.app__cv_chot_chan(bigint)', 'execute') or has_function_privilege('authenticated', 'public.app__gv_due_moi(text)', 'execute')
-    or has_function_privilege('authenticated', 'public.app__pc_pen_viec(public.pc_penalties)', 'execute') then 'lộ' else 'kín' end, 'kín', 'hàm phụ không cho web gọi');
-
-  raise exception 'REPORT>> % — %/% ĐẠT%', case when (select bool_and(ok) from kq) then 'ĐẠT' else 'HỎNG' end, (select count(*) filter (where ok) from kq), (select count(*) from kq),
-  coalesce(E'\nHỎNG: ' || (select string_agg(kq.m, E'\n') from kq where not kq.ok), '') || E'\n' || (select string_agg(case when ok then 'ĐẠT ' else 'LỖI ' end || kq.m, E'\n' order by kq.i) from kq);
+  raise exception 'REPORT>> %/% ĐẠT%', (select count(*) from kq where ok), (select count(*) from kq),
+    (select string_agg(E'\n' || case when ok then 'ĐẠT ' else 'HỎNG ' end || k.i || '. ' || k.m, '' order by k.i) from kq k);
 end $thu$;

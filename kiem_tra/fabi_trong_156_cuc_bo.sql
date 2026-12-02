@@ -36,11 +36,11 @@ begin
   s := public.app__stc_ds_state(F);
   rep := rep || E'\n' || case when not (s ->> 'dt')::boolean then 'ĐẠT' else 'HỎNG' end || format(' (2) ô doanh thu khi máy không có số: %s', s ->> 'dt');
 
-  -- (3) quản lý gửi số theo phiếu máy in → có hiệu lực ngay (tệp 261) → ô khớp, doanh thu = TM + CK + nợ
+  -- (3) quản lý gửi số theo phiếu máy in → có hiệu lực ngay (tệp 262) → ô khớp, doanh thu = TM + CK + nợ
   perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
   q1 := public.app_stc_fix_request(F, 'dt', jsonb_build_object('tm', 992000, 'ck', 1031000), 'Máy Fabi không có số, ghi theo phiếu máy in');
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
-  -- tệp 261 (a6b.9, anh Tiến 02/12): quản lý sửa thẳng, có hiệu lực ngay — không còn bước Chủ duyệt
+  -- tệp 262 (a6b.9, anh Tiến 02/12): quản lý sửa thẳng, có hiệu lực ngay — không còn bước Chủ duyệt
   s := public.app__stc_ds_state(F); e := public.app__ca_eff(F);
   rep := rep || E'\n' || case when (s ->> 'dt')::boolean and (e ->> 'total_revenue')::bigint = 2107000 and (e ->> 'pos_cash')::bigint = 992000 and (e ->> 'pos_transfer')::bigint = 1031000
         then 'ĐẠT' else 'HỎNG' end || format(' (3) quản lý sửa số theo phiếu máy in (hiệu lực ngay): ô doanh thu %s · doanh thu %s', s ->> 'dt', e ->> 'total_revenue');

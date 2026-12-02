@@ -10,7 +10,7 @@ import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember,
 
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
 export const BUCKET = 'hoa-don';
-// tệp 261 (a4.30, anh Tiến 02/12): tệp ảnh của phiếu đã xoá giữ 30 ngày; quá hạn thì máy chủ trả về để xoá khỏi kho tệp
+// tệp 262 (a4.30, anh Tiến 02/12): tệp ảnh của phiếu đã xoá giữ 30 ngày; quá hạn thì máy chủ trả về để xoá khỏi kho tệp
 export const hetHan = () => rpc('app_gh_anh_het_han').then((x) => { if (x?.length) sb.storage.from(BUCKET).remove(x).catch(() => {}); }).catch(() => {});
 export const HD_STATUS = { chua_nhan: ['Chưa nhận', 'off'], du: ['Đã nhận đủ', 'ok'], thieu: ['Báo thiếu', 'warn'] };
 export const HD_ACCEPT = 'image/*,.pdf,.xls,.xlsx,.csv';

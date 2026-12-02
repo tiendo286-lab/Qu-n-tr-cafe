@@ -502,7 +502,7 @@ export function makeStc(T, me) {
       if (cur?.status === 'duyet' && !chu && cur.chu !== false) throw new Error('Chủ đã sửa / duyệt số cho ô này — chỉ Chủ đổi được.');
       const nw = p_field === 'dt' ? { tm: Number(p.tm), ck: Number(p.ck) } : { val: Number(p.val) };
       if (Object.values(nw).some((v) => !(v >= 0))) throw new Error('Nhập số đúng (số không âm).');
-      // tệp 261 (a6b.9): ai sửa cũng có hiệu lực ngay; quản lý sửa thì máy chủ báo Chủ kiểm tra
+      // tệp 262 (a6b.9): ai sửa cũng có hiệu lực ngay; quản lý sửa thì máy chủ báo Chủ kiểm tra
       const q = { id: ++N, status: 'duyet', chu, new: nw, reason: r, by: by(), at: 'vừa xong' }; c.fixes[p_field] = q;
       fixApply(c, p_field, q);
       return q.id;

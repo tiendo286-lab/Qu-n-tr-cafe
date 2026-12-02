@@ -1,5 +1,5 @@
 -- Bài thử CỤC BỘ cho supabase/153_sua_so_fabi.sql (bước 173 đợt C — máy Fabi ghi sai: quản lý gửi số đúng, Chủ duyệt / từ chối).
--- Từ tệp 261 (anh Tiến 02/12, a6b.9): quản lý sửa THẲNG, hiệu lực ngay, báo Chủ kiểm tra — các ý (1)–(8), (10) đã đổi theo luật mới. Ý (10) hỏng sẵn từ trước tệp 261 (base19).
+-- Từ tệp 262 (anh Tiến 02/12, a6b.9): quản lý sửa THẲNG, hiệu lực ngay, báo Chủ kiểm tra — các ý (1)–(8), (10) đã đổi theo luật mới. Ý (10) hỏng sẵn từ trước tệp 262 (base19).
 -- Chạy trên Postgres cục bộ đã có tệp 150–152. REPORT>> tự hoàn tác.
 --   PG_DIR=<thư mục> sh kiem_tra/may_chu_cuc_bo/dat.sh <pgv>/bin/python kiem_tra/sua_so_fabi_153_cuc_bo.sql
 do $$
@@ -29,7 +29,7 @@ begin
   s := public.app__stc_ds_state(F);
   rep := rep || format(E'\n    ca F trước khi sửa: ô doanh thu %s', s ->> 'dt');
 
-  -- tệp 261 (a6b.9, anh Tiến 02/12) ĐỔI LUẬT: quản lý sửa số Fabi là SỬA THẲNG, hiệu lực ngay, báo Chủ kiểm tra (bỏ bước chờ Chủ duyệt).
+  -- tệp 262 (a6b.9, anh Tiến 02/12) ĐỔI LUẬT: quản lý sửa số Fabi là SỬA THẲNG, hiệu lực ngay, báo Chủ kiểm tra (bỏ bước chờ Chủ duyệt).
   -- Các ý (1)–(8), (10) dưới đây kiểm luật mới; ý (6b) kiểm yêu cầu "chờ duyệt" cũ còn sót vẫn duyệt / từ chối được.
   -- (1) quản lý sửa ô Doanh thu (TM 320.000, CK 200.000) → có hiệu lực ngay: ô xanh, phiếu theo số mới, Chủ nhận thông báo kiểm tra
   perform set_config('request.jwt.claims', json_build_object('sub', ql.auth_user_id, 'role', 'authenticated')::text, true);
@@ -74,7 +74,7 @@ begin
   begin perform public.app_stc_fix_cancel(q1); t := 'BỎ ĐƯỢC'; exception when others then t := sqlerrm; end;
   rep := rep || E'\n' || case when t like '%Chỉ Chủ%' then 'ĐẠT' else 'HỎNG' end || ' (8) quản lý bỏ số Chủ đã sửa: ' || t;
 
-  -- (6b) yêu cầu "chờ Chủ duyệt" cũ (gửi trước tệp 261) vẫn duyệt / từ chối được như cũ
+  -- (6b) yêu cầu "chờ Chủ duyệt" cũ (gửi trước tệp 262) vẫn duyệt / từ chối được như cũ
   insert into public.stc_fix_requests(report_id, field, old_val, new_val, reason, status, created_by) values (G, 'dt', '{"tm":300000,"ck":200000}', '{"tm":300000,"ck":210000}', 'yêu cầu cũ', 'cho', ql.id) returning id into q2;
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
   perform public.app_stc_fix_decide(q2, false, 'Xem lại camera');

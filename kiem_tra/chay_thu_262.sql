@@ -1,390 +1,360 @@
--- CHẠY THỬ tệp 262 trên máy chủ thật: nạp nguyên tệp, so từng người × tháng trước / sau qua app_bang_cong (giờ công, x2, trừ, phạt, số ca nghỉ)
--- và tiền mặt (tiền đã trả: số web cũ hiện = số lớn hơn của ô cũ / ghép, số mới = cộng lại — luật a6.22; giờ trả tiền mặt — luật a6.24),
--- dấu vân các bảng; khối luôn kết thúc bằng lỗi REPORT>> nên TỰ HOÀN TÁC. Không in tên người (chỉ mã số dòng).
--- Sinh từ supabase/262_thap_quyet_luong.sql (hb/sinh262.py): sửa tệp đó thì sinh lại. Chạy ngoài giờ giao ca.
-set local lock_timeout = '3s'; set local statement_timeout = '120s';
+-- CHẠY THỬ tệp 262 trên máy chủ thật: đọc số trước, nạp nguyên tệp, đọc số sau; khối luôn kết thúc bằng lỗi REPORT>> nên TỰ HOÀN TÁC. Không in tên người.
+-- So: tiền mỗi ca (lệch TM / CK theo app__ca_money), tiền hàng mỗi cơ sở × tháng (app__nh_month_total), giờ công / x2 / trừ / phạt / ca nghỉ từng người × tháng (app_bang_cong),
+--   dấu vân các bảng tiền / hàng. Lúc nạp tệp KHÔNG được đổi số nào (luật mới chỉ áp cho thao tác MỚI). Kèm số dòng thật sẽ khác nếu làm lại theo luật mới.
+-- Sinh từ supabase/262_thap_quyet_tien.sql (kiem_tra: python gen) — sửa tệp đó thì sinh lại. Chạy ngoài giờ giao ca.
+set local lock_timeout = '3s'; set local statement_timeout = '90s';
 do $thu262$
-declare ds text[] := array['shift_covers', 'shift_cover_reviews', 'shift_reports', 'shift_report_staff', 'cv_tra_tien', 'cv_tra_tien_bo', 'order_entries', 'order_snapshots', 'pc_penalties', 'tasks', 'employee_commitments', 'doc_reads', 'fixed_schedule_entries', 'staffing_requirements', 'branch_shifts', 'notifications', 'employees'];
-  t text; n int; kq text; u text; nn int; ng text; n22 int; g22 text; n24 int; g24 text; t0 timestamptz := clock_timestamp(); t1 timestamptz; t2 timestamptz; t3 timestamptz; t4 timestamptz;
-  todo0 int; todo1 int; ph int; dg int;
+declare ds text[] := array['shift_reports', 'shift_report_recon', 'shift_debts', 'fin_move_cats', 'stc_ca_ticks', 'stc_fix_requests', 'stc_edits', 'delivery_invoices', 'delivery_lines', 'delivery_followups',
+                           'bank_late_receipts', 'fund_transfers', 'shift_shortfalls', 'shift_report_results', 'shift_report_checks', 'stc_ca_done', 'notifications'];
+  t text; u text; r record; kq text := ''; n1 int; n2 int; n3 int; n4 int; n5 int; n6 int; n7 int; n8 int; t0 timestamptz; t1 timestamptz;
 begin
   select a.auth_user_id::text into u from public.accounts a where a.system_role = 'chu' and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u, true);
-  create temp table _so262(lan int, b text, so text) on commit drop;
-  create temp table _ng262(lan int, thang text, emp text, gio numeric, x2 numeric, tru numeric, phat numeric, nghi numeric, tm_gio numeric, cash numeric, tm numeric, da_tra numeric) on commit drop;
-  create temp table _tm262(lan int, thang text, emp text, gio numeric) on commit drop;
+  create temp table _so262(lan int, k text, so text) on commit drop;
+  -- số dòng thật bị luật mới ảnh hưởng (chỉ đếm, không sửa)
+  -- a1.22: lần chia trừ lương cũ (cùng ca + mục + khoản) mà chia kiểu cũ (tròn nghìn) khác kiểu mới (tới từng đồng)
+  select count(*) into n1 from (select s.report_id, s.item, coalesce(s.move_mkey, ''), coalesce(s.debt_id, 0), count(*) n, sum(s.amount) t,
+           array_agg(s.amount order by s.amount desc) a from public.shift_shortfalls s where s.status <> 'huy' group by 1, 2, 3, 4 having count(*) > 1) g
+   where floor(g.t / g.n / 1000) * 1000 <> floor(g.t / g.n);
+  -- a4.28: lần nhận đã ghép phiếu kho mà tháng ngày nhận khác tháng ngày xuất kho (nếu ghép theo luật mới sẽ sang tháng xuất kho)
+  select count(*) into n2 from public.delivery_invoices i where i.matched_at is not null and i.doc_no is not null and left(i.work_date, 7) <> left(i.ship_at, 7);
+  select count(*) into n3 from public.delivery_invoices i where i.matched_at is not null and i.doc_no is not null and i.work_date <> left(i.ship_at, 10);
+  -- a4b.3: phiếu con hàng thừa khác ngày phiếu gốc
+  select count(*) into n4 from public.delivery_invoices c join public.delivery_invoices g on g.id = c.split_from where c.work_date <> g.work_date;
+  -- a6b.9: yêu cầu sửa số còn "chờ Chủ duyệt" (gửi trước tệp 262 — vẫn chờ Chủ như cũ)
+  select count(*) into n5 from public.stc_fix_requests where status = 'cho';
+  -- a2.18: phiếu đang mở lại cho nhân viên sửa mà còn dấu tích đối soát cũ
+  select count(distinct t.report_id) into n6 from public.stc_ca_ticks t join public.shift_reports x on x.id = t.report_id where x.status <> 'hoan_thanh';
+  -- a2b.12: tiền về chậm có dòng trùng (cùng tài khoản, số tiền, ngày gốc)
+  select count(*) into n7 from (select l.account_id, l.amount, o.work_date from public.bank_late_receipts l join public.shift_reports o on o.id = l.origin_report_id group by 1, 2, 3 having count(*) > 1) z;
+  -- a9b.7: giờ đến / về đang lưu sai dạng (lưu lại sẽ bị hỏi sửa)
+  select count(*) into n8 from public.shift_report_staff s where (coalesce(s.time_in, '') <> '' and s.time_in !~ '^(([01]?\d|2[0-3]):[0-5]\d|24:00)(:00)?$') or (coalesce(s.time_out, '') <> '' and s.time_out !~ '^(([01]?\d|2[0-3]):[0-5]\d|24:00)(:00)?$');
+  kq := format(E'\nẢnh hưởng (chỉ đếm, KHÔNG sửa dữ liệu cũ): a1.22 lần chia trừ lương cũ sẽ chia khác nếu làm lại: %s · a4.28 phiếu đã ghép khác tháng xuất kho: %s (khác ngày: %s) · a4b.3 phiếu con khác ngày phiếu gốc: %s · a6b.9 yêu cầu sửa số còn chờ Chủ: %s · a2.18 phiếu đang sửa còn dấu tích cũ: %s · a2b.12 nhóm tiền về chậm trùng: %s · a9b.7 dòng giờ sai dạng: %s',
+         n1, n2, n3, n4, n5, n6, n7, n8);
+  -- trước
   foreach t in array ds loop execute format($q$insert into _so262 select 1, %L, count(*) || ' · ' || coalesce(md5(string_agg(md5(to_jsonb(x)::text), '' order by md5(to_jsonb(x)::text))), '') from public.%I x$q$, t, t); end loop;
-  insert into _so262 select 1, 'eval_marks', count(*) || ' · ' || coalesce(md5(string_agg(md5((to_jsonb(x) - 'status_xoa')::text), '' order by md5((to_jsonb(x) - 'status_xoa')::text))), '') from public.eval_marks x;
-  for t in select distinct left(work_date, 7) from public.shift_reports loop
-    begin insert into _ng262 select 1, t, r ->> 'employee_id', (r ->> 'hours')::numeric, (r ->> 'x2_hours')::numeric, (r ->> 'deduct_hours')::numeric, (r ->> 'fine')::numeric, (r ->> 'absent')::numeric,
-        (r ->> 'tm_hours')::numeric, (r ->> 'cash_paid')::numeric, (r ->> 'tm_paid')::numeric, greatest(coalesce((r ->> 'cash_paid')::numeric, 0), coalesce((r ->> 'tm_paid')::numeric, 0))
-        from jsonb_array_elements(public.app_bang_cong(t) -> 'rows') r;
-    exception when others then insert into _so262 values (1, 'bảng công ' || t, 'lỗi ' || sqlerrm); end;
-    insert into _tm262 select 1, t, d.employee_id::text, sum(d.gio) from public.app__tm_dien(t || '-01', t || '-31') d group by d.employee_id;
+  insert into _so262 select 1, 'ca ' || x.id, coalesce(m ->> 'tm_left', '-') || '/' || coalesce(m ->> 'ck_left', '-') from public.shift_reports x, lateral (select public.app__ca_money(x.id) m) z where x.work_date >= '2026-11-01';
+  insert into _so262 select 1, 'hàng ' || b.id || ' ' || mo, public.app__nh_month_total(b.id, mo)::text from public.branches b, (values ('2026-11'), ('2026-12')) v(mo);
+  for t in select distinct left(work_date, 7) from public.shift_reports where work_date >= '2026-10-01' loop
+    begin insert into _so262 select 1, 'công ' || t || ' ' || (r2 ->> 'employee_id'), concat_ws('/', r2 ->> 'hours', r2 ->> 'x2_hours', r2 ->> 'deduct_hours', r2 ->> 'fine', r2 ->> 'absent') from jsonb_array_elements(public.app_bang_cong(t) -> 'rows') r2;
+    exception when others then insert into _so262 values (1, 'công ' || t, 'lỗi ' || sqlerrm); end;
   end loop;
-  todo0 := jsonb_array_length(public.app_cv_todo());
-  t1 := clock_timestamp();
+  t0 := clock_timestamp();
   execute $m262$
--- Tệp 262 (02/12/2026): lỗi mức Thấp theo quyết định anh Tiến — lịch, lương, việc, đánh giá (phần không đụng tiền đối soát).
--- Chạy lại nhiều lần không lỗi. Vá hàm theo kiểu thay đoạn: không thấy đoạn cần vá thì báo lỗi (hàm đã đổi, phải xem lại).
--- Mục: a5.31 a5b.4 a6.21 a6.22 a6.23 a6.24 a6.26 a6.28 a6b.5 a6b.8 a7.19 a7b.7 a7b.8 a8.20 a8.21 a8.23 a8.24 a8.25
+-- Tệp 262 — lỗi mức THẤP phần TIỀN / HÀNG HOÁ theo quyết định anh Tiến 02/12 (tai_lieu: quyết định lỗi Thấp).
+-- Có ĐỔI LUẬT (anh đã chốt): a6b.9 quản lý sửa thẳng số Fabi (bỏ chờ Chủ duyệt, báo Chủ kiểm tra) · a4.28 phiếu kho ghép lần nhận tính tiền theo NGÀY XUẤT KHO
+--   · a4b.3 phiếu con hàng thừa lấy ngày phiếu gốc · a4.25 đơn giá lưu số lẻ · a4.29 đối soát / mở lại / xoá phiếu nhận chỉ cơ sở mình.
+-- Chỉ áp dụng cho thao tác MỚI, không sửa số / phiếu đã có. Chạy lại nhiều lần không sao (vá theo đoạn: đã vá thì bỏ qua, không thấy đoạn thì báo lỗi).
 
 create or replace function pg_temp.va262(p_fn text, p_cu text, p_moi text) returns void language plpgsql as $va$
-declare o oid; d text; n int;
+declare o oid; d text;
 begin
-  o := p_fn::regprocedure; d := pg_get_functiondef(o);
+  select p.oid, pg_get_functiondef(p.oid) into strict o, d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = p_fn;
   if position(p_moi in d) > 0 then return; end if;   -- đã vá
-  n := (length(d) - length(replace(d, p_cu, ''))) / greatest(length(p_cu), 1);
-  if n <> 1 then raise exception 'Tệp 262: đoạn cần vá trong % xuất hiện % lần (cần đúng 1) — hàm đã đổi, cần xem lại: %', p_fn, n, left(p_cu, 90); end if;
+  if position(p_cu in d) = 0 then raise exception 'Tệp 262: không thấy đoạn cần vá trong % — hàm đã đổi, cần xem lại: %', p_fn, left(p_cu, 90); end if;
   execute replace(d, p_cu, p_moi);
 end $va$;
 
--- ===== a5.31 — Xoá dữ liệu tuần: lưu một bản order trước khi xoá (khôi phục bằng nút Khôi phục ở trang Order = app_order_restore)
-select pg_temp.va262('public.app_delete_week_orders(bigint)',
-  E'  perform public.app__week(p_week);\n  delete from public.order_entries where week_id = p_week;',
-  E'  perform public.app__week(p_week);\n  if exists (select 1 from public.order_entries where week_id = p_week) then perform public.app__order_snapshot(p_week, ''Xóa dữ liệu tuần''); end if;   -- tệp 262 (a5.31): lưu một bản để khôi phục\n  delete from public.order_entries where week_id = p_week;');
+-- ===== a2.17 — xoá khoản nợ sinh từ khoản chi của ca → trả khoản chi về như trước (được tính lại chi phí, chờ phân loại)
+select pg_temp.va262('app_cn_debt_delete',
+  E'  if public.app__cn_fix_chan(old) is not null then',
+  E'  if old.mv_report is not null and old.rest_of is null then perform public.app_tc_move_undebt(old.mv_report, old.mv_key); return; end if;   -- tệp 262 (a2.17)\n  if public.app__cn_fix_chan(old) is not null then');
+select pg_temp.va262('app_cn_debt_fix',
+  E'  t := public.app__cn_fix_chan(d); if t is not null then raise exception ''%'', t; end if;',
+  E'  if p_amount is null and d.mv_report is not null and d.closed_at is null and d.rest_of is null then   -- tệp 262 (a2.17): khoản chi về như trước\n    perform public.app_tc_move_undebt(d.mv_report, d.mv_key);\n    perform public.app_log(''khach_no_xoa'', ''debt='' || d.id || '' '' || d.amount || '' · khoản chi của ca trả về như trước · '' || rs); return;\n  end if;\n  t := public.app__cn_fix_chan(d); if t is not null then raise exception ''%'', t; end if;');
 
--- ===== a5b.4 — đổi định biên, giờ ca, ô lịch cố định: ghi LOG, mỗi lần lưu một dòng
--- Web ghi thẳng các bảng này (quyền sửa danh mục). Trigger theo câu lệnh: chỉ ghi khi chính web (vai authenticated) ghi;
--- hàm máy chủ (SECURITY DEFINER) tự ghi LOG của nó nên không ghi trùng. Hàm trigger chạy với quyền người gọi (không gọi hàm app__*).
-create or replace function public.app__cfg_log_trg() returns trigger language plpgsql set search_path = public as $$
-declare d text; act text;
+-- ===== a2.18 — mở lại phiếu ca cho nhân viên sửa → xoá dấu tích đối soát (số mới phải tích lại)
+select pg_temp.va262('app_ca_reopen',
+  E'  delete from public.shift_report_recon where report_id = p_id;',
+  E'  delete from public.shift_report_recon where report_id = p_id;\n  delete from public.stc_ca_ticks where report_id = p_id;   -- tệp 262 (a2.18)');
+
+-- ===== a9b.5 — ghi LOG khi bỏ tích mục đối soát / huỷ đề nghị Quán chịu (kèm số tiền)
+select pg_temp.va262('app_stc_tick',
+  E'    delete from public.stc_ca_ticks where report_id = p_report and item = p_item;',
+  E'    delete from public.stc_ca_ticks where report_id = p_report and item = p_item;\n    if found then perform public.app_log(''stc_bo_tich'', ''report='' || p_report || '' '' || p_item || '' · '' || public.app__ca_title(r)); end if;   -- tệp 262 (a9b.5)');
+select pg_temp.va262('app_stc_gap_undo',
+  E'  else delete from public.stc_gap_requests where id = p_id and status = ''cho_duyet''; end if;',
+  E'  else\n    perform public.app_log(''stc_huy_quan_chiu'', coalesce((select ''qc='' || g.id || '' · '' || public.app__ca_title(x) || '' · '' || case g.item when ''tien_mat'' then ''Tiền mặt'' else ''Chuyển khoản'' end || '' · '' || public.app__vnd(g.amount) || '' · '' || rs\n      from public.stc_gap_requests g join public.shift_reports x on x.id = g.report_id where g.id = p_id and g.status = ''cho_duyet''), ''qc='' || p_id));   -- tệp 262 (a9b.5)\n    delete from public.stc_gap_requests where id = p_id and status = ''cho_duyet''; end if;');
+
+-- ===== a2b.6 — Khôi phục Luân chuyển quỹ / Cho nợ ngoài ca / Huỷ thu nợ ngoài ca đã bị gạch (dựng lại y hệt từ bản đã xoá)
+create or replace function public.app_stc_restore(p_edit bigint, p_reason text) returns bigint
+language plpgsql security definer set search_path to 'public' as $$
+declare e public.stc_edits; o jsonb; rs text := public.app__stc_reason(p_reason); tag text; nid bigint; d public.shift_debts;
 begin
-  if current_user <> 'authenticated' then return null; end if;
-  if TG_TABLE_NAME = 'staffing_requirements' then
-    act := 'sua_dinh_bien';
-    if TG_OP = 'INSERT' then
-      select string_agg(coalesce(b.display_code, b.code, '?') || ' ' || (array['T2','T3','T4','T5','T6','T7','CN'])[n.weekday + 1] || ' ' || n.shift || ' ' || n.role || ': — → ' || n.required_count, '; ') into d
-        from nw n left join public.branches b on b.id = n.branch_id;
-    elsif TG_OP = 'UPDATE' then
-      select string_agg(coalesce(b.display_code, b.code, '?') || ' ' || (array['T2','T3','T4','T5','T6','T7','CN'])[n.weekday + 1] || ' ' || n.shift || ' ' || n.role || ': ' || coalesce(o.required_count::text, '—') || ' → ' || n.required_count, '; ') into d
-        from nw n left join od o on o.branch_id = n.branch_id and o.weekday = n.weekday and o.shift = n.shift and o.role = n.role left join public.branches b on b.id = n.branch_id
-       where o.required_count is distinct from n.required_count;
-    else
-      select string_agg(coalesce(b.display_code, b.code, '?') || ' ' || (array['T2','T3','T4','T5','T6','T7','CN'])[o.weekday + 1] || ' ' || o.shift || ' ' || o.role || ': ' || o.required_count || ' → xoá', '; ') into d
-        from od o left join public.branches b on b.id = o.branch_id;
-    end if;
-  elsif TG_TABLE_NAME = 'branch_shifts' then
-    act := 'sua_gio_ca';
-    if TG_OP = 'INSERT' then
-      select string_agg(coalesce(b.display_code, b.code, '?') || ' ca ' || coalesce(s.name, '?') || ': ' || case when n.enabled = 1 then 'bật ' else 'tắt ' end || coalesce(n.start_time, '') || '–' || coalesce(n.end_time, ''), '; ') into d
-        from nw n left join public.branches b on b.id = n.branch_id left join public.shifts s on s.id = n.shift_id;
-    elsif TG_OP = 'UPDATE' then
-      select string_agg(coalesce(b.display_code, b.code, '?') || ' ca ' || coalesce(s.name, '?') || ': '
-               || case when o.enabled = 1 then 'bật ' else 'tắt ' end || coalesce(o.start_time, '') || '–' || coalesce(o.end_time, '') || ' → '
-               || case when n.enabled = 1 then 'bật ' else 'tắt ' end || coalesce(n.start_time, '') || '–' || coalesce(n.end_time, ''), '; ') into d
-        from nw n left join od o on o.branch_id = n.branch_id and o.shift_id = n.shift_id left join public.branches b on b.id = n.branch_id left join public.shifts s on s.id = n.shift_id
-       where (o.enabled, o.start_time, o.end_time) is distinct from (n.enabled, n.start_time, n.end_time);
-    else
-      select string_agg(coalesce(b.display_code, b.code, '?') || ' ca ' || coalesce(s.name, '?') || ': xoá', '; ') into d
-        from od o left join public.branches b on b.id = o.branch_id left join public.shifts s on s.id = o.shift_id;
-    end if;
-  elsif TG_TABLE_NAME = 'fixed_schedule_entries' then
-    act := 'sua_lich_co_dinh';
-    if TG_OP = 'INSERT' then
-      select string_agg(coalesce(e.code, '?') || ' ' || (array['T2','T3','T4','T5','T6','T7','CN'])[n.weekday + 1] || ' ' || n.shift || ': trống → ' || coalesce(b.display_code, b.code, '?') || ' ' || coalesce(n.role, ''), '; ') into d
-        from nw n left join public.employees e on e.id = n.employee_id left join public.branches b on b.id = n.branch_id;
-    elsif TG_OP = 'UPDATE' then
-      select string_agg(coalesce(e.code, '?') || ' ' || (array['T2','T3','T4','T5','T6','T7','CN'])[n.weekday + 1] || ' ' || n.shift || ': ' || coalesce(bo.display_code, bo.code, '?') || ' ' || coalesce(o.role, '') || ' → ' || coalesce(b.display_code, b.code, '?') || ' ' || coalesce(n.role, ''), '; ') into d
-        from nw n left join od o on o.employee_id = n.employee_id and o.weekday = n.weekday and o.shift = n.shift left join public.employees e on e.id = n.employee_id
-        left join public.branches b on b.id = n.branch_id left join public.branches bo on bo.id = o.branch_id
-       where (o.branch_id, o.role) is distinct from (n.branch_id, n.role);
-    else
-      select string_agg(coalesce(e.code, '?') || ' ' || (array['T2','T3','T4','T5','T6','T7','CN'])[o.weekday + 1] || ' ' || o.shift || ': ' || coalesce(b.display_code, b.code, '?') || ' ' || coalesce(o.role, '') || ' → trống', '; ') into d
-        from od o left join public.employees e on e.id = o.employee_id left join public.branches b on b.id = o.branch_id;
-    end if;
+  select * into e from public.stc_edits where id = p_edit for update;
+  if e.id is null or e.action <> 'xoa' or e.old is null or e.kind not in ('transfer', 'debt', 'collect') then raise exception 'Không khôi phục được dòng này ở đây.'; end if;
+  tag := 'Khôi phục phiếu đã xoá (#' || e.id || ')';
+  if exists (select 1 from public.stc_edits x where x.action = 'them' and x.reason like tag || '%') then raise exception 'Dòng này đã được khôi phục rồi.'; end if;
+  o := e.old;
+  if e.kind = 'transfer' then
+    nid := public.app_stc_transfer_save(null, jsonb_build_object('branch_id', o ->> 'branch_id', 'date', o ->> 'tdate', 'direction', o ->> 'direction',
+             'amount', o ->> 'amount', 'note', coalesce(o ->> 'note', ''), 'xac_nhan', true), tag || ' · ' || rs);
+  elsif e.kind = 'debt' then
+    nid := public.app_stc_debt_save(null, jsonb_build_object('branch_id', o ->> 'branch_id', 'name', o ->> 'table_name', 'amount', o ->> 'amount', 'note', coalesce(o ->> 'note', ''),
+             'phone', coalesce(o ->> 'phone', ''), 'kind', o ->> 'kind', 'grp', o ->> 'grp', 'date', left(o ->> 'created_at', 10), 'xac_nhan', true), tag || ' · ' || rs);
+  else
+    if o ->> 'closed_report_id' is not null then raise exception 'Lần thu nợ này ghi trong ca — làm lại ở trang đối soát của ca.'; end if;
+    select * into d from public.shift_debts where id = (o ->> 'id')::bigint;
+    if d.id is null then raise exception 'Khoản nợ gốc không còn — không khôi phục được.'; end if;
+    if d.closed_at is not null then raise exception 'Khoản nợ này đã được thu lại rồi.'; end if;
+    if exists (select 1 from public.shift_debts x where x.rest_of = d.id) then raise exception 'Lần thu cũ có phần còn thiếu ghi nợ mới — làm lại bằng nút Thu nợ.'; end if;
+    perform public.app_stc_collect(d.id, jsonb_build_object('date', left(o ->> 'closed_at', 10), 'kind', o ->> 'collect_kind', 'amount', d.amount,
+             'note', coalesce(o ->> 'close_note', '')), tag || ' · ' || rs);
+    nid := d.id;
   end if;
-  if d is not null then perform public.app_log(act, left(d, 2000)); end if;
-  return null;
+  perform public.app_log('stc_khoi_phuc', e.kind || ' edit=' || e.id || ' → ' || nid || ' · ' || rs);
+  return nid;
 end $$;
-revoke all on function public.app__cfg_log_trg() from public, anon;
-do $t$
-declare tb text; ev text;
-begin
-  foreach tb in array array['staffing_requirements', 'branch_shifts', 'fixed_schedule_entries'] loop
-    foreach ev in array array['insert', 'update', 'delete'] loop
-      execute format('drop trigger if exists cfg_log_%s on public.%I', ev, tb);
-      execute format('create trigger cfg_log_%s after %s on public.%I referencing %s for each statement execute function public.app__cfg_log_trg()',
-        ev, ev, tb, case ev when 'insert' then 'new table as nw' when 'update' then 'old table as od new table as nw' else 'old table as od' end);
-    end loop;
-  end loop;
-end $t$;
--- Xoá một người khỏi lịch cố định: một lệnh, một dòng LOG (trước web xoá hai bảng riêng, không ghi LOG)
-create or replace function public.app_fixed_remove(p_emp bigint) returns int language plpgsql security definer set search_path = public as $$
-declare n int; e public.employees;
-begin
-  perform public.app__need('sua_danh_muc');
-  select * into e from public.employees where id = p_emp;
-  if e.id is null then raise exception 'Không tìm thấy nhân viên.'; end if;
-  delete from public.fixed_schedule_entries where employee_id = p_emp;
-  get diagnostics n = row_count;
-  delete from public.fixed_schedule_members where employee_id = p_emp;
-  perform public.app_log('xoa_lich_co_dinh', e.code || ' – ' || e.name || ' · bỏ ' || n || ' ô');
-  return n;
-end $$;
-revoke all on function public.app_fixed_remove(bigint) from public, anon;
-grant execute on function public.app_fixed_remove(bigint) to authenticated;
+revoke all on function public.app_stc_restore(bigint, text) from public, anon;
+grant execute on function public.app_stc_restore(bigint, text) to authenticated;
 
--- ===== a6b.5 — tháng đã CHỐT (Chốt tháng của cơ sở): khoá duyệt / đổi nghỉ, x2, trừ, phạt — Chủ mở lại tháng mới sửa
-create or replace function public.app__cv_chot_chan(p_report bigint) returns void language plpgsql stable security definer set search_path = public as $$
-declare r public.shift_reports;
+-- dòng đã gạch: cho web biết đã khôi phục chưa (ẩn nút, tránh thêm trùng)
+select pg_temp.va262('app_stc_month',
+  E'''title'', v.title, ''meta'', v.meta, ''cat'', v.cat, ''void'', true, ''src'', v.src,',
+  E'''title'', v.title, ''meta'', v.meta, ''cat'', v.cat, ''void'', true, ''src'', v.src,\n        ''restored'', exists (select 1 from public.stc_edits q2 where q2.action = ''them'' and q2.reason like ''Khôi phục phiếu đã xoá (#'' || split_part(v.id, '':'', 2) || '')%''),   -- tệp 262 (a2b.6)');
+
+-- ===== a2b.12 / a3.11 — tiền về chậm: trùng số tiền + ngày thì hỏi lại; thêm / xoá sau khi đã xác nhận tài khoản thì tự mở lại Chuyển khoản
+create or replace function public.app__kt_late_mo_lai(p_report bigint, p_by bigint, p_why text) returns void
+language plpgsql security definer set search_path to 'public' as $$
+declare r public.shift_reports; keep text;
 begin
   select * into r from public.shift_reports where id = p_report;
-  if r.id is not null and public.app__fin_locked(r.branch_id, r.work_date) then
-    raise exception 'Tháng % của % đã CHỐT nên không đổi nghỉ / làm thay / x2 / trừ / phạt được nữa. Chủ mở lại tháng (Chốt tháng › Mở lại, ghi lý do) rồi mới sửa.',
-      to_char((left(r.work_date, 7) || '-01')::date, 'MM/YYYY'), coalesce((select coalesce(b.display_code, b.code) from public.branches b where b.id = r.branch_id), 'cơ sở này');
+  if r.id is null or public.app__fin_locked(r.branch_id, r.work_date) then return; end if;
+  if not (exists (select 1 from public.stc_ca_done d where d.report_id = p_report)
+          or exists (select 1 from public.shift_report_checks c where c.report_id = p_report and c.item = 'chuyen_khoan')
+          or exists (select 1 from public.shift_report_results s where s.report_id = p_report and s.item = 'chuyen_khoan')) then return; end if;
+  keep := coalesce(current_setting('app.ca_auto', true), '');
+  perform public.app__stc_undone_sys(p_report);
+  perform public.app__ca_item_reopen(p_report, 'chuyen_khoan', p_by, p_why);
+  perform set_config('app.ca_auto', keep, true);
+  delete from public.stc_gap_requests where report_id = p_report and item = 'chuyen_khoan' and status = 'cho_duyet';
+  perform public.app__notify_doi_soat('Tiền về chậm đổi — mở lại Chuyển khoản', public.app__ca_title(r) || ': ' || p_why, '/ca/doi-soat?id=' || p_report);
+end $$;
+revoke all on function public.app__kt_late_mo_lai(bigint, bigint, text) from public, anon, authenticated;
+
+drop function if exists public.app_kt_late_add(bigint, bigint, text, text, bigint, text);
+create or replace function public.app_kt_late_add(p_arrived bigint, p_account bigint, p_origin_date text, p_origin_shift text, p_amount bigint, p_note text, p_ok boolean default false)
+ returns bigint language plpgsql security definer set search_path to 'public' as $function$
+declare a public.accounts; y public.shift_reports; x public.shift_reports; k public.bank_accounts; nid bigint; tr public.bank_late_receipts;
+begin
+  a := public.app__need('ke_toan');
+  select * into y from public.shift_reports where id = p_arrived;
+  select * into k from public.bank_accounts where id = p_account;
+  if y.id is null or k.id is null or k.branch_id <> y.branch_id then raise exception 'Tài khoản không thuộc chi nhánh của ca này.'; end if;
+  select * into x from public.shift_reports where branch_id = y.branch_id and work_date = p_origin_date and shift = p_origin_shift;
+  if x.id is null then raise exception 'Không có phiếu ca % ngày % ở chi nhánh này.', p_origin_shift, p_origin_date; end if;
+  if (x.work_date, array_position(public.app__shifts(), x.shift)) >= (y.work_date, array_position(public.app__shifts(), y.shift)) then
+    raise exception 'Ca gốc phải là ca trước ca tiền thực về.';
   end if;
-end $$;
-revoke all on function public.app__cv_chot_chan(bigint) from public, anon, authenticated;
-select pg_temp.va262('public.app_cv_approve(bigint,jsonb,text)', 'perform public.app__luong_chan(r.work_date);', 'perform public.app__luong_chan(r.work_date); perform public.app__cv_chot_chan(r.id);   -- tệp 262 (a6b.5)');
-select pg_temp.va262('public.app_cv_save(bigint,jsonb)', 'perform public.app__luong_chan(r.work_date);', 'perform public.app__luong_chan(r.work_date); perform public.app__cv_chot_chan(r.id);   -- tệp 262 (a6b.5)');
-select pg_temp.va262('public.app_cv_save_one(bigint,jsonb)', 'perform public.app__luong_chan(r.work_date);', 'perform public.app__luong_chan(r.work_date); perform public.app__cv_chot_chan(r.id);   -- tệp 262 (a6b.5)');
-select pg_temp.va262('public.app_cv_bo_dong_chuyen(bigint)', 'perform public.app__luong_chan(r.work_date);', 'perform public.app__luong_chan(r.work_date); perform public.app__cv_chot_chan(r.id);   -- tệp 262 (a6b.5)');
--- a6b.5 + a6.21: khiếu nại — tháng đã chốt thì khoá; không tự bật x2 cho chính mình
-select pg_temp.va262('public.app_cv_resolve(bigint,boolean,numeric,text,bigint)', 'perform public.app__luong_chan(r.work_date); perform public.app__cua_minh_need(c.absent_id);',
-  E'perform public.app__luong_chan(r.work_date); perform public.app__cua_minh_need(c.absent_id); perform public.app__cv_chot_chan(r.id);   -- tệp 262 (a6b.5)\n'
-  || E'  if coalesce(p_x2, false) and not coalesce(c.x2, false) and coalesce(a.system_role, '''') <> ''chu'' and a.employee_id is not null and c.helper_id = a.employee_id then\n'
-  || E'    raise exception ''Không tự bật x2 cho chính mình được — nhờ Chủ.''; end if;   -- tệp 262 (a6.21)');
-
--- ===== a6.21 — Quản lý tổng không tự duyệt x2 cho chính mình (dòng x2 mới / đổi giờ của chính mình: Chủ duyệt)
-select pg_temp.va262('public.app_cv_approve(bigint,jsonb,text)',
-  E'  if p_items is not null then perform public.app__cv_write(p_id, p_items); end if;\n  st := public.app__cv_state(p_id);',
-  E'  if p_items is not null then perform public.app__cv_write(p_id, p_items); end if;\n'
-  || E'  if coalesce(a.system_role, '''') <> ''chu'' and a.employee_id is not null and exists (select 1 from public.shift_covers sc where sc.report_id = p_id and sc.helper_id = a.employee_id and sc.x2\n'
-  || E'       and not exists (select 1 from jsonb_to_recordset(coalesce(cu, ''[]'')) o(helper_id bigint, x2 boolean, hours numeric) where o.helper_id = sc.helper_id and o.x2 and o.hours = sc.hours)) then\n'
-  || E'    raise exception ''Ca này có dòng x2 cho chính bạn — không tự duyệt x2 cho mình được. Bấm Lưu (không duyệt) rồi nhờ Chủ duyệt.''; end if;   -- tệp 262 (a6.21)\n'
-  || E'  st := public.app__cv_state(p_id);');
-
--- ===== a6.22 — Bảng công: một buổi vừa trả tiền mặt kiểu cũ vừa ghép phiếu chi → CỘNG LẠI (trường mới da_tra; chỉ Chủ / Quản lý tổng thấy)
-select pg_temp.va262('public.app_bang_cong(text)',
-  E'coalesce((select tt.tien from tt where tt.report_id = r.id and tt.employee_id = (s ->> ''employee_id'')::bigint), 0) + coalesce(nullif(s ->> ''cash_paid'', '''')::bigint, 0) tm_tien,',
-  E'coalesce((select tt.tien from tt where tt.report_id = r.id and tt.employee_id = (s ->> ''employee_id'')::bigint), 0) + coalesce(nullif(s ->> ''cash_paid'', '''')::bigint, 0) tm_tien,\n'
-  || E'                       coalesce((select tt.tien from tt where tt.report_id = r.id and tt.employee_id = (s ->> ''employee_id'')::bigint), 0) ghep,   -- tệp 262 (a6.22)');
-select pg_temp.va262('public.app_bang_cong(text)',
-  E'|| jsonb_build_object(''tm_ca'', count(*) filter (where w.worked and w.tm),',
-  E'|| jsonb_build_object(''da_tra'', case when public.app__cv_approve_can() then coalesce(sum(w.cash) filter (where w.worked), 0) + coalesce(sum(w.ghep) filter (where w.worked), 0)   -- tệp 262 (a6.22): ô cũ + phiếu ghép + khoản gán kiểu cũ (không tính trùng phiếu đã ghép)\n'
-  || E'             + coalesce((select sum(abs(m.amount)) from public.app__tc_moves_x(null, f, t) m join public.fin_move_cats fc on fc.report_id = m.report_id and fc.mkey = m.mkey\n'
-  || E'                          where fc.employee_id = e.id and m.pay = ''tien_mat'' and m.amount < 0 and not exists (select 1 from public.cv_tra_tien q where q.pay_report_id = m.report_id and q.mkey = m.mkey)), 0) end)\n'
-  || E'          || jsonb_build_object(''tm_ca'', count(*) filter (where w.worked and w.tm),');
-
--- ===== a6.28 — tháng sai định dạng (vd 2026-13): báo tiếng Việt
-select pg_temp.va262('public.app_bang_cong(text)', $c$if coalesce(p_month, '') !~ '^\d{4}-\d{2}$' then raise exception 'Tháng không hợp lệ.'; end if;$c$,
-  $c$if coalesce(p_month, '') !~ '^\d{4}-(0[1-9]|1[0-2])$' then raise exception 'Tháng không hợp lệ (dạng 2026-11).'; end if;   -- tệp 262 (a6.28)$c$);
-select pg_temp.va262('public.app_cong_mine(text)', E'  a := public.app__need(null);\n  if a.employee_id is null then',
-  E'  a := public.app__need(null);\n  if m !~ ''^\\d{4}-(0[1-9]|1[0-2])$'' then raise exception ''Tháng không hợp lệ (dạng 2026-11).''; end if;   -- tệp 262 (a6.28)\n  if a.employee_id is null then');
-
--- ===== a6.23 — ghép trả tiền mặt nhận theo MÃ phiếu chi: xoá một phiếu chi ở ca thì dòng ghép của phiếu đó thôi hiệu lực,
--- phiếu giống hệt nằm sau không bị nhận nhầm (mã phiếu dạng <nội dung>#<thứ tự> — dồn thứ tự theo đúng phiếu bị xoá).
-create or replace function public.app__tm_rekey_trg() returns trigger language plpgsql security definer set search_path = public as $$
-declare rid bigint; mk text; h text; k int; j int; mx int;
-begin
-  if NEW.kind is distinct from 'move' or NEW.action is distinct from 'xoa' or coalesce(NEW.ref, '') !~ '^m:\d+:[0-9a-f]{32}#\d+$' then return null; end if;
-  rid := split_part(NEW.ref, ':', 2)::bigint; mk := split_part(NEW.ref, ':', 3); h := split_part(mk, '#', 1); k := split_part(mk, '#', 2)::int;
-  update public.cv_tra_tien set mkey = mk || '~xoa' || NEW.id where pay_report_id = rid and mkey = mk;
-  update public.cv_tra_tien_bo set mkey = mk || '~xoa' || NEW.id where pay_report_id = rid and mkey = mk;
-  select max(split_part(x.mkey, '#', 2)::int) into mx from (select mkey from public.cv_tra_tien where pay_report_id = rid and mkey ~ ('^' || h || '#\d+$')
-                                                             union all select mkey from public.cv_tra_tien_bo where pay_report_id = rid and mkey ~ ('^' || h || '#\d+$')) x;
-  if mx is not null then
-    for j in k + 1 .. mx loop   -- dồn từng bậc từ nhỏ tới lớn (không đụng khoá trùng)
-      update public.cv_tra_tien set mkey = h || '#' || (j - 1) where pay_report_id = rid and mkey = h || '#' || j;
-      update public.cv_tra_tien_bo set mkey = h || '#' || (j - 1) where pay_report_id = rid and mkey = h || '#' || j;
-    end loop;
+  if coalesce(p_amount, 0) <= 0 then raise exception 'Nhập số tiền về chậm.'; end if;
+  if x.recon_status = 'hoan_thanh' or y.recon_status = 'hoan_thanh' then
+    raise exception 'Ca gốc hoặc ca tiền về đã HOÀN THÀNH ĐỐI SOÁT nên số liệu đã khóa. Cần quản lý mở lại đối soát.';
   end if;
-  return null;
-end $$;
-revoke all on function public.app__tm_rekey_trg() from public, anon, authenticated;
-drop trigger if exists tm_rekey on public.stc_edits;
-create trigger tm_rekey after insert on public.stc_edits for each row execute function public.app__tm_rekey_trg();
-
--- ===== a6.24 — người FULL TIME trả tiền mặt: giờ gợi ý dùng giờ tính thật như Bảng công (FULL TIME hai phiếu đã chia)
-select pg_temp.va262('public.app__tm_dien(text,text)', $c$select r.id, r.branch_id, r.work_date, r.shift, e.id, public.app__hours(s ->> 'time_in', s ->> 'time_out'), $c$,
-  $c$select r.id, r.branch_id, r.work_date, r.shift, e.id, coalesce((select g.gio_tinh from public.app__gio_ngay(r.work_date, r.work_date, e.id) g where g.report_id = r.id limit 1), public.app__hours(s ->> 'time_in', s ->> 'time_out')) /* tệp 262 (a6.24) */, $c$);
-
--- ===== a6.26 — Cần duyệt nghỉ / làm thay: bỏ giới hạn 60 ngày (cả số đếm ở Yêu cầu duyệt)
-select pg_temp.va262('public.app_cv_todo()', $c$ and r.work_date >= to_char(public.vn_now()::date - 60, 'YYYY-MM-DD')),$c$, $c$ /* tệp 262 (a6.26): không giới hạn 60 ngày */),$c$);
-select pg_temp.va262('public.app__duyet_counts(boolean)', $c$
-                and r.work_date >= to_char(public.vn_now()::date - 60, 'YYYY-MM-DD')$c$, $c$
-                /* tệp 262 (a6.26): không giới hạn 60 ngày */$c$);
-
--- ===== a6b.8 — chờ phạt: việc đã huỷ / xong muộn / bị xoá, người đã nghỉ → ghi rõ ở dòng
-create or replace function public.app__pc_pen_viec(p public.pc_penalties) returns text language plpgsql stable security definer set search_path = public as $$
-declare v text; t text; k public.tasks; x text; ng text;
-begin
-  if p.src = 'pc' then
-    if not exists (select 1 from public.pc_tasks where id = p.ref_id) then v := 'Việc đã bị xoá';
-    else select done_at into x from public.pc_steps where id = nullif(split_part(p.key, ':', 2), '')::bigint;
-      if x is null then select done_at into x from public.pc_tasks where id = p.ref_id; end if;
-      if x is not null then v := 'Việc đã xong lúc ' || to_char(x::timestamp, 'HH24:MI DD/MM'); end if; end if;
-  elsif p.src = 'pci' then
-    if not exists (select 1 from public.pc_tasks where id = p.ref_id) then v := 'Việc đã bị xoá';
-    else select done_at into x from public.pc_tasks where id = p.ref_id; if x is not null then v := 'Việc đã xong lúc ' || to_char(x::timestamp, 'HH24:MI DD/MM'); end if; end if;
-  elsif p.src = 'tk' then
-    select * into k from public.tasks where id = p.ref_id;
-    if k.id is null then v := 'Việc đã bị xoá';
-    elsif k.cancelled_at is not null then v := 'Việc đã huỷ lúc ' || to_char(k.cancelled_at::timestamp, 'HH24:MI DD/MM');
-    else
-      x := case split_part(p.key, ':', 3) when 'cls' then k.assigned_at when 'work' then k.submitted_at else k.approved_at end;
-      if x is not null then v := 'Việc đã xong lúc ' || to_char(x::timestamp, 'HH24:MI DD/MM'); end if;
-    end if;
-  elsif p.src in ('nq', 'ck') then
-    x := public.app__tl_penalty_end(p.key); if x is not null then v := 'Đã hoàn thành lúc ' || to_char(left(x, 19)::timestamp, 'HH24:MI DD/MM'); end if;
+  -- tệp 262 (a2b.12 / a3.11): đã có dòng cùng tài khoản, cùng số tiền, cùng ngày gốc → hỏi lại (web gửi lại với p_ok)
+  select l.* into tr from public.bank_late_receipts l join public.shift_reports o on o.id = l.origin_report_id
+   where l.account_id = k.id and l.amount = p_amount and o.work_date = x.work_date order by l.id limit 1;
+  if tr.id is not null and not coalesce(p_ok, false) then
+    raise exception 'TRUNG>> Đã có dòng tiền về chậm giống hệt (% · ca gốc % · về ở %). Vẫn ghi thêm dòng nữa?', public.app__vnd(p_amount),
+      public.app__ca_title((select o from public.shift_reports o where o.id = tr.origin_report_id)), public.app__ca_title((select o from public.shift_reports o where o.id = tr.arrived_report_id));
   end if;
-  select case when e.id is not null and (e.status <> 'Đang làm' or coalesce(a.locked, 0) = 1) then 'Người này đã nghỉ việc / khoá tài khoản' end into ng
-    from public.accounts a left join public.employees e on e.id = a.employee_id where a.id = p.account_id;
-  return nullif(concat_ws(' · ', v, ng), '');
-exception when others then return null;   -- dữ liệu ngày lạ: không làm hỏng trang Yêu cầu duyệt
+  insert into public.bank_late_receipts(account_id, origin_report_id, arrived_report_id, amount, note, created_by)
+  values (k.id, x.id, y.id, p_amount, nullif(trim(coalesce(p_note, '')), ''), a.id) returning id into nid;
+  insert into public.shift_recon_log(report_id, action, field, before, after, reason, by_account) values
+    (x.id, 'ke_toan', 'bank_late_in', null, to_jsonb(p_amount), 'TK ' || k.bank || ' ' || k.account_no || ' · về ở ' || public.app__ca_title(y), a.id),
+    (y.id, 'ke_toan', 'bank_late_out', null, to_jsonb(p_amount), 'TK ' || k.bank || ' ' || k.account_no || ' · thuộc ' || public.app__ca_title(x), a.id);
+  perform public.app__kt_late_mo_lai(x.id, a.id, 'Kế toán thêm tiền về chậm ' || public.app__vnd(p_amount) || ' (về ở ' || public.app__ca_title(y) || ') — web tự mở lại Chuyển khoản, cần xem lại rồi Hoàn thành lại');
+  perform public.app__kt_late_mo_lai(y.id, a.id, 'Kế toán thêm tiền về chậm ' || public.app__vnd(p_amount) || ' (thuộc ' || public.app__ca_title(x) || ') — web tự mở lại Chuyển khoản, cần xem lại rồi Hoàn thành lại');
+  perform public.app_log('ke_toan_tien_ve_cham', 'report=' || x.id || ' từ report=' || y.id || ' · ' || p_amount || case when tr.id is not null then ' · trùng dòng ' || tr.id || ', đã hỏi lại' else '' end);
+  return nid;
+end $function$;
+revoke all on function public.app_kt_late_add(bigint, bigint, text, text, bigint, text, boolean) from public, anon;
+grant execute on function public.app_kt_late_add(bigint, bigint, text, text, bigint, text, boolean) to authenticated;
+
+select pg_temp.va262('app_kt_late_del',
+  E'    (l.arrived_report_id, ''ke_toan'', ''bank_late_out'', to_jsonb(l.amount), null, a.id);',
+  E'    (l.arrived_report_id, ''ke_toan'', ''bank_late_out'', to_jsonb(l.amount), null, a.id);\n  perform public.app__kt_late_mo_lai(l.origin_report_id, a.id, ''Kế toán xoá tiền về chậm '' || public.app__vnd(l.amount) || '' — web tự mở lại Chuyển khoản, cần xem lại rồi Hoàn thành lại'');   -- tệp 262\n  perform public.app__kt_late_mo_lai(l.arrived_report_id, a.id, ''Kế toán xoá tiền về chậm '' || public.app__vnd(l.amount) || '' — web tự mở lại Chuyển khoản, cần xem lại rồi Hoàn thành lại'');\n  perform public.app_log(''ke_toan_tien_ve_cham_xoa'', ''late='' || l.id || '' report='' || l.origin_report_id || '' từ report='' || l.arrived_report_id || '' · '' || l.amount);');
+
+-- ===== a3b.11 — web tự xét lại (vd khách trả nợ trên Fabi đổi) mà ca bị MỞ LẠI → báo quản lý như khi đổi số tiền
+select pg_temp.va262('app__ca_auto_green',
+  E'      values (p_id, ''mo_lai_hoan_thanh'', ''Web xét lại: mục tiền không còn khớp → bỏ dấu Hoàn thành, quản lý xem lại bước 2 rồi Hoàn thành lại'', null);\n    end if;\n  end if;',
+  E'      values (p_id, ''mo_lai_hoan_thanh'', ''Web xét lại: mục tiền không còn khớp → bỏ dấu Hoàn thành, quản lý xem lại bước 2 rồi Hoàn thành lại'', null);\n    end if;\n    if r.recon_status = ''mo_lai'' or not exists (select 1 from public.stc_ca_done dn where dn.report_id = p_id) then   -- tệp 262 (a3b.11)\n      perform public.app__notify_doi_soat(''Ca mở lại đối soát'', public.app__ca_title(r) || '': '' || (select string_agg(public.app__ca_item_label(x), '', '') from unnest(dropped) x)\n        || '' không còn khớp file Fabi / ngân hàng (vd khách trả nợ đổi) — xem lại rồi Hoàn thành lại.'', ''/ca/doi-soat?id='' || p_id);\n    end if;\n  end if;');
+
+-- ===== a4.25 — đơn giá lẻ (35,5 đ/g) lưu đúng số lẻ
+do $$ begin
+  if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'delivery_lines' and column_name = 'price') = 'bigint' then
+    alter table public.delivery_lines alter column price type numeric; end if;
+  if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'delivery_followups' and column_name = 'price') = 'bigint' then
+    alter table public.delivery_followups alter column price type numeric; end if;
 end $$;
-revoke all on function public.app__pc_pen_viec(public.pc_penalties) from public, anon, authenticated;
-select pg_temp.va262('public.app_duyet_cho()', $c$'text', coalesce(p.title, '') || case when coalesce(p.step_name, '') <> '' then ' — ' || p.step_name else '' end,$c$,
-  $c$'text', coalesce(p.title, '') || case when coalesce(p.step_name, '') <> '' then ' — ' || p.step_name else '' end || coalesce(' · ⚠ ' || public.app__pc_pen_viec(p), ''), 'viec', public.app__pc_pen_viec(p),   -- tệp 262 (a6b.8)$c$);
+select pg_temp.va262('app_nh_create', E'nullif(x ->> ''price'', '''')::numeric::bigint', E'nullif(x ->> ''price'', '''')::numeric /*262*/');
+select pg_temp.va262('app_nh_replace', E'nullif(x ->> ''price'', '''')::numeric::bigint', E'nullif(x ->> ''price'', '''')::numeric /*262*/');
 
--- ===== a7.19 — nhân viên: doanh thu che với cơ sở khác; khoản trừ của người khác che (kể cả cùng cơ sở)
-select pg_temp.va262('public.app__ca_get_loc(jsonb,accounts,shift_reports)', $c$'results', coalesce((select jsonb_object_agg(k, v || '{"reason":null}') from jsonb_each(o -> 'results') e(k, v)), '{}'));$c$,
-  $c$'results', coalesce((select jsonb_object_agg(k, v || '{"reason":null}') from jsonb_each(o -> 'results') e(k, v)), '{}'));
-    o := o || jsonb_build_object('rev_start', null, 'rev_end', null, 'total_revenue', null, 'pos_cash', null, 'pos_transfer', null, 'reported_transfer', null,   -- tệp 262 (a7.19): doanh thu cơ sở khác
-               'pos_debt', null, 'pos_diff', null, 'ipos_opening', null, 'an_doanh_thu', true)
-         || case when jsonb_typeof(o -> 'prev') = 'object' then jsonb_build_object('prev', (o -> 'prev') || '{"rev_end":null}') else '{}'::jsonb end;$c$);
-select pg_temp.va262('public.app__ca_get_rieng(jsonb,accounts,shift_reports)', $c$  return o || jsonb_build_object('an_bot', true,$c$,
-  $c$  return o || jsonb_build_object('an_bot', true,
-    'shortfalls', coalesce((select jsonb_agg(s) from jsonb_array_elements(o -> 'shortfalls') s where (s ->> 'employee_id')::bigint = a.employee_id), '[]'),   -- tệp 262 (a7.19): chỉ khoản trừ của mình$c$);
+-- ===== a4.28 — ghép phiếu kho vào lần nhận: tiền hàng tính theo NGÀY XUẤT KHO (ngày nhận vẫn giữ ở received_date)
+select pg_temp.va262('app_nh_create',
+  E'  perform public.app__gh_fin_need(br, left(sa, 10)) where mid is null;',
+  E'  perform public.app__gh_fin_need(br, left(sa, 10));   -- tệp 262 (a4.28): tháng của ngày xuất kho phải chưa chốt');
+select pg_temp.va262('app_nh_create',
+  E'  update public.delivery_invoices set kind = ''hoa_don'', state = ''da_nhan'', doc_no = dn,',
+  E'  update public.delivery_invoices set work_date = left(sa, 10), received_date = coalesce(received_date, work_date), kind = ''hoa_don'', state = ''da_nhan'', doc_no = dn, /*262 a4.28*/');
+select pg_temp.va262('app_gh_unmatch',
+  E'  update public.delivery_invoices set kind = ''khong_hd'', state = ''cho_hoa_don'', doc_no = null,',
+  E'  update public.delivery_invoices set work_date = coalesce((select x.work_date from public.shift_reports x where x.id = i.received_report_id), (select g.work_date from public.delivery_invoices g where g.id = i.split_from), i.received_date, i.work_date),   -- tệp 262 (a4.28): về ngày nhận\n         kind = ''khong_hd'', state = ''cho_hoa_don'', doc_no = null,');
 
--- ===== a7b.7 — việc tự giao: không tự duyệt gia hạn; không đổi để tự làm rồi tự kiểm; không giao cho người đã nghỉ
-select pg_temp.va262('public.app_gv_ext_decide(bigint,boolean)', $c$if not (a.id = coalesce(k.giver_id, k.created_by) or a.system_role = 'chu') then raise exception 'Chỉ người giao việc duyệt gia hạn.'; end if;$c$,
-  $c$if not (a.id = coalesce(k.giver_id, k.created_by) or a.system_role = 'chu') then raise exception 'Chỉ người giao việc duyệt gia hạn.'; end if;
-  if p_ok and k.assignee_id = a.id and coalesce(a.system_role, '') <> 'chu' then raise exception 'Việc bạn tự làm: không tự duyệt gia hạn cho mình được — nhờ Chủ duyệt.'; end if;   -- tệp 262 (a7b.7)$c$);
-select pg_temp.va262('public.app_gv_reassign(bigint,bigint,bigint,text)', $c$if coalesce(p_reviewer, k.reviewer_id) = coalesce(p_assignee, k.assignee_id) then$c$,
-  $c$if coalesce(p_reviewer, k.reviewer_id, k.giver_id, k.created_by) = coalesce(p_assignee, k.assignee_id) /* tệp 262 (a7b.7): việc cũ không ghi người kiểm tra thì người giao kiểm */ then$c$);
-select pg_temp.va262('public.app_cv_transfer(jsonb,bigint,text)', $c$perform public.app__need('hop_giao_viec'); perform pg_advisory_xact_lock(930107);$c$,
-  $c$perform public.app__need('hop_giao_viec'); perform pg_advisory_xact_lock(930107); perform public.app__gv_nguoi(p_to);   -- tệp 262 (a7b.7)$c$);
+-- ===== a4b.3 — phiếu con (hàng thừa) lấy ngày của phiếu gốc
+select pg_temp.va262('app__nh_split',
+  E'      values (i.branch_id, coalesce(i.received_date, i.work_date), i.recon_by,',
+  E'      values (i.branch_id, i.work_date /*262 a4b.3*/, i.recon_by,');
 
--- ===== a7b.8 — Kế toán / QLT không tự đánh dấu đã ký cam kết / đã đọc nội quy cho chính mình
-select pg_temp.va262('public.app_tl_set_commit(bigint,text,text)', $c$if p_status not in ('chua_ky', 'da_ky_chua_nop', 'da_ky_nop') then$c$,
-  $c$if a.employee_id is not null and a.employee_id = p_employee then raise exception 'Không tự cập nhật cam kết của chính mình được — tự ký ở trang Cam kết của bạn, hoặc nhờ người khác cập nhật.'; end if;   -- tệp 262 (a7b.8)
-  if p_status not in ('chua_ky', 'da_ky_chua_nop', 'da_ky_nop') then$c$);
-select pg_temp.va262('public.app_tl_mark_read(bigint,boolean)', E'  a := public.app__need(''quan_ly_nhan_vien'');\n  if p_read then',
-  E'  a := public.app__need(''quan_ly_nhan_vien'');\n  if a.employee_id is not null and a.employee_id = p_employee then raise exception ''Không tự đánh dấu đã đọc nội quy cho chính mình được — tự đọc ở trang Nội quy.''; end if;   -- tệp 262 (a7b.8)\n  if p_read then');
-
--- ===== a8.20 — Quản lý cơ sở chỉ đánh giá / phạt nhân viên cơ sở mình, không đánh giá Quản lý / QLT / Chủ
-select pg_temp.va262('public.app_dg_add(bigint,text,text,integer,text,text,bigint,bigint,text,bigint)', $c$if a.employee_id is not null and a.employee_id = e.id then raise exception 'Không tự trừ điểm của mình được.'; end if;$c$,
-  $c$if a.employee_id is not null and a.employee_id = e.id then raise exception 'Không tự trừ điểm của mình được.'; end if;
-  if coalesce(a.system_role, '') = 'ql' then   -- tệp 262 (a8.20)
-    if exists (select 1 from public.accounts x where x.employee_id = e.id and x.system_role in ('chu', 'ql_tong', 'ql')) then raise exception 'Quản lý cơ sở chỉ đánh giá nhân viên — Quản lý, Quản lý tổng, Chủ do cấp trên đánh giá.'; end if;
-    if not exists (select 1 from public.employee_branches eb where eb.employee_id = e.id and coalesce(public.app__stc_can(eb.branch_id), false)) then raise exception 'Quản lý cơ sở chỉ đánh giá nhân viên của cơ sở mình.'; end if;
-  end if;$c$);
-
--- ===== a8.21 — đánh giá đã xoá: khôi phục được; tháng đã khoá thì không gửi giải trình
-alter table public.eval_marks add column if not exists status_xoa text;   -- trạng thái lúc bị xoá (tru / hoan)
-select pg_temp.va262('public.app_dg_delete(bigint,text)', $c$update public.eval_marks set status = 'huy', review_note$c$, $c$update public.eval_marks set status = 'huy', status_xoa = m.status /* tệp 262 */, review_note$c$);
-create or replace function public.app_dg_restore(p_id bigint) returns void language plpgsql security definer set search_path = public as $$
-declare a public.accounts; m public.eval_marks; c public.eval_criteria;
+-- ===== a4.29 — đối soát / mở lại / xoá phiếu nhận, giao bù: chỉ quản lý cơ sở đó, Quản lý tổng, Chủ (kế toán như cũ)
+create or replace function public.app__hh_cs_need(p_branch bigint) returns void
+language plpgsql stable security definer set search_path to 'public' as $$
 begin
-  a := public.app__dg_need();
-  select * into m from public.eval_marks where id = p_id for update;
-  if m.id is null or m.status <> 'huy' then raise exception 'Không tìm thấy lần đánh giá đã xoá này (có thể vừa được khôi phục). Tải lại trang.'; end if;
-  perform public.app__cua_minh_need(m.employee_id);
-  if not public.app__dg_open(left(m.work_date, 7)) then raise exception 'Tháng % đã khóa đánh giá. Nhờ Chủ mở lại.', left(m.work_date, 7); end if;
-  if m.status_xoa is null and m.reviewed_at is not null then raise exception 'Lần này đã được xem trước khi bị xoá (từ trước khi có nút khôi phục) nên không rõ trạng thái cũ — ghi lại đánh giá mới nếu cần.'; end if;
-  select * into c from public.eval_criteria where code = m.criterion;
-  update public.eval_marks set status = coalesce(m.status_xoa, 'tru'), status_xoa = null, updated_by = a.id, updated_at = public.vn_now_text() where id = p_id;
-  perform public.app__notify_emp(m.employee_id, 'Đánh giá được khôi phục', public.app__dg_label(m.points) || public.app__dg_fine_txt(m.fine) || ' · ' || coalesce(c.name, '') || ' · ngày '
-    || to_char(to_date(m.work_date, 'YYYY-MM-DD'), 'DD/MM') || ' (đã xoá nhầm, nay khôi phục).' || E'\nNgười khôi phục: ' || public.app__acc_name(a.id), '/cua-toi/danh-gia');
-  perform public.app_log('danh_gia_khoi_phuc', 'id=' || p_id);
+  if p_branch is not null and not coalesce(public.app__cs_ok(p_branch), false) then
+    raise exception 'Phiếu này của cơ sở khác — chỉ quản lý cơ sở đó, Quản lý tổng hoặc Chủ làm được.'; end if;
 end $$;
-revoke all on function public.app_dg_restore(bigint) from public, anon;
-grant execute on function public.app_dg_restore(bigint) to authenticated;
-select pg_temp.va262('public.app_dg_history(bigint)', $c$from public.eval_marks m where m.employee_id = e.id and m.status <> 'huy'), '[]'));$c$,
-  $c$from public.eval_marks m where m.employee_id = e.id and m.status <> 'huy'), '[]'),
-    'deleted', coalesce((select jsonb_agg(public.app__dg_json(m) || jsonb_build_object('deleted_at', m.updated_at, 'deleted_by', public.app__acc_name(m.updated_by),   -- tệp 262 (a8.21)
-                    'can_restore', m.status_xoa is not null or m.reviewed_at is null) order by m.updated_at desc nulls last, m.id desc)
-                from public.eval_marks m where m.employee_id = e.id and m.status = 'huy' and public.app__dg_open(left(m.work_date, 7))), '[]'));$c$);
-select pg_temp.va262('public.app_dg_reply(bigint,text)', $c$if tx is null then raise exception 'Nhập nội dung giải trình.'; end if;$c$,
-  $c$if not public.app__dg_open(left(m.work_date, 7)) then raise exception 'Tháng % đã khoá đánh giá nên không gửi giải trình được nữa. Nhờ Chủ mở lại tháng nếu cần.', to_char(to_date(left(m.work_date, 7) || '-01', 'YYYY-MM-DD'), 'MM/YYYY'); end if;   -- tệp 262 (a8.21)
-  if tx is null then raise exception 'Nhập nội dung giải trình.'; end if;$c$);
+revoke all on function public.app__hh_cs_need(bigint) from public, anon, authenticated;
+select pg_temp.va262('app_nh_check', E'  a := public.app__need(''doi_soat'');',
+  E'  a := public.app__need(''doi_soat'');\n  perform public.app__hh_cs_need((select i2.branch_id from public.delivery_lines l2 join public.delivery_invoices i2 on i2.id = l2.invoice_id where l2.id = p_line));   -- tệp 262 (a4.29)');
+select pg_temp.va262('app_gh_bu_link_set', E'  a := public.app__need(''doi_soat'');',
+  E'  a := public.app__need(''doi_soat'');\n  perform public.app__hh_cs_need((select i2.branch_id from public.delivery_lines l2 join public.delivery_invoices i2 on i2.id = l2.invoice_id where l2.id = p_line));   -- tệp 262 (a4.29)');
+select pg_temp.va262(f, E'  a := public.app__need(''doi_soat'');',
+  E'  a := public.app__need(''doi_soat'');\n  perform public.app__hh_cs_need((select i2.branch_id from public.delivery_invoices i2 where i2.id = p_id));   -- tệp 262 (a4.29)')
+  from unnest(array['app_gh_recon_done', 'app_gh_recon_reopen', 'app_gh_receipt_delete']) f;
+select pg_temp.va262(f, E'  a := public.app__need(''doi_soat'');',
+  E'  a := public.app__need(''doi_soat'');\n  perform public.app__hh_cs_need((select f2.branch_id from public.delivery_bu_items x2 join public.delivery_followups f2 on f2.id = x2.followup_id where x2.id = p_item));   -- tệp 262 (a4.29)')
+  from unnest(array['app_gh_bu_check', 'app_gh_bu_uncheck']) f;
 
--- ===== a8.23 — việc giao (không phải việc tự chạy) báo xong phải qua Việc của tôi, kèm ảnh (hàm cũ không có ảnh bị chặn)
-select pg_temp.va262('public.app_viec_submit(bigint,text)', $c$if t.status not in ('da_giao','dang_xu_ly') then$c$,
-  $c$if t.cv_kind is null then raise exception 'Việc này báo xong ở Việc của tôi, bắt buộc kèm ảnh kết quả.'; end if;   -- tệp 262 (a8.23)
-  if t.status not in ('da_giao','dang_xu_ly') then$c$);
+-- ===== a4.30 — xoá phiếu hàng: LOG đủ món + tổng tiền; ảnh / tệp giữ 30 ngày rồi mới xoá khỏi kho tệp
+create table if not exists public.gh_anh_cho_xoa (path text primary key, xoa_sau text not null, phieu text, at text not null default public.vn_now_text());
+alter table public.gh_anh_cho_xoa enable row level security;
+revoke all on public.gh_anh_cho_xoa from anon, authenticated;
 
--- ===== a8.24 — bỏ nhắc 0 giờ "Công việc cần xử lý" với việc giao (đã có nhắc khi giao / quá hạn riêng)
-select pg_temp.va262('public.app__cv_tick()', $c$for x in select assignee_id,count(*) n from public.tasks where assignee_id is not null and status in ('da_giao','dang_xu_ly') and cancelled_at is null$c$,
-  $c$for x in select assignee_id,count(*) n from public.tasks where assignee_id is not null and status in ('da_giao','dang_xu_ly') and cancelled_at is null and cv_kind is not null /* tệp 262 (a8.24) */$c$);
-select pg_temp.va262('public.app__cv_tick()', $c$update public.tasks set last_reminded=public.vn_now_text() where assignee_id=x.assignee_id and status in ('da_giao','dang_xu_ly') and cancelled_at is null;$c$,
-  $c$update public.tasks set last_reminded=public.vn_now_text() where assignee_id=x.assignee_id and status in ('da_giao','dang_xu_ly') and cancelled_at is null and cv_kind is not null;$c$);
+select pg_temp.va262('app_nh_delete', E'declare a public.accounts; i public.delivery_invoices; paths jsonb;', E'declare a public.accounts; i public.delivery_invoices; paths jsonb; mon text; b public.branches;   -- tệp 262');
+select pg_temp.va262('app_nh_delete',
+  E'  delete from public.delivery_invoices where id=p_id;\n  perform public.app_log(''nhap_hang_xoa_hoa_don'',''id=''||p_id||'' ''||coalesce(i.doc_no,'''')||'' ''||coalesce(i.state,''''));\n  return paths;',
+  E'  -- tệp 262 (a4.30): ghi đủ món + tổng vào LOG; tệp ảnh giữ 30 ngày (web không xoá ngay)\n  select * into b from public.branches where id = i.branch_id;\n  select string_agg(l.name || '' '' || public.app__gh_so(coalesce(l.qty_invoice, l.qty_checked, l.qty_received, 0)) || coalesce('' '' || l.unit, '''') || coalesce('' = '' || l.amount, ''''), '', '' order by l.sort, l.id) into mon\n    from public.delivery_lines l where l.invoice_id = p_id;\n  insert into public.gh_anh_cho_xoa(path, xoa_sau, phieu) select x #>> ''{}'', to_char(public.vn_now()::date + 30, ''YYYY-MM-DD''), coalesce(i.doc_no, ''id='' || p_id) from jsonb_array_elements(paths) x on conflict (path) do nothing;\n  delete from public.delivery_invoices where id=p_id;\n  perform public.app_log(''nhap_hang_xoa_hoa_don'', ''id='' || p_id || '' '' || coalesce(i.doc_no, '''') || '' '' || coalesce(i.state, '''') || '' · '' || coalesce(b.display_code, b.code, '''') || '' · ngày '' || coalesce(i.work_date, '''')\n    || '' · tổng '' || coalesce(public.app__vnd(i.total), ''(không có)'') || '' · món: '' || coalesce(mon, ''(không có)'') || '' · ảnh giữ 30 ngày'');\n  return ''[]''::jsonb;');
+select pg_temp.va262('app_gh_receipt_delete',
+  E'  delete from public.delivery_invoices where id = p_id;',
+  E'  insert into public.gh_anh_cho_xoa(path, xoa_sau, phieu) select x #>> ''{}'', to_char(public.vn_now()::date + 30, ''YYYY-MM-DD''), ''phiếu nhận id='' || p_id from jsonb_array_elements(paths) x on conflict (path) do nothing;   -- tệp 262 (a4.30)\n  paths := ''[]''::jsonb;\n  delete from public.delivery_invoices where id = p_id;');
+select pg_temp.va262('app_gh_receipt_delete',
+  E'    || '' · lý do: '' || rs || '' · món: '' || coalesce(mon, ''(không có)''));',
+  E'    || '' · lý do: '' || rs || '' · món: '' || coalesce(mon, ''(không có)'') || '' · ảnh giữ 30 ngày'');');
 
--- ===== a8.25 — giới hạn: chữ chỉ có dấu cách / xuống dòng là trống, độ dài, hạn ngày, số phạt
-create or replace function public.app__gv_due_moi(p_due text) returns text[] language plpgsql stable security definer set search_path = public as $$
-declare d text[] := public.app__gv_due(p_due); v timestamp;
+-- tệp đã quá 30 ngày → trả về để web xoá khỏi kho tệp (bỏ qua tệp còn phiếu nào dùng)
+create or replace function public.app_gh_anh_het_han() returns jsonb
+language plpgsql security definer set search_path to 'public' as $$
+declare a public.accounts := public.app__need(null); r jsonb;
 begin
-  begin v := (d[1] || ' ' || d[2])::timestamp; exception when others then raise exception 'Hạn làm không có thật (vd 31/02) — chọn lại.'; end;
-  if v < public.vn_now() - interval '5 minutes' then raise exception 'Hạn làm đã qua — chọn hạn sau thời điểm hiện tại.'; end if;
-  if v > public.vn_now() + interval '1 year' then raise exception 'Hạn làm quá xa (tối đa 1 năm).'; end if;
-  return d;
+  if not (coalesce(a.system_role, '') = 'chu' or coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false)) then return '[]'::jsonb; end if;
+  with d as (delete from public.gh_anh_cho_xoa g where g.xoa_sau <= to_char(public.vn_now(), 'YYYY-MM-DD') returning g.path)
+  select coalesce(jsonb_agg(d.path), '[]') into r from d
+   where not exists (select 1 from public.delivery_receipt_photos o where o.path = d.path)
+     and not exists (select 1 from public.delivery_invoice_files o where o.path = d.path)
+     and not exists (select 1 from public.delivery_invoices o where o.deliv_path = d.path or o.bu_path = d.path);
+  return r;
 end $$;
-revoke all on function public.app__gv_due_moi(text) from public, anon, authenticated;
-select pg_temp.va262('public.app_gv_create(jsonb)', $c$if trim(coalesce(p->>'content', '')) = '' then raise exception 'Ghi nội dung việc.'; end if;$c$,
-  $c$if btrim(coalesce(p->>'content', ''), E' \t\r\n') = '' then raise exception 'Ghi nội dung việc.'; end if;
-  if length(p->>'content') > 2000 then raise exception 'Nội dung việc dài quá (tối đa 2.000 chữ).'; end if;   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_gv_create(jsonb)', $c$d := public.app__gv_due(p->>'due');$c$, $c$d := public.app__gv_due_moi(p->>'due');   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_gv_classify(bigint,jsonb)', $c$d := public.app__gv_due(p->>'due');$c$, $c$d := public.app__gv_due_moi(p->>'due');   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app__gv_han_moi(text)', $c$if v <= public.vn_now_text() then raise exception 'Chọn hạn mới sau thời điểm hiện tại.'; end if;$c$,
-  $c$if v <= public.vn_now_text() then raise exception 'Chọn hạn mới sau thời điểm hiện tại.'; end if;
-  if v > to_char(public.vn_now() + interval '1 year', 'YYYY-MM-DD HH24:MI:SS') then raise exception 'Hạn mới quá xa (tối đa 1 năm).'; end if;   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_gv_review(bigint,boolean,text,numeric)', $c$if trim(coalesce(p_note, '')) = '' then raise exception 'Ghi lý do làm lại.'; end if;$c$,
-  $c$if trim(coalesce(p_note, '')) = '' then raise exception 'Ghi lý do làm lại.'; end if;
-    if coalesce(p_days, 1) > 60 then raise exception 'Hạn làm lại tối đa 60 ngày.'; end if;   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_gv_ext(bigint,numeric,text)', $c$if coalesce(p_days, 0) <= 0 then raise exception 'Chọn số ngày xin thêm.'; end if;$c$,
-  $c$if coalesce(p_days, 0) <= 0 then raise exception 'Chọn số ngày xin thêm.'; end if;
-  if p_days > 60 then raise exception 'Xin gia hạn tối đa 60 ngày một lần.'; end if;   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_dg_add(bigint,text,text,integer,text,text,bigint,bigint,text,bigint)', $c$nt text := nullif(trim(coalesce(p_note, '')), '');$c$, $c$nt text := nullif(btrim(coalesce(p_note, ''), E' \t\r\n'), '');$c$);
-select pg_temp.va262('public.app_dg_add(bigint,text,text,integer,text,text,bigint,bigint,text,bigint)', $c$if nt is null then raise exception 'Ghi rõ nhân viên phạm lỗi gì.'; end if;$c$,
-  $c$if nt is null then raise exception 'Ghi rõ nhân viên phạm lỗi gì.'; end if;
-  if length(nt) > 2000 then raise exception 'Ghi chú dài quá (tối đa 2.000 chữ).'; end if;   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_dg_edit(bigint,text,integer,text,bigint)', $c$nt text := nullif(trim(coalesce(p_note, '')), '');$c$, $c$nt text := nullif(btrim(coalesce(p_note, ''), E' \t\r\n'), '');$c$);
-select pg_temp.va262('public.app_dt_update(bigint,jsonb)', E'  t := public.app__dt_need(p_id);\n  admin := public.app_can(''dao_tao'');',
-  E'  t := public.app__dt_need(p_id);\n  if exists (select 1 from jsonb_each_text(coalesce(p, ''{}'')) x where length(x.value) > 5000) then raise exception ''Nội dung dài quá (tối đa 5.000 chữ mỗi ô).''; end if;   -- tệp 262 (a8.25)\n  admin := public.app_can(''dao_tao'');');
-select pg_temp.va262('public.app_pc_penalty_set(bigint,text,bigint,text)', $c$if p_status = 'phat' and coalesce(p_amount, 0) <= 0 then raise exception 'Nhập số tiền phạt.'; end if;$c$,
-  $c$if p_status = 'phat' and coalesce(p_amount, 0) <= 0 then raise exception 'Nhập số tiền phạt.'; end if;
-  if p_status = 'phat' and p_amount > 5000000 then raise exception 'Tiền phạt tối đa 5.000.000đ một lần.'; end if;   -- tệp 262 (a8.25)$c$);
-select pg_temp.va262('public.app_pc_custom_save(integer,jsonb)', $c$if trim(coalesce(p->>'name', '')) = '' then raise exception 'Ghi tên việc.'; end if;$c$,
-  $c$if btrim(coalesce(p->>'name', ''), E' \t\r\n') = '' then raise exception 'Ghi tên việc.'; end if;
-  if length(p->>'name') > 200 then raise exception 'Tên việc dài quá (tối đa 200 chữ).'; end if;   -- tệp 262 (a8.25)
-  if length(coalesce(p->>'guide', '')) > 5000 then raise exception 'Hướng dẫn dài quá (tối đa 5.000 chữ).'; end if;$c$);
-select pg_temp.va262('public.app_pc_custom_save(integer,jsonb)', $c$if coalesce((e->>'grace_h')::numeric, 0) < 0 or coalesce((e->>'fine')::bigint, 0) < 0 then raise exception 'Số ở % không hợp lệ.', bc; end if;$c$,
-  $c$if coalesce(e->>'fine', '0') !~ '^\d{1,9}$' or coalesce((e->>'fine')::numeric, 0) > 5000000 then raise exception 'Tiền phạt ở % phải là số nguyên từ 0 đến 5.000.000đ.', bc; end if;   -- tệp 262 (a8.25)
-    if coalesce(e->>'grace_h', '0') !~ '^\d{1,4}(\.\d+)?$' or coalesce((e->>'grace_h')::numeric, 0) > 720 then raise exception 'Số giờ ở % không hợp lệ (0 – 720 giờ).', bc; end if;$c$);
+revoke all on function public.app_gh_anh_het_han() from public, anon;
+grant execute on function public.app_gh_anh_het_han() to authenticated;
 
-insert into public.app_migrations(file) values ('262_thap_quyet_luong.sql') on conflict (file) do nothing;
+-- ===== a6b.9 — ĐỔI LUẬT: quản lý sửa số Fabi (tiền mở ca, doanh thu TM / CK, nợ) là SỬA THẲNG, hiệu lực ngay, báo Chủ kiểm tra
+create or replace function public.app__stc_fix_so(p_field text, v jsonb) returns text language sql immutable as $$
+  select case when v is null then 'trống' when p_field = 'dt' then 'TM ' || public.app__vnd((v ->> 'tm')::bigint) || ' + CK ' || public.app__vnd((v ->> 'ck')::bigint)
+              else public.app__vnd((v ->> 'val')::bigint) end
+$$;
+revoke all on function public.app__stc_fix_so(text, jsonb) from public, anon, authenticated;
 
-  $m262$;
-  t2 := clock_timestamp();
-  foreach t in array ds loop execute format($q$insert into _so262 select 2, %L, count(*) || ' · ' || coalesce(md5(string_agg(md5(to_jsonb(x)::text), '' order by md5(to_jsonb(x)::text))), '') from public.%I x$q$, t, t); end loop;
-  insert into _so262 select 2, 'eval_marks', count(*) || ' · ' || coalesce(md5(string_agg(md5((to_jsonb(x) - 'status_xoa')::text), '' order by md5((to_jsonb(x) - 'status_xoa')::text))), '') from public.eval_marks x;
-  for t in select distinct left(work_date, 7) from public.shift_reports loop
-    begin insert into _ng262 select 2, t, r ->> 'employee_id', (r ->> 'hours')::numeric, (r ->> 'x2_hours')::numeric, (r ->> 'deduct_hours')::numeric, (r ->> 'fine')::numeric, (r ->> 'absent')::numeric,
-        (r ->> 'tm_hours')::numeric, (r ->> 'cash_paid')::numeric, (r ->> 'tm_paid')::numeric, (r ->> 'da_tra')::numeric
-        from jsonb_array_elements(public.app_bang_cong(t) -> 'rows') r;
-    exception when others then insert into _so262 values (2, 'bảng công ' || t, 'lỗi ' || sqlerrm); end;
-    insert into _tm262 select 2, t, d.employee_id::text, sum(d.gio) from public.app__tm_dien(t || '-01', t || '-31') d group by d.employee_id;
+select pg_temp.va262('app_stc_fix_request',
+  E'nid bigint; acc record; v1 bigint; v2 bigint;',
+  E'nid bigint; acc record; v1 bigint; v2 bigint; cu jsonb;   -- tệp 262');
+select pg_temp.va262('app_stc_fix_request',
+  E'    if not chu then raise exception ''Chủ đã duyệt số cho ô % — chỉ Chủ bỏ được.'', public.app__stc_fix_label(p_field); end if;',
+  E'    if not chu and exists (select 1 from public.stc_fix_requests q join public.accounts x on x.id = q.decided_by where q.report_id = p_report and q.field = p_field and q.status = ''duyet'' and x.system_role = ''chu'') then\n      raise exception ''Chủ đã sửa / duyệt số cho ô % — chỉ Chủ đổi được.'', public.app__stc_fix_label(p_field); end if;   -- tệp 262: số quản lý sửa thì quản lý sửa lại được\n    if exists (select 1 from public.stc_fix_requests q where q.report_id = p_report and q.field = p_field and q.status = ''duyet'' and (q.new_val - ''total'') = nv) then\n      raise exception ''Ô % đã sửa đúng số này rồi.'', public.app__stc_fix_label(p_field); end if;');
+select pg_temp.va262('app_stc_fix_request',
+  E'  values (p_report, p_field, public.app__stc_fix_cur(p_report, p_field), nv, rs, case when chu then ''duyet'' else ''cho'' end, a.id,\n          case when chu then a.id end, case when chu then public.vn_now_text() end)',
+  E'  values (p_report, p_field, public.app__stc_fix_cur(p_report, p_field), nv, rs, ''duyet'', a.id, a.id, public.vn_now_text())   -- tệp 262 (a6b.9): sửa thẳng');
+select pg_temp.va262('app_stc_fix_request',
+  E'  values (p_report, case when chu then ''sua_so_fabi_duyet'' else ''sua_so_fabi_gui'' end, p_field, public.app__stc_fix_cur(p_report, p_field), nv, rs, a.id);\n  if chu then\n    perform public.app__stc_fix_apply(nid);\n  else\n    for acc in select x.id from public.accounts x where x.system_role = ''chu'' and coalesce(x.locked, 0) = 0 loop\n      perform public.app__notify(acc.id, ''Số sửa chờ Chủ duyệt'',\n        format(''%s ca %s %s: %s · lý do: %s'', public.app__stc_fix_label(p_field), r.shift, to_char(r.work_date::date, ''DD/MM''), coalesce(a.login_name, ''''), rs),\n        ''#/quan-ly/so-thu-chi?tab=doi-soat&cn='' || r.branch_id || ''&thang='' || left(r.work_date, 7) || ''&ds='' || r.id || ''&b=1'');\n    end loop;\n  end if;',
+  E'  values (p_report, ''sua_so_fabi_duyet'', p_field, public.app__stc_fix_cur(p_report, p_field), nv, rs, a.id);\n  cu := public.app__stc_fix_cur(p_report, p_field);\n  perform public.app__stc_fix_apply(nid);   -- tệp 262 (a6b.9): ai sửa cũng có hiệu lực ngay\n  if not chu then\n    for acc in select x.id from public.accounts x where x.system_role = ''chu'' and coalesce(x.locked, 0) = 0 loop\n      perform public.app__notify(acc.id, ''Quản lý đã sửa số Fabi — Chủ kiểm tra'',\n        format(''%s ca %s %s: %s → %s · %s · lý do: %s'', public.app__stc_fix_label(p_field), r.shift, to_char(r.work_date::date, ''DD/MM''), public.app__stc_fix_so(p_field, cu), public.app__stc_fix_so(p_field, nv), coalesce(a.login_name, ''''), rs),\n        ''#/ca/doi-soat?id='' || r.id || ''&tab=tien'');\n    end loop;\n  end if;');
+select pg_temp.va262('app_stc_fix_request',
+  E'nv::text || case when chu then '' · Chủ tự duyệt'' else '' · chờ Chủ'' end);',
+  E'coalesce(cu::text, ''trống'') || '' → '' || nv::text || case when chu then '' · Chủ sửa'' else '' · quản lý sửa thẳng, đã báo Chủ'' end);   -- tệp 262');
+
+select pg_temp.va262('app_stc_fix_cancel',
+  E'  if q.status = ''duyet'' and coalesce(a.system_role, '''') <> ''chu'' then raise exception ''Chỉ Chủ bỏ được số Chủ đã duyệt.''; end if;',
+  E'  if q.status = ''duyet'' and coalesce(a.system_role, '''') <> ''chu'' and exists (select 1 from public.accounts x where x.id = q.decided_by and x.system_role = ''chu'') then raise exception ''Chỉ Chủ bỏ được số Chủ đã sửa / duyệt.''; end if;   -- tệp 262');
+select pg_temp.va262('app__stc_fix_apply',
+  E'''Chủ duyệt số sửa (máy Fabi ghi sai): ''',
+  E'''Sửa số Fabi (máy Fabi ghi sai — tệp 262): ''');
+select pg_temp.va262('app__stc_fix_json',
+  E'''decided_at'', q.decided_at, ''note'', q.decide_note)',
+  E'''decided_at'', q.decided_at, ''note'', q.decide_note, ''chu'', coalesce((select x2.system_role = ''chu'' from public.accounts x2 where x2.id = q.decided_by), false)) /*262*/');
+-- luật tệp 257 (gửi lại phiếu phải khớp số đã sửa): số quản lý sửa thẳng nay cũng là "số đúng mới" → chỉ đổi chữ báo lỗi
+select pg_temp.va262('app__stc_fix_giu', E', Chủ đã duyệt %s''', E', số đã sửa ở đối soát %s''');
+select pg_temp.va262('app__stc_fix_giu', E', Chủ đã duyệt tiền mặt %s', E', số đã sửa ở đối soát: tiền mặt %s');
+select pg_temp.va262('app__stc_fix_giu',
+  E'''Số trên phiếu khác số Chủ đã duyệt trước khi phiếu được mở lại%. Sửa lại đúng số Chủ đã duyệt rồi gửi. Nếu số mới mới là số đúng: gửi theo số đã duyệt, rồi báo Chủ sửa lại số ở trang đối soát của ca (số Chủ đã duyệt chỉ Chủ đổi được).''',
+  E'''Số trên phiếu khác số đã sửa ở đối soát trước khi phiếu được mở lại%. Sửa lại đúng số đó rồi gửi. Nếu số mới mới là số đúng: gửi theo số đã sửa, rồi báo quản lý / Chủ sửa lại số ở trang đối soát của ca (tệp 262).''');
+
+-- ===== a9b.7 — kiểm số nhập vào phiếu / bản đối soát ở máy chủ (không đổi cách tính): giờ HH:MM, số nguyên đồng, không âm, không quá lớn
+create or replace function public.app__ca_so_kiem(p jsonb) returns void
+language plpgsql immutable set search_path to 'public' as $$
+declare k text; v text; x jsonb; nm text;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then return; end if;
+  foreach k in array array['total_revenue', 'pos_cash', 'pos_transfer', 'reported_transfer', 'cash_counted', 'opening_cash', 'cups', 'ipos_opening', 'pos_debt', 'pos_diff'] loop
+    v := btrim(coalesce(p ->> k, ''));
+    if v = '' then continue; end if;
+    nm := case k when 'total_revenue' then 'Doanh thu' when 'pos_cash' then 'Bán tiền mặt' when 'pos_transfer' then 'Bán chuyển khoản' when 'reported_transfer' then 'Chuyển khoản báo'
+               when 'cash_counted' then 'Tiền két đếm' when 'opening_cash' then 'Tiền đầu ca' when 'cups' then 'Số ly' when 'ipos_opening' then 'Số dư đầu Fabi' when 'pos_debt' then 'Nợ' else 'Tiền chênh lệch' end;
+    if v !~ '^-?\d+(\.0+)?$' then raise exception 'Ô "%" phải là số nguyên đồng (đang là "%").', nm, left(v, 30); end if;
+    if abs(v::numeric) > 1000000000000 then raise exception 'Ô "%" quá lớn — kiểm tra lại số.', nm; end if;
+    if v::numeric < 0 and k not in ('opening_cash', 'pos_diff') then raise exception 'Ô "%" không được âm.', nm; end if;
   end loop;
-  t3 := clock_timestamp();
-  todo1 := jsonb_array_length(public.app_cv_todo());
-  t4 := clock_timestamp();
-  select count(*) into ph from jsonb_array_elements(public.app_duyet_cho() -> 'items' -> 'phat') x where x ->> 'viec' is not null;
-  select count(*) into dg from public.eval_marks where status = 'huy' and public.app__dg_open(left(work_date, 7));
-  select count(*), string_agg(coalesce(a.b, b.b) || ': ' || coalesce(a.so, '-') || ' → ' || coalesce(b.so, '-'), E'\n') into n, kq from (select * from _so262 where lan = 1) a full join (select * from _so262 where lan = 2) b on b.b = a.b where a.so is distinct from b.so;
-  select count(*), string_agg(format('%s nv#%s giờ %s→%s x2 %s→%s trừ %s→%s phạt %s→%s nghỉ %s→%s', coalesce(a.thang, b.thang), coalesce(a.emp, b.emp), a.gio, b.gio, a.x2, b.x2, a.tru, b.tru, a.phat, b.phat, a.nghi, b.nghi), E'\n') into nn, ng
-    from (select * from _ng262 where lan = 1) a full join (select * from _ng262 where lan = 2) b on b.thang = a.thang and b.emp = a.emp
-   where (a.gio, a.x2, a.tru, a.phat, a.nghi) is distinct from (b.gio, b.x2, b.tru, b.phat, b.nghi);
-  -- a6.22: tiền đã trả web hiện (số lớn hơn) → số mới (cộng lại)
-  select count(*), string_agg(format('%s nv#%s ô cũ+gán %s · ghép %s · web hiện %s → mới %s', a.thang, a.emp, a.cash, a.tm, a.da_tra, b.da_tra), E'\n') into n22, g22
-    from (select * from _ng262 where lan = 1) a join (select * from _ng262 where lan = 2) b on b.thang = a.thang and b.emp = a.emp
-   where b.da_tra is not null and a.da_tra is distinct from b.da_tra;
-  -- a6.24: giờ trả tiền mặt (gợi ý chia tiền) trước → sau
-  select count(*), string_agg(format('%s nv#%s giờ tiền mặt %s → %s', coalesce(a.thang, b.thang), coalesce(a.emp, b.emp), a.gio, b.gio), E'\n') into n24, g24
-    from (select * from _tm262 where lan = 1) a full join (select * from _tm262 where lan = 2) b on b.thang = a.thang and b.emp = a.emp where a.gio is distinct from b.gio;
-  raise exception 'REPORT>> người × tháng so: % · giờ công / x2 / trừ / phạt / nghỉ đổi (phải 0): % % · bảng so % · bảng đổi (phải 0): % % · a6.22 tiền đã trả đổi cách hiện: % người×tháng % · a6.24 giờ tiền mặt đổi: % % · a6.26 Cần duyệt: % → % ca (đọc % ms) · a6b.8 dòng chờ phạt có ghi chú việc: % · a8.21 đánh giá đã xoá khôi phục được: % · đọc số % ms · nạp tệp % ms · đọc lại % ms',
-    (select count(*) from _ng262 where lan = 1), nn, coalesce(E'\n' || ng, ''), (select count(*) from _so262 where lan = 1), n, coalesce(E'\n' || kq, ''),
-    n22, coalesce(E'\n' || g22, ''), n24, coalesce(E'\n' || g24, ''), todo0, todo1, round(extract(epoch from t4 - t3) * 1000), ph, dg,
-    round(extract(epoch from t1 - t0) * 1000), round(extract(epoch from t2 - t1) * 1000), round(extract(epoch from t3 - t2) * 1000);
+  for x in select * from jsonb_array_elements(case when jsonb_typeof(p -> 'staff') = 'array' then p -> 'staff' else '[]' end) loop
+    foreach k in array array['time_in', 'time_out'] loop
+      v := btrim(coalesce(x ->> k, ''));
+      if v <> '' and v !~ '^(([01]?\d|2[0-3]):[0-5]\d|24:00)(:00)?$' then raise exception '% "%" không hợp lệ — ghi giờ:phút, vd 07:30.', case k when 'time_in' then 'Giờ đến' else 'Giờ về' end, left(v, 20); end if;
+    end loop;
+  end loop;
+  for x in select * from jsonb_array_elements(case when jsonb_typeof(p -> 'moves') = 'array' then p -> 'moves' else '[]' end) loop
+    v := btrim(coalesce(x ->> 'amount', ''));
+    if v = '' then continue; end if;
+    if v !~ '^-?\d+(\.0+)?$' then raise exception 'Số tiền thu chi "%" phải là số nguyên đồng.', left(v, 30); end if;
+    if abs(v::numeric) > 1000000000000 then raise exception 'Số tiền thu chi quá lớn — kiểm tra lại số.'; end if;
+    if coalesce(x ->> 'kind', '') not in ('tien_mat', 'chuyen_khoan') then raise exception 'Dòng thu chi "%" chưa chọn tiền mặt hay chuyển khoản.', coalesce(x ->> 'note', ''); end if;
+  end loop;
+  for x in select * from jsonb_array_elements(case when jsonb_typeof(p -> 'debts') = 'array' then p -> 'debts' else '[]' end) loop
+    v := btrim(coalesce(x ->> 'amount', ''));
+    if v <> '' and (v !~ '^\d+(\.0+)?$' or abs(v::numeric) > 1000000000000) then raise exception 'Số tiền nợ "%" phải là số nguyên đồng, không âm.', left(v, 30); end if;
+  end loop;
+end $$;
+revoke all on function public.app__ca_so_kiem(jsonb) from public, anon, authenticated;
+select pg_temp.va262('app_ca_recon_save',
+  E'  a := public.app__need(''doi_soat''); perform public.app__cs_phieu(p_id);',
+  E'  a := public.app__need(''doi_soat''); perform public.app__cs_phieu(p_id);\n  perform public.app__ca_so_kiem(p);   -- tệp 262 (a9b.7)');
+select pg_temp.va262('app_ca_save',
+  E'  r := public.app__ca_need_edit(p_id);',
+  E'  r := public.app__ca_need_edit(p_id);\n  perform public.app__ca_so_kiem(p);   -- tệp 262 (a9b.7)');
+
+insert into public.app_migrations(file) values ('262_thap_quyet_tien.sql') on conflict (file) do nothing;
+
+$m262$;
+  t1 := clock_timestamp();
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  foreach t in array ds loop execute format($q$insert into _so262 select 2, %L, count(*) || ' · ' || coalesce(md5(string_agg(md5(to_jsonb(x)::text), '' order by md5(to_jsonb(x)::text))), '') from public.%I x$q$, t, t); end loop;
+  insert into _so262 select 2, 'ca ' || x.id, coalesce(m ->> 'tm_left', '-') || '/' || coalesce(m ->> 'ck_left', '-') from public.shift_reports x, lateral (select public.app__ca_money(x.id) m) z where x.work_date >= '2026-11-01';
+  insert into _so262 select 2, 'hàng ' || b.id || ' ' || mo, public.app__nh_month_total(b.id, mo)::text from public.branches b, (values ('2026-11'), ('2026-12')) v(mo);
+  for t in select distinct left(work_date, 7) from public.shift_reports where work_date >= '2026-10-01' loop
+    begin insert into _so262 select 2, 'công ' || t || ' ' || (r2 ->> 'employee_id'), concat_ws('/', r2 ->> 'hours', r2 ->> 'x2_hours', r2 ->> 'deduct_hours', r2 ->> 'fine', r2 ->> 'absent') from jsonb_array_elements(public.app_bang_cong(t) -> 'rows') r2;
+    exception when others then insert into _so262 values (2, 'công ' || t, 'lỗi ' || sqlerrm); end;
+  end loop;
+  raise exception 'REPORT>> ca so: % · tiền ca đổi (phải 0): % · hàng cơ sở×tháng đổi (phải 0): % · người×tháng so: % · công đổi (phải 0): % · bảng đổi dấu vân: % (delivery_lines đổi kiểu cột đơn giá là bình thường) % · nạp tệp % ms%',
+    (select count(*) from _so262 where lan = 1 and k like 'ca %'),
+    (select count(*) from _so262 a join _so262 b on b.k = a.k and b.lan = 2 where a.lan = 1 and a.k like 'ca %' and a.so is distinct from b.so),
+    (select count(*) from _so262 a join _so262 b on b.k = a.k and b.lan = 2 where a.lan = 1 and a.k like 'hàng %' and a.so is distinct from b.so),
+    (select count(*) from _so262 where lan = 1 and k like 'công %'),
+    (select count(*) from _so262 a full join (select * from _so262 where lan = 2) b on b.k = a.k where coalesce(a.lan, 1) = 1 and coalesce(a.k, b.k) like 'công %' and a.so is distinct from b.so),
+    (select string_agg(a.k, ', ') from _so262 a join _so262 b on b.k = a.k and b.lan = 2 where a.lan = 1 and a.k = any(ds) and a.so is distinct from b.so),
+    (select string_agg(a.k || ': ' || a.so || ' → ' || b.so, ' · ') from _so262 a join _so262 b on b.k = a.k and b.lan = 2 where a.lan = 1 and (a.k like 'ca %' or a.k like 'hàng %') and a.so is distinct from b.so),
+    round(extract(epoch from t1 - t0) * 1000), kq;
 end $thu262$;

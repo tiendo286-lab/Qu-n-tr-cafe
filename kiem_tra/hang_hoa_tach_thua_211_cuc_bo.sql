@@ -75,7 +75,7 @@ begin
      and exists (select 1 from public.delivery_receipt_photos where invoice_id = inv and path = 'gh' || inv || '/p1.jpg') then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗11 xoá phiếu tách: ' || paths::text; end if;
   -- 12. Chủ xoá phiếu gốc (không còn phiếu nào dùng chung): trả đủ tệp
   paths := public.app_nh_delete(inv);
-  -- tệp 261 (a4.30, anh Tiến 02/12): tệp giữ 30 ngày → không trả về để xoá ngay, nằm ở gh_anh_cho_xoa
+  -- tệp 262 (a4.30, anh Tiến 02/12): tệp giữ 30 ngày → không trả về để xoá ngay, nằm ở gh_anh_cho_xoa
   if paths = '[]'::jsonb and exists (select 1 from public.gh_anh_cho_xoa where path = 'gh' || inv || '/p1.jpg') and exists (select 1 from public.gh_anh_cho_xoa where path = 'gh' || inv || '/hd.jpg') then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗12 xoá phiếu gốc: ' || paths::text; end if;
 
   -- 13. lần nhận KHÔNG có phiếu xuất ngay từ đầu, đối soát xong: không tách, không sinh món chờ

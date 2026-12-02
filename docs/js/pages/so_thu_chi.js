@@ -820,7 +820,7 @@ function cells(byCol, book, totalV, cols = COLS[book]) {
     <span class="stc-chips">${COLS[book].filter(([k]) => byCol[k]).map(([k, l]) => html`<span>${l} <b>${fmt(byCol[k])}</b></span>`)}</span>`;
 }
 // bước 151: khôi phục phiếu đã xoá = thêm lại phiếu y hệt (ca đã xác nhận Fabi, chưa chốt; hoặc khoản ngoài ca quản lý tạo)
-// a2b.6 (anh Tiến 02/12): thêm Khôi phục cho Luân chuyển quỹ, Cho nợ ngoài ca, Huỷ thu nợ ngoài ca — máy chủ dựng lại từ bản đã xoá (app_stc_restore, tệp 261)
+// a2b.6 (anh Tiến 02/12): thêm Khôi phục cho Luân chuyển quỹ, Cho nợ ngoài ca, Huỷ thu nợ ngoài ca — máy chủ dựng lại từ bản đã xoá (app_stc_restore, tệp 262)
 const RESTORE2 = ['transfer', 'debt'];
 function canRestore(D, x) {
   if (!D || D.ext || D.locked || !x.void || x.void_info?.action !== 'xoa') return false;
@@ -1420,7 +1420,7 @@ function debtList(D, c) {
         : html`<button type="button" class="btn sm secondary" data-traadd="${c.id}">+ Khách trả nợ cũ trong ca</button>`}</div>` : ''}
     ${tra.length ? html`<div class="stc-cdh">Khách trả nợ cũ trong ca</div>${tra.map(rowTra)}` : ''}</div>`;
 }
-// bước 173: hộp "Sai, sửa số" — máy Fabi ghi sai. Tệp 261 (anh Tiến 02/12, a6b.9): ai sửa cũng có hiệu lực ngay; quản lý sửa thì web báo Chủ kiểm tra
+// bước 173: hộp "Sai, sửa số" — máy Fabi ghi sai. Tệp 262 (anh Tiến 02/12, a6b.9): ai sửa cũng có hiệu lực ngay; quản lý sửa thì web báo Chủ kiểm tra
 function fixDialog(D, c, k) {
   const f = c.fabi || {}, nv = c.nv || {};
   const name = { mo: 'Tiền mở ca', dt: 'Doanh thu', no: 'Nợ bill' }[k];
@@ -1514,7 +1514,7 @@ function partA(D, a, part = 1, mk = () => '') {
       <span class="stc-tools">${D.owner ? html`<button type="button" class="btn sm" data-dsfixok="${q.id}">Duyệt</button><button type="button" class="btn sm secondary" data-dsfixno="${q.id}">Từ chối</button>` : ''}<button type="button" class="btn sm secondary" data-dsfixcancel="${q.id}">Bỏ sửa</button></span>`;
     if (q?.status === 'tu_choi') return html`<div class="stc-fxq no">✗ Chủ từ chối số ${fxNum(x.k, q)}${q.note ? ' · ' + q.note : ''}${by}</div>
       <span class="stc-tools"><button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}">Sửa lại số</button><button type="button" class="btn sm secondary" data-dsfixfabi="${q.id}" data-k="${x.k}" data-ca="${c.id}">Bỏ sửa, lấy số máy Fabi</button></span>`;
-    if (q?.status === 'duyet') { const minh = D.owner || q.chu === false;   // tệp 261: số quản lý sửa thì quản lý sửa lại / bỏ được; số Chủ sửa thì chỉ Chủ
+    if (q?.status === 'duyet') { const minh = D.owner || q.chu === false;   // tệp 262: số quản lý sửa thì quản lý sửa lại / bỏ được; số Chủ sửa thì chỉ Chủ
       return html`<div class="stc-fxq ok">✓ ${q.chu === false ? 'Đã sửa số' : 'Chủ đã duyệt số'} ${fxNum(x.k, q)} (${x.empty ? 'máy không có số' : 'máy ghi ' + fmt(fbT)})${by}${q.chu === false ? ' · đã báo Chủ kiểm tra' : ''}</div>
       ${(!c.recon_money_done || ONE?.moi) && (minh || x.list) ? html`<span class="stc-tools">${x.list || minh ? html`<button type="button" class="btn sm secondary" data-dsfix="${x.k}" data-ca="${c.id}">Sửa lại số</button>` : ''}${minh ? html`<button type="button" class="btn sm secondary" data-dsfixcancel="${q.id}">${q.chu === false ? 'Bỏ số đã sửa' : 'Bỏ số đã duyệt'}</button>` : ''}</span>` : ''}`; }
     if (c.recon_money_done && !ONE?.moi) return '';

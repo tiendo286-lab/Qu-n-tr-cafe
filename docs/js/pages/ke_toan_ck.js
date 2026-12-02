@@ -265,7 +265,7 @@ export async function render({ params }) {
         }
         const gui = (ok) => rpc('app_kt_late_add', { p_arrived: st.report, p_account: st.acc, p_origin_date: f.querySelector('.m-ldate').value, p_origin_shift: f.querySelector('.m-lshift').value,
           p_amount: parseMoney(f.querySelector('.m-lamt').value), p_note: f.querySelector('.m-lnote').value, ...(ok ? { p_ok: true } : {}) });
-        // tệp 261 (a2b.12 / a3.11): đã có dòng giống hệt (cùng tài khoản, số tiền, ngày gốc) → hỏi lại
+        // tệp 262 (a2b.12 / a3.11): đã có dòng giống hệt (cùng tài khoản, số tiền, ngày gốc) → hỏi lại
         try { await gui(false); } catch (e1) {
           const m = String(e1.message || ''); if (!m.startsWith('TRUNG>>')) throw e1;
           if (!confirm(m.replace(/^TRUNG>>\s*/, ''))) { ev.target.disabled = false; return; }

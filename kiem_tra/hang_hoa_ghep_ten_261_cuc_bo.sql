@@ -1,5 +1,6 @@
 -- Bài thử cho supabase/261_hang_hoa_ghep_ten_mon.sql (nhân viên gõ sai tên món). Dữ liệu giả, REPORT>> tự hoàn tác.
 -- Chạy trên Postgres cục bộ (sau tệp 261): PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_ghep_ten_261_cuc_bo.sql
+insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 262 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 create or replace function pg_temp.la(p text) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from public.accounts where login_name = p), 'role', 'authenticated')::text, true); end $$;
 create or replace function pg_temp.goi(p text, q text) returns text language plpgsql as $$   -- giữ kết quả
