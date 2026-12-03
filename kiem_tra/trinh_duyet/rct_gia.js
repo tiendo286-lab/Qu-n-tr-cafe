@@ -21,7 +21,8 @@ export function makeRct(T, me, CA) {
     const mot = (k) => { const sl = R.slips[k]; const tong = sl.reduce((s, x) => s + x.amount, 0);
       return { book: bk[k], actual: sl.length ? tong : null, gap: coDinh && (sl.length || chotOf(b, m)) ? bk[k] - tong : null, gap_tam: bk[k] - tong, slips: sl.map((x) => ({ ...x })), slip: sl[0] ? { ...sl[0] } : null }; };
     return { tm: mot('tm'), ck: mot('ck'), ready: het(m), date: cuoi(m), bank_real: R.bank_real, dups: R.dups, managers: R.managers, can_close: chu(), tien_can: tienCan(b), chot: chotOf(b, m), xu_ly: khoa(b, m) ? R.xu_ly[b + m] || [] : [] }; };
-  const dkOf = (b, m) => R.dk || { ok: het(m), items: [{ k: 'ca', ten: 'Đối soát ca', ok: true, n: 0, text: 'Mọi ca của tháng đã gửi phiếu và Hoàn thành đối soát', list: [] }, { k: 'xep', ten: 'Xếp hạng mục', ok: true, n: 0, text: 'Mọi khoản thu chi đã xếp hạng mục', list: [] },
+  const dkOf = (b, m) => R.dk || { ok: het(m), items: [{ k: 'phieu', ten: 'Phiếu chốt ca', ok: true, n: 0, text: 'Mọi ca của tháng đã có phiếu chốt ca và đã gửi', list: [] }, { k: 'ca', ten: 'Đối soát ca', ok: true, n: 0, text: 'Mọi ca đã gửi đều Hoàn thành đối soát', list: [] },
+    { k: 'no_khach', ten: 'Nợ khách', ok: true, n: 0, text: 'Không còn nợ khách của tháng chưa xử lý', list: [] }, { k: 'xep', ten: 'Xếp hạng mục', ok: true, n: 0, text: 'Mọi khoản thu chi đã xếp hạng mục', list: [] },
     { k: 'lech', ten: 'Chênh lệch ca', ok: true, n: 0, text: 'Không còn chênh lệch ca chờ xử lý' }, { k: 'het', ten: 'Hết tháng', ok: het(m), n: het(m) ? 0 : 1, text: het(m) ? 'Tháng đã kết thúc' : 'Hết tháng mới Chốt tiền được' }] };
   const khoaQL = (b, m) => !chu() && !!chotOf(b, m);
   R.giao = (b) => { T.fin_branch_managers = (T.fin_branch_managers || []).filter((m) => m.account_id !== me.account_id).concat([{ account_id: me.account_id, branch_id: b }]); };   // bài thử: giao cơ sở cho quản lý đang đăng nhập

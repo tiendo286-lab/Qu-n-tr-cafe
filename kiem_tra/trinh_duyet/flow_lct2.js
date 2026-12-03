@@ -16,10 +16,15 @@ export default async ({ sleep, out }) => {
     if (role === 'ql') R.giao(cn);
     R.kho = []; R.kho_ok = { total: 0, by: 'thử', at: '2026-12-01 10:00:00' };
     // ----- 1. khung "Việc phải xong trước khi Chốt tiền": chưa đạt → nút khoá
-    R.dk = { ok: false, items: [{ k: 'ca', ok: false, n: 1, text: '1 ca chưa Hoàn thành đối soát', list: [{ id: 182, date: M + '-20', shift: 'Chiều', state: 'chua_xong' }] },
+    R.dk = { ok: false, items: [{ k: 'phieu', ten: 'Phiếu chốt ca', ok: false, n: 2, text: '1 ca chưa có phiếu (ghi "Quán nghỉ" / lý do nếu không mở) · 1 phiếu đang chốt dở chưa gửi',
+        list: [{ id: 190, date: M + '-21', shift: 'Sáng', state: 'chua_gui' }, { date: M + '-22', shift: 'Tối', state: 'thieu' }] },
+      { k: 'ca', ten: 'Đối soát ca', ok: false, n: 1, text: '1 ca chưa Hoàn thành đối soát', list: [{ id: 182, date: M + '-20', shift: 'Chiều', state: 'chua_xong' }] },
+      { k: 'no_khach', ten: 'Nợ khách', ok: false, n: 1, text: '1 khoản nợ khách chưa thu / chưa trừ lương · 50.000đ', list: [{ id: 5, name: 'Bàn 3', amount: 50000, date: M + '-20' }] },
       { k: 'xep', ok: true, n: 0, text: 'Mọi khoản thu chi đã xếp hạng mục' }, { k: 'lech', ok: true, n: 0, text: 'Không còn chênh lệch ca chờ xử lý' }, { k: 'het', ok: true, n: 0, text: 'Tháng đã kết thúc' }] };
     await go(url, '#ct-tien');
-    chk($$('#ct-tien .ct-dk li').length === 4, 'khung điều kiện không đủ 4 dòng: ' + $$('#ct-tien .ct-dk li').length);
+    chk($$('#ct-tien .ct-dk li').length === 6, 'khung điều kiện không đủ 6 dòng: ' + $$('#ct-tien .ct-dk li').length);
+    chk($('#ct-tien .ct-dk li.todo[data-k=phieu] a[href*="ca/phieu?id=190"]') && /chưa có phiếu/.test(txt('#ct-tien .ct-dk li[data-k=phieu]')), 'dòng phiếu chốt dở / thiếu phiếu không hiện đúng');
+    chk($('#ct-tien .ct-dk li.todo[data-k=no_khach] a[href*="cong-no"]'), 'dòng nợ khách không dẫn tới Công nợ');
     chk($('#ct-tien .ct-dk li.todo[data-k=ca] a[href*="doi-soat?id=182"]'), 'dòng ca chưa xong không dẫn tới ca');
     chk($('#ct-tien-go')?.disabled === true, 'chưa đạt mà nút Chốt tiền không khoá');
     if (role === 'chu') chk($('#ct-close')?.disabled === true && /Chờ quản lý Chốt tiền/.test(txt('#ct-cho-tien')), 'Chủ: chưa Chốt tiền mà nút Chốt tháng không khoá');

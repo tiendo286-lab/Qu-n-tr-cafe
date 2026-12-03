@@ -297,10 +297,10 @@ export async function render({ params }) {
   // ===== Chốt tiền của quản lý (tệp 272) =====
   const LOGT = { chot: 'Chốt tiền', mo: 'Mở lại Chốt tiền', tu_mo: 'Tự mở lại (kế toán đổi số)', chu_sua: 'Chủ sửa sau khi Chốt tiền' };
   const DK = TX ? TX.dk : null;
-  const dkRow = (it) => { const ca1 = (it.list || [])[0]; const to = it.ok ? '' : it.k === 'ca' && ca1 ? `#/ca/doi-soat?id=${ca1.id}` : it.k === 'lech' ? `#/ca?cn=${cn}` : '';
+  const dkRow = (it) => { const ca1 = (it.list || [])[0]; const to = it.ok ? '' : it.k === 'ca' && ca1 ? `#/ca/doi-soat?id=${ca1.id}` : it.k === 'lech' || it.k === 'phieu' ? `#/ca?cn=${cn}` : it.k === 'no_khach' ? `#/quan-ly/cong-no?cn=${cn}&p=khach|khách` : '';
     return html`<li class="${it.ok ? 'ok' : 'todo'}" data-k="${it.k}"><i>${it.ok ? '✓' : '⚠'}</i><span>${it.k === 'xep' && !it.ok ? html`<button type="button" class="ct-go" data-go="ct-s4">${it.text}</button>`
       : to ? html`<a href="${to}">${it.text}</a>` : it.text}
-      ${it.k === 'ca' && !it.ok && (it.list || []).length ? html`<span class="ct-chips">${it.list.slice(0, 12).map((x) => html`<a class="ct-chip" href="#/ca/doi-soat?id=${x.id}">${caLb(x)}${x.state === 'chua_gui' ? ' · chưa gửi' : ''}</a>`)}${it.list.length > 12 ? html`<span class="st-meta">… ${it.list.length - 12} ca nữa</span>` : ''}</span>` : ''}</span></li>`; };
+      ${(it.k === 'ca' || it.k === 'phieu') && !it.ok && (it.list || []).length ? html`<span class="ct-chips">${it.list.slice(0, 12).map((x) => (x.id ? html`<a class="ct-chip" href="${x.state === 'chua_gui' ? `#/ca/phieu?id=${x.id}` : `#/ca/doi-soat?id=${x.id}`}">${caLb(x)}${x.state === 'chua_gui' ? ' · chưa gửi' : ''}</a>` : html`<span class="ct-chip">${caLb(x)} · chưa có phiếu</span>`))}${it.list.length > 12 ? html`<span class="st-meta">… ${it.list.length - 12} ca nữa</span>` : ''}</span>` : ''}</span></li>`; };
   const secTien = !TX ? '' : html`<section class="card stack ct-sec ct-tien ${TC ? 'done' : ''}" id="ct-tien">
     ${TC ? html`<div class="ct-tien-ok"><div><strong>✓ ${TC.by || ''} đã Chốt tiền ${monthLabel(month).toLowerCase()} lúc ${dt(TC.at)}</strong>${TC.note ? ` · ${TC.note}` : ''}</div>
         <div class="st-meta">${locked ? 'Chủ đã chốt tháng.' : isChu ? 'Anh vẫn sửa được; người đã Chốt tiền sẽ nhận thông báo.' : 'Tiền của tháng đã khoá với quản lý. Muốn sửa thì bấm Mở lại Chốt tiền (ghi lý do).'}</div>
