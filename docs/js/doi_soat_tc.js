@@ -1,11 +1,11 @@
 // Đối soát dòng thu chi ở phiếu chốt ca: chọn nhóm (hoặc "Không tính") rồi bấm Đối soát.
 // Dùng chung cho trang Đối soát (gom việc) và bước Tiền của trang Đối soát ca.
-import { hoiLyDo } from './ly_do.js?v=2026.12.03.8';
-import { rpc } from './sb.js?v=2026.12.03.8';
-import { dmy, dt, fmt } from './tien.js?v=2026.12.03.8';
-import { dialog, html, showSaved, str } from './ui.js?v=2026.12.03.8';
-import { bindPeopleSelect, loadPeople, peopleSelect } from './nguoi_no_chon.js?v=2026.12.03.8';
-import { DEBT_GRP_SHORT } from './ca_chung.js?v=2026.12.03.8';
+import { hoiLyDo } from './ly_do.js?v=2026.12.03.9';
+import { rpc } from './sb.js?v=2026.12.03.9';
+import { dmy, dt, fmt } from './tien.js?v=2026.12.03.9';
+import { dialog, html, showSaved, str } from './ui.js?v=2026.12.03.9';
+import { bindPeopleSelect, loadPeople, peopleSelect } from './nguoi_no_chon.js?v=2026.12.03.9';
+import { DEBT_GRP_SHORT } from './ca_chung.js?v=2026.12.03.9';
 
 const PAY = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
 const GRP_NO = DEBT_GRP_SHORT;   // bước 95 · chặng 6.4: 4 nhóm
