@@ -1,6 +1,6 @@
 // Cảnh báo của một tuần (chuyển từ schedule.warnings của bản Python)
-import { ASSIGNED, OFF, OK, RANKS, SENIOR, catalog, closure, daNgung, isFT, requirements, segText, staffSegments, weekDays } from './data.js?v=2026.12.03.8';
-import { sel, selAll } from './sb.js?v=2026.12.03.8';
+import { ASSIGNED, OFF, OK, RANKS, SENIOR, catalog, closure, daNgung, isFT, requirements, segText, staffSegments, weekDays } from './data.js?v=2026.12.03.9';
+import { sel, selAll } from './sb.js?v=2026.12.03.9';
 
 export const WARN_GROUPS = [
   ['thieu', 'Ca thiếu người so với định biên', 'Ca thiếu người', '#dc2626'],

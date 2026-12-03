@@ -48,4 +48,25 @@ G = goiLech({ tm: 50000, ck: 0 }, { tm: { cach: 'quan', reason: ' ' } }); dat('t
 G = goiLech({ tm: 50000, ck: null }, { tm: { cach: 'ql', people: [{ employee_id: 3, amount: 60000 }], reason: 'x' } }); dat('quản lý chịu quá số thiếu thì báo', G.loi.length === 1, G);
 G = goiLech({ tm: 50000 }, { tm: { cach: 'ql', people: [], reason: 'x' } }); dat('chọn quản lý chịu mà không gõ ai thì báo', G.loi.length === 1, G);
 dat('khớp thì gói rỗng', goiLech({ tm: 0, ck: 0 }, {}).lech.length === 0);
+// tệp 277: danh sách việc trước khi Chốt tiền — thanh tiến độ chỉ đếm việc chặn quản lý (dk.items); việc kế toán / Chủ không chặn
+{
+  const { danhSachViec, hanChotTien } = await import('../docs/js/chot_thang_tinh.js');
+  const dk = { ok: false, items: [{ k: 'phieu', ok: true, n: 0, text: 'a' }, { k: 'ca', ok: false, n: 3, text: 'b' }, { k: 'kho', ok: false, n: 1, text: 'c' }, { k: 'het', ok: true, n: 0, text: 'd' }],
+    xem: [{ k: 'kho_kt', n: 2, ai: 'kt', text: 'e' }, { k: 'hh_chot', n: 0, ai: 'kt', text: 'f' }, { k: 'giao_bu', n: 1, ai: 'nhac', text: 'g' }] };
+  const rut = { ready: true, tm: { slips: [{ id: 1, amount: 0 }] }, ck: { slips: [] }, dups: [{}, {}] };
+  const hm = { chi: [{ traNcc: true, n: 2 }], thieu: ['Mặt bằng'] };
+  let V = danhSachViec({ dk, rut, khoOk: null, hm, rutCho: [{}] });
+  const all = V.nhom.flatMap((g) => g.items); const by = (k) => all.find((x) => x.k === k);
+  dat('việc chặn: đếm đúng 2/4', V.tong === 4 && V.xong === 2 && V.con === 2, V);
+  dat('ba nhóm theo mẫu, kho ở Tiền nguyên liệu, đứng đầu nhóm', V.nhom.map((g) => g.g).join() === 'tien,nl,khac' && V.nhom[1].items[0].k === 'kho', V.nhom.map((g) => [g.g, g.items.map((x) => x.k)]));
+  dat('kế toán = chờ (⏳), không chặn', by('kho_kt').cls === 'cho' && !by('kho_kt').chan && by('hh_chot').cls === 'ok', by('kho_kt'));
+  dat('Chủ chưa xác nhận kho = chờ', by('kho_ok').cls === 'cho' && by('rut_cho').cls === 'cho', [by('kho_ok'), by('rut_cho')]);
+  dat('số rút: thiếu tài khoản = nhắc 1', by('rut').cls === 'nhac' && by('rut').n === 1 && /tài khoản/.test(by('rut').text), by('rut'));
+  dat('nhắc: ghi trùng / trả NCC / mục tháng', by('trung').n === 2 && by('tra_ncc').n === 2 && by('muc_thang').n === 1 && by('giao_bu').cls === 'nhac', all);
+  dat('việc chặn chưa xong = todo', by('ca').cls === 'todo' && by('phieu').cls === 'ok', by('ca'));
+  V = danhSachViec({ dk: { ok: true, items: [{ k: 'phieu', ok: true, n: 0 }] }, rut: { ...rut, chot: { by: 'x' } }, khoOk: { khop: true, by: 'Chủ' }, hm: { chi: [], thieu: [] }, rutCho: [] });
+  dat('đã Chốt tiền: số rút không nhắc; Chủ đã xác nhận kho = xong', V.nhom.flatMap((g) => g.items).filter((x) => x.cls !== 'ok').map((x) => x.k).join() === 'trung' && V.con === 0, V.nhom);
+  dat('không có dk: danh sách rỗng, không vỡ', danhSachViec({}).tong === 0);
+  dat('hạn Chốt tiền = 05 tháng sau', hanChotTien('2026-11') === '2026-12-05' && hanChotTien('2026-12') === '2027-01-05', hanChotTien('2026-12'));
+}
 console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

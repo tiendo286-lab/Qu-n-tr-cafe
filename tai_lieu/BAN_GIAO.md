@@ -6,10 +6,18 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+<<<<<<< HEAD
 ## 03/12/2026 tối — SỔ THU CHI: TỔNG THU / TỔNG CHI + TAB NỢ (luật chốt tiền, luật 4) — nhánh `thu-chi-loc-no` (worktree `~/milano-lct5`), chỉ giao diện, không có tệp máy chủ — CHƯA LÊN WEB (chờ anh Tiến duyệt)
 - Anh Tiến chọn (03/12 tối, bấm nút): thêm tab thứ tư "Nợ"; Tổng thu / Tổng chi là 2 ô lớn đầu tab Tổng. Luật ở TINH_NANG_DA_CHOT mục 5d3. Em tự quyết: Tổng thu / Tổng chi không tính Luân chuyển (tiền chỉ đổi chỗ).
 - Máy chủ đã gửi sẵn tên người của mỗi khoản cột Nợ (`who` = `app__stc_no_nguoi`); máy chủ giả `stc_gia.js` nay cũng gắn `who` như vậy. Phiếu "Trả nợ vay" cũ không có `who` → web lấy tên sau "Trả nợ vay:".
 - Việc tiếp theo thứ tự: danh sách việc Chốt tháng (+ hàng kho, nút Quán chưa mở cả tháng) → đợt 3 → đợt 4.
+=======
+## 03/12/2026 tối — LUẬT CHỐT TIỀN: DANH SÁCH VIỆC Ở CHỐT THÁNG (+ việc Hàng kho tổng, nút "Quán chưa mở cả tháng") — nhánh `chot-thang-viec` (worktree `~/milano-lct6`), tệp 277 — ĐÃ LÊN WEB 2026.12.03.9 (03/12 ~21:10, anh Tiến: "Đưa lên ngay"; tệp 277 chạy thật 21:0x sau khi chạy thử lại — tồn quỹ / lãi 5 quán y nguyên)
+- Anh Tiến chọn 03/12 tối: phiếu chốt dở LLB ca Chiều 25/11 → nhờ người mở phiếu gửi nốt (không làm nút xoá phiếu dở); nút "Không trùng" cho khoản nghi ghi trùng → BỎ, chỉ nhắc. Việc "Nghỉ & làm thay đã duyệt" của mẫu chưa làm (vùng khoá 2).
+- Luật ở TINH_NANG_DA_CHOT mục 5d3 (dòng "Danh sách việc ở Chốt tháng"). Mẫu anh duyệt: artifact "Mẫu tab Chốt tháng". VÙNG KHOÁ 1 (anh đã được báo trước).
+- Chạy thử tự hoàn tác trên máy thật 03/12 20:3x (`kiem_tra/chay_thu_277.sql`): nạp 2 lần được; tồn TM / TK 30/11 + hôm nay, lãi T11 / T12 của 5 quán Y NGUYÊN; các việc cũ của danh sách y nguyên (chỉ thêm việc kho). Việc Hàng kho tổng: tháng 11 cả 5 quán 0; tháng 12 LHP 1 (hàng tới hôm nay chưa nhận), LL 1 (chưa quản lý đối soát), ĐK 0 (1 lần chờ kế toán tải hoá đơn bù → ⏳). LLB 11: nút ghi 89 ca, Bỏ gỡ đúng 89 ca; còn chặn 1 phiếu đang chốt dở 25/11 Chiều.
+- Bài học: bài thử cũ đếm `#ct-tien .ct-dk li` — danh sách lồng bên trong mỗi việc phải dùng `div`, không dùng `li`; chữ trong `<details>` đóng không có trong `innerText` → câu chính của việc để ở `summary`.
+>>>>>>> origin/main
 
 ## 03/12/2026 tối — LUẬT CHỐT TIỀN: TIỀN CHUYỂN KHOẢN ĐI RA TRONG CA (một chỗ, 3 loại) + nút Trừ lương sang bước ② — nhánh `tien-ck-ra` (worktree `~/milano-lct4`), tệp 276 — ĐÃ LÊN WEB 2026.12.03.8 (03/12 tối, anh Tiến: "Đưa lên ngay"; tệp 276 chạy thật 20:02 — đổi số 275 → 276 vì phiên Lỗi Thấp đã dùng 275; tồn quỹ 5 quán y nguyên)
 - Luật ở TINH_NANG_DA_CHOT mục 5d3. Anh Tiến chọn (03/12 tối): chi phí quán CK = khoản chi của ca (không còn phiếu chi ngoài ca); Chuyển về quỹ làm được cả khi ca thiếu chuyển khoản.
