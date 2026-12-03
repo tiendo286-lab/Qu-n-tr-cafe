@@ -277,6 +277,8 @@ const mmyy = (m) => `${String(m || '').slice(5, 7)}/${String(m || '').slice(0, 4
 // của ca, kể cả phiếu cũ (trước nay ẩn), cả khi ca đã Hoàn thành (chỉ xem).
 const isKho = (q) => q.grp === 'kho' || /^kho tổng$/i.test(String(q.who || '').trim());
 const khoOf = (D, ca) => (D.ca_debts || []).filter((q) => q.t === 'moi' && Number(q.report_id) === Number(ca.id) && q.kind === 'ck' && isKho(q) && Number(q.amount) > 0);
+let FCATS = null;   // tệp 278: danh mục nhóm chi cho hộp Sửa phiếu cũ (tải một lần; lỗi thì lần sau tải lại)
+const finCats = () => (FCATS ||= rpc('app_fin_types').catch((e) => { FCATS = null; throw e; }));
 const OUT_ST = (o) => (o.status === 'da_nhan' ? 'Chủ đã nhận' : o.status ? 'chờ Chủ nhận' : '');
 const ckNeed = (V) => { if (!V) return { neg: false, con: null, thieu: 0 };
   const con = V.con !== undefined ? V.con : V.received; const neg = con != null && Number(con) < 0;
@@ -288,8 +290,13 @@ function ckRaBox(S, b) {
   const head = !V ? '' : neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${Number(V.kho || 0) > 0 ? ` · đã có Nợ Kho tổng ${money(V.kho)} · còn −${money(-Number(con))} chưa ghi` : ''} — tiền đã chuyển khỏi tài khoản quán?${V.need ? ' Chưa ghi thì chưa Hoàn thành được.' : ''}</div>`
     : thieu > 5000 ? html`<div class="dsm-gs">Chuyển khoản của ca còn thiếu ${money(thieu)} — tiền đã chuyển đi thì ghi ở đây.</div>` : '';
   const row = (lbl, amt, extra = '', act = '') => html`<div class="dsm-row dsm-ckr"><span>${lbl}${extra ? html` <span class="dsm-sub">· ${extra}</span>` : ''}</span><span class="dsm-hoa"><b>−${money(amt)}</b>${act}</span></div>`;
-  const delBtn = (o) => (ro || o.status === 'da_nhan' || o.loan ? '' : html`<button type="button" class="btn sm secondary" data-ckdel="${o.id}">Xoá</button>`);
-  const outRow = (o) => (o.kind === 'chi_phi' ? row('Chi phí quán (phiếu chi cũ)', o.amount, [o.category, o.note, o.account].filter(Boolean).join(' · '), delBtn(o))
+  // tệp 278 (anh Tiến 03/12 tối): mọi phiếu cũ Sửa / Xoá được khi ca chưa Hoàn thành (luật 2) — trừ phiếu rút Chủ đã nhận, phiếu có Nợ ngoài ca đi kèm đã trả
+  // (o.loan mà máy chủ chưa trả no_tra = máy chủ chưa có tệp 278 → khoá, khỏi xoá kiểu cũ để lại nợ lẻ)
+  const khoa = (o) => ro || o.status === 'da_nhan' || o.no_tra || (o.loan && o.no_tra == null);
+  const delBtn = (o) => (khoa(o) ? '' : html`<button type="button" class="btn sm secondary" data-ckfix="${o.id}">Sửa</button><button type="button" class="btn sm secondary" data-ckdel="${o.id}">Xoá</button>`);
+  const outRow = (o) => (o.loan ? row('Trả hộ Kho tổng (phiếu chi cũ — đã thành Nợ Kho tổng ngoài ca)', o.amount,
+      [o.note, o.account, o.no_tra ? 'khoản nợ đã trả — không sửa ở đây' : khoa(o) ? '' : 'bấm Sửa → "Trả hộ Kho tổng" để chuyển thành Nợ Kho tổng của ca'].filter(Boolean).join(' · '), delBtn(o))
+    : o.kind === 'chi_phi' ? row('Chi phí quán (phiếu chi cũ)', o.amount, [o.category, o.note, o.account].filter(Boolean).join(' · '), delBtn(o))
     : row(o.ve_quy ? `Chuyển về quỹ · tiền tháng ${mmyy(o.month)}` : 'Chuyển về quỹ (phiếu rút cũ)', o.amount, [OUT_ST(o), o.ve_quy ? '' : o.note, o.account].filter(Boolean).join(' · '), delBtn(o)));
   const sChi = chiCk.reduce((a, x) => a + x.amount, 0);
   const tot = sChi + kho.reduce((a, q) => a + Number(q.amount), 0) + outs.reduce((a, o) => a + Number(o.amount), 0);
@@ -458,6 +465,7 @@ export async function render({ params }) {
         $$('[data-dsmgiao]', el).forEach((b) => b.addEventListener('click', () => hoGiao(b.dataset.dsmgiao)));
         $('#dsm-ckadd', el)?.addEventListener('click', () => ckAdd(el));
         $$('[data-ckdel]', el).forEach((b) => b.addEventListener('click', () => ckDel(Number(b.dataset.ckdel))));
+        $$('[data-ckfix]', el).forEach((b) => b.addEventListener('click', () => ckFix(Number(b.dataset.ckfix))));
         mountWork(el);
         stcDuBind(el, reload);
         if (S.D) stcBind(el, S.D);
@@ -577,18 +585,56 @@ export async function render({ params }) {
           run2(d, async () => { await rpc('app_ca_ve_quy_save', { p_report: id, p: { amount: amt, month: m, account_id: f.acc ? Number(f.acc.value) : null, note: f.note.value.trim() } }); VQ_SEEN.add(Number(id)); await reload(); showSaved('Đã lưu phiếu chuyển tiền về quỹ'); });
         });
       };
-      // Xoá phiếu: chuyển về quỹ (cả phiếu rút cũ) → app_ca_ve_quy_delete; phiếu chi cũ (chi phí quán) → app_ca_bank_out_delete
+      // Xoá phiếu: chuyển về quỹ (cả phiếu rút cũ) → app_ca_ve_quy_delete; phiếu chi cũ (chi phí quán / đã thành Nợ Kho tổng ngoài ca) → app_ca_bank_out_delete
+      // tệp 278: phiếu đã thành Nợ Kho tổng ngoài ca — máy chủ gỡ cả khoản nợ đó (chặn nếu nợ đã trả)
       const ckDel = (out) => {
         const o = ((S.vq && S.vq.outs) || []).find((x) => Number(x.id) === Number(out)); if (!o) return;
         const quy = o.kind === 'rut_quy';
         const d = dialog(str(html`<form class="stack" style="gap:10px"><h2 style="margin:0">Xoá ${quy ? 'phiếu chuyển tiền về quỹ' : 'phiếu chi chuyển khoản'} ${money(o.amount)}</h2>
-          <div class="dsm-sub">${quy ? 'Xoá thì phiếu rút và phần chuyển ra của ca cùng gỡ; tồn quỹ tài khoản trở lại như trước.' : 'Xoá thì khoản chi ở Sổ thu chi cũng bị xoá, phần chuyển ra của tài khoản trừ lại.'} Bản cũ giữ trong lịch sử ca.</div>
+          <div class="dsm-sub">${quy ? 'Xoá thì phiếu rút và phần chuyển ra của ca cùng gỡ; tồn quỹ tài khoản trở lại như trước.'
+            : o.loan ? `Xoá thì Nợ Kho tổng ngoài ca đi kèm (${money(o.no_tien != null ? o.no_tien : o.amount)}) cũng gỡ, phần chuyển ra của tài khoản trừ lại — chuyển khoản của ca sẽ thiếu thêm ${money(o.amount)}. Tiền này là quán trả hộ Kho tổng thì bấm Sửa thay vì Xoá.`
+            : 'Xoá thì khoản chi ở Sổ thu chi cũng bị xoá, phần chuyển ra của tài khoản trừ lại.'} Bản cũ giữ trong lịch sử ca.</div>
           <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="reason" autocomplete="off"></label><div class="dsm-err2"></div>
           <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm danger" type="submit">Xoá</button></div></form>`));
         d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
         d.querySelector('form')?.addEventListener('submit', (ev) => {
           ev.preventDefault(); const rs = ev.currentTarget.reason.value.trim(); if (!rs) { err2(d, new Error('Ghi lý do xoá.')); return; }
           run2(d, async () => { await rpc(quy ? 'app_ca_ve_quy_delete' : 'app_ca_bank_out_delete', { p_out: o.id, p_reason: rs }); await reload(); showSaved('Đã xoá phiếu'); });
+        });
+      };
+      // ---- tệp 278: Sửa phiếu cũ = gỡ phiếu (cả nợ / khoản chi / phiếu rút đi kèm) + ghi lại đúng 1 trong 3 loại, MỘT lệnh máy chủ (app_ca_bank_out_doi) ----
+      const ckFix = async (out) => {
+        const V = S.vq || {}; const o = (V.outs || []).find((x) => Number(x.id) === Number(out)); if (!o) return;
+        let cats = [];
+        try { cats = ((await finCats()).cats || []).filter((c) => c.kind === 'chi' && c.active !== false && !/kho tổng/i.test(c.name || '')); } catch (_) { /* không tải được nhóm: vẫn sửa được, chọn nhóm sau */ }
+        const ms = (V.months || []).filter((m) => m.ok); const acs = V.accounts || [];
+        const loai0 = o.loan ? 'kho' : o.kind === 'rut_quy' ? 'quy' : 'chi';
+        const OPT = [['chi', 'Chi phí của quán', 'Khoản chi chuyển khoản của ca, chọn nhóm chi.'],
+          ['kho', 'Trả hộ Kho tổng', 'Nợ Kho tổng của ca (Kho tổng nợ quán).'],
+          ['quy', 'Chuyển về quỹ', 'Phiếu chuyển tiền về quỹ, chọn tiền của tháng nào.']];
+        const d = form(`Sửa phiếu chi chuyển khoản cũ ${money(o.amount)}`, html`<div class="dsm-sub">Lưu thì phiếu cũ được gỡ${o.loan ? ' (cả Nợ Kho tổng ngoài ca đi kèm)' : ''} và ghi lại đúng loại dưới đây — cùng một lần lưu, lỗi thì phiếu cũ giữ nguyên. Bản cũ giữ trong lịch sử ca.</div>
+          ${OPT.map(([k, t, m]) => html`<label class="dsm-ckopt"><input type="radio" name="loai" value="${k}" ${k === loai0 ? raw('checked') : ''}><span><b>${t}</b><span class="dsm-sub">${m}</span></span></label>`)}
+          <label class="field"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off" value="${fmt(o.amount)}"></label>
+          <label class="field"><span>Nội dung</span><input class="input" name="note" autocomplete="off" value="${o.kind === 'rut_quy' ? '' : o.note || ''}"></label>
+          <label class="field" data-for="chi"><span>Nhóm chi</span><select class="input" name="cat"><option value="">— chọn sau —</option>${cats.map((c) => html`<option value="${c.id}" ${Number(c.id) === Number(o.category_id) ? raw('selected') : ''}>${c.name}</option>`)}</select></label>
+          <fieldset class="field" data-for="quy" style="border:0;padding:0;margin:0"><legend>Tiền của tháng nào</legend><div class="dsm-hoa">${ms.map((m) => html`<label class="radio-pill"><input type="radio" name="month" value="${m.month}" ${m.closed ? raw('disabled') : m.month === o.month ? raw('checked') : ''}> Tháng ${mmyy(m.month)}${m.closed ? ' (đã chốt)' : ''}</label>`)}</div></fieldset>
+          ${acs.length > 1 ? html`<label class="field" data-for="quy"><span>Tài khoản</span><select class="input" name="acc">${acs.map((k) => html`<option value="${k.id}" ${Number(k.id) === Number(o.account_id) ? raw('selected') : ''}>${k.bank || ''} ${k.account_no || ''}</option>`)}</select></label>` : ''}`);
+        const f = d.querySelector('form');
+        const loai = () => f.querySelector('input[name=loai]:checked')?.value || loai0;
+        const hien = () => $$('[data-for]', f).forEach((x) => { x.style.display = x.dataset.for === loai() ? '' : 'none'; });
+        $$('input[name=loai]', f).forEach((x) => x.addEventListener('change', hien)); hien();
+        f.addEventListener('submit', (ev) => {
+          ev.preventDefault(); const k = loai(); const amt = parseMoney(f.amt.value); const nt = f.note.value.trim(); const rs = f.reason.value.trim();
+          if (!(amt > 0)) { err2(d, new Error('Nhập số tiền lớn hơn 0.')); return; }
+          if (k === 'chi' && !nt) { err2(d, new Error('Ghi nội dung khoản chi.')); return; }
+          const m = f.querySelector('input[name=month]:checked')?.value;
+          if (k === 'quy' && !m) { err2(d, new Error('Chọn tiền của tháng nào.')); return; }
+          if (!rs) { err2(d, new Error('Ghi lý do sửa (bắt buộc).')); return; }
+          const p = { loai: k, amount: amt, note: nt || null };
+          if (k === 'chi') p.category_id = f.cat.value ? Number(f.cat.value) : null;
+          if (k === 'quy') { p.month = m; p.account_id = f.acc ? Number(f.acc.value) : (o.account_id ?? null); }
+          run2(d, async () => { await rpc('app_ca_bank_out_doi', { p_out: o.id, p, p_reason: rs }); if (k === 'quy') VQ_SEEN.add(Number(id)); await reload();
+            showSaved(k === 'kho' ? 'Đã đổi thành Nợ Kho tổng của ca' : k === 'chi' ? 'Đã đổi thành khoản chi chuyển khoản của ca' : 'Đã đổi thành phiếu chuyển tiền về quỹ'); });
         });
       };
       // ---- đợt 4: phần việc làm ngay tại trang ----

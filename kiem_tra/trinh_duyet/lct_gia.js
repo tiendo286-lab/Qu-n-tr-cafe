@@ -46,14 +46,52 @@ export function makeLct(T, me, CA) {
     },
   };
   // phiếu chi chuyển khoản cũ của ca trong __VQ: xoá ở đây; còn lại như máy chủ giả cũ (kt_gia)
+  // tệp 278: phiếu đã thành Nợ Kho tổng ngoài ca (loan) — xoá gỡ cả nợ đi kèm; nợ đã trả (no_tra) thì chặn. Xoá = bỏ phần chuyển ra của tài khoản → ngân hàng nhận bớt, ca thiếu thêm.
+  const NO_TRA = 'Phiếu chi này đã thành Nợ Kho tổng ngoài ca và khoản nợ đó đã được trả (một phần hoặc đủ) hoặc đã gắn chỗ khác — Huỷ thu khoản nợ ở Công nợ trước rồi mới xoá / sửa phiếu.';
   { const cu = CA.app_ca_bank_out_delete;
     O.app_ca_bank_out_delete = function (a) {
       const x = Object.values(V).find((y) => (y.oldOuts || []).some((s) => s.id === a.p_out));
       if (!x) return cu ? cu.call(this, a) : null;
       log.push(['bo_delete', a.p_out, a.p_reason]);
       if (!(a.p_reason || '').trim()) throw new Error('Ghi lý do xoá phiếu chi.');
-      x.oldOuts = x.oldOuts.filter((s) => s.id !== a.p_out); return null;
+      if (x.done) throw new Error('Ca đã HOÀN THÀNH ĐỐI SOÁT. Bấm "Mở lại" ở trang đối soát ca rồi mới xoá phiếu chi.');
+      const o = x.oldOuts.find((s) => s.id === a.p_out);
+      if (o.status === 'da_nhan') throw new Error('Chủ đã xác nhận phiếu rút này nên không xoá được.');
+      if (o.no_tra) throw new Error(NO_TRA);
+      x.oldOuts = x.oldOuts.filter((s) => s !== o);
+      if (x.received != null) x.received -= Number(o.amount);
+      x.thieu = Number(x.thieu || 0) + Number(o.amount);
+      return null;
     }; }
+  // tệp 278: Sửa phiếu cũ = gỡ phiếu (như Xoá) + ghi lại đúng loại, MỘT giao dịch (lỗi thì trả lại như cũ)
+  O.app_ca_bank_out_doi = function (a) {
+    const p = a.p || {}; log.push(['doi', a.p_out, { ...p }, a.p_reason]);
+    const rid = Number(Object.keys(V).find((k) => (V[k].oldOuts || []).some((s) => s.id === a.p_out) || (V[k].slips || []).some((s) => s.out_id === a.p_out)));
+    const x = V[rid]; if (!x) throw new Error('Không tìm thấy phiếu (có thể đã bị xoá).');
+    if (!['chi', 'kho', 'quy'].includes(p.loai)) throw new Error('Chọn loại: Chi phí của quán, Trả hộ Kho tổng hay Chuyển về quỹ.');
+    const amt = Number(p.amount); if (!(amt > 0)) throw new Error('Nhập số tiền lớn hơn 0.');
+    if (!String(a.p_reason || '').trim()) throw new Error('Ghi lý do sửa phiếu.');
+    if (x.done) throw new Error('Ca đã hoàn thành đối soát — bấm Mở lại trước.');
+    if (p.loai === 'chi' && !String(p.note || '').trim()) throw new Error('Ghi nội dung khoản chi.');
+    const snap = JSON.parse(JSON.stringify(x));
+    try {
+      if ((x.oldOuts || []).some((s) => s.id === a.p_out)) O.app_ca_bank_out_delete.call(this, { p_out: a.p_out, p_reason: 'Sửa: ' + a.p_reason });
+      else O.app_ca_ve_quy_delete.call(this, { p_out: a.p_out, p_reason: 'Sửa: ' + a.p_reason });
+      let id;
+      if (p.loai === 'chi') {
+        window.__DS_MOI = true;
+        try { id = CA.app_stc_move_save.call(this, { p_report: rid, p_mkey: null, p: { kind: 'chuyen_khoan', amount: -amt, note: p.note, category_id: p.category_id ?? null }, p_reason: a.p_reason }); }
+        finally { window.__DS_MOI = false; }
+        x.thieu = Math.max(0, Number(x.thieu || 0) - amt);
+      } else if (p.loai === 'kho') {
+        const kp = (CA.app_stc_people.call(this, {}) || []).find((q) => q.active !== 0 && (q.grp === 'kho' || /^kho tổng$/i.test(String(q.name || '').trim())));
+        if (!kp) throw new Error('Chưa có người nợ "Kho tổng" của cơ sở — thêm ở Sổ thu chi › Người nợ trước.');
+        id = CA.app_stc_ca_debt_save.call(this, { p_report: rid, p_debt: null, p: { kind: 'ck', amount: amt, person_id: kp.id, grp: 'kho', note: p.note || null }, p_reason: a.p_reason });
+        x.kho = Number(x.kho || 0) + amt; x.thieu = Math.max(0, Number(x.thieu || 0) - amt);
+      } else id = O.app_ca_ve_quy_save.call(this, { p_report: rid, p: { amount: amt, month: p.month, account_id: p.account_id ?? null, note: p.note || '' } });
+      return { loai: p.loai, id };
+    } catch (e) { for (const k of Object.keys(x)) delete x[k]; Object.assign(x, snap); throw e; }
+  };
   // Hoàn thành: ca còn nhận âm mà chưa có phiếu → chặn (như app_stc_ds_done tệp 273)
   const chan = (id) => { const x = get(id); const con = x ? x.received + Number(x.kho || 0) : 0; if (x && x.need && con < 0) throw new Error(`Ngân hàng ca này còn −${Math.abs(con).toLocaleString('vi-VN')} chưa có phiếu (tiền đã chuyển khỏi tài khoản quán). Làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền — hoặc phiếu chi chuyển khoản nếu đó là khoản chi — rồi mới Hoàn thành.`); };
   for (const n of ['app_ds2_finish', 'app_stc_ds_done']) {
