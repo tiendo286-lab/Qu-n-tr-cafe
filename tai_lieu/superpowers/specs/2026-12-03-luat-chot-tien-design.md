@@ -26,7 +26,7 @@ Ba câu anh đồng ý theo đề xuất:
 
 - Mục tiêu: tồn quỹ chỉ gồm tiền đã có người chịu trách nhiệm; trước khi Chủ chốt có một bước quản lý ký số; sửa ở Chốt tháng không phải chạy qua lại giữa các trang; kế toán đổi số thì quản lý biết ngay ở đúng ca.
 - Không làm: đổi luật 1, 2; đổi cách tính dư / thiếu của ca; đổi cách tính doanh thu, lãi tạm tính (vẫn theo phiếu đã gửi — em tự quyết, vì lúc Chốt tiền mọi ca đã Hoàn thành nên hai số trùng nhau); đổi luật trừ lương.
-- Tuyệt đối tránh: khoản trừ lương đã ghi bị tự đổi; số tiền đổi mà không có dấu vết ai / lúc nào / số cũ – mới; dòng "mồ côi" kiểu thu khác 12.000 ở LHP; tháng 11 đang chờ chốt bị kẹt vì luật mới.
+- Tuyệt đối tránh: khoản trừ lương đã ghi bị tự đổi; số tiền đổi mà không có dấu vết ai / lúc nào / số cũ – mới; dòng "mồ côi" kiểu thu khác 12.000 ở LHP; tháng 11 đang chờ chốt bị kẹt lâu — đợt 1 + 2 làm trước, lên sớm nhất có thể.
 
 ## 4. Web đang chạy thế nào (đã dò 03/12)
 
@@ -65,7 +65,7 @@ Làm 4 đợt, mỗi đợt một nhánh, một lần anh duyệt. Số tệp SQ
 - `app_fin_tien_mo(p_branch, p_month, p_reason)`: quản lý của quán, Quản lý tổng, Chủ; lý do bắt buộc; không chạy được khi tháng đã chốt.
 - **Khoá:** thêm `app__tien_locked(branch, date)`. Trigger `z_fin_khoa` và `app__stc_ds_need` coi tháng đã Chốt tiền như đã khoá với mọi người **trừ** (a) Chủ, (b) đường hệ thống của luật 6 (cờ phiên `app.tien_he_thong`). Chủ ghi vào tháng đã Chốt tiền → dấu giữ, nhật ký `chu_sua` (khoản, số cũ → mới), báo quản lý đã chốt (Q3).
 - `app_fin_close`: thêm điều kiện "quản lý đã Chốt tiền". `app_fin_reopen` (Chủ mở lại chốt tháng): dấu Chốt tiền giữ nguyên.
-- **Áp dụng từ tháng 12/2026.** Tháng 11 chốt theo cách đang chạy (không đòi Chốt tiền) để kịp mốc khoá lương 5/12 — em tự quyết, anh muốn áp cả tháng 11 thì nói.
+- **Áp dụng từ tháng 11/2026 (anh Tiến chốt 03/12: "làm luôn từ tháng 11").** Tháng 11 của quán nào chưa chốt lúc đợt 2 lên thì phải qua Chốt tiền mới chốt tháng được. Mốc khoá lương tháng 11 (sau 5/12) không đổi: muốn "Quản lý chịu" trừ lương tháng 11 thì đợt 1 + 2 phải lên và quản lý Chốt tiền trước mốc đó, hoặc Chủ mở khoá lương.
 - Web (`chot_thang.js`): đầu trang khung "Việc phải xong trước khi Chốt tiền" (4 dòng đạt / chưa, bấm dòng chưa đạt nhảy tới chỗ sửa) + nút **Chốt tiền tháng N**; màn soát `#/quan-ly/chot-thang/tien?cn=&thang=` (Thu, Chi theo hạng mục có số khoản, mở ra xem từng khoản; Tiền đưa cuối tháng; ô tích "Tôi đã soát…"; Xác nhận). Sau chốt: dải xanh "… đã Chốt tiền lúc …", nút **Mở lại Chốt tiền**; nút Chốt tháng của Chủ mờ kèm lý do khi chưa Chốt tiền.
 
 ### Đợt 3 — Luật 5 + Q1: sửa thẳng ở Chốt tháng
@@ -110,7 +110,6 @@ Làm 4 đợt, mỗi đợt một nhánh, một lần anh duyệt. Số tệp SQ
 ## 9. Em đã tự quyết (anh sửa nếu khác ý)
 
 - Doanh thu / lãi tạm tính không đổi cách tính.
-- Chốt tiền áp dụng từ tháng 12/2026; tháng 11 chốt như đang chạy.
 - Điều kiện Chốt tiền gồm thêm "không còn lệch ca chưa xử lý" và "đã nhập số rút cuối tháng".
 - Chủ mở lại chốt tháng thì dấu Chốt tiền của quản lý giữ nguyên.
 - Thông báo tại ca nằm tới khi ca Hoàn thành lại; có thêm thông báo chuông.
