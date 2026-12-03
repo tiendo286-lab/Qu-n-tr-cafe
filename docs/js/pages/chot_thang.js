@@ -1,14 +1,14 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.03.12';
-import { render as rerender } from '../app.js?v=2026.12.03.12';
-import { vnToday } from '../data.js?v=2026.12.03.12';
-import { rpc } from '../sb.js?v=2026.12.03.12';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.12';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.12';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.03.12';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, nutDong, phanTramChu, phepTinh, phieu, suaThangXem } from '../chot_thang_tinh.js?v=2026.12.03.12';
-import { mountSua, secNoLc } from '../chot_thang_sua.js?v=2026.12.03.12';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.03.13';
+import { render as rerender } from '../app.js?v=2026.12.03.13';
+import { vnToday } from '../data.js?v=2026.12.03.13';
+import { rpc } from '../sb.js?v=2026.12.03.13';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.13';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.13';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.03.13';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, nutDong, phanTramChu, phepTinh, phieu, suaThangXem } from '../chot_thang_tinh.js?v=2026.12.03.13';
+import { mountSua, secNoLc } from '../chot_thang_sua.js?v=2026.12.03.13';
 
 export const perm = 'chot_thang';
 
@@ -277,6 +277,7 @@ export async function render({ params }) {
   const HM = hangMuc(D); const KO = D.kho_ok || null; const khoXong = !!(KO && KO.khop);
   // tệp 279 (luật 5 + Q1): khoản của ca đã Hoàn thành đối soát → nút Sửa / × ngay đây (sửa thẳng, không cần mở lại ca); ca còn chờ đối soát → mở ca để sửa
   const CHO = new Set(((STC && STC.ca_cho) || []).map(Number));
+  const XONG = new Set(((STC && STC.cas) || []).filter((c) => c.done && !CHO.has(Number(c.id))).map((c) => Number(c.id)));   // ca đã Hoàn thành đối soát
   // tệp 281: thêm Thành nợ (khoản chi) + Luân chuyển; khoản đang ở mục "Quán trả nhà cung cấp / kho tổng" → hộp Thành nợ chọn sẵn Kho tổng
   const khoCat = (id) => /nhà cung cấp|kho tổng/i.test((D.categories.find((c) => String(c.id) === String(id)) || {}).name || '');
   const rowMove = (m) => { const k = m.amount < 0 ? 'chi' : 'thu'; const v = m.excluded ? 'x' : m.category_id || ''; const cho = CHO.has(Number(m.report_id));
@@ -290,8 +291,8 @@ export async function render({ params }) {
   const rowEntry = (e) => html`<div class="ct-row">
       <div class="grow"><strong>${e.note}</strong><div class="st-meta">${dmy(e.entry_date)} · ${PAY[e.pay_method]} · thêm tay, lấy từ quỹ quán · ${e.by || ''}</div></div>
       <div class="ct-amt ${e.kind === 'chi' ? 'ct-neg' : ''}">${e.kind === 'chi' ? '−' : '+'}${vnd(e.amount)}</div>
-      ${(() => { const bc = (D.bank_ca || {})['e:' + e.id];   // tệp 281: phiếu chi CK cũ của ca đã Hoàn thành → Sửa (3 loại) / × ngay đây; ca chờ đối soát → mở ca
-        if (bc) return ro ? '' : CHO.has(Number(bc.id)) ? html`<span class="st-meta ct-bk">🔒 <a href="#/ca/doi-soat?id=${bc.id}&tab=tien">Mở ca ${bc.shift} ${dmy(bc.date).slice(0, 5)} để sửa</a></span>`
+      ${(() => { const bc = (D.bank_ca || {})['e:' + e.id];   // tệp 281: phiếu chi CK cũ của ca đã Hoàn thành → Sửa (3 loại) / × ngay đây; ca chưa Hoàn thành → mở ca
+        if (bc) return ro ? '' : !XONG.has(Number(bc.id)) ? html`<span class="st-meta ct-bk">🔒 <a href="#/ca/doi-soat?id=${bc.id}&tab=tien">Mở ca ${bc.shift} ${dmy(bc.date).slice(0, 5)} để sửa</a></span>`
           : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-ckdoi" data-id="${e.id}">Sửa</button><button type="button" class="btn sm secondary danger ct-ckdel" data-id="${e.id}" aria-label="Xoá phiếu chi chuyển khoản">×</button></span>`;
         return ro || e.no_fund ? '' : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-ed" data-id="${e.id}">Sửa</button>${e.kind === 'chi' ? html`<button type="button" class="btn sm secondary ct-enno" data-id="${e.id}" data-kho="${khoCat(e.category_id) ? 1 : 0}">Thành nợ</button><button type="button" class="btn sm secondary ct-enlc" data-id="${e.id}">Luân chuyển</button>` : ''}<button type="button" class="btn sm secondary danger ct-del" data-id="${e.id}" aria-label="Xóa">×</button></span>`; })()}</div>`;
   const rowExt = (x) => html`<div class="ct-row">
