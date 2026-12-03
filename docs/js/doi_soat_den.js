@@ -1,11 +1,11 @@
 // Bước 43 — Đối soát ca kiểu đèn xanh / đỏ (anh Tiến chốt 12/11/2026): web tự xét từng hạng mục;
 // mục xanh bấm "Duyệt các mục xanh" là xong, quản lý chỉ xử lý mục đỏ (làm ở các bước bên dưới).
 // Bước 44 (tài liệu 5o): PHẦN TIỀN chờ kế toán đủ file chốt ca Fabi + chuyển khoản ngân hàng; Nhân sự, Bàn giao, Nhập hàng làm ngay.
-import { render as rerender } from './app.js?v=2026.12.03.5';
-import { rpc } from './sb.js?v=2026.12.03.5';
-import { fmt, signed, traNoFabi } from './tien.js?v=2026.12.03.5';
-import { $, dialog, html, showSaved, str } from './ui.js?v=2026.12.03.5';
-import { openBankOut } from './phieu_chi_ck.js?v=2026.12.03.5';
+import { render as rerender } from './app.js?v=2026.12.03.6';
+import { rpc } from './sb.js?v=2026.12.03.6';
+import { fmt, signed, traNoFabi } from './tien.js?v=2026.12.03.6';
+import { $, dialog, html, showSaved, str } from './ui.js?v=2026.12.03.6';
+import { openBankOut } from './phieu_chi_ck.js?v=2026.12.03.6';
 
 const MONEY = ['tien_mat', 'chuyen_khoan', 'thu_chi', 'cong_no'];
 // bước 67: trường số liệu của từng mục (giống app__ca_item_fields trên máy chủ) + chế độ Chủ sửa thẳng (nhớ trong thẻ trình duyệt)

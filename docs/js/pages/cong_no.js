@@ -3,14 +3,14 @@
 //  * Mỗi người 1 dòng tổng còn nợ; từng khoản "Nợ ngày … → Trả ngày …" (chưa trả: N ngày, quá 7 ngày ⚠; đã trả hết hiện mờ trong tháng).
 //  * Ô tìm tên / SĐT, đếm khách nợ quá 7 ngày. Bấm vào người: còn nợ, thu gộp (trừ khoản cũ nhất trước), lịch sử đã trả, sửa tên / SĐT / nhóm.
 //  * Đối soát ca › Thu chi: khoản chi "Thành nợ" (doi_soat_tc.js) → vào đây.
-import { render as rerender } from '../app.js?v=2026.12.03.5';
-import { rpc } from '../sb.js?v=2026.12.03.5';
-import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from '../tien.js?v=2026.12.03.5';
-import { $, $$, dialog, flash, html, str } from '../ui.js?v=2026.12.03.5';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.03.5';
-import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from '../ca_chung.js?v=2026.12.03.5';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.03.5';
-import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.5';
+import { render as rerender } from '../app.js?v=2026.12.03.6';
+import { rpc } from '../sb.js?v=2026.12.03.6';
+import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from '../tien.js?v=2026.12.03.6';
+import { $, $$, dialog, flash, html, str } from '../ui.js?v=2026.12.03.6';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.03.6';
+import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from '../ca_chung.js?v=2026.12.03.6';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.03.6';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.6';
 
 export const perm = 'doi_soat';
 const LS_BR = 'tcBranch';
@@ -164,7 +164,7 @@ export async function render(ctx) {
   }
   // tệp 242
   async function truLuong(r) {
-    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./so_thu_chi.js?v=2026.12.03.5')]);
+    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./so_thu_chi.js?v=2026.12.03.6')]);
     const dl = dialog(html`<form class="stack cn-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${dispName(r) || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>
