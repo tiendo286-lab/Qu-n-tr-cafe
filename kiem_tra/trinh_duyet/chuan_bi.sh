@@ -24,7 +24,7 @@ cp "$D/flow_dt169.js" "$D/flow_dtgop.js" "$D/menu_dt.js" "$W/test/"   # 28/11: t
 cp "$D/flow_ln174.js" "$W/test/"
 cp "$D/p5_gia.js" "$D/rct_gia.js" "$D/flow_rct.js" "$D/flow_ct242.js" "$D/flow_ct242b.js" "$W/test/"   # tệp 242: chốt tháng, công nợ, Quỹ kho (phần 5)
 cp "$D/flow_lct1.js" "$W/test/"   # luật chốt tiền đợt 1 (tệp 270): ca chờ đối soát chưa vào sổ
-cp "$D/lct_gia.js" "$D/flow_lct1b.js" "$D/flow_lct2.js" "$D/flow_ckra.js" "$W/test/"   # luật chốt tiền đợt 1b + 2 (tệp 273, 274): phiếu Chuyển tiền về quỹ trong ca, Chốt tiền · tệp 276: tiền chuyển khoản đi ra
+cp "$D/lct_gia.js" "$D/flow_lct1b.js" "$D/flow_lct2.js" "$D/flow_ckra.js" "$D/flow_ct277.js" "$W/test/"   # luật chốt tiền đợt 1b + 2 (tệp 273, 274): phiếu Chuyển tiền về quỹ trong ca, Chốt tiền · tệp 276: tiền chuyển khoản đi ra · tệp 277: danh sách việc Chốt tháng
 cp "$D/flow_hh_c4.js" "$W/test/"   # chặng 4
 cp "$D/flow_hh1.js" "$D/flow_hh3.js" "$D/flow_hh4.js" "$W/test/"   # 30/11: Hàng hoá một trang — đợt 1 · đợt 3 (hàng thừa tính là giao bù)
 cp "$D/flow_dt_c4.js" "$W/test/"   # chặng 4: phiếu đào tạo theo tab ngày thật

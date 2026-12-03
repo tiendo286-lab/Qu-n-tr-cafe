@@ -90,6 +90,42 @@ export function hangMuc(D) {
     thieu: chi.filter((r) => r.amount === 0 && !r.kho && !r.todo && !r.traNcc).map((r) => r.name) };
 }
 
+// Danh sách việc trước khi Chốt tiền (tệp 274 + 277, mẫu "tab Chốt tháng" anh Tiến duyệt 03/12/2026) — chia 3 nhóm.
+//  chan = true: việc của quản lý do máy chủ kiểm (dk.items) — chưa xong thì nút Chốt tiền khoá; thanh tiến độ CHỈ đếm các việc này.
+//  Việc không chặn: ai = 'kt' | 'chu' (việc của kế toán / Chủ — ⏳, quản lý chỉ xem) · 'nhac' (quản lý nên xem, không chặn).
+//  dk = app_fin_tien_xem.dk ({items, xem}) · rut = app_fin_month.rut · khoOk = app_fin_month.kho_ok (đã thêm khop) · hm = hangMuc(D) · rutCho = app_fin_missing.rut_cho
+export const VIEC_NHOM = [['tien', 'Chốt tiền', 'Xong hết nhóm này thì nút Chốt tiền mới sáng.'],
+  ['nl', 'Tiền nguyên liệu', 'Dòng đầu chặn Chốt tiền; các dòng còn lại để biết, không chặn.'],
+  ['khac', 'Việc khác', 'Không chặn Chốt tiền, nhưng nên xem trước khi chốt.']];
+const NHOM_CUA = { kho: 'nl', kho_kt: 'nl', hh_chot: 'nl', giao_bu: 'nl', kho_ok: 'nl', tra_ncc: 'nl', trung: 'khac', muc_thang: 'khac', rut_cho: 'khac' };
+export function danhSachViec({ dk, rut, khoOk, hm, rutCho } = {}) {
+  const its = [];
+  const them = (x, chan, ai) => { const n = N(x.n); its.push({ list: [], ...x, n, ok: chan ? !!x.ok : n === 0, chan, ai }); };
+  for (const x of (dk && dk.items) || []) them(x, true, 'ql');
+  for (const x of (dk && dk.xem) || []) them(x, false, x.ai || 'nhac');
+  if (rut) {   // web tự đếm, không chặn: số rút cuối tháng (Chốt tiền bắt tích "đã rút hết" ở màn soát), Chủ xác nhận tiền kho, phiếu chờ Chủ nhận, ghi trùng
+    const thieu = ['tm', 'ck'].filter((p) => !phieu(rut, p).length); const n = rut.chot || !rut.ready ? 0 : thieu.length;
+    them({ k: 'rut', ten: 'Nhập số rút tiền cuối tháng', n, text: !rut.ready ? 'Hết tháng mới rút được' : n ? `Chưa nhập ${thieu.map((p) => (p === 'tm' ? 'tiền mặt' : 'tài khoản')).join(' và ')} (không có tiền để rút thì nhập 0)` : 'Đã có phiếu rút cả tiền mặt và tài khoản' }, false, 'nhac');
+    const kOk = !!(khoOk && khoOk.khop);
+    them({ k: 'kho_ok', ten: 'Chủ xác nhận tiền nguyên liệu kho tổng', n: kOk ? 0 : 1, text: kOk ? `Chủ đã xác nhận${khoOk.by ? ` (${khoOk.by})` : ''}` : khoOk ? 'Số đã đổi sau lần xác nhận — Chủ xác nhận lại' : 'Chưa xác nhận' }, false, 'chu');
+    const dups = rut.dups || [];
+    them({ k: 'trung', ten: 'Khoản nghi ghi trùng', n: dups.length, text: dups.length ? `${dups.length} cặp cùng ngày, cùng số tiền (không chặn)` : 'Không có khoản nghi ghi trùng' }, false, 'nhac');
+  }
+  if (hm) {
+    const tn = (hm.chi || []).find((r) => r.traNcc);
+    if (tn) them({ k: 'tra_ncc', ten: 'Khoản trả nhà cung cấp đang xếp mục "Nguyên liệu kho tổng"', n: tn.n || 1, text: `${tn.n || 1} khoản nên xem lại (không chặn)` }, false, 'nhac');
+    const th = hm.thieu || [];
+    them({ k: 'muc_thang', ten: 'Mục chi hằng tháng đã có khoản', n: th.length, text: th.length ? `Chưa có: ${th.join(', ')} (không chặn)` : 'Mục chi nào cũng đã có khoản' }, false, 'nhac');
+  }
+  if (rutCho) them({ k: 'rut_cho', ten: 'Chủ nhận tiền các phiếu rút', n: rutCho.length, text: rutCho.length ? `${rutCho.length} phiếu chờ Chủ bấm Đã nhận tiền` : 'Chủ đã nhận hết' }, false, 'chu');
+  for (const x of its) x.cls = x.ok ? 'ok' : x.chan ? 'todo' : x.ai === 'kt' || x.ai === 'chu' ? 'cho' : 'nhac';
+  const chan = its.filter((x) => x.chan); const xong = chan.filter((x) => x.ok).length;
+  const nhom = VIEC_NHOM.map(([g, ten, note]) => ({ g, ten, note, items: its.filter((x) => (NHOM_CUA[x.k] || 'tien') === g).sort((a, b) => b.chan - a.chan) })).filter((g) => g.items.length);
+  return { nhom, xong, tong: chan.length, con: chan.length - xong };
+}
+// hạn Chốt tiền: ngày 05 tháng sau (sau ngày này lương tháng tự khoá)
+export const hanChotTien = (m) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo, 5)); return d.toISOString().slice(0, 10); };
+
 // kiểm tra hộp Chốt tháng trước khi gửi: lech = {tm, ck} (dương = thiếu), chon = {tm: {cach: 'quan'|'ql', people: [{employee_id, amount}], reason}, ck: …}
 export function goiLech(lech, chon) {
   const out = []; const loi = [];

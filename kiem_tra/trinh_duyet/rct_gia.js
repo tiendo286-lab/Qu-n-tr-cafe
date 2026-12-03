@@ -59,7 +59,22 @@ export function makeRct(T, me, CA) {
       R.slips[k] = R.slips[k].filter((x) => x !== sl);
     })(CA.app_fund_withdraw_delete),
     app_fin_tien_xem({ p_branch, p_month }) {
-      return { dk: dkOf(p_branch, p_month), chot: chotOf(p_branch, p_month), closed: khoa(p_branch, p_month), can: tienCan(p_branch), log: R.tienLog.filter((l) => l.b === p_branch && l.m === p_month).slice().reverse() };
+      const dk = dkOf(p_branch, p_month);   // tệp 277: 'xem' = việc để xem, không chặn (R.xem)
+      return { dk: { ...dk, xem: dk.xem || R.xem || [] }, chot: chotOf(p_branch, p_month), closed: khoa(p_branch, p_month), can: tienCan(p_branch), log: R.tienLog.filter((l) => l.b === p_branch && l.m === p_month).slice().reverse() };
+    },
+    // tệp 277: nút "Quán chưa mở cả tháng" — sửa mục 'phieu' của R.dk (ca thiếu phiếu → đã ghi; Bỏ thì trả lại)
+    app_fin_chua_mo_thang({ p_branch, p_month, p_reason, p_bo }) {
+      R.log.push(['app_fin_chua_mo_thang', p_branch, p_month, p_reason, !!p_bo]);
+      if (!['chu', 'ql_tong', 'ql'].includes(me.role) || (me.role === 'ql' && !tienCan(p_branch))) throw new Error('Bạn không được xem / sửa chốt tháng của cơ sở này.');
+      if (khoa(p_branch, p_month)) throw new Error('Tháng này đã CHỐT.'); if (chotOf(p_branch, p_month)) throw new Error('Tháng này đã Chốt tiền — bấm "Mở lại Chốt tiền" trước.');
+      const it = (R.dk && R.dk.items || []).find((x) => x.k === 'phieu'); if (!it) throw new Error('Không có mục phiếu.');
+      const lai = () => { it.ok = it.n === 0; R.dk.ok = R.dk.items.every((x) => x.ok); };
+      if (p_bo) { const bo = R.cmBo || []; if (!bo.length) throw new Error('Tháng này chưa ghi "Quán chưa mở cả tháng".');
+        it.list = [...it.list, ...bo]; it.n += bo.length; it.thang_ghi = 0; it.chua_mo = true; R.cmBo = []; lai(); return bo.length; }
+      if (!(p_reason || '').trim()) throw new Error('Ghi lý do (vd: quán chưa khai trương).'); if (!het(p_month)) throw new Error('Hết tháng mới ghi "Quán chưa mở cả tháng" được.');
+      if (!it.chua_mo) throw new Error('Tháng này quán đã có phiếu chốt ca đã gửi — không ghi cả tháng được.');
+      const th = it.list.filter((x) => x.state === 'thieu'); if (!th.length) throw new Error('Không còn ca nào thiếu phiếu trong tháng.');
+      R.cmBo = th; it.list = it.list.filter((x) => x.state !== 'thieu'); it.n -= th.length; it.thang_ghi = th.length; it.chua_mo = false; lai(); return th.length;
     },
     app_fin_tien_chot({ p_branch, p_month, p_note, p_rut }) {
       R.log.push(['app_fin_tien_chot', p_branch, p_month, p_rut]);
