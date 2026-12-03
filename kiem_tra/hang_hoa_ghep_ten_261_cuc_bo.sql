@@ -1,5 +1,14 @@
 -- Bài thử cho supabase/261_hang_hoa_ghep_ten_mon.sql (nhân viên gõ sai tên món). Dữ liệu giả, REPORT>> tự hoàn tác.
 -- Chạy trên Postgres cục bộ (sau tệp 261): PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_ghep_ten_261_cuc_bo.sql
+-- tệp 271 bỏ cách nhân viên tự gõ món nhận hàng không hoá đơn (máy chủ chặn tạo mới) → bài thử dựng sẵn lần nhận kiểu cũ (như dữ liệu cũ còn trên máy chủ) rồi lưu món bằng hàm thật
+create or replace function pg_temp.khd_cu(p_branch bigint, p_lines jsonb, p_note text) returns bigint language plpgsql as $kc$
+declare a public.accounts := public.app_account(); r bigint;
+begin
+  if not coalesce(public.app__gh_branch_ok(p_branch, public.app__nh_today()), false) then raise exception 'Bạn không làm ở cơ sở này (không được gán, hôm nay không có lịch và không có tên trong phiếu ca).'; end if;
+  insert into public.delivery_invoices(branch_id, work_date, created_by, kind, state, received_by, received_at, received_date, receive_note)
+  values (p_branch, public.app__nh_today(), a.id, 'khong_hd', 'cho_hoa_don', a.id, public.vn_now_text(), public.app__nh_today(), nullif(trim(coalesce(p_note, '')), '')) returning id into r;
+  return public.app_gh_receipt_save(r, p_branch, p_lines, p_note);
+end $kc$;
 insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 265 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 create or replace function pg_temp.la(p text) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from public.accounts where login_name = p), 'role', 'authenticated')::text, true); end $$;
@@ -10,7 +19,7 @@ declare n int; begin perform pg_temp.la(p); begin execute q; get diagnostics n =
 -- lần nhận không hoá đơn: Cam 3 Kg, "cốt xả" 2 hộp, "sữa tươi" 2 hộp (có ảnh + hoá đơn giao)
 create or replace function pg_temp.nhan() returns bigint language plpgsql as $$
 declare r bigint; begin perform pg_temp.la('chu');
-  r := public.app_gh_receipt_save(null, 1, jsonb_build_array(jsonb_build_object('name', 'Cam', 'unit', 'Kg', 'qty', 3), jsonb_build_object('name', 'cốt xả', 'unit', 'hộp', 'qty', 2),
+  r := pg_temp.khd_cu(1, jsonb_build_array(jsonb_build_object('name', 'Cam', 'unit', 'Kg', 'qty', 3), jsonb_build_object('name', 'cốt xả', 'unit', 'hộp', 'qty', 2),
        jsonb_build_object('name', 'sữa tươi', 'unit', 'hộp', 'qty', 2)), null);
   perform public.app_gh_photo_add(r, 'gh' || r || '/a.jpg', array(select id from public.delivery_lines where invoice_id = r));
   perform public.app_gh_deliv(r, 'gh' || r || '/hd.jpg', null); return r; end $$;

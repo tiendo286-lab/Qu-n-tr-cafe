@@ -9,6 +9,7 @@ export default async ({ sleep, out }) => {
   const go = async (h, sel) => { location.hash = '#/__tam'; await sleep(300); location.hash = h; await wait(sel, 1500); await sleep(1200); };
   const r = []; window.confirm = () => true;
   try {
+    globalThis.__KHD_CU = true;   // tệp 271: dựng lần nhận không hoá đơn kiểu cũ (dữ liệu cũ trên máy chủ vẫn còn) — giao diện nay bắt tạo phiếu giao trước
     await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(2500);
     const { rpc } = await import('../js/sb.js'); const { xlsx } = await import('../js/excel.js'); const X = await xlsx();
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); const dmyS = day.split('-').reverse().join('/');

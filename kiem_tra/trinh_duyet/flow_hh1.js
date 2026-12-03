@@ -17,6 +17,7 @@ export default async ({ sleep, out }) => {
   const go = async (h, sel) => { location.hash = '#/doi-mat-khau'; await sleep(300); location.hash = h; await wait(sel, 120); await sleep(900); };
   const noOverflow = () => document.documentElement.scrollWidth <= window.innerWidth + 1;
   try {
+    globalThis.__KHD_CU = true;   // tệp 271: dựng lần nhận không hoá đơn kiểu cũ (dữ liệu cũ trên máy chủ vẫn còn) — giao diện nay bắt tạo phiếu giao trước
     await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
     const { rpc } = await import('../js/sb.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -171,9 +172,9 @@ export default async ({ sleep, out }) => {
       const rc = (await rpc('app_gh_inbox', { p_branch: null })).can_recv;
       await go('#/hang-hoa?cn=1&nhanh=7_ngay&loai=giao', '#hh-list');
       check(rc === (act(cd('PXC'))?.getAttribute('href') === '#/hang-hoa/nhan?nhan=' + pC), `Nút Nhận hàng trên thẻ chỉ khi có quyền nhận (${rc})`);
-      check(rc === !!$('a[href="#/hang-hoa/nhan?nhan=moi&cn=1"]') && rc === !!$('#hh-bu-link'), 'Có quyền nhận: nút Nhận hàng không có hoá đơn + link nhận giao bù');
+      check(!$('a[href*="nhan=moi"]') && !$('.gh-nohd') && rc === !!$('#hh-bu-link'), 'Tệp 271: không còn nút Nhận hàng không có hoá đơn; có quyền nhận: link nhận giao bù');
       await go('#/hang-hoa?cn=all&nhanh=7_ngay&loai=giao', '#hh-list');
-      if (rc) { $('#hh-nohd summary').click(); await sleep(200); check(all('#hh-nohd a').length >= 2 && all('#hh-nohd a').every((a) => /nhan=moi&cn=\d/.test(a.getAttribute('href'))), 'Xem Tất cả: Nhận hàng không có hoá đơn bắt chọn cơ sở'); }
+      check(!$('#hh-nohd') && !$('a[href*="nhan=moi"]'), 'Xem Tất cả: không còn nút Nhận hàng không có hoá đơn');
       check(noOverflow(), 'Danh sách có nút trên thẻ không tràn ngang');
       // đường dẫn cũ tự sang trang mới
       const to = async (h) => { location.hash = '#/doi-mat-khau'; await sleep(400); location.hash = h; await sleep(600); await wait('#hh-list'); await sleep(900); return location.hash; };
@@ -236,7 +237,7 @@ export default async ({ sleep, out }) => {
       check(/Kho còn nợ 1 món/i.test(txt($('#hh-owed'))) && /Cam thử/i.test(txt($('#hh-owed'))), 'Nhân viên thấy Kho còn nợ (Cam thử)');
       check(!/Đơn giá|Tổng hoá đơn|≈/.test(pg) && !$('.hh-tabs'), 'Nhân viên không thấy giá, không có thẻ Tổng báo cáo');
       check(noOverflow(), 'Trang nhân viên không tràn ngang');
-      const bn2 = $('a.gh-nohd'); check(!!bn2 && bn2.offsetHeight <= 50 && bn2.scrollWidth <= bn2.clientWidth + 1 && bn2.getClientRects().length === 1 && Math.round(bn2.scrollHeight) <= 50 && (() => { const g = document.createRange(); g.selectNodeContents(bn2); return new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size === 1; })(), `Nút Nhận hàng không có hoá đơn gọn một dòng (cao ${bn2?.offsetHeight})`);
+      check(!$('.gh-nohd') && /báo quản lý tạo phiếu giao/.test(txt($('#hh-nv-khd'))), 'Tệp 271: nhân viên không còn nút tự gõ món, có dòng nhắc báo quản lý tạo phiếu giao');
       // bộ lọc của trang nhân viên (anh Tiến 30/11): tình trạng · hoá đơn · ngày · tìm — dựng thêm 1 chuyến của hôm qua + 1 lần nhận không hoá đơn
       const dm = (x) => x.split('-').reverse().join('/');
       const y = new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10);

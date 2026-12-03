@@ -1,4 +1,13 @@
 -- Bài thử cho supabase/255_hang_hoa_dao_tao_vua.sql. Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ: <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_dao_tao_255_cuc_bo.sql
+-- tệp 271 bỏ cách nhân viên tự gõ món nhận hàng không hoá đơn (máy chủ chặn tạo mới) → bài thử dựng sẵn lần nhận kiểu cũ (như dữ liệu cũ còn trên máy chủ) rồi lưu món bằng hàm thật
+create or replace function pg_temp.khd_cu(p_branch bigint, p_lines jsonb, p_note text) returns bigint language plpgsql as $kc$
+declare a public.accounts := public.app_account(); r bigint;
+begin
+  if not coalesce(public.app__gh_branch_ok(p_branch, public.app__nh_today()), false) then raise exception 'Bạn không làm ở cơ sở này (không được gán, hôm nay không có lịch và không có tên trong phiếu ca).'; end if;
+  insert into public.delivery_invoices(branch_id, work_date, created_by, kind, state, received_by, received_at, received_date, receive_note)
+  values (p_branch, public.app__nh_today(), a.id, 'khong_hd', 'cho_hoa_don', a.id, public.vn_now_text(), public.app__nh_today(), nullif(trim(coalesce(p_note, '')), '')) returning id into r;
+  return public.app_gh_receipt_save(r, p_branch, p_lines, p_note);
+end $kc$;
 insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 265 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 create or replace function pg_temp.la(p text) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from public.accounts where login_name = p), 'role', 'authenticated')::text, true); end $$;
@@ -32,7 +41,7 @@ begin
   update public.delivery_invoices set received_at = t || ' 08:00:00' where id = a;
   perform pg_temp.la('ql1'); perform public.app_gh_receive(a, jsonb_build_array(jsonb_build_object('id', l, 'qty', 5)), 'x', t || ' 08:00:00');
   s := pg_temp.thu('nv1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":4}]'', null, %L)', a, l, t || ' 08:00:00')); insert into _k values ('a4.12 mình ghi trước, người khác đã ghi sau: bị chặn', s like 'CHẶN Có người%', s);
-  perform pg_temp.la('nv1'); c := public.app_gh_receipt_save(null, 1, '[{"name":"Đường","qty":2}]', null); update public.delivery_invoices set received_at = t || ' 08:00:00' where id = c;
+  perform pg_temp.la('nv1'); c := pg_temp.khd_cu(1, '[{"name":"Đường","qty":2}]', null); update public.delivery_invoices set received_at = t || ' 08:00:00' where id = c;
   perform pg_temp.la('ql1'); perform public.app_gh_receipt_save(c, 1, '[{"name":"Đường","qty":2},{"name":"Sữa","qty":12}]', null, t || ' 08:00:00');
   s := pg_temp.thu('nv1', format('select public.app_gh_receipt_save(%s, 1, ''[{"name":"Cam","qty":3}]'', null, %L)', c, t || ' 08:00:00'));
   insert into _k values ('a4.11 người lưu sau không xoá món người trước, báo đúng người vừa sửa', s like 'CHẶN Có người%' and position(public.app__acc_name(3) in s) > 0, s);

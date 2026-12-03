@@ -91,14 +91,19 @@ export default async ({ sleep, out }) => {
     await rpc('app_gh_fu_cancel', { p_id: fx.id, p_reason: 'kho báo hết hàng' });
     await go('#/hang-hoa/doi-soat?xem=' + id, '.ds-top');
     r.push(`xem sau khi KT xử lý: ${txt('#gh-ds .alert.ok').slice(0, 160)} · nút mở lại ${!!$('#gh-reopen')}`);
-    // ---- nhận chưa có phiếu xuất
-    await go('#/hang-hoa/nhan?cn=1', '.gh-nohd'); r.push(`nút: ${txt('.gh-nohd')}`); $('.gh-nohd').click(); await wait('#gh-recv .gh-prog'); await sleep(800);
-    setFiles($('#gh-shot'), [await img()]); await wait('.gh-pickc'); await sleep(300); fill($('.gh-nr'), 'Đá viên thử', 'Bao', '3'); $('#gh-ps').click(); await sleep(3000); await wait('#gh-dshot');
-    setFiles($('#gh-dshot'), [await img()]); await sleep(3000); await wait('#gh-step3');
-    r.push(`chưa có phiếu: ${txt('.gh-steps')} · ${txt('.gh-okbox')} · nút ${txt('#gh-send')}`);
+    // ---- nhận chưa có phiếu xuất (tệp 271: quản lý tạo phiếu giao không hoá đơn trước, nhân viên nhận theo phiếu)
+    await go('#/hang-hoa/nhan?cn=1', '#hh-list, .hh-wrap'); r.push(`nút tự gõ cũ: ${!!$('.gh-nohd')}`); if ($('.gh-nohd')) window.__ERR.push('Còn nút tự gõ món nhận không hoá đơn');
+    const kD = await rpc('app_hh_item_add', { p_name: 'Đá viên thử', p_code: null, p_unit: 'Bao' });
+    const pk = await rpc('app_hh_khd_save', { p_id: null, p: { branch_id: 1, work_date: day, note: null, lines: [{ key: kD, qty: 3 }] } });
+    await go('#/hang-hoa/nhan?nhan=' + pk, '#gh-recv .gh-prog');
+    setFiles($('#gh-shot'), [await img()]); await wait('.gh-pickc'); await sleep(300);
+    $$('.gh-sel .gh-c').forEach((c) => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); $('#gh-ps').click(); await sleep(3000); await wait('#gh-dshot');
+    setFiles($('#gh-dshot'), [await img()]); await sleep(3000); await wait('#gh-send');
+    r.push(`phiếu giao: ${txt('.gh-steps')} · ${txt('.gh-okbox')} · nút ${txt('#gh-send')}`);
     $('#gh-send').click(); await sleep(3000);
-    const K = (await rpc('app_gh_inbox', { p_branch: 1 })).rows.find((x) => x.kind === 'khong_hd');
+    const K = (await rpc('app_gh_inbox', { p_branch: 1 })).rows.find((x) => x.id === pk);
     r.push(`máy chủ: ${K?.state} · HĐ giao ${!!K?.deliv_path} · ${K?.lines.map((l) => l.name + '=' + l.qty_received).join(', ')}`);
+    if (K?.state !== 'cho_hoa_don' || !K?.deliv_path) window.__ERR.push('Phiếu giao không hoá đơn nhận sai: ' + K?.state);
     if (new URLSearchParams(location.search).get('dung')) { await go('#/hang-hoa/doi-soat?xem=' + id, '.ds-top'); await new Promise(() => {}); }
   } catch (e) { r.push('LỖI ' + e.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (e.message || e)); }
   out.push({ route: 'hàng hoá 106', title: r.join(' || '), len: 0, errs: [...window.__ERR] });

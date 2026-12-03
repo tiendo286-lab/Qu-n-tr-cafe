@@ -95,6 +95,7 @@ const PAGES = {
   '/hang-hoa/giao-bu': 'giao_bu',   // tệp 210: nhận hàng giao bù (gắn phiếu gốc)
   '/hang-hoa/phieu-xuat': 'ke_toan_hoa_don',
   '/hang-hoa/kiem-soat': 'hang_kiem_soat',
+  '/hang-hoa/phieu-giao': 'hang_hoa_phieu',   // tệp 271: phiếu giao không hoá đơn · danh sách hàng hoá · mang trước một phần
   '/quan-ly/duyet-buoi': 'duyet_buoi',   // 30/11 (tệp 228): tab riêng Duyệt theo buổi
   '/quan-ly/gio-can-sua': 'gio_sua',   // 30/11 (tệp 227): giờ công sai / trùng cần sửa
   '/quan-ly/cho-duyet': 'cho_duyet',   // 29/11: thẻ Yêu cầu duyệt

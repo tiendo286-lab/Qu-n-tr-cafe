@@ -12,6 +12,7 @@ export default async ({ sleep, out }) => {
   const hien = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
   const ngang = () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
   try {
+    globalThis.__KHD_CU = true;   // tệp 271: dựng lần nhận không hoá đơn kiểu cũ (dữ liệu cũ trên máy chủ vẫn còn) — giao diện nay bắt tạo phiếu giao trước
     await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
     const { rpc } = await import('../js/sb.js'); const { xlsx } = await import('../js/excel.js'); const X = await xlsx();
     const { DATA: T } = await import('../test/data.js');

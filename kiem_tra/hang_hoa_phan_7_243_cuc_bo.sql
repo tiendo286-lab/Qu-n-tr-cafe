@@ -1,6 +1,15 @@
 -- Bài thử cho supabase/243_hang_hoa_phan_7.sql (anh Tiến chốt 01/12/2026). Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 243):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_phan_7_243_cuc_bo.sql
 -- tệp 255: xác nhận xong phải đủ ảnh — dựng ảnh cho món chưa có
+-- tệp 271 bỏ cách nhân viên tự gõ món nhận hàng không hoá đơn (máy chủ chặn tạo mới) → bài thử dựng sẵn lần nhận kiểu cũ (như dữ liệu cũ còn trên máy chủ) rồi lưu món bằng hàm thật
+create or replace function pg_temp.khd_cu(p_branch bigint, p_lines jsonb, p_note text) returns bigint language plpgsql as $kc$
+declare a public.accounts := public.app_account(); r bigint;
+begin
+  if not coalesce(public.app__gh_branch_ok(p_branch, public.app__nh_today()), false) then raise exception 'Bạn không làm ở cơ sở này (không được gán, hôm nay không có lịch và không có tên trong phiếu ca).'; end if;
+  insert into public.delivery_invoices(branch_id, work_date, created_by, kind, state, received_by, received_at, received_date, receive_note)
+  values (p_branch, public.app__nh_today(), a.id, 'khong_hd', 'cho_hoa_don', a.id, public.vn_now_text(), public.app__nh_today(), nullif(trim(coalesce(p_note, '')), '')) returning id into r;
+  return public.app_gh_receipt_save(r, p_branch, p_lines, p_note);
+end $kc$;
 insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 265 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 create or replace function pg_temp.du_anh(i bigint) returns void language plpgsql as $$
 declare p bigint; begin
@@ -87,7 +96,7 @@ begin
   -- C23: tháng tài chính đã chốt
   c := pg_temp.phieu('P7-T1', 1, t0, '250000', one); perform pg_temp.nhan(c, '{}'); perform pg_temp.soat(c);
   d := pg_temp.phieu('P7-T2', 1, t0, '100000', one);
-  perform pg_temp.la('nv1'); it := public.app_gh_receipt_save(null, 1, '[{"code":"C1","name":"Cam","unit":"Kg","qty":5}]', null);
+  perform pg_temp.la('nv1'); it := pg_temp.khd_cu(1, '[{"code":"C1","name":"Cam","unit":"Kg","qty":5}]', null);
   perform set_config('app.gh_trong', '1', true); update public.delivery_invoices set work_date = t0 where id = it; perform set_config('app.gh_trong', '', true);
   insert into public.fin_month_closes(branch_id, month, snapshot, closed_by) values (1, m0, '{}', 1);
   foreach x in array array[format('select public.app_nh_create(''{"branch_id":1,"doc_no":"P7-T3","ship_at":"%s 07:00","total":1,"lines":[{"name":"a","qty":1}]}'')', t0),
@@ -159,7 +168,7 @@ begin
   -- C27
   a := pg_temp.phieu('P7-Q1', 1, t, '250000', one); select id into l from public.delivery_lines where invoice_id = a;
   foreach x in array array[format('select public.app_gh_photo_add(%s, ''gh%s/z.jpg'', null)', a, a), format('select public.app_gh_deliv(%s, null, ''x'')', a), format('select public.app_gh_extra_add(%s, ''[{"name":"z","qty":1}]'')', a),
-     'select public.app_gh_receipt_save(null, 1, ''[{"name":"z","qty":1}]'', null)', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null)', a, l)] loop
+     'select pg_temp.khd_cu(1, ''[{"name":"z","qty":1}]'', null)', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null)', a, l)] loop
     s := pg_temp.thu('nv6', x); insert into _k values ('C27 nv cơ sở khác bị chặn · ' || left(x, 40), s like 'CHẶN Bạn không làm ở cơ sở này%', s);
   end loop;
   insert into _k values ('C27 kho tệp gh chặn', not (select public.app__storage_hd_upload('gh' || a || '/z.jpg') from (select pg_temp.la('nv6')) q), '');
@@ -200,7 +209,7 @@ begin
   s := pg_temp.thu('nv1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null)', a, l)); insert into _k values ('V3 web cũ (không gửi giờ) như trước', s = 'OK', s);
   perform public.app_gh_extra_add(a, '[{"name":"Đá","qty":1}]');
   s := pg_temp.thu('nv1', format('select public.app_gh_receive(%s, ''[{"id":%s,"qty":5}]'', null, %L)', a, l, (select received_at from public.delivery_invoices where id = a))); insert into _k values ('V3 báo món người khác thêm', s like 'CHẶN %vừa thêm món "Đá"%tải lại%', s);
-  perform pg_temp.la('nv1'); c := public.app_gh_receipt_save(null, 1, '[{"name":"Đường","qty":2}]', null); update public.delivery_invoices set received_at = t || ' 08:00:00' where id = c;
+  perform pg_temp.la('nv1'); c := pg_temp.khd_cu(1, '[{"name":"Đường","qty":2}]', null); update public.delivery_invoices set received_at = t || ' 08:00:00' where id = c;
   s := pg_temp.thu('nv1', format('select public.app_gh_receipt_save(%s, 1, ''[{"name":"Đường","qty":2},{"name":"Cam","qty":3}]'', null, %L)', c, t || ' 07:00:00')); insert into _k values ('V2 người sau bị báo tải lại', s like 'CHẶN %tải lại%', s);
   s := pg_temp.thu('nv1', format('select public.app_gh_receipt_save(%s, 1, ''[{"name":"Đường","qty":2}]'', null, %L)', c, t || ' 08:00:00')); insert into _k values ('V2 đúng giờ thì lưu được', s = 'OK', s);
 
@@ -215,19 +224,19 @@ begin
   insert into _k select 'V7 không còn mẫu .###', not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%FM999999990.###%'), '';
 
   -- V9
-  perform pg_temp.la('nv1'); c := public.app_gh_receipt_save(null, 1, '[{"code":"C1","name":"Cam","unit":"Kg","qty":10}]', null); perform public.app_gh_deliv(c, 'gh' || c || '/hd.jpg', null); perform pg_temp.soat(c);
+  perform pg_temp.la('nv1'); c := pg_temp.khd_cu(1, '[{"code":"C1","name":"Cam","unit":"Kg","qty":10}]', null); perform public.app_gh_deliv(c, 'gh' || c || '/hd.jpg', null); perform pg_temp.soat(c);
   perform pg_temp.la('kt'); perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'P7-V9a', 'ship_at', t || ' 07:00', 'total', 500000, 'merge_id', c, 'lines',
     '[{"code":"C1","name":"Cam","unit":"Kg","qty":6,"price":50000,"amount":300000},{"code":"C1","name":"Cam","unit":"Kg","qty":4,"price":50000,"amount":200000}]'::jsonb));
   insert into _k values ('V9 phiếu 6 + 4, nv 10: đủ, không nợ, không thừa', not exists (select 1 from public.delivery_followups where invoice_id = c) and not exists (select 1 from public.delivery_invoices where split_from = c)
      and (select qty_invoice = 10 and amount = 500000 and price = 50000 from public.delivery_lines where invoice_id = c), (select jsonb_agg(to_jsonb(q))::text from public.delivery_lines q where invoice_id = c));
-  perform pg_temp.la('nv1'); c := public.app_gh_receipt_save(null, 1, '[{"code":"C1","name":"Cam","unit":"Kg","qty":5},{"code":"C1","name":"Cam","unit":"Kg","qty":5},{"name":"Đá","qty":1}]', null);
+  perform pg_temp.la('nv1'); c := pg_temp.khd_cu(1, '[{"code":"C1","name":"Cam","unit":"Kg","qty":5},{"code":"C1","name":"Cam","unit":"Kg","qty":5},{"name":"Đá","qty":1}]', null);
   perform public.app_gh_photo_add(c, 'gh' || c || '/1.jpg', array(select id from public.delivery_lines where invoice_id = c order by id limit 1)), public.app_gh_photo_add(c, 'gh' || c || '/2.jpg', array(select id from public.delivery_lines where invoice_id = c order by id limit 1 offset 1));
   perform public.app_gh_deliv(c, 'gh' || c || '/hd.jpg', null); perform pg_temp.soat(c);
   perform pg_temp.la('kt'); perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'P7-V9b', 'ship_at', t || ' 07:00', 'total', 500000, 'merge_id', c, 'lines',
     '[{"code":"C1","name":"Cam","unit":"Kg","qty":6,"price":50000,"amount":300000},{"code":"C1","name":"Cam","unit":"Kg","qty":4,"price":50000,"amount":200000},{"name":"Đá","qty":1}]'::jsonb));
   insert into _k values ('V9 nv ghi 2 dòng 5 + 5, đã soát: gộp 10, giữ 2 ảnh, giữ dấu soát, không lệch', not exists (select 1 from public.delivery_followups where invoice_id = c) and not exists (select 1 from public.delivery_invoices where split_from = c)
      and (select qty_received = 10 and qty_checked = 10 and checked_at is not null and (select count(*) from public.delivery_photo_lines pl where pl.line_id = q.id) = 2 from public.delivery_lines q where invoice_id = c and code = 'C1'), (select jsonb_agg(to_jsonb(q))::text from public.delivery_lines q where invoice_id = c));
-  perform pg_temp.la('nv1'); c := public.app_gh_receipt_save(null, 1, '[{"name":"Nước","unit":"Thùng","qty":2},{"name":"Nước","unit":"Lon","qty":5}]', null);
+  perform pg_temp.la('nv1'); c := pg_temp.khd_cu(1, '[{"name":"Nước","unit":"Thùng","qty":2},{"name":"Nước","unit":"Lon","qty":5}]', null);
   perform pg_temp.la('kt'); perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'P7-V9c', 'ship_at', t || ' 07:00', 'total', 1, 'merge_id', c, 'lines', '[{"name":"Nước","unit":"Thùng","qty":2},{"name":"Nước","unit":"Lon","qty":5}]'::jsonb));
   insert into _k values ('V9 khác đơn vị: không gộp', (select count(*) from public.delivery_lines where invoice_id = c) = 2, '');
 

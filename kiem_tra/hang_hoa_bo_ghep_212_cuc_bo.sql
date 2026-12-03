@@ -1,6 +1,15 @@
 -- Bài thử cho supabase/212_hang_hoa_bo_ghep_xoa.sql (anh Tiến chốt 29/11/2026): kế toán bỏ ghép, quản lý xoá phiếu nhận nhầm.
 -- Dữ liệu giả, REPORT>> tự hoàn tác. Chạy trên Postgres cục bộ (sau tệp 209–212):
 --   PG_DIR=<thư mục> <pgv>/bin/python kiem_tra/may_chu_cuc_bo/chay.py kiem_tra/hang_hoa_bo_ghep_212_cuc_bo.sql
+-- tệp 271 bỏ cách nhân viên tự gõ món nhận hàng không hoá đơn (máy chủ chặn tạo mới) → bài thử dựng sẵn lần nhận kiểu cũ (như dữ liệu cũ còn trên máy chủ) rồi lưu món bằng hàm thật
+create or replace function pg_temp.khd_cu(p_branch bigint, p_lines jsonb, p_note text) returns bigint language plpgsql as $kc$
+declare a public.accounts := public.app_account(); r bigint;
+begin
+  if not coalesce(public.app__gh_branch_ok(p_branch, public.app__nh_today()), false) then raise exception 'Bạn không làm ở cơ sở này (không được gán, hôm nay không có lịch và không có tên trong phiếu ca).'; end if;
+  insert into public.delivery_invoices(branch_id, work_date, created_by, kind, state, received_by, received_at, received_date, receive_note)
+  values (p_branch, public.app__nh_today(), a.id, 'khong_hd', 'cho_hoa_don', a.id, public.vn_now_text(), public.app__nh_today(), nullif(trim(coalesce(p_note, '')), '')) returning id into r;
+  return public.app_gh_receipt_save(r, p_branch, p_lines, p_note);
+end $kc$;
 insert into public.pc_assign(job, branch_id, accounts) select 1, 1, array[a.id] from public.accounts a where a.login_name = 'ql1' on conflict (job, branch_id) do update set accounts = (select array_agg(distinct x) from unnest(public.pc_assign.accounts || excluded.accounts) x);   -- tệp 265 (a4.29): quản lý chỉ đối soát phiếu hàng của cơ sở được giao → giao ql1 cơ sở 1 (tự hoàn tác cùng bài)
 do $$
 declare chu public.accounts; nv public.accounts; kt public.accounts; ql public.accounts; rep text := ''; ok int := 0; bad int := 0; t text := public.app__nh_today(); mo text := left(public.app__nh_today(), 7); msg text;
@@ -13,7 +22,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', chu.auth_user_id, 'role', 'authenticated')::text, true);
 
   -- phiếu nhận chưa có phiếu xuất: Đá 3 Bao, Ly 2 Cây (có ảnh, hoá đơn giao), đã soát từng món
-  r1 := public.app_gh_receipt_save(null, 1, jsonb_build_array(jsonb_build_object('name', 'Đá thử', 'unit', 'Bao', 'qty', 3), jsonb_build_object('name', 'Ly thử', 'unit', 'Cây', 'qty', 2)), null);
+  r1 := pg_temp.khd_cu(1, jsonb_build_array(jsonb_build_object('name', 'Đá thử', 'unit', 'Bao', 'qty', 3), jsonb_build_object('name', 'Ly thử', 'unit', 'Cây', 'qty', 2)), null);
   perform public.app_gh_photo_add(r1, 'gh' || r1 || '/a.jpg', array(select id from public.delivery_lines where invoice_id = r1));
   perform public.app_gh_deliv(r1, 'gh' || r1 || '/hd.jpg', null);
   m0 := public.app__nh_month_total(1, mo);
@@ -63,7 +72,7 @@ begin
      and (select recon_at is not null from public.delivery_invoices where id = r1) then ok := ok + 1; else bad := bad + 1; rep := rep || ' ✗6b bỏ ghép sau đối soát (n tách trước = ' || n || ')'; end if;
 
   -- ===== quản lý xoá phiếu nhận nhầm
-  r2 := public.app_gh_receipt_save(null, 1, jsonb_build_array(jsonb_build_object('name', 'Nhầm thử', 'unit', 'Hộp', 'qty', 1)), null);
+  r2 := pg_temp.khd_cu(1, jsonb_build_array(jsonb_build_object('name', 'Nhầm thử', 'unit', 'Hộp', 'qty', 1)), null);
   perform public.app_gh_photo_add(r2, 'gh' || r2 || '/n.jpg', array(select id from public.delivery_lines where invoice_id = r2));
   -- 7. nhân viên / kế toán không xoá được
   perform set_config('request.jwt.claims', json_build_object('sub', nv.auth_user_id, 'role', 'authenticated')::text, true);

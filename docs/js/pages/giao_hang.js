@@ -20,7 +20,7 @@ const draftGet = (id) => { try { return JSON.parse(localStorage.getItem('nhd:' +
 const draftSet = (id, v) => { try { localStorage.setItem('nhd:' + id, JSON.stringify(v)); } catch (_) { /* bỏ qua */ } };
 const draftDel = (id) => { try { localStorage.removeItem('nhd:' + id); } catch (_) { /* bỏ qua */ } };
 export const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
-const noHd = (d) => d.state === 'cho_hoa_don';
+const noHd = (d) => d.state === 'cho_hoa_don' && !d.plan_at;   // tệp 271: phiếu giao tạo trước nhận như hàng có hoá đơn (so với số trên phiếu)
 // Số lượng (anh Tiến chốt 29/11): dấu phẩy = số lẻ; dấu chấm theo sau đúng 3 chữ số = hàng nghìn ("4.517" = 4517); dấu chấm khác = số lẻ ("0.5" = nửa ký).
 export const numOf = (v) => { let s = String(v ?? '').trim(); if (s === '') return null;
   if (s.includes(',') || /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
@@ -71,14 +71,20 @@ async function receivePage(id, params = {}, can = () => false) {
   // 29/11: mở lại báo nhận đã gửi (nháp trên máy đã xoá) → lấy lại lý do lệch từng món từ ghi chú đã gửi ("Tên: phiếu 5, nhận 4 — lý do"), gửi lại không mất.
   const sentNote = (l) => { const seg = String(d.receive_note || '').split('; ').find((x) => x.startsWith(l.name + ':')); return seg && seg.includes(' — ') ? seg.split(' — ').slice(1).join(' — ') : ''; };
   d.lines.forEach((l) => { Q[l.id] = dr.q && dr.q[l.id] !== undefined ? dr.q[l.id] : d.state !== 'dang_chuyen' && l.qty_received !== null && l.qty_received !== undefined ? Number(l.qty_received) : null; N[l.id] = (dr.n && dr.n[l.id]) || sentNote(l); });
-  const save = () => draftSet(d.id || id, { q: Q, n: N });
+  // tệp 271 — mang trước một phần: p1 = nhận phần mang trước (chỉ món có số mang trước) · p2 = nhận nốt phần còn lại (ảnh chụp sau lúc nhận phần trước)
+  const p1 = d.state === 'dang_chuyen' && !!d.truoc_at && !d.truoc_recv_at;
+  const p2 = d.state === 'dang_chuyen' && !!d.truoc_recv_at;
+  const conLai = (l) => Number(l.qty_invoice ?? 0) - Number(l.qty_truoc || 0);
+  const LS = () => (p1 ? d.lines.filter((l) => Number(l.qty_truoc) > 0) : p2 ? d.lines.filter((l) => l.qty_invoice == null || conLai(l) > 0) : d.lines);
+  const save = () => draftSet(d.id || id, { q: Q, n: N, p: p1 ? 1 : p2 ? 2 : 0 });
+  if (dr.p !== undefined && dr.p !== (p1 ? 1 : p2 ? 2 : 0)) d.lines.forEach((l) => { Q[l.id] = null; N[l.id] = ''; });   // nháp của phần khác → bỏ
   const nh = noHd(d);
-  const isEx = (l) => !nh && (l.qty_invoice === null || l.qty_invoice === undefined);   // món ngoài phiếu
+  const isEx = (l) => !nh && (l.qty_invoice === null || l.qty_invoice === undefined) && (l.qty_plan === null || l.qty_plan === undefined);   // món ngoài phiếu
   const has = (l) => Q[l.id] !== null && Q[l.id] !== undefined;
-  const covered = () => { const s = new Set(); d.photos.forEach((p) => (p.lines || []).forEach((x) => s.add(x))); return s; };
+  const covered = () => { const s = new Set(); d.photos.filter((p) => !p2 || String(p.at || '') > String(d.truoc_recv_at)).forEach((p) => (p.lines || []).forEach((x) => s.add(x))); return s; };
   const done = (l) => has(l) && (Q[l.id] === 0 || covered().has(l.id));
-  const base = (l) => Number((nh ? l.qty_received : l.qty_invoice) ?? 0);   // số để so: phiếu xuất / số đã ghi (không hoá đơn)
-  const lab = nh ? 'đã ghi' : 'phiếu';
+  const base = (l) => Number((nh ? l.qty_received : p1 ? l.qty_truoc : p2 && l.qty_invoice != null ? conLai(l) : l.qty_invoice ?? l.qty_plan) ?? 0);   // số để so: phiếu xuất / phiếu giao / phần mang trước / phần còn lại / số đã ghi (không hoá đơn)
+  const lab = nh ? 'đã ghi' : p1 ? 'mang trước' : p2 ? 'còn lại' : 'phiếu';
   const lech = (l) => !nh && has(l) && (isEx(l) ? Number(Q[l.id]) > 0 : Number(Q[l.id]) !== base(l));
   const lechTag = (l) => (isEx(l) ? html`<span class="pill off">ngoài phiếu</span>` : Number(Q[l.id]) === 0 ? html`<span class="pill warn">không nhận</span>`
     : Number(Q[l.id]) < base(l) ? html`<span class="pill warn">thiếu ${q3(base(l) - Number(Q[l.id]))}</span>` : html`<span class="pill info">thừa ${q3(Number(Q[l.id]) - base(l))}</span>`);
@@ -97,23 +103,27 @@ async function receivePage(id, params = {}, can = () => false) {
   };
 
   function draw() {
-    const L = d.lines; const nDone = L.filter(done).length; const left = L.filter((l) => !done(l));
-    const s1 = L.length > 0 && !left.length; const hasDeliv = !!(d.deliv_path || d.deliv_note);
+    const L = LS(); const nDone = L.filter(done).length; const left = L.filter((l) => !done(l));
+    const s1 = L.length > 0 && !left.length; const hasDeliv = p1 || !!(d.deliv_path || d.deliv_note);   // phần mang trước: không cần hoá đơn giao
     const lechs = L.filter(lech);
+    const PH = d.photos.filter((p) => !p2 || String(p.at || '') > String(d.truoc_recv_at));   // phần còn lại: chỉ ảnh chụp sau lúc nhận phần mang trước
     const zeros = nh ? [] : L.filter((l) => !isEx(l) && Q[l.id] === 0);   // 29/11: món đã bấm "Không nhận được" — gỡ được bằng "Nhận lại"
     const box = $('#gh-recv'); if (!box) return;
-    box.innerHTML = str(html`<div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>Nhận hàng · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
+    box.innerHTML = str(html`<div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${p1 ? 'Nhận phần mang trước' : p2 ? 'Nhận phần còn lại' : 'Nhận hàng'} · ${d.doc_no || (d.plan_at ? 'phiếu giao không hoá đơn' : 'chưa có phiếu xuất')}</h1>
         <div class="sub">${d.branch_code} · ${dmy(G.today || vnToday())}${!d.id ? ' · chụp nhóm hàng đầu tiên rồi ghi tên + số lượng' : d.state !== 'dang_chuyen' ? ' · đã báo nhận, sửa được tới hết hôm nay' : ''}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
       ${owed.length ? html`<div class="alert warn" id="gh-owed"><b>Kho đang nợ ${owed.length} món của ${d.branch_code}:</b> ${owed.slice(0, 6).map((o) => `${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''} (từ lần nhận ${dmy(o.received_date || '').slice(0, 5)})`).join(' · ')}${owed.length > 6 ? ' …' : ''}.
         Nếu đếm thấy dư các món này thì có thể là hàng bù — cứ ghi đúng số đếm được.</div>` : ''}
-      <nav class="gh-steps" aria-label="Các bước"><span class="${s1 ? 'ok' : 'on'}">1. Chụp hàng${s1 ? ' ✓' : ''}</span><span class="${hasDeliv && s1 ? 'ok' : s1 ? 'on' : ''}">2. Hoá đơn giao${hasDeliv && s1 ? ' ✓' : ''}</span><span class="${s1 && hasDeliv ? 'on' : ''}">3. Xác nhận</span></nav>
-      <div class="gh-prog"><b>${nh ? `Đã ghi ${L.length} món` : `Đã nhận ${nDone} / ${L.length} món`}</b><span class="pill ${lechs.length ? 'warn' : 'mute'}">${d.photos.length} ảnh${lechs.length ? ` · ${lechs.length} khác phiếu` : ''}</span></div>
+      ${p1 ? html`<div class="alert warn" id="gh-p1">Bên giao chưa đi được: nhận trước <b>${L.length} món</b> nhân viên mang về. Phần còn lại bên giao mang tới thì nhận nốt trên cùng phiếu này.</div>` : ''}
+      ${p2 ? html`<div class="alert info" id="gh-p2">Phần mang trước đã nhận${d.truoc_recv_by ? ` (${d.truoc_recv_by})` : ''}. Giờ nhận nốt phần bên giao mang tới.</div>` : ''}
+      ${d.plan_at && d.plan_note ? html`<div class="st-meta">Ghi chú của quản lý: ${d.plan_note}</div>` : ''}
+      <nav class="gh-steps" aria-label="Các bước"><span class="${s1 ? 'ok' : 'on'}">1. Chụp hàng${s1 ? ' ✓' : ''}</span>${p1 ? '' : html`<span class="${hasDeliv && s1 ? 'ok' : s1 ? 'on' : ''}">2. Hoá đơn giao${hasDeliv && s1 ? ' ✓' : ''}</span>`}<span class="${s1 && hasDeliv ? 'on' : ''}">${p1 ? '2' : '3'}. Xác nhận</span></nav>
+      <div class="gh-prog"><b>${nh ? `Đã ghi ${L.length} món` : `Đã nhận ${nDone} / ${L.length} món`}</b><span class="pill ${lechs.length ? 'warn' : 'mute'}">${PH.length} ảnh${lechs.length ? ` · ${lechs.length} khác phiếu` : ''}</span></div>
       <div class="gh-bar"><i style="width:${L.length ? Math.round((nDone / L.length) * 100) : 0}%"></i></div>
-      ${nh || left.length || !L.length ? html`<label class="gh-cam"><input type="file" accept="image/*" capture="environment" id="gh-shot" hidden><span class="gh-shot"></span><b>📷 ${!d.photos.length ? 'CHỤP 1 NHÓM HÀNG' : nh || !left.length ? 'Chụp nhóm tiếp' : `Chụp nhóm tiếp — còn ${left.length} món`}</b>
+      ${nh || left.length || !L.length ? html`<label class="gh-cam"><input type="file" accept="image/*" capture="environment" id="gh-shot" hidden><span class="gh-shot"></span><b>📷 ${!PH.length ? 'CHỤP 1 NHÓM HÀNG' : nh || !left.length ? 'Chụp nhóm tiếp' : `Chụp nhóm tiếp — còn ${left.length} món`}</b>
           <span class="st-meta">${nh ? 'Bày 1 nhóm hàng ra → chụp → ghi tên + số lượng các món trong ảnh' : 'Bày 1 nhóm hàng ra → chụp → chọn các món có trong ảnh'}</span></label>`
         : html`<label class="gh-more"><input type="file" accept="image/*" capture="environment" id="gh-shot" hidden>✓ Đã chụp hết ${L.length} món · <u>còn món ngoài phiếu? chụp thêm</u></label>`}
       <div id="gh-pick"></div>
-      ${d.photos.length ? html`<section class="card stack" style="gap:6px"><b>Đã chụp <span class="st-meta">— bấm ảnh để xem / sửa số</span></b><div class="gh-thumbs">${d.photos.map((p, i) => html`<button type="button" class="gh-th ${(p.lines || []).some((x) => { const l = L.find((y) => y.id === x); return l && lech(l); }) ? 'warn' : ''}" data-ph="${p.id}"><img data-path="${p.path}" alt="Ảnh ${i + 1}"><span>ảnh ${i + 1} · ${(p.lines || []).length} món</span></button>`)}</div></section>` : ''}
+      ${PH.length ? html`<section class="card stack" style="gap:6px"><b>Đã chụp <span class="st-meta">— bấm ảnh để xem / sửa số</span></b><div class="gh-thumbs">${PH.map((p, i) => html`<button type="button" class="gh-th ${(p.lines || []).some((x) => { const l = L.find((y) => y.id === x); return l && lech(l); }) ? 'warn' : ''}" data-ph="${p.id}"><img data-path="${p.path}" alt="Ảnh ${i + 1}"><span>ảnh ${i + 1} · ${(p.lines || []).length} món</span></button>`)}</div></section>` : ''}
       ${left.length ? html`<section class="card stack" style="gap:2px"><b>${nh ? 'Đã ghi, chưa có ảnh' : 'Chưa nhận'} (${left.length})</b>${left.map((l) => html`<div class="gh-li"><div class="grow"><b>${l.name}</b><span class="st-meta">${lab} ${q3(base(l))} ${l.unit || ''}${has(l) && Q[l.id] > 0 ? ' · đã đếm, chưa có ảnh' : ''}</span></div>
           ${nh || isEx(l) ? '' : html`<button type="button" class="btn sm secondary gh-none" data-l="${l.id}">Không nhận được</button>`}</div>`)}</section>` : ''}
       ${zeros.length ? html`<section class="card stack" style="gap:2px" id="gh-zeros"><b>Không nhận được (${zeros.length})</b>${zeros.map((l) => html`<div class="gh-li"><div class="grow"><b>${l.name}</b><span class="st-meta">${lab} ${q3(base(l))} ${l.unit || ''} → ghi 0${N[l.id] ? ` · ${N[l.id]}` : ''}</span></div>
@@ -132,7 +142,7 @@ async function receivePage(id, params = {}, can = () => false) {
         ${nh ? html`<input class="input sm" id="gh-anote" value="${d.receive_note || ''}" placeholder="Ghi chú (không bắt buộc)" aria-label="Ghi chú">` : ''}
         ${lechs.length ? html`<div class="gh-warnbox"><b>Có ${lechs.length} món khác hoá đơn:</b><br>${lechs.map(lechTxt).join(' · ')}</div>`
           : html`<div class="gh-okbox"><b>✓ ${nh ? `${L.length} món đã ghi` : `Khớp hoá đơn — ${L.length}/${L.length} món`}</b></div>`}
-        <button type="button" class="btn gh-big gh-ok" id="gh-send">${lechs.length ? 'XÁC NHẬN SỐ THỰC NHẬN: THIẾU / THỪA NHƯ TRÊN' : 'ĐÃ NHẬN ĐỦ HÀNG HOÁ GIỐNG HOÁ ĐƠN'}</button>` : ''}`);
+        <button type="button" class="btn gh-big gh-ok" id="gh-send">${p1 ? 'ĐÃ NHẬN PHẦN MANG TRƯỚC' : lechs.length ? 'XÁC NHẬN SỐ THỰC NHẬN: THIẾU / THỪA NHƯ TRÊN' : 'ĐÃ NHẬN ĐỦ HÀNG HOÁ GIỐNG HOÁ ĐƠN'}</button>` : ''}`);
     signLinks(box);
     $('#gh-shot')?.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) pick(f); });
     $('#gh-dshot')?.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) delivShot(f); });
@@ -170,7 +180,7 @@ async function receivePage(id, params = {}, can = () => false) {
 
   // bước 1: chọn các món có trong ảnh vừa chụp (+ món ngoài phiếu / món ghi tay khi chưa có phiếu xuất)
   function pick(file) {
-    const cov = covered(); const L = d.lines.filter((l) => !cov.has(l.id) && Q[l.id] !== 0);
+    const cov = covered(); const L = LS().filter((l) => !cov.has(l.id) && Q[l.id] !== 0);
     const url = URL.createObjectURL(file);
     const box = $('#gh-pick');
     box.innerHTML = str(html`<section class="card stack gh-pickc" style="gap:8px"><img class="gh-prev" src="${url}" alt="Ảnh vừa chụp">
@@ -181,7 +191,7 @@ async function receivePage(id, params = {}, can = () => false) {
       : html`<b>Món trong phiếu có trong ảnh này?</b><span class="st-meta">Tick món → số tự điền bằng số phiếu. Đếm khác thì sửa số và ghi chú.</span>`}
       <div>${L.map((l) => html`<div class="gh-sel" data-l="${l.id}"><label class="gh-chk"><input type="checkbox" class="gh-c"><span><b>${l.name}</b><span class="st-meta">${lab} ${q3(base(l))} ${l.unit || ''}</span></span></label>
           <input class="input sm gh-q" inputmode="decimal" autocomplete="off" disabled aria-label="Số thực nhận ${l.name}"></div><div class="gh-note" data-n="${l.id}" hidden><input class="input sm" placeholder="Ghi chú (bắt buộc): vd thiếu 1 bao…" aria-label="Ghi chú ${l.name}"></div>`)}</div>
-      ${!nh ? html`<div class="gh-extra"><b>+ Món KHÔNG có trong phiếu</b><span class="st-meta">Kho giao dư món ngoài phiếu thì ghi ở đây (tên + ĐVT + số lượng).</span>
+      ${!nh && !p1 ? html`<div class="gh-extra"><b>+ Món KHÔNG có trong phiếu</b><span class="st-meta">Kho giao dư món ngoài phiếu thì ghi ở đây (tên + ĐVT + số lượng).</span>
         <div class="gh-nrs"></div><button type="button" class="btn sm secondary gh-nadd" style="align-self:flex-start">+ Thêm món ngoài phiếu</button></div>` : ''}
       <div class="gh-max st-meta" hidden>Mỗi ảnh tối đa ${MAX_PER_PHOTO} món — chụp ảnh khác cho các món còn lại.</div>
       <div class="gh-err"></div>
@@ -251,7 +261,7 @@ async function receivePage(id, params = {}, can = () => false) {
         const ids = [...picked.map((x) => x.l.id), ...newIds];
         await uploadFiles(`gh${d.id}`, [file], async (path) => {
           const pid = await rpc('app_gh_photo_add', { p_id: d.id, p_path: path, p_lines: ids });
-          d.photos.push({ id: pid, path, lines: ids });
+          d.photos.push({ id: pid, path, lines: ids, at: '9999' });   // ảnh vừa chụp: luôn tính là sau lúc nhận phần mang trước
         });
         picked.forEach((x) => { Q[x.l.id] = x.qv; N[x.l.id] = x.nt; }); save();
         URL.revokeObjectURL(url); showSaved(`Đã lưu ảnh ${d.photos.length} · ${ids.length} món`); draw();
@@ -262,7 +272,7 @@ async function receivePage(id, params = {}, can = () => false) {
   // món không có trong thùng hàng
   function none(l) {
     const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Không nhận được</h2>
-      <div><b>${l.name}</b> · phiếu ${q3(l.qty_invoice)} ${l.unit || ''} → ghi nhận <b>0</b></div>
+      <div><b>${l.name}</b> · ${lab} ${q3(base(l))} ${l.unit || ''} → ghi nhận <b>0</b></div>
       <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" placeholder="vd: không có trong thùng hàng" autocomplete="off"></label><div class="gh-err"></div>
       <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Ghi số 0</button></div></form>`);
     const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
@@ -303,17 +313,22 @@ async function receivePage(id, params = {}, can = () => false) {
   }
   function nrow() { return html`<div class="gh-nr"><input class="input sm gh-nn" list="gh-cat" placeholder="Tên món" aria-label="Tên món"><input class="input sm gh-nu" placeholder="ĐVT" aria-label="Đơn vị"><input class="input sm gh-nq" inputmode="decimal" placeholder="SL" aria-label="Số lượng"></div>`; }
   async function send(ev) {
-    const L = d.lines;
+    const L = LS();
     if (L.some((l) => !done(l))) { showSaved('Còn món chưa nhận.', true); return; }
-    if (!d.deliv_path && !d.deliv_note) { showSaved('Chụp hoá đơn giao trước khi gửi.', true); return; }
-    const notes = L.filter((l) => lech(l) || (Q[l.id] === 0 && N[l.id])).map((l) => (isEx(l) ? `${l.name}: ngoài phiếu, nhận ${q3(Q[l.id])}` : `${l.name}: phiếu ${q3(l.qty_invoice)}, nhận ${q3(Q[l.id])}${N[l.id] ? ' — ' + N[l.id] : ''}`));
+    if (!p1 && !d.deliv_path && !d.deliv_note) { showSaved('Chụp hoá đơn giao trước khi gửi.', true); return; }
+    const notes = L.filter((l) => lech(l) || (Q[l.id] === 0 && N[l.id])).map((l) => (isEx(l) ? `${l.name}: ngoài phiếu, nhận ${q3(Q[l.id])}` : `${l.name}: ${lab} ${q3(base(l))}, nhận ${q3(Q[l.id])}${N[l.id] ? ' — ' + N[l.id] : ''}`));
     ev.target.disabled = true;
     try {
+      if (p1) {   // tệp 271: nhận phần mang trước — chưa xong lần nhận, chờ phần còn lại
+        await rpc('app_hh_truoc_nhan', { p_id: d.id, p_lines: L.map((l) => ({ id: l.id, qty: Q[l.id] })), p_note: notes.join('; ') || null });
+        draftDel(d.id || id); flash('Đã nhận phần mang trước — bên giao mang phần còn lại tới thì nhận nốt trên phiếu này.', 'ok'); location.hash = back; return;
+      }
+      const tong = (l) => (p2 ? Number(l.qty_truoc_nhan || 0) + Number(Q[l.id] ?? 0) : Q[l.id]);   // phần còn lại: cộng phần mang trước đã nhận
       const r = nh
         ? (await rpc('app_gh_receipt_save', { p_id: d.id, p_branch: d.branch_id, p_lines: payload(), p_note: ($('#gh-anote')?.value ?? d.receive_note ?? '').trim() || null, p_seen: seen }), { mismatch: 0, nohd: true })
-        : await rpc('app_gh_receive', { p_id: d.id, p_lines: L.map((l) => ({ id: l.id, qty: Q[l.id] })), p_note: notes.join('; '), p_seen: seen });
+        : await rpc('app_gh_receive', { p_id: d.id, p_lines: d.lines.map((l) => ({ id: l.id, qty: p2 && !L.includes(l) ? Number(l.qty_truoc_nhan || 0) : tong(l) })), p_note: notes.join('; '), p_seen: seen });
       draftDel(d.id || id);
-      flash(r.nohd ? 'Đã lưu phiếu nhận hàng — chờ kế toán ghép phiếu xuất.' : r.mismatch ? `Đã gửi báo nhận — ${r.mismatch} món khác phiếu, đã báo quản lý.` : 'Đã gửi báo nhận — nhận đủ hàng giống hoá đơn.', r.mismatch ? 'warn' : 'ok');
+      flash(r.nohd ? 'Đã lưu phiếu nhận hàng — chờ kế toán ghép phiếu xuất.' : d.plan_at && !d.doc_no ? (r.mismatch ? `Đã gửi báo nhận — ${r.mismatch} món khác phiếu giao, đã báo quản lý. Chờ kế toán ghép hoá đơn kho.` : 'Đã gửi báo nhận — đủ như phiếu giao. Chờ kế toán ghép hoá đơn kho.') : r.mismatch ? `Đã gửi báo nhận — ${r.mismatch} món khác phiếu, đã báo quản lý.` : 'Đã gửi báo nhận — nhận đủ hàng giống hoá đơn.', r.mismatch ? 'warn' : 'ok');
       location.hash = back;
     } catch (e) { ev.target.disabled = false; showSaved(e.message, true); }
   }

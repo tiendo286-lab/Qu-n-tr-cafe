@@ -53,11 +53,13 @@ export default async ({ sleep, out }) => {
     const RR = await rpc('app_ca_get', { p_id: id }); const PP = await rpc('app_ca_parts', { p_id: id }).catch(() => null);
     return `ảnh gắn ${S1.photos.map((p) => p.lines.length).join('+')} món · thiếu ảnh ${S1.n_unphoto} món · phiếu ${RR.status} · phần ${JSON.stringify(PP?.parts || PP).slice(0, 200)}`;
   });
-  await step('Nhận hàng KHÔNG có hóa đơn', async () => {
-    location.hash = '#/__tam'; await sleep(300); location.hash = '#/hang-hoa/nhan?cn=1'; await wait('.gh-nohd', 1500); await sleep(300);
-    $('.gh-nohd').click(); await wait('#gh-shot', 300); await sleep(500);   // bước 104b: chụp trước → ghi tên + số lượng
+  await step('Nhận hàng KHÔNG có hóa đơn (tệp 271: quản lý tạo phiếu giao trước, chọn món từ danh sách)', async () => {
+    const key = await rpc('app_hh_item_add', { p_name: 'Đá viên', p_code: 'T009', p_unit: 'Bao' });
+    const pid = await rpc('app_hh_khd_save', { p_id: null, p: { branch_id: 1, work_date: day, note: null, lines: [{ key, qty: 3 }] } });
+    location.hash = '#/__tam'; await sleep(300); location.hash = '#/hang-hoa/nhan?nhan=' + pid; await wait('#gh-shot', 300); await sleep(500);
     setFiles($('#gh-shot'), [img]); await wait('.gh-pickc', 80); await sleep(300);
-    const row = $('.gh-nr'); row.querySelector('.gh-nn').value = 'Đá viên'; row.querySelector('.gh-nq').value = '3'; $('#gh-ps').click(); await sleep(3000); await wait('#gh-dshot', 300); setFiles($('#gh-dshot'), [img]); await sleep(3000); await wait('#gh-send', 300); 
+    $$('.gh-sel .gh-c').forEach((c) => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
+    $('#gh-ps').click(); await sleep(3000); await wait('#gh-dshot', 300); setFiles($('#gh-dshot'), [img]); await sleep(3000); await wait('#gh-send', 300);
     const btn = txt('#gh-send'); $('#gh-send').click(); await sleep(2500);
     const rows = (await NH()).rows;
     const R5 = await rpc('app_ca_get', { p_id: id });
