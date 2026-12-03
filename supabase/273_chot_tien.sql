@@ -165,6 +165,7 @@ end $$;
 -- với tồn quỹ tài khoản của sổ cuối ngày đó (app__fund_balance ... 'chuyen_khoan'). Chỉ so cuối ngày (ca lệch trong ngày đã ghép bù nhau thì không tính).
 -- Sổ cộng lại phần tiền đã ghi rút khỏi quỹ nhưng CHƯA rời ngân hàng ở cuối ngày đó: phiếu rút tài khoản làm ở một ca sau ngày đó (report_id),
 -- phiếu rút cuối tháng không gắn ca có ngày rút = đúng ngày đó (tiền còn trong tài khoản tới khi chuyển), và dòng "Lệch quỹ cuối tháng" tài khoản của ngày cuối tháng;
+-- tiền CK của ca: ca đã Hoàn thành có lệch ghép bù qua ngày → dùng số ngân hàng thật của ca; ca chưa Hoàn thành → cộng số thật (sổ chưa tính);
 -- tiền về muộn (bank_late_receipts) qua ngày: sổ tính cho ca gốc, ngân hàng có ở ngày tiền về → trừ phần của ca gốc ≤ ngày đó mà về sau ngày đó, cộng phần về ≤ ngày đó của ca gốc sau ngày đó.
 -- Ngày chưa nhập đủ số ngân hàng: không so (việc của kế toán). Chỉ tài khoản, không so tiền mặt.
 create or replace function public.app__tien_ngan_hang(p_branch bigint, p_month text)
@@ -176,6 +177,9 @@ create or replace function public.app__tien_ngan_hang(p_branch bigint, p_month t
        nh as (select c.work_date d, c.id, public.app__kt_bank_sum(c) b from cuoi c),
        du as (select nh.d, (select sum(x.closing) from public.bank_account_balances x where x.report_id = nh.id and x.closing is not null)::bigint bank
                 from nh where coalesce((nh.b ->> 'account_count')::int, 0) > 0 and (nh.b ->> 'entered')::int = (nh.b ->> 'account_count')::int),
+       -- tiền CK từng ca (app__fund_ca_all): amount = số sổ tính, that = số ngân hàng thật của ca (null khi chưa có)
+       ca as (select c.d, c.amount, c.that, exists (select 1 from public.stc_ca_done z where z.report_id = c.report_id) done
+                from k, public.app__fund_ca_all(p_branch, public.app__fund_start(), k.d1) c where c.pm = 'chuyen_khoan'),
        s as (select du.d, du.bank,
                     (public.app__fund_balance(p_branch, 'chuyen_khoan', du.d)
                      + coalesce((select sum(w.amount) from public.fund_withdrawals w left join public.shift_reports wr on wr.id = w.report_id
@@ -185,7 +189,11 @@ create or replace function public.app__tien_ngan_hang(p_branch bigint, p_month t
                      - coalesce((select sum(lr.amount) from public.bank_late_receipts lr join public.shift_reports o on o.id = lr.origin_report_id join public.shift_reports v on v.id = lr.arrived_report_id
                                   where o.branch_id = p_branch and o.work_date <= du.d and v.work_date > du.d), 0)
                      + coalesce((select sum(lr.amount) from public.bank_late_receipts lr join public.shift_reports o on o.id = lr.origin_report_id join public.shift_reports v on v.id = lr.arrived_report_id
-                                  where o.branch_id = p_branch and o.work_date > du.d and v.work_date <= du.d), 0))::bigint so
+                                  where o.branch_id = p_branch and o.work_date > du.d and v.work_date <= du.d), 0)
+                     -- ghép ca qua ngày: ca đã Hoàn thành mà sổ tính khác ngân hàng thật của ca (lệch ghép bù ca ngày sau) → so theo số thật của ca
+                     + coalesce((select sum(case when ca.done and ca.that is not null then ca.that - ca.amount else 0 end) from ca where ca.d <= du.d), 0)
+                     -- ca đã gửi chưa Hoàn thành đối soát: sổ chưa tính (tệp 270) nhưng tiền đã vào ngân hàng → cộng số thật của ca (mục "Đối soát ca" đã chặn riêng)
+                     + coalesce((select sum(case when not ca.done then coalesce(ca.that, 0) else 0 end) from ca where ca.d <= du.d), 0))::bigint so
                from du where du.d >= public.app__fund_start())
   select s.d, s.so, s.bank, (s.so - s.bank)::bigint from s order by s.d $$;
 create or replace function public.app__tien_viec(p_k text, p_ten text, p_n int, p_ok_text text, p_todo_text text, p_list jsonb default '[]')
