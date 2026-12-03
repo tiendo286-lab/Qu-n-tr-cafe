@@ -1,6 +1,201 @@
--- 273 — Luật chốt tiền, đợt 2 (anh Tiến chốt 03/12/2026, luật 4): quản lý bấm CHỐT TIỀN ở Chốt tháng trước khi Chủ chốt tháng. Áp dụng từ tháng 11/2026.
+-- CHẠY THỬ tệp 273 + 274 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_273_274_sinh.py. Chạy ngoài giờ giao ca.
+-- 1) Số trước → sau khi nạp hai tệp, từng quán: tồn TM / TK cuối 30/11 và hôm nay, lãi T11 / T12, số + tổng phiếu rút (phải Y NGUYÊN), dấu vân bảng công T11.
+-- 2) Ca 552 nhận âm: Hoàn thành bị chặn; quản lý được giao làm phiếu 132329000 tháng 11 → ca nhận, tồn TK 30/11 / hôm nay; xoá phiếu → về như cũ.
+-- 3) Chốt tiền tháng 11 của quán ca đó: điều kiện; ép một dòng chốt để thử khoá quản lý / Chủ vẫn sửa; Mở lại.
+set local lock_timeout = '3s'; set local statement_timeout = '170s';
+do $thu27$
+declare u text; uq text; b record; kq text := ''; bc1 text; bc2 text; nay text := to_char(public.vn_now(), 'YYYY-MM-DD'); br bigint; x jsonb; e text; oid bigint; r0 bigint;
+  t0 bigint; t1 bigint; n0 bigint; wid bigint; qa record; cid bigint; uf text; rc public.shift_reports;
+begin
+  select a.auth_user_id::text into u from public.accounts a where a.system_role = 'chu' and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1;
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u, true);
+  create temp table _s27(lan int, noi text, muc text, so bigint) on commit drop;
+  select branch_id into br from public.shift_reports where id = 552;
+  for b in select id, coalesce(display_code, code) ma from public.branches where status = 'Đang hoạt động' order by id loop
+    insert into _s27 values (1, b.ma, '1 TM 30/11', public.app__fund_balance(b.id, 'tien_mat', '2026-11-30')), (1, b.ma, '2 TK 30/11', public.app__fund_balance(b.id, 'chuyen_khoan', '2026-11-30')),
+      (1, b.ma, '3 TM nay', public.app__fund_balance(b.id, 'tien_mat', nay)), (1, b.ma, '4 TK nay', public.app__fund_balance(b.id, 'chuyen_khoan', nay)),
+      (1, b.ma, '5 lãi T11', (public.app__fin_full(b.id, '2026-11') #>> '{totals,profit}')::bigint), (1, b.ma, '6 lãi T12', (public.app__fin_full(b.id, '2026-12') #>> '{totals,profit}')::bigint),
+      (1, b.ma, '7 số phiếu rút', (select count(*) from public.fund_withdrawals w where w.branch_id = b.id)),
+      (1, b.ma, '8 tổng phiếu rút', (select coalesce(sum(w.amount), 0) from public.fund_withdrawals w where w.branch_id = b.id));
+  end loop;
+  bc1 := md5((public.app_bang_cong('2026-11') - 'at')::text);
+  execute $nap1$
+-- 273 — Luật chốt tiền, đợt 1b (anh Tiến chốt 03/12/2026): tiền đã chuyển khỏi tài khoản quán = phiếu "Chuyển tiền về quỹ" làm ngay trong ca.
+-- Thiết kế: tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md (Đợt 1b). VÙNG KHOÁ 1 (tiền đối soát).
+--  1. Ca có ngân hàng nhận về số âm (app__kt_bank_sum(r).received < 0 — tiền đã chuyển về Chủ): quản lý đối soát ca làm phiếu ở bước ② Tiền.
+--     Quản lý CHỌN THÁNG của tiền (tháng của ca hoặc tháng trước). Lưu = một giao dịch:
+--       - phiếu rút tài khoản (fund_withdrawals, cột mới report_id = ca, for_month = tháng chọn): tháng trước → rút cuối tháng, ngày cuối tháng đó
+--         (trừ luôn tồn quỹ tài khoản của tháng đó); tháng của ca → rút giữa tháng theo ngày của ca;
+--       - phần "chuyển ra" của tài khoản trong ca (bank_account_balances.transfers_out) cộng đúng số tiền phiếu → ca trở lại số nhận bình thường.
+--     Dùng lại đường phiếu chi chuyển khoản loại "rút tiền" của ca (shift_bank_outs.kind = 'rut_quy'): xoá phiếu (app_ca_ve_quy_delete) thì cả hai cùng gỡ;
+--     sửa / xoá thẳng phiếu rút ở chỗ khác bị chặn (trigger a0_bank_out đang có).
+--  2. Ca từ 01/12/2026 còn nhận về số âm thì KHÔNG Hoàn thành được (app_stc_ds_done — mọi đường Hoàn thành đều qua đây).
+--  3. Một tháng có thể có NHIỀU phiếu rút cuối tháng (bỏ luật "mỗi quán / tháng / loại tiền một phiếu" của tệp 267).
+-- Chạy lại nhiều lần không sao. Không đổi dữ liệu có sẵn.
+set local lock_timeout = '3s';
+
+alter table public.fund_withdrawals add column if not exists for_month text;
+alter table public.fund_withdrawals add column if not exists report_id bigint references public.shift_reports(id) on delete set null;
+
+-- ===== 0. Phần âm của ngân hàng ca CHƯA được giải thích (anh Tiến 03/12 chiều) =====
+-- received = ngân hàng ca nhận (app__kt_bank_sum — đã cộng phần chuyển ra, gồm phiếu Chuyển tiền về quỹ). Khoản quán trả hộ Kho tổng bằng chuyển khoản
+-- đã ghi Nợ Kho tổng TRONG CA (shift_debts của ca, loại 'ck', người nợ Kho tổng) cũng giải thích phần âm. con = received + nợ Kho tổng đó; con < 0 mới phải làm phiếu.
+create or replace function public.app__ca_ck_am(r public.shift_reports) returns jsonb language sql stable security definer set search_path to 'public' as $$
+  with b as (select (public.app__kt_bank_sum(r) ->> 'received')::bigint rec),
+       k as (select coalesce(sum(d.amount), 0)::bigint kho from public.shift_debts d
+              where d.report_id = r.id and d.kind = 'ck' and d.amount > 0 and (d.grp = 'kho' or lower(trim(coalesce(d.table_name, ''))) = 'kho tổng'))
+  select jsonb_build_object('received', b.rec, 'kho', k.kho, 'con', case when b.rec is null then null else b.rec + k.kho end) from b, k $$;
+revoke all on function public.app__ca_ck_am(public.shift_reports) from public, anon, authenticated;
+
+-- ===== 1. Đọc: ngân hàng của ca + các phiếu chuyển về quỹ =====
+create or replace function public.app_ca_ve_quy(p_report bigint)
+ returns jsonb language plpgsql volatile security definer set search_path to 'public' as $f273$
+declare r public.shift_reports; can boolean := false; cm text; pm text; rec bigint; am jsonb;
+begin
+  select * into r from public.shift_reports where id = p_report;
+  if r.id is null then raise exception 'Không tìm thấy ca.'; end if;
+  if not coalesce(public.app__ca_auto_ok(public.app_account(), r.branch_id), false) then raise exception 'Bạn không có quyền đối soát ca này.'; end if;
+  if r.status = 'hoan_thanh' and not exists (select 1 from public.stc_ca_done d where d.report_id = r.id) then
+    -- cùng cửa với lúc lưu phiếu (app_ca_ve_quy_save): cờ trang mới + ds_need(..., true) — vd ca đang chờ kế toán thì chưa làm phiếu được
+    begin perform set_config('app.ds_moi', '1', true); perform public.app__stc_ds_need(r.id, true); perform public.app__ca_recon_require_ready(r.id); can := true; exception when others then can := false; end;
+  end if;
+  cm := left(r.work_date, 7); pm := to_char((cm || '-01')::date - interval '1 month', 'YYYY-MM');
+  am := public.app__ca_ck_am(r); rec := (am ->> 'received')::bigint;
+  return jsonb_build_object('report_id', r.id, 'received', rec, 'kho', (am ->> 'kho')::bigint, 'con', (am ->> 'con')::bigint,
+    'need', coalesce((am ->> 'con')::bigint, 0) < 0 and r.work_date >= '2026-12-01', 'can', can,
+    'accounts', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'bank', k.bank, 'account_no', k.account_no,
+        'received', case when x.opening is not null and x.closing is not null then x.closing - x.opening + coalesce(x.transfers_out, 0) + coalesce(li.s, 0) - coalesce(lo.s, 0) end) order by k.id)
+      from public.bank_accounts k
+      join public.bank_account_balances x on x.report_id = r.id and x.account_id = k.id
+      left join lateral (select sum(l.amount) s from public.bank_late_receipts l where l.origin_report_id = r.id and l.account_id = k.id) li on true
+      left join lateral (select sum(l.amount) s from public.bank_late_receipts l where l.arrived_report_id = r.id and l.account_id = k.id) lo on true
+     where k.branch_id = r.branch_id), '[]'),
+    'slips', coalesce((select jsonb_agg(jsonb_build_object('out_id', o.id, 'withdrawal_id', w.id, 'amount', o.amount, 'account', k.bank || ' ' || k.account_no,
+        'month', coalesce(w.for_month, left(w.wdate, 7)), 'kind', w.kind, 'status', w.status, 'note', o.note,
+        'by', public.app__acc_name(o.created_by), 'at', o.created_at) order by o.id)
+      from public.shift_bank_outs o join public.fund_withdrawals w on w.id = o.fund_withdrawal_id left join public.bank_accounts k on k.id = o.account_id
+     where o.report_id = r.id and o.kind = 'rut_quy'), '[]'),
+    'months', jsonb_build_array(
+      jsonb_build_object('month', pm, 'closed', public.app__fin_locked(r.branch_id, pm || '-01'), 'ok', public.app__thang_cuoi(pm) >= public.app__fund_start()),
+      jsonb_build_object('month', cm, 'closed', public.app__fin_locked(r.branch_id, cm || '-01'), 'ok', true)));
+end $f273$;
+
+-- ===== 1. Lưu phiếu =====
+create or replace function public.app_ca_ve_quy_save(p_report bigint, p jsonb)
+ returns bigint language plpgsql security definer set search_path to 'public' as $f273$
+declare a public.accounts; r public.shift_reports; k public.bank_accounts; x public.bank_account_balances; b public.branches;
+        amt bigint := nullif(p ->> 'amount', '')::bigint; m text := nullif(trim(coalesce(p ->> 'month', '')), ''); nt text := trim(coalesce(p ->> 'note', ''));
+        cm text; kd text; d text; fw bigint; nid bigint; rec bigint; th text; o bigint;
+begin
+  perform public.app__xac_nhan(p);
+  perform set_config('app.ds_moi', '1', true);
+  r := public.app__stc_ds_need(p_report, true);   -- quyền đối soát ca, phiếu đã gửi, ca CHƯA Hoàn thành, tháng của ca chưa chốt
+  perform public.app__ca_recon_require_ready(p_report);   -- ca đang chờ kế toán (thiếu file Fabi / số ngân hàng) thì chưa làm phiếu (như mọi phần kiểm tra của ca — tệp 104)
+  a := public.app_account();
+  perform 1 from public.shift_reports where id = p_report for update;
+  if amt is null or amt <= 0 then raise exception 'Nhập số tiền lớn hơn 0.'; end if;
+  cm := left(r.work_date, 7);
+  if m is null or m !~ '^\d{4}-\d{2}$' then raise exception 'Chọn tiền của tháng nào.'; end if;
+  if m <> cm and m <> to_char((cm || '-01')::date - interval '1 month', 'YYYY-MM') then
+    raise exception 'Chỉ chọn tiền của tháng của ca (%) hoặc tháng trước.', to_char((cm || '-01')::date, 'MM/YYYY'); end if;
+  th := to_char((m || '-01')::date, 'MM/YYYY');
+  if public.app__thang_cuoi(m) < public.app__fund_start() then raise exception 'Sổ quỹ bắt đầu từ %.', to_char(public.app__fund_start()::date, 'DD/MM/YYYY'); end if;
+  if public.app__fin_locked(r.branch_id, m || '-01') then raise exception 'Tháng % của cơ sở này đã CHỐT — Chủ mở lại tháng trước khi ghi thêm phiếu rút.', th; end if;
+  rec := (public.app__ca_ck_am(r) ->> 'con')::bigint;   -- phần âm còn lại sau Nợ Kho tổng ghi trong ca và các phiếu đã có
+  if rec is null then raise exception 'Kế toán chưa nhập đủ số dư ngân hàng của ca này.'; end if;
+  if rec >= 0 then raise exception 'Ngân hàng ca này không còn phần âm chưa có phiếu — không cần phiếu chuyển tiền về quỹ.'; end if;
+  o := nullif(p ->> 'account_id', '')::bigint;
+  if o is null then   -- không chọn: tài khoản tụt nhiều nhất trong ca
+    select k2.id into o from public.bank_accounts k2 join public.bank_account_balances x2 on x2.report_id = r.id and x2.account_id = k2.id
+     where k2.branch_id = r.branch_id and x2.opening is not null and x2.closing is not null
+     order by x2.closing - x2.opening + coalesce(x2.transfers_out, 0), k2.id limit 1;
+  end if;
+  select * into k from public.bank_accounts where id = o;
+  if k.id is null or k.branch_id <> r.branch_id then raise exception 'Chọn tài khoản ngân hàng của cơ sở.'; end if;
+  select * into x from public.bank_account_balances where report_id = p_report and account_id = k.id for update;
+  if x.report_id is null or x.opening is null or x.closing is null then
+    raise exception 'Tài khoản % chưa có số dư đầu / cuối của ca này. Kế toán nhập số dư trước.', k.account_no; end if;
+  if m < cm then kd := 'cuoi_thang'; d := public.app__thang_cuoi(m); else kd := 'giua_thang'; d := r.work_date; end if;
+  insert into public.fund_withdrawals(branch_id, method, kind, wdate, amount, note, created_by, updated_by, for_month, report_id)
+  values (r.branch_id, 'chuyen_khoan', kd, d, amt,
+          'Chuyển tiền về quỹ — ca ' || r.shift || ' ' || to_char(r.work_date::date, 'DD/MM') || ' (' || k.bank || ' ' || k.account_no || ')' || case when nt <> '' then ' · ' || nt else '' end,
+          a.id, a.id, m, r.id)
+  returning id into fw;
+  insert into public.shift_bank_outs(report_id, account_id, kind, amount, category_id, note, fin_entry_id, fund_withdrawal_id, created_by)
+  values (p_report, k.id, 'rut_quy', amt, null, 'Chuyển tiền về quỹ tháng ' || th || case when nt <> '' then ': ' || nt else '' end, null, fw, a.id)
+  returning id into nid;
+  update public.bank_account_balances set transfers_out = coalesce(transfers_out, 0) + amt,
+         note = concat_ws(' · ', nullif(note, ''), 'chuyển về quỹ ' || public.app__vnd(amt)), updated_by = a.id, updated_at = public.vn_now_text()
+   where report_id = p_report and account_id = k.id;
+  insert into public.shift_recon_log(report_id, action, field, before, after, reason, by_account)
+  values (p_report, 've_quy', 'bank_transfers_out', to_jsonb(coalesce(x.transfers_out, 0)), to_jsonb(coalesce(x.transfers_out, 0) + amt),
+          'Chuyển tiền về quỹ ' || public.app__vnd(amt) || ' (tiền của tháng ' || th || ') từ ' || k.bank || ' ' || k.account_no || case when nt <> '' then ': ' || nt else '' end, a.id);
+  if coalesce(a.system_role, '') <> 'chu' then
+    select * into b from public.branches where id = r.branch_id;
+    perform public.app__notify(u.id, 'Phiếu chuyển tiền về quỹ ' || coalesce(b.display_code, b.code) || ' chờ anh xác nhận: ' || public.app__vnd(amt),
+        public.app__acc_name(a.id) || ' ghi ở ca ' || r.shift || ' ' || to_char(r.work_date::date, 'DD/MM') || ' · tiền tài khoản của tháng ' || th
+        || case when nt <> '' then ' · ' || nt else '' end || '. Nhận đủ thì bấm "Đã nhận tiền".',
+        '/quan-ly/chot-thang?cn=' || r.branch_id || '&thang=' || m)
+      from public.accounts u where u.system_role = 'chu' and coalesce(u.locked, 0) = 0;
+  end if;
+  perform public.app_log('ca_ve_quy', 'report=' || p_report || ' out=' || nid || ' ' || amt || ' thang=' || m);
+  return nid;
+end $f273$;
+
+-- ===== 1. Xoá phiếu (sửa = xoá rồi làm lại) =====
+create or replace function public.app_ca_ve_quy_delete(p_out bigint, p_reason text)
+ returns void language plpgsql security definer set search_path to 'public' as $f273$
+declare o public.shift_bank_outs;
+begin
+  select * into o from public.shift_bank_outs where id = p_out;
+  if o.id is null then raise exception 'Không tìm thấy phiếu (có thể đã bị xoá).'; end if;
+  if o.kind <> 'rut_quy' or o.fund_withdrawal_id is null then raise exception 'Đây không phải phiếu chuyển tiền về quỹ.'; end if;
+  perform set_config('app.ds_moi', '1', true);
+  perform public.app__stc_ds_need(o.report_id, true);   -- quyền đối soát ca, ca chưa Hoàn thành
+  perform public.app_ca_bank_out_delete(p_out, p_reason);   -- gỡ phiếu rút + phần chuyển ra của tài khoản (một nguồn)
+end $f273$;
+
+-- ===== 2. Ca còn nhận về số âm thì không Hoàn thành được =====
+do $d273$ declare d text; a text := $v$  if cardinality(miss) > 0 then raise exception 'Còn mục chưa kiểm tra: %', array_to_string(miss, ' · '); end if;$v$; n int;
+begin
+  d := pg_get_functiondef('public.app_stc_ds_done(bigint)'::regprocedure);
+  if position('ve_quy_273' in d) > 0 then return; end if;
+  n := (length(d) - length(replace(d, a, ''))) / length(a);
+  if n <> 1 then raise exception '273: app_stc_ds_done đổi khác dự kiến (% chỗ)', n; end if;
+  execute replace(d, a, a || $v$
+  -- ve_quy_273: tiền đã chuyển khỏi tài khoản quán (ngân hàng ca nhận âm) phải có phiếu "Chuyển tiền về quỹ" trước khi Hoàn thành (ca từ 01/12/2026)
+  --   phần âm đã có Nợ Kho tổng ghi trong ca (trả hộ Kho tổng) thì không tính; chỉ chặn phần âm còn lại (app__ca_ck_am)
+  if r.work_date >= '2026-12-01' and coalesce((public.app__ca_ck_am(r) ->> 'con')::bigint, 0) < 0 then
+    raise exception 'Ngân hàng ca này còn −% chưa có phiếu (tiền đã chuyển khỏi tài khoản quán). Làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền — hoặc ghi Nợ Kho tổng / phiếu chi chuyển khoản nếu đó là trả hộ / khoản chi — rồi mới Hoàn thành.',
+      public.app__vnd(abs((public.app__ca_ck_am(r) ->> 'con')::bigint));
+  end if;$v$);
+end $d273$;
+
+-- ===== 3. Nhiều phiếu rút cuối tháng mỗi tháng =====
+do $d273$ declare d text; n int;
+  a text := $v$    if exists (select 1 from public.fund_withdrawals w where w.branch_id = br and w.kind = 'cuoi_thang' and w.method = m and left(w.wdate, 7) = left(d, 7) and w.id is distinct from p_id) then
+      raise exception 'Tháng này đã có phiếu rút cuối tháng % — sửa phiếu đó, không tạo thêm.', case when m = 'tien_mat' then 'tiền mặt' else 'tài khoản' end;
+    end if;
+$v$;
+begin
+  d := pg_get_functiondef('public.app_fund_withdraw_save(bigint,jsonb)'::regprocedure);
+  n := (length(d) - length(replace(d, a, ''))) / length(a);
+  if n = 0 then return; end if;   -- đã bỏ
+  if n <> 1 then raise exception '273: app_fund_withdraw_save đổi khác dự kiến (% chỗ)', n; end if;
+  execute replace(d, a, $v$    -- tệp 273: một tháng có thể có nhiều phiếu rút cuối tháng (anh Tiến 03/12)
+$v$);
+end $d273$;
+
+revoke all on function public.app_ca_ve_quy(bigint), public.app_ca_ve_quy_save(bigint, jsonb), public.app_ca_ve_quy_delete(bigint, text) from public, anon;
+grant execute on function public.app_ca_ve_quy(bigint), public.app_ca_ve_quy_save(bigint, jsonb), public.app_ca_ve_quy_delete(bigint, text) to authenticated;
+
+insert into public.app_migrations(file) values ('273_chuyen_ve_quy_trong_ca.sql') on conflict (file) do nothing;
+
+$nap1$;
+  execute $nap2$
+-- 274 — Luật chốt tiền, đợt 2 (anh Tiến chốt 03/12/2026, luật 4): quản lý bấm CHỐT TIỀN ở Chốt tháng trước khi Chủ chốt tháng. Áp dụng từ tháng 11/2026.
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md (Đợt 2 + phần "lệch quỹ cuối tháng" của Đợt 1b). VÙNG KHOÁ 1 (tiền đối soát).
--- PHẢI chạy SAU tệp 272.
+-- PHẢI chạy SAU tệp 273.
 --  1. Bảng fin_money_closes (một dòng = quán + tháng đã Chốt tiền; giữ tổng sổ quỹ tiền mặt / tài khoản của tháng lúc chốt) + nhật ký fin_money_close_log.
 --  2. Điều kiện Chốt tiền (app__tien_dk) là DANH SÁCH VIỆC cùng dạng (app__tien_viec), Chốt tiền kiểm bằng chính danh sách đó: mọi ca dự kiến có phiếu + đã gửi (thiếu phiếu chưa ghi Quán nghỉ / lý do, phiếu chốt dở đều chặn);
 --     mọi ca đã gửi Hoàn thành đối soát (đếm theo stc_ca_done); không còn nợ khách của tháng chưa xử lý; không còn khoản chưa xếp hạng mục; không còn chênh lệch ca đang chờ xử lý; tháng đã hết. Lúc bấm quản lý xác nhận đã rút hết tiền mặt và tài khoản.
@@ -116,9 +311,9 @@ do $$ declare d text; a text := $v$  if public.app__fin_locked(r.branch_id, r.wo
   d := pg_get_functiondef('public.app__stc_ds_need(bigint,boolean)'::regprocedure);
   if position('app__tien_locked' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '273: app__stc_ds_need đổi khác dự kiến (% chỗ)', n; end if;
+  if n <> 1 then raise exception '274: app__stc_ds_need đổi khác dự kiến (% chỗ)', n; end if;
   execute replace(d, a, a || $v$
-  if public.app__tien_locked(r.branch_id, r.work_date) then   -- tệp 273: tháng đã Chốt tiền
+  if public.app__tien_locked(r.branch_id, r.work_date) then   -- tệp 274: tháng đã Chốt tiền
     raise exception 'Tháng % đã CHỐT TIỀN — quản lý bấm "Mở lại Chốt tiền" ở Chốt tháng (ghi lý do) rồi mới sửa.', to_char(r.work_date::date, 'MM/YYYY');
   end if;$v$);
 end $$;
@@ -361,7 +556,7 @@ begin
     'dups', dups,
     'managers', coalesce((select jsonb_agg(jsonb_build_object('employee_id', q.employee_id, 'name', q.name, 'cua_quan', q.cua_quan) order by q.cua_quan desc, q.name) from public.app__fin_ql(p_branch) q), '[]'),
     'can_close', coalesce((public.app_account()).system_role, '') = 'chu',
-    'tien_can', coalesce(public.app__stc_can(p_branch), false),   -- tệp 273: được bấm Chốt tiền / Mở lại Chốt tiền
+    'tien_can', coalesce(public.app__stc_can(p_branch), false),   -- tệp 274: được bấm Chốt tiền / Mở lại Chốt tiền
     'chot', case when c.branch_id is null then null else jsonb_build_object('by', public.app__acc_name(c.by_account), 'at', c.at, 'note', c.note) end,
     'xu_ly', coalesce((select jsonb_agg(jsonb_build_object('method', g.method, 'book', g.book, 'actual', g.actual, 'gap', g.gap, 'quan_chiu', g.quan_chiu, 'reason', g.reason,
                  'people', coalesce((select jsonb_agg(jsonb_build_object('employee_id', p.employee_id, 'name', (select e.name from public.employees e where e.id = p.employee_id), 'amount', p.amount) order by p.id)
@@ -377,12 +572,12 @@ begin
   d := pg_get_functiondef('public.app_fin_close(bigint,text,text,jsonb)'::regprocedure);
   if position('fin_money_closes' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 or (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception '273: app_fin_close đổi khác dự kiến'; end if;
+  if n <> 1 or (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception '274: app_fin_close đổi khác dự kiến'; end if;
   d := replace(d, a, a || $v$
-  if not exists (select 1 from public.fin_money_closes where branch_id = p_branch and month = p_month) then   -- tệp 273
+  if not exists (select 1 from public.fin_money_closes where branch_id = p_branch and month = p_month) then   -- tệp 274
     raise exception 'Quản lý chưa Chốt tiền tháng này. Quản lý soát rồi bấm "Chốt tiền" ở Chốt tháng, sau đó Chủ mới chốt tháng.';
   end if;$v$);
-  d := replace(d, b, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 273
+  d := replace(d, b, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 274
 $v$ || b);
   execute d;
 end $$;
@@ -390,8 +585,8 @@ do $$ declare d text; a text := $v$  perform public.app__fin_lech_go(p_branch, p
   d := pg_get_functiondef('public.app_fin_reopen(bigint,text,text)'::regprocedure);
   if position('tien_he_thong' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '273: app_fin_reopen đổi khác dự kiến (% chỗ)', n; end if;
-  execute replace(d, a, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 273: dấu Chốt tiền giữ nguyên
+  if n <> 1 then raise exception '274: app_fin_reopen đổi khác dự kiến (% chỗ)', n; end if;
+  execute replace(d, a, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 274: dấu Chốt tiền giữ nguyên
 $v$ || a || $v$
   perform set_config('app.tien_he_thong', '', true);$v$);
 end $$;
@@ -401,4 +596,128 @@ revoke all on function public.app__tien_he_thong(), public.app__tien_locked(bigi
 revoke all on function public.app_fin_tien_xem(bigint, text), public.app_fin_tien_chot(bigint, text, text, jsonb), public.app_fin_tien_mo(bigint, text, text) from public, anon;
 grant execute on function public.app_fin_tien_xem(bigint, text), public.app_fin_tien_chot(bigint, text, text, jsonb), public.app_fin_tien_mo(bigint, text, text) to authenticated;
 
-insert into public.app_migrations(file) values ('273_chot_tien.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('274_chot_tien.sql') on conflict (file) do nothing;
+
+$nap2$;
+  for b in select id, coalesce(display_code, code) ma from public.branches where status = 'Đang hoạt động' order by id loop
+    insert into _s27 values (2, b.ma, '1 TM 30/11', public.app__fund_balance(b.id, 'tien_mat', '2026-11-30')), (2, b.ma, '2 TK 30/11', public.app__fund_balance(b.id, 'chuyen_khoan', '2026-11-30')),
+      (2, b.ma, '3 TM nay', public.app__fund_balance(b.id, 'tien_mat', nay)), (2, b.ma, '4 TK nay', public.app__fund_balance(b.id, 'chuyen_khoan', nay)),
+      (2, b.ma, '5 lãi T11', (public.app__fin_full(b.id, '2026-11') #>> '{totals,profit}')::bigint), (2, b.ma, '6 lãi T12', (public.app__fin_full(b.id, '2026-12') #>> '{totals,profit}')::bigint),
+      (2, b.ma, '7 số phiếu rút', (select count(*) from public.fund_withdrawals w where w.branch_id = b.id)),
+      (2, b.ma, '8 tổng phiếu rút', (select coalesce(sum(w.amount), 0) from public.fund_withdrawals w where w.branch_id = b.id));
+  end loop;
+  bc2 := md5((public.app_bang_cong('2026-11') - 'at')::text);
+  kq := 'bảng công T11 ' || case when bc1 = bc2 then 'Y NGUYÊN' else 'ĐỔI !!!' end;
+  for b in select id, coalesce(display_code, code) ma from public.branches where status = 'Đang hoạt động' order by id loop
+    kq := kq || chr(10) || b.ma || ': ' || (select string_agg(a.muc || ' ' || a.so || case when a.so is distinct from c.so then ' → ' || coalesce(c.so::text, '?') || ' !!!' else ' (y nguyên)' end, ' · ' order by a.muc)
+      from _s27 a join _s27 c on c.lan = 2 and c.noi = a.noi and c.muc = a.muc where a.lan = 1 and a.noi = b.ma);
+  end loop;
+  -- điều kiện Chốt tiền tháng 11 từng quán (số việc còn lại theo từng mục)
+  for b in select id, coalesce(display_code, code) ma from public.branches where status = 'Đang hoạt động' order by id loop
+    x := public.app__tien_dk(b.id, '2026-11');
+    kq := kq || chr(10) || '   Chốt tiền T11 ' || b.ma || ': đạt ' || (x ->> 'ok') || ' · ' || (select string_agg((i ->> 'k') || '=' || (i ->> 'n'), ' ') from jsonb_array_elements(x -> 'items') i)
+      || coalesce(' · phiếu: ' || (select string_agg(coalesce(l ->> 'date', '') || ' ' || coalesce(l ->> 'shift', '') || ' ' || coalesce(l ->> 'state', ''), ', ') from jsonb_array_elements(x -> 'items') i, jsonb_array_elements(i -> 'list') l where i ->> 'k' = 'phieu'), '')
+      || chr(10) || '      ngân hàng: ' || (select i ->> 'text' from jsonb_array_elements(x -> 'items') i where i ->> 'k' = 'ngan_hang')
+      || ' · số ngày đã so ' || (select count(*) from public.app__tien_ngan_hang(b.id, '2026-11'))
+      || coalesce(' · các ngày lệch: ' || (select string_agg(right(g.d, 5) || ' ' || g.lech, ', ' order by g.d) from public.app__tien_ngan_hang(b.id, '2026-11') g where g.lech <> 0), '')
+      || coalesce(' · 01–04/11: ' || (select string_agg(right(g.d, 5) || ' sổ ' || g.so || ' nh ' || g.bank, ', ' order by g.d) from public.app__tien_ngan_hang(b.id, '2026-11') g where g.d <= '2026-11-04'), '');
+  end loop;
+  -- 2) ca nhận âm
+  x := public.app_ca_ve_quy(552);
+  kq := kq || chr(10) || '--- ca 552: nhận ' || (x ->> 'received') || ' · Nợ Kho tổng trong ca ' || (x ->> 'kho') || ' · còn âm ' || (x ->> 'con') || ' · cần phiếu ' || (x ->> 'need') || ' · Chủ sửa được ' || (x ->> 'can') || ' · tháng chọn được ' || (x -> 'months')::text
+    || ' · tài khoản ' || (select string_agg((k ->> 'id') || ':' || (k ->> 'received'), ', ') from jsonb_array_elements(x -> 'accounts') k);
+  begin perform public.app_stc_ds_done(552); raise exception 'KHÔNG bị chặn !!!'; exception when others then e := sqlerrm; end;
+  kq := kq || chr(10) || '   Hoàn thành khi còn âm: ' || left(e, 220);
+  -- ca 552 chưa làm phiếu được (vd chờ kế toán) → GIẢ LẬP trên một ca tháng 12 đã sẵn sàng: hạ số dư cuối một tài khoản để ca nhận đúng như ca 552 (tự hoàn tác)
+  cid := 552;
+  if not coalesce((x ->> 'can')::boolean, false) then
+    cid := null; r0 := (x ->> 'received')::bigint;
+    select r.id into cid from public.shift_reports r
+     where r.work_date >= '2026-12-01' and r.status = 'hoan_thanh' and not exists (select 1 from public.stc_ca_done dn where dn.report_id = r.id)
+       and coalesce((public.app__kt_bank_sum(r) ->> 'account_count')::int, 0) > 0 and (public.app__kt_bank_sum(r) ->> 'entered')::int = (public.app__kt_bank_sum(r) ->> 'account_count')::int
+       and coalesce((public.app_ca_ve_quy(r.id) ->> 'can')::boolean, false)
+     order by (r.branch_id = br) desc, r.work_date desc, r.id desc limit 1;
+    if cid is null then raise exception 'REPORT>> % || không có ca tháng 12 nào sẵn sàng để giả lập', kq; end if;
+    select * into rc from public.shift_reports where id = cid; br := rc.branch_id;
+    update public.bank_account_balances x2 set closing = x2.closing - ((public.app__kt_bank_sum(rc) ->> 'received')::bigint - r0)
+     where x2.report_id = cid and x2.account_id = (select min(x3.account_id) from public.bank_account_balances x3 where x3.report_id = cid and x3.closing is not null);
+    x := public.app_ca_ve_quy(cid);
+    kq := kq || chr(10) || '   ca 552 chưa làm phiếu được → GIẢ LẬP trên ca ' || cid || ' (' || rc.work_date || ' ' || rc.shift || ', quán ' || br || '): hạ số dư cuối để ca nhận ' || (x ->> 'received')
+      || ' · còn âm ' || (x ->> 'con') || ' · cần phiếu ' || (x ->> 'need') || ' · Chủ sửa được ' || (x ->> 'can');
+    begin perform public.app_stc_ds_done(cid); raise exception 'KHÔNG bị chặn !!!'; exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   Hoàn thành ca giả lập khi còn âm: ' || left(e, 220);
+  end if;
+  -- tìm quản lý (không phải Chủ) sửa được ca này
+  for qa in select ac.auth_user_id::text uid, ac.system_role ro from public.accounts ac where coalesce(ac.system_role, '') <> 'chu' and coalesce(ac.locked, 0) = 0 and ac.auth_user_id is not null order by ac.id loop
+    perform set_config('request.jwt.claims', json_build_object('sub', qa.uid, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', qa.uid, true);
+    begin if (public.app_ca_ve_quy(cid) ->> 'can')::boolean then uq := qa.uid; kq := kq || chr(10) || '   quản lý thử: vai ' || coalesce(qa.ro, '?'); exit; end if; exception when others then null; end;
+  end loop;
+  if uq is null then uq := u; kq := kq || chr(10) || '   không có quản lý sửa được ca — thử bằng Chủ'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', uq, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', uq, true);
+  t0 := public.app__fund_balance(br, 'chuyen_khoan', '2026-11-30'); t1 := public.app__fund_balance(br, 'chuyen_khoan', nay); r0 := (x ->> 'received')::bigint;
+  begin
+    oid := public.app_ca_ve_quy_save(cid, jsonb_build_object('amount', 132329000, 'month', '2026-11', 'note', 'chạy thử'));
+    x := public.app_ca_ve_quy(cid);
+    select w.id into wid from public.fund_withdrawals w where w.report_id = cid order by w.id desc limit 1;
+    kq := kq || chr(10) || '   LƯU phiếu 132329000 tháng 11: phiếu chi ca ' || oid || ' · ca nhận ' || r0 || ' → ' || (x ->> 'received')
+      || ' · TK 30/11 ' || t0 || ' → ' || public.app__fund_balance(br, 'chuyen_khoan', '2026-11-30') || ' · TK nay ' || t1 || ' → ' || public.app__fund_balance(br, 'chuyen_khoan', nay)
+      || ' · phiếu rút ' || (select w.kind || ' ' || w.wdate || ' ' || w.amount || ' ' || w.status || ' tháng ' || coalesce(w.for_month, '?') from public.fund_withdrawals w where w.id = wid)
+      || ' · Chốt tháng T11 (app__fin_rut) hiện ' || jsonb_array_length(coalesce(public.app__fin_rut(br, '2026-11', '[]'::jsonb) #> '{ck,slips}', '[]')) || ' phiếu TK';
+    begin perform public.app_stc_ds_done(cid); raise exception 'QUA: Hoàn thành được (đã hoàn tác bước này)'; exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   Hoàn thành sau khi có phiếu: ' || left(e, 200);
+    -- lưu lần hai: đã hết âm → phải chặn
+    begin perform public.app_ca_ve_quy_save(cid, jsonb_build_object('amount', 1000, 'month', '2026-11')); e := 'KHÔNG chặn !!!'; exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   lưu thêm khi hết âm: ' || left(e, 160);
+    perform public.app_ca_ve_quy_delete(oid, 'chạy thử');
+    x := public.app_ca_ve_quy(cid);
+    kq := kq || chr(10) || '   XOÁ phiếu: ca nhận → ' || (x ->> 'received') || ' · TK 30/11 → ' || public.app__fund_balance(br, 'chuyen_khoan', '2026-11-30') || ' · TK nay → ' || public.app__fund_balance(br, 'chuyen_khoan', nay)
+      || ' · phiếu rút còn ' || (select count(*) from public.fund_withdrawals w where w.report_id = cid);
+    -- Nợ Kho tổng ghi trong ca (trả hộ Kho tổng, chuyển khoản) giải thích phần âm
+    begin
+      insert into public.shift_debts(branch_id, report_id, table_name, amount, kind, grp) values (br, cid, 'Kho tổng', (-(x ->> 'received')::bigint) - 346000, 'ck', 'kho');
+      x := public.app_ca_ve_quy(cid);
+      kq := kq || chr(10) || '   thêm Nợ Kho tổng trong ca ' || (x ->> 'kho') || ': còn âm ' || (x ->> 'con') || ' · cần phiếu ' || (x ->> 'need');
+      begin perform public.app_stc_ds_done(cid); raise exception 'QUA (đã hoàn tác bước này)'; exception when others then e := sqlerrm; end;
+      kq := kq || ' · Hoàn thành: ' || left(e, 160);
+      update public.shift_debts set amount = amount + 346000 where report_id = cid and table_name = 'Kho tổng' and created_at = (select max(created_at) from public.shift_debts where report_id = cid and table_name = 'Kho tổng') and kind = 'ck';
+      x := public.app_ca_ve_quy(cid);
+      kq := kq || chr(10) || '   Nợ Kho tổng đủ bù: còn âm ' || (x ->> 'con') || ' · cần phiếu ' || (x ->> 'need');
+      begin perform public.app_stc_ds_done(cid); raise exception 'QUA: Hoàn thành được (đã hoàn tác bước này)'; exception when others then e := sqlerrm; end;
+      kq := kq || ' · Hoàn thành: ' || left(e, 160);
+    exception when others then kq := kq || chr(10) || '   LỖI thử Nợ Kho tổng: ' || sqlerrm;
+    end;
+  exception when others then kq := kq || chr(10) || '   LỖI phiếu: ' || sqlerrm;
+  end;
+  -- 3) Chốt tiền tháng 11: người không phải Chủ được Chốt tiền quán này (app__stc_can + xem Chốt tháng)
+  for qa in select ac.auth_user_id::text uid, ac.system_role ro from public.accounts ac where coalesce(ac.system_role, '') <> 'chu' and coalesce(ac.locked, 0) = 0 and ac.auth_user_id is not null order by ac.id loop
+    perform set_config('request.jwt.claims', json_build_object('sub', qa.uid, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', qa.uid, true);
+    begin if (public.app_fin_tien_xem(br, '2026-11') ->> 'can')::boolean then uf := qa.uid; kq := kq || chr(10) || '--- người Chốt tiền thử: vai ' || coalesce(qa.ro, '?'); exit; end if; exception when others then null; end;
+  end loop;
+  if uf is null then uf := u; kq := kq || chr(10) || '--- không có người (không phải Chủ) được Chốt tiền quán ' || br || ' — thử bằng Chủ'; end if;
+  uq := uf;
+  perform set_config('request.jwt.claims', json_build_object('sub', uq, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', uq, true);
+  begin
+    x := public.app_fin_tien_xem(br, '2026-11');
+    kq := kq || chr(10) || '--- Chốt tiền T11 (quán của ca): đạt ' || (x #>> '{dk,ok}') || ' · ' || (select string_agg((i ->> 'k') || '=' || (i ->> 'ok') || '(' || coalesce(i ->> 'n', '') || ')', ' ') from jsonb_array_elements(x #> '{dk,items}') i)
+      || ' · được bấm ' || (x ->> 'can');
+    begin perform public.app_fin_tien_chot(br, '2026-11', 'chạy thử', '{"tm":true,"ck":true}'); e := 'CHỐT ĐƯỢC'; exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   bấm Chốt tiền: ' || left(e, 260);
+    if not exists (select 1 from public.fin_money_closes where branch_id = br and month = '2026-11') then
+      select tm, ck into t0, t1 from public.app__tien_tong(br, '2026-11');
+      insert into public.fin_money_closes(branch_id, month, by_account, note, rows_tm, rows_ck) values (br, '2026-11', null, 'ép thử', t0, t1);
+      kq := kq || ' → ép dòng chốt để thử khoá';
+    end if;
+    kq := kq || chr(10) || '   sau Chốt tiền: TM 30/11 ' || public.app__fund_balance(br, 'tien_mat', '2026-11-30') || ' · TK 30/11 ' || public.app__fund_balance(br, 'chuyen_khoan', '2026-11-30')
+      || ' · TM nay ' || public.app__fund_balance(br, 'tien_mat', nay) || ' · TK nay ' || public.app__fund_balance(br, 'chuyen_khoan', nay);
+    begin perform public.app_fund_withdraw_save(null, jsonb_build_object('branch_id', br, 'method', 'tien_mat', 'kind', 'cuoi_thang', 'wdate', '2026-11-30', 'amount', 1000, 'note', 'thử')); e := 'KHÔNG khoá !!!'; exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   quản lý thêm phiếu rút T11: ' || left(e, 180);
+    perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', u, true);
+    begin perform public.app_fund_withdraw_save(null, jsonb_build_object('branch_id', br, 'method', 'tien_mat', 'kind', 'cuoi_thang', 'wdate', '2026-11-30', 'amount', 1000, 'note', 'thử')); e := 'Chủ thêm được'; exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   Chủ thêm phiếu rút T11: ' || left(e, 180) || ' · nhật ký ' || (select string_agg(action, ',' order by id) from public.fin_money_close_log where branch_id = br and month = '2026-11');
+    perform set_config('request.jwt.claims', json_build_object('sub', uq, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', uq, true);
+    begin perform public.app_fin_tien_mo(br, '2026-11', 'chạy thử'); e := 'mở lại được, còn dòng chốt: ' || exists (select 1 from public.fin_money_closes where branch_id = br and month = '2026-11'); exception when others then e := sqlerrm; end;
+    kq := kq || chr(10) || '   Mở lại Chốt tiền: ' || left(e, 160);
+  exception when others then kq := kq || chr(10) || '   LỖI Chốt tiền: ' || sqlerrm;
+  end;
+  raise exception 'REPORT>> %', kq;
+end $thu27$;

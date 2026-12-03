@@ -1,4 +1,4 @@
-// GIẢ LẬP tệp 272 (luật chốt tiền đợt 1b): phiếu "Chuyển tiền về quỹ" làm trong ca khi ngân hàng của ca nhận âm.
+// GIẢ LẬP tệp 273 (luật chốt tiền đợt 1b): phiếu "Chuyển tiền về quỹ" làm trong ca khi ngân hàng của ca nhận âm.
 // Bài thử gán window.__VQ[<mã ca>] = { received, accounts, months, need, can } trước khi mở trang đối soát ca; ca không có trong __VQ thì không có khung.
 // Lưu phiếu: thêm vào slips, cộng số tiền vào received (như cộng phần chuyển ra của tài khoản); xoá thì trừ lại. Hoàn thành bị chặn khi need và received < 0.
 export function makeLct(T, me, CA) {
@@ -37,7 +37,7 @@ export function makeLct(T, me, CA) {
       const s = x.slips.find((y) => y.out_id === p_out); x.slips = x.slips.filter((y) => y !== s); x.received -= s.amount;
     },
   };
-  // Hoàn thành: ca còn nhận âm mà chưa có phiếu → chặn (như app_stc_ds_done tệp 272)
+  // Hoàn thành: ca còn nhận âm mà chưa có phiếu → chặn (như app_stc_ds_done tệp 273)
   const chan = (id) => { const x = get(id); const con = x ? x.received + Number(x.kho || 0) : 0; if (x && x.need && con < 0) throw new Error(`Ngân hàng ca này còn −${Math.abs(con).toLocaleString('vi-VN')} chưa có phiếu (tiền đã chuyển khỏi tài khoản quán). Làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền — hoặc phiếu chi chuyển khoản nếu đó là khoản chi — rồi mới Hoàn thành.`); };
   for (const n of ['app_ds2_finish', 'app_stc_ds_done']) {
     const cu = CA[n]; if (!cu) continue;

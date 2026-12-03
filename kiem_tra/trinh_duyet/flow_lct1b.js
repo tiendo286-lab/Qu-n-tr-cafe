@@ -1,4 +1,4 @@
-// Luật chốt tiền đợt 1b (tệp 272): ngân hàng của ca nhận âm → quản lý làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền, chọn tháng; chưa có phiếu thì chưa Hoàn thành được.
+// Luật chốt tiền đợt 1b (tệp 273): ngân hàng của ca nhận âm → quản lý làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền, chọn tháng; chưa có phiếu thì chưa Hoàn thành được.
 // role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: lct_gia.js (window.__VQ).
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];

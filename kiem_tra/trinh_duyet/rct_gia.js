@@ -1,6 +1,6 @@
-// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục) + 272–273 (nhiều phiếu rút / tháng, Chốt tiền của quản lý).
+// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục) + 273–274 (nhiều phiếu rút / tháng, Chốt tiền của quản lý).
 // Dữ liệu mẫu do bài thử gán vào window.__RCT. Phiếu rút: R.slips.tm / R.slips.ck là MẢNG. Chốt tiền: R.chot[<quán><tháng>]; điều kiện: R.dk (mặc định đạt hết).
-// Lệch quỹ cuối tháng chỉ chốt khi đã Chốt tiền; tháng ≤ 11/2026 có phiếu là có lệch (như máy chủ tệp 273). R.epTien: Chủ chốt tháng không cần Chốt tiền (bài cũ).
+// Lệch quỹ cuối tháng chỉ chốt khi đã Chốt tiền; tháng ≤ 11/2026 có phiếu là có lệch (như máy chủ tệp 274). R.epTien: Chủ chốt tháng không cần Chốt tiền (bài cũ).
 import { phepTinh } from '../js/chot_thang_tinh.js';
 export function makeRct(T, me, CA) {
   const R = window.__RCT = { slips: { tm: [], ck: [] }, chot: {}, dk: null, tienLog: [], kho: [], kho_ok: null, ext: [], dups: [], bank_real: null, xu_ly: {}, log: [],
@@ -48,7 +48,7 @@ export function makeRct(T, me, CA) {
         if (sl.status === 'da_nhan') throw new Error('Chủ đã xác nhận nhận tiền nên phiếu này không sửa được nữa.');
         Object.assign(sl, { amount: a.p.amount, note: a.p.note || '' }); return sl.id;
       }
-      const id = (k === 'tm' ? 9001 : 9501) + R.slips[k].length;   // tệp 272: một tháng nhiều phiếu
+      const id = (k === 'tm' ? 9001 : 9501) + R.slips[k].length;   // tệp 273: một tháng nhiều phiếu
       R.slips[k].push({ id, amount: a.p.amount, status: 'cho_nhan', note: a.p.note || '', by: ten(), at: now(), received_by: null, received_at: null, ca: null }); return id;
     })(CA.app_fund_withdraw_save),
     app_fund_withdraw_delete: ((cu) => (a) => {

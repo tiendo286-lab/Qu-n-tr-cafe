@@ -125,7 +125,7 @@ async function loadShift(id) {
   ]);
   const D = M.D || null; const a = M.a || null;
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
-  // tệp 272: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
+  // tệp 273: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
   // (chỉ hỏi khi cần, để mỗi lần Tính lại không thêm một lượt hỏi máy chủ)
   const VQ = ca && ((ca.bank_ck != null && Number(ca.bank_ck) < 0) || VQ_SEEN.has(Number(id))) ? await rpc('app_ca_ve_quy', { p_report: id }).catch(() => null) : null;
   if (VQ) VQ_SEEN.add(Number(id));
@@ -257,7 +257,7 @@ function bookSec(S, b, pm, ticks) {
     ${pend && !ro ? html`<button type="button" class="dsm-tick dsm-tk" data-dssau="${pm}" aria-pressed="${sau ? 'true' : 'false'}"><i>${sau ? '✓' : '☐'}</i><span>Để sau (xử lý lệch sau — ca hiện 🟠 tới khi xong)</span></button>` : ''}
     ${ticks}</section>`;
 }
-// tệp 272 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
+// tệp 273 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
 // Quản lý làm phiếu "Chuyển tiền về quỹ" ngay trong ca, chọn tiền của tháng nào; máy chủ trừ luôn tồn quỹ tài khoản của tháng đó và cộng phần chuyển ra của ca.
 const mmyy = (m) => `${String(m || '').slice(5, 7)}/${String(m || '').slice(0, 4)}`;
 function vqBox(S) {
@@ -493,7 +493,7 @@ export async function render({ params }) {
           catch (e) { sb.disabled = false; const x = d.querySelector('.dsm-err2'); if (x) x.textContent = e.message || String(e); }
         });
       };
-      // ---- tệp 272: phiếu Chuyển tiền về quỹ ----
+      // ---- tệp 273: phiếu Chuyển tiền về quỹ ----
       const vqAdd = () => {
         const V = S.vq; if (!V) return; const ms = (V.months || []).filter((m) => m.ok);
         const acs = (V.accounts || []).filter((k) => k.received !== null && k.received !== undefined);

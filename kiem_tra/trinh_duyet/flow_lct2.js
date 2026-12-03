@@ -1,5 +1,5 @@
-// Luật chốt tiền đợt 2 (tệp 273): Chốt tiền của quản lý ở Chốt tháng — khung điều kiện, màn soát, xác nhận, khoá với quản lý, Mở lại; Chủ chốt tháng phải chờ Chốt tiền.
-// Cùng khung ① nhiều phiếu rút / tháng (tệp 272). role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: rct_gia.js (window.__RCT: chot, dk, slips[]).
+// Luật chốt tiền đợt 2 (tệp 274): Chốt tiền của quản lý ở Chốt tháng — khung điều kiện, màn soát, xác nhận, khoá với quản lý, Mở lại; Chủ chốt tháng phải chờ Chốt tiền.
+// Cùng khung ① nhiều phiếu rút / tháng (tệp 273). role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: rct_gia.js (window.__RCT: chot, dk, slips[]).
 export default async ({ sleep, out }) => {
   const fails = []; let ok = 0; const chk = (c, m) => { if (c) ok++; else fails.push(m); };
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)]; const txt = (s) => ($(s)?.innerText || '').replace(/\s+/g, ' ').trim();

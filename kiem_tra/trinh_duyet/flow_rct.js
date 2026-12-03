@@ -34,7 +34,7 @@ export default async ({ sleep, out }) => {
     chk(dem('app_fund_withdraw_save') === 1, 'bấm hai lần lưu hai phiếu: ' + dem('app_fund_withdraw_save')); chk(/Thiếu 50\.000/i.test(txt('#ct-rut-tm')), 'không hiện Thiếu 50.000: ' + txt('#ct-rut-tm'));
     set($('#ct-ri-ck'), f(bk.ck + 20000)); danh(); $('.ct-rsave[data-p=ck]').click(); await veLai(); await sleep(300);
     chk(/Thừa 20\.000/i.test(txt('#ct-rut-ck')), 'không hiện Thừa 20.000: ' + txt('#ct-rut-ck')); chk(/Thiếu 30\.000/.test(txt('#ct-lq')) && /Tiền mặt thiếu 50\.000/.test(txt('#ct-lq')) && /Tài khoản thừa 20\.000/.test(txt('#ct-lq')), 'dòng Lệch quỹ cuối tháng sai: ' + txt('#ct-lq'));
-    // sửa về 0 được (không có tiền để rút) — tệp 272: sửa từng phiếu bằng nút Sửa
+    // sửa về 0 được (không có tiền để rút) — tệp 273: sửa từng phiếu bằng nút Sửa
     nhac = '0'; danh(); $('.ct-red[data-p=ck]').click(); await veLai(); await sleep(300); chk(R.slips.ck[0].amount === 0, 'không lưu được số 0');
     nhac = f(bk.ck + 20000); danh(); $('.ct-red[data-p=ck]').click(); await veLai(); await sleep(300); nhac = 'thử';
     chk(R.slips.ck.length === 1 && R.slips.ck[0].amount === bk.ck + 20000, 'sửa phiếu tạo thêm phiếu mới hoặc sai số');
@@ -51,7 +51,7 @@ export default async ({ sleep, out }) => {
       chk(dem('app_ext_entry_save') === 1, 'bấm hai lần ghi hai khoản trả ngoài'); const mb2 = hm(/Mặt bằng/); chk(mb2.open, 'mục không giữ trạng thái mở'); chk(/Tiền nhà tháng 11/.test(mb2.innerText) && /anh trả ngoài/.test(mb2.innerText) && mb2.querySelector('summary').innerText.includes('15.000.000'), 'khoản trả ngoài không hiện trong mục: ' + mb2.innerText.slice(0, 200));
       const D1 = await rpc('app_fin_month', { p_branch: cn, p_month: M }); chk(D1.rut.tm.book === bk.tm && D1.rut.ck.book === bk.ck, 'khoản trả ngoài làm đổi số phải rút');
       tran('mục đang mở');
-      // tệp 273: chưa Chốt tiền thì nút Chốt tháng khoá; quản lý (ở đây Chủ gọi thay) Chốt tiền rồi mới chốt
+      // tệp 274: chưa Chốt tiền thì nút Chốt tháng khoá; quản lý (ở đây Chủ gọi thay) Chốt tiền rồi mới chốt
       chk($('#ct-close').disabled && /Chờ quản lý Chốt tiền/.test(txt('#ct-cho-tien')), 'chưa Chốt tiền mà nút Chốt tháng không khoá');
       await rpc('app_fin_tien_chot', { p_branch: cn, p_month: M, p_note: null, p_rut: { tm: true, ck: true } }); danh(); await go(url, '#ct-s-rut');
       // chốt bị chặn: thiếu lý do / chưa nhận tiền / chưa xác nhận kho

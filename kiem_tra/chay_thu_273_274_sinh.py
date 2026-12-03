@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Sinh kiem_tra/chay_thu_272_273.sql: CHẠY THỬ tệp 272 + 273 trên máy chủ thật, khối luôn kết thúc bằng lỗi REPORT>> nên TỰ HOÀN TÁC.
-Sửa tệp SQL thì chạy lại:  python3 kiem_tra/chay_thu_272_273_sinh.py   rồi   python3 ~/milano-pg/lct/q.py -f kiem_tra/chay_thu_272_273.sql
+"""Sinh kiem_tra/chay_thu_273_274.sql: CHẠY THỬ tệp 273 + 274 trên máy chủ thật, khối luôn kết thúc bằng lỗi REPORT>> nên TỰ HOÀN TÁC.
+Sửa tệp SQL thì chạy lại:  python3 kiem_tra/chay_thu_273_274_sinh.py   rồi   python3 ~/milano-pg/lct/q.py -f kiem_tra/chay_thu_273_274.sql
 Ca thử: mã ca CA (ngân hàng nhận âm), quán của ca lấy từ shift_reports. Không in tên người."""
 import os
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-f1 = open(os.path.join(G, 'supabase', '272_chuyen_ve_quy_trong_ca.sql'), encoding='utf-8').read()
-f2 = open(os.path.join(G, 'supabase', '273_chot_tien.sql'), encoding='utf-8').read()
+f1 = open(os.path.join(G, 'supabase', '273_chuyen_ve_quy_trong_ca.sql'), encoding='utf-8').read()
+f2 = open(os.path.join(G, 'supabase', '274_chot_tien.sql'), encoding='utf-8').read()
 for s in (f1, f2):
     assert '$nap1$' not in s and '$nap2$' not in s
 CA = 552
@@ -18,7 +18,7 @@ DOC = """  for b in select id, coalesce(display_code, code) ma from public.branc
       (LAN, b.ma, '8 tổng phiếu rút', (select coalesce(sum(w.amount), 0) from public.fund_withdrawals w where w.branch_id = b.id));
   end loop;
 """
-SQL = r"""-- CHẠY THỬ tệp 272 + 273 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_272_273_sinh.py. Chạy ngoài giờ giao ca.
+SQL = r"""-- CHẠY THỬ tệp 273 + 274 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_273_274_sinh.py. Chạy ngoài giờ giao ca.
 -- 1) Số trước → sau khi nạp hai tệp, từng quán: tồn TM / TK cuối 30/11 và hôm nay, lãi T11 / T12, số + tổng phiếu rút (phải Y NGUYÊN), dấu vân bảng công T11.
 -- 2) Ca @CA@ nhận âm: Hoàn thành bị chặn; quản lý được giao làm phiếu @SO@ tháng 11 → ca nhận, tồn TK 30/11 / hôm nay; xoá phiếu → về như cũ.
 -- 3) Chốt tiền tháng 11 của quán ca đó: điều kiện; ép một dòng chốt để thử khoá quản lý / Chủ vẫn sửa; Mở lại.
@@ -155,5 +155,5 @@ $nap2$;
 end $thu27$;
 """
 SQL = SQL.replace('@CA@', str(CA)).replace('@SO@', str(SO))
-open(os.path.join(G, 'kiem_tra', 'chay_thu_272_273.sql'), 'w', encoding='utf-8').write(SQL)
-print('đã sinh kiem_tra/chay_thu_272_273.sql', len(SQL))
+open(os.path.join(G, 'kiem_tra', 'chay_thu_273_274.sql'), 'w', encoding='utf-8').write(SQL)
+print('đã sinh kiem_tra/chay_thu_273_274.sql', len(SQL))

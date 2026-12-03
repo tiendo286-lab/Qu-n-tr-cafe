@@ -1,4 +1,4 @@
--- 272 — Luật chốt tiền, đợt 1b (anh Tiến chốt 03/12/2026): tiền đã chuyển khỏi tài khoản quán = phiếu "Chuyển tiền về quỹ" làm ngay trong ca.
+-- 273 — Luật chốt tiền, đợt 1b (anh Tiến chốt 03/12/2026): tiền đã chuyển khỏi tài khoản quán = phiếu "Chuyển tiền về quỹ" làm ngay trong ca.
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md (Đợt 1b). VÙNG KHOÁ 1 (tiền đối soát).
 --  1. Ca có ngân hàng nhận về số âm (app__kt_bank_sum(r).received < 0 — tiền đã chuyển về Chủ): quản lý đối soát ca làm phiếu ở bước ② Tiền.
 --     Quản lý CHỌN THÁNG của tiền (tháng của ca hoặc tháng trước). Lưu = một giao dịch:
@@ -27,7 +27,7 @@ revoke all on function public.app__ca_ck_am(public.shift_reports) from public, a
 
 -- ===== 1. Đọc: ngân hàng của ca + các phiếu chuyển về quỹ =====
 create or replace function public.app_ca_ve_quy(p_report bigint)
- returns jsonb language plpgsql volatile security definer set search_path to 'public' as $f272$
+ returns jsonb language plpgsql volatile security definer set search_path to 'public' as $f273$
 declare r public.shift_reports; can boolean := false; cm text; pm text; rec bigint; am jsonb;
 begin
   select * into r from public.shift_reports where id = p_report;
@@ -56,11 +56,11 @@ begin
     'months', jsonb_build_array(
       jsonb_build_object('month', pm, 'closed', public.app__fin_locked(r.branch_id, pm || '-01'), 'ok', public.app__thang_cuoi(pm) >= public.app__fund_start()),
       jsonb_build_object('month', cm, 'closed', public.app__fin_locked(r.branch_id, cm || '-01'), 'ok', true)));
-end $f272$;
+end $f273$;
 
 -- ===== 1. Lưu phiếu =====
 create or replace function public.app_ca_ve_quy_save(p_report bigint, p jsonb)
- returns bigint language plpgsql security definer set search_path to 'public' as $f272$
+ returns bigint language plpgsql security definer set search_path to 'public' as $f273$
 declare a public.accounts; r public.shift_reports; k public.bank_accounts; x public.bank_account_balances; b public.branches;
         amt bigint := nullif(p ->> 'amount', '')::bigint; m text := nullif(trim(coalesce(p ->> 'month', '')), ''); nt text := trim(coalesce(p ->> 'note', ''));
         cm text; kd text; d text; fw bigint; nid bigint; rec bigint; th text; o bigint;
@@ -118,11 +118,11 @@ begin
   end if;
   perform public.app_log('ca_ve_quy', 'report=' || p_report || ' out=' || nid || ' ' || amt || ' thang=' || m);
   return nid;
-end $f272$;
+end $f273$;
 
 -- ===== 1. Xoá phiếu (sửa = xoá rồi làm lại) =====
 create or replace function public.app_ca_ve_quy_delete(p_out bigint, p_reason text)
- returns void language plpgsql security definer set search_path to 'public' as $f272$
+ returns void language plpgsql security definer set search_path to 'public' as $f273$
 declare o public.shift_bank_outs;
 begin
   select * into o from public.shift_bank_outs where id = p_out;
@@ -131,26 +131,26 @@ begin
   perform set_config('app.ds_moi', '1', true);
   perform public.app__stc_ds_need(o.report_id, true);   -- quyền đối soát ca, ca chưa Hoàn thành
   perform public.app_ca_bank_out_delete(p_out, p_reason);   -- gỡ phiếu rút + phần chuyển ra của tài khoản (một nguồn)
-end $f272$;
+end $f273$;
 
 -- ===== 2. Ca còn nhận về số âm thì không Hoàn thành được =====
-do $d272$ declare d text; a text := $v$  if cardinality(miss) > 0 then raise exception 'Còn mục chưa kiểm tra: %', array_to_string(miss, ' · '); end if;$v$; n int;
+do $d273$ declare d text; a text := $v$  if cardinality(miss) > 0 then raise exception 'Còn mục chưa kiểm tra: %', array_to_string(miss, ' · '); end if;$v$; n int;
 begin
   d := pg_get_functiondef('public.app_stc_ds_done(bigint)'::regprocedure);
-  if position('ve_quy_272' in d) > 0 then return; end if;
+  if position('ve_quy_273' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '272: app_stc_ds_done đổi khác dự kiến (% chỗ)', n; end if;
+  if n <> 1 then raise exception '273: app_stc_ds_done đổi khác dự kiến (% chỗ)', n; end if;
   execute replace(d, a, a || $v$
-  -- ve_quy_272: tiền đã chuyển khỏi tài khoản quán (ngân hàng ca nhận âm) phải có phiếu "Chuyển tiền về quỹ" trước khi Hoàn thành (ca từ 01/12/2026)
+  -- ve_quy_273: tiền đã chuyển khỏi tài khoản quán (ngân hàng ca nhận âm) phải có phiếu "Chuyển tiền về quỹ" trước khi Hoàn thành (ca từ 01/12/2026)
   --   phần âm đã có Nợ Kho tổng ghi trong ca (trả hộ Kho tổng) thì không tính; chỉ chặn phần âm còn lại (app__ca_ck_am)
   if r.work_date >= '2026-12-01' and coalesce((public.app__ca_ck_am(r) ->> 'con')::bigint, 0) < 0 then
     raise exception 'Ngân hàng ca này còn −% chưa có phiếu (tiền đã chuyển khỏi tài khoản quán). Làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền — hoặc ghi Nợ Kho tổng / phiếu chi chuyển khoản nếu đó là trả hộ / khoản chi — rồi mới Hoàn thành.',
       public.app__vnd(abs((public.app__ca_ck_am(r) ->> 'con')::bigint));
   end if;$v$);
-end $d272$;
+end $d273$;
 
 -- ===== 3. Nhiều phiếu rút cuối tháng mỗi tháng =====
-do $d272$ declare d text; n int;
+do $d273$ declare d text; n int;
   a text := $v$    if exists (select 1 from public.fund_withdrawals w where w.branch_id = br and w.kind = 'cuoi_thang' and w.method = m and left(w.wdate, 7) = left(d, 7) and w.id is distinct from p_id) then
       raise exception 'Tháng này đã có phiếu rút cuối tháng % — sửa phiếu đó, không tạo thêm.', case when m = 'tien_mat' then 'tiền mặt' else 'tài khoản' end;
     end if;
@@ -159,12 +159,12 @@ begin
   d := pg_get_functiondef('public.app_fund_withdraw_save(bigint,jsonb)'::regprocedure);
   n := (length(d) - length(replace(d, a, ''))) / length(a);
   if n = 0 then return; end if;   -- đã bỏ
-  if n <> 1 then raise exception '272: app_fund_withdraw_save đổi khác dự kiến (% chỗ)', n; end if;
-  execute replace(d, a, $v$    -- tệp 272: một tháng có thể có nhiều phiếu rút cuối tháng (anh Tiến 03/12)
+  if n <> 1 then raise exception '273: app_fund_withdraw_save đổi khác dự kiến (% chỗ)', n; end if;
+  execute replace(d, a, $v$    -- tệp 273: một tháng có thể có nhiều phiếu rút cuối tháng (anh Tiến 03/12)
 $v$);
-end $d272$;
+end $d273$;
 
 revoke all on function public.app_ca_ve_quy(bigint), public.app_ca_ve_quy_save(bigint, jsonb), public.app_ca_ve_quy_delete(bigint, text) from public, anon;
 grant execute on function public.app_ca_ve_quy(bigint), public.app_ca_ve_quy_save(bigint, jsonb), public.app_ca_ve_quy_delete(bigint, text) to authenticated;
 
-insert into public.app_migrations(file) values ('272_chuyen_ve_quy_trong_ca.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('273_chuyen_ve_quy_trong_ca.sql') on conflict (file) do nothing;
