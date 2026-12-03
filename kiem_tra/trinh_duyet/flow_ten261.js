@@ -2,7 +2,7 @@
 //  role=chu / kt: (1) Phiếu xuất › Ghép phiếu xuất: món "ngoài phiếu" có ô chọn "Là … (gõ sai tên)", dòng nhắc; chọn → ghép xong món khớp, không còn món ngoài phiếu.
 //                 (2) Trang một lần nhận đã tách hàng thừa: khung "Món gõ sai tên?" → chưa chọn thì báo; Gộp từng món → hết món thừa, phiếu hàng thừa bỏ; lịch sử có dòng gộp.
 //                 (3) Kế toán đã đối soát xong: nút Gộp khoá + nhắc Mở lại.
-//  role=ql / nv: không có khung "Món gõ sai tên?", gọi thẳng hàm bị chặn.
+//  role=nv: không có khung "Món gõ sai tên?", gọi thẳng hàm bị chặn. role=ql (tệp 272, anh Tiến 03/12): quản lý quán mình có khung và gộp được.
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -18,6 +18,7 @@ export default async ({ sleep, out }) => {
     const { DATA: T } = await import('../test/data.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const me = await rpc('app_me'); const kt = !!me.perms.ke_toan;
+    { const { DATA: T0 } = await import('../test/data.js'); T0.employee_branches = T0.employee_branches || []; if (me.employee_id && !T0.employee_branches.some((e) => e.employee_id === me.employee_id && e.branch_id === 1)) T0.employee_branches.push({ employee_id: me.employee_id, branch_id: 1 }); }   // quản lý quán của cơ sở 1
     const P0 = { ...me.perms }; const full = () => Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true }); const back = () => { for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0); };
     const LINES = [{ code: 'C1', name: 'Cam thử', unit: 'Kg', qty: 3, price: 30000, amount: 90000 }, { code: 'S1', name: 'NƯỚC CỐT SẢ', unit: 'Chai', qty: 2, price: 30000, amount: 60000 }, { code: 'V1', name: 'SỮA TƯƠI VINAMILK', unit: 'Hộp', qty: 2, price: 20000, amount: 40000 }];
     const file = (doc) => { const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['PHIẾU XUẤT'], ['Số đơn', doc], ['Thời gian xuất', day.split('-').reverse().join('/') + ' 07:00'], ['Mã hàng', 'Tên hàng', 'Đơn vị tính', 'Số lượng', 'Đơn giá', 'Tổng'],
@@ -32,10 +33,16 @@ export default async ({ sleep, out }) => {
     if (!kt) {
       full(); const r = await nhan(); await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXT261N', ship_at: day + ' 07:00', total: 190000, lines: LINES, merge_id: r } }); await soat(r); back();
       await go('#/hang-hoa?id=' + r, '#hh-head');
-      check(!$('#hh-ten') && !!$('#root .page-head'), 'Không phải kế toán: không có khung "Món gõ sai tên?"');
       const a = ls(r).find((l) => l.name === 'cốt xả'); const b = ls(r).find((l) => l.name === 'NƯỚC CỐT SẢ');
-      let chan = false; try { await rpc('app_gh_ghep_ten', { p_line: a.id, p_target: b.id }); } catch (e) { chan = true; }
-      check(chan, 'Gọi thẳng hàm gộp tên: bị chặn');
+      if (me.perms.doi_soat) {   // tệp 272: quản lý quán (quán mình) gộp được
+        check(!!$('#hh-ten'), 'Quản lý quán: có khung "Món gõ sai tên?" (tệp 272)');
+        let ok = true; try { await rpc('app_gh_ghep_ten', { p_line: a.id, p_target: b.id }); } catch (e) { ok = false; }
+        check(ok && !ls(r).some((l) => l.name === 'cốt xả'), 'Quản lý quán gộp "cốt xả" vào NƯỚC CỐT SẢ được');
+      } else {
+        check(!$('#hh-ten') && !!$('#root .page-head'), 'Nhân viên: không có khung "Món gõ sai tên?"');
+        let chan = false; try { await rpc('app_gh_ghep_ten', { p_line: a.id, p_target: b.id }); } catch (e) { chan = true; }
+        check(chan, 'Gọi thẳng hàm gộp tên: bị chặn');
+      }
       check(ngang(), 'Trang lần nhận không tràn ngang');
     } else {
       // ---- (1) ghép phiếu xuất: chọn món đúng ngay lúc ghép

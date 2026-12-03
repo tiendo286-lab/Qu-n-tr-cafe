@@ -1,8 +1,8 @@
 // Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 209, anh Tiến chốt 29/11/2026).
 // Máy chủ tự ghi mỗi thao tác (ai, lúc nào, số cũ → số mới); web chỉ đọc bằng app_gh_history. Chỉ quản lý / kế toán thấy.
-import { rpc } from './sb.js?v=2026.12.03.4';
-import { dmy } from './tien.js?v=2026.12.03.4';
-import { html, str } from './ui.js?v=2026.12.03.4';
+import { rpc } from './sb.js?v=2026.12.03.5';
+import { dmy } from './tien.js?v=2026.12.03.5';
+import { html, str } from './ui.js?v=2026.12.03.5';
 
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
 const u = (d) => (d.unit ? ' ' + d.unit : '');
@@ -24,7 +24,7 @@ export function hisText(ev) {
     case 'bo_soat': s = `Bỏ dấu soát ${d.name}`; break;
     case 'them_mon': s = `Thêm món ${d.name}: ${q3(d.sl)}${u(d)}`; break;
     case 'xoa_mon': s = `Xoá món ${d.name} (${q3(d.sl)}${u(d)})`; break;
-    case 'ghep_ten': s = `Gộp món gõ sai tên "${d.tu}"${d.tu_unit ? ' (' + d.tu_unit + ')' : ''} vào ${d.sang}${d.sl != null ? ' — ' + q3(d.sl) + u(d) : ''}${d.luc === 'ghep' ? ' khi ghép phiếu xuất' : ''}${d.bo_phieu_thua ? ' · bỏ phiếu hàng thừa' : ''}`; break;   // tệp 261
+    case 'ghep_ten': s = d.luc === 'chon_lai' ? `Chọn lại món đúng: "${d.tu}"${d.tu_unit ? ' (' + d.tu_unit + ')' : ''} → ${d.sang}${d.sl != null ? ' — ' + q3(d.sl) + u(d) : ''}` : `Gộp món gõ sai tên "${d.tu}"${d.tu_unit ? ' (' + d.tu_unit + ')' : ''} vào ${d.sang}${d.sl != null ? ' — ' + q3(d.sl) + u(d) : ''}${d.luc === 'ghep' ? ' khi ghép phiếu xuất' : ''}${d.bo_phieu_thua ? ' · bỏ phiếu hàng thừa' : ''}`; break;   // tệp 261
     case 'ghep_ten_bo': s = `Bỏ món "${d.tu}" khỏi phiếu hàng thừa — là ${d.sang} của phiếu ${d.goc || 'gốc'} (gõ sai tên)`; break;   // tệp 261
     case 'gop_mon': s = `Gộp ${d.n} dòng trùng của ${d.name} thành một dòng ${q3(d.sl)}${u(d)} khi ghép phiếu xuất`; break;   // tệp 243
     case 'them_anh': s = 'Thêm ảnh hàng'; break;
