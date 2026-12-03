@@ -11,31 +11,36 @@ export default async ({ sleep, out }) => {
   const good = [], bad = []; const ok = (c, m) => (c ? good : bad).push(m);
   const go = async (h, sel = '.stc-head') => { location.hash = h; await sleep(300); await wait(sel); await sleep(400); };
   const role = localStorage.getItem('test_role');
+  // Luật 3 (anh Tiến 03/12/2026, tệp 270): ca đã gửi nhưng chưa Hoàn thành đối soát (dữ liệu thử: 172, 182) chưa vào sổ / tồn quỹ →
+  // số kỳ vọng tính trên M = MONTH bỏ khoản của 2 ca đó (như soView của web); khoản của 2 ca này nằm ở khung "chờ đối soát" (flow_lct1 kiểm kỹ).
+  const CHO = [172, 182];
+  const M = { ...MONTH, items: MONTH.items.filter((x) => !(x.ca_id != null && CHO.includes(Number(x.ca_id)))) };
+  window.__CACHO = true;   // luật 3 (tệp 270): ca chưa Hoàn thành đối soát chưa vào sổ — máy chủ giả trả ca_cho (ca 172, 182)
   await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(1200);
 
   if (role === 'qlt') {
     await go('#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-11', '.stc-big');
     ok(!$('.stc-qn'), '12. Quản lý tổng không có nút Quỹ ngoài');
     ok($$('.stc-big').length === 3, '12. Quản lý tổng xem được tab Tổng');
-    out.push({ stc1: { ok: good, fail: bad } }); return;
+    window.__CACHO = false; out.push({ stc1: { ok: good, fail: bad } }); return;
   }
   if (role === 'ql') {
     await go('#/quan-ly/so-thu-chi?tab=thu&cn=1&thang=2026-11', '.stc-pay');
     ok(!!$('.stc-pay') && $$('.branch-tabs a').length === 1 && !$('.stc-qn'), '7. quản lý cơ sở vào được Sổ thu chi: chỉ cơ sở được giao, không có Quỹ ngoài');
-    out.push({ stc1: { ok: good, fail: bad } }); return;
+    window.__CACHO = false; out.push({ stc1: { ok: good, fail: bad } }); return;
   }
 
   // 1. hai bảng tiền mặt / chuyển khoản
   await go('#/quan-ly/so-thu-chi?tab=thu&cn=1&thang=2026-11', '.stc-pay');
   const pays = $$('.stc-pay');
   ok(pays.length === 2 && txt(pays[0]).includes('tiền mặt') && txt(pays[1]).includes('chuyển khoản'), '1. có 2 bảng Tiền mặt / Chuyển khoản');
-  ok(num(txt($('.stc-pay .v'))) === sumItems(MONTH.items, { book: 'thu', pm: 'tm' }), '1. tổng thu tiền mặt đúng dữ liệu (' + txt($('.stc-pay .v')) + ')');
+  ok(num(txt($('.stc-pay .v'))) === sumItems(M.items, { book: 'thu', pm: 'tm' }), '1. tổng thu tiền mặt đúng dữ liệu, không gồm 2 ca chờ đối soát (' + txt($('.stc-pay .v')) + ')');
   // 2. hàng ô theo cột, lọc Thu nợ
   ok($$('.stc-tile[data-col]').map((t) => t.dataset.col).join() === COLS.thu.map((c) => c[0]).join(), '2. hàng ô đúng cột Sổ thu');
   // bước 164: bấm ô → danh sách từng khoản của loại đó (không còn bảng ngày)
   $('.stc-tile[data-col=no]').click(); await sleep(300); await wait('#stc-book .stc-fr'); await sleep(300);
-  const nNo = MONTH.items.filter((x) => !x.void && x.book === 'thu' && x.pm === 'tm' && x.col === 'no').length;
-  ok(location.hash.includes('cot=no') && $$('#stc-book .stc-fr').length === nNo && dayTree(MONTH, 'thu', 'tm', 'no').length > 0, '2. lọc Thu nợ: danh sách ' + nNo + ' khoản');
+  const nNo = M.items.filter((x) => !x.void && x.book === 'thu' && x.pm === 'tm' && x.col === 'no').length;
+  ok(location.hash.includes('cot=no') && $$('#stc-book .stc-fr').length === nNo && dayTree(M, 'thu', 'tm', 'no').length > 0, '2. lọc Thu nợ: danh sách ' + nNo + ' khoản');
   // 3. mỗi dòng ghi ngày · ca, chỉ còn Thu nợ
   ok($$('#stc-book .stc-frh').every((h) => /\d{2}\/\d{2} · (ca |ngoài ca)/.test(txt(h))), '3. mỗi khoản ghi ngày · ca');
   const its = $$('#stc-book .stc-fr .stc-it');
@@ -58,9 +63,10 @@ export default async ({ sleep, out }) => {
   await go('#/quan-ly/so-thu-chi?tab=thu&cn=1&thang=2026-12', '.stc-pay');
   ok(txt($('#stc-book')).includes('tháng này chưa có khoản nào.'), '6. tháng 12 trống có chữ');
   // 9–11. Tab Tổng: 3 ô lớn, tồn quỹ theo ngày, so với trang cũ
-  const F = fundSummary(MONTH);
+  const F = fundSummary(M);   // luật 3: tồn quỹ không gồm tiền của ca chờ đối soát
   await go('#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-11', '.stc-big');
   const big = $$('.stc-big');
+  ok(!!$('#stc-cho') && CHO.every((id) => !!$(`#stc-cho .stc-choc[data-ca="${id}"]`)), '9. luật 3: tab Tổng có khung "chờ đối soát" với 2 ca 172, 182');
   ok(big.length === 3 && num(txt($('.v', big[1]))) === F.tm.ton && num(txt($('.v', big[2]))) === F.ck.ton, `9. 3 ô lớn, tiền mặt ${F.tm.ton}, tài khoản ${F.ck.ton}`);
   ok(big[1].classList.contains('hot') === (F.tm.ton > ALERT), '9. tiền mặt quá 20 triệu mới đỏ');
   ok($$('.stc-tf').length === 2 && txt($$('.stc-tf')[0]).includes('chuyển về quỹ ngoài'), '9. cách tính tiền mặt / tài khoản có dòng Chuyển về Quỹ ngoài');
@@ -106,5 +112,6 @@ export default async ({ sleep, out }) => {
     for (const t of ['thu', 'chi']) { await go(`#/quan-ly/so-thu-chi?tab=${t}&cn=1&thang=2026-11`, '.stc-pay'); $('.stc-all')?.click(); await sleep(300);
       ok(document.documentElement.scrollWidth <= window.innerWidth + 1, `8. ${t}: không tràn ngang (${document.documentElement.scrollWidth}/${window.innerWidth})`); }
   }
+  window.__CACHO = false;
   out.push({ stc1: { ok: good, fail: bad } });
 };

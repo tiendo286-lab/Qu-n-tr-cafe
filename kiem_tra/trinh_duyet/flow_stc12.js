@@ -13,6 +13,7 @@ export default async ({ sleep, out }) => {
   const wide = (m) => { if (phone) ok(document.documentElement.scrollWidth <= window.innerWidth + 1, `${m}: không tràn ngang (${document.documentElement.scrollWidth}/${window.innerWidth})`); };
   const go = async (tab, extra = '') => { location.hash = `#/quan-ly/so-thu-chi?tab=${tab}&cn=1&thang=2026-11${extra}&t=${Date.now()}`; await wait('#stc-book'); await sleep(500); };
   const hdrCols = () => $$('#stc-book .stc-hdr > span').length;
+  window.__CACHO = true;   // luật 3 (tệp 270): ca chưa Hoàn thành đối soát chưa vào sổ — máy chủ giả trả ca_cho (ca 172, 182)
   await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(1200);
   if (new URLSearchParams(location.search).get('stclock')) {   // duyệt mã I3: tháng đã chốt (&stclock=1)
     try { await go('chi'); $('.stc-ch .stc-all')?.click(); await sleep(500);
@@ -20,7 +21,7 @@ export default async ({ sleep, out }) => {
       ok(!!c171 && txt(c171.querySelector('.stc-crow')).includes('tháng đã chốt') && txt($('.stc-calock', c171)).includes('tháng đã chốt'), '9. tháng đã chốt: dòng ca + ghi chú "Tháng đã chốt"');
       ok(!!c171 && !c171.querySelector('[data-addca]'), '9. tháng đã chốt: không còn nút "+ Thêm phiếu … vào ca" trái với ghi chú');
     } catch (e) { bad.push('LỖI CHẠY: ' + (e.message || e)); }
-    out.push({ stc12: { ok: good, fail: bad } }); return;
+    window.__CACHO = false; out.push({ stc12: { ok: good, fail: bad } }); return;
   }
   try {
     // ===== Task 2: phần đầu + bảng ngày
@@ -51,7 +52,17 @@ export default async ({ sleep, out }) => {
     ok(!$('#stc-book .stc-drow'), '3. đang xem một loại: không còn bảng ngày');
     $$('#stc-book a.btn').find((a) => txt(a).includes('bỏ lọc'))?.click(); await sleep(600);
     ok(!!$('#stc-book .stc-drow') && !/[?&]cot=no/.test(location.hash), '3. ✕ Bỏ lọc → về bảng ngày');
+    // Luật 3 (anh Tiến 03/12/2026, tệp 270): ca chưa Hoàn thành đối soát chưa vào sổ. Trong dữ liệu thử khoản chi "chưa phân loại" chỉ có ở ca 172, 182
+    // (đều chưa Hoàn thành) → lúc này ô Các khoản chi không có khoản cần phân loại, chúng nằm ở khung chờ. Hoàn thành ca 182 (bộ thử đánh dấu thẳng)
+    // → "Mua sữa tươi" vào sổ, cần phân loại như cũ. Ca 172 vẫn chờ (mục 5 kiểm dòng ca 172).
+    { await go('chi', '&cot=chi');
+      ok(!$('#stc-book .stc-cat.need') && !txt($('#stc-book')).includes('cần phân loại') && !!$('#stc-cho .stc-choc[data-ca="182"]') && ($('#stc-cho .stc-choc[data-ca="182"]').textContent || '').toLowerCase().includes('mua sữa tươi'),
+        '3. luật 3: khoản chưa phân loại của ca 182 (chưa Hoàn thành) ở khung chờ, chưa nằm trong ô Các khoản chi');
+      await (await import('../js/sb.js')).rpc('app__test_ca_done', { p_id: 182 });
+      location.hash = `#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=${Date.now()}`; await wait('.stc-tabs'); await sleep(400);   // sang tháng khác rồi về: buộc Sổ đọc lại
+    }
     await go('chi', '&cot=chi');
+    ok(!$('#stc-cho .stc-choc[data-ca="182"]'), '3. Hoàn thành ca 182 → ca rời khung chờ');
     const bx = txt($('#stc-book'));
     ok(bx.includes('chi theo loại') && bx.includes('cần phân loại') && bx.includes('đã phân loại') && bx.indexOf('cần phân loại') < bx.indexOf('đã phân loại'), '3. ô Các khoản chi: Chi theo loại + Cần phân loại trước Đã phân loại');
     ok(!!$('#stc-book [data-catx]'), '3. khoản cần phân loại có ô chọn nhóm trên dòng');
@@ -114,5 +125,6 @@ export default async ({ sleep, out }) => {
       ok(!$('#stc-book [data-pedit]') && !$('#stc-book [data-person]'), '3. Quỹ ngoài: khung Người nợ không có nút sửa');
     }
   } catch (e) { bad.push('LỖI CHẠY: ' + (e.message || e)); }
+  window.__CACHO = false;
   out.push({ stc12: { ok: good, fail: bad } });
 };

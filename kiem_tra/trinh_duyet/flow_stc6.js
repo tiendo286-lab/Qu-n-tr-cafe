@@ -2,6 +2,7 @@
 // Chạy: index.html?auto=1&role=chu&confirm=1&script=flow_stc6 và test/phone.html?... ; role=qlt cũng chốt được. Kết quả: out[].stc6 = { ok, fail }.
 // 22/11 (Đưa Đối soát Fabi về lại Chốt ca, anh Tiến duyệt): khối 6 bước nay ở trang đối soát của ca (bước 1–5 = tab ② Phần tiền, bước 6 = tab ③);
 //   đường cũ ?tab=doi-soat&ds= tự chuyển sang; lưới ca của tab cũ bỏ → trạng thái ca xem ở nhãn đầu khối tiền. Chỉ đổi chỗ trỏ, ý kiểm giữ nguyên.
+import { rpc } from '../js/sb.js';
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const wait = async (sel, n = 200) => { for (let i = 0; i < n && !$(sel); i++) await sleep(100); return !!$(sel); };
@@ -16,6 +17,9 @@ export default async ({ sleep, out }) => {
   const open = async (id) => { location.hash = cu(DS + '&ds=' + id + '&t=' + Date.now()); await sleep(400); await wait('.stc-dsp'); await sleep(400); };
   // bước 168: điện thoại đang mở ca thì lịch thu gọn thành "‹ Chọn ca khác" — bấm để xem ô lịch rồi chọn lại ca
   const submit = async () => { $('button[type=submit]', dlg()).click(); await sleep(1000); };
+  const soChi = async () => { location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=' + Date.now(); await sleep(300); await wait('.stc-tabs'); await sleep(200);   // sang tháng khác rồi về: buộc Sổ đọc lại
+    location.hash = '#/quan-ly/so-thu-chi?tab=chi&cn=1&thang=2026-11&t=' + Date.now(); await sleep(400); await wait('.stc-pay'); await sleep(300); $('.stc-all')?.click(); await sleep(400); };
+  window.__CACHO = true;   // luật 3 (tệp 270): ca chưa Hoàn thành đối soát chưa vào sổ — máy chủ giả trả ca_cho (ca 172, 182)
   await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(1200);
   try {
     // 28/11/2026 bỏ trang đối soát cũ (khối 6 bước): mục 1–5 và 6b kiểm trên trang mới #/ca/doi-soat?id= — sổ Tiền mặt / Chuyển khoản, khối Chênh lệch, Hoàn thành / Mở lại
@@ -42,15 +46,20 @@ export default async ({ sleep, out }) => {
     { const khoa = !$('#dsm [data-addca]'); await moLai(); await open(183); await wait('#dsm', 100); await sleep(400); const mo = !!$('#dsm [data-addca]');
       ok(khoa && mo && !!$('#dsm-done') && !$('#dsm-reopen'), '5. đã hoàn thành thì khoá thêm phiếu; Mở lại → thêm phiếu được, bước ③ có lại nút Hoàn thành'); }
     // 6. Sổ chi chung: ca đã chốt không còn nút
-    location.hash = '#/quan-ly/so-thu-chi?tab=chi&cn=1&thang=2026-11&t=' + Date.now(); await sleep(400); await wait('.stc-pay'); await sleep(300);
-    $('.stc-all')?.click(); await sleep(400);
-    const caRow = $$('.stc-ca').find((c) => txt(c).includes('quản lý lấy tiền két'));
+    await soChi();
+    // Luật 3 (anh Tiến 03/12/2026, tệp 270): ca chưa Hoàn thành đối soát (183 vừa Mở lại, 182 chưa xác nhận) chưa vào sổ — khoản của ca nằm ở khung
+    // "chờ đối soát" (chỉ xem), khung có đường dẫn sang trang đối soát ca để thêm / sửa phiếu. Ý kiểm cũ (dòng ca trong sổ có đường dẫn) chuyển sang khung này.
+    const choOf = (id) => $(`#stc-cho .stc-choc[data-ca="${id}"]`);
+    const soCo = (t) => $$('#stc-book .stc-it').some((i) => txt(i).includes(t));
+    const caRow = choOf(183);
     // chặng 6.3d (anh Tiến chốt 23/11): Sổ thu chi luôn ngoài ca — dòng ca có đường dẫn sang trang đối soát ca thay cho nút thêm tại sổ
-    ok(!!caRow && !txt(caRow).includes('ca đã chốt') && !!caRow.querySelector('a[href*="#/ca/doi-soat?id="]'), '6. Sổ chi chung: ca đã xác nhận (vừa Mở lại) có đường dẫn thêm phiếu ở trang đối soát ca, không còn "Ca đã chốt"');
+    ok(!!caRow && (caRow.textContent || '').toLowerCase().includes('quản lý lấy tiền két') && !txt(caRow).includes('ca đã chốt') && !!caRow.querySelector('a[href*="#/ca/doi-soat?id=183"]') && !soCo('quản lý lấy tiền két'),
+      '6. Sổ chi chung: ca vừa Mở lại (183) nằm ở khung chờ đối soát, không còn trong sổ; có đường dẫn thêm phiếu ở trang đối soát ca, không còn "Ca đã chốt"');
     { const dn = $$('.stc-ca').find((c) => txt(c).includes('đã hoàn thành đối soát'));
       ok(!!dn && !dn.querySelector('[data-addca]') && !!dn.querySelector('a[href*="#/ca/doi-soat?id="]'), '6. bước 171: ca đã hoàn thành → không có nút thêm, có đường dẫn sang trang đối soát ca để Mở lại'); }
-    const c182 = $$('.stc-ca').find((c) => txt(c).includes('mua sữa tươi'));
-    ok(!!c182 && !!c182.querySelector('a[href*="#/ca/doi-soat?id=182"]'), '6. ca chưa xác nhận: đường dẫn sang trang đối soát ca');
+    const c182 = choOf(182);
+    ok(!!c182 && (c182.textContent || '').toLowerCase().includes('mua sữa tươi') && !!c182.querySelector('a[href*="#/ca/doi-soat?id=182"]') && !soCo('mua sữa tươi'),
+      '6. ca chưa xác nhận (182): ở khung chờ đối soát, có đường dẫn sang trang đối soát ca, không nằm trong sổ');
     // 6b. khôi phục phiếu xoá nhầm (ca Sáng 18/11 đã xác nhận Fabi, chưa chốt)
     await open(181); await wait('#dsm', 100); await sleep(400); await moLai(); await open(181); await wait('#dsm', 100); await sleep(400);   // ca đã hoàn thành phải Mở lại mới xoá phiếu được
     const rowOf = (t) => $$('#dsm .dsm-it').find((i) => txt(i).includes(t));
@@ -61,7 +70,10 @@ export default async ({ sleep, out }) => {
       if (dlg()) { bad.push('6b. xoá phiếu lỗi: ' + txt($('.stc-err', dlg()))); $('[data-x]', dlg())?.click(); }
       await open(181); await wait('#dsm', 100); await sleep(400);
       ok(!rowOf('mua đá'), '6b. xoá phiếu ở trang đối soát ca → không còn trong sổ tiền của ca');
-      location.hash = '#/quan-ly/so-thu-chi?tab=chi&cn=1&thang=2026-11&t=' + Date.now(); await sleep(400); await wait('.stc-pay'); await sleep(300); $('.stc-all')?.click(); await sleep(400);
+      // luật 3: ca 181 vừa Mở lại → chưa vào sổ, khung chờ không hiện phiếu đã xoá. Quản lý sửa xong thì Hoàn thành lại (bộ thử đánh dấu thẳng) → tiền ca vào sổ, xem dấu vết ở Sổ chi
+      await soChi();
+      ok(!!$('#stc-cho .stc-choc[data-ca="181"]') && !($('#stc-cho .stc-choc[data-ca="181"]').textContent || '').toLowerCase().includes('mua đá'), '6b. ca 181 đang Mở lại: ở khung chờ đối soát, không hiện phiếu đã xoá');
+      await rpc('app__test_ca_done', { p_id: 181 }); await soChi();
       const vd = $$('.stc-it.void').find((i) => txt(i).includes('mua đá'));
       ok(!!vd, '6b. Sổ chi: phiếu đã xoá còn đó, gạch ngang (không mất dấu vết)');
     } else bad.push('6b. không bấm sửa / xoá được "Mua đá" ở trang đối soát ca');
@@ -71,5 +83,6 @@ export default async ({ sleep, out }) => {
     ok($$('.stc-todo .stc-ti[data-kind=fabi]').some((t) => txt(t).includes('chưa xác nhận fabi')), '8. tab Tổng: khung Việc cần làm có "Ca … chưa xác nhận Fabi" (bước 166)');
     wide('8. Tổng');
   } catch (e) { bad.push('LỖI: ' + e.message); }
+  window.__CACHO = false;
   out.push({ stc6: { ok: good, fail: bad } });
 };
