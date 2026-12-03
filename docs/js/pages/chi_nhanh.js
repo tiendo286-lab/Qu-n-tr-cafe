@@ -1,8 +1,8 @@
 // Danh mục: chi nhánh, ca làm việc (giờ ca từng chi nhánh), vai trò làm việc. Tự động lưu.
-import { render as rerender } from '../app.js?v=2026.12.03.3';
-import { catalog } from '../data.js?v=2026.12.03.3';
-import { rpc, sb, viError } from '../sb.js?v=2026.12.03.3';
-import { $, $$, flash, hhmm, html, showSaved, once } from '../ui.js?v=2026.12.03.3';
+import { render as rerender } from '../app.js?v=2026.12.03.4';
+import { catalog } from '../data.js?v=2026.12.03.4';
+import { rpc, sb, viError } from '../sb.js?v=2026.12.03.4';
+import { $, $$, flash, hhmm, html, showSaved, once } from '../ui.js?v=2026.12.03.4';
 
 export const perm = 'sua_danh_muc';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

@@ -1,8 +1,8 @@
 // Lịch cố định: nhân viên có lịch lặp lại hằng tuần; mỗi ô chọn "chi nhánh – vị trí" đã khai báo
-import { render as rerender } from '../app.js?v=2026.12.03.3';
-import { WEEKDAYS, catalog } from '../data.js?v=2026.12.03.3';
-import { rpc, sb, sel, selAll, viError } from '../sb.js?v=2026.12.03.3';
-import { $, $$, flash, hhmm, html, showSaved } from '../ui.js?v=2026.12.03.3';
+import { render as rerender } from '../app.js?v=2026.12.03.4';
+import { WEEKDAYS, catalog } from '../data.js?v=2026.12.03.4';
+import { rpc, sb, sel, selAll, viError } from '../sb.js?v=2026.12.03.4';
+import { $, $$, flash, hhmm, html, showSaved } from '../ui.js?v=2026.12.03.4';
 
 export const perm = 'sua_danh_muc';
 const abbr = (n) => n.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase();
