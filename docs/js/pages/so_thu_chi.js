@@ -1,18 +1,18 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { render as rerender } from '../app.js?v=2026.12.03.6';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.03.6';
-import { rpc, sb } from '../sb.js?v=2026.12.03.6';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.03.6';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.03.6';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.03.6';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.03.6';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.03.6';
-import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.6';
-import { watchGio } from '../gio_chot.js?v=2026.12.03.6';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.03.6';
-import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.03.6';
+import { render as rerender } from '../app.js?v=2026.12.03.7';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.03.7';
+import { rpc, sb } from '../sb.js?v=2026.12.03.7';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.03.7';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.03.7';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.03.7';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.03.7';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.03.7';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.7';
+import { watchGio } from '../gio_chot.js?v=2026.12.03.7';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.03.7';
+import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.03.7';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -1847,7 +1847,7 @@ const STYLE = html`<style>
   .stc-tfs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px; }
   .stc-tf { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
   .stc-tf .h { font-weight: 800; font-size: 12px; color: var(--primary); text-transform: uppercase; }
-  .stc-tf .l { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .stc-tf .l { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; } .stc-tf .l > span { min-width: 0; } .stc-tf .l > b { flex: 0 0 auto; margin-left: auto; white-space: nowrap; text-align: right; }   /* 03/12 (a10b.8): số tiền luôn nằm bên phải, không rơi dòng */
   .stc-tf .l b { font-variant-numeric: tabular-nums; } .stc-tf .t { border-top: 1px solid var(--line-strong); padding-top: 4px; font-weight: 800; }
   .stc-pad { padding: 0 14px 12px; }
   .stc-dg { display: grid; grid-template-columns: minmax(90px, 1.1fr) repeat(5, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 9px 14px; }
@@ -2021,7 +2021,9 @@ const STYLE = html`<style>
   @media (max-width: 980px) { .stc-layout { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) {
     .stc-full { margin: 10px -6px 0; padding: 8px; } .stc-part { padding: 8px; } .stc-glc .stc-its { margin: 0 4px 8px !important; }
-    .stc-bigs { grid-template-columns: 1fr 1fr; } .stc-big:first-child { grid-column: 1 / -1; }
+    .stc-bigs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stc-big:first-child { grid-column: 1 / -1; }
+    .stc-big { min-width: 0; padding: 10px 12px; } .stc-big .v { font-size: 20px; white-space: nowrap; }   /* 03/12 (a10b.14): Quỹ ngoài ở 360px không tràn ngang */
+    #stc-page .btn.sm { min-height: 34px; }   /* 03/12 (a10.18): nút nhỏ ở điện thoại dễ bấm */
     .stc-tfs { grid-template-columns: minmax(0, 1fr); }
     .stc-dg { grid-template-columns: minmax(50px, .62fr) repeat(3, minmax(0, 1fr)); gap: 4px; padding: 9px 8px; font-size: 12.5px; }
     #stc-page .stc-dg .stc-c { font-size: 12px; letter-spacing: -.2px; }   /* điện thoại: số tiền 8 chữ số (−10.450.000) không bị cắt */
@@ -2039,6 +2041,7 @@ const STYLE = html`<style>
     .stc-dsc { padding: 4px; min-width: 0; } .stc-dsc .pill { font-size: 10.5px; padding: 2px 5px; letter-spacing: 0; overflow-wrap: anywhere; } .stc-dsc small { font-size: 10.5px; overflow-wrap: anywhere; }
     .stc-g { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
     .stc-g .stc-c:not(.tot) { display: none; } .stc-c.tot { margin-left: auto; }
+    .stc-g.stc-hdr { display: none; }   /* 03/12 (a10b.8): hàng tên cột (dòng ngày đã thành thẻ) không dồn thành một câu chữ */
     .stc-lab { flex: 1 1 auto; }
     .stc-chips { display: flex; flex-wrap: wrap; gap: 2px 10px; flex-basis: 100%; font-size: 12px; color: var(--muted); padding-left: 18px; }
     .stc-crow { padding-left: 18px; } .stc-its { margin: 0 6px 8px 10px; }

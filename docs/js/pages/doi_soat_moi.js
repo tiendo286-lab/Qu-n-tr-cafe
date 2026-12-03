@@ -5,16 +5,16 @@
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-24-trang-doi-soat-ca-moi-design.md · Kế hoạch: tai_lieu/superpowers/plans/2026-11-24-trang-doi-soat-ca-moi-dot-1.md
 // 3 trang: ① Phần việc · ② Tiền (Số máy Fabi, Tiền mặt, Chuyển khoản — từng khoản thu / chi và tổng) · ③ Hoàn thành (còn thiếu, xác nhận).
 // Đọc: app_ca_get, sổ tháng của Sổ thu chi (app_stc_month + app_stc_people), app_ca_ds_tuan một ngày, app_ca_ds_con; số tính bằng hàm của Sổ thu chi nên khớp trang cũ.
-import { rpc } from '../sb.js?v=2026.12.03.6';
-import { kemVer, kiemMoi } from '../sua_nhan_su.js?v=2026.12.03.6';
-import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.03.6';
-import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js?v=2026.12.03.6';
-import { fmt, parseMoney } from '../tien.js?v=2026.12.03.6';
-import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.03.6';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.03.6';
-import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.03.6';
-import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.03.6';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
-import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.03.6';
+import { rpc } from '../sb.js?v=2026.12.03.7';
+import { kemVer, kiemMoi } from '../sua_nhan_su.js?v=2026.12.03.7';
+import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.03.7';
+import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js?v=2026.12.03.7';
+import { fmt, parseMoney } from '../tien.js?v=2026.12.03.7';
+import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.03.7';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.03.7';
+import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.03.7';
+import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.03.7';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.03.7';
 
 export const perm = 'doi_soat';
 
@@ -69,7 +69,7 @@ const CSS = `<style>
 #dsm-missing li span{color:var(--muted);font-size:12.5px}
 .dsm-confirm{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
 .dsm-confirm ol{margin:0;padding-left:20px}
-.dsm-nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dsm-nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .dsm-tk{width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 10px;font:inherit;cursor:pointer;color:var(--ink)}
 .dsm-tk[aria-pressed="true"]{background:var(--ok-bg);color:var(--ok-ink)}
 .dsm-tk:disabled{cursor:default;opacity:.7}

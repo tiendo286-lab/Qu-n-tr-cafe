@@ -167,7 +167,7 @@ export function makeStc(T, me) {
     app_ca_lich({ p_from, p_to, p_branch = null }) {
       if (window.__KO236) throw new Error('Could not find the function');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(p_to || '') || p_to < p_from || (Date.parse(p_to) - Date.parse(p_from)) / 864e5 > 92) throw new Error('Khoảng ngày không hợp lệ.');
-      const q = !!me.perms.doi_soat && ['chu', 'ql_tong', 'ql'].includes(me.role);
+      const q = !!me.perms.doi_soat && ['chu', 'ql_tong', 'ql'].includes(me.role) && !(me.role === 'ql' && new URLSearchParams(location.search).get('noassign'));   // noassign: quản lý không được giao cơ sở nào (như ca_gia)
       return (T.shift_reports || []).filter((r) => r.work_date >= p_from && r.work_date <= p_to && (p_branch == null || r.branch_id === Number(p_branch))).sort(byCa)
         .map((r) => ({ id: r.id, b: r.branch_id, d: r.work_date, s: r.shift, st: r.status, rc: r.recon_status, q, ds: q && r.status === 'hoan_thanh' && r.recon_status !== 'hoan_thanh' ? dsRow(r, true) : null }));
     },

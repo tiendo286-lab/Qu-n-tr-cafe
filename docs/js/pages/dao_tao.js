@@ -1,7 +1,7 @@
 // Đào tạo: phần dùng chung (nhãn trạng thái + hộp tạo phiếu). Theo dõi đào tạo nằm ở danh sách Nhân viên (cột Đào tạo).
-import { vnToday } from '../data.js?v=2026.12.03.6';
-import { rpc } from '../sb.js?v=2026.12.03.6';
-import { dialog, go, html } from '../ui.js?v=2026.12.03.6';
+import { vnToday } from '../data.js?v=2026.12.03.7';
+import { rpc } from '../sb.js?v=2026.12.03.7';
+import { dialog, go, html } from '../ui.js?v=2026.12.03.7';
 
 export const DT_STATUS = {
   chua_dao_tao: ['Chưa đào tạo', 'mute'], dang_dao_tao: ['Đang đào tạo', 'info'], dao_tao_tiep: ['Đào tạo tiếp', 'warn'], hoan_thanh: ['Đã hoàn thành', 'ok'],

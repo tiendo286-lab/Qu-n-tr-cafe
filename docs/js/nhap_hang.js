@@ -1,6 +1,6 @@
 // Nhập hàng từ kho tổng (bước 31): đọc phiếu xuất Excel (thẻ nhận hàng kiểu cũ trong phiếu chốt ca đã bỏ, tệp 243)
-import { html } from './ui.js?v=2026.12.03.6';
-import { xlsx, normKey, normText } from './excel.js?v=2026.12.03.6';
+import { html } from './ui.js?v=2026.12.03.7';
+import { xlsx, normKey, normText } from './excel.js?v=2026.12.03.7';
 
 // ---------------------------------------------------------------- Đọc file Excel "Phiếu xuất điều chuyển"
 const parseNum = (v) => {
@@ -28,7 +28,9 @@ export async function parseXuatExcel(file) {
   const X = await xlsx();
   let wb;
   try { wb = X.read(await file.arrayBuffer(), { type: 'array', cellDates: false }); } catch (e) { throw new Error('Không mở được file Excel: ' + e.message); }
-  const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null, raw: true });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = X.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true, blankrows: true });
+  let r0 = 0; try { r0 = X.utils.decode_range(ws['!ref']).s.r; } catch (_) { /* bảng bắt đầu từ dòng 1 */ }
   const hi = rows.findIndex((r) => { const k = (r || []).map(normKey); return k.includes('TEN HANG') && k.includes('SO LUONG'); });
   if (hi < 0) throw new Error('Không thấy bảng hàng (cần cột "Tên hàng" và "Số lượng"). File có đúng là phiếu xuất kho tổng không?');
   const meta = {};
@@ -46,7 +48,8 @@ export async function parseXuatExcel(file) {
   const c = { code: col('MA HANG', 'MA SP', 'MA'), name: col('TEN HANG', 'TEN SAN PHAM'), unit: col('TEN DON VI TINH', 'DON VI TINH', 'DVT', 'MA DON VI TINH'),
     qty: col('SO LUONG', 'SL'), price: col('DON GIA', 'GIA'), amount: col('TONG', 'THANH TIEN', 'TONG TIEN') };
   const lines = []; const bad = []; let total = null;
-  for (const r of rows.slice(hi + 1)) {
+  for (const [k, r] of rows.slice(hi + 1).entries()) {
+    const dong = `dòng ${r0 + hi + 2 + k}`;   // số dòng như Excel hiện
     if (!r || r.every((x) => x === null || x === '')) continue;
     const first = normKey(r.find((x) => x !== null && x !== '') ?? '');
     if (first.startsWith('TONG')) { total = parseNum(c.amount >= 0 ? r[c.amount] : null) ?? parseNum([...r].reverse().find((x) => parseNum(x) !== null)); break; }
@@ -54,9 +57,9 @@ export async function parseXuatExcel(file) {
     if (!name) continue;
     const L = { code: c.code >= 0 ? normText(r[c.code]) : '', name, unit: c.unit >= 0 ? normText(r[c.unit]) : '',
       qty: parseNum(r[c.qty]) ?? 0, price: c.price >= 0 ? parseNum(r[c.price]) : null, amount: c.amount >= 0 ? parseNum(r[c.amount]) : null };
-    const rawQ = normText(r[c.qty] ?? '');   // ô số lượng là chữ / trống (dòng có mã, đơn giá hoặc thành tiền) → báo, không coi là 0
-    if (parseNum(r[c.qty]) === null && (rawQ || L.code || L.price || L.amount)) bad.push(`"${name}": số lượng ${rawQ ? `"${rawQ}" không đọc được` : 'để trống'}`);
-    else if ([L.qty, L.price, L.amount].some((x) => x !== null && x < 0)) bad.push(`"${name}": có số âm`);
+    const rawQ = normText(r[c.qty] ?? '');   // ô số lượng là chữ / trống → báo, không coi là 0 (03/12 a4.23: cả dòng chỉ có tên hàng — dừng, báo đúng dòng, không lưu)
+    if (parseNum(r[c.qty]) === null) bad.push(`${dong} "${name}": số lượng ${rawQ ? `"${rawQ}" không đọc được` : 'để trống'}`);
+    else if ([L.qty, L.price, L.amount].some((x) => x !== null && x < 0)) bad.push(`${dong} "${name}": có số âm`);
     lines.push(L);
   }
   if (!lines.length) throw new Error('File không có dòng hàng nào.');

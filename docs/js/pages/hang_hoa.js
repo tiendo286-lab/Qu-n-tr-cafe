@@ -5,16 +5,17 @@
 //    Thao tác chi tiết vẫn ở các màn đã có: chụp ảnh nhận hàng (?nhan=), quản lý đối soát theo ảnh (?ds=), phiếu xuất (tải / ghép), giao bù.
 //  * Thẻ Tổng báo cáo: đếm theo bước + tiền hàng trong khoảng ngày.
 //  Nhân viên (chỉ quyền Chốt ca): hàng chưa nhận · đã nhận chờ đối soát · đã đối soát 7 ngày (tệp 230, chỉ xem, không giá) + kho còn nợ; không có trang chi tiết / báo cáo.
-import { catalog, vnToday } from '../data.js?v=2026.12.03.6';
-import { rpc } from '../sb.js?v=2026.12.03.6';
-import { dmy, vnd } from '../tien.js?v=2026.12.03.6';
-import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.03.6';
-import { render as rerender } from '../app.js?v=2026.12.03.6';
-import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.03.6';
-import { KINDS, LOC_CSS, PRESETS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.03.6';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.03.6';
-import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.03.6';
-import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.03.6';
+import { catalog, vnToday } from '../data.js?v=2026.12.03.7';
+import { rpc } from '../sb.js?v=2026.12.03.7';
+import { dmy, vnd } from '../tien.js?v=2026.12.03.7';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.03.7';
+import { render as rerender } from '../app.js?v=2026.12.03.7';
+import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.03.7';
+import { KINDS, LOC_CSS, PRESETS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.03.7';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.03.7';
+import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.03.7';
+import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.03.7';
+import { csKhac } from '../hh_cs.js?v=2026.12.03.7';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa';
@@ -98,15 +99,16 @@ async function listPage(params, can, tab) {
   const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
   if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, KS_, (o) => q(locQuery(o)))}</div>`,
     mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); } };
-  const [G, D, C, B, KT, LO] = await Promise.all([
+  const [G, D, C, B, KT, LO, KHAC] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
     rpc('app_gh_control', { p_branch: br, p_month: L.to.slice(0, 7), p_from: L.from, p_to: L.to, p_kind: L.kind }).catch(() => ({ open: [], done: [] })),
     can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
     can('ke_toan') ? rpc('app_gh_kt_todo', { p_branch: br }).catch(() => []) : Promise.resolve([]),   // tệp 223: chờ kế toán đối soát (mọi ngày)
     tab === 'nhan' ? rpc('app_gh_lech_open', { p_branch: br }).catch(() => null) : Promise.resolve([]),   // tệp 234: còn hàng lệch (mọi ngày) — cho nút Còn hàng lệch
+    csKhac(),   // 03/12: quản lý cơ sở — cơ sở không được giao thì ẩn nút đối soát / mở lại (máy chủ chặn từ tệp 265)
   ]);
-  const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat');
+  const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat'); const ql0 = ql;
   // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
   const seen = new Map();
   [...(D.rows || []), ...(D.open || []), ...(G.rows || []), ...(KT || []), ...(B || [])]   // B: có hàng giao bù chờ xác nhận, mọi ngày
@@ -156,7 +158,7 @@ async function listPage(params, can, tab) {
     } else if (x.st === 'nhan' && d.work_date < today) pill('off', `quá ngày giao ${dmy(d.work_date).slice(0, 5)} — chưa nhận`);
     if (truocTxt(d)) pill('warn', truocTxt(d));   // tệp 271
     return P.length ? html`<div class="hh-pills">${P}</div>` : ''; };
-  const acts = (x) => { const d = x.d; const A = [];
+  const acts = (x) => { const d = x.d; const A = []; const ql = ql0 && !KHAC.has(Number(d.branch_id));
     if (x.st === 'nhan' && G.can_recv) A.push(html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: d.id })}">NHẬN HÀNG ›</a>`);
     if (ql && x.st === 'soat') A.push(maybeBu(d) ? html`<a class="btn sm" href="${q({ id: d.id, tab: '', xem: '' })}">XEM GIAO BÙ, ĐỐI SOÁT ›</a>` : html`<a class="btn sm" href="${qs(DS, { ds: d.id })}">ĐỐI SOÁT ›</a>`);
     if (ql && x.lk.some((l) => l.open && l.k === 'bu')) A.push(html`<a class="btn sm" href="${qs(DS, { xem: x.buId })}">XÁC NHẬN GIAO BÙ ›</a>`);
@@ -355,6 +357,7 @@ async function detailPage(id, can) {
   (BC || []).forEach((x) => (x.cands || []).filter((c) => c.applied && c.qty_here).forEach((c) => lk.push({ k: 'bu', name: x.name, unit: x.unit, qty: c.qty_here, open: false,
     txt: `là hàng giao bù của lần nhận ${dmy(c.received_date)}${c.doc_no ? ' · ' + c.doc_no : ''}` })));
   const st = stepOf(d); const kt = can('ke_toan'); const ql = can('doi_soat');
+  const qlCs = ql && !(await csKhac()).has(Number(d.branch_id));   // 03/12: quản lý cơ sở — phiếu của cơ sở không được giao: ẩn đối soát / giao bù (máy chủ chặn từ tệp 265)
   const open = lk.some((x) => x.open);
   const lines = d.lines || [];
   const qn = (v) => (v === null || v === undefined ? '—' : q3(v));
@@ -370,9 +373,9 @@ async function detailPage(id, can) {
   // tệp 271: phiếu giao tạo trước — sửa / huỷ khi nhân viên chưa nhận; hàng có hoá đơn đang chuyển — chọn mang trước một phần
   if (d.plan_at && d.state === 'dang_chuyen' && !(d.photos || []).length && (ql || kt)) acts.push(html`<a class="btn secondary" id="hh-sua-phieu" href="${qs(PHIEU, { sua: d.id })}">Sửa / huỷ phiếu giao</a>`);
   if (d.kind === 'hoa_don' && d.doc_no && d.state === 'dang_chuyen' && !d.truoc_recv_at && (ql || kt)) acts.push(html`<a class="btn secondary" id="hh-truoc" href="${qs(PHIEU, { truoc: d.id })}">${d.truoc_at ? 'Sửa phần mang trước' : 'Mang trước một phần'}</a>`);
-  if (st === 'soat' && ql) acts.push(html`<a class="btn" href="${qs(DS, { ds: d.id })}">Quản lý đối soát ›</a>`);
+  if (st === 'soat' && qlCs) acts.push(html`<a class="btn" href="${qs(DS, { ds: d.id })}">Quản lý đối soát ›</a>`);
   if (st === 'ghep' && kt && !d.doc_no) acts.push(html`<a class="btn" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn của kho ›</a>`);
-  if (bu && ql) acts.push(html`<a class="btn" href="${qs(DS, { xem: buId })}">Xác nhận hàng giao bù ›</a>`);
+  if (bu && qlCs) acts.push(html`<a class="btn" href="${qs(DS, { xem: buId })}">Xác nhận hàng giao bù ›</a>`);
   if (K && !K.doc_no && kt) acts.push(html`<a class="btn secondary" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn hàng thừa ›</a>`);
   if (lk.some((x) => x.open && x.k === 'thieu')) acts.push(html`<a class="btn secondary" href="${qs(GB, { cn: d.branch_id })}">Nhận hàng giao bù ›</a>`);
   if (d.state !== 'dang_chuyen' && st !== 'soat') acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
@@ -394,7 +397,7 @@ async function detailPage(id, can) {
     : kt && d.kt_at ? html`<section class="card stack" style="gap:6px" id="hh-kt"><div>✓ Kế toán đã đối soát xong${d.kt_by ? ` · ${d.kt_by}` : ''} · ${String(d.kt_at).slice(11, 16)} ${dmy(String(d.kt_at).slice(0, 10))}</div>
       <div><button type="button" class="btn sm secondary" id="hh-kt-reopen">Mở lại</button></div></section>` : '';
   // tệp 224: món thừa có thể là hàng giao bù của lần nhận trước — quản lý ghi "Số tính là giao bù" trước khi đối soát xong
-  const buEd = ql && st === 'soat';
+  const buEd = qlCs && st === 'soat';
   const buLine = (x) => html`<div class="hh-bu-l"><b>${x.name} thừa ${q3(x.thua)}${x.unit ? ' ' + x.unit : ''} — có thể là hàng giao bù</b>
     ${(x.cands || []).map((c) => { const sug = c.qty_here ?? Math.max(0, Math.min(Number(x.thua), Number(c.left))); const key = `${x.line_id}-${c.followup_id}`;
       return html`<div class="hh-bu-c"><span>Kho đang nợ ${q3(c.left)}${x.unit ? ' ' + x.unit : ''} từ lần nhận ${dmy(c.received_date)}${c.doc_no ? ' · ' + c.doc_no : ''}.

@@ -3,12 +3,12 @@
 //  * Bấm duyệt = gọi đúng hàm duyệt SẴN CÓ của từng loại — trang này không đặt luật mới, không tính tiền.
 //  * Nghỉ & làm thay: nhúng nguyên bảng của tab Duyệt theo buổi (mountX2Board trong duyet_buoi_bang.js — 30/11 anh Tiến bỏ tab cũ), không viết lại.
 //  * Thiết kế: tai_lieu/superpowers/specs/2026-11-29-cho-chu-duyet-design.md
-import { state } from '../app.js?v=2026.12.03.6';
-import { rpc } from '../sb.js?v=2026.12.03.6';
-import { fmt } from '../tien.js?v=2026.12.03.6';
-import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.03.6';
-import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.03.6';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.03.6';
+import { state } from '../app.js?v=2026.12.03.7';
+import { rpc } from '../sb.js?v=2026.12.03.7';
+import { fmt } from '../tien.js?v=2026.12.03.7';
+import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.03.7';
+import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.03.7';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.03.7';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
 const HREF = '/quan-ly/cho-duyet';
@@ -24,7 +24,7 @@ const STYLE = raw(`<style>
 .cd-grp>*{min-width:0}
 .cd-gh{display:flex;align-items:center;justify-content:space-between;gap:8px}.cd-gh h2{margin:0;font-size:17px}
 .cd-rest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
-.cd-row{border-top:1px solid var(--line-soft);padding-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cd-row{border-top:1px solid var(--line-soft);padding:12px 0 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cd-tx{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
 .cd-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .cd-acts .btn,.cd-bulk .btn,.cd-more{min-height:44px}

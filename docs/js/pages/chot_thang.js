@@ -1,13 +1,13 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.03.6';
-import { render as rerender } from '../app.js?v=2026.12.03.6';
-import { vnToday } from '../data.js?v=2026.12.03.6';
-import { rpc } from '../sb.js?v=2026.12.03.6';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.6';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.6';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.03.6';
-import { goiLech, hangMuc, phanTramChu, phepTinh, phieu } from '../chot_thang_tinh.js?v=2026.12.03.6';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.03.7';
+import { render as rerender } from '../app.js?v=2026.12.03.7';
+import { vnToday } from '../data.js?v=2026.12.03.7';
+import { rpc } from '../sb.js?v=2026.12.03.7';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.7';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.7';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.03.7';
+import { goiLech, hangMuc, phanTramChu, phepTinh, phieu } from '../chot_thang_tinh.js?v=2026.12.03.7';
 
 export const perm = 'chot_thang';
 
@@ -551,8 +551,8 @@ export const STYLE = html`<style>
   .ct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .ct-sec { gap: 12px; padding: 16px; min-width: 0; }
   .ct-sec h2 { font-size: 17px; }
-  .ct-sec .kv { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
-  .ct-sec .kv > div { min-width: 0; overflow-wrap: anywhere; }
+  .ct-sec .kv { grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr); }   /* 03/12 (a10b.8): cột số đủ rộng cho cả "28.350.000đ" — chữ đ không rơi dòng */
+  .ct-sec .kv > div { min-width: 0; overflow-wrap: break-word; }
   .ct-sec .pill { white-space: normal; }
   .ct-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .ct-list { display: flex; flex-direction: column; }
