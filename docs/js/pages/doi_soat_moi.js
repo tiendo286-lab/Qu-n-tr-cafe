@@ -122,7 +122,8 @@ const tick = (on, text, k = null, ro = false) => (k ? html`<button type="button"
 // ---------------- nạp dữ liệu ----------------
 const VQ_SEEN = new Set();   // ca đã thấy có phiếu Chuyển tiền về quỹ trong phiên (sau khi lưu thì ca hết âm, vẫn phải hiện phiếu để xoá được)
 let REFRESH = null;   // móc Sổ thu chi gọi sau mỗi lần lưu (đặt khi mount)
-async function loadShift(id) {
+// prev = trạng thái trước (Tính lại / sau khi lưu): ca không còn lần kế toán đổi số đang chờ thì dùng lại, không hỏi thêm máy chủ (giữ số lượt hỏi khi Tính lại)
+async function loadShift(id, prev) {
   const R0 = await rpc('app_ca_get', { p_id: id });
   // VÙNG KHOÁ (anh Tiến chốt 28/11, như trang cũ): không có quyền đối soát ca này (can_recon / recon_note) hoặc nhân viên chưa hoàn thành phiếu → chặn cả trang, không tải số tiền
   if (!(R0.can_recon && R0.status === 'hoan_thanh')) return { gate: R0 };
@@ -135,7 +136,8 @@ async function loadShift(id) {
     rpc('app_ca_recon', { p_id: id })   // đợt 4: phần việc theo bản đối soát (quản lý đã sửa), như trang cũ
       // tệp 206: không đọc được (ca đang chờ kế toán) → vẫn lấy danh sách NGƯỜI LÀM quản lý đã sửa, để lần sửa sau không đè lần trước
       .catch(() => rpc('app_ca_recon_work', { p_id: id }).then((w) => (w ? { work: w } : null), () => null)),
-    rpc('app_ca_doi_so', { p_report: id }).catch(() => []),   // tệp 280: kế toán đổi số của ca (khung vàng + lịch sử)
+    prev && !(prev.dso || []).some((x) => !x.xong_at) ? (prev.dso || [])   // tệp 280: kế toán đổi số của ca (khung vàng + lịch sử) — hỏi khi mở trang hoặc còn dòng chờ
+      : rpc('app_ca_doi_so', { p_report: id }).catch(() => []),
   ]);
   const D = M.D || null; const a = M.a || null;
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
@@ -513,7 +515,7 @@ export async function render({ params }) {
         if (keep && workMounted === old) { ['#dsm-cv', '#dsm-cv-sum', '#dsm-dg'].forEach((sel) => { const o = $(sel, old); const t = $(sel, nb); if (o && t) t.replaceWith(o); }); workMounted = nb; }
         old.replaceWith(nb); bind(nb);
       };
-      const reload = async () => { const y = window.scrollY; S = await loadShift(id); draw(); try { window.scrollTo(0, y); } catch (_) { /* bỏ qua */ } };
+      const reload = async () => { const y = window.scrollY; S = await loadShift(id, S); draw(); try { window.scrollTo(0, y); } catch (_) { /* bỏ qua */ } };
       // xử lý lệch: số phải chốt trước — ca chưa đủ 4 mục tiền thì tự xác nhận (app_ds2_confirm: kiểm file Fabi, ngân hàng, ô đỏ, tiền mặt đếm) rồi mở hộp
       const gapOpen = async (gid, b) => {
         try {
