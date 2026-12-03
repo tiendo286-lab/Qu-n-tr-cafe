@@ -1,4 +1,4 @@
-// GIẢ LẬP tệp 271 (luật chốt tiền đợt 1b): phiếu "Chuyển tiền về quỹ" làm trong ca khi ngân hàng của ca nhận âm.
+// GIẢ LẬP tệp 272 (luật chốt tiền đợt 1b): phiếu "Chuyển tiền về quỹ" làm trong ca khi ngân hàng của ca nhận âm.
 // Bài thử gán window.__VQ[<mã ca>] = { received, accounts, months, need, can } trước khi mở trang đối soát ca; ca không có trong __VQ thì không có khung.
 // Lưu phiếu: thêm vào slips, cộng số tiền vào received (như cộng phần chuyển ra của tài khoản); xoá thì trừ lại. Hoàn thành bị chặn khi need và received < 0.
 export function makeLct(T, me, CA) {
@@ -10,7 +10,8 @@ export function makeLct(T, me, CA) {
     app_ca_ve_quy({ p_report }) {
       const x = get(p_report);
       if (!x) return { report_id: p_report, received: null, need: false, can: false, accounts: [], slips: [], months: [] };
-      return { report_id: p_report, need: false, can: true, accounts: [], months: [], slips: [], ...x, received: x.received };
+      const kho = Number(x.kho || 0);
+      return { report_id: p_report, need: false, can: true, accounts: [], months: [], slips: [], ...x, received: x.received, kho, con: x.received + kho, need: !!x.need && x.received + kho < 0 };
     },
     app_ca_ve_quy_save({ p_report, p }) {
       const x = get(p_report); if (!x) throw new Error('Không tìm thấy ca.');
@@ -20,7 +21,7 @@ export function makeLct(T, me, CA) {
       if (!p.month) throw new Error('Chọn tiền của tháng nào.');
       const m = (x.months || []).find((y) => y.month === p.month); if (!m) throw new Error('Chỉ chọn tiền của tháng của ca hoặc tháng trước.');
       if (m.closed) throw new Error('Tháng này của cơ sở này đã CHỐT — Chủ mở lại tháng trước khi ghi thêm phiếu rút.');
-      if (!(x.received < 0)) throw new Error('Ngân hàng ca này không nhận về số âm — không cần phiếu chuyển tiền về quỹ.');
+      if (!(x.received + Number(x.kho || 0) < 0)) throw new Error('Ngân hàng ca này không còn phần âm chưa có phiếu — không cần phiếu chuyển tiền về quỹ.');
       x.slips = x.slips || []; const id = 800 + x.slips.length + 1;
       const k = (x.accounts || []).find((a) => a.id === p.account_id) || (x.accounts || [])[0] || {};
       x.slips.push({ out_id: id, withdrawal_id: 9800 + id, amount: p.amount, account: k.bank ? `${k.bank} ${k.account_no}` : '', month: p.month, kind: p.month < String(x.ca_month || p.month) ? 'cuoi_thang' : 'giua_thang',
@@ -36,8 +37,8 @@ export function makeLct(T, me, CA) {
       const s = x.slips.find((y) => y.out_id === p_out); x.slips = x.slips.filter((y) => y !== s); x.received -= s.amount;
     },
   };
-  // Hoàn thành: ca còn nhận âm mà chưa có phiếu → chặn (như app_stc_ds_done tệp 271)
-  const chan = (id) => { const x = get(id); if (x && x.need && x.received < 0) throw new Error(`Ngân hàng ca này nhận về −${Math.abs(x.received).toLocaleString('vi-VN')} (tiền đã chuyển khỏi tài khoản quán). Làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền — hoặc phiếu chi chuyển khoản nếu đó là khoản chi — rồi mới Hoàn thành.`); };
+  // Hoàn thành: ca còn nhận âm mà chưa có phiếu → chặn (như app_stc_ds_done tệp 272)
+  const chan = (id) => { const x = get(id); const con = x ? x.received + Number(x.kho || 0) : 0; if (x && x.need && con < 0) throw new Error(`Ngân hàng ca này còn −${Math.abs(con).toLocaleString('vi-VN')} chưa có phiếu (tiền đã chuyển khỏi tài khoản quán). Làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền — hoặc phiếu chi chuyển khoản nếu đó là khoản chi — rồi mới Hoàn thành.`); };
   for (const n of ['app_ds2_finish', 'app_stc_ds_done']) {
     const cu = CA[n]; if (!cu) continue;
     O[n] = function (a) { chan(a.p_report); const r = cu.call(this, a); const x = get(a.p_report); if (x) x.done = true; return r; };

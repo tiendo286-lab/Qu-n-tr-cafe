@@ -37,7 +37,7 @@ export function phepTinh(stc, rut, noLe = NO_LE) {
     .filter((r) => r.k === 'dt' || r.k === 'chi' || r.total !== 0);
   const phai = { tm: dau.tm + g.dt.tm + g.chi.tm + g.lech.tm + g.khac.tm + g.lc.tm + ps.reduce((s, p) => s + p.tm, 0),
     ck: dau.ck + g.dt.ck + g.chi.ck + g.lech.ck + g.khac.ck + g.lc.ck + ps.reduce((s, p) => s + p.ck, 0) };
-  // tệp 271–272: một tháng nhiều phiếu rút cuối tháng; đã Chốt tiền thì số đã đủ (kể cả rút 0)
+  // tệp 272–273: một tháng nhiều phiếu rút cuối tháng; đã Chốt tiền thì số đã đủ (kể cả rút 0)
   const co = (p) => phieu(rut, p).length > 0 || !!(rut && rut.chot);
   const tongP = (p) => phieu(rut, p).reduce((s, x) => s + N(x.amount), 0);
   const cuoi = { tm: co('tm') ? tongP('tm') : null, ck: co('ck') ? tongP('ck') : null };

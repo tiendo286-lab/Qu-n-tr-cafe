@@ -106,7 +106,7 @@ const PAGES = {
   '/cua-toi/cong': 'cong_toi',
   '/quan-ly/danh-gia': 'danh_gia',
   '/quan-ly/chot-thang': 'chot_thang',
-  '/quan-ly/chot-thang/tien': 'chot_tien',   // tệp 272: soát và Chốt tiền của quản lý
+  '/quan-ly/chot-thang/tien': 'chot_tien',   // tệp 273: soát và Chốt tiền của quản lý
   '/quan-ly/quy-kho': 'quy_kho',   // tệp 242: Quỹ kho tổng
   '/quan-ly/so-thu-chi': 'so_thu_chi',   // bước 152: chỗ làm tiền duy nhất (thay Thu chi / Lệch tiền ca / Sổ quỹ cũ)
 };

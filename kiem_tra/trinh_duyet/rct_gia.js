@@ -1,6 +1,6 @@
-// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục) + 271–272 (nhiều phiếu rút / tháng, Chốt tiền của quản lý).
+// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục) + 272–273 (nhiều phiếu rút / tháng, Chốt tiền của quản lý).
 // Dữ liệu mẫu do bài thử gán vào window.__RCT. Phiếu rút: R.slips.tm / R.slips.ck là MẢNG. Chốt tiền: R.chot[<quán><tháng>]; điều kiện: R.dk (mặc định đạt hết).
-// Lệch quỹ cuối tháng chỉ chốt khi đã Chốt tiền; tháng ≤ 11/2026 có phiếu là có lệch (như máy chủ tệp 272). R.epTien: Chủ chốt tháng không cần Chốt tiền (bài cũ).
+// Lệch quỹ cuối tháng chỉ chốt khi đã Chốt tiền; tháng ≤ 11/2026 có phiếu là có lệch (như máy chủ tệp 273). R.epTien: Chủ chốt tháng không cần Chốt tiền (bài cũ).
 import { phepTinh } from '../js/chot_thang_tinh.js';
 export function makeRct(T, me, CA) {
   const R = window.__RCT = { slips: { tm: [], ck: [] }, chot: {}, dk: null, tienLog: [], kho: [], kho_ok: null, ext: [], dups: [], bank_real: null, xu_ly: {}, log: [],
@@ -23,6 +23,7 @@ export function makeRct(T, me, CA) {
     return { tm: mot('tm'), ck: mot('ck'), ready: het(m), date: cuoi(m), bank_real: R.bank_real, dups: R.dups, managers: R.managers, can_close: chu(), tien_can: tienCan(b), chot: chotOf(b, m), xu_ly: khoa(b, m) ? R.xu_ly[b + m] || [] : [] }; };
   const dkOf = (b, m) => R.dk || { ok: het(m), items: [{ k: 'phieu', ten: 'Phiếu chốt ca', ok: true, n: 0, text: 'Mọi ca của tháng đã có phiếu chốt ca và đã gửi', list: [] }, { k: 'ca', ten: 'Đối soát ca', ok: true, n: 0, text: 'Mọi ca đã gửi đều Hoàn thành đối soát', list: [] },
     { k: 'no_khach', ten: 'Nợ khách', ok: true, n: 0, text: 'Không còn nợ khách của tháng chưa xử lý', list: [] }, { k: 'xep', ten: 'Xếp hạng mục', ok: true, n: 0, text: 'Mọi khoản thu chi đã xếp hạng mục', list: [] },
+    { k: 'ngan_hang', ten: 'Tài khoản khớp ngân hàng', ok: true, n: 0, text: 'Tài khoản khớp số dư ngân hàng mọi ngày kế toán đã nhập', list: [] },
     { k: 'lech', ten: 'Chênh lệch ca', ok: true, n: 0, text: 'Không còn chênh lệch ca chờ xử lý' }, { k: 'het', ten: 'Hết tháng', ok: het(m), n: het(m) ? 0 : 1, text: het(m) ? 'Tháng đã kết thúc' : 'Hết tháng mới Chốt tiền được' }] };
   const khoaQL = (b, m) => !chu() && !!chotOf(b, m);
   R.giao = (b) => { T.fin_branch_managers = (T.fin_branch_managers || []).filter((m) => m.account_id !== me.account_id).concat([{ account_id: me.account_id, branch_id: b }]); };   // bài thử: giao cơ sở cho quản lý đang đăng nhập
@@ -47,7 +48,7 @@ export function makeRct(T, me, CA) {
         if (sl.status === 'da_nhan') throw new Error('Chủ đã xác nhận nhận tiền nên phiếu này không sửa được nữa.');
         Object.assign(sl, { amount: a.p.amount, note: a.p.note || '' }); return sl.id;
       }
-      const id = (k === 'tm' ? 9001 : 9501) + R.slips[k].length;   // tệp 271: một tháng nhiều phiếu
+      const id = (k === 'tm' ? 9001 : 9501) + R.slips[k].length;   // tệp 272: một tháng nhiều phiếu
       R.slips[k].push({ id, amount: a.p.amount, status: 'cho_nhan', note: a.p.note || '', by: ten(), at: now(), received_by: null, received_at: null, ca: null }); return id;
     })(CA.app_fund_withdraw_save),
     app_fund_withdraw_delete: ((cu) => (a) => {

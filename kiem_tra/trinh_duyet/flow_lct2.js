@@ -1,5 +1,5 @@
-// Luật chốt tiền đợt 2 (tệp 272): Chốt tiền của quản lý ở Chốt tháng — khung điều kiện, màn soát, xác nhận, khoá với quản lý, Mở lại; Chủ chốt tháng phải chờ Chốt tiền.
-// Cùng khung ① nhiều phiếu rút / tháng (tệp 271). role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: rct_gia.js (window.__RCT: chot, dk, slips[]).
+// Luật chốt tiền đợt 2 (tệp 273): Chốt tiền của quản lý ở Chốt tháng — khung điều kiện, màn soát, xác nhận, khoá với quản lý, Mở lại; Chủ chốt tháng phải chờ Chốt tiền.
+// Cùng khung ① nhiều phiếu rút / tháng (tệp 272). role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: rct_gia.js (window.__RCT: chot, dk, slips[]).
 export default async ({ sleep, out }) => {
   const fails = []; let ok = 0; const chk = (c, m) => { if (c) ok++; else fails.push(m); };
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)]; const txt = (s) => ($(s)?.innerText || '').replace(/\s+/g, ' ').trim();
@@ -20,9 +20,11 @@ export default async ({ sleep, out }) => {
         list: [{ id: 190, date: M + '-21', shift: 'Sáng', state: 'chua_gui' }, { date: M + '-22', shift: 'Tối', state: 'thieu' }] },
       { k: 'ca', ten: 'Đối soát ca', ok: false, n: 1, text: '1 ca chưa Hoàn thành đối soát', list: [{ id: 182, date: M + '-20', shift: 'Chiều', state: 'chua_xong' }] },
       { k: 'no_khach', ten: 'Nợ khách', ok: false, n: 1, text: '1 khoản nợ khách chưa thu / chưa trừ lương · 50.000đ', list: [{ id: 5, name: 'Bàn 3', amount: 50000, date: M + '-20' }] },
+      { k: 'ngan_hang', ten: 'Tài khoản khớp ngân hàng', ok: false, n: 1, text: 'Tài khoản lệch ngân hàng từ ngày 03/11: sổ thiếu 859.000đ (sổ 17.419.000đ · ngân hàng 18.278.000đ)', list: [{ date: M + '-03', so: 17419000, bank: 18278000, lech: -859000 }] },
       { k: 'xep', ok: true, n: 0, text: 'Mọi khoản thu chi đã xếp hạng mục' }, { k: 'lech', ok: true, n: 0, text: 'Không còn chênh lệch ca chờ xử lý' }, { k: 'het', ok: true, n: 0, text: 'Tháng đã kết thúc' }] };
     await go(url, '#ct-tien');
-    chk($$('#ct-tien .ct-dk li').length === 6, 'khung điều kiện không đủ 6 dòng: ' + $$('#ct-tien .ct-dk li').length);
+    chk($$('#ct-tien .ct-dk li').length === 7, 'khung điều kiện không đủ 7 dòng: ' + $$('#ct-tien .ct-dk li').length);
+    chk($('#ct-tien .ct-dk li.todo[data-k=ngan_hang] a[href*="so-thu-chi"][href*="ngay=2026-11-03"]') && /từ ngày 03\/11: sổ thiếu 859\.000/.test(txt('#ct-tien .ct-dk li[data-k=ngan_hang]')), 'dòng lệch ngân hàng không ghi ngày đầu + số lệch / không dẫn tới Sổ thu chi');
     chk($('#ct-tien .ct-dk li.todo[data-k=phieu] a[href*="ca/phieu?id=190"]') && /chưa có phiếu/.test(txt('#ct-tien .ct-dk li[data-k=phieu]')), 'dòng phiếu chốt dở / thiếu phiếu không hiện đúng');
     chk($('#ct-tien .ct-dk li.todo[data-k=no_khach] a[href*="cong-no"]'), 'dòng nợ khách không dẫn tới Công nợ');
     chk($('#ct-tien .ct-dk li.todo[data-k=ca] a[href*="doi-soat?id=182"]'), 'dòng ca chưa xong không dẫn tới ca');

@@ -1,4 +1,4 @@
-// Luật chốt tiền đợt 1b (tệp 271): ngân hàng của ca nhận âm → quản lý làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền, chọn tháng; chưa có phiếu thì chưa Hoàn thành được.
+// Luật chốt tiền đợt 1b (tệp 272): ngân hàng của ca nhận âm → quản lý làm phiếu "Chuyển tiền về quỹ" ở bước ② Tiền, chọn tháng; chưa có phiếu thì chưa Hoàn thành được.
 // role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: lct_gia.js (window.__VQ).
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -63,6 +63,22 @@ export default async ({ sleep, out }) => {
     await go(`#/ca/doi-soat?id=${ID}&tab=tien`, '#dsm-vqadd'); $('#dsm-vqadd').click(); await wait(() => dlg()); d = dlg();
     ok(d.querySelector('input[name=month][value="2026-11"]').disabled && /đã chốt/.test(d.textContent), 'tháng đã chốt thì ô chọn bị khoá');
     d.querySelector('[data-x]').click(); await wait(() => !dlg(), 30);
+    // 5b. Nợ Kho tổng ghi trong ca (trả hộ Kho tổng) giải thích một phần phần âm: chỉ còn phần còn lại; đủ thì không chặn
+    window.__VQ[ID].months[0].closed = false; window.__VQ[ID].kho = 131000000;
+    await go(`#/ca/doi-soat?id=${ID}&tab=tien`, '#dsm-vq');
+    ok(/đã có Nợ Kho tổng 131\.000\.000/.test($('#dsm-vq')?.innerText || '') && /còn −346\.000 chưa có phiếu/.test($('#dsm-vq')?.innerText || ''), 'khung trừ phần Nợ Kho tổng: ' + ($('#dsm-vq')?.innerText || '').slice(0, 200));
+    $('#dsm-vqadd').click(); await wait(() => dlg()); d = dlg();
+    ok(d.querySelector('[name=amt]').value.replace(/\D/g, '') === '346000', 'số mặc định = phần âm còn lại: ' + d.querySelector('[name=amt]').value);
+    d.querySelector('[data-x]').click(); await wait(() => !dlg(), 30);
+    e = await rpc('app_ds2_finish', { p_report: ID, p_parts: [], p_ticks: [] }).then(() => '', (x) => x.message);
+    ok(/còn −346\.000 chưa có phiếu/.test(e), 'còn phần âm thì vẫn chặn Hoàn thành: ' + e);
+    window.__VQ[ID].kho = 131346000;
+    await go(`#/ca/doi-soat?id=${ID}&tab=tien`, '#dsm');
+    ok(!$('#dsm-vq'), 'Nợ Kho tổng đủ bù phần âm thì không còn khung');
+    e = await rpc('app_ds2_finish', { p_report: ID, p_parts: [], p_ticks: [] }).then(() => '', (x) => x.message);
+    ok(!/Chuyển tiền về quỹ|chưa có phiếu/.test(e), 'Nợ Kho tổng đủ thì không chặn vì phần âm: ' + e);
+    try { await rpc('app_ds2_reopen', { p_report: ID, p_reason: 'thử' }); } catch (_) { /* chưa Hoàn thành */ }
+    window.__VQ[ID].kho = 0;
     // 6. không được sửa (ca đã Hoàn thành / không có quyền): chỉ xem
     window.__VQ[ID].can = false; window.__VQ[ID].slips = [{ out_id: 7, amount: 1000, month: '2026-12', status: 'da_nhan', account: 'NH thử 0001' }];
     await go(`#/ca/doi-soat?id=${ID}&tab=tien`, '#dsm-vq');

@@ -1,6 +1,6 @@
--- 272 — Luật chốt tiền, đợt 2 (anh Tiến chốt 03/12/2026, luật 4): quản lý bấm CHỐT TIỀN ở Chốt tháng trước khi Chủ chốt tháng. Áp dụng từ tháng 11/2026.
+-- 273 — Luật chốt tiền, đợt 2 (anh Tiến chốt 03/12/2026, luật 4): quản lý bấm CHỐT TIỀN ở Chốt tháng trước khi Chủ chốt tháng. Áp dụng từ tháng 11/2026.
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md (Đợt 2 + phần "lệch quỹ cuối tháng" của Đợt 1b). VÙNG KHOÁ 1 (tiền đối soát).
--- PHẢI chạy SAU tệp 271.
+-- PHẢI chạy SAU tệp 272.
 --  1. Bảng fin_money_closes (một dòng = quán + tháng đã Chốt tiền; giữ tổng sổ quỹ tiền mặt / tài khoản của tháng lúc chốt) + nhật ký fin_money_close_log.
 --  2. Điều kiện Chốt tiền (app__tien_dk) là DANH SÁCH VIỆC cùng dạng (app__tien_viec), Chốt tiền kiểm bằng chính danh sách đó: mọi ca dự kiến có phiếu + đã gửi (thiếu phiếu chưa ghi Quán nghỉ / lý do, phiếu chốt dở đều chặn);
 --     mọi ca đã gửi Hoàn thành đối soát (đếm theo stc_ca_done); không còn nợ khách của tháng chưa xử lý; không còn khoản chưa xếp hạng mục; không còn chênh lệch ca đang chờ xử lý; tháng đã hết. Lúc bấm quản lý xác nhận đã rút hết tiền mặt và tài khoản.
@@ -116,9 +116,9 @@ do $$ declare d text; a text := $v$  if public.app__fin_locked(r.branch_id, r.wo
   d := pg_get_functiondef('public.app__stc_ds_need(bigint,boolean)'::regprocedure);
   if position('app__tien_locked' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '272: app__stc_ds_need đổi khác dự kiến (% chỗ)', n; end if;
+  if n <> 1 then raise exception '273: app__stc_ds_need đổi khác dự kiến (% chỗ)', n; end if;
   execute replace(d, a, a || $v$
-  if public.app__tien_locked(r.branch_id, r.work_date) then   -- tệp 272: tháng đã Chốt tiền
+  if public.app__tien_locked(r.branch_id, r.work_date) then   -- tệp 273: tháng đã Chốt tiền
     raise exception 'Tháng % đã CHỐT TIỀN — quản lý bấm "Mở lại Chốt tiền" ở Chốt tháng (ghi lý do) rồi mới sửa.', to_char(r.work_date::date, 'MM/YYYY');
   end if;$v$);
 end $$;
@@ -159,6 +159,35 @@ end $$;
 --   { k: khoá, ten: tên việc, ok, n: số còn lại, text: câu hiện cho quản lý, list: [từng ca / khoản còn lại] }
 -- app_fin_tien_xem trả nguyên danh sách; app_fin_tien_chot kiểm bằng CHÍNH danh sách này (ok = mọi mục n = 0).
 -- Thêm việc sau này: thêm một khối "it := it || public.app__tien_viec(...)" bên dưới, không phải sửa chỗ khác.
+
+-- Tài khoản khớp ngân hàng (anh Tiến chốt 03/12): mỗi ngày của tháng mà kế toán đã nhập ĐỦ số dư ngân hàng ở ca CUỐI ngày
+-- (bank_account_balances — số dư cuối ngày thật, như app__kt_bank_sum: entered = account_count) → so tổng số dư cuối các tài khoản
+-- với tồn quỹ tài khoản của sổ cuối ngày đó (app__fund_balance ... 'chuyen_khoan'). Chỉ so cuối ngày (ca lệch trong ngày đã ghép bù nhau thì không tính).
+-- Sổ cộng lại phần tiền đã ghi rút khỏi quỹ nhưng CHƯA rời ngân hàng ở cuối ngày đó: phiếu rút tài khoản làm ở một ca sau ngày đó (report_id),
+-- phiếu rút cuối tháng không gắn ca có ngày rút = đúng ngày đó (tiền còn trong tài khoản tới khi chuyển), và dòng "Lệch quỹ cuối tháng" tài khoản của ngày cuối tháng;
+-- tiền về muộn (bank_late_receipts) qua ngày: sổ tính cho ca gốc, ngân hàng có ở ngày tiền về → trừ phần của ca gốc ≤ ngày đó mà về sau ngày đó, cộng phần về ≤ ngày đó của ca gốc sau ngày đó.
+-- Ngày chưa nhập đủ số ngân hàng: không so (việc của kế toán). Chỉ tài khoản, không so tiền mặt.
+create or replace function public.app__tien_ngan_hang(p_branch bigint, p_month text)
+ returns table(d text, so bigint, bank bigint, lech bigint) language sql stable security definer set search_path to 'public' as $$
+  with k as (select p_month || '-01' d0, public.app__thang_cuoi(p_month) d1),
+       cuoi as (select distinct on (r.work_date) r.* from public.shift_reports r, k
+                 where r.branch_id = p_branch and r.work_date between k.d0 and k.d1
+                 order by r.work_date, array_position(public.app__shifts(), r.shift) desc, r.id desc),
+       nh as (select c.work_date d, c.id, public.app__kt_bank_sum(c) b from cuoi c),
+       du as (select nh.d, (select sum(x.closing) from public.bank_account_balances x where x.report_id = nh.id and x.closing is not null)::bigint bank
+                from nh where coalesce((nh.b ->> 'account_count')::int, 0) > 0 and (nh.b ->> 'entered')::int = (nh.b ->> 'account_count')::int),
+       s as (select du.d, du.bank,
+                    (public.app__fund_balance(p_branch, 'chuyen_khoan', du.d)
+                     + coalesce((select sum(w.amount) from public.fund_withdrawals w left join public.shift_reports wr on wr.id = w.report_id
+                                  where w.branch_id = p_branch and w.method = 'chuyen_khoan' and w.wdate <= du.d
+                                    and ((w.report_id is not null and wr.work_date > du.d) or (w.report_id is null and w.kind = 'cuoi_thang' and w.wdate = du.d))), 0)
+                     + coalesce((select sum(l.gap) from public.app__fund_lech(p_branch) l where l.method = 'chuyen_khoan' and l.d = du.d and l.gap <> 0 and l.d >= public.app__fund_start()), 0)
+                     - coalesce((select sum(lr.amount) from public.bank_late_receipts lr join public.shift_reports o on o.id = lr.origin_report_id join public.shift_reports v on v.id = lr.arrived_report_id
+                                  where o.branch_id = p_branch and o.work_date <= du.d and v.work_date > du.d), 0)
+                     + coalesce((select sum(lr.amount) from public.bank_late_receipts lr join public.shift_reports o on o.id = lr.origin_report_id join public.shift_reports v on v.id = lr.arrived_report_id
+                                  where o.branch_id = p_branch and o.work_date > du.d and v.work_date <= du.d), 0))::bigint so
+               from du where du.d >= public.app__fund_start())
+  select s.d, s.so, s.bank, (s.so - s.bank)::bigint from s order by s.d $$;
 create or replace function public.app__tien_viec(p_k text, p_ten text, p_n int, p_ok_text text, p_todo_text text, p_list jsonb default '[]')
  returns jsonb language sql immutable set search_path to 'public' as $$
   select jsonb_build_array(jsonb_build_object('k', p_k, 'ten', p_ten, 'ok', coalesce(p_n, 0) = 0, 'n', coalesce(p_n, 0),
@@ -189,7 +218,7 @@ begin
   -- 3. Nợ khách phát sinh trong tháng chưa xử lý (anh Tiến chốt 03/12; đếm như app__fin_chan.no_khach: chưa thu / chưa chuyển trừ lương)
   nk := coalesce(kk -> 'no_khach', '[]');
   it := it || public.app__tien_viec('no_khach', 'Nợ khách', jsonb_array_length(nk), 'Không còn nợ khách của tháng chưa xử lý',
-          jsonb_array_length(nk) || ' khoản nợ khách chưa thu / chưa trừ lương · ' || public.app__vnd((select coalesce(sum((x ->> 'amount')::bigint), 0) from jsonb_array_elements(nk) x)), nk);
+          jsonb_array_length(nk) || ' khoản nợ khách chưa thu / chưa trừ lương · ' || public.app__vnd((select coalesce(sum((x ->> 'amount')::bigint), 0) from jsonb_array_elements(nk) x)::bigint), nk);
   -- 4. Xếp hạng mục: luân chuyển của ca chưa xếp + khoản trong ca chưa nhóm + khoản ngoài ca chưa nhóm
   select count(*) into n_mv from public.app__tc_moves_x(p_branch, d0, d1) m
     left join public.fin_move_cats fc on fc.report_id = m.report_id and fc.mkey = m.mkey
@@ -205,6 +234,14 @@ begin
   n_du := jsonb_array_length(coalesce(kk -> 'ca_du', '[]'));
   it := it || public.app__tien_viec('lech', 'Chênh lệch ca', n_gap + n_du, 'Không còn chênh lệch ca chờ xử lý',
           (n_gap + n_du) || ' ca còn chênh lệch chờ xử lý (chờ tiền về / chờ gán / ghép chờ duyệt / dư để sau)', coalesce(kk -> 'ca_du', '[]'));
+  -- 6b. Tài khoản khớp ngân hàng (anh Tiến chốt 03/12): ngày lệch ĐẦU TIÊN + số lệch; list = mọi ngày lệch
+  select coalesce(jsonb_agg(jsonb_build_object('date', g.d, 'so', g.so, 'bank', g.bank, 'lech', g.lech) order by g.d), '[]') into xl
+    from public.app__tien_ngan_hang(p_branch, p_month) g where g.lech <> 0;
+  it := it || public.app__tien_viec('ngan_hang', 'Tài khoản khớp ngân hàng', jsonb_array_length(xl), 'Tài khoản khớp số dư ngân hàng mọi ngày kế toán đã nhập',
+          case when jsonb_array_length(xl) > 0 then 'Tài khoản lệch ngân hàng từ ngày ' || to_char((xl -> 0 ->> 'date')::date, 'DD/MM') || ': sổ '
+            || case when (xl -> 0 ->> 'lech')::bigint < 0 then 'thiếu ' else 'thừa ' end || public.app__vnd(abs((xl -> 0 ->> 'lech')::bigint))
+            || ' (sổ ' || public.app__vnd((xl -> 0 ->> 'so')::bigint) || ' · ngân hàng ' || public.app__vnd((xl -> 0 ->> 'bank')::bigint) || ')'
+            || case when jsonb_array_length(xl) > 1 then ' · ' || jsonb_array_length(xl) || ' ngày lệch' else '' end end, xl);
   -- 6. Tháng đã hết
   it := it || public.app__tien_viec('het', 'Hết tháng', case when p_month < to_char(public.vn_now(), 'YYYY-MM') then 0 else 1 end, 'Tháng đã kết thúc', 'Hết tháng mới Chốt tiền được');
   return jsonb_build_object('ok', not exists (select 1 from jsonb_array_elements(it) v where not (v ->> 'ok')::boolean), 'items', it);
@@ -316,7 +353,7 @@ begin
     'dups', dups,
     'managers', coalesce((select jsonb_agg(jsonb_build_object('employee_id', q.employee_id, 'name', q.name, 'cua_quan', q.cua_quan) order by q.cua_quan desc, q.name) from public.app__fin_ql(p_branch) q), '[]'),
     'can_close', coalesce((public.app_account()).system_role, '') = 'chu',
-    'tien_can', coalesce(public.app__stc_can(p_branch), false),   -- tệp 272: được bấm Chốt tiền / Mở lại Chốt tiền
+    'tien_can', coalesce(public.app__stc_can(p_branch), false),   -- tệp 273: được bấm Chốt tiền / Mở lại Chốt tiền
     'chot', case when c.branch_id is null then null else jsonb_build_object('by', public.app__acc_name(c.by_account), 'at', c.at, 'note', c.note) end,
     'xu_ly', coalesce((select jsonb_agg(jsonb_build_object('method', g.method, 'book', g.book, 'actual', g.actual, 'gap', g.gap, 'quan_chiu', g.quan_chiu, 'reason', g.reason,
                  'people', coalesce((select jsonb_agg(jsonb_build_object('employee_id', p.employee_id, 'name', (select e.name from public.employees e where e.id = p.employee_id), 'amount', p.amount) order by p.id)
@@ -332,12 +369,12 @@ begin
   d := pg_get_functiondef('public.app_fin_close(bigint,text,text,jsonb)'::regprocedure);
   if position('fin_money_closes' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 or (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception '272: app_fin_close đổi khác dự kiến'; end if;
+  if n <> 1 or (length(d) - length(replace(d, b, ''))) / length(b) <> 1 then raise exception '273: app_fin_close đổi khác dự kiến'; end if;
   d := replace(d, a, a || $v$
-  if not exists (select 1 from public.fin_money_closes where branch_id = p_branch and month = p_month) then   -- tệp 272
+  if not exists (select 1 from public.fin_money_closes where branch_id = p_branch and month = p_month) then   -- tệp 273
     raise exception 'Quản lý chưa Chốt tiền tháng này. Quản lý soát rồi bấm "Chốt tiền" ở Chốt tháng, sau đó Chủ mới chốt tháng.';
   end if;$v$);
-  d := replace(d, b, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 272
+  d := replace(d, b, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 273
 $v$ || b);
   execute d;
 end $$;
@@ -345,15 +382,15 @@ do $$ declare d text; a text := $v$  perform public.app__fin_lech_go(p_branch, p
   d := pg_get_functiondef('public.app_fin_reopen(bigint,text,text)'::regprocedure);
   if position('tien_he_thong' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '272: app_fin_reopen đổi khác dự kiến (% chỗ)', n; end if;
-  execute replace(d, a, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 272: dấu Chốt tiền giữ nguyên
+  if n <> 1 then raise exception '273: app_fin_reopen đổi khác dự kiến (% chỗ)', n; end if;
+  execute replace(d, a, $v$  perform set_config('app.tien_he_thong', '1', true);   -- tệp 273: dấu Chốt tiền giữ nguyên
 $v$ || a || $v$
   perform set_config('app.tien_he_thong', '', true);$v$);
 end $$;
 
 revoke all on function public.app__tien_he_thong(), public.app__tien_locked(bigint, text), public.app__tien_tong(bigint, text), public.app__tien_kiem(bigint, text, boolean, text, jsonb, jsonb),
-  public.app__tien_trg(), public.app__fund_lech_thang(bigint), public.app__fund_lech(bigint), public.app__tien_dk(bigint, text), public.app__tien_viec(text, text, int, text, text, jsonb), public.app__fin_rut(bigint, text, jsonb) from public, anon, authenticated;
+  public.app__tien_trg(), public.app__fund_lech_thang(bigint), public.app__fund_lech(bigint), public.app__tien_dk(bigint, text), public.app__tien_viec(text, text, int, text, text, jsonb), public.app__tien_ngan_hang(bigint, text), public.app__fin_rut(bigint, text, jsonb) from public, anon, authenticated;
 revoke all on function public.app_fin_tien_xem(bigint, text), public.app_fin_tien_chot(bigint, text, text, jsonb), public.app_fin_tien_mo(bigint, text, text) from public, anon;
 grant execute on function public.app_fin_tien_xem(bigint, text), public.app_fin_tien_chot(bigint, text, text, jsonb), public.app_fin_tien_mo(bigint, text, text) to authenticated;
 
-insert into public.app_migrations(file) values ('272_chot_tien.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('273_chot_tien.sql') on conflict (file) do nothing;

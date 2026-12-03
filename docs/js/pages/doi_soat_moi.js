@@ -125,7 +125,7 @@ async function loadShift(id) {
   ]);
   const D = M.D || null; const a = M.a || null;
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
-  // tệp 271: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
+  // tệp 272: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
   // (chỉ hỏi khi cần, để mỗi lần Tính lại không thêm một lượt hỏi máy chủ)
   const VQ = ca && ((ca.bank_ck != null && Number(ca.bank_ck) < 0) || VQ_SEEN.has(Number(id))) ? await rpc('app_ca_ve_quy', { p_report: id }).catch(() => null) : null;
   if (VQ) VQ_SEEN.add(Number(id));
@@ -257,15 +257,17 @@ function bookSec(S, b, pm, ticks) {
     ${pend && !ro ? html`<button type="button" class="dsm-tick dsm-tk" data-dssau="${pm}" aria-pressed="${sau ? 'true' : 'false'}"><i>${sau ? '✓' : '☐'}</i><span>Để sau (xử lý lệch sau — ca hiện 🟠 tới khi xong)</span></button>` : ''}
     ${ticks}</section>`;
 }
-// tệp 271 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
+// tệp 272 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
 // Quản lý làm phiếu "Chuyển tiền về quỹ" ngay trong ca, chọn tiền của tháng nào; máy chủ trừ luôn tồn quỹ tài khoản của tháng đó và cộng phần chuyển ra của ca.
 const mmyy = (m) => `${String(m || '').slice(5, 7)}/${String(m || '').slice(0, 4)}`;
 function vqBox(S) {
   const V = S.vq; if (!V) return '';
-  const sl = V.slips || []; const neg = V.received !== null && V.received !== undefined && Number(V.received) < 0;
+  // con = phần âm còn lại sau Nợ Kho tổng ghi trong ca (trả hộ Kho tổng) — máy chủ app__ca_ck_am; máy chủ cũ không có thì dùng received
+  const con = V.con !== undefined ? V.con : V.received; const kho = Number(V.kho || 0);
+  const sl = V.slips || []; const neg = con !== null && con !== undefined && Number(con) < 0;
   if (!neg && !sl.length) return '';
   return html`<div class="dsm-gb ${neg ? 'chua' : 'xong'}" id="dsm-vq">
-    ${neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))} — tiền đã chuyển khỏi tài khoản quán?</div>
+    ${neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${kho > 0 ? ` · đã có Nợ Kho tổng ${money(kho)} trong ca · còn −${money(-Number(con))} chưa có phiếu` : ''} — tiền đã chuyển khỏi tài khoản quán?</div>
       <div class="dsm-sub">Tiền chuyển về quỹ (về Chủ): làm phiếu "Chuyển tiền về quỹ", chọn tiền của tháng nào — web trừ luôn tồn quỹ tài khoản của tháng đó.${V.need ? ' Chưa có phiếu thì chưa Hoàn thành được.' : ''} Nếu là khoản chi thì ghi bằng Phiếu chi chuyển khoản.</div>`
       : html`<div class="dsm-gs">✓ Đã có phiếu chuyển tiền về quỹ — ngân hàng ca này nhận ${money(V.received)}</div>`}
     ${sl.map((x) => html`<div class="dsm-row dsm-vqs" data-vq="${x.out_id}"><span>Chuyển về quỹ · tiền tháng ${mmyy(x.month)}${x.account ? ' · ' + x.account : ''} · ${x.status === 'da_nhan' ? 'Chủ đã nhận' : 'chờ Chủ nhận'}</span>
@@ -491,14 +493,14 @@ export async function render({ params }) {
           catch (e) { sb.disabled = false; const x = d.querySelector('.dsm-err2'); if (x) x.textContent = e.message || String(e); }
         });
       };
-      // ---- tệp 271: phiếu Chuyển tiền về quỹ ----
+      // ---- tệp 272: phiếu Chuyển tiền về quỹ ----
       const vqAdd = () => {
         const V = S.vq; if (!V) return; const ms = (V.months || []).filter((m) => m.ok);
         const acs = (V.accounts || []).filter((k) => k.received !== null && k.received !== undefined);
         const low = acs.slice().sort((x, y) => Number(x.received) - Number(y.received))[0];
         const d = dialog(str(html`<form class="stack" style="gap:10px;max-width:460px"><h2 style="margin:0">Chuyển tiền về quỹ</h2>
           <div class="dsm-sub">Ngân hàng ca này nhận về −${money(-Number(V.received))}. Phiếu này trừ tồn quỹ tài khoản của tháng được chọn và đưa số nhận của ca về bình thường. Chủ bấm Đã nhận tiền ở Chốt tháng.</div>
-          <label class="field"><span>Số tiền chuyển về</span><input class="input money" name="amt" inputmode="numeric" value="${fmt(-Number(V.received))}" autocomplete="off"></label>
+          <label class="field"><span>Số tiền chuyển về</span><input class="input money" name="amt" inputmode="numeric" value="${fmt(-Number(V.con !== undefined ? V.con : V.received))}" autocomplete="off"></label>
           <fieldset class="field" style="border:0;padding:0;margin:0"><legend>Tiền của tháng nào</legend><div class="dsm-hoa">${ms.map((m) => html`<label class="radio-pill"><input type="radio" name="month" value="${m.month}" ${m.closed ? raw('disabled') : ''}> Tháng ${mmyy(m.month)}${m.closed ? ' (đã chốt)' : ''}</label>`)}</div></fieldset>
           ${acs.length > 1 ? html`<label class="field"><span>Tài khoản</span><select class="input" name="acc">${acs.map((k) => html`<option value="${k.id}" ${low && k.id === low.id ? raw('selected') : ''}>${k.bank || ''} ${k.account_no || ''} · nhận ${k.received < 0 ? '−' : ''}${money(Math.abs(k.received))}</option>`)}</select></label>` : ''}
           <label class="field"><span>Ghi chú (không bắt buộc)</span><input class="input" name="note" autocomplete="off" placeholder="vd: chuyển về Chủ"></label><div class="dsm-err2"></div>
