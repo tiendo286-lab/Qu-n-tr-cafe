@@ -183,7 +183,7 @@ $nap1$;
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md (Đợt 2 + phần "lệch quỹ cuối tháng" của Đợt 1b). VÙNG KHOÁ 1 (tiền đối soát).
 -- PHẢI chạy SAU tệp 271.
 --  1. Bảng fin_money_closes (một dòng = quán + tháng đã Chốt tiền; giữ tổng sổ quỹ tiền mặt / tài khoản của tháng lúc chốt) + nhật ký fin_money_close_log.
---  2. Điều kiện Chốt tiền (app__tien_dk): mọi ca của tháng đã gửi phiếu và Hoàn thành đối soát (không còn ca thiếu phiếu chưa ghi lý do);
+--  2. Điều kiện Chốt tiền (app__tien_dk) là DANH SÁCH VIỆC cùng dạng (app__tien_viec), Chốt tiền kiểm bằng chính danh sách đó: mọi ca của tháng đã gửi phiếu và Hoàn thành đối soát (đếm theo stc_ca_done);
 --     không còn khoản chưa xếp hạng mục; không còn chênh lệch ca đang chờ xử lý; tháng đã hết. Lúc bấm quản lý xác nhận đã rút hết tiền mặt và tài khoản.
 --     app_fin_tien_xem (đọc), app_fin_tien_chot (chốt — kiểm lại trong cùng giao dịch), app_fin_tien_mo (mở lại, lý do bắt buộc, trước khi Chủ chốt tháng).
 --  3. Khoá: tháng đã Chốt tiền thì quản lý / Quản lý tổng / kế toán không sửa được tiền của tháng đó (app__stc_ds_need + trigger z_tien_khoa):
@@ -336,37 +336,45 @@ begin
 end $$;
 
 -- ===== 2. Điều kiện Chốt tiền =====
+-- Điều kiện Chốt tiền = DANH SÁCH VIỆC, mỗi việc một mục cùng dạng:
+--   { k: khoá, ten: tên việc, ok, n: số còn lại, text: câu hiện cho quản lý, list: [từng ca / khoản còn lại] }
+-- app_fin_tien_xem trả nguyên danh sách; app_fin_tien_chot kiểm bằng CHÍNH danh sách này (ok = mọi mục n = 0).
+-- Thêm việc sau này: thêm một khối "it := it || public.app__tien_viec(...)" bên dưới, không phải sửa chỗ khác.
+create or replace function public.app__tien_viec(p_k text, p_ten text, p_n int, p_ok_text text, p_todo_text text, p_list jsonb default '[]')
+ returns jsonb language sql immutable set search_path to 'public' as $$
+  select jsonb_build_array(jsonb_build_object('k', p_k, 'ten', p_ten, 'ok', coalesce(p_n, 0) = 0, 'n', coalesce(p_n, 0),
+    'text', case when coalesce(p_n, 0) = 0 then p_ok_text else p_todo_text end, 'list', coalesce(p_list, '[]')));
+$$;
+
 create or replace function public.app__tien_dk(p_branch bigint, p_month text) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
-declare d0 text := p_month || '-01'; d1 text := public.app__thang_cuoi(p_month); kk jsonb; ca jsonb; tp jsonb; n_mv int; n_cat int; n_fe int; n_gap int; n_du int; het boolean; it jsonb;
+declare d0 text := p_month || '-01'; d1 text := public.app__thang_cuoi(p_month); kk jsonb; ca jsonb; xl jsonb; n_mv int; n_cat int; n_fe int; n_gap int; n_du int; n int; it jsonb := '[]';
 begin
   kk := public.app__fin_chan(p_branch, p_month);
+  -- 1. Đối soát ca: ca của tháng chưa gửi phiếu, hoặc đã gửi mà chưa có dấu Hoàn thành đối soát (stc_ca_done — không theo recon_status)
   select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'date', r.work_date, 'shift', r.shift,
            'state', case when r.status <> 'hoan_thanh' then 'chua_gui' else 'chua_xong' end) order by r.work_date, array_position(public.app__shifts(), r.shift)), '[]')
     into ca from public.shift_reports r
    where r.branch_id = p_branch and r.work_date between d0 and d1
      and (r.status <> 'hoan_thanh' or not exists (select 1 from public.stc_ca_done x where x.report_id = r.id));
-  tp := coalesce(kk -> 'thieu_phieu', '[]');
+  it := it || public.app__tien_viec('ca', 'Đối soát ca', jsonb_array_length(ca), 'Mọi ca của tháng đã gửi phiếu và Hoàn thành đối soát',
+          jsonb_array_length(ca) || ' ca chưa gửi phiếu / chưa Hoàn thành đối soát', ca);
+  -- 2. Xếp hạng mục: luân chuyển của ca chưa xếp + khoản trong ca chưa nhóm + khoản ngoài ca chưa nhóm
   select count(*) into n_mv from public.app__tc_moves_x(p_branch, d0, d1) m
     left join public.fin_move_cats fc on fc.report_id = m.report_id and fc.mkey = m.mkey
    where coalesce(fc.checked, 0) = 0 and coalesce(m.auto, '') <> 'muon';
   select count(*) into n_fe from public.fin_entries e where e.branch_id = p_branch and e.entry_date between d0 and d1 and e.category_id is null;
+  select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'date', e.entry_date, 'amount', e.amount, 'note', e.note) order by e.entry_date, e.id), '[]')   -- khoản ngoài ca chưa nhóm (tối đa 200)
+    into xl from (select * from public.fin_entries e where e.branch_id = p_branch and e.entry_date between d0 and d1 and e.category_id is null order by e.entry_date, e.id limit 200) e;
   n_cat := coalesce((public.app__fin_full(p_branch, p_month) -> 'totals' ->> 'uncat')::int, 0);
+  n := n_mv + n_cat + n_fe;
+  it := it || public.app__tien_viec('xep', 'Xếp hạng mục', n, 'Mọi khoản thu chi đã xếp hạng mục', n || ' khoản thu chi chưa xếp hạng mục', xl);
+  -- 3. Chênh lệch ca chờ xử lý (chờ tiền về / chờ gán / ghép chờ duyệt / dư để sau)
   n_gap := public.app__gap_pending(p_branch, d0, d1);
   n_du := jsonb_array_length(coalesce(kk -> 'ca_du', '[]'));
-  het := p_month < to_char(public.vn_now(), 'YYYY-MM');
-  it := jsonb_build_array(
-    jsonb_build_object('k', 'ca', 'ok', jsonb_array_length(ca) = 0 and jsonb_array_length(tp) = 0, 'n', jsonb_array_length(ca) + jsonb_array_length(tp),
-      'text', case when jsonb_array_length(ca) = 0 and jsonb_array_length(tp) = 0 then 'Mọi ca của tháng đã gửi phiếu và Hoàn thành đối soát'
-                   else concat_ws(' · ', case when jsonb_array_length(ca) > 0 then jsonb_array_length(ca) || ' ca chưa Hoàn thành đối soát' end,
-                                         case when jsonb_array_length(tp) > 0 then jsonb_array_length(tp) || ' ca chưa có phiếu (ghi Quán nghỉ / lý do)' end) end,
-      'list', ca, 'thieu_phieu', tp),
-    jsonb_build_object('k', 'xep', 'ok', n_mv + n_cat + n_fe = 0, 'n', n_mv + n_cat + n_fe,
-      'text', case when n_mv + n_cat + n_fe = 0 then 'Mọi khoản thu chi đã xếp hạng mục' else (n_mv + n_cat + n_fe) || ' khoản thu chi chưa xếp hạng mục' end),
-    jsonb_build_object('k', 'lech', 'ok', n_gap + n_du = 0, 'n', n_gap + n_du,
-      'text', case when n_gap + n_du = 0 then 'Không còn chênh lệch ca chờ xử lý' else (n_gap + n_du) || ' ca còn chênh lệch chờ xử lý (chờ tiền về / chờ gán / ghép chờ duyệt / dư để sau)' end,
-      'ca_du', coalesce(kk -> 'ca_du', '[]')),
-    jsonb_build_object('k', 'het', 'ok', het, 'n', case when het then 0 else 1 end,
-      'text', case when het then 'Tháng đã kết thúc' else 'Hết tháng mới Chốt tiền được' end));
+  it := it || public.app__tien_viec('lech', 'Chênh lệch ca', n_gap + n_du, 'Không còn chênh lệch ca chờ xử lý',
+          (n_gap + n_du) || ' ca còn chênh lệch chờ xử lý (chờ tiền về / chờ gán / ghép chờ duyệt / dư để sau)', coalesce(kk -> 'ca_du', '[]'));
+  -- 4. Tháng đã hết
+  it := it || public.app__tien_viec('het', 'Hết tháng', case when p_month < to_char(public.vn_now(), 'YYYY-MM') then 0 else 1 end, 'Tháng đã kết thúc', 'Hết tháng mới Chốt tiền được');
   return jsonb_build_object('ok', not exists (select 1 from jsonb_array_elements(it) v where not (v ->> 'ok')::boolean), 'items', it);
 end $$;
 
@@ -512,7 +520,7 @@ $v$ || a || $v$
 end $$;
 
 revoke all on function public.app__tien_he_thong(), public.app__tien_locked(bigint, text), public.app__tien_tong(bigint, text), public.app__tien_kiem(bigint, text, boolean, text, jsonb, jsonb),
-  public.app__tien_trg(), public.app__fund_lech_thang(bigint), public.app__fund_lech(bigint), public.app__tien_dk(bigint, text), public.app__fin_rut(bigint, text, jsonb) from public, anon, authenticated;
+  public.app__tien_trg(), public.app__fund_lech_thang(bigint), public.app__fund_lech(bigint), public.app__tien_dk(bigint, text), public.app__tien_viec(text, text, int, text, text, jsonb), public.app__fin_rut(bigint, text, jsonb) from public, anon, authenticated;
 revoke all on function public.app_fin_tien_xem(bigint, text), public.app_fin_tien_chot(bigint, text, text, jsonb), public.app_fin_tien_mo(bigint, text, text) from public, anon;
 grant execute on function public.app_fin_tien_xem(bigint, text), public.app_fin_tien_chot(bigint, text, text, jsonb), public.app_fin_tien_mo(bigint, text, text) to authenticated;
 

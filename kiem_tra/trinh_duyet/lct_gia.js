@@ -42,6 +42,8 @@ export function makeLct(T, me, CA) {
     const cu = CA[n]; if (!cu) continue;
     O[n] = function (a) { chan(a.p_report); const r = cu.call(this, a); const x = get(a.p_report); if (x) x.done = true; return r; };
   }
+  // ngân hàng nhận của ca trong sổ tháng (bank_ck) = số received của __VQ (máy chủ dùng chung app__kt_bank_sum)
+  if (CA.app_stc_month) { const cu = CA.app_stc_month; O.app_stc_month = function (a) { const r = cu.call(this, a); for (const c of (r && r.cas) || []) { const x = get(c.id); if (x && x.received != null) c.bank_ck = x.received; } return r; }; }
   if (CA.app_ds2_reopen) { const cu = CA.app_ds2_reopen; O.app_ds2_reopen = function (a) { const r = cu.call(this, a); const x = get(a.p_report); if (x) x.done = false; return r; }; }
   return O;
 }

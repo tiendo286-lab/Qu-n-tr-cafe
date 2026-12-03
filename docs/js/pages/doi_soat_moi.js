@@ -107,13 +107,14 @@ const tick = (on, text, k = null, ro = false) => (k ? html`<button type="button"
   : html`<div class="dsm-tick"><i>${on ? '✓' : '☐'}</i><span>${text}</span></div>`);
 
 // ---------------- nạp dữ liệu ----------------
+const VQ_SEEN = new Set();   // ca đã thấy có phiếu Chuyển tiền về quỹ trong phiên (sau khi lưu thì ca hết âm, vẫn phải hiện phiếu để xoá được)
 let REFRESH = null;   // móc Sổ thu chi gọi sau mỗi lần lưu (đặt khi mount)
 async function loadShift(id) {
   const R0 = await rpc('app_ca_get', { p_id: id });
   // VÙNG KHOÁ (anh Tiến chốt 28/11, như trang cũ): không có quyền đối soát ca này (can_recon / recon_note) hoặc nhân viên chưa hoàn thành phiếu → chặn cả trang, không tải số tiền
   if (!(R0.can_recon && R0.status === 'hoan_thanh')) return { gate: R0 };
   const R = R0;
-  const [M, ds, con, RC, VQ] = await Promise.all([
+  const [M, ds, con, RC] = await Promise.all([
     stcMoi({ cn: R.branch_id, thang: String(R.work_date).slice(0, 7), ds: id, hook: (msg, info) => (REFRESH ? REFRESH(msg, info) : null) })
       .then((x) => x, (e) => ({ err: e.message || String(e) })),
     rpc('app_ca_ds_tuan', { p_branch: R.branch_id, p_from: R.work_date, p_to: R.work_date }).catch(() => []),
@@ -121,10 +122,13 @@ async function loadShift(id) {
     rpc('app_ca_recon', { p_id: id })   // đợt 4: phần việc theo bản đối soát (quản lý đã sửa), như trang cũ
       // tệp 206: không đọc được (ca đang chờ kế toán) → vẫn lấy danh sách NGƯỜI LÀM quản lý đã sửa, để lần sửa sau không đè lần trước
       .catch(() => rpc('app_ca_recon_work', { p_id: id }).then((w) => (w ? { work: w } : null), () => null)),
-    rpc('app_ca_ve_quy', { p_report: id }).catch(() => null),   // tệp 271: ngân hàng ca nhận âm → phiếu Chuyển tiền về quỹ
   ]);
   const D = M.D || null; const a = M.a || null;
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
+  // tệp 271: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
+  // (chỉ hỏi khi cần, để mỗi lần Tính lại không thêm một lượt hỏi máy chủ)
+  const VQ = ca && ((ca.bank_ck != null && Number(ca.bank_ck) < 0) || VQ_SEEN.has(Number(id))) ? await rpc('app_ca_ve_quy', { p_report: id }).catch(() => null) : null;
+  if (VQ) VQ_SEEN.add(Number(id));
   const dsRow = (ds || []).find((x) => Number(x.id) === Number(id)) || null;
   const err = M.err || (D && !ca ? 'Chưa có số liệu phần tiền của ca này (ca chưa có trong sổ tháng của cơ sở).' : null);
   const RR = mergeRecon(R0, RC);
