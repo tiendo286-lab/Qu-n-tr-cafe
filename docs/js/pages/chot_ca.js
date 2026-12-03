@@ -121,12 +121,15 @@ export async function render({ params }) {
   const QUAN = quanOf(rows), cn = chon(QUAN), tat = cn === 'tat', mgr = nhieu(QUAN);
   if (tat) allSet(true); else if (cn) { lsSet(cn); if (params.cn != null && params.cn !== 'tat') allSet(false); }
   const BR = QUAN.find((b) => b.id === cn) || { id: cn, code: '', name: '', ca: [] };
-  const [S2, DW, DSL, CON] = await Promise.all([dem ? S : gop(khoang(day, today), tat ? null : cn || null),
+  const [S2, DSO, DW, DSL, CON] = await Promise.all([dem ? S : gop(khoang(day, today), tat ? null : cn || null),
+    isManager() ? rpc('app_ca_doi_so_ngay', { p_date: day }).catch(() => []) : [],   // tệp 280: ca có "Kế toán đổi số" chưa Hoàn thành lại
     ...(cn && !tat ? [rpc('app_ca_debt_week', { p_branch: cn, p_from: day, p_to: day }).catch(() => []),
       rpc('app_ca_ds_tuan', { p_branch: cn, p_from: day, p_to: day }).catch(() => []), rpc('app_ca_ds_con', { p_branch: cn }).catch(() => [])] : [[], [], []])]);
   S = S2;
   const DEBT = new Map((DW || []).map((x) => [x.report_id, x]));   // bước 79
   const DSW = new Map((DSL || []).map((x) => [Number(x.id), x]));   // người đối soát: Việc · Tiền của từng ca (tệp 164)
+  const KTD = new Set((Array.isArray(DSO) ? DSO : []).map(Number));
+  const ktTag = (s) => (s.report_id && KTD.has(Number(s.report_id)) ? html`<span class="cw-kt">⚠ Kế toán đổi số</span>` : '');
   const conOk = (CON || []).filter((x) => x.st !== 'kt'), nKt = (CON || []).length - conOk.length;
   const q = (o) => '#/ca?' + Object.entries({ ngay: day, cn, ...o }).map(([k, v]) => `${k}=${v}`).join('&');
   const chua = (b, d) => (S ? chuaDung(S.coNgay.get(b), d, today) : false);
@@ -149,12 +152,12 @@ export async function render({ params }) {
       : html`<span class="cw-st">${{ ok: 'Xong', warn: 'Đang chốt', miss: 'Thiếu phiếu', none: 'Chưa mở' }[loai(s)]}</span>`;
     const tip = x && x.recon !== 'hoan_thanh' ? ` · Việc: ${x.viec?.xong ? 'xong' : 'còn ' + (x.viec?.thieu || []).join(', ')} · Tiền: ${TTXT[x.tien?.st] || ''}${(x.tien?.thieu || []).length ? ' (thiếu ' + x.tien.thieu.join(', ') + ')' : ''}` : '';
     return html`<button type="button" class="ca-shift cw-c ccn-the ${loai(s)} ${k ? 'ds-' + k.k : ''} ${x && x.recon === 'hoan_thanh' ? 'dsok' : ''}" ${k ? html`data-dsk="${k.k}"` : ''} data-b="${s.branch_id}" data-s="${s.shift}" data-d="${day}" data-id="${s.report_id || ''}" ${x ? html`data-ds="1" data-tab="${x.tab || 'viec'}"` : ''} title="Ca ${s.shift} ${dmy(day)}${s.completed_by ? ' · chốt: ' + s.completed_by : ''}${tip}">
-      <span class="ccn-t"><b>${s.shift}</b>${s.start_time ? html`<small>${s.start_time}–${s.end_time || ''}</small>` : ''}</span>${st}${tien(s)}${s.report_id ? debtLines(DEBT.get(s.report_id)) : ''}<span class="ccn-nut">${nut(s, x, k)}</span></button>`; };
+      <span class="ccn-t"><b>${s.shift}</b>${s.start_time ? html`<small>${s.start_time}–${s.end_time || ''}</small>` : ''}</span>${st}${ktTag(s)}${tien(s)}${s.report_id ? debtLines(DEBT.get(s.report_id)) : ''}<span class="ccn-nut">${nut(s, x, k)}</span></button>`; };
   // ---- ô của một ca (xem tất cả quán): trạng thái nhẹ từ app_ca_lich
   const oTat = (s) => { if (!s) return html`<td class="cw-na">—</td>`;
     const r = s.report_id && S ? S.o.get(`${s.branch_id}|${day}|${s.shift}`) : null, z = r ? loaiO(r, { d: day, today, chua: false }) : { ok: 'ok', warn: 'dang', miss: 'miss', none: 'none' }[loai(s)], ds = r && r.q && r.st === 'hoan_thanh', k = ds && r.ds ? dsKind(r.ds) : null;
     return html`<td><button type="button" class="ca-shift cw-c ${loai(s)} ${ds ? 'ds-' + z : ''}" data-z="${z}" data-b="${s.branch_id}" data-s="${s.shift}" data-d="${day}" data-id="${s.report_id || ''}" ${ds ? html`data-ds="1" data-tab="${r.ds?.tab || 'xong'}"` : ''} title="${s.branch_code} · Ca ${s.shift} ${dmy(day)}${s.completed_by ? ' · chốt: ' + s.completed_by : ''}">
-      <span class="cw-st">${z === 'done' ? '✓ Xong' : CHU[z]}</span>${(k?.why || []).map((w) => html`<span class="cw-why">${w}</span>`)}${tien(s)}</button></td>`; };
+      <span class="cw-st">${z === 'done' ? '✓ Xong' : CHU[z]}</span>${(k?.why || []).map((w) => html`<span class="cw-why">${w}</span>`)}${ktTag(s)}${tien(s)}</button></td>`; };
   const ca = []; rows.forEach((r) => { if (!ca.includes(r.shift)) ca.push(r.shift); });
   const mine = rows.filter((r) => r.branch_id === cn), nXong = mine.filter((s) => s.status === 'hoan_thanh').length, nDs = mine.filter((s) => DSW.get(Number(s.report_id))?.recon === 'hoan_thanh').length;
   const DO = S ? phieuDo({ quan: tat ? QUAN : QUAN.filter((b) => b.id === cn), S, today, boNgay: day }) : [];
@@ -282,7 +285,8 @@ const WSTYLE = html`<style>
   .cw-c.cw-c.ds-hold { background: #dbe9fb; border-color: #7fa9e3; color: #123f7a; }
   .cw-c.cw-c.ds-wait { background: #fff1c7; border-color: #e6bd4a; color: #6b4a00; }
   .cw-c.cw-c.ds-kt { background: #ece4f7; border-color: #b79ee0; color: #47307a; }
-  .cw-why { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; } .cw-vt { display: flex; flex-wrap: wrap; gap: 0 8px; opacity: .85; }
+  .cw-why { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .cw-kt { display: inline-block; align-self: flex-start; font-size: 11.5px; font-weight: 800; line-height: 1.4; border-radius: 6px; padding: 1px 6px; margin: 2px 0; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); white-space: normal; overflow-wrap: anywhere; } .cw-vt { display: flex; flex-wrap: wrap; gap: 0 8px; opacity: .85; }
   .cw-dv, .cw-dt { font-size: 12px; font-weight: 600; line-height: 1.35; }
   .cw-con { font-size: 14px; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg, #fff7e6); border: 1px solid var(--warn-line, #f3d19c); overflow-wrap: anywhere; }
   .cw-lgds { font-size: 12px; }

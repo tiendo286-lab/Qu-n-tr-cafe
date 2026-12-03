@@ -14,6 +14,7 @@ import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.03.11';
 import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.03.11';
 import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.03.11';
 import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.03.11';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { DOI_SO_NGUON, doiSoChia, doiSoDong, doiSoViec, thangVn } from '../doi_so_tinh.js?v=2026.12.03.11';
 import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.03.11';
 
 export const perm = 'doi_soat';
@@ -107,6 +108,11 @@ const CSS = `<style>
 .dsm-ckr>span:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.dsm-ckr .dsm-hoa{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .dsm-ckopt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.dsm-ckopt>span{display:grid;gap:2px;min-width:0}
 .dsm-ckopt:has(input:checked){border-color:var(--accent,var(--line-strong));background:var(--ok-bg)}
+/* tệp 280: kế toán đổi số */
+.dsm-dso{display:grid;gap:8px}.dsm-dso-1{background:var(--warn-bg);border:1.5px solid var(--warn-line);color:var(--warn-ink);border-radius:12px;padding:10px 12px;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.dsm-dso-l{margin:2px 0;padding-left:18px;font-size:14px}.dsm-dso-l li.tien{font-weight:700}.dsm-dso-l s{opacity:.7}
+.dsm-dso-mo{font-weight:700}.dsm-dso-v ol{margin:2px 0 0;padding-left:20px;font-size:14px}
+.dsm-dsols summary{cursor:pointer;font-weight:700}.dsm-dso-h{border-top:1px dashed var(--line);padding:6px 0;font-size:14px;overflow-wrap:anywhere}
 </style>`;
 
 // ô tích: k = mã mục quản lý tự tích → nút bấm được (bộ bắt sự kiện của Sổ thu chi gọi app_stc_tick); không k → chỉ hiện trạng thái
@@ -121,7 +127,7 @@ async function loadShift(id) {
   // VÙNG KHOÁ (anh Tiến chốt 28/11, như trang cũ): không có quyền đối soát ca này (can_recon / recon_note) hoặc nhân viên chưa hoàn thành phiếu → chặn cả trang, không tải số tiền
   if (!(R0.can_recon && R0.status === 'hoan_thanh')) return { gate: R0 };
   const R = R0;
-  const [M, ds, con, RC] = await Promise.all([
+  const [M, ds, con, RC, DSO] = await Promise.all([
     stcMoi({ cn: R.branch_id, thang: String(R.work_date).slice(0, 7), ds: id, hook: (msg, info) => (REFRESH ? REFRESH(msg, info) : null) })
       .then((x) => x, (e) => ({ err: e.message || String(e) })),
     rpc('app_ca_ds_tuan', { p_branch: R.branch_id, p_from: R.work_date, p_to: R.work_date }).catch(() => []),
@@ -129,6 +135,7 @@ async function loadShift(id) {
     rpc('app_ca_recon', { p_id: id })   // đợt 4: phần việc theo bản đối soát (quản lý đã sửa), như trang cũ
       // tệp 206: không đọc được (ca đang chờ kế toán) → vẫn lấy danh sách NGƯỜI LÀM quản lý đã sửa, để lần sửa sau không đè lần trước
       .catch(() => rpc('app_ca_recon_work', { p_id: id }).then((w) => (w ? { work: w } : null), () => null)),
+    rpc('app_ca_doi_so', { p_report: id }).catch(() => []),   // tệp 280: kế toán đổi số của ca (khung vàng + lịch sử)
   ]);
   const D = M.D || null; const a = M.a || null;
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
@@ -142,7 +149,7 @@ async function loadShift(id) {
   const dsRow = (ds || []).find((x) => Number(x.id) === Number(id)) || null;
   const err = M.err || (D && !ca ? 'Chưa có số liệu phần tiền của ca này (ca chưa có trong sổ tháng của cơ sở).' : null);
   const RR = mergeRecon(R0, RC);
-  return { R: RR, D, a, ca, dsRow, con: con || [], err, st: ca ? pageState(D, ca, RR, dsRow) : null, vq: VQ || null };
+  return { R: RR, D, a, ca, dsRow, con: con || [], err, st: ca ? pageState(D, ca, RR, dsRow) : null, vq: VQ || null, dso: Array.isArray(DSO) ? DSO : [] };
 }
 
 function nextUnfinished(con, R) {   // như trang cũ (phieu_ca.js)
@@ -398,15 +405,41 @@ function xongPane(S) {
     <div class="dsm-step"><button type="button" class="btn secondary" id="dsm-back2">‹ Bước 2</button></div>`;
 }
 
+// ---------------- kế toán đổi số (tệp 280, luật chốt tiền đợt 4 — anh Tiến 03/12) ----------------
+// khung vàng đầu trang khi còn lần đổi chưa xong (ca chưa Hoàn thành lại): ai, lúc nào, số cũ → mới, ca tự mở lại, dấu Chốt tiền bỏ, việc cần làm;
+// Hoàn thành lại thì chuyển xuống "Lịch sử kế toán đổi số" cuối trang.
+const lucVn = (t) => { const s = String(t || ''); return s ? `${s.slice(11, 16)} ${s.slice(8, 10)}/${s.slice(5, 7)}` : ''; };
+const soVn = (n) => (n == null ? 'trống' : signedM(n).replace(/^\+/, ''));
+const doiSoLines = (x) => { const L = doiSoDong(x.cu, x.moi);
+  return L.length ? html`<ul class="dsm-dso-l">${L.map((d) => html`<li class="${d.tien ? 'tien' : ''}">${d.t}: <s>${soVn(d.cu)}</s> → <b>${soVn(d.moi)}</b></li>`)}</ul>` : ''; };
+function doiSoBox(S) {
+  const { cho } = doiSoChia(S.dso); if (!cho.length) return '';
+  return html`<section class="dsm-dso" id="dsm-dso" role="status">${cho.map((x) => html`<div class="dsm-dso-1">
+      <b>⚠ Kế toán đổi ${DOI_SO_NGUON[x.nguon] || 'số'} của ca này</b>
+      <div class="dsm-sub">${x.by || 'Kế toán'} · lúc ${lucVn(x.at)}</div>
+      ${doiSoLines(x)}
+      ${x.ghi_chu ? html`<div class="dsm-sub">${x.ghi_chu}</div>` : ''}
+      ${x.da_mo_lai ? html`<div class="dsm-dso-mo">Ca đã tự mở lại — tiền của ca chưa tính vào sổ tới khi Hoàn thành lại.</div>` : ''}
+      ${x.bo_chot_tien ? html`<div class="dsm-dso-mo">Dấu Chốt tiền tháng ${thangVn(x.thang_bo)} đã bỏ — Chủ chưa chốt tháng được tới khi quản lý Chốt tiền lại.</div>` : ''}
+      <div class="dsm-dso-v"><b>Việc cần làm:</b><ol>${doiSoViec(x).map((t) => html`<li>${t}</li>`)}</ol></div></div>`)}</section>`;
+}
+function doiSoLichSu(S) {
+  const { xong } = doiSoChia(S.dso); if (!xong.length) return '';
+  return html`<details class="dsm-card dsm-dsols" id="dsm-dsols"><summary>Lịch sử kế toán đổi số (${xong.length})</summary>${xong.map((x) => html`<div class="dsm-dso-h">
+      <div><b>${DOI_SO_NGUON[x.nguon] || 'Số'}</b> · ${x.by || 'Kế toán'} · ${lucVn(x.at)}${x.da_mo_lai ? ' · ca tự mở lại' : ''}${x.bo_chot_tien ? ` · bỏ dấu Chốt tiền ${thangVn(x.thang_bo)}` : ''} · Hoàn thành lại ${lucVn(x.xong_at)}</div>
+      ${doiSoLines(x)}</div>`)}</details>`;
+}
+
 // ---------------- khung trang ----------------
 function body(S, active) {
   const R = S.R; const cas = S.D ? (S.D.cas || []).slice().sort((a, b) => (a.date === b.date ? rank(a.shift) - rank(b.shift) : a.date < b.date ? -1 : 1)) : [];
   const i = cas.findIndex((c) => Number(c.id) === Number(R.id)); const prev = i > 0 ? cas[i - 1] : null; const next = i >= 0 && i < cas.length - 1 ? cas[i + 1] : null;
   const nx = nextUnfinished(S.con, R);
-  return html`<nav class="dsm-tabs" aria-label="Các trang đối soát">${TABS.map(([k, t]) => html`<button type="button" data-dsm-tab="${k}" aria-selected="${k === active ? 'true' : 'false'}" ${canStep(stepOf(S), k) ? '' : raw('data-lock="1"')}>${t}<span class="mk">${tabMark(S, k)}</span></button>`)}</nav>
+  return html`${doiSoBox(S)}<nav class="dsm-tabs" aria-label="Các trang đối soát">${TABS.map(([k, t]) => html`<button type="button" data-dsm-tab="${k}" aria-selected="${k === active ? 'true' : 'false'}" ${canStep(stepOf(S), k) ? '' : raw('data-lock="1"')}>${t}<span class="mk">${tabMark(S, k)}</span></button>`)}</nav>
     <div data-dsm-pane="viec" class="dsm" ${active === 'viec' ? '' : raw('hidden')}>${viecPane(S)}</div>
     <div data-dsm-pane="tien" class="dsm" ${active === 'tien' ? '' : raw('hidden')}>${tienPane(S)}</div>
     <div data-dsm-pane="xong" class="dsm" ${active === 'xong' ? '' : raw('hidden')}>${xongPane(S)}</div>
+    ${doiSoLichSu(S)}
     <div class="dsm-nav">${prev ? html`<a class="btn sm secondary" href="#/ca/doi-soat?id=${prev.id}">‹ Ca trước</a>` : html`<span></span>`}
       ${nx ? html`<a class="btn sm" href="#/ca/doi-soat?id=${nx.id}">Ca tiếp theo chưa xong ›</a>` : ''}
       ${next ? html`<a class="btn sm secondary" href="#/ca/doi-soat?id=${next.id}">Ca sau ›</a>` : html`<span></span>`}</div>`;

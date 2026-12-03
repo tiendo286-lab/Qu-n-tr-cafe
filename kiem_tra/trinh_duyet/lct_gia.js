@@ -8,7 +8,14 @@ export function makeLct(T, me, CA) {
   const ten = () => `${me.code} – ${me.name}`;
   const get = (id) => V[id] || null;
   const outsOf = (x) => [...(x.oldOuts || []), ...(x.slips || []).map((s) => ({ id: s.out_id, kind: 'rut_quy', amount: s.amount, note: s.note, account: s.account, ve_quy: true, month: s.month, status: s.status, loan: false }))];
+  const DSO_OK = () => ['chu', 'ql_tong', 'ql'].includes(me.role);   // như app__ca_auto_ok: chỉ người đối soát được đọc
   const O = {
+    // tệp 280 (luật chốt tiền đợt 4): kế toán đổi số — window.__DSO = { [mã ca]: [{ nguon, by, at, cu, moi, da_mo_lai, bo_chot_tien, thang_bo, ghi_chu, xong_at }] }
+    app_ca_doi_so({ p_report }) { log.push(['doi_so', p_report]); return DSO_OK() ? ((window.__DSO || {})[p_report] || []) : []; },
+    app_ca_doi_so_ngay({ p_date }) {
+      if (!DSO_OK()) return []; const D = window.__DSO || {};
+      return Object.keys(D).filter((id) => (D[id] || []).some((x) => !x.xong_at) && ((T.shift_reports || []).find((r) => String(r.id) === id) || {}).work_date === p_date).map(Number);
+    },
     app_ca_ve_quy({ p_report }) {
       const x = get(p_report);
       if (!x) return { report_id: p_report, received: null, need: false, can: false, accounts: [], slips: [], months: [], thieu: 0, outs: [] };
