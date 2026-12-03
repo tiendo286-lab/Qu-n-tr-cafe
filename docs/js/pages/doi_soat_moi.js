@@ -99,7 +99,7 @@ const CSS = `<style>
 .dsm-gb{border:1.5px solid var(--warn-line,var(--line-strong));border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:var(--warn-bg)}
 .dsm-gb.xong,.dsm-gb.nho{border-color:var(--ok-line,var(--line));background:var(--ok-bg)}.dsm-gb.chua{border-color:var(--off-line,var(--line-strong));background:var(--off-bg)}
 .dsm-gs{font-weight:700}.dsm-gb.chua .dsm-gs{color:var(--off-ink)}.dsm-gb.xong .dsm-gs,.dsm-gb.nho .dsm-gs{color:var(--ok-ink)}.dsm-gb .dsm-row>span{flex:1 1 160px}
-/* tệp 275: khung Tiền chuyển khoản đi ra (kiểu riêng, không phải khối chênh lệch .dsm-gb) */
+/* tệp 276: khung Tiền chuyển khoản đi ra (kiểu riêng, không phải khối chênh lệch .dsm-gb) */
 .dsm-ck{border:1.5px solid var(--ok-line,var(--line));border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:var(--ok-bg)}.dsm-ck.chua{border-color:var(--off-line,var(--line-strong));background:var(--off-bg)}
 .dsm-ck.chua .dsm-gs{color:var(--off-ink)}.dsm-ck .dsm-row>span{flex:1 1 160px}
 #dsm-sum .dsm-row>b{white-space:normal;text-align:right;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}#dsm-sum .dsm-row>span{flex:1 1 140px}
@@ -134,7 +134,7 @@ async function loadShift(id) {
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
   // tệp 273: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
   // (chỉ hỏi khi cần, để mỗi lần Tính lại không thêm một lượt hỏi máy chủ)
-  // tệp 275: hỏi thêm khi chuyển khoản của ca thiếu (> 5.000) hoặc ca có phiếu chi chuyển khoản / phiếu về quỹ (sổ tháng có bank_ca trỏ về ca) — để khung "Tiền chuyển khoản đi ra" hiện đủ
+  // tệp 276: hỏi thêm khi chuyển khoản của ca thiếu (> 5.000) hoặc ca có phiếu chi chuyển khoản / phiếu về quỹ (sổ tháng có bank_ca trỏ về ca) — để khung "Tiền chuyển khoản đi ra" hiện đủ
   const ckGap = ca && D ? caBook(D, ca).ck.gap : null;
   const hasOut = !!ca && Object.values((D && D.bank_ca) || {}).some((v) => Number(v && v.id) === Number(id));
   const VQ = ca && ((ca.bank_ck != null && Number(ca.bank_ck) < 0) || (ckGap != null && ckGap < -5000) || hasOut || VQ_SEEN.has(Number(id))) ? await rpc('app_ca_ve_quy', { p_report: id }).catch(() => null) : null;
@@ -239,11 +239,11 @@ function bookSec(S, b, pm, ticks) {
   const { D, ca } = S; const isTm = pm === 'tm'; const ro = !!D.locked || !!ca.done;
   const item = (x) => (D.items || []).find((i) => i.id === x.id);
   const box = (x, cls) => { const it = item(x); const ed = canEd(D, ca, it); const sel = cls === 'chi' && x.col === 'chi' && it ? stcCatSelect(D, it) : null;
-    // tệp 275: "→ Trừ lương" / "Bỏ chuyển" nằm NGOÀI khung bấm-để-sửa (khỏi mở nhầm hộp sửa)
+    // tệp 276: "→ Trừ lương" / "Bỏ chuyển" nằm NGOÀI khung bấm-để-sửa (khỏi mở nhầm hộp sửa)
     const tl = cls === 'chi' && x.col === 'chi' && it ? stcTlRow(D, it, !ro && canEd(D, ca, it)) : '';
     return html`<div class="dsm-it ${cls}" ${ed ? raw(`data-ed="${String(x.id).replace(/["<>&]/g, '')}" role="button" tabindex="0"`) : ''}><span class="k">${x.kind}</span><span class="a">${cls === 'thu' ? '+' : '−'}${money(x.amount)}</span><span class="t">${x.title || '—'}</span>
     <span class="m"><span class="dsm-who">${x.who}</span>${sel || (cls === 'chi' && x.col === 'chi' ? (x.cat ? html`<span>Nhóm: ${x.cat}</span>` : it?.no_cost ? html`<span>Không tính chi phí</span>` : html`<span style="color:var(--off-ink)">chưa chọn nhóm</span>`) : '')}${it && !it.cat && it.no_cost && ((D.khong_tinh || {})[it.id] || {}).ly_do ? html`<span class="dsm-lydo">Lý do: ${D.khong_tinh[it.id].ly_do}</span>` : ''}${ed ? html`<span>· bấm để sửa / xoá</span>` : ''}</span></div>${tl}`; };
-  // tệp 275: nút thêm ở phần Chuyển khoản mặc định hình thức Chuyển khoản (data-pm); bỏ nút "Phiếu chi chuyển khoản" cũ — thay bằng khung Tiền chuyển khoản đi ra (ckRaBox)
+  // tệp 276: nút thêm ở phần Chuyển khoản mặc định hình thức Chuyển khoản (data-pm); bỏ nút "Phiếu chi chuyển khoản" cũ — thay bằng khung Tiền chuyển khoản đi ra (ckRaBox)
   const addBtn = (book) => (ro ? '' : html`<button type="button" class="btn sm secondary dsm-add" data-addca="${ca.id}" data-book="${book}" data-pm="${isTm ? 'tm' : 'ck'}">+ Thêm khoản ${book === 'thu' ? 'thu' : 'chi'}</button>`);
   const realLabel = isTm ? (ca.cash_mode === 'ca' ? 'Quản lý đếm được' : 'Tiền mặt trong két') : 'Ngân hàng nhận (kế toán nhập)';
   const gl = (D.items || []).filter((x) => x.ca_id === ca.id && x.col === 'lech' && !x.void && x.pm === pm);
@@ -272,7 +272,7 @@ function bookSec(S, b, pm, ticks) {
 // tệp 273 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
 // Quản lý làm phiếu "Chuyển tiền về quỹ" ngay trong ca, chọn tiền của tháng nào; máy chủ trừ luôn tồn quỹ tài khoản của tháng đó và cộng phần chuyển ra của ca.
 const mmyy = (m) => `${String(m || '').slice(5, 7)}/${String(m || '').slice(0, 4)}`;
-// tệp 275 (anh Tiến chốt 03/12 tối): MỘT chỗ ghi tiền chuyển khoản đi ra trong ca, 3 loại — chi phí quán (khoản chi chuyển khoản của ca) ·
+// tệp 276 (anh Tiến chốt 03/12 tối): MỘT chỗ ghi tiền chuyển khoản đi ra trong ca, 3 loại — chi phí quán (khoản chi chuyển khoản của ca) ·
 // trả hộ Kho tổng (Nợ Kho tổng của ca) · chuyển về quỹ (phiếu tệp 273, nay làm được cả khi ca thiếu chuyển khoản). Hiện ĐỦ mọi phiếu chi chuyển khoản
 // của ca, kể cả phiếu cũ (trước nay ẩn), cả khi ca đã Hoàn thành (chỉ xem).
 const isKho = (q) => q.grp === 'kho' || /^kho tổng$/i.test(String(q.who || '').trim());
@@ -522,7 +522,7 @@ export async function render({ params }) {
           catch (e) { sb.disabled = false; const x = d.querySelector('.dsm-err2'); if (x) x.textContent = e.message || String(e); }
         });
       };
-      // ---- tệp 275: Ghi tiền chuyển khoản đi ra — chọn 1 trong 3 loại ----
+      // ---- tệp 276: Ghi tiền chuyển khoản đi ra — chọn 1 trong 3 loại ----
       const ckAdd = (el) => {
         const d = dialog(str(html`<form class="stack dsm-ckdlg" style="gap:10px;max-width:460px"><h2 style="margin:0">Ghi tiền chuyển khoản đi ra</h2>
           <div class="dsm-sub">Tiền đã chuyển ra khỏi tài khoản quán trong ca này là khoản gì?</div>
@@ -555,7 +555,7 @@ export async function render({ params }) {
           run2(d, async () => { await rpc('app_stc_ca_debt_save', { p_report: id, p_debt: null, p: { kind: 'ck', amount: amt, person_id: kp.id, grp: 'kho', note: f.note.value.trim() || null }, p_reason: rs }); await reload(); showSaved('Đã ghi Nợ Kho tổng của ca'); });
         });
       };
-      // ---- tệp 273 / 275: phiếu Chuyển tiền về quỹ (ngân hàng nhận âm HOẶC chuyển khoản của ca thiếu) ----
+      // ---- tệp 273 / 276: phiếu Chuyển tiền về quỹ (ngân hàng nhận âm HOẶC chuyển khoản của ca thiếu) ----
       const vqAdd = () => {
         const V = S.vq; if (!V) return; const ms = (V.months || []).filter((m) => m.ok);
         const acs = (V.accounts || []).filter((k) => k.received !== null && k.received !== undefined);

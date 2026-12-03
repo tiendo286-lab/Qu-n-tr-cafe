@@ -1,4 +1,4 @@
-// Tệp 275 (anh Tiến chốt 03/12 tối): MỘT chỗ ghi tiền chuyển khoản đi ra trong ca, 3 loại (chi phí quán / trả hộ Kho tổng / chuyển về quỹ) ở bước ② Tiền
+// Tệp 276 (anh Tiến chốt 03/12 tối): MỘT chỗ ghi tiền chuyển khoản đi ra trong ca, 3 loại (chi phí quán / trả hộ Kho tổng / chuyển về quỹ) ở bước ② Tiền
 // + hiện đủ phiếu chi chuyển khoản cũ của ca (cả khi ca đã Hoàn thành) + Chuyển về quỹ làm được khi ca THIẾU chuyển khoản + nút "→ Trừ lương" ở bước ②.
 // role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: lct_gia.js (window.__VQ), stc_gia.js.
 export default async ({ sleep, out }) => {

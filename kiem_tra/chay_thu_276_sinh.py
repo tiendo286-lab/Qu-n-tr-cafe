@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Sinh kiem_tra/chay_thu_275.sql: CHẠY THỬ tệp 275 trên máy chủ thật, khối luôn kết thúc bằng lỗi REPORT>> nên TỰ HOÀN TÁC.
-Sửa tệp SQL thì chạy lại:  python3 kiem_tra/chay_thu_275_sinh.py   rồi   python3 ~/milano-pg/lct/q.py -f kiem_tra/chay_thu_275.sql
+"""Sinh kiem_tra/chay_thu_276.sql: CHẠY THỬ tệp 276 trên máy chủ thật, khối luôn kết thúc bằng lỗi REPORT>> nên TỰ HOÀN TÁC.
+Sửa tệp SQL thì chạy lại:  python3 kiem_tra/chay_thu_276_sinh.py   rồi   python3 ~/milano-pg/lct/q.py -f kiem_tra/chay_thu_276.sql
 Ca thử CA: ca chưa Hoàn thành, có số ngân hàng; trong khối tạm hạ số dư cuối của một tài khoản để ca THIẾU chuyển khoản (không âm). Không in tên người."""
 import os
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-f1 = open(os.path.join(G, 'supabase', '275_tien_ck_ra_trong_ca.sql'), encoding='utf-8').read()
+f1 = open(os.path.join(G, 'supabase', '276_tien_ck_ra_trong_ca.sql'), encoding='utf-8').read()
 assert '$nap1$' not in f1
 HA = 800000
 DOC = """  for b in select id, coalesce(display_code, code) ma from public.branches where status = 'Đang hoạt động' order by id loop
@@ -14,7 +14,7 @@ DOC = """  for b in select id, coalesce(display_code, code) ma from public.branc
   end loop;
   insert into _v75 select LAN, x.id, public.app_ca_ve_quy(x.id) - 'thieu' - 'outs' - 'can' from public.shift_reports x where x.work_date >= '2026-11-01' and x.status = 'hoan_thanh';
 """
-SQL = r"""-- CHẠY THỬ tệp 275 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_275_sinh.py. Chạy ngoài giờ giao ca.
+SQL = r"""-- CHẠY THỬ tệp 276 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_276_sinh.py. Chạy ngoài giờ giao ca.
 -- 1) Trước → sau khi nạp tệp: tồn TM / TK 30/11 và hôm nay, lãi T11 / T12 từng quán (phải Y NGUYÊN); app_ca_ve_quy của mọi ca từ 01/11 (bỏ phần mới) phải Y NGUYÊN.
 -- 2) Phiếu chi chuyển khoản hiện đủ ở 'outs' (đếm theo quán, tháng 11).
 -- 3) Ca @CA@ tạm hạ số dư @HA@ → thiếu chuyển khoản: phiếu về quỹ lớn hơn phần thiếu bị chặn; đúng phần thiếu thì lưu được, ca hết thiếu; ca không thiếu bị chặn.
@@ -63,5 +63,5 @@ $nap1$;
 end $thu75$;
 """
 out = SQL.replace('@CA@', 'ca').replace('@HA@', str(HA))
-open(os.path.join(G, 'kiem_tra', 'chay_thu_275.sql'), 'w', encoding='utf-8').write(out)
+open(os.path.join(G, 'kiem_tra', 'chay_thu_276.sql'), 'w', encoding='utf-8').write(out)
 print('ok', len(out))

@@ -1,4 +1,4 @@
--- CHẠY THỬ tệp 275 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_275_sinh.py. Chạy ngoài giờ giao ca.
+-- CHẠY THỬ tệp 276 trên máy chủ thật (tự hoàn tác). Sinh bằng kiem_tra/chay_thu_276_sinh.py. Chạy ngoài giờ giao ca.
 -- 1) Trước → sau khi nạp tệp: tồn TM / TK 30/11 và hôm nay, lãi T11 / T12 từng quán (phải Y NGUYÊN); app_ca_ve_quy của mọi ca từ 01/11 (bỏ phần mới) phải Y NGUYÊN.
 -- 2) Phiếu chi chuyển khoản hiện đủ ở 'outs' (đếm theo quán, tháng 11).
 -- 3) Ca ca tạm hạ số dư 800000 → thiếu chuyển khoản: phiếu về quỹ lớn hơn phần thiếu bị chặn; đúng phần thiếu thì lưu được, ca hết thiếu; ca không thiếu bị chặn.
@@ -17,7 +17,7 @@ begin
   end loop;
   insert into _v75 select 1, x.id, public.app_ca_ve_quy(x.id) - 'thieu' - 'outs' - 'can' from public.shift_reports x where x.work_date >= '2026-11-01' and x.status = 'hoan_thanh';
   execute $nap1$
--- Tệp 275 — Luật chốt tiền, đợt "tiền chuyển khoản đi ra trong ca" (anh Tiến chốt 03/12/2026 tối, bấm chọn). VÙNG KHOÁ 1. PHẢI chạy SAU tệp 273.
+-- Tệp 276 — Luật chốt tiền, đợt "tiền chuyển khoản đi ra trong ca" (anh Tiến chốt 03/12/2026 tối, bấm chọn). VÙNG KHOÁ 1. PHẢI chạy SAU tệp 273.
 -- Một chỗ ghi tiền chuyển khoản đi ra ở bước ② Tiền của trang đối soát ca, 3 loại:
 --   chi phí quán      → khoản chi chuyển khoản CỦA CA (app_stc_move_save như mọi khoản chi của ca — anh chọn, thay phiếu chi cũ ngoài ca)
 --   trả hộ Kho tổng   → Nợ Kho tổng (Nợ CK) của ca (app_stc_ca_debt_save — như cũ)
@@ -29,15 +29,15 @@ begin
 -- Không đổi cách tính tiền của ca / tồn quỹ (phiếu về quỹ vẫn cộng vào phần chuyển ra của tài khoản như tệp 273).
 
 -- ===== 1. Đọc =====
-do $d275$ declare d text; n int;
+do $d276$ declare d text; n int;
   a text := $v$    'need', coalesce((am ->> 'con')::bigint, 0) < 0 and r.work_date >= '2026-12-01', 'can', can,$v$;
 begin
   d := pg_get_functiondef('public.app_ca_ve_quy(bigint)'::regprocedure);
-  if position('ckra_275' in d) > 0 then return; end if;
+  if position('ckra_276' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '275: app_ca_ve_quy đổi khác dự kiến (% chỗ)', n; end if;
+  if n <> 1 then raise exception '276: app_ca_ve_quy đổi khác dự kiến (% chỗ)', n; end if;
   execute replace(d, a, a || $v$
-    -- ckra_275: phần chuyển khoản còn thiếu (theo số ngân hàng, đã tính Nợ CK / phiếu chi / phiếu về quỹ) + mọi phiếu chi chuyển khoản của ca
+    -- ckra_276: phần chuyển khoản còn thiếu (theo số ngân hàng, đã tính Nợ CK / phiếu chi / phiếu về quỹ) + mọi phiếu chi chuyển khoản của ca
     'thieu', (select case when coalesce((q.x ->> 'bank_ok')::boolean, false) then greatest(-(q.x ->> 'ck_left')::bigint, 0) end from (select public.app__ca_money(r.id) x) q),
     'outs', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'kind', o.kind, 'amount', o.amount, 'note', o.note,
         'category', (select c.name from public.fin_categories c where c.id = o.category_id),
@@ -46,24 +46,24 @@ begin
         'by', public.app__acc_name(o.created_by), 'at', o.created_at) order by o.id)
       from public.shift_bank_outs o left join public.fund_withdrawals w on w.id = o.fund_withdrawal_id left join public.bank_accounts k on k.id = o.account_id
      where o.report_id = r.id), '[]'),$v$);
-end $d275$;
+end $d276$;
 
 -- ===== 2. Lưu phiếu về quỹ: làm được khi ca thiếu chuyển khoản =====
-do $d275$ declare d text; n int;
+do $d276$ declare d text; n int;
   a text := $v$  if rec >= 0 then raise exception 'Ngân hàng ca này không còn phần âm chưa có phiếu — không cần phiếu chuyển tiền về quỹ.'; end if;$v$;
 begin
   d := pg_get_functiondef('public.app_ca_ve_quy_save(bigint,jsonb)'::regprocedure);
-  if position('ckra_275' in d) > 0 then return; end if;
+  if position('ckra_276' in d) > 0 then return; end if;
   n := (length(d) - length(replace(d, a, ''))) / length(a);
-  if n <> 1 then raise exception '275: app_ca_ve_quy_save đổi khác dự kiến (% chỗ)', n; end if;
-  execute replace(d, a, $v$  -- ckra_275 (anh Tiến 03/12): làm được khi ngân hàng nhận âm HOẶC chuyển khoản của ca còn thiếu; không quá phần lớn hơn của hai phần đó
+  if n <> 1 then raise exception '276: app_ca_ve_quy_save đổi khác dự kiến (% chỗ)', n; end if;
+  execute replace(d, a, $v$  -- ckra_276 (anh Tiến 03/12): làm được khi ngân hàng nhận âm HOẶC chuyển khoản của ca còn thiếu; không quá phần lớn hơn của hai phần đó
   rec := greatest(-rec, coalesce((select greatest(-(q.x ->> 'ck_left')::bigint, 0) from (select public.app__ca_money(p_report) x) q
                                   where coalesce((q.x ->> 'bank_ok')::boolean, false)), 0));
   if rec <= 0 then raise exception 'Chuyển khoản của ca này không thiếu và ngân hàng không nhận âm — không cần phiếu chuyển tiền về quỹ.'; end if;
   if amt > rec then raise exception 'Số tiền phiếu (%) lớn hơn phần chuyển khoản còn thiếu của ca (%).', public.app__vnd(amt), public.app__vnd(rec); end if;$v$);
-end $d275$;
+end $d276$;
 
-insert into public.app_migrations(file) values ('275_tien_ck_ra_trong_ca.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('276_tien_ck_ra_trong_ca.sql') on conflict (file) do nothing;
 
 $nap1$;
   for b in select id, coalesce(display_code, code) ma from public.branches where status = 'Đang hoạt động' order by id loop

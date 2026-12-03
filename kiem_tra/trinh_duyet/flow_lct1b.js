@@ -1,4 +1,4 @@
-// Luật chốt tiền đợt 1b (tệp 273) — từ tệp 275 nằm trong khung "Tiền chuyển khoản đi ra trong ca" (#dsm-ckra) ở bước ② Tiền:
+// Luật chốt tiền đợt 1b (tệp 273) — từ tệp 276 nằm trong khung "Tiền chuyển khoản đi ra trong ca" (#dsm-ckra) ở bước ② Tiền:
 // ngân hàng của ca nhận âm → quản lý bấm "+ Ghi tiền chuyển khoản đi ra" › Chuyển về quỹ, chọn tháng; chưa có phiếu thì chưa Hoàn thành được.
 // role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: lct_gia.js (window.__VQ).
 export default async ({ sleep, out }) => {

@@ -1,4 +1,4 @@
-// GIẢ LẬP tệp 273 + 275 (luật chốt tiền): phiếu "Chuyển tiền về quỹ" làm trong ca khi ngân hàng của ca nhận âm HOẶC chuyển khoản của ca thiếu (tệp 275).
+// GIẢ LẬP tệp 273 + 276 (luật chốt tiền): phiếu "Chuyển tiền về quỹ" làm trong ca khi ngân hàng của ca nhận âm HOẶC chuyển khoản của ca thiếu (tệp 276).
 // Bài thử gán window.__VQ[<mã ca>] = { received, thieu, accounts, months, need, can, oldOuts } trước khi mở trang đối soát ca; ca không có trong __VQ thì máy chủ trả rỗng.
 // Lưu phiếu: thêm vào slips, cộng số tiền vào received (như cộng phần chuyển ra của tài khoản), trừ phần thiếu; xoá thì trả lại. Hoàn thành bị chặn khi need và received < 0.
 // oldOuts = phiếu chi chuyển khoản cũ (shift_bank_outs: chi_phi / rut_quy cũ) — hiện ở 'outs'; xoá phiếu chi cũ qua app_ca_bank_out_delete.
@@ -24,7 +24,7 @@ export function makeLct(T, me, CA) {
       if (!p.month) throw new Error('Chọn tiền của tháng nào.');
       const m = (x.months || []).find((y) => y.month === p.month); if (!m) throw new Error('Chỉ chọn tiền của tháng của ca hoặc tháng trước.');
       if (m.closed) throw new Error('Tháng này của cơ sở này đã CHỐT — Chủ mở lại tháng trước khi ghi thêm phiếu rút.');
-      const cap = Math.max(-(x.received + Number(x.kho || 0)), Number(x.thieu || 0));   // tệp 275
+      const cap = Math.max(-(x.received + Number(x.kho || 0)), Number(x.thieu || 0));   // tệp 276
       if (!(cap > 0)) throw new Error('Chuyển khoản của ca này không thiếu và ngân hàng không nhận âm — không cần phiếu chuyển tiền về quỹ.');
       if (p.amount > cap) throw new Error(`Số tiền phiếu (${p.amount.toLocaleString('vi-VN')}đ) lớn hơn phần chuyển khoản còn thiếu của ca (${cap.toLocaleString('vi-VN')}đ).`);
       x.slips = x.slips || []; const id = 800 + x.slips.length + 1;

@@ -367,7 +367,7 @@ async function editDialog(D, x) {
 async function addPanel(D, btn, book, { caId = null, preset = null, pm: pm0 = null } = {}) {
   document.querySelectorAll('.stc-addp').forEach((x) => x.remove());
   const br = D.branch.id; const today = vnToday();
-  const pm = pm0 || (P.tab === 'doi-soat' ? DSB.pm : P.pm);   // tệp 275: nút thêm ở phần Chuyển khoản của trang đối soát ca → mặc định Chuyển khoản
+  const pm = pm0 || (P.tab === 'doi-soat' ? DSB.pm : P.pm);   // tệp 276: nút thêm ở phần Chuyển khoản của trang đối soát ca → mặc định Chuyển khoản
   // chặng 6.3d (anh Tiến chọn 23/11): ở trang đối soát ca → phiếu luôn TRONG ca này (mọi loại); ở Sổ thu chi → luôn ngoài ca (không có ô Ca).
   const caFix = ONE && caId ? (D.cas || []).find((c) => String(c.id) === String(caId)) || null : null;
   const lcName = caFix ? 'Luân chuyển TM ↔ CK' : 'Luân chuyển quỹ';
@@ -1650,7 +1650,7 @@ export function stcGapOpen(D, id, thang, hook) {
 // tệp 238: phần đã xử lý NHIỀU HƠN số lệch hiện tại (kể cả lệch đang 0) — hiện ở trang ca và bảng Chênh lệch, Huỷ được từng phần
 const DU_DC = { quan_chiu: 'Quán chịu', thu_khac: 'Phiếu thu (Thu khác)', treo: 'Khoản treo' };
 export const stcDuList = (D, ca = null) => (D?.gap_du || []).filter((g) => !ca || Number(g.ca_id) === Number(ca));
-// tệp 275 (anh Tiến chốt 03/12): nút "→ Trừ lương" / "Bỏ chuyển" của khoản chi nhân viên ghi, nay ở bước ② Tiền của trang đối soát ca
+// tệp 276 (anh Tiến chốt 03/12): nút "→ Trừ lương" / "Bỏ chuyển" của khoản chi nhân viên ghi, nay ở bước ② Tiền của trang đối soát ca
 // (Sổ thu chi không còn hiện khoản của ca chưa Hoàn thành — luật chốt tiền đợt 1). live = ca chưa Hoàn thành, tháng chưa chốt, khoản sửa được.
 export function stcTlRow(D, x, live) {
   if (!D || D.ext || !x || x.src !== 'move' || x.col !== 'chi' || x.void) return '';
