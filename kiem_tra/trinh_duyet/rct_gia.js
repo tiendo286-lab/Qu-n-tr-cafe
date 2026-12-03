@@ -1,7 +1,9 @@
-// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục). Dữ liệu mẫu do bài thử gán vào window.__RCT.
+// GIẢ LẬP tệp 267–269 (Chốt tháng: ① rút tiền cuối tháng · ② phép tính · ③ hạng mục) + 271–272 (nhiều phiếu rút / tháng, Chốt tiền của quản lý).
+// Dữ liệu mẫu do bài thử gán vào window.__RCT. Phiếu rút: R.slips.tm / R.slips.ck là MẢNG. Chốt tiền: R.chot[<quán><tháng>]; điều kiện: R.dk (mặc định đạt hết).
+// Lệch quỹ cuối tháng chỉ chốt khi đã Chốt tiền; tháng ≤ 11/2026 có phiếu là có lệch (như máy chủ tệp 272). R.epTien: Chủ chốt tháng không cần Chốt tiền (bài cũ).
 import { phepTinh } from '../js/chot_thang_tinh.js';
 export function makeRct(T, me, CA) {
-  const R = window.__RCT = { slips: { tm: null, ck: null }, kho: [], kho_ok: null, ext: [], dups: [], bank_real: null, xu_ly: {}, log: [],
+  const R = window.__RCT = { slips: { tm: [], ck: [] }, chot: {}, dk: null, tienLog: [], kho: [], kho_ok: null, ext: [], dups: [], bank_real: null, xu_ly: {}, log: [],
     managers: [{ employee_id: 901, name: 'Quản lý thử A', cua_quan: true }, { employee_id: 902, name: 'Quản lý thử B', cua_quan: false }] };
   const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); const now = () => today() + ' 10:00:00';
   const chu = () => me.role === 'chu'; const ten = () => `${me.code} – ${me.name}`;
@@ -13,8 +15,15 @@ export function makeRct(T, me, CA) {
     .map((e) => ({ entry_id: e.id, date: e.entry_date, kind: e.kind, category_id: e.category_id ? Number(e.category_id) : null, note: e.note, total: e.amount, amount: e.amount, mode: 'mot' }))];
   const stc = (b, m) => { try { return CA.app_stc_month({ p_branch: b, p_month: m }); } catch (e) { return null; } };
   const soSach = (b, m) => { const s = stc(b, m); if (!s) return { tm: 0, ck: 0 }; const p = phepTinh(s, null); return { tm: p.phai.tm - p.giua.tm, ck: p.phai.ck - p.giua.ck }; };
-  const rut = (b, m) => { const bk = soSach(b, m); const mot = (k) => { const sl = R.slips[k]; return { book: bk[k], actual: sl ? sl.amount : null, gap: sl ? bk[k] - sl.amount : null, slip: sl }; };
-    return { tm: mot('tm'), ck: mot('ck'), ready: het(m), date: cuoi(m), bank_real: R.bank_real, dups: R.dups, managers: R.managers, can_close: chu(), xu_ly: khoa(b, m) ? R.xu_ly[b + m] || [] : [] }; };
+  const tienCan = (b) => ['chu', 'ql_tong'].includes(me.role) || (me.role === 'ql' && (T.fin_branch_managers || []).some((x) => x.account_id === me.account_id && Number(x.branch_id) === Number(b)));
+  const chotOf = (b, m) => R.chot[b + m] || null;
+  const rut = (b, m) => { const bk = soSach(b, m); const coDinh = m <= '2026-11' || !!chotOf(b, m);
+    const mot = (k) => { const sl = R.slips[k]; const tong = sl.reduce((s, x) => s + x.amount, 0);
+      return { book: bk[k], actual: sl.length ? tong : null, gap: coDinh && (sl.length || chotOf(b, m)) ? bk[k] - tong : null, gap_tam: bk[k] - tong, slips: sl.map((x) => ({ ...x })), slip: sl[0] ? { ...sl[0] } : null }; };
+    return { tm: mot('tm'), ck: mot('ck'), ready: het(m), date: cuoi(m), bank_real: R.bank_real, dups: R.dups, managers: R.managers, can_close: chu(), tien_can: tienCan(b), chot: chotOf(b, m), xu_ly: khoa(b, m) ? R.xu_ly[b + m] || [] : [] }; };
+  const dkOf = (b, m) => R.dk || { ok: het(m), items: [{ k: 'ca', ok: true, n: 0, text: 'Mọi ca của tháng đã gửi phiếu và Hoàn thành đối soát', list: [] }, { k: 'xep', ok: true, n: 0, text: 'Mọi khoản thu chi đã xếp hạng mục' },
+    { k: 'lech', ok: true, n: 0, text: 'Không còn chênh lệch ca chờ xử lý' }, { k: 'het', ok: het(m), n: het(m) ? 0 : 1, text: het(m) ? 'Tháng đã kết thúc' : 'Hết tháng mới Chốt tiền được' }] };
+  const khoaQL = (b, m) => !chu() && !!chotOf(b, m);
   R.giao = (b) => { T.fin_branch_managers = (T.fin_branch_managers || []).filter((m) => m.account_id !== me.account_id).concat([{ account_id: me.account_id, branch_id: b }]); };   // bài thử: giao cơ sở cho quản lý đang đăng nhập
   const boc = (t, fn) => { const cu = CA[t]; return cu ? (a) => fn(cu.call(CA, a), a) : undefined; };
   const O = {
@@ -31,12 +40,42 @@ export function makeRct(T, me, CA) {
       R.log.push(['app_fund_withdraw_save', a.p.method, a.p.amount, a.p_id]); const k = a.p.method === 'tien_mat' ? 'tm' : 'ck'; const m = a.p.wdate.slice(0, 7);
       if (!(a.p.amount >= 0)) throw new Error('Nhập số tiền rút lớn hơn 0.'); if (a.p.wdate !== cuoi(m)) throw new Error('Phiếu rút cuối tháng phải ghi ngày cuối tháng.');
       if (!het(m)) throw new Error('Hết tháng mới rút cuối tháng được.'); if (khoa(Number(a.p.branch_id), m)) throw new Error('Tháng này đã chốt.');
-      const sl = R.slips[k]; if (sl && sl.status === 'da_nhan') throw new Error('Chủ đã xác nhận nhận tiền nên phiếu này không sửa được nữa.');
-      if (sl && !a.p_id) throw new Error(`Tháng này đã có phiếu rút cuối tháng ${k === 'tm' ? 'tiền mặt' : 'tài khoản'} — sửa phiếu đó, không tạo thêm.`);
-      R.slips[k] = { id: k === 'tm' ? 9001 : 9002, amount: a.p.amount, status: 'cho_nhan', note: a.p.note || '', by: ten(), at: now(), received_by: null, received_at: null }; return R.slips[k].id;
+      if (khoaQL(Number(a.p.branch_id), m)) throw new Error(`Tháng ${m.slice(5)}/${m.slice(0, 4)} của cơ sở này đã CHỐT TIỀN nên không sửa được tiền của tháng đó. Quản lý bấm "Mở lại Chốt tiền" ở Chốt tháng (ghi lý do) rồi mới sửa.`);
+      if (a.p_id) {   // sửa một phiếu
+        const sl = R.slips[k].find((x) => x.id === a.p_id); if (!sl) throw new Error('Không tìm thấy phiếu rút.');
+        if (sl.status === 'da_nhan') throw new Error('Chủ đã xác nhận nhận tiền nên phiếu này không sửa được nữa.');
+        Object.assign(sl, { amount: a.p.amount, note: a.p.note || '' }); return sl.id;
+      }
+      const id = (k === 'tm' ? 9001 : 9501) + R.slips[k].length;   // tệp 271: một tháng nhiều phiếu
+      R.slips[k].push({ id, amount: a.p.amount, status: 'cho_nhan', note: a.p.note || '', by: ten(), at: now(), received_by: null, received_at: null, ca: null }); return id;
     })(CA.app_fund_withdraw_save),
+    app_fund_withdraw_delete: ((cu) => (a) => {
+      const k = ['tm', 'ck'].find((p) => R.slips[p].some((x) => x.id === a.p_id)); if (!k) return cu ? cu.call(CA, a) : null;
+      const sl = R.slips[k].find((x) => x.id === a.p_id); R.log.push(['app_fund_withdraw_delete', a.p_id]);
+      if (sl.status === 'da_nhan') throw new Error('Chủ đã xác nhận nhận tiền nên phiếu này không xóa được.'); if (!(a.p_reason || '').trim()) throw new Error('Ghi lý do xoá.');
+      if (sl.ca) throw new Error('Khoản này sinh từ phiếu chi chuyển khoản của ca. Mở ca để sửa (xoá phiếu chi ở ca rồi ghi lại).');
+      R.slips[k] = R.slips[k].filter((x) => x !== sl);
+    })(CA.app_fund_withdraw_delete),
+    app_fin_tien_xem({ p_branch, p_month }) {
+      return { dk: dkOf(p_branch, p_month), chot: chotOf(p_branch, p_month), closed: khoa(p_branch, p_month), can: tienCan(p_branch), log: R.tienLog.filter((l) => l.b === p_branch && l.m === p_month).slice().reverse() };
+    },
+    app_fin_tien_chot({ p_branch, p_month, p_note, p_rut }) {
+      R.log.push(['app_fin_tien_chot', p_branch, p_month, p_rut]);
+      if (!tienCan(p_branch)) throw new Error('Bạn không được Chốt tiền cơ sở này.');
+      if (khoa(p_branch, p_month)) throw new Error('Tháng này Chủ đã chốt.'); if (chotOf(p_branch, p_month)) throw new Error('Tháng này đã Chốt tiền rồi.');
+      const dk = dkOf(p_branch, p_month); if (!dk.ok) throw new Error('Chưa Chốt tiền được: ' + dk.items.filter((x) => !x.ok).map((x) => x.text).join(' · ') + '.');
+      if (!(p_rut && p_rut.tm === true && p_rut.ck === true)) throw new Error('Xác nhận đã rút hết tiền mặt và tài khoản của tháng (không có tiền để rút vẫn tích).');
+      R.chot[p_branch + p_month] = { by: ten(), at: now(), note: p_note || null }; R.tienLog.push({ b: p_branch, m: p_month, action: 'chot', by: ten(), at: now(), reason: p_note || null });
+    },
+    app_fin_tien_mo({ p_branch, p_month, p_reason }) {
+      R.log.push(['app_fin_tien_mo', p_branch, p_month]);
+      if (!tienCan(p_branch)) throw new Error('Bạn không được mở lại Chốt tiền cơ sở này.'); if (!(p_reason || '').trim()) throw new Error('Ghi lý do mở lại Chốt tiền.');
+      if (khoa(p_branch, p_month)) throw new Error('Chủ đã chốt tháng này — Chủ mở lại chốt tháng trước rồi mới mở lại Chốt tiền.');
+      if (!chotOf(p_branch, p_month)) throw new Error('Tháng này chưa Chốt tiền.');
+      delete R.chot[p_branch + p_month]; R.tienLog.push({ b: p_branch, m: p_month, action: 'mo', by: ten(), at: now(), reason: p_reason.trim() });
+    },
     app_fund_withdraw_confirm: ((cu) => (a) => {
-      const sl = Object.values(R.slips).find((x) => x && x.id === a.p_id); if (!sl) return cu.call(CA, a);
+      const sl = [...R.slips.tm, ...R.slips.ck].find((x) => x.id === a.p_id); if (!sl) return cu.call(CA, a);
       if (!chu()) throw new Error('Chỉ Chủ xác nhận đã nhận tiền.'); R.log.push(['app_fund_withdraw_confirm', a.p_id]); Object.assign(sl, { status: 'da_nhan', received_by: ten(), received_at: now() });
     })(CA.app_fund_withdraw_confirm),
     app_fin_kho_ok({ p_branch, p_month, p_ok }) {
@@ -53,10 +92,11 @@ export function makeRct(T, me, CA) {
     app_ext_entry_delete: ((cu) => (a) => { if (!R.ext.some((x) => x.entry_id === a.p_id)) return cu.call(CA, a); if (!(a.p_reason || '').trim()) throw new Error('Ghi lý do xoá.'); R.log.push(['app_ext_entry_delete', a.p_id]); R.ext = R.ext.filter((x) => x.entry_id !== a.p_id); })(CA.app_ext_entry_delete),
     app_fin_close: ((cu) => (a) => {
       R.log.push(['app_fin_close', a.p_lech]); if (!chu()) throw new Error('Chỉ Chủ được chốt tháng.');
+      if (!R.epTien && !chotOf(a.p_branch, a.p_month)) throw new Error('Quản lý chưa Chốt tiền tháng này. Quản lý soát rồi bấm "Chốt tiền" ở Chốt tháng, sau đó Chủ mới chốt tháng.');
       const rt = rut(a.p_branch, a.p_month); const L = a.p_lech || [];
       for (const [k, method, t] of [['tm', 'tien_mat', 'tiền mặt'], ['ck', 'chuyen_khoan', 'tài khoản']]) {
-        if (!rt[k].slip) throw new Error(`Chưa nhập số rút cuối tháng của ${t} — nhập ở bước ① Rút tiền cuối tháng (không có tiền để rút thì nhập 0).`);
-        if (rt[k].slip.status !== 'da_nhan') throw new Error(`Phiếu rút cuối tháng ${t} còn chờ Chủ bấm Đã nhận tiền.`);
+        if (rt[k].gap === null) throw new Error(`Chưa nhập số rút cuối tháng của ${t} — nhập ở bước ① Rút tiền cuối tháng (không có tiền để rút thì nhập 0).`);
+        if (rt[k].slips.some((x) => x.status !== 'da_nhan')) throw new Error(`Phiếu rút cuối tháng ${t} còn chờ Chủ bấm Đã nhận tiền.`);
         const gp = rt[k].gap; if (!gp) continue; const x = L.find((l) => l.method === method);
         if (!x) throw new Error(`Quỹ ${t} cuối tháng còn lệch — chọn Quán chịu hay Quản lý chịu rồi mới chốt.`);
         if (!(x.reason || '').trim()) throw new Error(`Ghi lý do ${gp > 0 ? 'thiếu' : 'thừa'} quỹ ${t}.`);

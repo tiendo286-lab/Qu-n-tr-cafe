@@ -34,8 +34,10 @@ export default async ({ sleep, out }) => {
     chk(dem('app_fund_withdraw_save') === 1, 'bấm hai lần lưu hai phiếu: ' + dem('app_fund_withdraw_save')); chk(/Thiếu 50\.000/i.test(txt('#ct-rut-tm')), 'không hiện Thiếu 50.000: ' + txt('#ct-rut-tm'));
     set($('#ct-ri-ck'), f(bk.ck + 20000)); danh(); $('.ct-rsave[data-p=ck]').click(); await veLai(); await sleep(300);
     chk(/Thừa 20\.000/i.test(txt('#ct-rut-ck')), 'không hiện Thừa 20.000: ' + txt('#ct-rut-ck')); chk(/Thiếu 30\.000/.test(txt('#ct-lq')) && /Tiền mặt thiếu 50\.000/.test(txt('#ct-lq')) && /Tài khoản thừa 20\.000/.test(txt('#ct-lq')), 'dòng Lệch quỹ cuối tháng sai: ' + txt('#ct-lq'));
-    // sửa về 0 được (không có tiền để rút)
-    set($('#ct-ri-ck'), '0'); danh(); $('.ct-rsave[data-p=ck]').click(); await veLai(); await sleep(300); chk(R.slips.ck.amount === 0, 'không lưu được số 0'); set($('#ct-ri-ck'), f(bk.ck + 20000)); danh(); $('.ct-rsave[data-p=ck]').click(); await veLai(); await sleep(300);
+    // sửa về 0 được (không có tiền để rút) — tệp 271: sửa từng phiếu bằng nút Sửa
+    nhac = '0'; danh(); $('.ct-red[data-p=ck]').click(); await veLai(); await sleep(300); chk(R.slips.ck[0].amount === 0, 'không lưu được số 0');
+    nhac = f(bk.ck + 20000); danh(); $('.ct-red[data-p=ck]').click(); await veLai(); await sleep(300); nhac = 'thử';
+    chk(R.slips.ck.length === 1 && R.slips.ck[0].amount === bk.ck + 20000, 'sửa phiếu tạo thêm phiếu mới hoặc sai số');
     // ----- ③ hạng mục
     const hm = (re) => $$('.ct-hm').find((x) => re.test(x.querySelector('summary').innerText));
     chk(/100%/.test(txt('.ct-hmr')), 'dòng Doanh thu không ghi 100%'); const kho = hm(/Hàng kho tổng giao cho quán/); chk(kho && /Chưa chốt/i.test(kho.innerText) && kho.innerText.includes('1.000.000'), 'dòng kho tổng sai: ' + (kho?.innerText || 'không có'));
@@ -49,13 +51,16 @@ export default async ({ sleep, out }) => {
       chk(dem('app_ext_entry_save') === 1, 'bấm hai lần ghi hai khoản trả ngoài'); const mb2 = hm(/Mặt bằng/); chk(mb2.open, 'mục không giữ trạng thái mở'); chk(/Tiền nhà tháng 11/.test(mb2.innerText) && /anh trả ngoài/.test(mb2.innerText) && mb2.querySelector('summary').innerText.includes('15.000.000'), 'khoản trả ngoài không hiện trong mục: ' + mb2.innerText.slice(0, 200));
       const D1 = await rpc('app_fin_month', { p_branch: cn, p_month: M }); chk(D1.rut.tm.book === bk.tm && D1.rut.ck.book === bk.ck, 'khoản trả ngoài làm đổi số phải rút');
       tran('mục đang mở');
+      // tệp 272: chưa Chốt tiền thì nút Chốt tháng khoá; quản lý (ở đây Chủ gọi thay) Chốt tiền rồi mới chốt
+      chk($('#ct-close').disabled && /Chờ quản lý Chốt tiền/.test(txt('#ct-cho-tien')), 'chưa Chốt tiền mà nút Chốt tháng không khoá');
+      await rpc('app_fin_tien_chot', { p_branch: cn, p_month: M, p_note: null, p_rut: { tm: true, ck: true } }); danh(); await go(url, '#ct-s-rut');
       // chốt bị chặn: thiếu lý do / chưa nhận tiền / chưa xác nhận kho
       $('#ct-close').click(); await wait(() => dlg()); chk(dlg().querySelectorAll('.ct-cl').length === 2, 'hộp chốt không đủ 2 khối lệch'); chk(!dlg().querySelector('.ct-cl[data-p=ck] input[type=radio]'), 'quỹ thừa mà vẫn cho chọn ai chịu');
       dlg().querySelector('form').requestSubmit(); await sleep(300); chk(dem('app_fin_close') === 0 && /Ghi lý do/.test(dlg().innerText), 'thiếu lý do mà vẫn gửi'); tran('hộp chốt');
       set(dlg().querySelector('[name=reason-tm]'), 'đếm thiếu'); set(dlg().querySelector('[name=reason-ck]'), 'khách chuyển dư'); dlg().querySelector('form').requestSubmit(); await sleep(400);
       chk(dem('app_fin_close') === 1 && /chờ Chủ bấm Đã nhận tiền/.test(dlg().innerText), 'chưa nhận tiền mà không báo: ' + dlg().innerText.slice(-200)); dlg().querySelector('[data-x]').click(); await hetDlg();
       for (const k of ['tm', 'ck']) { danh(); $(`.ct-rok[data-p=${k}]`).click(); await veLai(); await sleep(300); }
-      chk(R.slips.tm.status === 'da_nhan' && R.slips.ck.status === 'da_nhan' && $('#ct-ri-tm').disabled && !$('.ct-rsave'), 'Đã nhận tiền xong mà chưa khoá số'); chk(asked.some((m) => /Xác nhận đã nhận/.test(m)), 'không hỏi lại khi nhận tiền');
+      chk(R.slips.tm[0].status === 'da_nhan' && R.slips.ck[0].status === 'da_nhan' && !$('.ct-red') && !$('.ct-rdel') && !$('.ct-rok'), 'Đã nhận tiền xong mà chưa khoá số'); chk(asked.some((m) => /Xác nhận đã nhận/.test(m)), 'không hỏi lại khi nhận tiền');
       $('#ct-close').click(); await wait(() => dlg()); set(dlg().querySelector('[name=reason-tm]'), 'đếm thiếu'); set(dlg().querySelector('[name=reason-ck]'), 'khách chuyển dư'); dlg().querySelector('form').requestSubmit(); await sleep(400);
       chk(/Chưa xác nhận tiền nguyên liệu kho tổng/.test(dlg().innerText), 'chưa xác nhận kho mà không chặn'); dlg().querySelector('[data-x]').click(); await hetDlg();
       const k1 = hm(/Hàng kho tổng giao cho quán/); k1.open = true; k1.dispatchEvent(new Event('toggle')); chk(k1.querySelectorAll('.ct-row').length >= 3, 'không liệt kê phiếu xuất kho'); danh(); k1.querySelector('.ct-khook').click(); await veLai(); await sleep(300);
@@ -72,7 +77,7 @@ export default async ({ sleep, out }) => {
       chk($('#ct-reopen') && !$('#ct-close') && !$('#ct-add') && !$('.ct-rsave') && !$('.ct-khook') && !$('.ct-addc') && !$('.ct-xdel'), 'tháng đã chốt mà còn nút sửa'); chk(/ĐÃ XỬ LÝ LỆCH KHI CHỐT/.test(txt('#ct-s-rut')) && /Quản lý thử A chịu 30\.000/.test(txt('#ct-s-rut')) && /quán chịu 20\.000/.test(txt('#ct-s-rut')) && /ghi thu khác/.test(txt('#ct-s-rut')), 'không hiện cách đã xử lý lệch: ' + txt('.ct-xl'));
       tran('tháng đã chốt');
       // mở lại → xoá khoản trả ngoài
-      nhac = 'sửa số'; danh(); $('#ct-reopen').click(); await wait('#ct-close', 100); await sleep(300); chk(!!$('#ct-close'), 'mở lại không trả nút chốt');
+      nhac = 'sửa số'; danh(); $('#ct-reopen').click(); await wait('#ct-close', 100); await sleep(300); chk(!!$('#ct-close') && !$('#ct-close').disabled, 'mở lại không trả nút chốt (dấu Chốt tiền phải giữ)');
       const mb3 = hm(/Mặt bằng/); danh(); mb3.querySelector('.ct-xdel').click(); await veLai(); await sleep(300); chk(dem('app_ext_entry_delete') === 1 && /Chưa ghi/.test(hm(/Mặt bằng/).innerText), 'xoá khoản trả ngoài không được');
     } else {
       chk(!$('#ct-close') && /Chỉ Chủ chốt tháng/.test(txt('#ct-chi-chu')), 'không phải Chủ mà có nút chốt'); chk(!$('.ct-rok') && !$('.ct-khook') && !$('.ct-xdel'), 'không phải Chủ mà có nút Đã nhận tiền / Xác nhận kho / Xoá khoản trả ngoài');

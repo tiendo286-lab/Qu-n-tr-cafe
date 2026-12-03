@@ -113,7 +113,7 @@ async function loadShift(id) {
   // VÙNG KHOÁ (anh Tiến chốt 28/11, như trang cũ): không có quyền đối soát ca này (can_recon / recon_note) hoặc nhân viên chưa hoàn thành phiếu → chặn cả trang, không tải số tiền
   if (!(R0.can_recon && R0.status === 'hoan_thanh')) return { gate: R0 };
   const R = R0;
-  const [M, ds, con, RC] = await Promise.all([
+  const [M, ds, con, RC, VQ] = await Promise.all([
     stcMoi({ cn: R.branch_id, thang: String(R.work_date).slice(0, 7), ds: id, hook: (msg, info) => (REFRESH ? REFRESH(msg, info) : null) })
       .then((x) => x, (e) => ({ err: e.message || String(e) })),
     rpc('app_ca_ds_tuan', { p_branch: R.branch_id, p_from: R.work_date, p_to: R.work_date }).catch(() => []),
@@ -121,13 +121,14 @@ async function loadShift(id) {
     rpc('app_ca_recon', { p_id: id })   // đợt 4: phần việc theo bản đối soát (quản lý đã sửa), như trang cũ
       // tệp 206: không đọc được (ca đang chờ kế toán) → vẫn lấy danh sách NGƯỜI LÀM quản lý đã sửa, để lần sửa sau không đè lần trước
       .catch(() => rpc('app_ca_recon_work', { p_id: id }).then((w) => (w ? { work: w } : null), () => null)),
+    rpc('app_ca_ve_quy', { p_report: id }).catch(() => null),   // tệp 271: ngân hàng ca nhận âm → phiếu Chuyển tiền về quỹ
   ]);
   const D = M.D || null; const a = M.a || null;
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
   const dsRow = (ds || []).find((x) => Number(x.id) === Number(id)) || null;
   const err = M.err || (D && !ca ? 'Chưa có số liệu phần tiền của ca này (ca chưa có trong sổ tháng của cơ sở).' : null);
   const RR = mergeRecon(R0, RC);
-  return { R: RR, D, a, ca, dsRow, con: con || [], err, st: ca ? pageState(D, ca, RR, dsRow) : null };
+  return { R: RR, D, a, ca, dsRow, con: con || [], err, st: ca ? pageState(D, ca, RR, dsRow) : null, vq: VQ || null };
 }
 
 function nextUnfinished(con, R) {   // như trang cũ (phieu_ca.js)
@@ -248,8 +249,24 @@ function bookSec(S, b, pm, ticks) {
     <div class="dsm-row dsm-gap ${b.real == null ? '' : Math.abs(b.gap) <= 5000 ? 'ok' : 'bad'}" data-pm="${pm}"><span>Lệch = thực nhận − ${isTm ? 'phải có' : 'phải nhận'}</span><b>${b.real == null ? '—' : b.gap === 0 ? '✓ khớp' : signedM(b.gap)}</b></div>
     ${gl.map((x) => gapBlock(x, ca.ticks || [], x.gap && !D.locked ? html`<button type="button" class="btn sm" data-dsmgap="${x.id}">Xử lý lệch</button>` : ''))}
     ${stcDuList(D, ca.id).filter((g) => g.pm === pm).map((g) => stcDuBox(D, g))}
+    ${pm === 'ck' ? vqBox(S) : ''}
     ${pend && !ro ? html`<button type="button" class="dsm-tick dsm-tk" data-dssau="${pm}" aria-pressed="${sau ? 'true' : 'false'}"><i>${sau ? '✓' : '☐'}</i><span>Để sau (xử lý lệch sau — ca hiện 🟠 tới khi xong)</span></button>` : ''}
     ${ticks}</section>`;
+}
+// tệp 271 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
+// Quản lý làm phiếu "Chuyển tiền về quỹ" ngay trong ca, chọn tiền của tháng nào; máy chủ trừ luôn tồn quỹ tài khoản của tháng đó và cộng phần chuyển ra của ca.
+const mmyy = (m) => `${String(m || '').slice(5, 7)}/${String(m || '').slice(0, 4)}`;
+function vqBox(S) {
+  const V = S.vq; if (!V) return '';
+  const sl = V.slips || []; const neg = V.received !== null && V.received !== undefined && Number(V.received) < 0;
+  if (!neg && !sl.length) return '';
+  return html`<div class="dsm-gb ${neg ? 'chua' : 'xong'}" id="dsm-vq">
+    ${neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))} — tiền đã chuyển khỏi tài khoản quán?</div>
+      <div class="dsm-sub">Tiền chuyển về quỹ (về Chủ): làm phiếu "Chuyển tiền về quỹ", chọn tiền của tháng nào — web trừ luôn tồn quỹ tài khoản của tháng đó.${V.need ? ' Chưa có phiếu thì chưa Hoàn thành được.' : ''} Nếu là khoản chi thì ghi bằng Phiếu chi chuyển khoản.</div>`
+      : html`<div class="dsm-gs">✓ Đã có phiếu chuyển tiền về quỹ — ngân hàng ca này nhận ${money(V.received)}</div>`}
+    ${sl.map((x) => html`<div class="dsm-row dsm-vqs" data-vq="${x.out_id}"><span>Chuyển về quỹ · tiền tháng ${mmyy(x.month)}${x.account ? ' · ' + x.account : ''} · ${x.status === 'da_nhan' ? 'Chủ đã nhận' : 'chờ Chủ nhận'}</span>
+      <span class="dsm-hoa"><b>${money(x.amount)}</b>${V.can && x.status !== 'da_nhan' ? html`<button type="button" class="btn sm secondary" data-vqdel="${x.out_id}">Xoá</button>` : ''}</span></div>`)}
+    ${neg && V.can ? html`<button type="button" class="btn sm dsm-stb" id="dsm-vqadd">Làm phiếu chuyển tiền về quỹ</button>` : ''}</div>`;
 }
 function tienPane(S) {
   if (S.err) return html`<div class="alert warn dsm-err">${S.err}</div><div class="dsm-step"><button type="button" class="btn secondary" id="dsm-back1">‹ Bước 1</button></div>`;
@@ -404,6 +421,8 @@ export async function render({ params }) {
         $$('[data-dsmho]', el).forEach((b) => b.addEventListener('click', () => hoDialog(Number(b.dataset.dsmho))));
         $('#dsm-hoadd', el)?.addEventListener('click', () => hoDialog(null));
         $$('[data-dsmgiao]', el).forEach((b) => b.addEventListener('click', () => hoGiao(b.dataset.dsmgiao)));
+        $('#dsm-vqadd', el)?.addEventListener('click', () => vqAdd());
+        $$('[data-vqdel]', el).forEach((b) => b.addEventListener('click', () => vqDel(Number(b.dataset.vqdel))));
         mountWork(el);
         stcDuBind(el, reload);
         if (S.D) stcBind(el, S.D);
@@ -468,6 +487,37 @@ export async function render({ params }) {
           catch (e) { sb.disabled = false; const x = d.querySelector('.dsm-err2'); if (x) x.textContent = e.message || String(e); }
         });
       };
+      // ---- tệp 271: phiếu Chuyển tiền về quỹ ----
+      const vqAdd = () => {
+        const V = S.vq; if (!V) return; const ms = (V.months || []).filter((m) => m.ok);
+        const acs = (V.accounts || []).filter((k) => k.received !== null && k.received !== undefined);
+        const low = acs.slice().sort((x, y) => Number(x.received) - Number(y.received))[0];
+        const d = dialog(str(html`<form class="stack" style="gap:10px;max-width:460px"><h2 style="margin:0">Chuyển tiền về quỹ</h2>
+          <div class="dsm-sub">Ngân hàng ca này nhận về −${money(-Number(V.received))}. Phiếu này trừ tồn quỹ tài khoản của tháng được chọn và đưa số nhận của ca về bình thường. Chủ bấm Đã nhận tiền ở Chốt tháng.</div>
+          <label class="field"><span>Số tiền chuyển về</span><input class="input money" name="amt" inputmode="numeric" value="${fmt(-Number(V.received))}" autocomplete="off"></label>
+          <fieldset class="field" style="border:0;padding:0;margin:0"><legend>Tiền của tháng nào</legend><div class="dsm-hoa">${ms.map((m) => html`<label class="radio-pill"><input type="radio" name="month" value="${m.month}" ${m.closed ? raw('disabled') : ''}> Tháng ${mmyy(m.month)}${m.closed ? ' (đã chốt)' : ''}</label>`)}</div></fieldset>
+          ${acs.length > 1 ? html`<label class="field"><span>Tài khoản</span><select class="input" name="acc">${acs.map((k) => html`<option value="${k.id}" ${low && k.id === low.id ? raw('selected') : ''}>${k.bank || ''} ${k.account_no || ''} · nhận ${k.received < 0 ? '−' : ''}${money(Math.abs(k.received))}</option>`)}</select></label>` : ''}
+          <label class="field"><span>Ghi chú (không bắt buộc)</span><input class="input" name="note" autocomplete="off" placeholder="vd: chuyển về Chủ"></label><div class="dsm-err2"></div>
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu phiếu</button></div></form>`));
+        d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
+        d.querySelector('form')?.addEventListener('submit', (ev) => {
+          ev.preventDefault(); const f = ev.currentTarget; const amt = parseMoney(f.amt.value); const m = f.querySelector('input[name=month]:checked')?.value;
+          if (!(amt > 0)) { err2(d, new Error('Nhập số tiền lớn hơn 0.')); return; }
+          if (!m) { err2(d, new Error('Chọn tiền của tháng nào.')); return; }
+          run2(d, async () => { await rpc('app_ca_ve_quy_save', { p_report: id, p: { amount: amt, month: m, account_id: f.acc ? Number(f.acc.value) : null, note: f.note.value.trim() } }); await reload(); showSaved('Đã lưu phiếu chuyển tiền về quỹ'); });
+        });
+      };
+      const vqDel = (out) => {
+        const d = dialog(str(html`<form class="stack" style="gap:10px"><h2 style="margin:0">Xoá phiếu chuyển tiền về quỹ</h2>
+          <div class="dsm-sub">Xoá thì phiếu rút và phần chuyển ra của ca cùng gỡ; tồn quỹ tài khoản trở lại như trước.</div>
+          <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="reason" autocomplete="off"></label><div class="dsm-err2"></div>
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Xoá</button></div></form>`));
+        d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
+        d.querySelector('form')?.addEventListener('submit', (ev) => {
+          ev.preventDefault(); const rs = ev.currentTarget.reason.value.trim(); if (!rs) { err2(d, new Error('Ghi lý do xoá.')); return; }
+          run2(d, async () => { await rpc('app_ca_ve_quy_delete', { p_out: out, p_reason: rs }); await reload(); showSaved('Đã xoá phiếu'); });
+        });
+      };
       // ---- đợt 4: phần việc làm ngay tại trang ----
       const err2 = (d, e) => { const x = d.querySelector('.dsm-err2'); if (x) x.textContent = e.message || String(e); };
       const form = (title, inner, extra = '') => {
@@ -477,7 +527,7 @@ export async function render({ params }) {
         d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
         return d;
       };
-      const run2 = async (d, fn) => { const b = d.querySelector('[type=submit]'); if (b) b.disabled = true; try { await fn(); d.close(); } catch (e) { if (b) b.disabled = false; err2(d, e); } };
+      const run2 = async (d, fn) => { if (d.dataset.busy) return; d.dataset.busy = '1'; const b = d.querySelector('[type=submit]'); if (b) b.disabled = true; try { await fn(); d.close(); } catch (e) { if (b) b.disabled = false; err2(d, e); } finally { delete d.dataset.busy; } };
       const reasonOf = (f) => { const r = (f.reason?.value || '').trim(); if (!r) throw new Error('Ghi lý do sửa (bắt buộc).'); return r; };
       // người làm: gửi ĐỦ danh sách vào bản đối soát (máy chủ giữ nguyên khoá khác); Nhân sự đã duyệt thì bỏ duyệt trước (máy chủ khoá trường của mục đã duyệt)
       const staffList = () => (S.R.staff || []).map(staffPayload);

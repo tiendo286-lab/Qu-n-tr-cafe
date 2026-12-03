@@ -5,13 +5,15 @@ const N = (v) => Number(v || 0);
 const khoa = (s) => String(s || '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 const z = () => ({ tm: 0, ck: 0 });
 const tong = (o) => o.tm + o.ck;
-export const NO_LE = 500000;   // người có tổng nợ trong tháng dưới mức này gộp vào "Nợ lẻ khác"
+export const NO_LE = 500000;
+// các phiếu rút cuối tháng của một loại tiền (bản máy chủ cũ chỉ có slip)
+export const phieu = (rut, p) => { const x = rut && rut[p]; if (!x) return []; return Array.isArray(x.slips) ? x.slips : x.slip ? [x.slip] : []; };   // người có tổng nợ trong tháng dưới mức này gộp vào "Nợ lẻ khác"
 
 // stc = app_stc_month của đúng tháng · rut = khối rut của app_fin_month
 export function phepTinh(stc, rut, noLe = NO_LE) {
   const cho = new Set(((stc && stc.ca_cho) || []).map(Number));   // luật 3 (tệp 270): ca chờ đối soát chưa vào sổ
   const its = ((stc && stc.items) || []).filter((x) => !x.void && x.src !== 'lech_thang' && !(x.ca_id != null && cho.has(Number(x.ca_id))));
-  const cuoiId = new Set(['tm', 'ck'].map((p) => rut && rut[p] && rut[p].slip && rut[p].slip.id).filter(Boolean).map((i) => 'w:' + i));
+  const cuoiId = new Set(['tm', 'ck'].flatMap((p) => phieu(rut, p).map((x) => x.id)).filter(Boolean).map((i) => 'w:' + i));
   const g = { dt: z(), chi: z(), lech: z(), khac: z(), lc: z() }; const giua = z(); const nguoi = new Map();
   for (const x of its) {
     const pm = x.pm === 'ck' ? 'ck' : 'tm'; const v = (x.book === 'thu' ? 1 : -1) * N(x.amount);
@@ -35,8 +37,10 @@ export function phepTinh(stc, rut, noLe = NO_LE) {
     .filter((r) => r.k === 'dt' || r.k === 'chi' || r.total !== 0);
   const phai = { tm: dau.tm + g.dt.tm + g.chi.tm + g.lech.tm + g.khac.tm + g.lc.tm + ps.reduce((s, p) => s + p.tm, 0),
     ck: dau.ck + g.dt.ck + g.chi.ck + g.lech.ck + g.khac.ck + g.lc.ck + ps.reduce((s, p) => s + p.ck, 0) };
-  const co = (p) => !!(rut && rut[p] && rut[p].slip);
-  const cuoi = { tm: co('tm') ? N(rut.tm.slip.amount) : null, ck: co('ck') ? N(rut.ck.slip.amount) : null };
+  // tệp 271–272: một tháng nhiều phiếu rút cuối tháng; đã Chốt tiền thì số đã đủ (kể cả rút 0)
+  const co = (p) => phieu(rut, p).length > 0 || !!(rut && rut.chot);
+  const tongP = (p) => phieu(rut, p).reduce((s, x) => s + N(x.amount), 0);
+  const cuoi = { tm: co('tm') ? tongP('tm') : null, ck: co('ck') ? tongP('ck') : null };
   const thuc = { tm: giua.tm + N(cuoi.tm), ck: giua.ck + N(cuoi.ck) };
   const lech = { tm: co('tm') ? phai.tm - thuc.tm : null, ck: co('ck') ? phai.ck - thuc.ck : null };
   // tự kiểm: phải rút − đã rút giữa tháng phải bằng "theo sổ" máy chủ tính
