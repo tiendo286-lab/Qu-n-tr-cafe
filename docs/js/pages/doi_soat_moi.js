@@ -99,6 +99,9 @@ const CSS = `<style>
 .dsm-gb{border:1.5px solid var(--warn-line,var(--line-strong));border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:var(--warn-bg)}
 .dsm-gb.xong,.dsm-gb.nho{border-color:var(--ok-line,var(--line));background:var(--ok-bg)}.dsm-gb.chua{border-color:var(--off-line,var(--line-strong));background:var(--off-bg)}
 .dsm-gs{font-weight:700}.dsm-gb.chua .dsm-gs{color:var(--off-ink)}.dsm-gb.xong .dsm-gs,.dsm-gb.nho .dsm-gs{color:var(--ok-ink)}.dsm-gb .dsm-row>span{flex:1 1 160px}
+/* tệp 275: khung Tiền chuyển khoản đi ra (kiểu riêng, không phải khối chênh lệch .dsm-gb) */
+.dsm-ck{border:1.5px solid var(--ok-line,var(--line));border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:var(--ok-bg)}.dsm-ck.chua{border-color:var(--off-line,var(--line-strong));background:var(--off-bg)}
+.dsm-ck.chua .dsm-gs{color:var(--off-ink)}.dsm-ck .dsm-row>span{flex:1 1 160px}
 #dsm-sum .dsm-row>b{white-space:normal;text-align:right;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}#dsm-sum .dsm-row>span{flex:1 1 140px}
 .dsm-tl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px 12px}.dsm-tl .pill{white-space:normal;overflow-wrap:anywhere}
 .dsm-ckr>span:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.dsm-ckr .dsm-hoa{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -291,7 +294,7 @@ function ckRaBox(S, b) {
   const sChi = chiCk.reduce((a, x) => a + x.amount, 0);
   const tot = sChi + kho.reduce((a, q) => a + Number(q.amount), 0) + outs.reduce((a, o) => a + Number(o.amount), 0);
   const any = chiCk.length || kho.length || outs.length;
-  return html`<div class="dsm-gb ${bad ? 'chua' : 'xong'}" id="dsm-ckra"><div class="dsm-row"><span><b>Tiền chuyển khoản đi ra trong ca</b></span>${any ? html`<b>−${money(tot)}</b>` : ''}</div>
+  return html`<div class="dsm-ck ${bad ? 'chua' : 'xong'}" id="dsm-ckra"><div class="dsm-row"><span><b>Tiền chuyển khoản đi ra trong ca</b></span>${any ? html`<b>−${money(tot)}</b>` : ''}</div>
     ${head}
     ${chiCk.length ? row(`Chi phí quán · ${chiCk.length} khoản`, sChi, 'ở Khoản chi bên trên') : ''}
     ${kho.map((q) => row('Trả hộ Kho tổng → Nợ Kho tổng', q.amount, [q.content, 'ở Khoản chi bên trên'].filter(Boolean).join(' · ')))}
