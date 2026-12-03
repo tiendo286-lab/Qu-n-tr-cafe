@@ -199,7 +199,7 @@ function bindPage(D, root = $('#stc-page')) {
     const w = ev.target.closest('[data-ed],[data-unc],.stc-add,[data-col-debt],[data-addca],[data-gap]');
     if (w && root.contains(w)) {
       if (w.dataset.gap) { const it = D.items.find((x) => x.id === w.dataset.gap); if (it?.gap) gapDialog(D, it); }
-      else if (w.dataset.addca) addPanel(D, w, w.dataset.book || (P.tab === 'thu' ? 'thu' : 'chi'), { caId: w.dataset.addca });
+      else if (w.dataset.addca) addPanel(D, w, w.dataset.book || (P.tab === 'thu' ? 'thu' : 'chi'), { caId: w.dataset.addca, pm: w.dataset.pm || null });
       else if (w.dataset.ed) editDialog(D, D.items.find((x) => x.id === w.dataset.ed));
       else if (w.dataset.unc) uncollectDialog(D, D.items.find((x) => x.id === w.dataset.unc));
       else if (w.dataset.colDebt) collectDialog(D, w.dataset.colDebt);
@@ -364,10 +364,10 @@ async function editDialog(D, x) {
 }
 // Khung "+ Thêm phiếu" nằm ngay trong sổ (theo bản mẫu 18/11), thay hộp nổi: Loại · Tiền · Ngày · Ca · Nội dung · Số tiền · Nhóm · Lý do.
 // Chọn ca → phiếu bổ sung vào bản đối soát của ca (chỉ Khoản chi / Thu khác, lý do bắt buộc); Ngoài ca → khoản ngoài ca như cũ.
-async function addPanel(D, btn, book, { caId = null, preset = null } = {}) {
+async function addPanel(D, btn, book, { caId = null, preset = null, pm: pm0 = null } = {}) {
   document.querySelectorAll('.stc-addp').forEach((x) => x.remove());
   const br = D.branch.id; const today = vnToday();
-  const pm = P.tab === 'doi-soat' ? DSB.pm : P.pm;
+  const pm = pm0 || (P.tab === 'doi-soat' ? DSB.pm : P.pm);   // tệp 275: nút thêm ở phần Chuyển khoản của trang đối soát ca → mặc định Chuyển khoản
   // chặng 6.3d (anh Tiến chọn 23/11): ở trang đối soát ca → phiếu luôn TRONG ca này (mọi loại); ở Sổ thu chi → luôn ngoài ca (không có ô Ca).
   const caFix = ONE && caId ? (D.cas || []).find((c) => String(c.id) === String(caId)) || null : null;
   const lcName = caFix ? 'Luân chuyển TM ↔ CK' : 'Luân chuyển quỹ';
@@ -1650,6 +1650,14 @@ export function stcGapOpen(D, id, thang, hook) {
 // tệp 238: phần đã xử lý NHIỀU HƠN số lệch hiện tại (kể cả lệch đang 0) — hiện ở trang ca và bảng Chênh lệch, Huỷ được từng phần
 const DU_DC = { quan_chiu: 'Quán chịu', thu_khac: 'Phiếu thu (Thu khác)', treo: 'Khoản treo' };
 export const stcDuList = (D, ca = null) => (D?.gap_du || []).filter((g) => !ca || Number(g.ca_id) === Number(ca));
+// tệp 275 (anh Tiến chốt 03/12): nút "→ Trừ lương" / "Bỏ chuyển" của khoản chi nhân viên ghi, nay ở bước ② Tiền của trang đối soát ca
+// (Sổ thu chi không còn hiện khoản của ca chưa Hoàn thành — luật chốt tiền đợt 1). live = ca chưa Hoàn thành, tháng chưa chốt, khoản sửa được.
+export function stcTlRow(D, x, live) {
+  if (!D || D.ext || !x || x.src !== 'move' || x.col !== 'chi' || x.void) return '';
+  const ka = kaOf(D, x);
+  if (ka.length) return html`<div class="dsm-tl"><span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}</div>`;
+  return live ? html`<div class="dsm-tl"><button type="button" class="btn sm secondary" data-toka="${x.id}">→ Trừ lương</button></div>` : '';
+}
 export function stcDuBox(D, g) {
   const dong = (ref, l, v) => html`<li>${l}: <b>${fmt(v)}</b>${D.locked || (String(ref).startsWith('tl:') && khoaTl(D, String(ref).slice(3))) ? '' : html` <button type="button" class="btn sm secondary" data-duundo="${ref}">Huỷ</button>`}</li>`;
   return html`<div class="alert error gap-du" data-du="${g.ca_id}:${g.pm}" style="display:block"><b>Ca ${g.shift} ${dm(g.date)} · ${PM[g.pm]}: đã xử lý ${fmt(g.done)} nhưng số lệch nay là ${Number(g.lech) < 0 ? '−' : Number(g.lech) > 0 ? '+' : ''}${fmt(Math.abs(g.lech))}</b>

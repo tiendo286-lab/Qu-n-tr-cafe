@@ -13,7 +13,7 @@ import { fmt, parseMoney } from '../tien.js?v=2026.12.03.6';
 import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.03.6';
 import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.03.6';
 import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.03.6';
-import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList } from './so_thu_chi.js?v=2026.12.03.6';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.03.6';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
 import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.03.6';
 
 export const perm = 'doi_soat';
@@ -100,6 +100,10 @@ const CSS = `<style>
 .dsm-gb.xong,.dsm-gb.nho{border-color:var(--ok-line,var(--line));background:var(--ok-bg)}.dsm-gb.chua{border-color:var(--off-line,var(--line-strong));background:var(--off-bg)}
 .dsm-gs{font-weight:700}.dsm-gb.chua .dsm-gs{color:var(--off-ink)}.dsm-gb.xong .dsm-gs,.dsm-gb.nho .dsm-gs{color:var(--ok-ink)}.dsm-gb .dsm-row>span{flex:1 1 160px}
 #dsm-sum .dsm-row>b{white-space:normal;text-align:right;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}#dsm-sum .dsm-row>span{flex:1 1 140px}
+.dsm-tl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px 12px}.dsm-tl .pill{white-space:normal;overflow-wrap:anywhere}
+.dsm-ckr>span:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.dsm-ckr .dsm-hoa{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.dsm-ckopt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.dsm-ckopt>span{display:grid;gap:2px;min-width:0}
+.dsm-ckopt:has(input:checked){border-color:var(--accent,var(--line-strong));background:var(--ok-bg)}
 </style>`;
 
 // ô tích: k = mã mục quản lý tự tích → nút bấm được (bộ bắt sự kiện của Sổ thu chi gọi app_stc_tick); không k → chỉ hiện trạng thái
@@ -127,7 +131,10 @@ async function loadShift(id) {
   const ca = a ? a.c : D ? (D.cas || []).find((c) => Number(c.id) === Number(id)) || null : null;
   // tệp 273: ngân hàng ca nhận âm (bank_ck < 0 — cùng số máy chủ dùng) hoặc ca vừa có phiếu trong phiên này → hỏi thêm phiếu Chuyển tiền về quỹ
   // (chỉ hỏi khi cần, để mỗi lần Tính lại không thêm một lượt hỏi máy chủ)
-  const VQ = ca && ((ca.bank_ck != null && Number(ca.bank_ck) < 0) || VQ_SEEN.has(Number(id))) ? await rpc('app_ca_ve_quy', { p_report: id }).catch(() => null) : null;
+  // tệp 275: hỏi thêm khi chuyển khoản của ca thiếu (> 5.000) hoặc ca có phiếu chi chuyển khoản / phiếu về quỹ (sổ tháng có bank_ca trỏ về ca) — để khung "Tiền chuyển khoản đi ra" hiện đủ
+  const ckGap = ca && D ? caBook(D, ca).ck.gap : null;
+  const hasOut = !!ca && Object.values((D && D.bank_ca) || {}).some((v) => Number(v && v.id) === Number(id));
+  const VQ = ca && ((ca.bank_ck != null && Number(ca.bank_ck) < 0) || (ckGap != null && ckGap < -5000) || hasOut || VQ_SEEN.has(Number(id))) ? await rpc('app_ca_ve_quy', { p_report: id }).catch(() => null) : null;
   if (VQ) VQ_SEEN.add(Number(id));
   const dsRow = (ds || []).find((x) => Number(x.id) === Number(id)) || null;
   const err = M.err || (D && !ca ? 'Chưa có số liệu phần tiền của ca này (ca chưa có trong sổ tháng của cơ sở).' : null);
@@ -229,10 +236,12 @@ function bookSec(S, b, pm, ticks) {
   const { D, ca } = S; const isTm = pm === 'tm'; const ro = !!D.locked || !!ca.done;
   const item = (x) => (D.items || []).find((i) => i.id === x.id);
   const box = (x, cls) => { const it = item(x); const ed = canEd(D, ca, it); const sel = cls === 'chi' && x.col === 'chi' && it ? stcCatSelect(D, it) : null;
+    // tệp 275: "→ Trừ lương" / "Bỏ chuyển" nằm NGOÀI khung bấm-để-sửa (khỏi mở nhầm hộp sửa)
+    const tl = cls === 'chi' && x.col === 'chi' && it ? stcTlRow(D, it, !ro && canEd(D, ca, it)) : '';
     return html`<div class="dsm-it ${cls}" ${ed ? raw(`data-ed="${String(x.id).replace(/["<>&]/g, '')}" role="button" tabindex="0"`) : ''}><span class="k">${x.kind}</span><span class="a">${cls === 'thu' ? '+' : '−'}${money(x.amount)}</span><span class="t">${x.title || '—'}</span>
-    <span class="m"><span class="dsm-who">${x.who}</span>${sel || (cls === 'chi' && x.col === 'chi' ? (x.cat ? html`<span>Nhóm: ${x.cat}</span>` : it?.no_cost ? html`<span>Không tính chi phí</span>` : html`<span style="color:var(--off-ink)">chưa chọn nhóm</span>`) : '')}${it && !it.cat && it.no_cost && ((D.khong_tinh || {})[it.id] || {}).ly_do ? html`<span class="dsm-lydo">Lý do: ${D.khong_tinh[it.id].ly_do}</span>` : ''}${ed ? html`<span>· bấm để sửa / xoá</span>` : ''}</span></div>`; };
-  const addBtn = (book) => (ro ? '' : html`<button type="button" class="btn sm secondary dsm-add" data-addca="${ca.id}" data-book="${book}">+ Thêm khoản ${book === 'thu' ? 'thu' : 'chi'}</button>`);
-  const boBtn = ro || isTm ? '' : html`<button type="button" class="btn sm secondary dsm-bo" data-bankout="${ca.id}">Phiếu chi chuyển khoản</button>`;   // tệp 242: xoá / xem phiếu chi CK của ca
+    <span class="m"><span class="dsm-who">${x.who}</span>${sel || (cls === 'chi' && x.col === 'chi' ? (x.cat ? html`<span>Nhóm: ${x.cat}</span>` : it?.no_cost ? html`<span>Không tính chi phí</span>` : html`<span style="color:var(--off-ink)">chưa chọn nhóm</span>`) : '')}${it && !it.cat && it.no_cost && ((D.khong_tinh || {})[it.id] || {}).ly_do ? html`<span class="dsm-lydo">Lý do: ${D.khong_tinh[it.id].ly_do}</span>` : ''}${ed ? html`<span>· bấm để sửa / xoá</span>` : ''}</span></div>${tl}`; };
+  // tệp 275: nút thêm ở phần Chuyển khoản mặc định hình thức Chuyển khoản (data-pm); bỏ nút "Phiếu chi chuyển khoản" cũ — thay bằng khung Tiền chuyển khoản đi ra (ckRaBox)
+  const addBtn = (book) => (ro ? '' : html`<button type="button" class="btn sm secondary dsm-add" data-addca="${ca.id}" data-book="${book}" data-pm="${isTm ? 'tm' : 'ck'}">+ Thêm khoản ${book === 'thu' ? 'thu' : 'chi'}</button>`);
   const realLabel = isTm ? (ca.cash_mode === 'ca' ? 'Quản lý đếm được' : 'Tiền mặt trong két') : 'Ngân hàng nhận (kế toán nhập)';
   const gl = (D.items || []).filter((x) => x.ca_id === ca.id && x.col === 'lech' && !x.void && x.pm === pm);
   const pend = caGaps(D.items || [], ca.id).some((g) => g.pm === pm && !(g.small || g.done || g.wait));
@@ -246,33 +255,50 @@ function bookSec(S, b, pm, ticks) {
     <div class="dsm-row dsm-tot thu"><span>Tổng thu</span><b>${money(b.tongThu)}</b></div>
     <div class="dsm-grp chi">Khoản chi</div>
     ${b.chi.length ? b.chi.map((x) => box(x, 'chi')) : html`<div class="dsm-sub">không có</div>`}
-    ${addBtn('chi')}${boBtn}
+    ${addBtn('chi')}
     <div class="dsm-row dsm-tot chi"><span>Tổng chi</span><b>${money(b.tongChi)}</b></div>
     <div class="dsm-row dsm-must" data-pm="${pm}" data-v="${b.must}"><span>= ${isTm ? 'Phải có' : 'Phải nhận'}</span><b>${money(b.must)}</b></div>
     <div class="dsm-row"><span>${realLabel}</span><b>${b.real == null ? '⏳ chờ kế toán' : money(b.real)}</b></div>
     <div class="dsm-row dsm-gap ${b.real == null ? '' : Math.abs(b.gap) <= 5000 ? 'ok' : 'bad'}" data-pm="${pm}"><span>Lệch = thực nhận − ${isTm ? 'phải có' : 'phải nhận'}</span><b>${b.real == null ? '—' : b.gap === 0 ? '✓ khớp' : signedM(b.gap)}</b></div>
     ${gl.map((x) => gapBlock(x, ca.ticks || [], x.gap && !D.locked ? html`<button type="button" class="btn sm" data-dsmgap="${x.id}">Xử lý lệch</button>` : ''))}
     ${stcDuList(D, ca.id).filter((g) => g.pm === pm).map((g) => stcDuBox(D, g))}
-    ${pm === 'ck' ? vqBox(S) : ''}
+    ${pm === 'ck' ? ckRaBox(S, b) : ''}
     ${pend && !ro ? html`<button type="button" class="dsm-tick dsm-tk" data-dssau="${pm}" aria-pressed="${sau ? 'true' : 'false'}"><i>${sau ? '✓' : '☐'}</i><span>Để sau (xử lý lệch sau — ca hiện 🟠 tới khi xong)</span></button>` : ''}
     ${ticks}</section>`;
 }
 // tệp 273 (luật chốt tiền đợt 1b, anh Tiến 03/12): ngân hàng của ca nhận về số âm = tiền đã chuyển khỏi tài khoản quán (về Chủ).
 // Quản lý làm phiếu "Chuyển tiền về quỹ" ngay trong ca, chọn tiền của tháng nào; máy chủ trừ luôn tồn quỹ tài khoản của tháng đó và cộng phần chuyển ra của ca.
 const mmyy = (m) => `${String(m || '').slice(5, 7)}/${String(m || '').slice(0, 4)}`;
-function vqBox(S) {
-  const V = S.vq; if (!V) return '';
-  // con = phần âm còn lại sau Nợ Kho tổng ghi trong ca (trả hộ Kho tổng) — máy chủ app__ca_ck_am; máy chủ cũ không có thì dùng received
-  const con = V.con !== undefined ? V.con : V.received; const kho = Number(V.kho || 0);
-  const sl = V.slips || []; const neg = con !== null && con !== undefined && Number(con) < 0;
-  if (!neg && !sl.length) return '';
-  return html`<div class="dsm-gb ${neg ? 'chua' : 'xong'}" id="dsm-vq">
-    ${neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${kho > 0 ? ` · đã có Nợ Kho tổng ${money(kho)} trong ca · còn −${money(-Number(con))} chưa có phiếu` : ''} — tiền đã chuyển khỏi tài khoản quán?</div>
-      <div class="dsm-sub">Tiền chuyển về quỹ (về Chủ): làm phiếu "Chuyển tiền về quỹ", chọn tiền của tháng nào — web trừ luôn tồn quỹ tài khoản của tháng đó.${V.need ? ' Chưa có phiếu thì chưa Hoàn thành được.' : ''} Nếu là khoản chi thì ghi bằng Phiếu chi chuyển khoản.</div>`
-      : html`<div class="dsm-gs">✓ Đã có phiếu chuyển tiền về quỹ — ngân hàng ca này nhận ${money(V.received)}</div>`}
-    ${sl.map((x) => html`<div class="dsm-row dsm-vqs" data-vq="${x.out_id}"><span>Chuyển về quỹ · tiền tháng ${mmyy(x.month)}${x.account ? ' · ' + x.account : ''} · ${x.status === 'da_nhan' ? 'Chủ đã nhận' : 'chờ Chủ nhận'}</span>
-      <span class="dsm-hoa"><b>${money(x.amount)}</b>${V.can && x.status !== 'da_nhan' ? html`<button type="button" class="btn sm secondary" data-vqdel="${x.out_id}">Xoá</button>` : ''}</span></div>`)}
-    ${neg && V.can ? html`<button type="button" class="btn sm dsm-stb" id="dsm-vqadd">Làm phiếu chuyển tiền về quỹ</button>` : ''}</div>`;
+// tệp 275 (anh Tiến chốt 03/12 tối): MỘT chỗ ghi tiền chuyển khoản đi ra trong ca, 3 loại — chi phí quán (khoản chi chuyển khoản của ca) ·
+// trả hộ Kho tổng (Nợ Kho tổng của ca) · chuyển về quỹ (phiếu tệp 273, nay làm được cả khi ca thiếu chuyển khoản). Hiện ĐỦ mọi phiếu chi chuyển khoản
+// của ca, kể cả phiếu cũ (trước nay ẩn), cả khi ca đã Hoàn thành (chỉ xem).
+const isKho = (q) => q.grp === 'kho' || /^kho tổng$/i.test(String(q.who || '').trim());
+const khoOf = (D, ca) => (D.ca_debts || []).filter((q) => q.t === 'moi' && Number(q.report_id) === Number(ca.id) && q.kind === 'ck' && isKho(q) && Number(q.amount) > 0);
+const OUT_ST = (o) => (o.status === 'da_nhan' ? 'Chủ đã nhận' : o.status ? 'chờ Chủ nhận' : '');
+const ckNeed = (V) => { if (!V) return { neg: false, con: null, thieu: 0 };
+  const con = V.con !== undefined ? V.con : V.received; const neg = con != null && Number(con) < 0;
+  return { neg, con, thieu: V.thieu != null ? Number(V.thieu) : 0 }; };
+function ckRaBox(S, b) {
+  const { D, ca } = S; const V = S.vq; const ro = !!D.locked || !!ca.done;
+  const chiCk = b.chi.filter((x) => x.col === 'chi'); const kho = khoOf(D, ca); const outs = (V && V.outs) || [];
+  const { neg, con, thieu } = ckNeed(V); const bad = neg || thieu > 5000;
+  const head = !V ? '' : neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${Number(V.kho || 0) > 0 ? ` · đã có Nợ Kho tổng ${money(V.kho)} · còn −${money(-Number(con))} chưa ghi` : ''} — tiền đã chuyển khỏi tài khoản quán?${V.need ? ' Chưa ghi thì chưa Hoàn thành được.' : ''}</div>`
+    : thieu > 5000 ? html`<div class="dsm-gs">Chuyển khoản của ca còn thiếu ${money(thieu)} — tiền đã chuyển đi thì ghi ở đây.</div>` : '';
+  const row = (lbl, amt, extra = '', act = '') => html`<div class="dsm-row dsm-ckr"><span>${lbl}${extra ? html` <span class="dsm-sub">· ${extra}</span>` : ''}</span><span class="dsm-hoa"><b>−${money(amt)}</b>${act}</span></div>`;
+  const delBtn = (o) => (ro || o.status === 'da_nhan' || o.loan ? '' : html`<button type="button" class="btn sm secondary" data-ckdel="${o.id}">Xoá</button>`);
+  const outRow = (o) => (o.kind === 'chi_phi' ? row('Chi phí quán (phiếu chi cũ)', o.amount, [o.category, o.note, o.account].filter(Boolean).join(' · '), delBtn(o))
+    : row(o.ve_quy ? `Chuyển về quỹ · tiền tháng ${mmyy(o.month)}` : 'Chuyển về quỹ (phiếu rút cũ)', o.amount, [OUT_ST(o), o.ve_quy ? '' : o.note, o.account].filter(Boolean).join(' · '), delBtn(o)));
+  const sChi = chiCk.reduce((a, x) => a + x.amount, 0);
+  const tot = sChi + kho.reduce((a, q) => a + Number(q.amount), 0) + outs.reduce((a, o) => a + Number(o.amount), 0);
+  const any = chiCk.length || kho.length || outs.length;
+  return html`<div class="dsm-gb ${bad ? 'chua' : 'xong'}" id="dsm-ckra"><div class="dsm-row"><span><b>Tiền chuyển khoản đi ra trong ca</b></span>${any ? html`<b>−${money(tot)}</b>` : ''}</div>
+    ${head}
+    ${chiCk.length ? row(`Chi phí quán · ${chiCk.length} khoản`, sChi, 'ở Khoản chi bên trên') : ''}
+    ${kho.map((q) => row('Trả hộ Kho tổng → Nợ Kho tổng', q.amount, [q.content, 'ở Khoản chi bên trên'].filter(Boolean).join(' · ')))}
+    ${outs.map(outRow)}
+    ${any ? '' : html`<div class="dsm-sub">Không có.</div>`}
+    ${any ? html`<div class="dsm-sub">Phiếu chi / chuyển về quỹ được cộng lại vào "Ngân hàng nhận"; khoản chi và Nợ Kho tổng trừ vào "Phải nhận".</div>` : ''}
+    ${ro ? '' : html`<button type="button" class="btn sm ${bad ? '' : 'secondary'} dsm-stb" id="dsm-ckadd">+ Ghi tiền chuyển khoản đi ra</button>`}</div>`;
 }
 function tienPane(S) {
   if (S.err) return html`<div class="alert warn dsm-err">${S.err}</div><div class="dsm-step"><button type="button" class="btn secondary" id="dsm-back1">‹ Bước 1</button></div>`;
@@ -427,8 +453,8 @@ export async function render({ params }) {
         $$('[data-dsmho]', el).forEach((b) => b.addEventListener('click', () => hoDialog(Number(b.dataset.dsmho))));
         $('#dsm-hoadd', el)?.addEventListener('click', () => hoDialog(null));
         $$('[data-dsmgiao]', el).forEach((b) => b.addEventListener('click', () => hoGiao(b.dataset.dsmgiao)));
-        $('#dsm-vqadd', el)?.addEventListener('click', () => vqAdd());
-        $$('[data-vqdel]', el).forEach((b) => b.addEventListener('click', () => vqDel(Number(b.dataset.vqdel))));
+        $('#dsm-ckadd', el)?.addEventListener('click', () => ckAdd(el));
+        $$('[data-ckdel]', el).forEach((b) => b.addEventListener('click', () => ckDel(Number(b.dataset.ckdel))));
         mountWork(el);
         stcDuBind(el, reload);
         if (S.D) stcBind(el, S.D);
@@ -493,14 +519,49 @@ export async function render({ params }) {
           catch (e) { sb.disabled = false; const x = d.querySelector('.dsm-err2'); if (x) x.textContent = e.message || String(e); }
         });
       };
-      // ---- tệp 273: phiếu Chuyển tiền về quỹ ----
+      // ---- tệp 275: Ghi tiền chuyển khoản đi ra — chọn 1 trong 3 loại ----
+      const ckAdd = (el) => {
+        const d = dialog(str(html`<form class="stack dsm-ckdlg" style="gap:10px;max-width:460px"><h2 style="margin:0">Ghi tiền chuyển khoản đi ra</h2>
+          <div class="dsm-sub">Tiền đã chuyển ra khỏi tài khoản quán trong ca này là khoản gì?</div>
+          ${[['chi', 'Chi phí của quán', 'Trả tiền hàng, đá, sửa chữa… — ghi thành khoản chi chuyển khoản của ca, chọn nhóm chi.'],
+            ['kho', 'Trả hộ Kho tổng', 'Quán trả tiền hàng thay Kho tổng — ghi thành Nợ Kho tổng của ca (Kho tổng nợ quán).'],
+            ['quy', 'Chuyển về quỹ', 'Tiền tài khoản đã chuyển về Chủ — phiếu Chuyển tiền về quỹ, chọn tiền của tháng nào.']].map(([k, t, m], i) => html`<label class="dsm-ckopt"><input type="radio" name="loai" value="${k}" ${i === 0 ? raw('checked') : ''}><span><b>${t}</b><span class="dsm-sub">${m}</span></span></label>`)}
+          <div class="dsm-err2"></div>
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Tiếp ›</button></div></form>`));
+        d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
+        d.querySelector('form')?.addEventListener('submit', async (ev) => {
+          ev.preventDefault(); const k = ev.currentTarget.querySelector('input[name=loai]:checked')?.value;
+          if (k === 'chi') { d.close(); const b = $('.dsm-sec[data-pm="ck"] [data-addca][data-book="chi"]', el); if (b) { b.click(); b.scrollIntoView({ block: 'center' }); } return; }
+          if (k === 'kho') { d.close(); khoAdd(); return; }
+          if (!S.vq) { try { S.vq = await rpc('app_ca_ve_quy', { p_report: id }); VQ_SEEN.add(Number(id)); } catch (e) { err2(d, e); return; } }
+          d.close(); vqAdd();
+        });
+      };
+      const khoAdd = () => {
+        const kp = (S.D.people || []).find((q) => q.active !== 0 && (q.grp === 'kho' || /^kho tổng$/i.test(String(q.name || '').trim())));
+        const { neg, con, thieu } = ckNeed(S.vq); const goi = neg ? -Number(con) : thieu > 0 ? thieu : 0;
+        const d = form('Trả hộ Kho tổng → Nợ Kho tổng', html`<div class="dsm-sub">Quán chuyển khoản trả tiền thay Kho tổng trong ca này. Ghi thành Nợ Kho tổng của ca (hình thức chuyển khoản) — Kho tổng trả lại quán ở Quỹ kho.</div>
+          ${kp ? '' : html`<div class="alert warn">Chưa có người nợ "Kho tổng" trong danh sách người nợ của cơ sở.</div>`}
+          <label class="field"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off" value="${goi > 0 ? fmt(goi) : ''}"></label>
+          <label class="field"><span>Nội dung</span><input class="input" name="note" autocomplete="off" placeholder="vd: trả tiền sữa cho Kho tổng"></label>`);
+        d.querySelector('form')?.addEventListener('submit', (ev) => {
+          ev.preventDefault(); const f = ev.currentTarget; const amt = parseMoney(f.amt.value); const rs = f.reason.value.trim();
+          if (!kp) { err2(d, new Error('Chưa có người nợ "Kho tổng".')); return; }
+          if (!(amt > 0)) { err2(d, new Error('Nhập số tiền lớn hơn 0.')); return; }
+          if (!rs) { err2(d, new Error('Ghi lý do.')); return; }
+          run2(d, async () => { await rpc('app_stc_ca_debt_save', { p_report: id, p_debt: null, p: { kind: 'ck', amount: amt, person_id: kp.id, grp: 'kho', note: f.note.value.trim() || null }, p_reason: rs }); await reload(); showSaved('Đã ghi Nợ Kho tổng của ca'); });
+        });
+      };
+      // ---- tệp 273 / 275: phiếu Chuyển tiền về quỹ (ngân hàng nhận âm HOẶC chuyển khoản của ca thiếu) ----
       const vqAdd = () => {
         const V = S.vq; if (!V) return; const ms = (V.months || []).filter((m) => m.ok);
         const acs = (V.accounts || []).filter((k) => k.received !== null && k.received !== undefined);
         const low = acs.slice().sort((x, y) => Number(x.received) - Number(y.received))[0];
+        const { neg, con, thieu } = ckNeed(V); const goi = Math.max(neg ? -Number(con) : 0, thieu);
         const d = dialog(str(html`<form class="stack" style="gap:10px;max-width:460px"><h2 style="margin:0">Chuyển tiền về quỹ</h2>
-          <div class="dsm-sub">Ngân hàng ca này nhận về −${money(-Number(V.received))}. Phiếu này trừ tồn quỹ tài khoản của tháng được chọn và đưa số nhận của ca về bình thường. Chủ bấm Đã nhận tiền ở Chốt tháng.</div>
-          <label class="field"><span>Số tiền chuyển về</span><input class="input money" name="amt" inputmode="numeric" value="${fmt(-Number(V.con !== undefined ? V.con : V.received))}" autocomplete="off"></label>
+          <div class="dsm-sub">${neg ? `Ngân hàng ca này nhận về −${money(-Number(V.received))}.` : goi > 0 ? `Chuyển khoản của ca còn thiếu ${money(goi)}.` : 'Chuyển khoản của ca không thiếu — không cần phiếu.'} Phiếu này trừ tồn quỹ tài khoản của tháng được chọn và đưa số nhận của ca về đúng. Chủ bấm Đã nhận tiền ở Chốt tháng.</div>
+          ${V.can ? '' : html`<div class="alert warn">Chưa làm phiếu được: ca đang chờ kế toán (file Fabi / số ngân hàng) hoặc đã Hoàn thành.</div>`}
+          <label class="field"><span>Số tiền chuyển về</span><input class="input money" name="amt" inputmode="numeric" value="${goi > 0 ? fmt(goi) : ''}" autocomplete="off"></label>
           <fieldset class="field" style="border:0;padding:0;margin:0"><legend>Tiền của tháng nào</legend><div class="dsm-hoa">${ms.map((m) => html`<label class="radio-pill"><input type="radio" name="month" value="${m.month}" ${m.closed ? raw('disabled') : ''}> Tháng ${mmyy(m.month)}${m.closed ? ' (đã chốt)' : ''}</label>`)}</div></fieldset>
           ${acs.length > 1 ? html`<label class="field"><span>Tài khoản</span><select class="input" name="acc">${acs.map((k) => html`<option value="${k.id}" ${low && k.id === low.id ? raw('selected') : ''}>${k.bank || ''} ${k.account_no || ''} · nhận ${k.received < 0 ? '−' : ''}${money(Math.abs(k.received))}</option>`)}</select></label>` : ''}
           <label class="field"><span>Ghi chú (không bắt buộc)</span><input class="input" name="note" autocomplete="off" placeholder="vd: chuyển về Chủ"></label><div class="dsm-err2"></div>
@@ -510,18 +571,21 @@ export async function render({ params }) {
           ev.preventDefault(); const f = ev.currentTarget; const amt = parseMoney(f.amt.value); const m = f.querySelector('input[name=month]:checked')?.value;
           if (!(amt > 0)) { err2(d, new Error('Nhập số tiền lớn hơn 0.')); return; }
           if (!m) { err2(d, new Error('Chọn tiền của tháng nào.')); return; }
-          run2(d, async () => { await rpc('app_ca_ve_quy_save', { p_report: id, p: { amount: amt, month: m, account_id: f.acc ? Number(f.acc.value) : null, note: f.note.value.trim() } }); await reload(); showSaved('Đã lưu phiếu chuyển tiền về quỹ'); });
+          run2(d, async () => { await rpc('app_ca_ve_quy_save', { p_report: id, p: { amount: amt, month: m, account_id: f.acc ? Number(f.acc.value) : null, note: f.note.value.trim() } }); VQ_SEEN.add(Number(id)); await reload(); showSaved('Đã lưu phiếu chuyển tiền về quỹ'); });
         });
       };
-      const vqDel = (out) => {
-        const d = dialog(str(html`<form class="stack" style="gap:10px"><h2 style="margin:0">Xoá phiếu chuyển tiền về quỹ</h2>
-          <div class="dsm-sub">Xoá thì phiếu rút và phần chuyển ra của ca cùng gỡ; tồn quỹ tài khoản trở lại như trước.</div>
+      // Xoá phiếu: chuyển về quỹ (cả phiếu rút cũ) → app_ca_ve_quy_delete; phiếu chi cũ (chi phí quán) → app_ca_bank_out_delete
+      const ckDel = (out) => {
+        const o = ((S.vq && S.vq.outs) || []).find((x) => Number(x.id) === Number(out)); if (!o) return;
+        const quy = o.kind === 'rut_quy';
+        const d = dialog(str(html`<form class="stack" style="gap:10px"><h2 style="margin:0">Xoá ${quy ? 'phiếu chuyển tiền về quỹ' : 'phiếu chi chuyển khoản'} ${money(o.amount)}</h2>
+          <div class="dsm-sub">${quy ? 'Xoá thì phiếu rút và phần chuyển ra của ca cùng gỡ; tồn quỹ tài khoản trở lại như trước.' : 'Xoá thì khoản chi ở Sổ thu chi cũng bị xoá, phần chuyển ra của tài khoản trừ lại.'} Bản cũ giữ trong lịch sử ca.</div>
           <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="reason" autocomplete="off"></label><div class="dsm-err2"></div>
-          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Xoá</button></div></form>`));
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm danger" type="submit">Xoá</button></div></form>`));
         d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
         d.querySelector('form')?.addEventListener('submit', (ev) => {
           ev.preventDefault(); const rs = ev.currentTarget.reason.value.trim(); if (!rs) { err2(d, new Error('Ghi lý do xoá.')); return; }
-          run2(d, async () => { await rpc('app_ca_ve_quy_delete', { p_out: out, p_reason: rs }); await reload(); showSaved('Đã xoá phiếu'); });
+          run2(d, async () => { await rpc(quy ? 'app_ca_ve_quy_delete' : 'app_ca_bank_out_delete', { p_out: o.id, p_reason: rs }); await reload(); showSaved('Đã xoá phiếu'); });
         });
       };
       // ---- đợt 4: phần việc làm ngay tại trang ----
