@@ -9,7 +9,8 @@ export const NO_LE = 500000;   // người có tổng nợ trong tháng dưới 
 
 // stc = app_stc_month của đúng tháng · rut = khối rut của app_fin_month
 export function phepTinh(stc, rut, noLe = NO_LE) {
-  const its = ((stc && stc.items) || []).filter((x) => !x.void && x.src !== 'lech_thang');
+  const cho = new Set(((stc && stc.ca_cho) || []).map(Number));   // luật 3 (tệp 270): ca chờ đối soát chưa vào sổ
+  const its = ((stc && stc.items) || []).filter((x) => !x.void && x.src !== 'lech_thang' && !(x.ca_id != null && cho.has(Number(x.ca_id))));
   const cuoiId = new Set(['tm', 'ck'].map((p) => rut && rut[p] && rut[p].slip && rut[p].slip.id).filter(Boolean).map((i) => 'w:' + i));
   const g = { dt: z(), chi: z(), lech: z(), khac: z(), lc: z() }; const giua = z(); const nguoi = new Map();
   for (const x of its) {

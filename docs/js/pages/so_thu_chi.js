@@ -39,6 +39,27 @@ const OPEN_D = new Set(); const OPEN_C = new Set();
 let SHOW_ZERO = false;   // bước 164: bấm "hiện lại" → hiện cả cột cả tháng bằng 0 (tới khi tải lại trang)
 let P = {};         // tham số đang xem
 
+// Luật 3 (anh Tiến 03/12/2026, máy chủ tệp 270): ca HOÀN THÀNH đối soát thì tiền mới vào sổ. Ở trang Sổ thu chi, khoản của ca đã gửi phiếu nhưng
+// chưa Hoàn thành (D.ca_cho) tách khỏi D.items — mọi phép cộng, tồn quỹ, việc cần làm tự bỏ qua — và chỉ hiện mờ ở khung "chờ đối soát" (choBox).
+// Trang đối soát của ca (ONE) và bảng Chênh lệch (stcLoadFor) vẫn nhận đủ khoản: không đi qua hàm này.
+function soView(D) {
+  const cho = new Set((D.ca_cho || []).map(Number));
+  if (D.ext || !cho.size) return D;
+  const laCho = (x) => x.ca_id != null && cho.has(Number(x.ca_id));
+  return { ...D, items: (D.items || []).filter((x) => !laCho(x)), items_cho: (D.items || []).filter((x) => laCho(x) && !x.void) };
+}
+function choBox(D, book = '') {
+  const all = D.items_cho || []; if (!all.length) return '';
+  const cas = (D.cas || []).filter((c) => all.some((x) => Number(x.ca_id) === Number(c.id)));
+  const net = (pm) => all.filter((x) => x.pm === pm).reduce((s, x) => s + (x.book === 'thu' ? 1 : -1) * Number(x.amount || 0), 0);
+  const so = (v) => (v < 0 ? '−' : '+') + fmt(Math.abs(v));
+  return html`<section class="card stc-cho" id="stc-cho"><h3>Còn ${cas.length} ca chờ đối soát <small>chưa tính vào tồn quỹ</small></h3>
+    <div class="st-meta">Tiền mặt ${so(net('tm'))} · tài khoản ${so(net('ck'))}. Quản lý bấm Hoàn thành đối soát thì tiền của ca tự vào sổ.</div>
+    ${cas.map((c) => { const xs = all.filter((x) => Number(x.ca_id) === Number(c.id) && (!book || x.book === book));
+      return html`<details class="stc-choc" data-ca="${c.id}"><summary><span>Ca ${c.shift} ${dm(c.date)} <span class="pill warn">Chờ đối soát — chưa tính</span></span><a class="btn sm secondary" href="${caHref(c.id)}">Đối soát ca này</a></summary>
+        ${xs.length ? xs.map((x) => html`<div class="stc-chor"><span>${x.title || ''} <small class="st-meta">${x.pm === 'ck' ? 'CK' : 'TM'}</small></span><b>${sg(x.book)}${fmt(x.amount)}</b></div>`) : html`<div class="st-meta">Không có khoản ${book === 'thu' ? 'thu' : 'chi'} nào.</div>`}</details>`; })}</section>`;
+}
+
 async function load(cn, month) {
   const key = cn + '|' + month;
   if (CACHE && CACHE.key === key && Date.now() - CACHE.at < 60000) return CACHE.D;
@@ -95,6 +116,7 @@ export async function render({ params }) {
     }
     if (!D) return { title: 'Sổ thu chi', html: html`${STYLE}<div class="page-head"><h1>Sổ thu chi</h1></div><div class="alert warn">${e.message}</div>` };
   }
+  D = soView(D);   // luật 3 (tệp 270): ca chờ đối soát chưa vào sổ
   if (!isExt) lsSet(D.branch.id);
   const head = html`<header class="stc-top stc-head">
       <div class="stc-toprow"><div class="stc-month"><a class="stc-mb" href="${q({ thang: shiftMonth(month, -1) })}" aria-label="Tháng trước">‹</a><strong>${monthLabel(month)}</strong><a class="stc-mb" href="${q({ thang: shiftMonth(month, 1) })}" aria-label="Tháng sau">›</a></div>
@@ -1228,7 +1250,7 @@ function bookPage(D, book) {   // bước 164: 1 nút chuyển 2 nửa + 1 hàng
   });
   return html`<div class="stc-head">${sw}<div class="stc-tiles stc-t5">${tiles}</div></div>
     <div class="st-meta stc-formula">Tổng ${book} tháng ${Number(String(P.thang || '').slice(5, 7))} = ${COLS[book].map(([, l]) => l).join(' + ')} · bấm một ô để chỉ xem khoản loại đó</div>
-    <section class="card stc-book">${filterBar(book)}<div id="stc-book">${bookCard(D, book)}</div></section>`;
+    ${choBox(D, book)}<section class="card stc-book">${filterBar(book)}<div id="stc-book">${bookCard(D, book)}</div></section>`;
 }
 function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | Ai còn nợ lên đầu (khung có giới hạn), bỏ 5 ô nhỏ, bỏ So với trang cũ (a10b.3)
   const F = fundSummary(D); const ext = !!D.ext; const name = ext ? 'Quỹ ngoài' : 'quỹ ' + D.branch.code;
@@ -1278,7 +1300,7 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
       <div class="st-meta stc-note">Thay cho phiếu rút cũ. Chủ bấm "Đã nhận tiền" thì khoá cả 2 bên.</div></section>`;
   const kqBox = ext ? '' : html`<section class="card stc-side"><h3>Kiểm quỹ <button type="button" class="btn sm secondary stc-kq">Kiểm quỹ</button></h3>
       <div class="st-meta stc-kqlast">Lần cuối: đang tải…</div><div id="stc-kqbox"><div class="st-meta">Đang tải…</div></div></section>`;
-  return html`${top}
+  return html`${top}${choBox(D)}
     <div class="stc-bigs">${big(`Tồn ${name}`, F.tm.ton + F.ck.ton, `${ext ? 'Chỉ Chủ thấy · ' : ''}Tiền mặt + Tài khoản`)}
       ${big('Tiền mặt', F.tm.ton, hot ? `quá ${fmt(ALERT)} · nên chuyển về Quỹ ngoài` : ext ? 'Chủ giữ' : 'không gồm 1.000.000 gối đầu để lại két', hot ? 'hot' : '')}
       ${big('Tài khoản', F.ck.ton, 'theo sổ')}</div>
@@ -1751,6 +1773,9 @@ const STYLE = html`<style>
   .t-khac { background: var(--ok-bg); color: var(--ok-ink); } .t-lech { background: var(--warn-bg); color: var(--warn-ink); } .t-chi { background: var(--off-bg); color: var(--off-ink); }
   .stc-nc { background: var(--line-soft); color: var(--muted); border: 1px dashed var(--line-strong); }
   .stc-it.void { background: var(--subtle); }
+  .stc-cho { border: 1px dashed var(--line); } .stc-cho h3 small { font-weight: 400; color: var(--muted); }
+  .stc-choc { border-top: 1px solid var(--line); padding: 6px 0; } .stc-choc > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; min-height: 44px; }
+  .stc-chor { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; opacity: .6; } .stc-chor > span { min-width: 0; overflow-wrap: anywhere; }
   .stc-it.void .stc-itt, .stc-it.void .stc-amt { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
   .stc-r { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .stc-pp { align-items: center; } .stc-pp.off { opacity: .55; } .stc-pp > span:first-child { min-width: 0; }

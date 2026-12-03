@@ -252,6 +252,7 @@ export function makeStc(T, me) {
       d.branch = { id: b.id, code: b.code, name: b.code };
       if (p_month !== '2026-11') { Object.assign(d, { month: p_month, from: p_month + '-01', to: p_month + '-28', cas: [], items: [], compare: { fund_days: [], gaps: [] } }); }
       d.khong_tinh = copy(window.__KHONGTINH || {});   // tệp 240
+      d.ca_cho = window.__CACHO ? d.cas.filter((c) => !c.done).map((c) => c.id) : [];   // tệp 270 (luật 3): ca đã gửi nhưng chưa Hoàn thành đối soát → chưa vào sổ. Bật bằng window.__CACHO = true (flow_lct1); các bài cũ dựng trước luật này vẫn coi mọi ca đã vào sổ
       d.gap_du = copy(window.__GAPDU || []);   // tệp 238: phần đã xử lý nhiều hơn số lệch
       if (new URLSearchParams(location.search).get('stclock')) d.locked = true;   // bước 163: &stclock=1 giả tháng đã Chốt tháng
       return d;
