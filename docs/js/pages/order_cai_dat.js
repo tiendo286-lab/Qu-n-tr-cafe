@@ -1,10 +1,10 @@
 // Phần cài đặt trang Order ca (chỉ Chủ): chỉnh trang Order ca của nhân viên, bên phải là hình xem trước đổi theo ngay.
 // Máy chủ: tệp 192 (app_order_cfg / app_order_cfg_save). Nằm trong trang Cài đặt › Order ca (gio_order.js gọi sang) — anh Tiến 28/11: gộp với Giờ order.
-import { render as rerender } from '../app.js?v=2026.12.03.2';
-import { DOW_LABELS, addDays, catalog, getWeek, vnToday, weekStart, withFtAfter } from '../data.js?v=2026.12.03.2';
-import { rpc, sel } from '../sb.js?v=2026.12.03.2';
-import { $, $$, flash, html, str } from '../ui.js?v=2026.12.03.2';
-import { orderCfg, orderMount, orderView } from './order_nv.js?v=2026.12.03.2';   // cùng bản với trang Order ca; số ?v= tăng khi phát hành
+import { render as rerender } from '../app.js?v=2026.12.03.3';
+import { DOW_LABELS, addDays, catalog, getWeek, vnToday, weekStart, withFtAfter } from '../data.js?v=2026.12.03.3';
+import { rpc, sel } from '../sb.js?v=2026.12.03.3';
+import { $, $$, flash, html, str } from '../ui.js?v=2026.12.03.3';
+import { orderCfg, orderMount, orderView } from './order_nv.js?v=2026.12.03.3';   // cùng bản với trang Order ca; số ?v= tăng khi phát hành
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 

@@ -1,11 +1,11 @@
 // Chốt lịch & báo cáo (bản offline): 7 tab + chốt/mở lại + xuất Excel
-import { render as rerender, can } from '../app.js?v=2026.12.03.2';
-import { ST_CHOT, addDays, dmy, focusWeek, ftShort, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.03.2';
-import { downloadXlsx } from '../excel.js?v=2026.12.03.2';
-import { renderBangCong } from '../bang_cong.js?v=2026.12.03.2';
-import { rpc, sel } from '../sb.js?v=2026.12.03.2';
-import { $, flash, html, norm, raw, once } from '../ui.js?v=2026.12.03.2';
-import { loadReport, isShort } from '../reports.js?v=2026.12.03.2';
+import { render as rerender, can } from '../app.js?v=2026.12.03.3';
+import { ST_CHOT, addDays, dmy, focusWeek, ftShort, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.03.3';
+import { downloadXlsx } from '../excel.js?v=2026.12.03.3';
+import { renderBangCong } from '../bang_cong.js?v=2026.12.03.3';
+import { rpc, sel } from '../sb.js?v=2026.12.03.3';
+import { $, flash, html, norm, raw, once } from '../ui.js?v=2026.12.03.3';
+import { loadReport, isShort } from '../reports.js?v=2026.12.03.3';
 
 export const perm = 'bao_cao';
 const WARN_CATS = ['THIẾU TỔNG', 'THỪA TỔNG', 'LỆCH VỊ TRÍ', 'THIẾU CẤP 1+', 'NGƯỜI NGỪNG LÀM', 'XẾP CA ĐÃ NGHỈ', 'XẾP KHI CHƯA ORDER', 'LÀM THÔNG 3 CA', 'CHƯA CÓ CA'];

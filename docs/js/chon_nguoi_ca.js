@@ -1,8 +1,8 @@
 // Chọn người thêm vào ca (tệp 203, anh Tiến duyệt 28/11/2026): 3 loại — Nhân viên trong quán · Nhân viên cũ · Người ngoài.
 // Dùng chung cho hộp "Thêm người hỗ trợ" (trang đối soát ca) và "Thêm người vào ca" (bảng Nghỉ & làm thay).
 // Người ngoài là hồ sơ gọn (không tài khoản); "+ Người ngoài mới…" tạo ngay khi bấm Lưu.
-import { rpc } from './sb.js?v=2026.12.03.2';
-import { html, str } from './ui.js?v=2026.12.03.2';
+import { rpc } from './sb.js?v=2026.12.03.3';
+import { html, str } from './ui.js?v=2026.12.03.3';
 
 let HELP = null;
 // Danh sách 3 nhóm; nhớ lại trong phiên. Máy chủ cũ chưa có nhóm người ngoài → coi như rỗng.
