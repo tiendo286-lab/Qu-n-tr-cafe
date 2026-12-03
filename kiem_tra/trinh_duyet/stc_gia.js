@@ -247,6 +247,8 @@ export function makeStc(T, me) {
       if (!mine(p_branch)) throw new Error('Bạn không được xem thu chi của cơ sở này.');
       const d = copy(st()); d.owner = me.role === 'chu';
       d.ca_debts = (d.ca_debts || []).map((x) => (x.t === 'moi' ? { ...x, grp: x.grp || 'khach', sorted: !!x.sorted || (x.grp || 'khach') === 'khach' } : x));
+      // như app__stc_no_nguoi: khoản cột Nợ có tên người (cho nợ: tên sau "Nợ CK –" / "Khách mượn –"; thu nợ: tên khoản nợ). Tab Nợ (03/12) gộp theo tên này
+      d.items = (d.items || []).map((x) => (x.col === 'no' && !x.who && x.src !== 'loan' ? { ...x, who: String(x.title || '').replace(/^(Nợ (TM|CK)\s*[:–-]|Khách mượn\s*–)\s*/, '').trim() || null } : x));
       d.branches = d.branches.filter((x) => mine(x.id)); d.shortfalls = copy(sfs().filter((k) => k.status !== 'huy'));   // (chặng 6.4: dòng trên — nợ khách không cần Xếp, giống app_stc_month tệp 166)
       const b = d.branches.find((x) => x.id === Number(p_branch)) || d.branches[0];
       d.branch = { id: b.id, code: b.code, name: b.code };

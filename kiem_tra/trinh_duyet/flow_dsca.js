@@ -55,7 +55,7 @@ export default async ({ sleep, out }) => {
       // (f) Sổ thu chi chỉ còn Tổng · Sổ thu · Sổ chi
       await go('#/quan-ly/so-thu-chi?cn=1&thang=2026-11', '.stc-tabs');
       const tabs = $$('.stc-tabs a').map((a) => txt(a));
-      ok(tabs.length === 3 && !tabs.some((t) => t.includes('đối soát')), '(f) Sổ thu chi không còn tab Đối soát Fabi: ' + tabs.join(' · '));
+      ok(tabs.join('|') === 'tổng|sổ thu|sổ chi|nợ' && !tabs.some((t) => t.includes('đối soát')), '(f) Sổ thu chi không còn tab Đối soát Fabi: ' + tabs.join(' · '));
       const m = await import('../js/pages/so_thu_chi.js');
       ok(typeof m.stcPart === 'function' && typeof m.stcBind === 'function', '(e2) so_thu_chi.js có stcPart / stcBind (khối số máy Fabi dùng chung cho trang đối soát ca)');
 

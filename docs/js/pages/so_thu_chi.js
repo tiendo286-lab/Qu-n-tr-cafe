@@ -12,13 +12,13 @@ import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.03.8';
 import { khoaMinh } from '../khoa_minh.js?v=2026.12.03.8';
 import { watchGio } from '../gio_chot.js?v=2026.12.03.8';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.03.8';
-import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.03.8';
+import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, noTheoNguoi, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.03.8';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
 const PM = { tm: 'Tiền mặt', ck: 'Chuyển khoản' };
 // Đưa Đối soát Fabi về lại Chốt ca (anh Tiến duyệt 22/11): bỏ tab Đối soát Fabi — đối soát từng ca ở trang #/ca/doi-soat?id= (khối tiền: caMoney)
-const TABS = [['tong', 'Tổng'], ['thu', 'Sổ thu'], ['chi', 'Sổ chi']];
+const TABS = [['tong', 'Tổng'], ['thu', 'Sổ thu'], ['chi', 'Sổ chi'], ['no', 'Nợ']];   // tab Nợ (anh Tiến 03/12): cho nợ + thu nợ gộp theo người
 const caHref = (id, tab = 'tien', b = '') => `#/ca/doi-soat?id=${id}&tab=${tab}${b ? '&b=' + b : ''}`;
 const LS_BR = 'tcBranch';
 const lsGet = () => { try { return localStorage.getItem(LS_BR); } catch (_) { return null; } };
@@ -123,9 +123,10 @@ export async function render({ params }) {
         <nav class="branch-tabs" aria-label="Cơ sở">${(D.branches || []).map((b) => html`<a class="${String(cn) === String(b.id) ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}</a>`)}
           ${D.owner ? html`<a class="stc-qn ${isExt ? 'on' : ''}" href="${q({ cn: 'ngoai', tab })}">Quỹ ngoài</a>` : ''}</nav></div>
       <div class="stc-sub"><b>Sổ thu chi · ${D.branch.code}</b> · số liệu từ ${dmy(D.from)} · thu chi và quỹ ở một chỗ · đối soát từng ca ở Chốt ca</div>
-      <nav class="stc-tabs" aria-label="Chọn sổ">${TABS.map(([k, l]) => html`<a class="${tab === k ? 'on' : ''}" href="${q({ tab: k, cot: '' })}">${l}</a>`)}</nav>
+      <nav class="stc-tabs" aria-label="Chọn sổ">${TABS.filter(([k]) => k !== 'no' || !isExt).map(([k, l]) => html`<a class="${tab === k ? 'on' : ''}" href="${q({ tab: k, cot: '' })}">${l}</a>`)}</nav>
     </header>`;
-  const body = tab === 'thu' || tab === 'chi' ? bookPage(D, tab) : tongPage(D);
+  if (tab === 'no' && isExt) { tab = 'tong'; P.tab = tab; }
+  const body = tab === 'thu' || tab === 'chi' ? bookPage(D, tab) : tab === 'no' ? noPage(D) : tongPage(D);
   return {
     title: `Sổ thu chi ${D.branch.code}`,
     html: html`${STYLE}<div id="stc-page">${head}${body}</div>`,
@@ -139,6 +140,7 @@ function bindPage(D, root = $('#stc-page')) {
   watchGio(root, () => after('Đã sửa giờ chốt'));   // bước 162: dòng giờ chốt ở Đối soát Fabi phần A
   if (P.tab === 'tong' && !D.ext) fillCounts(D);
   if (P.tab === 'thu' || P.tab === 'chi') fillFilter(D, P.tab);
+  root.querySelector('.stc-nq')?.addEventListener('input', (ev) => { const t = fold(ev.target.value.trim()); root.querySelectorAll('[data-nwho]').forEach((el) => { el.hidden = !!t && !el.dataset.nwho.includes(t); }); });   // tab Nợ: tìm tên
   // bước 172: xếp người + nhóm công nợ cho nợ mới của ca (bước 1 của Đối soát Fabi)
   root.addEventListener('change', (ev) => {   // chọn người → nhóm nhảy theo nhóm của người đó (quản lý vẫn đổi được)
     const ps = ev.target.closest('[data-dperson]'); const g = ps?.selectedOptions?.[0]?.dataset?.grp;
@@ -1252,6 +1254,33 @@ function bookPage(D, book) {   // bước 164: 1 nút chuyển 2 nửa + 1 hàng
     <div class="st-meta stc-formula">Tổng ${book} tháng ${Number(String(P.thang || '').slice(5, 7))} = ${COLS[book].map(([, l]) => l).join(' + ')} · bấm một ô để chỉ xem khoản loại đó</div>
     ${choBox(D, book)}<section class="card stc-book">${filterBar(book)}<div id="stc-book">${bookCard(D, book)}</div></section>`;
 }
+// Tab Tổng (anh Tiến 03/12): 2 ô lớn Tổng thu / Tổng chi của tháng, gộp tiền mặt + chuyển khoản; bấm sang Sổ thu / Sổ chi
+function tongTC(D) {
+  const T = tongThuChi(D.items);
+  const tile = (book, k, v, cls) => html`<a class="stc-tcb stc-tc ${cls}" href="${q({ tab: book, cot: '' })}"><span class="k">${k} · ${monthLabel(P.thang)}</span><span class="v stc-amt ${cls}">${book === 'thu' ? '+' : '−'}${fmt(v)}</span><span class="s">Tiền mặt + chuyển khoản · bấm xem ${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} ›</span></a>`;
+  return html`<div class="stc-tcs">${tile('thu', 'Tổng thu', T.thu, 'thu')}${tile('chi', 'Tổng chi', T.chi, 'chi')}</div>
+    <div class="st-meta stc-formula">Không tính luân chuyển tiền mặt ↔ tài khoản và tiền chuyển về Quỹ ngoài (tiền chỉ đổi chỗ, không phải thu / chi)${T.lc ? ` · luân chuyển tháng này ${fmt(T.lc)}` : ''}.</div>`;
+}
+// Tab Nợ (anh Tiến 03/12): một chỗ xem nợ — cho nợ (Sổ chi) + thu nợ (Sổ thu), tiền mặt + chuyển khoản, theo từng người; còn nợ = hiện tại (gồm nợ hoá đơn, nợ tháng trước)
+function noPage(D) {
+  const R = noTheoNguoi(D.items, D.open_debts);
+  const caOf = (id) => (D.cas || []).find((c) => c.id === id);
+  const today = vnToday();
+  const kRow = (x) => { const c = caOf(x.ca_id); const cho = x.kind === 'cho';
+    return html`<div class="stc-si stc-nk"><span><span class="stc-dtag ${cho ? 'd-cho' : 'd-tra'}">${cho ? 'Cho nợ' : 'Trả'}</span> ${dm(x.date)} · ${c ? 'Ca ' + c.shift : 'Ngoài ca'} · ${x.pm === 'ck' ? 'chuyển khoản' : 'tiền mặt'}${x.meta ? html`<br><span class="st-meta">${x.meta}</span>` : ''}</span><b class="stc-amt ${cho ? 'chi' : 'thu'}">${cho ? '−' : '+'}${fmt(x.amount)}</b></div>`; };
+  const dRow = (d) => { const days = Math.max(0, Math.round((new Date(today) - new Date(d.date)) / 864e5));
+    return html`<div class="stc-si stc-dk"><span class="st-meta">Còn nợ · ${d.from || dm(d.date)} · <span class="${days > 7 && !d.no_remind ? 'stc-red' : ''}">${days} ngày</span></span><span class="stc-r"><b>${fmt(d.left)}</b><button type="button" class="btn sm secondary stc-col" data-col-debt="${d.id}">Thu nợ</button></span></div>`; };
+  const person = (g) => html`<details class="stc-dp stc-np" data-nwho="${fold(g.who)}"><summary><span class="stc-tt"><b>${g.who}</b>${g.no_remind ? html` <span class="pill ok">✓ không nhắc</span>` : ''}<br>
+      <span class="st-meta">Cho nợ ${fmt(g.cho)} · Đã trả ${fmt(g.tra)}</span></span><span class="stc-r"><b class="stc-amt">${g.none ? '' : g.con ? fmt(g.con) : html`<span class="pill ok">Hết nợ</span>`}</b></span></summary>
+      ${g.ks.length ? g.ks.map(kRow) : html`<div class="st-meta">Tháng này không có khoản cho nợ / trả nợ nào.</div>`}
+      ${D.ext ? '' : g.debts.map(dRow)}</details>`;
+  return html`<section class="card stc-nos">
+    <div class="stc-ch"><h2>Nợ · ${monthLabel(P.thang)} <small>cho nợ + thu nợ · tiền mặt + chuyển khoản · theo từng người</small></h2></div>
+    <div class="stc-nsum"><span>Cho nợ tháng này <b class="stc-amt chi">−${fmt(R.cho)}</b></span><span>Đã thu nợ tháng này <b class="stc-amt thu">+${fmt(R.tra)}</b></span><span>Còn nợ hiện tại <b>${fmt(R.con)}</b></span></div>
+    <input class="input sm stc-nq" type="search" placeholder="Tìm tên người nợ…" aria-label="Tìm tên người nợ">
+    <div class="stc-nlist">${R.list.length ? R.list.map(person) : html`<div class="stc-empty">Tháng này không có khoản nợ nào, không ai còn nợ.</div>`}</div>
+    <div class="st-meta stc-note">Bấm tên để xem từng khoản theo ngày, ca. Chỉ tính ca đã Hoàn thành đối soát. "Còn nợ" là số hiện tại, gồm cả nợ hoá đơn và nợ từ tháng trước. Đỏ khi quá 7 ngày.</div></section>`;
+}
 function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | Ai còn nợ lên đầu (khung có giới hạn), bỏ 5 ô nhỏ, bỏ So với trang cũ (a10b.3)
   const F = fundSummary(D); const ext = !!D.ext; const name = ext ? 'Quỹ ngoài' : 'quỹ ' + D.branch.code;
   const hot = !ext && F.tm.ton > ALERT;
@@ -1304,6 +1333,7 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
     <div class="stc-bigs">${big(`Tồn ${name}`, F.tm.ton + F.ck.ton, `${ext ? 'Chỉ Chủ thấy · ' : ''}Tiền mặt + Tài khoản`)}
       ${big('Tiền mặt', F.tm.ton, hot ? `quá ${fmt(ALERT)} · nên chuyển về Quỹ ngoài` : ext ? 'Chủ giữ' : 'không gồm 1.000.000 gối đầu để lại két', hot ? 'hot' : '')}
       ${big('Tài khoản', F.ck.ton, 'theo sổ')}</div>
+    ${tongTC(D)}
     <div class="st-meta stc-formula">${ext ? html`<b>Tồn Quỹ ngoài</b> = Tồn đầu tháng + Tổng thu (gồm tiền các cơ sở chuyển về) − Tổng chi (chi ngoài)`
       : html`<b>Tồn quỹ</b> = Tồn đầu tháng + Tổng thu − Tổng chi − Chuyển về Quỹ ngoài`}</div>
     <section class="card stc-tong">
@@ -1776,6 +1806,15 @@ const STYLE = html`<style>
   .stc-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
   .stc-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .stc-amt.thu { color: var(--ok-ink); } .stc-amt.chi { color: var(--off-ink); }
+  .stc-tcs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .stc-tcb { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); }
+  .stc-tcb .k { font-size: 12px; font-weight: 700; color: var(--muted); } .stc-tcb .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; } .stc-tcb .s { font-size: 12px; color: var(--muted); }
+  a.stc-tc { text-decoration: none; color: inherit; } a.stc-tc:hover { border-color: var(--primary); }
+  @media (max-width: 480px) { .stc-tcs { grid-template-columns: minmax(0, 1fr); } }
+  .stc-nos { margin-top: 12px; } .stc-nos .stc-nq { width: 100%; max-width: 360px; margin: 8px 0; }
+  .stc-nsum { display: flex; flex-wrap: wrap; gap: 8px 18px; } .stc-nsum span { display: flex; gap: 6px; align-items: baseline; }
+  .stc-np[hidden] { display: none !important; } .stc-np .stc-nk, .stc-np .stc-dk { padding-left: 10px; }
+  .stc-dtag.d-cho { background: #b8860b; }
   .stc-tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 8px; white-space: nowrap; justify-self: start; background: var(--line-soft); color: var(--ink-2); }
   .t-dt, .t-ck { background: var(--info-bg); color: var(--info-ink); } .t-no { background: var(--plum-bg); color: var(--plum-ink); }
   .t-khac { background: var(--ok-bg); color: var(--ok-ink); } .t-lech { background: var(--warn-bg); color: var(--warn-ink); } .t-chi { background: var(--off-bg); color: var(--off-ink); }

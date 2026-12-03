@@ -6,6 +6,11 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 03/12/2026 tối — SỔ THU CHI: TỔNG THU / TỔNG CHI + TAB NỢ (luật chốt tiền, luật 4) — nhánh `thu-chi-loc-no` (worktree `~/milano-lct5`), chỉ giao diện, không có tệp máy chủ — CHƯA LÊN WEB (chờ anh Tiến duyệt)
+- Anh Tiến chọn (03/12 tối, bấm nút): thêm tab thứ tư "Nợ"; Tổng thu / Tổng chi là 2 ô lớn đầu tab Tổng. Luật ở TINH_NANG_DA_CHOT mục 5d3. Em tự quyết: Tổng thu / Tổng chi không tính Luân chuyển (tiền chỉ đổi chỗ).
+- Máy chủ đã gửi sẵn tên người của mỗi khoản cột Nợ (`who` = `app__stc_no_nguoi`); máy chủ giả `stc_gia.js` nay cũng gắn `who` như vậy. Phiếu "Trả nợ vay" cũ không có `who` → web lấy tên sau "Trả nợ vay:".
+- Việc tiếp theo thứ tự: danh sách việc Chốt tháng (+ hàng kho, nút Quán chưa mở cả tháng) → đợt 3 → đợt 4.
+
 ## 03/12/2026 tối — LUẬT CHỐT TIỀN: TIỀN CHUYỂN KHOẢN ĐI RA TRONG CA (một chỗ, 3 loại) + nút Trừ lương sang bước ② — nhánh `tien-ck-ra` (worktree `~/milano-lct4`), tệp 276 — ĐÃ LÊN WEB 2026.12.03.8 (03/12 tối, anh Tiến: "Đưa lên ngay"; tệp 276 chạy thật 20:02 — đổi số 275 → 276 vì phiên Lỗi Thấp đã dùng 275; tồn quỹ 5 quán y nguyên)
 - Luật ở TINH_NANG_DA_CHOT mục 5d3. Anh Tiến chọn (03/12 tối): chi phí quán CK = khoản chi của ca (không còn phiếu chi ngoài ca); Chuyển về quỹ làm được cả khi ca thiếu chuyển khoản.
 - Chạy thử tự hoàn tác trên máy thật (`kiem_tra/chay_thu_276.sql`): tồn TM / TK 30/11 + hôm nay và lãi T11 / T12 của 5 quán Y NGUYÊN; `app_ca_ve_quy` của 392 ca y nguyên (bỏ phần mới); LHP 11 phiếu chi CK tháng 11 hiện đủ; ca thử thiếu 800.000: phiếu 801.000 bị chặn, 800.000 lưu được, ca hết thiếu; ca không thiếu bị chặn.

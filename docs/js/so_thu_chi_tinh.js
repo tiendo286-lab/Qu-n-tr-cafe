@@ -457,3 +457,33 @@ export function dsCtx(D, ca) {
   const debts = (D.ca_debts || []).filter((x) => Number(x.report_id) === Number(ca.id) && x.t === 'moi');   // bước 172: nợ mới của ca (để xét mục phanloai)
   return { link, checks: caChecks(ca, link), items: D.items || [], gaps: caGaps(D.items || [], ca.id), next: nx ? { sent: true, moOk: moOk(nx) } : null, last: !nx, debts };
 }
+
+// ---- Tab Nợ (anh Tiến 03/12): cho nợ + thu nợ gộp theo người (tiền mặt + chuyển khoản), kèm còn nợ hiện tại. Bài thử: kiem_tra/no_theo_nguoi.mjs
+// items: khoản của sổ tháng (cột 'no' có who do máy chủ gắn); open: D.open_debts (còn nợ, gồm cả nợ hoá đơn, mọi tháng).
+const noKey = (s) => String(s || '').trim().toLowerCase();
+const noWho = (x) => {
+  if (x.who) return String(x.who).trim();
+  const t = String(x.title || '');
+  const m = t.match(/^(?:Trả nợ vay|Cho vay):\s*(.+)$/); if (m) return m[1].trim();
+  return /^Trả hộ Kho tổng/.test(t) ? 'Kho tổng' : '';
+};
+export function noTheoNguoi(items, open) {
+  const map = new Map();
+  const get = (who) => { const k = who ? noKey(who) : ''; if (!map.has(k)) map.set(k, { who: who || 'Chưa gắn người', none: !who, cho: 0, tra: 0, con: 0, no_remind: false, ks: [], debts: [] }); return map.get(k); };
+  live(items || []).filter((x) => x.col === 'no').forEach((x) => {
+    const g = get(noWho(x)); const a = Number(x.amount || 0);
+    if (x.book === 'chi') g.cho += a; else g.tra += a;
+    g.ks.push({ ...x, kind: x.book === 'chi' ? 'cho' : 'tra' });
+  });
+  (open || []).filter((d) => Number(d.left) > 0).forEach((d) => { const g = get(String(d.who || '').trim()); g.con += Number(d.left); g.no_remind = g.no_remind || !!d.no_remind; g.debts.push(d); });
+  const list = [...map.values()];
+  list.forEach((g) => g.ks.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)));
+  list.sort((a, b) => (a.none - b.none) || (b.con - a.con) || ((b.cho + b.tra) - (a.cho + a.tra)));
+  const sum = (k) => list.reduce((s, g) => s + g[k], 0);
+  return { list, cho: sum('cho'), tra: sum('tra'), con: sum('con') };
+}
+// Tổng thu / Tổng chi của tháng, gộp tiền mặt + chuyển khoản. Không tính Luân chuyển (chuyển trong quỹ), chi không gồm chuyển về Quỹ ngoài (như fundSummary).
+export function tongThuChi(items) {
+  const its = live(items || []);
+  return { thu: total(its.filter((x) => x.book === 'thu' && x.col !== 'lc')), chi: total(its.filter((x) => x.book === 'chi' && x.col !== 'lc' && !x.to_qn)), lc: total(its.filter((x) => x.book === 'thu' && x.col === 'lc')) };
+}
