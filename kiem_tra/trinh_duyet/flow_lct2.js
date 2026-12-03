@@ -26,7 +26,7 @@ export default async ({ sleep, out }) => {
     chk($$('#ct-tien .ct-dk li').length === 7, 'khung điều kiện không đủ 7 dòng: ' + $$('#ct-tien .ct-dk li').length);
     chk($('#ct-tien .ct-dk li.todo[data-k=ngan_hang] a[href*="so-thu-chi"][href*="ngay=2026-11-03"]') && /từ ngày 03\/11: sổ thiếu 859\.000/.test(txt('#ct-tien .ct-dk li[data-k=ngan_hang]')), 'dòng lệch ngân hàng không ghi ngày đầu + số lệch / không dẫn tới Sổ thu chi');
     chk($('#ct-tien .ct-dk li.todo[data-k=phieu] a[href*="ca/phieu?id=190"]') && /chưa có phiếu/.test(txt('#ct-tien .ct-dk li[data-k=phieu]')), 'dòng phiếu chốt dở / thiếu phiếu không hiện đúng');
-    chk($('#ct-tien .ct-dk li.todo[data-k=no_khach] a[href*="cong-no"]'), 'dòng nợ khách không dẫn tới Công nợ');
+    chk($('#ct-tien .ct-dk li.todo[data-k=no_khach] [data-go="ct-s-kn"]') && $('#ct-s-kn'), 'dòng nợ khách không dẫn tới khung Khách nợ ngay trong trang');   // tệp 282: nợ khách xử lý ở khung Khách nợ của trang Chốt tháng, không sang trang Công nợ nữa
     chk($('#ct-tien .ct-dk li.todo[data-k=ca] a[href*="doi-soat?id=182"]'), 'dòng ca chưa xong không dẫn tới ca');
     chk($('#ct-tien-go')?.disabled === true, 'chưa đạt mà nút Chốt tiền không khoá');
     if (role === 'chu') chk($('#ct-close')?.disabled === true && /Chờ quản lý Chốt tiền/.test(txt('#ct-cho-tien')), 'Chủ: chưa Chốt tiền mà nút Chốt tháng không khoá');
