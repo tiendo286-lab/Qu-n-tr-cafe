@@ -79,3 +79,4 @@ cp "$D/flow_vl256.js" "$W/test/"   # tệp 256: phạt, lịch, riêng tư
 cp "$D/flow_kn258.js" "$W/test/"   # tệp 258: ô phạt ở khung xử lý khiếu nại, khiếu nại của dòng đã đổi
 cp "$D/flow_ten261.js" "$W/test/"   # tệp 261: nhân viên gõ sai tên món — chọn món đúng lúc ghép, gộp tên ở trang lần nhận
 cp "$D/flow_khd271.js" "$W/test/"   # tệp 271: phiếu giao không hoá đơn tạo trước · danh sách hàng hoá · mang trước một phần
+cp "$D/flow_cl272.js" "$W/test/"   # tệp 272: mở phiếu nhận cũ gõ sai tên ra chọn lại món đúng

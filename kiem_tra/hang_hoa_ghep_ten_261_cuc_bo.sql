@@ -63,7 +63,7 @@ begin
   insert into _k values ('2 tách phiếu hàng thừa 2 món (như lỗi thật)', s = 'cốt xả ∅/2/2, sữa tươi ∅/2/2', coalesce(s, '∅'));
   select count(*) into n from public.delivery_followups where invoice_id = b and status = 'cho' and kind = 'bu'; insert into _k values ('2 hai món thiếu', n = 2, n::text);
   -- chặn
-  s := pg_temp.thu('ql1', format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.ln(b, 'cốt xả'), pg_temp.ln(b, 'NƯỚC CỐT SẢ'))); insert into _k values ('quản lý không gộp được', s like 'CHẶN %', s);
+  s := pg_temp.thu('ql2', format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.ln(b, 'cốt xả'), pg_temp.ln(b, 'NƯỚC CỐT SẢ'))); insert into _k values ('quản lý quán khác không gộp được (tệp 272: quản lý quán mình gộp được)', s like 'CHẶN %', s);
   s := pg_temp.thu('nv1', format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.ln(b, 'cốt xả'), pg_temp.ln(b, 'NƯỚC CỐT SẢ'))); insert into _k values ('nhân viên không gộp được', s like 'CHẶN %', s);
   s := pg_temp.thu('kt', format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.ln(b, 'cốt xả'), pg_temp.ln(b, 'sữa tươi'))); insert into _k values ('đích không có trên phiếu: chặn', s like 'CHẶN %có trên phiếu xuất%', s);
   s := pg_temp.thu('kt', format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.ln(b, 'Cam'), pg_temp.ln(b, 'NƯỚC CỐT SẢ'))); insert into _k values ('món có trên phiếu không gộp đi được', s like 'CHẶN %phiếu xuất không có%', s);

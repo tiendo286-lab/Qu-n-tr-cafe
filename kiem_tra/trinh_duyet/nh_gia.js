@@ -519,11 +519,11 @@ export function makeNh(T, me) {
       if (n) throw new Error(`Còn ${n} món chưa xem ảnh. Bấm "Xem ảnh" từng món cho khớp.`);
       Object.assign(i, { kt_at: now(), kt_by: me.account_id }); ev(p_id, 'kt_xong'); return { ok: true };
     },
-    app_gh_ghep_ten({ p_line, p_target }) {   // tệp 261 (giản lược: cùng điều kiện chính + gộp + gỡ khỏi phiếu hàng thừa)
-      if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
+    app_gh_ghep_ten({ p_line, p_target }) {   // tệp 261 (giản lược: cùng điều kiện chính + gộp + gỡ khỏi phiếu hàng thừa); tệp 272: thêm Chủ / QLT / Quản lý quán (quán mình)
+      if (!me.account_id) throw new Error('Chưa đăng nhập.');
       const l = T.delivery_lines.find((x) => x.id === p_line); const t = T.delivery_lines.find((x) => x.id === p_target);
       if (!l || !t || l.invoice_id !== t.invoice_id) throw new Error('Hai món không cùng một lần nhận — tải lại trang rồi chọn lại.');
-      const i = T.delivery_invoices.find((x) => x.id === l.invoice_id);
+      const i = T.delivery_invoices.find((x) => x.id === l.invoice_id); planNeed(i.branch_id);
       if (i.split_from) throw new Error('Đây là phiếu hàng thừa — vào lần nhận gốc để gộp tên món.');
       if (l.qty_invoice != null) throw new Error('Chỉ gộp được món nhân viên ghi mà phiếu xuất không có.');
       if (!(Number(t.qty_invoice) > 0)) throw new Error('Chọn một món có trên phiếu xuất của kho.');
@@ -543,6 +543,24 @@ export function makeNh(T, me) {
       if (i.recon_at && q < Number(t.qty_invoice)) T.delivery_followups.push({ id: nid('delivery_followups'), branch_id: i.branch_id, invoice_id: i.id, line_id: t.id, kind: 'bu', name: t.name, unit: t.unit, qty: Number(t.qty_invoice) - q, price: t.price, amount: null, status: 'cho', created_at: now() });
       ev(i.id, 'ghep_ten', { tu: l.name, tu_unit: l.unit, sang: t.name, unit: t.unit, sl: g(l), luc: 'sau', bo_phieu_thua: bo });
       return { ok: true, bo_phieu_thua: bo, con_thieu: Math.max(Number(t.qty_invoice) - q, 0) };
+    },
+    app_gh_chon_lai({ p_line, p_key }) {   // tệp 272: lần nhận không hoá đơn kiểu cũ — chọn lại món đúng từ danh sách, số + ảnh giữ nguyên
+      const l = T.delivery_lines.find((x) => x.id === p_line); if (!l) throw new Error('Không thấy món này — tải lại trang rồi chọn lại.');
+      const i = T.delivery_invoices.find((x) => x.id === l.invoice_id); planNeed(i.branch_id);
+      if (i.split_from) throw new Error('Đây là phiếu hàng thừa — vào lần nhận gốc để gộp tên món.');
+      if (i.doc_no) throw new Error('Lần nhận này đã ghép phiếu xuất của kho — dùng khung "Món gõ sai tên?" để gộp vào món trên phiếu.');
+      if (i.kind !== 'khong_hd' || i.plan_at) throw new Error('Chỉ chọn lại món cho lần nhận không hoá đơn nhân viên tự gõ tên.');
+      if (i.state !== 'cho_hoa_don') throw new Error('Lần nhận này chưa nhận xong — chưa chọn lại được.');
+      if (l.qty_invoice != null) throw new Error('Món này đã có trên hoá đơn kho.');
+      if (i.kt_at) throw new Error('Kế toán đã đối soát xong lần nhận này — bấm Mở lại ở khung Kế toán đối soát trước rồi chọn lại.');
+      const x = hhItems().items.find((y) => y.key === p_key);
+      if (!x || x.off) throw new Error('Không thấy món này trong Danh sách hàng hoá (hoặc đã ngừng dùng).');
+      const ma = x.code || null; const dv = x.unit || l.unit;
+      if ((l.code || null) === ma && l.name === x.name && (l.unit || null) === (dv || null)) throw new Error('Món này đã đúng tên trong danh sách.');
+      if (lines(i.id).some((o) => o.id !== l.id && ((ma && String(o.code || '').toUpperCase() === ma.toUpperCase()) || String(o.name).toUpperCase() === x.name.toUpperCase()))) throw new Error(`Lần nhận này đã có món ${x.name} — không chọn trùng hai dòng thành một món. Báo anh Tiến nếu cần gộp số.`);
+      ev(i.id, 'ghep_ten', { tu: l.name, tu_unit: l.unit, sang: x.name, unit: dv, sl: Number(l.qty_checked ?? l.qty_received ?? 0), luc: 'chon_lai' });
+      Object.assign(l, { code: ma, name: x.name, unit: dv, kt_checked_at: null, kt_checked_by: null });
+      return { ok: true, name: x.name, unit: dv };
     },
     app_gh_kt_reopen({ p_id }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
