@@ -69,4 +69,20 @@ dat('khớp thì gói rỗng', goiLech({ tm: 0, ck: 0 }, {}).lech.length === 0);
   dat('không có dk: danh sách rỗng, không vỡ', danhSachViec({}).tong === 0);
   dat('hạn Chốt tiền = 05 tháng sau', hanChotTien('2026-11') === '2026-12-05' && hanChotTien('2026-12') === '2027-01-05', hanChotTien('2026-12'));
 }
+{ // tệp 279: câu xem trước của hộp Sửa khoản của ca (sửa thẳng ở Chốt tháng)
+  const { suaThangXem } = await import('../docs/js/chot_thang_tinh.js');
+  const L = (tm, ck = 0) => ({ tien_mat: tm, chuyen_khoan: ck });
+  let c = suaThangXem({ lech_cu: L(-146000), lech_moi: L(-156000), bu: [{ report_id: 529, item: 'tien_mat', lech_cu: -146000, lech_moi: -156000, bu_cu: 0, bu_moi: -10000, xu_ly: true }] }, 529);
+  dat('thiếu thêm → Quán chịu, giữ phần đã xử lý', /thiếu 146\.000 → thiếu 156\.000/.test(c[0]) && /giữ nguyên; web tự ghi Quán chịu 10\.000/.test(c[1]), c);
+  c = suaThangXem({ lech_cu: L(-156000), lech_moi: L(-146000), bu: [{ report_id: 529, item: 'tien_mat', bu_cu: -10000, bu_moi: 0, xu_ly: true }] }, 529);
+  dat('sửa ngược → bỏ dòng bù', /bỏ dòng bù đã ghi trước \(Quán chịu 10\.000\)/.test(c[1]), c);
+  c = suaThangXem({ lech_cu: L(4000, 100000), lech_moi: L(4000, 120000), bu: [{ report_id: 146, item: 'chuyen_khoan', bu_cu: 0, bu_moi: 20000, xu_ly: true }] }, 146);
+  dat('dư thêm → Thu khác, chỉ loại tiền đổi', /Chuyển khoản dư 100\.000 → dư 120\.000/.test(c[0]) && !/Tiền mặt/.test(c[0]) && /Thu khác 20\.000/.test(c[1]), c);
+  c = suaThangXem({ lech_cu: L(0, 0), lech_moi: L(0, -20000), bu: [{ report_id: 513, item: 'chuyen_khoan', bu_cu: 0, bu_moi: 0, xu_ly: false }] }, 513);
+  dat('ca chưa xử lý → không bù, số treo đổi theo', /khớp → thiếu 20\.000/.test(c[0]) && /chưa xử lý chênh lệch/.test(c[1]), c);
+  c = suaThangXem({ lech_cu: L(-1000), lech_moi: L(-1000), bu: [] }, 1);
+  dat('không đổi số', c.length === 1 && /không đổi/.test(c[0]), c);
+  c = suaThangXem({ lech_cu: L(-10000), lech_moi: L(-11000), bu: [{ report_id: 1, item: 'tien_mat', bu_cu: -10000, bu_moi: -11000, xu_ly: true }, { report_id: 2, item: 'tien_mat', bu_cu: 0, bu_moi: 5000, xu_ly: true }] }, 1);
+  dat('cộng dồn + chỉ lấy dòng của đúng ca', /Quán chịu 11\.000 \(trước đó Quán chịu 10\.000\)/.test(c[1]) && c.length === 2, c);
+}
 console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

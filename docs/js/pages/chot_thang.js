@@ -7,7 +7,7 @@ import { rpc } from '../sb.js?v=2026.12.03.10';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.10';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.10';
 import { khoaNut } from '../hoi_trung.js?v=2026.12.03.10';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, phanTramChu, phepTinh, phieu } from '../chot_thang_tinh.js?v=2026.12.03.10';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, phanTramChu, phepTinh, phieu, suaThangXem } from '../chot_thang_tinh.js?v=2026.12.03.10';
 
 export const perm = 'chot_thang';
 
@@ -274,11 +274,15 @@ export async function render({ params }) {
 
   // ===== ③ Thu chi theo hạng mục (thay mục "4. Chi phí và thu khác") =====
   const HM = hangMuc(D); const KO = D.kho_ok || null; const khoXong = !!(KO && KO.khop);
-  const rowMove = (m) => { const k = m.amount < 0 ? 'chi' : 'thu'; const v = m.excluded ? 'x' : m.category_id || '';
-    return html`<div class="ct-row ${!m.excluded && !m.category_id ? 'todo' : ''} ${m.excluded ? 'off' : ''}">
-      <div class="grow"><strong>${m.note || '(không ghi nội dung)'}</strong><div class="st-meta"><a href="#/ca/phieu?id=${m.report_id}">Ca ${m.shift} ${dmy(m.date)}</a> · ${PAY[m.kind]} · ghi ở phiếu ca · <a href="#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}">sửa số tiền ở Sổ thu chi</a></div></div>
+  // tệp 279 (luật 5 + Q1): khoản của ca đã Hoàn thành đối soát → nút Sửa / × ngay đây (sửa thẳng, không cần mở lại ca); ca còn chờ đối soát → mở ca để sửa
+  const CHO = new Set(((STC && STC.ca_cho) || []).map(Number));
+  const rowMove = (m) => { const k = m.amount < 0 ? 'chi' : 'thu'; const v = m.excluded ? 'x' : m.category_id || ''; const cho = CHO.has(Number(m.report_id));
+    const nut = ro || m.auto ? '' : cho ? html`<a class="btn sm secondary ct-mvca" href="#/ca/doi-soat?id=${m.report_id}&tab=tien">Mở ca để sửa</a>`
+      : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-mved" data-r="${m.report_id}" data-k="${m.mkey}">Sửa</button><button type="button" class="btn sm secondary danger ct-mvdel" data-r="${m.report_id}" data-k="${m.mkey}" aria-label="Xoá khoản của ca">×</button></span>`;
+    return html`<div class="ct-row ${!m.excluded && !m.category_id ? 'todo' : ''} ${m.excluded ? 'off' : ''}" data-mv="${m.report_id}:${m.mkey}">
+      <div class="grow"><strong>${m.note || '(không ghi nội dung)'}</strong><div class="st-meta"><a href="#/ca/phieu?id=${m.report_id}">Ca ${m.shift} ${dmy(m.date)}</a> · ${PAY[m.kind]} · ghi ở phiếu ca${cho ? ' · ca chờ đối soát' : ''}</div></div>
       <div class="ct-amt ${m.amount < 0 ? 'ct-neg' : ''}">${signed(m.amount)}</div>
-      <select class="input sm ct-mv" data-r="${m.report_id}" data-k="${m.mkey}" aria-label="Đổi mục" ${ro || m.auto === 'muon' ? 'disabled' : ''}>${catOpts(k, v, true)}<option value="x" ${v === 'x' ? 'selected' : ''}>Không tính</option></select></div>`; };
+      <select class="input sm ct-mv" data-r="${m.report_id}" data-k="${m.mkey}" aria-label="Đổi mục" ${ro || m.auto === 'muon' ? 'disabled' : ''}>${catOpts(k, v, true)}<option value="x" ${v === 'x' ? 'selected' : ''}>Không tính</option></select>${nut}</div>`; };
   const rowEntry = (e) => html`<div class="ct-row">
       <div class="grow"><strong>${e.note}</strong><div class="st-meta">${dmy(e.entry_date)} · ${PAY[e.pay_method]} · thêm tay, lấy từ quỹ quán · ${e.by || ''}</div></div>
       <div class="ct-amt ${e.kind === 'chi' ? 'ct-neg' : ''}">${e.kind === 'chi' ? '−' : '+'}${vnd(e.amount)}</div>
@@ -449,6 +453,50 @@ function mountBranch(D, cn, month, cats, catOpts) {
       catch (err) { d.querySelector('#ct-err').innerHTML = str(html`<div class="alert error">${err.message}</div>`); }
     }); });
   };
+  // tệp 279 (luật 5 + Q1): sửa thẳng / xoá khoản thu chi của ca đã Hoàn thành đối soát — hộp có khung vàng xem trước "số của ca này đổi…"
+  const moveForm = (m, xoa) => {
+    if (!m) { showSaved('Khoản này vừa thay đổi. Tải lại trang rồi sửa lại.', true); return; }
+    const kind0 = m.amount < 0 ? 'chi' : 'thu'; const cat0 = m.excluded ? '' : m.category_id || '';
+    const d = dialog(html`<form class="stack ct-dlg" id="ct-st" style="gap:12px"><h2 style="margin:0">${xoa ? 'Xoá khoản' : 'Sửa khoản'} của ca ${m.shift} ${dmy(m.date).slice(0, 5)}</h2>
+      <div class="st-meta">Ca đã Hoàn thành đối soát — ${xoa ? 'xoá' : 'sửa'} thẳng ở Chốt tháng, không cần mở lại ca. Phần chênh lệch đã xử lý (trừ lương, quán chịu, thu khác, ghép) giữ nguyên; phần chênh mới web tự ghi.</div>
+      ${xoa ? html`<div class="ct-row"><div class="grow"><strong>${m.note || '(không ghi nội dung)'}</strong><div class="st-meta">${PAY[m.kind]}</div></div><div class="ct-amt ${m.amount < 0 ? 'ct-neg' : ''}">${signed(m.amount)}</div></div>`
+        : html`<div class="pc-line" role="radiogroup" aria-label="Loại"><label class="radio-pill"><input type="radio" name="kind" value="chi" ${kind0 === 'chi' ? 'checked' : ''}> Khoản chi</label><label class="radio-pill"><input type="radio" name="kind" value="thu" ${kind0 === 'thu' ? 'checked' : ''}> Khoản thu</label></div>
+      <label class="field"><span>Nội dung</span><input class="input" name="note" value="${m.note || ''}" autocomplete="off"></label>
+      <label class="field"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" value="${fmt(Math.abs(m.amount))}" autocomplete="off"></label>
+      <div class="pc-line" role="radiogroup" aria-label="Hình thức"><label class="radio-pill"><input type="radio" name="pay" value="tien_mat" ${m.kind !== 'chuyen_khoan' ? 'checked' : ''}> Tiền mặt</label><label class="radio-pill"><input type="radio" name="pay" value="chuyen_khoan" ${m.kind === 'chuyen_khoan' ? 'checked' : ''}> Chuyển khoản</label></div>
+      <label class="field"><span>Hạng mục</span><select class="input" name="cat">${m.excluded ? html`<option value="">Giữ "Không tính"</option>` : ''}${catOpts(kind0, cat0, !m.excluded)}</select></label>`}
+      <label class="field"><span>Lý do ${xoa ? 'xoá' : 'sửa'} (bắt buộc)</span><input class="input" name="ly_do" maxlength="300" autocomplete="off" placeholder="vd: nhân viên ghi nhầm số"></label>
+      <div class="alert warn ct-stx" id="ct-st-xem" aria-live="polite">Đang tính số của ca sau khi ${xoa ? 'xoá' : 'sửa'}…</div>
+      <div id="ct-err"></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm ${xoa ? 'danger' : ''}" type="submit">${xoa ? 'Xoá khoản' : 'Lưu'}</button></div></form>`);
+    bindMoneyInputs(d);
+    const f = d.querySelector('form'); const xem = d.querySelector('#ct-st-xem'); const loi = (t) => { d.querySelector('#ct-err').innerHTML = t ? str(html`<div class="alert error">${t}</div>`) : ''; };
+    const goi = () => { if (xoa) return { delete: true };
+      const kd = f.querySelector('input[name=kind]:checked').value; const a = parseMoney(f.amt.value);
+      return { kind: f.querySelector('input[name=pay]:checked').value, amount: kd === 'chi' ? -Math.abs(a || 0) : Math.abs(a || 0), note: f.note.value.trim(), ...(f.cat.value ? { category_id: Number(f.cat.value) } : {}) }; };
+    let lan = 0; let hen = null;
+    const tinh = async () => {
+      const p = goi(); const n = ++lan;
+      if (!xoa && (!p.amount || !p.note)) { xem.textContent = 'Ghi nội dung và số tiền để xem số của ca sau khi sửa.'; return; }
+      try { const kq = await rpc('app_fin_ca_move_save', { p_report: m.report_id, p_mkey: m.mkey, p, p_reason: f.ly_do.value.trim() || null, p_xem: true });
+        if (n === lan) { xem.innerHTML = str(html`${suaThangXem(kq, m.report_id).map((t, i) => (i ? html`<div class="st-meta">${t}</div>` : html`<b>${t}</b>`))}`); loi(''); } }
+      catch (e) { if (n === lan) { xem.textContent = 'Chưa xem trước được.'; loi(e.message); } }
+    };
+    const doi = () => { clearTimeout(hen); hen = setTimeout(tinh, 450); };
+    f.addEventListener('input', (ev) => { if (ev.target.name !== 'ly_do') doi(); });
+    f.addEventListener('change', (ev) => { if (ev.target.name === 'kind') { f.cat.innerHTML = str(catOpts(ev.target.value, '', true)); } if (ev.target.name !== 'ly_do') doi(); });
+    d.querySelector('[data-x]').addEventListener('click', () => d.close());
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
+      const ld = f.ly_do.value.trim(); if (!ld) { loi(`Ghi lý do ${xoa ? 'xoá' : 'sửa'}.`); f.ly_do.focus(); return; }
+      try { await rpc('app_fin_ca_move_save', { p_report: m.report_id, p_mkey: m.mkey, p: goi(), p_reason: ld, p_xem: false });
+        d.close(); flash(xoa ? 'Đã xoá khoản của ca.' : 'Đã sửa khoản của ca.'); rerender(); }
+      catch (err) { loi(err.message); }
+    }); });
+    tinh();
+  };
+  const mvOf = (b) => (D.moves || []).find((x) => String(x.report_id) === b.dataset.r && x.mkey === b.dataset.k);
+  $$('.ct-mved').forEach((b) => b.addEventListener('click', () => moveForm(mvOf(b), false)));
+  $$('.ct-mvdel').forEach((b) => b.addEventListener('click', () => moveForm(mvOf(b), true)));
   $('#ct-add')?.addEventListener('click', () => entryForm());
   $$('.ct-addc').forEach((b) => b.addEventListener('click', () => entryForm({ kind: b.dataset.kind, category_id: Number(b.dataset.cat) || '' })));
   $$('.ct-xdel').forEach((b) => b.addEventListener('click', async () => {

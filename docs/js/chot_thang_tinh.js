@@ -142,3 +142,27 @@ export function goiLech(lech, chon) {
   }
   return { lech: out, loi };
 }
+
+// tệp 279 (luật 5 + Q1): câu xem trước của hộp "Sửa khoản của ca" ở Chốt tháng.
+// kq = kết quả app_fin_ca_move_save(..., p_xem = true): { lech_cu: {tien_mat, chuyen_khoan}, lech_moi: {…}, bu: [{report_id, item, lech_cu, lech_moi, bu_cu, bu_moi, xu_ly}] }
+// lệch dương = dư, âm = thiếu; dòng bù dương = Thu khác, âm = Quán chịu. Trả mảng câu (câu đầu là câu chính).
+const VND = (v) => Math.abs(N(v)).toLocaleString('vi-VN');
+const LOAI = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
+const lechChu = (v) => (N(v) === 0 ? 'khớp' : `${N(v) > 0 ? 'dư' : 'thiếu'} ${VND(v)}`);
+const buChu = (v) => `${N(v) > 0 ? 'Thu khác' : 'Quán chịu'} ${VND(v)}`;
+export function suaThangXem(kq, caId) {
+  const cu = (kq && kq.lech_cu) || {}; const moi = (kq && kq.lech_moi) || {};
+  const bu = ((kq && kq.bu) || []).filter((b) => caId === undefined || caId === null || Number(b.report_id) === Number(caId));
+  const doi = ['tien_mat', 'chuyen_khoan'].filter((k) => N(cu[k]) !== N(moi[k]));
+  if (!doi.length) return ['Sửa xong, số dư / thiếu của ca này không đổi.'];
+  const out = [`Sửa xong, số của ca này đổi: ${doi.map((k) => `${LOAI[k]} ${lechChu(cu[k])} → ${lechChu(moi[k])}`).join(' · ')}.`];
+  for (const k of doi) {
+    const b = bu.find((x) => x.item === k);
+    if (!b || !b.xu_ly) { out.push(`${LOAI[k]}: ca chưa xử lý chênh lệch — số chờ xử lý đổi theo, quản lý xử lý ở trang đối soát ca như thường.`); continue; }
+    const c = N(b.bu_cu); const m = N(b.bu_moi);
+    if (c === m) out.push(`${LOAI[k]}: phần đã xử lý vẫn đủ — không cần ghi thêm.`);
+    else if (m === 0) out.push(`${LOAI[k]}: phần đã xử lý giữ nguyên; web bỏ dòng bù đã ghi trước (${buChu(c)}).`);
+    else out.push(`${LOAI[k]}: phần đã xử lý (trừ lương, quán chịu, thu khác, ghép) giữ nguyên; web tự ghi ${buChu(m)}${c ? ` (trước đó ${buChu(c)})` : ''}.`);
+  }
+  return out;
+}

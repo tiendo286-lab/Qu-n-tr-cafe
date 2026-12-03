@@ -37,6 +37,7 @@ export function makeRct(T, me, CA) {
       const ec = EX.filter((e) => e.kind === 'chi').reduce((s, e) => s + e.amount, 0) + khoTong(); const et = EX.filter((e) => e.kind === 'thu').reduce((s, e) => s + e.amount, 0);
       return { ...r, categories: cats, by_cat: by, totals: { ...r.totals, chi_kho: khoTong(), chi: r.totals.chi + ec, thu: r.totals.thu + et, profit: r.totals.profit - ec + et },
         rut: rut(a.p_branch, a.p_month), kho: R.kho, ext: EX, kho_ok: R.kho_ok ? { ...R.kho_ok, khop: R.kho_ok.total === khoTong() } : null }; }),
+    app_stc_month: boc('app_stc_month', (r) => ((R.caCho || []).length && r ? { ...r, ca_cho: [...(r.ca_cho || []), ...R.caCho] } : r)),   // tệp 279: bài thử đặt ca chờ đối soát
     app_fund_withdraw_save: ((cu) => (a) => {
       if (a.p.kind !== 'cuoi_thang') return cu.call(CA, a);
       R.log.push(['app_fund_withdraw_save', a.p.method, a.p.amount, a.p_id]); const k = a.p.method === 'tien_mat' ? 'tm' : 'ck'; const m = a.p.wdate.slice(0, 7);
@@ -83,6 +84,39 @@ export function makeRct(T, me, CA) {
       const dk = dkOf(p_branch, p_month); if (!dk.ok) throw new Error('Chưa Chốt tiền được: ' + dk.items.filter((x) => !x.ok).map((x) => x.text).join(' · ') + '.');
       if (!(p_rut && p_rut.tm === true && p_rut.ck === true)) throw new Error('Xác nhận đã rút hết tiền mặt và tài khoản của tháng (không có tiền để rút vẫn tích).');
       R.chot[p_branch + p_month] = { by: ten(), at: now(), note: p_note || null }; R.tienLog.push({ b: p_branch, m: p_month, action: 'chot', by: ten(), at: now(), reason: p_note || null });
+    },
+    // tệp 279 (luật 5 + Q1): sửa thẳng khoản thu chi của ca đã Hoàn thành ở Chốt tháng. Lệch của ca: R.lech[ca] = {tien_mat, chuyen_khoan} (dương = dư);
+    // ca đã xử lý lệch: R.xl[ca] = {tien_mat: số đã xử lý ròng}; dòng bù: R.bu[ca + item]. Ca chờ đối soát: R.caCho (mảng id). p_xem: không ghi gì.
+    app_fin_ca_move_save({ p_report, p_mkey, p, p_reason, p_xem }) {
+      const r = T.shift_reports.find((x) => x.id === Number(p_report)); if (!r) throw new Error('Không tìm thấy phiếu ca.');
+      const m = r.work_date.slice(0, 7); const th = `${m.slice(5)}/${m.slice(0, 4)}`;
+      if (!chu() && !tienCan(r.branch_id)) throw new Error('Bạn không được sửa thu chi của cơ sở này.');
+      if (khoa(r.branch_id, m)) throw new Error(`Tháng ${th} của cơ sở này đã CHỐT — Chủ mở lại chốt tháng (ghi lý do) rồi mới sửa.`);
+      if (!chu() && chotOf(r.branch_id, m)) throw new Error(`Tháng ${th} đã Chốt tiền — Mở lại Chốt tiền trước (nút "Mở lại Chốt tiền" ở Chốt tháng, ghi lý do) rồi mới sửa.`);
+      if ((R.caCho || []).includes(r.id)) throw new Error(`Ca ${r.shift} chưa Hoàn thành đối soát — sửa ở trang đối soát của ca.`);
+      if (!p_xem && !(p_reason || '').trim()) throw new Error('Ghi lý do sửa.');
+      R.log.push(['app_fin_ca_move_save', r.id, p_mkey, JSON.parse(JSON.stringify(p)), p_reason, !!p_xem]);
+      const seen = {}; const mv = p_mkey ? T.shift_report_moves.filter((x) => x.report_id === r.id && x.amount).find((x) => { const h = `${x.kind}|${x.amount}|${x.note}`; seen[h] = (seen[h] || 0) + 1; return h + '#' + seen[h] === p_mkey; }) : null;
+      if (p_mkey && !mv) throw new Error('Khoản này vừa thay đổi. Tải lại trang rồi sửa lại.');
+      const moi = p.delete ? null : { kind: p.kind || mv?.kind || 'tien_mat', amount: Number(p.amount ?? mv?.amount), note: String(p.note ?? mv?.note ?? '').trim() };
+      if (moi && !moi.amount) throw new Error('Nhập số tiền khác 0 (âm là khoản chi).'); if (moi && !moi.note) throw new Error('Ghi nội dung khoản.');
+      const cu = { ...((R.lech = R.lech || {})[r.id] || { tien_mat: 0, chuyen_khoan: 0 }) }; const nw = { ...cu };
+      if (mv) nw[mv.kind] += mv.amount; if (moi) nw[moi.kind] -= moi.amount;   // khoản chi bớt (số âm nhỏ lại) → ca thiếu thêm, như máy chủ
+      const bu = []; const BU = (R.bu = R.bu || {}); const XL = (R.xl = R.xl || {}); const buMoi = {};
+      for (const k of ['tien_mat', 'chuyen_khoan']) {
+        if (cu[k] === nw[k]) continue; const daXl = !!XL[r.id] && XL[r.id][k] !== undefined; const bo = BU[r.id + k] || 0;
+        if (!daXl && !bo) { bu.push({ report_id: r.id, item: k, lech_cu: cu[k], lech_moi: nw[k], bu_cu: 0, bu_moi: 0, xu_ly: false }); continue; }
+        const h = ((XL[r.id] || {})[k] || 0) + bo; let nh = h + (Math.abs(cu[k] - h) <= 5000 ? nw[k] - cu[k] : 0); nh = Math.max(Math.min(nh, Math.max(0, nw[k])), Math.min(0, nw[k]));
+        const bn = bo + (nh - h); buMoi[k] = bn; bu.push({ report_id: r.id, item: k, lech_cu: cu[k], lech_moi: nw[k], bu_cu: bo, bu_moi: bn, xu_ly: true });
+      }
+      if (p_xem) return { xem: true, mkey: null, lech_cu: cu, lech_moi: nw, bu };
+      if (mv && moi) Object.assign(mv, moi); else if (mv) T.shift_report_moves.splice(T.shift_report_moves.indexOf(mv), 1); else T.shift_report_moves.push({ report_id: r.id, ...moi });
+      R.lech[r.id] = nw; Object.entries(buMoi).forEach(([k, v]) => { BU[r.id + k] = v; });
+      const s2 = {}; let nk = null; T.shift_report_moves.filter((x) => x.report_id === r.id && x.amount).forEach((x) => { const h = `${x.kind}|${x.amount}|${x.note}`; s2[h] = (s2[h] || 0) + 1; if (moi && x.kind === moi.kind && x.amount === moi.amount && x.note === moi.note) nk = h + '#' + s2[h]; });
+      if (nk) { const oc = T.fin_move_cats.find((z) => z.report_id === r.id && z.mkey === p_mkey); T.fin_move_cats = T.fin_move_cats.filter((z) => !(z.report_id === r.id && (z.mkey === p_mkey || z.mkey === nk)))
+        .concat([{ report_id: r.id, mkey: nk, category_id: p.category_id ? Number(p.category_id) : oc?.category_id ?? null, excluded: p.category_id ? 0 : oc?.excluded ?? (moi.amount > 0 ? 1 : 0) }]); }
+      if (chu() && chotOf(r.branch_id, m)) R.tienLog.push({ b: r.branch_id, m, action: 'chu_sua', by: ten(), at: now(), reason: p_reason });   // Q3: dấu giữ, nhật ký
+      return { xem: false, mkey: nk, lech_cu: cu, lech_moi: nw, bu };
     },
     app_fin_tien_mo({ p_branch, p_month, p_reason }) {
       R.log.push(['app_fin_tien_mo', p_branch, p_month]);
