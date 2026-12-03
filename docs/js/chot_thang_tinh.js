@@ -97,8 +97,8 @@ export function hangMuc(D) {
 export const VIEC_NHOM = [['tien', 'Chốt tiền', 'Xong hết nhóm này thì nút Chốt tiền mới sáng.'],
   ['nl', 'Tiền nguyên liệu', 'Dòng đầu chặn Chốt tiền; các dòng còn lại để biết, không chặn.'],
   ['khac', 'Việc khác', 'Không chặn Chốt tiền, nhưng nên xem trước khi chốt.']];
-const NHOM_CUA = { kho: 'nl', kho_kt: 'nl', hh_chot: 'nl', giao_bu: 'nl', kho_ok: 'nl', tra_ncc: 'nl', trung: 'khac', muc_thang: 'khac', rut_cho: 'khac' };
-export function danhSachViec({ dk, rut, khoOk, hm, rutCho } = {}) {
+const NHOM_CUA = { kho: 'nl', kho_kt: 'nl', hh_chot: 'nl', giao_bu: 'nl', kho_ok: 'nl', tra_ncc: 'nl', trung: 'khac', muc_thang: 'khac', rut_cho: 'khac', ghep_luong: 'khac' };
+export function danhSachViec({ dk, rut, khoOk, hm, rutCho, tmCon } = {}) {
   const its = [];
   const them = (x, chan, ai) => { const n = N(x.n); its.push({ list: [], ...x, n, ok: chan ? !!x.ok : n === 0, chan, ai }); };
   for (const x of (dk && dk.items) || []) them(x, true, 'ql');
@@ -109,7 +109,8 @@ export function danhSachViec({ dk, rut, khoOk, hm, rutCho } = {}) {
     const kOk = !!(khoOk && khoOk.khop);
     them({ k: 'kho_ok', ten: 'Chủ xác nhận tiền nguyên liệu kho tổng', n: kOk ? 0 : 1, text: kOk ? `Chủ đã xác nhận${khoOk.by ? ` (${khoOk.by})` : ''}` : khoOk ? 'Số đã đổi sau lần xác nhận — Chủ xác nhận lại' : 'Chưa xác nhận' }, false, 'chu');
     const dups = rut.dups || [];
-    them({ k: 'trung', ten: 'Khoản nghi ghi trùng', n: dups.length, text: dups.length ? `${dups.length} cặp cùng ngày, cùng số tiền (không chặn)` : 'Không có khoản nghi ghi trùng' }, false, 'nhac');
+    const nc = dups.filter((x) => x.no_ca).length;
+    them({ k: 'trung', ten: 'Khoản nghi ghi trùng', n: dups.length, text: dups.length ? `${dups.length} cặp cùng ngày, cùng số tiền${nc ? ` (${nc} cặp nợ ngoài ca trùng nợ trong ca)` : ''} (không chặn)` : 'Không có khoản nghi ghi trùng' }, false, 'nhac');
   }
   if (hm) {
     const tn = (hm.chi || []).find((r) => r.traNcc);
@@ -117,6 +118,7 @@ export function danhSachViec({ dk, rut, khoOk, hm, rutCho } = {}) {
     const th = hm.thieu || [];
     them({ k: 'muc_thang', ten: 'Mục chi hằng tháng đã có khoản', n: th.length, text: th.length ? `Chưa có: ${th.join(', ')} (không chặn)` : 'Mục chi nào cũng đã có khoản' }, false, 'nhac');
   }
+  const gl = viecGhepLuong(tmCon); if (gl) them(gl, false, 'chu');   // tệp 282 (L23): không chặn Chốt tiền của quản lý, chặn Chốt tháng của Chủ
   if (rutCho) them({ k: 'rut_cho', ten: 'Chủ nhận tiền các phiếu rút', n: rutCho.length, text: rutCho.length ? `${rutCho.length} phiếu chờ Chủ bấm Đã nhận tiền` : 'Chủ đã nhận hết' }, false, 'chu');
   for (const x of its) x.cls = x.ok ? 'ok' : x.chan ? 'todo' : x.ai === 'kt' || x.ai === 'chu' ? 'cho' : 'nhac';
   const chan = its.filter((x) => x.chan); const xong = chan.filter((x) => x.ok).length;
@@ -154,6 +156,10 @@ export function suaThangXem(kq, caId) {
   const cu = (kq && kq.lech_cu) || {}; const moi = (kq && kq.lech_moi) || {};
   const bu = ((kq && kq.bu) || []).filter((b) => caId === undefined || caId === null || Number(b.report_id) === Number(caId));
   const doi = ['tien_mat', 'chuyen_khoan'].filter((k) => N(cu[k]) !== N(moi[k]));
+  if (kq && kq.mo_lai) {   // tệp 282 (L15): THÊM khoản vào ca đã Hoàn thành → ca tự mở lại, web không ghi dòng bù
+    const so = doi.length ? `Số của ca đổi: ${doi.map((k) => `${LOAI[k]} ${lechChu(cu[k])} → ${lechChu(moi[k])}`).join(' · ')}.` : 'Số dư / thiếu của ca không đổi.';
+    return ['Lưu xong, ca này sẽ TỰ MỞ LẠI — quản lý vào trang đối soát của ca xem lại rồi bấm Hoàn thành lại.', so, 'Tới khi Hoàn thành lại, tiền của ca chưa vào sổ; nếu tháng đã Chốt tiền thì dấu Chốt tiền tự bỏ.'];
+  }
   if (!doi.length) return ['Sửa xong, số dư / thiếu của ca này không đổi.'];
   const out = [`Sửa xong, số của ca này đổi: ${doi.map((k) => `${LOAI[k]} ${lechChu(cu[k])} → ${lechChu(moi[k])}`).join(' · ')}.`];
   for (const k of doi) {
@@ -197,3 +203,63 @@ export function caThemDuoc(STC) {
   return ((STC && STC.cas) || []).filter((c) => c.done && !cho.has(Number(c.id)))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || (thu[a.shift] ?? 9) - (thu[b.shift] ?? 9));
 }
+
+// ===== tệp 282 (anh Tiến duyệt mẫu 03–04/12): Chốt tháng một trang =====
+// Bảng thu theo ngày: mỗi ngày Doanh thu (từng ca) + Thu khác (từng khoản) + Tổng. Doanh thu của ca lấy số phiếu ca (app_stc_month.cas[].nv_raw.revenue);
+//  thu khác = khoản thu ở phiếu ca đã có mục + khoản thu thêm tay + khoản thu Chủ nhận ngoài. khopDt / khopThu = tổng theo ngày có bằng số đầu trang không.
+export function thuTheoNgay(D, STC) {
+  const by = new Map(); const g = (d) => { if (!by.has(d)) by.set(d, { date: d, dt: 0, thu: 0, cas: [], khoan: [] }); return by.get(d); };
+  for (const c of (STC && STC.cas) || []) { const v = N((c.nv_raw || c.nv || {}).revenue); const r = g(c.date); r.dt += v; r.cas.push({ id: c.id, shift: c.shift, dt: v, done: !!c.done }); }
+  const them = (d, note, amount, src, ref) => { if (!d) return; const r = g(d); r.thu += N(amount); r.khoan.push({ note: note || '', amount: N(amount), src, ...ref }); };
+  for (const m of (D && D.moves) || []) if (!m.excluded && N(m.amount) > 0) them(m.date, m.note, m.amount, 'ca', { report_id: m.report_id, shift: m.shift });
+  for (const e of (D && D.entries) || []) if (e.kind === 'thu') them(e.entry_date, e.note, e.amount, 'ngoai', { id: e.id });
+  for (const e of (D && D.ext) || []) if (e.kind === 'thu') them(e.date, e.note, e.amount, 'chu', {});
+  const rows = [...by.values()].filter((r) => r.dt || r.thu || r.cas.length).sort((a, b) => String(a.date).localeCompare(String(b.date))).map((r) => ({ ...r, tong: r.dt + r.thu }));
+  const tong = { dt: rows.reduce((s, r) => s + r.dt, 0), thu: rows.reduce((s, r) => s + r.thu, 0) }; tong.tong = tong.dt + tong.thu;
+  const T = (D && D.totals) || {};
+  return { rows, tong, khopDt: tong.dt === N(T.revenue), khopThu: tong.thu === N(T.thu) };
+}
+// Khoản nợ của tháng chia khung: ds = app_fin_tien_xem.no · rows = noLc(STC).
+//  khach: mỗi khoản nợ khách một dòng { …nợ, tt: con | da_thu | tru_luong | quan_chiu, ghi: dòng ghi nợ (để Sửa / ×), thu: dòng thu nợ (để Bỏ thu) }
+//  noiBo: theo người (Kho tổng, Chủ, người quen, người nhà) — chỉ để biết, không chặn chốt · lc: luân chuyển · khac: dòng không gắn được khoản nợ nào (vẫn hiện, không mất)
+export const NO_TT = { con: 'Còn nợ', da_thu: 'Đã thu', tru_luong: 'Đã chuyển trừ lương', quan_chiu: 'Quán chịu', nha: 'Người nhà — không thu' };
+export const NO_GRP = { kho: 'Kho tổng', chu: 'Chủ', khac: 'Người quen / nợ khác', nha: 'Người nhà' };
+export function nhomNo(ds, rows) {
+  const byId = new Map((ds || []).map((d) => [Number(d.id), d])); const dn = new Map(); const dc = new Map(); const lc = []; const khac = [];
+  for (const r of rows || []) {
+    if (r.loai === 'lc_ca' || r.loai === 'lc_ngoai') lc.push(r);
+    else if ((r.loai === 'no_ca' || r.loai === 'no_ngoai') && byId.has(Number(r.ref))) dn.set(Number(r.ref), r);
+    else if ((r.loai === 'thu_ca' || r.loai === 'thu_ngoai') && byId.has(Number(r.ref))) dc.set(Number(r.ref), r);
+    else khac.push(r);
+  }
+  const tt = (d) => (!d.closed_at ? 'con' : d.collect_kind === 'quan_chiu' ? 'quan_chiu' : d.collect_kind === 'tru_luong' ? 'tru_luong' : d.collect_kind === 'gia_dinh' ? 'nha' : 'da_thu');
+  const dong = (d) => ({ ...d, amount: N(d.amount), tt: tt(d), ghi: dn.get(Number(d.id)) || null, thu: dc.get(Number(d.id)) || null });
+  const laKhach = (d) => (d.grp || 'khach') === 'khach';
+  const khach = (ds || []).filter(laKhach).map(dong);
+  const con = khach.filter((d) => d.tt === 'con' && !d.cu);
+  const nb = new Map();
+  for (const d of (ds || []).filter((x) => !laKhach(x)).map(dong)) {
+    const k = `${d.grp}|${String(d.name || '').trim().toLowerCase()}`;
+    if (!nb.has(k)) nb.set(k, { name: String(d.name || '').trim() || '(không ghi tên)', grp: d.grp, con: 0, tong: 0, items: [] });
+    const g = nb.get(k); g.items.push(d); g.tong += d.amount; if (d.tt === 'con') g.con += d.amount;
+  }
+  const thuTu = { kho: 0, chu: 1, khac: 2, nha: 3 };
+  const noiBo = [...nb.values()].sort((a, b) => (thuTu[a.grp] ?? 9) - (thuTu[b.grp] ?? 9) || b.con - a.con || a.name.localeCompare(b.name));
+  return { khach, conKhach: { n: con.length, tong: con.reduce((s, d) => s + d.amount, 0) }, noiBo, lc, khac };
+}
+// Khoản ở phiếu ca "không tính vào thu chi" chia 3 nhóm (L3 + L18):
+//  can = chưa ai chọn mục (máy chủ để mặc định Không tính) → PHẢI chọn mục, đang chặn Chốt tiền · muon = khách mượn / cho nợ, web tự không tính · tay = có người đã chọn Không tính
+export function khongTinh(D) {
+  const out = { can: [], muon: [], tay: [] };
+  for (const m of (D && D.moves) || []) { if (!m.excluded) continue; if (m.auto === 'muon') out.muon.push(m); else if (m.set === false && !m.auto) out.can.push(m); else out.tay.push(m); }
+  return out;
+}
+// Khoản nghi ghi trùng (app_fin_month.rut.dups) chia 2 loại: chi ↔ nợ ngoài ca (cũ) · nợ ngoài ca ↔ nợ trong ca (L10, có no_ca)
+export function trungNo(dups) {
+  const chiNo = []; const noCa = [];
+  for (const x of dups || []) (x.no_ca ? noCa : chiNo).push(x);
+  return { chiNo, noCa, n: chiNo.length + noCa.length };
+}
+// Việc chặn Chốt THÁNG thêm ở tệp 282 (L23): ghép lương tiền mặt. tmCon = app_fin_tien_xem.tm_con (null = máy chủ chưa có → không hiện)
+export const viecGhepLuong = (tmCon) => (tmCon === null || tmCon === undefined ? null
+  : { k: 'ghep_luong', ten: 'Ghép phiếu chi lương tiền mặt', n: N(tmCon), text: N(tmCon) ? `Còn ${N(tmCon)} người trả lương tiền mặt chưa ghép đủ phiếu chi — chặn Chốt tháng` : 'Đã ghép đủ phiếu chi lương tiền mặt' });

@@ -39,11 +39,11 @@ export default async ({ sleep, out }) => {
       cas: caXong.map((r) => ({ id: r.id, date: r.work_date, shift: r.shift, done: { by: 'x', at: 'x' }, recon_money_done: true })),
       open_debts: [{ id: 'd:600', who: 'Khách nợ thử', kind: 'muon', amount: 50000, left: 50000, date: M + '-01', from: 'quản lý ghi' }] };
     await go(url, '#ct-s4');
-    $$('#ct-s4 details.ct-hm').forEach((x) => { x.open = true; }); await sleep(200);
+    $$('#ct-s4 details.ct-hm, #ct-s-thu details.ct-hm').forEach((x) => { x.open = true; }); await sleep(200);   // tệp 282: khoản thu nằm ở Bảng thu theo ngày
     // ----- 1. khoản chi của ca: Thành nợ (xem trước + lý do), Luân chuyển
     const bNo = $('#ct-s4 .ct-mvno'); chk(!!bNo, 'khoản chi trong ca không có nút Thành nợ');
     chk($$('#ct-s4 .ct-mvlc').length >= 2, 'khoản trong ca không có nút Luân chuyển');
-    const thuRow = $$('#ct-s4 .ct-row').find((r) => /Thu vỏ thử/.test(r.textContent));
+    const thuRow = $$('#ct-s4 .ct-row, #ct-s-thu .ct-row, #ct-s-khong .ct-row').find((r) => /Thu vỏ thử/.test(r.textContent));
     chk(thuRow && !thuRow.querySelector('.ct-mvno') && thuRow.querySelector('.ct-mvlc'), 'khoản thu: có Thành nợ hoặc thiếu Luân chuyển');
     if (bNo) {
       bNo.click(); await wait(() => dlg()?.querySelector('[name=nguoi]'), 60);
@@ -123,7 +123,7 @@ export default async ({ sleep, out }) => {
       // + Thêm vào ca → Thu nợ (điền sẵn số), Luân chuyển
       const them = async (loai) => { $('#ct4-them').click(); await wait(() => dlg()?.querySelector('[name=ca]'), 40); const f = dlg().querySelector('form');
         set(f.ca, String(c1.id)); f.querySelector(`[name=loai][value=${loai}]`).click(); f.requestSubmit(); await wait(() => dlg()?.querySelector('[name=ly_do]'), 60); return dlg().querySelector('form'); };
-      chk(!!$('#ct4-them') && !!$('#ct4-ngoai'), 'khung ④ thiếu nút + Thêm vào ca / + Ngoài ca');
+      chk(!!$('#ct4-them') && !$('#ct4-ngoai') && $$('.ct4-moi').length >= 1, 'thiếu nút Thêm (tệp 282: MỘT hộp, ô Ca tuỳ chọn — không còn nút + Ngoài ca riêng)');
       if ($('#ct4-them')) {
         let f = await them('thu_no'); chk(f && f.no && f.no.options.length === 2, 'Thu nợ: danh sách nợ sai');
         set(f.no, '600'); await sleep(200); chk(f.amt.value === '50.000', 'Thu nợ không điền sẵn số nợ: ' + f.amt.value);
@@ -137,7 +137,9 @@ export default async ({ sleep, out }) => {
         g = goi('move', false).pop(); chk(g && g[3].amount === -20000 && g[3].note === 'Mua đá quên ghi' && !g[3].mkey, 'Thêm khoản chi vào ca gửi sai: ' + JSON.stringify(g));
         tran('khung ④');
       }
-      if ($('#ct4-ngoai')) { $('#ct4-ngoai').click(); await wait(() => dlg()?.querySelector('[name=loai]'), 60); const f = dlg()?.querySelector('form');
+      if ($('#ct4-them')) { $('#ct4-them').click(); await wait(() => dlg()?.querySelector('[name=ca]'), 60); const f0 = dlg().querySelector('form');   // tệp 282: không chọn ca = ngoài ca (mặc định)
+        chk(f0.ca.value === '' && /Ngoài ca/.test(f0.ca.options[0].textContent), 'hộp Thêm: mặc định phải là Ngoài ca');
+        f0.querySelector('[name=loai][value=no]').click(); f0.requestSubmit(); await wait(() => dlg()?.querySelector('[name=ngay]'), 60); const f = dlg()?.querySelector('form');
         chk(f && f.querySelectorAll('[name=loai]').length === 3, 'hộp + Ngoài ca thiếu loại');
         if (f) { f.querySelector('[name=loai][value=lc]').click(); await sleep(150); chk(f.querySelector('[data-l=lc]').style.display !== 'none' && f.querySelector('[data-l=thu]').style.display === 'none', '+ Ngoài ca: ô theo loại không ẩn / hiện đúng'); }
         tran('hộp + Ngoài ca'); dlg()?.querySelector('[data-x]')?.click(); await hetDlg(); }

@@ -60,7 +60,8 @@ export default async ({ sleep, out }) => {
       set(dlg().querySelector('[name=reason-tm]'), 'đếm thiếu'); set(dlg().querySelector('[name=reason-ck]'), 'khách chuyển dư'); dlg().querySelector('form').requestSubmit(); await sleep(400);
       chk(dem('app_fin_close') === 1 && /chờ Chủ bấm Đã nhận tiền/.test(dlg().innerText), 'chưa nhận tiền mà không báo: ' + dlg().innerText.slice(-200)); dlg().querySelector('[data-x]').click(); await hetDlg();
       for (const k of ['tm', 'ck']) { danh(); $(`.ct-rok[data-p=${k}]`).click(); await veLai(); await sleep(300); }
-      chk(R.slips.tm[0].status === 'da_nhan' && R.slips.ck[0].status === 'da_nhan' && !$('.ct-red') && !$('.ct-rdel') && !$('.ct-rok'), 'Đã nhận tiền xong mà chưa khoá số'); chk(asked.some((m) => /Xác nhận đã nhận/.test(m)), 'không hỏi lại khi nhận tiền');
+      chk(R.slips.tm[0].status === 'da_nhan' && R.slips.ck[0].status === 'da_nhan' && !$('.ct-red') && !$('.ct-rdel:not([data-nhan])') && !$('.ct-rok'), 'Đã nhận tiền xong mà chưa khoá số');
+      chk($$('.ct-rdel[data-nhan]').length === 2, 'tệp 282 (L21): Chủ phải có nút xoá phiếu rút đã nhận (ghi lý do)'); chk(asked.some((m) => /Xác nhận đã nhận/.test(m)), 'không hỏi lại khi nhận tiền');
       $('#ct-close').click(); await wait(() => dlg()); set(dlg().querySelector('[name=reason-tm]'), 'đếm thiếu'); set(dlg().querySelector('[name=reason-ck]'), 'khách chuyển dư'); dlg().querySelector('form').requestSubmit(); await sleep(400);
       chk(/Chưa xác nhận tiền nguyên liệu kho tổng/.test(dlg().innerText), 'chưa xác nhận kho mà không chặn'); dlg().querySelector('[data-x]').click(); await hetDlg();
       const k1 = hm(/Hàng kho tổng giao cho quán/); k1.open = true; k1.dispatchEvent(new Event('toggle')); chk(k1.querySelectorAll('.ct-row').length >= 3, 'không liệt kê phiếu xuất kho'); danh(); k1.querySelector('.ct-khook').click(); await veLai(); await sleep(300);

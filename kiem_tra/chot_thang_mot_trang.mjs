@@ -1,0 +1,68 @@
+// node kiem_tra/chot_thang_mot_trang.mjs — phần tính thêm ở tệp 282 (Chốt tháng một trang) trong docs/js/chot_thang_tinh.js
+import { thuTheoNgay, nhomNo, khongTinh, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc } from '../docs/js/chot_thang_tinh.js';
+let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
+
+// ----- 1. bảng thu theo ngày
+const D = { totals: { revenue: 1500000, thu: 250000 },
+  moves: [{ report_id: 1, shift: 'Sáng', date: '2026-11-02', amount: 200000, note: 'Bán vỏ thùng', excluded: false, category_id: 7 },
+    { report_id: 1, shift: 'Sáng', date: '2026-11-02', amount: 90000, note: 'Khách đền', excluded: true, set: false },   // chưa chọn mục → chưa tính
+    { report_id: 2, shift: 'Chiều', date: '2026-11-02', amount: -30000, note: 'Mua đá', excluded: false }],
+  entries: [{ id: 5, kind: 'thu', entry_date: '2026-11-03', amount: 50000, note: 'Thanh lý ghế' }, { id: 6, kind: 'chi', entry_date: '2026-11-03', amount: 99000, note: 'Điện' }],
+  ext: [{ kind: 'chi', date: '2026-11-03', amount: 1000, note: 'x' }] };
+const STC = { cas: [{ id: 1, date: '2026-11-02', shift: 'Sáng', nv_raw: { revenue: 600000 }, done: {} }, { id: 2, date: '2026-11-02', shift: 'Chiều', nv_raw: { revenue: 400000 }, done: null },
+  { id: 3, date: '2026-11-03', shift: 'Sáng', nv: { revenue: 500000 } }] };
+let T = thuTheoNgay(D, STC);
+dat('1 hai ngày, xếp theo ngày', T.rows.length === 2 && T.rows[0].date === '2026-11-02' && T.rows[1].date === '2026-11-03', T.rows.map((r) => r.date));
+dat('1 ngày 02: doanh thu 2 ca cộng lại, thu khác chỉ khoản đã có mục', T.rows[0].dt === 1000000 && T.rows[0].thu === 200000 && T.rows[0].tong === 1200000 && T.rows[0].cas.length === 2 && T.rows[0].khoan.length === 1, T.rows[0]);
+dat('1 ngày 03: khoản thu thêm tay vào thu khác, khoản chi không vào', T.rows[1].dt === 500000 && T.rows[1].thu === 50000 && T.rows[1].khoan[0].src === 'ngoai', T.rows[1]);
+dat('1 tổng cuối bảng + khớp số đầu trang', T.tong.dt === 1500000 && T.tong.thu === 250000 && T.tong.tong === 1750000 && T.khopDt && T.khopThu, T.tong);
+dat('1 lệch số đầu trang thì báo', !thuTheoNgay({ ...D, totals: { revenue: 1, thu: 250000 } }, STC).khopDt);
+dat('1 không có dữ liệu: bảng trống, không lỗi', thuTheoNgay({}, null).rows.length === 0 && thuTheoNgay(null, null).tong.tong === 0);
+
+// ----- 2. chia nhóm nợ
+const ds = [{ id: 1, name: 'Bàn 5', amount: 60000, grp: 'khach', date: '2026-11-02', closed_at: null },
+  { id: 2, name: 'Anh A', amount: 40000, grp: 'khach', date: '2026-11-03', closed_at: '2026-11-05 10:00', collect_kind: 'tien_mat' },
+  { id: 3, name: 'Chị B', amount: 70000, grp: 'khach', date: '2026-11-04', closed_at: '2026-11-30 10:00', collect_kind: 'quan_chiu' },
+  { id: 4, name: 'Anh C', amount: 30000, grp: 'khach', date: '2026-11-04', closed_at: '2026-11-30 10:00', collect_kind: 'tru_luong' },
+  { id: 5, name: 'Kho tổng', amount: 555000, grp: 'kho', date: '2026-11-10', closed_at: null }, { id: 6, name: 'kho tổng ', amount: 100000, grp: 'kho', date: '2026-11-11', closed_at: '2026-11-12', collect_kind: 'chuyen_khoan' },
+  { id: 7, name: 'Bác V', amount: 200000, grp: 'khac', date: '2026-11-12', closed_at: null }, { id: 8, name: 'Bố', amount: 10000, grp: 'nha', date: '2026-11-12', closed_at: null },
+  { id: 9, name: 'Khách cũ', amount: 25000, grp: 'khach', date: '2026-10-20', closed_at: '2026-11-02', collect_kind: 'tien_mat', cu: true },
+  { id: 10, name: 'Khách cũ chưa trả', amount: 15000, date: '2026-10-21', closed_at: null, cu: true }];
+const rows = noLc({ items: [{ id: 'dn:1', col: 'no', book: 'chi', pm: 'tm', amount: 60000, ca_id: 11, date: '2026-11-02', title: 'Nợ TM: Bàn 5' },
+  { id: 'dc:2:1', col: 'no', book: 'thu', pm: 'tm', amount: 40000, ca_id: 12, date: '2026-11-05' }, { id: 'dn:5', col: 'no', book: 'chi', pm: 'ck', amount: 555000, date: '2026-11-10' },
+  { id: 'dn:99', col: 'no', book: 'chi', pm: 'tm', amount: 1, date: '2026-11-10' }, { id: 'm:11:lc#1', col: 'lc', book: 'chi', pm: 'tm', amount: 200000, ca_id: 11, date: '2026-11-02' },
+  { id: 't:4:chi', col: 'lc', book: 'chi', pm: 'tm', amount: 5, date: '2026-11-03' }, { id: 't:4:thu', col: 'lc', book: 'thu', pm: 'ck', amount: 5, date: '2026-11-03' }] });
+const G = nhomNo(ds, rows);
+dat('2 khách nợ: 6 dòng (mặc định không có nhóm = khách)', G.khach.length === 6, G.khach.map((x) => x.id));
+dat('2 trạng thái từng khoản', G.khach.map((x) => x.tt).join() === 'con,da_thu,quan_chiu,tru_luong,da_thu,con', G.khach.map((x) => x.tt));
+dat('2 còn nợ của tháng: chỉ đếm khoản ghi trong tháng (khoản tháng trước không tính vào số chặn)', G.conKhach.n === 1 && G.conKhach.tong === 60000, G.conKhach);
+dat('2 gắn dòng ghi nợ / dòng thu vào đúng khoản', G.khach[0].ghi?.id === 'dn:1' && !G.khach[0].thu && G.khach[1].thu?.id === 'dc:2:1' && !G.khach[1].ghi, [G.khach[0], G.khach[1]]);
+dat('2 nợ nội bộ: gộp theo người không kể hoa thường, Kho tổng trước', G.noiBo.length === 3 && G.noiBo[0].grp === 'kho' && G.noiBo[0].items.length === 2 && G.noiBo[0].con === 555000 && G.noiBo[0].tong === 655000, G.noiBo);
+dat('2 người quen, người nhà nằm ở nợ nội bộ', G.noiBo[1].grp === 'khac' && G.noiBo[1].con === 200000 && G.noiBo[2].grp === 'nha', G.noiBo.map((x) => x.grp));
+dat('2 luân chuyển: mỗi phiếu một dòng', G.lc.length === 2, G.lc);
+dat('2 dòng không gắn được khoản nợ nào vẫn giữ (không mất)', G.khac.length === 1 && G.khac[0].id === 'dn:99', G.khac);
+dat('2 không có dữ liệu: không lỗi', nhomNo(null, null).khach.length === 0 && nhomNo(undefined, []).noiBo.length === 0);
+
+// ----- 3. nhóm Không tính
+const K = khongTinh({ moves: [{ mkey: 'a', excluded: true, set: false }, { mkey: 'b', excluded: true, set: true }, { mkey: 'c', excluded: true, auto: 'muon', set: false },
+  { mkey: 'd', excluded: false }, { mkey: 'e', excluded: true }] });
+dat('3 chưa ai chọn mục → nhóm Cần chọn mục', K.can.length === 1 && K.can[0].mkey === 'a', K.can);
+dat('3 khách mượn / cho nợ → tự không tính', K.muon.length === 1 && K.muon[0].mkey === 'c', K.muon);
+dat('3 đã có người chọn Không tính (và dữ liệu cũ không có cờ) → nhóm đã chọn', K.tay.map((x) => x.mkey).join() === 'b,e', K.tay);
+
+// ----- 4. nghi ghi trùng + việc
+const TR = trungNo([{ date: '2026-11-10', amount: 555000, chi: 'x', no: 'Kho' }, { date: '2026-11-10', amount: 555000, no: 'Kho', no_ca: { report_id: 3, shift: 'Sáng' } }]);
+dat('4 chia hai loại nghi trùng', TR.chiNo.length === 1 && TR.noCa.length === 1 && TR.n === 2, TR);
+dat('4 việc ghép lương: máy chủ cũ không trả số thì không hiện', viecGhepLuong(undefined) === null && viecGhepLuong(null) === null);
+dat('4 việc ghép lương: còn 2 người', viecGhepLuong(2).n === 2 && /Còn 2 người/.test(viecGhepLuong(2).text) && viecGhepLuong(0).n === 0);
+const DS = danhSachViec({ dk: { items: [{ k: 'ca', ten: 'Đối soát ca', n: 0, ok: true }], xem: [] }, tmCon: 2 });
+const gl = DS.nhom.flatMap((g) => g.items).find((x) => x.k === 'ghep_luong');
+dat('4 việc ghép lương nằm trong danh sách, của Chủ, không chặn Chốt tiền', gl && gl.ai === 'chu' && !gl.chan && gl.cls === 'cho' && DS.con === 0, gl);
+dat('4 không có tmCon: danh sách như cũ', !danhSachViec({ dk: { items: [], xem: [] } }).nhom.flatMap((g) => g.items).some((x) => x.k === 'ghep_luong'));
+
+// ----- 5. câu xem trước khi THÊM khoản vào ca (ca tự mở lại)
+let X = suaThangXem({ mo_lai: true, bu: [], lech_cu: { tien_mat: 0, chuyen_khoan: 0 }, lech_moi: { tien_mat: 50000, chuyen_khoan: 0 } }, 9);
+dat('5 thêm khoản: nói rõ ca TỰ MỞ LẠI + số đổi, không nói ghi dòng bù', /TỰ MỞ LẠI/.test(X[0]) && /Tiền mặt/.test(X[1]) && !X.join(' ').includes('tự ghi'), X);
+X = suaThangXem({ mo_lai: false, bu: [], lech_cu: { tien_mat: 0 }, lech_moi: { tien_mat: 0 } }, 9);
+dat('5 sửa khoản đã có: câu cũ, không nói mở lại', !/MỞ LẠI/.test(X.join(' ')), X);
+console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

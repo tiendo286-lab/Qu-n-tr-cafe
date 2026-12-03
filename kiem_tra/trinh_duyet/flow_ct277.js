@@ -49,7 +49,7 @@ export default async ({ sleep, out }) => {
     chk(kt && (role === 'chu' ? !!kt.querySelector('.ct-go-btn') : !kt.querySelector('.ct-go-btn')), 'nút Xử lý việc kế toán sai vai');
     chk(!$('#ct-tien .ct-dk li[data-k=kho_kt], #ct-tien .ct-dk li[data-k=hh_chot], #ct-tien .ct-dk li[data-k=kho_ok]'), 'việc của kế toán / Chủ lẫn vào việc chặn');
     chk($('#ct-tien .ct-vx li[data-k=kho_ok].cho') && $('#ct-tien .ct-vg[data-g=khac] li[data-k=trung].nhac'), 'thiếu việc Chủ xác nhận kho / khoản nghi ghi trùng');
-    chk($('#ct-tien-go')?.disabled === true && /Còn 2 việc/.test(txt('#ct-tien .ct-vf')), 'còn việc chặn mà nút Chốt tiền không khoá');
+    chk($('#ct-tien-go')?.disabled === true && /Còn 2 việc/.test(txt('.ct-vf')) && ($('#ct-tien').compareDocumentPosition($('.ct-vf')) & 4), 'còn việc chặn mà nút Chốt tiền không khoá');
     chk($('#ct-tien').compareDocumentPosition($('#ct-s-rut')) & 4, 'danh sách việc không nằm trên khung ①');
     // bấm vào việc → thấy còn gì
     kho.querySelector('summary').click(); await sleep(300);

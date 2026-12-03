@@ -10,28 +10,29 @@ import { caThemDuoc, noLc, suaThangXem } from './chot_thang_tinh.js?v=2026.12.03
 import { debtBefore } from './so_thu_chi_tinh.js?v=2026.12.03.13';
 
 const PAY = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
-const PM = { tm: 'Tiền mặt', ck: 'Chuyển khoản' };
+export const PM = { tm: 'Tiền mặt', ck: 'Chuyển khoản' };
 const GRP = { khach: 'Khách hàng', kho: 'Kho tổng', chu: 'Chủ', khac: 'Khác' };
-const caTen = (c) => `Ca ${c.shift} ${dmy(c.date).slice(0, 5)}`;
+export const caTen = (c) => `Ca ${c.shift} ${dmy(c.date).slice(0, 5)}`;
 let NG = null;   // người nợ của cơ sở (app_stc_people), nạp khi cần
-async function nguoi(cn) {
+export async function nguoi(cn) {
   if (!NG || NG.cn !== cn) NG = { cn, ds: await rpc('app_stc_people', { p_branch: cn }) };
   return (NG.ds || []).filter((p) => p.active !== 0);
 }
 const laKho = (p) => p.grp === 'kho' || /^kho tổng$/i.test(String(p.name || '').trim());
-const nguoiSel = (ds, cur) => html`<label class="field"><span>Người nợ</span><select class="input" name="nguoi"><option value="">— Chọn người nợ —</option>
+export const nguoiSel = (ds, cur) => html`<label class="field"><span>Người nợ</span><select class="input" name="nguoi"><option value="">— Chọn người nợ —</option>
   ${Object.entries(GRP).map(([g, l]) => { const xs = ds.filter((p) => (p.grp || 'khach') === g);
     return xs.length ? html`<optgroup label="${l}">${xs.map((p) => html`<option value="${p.id}" data-grp="${g}" data-ten="${p.name}" ${String(cur) === String(p.id) ? 'selected' : ''}>${p.name}</option>`)}</optgroup>` : ''; })}</select></label>`;
-const pmRadio = (cur) => html`<div class="pc-line" role="radiogroup" aria-label="Hình thức"><label class="radio-pill"><input type="radio" name="pay" value="tien_mat" ${cur !== 'chuyen_khoan' ? 'checked' : ''}> Tiền mặt</label><label class="radio-pill"><input type="radio" name="pay" value="chuyen_khoan" ${cur === 'chuyen_khoan' ? 'checked' : ''}> Chuyển khoản</label></div>`;
-const tien = (v = '') => html`<label class="field"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off" value="${v}"></label>`;
-const ghiChu = (v = '', ph = '') => html`<label class="field"><span>Nội dung</span><input class="input" name="note" autocomplete="off" value="${v}" placeholder="${ph}"></label>`;
-const chon = (f, n) => f.querySelector(`input[name=${n}]:checked`)?.value;
-const loiHop = (d, t) => { d.querySelector('.ct-err').innerHTML = t ? str(html`<div class="alert error">${t}</div>`) : ''; };
+export const pmRadio = (cur) => html`<div class="pc-line" role="radiogroup" aria-label="Hình thức"><label class="radio-pill"><input type="radio" name="pay" value="tien_mat" ${cur !== 'chuyen_khoan' ? 'checked' : ''}> Tiền mặt</label><label class="radio-pill"><input type="radio" name="pay" value="chuyen_khoan" ${cur === 'chuyen_khoan' ? 'checked' : ''}> Chuyển khoản</label></div>`;
+export const tien = (v = '') => html`<label class="field"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off" value="${v}"></label>`;
+export const ghiChu = (v = '', ph = '') => html`<label class="field"><span>Nội dung</span><input class="input" name="note" autocomplete="off" value="${v}" placeholder="${ph}"></label>`;
+export const chon = (f, n) => f.querySelector(`input[name=${n}]:checked`)?.value;
+export const loiHop = (d, t) => { d.querySelector('.ct-err').innerHTML = t ? str(html`<div class="alert error">${t}</div>`) : ''; };
 
 // Hộp sửa một ca đã Hoàn thành: thân + lý do + khung vàng xem trước (p_xem). goi(f) trả { op, p } hoặc ném lỗi (thiếu ô) — hiện ở khung xem trước.
-function hopCa({ tieuDe, ca, giaiThich = '', than = '', goi, nutLuu = 'Lưu', nguy = false, xong = 'Đã lưu.', sau = null }) {
+export function hopCa({ tieuDe, ca, giaiThich = '', than = '', goi, nutLuu = 'Lưu', nguy = false, xong = 'Đã lưu.', sau = null, them = false }) {
   const d = dialog(html`<form class="stack ct-dlg" style="gap:12px"><h2 style="margin:0">${tieuDe}</h2>
-    <div class="st-meta">${caTen(ca)} đã Hoàn thành đối soát — sửa thẳng ở Chốt tháng, không cần mở lại ca. ${giaiThich}</div>
+    ${them ? html`<div class="alert warn ct-molai">${caTen(ca)} đã Hoàn thành đối soát. THÊM khoản mới thì lưu xong <b>ca tự Mở lại</b> — quản lý vào trang đối soát của ca xem lại rồi bấm Hoàn thành. ${giaiThich}</div>`
+      : html`<div class="st-meta">${caTen(ca)} đã Hoàn thành đối soát — sửa thẳng ở Chốt tháng, không cần mở lại ca. ${giaiThich}</div>`}
     ${than}
     <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="ly_do" maxlength="300" autocomplete="off" placeholder="vd: nhân viên ghi nhầm"></label>
     <div class="alert warn ct-stx" aria-live="polite">Đang tính số của ca…</div><div class="ct-err"></div>
@@ -59,7 +60,7 @@ function hopCa({ tieuDe, ca, giaiThich = '', than = '', goi, nutLuu = 'Lưu', ng
   return d;
 }
 // Hộp ngoài ca (không có ca để xem trước): thân + lý do; lam(f, lyDo) gửi lệnh
-function hopNgoai({ tieuDe, giaiThich = '', than = '', lam, nutLuu = 'Lưu', nguy = false, xong = 'Đã lưu.' }) {
+export function hopNgoai({ tieuDe, giaiThich = '', than = '', lam, nutLuu = 'Lưu', nguy = false, xong = 'Đã lưu.' }) {
   const d = dialog(html`<form class="stack ct-dlg" style="gap:12px"><h2 style="margin:0">${tieuDe}</h2>
     ${giaiThich ? html`<div class="st-meta">${giaiThich}</div>` : ''}${than}
     <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="ly_do" maxlength="300" autocomplete="off"></label><div class="ct-err"></div>
@@ -73,16 +74,16 @@ function hopNgoai({ tieuDe, giaiThich = '', than = '', lam, nutLuu = 'Lưu', ngu
   }); });
   return d;
 }
-const canTien = (f) => { const a = parseMoney(f.amt.value); if (!(a > 0)) throw new Error('Nhập số tiền lớn hơn 0.'); return a; };
-const canNguoi = (f) => { const o = f.nguoi.selectedOptions[0]; if (!o || !o.value) throw new Error('Chọn người nợ.'); return { id: Number(o.value), grp: o.dataset.grp, ten: o.dataset.ten }; };
+export const canTien = (f) => { const a = parseMoney(f.amt.value); if (!(a > 0)) throw new Error('Nhập số tiền lớn hơn 0.'); return a; };
+export const canNguoi = (f) => { const o = f.nguoi.selectedOptions[0]; if (!o || !o.value) throw new Error('Chọn người nợ.'); return { id: Number(o.value), grp: o.dataset.grp, ten: o.dataset.ten }; };
 
 // ===== Khung ④ Nợ · Thu nợ · Luân chuyển của tháng =====
 const LOAI = { no_ca: 'Cho nợ', no_ngoai: 'Cho nợ', thu_ca: 'Thu nợ', thu_ngoai: 'Thu nợ', lc_ca: 'Luân chuyển TM – CK', lc_ngoai: 'Luân chuyển quỹ', khac: '' };
-export function secNoLc({ STC, ro, month, cn }) {
-  if (!STC) return '';
-  const R = noLc(STC); const cho = new Set((STC.ca_cho || []).map(Number)); const cas = Object.fromEntries((STC.cas || []).map((c) => [c.id, c]));
+// tệp 282: khung do chot_thang_no.js vẽ (Khách nợ · Nợ nội bộ · Luân chuyển); ở đây chỉ còn cách vẽ MỘT dòng + nút của dòng (mountSua gắn lệnh theo lớp .ct4-*)
+export function dongNoLc({ STC, ro, month, cn }) {
+  const cho = new Set(((STC && STC.ca_cho) || []).map(Number)); const cas = Object.fromEntries(((STC && STC.cas) || []).map((c) => [c.id, c]));
   const nut = (r) => {
-    if (ro) return '';
+    if (ro || !r) return '';
     if (r.ca_id && cho.has(r.ca_id)) return html`<a class="btn sm secondary" href="#/ca/doi-soat?id=${r.ca_id}&tab=tien">Mở ca để sửa</a>`;
     const b = (cls, t, aria = '') => html`<button type="button" class="btn sm secondary ${cls}" data-id="${r.id}" ${aria ? html`aria-label="${aria}"` : ''}>${t}</button>`;
     if (r.loai === 'no_ca') return html`${b('ct4-nosua', 'Sửa')}${b('ct4-nochi', 'Thành khoản chi')}${b('danger ct4-noxoa', '×', 'Xoá khoản nợ')}`;
@@ -96,11 +97,10 @@ export function secNoLc({ STC, ro, month, cn }) {
     return html`<div class="ct-row" data-n4="${r.id}"><div class="grow"><strong>${LOAI[r.loai] ? `${LOAI[r.loai]} · ` : ''}${r.title || '(không ghi)'}</strong>
       <div class="st-meta">${ca ? html`<a href="#/ca/phieu?id=${ca.id}">${caTen(ca)}</a>` : `${dmy(r.date)} · ngoài ca`} · ${PM[r.pm] || ''}${r.meta ? ` · ${r.meta}` : ''}${ca && cho.has(r.ca_id) ? ' · ca chờ đối soát' : ''}</div></div>
       <div class="ct-amt ${r.book === 'chi' ? 'ct-neg' : ''}">${r.book === 'chi' ? '−' : '+'}${vnd(r.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${nut(r)}</span></div>`; };
-  return html`<section class="card stack ct-sec" id="ct-s-nolc"><div class="ct-subhead" style="margin:0"><div><h2>④ Nợ · Thu nợ · Luân chuyển</h2>
-      <div class="st-meta">Không tính vào chi phí / thu khác. Trong ca đã Hoàn thành: sửa thẳng ở đây (ghi lý do, xem trước số của ca). Ngoài ca: như Sổ thu chi.</div></div>
-      ${ro ? '' : html`<span class="toolbar" style="gap:6px"><button type="button" class="btn sm" id="ct4-them">+ Thêm vào ca</button><button type="button" class="btn sm secondary" id="ct4-ngoai">+ Ngoài ca</button></span>`}</div>
-    <div class="ct-list">${R.length ? R.map(dong) : html`<div class="st-meta">Tháng này chưa có khoản nợ, thu nợ hay luân chuyển nào.</div>`}</div></section>`;
+  return { dong, nut, cas, cho };
 }
+let MO_HOP = null;   // hộp "Thêm" đang gắn (trang vẽ lại thì gắn lại) — để hộp Thêm khoản chi / thu gọi sang khi khoản thuộc một ca
+export const moHopThem = (loai) => (MO_HOP ? MO_HOP(loai) : null);
 
 // ===== Gắn nút (gọi sau khi trang Chốt tháng vẽ xong) =====
 export function mountSua({ D, STC, cn, month, catOpts }) {
@@ -163,7 +163,7 @@ export function mountSua({ D, STC, cn, month, catOpts }) {
       giaiThich: `Khoản "${e.note}" ${vnd(e.amount)} thành phiếu luân chuyển ${e.pay_method === 'chuyen_khoan' ? 'Tài khoản → Tiền mặt' : 'Tiền mặt → Tài khoản'} cùng ngày (tiền chỉ đổi chỗ), không còn là chi phí.`,
       lam: async (f, ld) => { await rpc('app_fin_ngoai_doi', { p_entry: e.id, p_op: 'lc', p: {}, p_reason: ld }); } });
   }));
-  // --- khung ④ ---
+  // --- dòng Nợ · Thu nợ · Luân chuyển (các khung của chot_thang_no.js) ---
   const R = Object.fromEntries(noLc(STC).map((r) => [r.id, r]));
   const caOf = (r) => cas[String(r.ca_id)] || { id: r.ca_id, shift: '', date: r.date };
   const rOf = (b) => R[b.dataset.id];
@@ -191,47 +191,55 @@ export function mountSua({ D, STC, cn, month, catOpts }) {
     } }));
   $$('.ct4-stc').forEach((b) => b.addEventListener('click', async () => {
     try { const m = await import('./pages/so_thu_chi.js?v=2026.12.03.13'); await m.stcSuaNgoai(cn, month, b.dataset.id); } catch (e) { showSaved(e.message, true); } }));
-  // --- + Thêm vào ca: chọn ca + loại → hộp của đúng loại ---
-  document.getElementById('ct4-them')?.addEventListener('click', () => {
+  // --- tệp 282 (L6, L7): MỘT hộp Thêm — ô Ca là tuỳ chọn, không chọn = ngoài ca (mặc định) ---
+  const LOAI_THEM = [['chi', 'Khoản chi'], ['thu', 'Khoản thu'], ['no', 'Cho nợ'], ['thu_no', 'Thu nợ'], ['lc', 'Luân chuyển']];
+  MO_HOP = (loai0 = 'no') => {
     const ds = caThemDuoc(STC);
-    if (!ds.length) return showSaved('Tháng này chưa có ca nào Hoàn thành đối soát.', true);
-    const d = dialog(html`<form class="stack ct-dlg" style="gap:12px"><h2 style="margin:0">Thêm vào một ca đã Hoàn thành</h2>
-      <label class="field"><span>Ca</span><select class="input" name="ca">${ds.map((c) => html`<option value="${c.id}">${caTen(c)}${c.staff ? ` · ${c.staff}` : ''}</option>`)}</select></label>
-      <div class="pc-line" role="radiogroup" aria-label="Loại"><label class="radio-pill"><input type="radio" name="loai" value="chi" checked> Khoản chi</label><label class="radio-pill"><input type="radio" name="loai" value="thu"> Khoản thu</label><label class="radio-pill"><input type="radio" name="loai" value="no"> Cho nợ</label><label class="radio-pill"><input type="radio" name="loai" value="thu_no"> Thu nợ</label><label class="radio-pill"><input type="radio" name="loai" value="lc"> Luân chuyển TM – CK</label></div>
+    const d = dialog(html`<form class="stack ct-dlg" id="ct4-hop" style="gap:12px"><h2 style="margin:0">Thêm khoản</h2>
+      <div class="pc-line" role="radiogroup" aria-label="Loại">${LOAI_THEM.map(([k, l]) => html`<label class="radio-pill"><input type="radio" name="loai" value="${k}" ${k === loai0 ? 'checked' : ''}> ${l}</label>`)}</div>
+      <label class="field"><span>Ca (không chọn = ngoài ca)</span><select class="input" name="ca"><option value="">— Ngoài ca: tiền lấy / nộp thẳng quỹ quán —</option>${ds.map((c) => html`<option value="${c.id}">${caTen(c)}${c.staff ? ` · ${c.staff}` : ''}</option>`)}</select></label>
+      <div class="st-meta" id="ct4-hop-gt"></div>
       <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Tiếp ›</button></div></form>`);
+    const f = d.querySelector('form'); const gt = d.querySelector('#ct4-hop-gt');
+    const noi = () => { gt.textContent = f.ca.value ? 'Ghi vào ca đã Hoàn thành: lưu xong ca đó tự Mở lại, quản lý vào Hoàn thành lại.' : ds.length ? 'Ngoài ca: không đổi số của ca nào. Chỉ chọn ca khi khoản này đúng là của ca đó.' : 'Tháng này chưa có ca nào Hoàn thành đối soát nên chỉ ghi được ngoài ca.'; };
+    f.addEventListener('change', noi); noi();
     d.querySelector('[data-x]').addEventListener('click', () => d.close());
-    d.querySelector('form').addEventListener('submit', async (ev) => { ev.preventDefault(); const f = ev.currentTarget;
-      const ca = ds.find((c) => String(c.id) === f.ca.value); const k = chon(f, 'loai'); d.close(); await themVaoCa(ca, k); });
-  });
+    f.addEventListener('submit', async (ev) => { ev.preventDefault();
+      const ca = ds.find((c) => String(c.id) === f.ca.value); const k = chon(f, 'loai'); d.close();
+      if (ca) await themVaoCa(ca, k); else if (k === 'chi' || k === 'thu') document.getElementById(k === 'thu' ? 'ct-add-thu' : 'ct-add')?.click();
+      else await themNgoai(k === 'thu_no' ? 'thu' : k); });
+    return d;
+  };
+  $$('.ct4-moi').forEach((b) => b.addEventListener('click', () => MO_HOP(b.dataset.loai || 'no')));
   const themVaoCa = async (ca, k) => {
     if (k === 'chi' || k === 'thu') {
-      hopCa({ tieuDe: `Thêm khoản ${k} vào ca`, ca, xong: `Đã thêm khoản ${k}.`, than: html`${ghiChu('', k === 'chi' ? 'vd: Mua đá' : 'vd: Bán vỏ thùng')}${tien()}${pmRadio('tien_mat')}<label class="field"><span>Hạng mục</span><select class="input" name="cat">${catOpts(k, '', true)}</select></label>`,
+      hopCa({ tieuDe: `Thêm khoản ${k} vào ca`, ca, them: true, xong: `Đã thêm khoản ${k}.`, than: html`${ghiChu('', k === 'chi' ? 'vd: Mua đá' : 'vd: Bán vỏ thùng')}${tien()}${pmRadio('tien_mat')}<label class="field"><span>Hạng mục</span><select class="input" name="cat">${catOpts(k, '', true)}</select></label>`,
         goi: (f) => { const a = canTien(f); const nt = f.note.value.trim(); if (!nt) throw new Error('Ghi nội dung khoản.');
           return { op: 'move', p: { kind: chon(f, 'pay'), amount: k === 'chi' ? -a : a, note: nt, ...(f.cat.value ? { category_id: Number(f.cat.value) } : {}) } }; } });
     } else if (k === 'no') {
       let ps; try { ps = await nguoi(cn); } catch (e) { return showSaved(e.message, true); }
-      hopCa({ tieuDe: 'Thêm khoản cho nợ vào ca', ca, xong: 'Đã thêm khoản nợ.', than: html`${nguoiSel(ps, '')}${tien()}${pmRadio('tien_mat')}${ghiChu('', 'không bắt buộc')}`,
+      hopCa({ tieuDe: 'Thêm khoản cho nợ vào ca', ca, them: true, xong: 'Đã thêm khoản nợ.', than: html`${nguoiSel(ps, '')}${tien()}${pmRadio('tien_mat')}${ghiChu('', 'không bắt buộc')}`,
         goi: (f) => { const p = canNguoi(f); return { op: 'no_them', p: { kind: chon(f, 'pay') === 'chuyen_khoan' ? 'ck' : 'muon', amount: String(canTien(f)), person_id: String(p.id), grp: p.grp, note: f.note.value.trim() || null } }; } });
     } else if (k === 'thu_no') {
       const nos = (STC.open_debts || []).filter((o) => debtBefore(o, { date: ca.date, shift: ca.shift }));
       if (!nos.length) return showSaved('Không có khoản nợ nào ghi trước ca này còn chưa trả.', true);
-      hopCa({ tieuDe: 'Thêm khách trả nợ vào ca', ca, xong: 'Đã ghi thu nợ.', giaiThich: 'Khách trả ít hơn số nợ thì phần còn lại thành khoản nợ riêng.',
+      hopCa({ tieuDe: 'Thêm khách trả nợ vào ca', ca, them: true, xong: 'Đã ghi thu nợ.', giaiThich: 'Khách trả ít hơn số nợ thì phần còn lại thành khoản nợ riêng.',
         than: html`<label class="field"><span>Khoản nợ</span><select class="input" name="no"><option value="">— Chọn khoản nợ —</option>${nos.map((o) => html`<option value="${String(o.id).replace(/^d:/, '')}" data-amt="${o.amount}">${o.who} · ${vnd(o.amount)} · ${o.from}</option>`)}</select></label>${tien()}${pmRadio('tien_mat')}`,
         goi: (f) => { if (!f.no.value) throw new Error('Chọn khoản nợ.'); return { op: 'thu_no', p: { debt: Number(f.no.value), kind: chon(f, 'pay'), amount: canTien(f) } }; } });
       const f = document.querySelector('dialog:last-of-type form');
       f?.no.addEventListener('change', () => { const o = f.no.selectedOptions[0]; if (o?.dataset.amt && !parseMoney(f.amt.value)) f.amt.value = fmt(o.dataset.amt); });
     } else if (k === 'lc') {
-      hopCa({ tieuDe: 'Thêm Luân chuyển TM – CK vào ca', ca, xong: 'Đã thêm luân chuyển.',
+      hopCa({ tieuDe: 'Thêm Luân chuyển TM – CK vào ca', ca, them: true, xong: 'Đã thêm luân chuyển.',
         than: html`<div class="pc-line" role="radiogroup" aria-label="Chiều"><label class="radio-pill"><input type="radio" name="out" value="tien_mat" checked> Tiền mặt ra, chuyển khoản vào</label><label class="radio-pill"><input type="radio" name="out" value="chuyen_khoan"> Chuyển khoản ra, tiền mặt vào</label></div>${tien()}${ghiChu('', 'vd: khách CK lấy tiền mặt')}`,
         goi: (f) => ({ op: 'lc_them', p: { out_kind: chon(f, 'out'), amount: canTien(f), note: f.note.value.trim() || null } }) });
     }
   };
   // --- + Ngoài ca: Cho nợ · Thu nợ · Luân chuyển quỹ (đúng lệnh của Sổ thu chi) ---
-  document.getElementById('ct4-ngoai')?.addEventListener('click', async () => {
+  const themNgoai = async (k0 = 'no') => {
     let ps; try { ps = await nguoi(cn); } catch (e) { return showSaved(e.message, true); }
     const nos = STC.open_debts || []; const ngay0 = `${month}-01`;
     const d = hopNgoai({ tieuDe: 'Thêm nợ / thu nợ / luân chuyển ngoài ca', xong: 'Đã ghi.',
-      than: html`<div class="pc-line" role="radiogroup" aria-label="Loại"><label class="radio-pill"><input type="radio" name="loai" value="no" checked> Cho nợ</label><label class="radio-pill"><input type="radio" name="loai" value="thu"> Thu nợ</label><label class="radio-pill"><input type="radio" name="loai" value="lc"> Luân chuyển quỹ</label></div>
+      than: html`<div class="pc-line" role="radiogroup" aria-label="Loại"><label class="radio-pill"><input type="radio" name="loai" value="no" ${k0 === 'no' ? 'checked' : ''}> Cho nợ</label><label class="radio-pill"><input type="radio" name="loai" value="thu" ${k0 === 'thu' ? 'checked' : ''}> Thu nợ</label><label class="radio-pill"><input type="radio" name="loai" value="lc" ${k0 === 'lc' ? 'checked' : ''}> Luân chuyển quỹ</label></div>
         <label class="field"><span>Ngày</span><input class="input" type="date" name="ngay" value="${ngay0}" min="${month}-01" max="${month}-31"></label>
         <div data-l="no">${nguoiSel(ps, '')}</div>
         <label class="field" data-l="thu"><span>Khoản nợ</span><select class="input" name="no"><option value="">— Chọn khoản nợ —</option>${nos.map((o) => html`<option value="${String(o.id).replace(/^d:/, '')}">${o.who} · ${vnd(o.amount)} · ${o.from}</option>`)}</select></label>
@@ -243,5 +251,5 @@ export function mountSua({ D, STC, cn, month, catOpts }) {
         else await hoiTrung((x) => rpc('app_stc_transfer_save', x), { p_id: null, p: { branch_id: cn, date: ngay, direction: chon(f, 'dir'), amount: a, note: f.note.value.trim() }, p_reason: ld }); } });
     const f = d.querySelector('form'); const an = () => { const k = chon(f, 'loai'); f.querySelectorAll('[data-l]').forEach((x) => { x.style.display = x.dataset.l.split(' ').includes(k) ? '' : 'none'; }); };   // không dùng hidden: .field / .pc-line đè
     f.addEventListener('change', an); an();
-  });
+  };
 }
