@@ -13,6 +13,7 @@ export default async ({ sleep, out }) => {
   const BASE = '#/quan-ly/so-thu-chi?tab=chi&cn=1&thang=2026-11';
   const go = async (h) => { location.hash = h + '&t=' + Date.now(); await sleep(400); await wait('.stc-flt'); await sleep(500); };
   const rows = () => $$('#stc-book .stc-fr');
+  window.__CACHO = true;   // luật 3 (tệp 270): ca chưa Hoàn thành đối soát chưa vào sổ — máy chủ giả trả ca_cho (ca 172, 182)
   await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(1200);
   try {
     // 1. mọi phiếu trừ lương + giải trình
@@ -39,9 +40,18 @@ export default async ({ sleep, out }) => {
   // nay gọi thẳng hàm đó của máy chủ giả rồi đổi tháng để Sổ thu chi tải lại số (Mở lại của trang mới bỏ cả dấu tiền — flow_dsm2 kiểm).
   await (await import('../js/sb.js')).rpc('app_stc_ds_undone', { p_report: 181 }); location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=' + Date.now(); await sleep(1500);   // Mở lại của trang mới bỏ cả dấu tiền → bộ thử đặt lại ca về "đã Xác nhận Fabi, chưa Hoàn thành"
     await go(BASE); $('.stc-all')?.click(); await sleep(500);
+    // Luật 3 (anh Tiến 03/12/2026, tệp 270): ca chưa Hoàn thành đối soát chưa vào sổ → khoản "Mua đá" của ca 181 (vừa Mở lại) nằm ở khung chờ đối soát
+    // (chỉ xem, không có nút), trong sổ không còn nút → Trừ lương nào (ca trong sổ đều đã Hoàn thành nên nút cũng không hiện).
+    { const c181 = $('#stc-cho .stc-choc[data-ca="181"]');
+      ok(!!c181 && (c181.textContent || '').toLowerCase().includes('mua đá') && !c181.querySelector('button') && !$('#stc-book [data-toka]'),
+        '4. luật 3: ca 181 vừa Mở lại → "Mua đá" ở khung chờ đối soát (chỉ xem), Sổ chi không có nút → Trừ lương'); }
+    // Mục 4–5b dưới đây thử hộp → Trừ lương / Bỏ chuyển (mã còn trong so_thu_chi.js). Theo luật 3 nút này không còn chỗ hiện ở Sổ (ca chưa Hoàn thành thì
+    // không vào sổ, ca đã Hoàn thành thì không có nút) → tạm tắt luật ca chờ (máy chủ giả trả ca_cho rỗng, như trước tệp 270) để giữ phép thử của hộp; bật lại trước mục 6.
+    window.__CACHO = false; location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=' + Date.now(); await sleep(1500);
+    await go(BASE); $('.stc-all')?.click(); await sleep(500);
     const md = () => $$('#stc-book .stc-it').find((i) => txt(i).includes('mua đá') && i.querySelector('[data-toka]'));
     const row = md();
-    ok(!!row, '4. khoản chi của ca có nút → Trừ lương');
+    ok(!!row, '4. (chưa có ca chờ) khoản chi của ca chưa Hoàn thành có nút → Trừ lương');
     if (row) {
       row.querySelector('[data-toka]').click(); await wait('dialog[open] [name=emp_0]', 40); await sleep(300);
       const sel = $('[name=emp_0]', dlg()); sel.value = [...sel.options].find((o) => o.value)?.value || ''; sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -76,6 +86,7 @@ export default async ({ sleep, out }) => {
         ok($$('#stc-book .stc-it').some((i) => txt(i).includes('đã chuyển trừ lương')), '5b. lưu → khoản chi "Đã chuyển trừ lương" (2 người)');
         $$('#stc-book [data-kaundo]')[0]?.click(); await wait('dialog[open]', 40); await sleep(200); await submit();
       } else if (dlg()) $('[data-x]', dlg())?.click(); }
+    window.__CACHO = true; location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=' + Date.now(); await sleep(1500);   // bật lại luật 3 cho mục 6–7
     // 6. phiếu chi chuyển khoản của ca (bảng Chuyển khoản)
     await go(BASE + '&pm=ck'); $('.stc-all')?.click(); await sleep(500);
     const bo = $('#stc-book [data-bankout]');
@@ -89,5 +100,6 @@ export default async ({ sleep, out }) => {
     const pb = $('.stc-pa [data-dsphoto]'); ok(!!pb, '7. phần A có nút 📷 Ảnh phiếu Fabi');
     if (pb) { pb.click(); await wait('dialog[open] #stc-ph', 40); await sleep(1200); ok(!!$('dialog[open] #stc-ph') && !!$('dialog[open] a[href*="#/ca/phieu?id=182"]'), '7. mở hộp ảnh phiếu Fabi + đường dẫn phiếu chốt ca'); $('dialog[open] [data-x]')?.click(); await sleep(300); }
   } catch (e) { bad.push('LỖI: ' + e.message); }
+  window.__CACHO = false;
   out.push({ stc8: { ok: good, fail: bad } });
 };
