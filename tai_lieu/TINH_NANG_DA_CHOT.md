@@ -1498,3 +1498,12 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - Riêng tư, việc, đánh giá: nhân viên không thấy doanh thu cơ sở khác / khoản trừ người khác; chặn tự giao rồi tự duyệt / tự kiểm; Kế toán / QLT phải tự ký (Chủ tự đánh dấu được); quản lý đánh giá nhân viên mọi cơ sở, không đánh giá quản lý / QLT / Chủ; khôi phục đánh giá đã xoá; việc giao báo xong phải có ảnh; bỏ nhắc 0 giờ; giới hạn độ dài chữ / hạn việc / tiền phạt.
 - Giữ như cũ (anh chọn): a1.21, a3b.10, a3b.14, a4b.2, a5.27, a6.25, a5.13, nút Huỷ theo dõi.
 
+
+## Lỗi Thấp còn lại — làm nốt 03/12/2026 tối (web 2026.12.03.7, tệp 275 chạy thật 19:42)
+- Hàng: quản lý cơ sở (vai ql) KHÔNG thấy nút đối soát / xác nhận giao bù / mở lại / xoá phiếu nhận của cơ sở không được giao — chỉ xem (máy chủ chặn từ tệp 265). Chủ / QLT / kế toán như cũ.
+- File Excel kho tổng: dòng có tên hàng mà số lượng trống hoặc là chữ → dừng cả file, không lưu, báo kèm số dòng Excel (trước: dòng chỉ có tên bị đọc thành 0). Máy thật tới 03/12 chưa có dòng kiểu tiêu đề nhóm nào.
+- File Fabi: đọc được ngày d/m/yyyy và ngày dạng số của Excel; không đọc được ngày / giờ mở thì chặn. Tải file khoá theo thứ tự cố định (hết lỗi deadlock).
+- Câu báo lỗi: tháng hiện "11/2026"; tên mục tiếng Việt thay mã (pos_debt → "Nợ trên phiếu Fabi"…); câu chỉ đường theo menu hiện tại.
+- Thu hồi quyền gọi `app_stc_ca_final` (Chốt ca vĩnh viễn — web không còn nút).
+- Giao diện: nút ≥ 34px ở điện thoại, nút chữ dài có đệm, ô khoá trong phiếu chốt ca nền xám, hết tràn ngang Kiểm soát / Quỹ ngoài, số tiền Tồn quỹ không rơi dòng, cột Tài khoản ở Nhân viên không ngắt giữa chữ.
+- Ghi lại, CHƯA làm: a2.21 gộp hai lệnh thêm chi + luân chuyển (anh "làm sau"); ghép phiếu thiếu ca hôm qua / dư ca hôm nay khi tiền về chậm (để phiên luật chốt tiền).
