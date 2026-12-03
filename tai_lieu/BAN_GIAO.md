@@ -6,6 +6,12 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 03/12/2026 19:49 — LỖI THẤP CÒN LẠI (làm nốt) — ĐÃ LÊN WEB 2026.12.03.7 + tệp 275 chạy thật 19:42 (anh Tiến: "test xong đưa web")
+- Tệp máy chủ đổi số 273 → 275 vì phiên luật chốt tiền đã dùng 273, 274 (lần thứ 3 trong 2 ngày trúng số — luôn xem sổ tệp ngay trước khi chạy). Chạy thử máy thật: 393 ca, 115 người × tháng, tiền hàng — 0 đổi.
+- Luật mới, chi tiết ở TINH_NANG_DA_CHOT mục "Lỗi Thấp còn lại": QL cơ sở không thấy nút đối soát hàng của cơ sở không được giao (web đọc `app_ca_lich` cờ q, docs/js/hh_cs.js); Excel kho tổng dòng có tên mà số lượng trống thì dừng cả file (máy thật chưa có dòng tiêu đề nhóm — chưa xác nhận với anh).
+- Bài học: trợ lý ghép nhánh lấy nhầm bản cũ BAN_GIAO.md → luôn `git diff origin/main..HEAD -- tai_lieu/` trước khi đẩy.
+- Ghi lại, chưa làm: a2.21 (anh "làm sau"); ghép thiếu ca hôm qua / dư ca hôm nay (phiên luật chốt tiền). Bài Chrome hỏng sẵn (bản main cũng hỏng): flow_hh104 ql, flow_ghs ql, flow_ct chu (3 ý).
+
 ## 03/12/2026 tối — LUẬT CHỐT TIỀN ĐỢT 1b + 2: phiếu Chuyển tiền về quỹ trong ca + nhiều phiếu rút / tháng + Chốt tiền của quản lý — nhánh `luat-chot-tien-2` (worktree `~/milano-lct2`), tệp 273 → 274 (đổi số vì 271 đã có người dùng) — ĐÃ LÊN WEB 2026.12.03.6 (03/12 18:32, anh Tiến: "Đưa lên ngay"; tệp 273 rồi 274 chạy thật ~18:30, tồn quỹ 5 quán y nguyên)
 - Còn chờ anh: ai sửa dữ liệu lệch ngân hàng tháng 11 (LHP / ĐK / LL, danh sách đã báo trong chat 03/12). Việc tiếp theo thứ tự: đợt "tiền CK đi ra" (gộp 3 loại + nút Trừ lương sang bước ②) → Thu chi lọc Nợ gộp → danh sách việc Chốt tháng (+ hàng kho, nút Quán chưa mở cả tháng) → đợt 3 → đợt 4.
 - Luật ở TINH_NANG_DA_CHOT mục 5d3. VÙNG KHOÁ 1. Chạy thử tự hoàn tác trên máy thật: `kiem_tra/chay_thu_273_274.sql` (sinh bằng `chay_thu_273_274_sinh.py`) — tồn TM / TK 30/11 và hôm nay, lãi T11 / T12, phiếu rút từng quán, bảng công T11 đều Y NGUYÊN sau khi nạp hai tệp.
