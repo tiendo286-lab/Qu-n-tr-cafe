@@ -4,7 +4,7 @@
 -- Không in tên người, không in ghi chú.
 do $thu81$
 declare uchu text; uql text; uqlt text; nay text := to_char(public.vn_now(), 'YYYY-MM-DD'); kq text := ''; d1 jsonb; d2 jsonb; x jsonb; b record;
-        mk text; mkck text; qbr bigint; qca bigint; nd bigint; cnt0 text; cnt1 text; lcmk text; c record;
+        mk text; mkck text; ca1 bigint; qbr bigint; qca bigint; nd bigint; cnt0 text; cnt1 text; lcmk text; c record; o1 record; o2 record;
 begin
   select a.auth_user_id::text into uqlt from public.accounts a where a.system_role = 'ql_tong' and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1;
   select a.auth_user_id::text into uchu from public.accounts a where a.system_role = 'chu' and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1;
@@ -19,55 +19,64 @@ begin
       '4 TK nay', public.app__fund_balance(br.id, 'chuyen_khoan', nay), '5 lai T11', (public.app__fin_full(br.id, '2026-11') #>> '{totals,profit}')::bigint,
       '7 tien cac ca T11 vao quy', (select coalesce(sum(f.amount), 0) from public.app__fund_ca_all(br.id, '2026-11-01', '2026-11-30') f)::bigint))
    from public.branches br where br.status = 'Đang hoạt động');
-  select t.mkey into mk from public.app__tc_moves_x(1, '2026-11-30', '2026-11-30') t where t.report_id = 534 and t.pay = 'tien_mat' and t.amount = -555000 and t.auto is null limit 1;
-  select t.mkey into mkck from public.app__tc_moves_x(1, '2026-11-30', '2026-11-30') t where t.report_id = 534 and t.pay = 'chuyen_khoan' and t.amount = -48000 and t.auto is null limit 1;
-  kq := 'TRƯỚC ca 534: lệch ' || public.app__gap238_tien(534)::text || ' · ca 98: lệch ' || public.app__gap238_tien(98)::text || ' · có khoản 555k ' || (mk is not null) || ' · khoản CK 48k ' || (mkck is not null);
-  cnt0 := (select count(*) from public.shift_debts)::text || '/' || (select count(*) from public.fin_entries) || '/' || (select count(*) from public.gap_decisions) || '/' || (select md5(data::text) from public.shift_report_recon where report_id = 534);
+  -- ca thử: ca LHP tháng 11 mới nhất đã Hoàn thành, có một khoản chi TM do người ghi (không tự động) — dữ liệu thật đổi liên tục nên chọn lúc chạy
+  select r.id, t.mkey into ca1, mk from public.shift_reports r join public.stc_ca_done dn on dn.report_id = r.id
+    cross join lateral public.app__tc_moves_x(r.branch_id, r.work_date, r.work_date) t
+   where r.branch_id = 1 and r.work_date between '2026-11-01' and '2026-11-30' and t.report_id = r.id and t.pay = 'tien_mat' and t.amount < 0 and t.auto is null
+     and not exists (select 1 from public.shift_debts x where x.mv_report = r.id and x.mv_key = t.mkey)
+   order by r.work_date desc, r.id desc limit 1;
+  select t.mkey into mkck from public.shift_reports r cross join lateral public.app__tc_moves_x(r.branch_id, r.work_date, r.work_date) t where r.id = ca1 and t.report_id = ca1 and t.amount <> 0 and t.auto is null and t.mkey <> mk limit 1;
+  kq := 'TRƯỚC ca ' || ca1 || ' (' || (select work_date || ' ' || shift from public.shift_reports where id = ca1) || '): lệch ' || public.app__gap238_tien(ca1)::text || ' · ca 98: lệch ' || public.app__gap238_tien(98)::text || ' · có khoản chi TM ' || (mk is not null) || ' · khoản thứ hai ' || (mkck is not null);
+  cnt0 := (select count(*) from public.shift_debts)::text || '/' || (select count(*) from public.fin_entries) || '/' || (select count(*) from public.gap_decisions) || '/' || (select md5(data::text) from public.shift_report_recon where report_id = ca1);
 
   -- 1) xem trước: khoản chi TM 555k → Nợ Kho tổng — số ca không đổi, không ghi gì
-  x := public.app_fin_ca_sua(534, 'mv_no', jsonb_build_object('mkey', mk, 'person_id', 1, 'grp', 'kho'), null, true);
-  cnt1 := (select count(*) from public.shift_debts)::text || '/' || (select count(*) from public.fin_entries) || '/' || (select count(*) from public.gap_decisions) || '/' || (select md5(data::text) from public.shift_report_recon where report_id = 534);
+  x := public.app_fin_ca_sua(ca1, 'mv_no', jsonb_build_object('mkey', mk, 'person_id', 1, 'grp', 'kho'), null, true);
+  cnt1 := (select count(*) from public.shift_debts)::text || '/' || (select count(*) from public.fin_entries) || '/' || (select count(*) from public.gap_decisions) || '/' || (select md5(data::text) from public.shift_report_recon where report_id = ca1);
   kq := kq || chr(10) || '1 xem mv_no: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu') || ' · không ghi gì: ' || (cnt0 = cnt1) || ' · cờ sau: "' || coalesce(current_setting('app.sua_thang', true), '') || '"';
   -- 2) lưu thật
-  x := public.app_fin_ca_sua(534, 'mv_no', jsonb_build_object('mkey', mk, 'person_id', 1, 'grp', 'kho'), 'thử', false);
+  x := public.app_fin_ca_sua(ca1, 'mv_no', jsonb_build_object('mkey', mk, 'person_id', 1, 'grp', 'kho'), 'thử', false);
   nd := (x ->> 'kq')::bigint;
   kq := kq || chr(10) || '2 mv_no: nợ mới ' || coalesce(nd::text, '?') || ' (' || (select kind || ' ' || amount || ' grp ' || grp from public.shift_debts where id = nd) || ') · lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi')
-      || ' · khoản 555k còn: ' || exists (select 1 from public.app__tc_moves_x(1, '2026-11-30', '2026-11-30') t where t.report_id = 534 and t.mkey = mk) || ' · Hoàn thành giữ: ' || exists (select 1 from public.stc_ca_done where report_id = 534);
+      || ' · khoản chi còn: ' || exists (select 1 from public.app__tc_moves_x(1, (select work_date from public.shift_reports where id = ca1), (select work_date from public.shift_reports where id = ca1)) t where t.report_id = ca1 and t.mkey = mk) || ' · Hoàn thành giữ: ' || exists (select 1 from public.stc_ca_done where report_id = ca1);
   -- 3) nợ → khoản chi lại
-  x := public.app_fin_ca_sua(534, 'no_chi', jsonb_build_object('debt', nd), 'thử', false);
+  x := public.app_fin_ca_sua(ca1, 'no_chi', jsonb_build_object('debt', nd), 'thử', false);
   kq := kq || chr(10) || '3 no_chi: khoản mới ' || coalesce(x ->> 'kq', '?') || ' · lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu') || ' · nợ còn: ' || exists (select 1 from public.shift_debts where id = nd);
   -- 4) thêm luân chuyển TM → CK 100k, rồi xoá
-  x := public.app_fin_ca_sua(534, 'lc_them', jsonb_build_object('out_kind', 'tien_mat', 'amount', 100000, 'note', 'thử'), 'thử', false);
+  x := public.app_fin_ca_sua(ca1, 'lc_them', jsonb_build_object('out_kind', 'tien_mat', 'amount', 100000, 'note', 'thử'), 'thử', false);
   lcmk := x ->> 'kq';
   kq := kq || chr(10) || '4 lc_them: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
-  x := public.app_fin_ca_sua(534, 'lc_xoa', jsonb_build_object('mkey', (select t.mkey from public.app__tc_moves_x(1, '2026-11-30', '2026-11-30') t where t.report_id = 534 and t.amount = -100000 and t.pay = 'tien_mat' limit 1)), 'thử', false);
+  x := public.app_fin_ca_sua(ca1, 'lc_xoa', jsonb_build_object('mkey', (select t.mkey from public.app__tc_moves_x(1, (select work_date from public.shift_reports where id = ca1), (select work_date from public.shift_reports where id = ca1)) t where t.report_id = ca1 and t.amount = -100000 and t.pay = 'tien_mat' limit 1)), 'thử', false);
   kq := kq || chr(10) || '5 lc_xoa: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
   -- 6) khoản chi CK 48k → luân chuyển (xem trước)
-  x := public.app_fin_ca_sua(534, 'mv_lc', jsonb_build_object('mkey', mkck), null, true);
+  mkck := coalesce(mkck, (select t.mkey from public.shift_reports r cross join lateral public.app__tc_moves_x(r.branch_id, r.work_date, r.work_date) t where r.id = ca1 and t.report_id = ca1 and t.amount <> 0 and t.auto is null limit 1));
+  x := public.app_fin_ca_sua(ca1, 'mv_lc', jsonb_build_object('mkey', mkck), null, true);
   kq := kq || chr(10) || '6 xem mv_lc: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
-  -- 7) thu nợ cũ 408 (355k TM) vào ca 534, rồi bỏ
-  x := public.app_fin_ca_sua(534, 'thu_no', jsonb_build_object('debt', 408, 'kind', 'tien_mat', 'amount', 355000), 'thử', false);
+  -- 7) thu nợ cũ 408 (355k TM) vào ca ca1, rồi bỏ
+  x := public.app_fin_ca_sua(ca1, 'thu_no', jsonb_build_object('debt', 408, 'kind', 'tien_mat', 'amount', 355000), 'thử', false);
   kq := kq || chr(10) || '7 thu_no: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu') || ' · nợ 408 đóng ở ca ' || coalesce((select closed_report_id::text from public.shift_debts where id = 408), 'chưa');
-  x := public.app_fin_ca_sua(534, 'bo_thu_no', jsonb_build_object('debt', 408), 'thử', false);
+  x := public.app_fin_ca_sua(ca1, 'bo_thu_no', jsonb_build_object('debt', 408), 'thử', false);
   kq := kq || chr(10) || '8 bo_thu_no: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu') || ' · nợ 408 mở lại: ' || (select closed_at is null from public.shift_debts where id = 408);
   -- 9) phiếu chi CK cũ 2.55tr (ca 98) → chi phí quán; 10) xoá phiếu 27k
-  x := public.app_fin_ca_sua(98, 'ck_doi', jsonb_build_object('out', 9, 'loai', 'chi', 'amount', 2550000, 'note', 'thử'), 'thử', false);
-  kq := kq || chr(10) || '9 ck_doi → chi: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu') || ' · phiếu 9 còn: ' || exists (select 1 from public.shift_bank_outs where id = 9);
-  x := public.app_fin_ca_sua(98, 'ck_xoa', jsonb_build_object('out', 10), null, true);
-  kq := kq || chr(10) || '10 xem ck_xoa 27k: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
+  select o.id, o.report_id, o.amount into o1 from public.shift_bank_outs o join public.shift_reports r on r.id = o.report_id join public.stc_ca_done dn on dn.report_id = r.id where r.branch_id = 1 and r.work_date between '2026-11-01' and '2026-11-30' and o.loan_id is null order by o.id limit 1;
+  select o.id, o.report_id, o.amount into o2 from public.shift_bank_outs o join public.shift_reports r on r.id = o.report_id join public.stc_ca_done dn on dn.report_id = r.id where r.branch_id = 1 and r.work_date between '2026-11-01' and '2026-11-30' and o.id <> o1.id order by o.id limit 1;
+  kq := kq || chr(10) || '   phiếu CK cũ thử: ' || coalesce(o1.id::text, '-') || ' (ca ' || coalesce(o1.report_id::text, '-') || ', ' || coalesce(o1.amount::text, '-') || ') · ' || coalesce(o2.id::text, '-') || ' (ca ' || coalesce(o2.report_id::text, '-') || ')';
+  x := public.app_fin_ca_sua(o1.report_id, 'ck_doi', jsonb_build_object('out', o1.id, 'loai', 'chi', 'amount', o1.amount, 'note', 'thử'), 'thử', false);
+  kq := kq || chr(10) || '9 ck_doi → chi (ca ' || o1.report_id || '): lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu') || ' · phiếu cũ còn: ' || exists (select 1 from public.shift_bank_outs where id = o1.id);
+  x := public.app_fin_ca_sua(o2.report_id, 'ck_xoa', jsonb_build_object('out', o2.id), null, true);
+  kq := kq || chr(10) || '10 xem ck_xoa ' || o2.amount || ': lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
   -- 11) thêm nợ Kho tổng CK 50k trong ca (xem) · thêm khoản thu mới vào ca (xem)
-  x := public.app_fin_ca_sua(534, 'no_them', jsonb_build_object('kind', 'ck', 'amount', '50000', 'person_id', '1', 'grp', 'kho'), null, true);
+  x := public.app_fin_ca_sua(ca1, 'no_them', jsonb_build_object('kind', 'ck', 'amount', '50000', 'person_id', '1', 'grp', 'kho'), null, true);
   kq := kq || chr(10) || '11 xem no_them: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
-  x := public.app_fin_ca_sua(534, 'move', jsonb_build_object('kind', 'tien_mat', 'amount', 20000, 'note', 'thử'), null, true);
+  x := public.app_fin_ca_sua(ca1, 'move', jsonb_build_object('kind', 'tien_mat', 'amount', 20000, 'note', 'thử'), null, true);
   kq := kq || chr(10) || '12 xem thêm khoản thu: lệch ' || (x ->> 'lech_cu') || ' → ' || (x ->> 'lech_moi') || ' · bù ' || (x ->> 'bu');
   -- 13) đường cũ (không cờ) vẫn chặn ca đã Hoàn thành
-  begin perform public.app_stc_ca_debt_save(534, null, jsonb_build_object('kind', 'ck', 'amount', '50000', 'person_id', '1', 'grp', 'kho'), 'thử'); kq := kq || chr(10) || '13a nợ trong ca không cờ: KHÔNG CHẶN !!!';
+  begin perform public.app_stc_ca_debt_save(ca1, null, jsonb_build_object('kind', 'ck', 'amount', '50000', 'person_id', '1', 'grp', 'kho'), 'thử'); kq := kq || chr(10) || '13a nợ trong ca không cờ: KHÔNG CHẶN !!!';
   exception when others then kq := kq || chr(10) || '13a nợ trong ca không cờ: chặn — ' || sqlerrm; end;
-  begin perform public.app_stc_move_exchange(534, mkck, 'thử'); kq := kq || chr(10) || '13b luân chuyển không cờ: KHÔNG CHẶN !!!';
+  begin perform public.app_stc_move_exchange(ca1, mkck, 'thử'); kq := kq || chr(10) || '13b luân chuyển không cờ: KHÔNG CHẶN !!!';
   exception when others then kq := kq || chr(10) || '13b luân chuyển không cờ: chặn — ' || sqlerrm; end;
-  begin perform public.app_ca_bank_out_delete(10, 'thử'); kq := kq || chr(10) || '13c xoá phiếu CK không cờ: KHÔNG CHẶN !!!';
+  begin perform public.app_ca_bank_out_delete(o2.id, 'thử'); kq := kq || chr(10) || '13c xoá phiếu CK không cờ: KHÔNG CHẶN !!!';
   exception when others then kq := kq || chr(10) || '13c xoá phiếu CK không cờ: chặn — ' || sqlerrm; end;
-  begin perform set_config('app.ds_moi', '1', true); perform public.app_ca_recon_debt_collect(534, 408, 'tien_mat', 355000, 'thử'); kq := kq || chr(10) || '13d thu nợ không cờ: KHÔNG CHẶN !!!';
+  begin perform set_config('app.ds_moi', '1', true); perform public.app_ca_recon_debt_collect(ca1, 408, 'tien_mat', 355000, 'thử'); kq := kq || chr(10) || '13d thu nợ không cờ: KHÔNG CHẶN !!!';
   exception when others then kq := kq || chr(10) || '13d thu nợ không cờ: chặn — ' || sqlerrm; end;
   perform set_config('app.ds_moi', '', true);
   -- 14) quản lý (của quán qbr, ca qca): trước Chốt tiền được (xem), sau Chốt tiền bị chặn; Quản lý tổng trước Chốt tiền được
@@ -107,7 +116,7 @@ begin
   -- 16) kiểm cuối giao dịch
   begin perform public.app__gap238_kiem(); kq := kq || chr(10) || '16 app__gap238_kiem: không báo lỗi';
   exception when others then kq := kq || chr(10) || '16 app__gap238_kiem: LỖI !!! ' || sqlerrm; end;
-  -- 17) tồn quỹ / lãi (đang giữ: ca 534 chi 555k → nợ → chi lại; ca 98 phiếu CK 2.55tr → khoản chi CK)
+  -- 17) tồn quỹ / lãi (đang giữ: ca ca1 chi 555k → nợ → chi lại; ca 98 phiếu CK 2.55tr → khoản chi CK)
   d2 := (select jsonb_object_agg(coalesce(br.display_code, br.code), jsonb_build_object('1 TM 30/11', public.app__fund_balance(br.id, 'tien_mat', '2026-11-30'),
       '2 TK 30/11', public.app__fund_balance(br.id, 'chuyen_khoan', '2026-11-30'), '3 TM nay', public.app__fund_balance(br.id, 'tien_mat', nay),
       '4 TK nay', public.app__fund_balance(br.id, 'chuyen_khoan', nay), '5 lai T11', (public.app__fin_full(br.id, '2026-11') #>> '{totals,profit}')::bigint,

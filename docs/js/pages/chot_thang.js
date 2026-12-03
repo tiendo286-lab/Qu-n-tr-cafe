@@ -7,7 +7,8 @@ import { rpc } from '../sb.js?v=2026.12.03.12';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.03.12';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.12';
 import { khoaNut } from '../hoi_trung.js?v=2026.12.03.12';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, phanTramChu, phepTinh, phieu, suaThangXem } from '../chot_thang_tinh.js?v=2026.12.03.12';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, nutDong, phanTramChu, phepTinh, phieu, suaThangXem } from '../chot_thang_tinh.js?v=2026.12.03.12';
+import { mountSua, secNoLc } from '../chot_thang_sua.js?v=2026.12.03.12';
 
 export const perm = 'chot_thang';
 
@@ -276,9 +277,12 @@ export async function render({ params }) {
   const HM = hangMuc(D); const KO = D.kho_ok || null; const khoXong = !!(KO && KO.khop);
   // tệp 279 (luật 5 + Q1): khoản của ca đã Hoàn thành đối soát → nút Sửa / × ngay đây (sửa thẳng, không cần mở lại ca); ca còn chờ đối soát → mở ca để sửa
   const CHO = new Set(((STC && STC.ca_cho) || []).map(Number));
+  // tệp 281: thêm Thành nợ (khoản chi) + Luân chuyển; khoản đang ở mục "Quán trả nhà cung cấp / kho tổng" → hộp Thành nợ chọn sẵn Kho tổng
+  const khoCat = (id) => /nhà cung cấp|kho tổng/i.test((D.categories.find((c) => String(c.id) === String(id)) || {}).name || '');
   const rowMove = (m) => { const k = m.amount < 0 ? 'chi' : 'thu'; const v = m.excluded ? 'x' : m.category_id || ''; const cho = CHO.has(Number(m.report_id));
-    const nut = ro || m.auto ? '' : cho ? html`<a class="btn sm secondary ct-mvca" href="#/ca/doi-soat?id=${m.report_id}&tab=tien">Mở ca để sửa</a>`
-      : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-mved" data-r="${m.report_id}" data-k="${m.mkey}">Sửa</button><button type="button" class="btn sm secondary danger ct-mvdel" data-r="${m.report_id}" data-k="${m.mkey}" aria-label="Xoá khoản của ca">×</button></span>`;
+    const nd = nutDong(m, { ro, cho }); const dk = html`data-r="${m.report_id}" data-k="${m.mkey}"`;
+    const nut = !nd.length ? '' : nd[0] === 'mo_ca' ? html`<a class="btn sm secondary ct-mvca" href="#/ca/doi-soat?id=${m.report_id}&tab=tien">Mở ca để sửa</a>`
+      : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-mved" ${dk}>Sửa</button>${nd.includes('no') ? html`<button type="button" class="btn sm secondary ct-mvno" ${dk} data-kho="${khoCat(m.category_id) ? 1 : 0}">Thành nợ</button>` : ''}<button type="button" class="btn sm secondary ct-mvlc" ${dk}>Luân chuyển</button><button type="button" class="btn sm secondary danger ct-mvdel" ${dk} aria-label="Xoá khoản của ca">×</button></span>`;
     return html`<div class="ct-row ${!m.excluded && !m.category_id ? 'todo' : ''} ${m.excluded ? 'off' : ''}" data-mv="${m.report_id}:${m.mkey}">
       <div class="grow"><strong>${m.note || '(không ghi nội dung)'}</strong><div class="st-meta"><a href="#/ca/phieu?id=${m.report_id}">Ca ${m.shift} ${dmy(m.date)}</a> · ${PAY[m.kind]} · ghi ở phiếu ca${cho ? ' · ca chờ đối soát' : ''}</div></div>
       <div class="ct-amt ${m.amount < 0 ? 'ct-neg' : ''}">${signed(m.amount)}</div>
@@ -286,7 +290,10 @@ export async function render({ params }) {
   const rowEntry = (e) => html`<div class="ct-row">
       <div class="grow"><strong>${e.note}</strong><div class="st-meta">${dmy(e.entry_date)} · ${PAY[e.pay_method]} · thêm tay, lấy từ quỹ quán · ${e.by || ''}</div></div>
       <div class="ct-amt ${e.kind === 'chi' ? 'ct-neg' : ''}">${e.kind === 'chi' ? '−' : '+'}${vnd(e.amount)}</div>
-      ${(D.bank_ca || {})['e:' + e.id] ? html`<span class="st-meta ct-bk">🔒 <a href="#/ca/doi-soat?id=${D.bank_ca['e:' + e.id].id}&tab=tien">Mở ca ${D.bank_ca['e:' + e.id].shift} ${dmy(D.bank_ca['e:' + e.id].date).slice(0, 5)} để sửa</a></span>` : ro || e.no_fund ? '' : html`<span class="toolbar" style="gap:6px"><button type="button" class="btn sm secondary ct-ed" data-id="${e.id}">Sửa</button><button type="button" class="btn sm secondary danger ct-del" data-id="${e.id}" aria-label="Xóa">×</button></span>`}</div>`;
+      ${(() => { const bc = (D.bank_ca || {})['e:' + e.id];   // tệp 281: phiếu chi CK cũ của ca đã Hoàn thành → Sửa (3 loại) / × ngay đây; ca chờ đối soát → mở ca
+        if (bc) return ro ? '' : CHO.has(Number(bc.id)) ? html`<span class="st-meta ct-bk">🔒 <a href="#/ca/doi-soat?id=${bc.id}&tab=tien">Mở ca ${bc.shift} ${dmy(bc.date).slice(0, 5)} để sửa</a></span>`
+          : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-ckdoi" data-id="${e.id}">Sửa</button><button type="button" class="btn sm secondary danger ct-ckdel" data-id="${e.id}" aria-label="Xoá phiếu chi chuyển khoản">×</button></span>`;
+        return ro || e.no_fund ? '' : html`<span class="toolbar ct-mvb" style="gap:6px"><button type="button" class="btn sm secondary ct-ed" data-id="${e.id}">Sửa</button>${e.kind === 'chi' ? html`<button type="button" class="btn sm secondary ct-enno" data-id="${e.id}" data-kho="${khoCat(e.category_id) ? 1 : 0}">Thành nợ</button><button type="button" class="btn sm secondary ct-enlc" data-id="${e.id}">Luân chuyển</button>` : ''}<button type="button" class="btn sm secondary danger ct-del" data-id="${e.id}" aria-label="Xóa">×</button></span>`; })()}</div>`;
   const rowExt = (x) => html`<div class="ct-row">
       <div class="grow"><strong>${x.note}</strong><div class="st-meta">${dmy(x.date)} · anh trả ngoài, không lấy tiền quán${Number(x.total) !== Number(x.amount) ? ` · phần của cơ sở / tổng ${vnd(x.total)}` : ''}</div></div>
       <div class="ct-amt ${x.kind === 'chi' ? 'ct-neg' : ''}">${x.kind === 'chi' ? '−' : '+'}${vnd(x.amount)}</div>
@@ -300,7 +307,7 @@ export async function render({ params }) {
       <div class="ct-hmd">
         ${r.kho ? html`<div class="ct-row"><div class="grow st-meta">${it.kho.length} phiếu xuất kho tổng trong tháng, web tự cộng (không lấy tiền của quán) · <a href="#/hang-hoa/kiem-soat?thang=${month}&cn=${cn}">Nhận hàng hoá ›</a>${KO && !KO.khop ? html`<br><b>Số đã đổi sau lần xác nhận trước (${vnd(KO.total)}) — xác nhận lại.</b>` : KO ? html`<br>${KO.by || ''} xác nhận ${dt(KO.at)}` : ''}</div>
           ${locked || !isChu || !RT || !RT.ready ? '' : khoXong ? html`<button type="button" class="btn sm secondary ct-khook" data-ok="0">Bỏ xác nhận</button>` : html`<button type="button" class="btn sm ct-khook" data-ok="1">Xác nhận đã đủ</button>`}</div>` : ''}
-        ${r.traNcc ? html`<div class="alert warn">Nếu đây là tiền quán trả hộ kho tổng thì không phải chi phí của quán: đổi khoản đó thành nợ kho tổng ở <a href="#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}">Sổ thu chi › Sổ chi</a>. Web không tự đổi.</div>` : ''}
+        ${r.traNcc ? html`<div class="alert warn">Nếu đây là tiền quán trả hộ kho tổng thì không phải chi phí của quán: bấm <b>Thành nợ</b> ở khoản đó (người nợ: Kho tổng). Web không tự đổi.</div>` : ''}
         <div class="ct-list">${(it.kho || []).map(rowKho)}${it.moves.map(rowMove)}${it.entries.map(rowEntry)}${it.ext.map(rowExt)}</div>
         ${ro || r.kho || r.todo || r.traNcc ? '' : html`<button type="button" class="btn sm secondary ct-addc" data-cat="${r.cat}" data-kind="${kind}">+ Thêm khoản vào mục này</button>`}</div></details>`; };
   const tongRow = (ten, v, cls = '') => html`<div class="ct-hmt ${cls}"><span class="ct-hmn">${ten}</span><b class="ct-hma">${vnd(v)}</b><span class="ct-hmp">${phanTramChu(HM.rev > 0 ? (v / HM.rev) * 100 : null)}</span></div>`;
@@ -409,9 +416,9 @@ export async function render({ params }) {
 
   return {
     title: `Chốt tháng ${D.branch_code}`,
-    html: html`${STYLE}${head}${status}${secTien}${miss}${kpi}<div class="ct-grid ct-top">${secRut}${secPhep}</div>${secCost}<div class="ct-grid">${secRev}${secCash}${secBank}${secKa}</div>${secTg}${secEnd}`,
+    html: html`${STYLE}${head}${status}${secTien}${miss}${kpi}<div class="ct-grid ct-top">${secRut}${secPhep}</div>${secCost}${secNoLc({ STC, ro, month, cn })}<div class="ct-grid">${secRev}${secCash}${secBank}${secKa}</div>${secTg}${secEnd}`,
     mount() {
-      mountSettings(B); mountBranch(D, cn, month, cats, catOpts); mountRut(D, cn, month); mountThieu(D, M, cn); mountTien(cn, month);
+      mountSettings(B); mountBranch(D, cn, month, cats, catOpts); mountSua({ D, STC, cn, month, catOpts }); mountRut(D, cn, month); mountThieu(D, M, cn); mountTien(cn, month);
       $$('.ct-go, .ct-go-btn[data-go]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
     },
   };
@@ -488,9 +495,14 @@ function mountBranch(D, cn, month, cats, catOpts) {
     d.querySelector('[data-x]').addEventListener('click', () => d.close());
     f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
       const ld = f.ly_do.value.trim(); if (!ld) { loi(`Ghi lý do ${xoa ? 'xoá' : 'sửa'}.`); f.ly_do.focus(); return; }
-      try { await rpc('app_fin_ca_move_save', { p_report: m.report_id, p_mkey: m.mkey, p: goi(), p_reason: ld, p_xem: false });
-        d.close(); flash(xoa ? 'Đã xoá khoản của ca.' : 'Đã sửa khoản của ca.'); rerender(); }
-      catch (err) { loi(err.message); }
+      const luu = () => rpc('app_fin_ca_move_save', { p_report: m.report_id, p_mkey: m.mkey, p: goi(), p_reason: ld, p_xem: false });
+      try { await luu(); d.close(); flash(xoa ? 'Đã xoá khoản của ca.' : 'Đã sửa khoản của ca.'); rerender(); }
+      catch (err) {
+        // tệp 281: khoản đã "thành nợ" theo cách cũ (nợ ngoài ca đi kèm) — hỏi bỏ thành nợ cũ rồi lưu lại, cùng lý do
+        if (!/đã thành nợ/.test(err.message) || !window.confirm('Khoản này đã thành nợ theo cách cũ (có khoản nợ ngoài ca đi kèm). Bỏ thành nợ cũ (xoá khoản nợ đó) rồi lưu?')) { loi(err.message); return; }
+        try { await rpc('app_fin_ca_sua', { p_report: m.report_id, p_op: 'bo_no_cu', p: { mkey: m.mkey }, p_reason: ld, p_xem: false }); await luu(); d.close(); flash('Đã bỏ thành nợ cũ và lưu.'); rerender(); }
+        catch (e2) { loi(e2.message); }
+      }
     }); });
     tinh();
   };

@@ -527,4 +527,15 @@ end $f$;
 revoke all on function public.app_fin_ngoai_doi(bigint, text, jsonb, text) from public, anon;
 grant execute on function public.app_fin_ngoai_doi(bigint, text, jsonb, text) to authenticated;
 
+-- ===== app__bank_out_map (tệp 278): thêm số phiếu ('out') để Chốt tháng gọi Sửa / Xoá phiếu chi chuyển khoản cũ — các khoá cũ giữ nguyên =====
+create or replace function public.app__bank_out_map(p_branch bigint, p_from text, p_to text) returns jsonb
+ language sql stable security definer set search_path to 'public' as $f$
+  select coalesce(jsonb_object_agg(q.k, jsonb_build_object('id', r.id, 'shift', r.shift, 'date', r.work_date, 'out', q.out_id, 'amount', q.amount)), '{}') from (
+    select 'e:' || o.fin_entry_id k, o.report_id, o.id out_id, o.amount from public.shift_bank_outs o where o.fin_entry_id is not null
+    union select 'w:' || o.fund_withdrawal_id, o.report_id, o.id, o.amount from public.shift_bank_outs o where o.fund_withdrawal_id is not null
+    union select 'l:' || o.loan_id, o.report_id, o.id, o.amount from public.shift_bank_outs o where o.loan_id is not null) q
+    join public.shift_reports r on r.id = q.report_id where r.branch_id = p_branch and r.work_date between p_from and p_to
+$f$;
+revoke all on function public.app__bank_out_map(bigint, text, text) from public, anon, authenticated;
+
 insert into public.app_migrations(file) values ('281_chot_thang_sua_het.sql') on conflict (file) do nothing;

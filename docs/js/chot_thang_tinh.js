@@ -166,3 +166,34 @@ export function suaThangXem(kq, caId) {
   }
   return out;
 }
+
+// ===== tệp 281 (anh Tiến chọn 03/12): Chốt tháng sửa hết thu chi — nút trên từng dòng + khung ④ Nợ · Thu nợ · Luân chuyển =====
+// nút của một khoản ở phiếu ca (D.moves): 'sua' · 'no' (chỉ khoản chi) · 'lc' · 'xoa'; ca chờ đối soát → ['mo_ca']; chỉ xem / khoản tự động → []
+export function nutDong(m, { ro = false, cho = false } = {}) {
+  if (ro || !m || m.auto) return [];
+  if (cho) return ['mo_ca'];
+  return Number(m.amount) < 0 ? ['sua', 'no', 'lc', 'xoa'] : ['sua', 'lc', 'xoa'];
+}
+// các dòng Nợ · Thu nợ · Luân chuyển của tháng, lấy từ Sổ thu chi (app_stc_month): mỗi dòng { id, loai, ca_id, date, pm, amount, title, ref }
+//  loai: no_ca (cho nợ trong ca, ref = id nợ) · no_ngoai · thu_ca (khách trả nợ trong ca, ref = id nợ) · thu_ngoai · lc_ca (ref = mkey) · lc_ngoai (ref = id phiếu) · khac (chỉ xem)
+//  luân chuyển 2 vế chỉ lấy vế chi (một phiếu một dòng); dòng gạch (void) bỏ
+export function noLc(STC) {
+  const out = [];
+  for (const x of (STC && STC.items) || []) {
+    if (x.void || (x.col !== 'no' && x.col !== 'lc')) continue;
+    const id = String(x.id || ''); const ca = x.ca_id ? Number(x.ca_id) : null; let loai = 'khac'; let ref = null;
+    if (x.col === 'no' && id.startsWith('dn:')) { loai = ca ? 'no_ca' : 'no_ngoai'; ref = Number(id.slice(3)); }
+    else if (x.col === 'no' && id.startsWith('dc:')) { loai = ca ? 'thu_ca' : 'thu_ngoai'; ref = Number(id.split(':')[1]); }
+    else if (x.col === 'lc' && id.startsWith('m:')) { if (x.book !== 'chi') continue; loai = 'lc_ca'; ref = id.split(':').slice(2).join(':'); }
+    else if (x.col === 'lc' && id.startsWith('t:')) { if (x.book !== 'chi') continue; loai = 'lc_ngoai'; ref = Number(id.split(':')[1]); }
+    out.push({ id, loai, ca_id: ca, date: x.date, pm: x.pm, book: x.book, amount: Number(x.amount || 0), title: x.title || x.who || '', meta: x.meta || '', ref });
+  }
+  return out.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.ca_id || 0) - (b.ca_id || 0));
+}
+// ca thêm được khoản ở Chốt tháng: ca đã Hoàn thành đối soát, không nằm trong danh sách chờ (STC.ca_cho)
+export function caThemDuoc(STC) {
+  const cho = new Set(((STC && STC.ca_cho) || []).map(Number));
+  const thu = { 'Sáng': 0, 'Chiều': 1, 'Tối': 2 };
+  return ((STC && STC.cas) || []).filter((c) => c.done && !cho.has(Number(c.id)))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || (thu[a.shift] ?? 9) - (thu[b.shift] ?? 9));
+}

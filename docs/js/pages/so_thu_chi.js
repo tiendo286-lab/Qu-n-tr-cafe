@@ -1677,6 +1677,16 @@ export function stcGapOpen(D, id, thang, hook) {
   P = { tab: 'tong', cn: String(D.branch.id), thang, pm: 'tm', cot: '', loc: '' };
   return stcGap(D, id);
 }
+// tệp 281 (Chốt tháng sửa hết thu chi, anh Tiến chọn 03/12): mở đúng hộp Sửa của Sổ thu chi cho một dòng NGOÀI ca (nợ, luân chuyển quỹ…) từ Chốt tháng.
+// Chỉ là lối vào — luật vẫn ở editDialog + máy chủ; lưu xong vẽ lại trang đang mở (Chốt tháng).
+export async function stcSuaNgoai(cn, thang, id) {
+  const D = await stcLoadFor(cn, thang);
+  const x = (D.items || []).find((i) => i.id === id && !i.void);
+  if (!x) throw new Error('Khoản này vừa thay đổi. Tải lại trang rồi sửa lại.');
+  ONE = null; HOOK = null;
+  P = { tab: 'tong', cn: String(D.branch.id), thang, pm: 'tm', cot: '', loc: '' };
+  return editDialog(D, x);
+}
 // tệp 238: phần đã xử lý NHIỀU HƠN số lệch hiện tại (kể cả lệch đang 0) — hiện ở trang ca và bảng Chênh lệch, Huỷ được từng phần
 const DU_DC = { quan_chiu: 'Quán chịu', thu_khac: 'Phiếu thu (Thu khác)', treo: 'Khoản treo' };
 export const stcDuList = (D, ca = null) => (D?.gap_du || []).filter((g) => !ca || Number(g.ca_id) === Number(ca));
