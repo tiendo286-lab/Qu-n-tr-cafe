@@ -56,6 +56,14 @@ Làm 4 đợt, mỗi đợt một nhánh, một lần anh duyệt. Số tệp SQ
 - Soát mọi nơi gọi tồn quỹ (`app__fin_rut`, `app__fund_alert`, `app__fund_sum`, `app_fund_balance`, `app_fund_count_save`, lưu phiếu rút): tồn thấp hơn tiền thật khi còn ca chờ **không được** thành lỗi chặn rút giữa tháng — chỉ cảnh báo kèm số ca chờ.
 - Hệ quả phải báo anh lúc chạy thử: tồn quỹ từng quán giảm đúng bằng tiền các ca đang chờ (tháng 11: 5 ca; tháng 12: các ca chưa đối soát). Số "theo sổ" rút cuối tháng 11 đổi nếu 5 ca đó chưa Hoàn thành.
 
+### Đợt 1b — Chuyển tiền đi khỏi tài khoản quán = rút tồn quỹ tài khoản của tháng đó (anh Tiến 03/12: "khi chuyển tiền đi như vậy sẽ rút luôn tồn quỹ ck của tháng đó")
+
+- Chạy thử đợt 1 lộ ra: Hồ Sen chuyển ~132 triệu tài khoản tháng 11 về Chủ ngày 02/12, kế toán nhập số dư ngân hàng ca Sáng 02/12 mà không có dòng "chuyển đi" → `app__kt_bank_sum` ra `received = −131.346.000`, tiền chuyển về Chủ bị tính như tiền của ca. Theo luật 3 ca chờ thì số âm đó chưa vào sổ → tồn tài khoản phồng giả.
+- Luật: khoản chuyển đi khỏi tài khoản quán (`bank_account_balances.transfers_out`) KHÔNG thuộc tiền của ca và KHÔNG chờ ca Hoàn thành. Kế toán ghi chuyển đi thì web ghi luôn phiếu rút tài khoản (`fund_withdrawals`, method `chuyen_khoan`) trừ vào tồn quỹ tài khoản **của tháng được rút**: mặc định là phiếu rút cuối tháng (`kind = 'cuoi_thang'`, `wdate` = ngày cuối tháng) của tháng gần nhất chưa có phiếu rút tài khoản cuối tháng và chưa chốt; không có tháng nào như vậy thì là rút giữa tháng ngày chuyển. Kế toán thấy web chọn tháng nào và đổi được trước khi lưu. *(cách chọn tháng là em đề xuất — chưa xác nhận)*
+- Phiếu rút sinh từ chuyển đi ở trạng thái chờ Chủ nhận như phiếu thường; khung Rút tiền cuối tháng hiện đúng số đó ở "Thực tế chuyển về". Sửa / xoá dòng chuyển đi thì phiếu rút sửa / xoá theo (một nguồn, không ghi hai nơi).
+- Lời nhắc kế toán: nhập số dư ngân hàng làm ca "nhận về số âm" → web hỏi ngay "Tiền đã chuyển đi? Ghi chuyển đi" và ca đó không Hoàn thành được khi `received < 0`.
+- Bài thử: ghi chuyển đi 02/12 cho tháng 11 → tồn tài khoản 30/11 về (theo sổ − số chuyển), ca 02/12 nhận số dương bình thường, tồn hôm nay đúng dù ca chưa Hoàn thành; xoá dòng chuyển đi → mọi số về như cũ.
+
 ### Đợt 2 — Luật 4: Chốt tiền
 
 - Bảng `fin_money_closes(branch_id, month, by_account, at, note)` khoá chính (branch_id, month); nhật ký `fin_money_close_log(id, branch_id, month, action 'chot' | 'mo' | 'tu_mo' | 'chu_sua', by_account, at, detail jsonb)`.
