@@ -6,6 +6,13 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 03/12/2026 chiều — HÀNG HOÁ: PHIẾU GIAO KHÔNG HOÁ ĐƠN TẠO TRƯỚC + DANH SÁCH HÀNG HOÁ + MANG TRƯỚC MỘT PHẦN — nhánh `phieu-giao-khong-hd` (worktree `~/milano-wt-phieu-khd`), tệp 271; lúc ghi: CHỜ anh Tiến cho chạy thật + đưa web
+- Anh Tiến chốt từng ý bằng nút bấm và "duyệt" mẫu (trang mẫu riêng của anh). Luật ở TINH_NANG_DA_CHOT mục 5r28f.
+- Số tệp: định lấy 270 nhưng phiên Luật chốt tiền đã chạy 270 → đổi 271 (lại trúng bài học "xem sổ tệp + fetch ngay trước khi chạy").
+- Đã thử: máy chủ cục bộ 271 (58), 255 (105), 261 (38), 243 (229) đạt; chạy thử tự hoàn tác trên máy thật 03/12 16:3x: 10 cột, vá đủ 4 hàm (`app_gh_receive`, `app_gh_extra_add`, `app_gh_receipt_save`, `app__nh_json`), danh sách tự có 79 món, `hh_items` khoá kín; xác nhận đã hoàn tác. Trình duyệt: `flow_khd271` 5 vai × 2 khung đạt; bộ Hàng hoá cũ đạt trừ 3 bài hỏng sẵn ở bản 2026.12.03.2 (`flow_hh3` kt, `flow_hh4` nv, `flow_gb` chu/ql điện thoại — Kiểm soát tràn ngang).
+- Bẫy: nút mới "+ Tạo phiếu giao" từng mượn lớp `gh-nohd` của nút cũ → bài thử tưởng nút cũ còn; đã đổi lớp `gh-khd`. Giả lập `nh_gia.js` chặn `app_gh_receipt_save(null, …)`; bài cần dựng lần nhận kiểu cũ đặt `globalThis.__KHD_CU = true`.
+- Khi lên: chạy 271 thật, tăng bản (version.json + mọi `?v=`), app_releases, đẩy main.
+
 ## 03/12/2026 chiều — LUẬT CHỐT TIỀN (chốt ca → chốt tháng), ĐỢT 1: ca Hoàn thành đối soát thì tiền mới vào sổ — nhánh `luat-chot-tien`, tệp 270; TRẠNG THÁI: xem `git log origin/main` + sổ tệp (lúc ghi: CHỜ anh Tiến duyệt số chạy thử, chưa chạy thật, chưa lên web)
 - Anh Tiến 03/12 nói sáu luật, "tôi đồng ý hết" (ba câu em đề xuất), "t muốn làm luôn từ tháng 11", "bắt đầu làm". Luật ở TINH_NANG_DA_CHOT mục 5d3; thiết kế `tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md` (4 đợt + đợt 1b).
 - Đợt 1 đụng VÙNG KHOÁ 1. Chạy thử tự hoàn tác trên máy thật 03/12 15:07 và 15:35 (`kiem_tra/chay_thu_270.sql`): lãi tháng 11 / 12 và bảng công y nguyên; sổ ↔ quỹ khớp 0 mọi quán; tồn quỹ giảm đúng bằng tiền các ca chưa Hoàn thành (lúc thử: tháng 11 còn ĐK 2 ca, HS 3 ca; tháng 12 LHP 4, ĐK 4, HS 4, LL 7).
