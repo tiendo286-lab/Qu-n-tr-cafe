@@ -308,3 +308,16 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
   .nvl .main { flex: 1 0 auto; padding: 16px 16px 24px; gap: 12px; }
   .nvl details.navd > summary .badge { position: absolute; top: -4px; right: -6px; }   /* gắn ở góc: nút không phình ra che chuông */
 }
+/* 03/12 (lỗi Thấp a10b.6, a10.18): nút chữ dài xuống 2–3 dòng có đệm trên dưới, không chạm viền (nút 1 dòng vẫn cao như cũ) */
+.btn { padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 760px) {
+  /* nút / ô chọn nhỏ ở điện thoại: cao tối thiểu 34px cho dễ bấm */
+  .hn-tabs button, .hn-roles button, .pc-chip, .loc-p { min-height: 34px; display: inline-flex; align-items: center; }
+  .mtx select { min-height: 34px; }
+  details > summary.btn, .stack > details > summary, .card > details > summary, details > summary.pc-sec { min-height: 34px; align-content: center; }
+  /* ô chọn tháng / ngày trong thanh công cụ đủ rộng, không cắt chữ "tháng 11 năm 2026" */
+  .toolbar > input[type="month"], .toolbar > input[type="date"] { flex: 1 1 190px; }
+}
+/* 03/12 (a10b.15): phiếu chốt ca (#pc-form) — ô đã khoá (không sửa được) có nền xám nhạt, không trắng như ô gõ được */
+#pc-form input:not([type=checkbox]):not([type=radio]):disabled, #pc-form select:disabled, #pc-form textarea:disabled, #pc-form input[readonly], #pc-form textarea[readonly],
+#pc-form fieldset:disabled .input { background: var(--ground); color: var(--ink-2); border-color: var(--line); cursor: not-allowed; }

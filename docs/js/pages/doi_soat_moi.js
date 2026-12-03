@@ -69,7 +69,7 @@ const CSS = `<style>
 #dsm-missing li span{color:var(--muted);font-size:12.5px}
 .dsm-confirm{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:10px 12px;display:grid;gap:4px}
 .dsm-confirm ol{margin:0;padding-left:20px}
-.dsm-nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dsm-nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .dsm-tk{width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 10px;font:inherit;cursor:pointer;color:var(--ink)}
 .dsm-tk[aria-pressed="true"]{background:var(--ok-bg);color:var(--ok-ink)}
 .dsm-tk:disabled{cursor:default;opacity:.7}

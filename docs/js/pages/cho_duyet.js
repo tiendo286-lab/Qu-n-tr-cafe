@@ -24,7 +24,7 @@ const STYLE = raw(`<style>
 .cd-grp>*{min-width:0}
 .cd-gh{display:flex;align-items:center;justify-content:space-between;gap:8px}.cd-gh h2{margin:0;font-size:17px}
 .cd-rest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
-.cd-row{border-top:1px solid var(--line-soft);padding-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cd-row{border-top:1px solid var(--line-soft);padding:12px 0 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cd-tx{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
 .cd-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .cd-acts .btn,.cd-bulk .btn,.cd-more{min-height:44px}

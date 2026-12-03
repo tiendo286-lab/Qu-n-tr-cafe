@@ -140,7 +140,7 @@ export async function render({ params }) {
 }
 
 const KS_CSS = html`<style>
-  .ks-wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .ks-wrap { max-width: 860px; width: 100%; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
   .ks-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
   .ks-money { display: flex; flex-direction: column; gap: 6px; }
   .ks-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 14px; } .ks-kv b { text-align: right; white-space: nowrap; }

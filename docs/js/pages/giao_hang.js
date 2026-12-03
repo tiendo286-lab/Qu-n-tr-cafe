@@ -10,6 +10,7 @@ import { dmy } from '../tien.js?v=2026.12.03.6';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.03.6';
 import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.03.6';
 import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.03.6';
+import { csKhac } from '../hh_cs.js?v=2026.12.03.6';
 const MAX_PER_PHOTO = 4;   // bước 132: mỗi ảnh nhận hàng tối đa 4 món (máy chủ cũng chặn)
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
@@ -351,7 +352,10 @@ async function reconPage(id, editable0, can) {
   };
   d = await find();
   if (!d) return { title: 'Đối soát hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Đối soát hàng</h1></div><div class="alert warn">Không tìm thấy lần giao này. <a href="${HH}">‹ Về Nhận hàng hoá</a></div></div>` };
-  let editable = editable0;
+  // 03/12: quản lý cơ sở mở phiếu của cơ sở không được giao → chỉ xem (máy chủ chặn từ tệp 265; ẩn nút đối soát / mở lại / xoá / giao bù cho gọn)
+  const csNo = (await csKhac()).has(Number(d.branch_id));
+  if (csNo) { const can0 = can; can = (p) => p !== 'doi_soat' && can0(p); }
+  let editable = editable0 && !csNo;
   // tệp 210: phần giao bù của phiếu này (món thiếu → các lần nhân viên nhận bù) — quản lý xác nhận ngay đây, KHÔNG mở lại phần đối soát lần đầu
   let BU = [];
   const loadBu = async () => { BU = d.recon_at ? ((await rpc('app_gh_bu_of', { p_invoice: id }).catch(() => [])) || []) : []; };

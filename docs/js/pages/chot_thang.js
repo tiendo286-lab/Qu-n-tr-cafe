@@ -551,8 +551,8 @@ export const STYLE = html`<style>
   .ct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .ct-sec { gap: 12px; padding: 16px; min-width: 0; }
   .ct-sec h2 { font-size: 17px; }
-  .ct-sec .kv { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
-  .ct-sec .kv > div { min-width: 0; overflow-wrap: anywhere; }
+  .ct-sec .kv { grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr); }   /* 03/12 (a10b.8): cột số đủ rộng cho cả "28.350.000đ" — chữ đ không rơi dòng */
+  .ct-sec .kv > div { min-width: 0; overflow-wrap: break-word; }
   .ct-sec .pill { white-space: normal; }
   .ct-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .ct-list { display: flex; flex-direction: column; }
