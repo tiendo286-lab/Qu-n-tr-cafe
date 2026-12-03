@@ -1,9 +1,9 @@
 // Công của tôi (bước 39): các ca đã làm trong tháng theo phiếu chốt ca, các lần nghỉ / làm thay Chủ đã duyệt (bị trừ giờ / được x2), gửi khiếu nại
-import { render as rerender } from '../app.js?v=2026.12.03.11';
-import { rpc } from '../sb.js?v=2026.12.03.11';
-import { dmy, dt } from '../tien.js?v=2026.12.03.11';
-import { $, $$, flash, go, html, showSaved } from '../ui.js?v=2026.12.03.11';
-import { KA_STYLE, bindKa, kaCard } from './khoan_am_toi.js?v=2026.12.03.11';
+import { render as rerender } from '../app.js?v=2026.12.03.12';
+import { rpc } from '../sb.js?v=2026.12.03.12';
+import { dmy, dt } from '../tien.js?v=2026.12.03.12';
+import { $, $$, flash, go, html, showSaved } from '../ui.js?v=2026.12.03.12';
+import { KA_STYLE, bindKa, kaCard } from './khoan_am_toi.js?v=2026.12.03.12';
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
