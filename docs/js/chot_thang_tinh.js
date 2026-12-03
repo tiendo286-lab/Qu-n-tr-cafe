@@ -30,7 +30,7 @@ export function phepTinh(stc, rut, noLe = NO_LE) {
   const rows = [row('dt', 'Doanh thu (khách đã trả)', g.dt), row('chi', 'Phiếu chi', g.chi),
     ...lon.map((p) => row('no', `Nợ ${p.name}`, p, { n: p.n })),
     ...(le.length ? [row('no_le', `Nợ lẻ khác (${le.length} người)`, { tm: le.reduce((s, p) => s + p.tm, 0), ck: le.reduce((s, p) => s + p.ck, 0) }, { people: le })] : []),
-    row('lech', 'Lệch ca', g.lech), row('khac', 'Thu khác', g.khac), row('lc', 'Luân chuyển, quỹ kho', g.lc), row('dau', 'Tồn đầu tháng', dau)]
+    row('lech', 'Lệch ca', g.lech), row('khac', 'Thu thêm ghi trong ca', g.khac), row('lc', 'Luân chuyển, quỹ kho', g.lc), row('dau', 'Tồn đầu tháng', dau)]
     .filter((r) => r.k === 'dt' || r.k === 'chi' || r.total !== 0);
   const phai = { tm: dau.tm + g.dt.tm + g.chi.tm + g.lech.tm + g.khac.tm + g.lc.tm + ps.reduce((s, p) => s + p.tm, 0),
     ck: dau.ck + g.dt.ck + g.chi.ck + g.lech.ck + g.khac.ck + g.lc.ck + ps.reduce((s, p) => s + p.ck, 0) };
