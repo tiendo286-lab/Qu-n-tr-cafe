@@ -66,7 +66,7 @@ export default async ({ sleep, out }) => {
     const vX = $('#ct-tien li[data-k=xep]'); vX.querySelector('details').open = true; await sleep(150);
     chk(/Khách đền thử/.test(txt(vX.querySelector('.ct-vl'))) && new RegExp(`ca ${c0.shift}`).test(txt(vX.querySelector('.ct-vl'))) && !/ngoài ca/.test(txt(vX.querySelector('.ct-vl'))), 'việc Xếp hạng mục không liệt kê khoản TRONG CA: ' + txt(vX.querySelector('.ct-vl')));
     chk(vX.querySelector('.ct-go-btn')?.dataset.go === 'ct-s-khong', 'nút Xử lý của Xếp hạng mục phải tới khung Không tính');
-    const vG = $('#ct-tien li[data-k=ghep_luong]'); chk(vG && /Còn 2 người/.test(txt(vG)) && vG.classList.contains('cho'), 'thiếu việc Ghép phiếu chi lương tiền mặt (của Chủ)');
+    const vG = $('#ct-tien li[data-k=ghep_luong]'); chk(vG && /Còn 2 lượt/.test(txt(vG)) && vG.classList.contains('cho'), 'thiếu việc Ghép phiếu chi lương tiền mặt (của Chủ)');
     const vT = $('#ct-tien li[data-k=trung]'); chk(vT && /2 cặp/.test(txt(vT)) && /nợ ngoài ca trùng nợ trong ca/.test(txt(vT)), 'việc nghi ghi trùng không đếm cặp nợ ngoài ca ↔ trong ca: ' + txt(vT));
     $('.ct-dup').open = true; await sleep(100); chk($$('#ct-dup-noca .ct-row').length === 1 && /Kho tổng thử/.test(txt('#ct-dup-noca')), 'khung nghi trùng thiếu nhóm nợ ngoài ca trùng nợ trong ca');
     chk($('#ct-tien li[data-k=no_khach] .ct-go-btn')?.dataset.go === 'ct-s-kn', 'nút Xử lý của Nợ khách phải tới khung Khách nợ');
@@ -156,7 +156,7 @@ export default async ({ sleep, out }) => {
     R.slips.tm = [{ id: 9001, amount: 100000, status: 'da_nhan', note: '', by: 'Quản lý thử', at: '2026-12-01 09:00:00', received_by: 'Chủ', received_at: '2026-12-01 10:00:00', ca: null }]; R.slips.ck = [{ id: 9501, amount: 0, status: 'cho_nhan', note: '', by: 'Quản lý thử', at: '2026-12-01 09:00:00', ca: null }];
     await go(url, '#ct-s6');
     if (laChu) {
-      chk($('#ct-close')?.disabled === true && /Còn 2 người/.test(txt('#ct-cho-ghep')), 'ghép lương chưa xong mà nút Chốt tháng không khoá');
+      chk($('#ct-close')?.disabled === true && /Còn 2 lượt/.test(txt('#ct-cho-ghep')), 'ghép lương chưa xong mà nút Chốt tháng không khoá');
       const x = $('.ct-rdel[data-nhan]'); chk(!!x, 'Chủ không có nút xoá phiếu rút đã nhận');
       if (x) { traLoi = '  '; nhap.length = 0; x.click(); await sleep(500); chk(/ĐÃ NHẬN/.test(nhap[0] || '') && R.slips.tm.length === 1, 'xoá phiếu đã nhận không lý do mà vẫn xoá');
         traLoi = 'nhận nhầm phiếu'; $('.ct-rdel[data-nhan]').click(); await sleep(900); chk(R.slips.tm.length === 0 && R.log.some((l) => l[0] === 'xoa_da_nhan' && l[2] === 'nhận nhầm phiếu'), 'Chủ ghi lý do mà không xoá được phiếu đã nhận'); }

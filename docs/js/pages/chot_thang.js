@@ -26,7 +26,7 @@ const VIEC_KHI = {
   phieu: 'Không còn phiếu đang chốt dở; ca nào không mở quán thì đã ghi "Quán nghỉ" hoặc lý do.',
   ca: 'Mọi ca đã gửi phiếu đều bấm "Hoàn thành đối soát". Ca chưa Hoàn thành thì tiền chưa vào sổ.',
   no_khach: 'Nợ khách hàng phát sinh trong tháng đã thu, đã "Trừ lương" (khách không trả) hoặc Chủ đã bấm "Quán chịu". Nợ kho, nợ Chủ, người quen, người nhà không tính.',
-  ghep_luong: 'Mọi người trả lương tiền mặt của tháng đã ghép đủ phiếu chi (Duyệt theo buổi › Trả tiền mặt). Chưa đủ thì Chủ chưa Chốt tháng được.',
+  ghep_luong: 'Mọi lượt trả lương tiền mặt của tháng đã ghép phiếu chi (Duyệt theo buổi › Trả tiền mặt). Chưa đủ thì Chủ chưa Chốt tháng được.',
   xep: 'Mọi khoản thu / chi (trong ca và ngoài ca) đã có hạng mục hoặc "Không tính".',
   lech: 'Không còn ca thiếu "Chờ tiền về" / "Chờ gán người chịu", ghép chờ duyệt, ca dư "Để sau".',
   ngan_hang: 'Ngày nào kế toán đã nhập số dư ngân hàng thì tồn quỹ tài khoản của sổ cuối ngày bằng tổng số dư các tài khoản.',
@@ -69,7 +69,7 @@ function missBox(M, D, cn, month, cur) {
     lines.push(html`<li><b>${left} ca chưa hoàn thành đối soát</b>${grp.length ? html`<ul class="ct-sub">${grp.map(([k, t, w]) => html`<li><details><summary>${rc[k].length} ca ${t}</summary>${chips(rc[k], href[w], k === 'kt' || k === 'viec')}</details></li>`)}</ul>` : ''}</li>`);
   }
   const nMv = Math.max(Number(M?.unchecked || 0), Number(Tt.uncat || 0));
-  if (nMv) lines.push(html`<li><b>${nMv} khoản thu chi ở phiếu ca chưa chọn nhóm</b> — chọn nhóm (hoặc "Không tính") ở <button type="button" class="ct-go" data-go="ct-s4">khung ③ Thu chi theo hạng mục</button> hoặc ở <a href="${stc({ tab: 'chi', loc: 'st:todo' })}">Sổ thu chi › Sổ chi</a>.</li>`);
+  if (nMv) lines.push(html`<li><b>${nMv} khoản thu chi ở phiếu ca chưa chọn nhóm</b> — chọn nhóm (hoặc "Không tính") ở <button type="button" class="ct-go" data-go="ct-s-khong">khung Khoản không tính</button> hoặc ở <a href="${stc({ tab: 'chi', loc: 'st:todo' })}">Sổ thu chi › Sổ chi</a>.</li>`);
   if (Number(M?.gap_pending)) lines.push(html`<li><b>${M.gap_pending} ca có chênh lệch tiền đang chờ xử lý</b> — xử lý ở trang đối soát của từng ca (<a href="#/ca?cn=${cn}">Chốt ca</a> › bấm ô ca › ② Phần tiền, bước Chênh lệch) hoặc <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng › Việc cần làm</a>.</li>`);
   const ext = Number(M?.ext_bad ?? D.ext_bad ?? 0);
   if (ext) lines.push(html`<li><b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.</li>`);
@@ -87,7 +87,7 @@ function missBox(M, D, cn, month, cur) {
   return html`<section class="card ct-miss ${lines.length ? '' : 'ok'}" id="ct-miss">
     <h2>${lines.length ? `Còn thiếu để chốt ${monthLabel(month).toLowerCase()}` : `✓ Không còn việc nào chặn chốt ${monthLabel(month).toLowerCase()}`}</h2>
     ${lines.length ? html`<ul class="ct-ml">${lines}</ul>` : ''}
-    ${RC.active && gap ? html`<div class="st-meta">Tiền đã rút về đang lệch ${signed(gap)} so với tiền phải rút về — không chặn, nhưng khi chốt phải ghi lý do (xem <button type="button" class="ct-go" data-go="ct-s6">mục 6</button>; tiền rút về ghi ở <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng</a>).</div>` : ''}
+    ${RC.active && gap ? html`<div class="st-meta">Tiền đã rút về đang lệch ${signed(gap)} so với tiền phải rút về — không chặn, nhưng khi chốt phải ghi lý do (xem <button type="button" class="ct-go" data-go="ct-s6">khung Kết quả và chốt</button>; tiền rút về ghi ở <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng</a>).</div>` : ''}
     ${month >= cur ? html`<div class="st-meta">Tháng chưa kết thúc nên số còn thay đổi; chỉ bấm chốt được sau ngày cuối tháng.</div>` : ''}</section>`;
 }
 // trang Tất cả: mỗi cơ sở một dòng tóm tắt, bấm tên để vào khung chi tiết
@@ -439,7 +439,7 @@ export async function render({ params }) {
     ${tongRow('Lãi tạm tính', HM.lai, HM.lai < 0 ? 'ct-neg' : 'ct-lai')}
     <div class="st-meta">"Tạm tính" vì chỉ gồm các khoản đã nhập. Khoản âm của nhân viên không trừ vào lãi (đã nằm trong tiền thiếu của ca).</div>
     ${nutTien}
-    ${chanGhep ? html`<div class="alert warn" id="ct-cho-ghep">Còn ${tmCon} người trả lương tiền mặt chưa ghép đủ phiếu chi — ghép xong mới Chốt tháng được. <a href="#/quan-ly/duyet-buoi?xem=tien&cs=${cn}">Ghép phiếu chi ›</a></div>` : ''}
+    ${chanGhep ? html`<div class="alert warn" id="ct-cho-ghep">Còn ${tmCon} lượt trả lương tiền mặt chưa ghép phiếu chi — ghép xong mới Chốt tháng được. <a href="#/quan-ly/duyet-buoi?xem=tien&cs=${cn}">Ghép phiếu chi ›</a></div>` : ''}
     <div class="toolbar">
       ${locked ? (D.can_reopen ? html`<button type="button" class="btn secondary danger" id="ct-reopen">Mở lại tháng (Chủ)</button>` : '')
         : month >= cur ? html`<button type="button" class="btn" disabled title="Chỉ chốt được tháng đã kết thúc">Chốt tháng (sau khi hết tháng)</button>`

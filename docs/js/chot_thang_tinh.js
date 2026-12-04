@@ -262,4 +262,4 @@ export function trungNo(dups) {
 }
 // Việc chặn Chốt THÁNG thêm ở tệp 282 (L23): ghép lương tiền mặt. tmCon = app_fin_tien_xem.tm_con (null = máy chủ chưa có → không hiện)
 export const viecGhepLuong = (tmCon) => (tmCon === null || tmCon === undefined ? null
-  : { k: 'ghep_luong', ten: 'Ghép phiếu chi lương tiền mặt', n: N(tmCon), text: N(tmCon) ? `Còn ${N(tmCon)} người trả lương tiền mặt chưa ghép đủ phiếu chi — chặn Chốt tháng` : 'Đã ghép đủ phiếu chi lương tiền mặt' });
+  : { k: 'ghep_luong', ten: 'Ghép phiếu chi lương tiền mặt', n: N(tmCon), text: N(tmCon) ? `Còn ${N(tmCon)} lượt trả lương tiền mặt chưa ghép phiếu chi — chặn Chốt tháng` : 'Đã ghép đủ phiếu chi lương tiền mặt' });

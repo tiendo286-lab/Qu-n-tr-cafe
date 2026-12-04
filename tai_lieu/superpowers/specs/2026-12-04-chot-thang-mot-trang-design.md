@@ -96,7 +96,7 @@ Viết để chạy lại nhiều lần được; không xoá dữ liệu; khôn
 - Trình duyệt (Chủ / Quản lý tổng / Quản lý × máy tính + 390px): bài mới `flow_ct282`; bộ cũ của Chốt tháng `flow_ct`, `flow_ct242`, `flow_ct242b`, `flow_ct277`, `flow_ct281`, `flow_rct`; bộ vùng khoá tiền `flow_ql_tu_ds`, `flow_stc6`, `flow_stc7`, `flow_dsca`, `flow_dsgate`, `flow_dsm1–3`; vùng khoá lương `flow_tm233`.
 - Trước khi chạy máy chủ thật: chạy thử tự hoàn tác trên máy thật, so số "phải rút về", lãi, số việc chặn của TỪNG quán trước – sau rồi báo anh.
 
-## 6. Em đã tự quyết (anh xem, không đồng ý thì nói)
+## 6. Em đã tự quyết — anh Tiến ĐỒNG Ý CẢ 7 (04/12 sáng, ô chọn)
 
 1. **Màn soát Chốt tiền giữ trang riêng đang có**, không vẽ lại thành hộp trong trang — màn đó đã đủ bước tích xác nhận, đổi thì thêm rủi ro mà không thêm gì.
 2. **L3 không đổi cách tính lãi**: khoản thu trong ca chưa chọn mục vẫn CHƯA cộng vào Thu khác cho tới khi có người chọn; chỉ đổi chỗ hiện (nhóm "Cần chọn mục") và liệt kê ở việc Xếp hạng mục.
@@ -106,10 +106,15 @@ Viết để chạy lại nhiều lần được; không xoá dữ liệu; khôn
 6. Trừ lương ở khung Khách nợ dùng đúng hộp chọn người chịu đang có ở trang Công nợ.
 7. Tiền rút về để thành khung riêng ngay dưới danh sách việc (mẫu vẽ nằm trong dòng việc) — để các bài thử và đường dẫn cũ còn dùng được.
 
-## 7. Cần anh quyết
+## 7. Cần anh quyết — ĐÃ QUYẾT 04/12 sáng: KHÔNG hỏi nghi trùng ở phiếu chốt ca của nhân viên (cách a)
 
 - **Hỏi trùng ở phiếu chốt ca của nhân viên (một phần của L9)**: em CHƯA làm. Nhân viên đang chốt ca mà bị hỏi "nghi trùng với khoản ngoài ca" thì dễ rối, và khoản ngoài ca thường ghi SAU ca. Hai lựa chọn: (a) không hỏi nhân viên; khoản ngoài ca ghi sau sẽ bị hỏi (đã làm) và việc "Khoản nghi ghi trùng" dò cả hai chiều — em khuyên cách này; (b) vẫn hỏi nhân viên lúc gửi phiếu.
 - Tên dòng "Tài khoản khớp ngân hàng" (câu hỏi cũ, chưa trả lời) — giữ nguyên.
+
+## 7b. Chạy thử tệp 282 trên máy chủ thật (04/12 ~08:00, tự hoàn tác)
+
+- 5 quán, tháng 11: phải rút về (tiền mặt, tài khoản), lãi, chi, thu khác, chưa phân nhóm, danh sách việc còn chặn Chốt tiền — **trước = sau**.
+- Khác: (1) việc "Khoản nghi ghi trùng" ở LHP 4 → 19 cặp: 15 cặp mới là nợ ngoài ca trùng nợ trong ca, 14 cặp là nợ Kho tổng (đúng 14 khoản ghi trùng tháng 11 anh đã biết) + 1 cặp 60.000 ngày 03/11; việc này không chặn. (2) Ghép lương tiền mặt tháng 11 còn chưa ghép: LHP 10 lượt (3 người), ĐK 4 lượt (2 người), HS 10 lượt (4 người), LL 10 lượt (4 người), LLB 0 → sau khi lên, Chủ chưa Chốt tháng 11 được tới khi ghép xong. Máy chủ đếm LƯỢT (mỗi ca làm), nên chữ trên trang đổi từ "người" thành "lượt".
 
 ## 8. Chưa làm, chờ anh
 

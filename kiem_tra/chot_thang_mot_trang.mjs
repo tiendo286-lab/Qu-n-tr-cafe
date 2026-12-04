@@ -54,7 +54,7 @@ dat('3 đã có người chọn Không tính (và dữ liệu cũ không có c�
 const TR = trungNo([{ date: '2026-11-10', amount: 555000, chi: 'x', no: 'Kho' }, { date: '2026-11-10', amount: 555000, no: 'Kho', no_ca: { report_id: 3, shift: 'Sáng' } }]);
 dat('4 chia hai loại nghi trùng', TR.chiNo.length === 1 && TR.noCa.length === 1 && TR.n === 2, TR);
 dat('4 việc ghép lương: máy chủ cũ không trả số thì không hiện', viecGhepLuong(undefined) === null && viecGhepLuong(null) === null);
-dat('4 việc ghép lương: còn 2 người', viecGhepLuong(2).n === 2 && /Còn 2 người/.test(viecGhepLuong(2).text) && viecGhepLuong(0).n === 0);
+dat('4 việc ghép lương: còn 2 lượt (máy chủ đếm lượt)', viecGhepLuong(2).n === 2 && /Còn 2 lượt/.test(viecGhepLuong(2).text) && viecGhepLuong(0).n === 0);
 const DS = danhSachViec({ dk: { items: [{ k: 'ca', ten: 'Đối soát ca', n: 0, ok: true }], xem: [] }, tmCon: 2 });
 const gl = DS.nhom.flatMap((g) => g.items).find((x) => x.k === 'ghep_luong');
 dat('4 việc ghép lương nằm trong danh sách, của Chủ, không chặn Chốt tiền', gl && gl.ai === 'chu' && !gl.chan && gl.cls === 'cho' && DS.con === 0, gl);
