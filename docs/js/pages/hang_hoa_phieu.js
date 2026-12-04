@@ -3,12 +3,12 @@
 //  * ?tao=1&cn=<cơ sở> — tạo phiếu giao không hoá đơn TRƯỚC khi kho giao (Chủ / QLT / QL quán mình / Kế toán); ?sua=<id> — sửa khi nhân viên chưa nhận.
 //    Món chọn từ danh sách, ghi số lượng, không ghi giá. Nhân viên nhận theo phiếu như hàng có hoá đơn; kế toán ghép hoá đơn kho sau.
 //  * ?truoc=<id> — hàng đã có hoá đơn kho, bên giao chưa đi: chọn món + số lượng nhân viên mang trước (nhận 2 lần trên cùng phiếu).
-import { catalog, vnToday } from '../data.js?v=2026.12.04.2';
-import { rpc } from '../sb.js?v=2026.12.04.2';
-import { dmy } from '../tien.js?v=2026.12.04.2';
-import { $, $$, flash, html, norm, showSaved, str } from '../ui.js?v=2026.12.04.2';
-import { render as rerender } from '../app.js?v=2026.12.04.2';
-import { numOf, q3, qs } from './giao_hang.js?v=2026.12.04.2';
+import { catalog, vnToday } from '../data.js?v=2026.12.04.3';
+import { rpc } from '../sb.js?v=2026.12.04.3';
+import { dmy } from '../tien.js?v=2026.12.04.3';
+import { $, $$, flash, html, norm, showSaved, str } from '../ui.js?v=2026.12.04.3';
+import { render as rerender } from '../app.js?v=2026.12.04.3';
+import { numOf, q3, qs } from './giao_hang.js?v=2026.12.04.3';
 
 export const perm = ['doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa'; const PG = '#/hang-hoa/phieu-giao';

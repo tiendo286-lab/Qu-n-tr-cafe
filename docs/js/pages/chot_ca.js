@@ -1,11 +1,11 @@
 // Chốt ca: xem từng ngày (anh Tiến 01/12/2026, thay bảng tuần bước 76) — ba thẻ ca của một cơ sở hoặc bảng cơ sở × ca, bấm để mở phiếu / đối soát ca
-import { can, isManager } from '../app.js?v=2026.12.04.2';
-import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.04.2';
-import { rpc } from '../sb.js?v=2026.12.04.2';
-import { dmy, fmt, noKind, signed } from '../tien.js?v=2026.12.04.2';
-import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.04.2';
-import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.04.2';
-import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.04.2';
+import { can, isManager } from '../app.js?v=2026.12.04.3';
+import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.04.3';
+import { rpc } from '../sb.js?v=2026.12.04.3';
+import { dmy, fmt, noKind, signed } from '../tien.js?v=2026.12.04.3';
+import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.04.3';
+import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.04.3';
+import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.04.3';
 
 export const perm = 'chot_ca';
 
@@ -34,25 +34,20 @@ export function debtLines(x) {
   const tao = x.tao || []; const thu = x.thu || [];
   const one = (d) => html`<span class="nl ${d.paid ? 'ok' : 'open'}">${noKind(d.kind)} ${d.name} ${nf(d.amount)} · ${d.collect_kind === 'gia_dinh' ? '→ công nợ gia đình' : d.paid ? `đã trả ${pk(d.collect_kind)} ca ${d.paid_shift || ''} ${dmS(d.paid_date)}` : 'chưa trả'}</span>`;
   const two = (d) => html`<span class="nl thu">Thu ${noKind(d.kind)} ${d.name} ${nf(d.amount)} (${pk(d.collect_kind)}, nợ ca ${d.from_shift || 'QL ghi'} ${dmS(d.from_date)})</span>`;
-  // anh Tiến 04/12: khoản khách đã trả thu gọn thành một dòng (rê chuột xem từng khoản), khoản chưa trả hiện đủ
-  const paid = tao.filter((d) => d.paid), open = tao.filter((d) => !d.paid);
-  const gon = paid.length ? html`<span class="nl ok nl-gon" title="${paid.map((d) => `${noKind(d.kind)} ${d.name} ${nf(d.amount)} · ${d.collect_kind === 'gia_dinh' ? 'công nợ gia đình' : `đã trả ${pk(d.collect_kind)} ca ${d.paid_shift || ''} ${dmS(d.paid_date)}`}`).join('\n')}">✓ ${paid.length} khoản khách đã trả · ${nf(paid.reduce((t, d) => t + Number(d.amount || 0), 0))}</span>` : '';
-  return html`${open.map(one)}${gon}${thu.map(two)}`;
+  return html`${tao.map(one)}${thu.map(two)}`;
 }
 // reps: [{ report_id, day, shift }] theo thứ tự bảng
 export function debtSection(DEBT, reps, { title = 'Khách nợ trong tuần', foot = 'Khoản nợ còn từ các tuần trước: quản lý xem ở Quản lý ca › Công nợ.' } = {}) {
   const rows = []; reps.forEach((r) => { const x = DEBT.get(r.report_id); (x?.tao || []).forEach((d) => rows.push({ ...d, day: r.day, shift: r.shift, report_id: r.report_id })); });
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const days = (d) => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5));
-  const open = rows.filter((d) => !d.paid), paid = rows.filter((d) => d.paid);   // anh Tiến 04/12: đã trả thu gọn, chưa trả hiện
-  const r1 = (d) => html`<a class="nd-r ${d.paid ? 'ok' : 'open'}" href="#/ca/phieu?id=${d.report_id}">
+  const open = rows.filter((d) => !d.paid);
+  return html`<section class="card nd-card"><div class="nd-h"><h2>${title}</h2><span class="st-meta">${rows.length ? html`${rows.length} khoản · <b class="${open.length ? 'neg' : ''}">còn ${open.length} chưa trả</b>` : 'Không có'}</span></div>
+    ${rows.length ? html`<div class="nd-list">${rows.map((d) => html`<a class="nd-r ${d.paid ? 'ok' : 'open'}" href="#/ca/phieu?id=${d.report_id}">
         <span class="nd-w"><b>${dmS(d.day)}</b> · ca ${d.shift}</span>
         <span class="nd-n"><b>${d.name}</b> <span class="st-meta">${noKind(d.kind)}</span></span>
         <span class="nd-a">${nf(d.amount)}</span>
-        <span class="nd-s">${d.collect_kind === 'gia_dinh' ? '→ Chuyển công nợ gia đình' : d.paid ? `✓ Đã trả ${pk(d.collect_kind)} · ca ${d.paid_shift || ''} ${dmS(d.paid_date)}` : `Chưa trả · ${days(d.day)} ngày`}</span></a>`;
-  return html`<section class="card nd-card"><div class="nd-h"><h2>${title}</h2><span class="st-meta">${rows.length ? html`${rows.length} khoản · <b class="${open.length ? 'neg' : ''}">còn ${open.length} chưa trả</b>` : 'Không có'}</span></div>
-    ${open.length ? html`<div class="nd-list">${open.map(r1)}</div>` : ''}
-    ${paid.length ? html`<details class="nd-gon"><summary>✓ ${paid.length} khoản khách đã trả · ${nf(paid.reduce((t, d) => t + Number(d.amount || 0), 0))} <span class="st-meta">(bấm để xem)</span></summary><div class="nd-list">${paid.map(r1)}</div></details>` : ''}
+        <span class="nd-s">${d.collect_kind === 'gia_dinh' ? '→ Chuyển công nợ gia đình' : d.paid ? `✓ Đã trả ${pk(d.collect_kind)} · ca ${d.paid_shift || ''} ${dmS(d.paid_date)}` : `Chưa trả · ${days(d.day)} ngày`}</span></a>`)}</div>` : ''}
     <div class="st-meta">${foot}</div></section>`;
 }
 export const ND_CSS = html`<style>
@@ -62,7 +57,6 @@ export const ND_CSS = html`<style>
   .nd-h .neg { color: #b91c1c; }
   .nd-list { display: flex; flex-direction: column; }
   .nd-r { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto minmax(0, 220px); gap: 4px 10px; align-items: center; padding: 8px 6px; border-top: 1px solid var(--line-soft); text-decoration: none; color: inherit; font-size: 14px; }
-  .nd-gon summary { cursor: pointer; padding: 8px 6px; border-top: 1px solid var(--line-soft); color: var(--ok-ink); font-weight: 700; font-size: 14px; }
   .nd-r:hover { background: var(--subtle); } .nd-a { font-weight: 800; font-variant-numeric: tabular-nums; }
   .nd-r.open .nd-s { color: #991b1b; font-weight: 700; } .nd-r.ok .nd-s { color: var(--ok-ink); font-weight: 600; }
   @media (max-width: 640px) { .nd-r { grid-template-columns: minmax(0, 1fr) auto; } .nd-w { grid-column: 1 / -1; font-size: 12px; color: var(--muted); } .nd-s { grid-column: 1 / -1; font-size: 13px; } }
