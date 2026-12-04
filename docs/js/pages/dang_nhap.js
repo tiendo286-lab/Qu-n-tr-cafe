@@ -1,6 +1,6 @@
-import { loadMe, state } from '../app.js?v=2026.12.03.13';
-import { rpc, sb, viError } from '../sb.js?v=2026.12.03.13';
-import { $, go, html } from '../ui.js?v=2026.12.03.13';
+import { loadMe, state } from '../app.js?v=2026.12.04.1';
+import { rpc, sb, viError } from '../sb.js?v=2026.12.04.1';
+import { $, go, html } from '../ui.js?v=2026.12.04.1';
 
 const LOGIN_ERROR = 'Sai mã hoặc mật khẩu. Nếu chưa có mật khẩu, hãy liên hệ quản lý.';   // tệp 257: câu chung, không lộ mã nào có tài khoản; sai 5 lần máy chủ bắt chờ 15 phút
 

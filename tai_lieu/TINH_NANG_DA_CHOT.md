@@ -453,13 +453,13 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 | 12 | Lấy số liệu tự động từ iPOS | iPOS **không có cổng kết nối công khai**; chỉ mở cho đối tác. Anh Tiến hỏi iPOS về API / xuất Excel báo cáo ca rồi tính tiếp. |
 
 
-## 5d4. Chốt tháng một trang — anh Tiến DUYỆT MẪU 03–04/12/2026 (trả lời từng điểm bằng nút bấm), thiết kế `tai_lieu/superpowers/specs/2026-12-04-chot-thang-mot-trang-design.md`, máy chủ tệp `282` — ĐÃ LÀM THỬ trong nhánh `chot-thang-moi`, **CHƯA chạy máy chủ thật, CHƯA lên web** (anh dặn 04/12: "viết thiết kế, chạy thử test toàn bộ, chưa đưa lên web")
+## 5d4. Chốt tháng một trang — anh Tiến DUYỆT MẪU 03–04/12/2026 (trả lời từng điểm bằng nút bấm), thiết kế `tai_lieu/superpowers/specs/2026-12-04-chot-thang-mot-trang-design.md`, máy chủ tệp `282` — ĐÃ LÊN WEB 2026.12.04.1 + tệp 282 chạy thật 04/12/2026 08:03 (anh Tiến xem ảnh trang + duyệt số chạy thử: "Duyệt số, đưa lên web")
 
 - **Một trang, MỘT bước** (anh: "cho t về 1 bước như cũ"): đầu trang trạng thái + hạn Chốt tiền + 4 ô số → Việc trước khi chốt → Tiền rút về → **Khách nợ** → **Nợ nội bộ** → **Luân chuyển** → **Bảng chi phí** → **Bảng thu theo ngày** → **Khoản không tính** → Lãi tạm tính + **nút Chốt tiền, Chốt tháng ở CUỐI trang** → số liệu chi tiết gập lại.
 - **Bảng Thu và bảng Chi riêng**, mỗi bảng một nút thêm. Bảng thu theo ngày: mỗi ngày Doanh thu + Thu khác + Tổng; bấm ngày xem từng ca, từng khoản.
 - **Khoản thu / chi ghi trong ca chưa ai chọn mục** phải hiện ở việc "Xếp hạng mục" (có tên khoản, ca) và ở khung Không tính › "chưa ai chọn mục"; vẫn chặn Chốt tiền như cũ. Cách tính lãi không đổi (chưa chọn mục thì chưa cộng).
 - **Ghi ngoài ca được** cho khoản chi / thu / nợ / thu nợ lấy tiền quỹ quán: một hộp Thêm, ô "Ca (không chọn = ngoài ca)", mặc định ngoài ca.
-- **Hỏi lại khi nghi ghi trùng** ở mọi chỗ ghi (Chốt tháng, Sổ thu chi, Công nợ): thu chi cùng ngày + cùng số tiền với bất kỳ khoản nào của tháng (cả trong ca, cả khoản nợ lấy quỹ); nợ cùng người + cùng ngày + cùng số. Bấm OK thì vẫn ghi. Chỉ hỏi khi THÊM, không hỏi khi sửa. (Phiếu chốt ca của nhân viên: CHƯA hỏi — chờ anh quyết.)
+- **Hỏi lại khi nghi ghi trùng** ở mọi chỗ ghi (Chốt tháng, Sổ thu chi, Công nợ): thu chi cùng ngày + cùng số tiền với bất kỳ khoản nào của tháng (cả trong ca, cả khoản nợ lấy quỹ); nợ cùng người + cùng ngày + cùng số. Bấm OK thì vẫn ghi. Chỉ hỏi khi THÊM, không hỏi khi sửa. (Phiếu chốt ca của nhân viên: KHÔNG hỏi — anh Tiến quyết 04/12.)
 - Việc "Khoản nghi ghi trùng" dò thêm **nợ ghi ngoài ca trùng nợ ghi trong ca** (cùng người, ngày, số).
 - **Khách nợ gộp một khung**: mỗi khoản một dòng; Đã thu (chọn ngày + loại tiền, ca tuỳ chọn) · Trừ lương (hộp chọn người chịu của trang Công nợ) · **Quán chịu — chỉ Chủ**, ghi lý do + chọn hạng mục chi, tính vào chi phí của tháng (ngày ca gốc), KHÔNG đổi tiền quỹ; Chủ Huỷ Quán chịu được. Khoản chi Quán chịu không sửa số / xoá ở chỗ khác.
 - **Người quen được nợ lâu** (cùng nhóm với các khoản nợ người quen đang có) nằm ở Nợ nội bộ — không chặn chốt.

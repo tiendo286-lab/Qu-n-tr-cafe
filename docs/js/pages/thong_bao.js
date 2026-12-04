@@ -1,7 +1,7 @@
-import { state } from '../app.js?v=2026.12.03.13';
-import { when } from '../data.js?v=2026.12.03.13';
-import { rpc, sel } from '../sb.js?v=2026.12.03.13';
-import { html } from '../ui.js?v=2026.12.03.13';
+import { state } from '../app.js?v=2026.12.04.1';
+import { when } from '../data.js?v=2026.12.04.1';
+import { rpc, sel } from '../sb.js?v=2026.12.04.1';
+import { html } from '../ui.js?v=2026.12.04.1';
 
 export const perm = null;   // UI-01: ai đăng nhập cũng xem thông báo của mình (máy chủ đã lọc theo account_id)
 const KIND = [
