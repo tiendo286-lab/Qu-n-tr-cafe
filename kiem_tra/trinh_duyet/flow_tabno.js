@@ -1,4 +1,5 @@
 // Tab Nợ của Sổ thu chi + 2 ô Tổng thu / Tổng chi ở tab Tổng (anh Tiến 03/12: "tab thu chi sẽ hiện tổng thu tổng chi và có bộ lọc nợ").
+// 04/12: tab Nợ bỏ — việc của nó ở khung Ai còn nợ (#stc-no) của tab Tổng; người nợ lấy từ Công nợ (app_cn_book), từng khoản theo ca ở trang một người.
 // Tab Nợ: cho nợ (Sổ chi) + thu nợ (Sổ thu), tiền mặt + chuyển khoản, gộp theo người; còn nợ hiện tại. Quỹ ngoài không có tab Nợ.
 // role=chu|qlt|ql · máy tính + --phone. Máy chủ giả: stc_gia.js (dữ liệu stc_fixture.js, tháng 2026-11, LHP).
 export default async ({ sleep, out }) => {
@@ -20,36 +21,38 @@ export default async ({ sleep, out }) => {
     await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(1500);
     const choNo = await tiles('chi', 'no'); const thuNo = await tiles('thu', 'no');
     const thu = await tiles('thu', null, ['lc']); const chi = await tiles('chi', null, ['lc']);
-    // 1. tab Nợ: có trên thanh tab, đang chọn
-    await go(`${U}&tab=no`, '.stc-nos');
-    const tab = $$('.stc-tabs a').find((a) => /^nợ$/i.test(tx(a)));
-    ok(!!tab && tab.classList.contains('on'), '1. thanh tab có "Nợ" và đang chọn');
-    // 2. dòng tổng khớp hai sổ: cho nợ = ô Cho nợ của Sổ chi (TM + CK), đã thu = ô Thu nợ của Sổ thu (TM + CK)
-    const sums = $$('.stc-nsum b').map((b) => num(tx(b)));
+    // người nợ của Công nợ (máy chủ giả: bảng riêng với sổ tháng) — ghi Anh Dũng 90.000 + Kho Tổng để khớp tên trong sổ
+    const { rpc } = await import('../js/sb.js');
+    await rpc('app_cn_debt_save', { p_id: null, p: { branch_id: 1, grp: 'khac', name: 'Anh Dũng', phone: '', kind: 'ck', amount: 90000, date: '2026-11-20', note: '' } });
+    await rpc('app_cn_debt_save', { p_id: null, p: { branch_id: 1, grp: 'kho', name: 'Kho Tổng', phone: '', kind: 'muon', amount: 300000, date: '2026-11-19', note: '' } });
+    // 1. tab Nợ cũ → tab Tổng, khung Ai còn nợ; thanh tab không còn "Nợ"
+    await go(`${U}&tab=no`, '#stc-no');
+    ok(!$$('.stc-tabs a').some((a) => /^nợ$/i.test(a.textContent.trim())) && /tab=tong/.test(location.hash) && !!$('#stc-no'), '1. tab=no cũ về tab Tổng, có khung Ai còn nợ, thanh tab không còn "Nợ"');
+    // 2. dòng số khớp hai sổ: cho nợ = ô Cho nợ của Sổ chi (TM + CK), đã thu = ô Thu nợ của Sổ thu (TM + CK)
+    const sums = $$('#stc-no .cn-paidm b').map((b) => num(tx(b)));
     ok(sums[0] === choNo && choNo > 0, `2. cho nợ tháng này ${sums[0]} = ô Cho nợ của Sổ chi ${choNo}`);
     ok(sums[1] === thuNo && thuNo > 0, `2. đã thu nợ ${sums[1]} = ô Thu nợ của Sổ thu ${thuNo}`);
-    ok(sums[2] === 460000, `2. còn nợ hiện tại = tổng khách còn nợ 460.000 (${sums[2]})`);
-    // 3. mỗi người một dòng; còn nợ nhiều xếp trước; gộp tiền mặt + chuyển khoản, cho nợ + trả
-    const rows = $$('.stc-np'); const row = (w) => rows.find((r) => tx($('summary b', r)).toLowerCase() === w);
-    ok(rows.length >= 8 && tx($('summary b', rows[0])) === 'Kho Tổng' && /không nhắc/i.test(tx($('summary', rows[0]))), `3. Kho Tổng đầu danh sách, ✓ không nhắc (${rows.length} người)`);
-    const dung = row('anh dũng'), hoa = row('chị hoa');
-    ok(!!dung && /cho nợ 180\.000/i.test(tx($('summary', dung))) && /90\.000/.test(tx($('.stc-r', dung))), '3. Anh Dũng: 2 lần cho nợ chuyển khoản = 180.000, còn nợ 90.000');
-    ok(!!hoa && /cho nợ 128\.000/i.test(tx($('summary', hoa))) && /đã trả 180\.000/i.test(tx($('summary', hoa))) && /hết nợ/i.test(tx($('summary', hoa))), '3. Chị Hoa: cho nợ tiền mặt + trả cùng một dòng, Hết nợ');
-    ok(!!row('bàn 5') && /cho nợ 0/i.test(tx($('summary', row('bàn 5')))), '3. nợ hoá đơn chưa trả (Bàn 5) vẫn hiện, cho nợ trong sổ = 0');
-    // 4. bấm tên → từng khoản theo ngày, ca + nút Thu nợ cho khoản còn nợ
-    $('summary', dung).click(); await sleep(300);
-    const ks = $$('.stc-nk', dung);
-    ok(ks.length === 2 && ks.every((k) => /cho nợ/i.test(tx(k)) && /ca /i.test(tx(k)) && /chuyển khoản/.test(tx(k))), '4. mở Anh Dũng: 2 dòng Cho nợ, có ca và "chuyển khoản"');
-    const tn = $('[data-col-debt="d:501"]', dung);
+    const CB = await rpc('app_cn_book', { p_branch: 1 }); const conB = CB.rows.filter((x) => !x.closed).reduce((t, x) => t + Number(x.amount), 0);
+    ok(num(tx($('#stc-no .cn-top .cn-big b'))) === conB, `2. còn nợ hiện tại = tổng còn nợ của Công nợ ${conB} (${num(tx($('#stc-no .cn-top .cn-big b')))})`);
+    // 3. người nội bộ mỗi người một dòng; Kho Tổng ✓ không nhắc
+    const pr = (w) => $$('#stc-no a.cn-ph').find((a) => tx($('b', a)).toLowerCase() === w);
+    ok(!!pr('kho tổng') && /không nhắc/i.test(tx(pr('kho tổng'))), '3. Kho Tổng một dòng, ✓ không nhắc');
+    ok(!!pr('anh dũng') && /90\.000/.test(tx(pr('anh dũng'))), '3. Anh Dũng một dòng, còn nợ 90.000');
+    // 5. tìm tên (không dấu cũng được)
+    const qi = $('#stc-no #cn-find'); const vis = () => $$('#stc-no .cn-p').filter((r) => !r.hidden && r.offsetParent);
+    const nAll = vis().length;
+    qi.value = 'dung'; qi.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
+    ok(vis().length === 1 && /anh dũng/i.test(tx(vis()[0])), '5. gõ "dung" chỉ còn Anh Dũng');
+    qi.value = ''; qi.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
+    ok(vis().length === nAll, '5. xoá ô tìm thì hiện lại đủ');
+    // 4. bấm tên → trang một người: từng khoản Cho nợ theo ngày, ca + nút Thu nợ
+    pr('anh dũng')?.click(); await sleep(800); await wait('#stc-no .cn-one'); await sleep(300);
+    const ks = $$('#stc-no .stc-nk');
+    ok(ks.length === 2 && ks.every((k) => /cho nợ/i.test(tx(k)) && /ca /i.test(tx(k)) && /chuyển khoản/.test(tx(k))), `4. mở Anh Dũng: 2 dòng Cho nợ, có ca và "chuyển khoản" (${ks.length})`);
+    const tn = $('#stc-no .cn-thuno');
     ok(!!tn, '4. có nút Thu nợ cho khoản còn nợ');
     if (tn) { tn.click(); const d = await wait(() => $('dialog[open]'), 30); ok(!!d && /thu nợ/i.test(tx(d)), '4. bấm Thu nợ mở hộp thu nợ'); d?.close(); await sleep(200); }
-    fits('tab Nợ, đã mở một người');
-    // 5. tìm tên (không dấu cũng được)
-    const qi = $('.stc-nq'); const vis = () => $$('.stc-np').filter((r) => !r.hidden && r.offsetParent);
-    qi.value = 'dung'; qi.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
-    ok(vis().length === 1 && vis()[0] === dung, '5. gõ "dung" chỉ còn Anh Dũng');
-    qi.value = ''; qi.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
-    ok(vis().length === rows.length, '5. xoá ô tìm thì hiện lại đủ');
+    fits('khung Ai còn nợ, đã mở một người');
     // 6. tab Tổng: 2 ô lớn Tổng thu / Tổng chi, gộp tiền mặt + chuyển khoản, không tính luân chuyển
     await go(`${U}&tab=tong`, '.stc-tcs');
     const tc = $$('.stc-tc');
@@ -62,7 +65,7 @@ export default async ({ sleep, out }) => {
     // 7. Quỹ ngoài (chỉ Chủ): không có tab Nợ; đường dẫn tab=no tự về Tổng
     if (role === 'chu') {
       await go('#/quan-ly/so-thu-chi?cn=ngoai&thang=2026-11&tab=no', '.stc-bigs');
-      ok(!$$('.stc-tabs a').some((a) => /^nợ$/i.test(tx(a))) && !$('.stc-nos') && !!$('.stc-bigs'), '7. Quỹ ngoài không có tab Nợ, tab=no hiện trang Tổng');
+      ok(!$$('.stc-tabs a').some((a) => /^nợ$/i.test(a.textContent.trim())) && !$('#stc-no') && !!$('.stc-bigs'), '7. Quỹ ngoài không có khung Ai còn nợ, tab=no hiện trang Tổng');
     }
     ok(!(window.__ERR || []).length, 'lỗi trang: ' + (window.__ERR || []).join(' | ').slice(0, 300));
   } catch (x) { bad.push('vấp: ' + (x.stack || x.message).slice(0, 400)); }

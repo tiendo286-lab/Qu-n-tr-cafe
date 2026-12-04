@@ -89,11 +89,11 @@ export default async ({ sleep, out }) => {
     window.__CACHO = true; location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=' + Date.now(); await sleep(1500);   // bật lại luật 3 cho mục 6–7
     // 6. phiếu chi chuyển khoản của ca (bảng Chuyển khoản)
     await go(BASE + '&pm=ck'); $('.stc-all')?.click(); await sleep(500);
-    const bo = $('#stc-book [data-bankout]');
+    const bo = $('#stc-cho [data-bankout], #stc-book [data-bankout]');   // 04/12: luật 3 — ca chờ đối soát không có nhóm trong sổ, nút nằm ở khung ca chờ phía trên
     ok(!!bo, '6. Sổ chi · bảng Chuyển khoản: ca có nút "Phiếu chi chuyển khoản"');
     if (bo) { bo.click(); await wait('dialog[open] #stc-bo', 40); await sleep(600); ok(!!$('dialog[open] #stc-bo'), '6. bấm → mở hộp Phiếu chi chuyển khoản của ca'); $('dialog[open] [data-x]')?.click(); await sleep(300); }
     await go(BASE + '&pm=tm'); $('.stc-all')?.click(); await sleep(400);
-    ok(!$('#stc-book [data-bankout]'), '6. bảng Tiền mặt không có nút phiếu chi chuyển khoản');
+    ok(!$('#stc-book [data-bankout], #stc-cho [data-bankout]'), '6. bảng Tiền mặt không có nút phiếu chi chuyển khoản');
     wide('6. Sổ chi');
     // 7. bước 154: ảnh phiếu Fabi chốt ca xem ở Đối soát Fabi (phần A)
     location.hash = '#/ca/doi-soat?id=182&tab=tien'; await sleep(500); await wait('.stc-dsp'); await sleep(500);

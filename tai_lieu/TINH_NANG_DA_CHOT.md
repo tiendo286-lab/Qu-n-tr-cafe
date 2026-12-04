@@ -678,6 +678,8 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - Bước 91–94 (14/11): máy tính hiện phiếu chốt ca + đối soát ca như điện thoại (1 cột giữa, thanh ① Phần việc / ② Phần tiền, đèn chỉ ở bước đầu / cuối); bước cuối có **✓ Hoàn thành** + **Ca tiếp theo ›**; bước Thu chi có **+ Thêm thu chi tiền mặt / chuyển khoản** (lý do bắt buộc), bước Khách nợ có **+ Thêm khách nợ**; khoản nợ đã thu ghi rõ "Đã thu ở ca … ngày …"; bước Phiếu Fabi hiện **Khách còn nợ** — quản lý ghi khách đã trả TM / CK trong ca mà nhân viên không biết (lý do bắt buộc, trả một phần, bỏ được; máy chủ 86_ql_thu_no_doi_soat.sql).
 
 ## 5r21. Tab Công nợ riêng — CHỐT và ĐÃ LÀM 14/11/2026 (bước 95, máy chủ 87_tab_cong_no.sql)
+
+> **Từ 04/12/2026:** trang Công nợ thành khung "Ai còn nợ" ở tab Tổng của Sổ thu chi (đủ nút như cũ); menu bỏ mục này, đường cũ tự chuyển — xem mục "Sổ thu chi gộp 3 tab" cuối tệp.
 - (**28/11/2026 — bày lại trang chính cho gọn, web 2026.11.28.8, chỉ giao diện, anh Tiến duyệt hình mẫu:** đầu trang một dòng tổng "Còn nợ … · N khoản / Đã thu tháng này" + hàng nút nhóm (Tất cả · Khách · Kho tổng · Chủ · Người nhà / quen — điện thoại vuốt ngang, bấm để lọc); **nợ khách mỗi khoản một dòng có nút Đã thu ngay trên dòng**; Kho tổng / Chủ / Người nhà mỗi người một dòng tổng, bấm vào trang riêng như cũ; khoản đã trả trong tháng gom vào "Đã trả tháng này" (bấm mới mở, có Bỏ đã thu; nợ khách hiện 5 khoản mới nhất); nhóm không có ai nợ thu còn một dòng; cuối nhóm Nợ khách có "Sửa khoản nợ · xem lịch sử ›". Trang riêng từng người, các hộp Ghi nợ / Đã thu / Sửa, hàm máy chủ, quyền: không đổi.)
 - (Từ chặng 6.4 — 23/11: **4 nhóm**, thêm ③ Chủ (anh Tiến), "Nợ khác" thành ④ Người nhà / người quen, nợ khách gộp người chung "Khách" — xem mục chặng 6.4.) Menu **Quản lý ca › Công nợ**, theo từng cơ sở. 3 nhóm (`shift_debts.grp`): **① Nợ khách hàng** (Nợ HĐ + khách ngoài — phiếu chốt ca nhắc thu), **② Nợ kho tổng**, **③ Nợ khác** (thêm người nợ được). Bỏ nhãn "Gia đình": khoản gia đình cũ → Nợ khác; khoản tên "Kho tổng" / trả hộ Kho tổng → Nợ kho tổng. Cột `family` tự đồng bộ (= 1 khi không phải Nợ khách hàng).
 - Mỗi người 1 dòng tổng còn nợ; từng khoản **"Nợ ngày … → Trả ngày …"** (chưa trả: N ngày, Nợ khách hàng quá 7 ngày ⚠; trả một phần: phần còn lại; đã trả hết hiện mờ trong tháng). Ô tìm tên / SĐT; ô đếm khách nợ quá 7 ngày (bấm để lọc).
@@ -1358,6 +1360,8 @@ Thiết kế đầy đủ: `tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi
 
 ## Bảng Chênh lệch tiền (27/11/2026)
 
+> **Từ 04/12/2026:** bảng thành khung "Chênh lệch tiền từng ca" ở tab Tổng của Sổ thu chi (một quán, bỏ cột Cơ sở); menu bỏ mục này, đường cũ tự chuyển — xem mục "Sổ thu chi gộp 3 tab" cuối tệp.
+
 Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design.md`; hình mẫu https://claude.ai/artifact/3tT5iPsxVtdFuY9Cfcsx5o.
 - Anh Tiến: "T muốn có giao diện bảng tiền chênh lệch này để sẽ đối soát cho chủ và quản lý" → "lên thiết kế trước khi sửa toàn bộ" → **"bảng để xem và xử lý luôn"**.
 - Trang **Quản lý ca › Chênh lệch tiền** (`#/quan-ly/chenh-lech`, quyền đối soát): chọn tháng, cơ sở (Tất cả / từng cơ sở); 5 ô tổng (Tổng thiếu · Tổng dư · Còn chờ xử lý · Chờ Chủ duyệt · Đã xử lý xong); lọc trạng thái / chỉ thiếu / chỉ dư / tiền mặt / chuyển khoản; mỗi dòng = một chênh lệch của một ca theo loại tiền: ngày · ca, cơ sở, loại tiền, phải có, thực tế, lệch (thiếu đỏ −, dư xanh +), người làm ca, đã xử lý bằng, còn lại, trạng thái. Điện thoại: mỗi dòng một thẻ.
@@ -1543,3 +1547,19 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 - Thu hồi quyền gọi `app_stc_ca_final` (Chốt ca vĩnh viễn — web không còn nút).
 - Giao diện: nút ≥ 34px ở điện thoại, nút chữ dài có đệm, ô khoá trong phiếu chốt ca nền xám, hết tràn ngang Kiểm soát / Quỹ ngoài, số tiền Tồn quỹ không rơi dòng, cột Tài khoản ở Nhân viên không ngắt giữa chữ.
 - Ghi lại, CHƯA làm: a2.21 gộp hai lệnh thêm chi + luân chuyển (anh "làm sau"); ghép phiếu thiếu ca hôm qua / dư ca hôm nay khi tiền về chậm (để phiên luật chốt tiền).
+
+## Sổ thu chi gộp 3 tab Tổng · Thu · Chi — gộp Công nợ + Chênh lệch tiền (anh Tiến chốt 04/12/2026; máy chủ `283_so_thu_chi_gop.sql` CHƯA chạy thật / chưa lên web lúc ghi dòng này, xem sổ tệp + `git log`)
+
+Thiết kế: `tai_lieu/superpowers/specs/2026-12-04-so-thu-chi-gop-design.md`; kế hoạch `tai_lieu/superpowers/plans/2026-12-04-so-thu-chi-gop.md`; nhánh `so-thu-chi-gop`.
+- Anh Tiến: "chỉ có 3 tab tổng thu và chi, các bộ lọc kia sẽ thay cho các tab đang có"; "có cả chênh lệch thừa đúng không" → có (khung tính cả thiếu lẫn thừa).
+- **3 tab Tổng · Thu · Chi** (bỏ tab Nợ / Đối soát cũ; `tab=no` cũ → `tab=tong&xem=no`). Quỹ ngoài cũng 3 tab.
+- **Tab Thu / Chi:** mở sẵn từng ngày, từng khoản (bấm Thu gọn thì nhớ trong phiên); mỗi khoản có nhãn "ai ghi" và một dòng ghi đủ ngày · ca · tiền mặt / chuyển khoản · người nợ ngay trên dòng (anh Tiến 04/12: "dòng còn rộng thì hiện đủ nội dung, không bắt bấm mở"). Màu theo loại (anh chọn): thu xanh · chi đỏ · luân chuyển xám · cho nợ cam · thu nợ tím · chênh lệch vàng. Ô lọc thêm **Nợ của ai** (Khách / Kho tổng / từng người) và **Chênh lệch** (còn / đã xử lý), lọc chồng = giao điều kiện.
+- **Tab Tổng** (từ trên xuống): thanh nhảy nhanh Việc cần làm · Chênh lệch · Ai còn nợ · Tồn quỹ → Việc cần làm → khung "ca chờ đối soát" → **Chênh lệch tiền từng ca** (thay trang Chênh lệch tiền: một quán, mặc định lọc "Còn chênh lệch", Xử lý / Duyệt / Từ chối tại chỗ) → **Ai còn nợ** (thay trang Công nợ: nhóm, tìm không dấu, Thu nợ, Trừ lương, Quán chịu (Chủ), Ghi nợ, trang một người) → Tồn quỹ.
+- **Việc cần làm:** lệch chờ xử lý → nút "Xử lý ↓" tới đúng dòng ở khung Chênh lệch; khoản chi **của ca** chưa chọn mục → "Chọn mục ›" sang Chốt tháng › Khoản không tính (`xem=khong`) cho người được giao Chốt tháng, người khác "Mở ca ›"; khoản ngoài ca → Sổ chi lọc Chưa phân loại.
+- **Tháng đã Chốt tiền:** dòng báo "Tháng đã Chốt tiền · ai · lúc nào · chỉ Chủ sửa phần tiền của tháng này" ở đầu trang (chỉ báo, không ẩn nút — máy chủ vẫn chặn như cũ).
+- Lưu / duyệt / thu nợ xong trang vẽ lại **đứng nguyên chỗ đang xem**.
+- **Menu Quản lý ca** chỉ còn Chốt ca · Sổ thu chi. Đường cũ `#/quan-ly/cong-no` (giữ cn / g / qua / p), `#/quan-ly/chenh-lech`, `#/cai-dat/nguoi-vay` tự chuyển sang tab Tổng đúng khung; nút Xem ở Yêu cầu duyệt kèm cơ sở.
+- Người **chưa được giao quán ở Bảng phân công** (Sổ thu chi từ chối) vẫn xem / thu được công nợ như trang cũ: trang chỉ còn khung Ai còn nợ + dòng báo.
+- **Máy chủ tệp 283:** chỉ thêm 2 trường đọc vào `app_stc_month`: `chot_tien` {by, at} và `ct_can` (được giao quán ở Chốt tháng). Không đổi quyền, không đổi hàm ghi. Trước khi chạy tệp 283, web vẫn chạy: không có dòng Chốt tiền, nút luôn là "Mở ca ›".
+- **Em tự quyết, chưa xác nhận:** xem ghi chép quyết định trong PR (Thu nợ đi `app_stc_collect`, người chưa giao đi `app_cn_collect_many`; một nút "Bỏ đã thu"; khung Ai còn nợ chỉ liệt kê người còn nợ, người trả xong nằm ở Đã trả).
+- Bài thử: `flow_stc_gop` (A tab Thu/Chi · B Chênh lệch · C Ai còn nợ · D tab Tổng gọn; chu 80 · qlt 75 · ql 75, máy tính + điện thoại; `role=ql&noassign=1` 8; A8 = mỗi khoản hiện đủ nội dung trên dòng); `jsc -m kiem_tra/so_thu_chi_gop_tinh.mjs` (13); trỏ lại `flow_cl`, `flow_tl238`, `flow_cn95`, `flow_nhom64`, `flow_cvno`, `flow_tabno`, `flow_stc12`, `flow_stc13`, `flow_dsca` (f); bộ vùng khoá tiền đạt.

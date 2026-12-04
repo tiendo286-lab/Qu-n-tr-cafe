@@ -31,10 +31,10 @@ export default async ({ sleep, out }) => {
     const go = async (h, sel) => { location.hash = '#/__tam'; await sleep(300); location.hash = h; await wait(sel); await sleep(1200); };
     await go('#/quan-ly/cong-no?cn=' + o.branch_id, '.cn-g');
     r.push(`menu: ${[...document.querySelectorAll('a')].some((a) => a.getAttribute('href') === '#/quan-ly/cong-no') ? 'có Công nợ' : 'KHÔNG'}`);
-    r.push(`nhóm: ${$$('.cn-g').map((g) => g.querySelector('h2').innerText + ' ' + g.querySelector('.cn-gsum').innerText + ' (' + g.querySelectorAll('.cn-p').length + ' người)').join(' | ')}`);
+    r.push(`nhóm: ${$$('.cn-g').map((g) => g.querySelector('h3').innerText + ' ' + g.querySelector('.cn-gsum').innerText + ' (' + g.querySelectorAll('.cn-p').length + ' người)').join(' | ')}`);
     r.push(`ô số: ${$$('.cn-ks .cn-k').map((x) => x.innerText.replace(/\s+/g, ' ')).join(' | ')} · quá hạn: ${txt('.cn-latebox')} · ${W()}`);
     chk(document.documentElement.scrollWidth <= document.documentElement.clientWidth, 'trang chính Công nợ không tràn ngang (' + W() + ')');   // 28/11: hàng nút nhóm vuốt ngang trong khung của nó
-    chk(!!document.querySelector('.cn-g[data-g="khach"] .cn-r .cn-thu1'), 'nợ khách: nút Đã thu ngay trên dòng');
+    chk(!!document.querySelector('.cn-g[data-g="khach"] .cn-r .cn-thuno'), 'nợ khách: nút Thu nợ ngay trên dòng');   // 04/12: Đã thu → Thu nợ
     { // bước 97: bấm ô nhóm → chỉ hiện nhóm đó; bấm lại → cả 3 nhóm
       $('.cn-k[href*="g=kho"]').click(); await sleep(300); await wait('.cn-g'); await sleep(1200);
       r.push(`97 lọc Kho tổng: ${$$('.cn-g').map((g) => g.dataset.g).join(',')} · ô đang chọn ${txt('.cn-k.on .k')}`);
@@ -52,23 +52,23 @@ export default async ({ sleep, out }) => {
     $('#cn-find').value = 'bình'; $('#cn-find').dispatchEvent(new Event('input')); await sleep(300);
     r.push(`tìm "bình": hiện ${$$('.cn-p').filter((x) => !x.hidden).length} người`);
     // chi tiết
-    $$('.cn-p').find((x) => !x.hidden).querySelector('.cn-ph').click(); await wait('#cn-thu'); await sleep(1200);
-    r.push(`chi tiết: ${txt('h1')} · ${txt('.cn-big')} · ${W()}`);
+    $$('.cn-p').find((x) => !x.hidden).querySelector('.cn-ph').click(); await wait('.cn-thumany'); await sleep(1200);
+    r.push(`chi tiết: ${txt('.cn-pname')} · ${txt('.cn-big')} · ${W()}`);
     await halt('2');
     // bước 159: khách trả một lần — đưa thiếu thì hỏi trước, khoản cũ trả đủ, phần còn thiếu thành nợ mới; bỏ thu → nợ mới tự xoá
-    $('#cn-thu').click(); await wait('dialog[open] form [name=amount]'); await sleep(300);
+    $('.cn-thumany').click(); await wait('dialog[open] form [name=amount]'); await sleep(300);
     asked.length = 0;
     f = $$('dialog[open] form').pop(); f.amount.value = '100.000'; f.requestSubmit(); await sleep(2500); await wait('.cn-big');
-    r.push(`thu 100.000: ${txt('.cn-big')} · ${$$('section h2').map((x) => x.innerText).join(' / ')}`);
+    r.push(`thu 100.000: ${txt('.cn-big')} · ${$$('#stc-no h3').map((x) => x.innerText).join(' / ')}`);
     chk(asked.some((m) => /đưa thiếu 200\.000/.test(m)), 'đưa thiếu 200.000 → web hỏi trước');
     chk(txt('.cn-big').includes('200.000'), 'sau khi thu 100.000: còn nợ 200.000 (nợ mới)');
     chk($$('.cn-l').some((l) => /trả .*quản lý thu/i.test(l.innerText) && l.innerText.includes('300.000')), 'khoản cũ ghi trả đủ 300.000 · quản lý thu');
     $('.cn-unthu').click(); await sleep(2500); await wait('.cn-big');
     r.push(`bỏ thu: ${txt('.cn-big')}`);
     chk(txt('.cn-big').includes('300.000'), 'bỏ thu → nợ mới tự xoá, còn nợ 300.000');
-    $('#cn-edit').click(); await wait('dialog[open] form [name=grp]'); await sleep(300);
+    $('.cn-editp').click(); await wait('dialog[open] form [name=grp]'); await sleep(300);
     f = $$('dialog[open] form').pop(); [...f.grp].find((x) => x.value === 'khach').checked = true; f.requestSubmit(); await sleep(2500); await wait('.cn-big');
-    r.push(`đổi nhóm: ${decodeURIComponent(location.hash)} · ${txt('.sub')}`);
+    r.push(`đổi nhóm: ${decodeURIComponent(location.hash)} · ${txt('.cn-pname')}`);
     // bước 156: trang Đối soát ca không còn bước Thu chi (nút Thành nợ) — đã bỏ phần thử đó; tiền làm ở Sổ thu chi
     r.push(W());
   } catch (e) { r.push('LỖI ' + (e.stack || e)); fails.push('LỖI ' + (e.message || e)); }

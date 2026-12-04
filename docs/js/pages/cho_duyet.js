@@ -3,12 +3,13 @@
 //  * Bấm duyệt = gọi đúng hàm duyệt SẴN CÓ của từng loại — trang này không đặt luật mới, không tính tiền.
 //  * Nghỉ & làm thay: nhúng nguyên bảng của tab Duyệt theo buổi (mountX2Board trong duyet_buoi_bang.js — 30/11 anh Tiến bỏ tab cũ), không viết lại.
 //  * Thiết kế: tai_lieu/superpowers/specs/2026-11-29-cho-chu-duyet-design.md
-import { state } from '../app.js?v=2026.12.04.6';
-import { rpc } from '../sb.js?v=2026.12.04.6';
-import { fmt } from '../tien.js?v=2026.12.04.6';
-import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.04.6';
-import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.04.6';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.04.6';
+import { state } from '../app.js?v=2026.12.04.7';
+import { catalog } from '../data.js?v=2026.12.04.7';
+import { rpc } from '../sb.js?v=2026.12.04.7';
+import { fmt } from '../tien.js?v=2026.12.04.7';
+import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.04.7';
+import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.04.7';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.04.7';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
 const HREF = '/quan-ly/cho-duyet';
@@ -43,6 +44,8 @@ export async function render() {
   if (!['chu', 'ql_tong'].includes(role)) return { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
   const title = 'Yêu cầu duyệt';
   let D = await rpc('app_duyet_cho');
+  const C = await catalog().catch(() => null);   // 04/12: mã cơ sở → id, để nút Xem của Chênh lệch tiền mở đúng quán
+  const cnOf = Object.fromEntries((C?.activeBranches || []).map((b) => [b.display_code || b.code, b.id]));
   const openAll = new Set();   // nhóm đã bấm "Xem tất cả"
   const groups = () => visibleGroups(D);
   // 30/11: dấu tích nhớ ngoài trang, để vẽ lại (duyệt việc khác, Xem tất cả, tải lại) không mất. Gửi đi vẫn lấy theo ô đang tích trên màn hình.
@@ -59,7 +62,7 @@ export async function render() {
         ${it.by && g.id !== 'phat' ? html`<div class="st-meta">${it.by} gửi</div>` : ''}</div>
       <div class="cd-acts">
         ${g.viewOnly ? '' : html`<button type="button" class="btn sm" data-yes="1">${g.yes}</button>${g.no ? html`<button type="button" class="btn sm secondary" data-no="1">${g.no}</button>` : ''}`}
-        <a class="btn sm ${g.viewOnly ? '' : 'secondary'} cd-view" href="${linkOf(g.id, it)}">Xem</a></div></div>`;
+        <a class="btn sm ${g.viewOnly ? '' : 'secondary'} cd-view" href="${linkOf(g.id, it, cnOf)}">Xem</a></div></div>`;
   const grpHtml = (g) => { const all = openAll.has(g.id), list = firstN(g.items, 3, all).slice(0, all ? CHUNK : 3);
     return html`<section class="cd-grp" id="cd-g-${g.id}" data-grp="${g.id}">
       <div class="cd-gh"><h2>${g.name}</h2><span class="pill warn">${g.count} chờ</span></div>

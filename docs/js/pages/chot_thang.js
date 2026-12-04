@@ -1,15 +1,15 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.04.6';
-import { render as rerender } from '../app.js?v=2026.12.04.6';
-import { vnToday } from '../data.js?v=2026.12.04.6';
-import { rpc } from '../sb.js?v=2026.12.04.6';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.04.6';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.04.6';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.04.6';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo } from '../chot_thang_tinh.js?v=2026.12.04.6';
-import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.04.6';
-import { mountNo, secNo } from '../chot_thang_no.js?v=2026.12.04.6';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.04.7';
+import { render as rerender } from '../app.js?v=2026.12.04.7';
+import { vnToday } from '../data.js?v=2026.12.04.7';
+import { rpc } from '../sb.js?v=2026.12.04.7';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.04.7';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.04.7';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.04.7';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo } from '../chot_thang_tinh.js?v=2026.12.04.7';
+import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.04.7';
+import { mountNo, secNo } from '../chot_thang_no.js?v=2026.12.04.7';
 
 export const perm = 'chot_thang';
 
@@ -75,7 +75,7 @@ function missBox(M, D, cn, month, cur) {
   if (ext) lines.push(html`<li><b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.</li>`);
   // tệp 242: nợ khách hàng chưa thu / chưa trừ lương · ca dự kiến thiếu phiếu · ca dư để sau — ba thứ này chặn chốt tháng
   const nk = M?.no_khach || []; const tp = M?.thieu_phieu || []; const cd = M?.ca_du || [];
-  if (nk.length) lines.push(html`<li class="ct-nk"><b>${nk.length} khoản nợ khách hàng chưa thu / chưa trừ lương · ${vnd(sum(nk, (x) => x.amount))}</b> — vào <a href="#/quan-ly/cong-no?cn=${cn}&p=khach|khách">Công nợ</a>: khách trả thì bấm Đã thu, khách không trả thì bấm "Khách không trả → Trừ lương". Tháng đã khoá lương thì Chủ bấm Mở khoá lương ở Bảng công trước.
+  if (nk.length) lines.push(html`<li class="ct-nk"><b>${nk.length} khoản nợ khách hàng chưa thu / chưa trừ lương · ${vnd(sum(nk, (x) => x.amount))}</b> — vào <a href="#/quan-ly/so-thu-chi?cn=${cn}&tab=tong&xem=no">Sổ thu chi › Ai còn nợ</a>: khách trả thì bấm Thu nợ, khách không trả thì bấm Trừ lương. Tháng đã khoá lương thì Chủ bấm Mở khoá lương ở Bảng công trước.
     <details><summary>Xem ${nk.length} khoản</summary>${nk.map((x) => html`<div class="st-meta">${dmy(x.date).slice(0, 5)}${x.shift ? ` ca ${x.shift}` : ''} · ${x.name} · <b>${vnd(x.amount)}</b></div>`)}</details></li>`);
   if (tp.length) lines.push(html`<li class="ct-tp"><b>${tp.length} ca dự kiến chưa có phiếu chốt ca</b> — tích ca rồi ghi "Quán nghỉ" hoặc lý do.
     <details><summary>Chọn ca (${tp.length})</summary><div class="ct-chips">${tp.map((x, i) => html`<label class="ct-chip"><input type="checkbox" class="ct-tpc" value="${i}"> ${caLb(x)}</label>`)}</div>
@@ -458,6 +458,7 @@ export async function render({ params }) {
       mountSettings(B); mountBranch(D, cn, month, cats, catOpts); mountSua({ D, STC, cn, month, catOpts }); mountNo({ STC, TX, cn, month, catOpts }); mountRut(D, cn, month); mountThieu(D, M, cn); mountTien(cn, month);
       $$('.ct-go, .ct-go-btn[data-go]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
       $$('details[data-ng]').forEach((x) => x.addEventListener('toggle', () => { if (x.open) NG.add(x.dataset.ng); else NG.delete(x.dataset.ng); }));
+      if (params.xem === 'khong') setTimeout(() => document.getElementById('ct-s-khong')?.scrollIntoView({ block: 'start' }), 60);   // 04/12: Sổ thu chi › Việc cần làm › Chọn mục ›
     },
   };
 }

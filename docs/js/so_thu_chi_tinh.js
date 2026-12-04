@@ -94,6 +94,8 @@ export function locChips(f, names = {}) {
   if (f.type) out.push({ k: 'type', label: `Loại: ${(names.type || {})[f.type] || f.type}` });
   if (f.cat) out.push({ k: 'cat', label: `Nhóm: ${f.cat}` });
   if (f.st) out.push({ k: 'st', label: `Trạng thái: ${lab(names.st, f.st)}` });
+  if (f.no) out.push({ k: 'no', label: `Nợ của: ${lab(names.no, f.no)}` });
+  if (f.cl) out.push({ k: 'cl', label: `Chênh lệch: ${f.cl === 'con' ? 'còn chưa xử lý' : 'đã xử lý'}` });
   return out;
 }
 
@@ -329,7 +331,7 @@ export function gapParts(ca, cas, pm, signedGap) {
 
 // ---------------- Bước 152: bộ lọc Sổ thu / Sổ chi ----------------
 // Bộ lọc giữ trên đường dẫn: loc=q:<chữ>,src:<nguồn>,type:<loại>,cat:<nhóm>,st:<trạng thái> (giá trị đã mã hoá).
-export const LOC_EMPTY = Object.freeze({ q: '', src: '', type: '', cat: '', st: '' });
+export const LOC_EMPTY = Object.freeze({ q: '', src: '', type: '', cat: '', st: '', no: '', cl: '' });   // no / cl: lọc Nợ của ai · Chênh lệch (3 tab, anh Tiến 04/12)
 const LOC_KEYS = Object.keys(LOC_EMPTY);
 export function parseLoc(s) {
   const f = { ...LOC_EMPTY };
@@ -364,6 +366,12 @@ export function filterItems(items, f, ctx = {}) {
     if (f.st === 'tl' && !(x.col === 'lech' && liveTl(x).length)) return false;
     if (f.st === 'fin' && !(x.ca_id != null && fin(x.ca_id))) return false;
     if (f.st === 'open' && !(x.ca_id != null && !fin(x.ca_id))) return false;
+    if (f.no) {   // Nợ của ai: g:<nhóm> | p:<tên>
+      if (x.col !== 'no') return false;
+      const N = noGroupOf(x, ctx.people);
+      if (f.no.startsWith('g:') ? N.g !== f.no.slice(2) : noKey(N.who) !== noKey(f.no.slice(2))) return false;
+    }
+    if (f.cl && !(x.col === 'lech' && (f.cl === 'con') === /Chờ/.test(x.status || ''))) return false;
     if (q) {
       const hay = fold([x.title, x.cat, x.meta, x.ly_do, ...((x.gap && x.gap.tl) || []).flatMap((t) => [t.name, t.reply])].filter(Boolean).join(' · '));
       if (!hay.includes(q)) return false;
@@ -460,7 +468,7 @@ export function dsCtx(D, ca) {
 
 // ---- Tab Nợ (anh Tiến 03/12): cho nợ + thu nợ gộp theo người (tiền mặt + chuyển khoản), kèm còn nợ hiện tại. Bài thử: kiem_tra/no_theo_nguoi.mjs
 // items: khoản của sổ tháng (cột 'no' có who do máy chủ gắn); open: D.open_debts (còn nợ, gồm cả nợ hoá đơn, mọi tháng).
-const noKey = (s) => String(s || '').trim().toLowerCase();
+export const noKey = (s) => String(s || '').trim().toLowerCase();
 const noWho = (x) => {
   if (x.who) return String(x.who).trim();
   const t = String(x.title || '');
@@ -487,3 +495,13 @@ export function tongThuChi(items) {
   const its = live(items || []);
   return { thu: total(its.filter((x) => x.book === 'thu' && x.col !== 'lc')), chi: total(its.filter((x) => x.book === 'chi' && x.col !== 'lc' && !x.to_qn)), lc: total(its.filter((x) => x.book === 'thu' && x.col === 'lc')) };
 }
+
+// ---- Sổ thu chi 3 tab (anh Tiến 04/12): nhóm của người nợ trên một khoản cột 'no' + lớp màu theo loại khoản. Bài thử: kiem_tra/so_thu_chi_gop_tinh.mjs
+// people: D.people ({ name, grp }); không có tên trong danh sách thì là khách (Trả hộ Kho tổng → kho).
+export function noGroupOf(x, people) {
+  const who = noWho(x); const k = noKey(who);
+  const p = (people || []).find((q) => noKey(q.name) === k);
+  return { g: p?.grp || (k === 'kho tổng' ? 'kho' : 'khach'), who };
+}
+// thu: Doanh thu / Thu khác xanh · Thu nợ tím; chi: Các khoản chi đỏ · Cho nợ cam; Luân chuyển xám; Chênh lệch vàng
+export const kindCls = (book, col) => (col === 'lc' ? 'k-lc' : col === 'lech' ? 'k-lech' : col === 'no' ? (book === 'thu' ? 'k-tra' : 'k-cho') : book === 'thu' ? 'k-thu' : 'k-chi');

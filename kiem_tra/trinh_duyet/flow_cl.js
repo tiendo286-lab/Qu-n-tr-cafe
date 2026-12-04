@@ -1,4 +1,5 @@
-// Bảng Chênh lệch tiền (#/quan-ly/chenh-lech, anh Tiến 27/11/2026). Chạy trên web dựng ĐỦ dữ liệu (stc_fixture), index.html và test/phone.html:
+// Bảng Chênh lệch tiền (anh Tiến 27/11/2026) — từ 04/12 là khung #stc-lech ở tab Tổng của Sổ thu chi (một quán); đường #/quan-ly/chenh-lech tự chuyển sang.
+// Chạy trên web dựng ĐỦ dữ liệu (stc_fixture), index.html và test/phone.html:
 //   role=chu — mọi cơ sở, số khớp sổ tháng của Sổ thu chi, lọc, mở Phiếu chênh lệch tại bảng và lưu Quán chịu (Chủ: xong ngay), Mở ca
 //   role=ql  — chỉ cơ sở được giao; Quán chịu của quản lý thành "Chờ Chủ duyệt", quản lý không có nút Duyệt
 //   role=nv  — không vào được
@@ -17,20 +18,19 @@ export default async ({ visit, sleep, out }) => {
   try {
     if (role === 'nv') {
       const root = await visit('#/quan-ly/chenh-lech?thang=' + month);
-      ok(/không có quyền/i.test(txt(root)) && !q('#cl-page'), 'nhân viên không vào được bảng Chênh lệch tiền');
+      ok(/không có quyền/i.test(txt(root)) && !q('#stc-lech'), 'nhân viên không vào được bảng Chênh lệch tiền');
     } else {
       // Anh Tiến chốt 27/11: chỉ ca đã đối soát xong mới về bảng. Dựng: mọi ca đã Hoàn thành, riêng 1 ca có lệch thì CHƯA.
       await rpc('app__test_ca_done', { p_on: true });
       const M0 = await rpc('app_stc_month', { p_branch: 1, p_month: month });
       const hold = (M0.items || []).find((x) => !x.void && x.col === 'lech' && x.ca_id && x.gap && Number(x.gap.avail || 0) > 0 && !/Lệch nhỏ/.test(String(x.status || '')));
       if (hold) await rpc('app__test_ca_done', { p_id: hold.ca_id, p_on: false });
-      // Tất cả cơ sở: nạp được, nút "Tất cả cơ sở" đang bật. (Máy chủ giả trả cùng một sổ cho mọi cơ sở nên phần so số bên dưới làm ở trang một cơ sở.)
-      await visit('#/quan-ly/chenh-lech?thang=' + month); await waitFor(() => !!q('#cl-page'));
-      ok(!!q('#cl-page') && /Tất cả cơ sở/i.test(txt(q('.cl-cn a.on'))) && rows().length > 0, 'mở trang: mặc định Tất cả cơ sở, có dòng');
-      if (role === 'ql') ok(/không được xem tiền/i.test(txt(q('#cl-page'))), 'quản lý ở Tất cả cơ sở: có dòng ghi các cơ sở không được xem tiền');
-      await visit('#/quan-ly/chenh-lech?thang=' + month + '&cn=1'); await waitFor(() => !!q('#cl-page'));
-      ok(!!q('a[href="#/quan-ly/chenh-lech"]') || !!q('a[href^="#/quan-ly/chenh-lech"]'), 'menu Quản lý ca có mục Chênh lệch tiền');
-      ok(qa('#cl-tiles .cl-tile').length === 5, 'có 5 ô tổng');
+      // 04/12: đường cũ không ghi cơ sở ("Tất cả cơ sở") → Sổ thu chi tab Tổng của quán đang xem, có khung Chênh lệch
+      await visit('#/quan-ly/chenh-lech?thang=' + month); await waitFor(() => !!q('#stc-lech'));
+      ok(/so-thu-chi/.test(location.hash) && !!q('#stc-lech') && rows().length > 0, 'đường cũ không ghi cơ sở: về Sổ thu chi, khung Chênh lệch có dòng');
+      await visit('#/quan-ly/chenh-lech?thang=' + month + '&cn=1'); await waitFor(() => !!q('#stc-lech'));
+      q('#cl-f [data-f="st"][data-v=""]')?.click(); await sleep(150);   // 04/12: khung mở sẵn lọc "Còn chênh lệch" — bấm Tất cả để so đủ dòng
+      ok(qa('#stc-lech #cl-tiles .cl-tile').length === 5, 'có 5 ô tổng');
       { const ds = rows().map((r) => { const m = /(\d\d)\/(\d\d)/.exec(txt(r.cells[0])); return m ? m[2] + m[1] : ''; });   // 28/11: xếp theo ngày, cũ ở trên
         ok(ds.length > 1 && ds.every((d, i) => d && (!i || ds[i - 1] <= d)), 'bảng xếp theo ngày, ngày cũ ở trên (không gom theo trạng thái) — ' + ds[0] + ' … ' + ds[ds.length - 1]); }
       ok(rows().length > 0, 'bảng có dòng chênh lệch — ' + rows().length);
@@ -43,14 +43,15 @@ export default async ({ visit, sleep, out }) => {
       ok(!!hold && !q(`#cl-box tr.cl-r[data-key="1:${hold.id}"]`) && /chưa đối soát xong/i.test(txt(q('#cl-chua'))), 'ca có lệch nhưng CHƯA đối soát xong: không có trong bảng, đầu bảng có dòng nhắc — ' + txt(q('#cl-chua')).slice(0, 60));
       const code = M.branch.code;
       q('#cl-f [data-f="st"][data-v="nho"]')?.click(); await sleep(150);
-      const nNho = q('#cl-f [data-f="st"][data-v="nho"]') ? rows().filter((r) => cell(r, 'Cơ sở') === code).length : 0;
+      const nNho = q('#cl-f [data-f="st"][data-v="nho"]') ? rows().length : 0;   // 04/12: khung chỉ xem một quán (không còn cột Cơ sở)
       q('#cl-f [data-f="st"][data-v=""]').click(); await sleep(150);
-      const mine = rows().filter((r) => cell(r, 'Cơ sở') === code);
+      const mine = rows();
       ok(mine.length + nNho === want.length, `cơ sở ${code}: số dòng trên bảng (${mine.length} + ${nNho} lệch nhỏ) = số dòng chênh lệch của Sổ thu chi (${want.length})`);
       const sumTable = mine.reduce((s, r) => s + Math.abs(num(cell(r, 'Lệch'))), 0);
       const sumStc = want.filter((x) => !/Lệch nhỏ/.test(String(x.status || ''))).reduce((s, x) => s + Number(x.gross ?? x.amount), 0);
       ok(sumTable === sumStc, `cơ sở ${code}: tổng tiền lệch trên bảng = Sổ thu chi (${sumTable} / ${sumStc})`);
-      ok(rows().every((r) => cell(r, 'Cơ sở') === code) && txt(q('.cl-cn a.on')) === code, 'chọn một cơ sở: chỉ hiện dòng của cơ sở đó');
+      ok(!q('#stc-lech th, #stc-lech td[data-l="Cơ sở"]') || !qa('#stc-lech th').some((th) => /cơ sở/i.test(txt(th))), 'khung một quán: không còn cột Cơ sở');
+      ok(txt(q('.branch-tabs a.on')) === code, 'đang xem đúng cơ sở ' + code);
       // lọc
       q('#cl-f [data-f="st"][data-v="cho"]').click(); await sleep(150);
       ok(rows().length > 0 && rows().every((r) => r.classList.contains('cho') && /Còn chênh lệch/i.test(cell(r, 'Trạng thái'))), 'lọc Còn chênh lệch: chỉ còn dòng còn chênh lệch — ' + rows().length);
@@ -67,7 +68,7 @@ export default async ({ visit, sleep, out }) => {
         const r = dl.getBoundingClientRect(); ok(r.right <= innerWidth + 1 && r.left >= -1, 'phiếu nằm trọn trong khung');
         q('[data-act="qc"]', dl).click(); await sleep(150);
         q('[name=reason]', dl).value = 'Thử bảng chênh lệch';
-        q('form', dl).requestSubmit(); await waitFor(() => !q('dialog[open] .stc-gapd')); await waitFor(() => !!q('#cl-page')); await sleep(400);
+        q('form', dl).requestSubmit(); await waitFor(() => !q('dialog[open] .stc-gapd')); await waitFor(() => !!q('#stc-lech')); await sleep(400);
         q('#cl-f [data-f="st"][data-v=""]')?.click(); await sleep(200);
         const r1 = q(`#cl-box tr.cl-r[data-key="${key}"]`);
         if (role === 'chu') ok(!!r1 && r1.classList.contains('xong') && num(cell(r1, 'Còn lại')) === 0 && /Quán chịu/.test(cell(r1, 'Đã xử lý bằng')), 'Chủ lưu Quán chịu: dòng thành Đã xử lý, còn lại 0, ghi "Quán chịu" — ' + (r1 ? cell(r1, 'Trạng thái') + ' / ' + cell(r1, 'Đã xử lý bằng') : 'mất dòng'));
@@ -81,7 +82,8 @@ export default async ({ visit, sleep, out }) => {
       }
       // quản lý đối soát xong ca đang giữ lại → chênh lệch của ca đó về bảng
       if (hold) { await rpc('app__test_ca_done', { p_id: hold.ca_id, p_on: true });
-        await visit('#/quan-ly/chenh-lech?thang=' + month + '&cn=1&t=' + Date.now()); await waitFor(() => !!q('#cl-page')); await sleep(200);
+        await visit('#/quan-ly/so-thu-chi?cn=1&thang=2026-10'); await sleep(300);   // 04/12: đổi tháng để bỏ sổ nhớ 60 giây của Sổ thu chi
+        await visit('#/quan-ly/chenh-lech?thang=' + month + '&cn=1&t=' + Date.now()); await waitFor(() => !!q('#stc-lech')); await sleep(200);
         for (const b of qa('#cl-f [data-f="dir"][aria-pressed="true"], #cl-f [data-f="pm"][aria-pressed="true"]')) { b.click(); await sleep(120); }   // bỏ các nút lọc còn bật từ bước trước
         q('#cl-f [data-f="st"][data-v=""]')?.click(); await sleep(150);
         ok(!!q(`#cl-box tr.cl-r[data-key="1:${hold.id}"]`), 'ca đó đối soát xong → chênh lệch của nó xuất hiện trong bảng'); }

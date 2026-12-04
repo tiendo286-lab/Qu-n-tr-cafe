@@ -1,7 +1,7 @@
 // Bước 109 — phần dùng chung của Công việc (Bảng phân công Đợt 1): tên việc, thẻ việc tự động, thẻ Giao việc riêng, hộp thoại giao / báo xong / kiểm tra.
-import { rpc, sb } from './sb.js?v=2026.12.04.6';
-import { compressImage } from './tien.js?v=2026.12.04.6';
-import { $, $$, dialog, html, raw, str } from './ui.js?v=2026.12.04.6';
+import { rpc, sb } from './sb.js?v=2026.12.04.7';
+import { compressImage } from './tien.js?v=2026.12.04.7';
+import { $, $$, dialog, html, raw, str } from './ui.js?v=2026.12.04.7';
 
 export const JOBS = {
   1: 'Đối soát ca', 2: 'Phân chia nhân viên phát sinh', 3: 'File ca Fabi', 4: 'Chuyển khoản thực nhận', 7: 'Lệch tiền ca', 8: 'Xem giải trình khoản trừ',
@@ -46,7 +46,7 @@ export function debtBox(debts, now, link = true) {
     const old = Math.min(...g.rows.map((d) => ms(d.at)).filter((x) => Number.isFinite(x)));
     return html`<details class="pc-debtg" data-br="${g.id}"><summary><span class="grow"><span class="pc-br">${g.code}</span> <b>${g.rows.length} khoản khách nợ</b>
         <span class="pc-sub">${Number.isFinite(old) ? `lâu nhất ${dur(ms(now) - old)} · ` : ''}bấm để xem từng khoản</span></span><span class="amt">${money(sum)}</span>
-        ${link ? html`<a class="btn sm secondary" href="#/quan-ly/cong-no?cn=${g.id}">Mở Công nợ →</a>` : ''}</summary>
+        ${link ? html`<a class="btn sm secondary" href="#/quan-ly/so-thu-chi?cn=${g.id}&tab=tong&xem=no">Mở Công nợ →</a>` : ''}</summary>
       ${g.rows.map((d) => html`<div class="pc-debt1"><div class="grow"><b>${d.name}</b> <span class="pill mute">${DEBT_KIND[d.kind] || d.kind}</span>
         <div class="pc-sub">Ghi nợ ${fd(d.at)} · đã ${dur(ms(now) - ms(d.at))}${d.note ? ' · ' + d.note : ''}</div></div><span class="amt1">${money(d.amount)}</span></div>`)}</details>`; })}</div>`;
 }

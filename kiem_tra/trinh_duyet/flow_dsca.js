@@ -52,10 +52,10 @@ export default async ({ sleep, out }) => {
       await until(() => location.hash.startsWith('#/ca/doi-soat'));
       const hp = new URLSearchParams(location.hash.split('?')[1] || '');
       ok(location.hash.startsWith('#/ca/doi-soat') && hp.get('id') === '182' && hp.get('tab') === 'tien' && hp.get('b') === '2', `(e) đường cũ ?tab=doi-soat&ds=182&b=2 → ${location.hash.slice(0, 70)}`);
-      // (f) Sổ thu chi chỉ còn Tổng · Sổ thu · Sổ chi
+      // (f) Sổ thu chi chỉ còn Tổng · Thu · Chi (04/12: gộp tab Nợ vào Tổng, đổi tên Sổ thu / Sổ chi → Thu / Chi)
       await go('#/quan-ly/so-thu-chi?cn=1&thang=2026-11', '.stc-tabs');
       const tabs = $$('.stc-tabs a').map((a) => txt(a));
-      ok(tabs.join('|') === 'tổng|sổ thu|sổ chi|nợ' && !tabs.some((t) => t.includes('đối soát')), '(f) Sổ thu chi không còn tab Đối soát Fabi: ' + tabs.join(' · '));
+      ok(tabs.join('|') === 'tổng|thu|chi' && !tabs.some((t) => t.includes('đối soát')), '(f) Sổ thu chi không còn tab Đối soát Fabi: ' + tabs.join(' · '));
       const m = await import('../js/pages/so_thu_chi.js');
       ok(typeof m.stcPart === 'function' && typeof m.stcBind === 'function', '(e2) so_thu_chi.js có stcPart / stcBind (khối số máy Fabi dùng chung cho trang đối soát ca)');
 

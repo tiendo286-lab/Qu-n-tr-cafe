@@ -48,7 +48,7 @@ export function makeFin(T, me) {
       closed: cl ? { by: name(cl.closed_by), at: cl.closed_at, note: cl.note } : null };
   };
   // Thu chi (Quản lý ca): người có quyền Đối soát xem mọi cơ sở
-  const tcCan = (b) => !!me.perms?.doi_soat || canB(b);
+  const tcCan = (b) => (window.__CN_ONLY == null || Number(b) === Number(window.__CN_ONLY)) && (!!me.perms?.doi_soat || canB(b));   // __CN_ONLY: bài thử chỉ cho xem công nợ một quán (flow_stc_gop C7)
   const ktId = () => { T.loan_people = T.loan_people || []; let k = T.loan_people.find((p) => p.name.toLowerCase() === 'kho tổng'); if (!k) { k = { id: T.loan_people.length + 1, name: 'Kho tổng', phone: null, note: null, active: true }; T.loan_people.push(k); } return k.id; };
   const tcRows = (b, from, to) => {
     const brs = T.branches.filter((x) => x.status === 'Đang hoạt động' && tcCan(x.id) && (!b || x.id === b)).map((x) => x.id);
@@ -267,7 +267,7 @@ export function makeFin(T, me) {
     app_gap_decision_delete({ p_id }) { T.gap_d = (T.gap_d || []).filter((x) => x.id !== p_id); },
     // bước 70: khách nợ (quản lý ghi, không thuộc ca) + khách nợ từ phiếu ca
     app_cn_book({ p_branch }) {   // bước 95
-      if (!tcCan(p_branch)) throw new Error('Bạn không được xem / sửa thu chi của cơ sở này.');
+      if (!tcCan(p_branch)) throw Object.assign(new Error('Bạn không được xem / sửa thu chi của cơ sở này.'), { code: 'P0001' });   // mã như máy chủ thật tự từ chối
       const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); const rep = (id) => T.shift_reports.find((x) => x.id === id);
       const rows = (T.shift_debts || []).filter((d) => d.branch_id === p_branch && (d.closed_at || d.report_id == null || rep(d.report_id)?.status === 'hoan_thanh')).map((d) => {
         const r = rep(d.report_id); const c = rep(d.closed_report_id); const mv = rep(d.mv_report);

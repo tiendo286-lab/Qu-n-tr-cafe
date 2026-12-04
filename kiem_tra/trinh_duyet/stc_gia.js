@@ -244,7 +244,7 @@ export function makeStc(T, me) {
       if (window.__STC_FAIL) throw new Error('Bạn không được xem thu chi của cơ sở này.');   // trang đối soát ca mới (flow_dsm1): giả lập không được xem tiền
       // bước 152: quản lý cơ sở chỉ được giao cơ sở đầu tiên (giả lập Phân công việc Đối soát ca)
       const mine = (bid) => admin() || (me.role === 'ql' && Number(bid) === st().branches[0].id);
-      if (!mine(p_branch)) throw new Error('Bạn không được xem thu chi của cơ sở này.');
+      if (!mine(p_branch) || (me.role === 'ql' && new URLSearchParams(location.search).get('noassign'))) throw new Error('Bạn không được xem thu chi của cơ sở này.');   // 04/12: noassign = chưa được giao quán
       const d = copy(st()); d.owner = me.role === 'chu';
       d.ca_debts = (d.ca_debts || []).map((x) => (x.t === 'moi' ? { ...x, grp: x.grp || 'khach', sorted: !!x.sorted || (x.grp || 'khach') === 'khach' } : x));
       // như app__stc_no_nguoi: khoản cột Nợ có tên người (cho nợ: tên sau "Nợ CK –" / "Khách mượn –"; thu nợ: tên khoản nợ). Tab Nợ (03/12) gộp theo tên này
@@ -257,6 +257,11 @@ export function makeStc(T, me) {
       d.ca_cho = window.__CACHO ? d.cas.filter((c) => !c.done).map((c) => c.id) : [];   // tệp 270 (luật 3): ca đã gửi nhưng chưa Hoàn thành đối soát → chưa vào sổ. Bật bằng window.__CACHO = true (flow_lct1); các bài cũ dựng trước luật này vẫn coi mọi ca đã vào sổ
       d.gap_du = copy(window.__GAPDU || []);   // tệp 238: phần đã xử lý nhiều hơn số lệch
       if (new URLSearchParams(location.search).get('stclock')) d.locked = true;   // bước 163: &stclock=1 giả tháng đã Chốt tháng
+      d.chot_tien = window.__CHOT_TIEN ? copy(window.__CHOT_TIEN) : null;   // tệp 283: tháng đã Chốt tiền ({ by, at })
+      d.ct_can = admin() || window.__CT_CAN === true;   // tệp 283: được giao quán ở Chốt tháng (Chủ / QL tổng luôn được)
+      if (window.__STC_NHIEU && p_month === '2026-11') {   // Sổ thu chi gộp: tháng nhiều khoản (đo vẽ mở sẵn)
+        for (let i = 0; i < Number(window.__STC_NHIEU); i++) d.items.push({ id: 'e:n' + i, book: i % 2 ? 'thu' : 'chi', col: i % 2 ? 'khac' : 'chi', pm: 'tm', amount: 10000 + i, date: `2026-11-${String(1 + (i % 28)).padStart(2, '0')}`, ca_id: null, src: 'entry', title: 'Khoản thử ' + i, cat: i % 2 ? null : 'Nguyên liệu', can_edit: true });
+      }
       return d;
     },
     app_stc_ext({ p_month }) {
@@ -298,7 +303,13 @@ export function makeStc(T, me) {
       return id;
     },
     app_stc_collect({ p_debt, p, p_reason }) {
-      need(); amountOk(p.amount); const od = st().open_debts.find((d) => d.id === 'd:' + p_debt); if (!od) throw new Error('Không tìm thấy khoản nợ.');
+      need(); amountOk(p.amount);
+      const sd = (T.shift_debts || []).find((d) => d.id === Number(p_debt) && !d.closed_at);   // 04/12: khung Ai còn nợ thu khoản nợ của Công nợ (bảng nợ thật là một — giả lập ưu tiên khoản bài thử vừa ghi)
+      const od = !sd && st().open_debts.find((d) => d.id === 'd:' + p_debt);
+      if (sd) { if (Number(p.amount) > sd.amount) throw new Error('Số tiền thu phải lớn hơn 0 và không quá ' + sd.amount + '.');
+        items().push({ id: 'dc:' + p_debt + ':' + (++V), date: p.date, ca_id: null, book: 'thu', pm: pmOf(p.kind), col: 'no', amount: Number(p.amount), title: sd.table_name, meta: 'Quản lý thu ngoài ca', src: 'debt', can_edit: true, edit: edit('them', p_reason) });
+        if (Number(p.amount) < sd.amount) sd.amount -= Number(p.amount); else Object.assign(sd, { closed_at: p.date + ' 10:00:00', collect_kind: p.kind, close_note: 'Quản lý thu' }); return; }
+      if (!od) throw new Error('Không tìm thấy khoản nợ.');
       if (od.date && p.date && p.date < od.date) throw new Error(`Khoản nợ ghi ngày ${od.date.slice(8, 10)}/${od.date.slice(5, 7)} — ngày thu phải từ ngày đó trở đi.`);   // bước 168 (tệp 147)
       if (Number(p.amount) > od.left) throw new Error('Số tiền thu phải lớn hơn 0 và không quá ' + od.left + '.');
       items().push({ id: 'dc:' + p_debt + ':' + (++V), date: p.date, ca_id: null, book: 'thu', pm: pmOf(p.kind), col: 'no', amount: Number(p.amount), title: od.who,

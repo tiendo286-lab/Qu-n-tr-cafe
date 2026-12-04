@@ -1,14 +1,14 @@
 // Lõi trang web: phiên đăng nhập, menu theo quyền, chuyển trang (dùng #/duong-dan vì GitHub Pages là trang tĩnh).
-import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.04.6';
-import { rpc, sb, viError } from './sb.js?v=2026.12.04.6';
-import { hetPhien } from './het_phien.js?v=2026.12.04.6';
-import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.04.6';
-import { napKhoaMinh } from './khoa_minh.js?v=2026.12.04.6';
-import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.04.6';
+import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.04.7';
+import { rpc, sb, viError } from './sb.js?v=2026.12.04.7';
+import { hetPhien } from './het_phien.js?v=2026.12.04.7';
+import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.04.7';
+import { napKhoaMinh } from './khoa_minh.js?v=2026.12.04.7';
+import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.04.7';
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
 // thay vì giữ bản cũ tối đa 10 phút theo bộ nhớ đệm của GitHub Pages.
-const ASSET_VERSION = '2026.12.04.6';
+const ASSET_VERSION = '2026.12.04.7';
 
 // Menu quản lý (phương án C, 11/11/2026): các mục chia theo nhóm có tiêu đề (Vận hành · Tiền · Nhân sự · Hệ thống).
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
@@ -18,7 +18,7 @@ export const HUBS = [
   // 30/11 (anh Tiến: "bỏ tab cũ", rồi "chọn a"): trang Nghỉ & làm thay cũ đã bỏ hẳn. Chủ / Quản lý tổng dùng Duyệt theo buổi; quản lý cơ sở xem từng ca ở trang đối soát của ca.
   // 30/11 (anh Tiến: "đưa về tab này, đặt tên Yêu cầu duyệt"): Nghỉ & làm thay chuyển từ Quản lý ca về đây (trang giữ nguyên, quyền Đối soát như cũ).
   ['Yêu cầu duyệt', [['Yêu cầu duyệt', '/quan-ly/cho-duyet', 'vai:duyet'], ['Duyệt theo buổi', '/quan-ly/duyet-buoi', 'vai:duyet'], ['Giờ cần sửa', '/quan-ly/gio-can-sua', 'vai:duyet']], null, 'Vận hành'],
-  ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat'], ['Chênh lệch tiền', '/quan-ly/chenh-lech', 'doi_soat'], ['Công nợ', '/quan-ly/cong-no', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi
+  ['Quản lý ca', [['Chốt ca', '/ca', 'chot_ca'], ['Sổ thu chi', '/quan-ly/so-thu-chi', 'doi_soat']], 'ngay', 'Vận hành'],   // bước 152: Thu chi / Lệch tiền ca cũ đã gộp vào Sổ thu chi · 04/12: Chênh lệch tiền + Công nợ gộp vào tab Tổng (đường cũ vẫn chuyển hướng)
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
   // 30/11/2026 (anh Tiến duyệt mẫu): Hàng hoá còn MỘT trang "Nhận hàng hoá" (thẻ Nhận hàng · Tổng báo cáo). Các màn thao tác cũ (nhận hàng ?nhan=,
   // đối soát ?ds= / ?xem=, giao bù, phiếu xuất, kiểm soát) vẫn chạy, mở từ trang mới; danh sách cũ vẫn mở được bằng địa chỉ (bỏ dần ở các đợt sau).
@@ -365,7 +365,7 @@ async function refreshBadges() {
     warnBusy = true;
     (async () => {
       const w = await focusWeek();
-      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.04.6'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.04.6'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
+      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.04.7'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.04.7'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
     })().catch(() => { /* bỏ qua */ }).finally(() => { warnBusy = false; });
   }
   await Promise.all(jobs.map((j) => j.catch(() => { /* bỏ qua */ })));
@@ -405,7 +405,7 @@ export async function render() {
   // 30/11: tab cũ bỏ với Chủ / Quản lý tổng — đường cũ (thông báo, trang khác) tự sang Duyệt theo buổi, giữ buổi / tháng
   if (path === '/quan-ly/nghi-lam-thay' && DUYET_ROLES.includes(me?.role)) { const q = params.ca ? { ca: params.ca } : params.tab === 'xong' ? { xem: 'lichsu', ...(params.thang ? { thang: params.thang } : {}) } : {}; return go('/quan-ly/duyet-buoi' + (Object.keys(q).length ? '?' + new URLSearchParams(q).toString() : '')); }
   if (path === '/quan-ly/nghi-lam-thay') { flash('Trang Nghỉ & làm thay đã bỏ. Xem từng ca ở trang đối soát của ca.', 'warn'); return go(can('doi_soat') || can('chot_ca') ? '/ca' : '/'); }
-  if (path === '/cai-dat/nguoi-vay') return go('/quan-ly/cong-no');   // UI-29: mục Người vay đã bỏ từ bước 85 → Công nợ
+  if (path === '/cai-dat/nguoi-vay') return go('/quan-ly/so-thu-chi?tab=tong&xem=no');   // UI-29: mục Người vay đã bỏ từ bước 85 → Công nợ; 04/12 Công nợ ở tab Tổng của Sổ thu chi
   // bước 104: giao hàng kho tổng chuyển sang menu Hàng hoá (giữ link cũ trong thông báo)
   if (path === '/quan-ly/giao-hang') return go((params.nhan ? '/hang-hoa/nhan' : params.ds || params.xem || can('doi_soat') ? '/hang-hoa/doi-soat' : '/hang-hoa/nhan') + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));
   // 30/11 (anh Tiến: "đưa sang rồi bỏ"): danh sách Đối soát hàng / Nhận hàng cũ đã bỏ → trang Nhận hàng hoá, đúng mục, giữ cơ sở + lọc ngày

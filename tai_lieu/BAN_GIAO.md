@@ -12,6 +12,19 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 04/12/2026 chiều — SỔ THU CHI GỘP 3 TAB Tổng · Thu · Chi (gộp Công nợ + Chênh lệch tiền) — nhánh `so-thu-chi-gop` (worktree scratchpad `wt2`), tệp 283 — ĐÃ LÊN web 2026.12.04.7 (04/12 tối, anh Tiến: "Chạy đi") + tệp 283 chạy thật 21:17 (chạy thử tự hoàn tác 20:31: app_stc_month T11 của 5 quán giống hệt trước – sau, chỉ thêm chot_tien / ct_can)
+
+- Thiết kế anh duyệt: `tai_lieu/superpowers/specs/2026-12-04-so-thu-chi-gop-design.md`; kế hoạch + sổ quyết định của trợ lý: `tai_lieu/superpowers/plans/2026-12-04-so-thu-chi-gop.md`. Luật đã ghi ở cuối `TINH_NANG_DA_CHOT.md` (mục "Sổ thu chi gộp 3 tab"). Nội dung PR: `work/pr_so-thu-chi-gop.md` (máy anh).
+- Đã ghép `origin/main` 4ee4dcbd (web .5, tệp 284) — khi đưa lên: số bản = `version.json` của origin/main + 1 (lúc ghi là 2026.12.04.6), xem sổ tệp ngay trước khi chạy (lúc ghi 283 còn trống), chạy thử tệp 283 tự hoàn tác trên máy thật rồi báo anh. Phiên khác (nhánh `no-tm-sua`) cũng sửa `pages/chot_thang.js` — ghép cẩn thận.
+- **Lỗi đã gặp khi làm (đáng nhớ):**
+  - Sổ mở sẵn làm lộ mâu thuẫn cũ giữa hai bài thử: `flow_stc12` ý 5 (ca chưa xác nhận Fabi có nhóm trong sổ) trái luật 3 (`flow_lct1` ý 11). Luật 3 thắng; nút "Phiếu chi chuyển khoản" của ca chờ chuyển lên khung ca chờ (`flow_stc8` bắt được).
+  - Lệnh chạy song song bằng `xargs -L 1`: dòng có dấu cách thừa ở cuối bị gộp với dòng sau → mất nửa số lượt (điện thoại). Viết dòng việc không để dấu cách cuối.
+  - zsh không tách chữ trong `set -- $j` → chạy vòng lặp so sánh bằng `bash`.
+  - Tên biến trùng trong bài thử (`const all` đã có) làm cả bài treo HẾT GIỜ không báo gì — chạy lại không lọc dòng để thấy `pageerror`.
+  - Ghép bằng `rebase` đụng số `?v=` ở từng lần lưu → dùng `merge` một lần, giữ nội dung nhánh (phía main chỉ đổi số bản), rồi đưa mọi `?v=` về một số (trộn hai số `?v=` làm một tệp nạp hai lần).
+- **Bài hỏng sẵn (hỏng y như bản gốc, không do nhánh này):** `flow_ccd` (8), `flow_ds168`, `flow_ds171`, `flow_cu152` (3), `flow_stc3`, `flow_stc5`, `flow_ccd5`; `flow_dsm1` với `role=ql&noassign=1` (bài không viết cho người không được giao — cửa chặn kiểm ở `flow_dsgate`). Bài thuần hỏng sẵn 9 tệp (giống bản gốc).
+- Chữ gợi ý ví dụ trong ô tên người nợ (bản cũ) nên đổi sang tên chung chung — đã đổi ở tệp mới (`cong_no_khoi.js`), còn ở `nguoi_no_chon.js` và `so_thu_chi.js` (hộp cũ) từ trước; chờ anh quyết có đổi không.
+
 ## 04/12/2026 rạng sáng — CHỐT THÁNG MỘT TRANG (mẫu anh Tiến duyệt 03–04/12) — tệp 282 — **ĐÃ LÊN WEB 2026.12.04.1 + tệp 282 chạy thật 04/12/2026 08:03 (anh Tiến xem ảnh trang + duyệt số chạy thử: "Duyệt số, đưa lên web")**. Bản cũ 10 hàm bị sửa: `work/truoc_282_ham_cu.sql` (máy anh, không lên git). Đêm 04/12 làm thử trong nhánh `chot-thang-moi` theo lời anh "viết thiết kế, chạy thử test toàn bộ, chưa đưa lên web"; sáng 04/12 anh xem ảnh rồi bảo đưa lên.
 
 - **Đã có trong nhánh:** bản thiết kế `tai_lieu/superpowers/specs/2026-12-04-chot-thang-mot-trang-design.md` (bảng L1–L23: luật anh chọn · web đang chạy · phải làm gì), máy chủ `supabase/282_chot_thang_mot_trang.sql`, giao diện (`pages/chot_thang.js` xếp lại, tệp mới `chot_thang_no.js`, `chot_thang_sua.js` một hộp Thêm, phần tính trong `chot_thang_tinh.js`), bài thử. Luật ghi ở `TINH_NANG_DA_CHOT.md` mục 5d4.

@@ -94,11 +94,11 @@ export default async ({ sleep, out }) => {
     await go('chi', '&cot=chi');
     const fq = $('.stc-flt [data-lf="q"]'); setv(fq, 'mua'); await sleep(700);
     const srcSel = $('.stc-flt select[data-lf="src"]'); setv(srcSel, 'ca'); await sleep(500);
-    ok(txt($('#stc-book .stc-locrow')).includes('đang lọc:') && $$('#stc-book [data-unloc]').filter((b) => b.dataset.unloc !== 'all').length === 2, '4. dòng "Đang lọc:" có 2 điều kiện');
+    ok(txt($('#stc-book .stc-locrow')).includes('đang lọc:') && $$('#stc-book [data-unloc]').filter((b) => !['all', 'cot'].includes(b.dataset.unloc)).length === 2 && !!$('#stc-book [data-unloc="cot"]'), '4. dòng "Đang lọc:" có 2 điều kiện + ✕ ô Loại (04/12)');
     ok(/khoản ·/.test(txt($('#stc-book .stc-locrow'))), '4. dòng Đang lọc ghi số khoản · tổng tiền');
     ok(!!srcSel.closest('.stc-fl.on'), '4. ô chọn đang khác "Tất cả" được tô');
     $('#stc-book [data-unloc="q"]').click(); await sleep(500);
-    ok($$('#stc-book [data-unloc]').filter((b) => b.dataset.unloc !== 'all').length === 1 && /[?&]cot=chi/.test(location.hash) && $('.stc-flt [data-lf="q"]').value === '', '4. bỏ ✕ Tìm → còn 1 điều kiện, vẫn giữ ô đang chọn (cot)');
+    ok($$('#stc-book [data-unloc]').filter((b) => !['all', 'cot'].includes(b.dataset.unloc)).length === 1 && /[?&]cot=chi/.test(location.hash) && $('.stc-flt [data-lf="q"]').value === '', '4. bỏ ✕ Tìm → còn 1 điều kiện, vẫn giữ ô đang chọn (cot)');
     ok(!!$('#stc-book .stc-dh') && !!$('#stc-book .stc-sum'), '4. kết quả lọc nhóm theo ngày + dòng Cộng');
     $('#stc-book [data-unloc="all"]').click(); await sleep(800);
     ok(!$('#stc-book .stc-locrow'), '4. Bỏ hết → không còn dòng Đang lọc');
@@ -109,9 +109,11 @@ export default async ({ sleep, out }) => {
     // ===== Task 5: mở ngày gọn, trạng thái ca một lần, Thêm phiếu 2 hàng, câu chữ Đối soát Fabi
     await go('chi'); $('.stc-ch .stc-all')?.click(); await sleep(500);
     const c172 = $('.stc-ca [data-ca="172"]')?.closest('.stc-ca');
-    ok(!!c172 && txt(c172.querySelector('.stc-crow')).includes('chưa xác nhận fabi'), '5. dòng ca ghi trạng thái "⏳ Chưa xác nhận Fabi"');
-    ok(!!c172 && c172.querySelectorAll('.stc-calock').length === 1 && !c172.querySelector('button.stc-act[disabled]') && !txt(c172).includes('🔒 xác nhận fabi'), '5. ca chưa xác nhận Fabi: 1 dòng ghi chú, từng khoản không lặp nút mờ / dòng 🔒');
-    ok(!!c172 && !!c172.querySelector('.stc-calock a[href*="#/ca/doi-soat?id=172"]'), '5. dòng ghi chú có "Xử lý ca này ở trang đối soát ca ›"');
+    // 04/12 (Sổ thu chi gộp): sổ mở sẵn — ca chưa xác nhận Fabi = ca chưa Hoàn thành, theo luật 3 (tệp 270) không nằm trong sổ mà ở khung "chờ đối soát" (flow_lct1)
+    ok(!c172, '5. ca chưa xác nhận Fabi (172) không có nhóm trong sổ (luật 3)');
+    const k172 = $('#stc-cho .stc-choc[data-ca="172"]');
+    ok(!!k172 && txt(k172).includes('chờ đối soát'), '5. ca 172 nằm ở khung "chờ đối soát" phía trên sổ');
+    ok(!!k172 && !!k172.querySelector('a[href*="#/ca/doi-soat?id=172"]'), '5. khung chờ có nút sang trang đối soát của ca 172');
     ok($$('.stc-ca').some((c) => !c.querySelector('.stc-calock') && c.querySelector('.stc-ed')) || $$('.stc-ca').some((c) => !c.querySelector('.stc-calock') && txt(c.querySelector('.stc-crow')).includes('đã xác nhận fabi')), '5. ca đã xác nhận Fabi: không có ghi chú khoá, khoản sửa được giữ nút');
     $('.stc-ch .stc-add')?.click(); await wait('.stc-addp [name=ca]', 40);
     const ap = $('.stc-addp');

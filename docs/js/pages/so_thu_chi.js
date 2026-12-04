@@ -1,24 +1,26 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { render as rerender } from '../app.js?v=2026.12.04.6';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.04.6';
-import { rpc, sb } from '../sb.js?v=2026.12.04.6';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.04.6';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.04.6';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.04.6';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.04.6';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.04.6';
-import { khoaMinh } from '../khoa_minh.js?v=2026.12.04.6';
-import { watchGio } from '../gio_chot.js?v=2026.12.04.6';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.04.6';
-import { needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, debtGroups, noTheoNguoi, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.04.6';
+import { render as rerender } from '../app.js?v=2026.12.04.7';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.04.7';
+import { rpc, sb } from '../sb.js?v=2026.12.04.7';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.04.7';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.04.7';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.04.7';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.04.7';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.04.7';
+import { khoaMinh } from '../khoa_minh.js?v=2026.12.04.7';
+import { watchGio } from '../gio_chot.js?v=2026.12.04.7';
+import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.04.7';
+import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.04.7';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.04.7';
+import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.04.7';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
 const PM = { tm: 'Tiền mặt', ck: 'Chuyển khoản' };
 // Đưa Đối soát Fabi về lại Chốt ca (anh Tiến duyệt 22/11): bỏ tab Đối soát Fabi — đối soát từng ca ở trang #/ca/doi-soat?id= (khối tiền: caMoney)
-const TABS = [['tong', 'Tổng'], ['thu', 'Sổ thu'], ['chi', 'Sổ chi'], ['no', 'Nợ']];   // tab Nợ (anh Tiến 03/12): cho nợ + thu nợ gộp theo người
+const TABS = [['tong', 'Tổng'], ['thu', 'Thu'], ['chi', 'Chi']];   // anh Tiến 04/12: 3 tab — tab Nợ cũ bỏ, việc nợ + chênh lệch làm ở Tổng; Thu / Chi lọc Nợ của ai · Chênh lệch
 const caHref = (id, tab = 'tien', b = '') => `#/ca/doi-soat?id=${id}&tab=${tab}${b ? '&b=' + b : ''}`;
 const LS_BR = 'tcBranch';
 const lsGet = () => { try { return localStorage.getItem(LS_BR); } catch (_) { return null; } };
@@ -36,8 +38,15 @@ let CACHE = null;   // { key, at, D }
 // Trang đối soát ca mới (#/ca/doi-soat-moi, đợt 2): lưu xong gọi HOOK(msg, info) thay cho vẽ lại cả trang (info: { kind: 'tick' | 'cat' | 'ui', … } để trang mới đổi tại chỗ).
 let HOOK = null;
 const OPEN_D = new Set(); const OPEN_C = new Set();
+let GON = false; const SHUT = new Set();   // 04/12: sổ mở sẵn từng khoản — ngày / ca tự mở trừ cái người dùng vừa gập (SHUT); bấm Thu gọn thì thôi tự mở (trong phiên)
 let SHOW_ZERO = false;   // bước 164: bấm "hiện lại" → hiện cả cột cả tháng bằng 0 (tới khi tải lại trang)
 let P = {};         // tham số đang xem
+let CLST = '';      // 04/12: clst= (từ nút Xem ở Yêu cầu duyệt) → khung Chênh lệch lọc sẵn trạng thái đó
+let NOP = {};       // 04/12: { p, g, qua } của khung Ai còn nợ (tab Tổng) — như đường dẫn trang Công nợ cũ
+let XEM = '';       // 04/12: xem=lech | no (đường Chênh lệch tiền cũ, thông báo) → cuộn tới khung đó ở tab Tổng; không nằm trong P để link khác không mang theo
+let KEEP = null;    // 04/12: { y, h } — lưu / duyệt xong vẽ lại trang thì đứng lại đúng chỗ đang xem (không nhảy về đầu)
+const keep = () => { if (!ONE) KEEP = { y: scrollY, h: location.hash }; };
+const tamThoi = (e) => !/^(P0001|42501)$/.test(String(e?.code || ''));   // câu máy chủ tự từ chối có mã này; còn lại là lỗi mạng / máy chủ bận
 
 // Luật 3 (anh Tiến 03/12/2026, máy chủ tệp 270): ca HOÀN THÀNH đối soát thì tiền mới vào sổ. Ở trang Sổ thu chi, khoản của ca đã gửi phiếu nhưng
 // chưa Hoàn thành (D.ca_cho) tách khỏi D.items — mọi phép cộng, tồn quỹ, việc cần làm tự bỏ qua — và chỉ hiện mờ ở khung "chờ đối soát" (choBox).
@@ -57,7 +66,8 @@ function choBox(D, book = '') {
     <div class="st-meta">Tiền mặt ${so(net('tm'))} · tài khoản ${so(net('ck'))}. Quản lý bấm Hoàn thành đối soát thì tiền của ca tự vào sổ.</div>
     ${cas.map((c) => { const xs = all.filter((x) => Number(x.ca_id) === Number(c.id) && (!book || x.book === book));
       return html`<details class="stc-choc" data-ca="${c.id}"><summary><span>Ca ${c.shift} ${dm(c.date)} <span class="pill warn">Chờ đối soát — chưa tính</span></span><a class="btn sm secondary" href="${caHref(c.id)}">Đối soát ca này</a></summary>
-        ${xs.length ? xs.map((x) => html`<div class="stc-chor"><span>${x.title || ''} <small class="st-meta">${x.pm === 'ck' ? 'CK' : 'TM'}</small></span><b>${sg(x.book)}${fmt(x.amount)}</b></div>`) : html`<div class="st-meta">Không có khoản ${book === 'thu' ? 'thu' : 'chi'} nào.</div>`}</details>`; })}</section>`;
+        ${xs.length ? xs.map((x) => html`<div class="stc-chor"><span>${x.title || ''} <small class="st-meta">${x.pm === 'ck' ? 'CK' : 'TM'}</small></span><b>${sg(x.book)}${fmt(x.amount)}</b></div>`) : html`<div class="st-meta">Không có khoản ${book === 'thu' ? 'thu' : 'chi'} nào.</div>`}
+        ${book === 'chi' && P.pm === 'ck' && c.recon_money_done && !isFin(D, c.id) ? html`<div class="stc-chor"><button type="button" class="btn sm secondary" data-bankout="${c.id}">Phiếu chi chuyển khoản</button></div>` : ''}</details>`; })}</section>`;   // 04/12: ca chờ không có nhóm trong sổ (luật 3) → nút phiếu chi CK của ca (bước 153) nằm trong khung chờ
 }
 
 async function load(cn, month) {
@@ -98,12 +108,22 @@ export async function render({ params }) {
     }
     return { title: 'Đang chuyển', html: html`<div class="card">Đối soát từng ca nay làm ở Chốt ca — đang chuyển…</div>` };
   }
+  if (params.tab === 'no') {   // 04/12: tab Nợ cũ (dấu trang, thông báo) → khung Ai còn nợ ở tab Tổng
+    const o = { tab: 'tong', xem: 'no' }; ['cn', 'thang', 'p', 'g', 'qua'].forEach((k) => { if (params[k]) o[k] = params[k]; });
+    go('/quan-ly/so-thu-chi?' + new URLSearchParams(o).toString());
+    return { title: 'Đang chuyển', html: html`<div class="card">Tab Nợ nay ở tab Tổng — đang chuyển…</div>` };
+  }
   const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : vnToday().slice(0, 7);
   let cn = params.cn === 'ngoai' ? 'ngoai' : (params.cn || lsGet() || '1');
   const isExt = cn === 'ngoai';
   let tab = TABS.some((t) => t[0] === params.tab) ? params.tab : 'tong';
-  P = { tab, cn, thang: month, pm: params.pm === 'ck' ? 'ck' : 'tm', cot: params.cot || '', loc: params.loc || '' };
+  P = { tab, cn, thang: month, pm: params.pm === 'ck' ? 'ck' : 'tm', cot: params.cot || '', loc: params.loc || '', ngay: /^\d{4}-\d{2}-\d{2}$/.test(params.ngay || '') ? params.ngay : '' };
   if (params.ds && params.ds + '|' + (params.t || '') !== DS_PARAM) { DS_SEL = params.ds; DS_PARAM = params.ds + '|' + (params.t || ''); DS_B = /^[1-6]$/.test(params.b || '') ? Number(params.b) - 1 : null; DSB.stepFor = null; }   // đường dẫn chọn ca 1 lần
+  NOP = { p: params.p || '', g: params.g || '', qua: params.qua === '1' ? '1' : '' }; XEM = params.xem || ''; CLST = /^(cho|chu|xong|nho)$/.test(params.clst || '') ? params.clst : '';
+  const cnBook = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch(() => null);   // khung Ai còn nợ: quyền của trang Công nợ cũ (app__tc_need)
+  // khi Sổ thu chi từ chối: chỉ câu máy chủ tự từ chối mới là "không xem được"; lỗi mạng / máy chủ bận thì báo lỗi kèm Thử lại (như trang Công nợ cũ, a10b.10)
+  const cnBookOr = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch((e2) => { if (tamThoi(e2)) throw e2; return null; });
+  let Bp = !isExt && tab === 'tong' ? cnBook(cn) : null;
   let D;
   try { D = await load(cn, month); } catch (e) {
     // bước 152: quản lý cơ sở chưa chọn cơ sở → tự mở cơ sở đầu tiên mình được giao
@@ -111,11 +131,21 @@ export async function render({ params }) {
       const C = await catalog().catch(() => null);
       for (const b of (C?.activeBranches || [])) {
         if (String(b.id) === String(cn)) continue;
-        try { D = await load(String(b.id), month); cn = String(b.id); P.cn = cn; break; } catch (_) { /* thử cơ sở sau */ }
+        try { D = await load(String(b.id), month); cn = String(b.id); P.cn = cn; if (Bp) Bp = cnBook(cn); break; } catch (_) { /* thử cơ sở sau */ }
       }
     }
-    if (!D) return { title: 'Sổ thu chi', html: html`${STYLE}<div class="page-head"><h1>Sổ thu chi</h1></div><div class="alert warn">${e.message}</div>` };
+    if (!D) {
+      let B = isExt ? null : await cnBookOr(cn);
+      if (!B && !isExt && !params.cn) {   // đường cũ không ghi quán (máy mới chưa nhớ quán): thử các quán được xem công nợ, như trang Công nợ cũ
+        const L = await rpc('app_tc_list', { p_branch: null, p_from: '2000-01-01', p_to: '2000-01-01' }).catch((e2) => { if (tamThoi(e2)) throw e2; return { branches: [] }; });
+        for (const b of (L?.branches || [])) { if (String(b.id) === String(cn)) continue; B = await cnBookOr(b.id); if (B) { cn = String(b.id); P.cn = cn; break; } }
+      }
+      if (B) return chiCongNo(B, cn, month, tab, e);
+      return { title: 'Sổ thu chi', html: html`${STYLE}<div class="page-head"><h1>Sổ thu chi</h1></div><div class="alert warn">${e.message}</div>` };
+    }
   }
+  const B = Bp ? await Bp : null;
+  const D0 = D;   // sổ đủ khoản (cả ca chờ đối soát) — khung Chênh lệch dùng như trang Chênh lệch cũ
   D = soView(D);   // luật 3 (tệp 270): ca chờ đối soát chưa vào sổ
   if (!isExt) lsSet(D.branch.id);
   const head = html`<header class="stc-top stc-head">
@@ -123,15 +153,49 @@ export async function render({ params }) {
         <nav class="branch-tabs" aria-label="Cơ sở">${(D.branches || []).map((b) => html`<a class="${String(cn) === String(b.id) ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}</a>`)}
           ${D.owner ? html`<a class="stc-qn ${isExt ? 'on' : ''}" href="${q({ cn: 'ngoai', tab })}">Quỹ ngoài</a>` : ''}</nav></div>
       <div class="stc-sub"><b>Sổ thu chi · ${D.branch.code}</b> · số liệu từ ${dmy(D.from)} · thu chi và quỹ ở một chỗ · đối soát từng ca ở Chốt ca</div>
-      <nav class="stc-tabs" aria-label="Chọn sổ">${TABS.filter(([k]) => k !== 'no' || !isExt).map(([k, l]) => html`<a class="${tab === k ? 'on' : ''}" href="${q({ tab: k, cot: '' })}">${l}</a>`)}</nav>
-    </header>`;
-  if (tab === 'no' && isExt) { tab = 'tong'; P.tab = tab; }
-  const body = tab === 'thu' || tab === 'chi' ? bookPage(D, tab) : tab === 'no' ? noPage(D) : tongPage(D);
+      <nav class="stc-tabs" aria-label="Chọn sổ">${TABS.map(([k, l]) => html`<a class="${tab === k ? 'on' : ''}" href="${q({ tab: k, cot: '' })}">${l}</a>`)}</nav>
+    </header>${D.chot_tien ? html`<div class="alert info stc-chottien">🔒 Tháng đã Chốt tiền · ${D.chot_tien.by || ''} · ${atVN(D.chot_tien.at)} · chỉ Chủ sửa phần tiền của tháng này</div>` : ''}`;
+  const body = tab === 'thu' || tab === 'chi' ? bookPage(D, tab) : tongPage(D, D0, B);
   return {
     title: `Sổ thu chi ${D.branch.code}`,
-    html: html`${STYLE}<div id="stc-page">${head}${body}</div>`,
-    mount() { bindPage(D); },
+    html: html`${STYLE}${tab === 'tong' && !isExt ? html`${LECH_STYLE}${NO_STYLE}` : ''}<div id="stc-page">${head}${body}</div>`,
+    mount() {
+      bindPage(D);
+      const reload = () => { CACHE = null; keep(); return rerender(); };
+      document.querySelectorAll('#stc-page .stc-jump [data-jump]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+      if (tab === 'tong' && !isExt) { lechBind($('#stc-page'), D0, LECH_H, reload); noBind($('#stc-page'), B, D, { cn, p: NOP.p, isChu: !!D.owner, viaStc: true, reload, catOpts: chiCats, link: noLink }); }
+      const k = KEEP; KEEP = null;   // sau khi khung trang tự cuộn về đầu (app.js) mới cuộn tới chỗ cần xem
+      setTimeout(() => { if (k && k.h === location.hash) scrollTo(0, k.y); else { toNgay(); toXem(); } }, 60);
+    },
   };
+}
+const LECH_H = { duList: (D) => stcDuList(D), duBox: (D, g) => stcDuBox(D, g), duBind: (el, xong) => stcDuBind(el, xong), gapOpen: (D, id) => stcGap(D, id) };
+// 04/12: giờ Chốt tiền (máy chủ trả dấu thời gian) → "dd/mm hh:mm" giờ Việt Nam; chữ khác giữ nguyên
+const atVN = (v) => { if (!/^\d{4}-\d{2}-\d{2}T/.test(String(v || ''))) return String(v || ''); const d = new Date(new Date(v).getTime() + 7 * 36e5); const z = (n) => String(n).padStart(2, '0');
+  return `${z(d.getUTCDate())}/${z(d.getUTCMonth() + 1)} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; };
+function toXem() { const id = { lech: 'stc-lech', no: 'stc-no' }[XEM]; if (id) document.querySelector(`#stc-page #${id}`)?.scrollIntoView({ block: 'start' }); }
+const noLink = (over = {}) => q({ tab: 'tong', cot: '', xem: 'no', g: NOP.g, qua: NOP.qua, p: NOP.p, ...over });
+// hạng mục chi cho Quán chịu (như Chốt tháng): danh mục chi đang dùng, trừ nhóm Kho tổng
+const chiCats = async () => { const r = await finTypes(); return html`${(r.cats || []).filter((c) => c.kind === 'chi' && c.active !== false && !nhomKho(c)).map((c) => html`<option value="${c.id}">${c.name}</option>`)}`; };
+// 04/12: Sổ thu chi từ chối (chưa được giao quán ở Bảng phân công) nhưng xem được Công nợ như trước → chỉ khung Ai còn nợ, không lỗi cả trang
+function chiCongNo(B, cn, month, tab, e) {
+  const br = (B.branches || []).find((b) => String(b.id) === String(cn)) || { code: '' };
+  const head = html`<header class="stc-top stc-head">
+      <div class="stc-toprow"><div class="stc-month"><a class="stc-mb" href="${q({ thang: shiftMonth(month, -1) })}" aria-label="Tháng trước">‹</a><strong>${monthLabel(month)}</strong><a class="stc-mb" href="${q({ thang: shiftMonth(month, 1) })}" aria-label="Tháng sau">›</a></div>
+        <nav class="branch-tabs" aria-label="Cơ sở">${(B.branches || []).map((b) => html`<a class="${String(cn) === String(b.id) ? 'on' : ''}" href="${q({ cn: b.id, p: '' })}">${b.code}</a>`)}</nav></div>
+      <div class="stc-sub"><b>Sổ thu chi · ${br.code}</b></div>
+      <nav class="stc-tabs" aria-label="Chọn sổ">${TABS.map(([k, l]) => html`<a class="${tab === k ? 'on' : ''}" href="${q({ tab: k, cot: '' })}">${l}</a>`)}</nav></header>`;
+  const note = html`<div class="alert warn stc-nogiao">Anh / chị chưa được giao quán này ở Bảng phân công — chỉ xem được công nợ. <span class="st-meta">(${e?.message || ''})</span></div>`;
+  const body = tab === 'tong' ? html`${note}${noKhoi(B, null, { p: NOP.p, g: NOP.g, qua: NOP.qua, isChu: false, link: noLink, month })}` : note;
+  return { title: `Sổ thu chi ${br.code}`, html: html`${STYLE}${NO_STYLE}<div id="stc-page">${head}${body}</div>`,
+    mount() { if (tab === 'tong') noBind($('#stc-page'), B, null, { cn, p: NOP.p, isChu: false, viaStc: false, reload: () => { keep(); return rerender(); }, catOpts: chiCats, link: noLink });
+      const k = KEEP; KEEP = null; setTimeout(() => { if (k && k.h === location.hash) scrollTo(0, k.y); else toXem(); }, 60); } };
+}
+// 04/12: ngay=YYYY-MM-DD (Chốt tháng › lệch ngân hàng, …) → cuộn tới ngày đó trong sổ / bảng Tồn quỹ theo ngày, tô 1,5 giây
+function toNgay() {
+  if (!P.ngay) return;
+  const el = document.querySelector(`#stc-page .stc-dd[data-ngay="${P.ngay}"], #stc-page .stc-day[data-ngay="${P.ngay}"]`); if (!el) return;
+  el.classList.add('stc-hl'); el.scrollIntoView({ block: el.offsetHeight > innerHeight / 2 ? 'start' : 'center' });   // lớp giữ lại, nền chỉ nháy một lần (animation)
 }
 
 // gắn mọi thao tác của trang (Sổ thu chi, hoặc khối tiền một ca ở trang đối soát ca — cùng #stc-page)
@@ -140,7 +204,6 @@ function bindPage(D, root = $('#stc-page')) {
   watchGio(root, () => after('Đã sửa giờ chốt'));   // bước 162: dòng giờ chốt ở Đối soát Fabi phần A
   if (P.tab === 'tong' && !D.ext) fillCounts(D);
   if (P.tab === 'thu' || P.tab === 'chi') fillFilter(D, P.tab);
-  root.querySelector('.stc-nq')?.addEventListener('input', (ev) => { const t = fold(ev.target.value.trim()); root.querySelectorAll('[data-nwho]').forEach((el) => { el.hidden = !!t && !el.dataset.nwho.includes(t); }); });   // tab Nợ: tìm tên
   // bước 172: xếp người + nhóm công nợ cho nợ mới của ca (bước 1 của Đối soát Fabi)
   root.addEventListener('change', (ev) => {   // chọn người → nhóm nhảy theo nhóm của người đó (quản lý vẫn đổi được)
     const ps = ev.target.closest('[data-dperson]'); const g = ps?.selectedOptions?.[0]?.dataset?.grp;
@@ -226,8 +289,6 @@ function bindPage(D, root = $('#stc-page')) {
     }
     const rw = ev.target.closest('[data-restore]');
     if (rw && root.contains(rw)) { const it = D.items.find((x) => x.id === rw.dataset.restore); if (it) restoreDialog(D, it); return; }
-    const tw = ev.target.closest('[data-treodo]');
-    if (tw && root.contains(tw)) { treoAct(D, tw); return; }
     const bw = ev.target.closest('[data-dsbook],[data-dspm]');
     if (bw && root.contains(bw)) { if (bw.dataset.dsbook) DSB.book = bw.dataset.dsbook; if (bw.dataset.dspm) DSB.pm = bw.dataset.dspm; return; }
     const sw = ev.target.closest('[data-dsstep],[data-dsprev],[data-dsnext]');   // bước 171: đổi bước trong 6 bước đối soát
@@ -250,10 +311,11 @@ function bindPage(D, root = $('#stc-page')) {
     const zw = ev.target.closest('[data-showzero]');   // bước 164: hiện lại cột cả tháng bằng 0
     if (zw && root.contains(zw)) { SHOW_ZERO = true; const b0 = $('#stc-book'); if (b0) b0.innerHTML = str(bookCard(D, P.tab)); return; }
     const t = ev.target.closest('[data-day],[data-ca],.stc-all,.stc-none'); if (!t || !root.contains(t)) return;
-    if (t.dataset.day) { OPEN_D.has(t.dataset.day) ? OPEN_D.delete(t.dataset.day) : OPEN_D.add(t.dataset.day); }
-    else if (t.dataset.ca) { OPEN_C.has(t.dataset.ca) ? OPEN_C.delete(t.dataset.ca) : OPEN_C.add(t.dataset.ca); }
-    else if (t.classList.contains('stc-all')) { D.items.forEach((x) => { OPEN_D.add(x.date); OPEN_C.add(x.ca_id ? String(x.ca_id) : 'o:' + x.date); }); (D.cas || []).forEach((c) => { OPEN_D.add(c.date); OPEN_C.add(String(c.id)); }); }
-    else { OPEN_D.clear(); OPEN_C.clear(); }
+    const tg = (set, k) => { if (set.has(k)) { set.delete(k); SHUT.add(k); } else { set.add(k); SHUT.delete(k); } };
+    if (t.dataset.day) tg(OPEN_D, t.dataset.day);
+    else if (t.dataset.ca) tg(OPEN_C, t.dataset.ca);
+    else if (t.classList.contains('stc-all')) { GON = false; SHUT.clear(); D.items.forEach((x) => { OPEN_D.add(x.date); OPEN_C.add(x.ca_id ? String(x.ca_id) : 'o:' + x.date); }); (D.cas || []).forEach((c) => { OPEN_D.add(c.date); OPEN_C.add(String(c.id)); }); }
+    else { OPEN_D.clear(); OPEN_C.clear(); GON = true; }
     const b = $('#stc-book'); if (b && (P.tab === 'thu' || P.tab === 'chi')) b.innerHTML = str(bookCard(D, P.tab));
   });
   root.addEventListener('change', async (ev) => {   // bước 155: chọn nhóm / người nợ ngay trên dòng
@@ -269,14 +331,15 @@ function bindPage(D, root = $('#stc-page')) {
     const b = $('#stc-book'); if (b) b.innerHTML = str(bookCard(D, P.tab));
     const c = $('#stc-lfclr'); if (c) c.hidden = !P.loc; if (k === 'type') fillFilter(D, P.tab);
     root.querySelectorAll('.stc-flt [data-lf]').forEach((e2) => e2.closest('.stc-fl')?.classList.toggle('on', !!f[e2.dataset.lf]));
-    const nOn = ['src', 'type', 'cat', 'st'].filter((x) => f[x]).length; const fb = $('.stc-fbtn'); if (fb) fb.textContent = '⚙ Lọc' + (nOn ? ` (${nOn})` : ''); };
+    const nOn = ['src', 'type', 'cat', 'st', 'no', 'cl'].filter((x) => f[x]).length; const fb = $('.stc-fbtn'); if (fb) fb.textContent = '⚙ Lọc' + (nOn ? ` (${nOn})` : ''); };
   root.addEventListener('input', (ev) => { const i = ev.target.closest('[data-lf="q"]'); if (!i) return; clearTimeout(lfT); lfT = setTimeout(() => lfSet('q', i.value), 250); });
   root.addEventListener('change', (ev) => { const i = ev.target.closest('select[data-lf]'); if (i) lfSet(i.dataset.lf, i.value); });
-  root.addEventListener('click', (ev) => { if (!ev.target.closest('#stc-lfclr')) return; P.loc = ''; location.hash = q(); });
+  root.addEventListener('click', (ev) => { if (!ev.target.closest('#stc-lfclr')) return; P.loc = ''; P.cot = ''; location.hash = q(); });
   root.addEventListener('click', (ev) => {   // bước 164: ✕ từng điều kiện / Bỏ hết (giữ ô đang chọn) + ⚙ Lọc trên điện thoại
     const fb = ev.target.closest('.stc-fbtn'); if (fb && root.contains(fb)) { fb.closest('.stc-flt').classList.toggle('open'); return; }
     const uw = ev.target.closest('[data-unloc]'); if (!uw || !root.contains(uw)) return;
-    if (uw.dataset.unloc === 'all') { P.loc = ''; location.hash = q(); return; }
+    if (uw.dataset.unloc === 'all') { P.loc = ''; P.cot = ''; location.hash = q(); return; }
+    if (uw.dataset.unloc === 'cot') { P.cot = ''; location.hash = q(); return; }   // 04/12: ✕ ô Loại
     const ctl = root.querySelector(`.stc-flt [data-lf="${uw.dataset.unloc}"]`); if (ctl) ctl.value = '';
     lfSet(uw.dataset.unloc, '');
   });
@@ -290,8 +353,8 @@ const finTypes = async () => (FT ||= rpc('app_fin_types').catch(() => { FT = nul
 export const nhomKho = (c) => /kho tổng/i.test(c.name || '');   // tệp 242: tiền hàng kho tự tính theo phiếu kho, không ghi tay — trả kho ở Quỹ kho
 const cats = async () => (CATS ||= finTypes().then((r) => (r.cats || []).filter((c) => !nhomKho(c))));
 const idNum = (id) => Number(String(id).split(':')[1]);
-const after = (msg, info) => { CACHE = null; showSaved(msg); if (HOOK) HOOK(msg, info); else rerender(); };
-const redraw = (info) => (HOOK ? HOOK(null, info) : rerender());   // vẽ lại (trang mới: chỉ phần thân)
+const after = (msg, info) => { CACHE = null; showSaved(msg); if (HOOK) HOOK(msg, info); else { keep(); rerender(); } };
+const redraw = (info) => (HOOK ? HOOK(null, info) : (keep(), rerender()));   // vẽ lại (trang mới: chỉ phần thân)
 const err = (d, e) => { const b = d.querySelector('.stc-err'); if (b) b.innerHTML = str(html`<div class="alert error">${e.message || e}</div>`); };
 const val = (d, n) => (d.querySelector(`[name=${n}]`)?.value || '').trim();
 const money = (d, n) => parseMoney(val(d, n)) || 0;
@@ -772,18 +835,21 @@ function gapDialog(D, x) {
 }
 
 // ---------------- Sổ thu / Sổ chi ----------------
-function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
-  const pills = [];
+// anh Tiến 04/12: mỗi khoản hiện đủ nội dung ngay trên dòng — ngày · ca · tiền mặt / chuyển khoản · người nợ (trang Sổ thu chi, không ở trang đối soát ca)
+const infoOf = (D, x) => { const c = (D?.cas || []).find((k) => k.id === x.ca_id);
+  return [dm(x.date), c ? 'Ca ' + c.shift : 'Ngoài ca', x.pm === 'ck' ? 'Chuyển khoản' : 'Tiền mặt', x.col === 'no' && x.who ? 'Người nợ: ' + x.who : ''].filter(Boolean).join(' · '); };
+function itemRow(x, book, D = null, { quiet = false, who = false, ai = false, info = false } = {}) {   // ai = hiện nhãn ai ghi (04/12, trang Sổ thu chi); who = chế độ Đối soát Fabi cũ (nút bước 1, Khoản lớn)
+  const pills = []; const kc = ONE ? '' : kindCls(book, x.col);   // 04/12: màu theo loại ở trang Sổ thu chi (trang đối soát ca giữ như cũ)
   if (x.void) {
     const v = x.void_info || {};
     pills.push(v.action === 'xoa' ? html`<span class="pill off">Đã xoá · ${v.by || ''} · ${v.at || ''}</span><span class="st-meta">Lý do: ${v.reason || ''}</span>`
       : html`<span class="pill mute">Đã sửa · ${v.by || ''} · ${v.at || ''} · xem phiếu bổ sung</span>`);
     if (canRestore(D, x)) pills.push(html`<button type="button" class="btn sm secondary" data-restore="${x.id}">↺ Khôi phục phiếu</button>`);
-    return html`<div class="stc-it void"><span class="stc-tag t-${x.col}">${colName(book, x.col)}</span>
+    return html`<div class="stc-it void"><span class="stc-tag t-${x.col} ${kc}">${colName(book, x.col)}</span>
       <div class="stc-itb"><div class="stc-itt">${x.title}</div><div class="st-meta">${x.meta || ''}</div><div class="stc-pills">${pills}</div></div>
       <span class="stc-amt ${book}">${sg(book)}${fmt(x.amount)}</span></div>`;
   }
-  if (who && x.src === 'move') pills.push(html`<span class="stc-who ${x.edit ? 'ql' : ''}">${x.edit ? 'Quản lý ghi' : 'Nhân viên ghi'}</span>`);   // bước 171
+  if ((who || ai) && x.src === 'move') pills.push(html`<span class="stc-who ${x.edit ? 'ql' : ''}">${x.edit ? 'Quản lý ghi' : 'Nhân viên ghi'}</span>`);   // bước 171
   if (who && book === 'chi' && x.col === 'chi' && Number(x.amount || 0) >= BIG) pills.push(html`<span class="pill warn">Khoản lớn</span>`);
   if (x.edit) {
     const e = x.edit;
@@ -836,9 +902,9 @@ function itemRow(x, book, D = null, { quiet = false, who = false } = {}) {
       : luong && open1 ? html`Lương tiền mặt — sửa ở <a href="${caHref(ca.id, 'viec')}">Đối soát ca › Ai làm ca</a>` : why;
     pills.push(html`<button type="button" class="btn sm secondary stc-act" disabled title="${why}">Sửa / Xoá</button><span class="st-meta">🔒 ${whyUi}</span>`);
   }
-  return html`<div class="stc-it"><span class="stc-tag t-${x.col}">${colName(book, x.col)}</span>
-    <div class="stc-itb"><div class="stc-itt">${x.title}</div><div class="st-meta">${x.meta || ''}</div>${pills.length ? html`<div class="stc-pills">${pills}</div>` : ''}</div>
-    <span class="stc-amt ${book}">${sg(book)}${fmt(x.amount)}</span></div>`;
+  return html`<div class="stc-it"><span class="stc-tag t-${x.col} ${kc}">${colName(book, x.col)}</span>
+    <div class="stc-itb"><div class="stc-itt">${x.title}</div>${info ? html`<div class="st-meta stc-info">${infoOf(D, x)}</div>` : ''}<div class="st-meta">${x.meta || ''}</div>${pills.length ? html`<div class="stc-pills">${pills}</div>` : ''}</div>
+    <span class="stc-amt ${book} ${kc}">${sg(book)}${fmt(x.amount)}</span></div>`;
 }
 function cells(byCol, book, totalV, cols = COLS[book]) {
   return html`${cols.map(([k]) => html`<span class="stc-c ${byCol[k] ? '' : 'z'}">${byCol[k] ? fmt(byCol[k]) : ''}</span>`)}<span class="stc-c tot">${fmt(totalV)}</span>
@@ -1090,10 +1156,10 @@ function bankOutDialog(D, caId) {
 }
 // ---- bước 152: bộ lọc đầy đủ (thay trang Thu chi cũ)
 const SRC_OPTS = [['', 'Mọi nguồn'], ['ca', 'Từ phiếu ca'], ['tay', 'Quản lý tạo (ngoài ca)'], ['bu', 'Nộp bù khoản âm'], ['lech', 'Chênh lệch']];
-const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['kt', 'Không tính'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá'], ['fin', 'Ca đã chốt'], ['open', 'Ca chưa chốt']];
+const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['kt', 'Không tính'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá']];
 const TL_ST = { tru_luong: 'Trừ lương', da_bu: 'Đã nộp bù', mien: 'Miễn', huy: 'Đã huỷ' };
-function filterBar(book) {   // bước 164: mỗi ô chọn ghi tên trước giá trị, ô đang lọc tô nâu; điện thoại gom vào ⚙ Lọc
-  const f = parseLoc(P.loc); const nOn = ['src', 'type', 'cat', 'st'].filter((k) => f[k]).length;
+function filterBar(D, book) {   // bước 164: mỗi ô chọn ghi tên trước giá trị, ô đang lọc tô nâu; điện thoại gom vào ⚙ Lọc
+  const f = parseLoc(P.loc); const nOn = ['src', 'type', 'cat', 'st', 'no', 'cl'].filter((k) => f[k]).length;
   const wrap = (k, label, ctl) => html`<label class="stc-fl ${f[k] ? 'on' : ''}"><span>${label}</span>${ctl}</label>`;
   const sel = (k, opts, label, help = {}) => wrap(k, label, html`<select class="input sm" data-lf="${k}" aria-label="${label}">${opts.map(([v, l]) => html`<option value="${v}" ${f[k] === v ? 'selected' : ''}>${v ? l : 'Tất cả'}${help[v] ? ' — ' + help[v] : ''}</option>`)}</select>`);
   return html`<div class="stc-flt" role="search">
@@ -1103,13 +1169,24 @@ function filterBar(book) {   // bước 164: mỗi ô chọn ghi tên trước g
     ${wrap('type', 'Loại', html`<select class="input sm" data-lf="type" aria-label="Loại"><option value="">Tất cả</option>${f.type ? html`<option value="${f.type}" selected>…</option>` : ''}</select>`)}
     ${wrap('cat', 'Nhóm', html`<select class="input sm" data-lf="cat" aria-label="Nhóm"><option value="">Tất cả</option>${f.cat ? html`<option value="${f.cat}" selected>${f.cat}</option>` : ''}</select>`)}
     ${sel('st', ST_OPTS, 'Trạng thái', ST_HELP)}
+    ${D.ext ? '' : sel('no', noOpts(D), 'Nợ của ai')}${D.ext ? '' : sel('cl', CL_OPTS, 'Chênh lệch')}
     <button type="button" class="btn sm secondary" id="stc-lfclr" ${P.loc ? '' : 'hidden'}>Bỏ lọc</button></div>`;
 }
+// 04/12 (anh Tiến): lọc thay tab Nợ cũ — Nợ của ai (nhóm hoặc từng người có khoản nợ trong tháng / người nợ đã lưu) · Chênh lệch còn / đã xử lý
+const CL_OPTS = [['', 'Tất cả'], ['con', 'Còn chưa xử lý'], ['xong', 'Đã xử lý']];
+function noOpts(D) {
+  const names = new Map();
+  (D.items || []).filter((x) => x.col === 'no' && !x.void).forEach((x) => { const w = noGroupOf(x, D.people).who; if (w) names.set(w.toLowerCase(), w); });
+  (D.people || []).filter((p) => p.active !== 0 && !p.shared && p.grp && p.grp !== 'khach').forEach((p) => names.set(String(p.name).toLowerCase(), p.name));
+  return [['', 'Tất cả'], ['g:khach', 'Khách'], ['g:kho', 'Kho tổng'], ['g:chu', 'Chủ'], ['g:khac', 'Người nhà / quen'],
+    ...[...names.values()].sort((a, b) => a.localeCompare(b, 'vi')).map((n) => ['p:' + n, n])];
+}
+let CACHE_NO = [];   // tên hiện ở chip "Nợ của" (locRow không có D)
 const ST_HELP = { todo: 'khoản chi chưa chọn nhóm', kt: 'chi không tính chi phí, có lý do', cho: 'ca dư / thiếu chưa xử lý', tl: 'hiện danh sách phiếu trừ lương', void: 'phiếu đã xoá (gạch ngang)' };
 // dòng "Đang lọc:" — mỗi điều kiện một nút ✕, Bỏ hết, số khoản · tổng tiền
 function locRow(f, n, sum) {
-  const names = { src: SRC_OPTS, st: ST_OPTS, type: Object.fromEntries(((FTV && FTV.types) || []).map((t) => [String(t.id), t.name])) };
-  return html`<div class="stc-locrow"><span class="stc-lcl">Đang lọc:</span>${locChips(f, names).map((c) => html`<button type="button" class="stc-chip" data-unloc="${c.k}">${c.label} ✕</button>`)}<button type="button" class="stc-lnk" data-unloc="all">Bỏ hết</button><span class="stc-lcn">${n} khoản · ${fmt(sum)}</span></div>`;
+  const names = { src: SRC_OPTS, st: ST_OPTS, no: CACHE_NO, type: Object.fromEntries(((FTV && FTV.types) || []).map((t) => [String(t.id), t.name])) };
+  return html`<div class="stc-locrow"><span class="stc-lcl">Đang lọc:</span>${P.cot && (P.tab === 'thu' || P.tab === 'chi') ? html`<button type="button" class="stc-chip" data-unloc="cot">Loại: ${colName(P.tab, P.cot)} ✕</button>` : ''}${locChips(f, names).map((c) => html`<button type="button" class="stc-chip" data-unloc="${c.k}">${c.label} ✕</button>`)}<button type="button" class="stc-lnk" data-unloc="all">Bỏ hết</button><span class="stc-lcn">${n} khoản · ${fmt(sum)}</span></div>`;
 }
 const peopleBtn = (D, book) => (book === 'chi' && !D.ext ? html`<button type="button" class="btn sm secondary" data-people="1">👥 Người nợ</button>` : '');
 // Điền Loại / Nhóm theo danh mục thu chi (tải chậm, không chặn trang)
@@ -1140,17 +1217,17 @@ function bookFlat(D, book, f) {
   if (f.st === 'tl') return kaList(D, f);
   const n = COLS[book].length;
   const base = D.items.filter((x) => x.book === book && (f.st === 'tl' || x.pm === P.pm) && (!P.cot || x.col === P.cot));
-  const list = filterItems(base, f, { fin: (id) => isFin(D, id) }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  CACHE_NO = noOpts(D); const list = filterItems(base, f, { fin: (id) => isFin(D, id), people: D.people }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const caOf = (x) => (D.cas || []).find((c) => c.id === x.ca_id);
   const tlRows = (x) => (f.st === 'tl' ? ((x.gap && x.gap.tl) || []).map((t) => html`<div class="stc-tlr ${t.status === 'huy' ? 'void' : ''}"><span><b>${t.name}</b> · ${TL_ST[t.status] || 'Chờ xử lý'}
       ${t.reply ? html`<br><span class="st-meta">Giải trình: “${t.reply}”</span>` : ''}</span><b>${fmt(t.amount)}</b></div>`) : '');
   let lastD = '';
   const rows = list.map((x) => { const c = caOf(x); const dh = x.date !== lastD ? html`<div class="stc-dh">${dm(x.date)} <small>${wd(x.date)}</small></div>` : ''; lastD = x.date;
-    return html`${dh}<div class="stc-fr"><div class="st-meta stc-frh">${c ? 'Ca ' + c.shift : 'Ngoài ca'}${x.pm === 'ck' ? ' · CK' : ' · TM'}</div>
-      ${itemRow(x, book, D)}${tlRows(x)}${f.st === 'tl' && x.gap ? html`<div class="stc-tlr"><span class="st-meta">${isFin(D, x.ca_id) ? '🔒 Ca đã chốt — không huỷ được' : ''}</span><button type="button" class="btn sm secondary" data-gap="${x.id}">Mở phiếu chênh lệch</button></div>` : ''}</div>`; });
+    return html`${dh}<div class="stc-fr"><div class="st-meta stc-frh">${infoOf(D, x)}</div>
+      ${itemRow(x, book, D, { ai: !ONE })}${tlRows(x)}${f.st === 'tl' && x.gap ? html`<div class="stc-tlr"><span class="st-meta">${isFin(D, x.ca_id) ? '🔒 Ca đã chốt — không huỷ được' : ''}</span><button type="button" class="btn sm secondary" data-gap="${x.id}">Mở phiếu chênh lệch</button></div>` : ''}</div>`; });
   const fsum = sumItems(list.filter((x) => !x.void));
   return html`<div class="stc-ch"><h2>${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} · ${PM[P.pm]}${P.cot ? html` · chỉ hiện <span class="stc-tag t-${P.cot}">${colName(book, P.cot)}</span>` : ''} · đang lọc</h2>
-      <span class="stc-tools">${peopleBtn(D, book)}${D.ext ? off('+ Thêm phiếu', 'btn sm') : html`<button type="button" class="btn sm stc-add">+ Thêm phiếu</button>`}</span></div>${locRow(f, list.length, fsum)}
+      <span class="stc-tools">${peopleBtn(D, book)}${D.ext ? '' : html`<button type="button" class="btn sm stc-add">+ Thêm phiếu</button>`}</span></div>${locRow(f, list.length, fsum)}
     <div class="stc-g stc-hdr" style="--n:${n}"><span>Khoản</span>${COLS[book].map(([, l]) => html`<span>${l}</span>`)}<span>Tổng</span></div>
     ${rows.length ? html`<div class="stc-its stc-flat">${rows}</div><div class="stc-sum"><span>Cộng</span><b>${fmt(fsum)}</b></div>` : html`<div class="stc-empty">Không có khoản nào khớp bộ lọc.</div>`}`;
 }
@@ -1165,21 +1242,26 @@ const visCols = (D, book) => { const h = hiddenCols(D, book); return COLS[book].
 function bookCard(D, book) {
   const lf = parseLoc(P.loc); if (locStr(lf)) return bookFlat(D, book, lf);
   if (P.cot) return colView(D, book, P.cot);   // bước 164
-  const days = dayTree(D, book, P.pm, P.cot || null);
+  const cho = new Set(ONE ? [] : (D.ca_cho || []).map(Number));   // 04/12: ca chờ đối soát không có khoản trong sổ (nằm ở khung chờ phía trên) — không vẽ nhóm rỗng của ca đó
+  const days = dayTree(D, book, P.pm, P.cot || null).map((d) => ({ ...d, cas: d.cas.filter((c) => !cho.has(Number(c.caId))) })).filter((d) => d.cas.length || d.outside.items.length);
+  if (!ONE && !GON) {   // 04/12: mở sẵn từng khoản
+    const op = (set, k) => { if (!SHUT.has(k)) set.add(k); };
+    days.forEach((d) => { op(OPEN_D, d.date); d.cas.forEach((c) => op(OPEN_C, String(c.caId))); if (d.outside.items.length) op(OPEN_C, 'o:' + d.date); });
+  }
   const cols = visCols(D, book); const hid = hiddenCols(D, book); const n = cols.length;
   const caLabel = (c) => (c.shift === 'Ngoài ca' ? 'Ngoài ca' : 'Ca ' + c.shift);
   const rows = days.map((d) => {
     const o = OPEN_D.has(d.date);
     const cas = [...d.cas, ...(d.outside.items.length ? [{ caId: 'o:' + d.date, shift: 'Ngoài ca', staff: 'Quản lý ghi', total: d.outside.total, byCol: d.outside.byCol, items: d.outside.items }] : [])];
-    return html`<div class="stc-day ${o ? 'open' : ''}"><button type="button" class="stc-drow stc-g" style="--n:${n}" data-day="${d.date}" aria-expanded="${o}">
+    return html`<div class="stc-day ${o ? 'open' : ''}" data-ngay="${d.date}"><button type="button" class="stc-drow stc-g" style="--n:${n}" data-day="${d.date}" aria-expanded="${o}">
         <span class="stc-lab"><span class="stc-chev">›</span>${dm(d.date)} <small>${wd(d.date)}</small></span>${cells(d.byCol, book, d.total, cols)}</button>
       ${o ? html`<div class="stc-cas">${cas.map((c) => { const co = OPEN_C.has(String(c.caId)); const cx = (D.cas || []).find((x) => x.id === c.caId); const lk = D.ext ? null : caLock(D, cx); return html`<div class="stc-ca ${co ? 'open' : ''}">
           <button type="button" class="stc-crow stc-g" style="--n:${n}" data-ca="${c.caId}" aria-expanded="${co}"><span class="stc-lab"><span class="stc-chev">›</span>${caLabel(c)} <small>${c.staff || ''}</small>${D.ext ? '' : caPill(D, cx)}</span>${cells(c.byCol, book, c.total, cols)}</button>
-          ${co ? html`<div class="stc-its">${lk ? html`<div class="st-meta stc-calock" title="${lk.why}">${lk.t} · <a href="${caHref(c.caId)}">Xử lý ca này ở trang đối soát ca ›</a></div>` : ''}${c.items.length ? c.items.map((x) => itemRow(x, book, D, { quiet: !!lk })) : html`<div class="st-meta stc-empty">Không có khoản ${book === 'thu' ? 'thu' : 'chi'} ${PM[P.pm].toLowerCase()}.</div>`}
+          ${co ? html`<div class="stc-its">${lk ? html`<div class="st-meta stc-calock" title="${lk.why}">${lk.t} · <a href="${caHref(c.caId)}">Xử lý ca này ở trang đối soát ca ›</a></div>` : ''}${c.items.length ? c.items.map((x) => itemRow(x, book, D, { quiet: !!lk, ai: !ONE, info: !ONE })) : html`<div class="st-meta stc-empty">Không có khoản ${book === 'thu' ? 'thu' : 'chi'} ${PM[P.pm].toLowerCase()}.</div>`}
             <div class="stc-it add">${addBtn(D, c, book, caLabel(c), { noLock: !!lk })}</div></div>` : ''}</div>`; })}</div>` : ''}</div>`;
   });
   return html`<div class="stc-ch"><h2>${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} · ${PM[P.pm]} <small>${P.cot ? `chỉ hiện ${colName(book, P.cot)}` : 'theo ngày · bấm ngày để xem từng ca'}</small></h2>
-      <span class="stc-tools">${P.cot ? html`<a class="btn sm secondary" href="${q({ cot: '' })}">Bỏ lọc</a>` : ''}<button type="button" class="btn sm secondary stc-all">Mở hết</button><button type="button" class="btn sm secondary stc-none">Thu gọn</button>${peopleBtn(D, book)}${D.ext ? off('+ Thêm phiếu', 'btn sm') : html`<button type="button" class="btn sm stc-add">+ Thêm phiếu</button>`}</span></div>
+      <span class="stc-tools">${P.cot ? html`<a class="btn sm secondary" href="${q({ cot: '' })}">Bỏ lọc</a>` : ''}<button type="button" class="btn sm secondary stc-all">Mở hết</button><button type="button" class="btn sm secondary stc-none">Thu gọn</button>${peopleBtn(D, book)}${D.ext ? '' : html`<button type="button" class="btn sm stc-add">+ Thêm phiếu</button>`}</span></div>
     ${hid.length ? html`<div class="st-meta stc-hidecols">Đang ẩn cột ${hid.map((k) => colName(book, k)).join(', ')} (cả tháng bằng 0) · <button type="button" class="stc-lnk" data-showzero="1">hiện lại</button></div>` : ''}
     <div class="stc-g stc-hdr" style="--n:${n}"><span>Ngày</span>${cols.map(([k, l]) => html`<span class="${P.cot === k ? 'hl' : ''}">${l}</span>`)}<span>Tổng ${book}</span></div>
     ${rows.length ? rows : html`<div class="stc-empty">Tháng này chưa có khoản nào.</div>`}`;
@@ -1231,7 +1313,7 @@ function colView(D, book, col) {
   const list = D.items.filter((x) => x.book === book && x.pm === P.pm && x.col === col).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const live = list.filter((x) => !x.void); const sum = sumItems(live);
   const caOf = (x) => (D.cas || []).find((c) => c.id === x.ca_id);
-  const row = (x) => html`<div class="stc-fr"><div class="st-meta stc-frh">${dm(x.date)} · ${caOf(x) ? 'Ca ' + caOf(x).shift : 'Ngoài ca'}</div>${itemRow(x, book, D)}</div>`;
+  const row = (x) => html`<div class="stc-fr"><div class="st-meta stc-frh">${infoOf(D, x)}</div>${itemRow(x, book, D, { ai: !ONE })}</div>`;
   const sect = (h, xs) => (xs.length ? html`<div class="stc-sech">${h} · ${xs.length}</div>${xs.map(row)}` : '');
   let top = '', body;
   if (book === 'thu' && col === 'no') { top = debtBox(D); body = sect('Đã thu nợ tháng này', list); }
@@ -1239,7 +1321,7 @@ function colView(D, book, col) {
   else if (book === 'chi' && col === 'no') { top = peopleBox(D); body = sect('Các khoản cho nợ', list); }
   else body = list.map(row);
   return html`<div class="stc-ch"><h2>${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} · ${PM[P.pm]} · chỉ hiện <span class="stc-tag t-${col}">${colName(book, col)}</span> <small>${live.length} khoản · ${fmt(sum)}</small></h2>
-      <span class="stc-tools"><a class="btn sm secondary" href="${q({ cot: '' })}">✕ Bỏ lọc</a>${peopleBtn(D, book)}${D.ext ? off('+ Thêm phiếu', 'btn sm') : html`<button type="button" class="btn sm stc-add">+ Thêm phiếu</button>`}</span></div>
+      <span class="stc-tools"><a class="btn sm secondary" href="${q({ cot: '' })}">✕ Bỏ lọc</a>${peopleBtn(D, book)}${D.ext ? '' : html`<button type="button" class="btn sm stc-add">+ Thêm phiếu</button>`}</span></div>
     ${top ? html`<div class="stc-boxes">${top}</div>` : ''}
     ${list.length ? html`<div class="stc-its stc-flat">${body}</div><div class="stc-sum"><span>Cộng</span><b>${fmt(sum)}</b></div>` : html`<div class="stc-empty">Không có khoản nào.</div>`}`;
 }
@@ -1248,11 +1330,11 @@ function bookPage(D, book) {   // bước 164: 1 nút chuyển 2 nửa + 1 hàng
   const sw = html`<div class="stc-sw">${['tm', 'ck'].map((pm) => html`<a class="stc-pay ${P.pm === pm ? 'on' : ''}" href="${q({ pm })}"><span class="k">${PM[pm]}</span><span class="v">${sg(book)}${fmt(sumItems(its, { book, pm }))}</span></a>`)}</div>`;
   const tiles = COLS[book].map(([k, l]) => {
     const t = tileInfo(D, book, P.pm, k); const on = P.cot === k;
-    return html`<a class="stc-tile ${on ? 'on' : ''} ${t.warn ? 'warn' : ''} ${t.zero && !on ? 'zero' : ''}" data-col="${k}" href="${q({ cot: on ? '' : k })}"><span class="stc-tag t-${k}">${l}</span><b>${fmt(t.v)}</b>${on ? html`<small class="stc-tsel">đang lọc ✕</small>` : t.sub ? html`<small>${t.sub}</small>` : ''}</a>`;
+    return html`<a class="stc-tile ${on ? 'on' : ''} ${t.warn ? 'warn' : ''} ${t.zero && !on ? 'zero' : ''}" data-col="${k}" href="${q({ cot: on ? '' : k })}"><span class="stc-tag t-${k} ${kindCls(book, k)}">${l}</span><b>${fmt(t.v)}</b>${on ? html`<small class="stc-tsel">đang lọc ✕</small>` : t.sub ? html`<small>${t.sub}</small>` : ''}</a>`;
   });
   return html`<div class="stc-head">${sw}<div class="stc-tiles stc-t5">${tiles}</div></div>
     <div class="st-meta stc-formula">Tổng ${book} tháng ${Number(String(P.thang || '').slice(5, 7))} = ${COLS[book].map(([, l]) => l).join(' + ')} · bấm một ô để chỉ xem khoản loại đó</div>
-    ${choBox(D, book)}<section class="card stc-book">${filterBar(book)}<div id="stc-book">${bookCard(D, book)}</div></section>`;
+    ${choBox(D, book)}<section class="card stc-book">${filterBar(D, book)}<div id="stc-book">${bookCard(D, book)}</div></section>`;
 }
 // Tab Tổng (anh Tiến 03/12): 2 ô lớn Tổng thu / Tổng chi của tháng, gộp tiền mặt + chuyển khoản; bấm sang Sổ thu / Sổ chi
 function tongTC(D) {
@@ -1261,27 +1343,7 @@ function tongTC(D) {
   return html`<div class="stc-tcs">${tile('thu', 'Tổng thu', T.thu, 'thu')}${tile('chi', 'Tổng chi', T.chi, 'chi')}</div>
     <div class="st-meta stc-formula">Không tính luân chuyển tiền mặt ↔ tài khoản và tiền chuyển về Quỹ ngoài (tiền chỉ đổi chỗ, không phải thu / chi)${T.lc ? ` · luân chuyển tháng này ${fmt(T.lc)}` : ''}.</div>`;
 }
-// Tab Nợ (anh Tiến 03/12): một chỗ xem nợ — cho nợ (Sổ chi) + thu nợ (Sổ thu), tiền mặt + chuyển khoản, theo từng người; còn nợ = hiện tại (gồm nợ hoá đơn, nợ tháng trước)
-function noPage(D) {
-  const R = noTheoNguoi(D.items, D.open_debts);
-  const caOf = (id) => (D.cas || []).find((c) => c.id === id);
-  const today = vnToday();
-  const kRow = (x) => { const c = caOf(x.ca_id); const cho = x.kind === 'cho';
-    return html`<div class="stc-si stc-nk"><span><span class="stc-dtag ${cho ? 'd-cho' : 'd-tra'}">${cho ? 'Cho nợ' : 'Trả'}</span> ${dm(x.date)} · ${c ? 'Ca ' + c.shift : 'Ngoài ca'} · ${x.pm === 'ck' ? 'chuyển khoản' : 'tiền mặt'}${x.meta ? html`<br><span class="st-meta">${x.meta}</span>` : ''}</span><b class="stc-amt ${cho ? 'chi' : 'thu'}">${cho ? '−' : '+'}${fmt(x.amount)}</b></div>`; };
-  const dRow = (d) => { const days = Math.max(0, Math.round((new Date(today) - new Date(d.date)) / 864e5));
-    return html`<div class="stc-si stc-dk"><span class="st-meta">Còn nợ · ${d.from || dm(d.date)} · <span class="${days > 7 && !d.no_remind ? 'stc-red' : ''}">${days} ngày</span></span><span class="stc-r"><b>${fmt(d.left)}</b><button type="button" class="btn sm secondary stc-col" data-col-debt="${d.id}">Thu nợ</button></span></div>`; };
-  const person = (g) => html`<details class="stc-dp stc-np" data-nwho="${fold(g.who)}"><summary><span class="stc-tt"><b>${g.who}</b>${g.no_remind ? html` <span class="pill ok">✓ không nhắc</span>` : ''}<br>
-      <span class="st-meta">Cho nợ ${fmt(g.cho)} · Đã trả ${fmt(g.tra)}</span></span><span class="stc-r"><b class="stc-amt">${g.none ? '' : g.con ? fmt(g.con) : html`<span class="pill ok">Hết nợ</span>`}</b></span></summary>
-      ${g.ks.length ? g.ks.map(kRow) : html`<div class="st-meta">Tháng này không có khoản cho nợ / trả nợ nào.</div>`}
-      ${D.ext ? '' : g.debts.map(dRow)}</details>`;
-  return html`<section class="card stc-nos">
-    <div class="stc-ch"><h2>Nợ · ${monthLabel(P.thang)} <small>cho nợ + thu nợ · tiền mặt + chuyển khoản · theo từng người</small></h2></div>
-    <div class="stc-nsum"><span>Cho nợ tháng này <b class="stc-amt chi">−${fmt(R.cho)}</b></span><span>Đã thu nợ tháng này <b class="stc-amt thu">+${fmt(R.tra)}</b></span><span>Còn nợ hiện tại <b>${fmt(R.con)}</b></span></div>
-    <input class="input sm stc-nq" type="search" placeholder="Tìm tên người nợ…" aria-label="Tìm tên người nợ">
-    <div class="stc-nlist">${R.list.length ? R.list.map(person) : html`<div class="stc-empty">Tháng này không có khoản nợ nào, không ai còn nợ.</div>`}</div>
-    <div class="st-meta stc-note">Bấm tên để xem từng khoản theo ngày, ca. Chỉ tính ca đã Hoàn thành đối soát. "Còn nợ" là số hiện tại, gồm cả nợ hoá đơn và nợ từ tháng trước. Đỏ khi quá 7 ngày.</div></section>`;
-}
-function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | Ai còn nợ lên đầu (khung có giới hạn), bỏ 5 ô nhỏ, bỏ So với trang cũ (a10b.3)
+function tongPage(D, D0 = D, B = null) {   // bước 166 (KH5): mẫu B — Việc cần làm | Ai còn nợ lên đầu (khung có giới hạn), bỏ 5 ô nhỏ, bỏ So với trang cũ (a10b.3)
   const F = fundSummary(D); const ext = !!D.ext; const name = ext ? 'Quỹ ngoài' : 'quỹ ' + D.branch.code;
   const hot = !ext && F.tm.ton > ALERT;
   const its = D.items.filter((x) => !x.void);
@@ -1304,23 +1366,18 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
     const act = (t) => {
       if (t.kind === 'xn') return html`<a class="btn sm secondary" href="${caHref(t.ref.id, 'xong')}">Mở ›</a>`;
       if (t.kind === 'fabi') return html`<a class="btn sm secondary" href="${caHref(t.ref.id)}">Mở ›</a>`;
-      if (t.kind === 'lech') return html`<a class="btn sm secondary" href="${q({ tab: t.ref.book, pm: t.ref.pm, cot: 'lech' })}">Xử lý ›</a>`;
-      if (t.kind === 'cat') return html`<a class="btn sm secondary" href="${q({ tab: 'chi', pm: t.ref.pm, cot: 'chi' })}">Phân loại ›</a>`;
+      if (t.kind === 'lech') return t.ref.ca_id != null ? html`<button type="button" class="btn sm secondary" data-golech="${t.ref.ca_id}|${t.ref.pm}">Xử lý ↓</button>`   // 04/12: tới dòng của ca ở khung Chênh lệch ngay dưới
+        : html`<a class="btn sm secondary" href="${q({ tab: t.ref.book, pm: t.ref.pm, cot: 'lech' })}">Xử lý ›</a>`;
+      if (t.kind === 'cat') return t.ref.ca_id == null ? html`<a class="btn sm secondary" href="${q({ tab: 'chi', pm: t.ref.pm, cot: '', loc: 'st:todo' })}">Phân loại ›</a>`
+        : D.ct_can ? html`<a class="btn sm secondary" href="#/quan-ly/chot-thang?cn=${P.cn}&thang=${P.thang}&xem=khong">Chọn mục ›</a>`   // 04/12 (spec §5.5.1): khoản của ca chọn mục ở Chốt tháng
+          : html`<a class="btn sm secondary" href="${caHref(t.ref.ca_id)}">Mở ca ›</a>`;
       return D.owner ? html`<button type="button" class="btn sm" data-qnok="${idNum(t.ref.id)}">Đã nhận tiền</button>` : html`<span class="st-meta">chờ Chủ</span>`;
     };
     const nRed = todos.filter((t) => t.red).length;
-    const todoBox = html`<section class="card stc-todo"><h3>Việc cần làm <small>${todos.length ? `${todos.length} việc${nRed ? ' · đỏ = làm trước' : ''}` : ''}</small></h3>
+    const todoBox = html`<section class="card stc-todo" id="stc-todo"><h3>Việc cần làm <small>${todos.length ? `${todos.length} việc${nRed ? ' · đỏ = làm trước' : ''}` : ''}</small></h3>
       <div class="stc-scroll">${todos.length ? todos.map((t) => html`<div class="stc-ti" data-kind="${t.kind}"><span class="stc-dot ${t.red ? 'red' : ''}"></span><span class="stc-tt">${t.text}${t.sub ? html`<br><span class="st-meta">${gapStatus(t.sub)}</span>` : ''}</span>${t.amount != null ? html`<b class="stc-amt">${fmt(t.amount)}</b>` : html`<span></span>`}${act(t)}</div>`)
         : html`<div class="st-meta stc-none0">Không còn gì. 👍</div>`}</div></section>`;
-    const G = debtGroups(D.open_debts, vnToday());
-    const nP = G.main.length + G.fam.length;
-    const person = (g) => html`<details class="stc-dp"><summary><span class="stc-tt"><b>${g.who}</b>${g.no_remind ? html` <span class="pill ok">✓ không nhắc</span>` : ''}<br><span class="st-meta">${g.n} khoản · lâu nhất <span class="${g.maxDays > 7 && !g.no_remind ? 'stc-red' : ''}">${g.maxDays} ngày</span></span></span><b class="stc-amt">${fmt(g.total)}</b></summary>
-      ${g.ks.map((k) => html`<div class="stc-si stc-dk"><span class="st-meta">${k.from || dm(k.date)} · <span class="${k.days > 7 && !g.no_remind ? 'stc-red' : ''}">${k.days} ngày</span></span><span class="stc-r"><b>${fmt(k.left)}</b><button type="button" class="btn sm secondary stc-col" data-col-debt="${k.id}">Thu nợ</button></span></div>`)}</details>`;
-    const debtBox2 = html`<section class="card stc-debts"><h3>Ai còn nợ <small>${nP ? html`${nP} người · ${fmt(G.total)}${G.late ? html` · <span class="stc-red">${G.late} người quá 7 ngày</span>` : ''}` : ''}</small></h3>
-      <div class="stc-scroll">${nP ? html`${G.main.map(person)}${G.fam.length ? html`<details class="stc-fam"><summary>Người nhà / Kho Tổng (✓ không nhắc) · ${fmt(G.fam.reduce((s, g) => s + g.total, 0))}</summary>${G.fam.map(person)}</details>` : ''}`
-        : html`<div class="st-meta stc-none0">Không còn ai nợ.</div>`}</div>
-      ${nP ? html`<div class="st-meta stc-note">Gồm cả nợ hoá đơn. Bấm tên để xem từng khoản. Đỏ khi quá 7 ngày.</div>` : ''}</section>`;
-    top = html`<div class="stc-top2">${todoBox}${debtBox2}</div>`;
+    top = html`<div class="stc-top2 one">${todoBox}</div>`;   // 04/12: khung nhỏ Ai còn nợ bỏ — khung đầy đủ #stc-no ở dưới
   }
   const qnBox = html`<section class="card stc-side"><h3>${ext ? 'Tiền các cơ sở chuyển về' : 'Chuyển về Quỹ ngoài'} <small>${incoming.length} lần · ${fmt(sumItems(incoming))}${waitN ? ` · ${waitN} chờ Chủ nhận` : ''}</small></h3>
       ${incoming.length ? incoming.map((x) => html`<div class="stc-si stc-qnl"><span><b>${ext ? (x.from || '') + ' · ' : ''}${x.pm === 'tm' ? 'Tiền mặt' : 'Chuyển khoản'} · ${dm(x.date)}</b><br>${x.title.includes(' · ') ? html`<span class="st-meta">${x.title.split(' · ').slice(1).join(' · ')}</span><br>` : ''}<span class="pill ${x.recv === 'cho' ? 'warn' : 'ok'}">${x.status || ''}</span>
@@ -1329,20 +1386,21 @@ function tongPage(D) {   // bước 166 (KH5): mẫu B — Việc cần làm | A
       <div class="st-meta stc-note">Thay cho phiếu rút cũ. Chủ bấm "Đã nhận tiền" thì khoá cả 2 bên.</div></section>`;
   const kqBox = ext ? '' : html`<section class="card stc-side"><h3>Kiểm quỹ <button type="button" class="btn sm secondary stc-kq">Kiểm quỹ</button></h3>
       <div class="st-meta stc-kqlast">Lần cuối: đang tải…</div><div id="stc-kqbox"><div class="st-meta">Đang tải…</div></div></section>`;
-  return html`${top}${choBox(D)}
+  const jump = ext ? '' : html`<nav class="stc-jump" aria-label="Đi nhanh tới">${[['stc-todo', 'Việc cần làm'], ['stc-lech', 'Chênh lệch'], ['stc-no', 'Ai còn nợ'], ['stc-tong', 'Tồn quỹ']].map(([id, l]) => html`<button type="button" class="btn sm secondary" data-jump="${id}">${l}</button>`)}</nav>`;
+  return html`${jump}${top}${choBox(D)}${ext ? '' : lechKhoi(D0, { ...LECH_H, month: P.thang, st0: CLST })}${ext ? '' : noKhoi(B, D, { p: NOP.p, g: NOP.g, qua: NOP.qua, isChu: !!D.owner, link: noLink, month: P.thang })}
     <div class="stc-bigs">${big(`Tồn ${name}`, F.tm.ton + F.ck.ton, `${ext ? 'Chỉ Chủ thấy · ' : ''}Tiền mặt + Tài khoản`)}
       ${big('Tiền mặt', F.tm.ton, hot ? `quá ${fmt(ALERT)} · nên chuyển về Quỹ ngoài` : ext ? 'Chủ giữ' : 'không gồm 1.000.000 gối đầu để lại két', hot ? 'hot' : '')}
       ${big('Tài khoản', F.ck.ton, 'theo sổ')}</div>
     ${tongTC(D)}
     <div class="st-meta stc-formula">${ext ? html`<b>Tồn Quỹ ngoài</b> = Tồn đầu tháng + Tổng thu (gồm tiền các cơ sở chuyển về) − Tổng chi (chi ngoài)`
       : html`<b>Tồn quỹ</b> = Tồn đầu tháng + Tổng thu − Tổng chi − Chuyển về Quỹ ngoài`}</div>
-    <section class="card stc-tong">
+    <section class="card stc-tong" id="stc-tong">
       <div class="stc-ch"><h2>Tồn ${name} <small>${monthLabel(P.thang)} · cách tính</small></h2></div>
       <div class="stc-tfs">${tf('tm')}${tf('ck')}</div>
       <div class="stc-tools stc-pad">${ext ? html`<span class="st-meta">Thêm khoản chi / thu ngoài ở tab Sổ chi / Sổ thu.</span>` : html`<button type="button" class="btn sm stc-qnadd">+ Chuyển về Quỹ ngoài</button><button type="button" class="btn sm secondary stc-lcadd">+ Luân chuyển tiền mặt ↔ tài khoản</button><button type="button" class="btn sm secondary stc-kq">Kiểm quỹ</button>`}</div>
       <div class="stc-ch"><h2>Tồn quỹ theo ngày</h2><span class="stc-tools">${['tm', 'ck'].map((pm) => html`<a class="btn sm ${P.pm === pm ? '' : 'secondary'}" href="${q({ pm })}">${PM[pm]}</a>`)}</span></div>
       <div class="stc-dg stc-hdr"><span>Ngày</span><span>Đầu ngày</span><span>+ Thu</span><span>− Chi</span><span>${ext ? '' : '− Về Quỹ ngoài'}</span><span>Cuối ngày</span></div>
-      ${daily.length ? daily.map((d) => html`<div class="stc-dg stc-dd"><span class="stc-lab">${dm(d.date)} <small>${wd(d.date)}</small></span><span class="stc-c">${fmt(d.start)}</span><span class="stc-c">${d.thu ? '+' + fmt(d.thu) : '–'}</span><span class="stc-c">${d.chi ? '−' + fmt(d.chi) : '–'}</span><span class="stc-c">${d.toQN ? '−' + fmt(d.toQN) : ''}</span><span class="stc-c tot end">${fmt(d.end)}</span></div>`)
+      ${daily.length ? daily.map((d) => html`<div class="stc-dg stc-dd" data-ngay="${d.date}"><span class="stc-lab">${dm(d.date)} <small>${wd(d.date)}</small></span><span class="stc-c">${fmt(d.start)}</span><span class="stc-c">${d.thu ? '+' + fmt(d.thu) : '–'}</span><span class="stc-c">${d.chi ? '−' + fmt(d.chi) : '–'}</span><span class="stc-c">${d.toQN ? '−' + fmt(d.toQN) : ''}</span><span class="stc-c tot end">${fmt(d.end)}</span></div>`)
         : html`<div class="stc-empty">Tháng này chưa có khoản nào.</div>`}
     </section>
     <div class="stc-two">${qnBox}${kqBox}</div>`;
@@ -1716,47 +1774,13 @@ export function stcDuBind(el, xong) {
 export function stcGap(D, id) { const it = (D.items || []).find((x) => x.id === id); if (it?.gap) gapDialog(D, it); return !!it?.gap; }
 
 // ---------------- Khoản treo (tab Tổng) ----------------
-function treoAct(D, b) {
-  const t = (D.treo || []).find((x) => String(x.id) === String(b.dataset.treo)); if (!t) return;
-  const head = `${t.pm === 'tm' ? 'Tiền mặt' : 'Chuyển khoản'} ${fmt(t.left)} · từ ca ${t.shift} ${dm(t.date)}`;
-  if (b.dataset.treodo === 'use') {
-    const kind = t.kind === 'tien' ? 'du' : 'thieu';
-    const cands = D.items.filter((x) => x.col === 'lech' && x.gap && x.gap.kind === kind && x.pm === t.pm && Number(x.gap.avail) > 0 && !isFin(D, x.ca_id)
-      && (D.cas || []).find((c) => c.id === x.ca_id)?.recon_money_done);
-    const d = dialog(form(`${t.kind === 'tien' ? 'Tiền đã về' : 'Ghép tiền thừa'} · ${head}`, html`
-      <div class="st-meta">${t.kind === 'tien' ? 'Chọn ca có chuyển khoản dư (tiền khách chuyển chậm đã về ở ca đó).' : 'Chọn ca thiếu cùng loại tiền để bù bằng tiền thừa này.'} Chỉ ca đã xác nhận Fabi, chưa chốt.</div>
-      ${cands.length ? html`<div class="stack" style="gap:6px">${cands.map((x, i) => { const c = (D.cas || []).find((o) => o.id === x.ca_id);
-        return html`<label class="stc-si"><span><input type="radio" name="ca" value="${x.ca_id}" data-amt="${Math.min(Number(x.gap.avail), Number(t.left))}" ${i ? '' : 'checked'}> ${caName(c)} · ${kind === 'du' ? 'dư' : 'thiếu'} ${fmt(x.gap.avail)}</span></label>`; })}</div>
-        <label class="field"><span>Số tiền</span><input class="input" name="amount" inputmode="numeric" data-money value="${fmt(Math.min(Number(cands[0].gap.avail), Number(t.left)))}"></label>`
-        : html`<div class="alert warn">Chưa có ca phù hợp trong tháng này (ca ${kind === 'du' ? 'dư chuyển khoản' : 'thiếu ' + PM[t.pm].toLowerCase()}, đã xác nhận Fabi, chưa chốt).</div>`}`, ' '));
-    d.querySelectorAll('[name=ca]').forEach((r) => r.addEventListener('change', () => { d.querySelector('[name=amount]').value = fmt(Number(r.dataset.amt)); }));
-    open(d, async () => { const ca = d.querySelector('[name=ca]:checked'); if (!ca) throw new Error('Chọn một ca.');
-      await rpc('app_stc_treo_use', { p_treo: t.id, p_report: Number(ca.value), p_amount: money(d, 'amount'), p_reason: val(d, 'reason') || null }); after(t.kind === 'tien' ? 'Đã ghi tiền về' : 'Đã ghép'); });
-  } else if (b.dataset.treodo === 'tru') {
-    const g = D.items.find((x) => x.ca_id === t.report_id && x.col === 'lech' && x.pm === t.pm)?.gap; const people = g?.people || [];
-    const left = Number(t.left);
-    const d = dialog(form(`Trừ tiền nhân viên · ${head}`, html`<div class="st-meta">Quá hạn 3 ngày chưa thấy tiền về. Ghi phiếu trừ tiền lên ca gốc (ca gốc vẫn khoá, số chênh lệch không đổi). Tổng phải đúng ${fmt(left)}.</div>
-      ${people.length ? tlPick(people, left, 'tl')
-        : html`<div class="alert warn">Mở tháng của ca gốc để thấy người làm ca.</div>`}`));
-    bindTlPick(d);
-    open(d, async () => { if (!val(d, 'reason')) throw new Error('Ghi lý do.');
-      const ps = tlPicked(d, people, 'tl').filter((p) => p.amount > 0);
-      if (!ps.length) throw new Error('Tích người phải chịu và số tiền trừ lương.');
-      const tot = ps.reduce((s, p) => s + p.amount, 0); if (tot !== left) throw new Error(`Tổng trừ ${fmt(tot)} — phải đúng ${fmt(left)}.`);
-      await rpc('app_stc_treo_close', { p_treo: t.id, p_kind: 'tru', p_people: ps, p_reason: val(d, 'reason') }); after('Đã tạo phiếu trừ tiền'); });
-  } else if (b.dataset.treodo === 'qc') {
-    const d = dialog(form(`Quán chịu · ${head}`, html`<div class="st-meta">Quá hạn 3 ngày chưa thấy tiền về. Quán chịu ${fmt(t.left)} (tính chi phí "Âm tiền – quán chịu"). Chỉ Chủ quyết.</div>`));
-    open(d, async () => { if (!val(d, 'reason')) throw new Error('Ghi lý do.');
-      await rpc('app_stc_treo_close', { p_treo: t.id, p_kind: 'qc', p_people: null, p_reason: val(d, 'reason') }); after('Đã ghi quán chịu'); });
-  } else if (b.dataset.treodo === 'thu') {
-    const d = dialog(form(`Ghi Thu khác · ${head}`, html`<div class="st-meta">Hết tháng chưa ghép được với ca thiếu nào. Ghi ${fmt(t.left)} thành phiếu thu "Thu khác" của ca gốc (ca gốc vẫn khoá).</div>`));
-    open(d, async () => { if (!val(d, 'reason')) throw new Error('Ghi lý do.');
-      await rpc('app_stc_treo_close', { p_treo: t.id, p_kind: 'thu', p_people: null, p_reason: val(d, 'reason') }); after('Đã ghi Thu khác'); });
-  }
-}
-
-
 const STYLE = html`<style>
+  /* 04/12 (anh Tiến): màu theo loại khoản ở trang Sổ thu chi — thu xanh · chi đỏ · luân chuyển xám · cho nợ cam · thu nợ tím · chênh lệch vàng */
+  .stc-tag.k-thu { background: var(--ok-bg); color: var(--ok-ink); } .stc-tag.k-chi { background: var(--off-bg); color: var(--off-ink); }
+  .stc-tag.k-lc { background: #ececec; color: #5f5f5f; } .stc-tag.k-cho { background: #fde7cf; color: #b45309; }
+  .stc-tag.k-tra { background: var(--plum-bg); color: var(--plum-ink); } .stc-tag.k-lech { background: var(--warn-bg); color: var(--warn-ink); }
+  .stc-it .stc-amt.k-thu { color: var(--ok-ink); } .stc-it .stc-amt.k-chi { color: var(--off-ink); } .stc-it .stc-amt.k-lc { color: #5f5f5f; } .stc-it .stc-amt.k-cho { color: #b45309; } .stc-it .stc-amt.k-tra { color: var(--plum-ink); }
+  .stc-hl { animation: stcHl 1.5s ease-out; } @keyframes stcHl { 0%, 40% { background: #fff1b8; } 100% { background: transparent; } }
   .stc-tkw { color: var(--muted); font-weight: 400; }
   .stc-lc { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 10px; }
   .stc-lc .st-meta { overflow-wrap: anywhere; }
@@ -1821,7 +1845,6 @@ const STYLE = html`<style>
   .stc-tcb .k { font-size: 12px; font-weight: 700; color: var(--muted); } .stc-tcb .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; } .stc-tcb .s { font-size: 12px; color: var(--muted); }
   a.stc-tc { text-decoration: none; color: inherit; } a.stc-tc:hover { border-color: var(--primary); }
   @media (max-width: 480px) { .stc-tcs { grid-template-columns: minmax(0, 1fr); } }
-  .stc-nos { margin-top: 12px; } .stc-nos .stc-nq { width: 100%; max-width: 360px; margin: 8px 0; }
   .stc-nsum { display: flex; flex-wrap: wrap; gap: 8px 18px; } .stc-nsum span { display: flex; gap: 6px; align-items: baseline; }
   .stc-np[hidden] { display: none !important; } .stc-np .stc-nk, .stc-np .stc-dk { padding-left: 10px; }
   .stc-dtag.d-cho { background: #b8860b; }
@@ -1914,7 +1937,8 @@ const STYLE = html`<style>
   .stc-dsbar { position: sticky; bottom: 0; z-index: 6; margin: 4px -12px -12px; padding: 10px 12px; background: var(--card); border-top: 2px solid var(--primary); border-radius: 0 0 14px 14px; box-shadow: 0 -6px 16px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 6px; }
   .stc-dbh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .stc-dbh .btn { width: auto; }
   .stc-dbn { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .stc-jump { border: 1px solid var(--line-strong); background: var(--subtle); border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; color: inherit; text-align: left; }
+  .stc-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .stc-chottien { margin-top: 10px; }
+  #stc-todo, #stc-lech, #stc-no, #stc-tong { scroll-margin-top: 8px; }
   .stc-flash { outline: 3px solid #f59e0b; outline-offset: 2px; transition: outline-color .3s; }
   .stc-pick { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); font-weight: 700; color: var(--primary); cursor: pointer; }
   .stc-dsmini { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; padding: 2px 2px 6px; } .stc-dsmini .w { color: #b45309; font-weight: 700; }
@@ -2040,7 +2064,8 @@ const STYLE = html`<style>
   .stc-tlr > span { min-width: 0; overflow-wrap: anywhere; } .stc-tlr.void { opacity: .55; text-decoration: line-through; }
   .stc-tile.stc-bad { border-color: var(--off-line); background: var(--off-bg); }
   /* bước 166: tab Tổng mẫu B — 2 khung đầu trang cao bằng nhau, giới hạn chiều cao, cuộn bên trong */
-  .stc-top2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .stc-top2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; } .stc-top2.one { grid-template-columns: minmax(0, 1fr); }
+  #stc-no, #stc-lech { margin-top: 14px; } .stc-nogiao { margin-top: 12px; }
   .stc-top2 > .card { display: flex; flex-direction: column; max-height: 340px; min-width: 0; padding: 12px 14px; }
   .stc-top2 h3 { margin: 0 0 6px; font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
   .stc-top2 h3 small { color: var(--muted); font-weight: 500; font-size: 12px; }

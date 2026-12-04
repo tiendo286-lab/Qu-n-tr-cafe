@@ -18,7 +18,7 @@ export default async ({ sleep, out }) => {
       const m = await rpc('app_stc_month', { p_branch: 1, p_month: '2026-11' }).then(() => 'xem', () => 'chặn'); ok(m === 'chặn', 'kt2. kế toán không xem được sổ tháng (tên, số tiền trừ)');
       window.__BICHAN = { X1: 'Ca Sáng 10/11 LHP đã xử lý chênh lệch — quản lý Huỷ xử lý trước rồi sửa.' };
       const e1 = await rpc('app_fabi_upload', { p_rows: [{ ma_ca: 'X1' }] }).then(() => '', (e) => e.message); ok(/Huỷ xử lý trước/.test(e1), 'kt3. tải một file của ca đã xử lý: báo lỗi thẳng');
-      await go('#/quan-ly/chenh-lech?thang=2026-11'); ok(!$('#cl-page') && !$('.gap-du'), 'kt4. kế toán không vào được bảng Chênh lệch');
+      await go('#/quan-ly/chenh-lech?thang=2026-11'); ok(!$('#stc-lech') && !$('.gap-du'), 'kt4. kế toán không vào được bảng Chênh lệch');
       tran('kt5'); return;
     }
     if (!ql) return;
@@ -35,7 +35,7 @@ export default async ({ sleep, out }) => {
     { const k = M.shortfalls?.[0]; if (k) { const e = await rpc('app_ka_edit', { p_id: k.id, p_employee: k.employee_id, p_amount: 1000, p_status: 'da_bu', p_note: 'x' }).then(() => '', (z) => z.message); ok(!!e, '7. máy chủ từ chối ghi Đã nộp bù'); } }
     // 8–13: khối đã xử lý nhiều hơn số lệch
     const ca = M.cas.find((c) => c.id === 181) ? 181 : M.cas[0].id; const du = () => [{ ca_id: ca, date: '2026-11-18', shift: 'Sáng', pm: 'tm', item: 'tien_mat', lech: 0, done: 130000, tl: [{ id: 88001, name: 'Người thử', amount: 100000, status: 'tru_luong' }], decisions: [{ id: 88002, kind: 'quan_chiu', amount: 30000 }], matches: null, qc_wait: null }];
-    window.__GAPDU = du(); await go('#/quan-ly/chenh-lech?thang=2026-11&cn=1', '#cl-page');
+    window.__GAPDU = du(); await go('#/quan-ly/so-thu-chi?cn=1&thang=2026-10', '#stc-page'); await go('#/quan-ly/chenh-lech?thang=2026-11&cn=1', '#stc-lech');   // 04/12: bảng Chênh lệch nay là khung ở tab Tổng của Sổ thu chi (đổi tháng trước để bỏ sổ nhớ 60 giây)
     { const g = $('.gap-du'); ok(g && /đã xử lý 130\.000/.test(txt(g)) && /số lệch nay là 0/.test(txt(g)) && $$('[data-duundo]', g).length === 2, `8. bảng Chênh lệch: hiện khối, đủ hai nút Huỷ kể cả lệch 0 (${txt(g).slice(0, 90)})`); tran('9. bảng Chênh lệch');
       $$('[data-duundo]', g)[0]?.click(); await wait('dialog[open] [name=reason]', 30); const f = $('dialog[open] form'); f?.requestSubmit(); await sleep(300); ok(/lý do/i.test(txt($('dialog[open]'))) && !LOG('app_stc_gap_undo').length, '10. không ghi lý do: không huỷ');
       if (f) { $('[name=reason]', f).value = 'thử'; f.requestSubmit(); } await wait(() => LOG('app_stc_gap_undo').length, 40); await sleep(1200); ok(LOG('app_stc_gap_undo')[0]?.[2]?.p_kind === 'tl' && LOG('app_stc_gap_undo')[0][2].p_id === 88001 && $$('[data-duundo]').length === 1, `11. Huỷ: gọi đúng phiếu, khối còn một dòng (${$$('[data-duundo]').length})`); dong(); }

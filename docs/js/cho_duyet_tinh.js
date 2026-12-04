@@ -26,9 +26,15 @@ export const firstN = (items, n = 3, all = false) => (all ? [...(items || [])] :
 
 // Đường của nút Xem. Trang Quá hạn & phạt và Chênh lệch tiền mở sẵn THÁNG HIỆN TẠI → kèm tháng của việc, không thì sang tháng mới bấm Xem ra trang trống (30/11).
 const THEO_THANG = ['phat', 'qc', 'ghep'];
-export function linkOf(groupId, item) {
-  const link = item?.link || '', m = /^\d{4}-\d{2}/.exec(item?.date || '')?.[0];
-  return !m || !THEO_THANG.includes(groupId) || /[?&]thang=/.test(link) ? link : `${link}${link.includes('?') ? '&' : '?'}thang=${m}`;
+// cnOf = { mã cơ sở: id } (04/12: Chênh lệch tiền nay ở tab Tổng của Sổ thu chi, xem từng quán → nút Xem kèm cơ sở của việc)
+export function linkOf(groupId, item, cnOf = null) {
+  const link0 = item?.link || '', m = /^\d{4}-\d{2}/.exec(item?.date || '')?.[0];
+  const link = !m || !THEO_THANG.includes(groupId) || /[?&]thang=/.test(link0) ? link0 : `${link0}${link0.includes('?') ? '&' : '?'}thang=${m}`;
+  const cn = cnOf?.[item?.branch];
+  if (!/^#\/quan-ly\/chenh-lech(\?|$)/.test(link)) return link;
+  const add = (l, kv) => `${l}${l.includes('?') ? '&' : '?'}${kv}`;
+  const l2 = cn != null && !/[?&]cn=/.test(link) ? add(link, `cn=${cn}`) : link;
+  return ['qc', 'ghep'].includes(groupId) && !/[?&]st=/.test(l2) ? add(l2, 'st=chu') : l2;   // 04/12: việc chờ Chủ duyệt → khung mở sẵn lọc Chờ Chủ duyệt
 }
 
 // Sau khi duyệt / từ chối: gỡ các dòng có id trong ids, số đếm giảm theo (không âm). Nhóm không có danh sách (nghỉ x2) giảm theo `drop`.

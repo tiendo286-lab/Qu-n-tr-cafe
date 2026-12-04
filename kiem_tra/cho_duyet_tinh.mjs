@@ -40,12 +40,19 @@ ok(total(afterAction(chu, 'fabi', [11])) === 50, 'tổng giảm theo');
 // 30/11: nút Xem mở đúng tháng của việc (trang Quá hạn & phạt, Chênh lệch tiền mặc định mở tháng hiện tại)
 const L = (g, date, link) => linkOf(g, { ...it(1), date, link });
 ok(L('phat', '2026-10-31', '#/cong-viec/qua-han') === '#/cong-viec/qua-han?thang=2026-10', 'phạt: kèm tháng của hạn');
-ok(L('qc', '2026-11-03', '#/quan-ly/chenh-lech') === '#/quan-ly/chenh-lech?thang=2026-11', 'quán chịu: kèm tháng của ca');
-ok(L('ghep', '2026-11-03', '#/quan-ly/chenh-lech') === '#/quan-ly/chenh-lech?thang=2026-11', 'ghép ca: kèm tháng của ca thiếu');
+ok(L('qc', '2026-11-03', '#/quan-ly/chenh-lech') === '#/quan-ly/chenh-lech?thang=2026-11&st=chu', 'quán chịu: kèm tháng của ca (+ lọc Chờ Chủ duyệt)');
+ok(L('ghep', '2026-11-03', '#/quan-ly/chenh-lech') === '#/quan-ly/chenh-lech?thang=2026-11&st=chu', 'ghép ca: kèm tháng của ca thiếu');
 ok(L('fabi', '2026-11-03', '#/ca/doi-soat?id=5') === '#/ca/doi-soat?id=5', 'số sửa: mở thẳng ca, giữ nguyên');
 ok(L('treo', '2026-11-03', '#/quan-ly/so-thu-chi?cn=1&thang=2026-11') === '#/quan-ly/so-thu-chi?cn=1&thang=2026-11', 'chờ tiền về: đã có tháng, giữ nguyên');
 ok(L('phat', '2026-11-03', '#/cong-viec/qua-han?thang=2026-09') === '#/cong-viec/qua-han?thang=2026-09', 'máy chủ đã kèm tháng thì không thêm lần nữa');
-ok(L('qc', '2026-11-03', '#/quan-ly/chenh-lech?cn=2') === '#/quan-ly/chenh-lech?cn=2&thang=2026-11', 'đã có tham số khác thì nối bằng &');
+ok(L('qc', '2026-11-03', '#/quan-ly/chenh-lech?cn=2') === '#/quan-ly/chenh-lech?cn=2&thang=2026-11&st=chu', 'đã có tham số khác thì nối bằng &');
+// 04/12: Chênh lệch tiền nay là khung ở tab Tổng của Sổ thu chi (một quán) — nút Xem kèm cơ sở của việc
+const C = { LHP: 1, 'ĐK': 2 };
+ok(linkOf('qc', { ...it(1), date: '2026-11-03', link: '#/quan-ly/chenh-lech' }, C) === '#/quan-ly/chenh-lech?thang=2026-11&cn=1&st=chu', 'quán chịu: kèm tháng, cơ sở của ca, mở sẵn lọc Chờ Chủ duyệt');
+ok(linkOf('ghep', { ...it(1), branch: 'ĐK', date: '2026-11-03', link: '#/quan-ly/chenh-lech' }, C) === '#/quan-ly/chenh-lech?thang=2026-11&cn=2&st=chu', 'ghép ca: kèm cơ sở + lọc Chờ Chủ duyệt');
+ok(linkOf('qc', { ...it(1), date: '2026-11-03', link: '#/quan-ly/chenh-lech?cn=2' }, C) === '#/quan-ly/chenh-lech?cn=2&thang=2026-11&st=chu', 'đã có cơ sở thì giữ');
+ok(linkOf('qc', { ...it(1), branch: 'XX', date: '2026-11-03', link: '#/quan-ly/chenh-lech' }, C) === '#/quan-ly/chenh-lech?thang=2026-11&st=chu', 'cơ sở lạ thì không thêm cơ sở');
+ok(linkOf('fabi', { ...it(1), date: '2026-11-03', link: '#/ca/doi-soat?id=5' }, C) === '#/ca/doi-soat?id=5', 'đường khác không thêm cơ sở');
 ok(L('phat', null, '#/cong-viec/qua-han') === '#/cong-viec/qua-han' && L('phat', 'abc', '#/cong-viec/qua-han') === '#/cong-viec/qua-han', 'không có ngày thì để nguyên');
 
 print('ĐẠT ' + n + ' ý — cho_duyet_tinh');

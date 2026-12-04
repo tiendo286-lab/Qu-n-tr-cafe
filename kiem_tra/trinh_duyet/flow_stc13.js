@@ -2,8 +2,10 @@
 // Kiểm quỹ thành khung riêng, So với trang cũ thu gọn cuối trang, Quỹ ngoài không có 2 khung đầu.
 // Chạy: index.html?auto=1&role=chu&confirm=1&script=flow_stc13 (role chu / qlt / ql) và test/phone.html. Kết quả: out[].stc13 = { ok, fail }.
 import { MONTH } from './stc_fixture.js';
-import { todoItems, debtGroups, fundSummary } from '../js/so_thu_chi_tinh.js';
+import { todoItems, fundSummary } from '../js/so_thu_chi_tinh.js';
 
+// 04/12 (Sổ thu chi gộp, anh Tiến duyệt): khung nhỏ Ai còn nợ ở đầu trang bỏ — khung đầy đủ #stc-no (gộp trang Công nợ) nằm dưới, kiểm ở flow_stc_gop phần C;
+//   Việc cần làm: lệch → nút Xử lý ↓ tới khung Chênh lệch, chi chưa phân loại của ca → Chọn mục › (Chốt tháng) / Mở ca ›.
 // 22/11 (Đưa Đối soát Fabi về lại Chốt ca, anh Tiến duyệt): khối tiền một ca ở trang đối soát ca #/ca/doi-soat?id= (bước 1–5 = tab ②, bước 6 = tab ③). Chỉ đổi chỗ trỏ, ý kiểm giữ nguyên.
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,11 +21,10 @@ export default async ({ sleep, out }) => {
   try {
     await go(1);
     const T = todoItems(MONTH, fundSummary(MONTH).waitQN);
-    const G = debtGroups(MONTH.open_debts, new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10));
-    // 1. bố cục: 2 khung đầu trang, không còn 5 ô nhỏ / cột phải
+        // 1. bố cục: 2 khung đầu trang, không còn 5 ô nhỏ / cột phải
     const top = $('.stc-top2');
-    ok(!!top && !!$('.stc-todo', top) && !!$('.stc-debts', top), '1. đầu trang có 2 khung Việc cần làm | Ai còn nợ');
-    ok(!!top && top.compareDocumentPosition($('.stc-bigs')) & Node.DOCUMENT_POSITION_FOLLOWING, '1. 2 khung đứng trước 3 số lớn');
+    ok(!!top && !!$('.stc-todo', top) && !$('.stc-debts') && !!$('#stc-no'), '1. đầu trang có khung Việc cần làm; khung nhỏ Ai còn nợ thay bằng khung đầy đủ #stc-no');
+    ok(!!top && top.compareDocumentPosition($('.stc-bigs')) & Node.DOCUMENT_POSITION_FOLLOWING && top.compareDocumentPosition($('#stc-no')) & Node.DOCUMENT_POSITION_FOLLOWING, '1. Việc cần làm đứng trước khung Ai còn nợ và 3 số lớn');
     ok(!$('#stc-page .stc-tiles') && !$('#stc-page .stc-tile') && !$('#stc-page .stc-aside'), '1. bỏ 5 ô nhỏ và cột phải');
     ok(!$('details.stc-cmp'), '1. không còn khung So với trang cũ (anh Tiến 02/12, a10b.3)');
     ok($$('.stc-tf').length === 2 && $$('.stc-dd').length > 0 && !!$('button.stc-qnadd') && !!$('button.stc-lcadd') && !!$('button.stc-kq'), '1. vẫn đủ cách tính, bảng ngày, nút Chuyển về QN / Luân chuyển / Kiểm quỹ');
@@ -37,34 +38,18 @@ export default async ({ sleep, out }) => {
     const fr = rows.find((r) => r.dataset.kind === 'fabi');
     ok(!!f0 && !!fr && txt(fr).includes('chưa xác nhận fabi') && ($('a', fr)?.getAttribute('href') || '').includes(`#/ca/doi-soat?id=${f0.ref.id}&`), `2. ca chưa xác nhận Fabi có "Mở ›" sang trang đối soát đúng ca ${f0?.ref.id}`);
     const lr = rows.find((r) => r.dataset.kind === 'lech');
-    ok(!lr || (($('a', lr)?.getAttribute('href') || '').includes('cot=lech')), '2. lệch chờ xử lý dẫn tới sổ lọc Chênh lệch');
+    ok(!lr || !!$('[data-golech]', lr) || (($('a', lr)?.getAttribute('href') || '').includes('cot=lech')), '2. lệch chờ xử lý: nút Xử lý ↓ tới khung Chênh lệch (ngoài ca: sổ lọc Chênh lệch)');
     const cr = rows.find((r) => r.dataset.kind === 'cat');
-    ok(!cr || (($('a', cr)?.getAttribute('href') || '').includes('tab=chi') && ($('a', cr)?.getAttribute('href') || '').includes('cot=chi')), '2. chi chưa phân loại dẫn tới Sổ chi › Các khoản chi');
+    { const h = ($('a', cr)?.getAttribute('href') || ''); ok(!cr || /#\/quan-ly\/chot-thang\?.*xem=khong/.test(h) || /#\/ca\/doi-soat\?id=/.test(h) || (h.includes('tab=chi') && h.includes('loc=st')), `2. chi chưa phân loại: Chọn mục › (Chốt tháng) / Mở ca › / Sổ chi lọc Chưa phân loại (${h})`); }
     const qr = rows.filter((r) => r.dataset.kind === 'qn');
     ok(qr.every((r) => (role === 'chu') === !!$('[data-qnok]', r)), `2. khoản chờ Chủ nhận: ${role === 'chu' ? 'Chủ có' : 'không phải Chủ không có'} nút Đã nhận tiền`);
-    // 3. Ai còn nợ
-    const nP = G.main.length + G.fam.length;
-    const dh = txt($('.stc-debts h3'));
-    ok(dh.includes(`${nP} người`) && num(dh.split('·')[1] || '') === G.total, `3. tiêu đề: ${nP} người · ${G.total} (thấy "${dh}")`);
-    const dps = $$('.stc-debts .stc-scroll > details.stc-dp');
-    ok(dps.length === G.main.length && txt($('summary', dps[0])).includes(G.main[0].who.toLowerCase()), '3. mỗi người 1 dòng, người nợ lâu nhất lên đầu');
-    ok(!!$('.stc-debts .stc-fam') && G.fam.every((g) => txt($('.stc-fam')).includes(g.who.toLowerCase())) && !dps.some((d) => G.fam.some((g) => txt($('summary', d)).startsWith(g.who.toLowerCase() + ' '))), '3. người có ✓ (Kho Tổng) nằm riêng trong dòng thu gọn');
-    const late = G.main.find((g) => g.maxDays > 7);
-    const ld = late && dps.find((d) => txt($('summary', d)).includes(late.who.toLowerCase()));
-    ok(!late || (!!ld && !!$('summary .stc-red', ld)), `3. quá 7 ngày hiện đỏ (${late?.who || 'không có'})`);
-    if (late) ok(dh.includes(`${G.late} người quá 7 ngày`), '3. tiêu đề ghi số người quá 7 ngày');
-    // Thu nợ mở hộp thoại
-    dps[0].open = true; await sleep(150);
-    const cb = $('[data-col-debt]', dps[0]);
-    ok(!!cb && cb.offsetParent !== null, '3. mở dòng → thấy từng khoản + nút Thu nợ');
-    if (cb) { cb.click(); await wait('dialog[open]', 30); ok(!!$('dialog[open]'), '3. bấm Thu nợ mở hộp thoại thu nợ'); $('dialog[open]')?.close(); await sleep(200); }
+    // 3. Ai còn nợ: khung đầy đủ #stc-no — kiểm ở flow_stc_gop phần C (04/12)
     // 4. khung có giới hạn chiều cao, cuộn bên trong (bơm thêm 25 dòng)
     const sc = $('.stc-todo .stc-scroll'); const proto = rows[0];
     for (let i = 0; i < 25; i++) sc.appendChild(proto.cloneNode(true));
     await sleep(100);
-    const hT = $('.stc-todo').getBoundingClientRect().height, hD = $('.stc-debts').getBoundingClientRect().height;
+    const hT = $('.stc-todo').getBoundingClientRect().height;
     ok(hT <= 341 && sc.scrollHeight > sc.clientHeight, `4. 30 việc: khung cao ${Math.round(hT)}px ≤ 340, cuộn bên trong`);
-    ok(phone || Math.abs(hT - hD) <= 1, `4. máy tính: 2 khung cao bằng nhau (${Math.round(hT)} / ${Math.round(hD)})`);
     wide('4. tab Tổng');
     { const cut = $$('.stc-dg span').filter((x) => getComputedStyle(x).display !== 'none' && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim()); ok($$('.stc-dg.stc-dd').length > 0 && !cut.length, 'Tồn quỹ theo ngày: không ô nào bị cắt chữ' + (cut.length ? ' — bị cắt: ' + cut.slice(0, 3).join(' | ') : '')); }
     // 5. Kiểm quỹ
