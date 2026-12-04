@@ -42,10 +42,15 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
       <div class="ct-list">${rows.length ? rows.map(dong) : html`<div class="st-meta">Tháng này chưa có khoản nợ, thu nợ hay luân chuyển nào.</div>`}</div></section></div>`;
   }
   const kn = G.khach; const con = G.conKhach;
+  // anh Tiến 04/12: khoản còn nợ hiện ra; khoản khách đã trả / đã xử lý (trừ lương, quán chịu) thu gọn, bấm để xem
+  const knCon = kn.filter((d) => d.tt === 'con'), knXong = kn.filter((d) => d.tt !== 'con');
   const secKn = html`<section class="card stack ct-sec" id="ct-s-kn">
     ${dau('Khách nợ', 'Mỗi khoản một dòng. Còn nợ thì chặn Chốt tiền: bấm Đã thu, Trừ lương (khách không trả) hoặc Quán chịu (chỉ Chủ).', html`<button type="button" class="btn sm ct4-moi" id="ct4-them" data-loai="no">+ Ghi nợ / thu nợ</button>`)}
     ${con.n ? html`<div class="alert warn" id="ct-kn-con">Còn ${con.n} khoản khách nợ của tháng chưa xử lý · ${vnd(con.tong)} — chặn Chốt tiền.</div>` : kn.length ? html`<div class="alert ok" id="ct-kn-con">Nợ khách của tháng đã xử lý hết.</div>` : ''}
-    <div class="ct-list">${kn.length ? kn.map((d) => dongNo(d, true)) : html`<div class="st-meta">Tháng này không có khoản khách nợ nào.</div>`}</div></section>`;
+    ${knCon.length ? html`<div class="ct-list">${knCon.map((d) => dongNo(d, true))}</div>` : kn.length ? '' : html`<div class="st-meta">Tháng này không có khoản khách nợ nào.</div>`}
+    ${knXong.length ? html`<details class="ct-hm ct-kn-xong" data-nb="kn-xong" ${MO.has('kn-xong') ? 'open' : ''}><summary><span class="ct-hmn">✓ Khách đã trả / đã xử lý <span class="st-meta">(bấm để xem)</span></span>
+        <b class="ct-hma">${vnd(knXong.reduce((t, d) => t + Number(d.amount || 0), 0))}</b><span class="ct-hmp">${knXong.length} khoản</span></summary>
+      <div class="ct-hmd"><div class="st-meta">${Object.entries(knXong.reduce((o, d) => ({ ...o, [d.tt]: (o[d.tt] || 0) + 1 }), {})).map(([tt, n]) => `${n} khoản ${String(NO_TT[tt] || tt).toLowerCase()}`).join(' · ')}</div><div class="ct-list">${knXong.map((d) => dongNo(d, true))}</div></div></details>` : ''}</section>`;
   const secNb = html`<section class="card stack ct-sec" id="ct-s-nb">
     ${dau('Nợ nội bộ', 'Kho tổng, Chủ, người quen, người nhà — để biết, không chặn chốt. Bấm tên để xem từng khoản.', html`<button type="button" class="btn sm secondary ct4-moi" data-loai="no">+ Cho nợ</button>`)}
     ${G.noiBo.length ? G.noiBo.map((g) => { const k = `nb:${g.grp}:${g.name}`;

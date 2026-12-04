@@ -86,6 +86,9 @@ export default async ({ sleep, out }) => {
     // ----- 5. Khách nợ: mỗi khoản một dòng, trạng thái, nút
     const kn = (id) => $(`#ct-s-kn [data-nid="${id}"]`);
     chk($$('#ct-s-kn .ct-no').length === 4 && /Còn 3 khoản/.test(txt('#ct-kn-con')), 'khung Khách nợ sai số dòng / số còn nợ: ' + txt('#ct-kn-con'));
+    { const xg = $('#ct-s-kn details.ct-kn-xong'), thay = $$('#ct-s-kn .ct-no').filter((x) => x.checkVisibility());   // anh Tiến 04/12: khách đã trả thu gọn, còn nợ hiện
+      chk(xg && !xg.open && xg.contains(kn(702)) && !xg.contains(kn(701)) && thay.length === 3 && !thay.includes(kn(702)) && /1 khoản/.test(txt(xg.querySelector('.ct-hmp'))), 'khung Khách nợ: khoản đã trả phải thu gọn, khoản còn nợ hiện: ' + thay.length + ' dòng thấy · ' + (xg ? txt(xg.querySelector('summary')) : 'không có phần thu gọn'));
+      xg.querySelector('summary').click(); await sleep(150); chk(xg.open && kn(702).checkVisibility(), 'bấm phần thu gọn không mở ra khoản đã trả'); }   // để mở: các ý sau đọc chữ khoản đã xử lý (trang nhớ phần đang mở khi vẽ lại)
     chk(/đã thu/iu.test(txt(kn(702))) && kn(702).querySelector('.ct4-bothu') && !kn(702).querySelector('.ctn-thu'), 'khoản đã thu: phải ghi Đã thu + nút Bỏ thu nợ');
     chk(!!kn(701).querySelector('.ctn-thu') && !!kn(701).querySelector('.ctn-tl') && !!kn(701).querySelector('.ct4-nosua'), 'khoản còn nợ thiếu nút Đã thu / Trừ lương / Sửa');
     chk(!kn(704).querySelector('.ctn-tl'), 'nợ ngoài ca không có người làm ca để trừ lương — không hiện nút Trừ lương');
