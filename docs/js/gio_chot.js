@@ -1,9 +1,9 @@
 // Giờ chốt ca (bước 162): dòng "Giờ doanh thu" + ô ✎ Sửa giờ chốt dùng chung cho khối tiền (② Phần tiền của trang đối soát ca — thiết kế 22/11; trước là Sổ thu chi › Đối soát Fabi) và trang Đối soát ca.
 // Trang chỉ đặt ô giữ chỗ <div class="stc-gio" data-gio-ca="<id ca>"></div>; watchGio(root, onSaved) tự lấp mỗi khi trang vẽ lại.
 // Máy chủ (tệp 144): app_ca_gio (đọc), app_ca_gio_save (sửa tay — chỉ khi ca chưa có file Fabi). Có file Fabi thì giờ chốt tự theo file.
-import { rpc } from './sb.js?v=2026.12.04.5';
-import { dialog, html, once, showSaved, str } from './ui.js?v=2026.12.04.5';
-import { gioCheck, gioFabiNote, gioPreview } from './gio_chot_tinh.js?v=2026.12.04.5';
+import { rpc } from './sb.js?v=2026.12.04.6';
+import { dialog, html, once, showSaved, str } from './ui.js?v=2026.12.04.6';
+import { gioCheck, gioFabiNote, gioPreview } from './gio_chot_tinh.js?v=2026.12.04.6';
 
 const hm = (s) => (s ? String(s).slice(11, 16) : '–');
 const dm = (s) => (s ? `${String(s).slice(8, 10)}/${String(s).slice(5, 7)}` : '');

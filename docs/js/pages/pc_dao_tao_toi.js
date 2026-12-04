@@ -2,9 +2,9 @@
 //  * Ca tôi được giao dạy (từ hôm qua trở đi): "Bạn dạy mục …", phần tôi đã giao lại cho Cấp 1 (+ Lấy lại), người giao lại cho tôi.
 //  * Quản lý: nút "Giao lại cho Cấp 1" — chỉ mục chưa chấm của phần mình, chỉ chọn Cấp 1 (người làm cùng ca hiện sẵn thành nút).
 //  * "Chờ bạn kiểm tra": mục Cấp 1 tôi giao lại đã ghi mức → Xác nhận đạt (giữ / sửa mức).
-import { rpc } from '../sb.js?v=2026.12.04.5';
-import { dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.04.5';
-import { span } from './pc_dao_tao_tinh.js?v=2026.12.04.5';
+import { rpc } from '../sb.js?v=2026.12.04.6';
+import { dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.04.6';
+import { span } from './pc_dao_tao_tinh.js?v=2026.12.04.6';
 
 export const LEVEL = { tb: 'Trung bình', kha: 'Khá', tot: 'Tốt' };
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
