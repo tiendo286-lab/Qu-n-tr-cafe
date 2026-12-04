@@ -7,10 +7,10 @@ import { render as rerender } from './app.js?v=2026.12.04.3';
 import { vnToday } from './data.js?v=2026.12.04.3';
 import { rpc } from './sb.js?v=2026.12.04.3';
 import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.04.3';
-import { $$, dialog, flash, html, showSaved } from './ui.js?v=2026.12.04.3';
+import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.04.3';
 import { khoaNut } from './hoi_trung.js?v=2026.12.04.3';
 import { NO_GRP, NO_TT, caThemDuoc, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.04.3';
-import { caTen, canTien, chon, dongNoLc, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.04.3';
+import { caTen, canTien, chon, datGhiThem, dongNoLc, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.04.3';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
 const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute' };
@@ -22,18 +22,23 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
   if (!STC) return '';
   const ds = TX && Array.isArray(TX.no) ? TX.no : null;   // null = máy chủ chưa có tệp 282 → vẽ kiểu cũ (một danh sách), không mất dòng nào
   const rows = noLc(STC); const { dong, nut } = dongNoLc({ STC, ro, month, cn });
-  const G = nhomNo(ds || [], rows);
+  const G = nhomNo(ds || [], rows); datGhiThem(G.ghiThem);   // 04/12: dòng ghi nợ TM của ca (tm:…) để nút Sửa / Thành khoản chi / × của mountSua tra được
   const noiNo = (d) => (d.report_id ? html`<a href="#/ca/phieu?id=${d.report_id}">Ca ${d.shift || ''} ${dmy(d.date).slice(0, 5)}</a>` : `${dmy(d.date).slice(0, 5)} · ngoài ca`);
   const dongNo = (d, khach) => {
     const xong = d.tt === 'da_thu' ? ` ${dmy(String(d.closed_at).slice(0, 10)).slice(0, 5)}${THU[d.collect_kind] ? ` · ${THU[d.collect_kind]}` : ''}` : '';
     const b = (cls, t) => html`<button type="button" class="btn sm ${cls}" data-no="${d.id}">${t}</button>`;
-    let n = '';
-    if (d.tt === 'con' && !ro) n = html`${b('ctn-thu', 'Đã thu')}${khach && d.report_id ? b('secondary ctn-tl', 'Trừ lương') : ''}${khach && isChu ? b('secondary ctn-qc', 'Quán chịu') : ''}${nut(d.ghi)}`;
-    else if (d.tt === 'da_thu' && d.thu) n = nut(d.thu);
+    let n = ''; let goi = '';   // goi: chữ nhỏ nói vì sao không có nút Sửa (04/12, anh Tiến hỏi "sao có khoản sửa được có khoản không")
+    // nợ ngoài ca chỉ ghi để nhớ (không lấy tiền quỹ) → không có dòng ghi trong Sổ thu chi; nút Sửa · × gắn sau khi hỏi máy chủ khoản nào sửa được (mountNo)
+    const ngoaiNho = !d.ghi && !d.report_id && !Number(d.fund_out);
+    if (d.tt === 'con' && !ro) {
+      n = html`${b('ctn-thu', 'Đã thu')}${khach && d.report_id ? b('secondary ctn-tl', 'Trừ lương') : ''}${khach && isChu ? b('secondary ctn-qc', 'Quán chịu') : ''}${nut(d.ghi)}${ngoaiNho ? html`<span class="ctn-cnfix" data-no="${d.id}" hidden></span>` : ''}`;
+      if (!d.ghi && d.kind === 'bill') goi = 'nợ hoá đơn: số theo ô Nợ bill của ca';
+      else if (!d.ghi && d.report_id) goi = 'sửa ở trang đối soát của ca';
+    } else if (d.tt === 'da_thu' && d.thu) { n = nut(d.thu); if (!ro && d.kind !== 'bill') goi = 'muốn sửa số: Bỏ thu nợ trước'; }
     else if (d.tt === 'quan_chiu' && isChu && !locked) n = b('secondary danger ctn-qchuy', 'Huỷ Quán chịu');
     return html`<div class="ct-row ct-no ${d.tt}" data-nid="${d.id}" ${d.ghi ? html`data-n4="${d.ghi.id}"` : d.thu ? html`data-n4="${d.thu.id}"` : ''}>
       <div class="grow"><strong>${d.name || '(không ghi tên)'}</strong> <span class="pill ${TT_CLS[d.tt]}">${NO_TT[d.tt]}${xong}</span>
-        <div class="st-meta">${noiNo(d)} · ${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}</div></div>
+        <div class="st-meta">${noiNo(d)} · ${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div></div>
       <div class="ct-amt">${vnd(d.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${n}</span></div>`;
   };
   const dau = (ten, ghi, nutThem) => html`<div class="ct-subhead" style="margin:0"><div><h2>${ten}</h2><div class="st-meta">${ghi}</div></div>${ro ? '' : nutThem}</div>`;
@@ -71,6 +76,31 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   const ds = (TX && TX.no) || []; const noOf = (b) => ds.find((d) => String(d.id) === b.dataset.no);
   const mat = () => showSaved('Khoản nợ này vừa thay đổi. Tải lại trang.', true);
   const thu0 = { 'Sáng': 0, 'Chiều': 1, 'Tối': 2 };
+  // --- 04/12: nợ ngoài ca chỉ ghi để nhớ → Sửa số · × bằng đúng lệnh trang Công nợ (app_cn_debt_fix); khoản nào sửa được do máy chủ nói (app_cn_book.can_fix) ---
+  const cho = $$('.ctn-cnfix');
+  if (cho.length) {
+    rpc('app_cn_book', { p_branch: cn }).then((B) => {
+      const fix = new Map(((B && B.rows) || []).map((r) => [String(r.id), !!r.can_fix]));
+      cho.forEach((s) => {
+        if (!s.isConnected) return;
+        const d = noOf(s); if (!d) return;
+        if (fix.get(String(d.id))) {
+          s.innerHTML = str(html`<button type="button" class="btn sm secondary ctn-cnsua">Sửa</button><button type="button" class="btn sm secondary danger ctn-cnxoa" aria-label="Xoá khoản nợ">×</button>`);
+          s.hidden = false; s.style.display = 'contents';
+          const lam = (xoa) => hopNgoai({ tieuDe: xoa ? 'Xoá khoản nợ ghi nhầm' : 'Sửa số khoản nợ', nguy: xoa, nutLuu: xoa ? 'Xoá khoản nợ' : 'Lưu',
+            xong: xoa ? 'Đã xoá khoản nợ.' : 'Đã sửa số nợ.',
+            giaiThich: `${d.name || 'Khách'} · ghi ngày ${dmy(d.date).slice(0, 5)} · ${vnd(d.amount)} — khoản ghi ngoài ca, không lấy tiền quỹ nên tiền quỹ không đổi.`,
+            than: xoa ? '' : tien(fmt(d.amount)),
+            lam: async (f, ld) => { await rpc('app_cn_debt_fix', { p_id: Number(d.id), p_amount: xoa ? null : canTien(f), p_reason: ld }); } });
+          s.querySelector('.ctn-cnsua').addEventListener('click', () => lam(false));
+          s.querySelector('.ctn-cnxoa').addEventListener('click', () => lam(true));
+        } else {
+          const g = s.closest('.ct-row')?.querySelector('.ctn-goi');
+          if (g) g.textContent = ' · khoản sinh từ cho vay / khoản chi cũ — không sửa ở đây';
+        }
+      });
+    }).catch(() => {});   // không hỏi được máy chủ thì để như cũ (chỉ Đã thu), không chặn trang
+  }
   // --- Đã thu (L12): chọn ngày + loại tiền; ca là tuỳ chọn — không chọn = thu ngoài ca ---
   $$('.ctn-thu').forEach((b) => b.addEventListener('click', () => {
     const d = noOf(b); if (!d) return mat();

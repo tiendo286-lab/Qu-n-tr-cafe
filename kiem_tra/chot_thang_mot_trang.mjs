@@ -43,6 +43,31 @@ dat('2 luân chuyển: mỗi phiếu một dòng', G.lc.length === 2, G.lc);
 dat('2 dòng không gắn được khoản nợ nào vẫn giữ (không mất)', G.khac.length === 1 && G.khac[0].id === 'dn:99', G.khac);
 dat('2 không có dữ liệu: không lỗi', nhomNo(null, null).khach.length === 0 && nhomNo(undefined, []).noiBo.length === 0);
 
+// ----- 2b. nợ tiền mặt của ca (04/12): dòng "Khách mượn – tên" của két ghép vào khoản nợ → có dòng ghi để Sửa / Thành khoản chi / ×
+{
+  const dsT = [{ id: 21, name: 'Bàn 2', amount: 555000, grp: 'khach', kind: 'muon', report_id: 31, date: '2026-11-10', closed_at: null },
+    { id: 22, name: 'Bàn 2', amount: 555000, grp: 'khach', kind: 'muon', report_id: 31, date: '2026-11-10', closed_at: null },   // trùng y hệt → dòng riêng
+    { id: 23, name: 'Anh D ', amount: 750000, grp: 'khach', kind: 'muon', report_id: 32, date: '2026-11-13', closed_at: '2026-11-20', collect_kind: 'tien_mat' },   // đã thu vẫn ghép
+    { id: 24, name: 'Chị E', amount: 324000, grp: 'khach', kind: 'muon', report_id: 33, date: '2026-11-15', closed_at: null },   // dòng két khác số → không ghép
+    { id: 25, name: 'Chị F', amount: 100000, grp: 'khach', kind: 'muon', report_id: 34, date: '2026-11-15', closed_at: null },   // dòng két ở ca khác → không ghép
+    { id: 26, name: 'Kho tổng', amount: 200000, grp: 'kho', kind: 'muon', report_id: 35, date: '2026-11-16', closed_at: null },   // nợ nội bộ cũng ghép
+    { id: 27, name: 'Ngoài ca', amount: 894000, grp: 'khach', kind: 'ck', report_id: null, fund_out: 0, date: '2026-11-14', closed_at: null }];
+  const m = (id, ca, amt, ten) => ({ id, col: 'no', book: 'chi', pm: 'tm', amount: amt, ca_id: ca, date: '2026-11-10', title: `Khách mượn – ${ten}`, meta: 'Khách mượn tiền két (Nợ TM)' });
+  const rowsT = noLc({ items: [m('m:31:a#1', 31, 555000, 'Bàn 2'), m('m:31:a#2', 31, 555000, 'Bàn 2'), m('m:32:b#1', 32, 750000, 'Anh D'),
+    m('m:33:c#1', 33, 320000, 'Chị E'), m('m:99:d#1', 99, 100000, 'Chị F'), m('m:35:e#1', 35, 200000, 'Kho tổng'),
+    { id: 'm:36:x#1', col: 'no', book: 'chi', pm: 'tm', amount: 5000, ca_id: 36, date: '2026-11-17', title: 'Đã thành nợ cũ', meta: 'Đã thành nợ' }] });
+  const H = nhomNo(dsT, rowsT); const k = Object.fromEntries(H.khach.map((x) => [x.id, x]));
+  dat('2b nợ TM của ca có dòng ghi no_ca, ref = id nợ, đủ để Sửa', k[21].ghi && k[21].ghi.loai === 'no_ca' && k[21].ghi.ref === 21 && k[21].ghi.ca_id === 31 && k[21].ghi.pm === 'tm' && k[21].ghi.amount === 555000 && k[21].ghi.id === 'tm:21', k[21].ghi);
+  dat('2b hai khoản trùng y hệt: mỗi khoản một dòng két', k[22].ghi && k[22].ghi.id === 'tm:22', k[22].ghi);
+  dat('2b khoản đã thu vẫn ghép (tên có dấu cách thừa)', k[23].ghi && k[23].ghi.id === 'tm:23', k[23].ghi);
+  dat('2b khác số / khác ca → không ghép', !k[24].ghi && !k[25].ghi, [k[24].ghi, k[25].ghi]);
+  dat('2b nợ nội bộ cũng ghép', H.noiBo[0].items[0].ghi && H.noiBo[0].items[0].ghi.id === 'tm:26', H.noiBo[0].items[0]);
+  dat('2b dòng két đã ghép không hiện lặp ở "dòng khác"; dòng không ghép được vẫn giữ', H.khac.map((x) => x.id).sort().join() === 'm:33:c#1,m:36:x#1,m:99:d#1', H.khac.map((x) => x.id));
+  dat('2b ghiThem có đủ dòng giả để trang tra', H.ghiThem.map((x) => x.id).sort().join() === 'tm:21,tm:22,tm:23,tm:26', H.ghiThem.map((x) => x.id));
+  dat('2b nợ ngoài ca không có dòng ghi', !k[27].ghi);
+  dat('2b không có dữ liệu: ghiThem rỗng', nhomNo(null, null).ghiThem.length === 0);
+}
+
 // ----- 3. nhóm Không tính
 const K = khongTinh({ moves: [{ mkey: 'a', excluded: true, set: false }, { mkey: 'b', excluded: true, set: true }, { mkey: 'c', excluded: true, auto: 'muon', set: false },
   { mkey: 'd', excluded: false }, { mkey: 'e', excluded: true }] });

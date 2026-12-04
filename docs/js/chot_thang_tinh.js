@@ -232,6 +232,19 @@ export function nhomNo(ds, rows) {
     else if ((r.loai === 'thu_ca' || r.loai === 'thu_ngoai') && byId.has(Number(r.ref))) dc.set(Number(r.ref), r);
     else khac.push(r);
   }
+  // 04/12 (anh Tiến duyệt): nợ tiền mặt của ca không có dòng "dn:" — máy chủ tính thẳng vào két thành dòng "Khách mượn – <tên>" (m:…).
+  //  Ghép dòng đó với khoản nợ cùng ca, cùng số, cùng tên (mỗi dòng một lần) → dòng ghi no_ca để Sửa / Thành khoản chi / × (máy chủ nhận nợ TM như nợ CK).
+  //  Không ghép được thì để nguyên ở "dòng khác" — không đoán khoản nợ.
+  const ghiThem = []; const ten = (s) => String(s || '').trim();
+  for (const d of ds || []) {
+    if (d.kind !== 'muon' || !d.report_id || dn.has(Number(d.id))) continue;
+    const i = khac.findIndex((r) => r.loai === 'khac' && String(r.id).startsWith('m:') && Number(r.ca_id) === Number(d.report_id)
+      && N(r.amount) === N(d.amount) && ten(r.title) === `Khách mượn – ${ten(d.name)}`);
+    if (i < 0) continue;
+    const r = khac.splice(i, 1)[0];
+    const g = { id: `tm:${d.id}`, loai: 'no_ca', ca_id: Number(d.report_id), date: r.date, pm: 'tm', book: 'chi', amount: N(d.amount), title: `Nợ TM – ${ten(d.name)}`, meta: '', ref: Number(d.id) };
+    dn.set(Number(d.id), g); ghiThem.push(g);
+  }
   const tt = (d) => (!d.closed_at ? 'con' : d.collect_kind === 'quan_chiu' ? 'quan_chiu' : d.collect_kind === 'tru_luong' ? 'tru_luong' : d.collect_kind === 'gia_dinh' ? 'nha' : 'da_thu');
   const dong = (d) => ({ ...d, amount: N(d.amount), tt: tt(d), ghi: dn.get(Number(d.id)) || null, thu: dc.get(Number(d.id)) || null });
   const laKhach = (d) => (d.grp || 'khach') === 'khach';
@@ -245,7 +258,7 @@ export function nhomNo(ds, rows) {
   }
   const thuTu = { kho: 0, chu: 1, khac: 2, nha: 3 };
   const noiBo = [...nb.values()].sort((a, b) => (thuTu[a.grp] ?? 9) - (thuTu[b.grp] ?? 9) || b.con - a.con || a.name.localeCompare(b.name));
-  return { khach, conKhach: { n: con.length, tong: con.reduce((s, d) => s + d.amount, 0) }, noiBo, lc, khac };
+  return { khach, conKhach: { n: con.length, tong: con.reduce((s, d) => s + d.amount, 0) }, noiBo, lc, khac, ghiThem };
 }
 // Khoản ở phiếu ca "không tính vào thu chi" chia 3 nhóm (L3 + L18):
 //  can = chưa ai chọn mục (máy chủ để mặc định Không tính) → PHẢI chọn mục, đang chặn Chốt tiền · muon = khách mượn / cho nợ, web tự không tính · tay = có người đã chọn Không tính

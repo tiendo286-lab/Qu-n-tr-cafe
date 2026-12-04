@@ -99,6 +99,9 @@ export function dongNoLc({ STC, ro, month, cn }) {
       <div class="ct-amt ${r.book === 'chi' ? 'ct-neg' : ''}">${r.book === 'chi' ? '−' : '+'}${vnd(r.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${nut(r)}</span></div>`; };
   return { dong, nut, cas, cho };
 }
+// 04/12: dòng ghi nợ TM của ca do nhomNo ghép (id tm:<nợ>) — secNo đặt lúc vẽ, mountSua tra để nút Sửa / Thành khoản chi / × chạy như nợ CK
+let GHI_THEM = [];
+export const datGhiThem = (xs) => { GHI_THEM = Array.isArray(xs) ? xs : []; };
 let MO_HOP = null;   // hộp "Thêm" đang gắn (trang vẽ lại thì gắn lại) — để hộp Thêm khoản chi / thu gọi sang khi khoản thuộc một ca
 export const moHopThem = (loai) => (MO_HOP ? MO_HOP(loai) : null);
 
@@ -164,7 +167,7 @@ export function mountSua({ D, STC, cn, month, catOpts }) {
       lam: async (f, ld) => { await rpc('app_fin_ngoai_doi', { p_entry: e.id, p_op: 'lc', p: {}, p_reason: ld }); } });
   }));
   // --- dòng Nợ · Thu nợ · Luân chuyển (các khung của chot_thang_no.js) ---
-  const R = Object.fromEntries(noLc(STC).map((r) => [r.id, r]));
+  const R = Object.fromEntries([...noLc(STC), ...GHI_THEM].map((r) => [r.id, r]));
   const caOf = (r) => cas[String(r.ca_id)] || { id: r.ca_id, shift: '', date: r.date };
   const rOf = (b) => R[b.dataset.id];
   $$('.ct4-nosua').forEach((b) => b.addEventListener('click', () => { const r = rOf(b); if (!r) return;

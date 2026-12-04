@@ -114,6 +114,16 @@ export function makeRct(T, me, CA) {
       const n = (R.no282 || []).find((x) => x.id === Number(a.p_debt)); if (!n) return cu ? cu.call(CA, a) : null;
       return { id: n.id, amount: n.amount, shift: n.shift, date: n.date, people: [{ id: 901, name: 'Người thử A', role: 'Pha chế' }, { id: 902, name: 'Người thử B', role: 'Thu ngân' }] };
     })(CA.app_cn_tl_xem),
+    // 04/12 (Chốt tháng sửa nợ tiền mặt): R.cnBook = { rows: [{ id, can_fix }] } — sổ Công nợ; app_cn_debt_fix sửa / xoá khoản ngoài ca của R.no282
+    app_cn_book: ((cu) => (a) => (R.cnBook ? JSON.parse(JSON.stringify(R.cnBook)) : (cu ? cu.call(CA, a) : null)))(CA.app_cn_book),
+    app_cn_debt_fix: ((cu) => (a) => {
+      const n = (R.no282 || []).find((x) => x.id === Number(a.p_id)); if (!n) return cu ? cu.call(CA, a) : null;
+      R.log.push(['app_cn_debt_fix', n.id, a.p_amount, a.p_reason]);
+      if (!(a.p_reason || '').trim()) throw new Error('Ghi lý do.');
+      const b = ((R.cnBook && R.cnBook.rows) || []).find((x) => x.id === n.id); if (!b || !b.can_fix) throw new Error('Khoản này sinh từ chỗ khác nên không sửa ở đây.');
+      if (a.p_amount === null) R.no282 = R.no282.filter((x) => x !== n); else n.amount = Number(a.p_amount);
+      return null;
+    })(CA.app_cn_debt_fix),
     app_cn_tl: ((cu) => (a) => {
       const n = (R.no282 || []).find((x) => x.id === Number(a.p_debt)); if (!n) return cu ? cu.call(CA, a) : null;
       R.log.push(['app_cn_tl', n.id, JSON.parse(JSON.stringify(a.p_people)), a.p_reason]);
