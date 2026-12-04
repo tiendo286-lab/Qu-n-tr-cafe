@@ -1,15 +1,15 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.04.3';
-import { render as rerender } from '../app.js?v=2026.12.04.3';
-import { vnToday } from '../data.js?v=2026.12.04.3';
-import { rpc } from '../sb.js?v=2026.12.04.3';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.04.3';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.04.3';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.04.3';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo } from '../chot_thang_tinh.js?v=2026.12.04.3';
-import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.04.3';
-import { mountNo, secNo } from '../chot_thang_no.js?v=2026.12.04.3';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.04.4';
+import { render as rerender } from '../app.js?v=2026.12.04.4';
+import { vnToday } from '../data.js?v=2026.12.04.4';
+import { rpc } from '../sb.js?v=2026.12.04.4';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.04.4';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.04.4';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.04.4';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo } from '../chot_thang_tinh.js?v=2026.12.04.4';
+import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.04.4';
+import { mountNo, secNo } from '../chot_thang_no.js?v=2026.12.04.4';
 
 export const perm = 'chot_thang';
 

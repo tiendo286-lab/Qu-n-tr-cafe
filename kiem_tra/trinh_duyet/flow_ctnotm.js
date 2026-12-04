@@ -64,7 +64,8 @@ export default async ({ sleep, out }) => {
     await sleep(600);
     chk(row(803) && !row(803).querySelector('.ctn-cnsua') && /không sửa ở đây/i.test(txt(row(803))), 'nợ ngoài ca không sửa được mà không nói vì sao');
 
-    // ----- 3. nợ đã thu: chữ nhắc Bỏ thu nợ trước
+    // ----- 3. nợ đã thu: chữ nhắc Bỏ thu nợ trước (từ web 2026.12.04.3 khoản đã trả nằm trong khung thu gọn — mở ra rồi mới đọc chữ)
+    { const g = row(804)?.closest('details'); if (g && !g.open) { g.open = true; await sleep(200); } }
     chk(/Bỏ thu nợ trước/i.test(txt(row(804))) && row(804).querySelector('.ct4-bothu'), 'nợ đã thu không nhắc "Bỏ thu nợ trước"');
     tran('cuối trang');
   } catch (e) { fails.push('LỖI: ' + (e && e.message)); }
