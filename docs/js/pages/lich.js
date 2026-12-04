@@ -1,8 +1,8 @@
 // Lịch làm: Lịch của tôi (ca đã chốt) + Lịch cơ sở 4 chi nhánh (bản rút gọn cho nhân viên)
-import { isManager, state, weekStrip } from '../app.js?v=2026.12.04.4';
-import { RANKS, SHIFT_COLORS, ST_SUA, hm, isFT, toMin, WEEKDAYS, WD_SHORT, addDays, catalog, dm, parseWeekParam, vnToday, weekDays, weekLabel, weekStart, when } from '../data.js?v=2026.12.04.4';
-import { rpc, sel } from '../sb.js?v=2026.12.04.4';
-import { html } from '../ui.js?v=2026.12.04.4';
+import { isManager, state, weekStrip } from '../app.js?v=2026.12.04.5';
+import { RANKS, SHIFT_COLORS, ST_SUA, hm, isFT, toMin, WEEKDAYS, WD_SHORT, addDays, catalog, dm, parseWeekParam, vnToday, weekDays, weekLabel, weekStart, when } from '../data.js?v=2026.12.04.5';
+import { rpc, sel } from '../sb.js?v=2026.12.04.5';
+import { html } from '../ui.js?v=2026.12.04.5';
 
 export const perm = 'xem_lich_minh';
 const hh = (t) => (t || '').slice(0, 5);

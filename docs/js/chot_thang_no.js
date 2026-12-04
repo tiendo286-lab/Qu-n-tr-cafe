@@ -2,15 +2,17 @@
 // Dữ liệu: khoản nợ của tháng = app_fin_tien_xem.no; dòng ghi nợ / thu nợ / luân chuyển = noLc(app_stc_month).
 // Nút Sửa / Thành khoản chi / × / Bỏ thu nợ dùng lại đúng lệnh của chot_thang_sua.js (lớp .ct4-*, mountSua gắn).
 // VÙNG KHOÁ 1: Đã thu ghi vào ca đi qua app_fin_ca_sua (ca tự Mở lại — máy chủ quyết); ngoài ca dùng lệnh của Sổ thu chi.
+// tệp 284 (04/12): nội dung đầy đủ của mỗi khoản (app_ct_no_them) hiện ngay trên dòng; khoản sinh từ phiếu cho vay cũ có Sửa · × (app_ct_vay_cu_sua),
+//   khoản chi "Thành nợ" kiểu cũ có × (app_cn_debt_fix → khoản chi về như trước). Máy chủ quyết khoản nào sửa / xoá được.
 // VÙNG KHOÁ 2: Trừ lương dùng đúng lệnh và hộp chọn người của trang Công nợ (app_cn_tl_xem / app_cn_tl).
-import { render as rerender } from './app.js?v=2026.12.04.4';
-import { vnToday } from './data.js?v=2026.12.04.4';
-import { rpc } from './sb.js?v=2026.12.04.4';
-import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.04.4';
-import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.04.4';
-import { khoaNut } from './hoi_trung.js?v=2026.12.04.4';
-import { NO_GRP, NO_TT, caThemDuoc, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.04.4';
-import { caTen, canTien, chon, datGhiThem, dongNoLc, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.04.4';
+import { render as rerender } from './app.js?v=2026.12.04.5';
+import { vnToday } from './data.js?v=2026.12.04.5';
+import { rpc } from './sb.js?v=2026.12.04.5';
+import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.04.5';
+import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.04.5';
+import { khoaNut } from './hoi_trung.js?v=2026.12.04.5';
+import { NO_GRP, NO_TT, caThemDuoc, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.04.5';
+import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.04.5';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
 const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute' };
@@ -38,7 +40,8 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
     else if (d.tt === 'quan_chiu' && isChu && !locked) n = b('secondary danger ctn-qchuy', 'Huỷ Quán chịu');
     return html`<div class="ct-row ct-no ${d.tt}" data-nid="${d.id}" ${d.ghi ? html`data-n4="${d.ghi.id}"` : d.thu ? html`data-n4="${d.thu.id}"` : ''}>
       <div class="grow"><strong>${d.name || '(không ghi tên)'}</strong> <span class="pill ${TT_CLS[d.tt]}">${NO_TT[d.tt]}${xong}</span>
-        <div class="st-meta">${noiNo(d)} · ${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div></div>
+        <div class="st-meta">${noiNo(d)} · ${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div>
+        <div class="st-meta ctn-info" data-no="${d.id}" hidden></div></div>
       <div class="ct-amt">${vnd(d.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${n}</span></div>`;
   };
   const dau = (ten, ghi, nutThem) => html`<div class="ct-subhead" style="margin:0"><div><h2>${ten}</h2><div class="st-meta">${ghi}</div></div>${ro ? '' : nutThem}</div>`;
@@ -76,31 +79,57 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   const ds = (TX && TX.no) || []; const noOf = (b) => ds.find((d) => String(d.id) === b.dataset.no);
   const mat = () => showSaved('Khoản nợ này vừa thay đổi. Tải lại trang.', true);
   const thu0 = { 'Sáng': 0, 'Chiều': 1, 'Tối': 2 };
-  // --- 04/12: nợ ngoài ca chỉ ghi để nhớ → Sửa số · × bằng đúng lệnh trang Công nợ (app_cn_debt_fix); khoản nào sửa được do máy chủ nói (app_cn_book.can_fix) ---
+  // --- tệp 284: nội dung đầy đủ của mọi khoản (hiện ngay trên dòng) + nút cho khoản kiểu cũ; 04/12: nợ ngoài ca chỉ ghi để nhớ → Sửa số · × bằng lệnh trang Công nợ ---
   const cho = $$('.ctn-cnfix');
-  if (cho.length) {
-    rpc('app_cn_book', { p_branch: cn }).then((B) => {
-      const fix = new Map(((B && B.rows) || []).map((r) => [String(r.id), !!r.can_fix]));
-      cho.forEach((s) => {
-        if (!s.isConnected) return;
-        const d = noOf(s); if (!d) return;
-        if (fix.get(String(d.id))) {
-          s.innerHTML = str(html`<button type="button" class="btn sm secondary ctn-cnsua">Sửa</button><button type="button" class="btn sm secondary danger ctn-cnxoa" aria-label="Xoá khoản nợ">×</button>`);
-          s.hidden = false; s.style.display = 'contents';
-          const lam = (xoa) => hopNgoai({ tieuDe: xoa ? 'Xoá khoản nợ ghi nhầm' : 'Sửa số khoản nợ', nguy: xoa, nutLuu: xoa ? 'Xoá khoản nợ' : 'Lưu',
-            xong: xoa ? 'Đã xoá khoản nợ.' : 'Đã sửa số nợ.',
-            giaiThich: `${d.name || 'Khách'} · ghi ngày ${dmy(d.date).slice(0, 5)} · ${vnd(d.amount)} — khoản ghi ngoài ca, không lấy tiền quỹ nên tiền quỹ không đổi.`,
-            than: xoa ? '' : tien(fmt(d.amount)),
-            lam: async (f, ld) => { await rpc('app_cn_debt_fix', { p_id: Number(d.id), p_amount: xoa ? null : canTien(f), p_reason: ld }); } });
-          s.querySelector('.ctn-cnsua').addEventListener('click', () => lam(false));
-          s.querySelector('.ctn-cnxoa').addEventListener('click', () => lam(true));
-        } else {
-          const g = s.closest('.ct-row')?.querySelector('.ctn-goi');
-          if (g) g.textContent = ' · khoản sinh từ cho vay / khoản chi cũ — không sửa ở đây';
-        }
-      });
-    }).catch(() => {});   // không hỏi được máy chủ thì để như cũ (chỉ Đã thu), không chặn trang
-  }
+  const ids = ds.map((d) => Number(d.id)).filter((x) => x > 0);
+  const NGUON = { vay_ngoai: 'phiếu cho vay cũ (ngoài ca)', vay_ca: 'phiếu cho vay cũ', thanh_no: 'khoản chi bấm Thành nợ' };
+  const gio = (s) => { const x = String(s || ''); return x.length >= 16 ? `${dmy(x.slice(0, 10)).slice(0, 5)} ${x.slice(11, 16)}` : ''; };
+  Promise.all([ids.length ? rpc('app_ct_no_them', { p_branch: cn, p_ids: ids }).catch(() => null) : null,
+    cho.length ? rpc('app_cn_book', { p_branch: cn }).catch(() => null) : null]).then(([T, B]) => {
+    const them = new Map(((Array.isArray(T) && T) || []).map((x) => [String(x.id), x]));
+    $$('.ctn-info').forEach((el) => {   // anh Tiến 04/12: dòng còn rộng thì hiện đủ, không bắt bấm mở
+      const x = them.get(el.dataset.no); if (!x || !el.isConnected) return;
+      const nguon = x.nguon ? `${NGUON[x.nguon]}${x.ca_ten ? ` · ca ${x.ca_ten}` : ''}` : '';
+      const bits = [x.note ? `“${x.note}”` : '', THU[x.method] || '', nguon, x.by ? `ghi bởi ${x.by}${gio(x.at) ? ` lúc ${gio(x.at)}` : ''}` : ''].filter(Boolean);
+      if (bits.length) { el.textContent = bits.join(' · '); el.hidden = false; }
+    });
+    const fix = new Map(((B && B.rows) || []).map((r) => [String(r.id), !!r.can_fix]));
+    cho.forEach((s) => {
+      if (!s.isConnected) return;
+      const d = noOf(s); if (!d) return;
+      const x = them.get(String(d.id)); const g = s.closest('.ct-row')?.querySelector('.ctn-goi');
+      const gan = (h) => { s.innerHTML = str(h); s.hidden = false; s.style.display = 'contents'; if (g) g.textContent = ''; };
+      if (x && x.nguon) {   // khoản kiểu cũ: máy chủ nói sửa / xoá được không
+        if (!x.sua && !x.xoa) { if (g) g.textContent = x.nguon === 'thanh_no' ? ' · khoản chi Thành nợ cũ — đã thu hoặc tháng đã chốt' : ' · phiếu cho vay cũ — đã có lần trả hoặc tháng đã chốt'; return; }
+        gan(html`${x.sua ? html`<button type="button" class="btn sm secondary ctn-vsua">Sửa</button>` : ''}${x.xoa ? html`<button type="button" class="btn sm secondary danger ctn-vxoa" aria-label="Xoá khoản nợ">×</button>` : ''}`);
+        const trongCa = x.nguon !== 'vay_ngoai';
+        s.querySelector('.ctn-vsua')?.addEventListener('click', () => hopNgoai({ tieuDe: `Sửa khoản nợ — ${d.name || ''}`, nutLuu: 'Lưu', xong: 'Đã sửa khoản nợ.',
+          giaiThich: trongCa ? `Khoản này ghi từ phiếu ca ${x.ca_ten || ''} — chỉ sửa nội dung. Sai số tiền: bấm × (khoản trở lại thành khoản chi của ca) rồi ghi lại ở trang đối soát ca.`
+            : `Phiếu cho vay cũ, lấy tiền quỹ ngày ${dmy(d.date).slice(0, 5)}. Đổi số / ngày / loại tiền thì sổ quỹ đổi theo và số lệch quỹ cuối tháng đổi tương ứng.`,
+          than: trongCa ? ghiChu(x.note || '') : html`${tien(fmt(d.amount))}<label class="field"><span>Ngày</span><input class="input" type="date" name="ngay" value="${d.date}"></label>${pmRadio(x.method)}${ghiChu(x.note || '')}`,
+          lam: async (f, ld) => {
+            const p = trongCa ? { note: f.note.value.trim() } : { amount: canTien(f), date: f.ngay.value, method: chon(f, 'pay'), note: f.note.value.trim() };
+            if (!trongCa && !p.date) throw new Error('Chọn ngày.');
+            await rpc('app_ct_vay_cu_sua', { p_debt: Number(d.id), p, p_reason: ld }); } }));
+        s.querySelector('.ctn-vxoa')?.addEventListener('click', () => hopNgoai({ tieuDe: 'Xoá khoản nợ', nguy: true, nutLuu: 'Xoá khoản nợ', xong: 'Đã xoá khoản nợ.',
+          giaiThich: x.nguon === 'vay_ngoai' ? `${d.name || ''} · ${vnd(d.amount)} — xoá cả phiếu cho vay: tiền coi như chưa ra khỏi quỹ ngày ${dmy(d.date).slice(0, 5)} (sổ quỹ và số lệch cuối tháng đổi theo).`
+            : `${d.name || ''} · ${vnd(d.amount)} — bỏ khoản nợ, khoản trở lại thành khoản chi của ca ${x.ca_ten || ''} (két của ca không đổi; khoản chi cần xếp hạng mục).`,
+          lam: async (f, ld) => { if (x.nguon === 'thanh_no') await rpc('app_cn_debt_fix', { p_id: Number(d.id), p_amount: null, p_reason: ld });
+            else await rpc('app_ct_vay_cu_sua', { p_debt: Number(d.id), p: null, p_reason: ld }); } }));
+        return;
+      }
+      if (fix.get(String(d.id))) {
+        gan(html`<button type="button" class="btn sm secondary ctn-cnsua">Sửa</button><button type="button" class="btn sm secondary danger ctn-cnxoa" aria-label="Xoá khoản nợ">×</button>`);
+        const lam = (xoa) => hopNgoai({ tieuDe: xoa ? 'Xoá khoản nợ ghi nhầm' : 'Sửa số khoản nợ', nguy: xoa, nutLuu: xoa ? 'Xoá khoản nợ' : 'Lưu',
+          xong: xoa ? 'Đã xoá khoản nợ.' : 'Đã sửa số nợ.',
+          giaiThich: `${d.name || 'Khách'} · ghi ngày ${dmy(d.date).slice(0, 5)} · ${vnd(d.amount)} — khoản ghi ngoài ca, không lấy tiền quỹ nên tiền quỹ không đổi.`,
+          than: xoa ? '' : tien(fmt(d.amount)),
+          lam: async (f, ld) => { await rpc('app_cn_debt_fix', { p_id: Number(d.id), p_amount: xoa ? null : canTien(f), p_reason: ld }); } });
+        s.querySelector('.ctn-cnsua').addEventListener('click', () => lam(false));
+        s.querySelector('.ctn-cnxoa').addEventListener('click', () => lam(true));
+      } else if (B && g) g.textContent = ' · khoản sinh từ chỗ khác — không sửa ở đây';
+    });
+  });   // không hỏi được máy chủ thì để như cũ (chỉ Đã thu), không chặn trang
   // --- Đã thu (L12): chọn ngày + loại tiền; ca là tuỳ chọn — không chọn = thu ngoài ca ---
   $$('.ctn-thu').forEach((b) => b.addEventListener('click', () => {
     const d = noOf(b); if (!d) return mat();
@@ -136,7 +165,7 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   $$('.ctn-tl').forEach((b) => b.addEventListener('click', () => khoaNut(b.parentElement, async () => {
     const d = noOf(b); if (!d) return mat();
     let X; let T;
-    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.04.4')]); } catch (e) { return showSaved(e.message, true); }
+    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.04.5')]); } catch (e) { return showSaved(e.message, true); }
     const dl = dialog(html`<form class="stack ct-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${d.name || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>

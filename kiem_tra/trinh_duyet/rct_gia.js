@@ -120,10 +120,23 @@ export function makeRct(T, me, CA) {
       const n = (R.no282 || []).find((x) => x.id === Number(a.p_id)); if (!n) return cu ? cu.call(CA, a) : null;
       R.log.push(['app_cn_debt_fix', n.id, a.p_amount, a.p_reason]);
       if (!(a.p_reason || '').trim()) throw new Error('Ghi lý do.');
-      const b = ((R.cnBook && R.cnBook.rows) || []).find((x) => x.id === n.id); if (!b || !b.can_fix) throw new Error('Khoản này sinh từ chỗ khác nên không sửa ở đây.');
+      const tn = (R.noThem || []).find((x) => x.id === n.id);   // tệp 284: khoản chi Thành nợ cũ — xoá đi trước cửa chặn như máy chủ thật (app_tc_move_undebt)
+      const b = ((R.cnBook && R.cnBook.rows) || []).find((x) => x.id === n.id); if (!(tn && tn.nguon === 'thanh_no' && a.p_amount === null) && (!b || !b.can_fix)) throw new Error('Khoản này sinh từ chỗ khác nên không sửa ở đây.');
       if (a.p_amount === null) R.no282 = R.no282.filter((x) => x !== n); else n.amount = Number(a.p_amount);
       return null;
     })(CA.app_cn_debt_fix),
+    // tệp 284: R.noThem = [{ id, note, by, at, method, nguon, ca_ten, sua, xoa }] — nội dung đầy đủ của khoản nợ; app_ct_vay_cu_sua sửa / xoá phiếu cho vay cũ
+    app_ct_no_them: (a) => (R.noThem || []).filter((x) => (a.p_ids || []).map(Number).includes(x.id)).map((x) => ({ ...x })),
+    app_ct_vay_cu_sua: (a) => {
+      const n = (R.no282 || []).find((x) => x.id === Number(a.p_debt)); const x = (R.noThem || []).find((y) => y.id === Number(a.p_debt));
+      R.log.push(['app_ct_vay_cu_sua', Number(a.p_debt), a.p === null ? null : JSON.parse(JSON.stringify(a.p)), a.p_reason]);
+      if (!n || !x || !/^vay_/.test(x.nguon || '')) throw new Error('Khoản nợ này không sinh từ phiếu cho vay cũ.');
+      if (!(a.p_reason || '').trim()) throw new Error('Ghi lý do.');
+      if (a.p === null) { R.no282 = R.no282.filter((y) => y !== n); return { ok: true, xoa: true }; }
+      if (x.nguon === 'vay_ca' && ((a.p.amount && Number(a.p.amount) !== n.amount) || a.p.date || a.p.method)) throw new Error('Khoản này ghi từ phiếu ca — chỉ sửa nội dung.');
+      if (a.p.amount) n.amount = Number(a.p.amount); if (a.p.date) n.date = a.p.date; if ('note' in a.p) x.note = a.p.note; if (a.p.method) x.method = a.p.method;
+      return { ok: true, xoa: false };
+    },
     app_cn_tl: ((cu) => (a) => {
       const n = (R.no282 || []).find((x) => x.id === Number(a.p_debt)); if (!n) return cu ? cu.call(CA, a) : null;
       R.log.push(['app_cn_tl', n.id, JSON.parse(JSON.stringify(a.p_people)), a.p_reason]);
