@@ -276,3 +276,50 @@ export function trungNo(dups) {
 // Việc chặn Chốt THÁNG thêm ở tệp 282 (L23): ghép lương tiền mặt. tmCon = app_fin_tien_xem.tm_con (null = máy chủ chưa có → không hiện)
 export const viecGhepLuong = (tmCon) => (tmCon === null || tmCon === undefined ? null
   : { k: 'ghep_luong', ten: 'Ghép phiếu chi lương tiền mặt', n: N(tmCon), text: N(tmCon) ? `Còn ${N(tmCon)} lượt trả lương tiền mặt chưa ghép phiếu chi — chặn Chốt tháng` : 'Đã ghép đủ phiếu chi lương tiền mặt' });
+
+// ===== Chốt tháng xếp theo màu (anh Tiến duyệt mẫu 07/12/2026): đỏ cần xử lý · vàng chờ kế toán / Chủ · xanh đã xong · xám để biết =====
+const tienChu = (v) => `${String(Math.round(N(v))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;
+// danh sách việc một cột: đỏ (việc chặn trước, rồi việc nhắc) · vàng · xanh — giữ thứ tự gốc trong từng loại
+export function xepMau(DS) {
+  const all = ((DS && DS.nhom) || []).flatMap((g) => g.items || []);
+  const dang = all.filter((x) => !x.ok);
+  return {
+    do: [...dang.filter((x) => x.cls === 'todo'), ...dang.filter((x) => x.cls === 'nhac')],
+    vang: dang.filter((x) => x.cls === 'cho'),
+    xanh: all.filter((x) => x.ok),
+    chanTien: all.filter((x) => x.chan && !x.ok).length,
+  };
+}
+// dòng của khung "Còn thiếu để chốt tháng" (app_fin_missing) ↔ việc tương ứng trong danh sách việc; null = không có việc nào tương ứng
+export const MISS_VIEC = { in_progress: 'phieu', ca_left: 'ca', uncat: 'xep', gap: 'lech', no_khach: 'no_khach', thieu_phieu: 'phieu', ca_du: 'lech', rut_cho: 'rut_cho', ext: null };
+// dòng Còn thiếu chỉ ẩn khi việc tương ứng đang hiện đỏ / vàng trong danh sách (khỏi trùng); việc đã xong mà máy chủ vẫn chặn → dòng vẫn hiện
+export function missHien({ DS, hienDS } = {}) {
+  const by = new Map(((DS && DS.nhom) || []).flatMap((g) => g.items || []).map((x) => [x.k, x]));
+  return (key) => { if (!hienDS) return true; const k = MISS_VIEC[key]; if (k == null) return true; const it = by.get(k); return !it || !!it.ok; };
+}
+// màu dải đầu mỗi khung tiền
+export function mauKhung({ RT, TC, conKhach, HM, khoXong, conThieu, TN, KT } = {}) {
+  const m = (mau, chu) => ({ mau, chu });
+  let rut;
+  if (!RT || !RT.ready) rut = m('xam', 'Hết tháng mới rút');
+  else if (TC) rut = m('xanh', '✓ Đã Chốt tiền');
+  else {
+    const thieu = ['tm', 'ck'].filter((p) => !phieu(RT, p).length);
+    if (thieu.length) rut = m('do', `Cần xử lý · chưa nhập ${thieu.map((p) => (p === 'tm' ? 'tiền mặt' : 'tài khoản')).join(' và ')}`);
+    else if (['tm', 'ck'].some((p) => phieu(RT, p).some((x) => x.status !== 'da_nhan'))) rut = m('vang', 'Chờ Chủ nhận tiền');
+    else rut = m('xanh', '✓ Đã nhập đủ');
+  }
+  const ck = conKhach || {};
+  const kn = N(ck.n) ? m('do', `Cần xử lý · ${N(ck.n)} khoản · ${tienChu(ck.tong)}`) : m('xanh', '✓ Không còn nợ khách');
+  const chiRows = (HM && HM.chi) || []; const th = conThieu || [];
+  const nTodo = chiRows.filter((r) => r.todo).reduce((t, r) => t + (N(r.n) || 1), 0); const nNcc = chiRows.filter((r) => r.traNcc).reduce((t, r) => t + (N(r.n) || 1), 0);
+  let chi;
+  if (nTodo || nNcc || th.length) chi = m('do', `Cần xử lý · ${[nTodo ? `${nTodo} khoản chưa phân nhóm` : '', nNcc ? `${nNcc} khoản trả NCC cần xem lại` : '', th.length ? `thiếu ${th.join(', ')}` : ''].filter(Boolean).join(' · ')}`);
+  else if (chiRows.some((r) => r.kho) && !khoXong) chi = m('vang', 'Chờ Chủ xác nhận hàng kho tổng');
+  else chi = m('xanh', '✓ Không còn việc');
+  const nNgay = ((TN && TN.rows) || []).filter((r) => (r.cas || []).some((c) => c.done === false)).length;
+  const thu = nNgay ? m('do', `${nNgay} ngày có ca chưa Hoàn thành ●`) : m('xanh', '✓ Mọi ca đã Hoàn thành');
+  const nCan = ((KT && KT.can) || []).length;
+  const khong = nCan ? m('do', `Cần xử lý · ${nCan} khoản chờ chọn mục`) : m('xanh', '✓ Không còn khoản chờ chọn mục');
+  return { rut, kn, chi, thu, khong, nb: m('xam', 'Để biết · không chặn'), lc: m('xanh', '✓ Không có việc phải làm') };
+}
