@@ -76,6 +76,7 @@ export async function runTests() {
           create: async ({ url }) => { if (beforeCreate) await beforeCreate(); const t = { id: id++, url, status: 'complete' }; tabs.set(t.id, t); return t; },
           update: async (n, { url }) => { if (url) tabs.get(n).url = url; },
           get: async (n) => { if (!tabs.has(n)) throw Error('Đã đóng tab'); return tabs.get(n); },
+          remove: async (n) => { tabs.delete(n); },
         },
         scripting: { executeScript: async ({ func, args: [command, arg], target }) => {
           if (fail) throw Error('Lỗi thử nghiệm');
@@ -161,9 +162,11 @@ export async function runTests() {
   check(() => assert.equal(auto.local.state.run.mode, 'audit'));
   check(() => assert.equal(auto.local.state.run.status, 'success'));
   check(() => assert.equal(auto.local.state.lastAutoAudit, auto.time.day));
-  check(() => assert.equal(auto.tabCount(), 4));
+  check(() => assert.equal(auto.local.state.lastAuditOk, auto.time.day));
+  check(() => assert.equal(auto.tabCount(), 2)); // 0.3.8: lượt tự chạy sau đóng 2 tab của lượt tự chạy trước
   await auto.run('clock()'); // mỗi ngày một lần
-  check(() => assert.equal(auto.tabCount(), 4));
+  auto.local.state.lastAutoAuditAt -= 2 * 3600000; await auto.run('clock()'); // đã xong thì 2 giờ sau cũng không chạy lại
+  check(() => assert.equal(auto.tabCount(), 2));
   check(() => assert.equal(auto.count().uploaded, 12));
   await auto.run("control({ type: 'enable', value: true })"); // ô Tự chạy bật được dù lần cuối là kiểm tra tháng
   check(() => assert.equal(auto.local.state.enabled, true));
@@ -172,6 +175,35 @@ export async function runTests() {
   check(() => assert.equal(reopened.local.state.enabled, true));
   check(() => assert.equal(reopened.tabCount(), 0)); // mở lại Chrome cùng ngày không nhập lại ngày đã xong
   check(() => assert.equal(reopened.count().uploaded, 0));
+  // 0.3.8: lượt tự chạy lỗi (hết đăng nhập Fabi…) thì 1 giờ sau tự thử lại, không bỏ cả ngày.
+  const retry = await harness({ fail: true, minutes: 495 });
+  retry.local.state = { enabled: true, run: null, done: {}, lastSuccess: '2000-01-01' };
+  const userTab = await retry.run("chrome.tabs.create({ url: MILANO })"); // tab anh tự mở: không được đóng
+  await retry.run('clock()');
+  for (let i = 0; i < 5 && retry.local.state.run.status === 'running'; i++) await retry.run('drive()');
+  check(() => assert.equal(retry.local.state.run.status, 'error'));
+  check(() => assert.equal(retry.local.state.run.mode, 'upload'));
+  check(() => assert.equal(retry.tabCount(), 3));
+  await retry.run('clock()'); // ngay sau đó: chưa tới 1 giờ thì không mở thêm lượt hôm qua; lượt bù cả tháng thử 1 lần
+  for (let i = 0; i < 5 && retry.local.state.run.status === 'running'; i++) await retry.run('drive()');
+  check(() => assert.equal(retry.local.state.run.mode, 'audit'));
+  check(() => assert.equal(retry.local.state.lastAuditOk, undefined));
+  check(() => assert.equal(retry.tabCount(), 3)); // tab của lượt trước đã đóng
+  await retry.run('clock()'); // vẫn trong 1 giờ: không chạy gì thêm
+  check(() => assert.equal(retry.local.state.run.mode, 'audit'));
+  check(() => assert.equal(retry.tabCount(), 3));
+  const fixed = await harness({ savedState: retry.local.state, minutes: 560 });
+  fixed.local.state.lastAutoAt -= 3600000; fixed.local.state.lastAutoAuditAt -= 3600000; // 1 giờ sau, đã đăng nhập lại
+  await fixed.run('clock()');
+  check(() => assert.equal(fixed.local.state.run.mode, 'upload'));
+  check(() => assert.equal(fixed.local.state.run.status, 'success'));
+  check(() => assert.equal(fixed.count().uploaded, 12));
+  check(() => assert.equal(fixed.local.state.lastSuccess, day));
+  await fixed.run('clock()'); // rồi lượt bù cả tháng cũng thử lại
+  for (let i = 0; i < 50 && fixed.local.state.run.status === 'running'; i++) { await fixed.run('drive()'); await new Promise((r) => setTimeout(r, 2)); }
+  check(() => assert.equal(fixed.local.state.run.mode, 'audit'));
+  check(() => assert.equal(fixed.local.state.lastAuditOk, fixed.time.day));
+  check(() => assert.ok(retry.tabIds().includes(userTab.id)));
   const lostFiles = await harness();
   await lostFiles.run("start('upload')");
   await lostFiles.run("(async () => { const s = await read(); while (s.run.phase !== 'commit') await step(s); await save(s); })()");
