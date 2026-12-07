@@ -33,7 +33,7 @@
 ## Khi làm một mình (anh Tiến không có mặt)
 - Bắt đầu: `git pull`, `git log -5`, đọc `CLAUDE.md`, `tai_lieu/BAN_GIAO.md`. `TINH_NANG_DA_CHOT.md` chỉ tìm đọc mục liên quan.
 - Không dùng quy trình brainstorm / hỏi từng câu. Không dừng lại chờ.
-- Không đẩy lên `main` (trừ **ngoại lệ lỗi nhỏ giao diện** bên dưới). Không chạy SQL lên Supabase thật, không cần mã `sbp_`, không đụng dữ liệu thật. Chạy thử bằng Supabase giả lập. Mỗi phần việc một nhánh riêng từ `main` + một PR riêng.
+- Không đẩy lên `main` (trừ việc **chỉ giao diện, không đụng tiền** — mục "Thử trên Mac rồi tự đưa lên web" bên dưới). Không chạy SQL lên Supabase thật, không cần mã `sbp_`, không đụng dữ liệu thật. Chạy thử bằng Supabase giả lập. Mỗi phần việc một nhánh riêng từ `main` + một PR riêng.
 - Tệp SQL mới: viết chạy lại nhiều lần không lỗi; dòng cuối ghi `app_migrations` như quy định.
 - Bài thử trong `kiem_tra/trinh_duyet`: máy tính + điện thoại 390px. Hỏng thì sửa đến khi đạt; không tắt / sửa bài thử cho qua.
 - Cập nhật `TINH_NANG_DA_CHOT.md` (đúng mục) theo quy tắc mới.
@@ -69,14 +69,13 @@
 - Giao diện chạy thử với Supabase giả lập: `kiem_tra/trinh_duyet/` (xem README ở đó). Không có dữ liệu thật thì bỏ qua bước dựng dữ liệu, chỉ kiểm tra cú pháp + logic.
 - Sau khi đổi giao diện, kiểm tra cả khung điện thoại (390px) không bị tràn ngang.
 
-## Ngoại lệ: lỗi nhỏ giao diện được tự đưa lên web (anh Tiến cho phép 25/11/2026)
-Khi làm một mình, ĐƯỢC tự đẩy lên `main` nếu thoả **tất cả**:
-- Chỉ sửa phần hiển thị trong `docs/`: chữ sai, nút lệch, màu, căn chỉnh, khoảng cách.
-- KHÔNG đổi cách tính tiền, đối soát, quyền, đăng nhập, dữ liệu; KHÔNG có tệp SQL mới.
-- Bài thử `kiem_tra/trinh_duyet` đạt trên máy tính và điện thoại 390px.
-- Tăng số trong `docs/version.json`; ghi `app_releases` nếu có mã, nếu không thì ghi vào `tai_lieu/BAN_GIAO.md` để anh Tiến bổ sung.
-Sau khi đẩy: báo anh Tiến ngay (sửa gì, ở trang nào); khoảng 7 phút sau mở web thật kiểm tra lại. Có lỗi thì hoàn lại ngay bằng `git revert` và báo anh.
-Không chắc có phải "lỗi nhỏ" hay không → coi là việc lớn, làm nhánh + PR như bình thường.
+## Thử trên Mac rồi tự đưa lên web (anh Tiến chốt 07/12/2026, thay ngoại lệ "lỗi nhỏ giao diện" 25/11)
+Mọi việc: làm trên máy (worktree riêng) → dò / thử SQL trên **bản sao máy chủ trên Mac** (`~/Milano_tien_ich/ban_sao/`: `chep.sh`, `lay.sh`, `sql_bs.sh`) → bài thử `kiem_tra/trinh_duyet` (máy tính + 390px; `~/Milano_tien_ich/chay_thu.sh` + danh sách `ds_thu/`) → đưa lên bằng `~/Milano_tien_ich/dua_len.sh`. Trước khi chạy SQL THẬT vẫn chạy thử tự hoàn tác một lần (`thu_sql.sh`) vì bản sao có thể cũ.
+- **Việc KHÔNG đụng tiền, lương, quyền, đăng nhập, xoá dữ liệu:** thử đạt hết là **tự đưa lên** (kể cả tệp SQL kèm theo), không chờ anh nói "đưa lên"; xong báo anh ngay (sửa gì, ở trang nào).
+- **Việc ĐỤNG tiền, lương, quyền, đăng nhập, xoá dữ liệu** (gồm hai vùng khoá dưới): báo anh định sửa gì trước khi sửa (như cũ); thử đạt thì gửi anh **số trước – sau của từng người** (vài dòng, lấy từ bản sao); anh trả lời "ok" mới đưa lên.
+- Không chắc thuộc loại nào → coi là đụng tiền.
+- Sau khi đưa lên: mở web thật kiểm tra lại; có lỗi thì hoàn lại ngay bằng `git revert` và báo anh.
+- Khi làm một mình (anh không có mặt): chỉ tự đưa lên việc **chỉ có giao diện** thuộc loại không đụng tiền; không chạy SQL thật (như mục "Khi làm một mình").
 
 ## Bảng việc (anh Tiến chốt 26/11/2026; 27/11 bỏ bảng `VIEC.md`, chỉ dùng trang Công ty AI)
 - Phiên VS Code này là phòng **Kỹ sư web** (mã phòng `web`) của Công ty AI. **Bảng việc duy nhất** là trang "Công ty AI Milano" (địa chỉ ở `CLAUDE.local.md` trên máy anh, không đưa lên GitHub) — đọc / ghi bằng công cụ `ArtifactData` (nhóm `tasks`: `title`, `room`, `status` = `giao` | `lam` | `cho` | `ket` | `xong` | `huy`, `note`, `created`, `updated`, `source`).
