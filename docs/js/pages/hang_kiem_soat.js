@@ -3,13 +3,13 @@
 //    trong phiếu xuất sau → dòng đó không tính tiền.
 //  * Chờ hoá đơn bổ sung: món nhận THỪA → tính thêm tiền, kế toán lên hoá đơn bổ sung cho kho (ghi số hoá đơn + số tiền).
 //  * Tiền tháng: tổng phiếu xuất − hàng giao bù (không tính tiền) + hoá đơn bổ sung = phải trả kho tổng.
-import { render as rerender } from '../app.js?v=2026.12.08.2';
-import { catalog, vnToday } from '../data.js?v=2026.12.08.2';
-import { rpc } from '../sb.js?v=2026.12.08.2';
-import { dmy, fmt } from '../tien.js?v=2026.12.08.2';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.2';
-import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.08.2';
-import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.08.2';
+import { render as rerender } from '../app.js?v=2026.12.08.3';
+import { catalog, vnToday } from '../data.js?v=2026.12.08.3';
+import { rpc } from '../sb.js?v=2026.12.08.3';
+import { dmy, fmt } from '../tien.js?v=2026.12.08.3';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.3';
+import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.08.3';
+import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.08.3';
 
 export const perm = ['ke_toan', 'doi_soat'];
 const LS_BR = 'ckBranch';
