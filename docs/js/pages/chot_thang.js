@@ -10,6 +10,7 @@ import { khoaNut } from '../hoi_trung.js?v=2026.12.07.1';
 import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo } from '../chot_thang_tinh.js?v=2026.12.07.1';
 import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.07.1';
 import { mountNo, secNo } from '../chot_thang_no.js?v=2026.12.07.1';
+import { NT_STYLE } from '../noi_tien.js?v=2026.12.07.1';
 
 export const perm = 'chot_thang';
 
@@ -722,7 +723,7 @@ function mountSettings(B) {
   });
 }
 
-export const STYLE = html`<style>
+export const STYLE = html`${NT_STYLE}<style>
   .ct-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; }
   .ct-month { display: flex; align-items: center; gap: 10px; }
   .ct-month strong { font-size: 17px; min-width: 120px; text-align: center; }

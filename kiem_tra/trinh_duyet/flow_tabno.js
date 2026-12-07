@@ -48,7 +48,7 @@ export default async ({ sleep, out }) => {
     // 4. bấm tên → trang một người: từng khoản Cho nợ theo ngày, ca + nút Thu nợ
     pr('anh dũng')?.click(); await sleep(800); await wait('#stc-no .cn-one'); await sleep(300);
     const ks = $$('#stc-no .stc-nk');
-    ok(ks.length === 2 && ks.every((k) => /cho nợ/i.test(tx(k)) && /ca /i.test(tx(k)) && /chuyển khoản/.test(tx(k))), `4. mở Anh Dũng: 2 dòng Cho nợ, có ca và "chuyển khoản" (${ks.length})`);
+    ok(ks.length === 2 && ks.every((k) => /cho nợ/i.test(tx(k)) && /ca /i.test(tx(k)) && /chuyển khoản/i.test(tx(k))), `4. mở Anh Dũng: 2 dòng Cho nợ, có ca và "chuyển khoản" (${ks.length})`);
     const tn = $('#stc-no .cn-thuno');
     ok(!!tn, '4. có nút Thu nợ cho khoản còn nợ');
     if (tn) { tn.click(); const d = await wait(() => $('dialog[open]'), 30); ok(!!d && /thu nợ/i.test(tx(d)), '4. bấm Thu nợ mở hộp thu nợ'); d?.close(); await sleep(200); }

@@ -8,6 +8,7 @@ import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.07.1'
 import { hoiTrung, khoaNut } from './hoi_trung.js?v=2026.12.07.1';
 import { caThemDuoc, noLc, suaThangXem } from './chot_thang_tinh.js?v=2026.12.07.1';
 import { debtBefore } from './so_thu_chi_tinh.js?v=2026.12.07.1';
+import { dongDuoi } from './noi_tien.js?v=2026.12.07.1';
 
 const PAY = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
 export const PM = { tm: 'Tiền mặt', ck: 'Chuyển khoản' };
@@ -95,7 +96,7 @@ export function dongNoLc({ STC, ro, month, cn }) {
   };
   const dong = (r) => { const ca = r.ca_id ? cas[r.ca_id] : null;
     return html`<div class="ct-row" data-n4="${r.id}"><div class="grow"><strong>${LOAI[r.loai] ? `${LOAI[r.loai]} · ` : ''}${r.title || '(không ghi)'}</strong>
-      <div class="st-meta">${ca ? html`<a href="#/ca/phieu?id=${ca.id}">${caTen(ca)}</a>` : `${dmy(r.date)} · ngoài ca`} · ${PM[r.pm] || ''}${r.meta ? ` · ${r.meta}` : ''}${ca && cho.has(r.ca_id) ? ' · ca chờ đối soát' : ''}</div></div>
+      ${r.noi ? dongDuoi(r, { them: ca && cho.has(r.ca_id) ? ['ca chờ đối soát'] : [] }) : html`<div class="st-meta">${ca ? html`<a href="#/ca/phieu?id=${ca.id}">${caTen(ca)}</a>` : `${dmy(r.date)} · ngoài ca`} · ${PM[r.pm] || ''}${r.meta ? ` · ${r.meta}` : ''}${ca && cho.has(r.ca_id) ? ' · ca chờ đối soát' : ''}</div>`}</div>
       <div class="ct-amt ${r.book === 'chi' ? 'ct-neg' : ''}">${r.book === 'chi' ? '−' : '+'}${vnd(r.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${nut(r)}</span></div>`; };
   return { dong, nut, cas, cho };
 }

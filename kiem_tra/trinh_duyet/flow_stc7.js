@@ -34,9 +34,9 @@ export default async ({ sleep, out }) => {
     wide('3. lọc trừ lương');
     // 4. nguồn: quản lý tạo (ngoài ca)
     await setSel('st', ''); await setSel('src', 'tay');
-    ok(rows().length > 0 && rows().every((r) => txt(r.querySelector('.stc-frh')).includes('ngoài ca')), `4. nguồn Quản lý tạo → ${rows().length} khoản, đều ngoài ca`);
+    ok(rows().length > 0 && rows().every((r) => txt(r.querySelector('.nt-duoi, .stc-frh')).startsWith('ngoài ca')), `4. nguồn Quản lý tạo → ${rows().length} khoản, đều ngoài ca`);   // tệp 287: dòng dưới .nt-duoi thay dòng đầu .stc-frh
     await setSel('src', 'ca');
-    ok(rows().length > 0 && rows().every((r) => /ca (sáng|chiều|tối)/.test(txt(r.querySelector('.stc-frh')))), '4. nguồn Từ phiếu ca → đều thuộc một ca');
+    ok(rows().length > 0 && rows().every((r) => /^ca (sáng|chiều|tối)/.test(txt(r.querySelector('.nt-duoi, .stc-frh')))), '4. nguồn Từ phiếu ca → đều thuộc một ca');
     // 5. nhóm (danh mục tải chậm)
     await sleep(500);
     const cat = [...$('select[data-lf="cat"]').options].map((o) => o.value).find((v) => v && rows().some((r) => txt(r).includes(v.toLowerCase())));

@@ -20,9 +20,9 @@ export function debtBadges(x) {
   const who = (d) => `${noKind(d.kind)} ${d.name} ${nk(d.amount)}`;
   const word = () => 'Nợ';
   return html`${tao.length ? (open.length
-      ? html`<span class="nb open" title="${tao.map((d) => `${who(d)} — ${d.paid ? `đã trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'} ca ${d.paid_shift || ''} ${String(d.paid_date || '').slice(8, 10)}/${String(d.paid_date || '').slice(5, 7)}` : 'CHƯA TRẢ'}`).join('\n')}">${word(open)} ${nk(sumA(open))} chưa trả</span>`
-      : html`<span class="nb ok" title="${tao.map((d) => `${who(d)} — đã trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'} ca ${d.paid_shift || ''} ${String(d.paid_date || '').slice(8, 10)}/${String(d.paid_date || '').slice(5, 7)}`).join('\n')}">${word(tao)} ${nk(sumA(tao))} đã trả</span>`) : ''}
-    ${thu.length ? html`<span class="nb thu" title="${thu.map((d) => `${who(d)} (từ ca ${d.from_shift || 'quản lý ghi'} ${String(d.from_date || '').slice(8, 10)}/${String(d.from_date || '').slice(5, 7)}) trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'}`).join('\n')}">Thu nợ ${nk(sumA(thu))}</span>` : ''}`;
+      ? html`<span class="nb open" title="${tao.map((d) => `${who(d)} — ${d.paid ? `đã trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'} ${d.thu_noi || `ca ${d.paid_shift || ''} ${String(d.paid_date || '').slice(8, 10)}/${String(d.paid_date || '').slice(5, 7)}`}` : 'CHƯA TRẢ'}`).join('\n')}">${word(open)} ${nk(sumA(open))} chưa trả</span>`
+      : html`<span class="nb ok" title="${tao.map((d) => `${who(d)} — đã trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'} ${d.thu_noi || `ca ${d.paid_shift || ''} ${String(d.paid_date || '').slice(8, 10)}/${String(d.paid_date || '').slice(5, 7)}`}`).join('\n')}">${word(tao)} ${nk(sumA(tao))} đã trả</span>`) : ''}
+    ${thu.length ? html`<span class="nb thu" title="${thu.map((d) => `${who(d)} (${d.noi ? `nợ ${d.noi}` : `từ ca ${d.from_shift || 'quản lý ghi'} ${String(d.from_date || '').slice(8, 10)}/${String(d.from_date || '').slice(5, 7)}`}) trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'}`).join('\n')}">Thu nợ ${nk(sumA(thu))}</span>` : ''}`;
 }
 
 // Bước 80 (anh Tiến 13/11): trong ô ca ghi từng khoản nợ + "đã trả ca … ngày …"; dưới bảng có phần Nợ của tuần
@@ -32,8 +32,8 @@ const nf = (n) => fmt(Math.abs(Number(n) || 0));   // bước 81: số đầy đ
 export function debtLines(x) {
   if (!x) return '';
   const tao = x.tao || []; const thu = x.thu || [];
-  const one = (d) => html`<span class="nl ${d.paid ? 'ok' : 'open'}">${noKind(d.kind)} ${d.name} ${nf(d.amount)} · ${d.collect_kind === 'gia_dinh' ? '→ công nợ gia đình' : d.paid ? `đã trả ${pk(d.collect_kind)} ca ${d.paid_shift || ''} ${dmS(d.paid_date)}` : 'chưa trả'}</span>`;
-  const two = (d) => html`<span class="nl thu">Thu ${noKind(d.kind)} ${d.name} ${nf(d.amount)} (${pk(d.collect_kind)}, nợ ca ${d.from_shift || 'QL ghi'} ${dmS(d.from_date)})</span>`;
+  const one = (d) => html`<span class="nl ${d.paid ? 'ok' : 'open'}">${noKind(d.kind)} ${d.name} ${nf(d.amount)} · ${d.collect_kind === 'gia_dinh' ? '→ công nợ gia đình' : d.paid ? `đã trả ${pk(d.collect_kind)} ${d.thu_noi || `ca ${d.paid_shift || ''} ${dmS(d.paid_date)}`}` : 'chưa trả'}</span>`;
+  const two = (d) => html`<span class="nl thu">Thu ${noKind(d.kind)} ${d.name} ${nf(d.amount)} (${pk(d.collect_kind)}, nợ ${d.noi || `ca ${d.from_shift || 'QL ghi'} ${dmS(d.from_date)}`})</span>`;
   return html`${tao.map(one)}${thu.map(two)}`;
 }
 // reps: [{ report_id, day, shift }] theo thứ tự bảng

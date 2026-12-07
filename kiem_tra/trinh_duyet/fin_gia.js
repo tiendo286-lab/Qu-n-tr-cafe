@@ -267,6 +267,13 @@ export function makeFin(T, me) {
     app_gap_decision_delete({ p_id }) { T.gap_d = (T.gap_d || []).filter((x) => x.id !== p_id); },
     // bước 70: khách nợ (quản lý ghi, không thuộc ca) + khách nợ từ phiếu ca
     app_cn_book({ p_branch }) {   // bước 95
+      const dd = (t) => `${String(t).slice(8, 10)}/${String(t).slice(5, 7)}`;
+      const cnNoi = (d, r, c, today) => { const day = r ? r.work_date : (d.created_at || today).slice(0, 10);
+        const o = { noi: r ? `Ca ${r.shift} ${dd(r.work_date)}` : `Ngoài ca ${dd(day)}`, noi_ca: r ? r.id : null, ai: d.report_id ? 'Nhân viên ghi (Nhân viên thử)' : 'Quản lý ghi (Quản lý thử)',
+          luc: day + ' 10:00', luc_kieu: d.report_id ? 'gui_phieu' : 'ghi', sua_luc: null };
+        if (d.closed_at) { const pd = c ? c.work_date : String(d.closed_at).slice(0, 10);
+          Object.assign(o, { thu_noi: c ? `Ca ${c.shift} ${dd(c.work_date)}` : `Ngoài ca ${dd(pd)}`, thu_noi_ca: c ? c.id : null, thu_ai: 'Quản lý ghi (Quản lý thử)', thu_luc: pd + ' 11:00' }); }
+        return o; };
       if (!tcCan(p_branch)) throw Object.assign(new Error('Bạn không được xem / sửa thu chi của cơ sở này.'), { code: 'P0001' });   // mã như máy chủ thật tự từ chối
       const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); const rep = (id) => T.shift_reports.find((x) => x.id === id);
       const rows = (T.shift_debts || []).filter((d) => d.branch_id === p_branch && (d.closed_at || d.report_id == null || rep(d.report_id)?.status === 'hoan_thanh')).map((d) => {
@@ -275,7 +282,8 @@ export function makeFin(T, me) {
           date: r ? r.work_date : (d.created_at || today).slice(0, 10), shift: r?.shift || null, report_id: d.report_id || null, by_ql: d.report_id == null, split: !!d.split_from, fund_out: !!d.fund_out,
           mv_report: d.mv_report || null, mv_ca: mv ? mv.shift + ' ' + mv.work_date.slice(8, 10) + '/' + mv.work_date.slice(5, 7) : null,
           closed: !!d.closed_at, paid_date: c ? c.work_date : (d.closed_at || '').slice(0, 10) || null, paid_shift: c?.shift || null, paid_report: d.closed_report_id || null,
-          paid_kind: d.collect_kind || null, paid_note: d.close_note || null, can_unthu: !!d.closed_at && d.closed_report_id == null && ['tien_mat', 'chuyen_khoan'].includes(d.collect_kind) };
+          paid_kind: d.collect_kind || null, paid_note: d.close_note || null, can_unthu: !!d.closed_at && d.closed_report_id == null && ['tien_mat', 'chuyen_khoan'].includes(d.collect_kind),
+          ...cnNoi(d, r || mv, c, today), ...(window.__CN_NOI?.[d.table_name] || {}) };   // __CN_NOI: bài thử đặt sẵn nơi (như máy chủ tìm ra ca của nợ ghi bằng "Thành nợ")   // tệp 287: nơi · ai ghi · giờ ghi (+ lần thu nợ)
       }).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
       return { can_edit: admin() || me.role === 'ql', today, rows, branches: T.branches.filter((b) => b.status === 'Đang hoạt động' && tcCan(b.id)).map((b) => ({ id: b.id, code: b.display_code || b.code, name: b.name })) };
     },

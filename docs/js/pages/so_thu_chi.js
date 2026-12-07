@@ -13,6 +13,7 @@ import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.07.1';
 import { watchGio } from '../gio_chot.js?v=2026.12.07.1';
 import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.07.1';
 import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.07.1';
+import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.07.1';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.07.1';
 import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.07.1';
 
@@ -493,7 +494,7 @@ async function addPanel(D, btn, book, { caId = null, preset = null, pm: pm0 = nu
   };
   // bước 168: Thu nợ ngoài ca — chỉ nợ phát sinh từ ngày của phiếu trở về trước (máy chủ tệp 147 chặn lại)
   const fillDebt = () => { const dv = el('date').value; const keep = el('debt').value; const ok = debts.filter((x) => !(caFix && x.no_remind) && Number(x.left ?? 1) > 0 && debtBefore(x, caFix ? { date: caFix.date, shift: caFix.shift } : { date: dv }));
-    el('debt').innerHTML = str(html`<option value="">${ok.length ? '— Chọn khách đang nợ —' : `— Không có khách nợ ghi từ ${dv ? dm(dv) : 'ngày này'} trở về trước —`}</option>${ok.map((x) => html`<option value="${x.id}">${x.who} · còn nợ ${fmt(x.left)} · từ ${x.from}</option>`)}`);
+    el('debt').innerHTML = str(html`<option value="">${ok.length ? '— Chọn khách đang nợ —' : `— Không có khách nợ ghi từ ${dv ? dm(dv) : 'ngày này'} trở về trước —`}</option>${ok.map((x) => html`<option value="${x.id}">${x.who} · còn nợ ${fmt(x.left)} · từ ${x.noi || x.from}</option>`)}`);
     el('debt').value = ok.some((x) => x.id === keep) ? keep : ''; };
   const kindOf = () => { const k = el('kind').value; return k === 'no' ? `no-${book}` : k; };
   const sync = () => {
@@ -575,7 +576,7 @@ async function addPanel(D, btn, book, { caId = null, preset = null, pm: pm0 = nu
 }
 function collectDialog(D, debtId) {
   const x = (D.open_debts || []).find((o) => o.id === debtId); if (!x) return;
-  const d = dialog(form(`Thu nợ · ${x.who}`, html`<div class="st-meta">Còn nợ ${fmt(x.left)} · từ ${x.from}. Khách trả một lần, đủ cả khoản — đưa thiếu thì phần còn thiếu ghi thành nợ mới.</div>
+  const d = dialog(form(`Thu nợ · ${x.who}`, html`<div class="st-meta">Còn nợ ${fmt(x.left)} · từ ${x.noi ? noiChu(x) : x.from}. Khách trả một lần, đủ cả khoản — đưa thiếu thì phần còn thiếu ghi thành nợ mới.</div>
     <label class="field"><span>Ngày thu</span><input class="input" type="date" name="date" value="${vnToday()}" max="${vnToday()}"></label>${pmSel('pay', P.pm)}
     <label class="field"><span>Số tiền</span><input class="input" name="amount" inputmode="numeric" data-money value="${fmt(x.left)}"></label>`, ' '));
   open(d, async () => { if (!debtBefore(x, { date: val(d, 'date') })) throw new Error(`Khoản nợ này ghi ${x.from || dm(x.date)} — ngày thu phải từ ngày đó trở đi.`);
@@ -838,6 +839,8 @@ function gapDialog(D, x) {
 // anh Tiến 04/12: mỗi khoản hiện đủ nội dung ngay trên dòng — ngày · ca · tiền mặt / chuyển khoản · người nợ (trang Sổ thu chi, không ở trang đối soát ca)
 const infoOf = (D, x) => { const c = (D?.cas || []).find((k) => k.id === x.ca_id);
   return [dm(x.date), c ? 'Ca ' + c.shift : 'Ngoài ca', x.pm === 'ck' ? 'Chuyển khoản' : 'Tiền mặt', x.col === 'no' && x.who ? 'Người nợ: ' + x.who : ''].filter(Boolean).join(' · '); };
+// tệp 287 (07/12): máy chủ gửi sẵn nơi · ai ghi · giờ → một dòng nhỏ ngay dưới phiếu (thay dòng ngày · ca và chữ meta cũ); khoản cho nợ thêm người nợ ở cuối
+const nThem = (x) => ({ them: x.col === 'no' && x.who ? ['Người nợ: ' + x.who] : [] });
 function itemRow(x, book, D = null, { quiet = false, who = false, ai = false, info = false } = {}) {   // ai = hiện nhãn ai ghi (04/12, trang Sổ thu chi); who = chế độ Đối soát Fabi cũ (nút bước 1, Khoản lớn)
   const pills = []; const kc = ONE ? '' : kindCls(book, x.col);   // 04/12: màu theo loại ở trang Sổ thu chi (trang đối soát ca giữ như cũ)
   if (x.void) {
@@ -846,10 +849,10 @@ function itemRow(x, book, D = null, { quiet = false, who = false, ai = false, in
       : html`<span class="pill mute">Đã sửa · ${v.by || ''} · ${v.at || ''} · xem phiếu bổ sung</span>`);
     if (canRestore(D, x)) pills.push(html`<button type="button" class="btn sm secondary" data-restore="${x.id}">↺ Khôi phục phiếu</button>`);
     return html`<div class="stc-it void"><span class="stc-tag t-${x.col} ${kc}">${colName(book, x.col)}</span>
-      <div class="stc-itb"><div class="stc-itt">${x.title}</div><div class="st-meta">${x.meta || ''}</div><div class="stc-pills">${pills}</div></div>
+      <div class="stc-itb"><div class="stc-itt">${x.title}</div>${x.noi ? dongDuoi(x, nThem(x)) : html`<div class="st-meta">${x.meta || ''}</div>`}<div class="stc-pills">${pills}</div></div>
       <span class="stc-amt ${book}">${sg(book)}${fmt(x.amount)}</span></div>`;
   }
-  if ((who || ai) && x.src === 'move') pills.push(html`<span class="stc-who ${x.edit ? 'ql' : ''}">${x.edit ? 'Quản lý ghi' : 'Nhân viên ghi'}</span>`);   // bước 171
+  if ((who || ai) && x.src === 'move' && !x.noi) pills.push(html`<span class="stc-who ${x.edit ? 'ql' : ''}">${x.edit ? 'Quản lý ghi' : 'Nhân viên ghi'}</span>`);   // bước 171
   if (who && book === 'chi' && x.col === 'chi' && Number(x.amount || 0) >= BIG) pills.push(html`<span class="pill warn">Khoản lớn</span>`);
   if (x.edit) {
     const e = x.edit;
@@ -903,7 +906,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false, ai = false, in
     pills.push(html`<button type="button" class="btn sm secondary stc-act" disabled title="${why}">Sửa / Xoá</button><span class="st-meta">🔒 ${whyUi}</span>`);
   }
   return html`<div class="stc-it"><span class="stc-tag t-${x.col} ${kc}">${colName(book, x.col)}</span>
-    <div class="stc-itb"><div class="stc-itt">${x.title}</div>${info ? html`<div class="st-meta stc-info">${infoOf(D, x)}</div>` : ''}<div class="st-meta">${x.meta || ''}</div>${pills.length ? html`<div class="stc-pills">${pills}</div>` : ''}</div>
+    <div class="stc-itb"><div class="stc-itt">${x.title}</div>${x.noi ? dongDuoi(x, nThem(x)) : html`${info ? html`<div class="st-meta stc-info">${infoOf(D, x)}</div>` : ''}<div class="st-meta">${x.meta || ''}</div>`}${pills.length ? html`<div class="stc-pills">${pills}</div>` : ''}</div>
     <span class="stc-amt ${book} ${kc}">${sg(book)}${fmt(x.amount)}</span></div>`;
 }
 function cells(byCol, book, totalV, cols = COLS[book]) {
@@ -1223,7 +1226,7 @@ function bookFlat(D, book, f) {
       ${t.reply ? html`<br><span class="st-meta">Giải trình: “${t.reply}”</span>` : ''}</span><b>${fmt(t.amount)}</b></div>`) : '');
   let lastD = '';
   const rows = list.map((x) => { const c = caOf(x); const dh = x.date !== lastD ? html`<div class="stc-dh">${dm(x.date)} <small>${wd(x.date)}</small></div>` : ''; lastD = x.date;
-    return html`${dh}<div class="stc-fr"><div class="st-meta stc-frh">${infoOf(D, x)}</div>
+    return html`${dh}<div class="stc-fr">${x.noi ? '' : html`<div class="st-meta stc-frh">${infoOf(D, x)}</div>`}
       ${itemRow(x, book, D, { ai: !ONE })}${tlRows(x)}${f.st === 'tl' && x.gap ? html`<div class="stc-tlr"><span class="st-meta">${isFin(D, x.ca_id) ? '🔒 Ca đã chốt — không huỷ được' : ''}</span><button type="button" class="btn sm secondary" data-gap="${x.id}">Mở phiếu chênh lệch</button></div>` : ''}</div>`; });
   const fsum = sumItems(list.filter((x) => !x.void));
   return html`<div class="stc-ch"><h2>${book === 'thu' ? 'Sổ thu' : 'Sổ chi'} · ${PM[P.pm]}${P.cot ? html` · chỉ hiện <span class="stc-tag t-${P.cot}">${colName(book, P.cot)}</span>` : ''} · đang lọc</h2>
@@ -1285,7 +1288,7 @@ function qnShare(D) {
 const sbox = (title, body, note = '') => html`<section class="stc-box"><h3>${title}</h3>${body}${note ? html`<div class="st-meta stc-note">${note}</div>` : ''}</section>`;
 function debtBox(D) {
   const today = vnToday();
-  const rows = (D.open_debts || []).map((d) => { const days = Math.max(0, Math.round((new Date(today) - new Date(d.date)) / 864e5)); return html`<div class="stc-si stc-kd"><span><b>${d.who}</b> ${d.no_remind ? html`<span class="pill ok">✓ không nhắc</span>` : ''}<br><span class="st-meta">${d.from} · <span class="${days > 7 ? 'stc-red' : ''}">${days} ngày</span></span></span><span class="stc-r"><b>${fmt(d.left)}</b>${D.ext ? '' : html`<button type="button" class="btn sm secondary stc-col" data-col-debt="${d.id}">Thu nợ</button>`}</span></div>`; });
+  const rows = (D.open_debts || []).map((d) => { const days = Math.max(0, Math.round((new Date(today) - new Date(d.date)) / 864e5)); return html`<div class="stc-si stc-kd"><span><b>${d.who}</b> ${d.no_remind ? html`<span class="pill ok">✓ không nhắc</span>` : ''}<br><span class="st-meta">${d.noi ? noiChu(d) : d.from} · <span class="${days > 7 ? 'stc-red' : ''}">${days} ngày</span></span></span><span class="stc-r"><b>${fmt(d.left)}</b>${D.ext ? '' : html`<button type="button" class="btn sm secondary stc-col" data-col-debt="${d.id}">Thu nợ</button>`}</span></div>`; });
   return sbox(`Khách còn nợ · ${rows.length}`, rows.length ? rows : html`<div class="st-meta">Không còn ai nợ.</div>`, 'Gồm cả nợ hoá đơn (chưa phải tiền nên không nằm trong sổ). Đỏ khi quá 7 ngày.');
 }
 function peopleBox(D) {
@@ -1313,7 +1316,7 @@ function colView(D, book, col) {
   const list = D.items.filter((x) => x.book === book && x.pm === P.pm && x.col === col).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const live = list.filter((x) => !x.void); const sum = sumItems(live);
   const caOf = (x) => (D.cas || []).find((c) => c.id === x.ca_id);
-  const row = (x) => html`<div class="stc-fr"><div class="st-meta stc-frh">${infoOf(D, x)}</div>${itemRow(x, book, D, { ai: !ONE })}</div>`;
+  const row = (x) => html`<div class="stc-fr">${x.noi ? '' : html`<div class="st-meta stc-frh">${infoOf(D, x)}</div>`}${itemRow(x, book, D, { ai: !ONE })}</div>`;
   const sect = (h, xs) => (xs.length ? html`<div class="stc-sech">${h} · ${xs.length}</div>${xs.map(row)}` : '');
   let top = '', body;
   if (book === 'thu' && col === 'no') { top = debtBox(D); body = sect('Đã thu nợ tháng này', list); }
@@ -1774,7 +1777,7 @@ export function stcDuBind(el, xong) {
 export function stcGap(D, id) { const it = (D.items || []).find((x) => x.id === id); if (it?.gap) gapDialog(D, it); return !!it?.gap; }
 
 // ---------------- Khoản treo (tab Tổng) ----------------
-const STYLE = html`<style>
+const STYLE = html`${NT_STYLE}<style>
   /* 04/12 (anh Tiến): màu theo loại khoản ở trang Sổ thu chi — thu xanh · chi đỏ · luân chuyển xám · cho nợ cam · thu nợ tím · chênh lệch vàng */
   .stc-tag.k-thu { background: var(--ok-bg); color: var(--ok-ink); } .stc-tag.k-chi { background: var(--off-bg); color: var(--off-ink); }
   .stc-tag.k-lc { background: #ececec; color: #5f5f5f; } .stc-tag.k-cho { background: #fde7cf; color: #b45309; }

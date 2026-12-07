@@ -2,6 +2,7 @@
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-24-trang-doi-soat-ca-moi-design.md (mục 5.2). Bài thử: kiem_tra/doi_soat_moi_tinh_dot1.mjs (jsc -m).
 // Số tiền tính bằng đúng hàm của Sổ thu chi (dayChain → caMoney) nên khớp trang đối soát cũ; danh sách mục kiểm lấy từ dsChecks / dsCtx.
 import { dayChain, dsChecks, dsCtx } from './so_thu_chi_tinh.js?v=2026.12.07.1';
+import { noiChu } from './noi_tien.js?v=2026.12.07.1';
 
 // Chữ của từng mục kiểm (chép chữ đầu của CHK trong pages/so_thu_chi.js)
 export const CHK_LABEL = {
@@ -33,7 +34,7 @@ export const BASIC = ['anh', 'sot', 'that', 'goi'];
 
 const KIND = { thu: { khac: 'Thu khác', no: 'Khách trả nợ', lc: 'Luân chuyển vào' }, chi: { chi: 'Chi', no: 'Cho nợ', lc: 'Luân chuyển ra' } };
 const COLS = { thu: ['khac', 'no', 'lc'], chi: ['chi', 'no', 'lc'] };
-const who = (x) => ((x.src === 'move' && x.edit) || /quản lý/i.test(x.meta || '') ? 'QL ghi' : 'NV ghi');   // như nhãn bước 3 / 4 trang cũ
+const who = (x) => (x.noi ? noiChu(x, { meta: false }) : (x.src === 'move' && x.edit) || /quản lý/i.test(x.meta || '') ? 'QL ghi' : 'NV ghi');   // như nhãn bước 3 / 4 trang cũ; tệp 287: máy chủ gửi nơi · ai ghi · giờ
 const line = (x) => ({ id: x.id, kind: x.meta === 'Lương trả tiền mặt' ? 'Lương' : KIND[x.book][x.col], title: x.title || '',
   amount: Number(x.amount || 0), cat: x.cat || null, who: who(x), col: x.col });
 const sum = (xs) => xs.reduce((a, x) => a + x.amount, 0);

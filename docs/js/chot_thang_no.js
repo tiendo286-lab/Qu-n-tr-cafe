@@ -11,6 +11,7 @@ import { rpc } from './sb.js?v=2026.12.07.1';
 import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.07.1';
 import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.07.1';
 import { khoaNut } from './hoi_trung.js?v=2026.12.07.1';
+import { dongDuoi } from './noi_tien.js?v=2026.12.07.1';
 import { NO_GRP, NO_TT, caThemDuoc, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.07.1';
 import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.07.1';
 
@@ -45,7 +46,8 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
     else if (d.tt === 'quan_chiu' && isChu && !locked) n = b('secondary danger ctn-qchuy', 'Huỷ Quán chịu');
     return html`<div class="ct-row ct-no ${d.tt}" data-nid="${d.id}" ${d.ghi ? html`data-n4="${d.ghi.id}"` : d.thu ? html`data-n4="${d.thu.id}"` : ''}>
       <div class="grow"><strong>${d.name || '(không ghi tên)'}</strong> <span class="pill ${TT_CLS[d.tt]}">${NO_TT[d.tt]}${xong}</span>
-        <div class="st-meta">${noiNo(d)} · ${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div>
+        <div class="st-meta">${d.noi ? '' : html`${noiNo(d)} · `}${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div>
+        ${dongDuoi(d, { dau: d.thu_noi ? 'Ghi nợ: ' : '' })}${d.thu_noi ? dongDuoi(d, { thu: true, dau: 'Thu nợ: ' }) : ''}
         <div class="st-meta ctn-info" data-no="${d.id}" hidden></div></div>
       <div class="ct-amt">${vnd(d.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${n}</span></div>`;
   };

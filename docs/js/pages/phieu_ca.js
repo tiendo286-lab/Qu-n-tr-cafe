@@ -9,6 +9,7 @@ import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.07.1';
 import { rpc, sb } from '../sb.js?v=2026.12.07.1';
 import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.07.1';
 import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.07.1';
+import { noiChu } from '../noi_tien.js?v=2026.12.07.1';
 import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.07.1';
 import { catalog, weekStart } from '../data.js?v=2026.12.07.1';
 import { renderNew } from '../chot_ca_moi.js?v=2026.12.07.1';
@@ -302,7 +303,7 @@ export async function render({ params }) {
       const od = (R.open_debts || []).filter((d) => !d.kind || d.kind === 'bill');
       const paid = od.filter((d) => d.closed_at); const open = od.filter((d) => !d.closed_at);
       const row = (d) => html`<div class="pc-line carried">
-        <div class="grow"><strong>${d.by_ql ? d.table_name : `Bàn ${d.table_name}`}</strong>${d.phone ? html` · <span class="st-meta">${d.phone}</span>` : ''} · ${vnd(d.amount)} <span class="st-meta">· ${d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `nợ từ ca ${d.from_shift} ${dmy(d.from_date)}`}${!d.closed_at ? ` · ${debtDays(d.from_date)}` : ''}${d.note ? ' · ' + d.note : ''}</span>
+        <div class="grow"><strong>${d.by_ql ? d.table_name : `Bàn ${d.table_name}`}</strong>${d.phone ? html` · <span class="st-meta">${d.phone}</span>` : ''} · ${vnd(d.amount)} <span class="st-meta">· ${d.noi ? `nợ từ ${noiChu(d, { meta: false })}` : d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `nợ từ ca ${d.from_shift} ${dmy(d.from_date)}`}${!d.closed_at ? ` · ${debtDays(d.from_date)}` : ''}${d.note ? ' · ' + d.note : ''}</span>
           ${d.closed_at ? html`<div class="st-meta">Trả bằng <strong>${d.collect_kind === 'chuyen_khoan' ? 'chuyển khoản' : 'tiền mặt'}</strong> trong ca này${d.close_note && d.close_note !== 'Đã thu' ? ' · ' + d.close_note : ''} · ${d.closed_by_name || ''} ghi</div>` : ''}</div>
         ${edSharedT ? (d.closed_at ? html`<button type="button" class="btn sm secondary debt-close" data-id="${d.id}" data-undo="1">Bỏ đánh dấu</button>`
           : html`<button type="button" class="btn sm debt-close" data-id="${d.id}" data-amt="${d.amount}" data-table="${d.by_ql ? d.table_name : `bàn ${d.table_name}`}">Khách đã trả</button>`) : ''}</div>`;

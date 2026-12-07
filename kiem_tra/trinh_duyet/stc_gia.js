@@ -262,6 +262,18 @@ export function makeStc(T, me) {
       if (window.__STC_NHIEU && p_month === '2026-11') {   // Sổ thu chi gộp: tháng nhiều khoản (đo vẽ mở sẵn)
         for (let i = 0; i < Number(window.__STC_NHIEU); i++) d.items.push({ id: 'e:n' + i, book: i % 2 ? 'thu' : 'chi', col: i % 2 ? 'khac' : 'chi', pm: 'tm', amount: 10000 + i, date: `2026-11-${String(1 + (i % 28)).padStart(2, '0')}`, ca_id: null, src: 'entry', title: 'Khoản thử ' + i, cat: i % 2 ? null : 'Nguyên liệu', can_edit: true });
       }
+      // tệp 287 (07/12): máy chủ gửi sẵn nơi (Ca … / Ngoài ca …), ai ghi, giờ ghi cho từng khoản — giả theo ca_id / src như app__stc_dong
+      if (Array.isArray(window.__NOI_THEM) && p_month === '2026-11') d.items.push(...copy(window.__NOI_THEM));
+      const dd = (t) => `${String(t).slice(8, 10)}/${String(t).slice(5, 7)}`;
+      const noiOf = (x) => { if (x.noi) return {}; const c = d.cas.find((k) => k.id === x.ca_id); const day = String(x.date || '').slice(0, 10);
+        const b0 = c ? { noi: `Ca ${c.shift} ${dd(c.date)}`, noi_ca: c.id } : { noi: `Ngoài ca ${dd(day)}`, noi_ca: null };
+        if (['dt', 'gap'].includes(x.src) || /^(f|g|fn|lt):/.test(x.id)) return { ...b0, ai: 'Web tự ghi', luc: null, luc_kieu: 'ghi' };
+        if (x.src === 'move' && !x.edit && c) return { ...b0, ai: 'Nhân viên ghi (Nhân viên thử)', luc: day + ' 22:05', luc_kieu: 'gui_phieu' };
+        return { ...b0, ai: 'Quản lý ghi (Quản lý thử)', luc: day + ' 10:00', luc_kieu: 'ghi' }; };
+      d.items = d.items.map((x) => ({ ...x, ...noiOf(x) }));
+      d.open_debts = (d.open_debts || []).map((x) => { if (x.noi) return x; const m = /^ca (\S+) (\d{2}\/\d{2})/i.exec(x.from || '');
+        const c = m && d.cas.find((k) => k.shift === m[1] && dd(k.date) === m[2]);
+        return { ...x, noi: m ? `Ca ${m[1]} ${m[2]}` : `Ngoài ca ${dd(x.date)}`, noi_ca: c ? c.id : null, ai: m ? 'Nhân viên ghi (Nhân viên thử)' : 'Quản lý ghi (Quản lý thử)', luc: String(x.date).slice(0, 10) + ' 10:00', luc_kieu: m ? 'gui_phieu' : 'ghi' }; });
       return d;
     },
     app_stc_ext({ p_month }) {

@@ -90,4 +90,11 @@ let X = suaThangXem({ mo_lai: true, bu: [], lech_cu: { tien_mat: 0, chuyen_khoan
 dat('5 thêm khoản: nói rõ ca TỰ MỞ LẠI + số đổi, không nói ghi dòng bù', /TỰ MỞ LẠI/.test(X[0]) && /Tiền mặt/.test(X[1]) && !X.join(' ').includes('tự ghi'), X);
 X = suaThangXem({ mo_lai: false, bu: [], lech_cu: { tien_mat: 0 }, lech_moi: { tien_mat: 0 } }, 9);
 dat('5 sửa khoản đã có: câu cũ, không nói mở lại', !/MỞ LẠI/.test(X.join(' ')), X);
+// ----- 6. tệp 287: dòng dựng lại (noLc, dòng ghi nợ TM của ca) giữ nơi · ai ghi · giờ của máy chủ để vẽ dòng dưới
+{ const NOI = { noi: 'Ca Chiều 14/11', noi_ca: 202, ai: 'Chủ ghi (Chủ)', luc: '2026-11-14 17:48', sua_luc: null, luc_kieu: 'ghi' };
+  const r6 = noLc({ items: [{ id: 'dn:83', col: 'no', book: 'chi', pm: 'tm', amount: 52000, ca_id: null, date: '2026-11-14', title: 'Nợ TM: A', ...NOI }] });
+  dat('6 noLc giữ noi / noi_ca / ai / luc / luc_kieu', r6[0].noi === 'Ca Chiều 14/11' && r6[0].noi_ca === 202 && r6[0].ai === 'Chủ ghi (Chủ)' && r6[0].luc === '2026-11-14 17:48' && r6[0].luc_kieu === 'ghi', r6[0]);
+  const rT = noLc({ items: [{ id: 'm:31:a#1', col: 'no', book: 'chi', pm: 'tm', amount: 555000, ca_id: 31, date: '2026-11-10', title: 'Khách mượn – Bàn 2', meta: 'x', ...NOI, noi: 'Ca Sáng 10/11', noi_ca: 31 }] });
+  const H6 = nhomNo([{ id: 21, name: 'Bàn 2', amount: 555000, grp: 'khach', kind: 'muon', report_id: 31, date: '2026-11-10', closed_at: null }], rT);
+  dat('6 dòng ghi nợ TM của ca (tm:) giữ nơi của dòng két', H6.khach[0].ghi && H6.khach[0].ghi.noi === 'Ca Sáng 10/11' && H6.khach[0].ghi.noi_ca === 31, H6.khach[0].ghi); }
 console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

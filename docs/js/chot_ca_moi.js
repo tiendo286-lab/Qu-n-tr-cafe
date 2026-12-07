@@ -5,6 +5,7 @@ import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.07.1';
 import { rpc, sb } from './sb.js?v=2026.12.07.1';
 import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.07.1';
 import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.07.1';
+import { noiChu } from './noi_tien.js?v=2026.12.07.1';
 import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.07.1';
 import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.07.1';
 
@@ -211,14 +212,14 @@ export async function renderNew(R0, P, SH) {
   const shortOk = (d, amt) => !(amt > 0 && amt < Number(d.amount)) || confirm(`Khách đưa thiếu ${fmt(Number(d.amount) - amt)}. Khoản nợ ${noName(d)} ghi đã trả đủ ${fmt(d.amount)}, phần còn thiếu ${fmt(Number(d.amount) - amt)} ghi thành nợ mới trong ca này (ca sau được nhắc thu). Đồng ý?`);
   const paidAt = (d) => (d.paid_date ? ` ${dmy(d.paid_date).slice(0, 5)}${d.paid_shift ? ' ca ' + d.paid_shift : ''}` : '');
   const dDays = (x) => { const n = Math.max(0, Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(x)) / 864e5)); return n ? `${n} ngày` : 'hôm nay'; };
-  const debtPayRow = (d) => html`<div class="cm-person"><div><strong>${noName(d)}</strong>${d.phone ? ` · ${d.phone}` : ''} · ${fmt(d.amount)}đ <span class="st-meta">· ${d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `ca ${d.from_shift} ${dmy(d.from_date)}`}${d.closed_at ? '' : ` · ${dDays(d.from_date)}`}${d.note ? ' · ' + d.note : ''}</span></div>
+  const debtPayRow = (d) => html`<div class="cm-person"><div><strong>${noName(d)}</strong>${d.phone ? ` · ${d.phone}` : ''} · ${fmt(d.amount)}đ <span class="st-meta">· ${d.noi ? noiChu(d, { meta: false }) : d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `ca ${d.from_shift} ${dmy(d.from_date)}`}${d.closed_at ? '' : ` · ${dDays(d.from_date)}`}${d.note ? ' · ' + d.note : ''}</span></div>
             ${d.closed_at && d.closed_report_id !== R.id ? html`<span class="pill ok">Đã thu ở ca khác</span>`
               : html`<span class="cm-pay">${d.closed_at ? '' : html`<input class="input sm money cm-paidamt" data-paidamt="${d.id}" inputmode="numeric" autocomplete="off" value="${fmt(d.amount)}" aria-label="Số tiền khách trả" title="Trả thiếu thì sửa số này — phần còn lại vẫn nhắc ở ca sau">`}<select class="input sm" data-paid="${d.id}" aria-label="Khách ${d.table_name} trả chưa"><option value="">Chưa trả</option>
                 <option value="tien_mat" ${d.closed_at && d.collect_kind === 'tien_mat' ? 'selected' : ''}>Trả bằng tiền mặt</option><option value="chuyen_khoan" ${d.closed_at && d.collect_kind === 'chuyen_khoan' ? 'selected' : ''}>Trả bằng chuyển khoản</option></select></span>`}</div>`;
   // bước 113: khách đã trả nợ trong ca — 1 dòng như Thu / Chi, đứng đầu danh sách
   const paidRow = (d) => html`<div class="sc-row cm-paid"><span class="sc-kt"><b>Thu nợ</b>${oneSeg([['tien_mat', 'TM'], ['chuyen_khoan', 'CK']], d.collect_kind, false, 'Khách trả bằng')}<select data-paid="${d.id}" hidden aria-hidden="true"><option value="">Chưa trả</option><option value="tien_mat" ${d.collect_kind === 'tien_mat' ? 'selected' : ''}>TM</option><option value="chuyen_khoan" ${d.collect_kind === 'chuyen_khoan' ? 'selected' : ''}>CK</option></select></span>
     <input class="input money" value="${fmt(d.amount)}" disabled aria-label="Số tiền khách trả"><button type="button" class="btn secondary danger" data-unpay="${d.id}" aria-label="Bỏ khoản thu nợ">×</button>
-    <span class="sc-full st-meta">${noName(d)} · ${d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `nợ ca ${d.from_shift} ${dmy(d.from_date)}`}${d.note ? ' · ' + d.note : ''}</span></div>`;
+    <span class="sc-full st-meta">${noName(d)} · ${d.noi ? `nợ ${noiChu(d, { meta: false })}` : d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `nợ ca ${d.from_shift} ${dmy(d.from_date)}`}${d.note ? ' · ' + d.note : ''}</span></div>`;
   const oldBills = () => (R.open_debts || []).filter((d) => isBill(d) && !(d.closed_at && d.closed_report_id !== R.id));
   // bước 75: anh chốt "nhắc chung nợ + mượn" — danh sách khách trả ở bước Phiếu Fabi hiện cả khách mượn tiền két
   const oldAll = () => (R.open_debts || []).filter((d) => !(d.closed_at && d.closed_report_id !== R.id));
@@ -266,7 +267,7 @@ export async function renderNew(R0, P, SH) {
     const tmChi = sum(tmOut, (m) => m.amount) - c.sal; const tmThu = sum(tmIn, (m) => m.amount);
     const ckChi = sum(ckOutMv, (m) => m.amount); const ckThu = sum(ckIn, (m) => m.amount);
     const tmMust = op + V.f.pos_cash + c.colTM + tmThu + tmChi - c.loanOut;
-    const paidOf = (k) => paidOld.filter((d) => d.collect_kind === k).map((d) => [`${noName(d)} (${d.by_ql ? 'QL ghi' : 'ca ' + (d.from_shift || '')} ${dmy(d.from_date).slice(0, 5)})`, d.amount]);
+    const paidOf = (k) => paidOld.filter((d) => d.collect_kind === k).map((d) => [`${noName(d)} (${d.noi || `${d.by_ql ? 'QL ghi' : 'ca ' + (d.from_shift || '')} ${dmy(d.from_date).slice(0, 5)}`})`, d.amount]);
     return html`<div class="cm-real">
       <div class="cm-rc"><div class="pc-sub" style="margin:0">TIỀN MẶT PHẢI CÓ TRONG KÉT</div><div class="st-meta" style="margin:2px 0 6px">= Số dư đầu + Doanh thu TM + Khách trả nợ TM + Thu TM − Chi TM − Nợ TM mới</div><div class="kv">
         ${row(first ? 'Số dư đầu ca (tiền gối đầu)' : 'Số dư đầu ca (Phiếu Fabi)', fmt(op))}
