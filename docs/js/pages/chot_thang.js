@@ -7,7 +7,7 @@ import { rpc } from '../sb.js?v=2026.12.07.1';
 import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.07.1';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.07.1';
 import { khoaNut } from '../hoi_trung.js?v=2026.12.07.1';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo } from '../chot_thang_tinh.js?v=2026.12.07.1';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, khongTinh, missHien, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo, xepMau } from '../chot_thang_tinh.js?v=2026.12.07.1';
 import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.07.1';
 import { mountNo, secNo } from '../chot_thang_no.js?v=2026.12.07.1';
 
@@ -55,38 +55,48 @@ const MISS_GRP = [
   ['viec', 'phần tiền xong, còn phần việc (Nhân sự, Bàn giao…)', 'viec'],
   ['cho', 'đủ điều kiện nhưng chưa ghi nhận', 'xong'],
 ];
-function missBox(M, D, cn, month, cur) {
-  const R = D.revenue; const Tt = D.totals; const RC = D.recon || {}; const rc = M?.recon || {};
+// 07/12/2026 (Chốt tháng xếp theo màu): công cụ dùng chung giữa dòng "Còn thiếu" và việc trong danh sách việc
+const CA_HREF = { tien: (id) => `#/ca/doi-soat?id=${id}&tab=tien`, xong: (id) => `#/ca/doi-soat?id=${id}&tab=xong`, viec: (id) => `#/ca/doi-soat?id=${id}&tab=viec`, phieu: (id) => `#/ca/phieu?id=${id}` };
+const caChips = (list, to, miss) => html`<div class="ct-chips">${list.map((x) => html`<a class="ct-chip" href="${to(x.id)}">${caLb(x)}${miss && (x.miss || []).length ? html`<small> · ${x.miss.join(', ')}</small>` : ''}</a>`)}</div>`;
+// ca chưa hoàn thành đối soát, chia theo chỗ kẹt (M.recon của app_fin_missing)
+const caGroups = (rc) => { const grp = MISS_GRP.filter(([k]) => (rc[k] || []).length);
+  return grp.length ? html`<ul class="ct-sub">${grp.map(([k, t, w]) => html`<li><details><summary>${rc[k].length} ca ${t}</summary>${caChips(rc[k], CA_HREF[w], k === 'kt' || k === 'viec')}</details></li>`)}</ul>` : ''; };
+// tích ca dự kiến thiếu phiếu → Quán nghỉ / Ghi lý do (gắn nút ở mountThieu)
+const tpTools = (tp) => html`<details><summary>Chọn ca (${tp.length})</summary><div class="ct-chips">${tp.map((x, i) => html`<label class="ct-chip"><input type="checkbox" class="ct-tpc" value="${i}"> ${caLb(x)}</label>`)}</div>
+      <div class="toolbar ct-tpb"><button type="button" class="btn sm secondary" id="ct-tp-all">Tích hết</button><button type="button" class="btn sm" data-tp="nghi">Quán nghỉ</button><button type="button" class="btn sm" data-tp="ly_do">Ghi lý do…</button></div></details>`;
+// phiếu rút quỹ chờ Chủ bấm Đã nhận tiền (dòng Còn thiếu, hoặc chi tiết việc vàng "Chủ nhận tiền các phiếu rút")
+const rutChoBody = (rc2, hrefTong) => html`<b>${rc2.length} phiếu rút quỹ chờ Chủ xác nhận đã nhận</b>: ${rc2.map((x) => `${dmy(x.date).slice(0, 5)} ${x.method === 'tien_mat' ? 'tiền mặt' : 'chuyển khoản'} ${vnd(x.amount)}`).join(', ')} — Chủ bấm Đã nhận tiền ở <a href="${hrefTong}">Sổ thu chi › Tổng</a> (phiếu ghi nhầm thì xoá ở đó).`;
+// các dòng "Còn thiếu để chốt tháng" (cùng điều kiện nút Chốt tháng — app_fin_missing); hien(key) = false → dòng trùng việc đang đỏ / vàng ở danh sách việc, bỏ
+function missLines(M, D, cn, month, hien = () => true) {
+  const R = D.revenue; const Tt = D.totals; const rc = M?.recon || {};
   const stc = (o) => '#/quan-ly/so-thu-chi?' + qs({ cn, thang: month, ...o });
-  const caPg = (tab) => (id) => `#/ca/doi-soat?id=${id}&tab=${tab}`;
-  const href = { tien: caPg('tien'), xong: caPg('xong'), viec: caPg('viec'), phieu: (id) => `#/ca/phieu?id=${id}` };
-  const chips = (list, to, miss) => html`<div class="ct-chips">${list.map((x) => html`<a class="ct-chip" href="${to(x.id)}">${caLb(x)}${miss && (x.miss || []).length ? html`<small> · ${x.miss.join(', ')}</small>` : ''}</a>`)}</div>`;
-  const lines = [];
-  if (R.in_progress) lines.push(html`<li><b>${R.in_progress} phiếu chốt ca đang chốt dở</b> — nhân viên chốt xong phiếu mới tính.${(M?.in_progress || []).length ? chips(M.in_progress, href.phieu) : ''}</li>`);
+  const L = []; const add = (k, mau, cls, body) => { if (hien(k)) L.push({ k, mau, h: html`<li class="ct-mi ${mau} ${cls}" data-m="${mau}"><span class="ct-chan">chặn Chốt tháng</span> ${body}</li>` }); };
+  if (R.in_progress) add('in_progress', 'do', '', html`<b>${R.in_progress} phiếu chốt ca đang chốt dở</b> — nhân viên chốt xong phiếu mới tính.${(M?.in_progress || []).length ? caChips(M.in_progress, CA_HREF.phieu) : ''}`);
   const left = Number(R.done) - Number(R.recon);
-  if (left > 0) {
-    const grp = MISS_GRP.filter(([k]) => (rc[k] || []).length);
-    lines.push(html`<li><b>${left} ca chưa hoàn thành đối soát</b>${grp.length ? html`<ul class="ct-sub">${grp.map(([k, t, w]) => html`<li><details><summary>${rc[k].length} ca ${t}</summary>${chips(rc[k], href[w], k === 'kt' || k === 'viec')}</details></li>`)}</ul>` : ''}</li>`);
-  }
+  if (left > 0) add('ca_left', 'do', '', html`<b>${left} ca chưa hoàn thành đối soát</b>${caGroups(rc)}`);
   const nMv = Math.max(Number(M?.unchecked || 0), Number(Tt.uncat || 0));
-  if (nMv) lines.push(html`<li><b>${nMv} khoản thu chi ở phiếu ca chưa chọn nhóm</b> — chọn nhóm (hoặc "Không tính") ở <button type="button" class="ct-go" data-go="ct-s-khong">khung Khoản không tính</button> hoặc ở <a href="${stc({ tab: 'chi', loc: 'st:todo' })}">Sổ thu chi › Sổ chi</a>.</li>`);
-  if (Number(M?.gap_pending)) lines.push(html`<li><b>${M.gap_pending} ca có chênh lệch tiền đang chờ xử lý</b> — xử lý ở trang đối soát của từng ca (<a href="#/ca?cn=${cn}">Chốt ca</a> › bấm ô ca › ② Phần tiền, bước Chênh lệch) hoặc <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng › Việc cần làm</a>.</li>`);
+  if (nMv) add('uncat', 'do', '', html`<b>${nMv} khoản thu chi ở phiếu ca chưa chọn nhóm</b> — chọn nhóm (hoặc "Không tính") ở <button type="button" class="ct-go" data-go="ct-s-khong">khung Khoản không tính</button> hoặc ở <a href="${stc({ tab: 'chi', loc: 'st:todo' })}">Sổ thu chi › Sổ chi</a>.`);
+  if (Number(M?.gap_pending)) add('gap', 'do', '', html`<b>${M.gap_pending} ca có chênh lệch tiền đang chờ xử lý</b> — xử lý ở trang đối soát của từng ca (<a href="#/ca?cn=${cn}">Chốt ca</a> › bấm ô ca › ② Phần tiền, bước Chênh lệch) hoặc <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng › Việc cần làm</a>.`);
   const ext = Number(M?.ext_bad ?? D.ext_bad ?? 0);
-  if (ext) lines.push(html`<li><b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.</li>`);
+  if (ext) add('ext', 'vang', '', html`<b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.`);
   // tệp 242: nợ khách hàng chưa thu / chưa trừ lương · ca dự kiến thiếu phiếu · ca dư để sau — ba thứ này chặn chốt tháng
   const nk = M?.no_khach || []; const tp = M?.thieu_phieu || []; const cd = M?.ca_du || [];
-  if (nk.length) lines.push(html`<li class="ct-nk"><b>${nk.length} khoản nợ khách hàng chưa thu / chưa trừ lương · ${vnd(sum(nk, (x) => x.amount))}</b> — vào <a href="#/quan-ly/so-thu-chi?cn=${cn}&tab=tong&xem=no">Sổ thu chi › Ai còn nợ</a>: khách trả thì bấm Thu nợ, khách không trả thì bấm Trừ lương. Tháng đã khoá lương thì Chủ bấm Mở khoá lương ở Bảng công trước.
-    <details><summary>Xem ${nk.length} khoản</summary>${nk.map((x) => html`<div class="st-meta">${dmy(x.date).slice(0, 5)}${x.shift ? ` ca ${x.shift}` : ''} · ${x.name} · <b>${vnd(x.amount)}</b></div>`)}</details></li>`);
-  if (tp.length) lines.push(html`<li class="ct-tp"><b>${tp.length} ca dự kiến chưa có phiếu chốt ca</b> — tích ca rồi ghi "Quán nghỉ" hoặc lý do.
-    <details><summary>Chọn ca (${tp.length})</summary><div class="ct-chips">${tp.map((x, i) => html`<label class="ct-chip"><input type="checkbox" class="ct-tpc" value="${i}"> ${caLb(x)}</label>`)}</div>
-      <div class="toolbar ct-tpb"><button type="button" class="btn sm secondary" id="ct-tp-all">Tích hết</button><button type="button" class="btn sm" data-tp="nghi">Quán nghỉ</button><button type="button" class="btn sm" data-tp="ly_do">Ghi lý do…</button></div></details></li>`);
-  if (cd.length) lines.push(html`<li class="ct-cd"><b>${cd.length} ca dư tiền đang "Để sau"</b> — xử lý phiếu chênh lệch của ca.${chips(cd, href.tien)}</li>`);
+  if (nk.length) add('no_khach', 'do', 'ct-nk', html`<b>${nk.length} khoản nợ khách hàng chưa thu / chưa trừ lương · ${vnd(sum(nk, (x) => x.amount))}</b> — vào <a href="#/quan-ly/so-thu-chi?cn=${cn}&tab=tong&xem=no">Sổ thu chi › Ai còn nợ</a>: khách trả thì bấm Thu nợ, khách không trả thì bấm Trừ lương. Tháng đã khoá lương thì Chủ bấm Mở khoá lương ở Bảng công trước.
+    <details><summary>Xem ${nk.length} khoản</summary>${nk.map((x) => html`<div class="st-meta">${dmy(x.date).slice(0, 5)}${x.shift ? ` ca ${x.shift}` : ''} · ${x.name} · <b>${vnd(x.amount)}</b></div>`)}</details>`);
+  if (tp.length) add('thieu_phieu', 'do', 'ct-tp', html`<b>${tp.length} ca dự kiến chưa có phiếu chốt ca</b> — tích ca rồi ghi "Quán nghỉ" hoặc lý do.
+    ${tpTools(tp)}`);
+  if (cd.length) add('ca_du', 'do', 'ct-cd', html`<b>${cd.length} ca dư tiền đang "Để sau"</b> — xử lý phiếu chênh lệch của ca.${caChips(cd, CA_HREF.tien)}`);
   const rc2 = M?.rut_cho || [];   // tệp 254: phiếu rút quỹ chờ Chủ xác nhận cũng chặn chốt tháng
-  if (rc2.length) lines.push(html`<li class="ct-rut"><b>${rc2.length} phiếu rút quỹ chờ Chủ xác nhận đã nhận</b>: ${rc2.map((x) => `${dmy(x.date).slice(0, 5)} ${x.method === 'tien_mat' ? 'tiền mặt' : 'chuyển khoản'} ${vnd(x.amount)}`).join(', ')} — Chủ bấm Đã nhận tiền ở <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng</a> (phiếu ghi nhầm thì xoá ở đó).</li>`);
-  const gap = Number(RC.gap || 0);
-  return html`<section class="card ct-miss ${lines.length ? '' : 'ok'}" id="ct-miss">
+  if (rc2.length) add('rut_cho', 'vang', 'ct-rut', rutChoBody(rc2, stc({ tab: 'tong' })));
+  return L;
+}
+// trong = nằm trong danh sách việc Chốt tiền (#ct-tien) thay cho khung riêng
+function missBox(M, D, cn, month, cur, lines, trong = false) {
+  const RC = D.recon || {}; const gap = Number(RC.gap || 0);
+  const stc = (o) => '#/quan-ly/so-thu-chi?' + qs({ cn, thang: month, ...o });
+  return html`<section class="${trong ? 'ct-miss ct-miss-in' : 'card ct-miss'} ${lines.length ? '' : 'ok'}" id="ct-miss">
     <h2>${lines.length ? `Còn thiếu để chốt ${monthLabel(month).toLowerCase()}` : `✓ Không còn việc nào chặn chốt ${monthLabel(month).toLowerCase()}`}</h2>
-    ${lines.length ? html`<ul class="ct-ml">${lines}</ul>` : ''}
+    ${lines.length ? html`<ul class="ct-ml">${lines.map((x) => x.h)}</ul>` : ''}
     ${RC.active && gap ? html`<div class="st-meta">Tiền đã rút về đang lệch ${signed(gap)} so với tiền phải rút về — không chặn, nhưng khi chốt phải ghi lý do (xem <button type="button" class="ct-go" data-go="ct-s6">khung Kết quả và chốt</button>; tiền rút về ghi ở <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng</a>).</div>` : ''}
     ${month >= cur ? html`<div class="st-meta">Tháng chưa kết thúc nên số còn thay đổi; chỉ bấm chốt được sau ngày cuối tháng.</div>` : ''}</section>`;
 }
@@ -180,7 +190,6 @@ export async function render({ params }) {
         : html`<div class="st-meta">Chưa chốt. Kiểm tra từng phần bên dưới rồi bấm <strong>Chốt tháng</strong> (sau khi hết tháng).</div>`}</div>
     ${locked ? html`<span class="pill ok">ĐÃ CHỐT</span>` : html`<span class="pill mute">Chưa chốt</span>`}
     ${note && !locked ? html`<div class="st-meta ct-warn">Lưu ý: ${note}</div>` : ''}</section>`;
-  const miss = locked ? '' : missBox(M, D, cn, month, cur);
 
   const tg = D.thieu_ghi || [];
   const secTg = tg.length ? html`<section class="card stack ct-sec" id="ct-tg"><details><summary>Ca không có phiếu đã ghi lý do (${tg.length})</summary>${tg.map((x, i) => html`<div class="ct-row"><div class="grow"><strong>${caLb(x)}</strong> · ${x.kind === 'nghi' ? 'Quán nghỉ' : x.reason}${x.kind === 'nghi' && x.reason ? ` · ${x.reason}` : ''}<div class="st-meta">${x.by || ''} · ${x.at || ''}</div></div>${locked ? '' : html`<button type="button" class="btn sm secondary ct-tgx" data-i="${i}">Bỏ ghi</button>`}</div>`)}</details></section>` : '';
@@ -363,19 +372,23 @@ export async function render({ params }) {
   const sua = !locked && (!TC || isChu);   // còn sửa được (quản lý đã Chốt tiền thì chỉ xem)
   const viecBox = (it) => {
     const L = it.list || []; const ca1 = L[0];
+    // 07/12: dòng "ca thiếu phiếu" của khung Còn thiếu ẩn khi việc Phiếu chốt ca đang đỏ → công cụ tích ca nằm trong việc này
+    const tpIn = it.k === 'phieu' && !it.ok && TX && !TC && !locked && (M?.thieu_phieu || []).length ? html`<div class="ct-tp">${tpTools(M.thieu_phieu)}</div>` : '';
     const goBtn = (id, t = 'Xử lý ›') => html`<button type="button" class="btn sm ct-go-btn" data-go="${id}">${t}</button>`;
     const goA = (h, t = 'Xử lý ›') => html`<a class="btn sm ct-go-btn" href="${h}">${t}</a>`;
     const caChip = (x) => (x.id ? html`<a class="ct-chip" href="${x.state === 'chua_gui' ? `#/ca/phieu?id=${x.id}` : `#/ca/doi-soat?id=${x.id}${it.k === 'lech' ? '&tab=tien' : ''}`}">${caLb(x)}${x.state === 'chua_gui' ? ' · chưa gửi' : ''}</a>` : html`<span class="ct-chip">${caLb(x)} · chưa có phiếu</span>`);
     const BUOC = { chua_nhan: 'hàng tới, chưa nhận', chua_doi_soat: 'chưa quản lý đối soát', cho_hd_bu: 'chờ kế toán tải hoá đơn bù', chua_ghep: 'chưa ghép hoá đơn kho', thua_chua_hd: 'hàng thừa chưa có hoá đơn kho', kt_chua_xong: 'chờ kế toán đối soát' };
     const khoChip = (x) => html`<a class="ct-chip" href="#/hang-hoa/doi-soat?ds=${x.id}">${dmy(x.date).slice(0, 5)}${x.doc_no ? ` · ${x.doc_no}` : ''} · ${BUOC[x.buoc] || x.buoc}</a>`;
     let chi = ''; let xl = '';
-    if (it.k === 'phieu' || it.k === 'ca' || it.k === 'lech') chi = L.length ? html`<div class="ct-chips">${L.slice(0, 12).map(caChip)}${L.length > 12 ? html`<span class="st-meta">… ${L.length - 12} ca nữa</span>` : ''}</div>` : '';
+    if (it.k === 'ca' && !it.ok && MISS_GRP.some(([k]) => (M?.recon?.[k] || []).length)) chi = caGroups(M.recon);   // 07/12: ca chia theo chỗ kẹt (như khung Còn thiếu cũ)
+    else if (it.k === 'phieu' || it.k === 'ca' || it.k === 'lech') chi = L.length ? html`<div class="ct-chips">${L.slice(0, 12).map(caChip)}${L.length > 12 ? html`<span class="st-meta">… ${L.length - 12} ca nữa</span>` : ''}</div>` : '';
     else if (it.k === 'kho' || it.k === 'kho_kt') chi = L.length ? html`<div class="ct-chips">${L.map(khoChip)}</div>` : '';
     else if (it.k === 'no_khach') chi = L.length ? html`<div class="ct-vl">${L.slice(0, 12).map((x) => html`<div>${dmy(x.date).slice(0, 5)}${x.shift ? ` ${x.shift}` : ''} · ${x.name || ''} · <b>${vnd(x.amount)}</b></div>`)}</div>` : '';
     else if (it.k === 'xep') chi = L.length ? html`<div class="ct-vl">${L.slice(0, 12).map((x) => html`<div>${dmy(x.date).slice(0, 5)} · ${x.note || '(không ghi nội dung)'} (${x.report_id ? `ca ${x.shift || ''}` : 'ngoài ca'}) · <b>${vnd(Math.abs(x.amount))}</b></div>`)}${L.length > 12 ? html`<div class="st-meta">… ${L.length - 12} khoản nữa</div>` : ''}</div>` : '';
+    else if (it.k === 'rut_cho') chi = (M?.rut_cho || []).length ? html`<div class="ct-rut">${rutChoBody(M.rut_cho, `#/quan-ly/so-thu-chi?${qs({ cn, thang: month, tab: 'tong' })}`)}</div>` : '';
     else if (it.k === 'ngan_hang') chi = L.length ? html`<div class="ct-vl">${L.slice(0, 8).map((x) => html`<div>${dmy(x.date).slice(0, 5)} · sổ ${vnd(x.so)} · ngân hàng ${vnd(x.bank)} · ${x.lech < 0 ? 'sổ thiếu' : 'sổ thừa'} ${vnd(Math.abs(x.lech))}</div>`)}${L.length > 8 ? html`<div class="st-meta">… ${L.length - 8} ngày nữa</div>` : ''}</div>` : '';
     if (!it.ok && sua) {
-      if (it.k === 'phieu') xl = L.some((x) => x.state === 'thieu') && !locked ? goBtn('ct-miss', 'Ghi "Quán nghỉ" / lý do ›') : goA(`#/ca?cn=${cn}`);
+      if (it.k === 'phieu') xl = tpIn ? '' : L.some((x) => x.state === 'thieu') && !locked ? goBtn('ct-miss', 'Ghi "Quán nghỉ" / lý do ›') : goA(`#/ca?cn=${cn}`);
       else if (it.k === 'ca' && ca1) xl = goA(`#/ca/doi-soat?id=${ca1.id}`);
       else if (it.k === 'lech') xl = goA(ca1 && ca1.id ? `#/ca/doi-soat?id=${ca1.id}&tab=tien` : `#/ca?cn=${cn}`);
       else if (it.k === 'no_khach') xl = goBtn('ct-s-kn');
@@ -397,11 +410,23 @@ export async function render({ params }) {
         <span class="st-meta">Ghi "Quán nghỉ" cho cả ${nThieu} ca thiếu phiếu của tháng, một lần (thay cho tích từng ca).</span></div>` : ''}
       ${Number(it.thang_ghi) ? html`<div class="ct-cm"><span class="st-meta">Đã ghi "Quán chưa mở cả tháng" cho ${it.thang_ghi} ca.</span><button type="button" class="btn sm secondary" id="ct-chuamo-bo" data-n="${it.thang_ghi}">Bỏ ghi cả tháng</button></div>` : ''}` : '';
     const ic = it.ok ? '✓' : it.cls === 'cho' ? '⏳' : String(it.n);
-    return html`<li class="ct-vi ${it.cls}" data-k="${it.k}"><details data-vi="${it.k}" ${VO.has(it.k) ? 'open' : ''}>
-      <summary><i class="ct-ic" aria-label="${it.ok ? 'xong' : it.cls === 'cho' ? 'chờ người khác' : `còn ${it.n}`}">${ic}</i><span class="ct-vt"><b>${it.ten || it.k}</b><small>${it.text}${ai ? ` · ${ai}` : ''}</small></span><span class="ct-va" aria-hidden="true">›</span></summary>
-      <div class="ct-vd">${chi}${chuaMo}<div class="ct-when"><b>Xong khi:</b> ${VIEC_KHI[it.k] || it.ten || ''}</div>
+    return html`<li class="ct-vi ${it.cls}" data-k="${it.k}"${it.chan ? html` data-chan="1"` : ''}><details data-vi="${it.k}" ${VO.has(it.k) ? 'open' : ''}>
+      <summary><i class="ct-ic" aria-label="${it.ok ? 'xong' : it.cls === 'cho' ? 'chờ người khác' : `còn ${it.n}`}">${ic}</i><span class="ct-vt"><b>${it.ten || it.k}${it.chan && !it.ok ? html` <span class="ct-chan">chặn Chốt tiền</span>` : ''}</b><small>${it.text}${ai ? ` · ${ai}` : ''}</small></span><span class="ct-va" aria-hidden="true">›</span></summary>
+      <div class="ct-vd">${chi}${tpIn}${chuaMo}<div class="ct-when"><b>Xong khi:</b> ${VIEC_KHI[it.k] || it.ten || ''}</div>
         ${xl || (!it.ok && it.cls === 'cho' ? html`<div class="st-meta">Quản lý chỉ xem — ${ai.toLowerCase()}.</div>` : '')}</div></details></li>`;
   };
+  // 07/12/2026 (anh Tiến duyệt mẫu): một danh sách việc theo màu — đỏ cần xử lý · vàng chờ kế toán / Chủ · xanh đã xong (gập)
+  const XM = xepMau(DS);
+  const ML = locked ? [] : missLines(M, D, cn, month, missHien({ DS, hienDS: !!TX && !TC }));
+  const missEl = locked ? '' : missBox(M, D, cn, month, cur, ML, !!TX);
+  const nMdo = ML.filter((x) => x.mau === 'do').length; const nMvang = ML.length - nMdo;
+  const dem = !TX || locked ? '' : html`<section class="ct-dem" id="ct-dem" aria-label="Đếm việc">
+    <div class="ct-dem-do"><b>${XM.do.length + nMdo}</b><span>việc cần xử lý</span>${XM.chanTien ? html`<small>${XM.chanTien} việc đang khoá nút Chốt tiền</small>` : ''}</div>
+    <div class="ct-dem-vang"><b>${XM.vang.length + nMvang}</b><span>chờ kế toán / Chủ</span></div>
+    <div class="ct-dem-xanh"><b>${XM.xanh.length}</b><span>việc đã xong</span></div></section>`;
+  const vDo = XM.do.length ? html`<h3 class="ct-vh3" data-m="do">Cần xử lý (${XM.do.length})</h3><ul class="ct-vul ct-vdo">${XM.do.map(viecBox)}</ul>` : '';
+  const vVang = XM.vang.length ? html`<h3 class="ct-vh3" data-m="vang">Chờ kế toán / Chủ (${XM.vang.length})</h3><ul class="ct-vul ct-vvang">${XM.vang.map(viecBox)}</ul>` : '';
+  const vXong = XM.xanh.length ? html`<details class="ct-vxong"><summary>✓ Đã xong ${XM.xanh.length} việc — bấm để xem</summary><ul class="ct-vul">${XM.xanh.map(viecBox)}</ul></details>` : '';
   const han = hanChotTien(month); const quaHan = vnToday() > han;
   const secTien = !TX ? '' : html`<section class="card stack ct-sec ct-tien ${TC ? 'done' : ''}" id="ct-tien">
     ${TC ? html`<div class="ct-tien-ok"><div><strong>✓ ${TC.by || ''} đã Chốt tiền ${monthLabel(month).toLowerCase()} lúc ${dt(TC.at)}</strong>${TC.note ? ` · ${TC.note}` : ''}</div>
@@ -413,12 +438,9 @@ export async function render({ params }) {
           <div class="st-meta">${DS.con ? `Còn ${DS.con} việc của quản lý phải xong mới Chốt tiền được. Việc có ⏳ là của kế toán / Chủ — không chặn quản lý.` : 'Bấm Chốt tiền ở cuối trang để soát lại và xác nhận.'}</div>
           ${locked ? '' : html`<div class="ct-due ${quaHan ? 'qua' : ''}" id="ct-han">${quaHan ? html`Đã quá hạn Chốt tiền (hết ngày <b>${dmy(han).slice(0, 5)}</b>) — lương ${monthLabel(month).toLowerCase()} đã tự khoá; muốn trừ lương quản lý phải nhờ Chủ mở khoá lương.`
             : html`Hạn: Chốt tiền trước hết ngày <b>${dmy(han).slice(0, 5)}</b> — sau ngày này lương ${monthLabel(month).toLowerCase()} tự khoá, lệch quỹ không trừ lương quản lý được nữa.`}</div>`}</div>`}
-    ${DS.nhom.map((g) => { const bl = g.items.filter((x) => x.chan); const okN = bl.filter((x) => x.ok).length;
-      return html`<div class="ct-vg" data-g="${g.g}"><div class="ct-vgh"><h3>${g.ten}</h3>${bl.length ? html`<span class="pill ${okN === bl.length ? 'ok' : 'warn'}">${okN === bl.length ? '✓ xong' : `${okN}/${bl.length}`}</span>` : html`<span class="pill info">để biết</span>`}</div>
-        <div class="st-meta ct-vgn">${g.note}</div>
-        ${bl.length ? html`<ul class="ct-dk ct-vul">${bl.map(viecBox)}</ul>` : ''}${g.items.length > bl.length ? html`<ul class="ct-vx ct-vul">${g.items.filter((x) => !x.chan).map(viecBox)}</ul>` : ''}</div>`; })}
+    ${TC ? html`<details class="ct-vtc"><summary>✓ Danh sách việc lúc Chốt tiền — ${XM.xanh.length}/${XM.xanh.length + XM.do.length + XM.vang.length} xong (bấm để xem)</summary>${vDo}${vVang}${vXong}</details>${missEl}` : html`${vDo}${missEl}${vVang}${vXong}`}
     ${TC || locked || !TX.can ? '' : html`<div class="st-meta" id="ct-xuong">Nút Chốt tiền nằm ở cuối trang — <button type="button" class="ct-lk ct-go-btn" data-go="ct-s6">tới chỗ chốt ›</button></div>`}
-    ${(TX.log || []).length ? html`<details><summary>Nhật ký Chốt tiền (${TX.log.length})</summary>${TX.log.map((l) => html`<div class="rc-log">${dt(l.at)} · ${l.by || ''} · <strong>${LOGT[l.action] || l.action}</strong>${l.reason ? ` · ${l.reason}` : ''}</div>`)}</details>` : ''}</section>`;
+    ${secTg}${(TX.log || []).length ? html`<details><summary>Nhật ký Chốt tiền (${TX.log.length})</summary>${TX.log.map((l) => html`<div class="rc-log">${dt(l.at)} · ${l.by || ''} · <strong>${LOGT[l.action] || l.action}</strong>${l.reason ? ` · ${l.reason}` : ''}</div>`)}</details>` : ''}</section>`;
 
   const S = D.shortfalls;
   const secKa = html`<section class="card stack ct-sec"><h2>4. Khoản âm của nhân viên</h2>
@@ -453,7 +475,7 @@ export async function render({ params }) {
 
   return {
     title: `Chốt tháng ${D.branch_code}`,
-    html: html`${STYLE}${head}${status}${kpi}${secTien}${miss}<div class="ct-grid ct-top">${secRut}${secPhep}</div>${secNo({ STC, TX, ro, locked, isChu, month, cn })}${secChi}${secThu}${secKhong}${secEnd}${secChiTiet}${secTg}`,
+    html: html`${STYLE}${head}${status}${kpi}${dem}${secTien}${TX ? '' : missEl}<div class="ct-grid ct-top">${secRut}${secPhep}</div>${secNo({ STC, TX, ro, locked, isChu, month, cn })}${secChi}${secThu}${secKhong}${secEnd}${secChiTiet}${TX ? '' : secTg}`,
     mount() {
       mountSettings(B); mountBranch(D, cn, month, cats, catOpts); mountSua({ D, STC, cn, month, catOpts }); mountNo({ STC, TX, cn, month, catOpts }); mountRut(D, cn, month); mountThieu(D, M, cn); mountTien(cn, month);
       $$('.ct-go, .ct-go-btn[data-go]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
@@ -826,6 +848,28 @@ export const STYLE = html`<style>
   .ct-va { color: var(--ink-2); padding-top: 4px; transition: transform .2s; } .ct-vi > details[open] .ct-va { transform: rotate(90deg); }
   .ct-vd { padding: 0 12px 12px 50px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
   .ct-vd > * { max-width: 100%; } .ct-vl { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+  /* 07/12/2026: xếp theo màu — đỏ cần xử lý · vàng chờ kế toán / Chủ · xanh đã xong */
+  .ct-dem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .ct-dem > div { border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; border: 1px solid; overflow-wrap: anywhere; }
+  .ct-dem b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; } .ct-dem span { font-weight: 600; font-size: 13px; } .ct-dem small { font-size: 12px; }
+  .ct-dem-do { background: #fbe2df; border-color: #f5c2bc; color: #7f1d1d; } .ct-dem-vang { background: #fef3c7; border-color: #fcd98a; color: #78350f; } .ct-dem-xanh { background: #d6ecce; border-color: #b9d9ab; color: #24502a; }
+  .ct-vh3 { margin: 6px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; } .ct-vh3[data-m=do] { color: #b91c1c; } .ct-vh3[data-m=vang] { color: #92400e; }
+  .ct-vdo, .ct-vvang { gap: 6px; }
+  .ct-tien .ct-vdo > .ct-vi { background: #fdf0ee; border: 1px solid #f5c2bc; border-radius: 12px; }
+  .ct-vdo .ct-vi .ct-ic { background: #dc2626; color: #fff; border: 0; } .ct-vdo .ct-vt small { color: #7f1d1d; }
+  .ct-vdo .ct-go-btn { background: #dc2626; border-color: #dc2626; color: #fff; }
+  .ct-tien .ct-vvang > .ct-vi { background: #fffbeb; border: 1px solid #fcd98a; border-radius: 12px; } .ct-vvang .ct-vi .ct-ic { background: #fef3c7; color: #78350f; border: 0; }
+  .ct-vxong, .ct-vtc { background: #f1f8ee; border: 1px solid #cfe5c4; border-radius: 12px; min-width: 0; }
+  .ct-vxong > summary, .ct-vtc > summary { padding: 10px 12px; color: #24502a; font-weight: 600; cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .ct-vtc { padding-bottom: 4px; } .ct-vtc[open] { padding: 0 8px 8px; }
+  .ct-chan { display: inline-block; font-size: 11px; font-weight: 600; color: #b91c1c; background: #fde8e5; border-radius: 999px; padding: 1px 8px; vertical-align: 1px; white-space: nowrap; }
+  .ct-mi.vang .ct-chan { color: #92400e; background: #fef3c7; }
+  .ct-miss.ct-miss-in { border: 1px solid #f5c2bc; background: #fdf0ee; border-radius: 12px; padding: 10px 12px; }
+  .ct-miss.ct-miss-in h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; }
+  .ct-miss.ct-miss-in.ok { background: #f1f8ee; border-color: #cfe5c4; } .ct-miss.ct-miss-in.ok h2 { color: #24502a; text-transform: none; letter-spacing: 0; font-size: 14px; }
+  .ct-vd .ct-tp { display: flex; flex-direction: column; gap: 6px; }
+  .ct-tien #ct-tg { box-shadow: none; border: 1px solid var(--line); padding: 8px 12px; }
+  @media (max-width: 600px) { .ct-dem { gap: 6px; } .ct-dem > div { padding: 8px 10px; } .ct-dem b { font-size: 20px; } }
   .ct-when { color: var(--ink-2); }
   .ct-cm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .ct-vf { display: flex; flex-direction: column; gap: 6px; }

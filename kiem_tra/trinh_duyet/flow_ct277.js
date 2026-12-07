@@ -38,25 +38,27 @@ export default async ({ sleep, out }) => {
     chk(/Đã xong 6\/8 việc/i.test(txt('#ct-tien-tien')), 'tiến độ không đếm đúng việc chặn: ' + txt('#ct-tien-tien'));
     chk($('#ct-tien [role=progressbar]')?.getAttribute('aria-valuenow') === '6', 'thanh tiến độ sai');
     chk(/05\/12/.test(txt('#ct-han')), 'không có hạn Chốt tiền 05/12: ' + txt('#ct-han'));
-    chk($$('#ct-tien .ct-vg').map((g) => g.dataset.g).join() === 'tien,nl,khac', 'nhóm việc sai: ' + $$('#ct-tien .ct-vg').map((g) => g.dataset.g).join());
-    chk($$('#ct-tien .ct-dk li').length === 8, 'số việc chặn không đủ 8: ' + $$('#ct-tien .ct-dk li').length);
-    const kho = $('.ct-vg[data-g=nl] .ct-dk li[data-k=kho]');
-    chk(kho && kho.classList.contains('todo') && kho === $('.ct-vg[data-g=nl] li'), 'việc Hàng kho tổng không chặn / không đứng đầu nhóm Tiền nguyên liệu');
+    chk($$('#ct-dem > div').length === 3 && /\d+/.test(txt('#ct-dem .ct-dem-do b')) && /\d+/.test(txt('#ct-dem .ct-dem-xanh b')), 'không có 3 ô đếm đỏ / vàng / xanh: ' + txt('#ct-dem'));   // 07/12: danh sách một cột theo màu
+    { const L = $$('#ct-tien ul.ct-vdo > li'); const i1 = L.findIndex((x) => x.classList.contains('nhac')); chk(i1 < 0 || L.slice(i1).every((x) => !x.classList.contains('todo')), 'việc chặn không đứng trước việc nhắc: ' + L.map((x) => x.dataset.k).join()); }
+    chk($$('#ct-tien details.ct-vxong li.ct-vi').every((x) => x.classList.contains('ok')) && $$('#ct-tien li.ct-vi.ok').every((x) => x.closest('details.ct-vxong')), 'việc đã xong không gập vào dòng xanh');
+    chk($$('#ct-tien li.ct-vi[data-chan]').length === 8, 'số việc chặn không đủ 8: ' + $$('#ct-tien li.ct-vi[data-chan]').length);
+    const kho = $('#ct-tien ul.ct-vdo li[data-k=kho]');
+    chk(kho && kho.classList.contains('todo') && kho.dataset.chan === '1', 'việc Hàng kho tổng không chặn / không nằm trong nhóm đỏ');
     chk(kho && /chưa nhận/.test(kho.innerText) && /chưa quản lý đối soát/.test(kho.innerText), 'việc kho không ghi còn gì');
     chk(kho && kho.querySelector('a[href*="hang-hoa/doi-soat?ds=117"]') && kho.querySelector('a.ct-go-btn[href*="#/hang-hoa?cn=1"]'), 'việc kho không dẫn tới lần nhận / Hàng hoá');
-    const kt = $('#ct-tien .ct-vx li[data-k=kho_kt]');
+    const kt = $('#ct-tien ul.ct-vvang li[data-k=kho_kt]');
     chk(kt && kt.classList.contains('cho') && /⏳/.test(kt.querySelector('.ct-ic')?.textContent || '') && /Kế toán làm/.test(kt.innerText), 'việc kế toán không có ⏳ / không ghi Kế toán làm');
     chk(kt && (role === 'chu' ? !!kt.querySelector('.ct-go-btn') : !kt.querySelector('.ct-go-btn')), 'nút Xử lý việc kế toán sai vai');
-    chk(!$('#ct-tien .ct-dk li[data-k=kho_kt], #ct-tien .ct-dk li[data-k=hh_chot], #ct-tien .ct-dk li[data-k=kho_ok]'), 'việc của kế toán / Chủ lẫn vào việc chặn');
-    chk($('#ct-tien .ct-vx li[data-k=kho_ok].cho') && $('#ct-tien .ct-vg[data-g=khac] li[data-k=trung].nhac'), 'thiếu việc Chủ xác nhận kho / khoản nghi ghi trùng');
+    chk(!$('#ct-tien ul.ct-vdo li[data-k=kho_kt], #ct-tien ul.ct-vdo li[data-k=hh_chot], #ct-tien ul.ct-vdo li[data-k=kho_ok], #ct-tien li[data-chan][data-k=kho_kt], #ct-tien li[data-chan][data-k=kho_ok]'), 'việc của kế toán / Chủ lẫn vào việc chặn');
+    chk($('#ct-tien ul.ct-vvang li[data-k=kho_ok].cho') && $('#ct-tien ul.ct-vdo li[data-k=trung].nhac'), 'thiếu việc Chủ xác nhận kho / khoản nghi ghi trùng');
     chk($('#ct-tien-go')?.disabled === true && /Còn 2 việc/.test(txt('.ct-vf')) && ($('#ct-tien').compareDocumentPosition($('.ct-vf')) & 4), 'còn việc chặn mà nút Chốt tiền không khoá');
     chk($('#ct-tien').compareDocumentPosition($('#ct-s-rut')) & 4, 'danh sách việc không nằm trên khung ①');
     // bấm vào việc → thấy còn gì
     kho.querySelector('summary').click(); await sleep(300);
-    chk(kho.querySelector('details').open && $('.ct-vg[data-g=nl] li[data-k=kho] .ct-vd')?.offsetHeight > 0 && /Xong khi/.test(kho.innerText), 'bấm việc không mở ra chi tiết');
+    chk(kho.querySelector('details').open && $('#ct-tien li[data-k=kho] .ct-vd')?.offsetHeight > 0 && /Xong khi/.test(kho.innerText), 'bấm việc không mở ra chi tiết');
     tran('mở việc kho');
     // ----- 2. Quán chưa mở cả tháng
-    const ph = $('#ct-tien .ct-dk li[data-k=phieu]'); ph.querySelector('summary').click(); await sleep(300);
+    const ph = $('#ct-tien li.ct-vi[data-k=phieu]'); ph.closest('details.ct-vxong')?.setAttribute('open', ''); ph.querySelector('summary').click(); await sleep(300);
     chk($('#ct-chuamo')?.dataset.n === '2' && /cả 2 ca/.test(txt('#ct-tien li[data-k=phieu] .ct-cm')), 'không có nút Quán chưa mở cả tháng');
     tran('mở việc phiếu');
     $('#ct-chuamo').click(); await wait('#ly-do', 50); await sleep(200);
@@ -73,7 +75,7 @@ export default async ({ sleep, out }) => {
     // ----- 3. xong hết việc chặn: việc kế toán / Chủ còn ⏳ vẫn Chốt tiền được
     R.dk.items.forEach((x) => { x.ok = true; x.n = 0; x.list = []; x.chua_mo = false; }); R.dk.ok = true;
     await go(url, '#ct-tien-go');
-    chk(/Đã xong hết việc/i.test(txt('#ct-tien-tien')) && $('#ct-tien-go')?.tagName === 'A' && $('#ct-tien .ct-vx li[data-k=kho_kt].cho'), 'việc kế toán còn ⏳ mà nút Chốt tiền vẫn khoá');
+    chk(/Đã xong hết việc/i.test(txt('#ct-tien-tien')) && $('#ct-tien-go')?.tagName === 'A' && $('#ct-tien ul.ct-vvang li[data-k=kho_kt].cho'), 'việc kế toán còn ⏳ mà nút Chốt tiền vẫn khoá');
     // ----- 4. đã Chốt tiền: quản lý chỉ xem
     R.chot[cn + M] = { by: 'thử', at: '2026-12-02 10:00:00', note: null };
     R.dk.items[0] = it('phieu', 'Phiếu chốt ca', 2, '2 ca chưa có phiếu', thieu, { chua_mo: true, thang_ghi: 0 });
