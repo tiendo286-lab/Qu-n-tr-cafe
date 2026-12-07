@@ -11,13 +11,15 @@ import { rpc } from './sb.js?v=2026.12.07.1';
 import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.07.1';
 import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.07.1';
 import { khoaNut } from './hoi_trung.js?v=2026.12.07.1';
-import { NO_GRP, NO_TT, caThemDuoc, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.07.1';
+import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.07.1';
 import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.07.1';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
 const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute' };
 const THU = { tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' };
 const MO = new Set();   // người đang mở ở Nợ nội bộ (giữ khi trang vẽ lại)
+// 07/12/2026 (Chốt tháng xếp theo màu): dải màu đầu khung — k = { mau: do | vang | xanh | xam, chu }
+export const daiMau = (k) => (k ? html`<div class="ct-mk" data-m="${k.mau}"><span class="ct-mkn">${k.chu}</span></div>` : '');
 
 // anh Tiến 07/12: khung Luân chuyển gộp theo ngày (mỗi ngày một dòng thu gọn: số lần · tổng, bấm mở ra từng lần). lc đã xếp theo ngày (noLc).
 const lcNgay = (lc) => { const m = new Map();
@@ -57,14 +59,14 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
   const kn = G.khach; const con = G.conKhach;
   // anh Tiến 04/12: khoản còn nợ hiện ra; khoản khách đã trả / đã xử lý (trừ lương, quán chịu) thu gọn, bấm để xem
   const knCon = kn.filter((d) => d.tt === 'con'), knXong = kn.filter((d) => d.tt !== 'con');
-  const secKn = html`<section class="card stack ct-sec" id="ct-s-kn">
+  const secKn = html`<section class="card stack ct-sec" id="ct-s-kn">${daiMau(mauKhung({ conKhach: con }).kn)}
     ${dau('Khách nợ', 'Mỗi khoản một dòng. Còn nợ thì chặn Chốt tiền: bấm Đã thu, Trừ lương (khách không trả) hoặc Quán chịu (chỉ Chủ).', html`<button type="button" class="btn sm ct4-moi" id="ct4-them" data-loai="no">+ Ghi nợ / thu nợ</button>`)}
     ${con.n ? html`<div class="alert warn" id="ct-kn-con">Còn ${con.n} khoản khách nợ của tháng chưa xử lý · ${vnd(con.tong)} — chặn Chốt tiền.</div>` : kn.length ? html`<div class="alert ok" id="ct-kn-con">Nợ khách của tháng đã xử lý hết.</div>` : ''}
     ${knCon.length ? html`<div class="ct-list">${knCon.map((d) => dongNo(d, true))}</div>` : kn.length ? '' : html`<div class="st-meta">Tháng này không có khoản khách nợ nào.</div>`}
     ${knXong.length ? html`<details class="ct-hm ct-kn-xong" data-nb="kn-xong" ${MO.has('kn-xong') ? 'open' : ''}><summary><span class="ct-hmn">✓ Khách đã trả / đã xử lý <span class="st-meta">(bấm để xem)</span></span>
         <b class="ct-hma">${vnd(knXong.reduce((t, d) => t + Number(d.amount || 0), 0))}</b><span class="ct-hmp">${knXong.length} khoản</span></summary>
       <div class="ct-hmd"><div class="st-meta">${Object.entries(knXong.reduce((o, d) => ({ ...o, [d.tt]: (o[d.tt] || 0) + 1 }), {})).map(([tt, n]) => `${n} khoản ${String(NO_TT[tt] || tt).toLowerCase()}`).join(' · ')}</div><div class="ct-list">${knXong.map((d) => dongNo(d, true))}</div></div></details>` : ''}</section>`;
-  const secNb = html`<section class="card stack ct-sec" id="ct-s-nb">
+  const secNb = html`<section class="card stack ct-sec" id="ct-s-nb">${daiMau(mauKhung({}).nb)}
     ${dau('Nợ nội bộ', 'Kho tổng, Chủ, người quen, người nhà — để biết, không chặn chốt. Bấm tên để xem từng khoản.', html`<button type="button" class="btn sm secondary ct4-moi" data-loai="no">+ Cho nợ</button>`)}
     ${G.noiBo.length ? G.noiBo.map((g) => { const k = `nb:${g.grp}:${g.name}`;
       return html`<details class="ct-hm ct-nb" data-nb="${k}" ${MO.has(k) ? 'open' : ''}><summary><span class="ct-hmn">${g.name} <span class="pill info">${NO_GRP[g.grp] || 'Nợ khác'}</span></span>
@@ -73,7 +75,7 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
       : html`<div class="st-meta">Tháng này không có khoản nợ nội bộ nào.</div>`}
     ${G.khac.length ? html`<details class="ct-hm" data-nb="khac" ${MO.has('khac') ? 'open' : ''}><summary><span class="ct-hmn">Dòng nợ / thu nợ khác</span><b class="ct-hma"></b><span class="ct-hmp">${G.khac.length} dòng</span></summary>
       <div class="ct-hmd"><div class="st-meta">Thu nợ của khoản ghi từ tháng trước, hoặc dòng web chưa gắn được vào khoản nợ nào.</div><div class="ct-list">${G.khac.map(dong)}</div></div></details>` : ''}</section>`;
-  const secLc = html`<section class="card stack ct-sec" id="ct-s-lc">
+  const secLc = html`<section class="card stack ct-sec" id="ct-s-lc">${daiMau(mauKhung({}).lc)}
     ${dau('Luân chuyển tiền mặt ↔ tài khoản', 'Tiền chỉ đổi chỗ (khách chuyển khoản lấy tiền mặt, nộp tiền mặt vào tài khoản…) — không phải thu, không phải chi.', html`<button type="button" class="btn sm secondary ct4-moi" data-loai="lc">+ Luân chuyển</button>`)}
     ${G.lc.length ? html`<div class="st-meta" id="ct-lc-tong">Cả tháng: ${G.lc.length} lần · ${vnd(G.lc.reduce((t, r) => t + Number(r.amount || 0), 0))}. Bấm từng ngày để xem.</div>
       ${lcNgay(G.lc).map((g) => { const k = `lc:${g.date}`;

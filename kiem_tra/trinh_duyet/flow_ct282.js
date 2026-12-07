@@ -82,6 +82,15 @@ export default async ({ sleep, out }) => {
     chk(/Cả tháng/.test(txt('#ct-s-thu .ct-ngf')) && $('#ct-add-thu') && $('#ct-add') && sau($('#ct-add'), $('#ct-add-thu')), 'bảng thu / bảng chi phải có nút thêm riêng');
     chk(!/Khách đền thử/.test(txt('#ct-s-thu')), 'khoản thu chưa chọn mục không được cộng vào bảng thu');
     tran('bảng thu');
+    // ----- 4b. (07/12) dải màu đầu khung + dòng còn việc màu đỏ
+    { const bg = (e) => (e ? getComputedStyle(e).backgroundColor : ''); const trang = (c) => !c || /rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/.test(c);
+      chk($('#ct-s-kn .ct-mk[data-m=do]') && /3 khoản/.test(txt('#ct-s-kn .ct-mkn')), 'khung Khách nợ còn nợ mà dải đầu khung không đỏ / không ghi số khoản: ' + txt('#ct-s-kn .ct-mk'));
+      chk(['do', 'vang', 'xanh'].includes($('#ct-s4 .ct-mk')?.dataset.m) && $('#ct-s-rut .ct-mk') && $('#ct-s-thu .ct-mk') && $('#ct-s-khong .ct-mk[data-m=do]') && $('#ct-s-nb .ct-mk[data-m=xam]') && $('#ct-s-lc .ct-mk') && $('#ct-s-phep .ct-mk[data-m=xam]'), 'thiếu dải màu đầu khung');
+      const todo = $('#ct-s4 details.ct-hm.todo'); chk(!todo || !trang(bg(todo)), 'dòng Chưa phân nhóm không có nền đỏ');
+      chk(!trang(bg($('#ct-s-kn .ct-no.con'))), 'dòng khách còn nợ không có nền đỏ');
+      chk(!trang(bg($('#ct-can-list .ct-row'))), 'khoản cần chọn mục không có nền đỏ');
+      const ngDo = $$('#ct-s-thu details.ct-ng.do'); chk(ngDo.length ? $('#ct-s-thu .ct-mk[data-m=do]') && /●/.test(txt(ngDo[0].querySelector('summary'))) : $('#ct-s-thu .ct-mk[data-m=xanh]'), 'ngày có ca chưa Hoàn thành không đỏ / dải đầu khung sai');
+      chk(document.documentElement.scrollWidth <= innerWidth + 1, 'trang tràn ngang: ' + document.documentElement.scrollWidth); }
 
     // ----- 5. Khách nợ: mỗi khoản một dòng, trạng thái, nút
     const kn = (id) => $(`#ct-s-kn [data-nid="${id}"]`);
