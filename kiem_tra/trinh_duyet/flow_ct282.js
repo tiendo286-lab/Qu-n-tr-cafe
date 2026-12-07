@@ -133,6 +133,9 @@ export default async ({ sleep, out }) => {
     const kho = $$('#ct-s-nb details.ct-nb').find((x) => /Kho tổng thử/.test(x.textContent)); kho.open = true; await sleep(150);
     chk(!!kho.querySelector('.ctn-thu') && !!kho.querySelector('.ct4-stc') && !kho.querySelector('.ctn-qc') && !kho.querySelector('.ctn-tl'), 'nợ nội bộ: phải có Đã thu + Sửa, không có Quán chịu / Trừ lương');
     const lcR = $(`#ct-s-lc [data-n4="m:${c0.id}:lc#1"]`); chk(lcR && !$(`#ct-s-lc [data-n4="m:${c0.id}:lc#2"]`) && (!!lcR.querySelector('.ct4-lcxoa') || !!lcR.querySelector('a[href*="doi-soat"]')) && !!$('#ct-s-lc .ct4-moi[data-loai=lc]'), 'khung Luân chuyển thiếu dòng (mỗi phiếu một dòng) / nút xoá / nút thêm');
+    const lcD = $$('#ct-s-lc details.ct-lcd'); const lcN = $$('#ct-s-lc [data-n4]').length;
+    chk(lcR && lcR.closest('details.ct-lcd') && !lcR.closest('details.ct-lcd').open && lcD.length >= 1 && lcD.length <= lcN && lcD.every((x) => /\d{2}\/\d{2}/.test(x.querySelector('summary').textContent) && /\d+ lần/i.test(x.querySelector('summary').textContent))
+      && new RegExp(`Cả tháng: ${lcN} lần`, 'i').test(txt('#ct-lc-tong')), 'khung Luân chuyển phải gộp theo ngày (dòng ngày thu gọn + tổng cả tháng): ' + $$('#ct-s-lc details.ct-lcd').length + ' · ' + txt('#ct-lc-tong') + ' · ' + $$('#ct-s-lc details.ct-lcd summary').map((x) => x.textContent.replace(/\s+/g, ' ')).join(' | '));
 
     // ----- 7. một hộp Thêm: không chọn ca = ngoài ca; chọn ca → báo tự mở lại + hỏi khi nghi trùng
     $('#ct-s-lc .ct4-moi').click(); f = (await wait(() => dlg()?.querySelector('#ct4-hop'), 60));

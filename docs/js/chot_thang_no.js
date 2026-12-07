@@ -19,6 +19,11 @@ const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute'
 const THU = { tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' };
 const MO = new Set();   // người đang mở ở Nợ nội bộ (giữ khi trang vẽ lại)
 
+// anh Tiến 07/12: khung Luân chuyển gộp theo ngày (mỗi ngày một dòng thu gọn: số lần · tổng, bấm mở ra từng lần). lc đã xếp theo ngày (noLc).
+const lcNgay = (lc) => { const m = new Map();
+  for (const r of lc) { const d = String(r.date || ''); if (!m.has(d)) m.set(d, { date: d, tong: 0, items: [] }); const g = m.get(d); g.items.push(r); g.tong += Number(r.amount || 0); }
+  return [...m.values()]; };
+
 // isChu = người đang xem là Chủ · locked = tháng đã chốt · ro = chỉ xem (đã chốt tháng, hoặc quản lý sau khi Chốt tiền)
 export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
   if (!STC) return '';
@@ -70,7 +75,12 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
       <div class="ct-hmd"><div class="st-meta">Thu nợ của khoản ghi từ tháng trước, hoặc dòng web chưa gắn được vào khoản nợ nào.</div><div class="ct-list">${G.khac.map(dong)}</div></div></details>` : ''}</section>`;
   const secLc = html`<section class="card stack ct-sec" id="ct-s-lc">
     ${dau('Luân chuyển tiền mặt ↔ tài khoản', 'Tiền chỉ đổi chỗ (khách chuyển khoản lấy tiền mặt, nộp tiền mặt vào tài khoản…) — không phải thu, không phải chi.', html`<button type="button" class="btn sm secondary ct4-moi" data-loai="lc">+ Luân chuyển</button>`)}
-    <div class="ct-list">${G.lc.length ? G.lc.map(dong) : html`<div class="st-meta">Tháng này chưa có lần luân chuyển nào.</div>`}</div></section>`;
+    ${G.lc.length ? html`<div class="st-meta" id="ct-lc-tong">Cả tháng: ${G.lc.length} lần · ${vnd(G.lc.reduce((t, r) => t + Number(r.amount || 0), 0))}. Bấm từng ngày để xem.</div>
+      ${lcNgay(G.lc).map((g) => { const k = `lc:${g.date}`;
+        return html`<details class="ct-hm ct-lcd" data-nb="${k}" ${MO.has(k) ? 'open' : ''}><summary><span class="ct-hmn">${dmy(g.date).slice(0, 5)}</span>
+          <b class="ct-hma">${vnd(g.tong)}</b><span class="ct-hmp">${g.items.length} lần</span></summary>
+        <div class="ct-hmd"><div class="ct-list">${g.items.map(dong)}</div></div></details>`; })}`
+      : html`<div class="st-meta">Tháng này chưa có lần luân chuyển nào.</div>`}</section>`;
   return html`<div id="ct-s-nolc">${secKn}${secNb}${secLc}</div>`;
 }
 
