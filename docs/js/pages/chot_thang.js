@@ -840,8 +840,8 @@ export const STYLE = html`<style>
   .ct-lq .ct-pr { border-bottom: 0; }
   .ct-lq.ok { background: var(--ok-bg, #ecfdf5); border-color: var(--ok-line); } .ct-lq.bad { background: var(--warn-bg); border-color: var(--warn-line); }
   .ct-ptw { overflow-x: auto; max-width: 100%; min-width: 0; }
-  .ct-pt { min-width: 520px; display: flex; flex-direction: column; font-size: 14px; }
-  .ct-ptr { display: grid; grid-template-columns: minmax(150px, 1.6fr) repeat(3, minmax(100px, 1fr)); gap: 8px; padding: 6px 6px; border-bottom: 1px dashed var(--line); align-items: baseline; }
+  .ct-pt { min-width: 400px; display: flex; flex-direction: column; font-size: 13px; }
+  .ct-ptr { display: grid; grid-template-columns: minmax(96px, 1.3fr) repeat(3, minmax(84px, 1fr)); gap: 6px; padding: 6px 4px; border-bottom: 1px dashed var(--line); align-items: baseline; }
   .ct-ptr > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .ct-ptr > b { font-weight: 500; }
   .ct-pth { font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; border-bottom: 1px solid var(--line); }
   details.ct-ptd > summary { list-style: none; cursor: pointer; text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; font-weight: inherit; }
@@ -916,7 +916,7 @@ export const STYLE = html`<style>
   .ct-o2[data-m=xanh] { background: #f1f8ee; border-color: #b9d9ab; } .ct-o2[data-m=xanh] .ct-o2h, .ct-o2t { color: #24502a; }
   .ct-tien-n { color: #24502a; font-size: 13px; }
   .ct-status.done { background: #d6ecce; }
-  @media (max-width: 600px) { .ct-o2s { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .ct-o2s { grid-template-columns: 1fr; } .ct-pt { min-width: 0; font-size: 12px; } .ct-ptr { grid-template-columns: minmax(52px, .7fr) repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 0; } .ct-ptr > :not(:first-child) { font-size: 11px; letter-spacing: -.2px; } .ct-pth { font-size: 10px; letter-spacing: 0; } }
   .ct-mk { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
   .ct-mk::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; }
   .ct-mk[data-m=do] { background: #fbe2df; color: #7f1d1d; } .ct-mk[data-m=do]::before { background: #dc2626; }
