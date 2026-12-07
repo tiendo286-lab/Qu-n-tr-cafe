@@ -435,6 +435,7 @@ export async function render({ params }) {
   const han = hanChotTien(month); const quaHan = vnToday() > han;
   const secTien = !TX ? '' : html`<section class="card stack ct-sec ct-tien ${TC ? 'done' : ''}" id="ct-tien">
     ${TC ? html`<div class="ct-tien-ok"><div><strong>✓ ${TC.by || ''} đã Chốt tiền ${monthLabel(month).toLowerCase()} lúc ${dt(TC.at)}</strong>${TC.note ? ` · ${TC.note}` : ''}</div>
+        <div class="ct-tien-n">Đã xong ${DS.xong}/${DS.tong} việc chặn Chốt tiền</div>
         <div class="st-meta">${locked ? 'Chủ đã chốt tháng.' : isChu ? 'Anh vẫn sửa được; người đã Chốt tiền sẽ nhận thông báo.' : 'Tiền của tháng đã khoá với quản lý. Muốn sửa thì bấm Mở lại Chốt tiền (ghi lý do).'}</div>
         ${!locked && TX.can ? html`<button type="button" class="btn sm secondary" id="ct-tien-mo">Mở lại Chốt tiền</button>` : ''}</div>`
       : html`<div class="ct-vh"><h2 id="ct-tien-tien">${DS.con ? `Đã xong ${DS.xong}/${DS.tong} việc` : 'Đã xong hết việc trước khi Chốt tiền'}</h2>
@@ -454,10 +455,16 @@ export async function render({ params }) {
     ${Number(S.khach_no) ? html`<div class="st-meta">Riêng: khách không trả nợ, đã trừ lương <b>${vnd(S.khach_no)}</b> (không thuộc tiền thiếu của ca, không phải chi phí).</div>` : ''}</section>`;
 
   const chanGhep = !!tmCon && !locked;   // tệp 282 (L23): ghép lương tiền mặt chưa xong → chưa Chốt tháng được (máy chủ cũng chặn)
-  const nutTien = !TX || TC || locked || !TX.can ? '' : html`<div class="ct-vf" id="ct-vf"><div><strong>Bước của quản lý: Chốt tiền</strong>
+  const nutTien = !TX || TC || locked || !TX.can ? '' : html`<div class="ct-vf" id="ct-vf"><div>
         <div class="st-meta">${DK?.ok ? 'Xong hết việc của quản lý. Việc của kế toán / Chủ không chặn bước này.' : `Còn ${DS.con} việc của quản lý chưa xong.`} ${DK?.ok ? '' : html`<button type="button" class="ct-lk ct-go-btn" data-go="ct-tien">Xem việc còn lại ›</button>`}</div></div>
       ${DK?.ok ? html`<a class="btn ct-tien-btn" id="ct-tien-go" href="#/quan-ly/chot-thang/tien?cn=${cn}&thang=${month}">Chốt tiền ${monthLabel(month).toLowerCase()} ›</a>`
         : html`<button type="button" class="btn ct-tien-btn" id="ct-tien-go" disabled>Chốt tiền ${monthLabel(month).toLowerCase()}</button>`}</div>`;
+  // 07/12/2026: hai ô — đỏ còn chặn · vàng chờ bấm / chờ người kia · xanh đã xong (không đánh số bước — anh dặn 04/12)
+  const mQl = TC ? 'xanh' : DK?.ok ? 'vang' : 'do';
+  const oQl = !TX ? '' : html`<div class="ct-o2" data-ai="ql" data-m="${mQl}"><div class="ct-o2h">Quản lý: Chốt tiền</div>
+      ${TC ? html`<div class="ct-o2t">✓ ${TC.by || ''} đã Chốt tiền lúc ${dt(TC.at)}</div>`
+        : nutTien || html`<div class="st-meta">${DK?.ok ? 'Xong hết việc — chờ quản lý bấm Chốt tiền.' : `Còn ${DS.con} việc của quản lý chưa xong.`}</div>`}</div>`;
+  const mChu = locked ? 'xanh' : chanGhep || (TC && nMdo) ? 'do' : 'vang';
   const secEnd = html`<section class="card stack ct-sec" id="ct-s6"><h2>Kết quả và chốt</h2>
     <div class="kv">
       <div>Doanh thu</div><div>${vnd(Tt.revenue)}</div>
@@ -465,7 +472,7 @@ export async function render({ params }) {
       <div>− Chi phí</div><div>${vnd(Tt.chi)} <span class="st-meta">(ở phiếu ca ${vnd(Tt.chi_ca)} · nhập thêm ${vnd(Tt.chi_tay)}${Tt.chi_ngoai ? ` · chia từ quỹ ngoài ${vnd(Tt.chi_ngoai)}` : ''}${Tt.chi_kho ? ` · hàng kho tổng ${vnd(Tt.chi_kho)}` : ''})</span></div></div>
     ${tongRow('Lãi tạm tính', HM.lai, HM.lai < 0 ? 'ct-neg' : 'ct-lai')}
     <div class="st-meta">"Tạm tính" vì chỉ gồm các khoản đã nhập. Khoản âm của nhân viên không trừ vào lãi (đã nằm trong tiền thiếu của ca).</div>
-    ${nutTien}
+    <div class="ct-o2s">${oQl}<div class="ct-o2" data-ai="chu" data-m="${mChu}"><div class="ct-o2h">Chủ: Chốt tháng</div>
     ${chanGhep ? html`<div class="alert warn" id="ct-cho-ghep">Còn ${tmCon} lượt trả lương tiền mặt chưa ghép phiếu chi — ghép xong mới Chốt tháng được. <a href="#/quan-ly/duyet-buoi?xem=tien&cs=${cn}">Ghép phiếu chi ›</a></div>` : ''}
     <div class="toolbar">
       ${locked ? (D.can_reopen ? html`<button type="button" class="btn secondary danger" id="ct-reopen">Mở lại tháng (Chủ)</button>` : '')
@@ -473,7 +480,7 @@ export async function render({ params }) {
         : RT && !isChu ? html`<span class="st-meta" id="ct-chi-chu">Chỉ Chủ chốt tháng. Quản lý nhập số rút, thêm / sửa khoản, đổi mục rồi bấm Chốt tiền ngay trên.</span>`
         : TX && !TC ? html`<button type="button" class="btn" id="ct-close" disabled>CHỐT ${monthLabel(month).toUpperCase()}</button><span class="st-meta" id="ct-cho-tien">Chờ quản lý Chốt tiền tháng này (nút ngay trên) rồi mới chốt được.</span>`
         : chanGhep ? html`<button type="button" class="btn" id="ct-close" disabled>CHỐT ${monthLabel(month).toUpperCase()}</button>`
-        : html`<button type="button" class="btn" id="ct-close">CHỐT ${monthLabel(month).toUpperCase()}</button>`}</div>
+        : html`<button type="button" class="btn" id="ct-close">CHỐT ${monthLabel(month).toUpperCase()}</button>`}</div></div></div>
     ${D.log.length ? html`<details><summary>Lịch sử chốt / mở lại (${D.log.length})</summary>${D.log.map((l) => html`<div class="rc-log">${dt(l.at)} · ${l.by} · <strong>${l.action === 'chot' ? 'Chốt tháng' : 'Mở lại tháng'}</strong>${l.reason ? ` · ${l.reason}` : ''}</div>`)}</details>` : ''}</section>`;
   const secChiTiet = html`<details class="ct-ct" id="ct-chi-tiet" ${MO.has('chitiet') ? 'open' : ''} data-hm="chitiet"><summary>Số liệu chi tiết: doanh thu, tiền mặt, chuyển khoản, khoản âm của nhân viên</summary>
     <div class="ct-grid">${secRev}${secCash}${secBank}${secKa}</div></details>`;
@@ -885,6 +892,15 @@ export const STYLE = html`<style>
   .ct-miss.ct-miss-in.ok { background: #f1f8ee; border-color: #cfe5c4; } .ct-miss.ct-miss-in.ok h2 { color: #24502a; text-transform: none; letter-spacing: 0; font-size: 14px; }
   .ct-vd .ct-tp { display: flex; flex-direction: column; gap: 6px; }
   .ct-tien #ct-tg { box-shadow: none; border: 1px solid var(--line); padding: 8px 12px; }
+  .ct-o2s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ct-o2 { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+  .ct-o2h { font-weight: 700; } .ct-o2 .toolbar { flex-wrap: wrap; }
+  .ct-o2[data-m=do] { background: #fdf0ee; border-color: #f5c2bc; } .ct-o2[data-m=do] .ct-o2h { color: #b91c1c; }
+  .ct-o2[data-m=vang] { background: #fffbeb; border-color: #fcd98a; } .ct-o2[data-m=vang] .ct-o2h { color: #92400e; }
+  .ct-o2[data-m=xanh] { background: #f1f8ee; border-color: #b9d9ab; } .ct-o2[data-m=xanh] .ct-o2h, .ct-o2t { color: #24502a; }
+  .ct-tien-n { color: #24502a; font-size: 13px; }
+  .ct-status.done { background: #d6ecce; }
+  @media (max-width: 600px) { .ct-o2s { grid-template-columns: 1fr; } }
   .ct-mk { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
   .ct-mk::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; }
   .ct-mk[data-m=do] { background: #fbe2df; color: #7f1d1d; } .ct-mk[data-m=do]::before { background: #dc2626; }

@@ -53,6 +53,9 @@ export default async ({ sleep, out }) => {
     chk($('#ct-tien ul.ct-vvang li[data-k=kho_ok].cho') && $('#ct-tien ul.ct-vdo li[data-k=trung].nhac'), 'thiếu việc Chủ xác nhận kho / khoản nghi ghi trùng');
     chk($('#ct-tien-go')?.disabled === true && /Còn 2 việc/.test(txt('.ct-vf')) && ($('#ct-tien').compareDocumentPosition($('.ct-vf')) & 4), 'còn việc chặn mà nút Chốt tiền không khoá');
     chk($('#ct-tien').compareDocumentPosition($('#ct-s-rut')) & 4, 'danh sách việc không nằm trên khung ①');
+    chk($('#ct-s6 .ct-o2[data-ai=ql]')?.dataset.m === 'do' && /Quản lý: Chốt tiền/.test(txt('#ct-s6 .ct-o2[data-ai=ql]')) && $('#ct-s6 .ct-o2[data-ai=ql] #ct-tien-go'), 'còn việc chặn mà ô Quản lý: Chốt tiền không đỏ');   // 07/12
+    chk($('#ct-s6 .ct-o2[data-ai=chu]')?.dataset.m === 'vang' && /Chủ: Chốt tháng/.test(txt('#ct-s6 .ct-o2[data-ai=chu]')), 'chưa Chốt tiền mà ô Chủ: Chốt tháng không vàng (chờ quản lý)');
+    chk(!/Bước 1|Bước 2|Bước của quản lý/.test(txt('#root')), 'còn chữ Bước 1 / Bước 2 (anh dặn 04/12 không chia bước)');
     // bấm vào việc → thấy còn gì
     kho.querySelector('summary').click(); await sleep(300);
     chk(kho.querySelector('details').open && $('#ct-tien li[data-k=kho] .ct-vd')?.offsetHeight > 0 && /Xong khi/.test(kho.innerText), 'bấm việc không mở ra chi tiết');
@@ -76,11 +79,14 @@ export default async ({ sleep, out }) => {
     R.dk.items.forEach((x) => { x.ok = true; x.n = 0; x.list = []; x.chua_mo = false; }); R.dk.ok = true;
     await go(url, '#ct-tien-go');
     chk(/Đã xong hết việc/i.test(txt('#ct-tien-tien')) && $('#ct-tien-go')?.tagName === 'A' && $('#ct-tien ul.ct-vvang li[data-k=kho_kt].cho'), 'việc kế toán còn ⏳ mà nút Chốt tiền vẫn khoá');
+    chk($('#ct-s6 .ct-o2[data-ai=ql]')?.dataset.m === 'vang', 'xong hết việc mà ô Quản lý: Chốt tiền không vàng (chờ bấm)');
     // ----- 4. đã Chốt tiền: quản lý chỉ xem
     R.chot[cn + M] = { by: 'thử', at: '2026-12-02 10:00:00', note: null };
     R.dk.items[0] = it('phieu', 'Phiếu chốt ca', 2, '2 ca chưa có phiếu', thieu, { chua_mo: true, thang_ghi: 0 });
     await go(url, '#ct-tien.done');
     chk(!$('#ct-chuamo') && !$('#ct-chuamo-bo'), 'đã Chốt tiền mà còn nút Quán chưa mở cả tháng');
+    chk($('#ct-s6 .ct-o2[data-ai=ql]')?.dataset.m === 'xanh' && /thử đã Chốt tiền lúc/.test(txt('#ct-s6 .ct-o2[data-ai=ql]')), 'đã Chốt tiền mà ô Quản lý không xanh / không ghi người + giờ: ' + txt('#ct-s6 .ct-o2[data-ai=ql]'));
+    chk(/Đã xong \d+\/\d+ việc chặn Chốt tiền/.test(txt('#ct-tien .ct-tien-ok')), 'khung xanh Chốt tiền thiếu dòng Đã xong n/n việc');
     if (role !== 'chu') chk(!$('#ct-tien .ct-go-btn'), 'quản lý đã Chốt tiền mà còn nút Xử lý');
     const e = await rpc('app_fin_chua_mo_thang', { p_branch: cn, p_month: M, p_reason: 'x', p_bo: false }).then(() => '', (x) => x.message);
     chk(/Chốt tiền/.test(e), 'máy chủ (giả) không chặn sau Chốt tiền: ' + e);
