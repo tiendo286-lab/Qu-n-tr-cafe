@@ -1,5 +1,5 @@
 // node kiem_tra/chot_thang_mau.mjs — Chốt tháng xếp theo màu (thiết kế 07/12/2026): việc đỏ / vàng / xanh, dòng Còn thiếu không trùng, màu từng khung
-import { xepMau, missHien, MISS_VIEC, mauKhung } from '../docs/js/chot_thang_tinh.js';
+import { xepMau, missHien, MISS_VIEC, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 
 // --- xepMau ---
@@ -49,6 +49,16 @@ dat('3 khoản chờ chọn mục → không tính đỏ', mk({ KT: { can: [1] }
 dat('3 không còn khoản chờ → không tính xanh', mk({}).khong.mau === 'xanh');
 dat('3 nợ nội bộ xám, luân chuyển xanh', mk({}).nb.mau === 'xam' && mk({}).lc.mau === 'xanh');
 dat('3 thiếu dữ liệu: không vỡ', !!mauKhung({}).rut);
+
+// 08/12: rút tiền tài khoản muộn — làm ở ca; Chốt tháng chỉ nhận 0
+const r4 = (bank, ...a) => ({ bank_real: bank, ck: { slips: a.map((x, i) => ({ id: i + 1, amount: x })) } });
+dat('4 còn trong TK = ngân hàng − phiếu rút', conTk(r4(28574000, 23340000)) === 5234000);
+dat('4 chưa có số dư ngân hàng → null', conTk(r4(null, 1)) === null && conTk(null) === null && conTk({}) === null);
+dat('4 rút đủ → 0', conTk(r4(100, 60, 40)) === 0);
+dat('4 sau cuối tháng: ô TK chỉ nhận 0', ckChiSo0({ ready: true }) === true);
+dat('4 chưa hết tháng: không khoá', ckChiSo0({ ready: false }) === false && ckChiSo0(null) === false);
+dat('4 lệch đúng bằng tiền tháng trước còn trong TK', lechThangTruoc({ lech: -5234000 }, 5234000) === true);
+dat('4 lệch khác số / sổ thừa / không còn tiền → không', !lechThangTruoc({ lech: -5000 }, 5234000) && !lechThangTruoc({ lech: 5234000 }, 5234000) && !lechThangTruoc({ lech: 0 }, 0) && !lechThangTruoc({ lech: -1 }, null));
 
 console.log(`chot_thang_mau: ĐẠT ${ok} · HỎNG ${bad}`);
 process.exit(bad ? 1 : 0);

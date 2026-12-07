@@ -40,12 +40,25 @@ export default async ({ sleep, out }) => {
     $('.ct-rsave[data-p=tm]').click(); await sleep(300); chk(dem('app_fund_withdraw_save') === 0, 'ô trống mà vẫn lưu');
     set($('#ct-ri-tm'), f(bk.tm - 50000)); danh(); $('.ct-rsave[data-p=tm]').click(); $('.ct-rsave[data-p=tm]').click(); await veLai(); await sleep(300);
     chk(dem('app_fund_withdraw_save') === 1, 'bấm hai lần lưu hai phiếu: ' + dem('app_fund_withdraw_save')); chk(/Thiếu 50\.000/i.test(txt('#ct-rut-tm')), 'không hiện Thiếu 50.000: ' + txt('#ct-rut-tm'));
-    set($('#ct-ri-ck'), f(bk.ck + 20000)); danh(); $('.ct-rsave[data-p=ck]').click(); await veLai(); await sleep(300);
+    // 08/12 (anh Tiến): hết tháng → ô tài khoản ở Chốt tháng chỉ nhận 0; tiền rút muộn làm phiếu "Chuyển tiền về quỹ" ở ca của ngày chuyển
+    const n0 = dem('app_fund_withdraw_save'); set($('#ct-ri-ck'), f(bk.ck + 20000)); $('.ct-rsave[data-p=ck]').click(); await sleep(400);
+    chk(dem('app_fund_withdraw_save') === n0, 'ô tài khoản sau cuối tháng vẫn lưu số > 0');
+    chk(/Chuyển tiền về quỹ/.test(txt('#ct-rut-ck .ct-rhint')) && /chỉ nhập 0/.test(txt('#ct-rut-ck .ct-rhint')), 'không nhắc làm phiếu ở ca: ' + txt('#ct-rut-ck'));
+    set($('#ct-ri-ck'), '0'); danh(); $('.ct-rsave[data-p=ck]').click(); await veLai(); await sleep(300);
+    chk(R.slips.ck.length === 1 && R.slips.ck[0].amount === 0, 'không lưu được số 0');
+    nhac = f(5000); $('.ct-red[data-p=ck]').click(); await sleep(400); nhac = 'thử'; chk(R.slips.ck[0].amount === 0, 'sửa phiếu tài khoản lên số > 0 mà vẫn lưu');
+    // phiếu làm ở ca (Chuyển tiền về quỹ, chọn tháng này) → khung vẫn tính lệch; còn tiền trong tài khoản thì hiện
+    R.slips.ck = [{ id: 9701, amount: bk.ck + 20000, status: 'cho_nhan', note: '', by: 'QL', at: '2026-12-02 08:00:00', ca: { id: 182, date: '2026-12-02', shift: 'Sáng' } }];
+    R.bank_real = bk.ck + 320000; await go(url, '#ct-s-rut');
     chk(/Thừa 20\.000/i.test(txt('#ct-rut-ck')), 'không hiện Thừa 20.000: ' + txt('#ct-rut-ck')); chk(/Thiếu 30\.000/.test(txt('#ct-lq')) && /Tiền mặt thiếu 50\.000/.test(txt('#ct-lq')) && /Tài khoản thừa 20\.000/.test(txt('#ct-lq')), 'dòng Lệch quỹ cuối tháng sai: ' + txt('#ct-lq'));
-    // sửa về 0 được (không có tiền để rút) — tệp 273: sửa từng phiếu bằng nút Sửa
-    nhac = '0'; danh(); $('.ct-red[data-p=ck]').click(); await veLai(); await sleep(300); chk(R.slips.ck[0].amount === 0, 'không lưu được số 0');
-    nhac = f(bk.ck + 20000); danh(); $('.ct-red[data-p=ck]').click(); await veLai(); await sleep(300); nhac = 'thử';
-    chk(R.slips.ck.length === 1 && R.slips.ck[0].amount === bk.ck + 20000, 'sửa phiếu tạo thêm phiếu mới hoặc sai số');
+    chk(/Còn trong tài khoản/.test(txt('#ct-rut-ck .ct-rcon')) && txt('#ct-rut-ck .ct-rcon').includes('300.000'), 'không hiện còn 300.000 trong tài khoản: ' + txt('#ct-rut-ck'));
+    R.bank_real = null;
+    // tháng sau lệch ngân hàng đúng bằng tiền tháng trước còn trong tài khoản → ghi lý do
+    { const dk0 = R.dk; R.bank_real = 300000; const sl0 = R.slips; R.slips = { tm: [], ck: [] };
+      R.dk = { ok: false, items: [{ k: 'ngan_hang', ten: 'Tài khoản khớp ngân hàng', ok: false, n: 2, text: 'Tài khoản lệch ngân hàng từ ngày 01', list: [{ date: M + '-01', so: 1000000, bank: 1300000, lech: -300000 }, { date: M + '-02', so: 900000, bank: 1100000, lech: -200000 }] }] };
+      await go(url, '#ct-s-rut'); const nh = $('li.ct-vi[data-k=ngan_hang]')?.textContent.replace(/\s+/g, ' ') || '';
+      chk(/đúng bằng tiền tài khoản tháng 10\/2026/.test(nh) && (nh.match(/tiền tháng trước chưa rút/g) || []).length === 1, 'lệch ngân hàng không ghi lý do tiền tháng trước chưa rút: ' + nh.slice(0, 300));
+      R.dk = dk0; R.bank_real = null; R.slips = sl0; await go(url, '#ct-s-rut'); }
     // ----- ③ hạng mục
     const hm = (re) => $$('.ct-hm').find((x) => re.test(x.querySelector('summary').innerText));
     chk(/100%/.test(txt('.ct-hmr')), 'dòng Doanh thu không ghi 100%'); const kho = hm(/Hàng kho tổng giao cho quán/); chk(kho && /Chưa chốt/i.test(kho.innerText) && kho.innerText.includes('1.000.000'), 'dòng kho tổng sai: ' + (kho?.innerText || 'không có'));
@@ -69,7 +82,7 @@ export default async ({ sleep, out }) => {
       chk(dem('app_fin_close') === 1 && /chờ Chủ bấm Đã nhận tiền/.test(dlg().innerText), 'chưa nhận tiền mà không báo: ' + dlg().innerText.slice(-200)); dlg().querySelector('[data-x]').click(); await hetDlg();
       for (const k of ['tm', 'ck']) { danh(); $(`.ct-rok[data-p=${k}]`).click(); await veLai(); await sleep(300); }
       chk(R.slips.tm[0].status === 'da_nhan' && R.slips.ck[0].status === 'da_nhan' && !$('.ct-red') && !$('.ct-rdel:not([data-nhan])') && !$('.ct-rok'), 'Đã nhận tiền xong mà chưa khoá số');
-      chk($$('.ct-rdel[data-nhan]').length === 2, 'tệp 282 (L21): Chủ phải có nút xoá phiếu rút đã nhận (ghi lý do)'); chk(asked.some((m) => /Xác nhận đã nhận/.test(m)), 'không hỏi lại khi nhận tiền');
+      chk($$('#ct-rut-tm .ct-rdel[data-nhan]').length === 1 && !$('#ct-rut-ck .ct-rdel'), 'tệp 282 (L21): Chủ phải có nút xoá phiếu rút đã nhận ngoài ca (ghi lý do); phiếu làm ở ca chỉ xoá ở ca'); chk(asked.some((m) => /Xác nhận đã nhận/.test(m)), 'không hỏi lại khi nhận tiền');
       $('#ct-close').click(); await wait(() => dlg()); set(dlg().querySelector('[name=reason-tm]'), 'đếm thiếu'); set(dlg().querySelector('[name=reason-ck]'), 'khách chuyển dư'); dlg().querySelector('form').requestSubmit(); await sleep(400);
       chk(/Chưa xác nhận tiền nguyên liệu kho tổng/.test(dlg().innerText), 'chưa xác nhận kho mà không chặn'); dlg().querySelector('[data-x]').click(); await hetDlg();
       const k1 = hm(/Hàng kho tổng giao cho quán/); k1.open = true; k1.dispatchEvent(new Event('toggle')); chk(k1.querySelectorAll('.ct-row').length >= 3, 'không liệt kê phiếu xuất kho'); danh(); k1.querySelector('.ct-khook').click(); await veLai(); await sleep(300);

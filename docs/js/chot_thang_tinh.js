@@ -301,6 +301,15 @@ export function missHien({ DS, hienDS } = {}) {
   return (key) => { if (!hienDS) return true; const k = MISS_VIEC[key]; if (k == null) return true; const it = by.get(k); return !it || !!it.ok; };
 }
 // màu dải đầu mỗi khung tiền
+// 08/12/2026 (anh Tiến): tiền tài khoản rút sau ngày cuối tháng làm phiếu "Chuyển tiền về quỹ" ở CA của ngày chuyển, chọn tháng trước
+// (phiếu ngoài ca ở Chốt tháng tính vào ngày cuối tháng → các ngày đầu tháng sau báo lệch ngân hàng).
+// conTk: tiền còn trong tài khoản chưa có phiếu rút = số dư ngân hàng cuối tháng − tổng phiếu rút tài khoản (null khi chưa có số dư).
+export const conTk = (rut) => (rut && rut.bank_real !== null && rut.bank_real !== undefined ? Number(rut.bank_real) - phieu(rut, 'ck').reduce((s, y) => s + Number(y.amount || 0), 0) : null);
+// ckChiSo0: hết tháng rồi (máy chủ: ready = tháng đã qua) → ô rút tài khoản ở Chốt tháng chỉ nhận 0 (không còn tiền để rút)
+export const ckChiSo0 = (rut) => !!(rut && rut.ready);
+// lechThangTruoc: ngày lệch ngân hàng (lech = sổ − ngân hàng) đúng bằng tiền tháng trước còn trong tài khoản
+export const lechThangTruoc = (x, con) => Number(con) > 0 && Number(x && x.lech) === -Number(con);
+
 export function mauKhung({ RT, TC, conKhach, HM, khoXong, conThieu, TN, KT } = {}) {
   const m = (mau, chu) => ({ mau, chu });
   let rut;
