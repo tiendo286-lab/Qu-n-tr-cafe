@@ -27,6 +27,14 @@ export default async ({ sleep, out }) => {
     chk(/Chưa nhập đủ số rút/.test(txt('#ct-lq')), 'chưa nhập số mà không báo: ' + txt('#ct-lq'));
     chk(/1 khoản nghi ghi trùng/.test(txt('.ct-dup')), 'không cảnh báo khoản nghi ghi trùng');
     chk(/Doanh thu/.test(txt('#ct-s-phep')) && /Phiếu chi/.test(txt('#ct-s-phep')) && /= Phải rút về/.test(txt('#ct-s-phep')), 'khung ② thiếu dòng');
+    { // 07/12: bảng Phải rút về 3 cột Tiền mặt · Tài khoản · Cộng; Rút cuối tháng chưa nhập thì đỏ
+      const so = (t) => { const v = Number(String(t).replace(/[^\d]/g, '')); return /[−-]/.test(t) ? -v : v; };
+      const hd = $$('#ct-s-phep .ct-pt .ct-pth > *').map((x) => x.textContent.trim()); chk(hd.join('|') === 'Khoản|Tiền mặt|Tài khoản|Cộng', 'bảng Phải rút về không có 4 cột: ' + hd.join('|'));
+      const ph = $('#ct-s-phep .ct-pt .ct-ptp'); const v = ph ? [...ph.children].slice(1).map((x) => so(x.textContent)) : [];
+      chk(/= Phải rút về/.test(ph?.textContent || '') && v.length === 3 && v[0] + v[1] === v[2], 'dòng = Phải rút về không đủ 3 số / cộng sai: ' + v.join(','));
+      chk(/chưa nhập/.test(txt('#ct-s-phep .ct-ptc')) && $('#ct-s-phep .ct-ptc.thieu'), 'dòng Rút cuối tháng chưa nhập không hiện đỏ: ' + txt('#ct-s-phep .ct-ptc'));
+      chk($('#ct-lq.cho'), 'ô Lệch quỹ chưa nhập phải có lớp cho');
+      chk(document.documentElement.scrollWidth <= innerWidth + 1, 'trang tràn ngang: ' + document.documentElement.scrollWidth); }
     chk(!$('.ct-pos, .pc-sub') || !/ĐỐI CHIẾU: LÃI TẠM TÍNH/.test(document.body.innerText), 'còn khối đối chiếu cũ');
     // ----- ① nhập số rút
     $('.ct-rsave[data-p=tm]').click(); await sleep(300); chk(dem('app_fund_withdraw_save') === 0, 'ô trống mà vẫn lưu');

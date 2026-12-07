@@ -271,19 +271,22 @@ export async function render({ params }) {
 
   // ===== ② Doanh thu − phiếu chi − nợ = phải rút về =====
   const PT = RT && STC ? phepTinh(STC, RT) : null;
-  const ptRow = (r) => { const so = r.k === 'dt' ? vnd(r.total) : signed(r.total);
-    return r.people ? html`<details class="ct-pr"><summary><span>${r.name}</span><b>${so}</b></summary>${r.people.map((x) => html`<div class="ct-prs"><span>${x.name}</span><span>${signed(x.total)}</span></div>`)}</details>`
-      : html`<div class="ct-pr"><span>${r.name}</span><b>${so}</b></div>`; };
+  // 07/12/2026: bảng 3 cột Tiền mặt · Tài khoản · Cộng (số như cũ, chỉ chia cột)
+  const ptSo = (v, dt) => (dt ? vnd(v) : signed(v));
+  const ptRow = (r) => { const dt = r.k === 'dt'; const o = html`<span>${r.name}</span><b>${ptSo(r.tm, dt)}</b><b>${ptSo(r.ck, dt)}</b><b>${ptSo(r.total, dt)}</b>`;
+    return r.people ? html`<details class="ct-ptd"><summary class="ct-ptr">${o}</summary>${r.people.map((x) => html`<div class="ct-ptr ct-pts"><span>${x.name}</span><span>${signed(x.tm)}</span><span>${signed(x.ck)}</span><span>${signed(x.total)}</span></div>`)}</details>`
+      : html`<div class="ct-ptr">${o}</div>`; };
+  const cuoiThieu = !!PT && (PT.cuoi.tm === null || PT.cuoi.ck === null);
   const secPhep = PT ? html`<section class="card stack ct-sec" id="ct-s-phep">${daiMau({ mau: 'xam', chu: 'Để biết · phép tính, không phải việc' })}<div><h2>Phải rút về = Doanh thu − phiếu chi − nợ</h2>
       <div class="st-meta">Cộng từ chính các dòng của <a href="#/quan-ly/so-thu-chi?tab=tong&thang=${month}&cn=${cn}">Sổ thu chi</a>. Dấu − là tiền ra khỏi quỹ, dấu + là tiền vào.</div></div>
     ${PT.khop ? '' : html`<div class="alert warn">Số ở khung này chưa khớp với "theo sổ" ở khung Tiền rút về — tải lại trang; vẫn lệch thì báo kỹ thuật.</div>`}
-    <div class="ct-prl">${PT.rows.map(ptRow)}
-      <div class="ct-pr ct-prt"><span>= Phải rút về</span><b>${vnd(PT.phai.total)}</b></div>
-      <div class="ct-prs"><span>Tiền mặt ${vnd(PT.phai.tm)} · Tài khoản ${vnd(PT.phai.ck)}</span></div>
-      ${PT.giua.total ? html`<div class="ct-pr"><span>Đã rút giữa tháng</span><b>${vnd(PT.giua.total)}</b></div>` : ''}
-      <div class="ct-pr"><span>Rút cuối tháng (thực tế)</span><b>${PT.cuoi.tm === null && PT.cuoi.ck === null ? 'chưa nhập' : vnd(Number(PT.cuoi.tm) + Number(PT.cuoi.ck))}</b></div>
-      <div class="ct-prs"><span>Tiền mặt ${PT.cuoi.tm === null ? 'chưa nhập' : vnd(PT.cuoi.tm)} · Tài khoản ${PT.cuoi.ck === null ? 'chưa nhập' : vnd(PT.cuoi.ck)}</span></div>
-      <div class="ct-pr"><span><strong>Thực tế rút về</strong></span><b>${vnd(PT.thuc.total)}</b></div></div>
+    <div class="ct-ptw"><div class="ct-pt">
+      <div class="ct-ptr ct-pth"><span>Khoản</span><span>Tiền mặt</span><span>Tài khoản</span><span>Cộng</span></div>
+      ${PT.rows.map(ptRow)}
+      <div class="ct-ptr ct-ptp"><span>= Phải rút về</span><b>${vnd(PT.phai.tm)}</b><b>${vnd(PT.phai.ck)}</b><b>${vnd(PT.phai.total)}</b></div>
+      ${PT.giua.total ? html`<div class="ct-ptr"><span>Đã rút giữa tháng</span><b>${vnd(PT.giua.tm)}</b><b>${vnd(PT.giua.ck)}</b><b>${vnd(PT.giua.total)}</b></div>` : ''}
+      <div class="ct-ptr ct-ptc ${cuoiThieu ? 'thieu' : ''}"><span>Rút cuối tháng (thực tế)</span><b>${PT.cuoi.tm === null ? 'chưa nhập' : vnd(PT.cuoi.tm)}</b><b>${PT.cuoi.ck === null ? 'chưa nhập' : vnd(PT.cuoi.ck)}</b><b>${PT.cuoi.tm === null && PT.cuoi.ck === null ? 'chưa nhập' : vnd(Number(PT.cuoi.tm) + Number(PT.cuoi.ck))}</b></div>
+      <div class="ct-ptr ct-ptt"><span>Thực tế rút về</span><b>${vnd(PT.thuc.tm)}</b><b>${vnd(PT.thuc.ck)}</b><b>${vnd(PT.thuc.total)}</b></div></div></div>
     <div class="ct-lq ${!PT.du ? 'cho' : PT.lechTong === 0 && !PT.lech.tm ? 'ok' : 'bad'}" id="ct-lq"><div class="ct-pr"><span><strong>Lệch quỹ cuối tháng</strong></span>
         <b>${!PT.du ? 'Chưa nhập đủ số rút' : !PT.lech.tm && !PT.lech.ck ? 'Khớp' : `${PT.lechTong > 0 ? 'Thiếu' : PT.lechTong < 0 ? 'Thừa' : 'Lệch'} ${fmt(Math.abs(PT.lechTong))}`}</b></div>
       ${PT.du && (PT.lech.tm || PT.lech.ck) ? html`<div class="st-meta">${[['tm', 'Tiền mặt'], ['ck', 'Tài khoản']].filter(([k]) => PT.lech[k]).map(([k, l]) => `${l} ${PT.lech[k] > 0 ? 'thiếu' : 'thừa'} ${fmt(Math.abs(PT.lech[k]))}`).join(' · ')}.${locked ? '' : ' Phải chọn ai chịu khi bấm Chốt tháng.'}</div>` : ''}</div></section>` : '';
@@ -815,6 +818,17 @@ export const STYLE = html`<style>
   .ct-lq { border-radius: 10px; padding: 4px 12px 8px; border: 1px solid var(--line); }
   .ct-lq .ct-pr { border-bottom: 0; }
   .ct-lq.ok { background: var(--ok-bg, #ecfdf5); border-color: var(--ok-line); } .ct-lq.bad { background: var(--warn-bg); border-color: var(--warn-line); }
+  .ct-ptw { overflow-x: auto; max-width: 100%; min-width: 0; }
+  .ct-pt { min-width: 520px; display: flex; flex-direction: column; font-size: 14px; }
+  .ct-ptr { display: grid; grid-template-columns: minmax(150px, 1.6fr) repeat(3, minmax(100px, 1fr)); gap: 8px; padding: 6px 6px; border-bottom: 1px dashed var(--line); align-items: baseline; }
+  .ct-ptr > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .ct-ptr > b { font-weight: 500; }
+  .ct-pth { font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; border-bottom: 1px solid var(--line); }
+  details.ct-ptd > summary { list-style: none; cursor: pointer; text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; font-weight: inherit; }
+  details.ct-ptd > summary::-webkit-details-marker { display: none; } details.ct-ptd > summary > span:first-child::after { content: ' ›'; color: var(--ink-2); }
+  .ct-pts { font-size: 13px; color: var(--ink-2); padding-left: 18px; border-bottom: 0; }
+  .ct-ptp, .ct-ptt, .ct-ptp > b, .ct-ptt > b { font-weight: 700; } .ct-ptp { background: var(--sage-bg); border-radius: 8px; border-bottom: 0; margin: 4px 0; }
+  .ct-ptc.thieu { background: #fdf0ee; color: #b91c1c; border-radius: 8px; }
+  .ct-lq.cho, .ct-lq.bad { background: #fbe2df; border-color: #dc2626; color: #7f1d1d; } .ct-lq.ok { background: #d6ecce; border-color: #4f8a3c; }
   .ct-hml { display: flex; flex-direction: column; }
   .ct-hm { border-bottom: 1px dashed var(--line); min-width: 0; }
   .ct-hm > summary, .ct-hmt { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; column-gap: 10px; row-gap: 4px; align-items: center; padding: 9px 0; font-weight: 400; }
