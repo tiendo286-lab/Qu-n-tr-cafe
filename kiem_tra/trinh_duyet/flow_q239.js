@@ -12,6 +12,10 @@ export default async ({ sleep, out }) => {
     chk('Khoản của mình: ' + (chu ? 'Chủ vẫn có nút' : 'không có nút Sửa / Xoá / Hoàn'), /dg-del/.test(card(901)) === chu && /dg-refund/.test(card(901)) === chu, card(901).slice(0, 200));
     chk('Khoản của người khác: còn nút', /dg-del/.test(card(902)) && /dg-refund/.test(card(902)), '');
     chk('khoaMinh(null) không khoá', K.khoaMinh(null) === false, '');
+    // tệp 286 (anh Tiến chốt 07/12): phiếu TRỪ LƯƠNG của chính mình thì quản lý tự sửa / xoá được; phạt / điểm của mình vẫn khoá
+    chk('Trừ lương của mình: mở (tệp 286)', K.khoaTlMinh(901) === false, String(K.khoaTlMinh(901)));
+    chk('Phạt / điểm của mình: ' + (chu ? 'Chủ mở' : 'vẫn khoá'), K.khoaMinh(901) === !chu, String(K.khoaMinh(901)));
+    chk('khoaTlMinh(null) không khoá', K.khoaTlMinh(null) === false, '');
     // đăng xuất chỉ máy này
     let sc = null; const so = sb.auth.signOut; sb.auth.signOut = async (o) => { sc = o; return { error: null }; };
     // máy chủ bận: giữ phiên, hiện Thử lại, bấm thì vào lại

@@ -1,20 +1,20 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { render as rerender } from '../app.js?v=2026.12.04.7';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.04.7';
-import { rpc, sb } from '../sb.js?v=2026.12.04.7';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.04.7';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.04.7';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.04.7';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.04.7';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.04.7';
-import { khoaMinh } from '../khoa_minh.js?v=2026.12.04.7';
-import { watchGio } from '../gio_chot.js?v=2026.12.04.7';
-import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.04.7';
-import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.04.7';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.04.7';
-import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.04.7';
+import { render as rerender } from '../app.js?v=2026.12.04.8';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.04.8';
+import { rpc, sb } from '../sb.js?v=2026.12.04.8';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.04.8';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.04.8';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.04.8';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.04.8';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.04.8';
+import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.04.8';
+import { watchGio } from '../gio_chot.js?v=2026.12.04.8';
+import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.04.8';
+import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.04.8';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.04.8';
+import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.04.8';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -873,7 +873,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false, ai = false, in
     if (lyDo && lyDo.ly_do) pills.push(html`<span class="st-meta stc-lydo">Lý do: ${lyDo.ly_do}${lyDo.by ? ' · ' + lyDo.by : ''}</span>`);
     if (D && !D.ext && x.src === 'move') {   // bước 153: khoản chi nhân viên ghi → phiếu trừ lương
       const ka = kaOf(D, x); const ca = (D.cas || []).find((c) => c.id === x.ca_id); const live = !!ca?.recon_money_done && !ca.done && !isFin(D, x.ca_id) && !D.locked;
-      if (ka.length) pills.push(html`<span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}`);
+      if (ka.length) pills.push(html`<span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaTlMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}`);
       else if (live && x.can_edit) pills.push(html`<button type="button" class="btn sm secondary" data-toka="${x.id}">→ Trừ lương</button>`);
     }
   }
@@ -1096,7 +1096,7 @@ async function photoDialog(D, caId) {
 }
 // ---- bước 153: phiếu trừ lương / → Trừ lương / phiếu chi chuyển khoản
 // tệp 239: khoản trừ lương của mình / của quản lý cấp trên → không hiện Sửa / Xoá / Huỷ
-const khoaTl = (D, id) => khoaMinh((D?.shortfalls || []).find((k) => String(k.id) === String(id))?.employee_id);
+const khoaTl = (D, id) => khoaTlMinh((D?.shortfalls || []).find((k) => String(k.id) === String(id))?.employee_id);
 const mkeyOf = (x) => String(x.id).split(':').slice(2).join(':');
 const kaOf = (D, x) => (D.shortfalls || []).filter((k) => k.item === 'am_tien' && k.report_id === x.ca_id && k.move_mkey && k.move_mkey === mkeyOf(x));
 let EMPS = null;
@@ -1209,7 +1209,7 @@ function kaList(D, f) {
     return html`<div class="stc-fr"><div class="st-meta stc-frh">${dm(k.date)} · Ca ${k.shift} · ${KA_ITEM[k.item] || k.item}</div>
       <div class="stc-tlr"><span><b>${k.name}</b> · ${TL_ST[k.status] || 'Chờ xử lý'}${k.reason ? html`<br><span class="st-meta">Lý do: ${k.reason}</span>` : ''}
         ${k.reply ? html`<br><span class="st-meta">Giải trình: “${k.reply}”</span>` : ''}${k.note ? html`<br><span class="st-meta">Ghi chú: ${k.note}</span>` : ''}</span><b>${fmt(k.amount)}</b></div>
-      <div class="stc-tlr"><span class="st-meta">${live ? '' : '🔒 Ca đã chốt — không sửa được'}</span><span class="stc-tools">${live && !khoaMinh(k.employee_id) ? html`<button type="button" class="btn sm secondary" data-kaed="${k.id}">Sửa</button><button type="button" class="btn sm secondary" data-kadel="${k.id}">Xoá</button>` : ''}${g && live ? html`<button type="button" class="btn sm secondary" data-gap="${g.id}">Mở phiếu chênh lệch</button>` : ''}</span></div></div>`; });
+      <div class="stc-tlr"><span class="st-meta">${live ? '' : '🔒 Ca đã chốt — không sửa được'}</span><span class="stc-tools">${live && !khoaTlMinh(k.employee_id) ? html`<button type="button" class="btn sm secondary" data-kaed="${k.id}">Sửa</button><button type="button" class="btn sm secondary" data-kadel="${k.id}">Xoá</button>` : ''}${g && live ? html`<button type="button" class="btn sm secondary" data-gap="${g.id}">Mở phiếu chênh lệch</button>` : ''}</span></div></div>`; });
   return html`<div class="stc-ch"><h2>Phiếu trừ lương · đang lọc</h2></div>${locRow(f, list.length, list.reduce((a, k) => a + Number(k.amount || 0), 0))}
     ${rows.length ? html`<div class="stc-its stc-flat">${rows}</div>` : html`<div class="stc-empty">Không có phiếu trừ lương nào khớp bộ lọc.</div>`}`;
 }
@@ -1753,7 +1753,7 @@ export const stcDuList = (D, ca = null) => (D?.gap_du || []).filter((g) => !ca |
 export function stcTlRow(D, x, live) {
   if (!D || D.ext || !x || x.src !== 'move' || x.col !== 'chi' || x.void) return '';
   const ka = kaOf(D, x);
-  if (ka.length) return html`<div class="dsm-tl"><span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}</div>`;
+  if (ka.length) return html`<div class="dsm-tl"><span class="pill warn">Đã chuyển trừ lương · ${ka.map((k) => `${k.name} ${fmt(k.amount)}`).join(', ')}</span>${live && !ka.some((k) => khoaTlMinh(k.employee_id)) ? html`<button type="button" class="btn sm secondary" data-kaundo="${x.id}">Bỏ chuyển</button>` : ''}</div>`;
   return live ? html`<div class="dsm-tl"><button type="button" class="btn sm secondary" data-toka="${x.id}">→ Trừ lương</button></div>` : '';
 }
 export function stcDuBox(D, g) {

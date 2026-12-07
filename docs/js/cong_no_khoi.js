@@ -6,14 +6,14 @@
 //  * Quán chịu (chỉ Chủ): app_cn_quan_chiu / _huy như khung Khách nợ của Chốt tháng;
 //  * dòng số tháng của tab Nợ cũ (Cho nợ · Đã thu nợ — từ sổ tháng) và từng khoản Cho nợ / Trả theo ca ở trang một người;
 //  * vẽ lại bằng reload() của Sổ thu chi (giữ chỗ đang xem), đường dẫn qua link() (Sổ thu chi › tab Tổng, xem=no).
-import { rpc } from './sb.js?v=2026.12.04.7';
-import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from './tien.js?v=2026.12.04.7';
-import { $, $$, dialog, flash, html, str } from './ui.js?v=2026.12.04.7';
-import { bindPeopleSelect, loadPeople, peopleSelect } from './nguoi_no_chon.js?v=2026.12.04.7';
-import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from './ca_chung.js?v=2026.12.04.7';
-import { khoaNut } from './hoi_trung.js?v=2026.12.04.7';
-import { khoaMinh } from './khoa_minh.js?v=2026.12.04.7';
-import { noKey, noTheoNguoi } from './so_thu_chi_tinh.js?v=2026.12.04.7';
+import { rpc } from './sb.js?v=2026.12.04.8';
+import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from './tien.js?v=2026.12.04.8';
+import { $, $$, dialog, flash, html, str } from './ui.js?v=2026.12.04.8';
+import { bindPeopleSelect, loadPeople, peopleSelect } from './nguoi_no_chon.js?v=2026.12.04.8';
+import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from './ca_chung.js?v=2026.12.04.8';
+import { khoaNut } from './hoi_trung.js?v=2026.12.04.8';
+import { khoaTlMinh } from './khoa_minh.js?v=2026.12.04.8';
+import { noKey, noTheoNguoi } from './so_thu_chi_tinh.js?v=2026.12.04.8';
 
 export const GRP = DEBT_GRP; export const GRP_SHORT = DEBT_GRP_SHORT;
 const GRP_HELP = { khach: 'gộp một dòng "Khách", mỗi khoản có ghi chú (khách / bàn…) — phiếu chốt ca nhắc thu', kho: 'chỉ quản lý thu',
@@ -48,7 +48,7 @@ export function noKhoi(B, D, o) {
   const paidTxt = (r) => `${dmy(r.paid_date).slice(0, 5)}${r.paid_report ? ` ca ${r.paid_shift || ''}` : ' · quản lý thu'} · ${({ tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' })[r.paid_kind] || PAY[r.paid_kind] || ''}`;
   const tlTxt = (r) => html`<span class="cn-tl"><b>Khách không trả — đã trừ lương</b>${(r.tl || []).length ? `: ${r.tl.map((t) => `${t.name} ${fmt(t.amount)}`).join(', ')}` : ''}. Khách trả thì đưa nhân viên, không cho vào két.</span>`;
   const qcTxt = () => html`<span class="cn-tl"><b>Quán chịu</b> — tính vào chi phí của tháng.</span>`;
-  const tlHuy = (r) => (r.paid_kind === 'tru_luong' && ed && !(r.tl || []).some((t) => khoaMinh(t.employee_id)) ? html` <button type="button" class="btn sm secondary cn-tlhuy" data-id="${r.id}">Huỷ trừ lương</button>` : '');
+  const tlHuy = (r) => (r.paid_kind === 'tru_luong' && ed && !(r.tl || []).some((t) => khoaTlMinh(t.employee_id)) ? html` <button type="button" class="btn sm secondary cn-tlhuy" data-id="${r.id}">Huỷ trừ lương</button>` : '');
   const qcHuy = (r) => (r.paid_kind === 'quan_chiu' && o.isChu ? html` <button type="button" class="btn sm secondary danger cn-qchuy" data-id="${r.id}">Huỷ Quán chịu</button>` : '');
   const thuBtn = (r, cls = 'btn sm') => (!r.closed && ed ? html`<button type="button" class="${cls} cn-thuno" data-id="${r.id}">Thu nợ</button>` : '');
   const moBtn = (r) => html`${!r.closed && ed && r.grp === 'khach' && r.can_tl ? html` <button type="button" class="btn sm secondary cn-tlb" data-id="${r.id}">Trừ lương</button>` : ''}${!r.closed && ed && r.grp === 'khach' && o.isChu ? html` <button type="button" class="btn sm secondary cn-qc" data-id="${r.id}">Quán chịu</button>` : ''}${!r.closed && ed && r.can_fix ? html` <button type="button" class="btn sm secondary cn-fix" data-id="${r.id}">Sửa số / Xoá</button>` : ''}`;
@@ -209,7 +209,7 @@ export function noBind(root, B, D, o) {
   }
   // tệp 242: khách không trả → trừ lương người làm ca (hộp chọn người của Sổ thu chi)
   async function truLuong(r) {
-    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./pages/so_thu_chi.js?v=2026.12.04.7')]);
+    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./pages/so_thu_chi.js?v=2026.12.04.8')]);
     const dl = dialog(html`<form class="stack cn-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${dispName(r) || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>
