@@ -6,14 +6,15 @@
 //  * Quán chịu (chỉ Chủ): app_cn_quan_chiu / _huy như khung Khách nợ của Chốt tháng;
 //  * dòng số tháng của tab Nợ cũ (Cho nợ · Đã thu nợ — từ sổ tháng) và từng khoản Cho nợ / Trả theo ca ở trang một người;
 //  * vẽ lại bằng reload() của Sổ thu chi (giữ chỗ đang xem), đường dẫn qua link() (Sổ thu chi › tab Tổng, xem=no).
-import { rpc } from './sb.js?v=2026.12.07.1';
-import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from './tien.js?v=2026.12.07.1';
-import { $, $$, dialog, flash, html, str } from './ui.js?v=2026.12.07.1';
-import { bindPeopleSelect, loadPeople, peopleSelect } from './nguoi_no_chon.js?v=2026.12.07.1';
-import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from './ca_chung.js?v=2026.12.07.1';
-import { khoaNut } from './hoi_trung.js?v=2026.12.07.1';
-import { khoaTlMinh } from './khoa_minh.js?v=2026.12.07.1';
-import { noKey, noTheoNguoi } from './so_thu_chi_tinh.js?v=2026.12.07.1';
+import { rpc } from './sb.js?v=2026.12.08.1';
+import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from './tien.js?v=2026.12.08.1';
+import { $, $$, dialog, flash, html, str } from './ui.js?v=2026.12.08.1';
+import { bindPeopleSelect, loadPeople, peopleSelect } from './nguoi_no_chon.js?v=2026.12.08.1';
+import { DEBT_GRP, DEBT_GRP_SHORT, DEBT_GRPS } from './ca_chung.js?v=2026.12.08.1';
+import { khoaNut } from './hoi_trung.js?v=2026.12.08.1';
+import { khoaTlMinh } from './khoa_minh.js?v=2026.12.08.1';
+import { NT_STYLE, dongDuoi, noiChu } from './noi_tien.js?v=2026.12.08.1';
+import { noKey, noTheoNguoi } from './so_thu_chi_tinh.js?v=2026.12.08.1';
 
 export const GRP = DEBT_GRP; export const GRP_SHORT = DEBT_GRP_SHORT;
 const GRP_HELP = { khach: 'gộp một dòng "Khách", mỗi khoản có ghi chú (khách / bàn…) — phiếu chốt ca nhắc thu', kho: 'chỉ quản lý thu',
@@ -45,7 +46,8 @@ export function noKhoi(B, D, o) {
   const P = people(B.rows, today);
   const late = (r) => r.grp === 'khach' && !r.closed && days(r.date, today) > LATE;
   const fromTxt = (r) => (r.report_id ? `ca ${r.shift || ''}` : r.mv_report ? `từ thu chi ca ${r.mv_ca || ''}` : r.gap_report ? `ghi ở đối soát ca ${r.gap_ca || ''}` : 'QL ghi');
-  const paidTxt = (r) => `${dmy(r.paid_date).slice(0, 5)}${r.paid_report ? ` ca ${r.paid_shift || ''}` : ' · quản lý thu'} · ${({ tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' })[r.paid_kind] || PAY[r.paid_kind] || ''}`;
+  const paidTxt = (r) => (r.thu_noi ? noiChu(r, { thu: true }) : paidOld(r));   // tệp 287: Trả Ca … / Ngoài ca … · ai thu · giờ · loại tiền
+  const paidOld = (r) => `${dmy(r.paid_date).slice(0, 5)}${r.paid_report ? ` ca ${r.paid_shift || ''}` : ' · quản lý thu'} · ${({ tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' })[r.paid_kind] || PAY[r.paid_kind] || ''}`;
   const tlTxt = (r) => html`<span class="cn-tl"><b>Khách không trả — đã trừ lương</b>${(r.tl || []).length ? `: ${r.tl.map((t) => `${t.name} ${fmt(t.amount)}`).join(', ')}` : ''}. Khách trả thì đưa nhân viên, không cho vào két.</span>`;
   const qcTxt = () => html`<span class="cn-tl"><b>Quán chịu</b> — tính vào chi phí của tháng.</span>`;
   const tlHuy = (r) => (r.paid_kind === 'tru_luong' && ed && !(r.tl || []).some((t) => khoaTlMinh(t.employee_id)) ? html` <button type="button" class="btn sm secondary cn-tlhuy" data-id="${r.id}">Huỷ trừ lương</button>` : '');
@@ -54,7 +56,7 @@ export function noKhoi(B, D, o) {
   const moBtn = (r) => html`${!r.closed && ed && r.grp === 'khach' && r.can_tl ? html` <button type="button" class="btn sm secondary cn-tlb" data-id="${r.id}">Trừ lương</button>` : ''}${!r.closed && ed && r.grp === 'khach' && o.isChu ? html` <button type="button" class="btn sm secondary cn-qc" data-id="${r.id}">Quán chịu</button>` : ''}${!r.closed && ed && r.can_fix ? html` <button type="button" class="btn sm secondary cn-fix" data-id="${r.id}">Sửa số / Xoá</button>` : ''}`;
   const doneTxt = (r) => (r.paid_kind === 'tru_luong' ? tlTxt(r) : r.paid_kind === 'quan_chiu' ? qcTxt() : html`<span class="cn-ok">Trả <b>${paidTxt(r)}</b> ✓</span>`);
   const line = (r) => html`<div class="cn-l ${r.closed ? 'done' : ''}" data-s="${fold(dispName(r) + ' ' + (r.phone || ''))}">
-      <div class="cn-l1"><span>${r.grp === 'khach' ? html`<b class="cn-who">${dispName(r)}</b> · ` : ''}Nợ <b>${dmy(r.date).slice(0, 5)}</b> · ${r.report_id ? html`<a href="#/ca/doi-soat?id=${r.report_id}">${fromTxt(r)}</a>` : fromTxt(r)} · ${noKind(r.kind)}${r.split && !r.closed ? ' (phần còn lại)' : ''}</span><b class="cn-amt">${fmt(r.amount)}</b></div>
+      <div class="cn-l1"><span>${r.grp === 'khach' ? html`<b class="cn-who">${dispName(r)}</b> · ` : ''}Nợ <b>${dmy(r.date).slice(0, 5)}</b> · ${r.noi ? '' : html`${r.report_id ? html`<a href="#/ca/doi-soat?id=${r.report_id}">${fromTxt(r)}</a>` : fromTxt(r)} · `}${noKind(r.kind)}${r.split && !r.closed ? ' (phần còn lại)' : ''}</span><b class="cn-amt">${fmt(r.amount)}</b></div>${dongDuoi(r, { meta: false })}
       <div class="cn-l2">→ ${r.closed ? doneTxt(r) : html`<span class="${late(r) ? 'cn-late' : ''}">chưa trả · ${days(r.date, today) ? `${days(r.date, today)} ngày` : 'hôm nay'}${late(r) ? ' ⚠' : ''}</span>`}
         ${r.note ? html`<span class="st-meta"> · ${r.note}</span>` : ''}${r.closed && r.paid_note && !['Đã thu', 'Quản lý thu'].includes(r.paid_note) ? html`<span class="st-meta"> · ${r.paid_note}</span>` : ''}
         ${r.closed && r.can_unthu && ed ? html` <button type="button" class="btn sm secondary cn-unthu" data-id="${r.id}">Bỏ đã thu</button>` : ''}${thuBtn(r)}${r.grp === 'khach' && !r.closed && ed ? html` <button type="button" class="btn sm secondary cn-edit1" data-id="${r.id}">Sửa / đổi nhóm</button>` : ''}${moBtn(r)}${tlHuy(r)}${qcHuy(r)}</div></div>`;
@@ -71,7 +73,7 @@ export function noKhoi(B, D, o) {
     const g = R && p.grp !== 'khach' ? R.list.find((x) => !x.none && noKey(x.who) === noKey(p.name)) : null;
     const caName = (id) => { const c = (D?.cas || []).find((x) => x.id === id); return c ? 'Ca ' + c.shift : 'Ngoài ca'; };
     const kRow = (x) => { const cho = x.kind === 'cho';
-      return html`<div class="stc-si stc-nk"><span><span class="stc-dtag ${cho ? 'd-cho' : 'd-tra'}">${cho ? 'Cho nợ' : 'Trả'}</span> ${dm(x.date)} · ${caName(x.ca_id)} · ${x.pm === 'ck' ? 'chuyển khoản' : 'tiền mặt'}${x.meta ? html`<br><span class="st-meta">${x.meta}</span>` : ''}</span><b class="stc-amt ${cho ? 'chi' : 'thu'}">${cho ? '−' : '+'}${fmt(x.amount)}</b></div>`; };
+      return html`<div class="stc-si stc-nk"><span><span class="stc-dtag ${cho ? 'd-cho' : 'd-tra'}">${cho ? 'Cho nợ' : 'Trả'}</span> ${x.noi ? dongDuoi(x) : html`${dm(x.date)} · ${caName(x.ca_id)} · ${x.pm === 'ck' ? 'chuyển khoản' : 'tiền mặt'}${x.meta ? html`<br><span class="st-meta">${x.meta}</span>` : ''}`}</span><b class="stc-amt ${cho ? 'chi' : 'thu'}">${cho ? '−' : '+'}${fmt(x.amount)}</b></div>`; };
     return html`<section class="stack cn-wrap" id="stc-no">${head}
       <div class="card stack cn-one" data-key="${p.key}">${backA}
         <h3 class="cn-pname">${p.name} <small class="st-meta">${GRP_SHORT[p.grp]}${p.phone ? ` · ${p.phone}` : ''}</small></h3>
@@ -99,7 +101,7 @@ export function noKhoi(B, D, o) {
   const chip = (g) => html`<a class="cn-k ${gOn === g ? 'on' : ''} ${gSum(g) ? '' : 'zero'}" href="${o.link({ g: gOn === g ? '' : g, qua: o.qua })}"><span class="k">${CHIP[g]}</span> <b>${fmt(gSum(g))}</b></a>`;
   const khRow = (r) => { const n = days(r.date, today);
     return html`<div class="cn-r" data-s="${fold(nameOf(r) + ' ' + (r.phone || ''))}">
-      <div class="who"><b>${nameOf(r)}</b><small>Nợ ${dmy(r.date).slice(0, 5)} · ${r.report_id ? html`<a href="#/ca/doi-soat?id=${r.report_id}">${fromTxt(r)}</a>` : fromTxt(r)} · ${noKind(r.kind)}${r.split ? ' (phần còn lại)' : ''} · <span class="${late(r) ? 'cn-late' : ''}">${n ? `${n} ngày` : 'hôm nay'}${late(r) ? ' ⚠' : ''}</span></small></div>
+      <div class="who"><b>${nameOf(r)}</b><small>Nợ ${dmy(r.date).slice(0, 5)} · ${r.noi ? '' : html`${r.report_id ? html`<a href="#/ca/doi-soat?id=${r.report_id}">${fromTxt(r)}</a>` : fromTxt(r)} · `}${noKind(r.kind)}${r.split ? ' (phần còn lại)' : ''} · <span class="${late(r) ? 'cn-late' : ''}">${n ? `${n} ngày` : 'hôm nay'}${late(r) ? ' ⚠' : ''}</span></small>${dongDuoi(r, { meta: false })}</div>
       <b class="cn-amt">${fmt(r.amount)}</b>${thuBtn(r)}${ed && (r.can_tl || r.can_fix || o.isChu) ? html`<div class="cn-more">${moBtn(r)}</div>` : ''}</div>`; };
   const pRow = (p) => html`<div class="cn-p" data-s="${fold(p.name + ' ' + (p.phone || ''))}"><a class="cn-ph cn-r" href="${o.link({ p: p.key })}">
       <span class="who"><b>${p.name}</b>${p.phone ? html` <span class="st-meta">${p.phone}</span>` : ''}${p.grp === 'kho' ? html` <span class="pill ok">✓ không nhắc</span>` : ''}<small>${p.open.length} khoản · ${p.oldest ? `lâu nhất ${p.oldest} ngày` : 'ghi hôm nay'}</small></span>
@@ -209,7 +211,7 @@ export function noBind(root, B, D, o) {
   }
   // tệp 242: khách không trả → trừ lương người làm ca (hộp chọn người của Sổ thu chi)
   async function truLuong(r) {
-    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./pages/so_thu_chi.js?v=2026.12.07.1')]);
+    const [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: r.id }), import('./pages/so_thu_chi.js?v=2026.12.08.1')]);
     const dl = dialog(html`<form class="stack cn-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${dispName(r) || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>
@@ -339,7 +341,7 @@ export function noBind(root, B, D, o) {
   }
 }
 
-export const NO_STYLE = html`<style>
+export const NO_STYLE = html`${NT_STYLE}<style>
   .cn-wrap { min-width: 0; gap: 10px; scroll-margin-top: 70px; } .cn-wrap h3 { margin: 0; }
   .cn-big { font-size: 17px; } .cn-big b { font-size: 21px; color: #b91c1c; font-variant-numeric: tabular-nums; }
   .cn-top { display: flex; justify-content: space-between; gap: 2px 12px; align-items: baseline; flex-wrap: wrap; } .cn-paidm { color: var(--ink-2); font-size: 13.5px; } .cn-paidm b { font-variant-numeric: tabular-nums; }

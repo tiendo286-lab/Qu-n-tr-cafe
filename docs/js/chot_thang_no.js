@@ -5,14 +5,15 @@
 // tệp 284 (04/12): nội dung đầy đủ của mỗi khoản (app_ct_no_them) hiện ngay trên dòng; khoản sinh từ phiếu cho vay cũ có Sửa · × (app_ct_vay_cu_sua),
 //   khoản chi "Thành nợ" kiểu cũ có × (app_cn_debt_fix → khoản chi về như trước). Máy chủ quyết khoản nào sửa / xoá được.
 // VÙNG KHOÁ 2: Trừ lương dùng đúng lệnh và hộp chọn người của trang Công nợ (app_cn_tl_xem / app_cn_tl).
-import { render as rerender } from './app.js?v=2026.12.07.1';
-import { vnToday } from './data.js?v=2026.12.07.1';
-import { rpc } from './sb.js?v=2026.12.07.1';
-import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.07.1';
-import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.07.1';
-import { khoaNut } from './hoi_trung.js?v=2026.12.07.1';
-import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.07.1';
-import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.07.1';
+import { render as rerender } from './app.js?v=2026.12.08.1';
+import { vnToday } from './data.js?v=2026.12.08.1';
+import { rpc } from './sb.js?v=2026.12.08.1';
+import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.08.1';
+import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.08.1';
+import { khoaNut } from './hoi_trung.js?v=2026.12.08.1';
+import { dongDuoi } from './noi_tien.js?v=2026.12.08.1';
+import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.08.1';
+import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.08.1';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
 const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute' };
@@ -47,7 +48,8 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
     else if (d.tt === 'quan_chiu' && isChu && !locked) n = b('secondary danger ctn-qchuy', 'Huỷ Quán chịu');
     return html`<div class="ct-row ct-no ${d.tt}" data-nid="${d.id}" ${d.ghi ? html`data-n4="${d.ghi.id}"` : d.thu ? html`data-n4="${d.thu.id}"` : ''}>
       <div class="grow"><strong>${d.name || '(không ghi tên)'}</strong> <span class="pill ${TT_CLS[d.tt]}">${NO_TT[d.tt]}${xong}</span>
-        <div class="st-meta">${noiNo(d)} · ${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div>
+        <div class="st-meta">${d.noi ? '' : html`${noiNo(d)} · `}${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div>
+        ${dongDuoi(d, { dau: d.thu_noi ? 'Ghi nợ: ' : '' })}${d.thu_noi ? dongDuoi(d, { thu: true, dau: 'Thu nợ: ' }) : ''}
         <div class="st-meta ctn-info" data-no="${d.id}" hidden></div></div>
       <div class="ct-amt">${vnd(d.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${n}</span></div>`;
   };
@@ -177,7 +179,7 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   $$('.ctn-tl').forEach((b) => b.addEventListener('click', () => khoaNut(b.parentElement, async () => {
     const d = noOf(b); if (!d) return mat();
     let X; let T;
-    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.07.1')]); } catch (e) { return showSaved(e.message, true); }
+    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.08.1')]); } catch (e) { return showSaved(e.message, true); }
     const dl = dialog(html`<form class="stack ct-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${d.name || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>

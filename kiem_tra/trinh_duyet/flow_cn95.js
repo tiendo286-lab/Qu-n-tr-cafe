@@ -62,7 +62,7 @@ export default async ({ sleep, out }) => {
     r.push(`thu 100.000: ${txt('.cn-big')} · ${$$('#stc-no h3').map((x) => x.innerText).join(' / ')}`);
     chk(asked.some((m) => /đưa thiếu 200\.000/.test(m)), 'đưa thiếu 200.000 → web hỏi trước');
     chk(txt('.cn-big').includes('200.000'), 'sau khi thu 100.000: còn nợ 200.000 (nợ mới)');
-    chk($$('.cn-l').some((l) => /trả .*quản lý thu/i.test(l.innerText) && l.innerText.includes('300.000')), 'khoản cũ ghi trả đủ 300.000 · quản lý thu');
+    chk($$('.cn-l').some((l) => /trả ngoài ca \d{2}\/\d{2} · quản lý ghi/i.test(l.innerText) && l.innerText.includes('300.000')), 'khoản cũ ghi trả đủ 300.000 · ngoài ca, quản lý ghi');   // tệp 287: "Trả Ngoài ca dd/mm · Quản lý ghi (…) · giờ" thay "quản lý thu"
     $('.cn-unthu').click(); await sleep(2500); await wait('.cn-big');
     r.push(`bỏ thu: ${txt('.cn-big')}`);
     chk(txt('.cn-big').includes('300.000'), 'bỏ thu → nợ mới tự xoá, còn nợ 300.000');

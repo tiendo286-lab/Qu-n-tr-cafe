@@ -4,6 +4,10 @@ import { milanoPage } from './milano_page.js';
 import { installWebBridge } from './web_bridge.mjs';
 
 let busy = false, starting = false, clockBusy = false, stopVersion = 0;
+// 0.3.8 (anh Tiến 08/12 "sáng nào cũng chắc chạy"): lượt tự chạy chưa xong thì thử lại sau mỗi giờ trong ngày,
+// trước đây lỗi một lần (hết đăng nhập, Fabi tải chậm…) là bỏ cả ngày.
+const RETRY_MS = 60 * 60 * 1000;
+const retryOk = (lastDay, lastAt, today) => lastDay !== today || !lastAt || Date.now() - lastAt >= RETRY_MS;
 const read = async () => (await chrome.storage.local.get('state')).state || { enabled: false, run: null, done: {} };
 async function save(s, expectedStopVersion) {
   const old = (await chrome.storage.local.get('state')).state;
@@ -62,11 +66,11 @@ async function start(mode, { automatic = false, day: wanted } = {}) {
   const now = vnClock();
   if (automatic && mode === 'audit') {
     // Lượt tự bù ca lỗi cả tháng: mỗi ngày một lần, sau lượt hôm qua.
-    if (!s.enabled || now.minutes < 495 || s.lastAutoAudit === now.day) return false;
-    s.lastAutoAudit = now.day;
+    if (!s.enabled || now.minutes < 495 || s.lastAuditOk === now.day || !retryOk(s.lastAutoAudit, s.lastAutoAuditAt, now.day)) return false;
+    s.lastAutoAudit = now.day; s.lastAutoAuditAt = Date.now();
   } else if (automatic) {
-    if (!s.enabled || now.minutes < 495 || s.lastSuccess === day || s.lastAuto === now.day) return false;
-    s.lastAuto = now.day;
+    if (!s.enabled || now.minutes < 495 || s.lastSuccess === day || !retryOk(s.lastAuto, s.lastAutoAt, now.day)) return false;
+    s.lastAuto = now.day; s.lastAutoAt = Date.now();
   }
   const batch = (await chrome.storage.session.get('batch')).batch || {};
   const reuse = mode === 'upload' && s.run?.mode === 'preview' && s.run.status === 'success' && s.run.day === day &&
@@ -77,8 +81,10 @@ async function start(mode, { automatic = false, day: wanted } = {}) {
     return await save(s, version);
   }
   await chrome.storage.session.set({ batch: {}, pending: null });
+  if (automatic) await closeAutoTabs();
   const app = await chrome.tabs.create({ url: MILANO + '#/ke-toan/fabi', active: false });
   const fabi = await chrome.tabs.create({ url: FABI, active: false });
+  if (automatic) await chrome.storage.session.set({ autoTabs: [app.id, fabi.id] });
   if (mode === 'audit') {
     const month = monthDays();
     s.run = { mode, month, days: [], plan: {}, dayIdx: 0, day: month.at(-1), app: app.id, fabi: fabi.id, status: 'running', phase: 'scan', page: 1, pages: [], queue: [], index: 0,
@@ -90,6 +96,18 @@ async function start(mode, { automatic = false, day: wanted } = {}) {
     results: [], staged: [], failures: [], attempts: 0, started: Date.now(), message: `Đang lấy danh sách ca ngày ${vnDate(day)}…` };
   return await save(s, version);
   } finally { starting = false; }
+}
+// Lượt tự chạy (mỗi giờ thử lại) đóng 2 tab do lượt tự chạy trước mở, để tab không dồn lên. Chỉ đóng tab ghi trong phiên
+// Chrome này (mở lại Chrome là số tab làm lại từ đầu) và đang ở Fabi / Milano — không đụng tab anh tự mở.
+async function closeAutoTabs() {
+  const { autoTabs = [] } = await chrome.storage.session.get('autoTabs');
+  for (const id of autoTabs) {
+    try {
+      const t = await chrome.tabs.get(id);
+      if (t.url?.startsWith('https://fabi.ipos.vn/') || t.url?.startsWith(MILANO)) await chrome.tabs.remove(id);
+    } catch (_) { /* tab đã đóng */ }
+  }
+  await chrome.storage.session.set({ autoTabs: [] });
 }
 // Tab Fabi / Milano của lượt chạy bị đóng (anh lỡ tay, Chrome dọn tab…) thì mở lại tab mới, không kẹt "No tab with id".
 async function ensureTabs(r) {
@@ -293,7 +311,12 @@ async function drive() {
       const s = await read(); if (s.run?.status !== 'running') break;
       // Khi đang chờ báo thức thì không có ca đang xử lý: Dừng phải chặn ca kế tiếp.
       if (s.run.stopRequested) { await save(s); break; }
-      try { await step(s); s.run.attempts = 0; await save(s); }
+      try {
+        await step(s); s.run.attempts = 0;
+        // Lượt kiểm tra & bù cả tháng xong thì hôm nay khỏi tự chạy lại; lỗi thì 1 giờ sau tự thử lại.
+        if (s.run.mode === 'audit' && s.run.status === 'success') s.lastAuditOk = vnClock().day;
+        await save(s);
+      }
       catch (e) {
         const fresh = await read();
         // Không tiếp tục ghi checkpoint khi người dùng đã bấm dừng.
@@ -318,10 +341,11 @@ async function clock() {
   try {
   const s = await read();
   if (s.run?.status === 'running') return drive();
-  // Chỉ tự chạy sau 08:15 giờ Việt Nam; tối đa một lượt mới trong ngày.
-  if (s.enabled && vnClock().minutes >= 495 && s.lastSuccess !== previousDay() && s.lastAuto !== vnClock().day) {
+  // Chỉ tự chạy sau 08:15 giờ Việt Nam; chưa lấy được hôm qua thì cứ 1 giờ thử lại một lần (0.3.8).
+  const today = vnClock().day;
+  if (s.enabled && vnClock().minutes >= 495 && s.lastSuccess !== previousDay() && retryOk(s.lastAuto, s.lastAutoAt, today)) {
     if (await start('upload', { automatic: true })) await drive();
-  } else if (s.enabled && vnClock().minutes >= 495 && s.lastAutoAudit !== vnClock().day) {
+  } else if (s.enabled && vnClock().minutes >= 495 && s.lastAuditOk !== today && retryOk(s.lastAutoAudit, s.lastAutoAuditAt, today)) {
     // Xong (hoặc đã thử) hôm qua thì tự chạy nút 3: hỏi web, chỉ tải ca lỗi; ca khác Fabi chờ anh xem (anh chọn 23/11).
     if (await start('audit', { automatic: true })) await drive();
   }

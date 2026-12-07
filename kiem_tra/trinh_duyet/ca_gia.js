@@ -8,6 +8,13 @@ export function makeCa(T, me) {
   const name = (aid) => (aid ? (aid === me.account_id ? `${me.code} – ${me.name}` : 'TK ' + aid) : null);
   const ord = (r) => r.work_date + ':' + shifts().indexOf(r.shift);
   const rep = (id) => { const r = T.shift_reports.find((x) => x.id === id); if (!r) throw new Error('Không tìm thấy phiếu chốt ca.'); return r; };
+  // tệp 287: nơi · ai ghi · giờ của khoản nợ (giả như app__no_noi / app__no_thu): nợ của ca → "Ca … dd/mm", nợ quản lý ghi → "Ngoài ca dd/mm"
+  const dd287 = (t) => `${String(t || '').slice(8, 10)}/${String(t || '').slice(5, 7)}`;
+  const noiGia = (d) => { const f = (id) => (id ? T.shift_reports.find((x) => x.id === id) : null);
+    const r = f(d.report_id || d.gap_report); const c = f(d.closed_report_id); const day = r ? r.work_date : String(d.created_at || '').slice(0, 10);
+    const o = { noi: r ? `Ca ${r.shift} ${dd287(r.work_date)}` : `Ngoài ca ${dd287(day)}`, noi_ca: r ? r.id : null, ai: r ? 'Nhân viên ghi (Nhân viên thử)' : 'Quản lý ghi (Quản lý thử)', luc: day ? day + ' 10:00' : null, luc_kieu: r ? 'gui_phieu' : 'ghi', sua_luc: null };
+    if (d.closed_at) { const pd = c ? c.work_date : String(d.closed_at).slice(0, 10); Object.assign(o, { thu_noi: c ? `Ca ${c.shift} ${dd287(pd)}` : `Ngoài ca ${dd287(pd)}`, thu_noi_ca: c ? c.id : null, thu_ai: 'Quản lý ghi (Quản lý thử)', thu_luc: pd + ' 11:00' }); }
+    return o; };
   const needEdit = (id) => { const r = rep(id); if (r.status === 'hoan_thanh') throw new Error('Phiếu đã hoàn thành, không sửa được.'); return r; };
   const gocOf = (r) => `${r.updated_at}#${r.__so || 0}|${r.updated_by || 0}`;   // tệp 241
   const thuLoi = () => { if (window.__matMang) throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); if (window.__hetPhien) throw Object.assign(new Error('Phiên đăng nhập đã hết.'), { status: 401 }); };
@@ -166,7 +173,8 @@ export function makeCa(T, me) {
         goods: T.shift_report_goods.filter((g) => g.report_id === r.id), photos: T.shift_report_photos.filter((p) => p.report_id === r.id && !(hideOwn && p.kind === 'ipos')),
         debts: T.shift_debts.filter((d) => d.report_id === r.id),
         open_debts: T.shift_debts.filter((d) => d.branch_id === r.branch_id && d.report_id !== r.id && (d.report_id == null || before(rep(d.report_id))) && (!d.closed_at || d.closed_report_id === r.id))
-          .map((d) => (d.report_id == null ? { ...d, by_ql: true, from_date: (d.created_at || '').slice(0, 10), from_shift: null, closed_by_name: name(d.closed_by) } : { ...d, from_date: rep(d.report_id).work_date, from_shift: rep(d.report_id).shift, closed_by_name: name(d.closed_by) })),
+          .map((d) => (d.report_id == null ? { ...d, by_ql: true, from_date: (d.created_at || '').slice(0, 10), from_shift: null, closed_by_name: name(d.closed_by) } : { ...d, from_date: rep(d.report_id).work_date, from_shift: rep(d.report_id).shift, closed_by_name: name(d.closed_by) }))
+          .map((d) => ({ ...d, ...noiGia(d) })),   // tệp 287: nơi · ai ghi · giờ (như app__no_noi / app__no_thu)
         checks: Object.fromEntries(T.shift_report_checks.filter((c) => c.report_id === r.id).map((c) => [c.item, { by: name(c.checked_by), at: c.checked_at }])),
         check_items: ITEMS, end_at: `${r.work_date} 23:00`, can_xoa_nham: ['chu', 'qlt', 'ql_tong'].includes(me.system_role || me.role) && r.status === 'dang_chot', tm_ids: T.shift_report_staff.filter((x) => x.report_id === r.id && (emp(x.employee_id).pay_cash || emp(x.employee_id).is_outsider || (emp(x.employee_id).status === 'Ngừng làm' && x.source !== 'lich'))).map((x) => x.employee_id), forced_start: forced(r), can_edit: r.status === 'dang_chot', can_recon: !!me.perms.doi_soat && r.status === 'hoan_thanh' && !(me.role !== 'chu' && new URLSearchParams(location.search).get('noassign')), recon_note: me.role !== 'chu' && new URLSearchParams(location.search).get('noassign') && r.status === 'hoan_thanh' ? 'Chỉ quản lý đối soát cơ sở này (Bảng phân công), Quản lý tổng hoặc Chủ kiểm tra / sửa được phiếu này.' : null, can_reopen: !!me.perms.mo_lai_phieu_ca && r.status === 'hoan_thanh' };
     },
@@ -454,8 +462,8 @@ export function makeCa(T, me) {
       const reps = T.shift_reports.filter((r) => r.branch_id === p_branch && r.work_date >= p_from && r.work_date <= p_to);
       const rp = (id) => T.shift_reports.find((x) => x.id === id) || {};
       return reps.map((r) => ({ report_id: r.id,
-        tao: (T.shift_debts || []).filter((d) => d.report_id === r.id || d.gap_report === r.id).map((d) => ({ name: d.table_name, amount: d.amount, kind: d.kind || 'bill', paid: !!d.closed_at, collect_kind: d.collect_kind || null, paid_date: d.closed_report_id ? rp(d.closed_report_id).work_date : null, paid_shift: d.closed_report_id ? rp(d.closed_report_id).shift : null })),
-        thu: (T.shift_debts || []).filter((d) => d.closed_report_id === r.id).map((d) => ({ name: d.table_name, amount: d.amount, kind: d.kind || 'bill', collect_kind: d.collect_kind, from_date: rp(d.report_id).work_date, from_shift: rp(d.report_id).shift })) }))
+        tao: (T.shift_debts || []).filter((d) => d.report_id === r.id || d.gap_report === r.id).map((d) => ({ ...noiGia(d), name: d.table_name, amount: d.amount, kind: d.kind || 'bill', paid: !!d.closed_at, collect_kind: d.collect_kind || null, paid_date: d.closed_report_id ? rp(d.closed_report_id).work_date : null, paid_shift: d.closed_report_id ? rp(d.closed_report_id).shift : null })),
+        thu: (T.shift_debts || []).filter((d) => d.closed_report_id === r.id).map((d) => ({ ...noiGia(d), name: d.table_name, amount: d.amount, kind: d.kind || 'bill', collect_kind: d.collect_kind, from_date: rp(d.report_id).work_date, from_shift: rp(d.report_id).shift })) }))
         .filter((x) => x.tao.length || x.thu.length);
     },
     app_ca_debt_marks({ p_date }) {

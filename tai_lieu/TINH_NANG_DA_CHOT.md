@@ -1564,3 +1564,13 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-12-04-so-thu-chi-gop-design.md`; 
 - **Máy chủ tệp 283:** chỉ thêm 2 trường đọc vào `app_stc_month`: `chot_tien` {by, at} và `ct_can` (được giao quán ở Chốt tháng). Không đổi quyền, không đổi hàm ghi. Trước khi chạy tệp 283, web vẫn chạy: không có dòng Chốt tiền, nút luôn là "Mở ca ›".
 - **Em tự quyết, chưa xác nhận:** xem ghi chép quyết định trong PR (Thu nợ đi `app_stc_collect`, người chưa giao đi `app_cn_collect_many`; một nút "Bỏ đã thu"; khung Ai còn nợ chỉ liệt kê người còn nợ, người trả xong nằm ở Đã trả).
 - Bài thử: `flow_stc_gop` (A tab Thu/Chi · B Chênh lệch · C Ai còn nợ · D tab Tổng gọn; chu 80 · qlt 75 · ql 75, máy tính + điện thoại; `role=ql&noassign=1` 8; A8 = mỗi khoản hiện đủ nội dung trên dòng); `jsc -m kiem_tra/so_thu_chi_gop_tinh.mjs` (13); trỏ lại `flow_cl`, `flow_tl238`, `flow_cn95`, `flow_nhom64`, `flow_cvno`, `flow_tabno`, `flow_stc12`, `flow_stc13`, `flow_dsca` (f); bộ vùng khoá tiền đạt.
+
+## Ghi rõ ca nào ở mọi khoản tiền — anh Tiến chốt 07/12/2026 ("tiền trong ca phải hiện rõ ca tại tất cả các khoản tiền"), máy chủ `287_ghi_ro_ca.sql` chạy thật 08/12/2026
+- **Chỉ để hiện, không đổi tiền:** không dời khoản nào vào ca, không đổi số nào (so 35 bản số tiền trước – sau trên máy thật: khác 0).
+- Ngay dưới mỗi phiếu tiền có một dòng nhỏ: **Ca Chiều 14/11** (bấm mở ca) hoặc **Ngoài ca 03/11** · **ai ghi** (Nhân viên ghi / Quản lý ghi / Chủ ghi (tên), Web tự ghi cho doanh thu, chênh lệch) · **giờ ghi** (dòng nhân viên ghi ở phiếu ca: "gửi phiếu HH:MM dd/mm"; có sửa thì thêm "sửa HH:MM dd/mm") · **Tiền mặt / Chuyển khoản**. Khoản cho nợ thêm "Người nợ: …".
+- Chỉ khoản dùng tiền ngoài ca mới ghi "Ngoài ca". Nợ ghi bằng nút "Thành nợ" của ca (vd nợ 52k ngày 14/11) nay ghi đúng ca gốc: máy chủ lần theo phiếu ca, khoản Thu chi của ca, xử lý lệch của ca, nợ tách / phần còn lại.
+- Giữ chữ cũ có ý riêng (vd "Đã thành nợ", "Theo phiếu đã đối soát / Fabi"); bỏ chữ cũ chỉ lặp ý ai ghi ("Phiếu ca", "Quản lý tạo").
+- Khoản nợ đã trả: dòng ghi nợ lấy loại tiền lúc ghi; lần trả ghi riêng "Thu nợ: Ca … / Ngoài ca … · ai ghi · giờ · loại tiền".
+- Có ở: Sổ thu chi (theo ngày, theo loại, ô Người nợ, Thu nợ), khung Ai còn nợ, Chốt tháng (Khách nợ, Nợ nội bộ, Luân chuyển, danh sách sửa), lịch Chốt ca, phiếu chốt ca, phiếu ca, trang đối soát ca bước ② Tiền.
+- Chưa đổi (dòng tóm tắt): nghi ghi trùng, thu khác theo ngày, việc Xếp hạng mục ở Chốt tháng.
+- Giới hạn dữ liệu: dòng nhân viên ghi ở phiếu ca chỉ biết người gửi phiếu và giờ gửi phiếu (không lưu giờ từng dòng). Dòng của ca không thấy trong phiếu nhân viên → "Quản lý ghi ở đối soát" (không có giờ).

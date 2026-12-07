@@ -1,23 +1,24 @@
 // Một Phiếu chốt ca xuyên suốt: nhân viên ghi → bàn giao → tiền → quản lý kiểm tra.
 // Số nhân viên gửi được giữ nguyên; Fabi, ngân hàng và kết quả quản lý gắn vào cùng phiếu.
-import { render as rerender, isManager, can } from '../app.js?v=2026.12.07.1';
-import { NH_CSS } from '../nhap_hang.js?v=2026.12.07.1';
-import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.07.1';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.07.1';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.07.1';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.07.1';
-import { rpc, sb } from '../sb.js?v=2026.12.07.1';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.07.1';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.07.1';
-import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.07.1';
-import { catalog, weekStart } from '../data.js?v=2026.12.07.1';
-import { renderNew } from '../chot_ca_moi.js?v=2026.12.07.1';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.07.1';
-import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.07.1';
-import { watchGio } from '../gio_chot.js?v=2026.12.07.1';
-import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.07.1';
+import { render as rerender, isManager, can } from '../app.js?v=2026.12.08.1';
+import { NH_CSS } from '../nhap_hang.js?v=2026.12.08.1';
+import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.08.1';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.08.1';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.08.1';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.08.1';
+import { rpc, sb } from '../sb.js?v=2026.12.08.1';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.08.1';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.08.1';
+import { noiChu } from '../noi_tien.js?v=2026.12.08.1';
+import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.08.1';
+import { catalog, weekStart } from '../data.js?v=2026.12.08.1';
+import { renderNew } from '../chot_ca_moi.js?v=2026.12.08.1';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.08.1';
+import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.08.1';
+import { watchGio } from '../gio_chot.js?v=2026.12.08.1';
+import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.08.1';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.07.1';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.08.1';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';
@@ -302,7 +303,7 @@ export async function render({ params }) {
       const od = (R.open_debts || []).filter((d) => !d.kind || d.kind === 'bill');
       const paid = od.filter((d) => d.closed_at); const open = od.filter((d) => !d.closed_at);
       const row = (d) => html`<div class="pc-line carried">
-        <div class="grow"><strong>${d.by_ql ? d.table_name : `Bàn ${d.table_name}`}</strong>${d.phone ? html` · <span class="st-meta">${d.phone}</span>` : ''} · ${vnd(d.amount)} <span class="st-meta">· ${d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `nợ từ ca ${d.from_shift} ${dmy(d.from_date)}`}${!d.closed_at ? ` · ${debtDays(d.from_date)}` : ''}${d.note ? ' · ' + d.note : ''}</span>
+        <div class="grow"><strong>${d.by_ql ? d.table_name : `Bàn ${d.table_name}`}</strong>${d.phone ? html` · <span class="st-meta">${d.phone}</span>` : ''} · ${vnd(d.amount)} <span class="st-meta">· ${d.noi ? `nợ từ ${noiChu(d, { meta: false })}` : d.by_ql ? `quản lý ghi ${dmy(d.from_date)}` : `nợ từ ca ${d.from_shift} ${dmy(d.from_date)}`}${!d.closed_at ? ` · ${debtDays(d.from_date)}` : ''}${d.note ? ' · ' + d.note : ''}</span>
           ${d.closed_at ? html`<div class="st-meta">Trả bằng <strong>${d.collect_kind === 'chuyen_khoan' ? 'chuyển khoản' : 'tiền mặt'}</strong> trong ca này${d.close_note && d.close_note !== 'Đã thu' ? ' · ' + d.close_note : ''} · ${d.closed_by_name || ''} ghi</div>` : ''}</div>
         ${edSharedT ? (d.closed_at ? html`<button type="button" class="btn sm secondary debt-close" data-id="${d.id}" data-undo="1">Bỏ đánh dấu</button>`
           : html`<button type="button" class="btn sm debt-close" data-id="${d.id}" data-amt="${d.amount}" data-table="${d.by_ql ? d.table_name : `bàn ${d.table_name}`}">Khách đã trả</button>`) : ''}</div>`;

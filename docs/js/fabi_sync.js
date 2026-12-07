@@ -1,9 +1,10 @@
-import { addDays, vnToday } from './data.js?v=2026.12.07.1';
-import { dmy } from './tien.js?v=2026.12.07.1';
-import { $, html } from './ui.js?v=2026.12.07.1';
+import { addDays, vnToday } from './data.js?v=2026.12.08.1';
+import { dmy } from './tien.js?v=2026.12.08.1';
+import { $, html } from './ui.js?v=2026.12.08.1';
 
 // ID công khai của tiện ích trên máy làm việc; không phải khóa đăng nhập.
-const EXTENSION = 'jeipbpnccocfgojbjdfabkbdeiknfeba';
+// Mã tiện ích sinh từ thư mục cài trên mỗi máy: máy cũ, Mac mini (cài 04/12/2026 ở ~/Milano_tien_ich).
+const EXTENSIONS = ['jeipbpnccocfgojbjdfabkbdeiknfeba', 'ipjmknegdhinogbjlkemmgjkdmbdkedm'];
 export function syncPanel() {
   return html`<section class="card fb-sync" aria-labelledby="fb-sync-title">
     <div class="fb-sync-head"><div><div class="fb-eyebrow">TỰ LẤY FILE CA TỪ FABI</div><h2 id="fb-sync-title">Đồng bộ từ Fabi</h2>
@@ -13,7 +14,7 @@ export function syncPanel() {
     <div class="fb-sync-actions"><button class="btn" id="fb-sync-preview" disabled>1. Kiểm tra tải</button>
       <button class="btn secondary" id="fb-sync-upload" disabled>2. Đồng bộ lên web</button>
       <button class="btn sm secondary" id="fb-sync-stop" disabled>Dừng và tắt lịch</button></div>
-    <div class="fb-sync-foot"><label><input type="checkbox" id="fb-sync-enabled" disabled> Tự chạy từ 08:15 hằng ngày</label>
+    <div class="fb-sync-foot"><label><input type="checkbox" id="fb-sync-enabled" disabled> Tự chạy từ 08:15 hằng ngày, lỗi thì 1 giờ sau tự thử lại</label>
       <button class="btn sm secondary" id="fb-sync-refresh">Kiểm tra kết nối</button></div>
     <p class="st-meta" id="fb-sync-note">Máy cần thức, Chrome mở, có mạng và đang đăng nhập Fabi cùng Milano.</p>
     <p id="fb-sync-error" class="alert error" role="alert" hidden></p>
@@ -22,12 +23,21 @@ export function syncPanel() {
 export function mountSync(onImported) {
   let alive = true, timer, pending = false, lastFinished, observed = false;
   const rt = globalThis.chrome?.runtime;
-  const request = (type, extra = {}) => new Promise((resolve, reject) => {
+  let found = null;
+  // Hỏi lần lượt từng mã tiện ích, nhớ mã trả lời được; lỗi thật của tiện ích thì báo luôn, không thử mã khác.
+  const request = async (type, extra = {}) => {
+    for (const id of found ? [found] : EXTENSIONS) {
+      try { const r = await ask(id, type, extra); found = id; return r; }
+      catch (e) { if (e.message !== 'NO_EXTENSION') { found = id; throw e; } }
+    }
+    found = null; throw Error('NO_EXTENSION');
+  };
+  const ask = (id, type, extra) => new Promise((resolve, reject) => {
     if (!rt?.sendMessage) { reject(Error('NO_EXTENSION')); return; }
     let settled = false;
     const timeout = setTimeout(() => { if (!settled) { settled = true; reject(Error('NO_EXTENSION')); } }, 12000);
     try {
-      rt.sendMessage(EXTENSION, { v: 1, type, ...extra }, (r) => {
+      rt.sendMessage(id, { v: 1, type, ...extra }, (r) => {
         const err = rt.lastError;
         if (settled) return; settled = true; clearTimeout(timeout);
         if (err || !r) reject(Error('NO_EXTENSION'));

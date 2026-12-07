@@ -50,7 +50,7 @@ export default async ({ sleep, out }) => {
     await go(`${U}&tab=chi`, '.stc-day');
     const days = $$('.stc-day'); const open = $$('.stc-day.open');
     ok(days.length > 0 && open.length === days.length && $$('.stc-it').length > 3, `A2. vào là mở hết ngày (${open.length}/${days.length}) và thấy từng khoản (${$$('.stc-it').length})`);
-    ok(!!$('.stc-it .stc-who'), 'A2. dòng khoản nhân viên / quản lý ghi có nhãn "ai ghi"');
+    ok($$('.stc-it .nt-duoi').some((d) => /(Nhân viên|Quản lý|Chủ) ghi/.test(tx(d))), 'A2. dòng khoản nhân viên / quản lý ghi có chữ "ai ghi" (dòng dưới, tệp 287)');
     const thuGon = $$('.stc-tools button').find((b) => /thu gọn/i.test(tx(b)));
     if (thuGon) { thuGon.click(); await sleep(500); }
     ok(!!thuGon && $$('.stc-day.open').length === 0, 'A2. bấm Thu gọn thì gập hết');
@@ -86,14 +86,14 @@ export default async ({ sleep, out }) => {
     {   // A8. anh Tiến 04/12: mỗi khoản hiện đủ nội dung ngay trên dòng — ngày · ca · tiền mặt / chuyển khoản · người nợ (+ nhãn ai ghi), không phải bấm mở
       await go(`${U}&tab=chi&pm=ck`, '.stc-day');
       const its = $$('#stc-book .stc-day.open .stc-it:not(.add)').filter((i) => !i.classList.contains('void'));
-      const inf = its.map((i) => tx(i.querySelector('.stc-info')));
-      ok(its.length > 0 && inf.every((t) => /^\d{2}\/\d{2} · (Ca |Ngoài ca)/.test(t) && /Chuyển khoản/.test(t)), `A8. sổ theo ngày: mỗi khoản có dòng ngày · ca · chuyển khoản (${inf.slice(0, 2).join(' | ')})`);
+      const inf = its.map((i) => tx(i.querySelector('.nt-duoi')));   // tệp 287: dòng dưới "Ca Sáng 18/11 / Ngoài ca 18/11 · ai ghi · giờ · loại tiền" (ngày nằm trong nơi)
+      ok(its.length > 0 && inf.every((t) => /^(Ca \S+ \d{2}\/\d{2}|Ngoài ca \d{2}\/\d{2}) · /.test(t) && /Chuyển khoản/.test(t)), `A8. sổ theo ngày: mỗi khoản có dòng ngày · ca · chuyển khoản (${inf.slice(0, 2).join(' | ')})`);
       const cho = its.find((i) => i.querySelector('.stc-tag.k-cho') && /anh dũng/i.test(tx(i)));
-      ok(!!cho && /người nợ: anh dũng/i.test(tx(cho.querySelector('.stc-info'))), `A8. khoản cho nợ ghi người nợ ngay trên dòng (${tx(cho?.querySelector('.stc-info'))})`);
-      ok(its.some((i) => i.querySelector('.stc-who')), 'A8. vẫn có nhãn ai ghi trên dòng');
+      ok(!!cho && /người nợ: anh dũng/i.test(tx(cho.querySelector('.nt-duoi'))), `A8. khoản cho nợ ghi người nợ ngay trên dòng (${tx(cho?.querySelector('.nt-duoi'))})`);
+      ok(its.some((i) => /(Nhân viên|Quản lý|Chủ) ghi/.test(tx(i.querySelector('.nt-duoi')))), 'A8. vẫn có chữ ai ghi trên dòng');
       await go(`${U}&tab=chi&pm=ck&cot=no`, '.stc-tabs');
-      const fh = $$('#stc-book .stc-frh').map(tx);
-      ok(fh.length > 0 && fh.every((t) => /^\d{2}\/\d{2} · (Ca |Ngoài ca)/.test(t) && /Chuyển khoản/.test(t)), `A8. xem theo loại: dòng đầu mỗi khoản đủ ngày · ca · chuyển khoản (${fh.slice(0, 2).join(' | ')})`);
+      const fh = $$('#stc-book .stc-fr').map((r) => tx(r.querySelector('.nt-duoi')));
+      ok(fh.length > 0 && fh.every((t) => /^(Ca \S+ \d{2}\/\d{2}|Ngoài ca \d{2}\/\d{2}) · /.test(t) && /Chuyển khoản/.test(t)), `A8. xem theo loại: dòng đầu mỗi khoản đủ ngày · ca · chuyển khoản (${fh.slice(0, 2).join(' | ')})`);
       fits('dòng hiện đủ nội dung');
     }
     {   // A7. lọc chồng: ô Loại (cot=) + Nợ của ai → dòng Đang lọc có ✕ cho ô Loại; Bỏ hết xoá cả ô Loại; nút ⚙ Lọc đếm cả Nợ của ai

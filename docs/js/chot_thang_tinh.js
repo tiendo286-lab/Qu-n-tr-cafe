@@ -183,6 +183,9 @@ export function nutDong(m, { ro = false, cho = false } = {}) {
 // các dòng Nợ · Thu nợ · Luân chuyển của tháng, lấy từ Sổ thu chi (app_stc_month): mỗi dòng { id, loai, ca_id, date, pm, amount, title, ref }
 //  loai: no_ca (cho nợ trong ca, ref = id nợ) · no_ngoai · thu_ca (khách trả nợ trong ca, ref = id nợ) · thu_ngoai · lc_ca (ref = mkey) · lc_ngoai (ref = id phiếu) · khac (chỉ xem)
 //  luân chuyển 2 vế chỉ lấy vế chi (một phiếu một dòng); dòng gạch (void) bỏ
+// tệp 287: chữ nơi · ai ghi · giờ máy chủ gửi kèm mỗi khoản — dòng dựng lại giữ nguyên để vẽ dòng dưới (chỉ hiện, không dùng để tính)
+const NOI_K = ['noi', 'noi_ca', 'ai', 'luc', 'sua_luc', 'luc_kieu'];
+const noiCua = (x) => Object.fromEntries(NOI_K.filter((k) => x && x[k] !== undefined).map((k) => [k, x[k]]));
 export function noLc(STC) {
   const out = [];
   for (const x of (STC && STC.items) || []) {
@@ -192,7 +195,7 @@ export function noLc(STC) {
     else if (x.col === 'no' && id.startsWith('dc:')) { loai = ca ? 'thu_ca' : 'thu_ngoai'; ref = Number(id.split(':')[1]); }
     else if (x.col === 'lc' && id.startsWith('m:')) { if (x.book !== 'chi') continue; loai = 'lc_ca'; ref = id.split(':').slice(2).join(':'); }
     else if (x.col === 'lc' && id.startsWith('t:')) { if (x.book !== 'chi') continue; loai = 'lc_ngoai'; ref = Number(id.split(':')[1]); }
-    out.push({ id, loai, ca_id: ca, date: x.date, pm: x.pm, book: x.book, amount: Number(x.amount || 0), title: x.title || x.who || '', meta: x.meta || '', ref });
+    out.push({ id, loai, ca_id: ca, date: x.date, pm: x.pm, book: x.book, amount: Number(x.amount || 0), title: x.title || x.who || '', meta: x.meta || '', ref, ...noiCua(x) });
   }
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.ca_id || 0) - (b.ca_id || 0));
 }
@@ -242,7 +245,7 @@ export function nhomNo(ds, rows) {
       && N(r.amount) === N(d.amount) && ten(r.title) === `Khách mượn – ${ten(d.name)}`);
     if (i < 0) continue;
     const r = khac.splice(i, 1)[0];
-    const g = { id: `tm:${d.id}`, loai: 'no_ca', ca_id: Number(d.report_id), date: r.date, pm: 'tm', book: 'chi', amount: N(d.amount), title: `Nợ TM – ${ten(d.name)}`, meta: '', ref: Number(d.id) };
+    const g = { id: `tm:${d.id}`, loai: 'no_ca', ca_id: Number(d.report_id), date: r.date, pm: 'tm', book: 'chi', amount: N(d.amount), title: `Nợ TM – ${ten(d.name)}`, meta: '', ref: Number(d.id), ...noiCua(r) };
     dn.set(Number(d.id), g); ghiThem.push(g);
   }
   const tt = (d) => (!d.closed_at ? 'con' : d.collect_kind === 'quan_chiu' ? 'quan_chiu' : d.collect_kind === 'tru_luong' ? 'tru_luong' : d.collect_kind === 'gia_dinh' ? 'nha' : 'da_thu');

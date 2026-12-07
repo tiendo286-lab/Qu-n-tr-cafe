@@ -34,6 +34,19 @@ export async function runSyncTests() {
   cleanup(); tick(); await settle();
   const count = calls.length; tick(); await settle();
   check(() => assert.equal(calls.length, count));
+  // Mac mini (08/12/2026): mã tiện ích khác máy cũ — mã đầu không trả lời thì hỏi mã sau, nhớ mã đó cho lần sau.
+  const ids = []; const rt = { lastError: null };
+  rt.sendMessage = (id, m, cb) => { ids.push(id); rt.lastError = id === 'ipjmknegdhinogbjlkemmgjkdmbdkedm' ? null : { message: 'no' }; cb(rt.lastError ? undefined : { state }); };
+  const ctx2 = vm.createContext({ ...context, chrome: { runtime: rt } });
+  new vm.Script(source).runInContext(ctx2);
+  panel.dataset = {};
+  const cleanup2 = ctx2.mountSync(() => {}); await settle();
+  check(() => assert.deepEqual(ids, ['jeipbpnccocfgojbjdfabkbdeiknfeba', 'ipjmknegdhinogbjlkemmgjkdmbdkedm']));
+  check(() => assert.equal(panel.dataset.connected, 'yes'));
+  tick(); await settle();
+  check(() => assert.equal(ids.at(-1), 'ipjmknegdhinogbjlkemmgjkdmbdkedm'));
+  check(() => assert.equal(ids.length, 3)); // lần sau hỏi thẳng mã đã trả lời
+  cleanup2();
   return { passed, note: 'DOM giả, không thay thế kiểm tra Chrome thật.' };
 }
 if (typeof process !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) console.log(await runSyncTests());
