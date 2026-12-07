@@ -101,22 +101,36 @@ function missBox(M, D, cn, month, cur, lines, trong = false) {
     ${month >= cur ? html`<div class="st-meta">Tháng chưa kết thúc nên số còn thay đổi; chỉ bấm chốt được sau ngày cuối tháng.</div>` : ''}</section>`;
 }
 // trang Tất cả: mỗi cơ sở một dòng tóm tắt, bấm tên để vào khung chi tiết
+// 07/12/2026: màu từng quán — xanh đã chốt · đỏ còn việc chặn chốt · vàng đủ điều kiện, chờ Chủ chốt; dòng đỏ lên đầu
+function ovViec(r, M) {
+  const R = r.revenue || {}; const it = [];
+  if (Number(R.in_progress)) it.push(`${R.in_progress} phiếu đang chốt dở`);
+  if (Number(R.done) > Number(R.recon)) it.push(`${R.done - R.recon} ca chưa hoàn thành đối soát`);
+  const nMv = Math.max(Number(M?.unchecked || 0), Number(r.totals?.uncat || 0));
+  if (nMv) it.push(`${nMv} khoản thu chi chưa chọn nhóm`);
+  if (Number(M?.gap_pending)) it.push(`${M.gap_pending} ca có chênh lệch chờ xử lý`);
+  if ((M?.no_khach || []).length) it.push(`${M.no_khach.length} khoản nợ khách chưa xử lý`);
+  if ((M?.thieu_phieu || []).length) it.push(`${M.thieu_phieu.length} ca thiếu phiếu`);
+  if ((M?.rut_cho || []).length) it.push(`${M.rut_cho.length} phiếu rút chờ xác nhận`);
+  if ((M?.ca_du || []).length) it.push(`${M.ca_du.length} ca dư để sau`);
+  return it;
+}
+const ovMau = (r, M) => (r.closed ? 'xanh' : ovViec(r, M).length ? 'do' : 'vang');
+const MAU_THU = { do: 0, vang: 1, xanh: 2 };
+function ovDem(rows, MS) {
+  const n = { do: 0, vang: 0, xanh: 0 }; rows.forEach((r, i) => { n[ovMau(r, MS[i])] += 1; });
+  return html`<section class="ct-dem" id="ct-dem" aria-label="Đếm quán">
+    <div class="ct-dem-do"><b>${n.do}</b><span>quán còn việc</span></div>
+    <div class="ct-dem-vang"><b>${n.vang}</b><span>đủ điều kiện, chờ Chủ chốt</span></div>
+    <div class="ct-dem-xanh"><b>${n.xanh}</b><span>quán đã chốt</span></div></section>`;
+}
 function missOverview(rows, MS, month, cur, q) {
   const ext = Math.max(0, ...MS.map((M) => Number(M?.ext_bad || 0)));
+  const L = rows.map((r, i) => ({ r, it: ovViec(r, MS[i]), mau: ovMau(r, MS[i]), i })).sort((x, y) => MAU_THU[x.mau] - MAU_THU[y.mau] || x.i - y.i);
   return html`<section class="card ct-miss" id="ct-miss"><h2>Còn thiếu để chốt ${monthLabel(month).toLowerCase()}</h2>
-    <ul class="ct-ml">${rows.map((r, i) => {
-      const M = MS[i]; const R = r.revenue || {}; const it = [];
-      if (Number(R.in_progress)) it.push(`${R.in_progress} phiếu đang chốt dở`);
-      if (Number(R.done) > Number(R.recon)) it.push(`${R.done - R.recon} ca chưa hoàn thành đối soát`);
-      const nMv = Math.max(Number(M?.unchecked || 0), Number(r.totals?.uncat || 0));
-      if (nMv) it.push(`${nMv} khoản thu chi chưa chọn nhóm`);
-      if (Number(M?.gap_pending)) it.push(`${M.gap_pending} ca có chênh lệch chờ xử lý`);
-      if ((M?.no_khach || []).length) it.push(`${M.no_khach.length} khoản nợ khách chưa xử lý`);
-      if ((M?.thieu_phieu || []).length) it.push(`${M.thieu_phieu.length} ca thiếu phiếu`);
-      if ((M?.rut_cho || []).length) it.push(`${M.rut_cho.length} phiếu rút chờ xác nhận`);
-      if ((M?.ca_du || []).length) it.push(`${M.ca_du.length} ca dư để sau`);
-      if (r.recon?.active && Number(r.recon.gap)) it.push(`tiền rút về lệch ${signed(r.recon.gap)} (ghi lý do khi chốt)`);
-      return html`<li><a href="${q({ cn: r.branch_id })}"><b>${r.code}</b></a>: ${r.closed ? html`<span class="pill ok">Đã chốt</span>` : it.length ? it.join(' · ') : html`<span class="pill ok">Đủ điều kiện chốt</span>`}</li>`;
+    <ul class="ct-ml">${L.map(({ r, it, mau }) => {
+      if (!r.closed && r.recon?.active && Number(r.recon.gap)) it = [...it, `tiền rút về lệch ${signed(r.recon.gap)} (ghi lý do khi chốt)`];
+      return html`<li data-m="${mau}" class="ct-ovl ${mau}"><a href="${q({ cn: r.branch_id })}"><b>${r.code}</b></a>: ${r.closed ? html`<span class="pill ok">Đã chốt</span>` : it.length ? it.join(' · ') : html`<span class="pill ok">Đủ điều kiện chốt</span>`}</li>`;
     })}${ext ? html`<li><b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> (chung mọi cơ sở) — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.</li>` : ''}</ul>
     <div class="st-meta">Bấm tên cơ sở để xem từng ca còn kẹt ở đâu.${month >= cur ? ' Tháng chưa kết thúc nên số còn thay đổi.' : ''}</div></section>`;
 }
@@ -151,7 +165,7 @@ export async function render({ params }) {
     const body = html`<section class="card flush"><div class="card-head"><h2>Tổng hợp ${monthLabel(month)}</h2><span class="st-meta">Bấm tên cơ sở để xem chi tiết và chốt</span></div>
       <div class="table-wrap"><table class="table rt ct-ov">
         <thead><tr><th>Cơ sở</th><th class="r">Doanh thu</th><th class="r">Chi phí</th><th class="r">Thu khác</th><th class="r">Lãi tạm tính</th><th class="r">Lệch tiền mặt</th><th class="r">Khoản âm</th><th class="r" title="Tiền đã rút về so với tiền phải rút về">Đối chiếu tiền</th><th title="Ca đã chốt / số ca dự kiến · ĐS = đã đối soát">Phiếu ca</th><th>Trạng thái</th></tr></thead>
-        <tbody>${rows.map((r) => html`<tr>
+        <tbody>${rows.map((r, i) => html`<tr class="ct-r-${ovMau(r, MS[i])}">
           <th scope="row"><a href="${q({ cn: r.branch_id })}" title="${r.name}">${r.code}</a></th>
           <td class="r" data-label="Doanh thu">${vnd(r.totals.revenue)}</td><td class="r" data-label="Chi phí">${vnd(r.totals.chi)}</td>
           <td class="r" data-label="Thu khác">${vnd(r.totals.thu)}</td>
@@ -166,7 +180,7 @@ export async function render({ params }) {
             <td class="r" data-label="Lệch tiền mặt">${signed(sum(rows, (r) => r.cash.gap))}</td><td class="r" data-label="Khoản âm">${vnd(sum(rows, (r) => r.shortfalls.total))}</td><td></td><td></td>
             <td data-label="Đã chốt">${rows.filter((r) => r.closed).length}/${rows.length}</td></tr></tbody></table></div></section>`;
     const miss = rows.every((r) => r.closed) ? '' : missOverview(rows, MS, month, cur, q);
-    return { title: 'Chốt tháng', html: html`${STYLE}${head}${miss}${body}`, mount: () => mountSettings(B) };
+    return { title: 'Chốt tháng', html: html`${STYLE}${head}${ovDem(rows, MS)}${miss}${body}`, mount: () => mountSettings(B) };
   }
 
   const [D, M, STC, TX] = await Promise.all([rpc('app_fin_month', { p_branch: cn, p_month: month }),
@@ -892,6 +906,8 @@ export const STYLE = html`<style>
   .ct-miss.ct-miss-in.ok { background: #f1f8ee; border-color: #cfe5c4; } .ct-miss.ct-miss-in.ok h2 { color: #24502a; text-transform: none; letter-spacing: 0; font-size: 14px; }
   .ct-vd .ct-tp { display: flex; flex-direction: column; gap: 6px; }
   .ct-tien #ct-tg { box-shadow: none; border: 1px solid var(--line); padding: 8px 12px; }
+  .ct-ov tr.ct-r-do > * { background: #fdf0ee; } .ct-ov tr.ct-r-vang > * { background: #fffbeb; } .ct-ov tr.ct-r-xanh > * { background: #f1f8ee; }
+  .ct-ovl.do > a b { color: #b91c1c; } .ct-ovl.vang > a b { color: #92400e; } .ct-ovl.xanh > a b { color: #24502a; }
   .ct-o2s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .ct-o2 { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
   .ct-o2h { font-weight: 700; } .ct-o2 .toolbar { flex-wrap: wrap; }

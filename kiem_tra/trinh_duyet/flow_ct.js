@@ -36,6 +36,10 @@ export default async ({ sleep, out }) => {
     const li = [...box.querySelectorAll('.ct-ml > li')].find((x) => x.innerText.includes(branchCode)); must(li, 'khung không có dòng cơ sở ' + branchCode);
     must(li.innerText.includes('ca chưa hoàn thành đối soát'), 'dòng cơ sở không báo ca chưa hoàn thành đối soát: ' + li.innerText);
     must(li.querySelector(`a[href*="cn=${br}"]`), 'tên cơ sở không dẫn tới trang chi tiết');
+    { const L = [...box.querySelectorAll('.ct-ml > li[data-m]')].map((x) => x.dataset.m); const T = { do: 0, vang: 1, xanh: 2 };   // 07/12: quán xếp theo màu
+      must(L.length >= 1 && L.every((m, i) => !i || T[L[i - 1]] <= T[m]), 'dòng quán không xếp đỏ → vàng → xanh: ' + L.join());
+      must(li.dataset.m === 'do', 'quán còn ca chưa đối soát mà dòng không đỏ');
+      must($$('.ct-ov tbody tr[class*="ct-r-"]').length >= 1 && $('#ct-dem .ct-dem-do b') && $('#ct-dem .ct-dem-xanh b'), 'bảng / ô đếm trang Tổng hợp chưa có màu'); }
     return txt('#ct-miss');
   });
   await step('Chi tiết cơ sở: số liệu + cảnh báo', async () => {
