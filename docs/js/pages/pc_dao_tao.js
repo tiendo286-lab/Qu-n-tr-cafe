@@ -7,12 +7,12 @@
 //  * Chờ kiểm tra: Xác nhận đạt · đổi mức rồi xác nhận · Giao giai đoạn 2 (mang từ thẻ Chờ kiểm tra cũ sang, 28/11).
 //  * Ô lọc: một người dạy phải dạy gì trong một ngày.
 //  * Ai có bảng (máy chủ quyết, can_board): Chủ, người phụ trách chính (mọi phiếu), HD chính (phiếu của mình).
-import { catalog } from '../data.js?v=2026.12.08.8';
-import { rpc } from '../sb.js?v=2026.12.08.8';
-import { $, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.8';
-import { openItemGuide } from './dt_cong_viec.js?v=2026.12.08.8';
-import { allShifts, cards, dayNo, groupsOf, itemWhere, shiftState, shortfall, span, workOf } from './pc_dao_tao_tinh.js?v=2026.12.08.8';
-import { LEVEL, dm, wd } from './pc_dao_tao_toi.js?v=2026.12.08.8';
+import { catalog } from '../data.js?v=2026.12.08.9';
+import { rpc } from '../sb.js?v=2026.12.08.9';
+import { $, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.9';
+import { openItemGuide } from './dt_cong_viec.js?v=2026.12.08.9';
+import { allShifts, cards, dayNo, groupsOf, itemWhere, shiftState, shortfall, span, workOf } from './pc_dao_tao_tinh.js?v=2026.12.08.9';
+import { LEVEL, dm, wd } from './pc_dao_tao_toi.js?v=2026.12.08.9';
 
 const F = { who: '', d: '' };   // ô lọc người dạy (giữ khi vẽ lại)
 const PICK = new Map();        // khối phân công trong thẻ ngày: ca → người dạy đang chọn

@@ -1,9 +1,9 @@
 // Kết nối Supabase. Project URL và Publishable key được phép công khai (đặt trong trang web là bình thường).
 // Quyền thật sự được kiểm tra trong cơ sở dữ liệu (RLS + hàm kiểm tra quyền).
 import '../lib/supabase-js-2.45.4/supabase.js';   // a9.12: thư viện để trong kho (docs/lib) — bản UMD, gắn vào window.supabase
-import { ds2Name } from './ds2.js?v=2026.12.08.8';
-import { hoiTrung } from './hoi_trung.js?v=2026.12.08.8';
-import { CUA, hetPhien } from './het_phien.js?v=2026.12.08.8';
+import { ds2Name } from './ds2.js?v=2026.12.08.9';
+import { hoiTrung } from './hoi_trung.js?v=2026.12.08.9';
+import { CUA, hetPhien } from './het_phien.js?v=2026.12.08.9';
 
 export const SUPABASE_URL = 'https://krndtaskjhjpnqauoqiw.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_PCwfHHqV2_5AmzU72B1Gdw_pb2BXBkf';
