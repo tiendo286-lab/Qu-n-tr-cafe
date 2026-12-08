@@ -5,11 +5,11 @@
 //   * KHÔNG thay đổi số đã kê khai: số dư đầu chỉ tự điền cho ca CHƯA nhập gì (= số dư lúc đóng ca trước); ca đã có số giữ nguyên, chỉ nhắc
 //     "khác cuối ca trước". Tự lưu đúng phiếu ca vừa sửa, không lưu lan sang ca khác.
 //   * Nút ⋯ từng ô: số dư đầu, tiền chuyển ra, ghi chú, tiền về chậm. Khoá khi quản lý HOÀN THÀNH ĐỐI SOÁT ca.
-import { render as rerender } from '../app.js?v=2026.12.08.11';
-import { addDays, vnToday } from '../data.js?v=2026.12.08.11';
-import { rpc } from '../sb.js?v=2026.12.08.11';
-import { bindMoneyInputs, dmy, fmt, parseMoney, signed, vnd } from '../tien.js?v=2026.12.08.11';
-import { $, $$, dialog, flash, hhmm, html, showSaved, str } from '../ui.js?v=2026.12.08.11';
+import { render as rerender } from '../app.js?v=2026.12.08.12';
+import { addDays, vnToday } from '../data.js?v=2026.12.08.12';
+import { rpc } from '../sb.js?v=2026.12.08.12';
+import { bindMoneyInputs, dmy, fmt, parseMoney, signed, vnd } from '../tien.js?v=2026.12.08.12';
+import { $, $$, dialog, flash, hhmm, html, showSaved, str } from '../ui.js?v=2026.12.08.12';
 
 export const perm = 'ke_toan';
 
