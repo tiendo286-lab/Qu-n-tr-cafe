@@ -32,6 +32,15 @@ Trạng thái: anh "tạm chốt", xem thiết kế. **Chưa code** cho tới kh
 8. **Mọi khoản đang ở Công nợ tên "Kho tổng" là tiền kho còn nợ LHP.** Hiện chưa khoản nào đã trả.
 9. Quỹ kho **tính lại từ 01/11/2026**. 36 khoản cũ hiện ở Quỹ kho, trạng thái "Chờ kế toán", để kế toán xác nhận dần. Kho nợ LHP lúc bắt đầu: **127.012.000đ** (36 khoản nợ Kho tổng, 126.087.000đ, cộng khoản chi 06/12 "nhập sữa chua" 925.000đ). Số dư tài khoản kho ngày 01/11 do Chủ nhập trên trang.
 
+### Anh thêm sau khi xem mẫu (08/12)
+
+16. Bấm "Trả kho X đ" ở Hàng hoá xong thì vẫn ở lại Hàng hoá. Câu báo có thêm "Xem ở Quỹ kho ›". Chỉ tích phiếu thì chưa hiện ở Quỹ kho (anh xác nhận; phần "ở lại Hàng hoá" là em đề xuất).
+17. **Tổng quan thêm ô "Tồn kho hiện tại"**: giá trị nguyên vật liệu hiện có của kho tổng, lấy từ **file tồn kho Fabi** của kho.
+    - **Kế toán tải lên cuối tháng.** Ô hiện số của lần tải mới nhất, kèm ngày của file. Giữ số tồn từng tháng để so.
+    - Bấm vào ô: ra danh sách từng món (số lượng, giá, thành tiền), xếp theo nhóm hàng.
+    - **Chờ anh gửi một file mẫu** để xem cột. File "Danh sách hàng hoá" của Fabi không có số lượng hay giá trị nên không dùng được.
+18. **Sổ giao dịch thêm "Kho chi khác" và "Kho thu khác"** cho các khoản ngoài những loại đã có. Bắt buộc ghi nội dung. Không chờ kế toán xác nhận phiếu nhập (em đề xuất). Chủ và Kế toán ghi.
+
 ## 3. Em đề xuất (anh "tạm chốt" cả bản, chưa nói riêng hai điểm này)
 
 10. **LHP trả hộ kho chỉ ghi một kiểu: thành nợ Kho tổng của ca**, đúng như nhân viên đang làm.
