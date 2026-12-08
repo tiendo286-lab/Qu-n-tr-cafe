@@ -1,7 +1,7 @@
 // Định biên: số người cần cho từng ca – vai trò – ngày ở mỗi chi nhánh. Tự động lưu.
-import { WEEKDAYS, catalog } from '../data.js?v=2026.12.08.15';
-import { sb, sel, viError } from '../sb.js?v=2026.12.08.15';
-import { $$, hhmm, html, showSaved } from '../ui.js?v=2026.12.08.15';
+import { WEEKDAYS, catalog } from '../data.js?v=2026.12.08.16';
+import { sb, sel, viError } from '../sb.js?v=2026.12.08.16';
+import { $$, hhmm, html, showSaved } from '../ui.js?v=2026.12.08.16';
 
 export const perm = 'sua_danh_muc';
 const TINTS = ['#e9eff4', '#fbf0d9', '#efe6ee', '#e6ecdc', '#f6e3e1'];
