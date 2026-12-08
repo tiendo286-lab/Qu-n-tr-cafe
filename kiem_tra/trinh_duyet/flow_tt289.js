@@ -34,13 +34,24 @@ export default async ({ sleep, out }) => {
     check(!!$('#tt-tong') && $('#tt-tong').innerText.includes(b1.display_code || b1.code), 'Có bảng tổng theo tháng và cơ sở');
     if (ql) {
       check(!row(B), 'Quản lý cơ sở không thấy phiếu cơ sở khác');
-      check(!$('#tt-tra') && all('input.tt-chk').every((i) => i.disabled), 'Quản lý cơ sở không tích, không trả');
+      check(!$('#tt-tra') && !$('#tt-bu') && all('input.tt-chk').every((i) => i.disabled), 'Quản lý cơ sở không tích, không trả, không bù trừ');
     }
     if (kt) {
       check(!!row(B), 'Kế toán thấy mọi cơ sở');
       check(all('input.tt-chk').every((i) => i.disabled), 'Kế toán: ô tích đều mờ');
       check(!$('#tt-tra'), 'Kế toán không có nút Trả kho');
       check(/Đã tích/i.test(txt(row(A))), `Phiếu Chủ đã tích hiện "Đã tích" (${txt(row(A))})`);
+      // bù trừ: phiếu LHP Chủ đã tích ↔ tiền kho đang nợ LHP (Chủ, Kế toán)
+      check(!!$('#tt-bu') && $('#tt-bu').disabled && /Kho không nợ/.test(txt($('#tt-bu-ly'))), `Kho chưa nợ LHP: nút Bù trừ khoá (${txt($('#tt-bu-ly'))})`);
+      window.__P5.kho.gd.push({ id: 90, loai: 'muon_ck', trang_thai: 'xong', ngay: '2026-12-01', so_tien: 2000000, rows: [] });
+      await go('#/hang-hoa?tab=tt', '#tt-wrap');
+      check(!!$('#tt-bu') && !$('#tt-bu').disabled, 'Kế toán có nút Bù trừ khi phiếu đã tích đều của LHP');
+      $('#tt-bu').click(); await sleep(500); const db = $('dialog[open]');
+      check(db && txt(db).includes(vnd(1200000)) && !db.querySelector('[name=so]'), 'Hộp bù trừ: đúng tổng phiếu, không có ô số tiền');
+      db?.querySelector('form')?.requestSubmit(); await sleep(1500);
+      check(!row(A), 'Bù trừ xong: phiếu rời danh sách "Chưa trả"');
+      await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
+      check(/Đã bù trừ/i.test(txt(row(A))) && chk(A)?.disabled, `Xem tháng 11: phiếu "Đã bù trừ", khoá (${txt(row(A))})`);
     }
     if (chu) {
       check(/0 phiếu/.test(txt($('#tt-sum'))), `Chưa tích: dòng tổng 0 phiếu (${txt($('#tt-sum'))})`);
@@ -50,6 +61,7 @@ export default async ({ sleep, out }) => {
       check(/2 phiếu/.test(s) && s.includes(vnd(2000000)), `Tích 2 phiếu: tổng ${vnd(2000000)} (${s})`);
       check(s.includes(b1.display_code || b1.code) && s.includes(b2.display_code || b2.code), 'Dòng tổng chia theo cơ sở');
       check(T.hh_ticks.length === 2, 'Dấu tích lưu ở máy chủ');
+      check($('#tt-bu')?.disabled && /chỉ dùng cho phiếu của/i.test(txt($('#tt-bu-ly'))), `Tích phiếu cơ sở khác: không bù trừ được (${txt($('#tt-bu-ly'))})`);
       $('#tt-tra').click(); await sleep(500); const dl = $('dialog[open]');
       check(!!dl && /Lấy từ tiền đã thu về của quán/.test(txt(dl)), 'Hộp trả ghi "Lấy từ tiền đã thu về của quán"');
       check(dl && !dl.querySelector('[name=so]') && !dl.querySelector('input.money'), 'Hộp trả không có ô nhập số tiền');

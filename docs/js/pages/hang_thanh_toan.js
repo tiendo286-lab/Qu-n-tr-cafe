@@ -40,12 +40,16 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
   const thangs = Array.from({ length: 6 }, (_, k) => lui(String(D.today || '').slice(0, 7), k));
   if (thang && !thangs.includes(thang)) thangs.push(thang);
 
+  // bù trừ (kho nợ LHP ↔ LHP nợ kho): Chủ / Kế toán, chỉ khi mọi phiếu đã tích đều của LHP và không vượt số kho đang nợ LHP
+  const lhp = D.lhp || {}; const noLhp = Number(D.no_lhp || 0);
+  const buLy = !da.length ? '' : da.some((r) => r.branch_id !== lhp.id) ? `Bù trừ chỉ dùng cho phiếu của ${lhp.code}` : noLhp <= 0 ? `Kho không nợ ${lhp.code}` : tong > noLhp ? `Vượt số kho đang nợ ${lhp.code} (${fmt(noLhp)}) — bỏ bớt tích` : '';
+  const buNut = D.can_bu && da.length ? html`<button type="button" class="btn secondary" id="tt-bu" ${buLy ? 'disabled' : ''} title="${buLy}">Bù trừ với tiền kho nợ ${lhp.code}</button>${buLy ? html`<span class="tt-sum-q" id="tt-bu-ly">${buLy}</span>` : ''}` : '';
   const loc = html`<div class="tt-loc">
       <label class="field"><span>Cơ sở</span><select class="input" id="tt-cn"><option value="">Tất cả</option>${brs.map((b) => html`<option value="${b.id}" ${b.id === cn ? 'selected' : ''}>${b.code}</option>`)}</select></label>
       <label class="field"><span>Phiếu</span><select class="input" id="tt-thang"><option value="">Chưa trả (cũ nhất trước)</option>${thangs.map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thg(m)}</option>`)}</select></label></div>`;
   const sum = html`<section class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích</span><b>${da.length} phiếu · ${vnd(tong)}</b>
         ${da.length ? html`<span class="tt-sum-q">${theoQuan(da)}</span>` : html`<span class="tt-sum-q">${chu ? 'Tích các phiếu đã xong để trả kho.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span>`}</div>
-      ${chu ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tong)}</button>` : ''}</section>`;
+      <div class="tt-sum-n">${chu ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tong)}</button>` : ''}${buNut}</div></section>`;
   const dong = (r) => {
     const khoa = !chu || !!r.tra || (!!r.ly_do && !r.tick);
     return html`<div class="tt-r ${r.ly_do && !r.tra ? 'mo' : ''}" data-id="${r.id}">
@@ -76,6 +80,20 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
         try { await rpc('app_hh_tick', { p_ids: [id], p_on: c.checked }); rerender(); }
         catch (e) { c.checked = !c.checked; c.disabled = false; showSaved(e.message, true); }
       }));
+      $('#tt-bu')?.addEventListener('click', () => {
+        const d = dialog(html`<form class="stack tt-dlg" style="gap:12px"><h2 style="margin:0">Bù trừ với tiền kho nợ ${lhp.code} · ${da.length} phiếu</h2>
+          <div class="st-meta">Trừ số ${lhp.code} nợ kho (các phiếu dưới) với số kho đang nợ ${lhp.code} (${vnd(noLhp)}). Không chuyển tiền, tồn quỹ kho không đổi.</div>
+          <div class="tt-pl">${da.map((r) => html`<div class="tt-pr"><span>${dmy(r.work_date).slice(0, 5)} · ${r.doc_no}</span><b>${fmt(r.total)}</b></div>`)}<div class="tt-pr tt-pt"><span>Số bù trừ</span><b>${vnd(tong)}</b></div></div>
+          <label class="field"><span>Ngày</span><input class="input" type="date" name="ngay" value="${D.today}" max="${D.today}"></label>
+          <label class="field"><span>Nội dung (không bắt buộc)</span><input class="input" name="nd" maxlength="300" autocomplete="off"></label>
+          <div class="tt-err" role="alert"></div>
+          <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm" type="submit">Bù trừ ${vnd(tong)}</button></div></form>`);
+        d.querySelector('[data-x]').addEventListener('click', () => d.close());
+        const v = (n) => (d.querySelector(`[name=${n}]`)?.value || '').trim();
+        d.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
+          try { await rpc('app_kho_bu_tru', { p: { ids: da.map((r) => r.id), tong, ngay: v('ngay'), noi_dung: v('nd') } }); d.close(); flash('Đã bù trừ.'); rerender(); }
+          catch (e) { d.querySelector('.tt-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); } }); });
+      });
       $('#tt-tra')?.addEventListener('click', () => {
         const d = dialog(html`<form class="stack tt-dlg" style="gap:12px"><h2 style="margin:0">Trả kho tổng · ${da.length} phiếu</h2>
           <div class="alert warn tt-tu">Lấy từ tiền đã thu về của quán (vẫn là tiền của quán, chưa phải lợi nhuận): <b>${theoQuan(da)}</b></div>
@@ -102,7 +120,9 @@ const CSS = html`<style>
   .tt-sum { background: var(--forest); color: #fff; border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; box-shadow: var(--shadow); }
   .tt-sum-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .tt-sum-t > span:first-child { font-size: 13px; opacity: .8; }
   .tt-sum-t b { font-size: 20px; font-variant-numeric: tabular-nums; } .tt-sum-q { font-size: 13px; opacity: .9; overflow-wrap: anywhere; }
+  .tt-sum-n { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; min-width: 0; }
   .tt-sum .btn { width: auto; background: var(--primary); border-color: var(--primary); color: #fff; } .tt-sum .btn:disabled { opacity: .55; }
+  .tt-sum .btn.secondary { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; }
   .tt-list { padding: 4px 0; gap: 0; }
   .tt-r { display: grid; grid-template-columns: 44px 64px minmax(0, 1.2fr) 56px 110px minmax(0, 2fr); gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line-soft); min-width: 0; }
   .tt-r.tt-h { border-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
@@ -123,6 +143,6 @@ const CSS = html`<style>
     .tt-c { grid-area: c; } .tt-n { grid-area: n; } .tt-m { grid-area: m; } .tt-s { grid-area: s; padding-top: 4px; }
     .tt-d { grid-area: d; font-size: 13px; color: var(--muted); } .tt-cs { display: none; }
     .tt-d::after { content: " · " attr(data-cs); }
-    .tt-sum .btn { width: 100%; }
+    .tt-sum .btn { width: 100%; } .tt-sum-n { width: 100%; align-items: stretch; }
   }
 </style>`;
