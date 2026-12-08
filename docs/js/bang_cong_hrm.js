@@ -1,7 +1,7 @@
 // Bảng công › thẻ ① "Việc cần làm trên HRM" (anh Tiến chốt 09/12/2026). Danh sách dựng ở bang_cong_hrm_tinh.js; dấu "đã làm" lưu máy chủ (tệp 296).
-import { rpc } from './sb.js?v=2026.12.08.16';
-import { dmy } from './tien.js?v=2026.12.08.16';
-import { $, $$, html } from './ui.js?v=2026.12.08.16';
+import { rpc } from './sb.js?v=2026.12.09.1';
+import { dmy } from './tien.js?v=2026.12.09.1';
+import { $, $$, html } from './ui.js?v=2026.12.09.1';
 
 const LOAI = { x2: ['Cộng x2', 'ok'], tru: ['Trừ', 'tru'], phat: ['Phạt', 'tru'], am: ['Trừ âm tiền', 'tru'], tc: ['Phụ cấp thông ca', 'info'] };
 
