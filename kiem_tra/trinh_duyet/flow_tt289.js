@@ -61,6 +61,34 @@ export default async ({ sleep, out }) => {
       const k = (window.__P5?.kho?.gd || []).find((g) => g.loai === 'tra_kho' && !g.huy_at);
       check(k && k.so_tien === 2000000 && /lấy từ tiền đã thu về của quán/.test(k.noi_dung || ''), `Quỹ kho có lần trả 2.000.000 chờ nhận (${k?.noi_dung})`);
     }
+    if (kt) {   // tệp 289: tải phiếu xuất ngày 03/11 → phiếu cũ, nhập bù (không nhận / không đối soát); kế toán xoá được khi Chủ chưa tích
+      const { xlsx } = await import('../js/excel.js'); const X = await xlsx();
+      const setFiles = (inp, files) => { const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); };
+      const mk = (doc, ngay, kho, rows) => { const aoa = [['Phiếu xuất điều chuyển'], [`Số đơn: ${doc}`], [`Ngày tạo: ${ngay} 15:48`], ['Thời gian xuất', `${ngay} 15:48`], ['Kho nhập', kho],
+        ['#', 'Mã hàng', 'Tên hàng', 'Mã đơn vị tính', 'Tên đơn vị tính', 'Số lượng', 'Đơn giá', 'Giảm giá (%)', 'Tiền giảm giá', 'Vat', 'Tiền vat', 'Ghi chú', 'Tổng'], ...rows.map((x, i) => [i + 1, x[0], x[1], 'DV', x[2], x[3], x[4], 0, 0, 0, 0, null, x[3] * x[4]]),
+        ['Tổng', null, null, null, null, null, null, null, null, null, null, null, rows.reduce((t, x) => t + x[3] * x[4], 0)]];
+        const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(aoa), doc); return new File([X.write(wb, { type: 'array', bookType: 'xlsx' })], doc + '.xlsx'); };
+      await go('#/hang-hoa/phieu-xuat', '#px-files');
+      setFiles($('#px-files'), [mk('TT289-CU', '03/11/2026', 'Kho lạ thử', [['A1', 'Sữa đặc', 'Hộp', 2, 20000]])]); await wait('dialog[open] .px-mr', 200); await sleep(500);
+      const sb = $('dialog[open] .px-sb'); if (sb) { sb.value = String(b1.id); sb.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); }
+      check(/Phiếu cũ, nhập bù/i.test(txt($('#px-cu'))) && /1 phiếu trước 15\/11/.test(txt($('#px-cu'))), `Hộp tải: báo 1 phiếu trước 15/11 thành phiếu cũ (${txt($('#px-cu'))})`);
+      check(/Phiếu cũ, nhập bù/i.test(txt($('dialog[open] .px-mr'))), 'Dòng phiếu trong hộp tải mang nhãn phiếu cũ');
+      $('#px-save').click(); await sleep(3000); $('dialog[open] [data-x]')?.click(); await sleep(800);
+      const cu = T.delivery_invoices.find((i) => i.doc_no === 'TT289-CU');
+      check(cu && cu.cu_at && cu.state === 'da_nhan' && cu.recon_at && cu.kt_at, `Phiếu 03/11 lưu thành phiếu cũ, coi như đã nhận + đối soát (${cu && cu.state})`);
+      await go('#/hang-hoa?id=' + cu.id, '#hh-head');
+      check(/Phiếu cũ, nhập bù/i.test(txt($('#hh-cu'))), 'Trang phiếu: nhãn "Phiếu cũ, nhập bù"');
+      check(/Hàng đã nhận trước khi dùng web, không đối soát/.test(txt($('#hh-head'))) && !$('#hh-head .gh-steps, #hh-head .hh-steps'), 'Trang phiếu: thay thanh bước bằng dòng "không đối soát"');
+      check(!/Quản lý đối soát ›|Nhận hàng ›/i.test(txt($('#hh-head'))), 'Phiếu cũ không có nút nhận / đối soát');
+      check(!!$('#hh-cu-xoa'), 'Kế toán có nút "Xoá phiếu cũ…" khi Chủ chưa tích');
+      await go('#/hang-hoa?id=' + A.id, '#hh-head');
+      check($('#hh-head button[disabled]') && /Xoá phiếu cũ/i.test(txt($('#hh-head'))) && !$('#hh-cu-xoa'), 'Phiếu cũ Chủ đã tích: nút xoá bị khoá');
+      await go('#/hang-hoa?id=' + cu.id, '#hh-head');
+      const ly = await import('../js/ly_do.js').catch(() => null);
+      $('#hh-cu-xoa').click(); await sleep(500); const f = $('dialog[open] form');
+      if (f) { const i = f.querySelector('input, textarea'); i.value = 'tải nhầm file'; i.dispatchEvent(new Event('input', { bubbles: true })); f.requestSubmit(); await sleep(1500); }
+      check(!T.delivery_invoices.some((i) => i.doc_no === 'TT289-CU'), `Kế toán xoá phiếu cũ (có lý do) — phiếu mất (${!!ly})`);
+    }
     check(noOverflow(), 'Không tràn ngang');
   } catch (e) { fails.push('✗ LỖI CHẠY: ' + (e?.stack || e)); }
   out.push({ route: 'flow_tt289', title: `${seen.length} đạt, ${fails.length} hỏng`, errs: fails });

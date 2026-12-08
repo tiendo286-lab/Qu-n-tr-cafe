@@ -51,6 +51,12 @@ export function hisText(ev) {
     case 'bu_trong_huy': s = `Gỡ hàng bù ${d.name} ${q3(d.sl)}${u(d)} (lần nhận ${d.doc || ''} mở lại đối soát)`; break;
     case 'tach': s = `Hàng thừa tách sang phiếu nhận chưa có phiếu xuất${d.mon ? ': ' + d.mon : ''}`; break;
     case 'tach_tu': s = `Phiếu tách từ hàng thừa của phiếu ${d.tu || ''}`; break;
+    case 'phieu_cu': s = 'Phiếu cũ, nhập bù — hàng đã nhận trước khi dùng web, không đối soát'; break;   // tệp 289
+    case 'tt_tich': s = `Chủ tích để trả kho${d.so_tien != null ? ' (' + Number(d.so_tien).toLocaleString('vi-VN') + 'đ)' : ''}`; break;
+    case 'tt_bo': s = 'Chủ bỏ tích trả kho'; break;
+    case 'tt_tra': s = d.bu_tru ? 'Bù trừ với tiền kho nợ quán' : 'Ghi trả kho — chờ kế toán nhận tiền'; break;
+    case 'tt_huy': s = `Huỷ lần trả kho${d.ly_do ? ': ' + d.ly_do : ''}`; break;
+    case 'tt_xong': s = 'Kế toán đã nhận tiền trả kho'; break;
     default: s = ev.kind;
   }
   return s + (d.reason ? ` — lý do: ${d.reason}` : '');

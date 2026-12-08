@@ -8,6 +8,7 @@ import { DOW } from './ke_toan_ck.js?v=2026.12.08.8';
 import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.08.8';
 import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.08.8';
 
+const MOC_CU = '2026-11-15';   // tệp 289: mốc phiếu cũ (ghi cứng ở máy chủ, app_nh_create)
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
 export const BUCKET = 'hoa-don';
 // tệp 265 (a4.30, anh Tiến 02/12): tệp ảnh của phiếu đã xoá giữ 30 ngày; quá hạn thì máy chủ trả về để xoá khỏi kho tệp
@@ -199,13 +200,14 @@ export async function render({ params, can }) {
     const waiting = (bid) => needMerge.filter((x) => String(x.branch_id) === String(bid));
     const res = (x) => (x.done ? html`<span class="pill ok">✓ đã lưu</span>` : x.fail ? html`<span class="pill off">✗ ${x.fail}</span>` : x.err ? html`<span class="pill off">✗ không đọc được</span>`
       : x.dup ? html`<span class="pill mute">trùng — bỏ qua</span>` : !x.P.doc_no || !x.P.ship_at ? html`<span class="pill off">✗ thiếu số đơn / ngày</span>` : !x.br ? html`<span class="pill warn">? chọn cơ sở</span>`
-        : waiting(x.br).length && !x.merge ? html`<span class="pill info">🔗 có lần nhận chưa có phiếu</span>` : html`<span class="pill ok">✓ sẵn sàng</span>`);
+        : waiting(x.br).length && !x.merge ? html`<span class="pill info">🔗 có lần nhận chưa có phiếu</span>` : cuRow(x) ? html`<span class="pill px-cu">Phiếu cũ, nhập bù</span>` : html`<span class="pill ok">✓ sẵn sàng</span>`);
     const okRow = (x) => x.P && !x.dup && !x.done && x.P.doc_no && x.P.ship_at && x.br;
+    const cuRow = (x) => x.P && !x.merge && !!x.P.ship_at && x.P.ship_at.slice(0, 10) < MOC_CU;   // tệp 289: ngày xuất trước 15/11/2026 → phiếu cũ
     const dl = dialog(html`<div class="stack px-dlg px-wide" style="gap:8px"><div><b style="font-size:17px">Tải phiếu xuất · ${files.length} file</b> <span class="st-meta">— kiểm tra rồi bấm Lưu</span></div><div id="px-mt"></div>
       <div class="px-err"></div><div class="toolbar" style="justify-content:flex-end;gap:6px"><button type="button" class="btn sm secondary" data-x>Đóng</button><button type="button" class="btn sm" id="px-save">Lưu</button></div></div>`);
     const draw = () => {
-      const n = R.filter(okRow).length;
-      dl.querySelector('#px-mt').innerHTML = str(html`<div class="px-mrows">${R.map((x, i) => html`<div class="px-mr" data-i="${i}"><span class="px-fn" title="${x.f.name}">${x.f.name}</span>
+      const n = R.filter(okRow).length; const nCu = R.filter((x) => okRow(x) && cuRow(x)).length;
+      dl.querySelector('#px-mt').innerHTML = str(html`${nCu ? html`<div class="alert px-cu-box" id="px-cu">${nCu} phiếu trước 15/11 sẽ thành <b>Phiếu cũ, nhập bù</b>: coi như hàng đã nhận, không cần nhân viên nhận, không đối soát. Chủ chỉ cần tích ở Hàng hoá › Thanh toán kho.</div>` : ''}<div class="px-mrows">${R.map((x, i) => html`<div class="px-mr" data-i="${i}"><span class="px-fn" title="${x.f.name}">${x.f.name}</span>
           ${x.P ? html`<b>${x.P.doc_no || '—'}</b><span>${x.done || x.dup ? html`<b>${bcode(branches.find((b) => String(b.id) === String(x.br)) || {}) || '—'}</b>` : html`<select class="input sm px-sb"><option value="">— Chọn cơ sở —</option>${branches.map((b) => html`<option value="${b.id}" ${String(x.br) === String(b.id) ? 'selected' : ''}>${bcode(b)}</option>`)}</select>`}${x.auto && !x.done ? html` <span class="st-meta">(mã kho)</span>` : ''}</span>
             <span>${x.P.ship_at ? dmy(x.P.ship_at.slice(0, 10)).slice(0, 5) : '—'}</span><span class="r">${x.P.lines.length} món</span><span class="r">${fmt(x.P.total)}${Math.abs(Number(x.P.total || 0) - Number(x.P.sum || 0)) > 1 ? html` <span class="pill warn">tổng khác</span>` : ''}</span>` : html`<span></span><span></span><span></span><span></span><span></span>`}
           <span>${res(x)}${x.P && !x.dup && !x.done && x.br && waiting(x.br).length ? html`<select class="input sm px-mg"><option value="">Không ghép (hàng đang chuyển tới)</option>${waiting(x.br).map((w) => html`<option value="${w.id}" ${String(x.merge) === String(w.id) ? 'selected' : ''}>Ghép vào lần nhận ${w.received_at ? dmy(String(w.received_at).slice(0, 10)).slice(0, 5) : ''} (${w.n_lines} món)</option>`)}</select>` : ''}</span></div>`)}</div>`);
@@ -293,6 +295,7 @@ const PX_CSS = html`<style>
   .px-nrow { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); flex-wrap: wrap; } .px-nrow .grow { flex: 1 1 240px; min-width: 0; }
   .px-day[hidden], .px-row[hidden] { display: none; }
   .px-dlg [hidden] { display: none !important; }
+  .pill.px-cu, .px-cu-box { background: var(--plum-bg); color: var(--plum-ink); }   /* tệp 289 */
   .px-pair { display: block; width: 100%; max-width: 100%; min-width: 0; margin-top: 4px; }   /* tệp 261: chọn món đúng khi nhân viên gõ sai tên */   /* 30/11: .stack đè dấu hidden → khung Bỏ ghép hiện ở mọi phiếu */
   .px-dh { display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; color: var(--ink-2); margin: 6px 4px 4px; }
   .px-rows { padding: 2px 12px; }
