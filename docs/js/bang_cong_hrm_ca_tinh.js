@@ -13,7 +13,7 @@
 // nhưng "Quên chấm công" (Báo cáo lương không có). Có file này thì dòng thieu_hrm tách rõ:
 //   quen_cc  : HRM đã xếp ca, quên chấm công          → chỉ cần bổ sung chấm công (cùng khoá với thieu_hrm — không mất dấu "để nguyên")
 //   thieu_hrm: HRM chưa xếp ca                         → thêm ca và chấm công; hoặc Bảng chấm công đã có công → xuất lại Báo cáo lương
-import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.3';
+import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.4';
 
 export const PS_NGAN = 60;   // phút: ca phát sinh HRM dài không quá ngần này thì không đem so
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));

@@ -1,7 +1,7 @@
 // Bảng công › thẻ "Việc cần làm trên HRM" › Bước 1 "So ca với HRM" (anh Tiến chốt 09/12/2026): phần HIỂN THỊ.
 // Phép so ở bang_cong_hrm_ca_tinh.js; nối file, tích "Đã xem, để nguyên" và khoá file phiếu ở bang_cong_hrm.js.
-import { dmy } from './tien.js?v=2026.12.09.3';
-import { html } from './ui.js?v=2026.12.09.3';
+import { dmy } from './tien.js?v=2026.12.09.4';
+import { html } from './ui.js?v=2026.12.09.4';
 
 export const KIEU = { thieu_hrm: ['Thêm công', 'tru'], quen_cc: ['Quên chấm công', 'tru'], thieu_ra: ['Thiếu giờ ra', 'tru'], khac_cs: ['Khác chi nhánh', 'info'], khac_ca: ['Khác ca', 'info'],
   thua_hrm: ['HRM có, web không', 'canh'], tm_trung: ['Tiền mặt + HRM', 'canh'] };

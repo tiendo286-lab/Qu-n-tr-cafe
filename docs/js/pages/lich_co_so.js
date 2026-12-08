@@ -1,10 +1,10 @@
 // Xếp lịch cơ sở: lưới ca – vị trí × 7 ngày, chọn người, vượt định biên, khóa 1 người xếp, chốt tuần
-import { render as rerender, can, state } from '../app.js?v=2026.12.09.3';
-import { CODE, RANKS, SENIOR, ST_CHOT, ST_SUA, ST_XEP, addDays, catalog, daNgung, ftShort, hm, overlap, segText, staffSegments, toMin, closure, getWeek, hasPublished, orderWindow, parseWeekParam, requirements, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.09.3';
-import { bindWeekPick, typed } from '../parts.js?v=2026.12.09.3';
-import { rpc, sel, selAll } from '../sb.js?v=2026.12.09.3';
-import { $, esc, flash, go, html, raw, showSaved, hhmm, once } from '../ui.js?v=2026.12.09.3';
-import { computeWarnings } from '../warnings.js?v=2026.12.09.3';
+import { render as rerender, can, state } from '../app.js?v=2026.12.09.4';
+import { CODE, RANKS, SENIOR, ST_CHOT, ST_SUA, ST_XEP, addDays, catalog, daNgung, ftShort, hm, overlap, segText, staffSegments, toMin, closure, getWeek, hasPublished, orderWindow, parseWeekParam, requirements, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.09.4';
+import { bindWeekPick, typed } from '../parts.js?v=2026.12.09.4';
+import { rpc, sel, selAll } from '../sb.js?v=2026.12.09.4';
+import { $, esc, flash, go, html, raw, showSaved, hhmm, once } from '../ui.js?v=2026.12.09.4';
+import { computeWarnings } from '../warnings.js?v=2026.12.09.4';
 
 export const perm = 'xem_tat_ca';
 const WARN_LABEL = { off: 'NGHỈ', none: 'CHƯA ORDER' };
