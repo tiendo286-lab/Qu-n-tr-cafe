@@ -121,3 +121,26 @@ do $$ declare t0 bigint; n0 bigint; ids bigint[]; tot bigint := 0; d1 record; v 
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T3c lỗi giữa chừng — %', sqlerrm; end if; end;
 end $$;
+
+-- ===== Task 4: app_kho_quy cho trang mới
+select pg_temp.vai('ql');
+select pg_temp.dat('T4 QL cơ sở không xem được Quỹ kho', pg_temp.loi($q$select public.app_kho_quy(null)$q$) = 'Bạn không có quyền xem Quỹ kho.', pg_temp.loi($q$select public.app_kho_quy(null)$q$));
+select pg_temp.vai('qlt');
+select pg_temp.dat('T4 QL tổng: xem được, không dòng nào Huỷ được', (select bool_and(not (x ->> 'can_huy')::boolean) from jsonb_array_elements(public.app_kho_quy('2026-11') -> 'so') x)
+  and public.app_kho_quy('2026-11') ->> 'role' = 'qlt');
+select pg_temp.vai('kt');
+select pg_temp.dat('T4 tháng 11 đủ các dòng LHP trả hộ', (select count(*) from jsonb_array_elements(public.app_kho_quy('2026-11') -> 'so') x where x ->> 'loai' = 'tra_ho')
+  = (select count(*) from public.app__kho_can_xn() where nguon = 'debt' and ngay like '2026-11%'), (select count(*) from jsonb_array_elements(public.app_kho_quy('2026-11') -> 'so') x where x ->> 'loai' = 'tra_ho')::text);
+select pg_temp.dat('T4 no_lhp = 127.012.000, cho_xn đủ 37 khoản, có ton / no / cho_nhan / dau', (public.app_kho_quy(null) ->> 'no_lhp')::bigint = 127012000
+  and jsonb_array_length(public.app_kho_quy(null) -> 'cho_xn') = 37 and public.app_kho_quy(null) ?& array['ton', 'no', 'cho_nhan', 'dau', 'start', 'lhp', 'today', 'month']);
+do $$ declare x bigint; j jsonb; begin
+  begin
+    perform pg_temp.vai('chu');
+    x := (select id from public.shift_debts where grp = 'kho' and closed_at is null and mv_report = 611);
+    perform public.app_cn_debt_collect(x, to_char(public.vn_now(), 'YYYY-MM-DD'), 'chuyen_khoan', 925000, null);
+    j := (select r from jsonb_array_elements(public.app_kho_quy(to_char(public.vn_now(), 'YYYY-MM')) -> 'so') r where r ->> 'loai' = 'tra_lhp' limit 1);
+    perform pg_temp.dat('T4 sau thu nợ: sổ có "Kho trả lại LHP" trừ tồn, trừ nợ, không Huỷ được', j ->> 'ten' = 'Kho trả lại LHP' and (j ->> 'quy')::int < 0 and (j ->> 'no')::int < 0
+      and not (j ->> 'can_huy')::boolean and (j ->> 'so_tien')::bigint = 925000, coalesce(j::text, 'không có dòng'));
+    raise exception 'HOANTAC';
+  exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T4 lỗi giữa chừng — %', sqlerrm; end if; end;
+end $$;

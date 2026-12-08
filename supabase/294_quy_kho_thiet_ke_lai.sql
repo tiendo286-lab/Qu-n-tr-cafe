@@ -221,4 +221,48 @@ $a$perform public.app_log('kho_quy_bu_tru',$a$,
 $a$perform public.app__kho_bu_dong(nid, tot);   -- tệp 294: đóng nợ Kho tổng cũ nhất trước
   perform public.app_log('kho_quy_bu_tru',$a$, 'tệp 294: đóng nợ Kho tổng');
 
+-- ===================== Phần 4: app_kho_quy cho trang mới (Chủ, Kế toán; Quản lý tổng chỉ xem; quản lý cơ sở không xem)
+create or replace function public.app_kho_quy(p_month text default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare ro text := public.app__kho_role(); m text := coalesce(p_month, to_char(public.vn_now(), 'YYYY-MM')); lhp bigint := public.app__kho_lhp();
+begin
+  if ro is null then raise exception 'Bạn không có quyền xem Quỹ kho.'; end if;
+  if m !~ '^\d{4}-(0[1-9]|1[0-2])$' then raise exception 'Tháng không hợp lệ.'; end if;
+  return jsonb_build_object('role', ro, 'start', public.app__kho_start(), 'month', m, 'today', to_char(public.vn_now(), 'YYYY-MM-DD'),
+    'lhp', (select jsonb_build_object('id', b.id, 'code', coalesce(b.display_code, b.code)) from public.branches b where b.id = lhp),
+    'ton', public.app__kho_ton(), 'no_lhp', public.app__kho_no_lhp(), 'bu_max', public.app__kho_bu_toi_da(),
+    'no_quan', coalesce((select jsonb_agg(jsonb_build_object('branch_id', q.branch_id, 'code', coalesce(b.display_code, b.code), 'so', q.so) order by b.sort_order, b.id)
+                 from public.app__kho_no_quan() q join public.branches b on b.id = q.branch_id where q.branch_id is distinct from lhp), '[]'),
+    'no', coalesce((select jsonb_agg(jsonb_build_object('branch_id', q.branch_id, 'code', coalesce(b.display_code, b.code), 'month', q.month, 'tong', q.tong, 'da', q.da, 'cho', q.cho, 'con', q.tong - q.da - q.cho) order by b.sort_order, b.id, q.month)
+                 from public.app__kho_quan_no() q join public.branches b on b.id = q.branch_id where q.tong - q.da <> 0), '[]'),
+    'cho_xn', coalesce((select jsonb_agg(jsonb_build_object('nguon', c.nguon, 'ref_id', c.ref_id, 'ngay', c.ngay, 'code', coalesce(b.display_code, b.code), 'report_id', c.report_id, 'shift', c.shift,
+                 'noi_dung', c.noi_dung, 'so_tien', c.so_tien, 'hinh_thuc', c.hinh_thuc) order by c.ngay, c.ref_id)
+                 from public.app__kho_cho_xn() c left join public.branches b on b.id = c.branch_id), '[]'),
+    'cho_nhan', coalesce((select jsonb_agg(to_jsonb(k) || jsonb_build_object('by', public.app__acc_name(k.created_by), 'rows', public.app__kho_rows(k.id)) order by k.id)
+                 from public.kho_quy k where k.trang_thai = 'cho_nhan' and k.huy_at is null), '[]'),
+    'dau', (select jsonb_agg(jsonb_build_object('ngay', d.ngay, 'so_du', d.so_du, 'ly_do', d.ly_do, 'by', public.app__acc_name(d.by_account), 'at', d.at) order by d.id desc) from public.kho_quy_dau d),
+    'so', coalesce((select jsonb_agg(x.j order by x.d desc, x.o, x.i desc) from (
+      -- giao dịch tài khoản kho
+      select coalesce(k.nhan_ngay, k.ngay) d, 1 o, k.id i, jsonb_build_object('id', k.id, 'nguon', 'kho', 'ref_id', k.id, 'loai', k.loai, 'ten', public.app__kho_ten(k.loai), 'ngay', coalesce(k.nhan_ngay, k.ngay),
+          'so_tien', k.so_tien, 'noi_dung', k.noi_dung, 'hinh_thuc', k.hinh_thuc, 'trang_thai', k.trang_thai, 'rows', public.app__kho_rows(k.id),
+          'quy', case when k.huy_at is not null or k.trang_thai = 'cho_nhan' then 0 when k.loai in ('muon_ck', 'tra_kho', 'thu_khac') then 1 when k.loai in ('chi', 'chi_khac', 'tra_lhp') then -1 else 0 end,
+          'no', case when k.huy_at is not null then 0 when k.loai in ('muon_ck', 'muon_tra_ho') then 1 when k.loai in ('bu_tru', 'tra_lhp') then -1 else 0 end,
+          'xn', case when k.loai = 'chi' and k.huy_at is null then case when c.xn then 'da' else 'cho' end end, 'xn_by', public.app__acc_name(c.xn_by), 'xn_at', c.xn_at,
+          'by', public.app__acc_name(k.created_by), 'nhan', public.app__acc_name(k.nhan_by), 'nhan_vai', k.nhan_vai, 'nhan_at', k.nhan_at,
+          'huy_at', k.huy_at, 'huy', public.app__acc_name(k.huy_by), 'huy_ly_do', k.huy_ly_do,
+          'can_huy', k.huy_at is null and (ro = 'chu' or (ro = 'kt' and k.loai <> 'tra_kho'))) j
+        from public.kho_quy k left join public.app__kho_can_xn() c on c.nguon = 'kho' and c.ref_id = k.id
+       where left(coalesce(k.nhan_ngay, k.ngay), 7) = m
+      union all   -- LHP trả hộ (nợ Kho tổng ghi trong ca / ngoài ca; trừ khoản tạo kèm "LHP chuyển vào tài khoản kho")
+      select c.ngay, 2, c.ref_id, jsonb_build_object('id', null, 'nguon', 'debt', 'ref_id', c.ref_id, 'loai', 'tra_ho', 'ten', coalesce(b.display_code, b.code, 'LHP') || ' trả hộ', 'ngay', c.ngay,
+          'so_tien', c.so_tien, 'noi_dung', c.noi_dung, 'hinh_thuc', c.hinh_thuc, 'report_id', c.report_id, 'shift', c.shift, 'quy', 0, 'no', 1,
+          'xn', case when c.xn then 'da' else 'cho' end, 'xn_by', public.app__acc_name(c.xn_by), 'xn_at', c.xn_at, 'can_huy', false)
+        from public.app__kho_can_xn() c left join public.branches b on b.id = c.branch_id
+       where c.nguon = 'debt' and left(c.ngay, 7) = m and not exists (select 1 from public.kho_quy z where z.debt_id = c.ref_id)
+      union all   -- Kho trả lại LHP = thu nợ Kho tổng (Công nợ / trong ca)
+      select t.ngay, 3, t.debt_id, jsonb_build_object('id', null, 'nguon', 'tra', 'ref_id', t.debt_id, 'loai', 'tra_lhp', 'ten', 'Kho trả lại LHP', 'ngay', t.ngay, 'so_tien', t.so_tien,
+          'noi_dung', 'Thu nợ ở Công nợ · ' || coalesce(t.noi_dung, ''), 'hinh_thuc', t.kind, 'quy', -1, 'no', -1, 'can_huy', false)
+        from public.app__kho_da_tra() t where left(t.ngay, 7) = m) x), '[]'));
+end $$;
+
 insert into public.app_migrations(file) values ('294_quy_kho_thiet_ke_lai.sql') on conflict (file) do nothing;
