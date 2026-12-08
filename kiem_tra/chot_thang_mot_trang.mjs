@@ -100,4 +100,16 @@ dat('5 sửa khoản đã có: câu cũ, không nói mở lại', !/MỞ LẠI/.
   dat('7 khách: chỉ khoản còn nợ, xếp theo ngày, số thành số', T7.khach.map((d) => d.id).join() === '1,3' && T7.khach[1].amount === 50000, T7.khach);
   dat('7 nội bộ: bỏ khoản số 0', T7.noiBo.map((d) => d.id).join() === '5', T7.noiBo);
   dat('7 ngày thu từ ngày ghi nợ muộn nhất', thuNhieuTu(T7.khach) === '2026-11-09' && thuNhieuTu([]) === '' && thuNhieu(null).khach.length === 0); }
+// ----- 8. 08/12: "dòng khác" bỏ dòng đã có ở chỗ khác (phiếu rút, lệch quỹ, Fabi chưa gắn, tiền ra của nợ kiểu cũ); giữ dòng không ghép được
+{ const ds8 = [{ id: 68, name: 'Kho Tổng', amount: 925000, grp: 'kho', kind: 'muon', report_id: null, date: '2026-11-02', closed_at: null },
+    { id: 84, name: 'Tiến', amount: 671000, grp: 'chu', kind: 'muon', report_id: null, date: '2026-11-12', closed_at: null },
+    { id: 85, name: 'Bàn 9', amount: 30000, grp: 'khach', kind: 'muon', report_id: 77, date: '2026-11-12', closed_at: null }];
+  const it = (id, src, book, amount, date, o = {}) => ({ id, src, col: o.col || 'no', book, pm: 'tm', amount, date, title: o.title || id, ca_id: o.ca || null });
+  const H8 = nhomNo(ds8, noLc({ items: [it('w:9', 'withdrawal', 'chi', 38000000, '2026-11-19', { col: 'lc' }), it('lt:2026-11:tm', 'lech_thang', 'chi', 1838000, '2026-11-30', { col: 'lc' }),
+    it('fn:205:tm', 'fabi_no', 'thu', 136000, '2026-11-14', { ca: 205 }), it('l:10', 'loan', 'chi', 925000, '2026-11-02', { title: 'Cho vay: Kho Tổng' }),
+    it('l:11', 'loan', 'chi', 325000, '2026-11-02', { title: 'Cho vay: không có khoản nợ' }), it('m:45:a#1', 'move', 'chi', 671000, '2026-11-12', { ca: 45, title: 'Đơn ah tiến' }),
+    it('m:46:b#1', 'move', 'chi', 30000, '2026-11-12', { ca: 46, title: 'Khách mượn – Bàn 9' }), it('dc:7:1', 'debt', 'thu', 50000, '2026-11-20', { ca: 9 })] }));
+  dat('8 ẩn: phiếu rút, lệch quỹ, Fabi, cho vay cũ có khoản nợ, Thành nợ cũ có khoản nợ', H8.khacAn.map((x) => x.id).sort().join() === 'fn:205:tm,l:10,lt:2026-11:tm,m:45:a#1,w:9', H8.khacAn.map((x) => x.id));
+  dat('8 giữ: cho vay không có khoản nợ, Khách mượn (nợ của ca) không ghép, thu nợ khoản tháng trước', H8.khac.map((x) => x.id).sort().join() === 'dc:7:1,l:11,m:46:b#1', H8.khac.map((x) => x.id));
+  dat('8 khoản nợ vẫn nằm đúng chỗ ở nợ nội bộ', H8.noiBo.length === 2 && H8.khach.length === 1, H8.noiBo); }
 console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

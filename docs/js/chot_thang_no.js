@@ -76,7 +76,7 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
           <b class="ct-hma">${g.con ? vnd(g.con) : html`<span class="st-meta">hết nợ</span>`}</b><span class="ct-hmp">${g.items.length} khoản</span></summary>
         <div class="ct-hmd"><div class="st-meta">Tổng ghi trong tháng ${vnd(g.tong)} · còn nợ ${vnd(g.con)}.</div><div class="ct-list">${g.items.map((d) => dongNo(d, false))}</div></div></details>`; })
       : html`<div class="st-meta">Tháng này không có khoản nợ nội bộ nào.</div>`}
-    ${G.khac.length ? html`<details class="ct-hm" data-nb="khac" ${MO.has('khac') ? 'open' : ''}><summary><span class="ct-hmn">Dòng nợ / thu nợ khác</span><b class="ct-hma"></b><span class="ct-hmp">${G.khac.length} dòng</span></summary>
+    ${G.khac.length ? html`<details class="ct-hm" data-nb="khac" ${MO.has('khac') ? 'open' : ''}><summary><span class="ct-hmn">Thu nợ khoản tháng trước · dòng chưa gắn</span><b class="ct-hma"></b><span class="ct-hmp">${G.khac.length} dòng</span></summary>
       <div class="ct-hmd"><div class="st-meta">Thu nợ của khoản ghi từ tháng trước, hoặc dòng web chưa gắn được vào khoản nợ nào.</div><div class="ct-list">${G.khac.map(dong)}</div></div></details>` : ''}</section>`;
   const secLc = html`<section class="card stack ct-sec" id="ct-s-lc">${daiMau(mauKhung({}).lc)}
     ${dau('Luân chuyển tiền mặt ↔ tài khoản', 'Tiền chỉ đổi chỗ (khách chuyển khoản lấy tiền mặt, nộp tiền mặt vào tài khoản…) — không phải thu, không phải chi.', html`<button type="button" class="btn sm secondary ct4-moi" data-loai="lc">+ Luân chuyển</button>`)}

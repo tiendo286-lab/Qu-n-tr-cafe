@@ -195,7 +195,7 @@ export function noLc(STC) {
     else if (x.col === 'no' && id.startsWith('dc:')) { loai = ca ? 'thu_ca' : 'thu_ngoai'; ref = Number(id.split(':')[1]); }
     else if (x.col === 'lc' && id.startsWith('m:')) { if (x.book !== 'chi') continue; loai = 'lc_ca'; ref = id.split(':').slice(2).join(':'); }
     else if (x.col === 'lc' && id.startsWith('t:')) { if (x.book !== 'chi') continue; loai = 'lc_ngoai'; ref = Number(id.split(':')[1]); }
-    out.push({ id, loai, ca_id: ca, date: x.date, pm: x.pm, book: x.book, amount: Number(x.amount || 0), title: x.title || x.who || '', meta: x.meta || '', ref, ...noiCua(x) });
+    out.push({ id, loai, ca_id: ca, date: x.date, pm: x.pm, book: x.book, amount: Number(x.amount || 0), title: x.title || x.who || '', meta: x.meta || '', ref, src: x.src || '', ...noiCua(x) });
   }
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.ca_id || 0) - (b.ca_id || 0));
 }
@@ -259,6 +259,22 @@ export function nhomNo(ds, rows) {
     const g = { id: `tm:${d.id}`, loai: 'no_ca', ca_id: Number(d.report_id), date: r.date, pm: 'tm', book: 'chi', amount: N(d.amount), title: `Nợ TM – ${ten(d.name)}`, meta: '', ref: Number(d.id), ...noiCua(r) };
     dn.set(Number(d.id), g); ghiThem.push(g);
   }
+  // 08/12/2026 (anh Tiến: "dòng này đang hiện thông tin trùng với những gì ở tab khác") — "dòng khác" bỏ những dòng đã có ở chỗ khác, số tiền không đổi:
+  //  • phiếu rút về Quỹ ngoài (withdrawal) + lệch quỹ cuối tháng (lech_thang): đã ở khung Tiền rút về / phép tính
+  //  • Fabi ghi khách trả nợ chưa gắn (fabi_no, chỉ ca trước 15/11 khi Fabi còn bật trả nợ): đã tính vào tiền của ca
+  //  • tiền ra của khoản nợ kiểu cũ — cho vay cũ (loan) / khoản chi "Thành nợ" cũ (m:, không phải "Khách mượn – …"): có khoản nợ ngoài ca cùng ngày, cùng số ở danh sách trên (mỗi khoản một lần)
+  //  Còn lại (thu nợ của khoản tháng trước, dòng không ghép được) vẫn giữ — không mất dòng.
+  const KHAC_AN = new Set(['withdrawal', 'lech_thang', 'fabi_no']);
+  const choGhep = (ds || []).filter((d) => !d.report_id); const khacAn = [];
+  for (let i = khac.length - 1; i >= 0; i--) {
+    const r = khac[i]; let bo = KHAC_AN.has(r.src);
+    const kieuCu = r.src === 'loan' || String(r.id).startsWith('l:') || (String(r.id).startsWith('m:') && !/^Khách mượn –/.test(ten(r.title)));
+    if (!bo && r.loai === 'khac' && r.book === 'chi' && kieuCu) {
+      const j = choGhep.findIndex((d) => N(d.amount) === N(r.amount) && String(d.date) === String(r.date));
+      if (j >= 0) { choGhep.splice(j, 1); bo = true; }
+    }
+    if (bo) khacAn.unshift(...khac.splice(i, 1));
+  }
   const tt = (d) => (!d.closed_at ? 'con' : d.collect_kind === 'quan_chiu' ? 'quan_chiu' : d.collect_kind === 'tru_luong' ? 'tru_luong' : d.collect_kind === 'gia_dinh' ? 'nha' : 'da_thu');
   const dong = (d) => ({ ...d, amount: N(d.amount), tt: tt(d), ghi: dn.get(Number(d.id)) || null, thu: dc.get(Number(d.id)) || null });
   const laKhach = (d) => (d.grp || 'khach') === 'khach';
@@ -272,7 +288,7 @@ export function nhomNo(ds, rows) {
   }
   const thuTu = { kho: 0, chu: 1, khac: 2, nha: 3 };
   const noiBo = [...nb.values()].sort((a, b) => (thuTu[a.grp] ?? 9) - (thuTu[b.grp] ?? 9) || b.con - a.con || a.name.localeCompare(b.name));
-  return { khach, conKhach: { n: con.length, tong: con.reduce((s, d) => s + d.amount, 0) }, noiBo, lc, khac, ghiThem };
+  return { khach, conKhach: { n: con.length, tong: con.reduce((s, d) => s + d.amount, 0) }, noiBo, lc, khac, khacAn, ghiThem };
 }
 // Khoản nghi ghi trùng (app_fin_month.rut.dups) chia 2 loại: chi ↔ nợ ngoài ca (cũ) · nợ ngoài ca ↔ nợ trong ca (L10, có no_ca)
 export function trungNo(dups) {
