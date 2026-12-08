@@ -26,6 +26,7 @@ Trạng thái: anh "tạm chốt", xem thiết kế. **Chưa code** cho tới kh
    - LHP chuyển vào tài khoản kho (tài khoản kho thêm, kho nợ LHP thêm)
    - Kho trả lại LHP (trừ tài khoản kho, kho bớt nợ LHP)
 5. **Quán trả kho** giữ như bây giờ: Chủ chọn phiếu ở Hàng hoá › Thanh toán kho, tiền lấy từ tiền đã thu về của quán, kế toán bấm "Đã nhận" thì tài khoản kho cộng. **Bù trừ giữ nguyên** (Hàng hoá › Thanh toán kho, Chủ + Kế toán).
+   - Anh xác nhận 08/12: ngoài đời các quán khác **chỉ trả kho theo đường này** (anh trả từ tiền đã thu về của quán). Quán không tự chuyển trong ca, không trả hộ nhà cung cấp như LHP, không trả tiền mặt cho kho. Không cần thêm nút nào.
 6. **Mọi khoản trả nhà cung cấp** (LHP trả hộ trong ca, hoặc kho chi từ tài khoản kho) đều chờ kế toán bấm **"Đã lên phiếu nhập hàng"**.
 7. Khoản LHP trả hộ **cộng vào "Kho nợ LHP" ngay** lúc ghi, không chờ kế toán xác nhận. Chưa xác nhận thì hiện màu vàng.
 8. **Mọi khoản đang ở Công nợ tên "Kho tổng" là tiền kho còn nợ LHP.** Hiện chưa khoản nào đã trả.
@@ -60,7 +61,7 @@ Trạng thái: anh "tạm chốt", xem thiết kế. **Chưa code** cho tới kh
   - Cộng các dòng `kho_quy` loại `muon_ck`; trừ loại `tra_lhp` và `bu_tru`.
   - Bỏ phần `app__kho_ca()` sau khi chuyển khoản `kho_so`.
   - Không đóng `shift_debts` khi kho trả (đóng nợ có thể sinh thu nợ vào ca). Chỉ tính số.
-  - Nếu cơ sở khác cũng có nợ Kho tổng thì hiện "Kho nợ <quán>" theo từng quán (em tự quyết; hiện chỉ LHP có).
+  - Chỉ LHP cho kho mượn (anh xác nhận 08/12: quán khác không trả hộ). Nếu sau này quán khác có nợ Kho tổng thì cộng vào dòng "Kho nợ <quán đó>", không gộp vào LHP.
 - **Dấu xác nhận "Đã lên phiếu nhập hàng":**
   - Bảng mới: nguồn `debt` (shift_debts.id) hoặc `kho_quy` (id loại `chi`), ai bấm, lúc nào.
   - Có "Bỏ xác nhận" (Chủ, Kế toán) — em tự quyết.
