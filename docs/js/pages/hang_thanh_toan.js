@@ -2,13 +2,13 @@
 //  Thay thẻ Chốt tháng: mỗi dòng là một phiếu có hoá đơn kho. Chủ tích phiếu đã xong đủ bước → dòng tổng cộng đúng tiền các phiếu đã tích, chia theo cơ sở →
 //  "Trả kho X đ" (không có ô số tiền; tiền đi Quỹ ngoài → kế toán Đã nhận → Quỹ kho). Phiếu đã nằm trong lần trả thì khoá. Bù trừ với tiền kho nợ LHP (Chủ, Kế toán).
 //  Kế toán, Quản lý tổng xem mọi cơ sở; quản lý cơ sở chỉ thấy cơ sở mình. Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
-import { catalog } from '../data.js?v=2026.12.08.4';
-import { rpc } from '../sb.js?v=2026.12.08.4';
-import { dmy, fmt, vnd } from '../tien.js?v=2026.12.08.4';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.4';
-import { render as rerender } from '../app.js?v=2026.12.08.4';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.08.4';
-import { qs } from './giao_hang.js?v=2026.12.08.4';
+import { catalog } from '../data.js?v=2026.12.08.8';
+import { rpc } from '../sb.js?v=2026.12.08.8';
+import { dmy, fmt, vnd } from '../tien.js?v=2026.12.08.8';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.8';
+import { render as rerender } from '../app.js?v=2026.12.08.8';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.08.8';
+import { qs } from './giao_hang.js?v=2026.12.08.8';
 
 const HH = '#/hang-hoa';
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
