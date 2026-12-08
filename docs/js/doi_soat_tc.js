@@ -1,6 +1,5 @@
 // Đối soát dòng thu chi ở phiếu chốt ca: chọn nhóm (hoặc "Không tính") rồi bấm Đối soát.
 // Dùng chung cho trang Đối soát (gom việc) và bước Tiền của trang Đối soát ca.
-import { hoiLyDo } from './ly_do.js?v=2026.12.08.5';
 import { rpc } from './sb.js?v=2026.12.08.5';
 import { dmy, dt, fmt } from './tien.js?v=2026.12.08.5';
 import { dialog, html, showSaved, str } from './ui.js?v=2026.12.08.5';
@@ -30,7 +29,7 @@ export function tcList(box, rows, { cats = [], brById = null, showReport = true,
     // "Chi lương – …" (người trả lương tiền mặt, bước 39): chọn sẵn nhóm Lương
     const luong = r.status === 'cho' && !r.category_id && /^Chi lương – /.test(r.note || '') ? (catsOf(r.kind).find((c) => c.name === 'Lương') || {}).id : null;
     const v = r.status === 'cho' ? r.category_id || luong || '' : r.excluded ? 'x' : r.category_id || '';
-    return html`<select class="input sm dt-cat" aria-label="Nhóm">${v === '' ? html`<option value="">— Chọn nhóm —</option>` : ''}${catsOf(r.kind).map((c) => html`<option value="${c.id}" ${String(v) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}<option value="x" ${v === 'x' ? 'selected' : ''}>Không tính</option></select>`;
+    return html`<select class="input sm dt-cat" aria-label="Nhóm">${v === '' ? html`<option value="">— Chọn nhóm —</option>` : ''}${catsOf(r.kind).map((c) => html`<option value="${c.id}" ${String(v) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}${r.excluded || r.auto ? html`<option value="x" ${v === 'x' ? 'selected' : ''}>Nợ / luân chuyển (không tính lãi)</option>` : ''}</select>`;   // tệp 290: bỏ chọn tay "Không tính"
   };
   // bước 90: khoản chi lương tiền mặt → gán cho nhân viên (không bắt buộc) — Bảng công cộng vào "Lương tiền mặt đã trả"
   const isLuong = (r) => r.kind === 'chi' && r.pay === 'tien_mat' && (/lương/i.test(r.note || '') || r.category === 'Lương' || !!r.employee_id);
@@ -54,8 +53,7 @@ export function tcList(box, rows, { cats = [], brById = null, showReport = true,
   };
   box.innerHTML = str(rows.length ? html`${rows.map(row)}` : html`<div class="st-meta" style="padding:6px 0">Không có khoản thu chi nào.</div>`);
   const call = async (b, r, catVal, ok) => {
-    let ld = null;
-    if (ok && catVal === 'x' && !r.auto && !(r.excluded && r.ly_do)) { ld = await hoiLyDo(`${r.note || ''} · ${fmt(r.amount)}đ`); if (ld === null) return; }   // tệp 240
+    const ld = catVal === 'x' ? r.ly_do || null : null;
     b.disabled = true;
     try {
       await rpc('app_tc_check', { p_report: r.report_id, p_mkey: r.mkey, p_category: catVal && catVal !== 'x' ? Number(catVal) : null, p_excluded: catVal === 'x', p_checked: ok, p_ly_do: ld });

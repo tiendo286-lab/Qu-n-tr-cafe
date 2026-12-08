@@ -1,4 +1,5 @@
 // Giả lập các hàm app_fin_* (Chốt tháng) trong bộ nhớ — chỉ để chạy thử giao diện (lấy số từ phiếu ca giả, không qua bản đối soát)
+const KT290 = 'Không còn chọn "Không tính" (anh Tiến bỏ 08/12/2026).';   // tệp 290
 export function makeFin(T, me) {
   for (const t of ['fin_entries', 'fin_move_cats', 'fin_month_closes', 'fin_close_log', 'fin_branch_managers']) T[t] = T[t] || [];
   T.fin_categories = T.fin_categories || [['chi', 'Nguyên liệu'], ['chi', 'Lương'], ['chi', 'Mặt bằng'], ['chi', 'Điện nước'], ['chi', 'Sửa chữa & thiết bị'], ['chi', 'Marketing'], ['chi', 'Vật dụng'], ['chi', 'Khác'], ['chi', 'Âm tiền – quán chịu'], ['thu', 'Thu khác']]
@@ -26,7 +27,7 @@ export function makeFin(T, me) {
     const mv = (rid) => T.shift_report_moves.filter((x) => x.report_id === rid);
     const moves = []; dn.forEach((r) => { const seen = {}; mv(r.id).forEach((x) => { const h = `${x.kind}|${x.amount}|${x.note}`; seen[h] = (seen[h] || 0) + 1; const mkey = h + '#' + seen[h];
       const c = T.fin_move_cats.find((z) => z.report_id === r.id && z.mkey === mkey);
-      moves.push({ report_id: r.id, date: r.work_date, shift: r.shift, kind: x.kind, amount: x.amount, note: x.note, mkey, category_id: c ? c.category_id : null, excluded: c ? !!c.excluded : x.amount > 0, set: !!c }); }); });
+      moves.push({ report_id: r.id, date: r.work_date, shift: r.shift, kind: x.kind, amount: x.amount, note: x.note, mkey, category_id: c ? c.category_id : null, excluded: c ? !!c.excluded : false /* tệp 290 */, set: !!c }); }); });
     const entries = T.fin_entries.filter((e) => e.branch_id === b && e.entry_date >= from && e.entry_date <= to).map((e) => ({ ...e, category: T.fin_categories.find((c) => c.id === e.category_id)?.name || null, by: name(e.created_by) }));
     const days = [...new Set(dn.map((r) => r.work_date))].sort().map((d) => { const x = dn.filter((r) => r.work_date === d); const c = T.daily_cash_closings.find((z) => z.branch_id === b && z.work_date === d);
       const op = rs.find((r) => r.work_date === d)?.opening_cash ?? null; const pc = s(x, 'pos_cash'); const mc = x.reduce((t, r) => t + mv(r.id).filter((z) => z.kind === 'tien_mat').reduce((u, z) => u + z.amount, 0), 0);
@@ -59,7 +60,7 @@ export function makeFin(T, me) {
         const h = `${x.kind}|${x.amount}|${x.note}`; seen[h] = (seen[h] || 0) + 1; const mkey = h + '#' + seen[h];
         const c = T.fin_move_cats.find((z) => z.report_id === r.id && z.mkey === mkey);
         out.push({ src: 'ca', report_id: r.id, mkey, branch_id: r.branch_id, date: r.work_date, shift: r.shift, kind: x.amount < 0 ? 'chi' : 'thu', pay: x.kind, amount: Math.abs(x.amount), note: x.note,
-          category_id: c ? c.category_id : null, category: T.fin_categories.find((k) => k.id === c?.category_id)?.name || null, excluded: c ? !!c.excluded : x.amount > 0,
+          category_id: c ? c.category_id : null, category: T.fin_categories.find((k) => k.id === c?.category_id)?.name || null, excluded: c ? !!c.excluded : false /* tệp 290 */,
           employee_id: c?.employee_id || null,   // bước 90
           auto: x.auto || null,   // bước 96: dòng tự thêm (muon = nợ TM khách)
           loan_id: (T.branch_loans || []).find((l) => l.report_id === r.id && l.mkey === mkey)?.id || null,
@@ -121,9 +122,10 @@ export function makeFin(T, me) {
       if (!c) { c = { report_id: p_report, mkey: p_mkey, category_id: null, excluded: 0, checked: 0 }; T.fin_move_cats.push(c); }
       c.employee_id = p_emp || null;
     },
-    app_tc_check({ p_report, p_mkey, p_category, p_excluded, p_checked }) {
+    app_tc_check({ p_report, p_mkey, p_category, p_excluded, p_checked, _noi }) {
+      if (p_excluded && p_checked && !_noi) throw new Error(KT290);
       const r = T.shift_reports.find((x) => x.id === p_report); if (!tcCan(r.branch_id)) throw new Error('Bạn không được xem / sửa thu chi của cơ sở này.'); guard(r.branch_id, r.work_date);
-      if (p_checked && !p_excluded && !p_category) throw new Error('Chọn nhóm (hoặc "Không tính") rồi mới đối soát.');
+      if (p_checked && !p_excluded && !p_category) throw new Error('Chọn nhóm rồi mới đối soát.');
       T.fin_move_cats = T.fin_move_cats.filter((z) => !(z.report_id === p_report && z.mkey === p_mkey)).concat([{ report_id: p_report, mkey: p_mkey, category_id: p_excluded ? null : p_category,
         excluded: p_excluded ? 1 : 0, checked: p_checked ? 1 : 0, checked_by: p_checked ? me.account_id : null, checked_at: p_checked ? now() : null }]);
     },
@@ -158,13 +160,14 @@ export function makeFin(T, me) {
       if (tot !== row.amount) throw new Error(`Tổng người chịu (${tot}) phải bằng số tiền khoản (${row.amount}).`);
       const SF = T.__SF; let id = Math.max(0, ...SF.map((k) => k.id)) + 1;
       p_people.forEach((x) => SF.push({ id: id++, report_id: p_report, item: 'am_tien', employee_id: x.employee_id, amount: x.amount, reason: p_reason || row.note, status: 'tru_luong', auto_tru: true, move_mkey: p_mkey, created_by: me.account_id }));
-      tc.app_tc_check({ p_report, p_mkey, p_category: null, p_excluded: true, p_checked: true }); return p_people.length;
+      tc.app_tc_check({ p_report, p_mkey, p_category: null, p_excluded: true, p_checked: true, _noi: true }); return p_people.length;
     },
     app_tc_move_ka_undo({ p_report, p_mkey }) {
       T.__SF.filter((k) => k.report_id === p_report && k.move_mkey === p_mkey).forEach((k) => { k.status = 'huy'; });
       T.fin_move_cats = T.fin_move_cats.filter((z) => !(z.report_id === p_report && z.mkey === p_mkey));
     },
     app_tc_bulk_cat({ p_items, p_category, p_excluded }) {
+      if (p_excluded) throw new Error(KT290);
       let n = 0;
       for (const it of p_items) {
         if (it.src === 'ca') tc.app_tc_check({ p_report: it.report_id, p_mkey: it.mkey, p_category, p_excluded, p_checked: true });
@@ -192,7 +195,8 @@ export function makeFin(T, me) {
     app_fin_entry_delete({ p_id }) { const e = T.fin_entries.find((x) => x.id === p_id); if (!e) return; need(e.branch_id); guard(e.branch_id, e.entry_date); T.fin_entries = T.fin_entries.filter((x) => x !== e); },
     app_fin_move_set({ p_report, p_mkey, p_category, p_excluded }) {
       const r = T.shift_reports.find((x) => x.id === p_report); need(r.branch_id); guard(r.branch_id, r.work_date);
-      T.fin_move_cats = T.fin_move_cats.filter((z) => !(z.report_id === p_report && z.mkey === p_mkey)).concat([{ report_id: p_report, mkey: p_mkey, category_id: p_excluded ? null : p_category, excluded: p_excluded ? 1 : 0 }]);
+      if (p_excluded) throw new Error(KT290);
+      T.fin_move_cats = T.fin_move_cats.filter((z) => !(z.report_id === p_report && z.mkey === p_mkey)).concat([{ report_id: p_report, mkey: p_mkey, category_id: p_category, excluded: 0 }]);
     },
     app_fin_close({ p_branch, p_month, p_note }) {
       need(p_branch); if (p_month >= today().slice(0, 7)) throw new Error('Chỉ chốt được tháng đã kết thúc.');

@@ -40,7 +40,7 @@ dat('xếp theo số tiền, mục chưa ghi nằm cuối', JSON.stringify(ten) 
 dat('mục ngừng dùng không có khoản thì ẩn', !ten.includes(7));
 dat('phần trăm trên doanh thu', H.chi[0].pct === 20 && H.chi.find((r) => r.id === 3).pct === 0);
 dat('khoản của từng mục', H.chi.find((r) => r.id === 11).items.moves.length === 1 && H.chi.find((r) => r.id === 0).items.moves.length === 1 && H.chi.find((r) => r.id === 2).n === 1 && H.chi.find((r) => r.id === 'kho').n === 1);
-dat('mục còn thiếu, thu khác, không tính', JSON.stringify(H.thieu) === '["Mặt bằng"]' && H.thu.length === 1 && H.thu[0].items.moves.length === 1 && H.khong.length === 1, [H.thieu, H.thu]);
+dat('mục còn thiếu, thu khác (tệp 290: bỏ danh sách không tính)', JSON.stringify(H.thieu) === '["Mặt bằng"]' && H.thu.length === 1 && H.thu[0].items.moves.length === 1 && H.khong === undefined, [H.thieu, H.thu]);
 
 let G = goiLech({ tm: 50000, ck: -30000 }, { tm: { cach: 'ql', people: [{ employee_id: 3, amount: 30000 }, { employee_id: 4, amount: 0 }], reason: 'a' }, ck: { reason: 'b' } });
 dat('gói lệch: quản lý chịu một phần, thừa', !G.loi.length && JSON.stringify(G.lech) === JSON.stringify([{ method: 'tien_mat', quan_chiu: 20000, reason: 'a', people: [{ employee_id: 3, amount: 30000 }] }, { method: 'chuyen_khoan', quan_chiu: -30000, reason: 'b', people: [] }]), G);

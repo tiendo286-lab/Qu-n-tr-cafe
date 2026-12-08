@@ -1,5 +1,5 @@
 // Tệp 282 — Chốt tháng MỘT TRANG (mẫu anh Tiến duyệt 03–04/12/2026). role=chu | qlt | ql · máy tính + --phone · thêm confirm=1.
-// Kiểm: thứ tự khung (việc → rút tiền → Khách nợ → Nợ nội bộ → Luân chuyển → Bảng chi → Bảng thu theo ngày → Không tính → Chốt ở cuối);
+// Kiểm: thứ tự khung (việc → rút tiền → Khách nợ → Nợ nội bộ → Luân chuyển → Bảng chi → Bảng thu theo ngày → Chốt ở cuối (tệp 290: bỏ khung Không tính));
 // Khách nợ (Đã thu chọn ngày + loại tiền + ca tuỳ chọn, Trừ lương, Quán chịu chỉ Chủ, Huỷ); Nợ nội bộ không chặn; một hộp Thêm (không chọn ca = ngoài ca);
 // thêm vào ca nói rõ "ca tự Mở lại" + hỏi lại khi nghi trùng; khoản trong ca chưa chọn mục hiện riêng; việc ghép lương chặn Chốt tháng; Chủ xoá phiếu rút đã nhận.
 // Máy chủ giả: rct_gia.js (window.__RCT: b282, no282, tm_con, trung282, stc281, log).
@@ -53,7 +53,7 @@ export default async ({ sleep, out }) => {
     await go(url, '#ct-s6');
 
     // ----- 1. một trang, đúng thứ tự; nút chốt ở cuối
-    const thuTu = ['#ct-tien', '#ct-s-rut', '#ct-s-kn', '#ct-s-nb', '#ct-s-lc', '#ct-s4', '#ct-s-thu', '#ct-s-khong', '#ct-s6', '#ct-chi-tiet'];
+    const thuTu = ['#ct-tien', '#ct-s-rut', '#ct-s-kn', '#ct-s-nb', '#ct-s-lc', '#ct-s4', '#ct-s-thu', '#ct-s6', '#ct-chi-tiet'];
     chk(thuTu.every((s) => $(s)), 'thiếu khung: ' + thuTu.filter((s) => !$(s)).join(' '));
     chk(thuTu.every((s, i) => !i || sau($(thuTu[i - 1]), $(s))), 'thứ tự khung sai');
     chk($('#ct-s6 #ct-tien-go') && !$('#ct-tien #ct-tien-go'), 'nút Chốt tiền phải nằm ở khung cuối trang');
@@ -65,30 +65,30 @@ export default async ({ sleep, out }) => {
     // ----- 2. danh sách việc: khoản trong ca chưa xếp, ghép lương, nghi trùng nợ
     const vX = $('#ct-tien li[data-k=xep]'); vX.querySelector('details').open = true; await sleep(150);
     chk(/Khách đền thử/.test(txt(vX.querySelector('.ct-vl'))) && new RegExp(`ca ${c0.shift}`).test(txt(vX.querySelector('.ct-vl'))) && !/ngoài ca/.test(txt(vX.querySelector('.ct-vl'))), 'việc Xếp hạng mục không liệt kê khoản TRONG CA: ' + txt(vX.querySelector('.ct-vl')));
-    chk(vX.querySelector('.ct-go-btn')?.dataset.go === 'ct-s-khong', 'nút Xử lý của Xếp hạng mục phải tới khung Không tính');
+    chk(vX.querySelector('.ct-go-btn')?.dataset.go === 'ct-s-thu', 'nút Xử lý của Xếp hạng mục (chỉ có khoản thu) phải tới Bảng thu');
     const vG = $('#ct-tien li[data-k=ghep_luong]'); chk(vG && /Còn 2 lượt/.test(txt(vG)) && vG.classList.contains('cho'), 'thiếu việc Ghép phiếu chi lương tiền mặt (của Chủ)');
     const vT = $('#ct-tien li[data-k=trung]'); chk(vT && /2 cặp/.test(txt(vT)) && /nợ ngoài ca trùng nợ trong ca/.test(txt(vT)), 'việc nghi ghi trùng không đếm cặp nợ ngoài ca ↔ trong ca: ' + txt(vT));
     $('.ct-dup').open = true; await sleep(100); chk($$('#ct-dup-noca .ct-row').length === 1 && /Kho tổng thử/.test(txt('#ct-dup-noca')), 'khung nghi trùng thiếu nhóm nợ ngoài ca trùng nợ trong ca');
     chk($('#ct-tien li[data-k=no_khach] .ct-go-btn')?.dataset.go === 'ct-s-kn', 'nút Xử lý của Nợ khách phải tới khung Khách nợ');
 
-    // ----- 3. Khoản không tính: khoản trong ca chưa chọn mục hiện riêng
-    chk($$('#ct-can-list .ct-row').length === 1 && /Khách đền thử/.test(txt('#ct-can-list')) && /chưa ai chọn mục/.test(txt('#ct-can-muc')), 'khoản thu trong ca chưa chọn mục không hiện ở "cần chọn mục"');
-    chk(!!$('#ct-can-list select.ct-mv') === true, 'khoản cần chọn mục phải có ô chọn mục ngay trên dòng');
+    // ----- 3. (tệp 290) không còn khung Khoản không tính; khoản thu trong ca chưa chọn mục nằm ở Bảng thu › Chưa phân nhóm, có ô chọn mục
+    chk(!$('#ct-s-khong') && !$('#ct-can-list'), 'còn khung Khoản không tính');
+    { const hm = $$('#ct-s-thu details.ct-hm').find((d) => /Chưa phân nhóm/.test(txt(d.querySelector('summary')))); if (hm) { hm.open = true; await sleep(150); }
+      chk(hm && /Khách đền thử/.test(txt(hm)) && !!hm.querySelector('select.ct-mv') && !hm.querySelector('select.ct-mv option[value="x"]'), 'khoản thu chưa chọn mục không ở Bảng thu › Chưa phân nhóm (có ô chọn mục, không còn "Không tính")'); }
 
     // ----- 4. Bảng thu theo ngày
     const ng = $$('#ct-s-thu details.ct-ng'); chk(ng.length >= 1 && /Doanh thu/.test(txt('#ct-s-thu .ct-ngh')), 'bảng thu theo ngày trống');
     const n1 = ng.find((x) => x.dataset.ng === c1.work_date); if (n1) { n1.open = true; await sleep(150); }
     chk(n1 && /Bán vỏ thử/.test(txt(n1)) && new RegExp(`Ca ${c1.shift}`).test(txt(n1)), 'bấm ngày không thấy từng ca + khoản thu khác');
     chk(/Cả tháng/.test(txt('#ct-s-thu .ct-ngf')) && $('#ct-add-thu') && $('#ct-add') && sau($('#ct-add'), $('#ct-add-thu')), 'bảng thu / bảng chi phải có nút thêm riêng');
-    chk(!/Khách đền thử/.test(txt('#ct-s-thu')), 'khoản thu chưa chọn mục không được cộng vào bảng thu');
+    chk(/Khách đền thử/.test(txt('#ct-s-thu .ct-ngt')), 'tệp 290: khoản thu chưa chọn mục vẫn là tiền thu (không còn mặc định Không tính) — phải hiện trong bảng thu theo ngày');
     tran('bảng thu');
     // ----- 4b. (07/12) dải màu đầu khung + dòng còn việc màu đỏ
     { const bg = (e) => (e ? getComputedStyle(e).backgroundColor : ''); const trang = (c) => !c || /rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/.test(c);
       chk($('#ct-s-kn .ct-mk[data-m=do]') && /3 khoản/.test(txt('#ct-s-kn .ct-mkn')), 'khung Khách nợ còn nợ mà dải đầu khung không đỏ / không ghi số khoản: ' + txt('#ct-s-kn .ct-mk'));
-      chk(['do', 'vang', 'xanh'].includes($('#ct-s4 .ct-mk')?.dataset.m) && $('#ct-s-rut .ct-mk') && $('#ct-s-thu .ct-mk') && $('#ct-s-khong .ct-mk[data-m=do]') && $('#ct-s-nb .ct-mk[data-m=xam]') && $('#ct-s-lc .ct-mk') && $('#ct-s-phep .ct-mk[data-m=xam]'), 'thiếu dải màu đầu khung');
+      chk(['do', 'vang', 'xanh'].includes($('#ct-s4 .ct-mk')?.dataset.m) && $('#ct-s-rut .ct-mk') && $('#ct-s-thu .ct-mk') && $('#ct-s-nb .ct-mk[data-m=xam]') && $('#ct-s-lc .ct-mk') && $('#ct-s-phep .ct-mk[data-m=xam]'), 'thiếu dải màu đầu khung');
       const todo = $('#ct-s4 details.ct-hm.todo'); chk(!todo || !trang(bg(todo)), 'dòng Chưa phân nhóm không có nền đỏ');
       chk(!trang(bg($('#ct-s-kn .ct-no.con'))), 'dòng khách còn nợ không có nền đỏ');
-      chk(!trang(bg($('#ct-can-list .ct-row'))), 'khoản cần chọn mục không có nền đỏ');
       const ngDo = $$('#ct-s-thu details.ct-ng.do'); chk(ngDo.length ? $('#ct-s-thu .ct-mk[data-m=do]') && /●/.test(txt(ngDo[0].querySelector('summary'))) : $('#ct-s-thu .ct-mk[data-m=xanh]'), 'ngày có ca chưa Hoàn thành không đỏ / dải đầu khung sai');
       chk(document.documentElement.scrollWidth <= innerWidth + 1, 'trang tràn ngang: ' + document.documentElement.scrollWidth); }
 

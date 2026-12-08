@@ -14,7 +14,6 @@ import { watchGio } from '../gio_chot.js?v=2026.12.08.5';
 import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.08.5';
 import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.08.5';
 import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.08.5';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.08.5';
 import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.08.5';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
@@ -976,12 +975,10 @@ function catSelect(D, x) {
   const loose = cats.filter((c) => !types.some((t) => String(t.id) === String(c.type_id)));
   return html`<select class="input sm stc-cat ${x.cat || x.no_cost ? '' : 'need'}" data-catx="${x.id}" aria-label="Nhóm chi"><option value="">— Chọn nhóm —</option>
     ${types.map((t) => { const cc = cats.filter((c) => String(c.type_id) === String(t.id)); return cc.length ? html`<optgroup label="${t.name}">${cc.map(opt)}</optgroup>` : ''; })}${loose.map(opt)}
-    ${isMove ? html`<option value="x" ${x.no_cost && !x.cat && !muonKho ? 'selected' : ''}>Không tính</option>` : ''}${choKho || muonKho ? html`<option value="kho" ${muonKho ? 'selected' : ''}>Cho kho tổng mượn</option>` : ''}</select>`;
+    ${choKho || muonKho ? html`<option value="kho" ${muonKho ? 'selected' : ''}>Cho kho tổng mượn</option>` : ''}</select>`;
 }
 async function setCat(D, x, v) {
   if (String(x.id).startsWith('m:')) {
-    let ld = null;
-    if (v === 'x' && !khongTinh(x) && x.meta === 'Phiếu ca') { ld = await hoiLyDo(`${x.title} · ${fmt(x.amount)}`); if (ld === null) { redraw({ kind: 'ui' }); return; } }   // tệp 240
     const [, rid, ...mk] = String(x.id).split(':');
     if (v === 'kho') {
       await rpc('app_kho_ca_muon', { p_report: Number(rid), p_mkey: mk.join(':') });
@@ -989,13 +986,13 @@ async function setCat(D, x, v) {
       D.kho_ca = [...new Set([...(D.kho_ca || []), String(x.id)])];
       after('Đã ghi: cho kho tổng mượn', { kind: 'cat', id: x.id, cat: null, no_cost: true }); return;
     }
-    await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v && v !== 'x' ? Number(v) : null, p_excluded: v === 'x', p_checked: !!v, p_ly_do: ld });
+    await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v ? Number(v) : null, p_excluded: false, p_checked: !!v, p_ly_do: null });   // tệp 290: bỏ "Không tính"
     if (D.kho_ca) D.kho_ca = D.kho_ca.filter((k) => k !== String(x.id));
-    if (D.khong_tinh) { if (v === 'x' && ld) D.khong_tinh[x.id] = { ly_do: ld }; else if (v !== 'x') delete D.khong_tinh[x.id]; }
+    if (D.khong_tinh) delete D.khong_tinh[x.id];
   } else {
     await rpc('app_stc_entry_save', { p_id: idNum(x.id), p: { entry_date: x.date, kind: 'chi', amount: Number(x.amount), note: x.title, pay_method: x.pm === 'ck' ? 'chuyen_khoan' : 'tien_mat', category_id: v ? Number(v) : null }, p_reason: 'Chọn nhóm' });
   }
-  after(v ? 'Đã chọn nhóm' : 'Đã bỏ nhóm', { kind: 'cat', id: x.id, cat: v && v !== 'x' ? ((FTV?.cats || []).find((q) => String(q.id) === String(v))?.name || null) : null, no_cost: v === 'x' });
+  after(v ? 'Đã chọn nhóm' : 'Đã bỏ nhóm', { kind: 'cat', id: x.id, cat: v ? ((FTV?.cats || []).find((q) => String(q.id) === String(v))?.name || null) : null, no_cost: false });
 }
 const debtName = (x) => String(x.title || '').replace(/^Nợ (TM|CK)\s*[:–-]\s*/, '');
 function debtPills(D, x) {
@@ -1159,7 +1156,7 @@ function bankOutDialog(D, caId) {
 }
 // ---- bước 152: bộ lọc đầy đủ (thay trang Thu chi cũ)
 const SRC_OPTS = [['', 'Mọi nguồn'], ['ca', 'Từ phiếu ca'], ['tay', 'Quản lý tạo (ngoài ca)'], ['bu', 'Nộp bù khoản âm'], ['lech', 'Chênh lệch']];
-const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['kt', 'Không tính'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá']];
+const ST_OPTS = [['', 'Mọi trạng thái'], ['todo', 'Chưa phân loại'], ['kt', 'Không tính chi phí'], ['cho', 'Chờ xử lý'], ['tl', 'Có trừ lương'], ['void', 'Đã xoá']];
 const TL_ST = { tru_luong: 'Trừ lương', da_bu: 'Đã nộp bù', mien: 'Miễn', huy: 'Đã huỷ' };
 function filterBar(D, book) {   // bước 164: mỗi ô chọn ghi tên trước giá trị, ô đang lọc tô nâu; điện thoại gom vào ⚙ Lọc
   const f = parseLoc(P.loc); const nOn = ['src', 'type', 'cat', 'st', 'no', 'cl'].filter((k) => f[k]).length;
@@ -1372,7 +1369,7 @@ function tongPage(D, D0 = D, B = null) {   // bước 166 (KH5): mẫu B — Vi�
       if (t.kind === 'lech') return t.ref.ca_id != null ? html`<button type="button" class="btn sm secondary" data-golech="${t.ref.ca_id}|${t.ref.pm}">Xử lý ↓</button>`   // 04/12: tới dòng của ca ở khung Chênh lệch ngay dưới
         : html`<a class="btn sm secondary" href="${q({ tab: t.ref.book, pm: t.ref.pm, cot: 'lech' })}">Xử lý ›</a>`;
       if (t.kind === 'cat') return t.ref.ca_id == null ? html`<a class="btn sm secondary" href="${q({ tab: 'chi', pm: t.ref.pm, cot: '', loc: 'st:todo' })}">Phân loại ›</a>`
-        : D.ct_can ? html`<a class="btn sm secondary" href="#/quan-ly/chot-thang?cn=${P.cn}&thang=${P.thang}&xem=khong">Chọn mục ›</a>`   // 04/12 (spec §5.5.1): khoản của ca chọn mục ở Chốt tháng
+        : D.ct_can ? html`<a class="btn sm secondary" href="#/quan-ly/chot-thang?cn=${P.cn}&thang=${P.thang}&xem=xep">Chọn mục ›</a>`   // 04/12 (spec §5.5.1): khoản của ca chọn mục ở Chốt tháng (tệp 290: Bảng chi phí)
           : html`<a class="btn sm secondary" href="${caHref(t.ref.ca_id)}">Mở ca ›</a>`;
       return D.owner ? html`<button type="button" class="btn sm" data-qnok="${idNum(t.ref.id)}">Đã nhận tiền</button>` : html`<span class="st-meta">chờ Chủ</span>`;
     };

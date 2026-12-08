@@ -454,6 +454,16 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 | 12 | Lấy số liệu tự động từ iPOS | iPOS **không có cổng kết nối công khai**; chỉ mở cho đối tác. Anh Tiến hỏi iPOS về API / xuất Excel báo cáo ca rồi tính tiếp. |
 
 
+## 5d5. Bỏ hẳn "Không tính" ở khoản thu chi phiếu ca — anh Tiến CHỐT 08/12/2026 (nút bấm), máy chủ tệp `290`
+- Mỗi khoản ghi trong ca thuộc đúng 1 loại: **thu doanh · thu khác · thu nợ · thu luân chuyển · chi quán · chi nợ · chi luân chuyển**. Không còn lựa chọn tay "Không tính" (Chốt ca, Sổ thu chi, Chốt tháng, đổi nhóm hàng loạt — máy chủ từ chối).
+- Chi nợ = cho khách, người nhà, kho tổng mượn (nút Thành nợ / Báo nợ / Cho kho tổng mượn). Luân chuyển = phiếu Luân chuyển TM – CK. Hai loại này + Khách mượn vẫn do web tự đánh dấu không tính lãi như cũ.
+- **Giải trình lệch = khoản treo**: nhóm "Giải trình lệch" (có ở cả thu và chi); khi Hoàn thành đối soát ca, dương tính thu quán, âm tính chi quán.
+- Tiền bo / tiền thừa khách để lại → **Thu khác**. Tiền bàn ca trước ca sau mới thu → **Thu nợ**. Đồ ăn uống chủ lấy ở quán → **Chi quán**.
+- Khoản thu ở phiếu ca chưa chọn nhóm KHÔNG còn mặc định "Không tính": là khoản thu chưa phân nhóm (tính vào thu, chặn Chốt tiền tới khi chọn nhóm).
+- Chốt tháng: bỏ khung "Khoản không tính vào thu chi"; khoản chưa nhóm chọn ở dòng "Chưa phân nhóm" của Bảng chi phí / Bảng thu.
+- Khoản cũ (tệp 290): tiền bo / tiền thừa đang chưa chọn → Thu khác; khoản chọn tay "Không tính" (không phải luân chuyển / nợ / trừ lương / cho vay / cho kho mượn) → về chưa chọn nhóm để quản lý chọn lại.
+- **Chưa làm, chờ anh:** đổi một khoản thu đã ghi trong ca thành "Thu nợ" sau khi ca đã đối soát (cần ghép với khoản nợ đang mở, đụng tiền đối soát ca). Tạm thời các khoản "tiền bàn ca trước" cũ để quản lý chọn nhóm.
+
 ## 5d4. Chốt tháng một trang — anh Tiến DUYỆT MẪU 03–04/12/2026 (trả lời từng điểm bằng nút bấm), thiết kế `tai_lieu/superpowers/specs/2026-12-04-chot-thang-mot-trang-design.md`, máy chủ tệp `282` — ĐÃ LÊN WEB 2026.12.04.1 + tệp 282 chạy thật 04/12/2026 08:03 (anh Tiến xem ảnh trang + duyệt số chạy thử: "Duyệt số, đưa lên web")
 
 - **Rút tiền tài khoản muộn sang tháng sau (anh Tiến xác nhận 08/12/2026, chọn 3 chỗ sửa bằng nút bấm — web 2026.12.08.4, chỉ giao diện, số không đổi).** Tiền chuyển khoản của tháng = tiền thực nhận từng ngày cộng lại (số dư ngân hàng kế toán nhập chỉ để tính tiền thực nhận); chỉ tháng 11/2026 (tháng đầu) có thêm số dư ngân hàng sáng 01/11 — KHÔNG đưa về 0 (chạy thử: 4 quán lệch ngân hàng cả 30 ngày). Cuối tháng chưa rút hết thì ngày chuyển tiền ra quản lý làm phiếu **"Chuyển tiền về quỹ" ở CA của ngày chuyển, chọn tiền tháng trước** (tệp 273) — tính là rút cuối tháng trước, so ngân hàng trừ đúng ngày chuyển. Chủ chỉ Chốt tháng khi đã rút hết (tháng đã chốt thì phiếu ở ca không chọn được). Mọi quán như nhau.

@@ -228,7 +228,7 @@ export default async ({ sleep, out }) => {
     const ti = $$('.stc-ti[data-kind="cat"]').find((r) => /đổi bình gas/i.test(tx(r)));
     const ta = ti && ti.querySelector('a'); const th = ta ? ta.getAttribute('href') : '';
     if (role === 'ql') ok(!!ta && tc(ta) === 'Mở ca ›' && /#\/ca\/doi-soat\?id=172/.test(th), `D3. quản lý (không được giao Chốt tháng): khoản chưa phân loại của ca → Mở ca › (${tc(ta)} ${th})`);
-    else ok(!!ta && tc(ta) === 'Chọn mục ›' && /#\/quan-ly\/chot-thang\?/.test(th) && /cn=1/.test(th) && /thang=2026-11/.test(th) && /xem=khong/.test(th), `D3. khoản chưa phân loại của ca → Chọn mục › sang Chốt tháng (${tc(ta)} ${th})`);
+    else ok(!!ta && tc(ta) === 'Chọn mục ›' && /#\/quan-ly\/chot-thang\?/.test(th) && /cn=1/.test(th) && /thang=2026-11/.test(th) && /xem=xep/.test(th), `D3. khoản chưa phân loại của ca → Chọn mục › sang Chốt tháng › Bảng chi phí (tệp 290) (${tc(ta)} ${th})`);
     const hub = $$('nav.hub-tabs a'); const hubTx = hub.map(tc);   // mục con của nhóm Quản lý ca (thanh đầu trang)
     const menuA = [...hub, ...$$('nav.sidebar a')];
     ok(hubTx.some((t) => /^sổ thu chi$/i.test(t)) && !hubTx.some((t) => /^(công nợ|chênh lệch tiền)$/i.test(t)) && !menuA.some((a) => /quan-ly\/(cong-no|chenh-lech)/.test(a.getAttribute('href') || '')), `D4. nhóm Quản lý ca chỉ còn ${hubTx.join(' · ')} — không còn Công nợ / Chênh lệch tiền`);

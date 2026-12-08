@@ -82,7 +82,7 @@ export async function renderNew(R0, P, SH) {
       pos_debt: num(R.pos_debt), cash_counted: num(R.cash_counted), pos_diff: num(R.pos_diff) },
     sign: Number(R.pos_diff) < 0 ? -1 : 1,
     opening_note: R.opening_note || '', debts: (R.debts || []).map((d) => ({ ...d })), reported_transfer: num(R.reported_transfer), transfer_note: R.transfer_note || '',
-    moves: collapseMoves(R.moves || []).map((m, i) => { const saved = mem.categories?.[i]; return {...m, ...(m.kind === 'doi_tien' ? {} : { sign: chieu(m) }), category: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.category : undefined, ly_do: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.ly_do : undefined}; }), noMoves: !!mem.noMoves, cups: num(R.cups), diff_note: R.diff_note || '',
+    moves: collapseMoves(R.moves || []).map((m, i) => { const saved = mem.categories?.[i]; return {...m, ...(m.kind === 'doi_tien' ? {} : { sign: chieu(m) }), category: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note && saved.category !== 'x' ? saved.category : undefined, ly_do: saved && saved.kind === m.kind && saved.amount === m.amount && saved.note === m.note ? saved.ly_do : undefined}; }), noMoves: !!mem.noMoves, cups: num(R.cups), diff_note: R.diff_note || '',
     handover: (R.handover || []).map((h) => ({ ...h })), tried: false, gaps: {}, gioOk: mem.gioOk || {},
   };
   // tệp 241: mở lại bản nháp. Dòng nợ / bàn giao đã đổi ở nơi khác (đã thu, đã thành việc, đã xoá) thì theo máy chủ
@@ -405,7 +405,7 @@ export async function renderNew(R0, P, SH) {
       <button type="button" class="btn secondary danger" data-mx="${i}" aria-label="Xóa khoản ${i + 1}">×</button>
       <input class="input sc-full" data-mv="${i}" data-k="note" value="${m.note || ''}" aria-label="Nội dung khoản ${i + 1}" placeholder="${exchange ? 'Nội dung luân chuyển (vd khách CK rút TM, rút tiền về két)' : 'Thu / chi việc gì'}">
       ${exchange ? html`<small class="sc-full">Tiền mặt ${exchSigns(m.dir).tm < 0 ? '−' : '+'}${fmt(Math.abs(m.amount || 0))} · chuyển khoản ${exchSigns(m.dir).ck < 0 ? '−' : '+'}${fmt(Math.abs(m.amount || 0))} · không tính thu chi của quán.</small>` : html`<div class="sc-full sc-conv"><span class="st-meta">Đổi thành:</span><button type="button" class="btn sm secondary" data-tothu="${i}">Thu nợ</button><button type="button" class="btn sm secondary" data-tono="${i}">Báo nợ</button><button type="button" class="btn sm secondary" data-exchange="${i}">Luân chuyển TM – CK</button></div>`}
-      ${managerClose && !exchange ? html`<label class="sc-full">Nhóm <select class="input" data-mcat="${i}" aria-label="Nhóm khoản ${i + 1}"><option value="">— Chọn nhóm —</option>${cats().filter((c) => c.active && c.kind === (positive ? 'thu' : 'chi')).map((c) => html`<option value="${c.id}" ${String(m.category) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}<option value="x" ${m.category === 'x' ? 'selected' : ''}>Không tính</option></select></label>${m.category === 'x' ? html`<label class="sc-full">Lý do không tính <input class="input" data-mld="${i}" maxlength="300" value="${m.ly_do || ''}" placeholder="Bắt buộc ghi" aria-label="Lý do không tính khoản ${i + 1}"></label>` : ''}` : ''}
+      ${managerClose && !exchange ? html`<label class="sc-full">Nhóm <select class="input" data-mcat="${i}" aria-label="Nhóm khoản ${i + 1}"><option value="">— Chọn nhóm —</option>${cats().filter((c) => c.active && c.kind === (positive ? 'thu' : 'chi')).map((c) => html`<option value="${c.id}" ${String(m.category) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}</select></label>` : ''}
     </div>`;
   }
   function commonMoney() {
@@ -485,7 +485,6 @@ export async function renderNew(R0, P, SH) {
       case 11: {
         for (const k of [1, 2, 3, 4, 5, ...(fabiBranch ? [] : [6])]) { const e = stepError(k); if (e) return e; }
         if (managerClose && V.moves.some((m) => m.kind !== 'doi_tien' && !m.category)) return 'Chọn nhóm cho từng khoản Thu / Chi.';
-        if (managerClose && V.moves.some((m) => m.kind !== 'doi_tien' && m.category === 'x' && !(m.ly_do || '').trim())) return 'Khoản chọn "Không tính" phải ghi lý do.';
         return '';
       }
       case 1: {
@@ -795,7 +794,6 @@ export async function renderNew(R0, P, SH) {
             g.people = on.map((id, i) => ({ employee_id: id, amount: ps[i] })); const box = $('#cm-gap-choices'); if (box) { box.innerHTML = str(gapChoices()); bindMoneyInputs(box); } return; }
           const x = e.target.closest('[data-gap-action]'); if (x) { const c = money(); V.gaps[x.dataset.gapAction] = {action:x.value, expected:x.dataset.gapAction === 'tien_mat' ? c.tmLeft : c.ckLeft}; draw(); } };
         $$('[data-mcat]', root).forEach((x) => x.addEventListener('change', () => { V.moves[x.dataset.mcat].category = x.value; soft(); draw(); }));
-        $$('[data-mld]', root).forEach((x) => x.addEventListener('input', () => { V.moves[x.dataset.mld].ly_do = x.value; soft(); }));
         // bước 116: danh sách khách đang nợ — dùng cho "+ Thu nợ" và "Đổi thành Thu nợ" (conv = vị trí khoản Thu / Chi đang đổi)
         const pickDebt = (conv = null) => {
           const m0 = conv === null ? null : V.moves[conv]; const amt0 = m0 ? Math.abs(Number(m0.amount) || 0) : 0;

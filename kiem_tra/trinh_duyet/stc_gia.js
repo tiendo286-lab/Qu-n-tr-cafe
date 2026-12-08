@@ -670,7 +670,7 @@ export function makeStc(T, me) {
     // bước 155: chọn nhóm ngay trên dòng chi của ca (trang thật gọi app_tc_check) — chỉ xử lý khoản của Sổ thu chi giả, còn lại để fin_gia
     __tc_check({ p_report, p_mkey, p_category, p_excluded, p_ly_do }) {
       const x = items().find((i) => i.id === `m:${p_report}:${p_mkey}`); if (!x) return false; finGuard(p_report);
-      if (p_excluded && !x.no_cost && x.col === 'chi' && x.meta === 'Phiếu ca' && !(p_ly_do || '').trim()) throw new Error('Chọn "Không tính" phải ghi lý do.');
+      if (p_excluded && x.meta === 'Phiếu ca') throw new Error('Không còn chọn "Không tính" (anh Tiến bỏ 08/12/2026).');   // tệp 290
       (window.__KHONGTINH ||= {})[x.id] = p_excluded ? { ly_do: p_ly_do, by: 'Người thử' } : undefined; x.cat = p_excluded ? null : catName(p_category); x.no_cost = !!p_excluded; return true;
     },
     app_tc_move_ka_undo({ p_report, p_mkey }) {

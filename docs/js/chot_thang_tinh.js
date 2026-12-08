@@ -86,7 +86,7 @@ export function hangMuc(D) {
     return out.sort((a, b) => (b.amount !== 0) - (a.amount !== 0) || b.amount - a.amount || a.sort - b.sort);
   };
   const chi = xep('chi'); const thu = xep('thu').filter((r) => r.amount !== 0 || r.n);
-  return { rev, chi, thu, tongChi: N(T.chi), tongThu: N(T.thu), lai: N(T.profit), khong: (D.moves || []).filter((m) => m.excluded),
+  return { rev, chi, thu, tongChi: N(T.chi), tongThu: N(T.thu), lai: N(T.profit),
     thieu: chi.filter((r) => r.amount === 0 && !r.kho && !r.todo && !r.traNcc).map((r) => r.name) };
 }
 
@@ -263,13 +263,6 @@ export function nhomNo(ds, rows) {
   const noiBo = [...nb.values()].sort((a, b) => (thuTu[a.grp] ?? 9) - (thuTu[b.grp] ?? 9) || b.con - a.con || a.name.localeCompare(b.name));
   return { khach, conKhach: { n: con.length, tong: con.reduce((s, d) => s + d.amount, 0) }, noiBo, lc, khac, ghiThem };
 }
-// Khoản ở phiếu ca "không tính vào thu chi" chia 3 nhóm (L3 + L18):
-//  can = chưa ai chọn mục (máy chủ để mặc định Không tính) → PHẢI chọn mục, đang chặn Chốt tiền · muon = khách mượn / cho nợ, web tự không tính · tay = có người đã chọn Không tính
-export function khongTinh(D) {
-  const out = { can: [], muon: [], tay: [] };
-  for (const m of (D && D.moves) || []) { if (!m.excluded) continue; if (m.auto === 'muon') out.muon.push(m); else if (m.set === false && !m.auto) out.can.push(m); else out.tay.push(m); }
-  return out;
-}
 // Khoản nghi ghi trùng (app_fin_month.rut.dups) chia 2 loại: chi ↔ nợ ngoài ca (cũ) · nợ ngoài ca ↔ nợ trong ca (L10, có no_ca)
 export function trungNo(dups) {
   const chiNo = []; const noCa = [];
@@ -310,7 +303,7 @@ export const ckChiSo0 = (rut) => !!(rut && rut.ready);
 // lechThangTruoc: ngày lệch ngân hàng (lech = sổ − ngân hàng) đúng bằng tiền tháng trước còn trong tài khoản
 export const lechThangTruoc = (x, con) => Number(con) > 0 && Number(x && x.lech) === -Number(con);
 
-export function mauKhung({ RT, TC, conKhach, HM, khoXong, conThieu, TN, KT } = {}) {
+export function mauKhung({ RT, TC, conKhach, HM, khoXong, conThieu, TN } = {}) {
   const m = (mau, chu) => ({ mau, chu });
   let rut;
   if (!RT || !RT.ready) rut = m('xam', 'Hết tháng mới rút');
@@ -331,7 +324,5 @@ export function mauKhung({ RT, TC, conKhach, HM, khoXong, conThieu, TN, KT } = {
   else chi = m('xanh', '✓ Không còn việc');
   const nNgay = ((TN && TN.rows) || []).filter((r) => (r.cas || []).some((c) => c.done === false)).length;
   const thu = nNgay ? m('do', `${nNgay} ngày có ca chưa Hoàn thành ●`) : m('xanh', '✓ Mọi ca đã Hoàn thành');
-  const nCan = ((KT && KT.can) || []).length;
-  const khong = nCan ? m('do', `Cần xử lý · ${nCan} khoản chờ chọn mục`) : m('xanh', '✓ Không còn khoản chờ chọn mục');
-  return { rut, kn, chi, thu, khong, nb: m('xam', 'Để biết · không chặn'), lc: m('xanh', '✓ Không có việc phải làm') };
+  return { rut, kn, chi, thu, nb: m('xam', 'Để biết · không chặn'), lc: m('xanh', '✓ Không có việc phải làm') };
 }

@@ -56,8 +56,9 @@ export default async ({ sleep, out }) => {
     const chip = $(`#ct-miss a.ct-chip[href^="#/ca/doi-soat?id=${id}&"]`); must(chip && chip.getAttribute('href').includes('tab=tien'), 'không có ô ca dẫn tới trang đối soát của ca (tab ② Phần tiền) đúng ca');
     must(box.innerText.includes('chưa chọn nhóm'), 'khung không báo khoản thu chi chưa chọn nhóm');
     const tr = overflow(box); must(!tr, 'khung tràn ngang: ' + tr);
-    $('.ct-go[data-go="ct-s-khong"]').click(); await sleep(900);   // tệp 282: khoản trong ca chưa chọn mục nằm ở khung Khoản không tính
-    const top = $('#ct-s-khong').getBoundingClientRect().top; must(top > -10 && top < 260, 'bấm "mục 4 bên dưới" không cuộn tới mục 4 (top ' + Math.round(top) + ')');
+    $('#ct-miss .ct-go[data-go="ct-s4"]').click(); await sleep(900);   // tệp 290: bỏ khung Khoản không tính — khoản chưa nhóm ở Bảng chi phí / Bảng thu
+    must(!$('#ct-s-khong'), 'còn khung Khoản không tính (tệp 290 đã bỏ)');
+    const top = $('#ct-s4').getBoundingClientRect().top; must(top > -10 && top < 260, 'bấm "mục 4 bên dưới" không cuộn tới mục 4 (top ' + Math.round(top) + ')');
     window.scrollTo(0, 0);
     return txt('#ct-miss') + ` · ô ca: ${chip.getAttribute('href')} · mục 4 top ${Math.round(top)}`;
   });

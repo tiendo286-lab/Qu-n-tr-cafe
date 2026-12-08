@@ -1,5 +1,5 @@
 // node kiem_tra/chot_thang_mot_trang.mjs — phần tính thêm ở tệp 282 (Chốt tháng một trang) trong docs/js/chot_thang_tinh.js
-import { thuTheoNgay, nhomNo, khongTinh, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc } from '../docs/js/chot_thang_tinh.js';
+import { thuTheoNgay, nhomNo, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 
 // ----- 1. bảng thu theo ngày
@@ -68,12 +68,7 @@ dat('2 không có dữ liệu: không lỗi', nhomNo(null, null).khach.length ==
   dat('2b không có dữ liệu: ghiThem rỗng', nhomNo(null, null).ghiThem.length === 0);
 }
 
-// ----- 3. nhóm Không tính
-const K = khongTinh({ moves: [{ mkey: 'a', excluded: true, set: false }, { mkey: 'b', excluded: true, set: true }, { mkey: 'c', excluded: true, auto: 'muon', set: false },
-  { mkey: 'd', excluded: false }, { mkey: 'e', excluded: true }] });
-dat('3 chưa ai chọn mục → nhóm Cần chọn mục', K.can.length === 1 && K.can[0].mkey === 'a', K.can);
-dat('3 khách mượn / cho nợ → tự không tính', K.muon.length === 1 && K.muon[0].mkey === 'c', K.muon);
-dat('3 đã có người chọn Không tính (và dữ liệu cũ không có cờ) → nhóm đã chọn', K.tay.map((x) => x.mkey).join() === 'b,e', K.tay);
+// ----- 3. (tệp 290, 08/12/2026: bỏ khung Khoản không tính — không còn hàm khongTinh)
 
 // ----- 4. nghi ghi trùng + việc
 const TR = trungNo([{ date: '2026-11-10', amount: 555000, chi: 'x', no: 'Kho' }, { date: '2026-11-10', amount: 555000, no: 'Kho', no_ca: { report_id: 3, shift: 'Sáng' } }]);

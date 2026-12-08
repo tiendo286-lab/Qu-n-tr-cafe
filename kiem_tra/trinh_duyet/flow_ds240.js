@@ -1,4 +1,4 @@
-// Bài thử 01/12 (tệp 240): chuyển khoản chỉ gửi ô vừa sửa + nháp, file Fabi hỏng / trùng ca, Không tính bắt lý do, còn số sửa thì không Hoàn thành.
+// Bài thử 01/12 (tệp 240): chuyển khoản chỉ gửi ô vừa sửa + nháp, file Fabi hỏng / trùng ca, tệp 290: không còn Không tính, còn số sửa thì không Hoàn thành.
 // Chạy: index.html?auto=1&confirm=1&script=flow_ds240&role=kt|chu|qlt|ql  và  test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -51,12 +51,11 @@ export default async ({ sleep, out }) => {
     if (sel) x = M.items.find((y) => y.id === sel.dataset.catx);
     ok(!!sel, '1. ô chọn nhóm trên dòng chi');
     if (sel) {
-      const chon = async () => { if (!$(`select[data-catx="${x.id}"]`)) { $('.stc-all')?.click(); await sleep(600); } sel = $(`select[data-catx="${x.id}"]`); sel.value = 'x'; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait('#ly-do', 30); };
-      await chon(); ok(!!$('#ly-do'), '2. chọn Không tính: hỏi lý do'); tran('3'); $('#ly-do').requestSubmit(); await sleep(150); ok(/Ghi lý do/.test(txt($('.ly-do-err'))), '4. để trống thì không lưu');
-      $('#ly-do [data-x]').click(); await sleep(700); ok((await rpc('app_stc_month', { p_branch: 1, p_month: '2026-11' })).items.find((i) => i.id === x.id).no_cost === !!x.no_cost, '5. bấm Thôi: không đổi gì');
-      await chon(); $('#ly-do [name=ly_do]').value = 'tiền quản lý rút thử'; $('#ly-do').requestSubmit(); await sleep(1200);
-      const M2 = await rpc('app_stc_month', { p_branch: 1, p_month: '2026-11' }); ok(M2.items.find((i) => i.id === x.id).no_cost && M2.khong_tinh[x.id].ly_do === 'tiền quản lý rút thử', '6. lưu kèm lý do');
-      await go(`#/quan-ly/so-thu-chi?tab=chi&cn=1&thang=2026-11&pm=${x.pm}&loc=st:kt`, '#stc-page'); await sleep(500); $('.stc-all')?.click(); await sleep(600); const t = txt($('#stc-page')); ok(/Không tính/.test(t) && /Lý do: tiền quản lý rút thử/.test(t), '7. Sổ chi lọc Không tính thấy khoản và lý do'); tran('8');
+      // tệp 290 (anh Tiến 08/12/2026): bỏ hẳn "Không tính" — ô chọn nhóm không còn lựa chọn đó, máy chủ cũng từ chối
+      ok(!sel.querySelector('option[value="x"]') && !/Không tính/.test(sel.textContent), '2. ô chọn nhóm không còn "Không tính"'); tran('3');
+      let loi = ''; try { await rpc('app_tc_check', { p_report: Number(x.id.split(':')[1]), p_mkey: x.id.split(':').slice(2).join(':'), p_category: null, p_excluded: true, p_checked: true, p_ly_do: 'thử' }); } catch (e) { loi = e.message; }
+      ok(/Không còn chọn "Không tính"/.test(loi), '4. máy chủ từ chối chọn Không tính: ' + loi);
+      ok((await rpc('app_stc_month', { p_branch: 1, p_month: '2026-11' })).items.find((i) => i.id === x.id).no_cost === !!x.no_cost, '5. khoản không đổi'); tran('8');
     }
     const ca = { id: 7, ticks: [], fabi: { has: true }, nv: {}, recon_money_done: true };
     const kq = (fixes) => ST.dsChecks({ ...ca, fixes }).flat().find((k) => k.k === 'suaso'); ok(kq({ dt: { status: 'cho' } })?.ok === false && kq({ no: { status: 'tu_choi' } })?.ok === false && !kq({ dt: { status: 'duyet' } }) && !kq({}), '9. còn số sửa chờ / bị từ chối là mục chưa xong');

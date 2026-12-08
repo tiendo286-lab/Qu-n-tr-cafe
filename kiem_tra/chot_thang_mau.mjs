@@ -26,7 +26,7 @@ dat('2 danh sách đang gập (đã Chốt tiền) → mọi dòng hiện', Obje
 
 // --- mauKhung ---
 const sl = (status = 'da_nhan') => ({ slips: [{ id: 1, amount: 100, status }] });
-const base = { RT: { ready: true, tm: sl(), ck: sl() }, TC: null, conKhach: { n: 0, tong: 0 }, HM: { chi: [] }, khoXong: true, conThieu: [], TN: { rows: [] }, KT: { can: [] } };
+const base = { RT: { ready: true, tm: sl(), ck: sl() }, TC: null, conKhach: { n: 0, tong: 0 }, HM: { chi: [] }, khoXong: true, conThieu: [], TN: { rows: [] } };
 const mk = (o) => mauKhung({ ...base, ...o });
 dat('3 tháng chưa hết → rút xám', mk({ RT: { ready: false } }).rut.mau === 'xam');
 const thieuCk = mk({ RT: { ready: true, tm: sl(), ck: {} } }).rut;
@@ -45,8 +45,7 @@ dat('3 bảng chi ổn → xanh', mk({ HM: { chi: [{ kho: true }] } }).chi.mau =
 const tn = mk({ TN: { rows: [{ cas: [{ done: false }, { done: true }] }, { cas: [{ done: false }] }, { cas: [{ done: true }] }] } }).thu;
 dat('3 hai ngày có ca chưa Hoàn thành → thu đỏ, chữ "2 ngày"', tn.mau === 'do' && /2 ngày/.test(tn.chu), tn);
 dat('3 không ca nào dở → thu xanh', mk({}).thu.mau === 'xanh');
-dat('3 khoản chờ chọn mục → không tính đỏ', mk({ KT: { can: [1] } }).khong.mau === 'do');
-dat('3 không còn khoản chờ → không tính xanh', mk({}).khong.mau === 'xanh');
+dat('3 tệp 290: bỏ khung Khoản không tính — không còn màu khung khong', mk({}).khong === undefined);
 dat('3 nợ nội bộ xám, luân chuyển xanh', mk({}).nb.mau === 'xam' && mk({}).lc.mau === 'xanh');
 dat('3 thiếu dữ liệu: không vỡ', !!mauKhung({}).rut);
 
