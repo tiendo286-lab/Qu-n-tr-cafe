@@ -4,7 +4,7 @@ import { hoiLyDo } from '../ly_do.js?v=2026.12.08.11';
 import { render as rerender } from '../app.js?v=2026.12.08.11';
 import { vnToday } from '../data.js?v=2026.12.08.11';
 import { rpc } from '../sb.js?v=2026.12.08.11';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.08.11';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, signed, vnd } from '../tien.js?v=2026.12.08.11';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.11';
 import { khoaNut } from '../hoi_trung.js?v=2026.12.08.11';
 import { danhSachViec, goiLech, hanChotTien, hangMuc, missHien, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo, xepMau, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../chot_thang_tinh.js?v=2026.12.08.11';
@@ -217,7 +217,7 @@ export async function render({ params }) {
       <div>Tổng doanh thu</div><div><strong>${vnd(R.total_revenue)}</strong></div>
       <div>Tiền mặt theo Fabi</div><div>${vnd(R.pos_cash)}</div>
       <div>Chuyển khoản theo Fabi</div><div>${vnd(R.pos_transfer)}</div>
-      ${R.debt_new ? html`<div>Nợ phát sinh (chưa thu)</div><div>${vnd(R.debt_new)}</div>` : ''}
+      ${R.debt_new ? html`<div>Nợ ghi trong ca <span class="st-meta">(gồm cả chuyển khoản ghi nợ nội bộ)</span></div><div>${vnd(R.debt_new)}</div>` : ''}
       ${R.debt_col_tm || R.debt_col_ck ? html`<div>Khách trả nợ</div><div>TM ${vnd(R.debt_col_tm)} · CK ${vnd(R.debt_col_ck)}</div>` : ''}
       <div>Số cốc</div><div>${fmt(R.cups)}</div>
       <div>Phiếu chốt ca</div><div>${R.done}/${R.expect} ca đã chốt · ${R.recon} ca đã đối soát${R.in_progress ? ` · ${R.in_progress} đang chốt` : ''}</div></div></section>`;
@@ -229,23 +229,15 @@ export async function render({ params }) {
       <div>Thu / chi tiền mặt tại ca</div><div>${signed(C.moves_cash)}</div>
       ${C.debt_cash ? html`<div>Khách trả nợ bằng tiền mặt</div><div>${signed(C.debt_cash)}</div>` : ''}
       <div><strong>Tiền mặt thu ròng trong tháng</strong></div><div><strong>${vnd(Number(C.pos_cash) + Number(C.moves_cash) + Number(C.debt_cash))}</strong></div>
-      <div>Lệch khi quản lý đếm cuối ngày</div><div>${result(C.gap)} ${C.gap ? html`<span class="st-meta">(${signed(C.gap)})</span>` : ''}</div>
-      <div>Số ngày đã đếm cuối ngày</div><div>${C.days_counted}/${C.days_open} ngày có bán${C.days_counted < C.days_open ? html` <span class="pill warn">${C.days_open - C.days_counted} ngày chưa đếm</span>` : ''}</div></div>
+</div>
     ${dayRows.length ? html`<details><summary>Chi tiết từng ngày (${dayRows.length})</summary><div class="table-wrap"><table class="table rt ct-days">
-      <thead><tr><th>Ngày</th><th class="r">Ca xong</th><th class="r">Đầu ngày</th><th class="r">TM Fabi</th><th class="r">Thu chi TM</th><th class="r">Phải có</th><th class="r">QL đếm</th><th class="r">Lệch</th></tr></thead>
+      <thead><tr><th>Ngày</th><th class="r">Ca xong</th><th class="r">Đầu ngày</th><th class="r">TM Fabi</th><th class="r">Thu chi TM</th><th class="r">Phải có</th></tr></thead>
       <tbody>${dayRows.map((d) => html`<tr><th scope="row"><a href="#/quan-ly/doi-soat?ngay=${d.date}">${dmy(d.date)}</a></th>
         <td class="r" data-label="Ca xong">${d.done}</td><td class="r" data-label="Đầu ngày">${vnd(d.opening)}</td><td class="r" data-label="TM POS">${vnd(d.pos_cash)}</td>
-        <td class="r" data-label="Thu chi TM">${signed(d.moves_cash)}</td><td class="r" data-label="Phải có">${vnd(d.expected)}</td>
-        <td class="r" data-label="QL đếm">${d.counted === null ? html`<span class="st-meta">chưa đếm</span>` : vnd(d.counted)}</td>
-        <td class="r ${d.gap < 0 ? 'ct-neg' : ''}" data-label="Lệch">${d.gap === null ? '—' : d.gap ? signed(d.gap) : 'Khớp'}</td></tr>`)}</tbody></table></div></details>` : html`<div class="st-meta">Chưa có ngày nào có phiếu ca hoàn thành.</div>`}</section>`;
+        <td class="r" data-label="Thu chi TM">${signed(d.moves_cash)}</td><td class="r" data-label="Phải có">${vnd(d.expected)}</td></tr>`)}</tbody></table></div></details>` : html`<div class="st-meta">Chưa có ngày nào có phiếu ca hoàn thành.</div>`}</section>`;
 
-  const K = D.bank;
-  const secBank = html`<section class="card stack ct-sec"><h2>3. Chuyển khoản</h2>
-    <div class="kv">
-      <div>Chuyển khoản theo Fabi</div><div>${vnd(K.pos_transfer)}</div>
-      <div>Thực nhận (kế toán nhập số dư)</div><div>${K.shifts_ok ? vnd(K.received) : '—'} <span class="st-meta">${K.shifts_ok}/${K.shifts} ca đã nhập đủ tài khoản</span></div>
-      ${K.shifts_ok ? html`<div>Chênh lệch (các ca đã nhập)</div><div>${result(K.received - K.pos_transfer_ok)} <span class="st-meta">(${signed(K.received - K.pos_transfer_ok)})</span></div>` : ''}</div>
-    ${K.shifts_ok < K.shifts ? html`<div class="st-meta">Còn ${K.shifts - K.shifts_ok} ca kế toán chưa nhập đủ số dư ngân hàng (tab Kế toán › Chuyển khoản thực nhận).</div>` : ''}</section>`;
+  // 08/12/2026 (anh Tiến: "không hiểu") bỏ khung 3 Chuyển khoản: so số dư tài khoản với Fabi mà không trừ tiền chuyển ra → báo thiếu giả; so tài khoản đúng ở việc "Tài khoản khớp ngân hàng".
+  //   bỏ 2 dòng đếm tiền cuối ngày (không ai dùng, "Khớp" giả) + cột QL đếm / Lệch của bảng từng ngày.
 
   const catOpts = (kind, sel, withNone) => html`${withNone ? html`<option value="">— Chưa phân nhóm —</option>` : ''}${[...cats(kind), ...D.categories.filter((c) => sel && String(c.id) === String(sel) && !cats(kind).includes(c))].map((c) => html`<option value="${c.id}" ${String(sel) === String(c.id) ? 'selected' : ''}>${c.name}</option>`)}`;
   // ===== ① Rút tiền cuối tháng (tệp 267) =====
@@ -462,7 +454,7 @@ export async function render({ params }) {
     ${secTg}${(TX.log || []).length ? html`<details><summary>Nhật ký Chốt tiền (${TX.log.length})</summary>${TX.log.map((l) => html`<div class="rc-log">${dt(l.at)} · ${l.by || ''} · <strong>${LOGT[l.action] || l.action}</strong>${l.reason ? ` · ${l.reason}` : ''}</div>`)}</details>` : ''}</section>`;
 
   const S = D.shortfalls;
-  const secKa = html`<section class="card stack ct-sec"><h2>4. Khoản âm của nhân viên</h2>
+  const secKa = html`<section class="card stack ct-sec"><h2>3. Khoản âm của nhân viên</h2>
     ${S.count ? html`<div class="kv"><div><strong>Tổng khoản âm (${S.count})</strong></div><div><strong>${vnd(S.total)}</strong></div>${KA.map(([k, l]) => html`<div>${l}</div><div>${vnd(S[k])}</div>`)}</div>
       <a class="st-meta" href="#/quan-ly/so-thu-chi?tab=chi&loc=st:tl&thang=${month}">Mở phiếu trừ lương trong Sổ chi ›</a>` : html`<div class="st-meta">Không có khoản âm trong tháng.</div>`}
     ${Number(S.khach_no) ? html`<div class="st-meta">Riêng: khách không trả nợ, đã trừ lương <b>${vnd(S.khach_no)}</b> (không thuộc tiền thiếu của ca, không phải chi phí).</div>` : ''}</section>`;
@@ -496,7 +488,7 @@ export async function render({ params }) {
         : html`<button type="button" class="btn" id="ct-close">CHỐT ${monthLabel(month).toUpperCase()}</button>`}</div></div></div>
     ${D.log.length ? html`<details><summary>Lịch sử chốt / mở lại (${D.log.length})</summary>${D.log.map((l) => html`<div class="rc-log">${dt(l.at)} · ${l.by} · <strong>${l.action === 'chot' ? 'Chốt tháng' : 'Mở lại tháng'}</strong>${l.reason ? ` · ${l.reason}` : ''}</div>`)}</details>` : ''}</section>`;
   const secChiTiet = html`<details class="ct-ct" id="ct-chi-tiet" ${MO.has('chitiet') ? 'open' : ''} data-hm="chitiet"><summary>Số liệu chi tiết: doanh thu, tiền mặt, chuyển khoản, khoản âm của nhân viên</summary>
-    <div class="ct-grid">${secRev}${secCash}${secBank}${secKa}</div></details>`;
+    <div class="ct-grid">${secRev}${secCash}${secKa}</div></details>`;
 
   return {
     title: `Chốt tháng ${D.branch_code}`,

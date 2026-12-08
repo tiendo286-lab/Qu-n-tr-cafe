@@ -59,7 +59,7 @@ export default async ({ sleep, out }) => {
     chk($('#ct-s6 #ct-tien-go') && !$('#ct-tien #ct-tien-go'), 'nút Chốt tiền phải nằm ở khung cuối trang');
     chk($('#ct-tien-go')?.disabled === true && /Còn 2 việc/.test(txt('#ct-vf')), 'còn việc mà nút Chốt tiền không khoá / không nói còn mấy việc');
     chk(!!$('#ct-han') && sau($('#ct-han'), $('#ct-s-rut')), 'dòng hạn Chốt tiền phải ở đầu trang');
-    chk(!$('#ct-chi-tiet').open && $('#ct-chi-tiet').querySelectorAll('.ct-sec').length === 4, 'số liệu chi tiết phải gập lại, đủ 4 khung');
+    chk(!$('#ct-chi-tiet').open && $('#ct-chi-tiet').querySelectorAll('.ct-sec').length === 3, 'số liệu chi tiết phải gập lại, đủ 3 khung (08/12 anh Tiến bỏ khung Chuyển khoản)');
     chk(!/①|②|③|④/.test(txt('#root')), 'còn số khung ① ② ③ ④ của bố cục cũ');
 
     // ----- 2. danh sách việc: khoản trong ca chưa xếp, ghép lương, nghi trùng nợ

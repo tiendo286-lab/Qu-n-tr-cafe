@@ -50,6 +50,8 @@ export default async ({ sleep, out }) => {
     await go(url, '#ct-s6');
 
     const kn = (id) => document.querySelector(`#ct-s-kn [data-nid="${id}"]`);
+    // 08/12: phần Số liệu chi tiết bỏ khung Chuyển khoản (báo thiếu giả) + dòng đếm tiền cuối ngày
+    { const ct = $('#ct-chi-tiet'); chk(ct && /Doanh thu/.test(ct.textContent) && /Khoản âm/.test(ct.textContent) && !/Chuyển khoản thực nhận|Thực nhận \(kế toán|đếm cuối ngày|ngày chưa đếm|QL đếm|Nợ phát sinh \(chưa thu\)/.test(ct.textContent), 'Số liệu chi tiết còn khung Chuyển khoản / dòng đếm cuối ngày: ' + (ct ? ct.textContent.slice(0, 200) : 'không có')); }
     const nut = () => $('#ctn-nhieu'); const chu_ = (id) => (kn(id)?.textContent || '').replace(/\s+/g, ' ');   // khoản đã thu nằm trong phần thu gọn → đọc textContent
     // ----- 1. nút ở khung Khách nợ, đếm cả nợ nội bộ còn nợ (701, 703, 704 khách + 705 kho + 706 người quen)
     chk(nut() && /\(5\)/.test(txt(nut())) && $('#ct-s-kn').contains(nut()), 'thiếu nút Thu nợ nhiều khoản (5) ở khung Khách nợ: ' + txt(nut()));
