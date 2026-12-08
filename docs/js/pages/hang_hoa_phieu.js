@@ -2,6 +2,7 @@
 //  * ?ds=1 — Danh sách hàng hoá (giống Nhóm món Fabi): máy tự lấy món từ hoá đơn kho. Chủ / QLT / Kế toán: Ngừng dùng, thêm tay; Quản lý quán chỉ xem.
 //  * ?tao=1&cn=<cơ sở> — tạo phiếu giao không hoá đơn TRƯỚC khi kho giao (Chủ / QLT / QL quán mình / Kế toán); ?sua=<id> — sửa khi nhân viên chưa nhận.
 //    Món chọn từ danh sách, ghi số lượng, không ghi giá. Nhân viên nhận theo phiếu như hàng có hoá đơn; kế toán ghép hoá đơn kho sau.
+//    Tệp 289 (anh Tiến 08/12): khung "Quản lý tạo phiếu giao cho mọi cơ sở" — chỉ Chủ thấy, bật / tắt từng quản lý (luật tệp 288).
 //  * ?truoc=<id> — hàng đã có hoá đơn kho, bên giao chưa đi: chọn món + số lượng nhân viên mang trước (nhận 2 lần trên cùng phiếu).
 import { catalog, vnToday } from '../data.js?v=2026.12.08.4';
 import { rpc } from '../sb.js?v=2026.12.08.4';
@@ -24,12 +25,16 @@ const head = (t, sub, back = HH) => html`<div class="page-head"><div><a href="${
 
 // ---------------------------------------------------------------- danh sách hàng hoá
 async function itemsPage() {
-  const D = await rpc('app_hh_items');
+  const [D, KP] = await Promise.all([rpc('app_hh_items'), rpc('app_hh_khd_people').catch(() => null)]);   // KP: null khi không phải Chủ
   const items = D.items || []; const ed = !!D.can_edit;
   const nNew = items.filter((x) => x.new && !x.off).length;
   const row = (x) => html`<div class="pg-it" data-tim="${norm(x.name + ' ' + (x.code || ''))}"><div><b>${x.name}</b>${x.tay ? html` <span class="pill info">thêm tay</span>` : x.new ? html` <span class="pill warn">mới</span>` : ''}${x.off ? html` <span class="pill off">Ngừng dùng</span>` : ''}
       <div class="st-meta">${x.code ? `Mã ${x.code}` : 'Chưa có mã kho'} · ${x.unit || 'chưa có đơn vị'} · ${x.tay ? 'chưa có hoá đơn kho' : `có trong ${x.n} hoá đơn kho`}</div></div>
     ${ed ? html`<button type="button" class="btn sm secondary pg-off" data-key="${x.key}" data-off="${x.off ? '' : '1'}">${x.off ? 'Dùng lại' : 'Ngừng dùng'}</button>` : ''}</div>`;
+  const khd = Array.isArray(KP) ? html`<section class="card stack" style="gap:8px" id="pg-khd"><b>Quản lý tạo phiếu giao cho mọi cơ sở</b>
+      <div class="st-meta">Bật: quản lý đó tạo / sửa / huỷ được phiếu giao không hoá đơn cho <b>mọi cơ sở</b> (Sổ thu chi, đối soát hàng của cơ sở khác vẫn không vào được). Tắt: chỉ tạo được cho cơ sở mình quản lý. Chỉ Chủ thấy khung này.</div>
+      ${KP.length ? KP.map((p) => html`<label class="pg-khd-r"><input type="checkbox" class="pg-khd-c" data-acc="${p.account_id}" data-ten="${p.name}" ${p.on ? 'checked' : ''}><span><b>${p.name}</b><span class="st-meta"> · ${(p.branches || []).length ? 'quản lý ' + p.branches.join(', ') : 'chưa giao cơ sở'}</span></span><span class="pill ${p.on ? 'ok' : 'off'} pg-khd-st">${p.on ? 'Mọi cơ sở' : 'Cơ sở mình'}</span></label>`)
+        : html`<div class="st-meta">Chưa có tài khoản Quản lý nào.</div>`}</section>` : '';
   return {
     title: 'Danh sách hàng hoá',
     html: html`${PG_CSS}<div class="pg-wrap">${head('Danh sách hàng hoá', 'Giống trang Nhóm món Fabi: máy tự lấy món từ các tệp hoá đơn kho đã tải lên. Có hoá đơn kho mới, món chưa có tự thêm vào. Tên, mã, đơn vị giữ đúng như kho ghi để lúc ghép hoá đơn khớp ngay.')}
@@ -40,7 +45,7 @@ async function itemsPage() {
         <div class="pg-add"><input class="input" id="pg-an" placeholder="Tên món, vd: SIRO VẢI" aria-label="Tên món" autocomplete="off"><input class="input" id="pg-ac" placeholder="Mã kho" aria-label="Mã kho" autocomplete="off"><input class="input" id="pg-au" placeholder="Đơn vị" aria-label="Đơn vị" autocomplete="off"><button type="button" class="btn" id="pg-aok">Thêm món</button></div>
         <div class="alert error" id="pg-aerr" hidden></div></section>`
         : html`<div class="st-meta">Chỉ Chủ, Quản lý tổng, Kế toán sửa được danh sách này.</div>`}
-      <div class="st-meta">Món <b>Ngừng dùng</b> không hiện khi tạo phiếu nữa. Không xoá món để phiếu cũ vẫn xem được.</div></div>`,
+      <div class="st-meta">Món <b>Ngừng dùng</b> không hiện khi tạo phiếu nữa. Không xoá món để phiếu cũ vẫn xem được.</div>${khd}</div>`,
     mount() {
       const tim = $('#pg-tim');
       tim?.addEventListener('input', () => { const k = norm(tim.value).trim(); let n = 0;
@@ -48,6 +53,12 @@ async function itemsPage() {
       $$('.pg-off').forEach((b) => b.addEventListener('click', async () => { b.disabled = true;
         try { await rpc('app_hh_item_off', { p_key: b.dataset.key, p_off: !!b.dataset.off }); flash(b.dataset.off ? 'Đã ngừng dùng món này.' : 'Đã dùng lại món này.', 'ok'); rerender(); }
         catch (e) { b.disabled = false; showSaved(e.message, true); } }));
+      $$('.pg-khd-c').forEach((c) => c.addEventListener('change', async () => { c.disabled = true; const on = c.checked; const st = c.closest('.pg-khd-r').querySelector('.pg-khd-st');
+        try { await rpc('app_hh_khd_people_set', { p_account: Number(c.dataset.acc), p_on: on });
+          st.textContent = on ? 'Mọi cơ sở' : 'Cơ sở mình'; st.className = `pill ${on ? 'ok' : 'off'} pg-khd-st`;
+          flash(on ? `Đã bật: ${c.dataset.ten} tạo phiếu giao cho mọi cơ sở.` : `Đã tắt: ${c.dataset.ten} chỉ tạo phiếu cho cơ sở mình.`, 'ok'); }
+        catch (e) { c.checked = !on; showSaved(e.message, true); }
+        c.disabled = false; }));
       $('#pg-aok')?.addEventListener('click', async (ev) => { const e = $('#pg-aerr'); e.hidden = true; ev.target.disabled = true;
         try { await rpc('app_hh_item_add', { p_name: $('#pg-an').value, p_code: $('#pg-ac').value, p_unit: $('#pg-au').value }); flash(`Đã thêm ${$('#pg-an').value.trim().toUpperCase()}.`, 'ok'); rerender(); }
         catch (x) { ev.target.disabled = false; e.textContent = x.message; e.hidden = false; } });
@@ -182,5 +193,7 @@ const PG_CSS = html`<style>
   .pg-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .pg-2 .input { width: 100%; }
   .pg-pick { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; max-height: 320px; overflow: auto; }
   .pg-qr { display: flex; gap: 6px; align-items: center; } .pg-qty { width: 90px; text-align: right; }
+  .pg-khd-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); cursor: pointer; }
+  .pg-khd-r > span { min-width: 0; overflow-wrap: anywhere; } .pg-khd-c { width: 20px; height: 20px; margin: 0; }
   @media (max-width: 600px) { .pg-add, .pg-2 { grid-template-columns: minmax(0, 1fr); } .pg-qty { width: 76px; } }
 </style>`;

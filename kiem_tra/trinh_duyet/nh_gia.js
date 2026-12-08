@@ -15,6 +15,8 @@ export function makeNh(T, me) {
   T.hh_items = T.hh_items || [];
   const nm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
   const dsCan = () => can('ke_toan') || ['chu', 'ql_tong'].includes(me.role);
+  T.hh_khd_ids = T.hh_khd_ids || [];   // tệp 288 / 289
+  const khdNeed = (br) => { if (me.role === 'ql' && can('doi_soat') && T.hh_khd_ids.includes(me.account_id)) return; planNeed(br); };
   const planNeed = (br) => { if (dsCan()) return; if (!can('doi_soat')) throw new Error('Chỉ Chủ, Quản lý tổng, Quản lý quán hoặc Kế toán làm được.');
     if (me.role === 'ql' && !(T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br)) throw new Error('Phiếu này của cơ sở khác — chỉ quản lý cơ sở đó, Quản lý tổng hoặc Chủ làm được.'); };
   const hhItems = () => {
@@ -745,6 +747,11 @@ export function makeNh(T, me) {
     },
     // ---------------------------------------------------------------- tệp 271: danh sách hàng hoá · phiếu giao không hoá đơn · mang trước một phần
     app_hh_items() { return hhItems(); },
+    app_hh_khd_people() { if (me.role !== 'chu') return null;
+      const L = (T.hh_khd_people || [{ account_id: 902, name: '12 – QL Một', branches: ['LL'] }, { account_id: 903, name: '14 – QL Hai', branches: ['ĐK', 'HS'] }, { account_id: 904, name: '2 – QL Ba', branches: [] }]);
+      return L.map((p) => ({ ...p, on: T.hh_khd_ids.includes(p.account_id) })); },
+    app_hh_khd_people_set({ p_account, p_on }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ bật / tắt được.');
+      T.hh_khd_ids = T.hh_khd_ids.filter((x) => x !== p_account); if (p_on) T.hh_khd_ids.push(p_account); },
     app_hh_item_off({ p_key, p_off }) { if (!dsCan()) throw new Error('Chỉ Chủ, Quản lý tổng hoặc Kế toán sửa danh sách hàng hoá.'); const it = hhItems().items.find((x) => x.key === p_key); if (!it) throw new Error('Không thấy món này trong danh sách.');
       const h = T.hh_items.find((x) => x.key === p_key); if (h) h.off = !!p_off; else T.hh_items.push({ key: p_key, code: it.code, name: it.name, unit: it.unit, tay: false, off: !!p_off }); },
     app_hh_item_add({ p_name, p_code, p_unit }) { if (!dsCan()) throw new Error('Chỉ Chủ, Quản lý tổng hoặc Kế toán thêm món.'); const n = String(p_name || '').trim().toUpperCase(); const c = String(p_code || '').trim().toUpperCase() || null; const u = String(p_unit || '').trim();
@@ -754,7 +761,7 @@ export function makeNh(T, me) {
     app_hh_khd_save({ p_id, p }) {
       let i = null; if (p_id) { i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.plan_at) throw new Error('Không tìm thấy phiếu giao này.');
         if (i.state !== 'dang_chuyen' || photosOf(p_id).length) throw new Error('Nhân viên đã bắt đầu nhận hàng theo phiếu này nên không sửa được nữa.'); }
-      const br = i ? i.branch_id : Number(p.branch_id); if (!T.branches.some((b) => b.id === br)) throw new Error('Chọn cơ sở nhận hàng.'); planNeed(br);
+      const br = i ? i.branch_id : Number(p.branch_id); if (!T.branches.some((b) => b.id === br)) throw new Error('Chọn cơ sở nhận hàng.'); khdNeed(br);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p.work_date || '')) throw new Error('Chọn ngày kho giao.'); if (p.work_date < today()) throw new Error('Ngày kho giao không được trước hôm nay.');
       if (!(p.lines || []).length) throw new Error('Chọn ít nhất 1 món.');
       const cat = hhItems().items; const seen = new Set();
@@ -766,7 +773,7 @@ export function makeNh(T, me) {
       L.forEach((x, k) => addLine(id, { code: x.it.code, name: x.it.name, unit: x.it.unit }, k + 1, { qty_plan: x.qty }));
       return id;
     },
-    app_hh_khd_cancel({ p_id, p_reason }) { const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.plan_at) throw new Error('Không tìm thấy phiếu giao này.'); planNeed(i.branch_id);
+    app_hh_khd_cancel({ p_id, p_reason }) { const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.plan_at) throw new Error('Không tìm thấy phiếu giao này.'); khdNeed(i.branch_id);
       if (!(p_reason || '').trim()) throw new Error('Ghi lý do huỷ phiếu.'); if (i.state !== 'dang_chuyen' || photosOf(p_id).length) throw new Error('Nhân viên đã bắt đầu nhận hàng theo phiếu này nên không huỷ được.');
       T.delivery_lines = T.delivery_lines.filter((l) => l.invoice_id !== p_id); T.delivery_invoices = T.delivery_invoices.filter((x) => x !== i); },
     app_hh_truoc_set({ p_id, p_lines }) { const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i) throw new Error('Không tìm thấy lần giao hàng.'); planNeed(i.branch_id);
