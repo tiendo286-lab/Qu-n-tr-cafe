@@ -85,4 +85,140 @@ end $$;
 revoke all on function public.app_kho_xac_nhan(text, bigint, boolean) from public, anon;
 grant execute on function public.app_kho_xac_nhan(text, bigint, boolean) to authenticated;
 
+-- ===================== Phần 3: ghi giao dịch · tồn tài khoản kho · kho trả LHP = thu nợ ở Công nợ · bù trừ đóng nợ Kho tổng
+alter table public.kho_quy drop constraint if exists kho_quy_loai_check;
+alter table public.kho_quy add constraint kho_quy_loai_check check (loai in ('muon_ck', 'muon_tra_ho', 'chi', 'tra_lhp', 'tra_kho', 'bu_tru', 'chi_khac', 'thu_khac'));
+alter table public.kho_quy add column if not exists debt_id bigint;   -- muon_ck: khoản nợ Kho tổng ngoài ca tạo kèm
+
+alter table public.shift_debts drop constraint if exists shift_debts_collect_kind_check;
+alter table public.shift_debts add constraint shift_debts_collect_kind_check
+  check (collect_kind is null or collect_kind in ('tien_mat', 'chuyen_khoan', 'gia_dinh', 'tru_luong', 'quan_chiu', 'bu_tru'));   -- bu_tru: đóng bằng bù trừ Quỹ kho, không có tiền
+
+create table if not exists public.kho_bu_no (   -- bù trừ đã đóng những khoản nợ Kho tổng nào (để huỷ bù trừ mở lại đúng)
+  kho_id bigint not null, debt_id bigint not null, rest_id bigint, primary key (kho_id, debt_id));
+alter table public.kho_bu_no enable row level security;
+revoke all on table public.kho_bu_no from anon, authenticated;
+
+create or replace function public.app__kho_ten(p text) returns text language sql immutable as $$
+  select case p when 'muon_ck' then 'LHP chuyển vào tài khoản kho' when 'muon_tra_ho' then 'LHP trả hộ nhà cung cấp (cũ)' when 'tra_lhp' then 'Kho trả lại LHP (cũ)'
+    when 'chi' then 'Kho chi trả nhà cung cấp' when 'chi_khac' then 'Kho chi khác' when 'thu_khac' then 'Kho thu khác' when 'tra_kho' then 'Quán trả kho' when 'bu_tru' then 'Bù trừ nợ kho' else p end $$;
+
+-- Tiền kho đã trả LHP = các khoản nợ Kho tổng đã THU (tiền mặt / chuyển khoản) ở Công nợ hoặc trong ca, từ ngày bắt đầu Quỹ kho.
+-- Thu một phần: số đã trả = số nợ − phần còn lại tách ra.
+create or replace function public.app__kho_da_tra() returns table(debt_id bigint, branch_id bigint, ngay text, so_tien bigint, kind text, noi_dung text)
+language sql stable security definer set search_path = public as $$
+  select d.id, d.branch_id, left(d.closed_at, 10), (d.amount - coalesce((select sum(c.amount) from public.shift_debts c where c.rest_of = d.id), 0))::bigint, d.collect_kind,
+         coalesce(nullif(d.note, ''), d.table_name)
+    from public.shift_debts d
+   where d.grp = 'kho' and d.closed_at is not null and d.collect_kind in ('tien_mat', 'chuyen_khoan') and left(d.closed_at, 10) >= coalesce(public.app__kho_start(), '9999') $$;
+revoke all on function public.app__kho_da_tra() from public, anon, authenticated;
+
+create or replace function public.app__kho_ton() returns bigint
+language sql stable security definer set search_path = public as $$
+  select (coalesce((select so_du from public.kho_quy_dau order by id desc limit 1), 0)
+    + coalesce((select sum(case when k.loai in ('muon_ck', 'tra_kho', 'thu_khac') then k.so_tien when k.loai in ('chi', 'chi_khac', 'tra_lhp') then -k.so_tien else 0 end)
+                  from public.kho_quy k where k.huy_at is null and k.trang_thai = 'xong'), 0)
+    - coalesce((select sum(t.so_tien) from public.app__kho_da_tra() t where t.branch_id = public.app__kho_lhp()), 0))::bigint $$;
+
+create or replace function public.app_kho_ghi(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare a public.accounts; l text := p ->> 'loai'; amt bigint := case when p ->> 'so_tien' ~ '^[0-9]{1,15}$' then (p ->> 'so_tien')::bigint end;
+        nd text := trim(coalesce(p ->> 'noi_dung', '')); lhp bigint := public.app__kho_lhp(); d text; nid bigint; did bigint;
+begin
+  perform public.app__xac_nhan(p);
+  a := public.app__kho_need(array['chu', 'kt']);
+  perform pg_advisory_xact_lock(hashtext('kho_quy'));
+  if l in ('muon_tra_ho', 'tra_lhp') then raise exception 'Loại này không ghi tay nữa: LHP trả hộ ghi ở trang đối soát ca; kho trả LHP thì thu nợ Kho tổng ở Công nợ.'; end if;
+  if coalesce(l, '') not in ('chi', 'muon_ck', 'chi_khac', 'thu_khac') then raise exception 'Chọn loại giao dịch.'; end if;
+  if coalesce(amt, 0) <= 0 then raise exception 'Nhập số tiền lớn hơn 0.'; end if;
+  if nd = '' and l <> 'muon_ck' then raise exception 'Ghi nội dung.'; end if;
+  if l = 'muon_ck' and lhp is null then raise exception 'Chưa có cơ sở cho mượn trong cài đặt.'; end if;
+  d := public.app__kho_ngay(p ->> 'ngay', case when l = 'muon_ck' then lhp end);
+  if l in ('chi', 'chi_khac') and amt > public.app__kho_ton() then raise exception 'Quỹ kho chỉ còn % — không đủ. Thiếu tiền thì ghi LHP chuyển vào tài khoản kho trước.', public.app__vnd(public.app__kho_ton()); end if;
+  insert into public.kho_quy(loai, ngay, so_tien, noi_dung, hinh_thuc, branch_id, created_by)
+  values (l, d, amt, nd, 'chuyen_khoan', case when l = 'muon_ck' then lhp end, a.id) returning id into nid;
+  if l = 'muon_ck' then   -- kho nợ LHP = nợ Kho tổng: tạo kèm khoản nợ ngoài ca (không đụng quỹ — quỹ LHP giảm qua dòng kho_quy như cũ)
+    insert into public.shift_debts(branch_id, report_id, table_name, amount, note, created_by, created_at, kind, grp, family, fund_out)
+    values (lhp, null, 'Kho tổng', amt, 'LHP chuyển vào tài khoản kho #' || nid || case when nd <> '' then ' · ' || nd else '' end, a.id, d || substr(public.vn_now_text(), 11), 'ck', 'kho', 0, 0)
+    returning id into did;
+    update public.kho_quy set debt_id = did where id = nid;
+  end if;
+  perform public.app_log('kho_quy_ghi', 'id=' || nid || ' ' || l || ' ' || amt);
+  return nid;
+end $$;
+
+create or replace function public.app_kho_huy(p_id bigint, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.accounts; k public.kho_quy; rs text := nullif(trim(coalesce(p_reason, '')), ''); t record; b record;
+begin
+  a := public.app__kho_need(array['chu', 'kt']);
+  perform pg_advisory_xact_lock(hashtext('kho_quy'));
+  select * into k from public.kho_quy where id = p_id for update;
+  if k.id is null then raise exception 'Không tìm thấy giao dịch.'; end if;
+  if k.huy_at is not null then raise exception 'Giao dịch này đã huỷ rồi.'; end if;
+  if k.loai = 'tra_kho' then perform public.app__kho_need(array['chu']); end if;
+  if rs is null then raise exception 'Ghi lý do huỷ.'; end if;
+  if k.loai in ('muon_ck', 'muon_tra_ho', 'tra_lhp') and public.app__fin_locked(k.branch_id, k.ngay) then raise exception 'Tháng này của cơ sở cho mượn đã CHỐT — Chủ mở lại tháng trước.'; end if;
+  if k.loai = 'tra_kho' and public.app__ext_month_locked(left(k.ngay, 7)) then raise exception 'Tháng % của Quỹ ngoài đã có cơ sở chốt — mở lại tháng trước.', public.app__thang_vn(k.ngay); end if;
+  if (k.loai in ('muon_ck', 'thu_khac') or (k.loai = 'tra_kho' and k.trang_thai = 'xong')) and public.app__kho_ton() < k.so_tien then
+    raise exception 'Tiền này Quỹ kho đã dùng (chỉ còn %) — huỷ khoản chi trước.', public.app__vnd(public.app__kho_ton()); end if;
+  if k.loai = 'muon_ck' and k.debt_id is not null then
+    if exists (select 1 from public.shift_debts where id = k.debt_id and closed_at is not null) then raise exception 'Kho đã trả khoản này — bỏ thu nợ ở Công nợ trước.'; end if;
+    delete from public.shift_debts where id = k.debt_id;
+  end if;
+  if k.loai = 'bu_tru' then   -- mở lại các nợ Kho tổng bù trừ đã đóng, bỏ phần tách
+    if exists (select 1 from public.kho_bu_no x join public.shift_debts r on r.id = x.rest_id where x.kho_id = k.id and r.closed_at is not null) then
+      raise exception 'Phần còn lại đã thu — bỏ thu ở Công nợ trước rồi mới huỷ bù trừ.'; end if;
+    for b in select * from public.kho_bu_no where kho_id = k.id loop
+      if b.rest_id is not null then delete from public.shift_debts where id = b.rest_id; end if;
+      update public.shift_debts set closed_at = null, closed_by = null, collect_kind = null, close_note = null where id = b.debt_id and collect_kind = 'bu_tru';
+    end loop;
+  end if;
+  perform set_config('app.kho_quy', '1', true);
+  for t in select * from public.kho_quy_tra where kho_id = k.id and payment_id is not null order by month loop
+    perform pg_advisory_xact_lock(hashtext('hh_month_' || t.month));
+    update public.hh_month_payments set huy_at = public.vn_now_text(), huy_by = a.id, huy_ly_do = rs where id = t.payment_id and huy_at is null;
+    insert into public.hh_month_log(month, kind, branch_id, amount, note, created_by) values (t.month, 'huy_tra', t.branch_id, t.amount, 'Huỷ ở Quỹ kho: ' || rs, a.id);
+  end loop;
+  perform set_config('app.kho_quy', '', true);
+  update public.kho_quy set huy_at = public.vn_now_text(), huy_by = a.id, huy_ly_do = rs where id = k.id;
+  perform public.app_log('kho_quy_huy', 'id=' || k.id || ' ' || k.loai || ' ' || k.so_tien || ' · ' || rs);
+end $$;
+
+-- Bù trừ: sau phần Hàng hoá như cũ, đóng nợ Kho tổng của LHP cũ nhất trước (collect_kind 'bu_tru' — không phải tiền, không vào Phải rút về / két / tài khoản ca).
+create or replace function public.app__kho_bu_dong(p_kho bigint, p_tong bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare con bigint := p_tong; d record; rid bigint; a public.accounts := public.app_account();
+begin
+  for d in select x.* from public.shift_debts x left join public.shift_reports r on r.id = coalesce(x.report_id, x.mv_report)
+            where x.grp = 'kho' and x.closed_at is null and x.branch_id = public.app__kho_lhp()
+            order by coalesce(r.work_date, left(x.created_at, 10)), x.id for update of x loop
+    exit when con <= 0;
+    rid := null;
+    update public.shift_debts set closed_at = public.vn_now_text(), closed_by = a.id, closed_report_id = null, collect_kind = 'bu_tru', close_note = 'Bù trừ Quỹ kho #' || p_kho where id = d.id;
+    if d.amount > con then
+      insert into public.shift_debts(branch_id, report_id, table_name, amount, note, phone, created_by, created_at, kind, grp, family, fund_out, rest_of)
+      values (d.branch_id, null, d.table_name, d.amount - con, 'Còn lại sau bù trừ Quỹ kho #' || p_kho, d.phone, a.id, public.vn_now_text(), d.kind, 'kho', coalesce(d.family, 0), 0, d.id)
+      returning id into rid;
+    end if;
+    insert into public.kho_bu_no(kho_id, debt_id, rest_id) values (p_kho, d.id, rid);
+    con := con - least(con, d.amount);
+  end loop;
+  if con > 0 then raise exception 'Bù trừ vượt số kho đang nợ LHP — tải lại trang.'; end if;
+end $$;
+revoke all on function public.app__kho_bu_dong(bigint, bigint) from public, anon, authenticated;
+
+create or replace function pg_temp.va294(p_fn regprocedure, p_cu text, p_moi text, p_dau text) returns void language plpgsql as $va$
+declare d text := pg_get_functiondef(p_fn);
+begin
+  if position(p_dau in d) > 0 then return; end if;
+  if position(p_cu in d) = 0 then raise exception '294: không thấy đoạn cần vá trong % — hàm đã đổi, cần xem lại: %', p_fn, left(p_cu, 90); end if;
+  if length(d) - length(replace(d, p_cu, '')) <> length(p_cu) then raise exception '294: đoạn cần vá xuất hiện nhiều lần trong %: %', p_fn, left(p_cu, 90); end if;
+  execute replace(d, p_cu, p_moi);
+end $va$;
+select pg_temp.va294('public.app_kho_bu_tru(jsonb)'::regprocedure,
+$a$perform public.app_log('kho_quy_bu_tru',$a$,
+$a$perform public.app__kho_bu_dong(nid, tot);   -- tệp 294: đóng nợ Kho tổng cũ nhất trước
+  perform public.app_log('kho_quy_bu_tru',$a$, 'tệp 294: đóng nợ Kho tổng');
+
 insert into public.app_migrations(file) values ('294_quy_kho_thiet_ke_lai.sql') on conflict (file) do nothing;

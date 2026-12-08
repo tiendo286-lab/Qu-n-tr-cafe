@@ -47,3 +47,77 @@ do $$ declare x bigint := (select ref_id from public.app__kho_cho_xn() where ngu
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T2 lỗi giữa chừng — %', sqlerrm; end if; end;
 end $$;
+
+-- ===== Task 3: ghi giao dịch · tồn tài khoản kho · kho trả LHP = thu nợ ở Công nợ · bù trừ đóng nợ
+create or replace function pg_temp.lai_chi() returns text language sql as $f$ select string_agg(t.k || ' ' || t.v || '→' || n.v, '; ') from public._qk294_truoc t
+  cross join lateral (select (public.app__fin_full(split_part(t.k, ':', 2)::bigint, split_part(t.k, ':', 3)) -> 'totals' ->> 'profit')::bigint v) n where t.k like 'lai:%' and n.v is distinct from t.v $f$;
+create or replace function pg_temp.ck_lhp() returns bigint language sql as $f$ select public.app__fund_balance(public.app__kho_lhp(), 'chuyen_khoan', to_char(public.vn_now(), 'YYYY-MM-DD')) $f$;
+create or replace function pg_temp.ghi(l text, so bigint, nd text default 'thử') returns bigint language sql as $f$
+  select public.app_kho_ghi(jsonb_build_object('loai', l, 'so_tien', so::text, 'noi_dung', nd, 'ngay', to_char(public.vn_now(), 'YYYY-MM-DD'), 'xac_nhan', true)) $f$;
+do $$ declare t0 bigint; n0 bigint; c0 bigint; id1 bigint; d1 bigint; begin
+  begin
+    perform pg_temp.vai('kt'); t0 := public.app__kho_ton(); n0 := public.app__kho_no_lhp(); c0 := pg_temp.ck_lhp();
+    id1 := pg_temp.ghi('muon_ck', 200000);
+    d1 := (select debt_id from public.kho_quy where id = id1);
+    perform pg_temp.dat('T3 LHP chuyển vào TK kho: tồn +200k, nợ +200k, quỹ CK LHP −200k, có nợ Kho tổng kèm',
+      public.app__kho_ton() = t0 + 200000 and public.app__kho_no_lhp() = n0 + 200000 and pg_temp.ck_lhp() = c0 - 200000
+      and exists (select 1 from public.shift_debts where id = d1 and grp = 'kho' and amount = 200000 and kind = 'ck' and fund_out = 0 and report_id is null),
+      format('tồn %s→%s nợ %s→%s ck %s→%s', t0, public.app__kho_ton(), n0, public.app__kho_no_lhp(), c0, pg_temp.ck_lhp()));
+    perform pg_temp.vai('chu');
+    perform public.app_kho_huy(id1, 'nhầm');   -- (gọi trước rồi mới so: Postgres không giữ thứ tự hai vế AND)
+    perform pg_temp.dat('T3 huỷ khoản LHP chuyển vào → nợ kèm mất, tồn / nợ / quỹ CK về như cũ', not exists (select 1 from public.shift_debts where id = d1) and public.app__kho_no_lhp() = n0 and public.app__kho_ton() = t0 and pg_temp.ck_lhp() = c0,
+      format('nợ %s tồn %s', public.app__kho_no_lhp(), public.app__kho_ton()));
+    perform pg_temp.vai('kt'); id1 := pg_temp.ghi('muon_ck', 200000);
+    perform pg_temp.ghi('chi', 50000, 'NCC sữa');
+    perform pg_temp.dat('T3 Kho chi trả NCC: tồn −50k, chờ xác nhận', public.app__kho_ton() = t0 + 150000 and exists (select 1 from public.app__kho_cho_xn() where nguon = 'kho'));
+    perform pg_temp.ghi('thu_khac', 30000, 'NCC hoàn'); perform pg_temp.ghi('chi_khac', 20000, 'phí chuyển');
+    perform pg_temp.dat('T3 Kho thu khác +30k, Kho chi khác −20k, không chờ xác nhận', public.app__kho_ton() = t0 + 160000 and (select count(*) from public.app__kho_cho_xn() where nguon = 'kho') = 1, public.app__kho_ton()::text);
+    perform pg_temp.dat('T3 thiếu nội dung → lỗi', pg_temp.loi($q$select pg_temp.ghi('chi_khac', 1000, '')$q$) like '%nội dung%', pg_temp.loi($q$select pg_temp.ghi('chi_khac', 1000, '')$q$));
+    perform pg_temp.dat('T3 tra_lhp / muon_tra_ho không ghi tay', pg_temp.loi($q$select pg_temp.ghi('tra_lhp', 1000)$q$) like '%không ghi tay%' and pg_temp.loi($q$select pg_temp.ghi('muon_tra_ho', 1000)$q$) like '%không ghi tay%');
+    perform pg_temp.vai('qlt');
+    perform pg_temp.dat('T3 QL tổng không ghi được', pg_temp.loi($q$select pg_temp.ghi('thu_khac', 1000)$q$) is not null);
+    perform pg_temp.vai('chu');
+    raise exception 'HOANTAC';
+  exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T3a lỗi giữa chừng — %', sqlerrm; end if; end;
+end $$;
+do $$ declare t0 bigint; n0 bigint; x bigint; y bigint; r bigint; homnay text := to_char(public.vn_now(), 'YYYY-MM-DD'); begin
+  begin
+    perform pg_temp.vai('chu'); t0 := public.app__kho_ton(); n0 := public.app__kho_no_lhp();
+    x := (select id from public.shift_debts where grp = 'kho' and closed_at is null and amount = 925000 and report_id is null and mv_report = 611);
+    perform public.app_cn_debt_collect(x, homnay, 'chuyen_khoan', 925000, null);
+    perform pg_temp.dat('T3 thu nợ đủ khoản Kho tổng → nợ −925k, tồn −925k, sổ có Kho trả lại LHP', public.app__kho_no_lhp() = n0 - 925000 and public.app__kho_ton() = t0 - 925000
+      and exists (select 1 from public.app__kho_da_tra() d where d.debt_id = x and d.so_tien = 925000), format('nợ %s tồn %s', public.app__kho_no_lhp(), public.app__kho_ton()));
+    perform public.app_cn_debt_uncollect(x);
+    perform pg_temp.dat('T3 bỏ thu → về như cũ', public.app__kho_no_lhp() = n0 and public.app__kho_ton() = t0);
+    y := (select id from public.shift_debts where grp = 'kho' and closed_at is null and kind = 'ck' and amount > 2000000 order by id limit 1);
+    perform public.app_cn_debt_collect(y, homnay, 'chuyen_khoan', 1000000, null);
+    r := (select id from public.shift_debts where rest_of = y);
+    perform pg_temp.dat('T3 thu một phần 1tr → nợ −1tr, tồn −1tr, phần còn lại vẫn là nợ Kho tổng', public.app__kho_no_lhp() = n0 - 1000000 and public.app__kho_ton() = t0 - 1000000
+      and exists (select 1 from public.shift_debts where id = r and grp = 'kho' and closed_at is null), format('nợ %s tồn %s rest %s', public.app__kho_no_lhp(), public.app__kho_ton(), r));
+    perform pg_temp.dat('T3 lãi 5 cơ sở giữ nguyên sau thu nợ', pg_temp.lai_chi() is null, pg_temp.lai_chi());
+    raise exception 'HOANTAC';
+  exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T3b lỗi giữa chừng — %', sqlerrm; end if; end;
+end $$;
+do $$ declare t0 bigint; n0 bigint; ids bigint[]; tot bigint := 0; d1 record; v record; k bigint; rr bigint; begin
+  begin
+    perform pg_temp.vai('chu'); t0 := public.app__kho_ton(); n0 := public.app__kho_no_lhp();
+    select d.id, d.amount into d1 from public.shift_debts d left join public.shift_reports r on r.id = coalesce(d.report_id, d.mv_report)
+     where d.grp = 'kho' and d.closed_at is null order by coalesce(r.work_date, left(d.created_at, 10)), d.id limit 1;
+    for v in select i.id, i.total from public.delivery_invoices i where i.branch_id = public.app__kho_lhp() and i.total > 0 and public.app__hh_tt_ly_do(i) is null and public.app__hh_tra(i.id) is null order by i.total loop
+      ids := ids || v.id; tot := tot + v.total; exit when tot > d1.amount; end loop;
+    perform public.app_hh_tick(ids, true);
+    k := public.app_kho_bu_tru(jsonb_build_object('ids', to_jsonb(ids), 'tong', tot::text, 'xac_nhan', true));
+    perform pg_temp.dat('T3 bù trừ: nợ −tổng phiếu, tồn không đổi, khoản cũ nhất đóng "bu_tru"', public.app__kho_no_lhp() = n0 - tot and public.app__kho_ton() = t0
+      and exists (select 1 from public.shift_debts where id = d1.id and collect_kind = 'bu_tru'), format('tot %s nợ %s→%s tồn %s→%s', tot, n0, public.app__kho_no_lhp(), t0, public.app__kho_ton()));
+    rr := (select b.rest_id from public.kho_bu_no b where b.kho_id = k and b.rest_id is not null);
+    perform pg_temp.dat('T3 bù trừ phủ một phần khoản cuối → tách phần còn lại', rr is not null and exists (select 1 from public.shift_debts where id = rr and grp = 'kho' and closed_at is null));
+    perform pg_temp.dat('T3 lãi giữ nguyên sau bù trừ', pg_temp.lai_chi() is null, pg_temp.lai_chi());
+    perform public.app_cn_debt_collect(rr, to_char(public.vn_now(), 'YYYY-MM-DD'), 'chuyen_khoan', (select amount from public.shift_debts where id = rr), null);
+    perform pg_temp.dat('T3 huỷ bù trừ bị chặn khi phần còn lại đã thu', pg_temp.loi(format('select public.app_kho_huy(%s, %L)', k, 'nhầm')) like '%Phần còn lại đã thu%');
+    perform public.app_cn_debt_uncollect(rr);
+    perform public.app_kho_huy(k, 'nhầm');
+    perform pg_temp.dat('T3 huỷ bù trừ → nợ về như cũ, phần tách bỏ', public.app__kho_no_lhp() = n0 and not exists (select 1 from public.shift_debts where id = rr)
+      and exists (select 1 from public.shift_debts where id = d1.id and closed_at is null), format('nợ %s', public.app__kho_no_lhp()));
+    raise exception 'HOANTAC';
+  exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T3c lỗi giữa chừng — %', sqlerrm; end if; end;
+end $$;
