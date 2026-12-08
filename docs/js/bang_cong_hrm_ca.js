@@ -3,23 +3,28 @@
 import { dmy } from './tien.js?v=2026.12.09.3';
 import { html } from './ui.js?v=2026.12.09.3';
 
-export const KIEU = { thieu_hrm: ['Thêm công', 'tru'], thieu_ra: ['Thiếu giờ ra', 'tru'], khac_cs: ['Khác chi nhánh', 'info'], khac_ca: ['Khác ca', 'info'],
+export const KIEU = { thieu_hrm: ['Thêm công', 'tru'], quen_cc: ['Quên chấm công', 'tru'], thieu_ra: ['Thiếu giờ ra', 'tru'], khac_cs: ['Khác chi nhánh', 'info'], khac_ca: ['Khác ca', 'info'],
   thua_hrm: ['HRM có, web không', 'canh'], tm_trung: ['Tiền mặt + HRM', 'canh'] };
-const DEM = { thieu_hrm: 'web có, HRM chưa có', thieu_ra: 'HRM thiếu giờ ra', khac_cs: 'khác chi nhánh', khac_ca: 'khác ca', thua_hrm: 'HRM có, web không ghi', tm_trung: 'ca tiền mặt mà HRM cũng có' };
+const DEM = { thieu_hrm: 'web có, HRM chưa có', quen_cc: 'HRM có ca, quên chấm công', thieu_ra: 'HRM thiếu giờ ra', khac_cs: 'khác chi nhánh', khac_ca: 'khác ca', thua_hrm: 'HRM có, web không ghi', tm_trung: 'ca tiền mặt mà HRM cũng có' };
 
-// Khung cố định: ô chọn file Báo cáo lương (dùng chung cho Bước 1 và Bước 2)
+// Khung cố định: ô chọn file Báo cáo lương (dùng chung cho Bước 1 và Bước 2) + ô chọn file Bảng chấm công (không bắt buộc — anh Tiến chọn 09/12)
 export const soCaKhung = (ml) => html`<div id="bch-sc" class="stack" style="gap:8px">
     <h3 style="margin:0">Bước 1 — So ca với HRM</h3>
     <label class="bch-xb"><strong>File "Báo cáo lương" tháng ${ml} xuất từ HRM</strong>
       <span class="st-meta">Web so từng ca trên HRM với ca thực tế trên web và chỉ hiện chỗ lệch (không so giờ). File này cũng dùng để tính tiền phiếu ở Bước 2. File chỉ đọc trên máy anh, không lưu lên web.</span>
       <input type="file" id="bch-fl" accept=".xlsx,.xls"></label>
+    <label class="bch-xb"><strong>File "Bảng chấm công" tháng ${ml} xuất từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
+      <span class="st-meta">Chọn thêm để web chỉ rõ: ca nào HRM đã xếp nhưng quên chấm công (chỉ cần bổ sung chấm công), ca nào HRM chưa xếp (phải thêm ca). Có nhiều file thì chọn tất cả một lúc.</span>
+      <input type="file" id="bch-fc" accept=".xlsx,.xls" multiple></label>
+    <div id="bch-cc-kq"></div>
     <div id="bch-sc-kq" class="stack" style="gap:8px"></div></div>`;
 
 // Dòng đầu: còn bao nhiêu chỗ lệch + số đếm
 export const soCaDau = (R) => html`${R.conLech
     ? html`<div class="alert warn" id="bch-sc-con"><strong>Còn ${R.conLech} chỗ lệch ca chưa xử lý.</strong> Anh sửa trên HRM rồi xuất lại Báo cáo lương và chọn lại — dòng đã sửa tự mất. Chỗ nào anh cố ý để nguyên thì tích ô đầu dòng. Hết lệch mới tải được file phiếu ở Bước 2.</div>`
     : html`<div class="alert ok" id="bch-sc-het"><strong>Ca trên HRM và trên web đã khớp.</strong>${R.tong ? ` (${R.tong} chỗ lệch anh đã xem, để nguyên.)` : ''} Anh làm tiếp Bước 2.</div>`}
-  <div class="st-meta" id="bch-sc-so">Web ${R.caWeb} ca · HRM ${R.caHrm} ca · khớp ${R.dem.khop}${Object.keys(DEM).filter((k) => R.dem[k]).map((k) => ` · ${DEM[k]} ${R.dem[k]}`)}</div>`;
+  <div class="st-meta" id="bch-sc-so">Web ${R.caWeb} ca · HRM ${R.caHrm} ca · khớp ${R.dem.khop}${Object.keys(DEM).filter((k) => R.dem[k]).map((k) => ` · ${DEM[k]} ${R.dem[k]}`)}</div>
+  ${!R.coCc && R.dem.thieu_hrm ? html`<div class="st-meta" id="bch-sc-goi">Muốn biết trong ${R.dem.thieu_hrm} ca "web có, HRM chưa có" ca nào HRM đã xếp sẵn, chỉ quên chấm công: chọn thêm file Bảng chấm công ở trên.</div>` : ''}`;
 
 const dong = (i, can) => html`<label class="bch-i" data-k="${i.k}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
     <input type="checkbox" class="check" data-lc="${i.k}" ${i.xong ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="Đã xem, để nguyên">
@@ -30,7 +35,7 @@ export const soCaDemNguoi = (items) => { const x = items.filter((i) => i.xong).l
 
 export function soCaHtml(R, can) {
   const cs = [...new Set(R.lech.flatMap((p) => p.items.map((i) => i.cs)))].filter(Boolean).sort(), kieu = Object.keys(KIEU).filter((k) => R.dem[k]);
-  const r = R.rieng, nH = r.ngoaiHrm.reduce((a, x) => a + x.so, 0), nW = r.ngoaiWeb.reduce((a, x) => a + x.so, 0), coRieng = r.tm || r.psNgan || r.box || nH || nW;
+  const r = R.rieng, nH = r.ngoaiHrm.reduce((a, x) => a + x.so, 0), nW = r.ngoaiWeb.reduce((a, x) => a + x.so, 0), coRieng = r.tm || r.psNgan || r.box || r.quenNghi || nH || nW;
   return html`<div id="bch-sc-dau" class="stack" style="gap:6px">${soCaDau(R)}</div>
     ${R.tong ? html`<div class="toolbar" style="gap:8px;flex-wrap:wrap">
         <select class="input sm" id="bch-sc-cs" aria-label="Cơ sở" style="flex:0 1 auto"><option value="">Mọi cơ sở</option>${cs.map((c) => html`<option value="${c}">${c}</option>`)}</select>
@@ -46,6 +51,7 @@ export function soCaHtml(R, can) {
       ${nH ? html`<div class="bch-th" data-r="ngoai-hrm"><strong>${r.ngoaiHrm.length} người có ca trên web nhưng không có trong file HRM (${nH} ca)</strong> — HRM không trả lương những ca này: ${r.ngoaiHrm.map((x) => `${x.code} – ${x.name} (${x.so} ca)`).join(' · ')}</div>` : ''}
       ${r.tm ? html`<div class="bch-th" data-r="tm">${r.tm} ca thuộc diện trả tiền mặt — HRM không có công là đúng.</div>` : ''}
       ${nW ? html`<div class="bch-th" data-r="ngoai-web">${r.ngoaiWeb.length} mã chỉ có trên HRM, web không có người này trong Bảng công (${nW} ca): ${r.ngoaiWeb.map((x) => `${x.ma} – ${x.ten} (${x.so} ca)`).join(' · ')}</div>` : ''}
+      ${r.quenNghi ? html`<div class="bch-th" data-r="quen">${r.quenNghi} ca HRM có xếp nhưng không ai chấm công, web cũng không ghi đi làm ca đó — nghỉ thật, không có lương, hai bên khớp.</div>` : ''}
       ${r.box ? html`<div class="bch-th" data-r="box">${r.box} ca ở Box trên HRM — web không chấm Box.</div>` : ''}
       ${r.psNgan ? html`<div class="bch-th" data-r="ps">${r.psNgan} ca phát sinh không quá 1 tiếng trên HRM (bấm vào sớm trước giờ ca) — không đem so.</div>` : ''}</details>` : ''}`;
 }

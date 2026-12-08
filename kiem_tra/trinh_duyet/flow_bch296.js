@@ -1,5 +1,5 @@
 // Bài thử 09/12 (tệp 296): Bảng công › thẻ ① "Việc cần làm trên HRM" — phiếu x2 / trừ / phạt / thông ca, tích đã làm, lọc, thẻ Tổng tháng, máy chủ cũ,
-// Bước 1 "So ca với HRM" (tệp 297: so từng ca, để nguyên, khoá file phiếu khi còn lệch) và Bước 2 "Xuất file nhập HRM" (file mẫu của HRM, tải từng file / cả gói .zip).
+// Bước 1 "So ca với HRM" (tệp 297: so từng ca, để nguyên, khoá file phiếu khi còn lệch; đọc thêm Bảng chấm công để tách "quên chấm công") và Bước 2 "Xuất file nhập HRM" (file mẫu của HRM, tải từng file / cả gói .zip).
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_bch296 (role=qlt, role=ql) và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -120,6 +120,26 @@ export default async ({ sleep, out }) => {
     ok($('#bch-sc-het') && !$('#bch-sc-ds') && /1 ca thuộc diện trả tiền mặt/.test(txt($('#bch-sc-rieng'))), `18m. ca trả tiền mặt, HRM không có công: không tính là lệch, ghi ở phần để riêng (${txt($('#bch-sc-rieng'))})`);
     window.__BCH_CA = []; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await wait(() => lc('thua_hrm'), 60);
     ok(/Kiểm tra: HRM có công/.test(txt(lc('thua_hrm'))) && /web không ghi đi làm/.test(txt(lc('thua_hrm'))) && $('#bch-khoa'), `18n. HRM có công, web không ghi đi làm: báo kiểm tra, khoá (${txt(lc('thua_hrm'))})`);
+    // ---------- Bảng chấm công (không bắt buộc — anh Tiến chọn 09/12): tách "HRM đã xếp ca, quên chấm công" khỏi "HRM chưa xếp ca"
+    const dauCc = ['Ngày', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Trạng thái', 'Giờ check-in', 'Giờ check-out', 'Số giờ làm việc'];
+    const ccH = (ngay, caTen, quen) => [ngay, 'Hrm H', maH, 'Bán thời gian', csHrm, 'Bộ phận Phục vụ', caTen, 'Ca thường', caTen === 'Ca Sáng' ? '06:45-12:30' : '17:30-23:00', quen ? 'Quên chấm công' : 'Đã chấm công', quen ? '-' : '06:50', quen ? '-' : '12:31', quen ? '-' : '05:41:00'];
+    const chamCong = (...dong) => tep('Bang-cham-cong.xlsx', { 'Bảng Chấm Công': [['STT', 'Mã nhân viên']], 'Danh sách theo lịch làm việc': [dauCc, ...dong] });
+    window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
+    const kTruoc = lc('thieu_hrm')?.dataset.k;
+    ok($('#bch-sc #bch-fc')?.multiple && /chọn thêm file Bảng chấm công/.test(txt($('#bch-sc-goi'))) && /Thêm công trên HRM/.test(txt(lc('thieu_hrm'))), '18p. Bước 1 có ô chọn Bảng chấm công (không bắt buộc, nhiều file); chưa chọn thì báo như cũ kèm dòng gợi ý');
+    dat('#bch-fc', tep('La.xlsx', { 'Trang lạ': [['a', 'b'], [1, 2]] })); await wait('#bch-cc-loi', 60);
+    ok(/Bảng chấm công/.test(txt($('#bch-cc-loi'))) && /Thêm công trên HRM/.test(txt(lc('thieu_hrm'))), `18q. chọn nhầm file không phải Bảng chấm công: báo rõ, danh sách lệch giữ như cũ (${txt($('#bch-cc-loi'))})`);
+    dat('#bch-fc', chamCong(ccH('05/01/2020', 'Ca Sáng', true))); await wait(() => /tháng 01\/2020/.test(txt($('#bch-cc-loi'))), 60);
+    ok(/tháng 01\/2020/.test(txt($('#bch-cc-loi'))) && !$('#bch-cc-ok') && lc('thieu_hrm') && !lc('quen_cc'), `18r. Bảng chấm công của tháng khác: báo nhầm tháng, không dùng (${txt($('#bch-cc-loi'))})`);
+    dat('#bch-fc', chamCong(ccH(dmyD, 'Ca Sáng', true), ccH(dmyD, 'Ca tối', true))); await wait(() => lc('quen_cc'), 60);
+    ok(/Bổ sung chấm công trên HRM/.test(txt(lc('quen_cc'))) && /Quên chấm công/.test(txt(lc('quen_cc'))) && lc('quen_cc')?.dataset.k === kTruoc && !lc('thieu_hrm') && /2 dòng "Quên chấm công"/.test(txt($('#bch-cc-ok'))) && !$('#bch-sc-goi') && /Còn 1 chỗ lệch/.test(txt($('#bch-sc-con'))) && $('#bch-khoa'),
+      `18s. HRM đã xếp ca nhưng quên chấm công: báo "Bổ sung chấm công", vẫn là 1 chỗ lệch cùng khoá cũ, vẫn khoá (${txt(lc('quen_cc'))})`);
+    $('#bch-sc-rieng > summary')?.click(); await sleep(150);
+    ok(/1 ca HRM có xếp nhưng không ai chấm công/.test(txt($('#bch-sc-rieng .bch-th[data-r="quen"]'))), `18t. ca HRM xếp mà không ai chấm công, web cũng không đi làm: ghi ở phần để riêng (${txt($('#bch-sc-rieng'))})`); tran('18t');
+    dat('#bch-fl', luong([])); await wait(() => lc('quen_cc') && !/Đang đọc/.test(txt($('#bch-sc-kq'))), 60);
+    ok(lc('quen_cc') && !lc('thieu_hrm'), '18u. chọn lại Báo cáo lương: Bảng chấm công đã chọn vẫn được dùng');
+    dat('#bch-fc', chamCong(ccH('05/01/2020', 'Ca Sáng', true))); await wait(() => lc('thieu_hrm'), 60);
+    ok($('#bch-cc-loi') && lc('thieu_hrm') && !lc('quen_cc') && /Thêm công trên HRM/.test(txt(lc('thieu_hrm'))), '18v. đổi sang file Bảng chấm công hỏng: bỏ file cũ, báo lại như khi chưa chọn');
     // ---------- ca khớp → làm file phiếu
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     $('#bch-x > summary').click(); await sleep(200);

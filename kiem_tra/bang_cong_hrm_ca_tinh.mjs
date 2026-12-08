@@ -1,6 +1,6 @@
 // Bài thử hàm thuần docs/js/bang_cong_hrm_ca_tinh.js ("So ca với HRM", tệp 297). Chạy: node kiem_tra/bang_cong_hrm_ca_tinh.mjs
 import { docLuongHrm } from '../docs/js/bang_cong_hrm_tinh.js';
-import { soCaHrm } from '../docs/js/bang_cong_hrm_ca_tinh.js';
+import { docChamCongHrm, soCaHrm } from '../docs/js/bang_cong_hrm_ca_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -97,6 +97,39 @@ const it = (R) => R.lech.flatMap((p) => p.items), kieu = (R) => it(R).map((i) =>
 // 23. khớp đúng trước, rồi mới xét khác chi nhánh (không ghép chéo)
 { const R = so([w(1, 'NV01', '2026-11-03', 'ĐK', 'Sáng'), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-11-03', 'LHP', 'Ca tối')]);
   ok(kieu(R) === 'khac_cs' && R.dem.khop === 1 && it(R)[0].ca === 'Sáng', `23. một ca khớp, một ca khác chi nhánh: chỉ báo đúng ca lệch (${kieu(R)})`); }
+
+// ---------- Bảng chấm công của HRM (không bắt buộc — anh Tiến chọn 09/12 "Có, đọc thêm"): chỉ rõ ca HRM đã xếp nhưng quên chấm công
+const DAU_CC = ['Ngày', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Trạng thái', 'Giờ check-in', 'Giờ check-out', 'Số giờ làm việc'];
+// một dòng trang "Danh sách theo lịch làm việc"; quen = true → "Quên chấm công" (không có giờ vào / ra)
+const c = (ma, ngay, cs, ca, quen, o = {}) => { const [y, m, d] = ngay.split('-');
+  return [`${d}/${m}/${y}`, 'Hrm ' + ma, ma, 'Bán thời gian', CS[cs] || cs, 'Bộ phận Phục vụ', ca, ca === 'Ca phát sinh' ? 'Ca phát sinh' : 'Ca thường', (o.tg || KHUNG[ca] || '').replace(/ /g, ''), quen ? 'Quên chấm công' : 'Đã chấm công', quen ? '-' : (o.vao ?? '06:50'), quen ? '-' : (o.ra ?? '12:31'), quen ? '-' : '05:41:00']; };
+const CC = (dong) => docChamCongHrm({ 'Bảng Chấm Công': [['STT', 'Mã nhân viên']], 'Danh sách theo lịch làm việc': [DAU_CC, ...dong] });
+const TONG = { 'Lương tổng hợp theo chu kỳ': [['Kỳ lương', 'STT', 'Mã nhân viên', 'Nhân viên', 'Lương cơ bản'], ['x', 1, 'NV01', 'Hrm NV01', 20000]] };   // NV01 có trên HRM dù không có ca nào
+const soCc = (W, H, dongCc, xong = []) => soCaHrm(W, L(H, TONG), { thang: '2026-11', nguoi: NG, xong, cc: dongCc ? CC(dongCc).ca : null });
+{ const R = CC([c('002', '2026-11-03', 'LHP', 'Ca Sáng', true), c('NV01', '2026-11-04', 'ĐK', 'Ca tối', false, { vao: '17:25', ra: '23:02' })]), a = R.ca[0], b = R.ca[1];
+  ok(R.ca.length === 2 && a.ma === '2' && a.d === '2026-11-03' && a.cs === CS.LHP && a.tenCa === 'Ca Sáng' && a.quen === true && a.vao === '' && a.ra === '' && b.quen === false && b.vao === '17:25' && b.ra === '23:02' && R.thang.join() === '2026-11',
+    `24. đọc trang "Danh sách theo lịch làm việc": mã gọn, ngày, chi nhánh, ca, quên chấm công, giờ vào / ra (${JSON.stringify(R.ca)})`); }
+{ let loi = ''; try { docChamCongHrm({ 'Lương theo ca': [DAU] }); } catch (e) { loi = e.message; }
+  ok(/Bảng chấm công/.test(loi), `25. chọn nhầm file không phải Bảng chấm công: báo rõ (${loi})`); }
+{ const W1 = [w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], R0 = soCc(W1, [], null), R = soCc(W1, [], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', true)]), i = it(R)[0];
+  ok(kieu(R) === 'quen_cc' && /Bổ sung chấm công trên HRM: LHP · ca Sáng/.test(i.text) && /đã xếp ca này/.test(i.sub) && R.dem.quen_cc === 1 && R.dem.thieu_hrm === 0 && R.conLech === 1 && R.rieng.quenNghi === 0,
+    `26. web có đi làm, HRM đã xếp ca nhưng quên chấm công: báo "bổ sung chấm công", vẫn tính là lệch (${i?.text} · ${i?.sub})`);
+  ok(kieu(R0) === 'thieu_hrm' && /Thêm công trên HRM/.test(it(R0)[0].text) && R0.rieng.quenNghi === 0 && R0.coCc === false && R.coCc === true, '31. không chọn Bảng chấm công: báo như cũ "Thêm công trên HRM"');
+  ok(it(R0)[0].k === i.k && it(soCc(W1, [], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', true)], [i.k]))[0].xong === true, `33. chọn thêm Bảng chấm công không làm mất dấu "để nguyên" đã tích (${it(R0)[0].k} · ${i.k})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [], [c('NV01', '2026-11-09', 'LHP', 'Ca Sáng', false)]), i = it(R)[0];
+  ok(kieu(R) === 'thieu_hrm' && /Thêm ca và chấm công trên HRM: LHP · ca Sáng/.test(i.text) && /chưa xếp ca này/.test(i.sub) && R.dem.thieu_hrm === 1, `27. web có đi làm, Bảng chấm công cũng không có ca: báo "thêm ca và chấm công" (${i?.text} · ${i?.sub})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '12:30', out: '17:30' })], [], [c('NV01', '2026-11-03', 'LHP', 'Ca chiều', false, { vao: '12:30', ra: '17:30' })]), i = it(R)[0];
+  ok(kieu(R) === 'thieu_hrm' && /Xuất lại Báo cáo lương/.test(i.text) && /12:30/.test(i.sub) && /17:30/.test(i.sub) && R.conLech === 1, `28. Bảng chấm công đã có công mà Báo cáo lương chưa có: báo xuất lại Báo cáo lương (${i?.text} · ${i?.sub})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [], [c('NV01', '2026-11-03', 'ĐK', 'Ca Sáng', true)]), i = it(R)[0];
+  ok(kieu(R) === 'thieu_hrm' && /Thêm ca và chấm công trên HRM: LHP · ca Sáng/.test(i.text) && /hôm đó HRM xếp ĐK · Ca Sáng/.test(i.sub) && R.rieng.quenNghi === 0, `29. HRM xếp ca ở chi nhánh khác rồi quên chấm công: nhắc có thể xếp nhầm chi nhánh / ca (${i?.sub})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', false), c('NV01', '2026-11-05', 'ĐK', 'Ca tối', true), c('NV01', '2026-10-31', 'ĐK', 'Ca tối', true)]);
+  ok(it(R).length === 0 && R.dem.khop === 1 && R.rieng.quenNghi === 1, `30. HRM xếp ca, không ai chấm công, web cũng không ghi đi làm: không tính là lệch, đếm ở phần để riêng; tháng khác không đếm (${R.rieng.quenNghi})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '15:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [], [c('NV01', '2026-11-03', 'LHP', 'Full time ca tối', true)]);
+  ok(kieu(R) === 'quen_cc,quen_cc' && R.dem.quen_cc === 2 && R.rieng.quenNghi === 0, `32. "Full time ca tối" quên chấm công ứng với cả ca Chiều và ca Tối của web (${kieu(R)})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', false), c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', true)]);
+  ok(it(R).length === 0 && R.rieng.quenNghi === 0, `34. ca đã khớp mà Bảng chấm công còn một dòng "quên" trùng ca đó: không đếm là nghỉ (${R.rieng.quenNghi})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '15:00', out: '17:30' })], [], [c('NV01', '2026-11-03', 'LHP', 'Ca phát sinh', false, { tg: '17:00-17:30', vao: '17:00', ra: '17:30' })]), i = it(R)[0];
+  ok(kieu(R) === 'thieu_hrm' && /Thêm ca và chấm công/.test(i.text) && !/Xuất lại/.test(i.text), `35. ca phát sinh không quá 1 tiếng trong Bảng chấm công không tính là đã có công (${i?.text})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);

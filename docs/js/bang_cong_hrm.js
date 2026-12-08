@@ -2,7 +2,7 @@
 // Khung "Xuất file nhập HRM": đọc file Báo cáo lương + file mẫu của HRM NGAY TRÊN MÁY (không gửi lên máy chủ, không lưu lương / email), làm file phiếu cộng / trừ tiền theo mẫu HRM.
 // Anh Tiến chốt 09/12: SO CA TRƯỚC (Bước 1, bang_cong_hrm_ca*.js, tệp 297), phiếu cộng / trừ SAU (Bước 2); còn chỗ lệch ca chưa xử lý thì KHOÁ không cho tải file phiếu.
 import { soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.3';
-import { soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.3';
+import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.3';
 import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.3';
 import { xlsx } from './excel.js?v=2026.12.09.3';
 import { rpc } from './sb.js?v=2026.12.09.3';
@@ -93,7 +93,7 @@ function xuatHtml(F, nMau, khoa) {
 
 // them = { nguoi: người trong Bảng công (employee_id, code, name), xong: mọi khoá đã tích của tháng, can: được tích hay không }
 export function hrmMount(P, month, ml, onErr, them = {}) {
-  let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '';
+  let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null;   // CC = các dòng Bảng chấm công (null = chưa chọn)
   const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => String(k).startsWith('lc:')));
   const kq = $('#bch-xkq'), sc = $('#bch-sc-kq');
   const baoSc = (m, id = 'bch-xloi') => { if (sc) sc.innerHTML = str(html`<div class="alert error" id="${id}">${m}</div>`); };
@@ -102,7 +102,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const veXuat = () => { if (!kq) return;
     if (!L) { F = null; kq.innerHTML = str(html`<div class="st-meta" id="bch-cho">${nMau ? `Đã đọc ${nMau} file mẫu (${Object.keys(mau).length} nhân viên). ` : ''}Anh chọn file Báo cáo lương ở Bước 1 trước.</div>`); return; }
     F = fileHrm(P, L, mau); kq.innerHTML = str(xuatHtml(F, nMau, khoa())); };
-  const tinhSc = () => { SC = null; scLoi = ''; try { SC = soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc] }); } catch (e) { scLoi = e.message; } };
+  const tinhSc = () => { SC = null; scLoi = ''; try { SC = soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc], cc: CC }); } catch (e) { scLoi = e.message; } };
   const locSc = () => {
     const cs = $('#bch-sc-cs')?.value || '', kieu = $('#bch-sc-kieu')?.value || '', chua = $('#bch-sc-chua')?.checked; let con = 0;
     $$('#bch-sc-ds .bch-p').forEach((p) => { let thay = 0;
@@ -136,6 +136,16 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   sc?.addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-lc-het]'); if (!b) return; b.disabled = true;
     try { for (const i of b.closest('.bch-p').querySelectorAll('input[data-lc]:not(:checked)')) await tich(i.dataset.lc, true); } catch (e) { loiSc(e.message); }
     b.disabled = false; capNhatSc(); });
+  // Bảng chấm công (không bắt buộc, nhiều file): gộp, bỏ dòng trùng; nhầm file / nhầm tháng thì báo và coi như chưa chọn
+  $('#bch-fc')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])], o = $('#bch-cc-kq'); if (!fs.length) return;
+    try { const thay = new Set(), ds = [], th = new Set();
+      for (const f of fs) { const c = docChamCongHrm(await docTrang(f)); c.thang.forEach((t) => th.add(t));
+        for (const r of c.ca) { const k = [r.ma, r.d, r.cs, r.tenCa, r.tg, r.quen, r.vao, r.ra].join('|'); if (!thay.has(k)) { thay.add(k); ds.push(r); } } }
+      if (th.size && !th.has(month)) throw new Error(`File này là Bảng chấm công tháng ${[...th].sort().map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.`);
+      CC = ds.filter((r) => r.d.startsWith(month));
+      if (o) o.innerHTML = str(html`<div class="st-meta" id="bch-cc-ok">Đã đọc ${fs.length} file Bảng chấm công: ${CC.length} dòng, trong đó ${CC.filter((r) => r.quen).length} dòng "Quên chấm công".</div>`);
+    } catch (e) { CC = null; if (o) o.innerHTML = str(html`<div class="alert error" id="bch-cc-loi">${e.message}</div>`); }
+    if (L && W) { tinhSc(); veSc(); veXuat(); } });
   $('#bch-fm')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])]; if (!fs.length) return;
     try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; veXuat(); }
     catch (e) { mau = {}; nMau = 0; veXuat(); kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-mloi">${e.message}</div>`)); } });

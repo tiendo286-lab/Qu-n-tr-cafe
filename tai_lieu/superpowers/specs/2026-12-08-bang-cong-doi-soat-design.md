@@ -64,4 +64,6 @@ Cách làm bước 3 (em tự quyết phần kỹ thuật): file HRM đọc ngay
 - Đã làm (tệp 297 + web): thẻ ① chia **Bước 1 — So ca với HRM** và **Bước 2 — Phiếu cộng / trừ tiền**; chỉ cần một file Báo cáo lương (không cần Bảng chấm công — trang "Lương theo ca" đã đủ từng ca); so theo người × ngày × chi nhánh × ca, không so giờ; còn lệch thì khoá nút tải file phiếu.
 - Em tự quyết: ô "Đã xem, để nguyên" + nút "Để nguyên cả người này" (để chỗ anh cố ý giữ không khoá mãi); các nhóm không tính là lệch (ca tiền mặt, người ngoài HRM, mã chỉ có trên HRM, Box, ca phát sinh không quá 1 tiếng); ca Full time / phát sinh nhận theo khung giờ, trùng từ 2 tiếng với ca nào thì tính ca đó.
 - Chi tiết luật và số thật tháng 11: `TINH_NANG_DA_CHOT.md` mục 5l9, gạch "So ca với HRM".
+- 09/12 (tiếp): anh hỏi "có đang check cả bảng chấm công không" → chọn **"Có, đọc thêm"**: Bước 1 thêm ô chọn file Bảng chấm công (không bắt buộc, nhiều file) để tách "HRM đã xếp ca, quên chấm công" khỏi "HRM chưa xếp ca"; số chỗ lệch và khoá không đổi.
+- Chờ anh: 2 người khác mã giữa web và HRM (web 72 ↔ HRM 048, web 92 ↔ HRM 135) — cùng người hay không, đổi mã trên web hay thêm bảng nối mã.
 - Còn lại: bước 4 (kiểm lần cuối trước khi trả lương), gọn thẻ Tổng tháng.
