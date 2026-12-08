@@ -1,6 +1,6 @@
 // Bảng Chênh lệch tiền (anh Tiến 27/11/2026) — phép tính thuần, thử bằng jsc (kiem_tra/chenh_lech_tinh.mjs).
 // KHÔNG tính lại tiền: lấy đúng dòng chênh lệch của Sổ thu chi (caGaps) và số phải có / thực tế của dayChain.
-import { caGaps, dayChain } from './so_thu_chi_tinh.js?v=2026.12.08.5';
+import { caGaps, dayChain } from './so_thu_chi_tinh.js?v=2026.12.08.6';
 
 export const CL_ST = {
   cho: ['Còn chênh lệch', 'warn'], chu: ['Chờ Chủ duyệt', 'plum'], xong: ['Đã xử lý', 'ok'], nho: ['Lệch nhỏ', 'mute'], tam: ['Số tạm', 'mute'],

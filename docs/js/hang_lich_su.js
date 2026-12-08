@@ -1,8 +1,8 @@
 // Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 209, anh Tiến chốt 29/11/2026).
 // Máy chủ tự ghi mỗi thao tác (ai, lúc nào, số cũ → số mới); web chỉ đọc bằng app_gh_history. Chỉ quản lý / kế toán thấy.
-import { rpc } from './sb.js?v=2026.12.08.5';
-import { dmy } from './tien.js?v=2026.12.08.5';
-import { html, str } from './ui.js?v=2026.12.08.5';
+import { rpc } from './sb.js?v=2026.12.08.6';
+import { dmy } from './tien.js?v=2026.12.08.6';
+import { html, str } from './ui.js?v=2026.12.08.6';
 
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
 const u = (d) => (d.unit ? ' ' + d.unit : '');
