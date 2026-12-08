@@ -174,11 +174,11 @@ export function suaThangXem(kq, caId) {
 }
 
 // ===== tệp 281 (anh Tiến chọn 03/12): Chốt tháng sửa hết thu chi — nút trên từng dòng + khung ④ Nợ · Thu nợ · Luân chuyển =====
-// nút của một khoản ở phiếu ca (D.moves): 'sua' · 'no' (chỉ khoản chi) · 'lc' · 'xoa'; ca chờ đối soát → ['mo_ca']; chỉ xem / khoản tự động → []
+// nút của một khoản ở phiếu ca (D.moves): 'sua' · 'no' (chỉ khoản chi) · 'thu_no' (chỉ khoản thu, tệp 291) · 'lc' · 'xoa'; ca chờ đối soát → ['mo_ca']; chỉ xem / khoản tự động → []
 export function nutDong(m, { ro = false, cho = false } = {}) {
   if (ro || !m || m.auto) return [];
   if (cho) return ['mo_ca'];
-  return Number(m.amount) < 0 ? ['sua', 'no', 'lc', 'xoa'] : ['sua', 'lc', 'xoa'];
+  return Number(m.amount) < 0 ? ['sua', 'no', 'lc', 'xoa'] : ['sua', 'thu_no', 'lc', 'xoa'];
 }
 // các dòng Nợ · Thu nợ · Luân chuyển của tháng, lấy từ Sổ thu chi (app_stc_month): mỗi dòng { id, loai, ca_id, date, pm, amount, title, ref }
 //  loai: no_ca (cho nợ trong ca, ref = id nợ) · no_ngoai · thu_ca (khách trả nợ trong ca, ref = id nợ) · thu_ngoai · lc_ca (ref = mkey) · lc_ngoai (ref = id phiếu) · khac (chỉ xem)

@@ -44,7 +44,7 @@ export default async ({ sleep, out }) => {
     const bNo = $('#ct-s4 .ct-mvno'); chk(!!bNo, 'khoản chi trong ca không có nút Thành nợ');
     chk($$('#ct-s4 .ct-mvlc').length >= 2, 'khoản trong ca không có nút Luân chuyển');
     const thuRow = $$('#ct-s4 .ct-row, #ct-s-thu .ct-row, #ct-s-khong .ct-row').find((r) => /Thu vỏ thử/.test(r.textContent));
-    chk(thuRow && !thuRow.querySelector('.ct-mvno') && thuRow.querySelector('.ct-mvlc'), 'khoản thu: có Thành nợ hoặc thiếu Luân chuyển');
+    chk(thuRow && !thuRow.querySelector('.ct-mvno') && thuRow.querySelector('.ct-mvlc') && thuRow.querySelector('.ct-mvthuno'), 'khoản thu: có Thành nợ hoặc thiếu Luân chuyển / Thu nợ (tệp 291)');
     if (bNo) {
       bNo.click(); await wait(() => dlg()?.querySelector('[name=nguoi]'), 60);
       const f = dlg()?.querySelector('form'); chk(f && /Đổi khoản chi thành nợ/.test(f.textContent) && /không cần mở lại ca/.test(f.textContent), 'không mở hộp Thành nợ: ' + (f?.textContent || '').slice(0, 200));
@@ -71,6 +71,20 @@ export default async ({ sleep, out }) => {
       chk(/Luân chuyển TM – CK/.test(f.textContent), 'không mở hộp Luân chuyển: ' + f.textContent.slice(0, 200)); set(f.ly_do, 'khách CK lấy tiền mặt'); await sleep(600); f.requestSubmit(); await hetDlg(); await sleep(800);
       chk(goi('mv_lc', false).length === 1 && goi('mv_lc', false)[0][3].mkey, 'gửi Luân chuyển sai');
     }
+    // ----- 1b. (tệp 291) khoản thu của ca → Thu nợ: chọn khoản nợ, xem trước + lý do, gửi mv_thu_no đúng khoản
+    $$('#ct-s4 details.ct-hm, #ct-s-thu details.ct-hm').forEach((x) => { x.open = true; }); await sleep(200);
+    const bTn = $$('.ct-mvthuno').find((b) => /Thu vỏ thử/.test(b.closest('.ct-row')?.textContent || ''));
+    if (bTn) {
+      bTn.click(); await wait(() => dlg()?.querySelector('[name=no]'), 40); const f = dlg().querySelector('form');
+      chk(/Đổi khoản thu thành thu nợ/.test(f.textContent) && /không cần mở lại ca/.test(f.textContent) && f.no.querySelector('option[value="600"]'), 'không mở hộp Thu nợ / thiếu khoản nợ để chọn: ' + f.textContent.slice(0, 200));
+      tran('hộp Thu nợ');
+      set(f.ly_do, 'khách trả nợ ca trước'); f.requestSubmit(); await sleep(400);
+      chk(dlg() && /Chọn khoản nợ/.test(txt(dlg().querySelector('.ct-err'))) && goi('mv_thu_no', false).length === 0, 'chưa chọn khoản nợ mà vẫn gửi');
+      f.no.value = '600'; f.no.dispatchEvent(new Event('change', { bubbles: true })); await wait(() => goi('mv_thu_no', true).length, 40);
+      f.requestSubmit(); await hetDlg(); await sleep(800);
+      const g = goi('mv_thu_no', false).pop();
+      chk(!dlg() && g && g[3].mkey && g[3].debt === 600 && g[4] === 'khách trả nợ ca trước', 'gửi Thu nợ sai: ' + JSON.stringify(g));
+    } else chk(false, 'không có nút Thu nợ trên khoản thu của ca');
     // ----- 2. phiếu chi chuyển khoản cũ: Sửa (3 loại) / × — không còn khoá "Mở ca để sửa"
     $$('#ct-s4 details.ct-hm').forEach((x) => { x.open = true; }); await sleep(200);
     const ckRow = $$('#ct-s4 .ct-row').find((r) => /Tạp dề thử/.test(r.textContent));

@@ -122,6 +122,19 @@ export function mountSua({ D, STC, cn, month, catOpts }) {
       than: html`${nguoiSel(ds, goiKho && kho ? kho.id : '')}${ghiChu('', 'không bắt buộc — để trống thì giữ nội dung cũ')}`,
       goi: (f) => { const p = canNguoi(f); return { op: 'mv_no', p: { mkey: m.mkey, person_id: p.id, grp: p.grp, note: f.note.value.trim() || null } }; } });
   }));
+  // tệp 291 (anh Tiến 08/12): khoản thu của ca thật ra là khách trả nợ ca trước → bỏ khoản thu, ghi thu nợ trong ca, cùng số, cùng hình thức
+  $$('.ct-mvthuno').forEach((b) => b.addEventListener('click', () => {
+    const m = mvOf(b); if (!m) return showSaved('Khoản này vừa thay đổi. Tải lại trang.', true);
+    const ca = caOfMv(m);
+    const nos = ((STC && STC.open_debts) || []).filter((o) => debtBefore(o, { date: ca.date, shift: ca.shift }));
+    if (!nos.length) return showSaved('Không có khoản nợ nào ghi trước ca này còn chưa trả — nếu không phải thu nợ thì chọn mục Thu khác.', true);
+    const khop = nos.filter((o) => Number(o.amount) === Number(m.amount));
+    const idOf = (o) => String(o.id).replace(/^d:/, '');
+    hopCa({ tieuDe: 'Đổi khoản thu thành thu nợ', ca, xong: 'Đã đổi thành thu nợ.', nutLuu: 'Đổi thành thu nợ',
+      giaiThich: `Khoản "${m.note || ''}" ${vnd(m.amount)} (${PAY[m.kind]}) bỏ khỏi khoản thu của ca và thành khách trả nợ trong ca, cùng số, cùng hình thức — tiền của ca không đổi. Nợ lớn hơn số này thì phần còn lại vẫn là nợ.`,
+      than: html`<label class="field"><span>Khoản nợ khách trả</span><select class="input" name="no"><option value="">— Chọn khoản nợ —</option>${nos.map((o) => html`<option value="${idOf(o)}" ${khop.length === 1 && khop[0] === o ? 'selected' : ''}>${o.who} · ${vnd(o.amount)} · ${o.from}</option>`)}</select></label>`,
+      goi: (f) => { if (!f.no.value) throw new Error('Chọn khoản nợ khách trả.'); return { op: 'mv_thu_no', p: { mkey: m.mkey, debt: Number(f.no.value) } }; } });
+  }));
   $$('.ct-mvlc').forEach((b) => b.addEventListener('click', () => {
     const m = mvOf(b); if (!m) return showSaved('Khoản này vừa thay đổi. Tải lại trang.', true);
     const khac = m.kind === 'chuyen_khoan' ? 'tiền mặt' : 'chuyển khoản';

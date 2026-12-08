@@ -3,7 +3,7 @@ import { nutDong, noLc, caThemDuoc } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 const J = (a) => JSON.stringify(a);
 dat('khoản chi: Sửa · Thành nợ · Luân chuyển · Xoá', J(nutDong({ amount: -5000 })) === J(['sua', 'no', 'lc', 'xoa']), nutDong({ amount: -5000 }));
-dat('khoản thu: không có Thành nợ', J(nutDong({ amount: 5000 })) === J(['sua', 'lc', 'xoa']), nutDong({ amount: 5000 }));
+dat('khoản thu: không có Thành nợ, có Thu nợ (tệp 291)', J(nutDong({ amount: 5000 })) === J(['sua', 'thu_no', 'lc', 'xoa']), nutDong({ amount: 5000 }));
 dat('khoản tự động: không nút', J(nutDong({ amount: -5000, auto: 'muon' })) === '[]');
 dat('chỉ xem (đã Chốt tiền / tháng đã chốt): không nút', J(nutDong({ amount: -5000 }, { ro: true })) === '[]');
 dat('ca chờ đối soát: chỉ Mở ca', J(nutDong({ amount: -5000 }, { cho: true })) === J(['mo_ca']));

@@ -462,7 +462,7 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - Khoản thu ở phiếu ca chưa chọn nhóm KHÔNG còn mặc định "Không tính": là khoản thu chưa phân nhóm (tính vào thu, chặn Chốt tiền tới khi chọn nhóm).
 - Chốt tháng: bỏ khung "Khoản không tính vào thu chi"; khoản chưa nhóm chọn ở dòng "Chưa phân nhóm" của Bảng chi phí / Bảng thu.
 - Khoản cũ (tệp 290): tiền bo / tiền thừa đang chưa chọn → Thu khác; khoản chọn tay "Không tính" (không phải luân chuyển / nợ / trừ lương / cho vay / cho kho mượn) → về chưa chọn nhóm để quản lý chọn lại.
-- **Chưa làm, chờ anh:** đổi một khoản thu đã ghi trong ca thành "Thu nợ" sau khi ca đã đối soát (cần ghép với khoản nợ đang mở, đụng tiền đối soát ca). Tạm thời các khoản "tiền bàn ca trước" cũ để quản lý chọn nhóm.
+- **Thu nợ sau đối soát (tệp 291, anh Tiến 08/12 "làm luôn"):** ở Chốt tháng, khoản THU của ca đã Hoàn thành đối soát có nút **Thu nợ** → chọn khoản nợ đang mở ghi trước ca đó → trong cùng một lần lưu: bỏ khoản thu khỏi ca + ghi khách trả nợ trong ca, cùng số, cùng hình thức (`app_fin_ca_sua` op `mv_thu_no`). Tiền của ca không đổi nên sửa thẳng, KHÔNG mở lại ca; vẫn bắt lý do + xem trước như các nút sửa thẳng khác. Nợ lớn hơn thì phần còn lại vẫn là nợ; khoản thu lớn hơn nợ thì máy chủ từ chối. Không có khoản nợ nào ghi trước ca → web báo, chọn mục Thu khác.
 
 ## 5d4. Chốt tháng một trang — anh Tiến DUYỆT MẪU 03–04/12/2026 (trả lời từng điểm bằng nút bấm), thiết kế `tai_lieu/superpowers/specs/2026-12-04-chot-thang-mot-trang-design.md`, máy chủ tệp `282` — ĐÃ LÊN WEB 2026.12.04.1 + tệp 282 chạy thật 04/12/2026 08:03 (anh Tiến xem ảnh trang + duyệt số chạy thử: "Duyệt số, đưa lên web")
 
