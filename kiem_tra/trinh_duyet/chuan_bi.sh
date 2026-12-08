@@ -84,3 +84,5 @@ cp "$D/flow_khd271.js" "$W/test/"   # tệp 271: phiếu giao không hoá đơn 
 cp "$D/flow_khd289.js" "$W/test/"   # tệp 288 + 289: Chủ bật quản lý tạo phiếu giao cho mọi cơ sở
 cp "$D/flow_cl272.js" "$W/test/"   # tệp 272: mở phiếu nhận cũ gõ sai tên ra chọn lại món đúng
 cp "$D/flow_tt289.js" "$W/test/"   # tệp 292: thanh toán kho theo từng phiếu, phiếu cũ nhập bù
+cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành thẻ của Kế toán · flow_qk294 (tệp 294)
+cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true

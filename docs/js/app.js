@@ -28,8 +28,8 @@ export const HUBS = [
   // bước 109: Bảng phân công công việc chung (Đợt 1) — việc tự tạo theo bảng + Giao việc riêng + Quá hạn & phạt
   ['Công việc', [['Việc của tôi', '/viec', 'nhan_viec'], ['Tất cả công việc', '/quan-ly/giao-viec', 'hop_giao_viec'], ['Bảng phân công', '/cong-viec/phan-cong', 'phan_cong'], ['Quá hạn & phạt', '/cong-viec/qua-han', 'phan_cong']], null, 'Vận hành'],
   ['Chốt tháng', [['Chốt tháng', '/quan-ly/chot-thang', 'chot_thang']], 'thang', 'Tiền'],
-  ['Quỹ kho', [['Quỹ kho', '/quan-ly/quy-kho', ['ke_toan', 'doi_soat']]], null, 'Tiền'],   // tệp 242: Quỹ kho tổng · bước 152: Sổ quỹ cũ → tab Tổng của Sổ thu chi
-  ['Kế toán', [['Chuyển khoản thực nhận', '/ke-toan/chuyen-khoan', 'ke_toan'], ['File ca Fabi', '/ke-toan/fabi', ['ke_toan', 'doi_soat']]], null, 'Tiền'],
+  // 08/12 (anh Tiến): Quỹ kho thành thẻ của Kế toán (địa chỉ giữ nguyên); chỉ Chủ, Quản lý tổng (xem), Kế toán — giống app__kho_role ở máy chủ
+  ['Kế toán', [['Chuyển khoản thực nhận', '/ke-toan/chuyen-khoan', 'ke_toan'], ['File ca Fabi', '/ke-toan/fabi', ['ke_toan', 'doi_soat']], ['Quỹ kho', '/quan-ly/quy-kho', 'vai:quy_kho']], null, 'Tiền'],
   ['Nhân viên & tài khoản', [['Nhân viên', '/quan-ly/nhan-vien', ['quan_ly_nhan_vien', 'dao_tao']], ['Đào tạo', '/cong-viec/dao-tao', null], ['Đánh giá', '/quan-ly/danh-gia', 'doi_soat'], ['Phân quyền', '/quan-ly/phan-quyen', 'phan_quyen']], null, 'Nhân sự'],
   ['Nội quy & quy trình', [['Nội quy', '/noi-quy', null], ['Quy trình', '/quy-trinh', null], ['Cam kết', '/cam-ket', ['ke_toan', 'quan_ly_nhan_vien']]], null, 'Nhân sự'],
   ['Cài đặt', [['Định biên', '/quan-ly/dinh-bien', 'sua_danh_muc'], ['Chi nhánh, ca & vai trò', '/quan-ly/chi-nhanh', 'sua_danh_muc'],
@@ -204,7 +204,10 @@ function parseHash() {
 }
 
 const DUYET_ROLES = ['chu', 'ql_tong'];
-const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role) : !perm || [].concat(perm).some((p) => can(p)));
+const QUY_KHO_ROLES = ['chu', 'ql_tong'];   // + người có quyền Kế toán (app__kho_role ở máy chủ)
+const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role)
+  : perm === 'vai:quy_kho' ? QUY_KHO_ROLES.includes(state.me?.role) || can('ke_toan')
+  : !perm || [].concat(perm).some((p) => can(p)));
 const onPath = (path, href) => path === href || path.startsWith(href + '/');
 const visibleTabs = (tabs) => tabs.filter(([, href, perm]) => allowedTab(perm, href));
 const badges = () => ({ '/quan-ly/cho-duyet': state.cd, '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs, '/hang-hoa': (state.ghNhan || 0) + (state.ghBu || 0) + (state.ghDs || 0) });
@@ -430,7 +433,7 @@ export async function render() {
     if (mod) {
       const m = await import(`./pages/${mod}.js?v=${ASSET_VERSION}`);
       if (window.__BAN_MOI) throw new Error('Web vừa có bản mới. Tải lại trang để dùng tiếp.');   // trang vừa tải là mã bản khác: không chạy lẫn hai bản
-      if (m.perm && ![].concat(m.perm).some((p) => can(p))) page = { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
+      if ((m.perm && ![].concat(m.perm).some((p) => can(p))) || (path === '/quan-ly/quy-kho' && !allowedTab('vai:quy_kho'))) page = { title: 'Không có quyền', html: html`<div class="card">Bạn không có quyền vào trang này.</div>` };
       else page = await m.render({ params, me: state.me, can });
     } else {
       page = notFound();
