@@ -1,8 +1,8 @@
 // Điểm đánh giá của tôi: điểm tháng này, các tháng trước, mọi lần bị trừ điểm / nhắc nhở; không đồng ý thì gửi giải trình
-import { render as rerender } from '../app.js?v=2026.12.08.10';
-import { rpc } from '../sb.js?v=2026.12.08.10';
-import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.08.10';
-import { DG_CSS, fillPhotos, fineMoney, markCard, monthLabel, rating } from '../danh_gia.js?v=2026.12.08.10';
+import { render as rerender } from '../app.js?v=2026.12.08.11';
+import { rpc } from '../sb.js?v=2026.12.08.11';
+import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.08.11';
+import { DG_CSS, fillPhotos, fineMoney, markCard, monthLabel, rating } from '../danh_gia.js?v=2026.12.08.11';
 
 export async function render() {
   const D = await rpc('app_dg_mine');

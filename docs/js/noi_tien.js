@@ -1,7 +1,7 @@
 // Dòng nhỏ ngay dưới mỗi phiếu tiền (tệp 287, anh Tiến chốt 07/12/2026): nơi · ai ghi · giờ ghi · loại tiền.
 // Máy chủ gửi sẵn noi ("Ca Chiều 14/11" / "Ngoài ca 03/11"), noi_ca (mã ca để mở), ai, luc, sua_luc, luc_kieu; lần thu nợ dùng thu_noi / thu_noi_ca / thu_ai / thu_luc.
 // Chỉ để hiện — không đổi số. Bài thử: jsc -m kiem_tra/noi_tien.mjs
-import { html, raw } from './ui.js?v=2026.12.08.10';
+import { html, raw } from './ui.js?v=2026.12.08.11';
 
 const gio = (t) => (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(t || '') ? `${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}` : '');
 const LAP = ['Phiếu ca', 'Quản lý tạo'];   // chữ cũ chỉ nói ai ghi — dòng mới đã có "Nhân viên ghi / Quản lý ghi (tên)"
