@@ -458,7 +458,7 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - Mỗi khoản ghi trong ca thuộc đúng 1 loại: **thu doanh · thu khác · thu nợ · thu luân chuyển · chi quán · chi nợ · chi luân chuyển**. Không còn lựa chọn tay "Không tính" (Chốt ca, Sổ thu chi, Chốt tháng, đổi nhóm hàng loạt — máy chủ từ chối).
 - Chi nợ = cho khách, người nhà, kho tổng mượn (nút Thành nợ / Báo nợ / Cho kho tổng mượn). Luân chuyển = phiếu Luân chuyển TM – CK. Hai loại này + Khách mượn vẫn do web tự đánh dấu không tính lãi như cũ.
 - **Giải trình lệch = khoản treo**: nhóm "Giải trình lệch" (có ở cả thu và chi); khi Hoàn thành đối soát ca, dương tính thu quán, âm tính chi quán.
-- Tiền bo / tiền thừa khách để lại → **Thu khác**. Tiền bàn ca trước ca sau mới thu → **Thu nợ**. Đồ ăn uống chủ lấy ở quán → **Chi quán**.
+- Tiền bo / tiền thừa khách để lại → **Thu khác**. Tiền bàn ca trước ca sau mới thu → **Thu nợ**. Đồ ăn uống chủ lấy ở quán → **Chi quán**; nhưng khoản đã ghi Thành nợ cho chủ thì giữ là **chủ nợ** (anh Tiến 08/12: khoản 671.000đ LHP 12/11 "là nợ, không phải chi quán").
 - Khoản thu ở phiếu ca chưa chọn nhóm KHÔNG còn mặc định "Không tính": là khoản thu chưa phân nhóm (tính vào thu, chặn Chốt tiền tới khi chọn nhóm).
 - Chốt tháng: bỏ khung "Khoản không tính vào thu chi"; khoản chưa nhóm chọn ở dòng "Chưa phân nhóm" của Bảng chi phí / Bảng thu.
 - Khoản cũ (tệp 290): tiền bo / tiền thừa đang chưa chọn → Thu khác; khoản chọn tay "Không tính" (không phải luân chuyển / nợ / trừ lương / cho vay / cho kho mượn) → về chưa chọn nhóm để quản lý chọn lại.
