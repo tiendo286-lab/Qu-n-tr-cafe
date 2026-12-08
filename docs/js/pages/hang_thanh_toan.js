@@ -108,7 +108,7 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav, thangSel }) {
         d.querySelector('[data-x]').addEventListener('click', () => d.close());
         const v = (n) => (d.querySelector(`[name=${n}]`)?.value || '').trim();
         d.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
-          try { await rpc('app_kho_tra', { p: { ids: da.map((r) => r.id), tong, ngay: v('ngay'), hinh_thuc: v('ht'), noi_dung: v('nd') } }); d.close(); flash('Đã ghi trả kho — chờ kế toán nhận tiền.'); rerender(); }
+          try { await rpc('app_kho_tra', { p: { ids: da.map((r) => r.id), tong, ngay: v('ngay'), hinh_thuc: v('ht'), noi_dung: v('nd') } }); d.close(); flash('Đã ghi trả kho — chờ kế toán nhận tiền.', 'ok', { href: '#/quan-ly/quy-kho', text: 'Xem ở Quỹ kho ›' }); rerender(); }
           catch (e) { d.querySelector('.tt-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); } }); });
       });
     },

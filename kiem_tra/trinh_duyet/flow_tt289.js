@@ -80,6 +80,7 @@ export default async ({ sleep, out }) => {
       dl?.querySelector('form')?.requestSubmit(); await sleep(1800);
       check(/Chờ kế toán nhận tiền/i.test(txt(row(A))) && /Chờ kế toán nhận tiền/i.test(txt(row(B))), `Trả xong: phiếu "Chờ kế toán nhận tiền" (${txt(row(A))})`);
       check(chk(A)?.disabled, 'Phiếu đang trả: ô tích khoá');
+      check(/hang-hoa/.test(location.hash) && /Xem ở Quỹ kho/.test(txt($('.alert'))) && !!$('.alert a[href="#/quan-ly/quy-kho"]'), `Trả xong: vẫn ở Hàng hoá, câu báo có đường sang Quỹ kho (${location.hash} · ${txt($('.alert'))})`);   // tệp 294 (anh Tiến 08/12)
       check(/0 phiếu/.test(txt($('#tt-sum'))), 'Dòng tổng về 0 phiếu');
       const k = (window.__P5?.kho?.gd || []).find((g) => g.loai === 'tra_kho' && !g.huy_at);
       check(k && k.so_tien === 2000000 && /lấy từ tiền đã thu về của quán/.test(k.noi_dung || ''), `Quỹ kho có lần trả 2.000.000 chờ nhận (${k?.noi_dung})`);

@@ -586,7 +586,7 @@ export async function render({ params }) {
       const khoAdd = () => {
         const kp = (S.D.people || []).find((q) => q.active !== 0 && (q.grp === 'kho' || /^kho tổng$/i.test(String(q.name || '').trim())));
         const { neg, con, thieu } = ckNeed(S.vq); const goi = neg ? -Number(con) : thieu > 0 ? thieu : 0;
-        const d = form('Trả hộ Kho tổng → Nợ Kho tổng', html`<div class="dsm-sub">Quán chuyển khoản trả tiền thay Kho tổng trong ca này. Ghi thành Nợ Kho tổng của ca (hình thức chuyển khoản) — Kho tổng trả lại quán ở Quỹ kho.</div>
+        const d = form('Trả hộ Kho tổng → Nợ Kho tổng', html`<div class="dsm-sub">Quán chuyển khoản trả tiền thay Kho tổng trong ca này. Ghi thành Nợ Kho tổng của ca (hình thức chuyển khoản) — kho trả lại thì thu nợ ở Công nợ lúc chốt tháng.</div>
           ${kp ? '' : html`<div class="alert warn">Chưa có người nợ "Kho tổng" trong danh sách người nợ của cơ sở.</div>`}
           <label class="field"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off" value="${goi > 0 ? fmt(goi) : ''}"></label>
           <label class="field"><span>Nội dung</span><input class="input" name="note" autocomplete="off" placeholder="vd: trả tiền sữa cho Kho tổng"></label>`);

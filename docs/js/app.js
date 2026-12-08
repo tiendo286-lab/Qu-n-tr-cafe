@@ -242,7 +242,7 @@ const BELL = html`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 
 function layout(path, body, flashMsg) {
   const me = state.me;
-  const alert = flashMsg ? html`<div class="alert ${flashMsg.kind}" role="status">${flashMsg.message}</div>` : '';
+  const alert = flashMsg ? html`<div class="alert ${flashMsg.kind}" role="status">${flashMsg.message}${flashMsg.link?.href?.startsWith('#/') ? html` <a href="${flashMsg.link.href}">${flashMsg.link.text}</a>` : ''}</div>` : '';
   if (!me) {
     return html`<div class="auth"><div class="auth-hero">
       <div class="logo" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg></div>

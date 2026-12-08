@@ -16,7 +16,7 @@ import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc, thuNhieu, thuNhieuTu
 import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.08.14';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
-const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute' };
+const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute', bu_tru: 'mute' };
 const THU = { tien_mat: 'tiền mặt', chuyen_khoan: 'chuyển khoản' };
 const MO = new Set();   // người đang mở ở Nợ nội bộ (giữ khi trang vẽ lại)
 // 07/12/2026 (Chốt tháng xếp theo màu): dải màu đầu khung — k = { mau: do | vang | xanh | xam, chu }

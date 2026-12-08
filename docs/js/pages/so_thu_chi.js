@@ -970,24 +970,15 @@ function catSelect(D, x) {
   if (isMove ? (x.src !== 'move' || isFin(D, x.ca_id) || isDone(D, x.ca_id) || kaOf(D, x).length) : !(String(x.id).startsWith('e:') && x.can_edit)) return null;
   const types = (FTV.types || []).filter((t) => t.kind === 'chi' && t.active !== false);
   const cats = (FTV.cats || []).filter((c) => c.kind === 'chi' && c.active !== false && (!nhomKho(c) || x.cat === c.name));
-  const muonKho = (D.kho_ca || []).includes(String(x.id)); const choKho = isMove && D.kho_lhp && x.meta === 'Phiếu ca';   // tệp 242: két ca trả hộ kho
   const opt = (c) => html`<option value="${c.id}" ${x.cat === c.name ? 'selected' : ''}>${c.name}</option>`;
   const loose = cats.filter((c) => !types.some((t) => String(t.id) === String(c.type_id)));
   return html`<select class="input sm stc-cat ${x.cat || x.no_cost ? '' : 'need'}" data-catx="${x.id}" aria-label="Nhóm chi"><option value="">— Chọn nhóm —</option>
-    ${types.map((t) => { const cc = cats.filter((c) => String(c.type_id) === String(t.id)); return cc.length ? html`<optgroup label="${t.name}">${cc.map(opt)}</optgroup>` : ''; })}${loose.map(opt)}
-    ${choKho || muonKho ? html`<option value="kho" ${muonKho ? 'selected' : ''}>Cho kho tổng mượn</option>` : ''}</select>`;
+    ${types.map((t) => { const cc = cats.filter((c) => String(c.type_id) === String(t.id)); return cc.length ? html`<optgroup label="${t.name}">${cc.map(opt)}</optgroup>` : ''; })}${loose.map(opt)}</select>`;   // 08/12 (tệp 294): bỏ "Cho kho tổng mượn" — LHP trả hộ ghi Thành nợ → Kho tổng
 }
 async function setCat(D, x, v) {
   if (String(x.id).startsWith('m:')) {
     const [, rid, ...mk] = String(x.id).split(':');
-    if (v === 'kho') {
-      await rpc('app_kho_ca_muon', { p_report: Number(rid), p_mkey: mk.join(':') });
-      if (D.khong_tinh) D.khong_tinh[x.id] = { ly_do: 'Cho kho tổng mượn' };
-      D.kho_ca = [...new Set([...(D.kho_ca || []), String(x.id)])];
-      after('Đã ghi: cho kho tổng mượn', { kind: 'cat', id: x.id, cat: null, no_cost: true }); return;
-    }
     await rpc('app_tc_check', { p_report: Number(rid), p_mkey: mk.join(':'), p_category: v ? Number(v) : null, p_excluded: false, p_checked: !!v, p_ly_do: null });   // tệp 290: bỏ "Không tính"
-    if (D.kho_ca) D.kho_ca = D.kho_ca.filter((k) => k !== String(x.id));
     if (D.khong_tinh) delete D.khong_tinh[x.id];
   } else {
     await rpc('app_stc_entry_save', { p_id: idNum(x.id), p: { entry_date: x.date, kind: 'chi', amount: Number(x.amount), note: x.title, pay_method: x.pm === 'ck' ? 'chuyen_khoan' : 'tien_mat', category_id: v ? Number(v) : null }, p_reason: 'Chọn nhóm' });

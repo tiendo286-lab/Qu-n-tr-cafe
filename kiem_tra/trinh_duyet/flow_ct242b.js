@@ -1,4 +1,5 @@
-// Tệp 242: chọn "Cho kho tổng mượn" ở Sổ chi và trang ca · link 🔒 "Mở ca … để sửa" ở Sổ thu chi · nút xoá Phiếu chi chuyển khoản ở trang ca. role=chu / qlt / ql
+// Tệp 242: link 🔒 "Mở ca … để sửa" ở Sổ thu chi · nút xoá Phiếu chi chuyển khoản ở trang ca. role=chu / qlt / ql
+// 08/12 (tệp 294, anh Tiến): bỏ "Cho kho tổng mượn" — Sổ chi và trang ca KHÔNG còn lựa chọn này (LHP trả hộ ghi Thành nợ → Kho tổng)
 export default async ({ sleep, out }) => {
   const fails = []; let ok = 0; const chk = (c, m) => { if (c) ok++; else fails.push(m); };
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)]; const txt = (s) => ($(s)?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -14,12 +15,11 @@ export default async ({ sleep, out }) => {
     const e = D.items.find((x) => !x.void && !x.ca_id && x.book === 'chi' && x.col === 'chi' && String(x.id).startsWith('e:')); chk(!!e, 'không có khoản ngoài ca mẫu');
     P.stc = { kho_lhp: true, bank_ca: { [e.id]: { id: 161, shift: 'Sáng', date: '2026-11-16' } } }; P.bankItem = e.id;   // đặt trước khi mở trang (trang nhớ sổ tháng đã tải)
     await go(trang, 'select[data-catx]');
-    chk([...(sel(mon.id)?.options || [])].some((o) => o.value === 'kho' && o.textContent === 'Cho kho tổng mượn'), 'thiếu lựa chọn Cho kho tổng mượn ở Sổ chi'); chk(![...(sel(mon.id)?.options || [])].some((o) => /Nguyên liệu \(kho tổng\)/.test(o.textContent)), 'còn nhóm kho tổng');
-    if (sel(mon.id)) { set(sel(mon.id), 'kho'); await wait(() => dem('app_kho_ca_muon')); await sleep(900); chk(dem('app_kho_ca_muon') === 1 && sel(mon.id)?.value === 'kho', 'chọn xong không giữ: ' + sel(mon.id)?.value);
-      P.daTra = true; const v = [...sel(mon.id).options].find((o) => o.value && !['kho', 'x'].includes(o.value)).value; set(sel(mon.id), v); await sleep(700); const bao = window.__ERR.filter((x) => /huỷ lần trả \/ bù trừ trước/.test(x)); chk(bao.length === 1, 'không hiện câu chặn kho đã trả'); window.__ERR = window.__ERR.filter((x) => !bao.includes(x)); chk(sel(mon.id)?.value === 'kho', 'bị chặn mà ô chọn không về như cũ'); P.daTra = false; chk(dem('app_tc_check') === 0, 'đổi nhóm khi kho đã trả vẫn ghi'); }
+    chk(!!sel(mon.id) && ![...(sel(mon.id)?.options || [])].some((o) => o.value === 'kho' || /kho tổng mượn/i.test(o.textContent)), 'Sổ chi còn lựa chọn Cho kho tổng mượn'); chk(![...(sel(mon.id)?.options || [])].some((o) => /Nguyên liệu \(kho tổng\)/.test(o.textContent)), 'còn nhóm kho tổng');
+    chk(dem('app_kho_ca_muon') === 0, 'còn gọi app_kho_ca_muon');
     // trang ca
     await go(`#/ca/doi-soat?id=${mon.ca_id}&tab=tien`, '#dsm'); let s = await wait(() => sel(mon.id), 60); if (!s) { await rpc('app_ds2_work_ok', { p_report: mon.ca_id, p_parts: ['nhan_su', 'ban_giao', 'nhap_hang'] }).catch(() => {}); await go(`#/ca/doi-soat?id=${mon.ca_id}&tab=tien&y=1`, '#dsm'); s = await wait(() => sel(mon.id), 60); }
-    chk(!!s && [...s.options].some((o) => o.value === 'kho'), 'trang ca thiếu Cho kho tổng mượn: ' + txt('#dsm').slice(0, 160)); if (s) { chk(s.value === 'kho', 'trang ca không hiện đang cho mượn'); const v = [...s.options].find((o) => o.value && !['kho', 'x'].includes(o.value)).value; set(s, v); await wait(() => dem('app_tc_check')); await sleep(600); chk(dem('app_tc_check') === 1, 'trang ca đổi nhóm không ghi'); const s2 = sel(mon.id); if (s2) { set(s2, 'kho'); await wait(() => dem('app_kho_ca_muon') === 2); await sleep(400); } chk(dem('app_kho_ca_muon') === 2, 'trang ca chọn Cho kho mượn không ghi'); }
+    chk(!!s && ![...s.options].some((o) => o.value === 'kho' || /kho tổng mượn/i.test(o.textContent)), 'trang ca còn lựa chọn Cho kho tổng mượn: ' + txt('#dsm').slice(0, 160));
     // phiếu chi chuyển khoản ở trang ca — tệp 276: nút "Phiếu chi chuyển khoản" cũ đã bỏ; phiếu hiện thành dòng trong khung "Tiền chuyển khoản đi ra" (#dsm-ckra), Xoá ngay trên dòng
     window.__VQ[mon.ca_id] = { received: 0, thieu: 0, need: false, can: true, months: [], accounts: [], slips: [],
       oldOuts: [{ id: 31, kind: 'chi_phi', amount: 50000, note: 'Trả tiền đá', account: 'TK thử', ve_quy: false, status: null, loan: false },

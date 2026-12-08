@@ -225,7 +225,7 @@ export function thuTheoNgay(D, STC) {
 // Khoản nợ của tháng chia khung: ds = app_fin_tien_xem.no · rows = noLc(STC).
 //  khach: mỗi khoản nợ khách một dòng { …nợ, tt: con | da_thu | tru_luong | quan_chiu, ghi: dòng ghi nợ (để Sửa / ×), thu: dòng thu nợ (để Bỏ thu) }
 //  noiBo: theo người (Kho tổng, Chủ, người quen, người nhà) — chỉ để biết, không chặn chốt · lc: luân chuyển · khac: dòng không gắn được khoản nợ nào (vẫn hiện, không mất)
-export const NO_TT = { con: 'Còn nợ', da_thu: 'Đã thu', tru_luong: 'Đã chuyển trừ lương', quan_chiu: 'Quán chịu', nha: 'Người nhà — không thu' };
+export const NO_TT = { con: 'Còn nợ', da_thu: 'Đã thu', tru_luong: 'Đã chuyển trừ lương', quan_chiu: 'Quán chịu', nha: 'Người nhà — không thu', bu_tru: 'Bù trừ Quỹ kho' };
 export const NO_GRP = { kho: 'Kho tổng', chu: 'Chủ', khac: 'Người quen / nợ khác', nha: 'Người nhà' };
 // 08/12/2026 (anh Tiến): Thu nợ nhiều khoản ở Chốt tháng — mọi khoản còn nợ (khách trước, rồi nợ nội bộ), mỗi khoản thu đủ số, ngoài ca, cùng một ngày.
 export function thuNhieu(ds) {
@@ -275,7 +275,7 @@ export function nhomNo(ds, rows) {
     }
     if (bo) khacAn.unshift(...khac.splice(i, 1));
   }
-  const tt = (d) => (!d.closed_at ? 'con' : d.collect_kind === 'quan_chiu' ? 'quan_chiu' : d.collect_kind === 'tru_luong' ? 'tru_luong' : d.collect_kind === 'gia_dinh' ? 'nha' : 'da_thu');
+  const tt = (d) => (!d.closed_at ? 'con' : d.collect_kind === 'quan_chiu' ? 'quan_chiu' : d.collect_kind === 'tru_luong' ? 'tru_luong' : d.collect_kind === 'gia_dinh' ? 'nha' : d.collect_kind === 'bu_tru' ? 'bu_tru' : 'da_thu');   // tệp 294: bù trừ Quỹ kho — không có tiền vào quán
   const dong = (d) => ({ ...d, amount: N(d.amount), tt: tt(d), ghi: dn.get(Number(d.id)) || null, thu: dc.get(Number(d.id)) || null });
   const laKhach = (d) => (d.grp || 'khach') === 'khach';
   const khach = (ds || []).filter(laKhach).map(dong);

@@ -35,7 +35,7 @@ export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel
 export const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 // Thông báo nhanh, giữ qua một lần chuyển trang
-export function flash(message, kind = 'ok') { sessionStorage.setItem('flash', JSON.stringify({ message, kind })); }
+export function flash(message, kind = 'ok', link = null) { sessionStorage.setItem('flash', JSON.stringify({ message, kind, link })); }   // link = { href, text }: thêm đường dẫn sau câu báo (tệp 294)
 export function takeFlash() {
   const v = sessionStorage.getItem('flash');
   sessionStorage.removeItem('flash');

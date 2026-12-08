@@ -1,5 +1,5 @@
 // node kiem_tra/chot_thang_mot_trang.mjs — phần tính thêm ở tệp 282 (Chốt tháng một trang) trong docs/js/chot_thang_tinh.js
-import { thuTheoNgay, nhomNo, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc, thuNhieu, thuNhieuTu } from '../docs/js/chot_thang_tinh.js';
+import { NO_TT, thuTheoNgay, nhomNo, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc, thuNhieu, thuNhieuTu } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 
 // ----- 1. bảng thu theo ngày
@@ -112,4 +112,8 @@ dat('5 sửa khoản đã có: câu cũ, không nói mở lại', !/MỞ LẠI/.
   dat('8 ẩn: phiếu rút, lệch quỹ, Fabi, cho vay cũ có khoản nợ, Thành nợ cũ có khoản nợ', H8.khacAn.map((x) => x.id).sort().join() === 'fn:205:tm,l:10,lt:2026-11:tm,m:45:a#1,w:9', H8.khacAn.map((x) => x.id));
   dat('8 giữ: cho vay không có khoản nợ, Khách mượn (nợ của ca) không ghép, thu nợ khoản tháng trước', H8.khac.map((x) => x.id).sort().join() === 'dc:7:1,l:11,m:46:b#1', H8.khac.map((x) => x.id));
   dat('8 khoản nợ vẫn nằm đúng chỗ ở nợ nội bộ', H8.noiBo.length === 2 && H8.khach.length === 1, H8.noiBo); }
+{ // 9 (tệp 294, 08/12): nợ Kho tổng đóng bằng Bù trừ Quỹ kho — không phải "Đã thu" (không có tiền vào quán)
+  const H9 = nhomNo([{ id: 91, grp: 'kho', name: 'Kho tổng', amount: 300000, closed_at: '2026-12-08 10:00', collect_kind: 'bu_tru' }], []);
+  const d9 = H9.noiBo[0]?.items[0];
+  dat('9 nợ Kho tổng bù trừ: trạng thái bu_tru, nhãn "Bù trừ Quỹ kho"', d9?.tt === 'bu_tru' && NO_TT.bu_tru === 'Bù trừ Quỹ kho', d9); }
 console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

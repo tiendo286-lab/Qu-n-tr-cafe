@@ -70,7 +70,7 @@ export function makeP5(T, me, CA) {
       P.log.push(['app_kho_bu_tru']); const id = them({ loai: 'bu_tru', ngay: p.ngay || today(), so_tien: tot, noi_dung: p.noi_dung || '' });
       ids.forEach((iid) => T.kho_quy_phieu.push({ kho_id: id, invoice_id: iid, amount: Number(T.delivery_invoices.find((x) => x.id === iid).total || 0) })); return id; },
     app_kho_huy({ p_id, p_reason }) { ly(p_reason); P.log.push(['app_kho_huy']); Object.assign(K.gd.find((k) => k.id === p_id), { huy_at: now(), huy: 'Người thử', huy_ly_do: p_reason }); },
-    app_kho_ca_muon(a) { P.log.push(['app_kho_ca_muon', a.p_mkey]); P.khoDa = [`m:${a.p_report}:${a.p_mkey}`]; }, app_tc_check: ((cu) => (a) => { const k = `m:${a.p_report}:${a.p_mkey}`; if ((P.khoDa || []).includes(k)) { if (P.daTra) throw new Error('Kho đã trả 40.000đ — huỷ lần trả / bù trừ trước rồi mới sửa / xoá khoản cho kho mượn này.'); P.khoDa = null; P.log.push(['app_tc_check']); return null; } return cu ? cu.call(CA, a) : null; })(CA.app_tc_check),
+    app_tc_check: ((cu) => (a) => { const k = `m:${a.p_report}:${a.p_mkey}`; if ((P.khoDa || []).includes(k)) { if (P.daTra) throw new Error('Kho đã trả 40.000đ — huỷ lần trả / bù trừ trước rồi mới sửa / xoá khoản cho kho mượn này.'); P.khoDa = null; P.log.push(['app_tc_check']); return null; } return cu ? cu.call(CA, a) : null; })(CA.app_tc_check),
     app_cn_debt_save: chan('app_cn_debt_save'), app_fin_entry_save: chan('app_fin_entry_save'),
   };
   return Object.fromEntries(Object.entries(O).filter(([, v]) => v));
