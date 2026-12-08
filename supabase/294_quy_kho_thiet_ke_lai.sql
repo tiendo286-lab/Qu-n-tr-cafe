@@ -1,6 +1,16 @@
 -- 294 · Quỹ kho thiết kế lại (anh Tiến chốt 08/12/2026, trừ ô Tồn kho) — VÙNG KHOÁ 1, số trước–sau gửi anh trước khi chạy thật.
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-08-quy-kho-thiet-ke-lai-design.md · kế hoạch: tai_lieu/superpowers/plans/2026-12-08-quy-kho-thiet-ke-lai.md
 -- Chạy lại nhiều lần không sao. Bài thử trên bản sao: kiem_tra/quy_kho_294_ban_sao.sh
+-- ===================== Phần 0: đổi cấu trúc bảng TRƯỚC mọi lệnh sửa dữ liệu (máy chủ chạy cả tệp trong một giao dịch:
+-- ALTER TABLE shift_debts sau khi đã thêm / sửa dòng nợ sẽ lỗi "pending trigger events" — gặp lúc chạy thử 08/12)
+alter table public.kho_quy drop constraint if exists kho_quy_loai_check;
+alter table public.kho_quy add constraint kho_quy_loai_check check (loai in ('muon_ck', 'muon_tra_ho', 'chi', 'tra_lhp', 'tra_kho', 'bu_tru', 'chi_khac', 'thu_khac'));
+alter table public.kho_quy add column if not exists debt_id bigint;   -- muon_ck: khoản nợ Kho tổng ngoài ca tạo kèm
+
+alter table public.shift_debts drop constraint if exists shift_debts_collect_kind_check;
+alter table public.shift_debts add constraint shift_debts_collect_kind_check
+  check (collect_kind is null or collect_kind in ('tien_mat', 'chuyen_khoan', 'gia_dinh', 'tru_luong', 'quan_chiu', 'bu_tru'));   -- bu_tru: đóng bằng bù trừ Quỹ kho, không có tiền
+
 
 -- ===================== Phần 1: Kho nợ LHP = nợ Kho tổng chưa thu · bỏ "Cho kho tổng mượn" · bắt đầu 01/11
 -- Nguồn sự thật của "kho nợ <quán>" là các khoản nợ Kho tổng (shift_debts.grp = 'kho') chưa đóng — Quỹ kho và Công nợ luôn cùng số.
@@ -86,13 +96,6 @@ revoke all on function public.app_kho_xac_nhan(text, bigint, boolean) from publi
 grant execute on function public.app_kho_xac_nhan(text, bigint, boolean) to authenticated;
 
 -- ===================== Phần 3: ghi giao dịch · tồn tài khoản kho · kho trả LHP = thu nợ ở Công nợ · bù trừ đóng nợ Kho tổng
-alter table public.kho_quy drop constraint if exists kho_quy_loai_check;
-alter table public.kho_quy add constraint kho_quy_loai_check check (loai in ('muon_ck', 'muon_tra_ho', 'chi', 'tra_lhp', 'tra_kho', 'bu_tru', 'chi_khac', 'thu_khac'));
-alter table public.kho_quy add column if not exists debt_id bigint;   -- muon_ck: khoản nợ Kho tổng ngoài ca tạo kèm
-
-alter table public.shift_debts drop constraint if exists shift_debts_collect_kind_check;
-alter table public.shift_debts add constraint shift_debts_collect_kind_check
-  check (collect_kind is null or collect_kind in ('tien_mat', 'chuyen_khoan', 'gia_dinh', 'tru_luong', 'quan_chiu', 'bu_tru'));   -- bu_tru: đóng bằng bù trừ Quỹ kho, không có tiền
 
 create table if not exists public.kho_bu_no (   -- bù trừ đã đóng những khoản nợ Kho tổng nào (để huỷ bù trừ mở lại đúng)
   kho_id bigint not null, debt_id bigint not null, rest_id bigint, primary key (kho_id, debt_id));
