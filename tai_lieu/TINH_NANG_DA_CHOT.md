@@ -820,6 +820,7 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 - **Lý do:** nhân viên tự gõ tên món khi nhận hàng không hoá đơn → tên lệch hoá đơn kho, kế toán ghép rất khó (5r28e).
 - **Hàng có hoá đơn:** giữ nguyên như cũ.
 - **Hàng không hoá đơn:** Chủ, Quản lý tổng, Kế toán, Quản lý quán (chỉ cơ sở mình) tạo **"Phiếu giao không hoá đơn" TRƯỚC khi giao** (trang Nhận hàng › "+ Tạo phiếu giao không hoá đơn", `#/hang-hoa/phieu-giao?tao=1`): chọn cơ sở, ngày giao (không chọn ngày đã qua), **chọn món từ danh sách hàng hoá (không gõ tên)**, ghi số lượng, ghi chú. **Không có giá.** Sửa / huỷ (huỷ phải ghi lý do) được tới lúc nhân viên bắt đầu chụp ảnh.
+  - **08/12/2026 (anh Tiến, tệp 288):** Chủ chọn được quản lý tạo / sửa / huỷ phiếu giao không hoá đơn cho **mọi cơ sở** (chỉ phần phiếu giao; sổ tiền, đối soát hàng của cơ sở khác vẫn chặn). Danh sách ở `settings.hh_khd_moi_cs`, chưa có màn hình.
 - **Nhân viên nhận theo phiếu như hàng có hoá đơn** (chụp từng nhóm, so với số trên phiếu, hoá đơn giao, thiếu / thừa) → lần nhận "chờ kế toán ghép hoá đơn"; quản lý đối soát như cũ. Thanh 4 bước: ① Phiếu giao (quản lý tạo) ② Nhận hàng ③ Quản lý đối soát ④ Kế toán ghép hoá đơn và đối soát.
 - **Kế toán vẫn ghép hoá đơn kho** khi kho gửi sau (Phiếu xuất › Cần ghép) — tên / mã giống hệt danh sách nên tự khớp.
 - **Bỏ hẳn nút nhân viên tự gõ món "Nhận hàng không có hoá đơn"** (máy chủ cũng chặn). Hàng tới bất ngờ: quản lý tạo phiếu trước rồi nhân viên mới nhận; trang nhân viên có dòng nhắc. Lần nhận không hoá đơn cũ trên máy chủ vẫn xem / ghép / đối soát như cũ.
