@@ -44,7 +44,7 @@ export default async ({ sleep, out }) => {
     const B = await mk('PX7B', 1, 3); await rpc('app_gh_bu_link_set', { p_line: B.lines[0].id, p_followup: F.id, p_qty: 2 }); await rpc('app_gh_recon_done', { p_id: B.id });
     const old = await mk('PX7O', 1, 1, day); await rpc('app_gh_recon_done', { p_id: old.id });
     const oi = T.delivery_invoices.find((x) => x.id === old.id); Object.assign(oi, { work_date: '2026-01-05', received_date: '2026-01-05', received_at: '2026-01-05 09:00:00' });
-    const m = await mk('PX7M', 1, 1, '2026-02-10'); await rpc('app_gh_recon_done', { p_id: m.id }); await rpc('app_gh_kt_check', { p_line: m.lines[0].id }); await rpc('app_gh_kt_done', { p_id: m.id });
+    const m = await mk('PX7M', 1, 1, '2026-11-20');   // 08/12 (tệp 292): ngày trước 15/11 thành phiếu cũ — dùng tháng 11 đã hết await rpc('app_gh_recon_done', { p_id: m.id }); await rpc('app_gh_kt_check', { p_line: m.lines[0].id }); await rpc('app_gh_kt_done', { p_id: m.id });
     const nho = me.role; const loiXoa = chu ? await loi(rpc('app_nh_delete', { p_id: B.id })) : '';
     back();
 
@@ -72,22 +72,10 @@ export default async ({ sleep, out }) => {
     }
     // ---- C24, C25
     if (!nv) {
-      await go('#/hang-hoa?tab=chot&thang=' + day.slice(0, 7), '#hh-chot');
-      check(!$('#hh-lock') && /chưa kết thúc/.test(txt($('#hh-chua-het'))), 'Tháng đang chạy: không có nút Chốt');
-      await go('#/hang-hoa?tab=chot&thang=2027-05', '#hh-chot'); check(!$('#hh-lock'), 'Tháng tương lai: không có nút Chốt');
-      await go('#/hang-hoa?tab=chot&thang=2026-02', '#hh-chot');
-      if (kt) {
-        $('#hh-lock').click(); await sleep(200); $('#hh-lock-ok').click(); await sleep(1800); await wait('.hh-pay'); $('.hh-pay').click(); await sleep(200);
-        type($('#hh-pay-amt'), '20.000'); $('#hh-pay-ok').click(); await sleep(1800); await wait('#hh-pays');
-        check(!hien($('#hh-pr-f')), 'Khung huỷ / sửa ẩn lúc đầu');
-        $('.hh-pr-sua').click(); await sleep(200); check(hien($('#hh-pr-f')) && hien($('#hh-pr-amt')), 'Bấm Sửa → khung hiện');
-        type($('#hh-pr-amt'), '25.000'); $('#hh-pr-ok').click(); await sleep(400); check(/Ghi lý do/.test(txt($('#hh-pr-err'))), 'Thiếu lý do → báo');
-        type($('#hh-pr-why'), 'gõ nhầm'); $('#hh-pr-ok').click(); await sleep(1800); await wait('#hh-pays');
-        const g = $('#hh-pays .huy'); check(/20\.000/.test(txt(g)) && /Đã sửa thành 25\.000/.test(txt(g)) && /gõ nhầm/.test(txt(g)) && getComputedStyle($('.hh-gach', g)).textDecorationLine === 'line-through', `Bản cũ gạch ngang (${txt(g)})`);
-        check(noOverflow(), 'Các lần trả kho không tràn ngang');
-        $('.hh-pr-huy').click(); await sleep(200); check(!hien($('#hh-pr-amt')), 'Huỷ: không hỏi số tiền'); type($('#hh-pr-why'), 'chưa trả'); $('#hh-pr-ok').click(); await sleep(1800); await wait('#hh-pays');
-        check(all('#hh-pays .huy').length === 2 && /Huỷ lần trả kho/.test(txt($('#hh-log'))) && /Sửa lần trả kho/.test(txt($('#hh-log'))), 'Huỷ xong: 2 dòng gạch, lịch sử đủ');
-      } else check(!$('#hh-lock') && !$('.hh-pr-huy'), 'Quản lý chỉ xem');
+      // 08/12/2026 (tệp 292, anh Tiến chốt): bỏ Chốt tháng hàng hoá — trả kho theo phiếu Chủ tích ở thẻ Thanh toán kho; huỷ lần trả ở Quỹ kho (bài flow_tt289, flow_ct242)
+      await go('#/hang-hoa?tab=chot&thang=' + day.slice(0, 7), '#tt-wrap');
+      check(!!$('#tt-wrap') && !$('#hh-lock') && !$('.hh-pay'), 'Đường cũ Chốt tháng mở thẻ Thanh toán kho, không còn nút Chốt / Thanh toán theo tháng');
+      check(!!$('#tt-tra') === chu, 'Chỉ Chủ có nút Trả kho');
       // ---- V10
       if (kt) { await go('#/hang-hoa?id=' + old.id, '.hh-wrap'); await sleep(600); check(!/Không tìm thấy/.test(txt($('.hh-wrap'))) && !!$('#hh-kt-done'), 'Lần nhận cũ chờ kế toán mở được'); }
       // ---- ks-bu

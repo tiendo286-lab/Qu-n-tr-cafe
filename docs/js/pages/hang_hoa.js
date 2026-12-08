@@ -41,7 +41,7 @@ export const kindTxt = (d) => (d.plan_at ? 'Phiếu giao không hoá đơn' : kh
 export const truocTxt = (d) => (d.state !== 'dang_chuyen' || !d.truoc_at ? '' : d.truoc_recv_at ? 'Đã nhận phần mang trước · chờ bên giao mang phần còn lại'
   : `Mang trước ${(d.lines || []).filter((l) => Number(l.qty_truoc) > 0).length} món · chờ nhân viên nhận phần mang trước`);
 export function stepBar(d) {
-  if (d.cu_at) return html`<div class="st-meta hh-cu-st">Hàng đã nhận trước khi dùng web, không đối soát.</div>`;   // tệp 289: phiếu cũ, nhập bù
+  if (d.cu_at) return html`<div class="st-meta hh-cu-st">Hàng đã nhận trước khi dùng web, không đối soát.</div>`;   // tệp 292: phiếu cũ, nhập bù
   const st = stepOf(d);
   const o = d.plan_at ? ['tao', 'nhan', 'soat', 'ghep'] : khd(d) ? ['nhan', 'soat', 'ghep'] : ['tai', 'nhan', 'soat', 'ks'];   // tệp 271: phiếu giao tạo trước — 4 bước
   const lab = d.plan_at ? ['① Phiếu giao (quản lý tạo)', '② Nhận hàng', '③ Quản lý đối soát', '④ Kế toán ghép hoá đơn và đối soát']
@@ -81,7 +81,7 @@ export async function render({ params, can }) {
   const staff = !can('doi_soat') && !can('ke_toan');
   if (staff) return staffPage(params, can);
   if (params.id) return detailPage(Number(params.id), can);
-  if (params.tab === 'tt' || params.tab === 'chot') return ttPage(params, can, { HH_CSS, tabsNav, head: TT_HEAD });   // tệp 289: Thanh toán kho thay thẻ Chốt tháng (anh Tiến 08/12)
+  if (params.tab === 'tt' || params.tab === 'chot') return ttPage(params, can, { HH_CSS, tabsNav, head: TT_HEAD });   // tệp 292: Thanh toán kho thay thẻ Chốt tháng (anh Tiến 08/12)
   return params.tab === 'bc' ? listPage(params, can, 'bc') : listPage(params, can, 'nhan');
 }
 
@@ -149,7 +149,7 @@ async function listPage(params, can, tab) {
   // món thừa trùng tên món kho đang nợ của cơ sở → vào trang lần nhận trước để ghi số giao bù (tệp 224; trùng mã mà khác tên thì màn đối soát tự nhắc)
   const maybeBu = (d) => !!d.doc_no && (d.lines || []).some((l) => Number(l.qty_checked ?? l.qty_received ?? 0) > Number(l.qty_invoice ?? 0)
     && fusAll.some((f) => f.kind === 'bu' && f.status === 'cho' && f.branch_id === d.branch_id && f.invoice_id !== d.id && nm(f.name) === nm(l.name)));
-  const pills = (x) => { const d = x.d; const P = []; const pill = (c, t) => P.push(html`<span class="pill ${c}">${t}</span>`); if (d.cu_at) return '';   // tệp 289: phiếu cũ không đối soát
+  const pills = (x) => { const d = x.d; const P = []; const pill = (c, t) => P.push(html`<span class="pill ${c}">${t}</span>`); if (d.cu_at) return '';   // tệp 292: phiếu cũ không đối soát
     if (x.st === 'soat') { const ls = d.lines || [];
       if (!d.doc_no && d.plan_at) { const le = ls.filter((l) => l.qty_plan != null && Number(l.qty_received ?? 0) !== Number(l.qty_plan)).length; const ng = ls.filter((l) => l.qty_plan == null && Number(l.qty_received ?? 0) > 0).length;   // tệp 271: so với số trên phiếu giao
         pill('info', 'chưa có hoá đơn'); pill('ok', `${ls.length - le - ng} khớp phiếu giao`); if (le) pill('warn', `${le} lệch`); if (ng) pill('off', `${ng} ngoài phiếu`); }
@@ -287,7 +287,7 @@ async function detailPage(id, can) {
   if (K && !K.doc_no && kt) acts.push(html`<a class="btn secondary" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn hàng thừa ›</a>`);
   if (lk.some((x) => x.open && x.k === 'thieu')) acts.push(html`<a class="btn secondary" href="${qs(GB, { cn: d.branch_id })}">Nhận hàng giao bù ›</a>`);
   if (d.cu_at && kt) acts.push(d.tt_tick || d.tt_tra ? html`<button type="button" class="btn secondary" disabled title="${d.tt_tra ? 'Phiếu đã nằm trong lần trả kho' : 'Chủ đã tích phiếu này để trả kho — Chủ bỏ tích trước'}">Xoá phiếu cũ…</button>`
-    : html`<button type="button" class="btn secondary danger" id="hh-cu-xoa">Xoá phiếu cũ…</button>`);   // tệp 289: kế toán xoá / thay phiếu cũ khi Chủ chưa tích
+    : html`<button type="button" class="btn secondary danger" id="hh-cu-xoa">Xoá phiếu cũ…</button>`);   // tệp 292: kế toán xoá / thay phiếu cũ khi Chủ chưa tích
   if (d.state !== 'dang_chuyen' && st !== 'soat' && !d.cu_at) acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
   // tệp 223: kế toán xem ảnh, bấm khớp TỪNG MÓN (giống quản lý) → Kế toán đối soát xong; đã xong thì Mở lại
   const ktOn = kt && !d.split_from && d.recon_at && d.doc_no && !d.kt_at;
@@ -365,7 +365,7 @@ async function detailPage(id, can) {
       ${historyBox(d.id)}</div>`,
     mount() {
       signLinks($('.hh-wrap')); wireHistory($('.hh-wrap'));
-      $('#hh-cu-xoa')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true;   // tệp 289
+      $('#hh-cu-xoa')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true;   // tệp 292
         const why = await hoiLyDo('Xoá hẳn phiếu cũ này (để tải lại file đúng). Chủ chưa tích nên chưa ảnh hưởng tiền đã trả.', 'Xoá phiếu cũ: ghi lý do', 'vd: tải nhầm file, sai cơ sở');
         if (!why) { b.disabled = false; return; }
         try { await rpc('app_hh_cu_xoa', { p_id: d.id, p_reason: why }); flash('Đã xoá phiếu cũ.'); location.hash = HH; } catch (e) { b.disabled = false; showSaved(e.message, true); } });
@@ -534,7 +534,7 @@ export const HH_CSS = html`<style>
   .hh-tools { gap: 8px; flex-wrap: wrap; align-items: flex-start; } #hh-nohd > summary { list-style: none; } #hh-nohd > summary::-webkit-details-marker { display: none; }
   .hh-nohd-b { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; } .hh-nohd-b .btn { width: auto; } #hh-bu-link { display: block; text-decoration: none; font-weight: 700; color: var(--primary); }
   .hh-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill.hh-cu { background: var(--plum-bg); color: var(--plum-ink); } .hh-cu-st { color: var(--plum-ink); }   /* tệp 289: phiếu cũ, nhập bù */
+  .pill.hh-cu { background: var(--plum-bg); color: var(--plum-ink); } .hh-cu-st { color: var(--plum-ink); }   /* tệp 292: phiếu cũ, nhập bù */
   .hh-h b { min-width: 0; overflow-wrap: anywhere; }
   .hh-steps { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
   .hh-steps div { border-top: 4px solid var(--line); padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }

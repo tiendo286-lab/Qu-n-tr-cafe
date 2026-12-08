@@ -1,4 +1,4 @@
-// Thẻ "Thanh toán kho" của Hàng hoá (tệp 289, anh Tiến chốt + duyệt mẫu 08/12/2026 — tai_lieu/superpowers/specs/2026-12-08-thanh-toan-kho-theo-phieu-design.md).
+// Thẻ "Thanh toán kho" của Hàng hoá (tệp 292, anh Tiến chốt + duyệt mẫu 08/12/2026 — tai_lieu/superpowers/specs/2026-12-08-thanh-toan-kho-theo-phieu-design.md).
 //  Thay thẻ Chốt tháng: mỗi dòng là một phiếu có hoá đơn kho. Chủ tích phiếu đã xong đủ bước → dòng tổng cộng đúng tiền các phiếu đã tích, chia theo cơ sở →
 //  "Trả kho X đ" (không có ô số tiền; tiền đi Quỹ ngoài → kế toán Đã nhận → Quỹ kho). Phiếu đã nằm trong lần trả thì khoá. Bù trừ với tiền kho nợ LHP (Chủ, Kế toán).
 //  Kế toán, Quản lý tổng xem mọi cơ sở; quản lý cơ sở chỉ thấy cơ sở mình. Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
@@ -48,7 +48,7 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
       <label class="field"><span>Cơ sở</span><select class="input" id="tt-cn"><option value="">Tất cả</option>${brs.map((b) => html`<option value="${b.id}" ${b.id === cn ? 'selected' : ''}>${b.code}</option>`)}</select></label>
       <label class="field"><span>Phiếu</span><select class="input" id="tt-thang"><option value="">Chưa trả (cũ nhất trước)</option>${thangs.map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thg(m)}</option>`)}</select></label></div>`;
   const sum = html`<section class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích</span><b>${da.length} phiếu · ${vnd(tong)}</b>
-        ${da.length ? html`<span class="tt-sum-q">${theoQuan(da)}</span>` : html`<span class="tt-sum-q">${chu ? 'Tích các phiếu đã xong để trả kho.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span>`}</div>
+        ${da.length ? html`<span class="tt-sum-q">${theoQuan(da)}${cn != null || thang ? ' · đang lọc: chỉ cộng các phiếu đang hiện' : ''}</span>` : html`<span class="tt-sum-q">${chu ? 'Tích các phiếu đã xong để trả kho.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span>`}</div>
       <div class="tt-sum-n">${chu ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tong)}</button>` : ''}${buNut}</div></section>`;
   const dong = (r) => {
     const khoa = !chu || !!r.tra || (!!r.ly_do && !r.tick);

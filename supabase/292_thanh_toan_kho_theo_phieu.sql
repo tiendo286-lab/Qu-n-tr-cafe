@@ -1,4 +1,4 @@
--- 289 — Thanh toán kho tổng theo từng phiếu + phiếu xuất cũ (trước 15/11/2026) nhập bù (anh Tiến chốt 08/12/2026).
+-- 292 — Thanh toán kho tổng theo từng phiếu + phiếu xuất cũ (trước 15/11/2026) nhập bù (anh Tiến chốt 08/12/2026).
 --  1. Phiếu xuất có NGÀY XUẤT trước 15/11/2026, tải lên mới (không phải ghép), tự thành "phiếu cũ": coi như đã nhận đủ (số nhận = số phiếu),
 --     quản lý + kế toán đã đối soát, không sinh hàng lệch, không báo nhân viên. Kế toán xoá được phiếu cũ khi Chủ chưa tích.
 --  2. Chủ tích từng phiếu ĐỦ BƯỚC (app__hh_step_left = null, có số hoá đơn kho) — dấu tích lưu ở máy chủ.
@@ -7,6 +7,13 @@
 --     Bù trừ (Chủ + Kế toán) cũng theo phiếu LHP đã tích, không quá số kho đang nợ LHP.
 --  4. Bỏ chốt tháng hàng hoá: phiếu đã tích / đã nằm trong lần trả thì khoá theo phiếu (trigger), huỷ lần trả thì phiếu về "Đã tích".
 -- VÙNG KHOÁ tiền (Quỹ kho). Không đổi cách tính tiền hàng tháng (app__fin_kho_tong). Chạy lại nhiều lần không sao. Cần tệp 225, 242, 243.
+
+-- chặn an toàn (soát mã 08/12): bỏ chốt tháng hàng hoá chỉ đúng khi chưa có tháng nào chốt và mọi lần trả theo tháng đều đi qua Quỹ kho
+do $$ begin
+  if exists (select 1 from public.hh_month_closes) then raise exception '292: còn tháng hàng hoá đã chốt — mở lại hết trước khi chạy (sau tệp này không mở lại được nữa).'; end if;
+  if exists (select 1 from public.hh_month_payments p where p.huy_at is null and not exists (select 1 from public.kho_quy_tra t where t.payment_id = p.id)) then
+    raise exception '292: còn lần trả kho theo tháng không qua Quỹ kho — huỷ / xử lý trước khi chạy.'; end if;
+end $$;
 
 alter table public.delivery_invoices add column if not exists cu_at text;
 alter table public.delivery_invoices add column if not exists cu_by bigint;
@@ -31,7 +38,7 @@ create or replace function public.app__hh_tra(p_inv bigint) returns jsonb langua
 
 -- lý do chưa tích được (null = tích được)
 create or replace function public.app__hh_tt_ly_do(i public.delivery_invoices) returns text language sql stable security definer set search_path to 'public' as $$
-  select case when i.doc_no is null then 'Chưa có hoá đơn kho' else public.app__hh_step_left(i) end $$;
+  select case when i.doc_no is null then 'Chưa có hoá đơn kho' when coalesce(i.total, 0) <= 0 then 'Phiếu chưa có tổng tiền' else public.app__hh_step_left(i) end $$;
 
 create or replace function public.app__hh_cu_mark(p_id bigint, p_by bigint) returns void language plpgsql security definer set search_path to 'public' as $$
 declare t text := public.vn_now_text();
@@ -52,8 +59,8 @@ end $$;
 do $$ declare d text; neo text := $v$    perform public.app__nh_notify(br, 'Hàng kho tổng đang chuyển tới '$v$; begin
   d := pg_get_functiondef('public.app_nh_create(jsonb)'::regprocedure);
   if position('app__hh_cu_mark' in d) > 0 then return; end if;
-  if position(neo in d) = 0 then raise exception '289: không thấy đoạn cần vá trong app_nh_create.'; end if;
-  execute replace(d, neo, $v$    if left(sa, 10) < '2026-11-15' then   -- tệp 289: phiếu cũ, nhập bù
+  if position(neo in d) = 0 then raise exception '292: không thấy đoạn cần vá trong app_nh_create.'; end if;
+  execute replace(d, neo, $v$    if left(sa, 10) < '2026-11-15' then   -- tệp 292: phiếu cũ, nhập bù
       perform public.app__hh_cu_mark(nid, a.id);
       perform public.app_log('nhap_hang_phieu_cu', 'id=' || nid || ' ' || dn);
       return nid;
@@ -65,13 +72,13 @@ end $$;
 do $$ declare d text; a1 text := $v$  if i.state = 'dang_chuyen' and i.work_date < today then miss$v$;
                       a2 text := $v$    || jsonb_build_object('kt_at', i.kt_at, 'kt_by', public.app__acc_name(i.kt_by))$v$; begin
   d := pg_get_functiondef('public.app__nh_json(public.delivery_invoices,boolean)'::regprocedure);
-  if position('tệp 289' in d) > 0 then return; end if;
-  if position(a1 in d) = 0 or position(a2 in d) = 0 then raise exception '289: không thấy đoạn cần vá trong app__nh_json.'; end if;
-  d := replace(d, a1, $v$  if i.cu_at is not null then n_unph := 0; end if;   -- tệp 289: phiếu cũ nhập bù không có ảnh nhận hàng
+  if position('tệp 292' in d) > 0 then return; end if;
+  if position(a1 in d) = 0 or position(a2 in d) = 0 then raise exception '292: không thấy đoạn cần vá trong app__nh_json.'; end if;
+  d := replace(d, a1, $v$  if i.cu_at is not null then n_unph := 0; end if;   -- tệp 292: phiếu cũ nhập bù không có ảnh nhận hàng
 $v$ || a1);
   d := replace(d, a2, a2 || $v$
     || jsonb_build_object('cu_at', i.cu_at, 'tt_tick', case when p_money then exists (select 1 from public.hh_ticks t where t.invoice_id = i.id) end,
-          'tt_tra', case when p_money then public.app__hh_tra(i.id) end)   -- tệp 289$v$);
+          'tt_tra', case when p_money then public.app__hh_tra(i.id) end)   -- tệp 292$v$);
   execute d;
 end $$;
 
@@ -188,7 +195,7 @@ begin
   a := public.app__kho_need(array['chu']);
   perform pg_advisory_xact_lock(hashtext('kho_quy'));
   d := public.app__kho_ngay(p ->> 'ngay', null);
-  if public.app__ext_month_locked(left(d, 7)) then raise exception 'Tháng % của Quỹ ngoài đã có cơ sở chốt — chọn ngày khác hoặc mở lại tháng.', left(d, 7); end if;
+  if public.app__ext_month_locked(left(d, 7)) then raise exception 'Tháng % của Quỹ ngoài đã có cơ sở chốt — chọn ngày khác hoặc mở lại tháng.', public.app__thang_vn(d); end if;
   if coalesce(p ->> 'hinh_thuc', 'chuyen_khoan') not in ('tien_mat', 'chuyen_khoan') then raise exception 'Hình thức không hợp lệ.'; end if;
   ids := public.app__hh_tt_ids(p);
   tot := public.app__hh_tt_kiem(ids, p ->> 'tong');
@@ -208,16 +215,16 @@ end $$;
 -- kế toán Đã nhận → app_hh_month_pay chỉ còn chạy qua đường Quỹ kho
 do $$ declare d text; cu text := $v$  if not exists (select 1 from public.hh_month_closes where month = p_month) then raise exception 'Chốt tháng trước rồi mới ghi thanh toán.'; end if;$v$; begin
   d := pg_get_functiondef('public.app_hh_month_pay(text,bigint,bigint,text,text)'::regprocedure);
-  if position('tệp 289' in d) > 0 then return; end if;
-  if position(cu in d) = 0 then raise exception '289: không thấy đoạn cần vá trong app_hh_month_pay.'; end if;
-  execute replace(d, cu, $v$  if coalesce(current_setting('app.kho_quy', true), '') <> '1' then raise exception 'Trả kho ở Hàng hoá › thẻ Thanh toán kho (chọn phiếu).'; end if;   -- tệp 289$v$);
+  if position('tệp 292' in d) > 0 then return; end if;
+  if position(cu in d) = 0 then raise exception '292: không thấy đoạn cần vá trong app_hh_month_pay.'; end if;
+  execute replace(d, cu, $v$  if coalesce(current_setting('app.kho_quy', true), '') <> '1' then raise exception 'Trả kho ở Hàng hoá › thẻ Thanh toán kho (chọn phiếu).'; end if;   -- tệp 292$v$);
 end $$;
 do $$ declare d text; a1 text := $v$  for t in select * from public.kho_quy_tra where kho_id = k.id order by month, branch_id loop$v$;
                       a2 text := $v$  update public.kho_quy set trang_thai = 'xong'$v$; begin
   d := pg_get_functiondef('public.app_kho_nhan(bigint)'::regprocedure);
-  if position('tệp 289' in d) > 0 then return; end if;
-  if position(a1 in d) = 0 or position(a2 in d) = 0 then raise exception '289: không thấy đoạn cần vá trong app_kho_nhan.'; end if;
-  d := replace(d, a1, $v$  perform set_config('app.kho_quy', '1', true);   -- tệp 289
+  if position('tệp 292' in d) > 0 then return; end if;
+  if position(a1 in d) = 0 or position(a2 in d) = 0 then raise exception '292: không thấy đoạn cần vá trong app_kho_nhan.'; end if;
+  d := replace(d, a1, $v$  perform set_config('app.kho_quy', '1', true);   -- tệp 292
 $v$ || a1);
   d := replace(d, a2, $v$  perform set_config('app.kho_quy', '', true);
 $v$ || a2);
@@ -272,7 +279,7 @@ create or replace function public.app__kho_quan_no() returns table(branch_id big
   with h as (select i.branch_id, left(i.work_date, 7) m, sum(i.total)::bigint t from public.delivery_invoices i where i.doc_no is not null group by 1, 2)
   select h.branch_id, h.m, coalesce(h.t, 0), coalesce((select sum(p.amount) from public.hh_month_payments p where p.branch_id = h.branch_id and p.month = h.m and p.huy_at is null), 0)::bigint,
          coalesce((select sum(t.amount) from public.kho_quy_tra t join public.kho_quy k on k.id = t.kho_id where t.branch_id = h.branch_id and t.month = h.m and k.trang_thai = 'cho_nhan' and k.huy_at is null), 0)::bigint,
-         true   -- tệp 289: không còn chốt tháng hàng hoá, trả theo phiếu
+         true   -- tệp 292: không còn chốt tháng hàng hoá, trả theo phiếu
     from h $$;
 create or replace function public.app_hh_month_lock(p_month text) returns jsonb language plpgsql security definer set search_path to 'public' as $$
 begin raise exception 'Đã bỏ chốt tháng hàng hoá — trả kho theo từng phiếu ở thẻ Thanh toán kho.'; end $$;
@@ -305,4 +312,16 @@ revoke all on function public.app__hh_tra(bigint), public.app__hh_tt_ly_do(publi
 revoke all on function public.app_hh_tick(bigint[], boolean), public.app_hh_tt(text, bigint), public.app_hh_cu_xoa(bigint, text) from public, anon;
 grant execute on function public.app_hh_tick(bigint[], boolean), public.app_hh_tt(text, bigint), public.app_hh_cu_xoa(bigint, text) to authenticated;
 
-insert into public.app_migrations(file) values ('289_thanh_toan_kho_theo_phieu.sql') on conflict (file) do nothing;
+-- Chốt tháng tài chính: bỏ việc "Chốt tháng hàng hoá" (không còn chốt tháng hàng hoá — trả kho theo từng phiếu)
+do $$ declare d text; a1 text := $v$  xem := xem || jsonb_build_array((public.app__tien_viec('hh_chot', 'Chốt tháng hàng hoá', case when exists (select 1 from public.hh_month_closes c where c.month = p_month) then 0 else 1 end,
+          'Đã chốt tháng hàng hoá', 'Chưa chốt tháng hàng hoá (Chủ / kế toán bấm ở Hàng hoá, một lần cho mọi quán)') -> 0) || jsonb_build_object('ai', 'kt'));
+$v$;
+begin
+  d := pg_get_functiondef('public.app__tien_dk(bigint,text)'::regprocedure);
+  if position('tệp 292: bỏ việc Chốt tháng hàng hoá' in d) > 0 then return; end if;
+  if (length(d) - length(replace(d, a1, ''))) / length(a1) <> 1 then raise exception '292: app__tien_dk đổi khác dự kiến (hh_chot)'; end if;
+  execute replace(d, a1, $v$  -- tệp 292: bỏ việc Chốt tháng hàng hoá (anh Tiến 08/12: trả kho theo từng phiếu)
+$v$);
+end $$;
+
+insert into public.app_migrations(file) values ('292_thanh_toan_kho_theo_phieu.sql') on conflict (file) do nothing;

@@ -1,11 +1,11 @@
--- Bài thử tệp 289 (thanh toán kho theo phiếu + phiếu cũ). Đoạn PL/pgSQL nối kết quả vào biến `o`, chạy SAU tệp 289 trong khối tự hoàn tác:
---   ~/Milano_tien_ich/thu_sql.sh supabase/289_thanh_toan_kho_theo_phieu.sql kiem_tra/thanh_toan_kho_289_thu.sql   (máy thật, tự hoàn tác)
+-- Bài thử tệp 292 (thanh toán kho theo phiếu + phiếu cũ). Đoạn PL/pgSQL nối kết quả vào biến `o`, chạy SAU tệp 292 trong khối tự hoàn tác:
+--   ~/Milano_tien_ich/thu_sql.sh supabase/292_thanh_toan_kho_theo_phieu.sql kiem_tra/thanh_toan_kho_289_thu.sql   (máy thật, tự hoàn tác)
 --   hoặc bản sao trên Mac: kiem_tra/thu_bs.sh <tên bản sao> <tệp> <tệp này>
 -- Không ghi tên / mã người thật: tài khoản lấy theo vai lúc chạy.
 declare
   u_chu uuid; u_kt uuid; br bigint; lhp bigint; v_cu bigint; v_moi bigint; v_lhp bigint; k bigint; k2 bigint; t bigint; tl bigint; s text; dn text := 'THU289-' || floor(random() * 1e6)::text;
   hom text := to_char(public.vn_now(), 'YYYY-MM-DD');
-  procedure_ok boolean;
+  procedure_ok boolean; ri public.delivery_invoices;
 begin
   select a.auth_user_id into u_chu from public.accounts a where a.system_role = 'chu' and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1;
   select a.auth_user_id into u_kt from public.account_perms x join public.accounts a on a.id = x.account_id
@@ -119,4 +119,10 @@ begin
   select id into t from public.delivery_invoices where doc_no = dn || 'E';
   perform public.app_hh_cu_xoa(t, 'tải nhầm');
   o := o || ' | 11 ' || case when not exists (select 1 from public.delivery_invoices where id = t) then 'ĐẠT' else 'HỎNG chưa xoá' end;
+  -- 12. phiếu chưa có tổng tiền (0 / trống) không tích được — tránh lỗi ràng buộc lúc trả (soát mã 08/12)
+  select * into ri from public.delivery_invoices where id = v_cu; ri.total := 0;
+  o := o || ' | 12 ' || case when public.app__hh_tt_ly_do(ri) = 'Phiếu chưa có tổng tiền' then 'ĐẠT' else 'HỎNG ' || coalesce(public.app__hh_tt_ly_do(ri), 'null') end;
+  ri.total := null; o := o || ' | 12b ' || case when public.app__hh_tt_ly_do(ri) = 'Phiếu chưa có tổng tiền' then 'ĐẠT' else 'HỎNG tổng trống vẫn tích được' end;
+  -- 13. Chốt tháng tài chính không còn việc "Chốt tháng hàng hoá"
+  o := o || ' | 13 ' || case when public.app__tien_dk(br, '2026-11')::text not like '%hh_chot%' then 'ĐẠT' else 'HỎNG còn việc hh_chot' end;
 end;

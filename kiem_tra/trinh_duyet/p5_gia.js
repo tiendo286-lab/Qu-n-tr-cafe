@@ -32,7 +32,7 @@ export function makeP5(T, me, CA) {
       return { role: r, start: K.start, month: m, today: today(), lhp: { id: 1, code: 'LHP' }, no, ton: ton(), no_lhp: noLhp(), bu_max: Math.max(0, noLhp()), dau: K.dau.length ? K.dau : null, cho: K.gd.filter((k) => k.trang_thai === 'cho_nhan' && !k.huy_at), so: K.gd.filter((k) => k.ngay.startsWith(m)).map(j).reverse() }; },
     app_kho_dau({ p_ngay, p_so, p_ly_do }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ.'); if (K.start) ly(p_ly_do); K.start = p_ngay; K.dau.unshift({ ngay: p_ngay, so_du: p_so, ly_do: p_ly_do, by: 'Chủ', at: now() }); },
     app_kho_ghi(a) { trung(a); P.log.push(['app_kho_ghi', a.p.loai]); if (a.p.loai === 'chi' && a.p.so_tien > ton()) throw new Error('Quỹ kho không đủ.'); return them({ loai: a.p.loai, ngay: a.p.ngay, so_tien: a.p.so_tien, noi_dung: a.p.noi_dung, hinh_thuc: a.p.hinh_thuc }); },
-    app_kho_tra(a) {   // tệp 289 (anh Tiến 08/12): trả đúng các phiếu Chủ đã tích — không có ô số tiền, máy chủ kiểm lại tổng
+    app_kho_tra(a) {   // tệp 292 (anh Tiến 08/12): trả đúng các phiếu Chủ đã tích — không có ô số tiền, máy chủ kiểm lại tổng
       if (me.role !== 'chu') throw new Error('Chỉ Chủ ghi trả kho.'); trung(a); const p = a.p || {}; const ids = [...new Set(p.ids || [])]; if (!ids.length) throw new Error('Tích ít nhất một phiếu.');
       const tt = T.__tt; let tot = 0; const g = new Map(); const q = new Map();
       for (const id of ids) { const i = T.delivery_invoices.find((x) => x.id === id); if (!i) throw new Error('Không tìm thấy phiếu.');
@@ -46,7 +46,7 @@ export function makeP5(T, me, CA) {
       const id = them({ loai: 'tra_kho', trang_thai: 'cho_nhan', ngay: p.ngay, so_tien: tot, noi_dung: [String(p.noi_dung || '').trim(), `lấy từ tiền đã thu về của quán: ${quan}`].filter(Boolean).join(' — '), hinh_thuc: p.hinh_thuc, rows: [...g.values()] });
       ids.forEach((iid) => T.kho_quy_phieu.push({ kho_id: id, invoice_id: iid, amount: Number(T.delivery_invoices.find((x) => x.id === iid).total || 0) })); return id; },
     app_kho_nhan({ p_id }) { if (!['kt', 'chu'].includes(ro())) throw new Error('Chỉ Kế toán.'); P.log.push(['app_kho_nhan']); const k = K.gd.find((x) => x.id === p_id); k.trang_thai = 'xong'; k.nhan_ngay = today(); k.nhan = ro() === 'chu' ? 'Chủ thử' : 'Kế toán thử'; k.nhan_vai = ro(); k.rows.forEach((x) => { const n = K.no.find((y) => y.branch_id === x.branch_id && y.month === x.month); if (n) n.da += x.amount; }); },
-    app_kho_bu_tru({ p }) {   // tệp 289: bù trừ đúng các phiếu LHP Chủ đã tích, không vượt số kho đang nợ LHP
+    app_kho_bu_tru({ p }) {   // tệp 292: bù trừ đúng các phiếu LHP Chủ đã tích, không vượt số kho đang nợ LHP
       if (!['chu', 'kt'].includes(ro())) throw new Error('Chỉ Chủ hoặc Kế toán bù trừ.'); const ids = [...new Set(p.ids || [])]; if (!ids.length) throw new Error('Tích ít nhất một phiếu.');
       const tt = T.__tt; let tot = 0;
       for (const id of ids) { const i = T.delivery_invoices.find((x) => x.id === id); if (!i) throw new Error('Không tìm thấy phiếu.'); if (i.branch_id !== 1) throw new Error('Bù trừ chỉ dùng cho phiếu của LHP.');

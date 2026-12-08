@@ -1,4 +1,4 @@
-// Thanh toán kho theo từng phiếu (tệp 289, anh Tiến chốt 08/12/2026). role = chu | kt | ql, máy tính + --phone.
+// Thanh toán kho theo từng phiếu (tệp 292, anh Tiến chốt 08/12/2026). role = chu | kt | ql, máy tính + --phone.
 //  Chủ tích phiếu đủ bước → dòng tổng cộng đúng tiền, chia theo cơ sở · phiếu chưa đủ bước: ô tích mờ + lý do ·
 //  Trả kho: hộp không có ô số tiền, ghi "Lấy từ tiền đã thu về của quán" → phiếu "Chờ kế toán nhận tiền", khoá ô tích ·
 //  Kế toán xem được, không tích / không trả · quản lý cơ sở chỉ thấy phiếu cơ sở mình · điện thoại không tràn ngang.
@@ -73,7 +73,7 @@ export default async ({ sleep, out }) => {
       const k = (window.__P5?.kho?.gd || []).find((g) => g.loai === 'tra_kho' && !g.huy_at);
       check(k && k.so_tien === 2000000 && /lấy từ tiền đã thu về của quán/.test(k.noi_dung || ''), `Quỹ kho có lần trả 2.000.000 chờ nhận (${k?.noi_dung})`);
     }
-    if (kt) {   // tệp 289: tải phiếu xuất ngày 03/11 → phiếu cũ, nhập bù (không nhận / không đối soát); kế toán xoá được khi Chủ chưa tích
+    if (kt) {   // tệp 292: tải phiếu xuất ngày 03/11 → phiếu cũ, nhập bù (không nhận / không đối soát); kế toán xoá được khi Chủ chưa tích
       const { xlsx } = await import('../js/excel.js'); const X = await xlsx();
       const setFiles = (inp, files) => { const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); };
       const mk = (doc, ngay, kho, rows) => { const aoa = [['Phiếu xuất điều chuyển'], [`Số đơn: ${doc}`], [`Ngày tạo: ${ngay} 15:48`], ['Thời gian xuất', `${ngay} 15:48`], ['Kho nhập', kho],
