@@ -1,0 +1,102 @@
+// Bài thử hàm thuần docs/js/bang_cong_hrm_ca_tinh.js ("So ca với HRM", tệp 297). Chạy: node kiem_tra/bang_cong_hrm_ca_tinh.mjs
+import { docLuongHrm } from '../docs/js/bang_cong_hrm_tinh.js';
+import { soCaHrm } from '../docs/js/bang_cong_hrm_ca_tinh.js';
+
+let n = 0; const hong = [];
+const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
+const DAU = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc', 'Số giờ làm việc quy đổi'];
+const CS = { LHP: 'Milano coffee LHP', 'ĐK': 'Milano Coffee Đông Khê', HS: 'Milano Coffee Hồ Sen', LL: 'LeLa Cafe', LLB: 'LELA WORKING BOX' };
+const KHUNG = { 'Ca Sáng': '06:45 - 12:30', 'Ca chiều': '12:30 - 17:30', 'Ca tối': '17:30 - 23:00', 'Full time ca tối': '15:00 - 23:00', 'Full time ca sáng': '06:45 - 15:00', 'Ca sáng ': '07:45 - 13:00' };
+// một dòng "Lương theo ca" của HRM
+const h = (ma, ngay, cs, ca, o = {}) => { const [y, m, d] = ngay.split('-'); const ps = ca === 'Ca phát sinh';
+  return [`${d}/${m}/${y}`, 'T2', 'Hrm ' + ma, ma, 'Bán thời gian', 20000, 'Chính thức', 20000, CS[cs] || cs, 'Bộ phận Phục vụ', ca, ps ? 'Ca phát sinh' : 'Ca thường', o.tg || KHUNG[ca] || '', o.vao ?? '06:50', 'ra' in o ? o.ra : '12:31', '05:41:00', o.gio ?? 5.68]; };
+// một ca thực tế trên web (app_bc_hrm_ca)
+const w = (e, code, d, cs, ca, o = {}) => ({ e, code, name: 'Web ' + code, d, cs, ca, in: o.in ?? '06:45', out: o.out ?? '12:30', r: 1000 + e, tm: !!o.tm });
+const L = (dong, them = {}) => docLuongHrm({ 'Lương theo ca': [DAU, ...dong], ...them });
+const NG = [1, 2, 3, 4, 5, 6, 7, 8].map((e) => ({ employee_id: e, code: e === 2 ? '2' : 'NV0' + e, name: 'Web NV0' + e }));
+const so = (W, H, xong = [], them = {}) => soCaHrm(W, L(H, them), { thang: '2026-11', nguoi: NG, xong });
+const it = (R) => R.lech.flatMap((p) => p.items), kieu = (R) => it(R).map((i) => i.kieu).join();
+
+// 1–2. khớp
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]);
+  ok(R.dem.khop === 1 && it(R).length === 0 && R.conLech === 0, `1. cùng người, ngày, chi nhánh, ca: khớp, không có dòng lệch (${JSON.stringify(R.dem)})`); }
+{ const R = so([w(2, '2', '2026-11-03', 'ĐK', 'Tối', { in: '17:30', out: '23:00' })], [h('002', '2026-11-03', 'ĐK', 'Ca tối', { vao: '17:20', ra: '23:05' })]);
+  ok(R.dem.khop === 1 && it(R).length === 0, '2. mã HRM "002" khớp mã web "2"'); }
+// 3. giờ lệch nhiều vẫn là khớp (anh chốt: không so giờ)
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '09:30', ra: '10:00', gio: 0.5 })]);
+  ok(R.dem.khop === 1 && it(R).length === 0, '3. giờ hai bên lệch nhiều: vẫn khớp (không so giờ)'); }
+// 4. HRM thiếu giờ ra
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { ra: null, gio: 0 })]), i = it(R)[0];
+  ok(kieu(R) === 'thieu_ra' && /Bổ sung giờ ra/.test(i.text) && /LHP/.test(i.text) && /06:50/.test(i.sub) && /12:30/.test(i.sub) && R.dem.thieu_ra === 1 && R.dem.khop === 0, `4. HRM có giờ vào, chưa có giờ ra: báo bổ sung giờ ra, kèm giờ web ghi (${i?.text} / ${i?.sub})`); }
+// 5. web có, HRM không
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), w(1, 'NV01', '2026-11-04', 'HS', 'Chiều', { in: '12:30', out: '17:30' })], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), i = it(R)[0];
+  ok(kieu(R) === 'thieu_hrm' && i.d === '2026-11-04' && i.cs === 'HS' && i.ca === 'Chiều' && /Thêm công/.test(i.text) && /HS/.test(i.text) && /12:30–17:30/.test(i.text), `5. web có đi làm, HRM không có ca: báo thêm công, đủ chi nhánh + ca + giờ (${i?.text})`); }
+// 6. khác chi nhánh: một dòng, không tách thành "thiếu" + "thừa"
+{ const R = so([w(1, 'NV01', '2026-11-03', 'ĐK', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), i = it(R)[0];
+  ok(kieu(R) === 'khac_cs' && /ĐK/.test(i.text) && /LHP/.test(i.text) && i.cs === 'ĐK', `6. cùng ngày + ca, khác chi nhánh: một dòng "sửa chi nhánh" (${i?.text})`); }
+// 7. khác ca
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '12:30', out: '17:30' })], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), i = it(R)[0];
+  ok(kieu(R) === 'khac_ca' && /Chiều/.test(i.text) && /Ca Sáng/.test(i.text), `7. cùng ngày + chi nhánh, khác ca: một dòng "sửa ca" (${i?.text})`); }
+// 8. HRM có, web không
+{ const R = so([], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), i = it(R)[0];
+  ok(kieu(R) === 'thua_hrm' && /Kiểm tra/.test(i.text) && /LHP/.test(i.text) && /web không ghi/.test(i.text) && R.lech[0].code === 'NV01' && R.lech[0].e === 1, `8. HRM có công, web không ghi đi làm: báo kiểm tra (${i?.text})`); }
+// 9. ca phát sinh rất ngắn (bấm vào sớm trước ca) không đem so
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-11-03', 'LHP', 'Ca phát sinh', { tg: '06:24 - 06:45', vao: '06:24', ra: '06:45', gio: 0.3 })]);
+  ok(it(R).length === 0 && R.rieng.psNgan === 1 && R.dem.khop === 1, '9. ca phát sinh dưới 1 giờ (bấm vào sớm): bỏ qua, không báo lệch'); }
+// 10. FULL TIME trên HRM là một dòng, trên web là hai phiếu ca
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '15:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [h('NV01', '2026-11-03', 'LHP', 'Full time ca tối', { vao: '15:00', ra: '23:00', gio: 8 })]);
+  ok(it(R).length === 0 && R.dem.khop === 2, `10. HRM "Full time ca tối" 15:00–23:00 khớp cả ca Chiều lẫn ca Tối trên web (${kieu(R)})`); }
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '12:30', out: '15:00' })], [h('NV01', '2026-11-03', 'LHP', 'Full time ca sáng', { vao: '06:45', ra: '15:00', gio: 8.25 })]);
+  ok(it(R).length === 0 && R.dem.khop === 2, '10b. HRM "Full time ca sáng" 06:45–15:00 khớp ca Sáng + ca Chiều'); }
+// 11. ca phát sinh dài: xếp ca theo khung giờ
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '13:00', out: '17:00' })], [h('NV01', '2026-11-03', 'LHP', 'Ca phát sinh', { tg: '13:00 - 17:00', vao: '13:00', ra: '17:00', gio: 4 })]);
+  ok(it(R).length === 0 && R.dem.khop === 1, '11. ca phát sinh 13:00–17:00 trên HRM khớp ca Chiều trên web'); }
+// 12. ca diện trả tiền mặt
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng', { tm: true })], [], [], { 'Lương tổng hợp theo chu kỳ': [['Kỳ lương', 'STT', 'Mã nhân viên', 'Nhân viên', 'Lương cơ bản'], ['11', 1, 'NV01', 'Hrm NV01', 20000]] });
+  ok(it(R).length === 0 && R.rieng.tm === 1, `12. ca trả tiền mặt, HRM không có công: đúng, để riêng (${kieu(R)} · ${JSON.stringify(R.rieng)})`); }
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng', { tm: true })], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), i = it(R)[0];
+  ok(kieu(R) === 'tm_trung' && /tiền mặt/.test(i.text) && /HRM cũng có công/.test(i.text), `12b. ca trả tiền mặt mà HRM cũng có công: báo kiểm tra kẻo trả hai lần (${i?.text})`); }
+// 13. người không có trong file HRM
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), w(7, 'NV07', '2026-11-03', 'LHP', 'Sáng'), w(7, 'NV07', '2026-11-04', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]);
+  ok(it(R).length === 0 && R.rieng.ngoaiHrm.length === 1 && R.rieng.ngoaiHrm[0].code === 'NV07' && R.rieng.ngoaiHrm[0].so === 2, `13. người có ca trên web nhưng không có trong file HRM: để riêng theo người, không tính là lệch (${JSON.stringify(R.rieng.ngoaiHrm)})`); }
+// 14. người chỉ có trên HRM (web không có mã này)
+{ const R = so([], [h('999', '2026-11-03', 'LHP', 'Ca Sáng'), h('999', '2026-11-04', 'LHP', 'Ca Sáng')]);
+  ok(it(R).length === 0 && R.rieng.ngoaiWeb.length === 1 && R.rieng.ngoaiWeb[0].ma === '999' && R.rieng.ngoaiWeb[0].so === 2, '14. mã chỉ có trên HRM, web không có người này: để riêng'); }
+// 15. ca ở Box trên HRM (web không chấm Box)
+{ const R = so([], [h('NV01', '2026-11-03', 'LLB', 'Ca sáng ')]);
+  ok(it(R).length === 0 && R.rieng.box === 1, '15. ca ở Box trên HRM: để riêng, không báo lệch'); }
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LL', 'Sáng')], [h('NV01', '2026-11-03', 'LLB', 'Ca sáng ')]);
+  ok(kieu(R) === 'khac_cs' && R.rieng.box === 0, '15b. web ghi làm ở LL mà HRM ghi ca ở Box: báo khác chi nhánh'); }
+// 16. dấu "Đã xem, để nguyên" và khoá
+{ const TONG = { 'Lương tổng hợp theo chu kỳ': [['Kỳ lương', 'STT', 'Mã nhân viên', 'Nhân viên', 'Lương cơ bản'], ['11', 1, 'NV01', 'Hrm NV01', 20000]] };   // NV01 có trên HRM nhưng tháng này HRM chưa có ca nào
+  const W = [w(1, 'NV01', '2026-11-04', 'HS', 'Chiều'), w(3, 'NV03', '2026-11-05', 'LL', 'Tối')], R0 = so(W, [h('NV03', '2026-11-09', 'LHP', 'Ca Sáng')], [], TONG), ks = it(R0).map((i) => i.k);
+  ok(ks.length === 3 && new Set(ks).size === 3 && ks.every((k) => /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(k)), `16. mỗi dòng lệch một khoá riêng, đúng dạng máy chủ nhận (${ks})`);
+  const R1 = so(W, [h('NV03', '2026-11-09', 'LHP', 'Ca Sáng')], [ks[0]], TONG);
+  ok(R0.conLech === 3 && R1.conLech === 2 && it(R1).find((i) => i.k === ks[0]).xong && it(R1).filter((i) => i.xong).length === 1 && R1.tong === 3, `16b. tích "Đã xem, để nguyên": còn lệch giảm, dòng vẫn hiện (${R0.conLech} → ${R1.conLech})`); }
+{ const R = so([], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), ks = it(R).map((i) => i.k);
+  ok(ks.length === 2 && ks[0] !== ks[1], `16c. hai dòng HRM giống hệt nhau: hai khoá khác nhau (${ks})`); }
+// 17. xếp theo mã, trong người xếp theo ngày
+{ const R = so([w(3, 'NV03', '2026-11-05', 'LL', 'Tối'), w(1, 'NV01', '2026-11-09', 'HS', 'Chiều'), w(1, 'NV01', '2026-11-04', 'HS', 'Chiều')], [h('NV01', '2026-11-20', 'LHP', 'Ca Sáng'), h('NV03', '2026-11-20', 'LHP', 'Ca Sáng')]);
+  ok(R.lech.map((p) => p.code).join() === 'NV01,NV03' && R.lech[0].items.map((i) => i.d).join() === '2026-11-04,2026-11-09,2026-11-20' && R.lech[0].name === 'Web NV01', '17. xếp theo mã nhân viên, trong mỗi người xếp theo ngày; tên lấy của web'); }
+// 18. chỉ so trong tháng đang xem
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-10-31', 'LHP', 'Ca Sáng'), h('NV01', '2026-12-01', 'LHP', 'Ca Sáng')]);
+  ok(it(R).length === 0 && R.dem.khop === 1, '18. dòng HRM ngoài tháng đang xem: không đem so'); }
+// 19. đếm
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), w(1, 'NV01', '2026-11-04', 'LHP', 'Sáng'), w(3, 'NV03', '2026-11-04', 'ĐK', 'Sáng'), w(4, 'NV04', '2026-11-04', 'HS', 'Sáng')],
+    [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-11-04', 'LHP', 'Ca Sáng', { ra: '' }), h('NV03', '2026-11-04', 'LHP', 'Ca Sáng'), h('NV03', '2026-11-08', 'LHP', 'Ca tối'), h('NV04', '2026-11-20', 'HS', 'Ca Sáng')]);
+  ok(R.dem.khop === 1 && R.dem.thieu_ra === 1 && R.dem.khac_cs === 1 && R.dem.thua_hrm === 2 && R.dem.thieu_hrm === 1 && R.tong === 5 && R.conLech === 5 && R.caWeb === 4 && R.caHrm === 5, `19. đếm từng kiểu (${JSON.stringify(R.dem)} · tổng ${R.tong})`); }
+// 20. file HRM thiếu cột để so ca
+{ let loi = ''; try { soCaHrm([], docLuongHrm({ 'Lương theo ca': [['Ngày', 'Nhân viên', 'Mã nhân viên', 'Mức lương tính công'], ['03/11/2026', 'Hrm', 'NV01', 20000]] }), { thang: '2026-11', nguoi: NG }); } catch (e) { loi = e.message; }
+  ok(/Chi nhánh|Ca làm việc/.test(loi), `20. file lương thiếu cột Chi nhánh / Ca làm việc: báo rõ, không so bừa (${loi})`); }
+// 21. giờ ra ghi "-" cũng là thiếu
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { ra: '-', gio: 0 })]);
+  ok(kieu(R) === 'thieu_ra', '21. giờ ra ghi "-": tính là thiếu giờ ra'); }
+// 22. hai ca cùng ngày ở hai chi nhánh, HRM đủ cả hai
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), w(1, 'NV01', '2026-11-03', 'ĐK', 'Tối', { in: '17:30', out: '23:00' })], [h('NV01', '2026-11-03', 'ĐK', 'Ca tối'), h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]);
+  ok(it(R).length === 0 && R.dem.khop === 2, '22. hai ca cùng ngày ở hai chi nhánh, HRM có đủ: khớp cả hai'); }
+// 23. khớp đúng trước, rồi mới xét khác chi nhánh (không ghép chéo)
+{ const R = so([w(1, 'NV01', '2026-11-03', 'ĐK', 'Sáng'), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-11-03', 'LHP', 'Ca tối')]);
+  ok(kieu(R) === 'khac_cs' && R.dem.khop === 1 && it(R)[0].ca === 'Sáng', `23. một ca khớp, một ca khác chi nhánh: chỉ báo đúng ca lệch (${kieu(R)})`); }
+
+console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
+process.exit(hong.length ? 1 : 0);

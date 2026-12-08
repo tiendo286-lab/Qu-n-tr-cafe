@@ -53,8 +53,15 @@ Vùng khoá 2 (phần lương) — đã báo anh trước khi làm.
 
 ## Anh chốt 09/12 sáng: cách chấm lương 4 bước + "Không cần làm thử, làm thẳng"
 1. Duyệt phiếu (đi muộn, tăng ca…) trên HRM như cũ.
-2. Đưa 2 file HRM (Báo cáo lương + Bảng chấm công) lên web → web tự so từng ca, chỉ hiện chỗ lệch. *(chưa làm — thay thẻ "Tra theo người")*
+2. Đưa 2 file HRM (Báo cáo lương + Bảng chấm công) lên web → web tự so từng ca, chỉ hiện chỗ lệch. *(ĐÃ làm 09/12 — Bước 1 "So ca với HRM" trên thẻ ①, chỉ cần file Báo cáo lương; xem mục cuối)*
 3. Web xuất file phiếu cộng / trừ theo mẫu HRM, anh nhập một lần. *(ĐÃ làm 09/12 — khung "Xuất file nhập HRM" trên thẻ ①, mọi chi nhánh; anh bảo không cần thử riêng LHP)*
 4. Xuất lại Báo cáo lương → web báo khớp / còn thiếu → trả lương trên HRM. *(mới có: phiếu HRM đã có thì web không xuất lại)*
 
 Cách làm bước 3 (em tự quyết phần kỹ thuật): file HRM đọc ngay trên máy anh, không gửi máy chủ, không lưu lương giờ / email; file xuất giống hệt mẫu (tên trang, hàng tiêu đề, ngày DD/MM/YYYY, giá trị là số); người không có mã trong file HRM và phiếu chưa tính được tiền để riêng cho anh tự lập. Chờ anh nhập thử: Email có bắt buộc không, người ngoài danh sách chi nhánh có nhập được không, loại phiếu chọn ở đâu.
+
+## Anh chốt 09/12 (tiếp): bước 2 — so ca TRƯỚC, phiếu SAU
+- Lời anh: "Làm tiếp bước 2 đi" · "T nghĩ bước đối soát phiếu cộng tiền và trừ tiền phải làm sau" → chọn **"Sau khi so ca xong"** · **"Không so giờ"** · **"Khoá, hết lệch mới cho tải"** · "Nhanh nhưng phải chính xác".
+- Đã làm (tệp 297 + web): thẻ ① chia **Bước 1 — So ca với HRM** và **Bước 2 — Phiếu cộng / trừ tiền**; chỉ cần một file Báo cáo lương (không cần Bảng chấm công — trang "Lương theo ca" đã đủ từng ca); so theo người × ngày × chi nhánh × ca, không so giờ; còn lệch thì khoá nút tải file phiếu.
+- Em tự quyết: ô "Đã xem, để nguyên" + nút "Để nguyên cả người này" (để chỗ anh cố ý giữ không khoá mãi); các nhóm không tính là lệch (ca tiền mặt, người ngoài HRM, mã chỉ có trên HRM, Box, ca phát sinh không quá 1 tiếng); ca Full time / phát sinh nhận theo khung giờ, trùng từ 2 tiếng với ca nào thì tính ca đó.
+- Chi tiết luật và số thật tháng 11: `TINH_NANG_DA_CHOT.md` mục 5l9, gạch "So ca với HRM".
+- Còn lại: bước 4 (kiểm lần cuối trước khi trả lương), gọn thẻ Tổng tháng.

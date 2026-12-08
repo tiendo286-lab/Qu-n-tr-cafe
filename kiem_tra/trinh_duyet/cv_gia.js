@@ -303,6 +303,12 @@ export function makeCv(T, me) {
       if (!/^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(p_k || '')) throw new Error('Dòng không hợp lệ — tải lại trang.');
       const S = new Set(((window.__BCH_XONG ||= {})[p_month] || [])); if (p_xong) S.add(p_k); else S.delete(p_k); window.__BCH_XONG[p_month] = [...S];
     },
+    // ---- tệp 297: ca thực tế của tháng để so với HRM (bài thử tự đặt window.__BCH_CA; __BCH_CA_LOI = máy chủ lỗi)
+    app_bc_hrm_ca({ p_month }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      if (window.__BCH_CA_LOI) throw new Error(window.__BCH_CA_LOI);
+      return (window.__BCH_CA || []).filter((c) => String(c.d).startsWith(p_month)).map((c) => ({ ...c }));
+    },
     // ---- tệp 233: ghép phiếu chi trả lương tiền mặt (cùng luật và lời từ chối như máy chủ; kiểm hết trước khi ghi)
     app_tm_ngay({ p_date }) { tmNeed(); return tmNguoi(p_date, p_date); },
     app_tm_thang({ p_month }) { tmNeed(); const d = new Date(p_month + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); const t = d.toISOString().slice(0, 10); return { open: !window.__TMKHOA, nguoi: tmNguoi(p_month + '-01', t), phieu: tmPhieu(p_month + '-01', cong(t, 7), true) }; },

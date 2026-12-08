@@ -100,7 +100,7 @@ export async function renderBangCong(params, nav) {
         ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`}`,
     mount() {
       $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value + (the === 'tong' ? '&the=tong' : '')); });
-      if (the === 'hrm') hrmMount(P, month, ml, (m) => { flash(m, 'error'); rerender(); });
+      if (the === 'hrm') hrmMount(P, month, ml, (m) => { flash(m, 'error'); rerender(); }, { nguoi: D.rows, xong: X?.xong || [], can: !!X?.can_tick });
       $('#bc-khoa-lai')?.addEventListener('click', async (ev) => { ev.target.disabled = true;
         try { await rpc('app_luong_khoa', { p_month: month }); flash(`Đã khoá lại lương tháng ${ml}.`); } catch (e) { flash(e.message, 'error'); } rerender(); });
       $('#bc-mo-khoa')?.addEventListener('click', () => {

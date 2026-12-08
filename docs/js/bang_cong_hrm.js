@@ -1,5 +1,8 @@
 // Bảng công › thẻ ① "Việc cần làm trên HRM" (anh Tiến chốt 09/12/2026). Danh sách dựng ở bang_cong_hrm_tinh.js; dấu "đã làm" lưu máy chủ (tệp 296).
 // Khung "Xuất file nhập HRM": đọc file Báo cáo lương + file mẫu của HRM NGAY TRÊN MÁY (không gửi lên máy chủ, không lưu lương / email), làm file phiếu cộng / trừ tiền theo mẫu HRM.
+// Anh Tiến chốt 09/12: SO CA TRƯỚC (Bước 1, bang_cong_hrm_ca*.js, tệp 297), phiếu cộng / trừ SAU (Bước 2); còn chỗ lệch ca chưa xử lý thì KHOÁ không cho tải file phiếu.
+import { soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.2';
+import { soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.2';
 import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.2';
 import { xlsx } from './excel.js?v=2026.12.09.2';
 import { rpc } from './sb.js?v=2026.12.09.2';
@@ -21,15 +24,16 @@ export function hrmHtml(P, X, ml) {
   const can = !!X?.can_tick, cs = [...new Set(P.hrm.flatMap((p) => p.items.flatMap((i) => i.branches || [i.branch])))].filter(Boolean).sort();
   return html`<section class="card stack" id="bch" style="gap:10px">
     <div class="toolbar" style="justify-content:space-between;gap:8px;align-items:flex-start"><div><h2 style="margin:0">Việc cần làm trên HRM tháng ${ml}</h2>
-      <div class="st-meta">Mỗi dòng là một phiếu cần có trên HRM. Phiếu ghi cơ sở nào thì cộng / trừ vào lương cơ sở đó. Bấm "Xuất file nhập HRM" để web tính sẵn tiền và làm file cho anh nhập một lần.</div></div>
+      <div class="st-meta">Làm theo thứ tự: Bước 1 so ca cho khớp trước, Bước 2 mới làm phiếu cộng / trừ tiền.</div></div>
       <strong id="bch-dem" style="white-space:nowrap">${P.daXong}/${P.tong} đã làm</strong></div>
     ${!X ? html`<div class="alert warn" id="bch-cu">Máy chủ chưa cập nhật phần này: chưa có phụ cấp thông ca và chưa tích "đã làm" được.</div>` : ''}
+    ${soCaKhung(ml)}
+    <h3 style="margin:8px 0 0">Bước 2 — Phiếu cộng / trừ tiền</h3>
+    <div class="st-meta">Mỗi dòng là một phiếu cần có trên HRM. Phiếu ghi cơ sở nào thì cộng / trừ vào lương cơ sở đó. Bấm "Xuất file nhập HRM" để web tính sẵn tiền và làm file cho anh nhập một lần.</div>
     <div class="st-meta" id="bch-loai">${P.dem.x2} cộng x2 · ${P.dem.tru} trừ người nghỉ · ${P.dem.phat} phạt bỏ ca · ${P.dem.am} trừ âm tiền · ${P.dem.tc} phụ cấp thông ca</div>
     <details id="bch-x"><summary>Xuất file nhập HRM</summary><div class="stack" style="gap:12px;padding:8px 0 4px">
-      <label class="bch-xb"><strong>1. File "Báo cáo lương" tháng ${ml} xuất từ HRM</strong>
-        <span class="st-meta">Web lấy lương giờ từng người để tính tiền x2, và xem phiếu nào HRM đã có để không làm trùng. File chỉ đọc trên máy anh, không lưu lên web.</span>
-        <input type="file" id="bch-fl" accept=".xlsx,.xls"></label>
-      <label class="bch-xb"><strong>2. File mẫu phiếu cộng / trừ tiền tải từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
+      <div class="st-meta" id="bch-x1">Web dùng file Báo cáo lương anh đã chọn ở Bước 1 để lấy lương giờ tính tiền x2 và xem phiếu nào HRM đã có (không làm trùng).</div>
+      <label class="bch-xb"><strong>File mẫu phiếu cộng / trừ tiền tải từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
         <span class="st-meta">Để web điền email nhân viên giống HRM. Mỗi chi nhánh một file mẫu là đủ, chọn nhiều file một lúc được.</span>
         <input type="file" id="bch-fm" accept=".xlsx,.xls" multiple></label>
       <div id="bch-xkq" class="stack" style="gap:8px"></div></div></details>
@@ -54,6 +58,8 @@ export function hrmHtml(P, X, ml) {
     .bch-xb { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .bch-xb input { max-width: 100%; min-width: 0; }
     .bch-f { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--line-soft); min-width: 0; }
     .bch-f > span { min-width: 0; overflow-wrap: anywhere; } .bch-th { padding: 4px 0; border-top: 1px dashed var(--line-soft); overflow-wrap: anywhere; }
+    #bch [hidden] { display: none !important; }
+    .pill.bch-canh { background: #fef3c7; color: #92400e; }
     .pill.bch-ok { background: #dcfce7; color: #166534; } .pill.bch-tru { background: #fee2e2; color: #991b1b; } .pill.bch-info { background: #dbeafe; color: #1e40af; }
   </style>`;
 }
@@ -70,39 +76,78 @@ const taiVe = (blob, ten) => { const a = document.createElement('a'); a.href = U
 const LOAI_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 // Kết quả sau khi chọn file: từng file sẽ tải, phiếu bỏ qua, phiếu anh phải tự lập
-function xuatHtml(F, L, month, ml, nMau) {
+function xuatHtml(F, nMau, khoa) {
   const tong = F.files.reduce((a, f) => a + f.so, 0), khongMail = F.files.reduce((a, f) => a + f.rows.slice(1).filter((d) => !d[1]).length, 0);
-  const lech = L.thang.length && !L.thang.includes(month);
-  return html`${lech ? html`<div class="alert error" id="bch-lech">File này là Báo cáo lương tháng ${L.thang.map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.</div>` : ''}
+  return html`${khoa ? html`<div class="alert error" id="bch-khoa">${khoa.n ? `Chưa tải được file phiếu: còn ${khoa.n} chỗ lệch ca chưa xử lý ở Bước 1. Sửa trên HRM rồi chọn lại file, hoặc tích "để nguyên" những chỗ anh cố ý giữ.` : `Chưa tải được file phiếu vì chưa so ca được: ${khoa.loi}`}</div>` : ''}
     ${tong ? html`<div><strong id="bch-xt">${tong} phiếu trong ${F.files.length} file</strong> <span class="st-meta">— mỗi chi nhánh một file phiếu cộng, một file phiếu trừ; mỗi phiếu một dòng.</span></div>
       <div id="bch-fs">${F.files.map((f, i) => html`<div class="bch-f" data-loai="${f.loai}" data-cs="${f.cs}"><span><span class="pill bch-${f.loai === 'cong' ? 'ok' : 'tru'}">${f.loai === 'cong' ? 'Phiếu cộng' : 'Phiếu trừ'}</span> <strong>${f.cs}</strong> · ${f.so} phiếu · ${vnd(f.tong)}đ</span>
-        <button type="button" class="btn sm secondary" data-tai="${i}">Tải</button></div>`)}</div>
-      <div class="toolbar" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="bch-zip">Tải cả ${F.files.length} file (.zip)</button></div>`
+        <button type="button" class="btn sm secondary" data-tai="${i}" ${khoa ? 'disabled' : ''}>Tải</button></div>`)}</div>
+      <div class="toolbar" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="bch-zip" ${khoa ? 'disabled' : ''}>Tải cả ${F.files.length} file (.zip)</button></div>`
     : html`<div class="alert warn" id="bch-het">Không còn phiếu nào cần đưa vào file.</div>`}
     ${F.bo.xong || F.bo.daCo ? html`<div class="st-meta" id="bch-bo">Không đưa vào file: ${[F.bo.daCo ? `${F.bo.daCo} phiếu HRM đã có` : '', F.bo.xong ? `${F.bo.xong} phiếu anh đã tích "đã làm"` : ''].filter(Boolean).join(' · ')}.</div>` : ''}
-    ${tong && khongMail ? html`<div class="st-meta" id="bch-mail">${khongMail} phiếu chưa có email${nMau ? ' (người đó không nằm trong các file mẫu anh đã chọn)' : ' (anh chưa chọn file mẫu ở bước 2)'}. Nếu HRM báo thiếu email thì chọn thêm file mẫu của chi nhánh còn thiếu.</div>` : ''}
+    ${tong && khongMail ? html`<div class="st-meta" id="bch-mail">${khongMail} phiếu chưa có email${nMau ? ' (người đó không nằm trong các file mẫu anh đã chọn)' : ' (anh chưa chọn file mẫu)'}. Nếu HRM báo thiếu email thì chọn thêm file mẫu của chi nhánh còn thiếu.</div>` : ''}
     ${F.thieu.length ? html`<details id="bch-thieu" open><summary style="cursor:pointer;font-weight:700;min-height:36px;line-height:36px">${F.thieu.length} phiếu web chưa làm file được — anh tự lập trên HRM</summary>
       ${F.thieu.map((i) => html`<div class="bch-th" data-k="${i.k}"><strong>${i.code} – ${i.name}</strong> · ${dmy(i.date)} · ${i.branch}${i.shift ? ` · ca ${i.shift}` : ''} · ${i.text} <span class="st-meta">— ${i.vi}</span></div>`)}</details>` : ''}
-    ${tong ? html`<div class="st-meta">Cách nhập: trên HRM mở phần phiếu cộng tiền (hoặc trừ tiền) của từng chi nhánh, chọn thêm bằng file Excel rồi chọn file của đúng chi nhánh đó. Lần đầu anh nhập thử một file ít phiếu trước. Nhập xong, xuất lại Báo cáo lương và chọn lại ở bước 1: phiếu nào HRM đã có web tự bỏ ra.</div>` : ''}`;
+    ${tong ? html`<div class="st-meta">Cách nhập: trên HRM mở phần phiếu cộng tiền (hoặc trừ tiền) của từng chi nhánh, chọn thêm bằng file Excel rồi chọn file của đúng chi nhánh đó. Lần đầu anh nhập thử một file ít phiếu trước. Nhập xong, xuất lại Báo cáo lương và chọn lại ở Bước 1: phiếu nào HRM đã có web tự bỏ ra.</div>` : ''}`;
 }
 
-export function hrmMount(P, month, ml, onErr) {
-  let L = null, mau = {}, nMau = 0, F = null;
-  const kq = $('#bch-xkq'), bao = (m) => { if (kq) kq.innerHTML = str(html`<div class="alert error" id="bch-xloi">${m}</div>`); };
-  const veXuat = () => { if (!kq) return; if (!L) { F = null; kq.innerHTML = nMau ? str(html`<div class="st-meta" id="bch-cho">Đã đọc ${nMau} file mẫu (${Object.keys(mau).length} nhân viên). Anh chọn tiếp file Báo cáo lương ở bước 1.</div>`) : ''; return; }
-    F = fileHrm(P, L, mau); kq.innerHTML = str(xuatHtml(F, L, month, ml, nMau)); };
-  $('#bch-fl')?.addEventListener('change', async (ev) => { const f = ev.target.files?.[0]; if (!f) return; L = null; if (kq) kq.innerHTML = str(html`<div class="st-meta">Đang đọc file…</div>`);
-    try { L = docLuongHrm(await docTrang(f)); veXuat(); } catch (e) { bao(e.message); } });
+// them = { nguoi: người trong Bảng công (employee_id, code, name), xong: mọi khoá đã tích của tháng, can: được tích hay không }
+export function hrmMount(P, month, ml, onErr, them = {}) {
+  let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '';
+  const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => String(k).startsWith('lc:')));
+  const kq = $('#bch-xkq'), sc = $('#bch-sc-kq');
+  const baoSc = (m, id = 'bch-xloi') => { if (sc) sc.innerHTML = str(html`<div class="alert error" id="${id}">${m}</div>`); };
+  // Khoá file phiếu: đã chọn file mà chưa so được ca, hoặc còn chỗ lệch ca chưa xử lý (anh Tiến chốt 09/12)
+  const khoa = () => (!L ? null : scLoi ? { loi: scLoi } : !SC ? { loi: 'chưa so xong.' } : SC.conLech ? { n: SC.conLech } : null);
+  const veXuat = () => { if (!kq) return;
+    if (!L) { F = null; kq.innerHTML = str(html`<div class="st-meta" id="bch-cho">${nMau ? `Đã đọc ${nMau} file mẫu (${Object.keys(mau).length} nhân viên). ` : ''}Anh chọn file Báo cáo lương ở Bước 1 trước.</div>`); return; }
+    F = fileHrm(P, L, mau); kq.innerHTML = str(xuatHtml(F, nMau, khoa())); };
+  const tinhSc = () => { SC = null; scLoi = ''; try { SC = soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc] }); } catch (e) { scLoi = e.message; } };
+  const locSc = () => {
+    const cs = $('#bch-sc-cs')?.value || '', kieu = $('#bch-sc-kieu')?.value || '', chua = $('#bch-sc-chua')?.checked; let con = 0;
+    $$('#bch-sc-ds .bch-p').forEach((p) => { let thay = 0;
+      p.querySelectorAll('.bch-i').forEach((i) => { const v = (!cs || i.dataset.cs === cs) && (!kieu || i.dataset.kieu === kieu) && (!chua || i.dataset.xong !== '1'); i.hidden = !v; if (v) thay += 1; });
+      p.hidden = !thay; con += thay; });
+    const r = $('#bch-sc-rong'); if (r) r.hidden = !!con || !$$('#bch-sc-ds .bch-p').length;
+  };
+  const veSc = () => { if (!sc) return;
+    if (scLoi) { baoSc(`Chưa so ca được: ${scLoi}`, 'bch-sc-loi'); return; }
+    sc.innerHTML = str(soCaHtml(SC, can));
+    $('#bch-sc-cs')?.addEventListener('change', locSc); $('#bch-sc-kieu')?.addEventListener('change', locSc); $('#bch-sc-chua')?.addEventListener('change', locSc); };
+  // sau khi tích / bỏ tích "để nguyên": tính lại, sửa tại chỗ (giữ bộ lọc), cập nhật khoá ở Bước 2
+  const capNhatSc = () => { tinhSc(); if (scLoi || !$('#bch-sc-dau')) { veSc(); veXuat(); return; }
+    $('#bch-sc-dau').innerHTML = str(soCaDau(SC));
+    for (const p of SC.lech) { const el = sc.querySelector(`.bch-p[data-emp="${p.e}"]`); if (!el) continue;
+      el.querySelector('[data-dem]').textContent = soCaDemNguoi(p.items); const b = el.querySelector('[data-lc-het]'); if (b) b.hidden = !p.items.some((i) => !i.xong);
+      for (const i of p.items) { const d = el.querySelector(`.bch-i[data-k="${i.k}"]`); if (d) { d.dataset.xong = i.xong ? '1' : '0'; d.querySelector('input').checked = i.xong; } } }
+    locSc(); veXuat(); };
+  const loiSc = (m) => { $('#bch-sc-loi2')?.remove(); sc.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-sc-loi2">${m}</div>`)); };
+  const tich = async (k, v) => { await rpc('app_bc_hrm_xong', { p_month: month, p_k: k, p_xong: v }); if (v) xongLc.add(k); else xongLc.delete(k); };
+  $('#bch-fl')?.addEventListener('change', async (ev) => { const f = ev.target.files?.[0]; if (!f) return; L = null; SC = null; scLoi = ''; veXuat();
+    if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang đọc file và so ca…</div>`);
+    try { const l = docLuongHrm(await docTrang(f));
+      if (l.thang.length && !l.thang.includes(month)) { baoSc(`File này là Báo cáo lương tháng ${l.thang.map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.`, 'bch-lech'); return; }
+      if (!W) { try { W = await rpc('app_bc_hrm_ca', { p_month: month }); } catch (e) { L = l; scLoi = `máy chủ chưa trả được danh sách ca của web (${e.message})`; veSc(); veXuat(); return; } }
+      L = l; tinhSc(); veSc(); veXuat();
+    } catch (e) { baoSc(e.message); } });
+  sc?.addEventListener('change', async (ev) => { const b = ev.target.closest('input[data-lc]'); if (!b) return; const v = b.checked; b.disabled = true;
+    try { await tich(b.dataset.lc, v); } catch (e) { b.checked = !v; loiSc(e.message); }
+    b.disabled = false; capNhatSc(); });
+  sc?.addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-lc-het]'); if (!b) return; b.disabled = true;
+    try { for (const i of b.closest('.bch-p').querySelectorAll('input[data-lc]:not(:checked)')) await tich(i.dataset.lc, true); } catch (e) { loiSc(e.message); }
+    b.disabled = false; capNhatSc(); });
   $('#bch-fm')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])]; if (!fs.length) return;
-    try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; veXuat(); } catch (e) { mau = {}; nMau = 0; bao(e.message); } });
-  kq?.addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b || !F) return; b.disabled = true;
+    try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; veXuat(); }
+    catch (e) { mau = {}; nMau = 0; veXuat(); kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-mloi">${e.message}</div>`)); } });
+  kq?.addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b || !F || khoa()) return; b.disabled = true;
     try { const X = await xlsx();
       if (b.dataset.tai != null) { const f = F.files[Number(b.dataset.tai)]; taiVe(new Blob([X.write(sach(X, f), { type: 'array', bookType: 'xlsx' })], { type: LOAI_XLSX }), f.ten); }
       else if (b.id === 'bch-zip') { await loadScript('lib/jszip-3.10.1/jszip.min.js'); const zip = new window.JSZip();
         for (const f of F.files) zip.file(f.ten, X.write(sach(X, f), { type: 'array', bookType: 'xlsx' }));
         taiVe(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `Phieu-HRM-${month}.zip`); }
-    } catch (e) { kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-xloi">${e.message}</div>`)); }
+    } catch (e) { kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-xloi2">${e.message}</div>`)); }
     b.disabled = false; });
+  veXuat();
   const loc = () => {
     const q = ($('#bch-q')?.value || '').trim().toLowerCase(), cs = $('#bch-cs')?.value || '', chua = $('#bch-chua')?.checked;
     let con = 0;
