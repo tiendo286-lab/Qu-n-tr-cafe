@@ -28,7 +28,12 @@ export default async ({ sleep, out }) => {
     if (!chu) T.hh_ticks.push({ invoice_id: A.id, by_account: 1, at: '2026-12-08 09:30:00' });
     const row = (x) => $(`.tt-r[data-id="${x.id}"]`); const chk = (x) => row(x)?.querySelector('input.tt-chk');
 
-    await go('#/hang-hoa?tab=tt', '#tt-wrap');
+    await go('#/hang-hoa?tab=tt', '#tt-wrap');   // 08/12: chỉ xem theo tháng — chưa chọn tháng thì mở tháng cũ nhất còn phiếu chưa trả
+    { const sel = $('#tt-thang'), m0 = ((await rpc('app_hh_tt', { p_month: null, p_branch: null })).rows || []).map((r) => String(r.work_date).slice(0, 7)).sort()[0];
+      check(!$('#tt-cn') && sel && ![...sel.options].some((o) => !o.value) && sel.value === m0, `Chỉ có ô chọn tháng, tự mở tháng cũ nhất còn nợ (${sel?.value} / ${m0})`); }
+    await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
+    { const d = all('.tt-r[data-id]').map((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.work_date || '');
+      check(d.length >= 3 && d.every((x, k) => !k || d[k - 1] <= x) && d.every((x) => x.startsWith('2026-11')), `Phiếu tháng 11 xếp theo ngày (${d.join(' ')})`); }
     check(/Thanh toán kho/i.test(txt($('.hh-tabs .on'))), `Thẻ "Thanh toán kho" đang chọn (${txt($('.hh-tabs .on'))})`);
     check(!!row(A) && !!row(C), 'Thấy phiếu cơ sở của mình');
     check(/Phiếu cũ, nhập bù/i.test(txt(row(A))), 'Phiếu 03/11 mang nhãn "Phiếu cũ, nhập bù"');
@@ -48,13 +53,11 @@ export default async ({ sleep, out }) => {
       // bù trừ: phiếu LHP Chủ đã tích ↔ tiền kho đang nợ LHP (Chủ, Kế toán)
       check(!!$('#tt-bu') && $('#tt-bu').disabled && /Kho không nợ/.test(txt($('#tt-bu-ly'))), `Kho chưa nợ LHP: nút Bù trừ khoá (${txt($('#tt-bu-ly'))})`);
       window.__P5.kho.gd.push({ id: 90, loai: 'muon_ck', trang_thai: 'xong', ngay: '2026-12-01', so_tien: 2000000, rows: [] });
-      await go('#/hang-hoa?tab=tt', '#tt-wrap');
+      await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
       check(!!$('#tt-bu') && !$('#tt-bu').disabled, 'Kế toán có nút Bù trừ khi phiếu đã tích đều của LHP');
       $('#tt-bu').click(); await sleep(500); const db = $('dialog[open]');
       check(db && txt(db).includes(vnd(1200000)) && !db.querySelector('[name=so]'), 'Hộp bù trừ: đúng tổng phiếu, không có ô số tiền');
       db?.querySelector('form')?.requestSubmit(); await sleep(1500);
-      check(!row(A), 'Bù trừ xong: phiếu rời danh sách "Chưa trả"');
-      await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
       check(/Đã bù trừ/i.test(txt(row(A))) && chk(A)?.disabled, `Xem tháng 11: phiếu "Đã bù trừ", khoá (${txt(row(A))})`);
     }
     if (chu) {

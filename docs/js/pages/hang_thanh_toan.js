@@ -2,8 +2,8 @@
 //  Thay thẻ Chốt tháng: mỗi dòng là một phiếu có hoá đơn kho. Chủ tích phiếu đã xong đủ bước → dòng tổng cộng đúng tiền các phiếu đã tích, chia theo cơ sở →
 //  "Trả kho X đ" (không có ô số tiền; tiền đi Quỹ ngoài → kế toán Đã nhận → Quỹ kho). Phiếu đã nằm trong lần trả thì khoá. Bù trừ với tiền kho nợ LHP (Chủ, Kế toán).
 //  Tệp 293 (anh Tiến 08/12, "làm theo ảnh 2"): hiện cả lần nhận chưa có hoá đơn kho (mờ, không tích được) + dấu "Còn N món thiếu chờ giao bù".
+//  08/12 (anh Tiến): chỉ xem theo tháng, phiếu xếp theo ngày (bỏ lọc cơ sở và kiểu "Chưa trả").
 //  Kế toán, Quản lý tổng xem mọi cơ sở; quản lý cơ sở chỉ thấy cơ sở mình. Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
-import { catalog } from '../data.js?v=2026.12.08.12';
 import { rpc } from '../sb.js?v=2026.12.08.12';
 import { dmy, fmt, vnd } from '../tien.js?v=2026.12.08.12';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.12';
@@ -28,12 +28,11 @@ function trangThai(r) {
 }
 
 export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
-  const cat = await catalog().catch(() => ({ activeBranches: [] }));
-  const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
-  const cn = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;
-  const thang = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : '';
-  const q = (o) => qs(HH, { tab: 'tt', cn: cn ?? '', thang, ...o });
-  const D = await rpc('app_hh_tt', { p_month: thang || null, p_branch: cn });
+  // anh Tiến 08/12: chỉ xem theo tháng (bỏ lọc cơ sở và kiểu "Chưa trả"); chưa chọn tháng thì mở tháng cũ nhất còn phiếu chưa trả, không có thì tháng này
+  let thang = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : '';
+  if (!thang) { const D0 = await rpc('app_hh_tt', { p_month: null, p_branch: null }); thang = (D0.rows || []).map((r) => String(r.work_date).slice(0, 7)).sort()[0] || String(D0.today || '').slice(0, 7); }
+  const q = (o) => qs(HH, { tab: 'tt', thang, ...o });
+  const D = await rpc('app_hh_tt', { p_month: thang, p_branch: null });
   const rows = D.rows || [];
   const da = rows.filter((r) => r.tick && !r.tra);
   const tong = da.reduce((t, r) => t + Number(r.total), 0);
@@ -45,11 +44,11 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
   const lhp = D.lhp || {}; const noLhp = Number(D.no_lhp || 0);
   const buLy = !da.length ? '' : da.some((r) => r.branch_id !== lhp.id) ? `Bù trừ chỉ dùng cho phiếu của ${lhp.code}` : noLhp <= 0 ? `Kho không nợ ${lhp.code}` : tong > noLhp ? `Vượt số kho đang nợ ${lhp.code} (${fmt(noLhp)}) — bỏ bớt tích` : '';
   const buNut = D.can_bu && da.length ? html`<button type="button" class="btn secondary" id="tt-bu" ${buLy ? 'disabled' : ''} title="${buLy}">Bù trừ với tiền kho nợ ${lhp.code}</button>${buLy ? html`<span class="tt-sum-q" id="tt-bu-ly">${buLy}</span>` : ''}` : '';
+  thangs.sort().reverse();
   const loc = html`<div class="tt-loc">
-      <label class="field"><span>Cơ sở</span><select class="input" id="tt-cn"><option value="">Tất cả</option>${brs.map((b) => html`<option value="${b.id}" ${b.id === cn ? 'selected' : ''}>${b.code}</option>`)}</select></label>
-      <label class="field"><span>Phiếu</span><select class="input" id="tt-thang"><option value="">Chưa trả (cũ nhất trước)</option>${thangs.map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thg(m)}</option>`)}</select></label></div>`;
-  const sum = html`<section class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích</span><b>${da.length} phiếu · ${vnd(tong)}</b>
-        ${da.length ? html`<span class="tt-sum-q">${theoQuan(da)}${cn != null || thang ? ' · đang lọc: chỉ cộng các phiếu đang hiện' : ''}</span>` : html`<span class="tt-sum-q">${chu ? 'Tích các phiếu đã xong để trả kho.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span>`}</div>
+      <label class="field"><span>Tháng</span><select class="input" id="tt-thang">${thangs.map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thg(m)}</option>`)}</select></label></div>`;
+  const sum = html`<section class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích · tháng ${thg(thang)}</span><b>${da.length} phiếu · ${vnd(tong)}</b>
+        ${da.length ? html`<span class="tt-sum-q">${theoQuan(da)} · phiếu tháng ${thg(thang)}</span>` : html`<span class="tt-sum-q">${chu ? 'Tích các phiếu đã xong để trả kho.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span>`}</div>
       <div class="tt-sum-n">${chu ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tong)}</button>` : ''}${buNut}</div></section>`;
   const dong = (r) => {
     const khoa = !chu || !!r.tra || (!!r.ly_do && !r.tick);
@@ -62,9 +61,9 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
       <span class="tt-s">${r.cu ? html`<span class="pill tt-cu">Phiếu cũ, nhập bù</span> ` : ''}${r.tach ? html`<span class="pill mute">Hàng thừa</span> ` : ''}${Number(r.thieu) ? html`<span class="pill off tt-thieu">Còn ${r.thieu} món thiếu chờ giao bù</span> ` : ''}${trangThai(r)}</span></div>`;
   };
   const bang = html`<section class="card tt-list" id="tt-list"><div class="tt-r tt-h"><span>Tích</span><span>Ngày xuất</span><span>Số phiếu</span><span>Cơ sở</span><span class="tt-m">Tiền</span><span>Trạng thái</span></div>
-      ${rows.length ? rows.map(dong) : html`<div class="st-meta tt-trong">${thang ? `Tháng ${thg(thang)} không có phiếu.` : 'Không còn phiếu nào chưa trả.'}</div>`}</section>`;
+      ${rows.length ? rows.map(dong) : html`<div class="st-meta tt-trong">Tháng ${thg(thang)} không có phiếu.</div>`}</section>`;
   const T = D.tong || [];
-  const bangTong = html`<section class="card stack tt-tong-c"><h2>${thang ? `Tháng ${thg(thang)} theo cơ sở` : 'Còn nợ kho theo tháng và cơ sở'}</h2>
+  const bangTong = html`<section class="card stack tt-tong-c"><h2>Tháng ${thg(thang)} theo cơ sở</h2>
       <div class="hh-tbl" id="tt-tong"><table><thead><tr><th>Cơ sở</th><th>Tháng</th><th>Tiền hàng</th><th>Đã trả</th><th>Chờ kế toán nhận</th><th>Còn nợ</th></tr></thead>
         <tbody>${T.length ? T.map((t) => html`<tr><td>${t.code}</td><td>${thg(t.month)}</td><td>${fmt(t.tien)}</td><td>${fmt(t.da)}</td><td>${fmt(t.cho)}</td><td><b>${Number(t.con) ? fmt(t.con) : html`<span class="pill ok">Đủ</span>`}</b></td></tr>`)
           : html`<tr><td colspan="6">Không còn nợ kho.</td></tr>`}</tbody></table></div>
@@ -74,7 +73,6 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
     title: 'Thanh toán kho',
     html: html`${HH_CSS}${CSS}<div class="hh-wrap" id="tt-wrap">${head}${tabsNav('tt', (o) => qs(HH, { tab: o.tab || '' }))}${loc}${sum}${bang}${bangTong}</div>`,
     mount() {
-      $('#tt-cn')?.addEventListener('change', (e) => { location.hash = q({ cn: e.target.value }); });
       $('#tt-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value }); });
       $$('input.tt-chk').forEach((c) => c.addEventListener('change', async () => {
         const id = Number(c.closest('[data-id]').dataset.id); c.disabled = true;
