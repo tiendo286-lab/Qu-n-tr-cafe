@@ -1,10 +1,10 @@
 // Bảng công › thẻ ① "Việc cần làm trên HRM" (anh Tiến chốt 09/12/2026). Danh sách dựng ở bang_cong_hrm_tinh.js; dấu "đã làm" lưu máy chủ (tệp 296).
 // Khung "Xuất file nhập HRM": đọc file Báo cáo lương + file mẫu của HRM NGAY TRÊN MÁY (không gửi lên máy chủ, không lưu lương / email), làm file phiếu cộng / trừ tiền theo mẫu HRM.
-import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.1';
-import { xlsx } from './excel.js?v=2026.12.09.1';
-import { rpc } from './sb.js?v=2026.12.09.1';
-import { dmy } from './tien.js?v=2026.12.09.1';
-import { $, $$, html, loadScript, str } from './ui.js?v=2026.12.09.1';
+import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.2';
+import { xlsx } from './excel.js?v=2026.12.09.2';
+import { rpc } from './sb.js?v=2026.12.09.2';
+import { dmy } from './tien.js?v=2026.12.09.2';
+import { $, $$, html, loadScript, str } from './ui.js?v=2026.12.09.2';
 
 const LOAI = { x2: ['Cộng x2', 'ok'], tru: ['Trừ', 'tru'], phat: ['Phạt', 'tru'], am: ['Trừ âm tiền', 'tru'], tc: ['Phụ cấp thông ca', 'info'] };
 
