@@ -1,7 +1,7 @@
 // Bước 109 — phần dùng chung của Công việc (Bảng phân công Đợt 1): tên việc, thẻ việc tự động, thẻ Giao việc riêng, hộp thoại giao / báo xong / kiểm tra.
-import { rpc, sb } from './sb.js?v=2026.12.08.12';
-import { compressImage } from './tien.js?v=2026.12.08.12';
-import { $, $$, dialog, html, raw, str } from './ui.js?v=2026.12.08.12';
+import { rpc, sb } from './sb.js?v=2026.12.08.13';
+import { compressImage } from './tien.js?v=2026.12.08.13';
+import { $, $$, dialog, html, raw, str } from './ui.js?v=2026.12.08.13';
 
 export const JOBS = {
   1: 'Đối soát ca', 2: 'Phân chia nhân viên phát sinh', 3: 'File ca Fabi', 4: 'Chuyển khoản thực nhận', 7: 'Lệch tiền ca', 8: 'Xem giải trình khoản trừ',
