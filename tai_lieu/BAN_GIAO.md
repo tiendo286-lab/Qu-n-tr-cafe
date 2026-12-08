@@ -38,6 +38,7 @@
 - Bẫy gặp: `requestSubmit` bị ô ngày có `min` chặn (trình duyệt tự báo, không chạy lời báo của web) → hộp để `novalidate`. Dòng đã thu nằm trong phần thu gọn → bài thử đọc `textContent`, không `innerText`.
 - Bài thử: `flow_thunhieu` (chu / qlt / ql × 2 khung), mục 7 `chot_thang_mot_trang.mjs`.
 - **Tiếp, web 2026.12.08.10:** dọn khung "Dòng nợ / thu nợ khác" (anh: thông tin trùng tab khác). Ẩn theo `src` của `app_stc_month`: `withdrawal`, `lech_thang`, `fabi_no`; `loan` / `m:` (không phải "Khách mượn –") khi có khoản nợ ngoài ca cùng ngày + cùng số. Soát số thật T11: 5 quán không còn dòng nào. Anh hỏi "dòng Fabi có cần không" → về tiền cần (tệp 216, chỉ ca trước 15/11), hiển thị không cần. Lúc đưa lên trùng phiên tệp 290 sửa cùng `chot_thang_no.js` → ghép tay giữ cả hai, chạy lại thử rồi mới đẩy.
+- **Tiếp, web 2026.12.08.12:** "Số liệu chi tiết" cuối Chốt tháng (anh: "không hiểu") — bỏ khung Chuyển khoản (so số dư TK với Fabi không trừ tiền chuyển ra → LHP T11 "thiếu 181 triệu" giả), bỏ dòng đếm tiền cuối ngày (cả 4 quán 0/30, "Khớp" giả), đổi tên "Nợ ghi trong ca (gồm cả CK ghi nợ nội bộ)". `flow_ct282` đổi 4 → 3 khung. `flow_ct` hỏng SẴN trên main (dựng dữ liệu "Phiếu đã hoàn thành"), không do việc này.
 
 ## 04/12/2026 chiều — SỔ THU CHI GỘP 3 TAB Tổng · Thu · Chi (gộp Công nợ + Chênh lệch tiền) — nhánh `so-thu-chi-gop` (worktree scratchpad `wt2`), tệp 283 — ĐÃ LÊN web 2026.12.04.7 (04/12 tối, anh Tiến: "Chạy đi") + tệp 283 chạy thật 21:17 (chạy thử tự hoàn tác 20:31: app_stc_month T11 của 5 quán giống hệt trước – sau, chỉ thêm chot_tien / ct_can)
 
