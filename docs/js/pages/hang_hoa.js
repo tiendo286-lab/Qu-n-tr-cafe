@@ -16,6 +16,7 @@ import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.08.8';
 import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.08.8';
 import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.08.8';
 import { csKhac } from '../hh_cs.js?v=2026.12.08.8';
+import { ttPage } from './hang_thanh_toan.js?v=2026.12.08.8';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa';
@@ -78,11 +79,12 @@ export async function render({ params, can }) {
   const staff = !can('doi_soat') && !can('ke_toan');
   if (staff) return staffPage(params, can);
   if (params.id) return detailPage(Number(params.id), can);
-  if (params.tab === 'chot') return chotPage(params, can);   // tệp 225
+  if (params.tab === 'tt' || params.tab === 'chot') return ttPage(params, can, { HH_CSS, tabsNav, head: TT_HEAD });   // tệp 289: Thanh toán kho thay thẻ Chốt tháng (anh Tiến 08/12)
   return params.tab === 'bc' ? listPage(params, can, 'bc') : listPage(params, can, 'nhan');
 }
 
-const tabsNav = (tab, q) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'chot' ? 'on' : ''}" href="${qs(HH, { tab: 'chot' })}">Chốt tháng</a></nav>`;
+const tabsNav = (tab, q) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'tt' ? 'on' : ''}" href="${qs(HH, { tab: 'tt' })}">Thanh toán kho</a></nav>`;
+const TT_HEAD = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Chủ tích từng phiếu đã xong để trả kho tổng. Tiền trả bằng đúng tổng các phiếu đã tích.</div></div></div>`;
 const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') || d.work_date || '';
 
 // ---------------------------------------------------------------- quản lý / kế toán / chủ: Nhận hàng + Tổng báo cáo
@@ -222,102 +224,6 @@ async function listPage(params, can, tab) {
         try { await rpc('app_gh_recon_reopen', { p_id: Number(b.dataset.id) }); flash('Đã mở lại đối soát.'); location.hash = qs(DS, { ds: b.dataset.id }); }
         catch (e) { b.disabled = false; showSaved(e.message, true); }
       })); },
-  };
-}
-
-// ---------------------------------------------------------------- thẻ Chốt tháng (tệp 225): chốt 1 lần / tháng cho cả 4 cơ sở, thanh toán, mở lại
-const addMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
-async function chotPage(params, can) {
-  const today = vnToday();
-  const mon = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : today.slice(0, 7);
-  const q = (o) => qs(HH, { tab: 'chot', thang: mon, ...o });
-  const M = await rpc('app_hh_month', { p_month: mon });
-  const rows = M.rows || []; const sum = (k) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
-  const nd = M.not_done || []; const mL = dmy(mon + '-01').slice(3);
-  const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Chốt tiền hàng kho tổng một lần mỗi tháng cho cả các cơ sở. Sau khi chốt mới ghi thanh toán cho kho.</div></div></div>`;
-  const stepTxt = (x) => `${x.code} ${dmy(x.date).slice(0, 5)}${x.doc_no ? ' · ' + x.doc_no : ''} — ${x.step}`;
-  const check = M.locked ? '' : html`<div class="hh-lk" id="hh-chk"><b>Kiểm tra trước khi chốt</b>
-      <div>${nd.length ? '✗' : '✓'} Lần nhận của tháng chưa xong các bước: ${nd.length}</div>
-      ${nd.slice(0, 12).map((x) => html`<div class="st-meta">• <a href="${qs(HH, { id: x.id })}">${stepTxt(x)}</a></div>`)}${nd.length > 12 ? html`<div class="st-meta">… và ${nd.length - 12} lần nhận khác</div>` : ''}
-      <div>• Hàng thiếu đang chờ kho giao bù: ${M.wait_bu || 0} — không ảnh hưởng tiền, không chặn chốt, vẫn theo dõi sang tháng sau.</div></div>`;
-  let act = '';
-  if (!M.locked && mon >= today.slice(0, 7)) act = html`<div class="st-meta" id="hh-chua-het">Tháng ${mL} chưa kết thúc — hết tháng mới chốt được.</div>`;   // tệp 243
-  else if (!M.locked) {
-    act = !M.can_lock ? html`<div class="st-meta">Chủ hoặc Kế toán bấm chốt. Bạn chỉ xem.</div>`
-      : nd.length ? html`<div class="alert error" id="hh-block">Còn ${nd.length} lần nhận chưa xong các bước (ảnh hưởng tiền) nên chưa chốt được.</div>`
-        : html`<div class="toolbar"><button type="button" class="btn" id="hh-lock">Chốt tháng ${mL}</button></div>
-          <div class="hh-form" id="hh-lock-f" hidden><div>Chốt tiền hàng tháng ${mL} của các cơ sở: <b>${vnd(sum('tot'))}</b>?</div>
-            <div class="st-meta">Chốt xong, tiền hàng tháng này đứng yên, các lần nhận của tháng không sửa được nữa (nhận hàng giao bù vẫn được).</div>
-            <div class="toolbar" style="gap:8px"><button type="button" class="btn" id="hh-lock-ok">Đồng ý chốt</button><button type="button" class="btn secondary" id="hh-lock-x">Thôi</button></div></div>`;
-  } else {
-    act = html`<div class="st-meta">Đã chốt lúc ${String(M.locked_at || '').slice(11, 16)} ${dmy(String(M.locked_at || '').slice(0, 10))}${M.locked_by ? ' · ' + M.locked_by : ''}.</div>
-      ${M.can_reopen ? html`<div class="toolbar"><button type="button" class="btn secondary" id="hh-reopen">Mở lại</button></div>
-        <div class="hh-form" id="hh-reopen-f" hidden><label class="field"><span>Lý do mở lại (bắt buộc)</span><input class="input" id="hh-reopen-why" autocomplete="off" placeholder="Ví dụ: kho gửi lại hoá đơn ngày 12"></label>
-          <div class="toolbar" style="gap:8px"><button type="button" class="btn" id="hh-reopen-ok">Mở lại tháng ${mL}</button><button type="button" class="btn secondary" id="hh-reopen-x">Thôi</button></div></div>` : ''}`;
-  }
-  const payCol = M.locked && M.can_pay;
-  const table = html`<div class="hh-tbl"><table><thead><tr><th>Cơ sở</th><th>Hoá đơn kho</th><th>Hoá đơn hàng thừa</th><th>Tổng tiền hàng</th><th>Đã trả</th><th>Còn nợ</th>${payCol ? html`<th></th>` : ''}</tr></thead>
-    <tbody>${rows.map((r) => html`<tr><td>${r.code}</td><td>${vnd(r.hd)}</td><td>${vnd(r.th)}</td><td><b>${vnd(r.tot)}</b></td><td>${vnd(r.paid)}</td><td>${Number(r.owe) ? vnd(r.owe) : html`<span class="pill ok">Đủ</span>`}</td>
-      ${payCol ? html`<td>${Number(r.owe) > 0 ? html`<button type="button" class="btn sm hh-pay" data-cn="${r.branch_id}" data-code="${r.code}" data-owe="${r.owe}">Thanh toán</button>` : ''}</td>` : ''}</tr>`)}</tbody>
-    <tfoot><tr><td>Cộng</td><td>${vnd(sum('hd'))}</td><td>${vnd(sum('th'))}</td><td>${vnd(sum('tot'))}</td><td>${vnd(sum('paid'))}</td><td>${vnd(sum('owe'))}</td>${payCol ? html`<td></td>` : ''}</tr></tfoot></table></div>
-    ${payCol ? html`<div class="hh-form" id="hh-pay-f" hidden><b id="hh-pay-t"></b>
-      <label class="field"><span>Số tiền trả</span><input class="input" id="hh-pay-amt" inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span>Hình thức</span><select class="input" id="hh-pay-how"><option>Chuyển khoản</option><option>Tiền mặt</option></select></label>
-      <div class="toolbar" style="gap:8px"><button type="button" class="btn" id="hh-pay-ok">Ghi đã trả</button><button type="button" class="btn secondary" id="hh-pay-x">Thôi</button></div></div>` : ''}`;
-  const LOGT = { chot: 'Chốt tháng', tra: 'Trả kho', mo_lai: 'Mở lại', huy_tra: 'Huỷ lần trả kho', sua_tra: 'Sửa lần trả kho' };
-  const log = (M.log || []).length ? html`<section class="card stack" style="gap:6px" id="hh-log"><h2 style="margin:0">Lịch sử chốt và thanh toán</h2>
-    ${M.log.map((g) => html`<div class="st-meta">${String(g.at).slice(11, 16)} ${dmy(String(g.at).slice(0, 10))} · ${g.by || ''} · ${LOGT[g.kind] || g.kind}${g.code ? ' ' + g.code : ''}${g.amount != null ? ' ' + vnd(g.amount) : ''}${g.note ? ' — ' + g.note : ''}</div>`)}</section>` : '';
-  // tệp 243: từng lần trả kho; Chủ / Kế toán huỷ hoặc sửa (bắt lý do) — bản cũ giữ lại, gạch ngang
-  const pays = (M.pays || []).length ? html`<section class="card stack" style="gap:8px" id="hh-pays"><h2 style="margin:0">Các lần trả kho</h2>
-    ${M.pays.map((p) => html`<div class="hh-pr ${p.huy_at ? 'huy' : ''}" data-id="${p.id}"><div class="hh-pr-t"><span class="${p.huy_at ? 'hh-gach' : ''}"><b>${p.code} ${vnd(p.amount)}</b>${p.how ? ` · ${p.how}` : ''} · ${dmy(String(p.at).slice(0, 10))}${p.by ? ` · ${p.by}` : ''}</span>
-        ${p.huy_at ? html`<div class="st-meta">${p.sua_thanh != null ? `Đã sửa thành ${vnd(p.sua_thanh)}` : 'Đã huỷ'}${p.huy_by ? ` · ${p.huy_by}` : ''} · ${dmy(String(p.huy_at).slice(0, 10))} — lý do: ${p.huy_ly_do}</div>` : ''}</div>
-      ${!p.huy_at && M.can_pay ? html`<span class="toolbar" style="gap:6px">${M.locked ? html`<button type="button" class="btn sm secondary hh-pr-sua">Sửa</button>` : ''}<button type="button" class="btn sm secondary danger hh-pr-huy">Huỷ</button></span>` : ''}</div>`)}
-    <div class="hh-form" id="hh-pr-f" hidden><b id="hh-pr-t"></b>
-      <div id="hh-pr-s" class="hh-form" hidden><label class="field"><span>Số tiền đúng</span><input class="input" id="hh-pr-amt" inputmode="numeric" autocomplete="off"></label>
-        <label class="field"><span>Hình thức</span><select class="input" id="hh-pr-how"><option>Chuyển khoản</option><option>Tiền mặt</option></select></label></div>
-      <label class="field"><span>Lý do (bắt buộc)</span><input class="input" id="hh-pr-why" autocomplete="off" placeholder="Ví dụ: gõ nhầm số tiền"></label>
-      <div class="alert error" id="hh-pr-err" hidden></div>
-      <div class="toolbar" style="gap:8px"><button type="button" class="btn" id="hh-pr-ok">Lưu</button><button type="button" class="btn secondary" id="hh-pr-x">Thôi</button></div></div></section>` : '';
-  return {
-    title: 'Chốt tháng hàng hoá',
-    html: html`${HH_CSS}<div class="hh-wrap">${head}${tabsNav('chot', (o) => qs(HH, { tab: o.tab || '' }))}
-      <section class="card stack" style="gap:10px" id="hh-chot"><div class="hh-h"><span class="hh-mon"><a class="btn sm secondary" href="${q({ thang: addMonth(mon, -1) })}" aria-label="Tháng trước">‹</a>
-          <b>Chốt hàng hoá tháng ${mL}</b><a class="btn sm secondary" href="${q({ thang: addMonth(mon, 1) })}" aria-label="Tháng sau">›</a></span>
-        <span class="pill ${M.locked ? 'ok' : 'warn'}">${M.locked ? 'Đã chốt' : 'Chưa chốt'}</span></div>${check}${act}<div class="alert error" id="hh-chot-err" hidden></div></section>
-      <section class="card stack" style="gap:8px"><h2 style="margin:0">Tiền hàng theo cơ sở</h2>${table}
-        <div class="st-meta">Tổng tiền hàng là số vào Chốt tháng tài chính, mục chi "Nguyên liệu (kho tổng)".</div></section>${pays}${log}</div>`,
-    mount() {
-      const err = (m) => { const e = $('#hh-chot-err'); e.textContent = m; e.hidden = false; };
-      const tog = (btn, f, x) => { $(btn)?.addEventListener('click', () => { $(f).hidden = false; }); $(x)?.addEventListener('click', () => { $(f).hidden = true; }); };
-      tog('#hh-lock', '#hh-lock-f', '#hh-lock-x'); tog('#hh-reopen', '#hh-reopen-f', '#hh-reopen-x');
-      $('#hh-lock-ok')?.addEventListener('click', async (ev) => { ev.target.disabled = true;
-        try { await rpc('app_hh_month_lock', { p_month: mon }); flash(`Đã chốt tháng ${mL}.`, 'ok'); rerender(); } catch (e) { ev.target.disabled = false; err(e.message); } });
-      $('#hh-reopen-ok')?.addEventListener('click', async (ev) => { const why = $('#hh-reopen-why').value.trim(); if (!why) { err('Cần ghi lý do mở lại.'); return; } ev.target.disabled = true;
-        try { await rpc('app_hh_month_reopen', { p_month: mon, p_reason: why }); flash(`Đã mở lại tháng ${mL}.`); rerender(); } catch (e) { ev.target.disabled = false; err(e.message); } });
-      let pr = null; let prSua = false;
-      $$('.hh-pr-sua, .hh-pr-huy').forEach((b) => b.addEventListener('click', () => {
-        pr = M.pays.find((p) => p.id === Number(b.closest('[data-id]').dataset.id)); prSua = b.classList.contains('hh-pr-sua');
-        $('#hh-pr-t').textContent = `${prSua ? 'Sửa' : 'Huỷ'} lần trả ${pr.code} ${vnd(pr.amount)}`; $('#hh-pr-s').hidden = !prSua; $('#hh-pr-ok').textContent = prSua ? 'Lưu số đúng' : 'Huỷ lần trả này';
-        $('#hh-pr-amt').value = Number(pr.amount).toLocaleString('vi-VN'); if (pr.how) $('#hh-pr-how').value = pr.how; $('#hh-pr-why').value = ''; $('#hh-pr-err').hidden = true; $('#hh-pr-f').hidden = false; $('#hh-pr-f').scrollIntoView({ block: 'nearest' });
-      }));
-      $('#hh-pr-x')?.addEventListener('click', () => { $('#hh-pr-f').hidden = true; });
-      $('#hh-pr-ok')?.addEventListener('click', async (ev) => {
-        const er = (m) => { const e = $('#hh-pr-err'); e.textContent = m; e.hidden = false; };
-        const why = $('#hh-pr-why').value.trim(); const amt = prSua ? Number(String($('#hh-pr-amt').value).replace(/[^\d]/g, '')) : null;
-        if (prSua && !(amt > 0)) { er('Nhập số tiền lớn hơn 0.'); return; } if (!why) { er('Ghi lý do huỷ / sửa.'); return; }
-        ev.target.disabled = true;
-        try { await rpc('app_hh_month_pay_fix', { p_id: pr.id, p_amount: amt, p_how: prSua ? $('#hh-pr-how').value : null, p_reason: why }); flash(prSua ? 'Đã sửa lần trả kho.' : 'Đã huỷ lần trả kho.', 'ok'); rerender(); }
-        catch (e) { ev.target.disabled = false; er(e.message); }
-      });
-      let cn = null;
-      $$('.hh-pay').forEach((b) => b.addEventListener('click', () => { cn = Number(b.dataset.cn); $('#hh-pay-t').textContent = `${b.dataset.code} trả kho (còn nợ ${vnd(b.dataset.owe)})`;
-        $('#hh-pay-amt').value = Number(b.dataset.owe).toLocaleString('vi-VN'); $('#hh-pay-f').hidden = false; $('#hh-pay-amt').focus(); }));
-      $('#hh-pay-x')?.addEventListener('click', () => { $('#hh-pay-f').hidden = true; });
-      $('#hh-pay-ok')?.addEventListener('click', async (ev) => { const amt = Number(String($('#hh-pay-amt').value).replace(/[^\d]/g, ''));
-        if (!(amt > 0)) { err('Nhập số tiền lớn hơn 0.'); return; } ev.target.disabled = true;
-        try { await rpc('app_hh_month_pay', { p_month: mon, p_branch: cn, p_amount: amt, p_how: $('#hh-pay-how').value, p_note: null }); flash('Đã ghi thanh toán.', 'ok'); rerender(); }
-        catch (e) { ev.target.disabled = false; err(e.message); } });
-    },
   };
 }
 

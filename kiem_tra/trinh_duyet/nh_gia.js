@@ -228,6 +228,13 @@ export function makeNh(T, me) {
           sua_thanh: (T.hh_month_payments.find((n) => n.thay_cho === p.id) || {}).amount ?? null })), da_qua: p_month < today().slice(0, 7),
         can_lock: kt || chu, can_pay: kt || chu, can_reopen: chu };
     };
+  // tệp 289: dấu tích + lần trả theo phiếu (lần trả nằm ở Quỹ kho giả lập window.__P5.kho.gd)
+  T.hh_ticks = T.hh_ticks || []; T.kho_quy_phieu = T.kho_quy_phieu || [];
+  const ttTra = (id) => { const gd = window.__P5?.kho?.gd || [];
+    for (const l of T.kho_quy_phieu.filter((x) => x.invoice_id === id)) { const k = gd.find((g) => g.id === l.kho_id); if (k && !k.huy_at) return { kho_id: k.id, loai: k.loai, trang_thai: k.trang_thai, ngay: k.ngay, nhan_ngay: k.nhan_ngay || null }; }
+    return null; };
+  const ttLy = (i) => (!i.doc_no ? 'Chưa có hoá đơn kho' : i.state === 'dang_chuyen' ? 'Chưa nhận hàng' : !i.recon_at ? 'Chưa quản lý đối soát' : !i.split_from && !i.kt_at ? 'Chưa kế toán đối soát' : null);
+  T.__tt = { ttTra, ttLy };
   const withEvents = (api) => { for (const k of Object.keys(api)) { const fn = api[k]; if (typeof fn !== 'function' || k === 'app_gh_history') continue;
     api[k] = (...a) => { const S = snap(); const r = fn(...a); soatLai(S); diffEv(S); return r; }; } return api; };
   // tệp 243 — như trigger gh_soat_lai: nhân viên đổi số món đã soát → bỏ dấu soát, nhớ số cũ; số đổi → mất dấu khớp của kế toán
@@ -587,6 +594,30 @@ export function makeNh(T, me) {
     app_gh_kt_todo({ p_branch }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       return T.delivery_invoices.filter((i) => (p_branch == null || i.branch_id === p_branch) && i.recon_at && !i.split_from && !i.kt_at).map((i) => json(i, true));
+    },
+    // tệp 289 (anh Tiến 08/12): thanh toán kho theo từng phiếu — Chủ tích phiếu đủ bước, trả đúng tổng các phiếu đã tích
+    app_hh_tt({ p_month, p_branch }) {
+      const kho = ['chu', 'ql_tong'].includes(me.role) || can('ke_toan');
+      if (!kho && !can('doi_soat')) throw new Error('Bạn không có quyền xem.');
+      const mine = (br) => kho || (T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br);
+      const code = (br) => { const b = T.branches.find((x) => x.id === br) || {}; return b.display_code || b.code; };
+      const R = T.delivery_invoices.filter((i) => i.doc_no && (p_branch == null || i.branch_id === p_branch) && mine(i.branch_id));
+      const rows = R.filter((i) => (p_month ? String(i.work_date).slice(0, 7) === p_month : ttTra(i.id)?.trang_thai !== 'xong'))
+        .sort((a, b) => String(a.work_date).localeCompare(String(b.work_date)) || a.id - b.id)
+        .map((i) => ({ id: i.id, branch_id: i.branch_id, code: code(i.branch_id), work_date: i.work_date, doc_no: i.doc_no, total: Number(i.total || 0), cu: !!i.cu_at, tach: !!i.split_from, ly_do: ttLy(i), tick: T.hh_ticks.some((t) => t.invoice_id === i.id), tra: ttTra(i.id) }));
+      const g = new Map(); R.forEach((i) => { const k = i.branch_id + '|' + String(i.work_date).slice(0, 7); const o = g.get(k) || { branch_id: i.branch_id, code: code(i.branch_id), month: String(i.work_date).slice(0, 7), tien: 0, da: 0, cho: 0 };
+        const t = ttTra(i.id); o.tien += Number(i.total || 0); if (t?.trang_thai === 'xong') o.da += Number(i.total || 0); else if (t) o.cho += Number(i.total || 0); g.set(k, o); });
+      const tong = [...g.values()].map((o) => ({ ...o, con: o.tien - o.da - o.cho })).filter((o) => (p_month ? o.month === p_month : o.tien - o.da !== 0)).sort((a, b) => a.month.localeCompare(b.month) || a.branch_id - b.branch_id);
+      const P5 = window.__P5?.kho; const noLhp = P5 ? P5.gd.filter((k) => !k.huy_at).reduce((t, k) => t + (['muon_ck', 'muon_tra_ho'].includes(k.loai) ? k.so_tien : ['tra_lhp', 'bu_tru'].includes(k.loai) ? -k.so_tien : 0), 0) : 0;
+      return { can_tick: me.role === 'chu', can_bu: me.role === 'chu' || can('ke_toan'), today: today(), lhp: { id: 1, code: code(1) }, no_lhp: me.role === 'chu' || can('ke_toan') ? noLhp : null, rows, tong };
+    },
+    app_hh_tick({ p_ids, p_on }) {
+      if (me.role !== 'chu') throw new Error('Chỉ Chủ tích phiếu để trả kho.');
+      for (const id of p_ids) { const i = T.delivery_invoices.find((x) => x.id === id); if (!i) throw new Error('Không tìm thấy phiếu.');
+        if (ttTra(id)) throw new Error(`Phiếu ${i.doc_no} đã nằm trong lần trả kho — Chủ huỷ lần trả ở Quỹ kho trước.`);
+        if (p_on) { const l = ttLy(i); if (l) throw new Error(`Phiếu ${i.doc_no} chưa tích được: ${l}.`); if (!T.hh_ticks.some((t) => t.invoice_id === id)) T.hh_ticks.push({ invoice_id: id, by_account: me.account_id, at: now() }); }
+        else T.hh_ticks = T.hh_ticks.filter((t) => t.invoice_id !== id); }
+      return { ok: true };
     },
     // tệp 225: Chốt tháng tiền hàng kho tổng (giả lập gọn: tổng hoá đơn theo ngày giao, việc dở, thanh toán, mở lại)
     app_hh_month({ p_month }) {

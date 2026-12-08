@@ -83,3 +83,4 @@ cp "$D/flow_ten261.js" "$W/test/"   # tệp 261: nhân viên gõ sai tên món �
 cp "$D/flow_khd271.js" "$W/test/"   # tệp 271: phiếu giao không hoá đơn tạo trước · danh sách hàng hoá · mang trước một phần
 cp "$D/flow_khd289.js" "$W/test/"   # tệp 288 + 289: Chủ bật quản lý tạo phiếu giao cho mọi cơ sở
 cp "$D/flow_cl272.js" "$W/test/"   # tệp 272: mở phiếu nhận cũ gõ sai tên ra chọn lại món đúng
+cp "$D/flow_tt289.js" "$W/test/"   # tệp 289: thanh toán kho theo từng phiếu, phiếu cũ nhập bù
