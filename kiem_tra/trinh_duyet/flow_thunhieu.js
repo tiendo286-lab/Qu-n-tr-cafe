@@ -57,6 +57,8 @@ export default async ({ sleep, out }) => {
     const o = () => [...f.querySelectorAll('input[name=d]')]; const oId = (id) => o().find((x) => x.value === String(id));
     chk(f && o().length === 5 && o().every((x) => !x.checked) && /KHÁCH NỢ \(3\)/i.test(txt(f)) && /NỢ NỘI BỘ \(2\)/i.test(txt(f)) && !oId(702), 'hộp: phải có 5 khoản còn nợ, chưa tích, chia Khách nợ / Nợ nội bộ, không có khoản đã thu');
     chk(/Kho tổng/.test(txt(oId(705).closest('label'))) && /ngoài ca/i.test(txt(f)), 'dòng nợ nội bộ thiếu nhóm / hộp không nói ghi ngoài ca');
+    { const hn = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); const ky = hn.startsWith(M) ? hn : hn > `${M}-30` ? `${M}-30` : '';
+      chk(f.ngay.value === ky && /Phải rút về/.test(txt('#ctn-nh-thang')), 'ngày thu mặc định phải là ngày cuối tháng đang chốt (tháng đã qua) + có dòng nhắc: ' + f.ngay.value); }
     tran('hộp Thu nợ nhiều khoản');
     f.requestSubmit(); await sleep(300); chk(/Tích ít nhất/.test(txt(dlg())) && !goi('app_stc_collect').length, 'chưa tích khoản nào mà vẫn gửi');
     // ----- 2. Chọn tất cả → tổng; bỏ một khoản → ô Chọn tất cả lưng chừng

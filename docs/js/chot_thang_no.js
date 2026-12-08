@@ -167,7 +167,9 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   document.getElementById('ctn-nhieu')?.addEventListener('click', () => {
     const { khach, noiBo } = thuNhieu(ds); const tat = [...khach, ...noiBo]; if (!tat.length) return mat();
     const byId = new Map(tat.map((d) => [String(d.id), d]));
-    const hn = vnToday(); const ngay0 = hn.startsWith(month) ? hn : '';
+    // anh Tiến 08/12: thu nợ thường làm lúc chốt tháng (đầu tháng sau) — ngày thu thuộc tháng nào thì tiền vào "Phải rút về" của tháng đó → tháng đã qua điền sẵn ngày cuối tháng
+    const hn = vnToday(); const [ny, nm] = month.split('-').map(Number); const cuoiT = new Date(Date.UTC(ny, nm, 0)).toISOString().slice(0, 10);
+    const ngay0 = hn.startsWith(month) ? hn : hn > cuoiT ? cuoiT : '';
     const dong = (d) => html`<label class="ctn-nh-row"><input type="checkbox" name="d" value="${d.id}"><span class="grow"><b>${d.name || '(không ghi tên)'}</b>
       ${d.khach ? '' : html` <span class="pill info">${NO_GRP[d.grp] || 'Nợ khác'}</span>`}<span class="st-meta"> · ${d.report_id ? `ca ${d.shift || ''} ` : 'ngoài ca '}${dmy(d.date).slice(0, 5)}${d.cu ? ' · nợ từ tháng trước' : ''}</span></span><b class="ctn-nh-amt">${vnd(d.amount)}</b></label>`;
     const nhom = (ten, xs) => (xs.length ? html`<div class="pc-sub">${ten} (${xs.length})</div>${xs.map(dong)}` : '');
@@ -184,6 +186,7 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
       <div class="alert info" id="ctn-nh-tong">Chưa chọn khoản nào.</div>
       ${pmRadio('tien_mat')}
       <label class="field"><span>Ngày thu</span><input class="input" type="date" name="ngay" value="${ngay0}" max="${hn}"></label>
+      <div class="st-meta" id="ctn-nh-thang">Ngày thu thuộc tháng nào thì tiền thu nợ cộng vào "Phải rút về" của tháng đó (rồi theo phiếu rút về Quỹ ngoài). Muốn tính vào tháng ${month.slice(5)}/${month.slice(0, 4)} thì để ngày trong tháng này.</div>
       <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="ly_do" maxlength="300" autocomplete="off"></label><div class="ct-err"></div>
       <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Ghi đã thu</button></div></form>`);
     const f = dl.querySelector('form'); const hop = () => [...f.querySelectorAll('input[name=d]')];
