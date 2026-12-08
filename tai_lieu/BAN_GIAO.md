@@ -36,7 +36,8 @@
 - Anh chọn bằng nút bấm: tích được **cả Khách nợ lẫn Nợ nội bộ**, ghi **ngoài ca**, một ngày + một loại tiền, **thu đủ** từng khoản. Mỗi khoản gọi `app_stc_collect` (như nút Đã thu ngoài ca).
 - **Anh chốt 08/12:** thu nợ thường làm lúc chốt tháng; tiền thu nợ phải cộng vào **"Phải rút về" của tháng đang chốt** rồi theo phiếu rút về **Quỹ ngoài** (đã kiểm `phepTinh`: dòng thu nợ ngoài ca cộng vào phải rút về). Vì ngày thu thuộc tháng nào thì tiền tính tháng đó → tháng đã qua tự điền **ngày cuối tháng**, có dòng nhắc dưới ô ngày.
 - Bẫy gặp: `requestSubmit` bị ô ngày có `min` chặn (trình duyệt tự báo, không chạy lời báo của web) → hộp để `novalidate`. Dòng đã thu nằm trong phần thu gọn → bài thử đọc `textContent`, không `innerText`.
-- Bài thử: `flow_thunhieu` (chu / qlt / ql × 2 khung), mục 7 `chot_thang_mot_trang.mjs`. Lúc đưa lên trùng phiên tệp 290 sửa cùng `chot_thang_no.js` → ghép tay giữ cả hai, chạy lại thử rồi mới đẩy.
+- Bài thử: `flow_thunhieu` (chu / qlt / ql × 2 khung), mục 7 `chot_thang_mot_trang.mjs`.
+- **Tiếp, web 2026.12.08.10:** dọn khung "Dòng nợ / thu nợ khác" (anh: thông tin trùng tab khác). Ẩn theo `src` của `app_stc_month`: `withdrawal`, `lech_thang`, `fabi_no`; `loan` / `m:` (không phải "Khách mượn –") khi có khoản nợ ngoài ca cùng ngày + cùng số. Soát số thật T11: 5 quán không còn dòng nào. Anh hỏi "dòng Fabi có cần không" → về tiền cần (tệp 216, chỉ ca trước 15/11), hiển thị không cần. Lúc đưa lên trùng phiên tệp 290 sửa cùng `chot_thang_no.js` → ghép tay giữ cả hai, chạy lại thử rồi mới đẩy.
 
 ## 04/12/2026 chiều — SỔ THU CHI GỘP 3 TAB Tổng · Thu · Chi (gộp Công nợ + Chênh lệch tiền) — nhánh `so-thu-chi-gop` (worktree scratchpad `wt2`), tệp 283 — ĐÃ LÊN web 2026.12.04.7 (04/12 tối, anh Tiến: "Chạy đi") + tệp 283 chạy thật 21:17 (chạy thử tự hoàn tác 20:31: app_stc_month T11 của 5 quán giống hệt trước – sau, chỉ thêm chot_tien / ct_can)
 
