@@ -2,9 +2,9 @@
 // mọi khoản người khác nợ quán là Nợ HĐ / Nợ TM / Nợ CK. Khoản cho vay cũ còn nợ đã chuyển thành Nợ TM / Nợ CK (gia đình).
 // Quản lý: ghi "+ Nợ HĐ / + Nợ TM / + Nợ CK" (Nợ TM / Nợ CK có ô "tiền đưa từ quỹ" → Sổ quỹ trừ ra), đánh dấu / bỏ "Gia đình"
 // (cuối tháng thu, phiếu chốt ca không nhắc), bấm "Đã thu" khi trả ngoài ca (Sổ quỹ cộng vào; trả một phần được; bỏ được nếu ghi nhầm).
-import { rpc } from './sb.js?v=2026.12.08.13';
-import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from './tien.js?v=2026.12.08.13';
-import { dialog, html, showSaved, str } from './ui.js?v=2026.12.08.13';
+import { rpc } from './sb.js?v=2026.12.08.14';
+import { bindMoneyInputs, dmy, fmt, noKind, parseMoney, vnd } from './tien.js?v=2026.12.08.14';
+import { dialog, html, showSaved, str } from './ui.js?v=2026.12.08.14';
 
 const PAY = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
