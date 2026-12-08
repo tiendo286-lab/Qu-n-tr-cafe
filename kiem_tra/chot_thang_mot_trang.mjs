@@ -1,5 +1,5 @@
 // node kiem_tra/chot_thang_mot_trang.mjs — phần tính thêm ở tệp 282 (Chốt tháng một trang) trong docs/js/chot_thang_tinh.js
-import { thuTheoNgay, nhomNo, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc } from '../docs/js/chot_thang_tinh.js';
+import { thuTheoNgay, nhomNo, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc, thuNhieu, thuNhieuTu } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 
 // ----- 1. bảng thu theo ngày
@@ -92,4 +92,12 @@ dat('5 sửa khoản đã có: câu cũ, không nói mở lại', !/MỞ LẠI/.
   const rT = noLc({ items: [{ id: 'm:31:a#1', col: 'no', book: 'chi', pm: 'tm', amount: 555000, ca_id: 31, date: '2026-11-10', title: 'Khách mượn – Bàn 2', meta: 'x', ...NOI, noi: 'Ca Sáng 10/11', noi_ca: 31 }] });
   const H6 = nhomNo([{ id: 21, name: 'Bàn 2', amount: 555000, grp: 'khach', kind: 'muon', report_id: 31, date: '2026-11-10', closed_at: null }], rT);
   dat('6 dòng ghi nợ TM của ca (tm:) giữ nơi của dòng két', H6.khach[0].ghi && H6.khach[0].ghi.noi === 'Ca Sáng 10/11' && H6.khach[0].ghi.noi_ca === 31, H6.khach[0].ghi); }
+// ----- 7. 08/12: Thu nợ nhiều khoản — chỉ khoản còn nợ, khách trước rồi nội bộ; ngày thu sớm nhất = ngày ghi nợ muộn nhất
+{ const ds7 = [{ id: 3, name: 'B', amount: '50000', grp: 'khach', date: '2026-11-09', closed_at: null }, { id: 1, name: 'A', amount: 20000, date: '2026-11-02', closed_at: null },
+    { id: 2, name: 'C', amount: 10000, grp: 'khach', date: '2026-11-03', closed_at: '2026-11-04 10:00:00' }, { id: 5, name: 'Kho', amount: 70000, grp: 'kho', date: '2026-11-05', closed_at: null },
+    { id: 4, name: 'An', amount: 0, grp: 'khac', date: '2026-11-05', closed_at: null }];
+  const T7 = thuNhieu(ds7);
+  dat('7 khách: chỉ khoản còn nợ, xếp theo ngày, số thành số', T7.khach.map((d) => d.id).join() === '1,3' && T7.khach[1].amount === 50000, T7.khach);
+  dat('7 nội bộ: bỏ khoản số 0', T7.noiBo.map((d) => d.id).join() === '5', T7.noiBo);
+  dat('7 ngày thu từ ngày ghi nợ muộn nhất', thuNhieuTu(T7.khach) === '2026-11-09' && thuNhieuTu([]) === '' && thuNhieu(null).khach.length === 0); }
 console.log(`${ok} ĐẠT, ${bad} HỎNG`); process.exit(bad ? 1 : 0);

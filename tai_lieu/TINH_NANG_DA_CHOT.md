@@ -502,6 +502,12 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
   - Đã thu (một phần), đã có lần trả, tháng đã chốt → không có nút, chữ nhỏ nói vì sao. Ai sửa được: như trang Công nợ (Chủ, Quản lý tổng, Quản lý được giao cơ sở), bắt ghi lý do, có LOG.
   - Tháng 11 lúc làm có đúng 5 khoản kiểu này, đều LHP: 925.000 Kho Tổng 02/11 (anh xác nhận đúng, tiền mặt ngoài ca), 325.000 02/11, 100.000 ca Tối 03/11, 671.000 ca Sáng 12/11, 52.000 ca Chiều 14/11.
   - Bài thử: `flow_vaycu` (chu / qlt / ql × máy tính + 390px).
+- **08/12/2026 — nút "Thu nợ nhiều khoản" ở khung Khách nợ** (anh Tiến: "muốn có nút thu nợ, chọn được toàn bộ phiếu nợ tại chốt tháng"; anh chọn bằng nút bấm):
+  - Danh sách gồm **mọi khoản còn nợ của cả Khách nợ lẫn Nợ nội bộ** (kho tổng, Chủ, người quen, người nhà), mỗi khoản một ô tích, có ô **Chọn tất cả** + tổng tiền đã chọn.
+  - **Ghi ngoài ca, cùng một ngày + một loại tiền (tiền mặt / chuyển khoản) + một lý do; mỗi khoản thu ĐỦ số nợ.** Thu một phần hoặc ghi vào ca thì vẫn bấm Đã thu ở đúng dòng.
+  - Mỗi khoản đi đúng lệnh của nút Đã thu ngoài ca (`app_stc_collect`), không có tệp máy chủ mới, không đổi cách tính. Ngày thu không được sớm hơn ngày ghi nợ muộn nhất trong các khoản đã tích, không sau hôm nay. Khoản nào máy chủ từ chối thì báo tên, các khoản khác vẫn ghi.
+  - Ai thấy nút: như nút Đã thu (ẩn khi tháng đã chốt / quản lý sau Chốt tiền).
+  - Bài thử: `flow_thunhieu` (chu / qlt / ql × máy tính + 390px), mục 7 của `chot_thang_mot_trang.mjs`.
 
 ## 5d3. Luật chốt tiền từ chốt ca tới chốt tháng — anh Tiến CHỐT 03/12/2026 (sáu luật + "tôi đồng ý hết" + "bắt đầu làm"), thiết kế `tai_lieu/superpowers/specs/2026-12-03-luat-chot-tien-design.md`, làm theo đợt
 - **Sáu luật:** (1) nhân viên sửa thu chi / thu nợ / trả nợ tới lúc gửi phiếu chốt ca; (2) quản lý sửa như vậy ở trang đối soát ca tới khi Hoàn thành, muốn sửa lại thì Mở lại; (3) **ca Hoàn thành đối soát thì tiền mới về Sổ thu chi** — ca chưa Hoàn thành hiện mờ, chưa tính; tiền sai trong ca thì mở lại ca sửa, tiền ngoài ca sửa ở Thu chi; (4) quản lý có nút **Chốt tiền** ở Chốt tháng khi mọi khoản đã đối soát + phân loại (là xác nhận của quản lý, Chủ chốt tháng sau; quản lý mở lại được trước khi Chủ chốt); (5) Chủ sửa được toàn bộ ở Chốt tháng, quản lý cũng vậy trước khi Chốt tiền (sửa thẳng cả số tiền); (6) kế toán đổi Fabi / số dư ngân hàng: chưa Chốt tiền → tự mở lại ca, đã Chốt tiền → tự mở lại Chốt tiền, đã chốt tháng → chặn hẳn; có thông báo tại ca đó.

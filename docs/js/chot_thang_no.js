@@ -12,7 +12,7 @@ import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.
 import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.08.6';
 import { khoaNut } from './hoi_trung.js?v=2026.12.08.6';
 import { dongDuoi } from './noi_tien.js?v=2026.12.08.6';
-import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc } from './chot_thang_tinh.js?v=2026.12.08.6';
+import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc, thuNhieu, thuNhieuTu } from './chot_thang_tinh.js?v=2026.12.08.6';
 import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.08.6';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
@@ -59,10 +59,11 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
       <div class="ct-list">${rows.length ? rows.map(dong) : html`<div class="st-meta">Tháng này chưa có khoản nợ, thu nợ hay luân chuyển nào.</div>`}</div></section></div>`;
   }
   const kn = G.khach; const con = G.conKhach;
+  const nNhieu = (({ khach, noiBo }) => khach.length + noiBo.length)(thuNhieu(ds));   // 08/12: nút Thu nợ nhiều khoản (khách + nội bộ còn nợ)
   // anh Tiến 04/12: khoản còn nợ hiện ra; khoản khách đã trả / đã xử lý (trừ lương, quán chịu) thu gọn, bấm để xem
   const knCon = kn.filter((d) => d.tt === 'con'), knXong = kn.filter((d) => d.tt !== 'con');
   const secKn = html`<section class="card stack ct-sec" id="ct-s-kn">${daiMau(mauKhung({ conKhach: con }).kn)}
-    ${dau('Khách nợ', 'Mỗi khoản một dòng. Còn nợ thì chặn Chốt tiền: bấm Đã thu, Trừ lương (khách không trả) hoặc Quán chịu (chỉ Chủ).', html`<button type="button" class="btn sm ct4-moi" id="ct4-them" data-loai="no">+ Ghi nợ / thu nợ</button>`)}
+    ${dau('Khách nợ', 'Mỗi khoản một dòng. Còn nợ thì chặn Chốt tiền: bấm Đã thu, Trừ lương (khách không trả) hoặc Quán chịu (chỉ Chủ).', html`<span class="toolbar" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${nNhieu ? html`<button type="button" class="btn sm secondary" id="ctn-nhieu">Thu nợ nhiều khoản (${nNhieu})</button>` : ''}<button type="button" class="btn sm ct4-moi" id="ct4-them" data-loai="no">+ Ghi nợ / thu nợ</button></span>`)}
     ${con.n ? html`<div class="alert warn" id="ct-kn-con">Còn ${con.n} khoản khách nợ của tháng chưa xử lý · ${vnd(con.tong)} — chặn Chốt tiền.</div>` : kn.length ? html`<div class="alert ok" id="ct-kn-con">Nợ khách của tháng đã xử lý hết.</div>` : ''}
     ${knCon.length ? html`<div class="ct-list">${knCon.map((d) => dongNo(d, true))}</div>` : kn.length ? '' : html`<div class="st-meta">Tháng này không có khoản khách nợ nào.</div>`}
     ${knXong.length ? html`<details class="ct-hm ct-kn-xong" data-nb="kn-xong" ${MO.has('kn-xong') ? 'open' : ''}><summary><span class="ct-hmn">✓ Khách đã trả / đã xử lý <span class="st-meta">(bấm để xem)</span></span>
@@ -161,6 +162,61 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
     const f = dl.querySelector('form'); const an = () => { f.querySelector('[data-l=ngay]').style.display = f.ca.value ? 'none' : ''; f.querySelector('[data-l=ca]').style.display = f.ca.value ? '' : 'none'; };
     f.addEventListener('change', an); an();
   }));
+  // --- 08/12/2026 (anh Tiến): Thu nợ nhiều khoản — tích các khoản còn nợ (khách + nợ nội bộ), "Chọn tất cả";
+  //     mỗi khoản thu đủ số nợ, NGOÀI CA, cùng một ngày + một loại tiền + một lý do. Từng khoản gọi đúng lệnh của nút Đã thu ngoài ca (app_stc_collect).
+  document.getElementById('ctn-nhieu')?.addEventListener('click', () => {
+    const { khach, noiBo } = thuNhieu(ds); const tat = [...khach, ...noiBo]; if (!tat.length) return mat();
+    const byId = new Map(tat.map((d) => [String(d.id), d]));
+    const hn = vnToday(); const ngay0 = hn.startsWith(month) ? hn : '';
+    const dong = (d) => html`<label class="ctn-nh-row"><input type="checkbox" name="d" value="${d.id}"><span class="grow"><b>${d.name || '(không ghi tên)'}</b>
+      ${d.khach ? '' : html` <span class="pill info">${NO_GRP[d.grp] || 'Nợ khác'}</span>`}<span class="st-meta"> · ${d.report_id ? `ca ${d.shift || ''} ` : 'ngoài ca '}${dmy(d.date).slice(0, 5)}${d.cu ? ' · nợ từ tháng trước' : ''}</span></span><b class="ctn-nh-amt">${vnd(d.amount)}</b></label>`;
+    const nhom = (ten, xs) => (xs.length ? html`<div class="pc-sub">${ten} (${xs.length})</div>${xs.map(dong)}` : '');
+    const dl = dialog(html`<form class="stack ct-dlg" style="gap:12px" id="ctn-nh-hop" novalidate><style>
+      .ctn-nh-list{max-height:46vh;overflow:auto;border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:4px 10px}
+      .ctn-nh-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#eee);cursor:pointer}
+      .ctn-nh-row:last-child{border-bottom:0} .ctn-nh-row .grow{min-width:0;overflow-wrap:anywhere} .ctn-nh-amt{white-space:nowrap}
+      .ctn-nh-all{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+      .ctn-nh-row input,.ctn-nh-all input{width:20px;height:20px;flex:none}</style>
+      <h2 style="margin:0">Thu nợ nhiều khoản</h2>
+      <div class="st-meta">Tích các khoản đã trả. Mỗi khoản ghi <b>Đã thu đủ số nợ</b>, ghi <b>ngoài ca</b>, cùng một ngày và một loại tiền. Khoản chỉ trả một phần hoặc muốn ghi vào ca thì bấm Đã thu ở đúng dòng.</div>
+      <label class="ctn-nh-all"><input type="checkbox" name="all"> Chọn tất cả · ${tat.length} khoản · ${vnd(tat.reduce((t, d) => t + d.amount, 0))}</label>
+      <div class="ctn-nh-list">${nhom('KHÁCH NỢ', khach)}${nhom('NỢ NỘI BỘ', noiBo)}</div>
+      <div class="alert info" id="ctn-nh-tong">Chưa chọn khoản nào.</div>
+      ${pmRadio('tien_mat')}
+      <label class="field"><span>Ngày thu</span><input class="input" type="date" name="ngay" value="${ngay0}" max="${hn}"></label>
+      <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="ly_do" maxlength="300" autocomplete="off"></label><div class="ct-err"></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Ghi đã thu</button></div></form>`);
+    const f = dl.querySelector('form'); const hop = () => [...f.querySelectorAll('input[name=d]')];
+    const daChon = () => hop().filter((x) => x.checked).map((x) => byId.get(x.value)).filter(Boolean);
+    const cap = () => {   // tổng đã chọn + ô "Chọn tất cả" + ngày thu sớm nhất được chọn
+      const c = daChon(); const n = hop().length;
+      f.all.checked = c.length === n; f.all.indeterminate = c.length > 0 && c.length < n;
+      const tu = thuNhieuTu(c); f.ngay.min = tu || '';
+      f.querySelector('#ctn-nh-tong').textContent = c.length ? `Đã chọn ${c.length} khoản · tổng ${vnd(c.reduce((t, d) => t + d.amount, 0))}${tu ? ` · ngày thu từ ${dmy(tu).slice(0, 5)} trở đi` : ''}` : 'Chưa chọn khoản nào.';
+    };
+    f.all.addEventListener('change', () => { hop().forEach((x) => { x.checked = f.all.checked; }); cap(); });
+    hop().forEach((x) => x.addEventListener('change', cap)); cap();
+    dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+    f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(dl, async () => {
+      const c = daChon(); const ngay = f.ngay.value; const ld = f.ly_do.value.trim(); const kind = chon(f, 'pay');
+      if (!c.length) return loiHop(dl, 'Tích ít nhất một khoản.');
+      if (!ngay) return loiHop(dl, 'Chọn ngày thu.');
+      if (ngay > hn) return loiHop(dl, 'Ngày thu không được sau hôm nay.');
+      const som = c.filter((d) => String(d.date) > ngay);
+      if (som.length) return loiHop(dl, `Ngày thu ${dmy(ngay).slice(0, 5)} sớm hơn ngày ghi nợ của: ${som.map((d) => `${d.name || '?'} (${dmy(d.date).slice(0, 5)})`).join(', ')}.`);
+      if (!ld) { loiHop(dl, 'Ghi lý do.'); f.ly_do.focus(); return; }
+      const xong = []; const hong = [];
+      for (const d of c) {   // lần lượt từng khoản: khoản nào máy chủ từ chối thì báo tên, khoản khác vẫn ghi
+        try { await rpc('app_stc_collect', { p_debt: Number(d.id), p: { date: ngay, kind, amount: d.amount }, p_reason: ld }); xong.push(d); }
+        catch (e) { hong.push(`${d.name || '?'} ${vnd(d.amount)}: ${e.message}`); }
+      }
+      if (!xong.length) return loiHop(dl, `Chưa ghi được khoản nào. ${hong.join(' · ')}`);
+      dl.close();
+      const tong = vnd(xong.reduce((t, d) => t + d.amount, 0));
+      flash(hong.length ? `Đã thu ${xong.length}/${c.length} khoản · ${tong}. Chưa ghi được: ${hong.join(' · ')}` : `Đã ghi thu ${xong.length} khoản · ${tong}.`, hong.length ? 'error' : 'ok');
+      rerender();
+    }); });
+  });
   // --- Quán chịu (L13, chỉ Chủ): chọn hạng mục chi + lý do → tính vào chi phí của tháng, không đổi tiền quỹ ---
   $$('.ctn-qc').forEach((b) => b.addEventListener('click', () => {
     const d = noOf(b); if (!d) return mat();

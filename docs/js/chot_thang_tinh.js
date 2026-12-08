@@ -227,6 +227,17 @@ export function thuTheoNgay(D, STC) {
 //  noiBo: theo người (Kho tổng, Chủ, người quen, người nhà) — chỉ để biết, không chặn chốt · lc: luân chuyển · khac: dòng không gắn được khoản nợ nào (vẫn hiện, không mất)
 export const NO_TT = { con: 'Còn nợ', da_thu: 'Đã thu', tru_luong: 'Đã chuyển trừ lương', quan_chiu: 'Quán chịu', nha: 'Người nhà — không thu' };
 export const NO_GRP = { kho: 'Kho tổng', chu: 'Chủ', khac: 'Người quen / nợ khác', nha: 'Người nhà' };
+// 08/12/2026 (anh Tiến): Thu nợ nhiều khoản ở Chốt tháng — mọi khoản còn nợ (khách trước, rồi nợ nội bộ), mỗi khoản thu đủ số, ngoài ca, cùng một ngày.
+export function thuNhieu(ds) {
+  const con = (ds || []).filter((d) => !d.closed_at && Number(d.id) > 0 && N(d.amount) > 0)
+    .map((d) => ({ ...d, amount: N(d.amount), khach: (d.grp || 'khach') === 'khach' }));
+  const theoNgay = (a, b) => String(a.date).localeCompare(String(b.date)) || Number(a.id) - Number(b.id);
+  return { khach: con.filter((d) => d.khach).sort(theoNgay),
+    noiBo: con.filter((d) => !d.khach).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi') || theoNgay(a, b)) };
+}
+// ngày thu sớm nhất được chọn = ngày ghi nợ muộn nhất trong các khoản đã tích (máy chủ không cho thu trước ngày ghi nợ)
+export const thuNhieuTu = (chon) => (chon || []).reduce((m, d) => (String(d.date || '') > m ? String(d.date) : m), '');
+
 export function nhomNo(ds, rows) {
   const byId = new Map((ds || []).map((d) => [Number(d.id), d])); const dn = new Map(); const dc = new Map(); const lc = []; const khac = [];
   for (const r of rows || []) {
