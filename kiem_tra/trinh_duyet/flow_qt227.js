@@ -119,9 +119,9 @@ export default async ({ sleep, out }) => {
       // người chuyển quán chọn làm người thay: ô x2 khoá
       { const b = card(s1).querySelector('.cv-a'), s = b.querySelector('.cv-helper'); s.value = String(E[11].id); s.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); ok(s.value === String(E[11].id) && b.querySelector('.cv-x').disabled, '26. người chuyển quán làm người thay: ô x2 khoá'); }
 
-      if (role === 'chu') { location.hash = `#/quan-ly/bao-cao?tab=bang-cong&thang=${day.slice(0, 7)}`; await wait('#bc-m', 100); await sleep(500);
+      if (role === 'chu') { location.hash = `#/quan-ly/bao-cao?tab=bang-cong&thang=${day.slice(0, 7)}&the=tong`; await wait('#bc-m', 100); await sleep(500);
       const tr = $$('tr').find((x) => txt(x).includes(`${E[16].code} – `)); ok(tr && txt(tr.querySelector('[data-label="Giờ thực tế"]')) .includes('8') && txt(tr.querySelector('[data-label="Ca"]')).match(/^1\b/), `27. Bảng công: FULL TIME 8 giờ, 1 ca (${txt(tr?.querySelector('[data-label="Ca"]'))} · ${txt(tr?.querySelector('[data-label="Giờ thực tế"]'))})`);
-      DATA.shift_report_staff.find((x) => x.report_id === c1 && x.employee_id === E[10].id).time_out = '05:00'; location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/bao-cao?tab=bang-cong&thang=${day.slice(0, 7)}`; await wait('#bc-m', 100); await sleep(500);
+      DATA.shift_report_staff.find((x) => x.report_id === c1 && x.employee_id === E[10].id).time_out = '05:00'; location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/bao-cao?tab=bang-cong&thang=${day.slice(0, 7)}&the=tong`; await wait('#bc-m', 100); await sleep(500);
       ok(/giờ đang đỏ/.test(txt($('#bc-red'))) && $('#bc-red a[href^="#/quan-ly/gio-can-sua"]') && $$('td[data-label="Giờ đang đỏ"] strong').length === 1, '28. Bảng công: băng đỏ + cột Giờ đang đỏ'); tran('28b'); }
     }
   } catch (x) { r.push('LỖI ' + x.stack); window.__ERR.push('Bài thử dừng giữa chừng: ' + (x.message || x)); }

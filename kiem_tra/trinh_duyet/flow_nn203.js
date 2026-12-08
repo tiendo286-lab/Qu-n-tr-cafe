@@ -142,7 +142,7 @@ export default async ({ sleep, out }) => {
       ok(again2.id === hoa.id && Hd.outside.some((x) => x.id === hoa.id), 'gõ lại tên người đã ẩn → dùng lại hồ sơ cũ và tự hiện lại');
       ok(fits(), `trang Nhân viên (có nút Ẩn) không tràn ngang (${document.documentElement.clientWidth}/${document.documentElement.scrollWidth})`);
     }
-    const kb = L().length; await go('#/quan-ly/bao-cao?tab=bang-cong', '#bc-m');
+    const kb = L().length; await go('#/quan-ly/bao-cao?tab=bang-cong&the=tong', '#bc-m');
     if ($('#bc-m')) { ok(since(kb).some((x) => x[1] === 'app_ca_helpers'), 'bảng công đọc danh sách người ngoài để gắn nhãn');
       ok(fits(), `bảng công không tràn ngang (${document.documentElement.clientWidth}/${document.documentElement.scrollWidth})`); }
   } catch (e) { bad.push('LỖI ' + (e.stack || e.message)); }

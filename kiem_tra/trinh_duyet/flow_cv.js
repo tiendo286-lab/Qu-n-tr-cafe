@@ -48,7 +48,7 @@ export default async ({ sleep, out }) => {
     $('#dsm-cv #cv-ok').click(); await sleep(1500); await wait('#dsm-cv h2'); for (let i = 0; i < 200 && !/duyệt/i.test(txt('#dsm-cv h2 .pill')); i++) await sleep(100);
     r.push(`Chủ duyệt → ${txt('#dsm-cv h2')} · ${txt('#dsm-cv .cv-row')} · tóm tắt: ${txt('#dsm-cv-sum')} · ${W()}`);
     // bảng công
-    await go('#/quan-ly/bao-cao?tab=bang-cong&thang=' + day.slice(0, 7), '#bc-m');
+    await go('#/quan-ly/bao-cao?tab=bang-cong&the=tong&thang=' + day.slice(0, 7), '#bc-m');
     r.push(`Bảng công: ${$$('.table.rt').length} bảng · ${txt('.card-head h2')} · x2: ${$$('td[data-label="Giờ x2 được cộng"] strong').map((x) => x.innerText).join(',')} · trừ: ${$$('td[data-label="Giờ bị trừ"] strong').map((x) => x.innerText).join(',')} · tiền mặt: ${$$('td[data-label="Lương tiền mặt"]').map((x) => x.innerText).filter((x) => x !== '—').join(',')} · nghỉ&làm thay: ${$$('tr[data-id]').length} dòng · ${W()}`);
     $('.bc-fix')?.click(); await sleep(400); r.push(`Sửa / xem khiếu nại: ${$('dialog[open]') ? 'mở khung' : 'KHÔNG'}`); document.querySelectorAll('dialog').forEach((d) => { d.close(); d.remove(); });
     // lịch cơ sở + lịch tổng

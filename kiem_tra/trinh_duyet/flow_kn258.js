@@ -32,7 +32,7 @@ export default async ({ sleep, out }) => {
       tran('1');
       out.push({ route: 'kn258 ' + role, title: r.join(' || '), len: 0, errs: [...window.__ERR] }); return;
     }
-    await di(`#/quan-ly/bao-cao?tab=bang-cong&thang=${month}`, '#bc-m, .alert');
+    await di(`#/quan-ly/bao-cao?tab=bang-cong&thang=${month}&the=tong`, '#bc-m, .alert');
     const row = () => $$('tr').find((tr) => tr.dataset.id === String(id));
     if (/không có quyền vào trang này/.test(txt($('#root')))) {   // giả lập: vai này chưa có quyền bao_cao
       r.push(`BỎ QUA vai ${role}: trang Bảng công không mở với vai giả lập (thiếu quyền bao_cao)`); out.push({ route: 'kn258 ' + role, title: r.join(' || '), len: 0, errs: [...window.__ERR] }); return; }
@@ -56,7 +56,7 @@ export default async ({ sleep, out }) => {
     d.querySelector('[name=fine]').checked = true; d.querySelector('[type=submit]').click(); await wait(() => !$('dialog[open]')); await sleep(600);
     ok(T.shift_covers.find((x) => x.id === id).fine === 200000, '5. tích lại → phạt 200.000đ');
     // dòng không phải Bỏ ca: không có ô phạt
-    T.shift_covers.find((x) => x.id === id).reason = 'nho_ql'; await di(`#/quan-ly/bao-cao?tab=bang-cong&thang=${month}`, '#bc-m');
+    T.shift_covers.find((x) => x.id === id).reason = 'nho_ql'; await di(`#/quan-ly/bao-cao?tab=bang-cong&thang=${month}&the=tong`, '#bc-m');
     row()?.querySelector('.bc-fix')?.click(); await wait('dialog[open] form'); d = $('dialog[open]');
     ok(d && !d.querySelector('[name=fine]'), '6. dòng Nhờ quản lý tìm: không có ô phạt'); d?.querySelector('[data-x]')?.click(); await sleep(300);
     // khung khiếu nại giữ lại

@@ -289,6 +289,20 @@ export function makeCv(T, me) {
       Object.values(by).forEach((x) => { const L = window.__KO233 ? [] : tmNguoi(p_month + '-01', p_month + '-31').filter((n) => n.employee_id === x.employee_id && n.st !== 'hrm' && n.st !== 'cu'), e = emp(x.employee_id); x.thu_lai = isOwner && !e.is_outsider && !e.pay_cash && e.status === 'Đang làm' ? reps.flatMap((r) => (T.__eff(r.id).staff || []).filter((s) => s.employee_id === x.employee_id && s.worked && Number(s.cash_paid) > 0 && !L.some((n) => n.report_id === r.id)).map((s) => ({ report_id: r.id, date: r.work_date, shift: r.shift, branch: bcode(r.branch_id), tien: Number(s.cash_paid) }))) : []; });   // tệp 237
       return { month: p_month, can_resolve: canCls, is_owner: me.role === 'chu', khoa: window.__LUONG?.[p_month] || { qua_han: false, mo: false }, rows: Object.values(by).map((x) => ({ ...x, tru_am: 0, am: [], ...(window.__TRUAM?.[x.employee_id] || {}) })), covers };
     },
+    // ---- tệp 296: thẻ "Việc cần làm trên HRM" — ngày một người làm ≥ 2 ca ở ≥ 2 cơ sở (như app__gio_ngay), dấu "đã làm"
+    app_bc_hrm({ p_month }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      const reps = T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date.startsWith(p_month)), g = {};
+      reps.forEach((r) => (T.__eff(r.id).staff || []).filter((s) => s.worked).forEach((s) => { (g[s.employee_id + '|' + r.work_date] ||= []).push({ report_id: r.id, shift: r.shift, branch_id: r.branch_id, branch: (T.branches || []).find((b) => b.id === r.branch_id)?.code || String(r.branch_id), in: s.time_in, out: s.time_out }); }));
+      const thong_ca = Object.entries(g).filter(([, L]) => new Set(L.map((x) => x.branch_id)).size >= 2).map(([k, L]) => ({ employee_id: Number(k.split('|')[0]), date: k.split('|')[1], ca: L.sort((a, b) => String(a.in).localeCompare(String(b.in))) }));
+      if (window.__BCH_CU) throw new Error('Could not find the function public.app_bc_hrm'); return { thong_ca: window.__BCH_TC || thong_ca, tm_cover: window.__BCH_TM || [], xong: [...((window.__BCH_XONG ||= {})[p_month] || [])], can_tick: true };
+    },
+    app_bc_hrm_xong({ p_month, p_k, p_xong }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      if (window.__BCH_LOI) throw new Error(window.__BCH_LOI);
+      if (!/^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(p_k || '')) throw new Error('Dòng không hợp lệ — tải lại trang.');
+      const S = new Set(((window.__BCH_XONG ||= {})[p_month] || [])); if (p_xong) S.add(p_k); else S.delete(p_k); window.__BCH_XONG[p_month] = [...S];
+    },
     // ---- tệp 233: ghép phiếu chi trả lương tiền mặt (cùng luật và lời từ chối như máy chủ; kiểm hết trước khi ghi)
     app_tm_ngay({ p_date }) { tmNeed(); return tmNguoi(p_date, p_date); },
     app_tm_thang({ p_month }) { tmNeed(); const d = new Date(p_month + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); const t = d.toISOString().slice(0, 10); return { open: !window.__TMKHOA, nguoi: tmNguoi(p_month + '-01', t), phieu: tmPhieu(p_month + '-01', cong(t, 7), true) }; },
