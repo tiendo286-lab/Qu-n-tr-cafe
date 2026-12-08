@@ -38,4 +38,51 @@ insert into public.kho_quy_dau(ngay, so_du, ly_do, at)
 select '2026-11-01', coalesce((select so_du from public.kho_quy_dau order by id desc limit 1), 0), 'Tệp 294: lùi ngày bắt đầu về 01/11 (anh Tiến 08/12)', public.vn_now_text()
 where coalesce(public.app__kho_start(), '') <> '2026-11-01';
 
+-- ===================== Phần 2: dấu "Đã lên phiếu nhập hàng" (kế toán xác nhận từng khoản trả nhà cung cấp)
+-- Khoản cần xác nhận: nợ Kho tổng gốc (không phải phần còn lại sau thu một phần) và Kho chi trả nhà cung cấp.
+-- Dấu lưu kèm số tiền lúc bấm: khoản đổi số sau đó thì coi như chưa xác nhận.
+create table if not exists public.kho_xac_nhan (
+  nguon text not null check (nguon in ('debt', 'kho')), ref_id bigint not null, so_tien bigint not null,
+  by_account bigint, at text not null default public.vn_now_text(), primary key (nguon, ref_id));
+alter table public.kho_xac_nhan enable row level security;
+revoke all on table public.kho_xac_nhan from anon, authenticated;
+
+create or replace function public.app__kho_can_xn() returns table(nguon text, ref_id bigint, branch_id bigint, ngay text, report_id bigint, shift text,
+  noi_dung text, so_tien bigint, hinh_thuc text, xn_by bigint, xn_at text, xn boolean)
+language sql stable security definer set search_path = public as $$
+  select 'debt', d.id, d.branch_id, coalesce(r.work_date, left(d.created_at, 10)), r.id, r.shift, coalesce(nullif(d.note, ''), d.table_name), d.amount,
+         case when d.kind = 'ck' then 'chuyen_khoan' else 'tien_mat' end, x.by_account, x.at, x.so_tien is not distinct from d.amount and x.ref_id is not null
+    from public.shift_debts d left join public.shift_reports r on r.id = coalesce(d.report_id, d.mv_report)
+    left join public.kho_xac_nhan x on x.nguon = 'debt' and x.ref_id = d.id
+   where d.grp = 'kho' and d.rest_of is null
+  union all
+  select 'kho', k.id, null, k.ngay, null, null, k.noi_dung, k.so_tien, k.hinh_thuc, x.by_account, x.at, x.so_tien is not distinct from k.so_tien and x.ref_id is not null
+    from public.kho_quy k left join public.kho_xac_nhan x on x.nguon = 'kho' and x.ref_id = k.id
+   where k.loai = 'chi' and k.huy_at is null $$;
+revoke all on function public.app__kho_can_xn() from public, anon, authenticated;
+
+create or replace function public.app__kho_cho_xn() returns table(nguon text, ref_id bigint, branch_id bigint, ngay text, report_id bigint, shift text, noi_dung text, so_tien bigint, hinh_thuc text)
+language sql stable security definer set search_path = public as $$
+  select c.nguon, c.ref_id, c.branch_id, c.ngay, c.report_id, c.shift, c.noi_dung, c.so_tien, c.hinh_thuc from public.app__kho_can_xn() c where not c.xn order by c.ngay, c.ref_id $$;
+revoke all on function public.app__kho_cho_xn() from public, anon, authenticated;
+
+create or replace function public.app_kho_xac_nhan(p_nguon text, p_id bigint, p_bo boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.accounts := public.app__kho_need(array['chu', 'kt']); c record;
+begin
+  perform pg_advisory_xact_lock(hashtext('kho_quy'));
+  select * into c from public.app__kho_can_xn() x where x.nguon = p_nguon and x.ref_id = p_id;
+  if c.ref_id is null then raise exception 'Không tìm thấy khoản cần xác nhận — tải lại trang.'; end if;
+  if coalesce(p_bo, false) then
+    delete from public.kho_xac_nhan where nguon = p_nguon and ref_id = p_id;
+  else
+    insert into public.kho_xac_nhan(nguon, ref_id, so_tien, by_account, at) values (p_nguon, p_id, c.so_tien, a.id, public.vn_now_text())
+    on conflict (nguon, ref_id) do update set so_tien = excluded.so_tien, by_account = excluded.by_account, at = excluded.at
+      where public.kho_xac_nhan.so_tien is distinct from excluded.so_tien;
+  end if;
+  perform public.app_log('kho_quy_xac_nhan', p_nguon || '=' || p_id || ' ' || c.so_tien || case when coalesce(p_bo, false) then ' (bỏ)' else '' end);
+end $$;
+revoke all on function public.app_kho_xac_nhan(text, bigint, boolean) from public, anon;
+grant execute on function public.app_kho_xac_nhan(text, bigint, boolean) to authenticated;
+
 insert into public.app_migrations(file) values ('294_quy_kho_thiet_ke_lai.sql') on conflict (file) do nothing;
