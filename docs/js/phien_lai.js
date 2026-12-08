@@ -1,9 +1,9 @@
 // a10.6: phiên bị thu hồi / hết hạn lúc đang làm → hộp "Phiên đã hết — đăng nhập lại" phủ kín màn hình, trang và chữ đang gõ giữ nguyên bên dưới.
 // Đúng tài khoản cũ: đóng hộp, làm tiếp. Tài khoản khác: bỏ trang (tải lại), không lộ và không gửi gì của người trước.
-import { loadMe, state } from './app.js?v=2026.12.08.4';
-import { sb, viError } from './sb.js?v=2026.12.08.4';
-import { CUA } from './het_phien.js?v=2026.12.08.4';
-import { dialog, html } from './ui.js?v=2026.12.08.4';
+import { loadMe, state } from './app.js?v=2026.12.08.5';
+import { sb, viError } from './sb.js?v=2026.12.08.5';
+import { CUA } from './het_phien.js?v=2026.12.08.5';
+import { dialog, html } from './ui.js?v=2026.12.08.5';
 
 const SAI = 'Sai mã hoặc mật khẩu. Nếu chưa có mật khẩu, hãy liên hệ quản lý.';
 const KHOA = 'dangXuatLuc';
