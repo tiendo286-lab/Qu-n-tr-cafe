@@ -1,20 +1,20 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { coQuyKho, render as rerender } from '../app.js?v=2026.12.09.2';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.09.2';
-import { rpc, sb } from '../sb.js?v=2026.12.09.2';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.09.2';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.09.2';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.09.2';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.09.2';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.09.2';
-import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.09.2';
-import { watchGio } from '../gio_chot.js?v=2026.12.09.2';
-import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.09.2';
-import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.09.2';
-import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.09.2';
-import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.09.2';
+import { coQuyKho, render as rerender } from '../app.js?v=2026.12.09.3';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.09.3';
+import { rpc, sb } from '../sb.js?v=2026.12.09.3';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.09.3';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.09.3';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.09.3';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.09.3';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.09.3';
+import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.09.3';
+import { watchGio } from '../gio_chot.js?v=2026.12.09.3';
+import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.09.3';
+import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.09.3';
+import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.09.3';
+import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.09.3';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';

@@ -9,7 +9,7 @@
 //   tm_trung : ca diện trả tiền mặt mà HRM cũng có công → anh kiểm tra (dễ trả hai lần)
 // Để riêng, không tính là lệch: ca trả tiền mặt (HRM không có là đúng), người không có trong file HRM, mã chỉ có trên HRM,
 // ca ở Box (web không chấm Box), ca phát sinh rất ngắn trên HRM (bấm vào sớm trước giờ ca).
-import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.2';
+import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.3';
 
 export const PS_NGAN = 60;   // phút: ca phát sinh HRM dài không quá ngần này thì không đem so
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
