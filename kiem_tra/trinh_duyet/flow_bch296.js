@@ -140,6 +140,11 @@ export default async ({ sleep, out }) => {
     ok(lc('quen_cc') && !lc('thieu_hrm'), '18u. chọn lại Báo cáo lương: Bảng chấm công đã chọn vẫn được dùng');
     dat('#bch-fc', chamCong(ccH('05/01/2020', 'Ca Sáng', true))); await wait(() => lc('thieu_hrm'), 60);
     ok($('#bch-cc-loi') && lc('thieu_hrm') && !lc('quen_cc') && /Thêm công trên HRM/.test(txt(lc('thieu_hrm'))), '18v. đổi sang file Bảng chấm công hỏng: bỏ file cũ, báo lại như khi chưa chọn');
+    // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
+    window.__BCH_CA = [caWeb()]; await di(url, '#bch');
+    dat('#bch-fl', luong([caH(dmyD), [dmyD, 'T2', 'Hrm Z', 'ZZ9', 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:40', '', 0]])); await wait('#bch-sc-het', 60);
+    ok($('#bch-sc-het') && !$('#bch-khoa') && !an($('#bch-sc-ra')) && /1 ca trên HRM có giờ vào nhưng chưa có giờ ra/.test(txt($('#bch-sc-ra'))) && /ZZ9 – Hrm Z/.test(txt($('#bch-sc-ra .bch-th[data-ra="ZZ9"]'))) && /vào 17:40/.test(txt($('#bch-sc-ra'))),
+      `18w. mã chỉ có trên HRM mà thiếu giờ ra: hiện rõ từng ca ngay dưới danh sách (không khoá vì web không so được) (${txt($('#bch-sc-ra'))})`); tran('18w');
     // ---------- ca khớp → làm file phiếu
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     $('#bch-x > summary').click(); await sleep(200);

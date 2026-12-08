@@ -130,6 +130,15 @@ const soCc = (W, H, dongCc, xong = []) => soCaHrm(W, L(H, TONG), { thang: '2026-
   ok(it(R).length === 0 && R.rieng.quenNghi === 0, `34. ca đã khớp mà Bảng chấm công còn một dòng "quên" trùng ca đó: không đếm là nghỉ (${R.rieng.quenNghi})`); }
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '15:00', out: '17:30' })], [], [c('NV01', '2026-11-03', 'LHP', 'Ca phát sinh', false, { tg: '17:00-17:30', vao: '17:00', ra: '17:30' })]), i = it(R)[0];
   ok(kieu(R) === 'thieu_hrm' && /Thêm ca và chấm công/.test(i.text) && !/Xuất lại/.test(i.text), `35. ca phát sinh không quá 1 tiếng trong Bảng chấm công không tính là đã có công (${i?.text})`); }
+// ---------- quên bấm giờ ra = HRM tính 0 giờ, mất lương (anh Tiến 09/12): ca nào thiếu giờ ra cũng phải hiện, kể cả của người / ca web không chấm
+{ const R = so([], [h('ZZ9', '2026-11-03', 'LHP', 'Ca Sáng', { ra: null, gio: 0 }), h('ZZ9', '2026-11-04', 'LHP', 'Ca Sáng')]), x = R.rieng.thieuRa;
+  ok(it(R).length === 0 && x.length === 1 && x[0].ma === 'ZZ9' && x[0].d === '2026-11-03' && x[0].cs === 'LHP' && x[0].tenCa === 'Ca Sáng' && x[0].vao === '06:50' && R.rieng.ngoaiWeb[0].so === 2,
+    `36. mã chỉ có trên HRM mà thiếu giờ ra: ghi rõ từng ca ở danh sách riêng (${JSON.stringify(x)})`); }
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV01', '2026-11-03', 'LLB', 'Ca tối', { ra: null, gio: 0 }), h('NV01', '2026-11-04', 'LLB', 'Ca tối')]), x = R.rieng.thieuRa;
+  ok(R.rieng.box === 2 && x.length === 1 && x[0].cs === 'LLB' && x[0].d === '2026-11-03' && it(R).length === 0, `37. ca ở Box thiếu giờ ra: cũng ghi rõ (${JSON.stringify(x)})`); }
+{ const R = so([w(1, 'NV01', '2026-11-03', 'ĐK', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { ra: null, gio: 0 })]), i = it(R)[0];
+  ok(kieu(R) === 'khac_cs' && /bổ sung giờ ra/.test(i.text) && R.rieng.thieuRa.length === 0, `38. khác chi nhánh mà HRM còn thiếu giờ ra: câu việc ghi luôn "bổ sung giờ ra" (${i?.text})`);
+  const R2 = so([w(1, 'NV01', '2026-11-03', 'ĐK', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]); ok(!/bổ sung giờ ra/.test(it(R2)[0].text), '39. khác chi nhánh, HRM đủ giờ ra: không nhắc giờ ra'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);
