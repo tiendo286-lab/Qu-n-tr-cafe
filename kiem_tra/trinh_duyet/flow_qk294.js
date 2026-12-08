@@ -76,6 +76,24 @@ export default async ({ sleep, out }) => {
         ok(!$('[data-p=so]')?.hidden && txt('#qk-ton') === '600.000', `ghi xong vẫn ở Sổ, tồn trừ 100.000 (${txt('#qk-ton')})`);
       }
     }
+    // Bỏ xác nhận (bản chốt: Chủ, Kế toán) — dòng đã lên phiếu nhập
+    await go('#/quan-ly/quy-kho?the=so', '#qk-so');
+    const bo = $('#qk-so [data-boxn="debt:713"]');
+    if (qlt) ok(!$('#qk-so [data-boxn]'), 'Quản lý tổng: không có Bỏ xác nhận');
+    else {
+      ok(bo && txt(bo) === 'Bỏ xác nhận', `dòng đã lên phiếu nhập có nút Bỏ xác nhận (${txt(bo)})`);
+      bo?.click(); await sleep(200); bo?.click(); await wait(() => !$('#qk-so [data-boxn="debt:713"]'), 60); await sleep(400);
+      ok(P.log.filter((x) => x[0] === 'app_kho_xac_nhan' && x[3] === true && x[2] === 713).length === 1, `Bỏ xác nhận: gửi đúng 1 lần (${P.log.filter((x) => x[0] === 'app_kho_xac_nhan').map((x) => x.join(':')).join(', ')})`);
+    }
+    if (role === 'chu') {   // Công nợ: nợ Kho tổng đóng bằng bù trừ không hiện "Trả ✓", không cộng vào "Đã thu"
+      const data = (await import('./data.js')).DATA; const daThu = () => $$('.cn-paidm').map((e) => txt(e)).find((x) => /Đã thu .*không tính trừ lương/.test(x)) || '';
+      await go('#/quan-ly/cong-no?cn=1', '.cn-wrap'); const s0 = daThu();
+      (data.shift_debts = data.shift_debts || []).push({ id: 99401, branch_id: 1, report_id: null, table_name: 'Kho tổng', amount: 300000, kind: 'ck', grp: 'kho', created_at: t + ' 08:00:00', closed_at: t + ' 09:00:00', collect_kind: 'bu_tru', close_note: 'Bù trừ Quỹ kho #5' });
+      await go('#/quan-ly/cong-no?cn=1', '.cn-wrap'); $$('.cn-g[data-g=kho] details').forEach((x) => { x.open = true; }); await sleep(200);
+      const g = txt('.cn-g[data-g=kho]');
+      ok(/Bù trừ Quỹ kho/.test(g) && !/✓ Trả/.test(g), `Công nợ: dòng bù trừ ghi "Bù trừ Quỹ kho", không "✓ Trả" (${g.slice(0, 160)})`);
+      ok(daThu() === s0, `Công nợ: "Đã thu" không cộng tiền bù trừ (${s0} → ${daThu()})`);
+    }
     ok(!wide(), 'không tràn ngang');
   } catch (e) { bad.push('flow: ' + (e.stack || e)); }
   out.push({ flow_qk294: { ok: good, fail: bad } });

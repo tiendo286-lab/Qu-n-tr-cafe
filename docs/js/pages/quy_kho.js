@@ -49,7 +49,7 @@ export async function render({ params }) {
       <div class="st-meta">${tag(k)}${[Number(k.no) > 0 ? `kho nợ ${lhp} thêm` : Number(k.no) < 0 ? `kho bớt nợ ${lhp}` : '', quanTra(k.rows), k.by ? `${k.by} ghi` : '',
           k.xn === 'da' && k.xn_by ? `${k.xn_by} xác nhận${k.xn_at ? ' ' + k.xn_at : ''}` : '', k.nhan ? `${k.nhan} ${k.nhan_vai === 'chu' ? '(Chủ) bấm Đã nhận thay kế toán' : 'đã nhận'}${k.nhan_at ? ' ' + k.nhan_at : ''}` : '',
           k.huy_at ? `Đã huỷ bởi ${k.huy || ''}: ${k.huy_ly_do || ''}` : ''].filter(Boolean).join(' · ')}${k.report_id ? html` · <a href="#/ca/doi-soat?id=${k.report_id}&tab=tien">Mở ca ›</a>` : ''}
-        ${k.can_huy && k.id && k.trang_thai !== 'cho_nhan' ? html` <button type="button" class="btn sm secondary danger" data-huy="${k.id}">Huỷ</button>` : ''}</div></div>`;
+        ${ghi && k.xn === 'da' ? html` <button type="button" class="btn sm secondary" data-boxn="${k.nguon}:${k.ref_id}">Bỏ xác nhận</button>` : ''}${k.can_huy && k.id && k.trang_thai !== 'cho_nhan' ? html` <button type="button" class="btn sm secondary danger" data-huy="${k.id}">Huỷ</button>` : ''}</div></div>`;
   const so = html`<section class="card stack qk-c" id="qk-so"><div class="qk-l"><h2>Sổ giao dịch</h2><span class="qk-th"><a class="btn sm secondary" href="${href({ the: 'so', thang: dich(D.month, -1) })}" aria-label="Tháng trước">‹</a> <b>${thg(D.month)}</b> <a class="btn sm secondary" href="${href({ the: 'so', thang: dich(D.month, 1) })}" aria-label="Tháng sau">›</a></span></div>
       ${(D.so || []).length ? D.so.map(dong) : html`<div class="st-meta">Tháng này chưa có giao dịch.</div>`}</section>`;
   const cai = html`<section class="card stack qk-c" id="qk-dau">${on ? html`<div class="st-meta">Số dư tài khoản kho ngày <b>${dmy(d0.ngay)}</b>: <b>${fmt(d0.so_du)}</b>.${chu ? html` <button type="button" class="btn sm secondary" id="qk-sua">Sửa số dư đầu</button>` : ''}</div>
@@ -78,6 +78,8 @@ export async function render({ params }) {
     $('[data-het]')?.addEventListener('click', (ev) => { ev.preventDefault(); $$('#qk-cho [data-xr]').forEach((r) => { r.hidden = false; }); ev.target.closest('.qk-het')?.remove(); });
     $$('[data-xn]').forEach((b) => b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const [nguon, id] = b.dataset.xn.split(':');
       try { await rpc('app_kho_xac_nhan', { p_nguon: nguon, p_id: Number(id), p_bo: false }); flash('Đã xác nhận: đã lên phiếu nhập hàng.'); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); } }));
+    $$('[data-boxn]').forEach((b) => b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const [nguon, id] = b.dataset.boxn.split(':');   // bản chốt: Chủ, Kế toán bỏ dấu khi bấm nhầm
+      try { await rpc('app_kho_xac_nhan', { p_nguon: nguon, p_id: Number(id), p_bo: true }); flash('Đã bỏ xác nhận — khoản quay lại Chờ kế toán.'); rerender(); } catch (e) { b.disabled = false; showSaved(e.message, true); } }));
     const LOAI = [
       ['chi', 'Kho chi trả nhà cung cấp', 'Trừ tài khoản kho · chờ "Đã lên phiếu nhập hàng"', 'Trừ tài khoản kho. Sau đó chờ kế toán xác nhận "Đã lên phiếu nhập hàng".', 'vd: trả NCC sữa đơn 12/12'],
       ['muon_ck', `${lhp} chuyển vào tài khoản kho`, `Tài khoản kho thêm · kho nợ ${lhp} thêm`, `Tài khoản kho thêm, kho nợ ${lhp} thêm (thành khoản nợ Kho tổng của ${lhp} ở Công nợ). Không phải chi phí của ${lhp}.`, ''],

@@ -107,7 +107,7 @@ export function noKhoi(B, D, o) {
       <span class="who"><b>${p.name}</b>${p.phone ? html` <span class="st-meta">${p.phone}</span>` : ''}${p.grp === 'kho' ? html` <span class="pill ok">✓ không nhắc</span>` : ''}<small>${p.open.length} khoản · ${p.oldest ? `lâu nhất ${p.oldest} ngày` : 'ghi hôm nay'}</small></span>
       <b class="cn-amt">${fmt(p.owe)}</b><span class="go">›</span></a></div>`;
   const paidRow = (r) => html`<div class="cn-r paid" data-s="${fold(nameOf(r) + ' ' + (r.phone || ''))}">
-      <div class="who"><span>${nameOf(r)}</span> <span class="st-meta">· nợ ${dmy(r.date).slice(0, 5)}</span>${r.paid_kind === 'tru_luong' ? html`<small>${tlTxt(r)}</small>` : r.paid_kind === 'quan_chiu' ? html`<small>${qcTxt()}</small>` : html`<small class="cn-ok">✓ Trả ${paidTxt(r)}</small>`}</div>
+      <div class="who"><span>${nameOf(r)}</span> <span class="st-meta">· nợ ${dmy(r.date).slice(0, 5)}</span>${r.paid_kind === 'tru_luong' ? html`<small>${tlTxt(r)}</small>` : r.paid_kind === 'quan_chiu' ? html`<small>${qcTxt()}</small>` : r.paid_kind === 'bu_tru' ? html`<small class="cn-tl"><b>Bù trừ Quỹ kho</b> — không có tiền vào quán</small>` : html`<small class="cn-ok">✓ Trả ${paidTxt(r)}</small>`}</div>
       <span class="cn-amt">${fmt(r.amount)}</span>${tlHuy(r)}${qcHuy(r)}${r.can_unthu && ed ? html`<button type="button" class="btn sm secondary cn-unthu" data-id="${r.id}">Bỏ đã thu</button>` : ''}</div>`;
   const group = (g) => {
     const rows = B.rows.filter((r) => r.grp === g);
@@ -125,7 +125,7 @@ export function noKhoi(B, D, o) {
   return html`<section class="stack cn-wrap" id="stc-no">${head}
     <div class="cn-top"><div class="cn-big">Còn nợ <b>${fmt(total)}</b> <span class="st-meta">· ${nOpen} khoản</span></div>
       ${R ? html`<div class="cn-paidm">Cho nợ ${viewL} <b class="stc-amt chi">−${fmt(R.cho)}</b> · Đã thu nợ ${viewL} <b class="stc-amt thu">+${fmt(R.tra)}</b></div>` : ''}
-      <div class="cn-paidm">Đã thu ${nowL} (không tính trừ lương) <b>${fmt(sumOf(paidM.filter((r) => !['tru_luong', 'quan_chiu'].includes(r.paid_kind))))}</b></div></div>
+      <div class="cn-paidm">Đã thu ${nowL} (không tính trừ lương) <b>${fmt(sumOf(paidM.filter((r) => !['tru_luong', 'quan_chiu', 'bu_tru'].includes(r.paid_kind))))}</b></div></div>
     <div class="cn-ks"><a class="cn-k tot ${gOn ? '' : 'on'}" href="${o.link({ qua: o.qua })}"><span class="k">Tất cả</span></a>${DEBT_GRPS.map(chip)}</div>
     ${lateRows.length ? html`<a class="cn-latebox ${onlyLate ? 'on' : ''}" href="${o.link({ qua: onlyLate ? '' : '1', g: o.g })}">⚠ Khách nợ quá ${LATE} ngày: <b>${lateRows.length} khoản · ${fmt(sumOf(lateRows))}</b> ${onlyLate ? '— bấm để xem tất cả' : '— bấm để chỉ xem khách quá 7 ngày'}</a>` : ''}
     <input class="input" id="cn-find" type="search" placeholder="Tìm tên / số điện thoại…" autocomplete="off" aria-label="Tìm tên / số điện thoại người nợ">

@@ -144,3 +144,21 @@ do $$ declare x bigint; j jsonb; begin
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG T4 lỗi giữa chừng — %', sqlerrm; end if; end;
 end $$;
+
+-- ===== Sửa sau soát cuối (08/12): khoản nợ tạo từ "LHP chuyển vào tài khoản kho" không cần xác nhận, không sửa / xoá / chuyển được ở Công nợ
+do $$ declare id1 bigint; dn bigint; n0 bigint := (select count(*) from public.app__kho_cho_xn()); e text; begin
+  begin
+    perform pg_temp.vai('kt'); id1 := pg_temp.ghi('muon_ck', 200000); dn := (select debt_id from public.kho_quy where id = id1);
+    perform pg_temp.dat('S1 khoản nợ của "LHP chuyển vào TK kho" không vào Chờ kế toán', not exists (select 1 from public.app__kho_cho_xn() where nguon = 'debt' and ref_id = dn)
+      and (select count(*) from public.app__kho_cho_xn()) = n0, (select count(*) from public.app__kho_cho_xn())::text || ' / trước ' || n0);
+    perform pg_temp.vai('chu');
+    e := pg_temp.loi(format('select public.app_cn_debt_fix(%s, 1000, %L)', dn, 'thử')); perform pg_temp.dat('S1 Công nợ: không sửa số được', e like '%Quỹ kho%', coalesce(e, 'không chặn'));
+    e := pg_temp.loi(format('select public.app_cn_debt_fix(%s, null, %L)', dn, 'thử')); perform pg_temp.dat('S1 Công nợ: không xoá được (Sửa → Xoá)', e like '%Quỹ kho%', coalesce(e, 'không chặn'));
+    e := pg_temp.loi(format('select public.app_cn_debt_delete(%s)', dn)); perform pg_temp.dat('S1 Công nợ: không xoá được', e like '%Quỹ kho%', coalesce(e, 'không chặn'));
+    e := pg_temp.loi(format('select public.app_cn_debt_save(%s, %L::jsonb)', dn, json_build_object('branch_id', public.app__kho_lhp(), 'name', 'Kho tổng', 'amount', 1000, 'kind', 'ck', 'grp', 'kho', 'xac_nhan', true)));
+    perform pg_temp.dat('S1 Công nợ: không sửa được (ô Sửa)', e like '%Quỹ kho%', coalesce(e, 'không chặn'));
+    e := pg_temp.loi(format('select public.app_cn_debt_to_family(%s, 1)', dn)); perform pg_temp.dat('S1 Công nợ: không chuyển sang gia đình được', e like '%Quỹ kho%', coalesce(e, 'không chặn'));
+    perform pg_temp.dat('S1 khoản nợ còn nguyên', exists (select 1 from public.shift_debts where id = dn and amount = 200000 and closed_at is null));
+    raise exception 'HOANTAC';
+  exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG S1 lỗi giữa chừng — %', sqlerrm; end if; end;
+end $$;

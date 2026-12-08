@@ -41,7 +41,7 @@ export function makeP5(T, me, CA) {
         .sort((a, b) => (a[0] !== b[0] ? (a[0] < b[0] ? 1 : -1) : a[1] - b[1] || b[2] - a[2])).map((x) => x[3]);
       return { role: r, start: K.start, month: m, today: today(), lhp: { id: 1, code: 'LHP' }, no, no_quan: [], ton: ton(), no_lhp: noLhp(), bu_max: Math.max(0, noLhp()), dau: K.dau.length ? K.dau : null,
         cho_xn: choXn(), cho_nhan: K.gd.filter((k) => k.trang_thai === 'cho_nhan' && !k.huy_at), so }; },
-    app_kho_xac_nhan({ p_nguon, p_id, p_bo }) { if (!['chu', 'kt'].includes(ro())) throw new Error('Chỉ Chủ hoặc Kế toán làm được việc này.'); P.log.push(['app_kho_xac_nhan', p_nguon, p_id]);
+    app_kho_xac_nhan({ p_nguon, p_id, p_bo }) { if (!['chu', 'kt'].includes(ro())) throw new Error('Chỉ Chủ hoặc Kế toán làm được việc này.'); P.log.push(['app_kho_xac_nhan', p_nguon, p_id, !!p_bo]);
       const x = p_nguon === 'debt' ? (K.debts || []).find((y) => y.id === p_id) : K.gd.find((y) => y.id === p_id); if (!x) throw new Error('Không tìm thấy khoản cần xác nhận — tải lại trang.'); x.xn = !p_bo; },
     app_kho_dau({ p_ngay, p_so, p_ly_do }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ.'); if (K.start) ly(p_ly_do); K.start = p_ngay; K.dau.unshift({ ngay: p_ngay, so_du: p_so, ly_do: p_ly_do, by: 'Chủ', at: now() }); },
     app_kho_ghi(a) { trung(a); if (!['chu', 'kt'].includes(ro())) throw new Error('Chỉ Chủ hoặc Kế toán làm được việc này.'); const p = a.p; P.log.push(['app_kho_ghi', p.loai]);

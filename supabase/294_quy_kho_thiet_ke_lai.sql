@@ -12,6 +12,12 @@ alter table public.shift_debts add constraint shift_debts_collect_kind_check
   check (collect_kind is null or collect_kind in ('tien_mat', 'chuyen_khoan', 'gia_dinh', 'tru_luong', 'quan_chiu', 'bu_tru'));   -- bu_tru: đóng bằng bù trừ Quỹ kho, không có tiền
 
 
+do $$ begin   -- lần chạy đầu: không được còn giao dịch Quỹ kho kiểu cũ (sẽ thôi tính vào Kho nợ LHP)
+  if not exists (select 1 from public.app_migrations where file = '294_quy_kho_thiet_ke_lai.sql')
+     and exists (select 1 from public.kho_quy where huy_at is null and (loai in ('muon_tra_ho', 'tra_lhp', 'bu_tru') or (loai = 'muon_ck' and debt_id is null))) then
+    raise exception 'Tệp 294 dừng: còn giao dịch Quỹ kho kiểu cũ (mượn / trả LHP / bù trừ) chưa huỷ — xem lại trước khi chạy.'; end if;
+end $$;
+
 -- ===================== Phần 1: Kho nợ LHP = nợ Kho tổng chưa thu · bỏ "Cho kho tổng mượn" · bắt đầu 01/11
 -- Nguồn sự thật của "kho nợ <quán>" là các khoản nợ Kho tổng (shift_debts.grp = 'kho') chưa đóng — Quỹ kho và Công nợ luôn cùng số.
 create or replace function public.app__kho_no_quan() returns table(branch_id bigint, so bigint)
@@ -65,6 +71,7 @@ language sql stable security definer set search_path = public as $$
     from public.shift_debts d left join public.shift_reports r on r.id = coalesce(d.report_id, d.mv_report)
     left join public.kho_xac_nhan x on x.nguon = 'debt' and x.ref_id = d.id
    where d.grp = 'kho' and d.rest_of is null
+     and not exists (select 1 from public.kho_quy z where z.debt_id = d.id)   -- khoản tạo kèm "LHP chuyển vào tài khoản kho": không phải trả nhà cung cấp
   union all
   select 'kho', k.id, null, k.ngay, null, null, k.noi_dung, k.so_tien, k.hinh_thuc, x.by_account, x.at, x.so_tien is not distinct from k.so_tien and x.ref_id is not null
     from public.kho_quy k left join public.kho_xac_nhan x on x.nguon = 'kho' and x.ref_id = k.id
@@ -166,14 +173,19 @@ begin
   if (k.loai in ('muon_ck', 'thu_khac') or (k.loai = 'tra_kho' and k.trang_thai = 'xong')) and public.app__kho_ton() < k.so_tien then
     raise exception 'Tiền này Quỹ kho đã dùng (chỉ còn %) — huỷ khoản chi trước.', public.app__vnd(public.app__kho_ton()); end if;
   if k.loai = 'muon_ck' and k.debt_id is not null then
+    perform 1 from public.shift_debts where id = k.debt_id for update;
+    if exists (select 1 from public.shift_debts where id = k.debt_id and collect_kind = 'bu_tru') then raise exception 'Khoản này đã được bù trừ — huỷ lần bù trừ trước.'; end if;
     if exists (select 1 from public.shift_debts where id = k.debt_id and closed_at is not null) then raise exception 'Kho đã trả khoản này — bỏ thu nợ ở Công nợ trước.'; end if;
-    delete from public.shift_debts where id = k.debt_id;
+    delete from public.shift_debts where id = k.debt_id and closed_at is null;
   end if;
   if k.loai = 'bu_tru' then   -- mở lại các nợ Kho tổng bù trừ đã đóng, bỏ phần tách
+    perform 1 from public.shift_debts where id in (select debt_id from public.kho_bu_no where kho_id = k.id union select rest_id from public.kho_bu_no where kho_id = k.id) for update;
+    if exists (select 1 from public.kho_bu_no x join public.shift_debts r on r.id = x.rest_id where x.kho_id = k.id and r.collect_kind = 'bu_tru') then
+      raise exception 'Phần còn lại đã nằm trong một lần bù trừ sau — huỷ lần bù trừ sau trước.'; end if;
     if exists (select 1 from public.kho_bu_no x join public.shift_debts r on r.id = x.rest_id where x.kho_id = k.id and r.closed_at is not null) then
       raise exception 'Phần còn lại đã thu — bỏ thu ở Công nợ trước rồi mới huỷ bù trừ.'; end if;
     for b in select * from public.kho_bu_no where kho_id = k.id loop
-      if b.rest_id is not null then delete from public.shift_debts where id = b.rest_id; end if;
+      if b.rest_id is not null then delete from public.shift_debts where id = b.rest_id and closed_at is null; end if;
       update public.shift_debts set closed_at = null, closed_by = null, collect_kind = null, close_note = null where id = b.debt_id and collect_kind = 'bu_tru';
     end loop;
   end if;
@@ -267,5 +279,29 @@ begin
           'noi_dung', 'Thu nợ ở Công nợ · ' || coalesce(t.noi_dung, ''), 'hinh_thuc', t.kind, 'quy', -1, 'no', -1, 'can_huy', false)
         from public.app__kho_da_tra() t where left(t.ngay, 7) = m) x), '[]'));
 end $$;
+
+-- ===================== Phần 5: khoản nợ tạo từ "LHP chuyển vào tài khoản kho" chỉ sửa / huỷ ở Quỹ kho (soát cuối 08/12)
+create or replace function public.app__cn_fix_chan(d public.shift_debts) returns text
+language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  if d.report_id is not null then return 'Khoản nợ này ghi ở phiếu ca — sửa ở trang đối soát của ca.'; end if;
+  if exists (select 1 from public.kho_quy k where k.debt_id = d.id and k.huy_at is null) then return 'Khoản này tạo từ Quỹ kho (LHP chuyển vào tài khoản kho) — sửa / huỷ ở Quỹ kho.'; end if;   -- tệp 294
+  if d.closed_at is not null then return case when d.collect_kind = 'tru_luong' then 'Khoản nợ đã trừ lương — Huỷ trừ lương trước.' else 'Khoản nợ đã thu — Huỷ thu (Bỏ đã thu) trước.' end; end if;
+  if d.rest_of is not null then return 'Đây là phần còn thiếu của một lần trả nợ — Bỏ đã thu ở khoản gốc.'; end if;
+  if d.from_loan is not null or d.split_from is not null or d.gap_report is not null or d.mv_report is not null then return 'Khoản này sinh từ chỗ khác nên không sửa ở đây.'; end if;
+  if public.app__fin_locked(d.branch_id, left(d.created_at, 10)) then return 'Tháng của khoản nợ này đã CHỐT — Chủ mở lại tháng trước.'; end if;
+  return null;
+end $$;
+revoke all on function public.app__cn_fix_chan(public.shift_debts) from public, anon, authenticated;
+select pg_temp.va294('public.app_cn_debt_save(bigint, jsonb)'::regprocedure,
+  $c$    if old.closed_at is not null then raise exception 'Khoản nợ đã thu — không sửa được.'; end if;$c$,
+  $c$    if old.closed_at is not null then raise exception 'Khoản nợ đã thu — không sửa được.'; end if;
+    if exists (select 1 from public.kho_quy k where k.debt_id = old.id and k.huy_at is null) then raise exception 'Khoản này tạo từ Quỹ kho (LHP chuyển vào tài khoản kho) — sửa / huỷ ở Quỹ kho.'; end if;   -- tệp 294: khoản Quỹ kho$c$,
+  'tệp 294: khoản Quỹ kho');
+select pg_temp.va294('public.app_cn_debt_to_family(bigint, bigint)'::regprocedure,
+  $c$  if d.closed_at is not null then raise exception 'Khoản nợ này đã trả / đã chuyển rồi.'; end if;$c$,
+  $c$  if d.closed_at is not null then raise exception 'Khoản nợ này đã trả / đã chuyển rồi.'; end if;
+  if exists (select 1 from public.kho_quy k where k.debt_id = d.id and k.huy_at is null) then raise exception 'Khoản này tạo từ Quỹ kho (LHP chuyển vào tài khoản kho) — sửa / huỷ ở Quỹ kho.'; end if;   -- tệp 294: khoản Quỹ kho$c$,
+  'tệp 294: khoản Quỹ kho');
 
 insert into public.app_migrations(file) values ('294_quy_kho_thiet_ke_lai.sql') on conflict (file) do nothing;
