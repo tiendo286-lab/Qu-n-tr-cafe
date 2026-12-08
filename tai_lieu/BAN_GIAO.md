@@ -28,6 +28,12 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 08/12/2026 chiều — CHỐT THÁNG: NÚT "THU NỢ NHIỀU KHOẢN" — nhánh `thu-no-nhieu` (worktree `~/milano_thu_no`), chỉ giao diện, không có tệp máy chủ — ĐÃ LÊN WEB 2026.12.08.7 (anh Tiến: "đưa lên web"), app_releases đã ghi
+- Anh chọn bằng nút bấm: tích được **cả Khách nợ lẫn Nợ nội bộ**, ghi **ngoài ca**, một ngày + một loại tiền, **thu đủ** từng khoản. Mỗi khoản gọi `app_stc_collect` (như nút Đã thu ngoài ca).
+- **Anh chốt 08/12:** thu nợ thường làm lúc chốt tháng; tiền thu nợ phải cộng vào **"Phải rút về" của tháng đang chốt** rồi theo phiếu rút về **Quỹ ngoài** (đã kiểm `phepTinh`: dòng thu nợ ngoài ca cộng vào phải rút về). Vì ngày thu thuộc tháng nào thì tiền tính tháng đó → tháng đã qua tự điền **ngày cuối tháng**, có dòng nhắc dưới ô ngày.
+- Bẫy gặp: `requestSubmit` bị ô ngày có `min` chặn (trình duyệt tự báo, không chạy lời báo của web) → hộp để `novalidate`. Dòng đã thu nằm trong phần thu gọn → bài thử đọc `textContent`, không `innerText`.
+- Bài thử: `flow_thunhieu` (chu / qlt / ql × 2 khung), mục 7 `chot_thang_mot_trang.mjs`. Lúc đưa lên trùng phiên tệp 290 sửa cùng `chot_thang_no.js` → ghép tay giữ cả hai, chạy lại thử rồi mới đẩy.
+
 ## 04/12/2026 chiều — SỔ THU CHI GỘP 3 TAB Tổng · Thu · Chi (gộp Công nợ + Chênh lệch tiền) — nhánh `so-thu-chi-gop` (worktree scratchpad `wt2`), tệp 283 — ĐÃ LÊN web 2026.12.04.7 (04/12 tối, anh Tiến: "Chạy đi") + tệp 283 chạy thật 21:17 (chạy thử tự hoàn tác 20:31: app_stc_month T11 của 5 quán giống hệt trước – sau, chỉ thêm chot_tien / ct_can)
 
 - Thiết kế anh duyệt: `tai_lieu/superpowers/specs/2026-12-04-so-thu-chi-gop-design.md`; kế hoạch + sổ quyết định của trợ lý: `tai_lieu/superpowers/plans/2026-12-04-so-thu-chi-gop.md`. Luật đã ghi ở cuối `TINH_NANG_DA_CHOT.md` (mục "Sổ thu chi gộp 3 tab"). Nội dung PR: `work/pr_so-thu-chi-gop.md` (máy anh).
