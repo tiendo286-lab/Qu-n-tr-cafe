@@ -874,6 +874,7 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-12-08-quy-kho-thiet-ke-lai-design
 - **Bắt đầu 01/11/2026.** Lúc chạy: Kho nợ LHP 127.012.000đ (37 khoản chờ xác nhận); số dư tài khoản kho 01/11 đang 0 — Chủ nhập số thật ở Sổ giao dịch › Sửa số dư đầu.
 - **Đợt sau (chờ anh gửi file):** ô **Tồn kho hiện tại** từ file tồn kho Fabi của kho tổng — kế toán tải cuối tháng, hiện tổng, bấm xem từng món theo nhóm.
 - Lãi, "phải rút về", tồn quỹ của 5 quán không đổi khi chạy tệp (đã so trước – sau 30 số).
+- Tệp 295 (08/12, anh: "làm luôn 3 việc nhỏ"): bù trừ đóng khoản cũ nhất trước **theo ngày của khoản gốc** (phần còn lại sau thu / bù trừ một phần giữ ngày gốc); Chốt tháng không báo nghi trùng khoản nợ tạo kèm "LHP chuyển vào tài khoản kho"; Sổ thu chi chỉ hiện đường sang Quỹ kho cho Chủ / Quản lý tổng / Kế toán (quản lý cơ sở thấy chữ "Ghi ở Quỹ kho (Chủ / Kế toán sửa)").
 
 ## 5r29. Hàng hoá › Phiếu xuất thiết kế lại — CHỐT 15/11/2026, mẫu đã duyệt, ĐÃ LÀM (bước 107, máy chủ `93_phieu_xuat_tai_lai.sql`)
 - **Phạm vi**: chỉ để kế toán **tải + tra cứu phiếu** (tải, ghép phiếu vào lần nhận chưa có phiếu xuất, xem / xoá / tải lại, xem ảnh hoá đơn giao). **Bỏ** phần "Hồ sơ nhận hàng còn thiếu" (đã có ở Đối soát / Kiểm soát) và ô "phải trả kho tổng" (tiền tháng chỉ xem ở Kiểm soát để không lệch số).

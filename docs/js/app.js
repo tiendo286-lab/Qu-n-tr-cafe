@@ -208,6 +208,7 @@ const QUY_KHO_ROLES = ['chu', 'ql_tong'];   // + người có quyền Kế toán
 const allowedTab = (perm, href) => (perm === 'vai:duyet' ? DUYET_ROLES.includes(state.me?.role)
   : perm === 'vai:quy_kho' ? QUY_KHO_ROLES.includes(state.me?.role) || can('ke_toan')
   : !perm || [].concat(perm).some((p) => can(p)));
+export const coQuyKho = () => allowedTab('vai:quy_kho');   // ai vào được trang Quỹ kho (Chủ, Quản lý tổng, Kế toán)
 const onPath = (path, href) => path === href || path.startsWith(href + '/');
 const visibleTabs = (tabs) => tabs.filter(([, href, perm]) => allowedTab(perm, href));
 const badges = () => ({ '/quan-ly/cho-duyet': state.cd, '/thong-bao': state.unread, '/quan-ly/canh-bao': state.warn, '/viec': state.tasks, '/quan-ly/giao-viec': state.review, '/cong-viec/qua-han': state.pen, '/ho-tro': state.support, '/cua-toi/khoan-am': state.ka, '/hang-hoa/nhan': state.ghNhan, '/hang-hoa/giao-bu': state.ghBu, '/hang-hoa/doi-soat': state.ghDs, '/hang-hoa': (state.ghNhan || 0) + (state.ghBu || 0) + (state.ghDs || 0) });
