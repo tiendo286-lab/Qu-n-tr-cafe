@@ -1,6 +1,6 @@
 // Định biên TỔNG của một ca (anh Tiến chốt 30/11/2026: "định biên tổng thôi k cần pha chế hay chạy bàn"). Chỉ để nhìn, không chặn gì.
 // x = { need, ca_in, ca_out, co: [[mã người, giờ đến, giờ về], …], phu: [người ca liền kề còn ở quán lúc giao ca — chỉ để không báo thiếu khoảng giờ đó] } (app_cv_thang / app_cv_buoi, tệp 229).
-import { html } from './ui.js?v=2026.12.08.6';
+import { html } from './ui.js?v=2026.12.08.7';
 
 const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
