@@ -234,7 +234,7 @@ export function makeNh(T, me) {
   const ttTra = (id) => { const gd = window.__P5?.kho?.gd || [];
     for (const l of T.kho_quy_phieu.filter((x) => x.invoice_id === id)) { const k = gd.find((g) => g.id === l.kho_id); if (k && !k.huy_at) return { kho_id: k.id, loai: k.loai, trang_thai: k.trang_thai, ngay: k.ngay, nhan_ngay: k.nhan_ngay || null }; }
     return null; };
-  const ttLy = (i) => (!i.doc_no ? 'Chưa có hoá đơn kho' : !(Number(i.total) > 0) ? 'Phiếu chưa có tổng tiền' : i.state === 'dang_chuyen' ? 'Chưa nhận hàng' : !i.recon_at ? 'Chưa quản lý đối soát' : !i.split_from && !i.kt_at ? 'Chưa kế toán đối soát' : null);
+  const ttLy = (i) => (!i.doc_no ? (i.state === 'dang_chuyen' ? 'Hàng đang tới, chưa có hoá đơn kho' : 'Chờ kế toán ghép hoá đơn kho') : !(Number(i.total) > 0) ? 'Phiếu chưa có tổng tiền' : i.state === 'dang_chuyen' ? 'Chưa nhận hàng' : !i.recon_at ? 'Chưa quản lý đối soát' : !i.split_from && !i.kt_at ? 'Chưa kế toán đối soát' : null);
   T.__tt = { ttTra, ttLy };
   const withEvents = (api) => { for (const k of Object.keys(api)) { const fn = api[k]; if (typeof fn !== 'function' || k === 'app_gh_history') continue;
     api[k] = (...a) => { const S = snap(); const r = fn(...a); soatLai(S); diffEv(S); return r; }; } return api; };
@@ -607,10 +607,11 @@ export function makeNh(T, me) {
       if (!kho && !can('doi_soat')) throw new Error('Bạn không có quyền xem.');
       const mine = (br) => kho || (T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br);
       const code = (br) => { const b = T.branches.find((x) => x.id === br) || {}; return b.display_code || b.code; };
+      const R0 = T.delivery_invoices.filter((i) => (p_branch == null || i.branch_id === p_branch) && mine(i.branch_id));   // tệp 293: cả lần nhận chưa có hoá đơn
       const R = T.delivery_invoices.filter((i) => i.doc_no && (p_branch == null || i.branch_id === p_branch) && mine(i.branch_id));
-      const rows = R.filter((i) => (p_month ? String(i.work_date).slice(0, 7) === p_month : ttTra(i.id)?.trang_thai !== 'xong'))
+      const rows = R0.filter((i) => (p_month ? String(i.work_date).slice(0, 7) === p_month : ttTra(i.id)?.trang_thai !== 'xong'))
         .sort((a, b) => String(a.work_date).localeCompare(String(b.work_date)) || a.id - b.id)
-        .map((i) => ({ id: i.id, branch_id: i.branch_id, code: code(i.branch_id), work_date: i.work_date, doc_no: i.doc_no, total: Number(i.total || 0), cu: !!i.cu_at, tach: !!i.split_from, ly_do: ttLy(i), tick: T.hh_ticks.some((t) => t.invoice_id === i.id), tra: ttTra(i.id) }));
+        .map((i) => ({ id: i.id, branch_id: i.branch_id, code: code(i.branch_id), work_date: i.work_date, doc_no: i.doc_no, total: i.total == null ? null : Number(i.total), cu: !!i.cu_at, tach: !!i.split_from, ly_do: ttLy(i), thieu: T.delivery_followups.filter((f) => f.invoice_id === i.id && f.kind === 'bu' && f.status === 'cho').length, tick: T.hh_ticks.some((t) => t.invoice_id === i.id), tra: ttTra(i.id) }));
       const g = new Map(); R.forEach((i) => { const k = i.branch_id + '|' + String(i.work_date).slice(0, 7); const o = g.get(k) || { branch_id: i.branch_id, code: code(i.branch_id), month: String(i.work_date).slice(0, 7), tien: 0, da: 0, cho: 0 };
         const t = ttTra(i.id); o.tien += Number(i.total || 0); if (t?.trang_thai === 'xong') o.da += Number(i.total || 0); else if (t) o.cho += Number(i.total || 0); g.set(k, o); });
       const tong = [...g.values()].map((o) => ({ ...o, con: o.tien - o.da - o.cho })).filter((o) => (p_month ? o.month === p_month : o.tien - o.da !== 0)).sort((a, b) => a.month.localeCompare(b.month) || a.branch_id - b.branch_id);

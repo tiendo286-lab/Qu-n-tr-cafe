@@ -1,6 +1,7 @@
 // Thẻ "Thanh toán kho" của Hàng hoá (tệp 292, anh Tiến chốt + duyệt mẫu 08/12/2026 — tai_lieu/superpowers/specs/2026-12-08-thanh-toan-kho-theo-phieu-design.md).
 //  Thay thẻ Chốt tháng: mỗi dòng là một phiếu có hoá đơn kho. Chủ tích phiếu đã xong đủ bước → dòng tổng cộng đúng tiền các phiếu đã tích, chia theo cơ sở →
 //  "Trả kho X đ" (không có ô số tiền; tiền đi Quỹ ngoài → kế toán Đã nhận → Quỹ kho). Phiếu đã nằm trong lần trả thì khoá. Bù trừ với tiền kho nợ LHP (Chủ, Kế toán).
+//  Tệp 293 (anh Tiến 08/12, "làm theo ảnh 2"): hiện cả lần nhận chưa có hoá đơn kho (mờ, không tích được) + dấu "Còn N món thiếu chờ giao bù".
 //  Kế toán, Quản lý tổng xem mọi cơ sở; quản lý cơ sở chỉ thấy cơ sở mình. Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
 import { catalog } from '../data.js?v=2026.12.08.10';
 import { rpc } from '../sb.js?v=2026.12.08.10';
@@ -53,12 +54,12 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav }) {
   const dong = (r) => {
     const khoa = !chu || !!r.tra || (!!r.ly_do && !r.tick);
     return html`<div class="tt-r ${r.ly_do && !r.tra ? 'mo' : ''}" data-id="${r.id}">
-      <label class="tt-c"><input type="checkbox" class="tt-chk" ${r.tick || r.tra ? 'checked' : ''} ${khoa ? 'disabled' : ''} aria-label="Tích phiếu ${r.doc_no}"></label>
+      <label class="tt-c"><input type="checkbox" class="tt-chk" ${r.tick || r.tra ? 'checked' : ''} ${khoa ? 'disabled' : ''} aria-label="Tích phiếu ${r.doc_no || dmy(r.work_date)}"></label>
       <span class="tt-d" data-cs="${r.code}">${dmy(r.work_date).slice(0, 5)}</span>
-      <a class="tt-n" href="${qs(HH, { id: r.id })}">${r.doc_no}</a>
+      <a class="tt-n" href="${qs(HH, { id: r.id })}">${r.doc_no || 'Chưa có hoá đơn'}</a>
       <span class="tt-cs">${r.code}</span>
-      <b class="tt-m">${fmt(r.total)}</b>
-      <span class="tt-s">${r.cu ? html`<span class="pill tt-cu">Phiếu cũ, nhập bù</span> ` : ''}${r.tach ? html`<span class="pill mute">Hàng thừa</span> ` : ''}${trangThai(r)}</span></div>`;
+      <b class="tt-m">${r.total == null ? '—' : fmt(r.total)}</b>
+      <span class="tt-s">${r.cu ? html`<span class="pill tt-cu">Phiếu cũ, nhập bù</span> ` : ''}${r.tach ? html`<span class="pill mute">Hàng thừa</span> ` : ''}${Number(r.thieu) ? html`<span class="pill off tt-thieu">Còn ${r.thieu} món thiếu chờ giao bù</span> ` : ''}${trangThai(r)}</span></div>`;
   };
   const bang = html`<section class="card tt-list" id="tt-list"><div class="tt-r tt-h"><span>Tích</span><span>Ngày xuất</span><span>Số phiếu</span><span>Cơ sở</span><span class="tt-m">Tiền</span><span>Trạng thái</span></div>
       ${rows.length ? rows.map(dong) : html`<div class="st-meta tt-trong">${thang ? `Tháng ${thg(thang)} không có phiếu.` : 'Không còn phiếu nào chưa trả.'}</div>`}</section>`;

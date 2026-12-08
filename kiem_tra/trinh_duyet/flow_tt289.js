@@ -21,7 +21,9 @@ export default async ({ sleep, out }) => {
     const A = inv(1, b1, '2026-11-03', 'TT289-A', 1200000, { cu_at: '2026-12-08 09:00:00' });
     const B = inv(2, b2, '2026-11-16', 'TT289-B', 800000);
     const C = inv(3, b1, '2026-11-20', 'TT289-C', 500000, { kt_at: null });
-    T.delivery_invoices.push(A, B, C);
+    const G = inv(4, b1, '2026-11-24', null, null, { state: 'cho_hoa_don', kt_at: null });   // tệp 293: lần nhận chưa có hoá đơn kho
+    T.delivery_invoices.push(A, B, C, G);
+    T.delivery_followups.push({ id: id0 + 50, invoice_id: B.id, branch_id: b2.id, kind: 'bu', status: 'cho', name: 'Sữa đặc thử', unit: 'Hộp', qty: 2 });
     if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id }); }
     if (!chu) T.hh_ticks.push({ invoice_id: A.id, by_account: 1, at: '2026-12-08 09:30:00' });
     const row = (x) => $(`.tt-r[data-id="${x.id}"]`); const chk = (x) => row(x)?.querySelector('input.tt-chk');
@@ -31,6 +33,8 @@ export default async ({ sleep, out }) => {
     check(!!row(A) && !!row(C), 'Thấy phiếu cơ sở của mình');
     check(/Phiếu cũ, nhập bù/i.test(txt(row(A))), 'Phiếu 03/11 mang nhãn "Phiếu cũ, nhập bù"');
     check(chk(C)?.disabled && /kế toán đối soát/i.test(txt(row(C))), `Phiếu chưa đủ bước: ô tích mờ + lý do (${txt(row(C))})`);
+    check(!!row(G) && chk(G)?.disabled && /Chưa có hoá đơn/.test(txt(row(G))) && /ghép hoá đơn/i.test(txt(row(G))) && /—/.test(txt(row(G))), `Lần nhận chưa có hoá đơn: hiện mờ, không tích được (${txt(row(G))})`);
+    if (!ql) check(/Còn 1 món thiếu chờ giao bù/i.test(txt(row(B))), `Phiếu còn hàng thiếu có dấu (${txt(row(B))})`);
     check(!!$('#tt-tong') && $('#tt-tong').innerText.includes(b1.display_code || b1.code), 'Có bảng tổng theo tháng và cơ sở');
     if (ql) {
       check(!row(B), 'Quản lý cơ sở không thấy phiếu cơ sở khác');

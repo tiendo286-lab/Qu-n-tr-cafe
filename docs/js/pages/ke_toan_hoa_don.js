@@ -200,7 +200,7 @@ export async function render({ params, can }) {
     const waiting = (bid) => needMerge.filter((x) => String(x.branch_id) === String(bid));
     const res = (x) => (x.done ? html`<span class="pill ok">✓ đã lưu</span>` : x.fail ? html`<span class="pill off">✗ ${x.fail}</span>` : x.err ? html`<span class="pill off">✗ không đọc được</span>`
       : x.dup ? html`<span class="pill mute">trùng — bỏ qua</span>` : !x.P.doc_no || !x.P.ship_at ? html`<span class="pill off">✗ thiếu số đơn / ngày</span>` : !x.br ? html`<span class="pill warn">? chọn cơ sở</span>`
-        : waiting(x.br).length && !x.merge ? html`<span class="pill info">🔗 có lần nhận chưa có phiếu</span>` : cuRow(x) ? html`<span class="pill px-cu">Phiếu cũ, nhập bù</span>` : html`<span class="pill ok">✓ sẵn sàng</span>`);
+        : cuRow(x) ? html`<span class="pill px-cu">Phiếu cũ, nhập bù</span>` : waiting(x.br).length && !x.merge ? html`<span class="pill info">🔗 có lần nhận chưa có phiếu</span>` : html`<span class="pill ok">✓ sẵn sàng</span>`);
     const okRow = (x) => x.P && !x.dup && !x.done && x.P.doc_no && x.P.ship_at && x.br;
     const cuRow = (x) => x.P && !x.merge && !!x.P.ship_at && x.P.ship_at.slice(0, 10) < MOC_CU;   // tệp 292: ngày xuất trước 15/11/2026 → phiếu cũ
     const dl = dialog(html`<div class="stack px-dlg px-wide" style="gap:8px"><div><b style="font-size:17px">Tải phiếu xuất · ${files.length} file</b> <span class="st-meta">— kiểm tra rồi bấm Lưu</span></div><div id="px-mt"></div>
