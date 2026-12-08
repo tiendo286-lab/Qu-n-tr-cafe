@@ -58,7 +58,10 @@ Phiếu cũ: anh chọn **bỏ qua bước nhận và đối soát**, không ch�
 - Thêm phần tổng theo tháng và cơ sở: Tiền hàng · Đã trả · Đang chờ nhận · Còn nợ. Phần này thay bảng của thẻ Chốt tháng cũ.
 
 ### 5.3 Trả kho (vẫn qua Quỹ ngoài → Quỹ kho)
-- Nút "Trả kho X đ" mở hộp trả hiện có của Quỹ kho (ngày, hình thức, nội dung), **không có ô số tiền**: số tiền là tổng các phiếu đã tích, kèm danh sách phiếu.
+- **Dòng tiền của anh Tiến (08/12):** cuối tháng anh thu hết tiền còn lại của các quán về. Tiền đó **vẫn là tiền của quán**. Chốt tháng tính tiền hàng, điện nước…, và trước khi chốt thêm được bất kỳ chi phí nào. Các chi phí này chi từ chính tiền đã thu về đó. Chốt xong, phần còn lại mới là lợi nhuận về Quỹ ngoài.
+  → **Trả kho = chi bằng tiền đã thu về của chính quán có phiếu.** Anh chọn (08/12): **ghi theo từng quán, CHƯA tách quỹ**. Tiền vẫn đi như hiện nay (Quỹ ngoài là một chỗ chung), nhưng hộp trả và lịch sử ghi rõ "Lấy từ tiền đã thu về của quán: LHP … · ĐK …".
+  Tách hẳn "tiền quán đã thu về, chờ chốt" khỏi "Lợi nhuận – Quỹ ngoài" là **việc riêng sau** (Chốt tháng + Quỹ ngoài, vùng khoá), không làm trong việc này.
+- Nút "Trả kho X đ" mở hộp trả hiện có của Quỹ kho (ngày, hình thức, nội dung), **không có ô số tiền**: số tiền là tổng các phiếu đã tích, kèm danh sách phiếu và số tiền của từng quán.
 - Máy chủ kiểm lại: mọi phiếu vẫn đủ điều kiện, chưa nằm trong lần trả nào khác, tổng tiền không đổi so với lúc Chủ mở hộp (đổi thì báo "Số vừa thay đổi, tải lại").
 - Lần trả ghi rõ gồm những phiếu nào. Phiếu chuyển sang **"Chờ kế toán nhận tiền"** và bị khoá.
 - Kế toán bấm **Đã nhận** (Chủ bấm thay được) thì phiếu thành **"Đã trả"**. Quỹ kho cộng tiền như hiện nay.
