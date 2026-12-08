@@ -164,7 +164,7 @@ export default async ({ sleep, out }) => {
         await go('#/hang-hoa/doi-soat?ds=' + pA, '#gh-ds .page-head'); check(!$('#gh-bu-nhac'), 'Không có món trùng thì không nhắc');
         // Đã đối soát: nút Mở lại + lọc Ngày đối soát
         await go('#/hang-hoa?cn=1&nhanh=hom_nay&loai=ds&xem=ds', '#hh-list');
-        check($('[data-loc-kind]')?.value === 'ds' && !!cd('PXE') && !cd('PXCU') && all('.hh-day').some((x) => /đối soát/i.test(txt(x))), `Lọc theo Ngày đối soát (${all('.hh-day').map(txt).join('|')})`);
+        check(/Ngày đối soát/.test(txt($('#hh-cu-loc'))) && !$('[data-loc]') && !!cd('PXE') && !cd('PXCU') && all('.hh-day').some((x) => /đối soát/i.test(txt(x))), `Đường dẫn cũ lọc Ngày đối soát vẫn mở đúng (${all('.hh-day').map(txt).join('|')})`);
         check(/đối soát \d\d\/\d\d/i.test(txt(cd('PXE'))) && !!cd('PXE').querySelector('.hh-reopen'), 'Đã đối soát: ghi ai đối soát ngày nào, có nút Mở lại');
         cd('PXE').querySelector('.hh-reopen').click(); await wait('#gh-ds .page-head'); await sleep(1500);
         check(location.hash === '#/hang-hoa/doi-soat?ds=' + pE && !DATA.delivery_invoices.find((x) => x.id === pE).recon_at, `Mở lại đối soát từ thẻ (${location.hash})`);
@@ -211,18 +211,22 @@ export default async ({ sleep, out }) => {
         await go('#/hang-hoa?id=' + pT, '#hh-head'); check(all('#hh-head a.btn').some((a) => /Xác nhận hàng giao bù/i.test(txt(a)) && a.getAttribute('href').endsWith('xem=' + kT.id)), 'Trang một lần nhận: nút xác nhận giao bù mở đúng phiếu con');
       }
       // điện thoại: khung lọc gọn
-      await go('#/hang-hoa?cn=all&nhanh=7_ngay&loai=giao', '#hh-list');
+      await go('#/hang-hoa?cn=all', '#hh-list');
       if (window.innerWidth <= 400) {
         const box = $('#hh-locq'); const rowsOf = (sel) => new Set(all(sel).map((a) => Math.round(a.getBoundingClientRect().top / 8))).size;
-        const tran = all('#hh-locq a, #hh-loc-nut, .hh-tabs a').filter((a) => { const g = document.createRange(); g.selectNodeContents(a); const t = [...g.getClientRects()].filter((x) => x.width); const b0 = a.getBoundingClientRect(); const bd = a.querySelector('.badge'); return !bd && t.some((x) => x.right > b0.right - 1 || x.left < b0.left + 1); });
+        const tran = all('#hh-locq a, .hh-tabs a').filter((a) => { const g = document.createRange(); g.selectNodeContents(a); const t = [...g.getClientRects()].filter((x) => x.width); const b0 = a.getBoundingClientRect(); const bd = a.querySelector('.badge'); return !bd && t.some((x) => x.right > b0.right - 1 || x.left < b0.left + 1); });
         check(!tran.length, `Điện thoại: chữ nằm gọn trong nút (${tran.map(txt).join(', ')})`);
         check(box.offsetHeight <= 230, `Điện thoại: khung lọc gọn (cao ${box.offsetHeight}px)`);
         check(rowsOf('.hh-tabs a') === 1 && rowsOf('.hh-wrap .branch-tabs a') === 1, `Điện thoại: thẻ trang và cơ sở mỗi loại một dòng (${rowsOf('.hh-tabs a')}, ${rowsOf('.hh-wrap .branch-tabs a')})`);
-        check(!$('[data-loc]').offsetParent && /Ngày giao/.test(txt($('#hh-loc-nut'))) && /7 ngày/.test(txt($('#hh-loc-nut'))), `Điện thoại: bộ lọc ngày thu lại, ghi đang lọc gì (${txt($('#hh-loc-nut'))})`);
-        $('#hh-loc-nut').click(); await sleep(200); check(!!$('[data-loc]').offsetParent, 'Bấm thì mở bộ lọc ngày');
-        all('.loc-p').find((a) => a.dataset.nhanh === 'thang_nay').click(); await sleep(400); await wait('#hh-list'); await sleep(1200); check(/Tháng này/.test(txt($('#hh-loc-nut'))) && !!$('[data-loc]').offsetParent, `Chọn khoảng ngày: nút ghi theo, bộ lọc vẫn mở (${txt($('#hh-loc-nut'))})`);
-        $('#hh-loc-nut').click(); await sleep(200); check(!$('[data-loc]').offsetParent, 'Bấm lại thì thu gọn');
-      } else check(!!$('[data-loc]').offsetParent && !$('#hh-loc-nut').offsetParent, 'Máy tính: bộ lọc ngày luôn hiện, không có nút thu gọn');
+      }
+      // 08/12 (anh Tiến): chỉ lọc Tháng + Cơ sở, ngày mới nhất trước
+      { const sel = $('#hh-thang'); check(!!sel && !!sel.offsetParent && !$('[data-loc]') && !$('#hh-loc-nut'), 'Bộ lọc chỉ còn ô Tháng + nút cơ sở');
+        const m = sel.value; const prev = [...sel.options].map((o) => o.value).find((v) => v < m);
+        const ds = all('.hh-day:not(.hh-wait)').map((x) => (txt(x).match(/(\d\d)\/(\d\d)\/(\d{4})/) || []).slice(1).reverse().join('-')).filter(Boolean);
+        check(ds.every((x, k) => !k || ds[k - 1] >= x), `Ngày mới nhất trước (${ds.join(' ')})`);
+        sel.value = prev; sel.dispatchEvent(new Event('change')); await sleep(900); await wait('#hh-list'); await sleep(900);
+        check(location.hash.includes('thang=' + prev) && $('#hh-thang').value === prev, `Chọn tháng: mở đúng tháng (${location.hash})`);
+        check(/thang=/.test($('#hh-locq .branch-tabs a').getAttribute('href') || ''), 'Đổi cơ sở giữ tháng đang chọn'); }
       check(noOverflow(), 'Khung lọc gọn không tràn ngang');
     } else {
       await go('#/lich', '.main'); await sleep(800);

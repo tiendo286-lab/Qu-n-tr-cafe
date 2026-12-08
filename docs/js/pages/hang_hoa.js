@@ -11,7 +11,7 @@ import { dmy, vnd } from '../tien.js?v=2026.12.08.13';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.08.13';
 import { render as rerender } from '../app.js?v=2026.12.08.13';
 import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.08.13';
-import { KINDS, LOC_CSS, PRESETS, locBar, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.08.13';
+import { KINDS, monthRange, readLoc } from '../loc_ngay.js?v=2026.12.08.13';
 import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.08.13';
 import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.08.13';
 import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.08.13';
@@ -81,28 +81,35 @@ export async function render({ params, can }) {
   const staff = !can('doi_soat') && !can('ke_toan');
   if (staff) return staffPage(params, can);
   if (params.id) return detailPage(Number(params.id), can);
-  if (params.tab === 'tt' || params.tab === 'chot') return ttPage(params, can, { HH_CSS, tabsNav, head: TT_HEAD });   // tệp 292: Thanh toán kho thay thẻ Chốt tháng (anh Tiến 08/12)
+  if (params.tab === 'tt' || params.tab === 'chot') return ttPage(params, can, { HH_CSS, tabsNav, thangSel, head: TT_HEAD });   // tệp 292: Thanh toán kho thay thẻ Chốt tháng (anh Tiến 08/12)
   return params.tab === 'bc' ? listPage(params, can, 'bc') : listPage(params, can, 'nhan');
 }
 
-const tabsNav = (tab, q) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'tt' ? 'on' : ''}" href="${qs(HH, { tab: 'tt' })}">Thanh toán kho</a></nav>`;
+const tabsNav = (tab, q, cn = null) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'tt' ? 'on' : ''}" href="${qs(HH, { tab: 'tt', cn: cn ?? '' })}">Thanh toán kho</a></nav>`;
 const TT_HEAD = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Chủ tích từng phiếu đã xong để trả kho tổng. Tiền trả bằng đúng tổng các phiếu đã tích.</div></div></div>`;
 const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') || d.work_date || '';
 
 // ---------------------------------------------------------------- quản lý / kế toán / chủ: Nhận hàng + Tổng báo cáo
-let LOC_MO = false;   // điện thoại: bộ lọc ngày đang mở hay thu gọn (nhớ trong lúc mở web)
+// anh Tiến 08/12: cả 3 thẻ Hàng hoá chỉ lọc Tháng + Cơ sở, phiếu ngày mới nhất trước (bỏ bộ lọc khoảng ngày / loại ngày; mới mở là tháng này, không nhớ)
+const luiThang = (m, k) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 - k, 1)).toISOString().slice(0, 7); };
+export const thangSel = (cur, today, n = 12) => { const ms = Array.from({ length: n }, (_, k) => luiThang(today.slice(0, 7), k)); if (cur && !ms.includes(cur)) ms.push(cur);
+  return ms.sort().reverse(); };
+const thgVn = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 async function listPage(params, can, tab) {
   const today = vnToday();
   const KS_ = tab === 'bc' ? ['giao', 'nhan'] : ['giao', 'nhan', 'ds'];   // Ngày đối soát: chuyển từ danh sách đối soát cũ (anh Tiến 30/11)
-  const L = locRemember('hh', { params, kinds: ['giao', 'nhan', 'ds'], kindsShown: KS_, today });
+  // ?thang=YYYY-MM; đường dẫn cũ (nhanh / tu–den / loai) vẫn mở đúng khoảng đó; không có gì thì tháng này
+  const thang0 = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.thang || '') ? params.thang : '';
+  const cu = !thang0 && ['nhanh', 'tu', 'den'].some((k) => params[k]);
+  let L = cu ? readLoc({ params, kinds: KS_, today }) : null;
+  if (!L || L.tooLong) L = { kind: KS_.includes(params.loai) ? params.loai : 'giao', ...monthRange(thang0 || today.slice(0, 7)) };
+  const thang = thang0 || L.to.slice(0, 7);
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
   const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
   const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
   const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
-  const q = (o) => qs(HH, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, ...locQuery(L), ...o });
+  const q = (o) => qs(HH, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, thang, ...o });
   const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
-  if (L.tooLong) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}${locTooLong(L, KS_, (o) => q(locQuery(o)))}</div>`,
-    mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); } };
   const [G, D, C, B, KT, LO, KHAC] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
@@ -176,6 +183,8 @@ async function listPage(params, can, tab) {
       <div class="st-meta">${kindTxt(d)} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_at ? ` · ${d.recon_by || 'quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}${nd > 0 ? html` · <b class="hh-late">chờ ${nd} ngày</b>` : ''}</div>
       ${pills(x)}${stepBar(d)}${lechBox(x.lk, money)}${foot(x)}</div>`; };
   const byDs = L.kind === 'ds'; const gday = (d) => (byDs && d.recon_at ? 'ds' + String(d.recon_at).slice(0, 10) : '--' + dayOf(d));   // lọc Ngày đối soát thì nhóm theo ngày đối soát
+  const tOf = (d) => String(d.received_at || d.plan_at || d.created_at || '');
+  rest.sort((a, b) => tOf(b.d).localeCompare(tOf(a.d)) || b.d.id - a.d.id);   // trong một ngày: lần nhận mới nhất trước (anh Tiến 08/12)
   const days = [...new Set(rest.map((x) => gday(x.d)))].sort((a, b) => b.slice(2).localeCompare(a.slice(2)) || b.localeCompare(a));
   const waitHtml = [...new Set(wait.map((x) => recvDay(x.d)))].map((day) => html`<div class="hh-day hh-wait">Chờ đối soát · Ngày ${dmy(day)}</div>${wait.filter((x) => recvDay(x.d) === day).map(card)}`);
   const listHtml = pick.length ? [...waitHtml, ...days.map((k) => html`<div class="hh-day">${k.startsWith('ds') ? 'Đối soát ngày' : 'Ngày'} ${dmy(k.slice(2))}</div>${rest.filter((x) => gday(x.d) === k).map(card)}`)]
@@ -188,7 +197,6 @@ async function listPage(params, can, tab) {
   const owe = G.can_recv && nOwe ? html`<a class="card st-meta" id="hh-bu-link" href="${qs(GB, { cn: br ?? '' })}">Kho còn nợ ${nOwe} món${br === null ? '' : ` của ${brOf(br).code}`} — nhận hàng giao bù ›</a>` : '';
 
   // điện thoại: bộ lọc ngày thu vào một nút ghi đang lọc gì
-  const d5 = (v) => dmy(v).slice(0, 5); const locTxt = `${(PRESETS.find(([k]) => k === L.preset) || [])[1] || 'Khoảng ngày'} (${d5(L.from)} – ${d5(L.to)})`;
   const cnt = (f) => R.filter(f).length;
   const M = C.money || null;
   const report = html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Tình hình nhận hàng</h2><div class="hh-rows">
@@ -211,15 +219,15 @@ async function listPage(params, can, tab) {
 
   return {
     title: 'Nhận hàng hoá',
-    html: html`${HH_CSS}${LOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
+    html: html`${HH_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q, br)}
       <section class="card stack" id="hh-locq" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
-        <button type="button" id="hh-loc-nut" aria-expanded="${LOC_MO ? 'true' : 'false'}"><span>${KINDS[L.kind]} · ${locTxt}</span><span aria-hidden="true">${LOC_MO ? '▴' : '▾'}</span></button>
-        <div id="hh-loc-c" class="${LOC_MO ? 'mo' : ''}">${locBar(L, KS_, (o) => q(locQuery(o)))}</div>
+        <label class="field hh-thang"><span>Tháng</span><select class="input" id="hh-thang">${thangSel(thang, today).map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thgVn(m)}</option>`)}</select></label>
+        ${cu && (L.from !== monthRange(thang).from || L.to !== monthRange(thang).to) ? html`<div class="st-meta" id="hh-cu-loc">Đang xem ${KINDS[L.kind]} ${dmy(L.from)} – ${dmy(L.to)} (đường dẫn cũ) — chọn tháng để xem cả tháng.</div>` : ''}
         ${tab === 'nhan' ? html`<nav class="hh-chips" aria-label="Xem"><a class="${xem === '' ? 'on' : ''}" href="${q({ xem: '' })}">Tất cả (${R.filter(VIEW['']).length})</a><a class="${xem === 'toi' ? 'on' : ''}" href="${q({ xem: 'toi' })}" id="hh-toi">Việc của tôi (${nToi})</a><a class="${xem === 'lech' ? 'on' : ''}" href="${q({ xem: 'lech' })}">Còn hàng lệch (${nLech})</a>${[['cho', 'Chưa nhận'], ['nhan', 'Đã nhận'], ['ds', 'Đã đối soát']].map(([v, t]) => html`<a class="${xem === v ? 'on' : ''}" href="${q({ xem: v })}">${t} (${R.filter(VIEW[v]).length})</a>`)}</nav>` : ''}</section>
       ${tab === 'nhan' ? html`${kt || ql ? html`<div class="toolbar hh-tools">${kt ? html`<a class="btn" href="${PX}">+ Tải hoá đơn của kho</a>` : ''}${nohd}</div>` : ''}${owe}${xem === 'lech' ? html`<div class="st-meta" id="hh-lech-note">${LO === null ? 'Chưa tải được hàng lệch của ngày cũ — tải lại trang để thử lại.' : 'Còn hàng lệch hiện mọi ngày, không theo khoảng ngày đang lọc.'}</div>` : ''}<div class="hh-list" id="hh-list">${listHtml}</div>` : report}</div>`,
-    mount() { wireLoc($('.hh-wrap'), L, (o) => q(locQuery(o))); signLinks($('.hh-wrap'));
-      $('#hh-loc-nut')?.addEventListener('click', (ev) => { LOC_MO = !LOC_MO; const b = ev.currentTarget; b.setAttribute('aria-expanded', String(LOC_MO)); b.lastElementChild.textContent = LOC_MO ? '▴' : '▾'; $('#hh-loc-c').classList.toggle('mo', LOC_MO); });
+    mount() { signLinks($('.hh-wrap'));
+      $('#hh-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value }); });
       $$('.hh-reopen').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm('Mở lại đối soát lần nhận này? Hàng lệch của lần nhận gỡ ra cho tới khi xác nhận xong lại.')) return;
         b.disabled = true;
@@ -502,13 +510,12 @@ export const HH_CSS = html`<style>
   .hh-wrap { max-width: 860px; display: flex; flex-direction: column; gap: 12px; }
   .hh-tabs { margin-bottom: 2px; }
   .hh-pr { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 6px; } .hh-pr-t { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .hh-gach { text-decoration: line-through; color: var(--muted); }
-  #hh-loc-nut { display: none; }
+  #hh-locq .hh-thang { margin: 0; max-width: 260px; } #hh-locq .hh-thang .input { width: 100%; }
   @media (max-width: 600px) {
     .hh-tabs { flex-wrap: nowrap; } .hh-tabs a { padding: 10px 8px; font-size: 13px; flex: 1 1 auto; text-align: center; white-space: nowrap; }
     #hh-locq { padding: 10px !important; } #hh-locq .branch-tabs { flex-wrap: nowrap; gap: 5px; } #hh-locq .branch-tabs a { position: relative; flex: 1 1 auto; padding: 8px 2px; font-size: 13px; text-align: center; white-space: nowrap; }
     #hh-locq .branch-tabs .badge { position: absolute; top: -7px; right: -3px; }
-    #hh-loc-nut { display: flex; justify-content: space-between; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 40px; align-items: center; cursor: pointer; }
-    #hh-loc-c { display: none; } #hh-loc-c.mo { display: block; }
+    #hh-locq .hh-thang { max-width: none; }
     #hh-locq .hh-chips { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr) minmax(0, 1.16fr); gap: 5px; } #hh-locq .hh-chips a { padding: 8px 1px; font-size: 12px; text-align: center; white-space: nowrap; letter-spacing: -.01em; }
     #hh-bu-link { padding: 10px 14px; }
     .hh-tools { gap: 8px; } .hh-tools > .btn, .hh-tools > details { flex: 1 1 100%; } .hh-tools > .btn { min-height: 44px; font-size: 14px; } #hh-nohd > summary { width: 100%; }

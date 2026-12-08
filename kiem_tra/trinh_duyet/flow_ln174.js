@@ -50,9 +50,7 @@ export default async ({ sleep, out }) => {
 
     await tooLong('Phiếu xuất', '#/hang-hoa/phieu-xuat?tt=', 'px', '#px-list');
     await tooLong('Kiểm soát', '#/hang-hoa/kiem-soat?cn=1', 'ks', '.ks-sec');
-    if (role !== 'kt') {
-      await tooLong('Nhận hàng hoá', '#/hang-hoa?xem=ds', 'hh', '#hh-list');   // 30/11: thay danh sách Đối soát › Đã xong đã bỏ
-    }
+    // 08/12 (anh Tiến): trang Nhận hàng hoá chỉ lọc Tháng + Cơ sở — không còn khoảng ngày nên bỏ phần thử của trang này
 
     // ---- (2) loại ngày không mất khi qua mục Chưa nhận
     localStorage.removeItem('locNgay:px');
@@ -71,18 +69,6 @@ export default async ({ sleep, out }) => {
     if (kindNow() !== 'nhan' || saved('px').kind !== 'nhan') throw new Error('Phiếu xuất: tự đổi sang Ngày nhận không được nhớ');
     res.push('Phiếu xuất: loại ngày giữ nguyên khi qua Chưa nhận');
     wide();
-    if (role !== 'kt') {
-      // 30/11: trang Nhận hàng hoá — loại Ngày đối soát giữ khi qua Tổng báo cáo rồi quay lại (báo cáo không có Ngày đối soát)
-      localStorage.removeItem('locNgay:hh');
-      await go('#/hang-hoa?xem=ds&loai=ds&nhanh=thang_nay', '[data-loc-kind]');
-      tabLink('.hh-tabs', 'Tổng báo cáo').click(); await sleep(900); await wait('[data-loc-kind]');
-      if (kindNow() === 'ds') throw new Error('Tổng báo cáo: không được có Ngày đối soát');
-      $$('.loc-p').find((a) => a.dataset.nhanh === '7_ngay').click(); await sleep(900); await wait('[data-loc-kind]');
-      tabLink('.hh-tabs', 'Nhận hàng').click(); await sleep(900); await wait('#hh-list');
-      if (kindNow() !== 'ds') throw new Error('Nhận hàng hoá: qua Tổng báo cáo rồi quay lại thì mất Ngày đối soát — còn ' + kindNow());
-      res.push('Nhận hàng hoá: loại ngày giữ nguyên khi qua Tổng báo cáo');
-      wide();
-    }
   } catch (e) { res.push('FAIL: ' + (e.stack || e)); }
   out.push({ route: 'lọc ngày Hàng hoá 174 (' + role + ')', title: res.join(' | '), errs: res.filter((x) => x.startsWith('FAIL:')) });
 };

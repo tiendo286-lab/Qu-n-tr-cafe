@@ -30,10 +30,14 @@ export default async ({ sleep, out }) => {
 
     await go('#/hang-hoa?tab=tt', '#tt-wrap');   // 08/12: chỉ xem theo tháng — chưa chọn tháng thì mở tháng cũ nhất còn phiếu chưa trả
     { const sel = $('#tt-thang'), m0 = ((await rpc('app_hh_tt', { p_month: null, p_branch: null })).rows || []).map((r) => String(r.work_date).slice(0, 7)).sort()[0];
-      check(!$('#tt-cn') && sel && ![...sel.options].some((o) => !o.value) && sel.value === m0, `Chỉ có ô chọn tháng, tự mở tháng cũ nhất còn nợ (${sel?.value} / ${m0})`); }
+      check(!!$('#tt-cs a.on') && sel && ![...sel.options].some((o) => !o.value) && sel.value === m0, `Lọc Tháng + Cơ sở, tự mở tháng cũ nhất còn nợ (${sel?.value} / ${m0})`); }
     await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
     { const d = all('.tt-r[data-id]').map((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.work_date || '');
-      check(d.length >= 3 && d.every((x, k) => !k || d[k - 1] <= x) && d.every((x) => x.startsWith('2026-11')), `Phiếu tháng 11 xếp theo ngày (${d.join(' ')})`); }
+      check(d.length >= 3 && d.every((x, k) => !k || d[k - 1] >= x) && d.every((x) => x.startsWith('2026-11')), `Phiếu tháng 11 xếp ngày mới nhất trước (${d.join(' ')})`); }
+    if (!ql) { await go(`#/hang-hoa?tab=tt&thang=2026-11&cn=${b2.id}`, '#tt-wrap');
+      check(!!row(B) && !row(A) && all('.tt-r[data-id]').every((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.branch_id === b2.id), 'Lọc cơ sở: chỉ hiện phiếu của cơ sở đó');
+      check(/cn=/.test($('.hh-tabs a').getAttribute('href') || ''), 'Sang thẻ khác giữ cơ sở đang chọn');
+      await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap'); }
     check(/Thanh toán kho/i.test(txt($('.hh-tabs .on'))), `Thẻ "Thanh toán kho" đang chọn (${txt($('.hh-tabs .on'))})`);
     check(!!row(A) && !!row(C), 'Thấy phiếu cơ sở của mình');
     check(/Phiếu cũ, nhập bù/i.test(txt(row(A))), 'Phiếu 03/11 mang nhãn "Phiếu cũ, nhập bù"');

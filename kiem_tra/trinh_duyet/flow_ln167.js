@@ -35,23 +35,14 @@ export default async ({ sleep, out }) => {
       if (order() !== 'LN-D') throw new Error('Chưa nhận: chỉ có D — có ' + order());
       // Đã đối soát: đủ 3 loại, Ngày đối soát 7 ngày → E
       await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=7_ngay', '#hh-list');
-      if (kinds() !== 'giao,nhan,ds') throw new Error('Đã đối soát: phải đủ 3 loại ngày — có ' + kinds());
       if (!has('LN-E') || has('LN-A')) throw new Error('Đã đối soát (Ngày đối soát 7 ngày): phải có E, không có A — có ' + order());
       const E0 = $$('#hh-list .hh-day').map((x) => x.textContent).join('|');
       if (!E0.includes('Đối soát ngày ' + add(day, -1).split('-').reverse().join('/'))) throw new Error('Đã đối soát: phải nhóm theo ngày đối soát — có ' + E0);
       await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=hom_nay', '#hh-list');
       if (has('LN-E')) throw new Error('Đã đối soát (Ngày đối soát hôm nay): không được có E (đối soát hôm qua)');
-      res.push('Chưa nhận đúng; Đã đối soát đủ 3 loại, lọc đúng');
+      res.push('Chưa nhận đúng; Đã đối soát lọc đúng (đường dẫn cũ)');
       wide();
-      // nhớ lựa chọn: bấm nút nhanh "Tháng trước" rồi mở lại trang không tham số
-      $$('.loc-p').find((a) => a.dataset.nhanh === 'thang_truoc').click(); await sleep(900); await wait('[data-loc]');
-      await go('#/hang-hoa/doi-soat?cn=1&tt=xong', '[data-loc]');
-      if ($('.loc-p.on')?.dataset.nhanh !== 'thang_truoc' || $('[data-loc-kind]').value !== 'ds') throw new Error('Không nhớ lựa chọn (Tháng trước + Ngày đối soát)');
-      // đổi ô ngày → đường dẫn có tu/den
-      const f = $('[data-loc-from]'); $('[data-loc-to]').value = day; f.value = add(day, -10); f.dispatchEvent(new Event('change')); await sleep(900); await wait('[data-loc]');
-      if (!location.hash.includes('tu=' + add(day, -10)) || !location.hash.includes('den=' + day)) throw new Error('Đổi ô Từ ngày không lọc lại: ' + location.hash);
-      if ($('.loc-p.on')) throw new Error('Khoảng tự chọn mà vẫn sáng nút nhanh');
-      res.push('Nhớ lựa chọn + ô từ–đến');
+      // 08/12 (anh Tiến): trang Nhận hàng hoá chỉ lọc Tháng + Cơ sở (đường dẫn cũ nhanh / loai vẫn mở đúng — phần trên); không còn nhớ khoảng ngày
     }
     // ---- Phiếu xuất (kế toán / quản lý / chủ): Ngày nhận tháng này → B, C (không có D chưa nhận)
     await go('#/hang-hoa/phieu-xuat?cn=1&loai=nhan&nhanh=7_ngay', '[data-loc]');
