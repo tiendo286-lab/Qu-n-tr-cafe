@@ -1,16 +1,16 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.08.7';
-import { render as rerender } from '../app.js?v=2026.12.08.7';
-import { vnToday } from '../data.js?v=2026.12.08.7';
-import { rpc } from '../sb.js?v=2026.12.08.7';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.08.7';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.7';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.08.7';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, missHien, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo, xepMau, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../chot_thang_tinh.js?v=2026.12.08.7';
-import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.08.7';
-import { daiMau, mountNo, secNo } from '../chot_thang_no.js?v=2026.12.08.7';
-import { NT_STYLE } from '../noi_tien.js?v=2026.12.08.7';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.08.8';
+import { render as rerender } from '../app.js?v=2026.12.08.8';
+import { vnToday } from '../data.js?v=2026.12.08.8';
+import { rpc } from '../sb.js?v=2026.12.08.8';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.08.8';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.08.8';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.08.8';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, missHien, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo, xepMau, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../chot_thang_tinh.js?v=2026.12.08.8';
+import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.08.8';
+import { daiMau, mountNo, secNo } from '../chot_thang_no.js?v=2026.12.08.8';
+import { NT_STYLE } from '../noi_tien.js?v=2026.12.08.8';
 
 export const perm = 'chot_thang';
 
