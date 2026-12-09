@@ -1,9 +1,9 @@
 // Bước 109 — Việc của tôi: việc tự tạo theo Bảng phân công + Giao việc riêng, chia theo từng hạng mục; khách nợ ưu tiên đầu trang.
-import { rpc } from '../sb.js?v=2026.12.09.7';
-import { dmy } from '../tien.js?v=2026.12.09.7';
-import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.09.7';
-import { $, html, str } from '../ui.js?v=2026.12.09.7';
-import { GROUP, JOBS, ORDER, STYLE, bindActions, debtBox, fd, gvCard, gvDue, jobName, learnJobs, money, ms, dur, pcCard, pcDue, rstate, toast, tone } from '../cv_chung.js?v=2026.12.09.7';
+import { rpc } from '../sb.js?v=2026.12.09.8';
+import { dmy } from '../tien.js?v=2026.12.09.8';
+import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.09.8';
+import { $, html, str } from '../ui.js?v=2026.12.09.8';
+import { GROUP, JOBS, ORDER, STYLE, bindActions, debtBox, fd, gvCard, gvDue, jobName, learnJobs, money, ms, dur, pcCard, pcDue, rstate, toast, tone } from '../cv_chung.js?v=2026.12.09.8';
 
 export const perm = 'nhan_viec';
 let CAT = '';

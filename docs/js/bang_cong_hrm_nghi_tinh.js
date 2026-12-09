@@ -3,8 +3,8 @@
 // CHỈ BÀY LẠI: dòng nghỉ / làm thay lấy từ Bảng công (app_bang_cong → covers), luật trừ / phạt y như phieuHrm() ở bang_cong_hrm_tinh.js
 // (nhờ quản lý tìm → trừ bằng tiền x2 của người thay, không x2 thì 150.000đ; bỏ ca → phạt theo `fine`). KHÔNG tính lại, không đổi luật (vùng khoá 2).
 // Thuần, không đụng trang: soNghiHrm(covers, nguoi, L, cc) → { tru, chua, khong, dem }.
-import { phuCa } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.7';
-import { HRM_CS, TRU_KHONG_X2, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.7';
+import { phuCa } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.8';
+import { HRM_CS, TRU_KHONG_X2, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.8';
 
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
 const csWeb = (s) => CS_WEB.get(String(s ?? '').toLowerCase()) || String(s ?? '');
