@@ -1,8 +1,8 @@
 // Yêu cầu hỗ trợ: nhân viên tạo yêu cầu, quản lý xem mọi yêu cầu
-import { isManager } from '../app.js?v=2026.12.09.15';
-import { rpc } from '../sb.js?v=2026.12.09.15';
-import { dt } from '../tien.js?v=2026.12.09.15';
-import { $, $$, go, html, norm, showSaved } from '../ui.js?v=2026.12.09.15';
+import { isManager } from '../app.js?v=2026.12.09.16';
+import { rpc } from '../sb.js?v=2026.12.09.16';
+import { dt } from '../tien.js?v=2026.12.09.16';
+import { $, $$, go, html, norm, showSaved } from '../ui.js?v=2026.12.09.16';
 
 export const HT_STATUS = { mo: ['Đang mở', 'warn'], da_xong: ['Đã xong', 'ok'] };
 

@@ -1,9 +1,9 @@
 // Tab Duyệt theo buổi › LỊCH SỬ ĐÃ DUYỆT (tệp 229, app_cv_lich_su): mỗi quán một cột, mới nhất trên cùng: ai duyệt, lúc nào, kết quả, lần sửa lại thì trước → sau.
 // Lần duyệt trước khi có sổ (kind = cu): chỉ người + giờ.
-import { rpc } from '../sb.js?v=2026.12.09.15';
-import { dt } from '../tien.js?v=2026.12.09.15';
-import { html, str } from '../ui.js?v=2026.12.09.15';
-import { thu } from './duyet_buoi_tong.js?v=2026.12.09.15';
+import { rpc } from '../sb.js?v=2026.12.09.16';
+import { dt } from '../tien.js?v=2026.12.09.16';
+import { html, str } from '../ui.js?v=2026.12.09.16';
+import { thu } from './duyet_buoi_tong.js?v=2026.12.09.16';
 
 const LY = { tu_tim: 'Tự tìm người thay', nho_ql: 'Nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'Bỏ ca', doi_ca: 'Đổi ca (cũ)', thieu_lich: 'làm hộ do quản lý yêu cầu' };
 const KIND = { goc: 'Duyệt', cu: 'Duyệt', duyet: 'Duyệt', duyet_lai: 'Duyệt lại', doi_ca: 'Đổi ca, không cần duyệt', sua: 'Sửa sau duyệt' };

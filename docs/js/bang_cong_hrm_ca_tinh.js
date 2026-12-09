@@ -21,7 +21,7 @@
 //   quen_phat: HRM xếp ca, không chấm công, web KHÔNG ghi đi làm ca đó → hiện để anh xử lý (trước đây chỉ đếm "nghỉ thật, hai bên khớp" — sai, vì HRM đang phạt).
 //              Không khoá file phiếu (em tự quyết). Mức phạt lấy từ L.phatQuen (null = file không cho biết mức; 0 = HRM không phạt ca đó → chỉ đếm ở phần để riêng).
 //              Dòng mang `phat`, `phu` để bang_cong_hrm_nghi_tinh.js ghép với ca NGHỈ trên web.
-import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.15';
+import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.16';
 
 export const GIO_LECH = 30;   // phút: giờ vào hoặc giờ ra hai bên chênh từ ngần này thì tính là lệch giờ
 // 09/12 đêm (anh Tiến: "gập lệch giờ đi"): chỉ HIỆN thành dòng khi HRM ÍT giờ hơn web từ GIO_HIEN phút (nhân viên có thể thiệt);

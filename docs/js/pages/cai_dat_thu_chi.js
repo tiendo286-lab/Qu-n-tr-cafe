@@ -1,7 +1,7 @@
 // Cài đặt › Loại & nhóm thu chi (bước 57): 2 tầng Loại › Nhóm. Chủ / Quản lý tổng sửa; người khác chỉ xem.
-import { render as rerender } from '../app.js?v=2026.12.09.15';
-import { rpc } from '../sb.js?v=2026.12.09.15';
-import { $, $$, flash, html, showSaved } from '../ui.js?v=2026.12.09.15';
+import { render as rerender } from '../app.js?v=2026.12.09.16';
+import { rpc } from '../sb.js?v=2026.12.09.16';
+import { $, $$, flash, html, showSaved } from '../ui.js?v=2026.12.09.16';
 
 export const perm = ['doi_soat', 'chot_thang'];
 

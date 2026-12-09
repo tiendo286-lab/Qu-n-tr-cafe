@@ -1,6 +1,6 @@
 // Quản lý ca › Chênh lệch tiền — từ 04/12/2026 (anh Tiến: gộp vào Sổ thu chi) bảng này là khung "Chênh lệch tiền từng ca" ở tab Tổng của Sổ thu chi
 // (docs/js/chenh_lech_khoi.js). Trang này chỉ còn chuyển đường cũ (dấu trang, thông báo, nút Xem ở Yêu cầu duyệt) sang đúng quán + tháng.
-import { go, html } from '../ui.js?v=2026.12.09.15';
+import { go, html } from '../ui.js?v=2026.12.09.16';
 
 export const perm = 'doi_soat';
 
