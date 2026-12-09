@@ -172,6 +172,22 @@ export default async ({ sleep, out }) => {
     ok(lc('thieu_hrm') && /Chưa lưu được file lên web/.test(txt($('#bch-luu-loi'))) && !$('#bch-nho-co'), `18n4. lưu lên máy chủ hỏng: vẫn so ca trên máy này và báo rõ chưa lưu (${txt($('#bch-luu-loi'))})`); window.__BCH_FILE_LOI = null;
     window.__BCH_FILE_CU = true; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     ok(lc('thieu_hrm') && !(window.__ERR || []).length, `18n5. máy chủ chưa có phần lưu file: trang vẫn mở và so ca được (${(window.__ERR || []).join('|')})`); window.__BCH_FILE_CU = false;
+    // Nghỉ có trừ lương / phạt, đặt cạnh HRM (anh Tiến 09/12: "hiện thêm phần nghỉ nữa để đối soát", "cái t quan tâm của nghỉ này chính là có trừ lương hoặc phạt k")
+    C(929614, { absent_id: A.id, reason: 'tu_tim', helper_id: H.id });
+    { const ng = (id) => $(`#bch-ng .bch-ngr[data-id="${id}"]`), caA = [dmyD, 'T2', 'Hrm A', A.code, 'Bán thời gian', 22000, 'Chính thức', 22000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68];
+      const phTru = (tien) => [A.code, 'Hrm A', 'Phiếu trừ tiền', 'Phạt', 'Tiền', csHrm, dmyD, tien, ''];
+      window.__BCH_CA = [caWeb()]; await di(url, '#bch'); ok(!$('#bch-ng'), '18g0. chưa có file HRM thì chưa hiện phần nghỉ');
+      dat('#bch-fl', luong([caH(dmyD)])); await wait(() => ng(929611), 60);
+      ok(/Nhờ quản lý tìm/.test(txt(ng(929611)?.querySelector('.bch-w'))) && /Trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-w'))) && new RegExp(A.name).test(txt(ng(929611))) && /Chưa có phiếu trừ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /Thiếu phiếu/.test(txt(ng(929611)?.querySelector('.bch-le'))),
+        `18g1. ca nghỉ nhờ quản lý tìm: cột Web ghi lý do + trừ 100.000đ (5 giờ x2 × 20.000), cột HRM ghi chưa có phiếu trừ (${txt(ng(929611))})`);
+      ok(/Phạt 200\.000đ/.test(txt(ng(929613))) && /Trừ 150\.000đ/.test(txt(ng(929612))) && /3 khoản trừ \/ phạt/.test(txt($('#bch-ng-thieu'))) && !$('#bch-khoa'), `18g2. đủ ba khoản: trừ theo x2, trừ 150.000đ, phạt 200.000đ; đếm còn thiếu 3; không khoá file phiếu (${txt($('#bch-ng-thieu'))})`); tran('18g2');
+      ok($('#bch-ng-khong') && !$('#bch-ng-khong').open && $('#bch-ng-khong .bch-ngr[data-id="929614"]') && /1 ca nghỉ không trừ, không phạt/.test(txt($('#bch-ng-khong > summary'))) && !$('#bch-ng-ds .bch-ngr[data-id="929614"]'), `18g3. ca nghỉ không trừ không phạt nằm trong mục gập sẵn bên dưới (${txt($('#bch-ng-khong > summary'))})`);
+      dat('#bch-fl', luong([caH(dmyD)], [phTru(100000)])); await wait(() => /Đã có phiếu trừ/.test(txt(ng(929611))), 60);
+      ok(/Đã có phiếu trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /Khớp/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 khoản trừ \/ phạt/.test(txt($('#bch-ng-thieu'))), `18g4. HRM đã có phiếu trừ đúng tiền: báo khớp, còn thiếu 2 (${txt($('#bch-ng-thieu'))})`);
+      dat('#bch-fl', luong([caH(dmyD)], [phTru(70000)])); await wait(() => /khác số tiền/.test(txt(ng(929611))), 60);
+      ok(/phiếu trừ cùng ngày 70\.000đ — khác số tiền/.test(txt(ng(929611)?.querySelector('.bch-h'))), `18g5. HRM có phiếu trừ cùng ngày nhưng khác tiền: ghi rõ (${txt(ng(929611)?.querySelector('.bch-h'))})`);
+      dat('#bch-fl', luong([caH(dmyD), caA], [phTru(100000)])); await wait(() => /vẫn có công/i.test(txt(ng(929611))), 60);
+      ok(/Vẫn có công/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /06:50/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /HRM vẫn có công/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 ca web ghi nghỉ mà HRM vẫn có công/.test(txt($('#bch-ng-cong'))) && $('#bch-ng-congds .bch-ngr[data-id="929614"]') && !$('#bch-ng-khong .bch-ngr[data-id="929614"]'), `18g6. web ghi nghỉ mà HRM vẫn có công ca đó: báo lệch; ca không trừ mà HRM vẫn có công được đưa ra khỏi mục gập (${txt($('#bch-ng-cong'))})`); tran('18g6'); }
     window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');

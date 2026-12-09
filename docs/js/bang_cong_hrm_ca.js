@@ -19,7 +19,40 @@ export const soCaKhung = (ml) => html`<div id="bch-sc" class="stack" style="gap:
       <input type="file" id="bch-fc" accept=".xlsx,.xls" multiple></label>
     <div id="bch-cc-kq"></div>
     <div id="bch-nho"></div>
-    <div id="bch-sc-kq" class="stack" style="gap:8px"></div></div>`;
+    <div id="bch-sc-kq" class="stack" style="gap:8px"></div>
+    <div id="bch-ng-kq"></div></div>`;
+
+// ---- Nghỉ có trừ lương / phạt (bang_cong_hrm_nghi_tinh.js): mỗi ca nghỉ một dòng, Web | HRM | lệch. Chỉ để xem — không tích, không khoá.
+const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN');
+const CONG = { co: (h) => `Vẫn có công: ${h.ten}, vào ${h.vao || '?'} – ra ${h.ra}`, thieu_ra: (h) => `Có giờ vào ${h.vao}, thiếu giờ ra`, quen: () => 'Có lịch, không chấm công', khong: () => 'Không có công ca này', khong_ro: () => '' };
+const phieuChu = (m) => (m.phieu === 'co' ? `Đã có phiếu trừ ${vnd(m.tien)}đ` : m.phieu === 'chua' ? `Chưa có phiếu trừ ${vnd(m.tien)}đ` : m.phieu === 'khac' ? `Có phiếu trừ cùng ngày ${vnd(m.khacTien)}đ — khác số tiền (web ${vnd(m.tien)}đ)`
+  : m.phieu === 'tm' ? 'Trả lương tiền mặt — không lập phiếu trên HRM' : m.tien == null ? 'Chưa tính được tiền trừ (không có lương giờ người thay trong file HRM)' : '');
+const nghiDong = (i, kieu) => html`<div class="bch-i bch-so bch-ngr" data-id="${i.id}" data-lech="${i.lech.join(' ')}">
+    <span></span><span class="bch-ng">${dmy(i.d)}</span>
+    <span class="bch-c bch-w"><span class="bch-nh">Web</span><strong>${i.code} – ${i.name}</strong><span>${i.cs} · ca ${i.ca} · nghỉ: ${i.lyDo}${i.thay ? ` · thay: ${i.thay}` : ''}</span>
+      ${i.muc.map((m) => html`<strong class="bch-mt">${m.loai === 'phat' ? 'Phạt' : 'Trừ'} ${m.tien == null ? '' : `${vnd(m.tien)}đ`}${m.vi ? ` (${m.vi})` : ''}</strong>`)}${i.gioTru ? html`<span class="st-meta">web trừ ${i.gioTru} giờ công</span>` : ''}</span>
+    <span class="bch-c bch-h"><span class="bch-nh">HRM</span>${CONG[i.hrm.cong](i.hrm) ? html`<span>${CONG[i.hrm.cong](i.hrm)}</span>` : ''}
+      ${i.muc.map((m) => (phieuChu(m) ? html`<span>${phieuChu(m)}</span>` : ''))}${(i.phieuKhac || []).length ? html`<span class="st-meta">Phiếu trừ khác của người này trong tháng: ${i.phieuKhac.map((p) => `${dmy(p.ngay).slice(0, 5)} ${vnd(p.tien)}đ`).join(' · ')}</span>` : ''}</span>
+    <span class="bch-c bch-le">${kieu === 'chua' ? html`<span><span class="pill bch-canh">Chưa duyệt</span></span><span class="bch-vi">Duyệt ở Duyệt theo buổi rồi mới biết có trừ / phạt không.</span>` : ''}
+      ${i.lech.includes('co_cong') ? html`<span><span class="pill bch-tru">HRM vẫn có công</span></span><span class="bch-vi">Web ghi nghỉ ca này — xem lại bên nào đúng.</span>` : ''}
+      ${i.lech.includes('thieu_phieu') ? html`<span><span class="pill bch-canh">Thiếu phiếu trừ</span></span>` : ''}
+      ${kieu !== 'chua' && !i.lech.length ? html`<span><span class="pill bch-ok">Khớp</span></span>` : ''}</span></div>`;
+export function nghiHtml(N) {
+  if (!N || !N.coFile || !(N.tru.length + N.chua.length + N.khong.length)) return '';
+  const kCong = N.khong.filter((i) => i.lech.includes('co_cong')), kCon = N.khong.filter((i) => !i.lech.includes('co_cong'));   // ca không trừ mà HRM vẫn có công: đưa lên trên cho anh thấy ngay
+  const d = N.dem, lyDo = Object.entries(d.lyDo).map(([k, v]) => `${k} ${v}`).join(' · ');
+  return html`<div id="bch-ng" class="stack" style="gap:8px">
+    <h3 style="margin:8px 0 0">Nghỉ có trừ lương / phạt</h3>
+    <div class="st-meta" id="bch-ng-so">Web ghi ${N.tru.length + N.chua.length + N.khong.length} ca nghỉ: ${d.tru} khoản trừ lương · ${d.phat} khoản phạt · ${d.khong} ca không trừ, không phạt${d.chua ? ` · ${d.chua} ca chưa duyệt` : ''}. Phần này chỉ để xem, không khoá file phiếu.</div>
+    ${d.thieuPhieu ? html`<div class="alert warn" id="bch-ng-thieu"><strong>Còn ${d.thieuPhieu} khoản trừ / phạt HRM chưa có phiếu.</strong> Lập phiếu ở Bước 2 (làm sau cùng); xuất lại Báo cáo lương thì dòng đã có phiếu tự chuyển sang "Khớp".</div>`
+      : d.tru + d.phat ? html`<div class="alert ok" id="bch-ng-du">HRM đã có đủ phiếu cho ${d.tru + d.phat} khoản trừ / phạt.</div>` : ''}
+    ${d.coCong ? html`<div class="alert error" id="bch-ng-cong"><strong>${d.coCong} ca web ghi nghỉ mà HRM vẫn có công</strong> (hoặc có giờ vào) — xem lại bên nào đúng.</div>` : ''}
+    ${kCong.length ? html`<div id="bch-ng-congds">${kCong.map((i) => nghiDong(i, 'khong'))}</div>` : ''}
+    ${N.chua.length ? html`<div id="bch-ng-chua">${N.chua.map((i) => nghiDong(i, 'chua'))}</div>` : ''}
+    <div id="bch-ng-ds">${N.tru.map((i) => nghiDong(i, 'tru'))}</div>
+    ${N.khong.length ? html`<details id="bch-ng-khong"><summary style="cursor:pointer;font-weight:700;min-height:44px;line-height:44px">${N.khong.length} ca nghỉ không trừ, không phạt <span class="st-meta">(${lyDo})</span></summary>
+      ${kCon.map((i) => nghiDong(i, 'khong'))}</details>` : ''}</div>`;
+}
 
 // Dòng đầu: còn bao nhiêu chỗ lệch + số đếm
 export const soCaDau = (R) => html`${R.conLech
