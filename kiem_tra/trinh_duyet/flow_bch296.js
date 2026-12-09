@@ -239,6 +239,30 @@ export default async ({ sleep, out }) => {
     row('tru:929611').querySelector('input').click(); await wait(() => /2 phiếu anh đã tích/.test(txt($('#bch-bo'))), 40);
     ok(/2 phiếu anh đã tích/.test(txt($('#bch-bo'))) && !fo('tru', cs), `26. tích thêm "đã làm": danh sách file cập nhật ngay (${txt($('#bch-bo'))})`);
     HTMLAnchorElement.prototype.click = goc; tran('26');
+    // ---------- tệp 299: khoản cộng / trừ NHẬP TAY (anh Tiến 09/12: "thêm 1 khoản … nhanh vào trang này, ví dụ tiền mở cửa sớm")
+    window.__BCH_KHOAN = []; window.__BCH_KHOAN_ID = 900; await di(url, '#bch');
+    const ktF = () => $('#bch-kt-f'), ktI = () => $$('#bch-kt .bch-kt-i'), gui = () => ktF().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    ok($('#bch-kt') && $('#bch-kt-them') && ktI().length === 0 && /\(0\)/.test(txt($('#bch-kt-so'))), '27. có khối "Khoản cộng / trừ nhập tay" với nút Thêm khoản, chưa có khoản nào');
+    $('#bch-kt-them').click(); await wait(ktF, 30); gui(); await sleep(150);
+    ok(ktF() && /Chọn nhân viên/.test(txt(ktF().querySelector('[data-err]'))) && ktF().ngay.value.startsWith(month), `28. bấm Thêm khoản: mở hộp nhập, ngày nằm trong tháng; bỏ trống thì nhắc (${txt(ktF()?.querySelector('[data-err]'))})`); tran('28');
+    { const f = ktF(); f.emp.value = String(H.id); f.cs.value = 'LHP'; f.tien.value = '30000'; f.tien.dispatchEvent(new Event('input', { bubbles: true })); const gon = f.tien.value; f.ly_do.value = 'Mở cửa sớm'; gui();
+      await wait(() => ktI().length === 1 && !ktF(), 60); const i = ktI()[0];
+      ok(gon === '30.000' && i && /Cộng/.test(txt(i)) && /30\.000đ/.test(txt(i)) && /Mở cửa sớm/.test(txt(i)) && /LHP/.test(txt(i)) && txt(i).includes(H.code) && /\(1\)/.test(txt($('#bch-kt-so'))),
+        `29. nhập khoản cộng 30.000đ "Mở cửa sớm" cho LHP: lưu xong hiện ngay trong khối, số tiền tự chấm phân cách (${gon} · ${txt(i)})`);
+      ok(row('kt:901') && /Cộng nhập tay/.test(txt(row('kt:901'))) && /Mở cửa sớm/.test(txt(row('kt:901'))) && /1 khoản nhập tay/.test(txt($('#bch-loai'))), `30. khoản nhập tay tự vào danh sách phiếu ở Bước 2 (${txt(row('kt:901'))})`); tran('30'); }
+    dat('#bch-fl', luong([caH(dmyD)])); await wait(() => $('#bch-xkq #bch-fs') || $('#bch-xkq #bch-het') || $('#bch-khoa'), 80);
+    ok(window.__BCH_KHOAN.length === 1 && window.__BCH_KHOAN[0].e === H.id && window.__BCH_KHOAN[0].cong === true && window.__BCH_KHOAN[0].tien === 30000, `31. máy chủ nhận đúng người, cộng, số tiền (${JSON.stringify(window.__BCH_KHOAN[0])})`);
+    ktI()[0].querySelector('[data-kt-sua]').click(); await wait(ktF, 30);
+    { const f = ktF(), san = f.emp.value === String(H.id) && f.cs.value === 'LHP' && f.tien.value === '30.000' && f.ly_do.value === 'Mở cửa sớm' && f.cong.value === '1';
+      f.querySelector('input[name=cong][value="0"]').checked = true; f.tien.value = '50000'; f.ly_do.value = 'Làm vỡ cốc'; gui(); await wait(() => !ktF() && /Trừ/.test(txt(ktI()[0])), 60);
+      ok(san && ktI().length === 1 && /Trừ/.test(txt(ktI()[0])) && /50\.000đ/.test(txt(ktI()[0])) && /Làm vỡ cốc/.test(txt(ktI()[0])) && /Trừ nhập tay/.test(txt(row('kt:901'))), `32. Sửa: hộp nhập điền sẵn khoản cũ; đổi sang trừ 50.000đ thì khối và Bước 2 đổi theo (${txt(ktI()[0])})`); }
+    window.__BCH_KHOAN_LOI = 'Máy chủ bận'; $('#bch-kt-them').click(); await wait(ktF, 30);
+    { const f = ktF(); f.emp.value = String(H.id); f.cs.value = 'ĐK'; f.tien.value = '1000'; f.ly_do.value = 'x'; gui(); await sleep(300);
+      ok(ktF() && /Máy chủ bận/.test(txt(ktF().querySelector('[data-err]'))) && ktI().length === 1, '33. máy chủ lỗi: báo ngay trong hộp nhập, không mất chữ đã gõ'); ktF().querySelector('[data-x]').click(); await sleep(100); window.__BCH_KHOAN_LOI = ''; }
+    ktI()[0].querySelector('[data-kt-xoa]').click(); await wait(() => ktI().length === 0, 60);
+    ok(ktI().length === 0 && !row('kt:901') && window.__BCH_KHOAN.length === 0 && /\(0\)/.test(txt($('#bch-kt-so'))), '34. Xoá: hỏi lại rồi xoá, mất khỏi khối và khỏi Bước 2');
+    window.__BCH_KHOAN_CU = true; await di(url, '#bch');
+    ok($('#bch') && !$('#bch-kt') && $('#bch-fl'), '35. máy chủ chưa có tệp 299: ẩn khối nhập tay, phần còn lại của trang vẫn chạy'); window.__BCH_KHOAN_CU = false; tran('35');
   } catch (e) { r.push('LỖI ngoại lệ: ' + e.message); }
   out.push({ route: 'bch296 ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
 };

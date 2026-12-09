@@ -9,9 +9,10 @@ import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.
 import { xlsx } from './excel.js?v=2026.12.09.11';
 import { rpc } from './sb.js?v=2026.12.09.11';
 import { dmy } from './tien.js?v=2026.12.09.11';
-import { $, $$, html, loadScript, str } from './ui.js?v=2026.12.09.11';
+import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.09.11';
 
-const LOAI = { x2: ['Cộng x2', 'ok'], tru: ['Trừ', 'tru'], phat: ['Phạt', 'tru'], am: ['Trừ âm tiền', 'tru'], tc: ['Phụ cấp thông ca', 'info'] };
+const LOAI = { x2: ['Cộng x2', 'ok'], tru: ['Trừ', 'tru'], phat: ['Phạt', 'tru'], am: ['Trừ âm tiền', 'tru'], tc: ['Phụ cấp thông ca', 'info'], tay_c: ['Cộng nhập tay', 'ok'], tay_t: ['Trừ nhập tay', 'tru'] };
+const CS_TAY = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'];
 
 const dong = (i, can) => html`<label class="bch-i${i.tm ? ' bch-tm' : ''}" data-k="${i.k}" data-cs="${(i.branches || [i.branch]).join('|')}" data-xong="${i.xong ? 1 : 0}">
     ${i.tm ? html`<span class="bch-o" aria-hidden="true">–</span>` : html`<input type="checkbox" class="check" data-k="${i.k}" ${i.xong ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="Đã làm trên HRM">`}
@@ -22,7 +23,15 @@ const dong = (i, can) => html`<label class="bch-i${i.tm ? ' bch-tm' : ''}" data-
 const nguoi = (p, can) => { const v = p.items.filter((i) => !i.tm), x = v.filter((i) => i.xong).length;
   return html`<div class="bch-p" data-emp="${p.employee_id}"><div class="bch-ph"><strong>${p.code} – ${p.name}</strong><span class="st-meta" data-dem>${v.length ? `${x}/${v.length} đã làm` : ''}</span></div>${p.items.map((i) => dong(i, can))}</div>`; };
 
-export function hrmHtml(P, X, ml) {
+// Khoản cộng / trừ NHẬP TAY (tệp 299): K = app_bc_hrm_khoan(tháng) hoặc null (máy chủ chưa có → ẩn cả khối); nguoi = người trong Bảng công để ghi mã – tên
+const khoanHtml = (K, nguoi, can) => { const nv = new Map((nguoi || []).map((r) => [Number(r.employee_id), r]));
+  return html`<div id="bch-kt" class="stack" style="gap:6px"><div class="toolbar" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">Khoản cộng / trừ nhập tay <span class="st-meta" id="bch-kt-so">(${K.length})</span></h3>
+      ${can ? html`<button type="button" class="btn sm" id="bch-kt-them">+ Thêm khoản</button>` : ''}</div>
+    <div class="st-meta">Khoản lẻ anh muốn cộng hoặc trừ thêm cho một người, ví dụ tiền mở cửa sớm. Nhập ở đây là tự vào danh sách phiếu và file nhập HRM ở Bước 2.</div>
+    ${K.map((k) => { const r = nv.get(Number(k.e)); return html`<div class="bch-f bch-kt-i" data-kt="${k.id}"><span><span class="pill bch-${k.cong ? 'ok' : 'tru'}">${k.cong ? 'Cộng' : 'Trừ'}</span> <strong>${r ? `${r.code} – ${r.name}` : `Nhân viên #${k.e}`}</strong> · ${dmy(k.d)} · ${k.cs} · <strong>${(Number(k.tien) || 0).toLocaleString('vi-VN')}đ</strong> · ${k.ly_do}</span>
+      ${can ? html`<span style="display:flex;gap:6px;flex:0 0 auto"><button type="button" class="btn sm secondary" data-kt-sua="${k.id}">Sửa</button><button type="button" class="btn sm secondary" data-kt-xoa="${k.id}">Xoá</button></span>` : ''}</div>`; })}</div>`; };
+
+export function hrmHtml(P, X, ml, them = {}) {
   const can = !!X?.can_tick, cs = [...new Set(P.hrm.flatMap((p) => p.items.flatMap((i) => i.branches || [i.branch])))].filter(Boolean).sort();
   return html`<section class="card stack" id="bch" style="gap:10px">
     <div class="toolbar" style="justify-content:space-between;gap:8px;align-items:flex-start"><div><h2 style="margin:0">Việc cần làm trên HRM tháng ${ml}</h2>
@@ -30,9 +39,10 @@ export function hrmHtml(P, X, ml) {
       <strong id="bch-dem" style="white-space:nowrap">${P.daXong}/${P.tong} đã làm</strong></div>
     ${!X ? html`<div class="alert warn" id="bch-cu">Máy chủ chưa cập nhật phần này: chưa có phụ cấp thông ca và chưa tích "đã làm" được.</div>` : ''}
     ${soCaKhung(ml)}
+    ${Array.isArray(them.khoan) ? khoanHtml(them.khoan, them.nguoi, can) : ''}
     <details id="bch-b2"><summary><h3 style="display:inline;margin:0">Bước 2 — Phiếu cộng / trừ tiền</h3> <span class="st-meta">làm sau cùng, khi chấm công đã khớp</span></summary><div class="stack" style="gap:10px;padding-top:6px">
     <div class="st-meta">Mỗi dòng là một phiếu cần có trên HRM. Phiếu ghi cơ sở nào thì cộng / trừ vào lương cơ sở đó. Bấm "Xuất file nhập HRM" để web tính sẵn tiền và làm file cho anh nhập một lần.</div>
-    <div class="st-meta" id="bch-loai">${P.dem.x2} cộng x2 · ${P.dem.tru} trừ người nghỉ · ${P.dem.phat} phạt bỏ ca · ${P.dem.am} trừ âm tiền · ${P.dem.tc} phụ cấp thông ca</div>
+    <div class="st-meta" id="bch-loai">${P.dem.x2} cộng x2 · ${P.dem.tru} trừ người nghỉ · ${P.dem.phat} phạt bỏ ca · ${P.dem.am} trừ âm tiền · ${P.dem.tc} phụ cấp thông ca${P.dem.tay ? ` · ${P.dem.tay} khoản nhập tay` : ''}</div>
     <details id="bch-x"><summary>Xuất file nhập HRM</summary><div class="stack" style="gap:12px;padding:8px 0 4px">
       <div class="st-meta" id="bch-x1">Web dùng file Báo cáo lương anh đã chọn ở Bước 1 để lấy lương giờ tính tiền x2 và xem phiếu nào HRM đã có (không làm trùng).</div>
       <label class="bch-xb"><strong>File mẫu phiếu cộng / trừ tiền tải từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
@@ -181,6 +191,31 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   (async () => { const r = await nhoDoc(month); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
     if (Array.isArray(r.cc?.data)) { CC = r.cc.data; NC = r.cc; ccOk(r.cc.n); }
     if (r.luong?.data) { NL = r.luong; if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang so ca…</div>`); veNho(); await dungL(r.luong.data); } else veNho(); })();
+  // ---- Khoản cộng / trừ nhập tay (tệp 299): thêm / sửa bằng hộp nhập, xoá hỏi lại; xong thì tải lại trang để vào danh sách phiếu + file
+  const ktMo = (k) => { const ds = [...(them.nguoi || [])].sort((a, b) => String(a.code).localeCompare(String(b.code), 'vi', { numeric: true })), [y, m] = month.split('-').map(Number), cuoi = `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+    const nay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), ngay = k?.d || (nay.startsWith(month) ? nay : cuoi);
+    const d = dialog(html`<form class="stack" id="bch-kt-f" style="gap:10px"><h2 style="margin:0">${k ? 'Sửa khoản cộng / trừ' : 'Thêm khoản cộng / trừ'}</h2>
+      <label class="field"><span>Nhân viên</span><select class="input" name="emp"><option value="">— chọn nhân viên —</option>${ds.map((r) => html`<option value="${r.employee_id}" ${k && Number(k.e) === Number(r.employee_id) ? 'selected' : ''}>${r.code} – ${r.name}</option>`)}</select></label>
+      <div class="toolbar" style="gap:16px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="radio" name="cong" value="1" ${!k || k.cong ? 'checked' : ''}> Cộng tiền</label><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="radio" name="cong" value="0" ${k && !k.cong ? 'checked' : ''}> Trừ tiền</label></div>
+      <label class="field"><span>Ngày</span><input class="input" type="date" name="ngay" min="${month}-01" max="${cuoi}" value="${ngay}"></label>
+      <label class="field"><span>Tính vào lương cơ sở</span><select class="input" name="cs"><option value="">— chọn cơ sở —</option>${CS_TAY.map((c) => html`<option value="${c}" ${k?.cs === c ? 'selected' : ''}>${c}</option>`)}</select></label>
+      <label class="field"><span>Số tiền (đồng)</span><input class="input" name="tien" inputmode="numeric" autocomplete="off" value="${k ? vnd(k.tien) : ''}"></label>
+      <label class="field"><span>Lý do (ghi vào phiếu trên HRM)</span><input class="input" name="ly_do" maxlength="200" autocomplete="off" value="${k?.ly_do || ''}"></label><div data-err></div>
+      <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
+    const dong = () => { d.close(); d.remove(); }, f = d.querySelector('form'), loi = (t) => { d.querySelector('[data-err]').innerHTML = str(html`<div class="alert error">${t}</div>`); };
+    d.querySelector('[data-x]').addEventListener('click', dong);
+    f.tien.addEventListener('input', () => { const s = f.tien.value.replace(/\D/g, ''); f.tien.value = s ? Number(s).toLocaleString('vi-VN') : ''; });
+    f.addEventListener('submit', async (ev) => { ev.preventDefault(); const b = f.querySelector('[type=submit]'), tien = Number(f.tien.value.replace(/\D/g, '')), ld = f.ly_do.value.trim();
+      if (!f.emp.value) { loi('Chọn nhân viên.'); return; } if (!f.ngay.value || !f.ngay.value.startsWith(month)) { loi(`Chọn ngày trong tháng ${ml}.`); return; } if (!f.cs.value) { loi('Chọn cơ sở.'); return; }
+      if (!(tien > 0)) { loi('Nhập số tiền.'); return; } if (!ld) { loi('Ghi lý do.'); return; }
+      b.disabled = true;
+      try { await rpc('app_bc_hrm_khoan_save', { p_id: k ? k.id : null, p_emp: Number(f.emp.value), p_ngay: f.ngay.value, p_cs: f.cs.value, p_cong: f.cong.value === '1', p_tien: tien, p_ly_do: ld }); dong(); them.xongKt?.(k ? 'Đã sửa khoản.' : 'Đã thêm khoản.'); }
+      catch (e) { b.disabled = false; loi(e.message); } }); };
+  $('#bch-kt')?.addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b) return; const tim = (id) => (them.khoan || []).find((x) => String(x.id) === String(id));
+    if (b.id === 'bch-kt-them') ktMo(null);
+    else if (b.dataset.ktSua) ktMo(tim(b.dataset.ktSua));
+    else if (b.dataset.ktXoa) { const k = tim(b.dataset.ktXoa); if (!k || !window.confirm(`Xoá khoản ${k.cong ? 'cộng' : 'trừ'} ${vnd(k.tien)}đ (${k.ly_do})?`)) return; b.disabled = true;
+      try { await rpc('app_bc_hrm_khoan_del', { p_id: k.id }); them.xongKt?.('Đã xoá khoản.'); } catch (e) { b.disabled = false; onErr?.(e.message); } } });
   $('#bch-fm')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])]; if (!fs.length) return;
     try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; veXuat(); }
     catch (e) { mau = {}; nMau = 0; veXuat(); kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-mloi">${e.message}</div>`)); } });

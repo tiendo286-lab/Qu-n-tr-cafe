@@ -178,6 +178,8 @@ const W1 = [w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')];
   ok(i.hrm?.quen === true && i.hrm.cs === 'LHP' && i.web?.ca === 'Sáng', '52. quên chấm công: cột HRM ghi có ca, chưa chấm công'); }
 { const R0 = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:20', ra: '12:31' })]), R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:20', ra: '12:31' })], [it(R0)[0].k]);
   ok(it(R)[0].xong === true && R.conGio === 0 && R.tong === 1, '53. tích "đã xem" dòng lệch giờ: lưu được, hết đếm'); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '13:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [], [c('NV01', '2026-11-03', 'LHP', 'Ca tối', true)]), a = it(R).find((i) => i.ca === 'Chiều'), b = it(R).find((i) => i.ca === 'Tối');
+  ok(a.kieu === 'thieu_hrm' && !/xếp nhầm/.test(a.ghi) && a.phat === undefined && b.kieu === 'quen_cc', `58. ca quên chấm công đã ứng đúng với một ca web khác trong ngày thì không đem gán "xếp nhầm" cho ca thiếu (một dòng HRM không tính hai lần) (${a.ghi})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);

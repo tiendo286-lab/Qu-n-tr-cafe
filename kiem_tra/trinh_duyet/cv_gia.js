@@ -304,6 +304,24 @@ export function makeCv(T, me) {
       const S = new Set(((window.__BCH_XONG ||= {})[p_month] || [])); if (p_xong) S.add(p_k); else S.delete(p_k); window.__BCH_XONG[p_month] = [...S];
     },
     // ---- tệp 297: ca thực tế của tháng để so với HRM (bài thử tự đặt window.__BCH_CA; __BCH_CA_LOI = máy chủ lỗi)
+    // ---- tệp 299: khoản cộng / trừ nhập tay (window.__BCH_KHOAN; __BCH_KHOAN_CU = máy chủ chưa có tệp 299)
+    app_bc_hrm_khoan({ p_month }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      if (window.__BCH_KHOAN_CU) throw new Error('Could not find the function public.app_bc_hrm_khoan');
+      return JSON.parse(JSON.stringify((window.__BCH_KHOAN ||= []).filter((k) => k.d.startsWith(p_month)).sort((a, b) => a.d.localeCompare(b.d) || a.id - b.id)));
+    },
+    app_bc_hrm_khoan_save({ p_id, p_emp, p_ngay, p_cs, p_cong, p_tien, p_ly_do }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      if (window.__BCH_KHOAN_LOI) throw new Error(window.__BCH_KHOAN_LOI);
+      if (!(p_tien > 0) || p_tien > 50000000) throw new Error('Số tiền phải lớn hơn 0 và không quá 50.000.000đ.'); if (!String(p_ly_do || '').trim()) throw new Error('Ghi lý do.');
+      const K = (window.__BCH_KHOAN ||= []), o = { e: p_emp, d: p_ngay, cs: p_cs, cong: !!p_cong, tien: p_tien, ly_do: String(p_ly_do).trim(), by: 'Người thử', at: '2026-11-05 09:30:00' };
+      if (p_id == null) { const k = { id: (window.__BCH_KHOAN_ID = (window.__BCH_KHOAN_ID || 900) + 1), ...o }; K.push(k); return k; }
+      const k = K.find((x) => x.id === p_id); if (!k) throw new Error('Khoản này không còn — tải lại trang.'); Object.assign(k, o); return k;
+    },
+    app_bc_hrm_khoan_del({ p_id }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      window.__BCH_KHOAN = (window.__BCH_KHOAN || []).filter((x) => x.id !== p_id);
+    },
     // ---- tệp 298: file HRM (đã đọc) lưu trên máy chủ theo tháng — tải file mới thì thay file cũ
     app_bc_hrm_file({ p_month }) {
       if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');

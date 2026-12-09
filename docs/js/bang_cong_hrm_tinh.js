@@ -7,6 +7,8 @@
 //   · tc  : phụ cấp thông ca khác chi nhánh (HRM chỉ tự cộng 25.000đ / ngày khi làm 2 ca CÙNG chi nhánh). Anh Tiến 09/12:
 //           tổng giờ làm trong ngày từ 8 tiếng; 2 chi nhánh → mỗi chi nhánh 12.500đ; 3 chi nhánh → mỗi ca 20.000đ;
 //           ngày đã có chi nhánh đủ 2 ca thì bỏ (HRM tự cộng).
+//   · tay_c / tay_t: khoản cộng / trừ NHẬP TAY (tệp 299, anh Tiến 09/12: "thêm 1 khoản … nhanh vào trang này, ví dụ tiền mở cửa sớm") — X.khoan = [{ id, e, d, cs, cong, tien, ly_do }];
+//           khoá `kt:<id>`, vào file phiếu cộng / trừ của cơ sở đã chọn, ghi chú phiếu = lý do anh gõ.
 // Người trả lương tiền mặt / người ngoài và x2 của ca trả tiền mặt → để riêng (không lập trên HRM).
 export const TRU_KHONG_X2 = 150000, TC_GIO = 8, TC_HAI = 12500, TC_BA = 20000;
 
@@ -64,13 +66,15 @@ export function phieuHrm(D, X) {
     for (const x of ca) them(t.employee_id, '', { k: `tc:${t.employee_id}:${ngay}:${x.report_id}`, loai: 'tc', date: t.date, branch: x.branch, shift: x.shift, tien: muc,
       text: `Phụ cấp thông ca ${tien(muc)}đ`, sub: `làm ${cs.length} chi nhánh trong ngày (${h2(gio)} giờ): ${ke} · tính vào lương ${x.branch}` });
   }
+  for (const k of X?.khoan || []) them(k.e, '', { k: `kt:${k.id}`, loai: k.cong ? 'tay_c' : 'tay_t', date: k.d, branch: k.cs, shift: '', tien: Number(k.tien) || 0, lyDo: k.ly_do || '',
+    text: `${k.cong ? 'Cộng' : 'Trừ'} ${tien(k.tien)}đ — ${k.ly_do || ''}`, sub: `Nhập tay${k.by ? ` · ${k.by}` : ''} · ${k.cong ? 'cộng vào' : 'trừ vào'} lương ${k.cs}` });
   const ds = [...by.values()].filter((p) => p.items.length);
   ds.forEach((p) => p.items.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.k.localeCompare(b.k)));
   ds.sort((a, b) => String(a.code).localeCompare(String(b.code), 'vi', { numeric: true }));
   const hrm = ds.filter((p) => !p.tienMat), tm = ds.filter((p) => p.tienMat);
   const viec = hrm.flatMap((p) => p.items.filter((i) => !i.tm));
   return { hrm, tm, tong: viec.length, daXong: viec.filter((i) => i.xong).length, choDuyet: covers.filter((c) => !c.approved).length,
-    dem: { x2: viec.filter((i) => i.loai === 'x2').length, tru: viec.filter((i) => i.loai === 'tru').length, phat: viec.filter((i) => i.loai === 'phat').length, am: viec.filter((i) => i.loai === 'am').length, tc: viec.filter((i) => i.loai === 'tc').length } };
+    dem: { x2: viec.filter((i) => i.loai === 'x2').length, tru: viec.filter((i) => i.loai === 'tru').length, phat: viec.filter((i) => i.loai === 'phat').length, am: viec.filter((i) => i.loai === 'am').length, tc: viec.filter((i) => i.loai === 'tc').length, tay: viec.filter((i) => i.loai === 'tay_c' || i.loai === 'tay_t').length } };
 }
 
 // ---------- Xuất file nhập phiếu cộng / trừ tiền của HRM (anh Tiến chốt 09/12: "làm thẳng") ----------
@@ -149,7 +153,7 @@ export function fileHrm(P, L, mau = {}) {
   for (const p of P.hrm) for (const i of p.items) {
     if (i.tm) continue;
     if (i.xong) { bo.xong++; continue; }
-    const laCong = i.loai === 'x2' || i.loai === 'tc', g = maGon(p.code), nv = mau[g] || L?.nv?.[g] || {}; let t = i.tien ?? null, gc = '', vi = '';
+    const laCong = i.loai === 'x2' || i.loai === 'tc' || i.loai === 'tay_c', g = maGon(p.code), nv = mau[g] || L?.nv?.[g] || {}; let t = i.tien ?? null, gc = '', vi = '';
     if (L && !L.nv[g] && !mau[g]) { thieu.push({ ...i, code: p.code, name: p.name, vi: `không có mã ${p.code} trong file HRM` }); continue; }
     if (i.loai === 'x2') { const l = luongGio(L, p.code, i.date); if (l) t = Math.round(i.gio * l); else vi = L ? 'không có lương giờ trong file HRM' : 'chưa đưa file Báo cáo lương';
       gc = `x2 ${h2(i.gio)} giờ ${ca(i)}${i.thay ? `, làm thay ${i.thay}` : ''}`; }
@@ -158,6 +162,7 @@ export function fileHrm(P, L, mau = {}) {
       gc = `Nghỉ nhờ quản lý tìm ${ca(i)}, trừ bằng x2 ${h2(i.theo.gio)} giờ của ${i.theo.ten}`; }
     else if (i.loai === 'tru') gc = `Nghỉ nhờ quản lý tìm ${ca(i)} (người thay không x2)`;
     else if (i.loai === 'phat') gc = `Phạt bỏ ${ca(i)}`;
+    else if (i.loai === 'tay_c' || i.loai === 'tay_t') gc = i.lyDo || '';
     else if (i.loai === 'am') gc = `Trừ âm tiền ${ca(i)}${i.sub ? `: ${String(i.sub).split(' · ')[0]}` : ''}`;
     else if (i.loai === 'tc') gc = `Phụ cấp thông ca ${dmyDay(i.date).slice(0, 5)} (${String(i.sub).replace(/ · tính vào lương .*$/, '').replace(/^.*?: /, '')})`;
     if (!t || t <= 0) { thieu.push({ ...i, code: p.code, name: p.name, vi: vi || 'chưa có số tiền' }); continue; }

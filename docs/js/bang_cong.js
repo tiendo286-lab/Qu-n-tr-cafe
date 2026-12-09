@@ -15,7 +15,9 @@ export async function renderBangCong(params, nav) {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.thang || '') ? params.thang : today;   // a6.28
   const the = params.the === 'tong' ? 'tong' : 'hrm';   // 09/12 (tệp 296): thẻ ① Việc cần làm trên HRM (mặc định) · Tổng tháng
   const layX = () => rpc('app_bc_hrm', { p_month: month }).catch(() => null);
-  let [D, H, KG, X] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null), rpc('app_kn258_list', { p_month: month }).catch(() => []), the === 'hrm' ? layX() : null]);
+  // tệp 299: khoản cộng / trừ nhập tay của tháng — máy chủ chưa có thì null (ẩn khối nhập)
+  let [D, H, KG, X, KT] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null), rpc('app_kn258_list', { p_month: month }).catch(() => []), the === 'hrm' ? layX() : null,
+    the === 'hrm' ? rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : null)).catch(() => null) : null]);
   // tệp 258: khiếu nại của dòng đã đổi (chuyển quán / đổi cơ sở / đổi lịch) mà người gửi không còn dòng nào trong ca — giữ lại để xem
   const kg = Array.isArray(KG) ? KG : [], kgCho = kg.filter((g) => !g.resolved_at).length;
   // tệp 205: người ngoài làm hộ ca (kể cả người đã ẩn) — ghi rõ trong bảng công. Không đọc được danh sách thì bảng vẫn hiện như cũ.
@@ -63,7 +65,7 @@ export async function renderBangCong(params, nav) {
   const khoa = D.khoa;   // tệp 237: khoá lương
   const pendingKN = D.covers.filter((c) => (c.complaint_absent || c.complaint_helper) && !c.resolved_at).length;
   const choDuyet = D.covers.filter((c) => !c.approved).length;
-  const dungP = (x) => phieuHrm(D, { ...(x || {}), ngoai: [...NN] });
+  const dungP = (x) => phieuHrm(D, { ...(x || {}), ngoai: [...NN], khoan: KT || [] });
   const P = the === 'hrm' ? dungP(X) : null;
   const hrefThe = (t) => `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}${t === 'tong' ? '&the=tong' : ''}`;
   return {
@@ -84,7 +86,7 @@ export async function renderBangCong(params, nav) {
       </section>
       <style>.bc-the { display: grid; grid-template-columns: 1fr 1fr; background: var(--line-soft); border-radius: 12px; padding: 4px; gap: 4px; }
         .bc-the a { text-align: center; padding: 10px 6px; border-radius: 9px; font-weight: 600; color: var(--ink-2); text-decoration: none; } .bc-the a.on { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }</style>
-      ${the === 'hrm' ? hrmHtml(P, X, ml) : html`${tm.length ? tmTable() : ''}
+      ${the === 'hrm' ? hrmHtml(P, X, ml, { khoan: KT, nguoi: D.rows }) : html`${tm.length ? tmTable() : ''}
       <section class="card flush"><div class="card-head"><h2>Nhân viên dùng HRM (${app.length})</h2></div><div class="table-wrap">${table(app, false)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Trả lương tiền mặt (${cash.length})</h2></div><div class="table-wrap">${table(cash, true)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Nghỉ & làm thay trong tháng (${D.covers.length})</h2></div><div class="table-wrap">
@@ -100,7 +102,7 @@ export async function renderBangCong(params, nav) {
         ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`}`,
     mount() {
       $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value + (the === 'tong' ? '&the=tong' : '')); });
-      if (the === 'hrm') hrmMount(P, month, ml, (m) => { flash(m, 'error'); rerender(); }, { nguoi: D.rows, covers: D.covers || [], tmCover: X?.tm_cover || [], xong: X?.xong || [], can: !!X?.can_tick });
+      if (the === 'hrm') hrmMount(P, month, ml, (m) => { flash(m, 'error'); rerender(); }, { nguoi: D.rows, covers: D.covers || [], tmCover: X?.tm_cover || [], xong: X?.xong || [], can: !!X?.can_tick, khoan: KT, xongKt: (m) => { flash(m); rerender(); } });
       $('#bc-khoa-lai')?.addEventListener('click', async (ev) => { ev.target.disabled = true;
         try { await rpc('app_luong_khoa', { p_month: month }); flash(`Đã khoá lại lương tháng ${ml}.`); } catch (e) { flash(e.message, 'error'); } rerender(); });
       $('#bc-mo-khoa')?.addEventListener('click', () => {

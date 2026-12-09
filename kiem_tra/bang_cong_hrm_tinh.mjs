@@ -111,6 +111,17 @@ const F6 = fileHrm(phieuHrm(D6, X), L6, M);
 ok(F6.bo.daCo === 1 && dgF(F6, 'tru', 'HS', '003').filter((x) => x[8] === 50000).length === 1, `36. hai phiếu giống hệt, HRM mới có một: còn xuất đúng một (${F6.bo.daCo})`);
 ok(L.thang.join() === '2026-11' && docLuongHrm({ 'Lương tổng hợp theo chu kỳ': LUONG['Lương tổng hợp theo chu kỳ'] }).thang.length === 0, '37. file lương cho biết tháng của nó (để web báo khi chọn nhầm tháng)');
 ok(F.files.every((x) => x.rows.slice(1).every((d) => d.length === 10 && typeof d[8] === 'number' && Number.isInteger(d[8]) && /^\d\d\/\d\d\/\d{4}$/.test(d[4]) && typeof d[0] === 'string')), '38. mọi dòng: 10 cột, mã là chữ, ngày DD/MM/YYYY, tiền là số nguyên');
+// ---------- khoản cộng / trừ NHẬP TAY (tệp 299, anh Tiến 09/12: "thêm 1 khoản trừ tiền nhanh vào trang này, ví dụ … có tiền mở cửa sớm cho lhp")
+{ const KT = [{ id: 7, e: 1, d: '2026-11-04', cs: 'LHP', cong: true, tien: 30000, ly_do: 'Mở cửa sớm', by: 'Chủ', at: '2026-12-09 14:00:00' }, { id: 8, e: 3, d: '2026-11-06', cs: 'ĐK', cong: false, tien: 50000, ly_do: 'Làm vỡ cốc', by: 'Chủ', at: '' },
+    { id: 9, e: 3, d: '2026-11-03', cs: 'LHP', cong: false, tien: 150000, ly_do: 'Trùng phiếu HRM đã có', by: '', at: '' }];
+  const Pk = phieuHrm(D2, { ...X, khoan: KT, xong: [...(X.xong || []), 'kt:8'] }), tat = Pk.hrm.concat(Pk.tm).flatMap((p) => p.items.map((i) => ({ ...i, e: p.employee_id }))), a = tat.find((i) => i.k === 'kt:7'), b = tat.find((i) => i.k === 'kt:8');
+  ok(a && a.loai === 'tay_c' && a.e === 1 && a.date === '2026-11-04' && a.branch === 'LHP' && a.tien === 30000 && /Cộng 30\.000đ/.test(a.text) && /Mở cửa sớm/.test(a.text) && a.xong === false
+    && b && b.loai === 'tay_t' && b.e === 3 && /Trừ 50\.000đ/.test(b.text) && b.xong === true && Pk.dem.tay === 3 && Pk.tong === P2.tong + 3 && phieuHrm(D2, X).dem.tay === 0,
+    `39. khoản nhập tay thành phiếu của đúng người: cộng / trừ, ngày, cơ sở, tiền, lý do; tích "đã làm" được; không có khoản nào thì như cũ (${a?.text} · ${b?.text} · ${Pk.dem.tay})`);
+  const Fk = fileHrm(Pk, L, M), c1 = dgF(Fk, 'cong', 'LHP', '001').find((r) => r[9] === 'Mở cửa sớm');
+  ok(c1 && c1[8] === 30000 && c1[4] === '04/11/2026' && c1[7] === 'Cộng tiền' && c1[1] === 'mot@thu.vn', `40. khoản cộng nhập tay vào file phiếu CỘNG của đúng chi nhánh, ghi chú = lý do (${JSON.stringify(c1)})`);
+  ok(!dgF(Fk, 'tru', 'ĐK', '003').some((r) => r[9] === 'Làm vỡ cốc') && Fk.bo.xong === fileHrm(P2, L, M).bo.xong + 1, '41. khoản đã tích "đã làm" không vào file');
+  ok(!dgF(Fk, 'tru', 'LHP', '003').some((r) => r[9] === 'Trùng phiếu HRM đã có') && Fk.bo.daCo === fileHrm(P2, L, M).bo.daCo + 1, `42. khoản nhập tay mà HRM đã có phiếu y hệt (mã, ngày, tiền, chi nhánh) thì không làm trùng (${Fk.bo.daCo})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 if (hong.length) process.exit(1);
