@@ -1,9 +1,9 @@
 // Phần tài khoản đăng nhập dùng trong trang Nhân viên: trạng thái, menu thao tác từng người,
 // cấp mật khẩu tạm hàng loạt + in, tài khoản riêng (không phải nhân viên).
-import { render as rerender } from '../app.js?v=2026.12.09.14';
-import { adminFn, rpc, sel } from '../sb.js?v=2026.12.09.14';
-import { $, $$, ROLE_LABELS, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.09.14';
-import { dt } from '../tien.js?v=2026.12.09.14';
+import { render as rerender } from '../app.js?v=2026.12.09.15';
+import { adminFn, rpc, sel } from '../sb.js?v=2026.12.09.15';
+import { $, $$, ROLE_LABELS, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.09.15';
+import { dt } from '../tien.js?v=2026.12.09.15';
 
 export const ACC_STATES = {
   chua_co: ['Chưa có mật khẩu', 'mute'],
