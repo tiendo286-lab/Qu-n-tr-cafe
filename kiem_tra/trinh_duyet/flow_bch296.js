@@ -252,10 +252,19 @@ export default async ({ sleep, out }) => {
       ok(row('kt:901') && /Cộng nhập tay/.test(txt(row('kt:901'))) && /Mở cửa sớm/.test(txt(row('kt:901'))) && /1 khoản nhập tay/.test(txt($('#bch-loai'))), `30. khoản nhập tay tự vào danh sách phiếu ở Bước 2 (${txt(row('kt:901'))})`); tran('30'); }
     dat('#bch-fl', luong([caH(dmyD)])); await wait(() => $('#bch-xkq #bch-fs') || $('#bch-xkq #bch-het') || $('#bch-khoa'), 80);
     ok(window.__BCH_KHOAN.length === 1 && window.__BCH_KHOAN[0].e === H.id && window.__BCH_KHOAN[0].cong === true && window.__BCH_KHOAN[0].tien === 30000, `31. máy chủ nhận đúng người, cộng, số tiền (${JSON.stringify(window.__BCH_KHOAN[0])})`);
+    { await wait(() => $('#bch-sc-ds .bch-i[data-k="kt:901"]'), 60); const kr = $('#bch-sc-ds .bch-i[data-k="kt:901"]'), kh = kr?.closest('.bch-p');
+      ok(kr && kr.dataset.kieu === 'khoan' && kh?.dataset.emp === String(H.id) && /Cộng 30\.000đ/.test(txt(kr)) && /Mở cửa sớm/.test(txt(kr)) && /Chưa có phiếu cộng/.test(txt(kr)) && /khoản/.test(txt(kh.querySelector('[data-dem]'))),
+        `31b. khoản nhập tay hiện ngay trong khung của người đó ở bảng đối soát (anh Tiến 09/12), cột HRM báo chưa có phiếu (${txt(kr)})`); tran('31b');
+      kr.querySelector('input').click(); await wait(() => $('#bch-ds .bch-i[data-k="kt:901"]')?.dataset.xong === '1', 40);
+      ok($('#bch-ds .bch-i[data-k="kt:901"]')?.dataset.xong === '1' && $('#bch-ds .bch-i[data-k="kt:901"]').querySelector('input').checked && kr.dataset.xong === '1', '31c. tích "đã làm" khoản trong khung người: dòng phiếu ở Bước 2 tích theo');
+      $('#bch-ds .bch-i[data-k="kt:901"]').querySelector('input').click(); await wait(() => $('#bch-sc-ds .bch-i[data-k="kt:901"]')?.dataset.xong === '0', 40);
+      ok($('#bch-sc-ds .bch-i[data-k="kt:901"]')?.dataset.xong === '0' && !$('#bch-sc-ds .bch-i[data-k="kt:901"] input').checked, '31d. bỏ tích ở Bước 2: dòng trong khung người bỏ theo');
+      const nut = kh.querySelector('[data-kt-nv]'); nut?.click(); await wait(ktF, 30);
+      ok(nut && ktF() && ktF().emp.value === String(H.id), '31e. nút "+ Khoản" ở đầu khung một người: mở hộp nhập đã chọn sẵn người đó'); ktF()?.querySelector('[data-x]').click(); await sleep(100); }
     ktI()[0].querySelector('[data-kt-sua]').click(); await wait(ktF, 30);
     { const f = ktF(), san = f.emp.value === String(H.id) && f.cs.value === 'LHP' && f.tien.value === '30.000' && f.ly_do.value === 'Mở cửa sớm' && f.cong.value === '1';
       f.querySelector('input[name=cong][value="0"]').checked = true; f.tien.value = '50000'; f.ly_do.value = 'Làm vỡ cốc'; gui(); await wait(() => !ktF() && /Trừ/.test(txt(ktI()[0])), 60);
-      ok(san && ktI().length === 1 && /Trừ/.test(txt(ktI()[0])) && /50\.000đ/.test(txt(ktI()[0])) && /Làm vỡ cốc/.test(txt(ktI()[0])) && /Trừ nhập tay/.test(txt(row('kt:901'))), `32. Sửa: hộp nhập điền sẵn khoản cũ; đổi sang trừ 50.000đ thì khối và Bước 2 đổi theo (${txt(ktI()[0])})`); }
+      ok(san && ktI().length === 1 && /Trừ/.test(txt(ktI()[0])) && /50\.000đ/.test(txt(ktI()[0])) && /Làm vỡ cốc/.test(txt(ktI()[0])) && /Trừ nhập tay/.test(txt($('#bch-ds .bch-i[data-k="kt:901"]'))), `32. Sửa: hộp nhập điền sẵn khoản cũ; đổi sang trừ 50.000đ thì khối và Bước 2 đổi theo (${txt(ktI()[0])})`); }
     window.__BCH_KHOAN_LOI = 'Máy chủ bận'; $('#bch-kt-them').click(); await wait(ktF, 30);
     { const f = ktF(); f.emp.value = String(H.id); f.cs.value = 'ĐK'; f.tien.value = '1000'; f.ly_do.value = 'x'; gui(); await sleep(300);
       ok(ktF() && /Máy chủ bận/.test(txt(ktF().querySelector('[data-err]'))) && ktI().length === 1, '33. máy chủ lỗi: báo ngay trong hộp nhập, không mất chữ đã gõ'); ktF().querySelector('[data-x]').click(); await sleep(100); window.__BCH_KHOAN_LOI = ''; }

@@ -1,5 +1,5 @@
 // Bài thử phần tính "Nghỉ có trừ lương / phạt" (web ↔ HRM). Chạy: node kiem_tra/bang_cong_hrm_nghi_tinh.mjs
-import { gopNghi, soNghiHrm } from '../docs/js/bang_cong_hrm_nghi_tinh.js';
+import { gopKhoan, gopNghi, soNghiHrm } from '../docs/js/bang_cong_hrm_nghi_tinh.js';
 
 let dat = 0, tong = 0;
 const ok = (c, m) => { tong += 1; if (c) dat += 1; else console.log('LỖI', m); };
@@ -126,6 +126,16 @@ const scQ = (...q) => ({ lech: [{ e: 1, code: '001', name: 'A', items: q }], dem
   ok(A.items.length === 2 && A.items.some((i) => i.kieu === 'nghi') && A.items.find((i) => i.kieu === 'quen_phat').ngs?.[0].id === 34, '40. web chỉ trừ lương (không phạt) mà HRM tự phạt thêm: giữ dòng nghỉ có trừ, thêm dòng "HRM đang phạt" kèm ca nghỉ'); }
 { const N = soNghiHrm([cv({ id: 35, shift: 'Chiều' }), cv({ id: 36, shift: 'Tối' }), cv({ id: 37, date: '2026-11-06' })], NG, L(), [ccQ({ tenCa: 'Full time ca tối', tg: '15:00-23:00' })]), R = gopNghi(scQ(qp({ ca: 'Chiều', phu: ['Chiều', 'Tối'] })), N, new Set()), A = R.lech[0];
   ok(A.items[0].ngs.map((i) => i.id).join() === '35,36' && A.khong?.length === 1 && A.khong[0].id === 37, `41. một ca Full time của HRM ứng với hai ca nghỉ trên web: cả hai hiện trong cùng dòng; ca nghỉ khác (HRM không xếp, không phạt) vẫn gập như cũ (${A.items[0].ngs.map((i) => i.id)})`); }
+// ---------- khoản cộng / trừ nhập tay hiện trong khung từng người (anh Tiến 09/12: "t muốn khoản nhập tay hiện trong khung từng người")
+{ const KT = [{ id: 7, e: 1, d: '2026-11-06', cs: 'LHP', cong: true, tien: 30000, ly_do: 'Mở cửa sớm' }, { id: 8, e: 2, d: '2026-11-04', cs: 'ĐK', cong: false, tien: 50000, ly_do: 'Vỡ cốc' }, { id: 9, e: 3, d: '2026-11-04', cs: 'LHP', cong: true, tien: 10000, ly_do: 'x' }];
+  const SC = { lech: [{ e: 1, code: '001', name: 'A', items: [{ k: 'lc:1:20261105:111', kieu: 'thieu_hrm', d: '2026-11-05', cs: 'LHP', ca: 'Sáng', khoa: true, xong: false }] }], dem: { thieu_hrm: 1 }, tong: 1, tongCa: 1, conLech: 1, conGio: 0, conXem: 0 };
+  const R = gopKhoan(SC, KT, NG, L([], [ph({ tru: false, ngay: '2026-11-06', tien: 30000 })]), new Set(['kt:8'])), A = R.lech.find((p) => p.e === 1), B = R.lech.find((p) => p.e === 2), C = R.lech.find((p) => p.e === 3), a = A.items[1], b = B.items[0];
+  ok(A.items.length === 2 && a.k === 'kt:7' && a.kieu === 'khoan' && a.them === true && a.khoa === false && a.kt.phieu === 'co' && a.kt.ly_do === 'Mở cửa sớm' && a.xong === false,
+    `42. khoản nhập tay vào khung của đúng người, xếp theo ngày; HRM đã có phiếu y hệt thì ghi "đã có" (${JSON.stringify(A.items.map((i) => i.k))} · ${a.kt?.phieu})`);
+  ok(B && B.code === '002' && b.kt.phieu === 'chua' && b.xong === true && b.kt.cong === false && C.items[0].kt.phieu === 'tm', `43. người chưa có khung thì thêm khung; HRM chưa có phiếu → "chưa"; đã tích thì giữ dấu; người trả tiền mặt không lập phiếu (${b.kt?.phieu} · ${C.items[0].kt.phieu})`);
+  ok(R.dem.khoan === 3 && R.tong === 4 && R.conLech === 1 && R.tongCa === 1 && R.conXem === 2 && R.lech.map((p) => p.code).join() === '001,002,003', `44. đếm thêm khoản, không đổi số lệch ca đang khoá file phiếu (${R.tong} · ${R.conXem})`);
+  const R0 = gopKhoan({ lech: [], dem: {}, tong: 0 }, [], NG, null, new Set()); ok(R0.lech.length === 0 && !R0.dem.khoan, '45. không có khoản nào thì không đổi gì');
+  ok(gopKhoan({ lech: [], dem: {}, tong: 0 }, [KT[0]], NG, null, new Set()).lech[0].items[0].kt.phieu === 'khong_ro', '46. chưa có file HRM thì chưa biết HRM có phiếu chưa'); }
 
 console.log(dat === tong ? `ĐẠT ${dat}/${tong}` : `HỎNG ${tong - dat}/${tong}`);
 if (dat !== tong) process.exit(1);

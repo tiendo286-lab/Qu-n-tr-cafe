@@ -6,7 +6,7 @@ import { html } from './ui.js?v=2026.12.09.12';
 
 export const KIEU = { thieu_hrm: ['Thêm công', 'tru'], quen_cc: ['Quên chấm công', 'tru'], thieu_ra: ['Thiếu giờ ra', 'tru'], khac_cs: ['Khác chi nhánh', 'info'], khac_ca: ['Khác ca', 'info'],
   thua_hrm: ['HRM có, web không', 'canh'], tm_trung: ['Tiền mặt + HRM', 'canh'], gio_it: ['HRM ít giờ hơn', 'canh'], gio_nhieu: ['HRM nhiều giờ hơn', 'info'],
-  quen_phat: ['HRM đang phạt', 'tru'],
+  quen_phat: ['HRM đang phạt', 'tru'], khoan: ['Khoản nhập tay', 'info'],
   nghi: ['Nghỉ có trừ / phạt', 'tru'], nghi_cd: ['Nghỉ chưa duyệt', 'canh'], nghi_cong: ['Nghỉ mà HRM có công', 'tru'], x2: ['Được x2', 'ok'] };
 const DEM = { thieu_hrm: 'web có, HRM chưa có', quen_cc: 'HRM có ca, quên chấm công', thieu_ra: 'HRM thiếu giờ ra', khac_cs: 'khác chi nhánh', khac_ca: 'khác ca', thua_hrm: 'HRM có, web không ghi', tm_trung: 'ca tiền mặt mà HRM cũng có', gio_it: 'HRM ít giờ hơn web', gio_nhieu: 'HRM nhiều giờ hơn web', quen_phat: 'HRM xếp ca không chấm công, web không đi làm' };
 
@@ -80,8 +80,17 @@ const oHrm = (h) => (h ? html`<span class="bch-c bch-h"><span class="bch-nh">HRM
 // ô Web của dòng "HRM đang phạt" khi web ghi NGHỈ ca đó (một ca Full time của HRM có thể ứng với hai ca nghỉ trên web)
 const oNghiQ = (ngs) => html`<span class="bch-c bch-w"><span class="bch-nh">Web</span>${ngs.map((n) => html`<strong>${n.cs} · ${n.ca}</strong><span>Nghỉ: ${n.lyDo}${n.thay ? ` · thay: ${n.thay}` : ''}</span>`)}
     <strong class="bch-mt">${ngs.some((n) => !n.duyet) ? 'Chưa duyệt' : 'Không phạt'}</strong></span>`;
+// ba ô của một KHOẢN CỘNG / TRỪ NHẬP TAY (tệp 299) trong khung người — anh Tiến 09/12: "khoản nhập tay hiện trong khung từng người"
+const ktO = (k) => { const c = k.cong ? 'cộng' : 'trừ';
+  return html`<span class="bch-c bch-w"><span class="bch-nh">Web</span><strong>${k.cs}</strong><strong class="${k.cong ? 'bch-x2g' : 'bch-mt'}">${k.cong ? 'Cộng' : 'Trừ'} ${vnd(k.tien)}đ</strong><span>${k.ly_do}</span></span>
+    <span class="bch-c bch-h"><span class="bch-nh">HRM</span><span>${k.phieu === 'co' ? `Đã có phiếu ${c} ${vnd(k.tien)}đ` : k.phieu === 'chua' ? `Chưa có phiếu ${c} ${vnd(k.tien)}đ` : k.phieu === 'tm' ? 'Trả lương tiền mặt — không lập phiếu trên HRM' : ''}</span></span>
+    <span class="bch-c bch-le"><span><span class="pill bch-${k.phieu === 'co' ? 'ok' : k.phieu === 'chua' ? 'canh' : 'info'}">${k.phieu === 'co' ? 'Khoản nhập tay — khớp' : k.phieu === 'chua' ? `Thiếu phiếu ${c}` : 'Khoản nhập tay'}</span></span>
+      ${k.phieu === 'chua' ? html`<span class="bch-vi">Có sẵn trong file phiếu ở Bước 2. Lập trên HRM rồi thì tích ô đầu dòng.</span>` : ''}</span>`; };
 // Một ca: ô tích · ngày · WEB ghi gì · HRM ghi gì · lệch chỗ nào (kèm việc cần làm)
-const dong = (i, can) => (i.ng || i.x2 ? html`<label class="bch-i bch-so ${i.ng ? 'bch-ngr' : 'bch-x2r'}" data-k="${i.k}" data-id="${(i.ng || i.x2).id}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
+const dong = (i, can) => (i.kt ? html`<label class="bch-i bch-so bch-ktr" data-k="${i.k}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
+    <input type="checkbox" class="check" data-lc="${i.k}" ${i.xong ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="Đã làm trên HRM">
+    <span class="bch-ng">${dmy(i.d)}</span>${ktO(i.kt)}</label>`
+  : i.ng || i.x2 ? html`<label class="bch-i bch-so ${i.ng ? 'bch-ngr' : 'bch-x2r'}" data-k="${i.k}" data-id="${(i.ng || i.x2).id}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
     <input type="checkbox" class="check" data-lc="${i.k}" ${i.xong ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="Đã xem">
     <span class="bch-ng">${dmy(i.d)}</span>${i.ng ? nghiO(i.ng, i.nhom) : x2O(i.x2)}</label>`
   : html`<label class="bch-i bch-so" data-k="${i.k}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
@@ -91,7 +100,8 @@ const dong = (i, can) => (i.ng || i.x2 ? html`<label class="bch-i bch-so ${i.ng 
 
 // đếm ở đầu khung một người: chỗ lệch (ca / giờ) + dòng nghỉ / x2
 export const soCaDemNguoi = (items) => { const a = items.filter((i) => !i.them), b = items.filter((i) => i.them), xa = a.filter((i) => i.xong).length, xb = b.filter((i) => i.xong).length;
-  return [a.length ? (xa ? `${xa}/${a.length} để nguyên` : `${a.length} chỗ lệch`) : '', b.length ? (xb ? `${xb}/${b.length} dòng nghỉ / x2 đã xem` : `${b.length} dòng nghỉ / x2`) : ''].filter(Boolean).join(' · '); };
+  const ten = b.some((i) => i.kieu === 'khoan') ? (b.every((i) => i.kieu === 'khoan') ? 'khoản nhập tay' : 'dòng nghỉ / x2 / khoản') : 'dòng nghỉ / x2';
+  return [a.length ? (xa ? `${xa}/${a.length} để nguyên` : `${a.length} chỗ lệch`) : '', b.length ? (xb ? `${xb}/${b.length} ${ten} đã xem` : `${b.length} ${ten}`) : ''].filter(Boolean).join(' · '); };
 
 export function soCaHtml(R, can) {
   const cs = [...new Set(R.lech.flatMap((p) => p.items.map((i) => i.cs)))].filter(Boolean).sort(), kieu = Object.keys(KIEU).filter((k) => R.dem[k]);
@@ -104,6 +114,7 @@ export function soCaHtml(R, can) {
       <div id="bch-sc-ds">${R.lech.map((p) => { const chua = p.items.filter((i) => !i.xong).length;
         return html`<div class="bch-p" data-emp="${p.e}"><div class="bch-ph"><strong>${p.code} – ${p.name}</strong>
           <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st-meta" data-dem>${soCaDemNguoi(p.items)}</span>
+            ${can && R.coKhoan ? html`<button type="button" class="btn sm secondary" data-kt-nv="${p.e}">+ Khoản</button>` : ''}
             ${can && p.items.length >= 2 ? html`<button type="button" class="btn sm secondary" data-lc-het="${p.e}" ${chua ? '' : 'hidden'}>Để nguyên cả người này</button>` : ''}</span></div>
           ${p.items.map((i) => dong(i, can))}
           ${(p.khong || []).length ? html`<details class="bch-pk"><summary>${p.khong.length} ca nghỉ không trừ, không phạt</summary>${p.khong.map((i) => khongDong(i))}</details>` : ''}</div>`; })}</div>

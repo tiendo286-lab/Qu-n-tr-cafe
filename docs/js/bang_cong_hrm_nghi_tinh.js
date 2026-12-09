@@ -98,6 +98,26 @@ export function soNghiHrm(covers, nguoi = [], L = null, cc = null, { tmCover = [
 //   · web ghi NGHỈ ca đó mà không phạt (kể cả nghỉ chỉ trừ lương, nghỉ chưa duyệt) → ca nghỉ đi kèm dòng đó (`ngs`), KHÔNG gập nữa;
 //   · web cũng PHẠT bỏ ca đó → HRM đã tự phạt rồi: khoản phạt ghi `phieu: 'hrm_tu'` (không báo thiếu phiếu), bỏ dòng `quen_phat`; khác mức thì báo `khac_phat`.
 // SC.phatQ = { tong, tien, lam, nghi, khac, khop }: số ca HRM đang tự phạt — web có đi làm · web ghi nghỉ không phạt · web không có gì · web cũng phạt.
+// Khoản cộng / trừ NHẬP TAY (tệp 299) cũng hiện trong khung từng người (anh Tiến 09/12: "t muốn khoản nhập tay hiện trong khung từng người").
+// K = app_bc_hrm_khoan(tháng); dòng thêm: khoá `kt:<id>` (CHUNG với dòng phiếu ở Bước 2 — tích ở đâu cũng là "đã làm trên HRM"), kieu = khoan, khoa = false,
+// kt = khoản + phieu: 'co' (HRM đã có phiếu y hệt: mã, ngày, tiền, cộng / trừ, chi nhánh) | 'chua' | 'tm' (trả tiền mặt) | 'khong_ro' (chưa có file HRM).
+export function gopKhoan(SC, K, nguoi = [], L = null, xong = new Set()) {
+  if (!SC || !(K || []).length) return SC;
+  const NV = new Map((nguoi || []).map((r) => [Number(r.employee_id), r])), by = new Map(SC.lech.map((p) => [Number(p.e), p])), co = new Map();
+  for (const x of L?.phieu || []) { const k = `${x.ma}|${x.ngay}|${x.tien}|${x.tru ? 't' : 'c'}|${CS_WEB.get(String(x.cs).toLowerCase()) || '*'}`; co.set(k, (co.get(k) || 0) + 1); }
+  const lay = (k) => { const n = co.get(k) || 0; if (n) co.set(k, n - 1); return n > 0; };
+  let n = 0;
+  for (const k of K) { const e = Number(k.e), nv = NV.get(e), key = `kt:${k.id}`, kk = `${maGon(nv?.code)}|${k.d}|${Number(k.tien)}|${k.cong ? 'c' : 't'}|`;
+    if (!by.has(e)) { const p = { e, code: nv?.code || `#${e}`, name: nv?.name || '', items: [] }; by.set(e, p); SC.lech.push(p); }
+    const phieu = nv?.pay_cash ? 'tm' : !L ? 'khong_ro' : lay(kk + k.cs) || lay(kk + '*') ? 'co' : 'chua';
+    by.get(e).items.push({ k: key, kieu: 'khoan', d: k.d, cs: k.cs, ca: '', xong: xong.has(key), khoa: false, them: true, kt: { ...k, phieu } }); n += 1; }
+  const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
+  SC.lech.sort((a, b) => xep(a.code, b.code));
+  SC.lech.forEach((p) => p.items.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.k.localeCompare(b.k)));
+  SC.dem.khoan = n; SC.tong = (SC.tong || 0) + n; SC.conXem = SC.lech.flatMap((p) => p.items).filter((i) => i.them && !i.xong).length;
+  return SC;
+}
+
 export function gopNghi(SC, N, xong = new Set()) {
   if (!SC || !N) return SC;
   const by = new Map(SC.lech.map((p) => [Number(p.e), p])); let n = 0;

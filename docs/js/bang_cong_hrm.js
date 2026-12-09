@@ -3,7 +3,7 @@
 // Anh Tiến chốt 09/12: SO CA TRƯỚC (Bước 1, bang_cong_hrm_ca*.js, tệp 297), phiếu cộng / trừ SAU (Bước 2); còn chỗ lệch ca chưa xử lý thì KHOÁ không cho tải file phiếu.
 import { soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.12';
 import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.12';
-import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.12';
+import { gopKhoan, gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.12';
 import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.12';
 import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.12';
 import { xlsx } from './excel.js?v=2026.12.09.12';
@@ -125,7 +125,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const luuLoi = (m) => { $('#bch-luu-loi')?.remove(); if (m) $('#bch-nho')?.insertAdjacentHTML('beforebegin', str(html`<div class="alert error" id="bch-luu-loi">Chưa lưu được file lên web (${m}). Bảng dưới vẫn so trên máy này, nhưng mở lại trang sẽ phải chọn lại file — anh thử chọn lại file lần nữa.</div>`)); };
   const luu = async (loai, data, ten, n) => { try { const r = await nhoGhi(month, loai, data, ten, n); luuLoi(''); return r; } catch (e) { luuLoi(e.message); return null; } };
   const ccOk = (n) => { const o = $('#bch-cc-kq'); if (o) o.innerHTML = str(html`<div class="st-meta" id="bch-cc-ok">Đã đọc ${n} file Bảng chấm công: ${CC.length} dòng, trong đó ${CC.filter((r) => r.quen).length} dòng "Quên chấm công".</div>`); };
-  const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => /^(lc|ngx|x2x):/.test(String(k))));
+  const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => /^(lc|ngx|x2x|kt):/.test(String(k))));
   const kq = $('#bch-xkq'), sc = $('#bch-sc-kq');
   const baoSc = (m, id = 'bch-xloi') => { if (sc) sc.innerHTML = str(html`<div class="alert error" id="${id}">${m}</div>`); };
   // Khoá file phiếu: đã chọn file mà chưa so được ca, hoặc còn chỗ lệch ca chưa xử lý (anh Tiến chốt 09/12)
@@ -134,7 +134,8 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (!L) { F = null; kq.innerHTML = str(html`<div class="st-meta" id="bch-cho">${nMau ? `Đã đọc ${nMau} file mẫu (${Object.keys(mau).length} nhân viên). ` : ''}Anh chọn file Báo cáo lương ở Bước 1 trước.</div>`); return; }
     F = fileHrm(P, L, mau); kq.innerHTML = str(xuatHtml(F, nMau, khoa())); };
   // so ca xong thì gộp luôn nghỉ (trừ lương / phạt) và x2 vào khung từng người — anh Tiến 09/12: xem một người là xong, không tách phần riêng
-  const tinhSc = () => { SC = null; scLoi = ''; try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc], cc: CC }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xongLc); } catch (e) { scLoi = e.message; } };
+  const tinhSc = () => { SC = null; scLoi = ''; try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc], cc: CC }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xongLc);
+    gopKhoan(SC, them.khoan || [], them.nguoi || [], L, xongLc); SC.coKhoan = Array.isArray(them.khoan); } catch (e) { SC = null; scLoi = e.message; } };
   const locSc = () => {
     const cs = $('#bch-sc-cs')?.value || '', kieu = $('#bch-sc-kieu')?.value || '', chua = $('#bch-sc-chua')?.checked; let con = 0;
     $$('#bch-sc-ds .bch-p').forEach((p) => { let thay = 0;
@@ -166,10 +167,14 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       await dungL(l);
     } catch (e) { baoSc(e.message); } });
   sc?.addEventListener('change', async (ev) => { const b = ev.target.closest('input[data-lc]'); if (!b) return; const v = b.checked; b.disabled = true;
-    try { await tich(b.dataset.lc, v); } catch (e) { b.checked = !v; loiSc(e.message); }
+    try { await tich(b.dataset.lc, v);
+      if (b.dataset.lc.startsWith('kt:')) { const o = $(`#bch-ds input[data-k="${b.dataset.lc}"]`), it = P.hrm.flatMap((p) => p.items).find((i) => i.k === b.dataset.lc);   // cùng khoá với dòng phiếu ở Bước 2
+        if (o) { o.checked = v; o.closest('.bch-i').dataset.xong = v ? '1' : '0'; } if (it) it.xong = v; dem(); }
+    } catch (e) { b.checked = !v; loiSc(e.message); }
     b.disabled = false; capNhatSc(); });
-  sc?.addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-lc-het]'); if (!b) return; b.disabled = true;
-    try { for (const i of b.closest('.bch-p').querySelectorAll('input[data-lc]:not(:checked)')) await tich(i.dataset.lc, true); } catch (e) { loiSc(e.message); }
+  sc?.addEventListener('click', async (ev) => { const kn = ev.target.closest('button[data-kt-nv]'); if (kn) { ktMo(null, Number(kn.dataset.ktNv)); return; }
+    const b = ev.target.closest('button[data-lc-het]'); if (!b) return; b.disabled = true;
+    try { for (const i of b.closest('.bch-p').querySelectorAll('input[data-lc]:not(:checked):not([data-lc^="kt:"])')) await tich(i.dataset.lc, true); } catch (e) { loiSc(e.message); }
     b.disabled = false; capNhatSc(); });
   // Bảng chấm công (không bắt buộc, nhiều file): gộp, bỏ dòng trùng; nhầm file / nhầm tháng thì báo và coi như chưa chọn
   $('#bch-fc')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])], o = $('#bch-cc-kq'); if (!fs.length) return;
@@ -192,10 +197,10 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (Array.isArray(r.cc?.data)) { CC = r.cc.data; NC = r.cc; ccOk(r.cc.n); }
     if (r.luong?.data) { NL = r.luong; if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang so ca…</div>`); veNho(); await dungL(r.luong.data); } else veNho(); })();
   // ---- Khoản cộng / trừ nhập tay (tệp 299): thêm / sửa bằng hộp nhập, xoá hỏi lại; xong thì tải lại trang để vào danh sách phiếu + file
-  const ktMo = (k) => { const ds = [...(them.nguoi || [])].sort((a, b) => String(a.code).localeCompare(String(b.code), 'vi', { numeric: true })), [y, m] = month.split('-').map(Number), cuoi = `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  const ktMo = (k, e0 = null) => { const ds = [...(them.nguoi || [])].sort((a, b) => String(a.code).localeCompare(String(b.code), 'vi', { numeric: true })), [y, m] = month.split('-').map(Number), cuoi = `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
     const nay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), ngay = k?.d || (nay.startsWith(month) ? nay : cuoi);
     const d = dialog(html`<form class="stack" id="bch-kt-f" style="gap:10px"><h2 style="margin:0">${k ? 'Sửa khoản cộng / trừ' : 'Thêm khoản cộng / trừ'}</h2>
-      <label class="field"><span>Nhân viên</span><select class="input" name="emp"><option value="">— chọn nhân viên —</option>${ds.map((r) => html`<option value="${r.employee_id}" ${k && Number(k.e) === Number(r.employee_id) ? 'selected' : ''}>${r.code} – ${r.name}</option>`)}</select></label>
+      <label class="field"><span>Nhân viên</span><select class="input" name="emp"><option value="">— chọn nhân viên —</option>${ds.map((r) => html`<option value="${r.employee_id}" ${Number(k ? k.e : e0) === Number(r.employee_id) ? 'selected' : ''}>${r.code} – ${r.name}</option>`)}</select></label>
       <div class="toolbar" style="gap:16px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="radio" name="cong" value="1" ${!k || k.cong ? 'checked' : ''}> Cộng tiền</label><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="radio" name="cong" value="0" ${k && !k.cong ? 'checked' : ''}> Trừ tiền</label></div>
       <label class="field"><span>Ngày</span><input class="input" type="date" name="ngay" min="${month}-01" max="${cuoi}" value="${ngay}"></label>
       <label class="field"><span>Tính vào lương cơ sở</span><select class="input" name="cs"><option value="">— chọn cơ sở —</option>${CS_TAY.map((c) => html`<option value="${c}" ${k?.cs === c ? 'selected' : ''}>${c}</option>`)}</select></label>
@@ -245,7 +250,8 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   $('#bch-q')?.addEventListener('input', loc); $('#bch-cs')?.addEventListener('change', loc); $('#bch-chua')?.addEventListener('change', loc);
   $$('#bch-ds input[data-k]').forEach((b) => b.addEventListener('change', async () => {
     const row = b.closest('.bch-i'), v = b.checked; row.dataset.xong = v ? '1' : '0'; dem(); b.disabled = true;
-    try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: b.dataset.k, p_xong: v }); const it = P.hrm.flatMap((p) => p.items).find((i) => i.k === b.dataset.k); if (it) it.xong = v; if (L) veXuat(); }
+    try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: b.dataset.k, p_xong: v }); const it = P.hrm.flatMap((p) => p.items).find((i) => i.k === b.dataset.k); if (it) it.xong = v; if (L) veXuat();
+      if (b.dataset.k.startsWith('kt:')) { if (v) xongLc.add(b.dataset.k); else xongLc.delete(b.dataset.k); if (SC) capNhatSc(); } }   // khoản nhập tay: dòng trong khung người ở Bước 1 đổi theo
     catch (e) { b.checked = !v; row.dataset.xong = v ? '0' : '1'; dem(); onErr?.(e.message); }
     b.disabled = false; if ($('#bch-chua')?.checked) loc();
   }));
