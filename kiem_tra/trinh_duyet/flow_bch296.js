@@ -7,7 +7,8 @@ export default async ({ sleep, out }) => {
   const an = (e) => !e || e.offsetHeight === 0;   // ẩn THẬT trên màn hình
   const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`), tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang`);
   window.__ERR = window.__ERR || []; window.confirm = () => true;
-  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); location.hash = h; const x = await wait(w); await sleep(400); const b2 = $('#bch-b2'); if (b2) { window.__B2_DONG = !b2.open; b2.open = true; } return x; };   // Bước 2 mặc định gập — bài thử mở ra để dò
+  const quenNho = () => new Promise((xong) => { const q = indexedDB.deleteDatabase('milano_bch'); q.onsuccess = q.onerror = q.onblocked = () => xong(); });   // file HRM web nhớ trên máy — mỗi lượt thử bắt đầu sạch
+  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); if (!window.__GIU_NHO) await quenNho(); location.hash = h; const x = await wait(w); await sleep(400); const b2 = $('#bch-b2'); if (b2) { window.__B2_DONG = !b2.open; b2.open = true; } return x; };   // Bước 2 mặc định gập — bài thử mở ra để dò
   const role = new URLSearchParams(location.search).get('role');
   try {
     await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(800);
@@ -152,6 +153,16 @@ export default async ({ sleep, out }) => {
       ok(!$('#bch-sc-gio') && lc('gio_it').dataset.xong === '1' && (window.__BCH_XONG[month] || []).some((k) => k.startsWith('lc:')), '18z. tích "đã xem" dòng lệch giờ: lưu máy chủ, hết đếm'); window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !k.startsWith('lc:')); }
     dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     ok(/không có ca/.test(txt(lc('thieu_hrm').querySelector('.bch-h'))) && /06:45–12:30/.test(txt(lc('thieu_hrm').querySelector('.bch-w'))), '18z1. web có ca, HRM không có: cột HRM ghi "không có ca"');
+    // web nhớ file đã chọn trên máy này (anh Tiến 09/12: "Dùng file cũ t gửi lên k đc à" → "Chỉ nhớ trên máy này")
+    dat('#bch-fc', chamCong(ccH(dmyD, 'Ca Sáng', true))); await wait(() => lc('quen_cc'), 60);
+    window.__GIU_NHO = true; await di(url, '#bch'); await wait(() => lc('quen_cc'), 60);
+    ok(lc('quen_cc') && !$('#bch-fl').files.length && /Bao-cao-luong\.xlsx/.test(txt($('#bch-nho-co'))) && /1 file Bảng chấm công/.test(txt($('#bch-nho-co'))) && /chọn lúc \d\d:\d\d \d\d\/\d\d/.test(txt($('#bch-nho-co'))) && $('#bch-cc-ok'),
+      `18n1. mở lại trang không cần chọn lại file: web dùng file đã chọn trên máy này (cả Báo cáo lương lẫn Bảng chấm công), ghi rõ tên file và giờ chọn (${txt($('#bch-nho'))})`); tran('18n1');
+    $('#bch-nho-xoa')?.click(); await wait(() => !$('#bch-nho-co'), 40);
+    ok(!$('#bch-nho-co') && !$('#bch-sc-ds') && !$('#bch-cc-ok') && $('#bch-cho'), '18n2. bấm "Quên file đã nhớ": trang về như chưa chọn file');
+    await di(url, '#bch'); await sleep(700);
+    ok(!$('#bch-nho-co') && !$('#bch-sc-ds'), '18n3. đã quên thì mở lại trang không còn file'); window.__GIU_NHO = false;
+    window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     dat('#bch-fl', luong([caH(dmyD), [dmyD, 'T2', 'Hrm Z', 'ZZ9', 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:40', '', 0]])); await wait('#bch-sc-het', 60);

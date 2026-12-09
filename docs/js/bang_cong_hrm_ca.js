@@ -12,12 +12,13 @@ const DEM = { thieu_hrm: 'web có, HRM chưa có', quen_cc: 'HRM có ca, quên c
 export const soCaKhung = (ml) => html`<div id="bch-sc" class="stack" style="gap:8px">
     <h3 style="margin:0">Bước 1 — Đối soát chấm công web ↔ HRM</h3>
     <label class="bch-xb"><strong>File "Báo cáo lương" tháng ${ml} xuất từ HRM</strong>
-      <span class="st-meta">Web đặt từng ca trên web cạnh ca trên HRM và chỉ hiện chỗ lệch: thiếu ca, thiếu giờ ra, khác chi nhánh / ca, giờ chênh từ 30 phút. File này cũng dùng để tính tiền phiếu ở Bước 2. File chỉ đọc trên máy anh, không lưu lên web.</span>
+      <span class="st-meta">Web đặt từng ca trên web cạnh ca trên HRM và chỉ hiện chỗ lệch: thiếu ca, thiếu giờ ra, khác chi nhánh / ca, giờ chênh từ 30 phút. File này cũng dùng để tính tiền phiếu ở Bước 2. File chỉ đọc và nhớ trên máy anh, không lưu lên web — lần sau mở lại trên máy này không phải chọn lại.</span>
       <input type="file" id="bch-fl" accept=".xlsx,.xls"></label>
     <label class="bch-xb"><strong>File "Bảng chấm công" tháng ${ml} xuất từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
       <span class="st-meta">Chọn thêm để web chỉ rõ: ca nào HRM đã xếp nhưng quên chấm công (chỉ cần bổ sung chấm công), ca nào HRM chưa xếp (phải thêm ca). Có nhiều file thì chọn tất cả một lúc.</span>
       <input type="file" id="bch-fc" accept=".xlsx,.xls" multiple></label>
     <div id="bch-cc-kq"></div>
+    <div id="bch-nho"></div>
     <div id="bch-sc-kq" class="stack" style="gap:8px"></div></div>`;
 
 // Dòng đầu: còn bao nhiêu chỗ lệch + số đếm
