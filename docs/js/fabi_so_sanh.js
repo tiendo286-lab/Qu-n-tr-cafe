@@ -1,6 +1,6 @@
 // Bước 136: so sánh số nhân viên nhập trên phiếu với file chốt ca Fabi — dùng ở tab File ca Fabi.
 // Module thuần (không chạm trang) để chạy thử được ngoài trình duyệt: kiem_tra/fabi_so_sanh_136.mjs
-import { fmt } from './tien.js?v=2026.12.09.4';
+import { fmt } from './tien.js?v=2026.12.09.5';
 
 // [cột phiếu nhân viên, cột file Fabi, nhãn] — cùng 7 mục máy chủ so (app__fabi_apply)
 export const FIELDS = [
