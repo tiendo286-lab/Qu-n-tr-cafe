@@ -1,9 +1,9 @@
 // Bảng công › thẻ ① "Việc cần làm trên HRM" (anh Tiến chốt 09/12/2026). Danh sách dựng ở bang_cong_hrm_tinh.js; dấu "đã làm" lưu máy chủ (tệp 296).
 // Khung "Xuất file nhập HRM": đọc file Báo cáo lương + file mẫu của HRM NGAY TRÊN MÁY (không gửi lên máy chủ, không lưu lương / email), làm file phiếu cộng / trừ tiền theo mẫu HRM.
 // Anh Tiến chốt 09/12: SO CA TRƯỚC (Bước 1, bang_cong_hrm_ca*.js, tệp 297), phiếu cộng / trừ SAU (Bước 2); còn chỗ lệch ca chưa xử lý thì KHOÁ không cho tải file phiếu.
-import { nghiHtml, x2Html, soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.9';
+import { soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.9';
 import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.9';
-import { soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.9';
+import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.9';
 import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.9';
 import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.9';
 import { xlsx } from './excel.js?v=2026.12.09.9';
@@ -65,7 +65,8 @@ export function hrmHtml(P, X, ml) {
     .bch-so { display: grid; grid-template-columns: 22px 88px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 12px; align-items: start; }
     .bch-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .bch-ng { font-weight: 700; white-space: nowrap; }
     .bch-nh { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; } .bch-0 > span:last-child { color: var(--ink-2); font-style: italic; }
-    .bch-vi { font-size: 13px; } .bch-mt { color: #991b1b; } .bch-x2g { color: #166534; font-weight: 700; } #bch-ng-khong .bch-mt { color: inherit; } .bch-so[data-xong="1"] .bch-c, .bch-so[data-xong="1"] .bch-ng { opacity: .55; }
+    .bch-vi { font-size: 13px; } .bch-mt { color: #991b1b; } .bch-x2g { color: #166534; font-weight: 700; }
+    .bch-pk { border-top: 1px dashed var(--line-soft); margin-top: 4px; } .bch-pk > summary { cursor: pointer; min-height: 40px; line-height: 40px; color: var(--ink-2); font-size: 13px; } .bch-kr { padding: 8px 0; border-top: 1px dashed var(--line-soft); } #bch-ng-khong .bch-mt { color: inherit; } .bch-so[data-xong="1"] .bch-c, .bch-so[data-xong="1"] .bch-ng { opacity: .55; }
     @media (max-width: 640px) { .bch-so { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .bch-so .bch-ng, .bch-so .bch-le { grid-column: 2 / -1; } .bch-so .bch-w { grid-column: 2; } .bch-so .bch-h { grid-column: 3; } }
     #bch [hidden] { display: none !important; }
     .pill.bch-canh { background: #fef3c7; color: #92400e; }
@@ -114,7 +115,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const luuLoi = (m) => { $('#bch-luu-loi')?.remove(); if (m) $('#bch-nho')?.insertAdjacentHTML('beforebegin', str(html`<div class="alert error" id="bch-luu-loi">Chưa lưu được file lên web (${m}). Bảng dưới vẫn so trên máy này, nhưng mở lại trang sẽ phải chọn lại file — anh thử chọn lại file lần nữa.</div>`)); };
   const luu = async (loai, data, ten, n) => { try { const r = await nhoGhi(month, loai, data, ten, n); luuLoi(''); return r; } catch (e) { luuLoi(e.message); return null; } };
   const ccOk = (n) => { const o = $('#bch-cc-kq'); if (o) o.innerHTML = str(html`<div class="st-meta" id="bch-cc-ok">Đã đọc ${n} file Bảng chấm công: ${CC.length} dòng, trong đó ${CC.filter((r) => r.quen).length} dòng "Quên chấm công".</div>`); };
-  const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => String(k).startsWith('lc:')));
+  const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => /^(lc|ngx|x2x):/.test(String(k))));
   const kq = $('#bch-xkq'), sc = $('#bch-sc-kq');
   const baoSc = (m, id = 'bch-xloi') => { if (sc) sc.innerHTML = str(html`<div class="alert error" id="${id}">${m}</div>`); };
   // Khoá file phiếu: đã chọn file mà chưa so được ca, hoặc còn chỗ lệch ca chưa xử lý (anh Tiến chốt 09/12)
@@ -122,7 +123,8 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const veXuat = () => { if (!kq) return;
     if (!L) { F = null; kq.innerHTML = str(html`<div class="st-meta" id="bch-cho">${nMau ? `Đã đọc ${nMau} file mẫu (${Object.keys(mau).length} nhân viên). ` : ''}Anh chọn file Báo cáo lương ở Bước 1 trước.</div>`); return; }
     F = fileHrm(P, L, mau); kq.innerHTML = str(xuatHtml(F, nMau, khoa())); };
-  const tinhSc = () => { SC = null; scLoi = ''; try { SC = soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc], cc: CC }); } catch (e) { scLoi = e.message; } };
+  // so ca xong thì gộp luôn nghỉ (trừ lương / phạt) và x2 vào khung từng người — anh Tiến 09/12: xem một người là xong, không tách phần riêng
+  const tinhSc = () => { SC = null; scLoi = ''; try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xongLc], cc: CC }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xongLc); } catch (e) { scLoi = e.message; } };
   const locSc = () => {
     const cs = $('#bch-sc-cs')?.value || '', kieu = $('#bch-sc-kieu')?.value || '', chua = $('#bch-sc-chua')?.checked; let con = 0;
     $$('#bch-sc-ds .bch-p').forEach((p) => { let thay = 0;
@@ -130,10 +132,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       p.hidden = !thay; con += thay; });
     const r = $('#bch-sc-rong'); if (r) r.hidden = !!con || !$$('#bch-sc-ds .bch-p').length;
   };
-  // Nghỉ có trừ lương / phạt: chỉ hiện khi đã có file HRM
-  const veNg = () => { const o = $('#bch-ng-kq'); if (!o) return; if (!L) { o.innerHTML = ''; return; }
-    const N = soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }); o.innerHTML = str(html`${nghiHtml(N)}${x2Html(N)}`); };
-  const veSc = () => { veNg(); if (!sc) return;
+  const veSc = () => { if (!sc) return;
     if (scLoi) { baoSc(`Chưa so ca được: ${scLoi}`, 'bch-sc-loi'); return; }
     sc.innerHTML = str(soCaHtml(SC, can));
     $('#bch-sc-cs')?.addEventListener('change', locSc); $('#bch-sc-kieu')?.addEventListener('change', locSc); $('#bch-sc-chua')?.addEventListener('change', locSc); };
@@ -177,7 +176,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     try { await nhoXoa(month, 'luong'); await nhoXoa(month, 'cc'); } catch (e) { b.disabled = false; luuLoi(e.message); return; }
     L = null; CC = null; NL = null; NC = null; SC = null; scLoi = ''; luuLoi('');
     if (sc) sc.innerHTML = ''; const o = $('#bch-cc-kq'); if (o) o.innerHTML = ''; for (const s of ['#bch-fl', '#bch-fc']) { const i = $(s); if (i) i.value = ''; }
-    veNho(); veNg(); veXuat(); });
+    veNho(); veXuat(); });
   // Mở trang: tháng này đã có file lưu trên máy chủ thì dùng luôn (trừ khi anh đã kịp chọn file mới, hoặc đã sang trang khác)
   (async () => { const r = await nhoDoc(month); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
     if (Array.isArray(r.cc?.data)) { CC = r.cc.data; NC = r.cc; ccOk(r.cc.n); }

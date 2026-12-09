@@ -89,3 +89,26 @@ export function soNghiHrm(covers, nguoi = [], L = null, cc = null, { tmCover = [
     it.phieuKhac = (L?.phieu || []).filter((x) => x.tru && x.ma === ma && x.ngay !== it.d).map((x) => ({ ngay: x.ngay, tien: x.tien })); }
   return { tru, chua, khong, x2, dem, coFile: !!L };
 }
+
+// Gộp nghỉ / x2 vào khung TỪNG NHÂN VIÊN của bảng đối soát (anh Tiến 09/12: "thêm vào cùng phần bên trên, kiểm tra từng nhân viên 1 là xong, k tách riêng ra").
+// SC = kết quả soCaHrm() (sửa tại chỗ và trả lại); N = soNghiHrm(); xong = Set các khoá đã tích. Dòng thêm: khoá `ngx:<mã dòng nghỉ>` / `x2x:<mã dòng>`,
+// kieu = nghi (có trừ / phạt) · nghi_cd (chưa duyệt) · nghi_cong (không trừ mà HRM vẫn có công) · x2 (trong khung của NGƯỜI LÀM), khoa = false (không khoá file phiếu).
+// Ca nghỉ không trừ không phạt, không lệch: vào mục gập `khong` của người đó nếu người đó đã có khung, không thì vào SC.nghiKhac.
+export function gopNghi(SC, N, xong = new Set()) {
+  if (!SC || !N) return SC;
+  const by = new Map(SC.lech.map((p) => [Number(p.e), p])); let n = 0;
+  const nguoi = (i) => { const e = Number(i.e); if (!by.has(e)) { const p = { e, code: i.code, name: i.name, items: [] }; by.set(e, p); SC.lech.push(p); } return by.get(e); };
+  const them = (i, kieu, k, o) => { nguoi(i).items.push({ k, kieu, d: i.d, cs: i.cs, ca: i.ca, xong: xong.has(k), khoa: false, them: true, ...o }); SC.dem[kieu] = (SC.dem[kieu] || 0) + 1; n += 1; };
+  for (const i of N.chua) them(i, 'nghi_cd', `ngx:${i.id}`, { ng: i, nhom: 'chua' });
+  for (const i of N.tru) them(i, 'nghi', `ngx:${i.id}`, { ng: i, nhom: 'tru' });
+  const con = [];
+  for (const i of N.khong) { if (i.lech.includes('co_cong')) them(i, 'nghi_cong', `ngx:${i.id}`, { ng: i, nhom: 'khong' }); else con.push(i); }
+  for (const i of N.x2) them(i, 'x2', `x2x:${i.id}`, { x2: i });
+  SC.nghiKhac = [];
+  for (const i of con) { const p = by.get(Number(i.e)); if (p) (p.khong ||= []).push(i); else SC.nghiKhac.push(i); }
+  const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
+  SC.lech.sort((a, b) => xep(a.code, b.code));
+  SC.lech.forEach((p) => p.items.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.k.localeCompare(b.k)));
+  SC.tong = (SC.tong || 0) + n; SC.ng = N.dem; SC.conXem = SC.lech.flatMap((p) => p.items).filter((i) => i.them && !i.xong).length;
+  return SC;
+}

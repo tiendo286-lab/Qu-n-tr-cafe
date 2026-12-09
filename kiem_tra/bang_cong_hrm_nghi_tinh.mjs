@@ -1,5 +1,5 @@
 // Bài thử phần tính "Nghỉ có trừ lương / phạt" (web ↔ HRM). Chạy: node kiem_tra/bang_cong_hrm_nghi_tinh.mjs
-import { soNghiHrm } from '../docs/js/bang_cong_hrm_nghi_tinh.js';
+import { gopNghi, soNghiHrm } from '../docs/js/bang_cong_hrm_nghi_tinh.js';
 
 let dat = 0, tong = 0;
 const ok = (c, m) => { tong += 1; if (c) dat += 1; else console.log('LỖI', m); };
@@ -93,6 +93,22 @@ const caB = (o) => caH({ ma: '2', ...o });
 // 28. ca x2 trả tiền mặt → không lập phiếu trên HRM
 { const R = soNghiHrm([cv({ id: 7, x2: true, hours: 5 })], NG, L([caB()]), null, { tmCover: [7] });
   ok(R.x2[0].phieu === 'tm' && !R.x2[0].lech.includes('thieu_phieu'), '28. x2 của ca trả tiền mặt: không đòi phiếu cộng trên HRM'); }
+// ---- gộp nghỉ / x2 vào khung từng nhân viên của bảng đối soát (anh Tiến 09/12: "thêm vào cùng phần bên trên, kiểm tra từng nhân viên 1 là xong, k tách riêng ra")
+{ const SC = { lech: [{ e: 1, code: '001', name: 'A', items: [{ k: 'lc:1:20261105:111', kieu: 'thieu_hrm', d: '2026-11-05', cs: 'LHP', ca: 'Sáng', khoa: true, xong: false }] }], dem: { thieu_hrm: 1 }, tong: 1, tongCa: 1, conLech: 1, conGio: 0 };
+  const N = soNghiHrm([cv({ id: 11, date: '2026-11-02', reason: 'bo_ca', fine: 200000, x2: true, hours: 5 }), cv({ id: 12, date: '2026-11-03' }), cv({ id: 13, date: '2026-11-04', approved: false }),
+    cv({ id: 14, date: '2026-11-06', absent_id: 2, absent: '002 – B', helper_id: 1, helper: '001 – A' }), cv({ id: 15, date: '2026-11-07', absent_id: 3, absent: '003 – C' })], NG, L([caH({ d: '2026-11-07', ma: '3' })]));
+  const R = gopNghi(SC, N, new Set(['ngx:11']));
+  const A = R.lech.find((p) => p.e === 1), B = R.lech.find((p) => p.e === 2), C = R.lech.find((p) => p.e === 3);
+  ok(A.items.map((i) => i.k).join(',') === 'ngx:11,ngx:13,lc:1:20261105:111' && A.items[0].kieu === 'nghi' && A.items[0].xong === true && A.items[0].ng.id === 11 && A.items[1].kieu === 'nghi_cd' && A.items.every((i) => i.kieu === 'thieu_hrm' || i.khoa === false),
+    `29. dòng nghỉ có trừ / phạt và chưa duyệt vào khung của người nghỉ, xếp theo ngày, có khoá để tích, không khoá file phiếu (${A.items.map((i) => i.k)})`);
+  ok(B && B.code === '002' && B.items.length === 1 && B.items[0].k === 'x2x:11' && B.items[0].kieu === 'x2' && B.items[0].x2.gio === 5, '30. ca được x2 vào khung của NGƯỜI LÀM THAY; người chưa có trong danh sách thì thêm khung mới');
+  ok(A.khong?.length === 1 && A.khong[0].id === 12 && !B.khong?.some((i) => i.id === 12) && B.khong?.length === 1 && B.khong[0].id === 14, '31. ca nghỉ không trừ không phạt: nằm trong mục gập của chính người đó');
+  ok(C && C.items[0].kieu === 'nghi_cong' && C.items[0].k === 'ngx:15' && !C.khong, '32. nghỉ không trừ mà HRM vẫn có công: thành một dòng cần xem của người đó');
+  ok(R.conLech === 1 && R.tongCa === 1 && R.conGio === 0 && R.tong === 5 && R.dem.nghi === 1 && R.dem.nghi_cd === 1 && R.dem.nghi_cong === 1 && R.dem.x2 === 1 && R.ng === N.dem && R.conXem === 3, `33. số lệch ca / lệch giờ giữ nguyên; đếm thêm dòng nghỉ / x2, còn 3 dòng chưa xem (${R.tong}, ${R.conXem})`);
+  ok(R.lech.map((p) => p.code).join(',') === '001,002,003' && Array.isArray(R.nghiKhac) && R.nghiKhac.length === 0, '34. khung người xếp theo mã'); }
+{ const SC = { lech: [], dem: {}, tong: 0, tongCa: 0, conLech: 0, conGio: 0 };
+  const R = gopNghi(SC, soNghiHrm([cv({ id: 21 })], NG, L()), new Set());
+  ok(R.lech.length === 0 && R.nghiKhac.length === 1 && R.tong === 0, '35. người chỉ có ca nghỉ không trừ, không lệch gì: không thêm khung, để ở mục gập cuối'); }
 
 console.log(dat === tong ? `ĐẠT ${dat}/${tong}` : `HỎNG ${tong - dat}/${tong}`);
 if (dat !== tong) process.exit(1);

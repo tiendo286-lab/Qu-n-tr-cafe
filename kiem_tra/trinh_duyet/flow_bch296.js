@@ -101,7 +101,7 @@ export default async ({ sleep, out }) => {
     // tích "Đã xem, để nguyên" → mở khoá; bỏ tích → khoá lại
     const kLc = lc('thieu_hrm').dataset.k; lc('thieu_hrm').querySelector('input').click(); await wait('#bch-sc-het', 40);
     ok((window.__BCH_XONG[month] || []).includes(kLc) && /^lc:\d+:\d{8}:\d+$/.test(kLc) && $('#bch-sc-het') && !$('#bch-khoa') && nutTai().every((b) => !b.disabled) && lc('thieu_hrm').dataset.xong === '1', `18e. tích "để nguyên": lưu máy chủ, hết khoá, nút tải bấm được (${kLc})`);
-    $('#bch-sc-chua').click(); await sleep(200); ok(an(lc('thieu_hrm')) && !an($('#bch-sc-rong')), '18f. "Chỉ hiện chưa xử lý" ẩn hẳn dòng đã để nguyên'); $('#bch-sc-chua').click(); await sleep(200);
+    $('#bch-sc-chua').click(); await sleep(200); ok(an(lc('thieu_hrm')), '18f. "Chỉ hiện chưa xử lý" ẩn hẳn dòng đã để nguyên'); $('#bch-sc-chua').click(); await sleep(200);
     await di(url, '#bch'); dat('#bch-fl', luong([])); await wait('#bch-sc-het', 60);
     ok($('#bch-sc-het') && lc('thieu_hrm')?.querySelector('input').checked && !$('#bch-khoa'), '18g. mở lại trang, chọn lại file: dấu "để nguyên" còn');
     lc('thieu_hrm').querySelector('input').click(); await wait('#bch-sc-con', 40);
@@ -113,12 +113,14 @@ export default async ({ sleep, out }) => {
     ok(/Sửa chi nhánh trên HRM: ca Sáng làm ở ĐK, HRM đang ghi/.test(txt(lc('khac_cs'))) && /Thêm công trên HRM: LL · ca Tối/.test(txt(lc('thieu_hrm'))) && /Còn 2 chỗ lệch/.test(txt($('#bch-sc-con'))), `18j. khác chi nhánh: một dòng "sửa chi nhánh"; ca còn lại báo thêm công (${txt(lc('khac_cs'))})`);
     { const s2 = $('#bch-sc-kieu'); s2.value = 'khac_cs'; s2.dispatchEvent(new Event('change')); await sleep(200);
       ok(!an(lc('khac_cs')) && an(lc('thieu_hrm')), '18k. lọc theo kiểu lệch: chỉ còn dòng khác chi nhánh'); s2.value = ''; s2.dispatchEvent(new Event('change')); await sleep(200); }
-    $('#bch-sc-ds [data-lc-het]').click(); await wait('#bch-sc-het', 60);
-    ok($('#bch-sc-het') && $$('#bch-sc-ds input[data-lc]').every((i) => i.checked) && (window.__BCH_XONG[month] || []).filter((k) => k.startsWith('lc:')).length === 2 && !$('#bch-khoa') && an($('#bch-sc-ds [data-lc-het]')), '18l. "Để nguyên cả người này": tích hết các dòng của người đó, hết khoá'); tran('18l');
+    { const kh = `#bch-sc-ds .bch-p[data-emp="${H.id}"]`;   // khung của H nay có cả dòng x2 — nút tích hết mọi dòng của người đó
+      $(`${kh} [data-lc-het]`).click(); await wait('#bch-sc-het', 60);
+      ok($('#bch-sc-het') && $$(`${kh} input[data-lc]`).length >= 3 && $$(`${kh} input[data-lc]`).every((i) => i.checked) && (window.__BCH_XONG[month] || []).filter((k) => k.startsWith('lc:')).length === 2 && (window.__BCH_XONG[month] || []).some((k) => k.startsWith('x2x:')) && !$('#bch-khoa') && an($(`${kh} [data-lc-het]`)), '18l. "Để nguyên cả người này": tích hết các dòng của người đó (cả dòng x2), hết khoá'); tran('18l');
+      window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !/^(x2x|ngx):/.test(k)); }
     window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !k.startsWith('lc:'));
     window.__BCH_CA = [caWeb({ tm: true })]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait('#bch-sc-het', 60);
     $('#bch-sc-rieng > summary')?.click(); await sleep(150);
-    ok($('#bch-sc-het') && !$('#bch-sc-ds') && /1 ca thuộc diện trả tiền mặt/.test(txt($('#bch-sc-rieng'))), `18m. ca trả tiền mặt, HRM không có công: không tính là lệch, ghi ở phần để riêng (${txt($('#bch-sc-rieng'))})`);
+    ok($('#bch-sc-het') && !$('#bch-sc-ds .bch-i:not(.bch-ngr):not(.bch-x2r)') && /1 ca thuộc diện trả tiền mặt/.test(txt($('#bch-sc-rieng'))), `18m. ca trả tiền mặt, HRM không có công: không tính là lệch, ghi ở phần để riêng (${txt($('#bch-sc-rieng'))})`);
     window.__BCH_CA = []; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await wait(() => lc('thua_hrm'), 60);
     ok(/Kiểm tra: HRM có công/.test(txt(lc('thua_hrm'))) && /web không ghi đi làm/.test(txt(lc('thua_hrm'))) && $('#bch-khoa'), `18n. HRM có công, web không ghi đi làm: báo kiểm tra, khoá (${txt(lc('thua_hrm'))})`);
     // ---------- Bảng chấm công (không bắt buộc — anh Tiến chọn 09/12): tách "HRM đã xếp ca, quên chấm công" khỏi "HRM chưa xếp ca"
@@ -172,31 +174,41 @@ export default async ({ sleep, out }) => {
     ok(lc('thieu_hrm') && /Chưa lưu được file lên web/.test(txt($('#bch-luu-loi'))) && !$('#bch-nho-co'), `18n4. lưu lên máy chủ hỏng: vẫn so ca trên máy này và báo rõ chưa lưu (${txt($('#bch-luu-loi'))})`); window.__BCH_FILE_LOI = null;
     window.__BCH_FILE_CU = true; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     ok(lc('thieu_hrm') && !(window.__ERR || []).length, `18n5. máy chủ chưa có phần lưu file: trang vẫn mở và so ca được (${(window.__ERR || []).join('|')})`); window.__BCH_FILE_CU = false;
-    // Nghỉ có trừ lương / phạt, đặt cạnh HRM (anh Tiến 09/12: "hiện thêm phần nghỉ nữa để đối soát", "cái t quan tâm của nghỉ này chính là có trừ lương hoặc phạt k")
+    // Nghỉ (trừ lương / phạt) và x2 nằm NGAY TRONG khung từng nhân viên của bảng đối soát (anh Tiến 09/12: "hiện thêm phần nghỉ nữa để đối soát",
+    // "cái t quan tâm của nghỉ này chính là có trừ lương hoặc phạt k", "hiện ghi chú x2", "thêm vào cùng phần bên trên, kiểm tra từng nhân viên 1 là xong, k tách riêng ra")
     C(929614, { absent_id: A.id, reason: 'tu_tim', helper_id: H.id });
-    { const ng = (id) => $(`#bch-ng .bch-ngr[data-id="${id}"]`), caA = [dmyD, 'T2', 'Hrm A', A.code, 'Bán thời gian', 22000, 'Chính thức', 22000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68];
+    { const ng = (id) => $(`#bch-sc-ds .bch-i[data-k="ngx:${id}"]`), x2 = (id) => $(`#bch-sc-ds .bch-i[data-k="x2x:${id}"]`), khung = (el) => el?.closest('.bch-p'), dau = (el) => txt(khung(el)?.querySelector('.bch-ph'));
+      const caA = [dmyD, 'T2', 'Hrm A', A.code, 'Bán thời gian', 22000, 'Chính thức', 22000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68];
       const phTru = (tien) => [A.code, 'Hrm A', 'Phiếu trừ tiền', 'Phạt', 'Tiền', csHrm, dmyD, tien, ''];
-      window.__BCH_CA = [caWeb()]; await di(url, '#bch'); ok(!$('#bch-ng'), '18g0. chưa có file HRM thì chưa hiện phần nghỉ');
+      window.__BCH_CA = [caWeb()]; await di(url, '#bch'); ok(!$('#bch-ng-so'), '18g0. chưa có file HRM thì chưa hiện phần nghỉ');
       dat('#bch-fl', luong([caH(dmyD)])); await wait(() => ng(929611), 60);
-      ok(/Nhờ quản lý tìm/.test(txt(ng(929611)?.querySelector('.bch-w'))) && /Trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-w'))) && new RegExp(A.name).test(txt(ng(929611))) && /Chưa có phiếu trừ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /Thiếu phiếu/.test(txt(ng(929611)?.querySelector('.bch-le'))),
-        `18g1. ca nghỉ nhờ quản lý tìm: cột Web ghi lý do + trừ 100.000đ (5 giờ x2 × 20.000), cột HRM ghi chưa có phiếu trừ (${txt(ng(929611))})`);
-      ok(/Phạt 200\.000đ/.test(txt(ng(929613))) && /Trừ 150\.000đ/.test(txt(ng(929612))) && /3 khoản trừ \/ phạt/.test(txt($('#bch-ng-thieu'))) && !$('#bch-khoa'), `18g2. đủ ba khoản: trừ theo x2, trừ 150.000đ, phạt 200.000đ; đếm còn thiếu 3; không khoá file phiếu (${txt($('#bch-ng-thieu'))})`); tran('18g2');
-      ok($('#bch-ng-khong') && !$('#bch-ng-khong').open && $('#bch-ng-khong .bch-ngr[data-id="929614"]') && /1 ca nghỉ không trừ, không phạt/.test(txt($('#bch-ng-khong > summary'))) && !$('#bch-ng-ds .bch-ngr[data-id="929614"]'), `18g3. ca nghỉ không trừ không phạt nằm trong mục gập sẵn bên dưới (${txt($('#bch-ng-khong > summary'))})`);
+      ok(/Nhờ quản lý tìm/.test(txt(ng(929611)?.querySelector('.bch-w'))) && /Trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-w'))) && new RegExp(A.name).test(dau(ng(929611))) && khung(ng(929611))?.dataset.emp === String(A.id) && /Chưa có phiếu trừ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /Thiếu phiếu/.test(txt(ng(929611)?.querySelector('.bch-le'))) && !$('#bch-ng') && !$('#bch-x2'),
+        `18g1. ca nghỉ nằm trong khung của chính người nghỉ (không tách phần riêng): cột Web ghi lý do + trừ 100.000đ, cột HRM ghi chưa có phiếu trừ (${dau(ng(929611))} | ${txt(ng(929611))})`);
+      ok(/Phạt 200\.000đ/.test(txt(ng(929613))) && /Trừ 150\.000đ/.test(txt(ng(929612))) && khung(ng(929613)) === khung(ng(929612)) && khung(ng(929613))?.dataset.emp === String(B.id) && /3 khoản HRM chưa có phiếu/.test(txt($('#bch-ng-so'))) && $('#bch-sc-het') && !$('#bch-khoa'),
+        `18g2. hai khoản của cùng một người nằm chung một khung; dòng tổng đếm còn thiếu 3; không khoá file phiếu (${txt($('#bch-ng-so'))})`); tran('18g2');
+      { const k = $(`#bch-sc-ds .bch-p[data-emp="${A.id}"] details.bch-pk`);
+        ok(k && !k.open && k.querySelector('.bch-kr[data-id="929614"]') && /1 ca nghỉ không trừ, không phạt/.test(txt(k.querySelector('summary'))) && !ng(929614), `18g3. ca nghỉ không trừ không phạt nằm trong mục gập sẵn của chính người đó (${txt(k?.querySelector('summary'))})`); }
+      ng(929611).querySelector('input').click(); await wait(() => ng(929611).dataset.xong === '1', 40);
+      ok((window.__BCH_XONG[month] || []).includes('ngx:929611') && ng(929611).dataset.xong === '1' && nutTai().every((b) => !b.disabled), '18g3b. tích "đã xem" dòng nghỉ: lưu máy chủ, không đụng khoá file phiếu');
+      $('#bch-sc-chua').click(); await sleep(200); ok(an(ng(929611)) && !an(ng(929613)), '18g3c. "Chỉ hiện chưa xử lý" ẩn dòng nghỉ đã xem'); $('#bch-sc-chua').click(); await sleep(200);
+      window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !k.startsWith('ngx:'));
       dat('#bch-fl', luong([caH(dmyD)], [phTru(100000)])); await wait(() => /Đã có phiếu trừ/.test(txt(ng(929611))), 60);
-      ok(/Đã có phiếu trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /Khớp/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 khoản trừ \/ phạt/.test(txt($('#bch-ng-thieu'))), `18g4. HRM đã có phiếu trừ đúng tiền: báo khớp, còn thiếu 2 (${txt($('#bch-ng-thieu'))})`);
+      ok(/Đã có phiếu trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /khớp/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 khoản HRM chưa có phiếu/.test(txt($('#bch-ng-so'))), `18g4. HRM đã có phiếu trừ đúng tiền: báo khớp, còn thiếu 2 (${txt($('#bch-ng-so'))})`);
       dat('#bch-fl', luong([caH(dmyD)], [phTru(70000)])); await wait(() => /khác số tiền/.test(txt(ng(929611))), 60);
       ok(/phiếu trừ cùng ngày 70\.000đ — khác số tiền/.test(txt(ng(929611)?.querySelector('.bch-h'))), `18g5. HRM có phiếu trừ cùng ngày nhưng khác tiền: ghi rõ (${txt(ng(929611)?.querySelector('.bch-h'))})`);
       dat('#bch-fl', luong([caH(dmyD), caA], [phTru(100000)])); await wait(() => /vẫn có công/i.test(txt(ng(929611))), 60);
-      ok(/Vẫn có công/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /06:50/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /HRM vẫn có công/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 ca web ghi nghỉ mà HRM vẫn có công/.test(txt($('#bch-ng-cong'))) && $('#bch-ng-congds .bch-ngr[data-id="929614"]') && !$('#bch-ng-khong .bch-ngr[data-id="929614"]'), `18g6. web ghi nghỉ mà HRM vẫn có công ca đó: báo lệch; ca không trừ mà HRM vẫn có công được đưa ra khỏi mục gập (${txt($('#bch-ng-cong'))})`); tran('18g6'); }
-    // x2 của người làm thay (anh Tiến 09/12: "t muốn hiện ghi chú x2, hãy tìm các trường hợp tương tự để t biết")
-    { const ng = (id) => $(`#bch-ng .bch-ngr[data-id="${id}"]`), x2 = (id) => $(`#bch-x2 .bch-x2r[data-id="${id}"]`);
+      ok(/Vẫn có công/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /06:50/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /HRM vẫn có công/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 ca web ghi nghỉ mà HRM vẫn có công/.test(txt($('#bch-ng-so'))) && ng(929614)?.dataset.kieu === 'nghi_cong' && khung(ng(929614))?.dataset.emp === String(A.id),
+        `18g6. web ghi nghỉ mà HRM vẫn có công ca đó: báo lệch; ca không trừ mà HRM vẫn có công thành dòng cần xem (${txt($('#bch-ng-so'))})`); tran('18g6');
+      // x2 của người làm thay: ghi chú ở dòng nghỉ + một dòng trong khung của NGƯỜI LÀM
       window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await wait(() => x2(929611), 60);
       ok(/x2 5 giờ/.test(txt(ng(929611)?.querySelector('.bch-w'))) && /trừ vào người nghỉ/.test(txt(ng(929611)?.querySelector('.bch-w'))) && ng(929612) && !ng(929612).querySelector('.bch-x2g'), `18h1. dòng nghỉ ghi người thay được x2 bao nhiêu giờ, ai chịu; người thay không x2 thì không ghi (${txt(ng(929611)?.querySelector('.bch-w'))})`);
-      ok(new RegExp(H.name).test(txt(x2(929611))) && /x2 5 giờ/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /Có công/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Chưa có phiếu cộng 100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Thiếu phiếu cộng/.test(txt(x2(929611)?.querySelector('.bch-le'))) && $$('#bch-x2 .bch-x2r').length === 1,
-        `18h2. danh sách "được x2": người làm, giờ x2, tiền; HRM có công, chưa có phiếu cộng (${txt(x2(929611))})`); tran('18h2');
+      ok(khung(x2(929611))?.dataset.emp === String(H.id) && new RegExp(H.name).test(dau(x2(929611))) && /x2 5 giờ/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /Làm thay/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /Có công/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Chưa có phiếu cộng 100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Thiếu phiếu cộng/.test(txt(x2(929611)?.querySelector('.bch-le'))) && $$('#bch-sc-ds .bch-i[data-kieu="x2"]').length === 1,
+        `18h2. ca được x2 nằm trong khung của người làm thay: giờ x2, tiền; HRM có công, chưa có phiếu cộng (${dau(x2(929611))} | ${txt(x2(929611))})`); tran('18h2');
+      { const s = $('#bch-sc-kieu'); s.value = 'x2'; s.dispatchEvent(new Event('change')); await sleep(200);
+        ok(!an(x2(929611)) && an(ng(929611)) && an(khung(ng(929613))), '18h2b. lọc "Được x2": chỉ còn dòng x2'); s.value = ''; s.dispatchEvent(new Event('change')); await sleep(200); }
       dat('#bch-fl', luong([], [[maH, 'Hrm H', 'Phiếu cộng tiền', 'x2', 'Tiền', csHrm, dmyD, 100000, '']])); await wait(() => /Đã có phiếu cộng/.test(txt(x2(929611))), 60);
-      ok(/Đã có phiếu cộng 100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Không có công ca này/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /HRM chưa có công/.test(txt(x2(929611)?.querySelector('.bch-le'))) && /1 ca được x2 mà HRM chưa có công/.test(txt($('#bch-x2-cong'))),
-        `18h3. HRM đã có phiếu cộng nhưng chưa có công ca đó: báo "HRM chưa có công" (${txt($('#bch-x2-cong'))})`); }
+      ok(/Đã có phiếu cộng 100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Không có công ca này/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /HRM chưa có công/.test(txt(x2(929611)?.querySelector('.bch-le'))) && /1 ca HRM chưa có công/.test(txt($('#bch-ng-so'))),
+        `18h3. HRM đã có phiếu cộng nhưng chưa có công ca đó: báo "HRM chưa có công" (${txt($('#bch-ng-so'))})`); }
     window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
@@ -208,7 +220,7 @@ export default async ({ sleep, out }) => {
     $('#bch-x > summary').click(); await sleep(200);
     dat('#bch-fm', tep('Mau.xlsx', { 'Phiếu cộng tiền': [['Mã NV', 'Email NV', 'Họ tên NV'], [maH, 'h@thu.vn', 'Mẫu H']] })); await sleep(500);
     dat('#bch-fl', luong([caH(dmyD)])); await wait(() => $('#bch-fs') && $('#bch-sc-het'), 60);
-    ok($('#bch-sc-het') && /khớp 1/.test(txt($('#bch-sc-so'))) && !$('#bch-sc-ds') && !$('#bch-khoa') && nutTai().every((b) => !b.disabled), `18o. ca hai bên khớp (mã HRM có số 0 đầu): báo đã khớp, không khoá (${txt($('#bch-sc-so'))})`);
+    ok($('#bch-sc-het') && /khớp 1/.test(txt($('#bch-sc-so'))) && !$('#bch-sc-ds .bch-i:not(.bch-ngr):not(.bch-x2r)') && !$('#bch-khoa') && nutTai().every((b) => !b.disabled), `18o. ca hai bên khớp (mã HRM có số 0 đầu): báo đã khớp, không khoá (${txt($('#bch-sc-so'))})`);
     ok(/1 phiếu · 100\.000đ/.test(txt(fo('cong', cs))) && /1 phiếu · 12\.500đ/.test(txt(fo('cong', 'LL'))) && /1 phiếu · 12\.500đ/.test(txt(fo('cong', 'ĐK'))), `19. file cộng: x2 5 giờ × 20.000 = 100.000đ ở ${cs}; thông ca 12.500đ ở LL và ĐK (${txt(fo('cong', cs))})`);
     ok(/1 phiếu · 100\.000đ/.test(txt(fo('tru', cs))), `20. file trừ ${cs}: người nghỉ trừ đúng bằng tiền x2 của người thay (${txt(fo('tru', cs))})`);
     ok(/1 phiếu anh đã tích/.test(txt($('#bch-bo'))), `21. phiếu đã tích "đã làm" không đưa vào file (${txt($('#bch-bo'))})`);
