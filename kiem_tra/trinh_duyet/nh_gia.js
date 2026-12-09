@@ -792,6 +792,7 @@ export function makeNh(T, me) {
     },
     // ---------------------------------------------------------------- tệp 271: danh sách hàng hoá · phiếu giao không hoá đơn · mang trước một phần
     app_hh_items() { return hhItems(); },
+    app_hh_cs_khac() { return me.role === 'ql' ? (window.__HH_CS_KHAC || []) : []; },   // tệp 301: cơ sở không được giao việc hàng (máy chủ thật tính theo Bảng phân công)
     app_hh_khd_people() { if (me.role !== 'chu') return null;
       const L = (T.hh_khd_people || [{ account_id: 902, name: '12 – QL Một', branches: ['LL'] }, { account_id: 903, name: '14 – QL Hai', branches: ['ĐK', 'HS'] }, { account_id: 904, name: '2 – QL Ba', branches: [] }]);
       return L.map((p) => ({ ...p, on: T.hh_khd_ids.includes(p.account_id) })); },

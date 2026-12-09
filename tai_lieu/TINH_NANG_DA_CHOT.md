@@ -1643,6 +1643,7 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-11-27-bang-tien-chenh-lech-design
 
 ## Lỗi Thấp còn lại — làm nốt 03/12/2026 tối (web 2026.12.03.7, tệp 275 chạy thật 19:42)
 - Hàng: quản lý cơ sở (vai ql) KHÔNG thấy nút đối soát / xác nhận giao bù / mở lại / xoá phiếu nhận của cơ sở không được giao — chỉ xem (máy chủ chặn từ tệp 265). Chủ / QLT / kế toán như cũ.
+  - **Sửa 09/12/2026 (tệp 301, anh Tiến: "[một quản lý] phụ trách mảng hàng hoá ở Hồ Sen, [quản lý khác] phụ trách tiền"):** "cơ sở được giao" của phần hàng nay = được giao **Đối soát ca** (như cũ) **HOẶC** **Nhận hàng quá ngày giao** / **Đối soát hàng** ở cơ sở đó trong Bảng phân công. Trước đó chỉ xét Đối soát ca → người được giao Đối soát hàng bị báo "cơ sở khác". Phần tiền (Sổ thu chi, đối soát ca, Thanh toán kho) KHÔNG đổi. Web hỏi thẳng máy chủ (`app_hh_cs_khac`).
 - File Excel kho tổng: dòng có tên hàng mà số lượng trống hoặc là chữ → dừng cả file, không lưu, báo kèm số dòng Excel (trước: dòng chỉ có tên bị đọc thành 0). Máy thật tới 03/12 chưa có dòng kiểu tiêu đề nhóm nào.
 - File Fabi: đọc được ngày d/m/yyyy và ngày dạng số của Excel; không đọc được ngày / giờ mở thì chặn. Tải file khoá theo thứ tự cố định (hết lỗi deadlock).
 - Câu báo lỗi: tháng hiện "11/2026"; tên mục tiếng Việt thay mã (pos_debt → "Nợ trên phiếu Fabi"…); câu chỉ đường theo menu hiện tại.
