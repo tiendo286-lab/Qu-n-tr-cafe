@@ -1,12 +1,12 @@
 // Bảng công tháng (bước 39): số ca / giờ thực tế từ phiếu chốt ca, giờ x2 được cộng, giờ bị trừ (nghỉ nhờ quản lý tìm người), lương tiền mặt đã trả.
 // Dùng để đối chiếu khi chốt lương trên HRM. Kèm danh sách nghỉ & làm thay trong tháng + xử lý khiếu nại.
-import { render as rerender } from './app.js?v=2026.12.09.13';
-import { downloadXlsx } from './excel.js?v=2026.12.09.13';
-import { rpc } from './sb.js?v=2026.12.09.13';
-import { dmy, dt, fmt } from './tien.js?v=2026.12.09.13';
-import { $, $$, dialog, flash, go, html, str } from './ui.js?v=2026.12.09.13';
-import { hrmHtml, hrmMount, hrmXls } from './bang_cong_hrm.js?v=2026.12.09.13';
-import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.13';
+import { render as rerender } from './app.js?v=2026.12.09.14';
+import { downloadXlsx } from './excel.js?v=2026.12.09.14';
+import { rpc } from './sb.js?v=2026.12.09.14';
+import { dmy, dt, fmt } from './tien.js?v=2026.12.09.14';
+import { $, $$, dialog, flash, go, html, str } from './ui.js?v=2026.12.09.14';
+import { hrmHtml, hrmMount, hrmXls } from './bang_cong_hrm.js?v=2026.12.09.14';
+import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.14';
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 

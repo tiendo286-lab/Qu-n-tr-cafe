@@ -1,6 +1,6 @@
-import { rpc } from '../sb.js?v=2026.12.09.13';
-import { dmy, dt } from '../tien.js?v=2026.12.09.13';
-import { $, dialog, html, showSaved } from '../ui.js?v=2026.12.09.13';
+import { rpc } from '../sb.js?v=2026.12.09.14';
+import { dmy, dt } from '../tien.js?v=2026.12.09.14';
+import { $, dialog, html, showSaved } from '../ui.js?v=2026.12.09.14';
 
 export function trainingWork(T) {
   if (!T.due) return '';
