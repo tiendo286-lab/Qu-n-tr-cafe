@@ -102,14 +102,17 @@ function xuatHtml(F, nMau, khoa) {
 // them = { nguoi: người trong Bảng công (employee_id, code, name), xong: mọi khoá đã tích của tháng, can: được tích hay không }
 export function hrmMount(P, month, ml, onErr, them = {}) {
   let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null;   // CC = các dòng Bảng chấm công (null = chưa chọn)
-  let NL = null, NC = null;   // file đang nhớ trên máy này: { ten | n, luc }
-  const goc = $('#bch-fl'), kL = `${month}:luong`, kC = `${month}:cc`;
-  const luc = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`; };
+  let NL = null, NC = null;   // file đang lưu trên máy chủ: { ten, n, at, by }
+  const goc = $('#bch-fl');
+  const luc = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || ''); return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}` : (t || ''); };
+  const ai = (o) => `${o.by ? `${o.by} tải lên` : 'tải lên'} lúc ${luc(o.at)}`;
   const veNho = () => { const o = $('#bch-nho'); if (!o) return;
-    const a = [NL ? `Báo cáo lương "${NL.ten}" (chọn lúc ${luc(NL.luc)})` : '', NC ? `${NC.n} file Bảng chấm công (chọn lúc ${luc(NC.luc)})` : ''].filter(Boolean);
-    o.innerHTML = a.length ? str(html`<div class="alert warn" id="bch-nho-co">Đang dùng file anh đã chọn trên máy này: ${a.join(' · ')}. Sửa trên HRM xong thì xuất file mới và chọn lại để thay.
-      <div style="margin-top:6px"><button type="button" class="btn sm secondary" id="bch-nho-xoa">Quên file đã nhớ</button></div></div>`) : ''; };
-  const ccOk = () => { const o = $('#bch-cc-kq'); if (o) o.innerHTML = str(html`<div class="st-meta" id="bch-cc-ok">Đã đọc ${NC.n} file Bảng chấm công: ${CC.length} dòng, trong đó ${CC.filter((r) => r.quen).length} dòng "Quên chấm công".</div>`); };
+    const a = [NL ? `Báo cáo lương "${NL.ten}" (${ai(NL)})` : '', NC ? `${NC.n} file Bảng chấm công (${ai(NC)})` : ''].filter(Boolean);
+    o.innerHTML = a.length ? str(html`<div class="alert warn" id="bch-nho-co">Đang dùng file đã lưu trên web: ${a.join(' · ')}. Sửa trên HRM xong thì xuất file mới và chọn lại — web bỏ file cũ, dùng file mới.
+      <div style="margin-top:6px"><button type="button" class="btn sm secondary" id="bch-nho-xoa">Xoá file đã lưu</button></div></div>`) : ''; };
+  const luuLoi = (m) => { $('#bch-luu-loi')?.remove(); if (m) $('#bch-nho')?.insertAdjacentHTML('beforebegin', str(html`<div class="alert error" id="bch-luu-loi">Chưa lưu được file lên web (${m}). Bảng dưới vẫn so trên máy này, nhưng mở lại trang sẽ phải chọn lại file — anh thử chọn lại file lần nữa.</div>`)); };
+  const luu = async (loai, data, ten, n) => { try { const r = await nhoGhi(month, loai, data, ten, n); luuLoi(''); return r; } catch (e) { luuLoi(e.message); return null; } };
+  const ccOk = (n) => { const o = $('#bch-cc-kq'); if (o) o.innerHTML = str(html`<div class="st-meta" id="bch-cc-ok">Đã đọc ${n} file Bảng chấm công: ${CC.length} dòng, trong đó ${CC.filter((r) => r.quen).length} dòng "Quên chấm công".</div>`); };
   const can = !!them.can, xongLc = new Set((them.xong || []).filter((k) => String(k).startsWith('lc:')));
   const kq = $('#bch-xkq'), sc = $('#bch-sc-kq');
   const baoSc = (m, id = 'bch-xloi') => { if (sc) sc.innerHTML = str(html`<div class="alert error" id="${id}">${m}</div>`); };
@@ -146,7 +149,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang đọc file và so ca…</div>`);
     try { const l = docLuongHrm(await docTrang(f));
       if (l.thang.length && !l.thang.includes(month)) { baoSc(`File này là Báo cáo lương tháng ${l.thang.map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.`, 'bch-lech'); return; }
-      NL = { ten: f.name, luc: Date.now() }; nhoGhi(kL, { l, ...NL }); veNho();
+      NL = await luu('luong', l, f.name, 1); veNho();
       await dungL(l);
     } catch (e) { baoSc(e.message); } });
   sc?.addEventListener('change', async (ev) => { const b = ev.target.closest('input[data-lc]'); if (!b) return; const v = b.checked; b.disabled = true;
@@ -162,18 +165,19 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
         for (const r of c.ca) { const k = [r.ma, r.d, r.cs, r.tenCa, r.tg, r.quen, r.vao, r.ra].join('|'); if (!thay.has(k)) { thay.add(k); ds.push(r); } } }
       if (th.size && !th.has(month)) throw new Error(`File này là Bảng chấm công tháng ${[...th].sort().map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.`);
       CC = ds.filter((r) => r.d.startsWith(month));
-      NC = { n: fs.length, luc: Date.now() }; nhoGhi(kC, { cc: CC, ...NC }); ccOk();
-    } catch (e) { CC = null; NC = null; nhoXoa(kC); if (o) o.innerHTML = str(html`<div class="alert error" id="bch-cc-loi">${e.message}</div>`); }
+      NC = await luu('cc', CC, '', fs.length); ccOk(fs.length);
+    } catch (e) { CC = null; if (NC) { NC = null; nhoXoa(month, 'cc').catch(() => null); } if (o) o.innerHTML = str(html`<div class="alert error" id="bch-cc-loi">${e.message}</div>`); }
     veNho(); if (L && W) { tinhSc(); veSc(); veXuat(); } });
-  // Quên file đã nhớ: trang về như chưa chọn file
-  $('#bch-nho')?.addEventListener('click', async (ev) => { if (!ev.target.closest('#bch-nho-xoa')) return;
-    await Promise.all([nhoXoa(kL), nhoXoa(kC)]); L = null; CC = null; NL = null; NC = null; SC = null; scLoi = '';
+  // Xoá file đã lưu: máy chủ xoá, trang về như chưa chọn file
+  $('#bch-nho')?.addEventListener('click', async (ev) => { const b = ev.target.closest('#bch-nho-xoa'); if (!b) return; b.disabled = true;
+    try { await nhoXoa(month, 'luong'); await nhoXoa(month, 'cc'); } catch (e) { b.disabled = false; luuLoi(e.message); return; }
+    L = null; CC = null; NL = null; NC = null; SC = null; scLoi = ''; luuLoi('');
     if (sc) sc.innerHTML = ''; const o = $('#bch-cc-kq'); if (o) o.innerHTML = ''; for (const s of ['#bch-fl', '#bch-fc']) { const i = $(s); if (i) i.value = ''; }
     veNho(); veXuat(); });
-  // Mở trang: có file đã nhớ của tháng này thì dùng luôn (anh chưa kịp chọn file mới, và vẫn đang ở đúng trang này)
-  (async () => { const [a, c] = await Promise.all([nhoDoc(kL), nhoDoc(kC)]); if (!goc || $('#bch-fl') !== goc || L || CC) return;
-    if (c?.cc) { CC = c.cc; NC = { n: c.n, luc: c.luc }; ccOk(); }
-    if (a?.l) { NL = { ten: a.ten, luc: a.luc }; if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang so ca…</div>`); veNho(); await dungL(a.l); } else veNho(); })();
+  // Mở trang: tháng này đã có file lưu trên máy chủ thì dùng luôn (trừ khi anh đã kịp chọn file mới, hoặc đã sang trang khác)
+  (async () => { const r = await nhoDoc(month); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
+    if (Array.isArray(r.cc?.data)) { CC = r.cc.data; NC = r.cc; ccOk(r.cc.n); }
+    if (r.luong?.data) { NL = r.luong; if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang so ca…</div>`); veNho(); await dungL(r.luong.data); } else veNho(); })();
   $('#bch-fm')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])]; if (!fs.length) return;
     try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; veXuat(); }
     catch (e) { mau = {}; nMau = 0; veXuat(); kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-mloi">${e.message}</div>`)); } });

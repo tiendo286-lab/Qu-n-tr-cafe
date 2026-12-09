@@ -1,10 +1,9 @@
-// Nhớ file HRM đã chọn NGAY TRÊN MÁY NÀY (IndexedDB của trình duyệt) — anh Tiến 09/12: "Dùng file cũ t gửi lên k đc à" → chọn "Chỉ nhớ trên máy này".
-// Không gửi gì lên máy chủ. Lưu phần đã đọc từ file (theo tháng), không lưu nguyên file. Trình duyệt chặn (ẩn danh…) thì coi như không nhớ, trang vẫn chạy.
-const DB = 'milano_bch', ST = 'file';
-const mo = () => new Promise((ok, loi) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => ok(r.result); r.onerror = () => loi(r.error); });
-// mỗi lần dùng xong là đóng (để xoá cả kho được ngay)
-const lam = async (che, f) => { const db = await mo();
-  try { return await new Promise((ok, loi) => { const t = db.transaction(ST, che), q = f(t.objectStore(ST)); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => loi(t.error); }); } finally { db.close(); } };
-export const nhoDoc = (k) => lam('readonly', (s) => s.get(k)).catch(() => null);
-export const nhoGhi = (k, v) => lam('readwrite', (s) => s.put(v, k)).then(() => true, () => false);
-export const nhoXoa = (k) => lam('readwrite', (s) => s.delete(k)).catch(() => null);
+// File HRM đã đọc được LƯU TRÊN MÁY CHỦ theo tháng (tệp 298) — anh Tiến 09/12: "khi tải lên t muốn kết quả đối soát luôn lưu trên web,
+// khi nào làm xong t tải lần nữa … xoá file cũ và dùng file mới cho đến khi đối soát giống nhau toàn bộ". Máy nào mở cũng thấy.
+// Lưu phần đã đọc từ file (từng ca, phiếu), không lưu nguyên file Excel. Kết quả đối soát luôn tính lại từ phần đã lưu + ca hiện có trên web.
+import { rpc } from './sb.js?v=2026.12.09.6';
+// → { luong: { data, ten, n, at, by } | null, cc: {…} | null }; máy chủ chưa có tệp 298 / lỗi mạng thì coi như chưa lưu gì
+export const nhoDoc = (month) => rpc('app_bc_hrm_file', { p_month: month }).catch(() => null);
+// loai = 'luong' | 'cc'; trả { ten, n, at, by }; lỗi thì ném ra để trang báo "chưa lưu được"
+export const nhoGhi = (month, loai, data, ten, n) => rpc('app_bc_hrm_file_save', { p_month: month, p_loai: loai, p_data: data, p_ten: ten, p_n: n });
+export const nhoXoa = (month, loai) => rpc('app_bc_hrm_file_save', { p_month: month, p_loai: loai, p_data: null, p_ten: '', p_n: 0 });

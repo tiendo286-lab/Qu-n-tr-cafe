@@ -7,8 +7,8 @@ export default async ({ sleep, out }) => {
   const an = (e) => !e || e.offsetHeight === 0;   // ẩn THẬT trên màn hình
   const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`), tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang`);
   window.__ERR = window.__ERR || []; window.confirm = () => true;
-  const quenNho = () => new Promise((xong) => { const q = indexedDB.deleteDatabase('milano_bch'); q.onsuccess = q.onerror = q.onblocked = () => xong(); });   // file HRM web nhớ trên máy — mỗi lượt thử bắt đầu sạch
-  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); if (!window.__GIU_NHO) await quenNho(); location.hash = h; const x = await wait(w); await sleep(400); const b2 = $('#bch-b2'); if (b2) { window.__B2_DONG = !b2.open; b2.open = true; } return x; };   // Bước 2 mặc định gập — bài thử mở ra để dò
+  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); if (!window.__GIU_NHO) window.__BCH_FILE = {};   // file HRM lưu trên máy chủ — mỗi lượt thử bắt đầu sạch
+    location.hash = h; const x = await wait(w); await sleep(400); const b2 = $('#bch-b2'); if (b2) { window.__B2_DONG = !b2.open; b2.open = true; } return x; };   // Bước 2 mặc định gập — bài thử mở ra để dò
   const role = new URLSearchParams(location.search).get('role');
   try {
     await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(800);
@@ -153,15 +153,25 @@ export default async ({ sleep, out }) => {
       ok(!$('#bch-sc-gio') && lc('gio_it').dataset.xong === '1' && (window.__BCH_XONG[month] || []).some((k) => k.startsWith('lc:')), '18z. tích "đã xem" dòng lệch giờ: lưu máy chủ, hết đếm'); window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !k.startsWith('lc:')); }
     dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     ok(/không có ca/.test(txt(lc('thieu_hrm').querySelector('.bch-h'))) && /06:45–12:30/.test(txt(lc('thieu_hrm').querySelector('.bch-w'))), '18z1. web có ca, HRM không có: cột HRM ghi "không có ca"');
-    // web nhớ file đã chọn trên máy này (anh Tiến 09/12: "Dùng file cũ t gửi lên k đc à" → "Chỉ nhớ trên máy này")
-    dat('#bch-fc', chamCong(ccH(dmyD, 'Ca Sáng', true))); await wait(() => lc('quen_cc'), 60);
+    // file tải lên được LƯU TRÊN WEB, tải file mới thì thay file cũ (anh Tiến 09/12: "khi tải lên t muốn kết quả đối soát luôn lưu trên web, khi nào làm xong t tải lần nữa … xoá file cũ và dùng file mới cho đến khi đối soát giống nhau toàn bộ")
+    dat('#bch-fc', chamCong(ccH(dmyD, 'Ca Sáng', true))); await wait(() => lc('quen_cc'), 60); await sleep(300);
+    { const F = (window.__BCH_FILE || {})[month] || {};
+      ok(F.luong?.ten === 'Bao-cao-luong.xlsx' && Array.isArray(F.luong.data?.ca) && F.cc?.n === 1 && F.cc.data?.length === 1, `18n0. chọn file xong là lưu lên máy chủ: Báo cáo lương + Bảng chấm công (${JSON.stringify({ l: F.luong?.ten, c: F.cc?.n })})`); }
     window.__GIU_NHO = true; await di(url, '#bch'); await wait(() => lc('quen_cc'), 60);
-    ok(lc('quen_cc') && !$('#bch-fl').files.length && /Bao-cao-luong\.xlsx/.test(txt($('#bch-nho-co'))) && /1 file Bảng chấm công/.test(txt($('#bch-nho-co'))) && /chọn lúc \d\d:\d\d \d\d\/\d\d/.test(txt($('#bch-nho-co'))) && $('#bch-cc-ok'),
-      `18n1. mở lại trang không cần chọn lại file: web dùng file đã chọn trên máy này (cả Báo cáo lương lẫn Bảng chấm công), ghi rõ tên file và giờ chọn (${txt($('#bch-nho'))})`); tran('18n1');
+    ok(lc('quen_cc') && !$('#bch-fl').files.length && /đã lưu trên web/.test(txt($('#bch-nho-co'))) && /Bao-cao-luong\.xlsx/.test(txt($('#bch-nho-co'))) && /1 file Bảng chấm công/.test(txt($('#bch-nho-co'))) && /Người thử tải lên lúc 09:30 05\/11/.test(txt($('#bch-nho-co'))) && $('#bch-cc-ok'),
+      `18n1. mở lại trang (máy nào cũng vậy) không cần chọn lại file: web dùng file đã lưu, ghi rõ tên file, ai tải lên, lúc nào (${txt($('#bch-nho'))})`); tran('18n1');
+    // tải file mới: thay file cũ
+    dat('#bch-fl', tep('Bao-cao-moi.xlsx', { 'Lương theo ca': [dauCa, [dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:45', '12:31', 5]] })); await wait(() => /Bao-cao-moi/.test(txt($('#bch-nho-co'))), 60);
+    ok(window.__BCH_FILE[month].luong.ten === 'Bao-cao-moi.xlsx' && /Bao-cao-moi\.xlsx/.test(txt($('#bch-nho-co'))) && !/Bao-cao-luong\.xlsx/.test(txt($('#bch-nho-co'))) && $('#bch-sc-het'), `18n1b. tải file mới lên: web bỏ file cũ, dùng file mới; hai bên khớp thì báo đã khớp (${txt($('#bch-nho-co'))})`);
     $('#bch-nho-xoa')?.click(); await wait(() => !$('#bch-nho-co'), 40);
-    ok(!$('#bch-nho-co') && !$('#bch-sc-ds') && !$('#bch-cc-ok') && $('#bch-cho'), '18n2. bấm "Quên file đã nhớ": trang về như chưa chọn file');
+    ok(!$('#bch-nho-co') && !$('#bch-sc-ds') && !$('#bch-sc-het') && !$('#bch-cc-ok') && $('#bch-cho') && !window.__BCH_FILE[month].luong && !window.__BCH_FILE[month].cc, '18n2. bấm "Xoá file đã lưu": máy chủ xoá, trang về như chưa chọn file');
     await di(url, '#bch'); await sleep(700);
-    ok(!$('#bch-nho-co') && !$('#bch-sc-ds'), '18n3. đã quên thì mở lại trang không còn file'); window.__GIU_NHO = false;
+    ok(!$('#bch-nho-co') && !$('#bch-sc-ds'), '18n3. đã xoá thì mở lại trang không còn file'); window.__GIU_NHO = false;
+    // lưu hỏng thì vẫn so được trên máy này, có báo; máy chủ chưa có tệp 298 thì trang vẫn chạy như cũ
+    window.__BCH_CA = [caWeb()]; window.__BCH_FILE_LOI = 'mất mạng'; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
+    ok(lc('thieu_hrm') && /Chưa lưu được file lên web/.test(txt($('#bch-luu-loi'))) && !$('#bch-nho-co'), `18n4. lưu lên máy chủ hỏng: vẫn so ca trên máy này và báo rõ chưa lưu (${txt($('#bch-luu-loi'))})`); window.__BCH_FILE_LOI = null;
+    window.__BCH_FILE_CU = true; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
+    ok(lc('thieu_hrm') && !(window.__ERR || []).length, `18n5. máy chủ chưa có phần lưu file: trang vẫn mở và so ca được (${(window.__ERR || []).join('|')})`); window.__BCH_FILE_CU = false;
     window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');

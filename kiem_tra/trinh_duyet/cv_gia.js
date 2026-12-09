@@ -304,6 +304,20 @@ export function makeCv(T, me) {
       const S = new Set(((window.__BCH_XONG ||= {})[p_month] || [])); if (p_xong) S.add(p_k); else S.delete(p_k); window.__BCH_XONG[p_month] = [...S];
     },
     // ---- tệp 297: ca thực tế của tháng để so với HRM (bài thử tự đặt window.__BCH_CA; __BCH_CA_LOI = máy chủ lỗi)
+    // ---- tệp 298: file HRM (đã đọc) lưu trên máy chủ theo tháng — tải file mới thì thay file cũ
+    app_bc_hrm_file({ p_month }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      if (window.__BCH_FILE_CU) throw new Error('Could not find the function public.app_bc_hrm_file');
+      const f = (window.__BCH_FILE ||= {})[p_month] || {}; return JSON.parse(JSON.stringify({ luong: f.luong || null, cc: f.cc || null }));
+    },
+    app_bc_hrm_file_save({ p_month, p_loai, p_data, p_ten, p_n }) {
+      if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      if (window.__BCH_FILE_CU) throw new Error('Could not find the function public.app_bc_hrm_file_save');
+      if (window.__BCH_FILE_LOI) throw new Error(window.__BCH_FILE_LOI);
+      if (!['luong', 'cc'].includes(p_loai)) throw new Error('Loại file không hợp lệ.');
+      const F = ((window.__BCH_FILE ||= {})[p_month] ||= {}); if (p_data == null) { delete F[p_loai]; return null; }
+      const o = { ten: p_ten || '', n: p_n || 1, at: '2026-11-05 09:30:00', by: 'Người thử' }; F[p_loai] = { data: JSON.parse(JSON.stringify(p_data)), ...o }; return o;
+    },
     app_bc_hrm_ca({ p_month }) {
       if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
       if (window.__BCH_CA_LOI) throw new Error(window.__BCH_CA_LOI);
