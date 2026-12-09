@@ -5,15 +5,15 @@
 // tệp 284 (04/12): nội dung đầy đủ của mỗi khoản (app_ct_no_them) hiện ngay trên dòng; khoản sinh từ phiếu cho vay cũ có Sửa · × (app_ct_vay_cu_sua),
 //   khoản chi "Thành nợ" kiểu cũ có × (app_cn_debt_fix → khoản chi về như trước). Máy chủ quyết khoản nào sửa / xoá được.
 // VÙNG KHOÁ 2: Trừ lương dùng đúng lệnh và hộp chọn người của trang Công nợ (app_cn_tl_xem / app_cn_tl).
-import { render as rerender } from './app.js?v=2026.12.09.12';
-import { vnToday } from './data.js?v=2026.12.09.12';
-import { rpc } from './sb.js?v=2026.12.09.12';
-import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.09.12';
-import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.09.12';
-import { khoaNut } from './hoi_trung.js?v=2026.12.09.12';
-import { dongDuoi } from './noi_tien.js?v=2026.12.09.12';
-import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc, thuNhieu, thuNhieuTu } from './chot_thang_tinh.js?v=2026.12.09.12';
-import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.09.12';
+import { render as rerender } from './app.js?v=2026.12.09.13';
+import { vnToday } from './data.js?v=2026.12.09.13';
+import { rpc } from './sb.js?v=2026.12.09.13';
+import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.09.13';
+import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.09.13';
+import { khoaNut } from './hoi_trung.js?v=2026.12.09.13';
+import { dongDuoi } from './noi_tien.js?v=2026.12.09.13';
+import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc, thuNhieu, thuNhieuTu } from './chot_thang_tinh.js?v=2026.12.09.13';
+import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.09.13';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
 const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute', bu_tru: 'mute' };
@@ -238,7 +238,7 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   $$('.ctn-tl').forEach((b) => b.addEventListener('click', () => khoaNut(b.parentElement, async () => {
     const d = noOf(b); if (!d) return mat();
     let X; let T;
-    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.09.12')]); } catch (e) { return showSaved(e.message, true); }
+    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.09.13')]); } catch (e) { return showSaved(e.message, true); }
     const dl = dialog(html`<form class="stack ct-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${d.name || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>
