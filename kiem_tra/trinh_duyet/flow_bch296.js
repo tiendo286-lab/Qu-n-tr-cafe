@@ -144,6 +144,14 @@ export default async ({ sleep, out }) => {
     ok(lc('quen_cc') && !lc('thieu_hrm'), '18u. chọn lại Báo cáo lương: Bảng chấm công đã chọn vẫn được dùng');
     dat('#bch-fc', chamCong(ccH('05/01/2020', 'Ca Sáng', true))); await wait(() => lc('thieu_hrm'), 60);
     ok($('#bch-cc-loi') && lc('thieu_hrm') && !lc('quen_cc') && /Thêm công trên HRM/.test(txt(lc('thieu_hrm'))), '18v. đổi sang file Bảng chấm công hỏng: bỏ file cũ, báo lại như khi chưa chọn');
+    // xếp lịch quán này nhưng về quán khác làm (tệp 300, anh Tiến 09/12: "xếp làm lela nhưng về lhp làm cần ghi rõ hơn")
+    { const q2 = cs === 'LL' ? ['LHP', 'Milano coffee LHP'] : ['LL', 'LeLa Cafe'], dq = ccH(dmyD, 'Ca Sáng', true); dq[4] = q2[1];
+      window.__BCH_CA = [caWeb({ lich: q2[0] })]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
+      ok(new RegExp(`Lịch ở ${q2[0]}, về ${cs} làm`).test(txt(lc('thieu_hrm').querySelector('.bch-w'))), `18v1. chưa có Bảng chấm công: ô Web vẫn ghi "Lịch ở …, về … làm" (${txt(lc('thieu_hrm'))})`);
+      dat('#bch-fc', chamCong(dq)); await wait(() => lc('doi_quan'), 60); const d = lc('doi_quan');
+      ok(d && !lc('thieu_hrm') && /Đổi quán/.test(txt(d.querySelector('.bch-le'))) && new RegExp(`Lịch ở ${q2[0]}, về ${cs} làm`).test(txt(d.querySelector('.bch-w'))) && new RegExp(`${q2[0]} · Ca Sáng`).test(txt(d.querySelector('.bch-h'))) && /chưa chấm công/.test(txt(d.querySelector('.bch-h')))
+        && new RegExp(`chuyển ca Sáng từ ${q2[0]} sang ${cs} rồi bổ sung chấm công`).test(txt(d)) && !/xếp nhầm/.test(txt(d)) && /Còn 1 chỗ lệch ca/.test(txt($('#bch-sc-con'))) && $('#bch-khoa'),
+        `18v2. lịch quán này, về quán khác làm, HRM vẫn để ca ở quán cũ: nhãn "Đổi quán", hai bên ghi rõ, chỉ rõ chuyển ca; vẫn khoá file phiếu (${txt(d)})`); tran('18v2'); }
     // bảng hai cột Web | HRM + lệch giờ từ 30 phút (anh Tiến 09/12: "đối soát xem chấm công trên web và trên HRM lệch như nào để kiểm tra trước")
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     ok(window.__B2_DONG === true && /làm sau cùng/.test(txt($('#bch-b2 > summary'))) && $('#bch-b2 #bch-ds') && $('#bch-b2 #bch-x') && !$('#bch-b2 #bch-sc'), '18x0. Bước 2 (phiếu cộng / trừ tiền) mặc định gập lại, nằm sau phần chấm công');

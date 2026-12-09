@@ -143,7 +143,7 @@ export function gopNghi(SC, N, xong = new Set()) {
   const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
   SC.lech.sort((a, b) => xep(a.code, b.code));
   SC.lech.forEach((p) => p.items.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.k.localeCompare(b.k)));
-  const tat = SC.lech.flatMap((p) => p.items), qc = tat.filter((i) => (i.kieu === 'quen_cc' || i.kieu === 'thieu_hrm') && i.phat !== 0 && i.phat !== undefined), qp = tat.filter((i) => i.kieu === 'quen_phat'), qn = SC.rieng?.quenPhat || [];
+  const tat = SC.lech.flatMap((p) => p.items), qc = tat.filter((i) => (i.kieu === 'quen_cc' || i.kieu === 'thieu_hrm' || i.kieu === 'doi_quan') && i.phat !== 0 && i.phat !== undefined), qp = tat.filter((i) => i.kieu === 'quen_phat'), qn = SC.rieng?.quenPhat || [];
   SC.phatQ = { lam: qc.length, nghi: qp.filter((i) => i.ngs).length, khac: qp.filter((i) => !i.ngs).length, ngoai: qn.length, khop, tien: khopTien + qc.concat(qp, qn).reduce((a, i) => a + (i.phat || 0), 0) };
   SC.phatQ.tong = SC.phatQ.lam + SC.phatQ.nghi + SC.phatQ.khac + SC.phatQ.ngoai + khop;
   SC.tong = (SC.tong || 0) + n; SC.ng = N.dem; SC.conXem = SC.lech.flatMap((p) => p.items).filter((i) => i.them && !i.xong).length;

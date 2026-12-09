@@ -56,6 +56,13 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 09/12/2026 tối — SO CA VỚI HRM: GHI RÕ "LỊCH QUÁN NÀY, VỀ QUÁN KHÁC LÀM" — nhánh `hrm-ghi-ro-doi-quan` (worktree `~/Milano_wt/hrm-ghi-ro`), tệp 300 — ĐÃ LÊN WEB 2026.12.09.14 (anh Tiến: "duyệt, làm đi")
+- Anh thấy một ca tối 23/11 xếp lịch Lela nhưng về LHP làm mà bảng chỉ ghi "có thể xếp nhầm chi nhánh / ca". Anh chọn "Chỉ thêm chữ cho rõ" (không sửa dữ liệu ca).
+- Tệp 300 chạy thật 09/12 ~20:45: `app_bc_hrm_ca` trả thêm ô `lich` (lấy từ `app__cv_moved`, chiều `vao`). Chạy thử tự hoàn tác trên máy chủ thật: 1041 ca tháng 11 giống hệt trước – sau (so md5), 70 ca có `lich`.
+- Web: nhãn mới **Đổi quán** (`doi_quan`) dùng CHUNG số khoá với `thieu_hrm` / `quen_cc` (KIEU_SO = 1) để dấu "để nguyên" đã tích không mất — thêm kiểu mới cùng họ thì giữ nguyên tắc này.
+- Bài thử: `kiem_tra/bang_cong_hrm_ca_tinh.mjs` (ý 60–66), `flow_bch296` (18v1, 18v2) chu / qlt, máy tính + 390px đạt.
+- Bài học: bản sao trên Mac chép lúc 08/12 21:29 chưa có tệp 295–299 → phải chạy bù các tệp đó vào bản riêng rồi mới thử tệp mới (hoặc chạy `chep.sh` trước).
+
 ## 08/12/2026 chiều — CHỐT THÁNG: NÚT "THU NỢ NHIỀU KHOẢN" — nhánh `thu-no-nhieu` (worktree `~/milano_thu_no`), chỉ giao diện, không có tệp máy chủ — ĐÃ LÊN WEB 2026.12.08.7 (anh Tiến: "đưa lên web"), app_releases đã ghi
 - Anh chọn bằng nút bấm: tích được **cả Khách nợ lẫn Nợ nội bộ**, ghi **ngoài ca**, một ngày + một loại tiền, **thu đủ** từng khoản. Mỗi khoản gọi `app_stc_collect` (như nút Đã thu ngoài ca).
 - **Anh chốt 08/12:** thu nợ thường làm lúc chốt tháng; tiền thu nợ phải cộng vào **"Phải rút về" của tháng đang chốt** rồi theo phiếu rút về **Quỹ ngoài** (đã kiểm `phepTinh`: dòng thu nợ ngoài ca cộng vào phải rút về). Vì ngày thu thuộc tháng nào thì tiền tính tháng đó → tháng đã qua tự điền **ngày cuối tháng**, có dòng nhắc dưới ô ngày.

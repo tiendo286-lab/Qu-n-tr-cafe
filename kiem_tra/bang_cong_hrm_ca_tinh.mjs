@@ -181,5 +181,21 @@ const W1 = [w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')];
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '13:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [], [c('NV01', '2026-11-03', 'LHP', 'Ca tối', true)]), a = it(R).find((i) => i.ca === 'Chiều'), b = it(R).find((i) => i.ca === 'Tối');
   ok(a.kieu === 'thieu_hrm' && !/xếp nhầm/.test(a.ghi) && a.phat === undefined && b.kieu === 'quen_cc', `58. ca quên chấm công đã ứng đúng với một ca web khác trong ngày thì không đem gán "xếp nhầm" cho ca thiếu (một dòng HRM không tính hai lần) (${a.ghi})`); }
 
+// ---------- xếp lịch quán này nhưng về quán khác làm (tệp 300, anh Tiến 09/12: "xếp làm lela nhưng về lhp làm cần ghi rõ hơn")
+const WL = [{ ...w(1, 'NV01', '2026-11-23', 'LHP', 'Tối', { in: '17:30', out: '23:00' }), lich: 'LL' }];
+{ const R = soCc(WL, [], [c('NV01', '2026-11-23', 'LL', 'Ca tối', true)]), i = it(R)[0];
+  ok(it(R).length === 1 && i.kieu === 'doi_quan' && /chuyển ca Tối từ LL sang LHP rồi bổ sung chấm công 17:30–23:00/.test(i.text) && i.web.lich === 'LL' && i.hrm?.cs === 'LL' && i.hrm.quen === true && /Lịch ở LL nhưng về LHP làm/.test(i.ghi) && !/xếp nhầm/.test(i.ghi) && i.khoa === true && R.dem.doi_quan === 1 && R.conLech === 1, `60. lịch LL, về LHP làm, HRM vẫn xếp LL quên chấm công: nhãn Đổi quán, chỉ rõ chuyển ca (${i?.kieu} · ${i?.text} · ${i?.ghi})`);
+  const R0 = soCc([w(1, 'NV01', '2026-11-23', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [], [c('NV01', '2026-11-23', 'LL', 'Ca tối', true)]);
+  ok(it(R0)[0].kieu === 'thieu_hrm' && it(R0)[0].k === i.k, `61. khoá của dòng Đổi quán giữ như dòng Thêm công cũ — dấu "để nguyên" đã tích không mất (${i.k} / ${it(R0)[0].k})`); }
+{ const R = soCc(WL, [], [c('NV01', '2026-11-23', 'LHP', 'Ca tối', true)]), i = it(R)[0];
+  ok(i.kieu === 'quen_cc' && i.web.lich === 'LL', `62. HRM đã xếp đúng quán làm, chỉ quên chấm công: vẫn là Quên chấm công, ô Web có ghi lịch gốc (${i?.kieu})`); }
+{ const R = so(WL, [h('NV01', '2026-11-23', 'LL', 'Ca tối', { vao: '17:31', ra: '23:02' })]), i = it(R)[0];
+  ok(i.kieu === 'khac_cs' && i.web.lich === 'LL' && i.hrm.cs === 'LL', `63. HRM chấm công ở quán cũ: Khác chi nhánh, ô Web ghi lịch gốc (${i?.kieu})`); }
+{ const R = so(WL, [], [], TONG), i = it(R)[0];
+  ok(i.kieu === 'thieu_hrm' && /Lịch ở LL nhưng về LHP làm/.test(i.ghi), `64. chưa chọn Bảng chấm công: vẫn Thêm công, ghi chú nhắc lịch ở LL (${i?.ghi})`); }
+{ const R = soCc(WL, [], []), i = it(R)[0];
+  ok(i.kieu === 'thieu_hrm' && i.web.lich === 'LL', `65. HRM không xếp ca nào ở quán cũ: Thêm công như cũ, ô Web ghi lịch gốc (${i?.kieu})`); }
+{ const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [], [], TONG); ok(it(R)[0].web.lich === '', '66. ca thường (máy chủ cũ chưa trả ô lich): không ghi gì thêm'); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);

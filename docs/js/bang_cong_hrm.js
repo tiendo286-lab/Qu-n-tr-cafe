@@ -75,7 +75,7 @@ export function hrmHtml(P, X, ml, them = {}) {
     .bch-so { display: grid; grid-template-columns: 22px 88px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 12px; align-items: start; }
     .bch-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .bch-ng { font-weight: 700; white-space: nowrap; }
     .bch-nh { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; } .bch-0 > span:last-child { color: var(--ink-2); font-style: italic; }
-    .bch-vi { font-size: 13px; } .bch-mt { color: #991b1b; } .bch-x2g { color: #166534; font-weight: 700; }
+    .bch-vi { font-size: 13px; } .bch-mt { color: #991b1b; } .bch-x2g { color: #166534; font-weight: 700; } .bch-dq { color: #6b21a8; font-weight: 700; font-size: 13px; }
     .bch-pk { border-top: 1px dashed var(--line-soft); margin-top: 4px; } .bch-pk > summary { cursor: pointer; min-height: 40px; line-height: 40px; color: var(--ink-2); font-size: 13px; } .bch-kr { padding: 8px 0; border-top: 1px dashed var(--line-soft); } #bch-ng-khong .bch-mt { color: inherit; } .bch-so[data-xong="1"] .bch-c, .bch-so[data-xong="1"] .bch-ng { opacity: .55; }
     @media (max-width: 640px) { .bch-so { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .bch-so .bch-ng, .bch-so .bch-le { grid-column: 2 / -1; } .bch-so .bch-w { grid-column: 2; } .bch-so .bch-h { grid-column: 3; } }
     #bch [hidden] { display: none !important; }
