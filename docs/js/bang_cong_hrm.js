@@ -1,15 +1,15 @@
 // Bảng công › thẻ ① "Việc cần làm trên HRM" (anh Tiến chốt 09/12/2026). Danh sách dựng ở bang_cong_hrm_tinh.js; dấu "đã làm" lưu máy chủ (tệp 296).
 // Khung "Xuất file nhập HRM": đọc file Báo cáo lương + file mẫu của HRM NGAY TRÊN MÁY (không gửi lên máy chủ, không lưu lương / email), làm file phiếu cộng / trừ tiền theo mẫu HRM.
 // Anh Tiến chốt 09/12: SO CA TRƯỚC (Bước 1, bang_cong_hrm_ca*.js, tệp 297), phiếu cộng / trừ SAU (Bước 2); còn chỗ lệch ca chưa xử lý thì KHOÁ không cho tải file phiếu.
-import { soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.9';
-import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.9';
-import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.9';
-import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.9';
-import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.9';
-import { xlsx } from './excel.js?v=2026.12.09.9';
-import { rpc } from './sb.js?v=2026.12.09.9';
-import { dmy } from './tien.js?v=2026.12.09.9';
-import { $, $$, html, loadScript, str } from './ui.js?v=2026.12.09.9';
+import { soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.10';
+import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.10';
+import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.10';
+import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.10';
+import { docLuongHrm, docMauHrm, fileHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.10';
+import { xlsx } from './excel.js?v=2026.12.09.10';
+import { rpc } from './sb.js?v=2026.12.09.10';
+import { dmy } from './tien.js?v=2026.12.09.10';
+import { $, $$, html, loadScript, str } from './ui.js?v=2026.12.09.10';
 
 const LOAI = { x2: ['Cộng x2', 'ok'], tru: ['Trừ', 'tru'], phat: ['Phạt', 'tru'], am: ['Trừ âm tiền', 'tru'], tc: ['Phụ cấp thông ca', 'info'] };
 
