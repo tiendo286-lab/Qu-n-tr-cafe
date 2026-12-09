@@ -30,12 +30,12 @@ export default async ({ sleep, out }) => {
     window.__BCH_TC = [{ employee_id: H.id, date: rep.work_date, ca: [{ report_id: rep.id, shift: 'Sáng', branch: 'LL', in: '06:45', out: '12:30', gio: 5.75 }, { report_id: rep.id + 1, shift: 'Tối', branch: 'ĐK', in: '18:00', out: '22:30', gio: 4.5 }] },
       { employee_id: A.id, date: rep.work_date, ca: [{ report_id: rep.id + 2, shift: 'Sáng', branch: 'LL', in: '06:45', out: '10:00', gio: 3.25 }, { report_id: rep.id + 3, shift: 'Tối', branch: 'ĐK', in: '18:00', out: '22:00', gio: 4 }] }];   // A: 7,25 giờ — chưa đủ 8 tiếng
     window.__BCH_XONG = {}; window.__BCH_LOI = null; window.__BCH_CU = false;
-    const url = `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}`;
+    const url = `#/quan-ly/chot-thang/hrm?thang=${month}`;   // 09/12: trang riêng ở menu Chốt tháng (trước là thẻ của Bảng công)
     await di(url, '#bch, #bc-m, .alert');
     if (/không có quyền vào trang này/.test(txt($('#root'))) || !$('#bc-m')) {
       r.push(`BỎ QUA vai ${role}: trang Bảng công không mở với vai giả lập (thiếu quyền bao_cao)`); out.push({ route: 'bch296 ' + role, title: r.join(' || '), len: 0, errs: [...window.__ERR] }); return; }
     const row = (k) => $(`#bch .bch-i[data-k="${k}"]`);
-    ok($('.bc-the a.on')?.dataset.the === 'hrm' && $('#bch'), '1. mở Bảng công: thẻ "Việc cần làm trên HRM" mở trước');
+    ok($('#bch') && !$('.bc-the') && /Đối soát lương HRM tháng/.test(txt($('#root'))) && $('#bc-sang-tong a') && /Đối soát lương HRM/.test(txt($('.hub-tabs a.on'))) && document.querySelectorAll('.hub-tabs a.on').length === 1 && ($('.hub-tabs a.on').getAttribute('href') || '').startsWith('#/quan-ly/chot-thang/hrm'), '1. Đối soát lương HRM là trang riêng trong menu Chốt tháng (không còn là thẻ của Bảng công)');
     ok(/Cộng x2/.test(txt(row('x2:929611'))) && /5 giờ/.test(txt(row('x2:929611'))) && /LHP/.test(txt(row('x2:929611'))) && row('x2:929611').closest('.bch-p').dataset.emp === String(H.id), '2. người làm thay: phiếu cộng x2, giờ, cơ sở');
     ok(/Trừ bằng tiền phiếu x2 của/.test(txt(row('tru:929611'))) && /lấy từ lương LHP/.test(txt(row('tru:929611'))), '3. người nghỉ nhờ QL tìm (có x2): trừ bằng tiền phiếu x2, lương cơ sở của ca');
     ok(/Trừ 150\.000đ/.test(txt(row('tru:929612'))), '4. nhờ QL tìm, người thay không x2: trừ 150.000đ');
@@ -62,8 +62,8 @@ export default async ({ sleep, out }) => {
     window.__BCH_LOI = 'Thử lỗi 296'; row('x2:929611').querySelector('input').click(); await sleep(1200);
     ok(!(window.__BCH_XONG[month] || []).includes('x2:929611') && /Thử lỗi 296/.test(txt(document.body)), '13. lưu lỗi: không tích, báo lỗi'); window.__BCH_LOI = null;
     // thẻ Tổng tháng: bảng cũ
-    await wait('#bch'); $('.bc-the a[data-the="tong"]').click(); await wait(() => /Nhân viên dùng HRM/.test(txt($('#root')))); await sleep(300);
-    ok(/Nhân viên dùng HRM/.test(txt($('#root'))) && /Nghỉ & làm thay trong tháng/.test(txt($('#root'))) && !$('#bch') && $('.bc-the a.on')?.dataset.the === 'tong', '14. thẻ Tổng tháng: bảng cũ, không còn danh sách HRM');
+    await wait('#bch'); $('#bc-sang-tong a').click(); await wait(() => /Nhân viên dùng HRM/.test(txt($('#root')))); await sleep(300);
+    ok(/Nhân viên dùng HRM/.test(txt($('#root'))) && /Nghỉ & làm thay trong tháng/.test(txt($('#root'))) && !$('#bch') && !$('.bc-the') && /bao-cao\?tab=bang-cong/.test(location.hash) && ($('#bc-sang-hrm a')?.getAttribute('href') || '').startsWith('#/quan-ly/chot-thang/hrm?thang='), '14. Bảng công (Chốt & báo cáo): chỉ còn bảng tổng tháng, có đường dẫn sang trang Đối soát lương HRM');
     tran('14');
     // máy chủ chưa có tệp 296
     window.__BCH_CU = true; await di(url, '#bch');

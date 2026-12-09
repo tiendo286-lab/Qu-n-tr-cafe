@@ -10,10 +10,12 @@ import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.09.14';
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
-export async function renderBangCong(params, nav) {
+// 09/12 (anh Tiến: "tách riêng tab này ra 1 trang riêng phần chốt tháng"): thẻ "Việc cần làm trên HRM" thành trang riêng #/quan-ly/chot-thang/hrm
+// (pages/doi_soat_hrm.js gọi với o.hrm = true); Bảng công ở Chốt & báo cáo chỉ còn phần Tổng tháng. Nội dung dời nguyên, đổi sau.
+export async function renderBangCong(params, nav, o = {}) {
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.thang || '') ? params.thang : today;   // a6.28
-  const the = params.the === 'tong' ? 'tong' : 'hrm';   // 09/12 (tệp 296): thẻ ① Việc cần làm trên HRM (mặc định) · Tổng tháng
+  const rieng = !!o.hrm, the = rieng ? 'hrm' : 'tong';   // trang riêng Đối soát lương HRM · Bảng công (Tổng tháng)
   const layX = () => rpc('app_bc_hrm', { p_month: month }).catch(() => null);
   // tệp 299: khoản cộng / trừ nhập tay của tháng — máy chủ chưa có thì null (ẩn khối nhập)
   let [D, H, KG, X, KT] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null), rpc('app_kn258_list', { p_month: month }).catch(() => []), the === 'hrm' ? layX() : null,
@@ -67,12 +69,12 @@ export async function renderBangCong(params, nav) {
   const choDuyet = D.covers.filter((c) => !c.approved).length;
   const dungP = (x) => phieuHrm(D, { ...(x || {}), ngoai: [...NN], khoan: KT || [] });
   const P = the === 'hrm' ? dungP(X) : null;
-  const hrefThe = (t) => `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}${t === 'tong' ? '&the=tong' : ''}`;
+  const hrefThe = (t) => (t === 'tong' ? `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}` : `#/quan-ly/chot-thang/hrm?thang=${month}`);
   return {
-    title: 'Bảng công tháng',
-    html: html`<div class="page-head"><div><h1>Chốt lịch &amp; báo cáo</h1></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>${nav}
+    title: rieng ? 'Đối soát lương HRM' : 'Bảng công tháng',
+    html: html`<div class="page-head"><div><h1>${rieng ? 'Chốt tháng' : 'Chốt lịch & báo cáo'}</h1></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>${nav}
       <section class="card stack" style="gap:10px">
-        <div class="toolbar" style="justify-content:space-between;gap:8px"><div><h2 style="margin:0">Bảng công tháng ${ml}</h2>
+        <div class="toolbar" style="justify-content:space-between;gap:8px"><div><h2 style="margin:0">${rieng ? 'Đối soát lương HRM' : 'Bảng công'} tháng ${ml}</h2>
           <div class="st-meta">Lấy từ phiếu chốt ca đã hoàn thành. "Chờ xác nhận" = quản lý chưa đối soát bước Nhân sự. Người FULL TIME nằm hai phiếu được tính giờ một lần, đếm 1 ca. Giờ x2 / giờ bị trừ chỉ tính dòng Chủ đã duyệt. Dùng để đối chiếu khi chốt lương trên HRM.</div></div>
           <div class="toolbar" style="gap:6px"><input class="input sm" type="month" id="bc-m" value="${month}" aria-label="Tháng"><button type="button" class="btn sm secondary" id="bc-xls">Tải Excel</button></div></div>
         ${khoa?.qua_han ? (khoa.mo ? html`<div class="alert error" id="bc-mo"><div><strong>Lương tháng ${ml} đang MỞ KHOÁ.</strong> ${khoa.boi || ''} mở ${dt(khoa.luc)}, lý do: ${khoa.ly_do}. Sửa xong phải bấm Khoá lại, web không tự khoá.</div>${D.is_owner ? html`<button type="button" class="btn sm" id="bc-khoa-lai">Khoá lại</button>` : ''}</div>`
@@ -80,12 +82,11 @@ export async function renderBangCong(params, nav) {
         ${redN ? html`<div class="alert error" id="bc-red">Còn ${redN} người có giờ đang đỏ (${h2(redH)} giờ, vẫn đang cộng như phiếu ghi). <a href="#/quan-ly/gio-can-sua?thang=${month}">Sửa hết ở Giờ cần sửa</a> rồi hãy chốt lương.</div>` : ''}
         ${thieuCa ? html`<div class="alert warn" id="bc-thieu">Còn ${thieuCa} ca trả tiền mặt chưa ghép phiếu chi (${thieu.length} người). Các ca này không nằm trong phần trả qua HRM.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi?xem=tien&thang=${month}">Ghép ở Trả tiền mặt</a>.` : ''}</div>` : ''}
         ${choDuyet ? html`<div class="alert warn" id="bc-cho">Còn ${choDuyet} dòng nghỉ / làm thay chưa duyệt — chưa vào x2, trừ, phạt.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi">Duyệt ở Duyệt theo buổi</a>.` : ''}</div>` : ''}
-        ${pendingKN ? html`<div class="alert warn">Có ${pendingKN} khiếu nại nghỉ / làm thay chưa xem — xem ở bảng "Nghỉ & làm thay" của thẻ <a href="${hrefThe('tong')}">Tổng tháng</a>.</div>` : ''}
-        ${kgCho ? html`<div class="alert warn" id="bc-kg-nhac">Có ${kgCho} khiếu nại của dòng đã đổi chưa xem — xem ở khung "Khiếu nại của dòng đã đổi" của thẻ <a href="${hrefThe('tong')}">Tổng tháng</a>.</div>` : ''}
-        <nav class="bc-the" aria-label="Thẻ bảng công"><a href="${hrefThe('hrm')}" data-the="hrm" class="${the === 'hrm' ? 'on' : ''}">Việc cần làm trên HRM</a><a href="${hrefThe('tong')}" data-the="tong" class="${the === 'tong' ? 'on' : ''}">Tổng tháng</a></nav>
+        ${pendingKN ? html`<div class="alert warn">Có ${pendingKN} khiếu nại nghỉ / làm thay chưa xem — xem ở bảng "Nghỉ & làm thay" của <a href="${hrefThe('tong')}">Bảng công tháng</a>.</div>` : ''}
+        ${kgCho ? html`<div class="alert warn" id="bc-kg-nhac">Có ${kgCho} khiếu nại của dòng đã đổi chưa xem — xem ở khung "Khiếu nại của dòng đã đổi" của <a href="${hrefThe('tong')}">Bảng công tháng</a>.</div>` : ''}
+        ${rieng ? html`<div class="st-meta" id="bc-sang-tong">Số ca, giờ công, nghỉ &amp; làm thay của từng người: <a href="${hrefThe('tong')}">Bảng công tháng ${ml} ›</a></div>`
+          : html`<div class="st-meta" id="bc-sang-hrm">Việc cần làm trên HRM (đối soát chấm công, phiếu cộng / trừ) đã chuyển sang <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM ›</a></div>`}
       </section>
-      <style>.bc-the { display: grid; grid-template-columns: 1fr 1fr; background: var(--line-soft); border-radius: 12px; padding: 4px; gap: 4px; }
-        .bc-the a { text-align: center; padding: 10px 6px; border-radius: 9px; font-weight: 600; color: var(--ink-2); text-decoration: none; } .bc-the a.on { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }</style>
       ${the === 'hrm' ? hrmHtml(P, X, ml, { khoan: KT, nguoi: D.rows }) : html`${tm.length ? tmTable() : ''}
       <section class="card flush"><div class="card-head"><h2>Nhân viên dùng HRM (${app.length})</h2></div><div class="table-wrap">${table(app, false)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Trả lương tiền mặt (${cash.length})</h2></div><div class="table-wrap">${table(cash, true)}</div></section>
@@ -101,7 +102,7 @@ export async function renderBangCong(params, nav) {
       ${outs.length ? html`<section class="card"><h2 style="margin-top:0">Người ngoài quán làm thay (ghi chú báo cáo lương)</h2>
         ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`}`,
     mount() {
-      $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value + (the === 'tong' ? '&the=tong' : '')); });
+      $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go((rieng ? '/quan-ly/chot-thang/hrm?thang=' : '/quan-ly/bao-cao?tab=bang-cong&thang=') + ev.target.value); });
       if (the === 'hrm') hrmMount(P, month, ml, (m) => { flash(m, 'error'); rerender(); }, { nguoi: D.rows, covers: D.covers || [], tmCover: X?.tm_cover || [], xong: X?.xong || [], can: !!X?.can_tick, khoan: KT, xongKt: (m) => { flash(m); rerender(); } });
       $('#bc-khoa-lai')?.addEventListener('click', async (ev) => { ev.target.disabled = true;
         try { await rpc('app_luong_khoa', { p_month: month }); flash(`Đã khoá lại lương tháng ${ml}.`); } catch (e) { flash(e.message, 'error'); } rerender(); });

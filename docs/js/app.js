@@ -27,7 +27,7 @@ export const HUBS = [
     ['Cảnh báo', '/quan-ly/canh-bao', 'xep_lich'], ['Chốt & báo cáo', '/quan-ly/bao-cao', 'bao_cao']], 'tuan', 'Vận hành'],
   // bước 109: Bảng phân công công việc chung (Đợt 1) — việc tự tạo theo bảng + Giao việc riêng + Quá hạn & phạt
   ['Công việc', [['Việc của tôi', '/viec', 'nhan_viec'], ['Tất cả công việc', '/quan-ly/giao-viec', 'hop_giao_viec'], ['Bảng phân công', '/cong-viec/phan-cong', 'phan_cong'], ['Quá hạn & phạt', '/cong-viec/qua-han', 'phan_cong']], null, 'Vận hành'],
-  ['Chốt tháng', [['Chốt tháng', '/quan-ly/chot-thang', 'chot_thang']], 'thang', 'Tiền'],
+  ['Chốt tháng', [['Chốt tháng', '/quan-ly/chot-thang', 'chot_thang'], ['Đối soát lương HRM', '/quan-ly/chot-thang/hrm', 'bao_cao']], 'thang', 'Tiền'],   // 09/12: trang riêng (trước là thẻ của Bảng công) — quyền như Bảng công
   // 08/12 (anh Tiến): Quỹ kho thành thẻ của Kế toán (địa chỉ giữ nguyên); chỉ Chủ, Quản lý tổng (xem), Kế toán — giống app__kho_role ở máy chủ
   ['Kế toán', [['Chuyển khoản thực nhận', '/ke-toan/chuyen-khoan', 'ke_toan'], ['File ca Fabi', '/ke-toan/fabi', ['ke_toan', 'doi_soat']], ['Quỹ kho', '/quan-ly/quy-kho', 'vai:quy_kho']], null, 'Tiền'],
   ['Nhân viên & tài khoản', [['Nhân viên', '/quan-ly/nhan-vien', ['quan_ly_nhan_vien', 'dao_tao']], ['Đào tạo', '/cong-viec/dao-tao', null], ['Đánh giá', '/quan-ly/danh-gia', 'doi_soat'], ['Phân quyền', '/quan-ly/phan-quyen', 'phan_quyen']], null, 'Nhân sự'],
@@ -106,6 +106,7 @@ const PAGES = {
   '/cua-toi/cong': 'cong_toi',
   '/quan-ly/danh-gia': 'danh_gia',
   '/quan-ly/chot-thang': 'chot_thang',
+  '/quan-ly/chot-thang/hrm': 'doi_soat_hrm',   // 09/12: Đối soát lương HRM (dời từ thẻ của Bảng công)
   '/quan-ly/chot-thang/tien': 'chot_tien',   // tệp 274: soát và Chốt tiền của quản lý
   '/quan-ly/quy-kho': 'quy_kho',   // tệp 242: Quỹ kho tổng
   '/quan-ly/so-thu-chi': 'so_thu_chi',   // bước 152: chỗ làm tiền duy nhất (thay Thu chi / Lệch tiền ca / Sổ quỹ cũ)
@@ -234,7 +235,9 @@ function hubTabs(path, params) {
     if (tabs.length < 2) return '';
     const keep = keepKey && params[keepKey] ? `?${keepKey}=${encodeURIComponent(params[keepKey])}` : '';
     const b = badges();
-    return html`<nav class="hub-tabs" aria-label="${label}">${tabs.map(([l, href]) => html`<a class="${onPath(path, href) ? 'on' : ''}" href="#${href}${keep}">${l}${b[href] ? html` <span class="badge">${b[href]}</span>` : ''}</a>`)}</nav>`;
+    // mục con nằm dưới địa chỉ của mục khác (vd /quan-ly/chot-thang/hrm dưới /quan-ly/chot-thang): chỉ tô mục khớp sát nhất
+    const dang = (href) => onPath(path, href) && !tabs.some(([, h]) => h !== href && h.startsWith(href + '/') && onPath(path, h));
+    return html`<nav class="hub-tabs" aria-label="${label}">${tabs.map(([l, href]) => html`<a class="${dang(href) ? 'on' : ''}" href="#${href}${keep}">${l}${b[href] ? html` <span class="badge">${b[href]}</span>` : ''}</a>`)}</nav>`;
   }
   return '';
 }

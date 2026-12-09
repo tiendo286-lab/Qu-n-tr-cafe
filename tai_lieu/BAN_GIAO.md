@@ -56,6 +56,12 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 09/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM THÀNH TRANG RIÊNG Ở MENU CHỐT THÁNG — nhánh `hrm-trang-rieng` (worktree `~/Milano_wt/hrm-ghi-ro`), chỉ giao diện — ĐÃ LÊN WEB 2026.12.09.15 (anh Tiến: "tách riêng tab này ra 1 trang riêng phần chốt tháng", "di dời đổi sau")
+- `#/quan-ly/chot-thang/hrm` = `pages/doi_soat_hrm.js` gọi `renderBangCong(params, '', { hrm: true })`; Bảng công (`bao-cao?tab=bang-cong`) chỉ còn Tổng tháng, tham số `the` không còn dùng. Quyền trang mới = `bao_cao` như Bảng công (không mở thêm quyền).
+- Thanh mục con (`hubTabs` trong `app.js`): mục có địa chỉ nằm dưới mục khác thì chỉ tô mục khớp sát nhất.
+- Bài thử: `flow_bch296` nay mở trang mới (ý 1, 14 đổi theo); chạy kèm các bài có mở Bảng công (`flow_cv`, `kn258`, `l237`, `nn203`, `tl238`, `tm233`, `qt227`, `db229`) và `flow_ct277/281/282` — đạt cả hai khung. `flow_t273g` không chạy được từ trước (tệp không được chép vào web thử), không liên quan.
+- Anh nói sẽ đổi nội dung trang này sau — chưa có yêu cầu cụ thể.
+
 ## 09/12/2026 tối — SO CA VỚI HRM: GHI RÕ "LỊCH QUÁN NÀY, VỀ QUÁN KHÁC LÀM" — nhánh `hrm-ghi-ro-doi-quan` (worktree `~/Milano_wt/hrm-ghi-ro`), tệp 300 — ĐÃ LÊN WEB 2026.12.09.14 (anh Tiến: "duyệt, làm đi")
 - Anh thấy một ca tối 23/11 xếp lịch Lela nhưng về LHP làm mà bảng chỉ ghi "có thể xếp nhầm chi nhánh / ca". Anh chọn "Chỉ thêm chữ cho rõ" (không sửa dữ liệu ca).
 - Tệp 300 chạy thật 09/12 ~20:45: `app_bc_hrm_ca` trả thêm ô `lich` (lấy từ `app__cv_moved`, chiều `vao`). Chạy thử tự hoàn tác trên máy chủ thật: 1041 ca tháng 11 giống hệt trước – sau (so md5), 70 ca có `lich`.
