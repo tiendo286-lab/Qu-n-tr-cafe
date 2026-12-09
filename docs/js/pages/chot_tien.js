@@ -1,12 +1,12 @@
 // Soát và Chốt tiền của quản lý (#/quan-ly/chot-thang/tien?cn=&thang=) — luật chốt tiền đợt 2, máy chủ tệp 274 (anh Tiến chốt 03/12/2026, luật 4).
 // Hiện lại toàn bộ thu chi của quán theo hạng mục (cùng cách gom với khung ③ của Chốt tháng), tiền rút cuối tháng, rồi quản lý tích xác nhận và bấm Chốt tiền.
 // Máy chủ kiểm lại mọi điều kiện trong cùng giao dịch (app_fin_tien_chot); thiếu gì thì báo, không lưu gì.
-import { vnToday } from '../data.js?v=2026.12.09.6';
-import { rpc } from '../sb.js?v=2026.12.09.6';
-import { dmy, dt, fmt, signed, vnd } from '../tien.js?v=2026.12.09.6';
-import { $, flash, html } from '../ui.js?v=2026.12.09.6';
-import { hangMuc, phanTramChu, phieu } from '../chot_thang_tinh.js?v=2026.12.09.6';
-import { STYLE } from './chot_thang.js?v=2026.12.09.6';
+import { vnToday } from '../data.js?v=2026.12.09.7';
+import { rpc } from '../sb.js?v=2026.12.09.7';
+import { dmy, dt, fmt, signed, vnd } from '../tien.js?v=2026.12.09.7';
+import { $, flash, html } from '../ui.js?v=2026.12.09.7';
+import { hangMuc, phanTramChu, phieu } from '../chot_thang_tinh.js?v=2026.12.09.7';
+import { STYLE } from './chot_thang.js?v=2026.12.09.7';
 
 export const perm = 'chot_thang';
 
