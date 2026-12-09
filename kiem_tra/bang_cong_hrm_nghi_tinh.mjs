@@ -72,6 +72,27 @@ const mot = (R, nhom = 'tru') => R[nhom][0];
 // 22. gợi ý phiếu trừ khác của người đó trong tháng
 { const i = mot(soNghiHrm([cv({ reason: 'bo_ca', fine: 200000 })], NG, L([], [ph({ ngay: '2026-11-19', tien: 400000 }), ph({ ma: '2', ngay: '2026-11-20' })])));
   ok(i.muc[0].phieu === 'chua' && i.phieuKhac.length === 1 && i.phieuKhac[0].ngay === '2026-11-19' && i.phieuKhac[0].tien === 400000, '22. thiếu phiếu: kèm các phiếu trừ khác ngày của chính người đó trong file HRM'); }
+// ---- x2 của người làm thay / làm thêm (anh Tiến 09/12: "t muốn hiện ghi chú x2, hãy tìm các trường hợp tương tự để t biết")
+const caB = (o) => caH({ ma: '2', ...o });
+// 23. dòng nghỉ có ghi x2 của người thay và ai chịu
+{ const R = soNghiHrm([cv({ id: 1, reason: 'bo_ca', fine: 200000, x2: true, hours: 5.75 }), cv({ id: 2, shift: 'Chiều', reason: 'nho_ql', x2: true, hours: 5 }), cv({ id: 3, shift: 'Tối', reason: 'bo_ca', fine: 200000 })], NG, L());
+  ok(R.tru[0].x2?.gio === 5.75 && R.tru[0].x2.chiu === 'quan' && R.tru[1].x2?.chiu === 'nguoi_nghi' && !R.tru[2].x2, `23. dòng nghỉ: người thay x2 bao nhiêu giờ, quán chịu (bỏ ca) hay trừ vào người nghỉ (nhờ quản lý tìm) (${JSON.stringify(R.tru.map((i) => i.x2))})`); }
+// 24. danh sách x2: mọi ca x2 đã duyệt, kể cả không gắn người nghỉ; tiền = giờ × lương giờ người làm
+{ const R = soNghiHrm([cv({ id: 1, reason: 'bo_ca', fine: 200000, x2: true, hours: 5.75 }), cv({ id: 2, shift: 'Tối', absent_id: null, absent: null, reason: 'thieu_lich', reason_label: 'Thiếu lịch', x2: true, hours: 2 }), cv({ id: 3, shift: 'Chiều' })], NG, L([caB(), caB({ tenCa: 'Ca tối', tg: '17:30 - 23:00', vao: '17:30', ra: '23:00' })]));
+  ok(R.x2.length === 2 && R.x2[0].code === '002' && R.x2[0].gio === 5.75 && R.x2[0].tien === 126500 && R.x2[0].thayCho === 'A' && R.x2[0].chiu === 'quan' && R.x2[1].thayCho === '' && R.x2[1].tien === 44000 && R.dem.x2 === 2,
+    `24. danh sách x2: 2 ca, tiền 5,75 × 22.000 = 126.500 và 2 × 22.000 = 44.000; ca không x2 không vào (${JSON.stringify(R.x2.map((i) => [i.code, i.gio, i.tien, i.thayCho]))})`); }
+// 25. HRM: người làm có công ca đó + đã có phiếu CỘNG đúng tiền → khớp
+{ const R = soNghiHrm([cv({ reason: 'bo_ca', fine: 200000, x2: true, hours: 5 })], NG, L([caB()], [ph({ ma: '2', tru: false, tien: 110000 })]));
+  ok(R.x2[0].hrm.cong === 'co' && R.x2[0].phieu === 'co' && !R.x2[0].lech.length, '25. HRM có công + có phiếu cộng đúng tiền → khớp'); }
+// 26. HRM chưa có công của người làm thay → báo; chưa có phiếu cộng → báo
+{ const R = soNghiHrm([cv({ reason: 'bo_ca', fine: 200000, x2: true, hours: 5 })], NG, L([], [ph({ ma: '2', tru: true, tien: 110000 })]));
+  ok(R.x2[0].hrm.cong === 'khong' && R.x2[0].phieu === 'chua' && R.x2[0].lech.includes('thieu_cong') && R.x2[0].lech.includes('thieu_phieu') && R.dem.x2ThieuCong === 1 && R.dem.x2ThieuPhieu === 1, '26. HRM chưa có công ca x2 và chưa có phiếu cộng (phiếu trừ không tính) → báo cả hai'); }
+// 27. x2 bị bỏ không tính (thay_tinh = false), người ngoài, chưa duyệt
+{ const R = soNghiHrm([cv({ id: 1, x2: true, thay_tinh: false }), cv({ id: 2, shift: 'Chiều', x2: true, outsider: true }), cv({ id: 3, shift: 'Tối', x2: true, approved: false })], NG, L());
+  ok(R.x2.length === 1 && R.x2[0].id === 3 && R.x2[0].duyet === false, '27. x2 Chủ bỏ không tính / người ngoài thì không vào; x2 chưa duyệt vẫn hiện, đánh dấu chưa duyệt'); }
+// 28. ca x2 trả tiền mặt → không lập phiếu trên HRM
+{ const R = soNghiHrm([cv({ id: 7, x2: true, hours: 5 })], NG, L([caB()]), null, { tmCover: [7] });
+  ok(R.x2[0].phieu === 'tm' && !R.x2[0].lech.includes('thieu_phieu'), '28. x2 của ca trả tiền mặt: không đòi phiếu cộng trên HRM'); }
 
 console.log(dat === tong ? `ĐẠT ${dat}/${tong}` : `HỎNG ${tong - dat}/${tong}`);
 if (dat !== tong) process.exit(1);

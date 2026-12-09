@@ -2,7 +2,9 @@
 // "cái t quan tâm của nghỉ này chính là có trừ lương hoặc phạt k" → cột HRM báo luôn đã có phiếu trừ / phạt chưa; ca nghỉ không trừ không phạt gập lại bên dưới).
 // CHỈ BÀY LẠI: dòng nghỉ / làm thay lấy từ Bảng công (app_bang_cong → covers), luật trừ / phạt y như phieuHrm() ở bang_cong_hrm_tinh.js
 // (nhờ quản lý tìm → trừ bằng tiền x2 của người thay, không x2 thì 150.000đ; bỏ ca → phạt theo `fine`). KHÔNG tính lại, không đổi luật (vùng khoá 2).
-// Thuần, không đụng trang: soNghiHrm(covers, nguoi, L, cc) → { tru, chua, khong, dem }.
+// Thêm (anh Tiến 09/12: "t muốn hiện ghi chú x2, hãy tìm các trường hợp tương tự để t biết"): dòng nghỉ ghi x2 của người thay + ai chịu;
+// danh sách `x2` = mọi ca được x2 của tháng (kể cả không gắn người nghỉ), đặt cạnh HRM: người làm có công ca đó chưa, đã có phiếu CỘNG chưa.
+// Thuần, không đụng trang: soNghiHrm(covers, nguoi, L, cc, { tmCover }) → { tru, chua, khong, x2, dem }.
 import { phuCa } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.8';
 import { HRM_CS, TRU_KHONG_X2, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.8';
 
@@ -14,17 +16,23 @@ const phut = (s) => { const m = String(s ?? '').match(/(\d{1,2}):(\d{2})/); retu
 const psNgan = (h) => { if (!h.ps) return false; const m = String(h.tg ?? '').match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/); if (!m) return false; let d = phut(m[2]) - phut(m[1]); if (d <= 0) d += 1440; return d <= 60; };
 
 // covers: dòng nghỉ / làm thay của tháng · nguoi: [{ employee_id, code, name, pay_cash }] · L: docLuongHrm() hoặc null · cc: các dòng Bảng chấm công hoặc null
-export function soNghiHrm(covers, nguoi = [], L = null, cc = null) {
+export function soNghiHrm(covers, nguoi = [], L = null, cc = null, { tmCover = [] } = {}) {
   const NV = new Map((nguoi || []).map((r) => [Number(r.employee_id), r]));
   // phiếu TRỪ đã có trên HRM: đếm theo mã | ngày | tiền | chi nhánh — mỗi phiếu chỉ khớp một ca (như fileHrm)
   const daCo = new Map(), theoNgay = new Map();
+  const daCong = new Map(), congNgay = new Map(), TM = new Set((tmCover || []).map(Number));
+  for (const x of L?.phieu || []) { if (x.tru) continue; const cs = CS_WEB.get(String(x.cs).toLowerCase()) || '*', k = `${x.ma}|${x.ngay}|${x.tien}|${cs}`;
+    daCong.set(k, (daCong.get(k) || 0) + 1); const kn = `${x.ma}|${x.ngay}`; if (!congNgay.has(kn)) congNgay.set(kn, []); congNgay.get(kn).push({ k, tien: x.tien }); }
+  const layC = (k) => { const n = daCong.get(k) || 0; if (n) daCong.set(k, n - 1); return n > 0; };
   for (const x of L?.phieu || []) { if (!x.tru) continue; const cs = CS_WEB.get(String(x.cs).toLowerCase()) || '*', k = `${x.ma}|${x.ngay}|${x.tien}|${cs}`;
     daCo.set(k, (daCo.get(k) || 0) + 1); const kn = `${x.ma}|${x.ngay}`; if (!theoNgay.has(kn)) theoNgay.set(kn, []); theoNgay.get(kn).push({ k, tien: x.tien }); }
   const lay = (k) => { const n = daCo.get(k) || 0; if (n) daCo.set(k, n - 1); return n > 0; };
   const conLai = (ma, ngay) => (theoNgay.get(`${ma}|${ngay}`) || []).find((p) => (daCo.get(p.k) || 0) > 0);
   const caHrm = (ds, ma, c) => (ds || []).filter((h) => h.ma === ma && h.d === c.date && csWeb(h.cs) === c.branch && !psNgan(h) && phuCa(h).includes(c.shift));
 
-  const tru = [], chua = [], khong = [], dem = { tru: 0, phat: 0, chua: 0, khong: 0, coCong: 0, thieuPhieu: 0, lyDo: {} };
+  const tru = [], chua = [], khong = [], x2 = [], dem = { tru: 0, phat: 0, chua: 0, khong: 0, coCong: 0, thieuPhieu: 0, lyDo: {}, x2: 0, x2ThieuCong: 0, x2ThieuPhieu: 0, x2Chua: 0 };
+  const coX2Cua = (c) => !!(c.x2 && c.helper && c.thay_tinh !== false);
+  const chiuCua = (c) => (c.absent_id && c.nghi_tinh !== false && c.reason === 'nho_ql' ? 'nguoi_nghi' : 'quan');
   const ds = (covers || []).filter((c) => c.absent_id).sort((a, b) => String(a.date).localeCompare(String(b.date)) || Number(a.id) - Number(b.id));
   for (const c of ds) {
     const nv = NV.get(Number(c.absent_id)), code = nv?.code || String(c.absent || '').split(' – ')[0], ma = maGon(code), tm = !!nv?.pay_cash;
@@ -35,10 +43,11 @@ export function soNghiHrm(covers, nguoi = [], L = null, cc = null) {
       if (h) it.hrm = { cong: h.ra ? 'co' : h.vao ? 'thieu_ra' : 'khong', ten: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '' };
       else { const q = caHrm(cc, ma, c).find((x) => x.quen); it.hrm = q ? { cong: 'quen', ten: String(q.tenCa || '').trim(), vao: '', ra: '' } : { cong: 'khong', ten: '', vao: '', ra: '' }; }
       if (it.hrm.cong === 'co' || it.hrm.cong === 'thieu_ra') { it.lech.push('co_cong'); dem.coCong += 1; } }
+    if (coX2Cua(c)) it.x2 = { gio: Number(c.hours) || 0, chiu: chiuCua(c) };
     if (!c.approved) { chua.push(it); dem.chua += 1; continue; }
     // trừ / phạt: cùng luật với phieuHrm()
     if (c.nghi_tinh !== false) {
-      const coX2 = !!(c.x2 && c.helper && c.thay_tinh !== false);
+      const coX2 = coX2Cua(c);
       if (c.reason === 'nho_ql') { let tien = TRU_KHONG_X2, vi = 'người thay không x2';
         if (coX2) { const hc = NV.get(Number(c.helper_id))?.code, l = hc ? luongGio(L, hc, c.date) : null; tien = l ? Math.round((Number(c.hours) || 0) * l) : null; vi = `bằng tiền x2 ${Number(c.hours) || 0} giờ của ${ten(c.helper)}`; }
         it.muc.push({ loai: 'tru', tien, vi }); }
@@ -56,8 +65,27 @@ export function soNghiHrm(covers, nguoi = [], L = null, cc = null) {
     }
     tru.push(it);
   }
+  // ---- mọi ca được x2 của tháng (cùng điều kiện với phiếu x2 của phieuHrm): người làm có công trên HRM chưa, có phiếu cộng chưa
+  const dsX2 = (covers || []).filter((c) => coX2Cua(c) && c.helper_id && !c.outsider).sort((a, b) => String(a.date).localeCompare(String(b.date)) || Number(a.id) - Number(b.id));
+  for (const c of dsX2) {
+    const nv = NV.get(Number(c.helper_id)), code = nv?.code || String(c.helper || '').split(' – ')[0], ma = maGon(code), gio = Number(c.hours) || 0;
+    const l = luongGio(L, code, c.date), tm = TM.has(Number(c.id)) || !!nv?.pay_cash;
+    const it = { id: c.id, d: c.date, cs: c.branch, ca: c.shift, e: Number(c.helper_id), code, name: nv?.name || ten(c.helper), gio, thayCho: c.absent_id ? ten(c.absent) : '', lyDo: c.reason_label || c.reason || '',
+      chiu: chiuCua(c), duyet: !!c.approved, tm, tien: l ? Math.round(gio * l) : null, phieu: 'khong_ro', lech: [], hrm: { cong: 'khong_ro', ten: '', vao: '', ra: '' } };
+    if (L?.caDu) { const hs = caHrm(L.ca, ma, c), h = hs.find((x) => x.ra) || hs[0];
+      if (h) it.hrm = { cong: h.ra ? 'co' : h.vao ? 'thieu_ra' : 'khong', ten: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '' };
+      else { const q = caHrm(cc, ma, c).find((x) => x.quen); it.hrm = { cong: q ? 'quen' : 'khong', ten: q ? String(q.tenCa || '').trim() : '', vao: '', ra: '' }; }
+      if (it.hrm.cong !== 'co' && !tm) { it.lech.push('thieu_cong'); dem.x2ThieuCong += 1; } }
+    dem.x2 += 1; if (!it.duyet) dem.x2Chua += 1;
+    if (tm) it.phieu = 'tm';
+    else if (L && it.tien != null) { const kk = `${ma}|${c.date}|${it.tien}|`;
+      if (layC(kk + c.branch) || layC(kk + '*')) it.phieu = 'co';
+      else { const p = (congNgay.get(`${ma}|${c.date}`) || []).find((x) => (daCong.get(x.k) || 0) > 0); if (p) { it.phieu = 'khac'; it.khacTien = p.tien; } else it.phieu = 'chua';
+        if (it.duyet) { it.lech.push('thieu_phieu'); dem.x2ThieuPhieu += 1; } } }
+    x2.push(it);
+  }
   // gợi ý: phiếu trừ khác của người đó còn lại trong file (khác ngày / khác tiền) — để anh nhận ra phiếu lập gộp hoặc lập lệch ngày
   for (const it of tru) if (it.lech.includes('thieu_phieu')) { const ma = maGon(it.code);
     it.phieuKhac = (L?.phieu || []).filter((x) => x.tru && x.ma === ma && x.ngay !== it.d).map((x) => ({ ngay: x.ngay, tien: x.tien })); }
-  return { tru, chua, khong, dem, coFile: !!L };
+  return { tru, chua, khong, x2, dem, coFile: !!L };
 }

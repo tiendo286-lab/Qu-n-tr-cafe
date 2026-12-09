@@ -1,7 +1,7 @@
 // Bảng công › thẻ ① "Việc cần làm trên HRM" (anh Tiến chốt 09/12/2026). Danh sách dựng ở bang_cong_hrm_tinh.js; dấu "đã làm" lưu máy chủ (tệp 296).
 // Khung "Xuất file nhập HRM": đọc file Báo cáo lương + file mẫu của HRM NGAY TRÊN MÁY (không gửi lên máy chủ, không lưu lương / email), làm file phiếu cộng / trừ tiền theo mẫu HRM.
 // Anh Tiến chốt 09/12: SO CA TRƯỚC (Bước 1, bang_cong_hrm_ca*.js, tệp 297), phiếu cộng / trừ SAU (Bước 2); còn chỗ lệch ca chưa xử lý thì KHOÁ không cho tải file phiếu.
-import { nghiHtml, soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.8';
+import { nghiHtml, x2Html, soCaDau, soCaDemNguoi, soCaHtml, soCaKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.8';
 import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.8';
 import { soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.8';
 import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.8';
@@ -65,7 +65,7 @@ export function hrmHtml(P, X, ml) {
     .bch-so { display: grid; grid-template-columns: 22px 88px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 12px; align-items: start; }
     .bch-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .bch-ng { font-weight: 700; white-space: nowrap; }
     .bch-nh { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; } .bch-0 > span:last-child { color: var(--ink-2); font-style: italic; }
-    .bch-vi { font-size: 13px; } .bch-mt { color: #991b1b; } #bch-ng-khong .bch-mt { color: inherit; } .bch-so[data-xong="1"] .bch-c, .bch-so[data-xong="1"] .bch-ng { opacity: .55; }
+    .bch-vi { font-size: 13px; } .bch-mt { color: #991b1b; } .bch-x2g { color: #166534; font-weight: 700; } #bch-ng-khong .bch-mt { color: inherit; } .bch-so[data-xong="1"] .bch-c, .bch-so[data-xong="1"] .bch-ng { opacity: .55; }
     @media (max-width: 640px) { .bch-so { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .bch-so .bch-ng, .bch-so .bch-le { grid-column: 2 / -1; } .bch-so .bch-w { grid-column: 2; } .bch-so .bch-h { grid-column: 3; } }
     #bch [hidden] { display: none !important; }
     .pill.bch-canh { background: #fef3c7; color: #92400e; }
@@ -131,7 +131,8 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     const r = $('#bch-sc-rong'); if (r) r.hidden = !!con || !$$('#bch-sc-ds .bch-p').length;
   };
   // Nghỉ có trừ lương / phạt: chỉ hiện khi đã có file HRM
-  const veNg = () => { const o = $('#bch-ng-kq'); if (o) o.innerHTML = L ? str(nghiHtml(soNghiHrm(them.covers || [], them.nguoi || [], L, CC))) : ''; };
+  const veNg = () => { const o = $('#bch-ng-kq'); if (!o) return; if (!L) { o.innerHTML = ''; return; }
+    const N = soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }); o.innerHTML = str(html`${nghiHtml(N)}${x2Html(N)}`); };
   const veSc = () => { veNg(); if (!sc) return;
     if (scLoi) { baoSc(`Chưa so ca được: ${scLoi}`, 'bch-sc-loi'); return; }
     sc.innerHTML = str(soCaHtml(SC, can));
