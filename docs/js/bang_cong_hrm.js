@@ -24,11 +24,11 @@ export function hrmHtml(P, X, ml) {
   const can = !!X?.can_tick, cs = [...new Set(P.hrm.flatMap((p) => p.items.flatMap((i) => i.branches || [i.branch])))].filter(Boolean).sort();
   return html`<section class="card stack" id="bch" style="gap:10px">
     <div class="toolbar" style="justify-content:space-between;gap:8px;align-items:flex-start"><div><h2 style="margin:0">Việc cần làm trên HRM tháng ${ml}</h2>
-      <div class="st-meta">Làm theo thứ tự: Bước 1 so ca cho khớp trước, Bước 2 mới làm phiếu cộng / trừ tiền.</div></div>
+      <div class="st-meta">Bước 1: đối soát chấm công web ↔ HRM để kiểm tra trước. Bước 2 (phiếu cộng / trừ tiền) làm sau cùng.</div></div>
       <strong id="bch-dem" style="white-space:nowrap">${P.daXong}/${P.tong} đã làm</strong></div>
     ${!X ? html`<div class="alert warn" id="bch-cu">Máy chủ chưa cập nhật phần này: chưa có phụ cấp thông ca và chưa tích "đã làm" được.</div>` : ''}
     ${soCaKhung(ml)}
-    <h3 style="margin:8px 0 0">Bước 2 — Phiếu cộng / trừ tiền</h3>
+    <details id="bch-b2"><summary><h3 style="display:inline;margin:0">Bước 2 — Phiếu cộng / trừ tiền</h3> <span class="st-meta">làm sau cùng, khi chấm công đã khớp</span></summary><div class="stack" style="gap:10px;padding-top:6px">
     <div class="st-meta">Mỗi dòng là một phiếu cần có trên HRM. Phiếu ghi cơ sở nào thì cộng / trừ vào lương cơ sở đó. Bấm "Xuất file nhập HRM" để web tính sẵn tiền và làm file cho anh nhập một lần.</div>
     <div class="st-meta" id="bch-loai">${P.dem.x2} cộng x2 · ${P.dem.tru} trừ người nghỉ · ${P.dem.phat} phạt bỏ ca · ${P.dem.am} trừ âm tiền · ${P.dem.tc} phụ cấp thông ca</div>
     <details id="bch-x"><summary>Xuất file nhập HRM</summary><div class="stack" style="gap:12px;padding:8px 0 4px">
@@ -43,6 +43,7 @@ export function hrmHtml(P, X, ml) {
     <div id="bch-ds">${P.hrm.length ? P.hrm.map((p) => nguoi(p, can)) : html`<div class="st-meta">Tháng này không có phiếu nào cần lập trên HRM.</div>`}</div>
     <div class="st-meta" id="bch-rong" hidden>Không có dòng nào khớp.</div>
     ${P.tm.length ? html`<details id="bch-tmh"><summary style="cursor:pointer;font-weight:700;min-height:36px;line-height:36px">Người trả lương tiền mặt / người ngoài (${P.tm.length}) — không lập trên HRM</summary>${P.tm.map((p) => nguoi({ ...p, items: p.items.map((i) => ({ ...i, tm: true })) }, false))}</details>` : ''}
+    </div></details>
   </section>
   <style>
     .bch-p { border: 1px solid var(--line-soft); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
@@ -58,6 +59,12 @@ export function hrmHtml(P, X, ml) {
     .bch-xb { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .bch-xb input { max-width: 100%; min-width: 0; }
     .bch-f { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--line-soft); min-width: 0; }
     .bch-f > span { min-width: 0; overflow-wrap: anywhere; } .bch-th { padding: 4px 0; border-top: 1px dashed var(--line-soft); overflow-wrap: anywhere; }
+    #bch-b2 { border-top: 2px solid var(--line-soft); padding-top: 4px; } #bch-b2 > summary { cursor: pointer; min-height: 44px; line-height: 44px; }
+    .bch-so { display: grid; grid-template-columns: 22px 88px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 12px; align-items: start; }
+    .bch-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; } .bch-ng { font-weight: 700; white-space: nowrap; }
+    .bch-nh { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; } .bch-0 > span:last-child { color: var(--ink-2); font-style: italic; }
+    .bch-vi { font-size: 13px; } .bch-so[data-xong="1"] .bch-c, .bch-so[data-xong="1"] .bch-ng { opacity: .55; }
+    @media (max-width: 640px) { .bch-so { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .bch-so .bch-ng, .bch-so .bch-le { grid-column: 2 / -1; } .bch-so .bch-w { grid-column: 2; } .bch-so .bch-h { grid-column: 3; } }
     #bch [hidden] { display: none !important; }
     .pill.bch-canh { background: #fef3c7; color: #92400e; }
     .pill.bch-ok { background: #dcfce7; color: #166534; } .pill.bch-tru { background: #fee2e2; color: #991b1b; } .pill.bch-info { background: #dbeafe; color: #1e40af; }

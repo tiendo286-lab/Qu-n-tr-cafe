@@ -1,17 +1,18 @@
 // Bảng công › thẻ "Việc cần làm trên HRM" › Bước 1 "So ca với HRM" (anh Tiến chốt 09/12/2026): phần HIỂN THỊ.
+// 09/12 anh đổi: mỗi dòng là một ca đặt HAI BÊN cạnh nhau (Web ghi gì · HRM ghi gì · lệch chỗ nào) để anh kiểm tra trước; lệch giờ từ 30 phút cũng hiện (không khoá).
 // Phép so ở bang_cong_hrm_ca_tinh.js; nối file, tích "Đã xem, để nguyên" và khoá file phiếu ở bang_cong_hrm.js.
 import { dmy } from './tien.js?v=2026.12.09.4';
 import { html } from './ui.js?v=2026.12.09.4';
 
 export const KIEU = { thieu_hrm: ['Thêm công', 'tru'], quen_cc: ['Quên chấm công', 'tru'], thieu_ra: ['Thiếu giờ ra', 'tru'], khac_cs: ['Khác chi nhánh', 'info'], khac_ca: ['Khác ca', 'info'],
-  thua_hrm: ['HRM có, web không', 'canh'], tm_trung: ['Tiền mặt + HRM', 'canh'] };
-const DEM = { thieu_hrm: 'web có, HRM chưa có', quen_cc: 'HRM có ca, quên chấm công', thieu_ra: 'HRM thiếu giờ ra', khac_cs: 'khác chi nhánh', khac_ca: 'khác ca', thua_hrm: 'HRM có, web không ghi', tm_trung: 'ca tiền mặt mà HRM cũng có' };
+  thua_hrm: ['HRM có, web không', 'canh'], tm_trung: ['Tiền mặt + HRM', 'canh'], gio_it: ['HRM ít giờ hơn', 'canh'], gio_nhieu: ['HRM nhiều giờ hơn', 'info'] };
+const DEM = { thieu_hrm: 'web có, HRM chưa có', quen_cc: 'HRM có ca, quên chấm công', thieu_ra: 'HRM thiếu giờ ra', khac_cs: 'khác chi nhánh', khac_ca: 'khác ca', thua_hrm: 'HRM có, web không ghi', tm_trung: 'ca tiền mặt mà HRM cũng có', gio_it: 'HRM ít giờ hơn web', gio_nhieu: 'HRM nhiều giờ hơn web' };
 
 // Khung cố định: ô chọn file Báo cáo lương (dùng chung cho Bước 1 và Bước 2) + ô chọn file Bảng chấm công (không bắt buộc — anh Tiến chọn 09/12)
 export const soCaKhung = (ml) => html`<div id="bch-sc" class="stack" style="gap:8px">
-    <h3 style="margin:0">Bước 1 — So ca với HRM</h3>
+    <h3 style="margin:0">Bước 1 — Đối soát chấm công web ↔ HRM</h3>
     <label class="bch-xb"><strong>File "Báo cáo lương" tháng ${ml} xuất từ HRM</strong>
-      <span class="st-meta">Web so từng ca trên HRM với ca thực tế trên web và chỉ hiện chỗ lệch (không so giờ). File này cũng dùng để tính tiền phiếu ở Bước 2. File chỉ đọc trên máy anh, không lưu lên web.</span>
+      <span class="st-meta">Web đặt từng ca trên web cạnh ca trên HRM và chỉ hiện chỗ lệch: thiếu ca, thiếu giờ ra, khác chi nhánh / ca, giờ chênh từ 30 phút. File này cũng dùng để tính tiền phiếu ở Bước 2. File chỉ đọc trên máy anh, không lưu lên web.</span>
       <input type="file" id="bch-fl" accept=".xlsx,.xls"></label>
     <label class="bch-xb"><strong>File "Bảng chấm công" tháng ${ml} xuất từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
       <span class="st-meta">Chọn thêm để web chỉ rõ: ca nào HRM đã xếp nhưng quên chấm công (chỉ cần bổ sung chấm công), ca nào HRM chưa xếp (phải thêm ca). Có nhiều file thì chọn tất cả một lúc.</span>
@@ -22,14 +23,20 @@ export const soCaKhung = (ml) => html`<div id="bch-sc" class="stack" style="gap:
 // Dòng đầu: còn bao nhiêu chỗ lệch + số đếm
 export const soCaDau = (R) => html`${R.conLech
     ? html`<div class="alert warn" id="bch-sc-con"><strong>Còn ${R.conLech} chỗ lệch ca chưa xử lý.</strong> Anh sửa trên HRM rồi xuất lại Báo cáo lương và chọn lại — dòng đã sửa tự mất. Chỗ nào anh cố ý để nguyên thì tích ô đầu dòng. Hết lệch mới tải được file phiếu ở Bước 2.</div>`
-    : html`<div class="alert ok" id="bch-sc-het"><strong>Ca trên HRM và trên web đã khớp.</strong>${R.tong ? ` (${R.tong} chỗ lệch anh đã xem, để nguyên.)` : ''} Anh làm tiếp Bước 2.</div>`}
+    : html`<div class="alert ok" id="bch-sc-het"><strong>Ca trên HRM và trên web đã khớp.</strong>${R.tongCa ? ` (${R.tongCa} chỗ lệch anh đã xem, để nguyên.)` : ''} Anh làm tiếp Bước 2 được rồi.</div>`}
+  ${R.conGio ? html`<div class="st-meta" id="bch-sc-gio"><strong>${R.conGio} ca lệch giờ từ 30 phút</strong> (hai bên đều có ca, giờ vào hoặc giờ ra chênh nhau) — để anh xem, không khoá file phiếu; xem rồi thì tích ô đầu dòng.</div>` : ''}
   <div class="st-meta" id="bch-sc-so">Web ${R.caWeb} ca · HRM ${R.caHrm} ca · khớp ${R.dem.khop}${Object.keys(DEM).filter((k) => R.dem[k]).map((k) => ` · ${DEM[k]} ${R.dem[k]}`)}</div>
   ${!R.coCc && R.dem.thieu_hrm ? html`<div class="st-meta" id="bch-sc-goi">Muốn biết trong ${R.dem.thieu_hrm} ca "web có, HRM chưa có" ca nào HRM đã xếp sẵn, chỉ quên chấm công: chọn thêm file Bảng chấm công ở trên.</div>` : ''}`;
 
-const dong = (i, can) => html`<label class="bch-i" data-k="${i.k}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
+const oWeb = (w) => (w ? html`<span class="bch-c bch-w"><span class="bch-nh">Web</span><strong>${w.cs} · ${w.ca}</strong><span>${w.in ? `${w.in}–${w.out || '?'}` : 'có đi làm'}${w.tm ? ' · trả tiền mặt' : ''}</span></span>`
+  : html`<span class="bch-c bch-w bch-0"><span class="bch-nh">Web</span><span>không ghi đi làm</span></span>`);
+const oHrm = (h) => (h ? html`<span class="bch-c bch-h"><span class="bch-nh">HRM</span><strong>${h.cs} · ${h.ten}</strong><span>${h.quen ? 'có lịch, chưa chấm công' : `vào ${h.vao || '?'} – ra ${h.ra || '?'}`}</span></span>`
+  : html`<span class="bch-c bch-h bch-0"><span class="bch-nh">HRM</span><span>không có ca</span></span>`);
+// Một ca: ô tích · ngày · WEB ghi gì · HRM ghi gì · lệch chỗ nào (kèm việc cần làm)
+const dong = (i, can) => html`<label class="bch-i bch-so" data-k="${i.k}" data-cs="${i.cs}" data-kieu="${i.kieu}" data-xong="${i.xong ? 1 : 0}">
     <input type="checkbox" class="check" data-lc="${i.k}" ${i.xong ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="Đã xem, để nguyên">
-    <span class="bch-t"><span class="bch-l"><span class="pill bch-${KIEU[i.kieu][1]}">${KIEU[i.kieu][0]}</span> <strong>${i.text}</strong></span>
-      <span class="bch-n">${dmy(i.d)}</span>${i.sub ? html`<span class="st-meta">${i.sub}</span>` : ''}</span></label>`;
+    <span class="bch-ng">${dmy(i.d)}</span>${oWeb(i.web)}${oHrm(i.hrm)}
+    <span class="bch-c bch-le"><span><span class="pill bch-${KIEU[i.kieu][1]}">${KIEU[i.kieu][0]}</span></span><span class="bch-vi">${i.text}</span>${i.ghi ? html`<span class="st-meta">${i.ghi}</span>` : ''}</span></label>`;
 
 export const soCaDemNguoi = (items) => { const x = items.filter((i) => i.xong).length; return x ? `${x}/${items.length} để nguyên` : `${items.length} chỗ lệch`; };
 

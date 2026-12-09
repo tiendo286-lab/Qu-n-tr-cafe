@@ -7,7 +7,7 @@ export default async ({ sleep, out }) => {
   const an = (e) => !e || e.offsetHeight === 0;   // ẩn THẬT trên màn hình
   const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`), tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang`);
   window.__ERR = window.__ERR || []; window.confirm = () => true;
-  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); location.hash = h; const x = await wait(w); await sleep(400); return x; };
+  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); location.hash = h; const x = await wait(w); await sleep(400); const b2 = $('#bch-b2'); if (b2) { window.__B2_DONG = !b2.open; b2.open = true; } return x; };   // Bước 2 mặc định gập — bài thử mở ra để dò
   const role = new URLSearchParams(location.search).get('role');
   try {
     await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(800);
@@ -140,6 +140,18 @@ export default async ({ sleep, out }) => {
     ok(lc('quen_cc') && !lc('thieu_hrm'), '18u. chọn lại Báo cáo lương: Bảng chấm công đã chọn vẫn được dùng');
     dat('#bch-fc', chamCong(ccH('05/01/2020', 'Ca Sáng', true))); await wait(() => lc('thieu_hrm'), 60);
     ok($('#bch-cc-loi') && lc('thieu_hrm') && !lc('quen_cc') && /Thêm công trên HRM/.test(txt(lc('thieu_hrm'))), '18v. đổi sang file Bảng chấm công hỏng: bỏ file cũ, báo lại như khi chưa chọn');
+    // bảng hai cột Web | HRM + lệch giờ từ 30 phút (anh Tiến 09/12: "đối soát xem chấm công trên web và trên HRM lệch như nào để kiểm tra trước")
+    window.__BCH_CA = [caWeb()]; await di(url, '#bch');
+    ok(window.__B2_DONG === true && /làm sau cùng/.test(txt($('#bch-b2 > summary'))) && $('#bch-b2 #bch-ds') && $('#bch-b2 #bch-x') && !$('#bch-b2 #bch-sc'), '18x0. Bước 2 (phiếu cộng / trừ tiền) mặc định gập lại, nằm sau phần chấm công');
+    dat('#bch-fl', luong([[dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '07:30', '12:31', 5]])); await wait(() => lc('gio_it'), 60);
+    { const d = lc('gio_it'), w = d?.querySelector('.bch-w'), h = d?.querySelector('.bch-h'), le = d?.querySelector('.bch-le');
+      ok(d && /Web/.test(txt(w)) && new RegExp(`${cs} · Sáng`).test(txt(w)) && /06:45–12:30/.test(txt(w)) && /HRM/.test(txt(h)) && /Ca Sáng/.test(txt(h)) && /vào 07:30 – ra 12:31/.test(txt(h)) && /HRM ít giờ hơn/.test(txt(le)) && /vào muộn hơn 45 phút/.test(txt(le)),
+        `18x. mỗi ca đặt hai bên cạnh nhau: cột Web, cột HRM, cột lệch; giờ vào chênh 45 phút thì báo "HRM ít giờ hơn" (${txt(d)})`);
+      ok($('#bch-sc-het') && !$('#bch-khoa') && /1 ca lệch giờ từ 30 phút/.test(txt($('#bch-sc-gio'))) && nutTai().every((b) => !b.disabled), `18y. lệch giờ không khoá file phiếu, có dòng đếm riêng (${txt($('#bch-sc-gio'))})`); tran('18y');
+      d.querySelector('input').click(); await wait(() => !$('#bch-sc-gio'), 40);
+      ok(!$('#bch-sc-gio') && lc('gio_it').dataset.xong === '1' && (window.__BCH_XONG[month] || []).some((k) => k.startsWith('lc:')), '18z. tích "đã xem" dòng lệch giờ: lưu máy chủ, hết đếm'); window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !k.startsWith('lc:')); }
+    dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
+    ok(/không có ca/.test(txt(lc('thieu_hrm').querySelector('.bch-h'))) && /06:45–12:30/.test(txt(lc('thieu_hrm').querySelector('.bch-w'))), '18z1. web có ca, HRM không có: cột HRM ghi "không có ca"');
     // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     dat('#bch-fl', luong([caH(dmyD), [dmyD, 'T2', 'Hrm Z', 'ZZ9', 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:40', '', 0]])); await wait('#bch-sc-het', 60);

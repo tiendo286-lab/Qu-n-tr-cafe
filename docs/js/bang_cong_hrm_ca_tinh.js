@@ -1,6 +1,9 @@
 // Bảng công › "So ca với HRM" (anh Tiến chốt 09/12/2026): so từng ca THỰC TẾ trên web (app_bc_hrm_ca, tệp 297) với trang "Lương theo ca"
 // của file Báo cáo lương HRM — chỉ trả ra chỗ lệch. Hàm thuần, chạy trên trình duyệt; không gửi gì lên máy chủ.
-// Luật anh chốt: KHÔNG so giờ (chỉ so có ca hay không, đúng chi nhánh, đúng ca); còn lệch chưa xử lý thì khoá file phiếu cộng / trừ.
+// Luật anh chốt: so có ca hay không, đúng chi nhánh, đúng ca; còn lệch CA chưa xử lý thì khoá file phiếu cộng / trừ.
+// 09/12 anh đổi: "đối soát xem chấm công trên web và trên HRM lệch như nào để kiểm tra trước" + "Báo khi lệch từ 30 phút" → mỗi dòng mang đủ hai bên
+// (web: ca web ghi · hrm: dòng HRM) để vẽ bảng hai cột; ca hai bên đều có mà giờ vào / giờ ra chênh từ 30 phút thì thêm dòng lệch giờ
+//   gio_it   : HRM vào muộn / ra sớm hơn web (nhân viên có thể thiệt)  ·  gio_nhieu: HRM vào sớm / ra muộn hơn web — KHÔNG khoá file phiếu (em tự quyết)
 //   thieu_hrm: web có đi làm, HRM không có ca          → thêm công trên HRM
 //   thieu_ra : HRM có ca nhưng chưa có giờ ra (0 giờ)  → bổ sung giờ ra
 //   khac_cs  : cùng ngày + ca, khác chi nhánh          → sửa chi nhánh
@@ -15,10 +18,15 @@
 //   thieu_hrm: HRM chưa xếp ca                         → thêm ca và chấm công; hoặc Bảng chấm công đã có công → xuất lại Báo cáo lương
 import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.4';
 
+export const GIO_LECH = 30;   // phút: giờ vào hoặc giờ ra hai bên chênh từ ngần này thì báo lệch giờ
 export const PS_NGAN = 60;   // phút: ca phát sinh HRM dài không quá ngần này thì không đem so
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
 const CS_SO = { LHP: 1, 'ĐK': 2, HS: 3, LL: 4, LLB: 5 }, CA_SO = { 'Sáng': 1, 'Chiều': 2, 'Tối': 3 };
-const KIEU_SO = { thieu_hrm: 1, quen_cc: 1, thieu_ra: 2, khac_cs: 3, khac_ca: 4, thua_hrm: 5, tm_trung: 6 };
+const KIEU_SO = { thieu_hrm: 1, quen_cc: 1, thieu_ra: 2, khac_cs: 3, khac_ca: 4, thua_hrm: 5, tm_trung: 6, gio_it: 7, gio_nhieu: 8 };
+const KHONG_KHOA = new Set(['gio_it', 'gio_nhieu']);
+const lau = (p) => (p >= 60 ? `${Math.floor(p / 60)} giờ${p % 60 ? ` ${p % 60} phút` : ''}` : `${p} phút`);
+const oW = (w, o = {}) => ({ cs: w.cs, ca: w.ca, in: w.in || '', out: w.out || '', tm: !!w.tm, ...o });   // cột WEB của một dòng
+const oH = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), tg: h.tg || '', vao: h.vao || '', ra: h.ra || '', quen: !!h.quen, gio: h.gio || 0 });   // cột HRM
 const KHUNG = { 'Sáng': [405, 750], 'Chiều': [750, 1050], 'Tối': [1050, 1380] };   // 06:45–12:30 · 12:30–17:30 · 17:30–23:00
 const phut = (s) => { const m = String(s ?? '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const khung = (tg) => { const m = String(tg ?? '').match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/); if (!m) return null; const a = phut(m[1]); let b = phut(m[2]); if (b <= a) b += 1440; return [a, b]; };
@@ -63,7 +71,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
   const X = new Set(xong), trong = (d) => !thang || String(d).startsWith(thang);
   const nv = new Map(); for (const p of nguoi) nv.set(maGon(p.code), { e: p.employee_id, code: p.code, name: p.name });
   for (const w of W || []) nv.set(maGon(w.code), { e: w.e, code: w.code, name: w.name });
-  const rieng = { tm: 0, psNgan: 0, box: 0, quenNghi: 0, ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0 };
+  const rieng = { tm: 0, psNgan: 0, box: 0, quenNghi: 0, ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0, gio_it: 0, gio_nhieu: 0 };
   const nhom = new Map(), o = (g, d) => { const k = `${g}|${d}`; if (!nhom.has(k)) nhom.set(k, { g, d, hs: [], ws: [] }); return nhom.get(k); };
   let caHrm = 0, caWeb = 0;
   for (const r of L.ca) {
@@ -78,11 +86,11 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
     const k = `${r.ma}|${r.d}`; if (!ccNhom.has(k)) ccNhom.set(k, []);
     ccNhom.get(k).push({ ...r, cs: CS_WEB.get(String(r.cs).toLowerCase()) || r.cs, phu: phuCa(r), da: new Set() }); }
   const by = new Map(), khoa = new Set(), nHrm = new Map(), nWeb = new Map();
-  const them = (g, kieu, d, cs, ca, text, sub) => {
+  const them = (g, kieu, d, cs, ca, text, sub, o = {}) => {
     const p = nv.get(g); if (!by.has(g)) by.set(g, { e: p.e, code: p.code, name: p.name, items: [] });
     let so = (CS_SO[cs] || 9) * 100 + (CA_SO[ca] || 0) * 10 + KIEU_SO[kieu], k = `lc:${p.e}:${String(d).replace(/-/g, '')}:${so}`;
     while (khoa.has(k)) { so += 1000; k = `lc:${p.e}:${String(d).replace(/-/g, '')}:${so}`; }
-    khoa.add(k); dem[kieu] += 1; by.get(g).items.push({ k, kieu, d, cs, ca, text, sub, xong: X.has(k) });
+    khoa.add(k); dem[kieu] += 1; by.get(g).items.push({ k, kieu, d, cs, ca, text, sub, web: o.web || null, hrm: o.hrm || null, ghi: o.ghi || '', khoa: !KHONG_KHOA.has(kieu), xong: X.has(k) });
   };
   const gioW = (w) => (w.in ? ` ${w.in}–${w.out || '?'}` : ''), tenH = (h) => `${h.tenCa}${h.tg ? ` (${String(h.tg).replace(/\s*-\s*/, '–')})` : ''}`;
   const bamH = (h) => `HRM: vào ${h.vao || '?'}${h.ra ? ` – ra ${h.ra}` : ', chưa có giờ ra'}`;
@@ -97,30 +105,37 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
     let con = ws.filter((w) => !w.tm);
     const ghep = (dk, lam) => { con = con.filter((w) => { const h = hs.find((x) => dk(x, w)); if (!h) return true; lam(h, w); return false; }); };
     ghep((h, w) => h.cs === w.cs && h.phu.includes(w.ca) && !h.da.has(w.ca), (h, w) => { h.da.add(w.ca);
-      if (h.ra) dem.khop += 1;
-      else them(g, 'thieu_ra', d, w.cs, w.ca, `Bổ sung giờ ra trên HRM: ${w.cs} · ca ${w.ca}`, `${bamH(h)} nên HRM đang tính 0 giờ · web ghi${gioW(w) || ' có đi làm'}`); });
+      if (h.ra) { dem.khop += 1; (h.ws ||= []).push(w); }
+      else them(g, 'thieu_ra', d, w.cs, w.ca, `Bổ sung giờ ra trên HRM: ${w.cs} · ca ${w.ca}`, `${bamH(h)} nên HRM đang tính 0 giờ · web ghi${gioW(w) || ' có đi làm'}`, { web: oW(w), hrm: oH(h), ghi: 'HRM đang tính 0 giờ' }); });
+    for (const h of hs) {   // ca hai bên đều có: so giờ vào đầu – giờ ra cuối (một dòng HRM có thể ứng với hai ca web liền nhau)
+      const m = (h.ws || []).filter((w) => w.in && w.out).sort((a, b) => phut(a.in) - phut(b.in)); if (!m.length || !h.vao || !h.ra) continue;
+      const wi = phut(m[0].in), wo = Math.max(...m.map((w) => (phut(w.out) < phut(w.in) ? phut(w.out) + 1440 : phut(w.out)))), hv = phut(h.vao), hr = phut(h.ra) < hv ? phut(h.ra) + 1440 : phut(h.ra);
+      const dv = hv - wi, dr = hr - wo; if (Math.abs(dv) < GIO_LECH && Math.abs(dr) < GIO_LECH) continue;
+      const it = dv >= GIO_LECH || dr <= -GIO_LECH, ca = m.map((w) => w.ca).join(' + '), cuoi = m.reduce((a, w) => ((phut(w.out) < phut(w.in) ? phut(w.out) + 1440 : phut(w.out)) === wo ? w : a), m[0]);
+      const noi = [dv >= GIO_LECH ? `vào muộn hơn ${lau(dv)}` : dv <= -GIO_LECH ? `vào sớm hơn ${lau(-dv)}` : '', dr <= -GIO_LECH ? `ra sớm hơn ${lau(-dr)}` : dr >= GIO_LECH ? `ra muộn hơn ${lau(dr)}` : ''].filter(Boolean).join(' · ');
+      them(g, it ? 'gio_it' : 'gio_nhieu', d, m[0].cs, m[0].ca, `${it ? 'HRM ít giờ hơn web' : 'HRM nhiều giờ hơn web'}: ${m[0].cs} · ca ${ca}`, `HRM ${noi} · web ghi ${m[0].in}–${cuoi.out} · ${bamH(h)}`, { web: oW(m[0], { ca, out: cuoi.out }), hrm: oH(h), ghi: `HRM ${noi}` }); }
     ghep((h, w) => !h.da.size && h.phu.includes(w.ca), (h, w) => { h.da.add(w.ca);
-      them(g, 'khac_cs', d, w.cs, w.ca, `Sửa chi nhánh trên HRM: ca ${w.ca} làm ở ${w.cs}, HRM đang ghi ${h.cs}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ${w.cs}${gioW(w)} · ${bamH(h)}`); });
+      them(g, 'khac_cs', d, w.cs, w.ca, `Sửa chi nhánh trên HRM: ca ${w.ca} làm ở ${w.cs}, HRM đang ghi ${h.cs}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ${w.cs}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h) }); });
     ghep((h, w) => !h.da.size && h.cs === w.cs, (h, w) => { h.da.add('*');
-      them(g, 'khac_ca', d, w.cs, w.ca, `Sửa ca trên HRM: ở ${w.cs} làm ca ${w.ca}, HRM đang ghi ${tenH(h)}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ca ${w.ca}${gioW(w)} · ${bamH(h)}`); });
+      them(g, 'khac_ca', d, w.cs, w.ca, `Sửa ca trên HRM: ở ${w.cs} làm ca ${w.ca}, HRM đang ghi ${tenH(h)}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ca ${w.ca}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h) }); });
     const cs0 = ccNhom.get(`${g}|${d}`) || [];
     for (const w of con) { const viec = `${w.cs} · ca ${w.ca}${gioW(w)}`, dung = (x) => x.cs === w.cs && x.phu.includes(w.ca) && !x.da.has(w.ca);
-      if (!cc) { them(g, 'thieu_hrm', d, w.cs, w.ca, `Thêm công trên HRM: ${viec}`, 'web ghi có đi làm, HRM chưa có ca này'); continue; }
+      if (!cc) { them(g, 'thieu_hrm', d, w.cs, w.ca, `Thêm công trên HRM: ${viec}`, 'web ghi có đi làm, HRM chưa có ca này', { web: oW(w) }); continue; }
       const q = cs0.find((x) => x.quen && dung(x));
-      if (q) { q.da.add(w.ca); them(g, 'quen_cc', d, w.cs, w.ca, `Bổ sung chấm công trên HRM: ${viec}`, 'HRM đã xếp ca này nhưng chưa chấm công (Quên chấm công) · web ghi có đi làm'); continue; }
+      if (q) { q.da.add(w.ca); them(g, 'quen_cc', d, w.cs, w.ca, `Bổ sung chấm công trên HRM: ${viec}`, 'HRM đã xếp ca này nhưng chưa chấm công (Quên chấm công) · web ghi có đi làm', { web: oW(w), hrm: oH(q) }); continue; }
       const co = cs0.find((x) => !x.quen && x.vao && x.ra && dung(x));
-      if (co) { co.da.add(w.ca); them(g, 'thieu_hrm', d, w.cs, w.ca, `Xuất lại Báo cáo lương: Bảng chấm công đã có công ${w.cs} · ca ${w.ca}`, `Bảng chấm công: vào ${co.vao} – ra ${co.ra} · file Báo cáo lương anh chọn chưa có ca này (xuất trước khi bổ sung công?)`); continue; }
+      if (co) { co.da.add(w.ca); them(g, 'thieu_hrm', d, w.cs, w.ca, `Xuất lại Báo cáo lương: Bảng chấm công đã có công ${w.cs} · ca ${w.ca}`, `Bảng chấm công: vào ${co.vao} – ra ${co.ra} · file Báo cáo lương anh chọn chưa có ca này (xuất trước khi bổ sung công?)`, { web: oW(w), hrm: oH(co), ghi: 'Bảng chấm công đã có công, Báo cáo lương chưa có' }); continue; }
       const q2 = cs0.find((x) => x.quen && !x.da.size); if (q2) q2.da.add('*');
-      them(g, 'thieu_hrm', d, w.cs, w.ca, `Thêm ca và chấm công trên HRM: ${viec}`, q2 ? `web ghi có đi làm, HRM chưa xếp ca này · hôm đó HRM xếp ${q2.cs} · ${q2.tenCa} nhưng chưa chấm công — có thể xếp nhầm chi nhánh / ca` : 'web ghi có đi làm, HRM chưa xếp ca này (Bảng chấm công cũng không có)'); }
+      them(g, 'thieu_hrm', d, w.cs, w.ca, `Thêm ca và chấm công trên HRM: ${viec}`, q2 ? `web ghi có đi làm, HRM chưa xếp ca này · hôm đó HRM xếp ${q2.cs} · ${q2.tenCa} nhưng chưa chấm công — có thể xếp nhầm chi nhánh / ca` : 'web ghi có đi làm, HRM chưa xếp ca này (Bảng chấm công cũng không có)', { web: oW(w), ghi: q2 ? `hôm đó HRM xếp ${q2.cs} · ${q2.tenCa} nhưng chưa chấm công — có thể xếp nhầm chi nhánh / ca` : '' }); }
     for (const w of ws.filter((x) => x.tm)) {
       const h = hs.find((x) => !x.da.size && x.phu.includes(w.ca));
       if (!h) { rieng.tm += 1; continue; }
-      h.da.add(w.ca); them(g, 'tm_trung', d, w.cs, w.ca, `Kiểm tra: ca trả tiền mặt nhưng HRM cũng có công — ${w.cs} · ca ${w.ca}`, `dễ trả hai lần · HRM ghi ${h.cs} · ${tenH(h)} · ${bamH(h)}`);
+      h.da.add(w.ca); them(g, 'tm_trung', d, w.cs, w.ca, `Kiểm tra: ca trả tiền mặt nhưng HRM cũng có công — ${w.cs} · ca ${w.ca}`, `dễ trả hai lần · HRM ghi ${h.cs} · ${tenH(h)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h), ghi: 'dễ trả hai lần' });
     }
     for (const h of hs) {
       if (h.da.size) continue;
       if (h.cs === 'LLB' && !coBox) { rieng.box += 1; raNgoai(h); continue; }
-      them(g, 'thua_hrm', d, h.cs, h.phu[0] || '', `Kiểm tra: HRM có công ${h.cs} · ${tenH(h)}, web không ghi đi làm`, `${bamH(h)}${h.gio ? ` · ${h.gio.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} giờ` : ''}`);
+      them(g, 'thua_hrm', d, h.cs, h.phu[0] || '', `Kiểm tra: HRM có công ${h.cs} · ${tenH(h)}, web không ghi đi làm`, `${bamH(h)}${h.gio ? ` · ${h.gio.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} giờ` : ''}`, { hrm: oH(h) });
     }
   }
   // HRM xếp ca, không ai chấm công, web cũng không ghi đi làm ca đó → nghỉ thật, hai bên khớp: chỉ đếm, không tính là lệch
@@ -131,5 +146,6 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
   rieng.thieuRa.sort((a, b) => xep(a.ma, b.ma) || String(a.d).localeCompare(String(b.d)));
   rieng.ngoaiHrm = [...nHrm.values()].sort((a, b) => xep(a.code, b.code)); rieng.ngoaiWeb = [...nWeb.values()].sort((a, b) => xep(a.ma, b.ma));
   const tat = lech.flatMap((p) => p.items);
-  return { lech, rieng, dem, tong: tat.length, conLech: tat.filter((i) => !i.xong).length, caWeb, caHrm, coCc: !!cc };
+  // conLech = lệch CA chưa xử lý (khoá file phiếu) · conGio = lệch GIỜ chưa xem (không khoá)
+  return { lech, rieng, dem, tong: tat.length, tongCa: tat.filter((i) => i.khoa).length, conLech: tat.filter((i) => i.khoa && !i.xong).length, conGio: tat.filter((i) => !i.khoa && !i.xong).length, caWeb, caHrm, coCc: !!cc };
 }
