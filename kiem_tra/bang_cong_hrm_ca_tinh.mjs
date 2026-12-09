@@ -123,7 +123,26 @@ const soCc = (W, H, dongCc, xong = []) => soCaHrm(W, L(H, TONG), { thang: '2026-
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [], [c('NV01', '2026-11-03', 'ĐK', 'Ca Sáng', true)]), i = it(R)[0];
   ok(kieu(R) === 'thieu_hrm' && /Thêm ca và chấm công trên HRM: LHP · ca Sáng/.test(i.text) && /hôm đó HRM xếp ĐK · Ca Sáng/.test(i.sub) && R.rieng.quenNghi === 0, `29. HRM xếp ca ở chi nhánh khác rồi quên chấm công: nhắc có thể xếp nhầm chi nhánh / ca (${i?.sub})`); }
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', false), c('NV01', '2026-11-05', 'ĐK', 'Ca tối', true), c('NV01', '2026-10-31', 'ĐK', 'Ca tối', true)]);
-  ok(it(R).length === 0 && R.dem.khop === 1 && R.rieng.quenNghi === 1, `30. HRM xếp ca, không ai chấm công, web cũng không ghi đi làm: không tính là lệch, đếm ở phần để riêng; tháng khác không đếm (${R.rieng.quenNghi})`); }
+  const i = it(R)[0];
+  ok(it(R).length === 1 && i.kieu === 'quen_phat' && i.d === '2026-11-05' && i.cs === 'ĐK' && i.ca === 'Tối' && i.khoa === false && i.phat === null && i.phu.join() === 'Tối' && i.hrm.quen === true && !i.web && /HRM đang phạt quên chấm công: ĐK · Ca tối/.test(i.text)
+    && R.dem.khop === 1 && R.dem.quen_phat === 1 && R.rieng.quenNghi === 0 && R.conLech === 0 && R.conGio === 0,
+    `30. HRM xếp ca, không ai chấm công, web không ghi đi làm (anh Tiến 09/12: HRM tự phạt những ca này → phải hiện): thành một dòng "HRM đang phạt", không khoá file phiếu, không đếm là lệch giờ; tháng khác không hiện (${kieu(R)} · ${i?.text})`); }
+{ const R = soCc([], [], [c('ZZ9', '2026-11-05', 'ĐK', 'Ca tối', true)]);
+  const x = R.rieng.quenPhat?.[0];
+  ok(it(R).length === 0 && R.rieng.quenNghi === 0 && R.rieng.quenPhat?.length === 1 && x.ma === 'ZZ9' && x.d === '2026-11-05' && x.cs === 'ĐK' && x.tenCa === 'Ca tối' && x.phat === null,
+    `54. ca quên chấm công của mã chỉ có trên HRM: web không có người này nên không vào khung nào, nhưng vẫn kê từng ca ở ngoài danh sách (${JSON.stringify(R.rieng.quenPhat)})`); }
+{ const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [], [c('NV01', '2026-11-03', 'ĐK', 'Ca Sáng', true)]), i = it(R)[0];
+  ok(it(R).length === 1 && i.kieu === 'thieu_hrm' && /HRM đang phạt ca quên chấm công đó/.test(i.ghi) && i.phat === null, `57. HRM xếp nhầm chi nhánh rồi quên chấm công: dòng "thêm ca" nhắc luôn HRM đang phạt ca xếp nhầm (${i?.ghi})`); }
+// mức phạt lấy từ trang "Lương theo ngày" (Tổng số tiền phạt của ngày · chi nhánh) trừ đi các khoản phạt đã ghi theo ca (đi muộn…)
+{ const NGAY = [['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Tổng số tiền phạt'], ['05/11/2026', 'T5', 'x', 'NV01', CS['ĐK'], '200000'], ['03/11/2026', 'T3', 'x', 'NV01', CS.LHP, 251000], ['04/11/2026', 'T4', 'x', 'NV01', CS.LHP, 51000], ['06/11/2026', 'T6', 'x', 'NV01', CS.HS, 0]];
+  const DAU2 = [...DAU, 'Phạt Đi muộn', 'Phạt Về sớm'], hp = (...a) => [...h(...a), 51000, 0];
+  const Lp = docLuongHrm({ 'Lương theo ca': [DAU2, hp('NV01', '2026-11-03', 'LHP', 'Ca tối'), hp('NV01', '2026-11-04', 'LHP', 'Ca Sáng')], 'Lương theo ngày': NGAY, ...TONG });
+  ok(Lp.phatQuen && Lp.phatQuen[`NV01|2026-11-05|${CS['ĐK'].toLowerCase()}`] === 200000 && Lp.phatQuen[`NV01|2026-11-03|${CS.LHP.toLowerCase()}`] === 200000 && !(`NV01|2026-11-04|${CS.LHP.toLowerCase()}` in Lp.phatQuen) && L([], TONG).phatQuen === null,
+    `55. đọc mức HRM tự phạt: tổng phạt của ngày trừ phạt đi muộn / về sớm theo ca; file không có trang "Lương theo ngày" thì không biết mức (${JSON.stringify(Lp.phatQuen)})`);
+  const cc = CC([c('NV01', '2026-11-05', 'ĐK', 'Ca tối', true), c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', true), c('NV01', '2026-11-06', 'HS', 'Ca Sáng', true)]).ca;
+  const R = soCaHrm([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], Lp, { thang: '2026-11', nguoi: NG, cc }), a = it(R).find((i) => i.kieu === 'quen_phat'), b = it(R).find((i) => i.kieu === 'quen_cc');
+  ok(a && a.phat === 200000 && /200\.000đ/.test(a.text) && b && b.phat === 200000 && /phạt quên chấm công 200\.000đ/.test(b.ghi) && R.dem.quen_phat === 1 && R.rieng.quenNghi === 1,
+    `56. dòng "HRM đang phạt" và dòng "Quên chấm công" ghi rõ mức phạt; ca quên chấm công mà HRM không phạt thì không hiện (${a?.text} · ${b?.ghi} · ${R.rieng.quenNghi})`); }
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '15:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [], [c('NV01', '2026-11-03', 'LHP', 'Full time ca tối', true)]);
   ok(kieu(R) === 'quen_cc,quen_cc' && R.dem.quen_cc === 2 && R.rieng.quenNghi === 0, `32. "Full time ca tối" quên chấm công ứng với cả ca Chiều và ca Tối của web (${kieu(R)})`); }
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', false), c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', true)]);

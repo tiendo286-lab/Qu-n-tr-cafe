@@ -138,7 +138,8 @@ export default async ({ sleep, out }) => {
     ok(/Bổ sung chấm công trên HRM/.test(txt(lc('quen_cc'))) && /Quên chấm công/.test(txt(lc('quen_cc'))) && lc('quen_cc')?.dataset.k === kTruoc && !lc('thieu_hrm') && /2 dòng "Quên chấm công"/.test(txt($('#bch-cc-ok'))) && !$('#bch-sc-goi') && /Còn 1 chỗ lệch/.test(txt($('#bch-sc-con'))) && $('#bch-khoa'),
       `18s. HRM đã xếp ca nhưng quên chấm công: báo "Bổ sung chấm công", vẫn là 1 chỗ lệch cùng khoá cũ, vẫn khoá (${txt(lc('quen_cc'))})`);
     $('#bch-sc-rieng > summary')?.click(); await sleep(150);
-    ok(/1 ca HRM có xếp nhưng không ai chấm công/.test(txt($('#bch-sc-rieng .bch-th[data-r="quen"]'))), `18t. ca HRM xếp mà không ai chấm công, web cũng không đi làm: ghi ở phần để riêng (${txt($('#bch-sc-rieng'))})`); tran('18t');
+    ok(lc('quen_phat') && /HRM đang phạt/.test(txt(lc('quen_phat'))) && /Ca tối/.test(txt(lc('quen_phat'))) && /không ghi đi làm/.test(txt(lc('quen_phat'))) && /HRM đang tự phạt 2 ca/.test(txt($('#bch-sc-phat'))) && !$('#bch-sc-rieng .bch-th[data-r="quen"]') && /Còn 1 chỗ lệch ca/.test(txt($('#bch-sc-con'))),
+      `18t. ca HRM xếp mà không chấm công, web không đi làm (anh Tiến 09/12: HRM tự phạt → phải hiện): thành dòng "HRM đang phạt" trong khung người, đầu bảng đếm cả ca quên chấm công; không tính thêm vào số lệch ca đang khoá (${txt(lc('quen_phat'))} · ${txt($('#bch-sc-phat'))})`); tran('18t');
     dat('#bch-fl', luong([])); await wait(() => lc('quen_cc') && !/Đang đọc/.test(txt($('#bch-sc-kq'))), 60);
     ok(lc('quen_cc') && !lc('thieu_hrm'), '18u. chọn lại Báo cáo lương: Bảng chấm công đã chọn vẫn được dùng');
     dat('#bch-fc', chamCong(ccH('05/01/2020', 'Ca Sáng', true))); await wait(() => lc('thieu_hrm'), 60);

@@ -94,21 +94,38 @@ export function soNghiHrm(covers, nguoi = [], L = null, cc = null, { tmCover = [
 // SC = kết quả soCaHrm() (sửa tại chỗ và trả lại); N = soNghiHrm(); xong = Set các khoá đã tích. Dòng thêm: khoá `ngx:<mã dòng nghỉ>` / `x2x:<mã dòng>`,
 // kieu = nghi (có trừ / phạt) · nghi_cd (chưa duyệt) · nghi_cong (không trừ mà HRM vẫn có công) · x2 (trong khung của NGƯỜI LÀM), khoa = false (không khoá file phiếu).
 // Ca nghỉ không trừ không phạt, không lệch: vào mục gập `khong` của người đó nếu người đó đã có khung, không thì vào SC.nghiKhac.
+// HRM TỰ PHẠT ca có lịch mà không chấm công (anh Tiến 09/12: "phải hiện những ca cần phải xử lý như này") — dòng `quen_phat` của soCaHrm():
+//   · web ghi NGHỈ ca đó mà không phạt (kể cả nghỉ chỉ trừ lương, nghỉ chưa duyệt) → ca nghỉ đi kèm dòng đó (`ngs`), KHÔNG gập nữa;
+//   · web cũng PHẠT bỏ ca đó → HRM đã tự phạt rồi: khoản phạt ghi `phieu: 'hrm_tu'` (không báo thiếu phiếu), bỏ dòng `quen_phat`; khác mức thì báo `khac_phat`.
+// SC.phatQ = { tong, tien, lam, nghi, khac, khop }: số ca HRM đang tự phạt — web có đi làm · web ghi nghỉ không phạt · web không có gì · web cũng phạt.
 export function gopNghi(SC, N, xong = new Set()) {
   if (!SC || !N) return SC;
   const by = new Map(SC.lech.map((p) => [Number(p.e), p])); let n = 0;
   const nguoi = (i) => { const e = Number(i.e); if (!by.has(e)) { const p = { e, code: i.code, name: i.name, items: [] }; by.set(e, p); SC.lech.push(p); } return by.get(e); };
   const them = (i, kieu, k, o) => { nguoi(i).items.push({ k, kieu, d: i.d, cs: i.cs, ca: i.ca, xong: xong.has(k), khoa: false, them: true, ...o }); SC.dem[kieu] = (SC.dem[kieu] || 0) + 1; n += 1; };
+  const timQ = (i) => (i.hrm?.cong === 'quen' ? by.get(Number(i.e))?.items.find((q) => q.kieu === 'quen_phat' && q.d === i.d && q.cs === i.cs && (q.phu || []).includes(i.ca)) : null);
+  const kem = (q, i) => { (q.ngs ||= []).push(i); q.ghi = q.ngs.some((x) => !x.duyet) ? 'Web ghi nghỉ ca này nhưng chưa duyệt — duyệt ở Duyệt theo buổi rồi mới biết có phạt không.' : 'Web ghi nghỉ, không phạt. Xử lý trên HRM: xoá ca này khỏi lịch của người này (hoặc bỏ khoản phạt).'; };
+  let khop = 0, khopTien = 0;
+  for (const i of N.tru) { const q = timQ(i); if (!q) continue; const m = i.muc.find((x) => x.loai === 'phat' && x.phieu !== 'co' && x.phieu !== 'tm');
+    if (!m) { kem(q, i); continue; }
+    const thieu = m.phieu === 'chua' || m.phieu === 'khac'; m.phieu = 'hrm_tu'; m.hrmTien = q.phat ?? null; khop += 1; khopTien += q.phat || 0;
+    if (thieu) { N.dem.thieuPhieu -= 1; if (!i.muc.some((x) => x.phieu === 'chua' || x.phieu === 'khac')) i.lech = i.lech.filter((x) => x !== 'thieu_phieu'); }
+    if (q.phat != null && m.tien != null && q.phat !== m.tien) i.lech.push('khac_phat');
+    const p = by.get(Number(i.e)); p.items.splice(p.items.indexOf(q), 1); SC.dem.quen_phat = (SC.dem.quen_phat || 1) - 1; SC.tong = (SC.tong || 1) - 1; }
+  for (const i of N.chua) { const q = timQ(i); if (q) kem(q, i); }
   for (const i of N.chua) them(i, 'nghi_cd', `ngx:${i.id}`, { ng: i, nhom: 'chua' });
   for (const i of N.tru) them(i, 'nghi', `ngx:${i.id}`, { ng: i, nhom: 'tru' });
   const con = [];
-  for (const i of N.khong) { if (i.lech.includes('co_cong')) them(i, 'nghi_cong', `ngx:${i.id}`, { ng: i, nhom: 'khong' }); else con.push(i); }
+  for (const i of N.khong) { const q = timQ(i); if (q) kem(q, i); else if (i.lech.includes('co_cong')) them(i, 'nghi_cong', `ngx:${i.id}`, { ng: i, nhom: 'khong' }); else con.push(i); }
   for (const i of N.x2) them(i, 'x2', `x2x:${i.id}`, { x2: i });
   SC.nghiKhac = [];
   for (const i of con) { const p = by.get(Number(i.e)); if (p) (p.khong ||= []).push(i); else SC.nghiKhac.push(i); }
   const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
   SC.lech.sort((a, b) => xep(a.code, b.code));
   SC.lech.forEach((p) => p.items.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.k.localeCompare(b.k)));
+  const tat = SC.lech.flatMap((p) => p.items), qc = tat.filter((i) => (i.kieu === 'quen_cc' || i.kieu === 'thieu_hrm') && i.phat !== 0 && i.phat !== undefined), qp = tat.filter((i) => i.kieu === 'quen_phat'), qn = SC.rieng?.quenPhat || [];
+  SC.phatQ = { lam: qc.length, nghi: qp.filter((i) => i.ngs).length, khac: qp.filter((i) => !i.ngs).length, ngoai: qn.length, khop, tien: khopTien + qc.concat(qp, qn).reduce((a, i) => a + (i.phat || 0), 0) };
+  SC.phatQ.tong = SC.phatQ.lam + SC.phatQ.nghi + SC.phatQ.khac + SC.phatQ.ngoai + khop;
   SC.tong = (SC.tong || 0) + n; SC.ng = N.dem; SC.conXem = SC.lech.flatMap((p) => p.items).filter((i) => i.them && !i.xong).length;
   return SC;
 }

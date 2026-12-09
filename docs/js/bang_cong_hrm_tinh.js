@@ -109,9 +109,19 @@ export function docLuongHrm(sheets) {
   const pp = Object.entries(sheets).find(([t]) => t.startsWith('Phiếu cộng tiền'))?.[1] || [];
   if (pp.length) { const h = pp[0], iM = cot(h, 'Mã nhân viên'), iLo = cot(h, 'Loại phiếu'), iN = cot(h, 'Ngày áp dụng'), iG = cot(h, 'Giá trị'), iP = cot(h, 'Phạm vi');
     for (const r of pp.slice(1)) if (r?.[iM]) phieu.push({ ma: maGon(r[iM]), tru: /trừ/i.test(String(r[iLo] ?? '')), ngay: ymd(r[iN]), tien: soN(r[iG]), cs: String(r[iP] ?? '').trim() }); }
+  // Mức HRM TỰ PHẠT ca có lịch mà không chấm công (anh Tiến 09/12): trang "Lương theo ngày" có Tổng số tiền phạt của ngày · chi nhánh;
+  // trừ đi các khoản phạt đã ghi theo ca (cột "Phạt …" của "Lương theo ca": đi muộn, về sớm…) thì còn lại là phạt quên chấm công cả ca.
+  // phatQuen = { 'mã|ngày|chi nhánh (chữ thường)': tiền } — null khi file không có trang / cột này (không biết mức).
+  let phatQuen = null; const ng = sheets['Lương theo ngày'] || [], iDn = ng.slice(0, 15).findIndex((r) => cot(r, 'Tổng số tiền phạt') >= 0 && cot(r, 'Mã nhân viên') >= 0);
+  if (iDn >= 0) { const h = ng[iDn], iM = cot(h, 'Mã nhân viên'), iN = cot(h, 'Ngày'), iC = cot(h, 'Chi nhánh'), iP = cot(h, 'Tổng số tiền phạt'), kq = (m, n, c) => `${maGon(m)}|${ymd(n)}|${String(c ?? '').trim().toLowerCase()}`;
+    if (iN >= 0 && iC >= 0) { phatQuen = {};
+      for (const r of ng.slice(iDn + 1)) { const p = soN(r?.[iP]); if (r?.[iM] && p > 0) { const k = kq(r[iM], r[iN], r[iC]); phatQuen[k] = (phatQuen[k] || 0) + p; } }
+      const hc = ca[0] || [], jM = cot(hc, 'Mã nhân viên'), jN = cot(hc, 'Ngày'), jC = cot(hc, 'Chi nhánh'), jP = hc.map((t, i) => (/^Phạt\s/.test(String(t ?? '').trim()) ? i : -1)).filter((i) => i >= 0);
+      if (jM >= 0 && jN >= 0 && jC >= 0) for (const r of ca.slice(1)) { if (!r?.[jM]) continue; const s = jP.reduce((a, i) => a + soN(r[i]), 0), k = kq(r[jM], r[jN], r[jC]); if (s > 0 && k in phatQuen) phatQuen[k] -= s; }
+      for (const k of Object.keys(phatQuen)) if (!(phatQuen[k] > 0)) delete phatQuen[k]; } }
   if (!Object.keys(nv).length) throw new Error('Không đọc được lương giờ — đây có phải file "Báo cáo lương" xuất từ HRM không?');
   const thang = [...new Set(Object.values(nv).flatMap((x) => Object.keys(x.ngay).map((d) => d.slice(0, 7))))].filter((t) => /^\d{4}-\d\d$/.test(t)).sort();
-  return { nv, phieu, thang, ca: caHrm, caDu };   // thang: các tháng có ca trong file (web báo khi chọn nhầm tháng) · ca: từng dòng "Lương theo ca" để so ca với web (bang_cong_hrm_ca_tinh.js)
+  return { nv, phieu, thang, ca: caHrm, caDu, phatQuen };   // thang: các tháng có ca trong file (web báo khi chọn nhầm tháng) · ca: từng dòng "Lương theo ca" để so ca với web (bang_cong_hrm_ca_tinh.js)
 }
 // Lương giờ của một mã vào một ngày: lấy mức của đúng ngày đó, không có thì mức dùng nhiều nhất. Lương tháng (từ 1 triệu) → không tính được.
 export function luongGio(L, ma, ngay) {

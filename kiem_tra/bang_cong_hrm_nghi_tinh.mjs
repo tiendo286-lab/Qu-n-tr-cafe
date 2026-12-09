@@ -109,6 +109,23 @@ const caB = (o) => caH({ ma: '2', ...o });
 { const SC = { lech: [], dem: {}, tong: 0, tongCa: 0, conLech: 0, conGio: 0 };
   const R = gopNghi(SC, soNghiHrm([cv({ id: 21 })], NG, L()), new Set());
   ok(R.lech.length === 0 && R.nghiKhac.length === 1 && R.tong === 0, '35. người chỉ có ca nghỉ không trừ, không lệch gì: không thêm khung, để ở mục gập cuối'); }
+// ---------- HRM tự phạt ca "quên chấm công" (anh Tiến 09/12: "3/11 trên hrm báo đang bị trừ 200 do bỏ ca t phải xử lý nên t muốn phải hiện những ca cần phải xử lý như này")
+const ccQ = (o) => ({ ma: '1', d: '2026-11-05', cs: 'Milano coffee LHP', tenCa: 'Ca Sáng', ps: false, tg: '06:45-12:30', quen: true, vao: '', ra: '', ...o });
+const qp = (o) => ({ k: 'lc:1:20261105:119', kieu: 'quen_phat', d: '2026-11-05', cs: 'LHP', ca: 'Sáng', phu: ['Sáng'], phat: 200000, khoa: false, xong: false, hrm: { cs: 'LHP', ten: 'Ca Sáng', quen: true }, text: 'HRM đang phạt', ghi: 'web không có', ...o });
+const scQ = (...q) => ({ lech: [{ e: 1, code: '001', name: 'A', items: q }], dem: { quen_phat: q.length }, tong: q.length, tongCa: 0, conLech: 0, conGio: 0 });
+{ const N = soNghiHrm([cv({ id: 31 })], NG, L(), [ccQ()]), R = gopNghi(scQ(qp()), N, new Set()), A = R.lech[0], q = A.items[0];
+  ok(N.khong[0].hrm.cong === 'quen' && A.items.length === 1 && q.kieu === 'quen_phat' && q.ngs?.length === 1 && q.ngs[0].id === 31 && !A.khong && R.nghiKhac.length === 0 && /Web ghi nghỉ, không phạt/.test(q.ghi) && /xoá ca/.test(q.ghi) && R.tong === 1,
+    `36. web ghi nghỉ không phạt mà HRM còn xếp ca, đang tự phạt: ca nghỉ hiện ngay trong dòng "HRM đang phạt" của người đó, KHÔNG gập (${JSON.stringify(A.items.map((i) => i.kieu))} · ${q.ghi})`);
+  ok(R.phatQ && R.phatQ.nghi === 1 && R.phatQ.tong === 1 && R.phatQ.tien === 200000, `37. đầu bảng đếm số ca HRM đang tự phạt và tổng tiền (${JSON.stringify(R.phatQ)})`); }
+{ const N = soNghiHrm([cv({ id: 32, reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000 })], NG, L(), [ccQ()]), R = gopNghi(scQ(qp()), N, new Set()), A = R.lech[0], i = A.items[0];
+  ok(A.items.length === 1 && i.kieu === 'nghi' && i.ng.muc[0].phieu === 'hrm_tu' && i.ng.muc[0].hrmTien === 200000 && !i.ng.lech.length && N.dem.thieuPhieu === 0 && R.dem.quen_phat === 0 && R.tong === 1 && R.phatQ.khop === 1,
+    `38. web phạt bỏ ca 200.000đ, HRM đã tự phạt 200.000đ ca đó: khớp — không báo thiếu phiếu phạt, không thêm dòng "HRM đang phạt" (${JSON.stringify(i.ng.muc)} · ${i.ng.lech})`); }
+{ const N = soNghiHrm([cv({ id: 33, reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 100000 })], NG, L(), [ccQ()]), R = gopNghi(scQ(qp()), N, new Set()), i = R.lech[0].items[0];
+  ok(i.kieu === 'nghi' && i.ng.muc[0].phieu === 'hrm_tu' && i.ng.lech.join() === 'khac_phat', `39. web phạt 100.000đ mà HRM tự phạt 200.000đ: báo khác mức phạt (${i.ng.lech})`); }
+{ const N = soNghiHrm([cv({ id: 34, reason: 'nho_ql', reason_label: 'Nhờ quản lý tìm người' })], NG, L(), [ccQ()]), R = gopNghi(scQ(qp()), N, new Set()), A = R.lech[0];
+  ok(A.items.length === 2 && A.items.some((i) => i.kieu === 'nghi') && A.items.find((i) => i.kieu === 'quen_phat').ngs?.[0].id === 34, '40. web chỉ trừ lương (không phạt) mà HRM tự phạt thêm: giữ dòng nghỉ có trừ, thêm dòng "HRM đang phạt" kèm ca nghỉ'); }
+{ const N = soNghiHrm([cv({ id: 35, shift: 'Chiều' }), cv({ id: 36, shift: 'Tối' }), cv({ id: 37, date: '2026-11-06' })], NG, L(), [ccQ({ tenCa: 'Full time ca tối', tg: '15:00-23:00' })]), R = gopNghi(scQ(qp({ ca: 'Chiều', phu: ['Chiều', 'Tối'] })), N, new Set()), A = R.lech[0];
+  ok(A.items[0].ngs.map((i) => i.id).join() === '35,36' && A.khong?.length === 1 && A.khong[0].id === 37, `41. một ca Full time của HRM ứng với hai ca nghỉ trên web: cả hai hiện trong cùng dòng; ca nghỉ khác (HRM không xếp, không phạt) vẫn gập như cũ (${A.items[0].ngs.map((i) => i.id)})`); }
 
 console.log(dat === tong ? `ĐẠT ${dat}/${tong}` : `HỎNG ${tong - dat}/${tong}`);
 if (dat !== tong) process.exit(1);
