@@ -23,7 +23,10 @@
 //              Dòng mang `phat`, `phu` để bang_cong_hrm_nghi_tinh.js ghép với ca NGHỈ trên web.
 import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.09.15';
 
-export const GIO_LECH = 30;   // phút: giờ vào hoặc giờ ra hai bên chênh từ ngần này thì báo lệch giờ
+export const GIO_LECH = 30;   // phút: giờ vào hoặc giờ ra hai bên chênh từ ngần này thì tính là lệch giờ
+// 09/12 đêm (anh Tiến: "gập lệch giờ đi"): chỉ HIỆN thành dòng khi HRM ÍT giờ hơn web từ GIO_HIEN phút (nhân viên có thể thiệt);
+// HRM nhiều giờ hơn, hoặc ít hơn dưới GIO_HIEN phút → rieng.gioNho (gập ở cuối bảng, không ô tích, không đếm).
+export const GIO_HIEN = 60;
 export const PS_NGAN = 60;   // phút: ca phát sinh HRM dài không quá ngần này thì không đem so
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
 const CS_SO = { LHP: 1, 'ĐK': 2, HS: 3, LL: 4, LLB: 5 }, CA_SO = { 'Sáng': 1, 'Chiều': 2, 'Tối': 3 };
@@ -77,7 +80,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
   const X = new Set(xong), trong = (d) => !thang || String(d).startsWith(thang);
   const nv = new Map(); for (const p of nguoi) nv.set(maGon(p.code), { e: p.employee_id, code: p.code, name: p.name });
   for (const w of W || []) nv.set(maGon(w.code), { e: w.e, code: w.code, name: w.name });
-  const rieng = { tm: 0, psNgan: 0, box: 0, quenNghi: 0, quenPhat: [], ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, doi_quan: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0, gio_it: 0, gio_nhieu: 0, quen_phat: 0 };
+  const rieng = { tm: 0, psNgan: 0, box: 0, quenNghi: 0, gioNho: [], quenPhat: [], ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, doi_quan: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0, gio_it: 0, gio_nhieu: 0, quen_phat: 0 };
   const nhom = new Map(), o = (g, d) => { const k = `${g}|${d}`; if (!nhom.has(k)) nhom.set(k, { g, d, hs: [], ws: [] }); return nhom.get(k); };
   let caHrm = 0, caWeb = 0;
   for (const r of L.ca) {
@@ -122,6 +125,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
       const dv = hv - wi, dr = hr - wo; if (Math.abs(dv) < GIO_LECH && Math.abs(dr) < GIO_LECH) continue;
       const it = dv >= GIO_LECH || dr <= -GIO_LECH, ca = m.map((w) => w.ca).join(' + '), cuoi = m.reduce((a, w) => ((phut(w.out) < phut(w.in) ? phut(w.out) + 1440 : phut(w.out)) === wo ? w : a), m[0]);
       const noi = [dv >= GIO_LECH ? `vào muộn hơn ${lau(dv)}` : dv <= -GIO_LECH ? `vào sớm hơn ${lau(-dv)}` : '', dr <= -GIO_LECH ? `ra sớm hơn ${lau(-dr)}` : dr >= GIO_LECH ? `ra muộn hơn ${lau(dr)}` : ''].filter(Boolean).join(' · ');
+      if (!it || Math.max(dv, -dr) < GIO_HIEN) { const p = nv.get(g); rieng.gioNho.push({ code: p.code, name: p.name, d, cs: m[0].cs, ca, in: m[0].in, out: cuoi.out, vao: h.vao, ra: h.ra, noi, it }); continue; }
       them(g, it ? 'gio_it' : 'gio_nhieu', d, m[0].cs, m[0].ca, `${it ? 'HRM ít giờ hơn web' : 'HRM nhiều giờ hơn web'}: ${m[0].cs} · ca ${ca}`, `HRM ${noi} · web ghi ${m[0].in}–${cuoi.out} · ${bamH(h)}`, { web: oW(m[0], { ca, out: cuoi.out }), hrm: oH(h), ghi: `HRM ${noi}` }); }
     ghep((h, w) => !h.da.size && h.phu.includes(w.ca), (h, w) => { h.da.add(w.ca);
       them(g, 'khac_cs', d, w.cs, w.ca, `Sửa chi nhánh trên HRM: ca ${w.ca} làm ở ${w.cs}, HRM đang ghi ${h.cs}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ${w.cs}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h) }); });
@@ -162,6 +166,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } =
   const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
   const lech = [...by.values()].sort((a, b) => xep(a.code, b.code));
   lech.forEach((p) => p.items.sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.k.localeCompare(b.k)));
+  rieng.gioNho.sort((a, b) => xep(a.code, b.code) || String(a.d).localeCompare(String(b.d)));
   rieng.thieuRa.sort((a, b) => xep(a.ma, b.ma) || String(a.d).localeCompare(String(b.d))); rieng.quenPhat.sort((a, b) => xep(a.ma, b.ma) || String(a.d).localeCompare(String(b.d)));
   rieng.ngoaiHrm = [...nHrm.values()].sort((a, b) => xep(a.code, b.code)); rieng.ngoaiWeb = [...nWeb.values()].sort((a, b) => xep(a.ma, b.ma));
   const tat = lech.flatMap((p) => p.items);

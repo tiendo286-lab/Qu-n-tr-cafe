@@ -14,7 +14,7 @@ const DEM = { thieu_hrm: 'web có, HRM chưa có', quen_cc: 'HRM có ca, quên c
 export const soCaKhung = (ml) => html`<div id="bch-sc" class="stack" style="gap:8px">
     <h3 style="margin:0">Bước 1 — Đối soát chấm công web ↔ HRM</h3>
     <label class="bch-xb"><strong>File "Báo cáo lương" tháng ${ml} xuất từ HRM</strong>
-      <span class="st-meta">Web đặt từng ca trên web cạnh ca trên HRM và chỉ hiện chỗ lệch: thiếu ca, thiếu giờ ra, khác chi nhánh / ca, giờ chênh từ 30 phút. File này cũng dùng để tính tiền phiếu ở Bước 2. Chọn xong web lưu lại: máy nào mở cũng thấy bảng đối soát, không phải chọn lại. Sửa trên HRM xong thì chọn file mới — web bỏ file cũ, dùng file mới.</span>
+      <span class="st-meta">Web đặt từng ca trên web cạnh ca trên HRM và chỉ hiện chỗ lệch: thiếu ca, thiếu giờ ra, khác chi nhánh / ca, HRM ít giờ hơn web từ 1 tiếng (lệch giờ nhỏ hơn gập ở cuối bảng). File này cũng dùng để tính tiền phiếu ở Bước 2. Chọn xong web lưu lại: máy nào mở cũng thấy bảng đối soát, không phải chọn lại. Sửa trên HRM xong thì chọn file mới — web bỏ file cũ, dùng file mới.</span>
       <input type="file" id="bch-fl" accept=".xlsx,.xls"></label>
     <label class="bch-xb"><strong>File "Bảng chấm công" tháng ${ml} xuất từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
       <span class="st-meta">Chọn thêm để web chỉ rõ: ca nào HRM đã xếp nhưng quên chấm công (chỉ cần bổ sung chấm công), ca nào HRM chưa xếp (phải thêm ca). Có nhiều file thì chọn tất cả một lúc.</span>
@@ -65,7 +65,7 @@ const nghiDau = (R) => { const d = R.ng; if (!d) return '';
 export const soCaDau = (R) => html`${R.conLech
     ? html`<div class="alert warn" id="bch-sc-con"><strong>Còn ${R.conLech} chỗ lệch ca chưa xử lý.</strong> Anh sửa trên HRM rồi xuất lại Báo cáo lương và chọn lại — dòng đã sửa tự mất. Chỗ nào anh cố ý để nguyên thì tích ô đầu dòng. Hết lệch mới tải được file phiếu ở Bước 2.</div>`
     : html`<div class="alert ok" id="bch-sc-het"><strong>Ca trên HRM và trên web đã khớp.</strong>${R.tongCa ? ` (${R.tongCa} chỗ lệch anh đã xem, để nguyên.)` : ''} Anh làm tiếp Bước 2 được rồi.</div>`}
-  ${R.conGio ? html`<div class="st-meta" id="bch-sc-gio"><strong>${R.conGio} ca lệch giờ từ 30 phút</strong> (hai bên đều có ca, giờ vào hoặc giờ ra chênh nhau) — để anh xem, không khoá file phiếu; xem rồi thì tích ô đầu dòng.</div>` : ''}
+  ${R.conGio ? html`<div class="st-meta" id="bch-sc-gio"><strong>${R.conGio} ca HRM ít giờ hơn web từ 1 tiếng</strong> (hai bên đều có ca, HRM vào muộn hoặc ra sớm hơn) — để anh xem, không khoá file phiếu; xem rồi thì tích ô đầu dòng.</div>` : ''}
   <div class="st-meta" id="bch-sc-so">Web ${R.caWeb} ca · HRM ${R.caHrm} ca · khớp ${R.dem.khop}${Object.keys(DEM).filter((k) => R.dem[k]).map((k) => ` · ${DEM[k]} ${R.dem[k]}`)}</div>
   ${R.phatQ?.tong ? html`<div class="alert warn" id="bch-sc-phat"><strong>HRM đang tự phạt ${R.phatQ.tong} ca có lịch mà không chấm công${R.phatQ.tien ? ` — tổng ${vnd(R.phatQ.tien)}đ` : ''}.</strong>
       ${[R.phatQ.nghi ? `${R.phatQ.nghi} ca web ghi nghỉ, không phạt` : '', R.phatQ.khac ? `${R.phatQ.khac} ca web không có gì` : '', R.phatQ.lam ? `${R.phatQ.lam} ca web có đi làm (quên chấm công)` : '', R.phatQ.ngoai ? `${R.phatQ.ngoai} ca của mã chỉ có trên HRM (kê ở cuối bảng)` : '', R.phatQ.khop ? `${R.phatQ.khop} ca web cũng phạt bỏ ca (khớp)` : ''].filter(Boolean).join(' · ')}.
@@ -124,6 +124,9 @@ export function soCaHtml(R, can) {
       ${r.thieuRa.map((x) => html`<div class="bch-th" data-ra="${x.ma}">${x.ma} – ${x.ten} · ${dmy(x.d)} · ${x.cs} · ${x.tenCa} · vào ${x.vao}</div>`)}</div>` : ''}
     ${(r.quenPhat || []).length ? html`<div class="alert warn" id="bch-sc-qp"><strong>Ngoài danh sách trên: ${r.quenPhat.length} ca HRM xếp lịch mà không chấm công — HRM đang phạt.</strong> Web không có người mang mã này nên không tự so được; anh xem từng ca trên HRM:
       ${r.quenPhat.map((x) => html`<div class="bch-th" data-qp="${x.ma}">${x.ma} – ${x.ten} · ${dmy(x.d)} · ${x.cs} · ${x.tenCa}${x.phat ? ` · phạt ${vnd(x.phat)}đ` : ''}</div>`)}</div>` : ''}
+    ${(r.gioNho || []).length ? html`<details id="bch-sc-gio-nho"><summary style="cursor:pointer;font-weight:700;min-height:36px;line-height:36px">${r.gioNho.length} ca lệch giờ không đáng kể — đã gập</summary>
+      <div class="st-meta">Hai bên đều có ca. HRM nhiều giờ hơn web (${r.gioNho.filter((x) => !x.it).length} ca), hoặc ít hơn dưới 1 tiếng (${r.gioNho.filter((x) => x.it).length} ca). Không cần xử lý, không khoá file phiếu.</div>
+      ${r.gioNho.map((x) => html`<div class="bch-th" data-gn="${x.code}">${x.code} – ${x.name} · ${dmy(x.d).slice(0, 5)} · ${x.cs} · ${x.ca} · web ${x.in}–${x.out} · HRM ${x.vao}–${x.ra} · HRM ${x.noi}</div>`)}</details>` : ''}
     ${coRieng ? html`<details id="bch-sc-rieng"><summary style="cursor:pointer;font-weight:700;min-height:36px;line-height:36px">Không tính là lệch — anh xem qua</summary>
       ${nH ? html`<div class="bch-th" data-r="ngoai-hrm"><strong>${r.ngoaiHrm.length} người có ca trên web nhưng không có trong file HRM (${nH} ca)</strong> — HRM không trả lương những ca này: ${r.ngoaiHrm.map((x) => `${x.code} – ${x.name} (${x.so} ca)`).join(' · ')}</div>` : ''}
       ${r.tm ? html`<div class="bch-th" data-r="tm">${r.tm} ca thuộc diện trả tiền mặt — HRM không có công là đúng.</div>` : ''}

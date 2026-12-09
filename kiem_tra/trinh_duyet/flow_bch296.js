@@ -155,13 +155,17 @@ export default async ({ sleep, out }) => {
     // bảng hai cột Web | HRM + lệch giờ từ 30 phút (anh Tiến 09/12: "đối soát xem chấm công trên web và trên HRM lệch như nào để kiểm tra trước")
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     ok(window.__B2_DONG === true && /làm sau cùng/.test(txt($('#bch-b2 > summary'))) && $('#bch-b2 #bch-ds') && $('#bch-b2 #bch-x') && !$('#bch-b2 #bch-sc'), '18x0. Bước 2 (phiếu cộng / trừ tiền) mặc định gập lại, nằm sau phần chấm công');
-    dat('#bch-fl', luong([[dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '07:30', '12:31', 5]])); await wait(() => lc('gio_it'), 60);
+    dat('#bch-fl', luong([[dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '07:50', '12:31', 5]])); await wait(() => lc('gio_it'), 60);
     { const d = lc('gio_it'), w = d?.querySelector('.bch-w'), h = d?.querySelector('.bch-h'), le = d?.querySelector('.bch-le');
-      ok(d && /Web/.test(txt(w)) && new RegExp(`${cs} · Sáng`).test(txt(w)) && /06:45–12:30/.test(txt(w)) && /HRM/.test(txt(h)) && /Ca Sáng/.test(txt(h)) && /vào 07:30 – ra 12:31/.test(txt(h)) && /HRM ít giờ hơn/.test(txt(le)) && /vào muộn hơn 45 phút/.test(txt(le)),
-        `18x. mỗi ca đặt hai bên cạnh nhau: cột Web, cột HRM, cột lệch; giờ vào chênh 45 phút thì báo "HRM ít giờ hơn" (${txt(d)})`);
-      ok($('#bch-sc-het') && !$('#bch-khoa') && /1 ca lệch giờ từ 30 phút/.test(txt($('#bch-sc-gio'))) && nutTai().every((b) => !b.disabled), `18y. lệch giờ không khoá file phiếu, có dòng đếm riêng (${txt($('#bch-sc-gio'))})`); tran('18y');
+      ok(d && /Web/.test(txt(w)) && new RegExp(`${cs} · Sáng`).test(txt(w)) && /06:45–12:30/.test(txt(w)) && /HRM/.test(txt(h)) && /Ca Sáng/.test(txt(h)) && /vào 07:50 – ra 12:31/.test(txt(h)) && /HRM ít giờ hơn/.test(txt(le)) && /vào muộn hơn 1 giờ 5 phút/.test(txt(le)),
+        `18x. mỗi ca đặt hai bên cạnh nhau: cột Web, cột HRM, cột lệch; giờ vào chênh 65 phút thì báo "HRM ít giờ hơn" (${txt(d)})`);
+      ok($('#bch-sc-het') && !$('#bch-khoa') && /1 ca HRM ít giờ hơn web từ 1 tiếng/.test(txt($('#bch-sc-gio'))) && nutTai().every((b) => !b.disabled), `18y. lệch giờ không khoá file phiếu, có dòng đếm riêng (${txt($('#bch-sc-gio'))})`); tran('18y');
       d.querySelector('input').click(); await wait(() => !$('#bch-sc-gio'), 40);
       ok(!$('#bch-sc-gio') && lc('gio_it').dataset.xong === '1' && (window.__BCH_XONG[month] || []).some((k) => k.startsWith('lc:')), '18z. tích "đã xem" dòng lệch giờ: lưu máy chủ, hết đếm'); window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !k.startsWith('lc:')); }
+    // 09/12 đêm (anh Tiến: "gập lệch giờ đi"): HRM ít giờ hơn dưới 1 tiếng → không thành dòng, nằm trong khung gập cuối bảng
+    dat('#bch-fl', luong([[dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '07:20', '12:31', 5]])); await wait('#bch-sc-gio-nho', 60);
+    ok(!lc('gio_it') && !lc('gio_nhieu') && !$('#bch-sc-gio') && $('#bch-sc-het') && /1 ca lệch giờ không đáng kể/.test(txt($('#bch-sc-gio-nho > summary'))) && /vào muộn hơn 35 phút/.test($('#bch-sc-gio-nho').textContent) && new RegExp(`${cs} · Sáng`).test($('#bch-sc-gio-nho').textContent),
+      `18z0. lệch giờ dưới 1 tiếng: gập ở cuối bảng, không thành dòng, không đếm (${txt($('#bch-sc-gio-nho'))})`); tran('18z0');
     dat('#bch-fl', luong([])); await wait(() => lc('thieu_hrm'), 60);
     ok(/không có ca/.test(txt(lc('thieu_hrm').querySelector('.bch-h'))) && /06:45–12:30/.test(txt(lc('thieu_hrm').querySelector('.bch-w'))), '18z1. web có ca, HRM không có: cột HRM ghi "không có ca"');
     // file tải lên được LƯU TRÊN WEB, tải file mới thì thay file cũ (anh Tiến 09/12: "khi tải lên t muốn kết quả đối soát luôn lưu trên web, khi nào làm xong t tải lần nữa … xoá file cũ và dùng file mới cho đến khi đối soát giống nhau toàn bộ")

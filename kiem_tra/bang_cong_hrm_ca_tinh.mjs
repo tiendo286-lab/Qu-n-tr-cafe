@@ -160,14 +160,18 @@ const soCc = (W, H, dongCc, xong = []) => soCaHrm(W, L(H, TONG), { thang: '2026-
   const R2 = so([w(1, 'NV01', '2026-11-03', 'ĐK', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]); ok(!/bổ sung giờ ra/.test(it(R2)[0].text), '39. khác chi nhánh, HRM đủ giờ ra: không nhắc giờ ra'); }
 // ---------- bảng hai cột Web | HRM + báo lệch giờ từ 30 phút (anh Tiến 09/12: "đối soát xem chấm công trên web và trên HRM lệch như nào để kiểm tra trước")
 const W1 = [w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')];
-{ const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:20', ra: '12:31' })]), i = it(R)[0];
-  ok(kieu(R) === 'gio_it' && /HRM ít giờ hơn web/.test(i.text) && /vào muộn hơn 35 phút/.test(i.ghi) && R.dem.gio_it === 1 && R.dem.khop === 1 && R.conLech === 0 && R.conGio === 1, `45. HRM vào muộn hơn web 35 phút: báo "HRM ít giờ hơn web" (${i?.text} · ${i?.ghi})`);
-  ok(i.web?.cs === 'LHP' && i.web.ca === 'Sáng' && i.web.in === '06:45' && i.web.out === '12:30' && i.hrm?.cs === 'LHP' && i.hrm.ten === 'Ca Sáng' && i.hrm.vao === '07:20' && i.hrm.ra === '12:31', `46. mỗi dòng mang đủ hai bên: web ghi gì, HRM ghi gì (${JSON.stringify([i.web, i.hrm])})`); }
+{ const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:50', ra: '12:31' })]), i = it(R)[0];
+  ok(kieu(R) === 'gio_it' && /HRM ít giờ hơn web/.test(i.text) && /vào muộn hơn 1 giờ 5 phút/.test(i.ghi) && R.dem.gio_it === 1 && R.dem.khop === 1 && R.conLech === 0 && R.conGio === 1, `45. HRM vào muộn hơn web 65 phút: báo "HRM ít giờ hơn web" (${i?.text} · ${i?.ghi})`);
+  ok(i.web?.cs === 'LHP' && i.web.ca === 'Sáng' && i.web.in === '06:45' && i.web.out === '12:30' && i.hrm?.cs === 'LHP' && i.hrm.ten === 'Ca Sáng' && i.hrm.vao === '07:50' && i.hrm.ra === '12:31', `46. mỗi dòng mang đủ hai bên: web ghi gì, HRM ghi gì (${JSON.stringify([i.web, i.hrm])})`); }
 { const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '06:50', ra: '13:45' })]), i = it(R)[0];
-  ok(kieu(R) === 'gio_nhieu' && /HRM nhiều giờ hơn web/.test(i.text) && /ra muộn hơn 1 giờ 15 phút/.test(i.ghi) && R.conLech === 0, `47. HRM ra muộn hơn web: báo "HRM nhiều giờ hơn web", ghi rõ số phút (${i?.text} · ${i?.ghi})`); }
+  ok(it(R).length === 0 && R.rieng.gioNho.length === 1 && R.rieng.gioNho[0].it === false && /ra muộn hơn 1 giờ 15 phút/.test(R.rieng.gioNho[0].noi) && R.conGio === 0 && R.conLech === 0, `47. HRM nhiều giờ hơn web (anh Tiến 09/12 đêm: "gập lệch giờ đi"): không thành dòng, nằm ở phần gập, vẫn ghi rõ số phút (${JSON.stringify(R.rieng.gioNho)})`); }
+{ const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:20', ra: '12:31' })]), x = R.rieng.gioNho[0];
+  ok(it(R).length === 0 && R.rieng.gioNho.length === 1 && x.it === true && x.code === 'NV01' && x.cs === 'LHP' && x.vao === '07:20' && /vào muộn hơn 35 phút/.test(x.noi) && R.conGio === 0 && R.dem.khop === 1, `47b. HRM ít giờ hơn web nhưng dưới 1 tiếng (35 phút): gập, không thành dòng (${JSON.stringify(x)})`); }
+{ const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:45', ra: '12:31' })]);
+  ok(kieu(R) === 'gio_it' && R.rieng.gioNho.length === 0, `47c. HRM ít hơn đúng 60 phút: hiện thành dòng (${kieu(R)})`); }
 { const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:14', ra: '12:01' })]);
   ok(it(R).length === 0 && R.conGio === 0, `48. lệch 29 phút: chưa báo (${kieu(R)})`); }
-{ const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '06:00', ra: '11:55' })]);
+{ const R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '06:00', ra: '11:25' })]);
   ok(kieu(R) === 'gio_it', `49. vừa vào sớm vừa ra sớm: xếp vào "HRM ít giờ hơn" vì có phần thiếu (${kieu(R)})`); }
 { const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '15:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [h('NV01', '2026-11-03', 'LHP', 'Full time ca tối', { vao: '14:55', ra: '23:05' })]);
   ok(it(R).length === 0 && R.dem.khop === 2, `50. một dòng Full time của HRM ứng với hai ca web liền nhau: so giờ vào đầu – giờ ra cuối, không báo bừa (${kieu(R)})`); }
@@ -176,7 +180,7 @@ const W1 = [w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')];
   ok(th && th.web?.cs === 'LHP' && th.hrm === null && th.khoa === true && tu && tu.web === null && tu.hrm?.cs === 'HS' && tu.hrm.vao === '17:31', `51. web có / HRM không → cột HRM trống; HRM có / web không → cột web trống (${JSON.stringify([th?.web, th?.hrm, tu?.web, tu?.hrm])})`); }
 { const R = soCc(W1, [], [c('NV01', '2026-11-03', 'LHP', 'Ca Sáng', true)]), i = it(R)[0];
   ok(i.hrm?.quen === true && i.hrm.cs === 'LHP' && i.web?.ca === 'Sáng', '52. quên chấm công: cột HRM ghi có ca, chưa chấm công'); }
-{ const R0 = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:20', ra: '12:31' })]), R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:20', ra: '12:31' })], [it(R0)[0].k]);
+{ const R0 = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:50', ra: '12:31' })]), R = so(W1, [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng', { vao: '07:50', ra: '12:31' })], [it(R0)[0].k]);
   ok(it(R)[0].xong === true && R.conGio === 0 && R.tong === 1, '53. tích "đã xem" dòng lệch giờ: lưu được, hết đếm'); }
 { const R = soCc([w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '13:00', out: '17:30' }), w(1, 'NV01', '2026-11-03', 'LHP', 'Tối', { in: '17:30', out: '23:00' })], [], [c('NV01', '2026-11-03', 'LHP', 'Ca tối', true)]), a = it(R).find((i) => i.ca === 'Chiều'), b = it(R).find((i) => i.ca === 'Tối');
   ok(a.kieu === 'thieu_hrm' && !/xếp nhầm/.test(a.ghi) && a.phat === undefined && b.kieu === 'quen_cc', `58. ca quên chấm công đã ứng đúng với một ca web khác trong ngày thì không đem gán "xếp nhầm" cho ca thiếu (một dòng HRM không tính hai lần) (${a.ghi})`); }

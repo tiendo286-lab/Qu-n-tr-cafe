@@ -56,6 +56,12 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 09/12/2026 đêm — ĐỐI SOÁT LƯƠNG HRM: GẬP LỆCH GIỜ + ĐỔI MÃ 92 → 135 + NV01 ĐỂ NGUYÊN — nhánh `hrm-gap-lech-gio`, chỉ giao diện — ĐÃ LÊN WEB 2026.12.09.16 (anh Tiến: "nv01 k tính lương chấm công, gập lệch giờ đi")
+- Lệch giờ: chỉ hiện dòng khi HRM ít giờ hơn web từ 60 phút (`GIO_HIEN`); còn lại vào `rieng.gioNho` → khung gập `#bch-sc-gio-nho`. Bài thử đổi theo luật mới (mjs ý 45–49, 47b, 47c; `flow_bch296` 18x, 18z0).
+- Anh tải file HRM mới lúc 23:41 09/12 (1 file lương + 5 file Bảng chấm công). Sau khi đổi mã và tích NV01: 911 / 1.041 ca khớp, còn 67 dòng lệch ca đang khoá, 11 dòng lệch giờ, HRM đang tự phạt 34 ca.
+- Cách phân tích nhanh số thật: lấy `app_bc_hrm_ca` / `app_bang_cong` / `app_bc_hrm` / `app_bc_hrm_file` (đóng vai Chủ) về máy rồi chạy thẳng `soCaHrm` + `gopNghi` bằng node — ra đúng số như trang web, không cần mở trình duyệt.
+- Đề xuất em đã nêu, anh CHƯA trả lời: xếp bảng theo việc phải làm trên HRM; web xuất danh sách ca cần xoá / chuyển trên lịch HRM theo tuần; chỗ khai mã HRM riêng / người không so với HRM.
+
 ## 09/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM THÀNH TRANG RIÊNG Ở MENU CHỐT THÁNG — nhánh `hrm-trang-rieng` (worktree `~/Milano_wt/hrm-ghi-ro`), chỉ giao diện — ĐÃ LÊN WEB 2026.12.09.15 (anh Tiến: "tách riêng tab này ra 1 trang riêng phần chốt tháng", "di dời đổi sau")
 - `#/quan-ly/chot-thang/hrm` = `pages/doi_soat_hrm.js` gọi `renderBangCong(params, '', { hrm: true })`; Bảng công (`bao-cao?tab=bang-cong`) chỉ còn Tổng tháng, tham số `the` không còn dùng. Quyền trang mới = `bao_cao` như Bảng công (không mở thêm quyền).
 - Thanh mục con (`hubTabs` trong `app.js`): mục có địa chỉ nằm dưới mục khác thì chỉ tô mục khớp sát nhất.
