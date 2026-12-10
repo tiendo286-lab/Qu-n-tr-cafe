@@ -1,9 +1,9 @@
--- 302 — BÙ VÀO WEB TỪ HRM (đợt 2 trang Đối soát lương HRM, anh Tiến chốt 10/12/2026, thiết kế mục 6.1). Chạy lại nhiều lần không sao. Đụng VÙNG KHOÁ 2 (lương).
+-- 303 — BÙ VÀO WEB TỪ HRM (đợt 2 trang Đối soát lương HRM, anh Tiến chốt 10/12/2026, thiết kế mục 6.1). Chạy lại nhiều lần không sao. Đụng VÙNG KHOÁ 2 (lương).
 -- Dòng "HRM có công, web không ghi đi làm": một cú bấm thêm người đó vào nhân sự của đúng ca web (cùng ngày, cơ sở, ca)
 --   · đi ĐÚNG đường "+ Thêm người" của Duyệt theo buổi: ca đã Hoàn thành đối soát → app_ca_recon_direct (mục nhan_su), chưa → app_ca_recon_save;
 --     rồi phân loại "làm thêm, không thay ai" (thieu_lich, KHÔNG x2, giờ theo giờ thật của người đó) bằng app_cv_approve / app_cv_save_one.
 --   · giờ vào – ra theo HRM, ghi chú "Bù từ HRM". Không đụng tiền của ca. Cả lần bù là một giao dịch: lỗi ở bước nào thì không ghi gì.
---   · ca chưa chốt (chưa Hoàn thành phiếu) → không bù. Tháng đã chốt bảng công → cửa chặn tệp 237 / 301 từ chối.
+--   · ca chưa chốt (chưa Hoàn thành phiếu) → không bù. Tháng đã chốt bảng công → cửa chặn tệp 237 / 302 từ chối.
 --   · dấu "bù từ HRM" (ai bấm, lúc nào, dòng HRM nào) ở bảng bc_hrm_bu để tô màu ở bảng ngày và để Bỏ bù gỡ đúng người.
 --   · Bù / Bỏ bù: Chủ + Quản lý tổng (như duyệt nghỉ / làm thay).
 
@@ -110,15 +110,15 @@ create or replace function public.app_bc_hrm_bu_ds(p_month text) returns jsonb l
 begin
   perform public.app__need(null);
   if not public.app__bc_hrm_can() then raise exception 'Bạn không có quyền thực hiện thao tác này.'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('k', u.k, 'r', u.report_id, 'e', u.employee_id, 'd', q.work_date, 'ca', q.shift, 'cs', coalesce(b.display_code, b.code),
+  return jsonb_build_object('can', public.app__cv_approve_can(), 'ds', coalesce((select jsonb_agg(jsonb_build_object('k', u.k, 'r', u.report_id, 'e', u.employee_id, 'd', q.work_date, 'ca', q.shift, 'cs', coalesce(b.display_code, b.code),
             'in', u.time_in, 'out', u.time_out, 'boi', public.app__acc_name(u.by_account), 'luc', u.at,
             'con', exists (select 1 from jsonb_array_elements(public.app__ca_staff(u.report_id)) s where (s ->> 'employee_id')::bigint = u.employee_id))
           order by q.work_date, u.report_id, u.employee_id)
-     from public.bc_hrm_bu u join public.shift_reports q on q.id = u.report_id join public.branches b on b.id = q.branch_id where u.month = p_month), '[]'::jsonb);
+     from public.bc_hrm_bu u join public.shift_reports q on q.id = u.report_id join public.branches b on b.id = q.branch_id where u.month = p_month), '[]'::jsonb));   -- can = được bấm Bù / Bỏ bù (Chủ / Quản lý tổng)
 end $$;
 
 revoke all on function public.app__bc_hrm_bu_cv(bigint, text, jsonb, bigint), public.app__bc_hrm_bu_ns(public.shift_reports, jsonb, text) from public, anon, authenticated;
 revoke all on function public.app_bc_hrm_bu(text, text, bigint, text, text, text, text, text), public.app_bc_hrm_bo_bu(text, text), public.app_bc_hrm_bu_ds(text) from public, anon;
 grant execute on function public.app_bc_hrm_bu(text, text, bigint, text, text, text, text, text), public.app_bc_hrm_bo_bu(text, text), public.app_bc_hrm_bu_ds(text) to authenticated;
 
-insert into public.app_migrations(file) values ('302_hrm_bu_vao_web.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('303_hrm_bu_vao_web.sql') on conflict (file) do nothing;

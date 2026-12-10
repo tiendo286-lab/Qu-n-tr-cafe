@@ -221,8 +221,9 @@ export function makeCv(T, me) {
       p_ca.forEach(({ id, staff }) => { const r = T.shift_reports.find((x) => x.id === id); if (r.recon_status === 'hoan_thanh') this.app_ca_recon_direct({ p_id: id, p: { staff }, p_reason, p_items: ['nhan_su'] }); else this.app_ca_recon_save({ p_id: id, p: { staff }, p_reason }); });
       if (isOwner) p_di.forEach((z) => { if (T.cover_reviews[z.id]?.ok_at) T.shift_covers.filter((c) => c.report_id === z.id && c.absent_id === z.employee_id).map((c) => c.id).forEach((id) => this.app_cv_bo_dong_chuyen({ p_cover: id })); });
       return { canh: [] }; },
-    app_luong_mo({ p_month, p_reason }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ mở khoá lương.'); if (!String(p_reason || '').trim()) throw new Error('Ghi lý do mở khoá lương.'); (window.__LUONG ||= {})[p_month] = { qua_han: true, mo: true, ly_do: p_reason, boi: me.name, luc: now() }; },
-    app_luong_khoa({ p_month }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ khoá lại lương.'); window.__LUONG[p_month] = { qua_han: true, mo: false }; },
+    // tệp 302: Chủ bấm Chốt bảng công tháng (không còn tự khoá sau ngày 5); Mở lại cần lý do. qua_han = đã chốt
+    app_luong_mo({ p_month, p_reason }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ mở lại bảng công tháng đã chốt.'); if (!String(p_reason || '').trim()) throw new Error('Ghi lý do mở lại.'); const k = (window.__LUONG ||= {})[p_month]; if (!k?.qua_han || k.mo) throw new Error('Tháng này chưa chốt bảng công nên không cần mở lại.'); window.__LUONG[p_month] = { qua_han: true, mo: true, ly_do: p_reason, boi: me.name, luc: now() }; },
+    app_luong_khoa({ p_month }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ chốt bảng công tháng.'); if (p_month >= now().slice(0, 7)) throw new Error('Chỉ chốt được tháng đã qua.'); const k = (window.__LUONG ||= {})[p_month]; if (k?.qua_han && !k.mo) throw new Error('Tháng này đã chốt bảng công rồi — tải lại trang.'); window.__LUONG[p_month] = { qua_han: true, mo: false }; },
     // tệp 232: một người đổi sang quán kia và nghỉ ở đó (cùng luật và lời từ chối như máy chủ; kiểm hết trước khi ghi)
     app_cv_doi_co_so({ p_report_a, p_a, p_report_c, p_nghi, p_reason, p_duyet }) {
       if (!isOwner) throw new Error('Chỉ Chủ / Quản lý tổng đổi cơ sở cho người nghỉ.'); if (!String(p_reason || '').trim()) throw new Error('Ghi lý do sửa.');
@@ -297,6 +298,29 @@ export function makeCv(T, me) {
       const thong_ca = Object.entries(g).filter(([, L]) => new Set(L.map((x) => x.branch_id)).size >= 2).map(([k, L]) => ({ employee_id: Number(k.split('|')[0]), date: k.split('|')[1], ca: L.sort((a, b) => String(a.in).localeCompare(String(b.in))) }));
       if (window.__BCH_CU) throw new Error('Could not find the function public.app_bc_hrm'); return { thong_ca: window.__BCH_TC || thong_ca, tm_cover: window.__BCH_TM || [], xong: [...((window.__BCH_XONG ||= {})[p_month] || [])], can_tick: true };
     },
+    // ---- tệp 303: bù ca HRM có mà web không có (thêm người làm thêm vào ca đã chốt, giờ theo HRM) ----
+    app_bc_hrm_bu_ds({ p_month }) { if (!['chu', 'qlt', 'ql'].includes(me.role)) throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      return { can: ['chu', 'qlt'].includes(me.role), ds: ((window.__BU ||= {})[p_month] || []).map((b) => ({ ...b, con: (T.__eff(b.r).staff || []).some((s) => Number(s.employee_id) === b.e) })) }; },
+    app_bc_hrm_bu({ p_month, p_k, p_emp, p_date, p_cs, p_shift, p_in, p_out }) {
+      if (!['chu', 'qlt'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bù ca từ HRM.');
+      if (window.__LUONG?.[p_month]?.qua_han && !window.__LUONG[p_month].mo) throw new Error(`Tháng ${p_month.slice(5)}/${p_month.slice(0, 4)} đã chốt bảng công. Chủ bấm Mở lại ở Chốt tháng › Đối soát lương HRM rồi mới sửa được.`);
+      if (!new RegExp(`^lc:${p_emp}:${String(p_date).replace(/-/g, '')}:[0-9]{1,6}$`).test(p_k || '')) throw new Error('Dòng HRM không hợp lệ — tải lại trang.');
+      if (!p_in || !p_out) throw new Error('HRM thiếu giờ vào / ra của ca này — sửa trên HRM rồi tải lại file.');
+      const r = T.shift_reports.find((x) => x.work_date === p_date && x.shift === p_shift && bcode(x.branch_id) === p_cs);
+      if (!r || r.status !== 'hoan_thanh') throw new Error(`Ca ${p_shift} ${p_cs} ngày ${p_date.slice(8)}/${p_date.slice(5, 7)} trên web chưa chốt — chốt ca trước rồi mới bù.`);
+      const B = ((window.__BU ||= {})[p_month] ||= []); if (B.some((b) => b.k === p_k)) throw new Error('Dòng này đã bù rồi — tải lại trang.');
+      const st = (T.__eff(r.id).staff || []).map((x) => ({ ...x })); if (st.some((x) => Number(x.employee_id) === p_emp)) throw new Error(`${emp(p_emp).code} – ${emp(p_emp).name} đã có trong nhân sự ca này (có thể đang ghi nghỉ) — sửa ở Duyệt theo buổi.`);
+      st.push({ employee_id: p_emp, source: 'ho_tro', role: null, worked: true, time_in: p_in, time_out: p_out, absent_reason: null, note: 'Bù từ HRM', cash_paid: null });
+      if (r.recon_status === 'hoan_thanh') this.app_ca_recon_direct({ p_id: r.id, p: { staff: st }, p_reason: 'Bù từ HRM', p_items: ['nhan_su'] }); else this.app_ca_recon_save({ p_id: r.id, p: { staff: st }, p_reason: 'Bù từ HRM' });
+      T.shift_covers.push({ id: 980000 + T.shift_covers.length, report_id: r.id, absent_id: null, helper_id: p_emp, helper_name: null, reason: 'thieu_lich', hours: null, x2: false, fine: 0, deduct_hours: 0 });
+      if (Array.isArray(window.__BCH_CA)) window.__BCH_CA.push({ e: p_emp, code: emp(p_emp).code, name: emp(p_emp).name, d: p_date, cs: p_cs, ca: p_shift, in: p_in, out: p_out, r: r.id, tm: false, __bu: p_k });   // ca web của bước so ca có thêm ca vừa bù
+      B.push({ k: p_k, r: r.id, e: p_emp, d: p_date, ca: p_shift, cs: p_cs, in: p_in, out: p_out, boi: me.name, luc: now() }); return { report_id: r.id, trang: r.recon_status }; },
+    app_bc_hrm_bo_bu({ p_month, p_k }) {
+      if (!['chu', 'qlt'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bỏ bù.');
+      const B = (window.__BU ||= {})[p_month] || [], b = B.find((x) => x.k === p_k); if (!b) throw new Error('Không thấy dòng đã bù — tải lại trang.');
+      const r = T.shift_reports.find((x) => x.id === b.r), st = (T.__eff(r.id).staff || []).filter((x) => Number(x.employee_id) !== b.e);
+      if (r.recon_status === 'hoan_thanh') this.app_ca_recon_direct({ p_id: r.id, p: { staff: st }, p_reason: 'Bỏ bù từ HRM', p_items: ['nhan_su'] }); else this.app_ca_recon_save({ p_id: r.id, p: { staff: st }, p_reason: 'Bỏ bù từ HRM' });
+      T.shift_covers = T.shift_covers.filter((c) => !(c.report_id === r.id && c.absent_id == null && c.helper_id === b.e && c.reason === 'thieu_lich')); B.splice(B.indexOf(b), 1); if (Array.isArray(window.__BCH_CA)) window.__BCH_CA = window.__BCH_CA.filter((c) => c.__bu !== p_k); },
     app_bc_hrm_xong({ p_month, p_k, p_xong }) {
       if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
       if (window.__BCH_LOI) throw new Error(window.__BCH_LOI);
@@ -348,7 +372,7 @@ export function makeCv(T, me) {
       if (!d) throw new Error('Không tìm thấy ca hoặc phiếu chi này.');
       return { open: !window.__TMKHOA, nguoi: tmNguoi(cong(d, -7), p_report ? cong(d, 7) : d), phieu: p_report ? tmPhieu(d, cong(d, 7), false) : tmPhieu(d, d, false).filter((p) => p.pay_report_id === p_pay_report && p.mkey === p_mkey) }; },
     app_tm_ghep({ p_pay_report, p_mkey, p_dong, p_da_thay }) { tmNeed(); const k = (L) => L.map((x) => `${x.report_id}:${x.employee_id}:${x.amount}`).sort().join('|'), cu = T.cv_tra_tien.filter((x) => x.pay_report_id === p_pay_report && x.mkey === p_mkey);
-      if (window.__TMKHOA) throw new Error('Tháng 11 đã khoá lương (quá ngày 5 tháng sau). Chủ bấm Mở khoá lương ở Bảng công rồi mới sửa được.'); if (window.__CHAN233) throw new Error(window.__CHAN233);
+      if (window.__TMKHOA) throw new Error('Tháng 11/2026 đã chốt bảng công. Chủ bấm Mở lại ở Chốt tháng › Đối soát lương HRM rồi mới sửa được.'); if (window.__CHAN233) throw new Error(window.__CHAN233);
       if (k(cu) !== k(p_da_thay || [])) throw new Error('Phiếu này vừa được ghép ở máy khác. Tải lại trang rồi ghép.');
       const m = tmChi('0000', '9999').find((x) => x.pay_report_id === p_pay_report && x.mkey === p_mkey); if (p_dong.length && !m) throw new Error('Phiếu chi này vừa bị sửa hoặc xoá. Tải lại trang rồi chọn lại.');
       let tong = 0; const seen = new Set(), moi = p_dong.map((x) => { const n = tmNguoi('0000', '9999').find((z) => z.report_id === x.report_id && z.employee_id === x.employee_id), e = emp(x.employee_id); if (!(Number.isInteger(x.amount) && x.amount > 0)) throw new Error(`Số tiền trả cho ${e.name} phải lớn hơn 0.`);
@@ -356,7 +380,7 @@ export function makeCv(T, me) {
         const key = `${x.report_id}:${x.employee_id}`; if (seen.has(key)) throw new Error(`${e.code} – ${e.name} được chọn hai lần cho cùng một ca.`); seen.add(key); tong += x.amount; return { id: ++tmId, report_id: x.report_id, employee_id: x.employee_id, pay_report_id: p_pay_report, mkey: p_mkey, pay_amount: m.amount, pay_note: m.note, pay_date: m.date, pay_shift: m.shift, pay_branch: m.branch, amount: x.amount, by: me.name, at: now() }; });
       if (moi.length && tong > m.amount) throw new Error(`Chia quá số tiền của phiếu (${tong} trên ${m.amount}).`);
       T.cv_tra_tien = T.cv_tra_tien.filter((x) => !cu.includes(x) && !(moi.some((y) => y.report_id === x.report_id && y.employee_id === x.employee_id) && !tmCon(x))).concat(moi); if (moi.length) T.cv_tra_tien_bo = T.cv_tra_tien_bo.filter((o) => !(o.kind === 'khong_phai' && o.pay_report_id === p_pay_report && o.mkey === p_mkey)); return { dong: moi.length, tong }; },
-    app_tm_bo({ p_kind, p_report, p_emp, p_pay_report, p_mkey, p_on }) { tmNeed(); if (window.__TMKHOA) throw new Error('Tháng 11 đã khoá lương (quá ngày 5 tháng sau). Chủ bấm Mở khoá lương ở Bảng công rồi mới sửa được.'); const la = (o) => o.kind === p_kind && (p_kind === 'hrm' ? o.report_id === p_report && o.employee_id === p_emp : o.pay_report_id === p_pay_report && o.mkey === p_mkey);
+    app_tm_bo({ p_kind, p_report, p_emp, p_pay_report, p_mkey, p_on }) { tmNeed(); if (window.__TMKHOA) throw new Error('Tháng 11/2026 đã chốt bảng công. Chủ bấm Mở lại ở Chốt tháng › Đối soát lương HRM rồi mới sửa được.'); const la = (o) => o.kind === p_kind && (p_kind === 'hrm' ? o.report_id === p_report && o.employee_id === p_emp : o.pay_report_id === p_pay_report && o.mkey === p_mkey);
       if (!p_on) { T.cv_tra_tien_bo = T.cv_tra_tien_bo.filter((o) => !la(o)); return null; }
       if (p_kind === 'hrm' && emp(p_emp).is_outsider) throw new Error('Người ngoài luôn trả tiền mặt, không tính lương HRM.'); if (p_kind === 'hrm' && T.cv_tra_tien.some((x) => x.report_id === p_report && x.employee_id === p_emp)) throw new Error('Ca này đang ghép phiếu chi. Bỏ ghép trước.');
       if (p_kind === 'khong_phai' && T.cv_tra_tien.some((x) => x.pay_report_id === p_pay_report && x.mkey === p_mkey)) throw new Error('Phiếu này đang được ghép. Bỏ ghép trước.'); if (!T.cv_tra_tien_bo.some(la)) T.cv_tra_tien_bo.push({ kind: p_kind, report_id: p_report, employee_id: p_emp, pay_report_id: p_pay_report, mkey: p_mkey }); return null; },

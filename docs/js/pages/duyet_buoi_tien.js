@@ -63,7 +63,7 @@ export function taoTien(ctx) {
 
   const tieuDe = () => (D.n ? html`<span class="st-meta">${ten(D.n)} · ${d5(D.n.date)} · Ca ${D.n.shift} · ${D.n.branch} · ${hrs(D.n.gio)} giờ</span>${nhanX2(D.n)}` : html`<span class="st-meta">${noi(D.p)}</span>`);
   const dau = (t) => html`<div class="dbs-hd"><h4>${t}</h4>${tieuDe()}<button type="button" class="btn sm secondary" data-dong>Đóng</button></div>`;
-  const khoaThang = () => (D.K.open ? '' : html`<div class="dbs-kq">Tháng này đã khoá, chỉ xem. Chủ mở khoá lương ở Bảng công.</div>`);
+  const khoaThang = () => (D.K.open ? '' : html`<div class="dbs-kq">Tháng này đã chốt bảng công, chỉ xem. Chủ mở lại ở Chốt tháng › Đối soát lương HRM.</div>`);
 
   function veXem() {   // đã ghép / ô lương cũ / tính HRM
     const n = D.n;

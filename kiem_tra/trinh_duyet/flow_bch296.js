@@ -37,8 +37,8 @@ export default async ({ sleep, out }) => {
     const row = (k) => $(`#bch .bch-i[data-k="${k}"]`);
     ok($('#bch') && !$('.bc-the') && /Đối soát lương HRM tháng/.test(txt($('#root'))) && $('#bc-sang-tong a') && /Đối soát lương HRM/.test(txt($('.hub-tabs a.on'))) && document.querySelectorAll('.hub-tabs a.on').length === 1 && ($('.hub-tabs a.on').getAttribute('href') || '').startsWith('#/quan-ly/chot-thang/hrm'), '1. Đối soát lương HRM là trang riêng trong menu Chốt tháng (không còn là thẻ của Bảng công)');
     const ngayK = String(rep.work_date).replace(/-/g, ''), tcK = `tc:${H.id}:${ngayK}:${rep.id}`, tcK2 = `tc:${H.id}:${ngayK}:${rep.id + 1}`;
-    ok($$('#bch-buoc a[data-b]').length === 5 && ['1', '2', '3', '4', '5'].every((n) => $(`#bch-s${n}`)) && /đợt sau/.test(txt($('#bch-buoc a[data-b="4"]'))) && $('#bch-s1 #bch-fl') && $('#bch-s1 #bch-fc') && $('#bch-s3 #bch-fl2') && $('#bch-s5 #bch-fm') && $('#bch-s5 #bch-fl3') && $('#bch-nv'),
-      '2. trang 5 bước (anh Tiến 10/12): thanh bước ①–⑤ (④ đợt sau); chọn file ở ①, tải lại ở cuối ③ và ở 5b, file mẫu ở 5a; ô lọc nhân viên chung');
+    ok($$('#bch-buoc a[data-b]').length === 5 && ['1', '2', '3', '4', '5'].every((n) => $(`#bch-s${n}`)) && /Bảng công theo ngày/.test(txt($('#bch-buoc a[data-b="4"]'))) && !/đợt sau/.test(txt($('#bch-buoc'))) && $('#bch-s1 #bch-fl') && $('#bch-s1 #bch-fc') && $('#bch-s3 #bch-fl2') && $('#bch-s5 #bch-fm') && $('#bch-s5 #bch-fl3') && $('#bch-nv'),
+      '2. trang 5 bước (anh Tiến 10/12): thanh bước ①–⑤ (10/12: ④ Bảng công theo ngày, ⑤ Xuất phiếu & chốt); chọn file ở ①, tải lại ở cuối ③ và ở 5b, file mẫu ở 5a; ô lọc nhân viên chung');
     ok(/bước ① trước/.test(txt($('#bch-hp'))) && /bước ① trước/.test(txt($('#bch-cho'))) && !$('#bch-ds') && !$('#bch-kt') && !$('#bch-b2') && !$('#bch-dem'), '3. chưa có file: ② và ⑤ nhắc chọn file ở bước ①; không còn danh sách phiếu / khối nhập tay / Bước 2 gập kiểu cũ');
     ok($$('#bch-nv-ds option').some((o) => o.value === `${H.code} – ${H.name}`), '4. ô lọc nhân viên có danh sách gợi ý mã – tên'); tran('4');
     // thẻ Tổng tháng: bảng cũ
@@ -301,6 +301,56 @@ export default async ({ sleep, out }) => {
     ok(!kt1() && window.__BCH_KHOAN.length === 0, '34. Xoá: hỏi lại rồi xoá, mất khỏi khung người');
     window.__BCH_KHOAN_CU = true; await di(url, '#bch'); await wait(() => $('#bch-sc-ds .bch-p'), 60);
     ok($('#bch') && !$('[data-kt-nv]') && $('#bch-sc-ds .bch-p'), '35. máy chủ chưa có tệp 299: không có nút thêm phiếu, phần còn lại vẫn chạy'); window.__BCH_KHOAN_CU = false; window.__GIU_NHO = false; tran('35');
+    // ---------- tệp 303 (đợt 2, 10/12): Bù vào web — HRM có ca, web không ghi đi làm
+    { window.__BU = {}; window.__BCH_XONG[month] = []; const G = E[3], caG = [dmyD, 'T2', 'Hrm G', '00' + G.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68];
+      const toiG = [dmyD, 'T2', 'Hrm G', '00' + G.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:31', '23:00', 5.5];   // G có một ca Tối khớp (để trang nhận ra G), ca Sáng chỉ HRM có
+      window.__BCH_CA = [caWeb({ e: G.id, code: G.code, name: G.name, ca: 'Tối', in: '17:30', out: '23:00', r: rep.id + 1 })]; await di(url, '#bch'); dat('#bch-fl', luong([caG, toiG, caH(dmyD)]));
+      const gG = () => $(`#bch-sc-ds .bch-p[data-emp="${G.id}"]`), tG = () => gG()?.querySelector('.bch-i[data-kieu="thua_hrm"]'), tH = () => $(`#bch-sc-ds .bch-p[data-emp="${H.id}"] .bch-i[data-kieu="thua_hrm"]`);
+      await wait(() => tG() && tH(), 60);
+      if (role !== 'chu' && role !== 'qlt') ok(tG() && !$('[data-bu]'), `36. quản lý cơ sở: không có nút Bù vào web (${txt(tG())})`);
+      else {
+        ok(tG()?.querySelector('[data-bu]') && tH()?.querySelector('[data-bu]'), `36. dòng HRM có công, web không ghi đi làm: có nút "Bù vào web" (${txt(tG())})`); tran('36');
+        tH().querySelector('[data-bu]').click(); await wait('#bch-sc-loi2', 40);
+        ok(/đã có trong nhân sự ca này/.test(txt($('#bch-sc-loi2'))) && !(window.__BU[month] || []).length, `37. người đã có trong ca: máy chủ từ chối, báo rõ (${txt($('#bch-sc-loi2'))})`);
+        tG().querySelector('[data-bu]').click(); await wait('#bch-bu-ok', 60); await sleep(300);
+        const s = (T.__eff(rep.id).staff || []).find((x) => Number(x.employee_id) === G.id), cv = T.shift_covers.find((c) => c.report_id === rep.id && c.helper_id === G.id && c.reason === 'thieu_lich'), cu = gG()?.querySelector('.bch-cu');
+        ok(s?.worked && s.source === 'ho_tro' && s.time_in === '06:50' && s.time_out === '12:31' && cv && !cv.x2 && !cv.fine && !tG()?.querySelector('[data-bu]') && /Đã bù vào web/.test(txt(cu)) && cu?.querySelector('[data-bobu]'),
+          `38. Bù: thêm người vào ca với giờ HRM, dòng làm thêm không x2 / phạt; dòng thành "Đã bù vào web" có nút Bỏ bù (${JSON.stringify(s)} · ${txt(cu)})`); tran('38');
+        cu?.querySelector('[data-bobu]')?.click(); await wait(() => tG()?.querySelector('[data-bu]'), 60); await sleep(200);
+        ok(!(T.__eff(rep.id).staff || []).some((x) => Number(x.employee_id) === G.id) && !T.shift_covers.some((c) => c.report_id === rep.id && c.helper_id === G.id && c.reason === 'thieu_lich') && !(window.__BU[month] || []).length && tG()?.querySelector('[data-bu]'),
+          '39. Bỏ bù: bỏ người khỏi ca, bỏ dòng làm thêm, dòng HRM quay lại có nút Bù'); }
+    }
+    // ---------- bước ④ Bảng công theo ngày (đợt 2)
+    { window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await sleep(600);
+      const i = $('#bch-ngay'); i.value = day; i.dispatchEvent(new Event('change', { bubbles: true }));
+      if (role === 'chu' || role === 'qlt') { await wait(() => $('#bch-ng-bang .x2p-board'), 120); await sleep(500);
+        ok($('#bch-ng-bang .x2p-board') && $(`#bch-ng-bang .x2p-pp[data-emp="${H.id}"]`), `40. bước ④: chọn ngày → bảng ca theo cơ sở như Duyệt theo buổi (${txt($('#bch-ng-bang')).slice(0, 120)})`); tran('40');
+        const c = $('#bch-ng-du'); ok(c && !c.disabled && !c.checked, '41. ô "Ngày này đã đủ người" bấm được'); c?.click(); await sleep(500);
+        ok((window.__BCH_XONG[month] || []).includes(`ngay:${ngayK}`) && /Đã xem 1\//.test(txt($('#bch-ng-dem'))), `42. tích ngày: lưu máy chủ, đếm 1 ngày (${txt($('#bch-ng-dem'))})`);
+        c?.click(); await sleep(500); ok(!(window.__BCH_XONG[month] || []).includes(`ngay:${ngayK}`), '43. bỏ tích ngày');
+      } else { await wait('#bch-ng-quyen', 40); ok($('#bch-ng-quyen') && !$('#bch-ng-bang .x2p-board'), '40. quản lý cơ sở: bước ④ báo chỉ Chủ / Quản lý tổng xem'); }
+    }
+    // ---------- 5c Chốt bảng công tháng (tệp 302, đợt 3): nút ở đây thay cho Bảng công; bỏ tự khoá sau ngày 5
+    { const tr = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 2, 1)).toISOString().slice(0, 7), u2 = `#/quan-ly/chot-thang/hrm?thang=${tr}`; window.__LUONG ||= {};
+      await di(url, '#bch'); await wait('#bch-5c-kt', 40);
+      ok($('#bch-5c-kt') && $('#bch-5c-chua') && !$('#bch-5c-chot-btn'), '44. tháng đang chạy: bảng kiểm nhắc việc, chưa có nút chốt');
+      delete window.__LUONG[tr]; await di(u2, '#bch'); await wait('#bch-5c-kt', 40);
+      if (role === 'chu') {
+        ok($('#bch-5c-chot-btn') && /Chốt bảng công tháng/.test(txt($('#bch-5c-chot-btn'))), '45. Chủ, tháng đã qua: có nút Chốt bảng công tháng'); tran('45');
+        $('#bch-5c-chot-btn')?.click(); await wait('#bch-5c-chot', 60);
+        ok(window.__LUONG[tr]?.qua_han && !window.__LUONG[tr].mo && $('#bch-5c-chot') && $('#bch-5c-mo') && !$('#bch-5c-chot-btn'), `46. bấm Chốt: tháng khoá, hiện "đã chốt" và nút Mở lại (${txt($('#bch-5c'))})`); tran('46');
+        $('#bch-5c-mo')?.click(); await wait('#bch-mo-f', 40); $('#bch-mo-f [type=submit]')?.click(); await sleep(300);
+        ok(/lý do/.test(txt($('#bch-mo-f [data-err]'))) && !window.__LUONG[tr].mo, '47. Mở lại không ghi lý do: không mở');
+        if ($('#bch-mo-f')) { $('#bch-mo-f [name=why]').value = 'sửa giờ một người'; $('#bch-mo-f [type=submit]').click(); } await wait('#bch-5c-dangmo', 60);
+        ok(window.__LUONG[tr]?.mo && /sửa giờ một người/.test(txt($('#bch-5c-dangmo'))) && /Chốt lại/.test(txt($('#bch-5c-chot-btn'))) && !$('dialog[open]'), `48. Mở lại: dòng vàng kèm lý do, nút đổi thành Chốt lại (${txt($('#bch-5c'))})`); tran('48');
+        $('#bch-5c-chot-btn')?.click(); await wait('#bch-5c-chot', 60); ok(window.__LUONG[tr]?.qua_han && !window.__LUONG[tr].mo && $('#bch-5c-chot'), '49. Chốt lại: khoá lại');
+      } else {
+        ok(!$('#bch-5c-chot-btn') && $('#bch-5c-chu'), '45. không phải Chủ: không có nút chốt, ghi chỉ Chủ chốt');
+        window.__LUONG[tr] = { qua_han: true, mo: false }; await di(u2, '#bch'); await wait('#bch-5c-chot', 40);
+        ok($('#bch-5c-chot') && !$('#bch-5c-mo'), '46. tháng đã chốt: không phải Chủ thì không có nút Mở lại');
+        let n = 0; for (const [f, a] of [['app_luong_mo', { p_month: tr, p_reason: 'x' }], ['app_luong_khoa', { p_month: tr }]]) try { await rpc(f, a); } catch (_) { n++; } ok(n === 2, '47. máy chủ chặn Chốt / Mở lại của người không phải Chủ');
+      }
+      delete window.__LUONG[tr]; }
   } catch (e) { r.push('LỖI ngoại lệ: ' + e.message); }
   out.push({ route: 'bch296 ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
 };

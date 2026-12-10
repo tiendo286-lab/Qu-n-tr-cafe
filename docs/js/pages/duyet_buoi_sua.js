@@ -63,7 +63,7 @@ export function taoKhung(ctx) {
     if (R) try { [C, H] = await Promise.all([rpc('app_cv_get', { p_id: rid }), loadHelpers().catch(() => null)]); } catch (e) { ctx.flashNow(e.message || String(e), 'error'); }
     if (btn.isConnected) btn.disabled = false;
     if (!R || !C || !btn.isConnected) return;
-    if (!C.open) { ctx.flashNow('Tháng này đã khoá lương, chỉ xem. Chủ mở khoá ở Bảng công.', 'error'); return; }
+    if (!C.open) { ctx.flashNow('Tháng này đã chốt bảng công, chỉ xem. Chủ mở lại ở Chốt tháng › Đối soát lương HRM.', 'error'); return; }
     const z = f.eid ? (R.staff || []).find((x) => Number(x.employee_id) === f.eid) : null;
     if (f.eid && !z) { ctx.flashNow('Không thấy người này trong ca (tải lại trang).', 'error'); return; }
     const db = ctx.dbx(rid, date) || {}, ref = (R.staff || []).find((x) => isW(x) && x.time_in && x.time_out) || {}, i0 = hm(db.ca_in) || hm(ref.time_in), o0 = hm(db.ca_out) || hm(ref.time_out);

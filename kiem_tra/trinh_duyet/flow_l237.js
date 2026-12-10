@@ -1,4 +1,4 @@
-// Bài thử 01/12 (tệp 237): khoá / mở khoá lương ở Bảng công, dòng không còn khớp, giờ x2 điền sẵn của FULL TIME, đổi cơ sở lưu một lần, câu báo xoá nhân viên.
+// Bài thử 01/12 (tệp 237, 10/12 tệp 302): dòng trạng thái chốt bảng công ở Bảng công (nút Chốt / Mở lại thử ở flow_bch296), dòng không còn khớp, giờ x2 điền sẵn của FULL TIME, đổi cơ sở lưu một lần, câu báo xoá nhân viên.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_l237  (role=qlt, ql)  và  test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -13,7 +13,7 @@ export default async ({ sleep, out }) => {
     const mk = (b, shift, staff, st = 'chua') => { const n = ++id; DATA.shift_reports.push({ id: n, branch_id: B[b].id, work_date: day, shift, status: 'hoan_thanh', recon_status: st, created_by: 1, updated_at: day });
       staff.forEach(([i, source, w, a, z]) => DATA.shift_report_staff.push({ id: ++sid, report_id: n, employee_id: E[i].id, source, worked: w, time_in: a || null, time_out: z || null, absent_reason: w ? null : 'nghỉ', cash_paid: null })); return n; };
     const LOG = (n) => window.__LOG.filter((x) => x[1] === n), eff = async (rid, i) => ((await rpc('app_ca_recon', { p_id: rid }).catch(() => null))?.data?.staff || DATA.shift_report_staff.filter((x) => x.report_id === rid)).find((x) => Number(x.employee_id) === E[i].id);
-    if (role === 'ql') { location.hash = `#/quan-ly/bao-cao?tab=bang-cong&thang=${thang}&the=tong`; await sleep(2500); ok(!$('#bc-mo-khoa') && !$('#bc-khoa-lai'), 'q1. quản lý cơ sở không có nút mở khoá');
+    if (role === 'ql') { location.hash = `#/quan-ly/bao-cao?tab=bang-cong&thang=${thang}&the=tong`; await sleep(2500); ok(!$('#bc-mo-khoa') && !$('#bc-khoa-lai') && !$('#bc-khoa button'), 'q1. quản lý cơ sở không có nút mở khoá');
       let n = 0; for (const [f, a] of [['app_luong_mo', { p_month: thang, p_reason: 'x' }], ['app_luong_khoa', { p_month: thang }]]) try { await rpc(f, a); } catch (_) { n++; } ok(n === 2, 'q2. máy chủ chặn'); return; }
     // ca Sáng: 0 đã duyệt bỏ ca nhưng nay có làm · 1 làm thay đã duyệt x2 nhưng nay không còn trong ca · 2 vẫn nghỉ
     const s0 = mk(0, 'Sáng', [[0, 'lich', 1, '06:45', '12:30'], [2, 'lich', 0]]);
@@ -29,14 +29,12 @@ export default async ({ sleep, out }) => {
       n?.querySelector('summary').click(); await sleep(200); const A = n ? $$('a', n) : []; ok(n?.open && A.length === 2 && A.every((x) => x.getBoundingClientRect().height > 0) && A[0].getAttribute('href') === `#/ca/doi-soat?id=${thu}` && /ca Sáng/.test(txt(A[0])) && /90\.000đ/.test(txt(n)) && /30\.000đ/.test(txt(n)), '4c. bấm ra từng ca, có liên kết tới ca'); tran('4d');
       o[0].cash_paid = null; await bang(); ok(/Cần thu lại 30\.000đ/.test(txt($(`[data-thu="${E[9].id}"]`))), '4e. xoá ô một ca: chỉ còn ca kia'); o[1].cash_paid = null; await bang(); ok(!$('[data-thu]'), '4f. xoá hết ô: nhãn tự hết');
       DATA.shift_reports = DATA.shift_reports.filter((x) => ![thu, th2].includes(x.id)); }
+    // tệp 302 (anh Tiến 10/12 "Chuyển nút, bỏ tự khoá"): Bảng công chỉ còn dòng trạng thái, nút Chốt / Mở lại ở Đối soát lương HRM bước ⑤
     (window.__LUONG ||= {})[thang] = { qua_han: true, mo: false }; await bang();
-    ok(/đã khoá/.test(txt($('#bc-khoa'))) && !!$('#bc-mo-khoa') === (role === 'chu'), '5. tháng quá hạn: ghi đã khoá, nút Mở khoá lương chỉ Chủ có'); tran('6');
-    if (role === 'chu') {
-      $('#bc-mo-khoa').click(); await wait('#bc-mo-f', 40); $('#bc-mo-f [type=submit]').click(); await sleep(300); ok(/lý do/.test(txt($('#bc-mo-f [data-err]'))) && !LOG('app_luong_mo').length, '7. không ghi lý do: không mở'); tran('8');
-      $('#bc-mo-f [name=why]').value = 'sửa giờ một người'; $('#bc-mo-f [type=submit]').click(); await wait('#bc-mo', 100); await sleep(300);
-      ok(LOG('app_luong_mo')[0]?.[2]?.p_reason === 'sửa giờ một người' && /đang MỞ KHOÁ/.test(txt($('#bc-mo'))) && /sửa giờ một người/.test(txt($('#bc-mo'))) && $('#bc-mo').classList.contains('error') && !$('dialog[open]'), `9. mở xong: dòng đỏ kèm lý do (${txt($('#bc-mo'))})`); tran('10');
-      $('#bc-khoa-lai').click(); await wait('#bc-khoa', 100); ok(LOG('app_luong_khoa').length === 1 && !$('#bc-mo'), '11. Khoá lại: hết dòng đỏ');
-    } else { window.__LUONG[thang] = { qua_han: true, mo: true, ly_do: 'abc', boi: 'Chủ', luc: day + ' 09:00:00' }; await bang(); ok(/MỞ KHOÁ/.test(txt($('#bc-mo'))) && !$('#bc-khoa-lai'), '7. Quản lý tổng thấy dòng đỏ, không có nút Khoá lại'); tran('8'); }
+    ok(/đã chốt/.test(txt($('#bc-khoa'))) && ($('#bc-khoa a')?.getAttribute('href') || '').includes('/chot-thang/hrm') && !$('#bc-mo-khoa') && !$('#bc-khoa-lai') && !$('#bc-khoa button'), `5. tháng đã chốt: chỉ dòng trạng thái kèm đường sang Đối soát lương HRM, không còn nút (${txt($('#bc-khoa'))})`); tran('6');
+    window.__LUONG[thang] = { qua_han: true, mo: true, ly_do: 'sửa giờ một người', boi: 'Chủ', luc: day + ' 09:00:00' }; await bang();
+    ok(/đang MỞ LẠI/.test(txt($('#bc-mo'))) && /sửa giờ một người/.test(txt($('#bc-mo'))) && !$('#bc-khoa-lai') && !$('#bc-mo button'), `7. tháng mở lại: dòng vàng kèm lý do, không nút (${txt($('#bc-mo'))})`); tran('8');
+    delete window.__LUONG[thang];
     // khung Sửa
     const c0 = mk(0, 'Chiều', [[3, 'lich', 0], [4, 'ho_tro', 1, '15:00', '23:00'], [5, 'lich', 1, '12:30', '17:30']], 'hoan_thanh'), t0 = mk(0, 'Tối', [[4, 'ho_tro', 1, '15:00', '23:00'], [3, 'lich', 0]]), c1 = mk(1, 'Chiều', [[6, 'lich', 1, '12:30', '17:30']], 'hoan_thanh'); void t0;
     const P = '#db-x2', K = () => $(`${P} .dbs`), row = (b, i) => $(`${P} .x2p-col[data-col="${B[b].id}"] .x2p-pp[data-emp="${E[i].id}"]`);

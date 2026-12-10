@@ -1,4 +1,4 @@
--- 301 — CHỐT BẢNG CÔNG THÁNG Ở ĐỐI SOÁT LƯƠNG HRM (anh Tiến chốt 10/12/2026: "Chuyển nút, bỏ tự khoá"). Chạy lại nhiều lần không sao. Đụng VÙNG KHOÁ 2 (lương).
+-- 302 — CHỐT BẢNG CÔNG THÁNG Ở ĐỐI SOÁT LƯƠNG HRM (anh Tiến chốt 10/12/2026: "Chuyển nút, bỏ tự khoá"). Chạy lại nhiều lần không sao. Đụng VÙNG KHOÁ 2 (lương).
 -- Dùng lại khoá lương của tệp 237 (cửa chặn ở bảng giữ nguyên), chỉ đổi lúc nào tháng bị khoá:
 --   · BỎ tự khoá sau ngày 5 tháng sau. Tháng chỉ khoá khi Chủ bấm "Chốt bảng công tháng" (bước ⑤ trang Đối soát lương HRM) = app_luong_khoa.
 --   · "Mở lại" (chỉ Chủ, ghi lý do) = app_luong_mo, như cũ. Đã chốt rồi mở lại thì chốt lần sau chụp lại kết quả (như Khoá lại cũ).
@@ -8,11 +8,11 @@
 -- Không còn tự chụp / tự khoá theo ngày (các trigger a_luong_chot vẫn gọi hàm này: nay không làm gì)
 create or replace function public.app__luong_chot() returns void language plpgsql security definer set search_path to 'public' as $$
 begin
-  return;   -- tệp 301: bỏ tự khoá sau ngày 5 tháng sau; chụp kết quả lúc Chủ bấm Chốt bảng công tháng (app_luong_khoa)
+  return;   -- tệp 302: bỏ tự khoá sau ngày 5 tháng sau; chụp kết quả lúc Chủ bấm Chốt bảng công tháng (app_luong_khoa)
 end $$;
 
 create or replace function public.app__cv_open(p_date text) returns boolean language sql stable security definer set search_path to 'public' as $$
-  select not exists (select 1 from public.luong_chot c where c.month = left(p_date, 7))   -- tệp 301: chưa chốt bảng công tháng
+  select not exists (select 1 from public.luong_chot c where c.month = left(p_date, 7))   -- tệp 302: chưa chốt bảng công tháng
       or exists (select 1 from public.luong_mo_khoa k where k.month = left(p_date, 7))    -- đã chốt, Chủ đang mở lại
 $$;
 
@@ -57,17 +57,17 @@ begin
 end $$;
 
 -- Bảng công: khoa.qua_han nay = "tháng đã chốt bảng công" (tên khoá giữ để web cũ không lỗi)
-create or replace function pg_temp.va301(p_fn regprocedure, p_cu text, p_moi text, p_dau text) returns void language plpgsql as $va$
+create or replace function pg_temp.va302(p_fn regprocedure, p_cu text, p_moi text, p_dau text) returns void language plpgsql as $va$
 declare d text := pg_get_functiondef(p_fn);
 begin
   if position(p_dau in d) > 0 then return; end if;
-  if position(p_cu in d) = 0 then raise exception '301: không thấy đoạn cần vá trong % — hàm đã đổi, cần xem lại: %', p_fn, left(p_cu, 90); end if;
-  if length(d) - length(replace(d, p_cu, '')) <> length(p_cu) then raise exception '301: đoạn cần vá xuất hiện nhiều lần trong %: %', p_fn, left(p_cu, 90); end if;
+  if position(p_cu in d) = 0 then raise exception '302: không thấy đoạn cần vá trong % — hàm đã đổi, cần xem lại: %', p_fn, left(p_cu, 90); end if;
+  if length(d) - length(replace(d, p_cu, '')) <> length(p_cu) then raise exception '302: đoạn cần vá xuất hiện nhiều lần trong %: %', p_fn, left(p_cu, 90); end if;
   execute replace(d, p_cu, p_moi);
 end $va$;
-select pg_temp.va301('public.app_bang_cong(text)'::regprocedure,
+select pg_temp.va302('public.app_bang_cong(text)'::regprocedure,
 $a$'qua_han', to_char(public.vn_now(), 'YYYY-MM-DD') > to_char(f::date + interval '1 month' + interval '4 days', 'YYYY-MM-DD')$a$,
-$a$'qua_han', exists (select 1 from public.luong_chot c where c.month = p_month) /* tệp 301: đã chốt bảng công */$a$,
-'tệp 301: đã chốt bảng công');
+$a$'qua_han', exists (select 1 from public.luong_chot c where c.month = p_month) /* tệp 302: đã chốt bảng công */$a$,
+'tệp 302: đã chốt bảng công');
 
-insert into public.app_migrations(file) values ('301_chot_bang_cong_thang.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('302_chot_bang_cong_thang.sql') on conflict (file) do nothing;

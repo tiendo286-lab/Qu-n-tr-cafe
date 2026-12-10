@@ -66,5 +66,9 @@ ok(danhDau(null, P, new Map()) === null, '20. chưa so ca được: không lỗi
   const tu = hrmTuPhat(S), S2 = danhDau(S, P, T({ 'phat:50': 'co' }), new Set(['dtru:50']), nguoi);
   ok(tu.size === 1 && tu.has('phat:50') && hrmTuPhat(SC0()).size === 0 && hrmTuPhat(null).size === 0, '22. hrmTuPhat: lấy khoá phiếu phạt mà HRM đã tự phạt');
   ok(it(S2, 'ngx:50').tt === 'vang', '23. HRM tự phạt (phiếu phạt coi như đã có) + đồng ý phiếu trừ → dòng vàng, không kẹt mở'); }
+{ const bu = [{ k: 'lc:5:20261106:3', r: 900, e: 5, d: '2026-11-06', ca: 'Tối', cs: 'ĐK', in: '18:00', out: '22:00', boi: 'Chủ', luc: '2026-12-10 09:00:00', con: true }, { k: 'lc:3:20261103:115', r: 901, e: 3, ca: 'Sáng', cs: 'LHP' }];
+  const S = danhDau(SC0(), P, T(), new Set(['lc:5:20261106:3']), nguoi, bu), g = p(S, 5)?.cu || [];
+  ok(g.length === 1 && g[0].bu?.r === 900 && g[0].cs === 'ĐK' && g[0].ca === 'Tối' && p(S, 5).tt === 'xong', `24. ca đã bù (không còn lệch): một dòng "đã bù" trong khung người, kèm cơ sở / ca, không lặp với dấu tích (${JSON.stringify(g)})`);
+  ok(it(S, 'lc:3:20261103:115') && !(p(S, 3).cu || []).length, '25. dòng bù mà bước so ca vẫn còn lệch: không thêm dòng "đã bù" trùng'); }
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 if (hong.length) process.exit(1);

@@ -12,14 +12,14 @@
 - Không chặn tiền của ca. Bảng mới: RLS + revoke anon/authenticated. Tệp SQL chạy lại không lỗi, dòng cuối ghi `app_migrations`.
 - Bù / Bỏ bù: Chủ + Quản lý tổng (`app__cv_approve_can`). Chốt / Mở lại: chỉ Chủ. Chỉ chốt được tháng đã qua.
 
-## Task 1 — tệp `301_chot_bang_cong_thang.sql` (đợt 3, máy chủ)
+## Task 1 — tệp `302_chot_bang_cong_thang.sql` (đợt 3, máy chủ)
 - `app__luong_chot()` → không làm gì (bỏ tự chụp theo ngày). `app__cv_open(d)` = tháng chưa có trong `luong_chot` HOẶC đang có `luong_mo_khoa`.
 - `app_luong_khoa(m)` = Chốt: chỉ Chủ, tháng đã qua, đang mở; lần đầu → chụp `app__luong_chot_ca(null,m,false)` + `luong_chot`; đã từng chốt → chụp lại (`true`) + xoá `luong_mo_khoa`. LOG `bang_cong_chot` / `luong_khoa_lai`.
 - `app_luong_mo(m, lý do)` = Mở lại: bỏ gọi `app__luong_chot()`, câu báo mới.
 - `app__luong_chan` câu báo mới (Mở lại ở Đối soát lương HRM). `app_bang_cong`: `khoa.qua_han` = đã chốt (vá tại chỗ kiểu tệp 294).
 - Thử: bản sao — trạng thái 3 tháng y nguyên; Chốt/Mở lại đúng quyền; giờ công từng người trước = sau.
 
-## Task 2 — tệp `302_hrm_bu_vao_web.sql` (đợt 2, máy chủ)
+## Task 2 — tệp `303_hrm_bu_vao_web.sql` (đợt 2, máy chủ)
 - Bảng `bc_hrm_bu(report_id, employee_id, month, k, time_in, time_out, by_account, at)`, PK (report_id, employee_id), unique (month, k).
 - `app_bc_hrm_bu(p_month, p_k, p_emp, p_date, p_branch, p_shift, p_in, p_out)`: kiểm quyền, khoá tháng, ca phải `hoan_thanh`, người chưa có trong ca;
   danh sách mới = `app__ca_staff` + người bù (`ho_tro`, có làm, giờ HRM, ghi chú "Bù từ HRM");

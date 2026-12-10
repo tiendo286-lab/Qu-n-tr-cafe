@@ -2,7 +2,7 @@
 // Luật ô tích (spec 2026-12-10 mục 5③.3):
 //   · HRM không có ca (thieu_hrm): không tích tay — file HRM mới có ca thì dòng tự mất và hiện xanh "đã khớp" (nhờ dấu nhớ `kh:`).
 //   · Thiếu giờ ra / quên chấm công / đổi quán / HRM đang phạt / khác chi nhánh / khác ca: tích = đã sửa trên HRM → VÀNG "chờ file"; file mới khớp → xanh.
-//   · HRM ít / nhiều giờ, Tiền mặt + HRM, HRM có web không (chờ nút Bù ở đợt 2): tích = để nguyên = xong (xanh).
+//   · HRM ít / nhiều giờ, Tiền mặt + HRM, HRM có web không (hoặc bấm Bù vào web — tệp 303): tích = để nguyên = xong (xanh).
 //   · Dòng cần phiếu (nghỉ trừ / phạt, x2, phiếu thêm tay, trừ âm tiền, tiền ăn thông ca): tích = ĐỒNG Ý LẬP PHIẾU (khoá `d…`) → vào file nhập HRM → vàng; file HRM có phiếu → xanh.
 //   · Nghỉ / x2 không cần phiếu, đã khớp: chỉ xem (xanh).
 // Dấu cũ `x2: tru: phat: am: tc: kt:` (nghĩa "đã làm trên HRM") không tính là đồng ý; dấu `lc:` cũ của thieu_hrm bỏ qua.
@@ -40,7 +40,8 @@ const ttPhieu = (ph, xong) => { if (!ph.length) return null;
 // Khoá phiếu phạt HRM đã tự phạt (gopNghi: khoản phạt `phieu: 'hrm_tu'`) — đưa cho phieuTrangThai / fileHrm.
 export const hrmTuPhat = (SC) => new Set((SC?.lech || []).flatMap((p) => p.items).filter((i) => i.ng?.muc?.some((m) => m.loai === 'phat' && m.phieu === 'hrm_tu')).map((i) => `phat:${i.ng.id}`));
 
-export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
+// bu = app_bc_hrm_bu_ds().ds (tệp 303): dòng HRM có web không đã bù vào web → hiện trong cu (xanh, có Bỏ bù).
+export function danhDau(SC, P, T, xong = new Set(), nguoi = [], bu = []) {
   if (!SC) return SC;
   const NV = new Map((nguoi || []).map((r) => [Number(r.employee_id), r])), by = new Map(SC.lech.map((p) => [Number(p.e), p]));
   const khung = (e, code, name) => { if (!by.has(e)) { const r = NV.get(e), p = { e, code: code || r?.code || `#${e}`, name: name || r?.name || '', items: [] }; by.set(e, p); SC.lech.push(p); } return by.get(e); };
@@ -64,6 +65,7 @@ export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
     for (const x of ds) { if (gan.has(x.k)) continue; const o = { i: x, s: T.get(x.k), dy: [dyK(x.k)], ok: xong.has(dyK(x.k)) }; o.tt = ttPhieu([o], xong); o.viec = o.tt === 'xanh' ? '' : 'phieu'; (x.loai === 'tc' ? p.tc : p.phLe).push(o); } }
   // dòng đã khớp: khoá `kh:` đã nhớ, hoặc dòng `lc:` anh đã tích mà file mới không còn
   const co = new Set(SC.lech.flatMap((p) => p.items.map((i) => i.k))), da = new Set();
+  for (const b of bu || []) { const g = giaiKhoa(b.k); if (!g || co.has(g.k) || da.has(g.k)) continue; da.add(g.k); const p = khung(g.e); (p.cu ||= []).push({ ...g, cs: b.cs || g.cs, ca: b.ca || g.ca, bu: b }); }
   for (const k of xong) { const g = giaiKhoa(k); if (!g || co.has(g.k) || da.has(g.k)) continue; da.add(g.k); const p = khung(g.e); (p.cu ||= []).push(g); }
   const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
   SC.lech.sort((a, b) => xep(a.code, b.code));

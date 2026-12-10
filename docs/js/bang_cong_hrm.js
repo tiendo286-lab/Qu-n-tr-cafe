@@ -18,23 +18,28 @@ import { dmy } from './tien.js?v=2026.12.10.2';
 import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.10.2';
 
 const CS_TAY = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'];
-const BUOC = [['1', 'Tải file HRM'], ['2', 'Phiếu trên HRM'], ['3', 'So ca'], ['4', 'Bảng công theo ngày'], ['5', 'Xuất phiếu']];
+const BUOC = [['1', 'Tải file HRM'], ['2', 'Phiếu trên HRM'], ['3', 'So ca'], ['4', 'Bảng công theo ngày'], ['5', 'Xuất phiếu & chốt']];
 
 export function hrmHtml(P, X, ml, them = {}) {
   const nv = new Map(); for (const r of [...(them.nguoi || []), ...P.hrm, ...P.tm]) { const e = Number(r.employee_id); if (!nv.has(e) && r.code) nv.set(e, `${r.code} – ${r.name}`); }
   const ds = [...nv.values()].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
   return html`<section class="card stack" id="bch" style="gap:12px">
     <div><h2 style="margin:0">Các bước đối soát lương HRM tháng ${ml}</h2>
-      <div class="st-meta">Tải file HRM → xem phiếu HRM đang có → so từng ca, tích việc đã làm → (bảng công theo ngày — đợt sau) → xuất file phiếu nhập HRM và tải lại kiểm tra.</div></div>
+      <div class="st-meta">Tải file HRM → xem phiếu HRM đang có → so từng ca, tích việc đã làm, bù ca HRM có web không → xem bảng công từng ngày → xuất file phiếu nhập HRM, tải lại kiểm tra → chốt bảng công tháng.</div></div>
     ${!X ? html`<div class="alert warn" id="bch-cu">Máy chủ chưa cập nhật phần này: chưa có phụ cấp thông ca và chưa tích được.</div>` : ''}
-    <nav class="bch-buoc" id="bch-buoc" aria-label="Các bước">${BUOC.map(([n, t]) => html`<a href="#" data-b="${n}" class="${n === '4' ? 'bch-bsau' : ''}"><span class="bch-bso">${n}</span> ${t}${n === '4' ? html` <span class="st-meta">(đợt sau)</span>` : ''}</a>`)}</nav>
+    <nav class="bch-buoc" id="bch-buoc" aria-label="Các bước">${BUOC.map(([n, t]) => html`<a href="#" data-b="${n}"><span class="bch-bso">${n}</span> ${t}</a>`)}</nav>
     <div class="toolbar" style="gap:8px"><input class="input sm" id="bch-nv" type="search" list="bch-nv-ds" placeholder="Lọc nhân viên: gõ mã hoặc tên" autocomplete="off" aria-label="Lọc nhân viên" style="flex:1 1 220px;min-width:0">
       <datalist id="bch-nv-ds">${ds.map((t) => html`<option value="${t}"></option>`)}</datalist></div>
     <section class="bch-s stack" id="bch-s1" style="gap:8px"><h3>① Tải file HRM</h3>${taiKhung(ml)}</section>
     <section class="bch-s stack" id="bch-s2" style="gap:8px"><h3>② Phiếu trên HRM</h3>
       <div class="st-meta">Phiếu cộng / trừ đang có trên HRM mà web không lập, và phạt "Không hoàn thành giao việc" — theo từng người, từng ngày. Chỉ để xem.</div><div id="bch-hp"></div></section>
     <section class="bch-s stack" id="bch-s3" style="gap:8px"><h3>③ So ca web ↔ HRM</h3>${soCaKhung()}</section>
-    <section class="bch-s stack" id="bch-s4" style="gap:6px"><h3>④ Bảng công theo ngày</h3><div class="st-meta">Làm ở đợt sau: bảng từng ngày như Duyệt theo buổi, có người bù từ HRM tô màu riêng.</div></section>
+    <section class="bch-s stack" id="bch-s4" style="gap:8px"><h3>④ Bảng công theo ngày</h3>
+      <div class="st-meta">Bảng từng ngày như Duyệt theo buổi — đây là bảng công cuối cùng của tháng. Người bù từ HRM có viền xanh đậm và chữ "Bù từ HRM". Xem từng ngày, thấy đủ người thì tích "Ngày này đã đủ người" (chỉ để nhớ đã xem tới đâu).</div>
+      <div class="toolbar" style="gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm secondary" id="bch-ng-lui" aria-label="Ngày trước">‹</button>
+        <input class="input sm" type="date" id="bch-ngay" aria-label="Ngày" style="flex:0 1 auto"><button type="button" class="btn sm secondary" id="bch-ng-toi" aria-label="Ngày sau">›</button>
+        <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="check" id="bch-ng-du" disabled> Ngày này đã đủ người</label><span class="st-meta" id="bch-ng-dem"></span></div>
+      <div id="bch-ng-bang"><div class="st-meta">Chọn ngày để xem bảng.</div></div></section>
     <section class="bch-s stack" id="bch-s5" style="gap:10px"><h3>⑤ Xuất phiếu nhập HRM &amp; kiểm tra</h3>
       <h4 style="margin:0">5a. Xuất file phiếu nhập HRM</h4>
       <div class="st-meta">Chỉ phiếu anh đã tích ở bước ③ mới vào file; phiếu HRM đã có thì không làm lại. Mỗi chi nhánh một file phiếu cộng, một file phiếu trừ.</div>
@@ -47,7 +52,10 @@ export function hrmHtml(P, X, ml, them = {}) {
       <h4 style="margin:0">5b. Tải lại file HRM — kiểm tra phiếu</h4>
       <div class="st-meta">Nhập file phiếu lên HRM xong → xuất lại Báo cáo lương → chọn ở đây. Web đếm phiếu đã tích nào HRM đã có, phiếu nào còn thiếu.</div>
       <input type="file" id="bch-fl3" accept=".xlsx,.xls" aria-label="Tải lại file Báo cáo lương để kiểm tra phiếu">
-      <div id="bch-kt5-kq"></div><div id="bch-kt5"></div></section>
+      <div id="bch-kt5-kq"></div><div id="bch-kt5"></div>
+      <h4 style="margin:0">5c. Chốt bảng công tháng</h4>
+      <div class="st-meta">Chốt rồi thì không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này (tiền của ca vẫn làm bình thường). Chỉ Chủ chốt / mở lại.</div>
+      <div id="bch-5c" class="stack" style="gap:8px"></div></section>
   </section>
   <style>
     .bch-buoc { display: flex; flex-wrap: wrap; gap: 6px; } .bch-buoc a { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; min-height: 36px; border-radius: 999px; border: 1px solid var(--line-soft); text-decoration: none; color: inherit; font-size: 13px; }
@@ -58,7 +66,7 @@ export function hrmHtml(P, X, ml, them = {}) {
     .bch-ph { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 4px; }
     .bch-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line-soft); cursor: pointer; min-width: 0; }
     .bch-i input { margin-top: 2px; flex: 0 0 auto; width: 22px; height: 22px; }
-    .bch-i[data-tt="vang"] { background: #fef9c3; } .bch-i[data-tt="xanh"] .bch-c, .bch-i[data-tt="xanh"] .bch-ng { opacity: .6; } .bch-cu { cursor: default; color: #166534; } .bch-okd { width: 22px; text-align: center; font-weight: 700; }
+    .bch-i[data-tt="vang"] { background: #fef9c3; } .bch-i[data-tt="xanh"] .bch-c, .bch-i[data-tt="xanh"] .bch-ng { opacity: .6; } .bch-cu { cursor: default; color: #166534; } .bch-dabu { background: #f0fdf4; } .bch-dabu .bch-c { opacity: 1 !important; } .bch-kt { display: flex; flex-direction: column; gap: 2px; font-size: 14px; } .bch-kt-ok { color: #166534; } .bch-kt-con { color: #92400e; font-weight: 600; } .bch-okd { width: 22px; text-align: center; font-weight: 700; }
     .bch-vc { font-size: 12px; font-weight: 700; } .bch-pb { display: flex; flex-direction: column; gap: 2px; border: 1px dashed #dc2626; border-radius: 8px; padding: 6px 8px; margin-top: 4px; font-size: 13px; } .bch-pb-c { border-color: #16a34a; }
     .bch-pb[data-trang="co"] { border-style: solid; background: #f0fdf4; } .bch-pt { color: var(--ink-2); } .bch-kbtn { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
     .bch-tc { border-top: 1px dashed var(--line-soft); } .bch-tc > summary { cursor: pointer; min-height: 40px; padding: 9px 0; line-height: 1.4; font-size: 14px; } .bch-tca { display: flex; gap: 8px; align-items: center; min-height: 40px; }
@@ -125,6 +133,8 @@ function hpHtml(L, le) {
 export function hrmMount(P, month, ml, onErr, them = {}) {
   let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null, PT = null, tu = null;   // tu = phiếu phạt HRM đã tự phạt; CC = các dòng Bảng chấm công (null = chưa chọn); PT = trạng thái từng phiếu web so với file
   let NL = null, NC = null;   // file đang lưu trên máy chủ: { ten, n, at, by }
+  let BU = null, T4 = null;   // BU = app_bc_hrm_bu_ds { can, ds } (tệp 303, null = chưa có); T4 = app_cv_thang của tháng (bảng ngày bước ④)
+  const kt = them.khoa || null, daChot = !!(kt?.qua_han && !kt?.mo);   // tệp 302: kt = trạng thái chốt bảng công tháng (app_bang_cong.khoa)
   const goc = $('#bch-fl');
   const luc = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || ''); return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}` : (t || ''); };
   const ai = (o) => `${o.by ? `${o.by} tải lên` : 'tải lên'} lúc ${luc(o.at)}`;
@@ -151,14 +161,14 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       ${thieu.length ? html`<details id="bch-kt5-thieu"><summary style="cursor:pointer;font-weight:700;min-height:36px;line-height:36px">${thieu.length} phiếu đã tích mà file HRM chưa có</summary>
         ${thieu.map((i) => html`<div class="bch-th" data-k="${i.k}" data-nv="${`${i.code} – ${i.name}`.toLowerCase()}"><strong>${i.code} – ${i.name}</strong> · ${dmy(i.date).slice(0, 5)} · ${i.branch} · ${i.text}${i.s?.tien ? ` · ${vnd(i.s.tien)}đ` : ''}</div>`)}</details>` : ''}`); };
   const veHp = () => { const o = $('#bch-hp'); if (o) o.innerHTML = str(hpHtml(L, PT?.hrmLe || [])); };
-  const veBuoc = () => { const x = { 1: !!L, 2: !!L, 3: !!SC && SC.lech.every((p) => p.tt !== 'mo'), 5: !!SC && !SC.conPhieu && !!PT && P.hrm.every((p) => p.items.every((i) => i.tm || !xong.has(dyK(i.k)) || PT.T.get(i.k)?.trang === 'co')) };
+  const veBuoc = () => { const x = { 1: !!L, 2: !!L, 3: !!SC && SC.lech.every((p) => p.tt !== 'mo'), 4: ngDays().every((d) => xong.has(ngKey(d))), 5: daChot };
     $$('#bch-buoc a').forEach((a) => { a.dataset.xong = x[a.dataset.b] ? '1' : '0'; }); };
   // so ca, gộp nghỉ / x2, gắn phiếu và trạng thái từng dòng (bang_cong_hrm_viec_tinh.js)
   const tinhSc = () => { SC = null; scLoi = ''; tu = null; PT = L ? phieuTrangThai(P, L, mau) : null;
     if (!L || !W) return;
     try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
       tu = hrmTuPhat(SC); PT = phieuTrangThai(P, L, mau, tu);
-      danhDau(SC, P, PT.T, xong, them.nguoi || []); SC.coKhoan = Array.isArray(them.khoan); } catch (e) { SC = null; scLoi = e.message; } };
+      danhDau(SC, P, PT.T, xong, them.nguoi || [], BU?.ds || []); SC.coKhoan = Array.isArray(them.khoan); SC.buCan = !!BU?.can && !daChot; } catch (e) { SC = null; scLoi = e.message; } };
   // bộ lọc bước ③ + ô lọc nhân viên chung (lọc cả bước ②)
   const locNv = () => { const q = ($('#bch-nv')?.value || '').trim().toLowerCase(); if (!q) return () => true;
     const ma = /^(\S+) – /.exec(q)?.[1]; return (el) => (el.dataset.nv || '').includes(q) || (!!ma && !!el.dataset.ma && el.dataset.ma === maGon(ma)); };
@@ -182,7 +192,55 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     $$('#bch-sc-ds details').forEach((d) => { if (mo.has(kd(d))) d.open = true; });
     for (const id of ['#bch-sc-cs', '#bch-sc-kieu', '#bch-sc-viec', '#bch-sc-chua']) $(id)?.addEventListener('change', locSc);
     locSc(); };
-  const veHet = () => { veHp(); veSc(); veXuat(); ve5b(); veBuoc(); };
+  // ---- ④ Bảng công theo ngày (dùng lại bảng xem cả ngày của Duyệt theo buổi; người bù từ HRM tô viền riêng)
+  const [yy, mm] = month.split('-').map(Number), ngCuoi = `${month}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}`;
+  const ngKey = (d) => `ngay:${d.replace(/-/g, '')}`, ngDays = () => { const a = []; for (let d = new Date(`${month}-01T00:00:00Z`); d.toISOString().slice(0, 10) <= ngCuoi; d.setUTCDate(d.getUTCDate() + 1)) a.push(d.toISOString().slice(0, 10)); return a; };
+  const ve4 = () => { const i = $('#bch-ngay'); if (!i) return; i.min = `${month}-01`; i.max = ngCuoi;
+    const ds = ngDays(), da = ds.filter((d) => xong.has(ngKey(d))).length, c = $('#bch-ng-du'), d = i.value;
+    if (c) { c.checked = !!d && xong.has(ngKey(d)); c.disabled = !d || !can; }
+    const o = $('#bch-ng-dem'); if (o) o.textContent = `Đã xem ${da}/${ds.length} ngày${BU?.ds?.length ? ` · đã bù ${BU.ds.length} ca từ HRM` : ''}`; };
+  let ngLan = 0;
+  const veNgay = async (d) => { const host = $('#bch-ng-bang'); if (!host) return; ve4(); if (!d) { host.innerHTML = str(html`<div class="st-meta">Chọn ngày để xem bảng.</div>`); return; }
+    if (!BU?.can) { host.innerHTML = str(html`<div class="st-meta" id="bch-ng-quyen">Bảng ngày chỉ Chủ / Quản lý tổng xem được (như trang Duyệt theo buổi).</div>`); return; }
+    const lan = ++ngLan; host.innerHTML = str(html`<div class="st-meta">Đang tải bảng ngày ${dmy(d)}…</div>`);
+    try { const [B, S, D] = await Promise.all([import('./pages/duyet_buoi_bang.js?v=2026.12.10.1'), import('./pages/duyet_buoi_sua.js?v=2026.12.10.1'), import('./dinh_bien_tinh.js?v=2026.12.10.1')]);
+      if (!T4) T4 = await rpc('app_cv_thang', { p_month: month }).catch(() => null);
+      if (!$('#bch-ng-css')) document.head.insertAdjacentHTML('beforeend', `<style id="bch-ng-css">${D.DB_CSS}${S.SUA_CSS}</style>`);
+      const quan = [...new Map((T4 || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
+      if (lan !== ngLan) return;
+      await B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], onEdit: async () => { await docBu(); W = null; if (L) await dungL(L, null, false); } });
+    } catch (e) { if (lan === ngLan) host.innerHTML = str(html`<div class="alert error">Chưa tải được bảng ngày: ${e.message || e}</div>`); } };
+  const docBu = async () => { BU = await rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => null); };
+  // ---- 5c Chốt bảng công tháng (tệp 302: chính là khoá lương tháng; bỏ tự khoá sau ngày 5) — bảng kiểm chỉ nhắc, không chặn
+  const nayThang = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+  const ve5c = () => { const o = $('#bch-5c'); if (!o) return;
+    const thua = SC ? SC.lech.flatMap((p) => p.items).filter((i) => i.kieu === 'thua_hrm' && i.tt === 'mo').length : null;
+    const buNg = new Set((BU?.ds || []).map((b) => b.e)).size, ds = ngDays(), daXem = ds.filter((d) => xong.has(ngKey(d))).length;
+    const tich5 = PT ? P.hrm.flatMap((p) => p.items.filter((i) => !i.tm && xong.has(dyK(i.k)))) : [], thieu5 = PT ? tich5.filter((i) => PT.T.get(i.k)?.trang !== 'co').length : null;
+    const choDuyet = (them.covers || []).filter((c) => !c.approved).length;
+    const muc = [[thua === 0, thua == null ? 'Chưa so ca với file HRM (bước ①–③).' : thua ? `Còn ${thua} dòng "HRM có, web không" chưa xử lý (bước ③).` : 'Không còn dòng "HRM có, web không" chưa xử lý.'],
+      [true, BU ? `Đã bù ${BU.ds.length} ca / ${buNg} người từ HRM vào web.` : 'Máy chủ chưa có phần bù ca từ HRM.'],
+      [daXem === ds.length, `Đã xem bảng ngày ${daXem}/${ds.length} ngày (bước ④).`],
+      [thieu5 === 0, thieu5 == null ? 'Chưa tải lại file HRM để kiểm tra phiếu (5b).' : thieu5 ? `Còn ${thieu5} phiếu đã tích mà file HRM chưa có (5b).` : `Phiếu đã tích: HRM đã có đủ ${tich5.length}.`],
+      [!choDuyet, choDuyet ? `Còn ${choDuyet} dòng nghỉ / làm thay chưa duyệt (Duyệt theo buổi).` : 'Nghỉ / làm thay đã duyệt hết.']];
+    const ds5 = html`<div class="bch-kt" id="bch-5c-kt">${muc.map(([ok, t]) => html`<div class="${ok ? 'bch-kt-ok' : 'bch-kt-con'}">${ok ? '✓' : '•'} ${t}</div>`)}</div>`;
+    o.innerHTML = str(daChot ? html`<div class="alert ok" id="bch-5c-chot"><strong>Bảng công tháng ${ml} đã chốt.</strong> Không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này.
+        ${them.chu ? html`<div style="margin-top:6px"><button type="button" class="btn sm secondary" id="bch-5c-mo">Mở lại</button></div>` : html`<div class="st-meta">Cần sửa thì nhờ Chủ mở lại.</div>`}</div>`
+      : html`${kt?.mo ? html`<div class="alert warn" id="bch-5c-dangmo">Tháng này đã chốt, đang MỞ LẠI: ${kt.boi || ''} mở lúc ${luc(kt.luc)}, lý do: ${kt.ly_do}. Sửa xong bấm Chốt lại.</div>` : ''}${ds5}
+        ${month >= nayThang ? html`<div class="st-meta" id="bch-5c-chua">Hết tháng ${ml} mới chốt được.</div>`
+          : them.chu ? html`<div><button type="button" class="btn" id="bch-5c-chot-btn">${kt?.mo ? 'Chốt lại bảng công tháng' : 'Chốt bảng công tháng'} ${ml}</button></div>` : html`<div class="st-meta" id="bch-5c-chu">Chỉ Chủ chốt bảng công tháng.</div>`}`); };
+  $('#bch-5c')?.addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b) return;
+    if (b.id === 'bch-5c-chot-btn') { const con = [...document.querySelectorAll('#bch-5c-kt .bch-kt-con')].map((x) => x.textContent.trim().replace(/^• /, ''));
+      if (!window.confirm(`Chốt bảng công tháng ${ml}?\n\nChốt rồi thì không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này. Cần sửa thì Chủ bấm Mở lại.${con.length ? `\n\nCòn nhắc:\n- ${con.join('\n- ')}` : ''}`)) return;
+      b.disabled = true; try { await rpc('app_luong_khoa', { p_month: month }); them.xongKt?.(`Đã chốt bảng công tháng ${ml}.`); } catch (e) { b.disabled = false; onErr?.(e.message); } return; }
+    if (b.id === 'bch-5c-mo') { const d = dialog(html`<form class="stack" id="bch-mo-f" style="gap:10px"><h2 style="margin:0">Mở lại bảng công tháng ${ml}</h2><div>Mở rồi thì sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này. Sửa xong bấm Chốt lại ở đây.</div>
+        <label class="field"><span>Lý do mở lại (bắt buộc)</span><input class="input" name="why" maxlength="500" autocomplete="off"></label><div data-err></div>
+        <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Hủy</button><button class="btn sm" type="submit">Mở lại</button></div></form>`);
+      d.querySelector('[data-x]').addEventListener('click', () => { d.close(); d.remove(); });
+      d.querySelector('form').addEventListener('submit', async (e2) => { e2.preventDefault(); const w = e2.target.why.value.trim(), s = e2.target.querySelector('[type=submit]'), loi = (t) => { d.querySelector('[data-err]').innerHTML = str(html`<div class="alert error">${t}</div>`); };
+        if (!w) { loi('Ghi lý do mở lại.'); return; } s.disabled = true;
+        try { await rpc('app_luong_mo', { p_month: month, p_reason: w }); d.close(); d.remove(); them.xongKt?.(`Đã mở lại bảng công tháng ${ml}. Sửa xong nhớ bấm Chốt lại ở bước ⑤.`); } catch (e) { s.disabled = false; loi(e.message); } }); } });
+  const veHet = () => { veHp(); veSc(); veXuat(); ve5b(); ve4(); ve5c(); veBuoc(); };
   const loiSc = (m) => { $('#bch-sc-loi2')?.remove(); sc.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-sc-loi2">${m}</div>`)); };
   const tich = async (k, v) => { await rpc('app_bc_hrm_xong', { p_month: month, p_k: k, p_xong: v }); if (v) xong.add(k); else xong.delete(k);
     if (k[0] === 'd') for (const p of P.hrm) for (const i of p.items) if (dyK(i.k) === k) i.dy = v; };   // giữ cột ĐỒNG Ý LẬP của nút Tải Excel đúng
@@ -211,6 +269,24 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   sc?.addEventListener('change', async (ev) => { const b = ev.target.closest('input[data-lc], input[data-dy]'); if (!b) return; const v = b.checked; b.disabled = true;
     try { if (b.dataset.lc) await tich(b.dataset.lc, v); else await tichNhieu(b.dataset.dy.split(' ').filter(Boolean), v); tinhSc(); veHet(); }
     catch (e) { tinhSc(); veHet(); loiSc(e.message); } });
+  // tệp 303: Bù vào web / Bỏ bù — xong thì đọc lại ca web + dấu bù rồi so lại (dòng HRM có web không thành dòng xanh "Đã bù vào web")
+  const sauBu = async (m) => { await docBu(); W = null; if (L) await dungL(L, null, false); else veHet(); const o = $('#bch-sc-dau'); if (o) o.insertAdjacentHTML('afterbegin', str(html`<div class="alert ok" id="bch-bu-ok">${m}</div>`)); };
+  sc?.addEventListener('click', async (ev) => { const bb = ev.target.closest('button[data-bu], button[data-bobu]'); if (!bb) return; ev.preventDefault();
+    const k = bb.dataset.bu || bb.dataset.bobu, p = SC?.lech.find((x) => x.items.some((i) => i.k === k) || (x.cu || []).some((g) => g.bu?.k === k));
+    const i = p?.items.find((x) => x.k === k), g = (p?.cu || []).find((x) => x.bu?.k === k), ai = p ? `${p.code} – ${p.name}` : '';
+    if (bb.dataset.bu) { if (!i || !window.confirm(`Bù ${ai} vào ca ${i.ca} ${i.cs} ngày ${dmy(i.d)}?\n\nWeb ghi người này đi làm ca này: làm thêm, không x2, giờ theo HRM ${i.hrm.vao}–${i.hrm.ra}. Tiền của ca không đổi. Bấm nhầm thì Bỏ bù.`)) return;
+      bb.disabled = true; try { await rpc('app_bc_hrm_bu', { p_month: month, p_k: k, p_emp: Number(p.e), p_date: i.d, p_cs: i.cs, p_shift: i.ca, p_in: i.hrm.vao, p_out: i.hrm.ra }); await sauBu(`Đã bù ${ai} vào ca ${i.ca} ${i.cs} ngày ${dmy(i.d)}.`); }
+      catch (e) { bb.disabled = false; loiSc(`Chưa bù được: ${e.message}`); } return; }
+    if (!g || !window.confirm(`Bỏ bù ${ai} ở ca ${g.ca} ${g.cs} ngày ${dmy(g.d)}?\n\nWeb bỏ người này khỏi nhân sự ca đó (như trước khi bù).`)) return;
+    bb.disabled = true; try { await rpc('app_bc_hrm_bo_bu', { p_month: month, p_k: k }); await sauBu(`Đã bỏ bù ${ai} ở ca ${g.ca} ${g.cs} ngày ${dmy(g.d)}.`); } catch (e) { bb.disabled = false; loiSc(`Chưa bỏ bù được: ${e.message}`); } });
+  // ④: chọn ngày / lùi / tới; tích "Ngày này đã đủ người"
+  const doiNgay = (d) => { const i = $('#bch-ngay'); if (!i || !d || d < `${month}-01` || d > ngCuoi) return; i.value = d; veNgay(d); };
+  const cong1 = (d, n) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  $('#bch-ngay')?.addEventListener('change', (ev) => veNgay(ev.target.value));
+  $('#bch-ng-lui')?.addEventListener('click', () => doiNgay(cong1($('#bch-ngay').value || `${month}-02`, -1)));
+  $('#bch-ng-toi')?.addEventListener('click', () => doiNgay($('#bch-ngay').value ? cong1($('#bch-ngay').value, 1) : `${month}-01`));
+  $('#bch-ng-du')?.addEventListener('change', async (ev) => { const d = $('#bch-ngay')?.value, c = ev.target; if (!d) return; c.disabled = true;
+    try { await tich(ngKey(d), c.checked); } catch (e) { c.checked = !c.checked; onErr?.(e.message); } c.disabled = false; ve4(); ve5c(); veBuoc(); });
   sc?.addEventListener('click', async (ev) => { const kn = ev.target.closest('button[data-kt-nv]'); if (kn) { ev.preventDefault(); ktMo(null, Number(kn.dataset.ktNv), kn.dataset.ktCong !== '0'); return; }
     const tim = (id) => (them.khoan || []).find((x) => String(x.id) === String(id));
     const ks = ev.target.closest('button[data-kt-sua]'); if (ks) { ev.preventDefault(); const k = tim(ks.dataset.ktSua); if (k) ktMo(k); return; }
@@ -238,7 +314,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (sc) sc.innerHTML = ''; const o = $('#bch-cc-kq'); if (o) o.innerHTML = ''; for (const s of ['#bch-fl', '#bch-fc', '#bch-fl2', '#bch-fl3']) { const i = $(s); if (i) i.value = ''; }
     veNho(); veHet(); });
   // Mở trang: tháng này đã có file lưu trên máy chủ thì dùng luôn (trừ khi anh đã kịp chọn file mới, hoặc đã sang trang khác)
-  (async () => { const r = await nhoDoc(month); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
+  (async () => { const [r] = await Promise.all([nhoDoc(month), docBu()]); veHet(); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
     if (Array.isArray(r.cc?.data)) { CC = r.cc.data; NC = r.cc; ccOk(r.cc.n); }
     if (r.luong?.data) { NL = r.luong; if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang so ca…</div>`); veNho(); await dungL(r.luong.data); } else veNho(); })();
   // ---- Phiếu cộng / trừ thêm (tệp 299): mở từ khung người ở bước ③; thêm mới thì tự tích đồng ý (anh thêm là muốn lập); xong tải lại trang

@@ -71,6 +71,7 @@ const STYLE = html`<style>
   .x2p-pp.r { background: #fee2e2; color: #b91c1c; font-weight: 600; }
   .x2p-pp .st-meta { color: inherit; opacity: .85; }
   .x2p-pp.mv { outline: 2px dashed #f59e0b; }
+  .x2p-pp.bu { outline: 3px solid #15803d; outline-offset: 1px; } .x2p-bu { flex-basis: 100%; font-size: 12px; font-weight: 700; color: #15803d; }
   /* 30/11 (anh Tiến): màu theo người — đi làm xanh · được x2 xanh đậm · nghỉ đỏ · cần xử lý vàng */
   .x2p-pp.c-lam { background: #dcfce7; color: #166534; font-weight: 400; }
   .x2p-pp.c-x2 { background: #166534; color: #fff; font-weight: 600; }
@@ -138,6 +139,7 @@ async function pool(items, n, fn) {
 //   nút Duyệt ca này (Chủ / Quản lý tổng) = phân loại + duyệt một lần (app_cv_approve nhận luôn phần phân loại, như nút Duyệt sẵn có).
 export async function render({ params, embed }) {
   const xem = embed?.ngay || '', cs = Number(embed?.cs) || null;   // xem = chế độ xem cả ngày; cs = chỉ một quán
+  const buOf = new Map((embed?.bu || []).map((b) => [`${b.r}:${b.e}`, b]));   // tệp 303: người bù từ HRM (trang Đối soát lương HRM, bước ④) — tô viền riêng
   const tab = TABS.some(([k]) => k === params.tab) ? params.tab : 'cho';
   const month = /^\d{4}-\d{2}$/.test(params.thang || '') ? params.thang : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
   const board = params.kieu !== 'ds' && tab !== 'xong';   // bảng theo ca (mặc định); ?kieu=ds = danh sách cũ
@@ -382,7 +384,8 @@ export async function render({ params, embed }) {
       if (mv) return html`<div class="x2p-pp ${p.k} g c-mv ${ncl}" data-emp="${p.id}" data-mv="${mv.dir}"><span class="x2p-ic">⇄</span><span>${p.label}</span>
         <span class="st-meta">${mv.dir === 'ra' ? `đổi cơ sở → sang ${mv.other}` : `đổi cơ sở ← từ ${mv.other} · ${hrs(p.hours)} giờ`}${why}</span>${nbtn}${edBtn}${doHtml}</div>`;
       const cl = p.k === 'x' ? 'c-nghi' : p.k === 'p' && !green ? 'c-xl' : p.x2 ? 'c-x2' : 'c-lam';   // 30/11: màu theo người
-      return html`<div class="x2p-pp ${p.k} ${green ? 'g' : 'r'} ${cl} ${o ? 'mv' : ''} ${ncl}" data-emp="${p.id}" ${tg ? 'data-tg' : ''}><span class="x2p-ic">${p.k === 'v' ? '✓' : p.k === 'x' ? '✗' : '+'}</span><span>${p.label}</span>
+      const bu = p.rid ? buOf.get(`${p.rid}:${p.id}`) : null;
+      return html`<div class="x2p-pp ${p.k} ${green ? 'g' : 'r'} ${cl} ${o ? 'mv' : ''} ${ncl} ${bu ? 'bu' : ''}" data-emp="${p.id}" ${tg ? 'data-tg' : ''}>${bu ? html`<span class="x2p-bu" title="${`${bu.boi || ''} bấm lúc ${String(bu.luc || '').slice(0, 16)} · giờ HRM ${bu.in}–${bu.out}`}">Bù từ HRM</span>` : ''}<span class="x2p-ic">${p.k === 'v' ? '✓' : p.k === 'x' ? '✗' : '+'}</span><span>${p.label}</span>
         <span class="st-meta">${p.k === 'x' ? (o ? `nghỉ → đang làm ở ${o.name}` : 'nghỉ') : p.k === 'p' ? nc ? `${nc} · ${hrs(p.hours)} giờ` : `làm ngoài lịch · ${hrs(p.hours)} giờ${o ? ` ← có lịch ở ${o.name}` : ''}` : `${hrs(p.hours)} giờ`}${nc && p.k === 'p' ? '' : why}</span>${nbtn}${edBtn}${doHtml}</div>${hai}`; };
     // Gợi ý: ghi có làm ở HAI quán cùng buổi và trùng giờ → có phải đổi cơ sở sang quán mà người đó là người ngoài lịch?
     const haiQuan = (p, bid, d, sh) => { const me = ros.find((x) => x.report_id === p.rid && x.employee_id === p.id); if (!me || me.source !== 'lich' || anGy.has(`${p.rid}:${p.id}`)) return '';
@@ -685,7 +688,7 @@ export async function render({ params, embed }) {
         const id = Number(b.dataset.redo), bid = Number(b.closest('.x2p-col').dataset.col), [date, shift] = gcur.split('|'), key = gcur;
         let C; try { C = await rpc('app_cv_get', { p_id: id }); } catch (er) { b.disabled = false; flashNow(er.message || String(er), 'error'); return; }
         if (gcur !== key) return;
-        if (!C.open) { b.disabled = false; flashNow('Tháng này đã khoá lương, chỉ xem. Chủ mở khoá ở Bảng công.', 'error'); return; }
+        if (!C.open) { b.disabled = false; flashNow('Tháng này đã chốt bảng công, chỉ xem. Chủ mở lại ở Chốt tháng › Đối soát lương HRM.', 'error'); return; }
         if (C.state !== 'da_duyet') { b.disabled = false; flashNow(C.state === 'khong_can' ? 'Ca này không có ai nghỉ hay làm thay.' : 'Ca này vừa đổi trạng thái — tải lại trang.', 'warn'); return; }
         redo.set(id, { id, branch_id: bid, branch: bname(bid), date, shift, C, done: true }); await redrawCol(bid); });
       $('#x2p-m', root)?.addEventListener('change', (e) => nav({ thang: e.target.value }));
