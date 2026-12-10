@@ -148,7 +148,8 @@ export function docMauHrm(rows) {
 export const dyK = (k) => `d${k}`;
 // Trạng thái từng phiếu web so với file HRM: T = Map(k → { tien, gc, laCong, trang: 'co' (HRM đã có y hệt) | 'chua' | 'thieu' (chưa tính được tiền / mã không có trên HRM), vi });
 // hrmLe = phiếu trên HRM không khớp phiếu web nào (bước ② và 5b). Luật khớp: cùng mã, ngày, số tiền, cộng / trừ, chi nhánh — HRM có mấy phiếu thì khớp bấy nhiêu.
-export function phieuTrangThai(P, L, mau = {}) {
+// tu = Set khoá phiếu phạt mà HRM đã tự phạt quên chấm công (gopNghi đánh `phieu: 'hrm_tu'`) → coi như HRM đã có, không vào file (khỏi phạt hai lần).
+export function phieuTrangThai(P, L, mau = {}, tu = null) {
   const codeOf = new Map(P.hrm.concat(P.tm).map((p) => [p.employee_id, p.code]));
   const csHrm = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k])), daCo = new Map();
   (L?.phieu || []).forEach((x, j) => { const cs = csHrm.get(String(x.cs).toLowerCase()), k = `${x.ma}|${x.ngay}|${x.tien}|${x.tru ? 't' : 'c'}|${cs || '*'}`; (daCo.get(k) || daCo.set(k, []).get(k)).push(j); });
@@ -156,6 +157,7 @@ export function phieuTrangThai(P, L, mau = {}) {
   const T = new Map(), ca = (i) => `${i.shift ? `ca ${i.shift} ` : ''}${dmyDay(i.date).slice(0, 5)}`;
   for (const p of P.hrm) for (const i of p.items) {
     if (i.tm) continue;
+    if (tu?.has(i.k)) { T.set(i.k, { tien: i.tien ?? null, gc: '', laCong: false, trang: 'co', vi: 'HRM đã tự phạt quên chấm công' }); continue; }
     const laCong = i.loai === 'x2' || i.loai === 'tc' || i.loai === 'tay_c', g = maGon(p.code); let t = i.tien ?? null, gc = '', vi = '';
     if (L && !L.nv[g] && !mau[g]) { T.set(i.k, { tien: t, gc, laCong, trang: 'thieu', vi: `không có mã ${p.code} trong file HRM` }); continue; }
     if (i.loai === 'x2') { const l = luongGio(L, p.code, i.date); if (l) t = Math.round(i.gio * l); else vi = L ? 'không có lương giờ trong file HRM' : 'chưa đưa file Báo cáo lương';
@@ -177,8 +179,8 @@ export function phieuTrangThai(P, L, mau = {}) {
 }
 // Dựng các file nhập. P = phieuHrm(...); L = docLuongHrm(...) hoặc null; mau = gộp các docMauHrm; dy = Set khoá đồng ý (dyK) — null = mọi phiếu (bài thử / Excel).
 // Chỉ phiếu anh đã tích đồng ý vào file (anh Tiến 10/12); bỏ phiếu HRM đã có y hệt. Chưa tính được tiền / mã không có trên HRM → `thieu` (anh tự lập).
-export function fileHrm(P, L, mau = {}, dy = null) {
-  const { T } = phieuTrangThai(P, L, mau);
+export function fileHrm(P, L, mau = {}, dy = null, tu = null) {
+  const { T } = phieuTrangThai(P, L, mau, tu);
   const dong = { cong: {}, tru: {} }, thieu = [], bo = { daCo: 0, chuaTich: 0 };
   for (const p of P.hrm) for (const i of p.items) {
     const s = T.get(i.k); if (!s) continue;

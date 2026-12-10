@@ -89,7 +89,10 @@ ok(F.bo.daCo === 1 && !dg('tru', 'LHP', '003').length, '26. dấu "đã làm" c�
   const Lx = docLuongHrm({ ...LUONG, 'Phiếu cộng tiền, trừ tiền': [...LUONG['Phiếu cộng tiền, trừ tiền'], ['001', 'Hrm Một', 'Phiếu trừ tiền', 'Phiếu phạt', 'Tiền', 'Milano coffee LHP', '07/11/2026', 50000, 'đi trễ nhiều lần']] });
   const le = phieuTrangThai(P2, Lx, M).hrmLe;
   ok(le.length === 1 && le[0].ma === '1' && le[0].ten === 'Phiếu phạt' && le[0].ghi === 'đi trễ nhiều lần' && le[0].nv === 'Hrm Một' && le[0].loai === 'Phiếu trừ tiền' && le[0].tru && le[0].tien === 50000,
-    `26d. phiếu trên HRM mà web không có: đủ tên phiếu, ghi chú, tên nhân viên (${JSON.stringify(le[0])})`); }
+    `26d. phiếu trên HRM mà web không có: đủ tên phiếu, ghi chú, tên nhân viên (${JSON.stringify(le[0])})`);
+  const tu = new Set(['phat:13']), Tt = phieuTrangThai(P2, L, M, tu).T, Ft = fileHrm(P2, L, M, new Set([dyK('phat:13')]), tu);
+  ok(Tt.get('phat:13')?.trang === 'co' && /tự phạt/.test(Tt.get('phat:13').vi) && !Ft.files.some((x) => x.rows.slice(1).some((d) => /Phạt bỏ/.test(d[9]))) && Ft.bo.daCo >= 1,
+    '26e. HRM đã tự phạt quên chấm công: phiếu phạt web coi như HRM đã có, dù có tích cũng không vào file (khỏi phạt hai lần)'); }
 ok(dg('cong', 'LHP', 'NV04').some((x) => x[8] === 144000) && dg('cong', 'LL', 'NV04').some((x) => x[8] === 12500) && dg('cong', 'ĐK', 'NV04').some((x) => x[8] === 12500 && /Phụ cấp thông ca 10\/11 \(LL ca Sáng/.test(x[9])), '27. x2 ma chay 6 × 24.000; thông ca 12.500đ ở từng chi nhánh');
 ok(dg('cong', 'LL', '002').concat(dg('cong', 'ĐK', '002'), dg('cong', 'LHP', '002')).map((x) => x[8]).join() === '20000,20000,20000' && dg('cong', 'LL', '002')[0][2] === 'Hrm Hai', '28. người lương tháng vẫn có phiếu thông ca 20.000đ × 3, mã + tên như HRM ghi');
 ok(F.thieu.length === 0, `29. đủ lương giờ thì không còn dòng thiếu tiền (${F.thieu.map((x) => x.k + ' ' + x.vi)})`);

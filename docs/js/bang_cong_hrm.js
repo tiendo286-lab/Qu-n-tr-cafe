@@ -11,7 +11,7 @@ import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09
 import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.16';
 import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.16';
 import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.09.16';
-import { danhDau, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.09.16';
+import { danhDau, hrmTuPhat, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.09.16';
 import { xlsx } from './excel.js?v=2026.12.09.16';
 import { rpc } from './sb.js?v=2026.12.09.16';
 import { dmy } from './tien.js?v=2026.12.09.16';
@@ -93,7 +93,7 @@ const LOAI_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 // 5a: từng file sẽ tải, phiếu không đưa vào, phiếu anh phải tự lập
 function xuatHtml(F, nMau, khoa) {
   const tong = F.files.reduce((a, f) => a + f.so, 0), khongMail = F.files.reduce((a, f) => a + f.rows.slice(1).filter((d) => !d[1]).length, 0);
-  return html`${khoa ? html`<div class="alert error" id="bch-khoa">${khoa.n ? `Chưa tải được file phiếu: còn ${khoa.n} chỗ lệch ca chưa xử lý ở bước ③. Sửa trên HRM rồi tích ô đầu dòng (hoặc tải lại file HRM), hoặc tích "để nguyên" những chỗ anh cố ý giữ.` : `Chưa tải được file phiếu vì chưa so ca được: ${khoa.loi}`}</div>` : ''}
+  return html`${khoa ? html`<div class="alert error" id="bch-khoa">${khoa.n ? `Chưa tải được file phiếu: còn ${khoa.n} chỗ lệch ca chưa xử lý ở bước ③. Sửa trên HRM rồi tích ô đầu dòng; dòng "HRM không có ca" không tích được — thêm ca trên HRM rồi tải lại file HRM.` : `Chưa tải được file phiếu vì chưa so ca được: ${khoa.loi}`}</div>` : ''}
     ${tong ? html`<div><strong id="bch-xt">${tong} phiếu trong ${F.files.length} file</strong> <span class="st-meta">— mỗi chi nhánh một file phiếu cộng, một file phiếu trừ; mỗi phiếu một dòng.</span></div>
       <div id="bch-fs">${F.files.map((f, i) => html`<div class="bch-f" data-loai="${f.loai}" data-cs="${f.cs}"><span><span class="pill bch-${f.loai === 'cong' ? 'ok' : 'tru'}">${f.loai === 'cong' ? 'Phiếu cộng' : 'Phiếu trừ'}</span> <strong>${f.cs}</strong> · ${f.so} phiếu · ${vnd(f.tong)}đ</span>
         <button type="button" class="btn sm secondary" data-tai="${i}" ${khoa ? 'disabled' : ''}>Tải</button></div>`)}</div>
@@ -123,7 +123,7 @@ function hpHtml(L, le) {
 
 // them = { nguoi: người trong Bảng công (employee_id, code, name), covers, tmCover, xong: mọi khoá đã tích của tháng, can: được tích, khoan: phiếu thêm tay (null = máy chủ chưa có tệp 299), xongKt }
 export function hrmMount(P, month, ml, onErr, them = {}) {
-  let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null, PT = null;   // CC = các dòng Bảng chấm công (null = chưa chọn); PT = trạng thái từng phiếu web so với file
+  let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null, PT = null, tu = null;   // tu = phiếu phạt HRM đã tự phạt; CC = các dòng Bảng chấm công (null = chưa chọn); PT = trạng thái từng phiếu web so với file
   let NL = null, NC = null;   // file đang lưu trên máy chủ: { ten, n, at, by }
   const goc = $('#bch-fl');
   const luc = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || ''); return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}` : (t || ''); };
@@ -142,7 +142,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const khoa = () => (!L ? null : scLoi ? { loi: scLoi } : !SC ? { loi: 'chưa so xong.' } : SC.conLech ? { n: SC.conLech } : null);
   const veXuat = () => { if (!kq) return;
     if (!L) { F = null; kq.innerHTML = str(html`<div class="st-meta" id="bch-cho">${nMau ? `Đã đọc ${nMau} file mẫu (${Object.keys(mau).length} nhân viên). ` : ''}Anh chọn file Báo cáo lương ở bước ① trước.</div>`); return; }
-    F = fileHrm(P, L, mau, xong); kq.innerHTML = str(xuatHtml(F, nMau, khoa())); };
+    F = fileHrm(P, L, mau, xong, tu); kq.innerHTML = str(xuatHtml(F, nMau, khoa())); };
   // 5b: phiếu đã tích — HRM đã có bao nhiêu, còn thiếu phiếu nào; phiếu HRM có mà web không có
   const ve5b = () => { const o = $('#bch-kt5'); if (!o) return; if (!L || !PT) { o.innerHTML = ''; return; }
     const tich = P.hrm.flatMap((p) => p.items.filter((i) => !i.tm && xong.has(dyK(i.k))).map((i) => ({ ...i, code: p.code, name: p.name, s: PT.T.get(i.k) })));
@@ -154,9 +154,10 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const veBuoc = () => { const x = { 1: !!L, 2: !!L, 3: !!SC && SC.lech.every((p) => p.tt !== 'mo'), 5: !!SC && !SC.conPhieu && !!PT && P.hrm.every((p) => p.items.every((i) => i.tm || !xong.has(dyK(i.k)) || PT.T.get(i.k)?.trang === 'co')) };
     $$('#bch-buoc a').forEach((a) => { a.dataset.xong = x[a.dataset.b] ? '1' : '0'; }); };
   // so ca, gộp nghỉ / x2, gắn phiếu và trạng thái từng dòng (bang_cong_hrm_viec_tinh.js)
-  const tinhSc = () => { SC = null; scLoi = ''; PT = L ? phieuTrangThai(P, L, mau) : null;
+  const tinhSc = () => { SC = null; scLoi = ''; tu = null; PT = L ? phieuTrangThai(P, L, mau) : null;
     if (!L || !W) return;
     try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
+      tu = hrmTuPhat(SC); PT = phieuTrangThai(P, L, mau, tu);
       danhDau(SC, P, PT.T, xong, them.nguoi || []); SC.coKhoan = Array.isArray(them.khoan); } catch (e) { SC = null; scLoi = e.message; } };
   // bộ lọc bước ③ + ô lọc nhân viên chung (lọc cả bước ②)
   const locNv = () => { const q = ($('#bch-nv')?.value || '').trim().toLowerCase(); if (!q) return () => true;
@@ -183,14 +184,15 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     locSc(); };
   const veHet = () => { veHp(); veSc(); veXuat(); ve5b(); veBuoc(); };
   const loiSc = (m) => { $('#bch-sc-loi2')?.remove(); sc.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-sc-loi2">${m}</div>`)); };
-  const tich = async (k, v) => { await rpc('app_bc_hrm_xong', { p_month: month, p_k: k, p_xong: v }); if (v) xong.add(k); else xong.delete(k); };
+  const tich = async (k, v) => { await rpc('app_bc_hrm_xong', { p_month: month, p_k: k, p_xong: v }); if (v) xong.add(k); else xong.delete(k);
+    if (k[0] === 'd') for (const p of P.hrm) for (const i of p.items) if (dyK(i.k) === k) i.dy = v; };   // giữ cột ĐỒNG Ý LẬP của nút Tải Excel đúng
   const tichNhieu = async (ks, v) => { for (const k of ks) if (xong.has(k) !== v) await tich(k, v); };
   const xanhDem = (S) => (S ? S.lech.reduce((a, p) => a + (p.nx || 0), 0) : 0);
   // dùng một file Báo cáo lương (mới chọn hoặc đã lưu). Có lần so trước thì nhớ các dòng đã khớp (khoá kh:) để hiện xanh thay vì biến mất
-  const dungL = async (l, o = null) => {
+  const dungL = async (l, o = null, nho = true) => {
     if (!W) { try { W = await rpc('app_bc_hrm_ca', { p_month: month }); } catch (e) { L = l; PT = phieuTrangThai(P, L, mau); scLoi = `máy chủ chưa trả được danh sách ca của web (${e.message})`; veHet(); return; } }
     const scCu = SC, x0 = xanhDem(scCu); L = l; tinhSc();
-    const kh = nhoKhop(scCu, SC, xong);
+    const kh = nho ? nhoKhop(scCu, SC, xong) : [];
     if (kh.length) { const ds = [...kh]; await Promise.all(Array.from({ length: Math.min(6, ds.length) }, async () => { while (ds.length) { const k = ds.shift(); try { await tich(k, true); } catch (e) { /* không nhớ được thì dòng chỉ không hiện xanh */ } } })); tinhSc(); }
     veHet();
     if (o && SC) o.innerHTML = str(html`<div class="alert ok" id="${o.id}-ok">Đã dùng file mới: xanh thêm ${Math.max(0, xanhDem(SC) - x0)} dòng · còn ${SC.conLech} chỗ lệch ca · ${SC.conPhieu} dòng phiếu chưa tích.</div>`); };
@@ -228,7 +230,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       CC = ds.filter((r) => r.d.startsWith(month));
       NC = await luu('cc', CC, '', fs.length); ccOk(fs.length);
     } catch (e) { CC = null; if (NC) { NC = null; nhoXoa(month, 'cc').catch(() => null); } if (o) o.innerHTML = str(html`<div class="alert error" id="bch-cc-loi">${e.message}</div>`); }
-    veNho(); if (L && W) await dungL(L); });
+    veNho(); if (L && W) await dungL(L, null, false); });
   // Xoá file đã lưu: máy chủ xoá, trang về như chưa chọn file
   $('#bch-nho')?.addEventListener('click', async (ev) => { const b = ev.target.closest('#bch-nho-xoa'); if (!b) return; b.disabled = true;
     try { await nhoXoa(month, 'luong'); await nhoXoa(month, 'cc'); } catch (e) { b.disabled = false; luuLoi(e.message); return; }
@@ -263,7 +265,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       catch (e) { b.disabled = false; loi(e.message); } }); };
   $('#bch-fm')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])]; if (!fs.length) return;
     try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; tinhSc(); veHet(); }
-    catch (e) { mau = {}; nMau = 0; veXuat(); kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-mloi">${e.message}</div>`)); } });
+    catch (e) { mau = {}; nMau = 0; tinhSc(); veHet(); kq.insertAdjacentHTML('afterbegin', str(html`<div class="alert error" id="bch-mloi">${e.message}</div>`)); } });
   kq?.addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b || !F || khoa()) return; b.disabled = true;
     try { const X = await xlsx();
       if (b.dataset.tai != null) { const f = F.files[Number(b.dataset.tai)]; taiVe(new Blob([X.write(sach(X, f), { type: 'array', bookType: 'xlsx' })], { type: LOAI_XLSX }), f.ten); }

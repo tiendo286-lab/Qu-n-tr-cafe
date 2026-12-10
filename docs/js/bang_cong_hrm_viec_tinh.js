@@ -23,19 +23,23 @@ export function giaiKhoa(k) {
 }
 
 // Dòng lệch có ở lần so trước mà lần so mới không còn (anh đã sửa trên HRM / file mới đã khớp) → khoá nhớ `kh:` để hiện xanh thay vì biến mất (spec mục 8).
+// Chỉ dòng chặn file (`khoa`) — dòng khác mất đi thì thôi.
 export function nhoKhop(scCu, scMoi, xong = new Set()) {
   if (!scCu || !scMoi) return [];
   const moi = new Set(scMoi.lech.flatMap((p) => p.items.map((i) => i.k)));
-  return scCu.lech.flatMap((p) => p.items).filter((i) => /^lc:/.test(i.k) && !moi.has(i.k) && !xong.has(i.k) && !xong.has(`kh:${i.k.slice(3)}`)).map((i) => `kh:${i.k.slice(3)}`);
+  return scCu.lech.flatMap((p) => p.items).filter((i) => i.khoa && /^lc:/.test(i.k) && !moi.has(i.k) && !xong.has(i.k) && !xong.has(`kh:${i.k.slice(3)}`)).map((i) => `kh:${i.k.slice(3)}`);
 }
 
 const ttPhieu = (ph, xong) => { if (!ph.length) return null;
   if (ph.every((x) => x.s?.trang === 'co')) return 'xanh';
-  return ph.every((x) => xong.has(dyK(x.i.k))) ? 'vang' : 'mo'; };
+  return ph.every((x) => x.s?.trang === 'co' || xong.has(dyK(x.i.k))) ? 'vang' : 'mo'; };   // phiếu HRM đã có (kể cả HRM tự phạt) thì khỏi đồng ý
 
 // SC = soCaHrm() + gopNghi(); P = phieuHrm(); T = phieuTrangThai().T; xong = Set mọi khoá đã tích của tháng; nguoi = người trong Bảng công (tên cho người chỉ còn dòng đã khớp).
 // Sửa SC tại chỗ và trả lại. Mỗi dòng: viec, tt (mo | vang | xanh), tich (tay | khong | xem), ph [{ i, s }], dy [khoá đồng ý].
 // Mỗi người: phLe (phiếu không gắn dòng nào), tc (tiền ăn thông ca), cu (dòng đã khớp), tt (xong | vang | mo), n, nx. SC.conLech, SC.dem.viec.
+// Khoá phiếu phạt HRM đã tự phạt (gopNghi: khoản phạt `phieu: 'hrm_tu'`) — đưa cho phieuTrangThai / fileHrm.
+export const hrmTuPhat = (SC) => new Set((SC?.lech || []).flatMap((p) => p.items).filter((i) => i.ng?.muc?.some((m) => m.loai === 'phat' && m.phieu === 'hrm_tu')).map((i) => `phat:${i.ng.id}`));
+
 export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
   if (!SC) return SC;
   const NV = new Map((nguoi || []).map((r) => [Number(r.employee_id), r])), by = new Map(SC.lech.map((p) => [Number(p.e), p]));
@@ -46,7 +50,7 @@ export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
   for (const p of SC.lech) for (const i of p.items) {
     const id = i.ng?.id ?? i.x2?.id, ks = i.ng ? [`tru:${id}`, `phat:${id}`] : i.x2 ? [`x2:${id}`] : [];
     i.ph = (phOf.get(Number(p.e)) || []).filter((x) => ks.includes(x.k)).map((x) => { gan.add(x.k); return { i: x, s: T.get(x.k), ok: xong.has(dyK(x.k)) }; });
-    i.dy = i.ph.map((x) => dyK(x.i.k));
+    i.dy = i.ph.filter((x) => x.s?.trang !== 'co').map((x) => dyK(x.i.k));   // ô tích chỉ đồng ý những phiếu HRM chưa có
     const lech = (i.ng?.lech || i.x2?.lech || []).filter((x) => x !== 'thieu_phieu');
     if (i.ph.length) { i.tich = 'tay'; i.tt = ttPhieu(i.ph, xong); i.viec = i.tt === 'xanh' ? '' : 'phieu'; }
     else if (i.kieu === 'thieu_hrm') { i.tich = 'khong'; i.tt = 'mo'; i.viec = 'hrm'; }

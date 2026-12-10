@@ -96,7 +96,7 @@ const viecO = (v) => (v ? html`<span class="bch-vc">→ ${VIEC[v]}</span>${v ===
 // ô tích đầu dòng: tự tích (mờ) · chỉ xem · tích dấu dòng (data-lc) · tích đồng ý phiếu (data-dy, có thể nhiều khoá)
 const oTich = (i, can) => (i.tich === 'khong' ? html`<input type="checkbox" class="check" disabled aria-label="Tự tích khi file HRM có ca">`
   : i.tich === 'xem' ? html`<input type="checkbox" class="check" checked disabled aria-label="Chỉ xem">`
-  : i.dy?.length ? html`<input type="checkbox" class="check" data-dy="${i.dy.join(' ')}" ${i.tt === 'xanh' || i.ph.every((x) => x.ok) ? 'checked' : ''} ${can && i.tt !== 'xanh' ? '' : 'disabled'} aria-label="Đồng ý lập phiếu">`
+  : i.ph?.length ? html`<input type="checkbox" class="check" data-dy="${i.dy.join(' ')}" ${i.tt !== 'mo' ? 'checked' : ''} ${can && i.dy.length ? '' : 'disabled'} aria-label="Đồng ý lập phiếu">`
   : html`<input type="checkbox" class="check" data-lc="${i.k}" ${i.tt !== 'mo' ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${['vang'].includes(i.tt) || ['thieu_ra', 'quen_cc', 'doi_quan', 'quen_phat', 'khac_cs', 'khac_ca'].includes(i.kieu) ? 'Đã sửa trên HRM' : 'Đã xem, để nguyên'}">`);
 // Một ca: ô tích · ngày · WEB ghi gì · HRM ghi gì · lệch chỗ nào (đầu cột: "→ việc cần làm"; cuối cột: phiếu)
 const dong = (i, can) => { const duoi = html`${nhanTt(i.tt, i.tich)}${i.tich === 'khong' ? html`<span class="st-meta">Tự tích khi file HRM mới có ca này.</span>` : ''}${(i.ph || []).map(phieuO)}`;
@@ -132,7 +132,7 @@ export function soCaHtml(R, can) {
         <select class="input sm" id="bch-sc-cs" aria-label="Cơ sở" style="flex:0 1 auto"><option value="">Mọi cơ sở</option>${cs.map((c) => html`<option value="${c}">${c}</option>`)}</select>
         <select class="input sm" id="bch-sc-kieu" aria-label="Kiểu lệch" style="flex:0 1 auto;min-width:0"><option value="">Mọi kiểu lệch</option>${kieu.map((k) => html`<option value="${k}">${KIEU[k][0]} (${R.dem[k]})</option>`)}</select>
         <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="check" id="bch-sc-chua"> Chỉ hiện chưa xử lý</label></div>
-      <div id="bch-sc-ds">${R.lech.map((p) => { const nut = p.items.filter((i) => i.tich === 'tay' && !i.dy.length);
+      <div id="bch-sc-ds">${R.lech.map((p) => { const nut = p.items.filter((i) => i.tich === 'tay' && !i.ph.length);
         const dau = html`<strong>${p.tt === 'xong' ? '✓ ' : ''}${p.code} – ${p.name}</strong>
           <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st-meta" data-dem>${demNguoi(p)}</span>
             ${can && R.coKhoan && p.tt !== 'xong' ? html`<button type="button" class="btn sm secondary" data-kt-nv="${p.e}" data-kt-cong="1">+ Phiếu cộng</button><button type="button" class="btn sm secondary" data-kt-nv="${p.e}" data-kt-cong="0">+ Phiếu trừ</button>` : ''}

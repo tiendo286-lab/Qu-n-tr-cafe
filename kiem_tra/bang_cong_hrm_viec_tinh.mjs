@@ -1,5 +1,5 @@
 // Bài thử hàm thuần docs/js/bang_cong_hrm_viec_tinh.js (Đối soát lương HRM bước ③, anh Tiến chốt 10/12/2026). Chạy: node kiem_tra/bang_cong_hrm_viec_tinh.mjs
-import { danhDau, giaiKhoa, nhoKhop, VIEC } from '../docs/js/bang_cong_hrm_viec_tinh.js';
+import { danhDau, giaiKhoa, hrmTuPhat, nhoKhop, VIEC } from '../docs/js/bang_cong_hrm_viec_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -60,5 +60,11 @@ const p = (S, e) => S.lech.find((x) => x.e === e), it = (S, k) => S.lech.flatMap
   ok(p(S, 5) && p(S, 5).name === 'Năm' && p(S, 5).items.length === 0 && p(S, 5).cu.length === 1 && p(S, 5).tt === 'xong', '19. người chỉ còn dòng đã khớp: vẫn có khung xanh, tên lấy từ Bảng công'); }
 
 ok(danhDau(null, P, new Map()) === null, '20. chưa so ca được: không lỗi');
+{ const cu = { dem: {}, lech: [{ e: 1, code: 'NV01', name: 'Một', items: [D('lc:1:20261105:117', 'gio_it'), D('lc:1:20261106:119', 'quen_phat')] }] }, moi = { dem: {}, lech: [] };
+  ok(nhoKhop(cu, moi).length === 0, '21. nhoKhop chỉ nhớ dòng chặn file — dòng giờ lệch / HRM đang phạt mất đi thì không ghi "đã khớp"'); }
+{ const S = SC0(); it(S, 'ngx:50').ng.muc = [{ loai: 'tru', phieu: 'chua' }, { loai: 'phat', phieu: 'hrm_tu' }];
+  const tu = hrmTuPhat(S), S2 = danhDau(S, P, T({ 'phat:50': 'co' }), new Set(['dtru:50']), nguoi);
+  ok(tu.size === 1 && tu.has('phat:50') && hrmTuPhat(SC0()).size === 0 && hrmTuPhat(null).size === 0, '22. hrmTuPhat: lấy khoá phiếu phạt mà HRM đã tự phạt');
+  ok(it(S2, 'ngx:50').tt === 'vang', '23. HRM tự phạt (phiếu phạt coi như đã có) + đồng ý phiếu trừ → dòng vàng, không kẹt mở'); }
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 if (hong.length) process.exit(1);
