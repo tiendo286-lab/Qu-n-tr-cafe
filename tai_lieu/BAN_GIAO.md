@@ -63,6 +63,11 @@
 - Hỏng sẵn trên main (không do việc này): `flow_hh104`, `flow_hh106` hết giờ cả chu lẫn ql.
 - Bài học: số tệp 299 / 300 bị phiên khác lấy trong lúc chờ mã → đổi 301 ngay trước khi chạy thật; `employees` dùng cột `name` (không phải `full_name`).
 
+## 10/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM: NÚT THU GỌN NHÂN VIÊN — ĐÃ LÊN WEB 2026.12.10.7 (anh Tiến: "cho t nút thu gọn nhân viên"; chỉ giao diện)
+- Bước ③: mỗi người là một khung `<details class="bch-p">`, bấm đầu khung để gập / mở; người đã xong hết tự gập sẵn. Thanh trên có "Thu gọn tất cả" / "Mở tất cả".
+- Trạng thái gập anh tự chọn giữ qua mỗi lần trang vẽ lại (bảng `GON` trong `bang_cong_hrm.js`, khoá `p<id>` / `tc<mã>`).
+- Bài học thử: khung `<details>` đóng trong Chrome vẫn báo chiều cao ≠ 0 → kiểm ẩn bằng `el.checkVisibility()`. Bài thử 39a–39e trong `flow_bch296`.
+
 ## 10/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM: LẤY THEO CHẤM CÔNG HRM + PHẠT HAI LẦN BÁO ĐỎ — nhánh `doi-soat-hrm-moi`, chỉ giao diện — ĐÃ LÊN WEB 2026.12.10.6 (anh Tiến: "ca đã có chấm công trên hrm ưu tiên lấy chấm công hrm" → chọn "Cả hai", áp "Tất cả", nút mở khung điền sẵn; "phạt hai lần … báo đỏ để xử lý" → chọn "Hai nút chọn trên dòng"; "thử xong thì đưa lên web luôn")
 - Khác chi nhánh / khác ca / lệch giờ (≥ ngưỡng) mà HRM có đủ giờ vào – ra → cờ `theoHrm`, việc mới `theo` "Lấy theo HRM", tích = xanh ngay (không chờ file). "Lịch quán này làm quán khác" (doi_quan) và thiếu giờ ra / quên chấm công: HRM không có chấm công → như cũ.
 - Nút "Sửa web theo HRM" (Chủ / QLT, tháng chưa chốt, dòng một ca web — không có cho khác ca và lệch giờ gộp hai ca): sang bước ④ đúng ngày, `mountX2Board({ moSua })` mở khung Sửa của người đó; `taoKhung` nhận `opt.i / opt.o / opt.why` (điền sẵn); khác chi nhánh thêm `w:'2', toi, kia:'lam'` (đường Đổi cơ sở có sẵn). Số chỉ đổi khi bấm Lưu. Đã báo anh trước khi sửa 2 tệp vùng khoá 2 (chỉ thêm điền sẵn / tự mở khung).
