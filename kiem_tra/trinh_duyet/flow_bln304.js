@@ -142,6 +142,12 @@ export default async ({ sleep, out }) => {
       const kt = nt().dataset.tk; nt().click(); await wait(() => ht(), 50); await sleep(200);
       ok(ht() && !nt() && dc('Chiều').querySelector('[data-db]').dataset.db === 'thua-ok' && /thừa 1 · anh đã đồng ý/.test(txt(dc('Chiều'))) && !o().querySelector('.bln-db.thua') && !/thừa/.test(txt($('#bln-db-ngay'))) && /thiếu 1/.test(txt(o())) && (window.__BCH_XONG[month] || []).includes(kt), '14m. bấm Đồng ý thừa: lưu lên máy chủ, ca đó không báo thừa nữa ở bảng và ở lịch (ca thiếu vẫn báo)');
       ht().click(); await wait(() => nt(), 50); await sleep(200); ok(nt() && o().querySelector('.bln-db.thua'), '14n. Hoàn tác: báo thừa lại');
+      // ca thiếu người cũng đồng ý được (anh Tiến 10/12: "cho ca đồng ý thiếu nữa") — ca Sáng đang thiếu 1
+      { const ns = () => dc('Sáng').querySelector('button[data-tk^="bld:"]'), hs = () => dc('Sáng').querySelector('button[data-hoan^="bld:"]');
+        ok(ns() && /Đồng ý thiếu/.test(txt(ns())) && /:100[1-9]$/.test(ns().dataset.tk) && ns().dataset.tk !== kt && o().querySelector('.bln-db.thieu'), '14n2. ca thiếu người: nhãn thiếu + nút "Đồng ý thiếu" (khoá riêng với khoá thừa)');
+        const ks = ns().dataset.tk; ns().click(); await wait(() => hs(), 50); await sleep(200);
+        ok(hs() && !ns() && dc('Sáng').querySelector('[data-db]').dataset.db === 'thieu-ok' && /thiếu 1 · anh đã đồng ý/.test(txt(dc('Sáng'))) && !o().querySelector('.bln-db.thieu') && !/thiếu/.test(txt($('#bln-db-ngay'))) && o().querySelector('.bln-db.thua') && (window.__BCH_XONG[month] || []).includes(ks), '14n3. bấm Đồng ý thiếu: lưu lên máy chủ, ca đó không báo thiếu nữa ở bảng và ở lịch (ca thừa chưa đồng ý vẫn báo)');
+        hs().click(); await wait(() => ns(), 50); await sleep(200); ok(ns() && o().querySelector('.bln-db.thieu') && /Sáng thiếu 1/.test(txt($('#bln-db-ngay'))), '14n4. Hoàn tác: báo thiếu lại'); }
       window.__BLN_DB = db0; window.__BCH_XONG[month] = xong0; await di(`${url}&ngay=${day}`, '#bln'); ok(txt($('#bln-so')) === so0 && !$('#bln-bang [data-chot]'), '14o. trả lại như trước'); }
     // 14p. Lela Box: web không có phiếu ca, HRM có chấm công → dòng cơ sở đếm người theo HRM, ghi rõ chỉ xem (anh Tiến 10/12)
     { const F = window.__BCH_FILE[month].luong.data, goc = F.ca.find((x) => x.d === day && x.vao), them = { ...goc, cs: 'LELA WORKING BOX', tenCa: 'Ca tối', tg: '17:30 - 23:00', vao: '17:31', ra: '23:00', gio: 5.5 };

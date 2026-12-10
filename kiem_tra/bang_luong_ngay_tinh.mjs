@@ -209,7 +209,8 @@ const N = '2026-11-05';
     ok(!B1.chCo[kk] && chay(W, F, D, {}, [k7]).ngay[N].chotH === 0 && dongCua(chay(W, F, D, {}, [k7]), N, 7).chot.theo === 'web', 'L11. Chốt theo HRM ở ca HRM không có: KHÔNG tính người đó có mặt khi so định biên (HRM đúng = không đi làm); Chốt theo web thì tính');
     const F2 = file([hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:49', gio: 4.68 }), hc('009', N, 'LHP', 'Ca Sáng'), hc('007', '2026-11-06', 'LHP', 'Ca Sáng')]); B1 = chay(W, F2, D, {}, [h8]);
     ok(dongCua(B1, N, 8).tt === 'lech' && dongCua(B1, N, 8).chot.kh !== h8, 'L12. file mới mà giờ HRM của ca đó đổi: dấu Chốt theo HRM cũ hết hiệu lực, đỏ lại để anh xem'); }
-  ok(khoaThua(N, 'Chiều', 'LHP', 1) === 'bld:20261105:2:1:1' && RE.test(khoaThua(N, 'Tối', 'LLB', 3)) && khoaThua(N, 'Chiều', 'LHP', 2) !== khoaThua(N, 'Chiều', 'LHP', 1), 'L8. khoá Đồng ý thừa theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại)'); }
+  ok(khoaThua(N, 'Chiều', 'LHP', 1) === 'bld:20261105:2:1:1' && RE.test(khoaThua(N, 'Tối', 'LLB', 3)) && khoaThua(N, 'Chiều', 'LHP', 2) !== khoaThua(N, 'Chiều', 'LHP', 1), 'L8. khoá Đồng ý thừa theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại)');
+  ok(khoaThua(N, 'Sáng', 'LHP', -1) === 'bld:20261105:1:1:1001' && khoaThua(N, 'Sáng', 'LHP', -2) === 'bld:20261105:1:1:1002' && khoaThua(N, 'Sáng', 'LHP', -1) !== khoaThua(N, 'Sáng', 'LHP', 1) && RE.test(khoaThua(N, 'Tối', 'LLB', -3)), 'L13. khoá Đồng ý thiếu: riêng với khoá thừa, theo số người thiếu'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];

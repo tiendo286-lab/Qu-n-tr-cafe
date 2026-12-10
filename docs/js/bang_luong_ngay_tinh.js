@@ -54,7 +54,8 @@ export const khoaChot = (r, tep = '0') => `blc:${soMa(r)}:${String(r.d).replace(
 //   Chốt theo HRM = HRM đúng, để nguyên, KHÔNG sửa gì trên web (anh chọn "Chỉ ghi dấu") → khoá blh, giữ cả khi tải file mới; khoá mang giờ HRM + giờ web của ca nên số đổi thì phải chốt lại.
 export const khoaChotHrm = (r) => `blh:${soMa(r)}:${String(r.d).replace(/-/g, '')}:${viTri(r)}:${Math.round((Number(r.hrm?.gio) || 0) * 100) * 10000 + Math.round((Number(r.web?.gio) || 0) * 100)}`;
 // Nút "Đồng ý thừa" ở ca thừa người so với định biên (anh Tiến 10/12: "t bấm xác nhận là ca có thừa tức là t đồng ý") — khoá theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại).
-export const khoaThua = (d, ca, cs, diff) => `bld:${String(d).replace(/-/g, '')}:${CA.indexOf(ca) + 1}:${CS.indexOf(cs) + 1}:${Math.abs(Math.round(Number(diff) || 0))}`;
+// Ca THIẾU người cũng đồng ý được (anh Tiến 10/12: "cho ca đồng ý thiếu nữa"): cùng loại khoá, số cuối = 1000 + số người thiếu để không lẫn với khoá thừa.
+export const khoaThua = (d, ca, cs, diff) => { const n = Math.round(Number(diff) || 0); return `bld:${String(d).replace(/-/g, '')}:${CA.indexOf(ca) + 1}:${CS.indexOf(cs) + 1}:${n < 0 ? 1000 - n : n}`; };
 export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [], thuKhac = {}, tep = '0' } = {}) {   // tep = tepSo(giờ lưu file HRM)   // thuKhac = { mã số người: số ca thử việc đã tích ở THÁNG KHÁC }
   const DUYET = new Set(duyet || []);
   // lệch giờ tính lương / lệch lương của một ca: r.gio = { k, chu, duyet }; chưa duyệt thì là dòng lệch (đỏ), đã duyệt thì không tính lệch

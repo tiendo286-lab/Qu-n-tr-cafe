@@ -34,8 +34,8 @@ Anh Tiến: "để chốt được lương t sẽ cần 1 bảng lương theo ng
 - So định biên: anh xem hình thử rồi chốt người đi làm đếm theo HRM (có chấm công vào), cộng người trả ngoài; định biên cần lấy từ `app_cv_thang`. Nhãn thiếu / thừa ở dòng cơ sở, ô ngày trên lịch và dòng đầu ngày. Tên cơ sở chữ to hơn.
 - Kế toán (mã 22) không tính vào định biên ở LHP (`KHONG_DB` theo mã + cơ sở; ở cơ sở khác vẫn tính); ca ở LHP vẫn hiện giờ và lương HRM nhưng không báo lệch (việc kế toán chỉ chấm trên HRM), ở cơ sở khác vẫn so chấm công.
 - Ngày thử việc không lương: nút "Thử việc, không lương" ở dòng "HRM chưa có ca" (khoá `blt:…`), lương web về 0, hoàn tác được; mỗi người tối đa 2 ca; ca đã tích tính là có mặt khi so định biên.
-- Nút Chốt ở dòng đỏ / vàng (đã sửa trên HRM, chưa tải lại file) + Chốt cả ca: dấu tạm, khoá mang dấu giờ file đang lưu nên tải file mới là tự hết. Nút Đồng ý thừa ở ca thừa người so với định biên.
+- Nút Chốt ở dòng đỏ / vàng (đã sửa trên HRM, chưa tải lại file) + Chốt cả ca: dấu tạm, khoá mang dấu giờ file đang lưu nên tải file mới là tự hết. Nút Đồng ý thừa / Đồng ý thiếu ở ca thừa / thiếu người so với định biên.
 - Bấm Chốt mở bảng giờ hai bên (web cạnh HRM), chọn Chốt theo web (tạm tới lần tải file kế) hoặc Chốt theo HRM (HRM đúng, chỉ ghi dấu, không sửa web, giữ khi tải file mới).
 
 ## Bài thử
-`kiem_tra/bang_luong_ngay_tinh.mjs` (82 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 69 ý; qlt / ql bị chặn 4 ý).
+`kiem_tra/bang_luong_ngay_tinh.mjs` (85 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 72 ý; qlt / ql bị chặn 4 ý).
