@@ -56,6 +56,13 @@
 
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
+## 10/12/2026 — HÀNG HOÁ THEO NGƯỜI ĐƯỢC GIAO VIỆC HÀNG — nhánh `hh-giao-viec-hang`, tệp 301 (chạy thật 10/12) — ĐÃ LÊN WEB 2026.12.10.2 (anh Tiến: quản lý A lo hàng hoá ở HS, quản lý B lo tiền)
+- Lỗi: quản lý được giao "Đối soát hàng" ở HS không đối soát được — cửa chặn tệp 265 (`app__hh_cs_need`) chỉ xét người được giao Đối soát ca / Sổ thu chi (`app__cs_ok` → `app__stc_can`).
+- Sửa: `app__hh_cs_ok` = `app__cs_ok` HOẶC vai ql được giao việc 11 / 12 ở cơ sở (`app__pc_who`); web `hh_cs.js` hỏi `app_hh_cs_khac()` thay cho suy từ `app_ca_lich`. Phần tiền không đổi. Chạy thử máy thật: đúng 1 chỗ thêm quyền, 0 mất (`kiem_tra/hang_hoa_theo_viec_301_cuc_bo.sql`). Bài thử web `flow_hh301` (ql / chu / qlt).
+- Em tự quyết (chưa xác nhận): tính cả việc 11 "Nhận hàng quá ngày giao" là việc hàng.
+- Hỏng sẵn trên main (không do việc này): `flow_hh104`, `flow_hh106` hết giờ cả chu lẫn ql.
+- Bài học: số tệp 299 / 300 bị phiên khác lấy trong lúc chờ mã → đổi 301 ngay trước khi chạy thật; `employees` dùng cột `name` (không phải `full_name`).
+
 ## 10/12/2026 trưa — ĐỐI SOÁT LƯƠNG HRM LÀM LẠI — ĐỢT 1 (chỉ giao diện) — nhánh `doi-soat-hrm-moi` — ĐÃ LÊN WEB 2026.12.10.1 (anh Tiến: "duyệt, làm đợt 1 đi"; thiết kế `tai_lieu/superpowers/specs/2026-12-10-doi-soat-hrm-thiet-ke-lai-design.md`, kế hoạch `plans/2026-12-10-doi-soat-hrm-dot1.md`)
 - Trang 5 bước ① File · ② Phiếu trên HRM · ③ Đối chiếu · ④ Bảng công (đợt sau) · ⑤ Xuất + tải lại kiểm tra. Hàm thuần mới `bang_cong_hrm_viec_tinh.js` (`danhDau`, `nhoKhop`, `giaiKhoa`, `hrmTuPhat`); `phieuTrangThai` trong `bang_cong_hrm_tinh.js`.
 - Ô tích phiếu nay = **đồng ý lập phiếu** (khoá tiền tố `d`: `dx2: dtru: dphat: dam: dtc: dkt:`); chỉ phiếu đã tích mới vào file nhập HRM. Khoá cũ `x2: tru:…` (nghĩa "đã làm") không còn tác dụng — máy thật T11 không có khoá kiểu cũ nào.
