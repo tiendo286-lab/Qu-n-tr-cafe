@@ -61,7 +61,7 @@ export function hrmHtml(P, X, ml, them = {}) {
     .bch-i[data-tt="vang"] { background: #fef9c3; } .bch-i[data-tt="xanh"] .bch-c, .bch-i[data-tt="xanh"] .bch-ng { opacity: .6; } .bch-cu { cursor: default; color: #166534; } .bch-okd { width: 22px; text-align: center; font-weight: 700; }
     .bch-vc { font-size: 12px; font-weight: 700; } .bch-pb { display: flex; flex-direction: column; gap: 2px; border: 1px dashed #dc2626; border-radius: 8px; padding: 6px 8px; margin-top: 4px; font-size: 13px; } .bch-pb-c { border-color: #16a34a; }
     .bch-pb[data-trang="co"] { border-style: solid; background: #f0fdf4; } .bch-pt { color: var(--ink-2); } .bch-kbtn { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
-    .bch-tc { border-top: 1px dashed var(--line-soft); } .bch-tc > summary { cursor: pointer; min-height: 40px; line-height: 40px; font-size: 14px; } .bch-tca { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+    .bch-tc { border-top: 1px dashed var(--line-soft); } .bch-tc > summary { cursor: pointer; min-height: 40px; padding: 9px 0; line-height: 1.4; font-size: 14px; } .bch-tca { display: flex; gap: 8px; align-items: center; min-height: 40px; }
     .bch-tl { border: 1px solid var(--line-soft); border-radius: 12px; padding: 8px 10px; } .bch-tl input, .bch-s input[type=file] { max-width: 100%; min-width: 0; }
     .bch-xb { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .bch-xb input { max-width: 100%; min-width: 0; }
     .bch-f { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--line-soft); min-width: 0; }
