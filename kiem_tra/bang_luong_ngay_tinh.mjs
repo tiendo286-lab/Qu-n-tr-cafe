@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -100,6 +100,17 @@ const N = '2026-11-05';
   ok(a.web.cong === 50000 && a.tt === 'phieu' && /nhập tay/.test(a.lechP[0]), 'D10. khoản cộng nhập tay gắn vào dòng của người đó trong ngày'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')], [], [hp('007', N, 'LHP', true, 30000, 'Vỡ cốc')]), D0([nv(7)])), a = dongCua(B, N, 7);
   ok(a.tt === 'khop' && a.hrm.tru === 30000 && /Vỡ cốc/.test(a.hrm.phieu[0]), 'D11. phiếu anh tự lập trên HRM: hiện ở cột HRM, không tính là lệch'); }
+
+// ---- F. người chấm trực tiếp trên HRM (CHI_XEM): vẫn hiện ca, không báo lệch, không đếm
+{ const X = { khoan: [{ id: 6, e: 14, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] };
+  const W = [w(14, N, 'LHP', 'Sáng'), w(7, N, 'LHP', 'Sáng'), w(12, N, 'ĐK', 'Sáng'), { ...w(99, N, 'HS', 'Sáng'), code: 'nv01' }];
+  const B = chay(W, file([hc('014', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('007', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('NV01', N, 'HS', 'Ca Sáng', { ra: '' , gio: 0 })]), D0([nv(14), nv(7), nv(12), nv(99, { code: 'nv01' })]), X);
+  const a = dongCua(B, N, 14), b = dongCua(B, N, 7), c = dongCua(B, N, 12), d = dongCua(B, N, 99), n5 = B.ngay[N];
+  ok(a.kieu === 'lam' && a.web.in === '06:45' && a.hrm.vao === '07:19' && a.web.cong === 50000, 'F1. người chấm trực tiếp trên HRM vẫn hiện ca, giờ web, số HRM, khoản cộng');
+  ok(a.tt === 'khongso' && !a.lech.length && !a.lechP.length && a.nhan.includes('xem') && /Chấm trực tiếp trên HRM/.test(a.ghi[0]), 'F2. không báo lệch chấm công, không báo thiếu phiếu, có nhãn + ghi chú');
+  ok(c.tt === 'khongso' && !c.lech.length && d.tt === 'khongso' && !d.lech.length, 'F3. HRM chưa có ca / thiếu giờ ra của người này cũng không báo (mã viết thường vẫn nhận)');
+  ok(b.tt === 'lech' && n5.lech === 1 && n5.phieu === 0 && B.tong.dong === 1 && n5.web.nguoi === 4, 'F4. người khác cùng ca vẫn báo lệch; ngày chỉ đếm dòng của người khác; vẫn tính đủ người của ca');
+  ok(CHI_XEM.join() === '12,14,NV01', 'F5. danh sách cố định 3 mã anh chốt 10/12'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];

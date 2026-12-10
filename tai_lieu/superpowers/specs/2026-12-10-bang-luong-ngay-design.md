@@ -28,5 +28,8 @@ Anh Tiến: "để chốt được lương t sẽ cần 1 bảng lương theo ng
 - Người lương tháng: chỉ đối chiếu có ca, không so giờ / tiền.
 - Trang chưa dùng dấu "đã xem, để nguyên" đã tích ở trang Đối soát lương HRM.
 
+## Bổ sung 10/12 (anh chốt sau khi xem trang)
+- Ba người anh chấm trực tiếp trên HRM (mã 12, 14, NV01): "vẫn để ở bảng này để xem ca" → vẫn hiện ca và số hai bên, không báo lệch, không báo thiếu phiếu, không đếm. Danh sách ghi cố định theo mã (`CHI_XEM`).
+
 ## Bài thử
-`kiem_tra/bang_luong_ngay_tinh.mjs` (33 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 29 ý; qlt / ql bị chặn 4 ý).
+`kiem_tra/bang_luong_ngay_tinh.mjs` (38 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 29 ý; qlt / ql bị chặn 4 ý).

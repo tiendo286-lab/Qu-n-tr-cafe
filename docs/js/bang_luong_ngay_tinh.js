@@ -14,6 +14,9 @@ import { HRM_CS, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.10.10
 export const GIO_TINH_LECH = 0.5;   // giờ: số giờ tính lương hai bên chênh từ ngần này thì báo (anh chọn "giờ chênh từ 30 phút")
 export const LUONG_LECH = 10000;   // đồng: lương một ca hai bên chênh từ ngần này mới báo (dưới mức này là do HRM làm tròn giờ theo lịch)
 export const CS = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'], CA = ['Sáng', 'Chiều', 'Tối'];
+// Người anh Tiến chấm trực tiếp trên HRM (anh chốt 10/12/2026: "t sẽ chấm trực tiếp hrm nhưng vẫn để ở bảng này để xem ca" → chọn "Không báo gì", "Em ghi cố định 3 người"):
+// vẫn hiện ca, giờ web và số HRM, nhưng KHÔNG báo lệch chấm công, KHÔNG báo thiếu phiếu, không đếm vào số dòng lệch. Ghi theo mã nhân viên trên web.
+export const CHI_XEM = ['12', '14', 'NV01'];
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
 const phut = (s) => { const m = String(s ?? '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const khung = (tg) => { const m = String(tg ?? '').match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/); if (!m) return null; const a = phut(m[1]); let b = phut(m[2]); if (b <= a) b += 1440; return [a, b]; };
@@ -26,6 +29,7 @@ const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true }
 // Trả { coL, coTien, ngay: { 'YYYY-MM-DD': { d, rows, lech, khac, web: { nguoi, gio, tien }, hrm: { nguoi, gio, tien } } }, tong: { ngay, khop, lech, dong } }
 //   row = { e, code, name, d, cs, ca, kieu: 'lam' | 'nghi' | 'hrm' | 'khoan', nhan: [..], web: {...} | null, hrm: {...} | null, hrmVi: '' | 'tm' | 'ngoai' | 'box' | 'chung' | 'chua',
 //           lech: [chữ — lệch chấm công], lechP: [chữ — phiếu HRM chưa có], ghi: [chữ], tt: 'lech' | 'phieu' | 'khop' | 'khongso' }
+//   nhan có thêm 'xem' = người trong CHI_XEM (chấm trực tiếp trên HRM — chỉ xem ca)
 export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '' } = {}) {
   const trong = (d) => !thang || String(d).startsWith(thang);
   const rows = [], coL = !!L?.caDu, coTien = !!L?.coTien;
@@ -141,7 +145,9 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const ngay = {};
   for (const r of rows) { delete r.h;
     // lech = lệch chấm công (ca / giờ / lương / HRM tự phạt) · lechP = phiếu cộng / trừ / phạt web tính mà HRM chưa có (anh lập sau cùng)
-    const khongSo = ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
+    const chiXem = CHI_XEM.includes(String(r.code || '').trim().toUpperCase());
+    if (chiXem) { r.lech = []; r.lechP = []; r.nhan.push('xem'); r.ghi.unshift('Chấm trực tiếp trên HRM — chỉ xem ca, không báo lệch'); }
+    const khongSo = chiXem || ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
     r.tt = r.lech.length ? 'lech' : r.lechP.length ? 'phieu' : khongSo || (r.kieu === 'khoan' && !r.items.some((i) => i.trang === 'co')) ? 'khongso' : 'khop';
     const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
     n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1;
