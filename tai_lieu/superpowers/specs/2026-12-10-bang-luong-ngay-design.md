@@ -32,8 +32,8 @@ Anh Tiến: "để chốt được lương t sẽ cần 1 bảng lương theo ng
 - Ba người anh chấm trực tiếp trên HRM (mã 12, 14, NV01): "vẫn để ở bảng này để xem ca" → vẫn hiện ca và số hai bên, không báo lệch, không báo thiếu phiếu, không đếm. Danh sách ghi cố định theo mã (`CHI_XEM`).
 - Ca lệch giờ tính lương / lệch lương: anh không chọn bỏ theo ngưỡng mà chốt "làm nút duyệt ngay cạnh các trường hợp này, có thể hoàn tác được" → nút Duyệt / Hoàn tác trên từng dòng, lưu bằng `app_bc_hrm_xong` (khoá `bln:…` gắn số giờ hai bên — số đổi thì duyệt lại).
 - So định biên: anh xem hình thử rồi chốt người đi làm đếm theo HRM (có chấm công vào), cộng người trả ngoài; định biên cần lấy từ `app_cv_thang`. Nhãn thiếu / thừa ở dòng cơ sở, ô ngày trên lịch và dòng đầu ngày. Tên cơ sở chữ to hơn.
-- Kế toán (mã 22) không tính vào định biên ở LHP (`KHONG_DB` theo mã + cơ sở; ở cơ sở khác vẫn tính), vẫn hiện ca và so chấm công.
+- Kế toán (mã 22) không tính vào định biên ở LHP (`KHONG_DB` theo mã + cơ sở; ở cơ sở khác vẫn tính); ca ở LHP vẫn hiện giờ và lương HRM nhưng không báo lệch (việc kế toán chỉ chấm trên HRM), ở cơ sở khác vẫn so chấm công.
 - Ngày thử việc không lương: nút "Thử việc, không lương" ở dòng "HRM chưa có ca" (khoá `blt:…`), lương web về 0, hoàn tác được; mỗi người tối đa 2 ca.
 
 ## Bài thử
-`kiem_tra/bang_luong_ngay_tinh.mjs` (66 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 48 ý; qlt / ql bị chặn 4 ý).
+`kiem_tra/bang_luong_ngay_tinh.mjs` (68 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 48 ý; qlt / ql bị chặn 4 ý).

@@ -18,7 +18,8 @@ export const CS = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'], CA = ['Sáng', 'Chiều', '
 // vẫn hiện ca, giờ web và số HRM, nhưng KHÔNG báo lệch chấm công, KHÔNG báo thiếu phiếu, không đếm vào số dòng lệch. Ghi theo mã nhân viên trên web.
 export const CHI_XEM = ['12', '14', 'NV01'];
 // Người KHÔNG tính vào định biên Ở MỘT SỐ CƠ SỞ (anh Tiến 10/12/2026: mã 22 là kế toán, "k tính định biên ở lhp" — ở cơ sở khác vẫn tính như nhân viên):
-// vẫn hiện ca và so chấm công như mọi người, chỉ không đếm vào số người có mặt khi so định biên của cơ sở ghi ở đây.
+// không đếm vào số người có mặt khi so định biên của cơ sở ghi ở đây, và ca ở cơ sở đó KHÔNG báo đỏ (anh Tiến 10/12: "kế toán sẽ k báo đỏ nữa" —
+// việc kế toán chỉ chấm trên HRM, web không ghi ca nên trước cứ báo "HRM có công, web không ghi"). Vẫn hiện ca, giờ và lương HRM để xem.
 export const KHONG_DB = { 22: ['LHP'] };
 const khongDb = (ma, cs) => (KHONG_DB[maGon(ma)] || []).includes(cs);
 // Khoá "đã duyệt lệch giờ / lương" của một ca (anh Tiến 10/12: "làm nút duyệt ngay cạnh các trường hợp này, có thể hoàn tác được") — lưu bằng app_bc_hrm_xong (tệp 296).
@@ -167,12 +168,13 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const ngay = {};
   for (const r of rows) { delete r.h;
     // lech = lệch chấm công (ca / giờ / lương / HRM tự phạt) · lechP = phiếu cộng / trừ / phạt web tính mà HRM chưa có (anh lập sau cùng)
-    if (r.kieu !== 'khoan' && khongDb(r.code, r.cs)) r.nhan.push('kdb');
+    const kToan = r.kieu !== 'khoan' && khongDb(r.code, r.cs);
+    if (kToan) { r.nhan.push('kdb'); r.lech = []; delete r.gio; delete r.thu; r.ghi.unshift('Việc kế toán — chấm trên HRM, không so với web'); }
     const chiXem = CHI_XEM.includes(String(r.code || '').trim().toUpperCase());
     if (chiXem) { r.lech = []; r.lechP = []; delete r.gio; delete r.thu; r.nhan.push('xem'); r.ghi.unshift('Chấm trực tiếp trên HRM — chỉ xem ca, không báo lệch'); }
     // ngày thử việc (anh đã bấm): bỏ dòng "HRM chưa có ca", lương web của ca về 0 (số gốc ở web.luongGoc) — phần thiếu phiếu của ca giữ nguyên
     if (r.thu?.duyet) { r.lech = r.lech.filter((t) => t !== r.thu.chu); r.nhan.push('tv'); r.ghi.unshift('Ngày thử việc — không lương, không cần có trên HRM'); r.web.luongGoc = r.web.luong; r.web.luong = 0; }
-    const khongSo = chiXem || !!r.thu?.duyet || ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
+    const khongSo = chiXem || kToan || !!r.thu?.duyet || ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
     r.tt = r.lech.length ? 'lech' : r.lechP.length ? 'phieu' : khongSo || (r.kieu === 'khoan' && !r.items.some((i) => i.trang === 'co')) ? 'khongso' : 'khop';
     const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, duyet: 0, thu: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
     n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1; if (r.gio?.duyet) n.duyet += 1; if (r.thu?.duyet) n.thu += 1;

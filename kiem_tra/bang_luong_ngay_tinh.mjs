@@ -140,8 +140,12 @@ const N = '2026-11-05';
   const B0 = chay(W, null, D0([nv(7), nv(8), nv(9)])); ok(Object.keys(B0.hrmCo).length === 0 && B0.coL === false, 'H5. chưa có file HRM: không có số người theo HRM'); }
 { const W = [w(7, N, 'LHP', 'Sáng'), w(22, N, 'LHP', 'Sáng'), w(22, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5, r: 77, tm: true, cash: 90000 }), w(22, '2026-11-06', 'HS', 'Sáng', { r: 78 })];
   const B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), hc('022', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('022', '2026-11-06', 'HS', 'Ca Sáng')]), D0([nv(7), nv(22)])), a = dongCua(B, N, 22, 'Sáng'), b = dongCua(B, '2026-11-06', 22);
-  ok(String(KHONG_DB[22]) === 'LHP' && B.hrmCo[`${N}|Sáng|LHP`] === 1 && !B.tmCo[`${N}|Chiều|LHP`] && a.nhan.includes('kdb') && a.tt === 'lech' && a.hrm.vao === '07:19' && !dongCua(B, N, 7).nhan.includes('kdb'), 'H6. kế toán (mã 22) ở LHP không đếm vào số người so định biên — cả HRM lẫn trả ngoài; vẫn hiện ca và vẫn so chấm công, có nhãn');
+  ok(String(KHONG_DB[22]) === 'LHP' && B.hrmCo[`${N}|Sáng|LHP`] === 1 && !B.tmCo[`${N}|Chiều|LHP`] && a.nhan.includes('kdb') && a.tt === 'khongso' && !a.lech.length && !a.gio && a.hrm.vao === '07:19' && /Việc kế toán/.test(a.ghi[0]) && !dongCua(B, N, 7).nhan.includes('kdb'), 'H6. kế toán (mã 22) ở LHP không đếm vào số người so định biên — cả HRM lẫn trả ngoài; vẫn hiện ca và số HRM, có nhãn, KHÔNG báo đỏ dù giờ lệch');
   ok(B.hrmCo['2026-11-06|Sáng|HS'] === 1 && !b.nhan.includes('kdb'), 'H7. cùng người đó ở cơ sở khác (HS) vẫn tính vào định biên như nhân viên'); }
+{ const F = file([hc('022', N, 'LHP', 'Ca phát sinh', { tg: '13:00 - 17:00', vao: '13:00', ra: '17:00', gio: 4 }), hc('022', N, 'HS', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('007', N, 'LHP', 'Ca phát sinh', { tg: '13:00 - 17:00', vao: '13:00', ra: '17:00', gio: 4 })]);
+  const B = chay([w(22, N, 'HS', 'Sáng')], F, D0([nv(7), nv(22)])), n = B.ngay[N], kt = n.rows.find((r) => r.code === '22' && r.cs === 'LHP'), hs = dongCua(B, N, 22, 'Sáng'), kh = n.rows.find((r) => r.kieu === 'hrm' && r.cs === 'LHP' && r.code !== '22');
+  ok(kt && kt.kieu === 'hrm' && kt.tt === 'khongso' && !kt.lech.length && kt.hrm.gio === 4 && kt.nhan.includes('kdb'), 'H8. ca kế toán ở LHP chỉ có trên HRM (web không ghi): vẫn hiện, không báo đỏ');
+  ok(hs.tt === 'lech' && hs.gio && kh && kh.tt === 'lech' && /HRM có công, web không ghi/.test(kh.lech[0]) && n.lech === 2, 'H9. ca của người đó ở HS vẫn so và báo lệch như nhân viên; người khác có công HRM mà web không ghi vẫn báo đỏ'); }
 
 // ---- I. nút "Thử việc, không lương" ở ca web có mà HRM chưa có (hoàn tác được)
 { const M = '2026-11-06', W = [w(7, N, 'LHP', 'Sáng'), w(7, M, 'LHP', 'Sáng', { r: 5 }), w(8, N, 'LHP', 'Sáng')], D = D0([nv(7), nv(8)]);
