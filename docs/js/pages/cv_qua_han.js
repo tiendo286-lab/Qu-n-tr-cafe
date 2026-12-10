@@ -1,8 +1,8 @@
 // Bước 109 — Quá hạn & phạt: việc quá hạn tự vào đây; Chủ xác nhận phạt (sửa được số tiền) hoặc bỏ qua (ghi lý do). Quản lý tổng xem.
-import { rpc } from '../sb.js?v=2026.12.10.31';
-import { vnToday } from '../data.js?v=2026.12.10.31';
-import { $, dialog, html, str } from '../ui.js?v=2026.12.10.31';
-import { JOBS, ROLE, jobName, STYLE, dur, fd, money, ms, shortName, toast } from '../cv_chung.js?v=2026.12.10.31';
+import { rpc } from '../sb.js?v=2026.12.10.32';
+import { vnToday } from '../data.js?v=2026.12.10.32';
+import { $, dialog, html, str } from '../ui.js?v=2026.12.10.32';
+import { JOBS, ROLE, jobName, STYLE, dur, fd, money, ms, shortName, toast } from '../cv_chung.js?v=2026.12.10.32';
 
 export const perm = 'phan_cong';
 let TAB = 'cho';

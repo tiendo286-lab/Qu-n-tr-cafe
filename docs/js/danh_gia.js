@@ -1,9 +1,9 @@
 // Đánh giá nhân viên (chốt 11/11/2026): trừ điểm theo 20 tiêu chí của bộ Pha chế / Chạy bàn, tính theo tháng (đầu tháng 100 điểm).
 // Dùng chung: trang Đánh giá nhân viên, bước Nhân sự của trang Đối soát ca, trang Điểm của tôi.
-import { rpc, sb } from './sb.js?v=2026.12.10.31';
-import { compressImage, dmy, dt } from './tien.js?v=2026.12.10.31';
-import { khoaMinh } from './khoa_minh.js?v=2026.12.10.31';
-import { $, $$, dialog, html, str } from './ui.js?v=2026.12.10.31';
+import { rpc, sb } from './sb.js?v=2026.12.10.32';
+import { compressImage, dmy, dt } from './tien.js?v=2026.12.10.32';
+import { khoaMinh } from './khoa_minh.js?v=2026.12.10.32';
+import { $, $$, dialog, html, str } from './ui.js?v=2026.12.10.32';
 
 export const DG_BUCKET = 'phieu-ca';
 export const RATINGS = [[91, 'Xuất sắc', 'ok'], [80, 'Tốt', 'ok'], [65, 'Khá', 'info'], [50, 'Trung bình', 'warn'], [0, 'Yếu', 'bad']];
