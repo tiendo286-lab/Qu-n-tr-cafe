@@ -63,6 +63,11 @@
 - Hỏng sẵn trên main (không do việc này): `flow_hh104`, `flow_hh106` hết giờ cả chu lẫn ql.
 - Bài học: số tệp 299 / 300 bị phiên khác lấy trong lúc chờ mã → đổi 301 ngay trước khi chạy thật; `employees` dùng cột `name` (không phải `full_name`).
 
+## 10/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM: MỖI BƯỚC MỘT TRANG + SỬA THEO HRM BẬT LÊN TẠI CHỖ — ĐÃ LÊN WEB 2026.12.10.8 (anh Tiến: "nên làm khung tách riêng các bước ra từng trang riêng, t ấn sửa theo web ở khung thì sửa lên k chạy sang bảng công"; chỉ giao diện, không sửa tệp vùng khoá 2)
+- 5 bước: chỉ hiện một bước (`doiBuoc` trong `bang_cong_hrm.js`), bấm số bước ở trên hoặc nút `data-den` cuối trang; nhớ bước đang xem theo tháng trong `sessionStorage` (`bch-buoc:<tháng>`). Ô lọc nhân viên ở trên, dùng chung mọi bước.
+- "Sửa web theo HRM": mở hộp `dialog#bch-pop` chứa bảng ngày (`dungBang` — dùng chung với bước ④, gọi `mountX2Board` với `moSua`), Lưu xong tự đóng, so lại bước ③, báo `#bch-suaw-ok`; bảng bước ④ đánh dấu cũ (`ngCu`) → vào bước ④ thì vẽ lại.
+- Bài thử: `flow_bch296` dùng `buoc(n)` bấm sang đúng bước trước khi kiểm dòng hiện / ẩn; thêm 18z3b, 39f–39i. `flow_ccd` chu mục 10 vẫn hỏng như trước (không liên quan).
+
 ## 10/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM: NÚT THU GỌN NHÂN VIÊN — ĐÃ LÊN WEB 2026.12.10.7 (anh Tiến: "cho t nút thu gọn nhân viên"; chỉ giao diện)
 - Bước ③: mỗi người là một khung `<details class="bch-p">`, bấm đầu khung để gập / mở; người đã xong hết tự gập sẵn. Thanh trên có "Thu gọn tất cả" / "Mở tất cả".
 - Trạng thái gập anh tự chọn giữ qua mỗi lần trang vẽ lại (bảng `GON` trong `bang_cong_hrm.js`, khoá `p<id>` / `tc<mã>`).
