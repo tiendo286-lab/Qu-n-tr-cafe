@@ -1,5 +1,5 @@
 // Bài thử hàm thuần docs/js/bang_cong_hrm_tinh.js (thẻ "Việc cần làm trên HRM", tệp 296). Chạy: node kiem_tra/bang_cong_hrm_tinh.mjs
-import { docLuongHrm, docMauHrm, fileHrm, luongGio, maGon, phieuHrm } from '../docs/js/bang_cong_hrm_tinh.js';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, luongGio, maGon, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -79,7 +79,17 @@ ok(f('tru', 'LL')?.rows[0][3] === 'Trừ tiền cho' && f('tru', 'LL').rows[0][4
 ok(dg('cong', 'LL', '001')[0]?.[8] === 132000 && dg('cong', 'LL', '001')[0][4] === '05/11/2026', '23. x2 ngày 05/11 dùng mức lương của đúng ngày đó (22.000)');
 ok(dg('tru', 'LL', 'NV04').some((x) => x[8] === 200000 && /Phạt bỏ ca Sáng 05\/11/.test(x[9])), '24. phạt bỏ ca 200.000đ vào file trừ của chi nhánh LL');
 ok(dg('tru', 'HS', '003').map((x) => x[8]).join() === '50000,20000' && dg('tru', 'HS', '003')[0][1] === 'ba@thu.vn', '25. trừ âm tiền: mỗi khoản một dòng');
-ok(F.bo.xong === 1 && !dg('tru', 'LHP', '003').length, '26. dòng đã tích "đã làm" không xuất lại');
+ok(F.bo.daCo === 1 && !dg('tru', 'LHP', '003').length, '26. dấu "đã làm" cũ không còn bỏ phiếu; phiếu HRM đã có y hệt thì không xuất');
+{ const tat = P2.hrm.flatMap((p) => p.items.filter((i) => !i.tm)), dy = new Set([dyK('x2:11'), dyK('tru:12'), 'tru:13', 'x2:13']), Fd = fileHrm(P2, L, M, dy), so = Fd.files.reduce((a, x) => a + x.so, 0);
+  ok(so === 1 && dgF(Fd, 'cong', 'ĐK', '001')[0]?.[8] === 120000 && Fd.bo.daCo === 1 && Fd.bo.chuaTich === tat.length - 2,
+    `26b. anh Tiến 10/12: chỉ phiếu đã tích đồng ý (khoá d…) vào file; khoá cũ không tính là đồng ý; còn lại đếm "chưa tích" (${so} · ${JSON.stringify(Fd.bo)})`);
+  const { T, hrmLe } = phieuTrangThai(P2, L, M);
+  ok(T.get('tru:12')?.trang === 'co' && T.get('x2:11')?.trang === 'chua' && T.get('x2:11').tien === 120000 && T.get('x2:11').laCong && !T.get('tru:11').laCong && hrmLe.length === 0,
+    '26c. trạng thái từng phiếu: HRM đã có → co; chưa có → chua kèm số tiền; phiếu HRM khớp hết thì không còn phiếu lẻ');
+  const Lx = docLuongHrm({ ...LUONG, 'Phiếu cộng tiền, trừ tiền': [...LUONG['Phiếu cộng tiền, trừ tiền'], ['001', 'Hrm Một', 'Phiếu trừ tiền', 'Phiếu phạt', 'Tiền', 'Milano coffee LHP', '07/11/2026', 50000, 'đi trễ nhiều lần']] });
+  const le = phieuTrangThai(P2, Lx, M).hrmLe;
+  ok(le.length === 1 && le[0].ma === '1' && le[0].ten === 'Phiếu phạt' && le[0].ghi === 'đi trễ nhiều lần' && le[0].nv === 'Hrm Một' && le[0].loai === 'Phiếu trừ tiền' && le[0].tru && le[0].tien === 50000,
+    `26d. phiếu trên HRM mà web không có: đủ tên phiếu, ghi chú, tên nhân viên (${JSON.stringify(le[0])})`); }
 ok(dg('cong', 'LHP', 'NV04').some((x) => x[8] === 144000) && dg('cong', 'LL', 'NV04').some((x) => x[8] === 12500) && dg('cong', 'ĐK', 'NV04').some((x) => x[8] === 12500 && /Phụ cấp thông ca 10\/11 \(LL ca Sáng/.test(x[9])), '27. x2 ma chay 6 × 24.000; thông ca 12.500đ ở từng chi nhánh');
 ok(dg('cong', 'LL', '002').concat(dg('cong', 'ĐK', '002'), dg('cong', 'LHP', '002')).map((x) => x[8]).join() === '20000,20000,20000' && dg('cong', 'LL', '002')[0][2] === 'Hrm Hai', '28. người lương tháng vẫn có phiếu thông ca 20.000đ × 3, mã + tên như HRM ghi');
 ok(F.thieu.length === 0, `29. đủ lương giờ thì không còn dòng thiếu tiền (${F.thieu.map((x) => x.k + ' ' + x.vi)})`);
@@ -109,6 +119,9 @@ const D6 = { ...D2, rows: D2.rows.map((x) => (x.employee_id === 3 ? { ...x, am: 
 const L6 = docLuongHrm({ ...LUONG, 'Phiếu cộng tiền, trừ tiền': [LUONG['Phiếu cộng tiền, trừ tiền'][0], ['003', 'Hrm Ba', 'Phiếu trừ tiền', 'Phiếu trừ tiền khác', 'Tiền', 'Milano Coffee Hồ Sen', '20/11/2026', 50000, '']] });
 const F6 = fileHrm(phieuHrm(D6, X), L6, M);
 ok(F6.bo.daCo === 1 && dgF(F6, 'tru', 'HS', '003').filter((x) => x[8] === 50000).length === 1, `36. hai phiếu giống hệt, HRM mới có một: còn xuất đúng một (${F6.bo.daCo})`);
+{ const Lg = docLuongHrm({ 'Lương theo ca': [[...LUONG['Lương theo ca'][0], 'Chi nhánh', 'Ca làm việc', 'Phạt Không hoàn thành giao việc'], [...LUONG['Lương theo ca'][1], 'Milano coffee LHP', 'Ca Sáng', 100000], [...LUONG['Lương theo ca'][2], 'Milano coffee LHP', 'Ca Sáng', 0]] });
+  ok(Lg.phatGv?.length === 1 && Lg.phatGv[0].tien === 100000 && Lg.phatGv[0].d === '2026-11-03' && Lg.phatGv[0].ma === '1' && Lg.phatGv[0].tenCa === 'Ca Sáng' && Lg.docPhieu === 2 && L.phatGv === null,
+    `37b. đọc phạt "Không hoàn thành giao việc" từng ca có tiền; file không có cột này thì phatGv = null (${JSON.stringify(Lg.phatGv)})`); }
 ok(L.thang.join() === '2026-11' && docLuongHrm({ 'Lương tổng hợp theo chu kỳ': LUONG['Lương tổng hợp theo chu kỳ'] }).thang.length === 0, '37. file lương cho biết tháng của nó (để web báo khi chọn nhầm tháng)');
 ok(F.files.every((x) => x.rows.slice(1).every((d) => d.length === 10 && typeof d[8] === 'number' && Number.isInteger(d[8]) && /^\d\d\/\d\d\/\d{4}$/.test(d[4]) && typeof d[0] === 'string')), '38. mọi dòng: 10 cột, mã là chữ, ngày DD/MM/YYYY, tiền là số nguyên');
 // ---------- khoản cộng / trừ NHẬP TAY (tệp 299, anh Tiến 09/12: "thêm 1 khoản trừ tiền nhanh vào trang này, ví dụ … có tiền mở cửa sớm cho lhp")
@@ -120,8 +133,9 @@ ok(F.files.every((x) => x.rows.slice(1).every((d) => d.length === 10 && typeof d
     `39. khoản nhập tay thành phiếu của đúng người: cộng / trừ, ngày, cơ sở, tiền, lý do; tích "đã làm" được; không có khoản nào thì như cũ (${a?.text} · ${b?.text} · ${Pk.dem.tay})`);
   const Fk = fileHrm(Pk, L, M), c1 = dgF(Fk, 'cong', 'LHP', '001').find((r) => r[9] === 'Mở cửa sớm');
   ok(c1 && c1[8] === 30000 && c1[4] === '04/11/2026' && c1[7] === 'Cộng tiền' && c1[1] === 'mot@thu.vn', `40. khoản cộng nhập tay vào file phiếu CỘNG của đúng chi nhánh, ghi chú = lý do (${JSON.stringify(c1)})`);
-  ok(!dgF(Fk, 'tru', 'ĐK', '003').some((r) => r[9] === 'Làm vỡ cốc') && Fk.bo.xong === fileHrm(P2, L, M).bo.xong + 1, '41. khoản đã tích "đã làm" không vào file');
-  ok(!dgF(Fk, 'tru', 'LHP', '003').some((r) => r[9] === 'Trùng phiếu HRM đã có') && Fk.bo.daCo === fileHrm(P2, L, M).bo.daCo + 1, `42. khoản nhập tay mà HRM đã có phiếu y hệt (mã, ngày, tiền, chi nhánh) thì không làm trùng (${Fk.bo.daCo})`); }
+  ok(dgF(Fk, 'tru', 'ĐK', '003').some((r) => r[9] === 'Làm vỡ cốc') && !dgF(fileHrm(Pk, L, M, new Set([dyK('kt:7')])), 'tru', 'ĐK', '003').some((r) => r[9] === 'Làm vỡ cốc'), '41. khoản chưa tích đồng ý thì không vào file (dấu "đã làm" cũ không tính)');
+  const Lk = docLuongHrm({ ...LUONG, 'Phiếu cộng tiền, trừ tiền': [...LUONG['Phiếu cộng tiền, trừ tiền'], LUONG['Phiếu cộng tiền, trừ tiền'][1]] }), Fk2 = fileHrm(Pk, Lk, M);   // HRM có 2 phiếu 150.000đ: một cho tru:12, một cho khoản 9
+  ok(!dgF(Fk2, 'tru', 'LHP', '003').some((r) => r[9] === 'Trùng phiếu HRM đã có') && Fk2.bo.daCo === fileHrm(P2, Lk, M).bo.daCo + 1 && dgF(Fk, 'tru', 'LHP', '003').length === 1, `42. khoản nhập tay mà HRM đã có phiếu y hệt (mã, ngày, tiền, chi nhánh) thì không làm trùng; một phiếu HRM chỉ khớp một phiếu web (${Fk2.bo.daCo})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 if (hong.length) process.exit(1);

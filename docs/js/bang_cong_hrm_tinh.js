@@ -92,17 +92,19 @@ const cot = (dau, ...tenCot) => { for (const t of tenCot) { const i = (dau || []
 
 // Đọc file "Báo cáo lương" của HRM. sheets = { tên trang: mảng dòng }. Trả lương giờ từng mã, mã + tên như HRM ghi, và các phiếu đã có.
 export function docLuongHrm(sheets) {
-  const nv = {}, phieu = [], caHrm = []; let caDu = false;
+  const nv = {}, phieu = [], caHrm = []; let caDu = false, phatGv = null;
   const ghi = (ma, o) => { const k = maGon(ma); if (!k) return null; nv[k] ||= { ma: String(ma).trim(), ten: '', email: '', luong: {}, ngay: {} }; Object.assign(nv[k], Object.fromEntries(Object.entries(o).filter(([, v]) => v))); return nv[k]; };
   const ca = sheets['Lương theo ca'] || [];
   if (ca.length) { const h = ca[0], iM = cot(h, 'Mã nhân viên'), iT = cot(h, 'Nhân viên'), iN = cot(h, 'Ngày'), iL = cot(h, 'Mức lương tính công', 'Lương cơ bản');
     if (iM < 0 || iL < 0) throw new Error('Trang "Lương theo ca" thiếu cột Mã nhân viên / Mức lương tính công.');
     const iC = cot(h, 'Chi nhánh'), iCa = cot(h, 'Ca làm việc'), iLo = cot(h, 'Loại ca'), iTg = cot(h, 'Thời gian ca làm việc'), iV = cot(h, 'Giờ check-in thực tế'), iR = cot(h, 'Giờ check-out thực tế'), iG = cot(h, 'Số giờ làm việc quy đổi');
     caDu = iC >= 0 && iCa >= 0 && iN >= 0;
+    const iGv = cot(h, 'Phạt Không hoàn thành giao việc'); if (iGv >= 0) phatGv = [];   // anh Tiến 10/12: hiện phạt "Không hoàn thành giao việc" ở bước ②
     const gioBam = (v) => { const m = String(v ?? '').match(/^\s*(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
     for (const r of ca.slice(1)) { if (!r?.[iM]) continue; const x = ghi(r[iM], { ten: String(r[iT] ?? '').trim() }), l = soN(r[iL]);
       if (x && caDu) caHrm.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), ten: String(r[iT] ?? '').trim(), d: ymd(r[iN]), cs: String(r[iC] ?? '').trim(), tenCa: String(r[iCa] ?? '').trim(),
         ps: /phát sinh/i.test(`${r[iLo] ?? ''} ${r[iCa] ?? ''}`), tg: String(r[iTg] ?? '').trim(), vao: gioBam(r[iV]), ra: gioBam(r[iR]), gio: parseFloat(String(r[iG] ?? '').replace(',', '.')) || 0 });
+      if (phatGv && soN(r[iGv]) > 0) phatGv.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), ten: String(r[iT] ?? '').trim(), d: ymd(r[iN]), cs: String(r[iC] ?? '').trim(), tenCa: String(r[iCa] ?? '').trim(), tien: soN(r[iGv]) });
       if (!x || l <= 0) continue;
       x.luong[l] = (x.luong[l] || 0) + 1; if (iN >= 0 && r[iN]) x.ngay[ymd(r[iN])] = l; } }
   for (const [tenTrang, rows] of Object.entries(sheets)) {   // trang tổng: bổ sung người không có ca nào ở trang theo ca
@@ -111,8 +113,10 @@ export function docLuongHrm(sheets) {
     const h = rows[iDau], iM = cot(h, 'Mã nhân viên'), iT = cot(h, 'Nhân viên'), iL = cot(h, 'Lương cơ bản');
     for (const r of rows.slice(iDau + 1)) { if (!r?.[iM]) continue; const x = ghi(r[iM], { ten: String(r[iT] ?? '').trim() }), l = soN(r[iL]); if (x && l > 0 && !Object.keys(x.luong).length) x.luong[l] = 1; } }
   const pp = Object.entries(sheets).find(([t]) => t.startsWith('Phiếu cộng tiền'))?.[1] || [];
-  if (pp.length) { const h = pp[0], iM = cot(h, 'Mã nhân viên'), iLo = cot(h, 'Loại phiếu'), iN = cot(h, 'Ngày áp dụng'), iG = cot(h, 'Giá trị'), iP = cot(h, 'Phạm vi');
-    for (const r of pp.slice(1)) if (r?.[iM]) phieu.push({ ma: maGon(r[iM]), tru: /trừ/i.test(String(r[iLo] ?? '')), ngay: ymd(r[iN]), tien: soN(r[iG]), cs: String(r[iP] ?? '').trim() }); }
+  if (pp.length) { const h = pp[0], iM = cot(h, 'Mã nhân viên'), iLo = cot(h, 'Loại phiếu'), iN = cot(h, 'Ngày áp dụng'), iG = cot(h, 'Giá trị'), iP = cot(h, 'Phạm vi'), iTe = cot(h, 'Tên phiếu'), iGc = cot(h, 'Ghi chú'), iNv = cot(h, 'Nhân viên');
+    const chu = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
+    for (const r of pp.slice(1)) if (r?.[iM]) phieu.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), tru: /trừ/i.test(String(r[iLo] ?? '')), ngay: ymd(r[iN]), tien: soN(r[iG]), cs: String(r[iP] ?? '').trim(),
+      loai: chu(r, iLo), ten: chu(r, iTe), ghi: chu(r, iGc), nv: chu(r, iNv) }); }
   // Mức HRM TỰ PHẠT ca có lịch mà không chấm công (anh Tiến 09/12): trang "Lương theo ngày" có Tổng số tiền phạt của ngày · chi nhánh;
   // trừ đi các khoản phạt đã ghi theo ca (cột "Phạt …" của "Lương theo ca": đi muộn, về sớm…) thì còn lại là phạt quên chấm công cả ca.
   // phatQuen = { 'mã|ngày|chi nhánh (chữ thường)': tiền } — null khi file không có trang / cột này (không biết mức).
@@ -125,7 +129,7 @@ export function docLuongHrm(sheets) {
       for (const k of Object.keys(phatQuen)) if (!(phatQuen[k] > 0)) delete phatQuen[k]; } }
   if (!Object.keys(nv).length) throw new Error('Không đọc được lương giờ — đây có phải file "Báo cáo lương" xuất từ HRM không?');
   const thang = [...new Set(Object.values(nv).flatMap((x) => Object.keys(x.ngay).map((d) => d.slice(0, 7))))].filter((t) => /^\d{4}-\d\d$/.test(t)).sort();
-  return { nv, phieu, thang, ca: caHrm, caDu, phatQuen };   // thang: các tháng có ca trong file (web báo khi chọn nhầm tháng) · ca: từng dòng "Lương theo ca" để so ca với web (bang_cong_hrm_ca_tinh.js)
+  return { nv, phieu, thang, ca: caHrm, caDu, phatQuen, phatGv, docPhieu: 2 };   // docPhieu: file đọc theo cách 10/12 (có Tên phiếu, Ghi chú, phạt giao việc) — file lưu trước đó không có   // thang: các tháng có ca trong file (web báo khi chọn nhầm tháng) · ca: từng dòng "Lương theo ca" để so ca với web (bang_cong_hrm_ca_tinh.js)
 }
 // Lương giờ của một mã vào một ngày: lấy mức của đúng ngày đó, không có thì mức dùng nhiều nhất. Lương tháng (từ 1 triệu) → không tính được.
 export function luongGio(L, ma, ngay) {
@@ -140,21 +144,20 @@ export function docMauHrm(rows) {
   for (const r of rows.slice(1)) if (r?.[iM]) o[maGon(r[iM])] = { ma: String(r[iM]).trim(), email: String(r[iE] ?? '').trim(), ten: String(r[iT] ?? '').trim() };
   return o;
 }
-// Dựng các file nhập. P = phieuHrm(...); L = docLuongHrm(...) hoặc null; mau = gộp các docMauHrm.
-// Bỏ: dòng đã tích "đã làm", dòng HRM đã có phiếu y hệt (cùng mã, ngày, số tiền, cộng / trừ, chi nhánh — HRM có mấy phiếu thì bỏ bấy nhiêu).
-// Dòng chưa tính được tiền, hoặc mã không có trên HRM (HRM không nhận) → `thieu` (anh tự lập).
-export function fileHrm(P, L, mau = {}) {
+// Khoá "đồng ý lập phiếu" (anh Tiến 10/12: tích = lên phiếu, chưa tích chưa vào file). Khoá cũ x2: / tru: … nghĩa "đã làm trên HRM" — không còn tác dụng.
+export const dyK = (k) => `d${k}`;
+// Trạng thái từng phiếu web so với file HRM: T = Map(k → { tien, gc, laCong, trang: 'co' (HRM đã có y hệt) | 'chua' | 'thieu' (chưa tính được tiền / mã không có trên HRM), vi });
+// hrmLe = phiếu trên HRM không khớp phiếu web nào (bước ② và 5b). Luật khớp: cùng mã, ngày, số tiền, cộng / trừ, chi nhánh — HRM có mấy phiếu thì khớp bấy nhiêu.
+export function phieuTrangThai(P, L, mau = {}) {
   const codeOf = new Map(P.hrm.concat(P.tm).map((p) => [p.employee_id, p.code]));
   const csHrm = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k])), daCo = new Map();
-  for (const x of L?.phieu || []) { const cs = csHrm.get(String(x.cs).toLowerCase()), k = `${x.ma}|${x.ngay}|${x.tien}|${x.tru ? 't' : 'c'}|${cs || '*'}`; daCo.set(k, (daCo.get(k) || 0) + 1); }
-  const lay = (k) => { const n = daCo.get(k) || 0; if (n) daCo.set(k, n - 1); return n > 0; };
-  const dong = { cong: {}, tru: {} }, thieu = [], bo = { xong: 0, daCo: 0 };
-  const ca = (i) => `${i.shift ? `ca ${i.shift} ` : ''}${dmyDay(i.date).slice(0, 5)}`;
+  (L?.phieu || []).forEach((x, j) => { const cs = csHrm.get(String(x.cs).toLowerCase()), k = `${x.ma}|${x.ngay}|${x.tien}|${x.tru ? 't' : 'c'}|${cs || '*'}`; (daCo.get(k) || daCo.set(k, []).get(k)).push(j); });
+  const dung = new Set(), lay = (k) => { const a = daCo.get(k); if (!a?.length) return false; dung.add(a.shift()); return true; };
+  const T = new Map(), ca = (i) => `${i.shift ? `ca ${i.shift} ` : ''}${dmyDay(i.date).slice(0, 5)}`;
   for (const p of P.hrm) for (const i of p.items) {
     if (i.tm) continue;
-    if (i.xong) { bo.xong++; continue; }
-    const laCong = i.loai === 'x2' || i.loai === 'tc' || i.loai === 'tay_c', g = maGon(p.code), nv = mau[g] || L?.nv?.[g] || {}; let t = i.tien ?? null, gc = '', vi = '';
-    if (L && !L.nv[g] && !mau[g]) { thieu.push({ ...i, code: p.code, name: p.name, vi: `không có mã ${p.code} trong file HRM` }); continue; }
+    const laCong = i.loai === 'x2' || i.loai === 'tc' || i.loai === 'tay_c', g = maGon(p.code); let t = i.tien ?? null, gc = '', vi = '';
+    if (L && !L.nv[g] && !mau[g]) { T.set(i.k, { tien: t, gc, laCong, trang: 'thieu', vi: `không có mã ${p.code} trong file HRM` }); continue; }
     if (i.loai === 'x2') { const l = luongGio(L, p.code, i.date); if (l) t = Math.round(i.gio * l); else vi = L ? 'không có lương giờ trong file HRM' : 'chưa đưa file Báo cáo lương';
       gc = `x2 ${h2(i.gio)} giờ ${ca(i)}${i.thay ? `, làm thay ${i.thay}` : ''}`; }
     else if (i.loai === 'tru' && i.theo) { const l = i.theo.emp && codeOf.has(i.theo.emp) ? luongGio(L, codeOf.get(i.theo.emp), i.date) : null;
@@ -165,9 +168,25 @@ export function fileHrm(P, L, mau = {}) {
     else if (i.loai === 'tay_c' || i.loai === 'tay_t') gc = i.lyDo || '';
     else if (i.loai === 'am') gc = `Trừ âm tiền ${ca(i)}${i.sub ? `: ${String(i.sub).split(' · ')[0]}` : ''}`;
     else if (i.loai === 'tc') gc = `Phụ cấp thông ca ${dmyDay(i.date).slice(0, 5)} (${String(i.sub).replace(/ · tính vào lương .*$/, '').replace(/^.*?: /, '')})`;
-    if (!t || t <= 0) { thieu.push({ ...i, code: p.code, name: p.name, vi: vi || 'chưa có số tiền' }); continue; }
-    const kk = `${g}|${i.date}|${t}|${laCong ? 'c' : 't'}|`; if (lay(kk + i.branch) || lay(kk + '*')) { bo.daCo++; continue; }
-    ((laCong ? dong.cong : dong.tru)[i.branch] ||= []).push([nv.ma || p.code, nv.email || '', nv.ten || p.name, 'Ngày cụ thể', dmyDay(i.date), '', '', laCong ? 'Cộng tiền' : 'Trừ tiền', t, gc]);
+    if (!t || t <= 0) { T.set(i.k, { tien: null, gc, laCong, trang: 'thieu', vi: vi || 'chưa có số tiền' }); continue; }
+    const kk = `${g}|${i.date}|${t}|${laCong ? 'c' : 't'}|`;
+    T.set(i.k, { tien: t, gc, laCong, trang: L && (lay(kk + i.branch) || lay(kk + '*')) ? 'co' : 'chua', vi });
+  }
+  const hrmLe = (L?.phieu || []).map((x, j) => ({ ...x, j })).filter((x) => !dung.has(x.j));
+  return { T, hrmLe };
+}
+// Dựng các file nhập. P = phieuHrm(...); L = docLuongHrm(...) hoặc null; mau = gộp các docMauHrm; dy = Set khoá đồng ý (dyK) — null = mọi phiếu (bài thử / Excel).
+// Chỉ phiếu anh đã tích đồng ý vào file (anh Tiến 10/12); bỏ phiếu HRM đã có y hệt. Chưa tính được tiền / mã không có trên HRM → `thieu` (anh tự lập).
+export function fileHrm(P, L, mau = {}, dy = null) {
+  const { T } = phieuTrangThai(P, L, mau);
+  const dong = { cong: {}, tru: {} }, thieu = [], bo = { daCo: 0, chuaTich: 0 };
+  for (const p of P.hrm) for (const i of p.items) {
+    const s = T.get(i.k); if (!s) continue;
+    if (dy && !dy.has(dyK(i.k))) { if (s.trang === 'co') bo.daCo++; else bo.chuaTich++; continue; }
+    if (s.trang === 'thieu') { thieu.push({ ...i, code: p.code, name: p.name, vi: s.vi }); continue; }
+    if (s.trang === 'co') { bo.daCo++; continue; }
+    const g = maGon(p.code), nv = mau[g] || L?.nv?.[g] || {};
+    ((s.laCong ? dong.cong : dong.tru)[i.branch] ||= []).push([nv.ma || p.code, nv.email || '', nv.ten || p.name, 'Ngày cụ thể', dmyDay(i.date), '', '', s.laCong ? 'Cộng tiền' : 'Trừ tiền', s.tien, s.gc]);
   }
   const files = [];
   for (const [loai, sheet, cotCho, cotNgay] of [['cong', 'Phiếu cộng tiền', 'Cộng tiền cho', 'Ngày cộng'], ['tru', 'Phiếu trừ tiền', 'Trừ tiền cho', 'Ngày trừ']])
