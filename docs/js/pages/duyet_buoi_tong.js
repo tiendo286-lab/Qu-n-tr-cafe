@@ -1,7 +1,7 @@
 // Tab Duyệt theo buổi › TỔNG QUAN (tệp 229): Cả tháng · Theo ngày · Theo người · Định biên. Chỉ xem (Theo ngày sửa được bằng khung Sửa của bảng).
-import { rpc } from '../sb.js?v=2026.12.10.14';
-import { $, html, str } from '../ui.js?v=2026.12.10.14';
-import { dbMk, dbTxt, segTxt, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.10.14';
+import { rpc } from '../sb.js?v=2026.12.10.15';
+import { $, html, str } from '../ui.js?v=2026.12.10.15';
+import { dbMk, dbTxt, segTxt, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.10.15';
 
 export const KIEU = [['thang', 'Cả tháng'], ['ngay', 'Theo ngày'], ['nguoi', 'Theo người'], ['db', 'Định biên']];
 const SH = ['Sáng', 'Chiều', 'Tối'], TH = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];

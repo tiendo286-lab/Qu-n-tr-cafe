@@ -1,9 +1,9 @@
 // Dữ liệu & sao lưu (chỉ Chủ): số liệu hiện có + tải gói sao lưu ZIP.
 // (Phần nhập dữ liệu từ bản offline đã bỏ theo yêu cầu chủ hệ thống — ngày 07/11/2026.)
-import { rpc, sb } from '../sb.js?v=2026.12.10.14';
-import { md5 } from '../md5.js?v=2026.12.10.14';
-import { SQLITE_SCHEMA } from '../sqlite_schema.js?v=2026.12.10.14';
-import { $, html, loadScript } from '../ui.js?v=2026.12.10.14';
+import { rpc, sb } from '../sb.js?v=2026.12.10.15';
+import { md5 } from '../md5.js?v=2026.12.10.15';
+import { SQLITE_SCHEMA } from '../sqlite_schema.js?v=2026.12.10.15';
+import { $, html, loadScript } from '../ui.js?v=2026.12.10.15';
 
 export const perm = 'du_lieu';
 

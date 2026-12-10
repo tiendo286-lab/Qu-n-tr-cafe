@@ -1,24 +1,24 @@
 // Một Phiếu chốt ca xuyên suốt: nhân viên ghi → bàn giao → tiền → quản lý kiểm tra.
 // Số nhân viên gửi được giữ nguyên; Fabi, ngân hàng và kết quả quản lý gắn vào cùng phiếu.
-import { render as rerender, isManager, can } from '../app.js?v=2026.12.10.14';
-import { NH_CSS } from '../nhap_hang.js?v=2026.12.10.14';
-import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.10.14';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.10.14';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.10.14';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.10.14';
-import { rpc, sb } from '../sb.js?v=2026.12.10.14';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.10.14';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.10.14';
-import { noiChu } from '../noi_tien.js?v=2026.12.10.14';
-import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.10.14';
-import { catalog, weekStart } from '../data.js?v=2026.12.10.14';
-import { renderNew } from '../chot_ca_moi.js?v=2026.12.10.14';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.10.14';
-import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.10.14';
-import { watchGio } from '../gio_chot.js?v=2026.12.10.14';
-import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.10.14';
+import { render as rerender, isManager, can } from '../app.js?v=2026.12.10.15';
+import { NH_CSS } from '../nhap_hang.js?v=2026.12.10.15';
+import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.10.15';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.10.15';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.10.15';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.10.15';
+import { rpc, sb } from '../sb.js?v=2026.12.10.15';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.10.15';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.10.15';
+import { noiChu } from '../noi_tien.js?v=2026.12.10.15';
+import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.10.15';
+import { catalog, weekStart } from '../data.js?v=2026.12.10.15';
+import { renderNew } from '../chot_ca_moi.js?v=2026.12.10.15';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.10.15';
+import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.10.15';
+import { watchGio } from '../gio_chot.js?v=2026.12.10.15';
+import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.10.15';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.10.14';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.10.15';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';

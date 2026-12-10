@@ -1,7 +1,7 @@
 // 👁 Xem như người khác (bước 165) — chỉ Chủ. Chọn một người → web hiện y như người đó thấy (menu, nút, cơ sở, số liệu), chỉ xem.
 // Máy chủ (tệp 145): app_view_as_people / app_view_as_start / app_view_as_stop; phiên đang xem như thì CSDL chỉ đọc. Dải vàng + khung điện thoại ở app.js.
-import { rpc } from '../sb.js?v=2026.12.10.14';
-import { ROLE_LABELS, dialog, html, once, showSaved } from '../ui.js?v=2026.12.10.14';
+import { rpc } from '../sb.js?v=2026.12.10.15';
+import { ROLE_LABELS, dialog, html, once, showSaved } from '../ui.js?v=2026.12.10.15';
 
 export const perm = 'phan_quyen';   // chỉ Chủ có quyền này (app_can)
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
