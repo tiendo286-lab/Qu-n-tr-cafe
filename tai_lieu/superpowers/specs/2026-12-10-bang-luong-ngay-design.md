@@ -38,4 +38,4 @@ Anh Tiến: "để chốt được lương t sẽ cần 1 bảng lương theo ng
 - Bấm Chốt mở bảng giờ hai bên (web cạnh HRM), chọn Chốt theo web (tạm tới lần tải file kế) hoặc Chốt theo HRM (HRM đúng, chỉ ghi dấu, không sửa web, giữ khi tải file mới).
 
 ## Bài thử
-`kiem_tra/bang_luong_ngay_tinh.mjs` (85 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 72 ý; qlt / ql bị chặn 4 ý).
+`kiem_tra/bang_luong_ngay_tinh.mjs` (85 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 73 ý; qlt / ql bị chặn 4 ý).

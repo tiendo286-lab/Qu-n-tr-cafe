@@ -177,6 +177,12 @@ export default async ({ sleep, out }) => {
     ok($('#bln-f-lech') && window.__BCH_FILE[month].luong.ten === 'Bao-cao-moi.xlsx', '22. file sai tháng: báo rõ, không thay file đang lưu');
     // ---- mở lại trang: dùng file đã lưu ; máy chủ chưa có tệp 304 ; nút vào từ Đối soát lương HRM
     await di(`${url}&ngay=${day}`, '#bln'); ok($('#bln-f-ok') && row(H) && row(H).dataset.tt === 'phieu', '23. mở lại trang: tự dùng file đã lưu, mở đúng ngày trên địa chỉ');
+    // ---- HRM có phiếu ở một ngày mà web không ghi gì cho người đó (lỗi 10/12: trang gãy "Có lỗi lạ" ở ngày như vậy)
+    { const d2 = `${month}-${day.slice(8) === '02' ? '03' : '02'}`, F = window.__BCH_FILE[month].luong.data, cu = F.phieu;
+      F.phieu = [...(cu || []), { cs: csH, ma: String(H.code), maGoc: String(H.code), nv: 'Hrm', ten: 'Phiếu thử', ghi: '', tru: true, loai: 'Phiếu trừ tiền', ngay: d2, tien: 30000 }];
+      await di(`${url}&ngay=${d2}`, '#bln'); await sleep(200); const x = $(`#bln-bang tr[data-nv="${H.code}"]`);
+      ok(!!$('#bln-bang') && !!x && /không theo ca/.test(txt(x)) && /web không ghi gì ngày này/.test(txt(x)) && /Phiếu trừ 30\.000đ/.test(txt(x)), '23b. HRM có phiếu ở ngày web không ghi gì cho người đó: trang vẫn mở, dòng ghi rõ web không có');
+      F.phieu = cu; }
     window.__BCH_FILE[month].luong.data.coTien = false; await di(`${url}&ngay=${day}`, '#bln'); ok($('#bln-f-cu') && /chưa có phần tiền/.test(txt($('#bln-f-cu'))), '24. file lưu từ trước (chưa có phần tiền): nhắc chọn lại file một lần'); window.__BCH_FILE[month].luong.data.coTien = true;
     window.__BLN_CU = true; await di(url, '#bln'); ok($('#bln-loi') && !$('#bln-bang'), '25. máy chủ chưa có tệp 304: báo lỗi rõ, trang không vỡ'); window.__BLN_CU = false; tran('25');
     await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch');
