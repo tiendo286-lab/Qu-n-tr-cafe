@@ -1,7 +1,7 @@
 // Cảnh báo theo tuần (người có quyền xếp lịch)
-import { RANKS, addDays, closure, focusWeek, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekLabel, weekStart } from '../data.js?v=2026.12.10.30';
-import { $, $$, html, norm } from '../ui.js?v=2026.12.10.30';
-import { WARN_GROUPS, computeWarnings, warnTotal } from '../warnings.js?v=2026.12.10.30';
+import { RANKS, addDays, closure, focusWeek, getWeek, hasPublished, parseWeekParam, statusLabel, vnToday, weekLabel, weekStart } from '../data.js?v=2026.12.10.31';
+import { $, $$, html, norm } from '../ui.js?v=2026.12.10.31';
+import { WARN_GROUPS, computeWarnings, warnTotal } from '../warnings.js?v=2026.12.10.31';
 
 export const perm = 'xep_lich';
 

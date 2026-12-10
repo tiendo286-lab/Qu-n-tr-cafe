@@ -5,17 +5,17 @@
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-24-trang-doi-soat-ca-moi-design.md · Kế hoạch: tai_lieu/superpowers/plans/2026-11-24-trang-doi-soat-ca-moi-dot-1.md
 // 3 trang: ① Phần việc · ② Tiền (Số máy Fabi, Tiền mặt, Chuyển khoản — từng khoản thu / chi và tổng) · ③ Hoàn thành (còn thiếu, xác nhận).
 // Đọc: app_ca_get, sổ tháng của Sổ thu chi (app_stc_month + app_stc_people), app_ca_ds_tuan một ngày, app_ca_ds_con; số tính bằng hàm của Sổ thu chi nên khớp trang cũ.
-import { rpc } from '../sb.js?v=2026.12.10.30';
-import { kemVer, kiemMoi } from '../sua_nhan_su.js?v=2026.12.10.30';
-import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.10.30';
-import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js?v=2026.12.10.30';
-import { fmt, parseMoney } from '../tien.js?v=2026.12.10.30';
-import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.10.30';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.10.30';
-import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.10.30';
-import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.10.30';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
-import { DOI_SO_NGUON, doiSoChia, doiSoDong, doiSoViec, thangVn } from '../doi_so_tinh.js?v=2026.12.10.30';
-import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.10.30';
+import { rpc } from '../sb.js?v=2026.12.10.31';
+import { kemVer, kiemMoi } from '../sua_nhan_su.js?v=2026.12.10.31';
+import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.10.31';
+import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js?v=2026.12.10.31';
+import { fmt, parseMoney } from '../tien.js?v=2026.12.10.31';
+import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.10.31';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.10.31';
+import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.10.31';
+import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.10.31';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { DOI_SO_NGUON, doiSoChia, doiSoDong, doiSoViec, thangVn } from '../doi_so_tinh.js?v=2026.12.10.31';
+import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.10.31';
 
 export const perm = 'doi_soat';
 
