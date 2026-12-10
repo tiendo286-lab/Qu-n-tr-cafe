@@ -1,16 +1,16 @@
 // Việc hôm nay (bước 62, làm lại bước 138): trang đầu của cả 5 vai trò — ca của tôi hôm nay, việc của tôi, theo dõi, bảng lương của tôi.
 // Mỗi nguồn dữ liệu hỏi cùng lúc; nguồn nào lỗi thì chỉ phần đó báo, các khối khác vẫn hiện.
 // Bước 142: việc chia nhóm Vận hành / Nhân sự / Khác, gộp việc cùng loại, người làm, Đã xong hôm nay; Chủ có tab Mọi người.
-import { render as rerender, state } from '../app.js?v=2026.12.10.11';
-import { rpc } from '../sb.js?v=2026.12.10.11';
-import { dmy, vnd } from '../tien.js?v=2026.12.10.11';
-import { $, $$, ROLE_LABELS, html, raw, str } from '../ui.js?v=2026.12.10.11';
-import { curStep, gvDue, jobName, learnJobs, pcDue, rstate } from '../cv_chung.js?v=2026.12.10.11';
-import { collectWork, dueText } from '../hom_nay_viec.js?v=2026.12.10.11';
-import { ROLE_TABS, branchSummary, buildSections, byBranch, byFlag, byRole, doneRows, everyoneWork, isLate, isNone } from '../hom_nay_nhom.js?v=2026.12.10.11';
-import { KA_STATUS } from './phieu_ca.js?v=2026.12.10.11';
-import { kaCaLink } from './khoan_am_toi.js?v=2026.12.10.11';   // khoản âm nối với ca: đường mở phiếu ca
-import { mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.10.11';   // tệp 174: việc đào tạo của tôi
+import { render as rerender, state } from '../app.js?v=2026.12.10.12';
+import { rpc } from '../sb.js?v=2026.12.10.12';
+import { dmy, vnd } from '../tien.js?v=2026.12.10.12';
+import { $, $$, ROLE_LABELS, html, raw, str } from '../ui.js?v=2026.12.10.12';
+import { curStep, gvDue, jobName, learnJobs, pcDue, rstate } from '../cv_chung.js?v=2026.12.10.12';
+import { collectWork, dueText } from '../hom_nay_viec.js?v=2026.12.10.12';
+import { ROLE_TABS, branchSummary, buildSections, byBranch, byFlag, byRole, doneRows, everyoneWork, isLate, isNone } from '../hom_nay_nhom.js?v=2026.12.10.12';
+import { KA_STATUS } from './phieu_ca.js?v=2026.12.10.12';
+import { kaCaLink } from './khoan_am_toi.js?v=2026.12.10.12';   // khoản âm nối với ca: đường mở phiếu ca
+import { mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.10.12';   // tệp 174: việc đào tạo của tôi
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 let HONG = [];   // a10b.10: phần nào đọc lỗi thì nói rõ ở đầu trang, không giả như không có việc
