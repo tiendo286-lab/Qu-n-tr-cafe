@@ -3,7 +3,7 @@
 //    Hôm nay · 7 ngày · Tháng này · Tháng trước. Thay cho nút chuyển tháng ‹ ›.
 //  * Nhớ lựa chọn theo từng trang (localStorage, lỗi thì bỏ qua). Nút nhanh được nhớ theo tên (mai mở lại "Hôm nay" vẫn là hôm nay).
 //  * Đường dẫn cũ có ?thang=YYYY-MM vẫn mở đúng tháng đó.
-import { html } from './ui.js?v=2026.12.10.19';
+import { html } from './ui.js?v=2026.12.10.20';
 
 export const KINDS = { giao: 'Ngày giao', nhan: 'Ngày nhận', ds: 'Ngày đối soát' };
 export const PRESETS = [['hom_nay', 'Hôm nay'], ['7_ngay', '7 ngày'], ['thang_nay', 'Tháng này'], ['thang_truoc', 'Tháng trước']];

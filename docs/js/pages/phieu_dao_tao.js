@@ -5,17 +5,17 @@
 //   Ở các ngày khác hạng mục hiện thành thẻ lịch sử chỉ xem (.dt-hcard). Nhận xét + 2 lần xác nhận theo ngày thật (máy chủ tệp 163:
 //   app_dt_history, app_dt_dnote_comment / confirm). Nhận xét theo ngày giáo trình cũ (training_days): chỉ xem.
 //   Chấm ở tab Ngày tiếp theo thì lưu tại chỗ (hàng không nhảy đi dưới tay); mở tab một ngày thì phiếu tải lại lịch sử.
-import { render as rerender } from '../app.js?v=2026.12.10.19';
-import { rpc } from '../sb.js?v=2026.12.10.19';
-import { vnToday } from '../data.js?v=2026.12.10.19';
-import { dmy, dt } from '../tien.js?v=2026.12.10.19';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str, once } from '../ui.js?v=2026.12.10.19';
-import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js?v=2026.12.10.19';
-import { bindTrainingWork, openItemGuide, trainingWork } from './dt_cong_viec.js?v=2026.12.10.19';
-import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.10.19';
-import { STATUS as TASK_STATUS } from './viec.js?v=2026.12.10.19';
-import { planUi } from './pc_dao_tao.js?v=2026.12.10.19';   // tệp 202: phân công nằm trong thẻ ngày
-import { PCD_CSS, wd } from './pc_dao_tao_toi.js?v=2026.12.10.19';
+import { render as rerender } from '../app.js?v=2026.12.10.20';
+import { rpc } from '../sb.js?v=2026.12.10.20';
+import { vnToday } from '../data.js?v=2026.12.10.20';
+import { dmy, dt } from '../tien.js?v=2026.12.10.20';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str, once } from '../ui.js?v=2026.12.10.20';
+import { DOC_STYLE, fillImages, sanitize, zoomImages } from '../editor.js?v=2026.12.10.20';
+import { bindTrainingWork, openItemGuide, trainingWork } from './dt_cong_viec.js?v=2026.12.10.20';
+import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.10.20';
+import { STATUS as TASK_STATUS } from './viec.js?v=2026.12.10.20';
+import { planUi } from './pc_dao_tao.js?v=2026.12.10.20';   // tệp 202: phân công nằm trong thẻ ngày
+import { PCD_CSS, wd } from './pc_dao_tao_toi.js?v=2026.12.10.20';
 
 const ITEM_FILTERS = {
   all: 'Tất cả',
