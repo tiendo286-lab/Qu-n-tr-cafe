@@ -3,13 +3,13 @@
 //  * Bấm duyệt = gọi đúng hàm duyệt SẴN CÓ của từng loại — trang này không đặt luật mới, không tính tiền.
 //  * Nghỉ & làm thay: nhúng nguyên bảng của tab Duyệt theo buổi (mountX2Board trong duyet_buoi_bang.js — 30/11 anh Tiến bỏ tab cũ), không viết lại.
 //  * Thiết kế: tai_lieu/superpowers/specs/2026-11-29-cho-chu-duyet-design.md
-import { state } from '../app.js?v=2026.12.10.2';
-import { catalog } from '../data.js?v=2026.12.10.2';
-import { rpc } from '../sb.js?v=2026.12.10.2';
-import { fmt } from '../tien.js?v=2026.12.10.2';
-import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.10.2';
-import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.10.2';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.10.2';
+import { state } from '../app.js?v=2026.12.10.3';
+import { catalog } from '../data.js?v=2026.12.10.3';
+import { rpc } from '../sb.js?v=2026.12.10.3';
+import { fmt } from '../tien.js?v=2026.12.10.3';
+import { $, $$, dialog, html, raw, str } from '../ui.js?v=2026.12.10.3';
+import { afterAction, firstN, linkOf, total, visibleGroups } from '../cho_duyet_tinh.js?v=2026.12.10.3';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.10.3';
 
 export const perm = null;   // vào được theo VAI (Chủ / Quản lý tổng), kiểm ở dưới và ở máy chủ
 const HREF = '/quan-ly/cho-duyet';
