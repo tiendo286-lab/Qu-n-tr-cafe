@@ -63,6 +63,11 @@
 - Hỏng sẵn trên main (không do việc này): `flow_hh104`, `flow_hh106` hết giờ cả chu lẫn ql.
 - Bài học: số tệp 299 / 300 bị phiên khác lấy trong lúc chờ mã → đổi 301 ngay trước khi chạy thật; `employees` dùng cột `name` (không phải `full_name`).
 
+## 10/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM: KHUNG CA TRẢ TIỀN MẶT Ở BƯỚC ③ — ĐÃ LÊN WEB 2026.12.10.9 (anh Tiến hỏi một ca làm hộ ngày 20/11 sao đối soát không hiện → "t muốn hiện rõ thông tin để đối soát k bị nhầm"; chỉ giao diện)
+- Nguyên nhân: người làm hộ đã "Ngừng làm" + không có trong file HRM → ca của họ tính trả tiền mặt (`app__tm_dien` hrm = false), trang so ca bỏ qua, trước chỉ đếm "N ca thuộc diện trả tiền mặt" trong phần gập. Người nghỉ thì HRM cũng không có ca → khớp, không có dòng.
+- Nay `soCaHrm(..., { cov })` giữ `rieng.tmCa` (từng ca + `ho` = làm hộ ai, lấy từ `covers` theo `report_id` + `helper_id`, một ca làm hộ nhiều người thì ghi đủ); bước ③ có khung `#bch-sc-tm` mỗi người một `details.bch-ptm`; `data-nv` có cả mã – tên người nghỉ nên lọc tên người nghỉ cũng thấy. Tháng 11 thật: 5 người · 34 ca.
+- Bài thử: `bang_cong_hrm_ca_tinh.mjs` 70–71, `flow_bch296` 18m2–18m4.
+
 ## 10/12/2026 tối — ĐỐI SOÁT LƯƠNG HRM: MỖI BƯỚC MỘT TRANG + SỬA THEO HRM BẬT LÊN TẠI CHỖ — ĐÃ LÊN WEB 2026.12.10.8 (anh Tiến: "nên làm khung tách riêng các bước ra từng trang riêng, t ấn sửa theo web ở khung thì sửa lên k chạy sang bảng công"; chỉ giao diện, không sửa tệp vùng khoá 2)
 - 5 bước: chỉ hiện một bước (`doiBuoc` trong `bang_cong_hrm.js`), bấm số bước ở trên hoặc nút `data-den` cuối trang; nhớ bước đang xem theo tháng trong `sessionStorage` (`bch-buoc:<tháng>`). Ô lọc nhân viên ở trên, dùng chung mọi bước.
 - "Sửa web theo HRM": mở hộp `dialog#bch-pop` chứa bảng ngày (`dungBang` — dùng chung với bước ④, gọi `mountX2Board` với `moSua`), Lưu xong tự đóng, so lại bước ③, báo `#bch-suaw-ok`; bảng bước ④ đánh dấu cũ (`ngCu`) → vào bước ④ thì vẽ lại.
