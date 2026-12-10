@@ -208,11 +208,11 @@ async function rpc1(name0, args = {}) {
   // Cài đặt trang Order ca (tệp 192): giữ trong localStorage để còn sau khi tải lại trang
   if (name === 'app_order_cfg' || name === 'app_order_cfg_save') {
     const chu = new URLSearchParams(location.search).get('role') === 'chu';
-    let c = { note: '', quick_day: false, quick_copy: false, require_all: true, edit_after: true, ...JSON.parse(localStorage.getItem('test_order_cfg') || '{}') };
+    let c = { note: '', quick_day: false, quick_copy: false, require_all: true, edit_after: true, auto_week: false, ...JSON.parse(localStorage.getItem('test_order_cfg') || '{}') };
     if (name === 'app_order_cfg_save') {
       if (!chu) throw new Error('Chỉ Chủ mới đổi được cài đặt Order ca.');
       const p = args.p || {};
-      c = { note: p.note || '', quick_day: !!p.quick_day, quick_copy: !!p.quick_copy, require_all: p.require_all !== false, edit_after: p.edit_after !== false };
+      c = { note: p.note || '', quick_day: !!p.quick_day, quick_copy: !!p.quick_copy, require_all: p.require_all !== false, edit_after: p.edit_after !== false, auto_week: !!p.auto_week };
       localStorage.setItem('test_order_cfg', JSON.stringify(c));
     }
     return { ...c, can_edit: chu };

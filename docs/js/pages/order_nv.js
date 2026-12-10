@@ -56,7 +56,7 @@ export async function render({ me }) {
 }
 
 // Cài đặt trang Order ca (tệp 192). Máy chủ chưa có hàm → dùng mặc định = trang như trước.
-export const CFG0 = { note: '', quick_day: false, quick_copy: false, require_all: true, edit_after: true, can_edit: false };
+export const CFG0 = { note: '', quick_day: false, quick_copy: false, require_all: true, edit_after: true, auto_week: false, can_edit: false };
 export async function orderCfg() { try { return { ...CFG0, ...((await rpc('app_order_cfg')) || {}) }; } catch { return { ...CFG0 }; } }
 
 // Phần vẽ: dùng cho trang nhân viên và hình xem trước ở thẻ Cài đặt (o.preview)

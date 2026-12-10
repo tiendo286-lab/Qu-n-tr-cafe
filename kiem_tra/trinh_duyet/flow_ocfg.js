@@ -53,12 +53,14 @@ export default async ({ visit, sleep, out }) => {
       f.elements.close_time.value = '25:00'; f.requestSubmit(); await sleep(200);
       ok(!q('#oc-err').hidden && !window.__LOG.slice(k0).some((x) => x[1] === 'app_order_cfg_save'), 'giờ sai → báo đỏ, không lưu');
       f.elements.close_time.value = '22:00';
+      ok(!!f.elements.auto_week && !f.elements.auto_week.checked, 'mục 1 có ô "Tự mở tuần order", mặc định tắt');
+      f.elements.auto_week.click();
       const k1 = window.__LOG.length;
       f.requestSubmit(); await sleep(800); await waitFor(() => !!q('#oc-preview .day-card'));
       const c = window.__LOG.slice(k1).find((x) => x[1] === 'app_order_cfg_save');
       const p = c && c[2] && c[2].p;
-      ok(!!p && p.quick_day === true && p.quick_copy === true && p.require_all === true && p.edit_after === true && /ca tối/.test(p.note) && p.close_time === '22:00' && p.open_dow === 0, 'Lưu → gọi app_order_cfg_save đúng nội dung');
-      ok(q('#oc-form').elements.quick_day.checked && /ca tối/.test(q('#oc-form').elements.note.value), 'lưu xong mở lại: cài đặt còn nguyên');
+      ok(!!p && p.quick_day === true && p.quick_copy === true && p.require_all === true && p.edit_after === true && /ca tối/.test(p.note) && p.close_time === '22:00' && p.open_dow === 0 && p.auto_week === true, 'Lưu → gọi app_order_cfg_save đúng nội dung (cả ô tự mở tuần)');
+      ok(q('#oc-form').elements.quick_day.checked && q('#oc-form').elements.auto_week.checked && /ca tối/.test(q('#oc-form').elements.note.value), 'lưu xong mở lại: cài đặt còn nguyên');
       ok(fits(), 'trang không tràn ngang');
       localStorage.removeItem('test_order_cfg');
     } else if (role === 'ql') {

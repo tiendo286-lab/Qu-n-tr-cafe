@@ -35,7 +35,7 @@ export async function render({ me }) {
         </form>
       </section>`}
       <section class="card flush">
-        <div class="card-head"><h2>Các tuần đã tạo</h2><div style="font-size:13px;color:var(--muted)">Sửa riêng một tuần (dịp lễ) mà không ảnh hưởng tuần khác. Tuần mới tạo ở trang Order lịch làm.</div></div>
+        <div class="card-head"><h2>Các tuần đã tạo</h2><div style="font-size:13px;color:var(--muted)">Sửa riêng một tuần (dịp lễ) mà không ảnh hưởng tuần khác. Tuần mới tạo ở trang Order lịch làm, hoặc web tự mở nếu Chủ bật “Tự mở tuần order”.</div></div>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Tuần</th><th>Mở order</th><th>Hết hạn</th><th>Trạng thái</th><th>Cài riêng tuần này</th></tr></thead>
           <tbody>${weeks.length ? weeks.map((w, i) => {

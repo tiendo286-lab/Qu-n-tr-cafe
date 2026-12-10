@@ -44,6 +44,7 @@ export async function renderCfg({ me }) {
       note: f.elements.note.value.trim(),
       quick_day: f.elements.quick_day.checked, quick_copy: f.elements.quick_copy.checked,
       require_all: f.elements.require_all.checked, edit_after: f.elements.edit_after.checked,
+      auto_week: f.elements.auto_week.checked,
       open_dow: Number(f.elements.open_dow.value), open_time: f.elements.open_time.value.trim(),
       close_dow: Number(f.elements.close_dow.value), close_time: f.elements.close_time.value.trim(),
     };
@@ -73,6 +74,7 @@ export async function renderCfg({ me }) {
               <div class="field"><label for="close_dow">Hết hạn</label><div class="toolbar" style="gap:8px">${dow('close_dow', rule.close_dow)}
                 <input class="input oc-time" name="close_time" value="${rule.close_time}" maxlength="5" inputmode="numeric" aria-label="Giờ hết hạn"></div></div>
             </div>
+            ${check('auto_week', cfg.auto_week, 'Tự mở tuần order theo giờ trên', 'Bật thì đến giờ mở, web tự tạo tuần sau và báo nhân viên vào order — không cần bấm Tạo tuần mới. Tuần đã tạo sẵn thì giữ nguyên. Dịp nghỉ không muốn mở thì tắt ô này.')}
           </section>
           <section class="card stack" style="gap:10px">
             <h2>2. Lời nhắn đầu trang cho nhân viên</h2>
