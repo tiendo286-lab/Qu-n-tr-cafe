@@ -2,12 +2,12 @@
 // Chỉ Chủ, chỉ xem. Mỗi ngày: Ca Sáng / Chiều / Tối, trong mỗi ca đủ 5 cơ sở và ĐỦ mọi nhân viên; trái là số WEB, phải là số HRM, cột cuối nói lệch chỗ nào.
 // File HRM là chuẩn trả lương — bảng này để anh đối chiếu rồi sửa trên HRM. Chỉ làm cho máy tính (anh: "k cần giao diện đt"), điện thoại vuốt ngang.
 // Số liệu: app_bc_luong_ngay (tệp 304) + app_bang_cong + app_bc_hrm + file Báo cáo lương đã lưu (app_bc_hrm_file). Phép tính ở ../bang_luong_ngay_tinh.js.
-import { docTrang } from '../bang_cong_hrm.js?v=2026.12.10.24';
-import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.10.24';
-import { docLuongHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.10.24';
-import { CA, CS, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.10.24';
-import { rpc } from '../sb.js?v=2026.12.10.24';
-import { $, dialog, html, str } from '../ui.js?v=2026.12.10.24';
+import { docTrang } from '../bang_cong_hrm.js?v=2026.12.10.25';
+import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.10.25';
+import { docLuongHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.10.25';
+import { CA, CS, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.10.25';
+import { rpc } from '../sb.js?v=2026.12.10.25';
+import { $, dialog, html, str } from '../ui.js?v=2026.12.10.25';
 
 export const perm = 'bao_cao';
 

@@ -1,14 +1,14 @@
 // Chốt tháng — sửa hết thu chi của tháng (tệp 281, luật chốt tiền, anh Tiến chọn 03/12/2026: nút ngay trên từng dòng, cả trong ca lẫn ngoài ca).
 // VÙNG KHOÁ 1: khoản của ca đã Hoàn thành đối soát đi qua app_fin_ca_sua (máy chủ kiểm quyền, Chốt tiền, lý do; phần chênh tự ghi dòng bù);
 // khoản ngoài ca đổi loại qua app_fin_ngoai_doi; thêm / sửa nợ – thu nợ – luân chuyển ngoài ca dùng đúng lệnh của Sổ thu chi.
-import { render as rerender } from './app.js?v=2026.12.10.24';
-import { rpc } from './sb.js?v=2026.12.10.24';
-import { bindMoneyInputs, dmy, fmt, parseMoney, signed, vnd } from './tien.js?v=2026.12.10.24';
-import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.10.24';
-import { hoiTrung, khoaNut } from './hoi_trung.js?v=2026.12.10.24';
-import { caThemDuoc, noLc, suaThangXem } from './chot_thang_tinh.js?v=2026.12.10.24';
-import { debtBefore } from './so_thu_chi_tinh.js?v=2026.12.10.24';
-import { dongDuoi } from './noi_tien.js?v=2026.12.10.24';
+import { render as rerender } from './app.js?v=2026.12.10.25';
+import { rpc } from './sb.js?v=2026.12.10.25';
+import { bindMoneyInputs, dmy, fmt, parseMoney, signed, vnd } from './tien.js?v=2026.12.10.25';
+import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.10.25';
+import { hoiTrung, khoaNut } from './hoi_trung.js?v=2026.12.10.25';
+import { caThemDuoc, noLc, suaThangXem } from './chot_thang_tinh.js?v=2026.12.10.25';
+import { debtBefore } from './so_thu_chi_tinh.js?v=2026.12.10.25';
+import { dongDuoi } from './noi_tien.js?v=2026.12.10.25';
 
 const PAY = { tien_mat: 'Tiền mặt', chuyen_khoan: 'Chuyển khoản' };
 export const PM = { tm: 'Tiền mặt', ck: 'Chuyển khoản' };
@@ -207,7 +207,7 @@ export function mountSua({ D, STC, cn, month, catOpts }) {
         lam: async (f, ld) => { await rpc('app_stc_uncollect', { p_debt: r.ref, p_reason: ld }); } });
     } }));
   $$('.ct4-stc').forEach((b) => b.addEventListener('click', async () => {
-    try { const m = await import('./pages/so_thu_chi.js?v=2026.12.10.24'); await m.stcSuaNgoai(cn, month, b.dataset.id); } catch (e) { showSaved(e.message, true); } }));
+    try { const m = await import('./pages/so_thu_chi.js?v=2026.12.10.25'); await m.stcSuaNgoai(cn, month, b.dataset.id); } catch (e) { showSaved(e.message, true); } }));
   // --- tệp 282 (L6, L7): MỘT hộp Thêm — ô Ca là tuỳ chọn, không chọn = ngoài ca (mặc định) ---
   const LOAI_THEM = [['chi', 'Khoản chi'], ['thu', 'Khoản thu'], ['no', 'Cho nợ'], ['thu_no', 'Thu nợ'], ['lc', 'Luân chuyển']];
   MO_HOP = (loai0 = 'no') => {
