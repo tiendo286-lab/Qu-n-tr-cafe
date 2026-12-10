@@ -4,13 +4,13 @@
 //    Không cần mở phiếu chốt ca (máy chủ: app_gh_*, không gắn phiếu ca).
 //  * Đối soát (/hang-hoa/doi-soat): quản lý đối soát THEO TỪNG ẢNH (ảnh có món lệch hiện trước) — "✓ Đúng cả ảnh" hoặc "Sai số" từng món.
 //    Đối soát xong: món thiếu → "Chờ giao bù", món thừa → "Chờ hoá đơn bổ sung" ở tab Kiểm soát.
-import { addDays, catalog, vnToday } from '../data.js?v=2026.12.10.7';
-import { rpc, sb } from '../sb.js?v=2026.12.10.7';
-import { dmy } from '../tien.js?v=2026.12.10.7';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.10.7';
-import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.10.7';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.10.7';
-import { csKhac } from '../hh_cs.js?v=2026.12.10.7';
+import { addDays, catalog, vnToday } from '../data.js?v=2026.12.10.8';
+import { rpc, sb } from '../sb.js?v=2026.12.10.8';
+import { dmy } from '../tien.js?v=2026.12.10.8';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.10.8';
+import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.10.8';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.10.8';
+import { csKhac } from '../hh_cs.js?v=2026.12.10.8';
 const MAX_PER_PHOTO = 4;   // bước 132: mỗi ảnh nhận hàng tối đa 4 món (máy chủ cũng chặn)
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];

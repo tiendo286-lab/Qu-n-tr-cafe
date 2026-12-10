@@ -1,8 +1,8 @@
 // Phiếu đào tạo của tôi: phiếu tôi đang học, hoặc tôi hướng dẫn (bước 174, tệp 155: không còn "Quản lý phụ trách" cũ; nhãn quan_ly giữ cho máy chủ chưa cập nhật)
-import { rpc } from '../sb.js?v=2026.12.10.7';
-import { dmy } from '../tien.js?v=2026.12.10.7';
-import { html } from '../ui.js?v=2026.12.10.7';
-import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.10.7';
+import { rpc } from '../sb.js?v=2026.12.10.8';
+import { dmy } from '../tien.js?v=2026.12.10.8';
+import { html } from '../ui.js?v=2026.12.10.8';
+import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.10.8';
 
 const ROLE = { hoc: 'Bạn được đào tạo', huong_dan: 'Bạn hướng dẫn', quan_ly: 'Bạn phụ trách' };
 
