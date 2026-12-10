@@ -49,7 +49,9 @@ export default async ({ sleep, out }) => {
     ok(rH && rA && rB && rK && rM && $$('#bln-bang tr.cs').every((x) => x.dataset.cs === cs), '5. đủ mọi nhân viên của ca: người đi làm, người nghỉ, người trả ngoài; nằm dưới đúng cơ sở');
     ok(/làm hộ/.test(txt(rH)) && /x2/.test(txt(rH)) && /06:45 – 12:30/.test(txt(rH)) && /5,75/.test(txt(rH)) && /Làm hộ/.test(txt(rH.querySelector('.bln-chu'))), '6. người làm hộ: nhãn làm hộ + x2, giờ vào – ra, số giờ, ghi chú làm hộ ai');
     ok(/nghỉ/.test(txt(rA.querySelector('.bln-tag'))) && /Nhờ quản lý tìm/i.test(txt(rA)) && /nghỉ/.test(txt(rB.querySelector('.bln-tag'))) && /200\.000/.test(txt(rB)), '7. người nghỉ có dòng ở ca nghỉ: lý do, người thay, tiền phạt');
-    ok(/trả ngoài/.test(txt(rM)) && /150\.000/.test(txt(rM)) && /không qua HRM/.test(txt(rM)) && /không so/.test(txt(rM)), '8. người trả ngoài: lương = tiền đã trả trong ca, cột HRM ghi không qua HRM, không so');
+    { const hc = [...rM.querySelectorAll('td.h')].map((x) => txt(x));   // anh Tiến 10/12: phía HRM hiện giờ web + tiền mặt đã trả
+      ok(/trả ngoài/.test(txt(rM)) && /150\.000/.test(txt(rM)) && !/không qua HRM/.test(txt(rM)) && /17:30 – 23:00/.test(hc[0] || '') && !!rM.querySelector('[data-tienmat]') && hc[1] === '5,5' && hc[2] === '150.000' && !!rM.querySelector('[data-tmok]'), '8. người trả ngoài: lương = tiền đã trả; phía HRM hiện giờ web + 150.000 có nhãn "tiền mặt", cột cuối "✓ đã trả tiền mặt"');
+      const tg = [...rM.closest('table').querySelectorAll('tr.tg')].pop(); ok(!!tg && /gồm 150\.000 tiền mặt/.test(txt(tg)), '8b. dòng Cộng của ca phía HRM có cộng tiền mặt, ghi "gồm 150.000 tiền mặt"'); }
     ok(/chưa có file HRM/.test(txt(rK)) && !$('#bln-bang tr.l') && /0 ngày còn lệch/.test(txt($('#bln-so'))), '9. chưa có file HRM: không báo lệch dòng nào');
     ok(!$('#bln-bang [data-db]') && !$('#bln-cal .bln-db') && !$('#bln-db-ngay') && /1 người đi làm/.test(txt($('#bln-bang tr.cs'))), '9b. chưa có file HRM: chưa so định biên (người đi làm đếm theo HRM)');
     tran('9');

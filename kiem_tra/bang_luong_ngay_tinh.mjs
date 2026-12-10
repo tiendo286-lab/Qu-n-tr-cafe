@@ -63,9 +63,12 @@ const N = '2026-11-05';
 { const B = chay([w(9, N, 'LHP', 'Chiều', { tm: true, cash: 150000, in: '12:30', out: '17:30', gio: 5 }), w(10, N, 'LHP', 'Chiều', { tm: true, cash: 0, in: '12:30', out: '17:30', gio: 5 })], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(9), nv(10)]));
   const a = dongCua(B, N, 9), b = dongCua(B, N, 10);
   ok(a.web.luong === 150000 && a.hrmVi === 'tm' && a.tt === 'khongso' && a.nhan.includes('tm'), 'C1. trả ngoài: lương = tiền đã trả, không so với HRM');
-  ok(b.tt === 'lech' && /chưa ghi tiền/.test(b.lech[0]), 'C2. ca trả ngoài chưa ghi tiền → báo đỏ'); }
+  ok(b.tt === 'lech' && /chưa ghi tiền/.test(b.lech[0]), 'C2. ca trả ngoài chưa ghi tiền → báo đỏ');
+  // anh Tiến 10/12: phía HRM của ca trả ngoài hiện giờ web + tiền mặt đã trả, cộng vào số HRM của ngày (đếm riêng phần tiền mặt)
+  ok(a.tienMat && a.tienMat.vao === '12:30' && a.tienMat.ra === '17:30' && a.tienMat.gio === 5 && a.tienMat.luong === 150000 && b.tienMat && b.tienMat.luong === 0, 'C2b. ca trả ngoài có tienMat = giờ web + tiền đã trả (chưa ghi tiền thì 0)');
+  ok(B.ngay[N].hrm.tm === 150000 && B.ngay[N].hrm.tien >= 150000, 'C2c. số HRM của ngày cộng tiền mặt đã trả, ghi riêng hrm.tm'); }
 { const B = chay([w(9, N, 'LHP', 'Sáng', { tm: true, cash: 150000 })], file([hc('009', N, 'LHP', 'Ca Sáng')]), D0([nv(9)])), r = dongCua(B, N, 9);
-  ok(r.tt === 'lech' && /dễ trả hai lần/.test(r.lech[0]), 'C3. ca trả ngoài mà HRM cũng có công → báo dễ trả hai lần'); }
+  ok(r.tt === 'lech' && /dễ trả hai lần/.test(r.lech[0]) && !r.tienMat, 'C3. ca trả ngoài mà HRM cũng có công → báo dễ trả hai lần; phía HRM giữ số của HRM (không thay bằng tiền mặt)'); }
 { const B = chay([w(11, N, 'LHP', 'Chiều', { ft: true, in: '15:00', out: '17:30', gio: 2.5 }), w(11, N, 'LHP', 'Tối', { ft: true, in: '17:30', out: '23:00', gio: 5.5, r: 3 })], file([hc('011', N, 'LHP', 'Full time ca tối', { ft: true, vao: '15:00', ra: '23:00', gio: 8, luong: 250000 })]), D0([nv(11)]));
   const a = dongCua(B, N, 11, 'Chiều'), b = dongCua(B, N, 11, 'Tối');
   ok(a.tt === 'khop' && a.nhan.includes('ft') && a.hrm.luong === 250000 && a.web.luong == null && b.hrmVi === 'chung' && b.chung === 'Chiều' && b.tt === 'khop', 'C4. lương tháng: một dòng HRM phủ hai ca web, không so giờ / tiền'); }

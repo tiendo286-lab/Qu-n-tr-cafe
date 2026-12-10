@@ -208,11 +208,14 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     // đã bấm Chốt (đã sửa trên HRM, chờ tải file): không còn tính là dòng lệch / thiếu phiếu; chữ lệch giữ ở lechC / lechPC để xem
     if (coL && (r.tt === 'lech' || r.tt === 'phieu')) { const k = khoaChot(r, tep), kh = khoaChotHrm(r), theo = DUYET.has(kh) ? 'hrm' : DUYET.has(k) ? 'web' : ''; r.chot = { k, kh, theo, duyet: !!theo, kd: theo === 'hrm' ? kh : k };   // theo = 'web' | 'hrm' | '' · kd = khoá đang có hiệu lực (để Hoàn tác)
       if (r.chot.duyet) { r.lechC = r.lech; r.lechPC = r.lechP; r.lech = []; r.lechP = []; r.tt = 'chot'; } }
-    const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, duyet: 0, thu: 0, nv: 0, chot: 0, chotH: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
+    // ca trả tiền mặt không có dòng HRM (anh Tiến 10/12: "nên hiện cả trả lương ngoài ở cột này"): phía HRM hiện giờ web + tiền mặt đã trả, cộng vào tổng phía HRM
+    if (r.kieu === 'lam' && r.nhan.includes('tm') && !r.hrm && r.web) r.tienMat = { vao: r.web.in || '', ra: r.web.out || '', gio: Number(r.web.gio) || 0, luong: r.web.luong ?? null };
+    const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, duyet: 0, thu: 0, nv: 0, chot: 0, chotH: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0, tm: 0 } });
     n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1; if (r.gio?.duyet) n.duyet += 1; if (r.thu?.duyet) n.thu += 1; if (r.nv?.duyet) n.nv += 1; if (r.chot?.duyet) n.chot += 1; if (r.chot?.theo === 'hrm') n.chotH += 1;
     if (r.kieu === 'lam') { n.web.nguoi.add(r.e); n.web.gio += r.web.gio; n.web.tien += (r.web.luong || 0); }
     if (r.web) n.web.tien += r.web.cong - r.web.tru - r.web.phat;
-    if (r.hrm) { if (r.hrm.vao || r.hrm.gio) n.hrm.nguoi.add(maGon(r.code)); n.hrm.gio += r.hrm.gio; n.hrm.tien += (r.hrm.luong || 0) + r.hrm.pc + r.hrm.cong - r.hrm.tru - r.hrm.phat; } }
+    if (r.hrm) { if (r.hrm.vao || r.hrm.gio) n.hrm.nguoi.add(maGon(r.code)); n.hrm.gio += r.hrm.gio; n.hrm.tien += (r.hrm.luong || 0) + r.hrm.pc + r.hrm.cong - r.hrm.tru - r.hrm.phat; }
+    if (r.tienMat) { n.hrm.gio += r.tienMat.gio; n.hrm.tien += r.tienMat.luong || 0; n.hrm.tm += r.tienMat.luong || 0; } }
   for (const n of Object.values(ngay)) { n.web.nguoi = n.web.nguoi.size; n.hrm.nguoi = n.hrm.nguoi.size;
     n.rows.sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca) || CS.indexOf(a.cs) - CS.indexOf(b.cs) || (a.kieu === 'hrm') - (b.kieu === 'hrm') || xep(a.code, b.code)); }
   const ds = Object.values(ngay);
