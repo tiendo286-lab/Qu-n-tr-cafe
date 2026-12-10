@@ -303,10 +303,10 @@ export default async ({ sleep, out }) => {
     ok($('#bch') && !$('[data-kt-nv]') && $('#bch-sc-ds .bch-p'), '35. máy chủ chưa có tệp 299: không có nút thêm phiếu, phần còn lại vẫn chạy'); window.__BCH_KHOAN_CU = false; window.__GIU_NHO = false; tran('35');
     // ---------- tệp 303 (đợt 2, 10/12): Bù vào web — HRM có ca, web không ghi đi làm
     { window.__BU = {}; window.__BCH_XONG[month] = []; const G = E[3], caG = [dmyD, 'T2', 'Hrm G', '00' + G.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68];
-      const toiG = [dmyD, 'T2', 'Hrm G', '00' + G.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:31', '23:00', 5.5];   // G có một ca Tối khớp (để trang nhận ra G), ca Sáng chỉ HRM có
-      window.__BCH_CA = [caWeb({ e: G.id, code: G.code, name: G.name, ca: 'Tối', in: '17:30', out: '23:00', r: rep.id + 1 })]; await di(url, '#bch'); dat('#bch-fl', luong([caG, toiG, caH(dmyD)]));
+      window.__BCH_CA = []; await di(url, '#bch'); dat('#bch-fl', luong([caG, caH(dmyD)]));   // G cả tháng không có dòng nào ở Bảng công / ca web — trang vẫn nhận ra (danh sách nhân viên đang làm)
       const gG = () => $(`#bch-sc-ds .bch-p[data-emp="${G.id}"]`), tG = () => gG()?.querySelector('.bch-i[data-kieu="thua_hrm"]'), tH = () => $(`#bch-sc-ds .bch-p[data-emp="${H.id}"] .bch-i[data-kieu="thua_hrm"]`);
       await wait(() => tG() && tH(), 60);
+      ok(tG() && (!$('[data-r="ngoai-web"]') || !/Hrm G/.test(txt($('[data-r="ngoai-web"]')))), `35b. người cả tháng chỉ có ca trên HRM (không có dòng Bảng công): vẫn có khung riêng, dòng "HRM có, web không", không kê vào "mã chỉ có trên HRM" (${txt(gG()).slice(0, 80)})`);
       if (role !== 'chu' && role !== 'qlt') ok(tG() && !$('[data-bu]'), `36. quản lý cơ sở: không có nút Bù vào web (${txt(tG())})`);
       else {
         ok(tG()?.querySelector('[data-bu]') && tH()?.querySelector('[data-bu]'), `36. dòng HRM có công, web không ghi đi làm: có nút "Bù vào web" (${txt(tG())})`); tran('36');

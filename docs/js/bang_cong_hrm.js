@@ -133,6 +133,7 @@ function hpHtml(L, le) {
 export function hrmMount(P, month, ml, onErr, them = {}) {
   let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null, PT = null, tu = null;   // tu = phiếu phạt HRM đã tự phạt; CC = các dòng Bảng chấm công (null = chưa chọn); PT = trạng thái từng phiếu web so với file
   let NL = null, NC = null;   // file đang lưu trên máy chủ: { ten, n, at, by }
+  let DS = [];   // nhân viên đang làm (app_ca_employees): người cả tháng không có dòng Bảng công mà HRM có ca vẫn được so, có nút Bù
   let BU = null, T4 = null;   // BU = app_bc_hrm_bu_ds { can, ds } (tệp 303, null = chưa có); T4 = app_cv_thang của tháng (bảng ngày bước ④)
   const kt = them.khoa || null, daChot = !!(kt?.qua_han && !kt?.mo);   // tệp 302: kt = trạng thái chốt bảng công tháng (app_bang_cong.khoa)
   const goc = $('#bch-fl');
@@ -166,9 +167,9 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   // so ca, gộp nghỉ / x2, gắn phiếu và trạng thái từng dòng (bang_cong_hrm_viec_tinh.js)
   const tinhSc = () => { SC = null; scLoi = ''; tu = null; PT = L ? phieuTrangThai(P, L, mau) : null;
     if (!L || !W) return;
-    try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
+    try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC, ds: DS }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
       tu = hrmTuPhat(SC); PT = phieuTrangThai(P, L, mau, tu);
-      danhDau(SC, P, PT.T, xong, them.nguoi || [], BU?.ds || []); SC.coKhoan = Array.isArray(them.khoan); SC.buCan = !!BU?.can && !daChot; } catch (e) { SC = null; scLoi = e.message; } };
+      danhDau(SC, P, PT.T, xong, [...DS.map((e) => ({ employee_id: e.id, code: e.code, name: e.name })), ...(them.nguoi || [])], BU?.ds || []); SC.coKhoan = Array.isArray(them.khoan); SC.buCan = !!BU?.can && !daChot; } catch (e) { SC = null; scLoi = e.message; } };
   // bộ lọc bước ③ + ô lọc nhân viên chung (lọc cả bước ②)
   const locNv = () => { const q = ($('#bch-nv')?.value || '').trim().toLowerCase(); if (!q) return () => true;
     const ma = /^(\S+) – /.exec(q)?.[1]; return (el) => (el.dataset.nv || '').includes(q) || (!!ma && !!el.dataset.ma && el.dataset.ma === maGon(ma)); };
@@ -210,6 +211,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       if (lan !== ngLan) return;
       await B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], onEdit: async () => { await docBu(); W = null; if (L) await dungL(L, null, false); } });
     } catch (e) { if (lan === ngLan) host.innerHTML = str(html`<div class="alert error">Chưa tải được bảng ngày: ${e.message || e}</div>`); } };
+  const docDs = async () => { DS = await rpc('app_ca_employees').then((r) => r || []).catch(() => []); };
   const docBu = async () => { BU = await rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => null); };
   // ---- 5c Chốt bảng công tháng (tệp 302: chính là khoá lương tháng; bỏ tự khoá sau ngày 5) — bảng kiểm chỉ nhắc, không chặn
   const nayThang = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
@@ -314,7 +316,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (sc) sc.innerHTML = ''; const o = $('#bch-cc-kq'); if (o) o.innerHTML = ''; for (const s of ['#bch-fl', '#bch-fc', '#bch-fl2', '#bch-fl3']) { const i = $(s); if (i) i.value = ''; }
     veNho(); veHet(); });
   // Mở trang: tháng này đã có file lưu trên máy chủ thì dùng luôn (trừ khi anh đã kịp chọn file mới, hoặc đã sang trang khác)
-  (async () => { const [r] = await Promise.all([nhoDoc(month), docBu()]); veHet(); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
+  (async () => { const [r] = await Promise.all([nhoDoc(month), docBu(), docDs()]); veHet(); if (!r || !goc || $('#bch-fl') !== goc || L || CC) return;
     if (Array.isArray(r.cc?.data)) { CC = r.cc.data; NC = r.cc; ccOk(r.cc.n); }
     if (r.luong?.data) { NL = r.luong; if (sc) sc.innerHTML = str(html`<div class="st-meta">Đang so ca…</div>`); veNho(); await dungL(r.luong.data); } else veNho(); })();
   // ---- Phiếu cộng / trừ thêm (tệp 299): mở từ khung người ở bước ③; thêm mới thì tự tích đồng ý (anh thêm là muốn lập); xong tải lại trang

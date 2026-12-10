@@ -201,5 +201,12 @@ const WL = [{ ...w(1, 'NV01', '2026-11-23', 'LHP', 'Tối', { in: '17:30', out: 
   ok(i.kieu === 'thieu_hrm' && i.web.lich === 'LL', `65. HRM không xếp ca nào ở quán cũ: Thêm công như cũ, ô Web ghi lịch gốc (${i?.kieu})`); }
 { const R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [], [], TONG); ok(it(R)[0].web.lich === '', '66. ca thường (máy chủ cũ chưa trả ô lich): không ghi gì thêm'); }
 
+// 67–68. (10/12) người đang làm cả tháng không có dòng Bảng công: có danh sách nhân viên (ds) thì vẫn so, không rơi vào "mã chỉ có trên HRM"
+{ const H = [h('NV09', '2026-11-03', 'LHP', 'Ca Sáng'), h('NV09', '2026-11-04', 'LLB', 'Ca Sáng')], DS = [{ id: 9, code: 'NV09', name: 'Chín' }, { id: 1, code: 'NV01', name: 'Khác tên' }];
+  const A = soCaHrm([], L(H), { thang: '2026-11', nguoi: NG }), B = soCaHrm([], L(H), { thang: '2026-11', nguoi: NG, ds: DS });
+  ok(A.rieng.ngoaiWeb.length === 1 && !A.lech.length, '67. không có ds: mã chỉ có trên HRM (như cũ)');
+  const p = B.lech.find((x) => x.e === 9);
+  ok(!B.rieng.ngoaiWeb.length && p && p.name === 'Chín' && p.items.length === 1 && p.items[0].kieu === 'thua_hrm' && B.rieng.box === 1, `68. có ds: người 9 có khung, ca LHP thành "HRM có, web không", ca Box vẫn để riêng (${JSON.stringify(p?.items?.map((i) => i.kieu))} · box ${B.rieng.box})`);
+  ok(soCaHrm([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], L([h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), { thang: '2026-11', nguoi: NG, ds: DS }).lech.length === 0, '69. ds không ghi đè người đã có trong Bảng công / ca web'); }
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);

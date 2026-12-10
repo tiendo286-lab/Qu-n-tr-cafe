@@ -75,11 +75,12 @@ export function docChamCongHrm(sheets) {
 // W = app_bc_hrm_ca(tháng); L = docLuongHrm(file Báo cáo lương); cc = docChamCongHrm(...).ca gộp các file (null = không chọn Bảng chấm công);
 // nguoi = danh sách nhân viên trên web ({employee_id, code, name});
 // xong = các khoá đã tích "Đã xem, để nguyên". Trả { lech:[người{e, code, name, items}], rieng, dem, tong, conLech, caWeb, caHrm }.
-export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null } = {}) {
+export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds = [] } = {}) {
   if (!L?.caDu) throw new Error('Trang "Lương theo ca" của file thiếu cột Chi nhánh / Ca làm việc / Ngày nên chưa so ca được. Anh xuất lại file Báo cáo lương từ HRM.');
   const X = new Set(xong), trong = (d) => !thang || String(d).startsWith(thang);
   const nv = new Map(); for (const p of nguoi) nv.set(maGon(p.code), { e: p.employee_id, code: p.code, name: p.name });
   for (const w of W || []) nv.set(maGon(w.code), { e: w.e, code: w.code, name: w.name });
+  for (const p of ds || []) { const g = maGon(p.code); if (p.code && !nv.has(g)) nv.set(g, { e: Number(p.employee_id ?? p.id), code: p.code, name: p.name }); }   // 10/12: nhân viên đang làm cả tháng không có dòng Bảng công mà HRM có ca → vẫn so (dòng "HRM có, web không", có nút Bù), không rơi vào "mã chỉ có trên HRM"
   const rieng = { tm: 0, psNgan: 0, box: 0, quenNghi: 0, gioNho: [], quenPhat: [], ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, doi_quan: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0, gio_it: 0, gio_nhieu: 0, quen_phat: 0 };
   const nhom = new Map(), o = (g, d) => { const k = `${g}|${d}`; if (!nhom.has(k)) nhom.set(k, { g, d, hs: [], ws: [] }); return nhom.get(k); };
   let caHrm = 0, caWeb = 0;
