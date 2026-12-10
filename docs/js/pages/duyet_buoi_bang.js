@@ -759,6 +759,8 @@ export async function render({ params, embed }) {
       $('#x2p-ok', root)?.addEventListener('click', () => run('ok'));
       $$('.x2p-ca', list).forEach(bindCa);
       count(); buoiSync(); if (board && !xem) ngay.can(gcur.slice(0, 7));
+      if (embed?.moSua) { const m = embed.moSua, b = list.querySelector(`[data-st="${m.rid}:${m.eid}"]`);   // 10/12: trang Đối soát lương HRM mở thẳng khung Sửa, điền sẵn theo chấm công HRM
+        if (b) { khung.sua(m.rid, m.eid, m.d, b, m.opt); b.scrollIntoView({ block: 'center' }); } else flashNow('Không thấy người này trong bảng ngày — tải lại trang.', 'error'); }
     },
   };
 }

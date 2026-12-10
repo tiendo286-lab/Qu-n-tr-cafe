@@ -68,9 +68,9 @@ export function taoKhung(ctx) {
     if (f.eid && !z) { ctx.flashNow('Không thấy người này trong ca (tải lại trang).', 'error'); return; }
     const db = ctx.dbx(rid, date) || {}, ref = (R.staff || []).find((x) => isW(x) && x.time_in && x.time_out) || {}, i0 = hm(db.ca_in) || hm(ref.time_in), o0 = hm(db.ca_out) || hm(ref.time_out);
     const mine = C.rows.filter((x) => f.eid && x.absent_id === f.eid), lam = z ? C.rows.find((x) => x.helper_id === f.eid) : null, mv = f.eid ? ctx.mvOf(rid, f.eid, date) : null;
-    D = { key, rid, eid: f.eid || null, date, R, C, H, z, db, i0, o0, mv, w: f.opt?.w || (!z || isW(z) ? '1' : mv?.dir === 'ra' ? '2' : '0'), toi: f.opt?.toi || null, voi: f.opt?.voi ? String(f.opt.voi) : '', kia: f.opt?.kia || '', dh: f.opt?.h ? String(f.opt.h) : '', dx2: false, hoi: false, caDi: null, i: hm(z?.time_in) || i0, o: hm(z?.time_out) || o0,
+    D = { key, rid, eid: f.eid || null, date, R, C, H, z, db, i0, o0, mv, w: f.opt?.w || (!z || isW(z) ? '1' : mv?.dir === 'ra' ? '2' : '0'), toi: f.opt?.toi || null, voi: f.opt?.voi ? String(f.opt.voi) : '', kia: f.opt?.kia || '', dh: f.opt?.h ? String(f.opt.h) : '', dx2: false, hoi: false, caDi: null, i: f.opt?.i || hm(z?.time_in) || i0, o: f.opt?.o || hm(z?.time_out) || o0,   /* 10/12: opt.i / opt.o / opt.why = điền sẵn theo chấm công HRM (trang Đối soát lương HRM) */
       r: mine[0]?.reason && mine[0].reason !== 'doi_ca' ? mine[0].reason : '', hs: mine.filter((x) => x.helper_id || x.helper_name).map((x) => ({ v: x.helper_id ? String(x.helper_id) : 'ngoai', n: x.helper_id ? '' : x.helper_name || '', g: x.hours ?? '', i: i0, o: o0, x2: !!x.x2 })),
-      cho: lam?.absent_id ? String(lam.absent_id) : '', x2: !!lam?.x2, abs: z?.absent_reason || '', note: z?.note || '', why: '', err: '', busy: false };
+      cho: lam?.absent_id ? String(lam.absent_id) : '', x2: !!lam?.x2, abs: z?.absent_reason || '', note: z?.note || '', why: f.opt?.why || '', err: '', busy: false };
     if (!D.hs.length) D.hs.push({ v: '', n: '', g: '', i: i0, o: o0, x2: false });
     D.goc = JSON.stringify([D.r, D.hs, D.cho, D.x2]);
     D.r0 = D.r;

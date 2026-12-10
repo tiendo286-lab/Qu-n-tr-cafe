@@ -66,7 +66,7 @@ export function hrmHtml(P, X, ml, them = {}) {
     .bch-ph { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 4px; }
     .bch-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line-soft); cursor: pointer; min-width: 0; }
     .bch-i input { margin-top: 2px; flex: 0 0 auto; width: 22px; height: 22px; }
-    .bch-i[data-tt="vang"] { background: #fef9c3; } .bch-i[data-tt="xanh"] .bch-c, .bch-i[data-tt="xanh"] .bch-ng { opacity: .6; } .bch-cu { cursor: default; color: #166534; } .bch-dabu { background: #f0fdf4; } .bch-dabu .bch-c { opacity: 1 !important; } .bch-kt { display: flex; flex-direction: column; gap: 2px; font-size: 14px; } .bch-kt-ok { color: #166534; } .bch-kt-con { color: #92400e; font-weight: 600; } .bch-okd { width: 22px; text-align: center; font-weight: 700; }
+    .bch-i[data-tt="vang"] { background: #fef9c3; } .bch-i[data-tt="xanh"] .bch-c, .bch-i[data-tt="xanh"] .bch-ng { opacity: .6; } .bch-cu { cursor: default; color: #166534; } .bch-p2 { display: block; border: 2px solid #dc2626; border-radius: 8px; padding: 6px 8px; margin-top: 6px; color: #991b1b; background: #fef2f2; } .bch-p2 > span { display: block; } .bch-p2.xong { border-color: var(--line-soft); color: inherit; background: none; } .bch-dabu { background: #f0fdf4; } .bch-dabu .bch-c { opacity: 1 !important; } .bch-kt { display: flex; flex-direction: column; gap: 2px; font-size: 14px; } .bch-kt-ok { color: #166534; } .bch-kt-con { color: #92400e; font-weight: 600; } .bch-okd { width: 22px; text-align: center; font-weight: 700; }
     .bch-vc { font-size: 12px; font-weight: 700; } .bch-pb { display: flex; flex-direction: column; gap: 2px; border: 1px dashed #dc2626; border-radius: 8px; padding: 6px 8px; margin-top: 4px; font-size: 13px; } .bch-pb-c { border-color: #16a34a; }
     .bch-pb[data-trang="co"] { border-style: solid; background: #f0fdf4; } .bch-pt { color: var(--ink-2); } .bch-kbtn { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
     .bch-tc { border-top: 1px dashed var(--line-soft); } .bch-tc > summary { cursor: pointer; min-height: 40px; padding: 9px 0; line-height: 1.4; font-size: 14px; } .bch-tca { display: flex; gap: 8px; align-items: center; min-height: 40px; }
@@ -168,7 +168,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   const tinhSc = () => { SC = null; scLoi = ''; tu = null; PT = L ? phieuTrangThai(P, L, mau) : null;
     if (!L || !W) return;
     try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC, ds: DS }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
-      tu = hrmTuPhat(SC); PT = phieuTrangThai(P, L, mau, tu);
+      tu = hrmTuPhat(SC, xong); PT = phieuTrangThai(P, L, mau, tu);
       danhDau(SC, P, PT.T, xong, [...DS.map((e) => ({ employee_id: e.id, code: e.code, name: e.name })), ...(them.nguoi || [])], BU?.ds || []); SC.coKhoan = Array.isArray(them.khoan); SC.buCan = !!BU?.can && !daChot; } catch (e) { SC = null; scLoi = e.message; } };
   // bộ lọc bước ③ + ô lọc nhân viên chung (lọc cả bước ②)
   const locNv = () => { const q = ($('#bch-nv')?.value || '').trim().toLowerCase(); if (!q) return () => true;
@@ -201,7 +201,8 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (c) { c.checked = !!d && xong.has(ngKey(d)); c.disabled = !d || !can; }
     const o = $('#bch-ng-dem'); if (o) o.textContent = `Đã xem ${da}/${ds.length} ngày${BU?.ds?.length ? ` · đã bù ${BU.ds.length} ca từ HRM` : ''}`; };
   let ngLan = 0;
-  const veNgay = async (d) => { const host = $('#bch-ng-bang'); if (!host) return; ve4(); if (!d) { host.innerHTML = str(html`<div class="st-meta">Chọn ngày để xem bảng.</div>`); return; }
+  const veNgay = async (d, moSua = null) => {   // moSua = { rid, eid, opt }: mở luôn khung Sửa của người đó (nút Sửa web theo HRM ở bước ③)
+ const host = $('#bch-ng-bang'); if (!host) return; ve4(); if (!d) { host.innerHTML = str(html`<div class="st-meta">Chọn ngày để xem bảng.</div>`); return; }
     if (!BU?.can) { host.innerHTML = str(html`<div class="st-meta" id="bch-ng-quyen">Bảng ngày chỉ Chủ / Quản lý tổng xem được (như trang Duyệt theo buổi).</div>`); return; }
     const lan = ++ngLan; host.innerHTML = str(html`<div class="st-meta">Đang tải bảng ngày ${dmy(d)}…</div>`);
     try { const [B, S, D] = await Promise.all([import('./pages/duyet_buoi_bang.js?v=2026.12.10.5'), import('./pages/duyet_buoi_sua.js?v=2026.12.10.5'), import('./dinh_bien_tinh.js?v=2026.12.10.5')]);
@@ -209,7 +210,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       if (!$('#bch-ng-css')) document.head.insertAdjacentHTML('beforeend', `<style id="bch-ng-css">${D.DB_CSS}${S.SUA_CSS}</style>`);
       const quan = [...new Map((T4 || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
       if (lan !== ngLan) return;
-      await B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], onEdit: async () => { await docBu(); W = null; if (L) await dungL(L, null, false); } });
+      await B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], moSua: moSua ? { ...moSua, d } : null, onEdit: async () => { await docBu(); W = null; if (L) await dungL(L, null, false); } });
     } catch (e) { if (lan === ngLan) host.innerHTML = str(html`<div class="alert error">Chưa tải được bảng ngày: ${e.message || e}</div>`); } };
   const docDs = async () => { DS = await selAll('employees', 'id, code, name, status').then((r) => (r || []).sort((a, b) => (a.status !== 'Đang làm') - (b.status !== 'Đang làm'))).catch(() => []); };   // cả người đã Ngừng làm (đang làm xếp trước)
   const docBu = async () => { BU = await rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => null); };
@@ -281,6 +282,19 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       catch (e) { bb.disabled = false; loiSc(`Chưa bù được: ${e.message}`); } return; }
     if (!g || !window.confirm(`Bỏ bù ${ai} ở ca ${g.ca} ${g.cs} ngày ${dmy(g.d)}?\n\nWeb bỏ người này khỏi nhân sự ca đó (như trước khi bù).`)) return;
     bb.disabled = true; try { await rpc('app_bc_hrm_bo_bu', { p_month: month, p_k: k }); await sauBu(`Đã bỏ bù ${ai} ở ca ${g.ca} ${g.cs} ngày ${dmy(g.d)}.`); } catch (e) { bb.disabled = false; loiSc(`Chưa bỏ bù được: ${e.message}`); } });
+  // 10/12: Giữ phạt của HRM / của web (dòng đỏ phạt hai lần) — hai dấu loại trừ nhau
+  sc?.addEventListener('click', async (ev) => { const bb = ev.target.closest('button[data-p2]'); if (!bb) return; ev.preventDefault();
+    const [ben, id] = bb.dataset.p2.split(':'), k = `ph${ben === 'hrm' ? 'q' : 'w'}:${id}`, k2 = `ph${ben === 'hrm' ? 'w' : 'q'}:${id}`, bat = !xong.has(k);
+    bb.disabled = true; try { if (bat && xong.has(k2)) await tich(k2, false); await tich(k, bat); } catch (e) { loiSc(e.message); } tinhSc(); veHet(); });
+  // 10/12: Sửa web theo HRM — sang bước ④ đúng ngày, mở khung Sửa của người đó, điền sẵn giờ (và quán chuyển tới) theo chấm công HRM; anh xem rồi bấm Lưu
+  sc?.addEventListener('click', async (ev) => { const bb = ev.target.closest('button[data-suaw]'); if (!bb) return; ev.preventDefault();
+    const k = bb.dataset.suaw, p = SC?.lech.find((x) => x.items.some((i) => i.k === k)), i = p?.items.find((x) => x.k === k); if (!i?.web?.r) return;
+    if (!T4) T4 = await rpc('app_cv_thang', { p_month: month }).catch(() => null);
+    const opt = { i: i.hrm.vao, o: i.hrm.ra, why: 'Sửa theo chấm công HRM' };
+    if (i.kieu === 'khac_cs') { const b = (T4 || []).find((x) => x.date === i.d && x.shift === i.web.ca && x.branch === i.hrm.cs);
+      if (!b) { loiSc(`Chưa mở được: ca ${i.web.ca} ở ${i.hrm.cs} ngày ${dmy(i.d)} chưa có trên web (chưa chốt ca) — chốt ca đó trước, hoặc tích "Lấy theo HRM".`); return; }
+      Object.assign(opt, { w: '2', toi: b.branch_id, kia: 'lam' }); }
+    const n = $('#bch-ngay'); if (n) n.value = i.d; $('#bch-s4')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); await veNgay(i.d, { rid: i.web.r, eid: Number(p.e), opt }); });
   // ④: chọn ngày / lùi / tới; tích "Ngày này đã đủ người"
   const doiNgay = (d) => { const i = $('#bch-ngay'); if (!i || !d || d < `${month}-01` || d > ngCuoi) return; i.value = d; veNgay(d); };
   const cong1 = (d, n) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };

@@ -65,7 +65,16 @@ ok(danhDau(null, P, new Map()) === null, '20. chưa so ca được: không lỗi
 { const S = SC0(); it(S, 'ngx:50').ng.muc = [{ loai: 'tru', phieu: 'chua' }, { loai: 'phat', phieu: 'hrm_tu' }];
   const tu = hrmTuPhat(S), S2 = danhDau(S, P, T({ 'phat:50': 'co' }), new Set(['dtru:50']), nguoi);
   ok(tu.size === 1 && tu.has('phat:50') && hrmTuPhat(SC0()).size === 0 && hrmTuPhat(null).size === 0, '22. hrmTuPhat: lấy khoá phiếu phạt mà HRM đã tự phạt');
-  ok(it(S2, 'ngx:50').tt === 'vang', '23. HRM tự phạt (phiếu phạt coi như đã có) + đồng ý phiếu trừ → dòng vàng, không kẹt mở'); }
+  ok(it(S2, 'ngx:50').tt === 'mo' && it(S2, 'ngx:50').viec === 'phieu' && it(S2, 'ngx:50').p2?.chon === '' && it(S2, 'ngx:50').p2.id === 50, '23. (10/12) HRM tự phạt + web cũng phạt: dòng còn mở (đỏ) tới khi chọn giữ phạt bên nào');
+  const S3 = SC0(); it(S3, 'ngx:50').ng.muc = [{ loai: 'tru', phieu: 'chua' }, { loai: 'phat', phieu: 'hrm_tu', tien: 200000, hrmTien: 200000 }];
+  const x3 = new Set(['dtru:50', 'phq:50']); danhDau(S3, P, T({ 'phat:50': 'co' }), x3, nguoi);
+  ok(it(S3, 'ngx:50').tt === 'vang' && it(S3, 'ngx:50').p2.chon === 'hrm' && hrmTuPhat(S3, x3).has('phat:50'), '23b. chọn Giữ phạt của HRM: phiếu phạt web không vào file, dòng theo phiếu trừ (vàng)');
+  const S4 = SC0(); it(S4, 'ngx:50').ng.muc = [{ loai: 'tru', phieu: 'chua' }, { loai: 'phat', phieu: 'hrm_tu' }];
+  const x4 = new Set(['dtru:50', 'phw:50']); danhDau(S4, P, T(), x4, nguoi);
+  ok(hrmTuPhat(S4, x4).size === 0 && it(S4, 'ngx:50').p2.chon === 'web' && it(S4, 'ngx:50').tt === 'mo' && it(S4, 'ngx:50').dy.includes('dphat:50'), '23c. chọn Giữ phạt của web: phiếu phạt web vào file như thường, còn chờ tích đồng ý phạt'); }
+{ const S = SC0(); S.lech[0].items.push(D('lc:1:20261106:313', 'khac_cs', { d: '2026-11-06', theoHrm: true, mot: true }), D('lc:1:20261107:117', 'gio_it', { d: '2026-11-07', theoHrm: true }));
+  danhDau(S, P, T(), new Set(['lc:1:20261107:117']), nguoi);
+  ok(it(S, 'lc:1:20261106:313').tt === 'mo' && it(S, 'lc:1:20261106:313').viec === 'theo' && it(S, 'lc:1:20261107:117').tt === 'xanh' && S.dem.viec.theo === 1, `26. ca có chấm công HRM: việc "Lấy theo HRM", tích là xanh (không chờ file) (${JSON.stringify(S.dem.viec)})`); }
 { const bu = [{ k: 'lc:5:20261106:3', r: 900, e: 5, d: '2026-11-06', ca: 'Tối', cs: 'ĐK', in: '18:00', out: '22:00', boi: 'Chủ', luc: '2026-12-10 09:00:00', con: true }, { k: 'lc:3:20261103:115', r: 901, e: 3, ca: 'Sáng', cs: 'LHP' }];
   const S = danhDau(SC0(), P, T(), new Set(['lc:5:20261106:3']), nguoi, bu), g = p(S, 5)?.cu || [];
   ok(g.length === 1 && g[0].bu?.r === 900 && g[0].cs === 'ĐK' && g[0].ca === 'Tối' && p(S, 5).tt === 'xong', `24. ca đã bù (không còn lệch): một dòng "đã bù" trong khung người, kèm cơ sở / ca, không lặp với dấu tích (${JSON.stringify(g)})`);

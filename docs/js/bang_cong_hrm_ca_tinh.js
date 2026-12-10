@@ -34,7 +34,7 @@ export const KIEU_SO = { thieu_hrm: 1, quen_cc: 1, doi_quan: 1, thieu_ra: 2, kha
 const KHONG_KHOA = new Set(['gio_it', 'gio_nhieu', 'quen_phat']);
 const tienP = (t) => (t ? ` ${t.toLocaleString('vi-VN')}đ` : '');
 const lau = (p) => (p >= 60 ? `${Math.floor(p / 60)} giờ${p % 60 ? ` ${p % 60} phút` : ''}` : `${p} phút`);
-const oW = (w, o = {}) => ({ cs: w.cs, ca: w.ca, in: w.in || '', out: w.out || '', tm: !!w.tm, lich: w.lich || '', ...o });   // cột WEB của một dòng
+const oW = (w, o = {}) => ({ cs: w.cs, ca: w.ca, in: w.in || '', out: w.out || '', tm: !!w.tm, lich: w.lich || '', r: w.r ?? null, ...o });   // cột WEB của một dòng
 const oH = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), tg: h.tg || '', vao: h.vao || '', ra: h.ra || '', quen: !!h.quen, gio: h.gio || 0 });   // cột HRM
 const KHUNG = { 'Sáng': [405, 750], 'Chiều': [750, 1050], 'Tối': [1050, 1380] };   // 06:45–12:30 · 12:30–17:30 · 17:30–23:00
 const phut = (s) => { const m = String(s ?? '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -127,11 +127,13 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds
       const it = dv >= GIO_LECH || dr <= -GIO_LECH, ca = m.map((w) => w.ca).join(' + '), cuoi = m.reduce((a, w) => ((phut(w.out) < phut(w.in) ? phut(w.out) + 1440 : phut(w.out)) === wo ? w : a), m[0]);
       const noi = [dv >= GIO_LECH ? `vào muộn hơn ${lau(dv)}` : dv <= -GIO_LECH ? `vào sớm hơn ${lau(-dv)}` : '', dr <= -GIO_LECH ? `ra sớm hơn ${lau(-dr)}` : dr >= GIO_LECH ? `ra muộn hơn ${lau(dr)}` : ''].filter(Boolean).join(' · ');
       if (!it || Math.max(dv, -dr) < GIO_HIEN) { const p = nv.get(g); rieng.gioNho.push({ code: p.code, name: p.name, d, cs: m[0].cs, ca, in: m[0].in, out: cuoi.out, vao: h.vao, ra: h.ra, noi, it }); continue; }
-      them(g, it ? 'gio_it' : 'gio_nhieu', d, m[0].cs, m[0].ca, `${it ? 'HRM ít giờ hơn web' : 'HRM nhiều giờ hơn web'}: ${m[0].cs} · ca ${ca}`, `HRM ${noi} · web ghi ${m[0].in}–${cuoi.out} · ${bamH(h)}`, { web: oW(m[0], { ca, out: cuoi.out }), hrm: oH(h), ghi: `HRM ${noi}` }); }
+      them(g, it ? 'gio_it' : 'gio_nhieu', d, m[0].cs, m[0].ca, `${it ? 'HRM ít giờ hơn web' : 'HRM nhiều giờ hơn web'}: ${m[0].cs} · ca ${ca}`, `HRM ${noi} · web ghi ${m[0].in}–${cuoi.out} · ${bamH(h)}`, { web: oW(m[0], { ca, out: cuoi.out }), hrm: oH(h), ghi: `HRM ${noi} — có chấm công nên lấy theo giờ HRM`, x: { theoHrm: true, mot: m.length === 1 } }); }
     ghep((h, w) => !h.da.size && h.phu.includes(w.ca), (h, w) => { h.da.add(w.ca);
-      them(g, 'khac_cs', d, w.cs, w.ca, `Sửa chi nhánh trên HRM: ca ${w.ca} làm ở ${w.cs}, HRM đang ghi ${h.cs}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ${w.cs}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h) }); });
+      const co = !!(h.vao && h.ra);   // 10/12 anh Tiến: ca HRM có chấm công thì lấy theo HRM (web ghi sai quán)
+      them(g, 'khac_cs', d, w.cs, w.ca, co ? `HRM chấm công ở ${h.cs} — lấy theo HRM: ca ${w.ca} làm ở ${h.cs}, web đang ghi ${w.cs}` : `Sửa chi nhánh trên HRM: ca ${w.ca} làm ở ${w.cs}, HRM đang ghi ${h.cs}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ${w.cs}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h), x: co ? { theoHrm: true, mot: true } : {} }); });
     ghep((h, w) => !h.da.size && h.cs === w.cs, (h, w) => { h.da.add('*');
-      them(g, 'khac_ca', d, w.cs, w.ca, `Sửa ca trên HRM: ở ${w.cs} làm ca ${w.ca}, HRM đang ghi ${tenH(h)}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ca ${w.ca}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h) }); });
+      const co = !!(h.vao && h.ra);   // 10/12: có chấm công → lấy theo HRM (khung Sửa không chuyển buổi được nên chỉ tích)
+      them(g, 'khac_ca', d, w.cs, w.ca, co ? `HRM chấm công ${tenH(h)} ở ${w.cs} — lấy theo HRM, web đang ghi ca ${w.ca}` : `Sửa ca trên HRM: ở ${w.cs} làm ca ${w.ca}, HRM đang ghi ${tenH(h)}${h.ra ? '' : ' — và bổ sung giờ ra'}`, `web ghi ca ${w.ca}${gioW(w)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h), x: co ? { theoHrm: true } : {} }); });
     const cs0 = ccNhom.get(`${g}|${d}`) || [];
     for (const w of con) { const viec = `${w.cs} · ca ${w.ca}${gioW(w)}`, dung = (x) => x.cs === w.cs && x.phu.includes(w.ca) && !x.da.has(w.ca);
       if (!cc) { them(g, 'thieu_hrm', d, w.cs, w.ca, `Thêm công trên HRM: ${viec}`, 'web ghi có đi làm, HRM chưa có ca này', { web: oW(w), ghi: w.lich ? `Lịch ở ${w.lich} nhưng về ${w.cs} làm — trên HRM ca này có thể vẫn nằm ở ${w.lich}` : '' }); continue; }
