@@ -6,16 +6,16 @@
 //   ⑤ 5a xuất file phiếu nhập HRM (CHỈ phiếu đã tích đồng ý ở ③), 5b tải lại file HRM kiểm tra phiếu. Chốt + khoá tháng — đợt 3.
 // File HRM đọc NGAY TRÊN MÁY (SheetJS); dấu tích lưu máy chủ (tệp 296, khoá `lc: ngx: x2x: kh:` và khoá đồng ý `d…`); phiếu thêm tay ở tệp 299.
 // Còn chỗ lệch ca chưa xử lý (dòng "mở") thì KHOÁ không cho tải file phiếu (anh Tiến chốt 09/12; dòng vàng "chờ file" không khoá).
-import { LOAI, soCaHtml, soCaKhung, taiKhung } from './bang_cong_hrm_ca.js?v=2026.12.10.18';
-import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.18';
-import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.10.18';
-import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.10.18';
-import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.10.18';
-import { danhDau, hrmTuPhat, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.10.18';
-import { xlsx } from './excel.js?v=2026.12.10.18';
-import { rpc, selAll } from './sb.js?v=2026.12.10.18';
-import { dmy } from './tien.js?v=2026.12.10.18';
-import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.10.18';
+import { LOAI, soCaHtml, soCaKhung, taiKhung } from './bang_cong_hrm_ca.js?v=2026.12.10.19';
+import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.19';
+import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.10.19';
+import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.10.19';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.10.19';
+import { danhDau, hrmTuPhat, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.10.19';
+import { xlsx } from './excel.js?v=2026.12.10.19';
+import { rpc, selAll } from './sb.js?v=2026.12.10.19';
+import { dmy } from './tien.js?v=2026.12.10.19';
+import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.10.19';
 
 const CS_TAY = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'];
 const BUOC = [['1', 'Tải file HRM'], ['2', 'Phiếu trên HRM'], ['3', 'So ca'], ['4', 'Bảng công theo ngày'], ['5', 'Xuất phiếu & chốt']];
@@ -213,7 +213,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (c) { c.checked = !!d && xong.has(ngKey(d)); c.disabled = !d || !can; }
     const o = $('#bch-ng-dem'); if (o) o.textContent = `Đã xem ${da}/${ds.length} ngày${BU?.ds?.length ? ` · đã bù ${BU.ds.length} ca từ HRM` : ''}`; };
   let ngLan = 0, ngCu = false;   // ngCu: bảng bước ④ cũ (vừa sửa ở khung bật lên của bước ③) → vào bước ④ thì vẽ lại
-  const dungBang = async (host, d, moSua, onEdit) => { const [B, S, D] = await Promise.all([import('./pages/duyet_buoi_bang.js?v=2026.12.10.18'), import('./pages/duyet_buoi_sua.js?v=2026.12.10.18'), import('./dinh_bien_tinh.js?v=2026.12.10.18')]);
+  const dungBang = async (host, d, moSua, onEdit) => { const [B, S, D] = await Promise.all([import('./pages/duyet_buoi_bang.js?v=2026.12.10.19'), import('./pages/duyet_buoi_sua.js?v=2026.12.10.19'), import('./dinh_bien_tinh.js?v=2026.12.10.19')]);
     if (!T4) T4 = await rpc('app_cv_thang', { p_month: month }).catch(() => null);
     if (!$('#bch-ng-css')) document.head.insertAdjacentHTML('beforeend', `<style id="bch-ng-css">${D.DB_CSS}${S.SUA_CSS}</style>`);
     const quan = [...new Map((T4 || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));

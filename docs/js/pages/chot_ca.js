@@ -1,11 +1,11 @@
 // Chốt ca: xem từng ngày (anh Tiến 01/12/2026, thay bảng tuần bước 76) — ba thẻ ca của một cơ sở hoặc bảng cơ sở × ca, bấm để mở phiếu / đối soát ca
-import { can, isManager } from '../app.js?v=2026.12.10.18';
-import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.10.18';
-import { rpc } from '../sb.js?v=2026.12.10.18';
-import { dmy, fmt, noKind, signed } from '../tien.js?v=2026.12.10.18';
-import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.10.18';
-import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.10.18';
-import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.10.18';
+import { can, isManager } from '../app.js?v=2026.12.10.19';
+import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.10.19';
+import { rpc } from '../sb.js?v=2026.12.10.19';
+import { dmy, fmt, noKind, signed } from '../tien.js?v=2026.12.10.19';
+import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.10.19';
+import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.10.19';
+import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.10.19';
 
 export const perm = 'chot_ca';
 
