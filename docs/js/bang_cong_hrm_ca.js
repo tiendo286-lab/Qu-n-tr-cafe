@@ -2,9 +2,9 @@
 // Mỗi dòng là một ca đặt HAI BÊN cạnh nhau (Web ghi gì · HRM ghi gì · lệch chỗ nào + "→ việc cần làm"); phiếu cần lập nằm ngay trên dòng;
 // ô tích theo luật mới (bang_cong_hrm_viec_tinh.js): tự tích · vàng "chờ file" · xanh; người xong xanh và thu gọn.
 // Phép so ở bang_cong_hrm_ca_tinh.js; nối file, tích, khoá file phiếu ở bang_cong_hrm.js.
-import { dmy } from './tien.js?v=2026.12.10.29';
-import { html } from './ui.js?v=2026.12.10.29';
-import { NHOM, VIEC } from './bang_cong_hrm_viec_tinh.js?v=2026.12.10.29';
+import { dmy } from './tien.js?v=2026.12.10.30';
+import { html } from './ui.js?v=2026.12.10.30';
+import { NHOM, VIEC } from './bang_cong_hrm_viec_tinh.js?v=2026.12.10.30';
 
 export const LOAI = { x2: ['Cộng x2', 'ok'], tru: ['Trừ', 'tru'], phat: ['Phạt', 'tru'], am: ['Trừ âm tiền', 'tru'], tc: ['Phụ cấp thông ca', 'info'], tay_c: ['Phiếu cộng thêm', 'ok'], tay_t: ['Phiếu trừ thêm', 'tru'] };
 export const KIEU = { thieu_hrm: ['Thêm công', 'tru'], quen_cc: ['Quên chấm công', 'tru'], doi_quan: ['Đổi quán', 'tru'], thieu_ra: ['Thiếu giờ ra', 'tru'], khac_cs: ['Khác chi nhánh', 'info'], khac_ca: ['Khác ca', 'info'],

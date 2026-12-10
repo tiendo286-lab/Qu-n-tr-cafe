@@ -1,12 +1,12 @@
 // Trang Cam kết (tệp 207, anh Tiến chốt 29/11/2026): Kế toán / người quản lý nhân viên xem ai đã ký, ai chưa, ai quá hạn,
 // tiến trình đọc nội quy của từng người; đánh dấu người ký bản giấy, lưu ảnh bản giấy (tệp 189), xem chữ ký người ký trên web.
 // Nhân viên tự ký ở trang Nội quy sau khi đọc đủ; trang này tự cập nhật.
-import { render as rerender } from '../app.js?v=2026.12.10.29';
-import { rpc } from '../sb.js?v=2026.12.10.29';
-import { dmy } from '../tien.js?v=2026.12.10.29';
-import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.10.29';
-import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.12.10.29';
-import { kyView } from '../ky_tay.js?v=2026.12.10.29';
+import { render as rerender } from '../app.js?v=2026.12.10.30';
+import { rpc } from '../sb.js?v=2026.12.10.30';
+import { dmy } from '../tien.js?v=2026.12.10.30';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.10.30';
+import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.12.10.30';
+import { kyView } from '../ky_tay.js?v=2026.12.10.30';
 
 export const perm = ['ke_toan', 'quan_ly_nhan_vien'];
 const PHAT = '50.000đ';        // mức phạt anh Tiến chốt 29/11/2026 — web chỉ nhắc, không tự trừ tiền
