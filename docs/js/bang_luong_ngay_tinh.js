@@ -17,6 +17,9 @@ export const CS = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'], CA = ['Sáng', 'Chiều', '
 // Người anh Tiến chấm trực tiếp trên HRM (anh chốt 10/12/2026: "t sẽ chấm trực tiếp hrm nhưng vẫn để ở bảng này để xem ca" → chọn "Không báo gì", "Em ghi cố định 3 người"):
 // vẫn hiện ca, giờ web và số HRM, nhưng KHÔNG báo lệch chấm công, KHÔNG báo thiếu phiếu, không đếm vào số dòng lệch. Ghi theo mã nhân viên trên web.
 export const CHI_XEM = ['12', '14', 'NV01'];
+// Khoá "đã duyệt lệch giờ / lương" của một ca (anh Tiến 10/12: "làm nút duyệt ngay cạnh các trường hợp này, có thể hoàn tác được") — lưu bằng app_bc_hrm_xong (tệp 296).
+// Gắn cả số giờ hai bên: file HRM mới hoặc web đổi giờ làm ca đó lệch KHÁC đi thì dấu duyệt cũ hết hiệu lực, dòng đỏ lại.
+export const khoaDuyet = (e, d, rid, gioHrm, gioWeb) => `bln:${Number(e) || 0}:${String(d).replace(/-/g, '')}:${Number(rid) || 0}:${Math.round((Number(gioHrm) || 0) * 100) * 10000 + Math.round((Number(gioWeb) || 0) * 100)}`;
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
 const phut = (s) => { const m = String(s ?? '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const khung = (tg) => { const m = String(tg ?? '').match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/); if (!m) return null; const a = phut(m[1]); let b = phut(m[2]); if (b <= a) b += 1440; return [a, b]; };
@@ -30,7 +33,11 @@ const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true }
 //   row = { e, code, name, d, cs, ca, kieu: 'lam' | 'nghi' | 'hrm' | 'khoan', nhan: [..], web: {...} | null, hrm: {...} | null, hrmVi: '' | 'tm' | 'ngoai' | 'box' | 'chung' | 'chua',
 //           lech: [chữ — lệch chấm công], lechP: [chữ — phiếu HRM chưa có], ghi: [chữ], tt: 'lech' | 'phieu' | 'khop' | 'khongso' }
 //   nhan có thêm 'xem' = người trong CHI_XEM (chấm trực tiếp trên HRM — chỉ xem ca)
-export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '' } = {}) {
+//   row.gio = { k, chu, duyet } khi ca lệch giờ tính lương / lệch lương: duyet = true (khoá k nằm trong `duyet`) thì không còn là dòng lệch
+export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [] } = {}) {
+  const DUYET = new Set(duyet || []);
+  // lệch giờ tính lương / lệch lương của một ca: r.gio = { k, chu, duyet }; chưa duyệt thì là dòng lệch (đỏ), đã duyệt thì không tính lệch
+  const lechGio = (r, w, h, gw, chu) => { const k = khoaDuyet(w.e, w.d, w.r, h.gio, gw); r.gio = { k, chu, duyet: DUYET.has(k) }; if (!r.gio.duyet) r.lech.push(chu); };
   const trong = (d) => !thang || String(d).startsWith(thang);
   const rows = [], coL = !!L?.caDu, coTien = !!L?.coTien;
   const moi = (o) => { const r = { nhan: [], web: null, hrm: null, hrmVi: '', lech: [], lechP: [], ghi: [], items: [], ...o }; rows.push(r); return r; };
@@ -82,8 +89,8 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
         if (m.length) { const wi = phut(m[0].in), wo = Math.max(...m.map((x) => (phut(x.out) < phut(x.in) ? phut(x.out) + 1440 : phut(x.out)))), hv = phut(h.vao), hr = phut(h.ra) < hv ? phut(h.ra) + 1440 : phut(h.ra), dv = hv - wi, dr = hr - wo;
           noi = [dv >= GIO_LECH ? `vào muộn hơn ${lau(dv)}` : dv <= -GIO_LECH ? `vào sớm hơn ${lau(-dv)}` : '', dr <= -GIO_LECH ? `ra sớm hơn ${lau(-dr)}` : dr >= GIO_LECH ? `ra muộn hơn ${lau(dr)}` : ''].filter(Boolean).join(' · '); }
         if (r.nhan.includes('ft') || h.ft) { if (!r.nhan.includes('ft')) r.nhan.push('ft'); r.ghi.push('Lương tháng — chỉ đối chiếu có ca, không so giờ / tiền'); }
-        else if (Math.abs(dg) >= GIO_TINH_LECH) r.lech.push(`Giờ tính lương lệch ${h2(Math.abs(dg))} giờ: web ${h2(gw)}${nhieu} · HRM ${h2(h.gio)}${noi ? ` (HRM ${noi})` : ''}${dl != null && Math.abs(dl) >= 1000 ? ` → lương ${dl > 0 ? 'HRM ít hơn' : 'HRM nhiều hơn'} ${vnd(Math.abs(dl))}đ` : ''}`);
-        else if (dl != null && Math.abs(dl) >= LUONG_LECH) r.lech.push(`Lương lệch ${vnd(Math.abs(dl))}đ: web ${vnd(lw)}đ${nhieu} · HRM ${vnd(r.hrm.luong)}đ`);
+        else if (Math.abs(dg) >= GIO_TINH_LECH) lechGio(r, w, h, gw, `Giờ tính lương lệch ${h2(Math.abs(dg))} giờ: web ${h2(gw)}${nhieu} · HRM ${h2(h.gio)}${noi ? ` (HRM ${noi})` : ''}${dl != null && Math.abs(dl) >= 1000 ? ` → lương ${dl > 0 ? 'HRM ít hơn' : 'HRM nhiều hơn'} ${vnd(Math.abs(dl))}đ` : ''}`);
+        else if (dl != null && Math.abs(dl) >= LUONG_LECH) lechGio(r, w, h, gw, `Lương lệch ${vnd(Math.abs(dl))}đ: web ${vnd(lw)}đ${nhieu} · HRM ${vnd(r.hrm.luong)}đ`);
         else if (noi) r.ghi.push(`HRM bấm ${noi} (giờ tính lương không đổi)`);
       }
       for (const w of con) dongW(w, { lech: ['HRM chưa có ca này — thêm ca / bổ sung chấm công trên HRM'] });
@@ -146,16 +153,16 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const r of rows) { delete r.h;
     // lech = lệch chấm công (ca / giờ / lương / HRM tự phạt) · lechP = phiếu cộng / trừ / phạt web tính mà HRM chưa có (anh lập sau cùng)
     const chiXem = CHI_XEM.includes(String(r.code || '').trim().toUpperCase());
-    if (chiXem) { r.lech = []; r.lechP = []; r.nhan.push('xem'); r.ghi.unshift('Chấm trực tiếp trên HRM — chỉ xem ca, không báo lệch'); }
+    if (chiXem) { r.lech = []; r.lechP = []; delete r.gio; r.nhan.push('xem'); r.ghi.unshift('Chấm trực tiếp trên HRM — chỉ xem ca, không báo lệch'); }
     const khongSo = chiXem || ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
     r.tt = r.lech.length ? 'lech' : r.lechP.length ? 'phieu' : khongSo || (r.kieu === 'khoan' && !r.items.some((i) => i.trang === 'co')) ? 'khongso' : 'khop';
-    const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
-    n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1;
+    const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, duyet: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
+    n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1; if (r.gio?.duyet) n.duyet += 1;
     if (r.kieu === 'lam') { n.web.nguoi.add(r.e); n.web.gio += r.web.gio; n.web.tien += (r.web.luong || 0); }
     if (r.web) n.web.tien += r.web.cong - r.web.tru - r.web.phat;
     if (r.hrm) { if (r.hrm.vao || r.hrm.gio) n.hrm.nguoi.add(maGon(r.code)); n.hrm.gio += r.hrm.gio; n.hrm.tien += (r.hrm.luong || 0) + r.hrm.pc + r.hrm.cong - r.hrm.tru - r.hrm.phat; } }
   for (const n of Object.values(ngay)) { n.web.nguoi = n.web.nguoi.size; n.hrm.nguoi = n.hrm.nguoi.size;
     n.rows.sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca) || CS.indexOf(a.cs) - CS.indexOf(b.cs) || (a.kieu === 'hrm') - (b.kieu === 'hrm') || xep(a.code, b.code)); }
   const ds = Object.values(ngay);
-  return { coL, coTien, ngay, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0) } };
+  return { coL, coTien, ngay, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0) } };
 }

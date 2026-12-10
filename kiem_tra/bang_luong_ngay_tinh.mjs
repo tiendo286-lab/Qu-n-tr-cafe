@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, bangLuongNgay, khoaDuyet } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -21,7 +21,7 @@ const file = (ca, ngay = [], phieu = []) => docLuongHrm({ 'Lương theo ca': [DA
 const w = (e, d, cs, ca, o = {}) => ({ e, code: String(e), name: 'Web ' + e, d, cs, ca, in: o.in ?? '06:45', out: o.out ?? '12:30', r: o.r ?? 1000 + e, gio: o.gio ?? 5.75, ft: !!o.ft, ft_phu: false, tm: !!o.tm, cash: o.tm ? o.cash ?? 0 : null, cash_hong: false });
 const D0 = (rows = [], covers = []) => ({ rows, covers });
 const nv = (e, o = {}) => ({ employee_id: e, code: String(e), name: 'Web ' + e, pay_cash: false, am: [], ...o });
-const chay = (W, L, D = D0(), X = {}) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11' }); };
+const chay = (W, L, D = D0(), X = {}, duyet = []) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11', duyet }); };
 const dongCua = (B, d, e, ca) => B.ngay[d]?.rows.find((r) => r.e === e && (ca == null || r.ca === ca));
 const N = '2026-11-05';
 
@@ -111,6 +111,22 @@ const N = '2026-11-05';
   ok(c.tt === 'khongso' && !c.lech.length && d.tt === 'khongso' && !d.lech.length, 'F3. HRM chưa có ca / thiếu giờ ra của người này cũng không báo (mã viết thường vẫn nhận)');
   ok(b.tt === 'lech' && n5.lech === 1 && n5.phieu === 0 && B.tong.dong === 1 && n5.web.nguoi === 4, 'F4. người khác cùng ca vẫn báo lệch; ngày chỉ đếm dòng của người khác; vẫn tính đủ người của ca');
   ok(CHI_XEM.join() === '12,14,NV01', 'F5. danh sách cố định 3 mã anh chốt 10/12'); }
+
+// ---- G. nút Duyệt ca lệch giờ / lệch lương (hoàn tác được)
+{ const W = [w(7, N, 'LHP', 'Sáng')], D = D0([nv(7)]), F1 = file([hc('007', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 })]);
+  let B = chay(W, F1, D), r = dongCua(B, N, 7); const k = r.gio?.k;
+  ok(r.tt === 'lech' && r.gio && r.gio.duyet === false && r.gio.chu === r.lech[0] && k === khoaDuyet(7, N, 1007, 5.18, 5.75) && k === 'bln:7:20261105:1007:5180575' && /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(k), 'G1. ca lệch giờ có khoá duyệt (người · ngày · ca · giờ hai bên), đúng dạng máy chủ nhận');
+  B = chay(W, F1, D, {}, [k]); r = dongCua(B, N, 7);
+  ok(r.tt === 'khop' && !r.lech.length && r.gio.duyet === true && /Giờ tính lương lệch 0,57/.test(r.gio.chu) && B.ngay[N].lech === 0 && B.ngay[N].duyet === 1 && B.tong.dong === 0 && B.tong.duyet === 1 && B.tong.khop === 1, 'G2. đã duyệt: hết là dòng lệch, vẫn giữ chữ để xem, đếm riêng số ca đã duyệt');
+  B = chay(W, F1, D); ok(dongCua(B, N, 7).tt === 'lech' && B.tong.duyet === 0, 'G3. hoàn tác (bỏ khoá): đỏ lại như cũ');
+  B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng', { vao: '08:45', gio: 3.75 })]), D, {}, [k]); r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && r.gio.duyet === false && r.gio.k !== k, 'G4. file HRM mới làm ca đó lệch khác đi: dấu duyệt cũ hết hiệu lực, đỏ lại');
+  B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng', { vao: '07:14', gio: 5.27, muc: 25000 })]), D); r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && /^Lương lệch 12\.000đ/.test(r.lech[0]) && r.gio && r.gio.chu === r.lech[0], 'G5. lương lệch từ 10.000đ (giờ lệch dưới nửa tiếng) cũng có nút duyệt');
+  B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng', { ra: '', gio: 0 })]), D, {}, [k]); r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && !r.gio, 'G6. lệch khác (HRM thiếu giờ ra) không có nút duyệt');
+  const X = { khoan: [{ id: 7, e: 7, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] };
+  B = chay(W, F1, D, X, [k]); r = dongCua(B, N, 7); ok(r.tt === 'phieu' && r.lechP.length === 1 && r.gio.duyet, 'G7. duyệt lệch giờ không xoá phần thiếu phiếu: dòng chuyển vàng'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];

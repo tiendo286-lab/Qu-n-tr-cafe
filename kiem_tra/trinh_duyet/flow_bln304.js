@@ -70,6 +70,16 @@ export default async ({ sleep, out }) => {
     ok(h().classList.contains('l') && /Giờ tính lương lệch 0,57 giờ/.test(txt(h())) && /vào muộn hơn 34 phút/.test(txt(h())) && /HRM ít hơn 11\.400đ/.test(txt(h())) && /07:19 – 12:31/.test(txt(h())) && /103\.600/.test(txt(h())) && /115\.000/.test(txt(h())), '11. dòng lệch tô đỏ: giờ tính lương lệch, HRM vào muộn bao lâu, lương HRM ít hơn bao nhiêu; hai cột Web | HRM đủ giờ và tiền');
     ok(/HRM phụ cấp ca 25\.000đ/.test(txt(h())) && /HRM phạt theo ca 30\.000đ/.test(txt(h())) && /HRM chưa có phiếu cộng 115\.000đ \(x2\)/.test(txt(h())), '12. phụ cấp ca / phạt đi muộn của HRM chỉ ghi chú; phiếu x2 HRM chưa có ghi màu vàng');
     ok(row(K).dataset.tt === 'khop' && /✓ khớp/.test(txt(row(K))) && /100\.000/.test(txt(row(K))), '13. ca khớp: ghi ✓ khớp');
+    // 13a–13e. nút Duyệt cạnh ca lệch giờ / lương, hoàn tác được (anh Tiến 10/12)
+    { const nd = () => h().querySelector('button[data-duyet]'), nh = () => h().querySelector('button[data-hoan]'), so0 = txt($('#bln-so'));
+      ok(nd() && /Duyệt/.test(txt(nd())) && !nh() && !row(K).querySelector('button[data-duyet]') && !row(A).querySelector('button[data-duyet]'), '13a. ca lệch giờ có nút Duyệt ngay cạnh dòng đỏ; ca khớp / thiếu phiếu không có');
+      const kd = nd().dataset.duyet; nd().click(); await wait(() => nh(), 50); await sleep(200);
+      ok(nh() && !nd() && !h().classList.contains('l') && h().dataset.tt === 'phieu' && h().dataset.dd === '1' && /Đã duyệt lệch giờ/.test(txt(h())) && /Giờ tính lương lệch 0,57 giờ/.test(txt(h())) && (window.__BCH_XONG[month] || []).includes(kd), '13b. bấm Duyệt: lưu lên máy chủ, dòng hết đỏ (còn vàng vì thiếu phiếu), vẫn ghi lệch bao nhiêu + nút Hoàn tác');
+      ok(/1 ngày còn lệch \(2 dòng\)/.test(txt($('#bln-so'))) && /1 ca lệch giờ đã duyệt/.test(txt($('#bln-so'))) && !$(`#bln-cal button[data-d="${day}"]`).classList.contains('l'), '13c. số dòng lệch và lịch tháng đổi theo; ghi số ca đã duyệt');
+      await di(`${url}&ngay=${day}`, '#bln'); ok(nh() && !nd() && h().dataset.dd === '1', '13d. mở lại trang: dấu duyệt còn nguyên');
+      window.__BCH_LOI = 'máy chủ bận'; nh().click(); await wait('#bln-d-loi', 50); ok($('#bln-d-loi') && /máy chủ bận/.test(txt($('#bln-d-loi'))) && nh() && !nh().disabled, '13e. máy chủ lỗi: báo rõ, dòng giữ nguyên'); window.__BCH_LOI = '';
+      nh().click(); await wait(() => nd(), 50); await sleep(200);
+      ok(nd() && !nh() && h().classList.contains('l') && !$('#bln-d-loi') && txt($('#bln-so')) === so0 && !(window.__BCH_XONG[month] || []).includes(kd), '13f. Hoàn tác: đỏ lại như cũ, số đếm trở về'); }
     ok(row(B).dataset.tt === 'khop' && /200\.000/.test(txt(row(B).querySelectorAll('td.h')[3] || row(B))) && row(A).dataset.tt === 'phieu' && /HRM chưa có phiếu trừ 115\.000đ/.test(txt(row(A))), '14. bỏ ca: HRM đã tự phạt 200.000đ → khớp; nghỉ nhờ quản lý tìm: thiếu phiếu trừ bằng tiền x2');
     const o5 = $(`#bln-cal button[data-d="${day}"]`);
     ok(o5.classList.contains('l') && /1 lệch/.test(txt(o5)) && /2 ngày còn lệch \(3 dòng\)/.test(txt($('#bln-so'))) && /2 lệch/.test(txt($(`#bln-cal button[data-d="${kia}"]`))) && /2 dòng thiếu phiếu/.test(txt($('#bln-so'))) && /1 dòng lệch/.test(txt($('#bln-ngay-so'))), '15. lịch tháng: ngày lệch tô đỏ kèm số dòng (ngày kia: 2 ca HRM có mà web không ghi); dòng đầu trang đếm ngày lệch và dòng thiếu phiếu');

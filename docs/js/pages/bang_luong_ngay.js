@@ -46,6 +46,9 @@ const CSS = html`<style>
 #bln .bln-tag.tm { background: #fff0d6; color: #8a5a00; } #bln .bln-tag.ng { background: #fde2df; color: #a02a1f; } #bln .bln-tag.ho { background: #e4ecfb; color: #2a4f9a; }
 #bln .bln-tag.x2 { background: #e8f4e5; color: #2f6b2a; } #bln .bln-tag.ft { background: #ece8f6; color: #4b3a8a; } #bln .bln-tag.hr { background: #e3edf7; color: #2a4f7a; }
 #bln .bln-chu { font-size: 12px; color: #7a6e64; text-align: left; }
+#bln .bln-nut { font: inherit; font-size: 12px; font-weight: 700; padding: 2px 10px; margin-left: 4px; border-radius: 999px; border: 1px solid #b42318; background: #fff; color: #b42318; cursor: pointer; white-space: nowrap; }
+#bln .bln-nut.ht { border-color: #b9ada1; color: #5c5148; font-weight: 400; } #bln .bln-nut:disabled { opacity: .5; cursor: default; }
+#bln .bln-dd { font-size: 12px; color: #7a6e64; }
 #bln .red { color: #b3261e; font-weight: 600; } #bln .grn { color: #22663a; } #bln .vang { color: #8a5a00; font-weight: 600; } #bln .mo { color: #8a7f74; }
 #bln .bln-giua { text-align: center !important; color: #7a6e64; }
 </style>`;
@@ -66,8 +69,9 @@ function dong(r) {
   const hrm = h ? html`<td class="h bln-vr">${h.khongCa ? '—' : html`${h.vao || '?'} – ${h.ra || html`<span class="red">(trống)</span>`}`}</td><td class="h">${h.khongCa ? '—' : h2(h.gio)}</td><td class="h">${h.luong != null ? vnd(h.luong) : '—'}</td><td class="h">${so(h.phat)}</td><td class="h">${so(h.pc + h.cong)}</td><td class="h">${so(h.tru)}</td>`
     : html`<td class="h bln-giua" colspan="6">${VI[r.hrmVi] || (r.kieu === 'lam' ? '— không có ca —' : '—')}</td>`;
   const hrmGhi = h ? [h.ten && !h.khongCa && r.kieu !== 'lam' ? `HRM: ${h.cs} · ${h.ten}` : '', h.pc ? `HRM phụ cấp ca ${vnd(h.pc)}đ` : '', h.phat - h.tu > 0 ? `HRM phạt theo ca ${vnd(h.phat - h.tu)}đ (đi muộn / về sớm / quên bấm)` : '', ...(h.phieu || []).map((x) => `HRM: ${x}`)].filter(Boolean) : [];
-  const cuoi = html`${r.lech.map((t) => html`<div class="red">${t}</div>`)}${r.lechP.map((t) => html`<div class="vang">${t}</div>`)}${!r.lech.length && !r.lechP.length ? (r.tt === 'khop' ? html`<div class="grn">✓ khớp</div>` : html`<div class="mo">không so</div>`) : ''}${hrmGhi.map((t) => html`<div class="bln-chu">${t}</div>`)}`;
-  return html`<tr class="${cls}" data-tt="${r.tt}" data-nv="${r.code}"><td class="t">${r.code} – ${r.name}${nhan}</td>${web}${hrm}<td class="t">${cuoi}</td></tr>`;
+  const g = r.gio;   // lệch giờ / lương: nút Duyệt cạnh dòng đỏ; đã duyệt thì chữ xám + Hoàn tác (anh Tiến 10/12)
+  const cuoi = html`${r.lech.map((t) => (g && !g.duyet && t === g.chu ? html`<div class="red">${t} <button type="button" class="bln-nut" data-duyet="${g.k}">Duyệt</button></div>` : html`<div class="red">${t}</div>`))}${g?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã duyệt lệch giờ</span> — ${g.chu} <button type="button" class="bln-nut ht" data-hoan="${g.k}">Hoàn tác</button></div>` : ''}${r.lechP.map((t) => html`<div class="vang">${t}</div>`)}${!r.lech.length && !r.lechP.length && !g?.duyet ? (r.tt === 'khop' ? html`<div class="grn">✓ khớp</div>` : html`<div class="mo">không so</div>`) : ''}${hrmGhi.map((t) => html`<div class="bln-chu">${t}</div>`)}`;
+  return html`<tr class="${cls}" data-tt="${r.tt}" data-nv="${r.code}"${g?.duyet ? html` data-dd="1"` : ''}><td class="t">${r.code} – ${r.name}${nhan}</td>${web}${hrm}<td class="t">${cuoi}</td></tr>`;
 }
 const COLS = [11.5, 6, 4, 6.5, 4.5, 5, 5, 10.5, 6, 4, 6.5, 5.5, 5.5, 4.5, 15];   // % bề ngang bảng
 const DAU = html`<colgroup>${COLS.map((w) => html`<col style="width:${w}%">`)}</colgroup>
@@ -109,7 +113,8 @@ export async function render({ params, me }) {
   const NN = [...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id));
   const P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KT });
   let L = F?.luong?.data || null, meta = F?.luong || null, B = null;
-  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month }) : null; };
+  const duyet = new Set((X?.xong || []).filter((k) => String(k).startsWith('bln:')));   // ca lệch giờ / lương anh đã bấm Duyệt
+  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet] }) : null; };
   tinh();
   const ds = cacNgay(month);
   let ngay = ds.includes(params.ngay) ? params.ngay : (B && ds.find((d) => B.ngay[d]?.lech)) || ds[0], chiLech = false;
@@ -117,11 +122,11 @@ export async function render({ params, me }) {
   const fileHtml = () => (!L ? html`<div class="alert warn" id="bln-f-chua">Chưa có file Báo cáo lương HRM tháng ${ml} — bảng dưới mới có số của web. Anh chọn file để so.</div>`
     : !L.coTien ? html`<div class="alert warn" id="bln-f-cu">File HRM đang lưu ("${meta?.ten || ''}") được đọc trước khi có bảng này nên <strong>chưa có phần tiền</strong> (lương từng ca, phạt, phụ cấp). Bảng dưới mới so được ca và giờ — anh chọn lại file Báo cáo lương tháng ${ml} một lần là đủ.</div>`
     : html`<div class="alert ok" id="bln-f-ok">Báo cáo lương HRM: "${meta?.ten || ''}"${meta?.at ? ` · tải lên ${luc(meta.at)}` : ''} — có đủ phần tiền.</div>`);
-  const lichHtml = () => html`<div class="bln-row" style="justify-content:space-between"><strong id="bln-so">Tháng ${ml}: ${B.tong.ngay} ngày có ca · ${B.tong.khop} ngày khớp chấm công · ${B.tong.lech} ngày còn lệch (${B.tong.dong} dòng)${B.tong.phieu ? ` · ${B.tong.phieu} dòng thiếu phiếu cộng / trừ` : ''}</strong>
+  const lichHtml = () => html`<div class="bln-row" style="justify-content:space-between"><strong id="bln-so">Tháng ${ml}: ${B.tong.ngay} ngày có ca · ${B.tong.khop} ngày khớp chấm công · ${B.tong.lech} ngày còn lệch (${B.tong.dong} dòng)${B.tong.phieu ? ` · ${B.tong.phieu} dòng thiếu phiếu cộng / trừ` : ''}${B.tong.duyet ? ` · ${B.tong.duyet} ca lệch giờ đã duyệt` : ''}</strong>
       <label class="st-meta" style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="bln-chi" ${chiLech ? 'checked' : ''}> Chỉ hiện dòng lệch</label></div>
     <div class="bln-cal" id="bln-cal">${ds.map((d) => { const n = B.ngay[d], c = !n ? 'k' : n.lech ? 'l' : n.phieu ? 'p' : '';
       return html`<button type="button" class="bln-d ${c}${d === ngay ? ' cur' : ''}" data-d="${d}"><b>${Number(d.slice(8))}</b>${!n ? '—' : n.lech ? `${n.lech} lệch` : n.phieu ? `${n.phieu} phiếu` : 'khớp'}</button>`; })}</div>
-    <div class="st-meta" style="margin-top:6px">Đỏ = lệch chấm công (ca, giờ, lương, HRM tự phạt) · Vàng = chấm công khớp, còn phiếu cộng / trừ web tính mà HRM chưa có · Xanh = khớp.</div>`;
+    <div class="st-meta" style="margin-top:6px">Đỏ = lệch chấm công (ca, giờ, lương, HRM tự phạt) — ca lệch giờ / lương có nút <strong>Duyệt</strong> nếu anh đồng ý để nguyên theo HRM (hoàn tác được) · Vàng = chấm công khớp, còn phiếu cộng / trừ web tính mà HRM chưa có · Xanh = khớp.</div>`;
   const ngayDau = () => { const n = B.ngay[ngay];
     return html`<div class="bln-row" style="justify-content:space-between;margin-bottom:6px">
       <div class="bln-row"><button type="button" class="btn sm secondary" id="bln-truoc" ${ngay === ds[0] ? 'disabled' : ''}>‹ Ngày trước</button><strong style="font-size:17px" id="bln-ngay">${tenNgay(ngay)}</strong><button type="button" class="btn sm secondary" id="bln-sau" ${ngay === ds[ds.length - 1] ? 'disabled' : ''}>Ngày sau ›</button></div>
@@ -132,7 +137,7 @@ export async function render({ params, me }) {
     title: 'Bảng lương theo ngày',
     html: html`${dau}<div id="bln">
       <div class="bln-row" style="justify-content:space-between"><div><h2 style="margin:0">Bảng lương theo ngày <span class="bln-tag hr">trang thử</span></h2>
-        <div class="st-meta">Chỉ Chủ xem · chỉ đọc. File HRM là chuẩn trả lương; bảng web để đối chiếu chấm công rồi sửa trên HRM. Lương web = giờ công web × lương giờ trong file HRM.</div></div>
+        <div class="st-meta">Chỉ Chủ xem · không đổi số liệu ca và lương. File HRM là chuẩn trả lương; bảng web để đối chiếu chấm công rồi sửa trên HRM. Lương web = giờ công web × lương giờ trong file HRM.</div></div>
         <a class="btn sm secondary" href="#/quan-ly/chot-thang/hrm?thang=${month}">← Đối soát lương HRM</a></div>
       <div class="bln-box bln-row" style="justify-content:space-between"><div class="bln-row"><strong>Tháng</strong><input class="input sm" type="month" id="bln-m" value="${month}" aria-label="Tháng"><div id="bln-file">${fileHtml()}</div></div>
         <label class="btn sm secondary" style="cursor:pointer">${L ? 'Tải lại' : 'Chọn'} Báo cáo lương HRM<input type="file" id="bln-fl" accept=".xlsx,.xls" hidden></label></div>
@@ -141,7 +146,12 @@ export async function render({ params, me }) {
       const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); };
       const doi = (d) => { if (!ds.includes(d)) return; ngay = d; history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${d}`); ve(); };
       $('#bln-m').addEventListener('change', (ev) => { if (/^\d{4}-\d\d$/.test(ev.target.value)) location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${ev.target.value}`; });
-      $('#bln').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return;
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b) return;
+        const kd = b.dataset.duyet || b.dataset.hoan;
+        if (kd) { const bat = !!b.dataset.duyet, o = $('#bln-fkq'); b.disabled = true;   // Duyệt / Hoàn tác một ca lệch giờ: lưu lên máy chủ rồi mới đổi màu
+          try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: kd, p_xong: bat }); if (bat) duyet.add(kd); else duyet.delete(kd); o.innerHTML = ''; const y = scrollY; tinh(); ve(); scrollTo(0, y); }
+          catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-d-loi">Chưa ${bat ? 'duyệt' : 'hoàn tác'} được: ${e.message}</div>`); }
+          return; }
         if (b.dataset.d) doi(b.dataset.d); else if (b.id === 'bln-truoc') doi(ds[ds.indexOf(ngay) - 1]); else if (b.id === 'bln-sau') doi(ds[ds.indexOf(ngay) + 1]); });
       $('#bln').addEventListener('change', (ev) => { if (ev.target.id === 'bln-chi') { chiLech = ev.target.checked; ve(); } });
       $('#bln-fl').addEventListener('change', async (ev) => { const f = ev.target.files?.[0], o = $('#bln-fkq'); if (!f) return;
