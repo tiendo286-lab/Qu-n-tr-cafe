@@ -19,6 +19,8 @@ import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.10.7';
 
 const CS_TAY = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'];
 const BUOC = [['1', 'Tải file HRM'], ['2', 'Phiếu trên HRM'], ['3', 'So ca'], ['4', 'Bảng công theo ngày'], ['5', 'Xuất phiếu & chốt']];
+// 10/12 anh Tiến: mỗi bước một trang riêng — bấm số bước ở trên hoặc nút cuối trang để chuyển
+const dieu = (n) => html`<div class="bch-dieu">${n > 1 ? html`<button type="button" class="btn sm secondary" data-den="${n - 1}">‹ Bước ${n - 1}: ${BUOC[n - 2][1]}</button>` : html`<span></span>`}${n < 5 ? html`<button type="button" class="btn sm" data-den="${n + 1}">Bước ${n + 1}: ${BUOC[n][1]} ›</button>` : ''}</div>`;
 
 export function hrmHtml(P, X, ml, them = {}) {
   const nv = new Map(); for (const r of [...(them.nguoi || []), ...P.hrm, ...P.tm]) { const e = Number(r.employee_id); if (!nv.has(e) && r.code) nv.set(e, `${r.code} – ${r.name}`); }
@@ -30,17 +32,17 @@ export function hrmHtml(P, X, ml, them = {}) {
     <nav class="bch-buoc" id="bch-buoc" aria-label="Các bước">${BUOC.map(([n, t]) => html`<a href="#" data-b="${n}"><span class="bch-bso">${n}</span> ${t}</a>`)}</nav>
     <div class="toolbar" style="gap:8px"><input class="input sm" id="bch-nv" type="search" list="bch-nv-ds" placeholder="Lọc nhân viên: gõ mã hoặc tên" autocomplete="off" aria-label="Lọc nhân viên" style="flex:1 1 220px;min-width:0">
       <datalist id="bch-nv-ds">${ds.map((t) => html`<option value="${t}"></option>`)}</datalist></div>
-    <section class="bch-s stack" id="bch-s1" style="gap:8px"><h3>① Tải file HRM</h3>${taiKhung(ml)}</section>
-    <section class="bch-s stack" id="bch-s2" style="gap:8px"><h3>② Phiếu trên HRM</h3>
-      <div class="st-meta">Phiếu cộng / trừ đang có trên HRM mà web không lập, và phạt "Không hoàn thành giao việc" — theo từng người, từng ngày. Chỉ để xem.</div><div id="bch-hp"></div></section>
-    <section class="bch-s stack" id="bch-s3" style="gap:8px"><h3>③ So ca web ↔ HRM</h3>${soCaKhung()}</section>
-    <section class="bch-s stack" id="bch-s4" style="gap:8px"><h3>④ Bảng công theo ngày</h3>
+    <section class="bch-s stack" id="bch-s1" style="gap:8px"><h3>① Tải file HRM</h3>${taiKhung(ml)}${dieu(1)}</section>
+    <section class="bch-s stack" id="bch-s2" style="gap:8px" hidden><h3>② Phiếu trên HRM</h3>
+      <div class="st-meta">Phiếu cộng / trừ đang có trên HRM mà web không lập, và phạt "Không hoàn thành giao việc" — theo từng người, từng ngày. Chỉ để xem.</div><div id="bch-hp"></div>${dieu(2)}</section>
+    <section class="bch-s stack" id="bch-s3" style="gap:8px" hidden><h3>③ So ca web ↔ HRM</h3>${soCaKhung()}${dieu(3)}</section>
+    <section class="bch-s stack" id="bch-s4" style="gap:8px" hidden><h3>④ Bảng công theo ngày</h3>
       <div class="st-meta">Bảng từng ngày như Duyệt theo buổi — đây là bảng công cuối cùng của tháng. Người bù từ HRM có viền xanh đậm và chữ "Bù từ HRM". Xem từng ngày, thấy đủ người thì tích "Ngày này đã đủ người" (chỉ để nhớ đã xem tới đâu).</div>
       <div class="toolbar" style="gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm secondary" id="bch-ng-lui" aria-label="Ngày trước">‹</button>
         <input class="input sm" type="date" id="bch-ngay" aria-label="Ngày" style="flex:0 1 auto"><button type="button" class="btn sm secondary" id="bch-ng-toi" aria-label="Ngày sau">›</button>
         <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="check" id="bch-ng-du" disabled> Ngày này đã đủ người</label><span class="st-meta" id="bch-ng-dem"></span></div>
-      <div id="bch-ng-bang"><div class="st-meta">Chọn ngày để xem bảng.</div></div></section>
-    <section class="bch-s stack" id="bch-s5" style="gap:10px"><h3>⑤ Xuất phiếu nhập HRM &amp; kiểm tra</h3>
+      <div id="bch-ng-bang"><div class="st-meta">Chọn ngày để xem bảng.</div></div>${dieu(4)}</section>
+    <section class="bch-s stack" id="bch-s5" style="gap:10px" hidden><h3>⑤ Xuất phiếu nhập HRM &amp; kiểm tra</h3>
       <h4 style="margin:0">5a. Xuất file phiếu nhập HRM</h4>
       <div class="st-meta">Chỉ phiếu anh đã tích ở bước ③ mới vào file; phiếu HRM đã có thì không làm lại. Mỗi chi nhánh một file phiếu cộng, một file phiếu trừ.</div>
       <label class="bch-xb"><strong>File mẫu phiếu cộng / trừ tiền tải từ HRM <span class="st-meta">(không bắt buộc)</span></strong>
@@ -55,12 +57,15 @@ export function hrmHtml(P, X, ml, them = {}) {
       <div id="bch-kt5-kq"></div><div id="bch-kt5"></div>
       <h4 style="margin:0">5c. Chốt bảng công tháng</h4>
       <div class="st-meta">Chốt rồi thì không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này (tiền của ca vẫn làm bình thường). Chỉ Chủ chốt / mở lại.</div>
-      <div id="bch-5c" class="stack" style="gap:8px"></div></section>
+      <div id="bch-5c" class="stack" style="gap:8px"></div>${dieu(5)}</section>
   </section>
   <style>
     .bch-buoc { display: flex; flex-wrap: wrap; gap: 6px; } .bch-buoc a { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; min-height: 36px; border-radius: 999px; border: 1px solid var(--line-soft); text-decoration: none; color: inherit; font-size: 13px; }
     .bch-buoc a[data-xong="1"] { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; } .bch-buoc a[data-xong="1"] .bch-bso::after { content: ' ✓'; } .bch-buoc .bch-bsau { opacity: .6; }
     .bch-s { border-top: 2px solid var(--line-soft); padding-top: 10px; } .bch-s > h3 { margin: 0; }
+    .bch-buoc a[aria-current="step"] { border: 2px solid var(--primary); font-weight: 700; } .bch-buoc a[aria-current="step"]:not([data-xong="1"]) { background: var(--primary); color: #fff; }
+    .bch-dieu { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px dashed var(--line-soft); padding-top: 10px; margin-top: 4px; } .bch-dieu .btn { max-width: 100%; white-space: normal; }
+    dialog.bch-dlg { max-width: 1000px; width: calc(100vw - 16px); padding: 12px; } .bch-pop-dau { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; position: sticky; top: -12px; background: var(--card, #fff); z-index: 5; padding: 6px 0; }
     .bch-p { border: 1px solid var(--line-soft); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
     .bch-p[data-tt="vang"] { border-color: #facc15; background: #fefce8; } .bch-pxong { border-color: #86efac; background: #f0fdf4; } .bch-pxong > summary { color: #166534; } details.bch-p > summary { cursor: pointer; min-height: 40px; align-items: center; list-style: none; } details.bch-p > summary::-webkit-details-marker { display: none; } .bch-gon { font-size: 13px; color: var(--ink-2); white-space: nowrap; } details.bch-p[open] > summary .bch-gon::before { content: 'Thu gọn ▴'; } details.bch-p:not([open]) > summary .bch-gon::before { content: 'Mở ▾'; } details.bch-p:not([open]) > summary { padding-bottom: 0; }
     .bch-ph { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 4px; }
@@ -205,17 +210,18 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     const ds = ngDays(), da = ds.filter((d) => xong.has(ngKey(d))).length, c = $('#bch-ng-du'), d = i.value;
     if (c) { c.checked = !!d && xong.has(ngKey(d)); c.disabled = !d || !can; }
     const o = $('#bch-ng-dem'); if (o) o.textContent = `Đã xem ${da}/${ds.length} ngày${BU?.ds?.length ? ` · đã bù ${BU.ds.length} ca từ HRM` : ''}`; };
-  let ngLan = 0;
+  let ngLan = 0, ngCu = false;   // ngCu: bảng bước ④ cũ (vừa sửa ở khung bật lên của bước ③) → vào bước ④ thì vẽ lại
+  const dungBang = async (host, d, moSua, onEdit) => { const [B, S, D] = await Promise.all([import('./pages/duyet_buoi_bang.js?v=2026.12.10.7'), import('./pages/duyet_buoi_sua.js?v=2026.12.10.7'), import('./dinh_bien_tinh.js?v=2026.12.10.7')]);
+    if (!T4) T4 = await rpc('app_cv_thang', { p_month: month }).catch(() => null);
+    if (!$('#bch-ng-css')) document.head.insertAdjacentHTML('beforeend', `<style id="bch-ng-css">${D.DB_CSS}${S.SUA_CSS}</style>`);
+    const quan = [...new Map((T4 || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
+    return () => B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], moSua: moSua ? { ...moSua, d } : null, onEdit }); };
   const veNgay = async (d, moSua = null) => {   // moSua = { rid, eid, opt }: mở luôn khung Sửa của người đó (nút Sửa web theo HRM ở bước ③)
  const host = $('#bch-ng-bang'); if (!host) return; ve4(); if (!d) { host.innerHTML = str(html`<div class="st-meta">Chọn ngày để xem bảng.</div>`); return; }
     if (!BU?.can) { host.innerHTML = str(html`<div class="st-meta" id="bch-ng-quyen">Bảng ngày chỉ Chủ / Quản lý tổng xem được (như trang Duyệt theo buổi).</div>`); return; }
     const lan = ++ngLan; host.innerHTML = str(html`<div class="st-meta">Đang tải bảng ngày ${dmy(d)}…</div>`);
-    try { const [B, S, D] = await Promise.all([import('./pages/duyet_buoi_bang.js?v=2026.12.10.7'), import('./pages/duyet_buoi_sua.js?v=2026.12.10.7'), import('./dinh_bien_tinh.js?v=2026.12.10.7')]);
-      if (!T4) T4 = await rpc('app_cv_thang', { p_month: month }).catch(() => null);
-      if (!$('#bch-ng-css')) document.head.insertAdjacentHTML('beforeend', `<style id="bch-ng-css">${D.DB_CSS}${S.SUA_CSS}</style>`);
-      const quan = [...new Map((T4 || []).map((x) => [x.branch_id, x.branch])).entries()].map(([id, name]) => ({ id, name }));
-      if (lan !== ngLan) return;
-      await B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], moSua: moSua ? { ...moSua, d } : null, onEdit: async () => { await docBu(); W = null; if (L) await dungL(L, null, false); } });
+    try { const mo = await dungBang(host, d, moSua, async () => { await docBu(); W = null; if (L) await dungL(L, null, false); });
+      if (lan !== ngLan) return; ngCu = false; await mo();
     } catch (e) { if (lan === ngLan) host.innerHTML = str(html`<div class="alert error">Chưa tải được bảng ngày: ${e.message || e}</div>`); } };
   const docDs = async () => { DS = await selAll('employees', 'id, code, name, status').then((r) => (r || []).sort((a, b) => (a.status !== 'Đang làm') - (b.status !== 'Đang làm'))).catch(() => []); };   // cả người đã Ngừng làm (đang làm xếp trước)
   const docBu = async () => { BU = await rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => null); };
@@ -299,7 +305,15 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     if (i.kieu === 'khac_cs') { const b = (T4 || []).find((x) => x.date === i.d && x.shift === i.web.ca && x.branch === i.hrm.cs);
       if (!b) { loiSc(`Chưa mở được: ca ${i.web.ca} ở ${i.hrm.cs} ngày ${dmy(i.d)} chưa có trên web (chưa chốt ca) — chốt ca đó trước, hoặc tích "Lấy theo HRM".`); return; }
       Object.assign(opt, { w: '2', toi: b.branch_id, kia: 'lam' }); }
-    const n = $('#bch-ngay'); if (n) n.value = i.d; $('#bch-s4')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); await veNgay(i.d, { rid: i.web.r, eid: Number(p.e), opt }); });
+    const ten = `${p.code || ''}${p.name ? ` – ${p.name}` : ''}`;
+    const dlg = dialog(html`<div class="bch-pop-dau"><strong>Sửa web theo HRM · ${ten} · ${dmy(i.d)} · ca ${i.web.ca}</strong><button type="button" class="btn sm secondary" data-dong>Đóng</button></div>
+      <div class="st-meta">Khung Sửa của người này đã mở sẵn, giờ điền theo chấm công HRM. Xem lại rồi bấm Lưu — lưu xong khung tự đóng, bước ③ so lại.</div><div class="bch-pop-bang" style="margin-top:8px"><div class="st-meta">Đang tải ca ngày ${dmy(i.d)}…</div></div>`);
+    dlg.classList.add('bch-dlg'); dlg.id = 'bch-pop'; dlg.querySelector('[data-dong]').addEventListener('click', () => dlg.close());
+    const host = dlg.querySelector('.bch-pop-bang');
+    if (!BU?.can) { host.innerHTML = str(html`<div class="st-meta">Bảng ngày chỉ Chủ / Quản lý tổng sửa được (như trang Duyệt theo buổi).</div>`); return; }
+    try { const mo = await dungBang(host, i.d, { rid: i.web.r, eid: Number(p.e), opt }, async () => { ngCu = true; dlg.close(); await docBu(); W = null; if (L) await dungL(L, null, false); else veHet();
+        $('#bch-sc-dau')?.insertAdjacentHTML('afterbegin', str(html`<div class="alert ok" id="bch-suaw-ok">Đã sửa web theo chấm công HRM: ${ten} ngày ${dmy(i.d)}.</div>`)); });
+      if (dlg.open) await mo(); } catch (e) { host.innerHTML = str(html`<div class="alert error">Chưa tải được bảng ngày: ${e.message || e}</div>`); } });
   // ④: chọn ngày / lùi / tới; tích "Ngày này đã đủ người"
   const doiNgay = (d) => { const i = $('#bch-ngay'); if (!i || !d || d < `${month}-01` || d > ngCuoi) return; i.value = d; veNgay(d); };
   const cong1 = (d, n) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -317,7 +331,15 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
     try { await tichNhieu([...b.closest('.bch-p').querySelectorAll('input[data-lc]:not(:checked):not(:disabled)')].map((i) => i.dataset.lc), true); } catch (e) { loiSc(e.message); }
     tinhSc(); veHet(); });
   $('#bch-nv')?.addEventListener('input', locSc);
-  $('#bch-buoc')?.addEventListener('click', (ev) => { const a = ev.target.closest('a[data-b]'); if (!a) return; ev.preventDefault(); $(`#bch-s${a.dataset.b}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  const doiBuoc = (n, cuon = false) => { n = /^[1-5]$/.test(String(n)) ? String(n) : '1';
+    $$('#bch > .bch-s').forEach((x) => { x.hidden = x.id !== `bch-s${n}`; });
+    $$('#bch-buoc a[data-b]').forEach((a) => { if (a.dataset.b === n) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+    try { sessionStorage.setItem(`bch-buoc:${month}`, n); } catch (e) { /* không nhớ được thì thôi */ }
+    if (n === '4' && ngCu) { const d = $('#bch-ngay')?.value; if (d) veNgay(d); else ngCu = false; }
+    if (cuon) $('#bch-buoc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#bch-buoc')?.addEventListener('click', (ev) => { const a = ev.target.closest('a[data-b]'); if (!a) return; ev.preventDefault(); doiBuoc(a.dataset.b); });
+  $('#bch')?.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-den]'); if (!b) return; ev.preventDefault(); doiBuoc(b.dataset.den, true); });
+  doiBuoc((() => { try { return sessionStorage.getItem(`bch-buoc:${month}`); } catch (e) { return null; } })() || '1');
   // Bảng chấm công (không bắt buộc, nhiều file): gộp, bỏ dòng trùng; nhầm file / nhầm tháng thì báo và coi như chưa chọn
   $('#bch-fc')?.addEventListener('change', async (ev) => { const fs = [...(ev.target.files || [])], o = $('#bch-cc-kq'); if (!fs.length) return;
     try { const thay = new Set(), ds = [], th = new Set();

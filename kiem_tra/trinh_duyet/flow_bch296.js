@@ -5,6 +5,7 @@ export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const wait = async (fn, n = 150) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
   const an = (e) => !e || e.offsetHeight === 0;   // ẩn THẬT trên màn hình
+  const buoc = (n) => $(`#bch-buoc a[data-b="${n}"]`)?.click();   // 10/12: mỗi bước một trang — bấm sang đúng bước như người dùng rồi mới xem dòng hiện / ẩn
   const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`), tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang`);
   window.__ERR = window.__ERR || []; window.confirm = () => true;
   const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); if (!window.__GIU_NHO) window.__BCH_FILE = {};   // file HRM lưu trên máy chủ — mỗi lượt thử bắt đầu sạch
@@ -102,7 +103,7 @@ export default async ({ sleep, out }) => {
     window.__BCH_CA = [caWeb({ cs: 'ĐK' }), caWeb({ ca: 'Tối', cs: 'LL', in: '17:30', out: '23:00', r: rep.id + 1 })]; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await wait(() => lc('khac_cs'), 60);
     ok(/HRM chấm công ở .+ — lấy theo HRM: ca Sáng làm ở .+, web đang ghi ĐK/.test(txt(lc('khac_cs'))) && lc('khac_cs').dataset.viec === 'theo' && /Thêm công trên HRM: LL · ca Tối/.test(txt(lc('thieu_hrm'))) && /Còn 2 chỗ lệch/.test(txt($('#bch-sc-con'))), `18j. khác chi nhánh mà HRM có chấm công (10/12): một dòng "lấy theo HRM"; ca còn lại báo thêm công (${txt(lc('khac_cs'))})`);
     { const s2 = $('#bch-sc-kieu'); s2.value = 'khac_cs'; s2.dispatchEvent(new Event('change')); await sleep(200);
-      ok(!an(lc('khac_cs')) && an(lc('thieu_hrm')), '18k. lọc theo kiểu lệch: chỉ còn dòng khác chi nhánh'); s2.value = ''; s2.dispatchEvent(new Event('change')); await sleep(200); }
+      buoc(3); ok(!an(lc('khac_cs')) && an(lc('thieu_hrm')), '18k. lọc theo kiểu lệch: chỉ còn dòng khác chi nhánh'); s2.value = ''; s2.dispatchEvent(new Event('change')); await sleep(200); }
     { window.__BCH_CA = [caWeb({ cs: 'ĐK' }), caWeb({ ca: 'Tối', cs: 'ĐK', in: '17:30', out: '23:00', r: rep.id + 1 })]; await di(url, '#bch');
       dat('#bch-fl', luong([caH(dmyD), [dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:31', '23:00', 5.5]]));
       await wait(() => $$('#bch-sc-ds .bch-i[data-kieu="khac_cs"]').length === 2, 60);
@@ -197,7 +198,7 @@ export default async ({ sleep, out }) => {
       { const v0 = txt(ng(929611)); ng(929611).querySelector('input').click(); await wait(() => ng(929611)?.dataset.tt === 'vang', 40);
         ok(/→ Lập phiếu trên HRM/.test(v0) && (window.__BCH_XONG[month] || []).includes('dtru:929611') && !(window.__BCH_XONG[month] || []).includes('ngx:929611') && ng(929611).dataset.tt === 'vang' && ng(929611).querySelector('.bch-pb[data-pk="tru:929611"]') && /Đã vào file nhập HRM/.test(txt(ng(929611).querySelector('.bch-pb'))) && nutTai().every((b) => !b.disabled),
           '18g3b. dòng nghỉ cần phiếu: "→ Lập phiếu trên HRM", phiếu trừ nằm ngay trên dòng; tích = đồng ý lập phiếu (khoá dtru:), dòng vàng "đã vào file · chờ tải file HRM"; không đụng khoá file phiếu'); }
-      $('#bch-sc-chua').click(); await sleep(200); ok(an(ng(929611)) && !an(ng(929613)), '18g3c. "Chỉ hiện chưa xử lý" ẩn dòng nghỉ đã xem'); $('#bch-sc-chua').click(); await sleep(200);
+      $('#bch-sc-chua').click(); await sleep(200); buoc(3); ok(an(ng(929611)) && !an(ng(929613)), '18g3c. "Chỉ hiện chưa xử lý" ẩn dòng nghỉ đã xem'); $('#bch-sc-chua').click(); await sleep(200);
       window.__BCH_XONG[month] = (window.__BCH_XONG[month] || []).filter((k) => !/^(ngx|dtru|dphat):/.test(k));
       dat('#bch-fl', luong([caH(dmyD)], [phTru(100000)])); await wait(() => /Đã có phiếu trừ/.test(txt(ng(929611))), 60);
       ok(/Đã có phiếu trừ 100\.000đ/.test(txt(ng(929611)?.querySelector('.bch-h'))) && /khớp/.test(txt(ng(929611)?.querySelector('.bch-le'))) && /2 khoản HRM chưa có phiếu/.test(txt($('#bch-ng-so'))), `18g4. HRM đã có phiếu trừ đúng tiền: báo khớp, còn thiếu 2 (${txt($('#bch-ng-so'))})`);
@@ -215,7 +216,7 @@ export default async ({ sleep, out }) => {
       ok(khung(x2(929611))?.dataset.emp === String(H.id) && new RegExp(H.name).test(dau(x2(929611))) && /x2 5 giờ/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /Làm thay/.test(txt(x2(929611)?.querySelector('.bch-w'))) && /Có công/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Chưa có phiếu cộng 100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Thiếu phiếu cộng/.test(txt(x2(929611)?.querySelector('.bch-le'))) && $$('#bch-sc-ds .bch-i[data-kieu="x2"]').length === 1,
         `18h2. ca được x2 nằm trong khung của người làm thay: giờ x2, tiền; HRM có công, chưa có phiếu cộng (${dau(x2(929611))} | ${txt(x2(929611))})`); tran('18h2');
       { const s = $('#bch-sc-kieu'); s.value = 'x2'; s.dispatchEvent(new Event('change')); await sleep(200);
-        ok(!an(x2(929611)) && an(ng(929611)) && an(khung(ng(929613))), '18h2b. lọc "Được x2": chỉ còn dòng x2'); s.value = ''; s.dispatchEvent(new Event('change')); await sleep(200); }
+        buoc(3); ok(!an(x2(929611)) && an(ng(929611)) && an(khung(ng(929613))), '18h2b. lọc "Được x2": chỉ còn dòng x2'); s.value = ''; s.dispatchEvent(new Event('change')); await sleep(200); }
       dat('#bch-fl', luong([], [[maH, 'Hrm H', 'Phiếu cộng tiền', 'x2', 'Tiền', csHrm, dmyD, 100000, '']])); await wait(() => /Đã có phiếu cộng/.test(txt(x2(929611))), 60);
       ok(/Đã có phiếu cộng 100\.000đ/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /Không có công ca này/.test(txt(x2(929611)?.querySelector('.bch-h'))) && /HRM chưa có công/.test(txt(x2(929611)?.querySelector('.bch-le'))) && /1 ca HRM chưa có công/.test(txt($('#bch-ng-so'))),
         `18h3. HRM đã có phiếu cộng nhưng chưa có công ca đó: báo "HRM chưa có công" (${txt($('#bch-ng-so'))})`); }
@@ -223,7 +224,7 @@ export default async ({ sleep, out }) => {
     // quên bấm giờ ra = HRM tính 0 giờ (anh Tiến 09/12): ca thiếu giờ ra của người web không có cũng phải hiện rõ từng ca
     window.__BCH_CA = [caWeb()]; await di(url, '#bch');
     dat('#bch-fl', luong([caH(dmyD), [dmyD, 'T2', 'Hrm Z', 'ZZ9', 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca tối', 'Ca thường', '17:30 - 23:00', '17:40', '', 0]])); await wait('#bch-sc-het', 60);
-    ok($('#bch-sc-het') && !$('#bch-khoa') && !an($('#bch-sc-ra')) && /1 ca trên HRM có giờ vào nhưng chưa có giờ ra/.test(txt($('#bch-sc-ra'))) && /ZZ9 – Hrm Z/.test(txt($('#bch-sc-ra .bch-th[data-ra="ZZ9"]'))) && /vào 17:40/.test(txt($('#bch-sc-ra'))),
+    buoc(3); ok($('#bch-sc-het') && !$('#bch-khoa') && !an($('#bch-sc-ra')) && /1 ca trên HRM có giờ vào nhưng chưa có giờ ra/.test(txt($('#bch-sc-ra'))) && /ZZ9 – Hrm Z/.test(txt($('#bch-sc-ra .bch-th[data-ra="ZZ9"]'))) && /vào 17:40/.test(txt($('#bch-sc-ra'))),
       `18w. mã chỉ có trên HRM mà thiếu giờ ra: hiện rõ từng ca ngay dưới danh sách (không khoá vì web không so được) (${txt($('#bch-sc-ra'))})`); tran('18w');
     // ---------- ② Phiếu trên HRM (anh Tiến 10/12: "khi tải file hrm lên sẽ thấy toàn bộ phiếu cộng và trừ tiền kèm nội dung của từng người từng ngày")
     window.__BCH_CA = [caWeb()]; window.__BCH_XONG[month] = []; await di(url, '#bch');
@@ -235,7 +236,8 @@ export default async ({ sleep, out }) => {
         `36. ② hiện phiếu HRM theo người, ngày: tên phiếu, số tiền, ghi chú; phạt Không hoàn thành giao việc (${txt($('#bch-hp-so'))})`); tran('36');
       ok($('#bch-buoc a[data-b="1"]').dataset.xong === '1' && $('#bch-buoc a[data-b="2"]').dataset.xong === '1', '37. đã có file: bước ① ② có dấu ✓');
       const nv = $('#bch-nv'); nv.value = `${H.code} – ${H.name}`; nv.dispatchEvent(new Event('input')); await sleep(200);
-      ok(!an(pH) && an(pA) && $$('#bch-sc-ds .bch-p').length > 1 && $$('#bch-sc-ds .bch-p').every((p) => (p.dataset.emp === String(H.id)) !== an(p)), '38. lọc nhân viên: ② và ③ chỉ còn người đó');
+      buoc(2); const o2 = !an(pH) && an(pA); buoc(3);
+      ok(o2 && $$('#bch-sc-ds .bch-p').length > 1 && $$('#bch-sc-ds .bch-p').every((p) => (p.dataset.emp === String(H.id)) !== an(p)), '38. lọc nhân viên: ② và ③ chỉ còn người đó (ô lọc giữ khi chuyển bước)');
       nv.value = ''; nv.dispatchEvent(new Event('input')); await sleep(200);
       const sv = $('#bch-sc-viec'); sv.value = 'phieu'; sv.dispatchEvent(new Event('change')); await sleep(200);
       const thay = $$('#bch-sc-ds .bch-i').filter((i) => !an(i));
@@ -306,10 +308,11 @@ export default async ({ sleep, out }) => {
       dat('#bch-fl', luong([[dmyD, 'T2', 'Hrm H', maH, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '07:50', '12:31', 5]])); await wait(() => lc('gio_it'), 60);
       const d = lc('gio_it'); ok(d?.dataset.viec === 'theo' && /Lấy theo HRM/.test(txt(d)) && /lấy theo giờ HRM/.test(txt(d)), `18z1. lệch giờ có chấm công HRM: việc "Lấy theo HRM" (${txt(d).slice(0, 160)})`);
       const nut = d?.querySelector('[data-suaw]'); ok(!!nut, '18z2. có nút "Sửa web theo HRM"');
-      nut?.click(); await wait(() => $('#bch-ng-bang .dbs'), 150); await sleep(500); const K = $('#bch-ng-bang .dbs');
-      ok(K && $('[data-k="i"]', K)?.value === '07:50' && $('[data-k="o"]', K)?.value === '12:31' && $('#bch-ngay').value === day && /chấm công HRM/.test($('[data-k="why"]', K)?.value || ''),
-        `18z3. bấm: sang bước ④ đúng ngày, mở khung Sửa của đúng người, điền sẵn giờ HRM 07:50–12:31 và lý do (${$('[data-k="i"]', K)?.value}–${$('[data-k="o"]', K)?.value} · ${$('[data-k="why"]', K)?.value})`); tran('18z3');
-      $('[data-luu=""]', K)?.click(); await wait(() => !$('#bch-ng-bang .dbs'), 120); await sleep(800);
+      $('#bch-buoc a[data-b="3"]').click(); nut?.click(); await wait(() => $('#bch-pop .dbs'), 150); await sleep(500); const K = $('#bch-pop .dbs');
+      ok(K && $('#bch-pop').open && $('[data-k="i"]', K)?.value === '07:50' && $('[data-k="o"]', K)?.value === '12:31' && !$('#bch-s3').hidden && $('#bch-s4').hidden && /chấm công HRM/.test($('[data-k="why"]', K)?.value || ''),
+        `18z3. bấm: khung bật lên ngay ở bước ③ (không sang bước ④), mở khung Sửa của đúng người, điền sẵn giờ HRM 07:50–12:31 và lý do (${$('[data-k="i"]', K)?.value}–${$('[data-k="o"]', K)?.value} · ${$('[data-k="why"]', K)?.value})`); tran('18z3');
+      $('[data-luu=""]', K)?.click(); await wait(() => !$('#bch-pop'), 120); await sleep(800);
+      ok(!$('#bch-pop') && !$('#bch-s3').hidden && /Đã sửa web theo chấm công HRM/.test(txt($('#bch-suaw-ok'))), `18z3b. Lưu xong: khung tự đóng, vẫn ở bước ③, báo đã sửa (${txt($('#bch-suaw-ok'))})`); tran('18z3b');
       const s = (T.__eff(rep.id).staff || []).find((x) => Number(x.employee_id) === H.id);
       ok(s?.time_in === '07:50' && s?.time_out === '12:31', `18z4. bấm Lưu: giờ trên web đổi theo chấm công HRM (${s?.time_in}–${s?.time_out} · ${txt($('#bch-ng-bang .dbs-e')) || ''})`);
       const st = (T.__eff(rep.id).staff || []).map((x) => (Number(x.employee_id) === H.id ? { ...x, time_in: '06:45', time_out: '12:30' } : x)); await rpc('app_ca_recon_save', { p_id: rep.id, p: { staff: st }, p_reason: 'trả lại giờ cho bài thử' }).catch(() => {}); }
@@ -353,6 +356,13 @@ export default async ({ sleep, out }) => {
         $('#bch-gon-het').click(); await sleep(200); ok($$('#bch-sc-ds details.bch-p').every((d) => !d.open), '39d. Thu gọn tất cả');
         $('#bch-mo-het').click(); await sleep(200); ok($$('#bch-sc-ds details.bch-p').every((d) => d.open), '39e. Mở tất cả'); tran('39e');
         window.__BCH_XONG[month] = []; }
+      // 10/12 anh Tiến: mỗi bước một trang riêng
+      { const thay = () => $$('#bch > .bch-s').filter((x) => !x.hidden).map((x) => x.id).join(',');
+        $('#bch-buoc a[data-b="5"]').click(); await sleep(200);
+        ok(thay() === 'bch-s5' && $('#bch-buoc a[data-b="5"]').getAttribute('aria-current') === 'step' && !an($('#bch-5c')) && an($('#bch-sc-ds')), `39f. bấm bước ⑤ ở trên: chỉ hiện trang bước ⑤ (${thay()})`); tran('39f');
+        $('#bch-s5 [data-den="4"]').click(); await sleep(300); ok(thay() === 'bch-s4' && $('#bch-s4 [data-den="5"]') && $('#bch-s4 [data-den="3"]'), `39g. nút cuối trang "‹ Bước 4": sang bước ④, có nút bước trước / sau (${thay()})`);
+        await di(url, '#bch'); await sleep(300); ok(thay() === 'bch-s4', `39h. mở lại trang: nhớ bước đang xem (${thay()})`);
+        $('#bch-buoc a[data-b="1"]').click(); await sleep(200); ok(thay() === 'bch-s1' && !$('#bch-s1 [data-den="0"]') && $('#bch-s1 [data-den="2"]'), '39i. bước ①: chỉ có nút sang bước ②'); }
     }
     // ---------- bước ④ Bảng công theo ngày (đợt 2)
     { window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await sleep(600);
