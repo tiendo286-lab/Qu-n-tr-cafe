@@ -27,6 +27,7 @@ export default async ({ sleep, out }) => {
     const ca = (e, o) => ({ e: e.id, code: e.code, name: e.name, d: day, cs, ca: 'Sáng', in: '06:45', out: '12:30', r: rep.id, gio: 5.75, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false, ...o });
     window.__BLN_CA = [ca(H, {}), ca(K, { ca: 'Chiều', in: '12:30', out: '17:30', gio: 5, r: rep.id + 1 }), ca(M, { ca: 'Tối', in: '17:30', out: '23:00', gio: 5.5, r: rep.id + 2, tm: true, cash: 150000 })];
     window.__BCH_FILE = {}; window.__BLN_CU = false; window.__BCH_TC = []; window.__BCH_XONG = {};
+    window.__BLN_DB = [['Sáng', 2], ['Chiều', 1], ['Tối', 1]].map(([shift, need]) => ({ date: day, shift, branch: cs, branch_id: T.branches[0].id, need }));   // định biên của ba ca ngày thử
     const url = `#/quan-ly/chot-thang/luong-ngay?thang=${month}`;
     await di(url, '#bln, #bln-chu, .card');
     if (role !== 'chu') {
@@ -50,6 +51,7 @@ export default async ({ sleep, out }) => {
     ok(/nghỉ/.test(txt(rA.querySelector('.bln-tag'))) && /Nhờ quản lý tìm/i.test(txt(rA)) && /nghỉ/.test(txt(rB.querySelector('.bln-tag'))) && /200\.000/.test(txt(rB)), '7. người nghỉ có dòng ở ca nghỉ: lý do, người thay, tiền phạt');
     ok(/trả ngoài/.test(txt(rM)) && /150\.000/.test(txt(rM)) && /không qua HRM/.test(txt(rM)) && /không so/.test(txt(rM)), '8. người trả ngoài: lương = tiền đã trả trong ca, cột HRM ghi không qua HRM, không so');
     ok(/chưa có file HRM/.test(txt(rK)) && !$('#bln-bang tr.l') && /0 ngày còn lệch/.test(txt($('#bln-so'))), '9. chưa có file HRM: không báo lệch dòng nào');
+    ok(!$('#bln-bang [data-db]') && !$('#bln-cal .bln-db') && !$('#bln-db-ngay') && /1 người đi làm/.test(txt($('#bln-bang tr.cs'))), '9b. chưa có file HRM: chưa so định biên (người đi làm đếm theo HRM)');
     tran('9');
     // ---- chọn file Báo cáo lương có phần tiền
     const { xlsx } = await import('../js/excel.js'); const XL = await xlsx(); const { HRM_CS } = await import('../js/bang_cong_hrm_tinh.js');
@@ -81,6 +83,12 @@ export default async ({ sleep, out }) => {
       nh().click(); await wait(() => nd(), 50); await sleep(200);
       ok(nd() && !nh() && h().classList.contains('l') && !$('#bln-d-loi') && txt($('#bln-so')) === so0 && !(window.__BCH_XONG[month] || []).includes(kd), '13f. Hoàn tác: đỏ lại như cũ, số đếm trở về'); }
     ok(row(B).dataset.tt === 'khop' && /200\.000/.test(txt(row(B).querySelectorAll('td.h')[3] || row(B))) && row(A).dataset.tt === 'phieu' && /HRM chưa có phiếu trừ 115\.000đ/.test(txt(row(A))), '14. bỏ ca: HRM đã tự phạt 200.000đ → khớp; nghỉ nhờ quản lý tìm: thiếu phiếu trừ bằng tiền x2');
+    // 14a–14d. định biên: người đi làm đếm theo HRM + người trả ngoài; tên cơ sở to (anh Tiến 10/12)
+    { const dc = (c) => $$('#bln-bang .bln-ca').find((x) => x.dataset.ca === c)?.nextElementSibling?.querySelector('tr.cs'), nut = $(`#bln-cal button[data-d="${day}"]`);
+      ok(/HRM 1 người đi làm/.test(txt(dc('Sáng'))) && /định biên 2 → thiếu 1/.test(txt(dc('Sáng'))) && dc('Sáng').querySelector('[data-db]').dataset.db === 'thieu' && /web ghi 1/.test(txt(dc('Sáng'))), '14a. ca Sáng: HRM 1 người chấm công, định biên 2 → thiếu 1 (ghi kèm số web)');
+      ok(/định biên 1 → đủ/.test(txt(dc('Chiều'))) && /HRM 0 người đi làm \+ 1 trả ngoài/.test(txt(dc('Tối'))) && /định biên 1 → đủ/.test(txt(dc('Tối'))), '14b. ca Chiều đủ; ca Tối: người trả ngoài được tính là có mặt → đủ');
+      ok(/thiếu 1/.test(txt(nut.querySelector('.bln-db.thieu'))) && !nut.querySelector('.bln-db.thua') && /thiếu 1 người/.test(txt($('#bln-db-ngay'))) && new RegExp(`${cs} Sáng thiếu 1`).test(txt($('#bln-db-ngay'))), '14c. ô ngày trên lịch và dòng đầu ngày ghi thiếu bao nhiêu người, ở ca nào');
+      ok(parseFloat(getComputedStyle(dc('Sáng').querySelector('.bln-cs')).fontSize) >= 16, '14d. tên cơ sở chữ to'); }
     const o5 = $(`#bln-cal button[data-d="${day}"]`);
     ok(o5.classList.contains('l') && /1 lệch/.test(txt(o5)) && /2 ngày còn lệch \(3 dòng\)/.test(txt($('#bln-so'))) && /2 lệch/.test(txt($(`#bln-cal button[data-d="${kia}"]`))) && /2 dòng thiếu phiếu/.test(txt($('#bln-so'))) && /1 dòng lệch/.test(txt($('#bln-ngay-so'))), '15. lịch tháng: ngày lệch tô đỏ kèm số dòng (ngày kia: 2 ca HRM có mà web không ghi); dòng đầu trang đếm ngày lệch và dòng thiếu phiếu');
     ok(/Web 115\.000đ \| HRM 103\.600đ/.test(txt($('#bln-bang .bln-ca[data-ca="Sáng"]'))) && $$('#bln-tong tr').length === 2 && new RegExp(cs).test(txt($('#bln-tong'))), '16. thanh mỗi ca có tổng lương Web | HRM; bảng tổng cả ngày theo cơ sở');

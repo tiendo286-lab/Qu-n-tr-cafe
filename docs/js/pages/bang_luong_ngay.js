@@ -19,7 +19,7 @@ const CSS = html`<style>
 #bln { font-size: 14px; }
 #bln .bln-box { background: var(--card, #fff); border: 1px solid var(--line, #e6ded3); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
 #bln .bln-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-#bln .bln-cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 5px; margin-top: 8px; }
+#bln .bln-cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 5px; margin-top: 8px; }
 #bln .bln-d { border-radius: 7px; padding: 5px 0; text-align: center; font-size: 12px; border: 1px solid #d9e9dc; background: #eef7f0; color: #22663a; cursor: pointer; font-family: inherit; line-height: 1.35; min-height: 44px; }
 #bln .bln-d b { display: block; font-size: 13px; }
 #bln .bln-d.l { background: #fdeceb; border-color: #f1b3ad; color: #a02a1f; }
@@ -37,7 +37,11 @@ const CSS = html`<style>
 #bln .bln-t th.hg { background: #e3edf7; text-align: center; }
 #bln .bln-t tr.l td { background: #fff3f2; } #bln .bln-t tr.l td.h { background: #fbe9e7; }
 #bln .bln-t tr.p td { background: #fffaf0; } #bln .bln-t tr.p td.h { background: #fdf3dc; }
-#bln .bln-t tr.cs td { background: #f4ede3; font-weight: 700; text-align: left; color: #5a4d43; }
+#bln .bln-t tr.cs td { background: #f4ede3; font-weight: 700; text-align: left; color: #5a4d43; font-size: 13.5px; padding-top: 8px; padding-bottom: 8px; }
+#bln .bln-t tr.cs td .bln-cs { font-size: 17px; color: #3d3029; margin-right: 2px; }
+#bln .bln-db { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; font-style: normal; white-space: nowrap; }
+#bln .bln-db.thieu { background: #b42318; color: #fff; } #bln .bln-db.thua { background: #f59e0b; color: #3b2a00; } #bln .bln-db.du { background: #dcefdc; color: #24502a; font-weight: 400; }
+#bln .bln-d .bln-db { display: block; margin: 2px 4px 0; padding: 0 2px; font-size: 11px; }
 #bln .bln-t tr.tg td { font-weight: 700; background: #faf6f0; }
 #bln .bln-ca { font-size: 17px; margin: 20px 0 4px; padding: 8px 12px; background: #6b4f3a; color: #fff; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 #bln .bln-ca span { font-size: 13px; font-weight: 400; }
@@ -84,13 +88,15 @@ const tongDs = (ds) => ({ nguoi: new Set(ds.filter((r) => r.kieu === 'lam').map(
 const nhanLech = (t) => (t.lech || t.phieu ? html`${t.lech ? html`<span class="red">${t.lech} dòng lệch</span>` : ''}${t.lech && t.phieu ? ' · ' : ''}${t.phieu ? html`<span class="vang">${t.phieu} dòng thiếu phiếu</span>` : ''}` : html`<span class="grn">khớp hết</span>`);
 
 // ---- bảng của một ngày
-function ngayHtml(B, d, chiLech) {
+function ngayHtml(B, d, chiLech, db = () => null) {
   const n = B.ngay[d];
   if (!n) return html`<div class="st-meta" id="bln-trong">Ngày ${d.slice(8)}/${d.slice(5, 7)} chưa có phiếu ca nào đã chốt${B.coL ? ' và HRM cũng không có ca' : ''}.</div>`;
   const hien = (r) => !chiLech || r.tt === 'lech' || r.tt === 'phieu';
   const khoi = (ca, ten) => { const ds = n.rows.filter((r) => r.ca === ca); if (!ds.length) return ''; const t = tongDs(ds);
     const than = CS.concat([...new Set(ds.map((r) => r.cs))].filter((c) => !CS.includes(c))).map((cs) => { const a = ds.filter((r) => r.cs === cs); if (!a.length) return ''; const tc = tongDs(a), b = a.filter(hien); if (chiLech && !b.length) return '';
-      return html`<tr class="cs" data-cs="${cs}"><td colspan="15">${cs} · ${tc.nguoi} người đi làm · ${nhanLech(tc)}</td></tr>${b.map(dong)}`; });
+      const x = ca ? db(d, ca, cs) : null;   // so với định biên: số người lấy theo HRM + người trả ngoài (anh Tiến 10/12)
+      const nguoi = x ? html`HRM ${x.hrm} người đi làm${x.tm ? ` + ${x.tm} trả ngoài` : ''} <span class="bln-chu" style="font-weight:400">(web ghi ${tc.nguoi})</span> · <span class="bln-db ${x.st}" data-db="${x.st}">định biên ${x.need} → ${x.st === 'du' ? 'đủ' : x.st === 'thieu' ? `thiếu ${-x.diff}` : `thừa ${x.diff}`}</span>` : `${tc.nguoi} người đi làm`;
+      return html`<tr class="cs" data-cs="${cs}"><td colspan="15"><span class="bln-cs">${cs}</span> · ${nguoi} · ${nhanLech(tc)}</td></tr>${b.map(dong)}`; });
     if (chiLech && !t.lech && !t.phieu) return html`<div class="bln-ca" data-ca="${ca}"><strong>${ten}</strong><span>${t.nguoi} người · khớp hết (đang ẩn dòng khớp)</span></div>`;
     return html`<div class="bln-ca" data-ca="${ca}"><strong>${ten}</strong><span>${t.nguoi} người · Web ${vnd(t.wl)}đ | HRM ${vnd(t.hl)}đ · ${nhanLech(t)}</span></div>
       <div class="bln-cuon"><table class="bln-t">${DAU}${than}
@@ -107,13 +113,22 @@ export async function render({ params, me }) {
   if (me?.role !== 'chu') return { title: 'Bảng lương theo ngày', html: html`${dau}<div class="card" id="bln-chu">Trang này chỉ Chủ xem được.</div>` };
   const month = thang(params.thang), ml = `${month.slice(5)}/${month.slice(0, 4)}`;
   let W = null, loiW = '';
+  let CVT = null;
   const [D, X, H, KT, F] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }).catch(() => null), rpc('app_ca_helpers').catch(() => null),
     rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []), nhoDoc(month),
-    rpc('app_bc_luong_ngay', { p_month: month }).then((r) => { W = r || []; }).catch((e) => { loiW = e.message || String(e); })]);
+    rpc('app_bc_luong_ngay', { p_month: month }).then((r) => { W = r || []; }).catch((e) => { loiW = e.message || String(e); }),
+    rpc('app_cv_thang', { p_month: month }).then((r) => { CVT = r; }).catch(() => {})]);
   const NN = [...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id));
   const P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KT });
   let L = F?.luong?.data || null, meta = F?.luong || null, B = null;
   const duyet = new Set((X?.xong || []).filter((k) => String(k).startsWith('bln:')));   // ca lệch giờ / lương anh đã bấm Duyệt
+  // Định biên cần của từng ca lấy từ app_cv_thang (tệp 229, Cài đặt › Định biên). Số người CÓ MẶT lấy theo HRM (anh Tiến 10/12: "người đi làm lấy dữ liệu theo hrm"):
+  // người có chấm công vào trên HRM ở ca đó + người trả ngoài web ghi đi làm (anh chọn "Tính cả người trả ngoài"). Chưa có file HRM thì không so.
+  const CAN = new Map((Array.isArray(CVT) ? CVT : []).map((x) => [`${x.date}|${x.shift}|${x.branch}`, Number(x.need) || 0]));
+  const db = (d, ca, cs) => { const k = `${d}|${ca}|${cs}`; if (!B?.coL || !CAN.has(k)) return null; const need = CAN.get(k), hrm = B.hrmCo[k] || 0, tm = B.tmCo[k] || 0, diff = hrm + tm - need;
+    return { need, hrm, tm, have: hrm + tm, diff, st: diff < 0 ? 'thieu' : diff > 0 ? 'thua' : 'du' }; };
+  const dbNgay = (d) => { const o = { thieu: 0, thua: 0, co: false, ct: [] }; for (const ca of ['Sáng', 'Chiều', 'Tối']) for (const cs of ['LHP', 'ĐK', 'HS', 'LL', 'LLB']) { const x = db(d, ca, cs); if (!x) continue; o.co = true;
+      if (x.st === 'thieu') { o.thieu -= x.diff; o.ct.push(`${cs} ${ca} thiếu ${-x.diff}`); } else if (x.st === 'thua') { o.thua += x.diff; o.ct.push(`${cs} ${ca} thừa ${x.diff}`); } } return o; };
   const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet] }) : null; };
   tinh();
   const ds = cacNgay(month);
@@ -125,14 +140,15 @@ export async function render({ params, me }) {
   const lichHtml = () => html`<div class="bln-row" style="justify-content:space-between"><strong id="bln-so">Tháng ${ml}: ${B.tong.ngay} ngày có ca · ${B.tong.khop} ngày khớp chấm công · ${B.tong.lech} ngày còn lệch (${B.tong.dong} dòng)${B.tong.phieu ? ` · ${B.tong.phieu} dòng thiếu phiếu cộng / trừ` : ''}${B.tong.duyet ? ` · ${B.tong.duyet} ca lệch giờ đã duyệt` : ''}</strong>
       <label class="st-meta" style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="bln-chi" ${chiLech ? 'checked' : ''}> Chỉ hiện dòng lệch</label></div>
     <div class="bln-cal" id="bln-cal">${ds.map((d) => { const n = B.ngay[d], c = !n ? 'k' : n.lech ? 'l' : n.phieu ? 'p' : '';
-      return html`<button type="button" class="bln-d ${c}${d === ngay ? ' cur' : ''}" data-d="${d}"><b>${Number(d.slice(8))}</b>${!n ? '—' : n.lech ? `${n.lech} lệch` : n.phieu ? `${n.phieu} phiếu` : 'khớp'}</button>`; })}</div>
-    <div class="st-meta" style="margin-top:6px">Đỏ = lệch chấm công (ca, giờ, lương, HRM tự phạt) — ca lệch giờ / lương có nút <strong>Duyệt</strong> nếu anh đồng ý để nguyên theo HRM (hoàn tác được) · Vàng = chấm công khớp, còn phiếu cộng / trừ web tính mà HRM chưa có · Xanh = khớp.</div>`;
+      return html`<button type="button" class="bln-d ${c}${d === ngay ? ' cur' : ''}" data-d="${d}"><b>${Number(d.slice(8))}</b>${!n ? '—' : n.lech ? `${n.lech} lệch` : n.phieu ? `${n.phieu} phiếu` : 'khớp'}${(() => { const o = dbNgay(d); return !o.co ? '' : html`${o.thieu ? html`<i class="bln-db thieu">thiếu ${o.thieu}</i>` : ''}${o.thua ? html`<i class="bln-db thua">thừa ${o.thua}</i>` : ''}${!o.thieu && !o.thua ? html`<i class="bln-db du">đủ người</i>` : ''}`; })()}</button>`; })}</div>
+    <div class="st-meta" style="margin-top:6px">Đỏ = lệch chấm công (ca, giờ, lương, HRM tự phạt) — ca lệch giờ / lương có nút <strong>Duyệt</strong> nếu anh đồng ý để nguyên theo HRM (hoàn tác được) · Vàng = chấm công khớp, còn phiếu cộng / trừ web tính mà HRM chưa có · Xanh = khớp. Nhãn <i class="bln-db thieu">thiếu 2</i> <i class="bln-db thua">thừa 1</i> = số người thiếu / thừa so với định biên, cộng các ca của các cơ sở trong ngày; người đi làm đếm theo chấm công HRM, cộng người trả ngoài.</div>`;
   const ngayDau = () => { const n = B.ngay[ngay];
     return html`<div class="bln-row" style="justify-content:space-between;margin-bottom:6px">
       <div class="bln-row"><button type="button" class="btn sm secondary" id="bln-truoc" ${ngay === ds[0] ? 'disabled' : ''}>‹ Ngày trước</button><strong style="font-size:17px" id="bln-ngay">${tenNgay(ngay)}</strong><button type="button" class="btn sm secondary" id="bln-sau" ${ngay === ds[ds.length - 1] ? 'disabled' : ''}>Ngày sau ›</button></div>
-      ${n ? html`<div class="st-meta" id="bln-ngay-so">Cả ngày — Web: ${n.web.nguoi} người · ${h2(n.web.gio)} giờ | HRM: ${n.hrm.nguoi} người · ${h2(n.hrm.gio)} giờ &nbsp; ${n.lech ? html`<span class="red">${n.lech} dòng lệch</span>` : html`<span class="grn">chấm công khớp</span>`}${n.phieu ? html` · <span class="vang">${n.phieu} dòng thiếu phiếu</span>` : ''}</div>` : ''}</div>`; };
+      ${n ? html`<div class="st-meta" id="bln-ngay-so">Cả ngày — Web: ${n.web.nguoi} người · ${h2(n.web.gio)} giờ | HRM: ${n.hrm.nguoi} người · ${h2(n.hrm.gio)} giờ &nbsp; ${n.lech ? html`<span class="red">${n.lech} dòng lệch</span>` : html`<span class="grn">chấm công khớp</span>`}${n.phieu ? html` · <span class="vang">${n.phieu} dòng thiếu phiếu</span>` : ''}</div>` : ''}</div>
+      ${(() => { const o = dbNgay(ngay); return !o.co ? '' : html`<div class="st-meta" id="bln-db-ngay" style="margin-bottom:6px"><strong>So với định biên (người đi làm theo HRM + trả ngoài):</strong> ${o.thieu ? html`<span class="bln-db thieu">thiếu ${o.thieu} người</span> ` : ''}${o.thua ? html`<span class="bln-db thua">thừa ${o.thua} người</span> ` : ''}${!o.thieu && !o.thua ? html`<span class="bln-db du">đủ người</span> ` : ''}${o.ct.length ? `(${o.ct.join(' · ')})` : ''}</div>`; })()}`; };
   const than = () => (loiW ? html`<div class="alert error" id="bln-loi">Chưa lấy được bảng ca của web: ${loiW}</div>`
-    : html`<div class="bln-box" id="bln-lich">${lichHtml()}</div><div class="bln-box" id="bln-bang">${ngayDau()}${ngayHtml(B, ngay, chiLech)}</div>`);
+    : html`<div class="bln-box" id="bln-lich">${lichHtml()}</div><div class="bln-box" id="bln-bang">${ngayDau()}${ngayHtml(B, ngay, chiLech, db)}</div>`);
   return {
     title: 'Bảng lương theo ngày',
     html: html`${dau}<div id="bln">

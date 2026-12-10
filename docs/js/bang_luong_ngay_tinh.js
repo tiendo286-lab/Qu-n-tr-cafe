@@ -48,9 +48,12 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const ten = new Map();   // mã gọn → { e, code, name }
   for (const r of D?.rows || []) ten.set(maGon(r.code), { e: Number(r.employee_id), code: r.code, name: r.name });
   for (const w of W) { if (!trong(w.d)) continue; ten.set(maGon(w.code), { e: Number(w.e), code: w.code, name: w.name }); o(maGon(w.code), w.d).ws.push(w); }
+  const hrmCo = {};
   for (const h of (coL ? L.ca : [])) { if (!trong(h.d)) continue;
     const k = khung(h.tg); if (h.ps && (k ? k[1] - k[0] <= PS_NGAN : h.gio <= PS_NGAN / 60)) continue;   // ca phát sinh rất ngắn: bỏ như soCaHrm
-    o(h.ma, h.d).hs.push({ ...h, csGoc: h.cs, cs: CS_WEB.get(String(h.cs).toLowerCase()) || h.cs, phu: phuCa(h), da: new Set(), ws: [] }); }
+    const csW = CS_WEB.get(String(h.cs).toLowerCase()) || h.cs, phu = phuCa(h);
+    if (h.vao) for (const ca of phu) { const kk = `${h.d}|${ca}|${csW}`; (hrmCo[kk] ||= new Set()).add(maGon(h.ma)); }   // người HRM có chấm công vào ở ca này (ca dài phủ ca nào tính ca đó — như định biên)
+    o(h.ma, h.d).hs.push({ ...h, csGoc: h.cs, cs: csW, phu, da: new Set(), ws: [] }); }
   const coBox = W.some((w) => w.cs === 'LLB');
   const nghi = new Map();   // người nghỉ theo (mã|ngày): dòng covers có người nghỉ, còn tính nghỉ
   for (const c of D?.covers || []) { if (!c.absent_id || c.nghi_tinh === false || !trong(c.date)) continue; const g = maGon(String(c.absent || '').split(' – ')[0]); if (!g) continue;
@@ -164,5 +167,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const n of Object.values(ngay)) { n.web.nguoi = n.web.nguoi.size; n.hrm.nguoi = n.hrm.nguoi.size;
     n.rows.sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca) || CS.indexOf(a.cs) - CS.indexOf(b.cs) || (a.kieu === 'hrm') - (b.kieu === 'hrm') || xep(a.code, b.code)); }
   const ds = Object.values(ngay);
-  return { coL, coTien, ngay, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0) } };
+  // số người có mặt theo HRM / số người trả ngoài (không qua HRM) của từng ca × cơ sở — để so với định biên (anh Tiến 10/12: "người đi làm lấy dữ liệu theo hrm")
+  const tmCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.nhan.includes('tm') && !r.hrm) { const kk = `${r.d}|${r.ca}|${r.cs}`; tmCo[kk] = (tmCo[kk] || 0) + 1; }
+  return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0) } };
 }

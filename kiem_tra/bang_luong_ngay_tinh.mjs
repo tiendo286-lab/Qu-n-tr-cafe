@@ -128,6 +128,17 @@ const N = '2026-11-05';
   const X = { khoan: [{ id: 7, e: 7, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] };
   B = chay(W, F1, D, X, [k]); r = dongCua(B, N, 7); ok(r.tt === 'phieu' && r.lechP.length === 1 && r.gio.duyet, 'G7. duyệt lệch giờ không xoá phần thiếu phiếu: dòng chuyển vàng'); }
 
+// ---- H. số người có mặt theo HRM + người trả ngoài của từng ca × cơ sở (để so định biên)
+{ const W = [w(7, N, 'LHP', 'Sáng'), w(8, N, 'LHP', 'Sáng', { tm: true, cash: 100000 }), w(9, N, 'LHP', 'Sáng')];
+  const F = file([hc('007', N, 'LHP', 'Ca Sáng'), hc('009', N, 'LHP', 'Ca Sáng', { vao: '', ra: '', gio: 0 }), hc('011', N, 'LHP', 'Ca Sáng'), hc('012', N, 'ĐK', 'Ca chiều', { tg: '12:30 - 17:30', vao: '12:29', ra: '17:31', gio: 5 }),
+    hc('013', N, 'HS', 'Full time', { tg: '06:45 - 17:30', vao: '06:40', ra: '17:35', gio: 10 }), hc('007', '2026-11-06', 'LHP', 'Ca Sáng', { ra: '' })]);
+  const B = chay(W, F, D0([nv(7), nv(8), nv(9)]));
+  ok(B.hrmCo[`${N}|Sáng|LHP`] === 2 && B.tmCo[`${N}|Sáng|LHP`] === 1, 'H1. đếm người có chấm công vào trên HRM (kể cả người web không ghi), không đếm ca HRM chưa chấm công; người trả ngoài đếm riêng');
+  ok(B.hrmCo[`${N}|Chiều|ĐK`] === 1 && !B.hrmCo[`${N}|Sáng|ĐK`] && !B.tmCo[`${N}|Chiều|ĐK`], 'H2. đếm theo đúng ca và cơ sở của HRM');
+  ok(B.hrmCo[`${N}|Sáng|HS`] === 1 && B.hrmCo[`${N}|Chiều|HS`] === 1 && !B.hrmCo[`${N}|Tối|HS`], 'H3. ca dài trên HRM phủ hai buổi thì tính có mặt ở cả hai ca');
+  ok(B.hrmCo['2026-11-06|Sáng|LHP'] === 1, 'H4. đã chấm công vào mà thiếu giờ ra vẫn tính có mặt');
+  const B0 = chay(W, null, D0([nv(7), nv(8), nv(9)])); ok(Object.keys(B0.hrmCo).length === 0 && B0.coL === false, 'H5. chưa có file HRM: không có số người theo HRM'); }
+
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];
   const B = chay(W, null, D0([nv(7), nv(8), nv(9)])), n5 = B.ngay[N];

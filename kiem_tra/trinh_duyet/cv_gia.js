@@ -160,7 +160,8 @@ export function makeCv(T, me) {
       catch (e) { [T.shift_covers, T.cover_reviews] = JSON.parse(s0); throw new Error(`Chưa duyệt ca nào. ${bcode(r.branch_id)} ca ${r.shift}: ${e.message}`); } }
       return kq;
     },
-    app_cv_thang({ p_month }) { chiDuyet(); return sent(p_month).filter((r) => SW[r.shift]).map((r) => ({ id: r.id, date: r.work_date, shift: r.shift, branch_id: r.branch_id, branch: bcode(r.branch_id), st: state(r.id), do: r.recon_status === 'hoan_thanh' || T.cover_reviews[r.id]?.ok_at ? 0 : gioDo(r.id).length, ...dinhBien(r) })); },
+    app_cv_thang({ p_month }) { chiDuyet(); if (Array.isArray(window.__BLN_DB)) return window.__BLN_DB.filter((x) => String(x.date).startsWith(p_month)).map((x) => ({ ...x }));   // bài thử Bảng lương theo ngày tự đặt định biên
+      return sent(p_month).filter((r) => SW[r.shift]).map((r) => ({ id: r.id, date: r.work_date, shift: r.shift, branch_id: r.branch_id, branch: bcode(r.branch_id), st: state(r.id), do: r.recon_status === 'hoan_thanh' || T.cover_reviews[r.id]?.ok_at ? 0 : gioDo(r.id).length, ...dinhBien(r) })); },
     app_cv_buoi({ p_date }) { chiDuyet(); const chu = (x) => (!x ? 'không có trong phiếu' : !x.worked ? 'nghỉ' : `có làm ${x.time_in}–${x.time_out}`), kh = (x) => (!x ? '' : !x.worked ? 'nghi' : `${x.time_in}-${x.time_out}`);
       return { db: sent(p_date).filter((r) => SW[r.shift]).map(dinhBien), nhan: sent(p_date).flatMap((r) => { const g = T.shift_report_staff.filter((x) => x.report_id === r.id), n = T.__eff(r.id).staff || [];
         return [...new Set([...g, ...n].map((x) => x.employee_id))].flatMap((e) => { const a = g.find((x) => x.employee_id === e), b = n.find((x) => x.employee_id === e), khac = kh(a) !== kh(b); if (!khac && !(a?.source === 'ho_tro' && b?.worked)) return [];
