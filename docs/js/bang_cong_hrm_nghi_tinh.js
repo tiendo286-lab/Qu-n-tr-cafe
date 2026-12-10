@@ -5,8 +5,8 @@
 // Thêm (anh Tiến 09/12: "t muốn hiện ghi chú x2, hãy tìm các trường hợp tương tự để t biết"): dòng nghỉ ghi x2 của người thay + ai chịu;
 // danh sách `x2` = mọi ca được x2 của tháng (kể cả không gắn người nghỉ), đặt cạnh HRM: người làm có công ca đó chưa, đã có phiếu CỘNG chưa.
 // Thuần, không đụng trang: soNghiHrm(covers, nguoi, L, cc, { tmCover }) → { tru, chua, khong, x2, dem }.
-import { phuCa } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.23';
-import { HRM_CS, TRU_KHONG_X2, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.10.23';
+import { phuCa } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.24';
+import { HRM_CS, TRU_KHONG_X2, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.10.24';
 
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
 const csWeb = (s) => CS_WEB.get(String(s ?? '').toLowerCase()) || String(s ?? '');

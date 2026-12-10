@@ -5,19 +5,19 @@
 //    Thao tác chi tiết vẫn ở các màn đã có: chụp ảnh nhận hàng (?nhan=), quản lý đối soát theo ảnh (?ds=), phiếu xuất (tải / ghép), giao bù.
 //  * Thẻ Tổng báo cáo: đếm theo bước + tiền hàng trong khoảng ngày.
 //  Nhân viên (chỉ quyền Chốt ca): hàng chưa nhận · đã nhận chờ đối soát · đã đối soát 7 ngày (tệp 230, chỉ xem, không giá) + kho còn nợ; không có trang chi tiết / báo cáo.
-import { catalog, vnToday } from '../data.js?v=2026.12.10.23';
-import { rpc } from '../sb.js?v=2026.12.10.23';
-import { dmy, vnd } from '../tien.js?v=2026.12.10.23';
-import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.10.23';
-import { render as rerender } from '../app.js?v=2026.12.10.23';
-import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.10.23';
-import { KINDS, monthRange, readLoc } from '../loc_ngay.js?v=2026.12.10.23';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.10.23';
-import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.10.23';
-import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.10.23';
-import { csKhac } from '../hh_cs.js?v=2026.12.10.23';
-import { ttPage } from './hang_thanh_toan.js?v=2026.12.10.23';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.10.23';
+import { catalog, vnToday } from '../data.js?v=2026.12.10.24';
+import { rpc } from '../sb.js?v=2026.12.10.24';
+import { dmy, vnd } from '../tien.js?v=2026.12.10.24';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.10.24';
+import { render as rerender } from '../app.js?v=2026.12.10.24';
+import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.10.24';
+import { KINDS, monthRange, readLoc } from '../loc_ngay.js?v=2026.12.10.24';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.10.24';
+import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.10.24';
+import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.10.24';
+import { csKhac } from '../hh_cs.js?v=2026.12.10.24';
+import { ttPage } from './hang_thanh_toan.js?v=2026.12.10.24';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.10.24';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa';
