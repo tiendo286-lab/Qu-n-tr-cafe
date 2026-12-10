@@ -1,15 +1,15 @@
 // Đối soát (bước 35): Bảng ca theo ngày + VIỆC CHỜ ĐỐI SOÁT gom 1 chỗ (phiếu ca, dòng thu chi, hàng nhận, giải trình khoản âm)
 // + đối soát tiền mặt cuối ngày theo cơ sở. Đối soát từng phiếu ca làm ở trang đối soát của ca trong Chốt ca (#/ca/doi-soat?id=, thiết kế 22/11).
-import { render as rerender } from '../app.js?v=2026.12.10.27';
-import { addDays, vnToday } from '../data.js?v=2026.12.10.27';   // bước 77: Đối soát theo tuần, 1 cơ sở
-import { DOW, WEEK_CSS, mondayOf } from './ke_toan_ck.js?v=2026.12.10.27';
-import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.10.27';
-import { rpc } from '../sb.js?v=2026.12.10.27';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.10.27';
-import { $, $$, flash, html, showSaved } from '../ui.js?v=2026.12.10.27';
-import { DT_CSS, tcList } from '../doi_soat_tc.js?v=2026.12.10.27';
-import { KA_STATUS } from './phieu_ca.js?v=2026.12.10.27';
-import { ND_CSS, NB_CSS, STAFF_LABEL, STYLE as CA_STYLE, bindDatePicker, datePicker, debtLines, debtSection } from './chot_ca.js?v=2026.12.10.27';
+import { render as rerender } from '../app.js?v=2026.12.10.28';
+import { addDays, vnToday } from '../data.js?v=2026.12.10.28';   // bước 77: Đối soát theo tuần, 1 cơ sở
+import { DOW, WEEK_CSS, mondayOf } from './ke_toan_ck.js?v=2026.12.10.28';
+import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.10.28';
+import { rpc } from '../sb.js?v=2026.12.10.28';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, result, signed, vnd } from '../tien.js?v=2026.12.10.28';
+import { $, $$, flash, html, showSaved } from '../ui.js?v=2026.12.10.28';
+import { DT_CSS, tcList } from '../doi_soat_tc.js?v=2026.12.10.28';
+import { KA_STATUS } from './phieu_ca.js?v=2026.12.10.28';
+import { ND_CSS, NB_CSS, STAFF_LABEL, STYLE as CA_STYLE, bindDatePicker, datePicker, debtLines, debtSection } from './chot_ca.js?v=2026.12.10.28';
 
 export const perm = 'doi_soat';
 

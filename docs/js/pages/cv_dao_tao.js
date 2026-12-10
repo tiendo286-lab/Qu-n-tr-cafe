@@ -7,15 +7,15 @@
 //  * Mỗi lúc chỉ nhúng MỘT phiếu (phiếu dùng id cố định trong trang); mở phiếu người khác thì phiếu trước thu về nút "Mở phiếu ở đây".
 //  * Thẻ Phân công / Chờ kiểm tra kiểu cũ (bước 170) đã bỏ; trang riêng Phân công đào tạo (tệp 174) gộp vào đây — phần theo ca ở pc_dao_tao.js.
 //  * Quyền không đổi: web chỉ ẩn / hiện theo can_board, can_check, accounts máy chủ trả.
-import { render as rerender } from '../app.js?v=2026.12.10.27';
-import { rpc } from '../sb.js?v=2026.12.10.27';
-import { $, $$, dialog, flash, html, str } from '../ui.js?v=2026.12.10.27';
-import { dmy, dt } from '../tien.js?v=2026.12.10.27';
-import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.10.27';
-import { chipCounts, matchRow, optionsOf, sortRows } from './dao_tao_loc.js?v=2026.12.10.27';
-import { planUi } from './pc_dao_tao.js?v=2026.12.10.27';
-import { PCD_CSS, dm, mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.10.27';
-import { render as phieuRender } from './phieu_dao_tao.js?v=2026.12.10.27';
+import { render as rerender } from '../app.js?v=2026.12.10.28';
+import { rpc } from '../sb.js?v=2026.12.10.28';
+import { $, $$, dialog, flash, html, str } from '../ui.js?v=2026.12.10.28';
+import { dmy, dt } from '../tien.js?v=2026.12.10.28';
+import { DT_STATUS, dtLabel } from './dao_tao.js?v=2026.12.10.28';
+import { chipCounts, matchRow, optionsOf, sortRows } from './dao_tao_loc.js?v=2026.12.10.28';
+import { planUi } from './pc_dao_tao.js?v=2026.12.10.28';
+import { PCD_CSS, dm, mountMyPlan, myPlanHtml } from './pc_dao_tao_toi.js?v=2026.12.10.28';
+import { render as phieuRender } from './phieu_dao_tao.js?v=2026.12.10.28';
 
 export const perm = null;
 const PROG = { chay_ban: 'Chạy bàn', pha_che: 'Pha chế' };

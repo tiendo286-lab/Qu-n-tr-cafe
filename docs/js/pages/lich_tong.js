@@ -1,10 +1,10 @@
 // Xếp lịch làm tổng (bản offline): mỗi nhân viên một dòng × mọi ca trong tuần; chọn "cơ sở – vị trí" ngay trong ô
-import { render as rerender, can, state } from '../app.js?v=2026.12.10.27';
-import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, closure, daNgung, focusWeek, getWeek, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.10.27';
-import { typed } from '../parts.js?v=2026.12.10.27';
-import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.27';
-import { $, $$, flash, hhmm, html, norm, raw, showSaved, once } from '../ui.js?v=2026.12.10.27';
-import { isOver, isShort, loadReport } from '../reports.js?v=2026.12.10.27';
+import { render as rerender, can, state } from '../app.js?v=2026.12.10.28';
+import { ASSIGNED, NONE, OFF, RANKS, ST_CHOT, ftShort, isFT, ST_SUA, ST_XEP, addDays, closure, daNgung, focusWeek, getWeek, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.10.28';
+import { typed } from '../parts.js?v=2026.12.10.28';
+import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.28';
+import { $, $$, flash, hhmm, html, norm, raw, showSaved, once } from '../ui.js?v=2026.12.10.28';
+import { isOver, isShort, loadReport } from '../reports.js?v=2026.12.10.28';
 
 export const perm = 'bao_cao';
 const abbr = (n) => String(n || '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase();
