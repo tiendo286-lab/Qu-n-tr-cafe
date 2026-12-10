@@ -75,13 +75,13 @@ export function docChamCongHrm(sheets) {
 // W = app_bc_hrm_ca(tháng); L = docLuongHrm(file Báo cáo lương); cc = docChamCongHrm(...).ca gộp các file (null = không chọn Bảng chấm công);
 // nguoi = danh sách nhân viên trên web ({employee_id, code, name});
 // xong = các khoá đã tích "Đã xem, để nguyên". Trả { lech:[người{e, code, name, items}], rieng, dem, tong, conLech, caWeb, caHrm }.
-export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds = [] } = {}) {
+export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds = [], cov = [] } = {}) {
   if (!L?.caDu) throw new Error('Trang "Lương theo ca" của file thiếu cột Chi nhánh / Ca làm việc / Ngày nên chưa so ca được. Anh xuất lại file Báo cáo lương từ HRM.');
   const X = new Set(xong), trong = (d) => !thang || String(d).startsWith(thang);
   const nv = new Map(); for (const p of nguoi) nv.set(maGon(p.code), { e: p.employee_id, code: p.code, name: p.name });
   for (const w of W || []) nv.set(maGon(w.code), { e: w.e, code: w.code, name: w.name });
   for (const p of ds || []) { const g = maGon(p.code); if (p.code && !nv.has(g)) nv.set(g, { e: Number(p.employee_id ?? p.id), code: p.code, name: p.name }); }   // 10/12: nhân viên đang làm cả tháng không có dòng Bảng công mà HRM có ca → vẫn so (dòng "HRM có, web không", có nút Bù), không rơi vào "mã chỉ có trên HRM"
-  const rieng = { tm: 0, psNgan: 0, box: 0, quenNghi: 0, gioNho: [], quenPhat: [], ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, doi_quan: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0, gio_it: 0, gio_nhieu: 0, quen_phat: 0 };
+  const rieng = { tm: 0, tmCa: [], psNgan: 0, box: 0, quenNghi: 0, gioNho: [], quenPhat: [], ngoaiHrm: [], ngoaiWeb: [], thieuRa: [] }, dem = { khop: 0, thieu_ra: 0, thieu_hrm: 0, quen_cc: 0, doi_quan: 0, khac_cs: 0, khac_ca: 0, thua_hrm: 0, tm_trung: 0, gio_it: 0, gio_nhieu: 0, quen_phat: 0 };
   const nhom = new Map(), o = (g, d) => { const k = `${g}|${d}`; if (!nhom.has(k)) nhom.set(k, { g, d, hs: [], ws: [] }); return nhom.get(k); };
   let caHrm = 0, caWeb = 0;
   for (const r of L.ca) {
@@ -108,11 +108,16 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds
   const gioW = (w) => (w.in ? ` ${w.in}–${w.out || '?'}` : ''), tenH = (h) => `${h.tenCa}${h.tg ? ` (${String(h.tg).replace(/\s*-\s*/, '–')})` : ''}`;
   const bamH = (h) => `HRM: vào ${h.vao || '?'}${h.ra ? ` – ra ${h.ra}` : ', chưa có giờ ra'}`;
   // quên bấm giờ ra = HRM tính 0 giờ (mất lương): ca thiếu giờ ra mà web không so được (mã chỉ có trên HRM, ca ở Box) vẫn ghi rõ từng ca
+  // 10/12 anh Tiến (ngày 20 người trả tiền mặt làm hộ mà đối soát không hiện): ghi từng ca trả tiền mặt + làm hộ ai, để bước ③ hiện rõ
+  const tenCv = (s) => String(s || '').replace(/^[^–]*–\s*/, '');
+  const tmGhi = (w) => { rieng.tm += 1; const cs = (cov || []).filter((x) => Number(x.report_id) === Number(w.r) && Number(x.helper_id) === Number(w.e)), co = cs.filter((c) => c.absent_id);   // một người có thể làm hộ hai người trong cùng ca
+    rieng.tmCa.push({ e: Number(w.e), code: w.code, name: w.name, d: w.d, cs: w.cs, ca: w.ca, in: w.in || '', out: w.out || '', r: w.r ?? null,
+      ho: cs.length ? { ten: co.map((c) => tenCv(c.absent)).filter(Boolean).join(', '), nv: co.map((c) => String(c.absent || '')).filter(Boolean).join(' · '), ly: [...new Set(cs.map((c) => c.reason_label || c.reason || '').filter(Boolean))].join(', ') } : null }); };
   const raNgoai = (h) => { if (h.vao && !h.ra) rieng.thieuRa.push({ ma: h.maGoc, ten: h.ten, d: h.d, cs: h.cs, tenCa: String(h.tenCa).trim(), vao: h.vao }); };
   for (const { g, d, hs, ws } of nhom.values()) {
     if (!nv.has(g)) { const x = nWeb.get(g) || { ma: hs[0].maGoc, ten: hs[0].ten, so: 0 }; x.so += hs.length; nWeb.set(g, x); hs.forEach(raNgoai); continue; }   // mã chỉ có trên HRM
     if (!L.nv[g]) {   // người không có trong file HRM
-      for (const w of ws) { if (w.tm) { rieng.tm += 1; continue; } const x = nHrm.get(g) || { code: w.code, name: w.name, so: 0 }; x.so += 1; nHrm.set(g, x); }
+      for (const w of ws) { if (w.tm) { tmGhi(w); continue; } const x = nHrm.get(g) || { code: w.code, name: w.name, so: 0 }; x.so += 1; nHrm.set(g, x); }
       continue;
     }
     let con = ws.filter((w) => !w.tm);
@@ -150,7 +155,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds
       them(g, 'thieu_hrm', d, w.cs, w.ca, `Thêm ca và chấm công trên HRM: ${viec}`, q2 ? `web ghi có đi làm, HRM chưa xếp ca này · hôm đó HRM xếp ${q2.cs} · ${q2.tenCa} nhưng chưa chấm công — có thể xếp nhầm chi nhánh / ca` : 'web ghi có đi làm, HRM chưa xếp ca này (Bảng chấm công cũng không có)', { x: q2 ? { phat: phatQ(q2) } : null, web: oW(w), ghi: q2 ? `hôm đó HRM xếp ${q2.cs} · ${q2.tenCa} nhưng chưa chấm công — có thể xếp nhầm chi nhánh / ca${phatQ(q2) === 0 ? '' : ` · HRM đang phạt ca quên chấm công đó${tienP(phatQ(q2))}`}` : '' }); }
     for (const w of ws.filter((x) => x.tm)) {
       const h = hs.find((x) => !x.da.size && x.phu.includes(w.ca));
-      if (!h) { rieng.tm += 1; continue; }
+      if (!h) { tmGhi(w); continue; }
       h.da.add(w.ca); them(g, 'tm_trung', d, w.cs, w.ca, `Kiểm tra: ca trả tiền mặt nhưng HRM cũng có công — ${w.cs} · ca ${w.ca}`, `dễ trả hai lần · HRM ghi ${h.cs} · ${tenH(h)} · ${bamH(h)}`, { web: oW(w), hrm: oH(h), ghi: 'dễ trả hai lần' });
     }
     for (const h of hs) {

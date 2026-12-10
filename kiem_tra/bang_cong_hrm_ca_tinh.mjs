@@ -208,5 +208,12 @@ const WL = [{ ...w(1, 'NV01', '2026-11-23', 'LHP', 'Tối', { in: '17:30', out: 
   const p = B.lech.find((x) => x.e === 9);
   ok(!B.rieng.ngoaiWeb.length && p && p.name === 'Chín' && p.items.length === 1 && p.items[0].kieu === 'thua_hrm' && B.rieng.box === 1, `68. có ds: người 9 có khung, ca LHP thành "HRM có, web không", ca Box vẫn để riêng (${JSON.stringify(p?.items?.map((i) => i.kieu))} · box ${B.rieng.box})`);
   ok(soCaHrm([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], L([h('NV01', '2026-11-03', 'LHP', 'Ca Sáng')]), { thang: '2026-11', nguoi: NG, ds: DS }).lech.length === 0, '69. ds không ghi đè người đã có trong Bảng công / ca web'); }
+// 70–71. (10/12 anh Tiến) ca trả tiền mặt: giữ từng ca + làm hộ ai (lấy từ dòng nghỉ / làm thay) để bước ③ hiện rõ
+{ const TG = { 'Lương tổng hợp theo chu kỳ': [['Kỳ lương', 'STT', 'Mã nhân viên', 'Nhân viên', 'Lương cơ bản'], ['11', 1, 'NV01', 'Hrm NV01', 20000]] };
+  const W = [w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng', { tm: true }), w(3, 'NV03', '2026-11-20', 'HS', 'Tối', { tm: true }), { ...w(3, 'NV03', '2026-11-21', 'HS', 'Sáng', { tm: true }), r: 2003 }];   // mỗi ca một phiếu ca
+  const COV = [{ report_id: 1003, helper_id: 3, absent_id: 20, absent: 'NV20 – Người Nghỉ', reason_label: 'Tự tìm người thay' }, { report_id: 9999, helper_id: 3, absent_id: 21, absent: 'NV21 – Khác' }, { report_id: 1003, helper_id: 3, absent_id: 22, absent: 'NV22 – Người Hai', reason_label: 'Tự tìm người thay' }];
+  const R = soCaHrm(W, L([], TG), { thang: '2026-11', nguoi: NG, cov: COV }), t = R.rieng.tmCa, a = t.find((x) => x.e === 3 && x.d === '2026-11-20');
+  ok(R.rieng.tm === 3 && t.length === 3 && a?.ho?.ten === 'Người Nghỉ, Người Hai' && a.ho.nv === 'NV20 – Người Nghỉ · NV22 – Người Hai' && a.ho.ly === 'Tự tìm người thay' && a.cs === 'HS' && a.in === '06:45', `70. ca tiền mặt: đủ từng ca, ca làm hộ ghi tên người nghỉ + lý do (${JSON.stringify(a)})`);
+  ok(t.filter((x) => x.ho).length === 1 && !t.find((x) => x.d === '2026-11-21').ho, '71. dòng làm thay khác ca / khác người không gắn nhầm'); }
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);

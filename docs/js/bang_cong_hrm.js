@@ -172,7 +172,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
   // so ca, gộp nghỉ / x2, gắn phiếu và trạng thái từng dòng (bang_cong_hrm_viec_tinh.js)
   const tinhSc = () => { SC = null; scLoi = ''; tu = null; PT = L ? phieuTrangThai(P, L, mau) : null;
     if (!L || !W) return;
-    try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC, ds: DS }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
+    try { SC = gopNghi(soCaHrm(W, L, { thang: month, nguoi: them.nguoi || [], xong: [...xong], cc: CC, ds: DS, cov: them.covers || [] }), soNghiHrm(them.covers || [], them.nguoi || [], L, CC, { tmCover: them.tmCover || [] }), xong);
       tu = hrmTuPhat(SC, xong); PT = phieuTrangThai(P, L, mau, tu);
       danhDau(SC, P, PT.T, xong, [...DS.map((e) => ({ employee_id: e.id, code: e.code, name: e.name })), ...(them.nguoi || [])], BU?.ds || []); SC.coKhoan = Array.isArray(them.khoan); SC.buCan = !!BU?.can && !daChot; } catch (e) { SC = null; scLoi = e.message; } };
   // bộ lọc bước ③ + ô lọc nhân viên chung (lọc cả bước ②)
@@ -186,7 +186,9 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       p.querySelectorAll('.bch-i').forEach((i) => { const v = nvOk && (!cs || i.dataset.cs === cs) && (!kieu || i.dataset.kieu === kieu) && (!viec || i.dataset.viec === viec) && (!chua || i.dataset.tt === 'mo'); i.hidden = !v; if (v) thay += 1; });
       p.querySelectorAll('.bch-tc').forEach((t) => { t.hidden = !t.querySelector('.bch-i:not([hidden])'); });
       p.hidden = !thay; con += thay; });
-    const r = $('#bch-sc-rong'); if (r) r.hidden = !!con || !$$('#bch-sc-ds .bch-p').length; };
+    const r = $('#bch-sc-rong'); if (r) r.hidden = !!con || !$$('#bch-sc-ds .bch-p').length;
+    $$('#bch-sc-tm .bch-ptm').forEach((p) => { let n = 0; const v0 = okNv(p); p.querySelectorAll('.bch-tmca').forEach((x) => { const v = v0 && (!cs || x.dataset.cs === cs); x.hidden = !v; if (v) n += 1; }); p.hidden = !n; });
+    const tk = $('#bch-sc-tm'); if (tk) tk.hidden = !$$('#bch-sc-tm .bch-ptm:not([hidden])').length; };
   // khung người anh tự bấm thu gọn / mở: nhớ trong lúc mở trang (vẽ lại sau mỗi lần tích vẫn giữ)
   const GON = new Map(), kd = (d) => (d.dataset.emp ? `p${d.dataset.emp}` : d.dataset.tc ? `tc${d.dataset.tc}` : '');
   sc?.addEventListener('click', (ev) => { const sm = ev.target.closest('#bch-sc-ds details.bch-p > summary'); if (sm) { if (ev.target.closest('button, input, a')) { ev.preventDefault(); return; } const d = sm.parentElement; GON.set(kd(d), !d.open); return; }

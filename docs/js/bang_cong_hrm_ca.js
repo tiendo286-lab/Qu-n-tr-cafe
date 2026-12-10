@@ -129,6 +129,17 @@ const tcHtml = (p, can) => { if (!p.tc.length) return ''; const tong = p.tc.redu
 // dòng đã khớp (đã sửa trên HRM, file mới không còn lệch) — xanh, chỉ để xem
 const dongCu = (g, buCan = false) => html`<div class="bch-i bch-so bch-cu${g.bu ? ' bch-dabu' : ''}" data-k="${g.k}" data-cs="${g.cs}" data-kieu="cu" data-viec="" data-tt="xanh"><span class="bch-okd" aria-hidden="true">✓</span><span class="bch-ng">${dmy(g.d)}</span>
   <span class="bch-c" style="grid-column:3/-1">${g.cs ? `${g.cs}${g.ca ? ` · ca ${g.ca}` : ''} — ` : ''}${g.bu ? html`<strong>Đã bù vào web</strong> — làm thêm, giờ theo HRM ${g.bu.in}–${g.bu.out} · ${g.bu.boi || ''} bấm lúc ${String(g.bu.luc || '').slice(11, 16)} ${dmy(String(g.bu.luc || '').slice(0, 10)).slice(0, 5)}${g.bu.con ? '' : ' · người này đã bị bỏ khỏi ca bằng đường khác'}${buCan ? html` <button type="button" class="btn sm secondary" data-bobu="${g.bu.k}">Bỏ bù</button>` : ''}` : `${NHOM[g.nhom] || 'Chỗ lệch'} — đã khớp trên file HRM mới`}</span></div>`;
+// 10/12 anh Tiến "muốn hiện rõ thông tin để đối soát không bị nhầm": ca trả tiền mặt không đem so với HRM, nhưng phải thấy rõ từng ca và làm hộ ai.
+// data-nv có cả tên người được làm hộ: lọc tên người nghỉ cũng thấy ca người khác làm hộ người đó
+const tmKhung = (ds) => { if (!ds.length) return '';
+  const by = new Map(); for (const x of ds) { if (!by.has(x.e)) by.set(x.e, { e: x.e, code: x.code, name: x.name, ca: [] }); by.get(x.e).ca.push(x); }
+  const ng = [...by.values()].sort((a, b) => String(a.code).localeCompare(String(b.code), 'vi', { numeric: true }));
+  return html`<section id="bch-sc-tm" class="stack" style="gap:6px"><h4 style="margin:0">Ca trả lương tiền mặt — không so với HRM (${ng.length} người · ${ds.length} ca)</h4>
+    <div class="st-meta">Những ca này web trả tiền mặt (người đã ngừng làm, người ngoài, người nhận tiền mặt) nên HRM không có công là đúng, không nằm trong danh sách lệch phía trên. Ghi rõ từng ca, làm hộ ai, để đối soát không nhầm. Chỉ để xem.</div>
+    ${ng.map((p) => { const ho = [...new Set(p.ca.flatMap((x) => String(x.ho?.ten || '').split(', ')).filter(Boolean))];
+      return html`<details class="bch-p bch-ptm" data-tm-emp="${p.e}" data-nv="${[`${p.code} – ${p.name}`, ...new Set(p.ca.map((x) => x.ho?.nv).filter(Boolean))].join(' · ').toLowerCase()}" open><summary class="bch-ph"><strong>${p.code} – ${p.name}</strong>
+        <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill bch-info">Trả tiền mặt</span><span class="st-meta">${p.ca.length} ca${ho.length ? ` · làm hộ ${ho.join(', ')}` : ''}</span><span class="bch-gon" aria-hidden="true"></span></span></summary>
+        ${p.ca.map((x) => html`<div class="bch-th bch-tmca" data-tmca="${x.r}:${x.e}" data-cs="${x.cs}"><strong>${dmy(x.d).slice(0, 5)}</strong> · ${x.cs} · ca ${x.ca}${x.in ? ` · ${x.in}–${x.out || '?'}` : ''}${x.ho ? html` · <strong>${x.ho.ten ? `làm hộ ${x.ho.ten}` : 'làm thêm'}</strong>${x.ho.ly ? ` (${x.ho.ly})` : ''}` : ' · ca của mình'}</div>`)}</details>`; })}</section>`; };
 const demNguoi = (p) => `${p.nx}/${p.n} xong${p.tt === 'vang' ? ' · đã làm, chờ tải file HRM' : ''}`;
 
 export function soCaHtml(R, can) {
@@ -152,6 +163,7 @@ export function soCaHtml(R, can) {
         // 10/12 anh Tiến "cho t nút thu gọn nhân viên": mọi khung người là <details> — người xong mặc định gập, người còn việc mặc định mở; bấm đầu khung để thu gọn / mở
         return html`<details class="bch-p${p.tt === 'xong' ? ' bch-pxong' : ''}" data-emp="${p.e}" data-tt="${p.tt}" data-nv="${`${p.code} – ${p.name}`.toLowerCase()}" ${p.tt === 'xong' ? '' : 'open'}><summary class="bch-ph">${dau}</summary>${than}</details>`; })}</div>
       <div class="st-meta" id="bch-sc-rong" hidden>Không có dòng nào khớp bộ lọc.</div>` : ''}
+    ${tmKhung(r.tmCa || [])}
     ${(R.nghiKhac || []).length ? html`<details id="bch-ng-khong"><summary style="cursor:pointer;font-weight:700;min-height:44px;line-height:44px">${R.nghiKhac.length} ca nghỉ không trừ, không phạt của những người không có gì lệch</summary>${R.nghiKhac.map((i) => khongDong(i, true))}</details>` : ''}
     ${r.thieuRa.length ? html`<div class="alert warn" id="bch-sc-ra"><strong>Ngoài danh sách trên: ${r.thieuRa.length} ca trên HRM có giờ vào nhưng chưa có giờ ra — HRM đang tính 0 giờ.</strong> Web không có người / ca này nên không tự so được; anh xem và bổ sung giờ ra trên HRM:
       ${r.thieuRa.map((x) => html`<div class="bch-th" data-ra="${x.ma}">${x.ma} – ${x.ten} · ${dmy(x.d)} · ${x.cs} · ${x.tenCa} · vào ${x.vao}</div>`)}</div>` : ''}

@@ -115,6 +115,12 @@ export default async ({ sleep, out }) => {
     window.__BCH_CA = [caWeb({ tm: true })]; await di(url, '#bch'); dat('#bch-fl', luong([])); await wait('#bch-sc-het', 60);
     $('#bch-sc-rieng > summary')?.click(); await sleep(150);
     ok($('#bch-sc-het') && !$('#bch-sc-ds .bch-i:not(.bch-ngr):not(.bch-x2r):not(.bch-pl):not(.bch-cu)') && /1 ca thuộc diện trả tiền mặt/.test(txt($('#bch-sc-rieng'))), `18m. ca trả tiền mặt, HRM không có công: không tính là lệch, ghi ở phần để riêng (${txt($('#bch-sc-rieng'))})`);
+    { buoc(3); const k = $('#bch-sc-tm'), f = () => $(`#bch-sc-tm .bch-ptm[data-tm-emp="${H.id}"]`);   // 10/12 anh Tiến: hiện rõ ca trả tiền mặt + làm hộ ai
+      ok(k && !an(k) && f() && /Ca trả lương tiền mặt — không so với HRM \(1 người · 1 ca\)/.test(txt(k)) && new RegExp(`làm hộ ${A.name}, ${B.name}`).test(txt(f())) && /nhờ|Nhờ/.test(txt(f())), `18m2. bước ③ có khung "Ca trả lương tiền mặt": từng ca, ghi làm hộ ai (ca có hai người nghỉ thì ghi đủ hai) (${txt(k).slice(0, 260)})`); tran('18m2');
+      const nv = $('#bch-nv'); nv.value = `${A.code} – ${A.name}`; nv.dispatchEvent(new Event('input')); await sleep(200);
+      ok(f() && !f().hidden && !an(f()), '18m3. lọc tên người nghỉ: vẫn thấy ca người trả tiền mặt làm hộ người đó');
+      nv.value = 'zzz không có ai'; nv.dispatchEvent(new Event('input')); await sleep(200); ok(an(k), '18m4. lọc người không liên quan: khung tiền mặt ẩn');
+      nv.value = ''; nv.dispatchEvent(new Event('input')); await sleep(100); }
     window.__BCH_CA = []; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await wait(() => lc('thua_hrm'), 60);
     ok(/Kiểm tra: HRM có công/.test(txt(lc('thua_hrm'))) && /web không ghi đi làm/.test(txt(lc('thua_hrm'))) && $('#bch-khoa'), `18n. HRM có công, web không ghi đi làm: báo kiểm tra, khoá (${txt(lc('thua_hrm'))})`);
     // ---------- Bảng chấm công (không bắt buộc — anh Tiến chọn 09/12): tách "HRM đã xếp ca, quên chấm công" khỏi "HRM chưa xếp ca"
