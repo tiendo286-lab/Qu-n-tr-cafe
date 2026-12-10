@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, THU_TOI_DA } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, THU_TOI_DA, khoaChot, khoaThua, tepSo } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -21,7 +21,7 @@ const file = (ca, ngay = [], phieu = []) => docLuongHrm({ 'Lương theo ca': [DA
 const w = (e, d, cs, ca, o = {}) => ({ e, code: String(e), name: 'Web ' + e, d, cs, ca, in: o.in ?? '06:45', out: o.out ?? '12:30', r: o.r ?? 1000 + e, gio: o.gio ?? 5.75, ft: !!o.ft, ft_phu: false, tm: !!o.tm, cash: o.tm ? o.cash ?? 0 : null, cash_hong: false });
 const D0 = (rows = [], covers = []) => ({ rows, covers });
 const nv = (e, o = {}) => ({ employee_id: e, code: String(e), name: 'Web ' + e, pay_cash: false, am: [], ...o });
-const chay = (W, L, D = D0(), X = {}, duyet = [], thuKhac = {}) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11', duyet, thuKhac }); };
+const chay = (W, L, D = D0(), X = {}, duyet = [], thuKhac = {}, tep) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11', duyet, thuKhac, tep }); };
 const dongCua = (B, d, e, ca) => B.ngay[d]?.rows.find((r) => r.e === e && (ca == null || r.ca === ca));
 const N = '2026-11-05';
 
@@ -185,6 +185,22 @@ const N = '2026-11-05';
   ok(c.tt === 'lech' && /HRM chưa có ca này/.test(c.lech[0]), 'J2. ca phát sinh ngắn thật (16 phút) vẫn bỏ → ca Chiều web vẫn báo HRM chưa có ca');
   B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), ps({ tg: '12:30 - 12:40', vao: '12:30', ra: '14:30', gio: 2 })]), D); const h = B.ngay[N].rows.find((r) => r.kieu === 'hrm');
   ok(h && h.ca === 'Chiều' && h.hrm.gio === 2 && /HRM có công, web không ghi đi làm/.test(h.lech[0]), 'J3. HRM thêm ca 2 giờ mà web không có ca đó → hiện dòng "HRM có, web không" (trước bị bỏ qua)'); }
+
+// ---- L. nút Chốt (đã sửa trên HRM, chờ tải file — dấu tạm theo file đang lưu) + khoá Đồng ý thừa (anh Tiến 10/12)
+{ const W = [w(7, N, 'LHP', 'Sáng'), w(8, N, 'LHP', 'Sáng'), w(9, N, 'LHP', 'Sáng')], D = D0([nv(7), nv(8), nv(9)]), RE = /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/, kk = `${N}|Sáng|LHP`;
+  const F = file([hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('009', N, 'LHP', 'Ca Sáng'), hc('007', '2026-11-06', 'LHP', 'Ca Sáng')]);
+  let B = chay(W, F, D), r = dongCua(B, N, 7); const k7 = r.chot?.k, k8 = dongCua(B, N, 8).chot?.k;
+  ok(k7 === khoaChot({ e: 7, d: N, ca: 'Sáng', cs: 'LHP', kieu: 'lam' }, '0') && k7 === 'blc:7:20261105:111:0' && RE.test(k7) && k8 && k8 !== k7 && r.chot.duyet === false && !dongCua(B, N, 9).chot && !B.tong.chot, 'L1. dòng đỏ có khoá Chốt (người · ngày · ca-cơ sở · dấu giờ file), đúng dạng máy chủ nhận; dòng khớp không có');
+  B = chay(W, F, D, {}, [k7]); r = dongCua(B, N, 7);
+  ok(r.tt === 'chot' && !r.lech.length && /HRM chưa có ca này/.test(r.lechC[0]) && r.chot.duyet && B.ngay[N].lech === 1 && B.ngay[N].chot === 1 && B.tong.chot === 1 && B.tong.dong === 2 && chay(W, F, D).tong.dong === 3 && dongCua(B, N, 8).tt === 'lech', 'L2. đã Chốt: không còn tính là dòng lệch, chữ lệch giữ lại để xem, đếm riêng; dòng khác không đổi');
+  ok(B.chCo[kk] === 1 && B.hrmCo[kk] === 2 && !chay(W, F, D).chCo[kk] && !chay(W, F, D, {}, [k8]).chCo[kk], 'L3. ca HRM chưa có mà anh đã Chốt: tạm tính là có mặt khi so định biên; người HRM đã có chấm công thì không đếm hai lần');
+  const T2 = tepSo('2026-12-10 15:21:33'); B = chay(W, F, D, {}, [k7], {}, T2); r = dongCua(B, N, 7);
+  ok(T2 === '261210152133' && tepSo('') === '0' && r.tt === 'lech' && r.chot.duyet === false && r.chot.k === `blc:7:20261105:111:${T2}` && RE.test(r.chot.k) && !B.tong.chot, 'L4. tải file HRM mới (dấu giờ khác): dấu Chốt cũ tự hết, dòng còn lệch thì đỏ lại');
+  ok(dongCua(chay(W, F, D, {}, [r.chot.k], {}, T2), N, 7).tt === 'chot', 'L5. Chốt lại theo file mới thì lại hết lệch');
+  const X = { khoan: [{ id: 8, e: 9, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] }; B = chay(W, F, D, X); r = dongCua(B, N, 9); const k9 = r.chot?.k;
+  ok(r.tt === 'phieu' && k9 && (r = dongCua(chay(W, F, D, X, [k9]), N, 9)).tt === 'chot' && !r.lechP.length && r.lechPC.length === 1, 'L6. dòng vàng (thiếu phiếu) cũng Chốt được');
+  ok(!dongCua(chay(W, null, D), N, 7).chot && RE.test(khoaChot({ e: null, code: 'TV12', d: N, ca: '', cs: 'XX', kieu: 'khoan' }, T2)), 'L7. chưa có file HRM thì không có nút Chốt; mã có chữ vẫn ra khoá đúng dạng');
+  ok(khoaThua(N, 'Chiều', 'LHP', 1) === 'bld:20261105:2:1:1' && RE.test(khoaThua(N, 'Tối', 'LLB', 3)) && khoaThua(N, 'Chiều', 'LHP', 2) !== khoaThua(N, 'Chiều', 'LHP', 1), 'L8. khoá Đồng ý thừa theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại)'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];

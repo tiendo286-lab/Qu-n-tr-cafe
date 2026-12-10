@@ -359,7 +359,7 @@ export function makeCv(T, me) {
       if (window.__BCH_FILE_LOI) throw new Error(window.__BCH_FILE_LOI);
       if (!['luong', 'cc'].includes(p_loai)) throw new Error('Loại file không hợp lệ.');
       const F = ((window.__BCH_FILE ||= {})[p_month] ||= {}); if (p_data == null) { delete F[p_loai]; return null; }
-      const o = { ten: p_ten || '', n: p_n || 1, at: '2026-11-05 09:30:00', by: 'Người thử' }; F[p_loai] = { data: JSON.parse(JSON.stringify(p_data)), ...o }; return o;
+      const o = { ten: p_ten || '', n: p_n || 1, at: window.__BCH_AT || '2026-11-05 09:30:00', by: 'Người thử' }; F[p_loai] = { data: JSON.parse(JSON.stringify(p_data)), ...o }; return o;
     },
     // ---- tệp 304: Bảng lương theo ngày (trang thử, chỉ Chủ) — bài thử tự đặt window.__BLN_CA; __BLN_CU = máy chủ chưa có hàm
     app_bc_luong_ngay({ p_month }) {
