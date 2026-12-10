@@ -1,6 +1,6 @@
 // Quản lý: theo dõi & sửa order (giống màn ORDER LỊCH LÀM của bản offline)
 import { render as rerender, can, state } from '../app.js?v=2026.12.10.28';
-import { CODE, LABEL, RANKS, ST_CHOT, addDays, closure, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart, getWeek, catalog, ftShort, isFT, withFtAfter } from '../data.js?v=2026.12.10.28';
+import { CODE, DOW_LABELS, LABEL, RANKS, ST_CHOT, addDays, closure, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart, getWeek, catalog, ftShort, isFT, withFtAfter } from '../data.js?v=2026.12.10.28';
 import { bindWeekPick, typed, weekBar } from '../parts.js?v=2026.12.10.28';
 import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.28';
 import { $, $$, esc, flash, go, html, norm, showSaved, hhmm, once } from '../ui.js?v=2026.12.10.28';
@@ -39,13 +39,26 @@ export async function render({ params, me }) {
   const week = await getWeek(start);
   const head = html`<div class="page-head"><div><h1>Order lịch làm</h1><div class="sub" id="ol-sub">Tuần ${weekLabel(start)}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>`;
   if (!week) {
-    const n = (await sel('employees', 'id', (b) => b.eq('status', 'Đang làm'))).length;
+    const [emps0, cfg, sets] = await Promise.all([
+      sel('employees', 'id', (b) => b.eq('status', 'Đang làm')),
+      rpc('app_order_cfg').catch(() => null),
+      sel('settings', 'key, value', (b) => b.like('key', 'order_%')).catch(() => []),
+    ]);
+    const n = emps0.length;
+    // Tệp 305: Chủ bật "Tự mở tuần order" → máy tự tạo tuần lúc giờ mở (đang trong giờ order thì tạo trong vòng 1 phút)
+    const st = Object.fromEntries(sets.map((x) => [x.key, x.value]));
+    const at = (k, t, dv, tv) => { const d = addDays(start, -7 + Number(st[k] ?? dv)); return { d, t: st[t] || tv, key: `${d}T${st[t] || tv}` }; };
+    const op = at('order_open_dow', 'order_open_time', 0, '08:00'); const cl = at('order_close_dow', 'order_close_time', 3, '22:00');
+    const nowKey = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16);
+    const auto = !!(cfg && cfg.auto_week) && nowKey < cl.key;
+    const autoText = nowKey < op.key ? `Tuần này sẽ tự mở lúc ${op.t} ${DOW_LABELS[(Number(st.order_open_dow ?? 0))]} ${op.d.slice(8, 10)}/${op.d.slice(5, 7)} — không cần bấm.` : 'Đang trong giờ order: web tự mở tuần này trong vòng 1 phút — không cần bấm.';
     return {
       title: 'Order lịch làm',
       html: html`${head}${weekBar('/quan-ly/order', start)}
         <section class="card stack" style="max-width:640px"><h2>Tuần ${weekLabel(start)} chưa được tạo</h2>
           <div style="color:var(--ink-2);line-height:1.6">Khi tạo tuần, cả ${n} nhân viên đang làm sẽ ở trạng thái <strong>Chưa order</strong>. Nhân viên chỉ order được sau khi tuần đã được tạo và trong giờ mở order.</div>
-          ${can('xep_lich') ? html`<div><button class="btn" type="button" id="create-week">Tạo tuần mới</button></div>` : html`<div class="alert warn">Chỉ người có quyền xếp lịch mới tạo được tuần mới.</div>`}
+          ${auto ? html`<div class="alert info" id="auto-week-note">${autoText}</div>` : ''}
+          ${can('xep_lich') ? html`<div><button class="btn${auto ? ' secondary' : ''}" type="button" id="create-week">${auto ? 'Mở ngay bây giờ' : 'Tạo tuần mới'}</button></div>` : html`<div class="alert warn">Chỉ người có quyền xếp lịch mới tạo được tuần mới.</div>`}
         </section>`,
       mount() {
         bindWeekPick();

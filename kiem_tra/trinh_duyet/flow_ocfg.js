@@ -62,6 +62,13 @@ export default async ({ visit, sleep, out }) => {
       ok(!!p && p.quick_day === true && p.quick_copy === true && p.require_all === true && p.edit_after === true && /ca tối/.test(p.note) && p.close_time === '22:00' && p.open_dow === 0 && p.auto_week === true, 'Lưu → gọi app_order_cfg_save đúng nội dung (cả ô tự mở tuần)');
       ok(q('#oc-form').elements.quick_day.checked && q('#oc-form').elements.auto_week.checked && /ca tối/.test(q('#oc-form').elements.note.value), 'lưu xong mở lại: cài đặt còn nguyên');
       ok(fits(), 'trang không tràn ngang');
+      // tệp 305: đang bật tự mở → trang Order tuần chưa tạo ghi giờ tự mở, nút thành "Mở ngay bây giờ"
+      await visit('#/quan-ly/order?tuan=2027-03-01&t=' + Date.now()); await waitFor(() => !!q('#create-week'));
+      ok(/sẽ tự mở lúc \d\d:\d\d .+ 2[2-8]\/02 — không cần bấm/.test(txt(q('#auto-week-note'))) && /Mở ngay bây giờ/i.test(txt(q('#create-week'))), 'bật tự mở → tuần chưa tạo ghi "sẽ tự mở lúc …", nút "Mở ngay bây giờ"');
+      ok(fits(), 'trang Order tuần chưa tạo không tràn ngang');
+      setCfg({ note: '', quick_day: false, quick_copy: false, require_all: true, edit_after: true, auto_week: false });
+      await visit('#/quan-ly/order?tuan=2027-03-01&t=' + Date.now()); await waitFor(() => !!q('#create-week'));
+      ok(!q('#auto-week-note') && /Tạo tuần mới/i.test(txt(q('#create-week'))), 'tắt tự mở → nút "Tạo tuần mới" như cũ');
       localStorage.removeItem('test_order_cfg');
     } else if (role === 'ql') {
       await visit('#/quan-ly/gio-order?t=' + Date.now()); await sleep(600);
