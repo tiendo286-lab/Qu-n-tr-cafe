@@ -36,4 +36,4 @@ Anh Tiến: "để chốt được lương t sẽ cần 1 bảng lương theo ng
 - Ngày thử việc không lương: nút "Thử việc, không lương" ở dòng "HRM chưa có ca" (khoá `blt:…`), lương web về 0, hoàn tác được.
 
 ## Bài thử
-`kiem_tra/bang_luong_ngay_tinh.mjs` (59 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 46 ý; qlt / ql bị chặn 4 ý).
+`kiem_tra/bang_luong_ngay_tinh.mjs` (62 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 46 ý; qlt / ql bị chặn 4 ý).

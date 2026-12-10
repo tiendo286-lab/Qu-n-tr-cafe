@@ -39,6 +39,12 @@ const oH = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), tg: h.tg || ''
 const KHUNG = { 'Sáng': [405, 750], 'Chiều': [750, 1050], 'Tối': [1050, 1380] };   // 06:45–12:30 · 12:30–17:30 · 17:30–23:00
 const phut = (s) => { const m = String(s ?? '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const khung = (tg) => { const m = String(tg ?? '').match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/); if (!m) return null; const a = phut(m[1]); let b = phut(m[2]); if (b <= a) b += 1440; return [a, b]; };
+// Khung giờ THẬT của một dòng HRM. Ca phát sinh anh thêm / sửa tay trên HRM: cột khung giờ trong file có khi chỉ là phần lố sau ca (vd "12:30 - 12:46")
+// trong khi chấm công đã sửa thành 12:30 – 14:30 và HRM trả 2 giờ → lấy theo giờ vào – ra (lỗi anh Tiến báo 10/12/2026: "thêm ca rồi vẫn k hiện" — ca bị coi là phát sinh rất ngắn nên bỏ qua).
+export const khungThat = (h) => { const k = khung(h.tg); if (!h.ps || !h.vao || !h.ra || (Number(h.gio) || 0) * 60 <= PS_NGAN) return k;
+  const t = khung(`${h.vao} - ${h.ra}`); return t && t[1] - t[0] > PS_NGAN && (!k || k[1] - k[0] <= PS_NGAN) ? t : k; };
+// ca phát sinh rất ngắn (không đem so): theo khung giờ thật; không đọc được khung thì theo số giờ
+export const psNgan = (h) => { if (!h.ps) return false; const k = khungThat(h); return k ? k[1] - k[0] <= PS_NGAN : (Number(h.gio) || 0) <= PS_NGAN / 60; };
 const theoTen = (t) => (t.includes('sáng') ? ['Sáng'] : t.includes('chiều') ? ['Chiều'] : t.includes('tối') ? ['Tối'] : []);
 
 // Một dòng HRM ứng với (những) ca nào trên web. Ca thường: theo tên. FULL TIME / ca phát sinh: theo khung giờ
@@ -46,7 +52,7 @@ const theoTen = (t) => (t.includes('sáng') ? ['Sáng'] : t.includes('chiều') 
 export function phuCa(h) {
   const t = String(h.tenCa || '').toLowerCase();
   if (!/full\s*time/.test(t) && !h.ps && theoTen(t).length) return theoTen(t);
-  const k = khung(h.tg);
+  const k = khungThat(h);
   if (k) { const o = Object.entries(KHUNG).map(([ca, [x, y]]) => [ca, Math.min(k[1], y) - Math.max(k[0], x)]), du = o.filter(([, p]) => p >= 120).map(([ca]) => ca);
     if (du.length) return du; const max = [...o].sort((a, b) => b[1] - a[1])[0]; if (max[1] > 0) return [max[0]]; }
   return theoTen(t);
@@ -86,7 +92,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds
   let caHrm = 0, caWeb = 0;
   for (const r of L.ca) {
     if (!trong(r.d)) continue;
-    const k = khung(r.tg); if (r.ps && (k ? k[1] - k[0] <= PS_NGAN : r.gio <= PS_NGAN / 60)) { rieng.psNgan += 1; continue; }
+    if (psNgan(r)) { rieng.psNgan += 1; continue; }
     caHrm += 1; o(r.ma, r.d).hs.push({ ...r, cs: CS_WEB.get(String(r.cs).toLowerCase()) || r.cs, phu: phuCa(r), da: new Set() });
   }
   for (const w of W || []) { if (!trong(w.d)) continue; caWeb += 1; o(maGon(w.code), w.d).ws.push(w); }
@@ -94,7 +100,7 @@ export function soCaHrm(W, L, { thang = '', nguoi = [], xong = [], cc = null, ds
   const ccNhom = new Map();   // mã|ngày → các dòng Bảng chấm công
   const PQ = L.phatQuen || null, soQ = new Map(), kQ = (r) => `${r.ma}|${r.d}|${String(r.csGoc ?? r.cs).toLowerCase()}`;   // mức HRM tự phạt một dòng quên chấm công: chia đều cho các dòng quên cùng ngày · chi nhánh
   const phatQ = (r) => { if (!PQ) return null; const t = PQ[kQ(r)]; return t ? Math.round(t / (soQ.get(kQ(r)) || 1)) : 0; };
-  for (const r of cc || []) { if (!trong(r.d)) continue; const kh = khung(r.tg); if (r.ps && kh && kh[1] - kh[0] <= PS_NGAN) continue;   // ca phát sinh rất ngắn: bỏ qua như bên Báo cáo lương
+  for (const r of cc || []) { if (!trong(r.d)) continue; const kh = khungThat(r); if (r.ps && kh && kh[1] - kh[0] <= PS_NGAN) continue;   // ca phát sinh rất ngắn: bỏ qua như bên Báo cáo lương
     const k = `${r.ma}|${r.d}`; if (!ccNhom.has(k)) ccNhom.set(k, []);
     if (r.quen) soQ.set(kQ(r), (soQ.get(kQ(r)) || 0) + 1);
     ccNhom.get(k).push({ ...r, csGoc: r.cs, cs: CS_WEB.get(String(r.cs).toLowerCase()) || r.cs, phu: phuCa(r), da: new Set() }); }

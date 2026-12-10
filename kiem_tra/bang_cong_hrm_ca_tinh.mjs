@@ -215,5 +215,11 @@ const WL = [{ ...w(1, 'NV01', '2026-11-23', 'LHP', 'Tối', { in: '17:30', out: 
   const R = soCaHrm(W, L([], TG), { thang: '2026-11', nguoi: NG, cov: COV }), t = R.rieng.tmCa, a = t.find((x) => x.e === 3 && x.d === '2026-11-20');
   ok(R.rieng.tm === 3 && t.length === 3 && a?.ho?.ten === 'Người Nghỉ, Người Hai' && a.ho.nv === 'NV20 – Người Nghỉ · NV22 – Người Hai' && a.ho.ly === 'Tự tìm người thay' && a.cs === 'HS' && a.in === '06:45', `70. ca tiền mặt: đủ từng ca, ca làm hộ ghi tên người nghỉ + lý do (${JSON.stringify(a)})`);
   ok(t.filter((x) => x.ho).length === 1 && !t.find((x) => x.d === '2026-11-21').ho, '71. dòng làm thay khác ca / khác người không gắn nhầm'); }
+// 72–73. ca phát sinh anh thêm tay trên HRM (10/12): khung giờ in trong file ngắn nhưng chấm công 12:30 – 14:30, 2 giờ → phải đem so
+{ const P = h('NV01', '2026-11-03', 'LHP', 'Ca phát sinh', { tg: '12:30 - 12:46', vao: '12:30', ra: '14:30', gio: 2 });
+  let R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng'), { ...w(1, 'NV01', '2026-11-03', 'LHP', 'Chiều', { in: '12:30', out: '14:30' }), r: 2001 }], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), P]);
+  ok(R.rieng.psNgan === 0 && R.dem.khop === 2 && !kieu(R).includes('thieu_hrm'), `72. ca thêm tay 2 giờ ghép với ca Chiều của web, không còn báo HRM chưa có ca (${kieu(R)} ${JSON.stringify(R.dem)})`);
+  R = so([w(1, 'NV01', '2026-11-03', 'LHP', 'Sáng')], [h('NV01', '2026-11-03', 'LHP', 'Ca Sáng'), P]);
+  ok(R.rieng.psNgan === 0 && kieu(R) === 'thua_hrm', `73. HRM thêm ca 2 giờ mà web không có ca đó: báo HRM có, web không (${kieu(R)})`); }
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 process.exit(hong.length ? 1 : 0);

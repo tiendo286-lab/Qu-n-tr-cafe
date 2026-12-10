@@ -8,7 +8,7 @@
 // Tính là LỆCH (em tự đặt ngưỡng, anh chọn "lệch ca, lệch giờ, lệch tiền"): một bên có ca bên kia không · khác chi nhánh / khác ca · HRM thiếu giờ ra ·
 //   giờ vào / ra chênh từ 30 phút · lương chênh từ LUONG_LECH đồng · phiếu web chưa có trên HRM · HRM tự phạt mà web không phạt · ca trả ngoài mà HRM cũng có công ·
 //   ca trả ngoài chưa ghi tiền. KHÔNG tính là lệch (chỉ hiện): phụ cấp ca và phạt đi muộn / về sớm của HRM (web không có luật này), phiếu anh tự lập trên HRM.
-import { GIO_LECH, PS_NGAN, phuCa } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.16';
+import { GIO_LECH, PS_NGAN, phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.16';
 import { HRM_CS, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.10.16';
 
 export const GIO_TINH_LECH = 0.5;   // giờ: số giờ tính lương hai bên chênh từ ngần này thì báo (anh chọn "giờ chênh từ 30 phút")
@@ -57,7 +57,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const w of W) { if (!trong(w.d)) continue; ten.set(maGon(w.code), { e: Number(w.e), code: w.code, name: w.name }); o(maGon(w.code), w.d).ws.push(w); }
   const hrmCo = {};
   for (const h of (coL ? L.ca : [])) { if (!trong(h.d)) continue;
-    const k = khung(h.tg); if (h.ps && (k ? k[1] - k[0] <= PS_NGAN : h.gio <= PS_NGAN / 60)) continue;   // ca phát sinh rất ngắn: bỏ như soCaHrm
+    if (psNgan(h)) continue;   // ca phát sinh rất ngắn: bỏ như soCaHrm (theo khung giờ thật — ca anh thêm tay trên HRM không bị bỏ)
     const csW = CS_WEB.get(String(h.cs).toLowerCase()) || h.cs, phu = phuCa(h);
     if (h.vao && !khongDb(h.ma, csW)) for (const ca of phu) { const kk = `${h.d}|${ca}|${csW}`; (hrmCo[kk] ||= new Set()).add(maGon(h.ma)); }   // người HRM có chấm công vào ở ca này (ca dài phủ ca nào tính ca đó — như định biên)
     o(h.ma, h.d).hs.push({ ...h, csGoc: h.cs, cs: csW, phu, da: new Set(), ws: [] }); }

@@ -159,6 +159,16 @@ const N = '2026-11-05';
   B = chay(W2, file([hc('014', M, 'LHP', 'Ca Sáng'), hc('007', M, 'LHP', 'Ca Sáng')]), D0([nv(14), nv(9)]));
   ok(!dongCua(B, N, 14).thu && dongCua(B, N, 14).tt === 'khongso' && !dongCua(B, N, 9).thu && dongCua(B, N, 9).hrmVi === 'ngoai', 'I7. người chấm trực tiếp trên HRM và người không có trong file HRM: không có nút thử việc'); }
 
+// ---- J. ca phát sinh anh thêm tay trên HRM: khung giờ in trong file ngắn (phần lố sau ca) nhưng chấm công 12:30 – 14:30, HRM trả 2 giờ → KHÔNG được bỏ như ca phát sinh rất ngắn
+{ const W = [w(7, N, 'LHP', 'Sáng'), w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '14:30', gio: 2, r: 88 })], D = D0([nv(7)]);
+  const ps = (o) => hc('007', N, 'LHP', 'Ca phát sinh', o);
+  let B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng', { vao: '06:22', ra: '12:46' }), ps({ tg: '12:30 - 12:46', vao: '12:30', ra: '14:30', gio: 2 }), ps({ tg: '06:22 - 06:45', vao: '06:22', ra: '06:45', gio: 0.38 })]), D), c = dongCua(B, N, 7, 'Chiều');
+  ok(c.kieu === 'lam' && c.hrm && c.hrm.vao === '12:30' && c.hrm.ra === '14:30' && c.hrm.gio === 2 && c.tt === 'khop' && !c.lech.length && B.ngay[N].rows.length === 2, 'J1. ca thêm tay 12:30 – 14:30 (khung in trong file chỉ 16 phút) ghép đúng với ca Chiều của web; ca phát sinh 23 phút đầu giờ vẫn bỏ');
+  B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), ps({ tg: '12:30 - 12:46', vao: '12:30', ra: '12:46', gio: 0.27 })]), D); c = dongCua(B, N, 7, 'Chiều');
+  ok(c.tt === 'lech' && /HRM chưa có ca này/.test(c.lech[0]), 'J2. ca phát sinh ngắn thật (16 phút) vẫn bỏ → ca Chiều web vẫn báo HRM chưa có ca');
+  B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), ps({ tg: '12:30 - 12:40', vao: '12:30', ra: '14:30', gio: 2 })]), D); const h = B.ngay[N].rows.find((r) => r.kieu === 'hrm');
+  ok(h && h.ca === 'Chiều' && h.hrm.gio === 2 && /HRM có công, web không ghi đi làm/.test(h.lech[0]), 'J3. HRM thêm ca 2 giờ mà web không có ca đó → hiện dòng "HRM có, web không" (trước bị bỏ qua)'); }
+
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];
   const B = chay(W, null, D0([nv(7), nv(8), nv(9)])), n5 = B.ngay[N];
