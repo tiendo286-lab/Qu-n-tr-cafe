@@ -4,12 +4,12 @@
 //    Món chọn từ danh sách, ghi số lượng, không ghi giá. Nhân viên nhận theo phiếu như hàng có hoá đơn; kế toán ghép hoá đơn kho sau.
 //    Tệp 289 (anh Tiến 08/12): khung "Quản lý tạo phiếu giao cho mọi cơ sở" — chỉ Chủ thấy, bật / tắt từng quản lý (luật tệp 288).
 //  * ?truoc=<id> — hàng đã có hoá đơn kho, bên giao chưa đi: chọn món + số lượng nhân viên mang trước (nhận 2 lần trên cùng phiếu).
-import { catalog, vnToday } from '../data.js?v=2026.12.10.4';
-import { rpc } from '../sb.js?v=2026.12.10.4';
-import { dmy } from '../tien.js?v=2026.12.10.4';
-import { $, $$, flash, html, norm, showSaved, str } from '../ui.js?v=2026.12.10.4';
-import { render as rerender } from '../app.js?v=2026.12.10.4';
-import { numOf, q3, qs } from './giao_hang.js?v=2026.12.10.4';
+import { catalog, vnToday } from '../data.js?v=2026.12.10.5';
+import { rpc } from '../sb.js?v=2026.12.10.5';
+import { dmy } from '../tien.js?v=2026.12.10.5';
+import { $, $$, flash, html, norm, showSaved, str } from '../ui.js?v=2026.12.10.5';
+import { render as rerender } from '../app.js?v=2026.12.10.5';
+import { numOf, q3, qs } from './giao_hang.js?v=2026.12.10.5';
 
 export const perm = ['doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa'; const PG = '#/hang-hoa/phieu-giao';

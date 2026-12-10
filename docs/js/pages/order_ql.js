@@ -1,9 +1,9 @@
 // Quản lý: theo dõi & sửa order (giống màn ORDER LỊCH LÀM của bản offline)
-import { render as rerender, can, state } from '../app.js?v=2026.12.10.4';
-import { CODE, LABEL, RANKS, ST_CHOT, addDays, closure, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart, getWeek, catalog, ftShort, isFT, withFtAfter } from '../data.js?v=2026.12.10.4';
-import { bindWeekPick, typed, weekBar } from '../parts.js?v=2026.12.10.4';
-import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.4';
-import { $, $$, esc, flash, go, html, norm, showSaved, hhmm, once } from '../ui.js?v=2026.12.10.4';
+import { render as rerender, can, state } from '../app.js?v=2026.12.10.5';
+import { CODE, LABEL, RANKS, ST_CHOT, addDays, closure, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart, getWeek, catalog, ftShort, isFT, withFtAfter } from '../data.js?v=2026.12.10.5';
+import { bindWeekPick, typed, weekBar } from '../parts.js?v=2026.12.10.5';
+import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.5';
+import { $, $$, esc, flash, go, html, norm, showSaved, hhmm, once } from '../ui.js?v=2026.12.10.5';
 
 export const perm = 'xem_tat_ca';
 
