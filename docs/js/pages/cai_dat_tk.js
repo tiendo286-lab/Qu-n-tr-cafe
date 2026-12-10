@@ -1,9 +1,9 @@
 // Cài đặt › Tài khoản ngân hàng (chuyển từ trang Chuyển khoản thực nhận 12/11/2026 — ít khi dùng):
 // mỗi chi nhánh có thể nhiều tài khoản nhận tiền; thêm / sửa / ngừng dùng / xóa khi chưa có số dư.
-import { render as rerender } from '../app.js?v=2026.12.10.28';
-import { vnToday } from '../data.js?v=2026.12.10.28';
-import { rpc } from '../sb.js?v=2026.12.10.28';
-import { $, $$, dialog, flash, html, showSaved } from '../ui.js?v=2026.12.10.28';
+import { render as rerender } from '../app.js?v=2026.12.10.29';
+import { vnToday } from '../data.js?v=2026.12.10.29';
+import { rpc } from '../sb.js?v=2026.12.10.29';
+import { $, $$, dialog, flash, html, showSaved } from '../ui.js?v=2026.12.10.29';
 
 export const perm = 'ke_toan';
 
