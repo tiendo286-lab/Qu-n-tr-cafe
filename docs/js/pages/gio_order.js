@@ -1,15 +1,15 @@
 // Cài đặt › Order ca: giờ mở / hết hạn order (lặp lại hằng tuần + giờ riêng từng tuần).
 // Chủ thấy thêm phần cài đặt trang Order ca (lời nhắn, nút chọn nhanh, luật khi gửi + hình xem trước) — order_cai_dat.js, gộp 28/11 theo anh Tiến.
-import { render as rerender } from '../app.js?v=2026.12.10.12';
-import { DOW_LABELS, orderWindow, vnToday, weekLabel } from '../data.js?v=2026.12.10.12';
-import { rpc, sb, sel, viError } from '../sb.js?v=2026.12.10.12';
-import { $$, flash, html } from '../ui.js?v=2026.12.10.12';
+import { render as rerender } from '../app.js?v=2026.12.10.13';
+import { DOW_LABELS, orderWindow, vnToday, weekLabel } from '../data.js?v=2026.12.10.13';
+import { rpc, sb, sel, viError } from '../sb.js?v=2026.12.10.13';
+import { $$, flash, html } from '../ui.js?v=2026.12.10.13';
 
 export const perm = 'cai_gio_order';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function render({ me }) {
-  const cd = me.role === 'chu' ? await (await import('./order_cai_dat.js?v=2026.12.10.12')).renderCfg({ me }) : null;
+  const cd = me.role === 'chu' ? await (await import('./order_cai_dat.js?v=2026.12.10.13')).renderCfg({ me }) : null;
   const [settings, weeks] = await Promise.all([
     sel('settings', 'key, value', (b) => b.like('key', 'order_%')),
     sel('weeks', '*', (b) => b.gte('end_date', vnToday()).order('start_date')),

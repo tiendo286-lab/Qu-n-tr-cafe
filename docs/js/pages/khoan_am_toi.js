@@ -1,9 +1,9 @@
 // Khoản âm của tôi: quản lý đối soát ra THIẾU tiền và gán cho mình → xem, bấm "Đã xem", gửi giải trình nếu không đồng ý
-import { can, render as rerender } from '../app.js?v=2026.12.10.12';
-import { rpc } from '../sb.js?v=2026.12.10.12';
-import { dmy, dt, vnd } from '../tien.js?v=2026.12.10.12';
-import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.10.12';
-import { KA_STATUS } from './phieu_ca.js?v=2026.12.10.12';
+import { can, render as rerender } from '../app.js?v=2026.12.10.13';
+import { rpc } from '../sb.js?v=2026.12.10.13';
+import { dmy, dt, vnd } from '../tien.js?v=2026.12.10.13';
+import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.10.13';
+import { KA_STATUS } from './phieu_ca.js?v=2026.12.10.13';
 
 const canReply = (k) => k.status === 'chua_xu_ly' || k.auto_tru;   // trừ lương mặc định: vẫn giải trình được
 export const KA_STYLE = html`<style>.ka-c.open { border-left: 4px solid #dc2626; } .ka-amt { font-size: 20px; font-weight: 700; color: #b91c1c; } .ka-rep { font-size: 14px; background: var(--line-soft); border-radius: 10px; padding: 8px 10px; }</style>`;
