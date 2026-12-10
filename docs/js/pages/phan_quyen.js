@@ -39,6 +39,7 @@ export async function render({ me } = {}) {
     rpc('app_account_perms').catch(() => []),
   ]);
   const kt = new Set((extra || []).filter((x) => x.perm === 'ke_toan').map((x) => x.account_id));
+  const qn = new Set((extra || []).filter((x) => x.perm === 'quan_ly_nhan_vien').map((x) => x.account_id));   // tệp 306
   const allowed = new Map(rp.map((r) => [`${r.role}.${r.perm}`, r.allowed === 1]));
   const empById = new Map(emps.map((e) => [e.id, e]));
   const users = accounts.map((a) => {
@@ -83,15 +84,18 @@ export async function render({ me } = {}) {
             <input class="input sm" id="user-search" type="search" placeholder="Tìm mã hoặc tên" aria-label="Tìm người dùng" style="width:240px">
           </div></div>
         <div class="table-wrap"><table class="table" aria-label="Người dùng">
-          <thead><tr><th>Mã NV</th><th>Tên</th><th>Cấp bậc</th><th>Vai trò hệ thống</th><th title="Giữ vai trò cũ, thêm tab Kế toán">Thêm quyền Kế toán</th><th>Trạng thái</th><th>Mật khẩu</th></tr></thead>
+          <thead><tr><th>Mã NV</th><th>Tên</th><th>Cấp bậc</th><th>Vai trò hệ thống</th><th title="Giữ vai trò cũ, cộng thêm quyền">Thêm quyền</th><th>Trạng thái</th><th>Mật khẩu</th></tr></thead>
           <tbody>${users.map((u) => html`
             <tr class="user-row ${u.stopped ? 'muted stopped' : ''}" data-search="${norm(u.code + ' ' + u.name)}" ${u.stopped ? 'hidden' : ''}>
               <td style="font-weight:600">${u.code || '—'}</td><td>${u.name}</td><td>${u.rank || '—'}</td>
               <td>${u.system_role === 'chu' ? html`<span style="font-weight:600;color:var(--primary-dark)">Chủ (cố định)</span>` : html`
                 <select class="input sm role-select" data-account="${u.id}" aria-label="Vai trò của ${u.name}" style="width:180px">
                   ${ACCOUNT_ROLES.map((r) => html`<option value="${r}" ${r === u.system_role ? 'selected' : ''}>${ROLE_LABELS[r]}</option>`)}</select>`}</td>
-              <td>${['chu', 'ke_toan'].includes(u.system_role) ? html`<span class="st-meta" style="font-size:13px;color:var(--muted)">Có sẵn</span>`
-                : html`<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" class="check kt-box" data-account="${u.id}" ${kt.has(u.id) ? 'checked' : ''} aria-label="Thêm quyền Kế toán cho ${u.name}"> Kế toán</label>`}</td>
+              <td>${u.system_role === 'chu' ? html`<span class="st-meta" style="font-size:13px;color:var(--muted)">Có sẵn</span>` : html`<div style="display:flex;flex-direction:column;gap:4px">
+                ${u.system_role === 'ke_toan' ? html`<span class="st-meta" style="font-size:13px;color:var(--muted)">Kế toán: có sẵn</span>`
+                  : html`<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" class="check kt-box" data-account="${u.id}" ${kt.has(u.id) ? 'checked' : ''} aria-label="Thêm quyền Kế toán cho ${u.name}"> Kế toán</label>`}
+                ${allowed.get(`${u.system_role}.quan_ly_nhan_vien`) ? html`<span class="st-meta" style="font-size:13px;color:var(--muted)">Quản lý nhân viên: có sẵn theo vai trò</span>`
+                  : html`<label style="display:inline-flex;gap:6px;align-items:center;font-size:14px" title="Thêm / sửa hồ sơ nhân viên, ngừng làm, tài khoản & mật khẩu nhân viên — như Quản lý tổng"><input type="checkbox" class="check qn-box" data-account="${u.id}" ${qn.has(u.id) ? 'checked' : ''} aria-label="Thêm quyền Quản lý nhân viên cho ${u.name}"> Quản lý nhân viên</label>`}</div>`}</td>
               <td>${u.stopped ? html`<span class="pill mute">Ngừng làm</span>` : html`<span class="pill ok">${u.system_role === 'chu' ? 'Đang dùng' : 'Đang làm'}</span>`}</td>
               <td style="white-space:nowrap">${me && canTouch(u, me, u.stopped) ? html`${pwButton(u, `${u.code || ''} – ${u.name}`)}${!u.has_password ? html`<div class="st-meta" style="font-size:12px;color:var(--muted)">Chưa có mật khẩu</div>` : u.must_change ? html`<div class="st-meta" style="font-size:12px;color:var(--muted)">Đang dùng mật khẩu tạm</div>` : ''}`
                 : html`<span style="color:var(--muted)">—</span>`}</td></tr>`)}
@@ -105,6 +109,12 @@ export async function render({ me } = {}) {
       }));
       $$('.kt-box').forEach((b) => b.addEventListener('change', async () => {
         try { await rpc('app_set_account_perm', { p_account: Number(b.dataset.account), p_perm: 'ke_toan', p_on: b.checked }); showSaved(b.checked ? 'Đã thêm quyền Kế toán · ' + hhmm() : 'Đã bỏ quyền Kế toán · ' + hhmm()); }
+        catch (e) { b.checked = !b.checked; showSaved(e.message, true); }
+      }));
+      $$('.qn-box').forEach((b) => b.addEventListener('change', async () => {   // tệp 306
+        const who = b.closest('tr')?.children[1]?.textContent?.trim() || 'người này';
+        if (b.checked && !confirm(`Cấp quyền Quản lý nhân viên cho ${who}?\n\nNgười này sẽ thêm / sửa hồ sơ nhân viên, cho ngừng làm, cấp lại mật khẩu và khoá tài khoản nhân viên — như Quản lý tổng. Vai trò cũ giữ nguyên.`)) { b.checked = false; return; }
+        try { await rpc('app_set_account_perm', { p_account: Number(b.dataset.account), p_perm: 'quan_ly_nhan_vien', p_on: b.checked }); showSaved(b.checked ? 'Đã thêm quyền Quản lý nhân viên · ' + hhmm() : 'Đã bỏ quyền Quản lý nhân viên · ' + hhmm()); }
         catch (e) { b.checked = !b.checked; showSaved(e.message, true); }
       }));
       $$('.role-select').forEach((s) => {
