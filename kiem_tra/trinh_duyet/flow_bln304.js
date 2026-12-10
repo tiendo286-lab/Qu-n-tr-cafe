@@ -85,7 +85,7 @@ export default async ({ sleep, out }) => {
     // 13g–13k. nút "Thử việc, không lương" ở ca web có mà HRM chưa có (anh Tiến 10/12) — thêm tạm một ca Tối của A (A có trong file HRM ở ngày khác), xong trả lại như cũ
     { const caA = ca(A, { ca: 'Tối', in: '17:30', out: '23:00', gio: 5.5, r: rep.id + 3 }), kt = `blt:${A.id}:${day.replace(/-/g, '')}:${rep.id + 3}`, so0 = txt($('#bln-so'));
       window.__BLN_CA.push(caA); await di(`${url}&ngay=${day}`, '#bln');
-      const a = () => row(A, 'Tối'), nd = () => a().querySelector('button[data-duyet]'), nh = () => a().querySelector('button[data-hoan]');
+      const a = () => row(A, 'Tối'), nd = () => a().querySelector('button[data-duyet^="blt:"]'), nh = () => a().querySelector('button[data-hoan]'), nv = () => a().querySelector('button[data-nvv]');
       const dcT = () => txt($$('#bln-bang .bln-ca').find((x) => x.dataset.ca === 'Tối')?.nextElementSibling?.querySelector('tr.cs')), db0 = dcT();
       ok(a() && a().classList.contains('l') && /HRM chưa có ca này/.test(txt(a())) && nd() && nd().dataset.duyet === kt && /Thử việc, không lương/.test(txt(nd())) && /^bln:/.test(h().querySelector('button[data-duyet]').dataset.duyet) && /110\.000/.test(txt(a().querySelectorAll('td')[3])), '13g. ca web có mà HRM chưa có: dòng đỏ có nút "Thử việc, không lương" (ca lệch giờ vẫn là nút Duyệt)');
       nd().click(); await wait(() => nh(), 50); await sleep(200);
@@ -96,11 +96,20 @@ export default async ({ sleep, out }) => {
       nh().click(); await wait(() => nd(), 50); await sleep(200);
       ok(nd() && !nh() && a().classList.contains('l') && !a().dataset.tv && /110\.000/.test(txt(a().querySelectorAll('td')[3])) && !(window.__BCH_XONG[month] || []).includes(kt), '13k. Hoàn tác: đỏ lại, lương về như cũ');
       ok(!/thử việc/.test(dcT()) && /định biên 1 → đủ/.test(dcT()), '13p. Hoàn tác: số người so định biên của ca về như cũ');
+      // 13q–13s. nút "Nghỉ việc, không lương" cạnh nút Thử việc (anh Tiến 10/12: người nghỉ việc có đi làm, không lương, vẫn tính định biên)
+      { const kv = `blv:${A.id}:${day.replace(/-/g, '')}:${rep.id + 3}`;
+        ok(nv() && nv().dataset.duyet === kv && /Nghỉ việc, không lương/.test(txt(nv())), '13q. dòng ca web có mà HRM chưa có: có thêm nút "Nghỉ việc, không lương"');
+        nv().click(); await wait(() => a().querySelector('[data-nvda]'), 50); await sleep(200);
+        ok(!a().classList.contains('l') && a().dataset.tt === 'khongso' && /Nghỉ việc — có đi làm, không lương/.test(txt(a())) && /nghỉ việc · không lương/.test(txt(a().querySelector('td'))) && !/thử việc/.test(txt(a().querySelector('td'))) && txt(a().querySelectorAll('td')[3]) === '0' && !nd() && !nv() && (window.__BCH_XONG[month] || []).includes(kv)
+          && /1 ca nghỉ việc không lương/.test(txt($('#bln-so'))) && /\+ 1 nghỉ việc/.test(dcT()) && /định biên 1 → thừa 1/.test(dcT()), '13r. bấm: lưu lên máy chủ, hết đỏ, nhãn nghỉ việc, lương 0, vẫn tính định biên ("+ 1 nghỉ việc"), dòng đầu trang đếm riêng');
+        nh().click(); await wait(() => nv(), 50); await sleep(200);
+        ok(nv() && nd() && a().classList.contains('l') && !(window.__BCH_XONG[month] || []).includes(kv) && /định biên 1 → đủ/.test(dcT()), '13s. Hoàn tác: đỏ lại, định biên về như cũ'); }
       // 13m–13n. mỗi người tối đa 2 ca thử việc, tính cả tháng liền kề (anh Tiến 10/12)
       { const tr = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7);
         window.__BCH_XONG[tr] = [`blt:${A.id}:${tr.replace('-', '')}28:1`, `blt:${A.id}:${tr.replace('-', '')}29:2`]; await di(`${url}&ngay=${day}`, '#bln');
         ok(nd() && !nh(), '13m. chưa bấm thì nút vẫn hiện (tháng liền kề chỉ đọc khi bấm)'); nd().click(); await wait('#bln-tv-het', 80); await sleep(200);
         ok($('#bln-tv-het') && /đủ 2 ca/.test(txt($('#bln-tv-het'))) && !nd() && !nh() && a().classList.contains('l') && a().querySelector('[data-tvhet]') && /đã tích thử việc đủ 2 ca/.test(txt(a())) && !(window.__BCH_XONG[month] || []).includes(kt), '13n. người đã tích đủ 2 ca thử việc (ở tháng trước): không cho tích thêm, báo rõ, dòng vẫn đỏ và hết nút');
+        ok(!!nv(), '13t. hết lượt thử việc thì nút Nghỉ việc vẫn còn (không giới hạn số ca)');
         delete window.__BCH_XONG[tr]; }
       window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caA); await di(`${url}&ngay=${day}`, '#bln'); ok(!row(A, 'Tối') && txt($('#bln-so')) === so0, '13l. bỏ ca thử: trang trở về như trước'); }
     ok(row(B).dataset.tt === 'khop' && /200\.000/.test(txt(row(B).querySelectorAll('td.h')[3] || row(B))) && row(A).dataset.tt === 'phieu' && /HRM chưa có phiếu trừ 115\.000đ/.test(txt(row(A))), '14. bỏ ca: HRM đã tự phạt 200.000đ → khớp; nghỉ nhờ quản lý tìm: thiếu phiếu trừ bằng tiền x2');

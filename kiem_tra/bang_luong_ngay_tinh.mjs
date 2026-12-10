@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -167,6 +167,20 @@ const N = '2026-11-05';
   const W2 = [w(14, N, 'LHP', 'Sáng'), w(14, M, 'LHP', 'Sáng', { r: 6 }), w(9, N, 'LHP', 'Sáng')];
   B = chay(W2, file([hc('014', M, 'LHP', 'Ca Sáng'), hc('007', M, 'LHP', 'Ca Sáng')]), D0([nv(14), nv(9)]));
   ok(!dongCua(B, N, 14).thu && dongCua(B, N, 14).tt === 'khongso' && !dongCua(B, N, 9).thu && dongCua(B, N, 9).hrmVi === 'ngoai', 'I7. người chấm trực tiếp trên HRM và người không có trong file HRM: không có nút thử việc'); }
+
+// ---- I9. nút "Nghỉ việc, không lương" (anh Tiến 10/12: người nghỉ việc có đi làm, không lương, vẫn tính định biên — không phải thử việc)
+{ const W = [w(7, N, 'LHP', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-11-07', 'LHP', 'Sáng', { r: 6 }), w(8, N, 'LHP', 'Sáng')], D = D0([nv(7), nv(8)]);
+  const F = file([hc('008', N, 'LHP', 'Ca Sáng'), hc('007', '2026-11-08', 'LHP', 'Ca Sáng')]), kv = khoaNghiViec(7, N, 1007), kk = `${N}|Sáng|LHP`;
+  let B = chay(W, F, D), r = dongCua(B, N, 7);
+  ok(r.nv && r.nv.k === kv && kv === 'blv:7:20261105:1007' && /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(kv) && r.nv.duyet === false && r.nv.chu === r.lech[0] && !dongCua(B, N, 8).nv, 'I9a. ca web có mà HRM chưa có: có khoá nghỉ việc riêng (đúng dạng máy chủ nhận); ca khớp không có');
+  B = chay(W, F, D, {}, [kv, khoaNghiViec(7, '2026-11-06', 5), khoaNghiViec(7, '2026-11-07', 6)]); r = dongCua(B, N, 7);
+  ok(r.tt === 'khongso' && !r.lech.length && r.nv.duyet && r.nhan.includes('nv') && !r.nhan.includes('tv') && /Nghỉ việc — có đi làm, không lương/.test(r.ghi[0]) && r.web.luong === 0 && r.web.luongGoc === 115000, 'I9b. đã bấm: hết lệch, nhãn nghỉ việc (không phải thử việc), lương web của ca về 0');
+  ok(B.nvCo[kk] === 1 && B.hrmCo[kk] === 1 && !B.tvCo[kk] && B.tong.nv === 3 && B.tong.thu === 0 && dongCua(B, '2026-11-07', 7).nv.duyet, 'I9c. vẫn tính có mặt khi so định biên; không giới hạn 2 ca như thử việc; đếm riêng');
+  B = chay(W, F, D, {}, [kv, khoaThu(7, N, 1007)]); r = dongCua(B, N, 7);
+  ok(r.thu.duyet && !r.nv.duyet && r.nhan.filter((x) => x === 'tv' || x === 'nv').join() === 'tv' && !B.nvCo[kk] && B.tvCo[kk] === 1, 'I9d. đã tích thử việc thì không tính thêm nghỉ việc (chỉ một trong hai)');
+  const F0 = file([hc('008', N, 'LHP', 'Ca Sáng')]);   // người 7 không có trong file HRM (đã nghỉ việc, HRM không có)
+  B = chay(W, F0, D); r = dongCua(B, N, 7); ok(r.hrmVi === 'ngoai' && r.nv && !r.nv.duyet && !r.thu && !B.nvCo[kk], 'I9e. người không có trong file HRM: có nút nghỉ việc (không có nút thử việc), chưa bấm thì chưa tính định biên');
+  B = chay(W, F0, D, {}, [kv]); r = dongCua(B, N, 7); ok(r.nv.duyet && r.nhan.includes('nv') && r.web.luong === 0 && B.nvCo[kk] === 1, 'I9f. người không có trong file HRM, đã bấm nghỉ việc: nhãn nghỉ việc, lương 0, tính định biên'); }
 
 // ---- K. mỗi nhân viên chỉ được tích thử việc 2 ca (anh Tiến 10/12)
 { const d1 = '2026-11-02', d2 = '2026-11-03', d3 = '2026-11-04', W = [w(7, d1, 'LHP', 'Sáng', { r: 11 }), w(7, d2, 'LHP', 'Sáng', { r: 12 }), w(7, d3, 'LHP', 'Sáng', { r: 13 }), w(8, d1, 'LHP', 'Sáng', { r: 11 })], D = D0([nv(7), nv(8)]);
