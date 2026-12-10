@@ -40,8 +40,9 @@ const xep = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true }
 //   row.thu = { k, chu, duyet } khi web có ca mà HRM chưa có: duyet = true (anh bấm "Thử việc, không lương") thì hết lệch, nhãn 'tv', web.luong = 0
 //   row.gio = { k, chu, duyet } khi ca lệch giờ tính lương / lệch lương: duyet = true (khoá k nằm trong `duyet`) thì không còn là dòng lệch
 // Khoá "ngày thử việc — không lương" của một ca web mà HRM chưa có (anh Tiến 10/12/2026: "đây là ngày thử việc k có lương") — lưu chung chỗ với khoá duyệt lệch giờ (app_bc_hrm_xong).
+export const THU_TOI_DA = 2;   // anh Tiến 10/12/2026: "mỗi nhân viên chỉ được tích thử việc 2 lần"
 export const khoaThu = (e, d, rid) => `blt:${Number(e) || 0}:${String(d).replace(/-/g, '')}:${Number(rid) || 0}`;
-export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [] } = {}) {
+export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [], thuKhac = {} } = {}) {   // thuKhac = { mã số người: số ca thử việc đã tích ở THÁNG KHÁC }
   const DUYET = new Set(duyet || []);
   // lệch giờ tính lương / lệch lương của một ca: r.gio = { k, chu, duyet }; chưa duyệt thì là dòng lệch (đỏ), đã duyệt thì không tính lệch
   const lechGio = (r, w, h, gw, chu) => { const k = khoaDuyet(w.e, w.d, w.r, h.gio, gw); r.gio = { k, chu, duyet: DUYET.has(k) }; if (!r.gio.duyet) r.lech.push(chu); };
@@ -159,6 +160,9 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     if (!r.hrm) { r.hrm = hrmTrong(); r.hrmVi = ''; }
     r.hrm.tu += t; r.hrm.phat += t;
     if (!r.tuKhop) r.lech.push(r.kieu === 'lam' && r.hrm.khongCa !== true && r.hrm.vao ? `HRM đang phạt quên chấm công ${vnd(t)}đ ở một ca khác trong ngày — kiểm tra lịch HRM` : r.kieu === 'lam' ? `HRM đang tự phạt ${vnd(t)}đ (có lịch, không chấm công) — bổ sung chấm công thì hết phạt` : `HRM tự phạt ${vnd(t)}đ (có lịch, không chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web`); }
+  // mỗi người tối đa THU_TOI_DA ca thử việc: đếm ca đang tích trong tháng (còn hiệu lực) + tháng khác; đủ rồi thì các ca còn lại không còn nút
+  const demThu = {}; for (const r of rows) if (r.thu?.duyet && !CHI_XEM.includes(String(r.code || '').trim().toUpperCase())) demThu[r.e] = (demThu[r.e] || 0) + 1;
+  for (const r of rows) if (r.thu) { r.thu.da = (demThu[r.e] || 0) + (Number(thuKhac?.[r.e]) || 0); r.thu.het = !r.thu.duyet && r.thu.da >= THU_TOI_DA; }
   // ---- 6. trạng thái từng dòng + gom theo ngày
   const ngay = {};
   for (const r of rows) { delete r.h;

@@ -93,6 +93,12 @@ export default async ({ sleep, out }) => {
       await di(`${url}&ngay=${day}`, '#bln'); ok(nh() && !nd() && a().dataset.tv === '1', '13j. mở lại trang: dấu thử việc còn nguyên');
       nh().click(); await wait(() => nd(), 50); await sleep(200);
       ok(nd() && !nh() && a().classList.contains('l') && !a().dataset.tv && /110\.000/.test(txt(a().querySelectorAll('td')[3])) && !(window.__BCH_XONG[month] || []).includes(kt), '13k. Hoàn tác: đỏ lại, lương về như cũ');
+      // 13m–13n. mỗi người tối đa 2 ca thử việc, tính cả tháng liền kề (anh Tiến 10/12)
+      { const tr = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7);
+        window.__BCH_XONG[tr] = [`blt:${A.id}:${tr.replace('-', '')}28:1`, `blt:${A.id}:${tr.replace('-', '')}29:2`]; await di(`${url}&ngay=${day}`, '#bln');
+        ok(nd() && !nh(), '13m. chưa bấm thì nút vẫn hiện (tháng liền kề chỉ đọc khi bấm)'); nd().click(); await wait('#bln-tv-het', 80); await sleep(200);
+        ok($('#bln-tv-het') && /đủ 2 ca/.test(txt($('#bln-tv-het'))) && !nd() && !nh() && a().classList.contains('l') && a().querySelector('[data-tvhet]') && /đã tích thử việc đủ 2 ca/.test(txt(a())) && !(window.__BCH_XONG[month] || []).includes(kt), '13n. người đã tích đủ 2 ca thử việc (ở tháng trước): không cho tích thêm, báo rõ, dòng vẫn đỏ và hết nút');
+        delete window.__BCH_XONG[tr]; }
       window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caA); await di(`${url}&ngay=${day}`, '#bln'); ok(!row(A, 'Tối') && txt($('#bln-so')) === so0, '13l. bỏ ca thử: trang trở về như trước'); }
     ok(row(B).dataset.tt === 'khop' && /200\.000/.test(txt(row(B).querySelectorAll('td.h')[3] || row(B))) && row(A).dataset.tt === 'phieu' && /HRM chưa có phiếu trừ 115\.000đ/.test(txt(row(A))), '14. bỏ ca: HRM đã tự phạt 200.000đ → khớp; nghỉ nhờ quản lý tìm: thiếu phiếu trừ bằng tiền x2');
     // 14a–14d. định biên: người đi làm đếm theo HRM + người trả ngoài; tên cơ sở to (anh Tiến 10/12)

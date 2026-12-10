@@ -5,7 +5,7 @@
 import { docTrang } from '../bang_cong_hrm.js?v=2026.12.10.17';
 import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.10.17';
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.10.17';
-import { CA, CS, bangLuongNgay } from '../bang_luong_ngay_tinh.js?v=2026.12.10.17';
+import { CA, CS, bangLuongNgay, THU_TOI_DA } from '../bang_luong_ngay_tinh.js?v=2026.12.10.17';
 import { rpc } from '../sb.js?v=2026.12.10.17';
 import { $, html, str } from '../ui.js?v=2026.12.10.17';
 
@@ -75,7 +75,7 @@ function dong(r) {
   const hrmGhi = h ? [h.ten && !h.khongCa && r.kieu !== 'lam' ? `HRM: ${h.cs} · ${h.ten}` : '', h.pc ? `HRM phụ cấp ca ${vnd(h.pc)}đ` : '', h.phat - h.tu > 0 ? `HRM phạt theo ca ${vnd(h.phat - h.tu)}đ (đi muộn / về sớm / quên bấm)` : '', ...(h.phieu || []).map((x) => `HRM: ${x}`)].filter(Boolean) : [];
   const g = r.gio;   // lệch giờ / lương: nút Duyệt cạnh dòng đỏ; đã duyệt thì chữ xám + Hoàn tác (anh Tiến 10/12)
   const tv = r.thu;   // web có ca, HRM chưa có: nút "Thử việc, không lương"; đã bấm thì chữ xám + Hoàn tác (anh Tiến 10/12)
-  const cuoi = html`${r.lech.map((t) => (g && !g.duyet && t === g.chu ? html`<div class="red">${t} <button type="button" class="bln-nut" data-duyet="${g.k}">Duyệt</button></div>` : tv && !tv.duyet && t === tv.chu ? html`<div class="red">${t} <button type="button" class="bln-nut" data-duyet="${tv.k}">Thử việc, không lương</button></div>` : html`<div class="red">${t}</div>`))}${tv?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Ngày thử việc — không lương</span> (không cần có trên HRM) <button type="button" class="bln-nut ht" data-hoan="${tv.k}">Hoàn tác</button></div>` : ''}${g?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã duyệt lệch giờ</span> — ${g.chu} <button type="button" class="bln-nut ht" data-hoan="${g.k}">Hoàn tác</button></div>` : ''}${r.lechP.map((t) => html`<div class="vang">${t}</div>`)}${!r.lech.length && !r.lechP.length && !g?.duyet && !tv?.duyet ? (r.tt === 'khop' ? html`<div class="grn">✓ khớp</div>` : html`<div class="mo">không so</div>`) : ''}${hrmGhi.map((t) => html`<div class="bln-chu">${t}</div>`)}`;
+  const cuoi = html`${r.lech.map((t) => (g && !g.duyet && t === g.chu ? html`<div class="red">${t} <button type="button" class="bln-nut" data-duyet="${g.k}">Duyệt</button></div>` : tv && !tv.duyet && t === tv.chu ? html`<div class="red">${t} ${tv.het ? html`<span class="bln-chu" data-tvhet="1" style="font-weight:400">(đã tích thử việc đủ ${tv.da} ca — mỗi người tối đa ${THU_TOI_DA})</span>` : html`<button type="button" class="bln-nut" data-duyet="${tv.k}" data-e="${r.e}">Thử việc, không lương</button>`}</div>` : html`<div class="red">${t}</div>`))}${tv?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Ngày thử việc — không lương</span> (không cần có trên HRM) <button type="button" class="bln-nut ht" data-hoan="${tv.k}">Hoàn tác</button></div>` : ''}${g?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã duyệt lệch giờ</span> — ${g.chu} <button type="button" class="bln-nut ht" data-hoan="${g.k}">Hoàn tác</button></div>` : ''}${r.lechP.map((t) => html`<div class="vang">${t}</div>`)}${!r.lech.length && !r.lechP.length && !g?.duyet && !tv?.duyet ? (r.tt === 'khop' ? html`<div class="grn">✓ khớp</div>` : html`<div class="mo">không so</div>`) : ''}${hrmGhi.map((t) => html`<div class="bln-chu">${t}</div>`)}`;
   return html`<tr class="${cls}" data-tt="${r.tt}" data-nv="${r.code}"${g?.duyet ? html` data-dd="1"` : ''}${tv?.duyet ? html` data-tv="1"` : ''}><td class="t">${r.code} – ${r.name}${nhan}</td>${web}${hrm}<td class="t">${cuoi}</td></tr>`;
 }
 const COLS = [11.5, 6, 4, 6.5, 4.5, 5, 5, 10.5, 6, 4, 6.5, 5.5, 5.5, 4.5, 15];   // % bề ngang bảng
@@ -130,7 +130,12 @@ export async function render({ params, me }) {
     return { need, hrm, tm, have: hrm + tm, diff, st: diff < 0 ? 'thieu' : diff > 0 ? 'thua' : 'du' }; };
   const dbNgay = (d) => { const o = { thieu: 0, thua: 0, co: false, ct: [] }; for (const ca of ['Sáng', 'Chiều', 'Tối']) for (const cs of ['LHP', 'ĐK', 'HS', 'LL', 'LLB']) { const x = db(d, ca, cs); if (!x) continue; o.co = true;
       if (x.st === 'thieu') { o.thieu -= x.diff; o.ct.push(`${cs} ${ca} thiếu ${-x.diff}`); } else if (x.st === 'thua') { o.thua += x.diff; o.ct.push(`${cs} ${ca} thừa ${x.diff}`); } } return o; };
-  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet] }) : null; };
+  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet], thuKhac: thuKhac || {} }) : null; };
+  // ca thử việc đã tích ở tháng trước / tháng sau (thử việc có thể vắt qua hai tháng) — chỉ đọc khi anh bấm nút lần đầu
+  let thuKhac = null;
+  const docThuKhac = async () => { if (thuKhac) return thuKhac; const o = {}, [y, m] = month.split('-').map(Number), kia = [new Date(Date.UTC(y, m - 2, 1)), new Date(Date.UTC(y, m, 1))].map((d) => d.toISOString().slice(0, 7));
+    for (const t of kia) { const x = await rpc('app_bc_hrm', { p_month: t }).catch(() => null); for (const k of x?.xong || []) { const p = /^blt:(\d+):/.exec(String(k)); if (p) o[p[1]] = (o[p[1]] || 0) + 1; } }
+    thuKhac = o; return o; };
   tinh();
   const ds = cacNgay(month);
   let ngay = ds.includes(params.ngay) ? params.ngay : (B && ds.find((d) => B.ngay[d]?.lech)) || ds[0], chiLech = false;
@@ -142,7 +147,7 @@ export async function render({ params, me }) {
       <label class="st-meta" style="display:flex;gap:6px;align-items:center;min-height:36px"><input type="checkbox" id="bln-chi" ${chiLech ? 'checked' : ''}> Chỉ hiện dòng lệch</label></div>
     <div class="bln-cal" id="bln-cal">${ds.map((d) => { const n = B.ngay[d], c = !n ? 'k' : n.lech ? 'l' : n.phieu ? 'p' : '';
       return html`<button type="button" class="bln-d ${c}${d === ngay ? ' cur' : ''}" data-d="${d}"><b>${Number(d.slice(8))}</b>${!n ? '—' : n.lech ? `${n.lech} lệch` : n.phieu ? `${n.phieu} phiếu` : 'khớp'}${(() => { const o = dbNgay(d); return !o.co ? '' : html`${o.thieu ? html`<i class="bln-db thieu">thiếu ${o.thieu}</i>` : ''}${o.thua ? html`<i class="bln-db thua">thừa ${o.thua}</i>` : ''}${!o.thieu && !o.thua ? html`<i class="bln-db du">đủ người</i>` : ''}`; })()}</button>`; })}</div>
-    <div class="st-meta" style="margin-top:6px">Đỏ = lệch chấm công (ca, giờ, lương, HRM tự phạt) — ca lệch giờ / lương có nút <strong>Duyệt</strong> nếu anh đồng ý để nguyên theo HRM (hoàn tác được); ca web có mà HRM chưa có, nếu là ngày thử việc thì bấm <strong>Thử việc, không lương</strong> · Vàng = chấm công khớp, còn phiếu cộng / trừ web tính mà HRM chưa có · Xanh = khớp. Nhãn <i class="bln-db thieu">thiếu 2</i> <i class="bln-db thua">thừa 1</i> = số người thiếu / thừa so với định biên, cộng các ca của các cơ sở trong ngày; người đi làm đếm theo chấm công HRM, cộng người trả ngoài.</div>`;
+    <div class="st-meta" style="margin-top:6px">Đỏ = lệch chấm công (ca, giờ, lương, HRM tự phạt) — ca lệch giờ / lương có nút <strong>Duyệt</strong> nếu anh đồng ý để nguyên theo HRM (hoàn tác được); ca web có mà HRM chưa có, nếu là ngày thử việc thì bấm <strong>Thử việc, không lương</strong> (mỗi người tối đa 2 ca) · Vàng = chấm công khớp, còn phiếu cộng / trừ web tính mà HRM chưa có · Xanh = khớp. Nhãn <i class="bln-db thieu">thiếu 2</i> <i class="bln-db thua">thừa 1</i> = số người thiếu / thừa so với định biên, cộng các ca của các cơ sở trong ngày; người đi làm đếm theo chấm công HRM, cộng người trả ngoài.</div>`;
   const ngayDau = () => { const n = B.ngay[ngay];
     return html`<div class="bln-row" style="justify-content:space-between;margin-bottom:6px">
       <div class="bln-row"><button type="button" class="btn sm secondary" id="bln-truoc" ${ngay === ds[0] ? 'disabled' : ''}>‹ Ngày trước</button><strong style="font-size:17px" id="bln-ngay">${tenNgay(ngay)}</strong><button type="button" class="btn sm secondary" id="bln-sau" ${ngay === ds[ds.length - 1] ? 'disabled' : ''}>Ngày sau ›</button></div>
@@ -166,6 +171,8 @@ export async function render({ params, me }) {
       $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button'); if (!b) return;
         const kd = b.dataset.duyet || b.dataset.hoan;
         if (kd) { const bat = !!b.dataset.duyet, o = $('#bln-fkq'); b.disabled = true;   // Duyệt / Hoàn tác một ca lệch giờ: lưu lên máy chủ rồi mới đổi màu
+          if (bat && kd.startsWith('blt:')) { const e = kd.split(':')[1], trong = [...duyet].filter((k) => k.startsWith(`blt:${e}:`)).length, khac = (await docThuKhac())[e] || 0;   // mỗi người tối đa 2 ca thử việc (kể cả tháng liền kề)
+            if (trong + khac >= THU_TOI_DA) { tinh(); ve(); $('#bln-fkq').innerHTML = str(html`<div class="alert error" id="bln-tv-het">Nhân viên này đã tích thử việc đủ ${trong + khac} ca${khac ? ` (${khac} ca ở tháng liền kề)` : ''} — mỗi người chỉ được ${THU_TOI_DA} ca. Muốn đổi ngày thì bấm Hoàn tác ở ca đã tích trước.</div>`); return; } }
           try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: kd, p_xong: bat }); if (bat) duyet.add(kd); else duyet.delete(kd); o.innerHTML = ''; const y = scrollY; tinh(); ve(); scrollTo(0, y); }
           catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-d-loi">Chưa ${bat ? 'duyệt' : 'hoàn tác'} được: ${e.message}</div>`); }
           return; }

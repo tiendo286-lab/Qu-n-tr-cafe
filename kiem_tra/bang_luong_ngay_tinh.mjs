@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, THU_TOI_DA } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -21,7 +21,7 @@ const file = (ca, ngay = [], phieu = []) => docLuongHrm({ 'Lương theo ca': [DA
 const w = (e, d, cs, ca, o = {}) => ({ e, code: String(e), name: 'Web ' + e, d, cs, ca, in: o.in ?? '06:45', out: o.out ?? '12:30', r: o.r ?? 1000 + e, gio: o.gio ?? 5.75, ft: !!o.ft, ft_phu: false, tm: !!o.tm, cash: o.tm ? o.cash ?? 0 : null, cash_hong: false });
 const D0 = (rows = [], covers = []) => ({ rows, covers });
 const nv = (e, o = {}) => ({ employee_id: e, code: String(e), name: 'Web ' + e, pay_cash: false, am: [], ...o });
-const chay = (W, L, D = D0(), X = {}, duyet = []) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11', duyet }); };
+const chay = (W, L, D = D0(), X = {}, duyet = [], thuKhac = {}) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11', duyet, thuKhac }); };
 const dongCua = (B, d, e, ca) => B.ngay[d]?.rows.find((r) => r.e === e && (ca == null || r.ca === ca));
 const N = '2026-11-05';
 
@@ -158,6 +158,18 @@ const N = '2026-11-05';
   const W2 = [w(14, N, 'LHP', 'Sáng'), w(14, M, 'LHP', 'Sáng', { r: 6 }), w(9, N, 'LHP', 'Sáng')];
   B = chay(W2, file([hc('014', M, 'LHP', 'Ca Sáng'), hc('007', M, 'LHP', 'Ca Sáng')]), D0([nv(14), nv(9)]));
   ok(!dongCua(B, N, 14).thu && dongCua(B, N, 14).tt === 'khongso' && !dongCua(B, N, 9).thu && dongCua(B, N, 9).hrmVi === 'ngoai', 'I7. người chấm trực tiếp trên HRM và người không có trong file HRM: không có nút thử việc'); }
+
+// ---- K. mỗi nhân viên chỉ được tích thử việc 2 ca (anh Tiến 10/12)
+{ const d1 = '2026-11-02', d2 = '2026-11-03', d3 = '2026-11-04', W = [w(7, d1, 'LHP', 'Sáng', { r: 11 }), w(7, d2, 'LHP', 'Sáng', { r: 12 }), w(7, d3, 'LHP', 'Sáng', { r: 13 }), w(8, d1, 'LHP', 'Sáng', { r: 11 })], D = D0([nv(7), nv(8)]);
+  const F = file([hc('007', '2026-11-08', 'LHP', 'Ca Sáng'), hc('008', '2026-11-08', 'LHP', 'Ca Sáng')]), k = (d, r) => khoaThu(7, d, r);
+  let B = chay(W, F, D, {}, [k(d1, 11)]);
+  ok(THU_TOI_DA === 2 && dongCua(B, d2, 7).thu.het === false && dongCua(B, d2, 7).thu.da === 1 && dongCua(B, d1, 7).thu.duyet, 'K1. mới tích 1 ca: ca khác của người đó vẫn còn nút');
+  B = chay(W, F, D, {}, [k(d1, 11), k(d2, 12)]); const c = dongCua(B, d3, 7);
+  ok(c.thu.het === true && c.thu.da === 2 && c.tt === 'lech' && /HRM chưa có ca này/.test(c.lech[0]) && dongCua(B, d1, 7).thu.het === false && dongCua(B, d1, 8).thu.het === false && B.tong.thu === 2, 'K2. đã tích 2 ca: ca thứ ba của người đó hết nút, vẫn báo đỏ; ca đã tích vẫn hoàn tác được; người khác không ảnh hưởng');
+  B = chay(W, F, D, {}, [k(d1, 11)], { 7: 1 });
+  ok(dongCua(B, d2, 7).thu.het === true && dongCua(B, d2, 7).thu.da === 2 && dongCua(B, d1, 8).thu.het === false, 'K3. tính cả ca thử việc đã tích ở tháng liền kề');
+  B = chay(W, file([hc('007', '2026-11-08', 'LHP', 'Ca Sáng'), hc('007', d1, 'LHP', 'Ca Sáng'), hc('008', '2026-11-08', 'LHP', 'Ca Sáng')]), D, {}, [k(d1, 11), k(d2, 12)]);
+  ok(dongCua(B, d3, 7).thu.het === false && dongCua(B, d3, 7).thu.da === 1, 'K4. ca đã tích mà sau đó HRM có ca rồi (dấu hết tác dụng) thì không tính vào 2 ca'); }
 
 // ---- J. ca phát sinh anh thêm tay trên HRM: khung giờ in trong file ngắn (phần lố sau ca) nhưng chấm công 12:30 – 14:30, HRM trả 2 giờ → KHÔNG được bỏ như ca phát sinh rất ngắn
 { const W = [w(7, N, 'LHP', 'Sáng'), w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '14:30', gio: 2, r: 88 })], D = D0([nv(7)]);
