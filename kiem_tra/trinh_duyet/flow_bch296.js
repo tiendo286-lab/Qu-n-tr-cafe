@@ -343,6 +343,16 @@ export default async ({ sleep, out }) => {
         cu?.querySelector('[data-bobu]')?.click(); await wait(() => tG()?.querySelector('[data-bu]'), 60); await sleep(200);
         ok(!(T.__eff(rep.id).staff || []).some((x) => Number(x.employee_id) === G.id) && !T.shift_covers.some((c) => c.report_id === rep.id && c.helper_id === G.id && c.reason === 'thieu_lich') && !(window.__BU[month] || []).length && tG()?.querySelector('[data-bu]'),
           '39. Bỏ bù: bỏ người khỏi ca, bỏ dòng làm thêm, dòng HRM quay lại có nút Bù'); }
+      // 10/12 anh Tiến "cho t nút thu gọn nhân viên"
+      { const kH = () => $(`#bch-sc-ds details.bch-p[data-emp="${H.id}"]`), kG = () => $(`#bch-sc-ds details.bch-p[data-emp="${G.id}"]`);
+        ok(kH()?.open && kG()?.open && /Thu gọn/.test(getComputedStyle(kH().querySelector('.bch-gon'), '::before').content) && $('#bch-gon-het') && $('#bch-mo-het'), '39a. khung người còn việc mặc định mở, đầu khung có "Thu gọn"; có nút Thu gọn tất cả / Mở tất cả');
+        kH().querySelector('summary strong').click(); await sleep(200);
+        ok(!kH().open && !kH().querySelector('.bch-i').checkVisibility() && /Mở/.test(getComputedStyle(kH().querySelector('.bch-gon'), '::before').content), '39b. bấm đầu khung: thu gọn người đó, các dòng ẩn'); tran('39b');
+        const o = kG()?.querySelector('input[data-lc]'); o?.click(); await wait(() => (window.__BCH_XONG[month] || []).length, 40); await sleep(500);
+        ok(o && (window.__BCH_XONG[month] || []).length && kH() && !kH().open, '39c. tích dòng của người khác (trang vẽ lại): người đã thu gọn vẫn gập');
+        $('#bch-gon-het').click(); await sleep(200); ok($$('#bch-sc-ds details.bch-p').every((d) => !d.open), '39d. Thu gọn tất cả');
+        $('#bch-mo-het').click(); await sleep(200); ok($$('#bch-sc-ds details.bch-p').every((d) => d.open), '39e. Mở tất cả'); tran('39e');
+        window.__BCH_XONG[month] = []; }
     }
     // ---------- bước ④ Bảng công theo ngày (đợt 2)
     { window.__BCH_CA = [caWeb()]; await di(url, '#bch'); dat('#bch-fl', luong([caH(dmyD)])); await sleep(600);

@@ -140,16 +140,17 @@ export function soCaHtml(R, can) {
         <select class="input sm" id="bch-sc-viec" aria-label="Việc cần làm" style="flex:0 1 auto;min-width:0"><option value="">Mọi việc cần làm</option>${Object.keys(VIEC).map((v) => html`<option value="${v}">${VIEC[v]} (${dv[v] || 0})</option>`)}</select>
         <select class="input sm" id="bch-sc-cs" aria-label="Cơ sở" style="flex:0 1 auto"><option value="">Mọi cơ sở</option>${cs.map((c) => html`<option value="${c}">${c}</option>`)}</select>
         <select class="input sm" id="bch-sc-kieu" aria-label="Kiểu lệch" style="flex:0 1 auto;min-width:0"><option value="">Mọi kiểu lệch</option>${kieu.map((k) => html`<option value="${k}">${KIEU[k][0]} (${R.dem[k]})</option>`)}</select>
-        <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="check" id="bch-sc-chua"> Chỉ hiện chưa xử lý</label></div>
+        <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="check" id="bch-sc-chua"> Chỉ hiện chưa xử lý</label>
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm secondary" id="bch-gon-het">Thu gọn tất cả</button><button type="button" class="btn sm secondary" id="bch-mo-het">Mở tất cả</button></span></div>
       <div id="bch-sc-ds">${R.lech.map((p) => { const nut = p.items.filter((i) => i.tich === 'tay' && !i.ph.length);
         const dau = html`<strong>${p.tt === 'xong' ? '✓ ' : ''}${p.code} – ${p.name}</strong>
           <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st-meta" data-dem>${demNguoi(p)}</span>
             ${can && R.coKhoan && p.tt !== 'xong' ? html`<button type="button" class="btn sm secondary" data-kt-nv="${p.e}" data-kt-cong="1">+ Phiếu cộng</button><button type="button" class="btn sm secondary" data-kt-nv="${p.e}" data-kt-cong="0">+ Phiếu trừ</button>` : ''}
-            ${can && nut.length >= 2 && p.tt !== 'xong' ? html`<button type="button" class="btn sm secondary" data-lc-het="${p.e}" ${nut.some((i) => i.tt === 'mo') ? '' : 'hidden'}>Để nguyên cả người này</button>` : ''}</span>`;
+            ${can && nut.length >= 2 && p.tt !== 'xong' ? html`<button type="button" class="btn sm secondary" data-lc-het="${p.e}" ${nut.some((i) => i.tt === 'mo') ? '' : 'hidden'}>Để nguyên cả người này</button>` : ''}<span class="bch-gon" aria-hidden="true"></span></span>`;
         const than = html`${p.items.map((i) => dong(i, can, R.buCan))}${p.phLe.map((o) => dongPhieu(o, can, R.coKhoan))}${tcHtml(p, can)}${p.cu.map((g) => dongCu(g, R.buCan))}
           ${(p.khong || []).length ? html`<details class="bch-pk"><summary>${p.khong.length} ca nghỉ không trừ, không phạt</summary>${p.khong.map((i) => khongDong(i))}</details>` : ''}`;
-        return p.tt === 'xong' ? html`<details class="bch-p bch-pxong" data-emp="${p.e}" data-tt="xong" data-nv="${`${p.code} – ${p.name}`.toLowerCase()}"><summary class="bch-ph">${dau}</summary>${than}</details>`
-          : html`<div class="bch-p" data-emp="${p.e}" data-tt="${p.tt}" data-nv="${`${p.code} – ${p.name}`.toLowerCase()}"><div class="bch-ph">${dau}</div>${than}</div>`; })}</div>
+        // 10/12 anh Tiến "cho t nút thu gọn nhân viên": mọi khung người là <details> — người xong mặc định gập, người còn việc mặc định mở; bấm đầu khung để thu gọn / mở
+        return html`<details class="bch-p${p.tt === 'xong' ? ' bch-pxong' : ''}" data-emp="${p.e}" data-tt="${p.tt}" data-nv="${`${p.code} – ${p.name}`.toLowerCase()}" ${p.tt === 'xong' ? '' : 'open'}><summary class="bch-ph">${dau}</summary>${than}</details>`; })}</div>
       <div class="st-meta" id="bch-sc-rong" hidden>Không có dòng nào khớp bộ lọc.</div>` : ''}
     ${(R.nghiKhac || []).length ? html`<details id="bch-ng-khong"><summary style="cursor:pointer;font-weight:700;min-height:44px;line-height:44px">${R.nghiKhac.length} ca nghỉ không trừ, không phạt của những người không có gì lệch</summary>${R.nghiKhac.map((i) => khongDong(i, true))}</details>` : ''}
     ${r.thieuRa.length ? html`<div class="alert warn" id="bch-sc-ra"><strong>Ngoài danh sách trên: ${r.thieuRa.length} ca trên HRM có giờ vào nhưng chưa có giờ ra — HRM đang tính 0 giờ.</strong> Web không có người / ca này nên không tự so được; anh xem và bổ sung giờ ra trên HRM:

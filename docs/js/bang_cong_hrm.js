@@ -62,7 +62,7 @@ export function hrmHtml(P, X, ml, them = {}) {
     .bch-buoc a[data-xong="1"] { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; } .bch-buoc a[data-xong="1"] .bch-bso::after { content: ' ✓'; } .bch-buoc .bch-bsau { opacity: .6; }
     .bch-s { border-top: 2px solid var(--line-soft); padding-top: 10px; } .bch-s > h3 { margin: 0; }
     .bch-p { border: 1px solid var(--line-soft); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
-    .bch-p[data-tt="vang"] { border-color: #facc15; background: #fefce8; } .bch-pxong { border-color: #86efac; background: #f0fdf4; } .bch-pxong > summary { cursor: pointer; min-height: 40px; align-items: center; color: #166534; }
+    .bch-p[data-tt="vang"] { border-color: #facc15; background: #fefce8; } .bch-pxong { border-color: #86efac; background: #f0fdf4; } .bch-pxong > summary { color: #166534; } details.bch-p > summary { cursor: pointer; min-height: 40px; align-items: center; list-style: none; } details.bch-p > summary::-webkit-details-marker { display: none; } .bch-gon { font-size: 13px; color: var(--ink-2); white-space: nowrap; } details.bch-p[open] > summary .bch-gon::before { content: 'Thu gọn ▴'; } details.bch-p:not([open]) > summary .bch-gon::before { content: 'Mở ▾'; } details.bch-p:not([open]) > summary { padding-bottom: 0; }
     .bch-ph { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 4px; }
     .bch-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line-soft); cursor: pointer; min-width: 0; }
     .bch-i input { margin-top: 2px; flex: 0 0 auto; width: 22px; height: 22px; }
@@ -182,15 +182,20 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       p.querySelectorAll('.bch-tc').forEach((t) => { t.hidden = !t.querySelector('.bch-i:not([hidden])'); });
       p.hidden = !thay; con += thay; });
     const r = $('#bch-sc-rong'); if (r) r.hidden = !!con || !$$('#bch-sc-ds .bch-p').length; };
+  // khung người anh tự bấm thu gọn / mở: nhớ trong lúc mở trang (vẽ lại sau mỗi lần tích vẫn giữ)
+  const GON = new Map(), kd = (d) => (d.dataset.emp ? `p${d.dataset.emp}` : d.dataset.tc ? `tc${d.dataset.tc}` : '');
+  sc?.addEventListener('click', (ev) => { const sm = ev.target.closest('#bch-sc-ds details.bch-p > summary'); if (sm) { if (ev.target.closest('button, input, a')) { ev.preventDefault(); return; } const d = sm.parentElement; GON.set(kd(d), !d.open); return; }
+    const g = ev.target.closest('#bch-gon-het, #bch-mo-het'); if (!g) return; const mo = g.id === 'bch-mo-het';
+    $$('#bch-sc-ds details.bch-p').forEach((d) => { d.open = mo; GON.set(kd(d), mo); }); });
   const veSc = () => { if (!sc) return;
     if (scLoi) { baoSc(`Chưa so ca được: ${scLoi}`, 'bch-sc-loi'); return; }
     if (!SC) return;
     const giu = Object.fromEntries(['#bch-sc-cs', '#bch-sc-kieu', '#bch-sc-viec'].map((id) => [id, $(id)?.value || ''])), chua = $('#bch-sc-chua')?.checked;
-    const kd = (d) => (d.dataset.emp ? `p${d.dataset.emp}` : d.dataset.tc ? `tc${d.dataset.tc}` : ''), mo = new Set($$('#bch-sc-ds details[open]').map(kd).filter(Boolean));
+    const mo = new Set($$('#bch-sc-ds details.bch-tc[open]').map(kd).filter(Boolean));
     sc.innerHTML = str(soCaHtml(SC, can));
     for (const [id, v] of Object.entries(giu)) { const el = $(id); if (el && [...el.options].some((o) => o.value === v)) el.value = v; }
     if ($('#bch-sc-chua')) $('#bch-sc-chua').checked = !!chua;
-    $$('#bch-sc-ds details').forEach((d) => { if (mo.has(kd(d))) d.open = true; });
+    $$('#bch-sc-ds details').forEach((d) => { const k = kd(d); if (GON.has(k)) d.open = GON.get(k); else if (mo.has(k)) d.open = true; });
     for (const id of ['#bch-sc-cs', '#bch-sc-kieu', '#bch-sc-viec', '#bch-sc-chua']) $(id)?.addEventListener('change', locSc);
     locSc(); };
   // ---- ④ Bảng công theo ngày (dùng lại bảng xem cả ngày của Duyệt theo buổi; người bù từ HRM tô viền riêng)
