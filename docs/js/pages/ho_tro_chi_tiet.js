@@ -1,9 +1,9 @@
 // Một yêu cầu hỗ trợ: các tin nhắn (người gửi, thời gian) + ô nhắn; tự làm mới mỗi 15 giây
-import { render as rerender } from '../app.js?v=2026.12.10.15';
-import { rpc } from '../sb.js?v=2026.12.10.15';
-import { dt } from '../tien.js?v=2026.12.10.15';
-import { $, html, showSaved, str } from '../ui.js?v=2026.12.10.15';
-import { HT_STATUS } from './ho_tro.js?v=2026.12.10.15';
+import { render as rerender } from '../app.js?v=2026.12.10.16';
+import { rpc } from '../sb.js?v=2026.12.10.16';
+import { dt } from '../tien.js?v=2026.12.10.16';
+import { $, html, showSaved, str } from '../ui.js?v=2026.12.10.16';
+import { HT_STATUS } from './ho_tro.js?v=2026.12.10.16';
 
 const bubbles = (R) => html`${R.messages.map((m) => html`<div class="msg ${m.me ? 'me' : ''} ${m.from_requester ? '' : 'staff'}">
   <div class="msg-by">${m.me ? 'Bạn' : m.by}${!m.from_requester ? html` <span class="pill info" style="font-size:10px;padding:1px 6px">Quản lý</span>` : ''} · ${dt(m.at)}</div>

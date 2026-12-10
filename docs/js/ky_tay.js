@@ -1,6 +1,6 @@
 // Ký cam kết bằng chữ ký tay vẽ trên màn hình (tệp 207, anh Tiến chốt 29/11/2026).
 // Cam kết = đã đọc và cam kết thực hiện Nội quy; ký một lần, bản nội quy mới chỉ cần đọc, không ký lại.
-import { dialog, html } from './ui.js?v=2026.12.10.15';
+import { dialog, html } from './ui.js?v=2026.12.10.16';
 
 export const CK_STMT = 'Tôi đã đọc, hiểu và cam kết thực hiện đúng Nội quy. Chữ ký này áp dụng cho các bài nội quy dưới đây và cả các lần cập nhật sau mà tôi xác nhận đã đọc.';
 export const KY_CSS = html`<style>
