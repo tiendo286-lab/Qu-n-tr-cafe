@@ -1,8 +1,8 @@
 // Bước 109 — Bảng phân công: mỗi việc × mỗi cơ sở ai làm, hạn bao lâu, mấy bước, mức phạt. Chỉ tài khoản Chủ sửa; Quản lý tổng xem.
-import { rpc } from '../sb.js?v=2026.12.10.22';
-import { $, $$, dialog, html, str } from '../ui.js?v=2026.12.10.22';
-import { GROUP, GROUPS, JOBS, MERGED, ORDER, ROLE, STYLE, learnJobs, money, shortName, toast } from '../cv_chung.js?v=2026.12.10.22';
-import { bindTien, fmtTien, hTxt, openJobDialog, schedTxt, tienSo, webTxt } from '../pc_hop_viec.js?v=2026.12.10.22';
+import { rpc } from '../sb.js?v=2026.12.10.23';
+import { $, $$, dialog, html, str } from '../ui.js?v=2026.12.10.23';
+import { GROUP, GROUPS, JOBS, MERGED, ORDER, ROLE, STYLE, learnJobs, money, shortName, toast } from '../cv_chung.js?v=2026.12.10.23';
+import { bindTien, fmtTien, hTxt, openJobDialog, schedTxt, tienSo, webTxt } from '../pc_hop_viec.js?v=2026.12.10.23';
 
 export const perm = 'phan_cong';
 const FROM = {
