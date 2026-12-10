@@ -1,6 +1,6 @@
-import { addDays, vnToday } from './data.js?v=2026.12.10.1';
-import { dmy } from './tien.js?v=2026.12.10.1';
-import { $, html } from './ui.js?v=2026.12.10.1';
+import { addDays, vnToday } from './data.js?v=2026.12.10.2';
+import { dmy } from './tien.js?v=2026.12.10.2';
+import { $, html } from './ui.js?v=2026.12.10.2';
 
 // ID công khai của tiện ích trên máy làm việc; không phải khóa đăng nhập.
 // Mã tiện ích sinh từ thư mục cài trên mỗi máy: máy cũ, Mac mini (cài 04/12/2026 ở ~/Milano_tien_ich).
