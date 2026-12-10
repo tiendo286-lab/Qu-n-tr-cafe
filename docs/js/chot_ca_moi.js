@@ -1,15 +1,15 @@
 // Bước 41 — Chốt ca mới (anh Tiến chốt 12/11/2026): 1 người chốt chính, gõ số theo đúng thứ tự trên phiếu Fabi,
 // web tự kiểm tra từng bước; người khác trong ca chỉ giúp phần nhận hàng. Máy chủ kiểm tra lại khi GỬI (app__ca_part_check).
-import { render as rerender, can, state } from './app.js?v=2026.12.10.9';
-import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.10.9';
-import { rpc, sb } from './sb.js?v=2026.12.10.9';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.10.9';
-import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.10.9';
-import { noiChu } from './noi_tien.js?v=2026.12.10.9';
-import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.10.9';
-import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.10.9';
+import { render as rerender, can, state } from './app.js?v=2026.12.10.10';
+import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.10.10';
+import { rpc, sb } from './sb.js?v=2026.12.10.10';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.10.10';
+import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.10.10';
+import { noiChu } from './noi_tien.js?v=2026.12.10.10';
+import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.10.10';
+import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.10.10';
 
-import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.10.9';
+import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.10.10';
 
 const BUCKET = 'phieu-ca';
 const XEM_LAI = 'Bước Nhân viên: xem lại giờ của';
