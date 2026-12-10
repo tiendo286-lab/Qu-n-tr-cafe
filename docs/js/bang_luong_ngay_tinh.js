@@ -186,5 +186,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const ds = Object.values(ngay);
   // số người có mặt theo HRM / số người trả ngoài (không qua HRM) của từng ca × cơ sở — để so với định biên (anh Tiến 10/12: "người đi làm lấy dữ liệu theo hrm")
   const tmCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.nhan.includes('tm') && !r.hrm && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; tmCo[kk] = (tmCo[kk] || 0) + 1; }
-  return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0) } };
+  // ca anh đã tích "Thử việc, không lương": người đó có đi làm (web ghi) dù HRM không có ca → vẫn tính có mặt khi so định biên (anh Tiến 10/12: "vẫn phải tính đủ định biên chứ")
+  const tvCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.thu?.duyet && !r.nhan.includes('tm') && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; tvCo[kk] = (tvCo[kk] || 0) + 1; }
+  return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0) } };
 }

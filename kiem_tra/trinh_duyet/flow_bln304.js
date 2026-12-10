@@ -86,13 +86,16 @@ export default async ({ sleep, out }) => {
     { const caA = ca(A, { ca: 'Tối', in: '17:30', out: '23:00', gio: 5.5, r: rep.id + 3 }), kt = `blt:${A.id}:${day.replace(/-/g, '')}:${rep.id + 3}`, so0 = txt($('#bln-so'));
       window.__BLN_CA.push(caA); await di(`${url}&ngay=${day}`, '#bln');
       const a = () => row(A, 'Tối'), nd = () => a().querySelector('button[data-duyet]'), nh = () => a().querySelector('button[data-hoan]');
+      const dcT = () => txt($$('#bln-bang .bln-ca').find((x) => x.dataset.ca === 'Tối')?.nextElementSibling?.querySelector('tr.cs')), db0 = dcT();
       ok(a() && a().classList.contains('l') && /HRM chưa có ca này/.test(txt(a())) && nd() && nd().dataset.duyet === kt && /Thử việc, không lương/.test(txt(nd())) && /^bln:/.test(h().querySelector('button[data-duyet]').dataset.duyet) && /110\.000/.test(txt(a().querySelectorAll('td')[3])), '13g. ca web có mà HRM chưa có: dòng đỏ có nút "Thử việc, không lương" (ca lệch giờ vẫn là nút Duyệt)');
       nd().click(); await wait(() => nh(), 50); await sleep(200);
       ok(nh() && !nd() && !a().classList.contains('l') && a().dataset.tv === '1' && a().dataset.tt === 'khongso' && /Ngày thử việc — không lương/.test(txt(a())) && /thử việc · không lương/.test(txt(a().querySelector('td'))) && txt(a().querySelectorAll('td')[3]) === '0' && !/không so|✓ khớp/.test(txt(a())) && (window.__BCH_XONG[month] || []).includes(kt), '13h. bấm: lưu lên máy chủ, dòng hết đỏ, có nhãn, lương web của ca ghi 0 + nút Hoàn tác');
       ok(/1 ca thử việc không lương/.test(txt($('#bln-so'))) && h().classList.contains('l'), '13i. dòng đầu trang đếm ca thử việc; dòng lệch khác không đổi');
+      ok(!/thử việc/.test(db0) && /định biên 1 → đủ/.test(db0) && /\+ 1 trả ngoài \+ 1 thử việc/.test(dcT()) && /định biên 1 → thừa 1/.test(dcT()), '13o. ca đã tích thử việc tính là có mặt khi so định biên: thêm 1 người (đủ → thừa 1), ghi "+ 1 thử việc"');
       await di(`${url}&ngay=${day}`, '#bln'); ok(nh() && !nd() && a().dataset.tv === '1', '13j. mở lại trang: dấu thử việc còn nguyên');
       nh().click(); await wait(() => nd(), 50); await sleep(200);
       ok(nd() && !nh() && a().classList.contains('l') && !a().dataset.tv && /110\.000/.test(txt(a().querySelectorAll('td')[3])) && !(window.__BCH_XONG[month] || []).includes(kt), '13k. Hoàn tác: đỏ lại, lương về như cũ');
+      ok(!/thử việc/.test(dcT()) && /định biên 1 → đủ/.test(dcT()), '13p. Hoàn tác: số người so định biên của ca về như cũ');
       // 13m–13n. mỗi người tối đa 2 ca thử việc, tính cả tháng liền kề (anh Tiến 10/12)
       { const tr = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7);
         window.__BCH_XONG[tr] = [`blt:${A.id}:${tr.replace('-', '')}28:1`, `blt:${A.id}:${tr.replace('-', '')}29:2`]; await di(`${url}&ngay=${day}`, '#bln');

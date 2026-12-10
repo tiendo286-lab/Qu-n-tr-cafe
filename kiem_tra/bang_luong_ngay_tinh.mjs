@@ -157,6 +157,7 @@ const N = '2026-11-05';
   ok(r.tt === 'khongso' && !r.lech.length && r.thu.duyet === true && r.nhan.includes('tv') && /Ngày thử việc — không lương/.test(r.ghi[0]) && r.web.luong === 0 && r.web.luongGoc === 115000 && r.web.gio === 5.75, 'I3. đã bấm: hết lệch, nhãn thử việc, lương web của ca về 0 (giữ số gốc), giờ vẫn ghi');
   ok(B.ngay[N].lech === 1 && B.ngay[N].thu === 1 && B.tong.thu === 1 && B.tong.dong === 1 && B.ngay[N].web.tien === 115000 && dongCua(B, N, 8).tt === 'lech', 'I4. đếm riêng ca thử việc; tổng lương web của ngày không cộng ca đó; dòng lệch giờ của người khác không đổi');
   B = chay(W, F, D, {}, [kg]); ok(dongCua(B, N, 7).tt === 'lech' && dongCua(B, N, 7).web.luong === 115000 && dongCua(B, N, 8).gio.duyet === true && B.tong.thu === 0, 'I5. hoàn tác (bỏ khoá): đỏ lại, lương về như cũ; khoá duyệt lệch giờ không lẫn sang');
+  { const B1 = chay(W, F, D, {}, [k]), kk = `${N}|Sáng|LHP`; ok(B1.tvCo[kk] === 1 && B1.hrmCo[kk] === 1 && !B.tvCo[kk] && !chay(W, F, D).tvCo[kk], 'I8. ca đã tích thử việc tính là có mặt khi so định biên (đếm riêng, cộng với số HRM); chưa tích / hoàn tác thì không tính'); }
   const X = { khoan: [{ id: 8, e: 7, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] };
   B = chay(W, F, D, X, [k]); r = dongCua(B, N, 7); ok(r.tt === 'phieu' && r.lechP.length === 1 && r.thu.duyet && r.web.cong === 50000, 'I6. phần thiếu phiếu của ca thử việc giữ nguyên: dòng chuyển vàng');
   const W2 = [w(14, N, 'LHP', 'Sáng'), w(14, M, 'LHP', 'Sáng', { r: 6 }), w(9, N, 'LHP', 'Sáng')];
