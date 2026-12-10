@@ -63,6 +63,14 @@
 - Hỏng sẵn trên main (không do việc này): `flow_hh104`, `flow_hh106` hết giờ cả chu lẫn ql.
 - Bài học: số tệp 299 / 300 bị phiên khác lấy trong lúc chờ mã → đổi 301 ngay trước khi chạy thật; `employees` dùng cột `name` (không phải `full_name`).
 
+## 10/12/2026 chiều — ĐỐI SOÁT LƯƠNG HRM ĐỢT 2 + 3 — nhánh `doi-soat-hrm-moi`, tệp 302 + 303 (chạy thật 10/12) — ĐÃ LÊN WEB 2026.12.10.3 (anh Tiến: "Làm nốt luôn"; khoá: "Chuyển nút, bỏ tự khoá"; sau khi xem số: "Đồng ý, chạy thật rồi đưa lên web")
+- Tệp 302: `app__luong_chot` không tự chụp nữa; `app__cv_open` = chưa có `luong_chot` hoặc có `luong_mo_khoa`; `app_luong_khoa` = Chốt (chỉ Chủ, tháng đã qua), `app_luong_mo` = Mở lại (chỉ Chủ, lý do); vá `app_bang_cong` (`qua_han` = đã chốt). Tháng 9 trở về trước thành "mở" (không có dữ liệu ca). T10 khoá, T11 vẫn đang mở lại (từ 08/12), T12 mở.
+- Tệp 303: bảng `bc_hrm_bu`, `app_bc_hrm_bu` / `app_bc_hrm_bo_bu` / `app_bc_hrm_bu_ds` (trả `{can, ds}`). Bù đi qua `app_ca_recon_direct` (ca Hoàn thành đối soát) hoặc `app_ca_recon_save`, rồi dòng `thieu_lich` qua `app_cv_approve` / `app_cv_save_one`.
+- Chạy thử tự hoàn tác trên máy thật: số bảng công từng người T10 / T11 (70 người) / T12 (59 người) trước = sau, dòng nghỉ / làm thay giống hệt. Bản sao: bù 34 / từ chối đúng 9 dòng thật T11, chỉ 12 người đổi số, tiền 361 ca T11 không đổi, Bỏ bù hết trả về y nguyên.
+- Đụng số tệp: phiên Hàng hoá lấy 301 lúc em đang làm → đổi 301/302 thành 302/303 ngay trước khi chạy thật. Đổi số bằng perl trên chữ có dấu không ăn (cần `use utf8`) và đổi hai lượt làm lệch số — dùng Python, đổi số lớn trước.
+- Bài thử: `flow_bch296` thêm ý 36–49 (Bù / Bỏ bù, bước ④, bước ⑤) — vai qlt / ql vẫn BỎ QUA vì giả lập thiếu quyền `bao_cao` (có từ trước); `flow_l237` bước 5–8 nay chỉ dò dòng trạng thái ở Bảng công; giả lập `cv_gia.js` có `app_bc_hrm_bu*` (thêm ca vào `__BCH_CA` như máy thật). `flow_ccd` chu vẫn hỏng sẵn ý 10 (trang Chênh lệch cũ).
+- Chưa làm (chưa xác nhận cần): người chỉ có ca trên HRM mà cả tháng không có dòng nào ở Bảng công thì trang không nhận ra mã → không có nút Bù (rơi vào "mã chỉ có trên HRM").
+
 ## 10/12/2026 trưa — ĐỐI SOÁT LƯƠNG HRM LÀM LẠI — ĐỢT 1 (chỉ giao diện) — nhánh `doi-soat-hrm-moi` — ĐÃ LÊN WEB 2026.12.10.1 (anh Tiến: "duyệt, làm đợt 1 đi"; thiết kế `tai_lieu/superpowers/specs/2026-12-10-doi-soat-hrm-thiet-ke-lai-design.md`, kế hoạch `plans/2026-12-10-doi-soat-hrm-dot1.md`)
 - Trang 5 bước ① File · ② Phiếu trên HRM · ③ Đối chiếu · ④ Bảng công (đợt sau) · ⑤ Xuất + tải lại kiểm tra. Hàm thuần mới `bang_cong_hrm_viec_tinh.js` (`danhDau`, `nhoKhop`, `giaiKhoa`, `hrmTuPhat`); `phieuTrangThai` trong `bang_cong_hrm_tinh.js`.
 - Ô tích phiếu nay = **đồng ý lập phiếu** (khoá tiền tố `d`: `dx2: dtru: dphat: dam: dtc: dkt:`); chỉ phiếu đã tích mới vào file nhập HRM. Khoá cũ `x2: tru:…` (nghĩa "đã làm") không còn tác dụng — máy thật T11 không có khoá kiểu cũ nào.
