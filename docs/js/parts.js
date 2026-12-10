@@ -1,6 +1,6 @@
 // Mảnh giao diện dùng chung cho các trang quản lý
-import { addDays, weekLabel } from './data.js?v=2026.12.10.26';
-import { $, go, html } from './ui.js?v=2026.12.10.26';
+import { addDays, weekLabel } from './data.js?v=2026.12.10.27';
+import { $, go, html } from './ui.js?v=2026.12.10.27';
 
 // Thanh chọn tuần: ‹ Tuần trước · nhãn · Tuần sau › · chọn theo ngày. path ví dụ '/quan-ly/order', extra: '&cn=1'
 export function weekBar(path, start, extra = '', right = '') {
