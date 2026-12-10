@@ -70,7 +70,8 @@ const N = '2026-11-05';
   const a = dongCua(B, N, 11, 'Chiều'), b = dongCua(B, N, 11, 'Tối');
   ok(a.tt === 'khop' && a.nhan.includes('ft') && a.hrm.luong === 250000 && a.web.luong == null && b.hrmVi === 'chung' && b.chung === 'Chiều' && b.tt === 'khop', 'C4. lương tháng: một dòng HRM phủ hai ca web, không so giờ / tiền'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), hc('007', N, 'LLB', 'Ca tối', { vao: '17:30', ra: '23:00' })]), D0([nv(7)])), r = B.ngay[N].rows.find((x) => x.cs === 'LLB');
-  ok(r && r.hrmVi === 'box' && r.tt === 'khongso' && B.tong.lech === 0, 'C5. ca ở Box (web không chấm công Box): hiện, không tính lệch'); }
+  ok(r && r.hrmVi === 'box' && r.tt === 'khongso' && B.tong.lech === 0, 'C5. ca ở Box (web không chấm công Box): hiện, không tính lệch');
+  ok(B.hrmCo[`${N}|Tối|LLB`] === 1 && !r.chot, 'C6. ca ở Box vẫn đếm là 1 người có chấm công HRM (dòng cơ sở không ghi 0 người); không có nút Chốt'); }
 
 // ---- D. nghỉ / làm hộ / x2 / trừ / phạt — luật lấy nguyên từ phieuHrm
 { const cov = [{ id: 1, report_id: 1007, date: N, branch: 'LHP', shift: 'Sáng', absent_id: 8, absent: '8 – Web 8', helper_id: 7, helper: '7 – Web 7', reason: 'nho_ql', reason_label: 'Nhờ quản lý tìm', x2: true, hours: 5.75, deduct_hours: 5.75, fine: 0, approved: true }];

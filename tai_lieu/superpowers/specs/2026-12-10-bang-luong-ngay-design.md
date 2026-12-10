@@ -37,4 +37,4 @@ Anh Tiến: "để chốt được lương t sẽ cần 1 bảng lương theo ng
 - Nút Chốt ở dòng đỏ / vàng (đã sửa trên HRM, chưa tải lại file) + Chốt cả ca: dấu tạm, khoá mang dấu giờ file đang lưu nên tải file mới là tự hết. Nút Đồng ý thừa ở ca thừa người so với định biên.
 
 ## Bài thử
-`kiem_tra/bang_luong_ngay_tinh.mjs` (77 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 61 ý; qlt / ql bị chặn 4 ý).
+`kiem_tra/bang_luong_ngay_tinh.mjs` (78 ý), `kiem_tra/trinh_duyet/flow_bln304.js` (chu 63 ý; qlt / ql bị chặn 4 ý).

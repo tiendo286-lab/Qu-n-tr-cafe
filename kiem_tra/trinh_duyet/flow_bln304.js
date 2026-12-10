@@ -132,6 +132,12 @@ export default async ({ sleep, out }) => {
       ok(ht() && !nt() && dc('Chiều').querySelector('[data-db]').dataset.db === 'thua-ok' && /thừa 1 · anh đã đồng ý/.test(txt(dc('Chiều'))) && !o().querySelector('.bln-db.thua') && !/thừa/.test(txt($('#bln-db-ngay'))) && /thiếu 1/.test(txt(o())) && (window.__BCH_XONG[month] || []).includes(kt), '14m. bấm Đồng ý thừa: lưu lên máy chủ, ca đó không báo thừa nữa ở bảng và ở lịch (ca thiếu vẫn báo)');
       ht().click(); await wait(() => nt(), 50); await sleep(200); ok(nt() && o().querySelector('.bln-db.thua'), '14n. Hoàn tác: báo thừa lại');
       window.__BLN_DB = db0; window.__BCH_XONG[month] = xong0; await di(`${url}&ngay=${day}`, '#bln'); ok(txt($('#bln-so')) === so0 && !$('#bln-bang [data-chot]'), '14o. trả lại như trước'); }
+    // 14p. Lela Box: web không có phiếu ca, HRM có chấm công → dòng cơ sở đếm người theo HRM, ghi rõ chỉ xem (anh Tiến 10/12)
+    { const F = window.__BCH_FILE[month].luong.data, goc = F.ca.find((x) => x.d === day && x.vao), them = { ...goc, cs: 'LELA WORKING BOX', tenCa: 'Ca tối', tg: '17:30 - 23:00', vao: '17:31', ra: '23:00', gio: 5.5 };
+      F.ca.push(them); await di(`${url}&ngay=${day}`, '#bln');
+      const b = $$('#bln-bang tr.cs').find((x) => x.dataset.cs === 'LLB');
+      ok(b && /HRM 1 người đi làm/.test(txt(b)) && /web ghi 0/.test(txt(b)) && b.querySelector('[data-box]') && /chỉ xem, không so/.test(txt(b)) && !/khớp hết/.test(txt(b)) && !b.querySelector('[data-db]') && /chỉ HRM/.test(txt(b.nextElementSibling)) && b.nextElementSibling.dataset.tt === 'khongso', '14p. khối Lela Box: "HRM 1 người đi làm" (không ghi 0 người / khớp hết), không so định biên, dòng vẫn là chỉ xem');
+      F.ca.splice(F.ca.indexOf(them), 1); await di(`${url}&ngay=${day}`, '#bln'); ok(!$$('#bln-bang tr.cs').some((x) => x.dataset.cs === 'LLB'), '14q. trả lại như trước'); }
     const o5 = $(`#bln-cal button[data-d="${day}"]`);
     ok(o5.classList.contains('l') && /1 lệch/.test(txt(o5)) && /2 ngày còn lệch \(3 dòng\)/.test(txt($('#bln-so'))) && /2 lệch/.test(txt($(`#bln-cal button[data-d="${kia}"]`))) && /2 dòng thiếu phiếu/.test(txt($('#bln-so'))) && /1 dòng lệch/.test(txt($('#bln-ngay-so'))), '15. lịch tháng: ngày lệch tô đỏ kèm số dòng (ngày kia: 2 ca HRM có mà web không ghi); dòng đầu trang đếm ngày lệch và dòng thiếu phiếu');
     ok(/Web 115\.000đ \| HRM 103\.600đ/.test(txt($('#bln-bang .bln-ca[data-ca="Sáng"]'))) && $$('#bln-tong tr').length === 2 && new RegExp(cs).test(txt($('#bln-tong'))), '16. thanh mỗi ca có tổng lương Web | HRM; bảng tổng cả ngày theo cơ sở');
