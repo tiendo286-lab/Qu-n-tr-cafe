@@ -6,8 +6,8 @@
 //   · Dòng cần phiếu (nghỉ trừ / phạt, x2, phiếu thêm tay, trừ âm tiền, tiền ăn thông ca): tích = ĐỒNG Ý LẬP PHIẾU (khoá `d…`) → vào file nhập HRM → vàng; file HRM có phiếu → xanh.
 //   · Nghỉ / x2 không cần phiếu, đã khớp: chỉ xem (xanh).
 // Dấu cũ `x2: tru: phat: am: tc: kt:` (nghĩa "đã làm trên HRM") không tính là đồng ý; dấu `lc:` cũ của thieu_hrm bỏ qua.
-import { CA_SO, CS_SO, KIEU_SO } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.16';
-import { dyK } from './bang_cong_hrm_tinh.js?v=2026.12.09.16';
+import { CA_SO, CS_SO, KIEU_SO } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.1';
+import { dyK } from './bang_cong_hrm_tinh.js?v=2026.12.10.1';
 
 export const VIEC = { hrm: 'Sửa trên HRM', bu: 'Bù vào web', phieu: 'Lập phiếu trên HRM', duyet: 'Duyệt trên web' };
 const TICH_VANG = new Set(['thieu_ra', 'quen_cc', 'doi_quan', 'quen_phat', 'khac_cs', 'khac_ca']);

@@ -6,16 +6,16 @@
 //   ⑤ 5a xuất file phiếu nhập HRM (CHỈ phiếu đã tích đồng ý ở ③), 5b tải lại file HRM kiểm tra phiếu. Chốt + khoá tháng — đợt 3.
 // File HRM đọc NGAY TRÊN MÁY (SheetJS); dấu tích lưu máy chủ (tệp 296, khoá `lc: ngx: x2x: kh:` và khoá đồng ý `d…`); phiếu thêm tay ở tệp 299.
 // Còn chỗ lệch ca chưa xử lý (dòng "mở") thì KHOÁ không cho tải file phiếu (anh Tiến chốt 09/12; dòng vàng "chờ file" không khoá).
-import { LOAI, soCaHtml, soCaKhung, taiKhung } from './bang_cong_hrm_ca.js?v=2026.12.09.16';
-import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.09.16';
-import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.09.16';
-import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.09.16';
-import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.09.16';
-import { danhDau, hrmTuPhat, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.09.16';
-import { xlsx } from './excel.js?v=2026.12.09.16';
-import { rpc } from './sb.js?v=2026.12.09.16';
-import { dmy } from './tien.js?v=2026.12.09.16';
-import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.09.16';
+import { LOAI, soCaHtml, soCaKhung, taiKhung } from './bang_cong_hrm_ca.js?v=2026.12.10.1';
+import { docChamCongHrm, soCaHrm } from './bang_cong_hrm_ca_tinh.js?v=2026.12.10.1';
+import { gopNghi, soNghiHrm } from './bang_cong_hrm_nghi_tinh.js?v=2026.12.10.1';
+import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.10.1';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.10.1';
+import { danhDau, hrmTuPhat, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.10.1';
+import { xlsx } from './excel.js?v=2026.12.10.1';
+import { rpc } from './sb.js?v=2026.12.10.1';
+import { dmy } from './tien.js?v=2026.12.10.1';
+import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.10.1';
 
 const CS_TAY = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'];
 const BUOC = [['1', 'Tải file HRM'], ['2', 'Phiếu trên HRM'], ['3', 'So ca'], ['4', 'Bảng công theo ngày'], ['5', 'Xuất phiếu']];

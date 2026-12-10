@@ -1,11 +1,11 @@
 // Báo cáo lịch tuần (chuyển từ database.py của bản offline 1.7.6: week_schedule_summary, schedule_warning_report,
 // staffing_report_rows, employee_schedule_report, order_report_details, branch_schedule_report, ...)
-import { ASSIGNED, SENIOR, WD_SHORT, WEEKDAYS, catalog, closure, daNgung, isFT, rankCmp, requirements, segText, staffSegments } from './data.js?v=2026.12.09.16';
+import { ASSIGNED, SENIOR, WD_SHORT, WEEKDAYS, catalog, closure, daNgung, isFT, rankCmp, requirements, segText, staffSegments } from './data.js?v=2026.12.10.1';
 
 // Thiếu / thừa của một ô (cơ sở · ngày · ca). Ô có người FULL TIME: theo số người có mặt từng khoảng giờ (x.st).
 export const isShort = (x) => (x.st ? x.st === 'short' : x.actual < x.required);
 export const isOver = (x) => (x.st ? x.st === 'over' : x.actual > x.required);
-import { sel, selAll } from './sb.js?v=2026.12.09.16';
+import { sel, selAll } from './sb.js?v=2026.12.10.1';
 
 const rankSort = (a, b) => rankCmp(a.rank, b.rank) || String(a.name).localeCompare(String(b.name), 'vi');
 
