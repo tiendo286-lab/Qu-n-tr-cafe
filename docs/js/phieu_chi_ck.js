@@ -1,9 +1,9 @@
 // Bước 54: phiếu chi chuyển khoản ngay ở trang Đối soát ca — chuyển khoản lệch vì tiền đi ra khỏi tài khoản
 // (chi phí của quán → Thu chi; chủ / quản lý rút → Sổ quỹ). Số tiền tự cộng vào "tiền chuyển ra" của tài khoản ở ca đó.
-import { rpc } from './sb.js?v=2026.12.10.10';
-import { khoaNut } from './hoi_trung.js?v=2026.12.10.10';
-import { bindMoneyInputs, fmt, parseMoney, signed, vnd } from './tien.js?v=2026.12.10.10';
-import { dialog, html, showSaved, str } from './ui.js?v=2026.12.10.10';
+import { rpc } from './sb.js?v=2026.12.10.11';
+import { khoaNut } from './hoi_trung.js?v=2026.12.10.11';
+import { bindMoneyInputs, fmt, parseMoney, signed, vnd } from './tien.js?v=2026.12.10.11';
+import { dialog, html, showSaved, str } from './ui.js?v=2026.12.10.11';
 
 const KIND = { chi_phi: 'Chi phí của quán', rut_quy: 'Chủ / quản lý rút tiền' };
 
