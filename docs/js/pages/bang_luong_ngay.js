@@ -14,7 +14,7 @@ export const perm = 'bao_cao';
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN'), h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const so = (n) => (n ? vnd(n) : '—');
 const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-const NHAN = { nghi: ['nghỉ', 'ng'], ho: ['làm hộ', 'ho'], x2: ['x2', 'x2'], tc: ['thông ca', 'ho'], tm: ['trả ngoài', 'tm'], ft: ['lương tháng', 'ft'], xem: ['chấm trên HRM', 'ft'] };
+const NHAN = { nghi: ['nghỉ', 'ng'], ho: ['làm hộ', 'ho'], x2: ['x2', 'x2'], tc: ['thông ca', 'ho'], tm: ['trả ngoài', 'tm'], ft: ['lương tháng', 'ft'], xem: ['chấm trên HRM', 'ft'], kdb: ['kế toán · không tính định biên', 'hr'] };
 const CSS = html`<style>
 #bln { font-size: 14px; }
 #bln .bln-box { background: var(--card, #fff); border: 1px solid var(--line, #e6ded3); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
@@ -95,7 +95,7 @@ function ngayHtml(B, d, chiLech, db = () => null) {
   const khoi = (ca, ten) => { const ds = n.rows.filter((r) => r.ca === ca); if (!ds.length) return ''; const t = tongDs(ds);
     const than = CS.concat([...new Set(ds.map((r) => r.cs))].filter((c) => !CS.includes(c))).map((cs) => { const a = ds.filter((r) => r.cs === cs); if (!a.length) return ''; const tc = tongDs(a), b = a.filter(hien); if (chiLech && !b.length) return '';
       const x = ca ? db(d, ca, cs) : null;   // so với định biên: số người lấy theo HRM + người trả ngoài (anh Tiến 10/12)
-      const nguoi = x ? html`HRM ${x.hrm} người đi làm${x.tm ? ` + ${x.tm} trả ngoài` : ''} <span class="bln-chu" style="font-weight:400">(web ghi ${tc.nguoi})</span> · <span class="bln-db ${x.st}" data-db="${x.st}">định biên ${x.need} → ${x.st === 'du' ? 'đủ' : x.st === 'thieu' ? `thiếu ${-x.diff}` : `thừa ${x.diff}`}</span>` : `${tc.nguoi} người đi làm`;
+      const nguoi = x ? html`HRM ${x.hrm} người đi làm${x.tm ? ` + ${x.tm} trả ngoài` : ''} <span class="bln-chu" style="font-weight:400">(web ghi ${tc.nguoi}${a.some((r) => r.kieu !== 'nghi' && r.nhan.includes('kdb')) ? ' · không tính kế toán' : ''})</span> · <span class="bln-db ${x.st}" data-db="${x.st}">định biên ${x.need} → ${x.st === 'du' ? 'đủ' : x.st === 'thieu' ? `thiếu ${-x.diff}` : `thừa ${x.diff}`}</span>` : `${tc.nguoi} người đi làm`;
       return html`<tr class="cs" data-cs="${cs}"><td colspan="15"><span class="bln-cs">${cs}</span> · ${nguoi} · ${nhanLech(tc)}</td></tr>${b.map(dong)}`; });
     if (chiLech && !t.lech && !t.phieu) return html`<div class="bln-ca" data-ca="${ca}"><strong>${ten}</strong><span>${t.nguoi} người · khớp hết (đang ẩn dòng khớp)</span></div>`;
     return html`<div class="bln-ca" data-ca="${ca}"><strong>${ten}</strong><span>${t.nguoi} người · Web ${vnd(t.wl)}đ | HRM ${vnd(t.hl)}đ · ${nhanLech(t)}</span></div>
