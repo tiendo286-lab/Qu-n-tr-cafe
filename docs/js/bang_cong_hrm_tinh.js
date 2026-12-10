@@ -27,7 +27,7 @@ export function phieuHrm(D, X) {
     }
     return by.get(k);
   };
-  const them = (id, nhan, it) => { const p = nguoi(id, nhan); it.xong = xong.has(it.k); p.items.push(it); };
+  const them = (id, nhan, it) => { const p = nguoi(id, nhan); it.xong = xong.has(it.k); it.dy = xong.has(`d${it.k}`); p.items.push(it); };   // xong = dấu cũ "đã làm" · dy = đã tích đồng ý lập (10/12)
   for (const c of covers) {
     if (!c.approved) continue;
     const noi = { date: c.date, branch: c.branch, shift: c.shift };

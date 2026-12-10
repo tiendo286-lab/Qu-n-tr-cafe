@@ -45,7 +45,7 @@ export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
   const gan = new Set();
   for (const p of SC.lech) for (const i of p.items) {
     const id = i.ng?.id ?? i.x2?.id, ks = i.ng ? [`tru:${id}`, `phat:${id}`] : i.x2 ? [`x2:${id}`] : [];
-    i.ph = (phOf.get(Number(p.e)) || []).filter((x) => ks.includes(x.k)).map((x) => { gan.add(x.k); return { i: x, s: T.get(x.k) }; });
+    i.ph = (phOf.get(Number(p.e)) || []).filter((x) => ks.includes(x.k)).map((x) => { gan.add(x.k); return { i: x, s: T.get(x.k), ok: xong.has(dyK(x.k)) }; });
     i.dy = i.ph.map((x) => dyK(x.i.k));
     const lech = (i.ng?.lech || i.x2?.lech || []).filter((x) => x !== 'thieu_phieu');
     if (i.ph.length) { i.tich = 'tay'; i.tt = ttPhieu(i.ph, xong); i.viec = i.tt === 'xanh' ? '' : 'phieu'; }
@@ -57,7 +57,7 @@ export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
     else { i.tich = 'xem'; i.tt = 'xanh'; i.viec = ''; }
   }
   for (const [e, ds] of phOf) { const p = by.get(Number(e)); p.phLe = []; p.tc = [];
-    for (const x of ds) { if (gan.has(x.k)) continue; const o = { i: x, s: T.get(x.k), dy: [dyK(x.k)] }; o.tt = ttPhieu([o], xong); o.viec = o.tt === 'xanh' ? '' : 'phieu'; (x.loai === 'tc' ? p.tc : p.phLe).push(o); } }
+    for (const x of ds) { if (gan.has(x.k)) continue; const o = { i: x, s: T.get(x.k), dy: [dyK(x.k)], ok: xong.has(dyK(x.k)) }; o.tt = ttPhieu([o], xong); o.viec = o.tt === 'xanh' ? '' : 'phieu'; (x.loai === 'tc' ? p.tc : p.phLe).push(o); } }
   // dòng đã khớp: khoá `kh:` đã nhớ, hoặc dòng `lc:` anh đã tích mà file mới không còn
   const co = new Set(SC.lech.flatMap((p) => p.items.map((i) => i.k))), da = new Set();
   for (const k of xong) { const g = giaiKhoa(k); if (!g || co.has(g.k) || da.has(g.k)) continue; da.add(g.k); const p = khung(g.e); (p.cu ||= []).push(g); }
@@ -69,7 +69,7 @@ export function danhDau(SC, P, T, xong = new Set(), nguoi = []) {
     p.n = tat.length; p.nx = tat.filter((t) => t === 'xanh').length; p.tt = p.nx === p.n ? 'xong' : tat.includes('mo') ? 'mo' : 'vang';
     for (const o of [...p.items, ...p.phLe, ...p.tc]) if (o.viec && o.tt !== 'xanh') dv[o.viec] += 1; }
   SC.dem.viec = dv;
-  SC.conLech = SC.lech.flatMap((p) => p.items).filter((i) => i.khoa && i.tt === 'mo').length;
+  SC.conLech = SC.lech.flatMap((p) => p.items).filter((i) => i.khoa && i.tt === 'mo').length; SC.conVang = SC.lech.flatMap((p) => p.items).filter((i) => i.khoa && i.tt === 'vang').length;
   SC.conPhieu = SC.lech.reduce((a, p) => a + [...p.items.filter((i) => i.ph.length), ...p.phLe, ...p.tc].filter((o) => o.tt === 'mo').length, 0);
   return SC;
 }
