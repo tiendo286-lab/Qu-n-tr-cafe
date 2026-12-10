@@ -47,7 +47,12 @@ export const khoaThu = (e, d, rid) => `blt:${Number(e) || 0}:${String(d).replace
 // khoá mang dấu giờ của file đang lưu (tepSo), tải file mới thì khoá cũ tự hết; file mới còn lệch thì dòng đỏ lại (anh chọn "Tự hết, còn lệch thì đỏ lại").
 const soMa = (r) => (Number(r.e) > 0 ? Number(r.e) : 900000000 + [...String(r.code || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 99999989, 7));
 export const tepSo = (at) => String(at || '').replace(/\D/g, '').slice(2, 14) || '0';   // '2026-12-10 15:21:33' → '261210152133'
-export const khoaChot = (r, tep = '0') => `blc:${soMa(r)}:${String(r.d).replace(/-/g, '')}:${(CA.indexOf(r.ca) + 1) * 100 + (CS.indexOf(r.cs) + 1) * 10 + ['lam', 'nghi', 'hrm', 'khoan'].indexOf(r.kieu) + 1}:${String(tep || '').replace(/\D/g, '').slice(0, 12) || '0'}`;
+const viTri = (r) => (CA.indexOf(r.ca) + 1) * 100 + (CS.indexOf(r.cs) + 1) * 10 + ['lam', 'nghi', 'hrm', 'khoan'].indexOf(r.kieu) + 1;
+export const khoaChot = (r, tep = '0') => `blc:${soMa(r)}:${String(r.d).replace(/-/g, '')}:${viTri(r)}:${String(tep || '').replace(/\D/g, '').slice(0, 12) || '0'}`;
+// Bấm Chốt mở bảng giờ hai bên rồi chọn (anh Tiến 10/12: "chốt sẽ là có bảng giờ, chốt web hoặc chốt hrm"):
+//   Chốt theo WEB = web đúng, anh đã / sẽ sửa HRM → khoá blc ở trên (tạm, tải file mới tự hết).
+//   Chốt theo HRM = HRM đúng, để nguyên, KHÔNG sửa gì trên web (anh chọn "Chỉ ghi dấu") → khoá blh, giữ cả khi tải file mới; khoá mang giờ HRM + giờ web của ca nên số đổi thì phải chốt lại.
+export const khoaChotHrm = (r) => `blh:${soMa(r)}:${String(r.d).replace(/-/g, '')}:${viTri(r)}:${Math.round((Number(r.hrm?.gio) || 0) * 100) * 10000 + Math.round((Number(r.web?.gio) || 0) * 100)}`;
 // Nút "Đồng ý thừa" ở ca thừa người so với định biên (anh Tiến 10/12: "t bấm xác nhận là ca có thừa tức là t đồng ý") — khoá theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại).
 export const khoaThua = (d, ca, cs, diff) => `bld:${String(d).replace(/-/g, '')}:${CA.indexOf(ca) + 1}:${CS.indexOf(cs) + 1}:${Math.abs(Math.round(Number(diff) || 0))}`;
 export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [], thuKhac = {}, tep = '0' } = {}) {   // tep = tepSo(giờ lưu file HRM)   // thuKhac = { mã số người: số ca thử việc đã tích ở THÁNG KHÁC }
@@ -184,10 +189,10 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     const khongSo = chiXem || kToan || !!r.thu?.duyet || ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
     r.tt = r.lech.length ? 'lech' : r.lechP.length ? 'phieu' : khongSo || (r.kieu === 'khoan' && !r.items.some((i) => i.trang === 'co')) ? 'khongso' : 'khop';
     // đã bấm Chốt (đã sửa trên HRM, chờ tải file): không còn tính là dòng lệch / thiếu phiếu; chữ lệch giữ ở lechC / lechPC để xem
-    if (coL && (r.tt === 'lech' || r.tt === 'phieu')) { const k = khoaChot(r, tep); r.chot = { k, duyet: DUYET.has(k) };
+    if (coL && (r.tt === 'lech' || r.tt === 'phieu')) { const k = khoaChot(r, tep), kh = khoaChotHrm(r), theo = DUYET.has(kh) ? 'hrm' : DUYET.has(k) ? 'web' : ''; r.chot = { k, kh, theo, duyet: !!theo, kd: theo === 'hrm' ? kh : k };   // theo = 'web' | 'hrm' | '' · kd = khoá đang có hiệu lực (để Hoàn tác)
       if (r.chot.duyet) { r.lechC = r.lech; r.lechPC = r.lechP; r.lech = []; r.lechP = []; r.tt = 'chot'; } }
-    const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, duyet: 0, thu: 0, chot: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
-    n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1; if (r.gio?.duyet) n.duyet += 1; if (r.thu?.duyet) n.thu += 1; if (r.chot?.duyet) n.chot += 1;
+    const n = (ngay[r.d] ||= { d: r.d, rows: [], lech: 0, phieu: 0, duyet: 0, thu: 0, chot: 0, chotH: 0, web: { nguoi: new Set(), gio: 0, tien: 0 }, hrm: { nguoi: new Set(), gio: 0, tien: 0 } });
+    n.rows.push(r); if (r.lech.length) n.lech += 1; if (r.lechP.length) n.phieu += 1; if (r.gio?.duyet) n.duyet += 1; if (r.thu?.duyet) n.thu += 1; if (r.chot?.duyet) n.chot += 1; if (r.chot?.theo === 'hrm') n.chotH += 1;
     if (r.kieu === 'lam') { n.web.nguoi.add(r.e); n.web.gio += r.web.gio; n.web.tien += (r.web.luong || 0); }
     if (r.web) n.web.tien += r.web.cong - r.web.tru - r.web.phat;
     if (r.hrm) { if (r.hrm.vao || r.hrm.gio) n.hrm.nguoi.add(maGon(r.code)); n.hrm.gio += r.hrm.gio; n.hrm.tien += (r.hrm.luong || 0) + r.hrm.pc + r.hrm.cong - r.hrm.tru - r.hrm.phat; } }
@@ -199,6 +204,6 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   // ca anh đã tích "Thử việc, không lương": người đó có đi làm (web ghi) dù HRM không có ca → vẫn tính có mặt khi so định biên (anh Tiến 10/12: "vẫn phải tính đủ định biên chứ")
   const tvCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.thu?.duyet && !r.nhan.includes('tm') && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; tvCo[kk] = (tvCo[kk] || 0) + 1; }
   // ca đã Chốt mà file HRM đang lưu chưa có người đó chấm công ở ca này (HRM chưa có ca / chưa chấm công — anh nói đã bổ sung): tạm tính là có mặt tới khi tải file mới
-  const chCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.chot?.duyet && !r.nhan.includes('tm') && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; if (!hrmCo[kk]?.has(maGon(r.code))) chCo[kk] = (chCo[kk] || 0) + 1; }
-  return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, chCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0) } };
+  const chCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.chot?.theo === 'web' && !r.nhan.includes('tm') && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; if (!hrmCo[kk]?.has(maGon(r.code))) chCo[kk] = (chCo[kk] || 0) + 1; }
+  return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, chCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
 }

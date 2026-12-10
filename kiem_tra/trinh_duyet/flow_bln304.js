@@ -113,17 +113,28 @@ export default async ({ sleep, out }) => {
     // 14e–14o. nút Chốt (đã sửa trên HRM, chờ tải file — dấu tạm) + Chốt cả ca + Đồng ý thừa (anh Tiến 10/12)
     { const nc = (r) => r.querySelector('button.ch[data-ck^="blc:"]'), nh = (r) => r.querySelector('button[data-hoan^="blc:"]'), dc = (c) => $$('#bln-bang .bln-ca').find((x) => x.dataset.ca === c)?.nextElementSibling?.querySelector('tr.cs'), o = () => $(`#bln-cal button[data-d="${day}"]`);
       const so0 = txt($('#bln-so')), xong0 = [...(window.__BCH_XONG[month] || [])], at0 = window.__BCH_FILE[month].luong.at;
+      const hop = () => $('#bln-hop'), chon = async (nut, theo) => { nut.click(); await wait(() => hop(), 50); const t = txt(hop()); hop().querySelector(`button[data-hop="${theo}"]`).click(); await wait(() => !hop(), 50); await sleep(250); return t; };   // bấm Chốt → bảng giờ hai bên → chọn theo web / theo HRM
       ok(nc(row(H)) && nc(row(A)) && !nc(row(K)) && !nc(row(B)) && !nc(row(M)) && dc('Sáng').querySelector('button[data-chotca]')?.dataset.chotca.split(',').length === 2, '14e. dòng đỏ / vàng có nút Chốt, dòng khớp không có; khối có 2 dòng chưa chốt có nút Chốt cả ca');
-      const kc = nc(row(H)).dataset.ck; nc(row(H)).click(); await wait(() => nh(row(H)), 50); await sleep(200);
-      ok(nh(row(H)) && !nc(row(H)) && row(H).dataset.tt === 'chot' && row(H).dataset.chot === '1' && !row(H).classList.contains('l') && /Đã chốt/.test(txt(row(H))) && /Giờ tính lương lệch 0,57 giờ/.test(txt(row(H))) && !row(H).querySelector('button[data-duyet^="bln:"]') && (window.__BCH_XONG[month] || []).includes(kc), '14f. bấm Chốt: lưu lên máy chủ, dòng hết đỏ, ghi "Đã chốt" + nút Hoàn tác, chữ lệch cũ vẫn xem được');
+      const kc = nc(row(H)).dataset.ck; nc(row(H)).click(); await wait(() => hop(), 50);
+      ok(hop() && $$('#bln-hop tr[data-hk]').length === 1 && /06:45 – 12:30/.test(txt(hop())) && /07:19 – 12:31/.test(txt(hop())) && /5,75/.test(txt(hop())) && /5,18/.test(txt(hop())) && /115\.000/.test(txt(hop())) && /103\.600/.test(txt(hop())) && /Giờ tính lương lệch 0,57 giờ/.test(txt(hop())) && hop().querySelector('button[data-hop="web"]') && hop().querySelector('button[data-hop="hrm"]') && !nh(row(H)), '14e2. bấm Chốt: mở bảng giờ hai bên (web cạnh HRM: vào – ra, giờ, lương) + hai nút Chốt theo web / Chốt theo HRM; chưa lưu gì');
+      hop().querySelector('button[data-hop="huy"]').click(); await wait(() => !hop(), 50); ok(!hop() && nc(row(H)) && !(window.__BCH_XONG[month] || []).includes(kc), '14e3. Huỷ: đóng bảng, không đổi gì');
+      await chon(nc(row(H)), 'web');
+      ok(nh(row(H)) && !nc(row(H)) && row(H).dataset.tt === 'chot' && !row(H).classList.contains('l') && /Đã chốt theo web/.test(txt(row(H))) && row(H).dataset.chot === 'web' && /Giờ tính lương lệch 0,57 giờ/.test(txt(row(H))) && !row(H).querySelector('button[data-duyet^="bln:"]') && (window.__BCH_XONG[month] || []).includes(kc), '14f. bấm Chốt: lưu lên máy chủ, dòng hết đỏ, ghi "Đã chốt" + nút Hoàn tác, chữ lệch cũ vẫn xem được');
       ok(/1 dòng đã chốt chờ tải file/.test(txt($('#bln-so'))) && !o().classList.contains('l') && o().classList.contains('p') && !dc('Sáng').querySelector('button[data-chotca]') && /1 dòng đã chốt/.test(txt(dc('Sáng'))), '14g. dòng đầu trang đếm dòng đã chốt; ô ngày hết đỏ (còn vàng vì dòng thiếu phiếu chưa chốt)');
-      await di(`${url}&ngay=${day}`, '#bln'); ok(nh(row(H)) && row(H).dataset.chot === '1', '14h. mở lại trang: dấu Chốt còn nguyên');
+      await di(`${url}&ngay=${day}`, '#bln'); ok(nh(row(H)) && row(H).dataset.chot === 'web', '14h. mở lại trang: dấu Chốt còn nguyên');
       nh(row(H)).click(); await wait(() => nc(row(H)), 50); await sleep(200);
       ok(nc(row(H)) && row(H).classList.contains('l') && !row(H).dataset.chot && !(window.__BCH_XONG[month] || []).includes(kc) && txt($('#bln-so')) === so0, '14i. Hoàn tác: đỏ lại như cũ');
-      dc('Sáng').querySelector('button[data-chotca]').click(); await wait(() => nh(row(H)) && nh(row(A)), 50); await sleep(300);
+      { const t = await chon(dc('Sáng').querySelector('button[data-chotca]'), 'web'); ok(/Chốt 2 dòng/.test(t) && new RegExp(H.code).test(t) && new RegExp(A.code).test(t), '14j0. Chốt cả ca: bảng giờ liệt kê đủ các dòng đỏ / vàng của khối'); }
       ok(nh(row(H)) && nh(row(A)) && row(A).dataset.tt === 'chot' && dc('Sáng').querySelector('[data-chothet]') && /đã chốt hết \(2 dòng\)/.test(txt(dc('Sáng'))) && o().classList.contains('c') && /đã chốt/.test(txt(o())) && /2 dòng đã chốt chờ tải file/.test(txt($('#bln-so'))), '14j. Chốt cả ca: mọi dòng đỏ / vàng của khối thành đã chốt; ô ngày chuyển xanh nhạt "đã chốt"');
       window.__BCH_FILE[month].luong.at = '2026-11-06 10:00:00'; await di(`${url}&ngay=${day}`, '#bln');   // tải file HRM mới = dấu giờ file đổi
       ok(nc(row(H)) && nc(row(A)) && row(H).classList.contains('l') && !row(H).dataset.chot && txt($('#bln-so')) === so0 && nc(row(H)).dataset.ck !== kc, '14k. tải file HRM mới: dấu Chốt cũ tự hết, dòng còn lệch đỏ lại');
+      // Chốt theo HRM: HRM đúng, để nguyên — dấu giữ cả khi tải file mới
+      { const kh = () => (window.__BCH_XONG[month] || []).find((k) => k.startsWith('blh:')), hh = (r) => r.querySelector('button[data-hoan^="blh:"]');
+        await chon(nc(row(H)), 'hrm');
+        ok(hh(row(H)) && row(H).dataset.chot === 'hrm' && row(H).dataset.tt === 'chot' && /Đã chốt theo HRM/.test(txt(row(H))) && /HRM đúng, để nguyên/.test(txt(row(H))) && kh() && /1 dòng đã chốt theo HRM/.test(txt($('#bln-so'))) && !/chờ tải file/.test(txt($('#bln-so'))) && /5,75/.test(txt(row(H).querySelectorAll('td')[2])), '14k2. Chốt theo HRM: lưu khoá riêng, dòng ghi "Đã chốt theo HRM", giờ công web KHÔNG đổi');
+        window.__BCH_FILE[month].luong.at = '2026-11-07 11:00:00'; await di(`${url}&ngay=${day}`, '#bln');
+        ok(hh(row(H)) && row(H).dataset.chot === 'hrm' && nc(row(A)), '14k3. tải file HRM mới: dấu Chốt theo HRM vẫn giữ (dòng khác chưa chốt vẫn có nút)');
+        hh(row(H)).click(); await wait(() => nc(row(H)), 50); await sleep(200); ok(nc(row(H)) && row(H).classList.contains('l') && !kh(), '14k4. Hoàn tác Chốt theo HRM: đỏ lại'); }
       window.__BCH_FILE[month].luong.at = at0; window.__BCH_XONG[month] = xong0;
       const db0 = window.__BLN_DB; window.__BLN_DB = db0.map((x) => (x.shift === 'Chiều' ? { ...x, need: 0 } : x)); await di(`${url}&ngay=${day}`, '#bln');   // ca Chiều: định biên 0, có 1 người → thừa 1
       const nt = () => dc('Chiều').querySelector('button[data-tk^="bld:"]'), ht = () => dc('Chiều').querySelector('button[data-hoan^="bld:"]');

@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, THU_TOI_DA, khoaChot, khoaThua, tepSo } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -201,6 +201,14 @@ const N = '2026-11-05';
   const X = { khoan: [{ id: 8, e: 9, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] }; B = chay(W, F, D, X); r = dongCua(B, N, 9); const k9 = r.chot?.k;
   ok(r.tt === 'phieu' && k9 && (r = dongCua(chay(W, F, D, X, [k9]), N, 9)).tt === 'chot' && !r.lechP.length && r.lechPC.length === 1, 'L6. dòng vàng (thiếu phiếu) cũng Chốt được');
   ok(!dongCua(chay(W, null, D), N, 7).chot && RE.test(khoaChot({ e: null, code: 'TV12', d: N, ca: '', cs: 'XX', kieu: 'khoan' }, T2)), 'L7. chưa có file HRM thì không có nút Chốt; mã có chữ vẫn ra khoá đúng dạng');
+  // Chốt theo HRM (HRM đúng, để nguyên): khoá riêng, giữ cả khi tải file mới; số giờ đổi thì phải chốt lại
+  { const B0 = chay(W, F, D), r7 = dongCua(B0, N, 7), r8 = dongCua(B0, N, 8), h7 = r7.chot.kh, h8 = r8.chot.kh;
+    ok(h7 === 'blh:7:20261105:111:575' && h8 === `blh:8:20261105:111:${518 * 10000 + 575}` && h8 === khoaChotHrm(r8) && RE.test(h7) && RE.test(h8) && r7.chot.theo === '' && r7.chot.kd === r7.chot.k, 'L9. mỗi dòng đỏ có thêm khoá Chốt theo HRM (người · ngày · ca-cơ sở · giờ HRM + giờ web), đúng dạng máy chủ nhận');
+    let B1 = chay(W, F, D, {}, [h7, h8], {}, T2), a = dongCua(B1, N, 7), b = dongCua(B1, N, 8);
+    ok(a.tt === 'chot' && a.chot.theo === 'hrm' && a.chot.kd === h7 && b.tt === 'chot' && b.chot.theo === 'hrm' && B1.ngay[N].chot === 2 && B1.ngay[N].chotH === 2 && B1.tong.chotH === 2 && !B1.ngay[N].lech, 'L10. Chốt theo HRM: hết lệch, đếm riêng, và GIỮ cả khi tải file mới (dấu giờ file khác)');
+    ok(!B1.chCo[kk] && chay(W, F, D, {}, [k7]).ngay[N].chotH === 0 && dongCua(chay(W, F, D, {}, [k7]), N, 7).chot.theo === 'web', 'L11. Chốt theo HRM ở ca HRM không có: KHÔNG tính người đó có mặt khi so định biên (HRM đúng = không đi làm); Chốt theo web thì tính');
+    const F2 = file([hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:49', gio: 4.68 }), hc('009', N, 'LHP', 'Ca Sáng'), hc('007', '2026-11-06', 'LHP', 'Ca Sáng')]); B1 = chay(W, F2, D, {}, [h8]);
+    ok(dongCua(B1, N, 8).tt === 'lech' && dongCua(B1, N, 8).chot.kh !== h8, 'L12. file mới mà giờ HRM của ca đó đổi: dấu Chốt theo HRM cũ hết hiệu lực, đỏ lại để anh xem'); }
   ok(khoaThua(N, 'Chiều', 'LHP', 1) === 'bld:20261105:2:1:1' && RE.test(khoaThua(N, 'Tối', 'LLB', 3)) && khoaThua(N, 'Chiều', 'LHP', 2) !== khoaThua(N, 'Chiều', 'LHP', 1), 'L8. khoá Đồng ý thừa theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại)'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
