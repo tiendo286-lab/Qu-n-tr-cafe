@@ -69,11 +69,12 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const ten = new Map();   // mã gọn → { e, code, name }
   for (const r of D?.rows || []) ten.set(maGon(r.code), { e: Number(r.employee_id), code: r.code, name: r.name });
   for (const w of W) { if (!trong(w.d)) continue; ten.set(maGon(w.code), { e: Number(w.e), code: w.code, name: w.name }); o(maGon(w.code), w.d).ws.push(w); }
-  const hrmCo = {};
+  const hrmCo = {}, hrmCa = {};
   for (const h of (coL ? L.ca : [])) { if (!trong(h.d)) continue;
     if (psNgan(h)) continue;   // ca phát sinh rất ngắn: bỏ như soCaHrm (theo khung giờ thật — ca anh thêm tay trên HRM không bị bỏ)
     const csW = CS_WEB.get(String(h.cs).toLowerCase()) || h.cs, phu = phuCa(h);
-    if (h.vao && !khongDb(h.ma, csW)) for (const ca of phu) { const kk = `${h.d}|${ca}|${csW}`; (hrmCo[kk] ||= new Set()).add(maGon(h.ma)); }   // người HRM có chấm công vào ở ca này (ca dài phủ ca nào tính ca đó — như định biên)
+    if (h.vao && !khongDb(h.ma, csW)) for (const ca of phu) { const kk = `${h.d}|${ca}|${csW}`; (hrmCo[kk] ||= new Set()).add(maGon(h.ma)); }
+    if (h.vao && !khongDb(h.ma, csW)) for (const ca of phu) (hrmCa[`${h.d}|${ca}|${csW}|${maGon(h.ma)}`] ||= h);   // để kê người ca dài (vd Full time tối 15:00–23:00) ở ca bị chồng giờ   // người HRM có chấm công vào ở ca này (ca dài phủ ca nào tính ca đó — như định biên)
     o(h.ma, h.d).hs.push({ ...h, csGoc: h.cs, cs: csW, phu, da: new Set(), ws: [] }); }
   const coBox = W.some((w) => w.cs === 'LLB');
   const nghi = new Map();   // người nghỉ theo (mã|ngày): dòng covers có người nghỉ, còn tính nghỉ
@@ -205,5 +206,10 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const tvCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.thu?.duyet && !r.nhan.includes('tm') && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; tvCo[kk] = (tvCo[kk] || 0) + 1; }
   // ca đã Chốt mà file HRM đang lưu chưa có người đó chấm công ở ca này (HRM chưa có ca / chưa chấm công — anh nói đã bổ sung): tạm tính là có mặt tới khi tải file mới
   const chCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.chot?.theo === 'web' && !r.nhan.includes('tm') && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; if (!hrmCo[kk]?.has(maGon(r.code))) chCo[kk] = (chCo[kk] || 0) + 1; }
-  return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, chCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
+  // người HRM đếm vào ca × cơ sở này (ca dài chồng giờ) mà dòng của họ đang nằm ở ca khác — kê một dòng nhỏ ở ca này để anh biết ai (anh Tiến 10/12: "làm luôn dòng mã 145 trong ca chiều")
+  const coDong = new Set(rows.filter((r) => r.kieu !== 'nghi').map((r) => `${r.d}|${r.ca}|${r.cs}|${maGon(r.code)}`)), caDai = {};
+  for (const [kk, set] of Object.entries(hrmCo)) for (const g of set) { if (coDong.has(`${kk}|${g}`)) continue; const h = hrmCa[`${kk}|${g}`]; if (!h) continue;
+    const [d, , cs] = kk.split('|'), noi = rows.find((r) => r.d === d && r.cs === cs && maGon(r.code) === g && r.kieu !== 'nghi' && (r.hrm ? r.hrm.vao === (h.vao || '') : true)), p = ten.get(g);
+    (caDai[kk] ||= []).push({ ma: p?.code || h.maGoc || h.ma, ten: p?.name || h.ten || '', tenCa: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', caHien: noi?.ca || '' }); }
+  return { coL, coTien, ngay, caDai, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, chCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
 }

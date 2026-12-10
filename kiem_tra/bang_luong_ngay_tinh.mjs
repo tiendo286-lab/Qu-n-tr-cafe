@@ -217,5 +217,12 @@ const N = '2026-11-05';
   ok(n5.rows.map((r) => `${r.ca}${r.cs}`).join(',') === 'SángHS,TốiLHP,TốiĐK' && Object.keys(B.ngay).length === 2 && !B.ngay['2026-12-01'], 'E1. xếp Sáng → Chiều → Tối, trong ca theo LHP · ĐK · HS · LL · LLB; bỏ ngày ngoài tháng');
   ok(n5.web.nguoi === 3 && Math.abs(n5.web.gio - 16.75) < 1e-9, 'E2. tổng người và giờ web của ngày'); }
 
+// ---- K. người ca dài (Full time tối 15:00–23:00) được đếm vào ca Chiều nhưng dòng nằm ở ca Tối → kê ở ca Chiều (anh Tiến 10/12)
+{ const B = chay([w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5 }), w(11, N, 'LHP', 'Tối', { ft: true, in: '15:00', out: '23:00', gio: 8 })],
+    file([hc('007', N, 'LHP', 'Ca chiều', { vao: '12:30', ra: '17:30', gio: 5 }), hc('011', N, 'LHP', 'Full time ca tối', { ft: true, vao: '15:00', ra: '23:00', gio: 8, luong: 250000 })]), D0([nv(7), nv(11)]));
+  const k = B.caDai[`${N}|Chiều|LHP`] || [];
+  ok(B.hrmCo[`${N}|Chiều|LHP`] === 2 && k.length === 1 && k[0].ma === '11' && k[0].tenCa === 'Full time ca tối' && k[0].vao === '15:00' && k[0].ra === '23:00' && k[0].caHien === 'Tối', 'K1. ca Chiều kê người Full time tối được đếm định biên, dòng lương ở Ca Tối');
+  ok(!B.caDai[`${N}|Tối|LHP`] && !(B.caDai[`${N}|Chiều|LHP`] || []).some((p) => p.ma === '7'), 'K2. người đã có dòng ở ca đó thì không kê thêm'); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
