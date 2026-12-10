@@ -87,5 +87,5 @@ cp "$D/flow_tt289.js" "$W/test/"   # tệp 292: thanh toán kho theo từng phi�
 cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành thẻ của Kế toán · flow_qk294 (tệp 294)
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được
-cp "$D/flow_bch296.js" "$W/test/" 2>/dev/null || true   # 09/12: Bảng công › Việc cần làm trên HRM (tệp 296)
+cp "$D/flow_bch296.js" "$D/flow_bln304.js" "$W/test/" 2>/dev/null || true   # 09/12: Bảng công › Việc cần làm trên HRM (tệp 296)
 cp "$D/flow_hh301.js" "$W/test/"   # 09/12: hàng hoá theo người được giao việc hàng (tệp 301)

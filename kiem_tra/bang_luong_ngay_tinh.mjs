@@ -1,0 +1,111 @@
+// Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
+// Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
+import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
+import { bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
+
+let n = 0; const hong = [];
+const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
+const CSH = { LHP: 'Milano coffee LHP', 'ĐK': 'Milano Coffee Đông Khê', HS: 'Milano Coffee Hồ Sen', LL: 'LeLa Cafe', LLB: 'LELA WORKING BOX' };
+const KHUNG = { 'Ca Sáng': '06:45 - 12:30', 'Ca chiều': '12:30 - 17:30', 'Ca tối': '17:30 - 23:00', 'Full time ca tối': '15:00 - 23:00' };
+const DAU_CA = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phạt Về sớm', 'Phạt Quên checkin', 'Phạt Quên checkout', 'Phạt Không hoàn thành giao việc', 'Phụ cấp ca', 'Thực nhận'];
+const DAU_NGAY = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Bộ phận', 'Loại nhân viên', 'Loại hợp đồng', 'Chi nhánh', 'Số ca', 'Giờ thực tế', 'Giờ tính lương', 'Lương hệ số', ' Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận', 'Ghi chú'];
+const DAU_PH = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Loại', 'Phạm vi', 'Ngày áp dụng', 'Giá trị', 'Ghi chú'];
+const dmy = (d) => { const [y, m, x] = d.split('-'); return `${x}/${m}/${y}`; };
+// một dòng "Lương theo ca": o = { vao, ra, gio, muc, muon (phạt đi muộn), pc, ft }
+const hc = (ma, d, cs, ca, o = {}) => { const muc = o.muc ?? 20000, gio = o.gio ?? 5.75, luong = o.luong ?? Math.round(gio * muc);
+  return [dmy(d), 'T2', 'Hrm ' + ma, ma, o.ft ? 'Toàn thời gian' : 'Bán thời gian', o.ft ? 7000000 : muc, 'Chính thức', o.ft ? 7000000 : muc, CSH[cs] || cs, 'Phục vụ', ca, 'Ca thường', o.tg || KHUNG[ca] || '', o.vao ?? '06:44', 'ra' in o ? o.ra : '12:31', '05:45:00', gio, luong, o.muon || 0, 0, 0, 0, 0, o.pc || 0, luong - (o.muon || 0) + (o.pc || 0)]; };
+const hn = (ma, d, cs, o = {}) => [dmy(d), 'T2', 'Hrm ' + ma, ma, 'Phục vụ', 'PARTTIME', 'Chính thức', CSH[cs] || cs, o.ca ?? 1, o.gio ?? 0, o.gio ?? 0, 0, o.luong ?? 0, o.pc ?? 0, o.cong ?? 0, o.phat ?? 0, o.tru ?? 0, 0, null];
+const hp = (ma, d, cs, tru, tien, ten = 'Phiếu thử') => [ma, 'Hrm ' + ma, tru ? 'Phiếu trừ tiền' : 'Phiếu cộng tiền', ten, 'Ngày cụ thể', CSH[cs] || cs, dmy(d), tien, ''];
+const file = (ca, ngay = [], phieu = []) => docLuongHrm({ 'Lương theo ca': [DAU_CA, ...ca], 'Lương theo ngày': [DAU_NGAY, ...ngay], 'Phiếu cộng tiền, trừ tiền': [DAU_PH, ...phieu] });
+// một ca thực tế trên web (app_bc_luong_ngay)
+const w = (e, d, cs, ca, o = {}) => ({ e, code: String(e), name: 'Web ' + e, d, cs, ca, in: o.in ?? '06:45', out: o.out ?? '12:30', r: o.r ?? 1000 + e, gio: o.gio ?? 5.75, ft: !!o.ft, ft_phu: false, tm: !!o.tm, cash: o.tm ? o.cash ?? 0 : null, cash_hong: false });
+const D0 = (rows = [], covers = []) => ({ rows, covers });
+const nv = (e, o = {}) => ({ employee_id: e, code: String(e), name: 'Web ' + e, pay_cash: false, am: [], ...o });
+const chay = (W, L, D = D0(), X = {}) => { const P = phieuHrm(D, X); return bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: '2026-11' }); };
+const dongCua = (B, d, e, ca) => B.ngay[d]?.rows.find((r) => r.e === e && (ca == null || r.ca === ca));
+const N = '2026-11-05';
+
+// ---- A. docLuongHrm đọc thêm tiền
+{ const L = file([hc('007', N, 'LHP', 'Ca Sáng', { muon: 12000, pc: 20000, gio: 5.5 })], [hn('007', N, 'LHP', { gio: 5.5, luong: 110000, pc: 20000, phat: 12000, cong: 30000, tru: 5000 }), hn('007', N, 'ĐK', {})]);
+  ok(L.coTien === true && L.ca[0].luong === 110000 && L.ca[0].phat === 12000 && L.ca[0].pc === 20000 && L.ca[0].muc === 20000 && L.ca[0].ft === false, 'A1. đọc lương / phạt / phụ cấp từng ca');
+  const k = `7|${N}|milano coffee lhp`; ok(L.ngayTien && L.ngayTien[k]?.luong === 110000 && L.ngayTien[k].cong === 30000 && L.ngayTien[k].tru === 5000 && L.ngayTien[k].phat === 12000 && Object.keys(L.ngayTien).length === 1, 'A2. đọc tiền theo ngày, bỏ dòng toàn số 0');
+  const cu = docLuongHrm({ 'Lương theo ca': [DAU_CA.slice(0, 17), hc('007', N, 'LHP', 'Ca Sáng').slice(0, 17)] });
+  ok(cu.coTien === false && cu.ca[0].luong === undefined && cu.ngayTien === null && cu.caDu === true, 'A3. file không có cột Lương: coTien = false, phần cũ vẫn đọc được'); }
+
+// ---- B. một ca hai bên
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'khop' && r.web.luong === 115000 && r.hrm.luong === 115000 && r.hrm.vao === '06:44' && B.tong.lech === 0 && B.tong.khop === 1, 'B1. ca khớp: lương web = giờ × lương giờ HRM, không lệch'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 })]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && /Giờ tính lương lệch 0,57 giờ/.test(r.lech[0]) && /vào muộn hơn 34 phút/.test(r.lech[0]) && /HRM ít hơn 11\.400đ/.test(r.lech[0]), 'B2. HRM vào muộn → giờ tính lương lệch, ghi rõ lương HRM ít hơn bao nhiêu'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { ra: '13:20' })]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'khop' && r.ghi.some((t) => /ra muộn hơn 50 phút/.test(t)), 'B3. bấm ra muộn nhưng giờ tính lương không đổi → không báo lệch, chỉ ghi chú'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { ra: '', gio: 0 })]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && /thiếu giờ ra/.test(r.lech[0]) && /mất 115\.000đ/.test(r.lech[0]) && r.lech.length === 1, 'B4. HRM thiếu giờ ra: báo mất bao nhiêu tiền'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng'), w(8, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7), nv(8)])), r = dongCua(B, N, 8);
+  ok(r.tt === 'ngoai' || (r.hrmVi === 'ngoai' && r.tt === 'khongso'), 'B5. người không có trong file HRM: không so'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng'), w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 2 })], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7)])), r = dongCua(B, N, 7, 'Tối');
+  ok(r.tt === 'lech' && /HRM chưa có ca này/.test(r.lech[0]) && !r.hrm, 'B6. web có ca, HRM không có → báo thêm ca trên HRM'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), hc('007', N, 'HS', 'Ca tối', { vao: '17:30', ra: '23:00', gio: 5.5 })]), D0([nv(7)])), r = B.ngay[N].rows.find((x) => x.kieu === 'hrm');
+  ok(r && r.cs === 'HS' && r.ca === 'Tối' && r.tt === 'lech' && /web không ghi đi làm/.test(r.lech[0]), 'B7. HRM có công, web không ghi → dòng "chỉ HRM" ở đúng ca, đúng cơ sở'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'ĐK', 'Ca Sáng')]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && /HRM chấm công ở ĐK, web ghi LHP/.test(r.lech[0]), 'B8. khác chi nhánh'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { muon: 87000, pc: 20000 })]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'khop' && r.hrm.phat === 87000 && r.hrm.pc === 20000, 'B9. phạt đi muộn và phụ cấp ca của HRM: hiện số, không tính là lệch'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { luong: 80000 })]), D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(r.tt === 'lech' && /^Lương lệch 35\.000đ: web 115\.000đ · HRM 80\.000đ/.test(r.lech[0]), 'B10. giờ bằng nhau mà lương khác từ 10.000đ → báo lương lệch'); }
+{ const cu = docLuongHrm({ 'Lương theo ca': [DAU_CA.slice(0, 17), hc('007', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }).slice(0, 17)] });
+  const B = chay([w(7, N, 'LHP', 'Sáng')], cu, D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(B.coTien === false && r.tt === 'lech' && /Giờ tính lương lệch/.test(r.lech[0]) && !/lương HRM/.test(r.lech[0]) && r.hrm.luong == null, 'B11. file cũ chưa có tiền: vẫn so được ca và giờ'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], null, D0([nv(7)])), r = dongCua(B, N, 7);
+  ok(B.coL === false && r.hrmVi === 'chua' && r.tt === 'khongso' && r.web.luong == null && B.tong.lech === 0, 'B12. chưa có file HRM: chỉ có số web, không báo lệch'); }
+
+// ---- C. trả ngoài, lương tháng, Box, một dòng HRM phủ hai ca
+{ const B = chay([w(9, N, 'LHP', 'Chiều', { tm: true, cash: 150000, in: '12:30', out: '17:30', gio: 5 }), w(10, N, 'LHP', 'Chiều', { tm: true, cash: 0, in: '12:30', out: '17:30', gio: 5 })], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(9), nv(10)]));
+  const a = dongCua(B, N, 9), b = dongCua(B, N, 10);
+  ok(a.web.luong === 150000 && a.hrmVi === 'tm' && a.tt === 'khongso' && a.nhan.includes('tm'), 'C1. trả ngoài: lương = tiền đã trả, không so với HRM');
+  ok(b.tt === 'lech' && /chưa ghi tiền/.test(b.lech[0]), 'C2. ca trả ngoài chưa ghi tiền → báo đỏ'); }
+{ const B = chay([w(9, N, 'LHP', 'Sáng', { tm: true, cash: 150000 })], file([hc('009', N, 'LHP', 'Ca Sáng')]), D0([nv(9)])), r = dongCua(B, N, 9);
+  ok(r.tt === 'lech' && /dễ trả hai lần/.test(r.lech[0]), 'C3. ca trả ngoài mà HRM cũng có công → báo dễ trả hai lần'); }
+{ const B = chay([w(11, N, 'LHP', 'Chiều', { ft: true, in: '15:00', out: '17:30', gio: 2.5 }), w(11, N, 'LHP', 'Tối', { ft: true, in: '17:30', out: '23:00', gio: 5.5, r: 3 })], file([hc('011', N, 'LHP', 'Full time ca tối', { ft: true, vao: '15:00', ra: '23:00', gio: 8, luong: 250000 })]), D0([nv(11)]));
+  const a = dongCua(B, N, 11, 'Chiều'), b = dongCua(B, N, 11, 'Tối');
+  ok(a.tt === 'khop' && a.nhan.includes('ft') && a.hrm.luong === 250000 && a.web.luong == null && b.hrmVi === 'chung' && b.chung === 'Chiều' && b.tt === 'khop', 'C4. lương tháng: một dòng HRM phủ hai ca web, không so giờ / tiền'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), hc('007', N, 'LLB', 'Ca tối', { vao: '17:30', ra: '23:00' })]), D0([nv(7)])), r = B.ngay[N].rows.find((x) => x.cs === 'LLB');
+  ok(r && r.hrmVi === 'box' && r.tt === 'khongso' && B.tong.lech === 0, 'C5. ca ở Box (web không chấm công Box): hiện, không tính lệch'); }
+
+// ---- D. nghỉ / làm hộ / x2 / trừ / phạt — luật lấy nguyên từ phieuHrm
+{ const cov = [{ id: 1, report_id: 1007, date: N, branch: 'LHP', shift: 'Sáng', absent_id: 8, absent: '8 – Web 8', helper_id: 7, helper: '7 – Web 7', reason: 'nho_ql', reason_label: 'Nhờ quản lý tìm', x2: true, hours: 5.75, deduct_hours: 5.75, fine: 0, approved: true }];
+  const D = D0([nv(7), nv(8)], cov), W = [w(7, N, 'LHP', 'Sáng')];
+  let B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')]), D), a = dongCua(B, N, 7), b = dongCua(B, N, 8);
+  ok(a.nhan.includes('ho') && a.nhan.includes('x2') && a.web.cong === 115000 && a.tt === 'phieu' && /HRM chưa có phiếu cộng 115\.000đ \(x2\)/.test(a.lechP[0]) && !a.lech.length, 'D1. người làm hộ được x2: cộng = giờ x2 × lương giờ; HRM chưa có phiếu → dòng vàng (thiếu phiếu), không phải lệch chấm công');
+  ok(b && b.kieu === 'nghi' && b.nhan.includes('nghi') && b.ca === 'Sáng' && b.cs === 'LHP' && b.web.tru === 115000 && /HRM chưa có phiếu trừ 115\.000đ/.test(b.lechP[0]) && /Nhờ quản lý tìm/.test(b.ghi[0]) && /Web 7 làm thay \(x2\)/.test(b.ghi[0]), 'D2. người nghỉ có dòng ở đúng ca, bị trừ bằng tiền x2 của người thay');
+  ok(B.ngay[N].lech === 0 && B.ngay[N].phieu === 2 && B.tong.phieu === 2, 'D3. đếm riêng dòng thiếu phiếu');
+  B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')], [], [hp('007', N, 'LHP', false, 115000), hp('008', N, 'LHP', true, 115000)]), D); a = dongCua(B, N, 7); b = dongCua(B, N, 8);
+  ok(a.tt === 'khop' && a.hrm.cong === 115000 && b.tt === 'khop' && b.hrm.tru === 115000 && B.tong.phieu === 0, 'D4. HRM đã có đủ phiếu cộng / trừ → khớp, số phiếu hiện bên cột HRM'); }
+{ const cov = [{ id: 2, report_id: 1007, date: N, branch: 'LHP', shift: 'Sáng', absent_id: 8, absent: '8 – Web 8', helper_id: null, helper: null, reason: 'bo_ca', reason_label: 'Bỏ ca', x2: false, hours: 0, deduct_hours: 0, fine: 200000, approved: true }];
+  const D = D0([nv(7), nv(8)], cov), W = [w(7, N, 'LHP', 'Sáng')], ca = [hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')];
+  let B = chay(W, file(ca, [hn('008', N, 'LHP', { ca: 0, phat: 200000 })]), D), b = dongCua(B, N, 8);
+  ok(b.kieu === 'nghi' && b.web.phat === 200000 && b.hrm.phat === 200000 && b.tt === 'khop', 'D5. bỏ ca: web phạt 200.000đ, HRM đã tự phạt 200.000đ → khớp, không đòi phiếu');
+  B = chay(W, file(ca), D); b = dongCua(B, N, 8);
+  ok(b.tt === 'phieu' && /HRM chưa có phiếu phạt 200\.000đ \(bỏ ca\)/.test(b.lechP[0]), 'D6. bỏ ca mà HRM chưa phạt → thiếu phiếu phạt');
+  B = chay(W, file(ca, [hn('008', N, 'LHP', { ca: 0, phat: 200000 })], [hp('008', N, 'LHP', true, 200000)]), D); b = dongCua(B, N, 8);
+  ok(b.tt === 'lech' && /phạt hai lần/.test(b.lech[0]), 'D7. HRM vừa tự phạt vừa có phiếu phạt → báo phạt hai lần'); }
+{ const ca = [hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')];
+  const B = chay([w(7, N, 'LHP', 'Sáng')], file(ca, [hn('008', N, 'LHP', { ca: 0, phat: 200000 })]), D0([nv(7), nv(8)])), b = dongCua(B, N, 8);
+  ok(b && b.kieu === 'khoan' && b.tt === 'lech' && /HRM tự phạt 200\.000đ/.test(b.lech[0]) && /web không phạt/.test(b.lech[0]), 'D8. HRM tự phạt mà web không ghi nghỉ / phạt → báo để xử lý trên HRM'); }
+{ const cov = [{ id: 3, report_id: 1007, date: N, branch: 'LHP', shift: 'Sáng', absent_id: 8, absent: '8 – Web 8', helper_id: null, helper: null, reason: 'tu_tim', reason_label: 'Tự tìm người thay', x2: false, hours: 0, deduct_hours: 0, fine: 0, approved: false }];
+  const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')]), D0([nv(7), nv(8)], cov)), b = dongCua(B, N, 8);
+  ok(b.kieu === 'nghi' && b.tt === 'lech' && /chưa duyệt/.test(b.lech[0]), 'D9. dòng nghỉ chưa duyệt → nhắc duyệt'); }
+{ const X = { khoan: [{ id: 5, e: 7, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'mở cửa sớm', by: 'Chủ' }] };
+  const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7)]), X), a = dongCua(B, N, 7);
+  ok(a.web.cong === 50000 && a.tt === 'phieu' && /nhập tay/.test(a.lechP[0]), 'D10. khoản cộng nhập tay gắn vào dòng của người đó trong ngày'); }
+{ const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')], [], [hp('007', N, 'LHP', true, 30000, 'Vỡ cốc')]), D0([nv(7)])), a = dongCua(B, N, 7);
+  ok(a.tt === 'khop' && a.hrm.tru === 30000 && /Vỡ cốc/.test(a.hrm.phieu[0]), 'D11. phiếu anh tự lập trên HRM: hiện ở cột HRM, không tính là lệch'); }
+
+// ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
+{ const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];
+  const B = chay(W, null, D0([nv(7), nv(8), nv(9)])), n5 = B.ngay[N];
+  ok(n5.rows.map((r) => `${r.ca}${r.cs}`).join(',') === 'SángHS,TốiLHP,TốiĐK' && Object.keys(B.ngay).length === 2 && !B.ngay['2026-12-01'], 'E1. xếp Sáng → Chiều → Tối, trong ca theo LHP · ĐK · HS · LL · LLB; bỏ ngày ngoài tháng');
+  ok(n5.web.nguoi === 3 && Math.abs(n5.web.gio - 16.75) < 1e-9, 'E2. tổng người và giờ web của ngày'); }
+
+console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
+process.exit(hong.length ? 1 : 0);

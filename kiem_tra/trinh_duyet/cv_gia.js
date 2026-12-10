@@ -360,6 +360,12 @@ export function makeCv(T, me) {
       const F = ((window.__BCH_FILE ||= {})[p_month] ||= {}); if (p_data == null) { delete F[p_loai]; return null; }
       const o = { ten: p_ten || '', n: p_n || 1, at: '2026-11-05 09:30:00', by: 'Người thử' }; F[p_loai] = { data: JSON.parse(JSON.stringify(p_data)), ...o }; return o;
     },
+    // ---- tệp 304: Bảng lương theo ngày (trang thử, chỉ Chủ) — bài thử tự đặt window.__BLN_CA; __BLN_CU = máy chủ chưa có hàm
+    app_bc_luong_ngay({ p_month }) {
+      if (window.__BLN_CU) throw new Error('Could not find the function public.app_bc_luong_ngay');
+      if (me.role !== 'chu') throw new Error('Chỉ Chủ xem bảng lương theo ngày.');
+      return (window.__BLN_CA || []).filter((c) => String(c.d).startsWith(p_month)).map((c) => ({ ...c }));
+    },
     app_bc_hrm_ca({ p_month }) {
       if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
       if (window.__BCH_CA_LOI) throw new Error(window.__BCH_CA_LOI);

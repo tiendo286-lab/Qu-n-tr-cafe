@@ -107,6 +107,7 @@ const PAGES = {
   '/quan-ly/danh-gia': 'danh_gia',
   '/quan-ly/chot-thang': 'chot_thang',
   '/quan-ly/chot-thang/hrm': 'doi_soat_hrm',   // 09/12: Đối soát lương HRM (dời từ thẻ của Bảng công)
+  '/quan-ly/chot-thang/luong-ngay': 'bang_luong_ngay',   // 10/12: Bảng lương theo ngày (trang thử, chỉ Chủ — vào từ nút ở Đối soát lương HRM)
   '/quan-ly/chot-thang/tien': 'chot_tien',   // tệp 274: soát và Chốt tiền của quản lý
   '/quan-ly/quy-kho': 'quy_kho',   // tệp 242: Quỹ kho tổng
   '/quan-ly/so-thu-chi': 'so_thu_chi',   // bước 152: chỗ làm tiền duy nhất (thay Thu chi / Lệch tiền ca / Sổ quỹ cũ)

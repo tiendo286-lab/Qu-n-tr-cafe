@@ -94,7 +94,7 @@ export function hrmHtml(P, X, ml, them = {}) {
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN');
 // Đọc mọi trang của một file Excel → { tên trang: mảng dòng }
-async function docTrang(file) {
+export async function docTrang(file) {
   const X = await xlsx(); let wb;
   try { wb = X.read(await file.arrayBuffer(), { type: 'array', raw: false }); } catch (e) { throw new Error(`Không mở được file "${file.name}": ${e.message}`); }
   return Object.fromEntries(wb.SheetNames.map((n) => [n, X.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: null, raw: false })]));

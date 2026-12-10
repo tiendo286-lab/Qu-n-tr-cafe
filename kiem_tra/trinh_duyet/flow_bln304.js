@@ -1,0 +1,102 @@
+// Bài thử 10/12 (tệp 304): Chốt tháng › Bảng lương theo ngày (TRANG THỬ, chỉ Chủ) — mỗi ngày chia Ca Sáng / Chiều / Tối, đủ cơ sở, đủ nhân viên;
+// trái WEB, phải HRM, cột cuối nói lệch chỗ nào; lịch tháng đỏ / vàng / xanh; chọn file Báo cáo lương; Chỉ hiện dòng lệch; máy chủ cũ.
+// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_bln304 (role=qlt, role=ql: không vào được) và test/phone.html?...
+export default async ({ sleep, out }) => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+  const wait = async (fn, n = 150) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
+  const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`), tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang cả trang (bảng cuộn trong khung)`);
+  window.__ERR = window.__ERR || []; window.confirm = () => true;
+  const di = async (h, w) => { location.hash = '#/__tam'; await sleep(300); location.hash = h; const x = await wait(w); await sleep(400); return x; };
+  const role = new URLSearchParams(location.search).get('role');
+  try {
+    await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(800);
+    const { DATA: T } = await import('../test/data.js'); const { rpc } = await import('../js/sb.js');
+    const me = await rpc('app_me');
+    const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), month = day.slice(0, 7);
+    const E = T.employees.filter((e) => e.status === 'Đang làm' && !e.pay_cash && !e.is_outsider && e.id > 12 && e.id !== me.employee_id);
+    const [H, A, B, K, M] = E, cs = T.branches[0].code;
+    // một ca Sáng đã chốt: H đi làm (làm hộ A, x2), A nghỉ nhờ quản lý tìm, B bỏ ca phạt 200.000đ
+    const rep = { id: 930401, branch_id: T.branches[0].id, work_date: day, shift: 'Sáng', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: day };
+    T.shift_reports.push(rep);
+    [[H, 1], [A, 0], [B, 0]].forEach(([e, w], i) => T.shift_report_staff.push({ id: 930450 + i, report_id: rep.id, employee_id: e.id, source: 'lich', worked: w, time_in: w ? '06:45' : null, time_out: w ? '12:30' : null, absent_reason: w ? null : 'nghỉ', cash_paid: null }));
+    T.shift_covers = T.shift_covers || []; T.cover_reviews = T.cover_reviews || {};
+    const C = (id, o) => T.shift_covers.push({ id, report_id: rep.id, helper_name: null, hours: 5.75, x2: false, deduct_hours: 0, fine: 0, resolved_at: null, ...o });
+    C(930411, { absent_id: A.id, reason: 'nho_ql', helper_id: H.id, x2: true, deduct_hours: 5.75 });
+    C(930413, { absent_id: B.id, reason: 'bo_ca', helper_id: null, fine: 200000 });
+    T.cover_reviews[rep.id] = { set_at: '2026-12-01 08:00:00', ok_at: '2026-12-01 08:00:00' };
+    const ca = (e, o) => ({ e: e.id, code: e.code, name: e.name, d: day, cs, ca: 'Sáng', in: '06:45', out: '12:30', r: rep.id, gio: 5.75, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false, ...o });
+    window.__BLN_CA = [ca(H, {}), ca(K, { ca: 'Chiều', in: '12:30', out: '17:30', gio: 5, r: rep.id + 1 }), ca(M, { ca: 'Tối', in: '17:30', out: '23:00', gio: 5.5, r: rep.id + 2, tm: true, cash: 150000 })];
+    window.__BCH_FILE = {}; window.__BLN_CU = false; window.__BCH_TC = []; window.__BCH_XONG = {};
+    const url = `#/quan-ly/chot-thang/luong-ngay?thang=${month}`;
+    await di(url, '#bln, #bln-chu, .card');
+    if (role !== 'chu') {
+      ok(!$('#bln') && (/chỉ Chủ xem được/.test(txt($('#root'))) || /không có quyền vào trang này/.test(txt($('#root')))), 'K1. không phải Chủ: không mở được trang Bảng lương theo ngày');
+      let chan = false; try { await rpc('app_bc_luong_ngay', { p_month: month }); } catch (_) { chan = true; } ok(chan, 'K2. máy chủ chặn người không phải Chủ');
+      await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch, #bc-m, .card'); ok(!$('#bc-luong-ngay'), 'K3. trang Đối soát lương HRM không hiện nút sang Bảng lương theo ngày'); tran('K');
+      out.push({ route: 'bln304 ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] }); return; }
+    const row = (e, c = '') => $$(`#bln-bang tr[data-nv="${e.code}"]`).find((x) => !c || x.closest('table')?.previousElementSibling?.dataset.ca === c || x.closest('.bln-cuon')?.previousElementSibling?.dataset.ca === c);
+    const bam = async (d) => { $(`#bln-cal button[data-d="${d}"]`).click(); await sleep(250); };
+    // ---- chưa có file HRM
+    ok($('#bln') && /Bảng lương theo ngày/.test(txt($('#bln h2'))) && /trang thử/.test(txt($('#bln h2'))) && $('#bln-f-chua') && $('#bln-fl') && $('#bln-m').value === month, '1. trang mở với Chủ: tiêu đề, nhãn trang thử, nhắc chưa có file HRM, ô chọn file, ô tháng');
+    const soNgay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+    ok($$('#bln-cal button[data-d]').length === soNgay && $(`#bln-cal button[data-d="${day}"]`) && $$('#bln-cal button.k').length === soNgay - 1, '2. lịch tháng đủ ngày; ngày chưa có ca để xám');
+    await bam(day);
+    ok(new RegExp(`${day.slice(8)}/${day.slice(5, 7)}/${day.slice(0, 4)}`).test(txt($('#bln-ngay'))) && location.hash.includes(`ngay=${day}`) && $(`#bln-cal button[data-d="${day}"]`).classList.contains('cur'), '3. bấm ngày trên lịch: đổi ngày, địa chỉ nhớ ngày, ô ngày được khoanh');
+    const ten = $$('#bln-bang .bln-ca').map((x) => txt(x.querySelector('strong')));
+    ok(ten.slice(0, 3).join('|') === 'Ca Sáng|Ca Chiều|Ca Tối' && /Tổng cả ngày theo cơ sở/.test(ten.join('|')), '4. một ngày chia Ca Sáng → Ca Chiều → Ca Tối, cuối là tổng theo cơ sở');
+    const rH = row(H), rA = row(A), rB = row(B), rK = row(K), rM = row(M);
+    ok(rH && rA && rB && rK && rM && $$('#bln-bang tr.cs').every((x) => x.dataset.cs === cs), '5. đủ mọi nhân viên của ca: người đi làm, người nghỉ, người trả ngoài; nằm dưới đúng cơ sở');
+    ok(/làm hộ/.test(txt(rH)) && /x2/.test(txt(rH)) && /06:45 – 12:30/.test(txt(rH)) && /5,75/.test(txt(rH)) && /Làm hộ/.test(txt(rH.querySelector('.bln-chu'))), '6. người làm hộ: nhãn làm hộ + x2, giờ vào – ra, số giờ, ghi chú làm hộ ai');
+    ok(/nghỉ/.test(txt(rA.querySelector('.bln-tag'))) && /Nhờ quản lý tìm/i.test(txt(rA)) && /nghỉ/.test(txt(rB.querySelector('.bln-tag'))) && /200\.000/.test(txt(rB)), '7. người nghỉ có dòng ở ca nghỉ: lý do, người thay, tiền phạt');
+    ok(/trả ngoài/.test(txt(rM)) && /150\.000/.test(txt(rM)) && /không qua HRM/.test(txt(rM)) && /không so/.test(txt(rM)), '8. người trả ngoài: lương = tiền đã trả trong ca, cột HRM ghi không qua HRM, không so');
+    ok(/chưa có file HRM/.test(txt(rK)) && !$('#bln-bang tr.l') && /0 ngày còn lệch/.test(txt($('#bln-so'))), '9. chưa có file HRM: không báo lệch dòng nào');
+    tran('9');
+    // ---- chọn file Báo cáo lương có phần tiền
+    const { xlsx } = await import('../js/excel.js'); const XL = await xlsx(); const { HRM_CS } = await import('../js/bang_cong_hrm_tinh.js');
+    const tep = (t, sheets) => { const wb = XL.utils.book_new(); for (const [n, rows] of Object.entries(sheets)) XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet(rows), n); return new File([XL.write(wb, { type: 'array', bookType: 'xlsx' })], t); };
+    const dat = (sel, ...files) => { const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); const i = $(sel); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); };
+    const dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, csH = HRM_CS[cs] || cs;
+    const dauCa = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phụ cấp ca', 'Thực nhận'];
+    const caH = (e, d, tenCa, tg, vao, ra, gio, o = {}) => [dmy(d), 'T2', 'Hrm', '00' + e.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csH, 'Phục vụ', tenCa, 'Ca thường', tg, vao, ra, gio, Math.round(gio * 20000), o.muon || 0, o.pc || 0, Math.round(gio * 20000)];
+    const dauNg = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Số ca', 'Giờ tính lương', 'Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận'];
+    const kia = day.slice(8) === '01' ? `${month}-02` : `${month}-01`;   // một ngày khác trong tháng để A, B, K có mặt trong file HRM
+    const sheets = (o = {}) => ({ 'Lương theo ca': [dauCa, caH(H, day, 'Ca Sáng', '06:45 - 12:30', o.vaoH || '07:19', '12:31', o.gioH ?? 5.18, { muon: 30000, pc: 25000 }), caH(K, day, 'Ca chiều', '12:30 - 17:30', '12:29', '17:31', 5),
+        caH(A, kia, 'Ca Sáng', '06:45 - 12:30', '06:45', '12:30', 5.75), caH(B, kia, 'Ca Sáng', '06:45 - 12:30', '06:45', '12:30', 5.75)],
+      'Lương theo ngày': [dauNg, [dmy(day), 'T2', 'Hrm', '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] });
+    dat('#bln-fl', tep('Bao-cao-luong.xlsx', sheets())); await wait('#bln-f-ok', 80); await sleep(300);
+    const F = (window.__BCH_FILE || {})[month]?.luong;
+    ok($('#bln-f-ok') && $('#bln-f-luu') && F && F.data.coTien === true && F.ten === 'Bao-cao-luong.xlsx' && /Bao-cao-luong\.xlsx/.test(txt($('#bln-f-ok'))), '10. chọn file Báo cáo lương: đọc được phần tiền, lưu lên web (trang Đối soát lương HRM dùng chung)');
+    const h = () => row(H);
+    ok(h().classList.contains('l') && /Giờ tính lương lệch 0,57 giờ/.test(txt(h())) && /vào muộn hơn 34 phút/.test(txt(h())) && /HRM ít hơn 11\.400đ/.test(txt(h())) && /07:19 – 12:31/.test(txt(h())) && /103\.600/.test(txt(h())) && /115\.000/.test(txt(h())), '11. dòng lệch tô đỏ: giờ tính lương lệch, HRM vào muộn bao lâu, lương HRM ít hơn bao nhiêu; hai cột Web | HRM đủ giờ và tiền');
+    ok(/HRM phụ cấp ca 25\.000đ/.test(txt(h())) && /HRM phạt theo ca 30\.000đ/.test(txt(h())) && /HRM chưa có phiếu cộng 115\.000đ \(x2\)/.test(txt(h())), '12. phụ cấp ca / phạt đi muộn của HRM chỉ ghi chú; phiếu x2 HRM chưa có ghi màu vàng');
+    ok(row(K).dataset.tt === 'khop' && /✓ khớp/.test(txt(row(K))) && /100\.000/.test(txt(row(K))), '13. ca khớp: ghi ✓ khớp');
+    ok(row(B).dataset.tt === 'khop' && /200\.000/.test(txt(row(B).querySelectorAll('td.h')[3] || row(B))) && row(A).dataset.tt === 'phieu' && /HRM chưa có phiếu trừ 115\.000đ/.test(txt(row(A))), '14. bỏ ca: HRM đã tự phạt 200.000đ → khớp; nghỉ nhờ quản lý tìm: thiếu phiếu trừ bằng tiền x2');
+    const o5 = $(`#bln-cal button[data-d="${day}"]`);
+    ok(o5.classList.contains('l') && /1 lệch/.test(txt(o5)) && /2 ngày còn lệch \(3 dòng\)/.test(txt($('#bln-so'))) && /2 lệch/.test(txt($(`#bln-cal button[data-d="${kia}"]`))) && /2 dòng thiếu phiếu/.test(txt($('#bln-so'))) && /1 dòng lệch/.test(txt($('#bln-ngay-so'))), '15. lịch tháng: ngày lệch tô đỏ kèm số dòng (ngày kia: 2 ca HRM có mà web không ghi); dòng đầu trang đếm ngày lệch và dòng thiếu phiếu');
+    ok(/Web 115\.000đ \| HRM 103\.600đ/.test(txt($('#bln-bang .bln-ca[data-ca="Sáng"]'))) && $$('#bln-tong tr').length === 2 && new RegExp(cs).test(txt($('#bln-tong'))), '16. thanh mỗi ca có tổng lương Web | HRM; bảng tổng cả ngày theo cơ sở');
+    tran('16');
+    // ---- Chỉ hiện dòng lệch
+    $('#bln-chi').click(); await sleep(250);
+    ok(row(H) && row(A) && !row(K) && !row(M) && !row(B) && $('#bln-chi').checked && /khớp hết \(đang ẩn dòng khớp\)/.test(txt($('#bln-bang .bln-ca[data-ca="Chiều"]'))), '17. Chỉ hiện dòng lệch: giấu dòng khớp / không so, ca khớp hết gọn thành một thanh');
+    $('#bln-chi').click(); await sleep(250); ok(row(K) && row(M), '18. bỏ tích: hiện lại đủ nhân viên');
+    // ---- ngày trước / ngày sau
+    const ds = $$('#bln-cal button[data-d]').map((x) => x.dataset.d), i0 = ds.indexOf(day);
+    if (i0 < ds.length - 1) { $('#bln-sau').click(); await sleep(250); ok(location.hash.includes(`ngay=${ds[i0 + 1]}`) && $('#bln-trong'), '19. Ngày sau: sang ngày kế, ngày không có ca ghi rõ'); $('#bln-truoc').click(); await sleep(250); }
+    else { $('#bln-truoc').click(); await sleep(250); ok(location.hash.includes(`ngay=${ds[i0 - 1]}`) && $('#bln-trong'), '19. Ngày trước: lùi một ngày, ngày không có ca ghi rõ'); $('#bln-sau').click(); await sleep(250); }
+    ok(location.hash.includes(`ngay=${day}`) && row(H), '20. quay lại đúng ngày');
+    // ---- file khớp hết → ngày thành vàng (còn phiếu) ; file sai tháng
+    dat('#bln-fl', tep('Bao-cao-moi.xlsx', sheets({ vaoH: '06:44', gioH: 5.75 }))); await wait(() => /Bao-cao-moi/.test(txt($('#bln-f-ok'))), 80); await sleep(300);
+    const o6 = $(`#bln-cal button[data-d="${day}"]`);
+    ok(row(H).dataset.tt === 'phieu' && o6.classList.contains('p') && /2 phiếu/.test(txt(o6)) && /1 ngày còn lệch \(2 dòng\)/.test(txt($('#bln-so'))), '21. tải lại file đã sửa: ngày đó hết lệch chấm công, chuyển vàng (còn phiếu chưa lập)');
+    const [y, m] = month.split('-').map(Number), khac = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}-10`;
+    dat('#bln-fl', tep('Sai-thang.xlsx', { 'Lương theo ca': [dauCa, caH(H, khac, 'Ca Sáng', '06:45 - 12:30', '06:45', '12:30', 5.75)] })); await wait('#bln-f-lech', 80);
+    ok($('#bln-f-lech') && window.__BCH_FILE[month].luong.ten === 'Bao-cao-moi.xlsx', '22. file sai tháng: báo rõ, không thay file đang lưu');
+    // ---- mở lại trang: dùng file đã lưu ; máy chủ chưa có tệp 304 ; nút vào từ Đối soát lương HRM
+    await di(`${url}&ngay=${day}`, '#bln'); ok($('#bln-f-ok') && row(H) && row(H).dataset.tt === 'phieu', '23. mở lại trang: tự dùng file đã lưu, mở đúng ngày trên địa chỉ');
+    window.__BCH_FILE[month].luong.data.coTien = false; await di(`${url}&ngay=${day}`, '#bln'); ok($('#bln-f-cu') && /chưa có phần tiền/.test(txt($('#bln-f-cu'))), '24. file lưu từ trước (chưa có phần tiền): nhắc chọn lại file một lần'); window.__BCH_FILE[month].luong.data.coTien = true;
+    window.__BLN_CU = true; await di(url, '#bln'); ok($('#bln-loi') && !$('#bln-bang'), '25. máy chủ chưa có tệp 304: báo lỗi rõ, trang không vỡ'); window.__BLN_CU = false; tran('25');
+    await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch');
+    ok(($('#bc-luong-ngay')?.getAttribute('href') || '') === `#/quan-ly/chot-thang/luong-ngay?thang=${month}`, '26. trang Đối soát lương HRM có nút sang Bảng lương theo ngày (chỉ Chủ thấy)');
+  } catch (e) { r.push('LỖI ngoại lệ: ' + e.message); }
+  out.push({ route: 'bln304 ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
+};

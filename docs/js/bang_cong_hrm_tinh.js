@@ -92,18 +92,21 @@ const cot = (dau, ...tenCot) => { for (const t of tenCot) { const i = (dau || []
 
 // Đọc file "Báo cáo lương" của HRM. sheets = { tên trang: mảng dòng }. Trả lương giờ từng mã, mã + tên như HRM ghi, và các phiếu đã có.
 export function docLuongHrm(sheets) {
-  const nv = {}, phieu = [], caHrm = []; let caDu = false, phatGv = null;
+  const nv = {}, phieu = [], caHrm = []; let caDu = false, phatGv = null, coTien = false, ngayTien = null;
   const ghi = (ma, o) => { const k = maGon(ma); if (!k) return null; nv[k] ||= { ma: String(ma).trim(), ten: '', email: '', luong: {}, ngay: {} }; Object.assign(nv[k], Object.fromEntries(Object.entries(o).filter(([, v]) => v))); return nv[k]; };
   const ca = sheets['Lương theo ca'] || [];
   if (ca.length) { const h = ca[0], iM = cot(h, 'Mã nhân viên'), iT = cot(h, 'Nhân viên'), iN = cot(h, 'Ngày'), iL = cot(h, 'Mức lương tính công', 'Lương cơ bản');
     if (iM < 0 || iL < 0) throw new Error('Trang "Lương theo ca" thiếu cột Mã nhân viên / Mức lương tính công.');
     const iC = cot(h, 'Chi nhánh'), iCa = cot(h, 'Ca làm việc'), iLo = cot(h, 'Loại ca'), iTg = cot(h, 'Thời gian ca làm việc'), iV = cot(h, 'Giờ check-in thực tế'), iR = cot(h, 'Giờ check-out thực tế'), iG = cot(h, 'Số giờ làm việc quy đổi');
     caDu = iC >= 0 && iCa >= 0 && iN >= 0;
+    const iLg = cot(h, 'Lương'), iPc = cot(h, 'Phụ cấp ca'), iTn = cot(h, 'Thực nhận'), iLnv = cot(h, 'Loại nhân viên'), iPh = h.map((t, i) => (/^Phạt\s/.test(String(t ?? '').trim()) ? i : -1)).filter((i) => i >= 0);
+    coTien = iLg >= 0;   // 10/12 Bảng lương theo ngày: tiền của từng ca (lương, các khoản phạt, phụ cấp ca, thực nhận)
     const iGv = cot(h, 'Phạt Không hoàn thành giao việc'); if (iGv >= 0) phatGv = [];   // anh Tiến 10/12: hiện phạt "Không hoàn thành giao việc" ở bước ②
     const gioBam = (v) => { const m = String(v ?? '').match(/^\s*(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
     for (const r of ca.slice(1)) { if (!r?.[iM]) continue; const x = ghi(r[iM], { ten: String(r[iT] ?? '').trim() }), l = soN(r[iL]);
       if (x && caDu) caHrm.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), ten: String(r[iT] ?? '').trim(), d: ymd(r[iN]), cs: String(r[iC] ?? '').trim(), tenCa: String(r[iCa] ?? '').trim(),
-        ps: /phát sinh/i.test(`${r[iLo] ?? ''} ${r[iCa] ?? ''}`), tg: String(r[iTg] ?? '').trim(), vao: gioBam(r[iV]), ra: gioBam(r[iR]), gio: parseFloat(String(r[iG] ?? '').replace(',', '.')) || 0 });
+        ps: /phát sinh/i.test(`${r[iLo] ?? ''} ${r[iCa] ?? ''}`), tg: String(r[iTg] ?? '').trim(), vao: gioBam(r[iV]), ra: gioBam(r[iR]), gio: parseFloat(String(r[iG] ?? '').replace(',', '.')) || 0,
+        ...(coTien ? { luong: soN(r[iLg]), phat: iPh.reduce((a, i) => a + soN(r[i]), 0), pc: iPc >= 0 ? soN(r[iPc]) : 0, thuc: iTn >= 0 ? soN(r[iTn]) : 0, muc: l, ft: iLnv >= 0 && /toàn thời gian/i.test(String(r[iLnv] ?? '')) } : {}) });
       if (phatGv && soN(r[iGv]) > 0) phatGv.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), ten: String(r[iT] ?? '').trim(), d: ymd(r[iN]), cs: String(r[iC] ?? '').trim(), tenCa: String(r[iCa] ?? '').trim(), tien: soN(r[iGv]) });
       if (!x || l <= 0) continue;
       x.luong[l] = (x.luong[l] || 0) + 1; if (iN >= 0 && r[iN]) x.ngay[ymd(r[iN])] = l; } }
@@ -127,9 +130,15 @@ export function docLuongHrm(sheets) {
       const hc = ca[0] || [], jM = cot(hc, 'Mã nhân viên'), jN = cot(hc, 'Ngày'), jC = cot(hc, 'Chi nhánh'), jP = hc.map((t, i) => (/^Phạt\s/.test(String(t ?? '').trim()) ? i : -1)).filter((i) => i >= 0);
       if (jM >= 0 && jN >= 0 && jC >= 0) for (const r of ca.slice(1)) { if (!r?.[jM]) continue; const s = jP.reduce((a, i) => a + soN(r[i]), 0), k = kq(r[jM], r[jN], r[jC]); if (s > 0 && k in phatQuen) phatQuen[k] -= s; }
       for (const k of Object.keys(phatQuen)) if (!(phatQuen[k] > 0)) delete phatQuen[k]; } }
+  // 10/12 Bảng lương theo ngày: tiền HRM tính cho từng người · ngày · chi nhánh (trang "Lương theo ngày") — ngayTien = { 'mã|ngày|chi nhánh (chữ thường)': { gio, luong, pc, cong, phat, tru, thuc } }, chỉ giữ dòng có số
+  { const iD2 = ng.slice(0, 15).findIndex((r) => cot(r, 'Mã nhân viên') >= 0 && cot(r, 'Lương ngày') >= 0 && cot(r, 'Chi nhánh') >= 0 && cot(r, 'Ngày') >= 0);
+    if (iD2 >= 0) { const h = ng[iD2], iM = cot(h, 'Mã nhân viên'), iN = cot(h, 'Ngày'), iC = cot(h, 'Chi nhánh'), c = (t) => cot(h, t), I = { gio: c('Giờ tính lương'), luong: c('Lương ngày'), pc: c('Tổng số tiền phụ cấp'), cong: c('Phiếu cộng tiền'), phat: c('Tổng số tiền phạt'), tru: c('Phiếu trừ tiền'), thuc: c('Thực nhận') };
+      ngayTien = {};
+      for (const r of ng.slice(iD2 + 1)) { if (!r?.[iM]) continue; const o = Object.fromEntries(Object.entries(I).map(([k, i]) => [k, i >= 0 ? (k === 'gio' ? parseFloat(String(r[i] ?? '').replace(',', '.')) || 0 : soN(r[i])) : 0]));
+        if (Object.values(o).some((v) => v)) ngayTien[`${maGon(r[iM])}|${ymd(r[iN])}|${String(r[iC] ?? '').trim().toLowerCase()}`] = o; } } }
   if (!Object.keys(nv).length) throw new Error('Không đọc được lương giờ — đây có phải file "Báo cáo lương" xuất từ HRM không?');
   const thang = [...new Set(Object.values(nv).flatMap((x) => Object.keys(x.ngay).map((d) => d.slice(0, 7))))].filter((t) => /^\d{4}-\d\d$/.test(t)).sort();
-  return { nv, phieu, thang, ca: caHrm, caDu, phatQuen, phatGv, docPhieu: 2 };   // docPhieu: file đọc theo cách 10/12 (có Tên phiếu, Ghi chú, phạt giao việc) — file lưu trước đó không có   // thang: các tháng có ca trong file (web báo khi chọn nhầm tháng) · ca: từng dòng "Lương theo ca" để so ca với web (bang_cong_hrm_ca_tinh.js)
+  return { nv, phieu, thang, ca: caHrm, caDu, phatQuen, phatGv, docPhieu: 2, coTien, ngayTien };   // docPhieu: file đọc theo cách 10/12 (có Tên phiếu, Ghi chú, phạt giao việc) — file lưu trước đó không có   // thang: các tháng có ca trong file (web báo khi chọn nhầm tháng) · ca: từng dòng "Lương theo ca" để so ca với web (bang_cong_hrm_ca_tinh.js)
 }
 // Lương giờ của một mã vào một ngày: lấy mức của đúng ngày đó, không có thì mức dùng nhiều nhất. Lương tháng (từ 1 triệu) → không tính được.
 export function luongGio(L, ma, ngay) {
