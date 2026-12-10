@@ -2,12 +2,12 @@
 // kho nợ LHP, quán còn nợ kho) · Sổ giao dịch ("+ Ghi giao dịch" 4 loại, sổ tháng, số dư đầu).
 // Chủ, Kế toán: ghi + xác nhận. Quản lý tổng: chỉ xem. Quản lý cơ sở: không vào (máy chủ app__kho_role kiểm lại mọi thứ).
 // Kho nợ LHP = nợ Kho tổng chưa thu ở Công nợ; kho trả lại LHP = thu nợ khoản Kho tổng ở Công nợ (Quỹ kho tự ghi, không có nút ghi tay).
-import { render as rerender } from '../app.js?v=2026.12.10.16';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.10.16';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.10.16';
-import { rpc } from '../sb.js?v=2026.12.10.16';
-import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.10.16';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.10.16';
+import { render as rerender } from '../app.js?v=2026.12.10.17';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.10.17';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.10.17';
+import { rpc } from '../sb.js?v=2026.12.10.17';
+import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.10.17';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.10.17';
 
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 const dich = (m, k) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + k, 1)).toISOString().slice(0, 7); };
