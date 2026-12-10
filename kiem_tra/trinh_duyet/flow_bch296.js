@@ -303,10 +303,12 @@ export default async ({ sleep, out }) => {
     ok($('#bch') && !$('[data-kt-nv]') && $('#bch-sc-ds .bch-p'), '35. máy chủ chưa có tệp 299: không có nút thêm phiếu, phần còn lại vẫn chạy'); window.__BCH_KHOAN_CU = false; window.__GIU_NHO = false; tran('35');
     // ---------- tệp 303 (đợt 2, 10/12): Bù vào web — HRM có ca, web không ghi đi làm
     { window.__BU = {}; window.__BCH_XONG[month] = []; const G = E[3], caG = [dmyD, 'T2', 'Hrm G', '00' + G.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68];
-      window.__BCH_CA = []; await di(url, '#bch'); dat('#bch-fl', luong([caG, caH(dmyD)]));   // G cả tháng không có dòng nào ở Bảng công / ca web — trang vẫn nhận ra (danh sách nhân viên đang làm)
+      const Z = T.employees.find((e) => e.status === 'Ngừng làm' && e.code), caZ = Z ? [dmyD, 'T2', 'Hrm Z', '00' + Z.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csHrm, 'Bộ phận Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:50', '12:31', 5.68] : null;   // người đã Ngừng làm
+      window.__BCH_CA = []; await di(url, '#bch'); dat('#bch-fl', luong([caG, caH(dmyD), ...(caZ ? [caZ] : [])]));   // G cả tháng không có dòng nào ở Bảng công / ca web — trang vẫn nhận ra (danh sách nhân viên đang làm)
       const gG = () => $(`#bch-sc-ds .bch-p[data-emp="${G.id}"]`), tG = () => gG()?.querySelector('.bch-i[data-kieu="thua_hrm"]'), tH = () => $(`#bch-sc-ds .bch-p[data-emp="${H.id}"] .bch-i[data-kieu="thua_hrm"]`);
       await wait(() => tG() && tH(), 60);
       ok(tG() && (!$('[data-r="ngoai-web"]') || !/Hrm G/.test(txt($('[data-r="ngoai-web"]')))), `35b. người cả tháng chỉ có ca trên HRM (không có dòng Bảng công): vẫn có khung riêng, dòng "HRM có, web không", không kê vào "mã chỉ có trên HRM" (${txt(gG()).slice(0, 80)})`);
+      { const tZ = Z && $(`#bch-sc-ds .bch-p[data-emp="${Z.id}"] .bch-i[data-kieu="thua_hrm"]`); ok(Z && tZ && (!$('[data-r="ngoai-web"]') || !/Hrm Z/.test(txt($('[data-r="ngoai-web"]')))) && (role === 'chu' || role === 'qlt' ? !!tZ.querySelector('[data-bu]') : true), `35c. người đã Ngừng làm có ca trên HRM: vẫn được so, có nút Bù (${Z ? txt(tZ) : 'giả lập không có người Ngừng làm'})`); }
       if (role !== 'chu' && role !== 'qlt') ok(tG() && !$('[data-bu]'), `36. quản lý cơ sở: không có nút Bù vào web (${txt(tG())})`);
       else {
         ok(tG()?.querySelector('[data-bu]') && tH()?.querySelector('[data-bu]'), `36. dòng HRM có công, web không ghi đi làm: có nút "Bù vào web" (${txt(tG())})`); tran('36');

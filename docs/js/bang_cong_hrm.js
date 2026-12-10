@@ -13,7 +13,7 @@ import { nhoDoc, nhoGhi, nhoXoa } from './bang_cong_hrm_nho.js?v=2026.12.10.4';
 import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.10.4';
 import { danhDau, hrmTuPhat, nhoKhop } from './bang_cong_hrm_viec_tinh.js?v=2026.12.10.4';
 import { xlsx } from './excel.js?v=2026.12.10.4';
-import { rpc } from './sb.js?v=2026.12.10.4';
+import { rpc, selAll } from './sb.js?v=2026.12.10.4';
 import { dmy } from './tien.js?v=2026.12.10.4';
 import { $, $$, dialog, html, loadScript, str } from './ui.js?v=2026.12.10.4';
 
@@ -133,7 +133,7 @@ function hpHtml(L, le) {
 export function hrmMount(P, month, ml, onErr, them = {}) {
   let L = null, mau = {}, nMau = 0, F = null, W = null, SC = null, scLoi = '', CC = null, PT = null, tu = null;   // tu = phiếu phạt HRM đã tự phạt; CC = các dòng Bảng chấm công (null = chưa chọn); PT = trạng thái từng phiếu web so với file
   let NL = null, NC = null;   // file đang lưu trên máy chủ: { ten, n, at, by }
-  let DS = [];   // nhân viên đang làm (app_ca_employees): người cả tháng không có dòng Bảng công mà HRM có ca vẫn được so, có nút Bù
+  let DS = [];   // mọi nhân viên (cả đã Ngừng làm): người cả tháng không có dòng Bảng công mà HRM có ca vẫn được so, có nút Bù
   let BU = null, T4 = null;   // BU = app_bc_hrm_bu_ds { can, ds } (tệp 303, null = chưa có); T4 = app_cv_thang của tháng (bảng ngày bước ④)
   const kt = them.khoa || null, daChot = !!(kt?.qua_han && !kt?.mo);   // tệp 302: kt = trạng thái chốt bảng công tháng (app_bang_cong.khoa)
   const goc = $('#bch-fl');
@@ -211,7 +211,7 @@ export function hrmMount(P, month, ml, onErr, them = {}) {
       if (lan !== ngLan) return;
       await B.mountX2Board(host, { tab: 'duyet', all: true, ngay: d, quan, thang: { [month]: T4 }, bu: BU.ds || [], onEdit: async () => { await docBu(); W = null; if (L) await dungL(L, null, false); } });
     } catch (e) { if (lan === ngLan) host.innerHTML = str(html`<div class="alert error">Chưa tải được bảng ngày: ${e.message || e}</div>`); } };
-  const docDs = async () => { DS = await rpc('app_ca_employees').then((r) => r || []).catch(() => []); };
+  const docDs = async () => { DS = await selAll('employees', 'id, code, name, status').then((r) => (r || []).sort((a, b) => (a.status !== 'Đang làm') - (b.status !== 'Đang làm'))).catch(() => []); };   // cả người đã Ngừng làm (đang làm xếp trước)
   const docBu = async () => { BU = await rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => null); };
   // ---- 5c Chốt bảng công tháng (tệp 302: chính là khoá lương tháng; bỏ tự khoá sau ngày 5) — bảng kiểm chỉ nhắc, không chặn
   const nayThang = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
