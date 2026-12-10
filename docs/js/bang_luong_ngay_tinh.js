@@ -17,8 +17,10 @@ export const CS = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'], CA = ['Sáng', 'Chiều', '
 // Người anh Tiến chấm trực tiếp trên HRM (anh chốt 10/12/2026: "t sẽ chấm trực tiếp hrm nhưng vẫn để ở bảng này để xem ca" → chọn "Không báo gì", "Em ghi cố định 3 người"):
 // vẫn hiện ca, giờ web và số HRM, nhưng KHÔNG báo lệch chấm công, KHÔNG báo thiếu phiếu, không đếm vào số dòng lệch. Ghi theo mã nhân viên trên web.
 export const CHI_XEM = ['12', '14', 'NV01'];
-// Người KHÔNG tính vào định biên (anh Tiến 10/12/2026: mã 22 là kế toán, "k tính vào định biên"): vẫn hiện ca và so chấm công như mọi người, chỉ không đếm vào số người có mặt khi so định biên.
-export const KHONG_DB = ['22'];
+// Người KHÔNG tính vào định biên Ở MỘT SỐ CƠ SỞ (anh Tiến 10/12/2026: mã 22 là kế toán, "k tính định biên ở lhp" — ở cơ sở khác vẫn tính như nhân viên):
+// vẫn hiện ca và so chấm công như mọi người, chỉ không đếm vào số người có mặt khi so định biên của cơ sở ghi ở đây.
+export const KHONG_DB = { 22: ['LHP'] };
+const khongDb = (ma, cs) => (KHONG_DB[maGon(ma)] || []).includes(cs);
 // Khoá "đã duyệt lệch giờ / lương" của một ca (anh Tiến 10/12: "làm nút duyệt ngay cạnh các trường hợp này, có thể hoàn tác được") — lưu bằng app_bc_hrm_xong (tệp 296).
 // Gắn cả số giờ hai bên: file HRM mới hoặc web đổi giờ làm ca đó lệch KHÁC đi thì dấu duyệt cũ hết hiệu lực, dòng đỏ lại.
 export const khoaDuyet = (e, d, rid, gioHrm, gioWeb) => `bln:${Number(e) || 0}:${String(d).replace(/-/g, '')}:${Number(rid) || 0}:${Math.round((Number(gioHrm) || 0) * 100) * 10000 + Math.round((Number(gioWeb) || 0) * 100)}`;
@@ -54,7 +56,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const h of (coL ? L.ca : [])) { if (!trong(h.d)) continue;
     const k = khung(h.tg); if (h.ps && (k ? k[1] - k[0] <= PS_NGAN : h.gio <= PS_NGAN / 60)) continue;   // ca phát sinh rất ngắn: bỏ như soCaHrm
     const csW = CS_WEB.get(String(h.cs).toLowerCase()) || h.cs, phu = phuCa(h);
-    if (h.vao && !KHONG_DB.includes(maGon(h.ma))) for (const ca of phu) { const kk = `${h.d}|${ca}|${csW}`; (hrmCo[kk] ||= new Set()).add(maGon(h.ma)); }   // người HRM có chấm công vào ở ca này (ca dài phủ ca nào tính ca đó — như định biên)
+    if (h.vao && !khongDb(h.ma, csW)) for (const ca of phu) { const kk = `${h.d}|${ca}|${csW}`; (hrmCo[kk] ||= new Set()).add(maGon(h.ma)); }   // người HRM có chấm công vào ở ca này (ca dài phủ ca nào tính ca đó — như định biên)
     o(h.ma, h.d).hs.push({ ...h, csGoc: h.cs, cs: csW, phu, da: new Set(), ws: [] }); }
   const coBox = W.some((w) => w.cs === 'LLB');
   const nghi = new Map();   // người nghỉ theo (mã|ngày): dòng covers có người nghỉ, còn tính nghỉ
@@ -157,7 +159,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const ngay = {};
   for (const r of rows) { delete r.h;
     // lech = lệch chấm công (ca / giờ / lương / HRM tự phạt) · lechP = phiếu cộng / trừ / phạt web tính mà HRM chưa có (anh lập sau cùng)
-    if (KHONG_DB.includes(maGon(r.code)) && r.kieu !== 'khoan') r.nhan.push('kdb');
+    if (r.kieu !== 'khoan' && khongDb(r.code, r.cs)) r.nhan.push('kdb');
     const chiXem = CHI_XEM.includes(String(r.code || '').trim().toUpperCase());
     if (chiXem) { r.lech = []; r.lechP = []; delete r.gio; r.nhan.push('xem'); r.ghi.unshift('Chấm trực tiếp trên HRM — chỉ xem ca, không báo lệch'); }
     const khongSo = chiXem || ['tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi);
@@ -171,6 +173,6 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     n.rows.sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca) || CS.indexOf(a.cs) - CS.indexOf(b.cs) || (a.kieu === 'hrm') - (b.kieu === 'hrm') || xep(a.code, b.code)); }
   const ds = Object.values(ngay);
   // số người có mặt theo HRM / số người trả ngoài (không qua HRM) của từng ca × cơ sở — để so với định biên (anh Tiến 10/12: "người đi làm lấy dữ liệu theo hrm")
-  const tmCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.nhan.includes('tm') && !r.hrm && !KHONG_DB.includes(maGon(r.code))) { const kk = `${r.d}|${r.ca}|${r.cs}`; tmCo[kk] = (tmCo[kk] || 0) + 1; }
+  const tmCo = {}; for (const r of rows) if (r.kieu === 'lam' && r.nhan.includes('tm') && !r.hrm && !khongDb(r.code, r.cs)) { const kk = `${r.d}|${r.ca}|${r.cs}`; tmCo[kk] = (tmCo[kk] || 0) + 1; }
   return { coL, coTien, ngay, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tong: { ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0) } };
 }

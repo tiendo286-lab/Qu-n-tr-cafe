@@ -138,9 +138,10 @@ const N = '2026-11-05';
   ok(B.hrmCo[`${N}|Sáng|HS`] === 1 && B.hrmCo[`${N}|Chiều|HS`] === 1 && !B.hrmCo[`${N}|Tối|HS`], 'H3. ca dài trên HRM phủ hai buổi thì tính có mặt ở cả hai ca');
   ok(B.hrmCo['2026-11-06|Sáng|LHP'] === 1, 'H4. đã chấm công vào mà thiếu giờ ra vẫn tính có mặt');
   const B0 = chay(W, null, D0([nv(7), nv(8), nv(9)])); ok(Object.keys(B0.hrmCo).length === 0 && B0.coL === false, 'H5. chưa có file HRM: không có số người theo HRM'); }
-{ const W = [w(7, N, 'HS', 'Sáng'), w(22, N, 'HS', 'Sáng'), w(22, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5, r: 77, tm: true, cash: 90000 })];
-  const B = chay(W, file([hc('007', N, 'HS', 'Ca Sáng'), hc('022', N, 'HS', 'Ca Sáng', { vao: '07:19', gio: 5.18 })]), D0([nv(7), nv(22)])), a = dongCua(B, N, 22, 'Sáng');
-  ok(KHONG_DB.join() === '22' && B.hrmCo[`${N}|Sáng|HS`] === 1 && !B.tmCo[`${N}|Chiều|HS`] && a.nhan.includes('kdb') && a.tt === 'lech' && a.hrm.vao === '07:19' && !dongCua(B, N, 7).nhan.includes('kdb'), 'H6. kế toán (mã 22) không đếm vào số người so định biên — cả HRM lẫn trả ngoài; vẫn hiện ca và vẫn so chấm công, có nhãn'); }
+{ const W = [w(7, N, 'LHP', 'Sáng'), w(22, N, 'LHP', 'Sáng'), w(22, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5, r: 77, tm: true, cash: 90000 }), w(22, '2026-11-06', 'HS', 'Sáng', { r: 78 })];
+  const B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), hc('022', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('022', '2026-11-06', 'HS', 'Ca Sáng')]), D0([nv(7), nv(22)])), a = dongCua(B, N, 22, 'Sáng'), b = dongCua(B, '2026-11-06', 22);
+  ok(String(KHONG_DB[22]) === 'LHP' && B.hrmCo[`${N}|Sáng|LHP`] === 1 && !B.tmCo[`${N}|Chiều|LHP`] && a.nhan.includes('kdb') && a.tt === 'lech' && a.hrm.vao === '07:19' && !dongCua(B, N, 7).nhan.includes('kdb'), 'H6. kế toán (mã 22) ở LHP không đếm vào số người so định biên — cả HRM lẫn trả ngoài; vẫn hiện ca và vẫn so chấm công, có nhãn');
+  ok(B.hrmCo['2026-11-06|Sáng|HS'] === 1 && !b.nhan.includes('kdb'), 'H7. cùng người đó ở cơ sở khác (HS) vẫn tính vào định biên như nhân viên'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];
