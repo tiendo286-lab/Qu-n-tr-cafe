@@ -62,7 +62,7 @@
 - Anh chốt bố cục: chia Ca Sáng / Chiều / Tối của tất cả cơ sở, mỗi ca hiện TẤT CẢ nhân viên (lần đầu em chỉ vẽ dòng lệch — anh sửa). Chỉ máy tính.
 - Em tự đặt, **chưa xác nhận**: lệch giờ = giờ tính lương chênh từ 0,5 giờ (so giờ bấm vào / ra thì 612 dòng lệch, quá nhiều); lệch lương từ 10.000đ; phụ cấp ca + phạt đi muộn của HRM + phiếu anh tự lập trên HRM chỉ hiện, không tính lệch; người lương tháng không so giờ / tiền; trang chưa dùng dấu "để nguyên" của trang Đối soát lương HRM.
 - Số thật tháng 11 (file Báo cáo lương cũ ở máy em, không phải file anh đang lưu): 1.041 dòng ca, tổng giờ và tiền trả ngoài khớp Bảng công; 348 dòng lệch chấm công + khoảng 292 dòng thiếu phiếu cộng / trừ; chưa ngày nào khớp hết.
-- Còn hỏi anh: mã NV01 ("k tính lương chấm công") có bỏ hẳn khỏi bảng so không; có đổi ngưỡng 0,5 giờ / 10.000đ không.
+- **Anh chốt 10/12 (em hỏi có bỏ mã NV01 khỏi bảng so không): "k bỏ"** → NV01 vẫn hiện và vẫn báo lệch như mọi người ở Bảng lương theo ngày. Còn chưa xác nhận: ngưỡng 0,5 giờ / 10.000đ.
 - Bài thử: `bang_luong_ngay_tinh.mjs` 33 ý; `flow_bln304` chu / qlt / ql × 2 khung; chạy lại `flow_bch296`, `flow_tm233`, `flow_l237`, `flow_kn258` và 4 bài thuần HRM — đạt.
 
 ## 10/12/2026 — HÀNG HOÁ THEO NGƯỜI ĐƯỢC GIAO VIỆC HÀNG — nhánh `hh-giao-viec-hang`, tệp 301 (chạy thật 10/12) — ĐÃ LÊN WEB 2026.12.10.2 (anh Tiến: quản lý A lo hàng hoá ở HS, quản lý B lo tiền)
