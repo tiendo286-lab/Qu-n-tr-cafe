@@ -1,5 +1,5 @@
 // Tệp 240: hỏi lý do khi chọn "Không tính" cho một khoản chi. Trả về chữ đã ghi, hoặc null nếu bấm Thôi.
-import { dialog, html } from './ui.js?v=2026.12.10.20';
+import { dialog, html } from './ui.js?v=2026.12.10.21';
 
 export function hoiLyDo(title, dau = 'Không tính: ghi lý do', vd = 'vd: tiền quản lý rút, chi hộ cơ sở khác') {
   return new Promise((done) => {
