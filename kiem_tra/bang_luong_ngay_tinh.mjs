@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -142,6 +142,22 @@ const N = '2026-11-05';
   const B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), hc('022', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 }), hc('022', '2026-11-06', 'HS', 'Ca Sáng')]), D0([nv(7), nv(22)])), a = dongCua(B, N, 22, 'Sáng'), b = dongCua(B, '2026-11-06', 22);
   ok(String(KHONG_DB[22]) === 'LHP' && B.hrmCo[`${N}|Sáng|LHP`] === 1 && !B.tmCo[`${N}|Chiều|LHP`] && a.nhan.includes('kdb') && a.tt === 'lech' && a.hrm.vao === '07:19' && !dongCua(B, N, 7).nhan.includes('kdb'), 'H6. kế toán (mã 22) ở LHP không đếm vào số người so định biên — cả HRM lẫn trả ngoài; vẫn hiện ca và vẫn so chấm công, có nhãn');
   ok(B.hrmCo['2026-11-06|Sáng|HS'] === 1 && !b.nhan.includes('kdb'), 'H7. cùng người đó ở cơ sở khác (HS) vẫn tính vào định biên như nhân viên'); }
+
+// ---- I. nút "Thử việc, không lương" ở ca web có mà HRM chưa có (hoàn tác được)
+{ const M = '2026-11-06', W = [w(7, N, 'LHP', 'Sáng'), w(7, M, 'LHP', 'Sáng', { r: 5 }), w(8, N, 'LHP', 'Sáng')], D = D0([nv(7), nv(8)]);
+  const F = file([hc('007', M, 'LHP', 'Ca Sáng'), hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:19', gio: 5.18 })]);
+  let B = chay(W, F, D), r = dongCua(B, N, 7); const k = r.thu?.k, kg = dongCua(B, N, 8).gio.k;
+  ok(r.tt === 'lech' && /HRM chưa có ca này/.test(r.lech[0]) && r.thu.chu === r.lech[0] && r.thu.duyet === false && k === khoaThu(7, N, 1007) && k === 'blt:7:20261105:1007' && /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(k) && r.web.luong === 115000, 'I1. ca web có mà HRM chưa có: có khoá thử việc (người · ngày · ca), đúng dạng máy chủ nhận');
+  ok(!dongCua(B, N, 8).thu && !dongCua(B, M, 7).thu && !r.gio, 'I2. ca lệch giờ / ca khớp không có nút thử việc; ca HRM chưa có không có nút duyệt lệch giờ');
+  B = chay(W, F, D, {}, [k]); r = dongCua(B, N, 7);
+  ok(r.tt === 'khongso' && !r.lech.length && r.thu.duyet === true && r.nhan.includes('tv') && /Ngày thử việc — không lương/.test(r.ghi[0]) && r.web.luong === 0 && r.web.luongGoc === 115000 && r.web.gio === 5.75, 'I3. đã bấm: hết lệch, nhãn thử việc, lương web của ca về 0 (giữ số gốc), giờ vẫn ghi');
+  ok(B.ngay[N].lech === 1 && B.ngay[N].thu === 1 && B.tong.thu === 1 && B.tong.dong === 1 && B.ngay[N].web.tien === 115000 && dongCua(B, N, 8).tt === 'lech', 'I4. đếm riêng ca thử việc; tổng lương web của ngày không cộng ca đó; dòng lệch giờ của người khác không đổi');
+  B = chay(W, F, D, {}, [kg]); ok(dongCua(B, N, 7).tt === 'lech' && dongCua(B, N, 7).web.luong === 115000 && dongCua(B, N, 8).gio.duyet === true && B.tong.thu === 0, 'I5. hoàn tác (bỏ khoá): đỏ lại, lương về như cũ; khoá duyệt lệch giờ không lẫn sang');
+  const X = { khoan: [{ id: 8, e: 7, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] };
+  B = chay(W, F, D, X, [k]); r = dongCua(B, N, 7); ok(r.tt === 'phieu' && r.lechP.length === 1 && r.thu.duyet && r.web.cong === 50000, 'I6. phần thiếu phiếu của ca thử việc giữ nguyên: dòng chuyển vàng');
+  const W2 = [w(14, N, 'LHP', 'Sáng'), w(14, M, 'LHP', 'Sáng', { r: 6 }), w(9, N, 'LHP', 'Sáng')];
+  B = chay(W2, file([hc('014', M, 'LHP', 'Ca Sáng'), hc('007', M, 'LHP', 'Ca Sáng')]), D0([nv(14), nv(9)]));
+  ok(!dongCua(B, N, 14).thu && dongCua(B, N, 14).tt === 'khongso' && !dongCua(B, N, 9).thu && dongCua(B, N, 9).hrmVi === 'ngoai', 'I7. người chấm trực tiếp trên HRM và người không có trong file HRM: không có nút thử việc'); }
 
 // ---- E. gom theo ngày: thứ tự ca → cơ sở, tổng giờ
 { const W = [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 3 }), w(8, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 4 }), w(9, N, 'HS', 'Sáng'), w(7, '2026-11-06', 'LHP', 'Sáng', { r: 5 }), w(7, '2026-12-01', 'LHP', 'Sáng', { r: 6 })];

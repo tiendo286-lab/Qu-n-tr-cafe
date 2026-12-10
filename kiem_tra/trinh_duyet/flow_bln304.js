@@ -82,6 +82,18 @@ export default async ({ sleep, out }) => {
       window.__BCH_LOI = 'máy chủ bận'; nh().click(); await wait('#bln-d-loi', 50); ok($('#bln-d-loi') && /máy chủ bận/.test(txt($('#bln-d-loi'))) && nh() && !nh().disabled, '13e. máy chủ lỗi: báo rõ, dòng giữ nguyên'); window.__BCH_LOI = '';
       nh().click(); await wait(() => nd(), 50); await sleep(200);
       ok(nd() && !nh() && h().classList.contains('l') && !$('#bln-d-loi') && txt($('#bln-so')) === so0 && !(window.__BCH_XONG[month] || []).includes(kd), '13f. Hoàn tác: đỏ lại như cũ, số đếm trở về'); }
+    // 13g–13k. nút "Thử việc, không lương" ở ca web có mà HRM chưa có (anh Tiến 10/12) — thêm tạm một ca Tối của A (A có trong file HRM ở ngày khác), xong trả lại như cũ
+    { const caA = ca(A, { ca: 'Tối', in: '17:30', out: '23:00', gio: 5.5, r: rep.id + 3 }), kt = `blt:${A.id}:${day.replace(/-/g, '')}:${rep.id + 3}`, so0 = txt($('#bln-so'));
+      window.__BLN_CA.push(caA); await di(`${url}&ngay=${day}`, '#bln');
+      const a = () => row(A, 'Tối'), nd = () => a().querySelector('button[data-duyet]'), nh = () => a().querySelector('button[data-hoan]');
+      ok(a() && a().classList.contains('l') && /HRM chưa có ca này/.test(txt(a())) && nd() && nd().dataset.duyet === kt && /Thử việc, không lương/.test(txt(nd())) && /^bln:/.test(h().querySelector('button[data-duyet]').dataset.duyet) && /110\.000/.test(txt(a().querySelectorAll('td')[3])), '13g. ca web có mà HRM chưa có: dòng đỏ có nút "Thử việc, không lương" (ca lệch giờ vẫn là nút Duyệt)');
+      nd().click(); await wait(() => nh(), 50); await sleep(200);
+      ok(nh() && !nd() && !a().classList.contains('l') && a().dataset.tv === '1' && a().dataset.tt === 'khongso' && /Ngày thử việc — không lương/.test(txt(a())) && /thử việc · không lương/.test(txt(a().querySelector('td'))) && txt(a().querySelectorAll('td')[3]) === '0' && !/không so|✓ khớp/.test(txt(a())) && (window.__BCH_XONG[month] || []).includes(kt), '13h. bấm: lưu lên máy chủ, dòng hết đỏ, có nhãn, lương web của ca ghi 0 + nút Hoàn tác');
+      ok(/1 ca thử việc không lương/.test(txt($('#bln-so'))) && h().classList.contains('l'), '13i. dòng đầu trang đếm ca thử việc; dòng lệch khác không đổi');
+      await di(`${url}&ngay=${day}`, '#bln'); ok(nh() && !nd() && a().dataset.tv === '1', '13j. mở lại trang: dấu thử việc còn nguyên');
+      nh().click(); await wait(() => nd(), 50); await sleep(200);
+      ok(nd() && !nh() && a().classList.contains('l') && !a().dataset.tv && /110\.000/.test(txt(a().querySelectorAll('td')[3])) && !(window.__BCH_XONG[month] || []).includes(kt), '13k. Hoàn tác: đỏ lại, lương về như cũ');
+      window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caA); await di(`${url}&ngay=${day}`, '#bln'); ok(!row(A, 'Tối') && txt($('#bln-so')) === so0, '13l. bỏ ca thử: trang trở về như trước'); }
     ok(row(B).dataset.tt === 'khop' && /200\.000/.test(txt(row(B).querySelectorAll('td.h')[3] || row(B))) && row(A).dataset.tt === 'phieu' && /HRM chưa có phiếu trừ 115\.000đ/.test(txt(row(A))), '14. bỏ ca: HRM đã tự phạt 200.000đ → khớp; nghỉ nhờ quản lý tìm: thiếu phiếu trừ bằng tiền x2');
     // 14a–14d. định biên: người đi làm đếm theo HRM + người trả ngoài; tên cơ sở to (anh Tiến 10/12)
     { const dc = (c) => $$('#bln-bang .bln-ca').find((x) => x.dataset.ca === c)?.nextElementSibling?.querySelector('tr.cs'), nut = $(`#bln-cal button[data-d="${day}"]`);
