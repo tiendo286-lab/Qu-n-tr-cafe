@@ -1,7 +1,7 @@
 // Bước 109 — Tất cả công việc (Chủ / Quản lý tổng): việc tự tạo + Giao việc riêng của mọi người, chưa có người, theo dõi từng người, 5 bước việc riêng.
-import { rpc } from '../sb.js?v=2026.12.10.25';
-import { $, html, str } from '../ui.js?v=2026.12.10.25';
-import { JOBS, RST, jobName, learnJobs, ROLE, STYLE, bindActions, curStep, debtBox, dur, fd, gvCard, gvDue, money, ms, pcCard, pcDue, rstate, shortName, toast, tone } from '../cv_chung.js?v=2026.12.10.25';
+import { rpc } from '../sb.js?v=2026.12.10.26';
+import { $, html, str } from '../ui.js?v=2026.12.10.26';
+import { JOBS, RST, jobName, learnJobs, ROLE, STYLE, bindActions, curStep, debtBox, dur, fd, gvCard, gvDue, money, ms, pcCard, pcDue, rstate, shortName, toast, tone } from '../cv_chung.js?v=2026.12.10.26';
 
 export const perm = 'hop_giao_viec';
 const F = { br: '', st: 'open', rs: '' };

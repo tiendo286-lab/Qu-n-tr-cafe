@@ -1,13 +1,13 @@
-import { can, render as rerender } from '../app.js?v=2026.12.10.25';
-import { compareRows, confirmedNote, reviewOf } from '../fabi_so_sanh.js?v=2026.12.10.25';
-import { addDays, catalog, vnToday } from '../data.js?v=2026.12.10.25';
-import { rpc } from '../sb.js?v=2026.12.10.25';
-import { xlsx } from '../excel.js?v=2026.12.10.25';
-import { dmy, dt, fmt, signed } from '../tien.js?v=2026.12.10.25';
-import { $, $$, dialog, flash, go, html, showSaved, str } from '../ui.js?v=2026.12.10.25';
-import { mountSync, syncPanel } from '../fabi_sync.js?v=2026.12.10.25';
-import { parseDetail } from './ke_toan_fabi.js?v=2026.12.10.25';
-import { DOW, mondayOf } from './ke_toan_ck.js?v=2026.12.10.25';
+import { can, render as rerender } from '../app.js?v=2026.12.10.26';
+import { compareRows, confirmedNote, reviewOf } from '../fabi_so_sanh.js?v=2026.12.10.26';
+import { addDays, catalog, vnToday } from '../data.js?v=2026.12.10.26';
+import { rpc } from '../sb.js?v=2026.12.10.26';
+import { xlsx } from '../excel.js?v=2026.12.10.26';
+import { dmy, dt, fmt, signed } from '../tien.js?v=2026.12.10.26';
+import { $, $$, dialog, flash, go, html, showSaved, str } from '../ui.js?v=2026.12.10.26';
+import { mountSync, syncPanel } from '../fabi_sync.js?v=2026.12.10.26';
+import { parseDetail } from './ke_toan_fabi.js?v=2026.12.10.26';
+import { DOW, mondayOf } from './ke_toan_ck.js?v=2026.12.10.26';
 
 const SHIFTS = ['Sáng', 'Chiều', 'Tối'];
 const STATES = { khop: ['Khớp phiếu', 'ok'], lech: ['Nhân viên gõ khác Fabi', 'warn'], da_sua: ['Web đã sửa số theo Fabi', 'warn'],

@@ -4,13 +4,13 @@
 //  Tệp 293 (anh Tiến 08/12, "làm theo ảnh 2"): hiện cả lần nhận chưa có hoá đơn kho (mờ, không tích được) + dấu "Còn N món thiếu chờ giao bù".
 //  08/12 (anh Tiến): lọc Tháng + Cơ sở như cả thẻ Hàng hoá, phiếu ngày mới nhất trước (bỏ kiểu xem "Chưa trả").
 //  Kế toán, Quản lý tổng xem mọi cơ sở; quản lý cơ sở chỉ thấy cơ sở mình. Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
-import { catalog } from '../data.js?v=2026.12.10.25';
-import { rpc } from '../sb.js?v=2026.12.10.25';
-import { dmy, fmt, vnd } from '../tien.js?v=2026.12.10.25';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.10.25';
-import { render as rerender } from '../app.js?v=2026.12.10.25';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.10.25';
-import { qs } from './giao_hang.js?v=2026.12.10.25';
+import { catalog } from '../data.js?v=2026.12.10.26';
+import { rpc } from '../sb.js?v=2026.12.10.26';
+import { dmy, fmt, vnd } from '../tien.js?v=2026.12.10.26';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.10.26';
+import { render as rerender } from '../app.js?v=2026.12.10.26';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.10.26';
+import { qs } from './giao_hang.js?v=2026.12.10.26';
 
 const HH = '#/hang-hoa';
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
