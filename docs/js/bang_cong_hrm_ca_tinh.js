@@ -29,8 +29,8 @@ export const GIO_LECH = 30;   // phút: giờ vào hoặc giờ ra hai bên chê
 export const GIO_HIEN = 60;
 export const PS_NGAN = 60;   // phút: ca phát sinh HRM dài không quá ngần này thì không đem so
 const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
-const CS_SO = { LHP: 1, 'ĐK': 2, HS: 3, LL: 4, LLB: 5 }, CA_SO = { 'Sáng': 1, 'Chiều': 2, 'Tối': 3 };
-const KIEU_SO = { thieu_hrm: 1, quen_cc: 1, doi_quan: 1, thieu_ra: 2, khac_cs: 3, khac_ca: 4, thua_hrm: 5, tm_trung: 6, gio_it: 7, gio_nhieu: 8, quen_phat: 9 };
+export const CS_SO = { LHP: 1, 'ĐK': 2, HS: 3, LL: 4, LLB: 5 }, CA_SO = { 'Sáng': 1, 'Chiều': 2, 'Tối': 3 };
+export const KIEU_SO = { thieu_hrm: 1, quen_cc: 1, doi_quan: 1, thieu_ra: 2, khac_cs: 3, khac_ca: 4, thua_hrm: 5, tm_trung: 6, gio_it: 7, gio_nhieu: 8, quen_phat: 9 };
 const KHONG_KHOA = new Set(['gio_it', 'gio_nhieu', 'quen_phat']);
 const tienP = (t) => (t ? ` ${t.toLocaleString('vi-VN')}đ` : '');
 const lau = (p) => (p >= 60 ? `${Math.floor(p / 60)} giờ${p % 60 ? ` ${p % 60} phút` : ''}` : `${p} phút`);
