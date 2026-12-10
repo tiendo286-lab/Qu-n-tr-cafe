@@ -1,7 +1,7 @@
 // Sửa nhân sự của một ca (có làm / nghỉ, giờ đến – về) — dùng chung cho bảng theo ca (duyet_buoi_bang.js) và trang Giờ cần sửa (gio_sua.js).
 // Tách từ duyet_x2.js 30/11/2026, giữ nguyên cách làm: app_ca_recon_save + lý do bắt buộc; ca đã Hoàn thành đối soát → Sửa thẳng (Chủ / Quản lý tổng).
-import { mergeRecon } from './doi_soat_moi_tinh.js?v=2026.12.10.6';
-import { rpc } from './sb.js?v=2026.12.10.6';
+import { mergeRecon } from './doi_soat_moi_tinh.js?v=2026.12.10.7';
+import { rpc } from './sb.js?v=2026.12.10.7';
 
 export const isW = (z) => !(z.worked === 0 || z.worked === false);
 // Phải đọc được BẢN ĐỐI SOÁT của ca (nhân sự quản lý đã sửa). Không đọc được thì KHÔNG cho sửa — nếu lấy tạm phiếu gốc rồi lưu sẽ ghi đè mất các chỗ quản lý đã sửa.

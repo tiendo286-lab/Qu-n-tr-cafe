@@ -1,8 +1,8 @@
 // Nghỉ & làm thay (quy định x2, chốt 11/11/2026): Quản lý tổng phân loại người nghỉ / người hỗ trợ của ca, chọn đãi ngộ x2;
 // Chủ duyệt (sửa được) thì phiếu mới hoàn thành đối soát. Dùng ở bước Nhân sự của trang Đối soát ca.
-import { rpc } from './sb.js?v=2026.12.10.6';
-import { dt } from './tien.js?v=2026.12.10.6';
-import { $$, html, str } from './ui.js?v=2026.12.10.6';
+import { rpc } from './sb.js?v=2026.12.10.7';
+import { dt } from './tien.js?v=2026.12.10.7';
+import { $$, html, str } from './ui.js?v=2026.12.10.7';
 
 // bước 47: thêm Bỏ ca (phạt 200.000đ); ma_chay đổi tên thành Quản lý đồng ý cho nghỉ
 export const REASONS = [['tu_tim', 'Tự tìm người thay — không trừ'], ['nho_ql', 'Nhờ quản lý tìm — người nghỉ bị trừ cả ca'], ['ma_chay', 'Quản lý đồng ý cho nghỉ — không trừ lương'], ['bo_ca', 'Bỏ ca — phạt 200.000đ']];

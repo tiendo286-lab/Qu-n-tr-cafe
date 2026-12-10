@@ -1,10 +1,10 @@
 // Nhân viên: danh sách (lọc, sửa nhanh cấp bậc) + tài khoản đăng nhập (cấp mật khẩu, khóa, in hàng loạt, tài khoản riêng) + form thêm/sửa
-import { render as rerender, can } from '../app.js?v=2026.12.10.6';
-import { RANKS, catalog } from '../data.js?v=2026.12.10.6';
-import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.12.10.6';
-import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.6';
-import { ACC_CSS, ACC_STATES, accCell, accMenu, accState, bindAccountActions, bindBulk, bindPwButtons, bulkButton, canTouch, pwButton, standaloneSection } from './tai_khoan_chung.js?v=2026.12.10.6';
-import { $, $$, dialog, flash, go, hhmm, html, norm, showSaved, once } from '../ui.js?v=2026.12.10.6';
+import { render as rerender, can } from '../app.js?v=2026.12.10.7';
+import { RANKS, catalog } from '../data.js?v=2026.12.10.7';
+import { DT_STATUS, dtLabel, openCreateDialog } from './dao_tao.js?v=2026.12.10.7';
+import { rpc, sel, selAll } from '../sb.js?v=2026.12.10.7';
+import { ACC_CSS, ACC_STATES, accCell, accMenu, accState, bindAccountActions, bindBulk, bindPwButtons, bulkButton, canTouch, pwButton, standaloneSection } from './tai_khoan_chung.js?v=2026.12.10.7';
+import { $, $$, dialog, flash, go, hhmm, html, norm, showSaved, once } from '../ui.js?v=2026.12.10.7';
 
 // Người có quyền Quản lý nhân viên: đầy đủ. Người chỉ có quyền Đào tạo: xem danh sách + cột Đào tạo, tạo phiếu đào tạo.
 export const perm = ['quan_ly_nhan_vien', 'dao_tao'];
