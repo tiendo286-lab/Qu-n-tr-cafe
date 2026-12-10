@@ -2,12 +2,12 @@
 //  * Cần sửa: ca chưa duyệt — chưa sửa thì chưa duyệt được.  * Đã duyệt nhưng giờ sai: chỉ liệt kê, sửa khi người duyệt bấm.
 //  * Ghi nghỉ nhưng có làm quán khác: dòng ĐÃ DUYỆT, đổi từng dòng thành chuyển quán khi người duyệt bấm.
 // Sửa nhân sự dùng chung sua_nhan_su.js (lý do bắt buộc, ca Hoàn thành thì sửa thẳng). Chỉ Chủ / Quản lý tổng.
-import { render as rerender, state } from '../app.js?v=2026.12.10.5';
-import { staffPayload } from '../doi_soat_moi_tinh.js?v=2026.12.10.5';
-import { rpc } from '../sb.js?v=2026.12.10.5';
-import { loadCa, saveStaff } from '../sua_nhan_su.js?v=2026.12.10.5';
-import { dmy } from '../tien.js?v=2026.12.10.5';
-import { $, dialog, go, html, raw, str } from '../ui.js?v=2026.12.10.5';
+import { render as rerender, state } from '../app.js?v=2026.12.10.6';
+import { staffPayload } from '../doi_soat_moi_tinh.js?v=2026.12.10.6';
+import { rpc } from '../sb.js?v=2026.12.10.6';
+import { loadCa, saveStaff } from '../sua_nhan_su.js?v=2026.12.10.6';
+import { dmy } from '../tien.js?v=2026.12.10.6';
+import { $, dialog, go, html, raw, str } from '../ui.js?v=2026.12.10.6';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const hm = (x) => (x ? String(x).slice(0, 5) : '');
