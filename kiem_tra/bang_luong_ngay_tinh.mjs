@@ -81,7 +81,8 @@ const N = '2026-11-05';
   ok(b && b.kieu === 'nghi' && b.nhan.includes('nghi') && b.ca === 'Sáng' && b.cs === 'LHP' && b.web.tru === 115000 && /HRM chưa có phiếu trừ 115\.000đ/.test(b.lechP[0]) && /Nhờ quản lý tìm/.test(b.ghi[0]) && /Web 7 làm thay \(x2\)/.test(b.ghi[0]), 'D2. người nghỉ có dòng ở đúng ca, bị trừ bằng tiền x2 của người thay');
   ok(B.ngay[N].lech === 0 && B.ngay[N].phieu === 2 && B.tong.phieu === 2, 'D3. đếm riêng dòng thiếu phiếu');
   B = chay(W, file([hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')], [], [hp('007', N, 'LHP', false, 115000), hp('008', N, 'LHP', true, 115000)]), D); a = dongCua(B, N, 7); b = dongCua(B, N, 8);
-  ok(a.tt === 'khop' && a.hrm.cong === 115000 && b.tt === 'khop' && b.hrm.tru === 115000 && B.tong.phieu === 0, 'D4. HRM đã có đủ phiếu cộng / trừ → khớp, số phiếu hiện bên cột HRM'); }
+  ok(a.tt === 'khop' && a.hrm.cong === 115000 && b.tt === 'khop' && b.hrm.tru === 115000 && B.tong.phieu === 0, 'D4. HRM đã có đủ phiếu cộng / trừ → khớp, số phiếu hiện bên cột HRM');
+  ok(a.hrm.phieuDs?.length === 1 && a.hrm.phieuDs[0].tru === false && a.hrm.phieuDs[0].tien === 115000 && /khớp cộng x2 của web/.test(a.hrm.phieuDs[0].khop) && b.hrm.phieuDs?.length === 1 && b.hrm.phieuDs[0].tru === true && /khớp trừ lương của web/.test(b.hrm.phieuDs[0].khop), 'D4b. mỗi phiếu HRM tách riêng, ghi khớp với khoản nào của web'); }
 { const cov = [{ id: 2, report_id: 1007, date: N, branch: 'LHP', shift: 'Sáng', absent_id: 8, absent: '8 – Web 8', helper_id: null, helper: null, reason: 'bo_ca', reason_label: 'Bỏ ca', x2: false, hours: 0, deduct_hours: 0, fine: 200000, approved: true }];
   const D = D0([nv(7), nv(8)], cov), W = [w(7, N, 'LHP', 'Sáng')], ca = [hc('007', N, 'LHP', 'Ca Sáng'), hc('008', '2026-11-06', 'LHP', 'Ca Sáng')];
   let B = chay(W, file(ca, [hn('008', N, 'LHP', { ca: 0, phat: 200000 })]), D), b = dongCua(B, N, 8);
@@ -98,9 +99,11 @@ const N = '2026-11-05';
   ok(b.kieu === 'nghi' && b.tt === 'lech' && /chưa duyệt/.test(b.lech[0]), 'D9. dòng nghỉ chưa duyệt → nhắc duyệt'); }
 { const X = { khoan: [{ id: 5, e: 7, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'mở cửa sớm', by: 'Chủ' }] };
   const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7)]), X), a = dongCua(B, N, 7);
-  ok(a.web.cong === 50000 && a.tt === 'phieu' && /nhập tay/.test(a.lechP[0]), 'D10. khoản cộng nhập tay gắn vào dòng của người đó trong ngày'); }
+  ok(a.web.cong === 50000 && a.tt === 'phieu' && /nhập tay/.test(a.lechP[0]), 'D10. khoản cộng nhập tay gắn vào dòng của người đó trong ngày');
+  const t = a.items.find((i) => i.tay); ok(t && t.k === 'kt:5' && t.lyDo === 'mở cửa sớm' && t.cot === 'cong' && t.tien === 50000 && !a.ghi.some((g) => /mở cửa sớm/.test(g)), 'D10b. phiếu nhập tay mang mã, nội dung để hiện dòng riêng (Sửa / Xoá); không ghi lặp vào ô ghi chú'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')], [], [hp('007', N, 'LHP', true, 30000, 'Vỡ cốc')]), D0([nv(7)])), a = dongCua(B, N, 7);
-  ok(a.tt === 'khop' && a.hrm.tru === 30000 && /Vỡ cốc/.test(a.hrm.phieu[0]), 'D11. phiếu anh tự lập trên HRM: hiện ở cột HRM, không tính là lệch'); }
+  ok(a.tt === 'khop' && a.hrm.tru === 30000 && /Vỡ cốc/.test(a.hrm.phieu[0]), 'D11. phiếu anh tự lập trên HRM: hiện ở cột HRM, không tính là lệch');
+  ok(a.hrm.phieuDs?.length === 1 && a.hrm.phieuDs[0].ten === 'Vỡ cốc' && a.hrm.phieuDs[0].khop === '', 'D11b. phiếu web không có khoản tương ứng: tách riêng, không ghi khớp'); }
 
 // ---- F. người chấm trực tiếp trên HRM (CHI_XEM): vẫn hiện ca, không báo lệch, không đếm
 { const X = { khoan: [{ id: 6, e: 14, d: N, cs: 'LHP', cong: true, tien: 50000, ly_do: 'thử', by: 'Chủ' }] };

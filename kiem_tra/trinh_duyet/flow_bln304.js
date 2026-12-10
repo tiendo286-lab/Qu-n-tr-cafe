@@ -181,9 +181,36 @@ export default async ({ sleep, out }) => {
     { const d2 = `${month}-${day.slice(8) === '02' ? '03' : '02'}`, F = window.__BCH_FILE[month].luong.data, cu = F.phieu;
       F.phieu = [...(cu || []), { cs: csH, ma: String(H.code), maGoc: String(H.code), nv: 'Hrm', ten: 'Phiếu thử', ghi: '', tru: true, loai: 'Phiếu trừ tiền', ngay: d2, tien: 30000 }];
       await di(`${url}&ngay=${d2}`, '#bln'); await sleep(200); const x = $(`#bln-bang tr[data-nv="${H.code}"]`);
-      ok(!!$('#bln-bang') && !!x && /không theo ca/.test(txt(x)) && /web không ghi gì ngày này/.test(txt(x)) && /Phiếu trừ 30\.000đ/.test(txt(x)), '23b. HRM có phiếu ở ngày web không ghi gì cho người đó: trang vẫn mở, dòng ghi rõ web không có');
+      ok(!!$('#bln-bang') && !!x && /không theo ca/.test(txt(x)) && /web không ghi gì ngày này/.test(txt(x)) && x.nextElementSibling?.matches('tr.phieu.tr') && /Phiếu trừ HRM/.test(txt(x.nextElementSibling)) && /30\.000đ/.test(txt(x.nextElementSibling)), '23b. HRM có phiếu ở ngày web không ghi gì cho người đó: trang vẫn mở, dòng ghi rõ web không có; phiếu hiện ở dòng riêng ngay dưới');
       F.phieu = cu; }
     window.__BCH_FILE[month].luong.data.coTien = false; await di(`${url}&ngay=${day}`, '#bln'); ok($('#bln-f-cu') && /chưa có phần tiền/.test(txt($('#bln-f-cu'))), '24. file lưu từ trước (chưa có phần tiền): nhắc chọn lại file một lần'); window.__BCH_FILE[month].luong.data.coTien = true;
+    // ---- 24b. mỗi phiếu cộng / trừ của HRM tách thành một dòng riêng ngay dưới người đó (anh Tiến 10/12)
+    { const dauPh = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Loại', 'Phạm vi', 'Ngày áp dụng', 'Giá trị', 'Ghi chú'];
+      const ph = (e, tru, tien, ten, ghi = '') => ['00' + e.code, 'Hrm', tru ? 'Phiếu trừ tiền' : 'Phiếu cộng tiền', ten, 'Ngày cụ thể', csH, dmy(day), tien, ghi];
+      dat('#bln-fl', tep('Bao-cao-phieu.xlsx', { ...sheets({ vaoH: '06:44', gioH: 5.75 }), 'Phiếu cộng tiền, trừ tiền': [dauPh, ph(H, false, 115000, 'Làm hộ x2'), ph(H, true, 30000, 'Vỡ cốc', 'cốc thuỷ tinh')] }));
+      await wait(() => /Bao-cao-phieu/.test(txt($('#bln-f-ok'))), 80); await sleep(300);
+      const pr = $$(`#bln-bang tr.phieu[data-phieu="${H.code}"]`), cg = pr.find((x) => x.classList.contains('cg')), tr = pr.find((x) => x.classList.contains('tr'));
+      ok(pr.length === 2 && cg && tr && cg.previousElementSibling === h() && /Phiếu cộng HRM/.test(txt(cg)) && /115\.000đ/.test(txt(cg)) && /Làm hộ x2/.test(txt(cg)) && /khớp cộng x2 của web/.test(txt(cg))
+        && /Phiếu trừ HRM/.test(txt(tr)) && /30\.000đ/.test(txt(tr)) && /Vỡ cốc/.test(txt(tr)) && /cốc thuỷ tinh/.test(txt(tr)) && /web không có khoản tương ứng/.test(txt(tr)) && !/HRM: Phiếu/.test(txt(h())),
+        '24b. mỗi phiếu HRM một dòng riêng ngay dưới người đó: cộng / trừ, số tiền, tên phiếu, ghi chú, khớp khoản nào của web; không còn lẫn trong ô ghi chú');
+      tran('24b'); }
+    // ---- 24c. thêm / sửa / xoá phiếu cộng / trừ nhập tay của web ngay trong bảng ca (anh Tiến 10/12)
+    { const nut = () => h().querySelector('button[data-ktthem]'), dongKt = () => $$('#bln-bang tr.phieu.web');
+      ok(nut() && nut().dataset.ktthem === String(H.id) && /\+ phiếu/.test(txt(nut())) && !dongKt().length, '24c-1. mỗi người có nút + phiếu; chưa có phiếu nhập tay nào');
+      nut().click(); await wait('#bln-kt-f', 40);
+      const f = $('#bln-kt-f'); f.querySelector('input[name=cong][value="0"]').checked = true; f.tien.value = '45000'; f.tien.dispatchEvent(new Event('input')); f.ly_do.value = 'Làm vỡ ly';
+      f.querySelector('[type=submit]').click(); await wait(() => dongKt().length === 1, 60); await sleep(200);
+      let k = dongKt()[0];
+      ok(k && k.classList.contains('tr') && /Phiếu trừ web/.test(txt(k)) && /45\.000đ/.test(txt(k)) && /Làm vỡ ly/.test(txt(k)) && /HRM chưa có phiếu/.test(txt(k)) && k.querySelector('button[data-ktsua]') && k.querySelector('button[data-ktxoa]')
+        && /Đã thêm phiếu/.test(txt($('#bln-fkq'))) && /45\.000/.test(txt(h().children[6])), '24c-2. thêm phiếu trừ: hiện một dòng riêng dưới người đó (số tiền, nội dung, HRM chưa có phiếu, nút Sửa / Xoá), cột Trừ của web cộng thêm');
+      k.querySelector('button[data-ktsua]').click(); await wait('#bln-kt-f', 40);
+      const f2 = $('#bln-kt-f'); ok(f2.tien.value === '45.000' && f2.ly_do.value === 'Làm vỡ ly' && f2.querySelector('input[name=cong][value="0"]').checked, '24c-3. Sửa: hộp mở sẵn số tiền, nội dung, cộng / trừ');
+      f2.tien.value = '60000'; f2.tien.dispatchEvent(new Event('input')); f2.querySelector('[type=submit]').click(); await wait(() => /60\.000đ/.test(txt(dongKt()[0] || document.body)), 60); await sleep(200);
+      ok(dongKt().length === 1 && /60\.000đ/.test(txt(dongKt()[0])), '24c-4. sửa số tiền: dòng đổi theo');
+      if (window.__DUNG_CHUP) { window.__CHUP = true; await new Promise(() => {}); }   // chỉ dùng khi chụp hình cho anh xem
+      const cf = window.confirm; window.confirm = () => true; dongKt()[0].querySelector('button[data-ktxoa]').click(); await wait(() => !dongKt().length, 60); window.confirm = cf; await sleep(200);
+      ok(!dongKt().length && /Đã xoá phiếu/.test(txt($('#bln-fkq'))), '24c-5. Xoá: hỏi lại rồi xoá, dòng biến mất');
+      tran('24c'); }
     window.__BLN_CU = true; await di(url, '#bln'); ok($('#bln-loi') && !$('#bln-bang'), '25. máy chủ chưa có tệp 304: báo lỗi rõ, trang không vỡ'); window.__BLN_CU = false; tran('25');
     await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch');
     ok(($('#bc-luong-ngay')?.getAttribute('href') || '') === `#/quan-ly/chot-thang/luong-ngay?thang=${month}`, '26. trang Đối soát lương HRM có nút sang Bảng lương theo ngày (chỉ Chủ thấy)');

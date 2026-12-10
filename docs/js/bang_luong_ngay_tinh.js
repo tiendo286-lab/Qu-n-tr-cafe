@@ -152,8 +152,9 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     if (!r) r = moi({ e, code: ng.code, name: ng.name, d: i.date, cs: i.branch, ca: '', kieu: 'khoan', web: { in: '', out: '', gio: 0, luong: null, muc: null, phat: 0, cong: 0, tru: 0 } });
     if (!r.web) r.web = { in: '', out: '', gio: 0, luong: null, muc: null, phat: 0, cong: 0, tru: 0 };
     if (i.loai === 'x2' && !r.nhan.includes('x2')) r.nhan.push('x2'); if (i.loai === 'tc' && !r.nhan.includes('tc')) r.nhan.push('tc');
-    r.web[cot] += tien || 0; r.ghi.push(String(i.text || '').replace(/ · .*$/, '') + (tien && !/\dđ/.test(i.text || '') ? ` = ${vnd(tien)}đ` : ''));
-    r.items.push({ k: i.k, loai: i.loai, cot, tien, trang: s?.trang || (ng.tienMat || i.tm ? 'tm' : 'chua') });
+    const tay = i.loai === 'tay_c' || i.loai === 'tay_t';   // phiếu nhập tay của web: hiện thành dòng riêng có nút Sửa / Xoá (anh Tiến 10/12), không ghi lặp vào ô ghi chú
+    r.web[cot] += tien || 0; if (!tay) r.ghi.push(String(i.text || '').replace(/ · .*$/, '') + (tien && !/\dđ/.test(i.text || '') ? ` = ${vnd(tien)}đ` : ''));
+    r.items.push({ k: i.k, loai: i.loai, cot, tien, trang: s?.trang || (ng.tienMat || i.tm ? 'tm' : 'chua'), ...(tay ? { tay: true, lyDo: i.lyDo || '', sub: i.sub || '' } : {}) });
     if (ng.tienMat || i.tm) continue;   // người / ca trả ngoài: không lập phiếu trên HRM
     if (!coL) continue;
     const tu = i.loai === 'phat' ? tuPhat(ng.code, i.date, i.branch) : 0;
@@ -168,7 +169,16 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     let r = dongHrm(x.ma, x.ngay, cs) || dongHrm(x.ma, x.ngay, '');
     if (!r) r = moi({ e: p?.e ?? null, code: p?.code || x.maGoc, name: p?.name || x.nv || '', d: x.ngay, cs: cs || 'LHP', ca: '', kieu: 'khoan' });
     if (!r.hrm) { r.hrm = hrmTrong(); if (r.hrmVi !== 'tm' && r.hrmVi !== 'ngoai') r.hrmVi = ''; }
-    r.hrm[x.tru ? 'tru' : 'cong'] += x.tien; (r.hrm.phieu ||= []).push(`${x.tru ? 'Phiếu trừ' : 'Phiếu cộng'} ${vnd(x.tien)}đ${x.ten ? ` "${x.ten}"` : ''}${x.ghi ? ` — ${x.ghi}` : ''}`); }
+    r.hrm[x.tru ? 'tru' : 'cong'] += x.tien; (r.hrm.phieu ||= []).push(`${x.tru ? 'Phiếu trừ' : 'Phiếu cộng'} ${vnd(x.tien)}đ${x.ten ? ` "${x.ten}"` : ''}${x.ghi ? ` — ${x.ghi}` : ''}`);
+    (r.hrm.phieuDs ||= []).push({ tru: !!x.tru, tien: x.tien, ten: x.ten || '', ghi: x.ghi || '', khop: '' }); }
+  // mỗi phiếu HRM một dòng riêng trong bảng ca (anh Tiến 10/12: "tách riêng từng phiếu để t đọc được"): ghi khớp với khoản nào của web (cùng người · ngày · cơ sở, khoản HRM đã có phiếu)
+  { const TEN = { x2: 'cộng x2', tc: 'phụ cấp thông ca', tay_c: 'phiếu cộng nhập tay', tru: 'trừ lương', phat: 'phạt bỏ ca', am: 'trừ âm tiền', tay_t: 'phiếu trừ nhập tay' };
+    for (const r of rows) { if (!r.hrm?.phieuDs) continue; const g = maGon(r.code);
+      const kho = rows.filter((x) => maGon(x.code) === g && x.d === r.d && x.cs === r.cs).flatMap((x) => x.items).filter((i) => i.trang === 'co' && !i.dung);
+      for (const p of r.hrm.phieuDs) { const cung = kho.filter((i) => (i.cot === 'cong') === !p.tru && !i.dung), mot = cung.find((i) => Number(i.tien) === p.tien);
+        if (mot) { mot.dung = true; p.khop = `khớp ${TEN[mot.loai] || 'khoản'} của web`; continue; }
+        if (cung.length > 1 && cung.reduce((a, i) => a + (Number(i.tien) || 0), 0) === p.tien) { cung.forEach((i) => { i.dung = true; }); p.khop = `khớp tổng ${cung.length} khoản của web (${[...new Set(cung.map((i) => TEN[i.loai] || 'khoản'))].join(', ')})`; } } }
+    for (const r of rows) for (const i of r.items) delete i.dung; }
   if (PQ) for (const [k, t] of Object.entries(PQ)) { const [g, d, csTen] = k.split('|'); if (!trong(d) || !(t > 0)) continue; const cs = CS_WEB.get(csTen) || '', p = ten.get(g);
     let r = rows.find((x) => maGon(x.code) === g && x.d === d && x.cs === cs && x.kieu === 'nghi') || dongHrm(g, d, cs);
     if (!r) { if (!p) continue; r = moi({ ...p, d, cs: cs || 'LHP', ca: '', kieu: 'khoan' }); }
