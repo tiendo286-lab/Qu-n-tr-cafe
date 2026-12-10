@@ -1,16 +1,16 @@
 // Tab riêng "Duyệt theo buổi" (anh Tiến 30/11/2026; ba nút + chọn quán: tệp 229, anh duyệt 30/11): Cần duyệt · Tổng quan · Lịch sử đã duyệt.
 // Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên. Chỉ Chủ / Quản lý tổng. Địa chỉ: ?xem=can|tong|lichsu|tien&kieu=thang|ngay|nguoi|db&cs=<mã quán>&thang=YYYY-MM&ngay=YYYY-MM-DD&nv=<mã người>; ?ca=YYYY-MM-DD|Ca mở thẳng một buổi.
-import { render as rerender, state } from '../app.js?v=2026.12.10.32';
-import { rpc } from '../sb.js?v=2026.12.10.32';
-import { $, go, html, raw, str } from '../ui.js?v=2026.12.10.32';
-import { dmy } from '../tien.js?v=2026.12.10.32';
-import { DB_CSS } from '../dinh_bien_tinh.js?v=2026.12.10.32';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.10.32';
-import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.10.32';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.10.32';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.10.32';
-import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.10.32';
-import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.10.32';
+import { render as rerender, state } from '../app.js?v=2026.12.10.33';
+import { rpc } from '../sb.js?v=2026.12.10.33';
+import { $, go, html, raw, str } from '../ui.js?v=2026.12.10.33';
+import { dmy } from '../tien.js?v=2026.12.10.33';
+import { DB_CSS } from '../dinh_bien_tinh.js?v=2026.12.10.33';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.10.33';
+import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.10.33';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.10.33';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.10.33';
+import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.10.33';
+import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.10.33';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233
