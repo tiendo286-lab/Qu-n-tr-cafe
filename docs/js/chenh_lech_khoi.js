@@ -2,10 +2,10 @@
 // Chuyển nguyên bảng của trang Chênh lệch tiền cũ (27/11): cùng số (gapRows của chenh_lech_tinh.js — không tính lại), cùng Phiếu chênh lệch,
 // cùng nút Chủ duyệt (app_stc_gap_approve). Khác: xem một quán (bỏ cột Cơ sở), mặc định lọc "Còn chênh lệch" khi còn dòng chưa xử lý.
 // Không import ngược Sổ thu chi: các hộp của Sổ thu chi đưa vào qua H = { duList, duBox, duBind, gapOpen }.
-import { rpc } from './sb.js?v=2026.12.10.13';
-import { fmt } from './tien.js?v=2026.12.10.13';
-import { $, flash, html, showSaved, str } from './ui.js?v=2026.12.10.13';
-import { CL_ST, filterRows, gapRows, sortRows, summary, waitingCas } from './chenh_lech_tinh.js?v=2026.12.10.13';
+import { rpc } from './sb.js?v=2026.12.10.14';
+import { fmt } from './tien.js?v=2026.12.10.14';
+import { $, flash, html, showSaved, str } from './ui.js?v=2026.12.10.14';
+import { CL_ST, filterRows, gapRows, sortRows, summary, waitingCas } from './chenh_lech_tinh.js?v=2026.12.10.14';
 
 const F = { st: '', dir: '', pm: '' };   // lọc (giữ trong phiên, theo quán + tháng)
 let FK = '';

@@ -1,10 +1,10 @@
 // Cài đặt › Nhóm món Fabi (chuyển từ trang File ca Fabi 12/11/2026 — ít khi dùng):
 // số cốc của ca = tổng số lượng các món, trừ nhóm Đồ ăn & thuốc lá và Topping. Món mới chọn nhóm 1 lần (web gợi ý theo tên).
-import { render as rerender } from '../app.js?v=2026.12.10.13';
-import { rpc } from '../sb.js?v=2026.12.10.13';
-import { fmt } from '../tien.js?v=2026.12.10.13';
-import { $, flash, html, showSaved } from '../ui.js?v=2026.12.10.13';
-import { guessGroup } from './ke_toan_fabi.js?v=2026.12.10.13';
+import { render as rerender } from '../app.js?v=2026.12.10.14';
+import { rpc } from '../sb.js?v=2026.12.10.14';
+import { fmt } from '../tien.js?v=2026.12.10.14';
+import { $, flash, html, showSaved } from '../ui.js?v=2026.12.10.14';
+import { guessGroup } from './ke_toan_fabi.js?v=2026.12.10.14';
 
 export const perm = 'ke_toan';
 
