@@ -222,6 +222,25 @@ export default async ({ sleep, out }) => {
       const cf = window.confirm; window.confirm = () => true; dongKt()[0].querySelector('button[data-ktxoa]').click(); await wait(() => !dongKt().length, 60); window.confirm = cf; await sleep(200);
       ok(!dongKt().length && /Đã xoá phiếu/.test(txt($('#bln-fkq'))), '24c-5. Xoá: hỏi lại rồi xoá, dòng biến mất');
       tran('24c'); }
+    // ---- 27. Theo nhân viên: tổng tháng mỗi người, mở từng ca, hàng lọc, tìm, bấm ngày → bảng ngày (anh Tiến chốt 10/12)
+    { await di(`${url}&ngay=${day}`, '#bln'); $('#bln-xem-nv').click(); await wait('#bln-nv', 40); await sleep(150);
+      const dongs = () => $$('#bln-nv tr[data-nvg]'), dH = () => dongs().find((x) => txt(x.querySelector('td')).startsWith(`${H.code} – `)), tong = dongs().length;
+      ok($('#bln-nv') && !$('#bln-lich') && location.hash.includes('xem=nv') && $('#bln-xem-nv').classList.contains('on') && tong >= 3 && dH() && dH().children.length === 16 && /Phụ cấp ca/.test(txt($('#bln-nv'))) && /Chênh/.test(txt($('#bln-nv'))) && $('#bln-nv tr.tg'), '27a. bấm Theo nhân viên: mỗi người một dòng tổng tháng (16 cột: web, HRM, phụ cấp ca riêng, Chênh, Còn việc), có dòng cộng; địa chỉ nhớ xem=nv');
+      ok(/25\.000/.test(txt(dH().children[13])) && /30\.000/.test(txt(dH().children[12])), '27b. dòng tổng của người: phụ cấp ca HRM ở cột riêng, phiếu trừ HRM ở cột Trừ');
+      dH().querySelector('td').click(); await wait(() => dH()?.classList.contains('mo'), 40); await sleep(100);
+      const ca1 = dH().nextElementSibling;
+      ok(ca1?.classList.contains('nvca') && ca1.querySelector(`a[data-den="${day}"]`), '27c. bấm tên: mở từng ca của người đó ngay bên dưới, có ngày bấm được');
+      const chon = async (k, v) => { const x = $(`#bln-nv select[data-loc="${k}"]`); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); };
+      await chon('hTru', 'co');
+      ok(dongs().length >= 1 && dongs().length < tong && dH() && /đang lọc: Trừ HRM/.test(txt($('#bln-nv-so'))) && $('#bln-nv select[data-loc="hTru"]').classList.contains('dang') && $('#bln-nv-bo'), '27d. lọc Trừ HRM = Có: chỉ còn người có phiếu trừ HRM, dòng tiêu đề ghi đang lọc, có "bỏ lọc"');
+      await chon('hTru', 'khong'); ok(!dH() && dongs().length + 1 <= tong, '27e. Trừ HRM = Không có: người có phiếu trừ biến mất');
+      await chon('viec', 'chot'); await chon('chenh', 'nhieu'); await chon('pc', 'co'); await chon('wCong', 'co');
+      ok(dongs().length === 0 ? !!$('#bln-nv-trong') : true, '27f. lọc ra không còn ai: báo "Không có ai khớp bộ lọc", bảng không vỡ');
+      $('#bln-nv-bo').click(); await sleep(150); ok(dongs().length === tong && !$('#bln-nv-bo') && !$('#bln-nv select.dang'), '27g. bỏ lọc: hiện lại đủ người');
+      const q = $('#bln-nv-q'); q.value = H.name; q.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
+      ok(dH() && dongs().every((x) => txt(x.querySelector('td')).includes(H.name)) && document.activeElement !== null && $('#bln-nv-q').value === H.name, '27h. ô tìm theo tên: chỉ còn người khớp, chữ đang gõ giữ nguyên');
+      tran('27'); dH().nextElementSibling.querySelector(`a[data-den="${day}"]`).click(); await wait('#bln-bang', 40); await sleep(150);
+      ok($('#bln-bang') && !$('#bln-nv') && !location.hash.includes('xem=nv') && location.hash.includes(`ngay=${day}`) && $('#bln-xem-ngay').classList.contains('on'), '27i. bấm ngày ở dòng ca: sang bảng ngày đó (Theo ngày)'); }
     window.__BLN_CU = true; await di(url, '#bln'); ok($('#bln-loi') && !$('#bln-bang'), '25. máy chủ chưa có tệp 304: báo lỗi rõ, trang không vỡ'); window.__BLN_CU = false; tran('25');
     await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch');
     ok(($('#bc-luong-ngay')?.getAttribute('href') || '') === `#/quan-ly/chot-thang/luong-ngay?thang=${month}`, '26. trang Đối soát lương HRM có nút sang Bảng lương theo ngày (chỉ Chủ thấy)');

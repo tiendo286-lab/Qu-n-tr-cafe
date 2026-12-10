@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo, theoNhanVien, locNhanVien } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -244,6 +244,22 @@ const N = '2026-11-05';
   const k = B.caDai[`${N}|Chiều|LHP`] || [];
   ok(B.hrmCo[`${N}|Chiều|LHP`] === 2 && k.length === 1 && k[0].ma === '11' && k[0].tenCa === 'Full time ca tối' && k[0].vao === '15:00' && k[0].ra === '23:00' && k[0].caHien === 'Tối', 'K1. ca Chiều kê người Full time tối được đếm định biên, dòng lương ở Ca Tối');
   ok(!B.caDai[`${N}|Tối|LHP`] && !(B.caDai[`${N}|Chiều|LHP`] || []).some((p) => p.ma === '7'), 'K2. người đã có dòng ở ca đó thì không kê thêm'); }
+
+// ---- N. Theo nhân viên: gom cả tháng theo người, Chênh bỏ phụ cấp ca, hàng lọc (anh Tiến 10/12)
+{ const M = '2026-11-06', D = D0([nv(7), nv(8), nv(9), nv(11)]);
+  const W = [w(7, N, 'LHP', 'Sáng'), w(7, M, 'LHP', 'Sáng', { r: 5 }), w(8, N, 'LHP', 'Sáng'), w(9, N, 'LHP', 'Sáng'), w(11, N, 'LHP', 'Tối', { ft: true, in: '17:30', out: '23:00', gio: 5.5 })];
+  const F = file([hc('007', N, 'LHP', 'Ca Sáng', { pc: 25000 }), hc('007', M, 'LHP', 'Ca Sáng', { pc: 25000, muon: 12000 }), hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:30', gio: 5, pc: 25000 }), hc('011', N, 'LHP', 'Ca tối', { ft: true, vao: '17:30', ra: '23:00', gio: 5.5, luong: 0 })], [], [hp('008', N, 'LHP', true, 30000, 'Vỡ cốc')]);
+  const B = chay(W, F, D), T = theoNhanVien(B), p = (e) => T.find((x) => x.e === e);
+  const a = p(7);
+  ok(T.map((x) => x.code).join() === '7,8,9,11' && a.rows.length === 2 && a.w.ca === 2 && Math.abs(a.w.gio - 11.5) < 1e-9 && a.w.luong === 230000 && a.h.ca === 2 && a.h.luong === 230000 && a.h.pc === 50000 && a.h.phat === 12000, 'N1. gom cả tháng theo người (2 ngày), cộng web / HRM, phụ cấp ca để riêng');
+  ok(a.chenh === -12000 && a.tt === 'khop', 'N2. Chênh = HRM (không tính phụ cấp ca) − web: chỉ còn 12.000đ HRM phạt đi muộn');
+  ok(p(8).h.tru === 30000 && p(8).tt === 'lech' && p(8).chenh === 100000 - 30000 - 115000, 'N3. người lệch giờ có phiếu trừ HRM: tt lệch, Chênh tính cả phiếu trừ');
+  ok(p(9).h.co === false && p(9).chenh === null, 'N4. người không có trong file HRM: không tính Chênh');
+  ok(p(11).nhan.includes('ft') && p(11).chenh === null, 'N5. người lương tháng: không tính Chênh');
+  const L = (o) => locNhanVien(T, o).map((x) => x.code).join();
+  ok(L({}) === '7,8,9,11' && L({ hPhat: 'co' }) === '7' && L({ hTru: 'co' }) === '8' && L({ hTru: 'khong' }) === '7,9,11' && L({ pc: 'co' }) === '7,8' && L({ pc: 'khong' }) === '9,11', 'N6. lọc Phạt / Trừ / Phụ cấp ca: Có / Không có');
+  ok(L({ chenh: 'lech' }) === '7,8' && L({ chenh: 'it' }) === '7,8' && L({ chenh: 'nhieu' }) === '' && L({ viec: 'lech' }) === '8' && L({ viec: 'khop' }) === '7,9,11', 'N7. lọc Chênh (từ 10.000đ, bỏ người không tính được) và Còn việc');
+  ok(L({ q: 'web 8' }) === '8' && L({ q: '11' }) === '11' && L({ hPhat: 'co', viec: 'lech' }) === '', 'N8. tìm theo mã / tên; các ô lọc cùng lúc'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

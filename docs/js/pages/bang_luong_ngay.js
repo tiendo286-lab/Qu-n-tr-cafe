@@ -5,7 +5,7 @@
 import { docTrang } from '../bang_cong_hrm.js?v=2026.12.10.32';
 import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.10.32';
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.10.32';
-import { CA, CS, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.10.32';
+import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.10.32';
 import { rpc } from '../sb.js?v=2026.12.10.32';
 import { $, dialog, html, str } from '../ui.js?v=2026.12.10.32';
 
@@ -45,6 +45,11 @@ const CSS = html`<style>
 #bln .bln-t tr.phieu.tr td { background: #fdf8f8; } #bln .bln-t tr.phieu.tr td:first-child, #bln .bln-t tr.phieu.tr td.h:nth-last-child(2) { color: #a02a1f; }
 #bln .bln-t tr.phieu.cg td { background: #f6faf6; } #bln .bln-t tr.phieu.cg td:first-child, #bln .bln-t tr.phieu.cg td.h:nth-last-child(3) { color: #2f6b2a; }
 #bln .bln-t tr.phieu td.h { background: #f3f7fb; }
+#bln .bln-xem { display: flex; gap: 6px; margin: 4px 0 10px; } #bln .bln-xem button { font: inherit; font-weight: 600; padding: 7px 16px; border-radius: 999px; border: 1px solid #d9cfc2; background: #fff; color: #3d3029; cursor: pointer; } #bln .bln-xem button.on { background: #6b4f3a; border-color: #6b4f3a; color: #fff; }
+#bln table.bln-nv { min-width: 1360px; } #bln .bln-nv tr.nvp td { font-weight: 600; cursor: pointer; } #bln .bln-nv tr.nvp td.t:first-child::before { content: '▸ '; color: #8a7f74; } #bln .bln-nv tr.nvp.mo td.t:first-child::before { content: '▾ '; }
+#bln .bln-nv tr.nvca td { background: #fbf7f1; font-size: 12px; } #bln .bln-nv tr.nvca td.h { background: #f1f5fa; } #bln .bln-nv tr.nvca td.t:first-child { padding-left: 20px; }
+#bln .bln-nv tr.loc td { background: #faf6f0; padding-top: 3px; padding-bottom: 5px; } #bln .bln-nv tr.loc td.h { background: #eef3f8; } #bln .bln-nv select { font: inherit; font-size: 11px; padding: 1px 0; border: 1px solid #cdbfae; border-radius: 6px; background: #fff; width: 100%; max-width: 110px; }
+#bln .bln-nv select.dang { border-color: #2a4f7a; background: #eaf1f8; font-weight: 700; } #bln .bln-nv .pc { color: #7a6e64; } #bln .bln-nv a[data-den] { color: #2a4f7a; }
 #bln .bln-them { font: inherit; font-size: 11.5px; padding: 1px 8px; margin-top: 4px; border-radius: 999px; border: 1px dashed #b9ada1; background: #fff; color: #5c5148; cursor: pointer; white-space: nowrap; }
 #bln .bln-t tr.phieu.web td.t:nth-child(4) { white-space: nowrap; }
 #bln .bln-t tr.cadai td { background: #faf6ef; text-align: left; color: #6b5d52; font-size: 12.5px; font-style: italic; padding-top: 5px; padding-bottom: 5px; white-space: normal; }
@@ -130,6 +135,45 @@ function ngayHtml(B, d, chiLech, db = () => null) {
       ${cs.map(([c, t]) => html`<tr><td class="t"><strong>${c}</strong></td><td>${t.nguoi}</td><td>${h2(t.wg)}</td><td>${vnd(t.wl)}</td><td class="h">${h2(t.hg)}</td><td class="h">${vnd(t.hl)}${t.htm ? html`<div class="bln-chu" style="white-space:normal;font-size:11px;line-height:1.3">gồm ${vnd(t.htm)}<br>tiền mặt</div>` : ''}</td><td class="t">${nhanLech(t)}</td></tr>`)}</table></div>`;
 }
 
+// ---- bảng theo nhân viên (anh Tiến chốt 10/12): mỗi người một dòng tổng tháng, bấm tên mở từng ca, hàng lọc ngay dưới tiêu đề cột
+const LOC_CO = [['', 'Tất cả'], ['co', 'Có'], ['khong', 'Không có']];
+const LOC_CH = [['', 'Tất cả'], ['lech', 'Chênh từ 10.000đ'], ['it', 'HRM ít hơn web'], ['nhieu', 'HRM nhiều hơn web']];
+const LOC_VIEC = [['', 'Tất cả'], ['lech', 'Còn lệch'], ['phieu', 'Thiếu phiếu'], ['chot', 'Đã chốt'], ['khop', 'Khớp hết']];
+const TEN_LOC = { wPhat: 'Phạt web', wCong: 'Cộng web', wTru: 'Trừ web', hPhat: 'Phạt HRM', hCong: 'Cộng HRM', hTru: 'Trừ HRM', pc: 'Phụ cấp ca', chenh: 'Chênh', viec: 'Còn việc' };
+const chenhO = (c, tt) => (c == null ? html`<span class="mo">—</span>` : html`<span class="${Math.abs(c) < LUONG_LECH ? '' : tt === 'lech' ? 'red' : tt === 'phieu' ? 'vang' : ''}">${c > 0 ? '+' : c < 0 ? '−' : ''}${vnd(Math.abs(c))}</span>`);
+function nvHtml(B, ml, Lc, mo) {
+  const tat = theoNhanVien(B), ds = locNhanVien(tat, Lc), dangLoc = Object.entries(Lc).filter(([k, v]) => v && k !== 'q');
+  const chon = (k, opts) => html`<select data-loc="${k}" class="${Lc[k] ? 'dang' : ''}" aria-label="Lọc ${TEN_LOC[k]}">${opts.map(([v, t]) => html`<option value="${v}" ${(Lc[k] || '') === v ? 'selected' : ''}>${t}</option>`)}</select>`;
+  const tg = ds.reduce((a, p) => { a.wca += p.w.ca; a.wg += p.w.gio; a.wl += p.w.luong; a.wp += p.w.phat; a.wc += p.w.cong; a.wt += p.w.tru; a.hca += p.h.ca; a.hg += p.h.gio; a.hl += p.h.luong; a.hp += p.h.phat; a.hc += p.h.cong; a.ht += p.h.tru; a.pc += p.h.pc; if (p.chenh != null) a.ch += p.chenh; return a; },
+    { wca: 0, wg: 0, wl: 0, wp: 0, wc: 0, wt: 0, hca: 0, hg: 0, hl: 0, hp: 0, hc: 0, ht: 0, pc: 0, ch: 0 });
+  const nL = ds.filter((p) => p.tt === 'lech').length, nP = ds.filter((p) => p.tt === 'phieu').length;
+  const viec = (p) => (p.lech || p.phieu || p.chot ? html`${p.lech ? html`<div class="red">${p.lech} dòng lệch</div>` : ''}${p.phieu ? html`<div class="vang">${p.phieu} dòng thiếu phiếu</div>` : ''}${p.chot ? html`<div class="bln-chu">${p.chot} dòng đã chốt</div>` : ''}` : html`<span class="grn">✓ khớp hết</span>`);
+  const hrmTrong = (n) => html`<td class="h bln-giua" colspan="${n}">${B.coL ? 'không có trong file HRM' : 'chưa có file HRM'}</td>`;
+  const dongCa = (r) => { const w = r.web, h = r.hrm || null, tm = r.tienMat || null, lam = r.kieu === 'lam';
+    const c = lam && w && w.luong != null && (h || tm) && !r.nhan.includes('ft') ? ((h?.luong || 0) + (tm?.luong || 0) + (h?.cong || 0) - (h?.tru || 0) - (h?.phat || 0)) - (w.luong + w.cong - w.tru - w.phat) : null;
+    const viecCa = r.lech.length || r.lechP.length ? html`${r.lech.map((t) => html`<div class="red">${t}</div>`)}${r.lechP.map((t) => html`<div class="vang">${t}</div>`)}` : r.chot?.duyet ? html`<span class="grn">✓ đã chốt theo ${r.chot.theo === 'hrm' ? 'HRM' : 'web'}</span>` : r.tt === 'khop' ? html`<span class="grn">✓ khớp</span>` : html`<span class="mo">không so</span>`;
+    return html`<tr class="nvca" data-nvca="${r.d}"><td class="t"><a href="#" data-den="${r.d}">${r.d.slice(8)}/${r.d.slice(5, 7)}</a> · ${r.ca ? `Ca ${r.ca.toLowerCase()}` : 'không theo ca'} · ${r.cs}${r.kieu === 'nghi' ? html` <span class="bln-tag ng">nghỉ</span>` : ''}${r.kieu === 'hrm' ? html` <span class="bln-tag hr">chỉ HRM</span>` : ''}</td>
+      <td></td><td>${lam ? h2(w.gio) : '—'}</td><td>${!w ? '—' : lam ? (w.luong != null ? vnd(w.luong) : html`<span class="mo">${r.nhan.includes('ft') ? 'tháng' : '?'}</span>`) : '—'}</td><td>${so(w?.phat)}</td><td>${so(w?.cong)}</td><td>${so(w?.tru)}</td>
+      ${h || tm ? html`<td class="h"></td><td class="h">${h2((h?.gio || 0) + (tm?.gio || 0))}</td><td class="h">${(h && h.luong != null) || tm ? vnd((h?.luong || 0) + (tm?.luong || 0)) : '—'}</td><td class="h">${so(h?.phat)}</td><td class="h">${so(h?.cong)}</td><td class="h">${so(h?.tru)}</td><td class="h pc">${so(h?.pc)}</td>` : html`<td class="h bln-giua" colspan="7">— không có ca —</td>`}
+      <td>${c == null ? '' : chenhO(c, r.tt === 'lech' ? 'lech' : r.tt === 'phieu' ? 'phieu' : '')}</td><td class="t">${viecCa}</td></tr>`; };
+  const nhanP = (p) => p.nhan.map((n) => html` <span class="bln-tag ${NHAN[n][1]}">${NHAN[n][0]}</span>`);
+  const dong = (p) => { const m = mo.has(p.g), cls = p.tt === 'lech' ? 'l' : p.tt === 'phieu' ? 'p' : p.tt === 'chot' ? 'c' : '';
+    return html`<tr class="nvp ${cls}${m ? ' mo' : ''}" data-nvg="${p.g}" data-tt="${p.tt}" title="Bấm để ${m ? 'gập' : 'mở từng ca'}"><td class="t">${p.code} – ${p.name}${nhanP(p)}</td>
+      <td>${p.w.ca || '—'}</td><td>${p.w.ca ? h2(p.w.gio) : '—'}</td><td>${!p.w.ca ? '—' : p.w.coLuong ? vnd(p.w.luong) : html`<span class="mo">${p.nhan.includes('ft') ? 'tháng' : '?'}</span>`}</td><td>${so(p.w.phat)}</td><td>${so(p.w.cong)}</td><td>${so(p.w.tru)}</td>
+      ${p.h.co ? html`<td class="h">${p.h.ca || '—'}</td><td class="h">${h2(p.h.gio)}</td><td class="h">${vnd(p.h.luong)}</td><td class="h">${so(p.h.phat)}</td><td class="h">${so(p.h.cong)}</td><td class="h">${so(p.h.tru)}</td><td class="h pc">${so(p.h.pc)}</td>` : hrmTrong(7)}
+      <td>${chenhO(p.chenh, p.tt)}</td><td class="t">${viec(p)}</td></tr>${m ? p.rows.map(dongCa) : ''}`; };
+  return html`<div class="bln-ca" data-xem="nv"><strong>Tháng ${ml} — theo nhân viên</strong><span id="bln-nv-so">${dangLoc.length || Lc.q ? `${ds.length} / ${tat.length} người (đang lọc${dangLoc.length ? `: ${dangLoc.map(([k]) => TEN_LOC[k]).join(', ')}` : ''})` : `${tat.length} người`} · Web ${vnd(tg.wl)}đ | HRM ${vnd(tg.hl)}đ (chưa gồm phụ cấp ca)${nL ? html` · <span class="red">${nL} người còn lệch</span>` : ''}${nP ? html` · <span class="vang">${nP} người thiếu phiếu</span>` : ''}</span></div>
+    <div class="bln-cuon"><table class="bln-t bln-nv" id="bln-nv">
+      <colgroup>${[12.5, 3.8, 4.3, 6.6, 5, 5, 4.6, 3.8, 4.3, 6.6, 5, 5, 4.6, 5.8, 6, 12.1].map((x) => html`<col style="width:${x}%">`)}</colgroup>
+      <tr><th class="g" colspan="7">WEB (phiếu ca đã chốt)</th><th class="hg" colspan="7">HRM (file Báo cáo lương)</th><th class="g" colspan="2">So</th></tr>
+      <tr><th class="t">Nhân viên</th><th>Số ca</th><th>Giờ</th><th>Lương</th><th>Phạt</th><th>Cộng</th><th>Trừ</th><th class="h">Số ca</th><th class="h">Giờ</th><th class="h">Lương</th><th class="h">Phạt</th><th class="h">Cộng</th><th class="h">Trừ</th><th class="h">Phụ cấp ca</th><th style="white-space:normal">Chênh<br><span style="font-weight:400;font-size:11px">HRM − Web</span></th><th class="t">Còn việc</th></tr>
+      <tr class="loc"><td class="t bln-chu">Lọc ▸ ${dangLoc.length ? html`<a href="#" id="bln-nv-bo">bỏ lọc</a>` : ''}</td><td></td><td></td><td></td><td>${chon('wPhat', LOC_CO)}</td><td>${chon('wCong', LOC_CO)}</td><td>${chon('wTru', LOC_CO)}</td>
+        <td class="h"></td><td class="h"></td><td class="h"></td><td class="h">${chon('hPhat', LOC_CO)}</td><td class="h">${chon('hCong', LOC_CO)}</td><td class="h">${chon('hTru', LOC_CO)}</td><td class="h">${chon('pc', LOC_CO)}</td><td>${chon('chenh', LOC_CH)}</td><td class="t">${chon('viec', LOC_VIEC)}</td></tr>
+      ${ds.length ? ds.map(dong) : html`<tr><td class="bln-giua" colspan="16" id="bln-nv-trong">Không có ai khớp bộ lọc.</td></tr>`}
+      <tr class="tg"><td class="t">Cộng ${ds.length} người</td><td>${tg.wca}</td><td>${h2(tg.wg)}</td><td>${vnd(tg.wl)}</td><td>${so(tg.wp)}</td><td>${so(tg.wc)}</td><td>${so(tg.wt)}</td><td class="h">${tg.hca}</td><td class="h">${h2(tg.hg)}</td><td class="h">${vnd(tg.hl)}</td><td class="h">${so(tg.hp)}</td><td class="h">${so(tg.hc)}</td><td class="h">${so(tg.ht)}</td><td class="h">${so(tg.pc)}</td><td>${chenhO(tg.ch, '')}</td><td class="t">${nL ? `${nL} lệch` : ''}${nL && nP ? ' · ' : ''}${nP ? `${nP} thiếu phiếu` : ''}</td></tr></table></div>
+    <div class="bln-chu" style="margin-top:6px">Chênh = (Lương + Cộng − Trừ − Phạt của HRM, không tính phụ cấp ca) − (Lương + Cộng − Trừ − Phạt của web); người lương tháng / không có số HRM không tính. Bấm tên để mở từng ca, bấm ngày để sang bảng ngày đó (Duyệt, Chốt, + phiếu làm ở bảng ngày).</div>`;
+}
+
 export async function render({ params, me }) {
   const dau = html`${CSS}<div class="page-head"><div><h1>Chốt tháng</h1></div></div>`;
   if (me?.role !== 'chu') return { title: 'Bảng lương theo ngày', html: html`${dau}<div class="card" id="bln-chu">Trang này chỉ Chủ xem được.</div>` };
@@ -176,8 +220,12 @@ export async function render({ params, me }) {
       <div class="bln-row"><button type="button" class="btn sm secondary" id="bln-truoc" ${ngay === ds[0] ? 'disabled' : ''}>‹ Ngày trước</button><strong style="font-size:17px" id="bln-ngay">${tenNgay(ngay)}</strong><button type="button" class="btn sm secondary" id="bln-sau" ${ngay === ds[ds.length - 1] ? 'disabled' : ''}>Ngày sau ›</button></div>
       ${n ? html`<div class="st-meta" id="bln-ngay-so">Cả ngày — Web: ${n.web.nguoi} người · ${h2(n.web.gio)} giờ | HRM: ${n.hrm.nguoi} người${n.hrm.tm ? ' + trả tiền mặt' : ''} · ${h2(n.hrm.gio)} giờ &nbsp; ${n.lech ? html`<span class="red">${n.lech} dòng lệch</span>` : html`<span class="grn">chấm công khớp</span>`}${n.phieu ? html` · <span class="vang">${n.phieu} dòng thiếu phiếu</span>` : ''}${n.chot ? ` · ${n.chot} dòng đã chốt` : ''}</div>` : ''}</div>
       ${(() => { const o = dbNgay(ngay); return !o.co ? '' : html`<div class="st-meta" id="bln-db-ngay" style="margin-bottom:6px"><strong>So với định biên (người đi làm theo HRM + trả ngoài + thử việc / nghỉ việc đã tích):</strong> ${o.thieu ? html`<span class="bln-db thieu">thiếu ${o.thieu} người</span> ` : ''}${o.thua ? html`<span class="bln-db thua">thừa ${o.thua} người</span> ` : ''}${!o.thieu && !o.thua ? html`<span class="bln-db du">đủ người</span> ` : ''}${o.ct.length ? `(${o.ct.join(' · ')})` : ''}</div>`; })()}`; };
+  let xem = params.xem === 'nv' ? 'nv' : 'ngay';   // Theo ngày | Theo nhân viên (anh Tiến 10/12), nhớ trên địa chỉ trang (&xem=nv)
+  const Lc = {}, moNv = new Set();
+  const nutXem = () => html`<div class="bln-xem" role="tablist"><button type="button" id="bln-xem-ngay" class="${xem === 'ngay' ? 'on' : ''}" aria-selected="${xem === 'ngay'}">Theo ngày</button><button type="button" id="bln-xem-nv" class="${xem === 'nv' ? 'on' : ''}" aria-selected="${xem === 'nv'}">Theo nhân viên</button></div>`;
   const than = () => (loiW ? html`<div class="alert error" id="bln-loi">Chưa lấy được bảng ca của web: ${loiW}</div>`
-    : html`<div class="bln-box" id="bln-lich">${lichHtml()}</div><div class="bln-box" id="bln-bang">${ngayDau()}${ngayHtml(B, ngay, chiLech, db)}</div>`);
+    : xem === 'nv' ? html`${nutXem()}<div class="bln-box bln-row" style="justify-content:space-between"><input class="input sm" id="bln-nv-q" placeholder="Tìm tên / mã nhân viên" autocomplete="off" value="${Lc.q || ''}" style="max-width:240px"><span class="bln-chu">Bấm vào tên để mở từng ca · bấm ngày để sang bảng ngày đó</span></div><div class="bln-box" id="bln-nvk">${nvHtml(B, ml, Lc, moNv)}</div>`
+    : html`${nutXem()}<div class="bln-box" id="bln-lich">${lichHtml()}</div><div class="bln-box" id="bln-bang">${ngayDau()}${ngayHtml(B, ngay, chiLech, db)}</div>`);
   return {
     title: 'Bảng lương theo ngày',
     html: html`${dau}<div id="bln">
@@ -189,7 +237,16 @@ export async function render({ params, me }) {
       <div id="bln-fkq"></div><div id="bln-than">${than()}</div></div>`,
     mount: () => {
       const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); };
-      const doi = (d) => { if (!ds.includes(d)) return; ngay = d; history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${d}`); ve(); };
+      const diaChi = () => history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${ngay}${xem === 'nv' ? '&xem=nv' : ''}`);
+      const doi = (d) => { if (!ds.includes(d)) return; ngay = d; diaChi(); ve(); };
+      const veNv = () => { const k = $('#bln-nvk'); if (k) k.innerHTML = str(nvHtml(B, ml, Lc, moNv)); };   // chỉ vẽ lại bảng — ô tìm giữ nguyên chữ đang gõ
+      $('#bln').addEventListener('input', (ev) => { if (ev.target.id === 'bln-nv-q') { Lc.q = ev.target.value; veNv(); } });
+      $('#bln').addEventListener('click', (ev) => {   // Theo nhân viên: chuyển kiểu xem, mở / gập người, bỏ lọc, bấm ngày → bảng ngày
+        const t = ev.target;
+        if (t.closest('#bln-xem-ngay, #bln-xem-nv')) { xem = t.closest('#bln-xem-nv') ? 'nv' : 'ngay'; diaChi(); ve(); return; }
+        const den = t.closest('a[data-den]'); if (den) { ev.preventDefault(); xem = 'ngay'; ngay = ds.includes(den.dataset.den) ? den.dataset.den : ngay; diaChi(); ve(); $('#bln-bang')?.scrollIntoView({ block: 'start' }); return; }
+        if (t.closest('#bln-nv-bo')) { ev.preventDefault(); for (const k of Object.keys(Lc)) if (k !== 'q') delete Lc[k]; veNv(); return; }
+        const p = t.closest('tr[data-nvg]'); if (p && !t.closest('select, a, button')) { const g = p.dataset.nvg; if (moNv.has(g)) moNv.delete(g); else moNv.add(g); veNv(); } });
       $('#bln-m').addEventListener('change', (ev) => { if (/^\d{4}-\d\d$/.test(ev.target.value)) location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${ev.target.value}`; });
       // Bảng giờ khi bấm Chốt (anh Tiến 10/12: "chốt sẽ là có bảng giờ, chốt web hoặc chốt hrm"): giờ web cạnh giờ HRM của (các) dòng, chọn bên nào đúng. Chỉ ghi dấu — không sửa phiếu ca / giờ công trên web.
       const chotHop = (ks) => { const rs = ks.map((k) => (B.ngay[ngay]?.rows || []).find((r) => r.chot && !r.chot.duyet && r.chot.k === k)).filter(Boolean); if (!rs.length) return;
@@ -240,7 +297,8 @@ export async function render({ params, me }) {
           catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-d-loi">Chưa ${bat ? 'duyệt' : 'hoàn tác'} được: ${e.message}</div>`); }
           return; }
         if (b.dataset.d) doi(b.dataset.d); else if (b.id === 'bln-truoc') doi(ds[ds.indexOf(ngay) - 1]); else if (b.id === 'bln-sau') doi(ds[ds.indexOf(ngay) + 1]); });
-      $('#bln').addEventListener('change', (ev) => { if (ev.target.id === 'bln-chi') { chiLech = ev.target.checked; ve(); } });
+      $('#bln').addEventListener('change', (ev) => { if (ev.target.id === 'bln-chi') { chiLech = ev.target.checked; ve(); return; }
+        const k = ev.target.dataset?.loc; if (k) { if (ev.target.value) Lc[k] = ev.target.value; else delete Lc[k]; veNv(); } });
       $('#bln-fl').addEventListener('change', async (ev) => { const f = ev.target.files?.[0], o = $('#bln-fkq'); if (!f) return;
         o.innerHTML = str(html`<div class="st-meta">Đang đọc file…</div>`);
         try { const l = docLuongHrm(await docTrang(f));

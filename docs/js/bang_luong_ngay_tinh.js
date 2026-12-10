@@ -233,3 +233,41 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     (caDai[kk] ||= []).push({ ma: p?.code || h.maGoc || h.ma, ten: p?.name || h.ten || '', tenCa: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', caHien: noi?.ca || '' }); }
   return { coL, coTien, ngay, caDai, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, nvCo, chCo, tong: { nv: ds.reduce((a, n) => a + (n.nv || 0), 0), ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
 }
+
+// ---- Theo nhân viên (anh Tiến chốt 10/12/2026: "tổng hợp theo từng người cả tháng" + hàng lọc ở tiêu đề cột)
+// Gom mọi dòng của tháng (B.ngay) theo người; cộng như bảng ngày (HRM gồm tiền mặt đã trả). KHÔNG tính lại luật — chỉ cộng các dòng đã tính.
+// Chênh = (Lương + Cộng − Trừ − Phạt của HRM, KHÔNG tính phụ cấp ca — anh chọn "Bỏ phụ cấp ca khi so") − (Lương + Cộng − Trừ − Phạt của web);
+// null khi người đó không có số HRM, hoặc lương web không nhân được (lương tháng / chưa có mức lương giờ).
+export function theoNhanVien(B) {
+  const m = new Map();
+  for (const n of Object.values(B?.ngay || {})) for (const r of n.rows) {
+    const g = maGon(r.code) || `e${r.e}`;
+    if (!m.has(g)) m.set(g, { g, e: r.e ?? null, code: r.code, name: r.name, nhan: new Set(), rows: [] });
+    const p = m.get(g); p.rows.push(r); if (p.e == null && r.e != null) p.e = r.e; if (!p.name && r.name) p.name = r.name;
+    for (const x of r.nhan) if (['tv', 'nv', 'ft', 'tm', 'kdb', 'xem'].includes(x)) p.nhan.add(x); }
+  const ds = [];
+  for (const p of m.values()) {
+    p.rows.sort((a, b) => String(a.d).localeCompare(String(b.d)) || CA.indexOf(a.ca) - CA.indexOf(b.ca) || CS.indexOf(a.cs) - CS.indexOf(b.cs));
+    const w = { ca: 0, gio: 0, luong: 0, coLuong: true, phat: 0, cong: 0, tru: 0 }, h = { co: false, ca: 0, gio: 0, luong: 0, phat: 0, cong: 0, tru: 0, pc: 0 };
+    let lech = 0, phieu = 0, chot = 0;
+    for (const r of p.rows) {
+      if (r.kieu === 'lam' && r.web) { w.ca += 1; w.gio += Number(r.web.gio) || 0; if (r.web.luong == null) w.coLuong = false; else w.luong += Number(r.web.luong) || 0; }
+      if (r.web) { w.phat += r.web.phat || 0; w.cong += r.web.cong || 0; w.tru += r.web.tru || 0; }
+      if (r.hrm) { h.co = true; if (!r.hrm.khongCa && (r.hrm.vao || r.hrm.gio)) h.ca += 1; h.gio += r.hrm.gio || 0; h.luong += r.hrm.luong || 0; h.phat += r.hrm.phat || 0; h.cong += r.hrm.cong || 0; h.tru += r.hrm.tru || 0; h.pc += r.hrm.pc || 0; }
+      if (r.tienMat) { h.co = true; h.ca += 1; h.gio += r.tienMat.gio || 0; h.luong += r.tienMat.luong || 0; }
+      if (r.lech.length) lech += 1; if (r.lechP.length) phieu += 1; if (r.chot?.duyet) chot += 1; }
+    const chenh = h.co && w.coLuong && !p.nhan.has('ft') ? (h.luong + h.cong - h.tru - h.phat) - (w.luong + w.cong - w.tru - w.phat) : null;
+    ds.push({ ...p, nhan: [...p.nhan], w, h, chenh, lech, phieu, chot, tt: lech ? 'lech' : phieu ? 'phieu' : chot ? 'chot' : 'khop' }); }
+  return ds.sort((a, b) => String(a.code).localeCompare(String(b.code), 'vi', { numeric: true }));
+}
+const boDau = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+// Lọc (các ô lọc cùng lúc): Phạt / Cộng / Trừ / Phụ cấp ca: 'co' = tổng tháng > 0 · 'khong' = bằng 0; Chênh tính từ LUONG_LECH; Còn việc theo tt.
+export function locNhanVien(ds, L = {}) {
+  const q = boDau(L.q).trim(), cot = { wPhat: (p) => p.w.phat, wCong: (p) => p.w.cong, wTru: (p) => p.w.tru, hPhat: (p) => p.h.phat, hCong: (p) => p.h.cong, hTru: (p) => p.h.tru, pc: (p) => p.h.pc };
+  return ds.filter((p) => {
+    if (q && !boDau(`${p.code} ${p.name}`).includes(q)) return false;
+    for (const [k, f] of Object.entries(cot)) { if (L[k] === 'co' && !(f(p) > 0)) return false; if (L[k] === 'khong' && f(p) > 0) return false; }
+    if (L.chenh) { const c = p.chenh; if (c == null) return false; if (L.chenh === 'lech' && Math.abs(c) < LUONG_LECH) return false; if (L.chenh === 'it' && c > -LUONG_LECH) return false; if (L.chenh === 'nhieu' && c < LUONG_LECH) return false; }
+    if (L.viec && p.tt !== L.viec) return false;
+    return true; });
+}
