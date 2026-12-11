@@ -336,7 +336,7 @@ export async function render({ params, me }) {
         catch (e) { mau = {}; nMau = 0; $('#bln-fkq').innerHTML = str(html`<div class="alert error" id="bln-mau-loi">${e.message}</div>`); }
         const y = scrollY; tinh(); ve(); scrollTo(0, y); });
       $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('#bln-cuoi button'); if (!b) return; const o = $('#bln-fkq');
-        if (b.id === 'bln-x-zip' && FX && !B.tong.dong) { b.disabled = true;
+        if (b.id === 'bln-x-zip' && FX && L) { b.disabled = true;
           try { const X = await xlsx();
             { await loadScript('lib/jszip-3.10.1/jszip.min.js'); const zip = new window.JSZip(); for (const f of FX.files) zip.file(f.ten, X.write(sach(X, f), { type: 'array', bookType: 'xlsx' }));
               taiVe(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `Phieu-HRM-${month}.zip`); } }

@@ -255,24 +255,24 @@ export default async ({ sleep, out }) => {
       window.__BCH_FILE[month].luong.data.coQuen = true; }
     // ---- 28. thay trang Đối soát lương HRM cũ (anh Tiến chốt 11/12, tệp 307)
     { await di(`${url}&ngay=${day}`, '#bln-cuoi'); const xong = () => window.__BCH_XONG[month] || [];
-      ok($('#bln-cuoi #bln-xuat') && $('#bln-cuoi #bln-chot') && $('#bln-x-khoa') && /dòng đỏ chưa Duyệt \/ Chốt/.test(txt($('#bln-x-khoa'))) && $('#bln-x-het') && !$('#bln-x-zip'), '28a. khung Cuối tháng: Xuất file phiếu + Chốt tháng; còn dòng đỏ thì báo chặn; chưa tích phiếu nào thì chưa có nút tải');
+      ok($('#bln-cuoi #bln-xuat') && $('#bln-cuoi #bln-chot') && !$('#bln-x-khoa') && $('#bln-x-nhac') && /dòng đỏ chưa Duyệt \/ Chốt/.test(txt($('#bln-x-nhac'))) && /vẫn tải được/.test(txt($('#bln-x-nhac'))) && $('#bln-x-het') && !$('#bln-x-zip'), '28a. khung Cuối tháng: Xuất file phiếu + Chốt tháng; còn dòng đỏ chỉ nhắc vàng, không chặn (anh Tiến 11/12); chưa tích phiếu nào thì chưa có nút tải');
       const dyA = () => row(A).querySelector('input[data-dy]');
       ok(dyA() && !dyA().checked && /đồng ý lập/.test(txt(dyA().closest('label'))) && !row(K).querySelector('input[data-dy]'), '28b. dòng vàng có ô "đồng ý lập" cạnh phiếu HRM chưa có; dòng khớp không có');
       const kA = dyA().dataset.dy; dyA().click(); await wait(() => dyA()?.checked, 50); await sleep(150);
-      ok(dyA().checked && xong().includes(kA) && /1 phiếu đã tích/.test(txt($('#bln-x-so'))) && $('#bln-x-zip') && $('#bln-x-zip').disabled && /Tải tất cả/.test(txt($('#bln-x-zip'))) && !$('#bln-cuoi button[data-tai]'), '28c. tích: lưu lên máy chủ, file phiếu có 1 phiếu, chỉ một nút "Tải tất cả" — còn dòng đỏ nên nút mờ');
+      ok(dyA().checked && xong().includes(kA) && /1 phiếu đã tích/.test(txt($('#bln-x-so'))) && $('#bln-x-zip') && !$('#bln-x-zip').disabled && $('#bln-x-nhac') && /Tải tất cả/.test(txt($('#bln-x-zip'))) && !$('#bln-cuoi button[data-tai]'), '28c. tích: lưu lên máy chủ, file phiếu có 1 phiếu, chỉ một nút "Tải tất cả" — còn dòng đỏ vẫn bấm được (anh Tiến 11/12), chỉ nhắc vàng');
       // Bù vào web: A, B có ca trên HRM ngày khác (kia) mà web không ghi đi làm — đây cũng là 2 dòng đỏ đang chặn xuất file
       await bam(kia); await sleep(150); const bu = (e) => row(e)?.querySelector('button[data-bu]'), so = (window.__BU?.[month] || []).length;
       ok(bu(A) && /Bù vào web/.test(txt(bu(A))) && new RegExp(`^lc:${A.id}:${kia.replace(/-/g, '')}:\\d+$`).test(bu(A).dataset.bu), '28g. dòng "HRM có công, web không ghi đi làm" có nút Bù vào web (khoá như trang cũ)');
       bu(A).click(); await wait('#bln-bu-loi', 50); ok($('#bln-bu-loi') && /chưa chốt/.test(txt($('#bln-bu-loi'))) && bu(A), '28h. ca web ngày đó chưa chốt: máy chủ chặn, báo rõ, dòng giữ nguyên');
       const rk = { ...rep, id: 930491, work_date: kia }; T.shift_reports.push(rk); bu(A).click(); await wait(() => row(A)?.querySelector('[data-dabu]'), 80); await sleep(200);
       ok(row(A)?.querySelector('[data-dabu]') && row(A).querySelector('button[data-bobu]') && !bu(A) && (window.__BU?.[month] || []).length === so + 1 && $('#bln-bu-ok'), '28i. chốt ca rồi bấm Bù: web ghi người này đi làm ca đó, dòng hiện "đã bù từ HRM" + nút Bỏ bù');
-      bu(B).click(); await wait(() => row(B)?.querySelector('[data-dabu]'), 80); await wait(() => !$('#bln-x-khoa'), 50); await sleep(150);
+      bu(B).click(); await wait(() => row(B)?.querySelector('[data-dabu]'), 80); await wait(() => !$('#bln-x-nhac'), 50); await sleep(150);
       { let ten = ''; const goc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) ten = this.download; else goc.call(this); };
-        ok(!$('#bln-x-khoa') && $('#bln-x-zip') && !$('#bln-x-zip').disabled, '28d. hết dòng đỏ: hết chặn, nút Tải tất cả sáng');
+        ok(!$('#bln-x-khoa') && !$('#bln-x-nhac') && $('#bln-x-zip') && !$('#bln-x-zip').disabled, '28d. hết dòng đỏ: hết dòng nhắc, nút Tải tất cả sáng');
         $('#bln-x-zip').click(); await wait(() => ten, 80); HTMLAnchorElement.prototype.click = goc;
         ok(ten === `Phieu-HRM-${month}.zip`, '28e. bấm Tải tất cả: tải về một file nén Phieu-HRM-<tháng>.zip'); }
       for (const e of [B, A]) { row(e).querySelector('button[data-bobu]').click(); await wait(() => bu(e), 80); await sleep(150); }
-      ok(bu(A) && bu(B) && (window.__BU?.[month] || []).length === so && $('#bln-x-khoa'), '28j. Bỏ bù: về như trước, lại chặn xuất file');
+      ok(bu(A) && bu(B) && (window.__BU?.[month] || []).length === so && $('#bln-x-nhac') && $('#bln-x-zip') && !$('#bln-x-zip').disabled, '28j. Bỏ bù: về như trước, lại nhắc dòng đỏ nhưng nút Tải tất cả vẫn bấm được');
       T.shift_reports.splice(T.shift_reports.indexOf(rk), 1); await bam(day);
       dyA().click(); await wait(() => !dyA()?.checked, 50); await sleep(150);
       ok(!xong().includes(kA) && $('#bln-x-het'), '28f. bỏ tích: về như trước');

@@ -29,10 +29,10 @@ export const phieuTich = (P, T, xong) => { const a = P.hrm.flatMap((p) => p.item
 // o = { B, F, L, ml, month, ngayDo: [ngày còn dòng đỏ], tich, nMau, kt, chu, choDuyet, dbCon, nayThang }
 export function cuoiHtml(o) {
   const { B, F, L, ml, kt, chu, tich } = o, daChot = !!(kt?.qua_han && !kt?.mo), red = B?.tong.dong || 0;
-  const khoa = !L ? 'Chưa có file Báo cáo lương HRM của tháng.' : red ? `Còn ${red} dòng đỏ chưa Duyệt / Chốt` : '';
+  const khoa = !L ? 'Chưa có file Báo cáo lương HRM của tháng.' : '';   // 11/12 anh Tiến: còn dòng đỏ vẫn tải được file phiếu ("tải file hrm để thêm phiếu trước, k cần đủ") — chỉ nhắc vàng
   const tong = F ? F.files.reduce((a, f) => a + f.so, 0) : 0;
   const xuat = html`<div class="bln-cu" id="bln-xuat"><h3>① Xuất file phiếu nhập HRM</h3>
-    ${khoa ? html`<div class="alert error" id="bln-x-khoa">${khoa}${red ? html` (ngày ${o.ngayDo.map((d) => Number(d.slice(8))).join(', ')}) — Duyệt hoặc Chốt hết dòng đỏ rồi mới xuất được file phiếu.` : ''}</div>` : ''}
+    ${khoa ? html`<div class="alert error" id="bln-x-khoa">${khoa}</div>` : red ? html`<div class="alert warn" id="bln-x-nhac">Còn ${red} dòng đỏ chưa Duyệt / Chốt (ngày ${o.ngayDo.map((d) => Number(d.slice(8))).join(', ')}) — vẫn tải được file phiếu đã tích, nhớ xử lý dòng đỏ sau.</div>` : ''}
     ${!F ? '' : tong ? html`<div class="bln-row" style="justify-content:space-between;align-items:center"><div><strong id="bln-x-so">${tong} phiếu đã tích · ${F.files.length} file</strong>
         <div class="bln-chu" id="bln-x-fs">${F.files.map((f, i) => html`${i ? ' · ' : ''}<span class="bln-xf" data-loai="${f.loai}" data-cs="${f.cs}">${f.loai === 'cong' ? 'cộng' : 'trừ'} ${f.cs} ${f.so}</span>`)}</div></div>
         <button type="button" class="btn sm" id="bln-x-zip" ${khoa ? 'disabled' : ''}>Tải tất cả</button></div>
