@@ -1,13 +1,16 @@
-// Chốt tháng › Bảng lương theo ngày — TRANG THỬ (#/quan-ly/chot-thang/luong-ngay?thang=&ngay=) — anh Tiến chốt 10/12/2026.
-// Chỉ Chủ, chỉ xem. Mỗi ngày: Ca Sáng / Chiều / Tối, trong mỗi ca đủ 5 cơ sở và ĐỦ mọi nhân viên; trái là số WEB, phải là số HRM, cột cuối nói lệch chỗ nào.
+// Chốt tháng › Bảng lương theo ngày (#/quan-ly/chot-thang/luong-ngay?thang=&ngay=) — anh Tiến chốt 10/12/2026; 11/12 thay trang Đối soát lương HRM cũ
+// (khung Cuối tháng: xuất file phiếu, chốt bảng công tháng; Bù vào web; Ghép mã thử việc — bln_cuoi.js). Chủ + Quản lý tổng (Chốt tháng chỉ Chủ). Mỗi ngày: Ca Sáng / Chiều / Tối, trong mỗi ca đủ 5 cơ sở và ĐỦ mọi nhân viên; trái là số WEB, phải là số HRM, cột cuối nói lệch chỗ nào.
 // File HRM là chuẩn trả lương — bảng này để anh đối chiếu rồi sửa trên HRM. Chỉ làm cho máy tính (anh: "k cần giao diện đt"), điện thoại vuốt ngang.
 // Số liệu: app_bc_luong_ngay (tệp 304) + app_bang_cong + app_bc_hrm + file Báo cáo lương đã lưu (app_bc_hrm_file). Phép tính ở ../bang_luong_ngay_tinh.js.
 import { docTrang } from '../bang_cong_hrm.js?v=2026.12.10.33';
 import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.10.33';
-import { docLuongHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.10.33';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.10.33';
+import { apDungGhep, cuoiHtml, ganBu, ghepHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.10.33';
 import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.10.33';
+import { xlsx } from '../excel.js?v=2026.12.10.33';
 import { rpc } from '../sb.js?v=2026.12.10.33';
-import { $, dialog, html, str } from '../ui.js?v=2026.12.10.33';
+import { $, dialog, flash, html, loadScript, str } from '../ui.js?v=2026.12.10.33';
+import { render as rerender } from '../app.js?v=2026.12.10.33';
 
 export const perm = 'bao_cao';
 
@@ -17,6 +20,11 @@ const THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm',
 const NHAN = { nghi: ['nghỉ', 'ng'], ho: ['làm hộ', 'ho'], x2: ['x2', 'x2'], tc: ['thông ca', 'ho'], tm: ['trả ngoài', 'tm'], ft: ['lương tháng', 'ft'], xem: ['chấm trên HRM', 'ft'], tv: ['thử việc · không lương', 'hr'], nv: ['nghỉ việc · không lương', 'hr'], kdb: ['kế toán · không tính định biên, không báo lệch', 'hr'] };
 const CSS = html`<style>
 #bln { font-size: 14px; }
+#bln .bln-cuoi2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } #bln .bln-cu { border: 1px solid var(--line, #e6ded3); border-radius: 10px; padding: 10px 12px; } #bln .bln-cu h3 { margin: 0 0 8px; font-size: 15px; }
+#bln .bln-kt-con { color: #8a5a00; }
+#bln .bln-dy { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-weight: 400; color: #3b2a00; cursor: pointer; white-space: nowrap; } #bln .bln-dy input { width: 16px; height: 16px; }
+#bln .bln-tag.bu { background: #e6f0fb; color: #1f4f82; }
+@media (max-width: 900px) { #bln .bln-cuoi2 { grid-template-columns: 1fr; } }
 #bln .bln-box { background: var(--card, #fff); border: 1px solid var(--line, #e6ded3); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
 #bln .bln-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 #bln .bln-cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 5px; margin-top: 8px; }
@@ -83,9 +91,11 @@ const cacNgay = (m) => { const [y, mm] = m.split('-').map(Number), n = new Date(
 const tenNgay = (d) => `${THU[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 // ---- một dòng nhân viên
+let XONG = new Set(), CAN_BU = false;   // XONG = mọi dấu đã tích của tháng (ô "đồng ý lập" = dyK); CAN_BU = được Bù vào web (tệp 303)
+const dyO = (k) => (k ? html` <label class="bln-dy" title="Tích = đồng ý lập phiếu này trên HRM, đưa vào file phiếu ở khung Cuối tháng"><input type="checkbox" data-dy="${dyK(k)}" ${XONG.has(dyK(k)) ? 'checked' : ''}> đồng ý lập</label>` : '');
 function dong(r) {
   const w = r.web, h = r.hrm, cls = r.tt === 'lech' ? 'l' : r.tt === 'phieu' ? 'p' : r.tt === 'chot' ? 'c' : '';
-  const nhan = html`${r.nhan.map((n) => html`<span class="bln-tag ${NHAN[n][1]}">${NHAN[n][0]}</span>`)}${r.kieu === 'hrm' ? html`<span class="bln-tag hr">chỉ HRM</span>` : ''}${r.kieu === 'khoan' ? html`<span class="bln-tag hr">không theo ca</span>` : ''}`;
+  const nhan = html`${r.maWeb ? html`<span class="bln-tag hr" data-maweb="${r.maWeb}">mã web ${r.maWeb}</span>` : ''}${r.nhan.map((n) => html`<span class="bln-tag ${NHAN[n][1]}">${NHAN[n][0]}</span>`)}${r.kieu === 'hrm' ? html`<span class="bln-tag hr">chỉ HRM</span>` : ''}${r.kieu === 'khoan' ? html`<span class="bln-tag hr">không theo ca</span>` : ''}`;
   const luongW = !w ? '' : r.nhan.includes('tm') ? (w.luong ? vnd(w.luong) : html`<span class="red">chưa ghi</span>`) : w.luong != null ? vnd(w.luong) : r.kieu === 'lam' ? html`<span class="mo">${r.nhan.includes('ft') ? 'tháng' : '?'}</span>` : '—';
   const web = r.kieu === 'hrm' ? html`<td class="bln-giua" colspan="7">— web không ghi đi làm ca này —</td>`
     : !w ? html`<td class="bln-giua" colspan="7">— web không ghi gì ngày này —</td>`   // dòng "không theo ca" chỉ có phía HRM (phiếu / tự phạt ở ngày web không có gì của người đó)
@@ -97,7 +107,7 @@ function dong(r) {
   const hrmGhi = h ? [h.ten && !h.khongCa && r.kieu !== 'lam' ? `HRM: ${h.cs} · ${h.ten}` : '', h.pc ? `HRM phụ cấp ca ${vnd(h.pc)}đ` : '', h.phat - h.tu > 0 ? `HRM phạt theo ca ${vnd(h.phat - h.tu)}đ (đi muộn / về sớm / quên bấm)` : ''].filter(Boolean) : [];
   const g = r.gio;   // lệch giờ / lương: nút Duyệt cạnh dòng đỏ; đã duyệt thì chữ xám + Hoàn tác (anh Tiến 10/12)
   const tv = r.thu, nv = r.nv?.duyet ? null : r.nv;   // nv: nút "Nghỉ việc, không lương" cạnh nút Thử việc (anh Tiến 10/12)   // web có ca, HRM chưa có: nút "Thử việc, không lương"; đã bấm thì chữ xám + Hoàn tác (anh Tiến 10/12)
-  const cuoi = html`${r.lech.map((t) => (g && !g.duyet && t === g.chu ? html`<div class="red">${t} <button type="button" class="bln-nut" data-duyet="${g.k}">Duyệt</button></div>` : tv && !tv.duyet && t === tv.chu ? html`<div class="red">${t} ${tv.het ? html`<span class="bln-chu" data-tvhet="1" style="font-weight:400">(đã tích thử việc đủ ${tv.da} ca — mỗi người tối đa ${THU_TOI_DA})</span>` : html`<button type="button" class="bln-nut" data-duyet="${tv.k}" data-e="${r.e}">Thử việc, không lương</button>`}${nv ? html`<button type="button" class="bln-nut" data-duyet="${nv.k}" data-nvv="1">Nghỉ việc, không lương</button>` : ''}</div>` : html`<div class="red">${t}</div>`))}${tv?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Ngày thử việc — không lương</span> (không cần có trên HRM) <button type="button" class="bln-nut ht" data-hoan="${tv.k}">Hoàn tác</button></div>` : ''}${nv && !tv ? html`<div><button type="button" class="bln-nut" data-duyet="${nv.k}" data-nvv="1">Nghỉ việc, không lương</button> <span class="bln-chu">nếu là ca của người đã nghỉ việc (có đi làm, không lương, vẫn tính định biên)</span></div>` : ''}${r.nv?.duyet ? html`<div class="bln-dd" data-nvda="1"><span class="grn">✓ Nghỉ việc — có đi làm, không lương</span> (vẫn tính định biên, không cần có trên HRM) <button type="button" class="bln-nut ht" data-hoan="${r.nv.k}">Hoàn tác</button></div>` : ''}${g?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã duyệt lệch giờ</span> — ${g.chu} <button type="button" class="bln-nut ht" data-hoan="${g.k}">Hoàn tác</button></div>` : ''}${r.lechP.map((t) => html`<div class="vang">${t}</div>`)}${r.chot?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã chốt theo ${r.chot.theo === 'hrm' ? 'HRM' : 'web'}</span> — ${r.chot.theo === 'hrm' ? 'HRM đúng, để nguyên' : 'đã sửa trên HRM, chờ tải file mới'} <button type="button" class="bln-nut ht" data-hoan="${r.chot.kd}">Hoàn tác</button></div>${[...(r.lechC || []), ...(r.lechPC || [])].map((t) => html`<div class="bln-chu">${t}</div>`)}` : r.chot ? html`<div><button type="button" class="bln-nut ch" data-ck="${r.chot.k}" title="Xem giờ hai bên rồi chọn chốt theo web hay theo HRM">Chốt</button></div>` : ''}${!r.lech.length && !r.lechP.length && !g?.duyet && !tv?.duyet && !r.nv?.duyet && !r.chot?.duyet ? (r.tt === 'khop' ? html`<div class="grn">✓ khớp</div>` : r.tienMat?.luong ? html`<div class="grn" data-tmok="1">✓ đã trả tiền mặt</div>` : html`<div class="mo">không so</div>`) : ''}${hrmGhi.map((t) => html`<div class="bln-chu">${t}</div>`)}`;
+  const cuoi = html`${r.lech.map((t) => (g && !g.duyet && t === g.chu ? html`<div class="red">${t} <button type="button" class="bln-nut" data-duyet="${g.k}">Duyệt</button></div>` : tv && !tv.duyet && t === tv.chu ? html`<div class="red">${t} ${tv.het ? html`<span class="bln-chu" data-tvhet="1" style="font-weight:400">(đã tích thử việc đủ ${tv.da} ca — mỗi người tối đa ${THU_TOI_DA})</span>` : html`<button type="button" class="bln-nut" data-duyet="${tv.k}" data-e="${r.e}">Thử việc, không lương</button>`}${nv ? html`<button type="button" class="bln-nut" data-duyet="${nv.k}" data-nvv="1">Nghỉ việc, không lương</button>` : ''}</div>` : r.buK && CAN_BU ? html`<div class="red">${t} <button type="button" class="bln-nut" data-bu="${r.buK}" title="Web ghi người này đi làm ca này: làm thêm, không x2, giờ theo HRM">Bù vào web</button></div>` : html`<div class="red">${t}</div>`))}${r.daBu ? html`<div class="bln-dd" data-dabu="1"><span class="bln-tag bu">đã bù từ HRM</span>${CAN_BU ? html` <button type="button" class="bln-nut ht" data-bobu="${r.daBu}">Bỏ bù</button>` : ''}</div>` : ''}${tv?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Ngày thử việc — không lương</span> (không cần có trên HRM) <button type="button" class="bln-nut ht" data-hoan="${tv.k}">Hoàn tác</button></div>` : ''}${nv && !tv ? html`<div><button type="button" class="bln-nut" data-duyet="${nv.k}" data-nvv="1">Nghỉ việc, không lương</button> <span class="bln-chu">nếu là ca của người đã nghỉ việc (có đi làm, không lương, vẫn tính định biên)</span></div>` : ''}${r.nv?.duyet ? html`<div class="bln-dd" data-nvda="1"><span class="grn">✓ Nghỉ việc — có đi làm, không lương</span> (vẫn tính định biên, không cần có trên HRM) <button type="button" class="bln-nut ht" data-hoan="${r.nv.k}">Hoàn tác</button></div>` : ''}${g?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã duyệt lệch giờ</span> — ${g.chu} <button type="button" class="bln-nut ht" data-hoan="${g.k}">Hoàn tác</button></div>` : ''}${r.lechP.map((t, j) => html`<div class="vang">${t}${dyO(r.lechPK?.[j])}</div>`)}${r.chot?.duyet ? html`<div class="bln-dd"><span class="grn">✓ Đã chốt theo ${r.chot.theo === 'hrm' ? 'HRM' : 'web'}</span> — ${r.chot.theo === 'hrm' ? 'HRM đúng, để nguyên' : 'đã sửa trên HRM, chờ tải file mới'} <button type="button" class="bln-nut ht" data-hoan="${r.chot.kd}">Hoàn tác</button></div>${[...(r.lechC || []), ...(r.lechPC || [])].map((t) => html`<div class="bln-chu">${t}</div>`)}` : r.chot ? html`<div><button type="button" class="bln-nut ch" data-ck="${r.chot.k}" title="Xem giờ hai bên rồi chọn chốt theo web hay theo HRM">Chốt</button></div>` : ''}${!r.lech.length && !r.lechP.length && !g?.duyet && !tv?.duyet && !r.nv?.duyet && !r.chot?.duyet ? (r.tt === 'khop' ? html`<div class="grn">✓ khớp</div>` : r.tienMat?.luong ? html`<div class="grn" data-tmok="1">✓ đã trả tiền mặt</div>` : html`<div class="mo">không so</div>`) : ''}${hrmGhi.map((t) => html`<div class="bln-chu">${t}</div>`)}`;
   return html`<tr class="${cls}" data-tt="${r.tt}" data-nv="${r.code}"${g?.duyet ? html` data-dd="1"` : ''}${tv?.duyet ? html` data-tv="1"` : ''}${r.chot?.duyet ? html` data-chot="${r.chot.theo}"` : ''}><td class="t">${r.code} – ${r.name}${nhan}${r.e && r.cs ? html`<div><button type="button" class="bln-them" data-ktthem="${r.e}" data-ktd="${r.d}" data-ktcs="${r.cs}" title="Thêm phiếu cộng / trừ nhập tay của web cho người này">+ phiếu</button></div>` : ''}</td>${web}${hrm}<td class="t">${cuoi}</td></tr>${r.items.filter((i) => i.tay).map((i) => { const cg = i.cot === 'cong', id = String(i.k).replace(/^kt:/, '');
     return html`<tr class="phieu web ${cg ? 'cg' : 'tr'}" data-ktdong="${id}"><td class="t" colspan="5">└ <span class="bln-tag ${cg ? 'x2' : 'ng'}">Phiếu ${cg ? 'cộng' : 'trừ'} web</span> <strong>${vnd(i.tien)}đ</strong>${i.lyDo ? ` · ${i.lyDo}` : ''}<span class="bln-chu"> · ${i.sub.replace(/ · (cộng|trừ) vào lương .*$/, '') || 'nhập tay'}</span></td><td>${cg ? vnd(i.tien) : ''}</td><td>${cg ? '' : vnd(i.tien)}</td><td class="t"><button type="button" class="bln-nut ht" data-ktsua="${id}">Sửa</button><button type="button" class="bln-nut" data-ktxoa="${id}">Xoá</button></td><td class="h" colspan="6"></td><td class="t">${i.trang === 'co' ? html`<span class="grn">✓ HRM đã có phiếu</span>` : html`<span class="vang">HRM chưa có phiếu</span>`}</td></tr>`; })}${(h?.phieuDs || []).map((p) => html`<tr class="phieu ${p.tru ? 'tr' : 'cg'}" data-phieu="${r.code}"><td class="t" colspan="8">└ <span class="bln-tag ${p.tru ? 'ng' : 'x2'}">Phiếu ${p.tru ? 'trừ' : 'cộng'} HRM</span> <strong>${vnd(p.tien)}đ</strong>${p.ten ? ` · "${p.ten}"` : ''}${p.ghi ? ` · ghi chú trên HRM: ${p.ghi}` : ''}</td><td class="h" colspan="4"></td><td class="h">${p.tru ? '' : vnd(p.tien)}</td><td class="h">${p.tru ? vnd(p.tien) : ''}</td><td class="t">${p.khop ? html`<span class="grn">✓ ${p.khop}</span>` : html`<span class="mo">web không có khoản tương ứng</span>`}</td></tr>`)}`;
 }
@@ -176,18 +186,24 @@ function nvHtml(B, ml, Lc, mo) {
 
 export async function render({ params, me }) {
   const dau = html`${CSS}<div class="page-head"><div><h1>Chốt tháng</h1></div></div>`;
-  if (me?.role !== 'chu') return { title: 'Bảng lương theo ngày', html: html`${dau}<div class="card" id="bln-chu">Trang này chỉ Chủ xem được.</div>` };
+  if (!['chu', 'ql_tong'].includes(me?.role)) return { title: 'Bảng lương theo ngày', html: html`${dau}<div class="card" id="bln-chu">Trang này chỉ Chủ và Quản lý tổng xem được.</div>` };
+  const chu = me?.role === 'chu';
   const month = thang(params.thang), ml = `${month.slice(5)}/${month.slice(0, 4)}`;
   let W = null, loiW = '';
-  let CVT = null;
+  let CVT = null, BU = null, G = [];   // G = mã thử việc đã ghép với mã HRM (app_bc_ma_ghep)   // BU = app_bc_hrm_bu_ds { can, ds } (tệp 303)
   const [D, X, H, KT, F] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }).catch(() => null), rpc('app_ca_helpers').catch(() => null),
     rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []), nhoDoc(month),
     rpc('app_bc_luong_ngay', { p_month: month }).then((r) => { W = r || []; }).catch((e) => { loiW = e.message || String(e); }),
-    rpc('app_cv_thang', { p_month: month }).then((r) => { CVT = r; }).catch(() => {})]);
+    rpc('app_cv_thang', { p_month: month }).then((r) => { CVT = r; }).catch(() => {}),
+    rpc('app_bc_hrm_bu_ds', { p_month: month }).then((r) => { BU = r; }).catch(() => {}),
+    rpc('app_bc_ma_ghep').then((r) => { G = Array.isArray(r) ? r : []; }).catch(() => {})]);
+  apDungGhep(W, D, G);   // ghép mã TV → mã HRM trước khi so / lập phiếu
   const NN = [...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id));
   let KTs = KT, P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KTs });
   let L = F?.luong?.data || null, meta = F?.luong || null, B = null;
   const duyet = new Set((X?.xong || []).filter((k) => /^bl[ntcdhv]:/.test(String(k))));   // ca lệch giờ / lương anh đã bấm Duyệt
+  XONG = new Set((X?.xong || []).map(String));
+  let mau = {}, nMau = 0, FX = null;   // file mẫu HRM (email nhân viên) anh chọn để xuất file phiếu — chỉ trên máy này; FX = các file phiếu (fileHrm)
   // Định biên cần của từng ca lấy từ app_cv_thang (tệp 229, Cài đặt › Định biên). Số người CÓ MẶT lấy theo HRM (anh Tiến 10/12: "người đi làm lấy dữ liệu theo hrm"):
   // người có chấm công vào trên HRM ở ca đó + người trả ngoài web ghi đi làm (anh chọn "Tính cả người trả ngoài") + người anh đã tích Thử việc ở ca đó (anh: "vẫn phải tính đủ định biên chứ"). Chưa có file HRM thì không so.
   const CAN = new Map((Array.isArray(CVT) ? CVT : []).map((x) => [`${x.date}|${x.shift}|${x.branch}`, Number(x.need) || 0]));
@@ -197,7 +213,9 @@ export async function render({ params, me }) {
     return { need, hrm, tm, tv, nv, ch, have: hrm + tm + tv + nv + ch, diff, st: diff < 0 ? 'thieu' : diff > 0 ? 'thua' : 'du', k: kt, ok: diff !== 0 && duyet.has(kt) }; };   // ok = ca thừa / thiếu anh đã bấm Đồng ý → không báo nữa
   const dbNgay = (d) => { const o = { thieu: 0, thua: 0, co: false, ct: [] }; for (const ca of ['Sáng', 'Chiều', 'Tối']) for (const cs of ['LHP', 'ĐK', 'HS', 'LL', 'LLB']) { const x = db(d, ca, cs); if (!x || x.need == null) continue; o.co = true;
       if (x.st === 'thieu' && !x.ok) { o.thieu -= x.diff; o.ct.push(`${cs} ${ca} thiếu ${-x.diff}`); } else if (x.st === 'thua' && !x.ok) { o.thua += x.diff; o.ct.push(`${cs} ${ca} thừa ${x.diff}`); } } return o; };
-  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet], thuKhac: thuKhac || {}, tep: tepSo(meta?.at) }) : null; };
+  const kt = D?.khoa || null, daChot = !!(kt?.qua_han && !kt?.mo);
+  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet], thuKhac: thuKhac || {}, tep: tepSo(meta?.at) }) : null;
+    CAN_BU = !!BU?.can && !daChot; if (B) ganBu(B, BU?.ds || []); FX = B && L ? fileHrm(P, L, mau, XONG, B.tu) : null; };
   // ca thử việc đã tích ở tháng trước / tháng sau (thử việc có thể vắt qua hai tháng) — chỉ đọc khi anh bấm nút lần đầu
   let thuKhac = null;
   const docThuKhac = async () => { if (thuKhac) return thuKhac; const o = {}, [y, m] = month.split('-').map(Number), kia = [new Date(Date.UTC(y, m - 2, 1)), new Date(Date.UTC(y, m, 1))].map((d) => d.toISOString().slice(0, 7));
@@ -207,6 +225,10 @@ export async function render({ params, me }) {
   const ds = cacNgay(month);
   let ngay = ds.includes(params.ngay) ? params.ngay : (B && ds.find((d) => B.ngay[d]?.lech)) || ds[0], chiLech = false;
   const luc = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || ''); return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}` : (t || ''); };
+  // khung Cuối tháng: Xuất file phiếu nhập HRM + Chốt bảng công tháng (chuyển từ trang Đối soát lương HRM cũ, anh Tiến 10/12)
+  const nayThang = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+  const cuoi = () => { if (!B) return ''; let dbCon = 0; for (const d of ds) for (const ca of CA) for (const cs of CS) { const x = db(d, ca, cs); if (x && x.need != null && x.st !== 'du' && !x.ok) dbCon += 1; }
+    return cuoiHtml({ B, F: FX, L, ml, month, ngayDo: ds.filter((d) => B.ngay[d]?.lech), tich: L ? phieuTich(P, phieuTrangThai(P, L, mau, B.tu).T, XONG) : null, nMau, kt, chu, choDuyet: (D?.covers || []).filter((c) => !c.approved).length, dbCon, nayThang, luc }); };
   const fileHtml = () => (!L ? html`<div class="alert warn" id="bln-f-chua">Chưa có file Báo cáo lương HRM tháng ${ml} — bảng dưới mới có số của web. Anh chọn file để so.</div>`
     : !L.coTien ? html`<div class="alert warn" id="bln-f-cu">File HRM đang lưu ("${meta?.ten || ''}") được đọc trước khi có bảng này nên <strong>chưa có phần tiền</strong> (lương từng ca, phạt, phụ cấp). Bảng dưới mới so được ca và giờ — anh chọn lại file Báo cáo lương tháng ${ml} một lần là đủ.</div>`
     : html`<div class="alert ok" id="bln-f-ok">Báo cáo lương HRM: "${meta?.ten || ''}"${meta?.at ? ` · tải lên ${luc(meta.at)}` : ''} — có đủ phần tiền.</div>`);
@@ -229,14 +251,13 @@ export async function render({ params, me }) {
   return {
     title: 'Bảng lương theo ngày',
     html: html`${dau}<div id="bln">
-      <div class="bln-row" style="justify-content:space-between"><div><h2 style="margin:0">Bảng lương theo ngày <span class="bln-tag hr">trang thử</span></h2>
-        <div class="st-meta">Chỉ Chủ xem · không đổi số liệu ca và lương. File HRM là chuẩn trả lương; bảng web để đối chiếu chấm công rồi sửa trên HRM. Lương web = giờ công web × lương giờ trong file HRM.</div></div>
-        <a class="btn sm secondary" href="#/quan-ly/chot-thang/hrm?thang=${month}">← Đối soát lương HRM</a></div>
+      <div class="bln-row" style="justify-content:space-between"><div><h2 style="margin:0">Bảng lương theo ngày</h2>
+        <div class="st-meta">Chủ và Quản lý tổng · File HRM là chuẩn trả lương; bảng web để đối chiếu chấm công rồi sửa trên HRM. Lương web = giờ công web × lương giờ trong file HRM.</div></div></div>
       <div class="bln-box bln-row" style="justify-content:space-between"><div class="bln-row"><strong>Tháng</strong><input class="input sm" type="month" id="bln-m" value="${month}" aria-label="Tháng"><div id="bln-file">${fileHtml()}</div></div>
         <label class="btn sm secondary" style="cursor:pointer">${L ? 'Tải lại' : 'Chọn'} Báo cáo lương HRM<input type="file" id="bln-fl" accept=".xlsx,.xls" hidden></label></div>
-      <div id="bln-fkq"></div><div id="bln-than">${than()}</div></div>`,
+      <div id="bln-fkq"></div><div id="bln-ghepw">${ghepHtml({ W, L, G, ml, sua: true })}</div><div id="bln-cuoiw">${cuoi()}</div><div id="bln-than">${than()}</div></div>`,
     mount: () => {
-      const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); };
+      const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); $('#bln-cuoiw').innerHTML = str(cuoi()); $('#bln-ghepw').innerHTML = str(ghepHtml({ W, L, G, ml, sua: true })); };
       const diaChi = () => history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${ngay}${xem === 'nv' ? '&xem=nv' : ''}`);
       const doi = (d) => { if (!ds.includes(d)) return; ngay = d; diaChi(); ve(); };
       const veNv = () => { const k = $('#bln-nvk'); if (k) k.innerHTML = str(nvHtml(B, ml, Lc, moNv)); };   // chỉ vẽ lại bảng — ô tìm giữ nguyên chữ đang gõ
@@ -299,13 +320,57 @@ export async function render({ params, me }) {
         if (b.dataset.d) doi(b.dataset.d); else if (b.id === 'bln-truoc') doi(ds[ds.indexOf(ngay) - 1]); else if (b.id === 'bln-sau') doi(ds[ds.indexOf(ngay) + 1]); });
       $('#bln').addEventListener('change', (ev) => { if (ev.target.id === 'bln-chi') { chiLech = ev.target.checked; ve(); return; }
         const k = ev.target.dataset?.loc; if (k) { if (ev.target.value) Lc[k] = ev.target.value; else delete Lc[k]; veNv(); } });
+      // ô "đồng ý lập" ở dòng vàng (dấu dyK, dùng chung với trang cũ) — lưu lên máy chủ rồi vẽ lại
+      $('#bln').addEventListener('change', async (ev) => { const c = ev.target.closest('input[data-dy]'); if (!c) return; const v = c.checked, o = $('#bln-fkq'); c.disabled = true;
+        try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: c.dataset.dy, p_xong: v }); if (v) XONG.add(c.dataset.dy); else XONG.delete(c.dataset.dy); o.innerHTML = ''; }
+        catch (e) { o.innerHTML = str(html`<div class="alert error" id="bln-dy-loi">Chưa lưu được dấu đồng ý lập: ${e.message}</div>`); }
+        const y = scrollY; tinh(); ve(); scrollTo(0, y); });
+      $('#bln').addEventListener('change', async (ev) => { if (ev.target.id !== 'bln-x-mau') return; const fs = [...(ev.target.files || [])]; if (!fs.length) return;
+        try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; $('#bln-fkq').innerHTML = ''; }
+        catch (e) { mau = {}; nMau = 0; $('#bln-fkq').innerHTML = str(html`<div class="alert error" id="bln-mau-loi">${e.message}</div>`); }
+        const y = scrollY; tinh(); ve(); scrollTo(0, y); });
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('#bln-cuoi button'); if (!b) return; const o = $('#bln-fkq');
+        if (b.id === 'bln-x-zip' && FX && !B.tong.dong) { b.disabled = true;
+          try { const X = await xlsx();
+            { await loadScript('lib/jszip-3.10.1/jszip.min.js'); const zip = new window.JSZip(); for (const f of FX.files) zip.file(f.ten, X.write(sach(X, f), { type: 'array', bookType: 'xlsx' }));
+              taiVe(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `Phieu-HRM-${month}.zip`); } }
+          catch (e) { o.innerHTML = str(html`<div class="alert error" id="bln-x-loi">${e.message}</div>`); } b.disabled = false; return; }
+        if (b.id === 'bln-chot-btn') { const con = [...document.querySelectorAll('#bln-chot-kt .bln-kt-con')].map((x) => x.textContent.trim().replace(/^• /, ''));
+          if (!window.confirm(`Chốt bảng công tháng ${ml}?\n\nChốt rồi thì không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này. Cần sửa thì Chủ bấm Mở lại.${con.length ? `\n\nCòn nhắc:\n- ${con.join('\n- ')}` : ''}`)) return;
+          b.disabled = true; try { await rpc('app_luong_khoa', { p_month: month }); flash(`Đã chốt bảng công tháng ${ml}.`); rerender(); } catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-chot-loi">${e.message}</div>`); } return; }
+        if (b.id === 'bln-chot-mo') { const d = dialog(html`<form class="stack" id="bln-mo-f" style="gap:10px"><h2 style="margin:0">Mở lại bảng công tháng ${ml}</h2><div>Mở rồi thì sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt của tháng này. Sửa xong bấm Chốt lại ở khung Cuối tháng.</div>
+            <label class="field"><span>Lý do mở lại (bắt buộc)</span><input class="input" name="why" maxlength="500" autocomplete="off"></label><div data-err></div>
+            <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Mở lại</button></div></form>`);
+          d.querySelector('[data-x]').addEventListener('click', () => { d.close(); d.remove(); });
+          d.querySelector('form').addEventListener('submit', async (e2) => { e2.preventDefault(); const w = e2.target.why.value.trim(), s = e2.target.querySelector('[type=submit]'), loi = (t) => { d.querySelector('[data-err]').innerHTML = str(html`<div class="alert error">${t}</div>`); };
+            if (!w) { loi('Ghi lý do mở lại.'); return; } s.disabled = true;
+            try { await rpc('app_luong_mo', { p_month: month, p_reason: w }); d.close(); d.remove(); flash(`Đã mở lại bảng công tháng ${ml}. Sửa xong nhớ bấm Chốt lại ở khung Cuối tháng.`); rerender(); } catch (e) { s.disabled = false; loi(e.message); } }); } });
+      // Ghép mã thử việc / Bỏ ghép — lưu rồi tải lại trang (so lại từ đầu)
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-ghepok], button[data-ghepbo]'); if (!b) return; const o = $('#bln-fkq');
+        try { if (b.dataset.ghepok) { const ma = $(`select[data-ghepma="${b.dataset.ghepok}"]`)?.value; if (!ma) { o.innerHTML = str(html`<div class="alert error" id="bln-ghep-loi">Chọn mã HRM trước khi bấm Ghép.</div>`); return; }
+            b.disabled = true; await rpc('app_bc_ma_ghep_luu', { p_emp: Number(b.dataset.ghepok), p_ma: ma }); }
+          else { if (!window.confirm('Bỏ ghép mã này? Web sẽ so ca của mã thử việc riêng như trước.')) return; b.disabled = true; await rpc('app_bc_ma_ghep_bo', { p_emp: Number(b.dataset.ghepbo) }); }
+          flash(b.dataset.ghepok ? 'Đã ghép mã — web so lại theo mã HRM.' : 'Đã bỏ ghép mã.'); rerender(); }
+        catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-ghep-loi">Chưa lưu được: ${e.message}</div>`); } });
+      // Bù vào web / Bỏ bù (tệp 303, như trang cũ): dòng "HRM có công, web không ghi đi làm" — xong thì đọc lại ca web rồi so lại
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-bu], button[data-bobu]'); if (!b) return; const o = $('#bln-fkq');
+        const rs = Object.values(B.ngay).flatMap((n) => n.rows), r = rs.find((x) => (b.dataset.bu ? x.buK === b.dataset.bu : x.daBu === b.dataset.bobu)); if (!r) return;
+        const ai = `${r.code} – ${r.name}`, ngayVi = `${r.d.slice(8)}/${r.d.slice(5, 7)}`;
+        if (b.dataset.bu && !window.confirm(`Bù ${ai} vào ca ${r.ca} ${r.cs} ngày ${ngayVi}?\n\nWeb ghi người này đi làm ca này: làm thêm, không x2, giờ theo HRM ${r.hrm.vao}–${r.hrm.ra}. Tiền của ca không đổi. Bấm nhầm thì Bỏ bù.`)) return;
+        if (b.dataset.bobu && !window.confirm(`Bỏ bù ${ai} ở ca ${r.ca} ${r.cs} ngày ${ngayVi}?\n\nWeb bỏ người này khỏi nhân sự ca đó (như trước khi bù).`)) return;
+        b.disabled = true;
+        try { if (b.dataset.bu) await rpc('app_bc_hrm_bu', { p_month: month, p_k: r.buK, p_emp: Number(r.e), p_date: r.d, p_cs: r.cs, p_shift: r.ca, p_in: r.hrm.vao, p_out: r.hrm.ra });
+          else await rpc('app_bc_hrm_bo_bu', { p_month: month, p_k: r.daBu });
+          [W, BU] = await Promise.all([rpc('app_bc_luong_ngay', { p_month: month }), rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => BU)]);
+          const y = scrollY; tinh(); ve(); scrollTo(0, y); $('#bln-fkq').innerHTML = str(html`<div class="alert ok" id="bln-bu-ok">${b.dataset.bu ? `Đã bù ${ai} vào ca ${r.ca} ${r.cs} ngày ${ngayVi}.` : `Đã bỏ bù ${ai} ở ca ${r.ca} ${r.cs} ngày ${ngayVi}.`}</div>`); }
+        catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-bu-loi">Chưa ${b.dataset.bu ? 'bù' : 'bỏ bù'} được: ${e.message}</div>`); } });
       $('#bln-fl').addEventListener('change', async (ev) => { const f = ev.target.files?.[0], o = $('#bln-fkq'); if (!f) return;
         o.innerHTML = str(html`<div class="st-meta">Đang đọc file…</div>`);
         try { const l = docLuongHrm(await docTrang(f));
           if (l.thang.length && !l.thang.includes(month)) { o.innerHTML = str(html`<div class="alert error" id="bln-f-lech">File này là Báo cáo lương tháng ${l.thang.map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.</div>`); return; }
           L = l; meta = { ten: f.name, at: '' }; tinh(); ve();
           try { const r = await nhoGhi(month, 'luong', l, f.name, 1); if (r) { meta = r; tinh(); ve(); }   // dấu giờ file mới → dấu Chốt cũ tự hết
-            $('#bln-file').innerHTML = str(fileHtml()); o.innerHTML = str(html`<div class="alert ok" id="bln-f-luu">Đã đọc file và lưu lên web (trang Đối soát lương HRM cũng dùng file này).</div>`); }
+            $('#bln-file').innerHTML = str(fileHtml()); o.innerHTML = str(html`<div class="alert ok" id="bln-f-luu">Đã đọc file và lưu lên web.</div>`); }
           catch (e) { o.innerHTML = str(html`<div class="alert warn" id="bln-f-kluu">Đã so theo file mới, nhưng chưa lưu được file lên web (${e.message}) — mở lại trang sẽ phải chọn lại.</div>`); }
         } catch (e) { o.innerHTML = str(html`<div class="alert error" id="bln-f-loi">${e.message}</div>`); } ev.target.value = ''; });
     },

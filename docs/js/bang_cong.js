@@ -69,7 +69,7 @@ export async function renderBangCong(params, nav, o = {}) {
   const choDuyet = D.covers.filter((c) => !c.approved).length;
   const dungP = (x) => phieuHrm(D, { ...(x || {}), ngoai: [...NN], khoan: KT || [] });
   const P = the === 'hrm' ? dungP(X) : null;
-  const hrefThe = (t) => (t === 'tong' ? `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}` : `#/quan-ly/chot-thang/hrm?thang=${month}`);
+  const hrefThe = (t) => (t === 'tong' ? `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}` : `#/quan-ly/chot-thang/luong-ngay?thang=${month}`);
   return {
     title: rieng ? 'Đối soát lương HRM' : 'Bảng công tháng',
     html: html`<div class="page-head"><div><h1>${rieng ? 'Chốt tháng' : 'Chốt lịch & báo cáo'}</h1></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>${nav}
@@ -77,8 +77,8 @@ export async function renderBangCong(params, nav, o = {}) {
         <div class="toolbar" style="justify-content:space-between;gap:8px"><div><h2 style="margin:0">${rieng ? 'Đối soát lương HRM' : 'Bảng công'} tháng ${ml}</h2>
           <div class="st-meta">Lấy từ phiếu chốt ca đã hoàn thành. "Chờ xác nhận" = quản lý chưa đối soát bước Nhân sự. Người FULL TIME nằm hai phiếu được tính giờ một lần, đếm 1 ca. Giờ x2 / giờ bị trừ chỉ tính dòng Chủ đã duyệt. Dùng để đối chiếu khi chốt lương trên HRM.</div></div>
           <div class="toolbar" style="gap:6px">${rieng && D.is_owner ? html`<a class="btn sm secondary" id="bc-luong-ngay" href="#/quan-ly/chot-thang/luong-ngay?thang=${month}">Bảng lương theo ngày (thử)</a>` : ''}<input class="input sm" type="month" id="bc-m" value="${month}" aria-label="Tháng"><button type="button" class="btn sm secondary" id="bc-xls">Tải Excel</button></div></div>
-        ${khoa?.qua_han ? (khoa.mo ? html`<div class="alert warn" id="bc-mo"><strong>Bảng công tháng ${ml} đã chốt, đang MỞ LẠI.</strong> ${khoa.boi || ''} mở ${dt(khoa.luc)}, lý do: ${khoa.ly_do}. Sửa xong Chủ bấm Chốt bảng công tháng ở <a href="${hrefThe('hrm')}">Đối soát lương HRM</a> (bước ⑤).</div>`
-          : html`<div class="alert ok" id="bc-khoa">Bảng công tháng ${ml} đã chốt: không ai sửa được nghỉ, làm thay, giờ công, ghép tiền mặt. Chủ mở lại ở <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM</a> (bước ⑤).</div>`) : ''}
+        ${khoa?.qua_han ? (khoa.mo ? html`<div class="alert warn" id="bc-mo"><strong>Bảng công tháng ${ml} đã chốt, đang MỞ LẠI.</strong> ${khoa.boi || ''} mở ${dt(khoa.luc)}, lý do: ${khoa.ly_do}. Sửa xong Chủ bấm Chốt lại ở <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM</a> (khung Cuối tháng).</div>`
+          : html`<div class="alert ok" id="bc-khoa">Bảng công tháng ${ml} đã chốt: không ai sửa được nghỉ, làm thay, giờ công, ghép tiền mặt. Chủ mở lại ở <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM</a> (khung Cuối tháng).</div>`) : ''}
         ${redN ? html`<div class="alert error" id="bc-red">Còn ${redN} người có giờ đang đỏ (${h2(redH)} giờ, vẫn đang cộng như phiếu ghi). <a href="#/quan-ly/gio-can-sua?thang=${month}">Sửa hết ở Giờ cần sửa</a> rồi hãy chốt lương.</div>` : ''}
         ${thieuCa ? html`<div class="alert warn" id="bc-thieu">Còn ${thieuCa} ca trả tiền mặt chưa ghép phiếu chi (${thieu.length} người). Các ca này không nằm trong phần trả qua HRM.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi?xem=tien&thang=${month}">Ghép ở Trả tiền mặt</a>.` : ''}</div>` : ''}
         ${choDuyet ? html`<div class="alert warn" id="bc-cho">Còn ${choDuyet} dòng nghỉ / làm thay chưa duyệt — chưa vào x2, trừ, phạt.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi">Duyệt ở Duyệt theo buổi</a>.` : ''}</div>` : ''}

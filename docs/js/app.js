@@ -27,7 +27,7 @@ export const HUBS = [
     ['Cảnh báo', '/quan-ly/canh-bao', 'xep_lich'], ['Chốt & báo cáo', '/quan-ly/bao-cao', 'bao_cao']], 'tuan', 'Vận hành'],
   // bước 109: Bảng phân công công việc chung (Đợt 1) — việc tự tạo theo bảng + Giao việc riêng + Quá hạn & phạt
   ['Công việc', [['Việc của tôi', '/viec', 'nhan_viec'], ['Tất cả công việc', '/quan-ly/giao-viec', 'hop_giao_viec'], ['Bảng phân công', '/cong-viec/phan-cong', 'phan_cong'], ['Quá hạn & phạt', '/cong-viec/qua-han', 'phan_cong']], null, 'Vận hành'],
-  ['Chốt tháng', [['Chốt tháng', '/quan-ly/chot-thang', 'chot_thang'], ['Đối soát lương HRM', '/quan-ly/chot-thang/hrm', 'bao_cao']], 'thang', 'Tiền'],   // 09/12: trang riêng (trước là thẻ của Bảng công) — quyền như Bảng công
+  ['Chốt tháng', [['Chốt tháng', '/quan-ly/chot-thang', 'chot_thang'], ['Đối soát lương HRM', '/quan-ly/chot-thang/luong-ngay', 'bao_cao']], 'thang', 'Tiền'],   // 11/12: trỏ sang Bảng lương theo ngày (trang cũ đã bỏ; giữ tên mục vì thông báo máy chủ nhắc "Chốt tháng › Đối soát lương HRM")
   // 08/12 (anh Tiến): Quỹ kho thành thẻ của Kế toán (địa chỉ giữ nguyên); chỉ Chủ, Quản lý tổng (xem), Kế toán — giống app__kho_role ở máy chủ
   ['Kế toán', [['Chuyển khoản thực nhận', '/ke-toan/chuyen-khoan', 'ke_toan'], ['File ca Fabi', '/ke-toan/fabi', ['ke_toan', 'doi_soat']], ['Quỹ kho', '/quan-ly/quy-kho', 'vai:quy_kho']], null, 'Tiền'],
   ['Nhân viên & tài khoản', [['Nhân viên', '/quan-ly/nhan-vien', ['quan_ly_nhan_vien', 'dao_tao']], ['Đào tạo', '/cong-viec/dao-tao', null], ['Đánh giá', '/quan-ly/danh-gia', 'doi_soat'], ['Phân quyền', '/quan-ly/phan-quyen', 'phan_quyen']], null, 'Nhân sự'],
@@ -106,8 +106,7 @@ const PAGES = {
   '/cua-toi/cong': 'cong_toi',
   '/quan-ly/danh-gia': 'danh_gia',
   '/quan-ly/chot-thang': 'chot_thang',
-  '/quan-ly/chot-thang/hrm': 'doi_soat_hrm',   // 09/12: Đối soát lương HRM (dời từ thẻ của Bảng công)
-  '/quan-ly/chot-thang/luong-ngay': 'bang_luong_ngay',   // 10/12: Bảng lương theo ngày (trang thử, chỉ Chủ — vào từ nút ở Đối soát lương HRM)
+  '/quan-ly/chot-thang/luong-ngay': 'bang_luong_ngay',   // Bảng lương theo ngày — từ 11/12 thay trang Đối soát lương HRM cũ (Chủ + Quản lý tổng)
   '/quan-ly/chot-thang/tien': 'chot_tien',   // tệp 274: soát và Chốt tiền của quản lý
   '/quan-ly/quy-kho': 'quy_kho',   // tệp 242: Quỹ kho tổng
   '/quan-ly/so-thu-chi': 'so_thu_chi',   // bước 152: chỗ làm tiền duy nhất (thay Thu chi / Lệch tiền ca / Sổ quỹ cũ)
@@ -409,6 +408,7 @@ export async function render() {
     return go('/quan-ly/so-thu-chi?' + new URLSearchParams(o).toString());
   }
   // 29/11/2026 (anh Tiến: "xoá đối soát cũ"): trang đối soát cũ đã bỏ — mọi đường cũ (thông báo, dấu trang) sang trang đối soát ca #/ca/doi-soat?id=
+  if (path === '/quan-ly/chot-thang/hrm') return go('/quan-ly/chot-thang/luong-ngay' + (params.thang ? '?thang=' + encodeURIComponent(params.thang) : ''));   // 11/12: trang Đối soát lương HRM cũ đã bỏ
   if (path === '/ca/doi-soat-cu' || path === '/quan-ly/doi-soat/ca' || (path === '/ca/phieu' && String(params.__ds || '') === '1')) return go('/ca/doi-soat' + (params.id ? '?id=' + encodeURIComponent(params.id) : ''));
   // 30/11: tab cũ bỏ với Chủ / Quản lý tổng — đường cũ (thông báo, trang khác) tự sang Duyệt theo buổi, giữ buổi / tháng
   if (path === '/quan-ly/nghi-lam-thay' && DUYET_ROLES.includes(me?.role)) { const q = params.ca ? { ca: params.ca } : params.tab === 'xong' ? { xem: 'lichsu', ...(params.thang ? { thang: params.thang } : {}) } : {}; return go('/quan-ly/duyet-buoi' + (Object.keys(q).length ? '?' + new URLSearchParams(q).toString() : '')); }

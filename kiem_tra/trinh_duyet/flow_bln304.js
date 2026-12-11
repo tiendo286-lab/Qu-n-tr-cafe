@@ -1,6 +1,7 @@
 // Bài thử 10/12 (tệp 304): Chốt tháng › Bảng lương theo ngày (TRANG THỬ, chỉ Chủ) — mỗi ngày chia Ca Sáng / Chiều / Tối, đủ cơ sở, đủ nhân viên;
 // trái WEB, phải HRM, cột cuối nói lệch chỗ nào; lịch tháng đỏ / vàng / xanh; chọn file Báo cáo lương; Chỉ hiện dòng lệch; máy chủ cũ.
-// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_bln304 (role=qlt, role=ql: không vào được) và test/phone.html?...
+// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_bln304 (role=qlt: xem + làm như Chủ, trừ Chốt tháng; role=ql: không vào được) và test/phone.html?...
+// 11/12 (tệp 307): trang này thay trang Đối soát lương HRM cũ — khung Cuối tháng (đồng ý lập, Tải tất cả, Chốt tháng), Bù vào web, Ghép mã thử việc (ý 28).
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const wait = async (fn, n = 150) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
@@ -30,15 +31,15 @@ export default async ({ sleep, out }) => {
     window.__BLN_DB = [['Sáng', 2], ['Chiều', 1], ['Tối', 1]].map(([shift, need]) => ({ date: day, shift, branch: cs, branch_id: T.branches[0].id, need }));   // định biên của ba ca ngày thử
     const url = `#/quan-ly/chot-thang/luong-ngay?thang=${month}`;
     await di(url, '#bln, #bln-chu, .card');
-    if (role !== 'chu') {
-      ok(!$('#bln') && (/chỉ Chủ xem được/.test(txt($('#root'))) || /không có quyền vào trang này/.test(txt($('#root')))), 'K1. không phải Chủ: không mở được trang Bảng lương theo ngày');
-      let chan = false; try { await rpc('app_bc_luong_ngay', { p_month: month }); } catch (_) { chan = true; } ok(chan, 'K2. máy chủ chặn người không phải Chủ');
-      await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch, #bc-m, .card'); ok(!$('#bc-luong-ngay'), 'K3. trang Đối soát lương HRM không hiện nút sang Bảng lương theo ngày'); tran('K');
+    if (role === 'ql') {
+      ok(!$('#bln') && (/chỉ Chủ và Quản lý tổng xem được/.test(txt($('#root'))) || /không có quyền vào trang này/.test(txt($('#root')))), 'K1. Quản lý: không mở được trang Bảng lương theo ngày');
+      let chan = false; try { await rpc('app_bc_luong_ngay', { p_month: month }); } catch (_) { chan = true; } ok(chan, 'K2. máy chủ chặn Quản lý');
+      await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '.card, #root h1'); ok(!$('#bch') && !$('#bch-5c'), 'K3. đường trang Đối soát lương HRM cũ không còn mở trang cũ'); tran('K');
       out.push({ route: 'bln304 ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] }); return; }
     const row = (e, c = '') => $$(`#bln-bang tr[data-nv="${e.code}"]`).find((x) => !c || x.closest('table')?.previousElementSibling?.dataset.ca === c || x.closest('.bln-cuon')?.previousElementSibling?.dataset.ca === c);
     const bam = async (d) => { $(`#bln-cal button[data-d="${d}"]`).click(); await sleep(250); };
     // ---- chưa có file HRM
-    ok($('#bln') && /Bảng lương theo ngày/.test(txt($('#bln h2'))) && /trang thử/.test(txt($('#bln h2'))) && $('#bln-f-chua') && $('#bln-fl') && $('#bln-m').value === month, '1. trang mở với Chủ: tiêu đề, nhãn trang thử, nhắc chưa có file HRM, ô chọn file, ô tháng');
+    ok($('#bln') && /Bảng lương theo ngày/.test(txt($('#bln h2'))) && !/trang thử/.test(txt($('#bln h2'))) && $('#bln-f-chua') && $('#bln-fl') && $('#bln-m').value === month, '1. trang mở với Chủ: tiêu đề, nhãn trang thử, nhắc chưa có file HRM, ô chọn file, ô tháng');
     const soNgay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
     ok($$('#bln-cal button[data-d]').length === soNgay && $(`#bln-cal button[data-d="${day}"]`) && $$('#bln-cal button.k').length === soNgay - 1, '2. lịch tháng đủ ngày; ngày chưa có ca để xám');
     await bam(day);
@@ -241,9 +242,48 @@ export default async ({ sleep, out }) => {
       ok(dH() && dongs().every((x) => txt(x.querySelector('td')).includes(H.name)) && document.activeElement !== null && $('#bln-nv-q').value === H.name, '27h. ô tìm theo tên: chỉ còn người khớp, chữ đang gõ giữ nguyên');
       tran('27'); dH().nextElementSibling.querySelector(`a[data-den="${day}"]`).click(); await wait('#bln-bang', 40); await sleep(150);
       ok($('#bln-bang') && !$('#bln-nv') && !location.hash.includes('xem=nv') && location.hash.includes(`ngay=${day}`) && $('#bln-xem-ngay').classList.contains('on'), '27i. bấm ngày ở dòng ca: sang bảng ngày đó (Theo ngày)'); }
+    // ---- 28. thay trang Đối soát lương HRM cũ (anh Tiến chốt 11/12, tệp 307)
+    { await di(`${url}&ngay=${day}`, '#bln-cuoi'); const xong = () => window.__BCH_XONG[month] || [];
+      ok($('#bln-cuoi #bln-xuat') && $('#bln-cuoi #bln-chot') && $('#bln-x-khoa') && /dòng đỏ chưa Duyệt \/ Chốt/.test(txt($('#bln-x-khoa'))) && $('#bln-x-het') && !$('#bln-x-zip'), '28a. khung Cuối tháng: Xuất file phiếu + Chốt tháng; còn dòng đỏ thì báo chặn; chưa tích phiếu nào thì chưa có nút tải');
+      const dyA = () => row(A).querySelector('input[data-dy]');
+      ok(dyA() && !dyA().checked && /đồng ý lập/.test(txt(dyA().closest('label'))) && !row(K).querySelector('input[data-dy]'), '28b. dòng vàng có ô "đồng ý lập" cạnh phiếu HRM chưa có; dòng khớp không có');
+      const kA = dyA().dataset.dy; dyA().click(); await wait(() => dyA()?.checked, 50); await sleep(150);
+      ok(dyA().checked && xong().includes(kA) && /1 phiếu đã tích/.test(txt($('#bln-x-so'))) && $('#bln-x-zip') && $('#bln-x-zip').disabled && /Tải tất cả/.test(txt($('#bln-x-zip'))) && !$('#bln-cuoi button[data-tai]'), '28c. tích: lưu lên máy chủ, file phiếu có 1 phiếu, chỉ một nút "Tải tất cả" — còn dòng đỏ nên nút mờ');
+      // Bù vào web: A, B có ca trên HRM ngày khác (kia) mà web không ghi đi làm — đây cũng là 2 dòng đỏ đang chặn xuất file
+      await bam(kia); await sleep(150); const bu = (e) => row(e)?.querySelector('button[data-bu]'), so = (window.__BU?.[month] || []).length;
+      ok(bu(A) && /Bù vào web/.test(txt(bu(A))) && new RegExp(`^lc:${A.id}:${kia.replace(/-/g, '')}:\\d+$`).test(bu(A).dataset.bu), '28g. dòng "HRM có công, web không ghi đi làm" có nút Bù vào web (khoá như trang cũ)');
+      bu(A).click(); await wait('#bln-bu-loi', 50); ok($('#bln-bu-loi') && /chưa chốt/.test(txt($('#bln-bu-loi'))) && bu(A), '28h. ca web ngày đó chưa chốt: máy chủ chặn, báo rõ, dòng giữ nguyên');
+      const rk = { ...rep, id: 930491, work_date: kia }; T.shift_reports.push(rk); bu(A).click(); await wait(() => row(A)?.querySelector('[data-dabu]'), 80); await sleep(200);
+      ok(row(A)?.querySelector('[data-dabu]') && row(A).querySelector('button[data-bobu]') && !bu(A) && (window.__BU?.[month] || []).length === so + 1 && $('#bln-bu-ok'), '28i. chốt ca rồi bấm Bù: web ghi người này đi làm ca đó, dòng hiện "đã bù từ HRM" + nút Bỏ bù');
+      bu(B).click(); await wait(() => row(B)?.querySelector('[data-dabu]'), 80); await wait(() => !$('#bln-x-khoa'), 50); await sleep(150);
+      { let ten = ''; const goc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) ten = this.download; else goc.call(this); };
+        ok(!$('#bln-x-khoa') && $('#bln-x-zip') && !$('#bln-x-zip').disabled, '28d. hết dòng đỏ: hết chặn, nút Tải tất cả sáng');
+        $('#bln-x-zip').click(); await wait(() => ten, 80); HTMLAnchorElement.prototype.click = goc;
+        ok(ten === `Phieu-HRM-${month}.zip`, '28e. bấm Tải tất cả: tải về một file nén Phieu-HRM-<tháng>.zip'); }
+      for (const e of [B, A]) { row(e).querySelector('button[data-bobu]').click(); await wait(() => bu(e), 80); await sleep(150); }
+      ok(bu(A) && bu(B) && (window.__BU?.[month] || []).length === so && $('#bln-x-khoa'), '28j. Bỏ bù: về như trước, lại chặn xuất file');
+      T.shift_reports.splice(T.shift_reports.indexOf(rk), 1); await bam(day);
+      dyA().click(); await wait(() => !dyA()?.checked, 50); await sleep(150);
+      ok(!xong().includes(kA) && $('#bln-x-het'), '28f. bỏ tích: về như trước');
+      // Ghép mã thử việc: Z có ca web, mã không có trên HRM; trên HRM có mã 777 cùng tên
+      const Z = E[5], caZ = ca(Z, { ca: 'Chiều', in: '12:30', out: '17:30', gio: 5, r: rep.id + 1 }); window.__BLN_CA.push(caZ); window.__BCH_FILE[month].luong.data.nv['777'] = { ma: '777', ten: Z.name, email: '', luong: {}, ngay: {} };
+      await di(`${url}&ngay=${day}`, '#bln-ghep'); const gz = () => $(`#bln-ghep tr[data-ghep="${Z.id}"]`);
+      ok(gz() && gz().querySelector('select').value === '777' && /trùng tên/.test(txt(gz())) && /chưa có ca trên HRM/.test(txt(gz().querySelector('select option[value="777"]'))), '28k. khung Ghép mã thử việc: người có ca web mà mã không có trên HRM, gợi ý sẵn mã HRM trùng tên');
+      gz().querySelector('button[data-ghepok]').click(); await wait(() => $(`#bln-ghep [data-ghepda="${Z.id}"]`), 80); await sleep(200);
+      ok(window.__GHEP?.[Z.id] === '777' && !gz() && /→ HRM 777/.test(txt($(`#bln-ghep [data-ghepda="${Z.id}"]`))) && $(`#bln-bang [data-maweb="${Z.code}"]`) && row({ code: '777' }), '28l. bấm Ghép: lưu lên máy chủ, dòng của người đó so theo mã HRM 777, có nhãn "mã web …"');
+      $(`#bln-ghep button[data-ghepbo="${Z.id}"]`).click(); await wait(() => gz(), 80); await sleep(200);
+      ok(!window.__GHEP?.[Z.id] && gz() && !$('#bln-bang [data-maweb]'), '28m. Bỏ ghép: về như trước');
+      window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caZ); delete window.__BCH_FILE[month].luong.data.nv['777'];
+      // Chốt bảng công tháng: tháng đang chạy thì chưa chốt được; tháng đã chốt — Chủ có Mở lại, Quản lý tổng không; hết nút Bù
+      await di(`${url}&ngay=${day}`, '#bln-chot'); ok($('#bln-chot-chua') && !$('#bln-chot-btn') && $$('#bln-chot-kt > div').length === 4, '28n. Chốt tháng: tháng đang chạy chỉ hiện bảng nhắc, chưa có nút Chốt');
+      window.__LUONG = { ...(window.__LUONG || {}), [month]: { qua_han: true, mo: false } }; await di(`${url}&ngay=${kia}`, '#bln-chot');
+      ok($('#bln-chot-da') && (role === 'chu' ? !!$('#bln-chot-mo') : !$('#bln-chot-mo') && /nhờ Chủ mở lại/.test(txt($('#bln-chot-da')))) && !$('#bln button[data-bu]'), `28o. tháng đã chốt: báo đã chốt, ${role === 'chu' ? 'Chủ có nút Mở lại' : 'Quản lý tổng không có nút Mở lại'}; không còn nút Bù vào web`);
+      if (role === 'chu') { $('#bln-chot-mo').click(); await wait('#bln-mo-f', 30); const fm = $('#bln-mo-f'); fm.why.value = 'sửa thử'; fm.requestSubmit(); await wait(() => $('#bln-chot-dangmo'), 80); await sleep(200);
+        ok($('#bln-chot-dangmo') && /sửa thử/.test(txt($('#bln-chot-dangmo'))) && window.__LUONG[month].mo === true, '28p. Chủ bấm Mở lại (ghi lý do): tháng mở lại, khung báo đang mở lại kèm lý do'); }
+      delete window.__LUONG[month]; tran('28'); }
     window.__BLN_CU = true; await di(url, '#bln'); ok($('#bln-loi') && !$('#bln-bang'), '25. máy chủ chưa có tệp 304: báo lỗi rõ, trang không vỡ'); window.__BLN_CU = false; tran('25');
-    await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bch');
-    ok(($('#bc-luong-ngay')?.getAttribute('href') || '') === `#/quan-ly/chot-thang/luong-ngay?thang=${month}`, '26. trang Đối soát lương HRM có nút sang Bảng lương theo ngày (chỉ Chủ thấy)');
+    await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bln');
+    ok($('#bln') && !$('#bch') && location.hash.startsWith(`#/quan-ly/chot-thang/luong-ngay?thang=${month}`) && /luong-ngay/.test($$('a').find((a) => txt(a) === 'Đối soát lương HRM')?.getAttribute('href') || ''), '26. đường trang Đối soát lương HRM cũ tự chuyển sang Bảng lương theo ngày (giữ tháng); mục menu "Đối soát lương HRM" trỏ sang trang mới');
   } catch (e) { r.push('LỖI ngoại lệ: ' + e.message); }
   out.push({ route: 'bln304 ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
 };

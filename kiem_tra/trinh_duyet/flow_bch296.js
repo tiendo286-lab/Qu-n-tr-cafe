@@ -1,3 +1,4 @@
+// ĐÃ THÔI CHẠY 11/12/2026: trang Đối soát lương HRM cũ đã bỏ (đường cũ tự chuyển sang Bảng lương theo ngày) — phần thay thế thử ở flow_bln304 ý 28.
 // Bài thử 09/12 (tệp 296): Bảng công › thẻ ① "Việc cần làm trên HRM" — phiếu x2 / trừ / phạt / thông ca, tích đã làm, lọc, thẻ Tổng tháng, máy chủ cũ,
 // Bước 1 "So ca với HRM" (tệp 297: so từng ca, để nguyên, khoá file phiếu khi còn lệch; đọc thêm Bảng chấm công để tách "quên chấm công") và Bước 2 "Xuất file nhập HRM" (file mẫu của HRM, tải từng file / cả gói .zip).
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_bch296 (role=qlt, role=ql) và test/phone.html?...

@@ -1,4 +1,4 @@
-// Bài thử 01/12 (tệp 237, 10/12 tệp 302): dòng trạng thái chốt bảng công ở Bảng công (nút Chốt / Mở lại thử ở flow_bch296), dòng không còn khớp, giờ x2 điền sẵn của FULL TIME, đổi cơ sở lưu một lần, câu báo xoá nhân viên.
+// Bài thử 01/12 (tệp 237, 10/12 tệp 302): dòng trạng thái chốt bảng công ở Bảng công (nút Chốt / Mở lại: từ 11/12 thử ở flow_bln304 ý 28), dòng không còn khớp, giờ x2 điền sẵn của FULL TIME, đổi cơ sở lưu một lần, câu báo xoá nhân viên.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_l237  (role=qlt, ql)  và  test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -31,7 +31,7 @@ export default async ({ sleep, out }) => {
       DATA.shift_reports = DATA.shift_reports.filter((x) => ![thu, th2].includes(x.id)); }
     // tệp 302 (anh Tiến 10/12 "Chuyển nút, bỏ tự khoá"): Bảng công chỉ còn dòng trạng thái, nút Chốt / Mở lại ở Đối soát lương HRM bước ⑤
     (window.__LUONG ||= {})[thang] = { qua_han: true, mo: false }; await bang();
-    ok(/đã chốt/.test(txt($('#bc-khoa'))) && ($('#bc-khoa a')?.getAttribute('href') || '').includes('/chot-thang/hrm') && !$('#bc-mo-khoa') && !$('#bc-khoa-lai') && !$('#bc-khoa button'), `5. tháng đã chốt: chỉ dòng trạng thái kèm đường sang Đối soát lương HRM, không còn nút (${txt($('#bc-khoa'))})`); tran('6');
+    ok(/đã chốt/.test(txt($('#bc-khoa'))) && ($('#bc-khoa a')?.getAttribute('href') || '').includes('/chot-thang/luong-ngay') && !$('#bc-mo-khoa') && !$('#bc-khoa-lai') && !$('#bc-khoa button'), `5. tháng đã chốt: chỉ dòng trạng thái kèm đường sang Đối soát lương HRM, không còn nút (${txt($('#bc-khoa'))})`); tran('6');
     window.__LUONG[thang] = { qua_han: true, mo: true, ly_do: 'sửa giờ một người', boi: 'Chủ', luc: day + ' 09:00:00' }; await bang();
     ok(/đang MỞ LẠI/.test(txt($('#bc-mo'))) && /sửa giờ một người/.test(txt($('#bc-mo'))) && !$('#bc-khoa-lai') && !$('#bc-mo button'), `7. tháng mở lại: dòng vàng kèm lý do, không nút (${txt($('#bc-mo'))})`); tran('8');
     delete window.__LUONG[thang];

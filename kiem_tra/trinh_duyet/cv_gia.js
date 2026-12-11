@@ -300,10 +300,10 @@ export function makeCv(T, me) {
       if (window.__BCH_CU) throw new Error('Could not find the function public.app_bc_hrm'); return { thong_ca: window.__BCH_TC || thong_ca, tm_cover: window.__BCH_TM || [], xong: [...((window.__BCH_XONG ||= {})[p_month] || [])], can_tick: true };
     },
     // ---- tệp 303: bù ca HRM có mà web không có (thêm người làm thêm vào ca đã chốt, giờ theo HRM) ----
-    app_bc_hrm_bu_ds({ p_month }) { if (!['chu', 'qlt', 'ql'].includes(me.role)) throw new Error('Bạn không có quyền thực hiện thao tác này.');
-      return { can: ['chu', 'qlt'].includes(me.role), ds: ((window.__BU ||= {})[p_month] || []).map((b) => ({ ...b, con: (T.__eff(b.r).staff || []).some((s) => Number(s.employee_id) === b.e) })) }; },
+    app_bc_hrm_bu_ds({ p_month }) { if (!['chu', 'ql_tong', 'ql'].includes(me.role)) throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      return { can: ['chu', 'ql_tong'].includes(me.role), ds: ((window.__BU ||= {})[p_month] || []).map((b) => ({ ...b, con: (T.__eff(b.r).staff || []).some((s) => Number(s.employee_id) === b.e) })) }; },
     app_bc_hrm_bu({ p_month, p_k, p_emp, p_date, p_cs, p_shift, p_in, p_out }) {
-      if (!['chu', 'qlt'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bù ca từ HRM.');
+      if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bù ca từ HRM.');
       if (window.__LUONG?.[p_month]?.qua_han && !window.__LUONG[p_month].mo) throw new Error(`Tháng ${p_month.slice(5)}/${p_month.slice(0, 4)} đã chốt bảng công. Chủ bấm Mở lại ở Chốt tháng › Đối soát lương HRM rồi mới sửa được.`);
       if (!new RegExp(`^lc:${p_emp}:${String(p_date).replace(/-/g, '')}:[0-9]{1,6}$`).test(p_k || '')) throw new Error('Dòng HRM không hợp lệ — tải lại trang.');
       if (!p_in || !p_out) throw new Error('HRM thiếu giờ vào / ra của ca này — sửa trên HRM rồi tải lại file.');
@@ -314,14 +314,15 @@ export function makeCv(T, me) {
       st.push({ employee_id: p_emp, source: 'ho_tro', role: null, worked: true, time_in: p_in, time_out: p_out, absent_reason: null, note: 'Bù từ HRM', cash_paid: null });
       if (r.recon_status === 'hoan_thanh') this.app_ca_recon_direct({ p_id: r.id, p: { staff: st }, p_reason: 'Bù từ HRM', p_items: ['nhan_su'] }); else this.app_ca_recon_save({ p_id: r.id, p: { staff: st }, p_reason: 'Bù từ HRM' });
       T.shift_covers.push({ id: 980000 + T.shift_covers.length, report_id: r.id, absent_id: null, helper_id: p_emp, helper_name: null, reason: 'thieu_lich', hours: null, x2: false, fine: 0, deduct_hours: 0 });
+      if (Array.isArray(window.__BLN_CA)) window.__BLN_CA.push({ e: p_emp, code: emp(p_emp).code, name: emp(p_emp).name, d: p_date, cs: p_cs, ca: p_shift, in: p_in, out: p_out, r: r.id, gio: hrs(p_in, p_out), ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false, __bu: p_k });   // 11/12: Bảng lương theo ngày đọc app_bc_luong_ngay
       if (Array.isArray(window.__BCH_CA)) window.__BCH_CA.push({ e: p_emp, code: emp(p_emp).code, name: emp(p_emp).name, d: p_date, cs: p_cs, ca: p_shift, in: p_in, out: p_out, r: r.id, tm: false, __bu: p_k });   // ca web của bước so ca có thêm ca vừa bù
       B.push({ k: p_k, r: r.id, e: p_emp, d: p_date, ca: p_shift, cs: p_cs, in: p_in, out: p_out, boi: me.name, luc: now() }); return { report_id: r.id, trang: r.recon_status }; },
     app_bc_hrm_bo_bu({ p_month, p_k }) {
-      if (!['chu', 'qlt'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bỏ bù.');
+      if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bỏ bù.');
       const B = (window.__BU ||= {})[p_month] || [], b = B.find((x) => x.k === p_k); if (!b) throw new Error('Không thấy dòng đã bù — tải lại trang.');
       const r = T.shift_reports.find((x) => x.id === b.r), st = (T.__eff(r.id).staff || []).filter((x) => Number(x.employee_id) !== b.e);
       if (r.recon_status === 'hoan_thanh') this.app_ca_recon_direct({ p_id: r.id, p: { staff: st }, p_reason: 'Bỏ bù từ HRM', p_items: ['nhan_su'] }); else this.app_ca_recon_save({ p_id: r.id, p: { staff: st }, p_reason: 'Bỏ bù từ HRM' });
-      T.shift_covers = T.shift_covers.filter((c) => !(c.report_id === r.id && c.absent_id == null && c.helper_id === b.e && c.reason === 'thieu_lich')); B.splice(B.indexOf(b), 1); if (Array.isArray(window.__BCH_CA)) window.__BCH_CA = window.__BCH_CA.filter((c) => c.__bu !== p_k); },
+      T.shift_covers = T.shift_covers.filter((c) => !(c.report_id === r.id && c.absent_id == null && c.helper_id === b.e && c.reason === 'thieu_lich')); B.splice(B.indexOf(b), 1); if (Array.isArray(window.__BLN_CA)) window.__BLN_CA = window.__BLN_CA.filter((c) => c.__bu !== p_k); if (Array.isArray(window.__BCH_CA)) window.__BCH_CA = window.__BCH_CA.filter((c) => c.__bu !== p_k); },
     app_bc_hrm_xong({ p_month, p_k, p_xong }) {
       if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
       if (window.__BCH_LOI) throw new Error(window.__BCH_LOI);
@@ -364,9 +365,16 @@ export function makeCv(T, me) {
     // ---- tệp 304: Bảng lương theo ngày (trang thử, chỉ Chủ) — bài thử tự đặt window.__BLN_CA; __BLN_CU = máy chủ chưa có hàm
     app_bc_luong_ngay({ p_month }) {
       if (window.__BLN_CU) throw new Error('Could not find the function public.app_bc_luong_ngay');
-      if (me.role !== 'chu') throw new Error('Chỉ Chủ xem bảng lương theo ngày.');
+      if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng xem bảng lương theo ngày.');   // tệp 307
       return (window.__BLN_CA || []).filter((c) => String(c.d).startsWith(p_month)).map((c) => ({ ...c }));
     },
+    // ---- tệp 307: ghép mã thử việc (web mã TV… ↔ mã số trên HRM), nhớ luôn; window.__GHEP_CU = máy chủ chưa có tệp 307
+    app_bc_ma_ghep() { if (window.__GHEP_CU) throw new Error('Could not find the function public.app_bc_ma_ghep'); if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Bạn không có quyền thực hiện thao tác này.');
+      return Object.entries(window.__GHEP ||= {}).map(([e, ma]) => ({ e: Number(e), code: emp(Number(e)).code, name: emp(Number(e)).name, ma })); },
+    app_bc_ma_ghep_luu({ p_emp, p_ma }) { if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng ghép mã thử việc.');
+      const m = String(p_ma || '').trim().toUpperCase().replace(/^0+(?=.)/, ''); if (!/^[0-9A-Z]{1,20}$/.test(m)) throw new Error('Mã HRM không hợp lệ.');
+      if (String(emp(p_emp).code).toUpperCase() === m) throw new Error('Mã HRM trùng mã web của người này — không cần ghép.'); (window.__GHEP ||= {})[p_emp] = m; return { e: p_emp, ma: m }; },
+    app_bc_ma_ghep_bo({ p_emp }) { if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng bỏ ghép mã.'); const co = !!(window.__GHEP ||= {})[p_emp]; delete window.__GHEP[p_emp]; return { ok: co }; },
     app_bc_hrm_ca({ p_month }) {
       if (me.role === 'nv') throw new Error('Bạn không có quyền thực hiện thao tác này.');
       if (window.__BCH_CA_LOI) throw new Error(window.__BCH_CA_LOI);
