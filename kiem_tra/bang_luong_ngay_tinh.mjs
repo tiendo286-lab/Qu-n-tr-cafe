@@ -273,5 +273,15 @@ const N = '2026-11-05';
   const Fc = docLuongHrm({ 'Lương theo ca': [DAU_CA.filter((x) => !/Quên/.test(x)), hc('007', N, 'LHP', 'Ca Sáng').filter((_, i) => i !== 20 && i !== 21)] });
   ok(Fc.coQuen === false && Fc.ca[0].qi === 0 && Fc.ca[0].qo === 0, 'Q4. file không có cột quên chấm công: coQuen = false (trang nhắc tải lại file)'); }
 
+// ---- R. Thẻ "Phiếu sẽ tải" (anh Tiến 11/12): mọi phiếu HRM chưa có, đã tích / chưa tích / chưa tính được tiền
+{ const { dsPhieu, locPhieu, tongPhieu } = await import('../docs/js/bln_cuoi.js');
+  const P = { hrm: [{ code: '7', name: 'A', items: [{ k: 'x2:1', loai: 'x2', date: '2026-11-05', branch: 'LHP' }, { k: 'tc:1', loai: 'tc', date: '2026-11-03', branch: 'ĐK' }, { k: 'tru:1', loai: 'tru', date: '2026-11-04', branch: 'LHP' }, { k: 'phat:1', loai: 'phat', date: '2026-11-06', branch: 'HS' }] }] };
+  const T = new Map([['x2:1', { tien: 115000, gc: 'x2', laCong: true, trang: 'chua' }], ['tc:1', { tien: 12500, gc: 'tc', laCong: true, trang: 'chua' }], ['tru:1', { tien: null, gc: 'tru', laCong: false, trang: 'thieu', vi: 'chưa có số tiền' }], ['phat:1', { tien: 200000, gc: 'p', laCong: false, trang: 'co' }]]);
+  const { ds, daCo } = dsPhieu(P, T, new Set(['dx2:1', 'dtru:1']));
+  ok(ds.map((x) => x.k).join() === 'tc:1,tru:1,x2:1' && daCo === 1 && ds.find((x) => x.k === 'x2:1').tich && !ds.find((x) => x.k === 'tc:1').tich && ds.find((x) => x.k === 'tru:1').thieu, 'R1. dsPhieu: bỏ phiếu HRM đã có (chỉ đếm), xếp theo ngày, biết đã tích / chưa tính được tiền');
+  const t = tongPhieu(ds);
+  ok(t.vao === 1 && t.cong === 115000 && t.tru === 0 && t.tich === 2, 'R2. vào file chỉ phiếu đã tích và có tiền (phiếu đã tích mà chưa có tiền không vào)');
+  ok(locPhieu(ds, { tt: 'chua' }).map((x) => x.k).join() === 'tc:1' && locPhieu(ds, { tt: 'thieu' }).map((x) => x.k).join() === 'tru:1' && locPhieu(ds, { loai: 'tc' }).length === 1 && locPhieu(ds, { cs: 'LHP' }).length === 2 && locPhieu(ds, { q: 'a' }).length === 3, 'R3. lọc theo trạng thái / loại / chi nhánh / tên'); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

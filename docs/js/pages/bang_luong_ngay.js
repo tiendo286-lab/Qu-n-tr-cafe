@@ -5,7 +5,7 @@
 import { docTrang } from '../bang_cong_hrm.js?v=2026.12.11.4';
 import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.11.4';
 import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.11.4';
-import { apDungGhep, cuoiHtml, ganBu, ghepHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.11.4';
+import { apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.11.4';
 import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.11.4';
 import { xlsx } from '../excel.js?v=2026.12.11.4';
 import { rpc } from '../sb.js?v=2026.12.11.4';
@@ -248,10 +248,13 @@ export async function render({ params, me }) {
       <div class="bln-row"><button type="button" class="btn sm secondary" id="bln-truoc" ${ngay === ds[0] ? 'disabled' : ''}>‹ Ngày trước</button><strong style="font-size:17px" id="bln-ngay">${tenNgay(ngay)}</strong><button type="button" class="btn sm secondary" id="bln-sau" ${ngay === ds[ds.length - 1] ? 'disabled' : ''}>Ngày sau ›</button></div>
       ${n ? html`<div class="st-meta" id="bln-ngay-so">Cả ngày — Web: ${n.web.nguoi} người · ${h2(n.web.gio)} giờ | HRM: ${n.hrm.nguoi} người${n.hrm.tm ? ' + trả tiền mặt' : ''} · ${h2(n.hrm.gio)} giờ &nbsp; ${n.lech ? html`<span class="red">${n.lech} dòng lệch</span>` : html`<span class="grn">chấm công khớp</span>`}${n.phieu ? html` · <span class="vang">${n.phieu} dòng thiếu phiếu</span>` : ''}${n.chot ? ` · ${n.chot} dòng đã chốt` : ''}</div>` : ''}</div>
       ${(() => { const o = dbNgay(ngay); return !o.co ? '' : html`<div class="st-meta" id="bln-db-ngay" style="margin-bottom:6px"><strong>So với định biên (người đi làm theo HRM + trả ngoài + thử việc / nghỉ việc đã tích):</strong> ${o.thieu ? html`<span class="bln-db thieu">thiếu ${o.thieu} người</span> ` : ''}${o.thua ? html`<span class="bln-db thua">thừa ${o.thua} người</span> ` : ''}${!o.thieu && !o.thua ? html`<span class="bln-db du">đủ người</span> ` : ''}${o.ct.length ? `(${o.ct.join(' · ')})` : ''}</div>`; })()}`; };
-  let xem = params.xem === 'nv' ? 'nv' : 'ngay';   // Theo ngày | Theo nhân viên (anh Tiến 10/12), nhớ trên địa chỉ trang (&xem=nv)
+  let xem = ['nv', 'phieu'].includes(params.xem) ? params.xem : 'ngay';   // + 'phieu' = thẻ Phiếu sẽ tải (anh Tiến 11/12)
+  const Lp = {};   // lọc của thẻ Phiếu sẽ tải
+  const ptHtml = () => { const { ds: a, daCo } = dsPhieu(P, phieuTrangThai(P, L, mau, B?.tu).T, XONG); return phieuTaiHtml({ ds: a, daCo, L: Lp, ml, coFile: !!L }); };   // Theo ngày | Theo nhân viên (anh Tiến 10/12), nhớ trên địa chỉ trang (&xem=nv)
   const Lc = {}, moNv = new Set();
-  const nutXem = () => html`<div class="bln-xem" role="tablist"><button type="button" id="bln-xem-ngay" class="${xem === 'ngay' ? 'on' : ''}" aria-selected="${xem === 'ngay'}">Theo ngày</button><button type="button" id="bln-xem-nv" class="${xem === 'nv' ? 'on' : ''}" aria-selected="${xem === 'nv'}">Theo nhân viên</button></div>`;
+  const nutXem = () => html`<div class="bln-xem" role="tablist"><button type="button" id="bln-xem-ngay" class="${xem === 'ngay' ? 'on' : ''}" aria-selected="${xem === 'ngay'}">Theo ngày</button><button type="button" id="bln-xem-nv" class="${xem === 'nv' ? 'on' : ''}" aria-selected="${xem === 'nv'}">Theo nhân viên</button><button type="button" id="bln-xem-phieu" class="${xem === 'phieu' ? 'on' : ''}" aria-selected="${xem === 'phieu'}">Phiếu sẽ tải</button></div>`;
   const than = () => (loiW ? html`<div class="alert error" id="bln-loi">Chưa lấy được bảng ca của web: ${loiW}</div>`
+    : xem === 'phieu' ? html`${nutXem()}<div class="bln-box" id="bln-ptk">${ptHtml()}</div>`
     : xem === 'nv' ? html`${nutXem()}<div class="bln-box bln-row" style="justify-content:space-between"><input class="input sm" id="bln-nv-q" placeholder="Tìm tên / mã nhân viên" autocomplete="off" value="${Lc.q || ''}" style="max-width:240px"><span class="bln-chu">Bấm vào tên để mở từng ca · bấm ngày để sang bảng ngày đó</span></div><div class="bln-box" id="bln-nvk">${nvHtml(B, ml, Lc, moNv)}</div>`
     : html`${nutXem()}<div class="bln-box" id="bln-lich">${lichHtml()}</div><div class="bln-box" id="bln-bang">${ngayDau()}${ngayHtml(B, ngay, chiLech, db)}</div>`);
   return {
@@ -264,13 +267,24 @@ export async function render({ params, me }) {
       <div id="bln-fkq"></div><div id="bln-ghepw">${ghepHtml({ W, L, G, ml, sua: true })}</div><div id="bln-cuoiw">${cuoi()}</div><div id="bln-than">${than()}</div></div>`,
     mount: () => {
       const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); $('#bln-cuoiw').innerHTML = str(cuoi()); $('#bln-ghepw').innerHTML = str(ghepHtml({ W, L, G, ml, sua: true })); };
-      const diaChi = () => history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${ngay}${xem === 'nv' ? '&xem=nv' : ''}`);
+      const diaChi = () => history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${ngay}${xem !== 'ngay' ? `&xem=${xem}` : ''}`);
       const doi = (d) => { if (!ds.includes(d)) return; ngay = d; diaChi(); ve(); };
+      const vePt = () => { const k = $('#bln-ptk'); if (k) k.innerHTML = str(ptHtml()); };
       const veNv = () => { const k = $('#bln-nvk'); if (k) k.innerHTML = str(nvHtml(B, ml, Lc, moNv)); };   // chỉ vẽ lại bảng — ô tìm giữ nguyên chữ đang gõ
-      $('#bln').addEventListener('input', (ev) => { if (ev.target.id === 'bln-nv-q') { Lc.q = ev.target.value; veNv(); } });
-      $('#bln').addEventListener('click', (ev) => {   // Theo nhân viên: chuyển kiểu xem, mở / gập người, bỏ lọc, bấm ngày → bảng ngày
+      $('#bln').addEventListener('input', (ev) => { if (ev.target.id === 'bln-nv-q') { Lc.q = ev.target.value; veNv(); }
+        if (ev.target.id === 'bln-pt-q') { const c = ev.target.selectionStart; Lp.q = ev.target.value; vePt(); const q = $('#bln-pt-q'); q.focus(); q.setSelectionRange(c, c); } });
+      $('#bln').addEventListener('click', async (ev) => {   // Theo nhân viên: chuyển kiểu xem, mở / gập người, bỏ lọc, bấm ngày → bảng ngày
         const t = ev.target;
-        if (t.closest('#bln-xem-ngay, #bln-xem-nv')) { xem = t.closest('#bln-xem-nv') ? 'nv' : 'ngay'; diaChi(); ve(); return; }
+        if (t.closest('#bln-xem-ngay, #bln-xem-nv, #bln-xem-phieu')) { xem = t.closest('#bln-xem-nv') ? 'nv' : t.closest('#bln-xem-phieu') ? 'phieu' : 'ngay'; diaChi(); ve(); return; }
+        if (t.closest('#bln-pt-bo')) { ev.preventDefault(); for (const k of Object.keys(Lp)) delete Lp[k]; vePt(); return; }
+        const th = t.closest('#bln-pt-tichhet, #bln-pt-bohet');
+        if (th) { const v = th.id === 'bln-pt-tichhet', ks = [...document.querySelectorAll('#bln-pt tr[data-pt-k]:not(.l) input[data-dy]')].filter((c) => c.checked !== v).map((c) => c.dataset.dy), o = $('#bln-pt-kq');
+          if (!ks.length) return; document.querySelectorAll('#bln-ptk button').forEach((b) => { b.disabled = true; }); let xong = 0, loi = '';
+          const chay = async () => { while (ks.length) { const k = ks.shift(); try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: k, p_xong: v }); if (v) XONG.add(k); else XONG.delete(k); xong += 1; if (o) o.textContent = `Đang lưu ${xong}…`; } catch (e) { loi = e.message || String(e); } } };
+          await Promise.all([1, 2, 3, 4, 5, 6].map(chay));
+          const y = scrollY; tinh(); ve(); scrollTo(0, y);
+          const kq = $('#bln-pt-kq'); if (kq) kq.innerHTML = str(loi ? html`<span class="red" id="bln-pt-loi">Đã ${v ? 'tích' : 'bỏ tích'} ${xong} phiếu, còn phiếu chưa lưu được: ${loi}</span>` : html`<span class="grn" id="bln-pt-ok">Đã ${v ? 'tích' : 'bỏ tích'} ${xong} phiếu.</span>`);
+          return; }
         const den = t.closest('a[data-den]'); if (den) { ev.preventDefault(); xem = 'ngay'; ngay = ds.includes(den.dataset.den) ? den.dataset.den : ngay; diaChi(); ve(); $('#bln-bang')?.scrollIntoView({ block: 'start' }); return; }
         if (t.closest('#bln-nv-bo')) { ev.preventDefault(); for (const k of Object.keys(Lc)) if (k !== 'q') delete Lc[k]; veNv(); return; }
         const p = t.closest('tr[data-nvg]'); if (p && !t.closest('select, a, button')) { const g = p.dataset.nvg; if (moNv.has(g)) moNv.delete(g); else moNv.add(g); veNv(); } });
@@ -325,6 +339,7 @@ export async function render({ params, me }) {
           return; }
         if (b.dataset.d) doi(b.dataset.d); else if (b.id === 'bln-truoc') doi(ds[ds.indexOf(ngay) - 1]); else if (b.id === 'bln-sau') doi(ds[ds.indexOf(ngay) + 1]); });
       $('#bln').addEventListener('change', (ev) => { if (ev.target.id === 'bln-chi') { chiLech = ev.target.checked; ve(); return; }
+        const kp = ev.target.dataset?.pt; if (kp) { if (ev.target.value) Lp[kp] = ev.target.value; else delete Lp[kp]; vePt(); return; }
         const k = ev.target.dataset?.loc; if (k) { if (ev.target.value) Lc[k] = ev.target.value; else delete Lc[k]; veNv(); } });
       // ô "đồng ý lập" ở dòng vàng (dấu dyK, dùng chung với trang cũ) — lưu lên máy chủ rồi vẽ lại
       $('#bln').addEventListener('change', async (ev) => { const c = ev.target.closest('input[data-dy]'); if (!c) return; const v = c.checked, o = $('#bln-fkq'); c.disabled = true;
@@ -336,7 +351,7 @@ export async function render({ params, me }) {
         catch (e) { mau = {}; nMau = 0; $('#bln-fkq').innerHTML = str(html`<div class="alert error" id="bln-mau-loi">${e.message}</div>`); }
         const y = scrollY; tinh(); ve(); scrollTo(0, y); });
       $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('#bln-cuoi button'); if (!b) return; const o = $('#bln-fkq');
-        if (b.id === 'bln-x-zip' && FX && L) { b.disabled = true;
+        if ((b.id === 'bln-x-zip' || b.id === 'bln-pt-zip') && FX && L) { b.disabled = true;
           try { const X = await xlsx();
             { await loadScript('lib/jszip-3.10.1/jszip.min.js'); const zip = new window.JSZip(); for (const f of FX.files) zip.file(f.ten, X.write(sach(X, f), { type: 'array', bookType: 'xlsx' }));
               taiVe(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `Phieu-HRM-${month}.zip`); } }

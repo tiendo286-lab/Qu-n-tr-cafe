@@ -276,6 +276,23 @@ export default async ({ sleep, out }) => {
       T.shift_reports.splice(T.shift_reports.indexOf(rk), 1); await bam(day);
       dyA().click(); await wait(() => !dyA()?.checked, 50); await sleep(150);
       ok(!xong().includes(kA) && $('#bln-x-het'), '28f. bỏ tích: về như trước');
+      // 29. thẻ "Phiếu sẽ tải": mọi phiếu HRM chưa có, tích tại chỗ, lọc, tích hết / bỏ hết (anh Tiến 11/12)
+      { await di(`${url}&ngay=${day}&xem=phieu`, '#bln-pt'); await sleep(150);
+        const dongs = () => $$('#bln-pt tr[data-pt-k]'), oA = () => $(`#bln-pt input[data-dy="${kA}"]`), chon = async (k, v) => { const x = $(`#bln-ptk select[data-pt="${k}"]`); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); };
+        const tong = dongs().length;
+        ok($('#bln-xem-phieu').classList.contains('on') && location.hash.includes('xem=phieu') && tong >= 1 && oA() && !oA().checked && /Vào file 0 phiếu/.test(txt($('#bln-pt-so'))) && $('#bln-pt-zip').disabled, '29a. thẻ Phiếu sẽ tải: liệt kê mọi phiếu HRM chưa có (cả chưa tích), chưa tích thì chưa có gì để tải');
+        oA().click(); await wait(() => xong().includes(kA) && oA()?.checked, 60); await sleep(150);
+        ok(xong().includes(kA) && oA().checked && /Vào file 1 phiếu/.test(txt($('#bln-pt-so'))) && !$('#bln-pt-zip').disabled && $('#bln-xem-phieu').classList.contains('on'), '29b. tích ngay trên bảng: lưu lên máy chủ (dùng chung dấu "đồng ý lập"), số phiếu vào file tăng, nút Tải sáng');
+        await chon('tt', 'chua'); ok(!oA() && dongs().every((x) => !x.querySelector('input[data-dy]').checked) && /Đang hiện/.test(txt($('#bln-pt-loc'))), '29c. lọc Chưa tích: phiếu đã tích biến mất');
+        $('#bln-pt-bo').click(); await sleep(150); ok(dongs().length === tong && !$('#bln-pt-bo'), '29d. bỏ lọc: hiện lại đủ phiếu');
+        const coThe = () => $$('#bln-pt tr[data-pt-k]:not(.l) input[data-dy]');
+        const bam = async (id, chu) => { $(id).click(); await wait(() => $('#bln-pt-ok') && chu.test(txt($('#bln-pt-ok'))), 100); await sleep(150); };
+        await bam('#bln-pt-bohet', /bỏ tích/);
+        ok(coThe().length >= 1 && coThe().every((c) => !c.checked && !xong().includes(c.dataset.dy)) && !xong().includes(kA) && $('#bln-pt-zip').disabled, '29e. Bỏ tích phiếu đang hiện: lưu lên máy chủ, ô nào cũng bỏ tích');
+        await bam('#bln-pt-tichhet', /Đã tích/);
+        ok(coThe().every((c) => c.checked && xong().includes(c.dataset.dy)) && $('#bln-pt-tichhet').disabled && !$('#bln-pt-zip').disabled, '29f. Tích hết phiếu đang hiện: lưu hết lên máy chủ, ô nào cũng tích, nút Tải sáng');
+        await bam('#bln-pt-bohet', /bỏ tích/); ok(!xong().includes(kA), '29g. bỏ tích lại: về như trước');
+        tran('29'); }
       // Ghép mã thử việc: Z có ca web, mã không có trên HRM; trên HRM có mã 777 cùng tên
       const Z = E[5], caZ = ca(Z, { ca: 'Chiều', in: '12:30', out: '17:30', gio: 5, r: rep.id + 1 }); window.__BLN_CA.push(caZ); window.__BCH_FILE[month].luong.data.nv['777'] = { ma: '777', ten: Z.name, email: '', luong: {}, ngay: {} };
       await di(`${url}&ngay=${day}`, '#bln-ghep'); const gz = () => $(`#bln-ghep tr[data-ghep="${Z.id}"]`);

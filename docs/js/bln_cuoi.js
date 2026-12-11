@@ -94,3 +94,55 @@ export function ghepHtml({ W, L, G, ml, sua }) {
         <td class="t">${sua ? html`<button type="button" class="bln-nut ch" data-ghepok="${x.e}">Ghép</button>` : ''}</td></tr>`)}</table>` : ''}
     ${(G || []).length ? html`<div style="margin-top:8px" id="bln-ghep-da"><strong>Đã ghép:</strong> ${(G || []).map((g, i) => html`${i ? ' · ' : ''}<span data-ghepda="${g.e}">${g.code} – ${g.name} → HRM <strong>${g.ma}</strong>${sua ? html` <button type="button" class="bln-nut ht" data-ghepbo="${g.e}">Bỏ ghép</button>` : ''}</span>`)}</div>` : ''}</div>`;
 }
+
+// ---- Thẻ "Phiếu sẽ tải" (anh Tiến 11/12/2026: "nên cho t trang xem toàn bộ phiếu sẽ tải" → chọn "Xem + tích tại chỗ"):
+// mọi phiếu web mà HRM CHƯA có (đã tích và chưa tích), tích / bỏ tích ngay trên bảng, lọc theo loại / chi nhánh / trạng thái.
+// P = phieuHrm(...), T = phieuTrangThai(P, L, mau, tu).T, xong = Set dấu đã tích (dyK). Phiếu HRM đã có y hệt (trang 'co') không hiện, chỉ đếm.
+export const LOAI_PHIEU = { x2: 'Cộng x2', tc: 'Phụ cấp thông ca', tay_c: 'Cộng nhập tay', tru: 'Trừ nghỉ', phat: 'Phạt bỏ ca', am: 'Trừ âm tiền', tay_t: 'Trừ nhập tay' };
+export function dsPhieu(P, T, xong) {
+  const ds = []; let daCo = 0;
+  for (const p of P?.hrm || []) for (const i of p.items) {
+    const s = T?.get(i.k); if (!s) continue;
+    if (s.trang === 'co') { daCo += 1; continue; }
+    const dy = dyK(i.k);
+    ds.push({ k: i.k, dy, code: p.code, name: p.name, d: i.date, cs: i.branch, loai: i.loai, cong: !!s.laCong, tien: s.tien, gc: s.gc, vi: s.vi, thieu: s.trang === 'thieu', tich: xong.has(dy) }); }
+  const xep = (a, b) => String(a.d).localeCompare(String(b.d)) || String(a.cs).localeCompare(String(b.cs)) || String(a.code).localeCompare(String(b.code), 'vi', { numeric: true });
+  return { ds: ds.sort(xep), daCo };
+}
+// L = { loai, cs, tt: 'tich' | 'chua' | 'thieu', q }
+export function locPhieu(ds, L = {}) {
+  const q = String(L.q || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+  return ds.filter((x) => (!L.loai || x.loai === L.loai) && (!L.cs || x.cs === L.cs)
+    && (!L.tt || (L.tt === 'tich' ? x.tich && !x.thieu : L.tt === 'chua' ? !x.tich && !x.thieu : x.thieu))
+    && (!q || `${x.code} ${x.name}`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().includes(q)));
+}
+// tổng: phiếu VÀO FILE = đã tích và tính được tiền
+export const tongPhieu = (ds) => ds.reduce((a, x) => { if (x.tich && !x.thieu) { a.vao += 1; if (x.cong) a.cong += x.tien || 0; else a.tru += x.tien || 0; } if (x.tich) a.tich += 1; return a; }, { vao: 0, tich: 0, cong: 0, tru: 0 });
+export function phieuTaiHtml({ ds, daCo, L = {}, ml, coFile }) {
+  const loc = locPhieu(ds, L), t = tongPhieu(ds), tl = tongPhieu(loc), dangLoc = !!(L.loai || L.cs || L.tt || L.q);
+  const csCo = [...new Set(ds.map((x) => x.cs))].sort(), loaiCo = Object.keys(LOAI_PHIEU).filter((k) => ds.some((x) => x.loai === k));
+  const sel = (k, opts, ten) => html`<select class="input sm" data-pt="${k}" aria-label="${ten}">${opts.map(([v, c]) => html`<option value="${v}" ${(L[k] || '') === v ? 'selected' : ''}>${c}</option>`)}</select>`;
+  const coTheTich = loc.filter((x) => !x.thieu), chuaTich = coTheTich.filter((x) => !x.tich).length, daTich = coTheTich.filter((x) => x.tich).length;
+  return html`<div class="bln-ca" data-xem="phieu"><strong>Phiếu sẽ tải — tháng ${ml}</strong><span id="bln-pt-so">Vào file <strong>${t.vao}</strong> phiếu · cộng ${vnd(t.cong)}đ · trừ ${vnd(t.tru)}đ · đã tích ${t.tich}/${ds.length}${daCo ? ` · HRM đã có ${daCo} phiếu (không cần tải)` : ''}</span></div>
+    ${!coFile ? html`<div class="alert warn" id="bln-pt-chua">Chưa có file Báo cáo lương HRM của tháng — chưa biết phiếu nào HRM đã có, chưa tải được file phiếu.</div>` : ''}
+    <div class="bln-row" style="margin:8px 0;gap:6px;flex-wrap:wrap">
+      ${sel('loai', [['', 'Mọi loại'], ...loaiCo.map((k) => [k, LOAI_PHIEU[k]])], 'Lọc loại phiếu')}
+      ${sel('cs', [['', 'Mọi chi nhánh'], ...csCo.map((c) => [c, c])], 'Lọc chi nhánh')}
+      ${sel('tt', [['', 'Đã tích + chưa tích'], ['tich', 'Đã tích'], ['chua', 'Chưa tích'], ['thieu', 'Chưa tính được tiền']], 'Lọc trạng thái')}
+      <input class="input sm" id="bln-pt-q" placeholder="Tìm tên / mã" autocomplete="off" value="${L.q || ''}" style="max-width:180px">
+      ${dangLoc ? html`<a href="#" id="bln-pt-bo">bỏ lọc</a>` : ''}</div>
+    <div class="bln-row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn sm secondary" id="bln-pt-tichhet" ${chuaTich ? '' : 'disabled'}>Tích hết ${chuaTich} phiếu đang hiện</button>
+      <button type="button" class="btn sm secondary" id="bln-pt-bohet" ${daTich ? '' : 'disabled'}>Bỏ tích ${daTich} phiếu đang hiện</button>
+      <button type="button" class="btn sm" id="bln-pt-zip" ${coFile && t.vao ? '' : 'disabled'}>Tải tất cả (${t.vao} phiếu)</button>
+      <span class="bln-chu" id="bln-pt-kq"></span></div>
+    ${dangLoc ? html`<div class="bln-chu" id="bln-pt-loc">Đang hiện ${loc.length}/${ds.length} phiếu · trong đó vào file ${tl.vao} (cộng ${vnd(tl.cong)}đ · trừ ${vnd(tl.tru)}đ)</div>` : ''}
+    <div class="bln-cuon"><table class="bln-t" id="bln-pt" style="min-width:860px">
+      <tr><th class="t" style="width:44px">Tích</th><th class="t">Ngày</th><th class="t">Chi nhánh</th><th class="t">Nhân viên</th><th class="t">Loại</th><th>Cộng</th><th>Trừ</th><th class="t">Ghi chú trên phiếu</th></tr>
+      ${loc.length ? loc.map((x) => html`<tr class="${x.thieu ? 'l' : x.tich ? '' : 'p'}" data-pt-k="${x.k}"><td class="t"><input type="checkbox" class="check" data-dy="${x.dy}" ${x.tich ? 'checked' : ''} aria-label="Đồng ý lập phiếu này"></td>
+        <td class="t"><a href="#" data-den="${x.d}">${x.d.slice(8)}/${x.d.slice(5, 7)}</a></td><td class="t">${x.cs}</td><td class="t">${x.code} – ${x.name}</td><td class="t">${LOAI_PHIEU[x.loai] || x.loai}</td>
+        <td>${x.cong ? (x.tien ? vnd(x.tien) : '?') : ''}</td><td>${x.cong ? '' : (x.tien ? vnd(x.tien) : '?')}</td>
+        <td class="t bln-chu" style="white-space:normal">${x.gc}${x.thieu ? html`<div class="red">Chưa vào file: ${x.vi} — anh tự lập trên HRM</div>` : ''}</td></tr>`)
+        : html`<tr><td class="bln-giua" colspan="8" id="bln-pt-trong">${ds.length ? 'Không có phiếu nào khớp bộ lọc.' : 'Không có phiếu nào HRM chưa có.'}</td></tr>`}</table></div>
+    <div class="bln-chu" style="margin-top:6px">Chỉ phiếu đã tích và tính được tiền mới vào file (mỗi chi nhánh một file phiếu cộng, một file phiếu trừ). Dòng vàng = chưa tích · dòng đỏ = web chưa tính được tiền. Bấm ngày để sang bảng ngày đó.</div>`;
+}
