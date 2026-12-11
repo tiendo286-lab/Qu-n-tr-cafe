@@ -1,5 +1,9 @@
 # Bàn giao trạng thái cho phiên AI mới
 
+**11/12 — BẢNG LƯƠNG: THEO NHÂN VIÊN (web 2026.12.10.33) + BÁO CÁO QUÊN CHẤM CÔNG (web 2026.12.11.2) — chỉ giao diện:** Theo nhân viên = tab cạnh Theo ngày, mỗi người một dòng tổng tháng, Chênh bỏ phụ cấp ca, hàng lọc (thiết kế `tai_lieu/superpowers/specs/2026-12-10-bang-luong-theo-nhan-vien-design.md`). Quên chấm công đọc cột "Phạt Quên checkin / checkout" của file Báo cáo lương (`qi` / `qo` từng ca, `coQuen` của file). **Anh cần tải lại file Báo cáo lương tháng 11 một lần** để có số (file lưu 10/12 chưa tách).
+- Bài học: phiên khác bỏ trang Đối soát lương HRM cũ (web .11.1) làm mất chỗ xem quên chấm công (trang cũ đọc Bảng chấm công) — anh phát hiện khi hỏi. Bỏ trang cũ thì liệt kê những gì trang cũ đang hiện và báo anh trước.
+- Còn treo từ 10/12: anh cần bấm "Nghỉ việc, không lương" cho TV002 ngày 12/11, 13/11; chưa trả lời mã 154 có phải cùng người với TV002 không.
+
 **11/12 — BẢNG LƯƠNG THEO NGÀY THAY TRANG ĐỐI SOÁT LƯƠNG HRM CŨ — ĐÃ LÊN WEB 2026.12.11.1 + tệp 307 (đã chạy thật):** anh chốt mẫu số thật. Luật: TINH_NANG_DA_CHOT mục Bảng lương theo ngày (gạch 11/12). Mã: `docs/js/bln_cuoi.js` (khung Cuối tháng, `ganBu`, Ghép mã `apDungGhep` / `canGhep` / `ghepHtml`), `pages/bang_luong_ngay.js`; đường `/quan-ly/chot-thang/hrm` tự chuyển (app.js). Bài thử `flow_bln304` (chu 113 ý, qlt 112, ql 4) — ý 28 thay `flow_bch296` (thôi chạy).
 - Bài học: `rs.find((x) => x.buK === b.dataset.bu || x.daBu === b.dataset.bobu)` — một vế `undefined === undefined` là true → lấy nhầm dòng đầu. So sánh theo đúng nút đã bấm.
 - Máy giả: `role=qlt` trước thiếu quyền `bao_cao` (máy thật Quản lý tổng có) — đã thêm trong `sb_gia.js`; mock bù ca (cv_gia) trước so `me.role === 'qlt'` (sai, phải `ql_tong`) — đã sửa.
