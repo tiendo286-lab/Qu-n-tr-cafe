@@ -82,6 +82,8 @@ export function phieuHrm(D, X) {
 export const HRM_CS = { LHP: 'Milano coffee LHP', 'ĐK': 'Milano Coffee Đông Khê', HS: 'Milano Coffee Hồ Sen', LL: 'LeLa Cafe', LLB: 'LELA WORKING BOX' };
 export const maGon = (c) => String(c ?? '').trim().replace(/^0+(?=.)/, '').toUpperCase();   // "002" ↔ "2"
 const dmyDay = (d) => { const [y, m, n] = String(d).split('-'); return `${n}/${m}/${y}`; };
+// Kỳ lương của phiếu = cả tháng của ngày phiếu: 01 → ngày cuối tháng (anh Tiến 11/12: "kỳ lương để từ ngày 01-30")
+const kyLuong = (d) => { const [y, m] = String(d).split('-'), cuoi = new Date(Date.UTC(+y, +m, 0)).getUTCDate(); return [`01/${m}/${y}`, `${String(cuoi).padStart(2, '0')}/${m}/${y}`]; };
 const ymd = (d) => { const m = String(d ?? '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : String(d ?? '').slice(0, 10); };
 const soN = (v) => { if (typeof v === 'number') return v; let t = String(v ?? '').replace(/[^\d,.-]/g, ''); if (!t) return 0;
   if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');   // 1.234.567,5
@@ -147,10 +149,10 @@ export function luongGio(L, ma, ngay) {
   const l = x.ngay[ngay] || Number(Object.entries(x.luong).sort((a, b) => b[1] - a[1])[0]?.[0]) || 0;
   return l > 0 && l < 1000000 ? l : null;
 }
-// Đọc file mẫu phiếu của HRM (cột Mã NV · Email NV · Họ tên NV) → { mã gọn: { ma, email, ten } }
+// Đọc file mẫu phiếu của HRM (cột Mã NV · Email NV · Họ tên NV) hoặc file "Danh sách nhân viên" của HRM (cột Mã · Email · Nhân viên — anh Tiến 11/12) → { mã gọn: { ma, email, ten } }
 export function docMauHrm(rows) {
-  const h = rows?.[0] || [], iM = cot(h, 'Mã NV'), iE = cot(h, 'Email NV'), iT = cot(h, 'Họ tên NV'), o = {};
-  if (iM < 0) throw new Error('File mẫu không có cột "Mã NV" — đây có phải file mẫu phiếu cộng / trừ tiền tải từ HRM không?');
+  const h = rows?.[0] || [], iM = cot(h, 'Mã NV', 'Mã'), iE = cot(h, 'Email NV', 'Email'), iT = cot(h, 'Họ tên NV', 'Nhân viên'), o = {};
+  if (iM < 0) throw new Error('File không có cột "Mã NV" / "Mã" — chọn file Danh sách nhân viên hoặc file mẫu phiếu cộng / trừ tiền tải từ HRM.');
   for (const r of rows.slice(1)) if (r?.[iM]) o[maGon(r[iM])] = { ma: String(r[iM]).trim(), email: String(r[iE] ?? '').trim(), ten: String(r[iT] ?? '').trim() };
   return o;
 }
@@ -198,7 +200,7 @@ export function fileHrm(P, L, mau = {}, dy = null, tu = null) {
     if (s.trang === 'thieu') { thieu.push({ ...i, code: p.code, name: p.name, vi: s.vi }); continue; }
     if (s.trang === 'co') { bo.daCo++; continue; }
     const g = maGon(p.code), nv = mau[g] || L?.nv?.[g] || {};
-    ((s.laCong ? dong.cong : dong.tru)[i.branch] ||= []).push([nv.ma || p.code, nv.email || '', nv.ten || p.name, 'Ngày cụ thể', dmyDay(i.date), '', '', s.laCong ? 'Cộng tiền' : 'Trừ tiền', s.tien, s.gc]);
+    ((s.laCong ? dong.cong : dong.tru)[i.branch] ||= []).push([nv.ma || p.code, nv.email || '', nv.ten || p.name, 'Ngày cụ thể', dmyDay(i.date), ...kyLuong(i.date), s.laCong ? 'Cộng tiền' : 'Trừ tiền', s.tien, s.gc]);
   }
   const files = [];
   for (const [loai, sheet, cotCho, cotNgay] of [['cong', 'Phiếu cộng tiền', 'Cộng tiền cho', 'Ngày cộng'], ['tru', 'Phiếu trừ tiền', 'Trừ tiền cho', 'Ngày trừ']])
