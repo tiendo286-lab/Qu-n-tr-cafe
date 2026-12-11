@@ -1,16 +1,16 @@
 // Tab riêng "Duyệt theo buổi" (anh Tiến 30/11/2026; ba nút + chọn quán: tệp 229, anh duyệt 30/11): Cần duyệt · Tổng quan · Lịch sử đã duyệt.
 // Tab cũ (Yêu cầu duyệt, Nghỉ & làm thay) giữ nguyên. Chỉ Chủ / Quản lý tổng. Địa chỉ: ?xem=can|tong|lichsu|tien&kieu=thang|ngay|nguoi|db&cs=<mã quán>&thang=YYYY-MM&ngay=YYYY-MM-DD&nv=<mã người>; ?ca=YYYY-MM-DD|Ca mở thẳng một buổi.
-import { render as rerender, state } from '../app.js?v=2026.12.11.2';
-import { rpc } from '../sb.js?v=2026.12.11.2';
-import { $, go, html, raw, str } from '../ui.js?v=2026.12.11.2';
-import { dmy } from '../tien.js?v=2026.12.11.2';
-import { DB_CSS } from '../dinh_bien_tinh.js?v=2026.12.11.2';
-import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.11.2';
-import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.11.2';
-import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.11.2';
-import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.11.2';
-import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.11.2';
-import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.11.2';
+import { render as rerender, state } from '../app.js?v=2026.12.11.3';
+import { rpc } from '../sb.js?v=2026.12.11.3';
+import { $, go, html, raw, str } from '../ui.js?v=2026.12.11.3';
+import { dmy } from '../tien.js?v=2026.12.11.3';
+import { DB_CSS } from '../dinh_bien_tinh.js?v=2026.12.11.3';
+import { mountX2Board } from './duyet_buoi_bang.js?v=2026.12.11.3';
+import { SUA_CSS } from './duyet_buoi_sua.js?v=2026.12.11.3';
+import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.11.3';
+import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.11.3';
+import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.11.3';
+import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.11.3';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233

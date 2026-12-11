@@ -1,6 +1,6 @@
-import { loadMe, state } from '../app.js?v=2026.12.11.2';
-import { rpc, sb, viError } from '../sb.js?v=2026.12.11.2';
-import { $, flash, go, html } from '../ui.js?v=2026.12.11.2';
+import { loadMe, state } from '../app.js?v=2026.12.11.3';
+import { rpc, sb, viError } from '../sb.js?v=2026.12.11.3';
+import { $, flash, go, html } from '../ui.js?v=2026.12.11.3';
 
 export async function render({ me }) {
   // bước 165 (duyệt mã): đang xem như → đổi mật khẩu sẽ đổi mật khẩu THẬT của Chủ (Supabase Auth không qua chế độ chỉ đọc) → khoá trang
