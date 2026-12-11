@@ -1,9 +1,9 @@
 // Nháp của phiếu đang chốt (tệp 241, anh Tiến 01/12/2026): dừng gõ 2 giây, rời trang, ẩn trang thì giữ nháp ở máy chủ (bảng riêng ca_nhap, không đụng tiền / nợ / bàn giao);
 // mất mạng thì giữ ở máy này (localStorage) và tự gửi khi có mạng. "goc" = dấu của lần lưu thật gần nhất: nháp dựng trên bản cũ hơn thì không mở lại, không đè số người khác.
-import { rpc, sb } from './sb.js?v=2026.12.11.6';
-import { hetPhien } from './het_phien.js?v=2026.12.11.6';
-import { state } from './app.js?v=2026.12.11.6';
-import { dialog, go, html } from './ui.js?v=2026.12.11.6';
+import { rpc, sb } from './sb.js?v=2026.12.11.7';
+import { hetPhien } from './het_phien.js?v=2026.12.11.7';
+import { state } from './app.js?v=2026.12.11.7';
+import { dialog, go, html } from './ui.js?v=2026.12.11.7';
 
 const khoa = (id) => `caNhap:${state.me?.account_id || 0}:${id}`;
 const doc = (id) => { try { return JSON.parse(localStorage.getItem(khoa(id)) || 'null'); } catch (_) { return null; } };

@@ -1,7 +1,7 @@
 // Quản lý ca › Công nợ — từ 04/12/2026 (anh Tiến: gộp vào Sổ thu chi) là khung "Ai còn nợ" ở tab Tổng của Sổ thu chi (docs/js/cong_no_khoi.js).
 // Trang này chỉ còn chuyển đường cũ (dấu trang, thông báo, nút ở trang khác) sang đúng quán / nhóm / người.
-import { go, html } from '../ui.js?v=2026.12.11.6';
-export { GRP, GRP_SHORT, dispName } from '../cong_no_khoi.js?v=2026.12.11.6';
+import { go, html } from '../ui.js?v=2026.12.11.7';
+export { GRP, GRP_SHORT, dispName } from '../cong_no_khoi.js?v=2026.12.11.7';
 
 export const perm = 'doi_soat';
 
