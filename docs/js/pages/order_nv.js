@@ -1,8 +1,8 @@
 // Nhân viên order ca cho tuần kế tiếp (ưu tiên điện thoại)
-import { render as rerender } from '../app.js?v=2026.12.11.3';
-import { CODE, addDays, catalog, closure, ftShort, isFT, withFtAfter, getWeek, orderWindow, remaining, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.11.3';
-import { rpc, sel } from '../sb.js?v=2026.12.11.3';
-import { $, $$, flash, html } from '../ui.js?v=2026.12.11.3';
+import { render as rerender } from '../app.js?v=2026.12.11.4';
+import { CODE, addDays, catalog, closure, ftShort, isFT, withFtAfter, getWeek, orderWindow, remaining, vnToday, weekDays, weekLabel, weekStart } from '../data.js?v=2026.12.11.4';
+import { rpc, sel } from '../sb.js?v=2026.12.11.4';
+import { $, $$, flash, html } from '../ui.js?v=2026.12.11.4';
 
 export const perm = 'order_ca';
 

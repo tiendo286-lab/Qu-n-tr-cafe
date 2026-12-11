@@ -8,8 +8,8 @@
 // Tính là LỆCH (em tự đặt ngưỡng, anh chọn "lệch ca, lệch giờ, lệch tiền"): một bên có ca bên kia không · khác chi nhánh / khác ca · HRM thiếu giờ ra ·
 //   giờ vào / ra chênh từ 30 phút · lương chênh từ LUONG_LECH đồng · phiếu web chưa có trên HRM · HRM tự phạt mà web không phạt · ca trả ngoài mà HRM cũng có công ·
 //   ca trả ngoài chưa ghi tiền. KHÔNG tính là lệch (chỉ hiện): phụ cấp ca và phạt đi muộn / về sớm của HRM (web không có luật này), phiếu anh tự lập trên HRM.
-import { GIO_LECH, PS_NGAN, phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.11.3';
-import { HRM_CS, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.11.3';
+import { GIO_LECH, PS_NGAN, phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.11.4';
+import { HRM_CS, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.11.4';
 
 export const GIO_TINH_LECH = 0.5;   // giờ: số giờ tính lương hai bên chênh từ ngần này thì báo (anh chọn "giờ chênh từ 30 phút")
 export const LUONG_LECH = 10000;   // đồng: lương một ca hai bên chênh từ ngần này mới báo (dưới mức này là do HRM làm tròn giờ theo lịch)
