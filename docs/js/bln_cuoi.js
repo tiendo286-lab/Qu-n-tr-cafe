@@ -2,9 +2,9 @@
 // ① Xuất file phiếu nhập HRM (chỉ phiếu anh đã tích "đồng ý lập"; còn dòng đỏ chưa Duyệt / Chốt thì chặn như cũ)
 // ② Chốt bảng công tháng / Mở lại (chỉ Chủ — app_luong_khoa / app_luong_mo, tệp 302; bảng kiểm chỉ nhắc, không chặn).
 // Khoá "Bù vào web" giống trang cũ (bang_cong_hrm_ca_tinh.js): lc:<mã nv>:<yyyymmdd>:<cơ sở×100 + ca×10 + 5>.
-import { CA_SO, CS_SO } from './bang_cong_hrm_ca_tinh.js?v=2026.12.11.4';
-import { dyK } from './bang_cong_hrm_tinh.js?v=2026.12.11.4';
-import { html } from './ui.js?v=2026.12.11.4';
+import { CA_SO, CS_SO } from './bang_cong_hrm_ca_tinh.js?v=2026.12.11.5';
+import { dyK } from './bang_cong_hrm_tinh.js?v=2026.12.11.5';
+import { html } from './ui.js?v=2026.12.11.5';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 export const sach = (X, f) => { const wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(f.rows); ws['!cols'] = [12, 30, 24, 14, 12, 16, 16, 14, 12, 60].map((wch) => ({ wch })); X.utils.book_append_sheet(wb, ws, f.sheet); return wb; };
