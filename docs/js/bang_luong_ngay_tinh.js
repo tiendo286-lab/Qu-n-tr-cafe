@@ -66,7 +66,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const rows = [], coL = !!L?.caDu, coTien = !!L?.coTien;
   const moi = (o) => { const r = { nhan: [], web: null, hrm: null, hrmVi: '', lech: [], lechP: [], ghi: [], items: [], ...o }; rows.push(r); return r; };
   const oWeb = (w, rate) => ({ in: w.in || '', out: w.out || '', gio: Number(w.gio) || 0, luong: w.tm ? (w.cash == null ? null : Number(w.cash)) : rate ? Math.round((Number(w.gio) || 0) * rate) : null, muc: rate || null, phat: 0, cong: 0, tru: 0 });
-  const oHrm = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', gio: Number(h.gio) || 0, luong: h.luong ?? null, phat: Number(h.phat) || 0, pc: Number(h.pc) || 0, cong: 0, tru: 0, tu: 0 });
+  const oHrm = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', gio: Number(h.gio) || 0, luong: h.luong ?? null, phat: Number(h.phat) || 0, pc: Number(h.pc) || 0, cong: 0, tru: 0, tu: 0, qi: Number(h.qi) || 0, qo: Number(h.qo) || 0 });   // qi / qo = phạt quên check-in / check-out (đã nằm trong phat)
   // ---- 1. gom theo người · ngày
   const nhom = new Map(), o = (g, d) => { const k = `${g}|${d}`; if (!nhom.has(k)) nhom.set(k, { g, d, hs: [], ws: [] }); return nhom.get(k); };
   const ten = new Map();   // mã gọn → { e, code, name }
@@ -169,7 +169,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   }
   // ---- 5. phiếu cộng / trừ đang có trên HRM + mức HRM tự phạt quên chấm công: gắn vào dòng đầu của người đó · ngày · chi nhánh
   const dongHrm = (g, d, cs) => { const ds = rows.filter((r) => maGon(r.code) === g && r.d === d && (!cs || r.cs === cs)).sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca)); return ds.find((r) => r.hrm) || ds[0] || null; };
-  const hrmTrong = () => ({ cs: '', ten: '', vao: '', ra: '', gio: 0, luong: null, phat: 0, pc: 0, cong: 0, tru: 0, tu: 0, khongCa: true });
+  const hrmTrong = () => ({ cs: '', ten: '', vao: '', ra: '', gio: 0, luong: null, phat: 0, pc: 0, cong: 0, tru: 0, tu: 0, qi: 0, qo: 0, khongCa: true });
   for (const x of (coL ? L.phieu || [] : [])) { if (!trong(x.ngay)) continue; const cs = CS_WEB.get(String(x.cs).toLowerCase()) || '', p = ten.get(x.ma);
     let r = dongHrm(x.ma, x.ngay, cs) || dongHrm(x.ma, x.ngay, '');
     if (!r) r = moi({ e: p?.e ?? null, code: p?.code || x.maGoc, name: p?.name || x.nv || '', d: x.ngay, cs: cs || 'LHP', ca: '', kieu: 'khoan' });
@@ -233,7 +233,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const [kk, set] of Object.entries(hrmCo)) for (const g of set) { if (coDong.has(`${kk}|${g}`)) continue; const h = hrmCa[`${kk}|${g}`]; if (!h) continue;
     const [d, , cs] = kk.split('|'), noi = rows.find((r) => r.d === d && r.cs === cs && maGon(r.code) === g && r.kieu !== 'nghi' && (r.hrm ? r.hrm.vao === (h.vao || '') : true)), p = ten.get(g);
     (caDai[kk] ||= []).push({ ma: p?.code || h.maGoc || h.ma, ten: p?.name || h.ten || '', tenCa: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', caHien: noi?.ca || '' }); }
-  return { coL, coTien, ngay, caDai, tu: tuK, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, nvCo, chCo, tong: { nv: ds.reduce((a, n) => a + (n.nv || 0), 0), ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
+  return { coL, coTien, coQuen: !!L?.coQuen, ngay, caDai, tu: tuK, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, nvCo, chCo, tong: { nv: ds.reduce((a, n) => a + (n.nv || 0), 0), ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
 }
 
 // ---- Theo nhân viên (anh Tiến chốt 10/12/2026: "tổng hợp theo từng người cả tháng" + hàng lọc ở tiêu đề cột)
@@ -250,12 +250,13 @@ export function theoNhanVien(B) {
   const ds = [];
   for (const p of m.values()) {
     p.rows.sort((a, b) => String(a.d).localeCompare(String(b.d)) || CA.indexOf(a.ca) - CA.indexOf(b.ca) || CS.indexOf(a.cs) - CS.indexOf(b.cs));
-    const w = { ca: 0, gio: 0, luong: 0, coLuong: true, phat: 0, cong: 0, tru: 0 }, h = { co: false, ca: 0, gio: 0, luong: 0, phat: 0, cong: 0, tru: 0, pc: 0 };
+    const w = { ca: 0, gio: 0, luong: 0, coLuong: true, phat: 0, cong: 0, tru: 0 }, h = { co: false, ca: 0, gio: 0, luong: 0, phat: 0, cong: 0, tru: 0, pc: 0, qi: 0, qo: 0, qTien: 0 };   // qi / qo = số lần quên check-in / check-out, qTien = tiền phạt hai khoản đó
     let lech = 0, phieu = 0, chot = 0;
     for (const r of p.rows) {
       if (r.kieu === 'lam' && r.web) { w.ca += 1; w.gio += Number(r.web.gio) || 0; if (r.web.luong == null) w.coLuong = false; else w.luong += Number(r.web.luong) || 0; }
       if (r.web) { w.phat += r.web.phat || 0; w.cong += r.web.cong || 0; w.tru += r.web.tru || 0; }
-      if (r.hrm) { h.co = true; if (!r.hrm.khongCa && (r.hrm.vao || r.hrm.gio)) h.ca += 1; h.gio += r.hrm.gio || 0; h.luong += r.hrm.luong || 0; h.phat += r.hrm.phat || 0; h.cong += r.hrm.cong || 0; h.tru += r.hrm.tru || 0; h.pc += r.hrm.pc || 0; }
+      if (r.hrm) { h.co = true; if (!r.hrm.khongCa && (r.hrm.vao || r.hrm.gio)) h.ca += 1; h.gio += r.hrm.gio || 0; h.luong += r.hrm.luong || 0; h.phat += r.hrm.phat || 0; h.cong += r.hrm.cong || 0; h.tru += r.hrm.tru || 0; h.pc += r.hrm.pc || 0;
+        if (r.hrm.qi > 0) h.qi += 1; if (r.hrm.qo > 0) h.qo += 1; h.qTien += (r.hrm.qi || 0) + (r.hrm.qo || 0); }
       if (r.tienMat) { h.co = true; h.ca += 1; h.gio += r.tienMat.gio || 0; h.luong += r.tienMat.luong || 0; }
       if (r.lech.length) lech += 1; if (r.lechP.length) phieu += 1; if (r.chot?.duyet) chot += 1; }
     const chenh = h.co && w.coLuong && !p.nhan.has('ft') ? (h.luong + h.cong - h.tru - h.phat) - (w.luong + w.cong - w.tru - w.phat) : null;
@@ -265,7 +266,7 @@ export function theoNhanVien(B) {
 const boDau = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 // Lọc (các ô lọc cùng lúc): Phạt / Cộng / Trừ / Phụ cấp ca: 'co' = tổng tháng > 0 · 'khong' = bằng 0; Chênh tính từ LUONG_LECH; Còn việc theo tt.
 export function locNhanVien(ds, L = {}) {
-  const q = boDau(L.q).trim(), cot = { wPhat: (p) => p.w.phat, wCong: (p) => p.w.cong, wTru: (p) => p.w.tru, hPhat: (p) => p.h.phat, hCong: (p) => p.h.cong, hTru: (p) => p.h.tru, pc: (p) => p.h.pc };
+  const q = boDau(L.q).trim(), cot = { quen: (p) => p.h.qi + p.h.qo, wPhat: (p) => p.w.phat, wCong: (p) => p.w.cong, wTru: (p) => p.w.tru, hPhat: (p) => p.h.phat, hCong: (p) => p.h.cong, hTru: (p) => p.h.tru, pc: (p) => p.h.pc };
   return ds.filter((p) => {
     if (q && !boDau(`${p.code} ${p.name}`).includes(q)) return false;
     for (const [k, f] of Object.entries(cot)) { if (L[k] === 'co' && !(f(p) > 0)) return false; if (L[k] === 'khong' && f(p) > 0) return false; }

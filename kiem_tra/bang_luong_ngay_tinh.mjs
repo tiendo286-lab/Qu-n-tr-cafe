@@ -13,7 +13,7 @@ const DAU_PH = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiế
 const dmy = (d) => { const [y, m, x] = d.split('-'); return `${x}/${m}/${y}`; };
 // một dòng "Lương theo ca": o = { vao, ra, gio, muc, muon (phạt đi muộn), pc, ft }
 const hc = (ma, d, cs, ca, o = {}) => { const muc = o.muc ?? 20000, gio = o.gio ?? 5.75, luong = o.luong ?? Math.round(gio * muc);
-  return [dmy(d), 'T2', 'Hrm ' + ma, ma, o.ft ? 'Toàn thời gian' : 'Bán thời gian', o.ft ? 7000000 : muc, 'Chính thức', o.ft ? 7000000 : muc, CSH[cs] || cs, 'Phục vụ', ca, 'Ca thường', o.tg || KHUNG[ca] || '', o.vao ?? '06:44', 'ra' in o ? o.ra : '12:31', '05:45:00', gio, luong, o.muon || 0, 0, 0, 0, 0, o.pc || 0, luong - (o.muon || 0) + (o.pc || 0)]; };
+  return [dmy(d), 'T2', 'Hrm ' + ma, ma, o.ft ? 'Toàn thời gian' : 'Bán thời gian', o.ft ? 7000000 : muc, 'Chính thức', o.ft ? 7000000 : muc, CSH[cs] || cs, 'Phục vụ', ca, 'Ca thường', o.tg || KHUNG[ca] || '', o.vao ?? '06:44', 'ra' in o ? o.ra : '12:31', '05:45:00', gio, luong, o.muon || 0, 0, o.qi || 0, o.qo || 0, 0, o.pc || 0, luong - (o.muon || 0) - (o.qi || 0) - (o.qo || 0) + (o.pc || 0)]; };
 const hn = (ma, d, cs, o = {}) => [dmy(d), 'T2', 'Hrm ' + ma, ma, 'Phục vụ', 'PARTTIME', 'Chính thức', CSH[cs] || cs, o.ca ?? 1, o.gio ?? 0, o.gio ?? 0, 0, o.luong ?? 0, o.pc ?? 0, o.cong ?? 0, o.phat ?? 0, o.tru ?? 0, 0, null];
 const hp = (ma, d, cs, tru, tien, ten = 'Phiếu thử') => [ma, 'Hrm ' + ma, tru ? 'Phiếu trừ tiền' : 'Phiếu cộng tiền', ten, 'Ngày cụ thể', CSH[cs] || cs, dmy(d), tien, ''];
 const file = (ca, ngay = [], phieu = []) => docLuongHrm({ 'Lương theo ca': [DAU_CA, ...ca], 'Lương theo ngày': [DAU_NGAY, ...ngay], 'Phiếu cộng tiền, trừ tiền': [DAU_PH, ...phieu] });
@@ -260,6 +260,18 @@ const N = '2026-11-05';
   ok(L({}) === '7,8,9,11' && L({ hPhat: 'co' }) === '7' && L({ hTru: 'co' }) === '8' && L({ hTru: 'khong' }) === '7,9,11' && L({ pc: 'co' }) === '7,8' && L({ pc: 'khong' }) === '9,11', 'N6. lọc Phạt / Trừ / Phụ cấp ca: Có / Không có');
   ok(L({ chenh: 'lech' }) === '7,8' && L({ chenh: 'it' }) === '7,8' && L({ chenh: 'nhieu' }) === '' && L({ viec: 'lech' }) === '8' && L({ viec: 'khop' }) === '7,9,11', 'N7. lọc Chênh (từ 10.000đ, bỏ người không tính được) và Còn việc');
   ok(L({ q: 'web 8' }) === '8' && L({ q: '11' }) === '11' && L({ hPhat: 'co', viec: 'lech' }) === '', 'N8. tìm theo mã / tên; các ô lọc cùng lúc'); }
+
+// ---- Q. Quên check-in / check-out (anh Tiến 11/12: phạt 20.000đ một lần, đọc từ cột "Phạt Quên checkin / checkout" của Lương theo ca)
+{ const M = '2026-11-06', D = D0([nv(7), nv(8)]);
+  const F = file([hc('007', N, 'LHP', 'Ca Sáng', { qi: 20000 }), hc('007', M, 'LHP', 'Ca Sáng', { qi: 20000, qo: 20000, muon: 3000 }), hc('008', N, 'LHP', 'Ca Sáng')]);
+  const B = chay([w(7, N, 'LHP', 'Sáng'), w(7, M, 'LHP', 'Sáng', { r: 5 }), w(8, N, 'LHP', 'Sáng')], F, D), T = theoNhanVien(B), p = (e) => T.find((x) => x.e === e);
+  const r7 = B.ngay[M].rows.find((r) => r.e === 7);
+  ok(F.coQuen === true && B.coQuen === true && r7.hrm.qi === 20000 && r7.hrm.qo === 20000 && r7.hrm.phat === 43000, 'Q1. đọc riêng phạt quên check-in / check-out của từng ca (vẫn nằm trong tổng Phạt HRM)');
+  ok(p(7).h.qi === 2 && p(7).h.qo === 1 && p(7).h.qTien === 60000 && p(8).h.qi + p(8).h.qo === 0 && p(8).h.qTien === 0, 'Q2. theo nhân viên: đếm số lần quên check-in, quên check-out và tiền phạt cả tháng');
+  const L = (o) => locNhanVien(T, o).map((x) => x.code).join();
+  ok(L({ quen: 'co' }) === '7' && L({ quen: 'khong' }) === '8', 'Q3. lọc Quên CC: Có / Không có');
+  const Fc = docLuongHrm({ 'Lương theo ca': [DAU_CA.filter((x) => !/Quên/.test(x)), hc('007', N, 'LHP', 'Ca Sáng').filter((_, i) => i !== 20 && i !== 21)] });
+  ok(Fc.coQuen === false && Fc.ca[0].qi === 0 && Fc.ca[0].qo === 0, 'Q4. file không có cột quên chấm công: coQuen = false (trang nhắc tải lại file)'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

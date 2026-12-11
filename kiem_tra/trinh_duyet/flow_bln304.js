@@ -61,11 +61,11 @@ export default async ({ sleep, out }) => {
     const tep = (t, sheets) => { const wb = XL.utils.book_new(); for (const [n, rows] of Object.entries(sheets)) XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet(rows), n); return new File([XL.write(wb, { type: 'array', bookType: 'xlsx' })], t); };
     const dat = (sel, ...files) => { const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); const i = $(sel); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); };
     const dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, csH = HRM_CS[cs] || cs;
-    const dauCa = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phụ cấp ca', 'Thực nhận'];
-    const caH = (e, d, tenCa, tg, vao, ra, gio, o = {}) => [dmy(d), 'T2', 'Hrm', '00' + e.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csH, 'Phục vụ', tenCa, 'Ca thường', tg, vao, ra, gio, Math.round(gio * 20000), o.muon || 0, o.pc || 0, Math.round(gio * 20000)];
+    const dauCa = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phạt Quên checkin', 'Phạt Quên checkout', 'Phụ cấp ca', 'Thực nhận'];
+    const caH = (e, d, tenCa, tg, vao, ra, gio, o = {}) => [dmy(d), 'T2', 'Hrm', '00' + e.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csH, 'Phục vụ', tenCa, 'Ca thường', tg, vao, ra, gio, Math.round(gio * 20000), o.muon || 0, o.qi || 0, o.qo || 0, o.pc || 0, Math.round(gio * 20000)];
     const dauNg = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Số ca', 'Giờ tính lương', 'Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận'];
     const kia = day.slice(8) === '01' ? `${month}-02` : `${month}-01`;   // một ngày khác trong tháng để A, B, K có mặt trong file HRM
-    const sheets = (o = {}) => ({ 'Lương theo ca': [dauCa, caH(H, day, 'Ca Sáng', '06:45 - 12:30', o.vaoH || '07:19', '12:31', o.gioH ?? 5.18, { muon: 30000, pc: 25000 }), caH(K, day, 'Ca chiều', '12:30 - 17:30', '12:29', '17:31', 5),
+    const sheets = (o = {}) => ({ 'Lương theo ca': [dauCa, caH(H, day, 'Ca Sáng', '06:45 - 12:30', o.vaoH || '07:19', '12:31', o.gioH ?? 5.18, { muon: 30000, pc: 25000 }), caH(K, day, 'Ca chiều', '12:30 - 17:30', '12:29', '17:31', 5, { qo: 20000 }),
         caH(A, kia, 'Ca Sáng', '06:45 - 12:30', '06:45', '12:30', 5.75), caH(B, kia, 'Ca Sáng', '06:45 - 12:30', '06:45', '12:30', 5.75)],
       'Lương theo ngày': [dauNg, [dmy(day), 'T2', 'Hrm', '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] });
     dat('#bln-fl', tep('Bao-cao-luong.xlsx', sheets())); await wait('#bln-f-ok', 80); await sleep(300);
@@ -226,8 +226,15 @@ export default async ({ sleep, out }) => {
     // ---- 27. Theo nhân viên: tổng tháng mỗi người, mở từng ca, hàng lọc, tìm, bấm ngày → bảng ngày (anh Tiến chốt 10/12)
     { await di(`${url}&ngay=${day}`, '#bln'); $('#bln-xem-nv').click(); await wait('#bln-nv', 40); await sleep(150);
       const dongs = () => $$('#bln-nv tr[data-nvg]'), dH = () => dongs().find((x) => txt(x.querySelector('td')).startsWith(`${H.code} – `)), tong = dongs().length;
-      ok($('#bln-nv') && !$('#bln-lich') && location.hash.includes('xem=nv') && $('#bln-xem-nv').classList.contains('on') && tong >= 3 && dH() && dH().children.length === 16 && /Phụ cấp ca/.test(txt($('#bln-nv'))) && /Chênh/.test(txt($('#bln-nv'))) && $('#bln-nv tr.tg'), '27a. bấm Theo nhân viên: mỗi người một dòng tổng tháng (16 cột: web, HRM, phụ cấp ca riêng, Chênh, Còn việc), có dòng cộng; địa chỉ nhớ xem=nv');
+      ok($('#bln-nv') && !$('#bln-lich') && location.hash.includes('xem=nv') && $('#bln-xem-nv').classList.contains('on') && tong >= 3 && dH() && dH().children.length === 17 && /Phụ cấp ca/.test(txt($('#bln-nv'))) && /Chênh/.test(txt($('#bln-nv'))) && $('#bln-nv tr.tg'), '27a. bấm Theo nhân viên: mỗi người một dòng tổng tháng (17 cột: web, HRM, phụ cấp ca riêng, Chênh, Còn việc), có dòng cộng; địa chỉ nhớ xem=nv');
       ok(/25\.000/.test(txt(dH().children[13])) && /30\.000/.test(txt(dH().children[12])), '27b. dòng tổng của người: phụ cấp ca HRM ở cột riêng, phiếu trừ HRM ở cột Trừ');
+      { const dK = () => dongs().find((x) => txt(x.querySelector('td')).startsWith(`${K.code} – `));   // 27j–27m. Quên chấm công (anh Tiến chốt 11/12)
+        ok(dK() && /1 lần/.test(txt(dK().children[14])) && /20\.000/.test(txt(dK().children[14])) && /quên chấm công 1 lần \(20\.000đ\)/.test(txt($('#bln-nv-so'))) && !/lần/.test(txt(dH().children[14])) && !$('#bln-nv-quen-cu'), '27j. cột Quên CC: người quên check-out ghi 1 lần · 20.000; dòng tiêu đề ghi tổng số lần quên');
+        const x = $('#bln-nv select[data-loc="quen"]'); x.value = 'co'; x.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150);
+        ok(dongs().length === 1 && dK() && /Quên chấm công/.test(txt($('#bln-nv-so'))), '27k. lọc Quên CC = Có: chỉ còn người có quên chấm công');
+        dK().querySelector('td').click(); await wait(() => dK()?.classList.contains('mo'), 40); await sleep(100);
+        ok(dK().nextElementSibling?.querySelector('[data-quen="out"]') && /quên ra/.test(txt(dK().nextElementSibling)), '27l. mở người đó: ca bị phạt có nhãn "quên ra" (quên check-out)');
+        $('#bln-nv-bo').click(); await sleep(150); dK().querySelector('td').click(); await sleep(150); }
       dH().querySelector('td').click(); await wait(() => dH()?.classList.contains('mo'), 40); await sleep(100);
       const ca1 = dH().nextElementSibling;
       ok(ca1?.classList.contains('nvca') && ca1.querySelector(`a[data-den="${day}"]`), '27c. bấm tên: mở từng ca của người đó ngay bên dưới, có ngày bấm được');
@@ -241,7 +248,11 @@ export default async ({ sleep, out }) => {
       const q = $('#bln-nv-q'); q.value = H.name; q.dispatchEvent(new Event('input', { bubbles: true })); await sleep(150);
       ok(dH() && dongs().every((x) => txt(x.querySelector('td')).includes(H.name)) && document.activeElement !== null && $('#bln-nv-q').value === H.name, '27h. ô tìm theo tên: chỉ còn người khớp, chữ đang gõ giữ nguyên');
       tran('27'); dH().nextElementSibling.querySelector(`a[data-den="${day}"]`).click(); await wait('#bln-bang', 40); await sleep(150);
-      ok($('#bln-bang') && !$('#bln-nv') && !location.hash.includes('xem=nv') && location.hash.includes(`ngay=${day}`) && $('#bln-xem-ngay').classList.contains('on'), '27i. bấm ngày ở dòng ca: sang bảng ngày đó (Theo ngày)'); }
+      ok($('#bln-bang') && !$('#bln-nv') && !location.hash.includes('xem=nv') && location.hash.includes(`ngay=${day}`) && $('#bln-xem-ngay').classList.contains('on'), '27i. bấm ngày ở dòng ca: sang bảng ngày đó (Theo ngày)');
+      ok(row(K)?.querySelector('[data-quen="out"]') && !row(H)?.querySelector('[data-quen]') && !$('#bln-f-quen'), '27m. bảng ngày: dòng ca quên check-out có nhãn đỏ, ca khác không có');
+      window.__BCH_FILE[month].luong.data.coQuen = false; await di(`${url}&ngay=${day}&xem=nv`, '#bln-nv'); await sleep(150);
+      ok($('#bln-nv-quen-cu') && /tải lại file Báo cáo lương/.test(txt($('#bln-nv-quen-cu'))) && $('#bln-f-quen'), '27n. file lưu trước khi tách quên chấm công: nhắc tải lại file một lần');
+      window.__BCH_FILE[month].luong.data.coQuen = true; }
     // ---- 28. thay trang Đối soát lương HRM cũ (anh Tiến chốt 11/12, tệp 307)
     { await di(`${url}&ngay=${day}`, '#bln-cuoi'); const xong = () => window.__BCH_XONG[month] || [];
       ok($('#bln-cuoi #bln-xuat') && $('#bln-cuoi #bln-chot') && $('#bln-x-khoa') && /dòng đỏ chưa Duyệt \/ Chốt/.test(txt($('#bln-x-khoa'))) && $('#bln-x-het') && !$('#bln-x-zip'), '28a. khung Cuối tháng: Xuất file phiếu + Chốt tháng; còn dòng đỏ thì báo chặn; chưa tích phiếu nào thì chưa có nút tải');
