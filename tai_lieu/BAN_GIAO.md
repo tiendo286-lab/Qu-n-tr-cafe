@@ -1,5 +1,7 @@
 # Bàn giao trạng thái cho phiên AI mới
 
+**11/12 — FILE PHIẾU NHẬP HRM: EMAIL + KỲ LƯƠNG (web 2026.12.11.4, chỉ giao diện):** anh tải file "Danh sách nhân viên" từ HRM (cột Mã · Email · Nhân viên) và dặn "kỳ lương để từ ngày 01-30". `docMauHrm` nay đọc cả file danh sách này (nút "Danh sách nhân viên HRM (để điền email)" ở khung Cuối tháng, chọn lại mỗi lần — web không lưu email); `fileHrm` ghi Kỳ lương từ 01 → ngày cuối tháng của phiếu. Em tự quyết (chưa xác nhận): vẫn giữ "Ngày cụ thể" + ngày phiếu, chỉ thêm kỳ lương — HRM báo lỗi thì đổi. File T11 đã điền sẵn cho anh ở Tải về (59 phiếu, đủ email). File danh sách có SĐT / địa chỉ / lương: không vào kho.
+
 **11/12 — BẢNG LƯƠNG: THEO NHÂN VIÊN (web 2026.12.10.33) + BÁO CÁO QUÊN CHẤM CÔNG (web 2026.12.11.2) — chỉ giao diện:** Theo nhân viên = tab cạnh Theo ngày, mỗi người một dòng tổng tháng, Chênh bỏ phụ cấp ca, hàng lọc (thiết kế `tai_lieu/superpowers/specs/2026-12-10-bang-luong-theo-nhan-vien-design.md`). Quên chấm công đọc cột "Phạt Quên checkin / checkout" của file Báo cáo lương (`qi` / `qo` từng ca, `coQuen` của file). **Anh cần tải lại file Báo cáo lương tháng 11 một lần** để có số (file lưu 10/12 chưa tách).
 - Bài học: phiên khác bỏ trang Đối soát lương HRM cũ (web .11.1) làm mất chỗ xem quên chấm công (trang cũ đọc Bảng chấm công) — anh phát hiện khi hỏi. Bỏ trang cũ thì liệt kê những gì trang cũ đang hiện và báo anh trước.
 - Còn treo từ 10/12: anh cần bấm "Nghỉ việc, không lương" cho TV002 ngày 12/11, 13/11; chưa trả lời mã 154 có phải cùng người với TV002 không.
