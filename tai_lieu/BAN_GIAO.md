@@ -1,5 +1,9 @@
 # Bàn giao trạng thái cho phiên AI mới
 
+**11/12 tối — THÔNG CA CHO CA CHỈ CÓ TRÊN HRM (web 2026.12.11.8, chỉ giao diện):** nhân viên báo thiếu tiền ăn thông ca 22/11 → ca đó phiếu ca thiếu người, anh đã "Chốt theo HRM" nhưng web chỉ tính thông ca từ ca web. Sửa: `thongCaChotHrm` (bang_luong_ngay_tinh.js) ghép ca HRM đã Chốt theo HRM vào thông ca, trang tính bảng hai lượt. Trừ Lela Box. Đã xoá 10 khoản tay 305–314 + tích 10 phiếu thông ca tự tạo thay vào (HRM đã có phiếu từ trước, không đổi).
+- Bài học: khoá tích `bc_hrm_xong` máy chủ chỉ nhận số sau dấu `:` — mã giả cho ca HRM phải toàn số (90000000 + cơ sở×10 + ca).
+- Chưa làm: trang khác gọi `phieuHrm` (bang_cong.js) chưa tính trường hợp này. Còn chờ anh: lương tháng 11 của 3 người làm lương tháng (anh gửi số sau).
+
 **11/12 — FILE PHIẾU NHẬP HRM: EMAIL + KỲ LƯƠNG (web 2026.12.11.4, chỉ giao diện):** anh tải file "Danh sách nhân viên" từ HRM (cột Mã · Email · Nhân viên) và dặn "kỳ lương để từ ngày 01-30". `docMauHrm` nay đọc cả file danh sách này (nút "Danh sách nhân viên HRM (để điền email)" ở khung Cuối tháng, chọn lại mỗi lần — web không lưu email); `fileHrm` ghi Kỳ lương từ 01 → ngày cuối tháng của phiếu. Em tự quyết (chưa xác nhận): vẫn giữ "Ngày cụ thể" + ngày phiếu, chỉ thêm kỳ lương — HRM báo lỗi thì đổi. File T11 đã điền sẵn cho anh ở Tải về (59 phiếu, đủ email). File danh sách có SĐT / địa chỉ / lương: không vào kho.
 
 **11/12 — BẢNG LƯƠNG: KHÔNG CHẶN TẢI FILE PHIẾU KHI CÒN DÒNG ĐỎ (web 2026.12.11.3) + THẺ "PHIẾU SẼ TẢI" (web 2026.12.11.5) — chỉ giao diện:** còn dòng đỏ chỉ nhắc vàng (`#bln-x-nhac`), vẫn tải được. Thẻ Phiếu sẽ tải: hàm `dsPhieu` / `locPhieu` / `tongPhieu` / `phieuTaiHtml` trong `bln_cuoi.js`, bài thử ý 29 của `flow_bln304`. Thông ca: cùng chi nhánh 2 ca HRM tự cộng 25.000đ (cột Phụ cấp ca, không lập phiếu); khác chi nhánh từ 8 tiếng web lập phiếu (12.500đ / chi nhánh, 3 chi nhánh 20.000đ / ca) — tháng 11 anh đã tích 15 phiếu thông ca (11/12).
