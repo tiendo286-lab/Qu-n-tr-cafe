@@ -2,15 +2,15 @@
 // (khung Cuối tháng: xuất file phiếu, chốt bảng công tháng; Bù vào web; Ghép mã thử việc — bln_cuoi.js). Chủ + Quản lý tổng (Chốt tháng chỉ Chủ). Mỗi ngày: Ca Sáng / Chiều / Tối, trong mỗi ca đủ 5 cơ sở và ĐỦ mọi nhân viên; trái là số WEB, phải là số HRM, cột cuối nói lệch chỗ nào.
 // File HRM là chuẩn trả lương — bảng này để anh đối chiếu rồi sửa trên HRM. Chỉ làm cho máy tính (anh: "k cần giao diện đt"), điện thoại vuốt ngang.
 // Số liệu: app_bc_luong_ngay (tệp 304) + app_bang_cong + app_bc_hrm + file Báo cáo lương đã lưu (app_bc_hrm_file). Phép tính ở ../bang_luong_ngay_tinh.js.
-import { docTrang } from '../bang_cong_hrm.js?v=2026.12.11.1';
-import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.11.1';
-import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.11.1';
-import { apDungGhep, cuoiHtml, ganBu, ghepHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.11.1';
-import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.11.1';
-import { xlsx } from '../excel.js?v=2026.12.11.1';
-import { rpc } from '../sb.js?v=2026.12.11.1';
-import { $, dialog, flash, html, loadScript, str } from '../ui.js?v=2026.12.11.1';
-import { render as rerender } from '../app.js?v=2026.12.11.1';
+import { docTrang } from '../bang_cong_hrm.js?v=2026.12.11.2';
+import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.11.2';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.11.2';
+import { apDungGhep, cuoiHtml, ganBu, ghepHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.11.2';
+import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.11.2';
+import { xlsx } from '../excel.js?v=2026.12.11.2';
+import { rpc } from '../sb.js?v=2026.12.11.2';
+import { $, dialog, flash, html, loadScript, str } from '../ui.js?v=2026.12.11.2';
+import { render as rerender } from '../app.js?v=2026.12.11.2';
 
 export const perm = 'bao_cao';
 

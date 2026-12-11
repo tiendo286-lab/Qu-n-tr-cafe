@@ -1,10 +1,10 @@
 // Việc của tôi: việc được giao cho mình — Chờ nhận → Đang xử lý → Đã xử lý (+ phần hiển thị việc dùng chung)
-import { render as rerender } from '../app.js?v=2026.12.11.1';
-import { vnToday } from '../data.js?v=2026.12.11.1';
-import { rpc } from '../sb.js?v=2026.12.11.1';
-import { dmy, dt } from '../tien.js?v=2026.12.11.1';
-import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.11.1';
-import { SOURCES, STATES, isSourceTask, sourceLabel, stateOf, validSourceLink } from '../cong_viec.js?v=2026.12.11.1';
+import { render as rerender } from '../app.js?v=2026.12.11.2';
+import { vnToday } from '../data.js?v=2026.12.11.2';
+import { rpc } from '../sb.js?v=2026.12.11.2';
+import { dmy, dt } from '../tien.js?v=2026.12.11.2';
+import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.11.2';
+import { SOURCES, STATES, isSourceTask, sourceLabel, stateOf, validSourceLink } from '../cong_viec.js?v=2026.12.11.2';
 
 export const perm = 'nhan_viec';
 export const taskNav = (active, count = null) => html`<nav class="cv-nav" aria-label="Trung tâm Công việc"><a class="${active === 'tasks' ? 'on' : ''}" href="#/quan-ly/giao-viec">Theo dõi công việc</a><a class="${active === 'rules' ? 'on' : ''}" href="#/quan-ly/giao-viec?tab=quy-tac">Phân công & tự động${count === null ? '' : html` <b>${count}</b>`}</a><a class="${active === 'mine' ? 'on' : ''}" href="#/viec">Việc của tôi</a></nav>`;

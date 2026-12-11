@@ -1,10 +1,10 @@
 // Soạn nội quy / quy trình: lưu nháp tự động, xem trước, đăng cho nhân viên xem
-import { render as rerender } from '../app.js?v=2026.12.11.1';
-import { DOC_BUCKET, DOC_STYLE, TOOLBAR, bindEditor, fillImages, sanitize, toStore } from '../editor.js?v=2026.12.11.1';
-import { rpc, sb } from '../sb.js?v=2026.12.11.1';
-import { dt } from '../tien.js?v=2026.12.11.1';
-import { $, flash, go, hhmm, html, raw, showSaved } from '../ui.js?v=2026.12.11.1';
-import { KINDS, DEFAULT_PROCEDURE } from './tai_lieu.js?v=2026.12.11.1';
+import { render as rerender } from '../app.js?v=2026.12.11.2';
+import { DOC_BUCKET, DOC_STYLE, TOOLBAR, bindEditor, fillImages, sanitize, toStore } from '../editor.js?v=2026.12.11.2';
+import { rpc, sb } from '../sb.js?v=2026.12.11.2';
+import { dt } from '../tien.js?v=2026.12.11.2';
+import { $, flash, go, hhmm, html, raw, showSaved } from '../ui.js?v=2026.12.11.2';
+import { KINDS, DEFAULT_PROCEDURE } from './tai_lieu.js?v=2026.12.11.2';
 
 export const perm = 'soan_tai_lieu';
 

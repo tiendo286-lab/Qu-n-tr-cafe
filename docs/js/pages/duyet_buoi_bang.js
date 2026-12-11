@@ -26,16 +26,16 @@
 // 01/12 (anh Tiến: "A, sửa cả hai lỗi"): chú thích gập lại; nút phụ vào ⋯ ở góc mỗi quán; Duyệt cả buổi dính đáy, chỉ khi còn từ 2 ca; khung Sửa nhận lựa chọn đang dở dưới tên;
 //   lưu ở khung Sửa xong thì lựa chọn dở ở các ô khác được điền lại (trước đây mất). Không đổi gì ở lệnh lưu / duyệt.
 // Danh sách: app_cv_todo (chờ) + app_cv_done (đã duyệt, tệp 165); chi tiết từng ca: app_cv_get.
-import { render as rerender, state } from '../app.js?v=2026.12.11.1';
-import { rpc } from '../sb.js?v=2026.12.11.1';
-import { dmy, dt } from '../tien.js?v=2026.12.11.1';
-import { $, $$, flash, go, html, raw, str } from '../ui.js?v=2026.12.11.1';
-import { CV_CSS, REASONS, REASON_CU, cvKem } from '../nghi_thay.js?v=2026.12.11.1';
-import { loadCa } from '../sua_nhan_su.js?v=2026.12.11.1';
-import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.11.1';
-import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.11.1';
-import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.11.1';
-import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.11.1';
+import { render as rerender, state } from '../app.js?v=2026.12.11.2';
+import { rpc } from '../sb.js?v=2026.12.11.2';
+import { dmy, dt } from '../tien.js?v=2026.12.11.2';
+import { $, $$, flash, go, html, raw, str } from '../ui.js?v=2026.12.11.2';
+import { CV_CSS, REASONS, REASON_CU, cvKem } from '../nghi_thay.js?v=2026.12.11.2';
+import { loadCa } from '../sua_nhan_su.js?v=2026.12.11.2';
+import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.11.2';
+import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.11.2';
+import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.11.2';
+import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.11.2';
 
 export const perm = 'doi_soat';
 
