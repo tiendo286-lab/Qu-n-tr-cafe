@@ -7,6 +7,7 @@
 //   · tc  : phụ cấp thông ca khác chi nhánh (HRM chỉ tự cộng 25.000đ / ngày khi làm 2 ca CÙNG chi nhánh). Anh Tiến 09/12:
 //           tổng giờ làm trong ngày từ 8 tiếng; 2 chi nhánh → mỗi chi nhánh 12.500đ; 3 chi nhánh → mỗi ca 20.000đ;
 //           ngày đã có chi nhánh đủ 2 ca thì bỏ (HRM tự cộng).
+//           Người trả lương tiền mặt (kể cả trả tiền mặt cả tháng theo ca) không có phụ cấp thông ca (anh Tiến 11/12).
 //   · tay_c / tay_t: khoản cộng / trừ NHẬP TAY (tệp 299, anh Tiến 09/12: "thêm 1 khoản … nhanh vào trang này, ví dụ tiền mở cửa sớm") — X.khoan = [{ id, e, d, cs, cong, tien, ly_do }];
 //           khoá `kt:<id>`, vào file phiếu cộng / trừ của cơ sở đã chọn, ghi chú phiếu = lý do anh gõ.
 // Người trả lương tiền mặt / người ngoài và x2 của ca trả tiền mặt → để riêng (không lập trên HRM).
@@ -15,6 +16,8 @@ export const TRU_KHONG_X2 = 150000, TC_GIO = 8, TC_HAI = 12500, TC_BA = 20000;
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN');
 const ten = (s) => String(s || '').replace(/^\S+\s+–\s+/, '');   // "NV12 – Tên" → "Tên"
+// Trả tiền mặt CẢ THÁNG theo ca (mọi giờ đều ở ca trả tiền mặt, HRM không có ca nào — vd người đã nghỉ): như người trả lương tiền mặt (anh Tiến 11/12: người đã nghỉ, trả tiền mặt cả tháng mà vẫn bị lập phiếu thông ca trên HRM)
+const hetTm = (r) => !!r && Number(r.tm_ca) > 0 && Number(r.hours) - (Number(r.tm_hours) || 0) <= 0;
 
 export function phieuHrm(D, X) {
   const rows = D?.rows || [], covers = D?.covers || [];
@@ -23,7 +26,7 @@ export function phieuHrm(D, X) {
   const nguoi = (id, nhan) => {
     const k = Number(id); if (!by.has(k)) {
       const r = rows.find((x) => Number(x.employee_id) === k);
-      by.set(k, { employee_id: k, code: r?.code || String(nhan || '').split(' – ')[0], name: r?.name || ten(nhan), tienMat: !!(r?.pay_cash) || NN.has(k), items: [] });
+      by.set(k, { employee_id: k, code: r?.code || String(nhan || '').split(' – ')[0], name: r?.name || ten(nhan), tienMat: !!(r?.pay_cash) || NN.has(k) || hetTm(r), items: [] });
     }
     return by.get(k);
   };
@@ -61,6 +64,7 @@ export function phieuHrm(D, X) {
     const ca = t.ca || [], dem = {}; ca.forEach((x) => { dem[x.branch] = (dem[x.branch] || 0) + 1; });
     const cs = Object.keys(dem), gio = ca.reduce((a, x) => a + (Number(x.gio) || 0), 0);
     if (cs.length < 2 || Object.values(dem).some((n) => n >= 2) || gio < TC_GIO) continue;   // cùng chi nhánh đủ 2 ca: HRM tự cộng · chưa đủ 8 tiếng: không được
+    { const r = rows.find((x) => Number(x.employee_id) === Number(t.employee_id)); if (r?.pay_cash || NN.has(Number(t.employee_id)) || hetTm(r)) continue; }   // người trả tiền mặt: không có phụ cấp thông ca (anh Tiến 11/12)
     const muc = cs.length === 2 ? TC_HAI : TC_BA, ngay = String(t.date).replace(/-/g, '');
     const ke = ca.map((x) => `${x.branch} ca ${x.shift}${x.in ? ` ${x.in}–${x.out || '?'}` : ''}`).join(' · ');
     for (const x of ca) them(t.employee_id, '', { k: `tc:${t.employee_id}:${ngay}:${x.report_id}`, loai: 'tc', date: t.date, branch: x.branch, shift: x.shift, tien: muc,

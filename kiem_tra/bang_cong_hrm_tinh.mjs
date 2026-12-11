@@ -52,6 +52,16 @@ ok(P.choDuyet === 1, '13. đếm dòng chưa duyệt');
 ok(P.tong === 13 && P.daXong === 1, `14. tổng việc HRM (bỏ x2 ca tiền mặt, bỏ người trả tiền mặt) — ${P.tong}/${P.daXong}`);
 ok(P.dem.x2 === 3 && P.dem.tru === 2 && P.dem.phat === 1 && P.dem.am === 2 && P.dem.tc === 5, `15. đếm theo loại ${JSON.stringify(P.dem)}`);
 ok(P.hrm.map((p) => p.code).join() === 'NV01,NV02,NV03,NV04', '16. xếp theo mã nhân viên');
+{ // 17b. anh Tiến 11/12: người trả tiền mặt cả tháng theo ca (HRM không có ca nào) / người trả lương tiền mặt — không phụ cấp thông ca, không vào file HRM
+  const tc2 = [tc(6, '2026-11-14', [81, 'HS', 'Sáng', '06:45', '12:30', 5.75], [82, 'LL', 'Chiều', '12:30', '17:30', 5]),
+    tc(5, '2026-11-14', [83, 'HS', 'Sáng', '06:45', '12:30', 5.75], [84, 'LL', 'Chiều', '12:30', '17:30', 5]),
+    tc(7, '2026-11-14', [85, 'HS', 'Sáng', '06:45', '12:30', 5.75], [86, 'LL', 'Chiều', '12:30', '17:30', 5])];
+  const Dt = { rows: [R(5, 'NV05', { pay_cash: true }), R(6, 'NV06', { hours: 74.25, tm_hours: 74.25, tm_ca: 14, am: [{ report_id: 81, date: '2026-11-14', shift: 'Sáng', branch: 'HS', item: 'Tiền mặt', tien: 10000 }] }),
+    R(7, 'NV07', { hours: 40, tm_hours: 10, tm_ca: 2 })], covers: [] };
+  const Pt = phieuHrm(Dt, { thong_ca: tc2 }), g = (c) => Pt.hrm.concat(Pt.tm).find((p) => p.code === c);
+  ok(!Pt.hrm.concat(Pt.tm).some((p) => p.items.some((i) => i.loai === 'tc' && ['NV05', 'NV06'].includes(p.code))), '17b. người trả tiền mặt (cả tháng theo ca / lương tiền mặt): không có phiếu thông ca');
+  ok(g('NV06')?.tienMat && Pt.tm.includes(g('NV06')) && !Pt.hrm.includes(g('NV06')), '17c. trả tiền mặt cả tháng theo ca: để riêng như người trả lương tiền mặt, không vào file HRM');
+  ok(g('NV07') && !g('NV07').tienMat && g('NV07').items.filter((i) => i.loai === 'tc').length === 2, '17d. trả tiền mặt MỘT PHẦN (còn giờ qua HRM): vẫn tính thông ca qua HRM'); }
 const E = phieuHrm({ rows: [], covers: [] }, null);
 ok(E.hrm.length === 0 && E.tong === 0, '17. tháng trống / máy chủ chưa có tệp 296: không lỗi');
 
