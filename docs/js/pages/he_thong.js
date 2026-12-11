@@ -1,9 +1,9 @@
 // LOG hệ thống (chỉ Chủ): tài nguyên, phiên bản hiện tại, lịch sử cập nhật web, lịch sử thao tác (chỉ xem)
-import { catalog, vnToday, addDays } from '../data.js?v=2026.12.11.5';
-import { actLabel } from '../log_nhan.js?v=2026.12.11.5';
-import { rpc } from '../sb.js?v=2026.12.11.5';
-import { dmy, dt, fmt } from '../tien.js?v=2026.12.11.5';
-import { $, html } from '../ui.js?v=2026.12.11.5';
+import { catalog, vnToday, addDays } from '../data.js?v=2026.12.11.6';
+import { actLabel } from '../log_nhan.js?v=2026.12.11.6';
+import { rpc } from '../sb.js?v=2026.12.11.6';
+import { dmy, dt, fmt } from '../tien.js?v=2026.12.11.6';
+import { $, html } from '../ui.js?v=2026.12.11.6';
 
 export const perm = 'phan_quyen';
 

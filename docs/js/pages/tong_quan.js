@@ -1,8 +1,8 @@
 // Tổng quan (trang chủ quản lý), giống màn TỔNG QUAN của bản offline
-import { isManager, state } from '../app.js?v=2026.12.11.5';
-import { addDays, closure, focusWeek, getWeek, hasPublished, orderWindow, remaining, statusLabel, vnToday, weekLabel, weekStart } from '../data.js?v=2026.12.11.5';
-import { sb, sel, selAll } from '../sb.js?v=2026.12.11.5';
-import { ROLE_LABELS, go, html } from '../ui.js?v=2026.12.11.5';
+import { isManager, state } from '../app.js?v=2026.12.11.6';
+import { addDays, closure, focusWeek, getWeek, hasPublished, orderWindow, remaining, statusLabel, vnToday, weekLabel, weekStart } from '../data.js?v=2026.12.11.6';
+import { sb, sel, selAll } from '../sb.js?v=2026.12.11.6';
+import { ROLE_LABELS, go, html } from '../ui.js?v=2026.12.11.6';
 
 async function count(table, q = (b) => b) {
   const { count: n, error } = await q(sb.from(table).select('*', { count: 'exact', head: true }));
