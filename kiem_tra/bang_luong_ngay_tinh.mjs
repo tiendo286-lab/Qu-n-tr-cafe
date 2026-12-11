@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo, theoNhanVien, locNhanVien } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo, theoNhanVien, locNhanVien, thongCaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -282,6 +282,28 @@ const N = '2026-11-05';
   const t = tongPhieu(ds);
   ok(t.vao === 1 && t.cong === 115000 && t.tru === 0 && t.tich === 2, 'R2. vào file chỉ phiếu đã tích và có tiền (phiếu đã tích mà chưa có tiền không vào)');
   ok(locPhieu(ds, { tt: 'chua' }).map((x) => x.k).join() === 'tc:1' && locPhieu(ds, { tt: 'thieu' }).map((x) => x.k).join() === 'tru:1' && locPhieu(ds, { loai: 'tc' }).length === 1 && locPhieu(ds, { cs: 'LHP' }).length === 2 && locPhieu(ds, { q: 'a' }).length === 3, 'R3. lọc theo trạng thái / loại / chi nhánh / tên'); }
+
+// ---- S. Ca chỉ có trên HRM mà anh đã "Chốt theo HRM" cũng tính phụ cấp thông ca (anh Tiến 11/12, cách 1)
+{ const W = [w(7, N, 'LHP', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 501 })], D = D0([nv(7)]);
+  const F = file([hc('007', N, 'LHP', 'Ca tối', { vao: '17:30', ra: '23:00', gio: 5.5 }), hc('007', N, 'HS', 'Ca Sáng', { vao: '06:34', ra: '12:30', gio: 5.75 })]);
+  const hai = (W, F, D, duyet = [], tc0 = []) => { const P0 = phieuHrm(D, { thong_ca: tc0 }), T = (P) => phieuTrangThai(P, F).T;
+    const B0 = bangLuongNgay({ W, L: F, D, P: P0, T: T(P0), thang: '2026-11', duyet, thuKhac: {} }), tc = thongCaChotHrm(B0, W, tc0);
+    const P = tc === tc0 ? P0 : phieuHrm(D, { thong_ca: tc }); return { B0, tc, P, tcs: P.hrm.flatMap((p) => p.items).filter((i) => i.loai === 'tc') }; };
+  const B0 = chay(W, F, D), rh = B0.ngay[N].rows.find((x) => x.kieu === 'hrm'), kh = rh?.chot?.kh;
+  ok(rh && rh.cs === 'HS' && kh && !B0.caChotHrm.length && thongCaChotHrm(B0, W, []).length === 0, 'S1. ca chỉ có trên HRM chưa Chốt theo HRM: không tính thông ca');
+  let x = hai(W, F, D, [kh]);
+  ok(x.B0.caChotHrm.length === 1 && x.tc.length === 1 && x.tc[0].ca.length === 2 && x.tc[0].ca[0].branch === 'HS' && x.tc[0].ca[1].report_id === 501, 'S2. đã Chốt theo HRM: ghép ca HRM với ca web cùng ngày, xếp theo giờ vào');
+  ok(x.tcs.length === 2 && x.tcs.every((i) => i.tien === 12500) && x.tcs.map((i) => i.branch).sort().join() === 'HS,LHP' && x.tcs.some((i) => i.k === `tc:7:20261105:90000031`) && x.tcs.some((i) => i.k === 'tc:7:20261105:501'), 'S3. ra 2 phiếu thông ca 12.500đ, mỗi chi nhánh một phiếu, khoá ổn định');
+  const FL = file([hc('007', N, 'LHP', 'Ca tối', { vao: '17:30', ra: '23:00', gio: 5.5 }), hc('007', N, 'LLB', 'Ca Sáng', { vao: '06:34', ra: '12:30', gio: 5.75 })]), kl = chay(W, FL, D).ngay[N].rows.find((r) => r.kieu === 'hrm')?.chot?.kh;
+  ok(!kl || hai(W, FL, D, [kl]).tcs.length === 0, 'S4. ca HRM ở Lela Box: không tính thông ca');
+  const FS = file([hc('007', N, 'LHP', 'Ca tối', { vao: '17:30', ra: '23:00', gio: 5.5 }), hc('007', N, 'LHP', 'Ca Sáng', { vao: '06:34', ra: '12:30', gio: 5.75 })]), ks = chay(W, FS, D).ngay[N].rows.find((r) => r.kieu === 'hrm')?.chot?.kh;
+  x = hai(W, FS, D, [ks]); ok(x.tc.length === 1 && x.tcs.length === 0, 'S5. cùng chi nhánh 2 ca: HRM tự cộng, web không ra phiếu thông ca');
+  const FN = file([hc('007', N, 'LHP', 'Ca tối', { vao: '17:30', ra: '23:00', gio: 5.5 }), hc('007', N, 'HS', 'Ca Sáng', { vao: '10:30', ra: '12:30', gio: 2 })]), kn = chay(W, FN, D).ngay[N].rows.find((r) => r.kieu === 'hrm')?.chot?.kh;
+  ok(hai(W, FN, D, [kn]).tcs.length === 0, 'S6. tổng chưa đủ 8 tiếng: không có phụ cấp');
+  const tc0 = [{ employee_id: 7, date: N, ca: [{ report_id: 501, shift: 'Tối', branch: 'LHP', in: '17:30', out: '23:00', gio: 5.5 }, { report_id: 502, shift: 'Chiều', branch: 'ĐK', in: '12:30', out: '17:30', gio: 5 }] }, { employee_id: 9, date: N, ca: [] }];
+  x = hai(W, F, D, [kh], tc0);
+  ok(x.tc.length === 2 && x.tc.find((t) => t.employee_id === 7).ca.length === 3 && x.tcs.length === 3 && x.tcs.every((i) => i.tien === 20000) && x.tc.some((t) => t.employee_id === 9), 'S7. ngày đã có thông ca trên web: thêm ca HRM vào (3 chi nhánh → 20.000đ / ca), người khác giữ nguyên');
+  ok(thongCaChotHrm(B0, W, tc0) === tc0 && thongCaChotHrm(null, W, tc0) === tc0, 'S8. không có ca nào cần thêm: trả lại đúng danh sách cũ (trang không phải tính lại)'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

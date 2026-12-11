@@ -233,7 +233,27 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const [kk, set] of Object.entries(hrmCo)) for (const g of set) { if (coDong.has(`${kk}|${g}`)) continue; const h = hrmCa[`${kk}|${g}`]; if (!h) continue;
     const [d, , cs] = kk.split('|'), noi = rows.find((r) => r.d === d && r.cs === cs && maGon(r.code) === g && r.kieu !== 'nghi' && (r.hrm ? r.hrm.vao === (h.vao || '') : true)), p = ten.get(g);
     (caDai[kk] ||= []).push({ ma: p?.code || h.maGoc || h.ma, ten: p?.name || h.ten || '', tenCa: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', caHien: noi?.ca || '' }); }
-  return { coL, coTien, coQuen: !!L?.coQuen, ngay, caDai, tu: tuK, hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, nvCo, chCo, tong: { nv: ds.reduce((a, n) => a + (n.nv || 0), 0), ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
+  return { coL, coTien, coQuen: !!L?.coQuen, ngay, caDai, tu: tuK, caChotHrm: caChotHrm(rows), hrmCo: Object.fromEntries(Object.entries(hrmCo).map(([k, s]) => [k, s.size])), tmCo, tvCo, nvCo, chCo, tong: { nv: ds.reduce((a, n) => a + (n.nv || 0), 0), ngay: ds.length, khop: ds.filter((n) => !n.lech).length, lech: ds.filter((n) => n.lech).length, dong: ds.reduce((a, n) => a + n.lech, 0), phieu: ds.reduce((a, n) => a + n.phieu, 0), duyet: ds.reduce((a, n) => a + n.duyet, 0), thu: ds.reduce((a, n) => a + n.thu, 0), chot: ds.reduce((a, n) => a + n.chot, 0), chotH: ds.reduce((a, n) => a + n.chotH, 0) } };
+}
+
+// ---- Phụ cấp thông ca cho ca CHỈ CÓ TRÊN HRM (anh Tiến 11/12/2026, chọn "cách 1"): người làm ca mà phiếu ca web không ghi tên,
+// anh bấm "Chốt theo HRM" → ca HRM đó được tính như một ca đi làm khi xét thông ca (cùng luật phieuHrm: khác chi nhánh, từ 8 tiếng / ngày).
+// Không tính ca Lela Box (anh Tiến 11/12: "Chỉ nhóm A"). caChotHrm(rows) = [{ e, d, ca: { report_id, shift, branch, in, out, gio } }].
+const caChotHrm = (rows) => rows.filter((r) => r.kieu === 'hrm' && r.chot?.theo === 'hrm' && r.e && r.hrm && !r.hrmVi && r.cs !== 'LLB' && CS.includes(r.cs))
+  .map((r) => ({ e: Number(r.e), d: r.d, ca: { report_id: 90000000 + (CS.indexOf(r.cs) + 1) * 10 + CA.indexOf(r.ca) + 1, shift: r.ca, branch: r.cs, in: r.hrm.vao || '', out: r.hrm.ra || '', gio: Number(r.hrm.gio) || 0, hrm: true } }));
+// Danh sách thông ca mới = thông ca của máy chủ (chỉ xét ca web) + ca chốt theo HRM ghép với mọi ca web cùng ngày của người đó (W = app_bc_luong_ngay).
+// Không có ca chốt theo HRM thì trả lại nguyên mảng cũ (trang khỏi tính lại phiếu).
+export function thongCaChotHrm(B, W = [], thongCa = []) {
+  const them = new Map();
+  for (const x of B?.caChotHrm || []) { const k = `${x.e}|${x.d}`; (them.get(k) || them.set(k, []).get(k)).push(x.ca); }
+  if (!them.size) return thongCa;
+  const out = thongCa.filter((t) => !them.has(`${Number(t.employee_id)}|${t.date}`));
+  for (const [k, hs] of them) {
+    const [e, d] = [Number(k.split('|')[0]), k.split('|')[1]], cu = thongCa.find((t) => Number(t.employee_id) === e && t.date === d);
+    const ws = cu ? cu.ca : W.filter((w) => Number(w.e) === e && w.d === d && Number(w.gio) > 0).map((w) => ({ report_id: w.r, shift: w.ca, branch: w.cs, in: w.in || '', out: w.out || '', gio: Number(w.gio) || 0 }));
+    out.push({ employee_id: e, date: d, ca: [...ws, ...hs].sort((a, b) => String(a.in || '99').localeCompare(String(b.in || '99'))) });
+  }
+  return out;
 }
 
 // ---- Theo nhân viên (anh Tiến chốt 10/12/2026: "tổng hợp theo từng người cả tháng" + hàng lọc ở tiêu đề cột)

@@ -6,7 +6,7 @@ import { docTrang } from '../bang_cong_hrm.js?v=2026.12.11.7';
 import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.11.7';
 import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.11.7';
 import { apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.11.7';
-import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.11.7';
+import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.11.7';
 import { xlsx } from '../excel.js?v=2026.12.11.7';
 import { rpc } from '../sb.js?v=2026.12.11.7';
 import { $, dialog, flash, html, loadScript, str } from '../ui.js?v=2026.12.11.7';
@@ -220,7 +220,10 @@ export async function render({ params, me }) {
   const dbNgay = (d) => { const o = { thieu: 0, thua: 0, co: false, ct: [] }; for (const ca of ['Sáng', 'Chiều', 'Tối']) for (const cs of ['LHP', 'ĐK', 'HS', 'LL', 'LLB']) { const x = db(d, ca, cs); if (!x || x.need == null) continue; o.co = true;
       if (x.st === 'thieu' && !x.ok) { o.thieu -= x.diff; o.ct.push(`${cs} ${ca} thiếu ${-x.diff}`); } else if (x.st === 'thua' && !x.ok) { o.thua += x.diff; o.ct.push(`${cs} ${ca} thừa ${x.diff}`); } } return o; };
   const kt = D?.khoa || null, daChot = !!(kt?.qua_han && !kt?.mo);
-  const tinh = () => { B = W ? bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet], thuKhac: thuKhac || {}, tep: tepSo(meta?.at) }) : null;
+  // Ca chỉ có trên HRM mà anh đã "Chốt theo HRM" cũng tính phụ cấp thông ca (anh Tiến 11/12, cách 1): tính bảng một lần, ghép ca đó vào thông ca, lập lại phiếu rồi tính bảng lần hai.
+  const bang = () => bangLuongNgay({ W, L, D, P, T: phieuTrangThai(P, L).T, thang: month, duyet: [...duyet], thuKhac: thuKhac || {}, tep: tepSo(meta?.at) });
+  const tinh = () => { P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KTs }); B = W ? bang() : null;
+    if (B) { const tc0 = X?.thong_ca || [], tc = thongCaChotHrm(B, W, tc0); if (tc !== tc0) { P = phieuHrm(D, { ...(X || {}), thong_ca: tc, ngoai: NN, khoan: KTs }); B = bang(); } }
     CAN_BU = !!BU?.can && !daChot; if (B) ganBu(B, BU?.ds || []); FX = B && L ? fileHrm(P, L, mau, XONG, B.tu) : null; };
   // ca thử việc đã tích ở tháng trước / tháng sau (thử việc có thể vắt qua hai tháng) — chỉ đọc khi anh bấm nút lần đầu
   let thuKhac = null;
