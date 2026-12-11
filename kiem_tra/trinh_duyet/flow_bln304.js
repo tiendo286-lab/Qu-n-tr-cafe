@@ -291,6 +291,9 @@ export default async ({ sleep, out }) => {
         ok(coThe().length >= 1 && coThe().every((c) => !c.checked && !xong().includes(c.dataset.dy)) && !xong().includes(kA) && $('#bln-pt-zip').disabled, '29e. Bỏ tích phiếu đang hiện: lưu lên máy chủ, ô nào cũng bỏ tích');
         await bam('#bln-pt-tichhet', /Đã tích/);
         ok(coThe().every((c) => c.checked && xong().includes(c.dataset.dy)) && $('#bln-pt-tichhet').disabled && !$('#bln-pt-zip').disabled, '29f. Tích hết phiếu đang hiện: lưu hết lên máy chủ, ô nào cũng tích, nút Tải sáng');
+        { let ten = ''; const goc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) ten = this.download; else goc.call(this); };
+          $('#bln-pt-zip').click(); await wait(() => ten, 80); HTMLAnchorElement.prototype.click = goc;
+          ok(ten === `Phieu-HRM-${month}.zip`, '29h. bấm Tải tất cả ở thẻ Phiếu sẽ tải: tải về file nén Phieu-HRM-<tháng>.zip'); }
         await bam('#bln-pt-bohet', /bỏ tích/); ok(!xong().includes(kA), '29g. bỏ tích lại: về như trước');
         tran('29'); }
       // Ghép mã thử việc: Z có ca web, mã không có trên HRM; trên HRM có mã 777 cùng tên

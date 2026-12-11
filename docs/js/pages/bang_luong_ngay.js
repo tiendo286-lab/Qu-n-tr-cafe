@@ -350,7 +350,7 @@ export async function render({ params, me }) {
         try { const m = {}; for (const f of fs) Object.assign(m, docMauHrm(Object.values(await docTrang(f))[0] || [])); mau = m; nMau = fs.length; $('#bln-fkq').innerHTML = ''; }
         catch (e) { mau = {}; nMau = 0; $('#bln-fkq').innerHTML = str(html`<div class="alert error" id="bln-mau-loi">${e.message}</div>`); }
         const y = scrollY; tinh(); ve(); scrollTo(0, y); });
-      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('#bln-cuoi button'); if (!b) return; const o = $('#bln-fkq');
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('#bln-cuoi button, #bln-pt-zip'); if (!b) return;   // 11/12: nút Tải tất cả của thẻ Phiếu sẽ tải nằm ngoài khung Cuối tháng const o = $('#bln-fkq');
         if ((b.id === 'bln-x-zip' || b.id === 'bln-pt-zip') && FX && L) { b.disabled = true;
           try { const X = await xlsx();
             { await loadScript('lib/jszip-3.10.1/jszip.min.js'); const zip = new window.JSZip(); for (const f of FX.files) zip.file(f.ten, X.write(sach(X, f), { type: 'array', bookType: 'xlsx' }));
