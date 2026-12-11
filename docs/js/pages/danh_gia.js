@@ -1,9 +1,9 @@
 // Đánh giá nhân viên (quản lý): bảng điểm tháng từng người, giải trình chờ xem, trừ điểm bất cứ lúc nào; Chủ mở lại tháng đã khóa và sửa tên tiêu chí
-import { render as rerender } from '../app.js?v=2026.12.10.33';
-import { rpc } from '../sb.js?v=2026.12.10.33';
-import { dmy } from '../tien.js?v=2026.12.10.33';
-import { $, $$, flash, go, html, norm, showSaved } from '../ui.js?v=2026.12.10.33';
-import { DG_CSS, fillPhotos, fineMoney, markCard, monthLabel, openEmployee, rating } from '../danh_gia.js?v=2026.12.10.33';
+import { render as rerender } from '../app.js?v=2026.12.11.1';
+import { rpc } from '../sb.js?v=2026.12.11.1';
+import { dmy } from '../tien.js?v=2026.12.11.1';
+import { $, $$, flash, go, html, norm, showSaved } from '../ui.js?v=2026.12.11.1';
+import { DG_CSS, fillPhotos, fineMoney, markCard, monthLabel, openEmployee, rating } from '../danh_gia.js?v=2026.12.11.1';
 
 export const perm = 'doi_soat';
 

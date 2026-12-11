@@ -2,9 +2,9 @@
 // (Công nợ › Ghi nợ · "Thành nợ" khoản chi của phiếu ca · Đối soát ca › Ghi nhận nợ). Từ bước 172 máy chủ chỉ nhận tên có trong
 // danh sách người nợ của cơ sở → chọn trong danh sách (chia nhóm như Sổ thu chi), chưa có thì "+ Thêm người nợ…" ngay trong hộp.
 // Không lấy được danh sách (vd không có quyền Sổ thu chi) → loadPeople trả null, hộp dùng lại ô gõ tên như cũ (máy chủ vẫn kiểm tên).
-import { rpc } from './sb.js?v=2026.12.10.33';
-import { dialog, html, str } from './ui.js?v=2026.12.10.33';
-import { DEBT_GRP_SHORT } from './ca_chung.js?v=2026.12.10.33';
+import { rpc } from './sb.js?v=2026.12.11.1';
+import { dialog, html, str } from './ui.js?v=2026.12.11.1';
+import { DEBT_GRP_SHORT } from './ca_chung.js?v=2026.12.11.1';
 
 export const GRP_NO = DEBT_GRP_SHORT;   // chặng 6.4: 4 nhóm
 
