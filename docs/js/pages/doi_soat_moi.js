@@ -617,6 +617,8 @@ export async function render({ params }) {
           ev.preventDefault(); const f = ev.currentTarget; const amt = parseMoney(f.amt.value); const m = f.querySelector('input[name=month]:checked')?.value;
           if (!(amt > 0)) { err2(d, new Error('Nhập số tiền lớn hơn 0.')); return; }
           if (!m) { err2(d, new Error('Chọn tiền của tháng nào.')); return; }
+          // tệp 308 (anh Tiến 14/12): số phiếu lớn hơn phần thiếu vẫn cho lưu, chỉ hỏi lại (phòng gõ nhầm) — phần dư thành ca thừa chuyển khoản
+          if (goi > 0 && amt > goi && !window.confirm(`Số tiền phiếu (${money(amt)}) lớn hơn phần chuyển khoản còn thiếu của ca (${money(goi)}).\nLưu thì ca sẽ THỪA chuyển khoản${thieu > 0 ? ' ' + money(amt - thieu) : ''} — xử lý ở Xử lý lệch.\nVẫn lưu phiếu ${money(amt)}?`)) return;
           run2(d, async () => { await rpc('app_ca_ve_quy_save', { p_report: id, p: { amount: amt, month: m, account_id: f.acc ? Number(f.acc.value) : null, note: f.note.value.trim() } }); VQ_SEEN.add(Number(id)); await reload(); showSaved('Đã lưu phiếu chuyển tiền về quỹ'); });
         });
       };

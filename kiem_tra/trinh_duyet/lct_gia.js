@@ -33,7 +33,7 @@ export function makeLct(T, me, CA) {
       if (m.closed) throw new Error('Tháng này của cơ sở này đã CHỐT — Chủ mở lại tháng trước khi ghi thêm phiếu rút.');
       const cap = Math.max(-(x.received + Number(x.kho || 0)), Number(x.thieu || 0));   // tệp 276
       if (!(cap > 0)) throw new Error('Chuyển khoản của ca này không thiếu và ngân hàng không nhận âm — không cần phiếu chuyển tiền về quỹ.');
-      if (p.amount > cap) throw new Error(`Số tiền phiếu (${p.amount.toLocaleString('vi-VN')}đ) lớn hơn phần chuyển khoản còn thiếu của ca (${cap.toLocaleString('vi-VN')}đ).`);
+      // tệp 308: bỏ chặn số phiếu lớn hơn phần thiếu
       x.slips = x.slips || []; const id = 800 + x.slips.length + 1;
       const k = (x.accounts || []).find((a) => a.id === p.account_id) || (x.accounts || [])[0] || {};
       const th = Math.min(Number(x.thieu || 0), p.amount);

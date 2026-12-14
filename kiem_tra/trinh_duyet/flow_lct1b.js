@@ -89,6 +89,23 @@ export default async ({ sleep, out }) => {
     ok(!/Chuyển tiền về quỹ|chưa có phiếu/.test(e), 'Nợ Kho tổng đủ thì không chặn vì phần âm: ' + e);
     try { await rpc('app_ds2_reopen', { p_report: ID, p_reason: 'thử' }); } catch (_) { /* chưa Hoàn thành */ }
     window.__VQ[ID].kho = 0;
+    // 5c. tệp 308 (anh Tiến 14/12): số phiếu lớn hơn phần thiếu → web hỏi lại; không đồng ý thì không gửi, đồng ý thì vẫn lưu
+    window.__VQ[ID].thieu = 131346000;
+    await go(`#/ca/doi-soat?id=${ID}&tab=tien`, '#dsm-ckadd'); d = await moQuy();
+    const cf0 = window.confirm; const hoi = []; const n5 = calls('app_ca_ve_quy_save').length;
+    set(d.querySelector('[name=amt]'), '131.846.000'); d.querySelector('input[name=month][value="2026-11"]').checked = true;
+    window.confirm = (t) => { hoi.push(t); return false; };
+    d.querySelector('form').requestSubmit(); await sleep(400);
+    ok(hoi.length === 1 && /lớn hơn phần chuyển khoản còn thiếu/.test(hoi[0]) && /THỪA chuyển khoản 500\.000/.test(hoi[0]), 'số lớn hơn phần thiếu: web hỏi lại, nói rõ thừa 500.000: ' + (hoi[0] || '').slice(0, 200));
+    ok(calls('app_ca_ve_quy_save').length === n5 && !!dlg(), 'không đồng ý thì không gửi, hộp còn mở');
+    window.confirm = (t) => { hoi.push(t); return true; };
+    d.querySelector('form').requestSubmit(); await wait(() => !dlg(), 60); await sleep(400);
+    window.confirm = cf0;
+    const s5 = calls('app_ca_ve_quy_save');
+    ok(s5.length === n5 + 1 && s5[s5.length - 1][2].p.amount === 131846000, 'đồng ý thì lưu đúng số lớn hơn phần thiếu (không bị chặn)');
+    ok(/131\.846\.000/.test(txt('#dsm-ckra')), 'phiếu hiện trong khung: ' + txt('#dsm-ckra').slice(0, 160));
+    fits('phiếu lớn hơn phần thiếu');
+    window.__VQ[ID].slips = []; window.__VQ[ID].received = -131346000; window.__VQ[ID].accounts[0].received = -131500000; delete window.__VQ[ID].thieu;
     // 6. phiếu Chủ đã nhận: không xoá được
     window.__VQ[ID].can = false; window.__VQ[ID].slips = [{ out_id: 7, amount: 1000, month: '2026-12', status: 'da_nhan', account: 'NH thử 0001' }];
     await go(`#/ca/doi-soat?id=${ID}&tab=tien`, '#dsm-ckra');
