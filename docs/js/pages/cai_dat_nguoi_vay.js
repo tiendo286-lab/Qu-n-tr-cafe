@@ -1,7 +1,7 @@
 // Cài đặt › Người vay (bước 64): danh sách người ngoài được cho vay (nhân viên không vay). Chủ / Quản lý tổng sửa.
-import { render as rerender } from '../app.js?v=2026.12.11.8';
-import { rpc } from '../sb.js?v=2026.12.11.8';
-import { $, $$, flash, html, showSaved } from '../ui.js?v=2026.12.11.8';
+import { render as rerender } from '../app.js?v=2026.12.14.1';
+import { rpc } from '../sb.js?v=2026.12.14.1';
+import { $, $$, flash, html, showSaved } from '../ui.js?v=2026.12.14.1';
 
 export const perm = ['doi_soat', 'chot_thang'];
 
