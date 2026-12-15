@@ -152,6 +152,29 @@ export function noKhoi(B, D, o) {
 }
 
 // o = { cn, p, isChu, viaStc (Sổ thu chi mở được — Thu nợ đi app_stc_collect), reload(), catOpts() → Promise<html option>, link(over) }
+// tệp 311: hộp Chủ Duyệt / Từ chối đề nghị Quán chịu — dùng ở trang Công nợ và khung Khách nợ của Chốt tháng.
+// xong(dl, chữ): đóng hộp + báo + tải lại (mỗi trang tự đưa).
+export function qcDuyetHop({ id, ten, amount, date, q, opts, xong }) {
+  const dl = dialog(html`<form class="stack cn-dlg" style="gap:12px"><h2 style="margin:0">Duyệt Quán chịu ${vnd(amount)}</h2>
+    <div>${ten || 'Khách'} · nợ ngày ${dmy(date).slice(0, 5)}</div>
+    <div class="alert info">${q.by} đề nghị lúc ${String(q.at || '').slice(11, 16)} ${dmy(String(q.at || '').slice(0, 10)).slice(0, 5)}<br>Lý do: <b>${q.reason}</b></div>
+    <label class="field"><span>Tính vào hạng mục chi</span><select class="input" name="cat"><option value="">— Chọn hạng mục —</option>${opts}</select></label>
+    <div class="st-meta">Duyệt: khoản nợ đóng lại, ${vnd(amount)} tính vào chi phí của tháng, tiền quỹ không đổi.</div>
+    <label class="field"><span>Lời nhắn khi từ chối</span><input class="input" name="note" maxlength="300" autocomplete="off" placeholder="vd: còn đòi được, gọi lại khách"></label><div class="cn-err" role="alert"></div>
+    <div class="toolbar" style="justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm secondary" data-x>Thôi</button><button type="button" class="btn sm secondary danger" data-tc>Từ chối</button><button class="btn sm" type="submit">Duyệt</button></div></form>`);
+  const f = dl.querySelector('form'); if (q.category_id) f.cat.value = String(q.category_id);
+  const err = (e) => { dl.querySelector('.cn-err').innerHTML = str(html`<div class="alert error">${e.message || e}</div>`); };
+  dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+  dl.querySelector('[data-tc]').addEventListener('click', () => khoaNut(dl, async () => {
+    try { const nt = f.note.value.trim(); if (!nt) throw new Error('Ghi lời nhắn cho quản lý (vì sao từ chối).');
+      await rpc('app_cn_qc_tu_choi', { p_debt: Number(id), p_note: nt }); xong(dl, 'Đã từ chối — khoản nợ vẫn còn.'); } catch (e) { err(e); } }));
+  f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(dl, async () => {
+    try { if (!f.cat.value) throw new Error('Chọn hạng mục chi.');
+      await rpc('app_cn_qc_duyet', { p_debt: Number(id), p_category: Number(f.cat.value) }); xong(dl, 'Đã duyệt Quán chịu — tính vào chi phí của tháng.'); } catch (e) { err(e); }
+  }); });
+  return dl;
+}
+
 export function noBind(root, B, D, o) {
   const box = $('#stc-no', root); if (!box || !B) return;
   const today = B.today; const P = people(B.rows, today);
@@ -243,22 +266,7 @@ export function noBind(root, B, D, o) {
   async function duyet(r) {
     const q = moMap(B).get(Number(r.id))?.qc; if (!q) { flash('Đề nghị này vừa thay đổi — tải lại trang.'); return; }
     let opts = ''; try { opts = await o.catOpts(); } catch (_) { /* không tải được hạng mục */ }
-    const dl = dialog(html`<form class="stack cn-dlg" style="gap:12px"><h2 style="margin:0">Duyệt Quán chịu ${vnd(r.amount)}</h2>
-      <div>${dispName(r) || 'Khách'} · nợ ngày ${dmy(r.date).slice(0, 5)}</div>
-      <div class="alert info">${q.by} đề nghị lúc ${String(q.at || '').slice(11, 16)} ${dmy(String(q.at || '').slice(0, 10)).slice(0, 5)}<br>Lý do: <b>${q.reason}</b></div>
-      <label class="field"><span>Tính vào hạng mục chi</span><select class="input" name="cat"><option value="">— Chọn hạng mục —</option>${opts}</select></label>
-      <div class="st-meta">Duyệt: khoản nợ đóng lại, ${vnd(r.amount)} tính vào chi phí của tháng, tiền quỹ không đổi.</div>
-      <label class="field"><span>Lời nhắn khi từ chối</span><input class="input" name="note" maxlength="300" autocomplete="off" placeholder="vd: còn đòi được, gọi lại khách"></label><div class="cn-err" role="alert"></div>
-      <div class="toolbar" style="justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm secondary" data-x>Thôi</button><button type="button" class="btn sm secondary danger" data-tc>Từ chối</button><button class="btn sm" type="submit">Duyệt</button></div></form>`);
-    const f = dl.querySelector('form'); if (q.category_id) f.cat.value = String(q.category_id);
-    dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-    dl.querySelector('[data-tc]').addEventListener('click', () => khoaNut(dl, async () => {
-      try { const nt = f.note.value.trim(); if (!nt) throw new Error('Ghi lời nhắn cho quản lý (vì sao từ chối).');
-        await rpc('app_cn_qc_tu_choi', { p_debt: Number(r.id), p_note: nt }); done(dl, 'Đã từ chối — khoản nợ vẫn còn.'); } catch (e) { err(dl, e); } }));
-    f.addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(dl, async () => {
-      try { if (!f.cat.value) throw new Error('Chọn hạng mục chi.');
-        await rpc('app_cn_qc_duyet', { p_debt: Number(r.id), p_category: Number(f.cat.value) }); done(dl, 'Đã duyệt Quán chịu — tính vào chi phí của tháng.'); } catch (e) { err(dl, e); }
-    }); });
+    qcDuyetHop({ id: r.id, ten: dispName(r), amount: r.amount, date: r.date, q, opts, xong: done });
   }
   async function unthu(b, r) {
     if (!confirm('Bỏ lần thu này? Khoản nợ quay lại "chưa trả", Sổ thu chi bỏ khoản thu.')) return;

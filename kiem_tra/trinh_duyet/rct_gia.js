@@ -91,6 +91,16 @@ export function makeRct(T, me, CA) {
       return { dk: { ...dk, xem: dk.xem || R.xem || [] }, chot: chotOf(p_branch, p_month), closed: khoa(p_branch, p_month), can: tienCan(p_branch), log: R.tienLog.filter((l) => l.b === p_branch && l.m === p_month).slice().reverse(),
         ...(R.no282 ? { no: R.no282.map((x) => ({ ...x })), qc: R.no282.filter((x) => x.collect_kind === 'quan_chiu') } : {}), ...(R.tm_con === undefined ? {} : { tm_con: R.tm_con }) };
     },
+    // tệp 311 (khung Khách nợ của Chốt tháng hiện đề nghị Quán chịu chờ Chủ duyệt): R.mo311 = { [id nợ]: { qc, tu_choi } } — không gán thì dùng giả lập của trang Công nợ (p5_gia)
+    app_cn_mo_info: ((cu) => (a) => (R.mo311 ? { chu: chu(), ds: Object.entries(R.mo311).map(([id, x]) => ({ id: Number(id), chiu: 'Ca thử', chiu_khac: false, nhan: [], khong: false, can_dn: !chu(), tu_choi: null, ...x,
+      qc: x.qc ? { ...x.qc, mine: x.qc.acc === me.account_id } : null })) } : cu(a)))(CA.app_cn_mo_info),
+    app_cn_qc_duyet: ((cu) => (a) => { if (!R.mo311) return cu(a); R.log.push(['app_cn_qc_duyet', Number(a.p_debt), a.p_category]); if (!chu()) throw new Error('Chỉ Chủ duyệt Quán chịu được.');
+      const x = R.mo311[a.p_debt]; if (!x || !x.qc) throw new Error('Không còn đề nghị nào đang chờ — tải lại trang.'); x.qc = null;
+      const n = (R.no282 || []).find((y) => y.id === Number(a.p_debt)); if (n) Object.assign(n, { closed_at: now(), collect_kind: 'quan_chiu', close_note: 'Chủ duyệt đề nghị' }); })(CA.app_cn_qc_duyet),
+    app_cn_qc_tu_choi: ((cu) => (a) => { if (!R.mo311) return cu(a); R.log.push(['app_cn_qc_tu_choi', Number(a.p_debt), a.p_note]); if (!chu()) throw new Error('Chỉ Chủ từ chối được.');
+      if (!(a.p_note || '').trim()) throw new Error('Ghi lời nhắn cho quản lý (vì sao từ chối).'); const x = R.mo311[a.p_debt]; x.qc = null; x.tu_choi = { note: a.p_note, at: now() }; })(CA.app_cn_qc_tu_choi),
+    app_cn_qc_rut: ((cu) => (a) => { if (!R.mo311) return cu(a); R.log.push(['app_cn_qc_rut', Number(a.p_debt)]); const x = R.mo311[a.p_debt];
+      if (!x || !x.qc) throw new Error('Không còn đề nghị nào đang chờ — tải lại trang.'); if (x.qc.acc !== me.account_id) throw new Error('Chỉ người đề nghị rút được đề nghị này.'); x.qc = null; })(CA.app_cn_qc_rut),
     // tệp 282: Quán chịu nợ khách (chỉ Chủ) · Huỷ · Đã thu ngoài ca · Trừ lương — chỉ cho khoản nợ mẫu R.no282
     app_cn_quan_chiu({ p_debt, p_category, p_reason }) {
       R.log.push(['app_cn_quan_chiu', Number(p_debt), p_category, p_reason]);
