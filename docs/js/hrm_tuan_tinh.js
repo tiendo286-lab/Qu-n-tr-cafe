@@ -105,8 +105,10 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
 
 // So danh sách việc với sổ (dòng sổ: { id, k, loai, tien, d, cs, trang, … }). V = kết quả viecTuan (dùng khop, bo).
 // Trả { moi: [viec], giu: [{ ...dòng sổ, v }], xoa: [{ ...dòng sổ, hanh: 'huy' | 'cho_xoa' }] }:
-//   giu  = dòng sổ trùng khoá + loại + tiền + ngày + quán với một việc; hoặc với việc HRM đã có (máy đã làm xong); hoặc việc máy đang bỏ qua (anh quyết, không tự xoá)
-//   xoa  = dòng sổ không còn đúng: còn 'cho' (máy chưa làm) / việc HRM đã có mà máy chưa làm → huỷ; đã làm / đã thấy / lỗi → chờ máy xoá trên HRM
+//   giu  = dòng sổ trùng khoá + loại + tiền + ngày + quán với một việc; hoặc đã làm / đã thấy / LỖI mà HRM đã có đúng việc đó (máy lập rồi mới báo lỗi —
+//          rà soát C2: không được xoá phiếu đúng); hoặc đã làm / lỗi của việc máy đang bỏ qua (anh quyết, không tự xoá)
+//   xoa  = dòng sổ không còn đúng: còn 'cho' (máy chưa làm gì trên HRM) mà việc đã khác số / HRM đã có / máy nay bỏ qua → huỷ;
+//          đã làm / đã thấy / lỗi mà việc đã khác số hoặc không còn → chờ máy xoá trên HRM
 //   moi  = việc chưa có dòng sổ đúng số (dòng đang chờ xoá / xoá lỗi để nguyên, không tính).
 //          Việc Chủ đã Hoàn lại (dòng chờ xoá / đã hoàn lại / xoá lỗi CÙNG SỐ) không thành việc mới — máy không tự lập lại, nút Đồng ý không gửi lại;
 //          số đổi (anh sửa web, chốt lại tuần) thì là việc mới.
@@ -123,9 +125,9 @@ export function soVoiSo(viec = [], so = [], V = {}) {
     const v = (viec || []).find((x) => x.k === s.k && !dung.has(x.k));
     if (v) { if (cung(v, s)) { giu.push({ ...s, v }); dung.add(v.k); } else bo1(s); continue; }
     const kh = khop.find((x) => x.k === s.k);
-    if (kh) { if (!cung(kh, s)) bo1(s); else if (s.trang === 'cho' || s.trang === 'loi') bo1(s, 'huy'); else giu.push({ ...s, v: kh }); continue; }
+    if (kh) { if (!cung(kh, s)) bo1(s); else if (s.trang === 'cho') bo1(s, 'huy'); else giu.push({ ...s, v: kh }); continue; }
     const b = bo.find((x) => ho(x.k) === ho(s.k));
-    if (b) { giu.push({ ...s, v: b }); continue; }
+    if (b) { if (s.trang === 'cho') bo1(s, 'huy'); else giu.push({ ...s, v: b }); continue; }
     bo1(s);
   }
   const daHoan = (v) => (so || []).some((s) => HOAN.has(s.trang) && s.k === v.k && cung(v, s));
@@ -158,13 +160,14 @@ export function ganEmail(rows = [], nv = {}) {
   return { dong, thieu };
 }
 
-// Sau khi lấy file HRM mới: dòng sổ 'da_lam' / 'loi' nào đã thấy trên HRM → id.
-//   phiếu: có phiếu cùng cộng / trừ mang mã sổ ở cuối ghi chú · lịch: viecTuan (trên file mới) xếp ca đó vào "HRM đã tự phạt" (khop, nguon 'phat').
+// Sau khi lấy file HRM mới: dòng sổ 'da_lam' / 'loi' / 'cho' nào đã thấy trên HRM → id.
+//   phiếu: có phiếu cùng cộng / trừ mang mã sổ ở cuối ghi chú (chỉ máy ghi mã sổ → dòng còn "chờ" mà file đã có = máy lập rồi báo web hỏng);
+//   lịch: viecTuan (trên file mới) xếp ca đó vào "HRM đã tự phạt" (khop, nguon 'phat') — dòng còn "chờ" chỉ khi máy đã thử thêm (thu_lan > 0, rà soát I4).
 export function thayTren(L, so = [], khop = []) {
   const ma = new Map(); for (const x of L?.phieu || []) { const id = timMaSo(x.ghi); if (id != null) ma.set(id, !!x.tru); }
   const kh = new Set((khop || []).filter((x) => x.nguon === 'phat').map((x) => x.k));
-  return (so || []).filter((s) => (s.trang === 'da_lam' || s.trang === 'loi')
-    && (s.loai === 'lich' ? kh.has(s.k) : ma.has(Number(s.id)) && ma.get(Number(s.id)) === (s.loai === 'tru'))).map((s) => Number(s.id));
+  return (so || []).filter((s) => (s.trang === 'da_lam' || s.trang === 'loi' || s.trang === 'cho')
+    && (s.loai === 'lich' ? kh.has(s.k) && (s.trang !== 'cho' || Number(s.thu_lan) > 0) : ma.has(Number(s.id)) && ma.get(Number(s.id)) === (s.loai === 'tru'))).map((s) => Number(s.id));
 }
 
 // Bảng lương theo ngày (spec ý 8): phiếu x2 / trừ / phạt của ngày thuộc tuần đang Chốt tuần do máy lo → trang không hiện ô "đồng ý lập",
@@ -188,15 +191,26 @@ function chuSo(s) {
 }
 export function mayLo({ P = null, T = null, hrmLe = [], L = null, B = null, tuanChot = [], so = [], khoa = false } = {}) {
   const M = new Map(), song = (so || []).filter((s) => s.trang !== 'huy'), cuaMay = (i) => !i.tm && ['x2', 'tru', 'phat'].includes(i.loai);
-  // 1. phiếu đã có dòng sổ (mọi tuần, kể cả tuần đã mở lại): chữ theo sổ — máy đã / sẽ làm trên HRM, không trả ô tích (tránh lập hai lần)
+  const chot = new Set(tuanChot || []), Vt = new Map();
+  const viecCua = (tu) => { if (!Vt.has(tu)) Vt.set(tu, khoa || !chot.has(tu) ? null : viecTuan({ P, T, hrmLe, L, B, tu })); return Vt.get(tu); };   // việc máy làm của tuần đang chốt
+  // 1. phiếu đã có dòng sổ (mọi tuần, kể cả tuần đã mở lại): chữ theo sổ — máy đã / sẽ làm trên HRM, không trả ô tích (tránh lập hai lần).
+  //    Rà soát I5 / M1: dòng "chờ" mà máy sẽ không làm (tuần đã mở lại, tháng đã chốt, số liệu đã đổi) và dòng "lỗi" → trả ô tích, kẻo phiếu lọt khỏi file cuối tháng
+  //    (phiếu HRM đã có thì file Cuối tháng tự bỏ như cũ).
   for (const p of P?.hrm || []) for (const i of p.items || []) {
     if (!cuaMay(i)) continue;
     const mk = khoaMay(i.k), s = song.filter((x) => mk.includes(String(x.k))).sort((a, b) => Number(b.id) - Number(a.id))[0], c = s && chuSo(s);
-    if (c) M.set(i.k, { lop: c[0], chu: c[1], giu: !!c[2] });   // đã hoàn lại: máy không làm lại → trả ô tích (anh tự lập như cũ)
+    if (!c) continue;
+    let o = { lop: c[0], chu: c[1], giu: !!c[2] };   // đã hoàn lại: máy không làm lại → trả ô tích (anh tự lập như cũ)
+    if (s.trang === 'cho') {
+      const V = viecCua(s.tu), dung = !!V && V.viec.some((v) => v.k === s.k && cungViec(v, { ...s, d: s.ngay }));
+      if (!dung) o = { lop: 'do', giu: true, chu: !chot.has(s.tu) ? 'Anh đã Đồng ý nhưng tuần đã mở lại — máy không lập; chốt lại tuần, hoặc tích lập như cũ'
+        : khoa ? 'Tháng đã Chốt tháng — máy không sửa, anh tự lập như cũ' : 'Anh đã Đồng ý nhưng số liệu đã đổi — máy không làm; anh Đồng ý lại ở Chốt tuần, hoặc tích lập như cũ' };
+    } else if (s.trang === 'loi') o.giu = true;
+    M.set(i.k, o);
   }
   // 2. phiếu chưa có dòng sổ của tuần đang chốt: máy sẽ làm / HRM đã có / máy bỏ qua
   for (const tu of tuanChot || []) {
-    const ngay = new Set(ngayTuan(tu)), V = khoa ? null : viecTuan({ P, T, hrmLe, L, B, tu });
+    const ngay = new Set(ngayTuan(tu)), V = viecCua(tu);
     for (const p of P?.hrm || []) for (const i of p.items || []) {
       if (!cuaMay(i) || !ngay.has(i.date) || M.has(i.k)) continue;
       const mk = khoaMay(i.k);

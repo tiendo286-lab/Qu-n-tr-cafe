@@ -7,6 +7,8 @@
 -- Quyền: Đồng ý / Hoàn lại / bật tự lập: CHỈ Chủ (cả khi máy tự đồng ý: thẻ Milano phải đăng nhập bằng Chủ). Xem sổ: Chủ + Quản lý tổng.
 -- Tiện ích: người xem được bảng công (app__bc_hrm_can, như tệp 296) — chỉ làm việc Chủ đã đồng ý, không tạo việc mới.
 -- Tháng đã Chốt bảng công (app__cv_open = false): không đồng ý việc mới, máy không làm.
+-- Rà soát cuối (16/12): chỉ MỘT máy giữ lượt sửa HRM (hrm_may_giu, mã máy của tiện ích; máy im quá 30 phút thì máy khác nhận) — hai máy cùng lập một phiếu
+--   là trả x2 hai lần; thu_lan = số lần máy bắt đầu thêm lịch (lần sau thấy "có sẵn" = máy đã thêm ở lần trước); Chủ huỷ đúng lúc máy đang làm → chờ máy gỡ.
 
 alter table public.hrm_tuan add column if not exists dong_y_luc text;
 alter table public.hrm_tuan add column if not exists dong_y_boi bigint;
@@ -26,8 +28,10 @@ create table if not exists public.hrm_sua_so (
   co_san boolean not null default false,               -- lịch: HRM đã có sẵn người đó ở ô (máy không thêm) → Hoàn lại không gỡ
   dong_y_luc text, dong_y_boi bigint, dong_y_may boolean not null default false,
   lam_luc text, thay_luc text, xoa_yc_luc text, xoa_yc_boi bigint, xoa_luc text,
-  tao_luc text not null default public.vn_now_text()
+  tao_luc text not null default public.vn_now_text(),
+  thu_lan int not null default 0                       -- số lần máy bắt đầu làm việc này (app_hrm_may_bat)
 );
+alter table public.hrm_sua_so add column if not exists thu_lan int not null default 0;
 -- một khoá chỉ một dòng đang có hiệu lực (dòng chờ xoá / xoá lỗi đứng ngoài: máy gỡ việc cũ rồi làm việc mới cùng khoá)
 create unique index if not exists hrm_sua_so_k_con on public.hrm_sua_so(k) where trang in ('cho', 'da_lam', 'da_thay', 'loi');
 create index if not exists hrm_sua_so_tu on public.hrm_sua_so(tu);
@@ -44,6 +48,15 @@ create table if not exists public.hrm_may_nk (
 create index if not exists hrm_may_nk_luc on public.hrm_may_nk(luc);
 alter table public.hrm_may_nk enable row level security;
 revoke all on public.hrm_may_nk from anon, authenticated;
+
+-- máy đang giữ lượt sửa HRM (một dòng): mã máy của tiện ích + lần cuối hỏi / báo việc
+create table if not exists public.hrm_may_giu (
+  id int primary key default 1 check (id = 1),
+  may text not null,
+  luc timestamptz not null default now()
+);
+alter table public.hrm_may_giu enable row level security;
+revoke all on public.hrm_may_giu from anon, authenticated;
 
 -- ---------- hàm phụ (web không gọi được)
 create or replace function public.app__hrm_la_chu() returns boolean
@@ -76,6 +89,20 @@ create or replace function public.app__hrm_thang_dong(p_tu date) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(distinct to_char(x, 'YYYY-MM')), '[]') from generate_series(p_tu, p_tu + 6, interval '1 day') x where not public.app__cv_open(to_char(x, 'YYYY-MM-DD'))
 $$;
+-- Giữ lượt cho máy p_may (giữ sẵn / máy cũ im quá 30 phút → nhận). Trả null = máy này giữ lượt; chữ = máy khác đang giữ.
+create or replace function public.app__hrm_giu(p_may text) returns text
+language plpgsql security definer set search_path = public as $$
+declare g public.hrm_may_giu;
+begin
+  if coalesce(p_may, '') !~ '^[A-Za-z0-9-]{8,64}$' then raise exception 'Tiện ích chưa có mã máy — cập nhật tiện ích "Milano — Lấy số liệu HRM".'; end if;
+  insert into public.hrm_may_giu(id, may, luc) values (1, p_may, now())
+    on conflict (id) do update set may = excluded.may, luc = excluded.luc
+    where public.hrm_may_giu.may = excluded.may or public.hrm_may_giu.luc < now() - interval '30 minutes';
+  select * into g from public.hrm_may_giu where id = 1;
+  if g.may = p_may then return null; end if;
+  return format('Máy khác đang sửa HRM (hỏi việc lần cuối %s) — máy này không làm. Chỉ để tiện ích sửa HRM chạy ở một máy.', to_char(g.luc at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI DD/MM'));
+end $$;
+revoke all on function public.app__hrm_giu(text) from public, anon, authenticated;
 revoke all on function public.app__hrm_la_chu() from public, anon, authenticated;
 revoke all on function public.app__hrm_tu_lap() from public, anon, authenticated;
 revoke all on function public.app__hrm_tu(text) from public, anon, authenticated;
@@ -209,12 +236,22 @@ end $$;
 -- ---------- tiện ích Chrome (thẻ Milano đã đăng nhập)
 -- lam = việc chờ của tuần đang chốt · xoa = việc chờ gỡ · cho_thay = đã làm / lỗi (đợi file mới) — chỉ tháng chưa Chốt bảng công
 -- tuan_tu_lap (khi đã bật tự lập): tuần đang chốt trong 8 tuần gần nhất; moi = chốt sau lần đồng ý cuối (cần tính ngay)
-create or replace function public.app_hrm_may_viec() returns jsonb
-language plpgsql stable security definer set search_path = public as $$
-declare tl boolean := public.app__hrm_tu_lap();
+-- nk_thang = { 'YYYY-MM': { tinh, lay } }: lần máy Tính lại lương / lấy file gần nhất của tháng (web chỉ làm khi file lấy sau khi tính lại, sau khi hết tuần)
+-- p_may = mã máy của tiện ích: máy khác đang giữ lượt → ban (chữ), không có việc.
+drop function if exists public.app_hrm_may_viec();
+create or replace function public.app_hrm_may_viec(p_may text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare tl boolean := public.app__hrm_tu_lap(); ban text;
 begin
   if not public.app__bc_hrm_can() then raise exception 'Không có quyền.'; end if;
+  ban := public.app__hrm_giu(p_may);
+  if ban is not null then
+    return jsonb_build_object('ban', ban, 'tu_lap', tl, 'la_chu', public.app__hrm_la_chu(), 'lam', '[]'::jsonb, 'xoa', '[]'::jsonb, 'cho_thay', '[]'::jsonb, 'tuan_tu_lap', '[]'::jsonb, 'nk_thang', '{}'::jsonb);
+  end if;
   return jsonb_build_object('tu_lap', tl, 'la_chu', public.app__hrm_la_chu(),
+    'nk_thang', coalesce((select jsonb_object_agg(z.thang, jsonb_build_object('tinh', z.tinh, 'lay', z.lay)) from (
+                  select n.thang, max(n.luc) filter (where n.loai = 'tinh_lai') tinh, max(n.luc) filter (where n.loai = 'lay_file') lay
+                    from public.hrm_may_nk n where n.thang is not null group by n.thang) z), '{}'::jsonb),
     'lam', coalesce((select jsonb_agg(public.app__hrm_so_j(s) order by s.ngay, s.id) from public.hrm_sua_so s join public.hrm_tuan t on t.tu = s.tu
                       where s.trang = 'cho' and t.dang_chot and public.app__cv_open(s.ngay)), '[]'),
     'xoa', coalesce((select jsonb_agg(public.app__hrm_so_j(s) order by s.ngay, s.id) from public.hrm_sua_so s where s.trang = 'cho_xoa' and public.app__cv_open(s.ngay)), '[]'),
@@ -225,17 +262,37 @@ begin
                        and (public.app__cv_open(to_char(t.tu, 'YYYY-MM-DD')) or public.app__cv_open(to_char(t.tu + 6, 'YYYY-MM-DD')))), '[]') end);
 end $$;
 
--- Kết quả một việc: chờ → đã làm (p_ok; p_loi = 'co_san': lịch HRM có sẵn, máy không thêm) | lỗi · chờ xoá → đã hoàn lại | xoá lỗi
-create or replace function public.app_hrm_may_ket(p_id bigint, p_ok boolean, p_loi text) returns jsonb
+-- Máy bắt đầu một việc chờ (trước khi bấm trên HRM): thu_lan + 1. Trả số lần.
+create or replace function public.app_hrm_may_bat(p_id bigint, p_may text) returns int
 language plpgsql security definer set search_path = public as $$
-declare s public.hrm_sua_so; bay text := public.vn_now_text(); ly text := left(nullif(btrim(coalesce(p_loi, '')), ''), 500);
+declare n int;
 begin
   if not public.app__bc_hrm_can() then raise exception 'Không có quyền.'; end if;
+  if public.app__hrm_giu(p_may) is not null then raise exception 'Máy khác đang giữ lượt sửa HRM — máy này dừng.'; end if;
+  update public.hrm_sua_so set thu_lan = thu_lan + 1 where id = p_id and trang = 'cho' returning thu_lan into n;
+  if n is null then raise exception 'Việc #% không còn chờ máy.', p_id; end if;
+  return n;
+end $$;
+
+-- Kết quả một việc: chờ → đã làm (p_ok; p_loi = 'co_san': lịch HRM có sẵn, máy không thêm — chỉ tin ở lần thử đầu: lần sau "có sẵn" = máy đã thêm
+-- ở lần trước rồi đứt) | lỗi · chờ xoá → đã hoàn lại | xoá lỗi · đã huỷ (Chủ huỷ lúc máy đang làm) mà máy báo xong → chờ máy gỡ. Chỉ máy đang giữ lượt.
+drop function if exists public.app_hrm_may_ket(bigint, boolean, text);
+create or replace function public.app_hrm_may_ket(p_id bigint, p_ok boolean, p_loi text, p_may text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s public.hrm_sua_so; bay text := public.vn_now_text(); ly text := left(nullif(btrim(coalesce(p_loi, '')), ''), 500); san boolean;
+begin
+  if not public.app__bc_hrm_can() then raise exception 'Không có quyền.'; end if;
+  if public.app__hrm_giu(p_may) is not null then raise exception 'Máy khác đang giữ lượt sửa HRM — máy này dừng.'; end if;
   select * into s from public.hrm_sua_so where id = p_id for update;
   if not found then raise exception 'Không có việc #%.', p_id; end if;
+  san := coalesce(s.loai = 'lich' and ly = 'co_san' and s.thu_lan <= 1, false);   -- ly rỗng → false (không NULL)
   if s.trang = 'cho' and coalesce(p_ok, false) then
-    update public.hrm_sua_so set trang = 'da_lam', lam_luc = bay, co_san = coalesce(s.loai = 'lich' and ly = 'co_san', false),   -- ly rỗng → false, không NULL
-      loi = case when coalesce(s.loai = 'lich' and ly = 'co_san', false) then 'HRM đã có lịch sẵn — máy không thêm' end where id = s.id;
+    update public.hrm_sua_so set trang = 'da_lam', lam_luc = bay, co_san = san,
+      loi = case when san then 'HRM đã có lịch sẵn — máy không thêm' end where id = s.id;
+  elsif s.trang = 'huy' and coalesce(p_ok, false) then
+    if not san then update public.hrm_sua_so set trang = 'cho_xoa', lam_luc = bay, loi = 'Chủ huỷ đúng lúc máy đang làm — máy đã làm trên HRM, sẽ gỡ' where id = s.id; end if;
+  elsif s.trang = 'huy' then
+    null;   -- việc đã huỷ mà máy làm lỗi: không có gì trên HRM
   elsif s.trang = 'cho' then
     update public.hrm_sua_so set trang = 'loi', lam_luc = bay, loi = coalesce(ly, 'Lỗi không rõ') where id = s.id;
   elsif s.trang = 'cho_xoa' and coalesce(p_ok, false) then
@@ -247,14 +304,14 @@ begin
   return public.app__hrm_so_j(s);
 end $$;
 
--- Sau khi lấy file HRM mới: các việc đã làm / lỗi mà file đã có (phiếu mang mã sổ, lịch HRM đã tự phạt) → đã thấy trên HRM
+-- Sau khi lấy file HRM mới: các việc đã làm / lỗi / chờ mà file đã có (phiếu mang mã sổ, lịch HRM đã tự phạt) → đã thấy trên HRM
 create or replace function public.app_hrm_may_thay(p_ids bigint[]) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int; bay text := public.vn_now_text();
 begin
   if not public.app__bc_hrm_can() then raise exception 'Không có quyền.'; end if;
   update public.hrm_sua_so set trang = 'da_thay', thay_luc = bay, lam_luc = coalesce(lam_luc, bay), loi = case when co_san then loi end
-   where id = any(coalesce(p_ids, '{}')) and trang in ('da_lam', 'loi');
+   where id = any(coalesce(p_ids, '{}')) and trang in ('da_lam', 'loi', 'cho');   -- chờ: máy làm rồi báo web hỏng (web chỉ gửi khi file có phiếu mang mã sổ / lịch máy đã thử)
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -279,8 +336,9 @@ revoke all on function public.app_hrm_so_dong_y(text, jsonb, bigint[], boolean) 
 revoke all on function public.app_hrm_so_hoan(bigint) from public, anon;
 revoke all on function public.app_hrm_tu_lap(boolean) from public, anon;
 revoke all on function public.app_hrm_so_thang(text) from public, anon;
-revoke all on function public.app_hrm_may_viec() from public, anon;
-revoke all on function public.app_hrm_may_ket(bigint, boolean, text) from public, anon;
+revoke all on function public.app_hrm_may_viec(text) from public, anon;
+revoke all on function public.app_hrm_may_bat(bigint, text) from public, anon;
+revoke all on function public.app_hrm_may_ket(bigint, boolean, text, text) from public, anon;
 revoke all on function public.app_hrm_may_thay(bigint[]) from public, anon;
 revoke all on function public.app_hrm_may_nk(text, text, text, text) from public, anon;
 grant execute on function public.app_hrm_so_ds(text) to authenticated;
@@ -288,8 +346,9 @@ grant execute on function public.app_hrm_so_dong_y(text, jsonb, bigint[], boolea
 grant execute on function public.app_hrm_so_hoan(bigint) to authenticated;
 grant execute on function public.app_hrm_tu_lap(boolean) to authenticated;
 grant execute on function public.app_hrm_so_thang(text) to authenticated;
-grant execute on function public.app_hrm_may_viec() to authenticated;
-grant execute on function public.app_hrm_may_ket(bigint, boolean, text) to authenticated;
+grant execute on function public.app_hrm_may_viec(text) to authenticated;
+grant execute on function public.app_hrm_may_bat(bigint, text) to authenticated;
+grant execute on function public.app_hrm_may_ket(bigint, boolean, text, text) to authenticated;
 grant execute on function public.app_hrm_may_thay(bigint[]) to authenticated;
 grant execute on function public.app_hrm_may_nk(text, text, text, text) to authenticated;
 
