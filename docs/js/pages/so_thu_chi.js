@@ -120,9 +120,11 @@ export async function render({ params }) {
   P = { tab, cn, thang: month, pm: params.pm === 'ck' ? 'ck' : 'tm', cot: params.cot || '', loc: params.loc || '', ngay: /^\d{4}-\d{2}-\d{2}$/.test(params.ngay || '') ? params.ngay : '' };
   if (params.ds && params.ds + '|' + (params.t || '') !== DS_PARAM) { DS_SEL = params.ds; DS_PARAM = params.ds + '|' + (params.t || ''); DS_B = /^[1-6]$/.test(params.b || '') ? Number(params.b) - 1 : null; DSB.stepFor = null; }   // đường dẫn chọn ca 1 lần
   NOP = { p: params.p || '', g: params.g || '', qua: params.qua === '1' ? '1' : '' }; XEM = params.xem || ''; CLST = /^(cho|chu|xong|nho)$/.test(params.clst || '') ? params.clst : '';
-  const cnBook = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch(() => null);   // khung Ai còn nợ: quyền của trang Công nợ cũ (app__tc_need)
+  // tệp 311: kèm thông tin Mở ca (ca đang chịu, đề nghị Quán chịu) cho khung Ai còn nợ — lỗi thì bỏ qua, khung vẫn như cũ
+  const moGhep = (b, B) => (B ? rpc('app_cn_mo_info', { p_branch: Number(b) }).then((m) => { B.mo = m; return B; }, () => B) : B);
+  const cnBook = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch(() => null).then((B) => moGhep(b, B));   // khung Ai còn nợ: quyền của trang Công nợ cũ (app__tc_need)
   // khi Sổ thu chi từ chối: chỉ câu máy chủ tự từ chối mới là "không xem được"; lỗi mạng / máy chủ bận thì báo lỗi kèm Thử lại (như trang Công nợ cũ, a10b.10)
-  const cnBookOr = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch((e2) => { if (tamThoi(e2)) throw e2; return null; });
+  const cnBookOr = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch((e2) => { if (tamThoi(e2)) throw e2; return null; }).then((B) => moGhep(b, B));
   let Bp = !isExt && tab === 'tong' ? cnBook(cn) : null;
   let D;
   try { D = await load(cn, month); } catch (e) {

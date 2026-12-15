@@ -72,7 +72,7 @@ cp "$D/flow_ds240.js" "$W/test/"   # 01/12: đối soát, Fabi, chuyển khoản
 cp "$D/flow_q239.js" "$W/test/"   # 01/12: quyền và đăng nhập (tệp 239)
 cp "$D/flow_hh243.js" "$W/test/"   # 01/12: hàng hoá phần 7 — soát lại, huỷ / sửa trả kho, gỡ phần bù, tháng chưa hết (tệp 243)
 cp "$D/flow_lv244.js" "$D/flow_bg244.js" "$W/test/"   # 01/12: xếp lịch · công việc · đánh giá (tệp 244)
-cp "$D/flow_mo309.js" "$W/test/"   # 15/12: Mở ca đầu giờ (tệp 309)
+cp "$D/flow_mo309.js" "$D/flow_mo311.js" "$W/test/"   # 15/12: Mở ca đầu giờ (tệp 309) + đợt 2 khách nợ (tệp 311)
 cp "$D/flow_dbg.js" "$W/test/"   # 01/12: Duyệt theo buổi dọn gọn
 cp "$D/flow_cc241.js" "$D/flow_tn241.js" "$W/test/"   # 01/12: chốt ca của nhân viên — nháp, chiều Thu / Chi, xoá phiếu mở nhầm, ai mở phiếu (tệp 241)
 cp "$D/flow_sl245.js" "$W/test/"   # 01/12: sao lưu — gói đủ bảng, lỗi thì dừng, báo Chủ khi hỏng (tệp 245)
