@@ -96,6 +96,9 @@ ok(F.bo.daCo === 1 && !dg('tru', 'LHP', '003').length, '26. dấu "đã làm" c�
 { const tat = P2.hrm.flatMap((p) => p.items.filter((i) => !i.tm)), dy = new Set([dyK('x2:11'), dyK('tru:12'), 'tru:13', 'x2:13']), Fd = fileHrm(P2, L, M, dy), so = Fd.files.reduce((a, x) => a + x.so, 0);
   ok(so === 1 && dgF(Fd, 'cong', 'ĐK', '001')[0]?.[8] === 120000 && Fd.bo.daCo === 1 && Fd.bo.chuaTich === tat.length - 2,
     `26b. anh Tiến 10/12: chỉ phiếu đã tích đồng ý (khoá d…) vào file; khoá cũ không tính là đồng ý; còn lại đếm "chưa tích" (${so} · ${JSON.stringify(Fd.bo)})`);
+  const Fm = fileHrm(P2, L, M, dy, null, new Set(['x2:11', 'x2:13'])), som = Fm.files.reduce((a, x) => a + x.so, 0);
+  ok(som === 0 && Fm.bo.may === 2 && Fm.bo.daCo === 1 && Fm.bo.chuaTich === tat.length - 3 && fileHrm(P2, L, M, dy).bo.may === 0,
+    `26c. phần 3 (16/12): phiếu tuần đã Chốt tuần do máy lập (may) không vào file dù đã tích, đếm riêng "máy lập"; không truyền may thì như cũ (${som} · ${JSON.stringify(Fm.bo)})`);
   const { T, hrmLe } = phieuTrangThai(P2, L, M);
   ok(T.get('tru:12')?.trang === 'co' && T.get('x2:11')?.trang === 'chua' && T.get('x2:11').tien === 120000 && T.get('x2:11').laCong && !T.get('tru:11').laCong && hrmLe.length === 0,
     '26c. trạng thái từng phiếu: HRM đã có → co; chưa có → chua kèm số tiền; phiếu HRM khớp hết thì không còn phiếu lẻ');

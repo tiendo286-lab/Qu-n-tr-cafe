@@ -1,5 +1,6 @@
 // Bài thử 16/12 (tệp 312): máy sửa HRM cho tuần đã Chốt tuần (anh Tiến chốt 15/12 23:49).
 //  Phần A — mô-đun web của máy (hrm_may.js, tiện ích gọi trong thẻ Milano): napTuan, viecMay (tự lập, số liệu đổi, quá 60 việc), ketMay, nkMay, choTinhLai, thayMay.
+//  Phần B — trang Duyệt theo buổi › Chốt tuần: khung "Máy sửa trên HRM". Phần C — Bảng lương theo ngày: phiếu của tuần đã chốt do máy lo.
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_may (role=qlt: máy chạy được nhưng không tự Đồng ý; role=ql: bị chặn) và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -128,6 +129,12 @@ export default async ({ sleep, out }) => {
         && V8.lich.length === 1 && V8.lich[0].them === false && V8.lich[0].id === idl && V8.lich[0].ca === 'Ca Sáng' && !V8.phieu.length, '18. Hoàn lại: máy xoá phiếu cộng theo mã sổ M…, gỡ lịch, không lập gì');
       await M.ketMay({ id: idx, ok: true }); await M.ketMay({ id: idl, ok: false, loi: 'Không thấy người trong ô lịch' });
       ok(tt(idx) === 'da_hoan' && tt(idl) === 'loi_xoa', '19. ketMay: xoá xong → "đã hoàn lại"; gỡ lỗi → "xoá lỗi"');
+      // 19b. máy đã xoá phiếu Chủ Hoàn lại, file mới không còn phiếu đó (HRM cũng chưa phạt ca bỏ): bật tự lập → máy KHÔNG lập lại
+      datFile(fileL({ phieu: [['00' + A.code, A.name, 'Phiếu trừ tiền khác', 'Phiếu trừ tiền khác', dmy(day), 115000, csH, `Nghỉ nhờ quản lý tìm · M${idt}`]] }), `${day} 12:00:00`);
+      T.hrm_tu_lap = true; { const d1 = nLog('app_hrm_so_dong_y').length, V = await M.viecMay({ soLai: true }); T.hrm_tu_lap = false;
+        const gui = nLog('app_hrm_so_dong_y').slice(d1).flatMap((x) => (x[2]?.p_moi || []).map((v) => v.k));
+        ok(!gui.includes('x2:931211') && !gui.includes('lich:931213') && !V.phieu.length && !V.lich.some((x) => x.them) && !T.hrm_so.some((x) => x.k === 'x2:931211' && x.trang === 'cho'),
+          `19b. việc Chủ đã Hoàn lại (phiếu x2, lịch): file mới không còn thì máy tự lập cũng KHÔNG lập lại (gửi: ${gui.join(',') || 'không'})`); }
     } else ok(/Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_hoan', { p_id: idx }))), '18. Quản lý tổng: không Hoàn lại được');
     // ---- 20. nhật ký máy
     { const id = await M.nkMay({ loai: 'tinh_lai', thang: month, tu, ghi: 'Đã bấm Tính lại lương' }); ok(Number(id) > 0 && T.hrm_nk.some((n) => n.id === id && n.loai === 'tinh_lai' && n.thang === month && n.tu === tu), '20. nkMay: ghi nhật ký tính lại lương'); }
@@ -172,6 +179,11 @@ export default async ({ sleep, out }) => {
       const h = $(`[data-hoan="${ix}"]`, khung()); ok(!!h && !!$(`[data-hoan="${dong('lich:931213').id}"]`, khung()), 'B11. Chủ thấy nút Hoàn lại ở việc đã làm');
       const h0 = nLog('app_hrm_so_hoan').length; h?.click(); await wait(() => /Chờ máy xoá phiếu/.test(txt(dongK('x2:931211'))), 60); await sleep(200);
       ok(nLog('app_hrm_so_hoan').slice(h0).some((x) => Number(x[2].p_id) === ix) && /Chờ máy xoá phiếu trên HRM/.test(txt(dongK('x2:931211'))) && /Chờ máy làm · 1 việc/.test(txt($('.hm-dau', khung()))), 'B12. Hoàn lại: gửi đúng việc, dòng "Chờ máy xoá phiếu trên HRM"');
+      Object.assign(T.hrm_so.find((x) => x.id === ix), { trang: 'da_hoan', xoa_luc: `${day} 12:00:00` });   // máy đã xoá phiếu, lấy file mới không còn phiếu đó
+      datFile(fileL({ phatB: true, phieu: [['00' + A.code, A.name, 'Phiếu trừ tiền khác', 'Phiếu trừ tiền khác', dmy(day), 115000, csH, `nghỉ · M${dong('tru:931211').id}`]] }), `${day} 12:01:00`);
+      await moTrang();
+      ok(!nutDy() && !/Chờ anh đồng ý/.test(txt($('.hm-dau', khung()))) && /Đã hoàn lại/.test(txt(dongK('x2:931211'))) && $$('.hm-ph[data-k="x2:931211"]', khung()).length === 1,
+        `B12b. máy đã xoá phiếu Chủ Hoàn lại: việc đó không hiện lại thành "Chờ anh đồng ý", không có nút Đồng ý (nhãn: ${txt($('.hm-dau', khung()))})`);
       const cb = $('#hm-tulap'); ok(cb && !cb.checked, 'B13. Chủ thấy ô "Từ nay tự lập không cần hỏi" (đang tắt)');
       cb?.click(); await wait(() => $('#hm-tulap')?.checked, 60); await sleep(200);
       ok(T.hrm_tu_lap === true && $('#hm-tulap')?.checked && nLog('app_hrm_tu_lap').some((x) => x[2].p_bat === true), 'B14. tích "Từ nay tự lập": máy chủ bật tự lập, ô giữ dấu tích');
@@ -183,6 +195,34 @@ export default async ({ sleep, out }) => {
     ok(!nutDy() && /Quá 60 việc/.test(txt(khung())), 'B16. quá 60 việc một lần: không có nút Đồng ý, báo làm bớt bằng tay');
     T.hrm_so = T.hrm_so.filter((s) => s.id < 980000);
     { const sd = $(`[data-so="${tu}"]`); if (sd) sd.open = true; await sleep(200); tran('B17. khung + sổ mở'); }
+    // ================= Phần C — Bảng lương theo ngày: phiếu x2 / trừ / phạt của tuần đã chốt do máy lo (spec ý 8, Review Focus 4) =================
+    T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL(), `${day} 08:31:00`);
+    window.__BCH_XONG = window.__BCH_XONG || {}; window.__BCH_XONG[month] = ['dx2:931211', 'dtru:931211', 'dphat:931213', 'dx2:931215'];   // anh đã tích "đồng ý lập" từ trước khi có máy
+    const moBl = async () => { location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${day}`;
+      await wait(() => $('#bln-bang') || $('#bln-loi') || $('#bln-chu'), 250); await wait('#bln-cuoiw', 100); await sleep(500); };
+    const mayO = (k) => $(`#bln-bang [data-may="${k}"]`), oDy = (k) => $(`#bln-bang input[data-dy="d${k}"]`);
+    await moBl();
+    ok(mayO('x2:931211') && txt(mayO('x2:931211')) === 'Máy sẽ lập khi anh Đồng ý ở Chốt tuần' && !oDy('x2:931211'), `C1. tuần đã chốt: phiếu x2 không còn ô "đồng ý lập", ghi "Máy sẽ lập khi anh Đồng ý ở Chốt tuần" (${txt(mayO('x2:931211'))})`);
+    ok(/Máy sẽ lập khi anh Đồng ý ở Chốt tuần/.test(txt(mayO('tru:931211'))) && !oDy('tru:931211') && /Máy sẽ thêm lịch khi anh Đồng ý ở Chốt tuần/.test(txt(mayO('phat:931213'))) && !oDy('phat:931213'),
+      'C2. phiếu trừ nhờ quản lý tìm + bỏ ca HRM chưa có lịch: chữ máy, không có ô tích');
+    ok(oDy('x2:931215') && oDy('x2:931215').checked && /Máy bỏ qua/.test(txt(mayO('x2:931215'))), 'C3. phiếu máy bỏ qua (không có mã trên HRM): vẫn có ô "đồng ý lập" (đã tích giữ nguyên) + lý do');
+    ok(!$('#bln-x-so') && /3 phiếu tuần đã Chốt tuần do máy lập trên HRM/.test(txt($('#bln-x-bo'))), `C4. (Review Focus 4) phiếu đã tích từ trước của tuần đã chốt không vào file Cuối tháng (${txt($('#bln-x-bo'))})`);
+    { $('#bln-xem-phieu')?.click(); await wait('#bln-pt', 60); await sleep(300);
+      ok($('#bln-pt') && !$('#bln-pt tr[data-pt-k="x2:931211"]') && !$('#bln-pt tr[data-pt-k="phat:931213"]') && $('#bln-pt tr[data-pt-k="x2:931215"]') && /3 phiếu của tuần đã Chốt tuần do máy lập trên HRM/.test(txt($('#bln-pt-may'))),
+        'C5. thẻ Phiếu sẽ tải: không còn phiếu máy lập, có dòng nhắc; phiếu máy bỏ qua vẫn ở đó'); }
+    // máy đã làm (chưa lấy file mới): chữ trạng thái theo sổ
+    const soL = (id, k, loai, tien, trang, o = {}) => T.hrm_so.push({ id, tu, k, loai, nguon: k.split(':')[0], emp: 0, ma: '', ten: '', ngay: day, ca: 'Sáng', cs, tien, gc: '', trang, loi: null, co_san: false, lam_luc: `${day} 08:41:00`, ...o });
+    soL(821, 'x2:931211', 'cong', 115000, 'da_lam'); soL(822, 'tru:931211', 'tru', 115000, 'loi', { loi: 'HRM báo 0 dòng hợp lệ' }); soL(823, 'lich:931213', 'lich', 200000, 'da_lam');
+    await moBl(); const dm5 = `${day.slice(8)}/${day.slice(5, 7)}`;
+    ok(txt(mayO('x2:931211')) === `✓ Máy đã lập trên HRM ${dm5} 08:41` && txt(mayO('phat:931213')) === `✓ Máy đã thêm lịch ${dm5} 08:41` && /^Máy lỗi: HRM báo 0 dòng hợp lệ/.test(txt(mayO('tru:931211'))) && mayO('tru:931211').classList.contains('do') && !oDy('tru:931211'),
+      'C6. sau khi máy làm: "✓ Máy đã lập trên HRM dd/mm hh:mm", "✓ Máy đã thêm lịch …", lỗi đỏ (không ô tích)');
+    T.hrm_tuan[tu].dang_chot = false; await moBl();
+    ok(!oDy('x2:931211') && /✓ Máy đã lập trên HRM/.test(txt(mayO('x2:931211'))) && !oDy('phat:931213'), 'C7. tuần mở lại mà máy đã lập trên HRM: vẫn ghi "✓ Máy đã lập", không trả ô tích (tránh lập hai lần)');
+    T.hrm_so = []; await moBl();
+    ok(oDy('x2:931211')?.checked && oDy('tru:931211')?.checked && !mayO('x2:931211') && /3 phiếu đã tích/.test(txt($('#bln-x-so'))), 'C8. tuần chưa chốt, máy chưa làm gì: ô "đồng ý lập" như cũ, phiếu đã tích vào file');
+    T.hrm_tuan[tu].dang_chot = true; await moBl();
+    { const rong = $$('#root *').filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.bln-cuon, .bln-cal')).slice(0, 4).map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${[...x.classList].join('.')}`).join(' ');
+      ok(document.documentElement.scrollWidth <= innerWidth + 1, `C9. bảng lương theo ngày: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth}${rong ? ' · rộng: ' + rong : ''})`); }
   } catch (e) { ok(false, `lỗi chạy: ${e.message}`); window.__ERR.push(String(e.stack || e)); }
   xong();
 };

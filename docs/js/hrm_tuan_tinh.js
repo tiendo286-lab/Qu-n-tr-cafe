@@ -107,8 +107,10 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
 // Trả { moi: [viec], giu: [{ ...dòng sổ, v }], xoa: [{ ...dòng sổ, hanh: 'huy' | 'cho_xoa' }] }:
 //   giu  = dòng sổ trùng khoá + loại + tiền + ngày + quán với một việc; hoặc với việc HRM đã có (máy đã làm xong); hoặc việc máy đang bỏ qua (anh quyết, không tự xoá)
 //   xoa  = dòng sổ không còn đúng: còn 'cho' (máy chưa làm) / việc HRM đã có mà máy chưa làm → huỷ; đã làm / đã thấy / lỗi → chờ máy xoá trên HRM
-//   moi  = việc chưa có dòng sổ đúng số (dòng đang chờ xoá / xoá lỗi để nguyên, không tính)
-const ON = new Set(['cho', 'da_lam', 'da_thay', 'loi']);
+//   moi  = việc chưa có dòng sổ đúng số (dòng đang chờ xoá / xoá lỗi để nguyên, không tính).
+//          Việc Chủ đã Hoàn lại (dòng chờ xoá / đã hoàn lại / xoá lỗi CÙNG SỐ) không thành việc mới — máy không tự lập lại, nút Đồng ý không gửi lại;
+//          số đổi (anh sửa web, chốt lại tuần) thì là việc mới.
+const ON = new Set(['cho', 'da_lam', 'da_thay', 'loi']), HOAN = new Set(['cho_xoa', 'da_hoan', 'loi_xoa']);
 const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:');   // phiếu chênh cùng họ với phiếu trừ của dòng nghỉ đó
 // việc ↔ dòng sổ cùng số: loại, tiền, ngày, quán (dòng sổ từ máy chủ ghi ngày ở cột `ngay` — người gọi đổi sang `d`)
 export const cungViec = (v, s) => String(v.loai ?? '') === String(s.loai ?? '') && Number(v.tien) === Number(s.tien) && v.d === s.d && v.cs === s.cs;
@@ -126,7 +128,8 @@ export function soVoiSo(viec = [], so = [], V = {}) {
     if (b) { giu.push({ ...s, v: b }); continue; }
     bo1(s);
   }
-  return { moi: (viec || []).filter((v) => !dung.has(v.k)), giu, xoa };
+  const daHoan = (v) => (so || []).some((s) => HOAN.has(s.trang) && s.k === v.k && cung(v, s));
+  return { moi: (viec || []).filter((v) => !dung.has(v.k) && !daHoan(v)), giu, xoa };
 }
 
 // File nạp phiếu bằng "Thêm từ Excel" của HRM: mỗi (cộng / trừ × chi nhánh) một file. rows = dòng sổ cần lập (có id). Bỏ dòng lịch.
@@ -149,4 +152,49 @@ export function thayTren(L, so = [], khop = []) {
   const kh = new Set((khop || []).filter((x) => x.nguon === 'phat').map((x) => x.k));
   return (so || []).filter((s) => (s.trang === 'da_lam' || s.trang === 'loi')
     && (s.loai === 'lich' ? kh.has(s.k) : ma.has(Number(s.id)) && ma.get(Number(s.id)) === (s.loai === 'tru'))).map((s) => Number(s.id));
+}
+
+// Bảng lương theo ngày (spec ý 8): phiếu x2 / trừ / phạt của ngày thuộc tuần đang Chốt tuần do máy lo → trang không hiện ô "đồng ý lập",
+// file Cuối tháng bỏ phiếu đó (Review Focus 4: tránh lập hai lần). Đầu vào như viecTuan (cùng tháng) + tuanChot (thứ Hai các tuần đang chốt,
+// app_hrm_so_thang.tuan_chot) + so (dòng sổ của tháng) + khoa (tháng đã Chốt tháng trên web → máy không sửa).
+// Trả Map(k phiếu web → { lop: 'cho' | 'ok' | 'do' | 'xanh', chu, giu }). giu = máy bỏ qua → trang giữ ô tích, phiếu vào file khi anh tích (anh tự lập như cũ).
+const lucN = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(t ?? '')); return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : ''; };
+const khoaMay = (k) => { const [l, id] = String(k).split(':'); return l === 'x2' ? [String(k)] : l === 'tru' ? [String(k), `bu:${id}`] : l === 'phat' ? [`lich:${id}`] : []; };
+function chuSo(s) {
+  const lich = s.loai === 'lich', bu = String(s.k).startsWith('bu:') ? ` ${s.loai === 'cong' ? 'phiếu cộng chênh' : 'phiếu trừ thêm'} ${vnd(s.tien)}đ` : '';
+  switch (s.trang) {
+    case 'cho': return ['cho', lich ? 'Anh đã Đồng ý — máy sẽ thêm lịch trong lượt tới' : `Anh đã Đồng ý — máy sẽ lập${bu} trong lượt tới`];
+    case 'da_lam': return ['ok', lich ? (s.co_san ? '✓ HRM có sẵn lịch ca này — máy không thêm' : `✓ Máy đã thêm lịch ${lucN(s.lam_luc)}`) : `✓ Máy đã lập${bu} trên HRM ${lucN(s.lam_luc)}`];
+    case 'da_thay': return ['ok', lich ? `✓ Máy đã thêm lịch ${lucN(s.lam_luc)} · HRM đã phạt ${vnd(PHAT_HRM_CA)}đ` : `✓ Máy đã lập${bu} trên HRM ${lucN(s.lam_luc)} · đã thấy trên HRM`];
+    case 'loi': return ['do', `Máy lỗi: ${s.loi || 'không rõ'} — anh xem ở Chốt tuần`];
+    case 'cho_xoa': return ['cho', `Anh đã Hoàn lại — máy sẽ ${lich ? 'gỡ lịch' : 'xoá phiếu'} trên HRM`];
+    case 'da_hoan': return ['xanh', `Đã hoàn lại ${lucN(s.xoa_luc)} — ${lich && s.co_san ? 'lịch có sẵn, máy không gỡ' : `máy đã ${lich ? 'gỡ lịch' : 'xoá phiếu'} trên HRM`}, không làm lại; cần lập thì tích như cũ`, true];
+    case 'loi_xoa': return ['do', `Máy lỗi khi ${lich ? 'gỡ lịch' : 'xoá phiếu'}: ${s.loi || 'không rõ'}`];
+    default: return null;
+  }
+}
+export function mayLo({ P = null, T = null, hrmLe = [], L = null, B = null, tuanChot = [], so = [], khoa = false } = {}) {
+  const M = new Map(), song = (so || []).filter((s) => s.trang !== 'huy'), cuaMay = (i) => !i.tm && ['x2', 'tru', 'phat'].includes(i.loai);
+  // 1. phiếu đã có dòng sổ (mọi tuần, kể cả tuần đã mở lại): chữ theo sổ — máy đã / sẽ làm trên HRM, không trả ô tích (tránh lập hai lần)
+  for (const p of P?.hrm || []) for (const i of p.items || []) {
+    if (!cuaMay(i)) continue;
+    const mk = khoaMay(i.k), s = song.filter((x) => mk.includes(String(x.k))).sort((a, b) => Number(b.id) - Number(a.id))[0], c = s && chuSo(s);
+    if (c) M.set(i.k, { lop: c[0], chu: c[1], giu: !!c[2] });   // đã hoàn lại: máy không làm lại → trả ô tích (anh tự lập như cũ)
+  }
+  // 2. phiếu chưa có dòng sổ của tuần đang chốt: máy sẽ làm / HRM đã có / máy bỏ qua
+  for (const tu of tuanChot || []) {
+    const ngay = new Set(ngayTuan(tu)), V = khoa ? null : viecTuan({ P, T, hrmLe, L, B, tu });
+    for (const p of P?.hrm || []) for (const i of p.items || []) {
+      if (!cuaMay(i) || !ngay.has(i.date) || M.has(i.k)) continue;
+      const mk = khoaMay(i.k);
+      if (khoa) { M.set(i.k, { lop: 'do', chu: 'Tháng đã Chốt tháng — máy không sửa, anh tự lập như cũ', giu: true }); continue; }
+      const tim = (ds) => (ds || []).find((x) => mk.includes(String(x.k)));
+      const v = tim(V.viec), x = !v && tim(V.khop), b = !v && !x && tim(V.bo);
+      if (v) M.set(i.k, { lop: 'cho', giu: false, chu: v.loai === 'lich' ? 'Máy sẽ thêm lịch khi anh Đồng ý ở Chốt tuần'
+        : v.nguon === 'bu' ? `Máy sẽ lập ${v.loai === 'cong' ? 'phiếu cộng chênh' : 'phiếu trừ thêm'} ${vnd(v.tien)}đ khi anh Đồng ý ở Chốt tuần` : 'Máy sẽ lập khi anh Đồng ý ở Chốt tuần' });
+      else if (x) M.set(i.k, { lop: 'ok', giu: false, chu: `✓ ${x.vi}` });
+      else if (b) M.set(i.k, { lop: 'do', giu: true, chu: `Máy bỏ qua: ${b.vi}` });
+    }
+  }
+  return M;
 }

@@ -38,7 +38,7 @@ export function cuoiHtml(o) {
         <button type="button" class="btn sm" id="bln-x-zip" ${khoa ? 'disabled' : ''}>Tải tất cả</button></div>
       <div class="bln-row" style="margin-top:6px"><label class="btn sm secondary" style="cursor:pointer">Danh sách nhân viên HRM (để điền email)${o.nMau ? ` — đã chọn ${o.nMau} file` : ''}<input type="file" id="bln-x-mau" accept=".xlsx,.xls" multiple hidden></label><span class="bln-chu">tải về một file .zip, trong đó mỗi chi nhánh một file phiếu cộng, một file phiếu trừ</span></div>`
       : html`<div class="alert warn" id="bln-x-het">Chưa có phiếu nào để đưa vào file${F.bo.chuaTich ? ' — anh tích ô "đồng ý lập" ở các dòng vàng trước' : ''}.</div>`}
-    ${F && (F.bo.chuaTich || F.bo.daCo) ? html`<div class="bln-chu" id="bln-x-bo">Không đưa vào file: ${[F.bo.chuaTich ? `${F.bo.chuaTich} phiếu chưa tích "đồng ý lập"` : '', F.bo.daCo ? `${F.bo.daCo} phiếu HRM đã có` : ''].filter(Boolean).join(' · ')}.</div>` : ''}
+    ${F && (F.bo.chuaTich || F.bo.daCo || F.bo.may) ? html`<div class="bln-chu" id="bln-x-bo">Không đưa vào file: ${[F.bo.chuaTich ? `${F.bo.chuaTich} phiếu chưa tích "đồng ý lập"` : '', F.bo.daCo ? `${F.bo.daCo} phiếu HRM đã có` : '', F.bo.may ? `${F.bo.may} phiếu tuần đã Chốt tuần do máy lập trên HRM` : ''].filter(Boolean).join(' · ')}.</div>` : ''}
     ${F?.thieu.length ? html`<div class="bln-chu vang" id="bln-x-thieu">${F.thieu.length} phiếu đã tích nhưng web chưa tính được tiền — anh tự lập trên HRM (xem chữ vàng ở dòng đó).</div>` : ''}
     ${tich?.tat.length ? html`<div class="${tich.thieu.length ? 'bln-chu' : 'grn'}" id="bln-x-kt">Kiểm tra sau khi tải lại file HRM: HRM đã có <strong>${tich.co.length}/${tich.tat.length}</strong> phiếu đã tích${tich.thieu.length ? ` · còn thiếu ${tich.thieu.length}` : ' — đủ cả'}.</div>` : ''}</div>`;
   const muc = [[!red, red ? `Còn ${red} dòng đỏ (lệch chấm công) chưa Duyệt / Chốt.` : 'Không còn dòng đỏ.'],
@@ -88,10 +88,10 @@ export function ghepHtml({ W, L, G, ml, sua }) {
   const ngayVi = (ds) => ds.map((d) => Number(d.slice(8))).join(', ');
   return html`<div class="bln-box" id="bln-ghep"><div class="bln-row" style="justify-content:space-between"><strong>Ghép mã thử việc</strong><span class="bln-chu">Web ghi ca bằng mã thử việc (TV…) mà trên HRM người đó đã có mã số → chọn mã HRM để web coi là một người. Ghép một lần, các tháng sau tự nhớ.</span></div>
     ${can.length ? html`<div class="bln-chu" style="margin:6px 0">${can.length} mã trên web có ca tháng ${ml} nhưng không có trong file HRM. Ai chỉ thử việc không lương (không có trên HRM) thì không cần ghép — bấm <strong>Thử việc, không lương</strong> ở bảng ngày.</div>
-      <table class="bln-t" id="bln-ghep-t" style="width:auto;min-width:0"><tr><th class="t">Mã trên web</th><th class="t">Ca web tháng ${ml}</th><th class="t">Mã trên HRM</th><th></th></tr>
+      <div class="bln-cuon"><table class="bln-t" id="bln-ghep-t" style="width:auto;min-width:0"><tr><th class="t">Mã trên web</th><th class="t">Ca web tháng ${ml}</th><th class="t">Mã trên HRM</th><th></th></tr>
       ${can.map((x) => html`<tr data-ghep="${x.e}"><td class="t"><strong>${x.code}</strong> – ${x.name}</td><td class="t">${x.ngay.length} ngày (ngày ${ngayVi(x.ngay)})</td>
         <td class="t"><select class="input sm" data-ghepma="${x.e}" ${sua ? '' : 'disabled'}><option value="">— chọn mã HRM —</option>${le.map((h) => html`<option value="${h.ma}" ${h.ma === x.goiY ? 'selected' : ''}>${h.ma} – ${h.ten} (${h.so ? `${h.so} ca HRM · ${h.cs}` : 'chưa có ca trên HRM'})</option>`)}</select>${x.goiY ? html` <span class="bln-tag x2">trùng tên</span>` : ''}</td>
-        <td class="t">${sua ? html`<button type="button" class="bln-nut ch" data-ghepok="${x.e}">Ghép</button>` : ''}</td></tr>`)}</table>` : ''}
+        <td class="t">${sua ? html`<button type="button" class="bln-nut ch" data-ghepok="${x.e}">Ghép</button>` : ''}</td></tr>`)}</table></div>` : ''}
     ${(G || []).length ? html`<div style="margin-top:8px" id="bln-ghep-da"><strong>Đã ghép:</strong> ${(G || []).map((g, i) => html`${i ? ' · ' : ''}<span data-ghepda="${g.e}">${g.code} – ${g.name} → HRM <strong>${g.ma}</strong>${sua ? html` <button type="button" class="bln-nut ht" data-ghepbo="${g.e}">Bỏ ghép</button>` : ''}</span>`)}</div>` : ''}</div>`;
 }
 
