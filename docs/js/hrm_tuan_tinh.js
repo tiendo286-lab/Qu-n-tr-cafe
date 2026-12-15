@@ -1,0 +1,150 @@
+// Đối soát HRM tuần — phần 3 (anh Tiến chốt 15/12/2026 23:49): danh sách việc MÁY làm trên HRM cho tuần đã Chốt tuần, so với sổ, file nạp phiếu.
+// Hàm thuần. KHÔNG tính lại luật x2 / trừ / phạt (vùng khoá 2) — chỉ đọc số của phieuHrm / phieuTrangThai / bangLuongNgay:
+//   · x2 người làm thay        → phiếu cộng (tiền + ghi chú như file Cuối tháng).
+//   · nghỉ "nhờ quản lý tìm"   → phiếu trừ. HRM đã tự phạt ca đó (lịch HRM vẫn ghi người nghỉ) → giữ phạt HRM, KHÔNG lập phiếu trừ,
+//                                phiếu chênh = phạt HRM ca đó − tiền trừ web: > 0 cộng, < 0 trừ phần thiếu, = 0 không lập (anh chọn "Chỉ cộng phần chênh").
+//   · bỏ ca (web phạt)         → HRM đã tự phạt: thôi · HRM chưa có lịch: thêm lịch hàng ca thường đúng chi nhánh · HRM có chấm công ca đó: bỏ qua, anh xem.
+// Phạt HRM theo ca: quỹ L.phatQuen['mã|ngày|chi nhánh'] (tổng phạt ngày − phạt theo ca) chia lần lượt cho các ca bỏ rồi ca nhờ quản lý tìm, mỗi ca tối đa PHAT_HRM_CA.
+// Cùng ngày · chi nhánh người đó còn ca đi làm mà HRM không có chấm công → phạt HRM có thể là của ca đó → bỏ qua cả nhóm, anh xem (không lập chênh).
+// Người / ca trả ngoài: không có việc. Người anh chấm trực tiếp trên HRM (CHI_XEM): máy không sửa.
+import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.15.6';
+import { phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.15.6';
+import { CA, CHI_XEM } from './bang_luong_ngay_tinh.js?v=2026.12.15.6';
+
+export const PHAT_HRM_CA = 200000;   // mức HRM tự phạt một ca có lịch mà không chấm công (anh Tiến 15/12: "nhầm 200k")
+export const MAX_VIEC = 60;          // một lượt quá ngần này việc (phiếu + lịch) → máy dừng, chờ anh
+export const maSo = (id) => `M${Number(id)}`;   // mã sổ, ghi ở cuối ghi chú phiếu: "… · M123"
+export const timMaSo = (ghi) => { const m = String(ghi ?? '').match(/·\s*M(\d+)\s*$/); return m ? Number(m[1]) : null; };
+const HANG = { 'Sáng': { ten: 'Ca Sáng', gio: '06:45 - 12:30' }, 'Chiều': { ten: 'Ca chiều', gio: '12:30 - 17:30' }, 'Tối': { ten: 'Ca tối', gio: '17:30 - 23:00' } };
+export const hangCa = (ca) => (HANG[ca] ? { ...HANG[ca] } : null);   // hàng ca thường trên Lịch làm việc HRM của ca web
+const cong = (d, n) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+export const ngayTuan = (tu) => Array.from({ length: 7 }, (_, i) => cong(tu, i));   // tu = thứ Hai 'YYYY-MM-DD'
+export const thangCua = (tu) => [...new Set(ngayTuan(tu).map((d) => d.slice(0, 7)))];   // tuần vắt hai tháng → hai tháng
+const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
+const dm = (d) => { const [, m, x] = String(d).split('-'); return `${x}/${m}`; };
+const dmy = (d) => { const [y, m, x] = String(d).split('-'); return `${x}/${m}/${y}`; };
+const kyLuong = (d) => { const [y, m] = String(d).split('-'), cuoi = new Date(Date.UTC(+y, +m, 0)).getUTCDate(); return [`01/${m}/${y}`, `${String(cuoi).padStart(2, '0')}/${m}/${y}`]; };
+const CS_WEB = new Map(Object.entries(HRM_CS).map(([k, v]) => [v.toLowerCase(), k]));
+const csWeb = (ten) => CS_WEB.get(String(ten ?? '').trim().toLowerCase()) || '';
+const THU_NGUON = { x2: 0, tru: 1, bu: 1, phat: 2 };
+const xep = (a, b) => String(a.d).localeCompare(String(b.d)) || CA.indexOf(a.ca) - CA.indexOf(b.ca) || (THU_NGUON[a.nguon] ?? 9) - (THU_NGUON[b.nguon] ?? 9)
+  || String(a.cs).localeCompare(String(b.cs)) || String(a.k).localeCompare(String(b.k), 'vi', { numeric: true });
+
+// P = phieuHrm(D, X) · T, hrmLe = phieuTrangThai(P, L) (KHÔNG truyền tu) · L = docLuongHrm(file HRM mới nhất, sau Tính lại lương) · B = bangLuongNgay(...) · tu = thứ Hai của tuần.
+// Tuần vắt hai tháng: người gọi gộp P / T / L / B của cả hai tháng.
+// Trả { viec, bo, khop }:
+//   viec = việc máy làm: { k, loai: 'cong' | 'tru' | 'lich', nguon: 'x2' | 'tru' | 'bu' | 'phat', e, ma (mã HRM gốc), ten, d, ca, cs, tien, gc }
+//          k: x2 → 'x2:<id>' · trừ → 'tru:<id>' · chênh → 'bu:<id>' · lịch → 'lich:<id>' (id = dòng nghỉ / làm thay)
+//   bo   = máy bỏ qua, anh tự làm: { k, nguon, e, ma, ten, d, ca, cs, vi } (k của phiếu chênh để dưới 'tru:<id>')
+//   khop = không cần làm (HRM đã có phiếu / đã tự phạt / phạt đúng bằng tiền trừ): đủ trường như viec + vi — để so với sổ
+export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, tu } = {}) {
+  const ngay = new Set(ngayTuan(tu)), viec = [], bo = [], khop = [], PQ = L?.phatQuen || null;
+  const quyK = (g, d, cs) => `${g}|${d}|${String(HRM_CS[cs] || cs).toLowerCase()}`;
+  // HRM có chấm công người g ở ca web `ca` (trang "Lương theo ca" chỉ có ca có chấm công; ca dài phủ ca nào tính ca đó)
+  const coCham = (g, d, cs, ca) => (L?.ca || []).some((h) => h.ma === g && h.d === d && h.vao && !psNgan(h) && (csWeb(h.cs) || h.cs) === cs && phuCa(h).includes(ca));
+  // cùng ngày · chi nhánh người đó có ca đi làm trên web mà HRM không có chấm công
+  const lamKhongCham = (g, d, cs) => (B?.ngay?.[d]?.rows || []).some((r) => r.kieu === 'lam' && maGon(r.code) === g && r.cs === cs && !r.hrm?.vao && r.hrmVi !== 'chung');
+  const le = (hrmLe || []).map((x) => ({ ...x, dung: false }));   // phiếu HRM chưa khớp phiếu web nào — tìm phiếu chênh máy đã lập
+  const leCo = (g, d, cs, tien, tru) => { const x = le.find((y) => !y.dung && y.ma === g && y.ngay === d && Number(y.tien) === tien && !!y.tru === tru && (!csWeb(y.cs) || csWeb(y.cs) === cs));
+    if (!x) return false; x.dung = true; return true; };
+  const nhom = new Map();   // mã|ngày|quán → ca bỏ + ca nhờ quản lý tìm (chia quỹ phạt HRM)
+  for (const p of P?.hrm || []) for (const i of p.items || []) {
+    if (i.tm || !ngay.has(i.date) || !['x2', 'tru', 'phat'].includes(i.loai)) continue;
+    const g = maGon(p.code), nv = L?.nv?.[g], id = String(i.k).split(':')[1], nguon = i.loai;
+    const goc = { e: Number(p.employee_id), ma: nv?.ma || String(p.code ?? ''), ten: nv?.ten || p.name || '', d: i.date, ca: i.shift, cs: i.branch };
+    const boQua = (vi) => bo.push({ k: `${i.loai === 'phat' ? 'lich' : i.loai}:${id}`, nguon, ...goc, vi });
+    if (CHI_XEM.includes(String(p.code ?? '').trim().toUpperCase())) { boQua('Người anh chấm trực tiếp trên HRM — máy không sửa'); continue; }
+    if (!L) { boQua('Chưa có file Báo cáo lương HRM của tháng này'); continue; }
+    const s = T?.get(i.k) || null;
+    if (i.loai === 'x2') {
+      if (!s || s.trang === 'thieu' || !(s.tien > 0)) { boQua(s?.vi || 'Chưa tính được tiền'); continue; }
+      const v = { k: i.k, loai: 'cong', nguon: 'x2', ...goc, tien: s.tien, gc: s.gc };
+      if (s.trang === 'co') khop.push({ ...v, vi: 'HRM đã có phiếu' }); else viec.push(v);
+      continue; }
+    if (!PQ) { boQua('File HRM cũ, không có mức HRM tự phạt — lấy lại file'); continue; }
+    const kk = `${g}|${i.date}|${i.branch}`;
+    (nhom.get(kk) || nhom.set(kk, { g, d: i.date, cs: i.branch, phat: [], tru: [] }).get(kk))[i.loai].push({ i, s, goc, id, boQua });
+  }
+  const theoCa = (a, b) => CA.indexOf(a.i.shift) - CA.indexOf(b.i.shift) || String(a.i.k).localeCompare(String(b.i.k), 'vi', { numeric: true });
+  for (const n of nhom.values()) {
+    let F = Number(PQ[quyK(n.g, n.d, n.cs)]) || 0;
+    const mo = F > 0 && lamKhongCham(n.g, n.d, n.cs), khongRo = `HRM tự phạt ${vnd(F)}đ ngày này mà không rõ của ca nào (còn ca đi làm HRM không có chấm công) — anh xem`;
+    for (const { i, s, goc, id, boQua } of n.phat.sort(theoCa)) {
+      const tien = Number(i.tien) || 0, hang = hangCa(i.shift);
+      const v = { k: `lich:${id}`, loai: 'lich', nguon: 'phat', ...goc, tien: PHAT_HRM_CA, gc: hang ? `Thêm lịch ${hang.ten} ${hang.gio} ${dm(i.date)} — bỏ ca, web phạt ${vnd(tien)}đ` : '' };
+      if (coCham(n.g, n.d, n.cs, i.shift)) { boQua('HRM có chấm công đúng ca này mà web ghi bỏ ca — anh xem lại'); continue; }
+      if (s?.trang === 'co') { khop.push({ ...v, vi: 'HRM đã có phiếu phạt' }); continue; }
+      if (mo) { boQua(khongRo); continue; }
+      if (F > 0) { const a = Math.min(F, PHAT_HRM_CA); F -= a;
+        if (a === tien) khop.push({ ...v, vi: `HRM đã tự phạt ${vnd(a)}đ` }); else boQua(`Phạt lệch: web ${vnd(tien)}đ · HRM tự phạt ${vnd(a)}đ — anh xem`);
+        continue; }
+      if (tien !== PHAT_HRM_CA) { boQua(`Web phạt ${vnd(tien)}đ mà HRM tự phạt ${vnd(PHAT_HRM_CA)}đ một ca — máy không thêm lịch, anh tự làm`); continue; }
+      if (!hang) { boQua(`Không có hàng ca HRM cho ca "${i.shift || ''}"`); continue; }
+      if (!L.nv?.[n.g]) { boQua(`không có mã ${goc.ma} trong file HRM`); continue; }
+      viec.push(v);
+    }
+    for (const { i, s, goc, id, boQua } of n.tru.sort(theoCa)) {
+      if (!s || s.trang === 'thieu' || !(s.tien > 0)) { boQua(s?.vi || 'Chưa tính được tiền trừ'); continue; }
+      if (coCham(n.g, n.d, n.cs, i.shift)) { boQua('HRM có chấm công đúng ca này mà web ghi nghỉ — anh xem lại'); continue; }
+      if (mo) { boQua(khongRo); continue; }
+      const h = Math.min(F, PHAT_HRM_CA); F -= h;
+      if (h <= 0) { const v = { k: i.k, loai: 'tru', nguon: 'tru', ...goc, tien: s.tien, gc: s.gc };
+        if (s.trang === 'co') khop.push({ ...v, vi: 'HRM đã có phiếu' }); else viec.push(v);
+        continue; }
+      if (h < PHAT_HRM_CA) { boQua(`HRM tự phạt ${vnd(h)}đ (chưa đủ một ca) — không rõ, anh xem`); continue; }
+      if (s.trang === 'co') { boQua('HRM vừa tự phạt ca này vừa có phiếu trừ — anh xem lại'); continue; }
+      const ch = h - s.tien, lyDo = i.theo ? 'x2 người thay' : 'người thay không x2', k = `bu:${id}`;
+      if (!ch) { khop.push({ k, loai: '', nguon: 'bu', ...goc, tien: 0, gc: '', vi: `HRM phạt ${vnd(h)}đ đúng bằng tiền trừ` }); continue; }
+      const v = { k, loai: ch > 0 ? 'cong' : 'tru', nguon: 'bu', ...goc, tien: Math.abs(ch),
+        gc: ch > 0 ? `Bù phạt HRM ${vnd(h)}đ ca ${i.shift} ${dm(i.date)}, web trừ ${vnd(s.tien)}đ (${lyDo})` : `Trừ thêm: web trừ ${vnd(s.tien)}đ, HRM đã phạt ${vnd(h)}đ ca ${i.shift} ${dm(i.date)} (${lyDo})` };
+      if (leCo(n.g, n.d, n.cs, v.tien, v.loai === 'tru')) khop.push({ ...v, vi: 'HRM đã có phiếu' }); else viec.push(v);
+    }
+  }
+  return { viec: viec.sort(xep), bo: bo.sort(xep), khop: khop.sort(xep) };
+}
+
+// So danh sách việc với sổ (dòng sổ: { id, k, loai, tien, d, cs, trang, … }). V = kết quả viecTuan (dùng khop, bo).
+// Trả { moi: [viec], giu: [{ ...dòng sổ, v }], xoa: [{ ...dòng sổ, hanh: 'huy' | 'cho_xoa' }] }:
+//   giu  = dòng sổ trùng khoá + loại + tiền + ngày + quán với một việc; hoặc với việc HRM đã có (máy đã làm xong); hoặc việc máy đang bỏ qua (anh quyết, không tự xoá)
+//   xoa  = dòng sổ không còn đúng: còn 'cho' (máy chưa làm) / việc HRM đã có mà máy chưa làm → huỷ; đã làm / đã thấy / lỗi → chờ máy xoá trên HRM
+//   moi  = việc chưa có dòng sổ đúng số (dòng đang chờ xoá / xoá lỗi để nguyên, không tính)
+const ON = new Set(['cho', 'da_lam', 'da_thay', 'loi']);
+const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:');   // phiếu chênh cùng họ với phiếu trừ của dòng nghỉ đó
+export function soVoiSo(viec = [], so = [], V = {}) {
+  const giu = [], xoa = [], dung = new Set(), khop = V?.khop || [], bo = V?.bo || [];
+  const cung = (v, s) => String(v.loai ?? '') === String(s.loai ?? '') && Number(v.tien) === Number(s.tien) && v.d === s.d && v.cs === s.cs;
+  const bo1 = (s, hanh) => xoa.push({ ...s, hanh: hanh || (s.trang === 'cho' ? 'huy' : 'cho_xoa') });
+  for (const s of so || []) {
+    if (!ON.has(s.trang)) continue;
+    const v = (viec || []).find((x) => x.k === s.k && !dung.has(x.k));
+    if (v) { if (cung(v, s)) { giu.push({ ...s, v }); dung.add(v.k); } else bo1(s); continue; }
+    const kh = khop.find((x) => x.k === s.k);
+    if (kh) { if (!cung(kh, s)) bo1(s); else if (s.trang === 'cho' || s.trang === 'loi') bo1(s, 'huy'); else giu.push({ ...s, v: kh }); continue; }
+    const b = bo.find((x) => ho(x.k) === ho(s.k));
+    if (b) { giu.push({ ...s, v: b }); continue; }
+    bo1(s);
+  }
+  return { moi: (viec || []).filter((v) => !dung.has(v.k)), giu, xoa };
+}
+
+// File nạp phiếu bằng "Thêm từ Excel" của HRM: mỗi (cộng / trừ × chi nhánh) một file. rows = dòng sổ cần lập (có id). Bỏ dòng lịch.
+// Cột như file Cuối tháng (fileHrm); ghi chú thêm mã sổ ở cuối để tìm đúng phiếu khi Hoàn lại và biết phiếu do máy lập.
+export function fileMay(rows = []) {
+  const g = new Map(), CSX = Object.keys(HRM_CS);
+  for (const r of rows || []) { if (r.loai !== 'cong' && r.loai !== 'tru') continue; const k = `${r.loai}|${r.cs}`; (g.get(k) || g.set(k, { loai: r.loai, cs: r.cs, ds: [] }).get(k)).ds.push(r); }
+  return [...g.values()].sort((a, b) => (a.loai === b.loai ? 0 : a.loai === 'cong' ? -1 : 1) || CSX.indexOf(a.cs) - CSX.indexOf(b.cs)).map(({ loai, cs, ds }) => {
+    const c = loai === 'cong';
+    return { loai, cs, ten: `Phieu-${c ? 'cong' : 'tru'}-tien--${HRM_CS[cs] || cs}--may.xlsx`, sheet: c ? 'Phiếu cộng tiền' : 'Phiếu trừ tiền', ids: ds.map((r) => Number(r.id)), n: ds.length,
+      bang: [['Mã NV', 'Email NV', 'Họ tên NV', c ? 'Cộng tiền cho' : 'Trừ tiền cho', c ? 'Ngày cộng' : 'Ngày trừ', 'Kỳ lương từ ngày', 'Kỳ lương đến ngày', 'Loại giá trị', 'Giá trị', 'Ghi chú'],
+        ...ds.map((r) => [String(r.ma ?? ''), r.email || '', r.ten || '', 'Ngày cụ thể', dmy(r.d), ...kyLuong(r.d), c ? 'Cộng tiền' : 'Trừ tiền', Number(r.tien), `${r.gc || ''} · ${maSo(r.id)}`.trim()])] };
+  });
+}
+
+// Sau khi lấy file HRM mới: dòng sổ 'da_lam' / 'loi' nào đã thấy trên HRM → id.
+//   phiếu: có phiếu cùng cộng / trừ mang mã sổ ở cuối ghi chú · lịch: viecTuan (trên file mới) xếp ca đó vào "HRM đã tự phạt" (khop, nguon 'phat').
+export function thayTren(L, so = [], khop = []) {
+  const ma = new Map(); for (const x of L?.phieu || []) { const id = timMaSo(x.ghi); if (id != null) ma.set(id, !!x.tru); }
+  const kh = new Set((khop || []).filter((x) => x.nguon === 'phat').map((x) => x.k));
+  return (so || []).filter((s) => (s.trang === 'da_lam' || s.trang === 'loi')
+    && (s.loai === 'lich' ? kh.has(s.k) : ma.has(Number(s.id)) && ma.get(Number(s.id)) === (s.loai === 'tru'))).map((s) => Number(s.id));
+}
