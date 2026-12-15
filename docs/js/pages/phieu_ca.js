@@ -13,7 +13,7 @@ import { noiChu } from '../noi_tien.js?v=2026.12.15.5';
 import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.15.5';
 import { catalog, weekStart } from '../data.js?v=2026.12.15.5';
 import { renderNew } from '../chot_ca_moi.js?v=2026.12.15.5';
-import { canMoCa } from './mo_ca.js?v=2026.12.15.5';
+import { moCaXem, moDaMo } from './mo_ca.js?v=2026.12.15.5';
 import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.15.5';
 import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.15.5';
 import { watchGio } from '../gio_chot.js?v=2026.12.15.5';
@@ -177,11 +177,11 @@ export async function render({ params }) {
   // Đối soát về Chốt ca (thiết kế 22/11): trạng thái Việc · Tiền của ca + ca chưa xong của cơ sở (tệp 164) → tab mở trước, "Ca tiếp theo chưa xong ›"
   // Bước 41: phiếu đang chốt → màn hình chốt ca mới theo phiếu Fabi (?cu=1 để xem phiếu kiểu cũ)
   if (R0.status === 'dang_chot' && R0.can_edit && String(params.cu || '') !== '1') {
-    const [P41, cat41, moCa] = await Promise.all([partsP, catP, canMoCa(id)]);
+    const [P41, cat41, MV] = await Promise.all([partsP, catP, moCaXem(id)]);
     // Mở ca đầu giờ (tệp 309): ca trước đã gửi phiếu mà ca này chưa mở ca → sang trang Mở ca trước (ca trước chưa gửi thì vẫn vào phiếu được)
-    if (moCa) return { title: 'Mở ca', html: html`<div class="card">Đang chuyển sang Mở ca…</div>`, mount() { go('/ca/mo?id=' + id); } };
+    if (MV && MV.bat_buoc && !MV.mo && !MV.cho) return { title: 'Mở ca', html: html`<div class="card">Đang chuyển sang Mở ca…</div>`, mount() { go('/ca/mo?id=' + id); } };
     const SH41 = cat41 ? cat41.branchShifts(R0.branch_id).find((x) => x.name === R0.shift) || null : null;
-    return renderNew(R0, P41, SH41);
+    return renderNew(R0, P41, SH41, { dau: moDaMo(MV) });   // ca đã mở: dòng dẫn lại trang Mở ca thành công
   }
   const R = R0;
   const cat = await catalog().catch(() => null);
