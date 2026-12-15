@@ -3,6 +3,8 @@
 // nên đổi cách tính không phải cài lại tiện ích. Trang Chốt tuần dùng napTuan để hiện khung "Máy sửa trên HRM".
 //   napTuan(tu)            → { viec, bo, khop, chuaFile, daChot }: việc máy làm của tuần (viecTuan), số liệu nạp như Bảng lương theo ngày.
 //   viecMay({ soLai })     → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, phieu, xoaPhieu, thang, bao }.
+//                            phieu = mỗi (cộng / trừ × chi nhánh) một nhóm kèm dòng sổ (dong), CHƯA dựng file: HRM bắt buộc Email NV (thử thật 16/12)
+//                            mà file lương HRM không có email → tiện ích đọc Danh sách nhân viên HRM rồi gọi filePhieuMay({ dong, nv }) → { base64, n, ids }.
 //                            Bật "Từ nay tự lập không cần hỏi" (và thẻ Milano là Chủ) thì Đồng ý thay Chủ trước — trừ tuần chốt lại sau lần Đồng ý trước
 //                            và tuần có việc đã làm phải xoá trên HRM (chờ anh). Việc chờ mà số liệu đã đổi: không làm, chờ anh Đồng ý lại.
 //   ketMay / nkMay         → máy báo kết quả từng việc / ghi nhật ký.  choTinhLai(month) → { duoc, vi }.  thayMay(month) → { thay } sau khi lấy file mới.
@@ -11,7 +13,7 @@ import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026
 import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.15.6';
 import { apDungGhep } from './bln_cuoi.js?v=2026.12.15.6';
 import { xlsx } from './excel.js?v=2026.12.15.6';
-import { cungViec, fileMay, hangCa, MAX_VIEC, maSo, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.15.6';
+import { cungViec, fileMay, ganEmail, hangCa, MAX_VIEC, maSo, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.15.6';
 import { rpc } from './sb.js?v=2026.12.15.6';
 
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`, dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -79,13 +81,19 @@ async function tuLap(tu, bao) {
 
 // file phiếu (xlsx) → chuỗi base64 cho tiện ích nạp bằng "Thêm từ Excel"
 const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-async function filePhieu(rows) {
-  if (!rows.length) return [];
-  const X = await xlsx();
-  return fileMay(rows).map((f) => {
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(f.bang), f.sheet);
-    return { loai: f.loai, trang: f.loai === 'cong' ? 'plus' : 'minus', loaiPhieu: LOAI_PHIEU[f.loai], cs: HRM_CS[f.cs] || f.cs, ten: f.ten, base64: b64(X.write(wb, { type: 'array', bookType: 'xlsx' })), n: f.n, ids: f.ids };
-  });
+// Nhóm phiếu của lượt: mỗi (cộng / trừ × chi nhánh) một file; dong = dòng sổ của file (chỉ cột file cần), cùng thứ tự ids.
+const nhomPhieu = (rows) => fileMay(rows).map((f) => ({ loai: f.loai, trang: f.loai === 'cong' ? 'plus' : 'minus', loaiPhieu: LOAI_PHIEU[f.loai], cs: HRM_CS[f.cs] || f.cs, ten: f.ten, n: f.n, ids: f.ids,
+  dong: f.ids.map((id) => { const r = rows.find((x) => Number(x.id) === id); return { id, loai: r.loai, cs: r.cs, ma: r.ma, ten: r.ten || '', d: r.d, tien: Number(r.tien), gc: r.gc || '' }; }) }));
+// Dựng file một nhóm khi tiện ích đã đọc Danh sách nhân viên HRM: nv = { mã: { ma, email, ten } }. Mã nào chưa có email hợp lệ → không dựng.
+export async function filePhieuMay({ dong = [], nv = {} } = {}) {
+  const g = ganEmail(dong, nv);
+  if (!g.dong.length) throw Error('Không có dòng phiếu nào.');
+  if (g.thieu.length) throw Error(`Danh sách nhân viên HRM không có email của mã ${g.thieu.join(', ')} (HRM bắt buộc Email NV) — máy không lập file phiếu này.`);
+  const F = fileMay(g.dong);
+  if (F.length !== 1) throw Error('Dòng phiếu không cùng một file (cộng / trừ × chi nhánh) — máy không lập.');
+  const X = await xlsx(), f = F[0], wb = X.utils.book_new();
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(f.bang), f.sheet);
+  return { base64: b64(X.write(wb, { type: 'array', bookType: 'xlsx' })), n: f.n, ids: f.ids, ten: f.ten };
 }
 const lichJ = (s, them) => { const h = hangCa(s.ca); return { id: Number(s.id), them, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ca: h?.ten || '', caGio: h?.gio || '', ma: s.ma, ten: s.ten || '' }; };
 
@@ -115,7 +123,7 @@ export async function viecMay({ soLai = false } = {}) {
     if (!dung.length && !xoa.length) continue;
     const lich = [...xoa.filter((s) => s.loai === 'lich').map((s) => lichJ(s, false)), ...dung.filter((s) => s.loai === 'lich').map((s) => lichJ(s, true))];
     const xoaPhieu = xoa.filter((s) => s.loai === 'cong' || s.loai === 'tru').map((s) => ({ id: Number(s.id), trang: s.loai === 'cong' ? 'plus' : 'minus', maSo: maSo(s.id), ngay: s.ngay, ma: s.ma, cs: HRM_CS[s.cs] || s.cs }));
-    const phieu = await filePhieu(dung.filter((s) => s.loai === 'cong' || s.loai === 'tru'));
+    const phieu = nhomPhieu(dung.filter((s) => s.loai === 'cong' || s.loai === 'tru'));
     return { tu, lich, phieu, xoaPhieu, thang: [...new Set([...dung, ...xoa].map((s) => String(s.ngay).slice(0, 7)))].sort(), bao };
   }
   return { tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao };

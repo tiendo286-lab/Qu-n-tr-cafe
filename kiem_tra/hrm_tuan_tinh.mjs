@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
-import { MAX_VIEC, PHAT_HRM_CA, fileMay, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, fileMay, ganEmail, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -146,7 +146,15 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
   const c = F[0];
   ok(JSON.stringify(c.bang[0]) === JSON.stringify(['Mã NV', 'Email NV', 'Họ tên NV', 'Cộng tiền cho', 'Ngày cộng', 'Kỳ lương từ ngày', 'Kỳ lương đến ngày', 'Loại giá trị', 'Giá trị', 'Ghi chú']) && c.bang.length === 3, 'H2. cột như mẫu "Thêm từ Excel" của HRM');
   ok(JSON.stringify(c.bang[1]) === JSON.stringify(['008', '', 'Hrm 008', 'Ngày cụ thể', '05/11/2026', '01/11/2026', '30/11/2026', 'Cộng tiền', 115000, 'x2 5,75 giờ ca Sáng 05/11 · M7']), 'H3. dòng phiếu: ngày, kỳ lương cả tháng, ghi chú có mã sổ');
-  ok(F[2].bang[0][3] === 'Trừ tiền cho' && F[2].bang[1][7] === 'Trừ tiền' && F[2].bang[1][9] === 'Trừ thêm · M8' && /Milano coffee LHP/.test(F[2].ten) && /tru/.test(F[2].ten), 'H4. file phiếu trừ'); }
+  ok(F[2].bang[0][3] === 'Trừ tiền cho' && F[2].bang[1][7] === 'Trừ tiền' && F[2].bang[1][9] === 'Trừ thêm · M8' && /Milano coffee LHP/.test(F[2].ten) && /tru/.test(F[2].ten), 'H4. file phiếu trừ');
+  // HRM từ chối dòng không có email ("Email NV không được để trống" — thử thật 16/12): tiện ích đọc Danh sách nhân viên HRM → web điền email + họ tên + mã như HRM ghi
+  const G = ganEmail([r(7, 'cong', 'LHP', 115000, { ma: '8' }), r(8, 'tru', 'LHP', 50000, { ma: '007', ten: 'Web 007' }), r(9, 'cong', 'LHP', 1000, { ma: '9', ten: 'Web 9' }), r(10, 'cong', 'LHP', 2000, { ma: '008' })],
+    { '008': { ma: '008', email: ' a8@vi.du ', ten: 'Hrm Tám' }, 7: { ma: '007', email: 'khong-phai-email', ten: 'Hrm Bảy' } });
+  ok(G.dong[0].email === 'a8@vi.du' && G.dong[0].ten === 'Hrm Tám' && G.dong[0].ma === '008' && G.dong[3].email === 'a8@vi.du', 'H5. ganEmail: điền email + họ tên + mã như HRM ghi (mã 8 ↔ 008)');
+  ok(JSON.stringify(G.thieu) === JSON.stringify(['007', '9']) && !G.dong[1].email && G.dong[1].ten === 'Web 007' && G.dong[2].ma === '9', 'H6. ganEmail: email sai dạng / mã không có trên HRM → thiếu (mỗi mã một lần), dòng giữ nguyên');
+  const F2 = fileMay(G.dong.slice(0, 1));
+  ok(F2[0].bang[1][0] === '008' && F2[0].bang[1][1] === 'a8@vi.du' && F2[0].bang[1][2] === 'Hrm Tám', 'H7. file phiếu có cột Email NV + Họ tên NV như HRM');
+  ok(ganEmail([], null).thieu.length === 0 && ganEmail([r(7, 'cong', 'LHP', 1)], null).thieu[0] === '008', 'H8. ganEmail: không có danh sách → mọi mã thiếu'); }
 
 // ---- I. thấy trên HRM sau khi lấy file mới
 { const L = file([MA7, MA8], [], [hp('008', N, 'LHP', false, 115000, 'x2 … · M7'), hp('008', N, 'LHP', false, 1000, 'x2 … · M9'), hp('007', N, 'LHP', true, 5000, 'tay · M13'), hp('007', N, 'LHP', true, 6000, 'ghi M10')]);

@@ -145,6 +145,19 @@ export function fileMay(rows = []) {
   });
 }
 
+// HRM bắt buộc cột "Email NV" (thử thật 16/12: "Email NV không được để trống"); file lương HRM không có email → tiện ích đọc Danh sách nhân viên HRM
+// rồi web điền vào dòng file phiếu: email + họ tên + mã như HRM ghi. nv = { mã: { ma, email, ten } } (so mã theo maGon).
+// Trả { dong, thieu }: thieu = mã chưa có email hợp lệ trên HRM (mỗi mã một lần) — máy không lập file đó.
+export function ganEmail(rows = [], nv = {}) {
+  const m = new Map(Object.entries(nv || {}).map(([k, v]) => [maGon(k), v])), thieu = [];
+  const dong = (rows || []).map((r) => {
+    const x = m.get(maGon(r.ma)), email = String(x?.email ?? '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (!thieu.includes(String(r.ma ?? ''))) thieu.push(String(r.ma ?? '')); return { ...r }; }
+    return { ...r, ma: String(x.ma || r.ma).trim(), email, ten: String(x.ten || r.ten || '').trim() };
+  });
+  return { dong, thieu };
+}
+
 // Sau khi lấy file HRM mới: dòng sổ 'da_lam' / 'loi' nào đã thấy trên HRM → id.
 //   phiếu: có phiếu cùng cộng / trừ mang mã sổ ở cuối ghi chú · lịch: viecTuan (trên file mới) xếp ca đó vào "HRM đã tự phạt" (khop, nguon 'phat').
 export function thayTren(L, so = [], khop = []) {

@@ -1,6 +1,8 @@
 // node cong_cu/hrm_chrome/test.mjs
 import assert from 'node:assert/strict';
-import { kyThang, thangTuDong, thangTruoc, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64 } from './core.mjs';
+import { readFileSync } from 'node:fs';
+import { kyThang, thangTuDong, thangTruoc, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, khopMa, thuCot, canTaiLai, denLuotMay,
+  maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, buocMay } from './core.mjs';
 
 assert.deepEqual(kyThang('2026-11'), { nhan: 'Tháng 11 năm 2026', ky: '01/11/2026 - 30/11/2026' });
 assert.deepEqual(kyThang('2026-12'), { nhan: 'Tháng 12 năm 2026', ky: '01/12/2026 - 31/12/2026' });
@@ -38,4 +40,106 @@ const v = webView({ enabled: true, run: { status: 'success', month: '2026-12', m
 assert.equal(v.bridgeVersion, 1); assert.equal(v.status, 'success'); assert.equal(v.last['2026-12'].trang, 'da_luu');
 const big = new Uint8Array(100000).map((_, i) => i % 256);
 assert.deepEqual(Uint8Array.from(atob(base64(big)), (c) => c.charCodeAt(0)), big);
+// 0.2.0 (phần 3): tìm người trong khung Xếp lịch theo mã ở dòng phụ "<mã>·email" — đúng mã, không nhầm mã trùng đuôi (Review Focus 3)
+assert.equal(khopMa('NV01', 'NV01'), true);
+assert.equal(khopMa('nv01 · nv01@milano.vn', 'NV01'), true);
+assert.equal(khopMa('112', '12'), false);
+assert.equal(khopMa('002', '2'), true);
+assert.equal(khopMa('12', '112'), false);
+assert.equal(khopMa('0012·a@b.vn', '12'), true);
+assert.equal(khopMa('12a', '12'), false);
+assert.equal(khopMa('', ''), false);
+assert.equal(khopMa(null, '12'), false);
+// cột ngày trên Lịch làm việc HRM
+assert.equal(thuCot('2026-12-14'), 'T2 - 14/12');
+assert.equal(thuCot('2026-12-20'), 'CN - 20/12');
+assert.equal(thuCot('2027-01-02'), 'T7 - 02/01');
+// tự tải lại khi bản trên đĩa khác bản đang chạy
+assert.equal(canTaiLai('0.2.1', '0.2.0'), true);
+assert.equal(canTaiLai('0.2.0', '0.2.0'), false);
+assert.equal(canTaiLai(null, '0.2.0'), false);
+assert.equal(canTaiLai('', '0.2.0'), false);
+assert.equal(canTaiLai('abc', '0.2.0'), false);
+// lượt máy: mỗi 15 phút, không chạy trùng lượt lấy file 08:30 (đang chạy / tới giờ mà hôm nay chưa xong)
+assert.equal(denLuotMay({ enabled: true, okDay: '2026-12-15' }, t0830 + 3600000), true);
+assert.equal(denLuotMay({ enabled: false, okDay: '2026-12-15' }, t0830 + 3600000), false);
+assert.equal(denLuotMay({ enabled: true }, t0830), false);   // 08:30 hôm nay chưa lấy file → để lượt lấy file chạy trước
+assert.equal(denLuotMay({ enabled: true }, t0829), true);    // trước 08:30: lượt máy chạy được
+assert.equal(denLuotMay({ enabled: true, may: false, okDay: '2026-12-15' }, t0830 + 3600000), false);   // anh tắt máy sửa HRM ở cửa sổ tiện ích
+// mã sổ ở cuối ghi chú phiếu do máy lập ("… · M123") — như timMaSo của web
+assert.equal(maGhiChu('x2 ca Tối 14/12 · M123'), 'M123');
+assert.equal(maGhiChu('abc ·M12 '), 'M12');
+assert.equal(maGhiChu('abc M12'), null);
+assert.equal(maGhiChu('abc · M12x'), null);
+assert.equal(maGhiChu('M5 · ghi chú'), null);
+assert.equal(maGhiChu(null), null);
+// Tính lại lương: chỉ khi đọc đủ mọi dòng bảng lương HRM và dòng nào cũng "Chưa gửi phiếu lương"
+const CG = 'Chưa gửi phiếu lương';
+assert.deepEqual(chuaGui([CG, CG], 2), { duoc: true, vi: '' });
+assert.equal(chuaGui([CG, 'Đã gửi phiếu lương'], 2).duoc, false);
+assert.match(chuaGui([CG, 'Đã gửi phiếu lương'], 2).vi, /1 dòng "Đã gửi phiếu lương"/);
+assert.equal(chuaGui([CG], 2).duoc, false);        // chưa đọc hết
+assert.match(chuaGui([CG], 2).vi, /1\/2/);
+assert.equal(chuaGui([], 0).duoc, false);          // bảng trống
+assert.equal(chuaGui([CG, ''], 2).duoc, false);    // ô trạng thái trống — không chắc thì không bấm
+// Thêm từ Excel: HRM báo hợp lệ đúng n dòng, không dòng lỗi
+assert.equal(hopLeDu(['Quay lại', 'Hợp lệ (3)', 'Thêm phiếu cộng tiền'], 3), true);
+assert.equal(hopLeDu(['Hợp lệ (2)'], 3), false);
+assert.equal(hopLeDu(['Hợp lệ (3)', 'Không hợp lệ (1)'], 3), false);
+assert.equal(hopLeDu(['Hợp lệ (3)', 'Không hợp lệ (0)'], 3), true);
+assert.equal(hopLeDu(['Hợp lệ (3)', 'Lỗi (2)'], 3), false);
+assert.equal(hopLeDu(['Tiếp tục'], 1), false);
+assert.equal(hopLeDu(['Hợp lệ (0)'], 0), false);   // file không có dòng nào thì không lập
+// hàng ca trên Lịch làm việc: tên + giờ, bỏ khoảng trắng, không phân biệt hoa thường
+assert.equal(cungHang('Ca Sáng06:45 - 12:30', 'Ca Sáng', '06:45 - 12:30'), true);
+assert.equal(cungHang('Ca sáng 06:45-12:30', 'Ca Sáng', '06:45 - 12:30'), true);
+assert.equal(cungHang('Full time ca sáng06:45 - 15:00', 'Ca Sáng', '06:45 - 12:30'), false);
+assert.equal(cungHang('Ca Sáng06:45 - 12:30', '', ''), false);
+// các bước máy làm một lượt: lịch → lập phiếu → xoá phiếu; tìm phiếu theo kỳ lương các tháng của lượt (tuần vắt hai tháng)
+const VM = { tu: '2026-12-28', thang: ['2026-12', '2027-01'],
+  lich: [{ id: 5, them: false, cs: 'Milano coffee LHP', ngay: '2026-12-29', ca: 'Ca tối', caGio: '17:30 - 23:00', ma: '012' },
+    { id: 6, them: true, cs: 'Milano coffee LHP', ngay: '2027-01-02', ca: 'Ca Sáng', caGio: '06:45 - 12:30', ma: 7 }],
+  phieu: [{ loai: 'cong', trang: 'plus', loaiPhieu: 'Phiếu cộng tiền khác', cs: 'Milano coffee LHP', ten: 'a.xlsx', n: 2, ids: [7, 8],
+    dong: [{ id: 7, loai: 'cong', cs: 'LHP', ma: '008', ten: 'Web 8', d: '2026-12-29', tien: 1000, gc: 'x2' }, { id: 8, loai: 'cong', cs: 'LHP', ma: ' 012 ', ten: 'Web 12', d: '2026-12-30', tien: 2000, gc: 'x2' }] }],
+  xoaPhieu: [{ id: 9, trang: 'minus', maSo: 'M9', ngay: '2027-01-01', ma: '3', cs: 'Milano Coffee Hồ Sen' }] };
+const BM = buocMay(VM);
+assert.deepEqual(BM.map((b) => b.lenh), ['lich', 'lich', 'phieu', 'xoaphieu']);
+assert.deepEqual(BM.map((b) => b.ids), [[5], [6], [7, 8], [9]]);
+assert.ok(BM.every((b) => !b.loi));
+assert.equal(BM[0].url, 'https://hrm.ipos.vn/work-schedule?view=SHIFT');
+assert.deepEqual(BM[0].args, { cs: 'Milano coffee LHP', ngay: '2026-12-29', ca: 'Ca tối', caGio: '17:30 - 23:00', ma: '012', them: false });
+assert.equal(BM[1].args.ma, '7');
+assert.equal(BM[2].url, 'https://hrm.ipos.vn/salary/plus');
+assert.deepEqual(BM[2].args, { trang: 'plus', cs: 'Milano coffee LHP', loaiPhieu: 'Phiếu cộng tiền khác', ten: 'a.xlsx', n: 2 });   // file dựng sau khi có email (web filePhieuMay)
+assert.deepEqual(BM[2].dong, VM.phieu[0].dong);
+assert.deepEqual(BM[2].ma, ['008', '012']);
+assert.deepEqual(BM[2].tim, { cs: 'Milano coffee LHP', ky: ['Tháng 12 năm 2026', 'Tháng 01 năm 2027'], ma: ['M7', 'M8'] });
+assert.equal(BM[3].url, 'https://hrm.ipos.vn/salary/minus');
+assert.deepEqual(BM[3].args, { trang: 'minus', cs: 'Milano Coffee Hồ Sen', ky: 'Tháng 01 năm 2027', maSo: 'M9' });
+assert.deepEqual(BM[3].tim, { cs: 'Milano Coffee Hồ Sen', ky: ['Tháng 01 năm 2027'], ma: ['M9'] });
+assert.match(buocMay({ lich: [{ id: 1, them: true, cs: 'X', ngay: '2026-12-14', ca: '', caGio: '', ma: '1' }] })[0].loi, /hàng ca/);
+const d12 = [{ id: 1, ma: '1' }, { id: 2, ma: '2' }];
+assert.match(buocMay({ thang: ['2026-12'], phieu: [{ trang: 'plus', cs: 'X', loaiPhieu: 'P', ten: 'a', n: 3, ids: [1, 2], dong: d12 }] })[0].loi, /số dòng/);
+assert.match(buocMay({ thang: ['2026-12'], phieu: [{ trang: 'plus', cs: 'X', loaiPhieu: 'P', ten: 'a', n: 2, ids: [1, 2], dong: d12.slice(0, 1) }] })[0].loi, /số dòng/);
+assert.match(buocMay({ thang: ['2026-12'], phieu: [{ trang: 'plus', cs: 'X', loaiPhieu: 'P', ten: 'a', n: 2, ids: [1, 3], dong: d12 }] })[0].loi, /số dòng/);
+assert.match(buocMay({ thang: ['2026-12'], phieu: [{ trang: 'plus', cs: 'X', loaiPhieu: 'P', ten: 'a', n: 2, ids: [1, 2] }] })[0].loi, /thiếu/);
+assert.match(buocMay({ thang: ['2026-12'], phieu: [{ trang: 'plus', cs: 'X', loaiPhieu: 'P', ten: 'a', n: 2, ids: [1, 2], dong: [{ id: 1, ma: '1' }, { id: 2, ma: ' ' }] }] })[0].loi, /mã nhân viên/);
+assert.equal(buocMay({ thang: ['2026-12'], phieu: [{ trang: 'plus', cs: 'X', loaiPhieu: 'P', ten: 'a', n: 2, ids: [1, 2], dong: d12 }] })[0].loi, undefined);
+assert.match(buocMay({ xoaPhieu: [{ id: 2, trang: 'khac', maSo: 'M2', ngay: '2026-12-01', cs: 'X' }] })[0].loi, /trang/);
+assert.deepEqual(buocMay({ tu: null, lich: [], phieu: [], xoaPhieu: [] }), []);
+assert.deepEqual(buocMay(null), []);
+// Danh sách nhân viên HRM (tiện ích đọc mã · email · họ tên) → email của đúng các mã cần lập phiếu; HRM bắt buộc Email NV (thử thật 16/12)
+const DS = [{ ma: '008', email: 'a8@vi.du', ten: 'Hrm Tám' }, { ma: '012', email: '', ten: 'Hrm 12' }, { ma: 'TV3', email: ' tv3@vi.du ', ten: 'Hrm TV3' },
+  { ma: '15', email: 'x@vi.du', ten: 'A' }, { ma: '015', email: 'y@vi.du', ten: 'B' }, { ma: '20', email: 'khong-phai-email', ten: 'C' }];
+assert.deepEqual(chonNhanVien(DS, ['8', 'tv3', '012', '20', '99']), { 8: { ma: '008', email: 'a8@vi.du', ten: 'Hrm Tám' }, tv3: { ma: 'TV3', email: 'tv3@vi.du', ten: 'Hrm TV3' } });
+assert.throws(() => chonNhanVien(DS, ['15']), /2 người mã 15/);   // hai người cùng mã → không đoán
+assert.deepEqual(chonNhanVien(DS, []), {});
+assert.deepEqual(chonNhanVien(null, ['8']), {});
+// lượt máy lỗi → 1 giờ sau mới thử lại (không ghi nhật ký lỗi mỗi 15 phút)
+const tLoi = t0830 + 3600000;
+assert.equal(denLuotMay({ enabled: true, okDay: '2026-12-15', mayLoiAt: tLoi }, tLoi + 59 * 60000), false);
+assert.equal(denLuotMay({ enabled: true, okDay: '2026-12-15', mayLoiAt: tLoi }, tLoi + 60 * 60000), true);
+// hrm_page.js phải tự chứa (Chrome chỉ chép thân hàm vào trang HRM): chép y hệt các hàm đã thử ở trên của core.mjs
+const SRC = readFileSync(new URL('./hrm_page.js', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+for (const f of [khopMa, thuCot, maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien]) assert.ok(SRC.includes(f.toString().replace(/\s+/g, ' ')), `hrm_page.js phải chép y hệt hàm ${f.name} của core.mjs`);
 console.log('core.mjs: đạt hết');

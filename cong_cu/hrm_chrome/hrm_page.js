@@ -1,16 +1,196 @@
-// Chạy trong thẻ HRM (hrm.ipos.vn/salary-table/by-company), world MAIN, dùng phiên HRM đang đăng nhập của Chrome.
-// Chỉ bấm những nút XUẤT FILE: chọn kỳ lương → Thao tác → "Xuất cho chu kỳ này" → mở thông báo "Tải xuống lương theo công ty".
-// KHÔNG bấm Gửi phiếu lương / Thanh toán / Tính lại lương. Không đọc, không lưu mã đăng nhập.
-// Phải tự chứa (chrome.scripting.executeScript chỉ chép thân hàm). Mỗi lệnh trả về trong ~20 giây để Chrome không tắt phần chạy nền.
+// Chạy trong thẻ HRM (hrm.ipos.vn), world MAIN, dùng phiên HRM đang đăng nhập của Chrome. Không đọc, không lưu mã đăng nhập.
+// Chỉ bấm trên trang (không gọi thẳng máy chủ HRM). KHÔNG bấm Gửi phiếu lương / Thanh toán / Huỷ gửi / Tính lương tháng 13.
+// Phải tự chứa (chrome.scripting.executeScript chỉ chép thân hàm): các hàm nhỏ chép Y HỆT core.mjs (test.mjs kiểm hai bản giống nhau).
+// Mỗi lệnh trả về trong khoảng 20 giây để Chrome không tắt phần chạy nền.
+// Phần 2 — lấy file (Bảng lương theo công ty):
 //   'xuat' {nhan, ky}  → { goc }       : số thông báo xong của kỳ này TRƯỚC khi bấm xuất
 //   'cho'  {ky, goc}   → { xong, moi } : HRM đã báo xử lý xong chưa (moi = thông báo mới đã vào danh sách chuông)
 //   'url'  {ky}        → { url }       : bấm thông báo mới nhất của kỳ, bắt đường tải file HRM định mở (không mở thẻ mới)
+// Phần 3 — máy sửa HRM cho tuần đã Chốt tuần (anh Tiến chốt 15/12/2026 23:49):
+//   'tinhlai' {nhan, ky} → { bam, vi } : Bảng lương theo công ty, các ô lọc "Tất cả"; đọc đủ mọi dòng, dòng nào cũng "Chưa gửi phiếu lương"
+//                                        mới bấm "Tính lại lương" (bam = false kèm lý do khi không được bấm)
+//   'cho_tinh' {}        → { xong, pt } : khung "Tiến độ tính lại lương" đã tắt chưa (hỏi ≤ 20 giây một lần)
+//   'lich' {cs, ngay, ca, caGio, ma, them} → { ok } | { da_co } | { khong_co } : Lịch làm việc › chi nhánh, tuần, hàng ca, cột ngày › "+" ›
+//        tích / bỏ tích đúng một người theo mã, giữ nguyên người khác (số người tích ±1) › Cập nhật › mở lại ô kiểm
+//   'timphieu' {cs, ky: [nhan], ma: [Mxx]} → { co: { Mxx: số phiếu } } : trang Phiếu cộng / trừ tiền, đếm phiếu mang mã sổ ở cuối ghi chú
+//   'phieu' {trang, cs, loaiPhieu, base64, ten, n} → { ok } : Thêm mới › Thêm từ Excel › chi nhánh + loại phiếu › nạp file ›
+//        chỉ bấm "Thêm phiếu cộng / trừ tiền" khi HRM báo "Hợp lệ (n)" đúng số dòng, không dòng lỗi; khác đi thì đóng không lưu
+//   'xoaphieu' {trang, cs, ky, maSo} → { xoa } : xoá các phiếu mang mã sổ (nút Xoá ở cột Thao tác › Đồng ý)
+//   'nhanvien' {ma: [mã]} → { nv: { mã: { ma, email, ten } } } : Danh sách nhân viên — đọc đủ mọi dòng (mã · email dưới tên · họ tên),
+//        chỉ trả các mã cần lập phiếu (HRM bắt buộc Email NV ở file Thêm từ Excel). Chỉ đọc, không bấm gì ngoài cuộn / chuyển trang.
+// thu: true (chỉ để thử tay, máy không dùng) ở 'tinhlai' / 'lich' / 'phieu': đi hết các bước kiểm rồi dừng trước nút lưu, không đổi gì trên HRM.
 export async function hrmPage(lenh, args) {
   const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
   const txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const cho = async (f, ms, loi) => { for (let t = 0; t < ms; t += 250) { const v = f(); if (v) return v; await ngu(250); } throw Error(loi); };
   const nut = (re) => { for (const q of ['[role=menuitem]', 'button', 'a']) { const x = [...document.querySelectorAll(q)].find((b) => re.test(txt(b)) && b.offsetParent !== null); if (x) return x; } return null; };   // mục menu trước: bấm vào khung li bao ngoài không chạy
   const thongBao = (ky) => [...document.querySelectorAll('.notification-item')].filter((e) => /^Tải xuống lương theo công ty/.test(txt(e)) && txt(e).includes(`kỳ lương ${ky}`));
+  const vis = (e) => !!e && (e.offsetParent !== null || e.getClientRects().length > 0);
+  performance.setResourceTimingBufferSize?.(10000);   // locLai / yenMang đếm yêu cầu mạng — bộ đệm mặc định 250 dễ đầy
+
+  // ---- chép y hệt core.mjs (test.mjs kiểm) ----
+  function khopMa(meta, ma) {
+    const a = String(meta ?? '').split('·')[0].trim().toUpperCase(), b = String(ma ?? '').trim().toUpperCase();
+    if (!a || !b) return false;
+    if (a === b) return true;
+    return /^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b);
+  }
+  function thuCot(d) {
+    const t = new Date(`${d}T00:00:00Z`), w = t.getUTCDay();
+    return `${w === 0 ? 'CN' : 'T' + (w + 1)} - ${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  }
+  function maGhiChu(s) {
+    const m = /·\s*(M\d+)\s*$/.exec(String(s ?? ''));
+    return m ? m[1] : null;
+  }
+  function chuaGui(ds, tong) {
+    const a = (ds || []).map((x) => String(x ?? '').trim()), khac = a.filter((x) => x !== 'Chưa gửi phiếu lương');
+    if (!a.length) return { duoc: false, vi: 'Bảng lương HRM kỳ này chưa có dòng nào — máy không bấm Tính lại lương.' };
+    if (Number(tong) !== a.length) return { duoc: false, vi: `Mới đọc được ${a.length}/${tong} dòng bảng lương HRM — máy không bấm Tính lại lương.` };
+    if (khac.length) return { duoc: false, vi: `HRM có ${khac.length} dòng "${khac[0] || 'trống'}" — máy không bấm Tính lại lương.` };
+    return { duoc: true, vi: '' };
+  }
+  function hopLeDu(chu, n) {
+    let hop = null, loi = 0;
+    for (const x of chu || []) {
+      const m = /^(Hợp lệ|Không hợp lệ|Lỗi)\s*\((\d+)\)$/.exec(String(x ?? '').trim());
+      if (m && m[1] === 'Hợp lệ') hop = Number(m[2]);
+      else if (m) loi += Number(m[2]);
+    }
+    return Number(n) > 0 && hop === Number(n) && loi === 0;
+  }
+  function cungHang(chu, ca, caGio) {
+    const g = (x) => String(x ?? '').replace(/\s+/g, '').toLowerCase();
+    return !!g(ca) && !!g(caGio) && g(chu) === g(ca) + g(caGio);
+  }
+  function chonNhanVien(ds, ma) {
+    const nv = {};
+    for (const c of ma || []) {
+      const k = (ds || []).filter((x) => khopMa(x.ma, c));
+      if (k.length > 1) throw Error(`Danh sách nhân viên HRM có ${k.length} người mã ${c} — máy không đoán.`);
+      const email = String(k[0]?.email ?? '').trim();
+      if (k.length && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nv[c] = { ma: String(k[0].ma).trim(), email, ten: String(k[0].ten ?? '').trim() };
+    }
+    return nv;
+  }
+
+  // ---- bấm trên trang ----
+  // Trang hết nạp dữ liệu: không có yêu cầu mạng nào mới xong trong 1 giây (tối đa 15 giây).
+  async function yenMang() {
+    performance.setResourceTimingBufferSize?.(10000);
+    let n = -1, on = 0;
+    for (let t = 0; t < 15000; t += 250) { const k = performance.getEntriesByType('resource').length; if (k === n) { if ((on += 250) >= 1000) return; } else { on = 0; n = k; } await ngu(250); }
+  }
+  // Ô chọn (vue-multiselect) theo chữ gợi ý; chọn đúng chữ val. Trả true khi có đổi.
+  const oChon = (ph, goc) => [...goc.querySelectorAll('.multiselect')].find((m) => vis(m) && m.querySelector(`input[placeholder="${ph}"]`));
+  const giaTri = (o) => txt(o.querySelector('.multiselect__single') || o.querySelector('.multiselect__tags'));
+  async function chon(ph, val, goc = document) {
+    const o = await cho(() => oChon(ph, goc), 15000, `Không thấy ô "${ph}" (HRM đổi giao diện?).`);
+    if (giaTri(o) === val) return false;
+    (o.querySelector('.multiselect__select') || o).dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); o.focus?.(); await ngu(400);
+    const x = await cho(() => [...o.querySelectorAll('.multiselect__option')].find((e) => txt(e) === val), 8000, `HRM không có "${val}" ở ô "${ph}".`);
+    x.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); x.click();
+    await cho(() => giaTri(o) === val, 4000, `Chưa chọn được "${val}" ở ô "${ph}".`);
+    await yenMang();
+    return true;
+  }
+  // Bảng ag-Grid (Bảng lương, trang phiếu): chỉ vẽ dòng đang hiện → cuộn dần để đọc; nhiều trang → bấm ›.
+  const luoi = () => [...document.querySelectorAll('.ag-root-wrapper')].find(vis);
+  const oCua = (r, i, cot) => r.querySelector(`.ag-body-viewport .ag-row[row-index="${i}"] .ag-cell[col-id="${cot}"]`);
+  const dungCs = (r, i, cs) => { const c = txt(oCua(r, i, 'store_id')); if (c && c !== cs) throw Error(`Bảng phiếu HRM chưa lọc đúng chi nhánh (thấy "${c}", cần "${cs}") — máy dừng.`); };
+  const trangSo = () => (/(\d+)\s*\/\s*(\d+)/.exec(txt(document.querySelector('.paging-current'))) || [0, 1, 1]).slice(1).map(Number);
+  async function yen() {   // bảng đứng yên: tổng, trang, số dòng không đổi trong 1 giây, không đang nạp
+    await yenMang();
+    let cu = '', on = 0;
+    for (let t = 0; t < 15000; t += 250) {
+      const r = luoi(), tai = [...document.querySelectorAll('.ag-overlay-loading-wrapper')].some(vis);
+      const s = [txt(document.querySelector('.paging-total')), txt(document.querySelector('.paging-current')), r ? r.querySelectorAll('.ag-body-viewport .ag-center-cols-container .ag-row').length : -1].join('|');
+      if (r && !tai && s === cu) { if ((on += 250) >= 1000) return r; } else { on = 0; cu = s; }
+      await ngu(250);
+    }
+    throw Error('Bảng HRM nạp quá lâu (hoặc HRM đổi giao diện).');
+  }
+  async function trang100() {
+    const sel = [...document.querySelectorAll('select.per-page-select')].find(vis);
+    if (sel && sel.value !== '100' && [...sel.options].some((o) => o.value === '100')) { sel.value = '100'; sel.dispatchEvent(new Event('change', { bubbles: true })); await yen(); }
+  }
+  async function veDau() {
+    if (trangSo()[0] <= 1) return;
+    [...document.querySelectorAll('.paging-pages .paging-btn')].find((b) => txt(b) === '«')?.click();
+    await cho(() => trangSo()[0] === 1, 8000, 'Không về được trang đầu của bảng HRM.');
+  }
+  // Mọi dòng của trang đang xem: Map(row-index → f(r, i)); bỏ giá trị rỗng (ô chưa vẽ xong / không khớp).
+  async function docTrang(r, f) {
+    const vp = r.querySelector('.ag-body-viewport'), m = new Map();
+    const lay = () => { for (const row of r.querySelectorAll('.ag-body-viewport .ag-center-cols-container .ag-row[row-index]')) { const i = Number(row.getAttribute('row-index')); if (!m.has(i)) { const v = f(r, i); if (v != null && v !== '') m.set(i, v); } } };
+    if (vp) { vp.scrollTop = 0; await ngu(300); }
+    lay();
+    for (let k = 0; vp && k < 300 && vp.scrollTop + vp.clientHeight < vp.scrollHeight - 2; k++) { vp.scrollTop += Math.max(100, vp.clientHeight - 80); await ngu(300); lay(); }
+    if (vp) { vp.scrollTop = 0; await ngu(200); }
+    return m;
+  }
+  // Lần lượt mọi trang (100 dòng / trang) từ trang đầu; f(r) trả khác null thì dừng và trả giá trị đó.
+  async function moiTrang(f) {
+    await trang100(); await veDau();
+    for (let p = 0; p < 50; p++) {
+      const r = await yen(), v = await f(r);
+      if (v != null) return v;
+      const [c, n] = trangSo();
+      const b = [...document.querySelectorAll('.paging-pages .paging-btn')].find((x) => txt(x) === '›');
+      if (c >= n || !b || b.disabled) return null;
+      b.click();
+      await cho(() => trangSo()[0] === c + 1, 8000, 'Không sang được trang sau của bảng HRM.');
+    }
+    return null;
+  }
+  async function hienDong(r, i) {   // cuộn tới dòng row-index i để bấm nút ở dòng đó
+    const vp = r.querySelector('.ag-body-viewport');
+    if (vp) { vp.scrollTop = 0; await ngu(300); }
+    for (let k = 0; k < 300; k++) {
+      const e = r.querySelector(`.ag-body-viewport .ag-pinned-right-cols-container .ag-row[row-index="${i}"]`) || r.querySelector(`.ag-body-viewport .ag-row[row-index="${i}"]`);
+      if (e) { e.scrollIntoView({ block: 'center' }); await ngu(400); return; }
+      if (!vp || vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 2) break;
+      vp.scrollTop += Math.max(100, vp.clientHeight - 80); await ngu(300);
+    }
+    throw Error('Không cuộn tới được dòng phiếu trên bảng HRM.');
+  }
+  const khungTinh = () => [...document.querySelectorAll('.modal.show, .modal-dialog, [role=dialog]')].find((d) => vis(d) && /Tiến độ tính lại lương/.test(txt(d)));
+  const soXong = (ky) => [...document.querySelectorAll('.notification-item')].filter((e) => /^Đã tính toán xong lương/.test(txt(e)) && txt(e).includes(`kỳ lương ${ky}`)).length;
+  async function locPhieu(cs) {   // trang Phiếu cộng / trừ tiền: lọc đúng chi nhánh, kiểu xem Tất cả
+    await chon('Chọn chi nhánh', cs);
+    if (oChon('Chọn kiểu xem', document)) await chon('Chọn kiểu xem', 'Tất cả');
+  }
+  async function dongExcel(d) {   // đóng khung Thêm từ Excel, không lưu
+    if (!document.body.contains(d) || !d.classList.contains('show')) return;
+    d.querySelector('.btn-close.modal-close-btn, button[aria-label="Đóng"]')?.click(); await ngu(600);
+    [...document.querySelectorAll('button')].find((b) => vis(b) && txt(b) === 'Đóng không lưu')?.click();
+    await cho(() => !document.querySelector('.modal.import-wizard-dialog.show'), 5000, '').catch(() => {});
+  }
+  // Bấm "Lọc" để HRM nạp lại theo các ô lọc (đổi ô lọc / tuần chưa có tác dụng tới khi bấm Lọc — đã xem 16/12):
+  // chờ có yêu cầu mạng mới xong rồi trang yên.
+  async function locLai() {
+    const b = await cho(() => [...document.querySelectorAll('button')].find((x) => vis(x) && !x.disabled && txt(x) === 'Lọc'), 8000, 'Không thấy nút Lọc (HRM đổi giao diện?).');
+    const n0 = performance.getEntriesByType('resource').length;
+    b.click();
+    await cho(() => performance.getEntriesByType('resource').slice(n0).some((e) => ['xmlhttprequest', 'fetch'].includes(e.initiatorType)), 10000, 'Bấm Lọc nhưng HRM không nạp lại dữ liệu.');
+    await yenMang(); await ngu(500);
+  }
+  async function chonNgay(ngay) {   // Lịch làm việc: ô "Tuần nn/yyyy" › lịch › ô ngày (tuần chỉ đổi khi bấm Lọc)
+    const o = await cho(() => [...document.querySelectorAll('input.mx-input')].find((i) => vis(i) && /^Tuần/.test(i.value)), 10000, 'Không thấy ô chọn tuần ở Lịch làm việc.');
+    o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); o.click(); o.focus();
+    const lich = () => [...document.querySelectorAll('.mx-datepicker-main, .mx-datepicker-popup')].find(vis);
+    await cho(lich, 4000, 'Không mở được lịch chọn tuần.');
+    for (let k = 0; k < 12 && !lich().querySelector(`td.cell[title="${ngay}"]`); k++) {
+      const dang = [...lich().querySelectorAll('td.cell[title]')].map((c) => c.getAttribute('title')).filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort();
+      const b = lich().querySelector(!dang.length || ngay < dang[0] ? '.mx-btn-icon-left' : '.mx-btn-icon-right');
+      if (!b) break;
+      b.click(); await ngu(300);
+    }
+    (await cho(() => lich()?.querySelector(`td.cell[title="${ngay}"]`), 2000, `Không thấy ngày ${ngay} ở lịch chọn tuần.`)).click();
+    await ngu(500);
+  }
+
+
   try {
     if (!location.href.startsWith('https://hrm.ipos.vn/')) throw Error('Sai trang HRM.');
     if (/login|dang-nhap/i.test(location.pathname) || document.querySelector('input[type=password]')) throw Error('HRM chưa đăng nhập trên Chrome này — đăng nhập HRM rồi thử lại.');
@@ -51,6 +231,180 @@ export async function hrmPage(lenh, args) {
       const url = bat[0];
       if (!/^https:\/\/cdn-hrm\.ipos\.vn\/.+\.xlsx(\?|$)/.test(url)) throw Error('Đường tải file HRM lạ — không tải.');
       return { url };
+    }
+
+    if (lenh === 'tinhlai') {
+      const { nhan, ky } = args;
+      if (!location.pathname.startsWith('/salary-table/by-company')) throw Error('Sai trang HRM (cần Bảng lương theo công ty).');
+      if (khungTinh()) return { bam: true, vi: 'HRM đang tính lại lương dở — máy chờ xong.' };
+      await chon('Chọn kỳ lương', nhan);
+      for (const [ph, val] of [['Chọn chi nhánh gốc', 'Tất cả chi nhánh'], ['Chọn trạng thái', 'Tất cả trạng thái'], ['Chọn bộ phận', 'Tất cả bộ phận']]) await chon(ph, val);
+      await locLai();
+      const ds = [];
+      await moiTrang(async (r) => { ds.push(...(await docTrang(r, (r, i) => txt(oCua(r, i, 'status')))).values()); return null; });
+      const k = chuaGui(ds, Number((/Tổng\s+(\d+)/.exec(txt(document.querySelector('.paging-total'))) || [])[1]));
+      if (!k.duoc) return { bam: false, vi: k.vi };
+      if (args.thu) return { bam: false, vi: `Thử: đọc ${ds.length} dòng, đủ điều kiện bấm Tính lại lương.` };
+      const goc = soXong(ky);
+      (await cho(() => [...document.querySelectorAll('button')].find((x) => vis(x) && !x.disabled && txt(x) === 'Tính lại lương'), 8000, 'Không thấy nút Tính lại lương.')).click();
+      await cho(() => khungTinh() || soXong(ky) > goc, 10000, 'Bấm Tính lại lương nhưng HRM không hiện khung tiến độ.');
+      return { bam: true, vi: '' };
+    }
+    if (lenh === 'cho_tinh') {
+      for (let t = 0; t < 20000; t += 1000) { if (!khungTinh()) { await ngu(1500); if (!khungTinh()) return { xong: true }; } await ngu(1000); }
+      const pt = (/(\d+)\s*%/.exec(txt(khungTinh())) || [])[1];
+      return { xong: false, pt: pt == null ? null : Number(pt) };
+    }
+
+    if (lenh === 'lich') {
+      const { cs, ngay, ca, caGio, ma, them } = args, cot = thuCot(ngay);
+      if (!location.pathname.startsWith('/work-schedule')) throw Error('Sai trang HRM (cần Lịch làm việc).');
+      await chon('Chọn chi nhánh', cs);
+      if (oChon('Chọn bộ phận', document)) await chon('Chọn bộ phận', 'Tất cả bộ phận');
+      await chonNgay(ngay);
+      await locLai();   // luôn bấm Lọc: bảng nạp lại đúng chi nhánh + tuần vừa chọn
+      const bang = () => [...document.querySelectorAll('table.scroll-table')].find(vis);
+      await cho(() => !!bang() && [...bang().querySelectorAll('thead th')].some((th) => txt(th) === cot), 10000, `Đã chọn tuần có ngày ${ngay} nhưng Lịch làm việc không hiện cột "${cot}".`);
+      const oCs = oChon('Chọn chi nhánh', document);
+      if (!oCs || giaTri(oCs) !== cs) throw Error(`Lịch làm việc không còn ở chi nhánh "${cs}".`);
+      const oLich = () => {
+        const b = [...document.querySelectorAll('table.scroll-table')].find(vis); if (!b) return null;
+        const ci = [...b.querySelectorAll('thead th')].map(txt).indexOf(cot);
+        const hs = [...b.querySelectorAll('tbody tr')].filter((r) => cungHang(txt(r.querySelector('td.sticky-col')), ca, caGio));
+        if (hs.length > 1) throw Error(`Lịch làm việc có ${hs.length} hàng "${ca} ${caGio}" — máy không đoán.`);
+        return ci > 0 && hs.length === 1 ? hs[0].children[ci] || null : null;
+      };
+      const tieuDe = (d) => txt(d.querySelector('.modal-header-title, .modal-title'));   // "Xếp lịch cho Ca tối [17:30 - 23:00]", dòng dưới "Thứ 3 - 08/12/2026"
+      const khungXep = () => [...document.querySelectorAll('.modal-dialog')].find((d) => vis(d) && /^Xếp lịch cho/.test(tieuDe(d)));
+      const dongO = async (d) => {
+        [...d.querySelectorAll('.modal-footer button')].find((b) => txt(b) === 'Quay lại')?.click();
+        await cho(() => !document.body.contains(d) || !vis(d), 5000, 'Không đóng được khung Xếp lịch.');
+        await ngu(300);
+      };
+      const moO = async () => {
+        if (khungXep()) throw Error('Khung Xếp lịch đang mở sẵn — máy không làm.');
+        const q = (await cho(oLich, 8000, `Không thấy ô "${ca} ${caGio}" cột "${cot}" ở Lịch làm việc ${cs}.`)).querySelector('.quick-add');
+        if (!q) throw Error('Ô lịch không có nút + (HRM đổi giao diện?).');
+        q.click();
+        const d = await cho(khungXep, 8000, 'Bấm + nhưng HRM không mở khung Xếp lịch.');
+        const g = (x) => String(x).replace(/\s+/g, '').toLowerCase();
+        const dmy = `${ngay.slice(8, 10)}/${ngay.slice(5, 7)}/${ngay.slice(0, 4)}`;
+        if (!g(tieuDe(d)).includes(g(`${ca}[${caGio}]`)) || !txt(d.querySelector('.modal-header')).includes(dmy)) { const x = txt(d.querySelector('.modal-header')); await dongO(d); throw Error(`Khung Xếp lịch mở sai ca / ngày ("${x}", cần ${ca} ${dmy}).`); }
+        await cho(() => d.querySelectorAll('.employee-pick-row').length, 8000, 'Khung Xếp lịch không có danh sách nhân viên.');
+        await ngu(500);
+        return d;
+      };
+      const hang = (d) => [...d.querySelectorAll('.employee-pick-row')], hop = (r) => r.querySelector('input.form-check-input');
+      const tich = (r) => !!hop(r)?.checked, soTich = (d) => hang(d).filter(tich).length;
+      const nguoi = (d) => hang(d).filter((r) => khopMa(txt(r.querySelector('.employee-pick-row-meta')), ma));
+      let d = await moO();
+      const ds = nguoi(d);
+      if (ds.length > 1) { await dongO(d); throw Error(`Có ${ds.length} nhân viên khớp mã ${ma} trong khung Xếp lịch — máy không đoán.`); }
+      if (!ds.length) { await dongO(d); if (!them) return { khong_co: true }; throw Error(`Không thấy mã ${ma} trong khung Xếp lịch của ${cs} — HRM chưa có người này ở chi nhánh?`); }
+      const r0 = ds[0];
+      if (args.thu) { const x = { thu: true, co: tich(r0), khoa: r0.classList.contains('is-disabled'), tich: soTich(d), hang: hang(d).length }; await dongO(d); return x; }
+      if (tich(r0) === !!them) { await dongO(d); return them ? { da_co: true } : { khong_co: true }; }
+      if (r0.classList.contains('is-disabled') || hop(r0)?.disabled) { await dongO(d); throw Error(them ? `HRM khoá hàng mã ${ma} ở ca này — không thêm được.` : `Mã ${ma} đã chấm công ca này trên HRM — không gỡ được.`); }
+      const n0 = soTich(d);
+      hop(r0).click(); await ngu(500);
+      const n1 = soTich(d);
+      if (tich(r0) !== !!them || n1 !== n0 + (them ? 1 : -1)) { await dongO(d); throw Error(`Số người tích không đúng (trước ${n0}, sau ${n1}) — không lưu.`); }
+      const luu = [...d.querySelectorAll('.modal-footer button')].find((b) => vis(b) && !b.disabled && /^(Cập nhật|Thêm nhân viên vào ca)$/.test(txt(b)));
+      if (!luu) { await dongO(d); throw Error('Không thấy nút Cập nhật / Thêm nhân viên vào ca — không lưu.'); }
+      luu.click();
+      await cho(() => !document.body.contains(d) || !vis(d), 10000, 'Bấm Cập nhật nhưng khung Xếp lịch không đóng — HRM có thể báo lỗi.');
+      await yenMang();
+      await locLai();   // nạp lại bảng từ HRM rồi mới mở lại ô kiểm
+      d = await moO();   // mở lại ô kiểm: đúng người đã thêm / gỡ, số người tích như lúc lưu
+      const ds2 = nguoi(d), n2 = soTich(d);
+      await dongO(d);
+      if (ds2.length !== 1 || tich(ds2[0]) !== !!them || n2 !== n1) throw Error(`Mở lại ô thấy chưa đúng (mã ${ma} ${them ? 'chưa có' : 'vẫn còn'} trong ca, hoặc ${n2} người tích, lúc lưu ${n1}).`);
+      return { ok: true };
+    }
+
+    if (lenh === 'nhanvien') {
+      if (location.pathname !== '/employee') throw Error('Sai trang HRM (cần Danh sách nhân viên).');
+      if ([...document.querySelectorAll('input')].some((i) => vis(i) && i.placeholder === 'Tìm nhân viên' && i.value)) throw Error('Ô Tìm nhân viên đang có chữ — máy không đọc danh sách thiếu.');
+      const ds = [];
+      await moiTrang(async (r) => {
+        ds.push(...(await docTrang(r, (r, i) => { const ma = txt(oCua(r, i, 'code')), o = oCua(r, i, 'name'); return ma && o ? { ma, email: txt(o.querySelector('.text-secondary')), ten: txt(o.querySelector('.d-block')) } : null; })).values());
+        return null;
+      });
+      const tong = Number((/Tổng\s+(\d+)/.exec(txt(document.querySelector('.paging-total'))) || [])[1]);
+      if (!ds.length || ds.length !== tong) throw Error(`Mới đọc được ${ds.length}/${tong || '?'} dòng Danh sách nhân viên HRM — máy không lập phiếu.`);
+      return { nv: chonNhanVien(ds, args.ma || []) };
+    }
+
+    if (['timphieu', 'phieu', 'xoaphieu'].includes(lenh) && !/^\/salary\/(plus|minus)$/.test(location.pathname)) throw Error('Sai trang HRM (cần Phiếu cộng / trừ tiền).');
+    if (lenh === 'timphieu') {
+      const { cs, ky = [], ma = [] } = args, co = Object.fromEntries(ma.map((m) => [m, 0]));
+      await locPhieu(cs);
+      for (const k of ky) {
+        await chon('Chọn kỳ lương', k);
+        await locLai();
+        await moiTrang(async (r) => { for (const v of (await docTrang(r, (r, i) => { dungCs(r, i, cs); return maGhiChu(txt(oCua(r, i, 'note'))); })).values()) if (Object.hasOwn(co, v)) co[v]++; return null; });
+      }
+      return { co };
+    }
+    if (lenh === 'phieu') {
+      const { trang, cs, loaiPhieu, base64, ten, n } = args, nhanThem = `Thêm phiếu ${trang === 'plus' ? 'cộng' : 'trừ'} tiền`;
+      if (location.pathname !== `/salary/${trang}`) throw Error('Sai trang phiếu HRM.');
+      if (document.querySelector('.modal.import-wizard-dialog.show')) throw Error('Khung Thêm từ Excel đang mở sẵn — máy không làm.');
+      await locPhieu(cs);   // khung Thêm từ Excel lấy chi nhánh theo ô lọc của trang
+      (await cho(() => [...document.querySelectorAll('.custom-dropdown-button button.dropdown-toggle')].find((b) => vis(b) && /Thêm mới/.test(txt(b))), 10000, 'Không thấy nút Thêm mới.')).click();
+      await ngu(400);
+      (await cho(() => [...document.querySelectorAll('.dropdown-menu.show button.dropdown-item')].find((b) => txt(b) === 'Thêm từ Excel'), 4000, 'Không thấy mục Thêm từ Excel.')).click();
+      const d = await cho(() => document.querySelector('.modal.import-wizard-dialog.show'), 8000, 'Không mở được khung Thêm từ Excel.');
+      const chuNut = () => [...d.querySelectorAll('button')].filter(vis).map(txt);
+      try {
+        await ngu(500);
+        await chon('Chọn danh sách chi nhánh', cs, d);
+        await chon('Chọn loại phiếu', loaiPhieu, d);   // HRM mặc định "Phiếu thưởng" / "Phiếu phạt" → đổi sang loại "… khác"
+        const inp = d.querySelector('input[type=file]');
+        if (!inp) throw Error('Khung Thêm từ Excel không có ô chọn file (HRM đổi giao diện?).');
+        const dt = new DataTransfer();
+        dt.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], ten, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+        await ngu(800);
+        (await cho(() => [...d.querySelectorAll('button')].find((b) => vis(b) && !b.disabled && txt(b) === 'Tiếp tục'), 5000, 'Không bấm được Tiếp tục (HRM chưa nhận file?).')).click();
+        const dem = () => chuNut().filter((x) => /\(\d+\)$/.test(x)).join(', ') || 'chưa kiểm xong';
+        const lyDo = async () => {   // bấm nút "Lỗi (k)" xem cột lý do (không lấy tên / email nhân viên)
+          [...d.querySelectorAll('button')].find((x) => vis(x) && /^(Lỗi|Không hợp lệ)\s*\((\d+)\)$/.test(txt(x)) && !/\(0\)$/.test(txt(x)))?.click(); await ngu(600);
+          return [...new Set([...d.querySelectorAll('table tbody tr')].filter(vis).map((tr) => txt(tr.lastElementChild)).filter(Boolean))].slice(0, 3).join(' / ');
+        };
+        await cho(() => hopLeDu(chuNut(), n), 12000, '').catch(async () => { throw Error(`HRM không báo hợp lệ đủ ${n} dòng (${dem()}${(await lyDo()).replace(/^(.)/, ': $1')}) — không lập.`); });
+        await ngu(1000);
+        if (!hopLeDu(chuNut(), n)) throw Error(`HRM đổi kết quả kiểm (${dem()}) — không lập.`);
+        const b = [...d.querySelectorAll('button')].find((x) => vis(x) && !x.disabled && txt(x) === nhanThem);
+        if (!b) throw Error(`Không thấy nút "${nhanThem}" (thấy: ${chuNut().join(' · ')}) — không lập.`);
+        if (args.thu) { const x = { thu: true, hopLe: dem(), nut: txt(b) }; await dongExcel(d); return x; }
+        b.click();
+      } catch (e) { await dongExcel(d); throw e; }
+      await cho(() => !document.querySelector('.modal.import-wizard-dialog.show'), 15000, `Đã bấm "${nhanThem}" nhưng khung chưa đóng — HRM có thể báo lỗi; anh xem trang phiếu.`);
+      await yenMang();
+      return { ok: true };
+    }
+    if (lenh === 'xoaphieu') {
+      const { cs, ky, maSo } = args;
+      if (!/^M\d+$/.test(String(maSo ?? ''))) throw Error('Mã sổ không hợp lệ.');
+      await locPhieu(cs);
+      await chon('Chọn kỳ lương', ky);
+      await locLai();
+      let xoa = 0;
+      for (let lan = 0; lan < 6; lan++) {
+        const f = await moiTrang(async (r) => { const i = [...(await docTrang(r, (r, i) => { dungCs(r, i, cs); return maGhiChu(txt(oCua(r, i, 'note'))) === maSo || null; })).keys()][0]; return i == null ? null : { r, i }; });
+        if (!f) return { xoa };
+        await hienDong(f.r, f.i);
+        if (maGhiChu(txt(oCua(f.r, f.i, 'note'))) !== maSo) throw Error('Dòng phiếu đổi chỗ trong lúc xoá — máy dừng.');
+        const b = f.r.querySelector(`.ag-body-viewport .ag-row[row-index="${f.i}"] button[title="Xoá"], .ag-body-viewport .ag-row[row-index="${f.i}"] button[title="Xóa"]`);
+        if (!b) throw Error(`Không thấy nút Xoá ở dòng phiếu ${maSo}.`);
+        b.click();
+        (await cho(() => [...document.querySelectorAll('.modal.show, .modal-dialog, [role=dialog], .swal2-popup')].filter((x) => vis(x) && /xoá|xóa/i.test(txt(x)))
+          .map((x) => [...x.querySelectorAll('button')].find((y) => vis(y) && txt(y) === 'Đồng ý')).find(Boolean), 6000, 'Bấm Xoá nhưng HRM không hỏi Đồng ý.')).click();
+        xoa++;
+        await ngu(1000); await yen();
+      }
+      throw Error(`Phiếu ${maSo} vẫn còn trên HRM sau ${xoa} lần xoá.`);
     }
     throw Error('Lệnh HRM không hỗ trợ.');
   } catch (e) { return { pageError: String(e.message || e) }; }

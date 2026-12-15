@@ -72,7 +72,15 @@ export default async ({ sleep, out }) => {
       '4. viecMay: 2 file phiếu (cộng / trừ) của LHP, mỗi file 1 dòng, đúng mã sổ, đúng loại phiếu HRM');
     const XL = window.XLSX || (await (await import('../js/excel.js')).xlsx());
     const doc = (f) => { const wb = XL.read(Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0)), { type: 'array' }); return XL.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null, raw: true }); };
-    { const rc = fc ? doc(fc) : [], rt = ft ? doc(ft) : [];
+    // 16/12: HRM bắt buộc Email NV → viecMay chỉ trả dòng phiếu (dong), tiện ích đọc email ở Danh sách nhân viên HRM rồi web dựng file (filePhieuMay)
+    ok(!fc?.base64 && fc?.dong?.length === 1 && fc.dong[0].id === fc.ids[0] && maGon(fc.dong[0].ma) === maGon(H.code) && ft?.dong?.length === 1 && maGon(ft.dong[0].ma) === maGon(A.code),
+      '4b. viecMay: mỗi file phiếu kèm dòng sổ (mã HRM), chưa dựng file khi chưa có email');
+    const NVH = { [fc?.dong?.[0]?.ma]: { ma: String(H.code), email: 'nv.h@vi.du', ten: 'Hrm H' }, [ft?.dong?.[0]?.ma]: { ma: String(A.code), email: 'nv.a@vi.du', ten: 'Hrm A' } };
+    ok(/email của mã/.test(await loi(() => M.filePhieuMay({ dong: fc?.dong || [], nv: {} }))), '4c. filePhieuMay: HRM không có email của mã → không dựng file');
+    const Fc = fc ? await M.filePhieuMay({ dong: fc.dong, nv: NVH }) : null, Ft = ft ? await M.filePhieuMay({ dong: ft.dong, nv: NVH }) : null;
+    ok(Fc?.n === 1 && JSON.stringify(Fc.ids) === JSON.stringify(fc.ids) && Ft?.n === 1 && JSON.stringify(Ft.ids) === JSON.stringify(ft.ids), '4d. filePhieuMay: đúng số dòng, đúng mã sổ');
+    { const rc = Fc ? doc(Fc) : [], rt = Ft ? doc(Ft) : [];
+      ok(rc[1]?.[1] === 'nv.h@vi.du' && rc[1]?.[2] === 'Hrm H' && rt[1]?.[1] === 'nv.a@vi.du' && rt[1]?.[2] === 'Hrm A', '4e. file phiếu có Email NV + Họ tên NV như Danh sách nhân viên HRM');
       ok(rc.length === 2 && maGon(rc[1][0]) === maGon(H.code) && rc[1][3] === 'Ngày cụ thể' && rc[1][4] === dmy(day) && rc[1][7] === 'Cộng tiền' && Number(rc[1][8]) === 115000 && String(rc[1][9]).endsWith(` · M${dong('x2:931211').id}`),
         '5. file phiếu cộng: mã HRM, ngày cụ thể, Cộng tiền 115.000, ghi chú kết thúc bằng mã sổ');
       ok(rt.length === 2 && maGon(rt[1][0]) === maGon(A.code) && rt[1][7] === 'Trừ tiền' && Number(rt[1][8]) === 115000 && /Nghỉ nhờ quản lý tìm/.test(rt[1][9]) && String(rt[1][9]).endsWith(` · M${dong('tru:931211').id}`),
@@ -93,14 +101,14 @@ export default async ({ sleep, out }) => {
       await rpc('app_hrm_tu_lap', { p_bat: true });
       { const d0 = nLog('app_hrm_so_dong_y').length, V3 = await M.viecMay(), dy = nLog('app_hrm_so_dong_y').slice(d0);
         ok(dy.length === 1 && dy[0][2].p_may === true && dy[0][2].p_tu === tu && dy[0][2].p_moi.length === 2 && dy[0][2].p_xoa.length === 2, `10. bật tự lập: máy tự Đồng ý (p_may) — huỷ 2 việc cũ, thêm 2 việc mới (thấy ${dy.length} lần: ${dy.map((x) => `${x[2].p_tu} may=${x[2].p_may} moi=${x[2].p_moi.length} xoa=${x[2].p_xoa.length}`).join('; ')})`);
-        ok(V3.phieu.length === 2 && Number(doc(V3.phieu[0])[1][8]) === 126500 && Number(doc(V3.phieu[1])[1][8]) === 126500 && so().filter((s) => s.trang === 'huy').length === 2, '11. sau tự Đồng ý: 2 file phiếu số mới 126.500; 2 việc cũ "huỷ"'); }
+        ok(V3.phieu.length === 2 && Number(V3.phieu[0].dong?.[0]?.tien) === 126500 && Number(V3.phieu[1].dong?.[0]?.tien) === 126500 && so().filter((s) => s.trang === 'huy').length === 2, '11. sau tự Đồng ý: 2 file phiếu số mới 126.500; 2 việc cũ "huỷ"'); }
       { const d1 = nLog('app_hrm_so_dong_y').length; await M.viecMay(); ok(nLog('app_hrm_so_dong_y').length === d1, '12. tự lập: số liệu không đổi thì máy không Đồng ý thêm'); }
       T.hrm_tuan[tu].chot_luc = '2999-01-01 00:00:00'; datFile(fileL(), `${day} 09:30:00`);
       { const d1 = nLog('app_hrm_so_dong_y').length, V4 = await M.viecMay();
         ok(nLog('app_hrm_so_dong_y').length === d1 && !V4.phieu.length && V4.lich.length === 1 && (V4.bao || []).some((b) => /Đồng ý lại/.test(b)), '13. tuần chốt lại sau lần Đồng ý trước: máy không tự Đồng ý, chờ anh'); }
       T.hrm_tuan[tu].chot_luc = `${day} 00:00:00`;
       const V5 = await M.viecMay();
-      ok(V5.phieu.length === 2 && Number(doc(V5.phieu[0])[1][8]) === 115000 && V5.lich.length === 1, '13b. tự lập: số liệu về như cũ → máy tự Đồng ý lại 2 phiếu 115.000');
+      ok(V5.phieu.length === 2 && Number(V5.phieu[0].dong?.[0]?.tien) === 115000 && V5.lich.length === 1, '13b. tự lập: số liệu về như cũ → máy tự Đồng ý lại 2 phiếu 115.000');
       for (const id of [...V5.lich.map((x) => x.id), ...V5.phieu.flatMap((f) => f.ids)]) await M.ketMay({ id, ok: true });
       ok(['x2:931211', 'tru:931211', 'lich:931213'].every((k) => dong(k)?.trang === 'da_lam'), '14. ketMay: 3 việc "đã làm"');
       datFile(fileL({ muc: 22000 }), `${day} 10:00:00`);
