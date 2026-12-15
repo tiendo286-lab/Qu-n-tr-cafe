@@ -1,9 +1,15 @@
 # Đối soát HRM tuần — phần 3: máy lập phiếu cộng / trừ trên HRM + sổ các ca đã sửa (bản chờ anh Tiến duyệt)
 
-Ngày: 15/12/2026. Trạng thái: CHỜ DUYỆT, chưa code. Thiết kế chung: `2026-12-15-doi-soat-cham-cong-tuan-design.md` (mục 5l10 của TINH_NANG_DA_CHOT).
+Ngày: 15/12/2026. Trạng thái: anh đã trả lời 4 câu (15/12 tối, xem mục "Anh đã chốt"), CHỜ anh chốt cả bản rồi mới code. Thiết kế chung: `2026-12-15-doi-soat-cham-cong-tuan-design.md` (mục 5l10 của TINH_NANG_DA_CHOT).
 
 ## Mục đích
 Sau khi tuần đã Chốt tuần, máy tự lập trên HRM các phiếu web đã tính (x2 người làm hộ, trừ người nghỉ), ghi lại từng phiếu vào một sổ để anh kiểm, phiếu sai thì anh bấm Hoàn lại. Anh không phải tải file phiếu rồi nạp tay vào HRM cho những phiếu này nữa.
+
+## Anh đã chốt (15/12 tối, ô chọn)
+- Máy lập hằng tuần **chỉ phiếu x2 + phiếu trừ** (và phiếu phạt ở ý dưới). Trừ âm tiền, phụ cấp thông ca, khoản nhập tay vẫn làm ở khung Cuối tháng như hiện nay.
+- Phạt bỏ ca 200.000đ mà **HRM KHÔNG tự phạt** (vd người đó không có lịch trên HRM) → **máy lập phiếu phạt** (Phiếu trừ tiền, loại "Phiếu phạt"). Ca HRM đã tự phạt thì máy không lập thêm.
+- Máy **hỏi Đồng ý từng tuần cho tới khi anh tích "Từ nay tự lập không cần hỏi"** (thay cách "2 tuần đầu").
+- Đồng ý cho em thử thật 1 phiếu trừ 1.000đ bằng "Thêm từ Excel" rồi xoá, lúc bắt tay vào code.
 
 ## Đã có sẵn (dùng lại, không tính lại)
 - Web đã tính sẵn từng phiếu và trạng thái so với file HRM (trang Bảng lương theo ngày, chữ vàng "HRM chưa có phiếu…"): x2 = giờ x2 × lương giờ trong file HRM; trừ "Nhờ quản lý tìm" = đúng tiền phiếu x2 của người thay (người thay không x2 → trừ 150.000đ); mỗi phiếu ở chi nhánh của ca. Web đã có cách dựng file nhập phiếu theo mẫu "Thêm từ Excel" của HRM (khung Cuối tháng).
@@ -13,7 +19,7 @@ Sau khi tuần đã Chốt tuần, máy tự lập trên HRM các phiếu web đ
 ## Cách chạy
 1. Tuần đã Chốt tuần → trong thẻ của tuần đó (Duyệt theo buổi › Chốt tuần) hiện khung **"Phiếu máy lập trên HRM"**: từng phiếu — người, ngày · ca · quán, phiếu gì, số tiền, trạng thái.
 2. Phiếu chưa tính được tiền (thiếu lương giờ, mã không có trên HRM) → máy **bỏ qua**, ghi rõ lý do, anh tự lập như cũ.
-3. **Chủ bấm "Đồng ý cho máy lập n phiếu"** → trong vòng 15 phút máy ở quán (Chrome có tiện ích) lập trên HRM: mỗi chi nhánh một file phiếu cộng, một file phiếu trừ, nạp bằng "Thêm từ Excel". HRM phải báo **Hợp lệ đúng n dòng, 0 dòng lỗi** thì mới bấm Thêm; khác đi thì huỷ, không lưu, báo lỗi.
+3. **Chủ bấm "Đồng ý cho máy lập n phiếu"** (hoặc đã tích "Từ nay tự lập không cần hỏi") → trong vòng 15 phút máy ở quán (Chrome có tiện ích) lập trên HRM: mỗi chi nhánh một file phiếu cộng, một file phiếu trừ, nạp bằng "Thêm từ Excel". HRM phải báo **Hợp lệ đúng n dòng, 0 dòng lỗi** thì mới bấm Thêm; khác đi thì huỷ, không lưu, báo lỗi.
 4. Ghi chú mỗi phiếu = như file cuối tháng hiện nay, thêm mã sổ ở cuối (vd "x2 5,75 giờ ca Sáng 08/12, làm thay … · M123") để tìm đúng phiếu khi Hoàn lại và để biết phiếu do máy lập.
 5. Mỗi phiếu ghi vào **sổ**: lúc lập, ai đồng ý, kết quả (đã lập / lỗi). Sáng hôm sau lấy file HRM về, thấy phiếu có mã sổ → sổ ghi thêm **"đã thấy trên HRM"**; không thấy → báo đỏ.
 6. **Hoàn lại** (chỉ Chủ, từng phiếu): máy tìm phiếu theo mã sổ trên HRM, bấm Xoá › Đồng ý, sổ ghi "đã hoàn lại".
@@ -21,7 +27,7 @@ Sau khi tuần đã Chốt tuần, máy tự lập trên HRM các phiếu web đ
 8. Bảng lương theo ngày, cột "Lệch chỗ nào": phiếu của tuần đã chốt không còn ô "đồng ý lập" (tránh vào file cuối tháng thành hai lần) mà ghi "Máy sẽ lập khi anh đồng ý" / "✓ Máy đã lập trên HRM 16/12 08:41" / lỗi.
 
 ## Không làm ở phần 3
-- **Phạt bỏ ca:** để HRM tự phạt như anh chốt; máy không lập phiếu phạt. Khung tuần chỉ đếm "HRM đã tự phạt n ca ✓". **Xoá phạt HRM sai** (HRM phạt mà web không phạt) để phần 4: phải tìm hiểu trên HRM cách bỏ mức phạt tự động (sửa lịch hay giải trình) trước.
+- **Phạt bỏ ca HRM đã tự phạt:** máy không lập thêm; khung tuần đếm "HRM đã tự phạt n ca ✓". **Xoá phạt HRM sai** (HRM phạt mà web không phạt) để phần 4: phải tìm hiểu trên HRM cách bỏ mức phạt tự động (sửa lịch hay giải trình) trước.
 - Không đổi luật x2 / trừ / phạt của web (vùng khoá 2: chỉ đọc số đã duyệt).
 - Không bấm Tính lại lương / Gửi phiếu lương / Thanh toán trên HRM.
 
