@@ -121,13 +121,21 @@ export async function render({ params }) {
   const QUAN = quanOf(rows), cn = chon(QUAN), tat = cn === 'tat', mgr = nhieu(QUAN);
   if (tat) allSet(true); else if (cn) { lsSet(cn); if (params.cn != null && params.cn !== 'tat') allSet(false); }
   const BR = QUAN.find((b) => b.id === cn) || { id: cn, code: '', name: '', ca: [] };
-  const [S2, DSO, DW, DSL, CON] = await Promise.all([dem ? S : gop(khoang(day, today), tat ? null : cn || null),
+  const [S2, DSO, DW, DSL, CON, MOC] = await Promise.all([dem ? S : gop(khoang(day, today), tat ? null : cn || null),
     isManager() ? rpc('app_ca_doi_so_ngay', { p_date: day }).catch(() => []) : [],   // tệp 280: ca có "Kế toán đổi số" chưa Hoàn thành lại
     ...(cn && !tat ? [rpc('app_ca_debt_week', { p_branch: cn, p_from: day, p_to: day }).catch(() => []),
-      rpc('app_ca_ds_tuan', { p_branch: cn, p_from: day, p_to: day }).catch(() => []), rpc('app_ca_ds_con', { p_branch: cn }).catch(() => [])] : [[], [], []])]);
+      rpc('app_ca_ds_tuan', { p_branch: cn, p_from: day, p_to: day }).catch(() => []), rpc('app_ca_ds_con', { p_branch: cn }).catch(() => []),
+      rpc('app_ca_mo_ngay', { p_date: day, p_branch: cn }).catch(() => null)] : [[], [], [], null])]);
   S = S2;
   const DEBT = new Map((DW || []).map((x) => [x.report_id, x]));   // bước 79
   const DSW = new Map((DSL || []).map((x) => [Number(x.id), x]));   // người đối soát: Việc · Tiền của từng ca (tệp 164)
+  // tệp 309 Mở ca đầu giờ: ai mở lúc nào, mở muộn, mấy khoản "không thấy khách"; bắt buộc từ ngày MOC.tu, hôm nay / hôm qua, ca chưa xong
+  const MOM = new Map((MOC?.ds || []).map((x) => [Number(x.report_id), x]));
+  const moCan = (s) => !!MOC && day >= MOC.tu && day >= quaMay && day <= today && s.status !== 'hoan_thanh' && !khongMo(s);
+  const moTag = (s) => { const m = s.report_id ? MOM.get(Number(s.report_id)) : null;
+    if (m && m.opened_at) return html`<span class="cw-mo">Mở ca ${String(m.opened_at).slice(11, 16)}${m.opened_by_name ? ' · ' + m.opened_by_name : ''}</span>${m.muon ? html`<span class="cw-mo muon">Mở muộn</span>` : ''}${Number(m.n_khong) ? html`<span class="cw-mo khong">${m.n_khong} khoản không thấy khách</span>` : ''}`;
+    return moCan(s) ? html`<span class="cw-mo chua">${m && m.cho ? 'Chưa mở · chờ ca trước gửi phiếu' : 'Chưa mở ca'}</span>` : ''; };
+  const moChua = (s) => moCan(s) && !(s.report_id && MOM.get(Number(s.report_id))?.opened_at) && !(s.report_id && MOM.get(Number(s.report_id))?.cho);
   const KTD = new Set((Array.isArray(DSO) ? DSO : []).map(Number));
   const ktTag = (s) => (s.report_id && KTD.has(Number(s.report_id)) ? html`<span class="cw-kt">⚠ Kế toán đổi số</span>` : '');
   const conOk = (CON || []).filter((x) => x.st !== 'kt'), nKt = (CON || []).length - conOk.length;
@@ -143,7 +151,7 @@ export async function render({ params }) {
   const cuQua = (d) => (d < quaMay && !can('doi_soat') ? 'Nhân viên chỉ mở phiếu mới của hôm nay và hôm qua. Ca cũ hơn nhờ quản lý cơ sở, Quản lý tổng hoặc Chủ mở.' : '');
   const tien = (s) => (s.status === 'hoan_thanh' && s.cash_left != null ? html`<span class="cw-m"><span class="${Number(s.cash_left) < 0 ? 'neg' : Number(s.cash_left) > 0 ? 'pos' : ''}">TM ${kfmt(s.cash_left)}</span><span class="${Number(s.transfer_left) < 0 ? 'neg' : Number(s.transfer_left) > 0 ? 'pos' : ''}">CK ${kfmt(s.transfer_left)}</span></span>` : '');
   const KL = { hoan_thanh: 'ok' }, loai = (s) => (s.status === 'hoan_thanh' ? 'ok' : s.report_id ? 'warn' : miss(s) ? 'miss' : 'none');
-  const nut = (s, x, k) => (x ? (k.k === 'done' || k.k === 'kt' ? 'Xem ca' : 'Đối soát ca này') : KL[s.status] ? 'Xem phiếu' : s.report_id ? 'Chốt tiếp' : khongMo(s) ? (cuQua(day) ? 'Nhờ quản lý mở' : 'Chưa tới giờ') : miss(s) ? 'Mở phiếu bổ sung' : 'Mở phiếu chốt ca');
+  const nut = (s, x, k) => (x ? (k.k === 'done' || k.k === 'kt' ? 'Xem ca' : 'Đối soát ca này') : KL[s.status] ? 'Xem phiếu' : moChua(s) ? 'Mở ca' : s.report_id ? 'Chốt tiếp' : khongMo(s) ? (cuQua(day) ? 'Nhờ quản lý mở' : 'Chưa tới giờ') : miss(s) ? 'Mở phiếu bổ sung' : 'Mở phiếu chốt ca');
   // ---- thẻ của một ca (xem một quán)
   const the = (s) => {
     const x = s.report_id ? DSW.get(Number(s.report_id)) : null, k = x ? dsKind(x) : null;   // người đối soát: màu theo AI đang giữ việc (anh Tiến 28/11)
@@ -152,7 +160,7 @@ export async function render({ params }) {
       : html`<span class="cw-st">${{ ok: 'Xong', warn: 'Đang chốt', miss: 'Thiếu phiếu', none: 'Chưa mở' }[loai(s)]}</span>`;
     const tip = x && x.recon !== 'hoan_thanh' ? ` · Việc: ${x.viec?.xong ? 'xong' : 'còn ' + (x.viec?.thieu || []).join(', ')} · Tiền: ${TTXT[x.tien?.st] || ''}${(x.tien?.thieu || []).length ? ' (thiếu ' + x.tien.thieu.join(', ') + ')' : ''}` : '';
     return html`<button type="button" class="ca-shift cw-c ccn-the ${loai(s)} ${k ? 'ds-' + k.k : ''} ${x && x.recon === 'hoan_thanh' ? 'dsok' : ''}" ${k ? html`data-dsk="${k.k}"` : ''} data-b="${s.branch_id}" data-s="${s.shift}" data-d="${day}" data-id="${s.report_id || ''}" ${x ? html`data-ds="1" data-tab="${x.tab || 'viec'}"` : ''} title="Ca ${s.shift} ${dmy(day)}${s.completed_by ? ' · chốt: ' + s.completed_by : ''}${tip}">
-      <span class="ccn-t"><b>${s.shift}</b>${s.start_time ? html`<small>${s.start_time}–${s.end_time || ''}</small>` : ''}</span>${st}${ktTag(s)}${tien(s)}${s.report_id ? debtLines(DEBT.get(s.report_id)) : ''}<span class="ccn-nut">${nut(s, x, k)}</span></button>`; };
+      <span class="ccn-t"><b>${s.shift}</b>${s.start_time ? html`<small>${s.start_time}–${s.end_time || ''}</small>` : ''}</span>${st}${moTag(s)}${ktTag(s)}${tien(s)}${s.report_id ? debtLines(DEBT.get(s.report_id)) : ''}<span class="ccn-nut">${nut(s, x, k)}</span></button>`; };
   // ---- ô của một ca (xem tất cả quán): trạng thái nhẹ từ app_ca_lich
   const oTat = (s) => { if (!s) return html`<td class="cw-na">—</td>`;
     const r = s.report_id && S ? S.o.get(`${s.branch_id}|${day}|${s.shift}`) : null, z = r ? loaiO(r, { d: day, today, chua: false }) : { ok: 'ok', warn: 'dang', miss: 'miss', none: 'none' }[loai(s)], ds = r && r.q && r.st === 'hoan_thanh', k = ds && r.ds ? dsKind(r.ds) : null;
@@ -286,6 +294,7 @@ const WSTYLE = html`<style>
   .cw-c.cw-c.ds-wait { background: #fff1c7; border-color: #e6bd4a; color: #6b4a00; }
   .cw-c.cw-c.ds-kt { background: #ece4f7; border-color: #b79ee0; color: #47307a; }
   .cw-why { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .cw-mo { display: inline-block; align-self: flex-start; font-size: 11.5px; font-weight: 700; line-height: 1.4; border-radius: 6px; padding: 1px 6px; margin: 1px 0; background: var(--ok-bg); color: var(--ok-ink); white-space: normal; overflow-wrap: anywhere; } .cw-mo.muon, .cw-mo.chua { background: var(--warn-bg); color: var(--warn-ink); } .cw-mo.khong { background: var(--off-bg); color: var(--off-ink); }
   .cw-kt { display: inline-block; align-self: flex-start; font-size: 11.5px; font-weight: 800; line-height: 1.4; border-radius: 6px; padding: 1px 6px; margin: 2px 0; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); white-space: normal; overflow-wrap: anywhere; } .cw-vt { display: flex; flex-wrap: wrap; gap: 0 8px; opacity: .85; }
   .cw-dv, .cw-dt { font-size: 12px; font-weight: 600; line-height: 1.35; }
   .cw-con { font-size: 14px; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg, #fff7e6); border: 1px solid var(--warn-line, #f3d19c); overflow-wrap: anywhere; }

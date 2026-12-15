@@ -98,7 +98,49 @@ export function makeCa(T, me) {
     moves: T.shift_report_moves.filter((m) => m.report_id === id).map((m) => ({ kind: m.kind, amount: m.amount, note: m.note || '', ...(m.exchange_key ? {exchange_key:m.exchange_key} : {}) })),
     staff: T.shift_report_staff.filter((x) => x.report_id === id).map((x) => ({ employee_id: x.employee_id, source: x.source, role: x.role || null, worked: !!x.worked, time_in: x.time_in || null, time_out: x.time_out || null, absent_reason: x.absent_reason || null, note: x.note || null, cash_paid: x.cash_paid || null })),
     goods: T.shift_report_goods.filter((g) => g.report_id === id).map((g) => ({ item: g.item, qty: g.qty || '' })) }; };
+  // ---- tệp 309: Mở ca đầu giờ (giả như app_ca_mo_xem / app_ca_mo / app_ca_mo_ngay). Chỉ bắt buộc khi window.__MOCA (bài cũ không đổi).
+  const MO = () => (T.ca_mo ||= []), NHAN = () => (T.ca_no_nhan ||= []);
+  const moTu = () => (window.__MOCA ? '2000-01-01' : '9999-12-31');
+  const chainOn = (b) => T.branch_shifts.filter((x) => x.branch_id === b && x.enabled).map((x) => (T.shifts.find((s) => s.id === x.shift_id) || {}).name)
+    .filter((n) => n && !/^\s*full\s*time/i.test(n) && shifts().includes(n)).sort((x, y) => shifts().indexOf(x) - shifts().indexOf(y));
+  const moTruoc = (r) => { const L = chainOn(r.branch_id); let d = r.work_date, sh = L.filter((n) => shifts().indexOf(n) < shifts().indexOf(r.shift)).pop();
+    if (!sh) { const x = new Date(r.work_date + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - 1); d = x.toISOString().slice(0, 10); sh = L[L.length - 1]; }
+    if (!sh) return null; const t = T.shift_reports.find((x) => x.branch_id === r.branch_id && x.work_date === d && x.shift === sh);
+    return { shift: sh, work_date: d, id: t?.id || null, status: t?.status || null, completed_at: t?.completed_at || null }; };
+  const moCho = (t) => !!(t && t.id && t.status !== 'hoan_thanh');
+  const moNhan = (id) => (id == null ? 'Quản lý ghi ngoài ca' : (() => { const x = rep(id); return `Ca ${x.shift} ${dd287(x.work_date)}`; })());
+  const moChiu = (d) => { const n = NHAN().filter((x) => x.debt_id === d.id && x.kind === 'ngoi').sort((x, y) => ord(rep(y.report_id)).localeCompare(ord(rep(x.report_id))))[0]; return n ? n.report_id : d.report_id ?? null; };
+  const moNos = (r) => T.shift_debts.filter((d) => d.branch_id === r.branch_id && (d.grp || 'khach') === 'khach' && !d.closed_at && d.report_id !== r.id && (d.report_id == null || ord(rep(d.report_id)) < ord(r)));
+  const moNo = (d, r) => { const o = d.report_id ? rep(d.report_id) : null; const tr = NHAN().filter((x) => x.debt_id === d.id && x.report_id !== r.id).sort((x, y) => ord(rep(y.report_id)).localeCompare(ord(rep(x.report_id))))[0];
+    return { id: d.id, table_name: d.table_name, amount: d.amount, kind: d.kind, from_date: o ? o.work_date : String(d.created_at || '').slice(0, 10), from_shift: o?.shift || null,
+      chiu_report: moChiu(d), chiu_label: moNhan(moChiu(d)), closed: !!d.closed_at, truoc_kind: tr?.kind || null }; };
+  const moXem = (p_report) => {
+    const r = rep(p_report), b = T.branches.find((x) => x.id === r.branch_id), t = moTruoc(r), cho = moCho(t), m = MO().find((x) => x.report_id === r.id);
+    const bs = T.branch_shifts.find((x) => x.branch_id === r.branch_id && (T.shifts.find((s) => s.id === x.shift_id) || {}).name === r.shift) || {};
+    const viec = cho ? [] : T.handover_items.filter((h) => h.branch_id === r.branch_id && h.report_id !== r.id && (m ? m.viec_ids.includes(h.id) : !h.done_at && ord(rep(h.report_id)) < ord(r)))
+      .map((h) => ({ id: h.id, content: h.content, from_date: rep(h.report_id).work_date, from_shift: rep(h.report_id).shift, created_by_name: name(h.created_by), done: !!h.done_at }));
+    return { report: { id: r.id, branch_id: r.branch_id, branch_code: b.display_code || b.code, work_date: r.work_date, shift: r.shift, start_time: bs.start_time || null, end_time: bs.end_time || null, status: r.status },
+      truoc: t, cho, bat_buoc: !m && r.status === 'dang_chot' && r.work_date >= moTu(), viec,
+      no: cho || m ? [] : moNos(r).map((d) => moNo(d, r)),
+      mo: m ? { opened_by_name: name(m.opened_by), opened_at: m.opened_at, muon: m.muon, truoc_note: m.truoc_note } : null,
+      nhan: NHAN().filter((x) => x.report_id === r.id).map((x) => ({ ...moNo(T.shift_debts.find((d) => d.id === x.debt_id), r), nhan: x.kind })) }; };
   const F = {
+    app_ca_mo_xem({ p_report }) { return moXem(p_report); },
+    app_ca_mo({ p_report, p_nhan }) {
+      const r = rep(p_report); if (MO().some((x) => x.report_id === r.id)) return moXem(r.id);
+      if (r.status !== 'dang_chot') throw new Error('Phiếu chốt ca này đã gửi, không mở ca được nữa.');
+      const t = moTruoc(r); if (moCho(t)) throw new Error(`Ca ${t.shift} chưa gửi phiếu chốt ca — chờ ca trước gửi rồi mới mở ca.`);
+      const ids = moNos(r).map((d) => d.id), got = p_nhan || [];
+      if (got.some((x) => !ids.includes(Number(x.debt_id)) || !['ngoi', 'khong'].includes(x.kind))) throw new Error('Danh sách khách nợ đã đổi — tải lại trang rồi kiểm lại.');
+      const thieu = ids.filter((i) => !got.some((x) => Number(x.debt_id) === i)).length; if (thieu) throw new Error(`Còn ${thieu} khoản khách nợ chưa kiểm.`);
+      got.forEach((x) => NHAN().push({ debt_id: Number(x.debt_id), report_id: r.id, kind: x.kind, by_account: me.account_id, at: now() }));
+      MO().push({ report_id: r.id, opened_by: me.account_id, opened_at: now(), muon: false, truoc_note: t && !t.id ? `Ca ${t.shift} ${dd287(t.work_date)} không có phiếu chốt ca` : null,
+        viec_ids: T.handover_items.filter((h) => h.branch_id === r.branch_id && h.report_id !== r.id && !h.done_at && ord(rep(h.report_id)) < ord(r)).map((h) => h.id) });
+      return moXem(r.id); },
+    app_ca_mo_ngay({ p_date, p_branch }) {
+      return { tu: moTu(), ds: T.shift_reports.filter((r) => r.work_date === p_date && (!p_branch || r.branch_id === p_branch) && !/^\s*full\s*time/i.test(r.shift)).map((r) => { const m = MO().find((x) => x.report_id === r.id);
+        return { report_id: r.id, branch_id: r.branch_id, shift: r.shift, opened_at: m?.opened_at || null, opened_by_name: m ? name(m.opened_by) : null, muon: !!m?.muon,
+          n_khong: NHAN().filter((x) => x.report_id === r.id && x.kind === 'khong').length, cho: moCho(moTruoc(r)) }; }) }; },
     app_ca_overview({ p_date }) {
       const out = [];
       for (const b of T.branches.filter((x) => x.status === 'Đang hoạt động').sort((a, c) => a.sort_order - c.sort_order)) {

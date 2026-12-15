@@ -51,6 +51,7 @@ const PAGES = {
   '/thong-bao': 'thong_bao',
   '/ca': 'chot_ca',
   '/ca/phieu': 'phieu_ca',
+  '/ca/mo': 'mo_ca',
   '/quan-ly/doi-soat': 'doi_soat',
   '/ca/doi-soat': 'doi_soat_moi',   // đợt 4 (anh Tiến 24/11 'đổi toàn bộ sang trang mới'): trang đối soát ca mới (3 trang Phần việc · Tiền · Hoàn thành) là trang chính
   '/ca/doi-soat-moi': 'doi_soat_moi',   // tên của trang mới ở đợt 1–3 — giữ cho đường dẫn đã lưu
