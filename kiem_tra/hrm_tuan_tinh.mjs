@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
-import { MAX_VIEC, PHAT_HRM_CA, fileMay, ganEmail, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, fileCu, fileMay, ganEmail, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -213,6 +213,17 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     ok(M.get('x2:12')?.giu === true && /số liệu đã đổi/.test(M.get('x2:12').chu) && M.get('tru:12')?.giu === false && M.get('tru:12').chu === 'Anh đã Đồng ý — máy sẽ lập trong lượt tới', 'J18. (rà soát M1) đã Đồng ý mà số liệu đã đổi (máy không làm): trả ô tích, ghi rõ; còn đúng số thì chờ máy như cũ'); }
   { const x = may({ covers: CO, so: [dso(701, 'x2:12', 'loi', { loai: 'cong', loi: 'HRM báo 0 dòng hợp lệ' })] }).get('x2:12');
     ok(x && x.giu === true && x.lop === 'do', 'J19. (rà soát I5) máy lỗi: trả ô "đồng ý lập" (phiếu HRM đã có thì file tự bỏ như cũ)'); } }
+
+// K. (rà soát I2) file HRM đủ mới cho tuần: máy đã Tính lại lương SAU ngày cuối của tuần trong tháng đó, rồi lấy file sau lần tính lại (nhật ký máy)
+{ const T = '2026-11-30', nk = (tinh, lay) => ({ tinh, lay });   // tuần 30/11 – 06/12: phần tháng 11 hết sau 30/11, phần tháng 12 hết sau 06/12
+  ok(fileCu({ '2026-11': nk('2026-12-01 08:31:00', '2026-12-01 08:33:00'), '2026-12': nk('2026-12-07 08:31:00', '2026-12-07 08:33:00') }, T, ['2026-11', '2026-12']).length === 0, 'K1. tính lại + lấy file sau khi hết tuần (từng tháng) → đủ mới');
+  ok(fileCu({ '2026-12': nk('2026-12-06 23:59:00', '2026-12-07 08:33:00') }, T, ['2026-12']).join() === '2026-12', 'K2. tính lại trước khi hết tuần → chưa đủ mới');
+  ok(fileCu({ '2026-12': nk('2026-12-07 08:31:00', '2026-12-07 08:30:00') }, T, ['2026-12']).join() === '2026-12', 'K3. lấy file trước lần tính lại → chưa đủ mới');
+  ok(fileCu({ '2026-12': nk(null, '2026-12-08 08:30:00') }, T, ['2026-12']).join() === '2026-12', 'K4. chưa từng tính lại → chưa đủ mới');
+  ok(fileCu({}, T, ['2026-11']).join() === '2026-11' && fileCu(null, T, ['2026-12']).join() === '2026-12', 'K5. tháng chưa có nhật ký → chưa đủ mới');
+  ok(fileCu({ '2026-11': nk('2026-12-01 00:00:00', '2026-12-01 00:01:00') }, T, ['2026-11']).length === 0, 'K6. tháng 11 của tuần vắt tháng: tính lại từ đầu 01/12 là đủ (không chờ hết 06/12 — lượt 08:30 chỉ lấy tháng trước tới ngày 5)');
+  ok(fileCu({ '2026-12': nk('2027-01-04 08:31:00', '2027-01-04 08:32:00') }, '2026-12-28', ['2026-12']).length === 0 && fileCu({ '2026-12': nk('2026-12-31 23:00:00', '2027-01-01 08:32:00') }, '2026-12-28', ['2026-12']).join() === '2026-12', 'K7. qua năm: tháng 12 của tuần 28/12 hết sau 31/12');
+  ok(fileCu({ '2026-12': nk('2026-12-08 08:31:00', '2026-12-08 08:32:00') }, '2026-12-07', []).length === 0, 'K8. không có tháng cần → không chờ'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

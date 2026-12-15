@@ -1,0 +1,120 @@
+// node cong_cu/hrm_chrome/test_worker.mjs — lượt "máy sửa HRM" của worker.js với Chrome giả: không mở trình duyệt, không gọi HRM / web thật.
+// Kiểm thứ tự máy làm (rà soát cuối 16/12): mã máy (I3), kiểm "chưa gửi phiếu lương" trước khi sửa (I1), đếm lần thử trước khi thêm lịch (I4),
+// chọn thông báo tải file theo giờ bấm Xuất (M4), xoá phiếu trước khi lập phiếu (M3), việc Chủ vừa huỷ thì bỏ qua.
+import { vnClock } from './core.mjs';
+
+const thatTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (f, ms, ...a) => thatTimeout(f, 0, ...a);   // mọi lần chờ của worker = 0
+const tick = (n = 1) => new Promise((r) => thatTimeout(r, n));
+const sao = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+
+let n = 0; const hong = [];
+const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
+
+// ---- Chrome giả
+const KHO = {}, THE = new Map(), nghe = {}, ev = (k) => ({ addListener: (f) => { nghe[k] = f; } });
+let soThe = 1, NHAT = [], KB = {};
+globalThis.chrome = {
+  storage: { local: { get: async (k) => ({ [k]: sao(KHO[k]) }), set: async (o) => { for (const [k, v] of Object.entries(o)) KHO[k] = sao(v); } } },
+  action: { setBadgeText: async () => {} },
+  alarms: { create: async () => {}, get: async () => null, onAlarm: ev('alarm') },
+  runtime: { id: 'ext', getURL: (p) => 'chrome-extension://ext/' + p, getManifest: () => ({ version: '0.3.0' }), reload: () => {},
+    onInstalled: ev('installed'), onStartup: ev('startup'), onMessage: ev('msg'), onMessageExternal: ev('ext') },
+  tabs: {
+    create: async ({ url }) => { const id = soThe++; THE.set(id, { id, url, status: 'complete' }); return { id }; },
+    get: async (id) => ({ ...THE.get(id) }),
+    update: async (id, p) => { if (p.url) THE.get(id).url = p.url; return { ...THE.get(id) }; },
+    query: async () => [], remove: async (id) => { THE.delete(id); }, reload: async () => {},
+  },
+  windows: { create: async ({ url }) => ({ tabs: [await globalThis.chrome.tabs.create({ url })] }) },
+  scripting: { executeScript: async ({ func, args }) => [{ result: sao(await (func.name === 'hrmPage' ? hrm(...args) : web(args[0]))) }] },
+};
+globalThis.fetch = async (u) => (String(u).includes('manifest.json') ? { json: async () => ({ version: '0.3.0' }) } : { ok: true, arrayBuffer: async () => new Uint8Array(5000).buffer });
+
+// ---- web Milano giả (milano_page.js) và trang HRM giả (hrm_page.js): ghi lại mọi lệnh
+const PHIEU = new Set(), NGAY = vnClock().day.replaceAll('-', '/');
+function web(x) {
+  const lenh = x.lenh ?? 'napLuong'; NHAT.push(['web', lenh, x]);
+  switch (lenh) {
+    case 'viecMay': return { kq: x.soLai ? { tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao: [] } : sao(KB.V) };
+    case 'batMay': return { kq: KB.bat ? KB.bat(x) : 1 };
+    case 'ketMay': return { kq: { id: x.id } };
+    case 'nkMay': return { kq: 1 };
+    case 'choTinhLai': return { kq: { duoc: true, vi: '' } };
+    case 'filePhieuMay': KB.sapLap = x.dong.map((r) => 'M' + r.id); return { kq: { base64: 'QUJD', n: x.dong.length, ids: x.dong.map((r) => r.id), ten: 'a.xlsx' } };
+    case 'thayMay': return { kq: { thay: 0 } };
+    case 'napLuong': return { trang: 'da_luu', n: 1 };
+    default: return { pageError: 'Lệnh Milano lạ: ' + lenh };
+  }
+}
+function hrm(lenh, a) {
+  NHAT.push(['hrm', lenh, a]);
+  switch (lenh) {
+    case 'kiemgui': return KB.gui ? KB.gui(a) : { duoc: true, vi: '' };
+    case 'lich': return { ok: true };
+    case 'timphieu': return { co: Object.fromEntries(a.ma.map((m) => [m, PHIEU.has(m) ? 1 : 0])) };
+    case 'nhanvien': return { nv: Object.fromEntries(a.ma.map((m) => [m, { ma: m, email: m + '@vi.du', ten: 'NV ' + m }])) };
+    case 'phieu': for (const m of KB.sapLap || []) PHIEU.add(m); return { ok: true };
+    case 'xoaphieu': PHIEU.delete(a.maSo); return { xoa: 1 };
+    case 'tinhlai': return { bam: true, vi: '' };
+    case 'cho_tinh': return { xong: true };
+    case 'xuat': return { goc: 0, sau: '2026-12-16 08:30' };
+    case 'cho': return { xong: true, moi: true };
+    case 'url': return { url: `https://cdn-hrm.ipos.vn/1y/private/export/${NGAY}/abcdefghijklmnop.xlsx` };
+    default: return { pageError: 'Lệnh HRM lạ: ' + lenh };
+  }
+}
+
+await import('./worker.js');
+// Một lượt máy (như anh bấm "Chạy máy sửa HRM" ở cửa sổ tiện ích) → trạng thái cuối.
+async function luot(V, o = {}) {
+  NHAT = []; KB = { V, ...o };
+  if (KHO.state) delete KHO.state.runMay;
+  await new Promise((r) => nghe.msg({ type: 'runMay' }, { id: 'ext' }, r));
+  for (let i = 0; i < 5000; i++) { const st = KHO.state?.runMay?.status; if (st === 'success' || st === 'error') break; await tick(); }
+  await tick(20);   // worker nhả cờ đang chạy
+  return KHO.state?.runMay || {};
+}
+const vi = (lenh, nguon = 'hrm') => NHAT.findIndex((x) => x[0] === nguon && x[1] === lenh);
+const goi = (lenh, nguon = 'hrm') => NHAT.filter((x) => x[0] === nguon && x[1] === lenh).map((x) => x[2]);
+const SUA = ['lich', 'xoaphieu', 'timphieu', 'nhanvien', 'phieu'];
+
+const CS = 'Milano coffee LHP';
+const V1 = { tu: '2026-12-07', thang: ['2026-12'], bao: [],
+  lich: [{ id: 11, them: true, cs: CS, tu: '2026-12-07', ngay: '2026-12-09', ca: 'Ca tối', caGio: '17:30 - 23:00', ma: '145', ten: '' }],
+  phieu: [{ loai: 'cong', trang: 'plus', loaiPhieu: 'Phiếu cộng tiền khác', cs: CS, ten: 'a.xlsx', n: 1, ids: [12],
+    dong: [{ id: 12, loai: 'cong', cs: 'LHP', ma: '107', ten: '', d: '2026-12-08', tien: 1000, gc: 'x2' }] }],
+  xoaPhieu: [{ id: 13, trang: 'minus', maSo: 'M13', ngay: '2026-12-08', ma: '142', cs: CS }] };
+
+// A. lượt bình thường
+PHIEU.add('M13');
+{ const r = await luot(V1), may = goi('viecMay', 'web')[0]?.may;
+  ok(r.status === 'success', `W0. lượt chạy xong (thấy ${r.status}: ${r.message})`);
+  ok(/^[0-9a-f-]{36}$/.test(may || '') && KHO.state?.mayId === may && [...goi('viecMay', 'web'), ...goi('batMay', 'web'), ...goi('ketMay', 'web')].every((x) => x.may === may),
+    'W1. (I3) tiện ích có mã máy riêng, lưu lại, gửi kèm mọi lần hỏi việc / bắt đầu / báo kết quả');
+  ok(vi('batMay', 'web') >= 0 && vi('batMay', 'web') < vi('lich') && goi('batMay', 'web')[0]?.id === 11, 'W2. (I4) báo web "bắt đầu thêm lịch" (đếm lần thử) TRƯỚC khi bấm trên HRM');
+  const dau = Math.min(...SUA.map((l) => vi(l)).filter((i) => i >= 0));
+  ok(goi('kiemgui').length === 1 && goi('kiemgui')[0]?.nhan === 'Tháng 12 năm 2026' && vi('kiemgui') >= 0 && vi('kiemgui') < dau, 'W3. (I1) kiểm "chưa gửi phiếu lương" của tháng TRƯỚC mọi bước sửa trên HRM');
+  ok(goi('url')[0]?.sau === '2026-12-16 08:30', 'W4. (M4) lấy file theo thông báo có giờ từ lúc bấm Xuất (gửi giờ bấm cho lệnh url)');
+  ok(vi('lich') < vi('xoaphieu') && vi('xoaphieu') < vi('phieu'), 'W5. (M3) thứ tự: lịch → xoá phiếu → lập phiếu');
+  ok(!PHIEU.has('M13') && PHIEU.has('M12') && goi('ketMay', 'web').map((x) => `${x.id}:${x.ok}`).sort().join() === '11:true,12:true,13:true', 'W5b. ba việc báo xong'); }
+{ const may0 = KHO.state?.mayId; await luot(V1);
+  ok(!!may0 && goi('viecMay', 'web')[0]?.may === may0, 'W6. (I3) lượt sau dùng lại đúng mã máy'); }
+
+// B. HRM đã gửi phiếu lương tháng → máy không sửa gì, báo rõ
+{ PHIEU.add('M13'); const r = await luot(V1, { gui: () => ({ duoc: false, vi: 'HRM có 2 dòng "Đã gửi phiếu lương" — máy không sửa lịch / phiếu.' }) });
+  ok(r.status === 'error' && /Tháng 12\/2026: HRM có 2 dòng "Đã gửi phiếu lương"/.test(r.message || '') && SUA.every((l) => vi(l) < 0) && !goi('batMay', 'web').length && !goi('ketMay', 'web').length
+    && PHIEU.has('M13'), `W7. (I1) HRM đã gửi phiếu lương: không bấm gì trên HRM, không đổi sổ, lượt báo lỗi (thấy: ${r.message})`); }
+
+// C. Chủ vừa huỷ việc thêm lịch (batMay trả 0) → bỏ qua việc đó, làm tiếp việc khác
+{ const r = await luot(V1, { bat: () => 0 });
+  ok(r.status === 'success' && vi('lich') < 0 && !goi('ketMay', 'web').some((x) => x.id === 11) && goi('ketMay', 'web').some((x) => x.id === 13 && x.ok),
+    `W8. việc Chủ vừa huỷ: không bấm, không báo kết quả; việc khác vẫn làm (thấy ${r.status}: ${r.message})`);
+  ok(/huỷ/.test(r.message || ''), `W8b. lượt ghi có việc anh huỷ giữa lượt (thấy: ${r.message})`); }
+
+// D. máy khác đang giữ lượt → không làm, không báo lỗi
+{ const r = await luot({ tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao: ['Máy khác đang sửa HRM (hỏi việc lần cuối 08:15 16/12) — máy này không làm.'] });
+  ok(r.status === 'success' && /Máy khác đang sửa HRM/.test(r.message || '') && !NHAT.some((x) => x[0] === 'hrm') && !goi('nkMay', 'web').length, 'W9. (I3) máy khác giữ lượt: không mở HRM, không ghi lỗi'); }
+
+console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `worker.js: ĐẠT ${n}/${n} ý`);
+process.exit(hong.length ? 1 : 0);

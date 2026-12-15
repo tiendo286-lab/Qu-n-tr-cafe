@@ -78,12 +78,12 @@ function maGhiChu(s) {
   const m = /·\s*(M\d+)\s*$/.exec(String(s ?? ''));
   return m ? m[1] : null;
 }
-// Bảng lương HRM: chỉ bấm Tính lại lương khi đọc đủ mọi dòng (tong = "Tổng N") và dòng nào cũng "Chưa gửi phiếu lương".
-function chuaGui(ds, tong) {
+// Bảng lương HRM: chỉ bấm Tính lại lương (viec) / sửa lịch, phiếu khi đọc đủ mọi dòng (tong = "Tổng N") và dòng nào cũng "Chưa gửi phiếu lương".
+function chuaGui(ds, tong, viec = 'bấm Tính lại lương') {
   const a = (ds || []).map((x) => String(x ?? '').trim()), khac = a.filter((x) => x !== 'Chưa gửi phiếu lương');
-  if (!a.length) return { duoc: false, vi: 'Bảng lương HRM kỳ này chưa có dòng nào — máy không bấm Tính lại lương.' };
-  if (Number(tong) !== a.length) return { duoc: false, vi: `Mới đọc được ${a.length}/${tong} dòng bảng lương HRM — máy không bấm Tính lại lương.` };
-  if (khac.length) return { duoc: false, vi: `HRM có ${khac.length} dòng "${khac[0] || 'trống'}" — máy không bấm Tính lại lương.` };
+  if (!a.length) return { duoc: false, vi: `Bảng lương HRM kỳ này chưa có dòng nào — máy không ${viec}.` };
+  if (Number(tong) !== a.length) return { duoc: false, vi: `Mới đọc được ${a.length}/${tong} dòng bảng lương HRM — máy không ${viec}.` };
+  if (khac.length) return { duoc: false, vi: `HRM có ${khac.length} dòng "${khac[0] || 'trống'}" — máy không ${viec}.` };
   return { duoc: true, vi: '' };
 }
 // Bước 2 của "Thêm từ Excel": chữ các nút. HRM báo "Hợp lệ (n)" đúng số dòng file, không có "Không hợp lệ (k)" / "Lỗi (k)" k > 0.
@@ -113,9 +113,22 @@ function chonNhanVien(ds, ma) {
   }
   return nv;
 }
-export { maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien };
+// Giờ ở cuối thông báo chuông HRM ("… kỳ lương 01/12/2026 - 31/12/2026 15/12/2026 23:35") → "2026-12-15 23:35" (ngày-giờ cuối cùng); không có → null.
+function gioThongBao(s) {
+  const a = [...String(s ?? '').matchAll(/(\d{2})\/(\d{2})\/(\d{4})\s*(\d{2}):(\d{2})/g)].at(-1);
+  return a ? `${a[3]}-${a[2]}-${a[1]} ${a[4]}:${a[5]}` : null;
+}
+// Thông báo "Tải xuống lương theo công ty" của kỳ ky mà giờ từ (sau − 2 phút) trở đi — sau = giờ VN lúc bấm Xuất (lệch đồng hồ máy ≤ 2 phút).
+// Chuông xếp mới trước: lấy cái đầu tiên khớp. Trả vị trí; không có → −1 (bản xuất cũ, kể cả anh xuất tay trước đó, không nhận).
+function chonThongBao(ds, ky, sau) {
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(sau ?? ''))) return -1;
+  const tu = new Date(Date.parse(sau.replace(' ', 'T') + ':00Z') - 120000).toISOString().slice(0, 16).replace('T', ' ');
+  return (ds || []).findIndex((t) => /^Tải xuống lương theo công ty/.test(String(t ?? '')) && String(t).includes(`kỳ lương ${ky}`) && (gioThongBao(t) || '') >= tu);
+}
+export { maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao };
 
-// Việc một lượt (viecMay của web) → các bước máy bấm trên HRM, theo thứ tự lịch → lập phiếu → xoá phiếu.
+// Việc một lượt (viecMay của web) → các bước máy bấm trên HRM, theo thứ tự lịch → xoá phiếu → lập phiếu (rà soát M3: tuần Đồng ý lại có phiếu cũ
+// phải xoá và phiếu mới thay — xoá trước, kẻo HRM có cả hai cùng lúc / xoá lỗi để lại hai phiếu).
 // tim = phiếu cần tìm theo mã sổ (trước khi lập: lượt trước đã lập rồi đứt thì không lập lại; sau khi lập / xoá: kiểm lại).
 // Bước thiếu số liệu có loi → máy báo lỗi việc đó, không bấm gì.
 export function buocMay(V) {
@@ -128,6 +141,13 @@ export function buocMay(V) {
     if (!l.ca || !l.caGio || !l.cs || !ma || !ngayOk(l.ngay)) b.loi = 'Việc lịch thiếu hàng ca / chi nhánh / mã / ngày — máy không làm.';
     out.push(b);
   }
+  for (const x of V?.xoaPhieu || []) {
+    const ok = ['plus', 'minus'].includes(x.trang) && x.cs && /^M\d+$/.test(String(x.maSo ?? '')) && ngayOk(x.ngay), k = ok ? nhan(String(x.ngay).slice(0, 7)) : '';
+    const b = { lenh: 'xoaphieu', url: GOC + 'salary/' + x.trang, ids: [Number(x.id)], args: { trang: x.trang, cs: x.cs, ky: k, maSo: x.maSo },
+      tim: { cs: x.cs, ky: [k], ma: [x.maSo] }, vi: `Xoá phiếu ${x.maSo} · ${x.cs}` };
+    if (!ok) b.loi = 'Việc xoá phiếu thiếu trang / chi nhánh / mã sổ / ngày — máy không làm.';
+    out.push(b);
+  }
   for (const p of V?.phieu || []) {   // dong = dòng sổ của file; file dựng sau khi tiện ích đọc email ở Danh sách nhân viên HRM (web filePhieuMay)
     const ids = (p.ids || []).map(Number), dong = Array.isArray(p.dong) ? p.dong : null;
     const b = { lenh: 'phieu', url: GOC + 'salary/' + p.trang, ids, args: { trang: p.trang, cs: p.cs, loaiPhieu: p.loaiPhieu, ten: p.ten, n: Number(p.n) },
@@ -136,13 +156,6 @@ export function buocMay(V) {
     if (!['plus', 'minus'].includes(p.trang) || !p.cs || !p.loaiPhieu || !dong || !ky.length) b.loi = 'Việc phiếu thiếu trang / chi nhánh / loại phiếu / dòng phiếu / kỳ lương — máy không làm.';
     else if (!ids.length || ids.length !== Number(p.n) || dong.length !== ids.length || dong.some((r, i) => Number(r?.id) !== ids[i])) b.loi = `File phiếu có số dòng (${p.n}) khác số việc (${ids.length}) — máy không làm.`;
     else if (b.ma.some((m) => !m)) b.loi = 'Dòng phiếu thiếu mã nhân viên — máy không làm.';
-    out.push(b);
-  }
-  for (const x of V?.xoaPhieu || []) {
-    const ok = ['plus', 'minus'].includes(x.trang) && x.cs && /^M\d+$/.test(String(x.maSo ?? '')) && ngayOk(x.ngay), k = ok ? nhan(String(x.ngay).slice(0, 7)) : '';
-    const b = { lenh: 'xoaphieu', url: GOC + 'salary/' + x.trang, ids: [Number(x.id)], args: { trang: x.trang, cs: x.cs, ky: k, maSo: x.maSo },
-      tim: { cs: x.cs, ky: [k], ma: [x.maSo] }, vi: `Xoá phiếu ${x.maSo} · ${x.cs}` };
-    if (!ok) b.loi = 'Việc xoá phiếu thiếu trang / chi nhánh / mã sổ / ngày — máy không làm.';
     out.push(b);
   }
   return out;

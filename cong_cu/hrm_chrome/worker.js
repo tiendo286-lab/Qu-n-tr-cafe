@@ -5,7 +5,11 @@
 // "Từ nay tự lập không cần hỏi"): thêm / gỡ lịch bỏ ca, lập phiếu x2 / trừ bằng "Thêm từ Excel" (email lấy ở Danh sách nhân viên HRM), xoá phiếu Chủ Hoàn lại → báo web từng việc
 // → Tính lại lương → lấy file → web đánh dấu việc "đã thấy trên HRM". Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt, 1 giờ sau mới thử lại.
 // Tính lại lương chỉ khi tháng chưa Chốt tháng trên web và mọi dòng bảng lương HRM "Chưa gửi phiếu lương". Không bấm Gửi phiếu lương / Thanh toán.
+// Rà soát cuối 16/12: mỗi tiện ích có mã máy (mayId) — chỉ một máy giữ lượt sửa HRM (máy khác đang giữ thì không làm; máy im 30 phút thì máy khác nhận);
+// trước khi sửa lịch / phiếu của tháng: kiểm HRM "Chưa gửi phiếu lương" (lệnh kiemgui, chỉ đọc); trước khi thêm lịch: báo web bắt đầu (đếm lần thử —
+// lượt trước thêm rồi đứt thì lần sau thấy "có sẵn" vẫn coi là máy thêm); việc Chủ vừa huỷ thì bỏ qua; lấy file theo thông báo có giờ từ lúc bấm Xuất.
 import { HRM, MILANO, kyThang, thangTuDong, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, canTaiLai, denLuotMay, buocMay } from './core.mjs';
+const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 import { hrmPage } from './hrm_page.js';
 import { milanoPage } from './milano_page.js';
 
@@ -90,7 +94,7 @@ async function motThang(month, tuDong, the, baoTien, tu = null) {
   catch (e) { await web(the, 'nkMay', { loai: 'loi', thang: month, tu, ghi: `Tính lại lương tháng ${ml}: ${e.message || e}` }).catch(() => {}); }   // không tính lại được vẫn lấy file
   await moHrm(the, HRM);
   baoTien(`Tháng ${ml}: đang bấm Xuất trên HRM…`);
-  const { goc } = await hrm(the, 'xuat', { nhan, ky });
+  const { goc, sau } = await hrm(the, 'xuat', { nhan, ky });   // sau = giờ VN lúc bấm Xuất: chỉ nhận thông báo từ giờ đó (không lấy bản xuất cũ)
   let x = { xong: false };
   for (let i = 0; i < 15 && !x.xong; i++) {   // tối đa ~5 phút; mỗi lần hỏi ≤ 20 giây
     baoTien(`Tháng ${ml}: HRM đang xử lý báo cáo lương… (${(i + 1) * 20} giây)`);
@@ -98,7 +102,7 @@ async function motThang(month, tuDong, the, baoTien, tu = null) {
   }
   if (!x.xong) throw Error('HRM chưa xử lý xong báo cáo lương sau 5 phút; sẽ thử lại.');
   if (!x.moi) { await chrome.tabs.reload(the.hrm); await ngu(500); await choTai(the.hrm); await ngu(3000); }   // chuông chưa có thông báo mới → tải lại trang
-  const { url } = await hrm(the, 'url', { ky });
+  const { url } = await hrm(the, 'url', { ky, sau });
   const ngayFile = /\/export\/(\d{4})\/(\d{2})\/(\d{2})\//.exec(url), homNay = [vnClock().day, new Date().toISOString().slice(0, 10)];
   if (!ngayFile || !homNay.includes(ngayFile.slice(1).join('-'))) throw Error('File HRM không phải bản vừa xuất hôm nay — không nhận; sẽ thử lại.');
   const res = await fetch(url);
@@ -140,13 +144,15 @@ async function luot(months, tuDong) {
   return true;
 }
 
-// Một bước trên HRM; báo web từng việc. Trả số việc xong. Lỗi → các việc của bước ghi "lỗi" rồi ném tiếp (dừng cả lượt).
+// Một bước trên HRM; báo web từng việc (kèm mã máy). Trả số việc xong. Lỗi → các việc của bước ghi "lỗi" rồi ném tiếp (dừng cả lượt).
 async function motBuoc(b, the) {
+  const may = the.may;
   const ket = async (id, ok, loi = null) => {   // báo web, thử lại 3 lần (mạng chập chờn) để sổ không lệch với HRM
-    for (let i = 0; ; i++) { try { return await web(the, 'ketMay', { id, ok, loi }); } catch (e) { if (i >= 2) throw e; await ngu(2000); } }
+    for (let i = 0; ; i++) { try { return await web(the, 'ketMay', { id, ok, loi, may }); } catch (e) { if (i >= 2) throw e; await ngu(2000); } }
   };
   try {
     if (b.loi) throw Error(b.loi);
+    if (b.lenh === 'lich' && b.args.them && !(await web(the, 'batMay', { id: b.ids[0], may }))) { the.boQua = (the.boQua || 0) + 1; return 0; }   // Chủ vừa huỷ: bỏ qua
     await moHrm(the, b.url);
     if (b.lenh === 'lich') {
       const r = await hrm(the, 'lich', b.args);
@@ -196,24 +202,34 @@ async function luotMay(tuBam = false) {
   if (!tuBam && s0.mayRongAt && Date.now() - s0.mayRongAt < MOT_GIO && !(await timMilano())) return false;
   dangChay = true;
   const s = s0, the = {};
+  if (!s.mayId) s.mayId = crypto.randomUUID();   // mã máy (một lần mỗi máy): chỉ một máy giữ lượt sửa HRM
+  the.may = s.mayId;
   s.runMay = { status: 'running', started: Date.now(), message: 'Đang hỏi web việc máy sửa HRM…' };
   await ghi(s);
   const baoTien = (m) => { s.runMay.message = m; doc().then((x) => chrome.storage.local.set({ state: { ...x, runMay: s.runMay } })); };
   let loi = null, xong = 0, tong = 0, V = null, ketQua = '', rong = false;
   try {
     await moMilano(the, MILANO + '#/quan-ly/chot-thang/luong-ngay');
-    V = await web(the, 'viecMay', { soLai: false });
+    V = await web(the, 'viecMay', { soLai: false, may: the.may });
     const buoc = buocMay(V), bao = (V?.bao || []).join(' ');
     if (!buoc.length) { rong = true; ketQua = bao || 'Không có việc.'; return true; }
     tong = buoc.reduce((a, b) => a + b.ids.length, 0);
     the.maPhieu = [...new Set(buoc.filter((b) => b.lenh === 'phieu' && !b.loi).flatMap((b) => b.ma))];
+    if (buoc.some((b) => !b.loi)) {   // trước mọi bước sửa: HRM chưa gửi phiếu lương các tháng của lượt (rà soát I1) — chỉ đọc
+      await moHrm(the, HRM);
+      for (const m of V.thang || []) {
+        baoTien(`Tháng ${ml(m)}: đang kiểm HRM chưa gửi phiếu lương…`);
+        const k = await hrm(the, 'kiemgui', { nhan: kyThang(m).nhan });
+        if (!k.duoc) throw Error(`Tháng ${ml(m)}: ${k.vi}`);
+      }
+    }
     for (const b of buoc) {
       baoTien(`Việc ${xong + 1}/${tong}: ${b.vi}…`);
       xong += await motBuoc(b, the);
     }
     for (const m of V.thang || []) await motThang(m, true, the, baoTien, V.tu);
-    await web(the, 'viecMay', { soLai: true }).catch(() => {});
-    ketQua = `Máy đã sửa ${xong}/${tong} việc tuần ${V.tu.slice(8)}/${V.tu.slice(5, 7)} trên HRM.${bao ? ' ' + bao : ''}`;
+    await web(the, 'viecMay', { soLai: true, may: the.may }).catch(() => {});
+    ketQua = `Máy đã sửa ${xong}/${tong} việc tuần ${V.tu.slice(8)}/${V.tu.slice(5, 7)} trên HRM.${the.boQua ? ` ${the.boQua} việc anh huỷ giữa lượt — máy bỏ qua.` : ''}${bao ? ' ' + bao : ''}`;
   } catch (e) {
     loi = e.message || String(e);
     if (the.app != null) await web(the, 'nkMay', { loai: 'loi', tu: V?.tu ?? null, ghi: loi }).catch(() => {});

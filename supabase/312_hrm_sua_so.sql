@@ -262,7 +262,7 @@ begin
                        and (public.app__cv_open(to_char(t.tu, 'YYYY-MM-DD')) or public.app__cv_open(to_char(t.tu + 6, 'YYYY-MM-DD')))), '[]') end);
 end $$;
 
--- Máy bắt đầu một việc chờ (trước khi bấm trên HRM): thu_lan + 1. Trả số lần.
+-- Máy bắt đầu một việc chờ (trước khi bấm trên HRM): thu_lan + 1. Trả số lần; 0 = việc không còn chờ (Chủ vừa huỷ) → máy bỏ qua việc đó.
 create or replace function public.app_hrm_may_bat(p_id bigint, p_may text) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
@@ -270,8 +270,7 @@ begin
   if not public.app__bc_hrm_can() then raise exception 'Không có quyền.'; end if;
   if public.app__hrm_giu(p_may) is not null then raise exception 'Máy khác đang giữ lượt sửa HRM — máy này dừng.'; end if;
   update public.hrm_sua_so set thu_lan = thu_lan + 1 where id = p_id and trang = 'cho' returning thu_lan into n;
-  if n is null then raise exception 'Việc #% không còn chờ máy.', p_id; end if;
-  return n;
+  return coalesce(n, 0);
 end $$;
 
 -- Kết quả một việc: chờ → đã làm (p_ok; p_loi = 'co_san': lịch HRM có sẵn, máy không thêm — chỉ tin ở lần thử đầu: lần sau "có sẵn" = máy đã thêm

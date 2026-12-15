@@ -6,18 +6,25 @@
 
 **Máy sửa HRM (bản 0.2, phần 3 — anh Tiến chốt 15/12/2026).** Mỗi 15 phút tiện ích hỏi web việc của tuần đã **Chốt tuần** mà Chủ đã
 bấm **Đồng ý** (hoặc anh đã tích "Từ nay tự lập không cần hỏi"), rồi làm lần lượt trên HRM:
+0. Kiểm Bảng lương theo công ty của các tháng có việc: mọi dòng còn **"Chưa gửi phiếu lương"** (chỉ đọc) — có dòng đã gửi thì không sửa gì, báo lỗi.
 1. **Thêm / gỡ lịch** ca bỏ: Lịch làm việc › đúng chi nhánh, tuần, hàng ca (Ca Sáng / Ca chiều / Ca tối), ngày › "+" › tích / bỏ tích đúng
-   một người theo mã, giữ nguyên người khác (số người tích phải đúng ±1) › Cập nhật › mở lại ô kiểm.
-2. **Lập phiếu** x2 / trừ: Phiếu cộng / trừ tiền › Thêm mới › Thêm từ Excel › chi nhánh + loại "Phiếu cộng tiền khác" / "Phiếu trừ tiền khác"
+   một người theo mã, giữ nguyên người khác (số người tích phải đúng ±1) › Cập nhật › mở lại ô kiểm. Trước khi thêm, máy báo web "bắt đầu"
+   (đếm lần thử: lượt trước thêm rồi đứt thì lần sau thấy "có sẵn" vẫn coi là máy thêm — Hoàn lại gỡ được).
+2. **Xoá phiếu** Chủ bấm Hoàn lại / thay số: tìm phiếu mang mã sổ › Xoá › Đồng ý › kiểm đã hết (xoá trước khi lập, kẻo HRM có hai phiếu cùng lúc).
+3. **Lập phiếu** x2 / trừ: Phiếu cộng / trừ tiền › Thêm mới › Thêm từ Excel › chi nhánh + loại "Phiếu cộng tiền khác" / "Phiếu trừ tiền khác"
    › nạp file web làm › chỉ bấm Thêm khi HRM báo **Hợp lệ đúng số dòng**, không dòng lỗi. HRM bắt buộc cột Email NV mà file lương HRM
    không có email → mỗi lượt máy đọc **Danh sách nhân viên** HRM (chỉ đọc: mã · email dưới tên · họ tên) cho các mã cần lập, web điền vào file;
    mã chưa có email trên HRM thì file đó báo lỗi, không lập. Ghi chú phiếu kết thúc bằng mã sổ `· M<số>`;
    trước khi lập máy tìm mã này (lượt trước đứt giữa chừng thì không lập lại), sau khi lập kiểm lại đủ từng phiếu.
-3. **Xoá phiếu** Chủ bấm Hoàn lại: tìm phiếu mang mã sổ › Xoá › Đồng ý › kiểm đã hết.
 4. Báo web kết quả từng việc (sổ "Máy sửa trên HRM" ở Duyệt theo buổi › Chốt tuần) → **Tính lại lương** → lấy file mới → web đánh dấu
    việc "đã thấy trên HRM".
 
-- Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt (việc chưa làm vẫn chờ), 1 giờ sau mới thử lại.
+- Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt (việc chưa làm vẫn chờ), 1 giờ sau mới thử lại. Việc Chủ vừa huỷ giữa lượt thì bỏ qua.
+- **Chỉ một máy sửa HRM:** mỗi tiện ích có mã máy riêng; máy đang làm giữ lượt, máy thứ hai thấy "Máy khác đang sửa HRM" thì không làm
+  (máy giữ lượt im quá 30 phút thì máy kia nhận). Nên chỉ bật "Cho máy sửa HRM" ở một máy.
+- Máy chỉ làm / tự Đồng ý một tuần khi file HRM các tháng của tuần đã được **Tính lại lương rồi lấy về sau khi hết tuần** (lượt 08:30 —
+  tháng trước chỉ tới ngày 5; hoặc bấm "Lấy lại số liệu HRM"): HRM chỉ tự phạt ca bỏ khi tính lại, file cũ hơn có thể thiếu.
+- Lấy file theo thông báo chuông có giờ từ lúc máy bấm Xuất — bản xuất cũ (kể cả anh xuất tay trước đó) không nhận.
 - **Tính lại lương** chỉ khi tháng chưa Chốt tháng trên web và mọi dòng bảng lương HRM đều "Chưa gửi phiếu lương".
 - Không bao giờ bấm Gửi phiếu lương / Thanh toán / Huỷ gửi / Tính lương tháng 13. Không gọi thẳng máy chủ HRM, chỉ bấm trên trang.
 - Không đọc, không lưu mật khẩu hay mã đăng nhập: dùng phiên HRM và Milano đang đăng nhập sẵn trên Chrome. Có thẻ Milano mở sẵn thì
@@ -36,5 +43,6 @@ bấm **Đồng ý** (hoặc anh đã tích "Từ nay tự lập không cần h�
 riêng lần lên 0.1 → 0.2 phải bấm nút tải lại (↻) của tiện ích ở `chrome://extensions` một lần.
 
 ## Thử
-`node cong_cu/hrm_chrome/test.mjs` (phần tính + kiểm `hrm_page.js` chép y hệt các hàm của `core.mjs`) · bài thử web
+`node cong_cu/hrm_chrome/test.mjs` (phần tính + kiểm `hrm_page.js` chép y hệt các hàm của `core.mjs`) ·
+`node cong_cu/hrm_chrome/test_worker.mjs` (lượt máy với Chrome giả: thứ tự bấm, mã máy, kiểm chưa gửi phiếu lương) · bài thử web
 `kiem_tra/trinh_duyet/flow_hrm_nap.js`, `flow_hrm_may.js`.

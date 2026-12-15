@@ -20,6 +20,16 @@ export const hangCa = (ca) => (HANG[ca] ? { ...HANG[ca] } : null);   // hàng ca
 const cong = (d, n) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 export const ngayTuan = (tu) => Array.from({ length: 7 }, (_, i) => cong(tu, i));   // tu = thứ Hai 'YYYY-MM-DD'
 export const thangCua = (tu) => [...new Set(ngayTuan(tu).map((d) => d.slice(0, 7)))];   // tuần vắt hai tháng → hai tháng
+// (rà soát I2) Tháng nào trong ms có file HRM CHƯA đủ mới cho tuần tu: đủ mới khi máy đã Tính lại lương SAU ngày cuối của tuần trong tháng đó
+// (hết tuần, hoặc hết tháng khi tuần vắt tháng) rồi lấy file sau lần tính lại ấy — theo nhật ký máy nk = { 'YYYY-MM': { tinh, lay } } (giờ VN, app_hrm_may_viec.nk_thang).
+// HRM chỉ tự phạt ca bỏ khi Tính lại lương: file lấy trước đó thiếu phạt / công cuối tuần → máy không làm theo file ấy.
+export function fileCu(nk, tu, ms = []) {
+  return (ms || []).filter((m) => {
+    const x = nk?.[m] || {}, [y, t] = m.split('-').map(Number), dauSau = t === 12 ? `${y + 1}-01-01` : `${y}-${String(t + 1).padStart(2, '0')}-01`;
+    const het = [cong(tu, 7), dauSau].sort()[0] + ' 00:00:00';
+    return !(x.tinh && String(x.tinh) >= het && x.lay && String(x.lay) >= String(x.tinh));
+  });
+}
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const dm = (d) => { const [, m, x] = String(d).split('-'); return `${x}/${m}`; };
 const dmy = (d) => { const [y, m, x] = String(d).split('-'); return `${x}/${m}/${y}`; };

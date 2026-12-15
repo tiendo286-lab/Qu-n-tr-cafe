@@ -3,13 +3,16 @@
 // Phải tự chứa (chrome.scripting.executeScript chỉ chép thân hàm): các hàm nhỏ chép Y HỆT core.mjs (test.mjs kiểm hai bản giống nhau).
 // Mỗi lệnh trả về trong khoảng 20 giây để Chrome không tắt phần chạy nền.
 // Phần 2 — lấy file (Bảng lương theo công ty):
-//   'xuat' {nhan, ky}  → { goc }       : số thông báo xong của kỳ này TRƯỚC khi bấm xuất
+//   'xuat' {nhan, ky}  → { goc, sau }  : số thông báo xong của kỳ này TRƯỚC khi bấm xuất; sau = giờ VN lúc bấm ("YYYY-MM-DD HH:MM")
 //   'cho'  {ky, goc}   → { xong, moi } : HRM đã báo xử lý xong chưa (moi = thông báo mới đã vào danh sách chuông)
-//   'url'  {ky}        → { url }       : bấm thông báo mới nhất của kỳ, bắt đường tải file HRM định mở (không mở thẻ mới)
+//   'url'  {ky, sau}   → { url }       : bấm thông báo của kỳ có giờ từ lúc bấm xuất (chonThongBao — không nhận bản xuất cũ),
+//                                        bắt đường tải file HRM định mở (không mở thẻ mới)
 // Phần 3 — máy sửa HRM cho tuần đã Chốt tuần (anh Tiến chốt 15/12/2026 23:49):
 //   'tinhlai' {nhan, ky} → { bam, vi } : Bảng lương theo công ty, các ô lọc "Tất cả"; đọc đủ mọi dòng, dòng nào cũng "Chưa gửi phiếu lương"
 //                                        mới bấm "Tính lại lương" (bam = false kèm lý do khi không được bấm)
 //   'cho_tinh' {}        → { xong, pt } : khung "Tiến độ tính lại lương" đã tắt chưa (hỏi ≤ 20 giây một lần)
+//   'kiemgui' {nhan}     → { duoc, vi } : CHỈ ĐỌC — như 'tinhlai' nhưng không bấm gì: mọi dòng bảng lương kỳ này "Chưa gửi phiếu lương" chưa
+//                                        (máy kiểm trước khi sửa lịch / phiếu của tháng — rà soát I1)
 //   'lich' {cs, ngay, ca, caGio, ma, them} → { ok } | { da_co } | { khong_co } : Lịch làm việc › chi nhánh, tuần, hàng ca, cột ngày › "+" ›
 //        tích / bỏ tích đúng một người theo mã, giữ nguyên người khác (số người tích ±1) › Cập nhật › mở lại ô kiểm
 //   'timphieu' {cs, ky: [nhan], ma: [Mxx]} → { co: { Mxx: số phiếu } } : trang Phiếu cộng / trừ tiền, đếm phiếu mang mã sổ ở cuối ghi chú
@@ -43,13 +46,14 @@ export async function hrmPage(lenh, args) {
     const m = /·\s*(M\d+)\s*$/.exec(String(s ?? ''));
     return m ? m[1] : null;
   }
-  function chuaGui(ds, tong) {
+  function chuaGui(ds, tong, viec = 'bấm Tính lại lương') {
     const a = (ds || []).map((x) => String(x ?? '').trim()), khac = a.filter((x) => x !== 'Chưa gửi phiếu lương');
-    if (!a.length) return { duoc: false, vi: 'Bảng lương HRM kỳ này chưa có dòng nào — máy không bấm Tính lại lương.' };
-    if (Number(tong) !== a.length) return { duoc: false, vi: `Mới đọc được ${a.length}/${tong} dòng bảng lương HRM — máy không bấm Tính lại lương.` };
-    if (khac.length) return { duoc: false, vi: `HRM có ${khac.length} dòng "${khac[0] || 'trống'}" — máy không bấm Tính lại lương.` };
+    if (!a.length) return { duoc: false, vi: `Bảng lương HRM kỳ này chưa có dòng nào — máy không ${viec}.` };
+    if (Number(tong) !== a.length) return { duoc: false, vi: `Mới đọc được ${a.length}/${tong} dòng bảng lương HRM — máy không ${viec}.` };
+    if (khac.length) return { duoc: false, vi: `HRM có ${khac.length} dòng "${khac[0] || 'trống'}" — máy không ${viec}.` };
     return { duoc: true, vi: '' };
   }
+
   function hopLeDu(chu, n) {
     let hop = null, loi = 0;
     for (const x of chu || []) {
@@ -72,7 +76,16 @@ export async function hrmPage(lenh, args) {
       if (k.length && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nv[c] = { ma: String(k[0].ma).trim(), email, ten: String(k[0].ten ?? '').trim() };
     }
     return nv;
+  }  function gioThongBao(s) {
+    const a = [...String(s ?? '').matchAll(/(\d{2})\/(\d{2})\/(\d{4})\s*(\d{2}):(\d{2})/g)].at(-1);
+    return a ? `${a[3]}-${a[2]}-${a[1]} ${a[4]}:${a[5]}` : null;
   }
+  function chonThongBao(ds, ky, sau) {
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(sau ?? ''))) return -1;
+    const tu = new Date(Date.parse(sau.replace(' ', 'T') + ':00Z') - 120000).toISOString().slice(0, 16).replace('T', ' ');
+    return (ds || []).findIndex((t) => /^Tải xuống lương theo công ty/.test(String(t ?? '')) && String(t).includes(`kỳ lương ${ky}`) && (gioThongBao(t) || '') >= tu);
+  }
+
 
   // ---- bấm trên trang ----
   // Trang hết nạp dữ liệu: không có yêu cầu mạng nào mới xong trong 1 giây (tối đa 15 giây).
@@ -175,6 +188,15 @@ export async function hrmPage(lenh, args) {
     await cho(() => performance.getEntriesByType('resource').slice(n0).some((e) => ['xmlhttprequest', 'fetch'].includes(e.initiatorType)), 10000, 'Bấm Lọc nhưng HRM không nạp lại dữ liệu.');
     await yenMang(); await ngu(500);
   }
+  // Bảng lương theo công ty, kỳ nhan, các ô lọc "Tất cả" → Lọc → trạng thái mọi dòng (đủ mọi trang) + "Tổng N" (chỉ đọc).
+  async function docGui(nhan) {
+    await chon('Chọn kỳ lương', nhan);
+    for (const [ph, val] of [['Chọn chi nhánh gốc', 'Tất cả chi nhánh'], ['Chọn trạng thái', 'Tất cả trạng thái'], ['Chọn bộ phận', 'Tất cả bộ phận']]) await chon(ph, val);
+    await locLai();
+    const ds = [];
+    await moiTrang(async (r) => { ds.push(...(await docTrang(r, (r, i) => txt(oCua(r, i, 'status')))).values()); return null; });
+    return { ds, tong: Number((/Tổng\s+(\d+)/.exec(txt(document.querySelector('.paging-total'))) || [])[1]) };
+  }
   async function chonNgay(ngay) {   // Lịch làm việc: ô "Tuần nn/yyyy" › lịch › ô ngày (tuần chỉ đổi khi bấm Lọc)
     const o = await cho(() => [...document.querySelectorAll('input.mx-input')].find((i) => vis(i) && /^Tuần/.test(i.value)), 10000, 'Không thấy ô chọn tuần ở Lịch làm việc.');
     o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); o.click(); o.focus();
@@ -209,8 +231,9 @@ export async function hrmPage(lenh, args) {
       const goc = thongBao(ky).length;
       (await cho(() => nut(/Thao tác$/), 8000, 'Không thấy nút Thao tác.')).click(); await ngu(500);
       const xuat = await cho(() => nut(/^Xuất cho chu kỳ này$/), 5000, 'Không thấy mục "Xuất cho chu kỳ này".');
+      const sau = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16).replace('T', ' ');   // giờ VN lúc bấm (thông báo HRM ghi giờ VN)
       xuat.click();
-      return { goc };
+      return { goc, sau };
     }
     if (lenh === 'cho') {
       const { ky, goc } = args;
@@ -223,7 +246,9 @@ export async function hrmPage(lenh, args) {
       return { xong: false };
     }
     if (lenh === 'url') {
-      const it = await cho(() => thongBao(args.ky)[0], 15000, 'Không thấy thông báo tải xuống của kỳ này trong chuông HRM.');
+      if (!args.sau) throw Error('Thiếu giờ bấm Xuất — máy không chọn thông báo.');
+      const it = await cho(() => { const ds = [...document.querySelectorAll('.notification-item')], i = chonThongBao(ds.map(txt), args.ky, args.sau); return i >= 0 ? ds[i] : null; },
+        15000, 'Không thấy thông báo tải xuống của lần xuất vừa bấm trong chuông HRM (bản cũ không nhận).');
       const bat = [], goc = window.open;
       window.open = (u) => { bat.push(String(u)); return null; };   // HRM mở file bằng window.open — bắt đường dẫn, không mở thẻ
       try { (it.querySelector('.d-flex') || it).click(); await cho(() => bat.length, 5000, 'Bấm thông báo nhưng HRM không mở file.'); }
@@ -233,16 +258,18 @@ export async function hrmPage(lenh, args) {
       return { url };
     }
 
+    if (lenh === 'kiemgui') {
+      if (!location.pathname.startsWith('/salary-table/by-company')) throw Error('Sai trang HRM (cần Bảng lương theo công ty).');
+      if (khungTinh()) return { duoc: false, vi: 'HRM đang tính lại lương dở — máy chưa sửa lịch / phiếu, lượt sau làm.' };
+      const { ds, tong } = await docGui(args.nhan);
+      return chuaGui(ds, tong, 'sửa lịch / phiếu');
+    }
     if (lenh === 'tinhlai') {
       const { nhan, ky } = args;
       if (!location.pathname.startsWith('/salary-table/by-company')) throw Error('Sai trang HRM (cần Bảng lương theo công ty).');
       if (khungTinh()) return { bam: true, vi: 'HRM đang tính lại lương dở — máy chờ xong.' };
-      await chon('Chọn kỳ lương', nhan);
-      for (const [ph, val] of [['Chọn chi nhánh gốc', 'Tất cả chi nhánh'], ['Chọn trạng thái', 'Tất cả trạng thái'], ['Chọn bộ phận', 'Tất cả bộ phận']]) await chon(ph, val);
-      await locLai();
-      const ds = [];
-      await moiTrang(async (r) => { ds.push(...(await docTrang(r, (r, i) => txt(oCua(r, i, 'status')))).values()); return null; });
-      const k = chuaGui(ds, Number((/Tổng\s+(\d+)/.exec(txt(document.querySelector('.paging-total'))) || [])[1]));
+      const { ds, tong } = await docGui(nhan);
+      const k = chuaGui(ds, tong);
       if (!k.duoc) return { bam: false, vi: k.vi };
       if (args.thu) return { bam: false, vi: `Thử: đọc ${ds.length} dòng, đủ điều kiện bấm Tính lại lương.` };
       const goc = soXong(ky);

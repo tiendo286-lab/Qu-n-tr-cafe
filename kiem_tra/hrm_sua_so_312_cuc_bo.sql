@@ -232,6 +232,14 @@ begin
   perform set_config('request.jwt.claim.sub', qlt.auth_user_id::text, true);
   msg := null; begin perform public.app_hrm_may_ket(i8, true, null, mB); exception when others then msg := sqlerrm; end;
   if msg is null and (select trang from public.hrm_sua_so where id = i8) = 'cho_xoa' then ok := ok || 'm6 Chủ huỷ lúc máy đang làm → máy đã lập → chờ máy gỡ'::text; else bad := bad || ('m6: ' || coalesce(msg, (select trang from public.hrm_sua_so where id = i8)))::text; end if;
+  -- I3: Chủ huỷ trước khi máy bắt đầu việc → máy bỏ qua việc đó (bat trả 0), không dừng cả lượt
+  perform set_config('request.jwt.claim.sub', chu.auth_user_id::text, true);
+  j := public.app_hrm_so_dong_y(tw, jsonb_build_array(v1), null, false);
+  select id into i8 from public.hrm_sua_so where k = v1 ->> 'k' and trang = 'cho';
+  j := public.app_hrm_so_hoan(i8);
+  perform set_config('request.jwt.claim.sub', qlt.auth_user_id::text, true);
+  msg := null; n := null; begin n := public.app_hrm_may_bat(i8, mB); exception when others then msg := sqlerrm; end;
+  if msg is null and n = 0 and (select trang = 'huy' and thu_lan = 0 from public.hrm_sua_so where id = i8) then ok := ok || 'm9 việc Chủ đã huỷ → máy bỏ qua (0), không lỗi'::text; else bad := bad || ('m9: ' || coalesce(msg, n::text, 'null'))::text; end if;
   -- C2: dòng còn chờ mà file đã có phiếu mang mã sổ → đã thấy
   perform set_config('request.jwt.claim.sub', chu.auth_user_id::text, true);
   j := public.app_hrm_so_dong_y(tw, jsonb_build_array(v1), null, false);
