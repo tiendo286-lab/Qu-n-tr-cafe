@@ -1,6 +1,6 @@
-# Đối soát HRM tuần — phần 3: máy sửa HRM cho tuần đã chốt (phiếu x2 / trừ, thêm lịch bỏ ca, tính lại lương) + sổ các việc đã sửa (bản chờ anh Tiến chốt)
+# Đối soát HRM tuần — phần 3: máy sửa HRM cho tuần đã chốt (phiếu x2 / trừ, thêm lịch bỏ ca, tính lại lương) + sổ các việc đã sửa
 
-Ngày: 15/12/2026. Trạng thái: anh đã trả lời mọi câu hỏi (15/12 tối, xem "Anh đã chốt"), CHỜ anh chốt cả bản rồi mới code. Thiết kế chung: `2026-12-15-doi-soat-cham-cong-tuan-design.md` (mục 5l10 của TINH_NANG_DA_CHOT).
+Ngày: 15/12/2026. Trạng thái: **ANH ĐÃ CHỐT 15/12 23:49** ("Chốt, làm đi" — xem ảnh mẫu, làm xong gửi anh xem trước khi đưa lên web). Thiết kế chung: `2026-12-15-doi-soat-cham-cong-tuan-design.md` (mục 5l10 của TINH_NANG_DA_CHOT).
 
 ## Mục đích
 Sau khi tuần đã Chốt tuần, máy tự sửa trên HRM đúng những gì web đã tính: lập phiếu x2 người làm hộ, phiếu trừ người nghỉ, thêm lịch cho ca bỏ mà HRM chưa có lịch (để HRM tự phạt), rồi bấm Tính lại lương. Mỗi việc ghi vào một sổ để anh kiểm, việc sai thì anh bấm Hoàn lại. Anh không phải tải file phiếu rồi nạp tay vào HRM cho những việc này nữa.
@@ -11,6 +11,7 @@ Sau khi tuần đã Chốt tuần, máy tự sửa trên HRM đúng những gì 
 3. **Máy được bấm "Tính lại lương" trên HRM**: trước mỗi lần lấy file (kể cả lượt 08:30 hằng ngày của phần 2) và sau khi thêm / gỡ lịch, lập / xoá phiếu. Chỉ cho tháng chưa Chốt tháng trên web và HRM chưa Gửi phiếu lương.
 4. Máy **hỏi Đồng ý từng tuần cho tới khi anh tích "Từ nay tự lập không cần hỏi"**.
 5. Cho em thử thật 1 phiếu trừ 1.000đ bằng "Thêm từ Excel" rồi xoá, lúc bắt tay vào code.
+6. (23:49) Người nghỉ **"Nhờ quản lý tìm" mà HRM đã tự phạt ca đó** (lịch HRM vẫn ghi người nghỉ): **giữ nguyên phạt HRM, không lập phiếu trừ; máy lập phiếu cộng phần chênh** = mức HRM đã phạt ca đó − tiền trừ của web (vd HRM phạt 200.000đ, web trừ 115.000đ → cộng 85.000đ; người đó mất đúng 115.000đ như web). Anh chọn "Chỉ cộng phần chênh" thay cho "cộng bù 200.000đ + trừ 115.000đ".
 
 ## Đã thử thật trên HRM (15/12 tối, đã hoàn lại hết)
 - **Phiếu cộng** 1.000đ nạp bằng "Thêm từ Excel" rồi xoá: được. Phiếu trừ mới xem, chưa nạp thử.
@@ -47,11 +48,11 @@ Sau khi tuần đã Chốt tuần, máy tự sửa trên HRM đúng những gì 
 - Thêm lịch vào hàng ca thường cùng tên (Ca Sáng / Ca chiều / Ca tối) của chi nhánh ca đó; chi nhánh không có hàng khớp giờ → bỏ qua, báo đỏ.
 - Điều kiện "HRM chưa Gửi phiếu lương": máy đọc cột trạng thái ở trang Bảng lương theo công ty; có người "Đã gửi phiếu lương" trở lên → không tính lại, không sửa, báo.
 
-## Em đề xuất (chưa chốt — anh xem ảnh mẫu)
-- Phiếu trừ "Nhờ quản lý tìm" mà HRM đang tự phạt 200.000đ ca đó (lịch HRM vẫn ghi người nghỉ) → máy **chưa lập**, báo đỏ "lập nữa là trừ hai lần" để anh xem. Xoá phạt HRM sai để phần 4.
+- Phần chênh ở ý 6 "Anh đã chốt": tiền trừ web lớn hơn mức HRM phạt → máy lập **phiếu trừ phần thiếu**; bằng nhau → không lập, ghi "HRM phạt đúng bằng tiền trừ". Ghi chú phiếu nói rõ cả hai số (vd "bù phạt HRM 200.000đ ca Sáng 08/12, web trừ 115.000đ (x2 người thay) · M123").
+- Biết "HRM đã tự phạt ca đó": mức HRM tự phạt của ngày · chi nhánh (`phatQuen`) sau khi trừ phần đã gán cho các ca bỏ khác cùng ngày của người đó; mỗi ca tối đa một mức phạt.
 
 ## Không làm ở phần 3
-- **Xoá phạt HRM sai** (HRM phạt mà web không phạt: tự tìm người thay, đổi lịch, đổi cơ sở…) → phần 4: phải tìm hiểu cách bỏ (gỡ lịch người cũ + tính lại, như đã thử) và anh chốt luật trước.
+- **Xoá phạt HRM sai** (HRM phạt mà web không phạt: tự tìm người thay, đổi lịch, đổi cơ sở…) → phần 4: anh chốt luật trước (cách có thể: gỡ lịch người cũ + tính lại như đã thử, hoặc phiếu cộng bù như ý 6 — anh chưa hiểu câu hỏi 23:49, hỏi lại bằng ví dụ khi làm phần 4).
 - Không đổi luật x2 / trừ / phạt của web (vùng khoá 2: chỉ đọc số đã duyệt).
 - Không bấm Gửi phiếu lương / Thanh toán lương / Huỷ gửi / Tính lương tháng 13 trên HRM.
 
