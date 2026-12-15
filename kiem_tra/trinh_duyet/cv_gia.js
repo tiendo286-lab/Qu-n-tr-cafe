@@ -21,9 +21,11 @@ export function makeCv(T, me) {
     const g = T.hrm_may_giu, t = Date.now();
     if (!g || g.may === p || t - g.t > 30 * 60e3) { T.hrm_may_giu = { may: p, t }; return null; }
     const v = new Date(g.t + 7 * 3600e3).toISOString(); return `Máy khác đang sửa HRM (hỏi việc lần cuối ${v.slice(11, 16)} ${v.slice(8, 10)}/${v.slice(5, 7)}) — máy này không làm. Chỉ để tiện ích sửa HRM chạy ở một máy.`; };
+  // như app__hrm_nk_thang (tệp 312, rà soát I2): mỗi tháng lần Tính lại lương / lấy file HRM gần nhất của máy
+  const nkThang = () => { const nk = {}; for (const n of T.hrm_nk) if (n.thang && ['tinh_lai', 'lay_file'].includes(n.loai)) { const x = (nk[n.thang] = nk[n.thang] || { tinh: null, lay: null }), f = n.loai === 'tinh_lai' ? 'tinh' : 'lay'; if (!x[f] || n.luc > x[f]) x[f] = n.luc; } return nk; };
   const soDs = (tu) => { const t = T.hrm_tuan[tu] || {}, th = [tu.slice(0, 7), c7(tu, 6).slice(0, 7)];
     return JSON.parse(JSON.stringify({ tu, so: T.hrm_so.filter((s) => s.tu === tu).sort((a, b) => a.id - b.id).map(soJ), nk: T.hrm_nk.filter((n) => n.tu === tu || th.includes(n.thang)).sort((a, b) => b.id - a.id).slice(0, 20),
-      tu_lap: !!T.hrm_tu_lap, la_chu: me.role === 'chu', dang_chot: !!t.dang_chot, chot_luc: t.chot_luc || null, dong_y_luc: t.dong_y_luc || null, dong_y_may: !!t.dong_y_may, dong_y_ten: soTen(t.dong_y_boi, t.dong_y_may),
+      tu_lap: !!T.hrm_tu_lap, la_chu: me.role === 'chu', dang_chot: !!t.dang_chot, chot_luc: t.chot_luc || null, dong_y_luc: t.dong_y_luc || null, dong_y_may: !!t.dong_y_may, dong_y_ten: soTen(t.dong_y_boi, t.dong_y_may), nk_thang: nkThang(),
       thang_dong: [...new Set([0, 1, 2, 3, 4, 5, 6].map((i) => c7(tu, i)).filter((d) => !moThang(d)).map((d) => d.slice(0, 7)))] })); };
   const emp = (id) => T.employees.find((e) => e.id === id) || { code: '?', name: '?' };
   const hrs = (a, b) => { if (!a || !b) return 0; const m = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); return Math.round((((m(b) - m(a)) + 1440) % 1440) / 60 * 100) / 100; };
@@ -473,8 +475,7 @@ export function makeCv(T, me) {
       return JSON.parse(JSON.stringify({ tuan_chot: Object.keys(T.hrm_tuan).filter((tu) => T.hrm_tuan[tu].dang_chot && tu <= l && c7(tu, 6) >= f).sort(), so: T.hrm_so.filter((s) => s.ngay.startsWith(p_month) && s.trang !== 'huy').sort((a, b) => a.id - b.id).map(soJ) })); },
     app_hrm_may_viec({ p_may } = {}) { hrmCan(); const ban = giuMay(p_may), tl = !!T.hrm_tu_lap, xep = (a, b) => a.ngay.localeCompare(b.ngay) || a.id - b.id, ds = (f) => T.hrm_so.filter(f).sort(xep).map(soJ);
       if (ban) return { ban, tu_lap: tl, la_chu: me.role === 'chu', lam: [], xoa: [], cho_thay: [], tuan_tu_lap: [], nk_thang: {} };
-      const nk = {}; for (const n of T.hrm_nk) if (n.thang && ['tinh_lai', 'lay_file'].includes(n.loai)) { const x = (nk[n.thang] = nk[n.thang] || { tinh: null, lay: null }), f = n.loai === 'tinh_lai' ? 'tinh' : 'lay'; if (!x[f] || n.luc > x[f]) x[f] = n.luc; }
-      return { tu_lap: tl, la_chu: me.role === 'chu', nk_thang: nk, lam: ds((s) => s.trang === 'cho' && T.hrm_tuan[s.tu]?.dang_chot && moThang(s.ngay)), xoa: ds((s) => s.trang === 'cho_xoa' && moThang(s.ngay)), cho_thay: ds((s) => ['da_lam', 'loi'].includes(s.trang) && moThang(s.ngay)),
+      return { tu_lap: tl, la_chu: me.role === 'chu', nk_thang: nkThang(), lam: ds((s) => s.trang === 'cho' && T.hrm_tuan[s.tu]?.dang_chot && moThang(s.ngay)), xoa: ds((s) => s.trang === 'cho_xoa' && moThang(s.ngay)), cho_thay: ds((s) => ['da_lam', 'loi'].includes(s.trang) && moThang(s.ngay)),
         tuan_tu_lap: !tl ? [] : Object.keys(T.hrm_tuan).filter((tu) => T.hrm_tuan[tu].dang_chot && tu >= c7(now().slice(0, 10), -56) && (moThang(tu) || moThang(c7(tu, 6)))).sort()
           .map((tu) => ({ tu, moi: !T.hrm_tuan[tu].dong_y_luc || T.hrm_tuan[tu].dong_y_luc < (T.hrm_tuan[tu].chot_luc || '') })) }; },
     app_hrm_may_bat({ p_id, p_may }) { hrmCan(); if (giuMay(p_may)) throw new Error('Máy khác đang giữ lượt sửa HRM — máy này dừng.');

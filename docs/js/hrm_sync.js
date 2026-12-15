@@ -49,7 +49,7 @@ export function mountHrmSync(month, onSaved) {
   const lamMoi = async () => { try { ve(await hoi({ v: 1, type: 'state' })); } catch (_) { khongCo(); } };
   $('#hrm-sync-chay').onclick = async (ev) => {
     if (!ev.isTrusted) return;
-    if (!confirm(`Lấy lại Báo cáo lương HRM tháng ${month.slice(5)}/${month.slice(0, 4)}?\n\nMáy cài tiện ích sẽ mở HRM, bấm Xuất (khoảng 1–2 phút) rồi lưu lên web, thay file đang lưu. Không sửa gì trên HRM.`)) return;
+    if (!confirm(`Lấy lại Báo cáo lương HRM tháng ${month.slice(5)}/${month.slice(0, 4)}?\n\nMáy cài tiện ích sẽ mở HRM, bấm Tính lại lương (khi tháng chưa Chốt tháng và HRM chưa gửi phiếu lương), bấm Xuất (khoảng 2–5 phút) rồi lưu lên web, thay file đang lưu. Không sửa lịch / phiếu trên HRM.`)) return;
     $('#hrm-sync-chay').disabled = true;
     try { ve(await hoi({ v: 1, type: 'run', month })); } catch (_) { khongCo(); }
   };

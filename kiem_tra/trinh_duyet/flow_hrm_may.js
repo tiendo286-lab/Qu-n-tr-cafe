@@ -172,6 +172,11 @@ export default async ({ sleep, out }) => {
       'B2. dòng việc: người, ngày · ca · quán, việc gì, số tiền ± (cộng xanh, trừ đỏ)');
     ok(/Máy bỏ qua/.test(txt(dongK('x2:931215'))) && /không có mã/.test(txt(dongK('x2:931215'))) && /—/.test(txt(dongK('x2:931215')?.querySelector('.tien'))), 'B3. việc máy không làm được: nhãn đỏ "Máy bỏ qua" + lý do, không có số tiền');
     ok(/Bỏ ca: 1 ca HRM chưa có lịch → máy thêm lịch/.test(txt(khung())) && !/\b0 ca\b/.test(txt(khung())), 'B4. dòng tóm tắt bỏ ca (không ghi phần 0 ca)');
+    ok(/Máy chờ file HRM tháng/.test(txt($('[data-cho-file]', khung()))) && $$('[data-cho-file] a', khung()).some((x) => x.getAttribute('href') === `#/quan-ly/chot-thang/luong-ngay?thang=${month}`),
+      'B4b. (rà soát I2) file HRM chưa được tính lại sau khi hết tuần: khung nhắc máy chờ file + đường tới Bảng lương theo ngày của tháng đó');
+    nkMoi(); await moTrang();
+    ok(!!khung() && !$('[data-cho-file]', khung()), 'B4c. đã tính lại + lấy file sau khi hết tuần: hết dòng nhắc');
+    T.hrm_nk = []; await moTrang();
     if (role === 'chu') {
       ok(nutDy() && txt(nutDy()) === 'Đồng ý cho máy lập 2 phiếu + thêm 1 lịch', `B5. Chủ thấy nút "${txt(nutDy())}"`);
       const d0 = nLog('app_hrm_so_dong_y').length; nutDy()?.click(); await wait(() => /Chờ máy làm/.test(txt($('.hm-dau', khung()) || null)), 60); await sleep(200);

@@ -1,7 +1,7 @@
 // Duyệt theo buổi › Chốt tuần — khung "Máy sửa trên HRM" của tuần đã chốt (đối soát HRM tuần phần 3, anh Tiến chốt 15/12/2026 23:49).
 // Việc máy làm (napTuan) so với sổ (app_hrm_so_ds): việc mới chờ Chủ Đồng ý · việc máy đã làm / đã thấy trên HRM / lỗi · việc máy bỏ qua (anh tự làm như cũ),
 // Hoàn lại từng việc, sổ + nhật ký máy. Đồng ý / Hoàn lại / "Từ nay tự lập không cần hỏi": chỉ Chủ (máy chủ cũng chặn); Quản lý tổng chỉ xem.
-import { MAX_VIEC, PHAT_HRM_CA, hangCa, soVoiSo } from '../hrm_tuan_tinh.js?v=2026.12.15.6';
+import { MAX_VIEC, PHAT_HRM_CA, fileCu, hangCa, soVoiSo } from '../hrm_tuan_tinh.js?v=2026.12.15.6';
 import { napTuan } from '../hrm_may.js?v=2026.12.15.6';
 import { rpc } from '../sb.js?v=2026.12.15.6';
 import { html, str } from '../ui.js?v=2026.12.15.6';
@@ -24,6 +24,10 @@ export const MAY_CSS = `#db-tuan .hm{border:1px dashed #1f6feb;background:#f5f8f
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const dm = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
+const ml = (m) => `${String(m).slice(5)}/${String(m).slice(0, 4)}`;
+// lượt 08:30 của tiện ích tự lấy tháng đang chạy, tháng trước chỉ tới ngày 5 (thangTuDong ở cong_cu/hrm_chrome/core.mjs)
+const tuLay = (m) => { const h = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), [y, t] = h.split('-').map(Number);
+  return m === h.slice(0, 7) || (m === (t === 1 ? `${y - 1}-12` : `${y}-${String(t - 1).padStart(2, '0')}`) && Number(h.slice(8)) <= 5); };
 const luc = (t) => (t ? `${String(t).slice(8, 10)}/${String(t).slice(5, 7)} ${String(t).slice(11, 16)}` : '');
 const CA_SO = { 'Sáng': 0, 'Chiều': 1, 'Tối': 2 };
 const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:').replace(/^phat:/, 'lich:');   // phiếu chênh cùng họ phiếu trừ của dòng nghỉ đó
@@ -92,6 +96,10 @@ export async function veMay(el, tu) {
   const nCho = so.filter((s) => (s.trang === 'cho' && !hanh.has(Number(s.id))) || s.trang === 'cho_xoa').length;
   const nLam = so.filter((s) => s.trang === 'da_lam' || s.trang === 'da_thay').length, nHoan = so.filter((s) => s.trang === 'da_hoan').length;
   const tong = nP + nL + nX + nLoi, qua = tong > MAX_VIEC;
+  // rà soát I2: máy chỉ làm khi file HRM của tháng đã được Tính lại lương sau khi hết tuần (fileCu — như viecMay) → nói rõ để anh không chờ suông
+  const thangViec = [...new Set([...moi, ...so.filter((s) => ['cho', 'loi'].includes(s.trang) && !hanh.has(Number(s.id)))].map((x) => String(x.d).slice(0, 7)))]
+    .filter((m) => !(N?.daChot || []).includes(m)).sort();
+  const cuF = qua ? [] : fileCu(S.nk_thang, tu, thangViec);
   const viecDy = [nP && `lập ${nP} phiếu`, nL && `thêm ${nL} lịch`, nX && `xoá ${nX}`, nLoi && `làm lại ${nLoi} việc lỗi`].filter(Boolean).join(' + ');
   const nhan = tong ? ['cho', `Chờ anh đồng ý · ${[nP && `${nP} phiếu`, nL && `${nL} lịch`, nX && `xoá ${nX}`, nLoi && `làm lại ${nLoi}`].filter(Boolean).join(' + ')}`]
     : nCho ? ['cho', `Chờ máy làm · ${nCho} việc`] : nLam || nHoan ? ['ok', `Đã làm ${nLam}${nHoan ? ` · hoàn lại ${nHoan}` : ''}`] : ['', 'Không có việc'];
@@ -118,9 +126,10 @@ export async function veMay(el, tu) {
           ${bo ? html`<span class="tw-tt chua">Máy bỏ qua</span><span class="st-meta">${bo}${s ? '' : ' — anh tự lập như cũ'}</span>` : ''}
           ${chu && s && ['da_lam', 'da_thay', 'loi'].includes(s.trang) ? html`<button type="button" class="btn sm secondary" data-hoan="${s.id}">Hoàn lại</button>` : ''}</span></div>`; })}</div>` : ''}
     ${tomTat ? html`<div class="st-meta">${tomTat}</div>` : ''}
+    ${cuF.length ? html`<div class="st-meta" data-cho-file>${cuF.map((m) => html`<div>Máy chờ file HRM tháng ${ml(m)} được Tính lại lương sau khi hết tuần rồi mới làm — ${tuLay(m) ? 'máy cài tiện ích tự lấy lúc 08:30 sáng' : 'tháng này máy không tự lấy nữa (tháng trước chỉ tới ngày 5)'}. Muốn làm ngay: trên máy cài tiện ích mở <a href="#/quan-ly/chot-thang/luong-ngay?thang=${m}">Bảng lương theo ngày tháng ${ml(m)}</a> → bấm "Lấy lại số liệu HRM".</div>`)}</div>` : ''}
     ${qua ? html`<div class="do">Quá ${MAX_VIEC} việc một lần (${tong} việc) — máy không làm; anh xem lại tuần này, làm bớt bằng tay.</div>`
       : tong ? (chu ? html`<div><button type="button" class="btn" data-dongy="${tu}">Đồng ý cho máy ${viecDy}</button></div>
-          <div class="st-meta">Chỉ Chủ bấm được. Máy ở quán làm trong vòng 15 phút (Chrome phải mở): lập phiếu, thêm lịch, bấm Tính lại lương, rồi lấy file HRM mới để kiểm. HRM báo đúng số dòng hợp lệ mới lưu; sai thì huỷ, không lưu gì.${S.tu_lap ? ' Đang bật tự lập: máy tự Đồng ý trong lượt tới.' : ''}</div>`
+          <div class="st-meta">Chỉ Chủ bấm được. Máy cài tiện ích (Chrome phải mở) làm ở lượt kế tiếp — 15 phút tới 1 giờ, khi file HRM của tháng đã được Tính lại lương sau khi hết tuần: lập phiếu, thêm lịch, bấm Tính lại lương, rồi lấy file HRM mới để kiểm. HRM báo đúng số dòng hợp lệ mới lưu; sai thì huỷ, không lưu gì.${S.tu_lap ? ' Đang bật tự lập: máy tự Đồng ý trong lượt tới.' : ''}</div>`
         : html`<div class="st-meta">Chờ Chủ đồng ý cho máy ${viecDy}.</div>`) : ''}
     ${nhat.length ? html`<details data-so="${tu}"><summary><b>Sổ các việc máy đã sửa trên HRM (${nhat.length} dòng)</b></summary>
       <div class="hm-cuon"><table class="hm-so">${nhat.map((x) => html`<tr><td>${luc(x.luc)}</td><td>${x.viec}</td><td class="${x.lop}">${x.tt}</td></tr>`)}</table></div></details>` : ''}`);

@@ -251,6 +251,8 @@ begin
   n := public.app_hrm_may_nk('tinh_lai', '2025-03', null, 'thử'); n := public.app_hrm_may_nk('lay_file', '2025-03', null, 'thử');
   j := public.app_hrm_may_viec(mB);
   if j -> 'nk_thang' -> '2025-03' ->> 'tinh' is not null and j -> 'nk_thang' -> '2025-03' ->> 'lay' >= j -> 'nk_thang' -> '2025-03' ->> 'tinh' then ok := ok || 'm8 máy biết lần tính lại / lấy file của tháng'::text; else bad := bad || ('m8 ' || coalesce((j -> 'nk_thang')::text, 'null'))::text; end if;
+  j := public.app_hrm_so_ds(tw);
+  if j -> 'nk_thang' -> '2025-03' ->> 'tinh' is not null and j -> 'nk_thang' -> '2025-03' ->> 'lay' >= j -> 'nk_thang' -> '2025-03' ->> 'tinh' then ok := ok || 'm8b sổ tuần cũng có lần tính lại / lấy file (khung nhắc chờ file)'::text; else bad := bad || ('m8b ' || coalesce((j -> 'nk_thang')::text, 'null'))::text; end if;
 
   -- (k) quyền: bảng và hàm phụ không cho web; hàm trang / máy cho người đăng nhập, không cho khách
   if not has_table_privilege('authenticated', 'public.hrm_sua_so', 'select') and not has_table_privilege('anon', 'public.hrm_sua_so', 'select')
@@ -259,7 +261,7 @@ begin
      and has_function_privilege('authenticated', 'public.app_hrm_so_dong_y(text,jsonb,bigint[],boolean)', 'execute') and not has_function_privilege('anon', 'public.app_hrm_so_dong_y(text,jsonb,bigint[],boolean)', 'execute')
      and has_function_privilege('authenticated', 'public.app_hrm_may_ket(bigint,boolean,text,text)', 'execute') and not has_function_privilege('anon', 'public.app_hrm_may_viec(text)', 'execute')
      and has_function_privilege('authenticated', 'public.app_hrm_may_bat(bigint,text)', 'execute') and not has_function_privilege('authenticated', 'public.app__hrm_giu(text)', 'execute')
-     and not has_table_privilege('authenticated', 'public.hrm_may_giu', 'select')
+     and not has_table_privilege('authenticated', 'public.hrm_may_giu', 'select') and not has_function_privilege('authenticated', 'public.app__hrm_nk_thang()', 'execute')
   then ok := ok || 'k1 quyền đúng'::text; else bad := bad || 'k1 quyền sai'::text; end if;
 
   raise exception 'REPORT>> % %/% · đạt: % · hỏng: %', case when cardinality(bad) = 0 then 'ĐẠT' else 'HỎNG' end,

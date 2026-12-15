@@ -89,6 +89,15 @@ create or replace function public.app__hrm_thang_dong(p_tu date) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(distinct to_char(x, 'YYYY-MM')), '[]') from generate_series(p_tu, p_tu + 6, interval '1 day') x where not public.app__cv_open(to_char(x, 'YYYY-MM-DD'))
 $$;
+-- Lần máy Tính lại lương / lấy file HRM gần nhất của từng tháng: { 'YYYY-MM': { tinh, lay } } (giờ VN). Web chỉ làm việc của tuần khi file
+-- các tháng của tuần được tính lại + lấy SAU khi hết tuần (rà soát I2); khung Chốt tuần dùng để nhắc "máy chờ file".
+create or replace function public.app__hrm_nk_thang() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(z.thang, jsonb_build_object('tinh', z.tinh, 'lay', z.lay)), '{}'::jsonb) from (
+    select n.thang, max(n.luc) filter (where n.loai = 'tinh_lai') tinh, max(n.luc) filter (where n.loai = 'lay_file') lay
+      from public.hrm_may_nk n where n.thang is not null group by n.thang) z
+$$;
+revoke all on function public.app__hrm_nk_thang() from public, anon, authenticated;
 -- Giữ lượt cho máy p_may (giữ sẵn / máy cũ im quá 30 phút → nhận). Trả null = máy này giữ lượt; chữ = máy khác đang giữ.
 create or replace function public.app__hrm_giu(p_may text) returns text
 language plpgsql security definer set search_path = public as $$
@@ -123,7 +132,7 @@ begin
     'nk', coalesce((select jsonb_agg(to_jsonb(n) || jsonb_build_object('tu', to_char(n.tu, 'YYYY-MM-DD')) order by n.id desc) from (select * from public.hrm_may_nk n
             where n.tu = d or n.thang in (to_char(d, 'YYYY-MM'), to_char(d + 6, 'YYYY-MM')) order by n.id desc limit 20) n), '[]'),
     'tu_lap', public.app__hrm_tu_lap(), 'la_chu', public.app__hrm_la_chu(), 'dang_chot', coalesce(t.dang_chot, false), 'chot_luc', t.chot_luc,
-    'dong_y_luc', t.dong_y_luc, 'dong_y_may', coalesce(t.dong_y_may, false),
+    'dong_y_luc', t.dong_y_luc, 'dong_y_may', coalesce(t.dong_y_may, false), 'nk_thang', public.app__hrm_nk_thang(),
     'dong_y_ten', case when t.dong_y_boi is null then null when t.dong_y_may then 'Máy (tự lập)' else public.app__hrm_ten(t.dong_y_boi) end,
     'thang_dong', public.app__hrm_thang_dong(d));
 end $$;
@@ -249,9 +258,7 @@ begin
     return jsonb_build_object('ban', ban, 'tu_lap', tl, 'la_chu', public.app__hrm_la_chu(), 'lam', '[]'::jsonb, 'xoa', '[]'::jsonb, 'cho_thay', '[]'::jsonb, 'tuan_tu_lap', '[]'::jsonb, 'nk_thang', '{}'::jsonb);
   end if;
   return jsonb_build_object('tu_lap', tl, 'la_chu', public.app__hrm_la_chu(),
-    'nk_thang', coalesce((select jsonb_object_agg(z.thang, jsonb_build_object('tinh', z.tinh, 'lay', z.lay)) from (
-                  select n.thang, max(n.luc) filter (where n.loai = 'tinh_lai') tinh, max(n.luc) filter (where n.loai = 'lay_file') lay
-                    from public.hrm_may_nk n where n.thang is not null group by n.thang) z), '{}'::jsonb),
+    'nk_thang', public.app__hrm_nk_thang(),
     'lam', coalesce((select jsonb_agg(public.app__hrm_so_j(s) order by s.ngay, s.id) from public.hrm_sua_so s join public.hrm_tuan t on t.tu = s.tu
                       where s.trang = 'cho' and t.dang_chot and public.app__cv_open(s.ngay)), '[]'),
     'xoa', coalesce((select jsonb_agg(public.app__hrm_so_j(s) order by s.ngay, s.id) from public.hrm_sua_so s where s.trang = 'cho_xoa' and public.app__cv_open(s.ngay)), '[]'),
