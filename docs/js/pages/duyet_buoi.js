@@ -11,9 +11,10 @@ import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.15.1';
 import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.15.1';
 import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.15.1';
 import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.15.1';
+import { veTuan, TUAN_CSS } from './duyet_buoi_tuan.js?v=2026.12.15.1';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
-const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233
+const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt'], ['tuan', 'Chốt tuần']];   // tien: tệp 233; tuan: tệp 309 (chốt tuần để đối soát HRM)
 const CSS = `#db-page{max-width:1500px;display:flex;flex-direction:column;gap:14px}#db-x2{min-width:0;display:flex;flex-direction:column;gap:12px;overflow-x:auto}
 .db-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.db-tab,.db-sub{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:6px 16px}
 .db-sub{font-size:14px;min-height:36px;padding:4px 14px}.db-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}.db-sub[aria-pressed="true"]{background:var(--caramel-soft);border-color:var(--primary);color:var(--primary-dark)}
@@ -39,7 +40,7 @@ export async function render({ params } = {}) {
       ${V.xem === 'tong' ? html`<div class="db-tabs" role="group" aria-label="Cách xem tổng quan">${KIEU.map(([k, l]) => html`<button type="button" class="db-sub" data-kieu="${k}" aria-pressed="${V.kieu === k}">${l}</button>`)}${V.kieu === 'ngay' ? '' : html`<input class="input sm" type="month" id="db-m" value="${V.thang}" aria-label="Tháng" style="width:auto;margin-left:auto">`}</div>` : ['lichsu', 'tien'].includes(V.xem) ? html`<div class="db-tabs"><input class="input sm" type="month" id="db-m" value="${V.thang}" aria-label="Tháng" style="width:auto"></div>` : ''}`;
   return {
     title: 'Duyệt theo buổi',
-    html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}${SUA_CSS}${TIEN_CSS}</style>`)}<div id="db-page">
+    html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}${SUA_CSS}${TIEN_CSS}${TUAN_CSS}</style>`)}<div id="db-page">
       <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở.</div></div></div>
       <div id="db-bar" class="stack" style="gap:8px">${thanh()}</div>
       <div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
@@ -69,6 +70,7 @@ export async function render({ params } = {}) {
       try {
         if (V.xem === 'can') { await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
+        else if (V.xem === 'tuan') await veTuan(host);
         else if (V.xem === 'tien') await veTienMat(host, V, { mo, dem: ghiTien });
         else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });
       } catch (e) { host.innerHTML = str(html`<div class="alert off">Không tải được: ${e?.message || e} <button type="button" class="btn sm secondary" id="db-lai">Thử lại</button></div>`); $('#db-lai', host).onclick = () => rerender(); }

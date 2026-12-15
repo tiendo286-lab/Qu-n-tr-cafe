@@ -4,6 +4,11 @@ export function makeCv(T, me) {
   T.shift_covers = T.shift_covers || []; T.cover_reviews = T.cover_reviews || {};
   // 1 người "trả lương tiền mặt" để thử
   { const e = T.employees.find((x) => x.status === 'Đang làm' && x.id > 10); if (e) e.pay_cash = true; }
+  T.hrm_tuan = T.hrm_tuan || {};
+  const tuanTt = (tu) => { const den = new Date(new Date(tu + 'T00:00:00Z').getTime() + 6 * 864e5).toISOString().slice(0, 10), x = T.hrm_tuan[tu] || {};
+    const cv = T.shift_covers.filter((c) => { const r = T.shift_reports.find((y) => y.id === c.report_id); return r && r.work_date >= tu && r.work_date <= den; });
+    return { tu, den, buoi: new Set(cv.map((c) => c.report_id)).size, chua_duyet: (window.__TUAN_CHUA || {})[tu] || 0, x2: cv.filter((c) => c.x2).length, tru: cv.filter((c) => c.deduct_hours > 0).length, phat: cv.filter((c) => c.reason === 'bo_ca').length,
+      dang_chot: !!x.dang_chot, chot_luc: x.chot_luc || null, chot_boi: x.chot_boi || null, mo_lai_luc: x.mo_lai_luc || null, mo_lai_boi: x.mo_lai_boi || null }; };
   const emp = (id) => T.employees.find((e) => e.id === id) || { code: '?', name: '?' };
   const hrs = (a, b) => { if (!a || !b) return 0; const m = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); return Math.round((((m(b) - m(a)) + 1440) % 1440) / 60 * 100) / 100; };
   const LBL = { tu_tim: 'Tự tìm người thay', nho_ql: 'Nhờ quản lý tìm người', ma_chay: 'Quản lý đồng ý cho nghỉ (không trừ lương)', thieu_lich: 'Làm hộ do quản lý yêu cầu', bo_ca: 'Bỏ ca (phạt 200.000đ)', doi_ca: 'Đổi ca (lịch chưa sửa)' };
@@ -399,6 +404,15 @@ export function makeCv(T, me) {
       if (!p_on) { T.cv_tra_tien_bo = T.cv_tra_tien_bo.filter((o) => !la(o)); return null; }
       if (p_kind === 'hrm' && emp(p_emp).is_outsider) throw new Error('Người ngoài luôn trả tiền mặt, không tính lương HRM.'); if (p_kind === 'hrm' && T.cv_tra_tien.some((x) => x.report_id === p_report && x.employee_id === p_emp)) throw new Error('Ca này đang ghép phiếu chi. Bỏ ghép trước.');
       if (p_kind === 'khong_phai' && T.cv_tra_tien.some((x) => x.pay_report_id === p_pay_report && x.mkey === p_mkey)) throw new Error('Phiếu này đang được ghép. Bỏ ghép trước.'); if (!T.cv_tra_tien_bo.some(la)) T.cv_tra_tien_bo.push({ kind: p_kind, report_id: p_report, employee_id: p_emp, pay_report_id: p_pay_report, mkey: p_mkey }); return null; },
+    // ---- tệp 309: Chốt tuần (đối soát HRM). window.__TUAN_CHUA = { 'YYYY-MM-DD': số buổi chưa duyệt } để thử tuần còn buổi chưa duyệt. ----
+    app_hrm_tuan_ds() { if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng xem chốt tuần.');
+      const hn = now().slice(0, 10), d = new Date(hn + 'T00:00:00Z'), t0 = new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5);
+      return { tuan: [0, 1, 2, 3, 4, 5].map((i) => tuanTt(new Date(t0 - i * 7 * 864e5).toISOString().slice(0, 10))), la_chu: me.role === 'chu', hom_nay: hn }; },
+    app_hrm_tuan_chot({ p_tu }) { if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng chốt tuần.'); const t = tuanTt(p_tu);
+      if (t.den >= now().slice(0, 10)) throw new Error('Tuần chưa hết.'); if (t.chua_duyet) throw new Error(`Còn ${t.chua_duyet} buổi chưa duyệt xong trong tuần này.`);
+      T.hrm_tuan[p_tu] = { dang_chot: true, chot_luc: now(), chot_boi: me.name }; (window.__LOG = window.__LOG || []).push(['rpc', 'app_hrm_tuan_chot', p_tu]); return tuanTt(p_tu); },
+    app_hrm_tuan_mo({ p_tu }) { if (me.role !== 'chu') throw new Error('Chỉ Chủ mở lại tuần đã chốt.'); const x = T.hrm_tuan[p_tu]; if (!x?.dang_chot) throw new Error('Tuần này chưa chốt.');
+      Object.assign(x, { dang_chot: false, mo_lai_luc: now(), mo_lai_boi: me.name }); (window.__LOG = window.__LOG || []).push(['rpc', 'app_hrm_tuan_mo', p_tu]); return tuanTt(p_tu); },
     app_cong_mine({ p_month }) {
       const m = p_month || now().slice(0, 7);
       const reps = T.shift_reports.filter((r) => r.status === 'hoan_thanh' && r.work_date.startsWith(m));

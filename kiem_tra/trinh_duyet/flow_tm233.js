@@ -44,7 +44,7 @@ export default async ({ sleep, out }) => {
     // ---- nhãn ở bảng + số trên nút
     await buoi('Chiều');
     ok(/CHƯA GHÉP PHIẾU/.test(txt(nh(0, HA))) && /CHƯA GHÉP PHIẾU/.test(txt(nh(0, TH))) && !nh(0, E[0]) && !nh(0, MOI) && !nh(0, E[1]), `1. nhãn chỉ ở người cũ ngoài lịch; người vừa nghỉ hôm nay, người đang làm thì không (${txt(nh(0, HA))})`);
-    await wait(() => txt($('#db-tien-n')), 60); ok(txt($('#db-tien-n')) === '7' && $$('#db-bar [data-xem]').map((b) => b.dataset.xem).join() === 'can,tong,lichsu,tien', `2. nút thứ tư Trả tiền mặt có số: 6 người + 1 phiếu lẻ (${txt($('#db-tien-n'))})`); tran('2b');
+    await wait(() => txt($('#db-tien-n')), 60); ok(txt($('#db-tien-n')) === '7' && $$('#db-bar [data-xem]').map((b) => b.dataset.xem).join() === 'can,tong,lichsu,tien,tuan', `2. nút thứ tư Trả tiền mặt có số: 6 người + 1 phiếu lẻ (${txt($('#db-tien-n'))})`); tran('2b');
     // ---- khung: phiếu một cho hai người, chia sẵn theo giờ
     const a0 = $(`.cv-a[data-absent="${E[1].id}"]`, col(0)); $('[data-rs="ma_chay"]', a0).click(); await sleep(150);
     await moK(0, TH); ok(K() && dg().length === 2 && dg().every((x) => $('[data-so]', x).value === '115.000') && /lương lam \+ khải/.test(txt(K())) && /phiếu chi 230\.000đ\s*Chi ở: phiếu chốt ca Chiều \d\d\/\d\d · \S+ · tiền mặt \(cùng ca\)/.test(txt(K())), `3. gợi ý đúng phiếu, hai dòng chia sẵn 115.000 (${txt(K()).slice(0, 160)})`);
