@@ -1,4 +1,4 @@
--- Tệp 309 — Đối soát chấm công hằng tuần, phần 1: CHỐT TUẦN (anh Tiến 15/12/2026). VÙNG KHOÁ 2 (đã báo anh: chỉ THÊM khoá sửa sau chốt, không đổi cách duyệt).
+-- Tệp 310 — Đối soát chấm công hằng tuần, phần 1: CHỐT TUẦN (anh Tiến 15/12/2026). VÙNG KHOÁ 2 (đã báo anh: chỉ THÊM khoá sửa sau chốt, không đổi cách duyệt).
 -- Quản lý tổng / Chủ duyệt xong tuần (thứ Hai – Chủ nhật) thì bấm Chốt tuần. Chốt rồi: không ghi / sửa / xoá nghỉ – làm hộ – x2 – trừ – phạt
 -- (bảng shift_covers, shift_cover_reviews) của các ca trong tuần đó, tới khi Chủ Mở lại. Khoá bằng trigger trên 2 bảng → không sửa hàm app_cv_*.
 -- Chốt chỉ được khi mọi buổi trong tuần đã duyệt xong (app__cv_state = khong_can / da_duyet).
@@ -114,4 +114,4 @@ grant execute on function public.app_hrm_tuan_ds() to authenticated;
 grant execute on function public.app_hrm_tuan_chot(text) to authenticated;
 grant execute on function public.app_hrm_tuan_mo(text) to authenticated;
 
-insert into public.app_migrations(file) values ('309_hrm_chot_tuan.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('310_hrm_chot_tuan.sql') on conflict (file) do nothing;

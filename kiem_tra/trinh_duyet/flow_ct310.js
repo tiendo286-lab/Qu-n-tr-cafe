@@ -1,11 +1,11 @@
-// Bài thử 15/12/2026 — Duyệt theo buổi › Chốt tuần (tệp 309, đối soát chấm công hằng tuần với HRM).
-// Chạy: index.html?auto=1&role=chu&script=flow_ct309  (role=qlt, ql)  và  test/phone.html?...
+// Bài thử 15/12/2026 — Duyệt theo buổi › Chốt tuần (tệp 310, đối soát chấm công hằng tuần với HRM).
+// Chạy: index.html?auto=1&role=chu&script=flow_ct310  (role=qlt, ql)  và  test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const wait = async (fn, n = 200) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
   const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`);
-  const xong = () => out.push({ route: 'chốt tuần 309', title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt`, len: 0, errs: [...(window.__ERR || []), ...r.filter((x) => x.startsWith('LỖI'))] });
+  const xong = () => out.push({ route: 'chốt tuần 310', title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt`, len: 0, errs: [...(window.__ERR || []), ...r.filter((x) => x.startsWith('LỖI'))] });
   window.__ERR = window.__ERR || []; window.confirm = () => true; window.__LOG = window.__LOG || [];
   try {
     await wait('#root .page-head, #root h1, #root .appbar', 600); await sleep(1500);

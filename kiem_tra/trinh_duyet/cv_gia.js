@@ -404,7 +404,7 @@ export function makeCv(T, me) {
       if (!p_on) { T.cv_tra_tien_bo = T.cv_tra_tien_bo.filter((o) => !la(o)); return null; }
       if (p_kind === 'hrm' && emp(p_emp).is_outsider) throw new Error('Người ngoài luôn trả tiền mặt, không tính lương HRM.'); if (p_kind === 'hrm' && T.cv_tra_tien.some((x) => x.report_id === p_report && x.employee_id === p_emp)) throw new Error('Ca này đang ghép phiếu chi. Bỏ ghép trước.');
       if (p_kind === 'khong_phai' && T.cv_tra_tien.some((x) => x.pay_report_id === p_pay_report && x.mkey === p_mkey)) throw new Error('Phiếu này đang được ghép. Bỏ ghép trước.'); if (!T.cv_tra_tien_bo.some(la)) T.cv_tra_tien_bo.push({ kind: p_kind, report_id: p_report, employee_id: p_emp, pay_report_id: p_pay_report, mkey: p_mkey }); return null; },
-    // ---- tệp 309: Chốt tuần (đối soát HRM). window.__TUAN_CHUA = { 'YYYY-MM-DD': số buổi chưa duyệt } để thử tuần còn buổi chưa duyệt. ----
+    // ---- tệp 310: Chốt tuần (đối soát HRM). window.__TUAN_CHUA = { 'YYYY-MM-DD': số buổi chưa duyệt } để thử tuần còn buổi chưa duyệt. ----
     app_hrm_tuan_ds() { if (!['chu', 'ql_tong'].includes(me.role)) throw new Error('Chỉ Chủ / Quản lý tổng xem chốt tuần.');
       const hn = now().slice(0, 10), d = new Date(hn + 'T00:00:00Z'), t0 = new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5);
       return { tuan: [0, 1, 2, 3, 4, 5].map((i) => tuanTt(new Date(t0 - i * 7 * 864e5).toISOString().slice(0, 10))), la_chu: me.role === 'chu', hom_nay: hn }; },

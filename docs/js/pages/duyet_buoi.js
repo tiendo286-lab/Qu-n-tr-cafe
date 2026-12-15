@@ -14,7 +14,7 @@ import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.15.1';
 import { veTuan, TUAN_CSS } from './duyet_buoi_tuan.js?v=2026.12.15.1';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
-const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt'], ['tuan', 'Chốt tuần']];   // tien: tệp 233; tuan: tệp 309 (chốt tuần để đối soát HRM)
+const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt'], ['tuan', 'Chốt tuần']];   // tien: tệp 233; tuan: tệp 310 (chốt tuần để đối soát HRM)
 const CSS = `#db-page{max-width:1500px;display:flex;flex-direction:column;gap:14px}#db-x2{min-width:0;display:flex;flex-direction:column;gap:12px;overflow-x:auto}
 .db-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.db-tab,.db-sub{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:6px 16px}
 .db-sub{font-size:14px;min-height:36px;padding:4px 14px}.db-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}.db-sub[aria-pressed="true"]{background:var(--caramel-soft);border-color:var(--primary);color:var(--primary-dark)}
