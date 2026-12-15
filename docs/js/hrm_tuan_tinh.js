@@ -110,9 +110,11 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
 //   moi  = việc chưa có dòng sổ đúng số (dòng đang chờ xoá / xoá lỗi để nguyên, không tính)
 const ON = new Set(['cho', 'da_lam', 'da_thay', 'loi']);
 const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:');   // phiếu chênh cùng họ với phiếu trừ của dòng nghỉ đó
+// việc ↔ dòng sổ cùng số: loại, tiền, ngày, quán (dòng sổ từ máy chủ ghi ngày ở cột `ngay` — người gọi đổi sang `d`)
+export const cungViec = (v, s) => String(v.loai ?? '') === String(s.loai ?? '') && Number(v.tien) === Number(s.tien) && v.d === s.d && v.cs === s.cs;
 export function soVoiSo(viec = [], so = [], V = {}) {
   const giu = [], xoa = [], dung = new Set(), khop = V?.khop || [], bo = V?.bo || [];
-  const cung = (v, s) => String(v.loai ?? '') === String(s.loai ?? '') && Number(v.tien) === Number(s.tien) && v.d === s.d && v.cs === s.cs;
+  const cung = cungViec;
   const bo1 = (s, hanh) => xoa.push({ ...s, hanh: hanh || (s.trang === 'cho' ? 'huy' : 'cho_xoa') });
   for (const s of so || []) {
     if (!ON.has(s.trang)) continue;
