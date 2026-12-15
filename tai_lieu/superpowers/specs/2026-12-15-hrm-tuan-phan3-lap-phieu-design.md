@@ -1,0 +1,43 @@
+# Đối soát HRM tuần — phần 3: máy lập phiếu cộng / trừ trên HRM + sổ các ca đã sửa (bản chờ anh Tiến duyệt)
+
+Ngày: 15/12/2026. Trạng thái: CHỜ DUYỆT, chưa code. Thiết kế chung: `2026-12-15-doi-soat-cham-cong-tuan-design.md` (mục 5l10 của TINH_NANG_DA_CHOT).
+
+## Mục đích
+Sau khi tuần đã Chốt tuần, máy tự lập trên HRM các phiếu web đã tính (x2 người làm hộ, trừ người nghỉ), ghi lại từng phiếu vào một sổ để anh kiểm, phiếu sai thì anh bấm Hoàn lại. Anh không phải tải file phiếu rồi nạp tay vào HRM cho những phiếu này nữa.
+
+## Đã có sẵn (dùng lại, không tính lại)
+- Web đã tính sẵn từng phiếu và trạng thái so với file HRM (trang Bảng lương theo ngày, chữ vàng "HRM chưa có phiếu…"): x2 = giờ x2 × lương giờ trong file HRM; trừ "Nhờ quản lý tìm" = đúng tiền phiếu x2 của người thay (người thay không x2 → trừ 150.000đ); mỗi phiếu ở chi nhánh của ca. Web đã có cách dựng file nhập phiếu theo mẫu "Thêm từ Excel" của HRM (khung Cuối tháng).
+- File Báo cáo lương HRM nay tự lấy mỗi sáng (phần 2) → có lương giờ và danh sách phiếu HRM đang có.
+- HRM: trang Phiếu cộng tiền và Phiếu trừ tiền cùng một cách: Thêm mới › Thêm từ Excel › chọn chi nhánh + loại phiếu › nạp file › HRM báo "Hợp lệ (n)" › Thêm. Có loại "Phiếu cộng tiền khác" và "Phiếu trừ tiền khác". Xoá: nút Xoá ở cột Thao tác › Đồng ý. (Đã thử thật nạp + xoá 1 phiếu cộng 1.000đ ngày 15/12; phiếu trừ mới xem, chưa thử nạp.)
+
+## Cách chạy
+1. Tuần đã Chốt tuần → trong thẻ của tuần đó (Duyệt theo buổi › Chốt tuần) hiện khung **"Phiếu máy lập trên HRM"**: từng phiếu — người, ngày · ca · quán, phiếu gì, số tiền, trạng thái.
+2. Phiếu chưa tính được tiền (thiếu lương giờ, mã không có trên HRM) → máy **bỏ qua**, ghi rõ lý do, anh tự lập như cũ.
+3. **Chủ bấm "Đồng ý cho máy lập n phiếu"** → trong vòng 15 phút máy ở quán (Chrome có tiện ích) lập trên HRM: mỗi chi nhánh một file phiếu cộng, một file phiếu trừ, nạp bằng "Thêm từ Excel". HRM phải báo **Hợp lệ đúng n dòng, 0 dòng lỗi** thì mới bấm Thêm; khác đi thì huỷ, không lưu, báo lỗi.
+4. Ghi chú mỗi phiếu = như file cuối tháng hiện nay, thêm mã sổ ở cuối (vd "x2 5,75 giờ ca Sáng 08/12, làm thay … · M123") để tìm đúng phiếu khi Hoàn lại và để biết phiếu do máy lập.
+5. Mỗi phiếu ghi vào **sổ**: lúc lập, ai đồng ý, kết quả (đã lập / lỗi). Sáng hôm sau lấy file HRM về, thấy phiếu có mã sổ → sổ ghi thêm **"đã thấy trên HRM"**; không thấy → báo đỏ.
+6. **Hoàn lại** (chỉ Chủ, từng phiếu): máy tìm phiếu theo mã sổ trên HRM, bấm Xoá › Đồng ý, sổ ghi "đã hoàn lại".
+7. Chủ mở lại tuần, sửa duyệt rồi chốt lại → web so danh sách mới với sổ: phiếu đã lập mà không còn đúng → dòng "sẽ xoá"; phiếu mới → "sẽ lập". Luôn chờ Chủ Đồng ý lại.
+8. Bảng lương theo ngày, cột "Lệch chỗ nào": phiếu của tuần đã chốt không còn ô "đồng ý lập" (tránh vào file cuối tháng thành hai lần) mà ghi "Máy sẽ lập khi anh đồng ý" / "✓ Máy đã lập trên HRM 16/12 08:41" / lỗi.
+
+## Không làm ở phần 3
+- **Phạt bỏ ca:** để HRM tự phạt như anh chốt; máy không lập phiếu phạt. Khung tuần chỉ đếm "HRM đã tự phạt n ca ✓". **Xoá phạt HRM sai** (HRM phạt mà web không phạt) để phần 4: phải tìm hiểu trên HRM cách bỏ mức phạt tự động (sửa lịch hay giải trình) trước.
+- Không đổi luật x2 / trừ / phạt của web (vùng khoá 2: chỉ đọc số đã duyệt).
+- Không bấm Tính lại lương / Gửi phiếu lương / Thanh toán trên HRM.
+
+## Giới hạn an toàn
+- Một lượt quá 60 phiếu → dừng, chờ anh. Lỗi một bước → dừng cả lượt, các phiếu chưa làm giữ "chờ".
+- Trước khi nạp, đọc file HRM mới nhất: phiếu HRM đã có y hệt (cùng người, ngày, tiền, quán) → không lập lại. Chạy lại cùng tuần không tạo trùng.
+- Quyền: Chủ + Quản lý tổng xem; **Đồng ý và Hoàn lại chỉ Chủ**.
+
+## Phần máy chủ (tệp mới, số lấy lúc chạy)
+- Bảng sổ `hrm_sua_so` (tuần, khoá phiếu, loại, người, ngày, ca, quán, số tiền, ghi chú, mã sổ, trạng thái chờ / đã lập / đã thấy / lỗi / sẽ xoá / đã hoàn lại, lúc, ai đồng ý, lỗi). Không cấp quyền thẳng cho web; đọc / ghi qua hàm `app_hrm_so*`.
+- `hrm_tuan` thêm cột ai / lúc Đồng ý. Hàm Đồng ý chỉ Chủ; tiện ích ghi sổ qua thẻ Milano đã đăng nhập.
+
+## Cách đã cân nhắc
+1. **Máy nạp phiếu bằng "Thêm từ Excel" trên trang HRM** (chọn): dùng đúng file web đã dựng, mỗi chi nhánh 1–2 lần nạp, HRM tự kiểm "Hợp lệ". Đã thử thật được.
+2. Máy bấm "Thêm thủ công" từng phiếu: chậm, nhiều ô, dễ chọn nhầm người. Bỏ.
+3. Gọi thẳng máy chủ HRM: bị chặn (mã đăng nhập ẩn). Bỏ.
+
+## Còn cần thử thật trước khi đưa lên
+- Nạp 1 phiếu **trừ** 1.000đ bằng "Thêm từ Excel" rồi xoá (như đã làm với phiếu cộng) — cần anh cho phép.
