@@ -37,3 +37,4 @@ Anh Tiến không phải so web với HRM vào cuối tháng nữa. Mỗi tuần
 - Giới hạn an toàn: một lần chạy quá nhiều dòng (vd > 60) thì dừng, chờ anh.
 - Lỗi giữa chừng: dừng, ghi sổ dòng lỗi, không làm tiếp dòng sau.
 - 15/12 đã thử: bấm "Xuất Excel" Bảng chấm công trên trang HRM bắt được file, đúng loại web đang đọc. Gọi thẳng máy chủ HRM bị chặn (mã đăng nhập ẩn) → tiện ích thao tác trên trang như người dùng (anh đồng ý 15/12).
+- 15/12 đã thử thật: nạp 1 phiếu cộng 1.000đ (mã 002, LHP) bằng "Thêm từ Excel" (file mẫu HRM tải về, giữ đúng 1 dòng) → HRM báo Hợp lệ (1), Thêm thành công; xoá bằng nút Xoá ở cột Thao tác → Đồng ý → hết. Loại phiếu mặc định "Phiếu thưởng" — tiện ích chọn "Phiếu cộng tiền khác" (em đề xuất, anh chưa xác nhận).
