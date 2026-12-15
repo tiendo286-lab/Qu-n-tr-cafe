@@ -1693,3 +1693,14 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-12-04-so-thu-chi-gop-design.md`; 
 - Có ở: Sổ thu chi (theo ngày, theo loại, ô Người nợ, Thu nợ), khung Ai còn nợ, Chốt tháng (Khách nợ, Nợ nội bộ, Luân chuyển, danh sách sửa), lịch Chốt ca, phiếu chốt ca, phiếu ca, trang đối soát ca bước ② Tiền.
 - Chưa đổi (dòng tóm tắt): nghi ghi trùng, thu khác theo ngày, việc Xếp hạng mục ở Chốt tháng.
 - Giới hạn dữ liệu: dòng nhân viên ghi ở phiếu ca chỉ biết người gửi phiếu và giờ gửi phiếu (không lưu giờ từng dòng). Dòng của ca không thấy trong phiếu nhân viên → "Quản lý ghi ở đối soát" (không có giờ).
+
+## Mở ca đầu giờ — nhận việc bàn giao + kiểm khách nợ (anh Tiến chốt 15/12/2026, máy chủ `309_mo_ca_dau_gio.sql` CHƯA chạy thật lúc ghi dòng này — xem sổ tệp + `git log`)
+Thiết kế: `tai_lieu/superpowers/specs/2026-12-15-mo-ca-dau-gio-design.md`. Trang `#/ca/mo?id=` (`docs/js/pages/mo_ca.js`).
+- Đầu ca, **một người** bấm Mở ca; xong hiện trang **"Mở ca thành công"** (việc tồn đọng + khách nợ + ai chịu) — **mọi người trong ca chụp nộp vào HRM**.
+- Chỉ hiện **nợ của khách** (nhóm khách); nợ chủ / kho / khác không hiện.
+- Ca sau **chờ ca trước gửi phiếu chốt ca** rồi mới mở ca được (trang tự cập nhật 20 giây một lần). Ca trước chưa gửi thì vẫn vào phiếu chốt ca được (tránh kẹt — em tự quyết). Ca trước không có phiếu thì vẫn mở, ghi chú "Ca X không có phiếu chốt ca".
+- Quên mở: chỉ nhắc và ghi **"Mở muộn"** (quá 30 phút sau giờ vào ca hoặc giờ ca trước gửi phiếu, lấy giờ muộn hơn — em tự quyết), không gửi thông báo.
+- Trách nhiệm khoản khách nợ: **ca phát sinh nợ chịu**. Ca sau kiểm từng khách: **"Khách còn ngồi"** → từ giờ ca sau chịu; **"Không thấy khách"** → ca đang chịu trước đó vẫn chịu. Phải kiểm hết mới bấm Mở ca được.
+- Khoản "Không thấy khách" / không đòi được: **Quản lý tự bấm**, chọn ai chịu như khoản chênh lệch tiền — **ĐỢT 2, chưa làm** (vùng khoá tiền + lương, phải báo anh cách nối với Xử lý lệch trước).
+- Ghi nợ bắt buộc có tên khách hoặc số bàn — web đã bắt từ trước (phiếu chốt ca).
+- Áp dụng từ ca ngày 16/12/2026, chỉ ca hôm nay / hôm qua chưa gửi phiếu. Thẻ ca ở Chốt ca hiện "Mở ca HH:MM · người mở", "Mở muộn", "N khoản không thấy khách", "Chưa mở ca".
