@@ -3,7 +3,7 @@
 -- Dùng tuần giả 03/03/2025 (tháng chưa chốt bảng công), nhân viên giả, dòng nghỉ / làm thay giả. Tài khoản: Chủ, Quản lý tổng, quản lý cơ sở đầu tiên.
 DO $test$
 declare chu public.accounts; qlt public.accounts; ql public.accounts; br bigint; ea bigint; eb bigint; ec bigint; ed bigint; rid bigint;
-  c1 bigint; c2 bigint; c3 bigint; c4 bigint; tw text := '2025-03-03'; nd text := '2025-03-05'; ok text[] := '{}'; bad text[] := '{}'; msg text; j jsonb;
+  c1 bigint; c2 bigint; c3 bigint; c4 bigint; c5 bigint; c6 bigint; ee bigint; v5 jsonb; v6 jsonb; i6 bigint; tw text := '2025-03-03'; nd text := '2025-03-05'; ok text[] := '{}'; bad text[] := '{}'; msg text; j jsonb;
   v1 jsonb; v2 jsonb; v3 jsonb; v4 jsonb; i1 bigint; i2 bigint; i3 bigint; i4 bigint; i5 bigint; n int; nhieu jsonb := '[]';
   dat text := 'DAT_' || substr(md5(random()::text), 1, 5);
 begin
@@ -17,14 +17,19 @@ begin
   insert into public.employees(code, name, rank) values (dat || 'B', 'Thử B', '1') returning id into eb;
   insert into public.employees(code, name, rank) values (dat || 'C', 'Thử C', '1') returning id into ec;
   insert into public.employees(code, name, rank) values (dat || 'D', 'Thử D', '1') returning id into ed;
+  insert into public.employees(code, name, rank) values (dat || 'E', 'Thử E', '1') returning id into ee;
   insert into public.shift_reports(branch_id, work_date, shift, status, created_by) values (br, nd, 'Sáng', 'hoan_thanh', chu.id) returning id into rid;
   insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2) values (rid, ea, 'tu_tim', eb, 5.75, true) returning id into c1;
   insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2) values (rid, ec, 'nho_ql', eb, 5.75, true) returning id into c2;
   insert into public.shift_covers(report_id, absent_id, reason, fine) values (rid, ed, 'bo_ca', 200000) returning id into c3;
   insert into public.shift_covers(report_id, absent_id, reason, helper_id, hours, x2) values (rid, null, 'thieu_lich', ea, 3, true) returning id into c4;
+  insert into public.shift_covers(report_id, absent_id, reason, fine) values (rid, ee, 'bo_ca', 200000) returning id into c5;
+  insert into public.shift_covers(report_id, absent_id, reason, helper_id, helper_name, hours, x2) values (rid, ed, 'tu_tim', null, 'Người ngoài thử', 3, true) returning id into c6;
   v1 := jsonb_build_object('k', 'x2:' || c1, 'loai', 'cong', 'nguon', 'x2', 'e', eb, 'ma', 'T1', 'ten', 'Thử B', 'd', nd, 'ca', 'Sáng', 'cs', 'LHP', 'tien', 115000, 'gc', 'x2 thử');
   v2 := jsonb_build_object('k', 'tru:' || c2, 'loai', 'tru', 'nguon', 'tru', 'e', ec, 'ma', 'T2', 'ten', 'Thử C', 'd', nd, 'ca', 'Sáng', 'cs', 'LHP', 'tien', 115000, 'gc', 'trừ thử');
   v3 := jsonb_build_object('k', 'lich:' || c3, 'loai', 'lich', 'nguon', 'phat', 'e', ed, 'ma', 'T3', 'ten', 'Thử D', 'd', nd, 'ca', 'Sáng', 'cs', 'LHP', 'tien', 200000, 'gc', 'thêm lịch thử');
+  v5 := jsonb_build_object('k', 'lich:' || c5, 'loai', 'lich', 'nguon', 'phat', 'e', ee, 'ma', 'T5', 'ten', 'Thử E', 'd', nd, 'ca', 'Sáng', 'cs', 'LHP', 'tien', 200000, 'gc', 'thêm lịch thử 2');
+  v6 := jsonb_build_object('k', 'x2:' || c6, 'loai', 'cong', 'nguon', 'x2', 'e', ea, 'ma', 'T6', 'ten', 'Thử A', 'd', nd, 'ca', 'Sáng', 'cs', 'LHP', 'tien', 60000, 'gc', 'x2 người ngoài');
   v4 := jsonb_build_object('k', 'x2:' || c4, 'loai', 'cong', 'nguon', 'x2', 'e', ea, 'ma', 'T4', 'ten', 'Thử A', 'd', nd, 'ca', 'Sáng', 'cs', 'LHP', 'tien', 60000, 'gc', 'x2 thử 2');
 
   -- (a) Quản lý tổng: xem được, không Đồng ý / Hoàn lại / tự lập được · quản lý cơ sở: không xem được sổ tuần
@@ -176,6 +181,18 @@ begin
   perform set_config('request.jwt.claim.sub', chu.auth_user_id::text, true);
   if n > 0 and exists (select 1 from jsonb_array_elements(public.app_hrm_so_ds(tw) -> 'nk') x where (x ->> 'id')::bigint = n)
   then ok := ok || 'j2 nhật ký máy hiện ở trang tuần'::text; else bad := bad || 'j2 sai'::text; end if;
+
+  -- (l) máy thêm lịch xong, báo "đã làm" không kèm lỗi → đã làm (máy thêm, Hoàn lại gỡ được) · x2 của người ngoài (dòng không có helper_id) không gắn cho nhân viên nào
+  perform set_config('request.jwt.claim.sub', chu.auth_user_id::text, true);
+  j := public.app_hrm_so_dong_y(tw, jsonb_build_array(v5), null, false);
+  select id into i6 from public.hrm_sua_so where k = v5 ->> 'k' and trang = 'cho';
+  perform set_config('request.jwt.claim.sub', qlt.auth_user_id::text, true);
+  msg := null; begin perform public.app_hrm_may_ket(i6, true, null); exception when others then msg := sqlerrm; end;
+  if msg is null and (select trang = 'da_lam' and not co_san and loi is null from public.hrm_sua_so where id = i6)
+  then ok := ok || 'l1 máy thêm lịch xong → đã làm, không phải có sẵn'::text; else bad := bad || ('l1: ' || coalesce(msg, 'trạng thái sai'))::text; end if;
+  perform set_config('request.jwt.claim.sub', chu.auth_user_id::text, true);
+  msg := null; begin perform public.app_hrm_so_dong_y(tw, jsonb_build_array(v6), null, false); exception when others then msg := sqlerrm; end;
+  if msg like '%không khớp dòng nghỉ%' then ok := ok || 'l2 x2 người ngoài không gắn được cho nhân viên'::text; else bad := bad || ('l2: ' || coalesce(msg, 'KHÔNG bị chặn'))::text; end if;
 
   -- (k) quyền: bảng và hàm phụ không cho web; hàm trang / máy cho người đăng nhập, không cho khách
   if not has_table_privilege('authenticated', 'public.hrm_sua_so', 'select') and not has_table_privilege('anon', 'public.hrm_sua_so', 'select')

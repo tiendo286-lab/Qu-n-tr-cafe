@@ -149,9 +149,9 @@ begin
       from public.shift_covers c join public.shift_reports s2 on s2.id = c.report_id left join public.branches b on b.id = s2.branch_id
      where c.id = split_part(k, ':', 2)::bigint;
     if not found or r.work_date is distinct from ngay or r.code is distinct from cs or r.shift is distinct from ca or emp is null
-       or (nguon = 'x2' and not (coalesce(r.x2, false) and r.helper_id = emp))
-       or (nguon in ('tru', 'bu') and not (r.reason = 'nho_ql' and r.absent_id = emp))
-       or (nguon = 'phat' and not (coalesce(r.fine, 0) > 0 and r.absent_id = emp))
+       or (nguon = 'x2' and not (coalesce(r.x2, false) and r.helper_id is not distinct from emp))   -- is not distinct: người ngoài (helper_id rỗng) không khớp ai
+       or (nguon in ('tru', 'bu') and not (coalesce(r.reason, '') = 'nho_ql' and r.absent_id is not distinct from emp))
+       or (nguon = 'phat' and not (coalesce(r.fine, 0) > 0 and r.absent_id is not distinct from emp))
     then raise exception 'Việc % không khớp dòng nghỉ / làm thay trên web — tải lại trang.', k; end if;
     insert into public.hrm_sua_so(tu, k, loai, nguon, emp, ma, ten, ngay, ca, cs, tien, gc, dong_y_luc, dong_y_boi, dong_y_may)
       values (d, k, loai, nguon, emp, btrim(x ->> 'ma'), x ->> 'ten', ngay, ca, cs, tien, x ->> 'gc', bay, a.id, may)
@@ -234,8 +234,8 @@ begin
   select * into s from public.hrm_sua_so where id = p_id for update;
   if not found then raise exception 'Không có việc #%.', p_id; end if;
   if s.trang = 'cho' and coalesce(p_ok, false) then
-    update public.hrm_sua_so set trang = 'da_lam', lam_luc = bay, co_san = (s.loai = 'lich' and ly = 'co_san'),
-      loi = case when s.loai = 'lich' and ly = 'co_san' then 'HRM đã có lịch sẵn — máy không thêm' end where id = s.id;
+    update public.hrm_sua_so set trang = 'da_lam', lam_luc = bay, co_san = coalesce(s.loai = 'lich' and ly = 'co_san', false),   -- ly rỗng → false, không NULL
+      loi = case when coalesce(s.loai = 'lich' and ly = 'co_san', false) then 'HRM đã có lịch sẵn — máy không thêm' end where id = s.id;
   elsif s.trang = 'cho' then
     update public.hrm_sua_so set trang = 'loi', lam_luc = bay, loi = coalesce(ly, 'Lỗi không rõ') where id = s.id;
   elsif s.trang = 'cho_xoa' and coalesce(p_ok, false) then
