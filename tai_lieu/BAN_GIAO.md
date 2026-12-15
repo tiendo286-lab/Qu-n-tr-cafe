@@ -79,6 +79,10 @@
 **02/12 09:03 — web 2026.12.02.6 + tệp 257, 258 + hàm Edge admin phiên bản 4 (lỗi Vừa đợt 2, anh Tiến: đưa web).** Chạy thử máy thật: 104 số tiền, 102 người × tháng giờ công / x2 / trừ / phạt không đổi; sau chạy thật tiền + bảng công giống hệt. Anh chốt: gửi lại phiếu lệch số Chủ duyệt thì CHẶN (không tự điền); khiếu nại người không còn dòng ở ca giữ ở khung riêng Bảng công, Chủ/QLT bấm Đã xem báo người gửi (bảng cv_kn_giu); chấm Đạt luôn: HD chính, PTC, Chủ, QLT, QL, nhân viên cấp Quản lý — còn lại chờ kiểm. Giới hạn: bộ đếm đăng nhập sai chỉ chặn qua web (gọi thẳng dịch vụ đăng nhập Supabase không qua); người lạ gõ sai có thể làm Chủ chờ 15 phút.
 
 
+## 15/12/2026 — HÀNG HOÁ: CHỦ XOÁ PHIẾU GIAO ĐÃ CÓ ẢNH NHẬN — nhánh `xoa-phieu-giao-anh`, chỉ giao diện (dùng `app_nh_delete` sẵn có, chỉ Chủ) (anh Tiến hỏi xoá phiếu giao LHP 12/12, chọn "Sửa web thêm nút Xoá")
+- Gốc: phiếu giao không hoá đơn mà có **dù 1 ảnh** nhận hàng (vd quản lý tạo phiếu xong chụp luôn) thì mất nút "Sửa / huỷ" (`app_hh_khd_cancel` chặn), mà trang Kế toán chỉ liệt kê phiếu có số hoá đơn → không còn chỗ nào xoá.
+- Sửa: trang chi tiết lần nhận (`detailPage` trong `hang_hoa.js`) thêm nút "Xoá phiếu giao…" khi phiếu giao đang chuyển + đã có ảnh + tài khoản Chủ. Bài thử `flow_pgxoa` (chu / qlt / kt / ql × 2 khung).
+
 ## 15/12/2026 tối — ĐỐI SOÁT CHẤM CÔNG HẰNG TUẦN VỚI HRM, PHẦN 1 + 2 — nhánh `hrm-doi-soat-tuan` (worktree `~/Milano_wt/hrm-tuan`), tệp 310 (anh Tiến: "Làm tiếp phần 2 rồi đưa lên một lần")
 - Luật đã chốt: `TINH_NANG_DA_CHOT.md` mục 5l10. Phần 1 = Chốt tuần (tệp 310, vùng khoá 2 — chỉ thêm khoá). Phần 2 = tiện ích `cong_cu/hrm_chrome` tự lấy Báo cáo lương HRM mỗi sáng + nút "Lấy lại số liệu HRM".
 - Đã thử: tệp 310 chạy thử tự hoàn tác trên máy thật (chốt / chặn sửa / chỉ Chủ mở lại); `flow_ct310` chu 10/qlt 9/ql 1; `flow_hrm_nap` 11/11 (chu, qlt × 2 khung); `flow_bln304` 127/126/4; bộ vùng khoá lương 78/80 (2 lượt `flow_ccd` chu hỏng SẴN ý 10 — bài còn tìm trang Chênh lệch cũ). Trên HRM thật: 3 bước xuất → chờ → lấy đường tải chạy đúng (tháng 11 ~60 giây, tháng 12 ~40 giây); file tháng 11 thật đọc ra đúng tháng, 69 nhân viên.

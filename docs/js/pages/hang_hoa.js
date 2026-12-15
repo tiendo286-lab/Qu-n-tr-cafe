@@ -10,7 +10,7 @@ import { rpc } from '../sb.js?v=2026.12.15.4';
 import { dmy, vnd } from '../tien.js?v=2026.12.15.4';
 import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.15.4';
 import { render as rerender } from '../app.js?v=2026.12.15.4';
-import { fileLinks, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.15.4';
+import { fileLinks, hetHan, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.15.4';
 import { KINDS, monthRange, readLoc } from '../loc_ngay.js?v=2026.12.15.4';
 import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.15.4';
 import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.15.4';
@@ -288,6 +288,9 @@ async function detailPage(id, can) {
   if (st === 'nhan' && G && G.can_recv) acts.push(html`<a class="btn" href="${qs(NHAN, { nhan: d.id })}">${d.truoc_at && !d.truoc_recv_at ? 'Nhận phần mang trước ›' : d.truoc_recv_at ? 'Nhận phần còn lại ›' : 'Nhận hàng ›'}</a>`);
   // tệp 271: phiếu giao tạo trước — sửa / huỷ khi nhân viên chưa nhận; hàng có hoá đơn đang chuyển — chọn mang trước một phần
   if (d.plan_at && d.state === 'dang_chuyen' && !(d.photos || []).length && (ql || kt)) acts.push(html`<a class="btn secondary" id="hh-sua-phieu" href="${qs(PHIEU, { sua: d.id })}">Sửa / huỷ phiếu giao</a>`);
+  // 15/12 (anh Tiến): phiếu giao đã có ảnh nhận nhưng chưa nhận xong → không huỷ được; Chủ xoá hẳn (app_nh_delete, chỉ Chủ)
+  const xoaPg = d.plan_at && d.state === 'dang_chuyen' && (d.photos || []).length && (await rpc('app_me').catch(() => null))?.role === 'chu';
+  if (xoaPg) acts.push(html`<button type="button" class="btn secondary danger" id="hh-pg-xoa">Xoá phiếu giao…</button>`);
   if (d.kind === 'hoa_don' && d.doc_no && d.state === 'dang_chuyen' && !d.truoc_recv_at && (ql || kt)) acts.push(html`<a class="btn secondary" id="hh-truoc" href="${qs(PHIEU, { truoc: d.id })}">${d.truoc_at ? 'Sửa phần mang trước' : 'Mang trước một phần'}</a>`);
   if (st === 'soat' && qlCs) acts.push(html`<a class="btn" href="${qs(DS, { ds: d.id })}">Quản lý đối soát ›</a>`);
   if (st === 'ghep' && kt && !d.doc_no) acts.push(html`<a class="btn" href="${qs(PX, { cn: d.branch_id })}">Ghép hoá đơn của kho ›</a>`);
@@ -373,6 +376,10 @@ async function detailPage(id, can) {
       ${historyBox(d.id)}</div>`,
     mount() {
       signLinks($('.hh-wrap')); wireHistory($('.hh-wrap'));
+      $('#hh-pg-xoa')?.addEventListener('click', async (ev) => { const b = ev.currentTarget;
+        if (!confirm(`Xoá phiếu giao không hoá đơn của ${d.branch_code}?\n\nPhiếu đã có ảnh nhận hàng nên không huỷ được. Xoá sẽ mất luôn số lượng và ảnh đã chụp. Không khôi phục được.`)) return;
+        b.disabled = true;
+        try { await rpc('app_nh_delete', { p_id: d.id }); hetHan(); flash(`Đã xoá phiếu giao của ${d.branch_code}.`); location.hash = qs(HH, { cn: d.branch_id }); } catch (e) { b.disabled = false; showSaved(e.message, true); } });
       $('#hh-cu-xoa')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true;   // tệp 292
         const why = await hoiLyDo('Xoá hẳn phiếu cũ này (để tải lại file đúng). Chủ chưa tích nên chưa ảnh hưởng tiền đã trả.', 'Xoá phiếu cũ: ghi lý do', 'vd: tải nhầm file, sai cơ sở');
         if (!why) { b.disabled = false; return; }
