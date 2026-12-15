@@ -14,7 +14,7 @@ Sau khi tuần đã Chốt tuần, máy tự lập trên HRM các phiếu web đ
 ## Anh nói thêm 15/12 tối — ca bị đổi / bỏ ca (đang bàn, chưa chốt)
 - Anh hỏi "ca mà bị đổi thì sao". Số thật 01–15/12 (so sơ bộ theo mã + ngày): HRM tự phạt 46 lần; khớp web Bỏ ca 7; còn lại web không phạt: Tự tìm người thay 7, Quản lý đồng ý cho nghỉ 2, Nhờ quản lý tìm 2, web không ghi nghỉ 28 (đổi lịch / đổi cơ sở / quên chấm công?). Lý do: lịch HRM vẫn ghi người cũ.
 - Luật anh nói: **web báo nhân viên bỏ ca → kiểm trên HRM người đó đã có lịch làm ca đó chưa.** Có lịch mà không chấm công thì HRM tự phạt **200.000đ** (anh sửa "nhầm 200k", khớp file HRM tháng 12). **HRM chưa có lịch → báo đỏ ngay.**
-- Anh trả lời (2): "hrm sẽ thêm lịch cho nhân viên" → HRM chưa có lịch thì **thêm lịch ca đó cho nhân viên trên HRM** (rồi HRM tự phạt 200.000đ), thay cho máy lập phiếu phạt. Chờ xác nhận: máy tự thêm lịch hay người thêm khi thấy báo đỏ.
+- Anh trả lời (2): "hrm sẽ thêm lịch cho nhân viên" → HRM chưa có lịch thì **thêm lịch ca đó cho nhân viên trên HRM** (rồi HRM tự phạt 200.000đ), thay cho máy lập phiếu phạt. Anh chọn **1: MÁY tự thêm lịch trên HRM** (như máy lập phiếu, ghi sổ để anh kiểm). Em xem trước trang lịch HRM (chỉ xem) để chắc làm được.
 - Chờ anh trả lời (cũ): (2) "HRM chưa có lịch" thì báo đỏ để người thêm lịch trên HRM, hay máy lập phiếu phạt như ô chọn trước (hai ý đang khác nhau); (3) "báo ngay" ở đâu, lúc nào.
 - Em đề xuất thêm (chưa chốt): phiếu trừ "Nhờ quản lý tìm" mà HRM đang tự phạt ca đó → máy chưa lập, báo đỏ (tránh trừ hai lần).
 
