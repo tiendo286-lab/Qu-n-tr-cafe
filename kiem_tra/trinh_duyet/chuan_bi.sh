@@ -91,4 +91,5 @@ cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được
 cp "$D/flow_bch296.js" "$D/flow_bln304.js" "$W/test/" 2>/dev/null || true   # 09/12: Bảng công › Việc cần làm trên HRM (tệp 296)
 cp "$D/flow_ct309.js" "$W/test/"   # 15/12: Duyệt theo buổi › Chốt tuần (tệp 309)
+cp "$D/flow_hrm_nap.js" "$W/test/" 2>/dev/null || true   # 15/12: tiện ích tự lấy Báo cáo lương HRM (hrm_nap.js, hrm_sync.js)
 cp "$D/flow_hh301.js" "$W/test/"   # 09/12: hàng hoá theo người được giao việc hàng (tệp 301)

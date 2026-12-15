@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Milano — Lấy số liệu HRM",
+  "version": "0.1.0",
+  "description": "Mỗi sáng xuất Báo cáo lương trên iPOS HRM và lưu vào trang Bảng lương theo ngày của Milano. Chỉ xuất file, không sửa gì trên HRM.",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "storage", "scripting"],
+  "host_permissions": ["https://hrm.ipos.vn/*", "https://cdn-hrm.ipos.vn/*", "https://tiendo286-lab.github.io/Qu-n-tr-cafe/*"],
+  "externally_connectable": { "matches": ["https://tiendo286-lab.github.io/Qu-n-tr-cafe/*"] },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Lấy số liệu HRM" }
+}

@@ -11,6 +11,7 @@ import { xlsx } from '../excel.js?v=2026.12.15.1';
 import { rpc } from '../sb.js?v=2026.12.15.1';
 import { $, dialog, flash, html, loadScript, str } from '../ui.js?v=2026.12.15.1';
 import { render as rerender } from '../app.js?v=2026.12.15.1';
+import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.15.1';
 
 export const perm = 'bao_cao';
 
@@ -267,6 +268,7 @@ export async function render({ params, me }) {
         <div class="st-meta">Chủ và Quản lý tổng · File HRM là chuẩn trả lương; bảng web để đối chiếu chấm công rồi sửa trên HRM. Lương web = giờ công web × lương giờ trong file HRM.</div></div></div>
       <div class="bln-box bln-row" style="justify-content:space-between"><div class="bln-row"><strong>Tháng</strong><input class="input sm" type="month" id="bln-m" value="${month}" aria-label="Tháng"><div id="bln-file">${fileHtml()}</div></div>
         <label class="btn sm secondary" style="cursor:pointer">${L ? 'Tải lại' : 'Chọn'} Báo cáo lương HRM<input type="file" id="bln-fl" accept=".xlsx,.xls" hidden></label></div>
+      ${hrmSyncHtml()}
       <div id="bln-fkq"></div><div id="bln-ghepw">${ghepHtml({ W, L, G, ml, sua: true })}</div><div id="bln-cuoiw">${cuoi()}</div><div id="bln-than">${than()}</div></div>`,
     mount: () => {
       const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); $('#bln-cuoiw').innerHTML = str(cuoi()); $('#bln-ghepw').innerHTML = str(ghepHtml({ W, L, G, ml, sua: true })); };
@@ -397,6 +399,7 @@ export async function render({ params, me }) {
             $('#bln-file').innerHTML = str(fileHtml()); o.innerHTML = str(html`<div class="alert ok" id="bln-f-luu">Đã đọc file và lưu lên web.</div>`); }
           catch (e) { o.innerHTML = str(html`<div class="alert warn" id="bln-f-kluu">Đã so theo file mới, nhưng chưa lưu được file lên web (${e.message}) — mở lại trang sẽ phải chọn lại.</div>`); }
         } catch (e) { o.innerHTML = str(html`<div class="alert error" id="bln-f-loi">${e.message}</div>`); } ev.target.value = ''; });
+      return mountHrmSync(month, () => rerender());   // tiện ích tự lấy HRM vừa lưu số liệu mới của tháng này → vẽ lại trang
     },
   };
 }
