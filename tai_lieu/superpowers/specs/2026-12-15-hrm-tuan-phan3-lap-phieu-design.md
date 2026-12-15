@@ -11,6 +11,12 @@ Sau khi tuần đã Chốt tuần, máy tự lập trên HRM các phiếu web đ
 - Máy **hỏi Đồng ý từng tuần cho tới khi anh tích "Từ nay tự lập không cần hỏi"** (thay cách "2 tuần đầu").
 - Đồng ý cho em thử thật 1 phiếu trừ 1.000đ bằng "Thêm từ Excel" rồi xoá, lúc bắt tay vào code.
 
+## Anh nói thêm 15/12 tối — ca bị đổi / bỏ ca (đang bàn, chưa chốt)
+- Anh hỏi "ca mà bị đổi thì sao". Số thật 01–15/12 (so sơ bộ theo mã + ngày): HRM tự phạt 46 lần; khớp web Bỏ ca 7; còn lại web không phạt: Tự tìm người thay 7, Quản lý đồng ý cho nghỉ 2, Nhờ quản lý tìm 2, web không ghi nghỉ 28 (đổi lịch / đổi cơ sở / quên chấm công?). Lý do: lịch HRM vẫn ghi người cũ.
+- Luật anh nói: **web báo nhân viên bỏ ca → kiểm trên HRM người đó đã có lịch làm ca đó chưa.** Có lịch mà không chấm công thì HRM tự phạt ("100k" — anh nói; file HRM tháng 12 đang ghi 200.000đ / ca, chờ anh xác nhận). **HRM chưa có lịch → báo đỏ ngay.**
+- Chờ anh trả lời: (1) mức HRM phạt 100k hay 200k; (2) "HRM chưa có lịch" thì báo đỏ để người thêm lịch trên HRM, hay máy lập phiếu phạt như ô chọn trước (hai ý đang khác nhau); (3) "báo ngay" ở đâu, lúc nào.
+- Em đề xuất thêm (chưa chốt): phiếu trừ "Nhờ quản lý tìm" mà HRM đang tự phạt ca đó → máy chưa lập, báo đỏ (tránh trừ hai lần).
+
 ## Đã có sẵn (dùng lại, không tính lại)
 - Web đã tính sẵn từng phiếu và trạng thái so với file HRM (trang Bảng lương theo ngày, chữ vàng "HRM chưa có phiếu…"): x2 = giờ x2 × lương giờ trong file HRM; trừ "Nhờ quản lý tìm" = đúng tiền phiếu x2 của người thay (người thay không x2 → trừ 150.000đ); mỗi phiếu ở chi nhánh của ca. Web đã có cách dựng file nhập phiếu theo mẫu "Thêm từ Excel" của HRM (khung Cuối tháng).
 - File Báo cáo lương HRM nay tự lấy mỗi sáng (phần 2) → có lương giờ và danh sách phiếu HRM đang có.
