@@ -1,20 +1,20 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { coQuyKho, render as rerender } from '../app.js?v=2026.12.15.2';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.15.2';
-import { rpc, sb } from '../sb.js?v=2026.12.15.2';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.15.2';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.15.2';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.15.2';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.15.2';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.15.2';
-import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.15.2';
-import { watchGio } from '../gio_chot.js?v=2026.12.15.2';
-import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.15.2';
-import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.15.2';
-import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.15.2';
-import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.15.2';
+import { coQuyKho, render as rerender } from '../app.js?v=2026.12.15.6';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.15.6';
+import { rpc, sb } from '../sb.js?v=2026.12.15.6';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.15.6';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.15.6';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.15.6';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.15.6';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.15.6';
+import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.15.6';
+import { watchGio } from '../gio_chot.js?v=2026.12.15.6';
+import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.15.6';
+import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.15.6';
+import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.15.6';
+import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.15.6';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -120,9 +120,11 @@ export async function render({ params }) {
   P = { tab, cn, thang: month, pm: params.pm === 'ck' ? 'ck' : 'tm', cot: params.cot || '', loc: params.loc || '', ngay: /^\d{4}-\d{2}-\d{2}$/.test(params.ngay || '') ? params.ngay : '' };
   if (params.ds && params.ds + '|' + (params.t || '') !== DS_PARAM) { DS_SEL = params.ds; DS_PARAM = params.ds + '|' + (params.t || ''); DS_B = /^[1-6]$/.test(params.b || '') ? Number(params.b) - 1 : null; DSB.stepFor = null; }   // đường dẫn chọn ca 1 lần
   NOP = { p: params.p || '', g: params.g || '', qua: params.qua === '1' ? '1' : '' }; XEM = params.xem || ''; CLST = /^(cho|chu|xong|nho)$/.test(params.clst || '') ? params.clst : '';
-  const cnBook = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch(() => null);   // khung Ai còn nợ: quyền của trang Công nợ cũ (app__tc_need)
+  // tệp 311: kèm thông tin Mở ca (ca đang chịu, đề nghị Quán chịu) cho khung Ai còn nợ — lỗi thì bỏ qua, khung vẫn như cũ
+  const moGhep = (b, B) => (B ? rpc('app_cn_mo_info', { p_branch: Number(b) }).then((m) => { B.mo = m; return B; }, () => B) : B);
+  const cnBook = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch(() => null).then((B) => moGhep(b, B));   // khung Ai còn nợ: quyền của trang Công nợ cũ (app__tc_need)
   // khi Sổ thu chi từ chối: chỉ câu máy chủ tự từ chối mới là "không xem được"; lỗi mạng / máy chủ bận thì báo lỗi kèm Thử lại (như trang Công nợ cũ, a10b.10)
-  const cnBookOr = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch((e2) => { if (tamThoi(e2)) throw e2; return null; });
+  const cnBookOr = (b) => rpc('app_cn_book', { p_branch: Number(b) }).catch((e2) => { if (tamThoi(e2)) throw e2; return null; }).then((B) => moGhep(b, B));
   let Bp = !isExt && tab === 'tong' ? cnBook(cn) : null;
   let D;
   try { D = await load(cn, month); } catch (e) {

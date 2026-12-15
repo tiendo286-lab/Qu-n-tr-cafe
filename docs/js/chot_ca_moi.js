@@ -1,15 +1,15 @@
 // Bước 41 — Chốt ca mới (anh Tiến chốt 12/11/2026): 1 người chốt chính, gõ số theo đúng thứ tự trên phiếu Fabi,
 // web tự kiểm tra từng bước; người khác trong ca chỉ giúp phần nhận hàng. Máy chủ kiểm tra lại khi GỬI (app__ca_part_check).
-import { render as rerender, can, state } from './app.js?v=2026.12.15.2';
-import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.15.2';
-import { rpc, sb } from './sb.js?v=2026.12.15.2';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.15.2';
-import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.15.2';
-import { noiChu } from './noi_tien.js?v=2026.12.15.2';
-import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.15.2';
-import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.15.2';
+import { render as rerender, can, state } from './app.js?v=2026.12.15.6';
+import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.15.6';
+import { rpc, sb } from './sb.js?v=2026.12.15.6';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.15.6';
+import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.15.6';
+import { noiChu } from './noi_tien.js?v=2026.12.15.6';
+import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.15.6';
+import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.15.6';
 
-import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.15.2';
+import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.15.6';
 
 const BUCKET = 'phieu-ca';
 const XEM_LAI = 'Bước Nhân viên: xem lại giờ của';
@@ -45,7 +45,7 @@ const SMALL = 5000;   // lệch nhỏ: máy chủ tự tạo phiếu khi Hoàn t
 const chieu = (m) => (Number(m.amount) > 0 ? 1 : Number(m.amount) < 0 ? -1 : Number(m.sign || m.chieu) > 0 ? 1 : -1);   // Thu 1 / Chi -1; chưa có số thì theo nút đang chọn
 const gioNgay = (x) => { const z = String(x).replace('T', ' '); return `${z.slice(11, 16)} ${dmy(z.slice(0, 10))}`; };
 
-export async function renderNew(R0, P, SH) {
+export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu phiếu (Mở ca đầu giờ — tệp 309)
   const R = R0;
   const managerClose = can('doi_soat');
   // bước 134: 3 câu không phụ thuộc nhau → hỏi cùng lúc (trước: lần lượt)
@@ -552,7 +552,7 @@ export async function renderNew(R0, P, SH) {
     title: `Chốt ca ${R.shift}`,
     html: html`${CM_CSS}${SHIFT_CSS}<div class="ph-wrap sc-wrap"><div class="page-head cm-mobile-head"><div><a href="#/ca?ngay=${R.work_date}">‹ Danh sách ca</a><span class="cm-head-label">Phiếu chốt ca</span>
         <h1>Ca ${R.shift} · ${R.branch_code || ''}</h1><small>${dmy(R.work_date)} · ${managerClose ? 'Quản lý chốt và đối soát trên cùng phiếu' : 'Đang chốt'}</small>${NH ? html`<small id="cm-nhap" role="status">${NH.data ? `Đã mở lại bản nháp ${NH.luc} — chưa gửi` : NH.cu ? 'Số đang gõ giữ ở máy này tới khi bấm Lưu' : 'Dừng gõ là tự lưu nháp'}</small>` : ''}</div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
-      <div class="cm-col" id="cm-root">${shell()}</div></div>`,
+      ${o.dau || ''}<div class="cm-col" id="cm-root">${shell()}</div></div>`,
     mount() {
       const root = $('#cm-root'); bindKindSeg(root);
       root.addEventListener('click', (e) => { if (e.target.closest('#cm-fabi-sum')) { const d = $('#cm-fabi'); if (d) V.fabiOpen = !d.open; } });   // nhớ khi nhân viên tự bấm mở / gọn Phiếu Fabi

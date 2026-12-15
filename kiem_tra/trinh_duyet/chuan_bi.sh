@@ -72,7 +72,7 @@ cp "$D/flow_ds240.js" "$W/test/"   # 01/12: đối soát, Fabi, chuyển khoản
 cp "$D/flow_q239.js" "$W/test/"   # 01/12: quyền và đăng nhập (tệp 239)
 cp "$D/flow_hh243.js" "$W/test/"   # 01/12: hàng hoá phần 7 — soát lại, huỷ / sửa trả kho, gỡ phần bù, tháng chưa hết (tệp 243)
 cp "$D/flow_lv244.js" "$D/flow_bg244.js" "$W/test/"   # 01/12: xếp lịch · công việc · đánh giá (tệp 244)
-cp "$D/flow_mo309.js" "$W/test/"   # 15/12: Mở ca đầu giờ (tệp 309)
+cp "$D/flow_mo309.js" "$D/flow_mo311.js" "$D/flow_ctqc311.js" "$W/test/"   # 15/12: Mở ca đầu giờ (tệp 309) + đợt 2 khách nợ (tệp 311) + Chốt tháng hiện đề nghị Quán chịu
 cp "$D/flow_dbg.js" "$W/test/"   # 01/12: Duyệt theo buổi dọn gọn
 cp "$D/flow_cc241.js" "$D/flow_tn241.js" "$W/test/"   # 01/12: chốt ca của nhân viên — nháp, chiều Thu / Chi, xoá phiếu mở nhầm, ai mở phiếu (tệp 241)
 cp "$D/flow_sl245.js" "$W/test/"   # 01/12: sao lưu — gói đủ bảng, lỗi thì dừng, báo Chủ khi hỏng (tệp 245)
@@ -83,6 +83,7 @@ cp "$D/flow_vl256.js" "$W/test/"   # tệp 256: phạt, lịch, riêng tư
 cp "$D/flow_kn258.js" "$W/test/"   # tệp 258: ô phạt ở khung xử lý khiếu nại, khiếu nại của dòng đã đổi
 cp "$D/flow_ten261.js" "$W/test/"   # tệp 261: nhân viên gõ sai tên món — chọn món đúng lúc ghép, gộp tên ở trang lần nhận
 cp "$D/flow_khd271.js" "$W/test/"   # tệp 271: phiếu giao không hoá đơn tạo trước · danh sách hàng hoá · mang trước một phần
+cp "$D/flow_pgxoa.js" "$W/test/"   # 15/12: Chủ xoá phiếu giao đã có ảnh nhận (chưa nhận xong)
 cp "$D/flow_khd289.js" "$W/test/"   # tệp 288 + 289: Chủ bật quản lý tạo phiếu giao cho mọi cơ sở
 cp "$D/flow_cl272.js" "$W/test/"   # tệp 272: mở phiếu nhận cũ gõ sai tên ra chọn lại món đúng
 cp "$D/flow_tt289.js" "$W/test/"   # tệp 292: thanh toán kho theo từng phiếu, phiếu cũ nhập bù

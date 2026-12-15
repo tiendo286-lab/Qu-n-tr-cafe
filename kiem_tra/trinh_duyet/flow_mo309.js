@@ -22,7 +22,7 @@ export default async ({ sleep, out }) => {
     T.handover_items.push({ id: hd, branch_id: br, report_id: pid, content: 'Máy pha rò nước thử', created_by: 1, created_at: day + ' 10:00:00' });
 
     // 1) ca trước chưa gửi: phiếu chốt ca vẫn mở được, trang Mở ca ở chế độ chờ
-    await toi('#/ca/phieu?id=' + id, '.cm-col, #mc'); ok(location.hash.startsWith('#/ca/phieu') && !!$('.cm-col'), 'ca trước chưa gửi: vẫn vào phiếu chốt ca');
+    await toi('#/ca/phieu?id=' + id, '.cm-col, #mc'); ok(location.hash.startsWith('#/ca/phieu') && !!$('.cm-col'), 'ca trước chưa gửi: vẫn vào phiếu chốt ca'); ok(!$('.mc-vao'), 'chưa mở ca: phiếu không có dòng Đã mở ca');
     await toi('#/ca/mo?id=' + id, '#mc'); const nut0 = $('#mc .btn.w');
     ok(!!$('#mc-cho') && nut0?.disabled && /Chờ ca/.test(nut0.textContent), `trang Mở ca đang chờ ca trước (${nut0?.textContent || '-'})`); ok(rong(), 'chờ: không tràn ngang');
 
@@ -53,6 +53,12 @@ export default async ({ sleep, out }) => {
     // 4) mở xong: vào phiếu chốt ca bình thường, thẻ ca hiện giờ mở
     $('#mc a.btn')?.click(); await wait('.cm-col', 100); await sleep(400);
     ok(location.hash.startsWith('#/ca/phieu') && !!$('.cm-col'), 'Vào phiếu chốt ca sau khi mở'); ok(!document.body.classList.contains('mc-chup'), 'thanh dưới hiện lại');
+    // 4b) người đến sau: phiếu chốt ca có dòng "Đã mở ca … Xem trang Mở ca để chụp" → bấm ra lại trang Mở ca thành công
+    const vao = $('.mc-vao'); ok(vao && vao.getAttribute('href') === '#/ca/mo?id=' + id && /Đã mở ca lúc \d\d:\d\d/.test(vao.textContent) && /chụp nộp HRM/.test(vao.textContent), `phiếu có dòng dẫn lại trang Mở ca (${vao?.textContent.replace(/\s+/g, ' ').trim() || '-'})`);
+    ok(rong(), 'phiếu có dòng Đã mở ca: không tràn ngang');
+    vao?.click(); await wait('#mc-xong', 100); await sleep(400);
+    ok(location.hash.startsWith('#/ca/mo') && !!$('#mc-xong') && $$('#mc-nhan .mc-tag').length === n, 'bấm dòng Đã mở ca: ra lại trang Mở ca thành công, đủ khách nợ đã kiểm');
+    ok((T.ca_mo || []).filter((x) => x.report_id === id).length === 1, 'xem lại không ghi thêm lần mở ca');
     await toi(`#/ca?ngay=${day}&cn=${br}`, '.ccn-3'); const the = $(`.cw-c[data-id="${id}"]`);
     ok(the && /Mở ca \d\d:\d\d/.test(the.textContent) && /1 khoản không thấy khách/.test(the.textContent), `thẻ ca hiện giờ mở ca (${the?.textContent.replace(/\s+/g, ' ').slice(0, 90) || '-'})`);
     ok(rong(), 'Chốt ca: không tràn ngang');

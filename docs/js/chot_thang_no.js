@@ -5,15 +5,16 @@
 // tệp 284 (04/12): nội dung đầy đủ của mỗi khoản (app_ct_no_them) hiện ngay trên dòng; khoản sinh từ phiếu cho vay cũ có Sửa · × (app_ct_vay_cu_sua),
 //   khoản chi "Thành nợ" kiểu cũ có × (app_cn_debt_fix → khoản chi về như trước). Máy chủ quyết khoản nào sửa / xoá được.
 // VÙNG KHOÁ 2: Trừ lương dùng đúng lệnh và hộp chọn người của trang Công nợ (app_cn_tl_xem / app_cn_tl).
-import { render as rerender } from './app.js?v=2026.12.15.2';
-import { vnToday } from './data.js?v=2026.12.15.2';
-import { rpc } from './sb.js?v=2026.12.15.2';
-import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.15.2';
-import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.15.2';
-import { khoaNut } from './hoi_trung.js?v=2026.12.15.2';
-import { dongDuoi } from './noi_tien.js?v=2026.12.15.2';
-import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc, thuNhieu, thuNhieuTu } from './chot_thang_tinh.js?v=2026.12.15.2';
-import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.15.2';
+import { render as rerender } from './app.js?v=2026.12.15.6';
+import { vnToday } from './data.js?v=2026.12.15.6';
+import { rpc } from './sb.js?v=2026.12.15.6';
+import { bindMoneyInputs, dmy, fmt, parseMoney, vnd } from './tien.js?v=2026.12.15.6';
+import { $$, dialog, flash, html, showSaved, str } from './ui.js?v=2026.12.15.6';
+import { khoaNut } from './hoi_trung.js?v=2026.12.15.6';
+import { dongDuoi } from './noi_tien.js?v=2026.12.15.6';
+import { NO_GRP, NO_TT, caThemDuoc, mauKhung, nhomNo, noLc, thuNhieu, thuNhieuTu } from './chot_thang_tinh.js?v=2026.12.15.6';
+import { qcDuyetHop } from './cong_no_khoi.js?v=2026.12.15.6';
+import { caTen, canTien, chon, datGhiThem, dongNoLc, ghiChu, hopNgoai, loiHop, pmRadio, tien } from './chot_thang_sua.js?v=2026.12.15.6';
 
 const KIND = { bill: 'nợ hoá đơn', muon: 'mượn tiền mặt', ck: 'mượn chuyển khoản' };
 const TT_CLS = { con: 'warn', da_thu: 'ok', tru_luong: 'info', quan_chiu: 'mute', nha: 'mute', bu_tru: 'mute' };
@@ -50,7 +51,7 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
       <div class="grow"><strong>${d.name || '(không ghi tên)'}</strong> <span class="pill ${TT_CLS[d.tt]}">${NO_TT[d.tt]}${xong}</span>
         <div class="st-meta">${d.noi ? '' : html`${noiNo(d)} · `}${KIND[d.kind] || 'nợ'}${d.cu ? ' · nợ từ tháng trước' : ''}${d.tt !== 'con' && d.close_note ? ` · ${d.close_note}` : ''}<span class="ctn-goi">${goi ? ` · ${goi}` : ''}</span></div>
         ${dongDuoi(d, { dau: d.thu_noi ? 'Ghi nợ: ' : '' })}${d.thu_noi ? dongDuoi(d, { thu: true, dau: 'Thu nợ: ' }) : ''}
-        <div class="st-meta ctn-info" data-no="${d.id}" hidden></div></div>
+        <div class="st-meta ctn-info" data-no="${d.id}" hidden></div>${khach && d.tt === 'con' ? html`<div class="st-meta ctn-mo" data-no="${d.id}" hidden></div>` : ''}</div>
       <div class="ct-amt">${vnd(d.amount)}</div><span class="toolbar ct-mvb" style="gap:6px">${n}</span></div>`;
   };
   const dau = (ten, ghi, nutThem) => html`<div class="ct-subhead" style="margin:0"><div><h2>${ten}</h2><div class="st-meta">${ghi}</div></div>${ro ? '' : nutThem}</div>`;
@@ -65,6 +66,7 @@ export function secNo({ STC, TX, ro, locked, isChu, month, cn }) {
   const secKn = html`<section class="card stack ct-sec" id="ct-s-kn">${daiMau(mauKhung({ conKhach: con }).kn)}
     ${dau('Khách nợ', 'Mỗi khoản một dòng. Còn nợ thì chặn Chốt tiền: bấm Đã thu, Trừ lương (khách không trả) hoặc Quán chịu (chỉ Chủ).', html`<span class="toolbar" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${nNhieu ? html`<button type="button" class="btn sm secondary" id="ctn-nhieu">Thu nợ nhiều khoản (${nNhieu})</button>` : ''}<button type="button" class="btn sm ct4-moi" id="ct4-them" data-loai="no">+ Ghi nợ / thu nợ</button></span>`)}
     ${con.n ? html`<div class="alert warn" id="ct-kn-con">Còn ${con.n} khoản khách nợ của tháng chưa xử lý · ${vnd(con.tong)} — chặn Chốt tiền.</div>` : kn.length ? html`<div class="alert ok" id="ct-kn-con">Nợ khách của tháng đã xử lý hết.</div>` : ''}
+    <div class="alert info" id="ctn-cho" hidden></div>
     ${knCon.length ? html`<div class="ct-list">${knCon.map((d) => dongNo(d, true))}</div>` : kn.length ? '' : html`<div class="st-meta">Tháng này không có khoản khách nợ nào.</div>`}
     ${knXong.length ? html`<details class="ct-hm ct-kn-xong" data-nb="kn-xong" ${MO.has('kn-xong') ? 'open' : ''}><summary><span class="ct-hmn">✓ Khách đã trả / đã xử lý <span class="st-meta">(bấm để xem)</span></span>
         <b class="ct-hma">${vnd(knXong.reduce((t, d) => t + Number(d.amount || 0), 0))}</b><span class="ct-hmp">${knXong.length} khoản</span></summary>
@@ -145,6 +147,31 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
       } else if (B && g) g.textContent = ' · khoản sinh từ chỗ khác — không sửa ở đây';
     });
   });   // không hỏi được máy chủ thì để như cũ (chỉ Đã thu), không chặn trang
+  // --- tệp 311 (15/12, anh Tiến): đề nghị Quán chịu của quản lý đang chờ Chủ duyệt — hiện trên dòng + dòng đếm đầu khung.
+  //     Khoản đang chờ: ẩn Đã thu · Trừ lương · Quán chịu (máy chủ cũng chặn); Chủ có Duyệt / Từ chối, người đề nghị có Rút đề nghị.
+  const moEl = $$('.ctn-mo');
+  if (moEl.length) rpc('app_cn_mo_info', { p_branch: Number(cn) }).then((I) => {
+    const M = new Map(((I && I.ds) || []).map((x) => [String(x.id), x])); const laChu = !!(I && I.chu);
+    const choDs = [];
+    moEl.forEach((el) => {
+      const m = M.get(el.dataset.no); const d = noOf(el); if (!m || !d || !el.isConnected) return;
+      if (m.qc) {
+        choDs.push(d);
+        el.innerHTML = str(html`<span class="pill info">Chờ Chủ duyệt Quán chịu</span>${m.qc.category ? ` · ${m.qc.category}` : ''} · ${m.qc.reason} · ${m.qc.by} đề nghị`); el.hidden = false;
+        const tb = el.closest('.ct-row')?.querySelector('.ct-mvb');
+        if (tb && tb.querySelector('.ctn-thu')) {   // chỉ khi dòng có nút (chưa chốt) mới đổi nút
+          tb.querySelectorAll('.ctn-thu, .ctn-tl, .ctn-qc').forEach((x) => x.remove());
+          tb.insertAdjacentHTML('afterbegin', str(html`${laChu ? html`<button type="button" class="btn sm ctn-qcduyet">Duyệt / Từ chối</button>` : ''}${m.qc.mine ? html`<button type="button" class="btn sm secondary ctn-qcrut">Rút đề nghị</button>` : ''}`));
+          const xong = (dl, chu) => { dl?.close(); flash(chu); rerender(); };
+          tb.querySelector('.ctn-qcduyet')?.addEventListener('click', () => qcDuyetHop({ id: d.id, ten: d.name, amount: d.amount, date: d.date, q: m.qc, opts: catOpts('chi', '', false), xong }));
+          tb.querySelector('.ctn-qcrut')?.addEventListener('click', (ev) => { if (!confirm('Rút đề nghị Quán chịu khoản này?')) return;
+            khoaNut(ev.currentTarget.parentElement, async () => { try { await rpc('app_cn_qc_rut', { p_debt: Number(d.id) }); xong(null, 'Đã rút đề nghị.'); } catch (e) { showSaved(e.message, true); } }); });
+        }
+      } else if (m.tu_choi) { el.innerHTML = str(html`<span class="pill mute">Chủ từ chối Quán chịu</span> ${m.tu_choi.note}`); el.hidden = false; }
+    });
+    const hop = document.getElementById('ctn-cho');
+    if (hop && choDs.length) { hop.innerHTML = str(html`<b>${choDs.length} đề nghị Quán chịu</b> chờ Chủ duyệt · ${vnd(choDs.reduce((t, d) => t + Number(d.amount || 0), 0))}${laChu ? ' — bấm Duyệt / Từ chối ở từng dòng.' : ''}`); hop.hidden = false; }
+  }).catch(() => { /* máy chủ chưa có tệp 311 / không có quyền: để như cũ */ });
   // --- Đã thu (L12): chọn ngày + loại tiền; ca là tuỳ chọn — không chọn = thu ngoài ca ---
   $$('.ctn-thu').forEach((b) => b.addEventListener('click', () => {
     const d = noOf(b); if (!d) return mat();
@@ -238,7 +265,7 @@ export function mountNo({ STC, TX, cn, month, catOpts }) {
   $$('.ctn-tl').forEach((b) => b.addEventListener('click', () => khoaNut(b.parentElement, async () => {
     const d = noOf(b); if (!d) return mat();
     let X; let T;
-    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.15.2')]); } catch (e) { return showSaved(e.message, true); }
+    try { [X, T] = await Promise.all([rpc('app_cn_tl_xem', { p_debt: Number(d.id) }), import('./pages/so_thu_chi.js?v=2026.12.15.6')]); } catch (e) { return showSaved(e.message, true); }
     const dl = dialog(html`<form class="stack ct-dlg cn-tld" style="gap:12px"><h2 style="margin:0">Khách không trả → Trừ lương</h2>
       <div>${d.name || 'Khách'} · ca ${X.shift} ${dmy(X.date).slice(0, 5)} · còn nợ <b>${vnd(X.amount)}</b></div>
       <div class="st-meta">Tích người làm ca phải chịu — web tự chia đều, sửa tay được. Tổng phải đúng ${fmt(X.amount)}. Khoản nợ đóng lại; không phải chi phí, không đổi két và đối soát của ca.</div>

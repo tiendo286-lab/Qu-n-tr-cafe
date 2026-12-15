@@ -1,9 +1,9 @@
 // Mở ca đầu giờ (anh Tiến chốt 15/12/2026, tệp 309): chờ ca trước gửi phiếu → xem việc tồn đọng + kiểm từng khách nợ
 // (Khách còn ngồi = từ giờ ca này chịu · Không thấy khách = ca đang chịu trước đó vẫn chịu) → Mở ca → trang "Mở ca thành công" để mọi người chụp nộp HRM.
 // Chỉ xem + ghi lần tích; thu nợ, tích việc xong vẫn ở phiếu chốt ca.
-import { rpc } from '../sb.js?v=2026.12.15.2';
-import { fmt } from '../tien.js?v=2026.12.15.2';
-import { $, $$, html, showSaved, str } from '../ui.js?v=2026.12.15.2';
+import { rpc } from '../sb.js?v=2026.12.15.6';
+import { fmt } from '../tien.js?v=2026.12.15.6';
+import { $, $$, html, showSaved, str } from '../ui.js?v=2026.12.15.6';
 
 export const perm = 'chot_ca';
 
@@ -106,6 +106,9 @@ export async function render({ params }) {
 }
 
 // Phiếu chốt ca gọi trước khi vẽ: chưa mở ca mà bắt buộc (ca trước đã gửi) → sang trang Mở ca. Lỗi / máy chủ chưa có hàm → không chặn.
-export async function canMoCa(reportId) {
-  try { const v = await rpc('app_ca_mo_xem', { p_report: reportId }); return !!(v && v.bat_buoc && !v.mo && !v.cho); } catch (e) { return false; }
+export async function moCaXem(reportId) {
+  try { return await rpc('app_ca_mo_xem', { p_report: reportId }); } catch (e) { return null; }
 }
+export const canMoCa = async (reportId) => { const v = await moCaXem(reportId); return !!(v && v.bat_buoc && !v.mo && !v.cho); };
+// Ca đã mở: dòng đầu phiếu chốt ca dẫn lại trang "Mở ca thành công" — người đến sau mở trên máy mình để chụp nộp HRM (thiết kế 15/12: "mở lại được trong ca")
+export const moDaMo = (v) => (v && v.mo && v.report ? html`<a class="alert ok mc-vao" href="#/ca/mo?id=${v.report.id}" style="display:block;text-decoration:none;margin:0 0 12px;overflow-wrap:anywhere">✓ Đã mở ca lúc <b>${hm(v.mo.opened_at)}</b>${v.mo.opened_by_name ? ` · ${v.mo.opened_by_name}` : ''}. <b>Xem trang Mở ca để chụp nộp HRM ›</b></a>` : '');

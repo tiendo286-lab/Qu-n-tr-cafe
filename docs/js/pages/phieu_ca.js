@@ -1,25 +1,25 @@
 // Một Phiếu chốt ca xuyên suốt: nhân viên ghi → bàn giao → tiền → quản lý kiểm tra.
 // Số nhân viên gửi được giữ nguyên; Fabi, ngân hàng và kết quả quản lý gắn vào cùng phiếu.
-import { render as rerender, isManager, can } from '../app.js?v=2026.12.15.2';
-import { NH_CSS } from '../nhap_hang.js?v=2026.12.15.2';
-import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.15.2';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.15.2';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.15.2';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.15.2';
-import { rpc, sb } from '../sb.js?v=2026.12.15.2';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.15.2';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.15.2';
-import { noiChu } from '../noi_tien.js?v=2026.12.15.2';
-import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.15.2';
-import { catalog, weekStart } from '../data.js?v=2026.12.15.2';
-import { renderNew } from '../chot_ca_moi.js?v=2026.12.15.2';
-import { canMoCa } from './mo_ca.js?v=2026.12.15.2';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.15.2';
-import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.15.2';
-import { watchGio } from '../gio_chot.js?v=2026.12.15.2';
-import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.15.2';
+import { render as rerender, isManager, can } from '../app.js?v=2026.12.15.6';
+import { NH_CSS } from '../nhap_hang.js?v=2026.12.15.6';
+import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.15.6';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.15.6';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.15.6';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.15.6';
+import { rpc, sb } from '../sb.js?v=2026.12.15.6';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.15.6';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.15.6';
+import { noiChu } from '../noi_tien.js?v=2026.12.15.6';
+import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.15.6';
+import { catalog, weekStart } from '../data.js?v=2026.12.15.6';
+import { renderNew } from '../chot_ca_moi.js?v=2026.12.15.6';
+import { moCaXem, moDaMo } from './mo_ca.js?v=2026.12.15.6';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.15.6';
+import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.15.6';
+import { watchGio } from '../gio_chot.js?v=2026.12.15.6';
+import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.15.6';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.15.2';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.15.6';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';
@@ -177,11 +177,11 @@ export async function render({ params }) {
   // Đối soát về Chốt ca (thiết kế 22/11): trạng thái Việc · Tiền của ca + ca chưa xong của cơ sở (tệp 164) → tab mở trước, "Ca tiếp theo chưa xong ›"
   // Bước 41: phiếu đang chốt → màn hình chốt ca mới theo phiếu Fabi (?cu=1 để xem phiếu kiểu cũ)
   if (R0.status === 'dang_chot' && R0.can_edit && String(params.cu || '') !== '1') {
-    const [P41, cat41, moCa] = await Promise.all([partsP, catP, canMoCa(id)]);
+    const [P41, cat41, MV] = await Promise.all([partsP, catP, moCaXem(id)]);
     // Mở ca đầu giờ (tệp 309): ca trước đã gửi phiếu mà ca này chưa mở ca → sang trang Mở ca trước (ca trước chưa gửi thì vẫn vào phiếu được)
-    if (moCa) return { title: 'Mở ca', html: html`<div class="card">Đang chuyển sang Mở ca…</div>`, mount() { go('/ca/mo?id=' + id); } };
+    if (MV && MV.bat_buoc && !MV.mo && !MV.cho) return { title: 'Mở ca', html: html`<div class="card">Đang chuyển sang Mở ca…</div>`, mount() { go('/ca/mo?id=' + id); } };
     const SH41 = cat41 ? cat41.branchShifts(R0.branch_id).find((x) => x.name === R0.shift) || null : null;
-    return renderNew(R0, P41, SH41);
+    return renderNew(R0, P41, SH41, { dau: moDaMo(MV) });   // ca đã mở: dòng dẫn lại trang Mở ca thành công
   }
   const R = R0;
   const cat = await catalog().catch(() => null);

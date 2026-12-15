@@ -1,7 +1,7 @@
 // Duyệt theo buổi › Chốt tuần (anh Tiến 15/12/2026, tệp 310): Quản lý tổng / Chủ duyệt xong tuần (thứ Hai – Chủ nhật) thì bấm Chốt tuần.
 // Chốt rồi: không sửa nghỉ / làm hộ / x2 / trừ / phạt của tuần (máy chủ chặn); chỉ Chủ mở lại. Dùng cho đối soát chấm công hằng tuần với HRM.
-import { rpc } from '../sb.js?v=2026.12.15.2';
-import { $, html, str } from '../ui.js?v=2026.12.15.2';
+import { rpc } from '../sb.js?v=2026.12.15.6';
+import { $, html, str } from '../ui.js?v=2026.12.15.6';
 
 export const TUAN_CSS = `#db-tuan{display:flex;flex-direction:column;gap:10px;max-width:760px}
 #db-tuan .tw-dong{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
