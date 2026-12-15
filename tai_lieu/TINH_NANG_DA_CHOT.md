@@ -1694,7 +1694,7 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-12-04-so-thu-chi-gop-design.md`; 
 - Chưa đổi (dòng tóm tắt): nghi ghi trùng, thu khác theo ngày, việc Xếp hạng mục ở Chốt tháng.
 - Giới hạn dữ liệu: dòng nhân viên ghi ở phiếu ca chỉ biết người gửi phiếu và giờ gửi phiếu (không lưu giờ từng dòng). Dòng của ca không thấy trong phiếu nhân viên → "Quản lý ghi ở đối soát" (không có giờ).
 
-## Mở ca đầu giờ — nhận việc bàn giao + kiểm khách nợ (anh Tiến chốt 15/12/2026, máy chủ `309_mo_ca_dau_gio.sql` CHƯA chạy thật lúc ghi dòng này — xem sổ tệp + `git log`)
+## Mở ca đầu giờ — nhận việc bàn giao + kiểm khách nợ (anh Tiến chốt 15/12/2026, máy chủ `309_mo_ca_dau_gio.sql` chạy thật 15/12/2026, web 2026.12.15.1)
 Thiết kế: `tai_lieu/superpowers/specs/2026-12-15-mo-ca-dau-gio-design.md`. Trang `#/ca/mo?id=` (`docs/js/pages/mo_ca.js`).
 - Đầu ca, **một người** bấm Mở ca; xong hiện trang **"Mở ca thành công"** (việc tồn đọng + khách nợ + ai chịu) — **mọi người trong ca chụp nộp vào HRM**.
 - Chỉ hiện **nợ của khách** (nhóm khách); nợ chủ / kho / khác không hiện.
