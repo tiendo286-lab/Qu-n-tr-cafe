@@ -73,6 +73,12 @@ Sau khi tuần đã Chốt tuần, máy tự sửa trên HRM đúng những gì 
 3. Gọi thẳng máy chủ HRM: bị chặn (mã đăng nhập ẩn). Bỏ.
 4. Bỏ ca HRM chưa có lịch: **thêm lịch** (anh chọn) thay vì lập phiếu phạt — lịch HRM đúng người, HRM tự phạt theo luật của HRM; đổi lại phải bấm Tính lại lương mới thấy phạt.
 
-## Còn cần thử thật khi code
-- Nạp 1 phiếu **trừ** 1.000đ bằng "Thêm từ Excel" rồi xoá (anh đã cho).
-- Cột trạng thái gửi phiếu lương ở trang Bảng lương theo công ty (chỉ xem).
+## Đã thử thật bằng lệnh của tiện ích (16/12 rạng sáng, đã hoàn lại hết)
+- **Mọi ô lọc của HRM chỉ có tác dụng khi bấm "Lọc"** (trang phiếu, Lịch làm việc, Bảng lương theo công ty): chọn chi nhánh khác mà chưa bấm Lọc thì bảng vẫn là chi nhánh cũ → máy luôn bấm Lọc và kiểm cột chi nhánh từng dòng.
+- **HRM bắt buộc cột Email NV** khi "Thêm từ Excel": file chỉ có mã → "Lỗi (1): Email NV không được để trống", máy không lập (đúng chặn). File lương HRM không có email → máy đọc trang **Danh sách nhân viên** của HRM (email nằm dưới tên, đọc ~4 giây cho cả danh sách), web điền email + họ tên như HRM vào file. Người chưa có email trên HRM thì file đó báo lỗi, không lập.
+- **Phiếu trừ 1.000đ** (mã NV01, LHP, ngày 15/12, loại "Phiếu trừ tiền khác", ghi chú kết thúc "· M0") bằng lệnh máy: HRM báo "Hợp lệ (1)", nút cuối "Thêm phiếu trừ tiền" → lập được, trang phiếu có đúng 1 phiếu M0 → bấm "Tính lại lương" (~40 giây) → lấy file: trang "Phiếu cộng tiền, trừ tiền" có phiếu M0, bộ đọc file của web nhận là "đã thấy trên HRM" → lệnh xoá của máy xoá được (Xoá › Đồng ý), trang còn 0 phiếu M0 → tính lại + lấy file: hết phiếu, Thực nhận của người đó tăng lại đúng 1.000đ.
+- **Tính lại lương** bằng lệnh máy 2 lần: đọc đủ 64 dòng "Chưa gửi phiếu lương" rồi mới bấm; khung tiến độ tắt sau ~40 giây.
+- Chỉ xem (không lưu): thêm lịch Ca tối Đông Khê 08/12 — tìm đúng 1 người theo mã trong khung Xếp lịch (51 người cả công ty), đóng khung không lưu.
+
+## Còn cần thử thật
+- Lệnh thêm / gỡ lịch của máy (lưu thật) — **chờ anh cho phép lại** (15/12 em đã thử bằng tay, chưa thử bằng lệnh máy).
