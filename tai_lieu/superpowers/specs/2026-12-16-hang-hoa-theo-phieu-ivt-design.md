@@ -43,6 +43,7 @@ Nguyên nhân (đã dò): quy trình ngoài đời không sai, nhưng web bày r
 
 **Một trang duy nhất** thay ba thẻ Nhận hàng · Tổng báo cáo · Thanh toán kho của Chủ / Quản lý tổng / Kế toán / Quản lý quán. Màn nhân viên nhận hàng + chụp ảnh, màn soát ảnh của quản lý và kế toán **giữ như cũ**, mở từ trang mới.
 
+- **Thanh "Việc cần làm" đầu trang:** + Tạo phiếu giao không hoá đơn · Nhận hàng (màn nhân viên) · Tải phiếu từ IVT lên · Danh sách hàng hoá (hiện theo quyền). Trong mỗi dòng còn vướng có đúng một nút cho bước đang chờ (Nhận hàng, Chụp bù ảnh, Soát ảnh, Ghép phiếu IVT, Nhận hàng bù…).
 - **Lọc:** tháng (theo ngày xuất) + cơ sở. Nút lọc: Tất cả · Còn vướng · Trả được.
 - **Mỗi dòng = một cặp phiếu IVT** (XNB · NNB): ngày xuất, cơ sở, tiền theo IVT, dòng "Nhận trên web: ai, lúc nào", và 6 ô trạng thái: **Hàng về · Ảnh · Quản lý · Kế toán · IVT nhập kho · Trả kho** (xanh xong / vàng dở / đỏ chưa).
 - **Dòng còn vướng** ghi rõ "Đang chờ <ai>: <việc gì>". Thứ tự xét người đang chờ: kế toán tải phiếu → nhân viên nhận / chụp bù ảnh → quản lý soát → kế toán soát → kho mang hàng thiếu → kế toán bấm Nhập kho IVT → kho làm phiếu cho hàng thừa.
@@ -62,11 +63,22 @@ Nguyên nhân (đã dò): quy trình ngoài đời không sai, nhưng web bày r
 - Giai đoạn đầu kế toán bấm Nhập kho bằng tay trong IVT. Để máy tự bấm (kiểu tiện ích HRM) là việc riêng sau.
 - **Chưa kiểm được:** file danh sách IVT xuất ra có đủ cột trạng thái và số Nhập từng món không (nút Tiện ích bị khung hướng dẫn của IVT che lúc xem). Phải xem file thật trước khi viết kế hoạch — nếu thiếu cột thì phương án dự phòng là kế toán tích tay "Đã nhập kho trên IVT" từng phiếu.
 
-## 7. Sửa và xoá *(em đề nghị, anh chưa xác nhận)*
+## 7. Sửa và xoá — anh Tiến chốt 16/12: "chỉ t và kế toán được sửa xoá", rồi quyết từng quyền
 
-- **Thuộc IVT (món, số lượng, tiền):** web không có nút sửa. Sai thì sửa trong IVT, tải lại file. IVT đổi số sau khi quán đã nhận → món đó mất dấu đã soát, soát lại riêng món đó. IVT huỷ phiếu → web ghi "IVT đã huỷ", không tính tiền, giữ ảnh và lịch sử.
-- **Thuộc web (nhận hàng, ảnh), khoá dần:** nhân viên sửa tới khi quản lý soát → quản lý mở lại tới khi kế toán soát → kế toán mở lại (ghi lý do) tới khi IVT Hoàn thành → **IVT Hoàn thành: khoá hết** → đã tích / đã trả: Chủ bỏ tích / huỷ lần trả trước.
-- **Không xoá hẳn**, chỉ Huỷ có lý do, giữ bản cũ gạch ngang (ai, lúc nào). Lần nhận đã có ảnh: chỉ Chủ huỷ (như hiện nay). Phiếu quản lý tạo trước: sửa / huỷ tới lúc nhân viên bắt đầu chụp ảnh (như hiện nay).
+**Nguyên tắc chung:** chưa gửi thì là bản nháp của người làm, sửa được; gửi rồi là bằng chứng, chỉ Chủ và Kế toán được đụng. Mọi lần sửa / huỷ / mở lại đều ghi lịch sử (ai, lúc nào, số cũ → số mới, lý do).
+
+1. **Nhân viên (quyền 1):** sửa số đếm, chụp lại / xoá ảnh của mình **tới lúc bấm "Xác nhận đã nhận"**. Gửi rồi là khoá; muốn sửa thì Kế toán hoặc Chủ mở lại, ghi lý do. **Bỏ** luật "sửa được tới hết ngày nhận".
+2. **Quản lý soát ảnh (quyền 2):** **không sửa thẳng số nữa.** Chỉ bấm Đúng, hoặc "Sai — tôi thấy là …" kèm ghi chú (số quản lý ghi là đề xuất). Kế toán thấy ba số cạnh nhau — IVT xuất · nhân viên ghi · quản lý thấy — cùng ảnh, và **quyết số cuối** (số này cũng là số bấm Nhập kho trên IVT).
+3. **Phiếu giao không hoá đơn (quyền 3):** người tạo (kể cả quản lý quán) sửa / huỷ phiếu **của chính mình** khi nhân viên chưa chụp ảnh nào; huỷ phải ghi lý do; mỗi lần sửa ghi lịch sử. Có ảnh rồi: chỉ Chủ và Kế toán.
+4. **Mở lại lượt soát của quản lý (quyền 4):** quản lý **không tự mở lại** sau khi bấm "Xác nhận xong" (đang soát dở thì vẫn bấm "Bỏ" từng món). Chỉ Kế toán hoặc Chủ bấm "Trả lại cho quản lý soát lại", bắt buộc lý do.
+
+**Hệ quả của luật chung (em suy ra, anh xem lại):** các việc sau trước đây quản lý làm được, nay chỉ Chủ và Kế toán: xoá phiếu nhận nhầm; gộp món gõ sai tên / chọn lại món đúng; mở lại đối soát.
+
+**Phần thuộc IVT (món, số lượng, tiền)** *(em đề nghị, anh chưa xác nhận riêng)*: web không có nút sửa. Sai thì sửa trong IVT, tải lại file. IVT đổi số sau khi quán đã nhận → món đó mất dấu đã soát, soát lại riêng món đó. IVT huỷ phiếu → web ghi "IVT đã huỷ", không tính tiền, giữ ảnh và lịch sử.
+
+**Khoá tiếp theo:** Kế toán mở lại lượt của mình (ghi lý do) tới khi IVT Hoàn thành → **IVT Hoàn thành: khoá hết** → đã tích / đã trả: Chủ bỏ tích / huỷ lần trả trước.
+
+**Không xoá hẳn**, chỉ Huỷ có lý do, giữ bản cũ gạch ngang.
 
 ## 8. Đụng tới tiền — phải báo anh số trước khi đưa lên
 
@@ -76,7 +88,7 @@ Nguyên nhân (đã dò): quy trình ngoài đời không sai, nhưng web bày r
 
 ## 9. Không làm lần này
 
-- Không đổi màn nhân viên nhận hàng, màn soát ảnh.
+- Màn nhân viên nhận hàng và màn soát ảnh chỉ đổi đúng phần quyền ở mục 7 (nút "Sửa số…" của quản lý thành "Sai — tôi thấy là …", kế toán quyết số cuối, khoá sau khi gửi); còn lại giữ.
 - Không ghi gì vào IVT bằng máy (không tự bấm Nhập kho, không ghi Công nợ IVT).
 - Không dựng lại bảng dữ liệu, không chuyển dữ liệu cũ. Phiếu cũ nhập bù trước 15/11 giữ nguyên cách xử lý.
 - Không tính chi phí theo ngày nhập.
