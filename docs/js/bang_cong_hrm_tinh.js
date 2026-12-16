@@ -195,11 +195,13 @@ export function phieuTrangThai(P, L, mau = {}, tu = null) {
 }
 // Dựng các file nhập. P = phieuHrm(...); L = docLuongHrm(...) hoặc null; mau = gộp các docMauHrm; dy = Set khoá đồng ý (dyK) — null = mọi phiếu (bài thử / Excel).
 // Chỉ phiếu anh đã tích đồng ý vào file (anh Tiến 10/12); bỏ phiếu HRM đã có y hệt. Chưa tính được tiền / mã không có trên HRM → `thieu` (anh tự lập).
-export function fileHrm(P, L, mau = {}, dy = null, tu = null) {
+// may = Set khoá phiếu của tuần đã Chốt tuần do máy lập trên HRM (phần 3, 16/12 — mayLo ở hrm_tuan_tinh.js): không vào file dù đã tích, đếm bo.may.
+export function fileHrm(P, L, mau = {}, dy = null, tu = null, may = null) {
   const { T } = phieuTrangThai(P, L, mau, tu);
-  const dong = { cong: {}, tru: {} }, thieu = [], bo = { daCo: 0, chuaTich: 0 };
+  const dong = { cong: {}, tru: {} }, thieu = [], bo = { daCo: 0, chuaTich: 0, may: 0 };
   for (const p of P.hrm) for (const i of p.items) {
     const s = T.get(i.k); if (!s) continue;
+    if (may?.has(i.k) && s.trang !== 'co') { bo.may++; continue; }
     if (dy && !dy.has(dyK(i.k))) { if (s.trang === 'co') bo.daCo++; else bo.chuaTich++; continue; }
     if (s.trang === 'thieu') { thieu.push({ ...i, code: p.code, name: p.name, vi: s.vi }); continue; }
     if (s.trang === 'co') { bo.daCo++; continue; }
