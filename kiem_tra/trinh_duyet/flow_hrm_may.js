@@ -190,8 +190,14 @@ export default async ({ sleep, out }) => {
       ok(ct && /Ca Sáng · lịch 06:45–12:30/.test(txt(ct)) && /đã sửa/.test(txt(ct)) && /Quản Lý Thử sửa/.test(txt(ct)) && /lý do: quên bấm ra/.test(txt(ct)) && !/wifi|lương cơ bản/i.test(txt(ct)),
         `B2d. dòng chi tiết HRM dưới số HRM: ca + lịch, nhãn đã sửa, người sửa, lý do; không lương cơ bản / wifi (${txt(ct)})`);
       ok(!J || (dongNv(J) && !dongNv(J).dataset.k && /✓ khớp/.test(txt(dongNv(J)))), 'B2e. người khớp, không có việc máy: dòng "✓ khớp"');
+      // số người đi làm ở tiêu đề ca + dòng cơ sở (lỗi 16/12: bật lọc thì đếm theo dòng đang hiện → "0 người đi làm")
+      const soNg = () => Object.fromEntries([...$$('.bln-ca', khung()).map((x) => [x.dataset.ca, txt(x)]),
+        ...$$('tr.cs', khung()).map((x) => [`${x.closest('.bln-cuon')?.previousElementSibling?.dataset.ca}@${txt(x).split('·')[0].trim()}`, txt(x)])].map(([k, t]) => [k, (t.match(/(\d+) người đi làm/) || [])[1]]));
+      const ngTruoc = soNg();
       $('[data-chimay]', khung())?.click(); await sleep(250);
       ok((!J || !dongNv(J)) && dongNv(H) && $('[data-chimay]', khung())?.checked, 'B2f. tích "Chỉ hiện dòng có việc máy": ẩn dòng không có việc');
+      { const ngSau = soNg(), k = Object.keys(ngSau);
+        ok(k.length > 0 && k.every((c) => ngSau[c] && ngSau[c] === ngTruoc[c]), `B2f2. bật lọc: tiêu đề ca và dòng cơ sở vẫn đếm đủ người đi làm (${JSON.stringify(ngTruoc)} → ${JSON.stringify(ngSau)})`); }
       $('[data-chimay]', khung())?.click(); await sleep(250);
       const khac = $$('.hm-d', khung()).map((x) => x.dataset.chon).find((d) => d !== day);
       oNgay(khac)?.click(); await sleep(250);

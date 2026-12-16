@@ -161,7 +161,7 @@ function dongMay(z, chu, tick, tien) {
     : html`<td class="bln-vr">${w.in || w.out ? `${w.in || '?'} – ${w.out || '?'}` : '—'}</td><td>${r.kieu === 'lam' ? h2(w.gio) : '—'}</td><td>${luongW}</td><td>${so0(w.phat)}</td><td>${so0(w.cong)}</td><td>${so0(w.tru)}</td><td class="bln-chu">${(r.ghi || []).join(' · ')}</td>`;
   const hrm = h && !h.khongCa
     ? html`<td class="h hcell" colspan="6"><div class="hso"><div class="bln-vr">${h.vao || '?'} – ${h.ra || html`<span class="red">(trống)</span>`}</div><div>${h2(h.gio)}</div><div>${h.luong != null ? vnd(h.luong) : '—'}</div><div>${so0(h.phat)}</div><div>${so0((h.pc || 0) + (h.cong || 0))}</div><div>${so0(h.tru)}</div></div>${h.ct ? ctHrm(h) : ''}</td>`
-    : h ? html`<td class="h hcell" colspan="6"><div class="hso"><div class="bln-giua" style="grid-column:span 3">${h.tu > 0 ? 'có lịch, không chấm công' : '—'}</div><div>${so0(h.phat)}</div><div>${so0((h.pc || 0) + (h.cong || 0))}</div><div>${so0(h.tru)}</div></div></td>`
+    : h ? html`<td class="h hcell" colspan="6"><div class="hso"><div class="bln-giua bln-vr" style="grid-column:span 3">${h.tu > 0 ? 'có lịch, không chấm công' : '—'}</div><div>${so0(h.phat)}</div><div>${so0((h.pc || 0) + (h.cong || 0))}</div><div>${so0(h.tru)}</div></div></td>`
     : html`<td class="h bln-giua" colspan="6">${vs.some((x) => laLich(x.v) && laViec(x)) ? 'HRM chưa có lịch ca này' : VI(r)[r?.hrmVi] || (r?.kieu === 'lam' ? '— không có ca —' : '—')}</td>`;
   // lệch của dòng (chỉ xem, như cột "Lệch chỗ nào" của trang Đối soát lương) — bỏ dòng "HRM chưa có phiếu" mà việc máy đã lo
   const daLo = new Set(vs.filter(laViec).map((x) => ho(x.v.k)));
@@ -192,11 +192,12 @@ function bangMay(tu, dong, N, chu, dChon, chiMay, tick) {
   const caCua = (z) => (z.r ? z.r.ca || '' : z.ca), csCua = (z) => (z.r ? z.r.cs : z.cs);
   const hien = rows.filter((z) => !chiMay || z.vs.length);
   const nguoi = (ds) => new Set(ds.filter((z) => z.r?.kieu === 'lam').map((z) => z.r.e)).size;
-  const khoi = (ca, ten) => { const a = hien.filter((z) => caCua(z) === ca); if (!a.length) return '';
+  // số người đếm trên mọi dòng của ca / cơ sở (kể cả dòng đang ẩn vì lọc "chỉ dòng có việc máy")
+  const khoi = (ca, ten) => { const tat = rows.filter((z) => caCua(z) === ca), a = hien.filter((z) => caCua(z) === ca); if (!a.length) return '';
     const cs = CS.concat([...new Set(a.map(csCua))].filter((c) => !CS.includes(c))).filter((c) => a.some((z) => csCua(z) === c)), vsCa = a.flatMap((z) => z.vs);
-    return html`<div class="bln-ca" data-ca="${ca}"><strong>${ten}</strong><span>${nguoi(a)} người đi làm${vsCa.length ? ` · ${demMay(vsCa)}` : ''}</span></div>
+    return html`<div class="bln-ca" data-ca="${ca}"><strong>${ten}</strong><span>${nguoi(tat)} người đi làm${vsCa.length ? ` · ${demMay(vsCa)}` : ''}</span></div>
       <div class="bln-cuon"><table class="bln-t">${DAU_MAY}${cs.map((c) => { const b = a.filter((z) => csCua(z) === c), vs = b.flatMap((z) => z.vs);
-        return html`<tr class="cs"><td colspan="15"><span class="bln-cs">${c}</span> · ${nguoi(b)} người đi làm${vs.length ? ` · ${demMay(vs)}` : ''}</td></tr>${b.map((z) => dongMay(z, chu, tick, N?.tien))}`; })}</table></div>`; };
+        return html`<tr class="cs"><td colspan="15"><span class="bln-cs">${c}</span> · ${nguoi(tat.filter((z) => csCua(z) === c))} người đi làm${vs.length ? ` · ${demMay(vs)}` : ''}</td></tr>${b.map((z) => dongMay(z, chu, tick, N?.tien))}`; })}</table></div>`; };
   const than = hien.length ? html`${CA.map((c) => khoi(c, `Ca ${c}`))}${khoi('', 'Khoản cộng / trừ không theo ca')}`
     : html`<div class="st-meta">${rows.length ? 'Ngày này không có việc máy.' : `Ngày ${dm(dChon)} chưa có phiếu ca nào đã chốt.`}</div>`;
   return html`${cal}<h4 class="hm-ngay">${THU[thu(dChon)]} ${dm(dChon)}/${dChon.slice(0, 4)}</h4>${than}`;
