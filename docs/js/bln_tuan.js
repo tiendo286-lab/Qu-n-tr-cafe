@@ -2,8 +2,8 @@
 // (trước đó là thẻ Chốt tuần ở Duyệt theo buổi, 15/12, tệp 310; đường cũ ?xem=tuan tự chuyển sang trang này — app.js).
 // Quản lý tổng / Chủ duyệt xong tuần (thứ Hai – Chủ nhật) thì bấm Chốt tuần. Chốt rồi: không sửa nghỉ / làm hộ / x2 / trừ / phạt của tuần (máy chủ chặn),
 // máy ở quán mới sửa HRM cho tuần đó; chỉ Chủ mở lại. Máy chủ không đổi: app_hrm_tuan_ds / app_hrm_tuan_chot / app_hrm_tuan_mo.
-import { rpc } from './sb.js?v=2026.12.16.3';
-import { html } from './ui.js?v=2026.12.16.3';
+import { rpc } from './sb.js?v=2026.12.16.4';
+import { html } from './ui.js?v=2026.12.16.4';
 
 export const TUAN_CSS = `#bln-tuan .tw-r{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
 #bln-tuan .tw-r:first-of-type{border-top:0}#bln-tuan .tw-r a{font-weight:600}

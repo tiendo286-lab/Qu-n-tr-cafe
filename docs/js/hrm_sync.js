@@ -1,6 +1,6 @@
 // Khung "Tự lấy từ HRM" ở Chốt tháng › Bảng lương theo ngày — nói chuyện với tiện ích "Milano — Lấy số liệu HRM" (cong_cu/hrm_chrome)
 // như khung Đồng bộ từ Fabi (fabi_sync.js). Máy không cài tiện ích (điện thoại, máy khác) thì chỉ hiện một dòng nhắc, không có nút.
-import { $, html } from './ui.js?v=2026.12.16.3';
+import { $, html } from './ui.js?v=2026.12.16.4';
 
 // Mã công khai của tiện ích = tính từ thư mục cài trên máy (Mac mini: ~/Milano_tien_ich/hrm_chrome). Không phải khoá đăng nhập.
 export const HRM_EXT = ['hlkhaikhddgbbdpkddmlbgoddobofejb'];
