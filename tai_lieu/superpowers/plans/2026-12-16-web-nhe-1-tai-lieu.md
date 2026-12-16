@@ -52,6 +52,8 @@ Ruling (ngưỡng): thiết kế ghi "2 tuần" nhưng đo thấy giữ 2 tuần
 - [ ] **Step 3:** `kiem_luu_tru.py <cũ> <mới> <lưu trữ>` → Expected: ĐẠT (trừ dòng tiêu đề mới / dòng trỏ).
 - [ ] **Step 4:** Commit.
 
+Ruling (Task 2, 16/12): KHÔNG chuyển mục nào sang lưu trữ — dò từng mục ứng viên (5f, 5z, 5r7, 5r8, 5r9, 5r31, 5r33 …) thấy mục nào cũng lẫn luật còn dùng (vd 5r33 áp cả trang chốt ca của nhân viên, 5r8 có luật ghép ca thiếu / dư), mà chuyển hết cũng chỉ bớt ~4% tệp. Thay vào đó Mục lục ghi riêng dòng "Trang cũ đã bỏ" để phiên sau bỏ qua. Nếu sai: tệp vẫn ~564 KB, nhưng đã đọc theo Mục lục nên không chậm thêm.
+
 ### Task 3: Chỉ dẫn trong CLAUDE.md + đẩy lên
 
 **Files:**

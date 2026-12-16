@@ -8,6 +8,23 @@ Từ ngày 07/11/2026, **web là nơi duy nhất** lưu lịch, order và các d
 
 ---
 
+## Mục lục (16/12/2026) — đọc mục này trước, chỉ mở đúng mục cần
+
+Tệp rất dài (~570 KB) và các mục **không xếp theo ngày**. Cách dùng: tìm việc cần làm trong danh sách dưới, rồi `grep -n "^## <mã hoặc chữ đầu mục>" tai_lieu/TINH_NANG_DA_CHOT.md` lấy số dòng, chỉ đọc mục đó. Cùng một chuyện thì **mục ngày mới hơn thay mục cũ** — đọc mục mới trước. Thêm mục mới thì thêm một dòng vào đúng nhóm dưới đây.
+
+- **Tiền — chốt ca, đối soát ca, Sổ thu chi** (vùng khoá 1). Mới trước: "Mở ca đầu giờ" (15/12) · 5d5 bỏ "Không tính" (08/12) · "Ghi rõ ca nào ở mọi khoản tiền" (07/12) · "Sổ thu chi gộp 3 tab" (04/12) · "Tiền và lương — các lỗi mức Vừa" (02/12) · "Đối soát, Fabi, chuyển khoản — phần 4" (01/12) · "Chốt ca của nhân viên — phần 3" (01/12) · "Trừ lương và chênh lệch ca, phần 2" (01/12) · "Trang đối soát ca: ai mở được" (28/11) · "Bảng Chênh lệch tiền" (27/11) · "Sổ thu chi mới" (18/11 — mục dài nhất, có cả trang đối soát ca mới 3 bước). Cũ hơn: 5c két gối đầu · 5m, 5m-bổ sung, 5m-bổ sung 3 (chốt ca của nhân viên) · 5p số dư đầu ca · 5r4 · 5r6 · 5r18 · 5r32 · 5r36 · 5r39.
+  - Trang cũ đã bỏ (chỉ còn để tra lịch sử; luật tiền trong đó có thể đã bị mục mới thay): Thu chi / Âm tiền cũ — 5f, 5z, 5r7, 5r8 (nay là Sổ thu chi) · Đối soát ca cũ (bỏ 29/11) — 5j, 5x, 5y, 5r5, 5r13, 5r14, 5r20, 5r31, 5r33.
+- **Chốt tháng, sổ quỹ, Quỹ ngoài**: 5d4 Chốt tháng một trang (03–04/12) · 5d3 luật chốt tiền từ chốt ca tới chốt tháng (03/12) · 5d2 rút tiền cuối tháng (03/12) · "Chốt tháng, sổ quỹ, công nợ, Quỹ kho tổng — phần 5" (01/12) · 5d (07/11) · 5g, 5r9 Sổ quỹ (trang Sổ quỹ cũ nay ở Sổ thu chi) · 5r10 Quỹ ngoài.
+- **Khách nợ, công nợ, cho vay**: 5n · 5w · 5r3 · 5r16 · 5r17 · 5r19 · 5r21 Công nợ (04/12 gộp vào Sổ thu chi) · 5r22 tắt trả nợ trên Fabi · 5r39 báo nợ, luân chuyển TM–CK.
+- **Kế toán, file Fabi, ngân hàng**: 5o · 5s · 5t · 5u · 5v · 5z2 · 5r24 · 5r37 · 5r40 · 5r41.
+- **Lương — giờ công, nghỉ, x2, trừ, HRM** (vùng khoá 2). Mới trước: 5l10 đối soát chấm công hằng tuần với HRM (15/12) · 5l9 bảng công để đối soát HRM (09/12) · "Phạt · lịch · riêng tư" (02/12) · Mục "Yêu cầu duyệt" (29/11) · 5q nghỉ & làm thay (x2) · 5r lý do nghỉ · 5l nhân sự thực tế → lịch + bảng công · 5e ca FULL TIME (LHP) · 5m-bổ sung 2 chọn người làm hộ. Xem thêm "Trừ lương và chênh lệch ca, phần 2" và "Tiền và lương — các lỗi mức Vừa" ở nhóm Tiền.
+- **Hàng hoá**: 5r28h Quỹ kho (08/12) · 5r28g (08/12) · 5r28f (03/12) · 5r28e (02/12) · 5r28d (01/12) · 5r28c Hàng hoá một trang (30/11) · 5r28b (29/11) · 5r28 · 5r29 · 5r29b · 5r27 · 5r26 · 5r25 · 5r38 · 5h.
+- **Ca, lịch, công việc, đào tạo**: "Xếp lịch · công việc · đánh giá" (01/12) · "Cam kết ký tay" (29/11) · "Cài đặt trang Order ca" (27/11) · "Việc hôm nay" (đợt 1, đợt 2a, chia nhóm, đợt 2) · "Công việc đào tạo" (18/11) · "Quy trình chia nhiều bộ" · 2 Xếp lịch tuần · 3 Công việc · 5b · 5i · 5k · 5r11 · 5r12 · 5r15 · 5r23 · 5r30 · 5r34 · 5r35.
+- **Nhân viên, quyền, đăng nhập**: "Quyền và đăng nhập, phần 6" (01/12) · "Tiền + đăng nhập — lỗi mức Vừa đợt 2" (02/12) · 4 Nhân viên & tài khoản.
+- **Hệ thống, menu, rà soát**: "Lỗi Thấp còn lại" (03/12) · "Lỗi Thấp sau rà soát" (02/12) · "Web chạy ổn định" (02/12) · "Các câu anh Tiến trả lời 27/11" · 5r2 rà soát 13/11 · 1 Menu · 5 Dữ liệu & sao lưu · 5z3 Cài đặt · 5z4 Loại thu chi · 6 Đã bỏ hẳn · 7 Việc còn để ngỏ.
+
+---
+
 ## 1. Menu của Chủ và Quản lý — phương án C: chia nhóm có tiêu đề (anh Tiến chọn 11/11/2026)
 
 | Nhóm | Mục | Tab con | Ghi chú |

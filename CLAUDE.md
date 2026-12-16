@@ -9,8 +9,8 @@
 - JavaScript thuần (ES modules, định tuyến bằng `#/...`), mẫu HTML qua `html\`\`` trong `docs/js/ui.js` (tự thoát ký tự). Menu ở `HUBS` và trang ở `PAGES` trong `docs/js/app.js`.
 - Máy chủ: Supabase (dự án `krndtaskjhjpnqauoqiw`, vùng Singapore). Mọi bảng bật RLS và thu hồi quyền; web chỉ gọi hàm `app_*` (SECURITY DEFINER). Hàm nội bộ `app__*` không cho gọi từ web. Quyền kiểm tra bằng `app_can('<quyền>')`.
 - Thay đổi CSDL = **thêm tệp mới có số thứ tự** trong `supabase/` (vd `15_....sql`), viết để chạy lại nhiều lần không sao. Tệp đã chạy thì không sửa lại.
-- Tính năng đã chốt và việc còn để ngỏ: `tai_lieu/TINH_NANG_DA_CHOT.md` — tệp rất dài, **KHÔNG đọc cả tệp**, tìm đọc đúng mục liên quan (vd `grep -n "^#" tai_lieu/TINH_NANG_DA_CHOT.md` rồi đọc mục cần). Giả định tạm: `tai_lieu/GIA_DINH_CHO_CHOT.md`.
-- Bàn giao trạng thái giữa các phiên AI (tình trạng hiện tại, việc còn mở, bài học tốc độ): `tai_lieu/BAN_GIAO.md` — phiên mới đọc tệp này thay cho lịch sử hội thoại cũ; cuối phiên cập nhật lại.
+- Tính năng đã chốt và việc còn để ngỏ: `tai_lieu/TINH_NANG_DA_CHOT.md` — tệp rất dài, **KHÔNG đọc cả tệp**: đọc **Mục lục** ở đầu tệp (ngay sau tiêu đề, chia theo nhóm Tiền · Lương · Hàng hoá …), rồi `grep -n "^## <mã mục>" tai_lieu/TINH_NANG_DA_CHOT.md` và chỉ đọc mục đó. Thêm mục mới thì thêm một dòng vào Mục lục. Giả định tạm: `tai_lieu/GIA_DINH_CHO_CHOT.md`.
+- Bàn giao trạng thái giữa các phiên AI (tình trạng hiện tại, việc còn mở, bài học tốc độ): `tai_lieu/BAN_GIAO.md` — phiên mới đọc tệp này thay cho lịch sử hội thoại cũ; cuối phiên cập nhật lại. Sổ chỉ giữ ghi chép ~1 tuần gần nhất + việc còn mở + bài học; dài quá ~120 KB thì chuyển nguyên văn phần cũ hơn 1 tuần sang `tai_lieu/luu_tru/BAN_GIAO_den_<ngày>.md` (ghi chép trước 09/12/2026 ở `tai_lieu/luu_tru/BAN_GIAO_den_2026-12-08.md`).
 - Kế hoạch / thiết kế superpowers lưu ở `tai_lieu/superpowers/` (plans, specs) — **không** để trong `docs/` vì mọi tệp trong `docs/` đều công khai trên web.
 
 ## Quy tắc bắt buộc
