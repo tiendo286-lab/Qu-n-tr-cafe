@@ -4,12 +4,12 @@
 // CHẠY THỬ: mỗi việc máy (việc mới, xoá việc không còn đúng, làm lại việc lỗi) có ô tích riêng, máy chỉ làm việc anh tích; "Tích hết" khi đã tin.
 // Việc máy đã làm có lịch sử "trước → sau" (số HRM người · ngày · chi nhánh lúc anh cho làm — sổ cột truoc, tệp 314 — so với file HRM mới nhất).
 // Cho máy làm / Hoàn lại / "Từ nay tự lập không cần hỏi": chỉ Chủ (máy chủ cũng chặn); Quản lý tổng chỉ xem.
-import { CA, CS, quenGio } from '../bang_luong_ngay_tinh.js?v=2026.12.16.1';
-import { MAX_VIEC, PHAT_HRM_CA, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from '../hrm_tuan_tinh.js?v=2026.12.16.1';
-import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.16.1';
-import { napTuan } from '../hrm_may.js?v=2026.12.16.1';
-import { rpc } from '../sb.js?v=2026.12.16.1';
-import { html, str } from '../ui.js?v=2026.12.16.1';
+import { CA, CS, quenGio } from '../bang_luong_ngay_tinh.js?v=2026.12.16.2';
+import { MAX_VIEC, PHAT_HRM_CA, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from '../hrm_tuan_tinh.js?v=2026.12.16.2';
+import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.16.2';
+import { napTuan } from '../hrm_may.js?v=2026.12.16.2';
+import { rpc } from '../sb.js?v=2026.12.16.2';
+import { html, str } from '../ui.js?v=2026.12.16.2';
 
 const K = '#db-tuan .hm';
 export const MAY_CSS = `#db-tuan{max-width:1120px}
