@@ -104,3 +104,7 @@ Nguyên nhân (đã dò): quy trình ngoài đời không sai, nhưng web bày r
 - Tách tệp, tên hàm; có giữ các trang cũ làm dự phòng trong đợt đầu hay không (nên giữ đường dẫn cũ tự chuyển sang trang mới).
 - Chia đợt: (1) trang mới chỉ xem + tải file IVT + kiểm đủ phiếu; (2) báo lệch, khoá theo IVT; (3) thanh toán trên trang + luật trả mới (đợt có tiền, cần anh duyệt số).
 - Bài thử: máy tính + 390px, các vai chu / qlt / kt / ql / nv; chạy lại các bài Hàng hoá cũ (`flow_hh*`, `flow_khd271`, `flow_cl272`, `flow_gh*`, `flow_nh`) và bài SQL cục bộ của phần thanh toán kho.
+
+
+## Bổ sung 16/12 (sau khi vào IVT xem)
+Mục 6 không làm được như viết: IVT không có nút xuất danh sách phiếu nhập điều chuyển (chỉ xuất từng phiếu), gọi API từ ngoài bị từ chối. Đề nghị cho đợt 2: tiện ích Chrome đọc danh sách ngay trong trang IVT đang đăng nhập (như tiện ích HRM) — chờ anh Tiến đồng ý.
