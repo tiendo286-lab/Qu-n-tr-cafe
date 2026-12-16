@@ -1,7 +1,9 @@
 // Máy sửa HRM cho tuần đã Chốt tuần — đối soát HRM tuần phần 3 (anh Tiến chốt 15/12/2026 23:49).
 // Chạy trong thẻ Milano đang đăng nhập: tiện ích "Milano — Lấy số liệu HRM" (cong_cu/hrm_chrome) gọi qua milano_page.js như hrm_nap.js,
 // nên đổi cách tính không phải cài lại tiện ích. Trang Chốt tuần dùng napTuan để hiện khung "Máy sửa trên HRM".
-//   napTuan(tu)            → { viec, bo, khop, chuaFile, daChot }: việc máy làm của tuần (viecTuan), số liệu nạp như Bảng lương theo ngày.
+//   napTuan(tu)            → { viec, bo, khop, chuaFile, daChot, ngay, tien }: việc máy làm của tuần (viecTuan), số liệu nạp như Bảng lương theo ngày.
+//                            16/12: ngay[d] = dòng bảng lương ngày (khung Máy sửa trên HRM vẽ bảng theo ngày) · tien[tháng] = số HRM theo ngày (L.ngayTien)
+//                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).
 //   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, phieu, xoaPhieu, thang, bao }.
 //                            may = mã máy của tiện ích: chỉ một máy giữ lượt (máy khác đang giữ → không việc, bao nói rõ; máy im 30 phút thì máy khác nhận).
 //                            Chỉ làm / tự Đồng ý tuần khi file HRM các tháng của tuần đã Tính lại lương + lấy SAU khi hết tuần (fileCu — rà soát I2).
@@ -16,7 +18,7 @@ import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026
 import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.16.1';
 import { apDungGhep } from './bln_cuoi.js?v=2026.12.16.1';
 import { xlsx } from './excel.js?v=2026.12.16.1';
-import { cungViec, fileCu, fileMay, ganEmail, hangCa, MAX_VIEC, maSo, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.16.1';
+import { anhHrm, cungViec, fileCu, fileMay, ganEmail, hangCa, MAX_VIEC, maSo, ngayTuan, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.16.1';
 import { rpc } from './sb.js?v=2026.12.16.1';
 
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`, dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -52,10 +54,13 @@ function napThang(month) {
 // Việc máy làm của tuần `tu` (thứ Hai). Tuần vắt hai tháng: tính từng tháng rồi gộp. Tháng đã Chốt tháng: việc chuyển sang bỏ qua.
 export async function napTuan(tu) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tu || ''))) throw Error('Tuần không hợp lệ.');
-  const o = { viec: [], bo: [], khop: [], chuaFile: [], daChot: [] };
+  const o = { viec: [], bo: [], khop: [], chuaFile: [], daChot: [], ngay: {}, tien: {} };
   for (const x of await Promise.all(thangCua(tu).map(napThang))) {
     const r = viecTuan({ P: x.P, T: x.T, hrmLe: x.hrmLe, L: x.L, B: x.B, tu });
     if (!x.L) o.chuaFile.push(x.month);
+    o.tien[x.month] = x.L?.ngayTien || null;
+    for (const d of ngayTuan(tu)) if (d.slice(0, 7) === x.month) o.ngay[d] = x.B?.ngay?.[d]?.rows || [];
+    r.viec = r.viec.map((v) => ({ ...v, truoc: anhHrm(x.L?.ngayTien, v) }));
     if (x.daChot) {
       o.daChot.push(x.month);
       o.bo.push(...r.viec.map(({ k, nguon, e, ma, ten, d, ca, cs }) => ({ k: String(k).replace(/^bu:/, 'tru:'), nguon, e, ma, ten, d, ca, cs, vi: `Tháng ${ml(x.month)} đã Chốt tháng — máy không sửa` })));

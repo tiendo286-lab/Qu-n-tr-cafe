@@ -6,7 +6,7 @@ export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
   const wait = async (fn, n = 150) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };
   const r = []; const ok = (c, m) => r.push(`${c ? 'ĐẠT' : 'LỖI'} ${m}`);
-  window.__ERR = window.__ERR || []; window.confirm = () => true;
+  window.__ERR = window.__ERR || []; window.confirm = () => true; window.alert = (m) => window.__ERR.push(`alert: ${m}`);   // lỗi máy chủ hiện bằng alert → ghi lại để thấy
   const role = new URLSearchParams(location.search).get('role');
   const xong = () => out.push({ route: 'hrm_may ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });
   const loi = async (f) => { try { await f(); return ''; } catch (e) { return e.message || String(e); } };
@@ -20,7 +20,7 @@ export default async ({ sleep, out }) => {
     const c7 = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
     const tu = c7(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));   // thứ Hai của tuần có ngày thử
     const E = T.employees.filter((e) => e.status === 'Đang làm' && !e.pay_cash && !e.is_outsider && e.id > 12 && e.id !== me.employee_id && !['12', '14', 'NV01'].includes(String(e.code).toUpperCase()));
-    const [H, A, B, K] = E, cs = T.branches[0].code, csH = HRM_CS[cs];   // K: làm thêm x2 nhưng không có mã trên HRM → máy bỏ qua
+    const [H, A, B, K, J] = E, cs = T.branches[0].code, csH = HRM_CS[cs];   // J: đi làm, HRM khớp → dòng không có việc máy (16/12 bảng theo ngày)   // K: làm thêm x2 nhưng không có mã trên HRM → máy bỏ qua
     // ---- dựng: ca Sáng ngày thử đã chốt — H đi làm (làm thay A, x2), A nghỉ nhờ quản lý tìm, B bỏ ca phạt 200.000đ; tuần đã Chốt tuần
     const rep = { id: 931201, branch_id: T.branches[0].id, work_date: day, shift: 'Sáng', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: day };
     T.shift_reports.push(rep);
@@ -31,16 +31,18 @@ export default async ({ sleep, out }) => {
     C(931213, { absent_id: B.id, reason: 'bo_ca', helper_id: null, fine: 200000 });
     C(931215, { absent_id: null, reason: 'thieu_lich', helper_id: K.id, x2: true });
     T.cover_reviews[rep.id] = { set_at: `${day} 13:00:00`, ok_at: `${day} 13:00:00` };
-    window.__BLN_CA = [H, K].map((e) => ({ e: e.id, code: e.code, name: e.name, d: day, cs, ca: 'Sáng', in: '06:45', out: '12:30', r: rep.id, gio: 5.75, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false }));
+    window.__BLN_CA = [H, K, J].filter(Boolean).map((e) => ({ e: e.id, code: e.code, name: e.name, d: day, cs, ca: 'Sáng', in: '06:45', out: '12:30', r: rep.id, gio: 5.75, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false }));
     T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' };
     // ---- file Báo cáo lương HRM (đã đọc): H có lương giờ, A và B có mã trên HRM (ca ngày khác), chưa có phiếu, HRM chưa tự phạt B
     const dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, kia = day.slice(8) === '01' ? `${month}-02` : `${month}-01`;
-    const dauCa = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phạt Quên checkin', 'Phạt Quên checkout', 'Phụ cấp ca', 'Thực nhận'];
-    const caH = (e, d, muc = 20000) => [dmy(d), 'T2', e.name, '00' + e.code, 'Bán thời gian', muc, 'Chính thức', muc, csH, 'Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:44', '12:31', 5.75, Math.round(5.75 * muc), 0, 0, 0, 0, Math.round(5.75 * muc)];
+    const dauCa = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phạt Quên checkin', 'Phạt Quên checkout', 'Phụ cấp ca', 'Thực nhận', 'Nguồn', 'Người sửa', 'Ngày sửa', 'Lý do chỉnh sửa'];
+    // o2: ra = giờ ra HRM ('' = quên check-out) · sua = quản lý sửa ca (chi tiết HRM 16/12)
+    const caH = (e, d, muc = 20000, o2 = {}) => [dmy(d), 'T2', e.name, '00' + e.code, 'Bán thời gian', muc, 'Chính thức', muc, csH, 'Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:44', o2.ra ?? '12:31', 5.75, Math.round(5.75 * muc), 0, 0, 0, 0, Math.round(5.75 * muc),
+      o2.sua ? 'Quản lý bổ sung chấm công - Nhân viên quên checkout' : 'Nhân viên tự chấm công', o2.sua ? 'Quản Lý Thử' : null, o2.sua ? dmy(d) : null, o2.sua ? 'quên bấm ra' : null];
     const dauNg = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Số ca', 'Giờ tính lương', 'Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận'];
     const dauP = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Ngày áp dụng', 'Giá trị', 'Phạm vi', 'Ghi chú'];
-    const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day, o.muc), caH(A, kia), caH(B, kia)],
-      'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, 0, 0, 0, 115000], ...(o.phatB ? [[dmy(day), 'T2', B.name, '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] : [])],
+    const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day, o.muc, { ra: o.raH, sua: o.suaH }), caH(A, kia), caH(B, kia), ...(J ? [caH(J, day)] : [])],
+      'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, o.congH || 0, 0, 0, 115000 + (o.congH || 0)], ...(o.phatB ? [[dmy(day), 'T2', B.name, '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] : [])],
       'Phiếu cộng tiền, trừ tiền': [dauP, ...(o.phieu || [])] });
     const datFile = (L, at) => { (window.__BCH_FILE = window.__BCH_FILE || {})[month] = { luong: { data: JSON.parse(JSON.stringify(L)), ten: 'Bao-cao-luong.xlsx', n: 1, at, by: 'Máy' } }; };
     datFile(fileL(), `${day} 08:31:00`);
@@ -61,11 +63,14 @@ export default async ({ sleep, out }) => {
     ok(NV.length === 3 && vx?.loai === 'cong' && vx.tien === 115000 && vt?.loai === 'tru' && vt.tien === 115000 && vl?.loai === 'lich' && vl.tien === 200000 && vl.ca === 'Sáng' && vl.cs === cs,
       '1. napTuan: tuần đã chốt có 3 việc — phiếu cộng x2 115.000, phiếu trừ nhờ quản lý tìm 115.000, thêm lịch bỏ ca');
     ok(Array.isArray(N.chuaFile) && !N.chuaFile.includes(month) && Array.isArray(N.bo) && Array.isArray(N.khop), '1b. napTuan trả chuaFile / bo / khop; tháng đã có file HRM không nằm trong chuaFile');
+    ok(N.ngay && Object.keys(N.ngay).length === 7 && (N.ngay[day] || []).some((r) => r.e === H.id && r.hrm?.vao === '06:44') && N.tien && N.tien[month] && vx?.truoc?.thuc === 115000 && vx.truoc.cong === 0
+      && vl?.truoc && vl.truoc.phat === 0 && Object.keys(vl.truoc).length === 7, `1c. (16/12) napTuan trả bảng ngày cả tuần, số HRM theo ngày, số trước của từng việc (${JSON.stringify(vx?.truoc)})`);
     // ---- 2. Chủ Đồng ý (Quản lý tổng không Đồng ý được → dựng sổ như Chủ đã Đồng ý)
     if (role === 'chu') await rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: NV, p_xoa: [] });
     else { ok(/Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: NV, p_xoa: [] }))), '2a. Quản lý tổng: không Đồng ý được');
       NV.forEach((v, i) => T.hrm_so.push({ id: 801 + i, tu, k: v.k, loai: v.loai, nguon: v.nguon, emp: v.e, ma: v.ma, ten: v.ten, ngay: v.d, ca: v.ca, cs: v.cs, tien: v.tien, gc: v.gc, trang: 'cho', loi: null, co_san: false, dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false })); }
     ok(so().length === 3 && so().every((s) => s.trang === 'cho'), '2. sổ có 3 việc chờ máy');
+    if (role === 'chu') ok(dong('x2:931211')?.truoc?.thuc === 115000, '2b. (tệp 314) sổ lưu số HRM trước khi máy làm');
     // ---- 3–7. máy lấy việc
     { const V0 = await M.viecMay({ may: MAY });
       ok(!V0.lich.length && !V0.phieu.length && (V0.bao || []).some((b) => /chờ file HRM/.test(b)) && so().every((s) => s.trang === 'cho'), '3a. (rà soát I2) file HRM chưa được Tính lại lương sau khi hết tuần → máy chưa làm, báo chờ file'); }
@@ -161,63 +166,112 @@ export default async ({ sleep, out }) => {
       for (let i = 0; i < 61; i++) T.hrm_so.push({ id: 990000 + i, tu: t2, k: `x2:${990000 + i}`, loai: 'cong', nguon: 'x2', emp: H.id, ma: '00' + H.code, ten: H.name, ngay: t2, ca: 'Sáng', cs, tien: 1000, gc: 'thử', trang: 'cho', co_san: false });
       const V9 = await M.viecMay({ may: MAY }); T.hrm_so = T.hrm_so.filter((s) => s.tu !== t2); delete T.hrm_tuan[t2];
       ok(!V9.phieu.some((f) => f.ids.some((id) => id >= 990000)) && !V9.lich.length && (V9.bao || []).some((b) => /quá 60/.test(b)), '21. một tuần quá 60 việc: máy không làm tuần đó, báo chờ anh'); }
-    // ================= Phần B — trang Duyệt theo buổi › Chốt tuần: khung "Máy sửa trên HRM" =================
-    T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL(), `${day} 08:31:00`);
+    // ================= Phần B — Chốt tuần: khung "Máy sửa trên HRM" (anh Tiến chốt 16/12 chiều: bảng theo ngày như Đối soát lương, chi tiết HRM, tích từng việc, lịch sử trước → sau) =================
+    T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL({ suaH: true }), `${day} 08:31:00`);
     const moTrang = async () => { location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi?xem=tuan'; await wait(() => $('#db-tuan'), 250); await wait(() => $(`[data-hm="${tu}"] .hm-dau`), 250); await sleep(300); };
-    const khung = () => $(`[data-hm="${tu}"]`), dongK = (k) => $(`.hm-ph[data-k="${k}"]`, khung()), nutDy = () => $(`[data-dongy="${tu}"]`), tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
+    const khung = () => $(`[data-hm="${tu}"]`), viecK = (k) => $(`.hm-may[data-k="${k}"]`, khung()), dongNv = (e) => (e ? $(`tr[data-nv="${e.code}"]`, khung()) : null), dau = () => txt($('.hm-dau', khung()));
+    const nutDy = () => $(`[data-dongy="${tu}"]`, khung()), tich = (key) => $(`input[data-tich="${key}"]`, khung()), demT = () => txt($('[data-tichn]', khung())), oNgay = (d) => $(`.hm-d[data-chon="${d}"]`, khung());
+    const tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
     await moTrang();
-    ok(!!khung() && /Máy sửa trên HRM/.test(txt($('.hm-dau', khung()))) && /Chờ anh đồng ý · 2 phiếu \+ 1 lịch/.test(txt($('.hm-dau', khung()))), 'B1. tuần đã chốt có khung "Máy sửa trên HRM", nhãn "Chờ anh đồng ý · 2 phiếu + 1 lịch"');
-    ok(/\+115\.000đ/.test(txt(dongK('x2:931211'))) && /Phiếu cộng/.test(txt(dongK('x2:931211'))) && txt(dongK('x2:931211')).includes(`${day.slice(8)}/${day.slice(5, 7)} ca Sáng`) && dongK('x2:931211').querySelector('.tien.cong')
-      && /−115\.000đ/.test(txt(dongK('tru:931211'))) && /Phiếu trừ/.test(txt(dongK('tru:931211'))) && /−200\.000đ/.test(txt(dongK('lich:931213'))) && /Thêm lịch/.test(txt(dongK('lich:931213'))) && /HRM chưa có lịch/.test(txt(dongK('lich:931213'))),
-      'B2. dòng việc: người, ngày · ca · quán, việc gì, số tiền ± (cộng xanh, trừ đỏ)');
-    ok(/Máy bỏ qua/.test(txt(dongK('x2:931215'))) && /không có mã/.test(txt(dongK('x2:931215'))) && /—/.test(txt(dongK('x2:931215')?.querySelector('.tien'))), 'B3. việc máy không làm được: nhãn đỏ "Máy bỏ qua" + lý do, không có số tiền');
+    ok(!!khung() && /Máy sửa trên HRM/.test(dau()) && /Chờ (anh|Chủ) tích · 2 phiếu \+ 1 lịch/.test(dau()), `B1. tuần đã chốt có khung "Máy sửa trên HRM", nhãn "Chờ … tích · 2 phiếu + 1 lịch" (${dau()})`);
+    { const cal = $$('.hm-d', khung()), cur = $('.hm-d.cur', khung());
+      ok(cal.length === 7 && cur?.dataset.chon === day && cur.classList.contains('p') && /3 việc/.test(txt(cur)) && txt($('.hm-ngay', khung())).includes(dmy(day)),
+        `B1b. 7 ô ngày, mặc định ngày có việc máy (vàng: chờ), tiêu đề ngày (${txt(cur)} · ${txt($('.hm-ngay', khung()))})`);
+      const rH = dongNv(H), rA = dongNv(A), rB = dongNv(B), rK = dongNv(K);
+      ok(/x2:931211/.test(rH?.dataset.k || '') && /tru:931211/.test(rA?.dataset.k || '') && /lich:931213/.test(rB?.dataset.k || '') && /Máy bỏ qua/.test(txt(rK)) && /không có mã/.test(txt(rK)),
+        'B2. việc máy nằm ở dòng của đúng người trong bảng ngày; việc máy bỏ qua ghi lý do');
+      ok(/\+115\.000đ/.test(txt(viecK('x2:931211'))) && /Phiếu cộng/.test(txt(viecK('x2:931211'))) && viecK('x2:931211')?.querySelector('.grn')
+        && /−115\.000đ/.test(txt(viecK('tru:931211'))) && /Phiếu trừ/.test(txt(viecK('tru:931211'))) && viecK('tru:931211')?.querySelector('.red')
+        && /Thêm lịch/.test(txt(viecK('lich:931213'))) && /HRM tự phạt 200\.000đ/.test(txt(viecK('lich:931213'))), 'B2b. từng việc: việc gì, số tiền ± (cộng xanh, trừ đỏ), thêm lịch → HRM tự phạt 200.000đ');
+      const caK = rH?.closest('.bln-cuon')?.previousElementSibling, hc = rH?.querySelector('td.h.hcell');
+      ok(caK?.dataset.ca === 'Sáng' && $$('th', khung()).some((x) => /Lệch · Máy sẽ làm/.test(txt(x))) && hc?.querySelector('.hso') && /06:44 – 12:31/.test(txt(hc)) && /115\.000/.test(txt(hc)),
+        `B2c. khối Ca Sáng, cột WEB | HRM | Lệch · Máy sẽ làm; ô HRM có vào – ra, lương (${txt(hc)})`);
+      const ct = hc?.querySelector('.hct');
+      ok(ct && /Ca Sáng · lịch 06:45–12:30/.test(txt(ct)) && /đã sửa/.test(txt(ct)) && /Quản Lý Thử sửa/.test(txt(ct)) && /lý do: quên bấm ra/.test(txt(ct)) && !/wifi|lương cơ bản/i.test(txt(ct)),
+        `B2d. dòng chi tiết HRM dưới số HRM: ca + lịch, nhãn đã sửa, người sửa, lý do; không lương cơ bản / wifi (${txt(ct)})`);
+      ok(!J || (dongNv(J) && !dongNv(J).dataset.k && /✓ khớp/.test(txt(dongNv(J)))), 'B2e. người khớp, không có việc máy: dòng "✓ khớp"');
+      $('[data-chimay]', khung())?.click(); await sleep(250);
+      ok((!J || !dongNv(J)) && dongNv(H) && $('[data-chimay]', khung())?.checked, 'B2f. tích "Chỉ hiện dòng có việc máy": ẩn dòng không có việc');
+      $('[data-chimay]', khung())?.click(); await sleep(250);
+      const khac = $$('.hm-d', khung()).map((x) => x.dataset.chon).find((d) => d !== day);
+      oNgay(khac)?.click(); await sleep(250);
+      ok($('.hm-d.cur', khung())?.dataset.chon === khac && !viecK('x2:931211') && txt($('.hm-ngay', khung())).includes(dmy(khac)), 'B2g. bấm ô ngày khác: hiện bảng ngày đó');
+      oNgay(day)?.click(); await sleep(250); ok(!!viecK('x2:931211'), 'B2h. bấm lại ngày có việc'); }
     ok(/Bỏ ca: 1 ca HRM chưa có lịch → máy thêm lịch/.test(txt(khung())) && !/\b0 ca\b/.test(txt(khung())), 'B4. dòng tóm tắt bỏ ca (không ghi phần 0 ca)');
     ok(/Máy chờ file HRM tháng/.test(txt($('[data-cho-file]', khung()))) && $$('[data-cho-file] a', khung()).some((x) => x.getAttribute('href') === `#/quan-ly/chot-thang/luong-ngay?thang=${month}`),
       'B4b. (rà soát I2) file HRM chưa được tính lại sau khi hết tuần: khung nhắc máy chờ file + đường tới Bảng lương theo ngày của tháng đó');
     nkMoi(); await moTrang();
     ok(!!khung() && !$('[data-cho-file]', khung()), 'B4c. đã tính lại + lấy file sau khi hết tuần: hết dòng nhắc');
-    T.hrm_nk = []; await moTrang();
+    datFile(fileL({ raH: '' }), `${day} 08:32:00`); await moTrang();
+    ok(oNgay(day)?.classList.contains('l') && /1 quên/.test(txt($('.hm-quen', oNgay(day)))) && /HRM thiếu giờ ra/.test(txt(dongNv(H))), `B4d. ca HRM thiếu giờ ra: ô ngày đỏ "1 quên giờ", dòng ghi lệch (${txt(oNgay(day))})`);
+    datFile(fileL({ suaH: true }), `${day} 08:31:00`); T.hrm_nk = []; await moTrang();
     if (role === 'chu') {
-      ok(nutDy() && txt(nutDy()) === 'Đồng ý cho máy lập 2 phiếu + thêm 1 lịch', `B5. Chủ thấy nút "${txt(nutDy())}"`);
-      const d0 = nLog('app_hrm_so_dong_y').length; nutDy()?.click(); await wait(() => /Chờ máy làm/.test(txt($('.hm-dau', khung()) || null)), 60); await sleep(200);
+      ok(nutDy()?.disabled && /Đã tích 0 \/ 3 việc/.test(demT()) && tich('m:x2:931211') && tich('m:tru:931211') && tich('m:lich:931213') && !tich('m:x2:931215') && /Tích hết/.test(txt($('[data-tichhet]', khung()))),
+        `B5. Chủ: mỗi việc một ô tích (việc máy bỏ qua không có), nút "Cho máy làm các việc đã tích" khoá khi chưa tích (${demT()})`);
+      { const khac = $$('.hm-d', khung()).map((x) => x.dataset.chon).find((d) => d !== day); oNgay(khac)?.click(); await sleep(150); oNgay(day)?.click(); await sleep(150); }   // đổi ngày rồi về: vẫn tích được (lỗi 16/12: khung gắn data-chimay lên chính nó → mọi cú bấm sau bị coi là bấm ô lọc)
+      tich('m:x2:931211')?.click(); await sleep(150);
+      ok(/Đã tích 1 \/ 3 việc/.test(demT()) && nutDy() && !nutDy().disabled && /Cho máy làm các việc đã tích/.test(txt(nutDy())), `B5b. tích 1 việc: đếm 1 / 3, mở nút (${demT()})`);
+      const d0 = nLog('app_hrm_so_dong_y').length; nutDy()?.click(); await wait(() => nLog('app_hrm_so_dong_y').length > d0 && /1 phiếu \+ 1 lịch/.test(dau()), 60); await sleep(200);
       const dy = nLog('app_hrm_so_dong_y').slice(d0)[0]?.[2];
-      ok(dy && dy.p_tu === tu && dy.p_moi.map((v) => v.k).sort().join(',') === 'lich:931213,tru:931211,x2:931211' && !dy.p_xoa.length && !dy.p_may, 'B6. bấm Đồng ý: gửi đúng tuần + 3 việc (không gửi việc máy bỏ qua)');
-      ok(/Chờ máy làm · 3 việc/.test(txt($('.hm-dau', khung()))) && /Chờ máy làm/.test(txt(dongK('x2:931211'))) && !nutDy(), 'B7. sau Đồng ý: "Chờ máy làm · 3 việc", không còn nút Đồng ý');
+      ok(dy && dy.p_tu === tu && dy.p_moi.map((v) => v.k).join(',') === 'x2:931211' && dy.p_moi[0].truoc?.thuc === 115000 && Array.isArray(dy.p_xoa) && !dy.p_xoa.length && Array.isArray(dy.p_lai) && !dy.p_lai.length && !dy.p_may,
+        `B6. chỉ gửi việc đã tích, kèm số HRM trước khi máy làm; không làm lại việc lỗi nào (${JSON.stringify(dy && { moi: dy.p_moi.map((v) => v.k), lai: dy.p_lai })})`);
+      ok(/Chờ máy làm/.test(txt(viecK('x2:931211'))) && !tich('m:x2:931211') && tich('m:tru:931211') && /Chờ anh tích · 1 phiếu \+ 1 lịch/.test(dau()), `B6b. việc đã cho làm: "Chờ máy làm", hết ô tích; còn 2 việc chờ tích (${dau()})`);
+      $('[data-tichhet]', khung())?.click(); await sleep(150);
+      ok(/Đã tích 2 \/ 2 việc/.test(demT()) && tich('m:tru:931211')?.checked && tich('m:lich:931213')?.checked, `B6c. Tích hết: tích mọi việc còn chờ (${demT()})`);
+      const d1 = nLog('app_hrm_so_dong_y').length; nutDy()?.click(); await wait(() => /Chờ máy làm · 3 việc/.test(dau()), 60); await sleep(200);
+      const dy2 = nLog('app_hrm_so_dong_y').slice(d1)[0]?.[2];
+      ok(dy2 && dy2.p_moi.map((v) => v.k).sort().join(',') === 'lich:931213,tru:931211' && !nutDy() && !$('.hm-tichbar', khung()) && /Chờ máy làm · 3 việc/.test(dau()), `B7. gửi 2 việc còn lại; xong thì "Chờ máy làm · 3 việc", hết nút (${dau()} · gửi ${nLog('app_hrm_so_dong_y').length - d1} lần)`);
     } else {
-      ok(!nutDy() && !$('[data-hoan]', khung()) && /Chờ Chủ đồng ý/.test(txt(khung())), 'B5. Quản lý tổng: thấy khung, không có nút Đồng ý, ghi chờ Chủ đồng ý');
-      NV.forEach((v, i) => T.hrm_so.push({ id: 811 + i, tu, k: v.k, loai: v.loai, nguon: v.nguon, emp: v.e, ma: v.ma, ten: v.ten, ngay: v.d, ca: v.ca, cs: v.cs, tien: v.tien, gc: v.gc, trang: 'cho', loi: null, co_san: false, dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false }));
+      ok(!nutDy() && !$('input[data-tich]', khung()) && !$('[data-hoan]', khung()) && /Chờ Chủ tích/.test(txt(khung())), 'B5. Quản lý tổng: thấy bảng, không có ô tích / nút, ghi chờ Chủ tích');
+      NV.forEach((v, i) => T.hrm_so.push({ id: 811 + i, tu, k: v.k, loai: v.loai, nguon: v.nguon, emp: v.e, ma: v.ma, ten: v.ten, ngay: v.d, ca: v.ca, cs: v.cs, tien: v.tien, gc: v.gc, trang: 'cho', loi: null, co_san: false, dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false, truoc: v.truoc }));
     }
     // máy làm xong (đã lập) rồi lấy file mới mà chưa thấy → đỏ
     so().forEach((s) => Object.assign(s, { trang: 'da_lam', lam_luc: `${day} 00:00:01` })); T.hrm_nk.push({ id: 61, luc: `${day} 23:59:59`, loai: 'lay_file', thang: month, tu: null, ghi: 'Lấy file HRM mới', boi: 1 });
     await moTrang();
-    ok(/chưa thấy trên HRM/.test(txt(dongK('x2:931211'))) && dongK('x2:931211').querySelector('.tw-tt.chua'), 'B8. việc đã lập mà lần lấy file sau vẫn chưa thấy → đỏ "chưa thấy trên HRM"');
-    datFile(fileL({ phatB: true, phieu: [['00' + H.code, H.name, 'Phiếu cộng tiền khác', 'Phiếu cộng tiền khác', dmy(day), 115000, csH, `x2 · M${dong('x2:931211').id}`],
+    ok(/chưa thấy trên HRM/.test(txt(viecK('x2:931211'))) && viecK('x2:931211')?.querySelector('.tw-tt.chua'), 'B8. việc đã lập mà lần lấy file sau vẫn chưa thấy → đỏ "chưa thấy trên HRM"');
+    if (role === 'chu') {   // việc lỗi: ô tích riêng, chỉ làm lại việc đã tích
+      const sx = dong('x2:931211'); Object.assign(sx, { trang: 'loi', loi: 'HRM báo 0 dòng hợp lệ' }); await moTrang();
+      ok(tich(`l:${sx.id}`) && /Lỗi: HRM báo 0 dòng hợp lệ/.test(txt(viecK('x2:931211'))) && /làm lại 1/.test(dau()), `B8b. việc lỗi: ô tích "Cho máy làm lại", nhãn đầu khung đếm việc lỗi (${dau()})`);
+      tich(`l:${sx.id}`)?.click(); await sleep(150); const d2 = nLog('app_hrm_so_dong_y').length; nutDy()?.click(); await wait(() => dong('x2:931211')?.trang === 'cho', 60); await sleep(200);
+      const dy3 = nLog('app_hrm_so_dong_y').slice(d2)[0]?.[2];
+      ok(dy3 && !dy3.p_moi.length && JSON.stringify(dy3.p_lai) === JSON.stringify([sx.id]) && dong('x2:931211').trang === 'cho', `B8c. tích việc lỗi rồi bấm: chỉ làm lại đúng việc đó (${JSON.stringify(dy3?.p_lai)})`);
+      Object.assign(dong('x2:931211'), { trang: 'da_lam', lam_luc: `${day} 00:00:01` });
+    }
+    datFile(fileL({ phatB: true, congH: 115000, suaH: true, phieu: [['00' + H.code, H.name, 'Phiếu cộng tiền khác', 'Phiếu cộng tiền khác', dmy(day), 115000, csH, `x2 · M${dong('x2:931211').id}`],
       ['00' + A.code, A.name, 'Phiếu trừ tiền khác', 'Phiếu trừ tiền khác', dmy(day), 115000, csH, `nghỉ · M${dong('tru:931211').id}`]] }), `${day} 11:00:00`);
     await M.thayMay(month); await moTrang();
     const ix = dong('x2:931211').id;
-    ok(/✓ Đã lập .* · đã thấy trên HRM/.test(txt(dongK('x2:931211'))) && /✓ Đã thêm lịch .* · HRM đã phạt 200\.000đ/.test(txt(dongK('lich:931213'))) && /Đã làm 3/.test(txt($('.hm-dau', khung()))), 'B9. sau khi thấy trên HRM: "✓ Đã lập … · đã thấy trên HRM", lịch "HRM đã phạt 200.000đ", nhãn "Đã làm 3"');
+    ok(/✓ Đã lập .* · đã thấy trên HRM/.test(txt(viecK('x2:931211'))) && /✓ Đã thêm lịch .* · HRM đã phạt 200\.000đ/.test(txt(viecK('lich:931213'))) && /Đã làm 3/.test(dau()), 'B9. sau khi thấy trên HRM: "✓ Đã lập … · đã thấy trên HRM", lịch "HRM đã phạt 200.000đ", nhãn "Đã làm 3"');
+    { const lx = $('.hm-ls', viecK('x2:931211')), lb = $('.hm-ls', viecK('lich:931213'));
+      ok(/phiếu cộng 0 → 115\.000đ/.test(txt(lx)) && /thực nhận 115\.000 → 230\.000đ/.test(txt(lx)), `B9c. lịch sử trước → sau của phiếu cộng (${txt(lx)})`);
+      ok(/phạt 0 → 200\.000đ/.test(txt(lb)) && /thực nhận 0 → -200\.000đ/.test(txt(lb)), `B9d. lịch sử thêm lịch: phạt 0 → 200.000đ (${txt(lb)})`); }
     { const k = txt(khung()); ok(/Bỏ ca: HRM đã tự phạt 1 ca ✓/.test(k) && !/chưa có lịch → máy thêm lịch/.test(k) && !/có sẵn/.test(k), 'B9b. tóm tắt sau khi máy làm: "HRM đã tự phạt 1 ca ✓", không còn "chưa có lịch", không gọi phiếu máy lập là "có sẵn"'); }
-    { const sd = $(`[data-so="${tu}"]`); ok(sd && /Sổ các việc máy đã sửa trên HRM \(4 dòng\)/.test(txt(sd.querySelector('summary'))) && txt(sd).includes(`mã M${ix}`) && /Lấy file HRM mới/.test(txt(sd)), 'B10. Sổ các việc máy đã sửa: 3 việc (có mã sổ) + nhật ký lấy file'); }
+    { const sd = $(`[data-so="${tu}"]`); ok(sd && /Sổ các việc máy đã sửa trên HRM \(4 dòng\)/.test(txt(sd.querySelector('summary'))) && txt(sd).includes(`mã M${ix}`) && /Lấy file HRM mới/.test(txt(sd)) && /phiếu cộng 0 → 115\.000đ/.test(txt(sd)),
+      'B10. Sổ các việc máy đã sửa: 3 việc (có mã sổ, trước → sau) + nhật ký lấy file'); }
     if (role === 'chu') {
       const h = $(`[data-hoan="${ix}"]`, khung()); ok(!!h && !!$(`[data-hoan="${dong('lich:931213').id}"]`, khung()), 'B11. Chủ thấy nút Hoàn lại ở việc đã làm');
-      const h0 = nLog('app_hrm_so_hoan').length; h?.click(); await wait(() => /Chờ máy xoá phiếu/.test(txt(dongK('x2:931211'))), 60); await sleep(200);
-      ok(nLog('app_hrm_so_hoan').slice(h0).some((x) => Number(x[2].p_id) === ix) && /Chờ máy xoá phiếu trên HRM/.test(txt(dongK('x2:931211'))) && /Chờ máy làm · 1 việc/.test(txt($('.hm-dau', khung()))), 'B12. Hoàn lại: gửi đúng việc, dòng "Chờ máy xoá phiếu trên HRM"');
+      const h0 = nLog('app_hrm_so_hoan').length; h?.click(); await wait(() => /Chờ máy xoá phiếu/.test(txt(viecK('x2:931211'))), 60); await sleep(200);
+      ok(nLog('app_hrm_so_hoan').slice(h0).some((x) => Number(x[2].p_id) === ix) && /Chờ máy xoá phiếu trên HRM/.test(txt(viecK('x2:931211'))) && /Chờ máy làm · 1 việc/.test(dau()), 'B12. Hoàn lại: gửi đúng việc, dòng "Chờ máy xoá phiếu trên HRM"');
       Object.assign(T.hrm_so.find((x) => x.id === ix), { trang: 'da_hoan', xoa_luc: `${day} 12:00:00` });   // máy đã xoá phiếu, lấy file mới không còn phiếu đó
       datFile(fileL({ phatB: true, phieu: [['00' + A.code, A.name, 'Phiếu trừ tiền khác', 'Phiếu trừ tiền khác', dmy(day), 115000, csH, `nghỉ · M${dong('tru:931211').id}`]] }), `${day} 12:01:00`);
       await moTrang();
-      ok(!nutDy() && !/Chờ anh đồng ý/.test(txt($('.hm-dau', khung()))) && /Đã hoàn lại/.test(txt(dongK('x2:931211'))) && $$('.hm-ph[data-k="x2:931211"]', khung()).length === 1,
-        `B12b. máy đã xoá phiếu Chủ Hoàn lại: việc đó không hiện lại thành "Chờ anh đồng ý", không có nút Đồng ý (nhãn: ${txt($('.hm-dau', khung()))})`);
+      ok(!nutDy() && !tich('m:x2:931211') && !/Chờ anh tích/.test(dau()) && /Đã hoàn lại/.test(txt(viecK('x2:931211'))) && $$('.hm-may[data-k="x2:931211"]', khung()).length === 1,
+        `B12b. máy đã xoá phiếu Chủ Hoàn lại: việc đó không hiện lại thành việc chờ tích, không có nút (nhãn: ${dau()})`);
       const cb = $('#hm-tulap'); ok(cb && !cb.checked, 'B13. Chủ thấy ô "Từ nay tự lập không cần hỏi" (đang tắt)');
       cb?.click(); await wait(() => $('#hm-tulap')?.checked, 60); await sleep(200);
       ok(T.hrm_tu_lap === true && $('#hm-tulap')?.checked && nLog('app_hrm_tu_lap').some((x) => x[2].p_bat === true), 'B14. tích "Từ nay tự lập": máy chủ bật tự lập, ô giữ dấu tích');
       $('#hm-tulap')?.click(); await wait(() => $('#hm-tulap') && !$('#hm-tulap').checked, 60); await sleep(200); ok(T.hrm_tu_lap === false, 'B15. bỏ tích: tắt tự lập');
     } else ok(!$('[data-hoan]', khung()) && !$('#hm-tulap'), 'B11. Quản lý tổng: không có Hoàn lại, không có ô tự lập');
-    // quá 60 việc một lần → không có nút Đồng ý
+    // 61 việc chờ (việc không còn đúng phải huỷ): mỗi việc một ô; tích quá 60 → khoá nút
     for (let i = 0; i < 61; i++) T.hrm_so.push({ id: 980000 + i, tu, k: `x2:${980000 + i}`, loai: 'cong', nguon: 'x2', emp: H.id, ma: '00' + H.code, ten: H.name, ngay: day, ca: 'Sáng', cs, tien: 1000, gc: 'thử', trang: 'cho', co_san: false });
     await moTrang();
-    ok(!nutDy() && /Quá 60 việc/.test(txt(khung())), 'B16. quá 60 việc một lần: không có nút Đồng ý, báo làm bớt bằng tay');
+    if (role === 'chu') {
+      ok(tich('x:980000') && /tối đa 60 việc/.test(txt($('.hm-tichbar', khung()))), 'B16. 61 việc chờ: mỗi việc một ô tích, nhắc mỗi lần tối đa 60 việc');
+      $('[data-tichhet]', khung())?.click(); await sleep(200);
+      ok(nutDy()?.disabled && /quá 60/i.test(txt($('.hm-tichbar', khung()))), `B16b. Tích hết 61 việc: khoá nút, báo quá 60 việc một lần (${txt($('.hm-tichbar', khung()))})`);
+    } else ok(!nutDy() && /Chờ Chủ tích/.test(dau()), 'B16. Quản lý tổng: 61 việc chờ Chủ tích, không có nút');
     T.hrm_so = T.hrm_so.filter((s) => s.id < 980000);
-    { const sd = $(`[data-so="${tu}"]`); if (sd) sd.open = true; await sleep(200); tran('B17. khung + sổ mở'); }
+    await moTrang(); { const sd = $(`[data-so="${tu}"]`); if (sd) sd.open = true; await sleep(200); tran('B17. khung + bảng + sổ mở'); }
     // ================= Phần C — Bảng lương theo ngày: phiếu x2 / trừ / phạt của tuần đã chốt do máy lo (spec ý 8, Review Focus 4) =================
     T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL(), `${day} 08:31:00`);
     window.__BCH_XONG = window.__BCH_XONG || {}; window.__BCH_XONG[month] = ['dx2:931211', 'dtru:931211', 'dphat:931213', 'dx2:931215'];   // anh đã tích "đồng ý lập" từ trước khi có máy
