@@ -312,6 +312,19 @@ export default async ({ sleep, out }) => {
       if (role === 'chu') { $('#bln-chot-mo').click(); await wait('#bln-mo-f', 30); const fm = $('#bln-mo-f'); fm.why.value = 'sửa thử'; fm.requestSubmit(); await wait(() => $('#bln-chot-dangmo'), 80); await sleep(200);
         ok($('#bln-chot-dangmo') && /sửa thử/.test(txt($('#bln-chot-dangmo'))) && window.__LUONG[month].mo === true, '28p. Chủ bấm Mở lại (ghi lý do): tháng mở lại, khung báo đang mở lại kèm lý do'); }
       delete window.__LUONG[month]; tran('28'); }
+    // 30. (16/12, anh chốt "làm cả 2 trang") dòng chi tiết HRM ngay dưới số HRM — file mới có cột Số giờ đi muộn / Nguồn / Người sửa / Ngày sửa / Lý do chỉnh sửa (như sheet Lương theo ca)
+    { const { docLuongHrm } = await import('../js/bang_cong_hrm_tinh.js'), F0 = window.__BCH_FILE[month].luong.data;
+      await di(`${url}&ngay=${day}`, '#bln-bang'); ok(!!h() && !$('#bln-bang tr.hctr'), '30. file HRM cũ (không có cột chi tiết): không có dòng chi tiết');
+      const them = ['Số giờ đi muộn', 'Nguồn', 'Người sửa', 'Ngày sửa', 'Lý do chỉnh sửa'], S = sheets();
+      S['Lương theo ca'] = S['Lương theo ca'].map((x, i) => (!i ? [...x, ...them] : i === 1 ? [...x, '0:34:00', 'Quản lý bổ sung chấm công - Nhân viên quên checkout', 'Quản Lý Thử', dmy(day), 'quên bấm ra'] : [...x, '', 'Nhân viên tự chấm công', null, null, null]));
+      window.__BCH_FILE[month].luong.data = docLuongHrm(S); await di(`${url}&ngay=${day}`, '#bln-bang');
+      const d = (e) => row(e)?.nextElementSibling, ct = (e) => d(e)?.querySelector('.hct');
+      ok(d(H)?.matches(`tr.hctr[data-hct="${H.code}"]`) && !!d(H).querySelector('td.h[colspan="6"] .hct') && /Ca Sáng · lịch 06:45–12:30/.test(txt(ct(H))) && /đi muộn 34 phút/.test(txt(ct(H))) && /30\.000/.test(txt(ct(H))),
+        `30a. ngay dưới dòng người: dòng chi tiết HRM trải 6 cột HRM — ca + lịch, đi muộn bao lâu, tiền phạt (${txt(ct(H))})`);
+      ok(/đã sửa/.test(txt(ct(H))) && /Quản Lý Thử/.test(txt(ct(H))) && /lý do: quên bấm ra/.test(txt(ct(H))) && !/wifi|lương cơ bản/i.test(txt($('#bln-bang'))), '30b. ca quản lý sửa: nhãn "đã sửa", người sửa, lý do; không ghi lương cơ bản / wifi');
+      ok(d(K)?.matches('tr.hctr') && /Ca chiều · lịch 12:30–17:30/.test(txt(ct(K))) && /quên check-out/.test(txt(ct(K))) && /tự chấm công/.test(txt(ct(K))) && !/đã sửa/.test(txt(ct(K))), `30c. ca tự chấm công: không có nhãn đã sửa, có phạt quên check-out (${txt(ct(K))})`);
+      ok(!row(A)?.nextElementSibling?.matches('tr.hctr') && !row(M)?.nextElementSibling?.matches('tr.hctr'), '30d. dòng không có ca HRM (nghỉ / trả ngoài): không có dòng chi tiết');
+      tran('30'); window.__BCH_FILE[month].luong.data = F0; }
     window.__BLN_CU = true; await di(url, '#bln'); ok($('#bln-loi') && !$('#bln-bang'), '25. máy chủ chưa có tệp 304: báo lỗi rõ, trang không vỡ'); window.__BLN_CU = false; tran('25');
     await di(`#/quan-ly/chot-thang/hrm?thang=${month}`, '#bln');
     ok($('#bln') && !$('#bch') && location.hash.startsWith(`#/quan-ly/chot-thang/luong-ngay?thang=${month}`) && /luong-ngay/.test($$('a').find((a) => txt(a) === 'Đối soát lương HRM')?.getAttribute('href') || ''), '26. đường trang Đối soát lương HRM cũ tự chuyển sang Bảng lương theo ngày (giữ tháng); mục menu "Đối soát lương HRM" trỏ sang trang mới');
