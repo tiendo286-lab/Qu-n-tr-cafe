@@ -68,6 +68,7 @@
 ## Kiểm tra
 - Giao diện chạy thử với Supabase giả lập: `kiem_tra/trinh_duyet/` (xem README ở đó). Không có dữ liệu thật thì bỏ qua bước dựng dữ liệu, chỉ kiểm tra cú pháp + logic.
 - Sau khi đổi giao diện, kiểm tra cả khung điện thoại (390px) không bị tràn ngang.
+- **Lúc đang sửa chỉ chạy bài thử liên quan** (anh Tiến chốt 16/12/2026, "web nhẹ khi sửa"): `python3 kiem_tra/chon_bai_thu.py --chay` tự chọn theo tệp đã sửa so với `origin/main` (đồ thị import, trang, hàm `app_*`, vai + cờ ở dòng "Chạy:" đầu bài thử) và chạy máy tính + 390px; thêm `--mot-vai` cho nhanh nhất. Tệp lõi (app.js, ui.js, sb.js, css…) chỉ chạy bộ khói. Bộ đầy đủ vùng khoá (`~/Milano_tien_ich/ds_thu/vung_khoa_tien.txt`, `vung_khoa_luong.txt`) chạy **một lần** trên bản đã ghép, ngay trước khi đưa lên web. Bài thử mới: ghi ở đầu tệp dòng `// Chạy: index.html?auto=1&<cờ>&role=<a|b>&script=flow_x` để lệnh chọn đúng vai + cờ. Sửa lệnh chọn thì chạy `python3 kiem_tra/chon_bai_thu_test.py`.
 
 ## Thử trên Mac rồi tự đưa lên web (anh Tiến chốt 07/12/2026, thay ngoại lệ "lỗi nhỏ giao diện" 25/11)
 Mọi việc: làm trên máy (worktree riêng) → dò / thử SQL trên **bản sao máy chủ trên Mac** (`~/Milano_tien_ich/ban_sao/`: `chep.sh`, `lay.sh`, `sql_bs.sh`) → bài thử `kiem_tra/trinh_duyet` (máy tính + 390px; `~/Milano_tien_ich/chay_thu.sh` + danh sách `ds_thu/`) → đưa lên bằng `~/Milano_tien_ich/dua_len.sh`. Trước khi chạy SQL THẬT vẫn chạy thử tự hoàn tác một lần (`thu_sql.sh`) vì bản sao có thể cũ.
