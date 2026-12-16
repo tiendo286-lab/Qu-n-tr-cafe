@@ -110,10 +110,20 @@ export function docLuongHrm(sheets) {
     const iGv = cot(h, 'Phạt Không hoàn thành giao việc'); if (iGv >= 0) phatGv = [];
     const iQi = cot(h, 'Phạt Quên checkin'), iQo = cot(h, 'Phạt Quên checkout'); coQuen = iQi >= 0 || iQo >= 0;   // anh Tiến 11/12: quên check-in / check-out phạt 20.000đ một lần — giữ riêng để báo cáo quên chấm công (vẫn cộng trong phat)   // anh Tiến 10/12: hiện phạt "Không hoàn thành giao việc" ở bước ②
     const gioBam = (v) => { const m = String(v ?? '').match(/^\s*(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
+    // 16/12 chi tiết từng ca như trang "Lương theo ca" của HRM (anh Tiến: "hiện được đầy đủ thông tin như hrm chính") — KHÔNG giữ lương cơ bản, wifi chấm công.
+    // ct = { muon, som (phút), pMuon, pSom, pGv (đồng), nguon, suaBoi, suaNgay, bsBoi, bsNgay, vaoSua, raSua, lyDo, ghiChu } — bỏ khoản rỗng / 0; file không có cột chi tiết (file cũ) → không có ct
+    const iMu = cot(h, 'Số giờ đi muộn'), iSo = cot(h, 'Số giờ về sớm'), iPm = cot(h, 'Phạt Đi muộn'), iPs = cot(h, 'Phạt Về sớm'), iNg = cot(h, 'Nguồn'), iSb = cot(h, 'Người sửa'), iSn = cot(h, 'Ngày sửa'),
+      iBb = cot(h, 'Người bổ sung'), iBn = cot(h, 'Ngày bổ sung'), iVs = cot(h, 'Giờ check-in chỉnh sửa'), iRs = cot(h, 'Giờ check-out chỉnh sửa'), iLd = cot(h, 'Lý do chỉnh sửa'), iGc = cot(h, 'Ghi chú');
+    const coCt = [iMu, iSo, iNg, iSb, iBb, iLd].some((i) => i >= 0);
+    const phutO = (v) => { const m = String(v ?? '').match(/^\s*(\d+):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
+    const chuO = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : ''), soO = (r, i) => (i >= 0 ? soN(r[i]) : 0);
+    const ctCa = (r) => Object.fromEntries(Object.entries({ muon: iMu >= 0 ? phutO(r[iMu]) : 0, som: iSo >= 0 ? phutO(r[iSo]) : 0, pMuon: soO(r, iPm), pSom: soO(r, iPs), pGv: soO(r, iGv),
+      nguon: chuO(r, iNg), suaBoi: chuO(r, iSb), suaNgay: chuO(r, iSn), bsBoi: chuO(r, iBb), bsNgay: chuO(r, iBn), vaoSua: iVs >= 0 ? gioBam(r[iVs]) : '', raSua: iRs >= 0 ? gioBam(r[iRs]) : '',
+      lyDo: chuO(r, iLd), ghiChu: chuO(r, iGc) }).filter(([, v]) => v));
     for (const r of ca.slice(1)) { if (!r?.[iM]) continue; const x = ghi(r[iM], { ten: String(r[iT] ?? '').trim() }), l = soN(r[iL]);
       if (x && caDu) caHrm.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), ten: String(r[iT] ?? '').trim(), d: ymd(r[iN]), cs: String(r[iC] ?? '').trim(), tenCa: String(r[iCa] ?? '').trim(),
         ps: /phát sinh/i.test(`${r[iLo] ?? ''} ${r[iCa] ?? ''}`), tg: String(r[iTg] ?? '').trim(), vao: gioBam(r[iV]), ra: gioBam(r[iR]), gio: parseFloat(String(r[iG] ?? '').replace(',', '.')) || 0,
-        ...(coTien ? { luong: soN(r[iLg]), phat: iPh.reduce((a, i) => a + soN(r[i]), 0), pc: iPc >= 0 ? soN(r[iPc]) : 0, thuc: iTn >= 0 ? soN(r[iTn]) : 0, muc: l, ft: iLnv >= 0 && /toàn thời gian/i.test(String(r[iLnv] ?? '')), qi: iQi >= 0 ? soN(r[iQi]) : 0, qo: iQo >= 0 ? soN(r[iQo]) : 0 } : {}) });
+        ...(coTien ? { luong: soN(r[iLg]), phat: iPh.reduce((a, i) => a + soN(r[i]), 0), pc: iPc >= 0 ? soN(r[iPc]) : 0, thuc: iTn >= 0 ? soN(r[iTn]) : 0, muc: l, ft: iLnv >= 0 && /toàn thời gian/i.test(String(r[iLnv] ?? '')), qi: iQi >= 0 ? soN(r[iQi]) : 0, qo: iQo >= 0 ? soN(r[iQo]) : 0 } : {}), ...(coCt ? { ct: ctCa(r) } : {}) });
       if (phatGv && soN(r[iGv]) > 0) phatGv.push({ ma: maGon(r[iM]), maGoc: String(r[iM]).trim(), ten: String(r[iT] ?? '').trim(), d: ymd(r[iN]), cs: String(r[iC] ?? '').trim(), tenCa: String(r[iCa] ?? '').trim(), tien: soN(r[iGv]) });
       if (!x || l <= 0) continue;
       x.luong[l] = (x.luong[l] || 0) + 1; if (iN >= 0 && r[iN]) x.ngay[ymd(r[iN])] = l; } }

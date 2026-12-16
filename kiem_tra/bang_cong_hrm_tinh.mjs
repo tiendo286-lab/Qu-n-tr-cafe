@@ -156,5 +156,27 @@ ok(F.files.every((x) => x.rows.slice(1).every((d) => d.length === 10 && typeof d
   const Lk = docLuongHrm({ ...LUONG, 'Phiếu cộng tiền, trừ tiền': [...LUONG['Phiếu cộng tiền, trừ tiền'], LUONG['Phiếu cộng tiền, trừ tiền'][1]] }), Fk2 = fileHrm(Pk, Lk, M);   // HRM có 2 phiếu 150.000đ: một cho tru:12, một cho khoản 9
   ok(!dgF(Fk2, 'tru', 'LHP', '003').some((r) => r[9] === 'Trùng phiếu HRM đã có') && Fk2.bo.daCo === fileHrm(P2, Lk, M).bo.daCo + 1 && dgF(Fk, 'tru', 'LHP', '003').length === 1, `42. khoản nhập tay mà HRM đã có phiếu y hệt (mã, ngày, tiền, chi nhánh) thì không làm trùng; một phiếu HRM chỉ khớp một phiếu web (${Fk2.bo.daCo})`); }
 
+// ---------- 16/12 chi tiết HRM từng ca (anh Tiến: "hiện được đầy đủ thông tin như hrm chính" — không cần lương cơ bản, không cần wifi)
+{ const dau = ['Ngày', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Mức lương tính công', 'Chi nhánh', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc',
+    'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Số giờ đi muộn', 'Số giờ về sớm', 'Lương', 'Phạt Đi muộn', 'Phạt Về sớm', 'Phạt Quên checkin',
+    'Phạt Quên checkout', 'Phạt Không hoàn thành giao việc', 'Phụ cấp ca', 'Thực nhận', 'WiFi checkin', 'WiFi checkout', 'Ghi chú', 'Trạng thái', 'Nguồn',
+    'Người sửa', 'Ngày sửa', 'Người bổ sung', 'Ngày bổ sung', 'Giờ check-in chỉnh sửa', 'Giờ check-out chỉnh sửa', 'Lý do chỉnh sửa'];
+  const d1 = ['03/11/2026', 'Người Một', '001', 'Bán thời gian', '20000', '20000', 'Milano coffee LHP', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '07:01', '12:30', '5,48', '0:16:00', '0:00:00',
+    '109600', '10000', '0', '0', '0', '0', '0', '99600', 'Wifi Quán - 00:11:22', 'Wifi Quán - 00:11:22', null, null, 'Nhân viên tự chấm công', null, null, null, null, null, null, null];
+  const d2 = ['04/11/2026', 'Người Một', '001', 'Bán thời gian', '20000', '20000', 'Milano Coffee Đông Khê', 'Ca tối', 'Ca phát sinh', '17:30 - 23:00', '17:30', '21:55', '4,42', '0:00:00', '1:05:00',
+    '88400', '0', '15000', '0', '20000', '50000', '10000', '13400', null, null, 'quên bấm ra\nđã báo', null, 'Quản lý bổ sung chấm công - Nhân viên quên checkout', 'Quản Lý Ba', '05/11/2026', 'Quản Lý Ba', '05/11/2026', '17:30', '21:55', 'quên bấm ra\nđã báo'];
+  const L5 = docLuongHrm({ 'Lương theo ca': [dau, d1, d2] }), [a, b] = L5.ca;
+  ok(a?.ct && a.ct.muon === 16 && !('som' in a.ct) && a.ct.pMuon === 10000 && !('pSom' in a.ct) && !('pGv' in a.ct) && a.ct.nguon === 'Nhân viên tự chấm công' && !('suaBoi' in a.ct) && !('lyDo' in a.ct),
+    `43. chi tiết ca: đi muộn 16 phút, phạt đi muộn, tự chấm công; khoản rỗng / 0 không ghi (${JSON.stringify(a?.ct)})`);
+  ok(b?.ct && b.ct.som === 65 && b.ct.pSom === 15000 && b.ct.pGv === 50000 && b.ct.suaBoi === 'Quản Lý Ba' && b.ct.suaNgay === '05/11/2026' && b.ct.bsBoi === 'Quản Lý Ba' && b.ct.bsNgay === '05/11/2026'
+    && b.ct.vaoSua === '17:30' && b.ct.raSua === '21:55' && b.ct.lyDo === 'quên bấm ra\nđã báo' && b.ct.ghiChu === 'quên bấm ra\nđã báo' && /quên checkout/.test(b.ct.nguon) && b.ps && b.tg === '17:30 - 23:00' && b.qo === 20000 && b.thuc === 13400,
+    `44. chi tiết ca đã sửa: về sớm 1 giờ 5 phút, các khoản phạt, người sửa / bổ sung, giờ sửa, lý do, ghi chú (${JSON.stringify(b?.ct)})`);
+  const s = JSON.stringify(L5.ca);
+  ok(!/wifi|Wifi Quán|00:11:22/i.test(s) && !/coBan|luongCoBan/.test(s), `45. không giữ wifi chấm công, không giữ lương cơ bản (${s.slice(0, 120)})`);
+  const MOI = ['Số giờ đi muộn', 'Số giờ về sớm', 'WiFi checkin', 'WiFi checkout', 'Ghi chú', 'Trạng thái', 'Nguồn', 'Người sửa', 'Ngày sửa', 'Người bổ sung', 'Ngày bổ sung', 'Giờ check-in chỉnh sửa', 'Giờ check-out chỉnh sửa', 'Lý do chỉnh sửa'];
+  const giu = dau.map((t, i) => (MOI.includes(t) ? -1 : i)).filter((i) => i >= 0), cu = docLuongHrm({ 'Lương theo ca': [dau, d1, d2].map((r) => giu.map((i) => r[i])) });
+  ok(cu.ca.length === 2 && cu.ca.every((x) => !('ct' in x)) && cu.ca[1].qo === 20000, `46. file không có cột chi tiết (kiểu file cũ) → dòng ca không có ct, số cũ vẫn đọc (${JSON.stringify(cu.ca[0])})`);
+}
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n}`);
 if (hong.length) process.exit(1);
