@@ -1,4 +1,4 @@
--- 312 — Công ty AI: công cụ "giao_hang" (Số liệu Milano, chỉ đọc) trả thêm bằng chứng nhận hàng (anh Tiến duyệt 15/12/2026: "Mở đi").
+-- 313 — Công ty AI: công cụ "giao_hang" (Số liệu Milano, chỉ đọc) trả thêm bằng chứng nhận hàng (anh Tiến duyệt 15/12/2026: "Mở đi").
 -- Mục đích: đối soát hàng nhận hằng tuần — Fabi ivt là số gốc, web Milano là bằng chứng ảnh.
 -- Mỗi hoá đơn thêm: số ảnh, ngày nhận, đã đối soát (recon_at), hồ sơ còn thiếu (đúng danh sách "missing" mà trang
 -- Kế toán › Hóa đơn giao hàng đang dùng — lấy từ app__nh_json, không viết lại luật), và từng món: số hoá đơn,
@@ -53,4 +53,4 @@ end $$;
 revoke all on function public.app__sl_giao_hang(text, text, text) from public, anon, authenticated;
 grant execute on function public.app__sl_giao_hang(text, text, text) to service_role;
 
-insert into public.app_migrations(file) values ('312_ai_so_lieu_anh_nhan_hang.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('313_ai_so_lieu_anh_nhan_hang.sql') on conflict (file) do nothing;

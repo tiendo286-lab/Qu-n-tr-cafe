@@ -1,5 +1,5 @@
--- Bài thử CỤC BỘ cho supabase/312_ai_so_lieu_anh_nhan_hang.sql (15/12/2026). Chạy sau seed.sql và tệp 312 ×2:
---   PG_DIR=<thư mục> sh kiem_tra/may_chu_cuc_bo/dat.sh <pgv>/bin/python kiem_tra/312_ai_so_lieu_anh_cuc_bo.sql
+-- Bài thử CỤC BỘ cho supabase/313_ai_so_lieu_anh_nhan_hang.sql (15/12/2026). Chạy sau seed.sql và tệp 313 ×2:
+--   PG_DIR=<thư mục> sh kiem_tra/may_chu_cuc_bo/dat.sh <pgv>/bin/python kiem_tra/313_ai_so_lieu_anh_cuc_bo.sql
 -- Dữ liệu giả: 1 phiếu đã nhận 2 món (món 1 có ảnh + QL đã soát, món 2 không ảnh, QL chưa soát) và 1 phiếu đủ hồ sơ. Tự hoàn tác (RAISE cuối bài).
 do $t$
 declare rep text := ''; d jsonb; h jsonb; h2 jsonb; m1 jsonb; m2 jsonb; th jsonb; i1 bigint; i2 bigint; l1 bigint; l2 bigint; l3 bigint; p1 bigint; p2 bigint;
