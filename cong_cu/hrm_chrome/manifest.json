@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Milano — Lấy số liệu HRM",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Mỗi sáng tính lại lương, lấy Báo cáo lương HRM về Milano; tuần đã Chốt tuần: lập phiếu x2 / trừ, thêm lịch bỏ ca trên HRM.",
   "minimum_chrome_version": "120",
   "permissions": ["alarms", "storage", "scripting"],

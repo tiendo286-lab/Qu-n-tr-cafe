@@ -342,10 +342,17 @@ export async function hrmPage(lenh, args) {
       await cho(() => !document.body.contains(d) || !vis(d), 10000, 'Bấm Cập nhật nhưng khung Xếp lịch không đóng — HRM có thể báo lỗi.');
       await yenMang();
       await locLai();   // nạp lại bảng từ HRM rồi mới mở lại ô kiểm
-      d = await moO();   // mở lại ô kiểm: đúng người đã thêm / gỡ, số người tích như lúc lưu
-      const ds2 = nguoi(d), n2 = soTich(d);
-      await dongO(d);
-      if (ds2.length !== 1 || tich(ds2[0]) !== !!them || n2 !== n1) throw Error(`Mở lại ô thấy chưa đúng (mã ${ma} ${them ? 'chưa có' : 'vẫn còn'} trong ca, hoặc ${n2} người tích, lúc lưu ${n1}).`);
+      // Mở lại ô kiểm: đúng người đã thêm / gỡ, số người tích như lúc lưu. Thử thật 16/12: vừa lưu xong, lần mở lại đầu HRM có lúc chưa
+      // cập nhật ô (báo sai dù đã lưu đúng; mở lại sau đó thì đúng) → chờ ô đúng tới ~4 giây; chưa đúng thì đóng, nạp lại, mở thêm một lần rồi mới báo lỗi.
+      const dung = (x) => !!x && x.ds.length === 1 && tich(x.ds[0]) === !!them && x.n === n1;
+      let thay = null;
+      for (let lan = 0; lan < 2 && !dung(thay); lan++) {
+        if (lan) { await ngu(1000); await locLai(); }
+        d = await moO();
+        for (let i = 0; i < 8; i++) { thay = { ds: nguoi(d), n: soTich(d) }; if (dung(thay)) break; await ngu(500); }
+        await dongO(d);
+      }
+      if (!dung(thay)) throw Error(`Mở lại ô thấy chưa đúng: ${thay.ds.length} dòng mã ${ma}${thay.ds.length === 1 ? (tich(thay.ds[0]) ? ' (đã tích)' : ' (chưa tích)') : ''}, ${thay.n} người tích, lúc lưu ${n1} — cần ${them ? 'có' : 'không còn'} mã ${ma}.`);
       return { ok: true };
     }
 
