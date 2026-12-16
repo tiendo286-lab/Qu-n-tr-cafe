@@ -201,10 +201,10 @@ const khoaMay = (k) => { const [l, id] = String(k).split(':'); return l === 'x2'
 function chuSo(s) {
   const lich = s.loai === 'lich', bu = String(s.k).startsWith('bu:') ? ` ${s.loai === 'cong' ? 'phiếu cộng chênh' : 'phiếu trừ thêm'} ${vnd(s.tien)}đ` : '';
   switch (s.trang) {
-    case 'cho': return ['cho', lich ? 'Anh đã Đồng ý — máy sẽ thêm lịch trong lượt tới' : `Anh đã Đồng ý — máy sẽ lập${bu} trong lượt tới`];
+    case 'cho': return ['cho', lich ? 'Anh đã cho máy làm — máy sẽ thêm lịch trong lượt tới' : `Anh đã cho máy làm — máy sẽ lập${bu} trong lượt tới`];
     case 'da_lam': return ['ok', lich ? (s.co_san ? '✓ HRM có sẵn lịch ca này — máy không thêm' : `✓ Máy đã thêm lịch ${lucN(s.lam_luc)}`) : `✓ Máy đã lập${bu} trên HRM ${lucN(s.lam_luc)}`];
     case 'da_thay': return ['ok', lich ? `✓ Máy đã thêm lịch ${lucN(s.lam_luc)} · HRM đã phạt ${vnd(PHAT_HRM_CA)}đ` : `✓ Máy đã lập${bu} trên HRM ${lucN(s.lam_luc)} · đã thấy trên HRM`];
-    case 'loi': return ['do', `Máy lỗi: ${s.loi || 'không rõ'} — anh xem ở Chốt tuần`];
+    case 'loi': return ['do', `Máy lỗi: ${s.loi || 'không rõ'} — xem dòng Máy sửa HRM`];
     case 'cho_xoa': return ['cho', `Anh đã Hoàn lại — máy sẽ ${lich ? 'gỡ lịch' : 'xoá phiếu'} trên HRM`];
     case 'da_hoan': return ['xanh', `Đã hoàn lại ${lucN(s.xoa_luc)} — ${lich && s.co_san ? 'lịch có sẵn, máy không gỡ' : `máy đã ${lich ? 'gỡ lịch' : 'xoá phiếu'} trên HRM`}, không làm lại; cần lập thì tích như cũ`, true];
     case 'loi_xoa': return ['do', `Máy lỗi khi ${lich ? 'gỡ lịch' : 'xoá phiếu'}: ${s.loi || 'không rõ'}`];
@@ -225,8 +225,8 @@ export function mayLo({ P = null, T = null, hrmLe = [], L = null, B = null, tuan
     let o = { lop: c[0], chu: c[1], giu: !!c[2] };   // đã hoàn lại: máy không làm lại → trả ô tích (anh tự lập như cũ)
     if (s.trang === 'cho') {
       const V = viecCua(s.tu), dung = !!V && V.viec.some((v) => v.k === s.k && cungViec(v, { ...s, d: s.ngay }));
-      if (!dung) o = { lop: 'do', giu: true, chu: !chot.has(s.tu) ? 'Anh đã Đồng ý nhưng tuần đã mở lại — máy không lập; chốt lại tuần, hoặc tích lập như cũ'
-        : khoa ? 'Tháng đã Chốt tháng — máy không sửa, anh tự lập như cũ' : 'Anh đã Đồng ý nhưng số liệu đã đổi — máy không làm; anh Đồng ý lại ở Chốt tuần, hoặc tích lập như cũ' };
+      if (!dung) o = { lop: 'do', giu: true, chu: !chot.has(s.tu) ? 'Anh đã cho máy làm nhưng tuần đã mở lại — máy không lập; chốt lại tuần, hoặc tích lập như cũ'
+        : khoa ? 'Tháng đã Chốt tháng — máy không sửa, anh tự lập như cũ' : 'Anh đã cho máy làm nhưng số liệu đã đổi — máy không làm; anh tích lại ở dòng Máy sửa HRM, hoặc tích lập như cũ' };
     } else if (s.trang === 'loi') o.giu = true;
     M.set(i.k, o);
   }
@@ -239,8 +239,8 @@ export function mayLo({ P = null, T = null, hrmLe = [], L = null, B = null, tuan
       if (khoa) { M.set(i.k, { lop: 'do', chu: 'Tháng đã Chốt tháng — máy không sửa, anh tự lập như cũ', giu: true }); continue; }
       const tim = (ds) => (ds || []).find((x) => mk.includes(String(x.k)));
       const v = tim(V.viec), x = !v && tim(V.khop), b = !v && !x && tim(V.bo);
-      if (v) M.set(i.k, { lop: 'cho', giu: false, chu: v.loai === 'lich' ? 'Máy sẽ thêm lịch khi anh Đồng ý ở Chốt tuần'
-        : v.nguon === 'bu' ? `Máy sẽ lập ${v.loai === 'cong' ? 'phiếu cộng chênh' : 'phiếu trừ thêm'} ${vnd(v.tien)}đ khi anh Đồng ý ở Chốt tuần` : 'Máy sẽ lập khi anh Đồng ý ở Chốt tuần' });
+      if (v) M.set(i.k, { lop: 'cho', giu: false, chu: v.loai === 'lich' ? 'Máy sẽ thêm lịch khi anh tích ở dòng Máy sửa HRM ↓'
+        : v.nguon === 'bu' ? `Máy sẽ lập ${v.loai === 'cong' ? 'phiếu cộng chênh' : 'phiếu trừ thêm'} ${vnd(v.tien)}đ khi anh tích ở dòng Máy sửa HRM ↓` : 'Máy sẽ lập khi anh tích ở dòng Máy sửa HRM ↓' });
       else if (x) M.set(i.k, { lop: 'ok', giu: false, chu: `✓ ${x.vi}` });
       else if (b) M.set(i.k, { lop: 'do', giu: true, chu: `Máy bỏ qua: ${b.vi}` });
     }

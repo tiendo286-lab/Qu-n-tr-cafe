@@ -1,6 +1,6 @@
 // Máy sửa HRM cho tuần đã Chốt tuần — đối soát HRM tuần phần 3 (anh Tiến chốt 15/12/2026 23:49).
 // Chạy trong thẻ Milano đang đăng nhập: tiện ích "Milano — Lấy số liệu HRM" (cong_cu/hrm_chrome) gọi qua milano_page.js như hrm_nap.js,
-// nên đổi cách tính không phải cài lại tiện ích. Trang Chốt tuần dùng napTuan để hiện khung "Máy sửa trên HRM".
+// nên đổi cách tính không phải cài lại tiện ích. Chốt tháng › Đối soát lương HRM (bang_luong_ngay.js + bln_may.js, 16/12 tối) dùng napTuan để hiện thanh tuần + dòng con "Máy sửa HRM".
 //   napTuan(tu)            → { viec, bo, khop, chuaFile, daChot, ngay, tien }: việc máy làm của tuần (viecTuan), số liệu nạp như Bảng lương theo ngày.
 //                            16/12: ngay[d] = dòng bảng lương ngày (khung Máy sửa trên HRM vẽ bảng theo ngày) · tien[tháng] = số HRM theo ngày (L.ngayTien)
 //                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).

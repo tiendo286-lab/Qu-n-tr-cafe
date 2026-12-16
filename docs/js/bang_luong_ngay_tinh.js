@@ -59,7 +59,7 @@ export const khoaChotHrm = (r) => `blh:${soMa(r)}:${String(r.d).replace(/-/g, ''
 // Ca THIẾU người cũng đồng ý được (anh Tiến 10/12: "cho ca đồng ý thiếu nữa"): cùng loại khoá, số cuối = 1000 + số người thiếu để không lẫn với khoá thừa.
 export const khoaThua = (d, ca, cs, diff) => { const n = Math.round(Number(diff) || 0); return `bld:${String(d).replace(/-/g, '')}:${CA.indexOf(ca) + 1}:${CS.indexOf(cs) + 1}:${n < 0 ? 1000 - n : n}`; };
 // 16/12 ô đỏ "quên giờ" của ngày (khung Máy sửa trên HRM): HRM có đúng một trong giờ vào / ra, hoặc ca web đi làm mà HRM không chấm công (HRM tự phạt cả ca / có ca không giờ)
-export const quenGio = (r) => { const h = r?.hrm; if (!h) return false;
+export const quenGio = (r) => { const h = r?.hrm; if (!h || r.nhan?.includes('xem') || r.nhan?.includes('kdb')) return false;   // dòng "không so" (chỉ xem / việc kế toán): không đếm
   if (!h.khongCa && !!h.vao !== !!h.ra) return true;
   return r.kieu === 'lam' && !!r.web && (h.khongCa ? Number(h.tu) > 0 : !h.vao && !h.ra); };
 export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [], thuKhac = {}, tep = '0' } = {}) {   // tep = tepSo(giờ lưu file HRM)   // thuKhac = { mã số người: số ca thử việc đã tích ở THÁNG KHÁC }

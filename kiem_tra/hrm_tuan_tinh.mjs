@@ -180,11 +180,11 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
   const V0 = chay({ covers: CO });   // dòng sổ mặc định cùng số với việc (tiền, quán) — dòng chờ khác số thì máy không làm
   const dso = (id, k, trang, o = {}) => ({ id, k, tu: TU, loai: k.startsWith('lich') ? 'lich' : k.startsWith('tru') ? 'tru' : 'cong', ngay: N, cs: 'LHP', tien: tim(V0.viec, k)?.tien ?? 0, trang, lam_luc: '2026-11-06 08:41:00', ...o });
   { const M = may({ covers: CO }), x = M.get('x2:12'), t = M.get('tru:12'), l = M.get('phat:13');
-    ok(x && !x.giu && x.lop === 'cho' && x.chu === 'Máy sẽ lập khi anh Đồng ý ở Chốt tuần' && t && !t.giu && t.chu === 'Máy sẽ lập khi anh Đồng ý ở Chốt tuần', 'J1. tuần đang chốt, chưa Đồng ý: phiếu x2 và phiếu trừ "Máy sẽ lập khi anh Đồng ý ở Chốt tuần", không giữ ô tích');
-    ok(l && !l.giu && l.lop === 'cho' && l.chu === 'Máy sẽ thêm lịch khi anh Đồng ý ở Chốt tuần' && M.size === 3, 'J2. bỏ ca HRM chưa có lịch: "Máy sẽ thêm lịch khi anh Đồng ý ở Chốt tuần"'); }
+    ok(x && !x.giu && x.lop === 'cho' && x.chu === 'Máy sẽ lập khi anh tích ở dòng Máy sửa HRM ↓' && t && !t.giu && t.chu === 'Máy sẽ lập khi anh tích ở dòng Máy sửa HRM ↓', 'J1. tuần đang chốt, chưa Đồng ý: phiếu x2 và phiếu trừ "Máy sẽ lập khi anh tích ở dòng Máy sửa HRM ↓", không giữ ô tích');
+    ok(l && !l.giu && l.lop === 'cho' && l.chu === 'Máy sẽ thêm lịch khi anh tích ở dòng Máy sửa HRM ↓' && M.size === 3, 'J2. bỏ ca HRM chưa có lịch: "Máy sẽ thêm lịch khi anh tích ở dòng Máy sửa HRM ↓"'); }
   ok(may({ covers: CO, tuanChot: [] }).size === 0 && may({ covers: CO, tuanChot: ['2026-11-09'] }).size === 0, 'J3. tuần chưa chốt / ngày ngoài tuần đang chốt → không có gì (trang giữ ô "đồng ý lập" như cũ)');
   { const t = may({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }).get('tru:12');
-    ok(t && !t.giu && t.chu === 'Máy sẽ lập phiếu cộng chênh 85.000đ khi anh Đồng ý ở Chốt tuần', 'J4. HRM đã tự phạt ca nghỉ nhờ quản lý tìm: chữ ở phiếu trừ nói máy lập phiếu cộng chênh'); }
+    ok(t && !t.giu && t.chu === 'Máy sẽ lập phiếu cộng chênh 85.000đ khi anh tích ở dòng Máy sửa HRM ↓', 'J4. HRM đã tự phạt ca nghỉ nhờ quản lý tìm: chữ ở phiếu trừ nói máy lập phiếu cộng chênh'); }
   { const t = may({ covers: [thay(12, 10, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }).get('tru:12');
     ok(t && !t.giu && t.lop === 'ok' && t.chu === '✓ HRM phạt 200.000đ đúng bằng tiền trừ', 'J5. HRM phạt đúng bằng tiền trừ → không cần lập, không ô tích'); }
   { const x = may({ covers: [thay(11, 5.75, { helper: '9 – Web 9', helper_id: 9 })], rows: [nv(7), nv(9)] }).get('x2:11');
@@ -193,8 +193,8 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     ok(M.get('x2:12')?.chu === '✓ Máy đã lập trên HRM 06/11 08:41' && M.get('x2:12').lop === 'ok' && !M.get('x2:12').giu, 'J7. sổ "đã làm": "✓ Máy đã lập trên HRM dd/mm hh:mm"');
     ok(M.get('tru:12')?.chu === '✓ Máy đã lập trên HRM 06/11 08:41 · đã thấy trên HRM' && M.get('phat:13')?.chu === '✓ Máy đã thêm lịch 06/11 08:41 · HRM đã phạt 200.000đ', 'J8. sổ "đã thấy": phiếu "· đã thấy trên HRM", lịch "· HRM đã phạt 200.000đ"'); }
   { const M = may({ covers: CO, so: [dso(701, 'x2:12', 'loi', { loai: 'cong', loi: 'HRM báo 0 dòng hợp lệ' }), dso(702, 'tru:12', 'cho'), dso(703, 'lich:13', 'cho_xoa')] });
-    ok(M.get('x2:12')?.lop === 'do' && M.get('x2:12').chu === 'Máy lỗi: HRM báo 0 dòng hợp lệ — anh xem ở Chốt tuần', 'J9. sổ lỗi: đỏ, ghi lỗi');
-    ok(M.get('tru:12')?.chu === 'Anh đã Đồng ý — máy sẽ lập trong lượt tới' && M.get('phat:13')?.chu === 'Anh đã Hoàn lại — máy sẽ gỡ lịch trên HRM', 'J10. sổ chờ: đã Đồng ý chờ máy · đã Hoàn lại chờ máy gỡ'); }
+    ok(M.get('x2:12')?.lop === 'do' && M.get('x2:12').chu === 'Máy lỗi: HRM báo 0 dòng hợp lệ — xem dòng Máy sửa HRM', 'J9. sổ lỗi: đỏ, ghi lỗi');
+    ok(M.get('tru:12')?.chu === 'Anh đã cho máy làm — máy sẽ lập trong lượt tới' && M.get('phat:13')?.chu === 'Anh đã Hoàn lại — máy sẽ gỡ lịch trên HRM', 'J10. sổ chờ: đã Đồng ý chờ máy · đã Hoàn lại chờ máy gỡ'); }
   { const M = may({ covers: CO, so: [dso(702, 'tru:12', 'da_hoan', { xoa_luc: '2026-11-07 10:05:00' }), dso(701, 'x2:12', 'loi_xoa', { loai: 'cong', loi: 'không thấy phiếu' })] });
     ok(M.get('tru:12')?.chu === 'Đã hoàn lại 07/11 10:05 — máy đã xoá phiếu trên HRM, không làm lại; cần lập thì tích như cũ' && M.get('tru:12').giu === true && M.get('x2:12')?.chu === 'Máy lỗi khi xoá phiếu: không thấy phiếu' && M.get('x2:12').lop === 'do' && !M.get('x2:12').giu, 'J11. sổ đã hoàn lại: máy không làm lại → trả ô "đồng ý lập" (anh tự lập như cũ) · xoá lỗi: đỏ, không ô tích'); }
   { const M = may({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)], so: [dso(704, 'bu:12', 'da_lam', { loai: 'cong', tien: 85000 })] });
@@ -210,7 +210,7 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
   { const x = may({ covers: CO, tuanChot: [], so: [dso(701, 'x2:12', 'cho')] }).get('x2:12');
     ok(x && x.giu === true && x.lop === 'do' && /tuần đã mở lại/.test(x.chu), 'J17. (rà soát I5) đã Đồng ý mà tuần mở lại, chưa chốt lại: máy không lập → trả ô "đồng ý lập" (không để phiếu lọt khỏi file cuối tháng)'); }
   { const M = may({ covers: CO, so: [dso(701, 'x2:12', 'cho', { tien: 1 }), dso(702, 'tru:12', 'cho')] });
-    ok(M.get('x2:12')?.giu === true && /số liệu đã đổi/.test(M.get('x2:12').chu) && M.get('tru:12')?.giu === false && M.get('tru:12').chu === 'Anh đã Đồng ý — máy sẽ lập trong lượt tới', 'J18. (rà soát M1) đã Đồng ý mà số liệu đã đổi (máy không làm): trả ô tích, ghi rõ; còn đúng số thì chờ máy như cũ'); }
+    ok(M.get('x2:12')?.giu === true && /số liệu đã đổi/.test(M.get('x2:12').chu) && M.get('tru:12')?.giu === false && M.get('tru:12').chu === 'Anh đã cho máy làm — máy sẽ lập trong lượt tới', 'J18. (rà soát M1) đã Đồng ý mà số liệu đã đổi (máy không làm): trả ô tích, ghi rõ; còn đúng số thì chờ máy như cũ'); }
   { const x = may({ covers: CO, so: [dso(701, 'x2:12', 'loi', { loai: 'cong', loi: 'HRM báo 0 dòng hợp lệ' })] }).get('x2:12');
     ok(x && x.giu === true && x.lop === 'do', 'J19. (rà soát I5) máy lỗi: trả ô "đồng ý lập" (phiếu HRM đã có thì file tự bỏ như cũ)'); } }
 

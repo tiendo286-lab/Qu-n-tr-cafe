@@ -321,7 +321,10 @@ const N = '2026-11-05';
   ok(q('lam', W0, { vao: '06:44', ra: '' }) && q('lam', W0, { vao: '', ra: '12:30' }) && q('lam', W0, { khongCa: true, tu: 200000, vao: '', ra: '' }) && q('lam', W0, { vao: '', ra: '' })
     && q('hrm', null, { vao: '06:44', ra: '' }), 'T4. quên giờ: thiếu ra · thiếu vào · HRM tự phạt cả ca · có ca không giờ · ca chỉ HRM thiếu giờ ra');
   ok(!q('lam', W0, { vao: '06:44', ra: '12:30' }) && !q('lam', W0, null) && !q('lam', W0, { khongCa: true, tu: 0, cong: 50000, vao: '', ra: '' }) && !q('nghi', null, { khongCa: true, tu: 200000, vao: '', ra: '' })
-    && !quenGio(null), 'T5. không phải quên giờ: đủ giờ · HRM không có ca · chỉ có phiếu · người nghỉ bị HRM tự phạt'); }
+    && !quenGio(null), 'T5. không phải quên giờ: đủ giờ · HRM không có ca · chỉ có phiếu · người nghỉ bị HRM tự phạt');
+  // 16/12 tối (số thật): ca kế toán LHP chỉ chấm vào → lịch tháng ngày nào cũng "1 quên giờ". Dòng "không so" (chỉ xem / việc kế toán) không đếm.
+  ok(!quenGio({ kieu: 'lam', web: W0, hrm: { vao: '06:51', ra: '' }, nhan: ['xem'] }) && !quenGio({ kieu: 'lam', web: W0, hrm: { vao: '06:51', ra: '' }, nhan: ['kdb'] }) && quenGio({ kieu: 'lam', web: W0, hrm: { vao: '06:51', ra: '' }, nhan: [] }),
+    'T6. ca chỉ xem (chấm thẳng trên HRM) / việc kế toán: không đếm quên giờ; người thường vẫn đếm'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
