@@ -1,10 +1,10 @@
 // Duyệt theo buổi › Chốt tuần — khung "Máy sửa trên HRM" của tuần đã chốt (đối soát HRM tuần phần 3, anh Tiến chốt 15/12/2026 23:49).
 // Việc máy làm (napTuan) so với sổ (app_hrm_so_ds): việc mới chờ Chủ Đồng ý · việc máy đã làm / đã thấy trên HRM / lỗi · việc máy bỏ qua (anh tự làm như cũ),
 // Hoàn lại từng việc, sổ + nhật ký máy. Đồng ý / Hoàn lại / "Từ nay tự lập không cần hỏi": chỉ Chủ (máy chủ cũng chặn); Quản lý tổng chỉ xem.
-import { MAX_VIEC, PHAT_HRM_CA, fileCu, hangCa, soVoiSo } from '../hrm_tuan_tinh.js?v=2026.12.15.6';
-import { napTuan } from '../hrm_may.js?v=2026.12.15.6';
-import { rpc } from '../sb.js?v=2026.12.15.6';
-import { html, str } from '../ui.js?v=2026.12.15.6';
+import { MAX_VIEC, PHAT_HRM_CA, fileCu, hangCa, soVoiSo } from '../hrm_tuan_tinh.js?v=2026.12.16.1';
+import { napTuan } from '../hrm_may.js?v=2026.12.16.1';
+import { rpc } from '../sb.js?v=2026.12.16.1';
+import { html, str } from '../ui.js?v=2026.12.16.1';
 
 export const MAY_CSS = `#db-tuan .hm{border:1px dashed #1f6feb;background:#f5f8ff;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
 #db-tuan .hm-ds{display:flex;flex-direction:column}

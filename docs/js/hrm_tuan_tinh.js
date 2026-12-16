@@ -7,9 +7,9 @@
 // Phạt HRM theo ca: quỹ L.phatQuen['mã|ngày|chi nhánh'] (tổng phạt ngày − phạt theo ca) chia lần lượt cho các ca bỏ rồi ca nhờ quản lý tìm, mỗi ca tối đa PHAT_HRM_CA.
 // Cùng ngày · chi nhánh người đó còn ca đi làm mà HRM không có chấm công → phạt HRM có thể là của ca đó → bỏ qua cả nhóm, anh xem (không lập chênh).
 // Người / ca trả ngoài: không có việc. Người anh chấm trực tiếp trên HRM (CHI_XEM): máy không sửa.
-import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.15.6';
-import { phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.15.6';
-import { CA, CHI_XEM } from './bang_luong_ngay_tinh.js?v=2026.12.15.6';
+import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.16.1';
+import { phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.16.1';
+import { CA, CHI_XEM } from './bang_luong_ngay_tinh.js?v=2026.12.16.1';
 
 export const PHAT_HRM_CA = 200000;   // mức HRM tự phạt một ca có lịch mà không chấm công (anh Tiến 15/12: "nhầm 200k")
 export const MAX_VIEC = 60;          // một lượt quá ngần này việc (phiếu + lịch) → máy dừng, chờ anh
