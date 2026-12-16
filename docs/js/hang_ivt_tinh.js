@@ -1,0 +1,102 @@
+// Hàng hoá theo phiếu IVT (đợt 1, chỉ xem) — hàm thuần, không đụng DOM, không gọi máy chủ.
+// Ghép danh sách lần nhận (app_nh_list) với danh sách thanh toán kho (app_hh_tt) thành MỘT dòng cho mỗi phiếu kho:
+// phiếu xuất XNB của kho đi cặp với phiếu nhập NNB cùng số của quán trên IVT.
+// Thiết kế: tai_lieu/superpowers/specs/2026-12-16-hang-hoa-theo-phieu-ivt-design.md
+// Đợt 1 CHƯA có số liệu IVT (ô "IVT nhập kho" luôn xám) và CHƯA đổi luật trả kho: "trả được" theo đúng máy chủ (ly_do trống).
+
+const O = (kieu, chu) => ({ kieu, chu });
+const num = (x) => (x == null || x === '' ? null : Number(x));
+const q = (x) => (x == null ? '—' : String(Math.round(Number(x) * 1000) / 1000).replace('.', ','));
+
+// Số phiếu nhập của quán trên IVT: cùng số với phiếu xuất, đổi tiền tố XNB → NNB.
+export const nnbCua = (xnb) => (/^XNB\d+$/.test(String(xnb || '')) ? 'NNB' + String(xnb).slice(3) : '');
+
+const got = (l) => num(l.qty_checked) ?? num(l.qty_received);   // số quản lý chốt, chưa có thì số nhân viên ghi
+const coAnh = (l) => (l.photos || []).length > 0;
+
+function mon(l, daNhan) {
+  const ivt = num(l.qty_invoice); const g = got(l);
+  let ghi = 'Khớp'; let kieu = 'ok';
+  if (!daNhan) { ghi = 'Chưa nhận'; kieu = 'off'; }
+  else if (ivt == null) { ghi = 'Ngoài phiếu'; kieu = 'warn'; }
+  else if (g == null || g < ivt) { ghi = `Thiếu ${q(ivt - (g || 0))}`; kieu = 'warn'; }
+  else if (g > ivt) { ghi = `Thừa ${q(g - ivt)}`; kieu = 'warn'; }
+  else if (g > 0 && !coAnh(l)) { ghi = 'Thiếu ảnh'; kieu = 'warn'; }
+  return { ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
+}
+
+function motPhieu(d, t, con) {
+  const x = d || {}; const tt = t || null;
+  const cu = !!(x.cu_at || (tt && tt.cu));
+  const xnb = String(x.doc_no || (tt && tt.doc_no) || '');
+  const coPhieu = !!xnb;
+  const cs = x.branch_code || (tt && tt.code) || '';
+  const L = x.lines || [];
+  const daNhan = cu || (!!d && x.state !== 'dang_chuyen');
+  const nMon = x.n_lines ?? L.length;
+  const coHang = L.filter((l) => (got(l) || 0) > 0);
+  const nKhongAnh = cu ? 0 : (x.n_unphoto ?? coHang.filter((l) => !coAnh(l)).length);
+  const nThieuDong = L.filter((l) => num(l.qty_invoice) != null && (got(l) ?? 0) < num(l.qty_invoice)).length;
+  const nThieu = daNhan && !cu ? Math.max(Number((tt && tt.thieu) || 0), x.recon_at ? 0 : nThieuDong) : 0;
+  const thua = (con || []).map((c) => ({ ten: (c.lines || []).map((l) => l.name).filter(Boolean).join(', '), sl: (c.lines || []).reduce((s, l) => s + (got(l) || 0), 0), coPhieu: !!c.doc_no }));
+  const thuaCho = thua.filter((u) => !u.coPhieu).length;
+  const tra = tt ? tt.tra : null;
+  const daTra = !!(tra && tra.trang_thai === 'xong');
+  const tien = coPhieu ? (num(tt && tt.total) ?? num(x.total)) : null;
+
+  const o = {
+    hang: !d ? O('mute', '—') : cu ? O('ok', 'Đã nhận (phiếu cũ)') : !daNhan ? O('off', 'Chưa nhận')
+      : nThieu ? O('warn', `Thiếu ${nThieu} món`) : thua.length ? O('warn', `Thừa ${thua.length} món`) : O('ok', `Đủ ${nMon}/${nMon} món`),
+    anh: !d ? O('mute', '—') : cu ? O('mute', 'Không cần') : !daNhan ? O('off', `0/${nMon}`)
+      : O(nKhongAnh || !coHang.length ? 'warn' : 'ok', `${Math.max(coHang.length - nKhongAnh, 0)}/${coHang.length}`),
+    ql: !d ? O('mute', '—') : cu || x.recon_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : daNhan ? O('warn', 'Chờ soát') : O('mute', 'Chưa'),
+    kt: !d ? O('mute', '—') : cu || x.kt_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : !x.recon_at ? O('mute', 'Chưa') : O('warn', coPhieu ? 'Chờ soát' : 'Chờ ghép'),
+    ivt: O('mute', 'Chưa có số liệu IVT'),
+    tra: !tt ? O('mute', '—') : daTra ? O('ok', 'Đã trả') : tra ? O('warn', 'Chờ kế toán nhận tiền') : !coPhieu ? O('mute', 'Chưa có tiền') : tt.tick ? O('ok', 'Đã tích') : O('mute', 'Chưa trả'),
+  };
+
+  // Đang chờ ai — xét lần lượt theo đường đi của phiếu (thiết kế mục 5).
+  let cho = null;
+  if (d && !cu) {
+    if (!daNhan) cho = { ai: `Nhân viên ${cs}`.trim(), viec: 'nhận hàng và chụp ảnh' };
+    else if (nKhongAnh) cho = { ai: `Nhân viên ${cs}`.trim(), viec: `chụp bù ảnh ${nKhongAnh} món` };
+    else if (!x.recon_at) cho = { ai: `Quản lý ${cs}`.trim(), viec: `soát ảnh ${nMon} món` };
+    else if (!coPhieu) cho = { ai: 'Kế toán', viec: 'ghép phiếu IVT khi kho làm xong' };
+    else if (!x.kt_at) cho = { ai: 'Kế toán', viec: 'soát ảnh' };
+    else if (nThieu) cho = { ai: 'Kho tổng', viec: `mang sang ${nThieu} món còn thiếu` };
+    else if (thuaCho) cho = { ai: 'Kho tổng', viec: 'làm thêm phiếu IVT cho hàng thừa' };
+  }
+  if (!cho && tra && !daTra) cho = { ai: 'Kế toán', viec: 'bấm Đã nhận tiền ở Quỹ kho' };
+  const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do;
+  if (!cho && !daTra && !traDuoc) cho = { ai: tt ? 'Chưa trả được' : 'Chưa rõ', viec: (tt && tt.ly_do) || 'không có trong danh sách thanh toán kho' };
+
+  return {
+    id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
+    xnb, nnb: nnbCua(xnb), tien, o, cho, traDuoc, daTra, cu, thua,
+    mon: L.map((l) => mon(l, daNhan)),
+    nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
+  };
+}
+
+// nh: kết quả app_nh_list; tt: kết quả app_hh_tt. Hai hàm lọc quyền khác nhau nên phiếu có thể chỉ có ở một bên.
+export function ghepPhieu(nh, tt) {
+  const A = (nh && nh.rows) || []; const B = (tt && tt.rows) || [];
+  const ids = new Set(A.map((d) => d.id));
+  const tOf = new Map(B.map((t) => [t.id, t]));
+  const laCon = (d) => d.split_from && ids.has(d.split_from);          // phiếu con hàng thừa: gộp vào phiếu gốc
+  const conOf = (id) => A.filter((d) => d.split_from === id && laCon(d));
+  const conIds = new Set(A.filter(laCon).map((d) => d.id));
+  const out = A.filter((d) => !laCon(d)).map((d) => motPhieu(d, tOf.get(d.id), conOf(d.id)));
+  B.filter((t) => !ids.has(t.id) && !conIds.has(t.id) && !(t.tach && !t.doc_no)).forEach((t) => out.push(motPhieu(null, t, [])));
+  return out.sort((a, b) => (a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : b.id - a.id));   // ngày mới nhất trước
+}
+
+const vuong = (p) => !p.daTra && !p.traDuoc;
+const cong = (xs) => ({ so: xs.length, tien: xs.reduce((s, p) => s + (p.tien || 0), 0) });
+
+export const tongHop = (ps) => ({
+  tong: cong((ps || []).filter((p) => p.tien != null)), traDuoc: cong((ps || []).filter((p) => p.traDuoc)),
+  vuong: cong((ps || []).filter(vuong)), daTra: cong((ps || []).filter((p) => p.daTra)),
+});
+
+export const locPhieu = (ps, tab) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc) : ps);
