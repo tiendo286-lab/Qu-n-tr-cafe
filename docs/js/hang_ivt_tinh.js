@@ -12,7 +12,7 @@ const q = (x) => (x == null ? '—' : String(Math.round(Number(x) * 1000) / 1000
 export const nnbCua = (xnb) => (/^XNB\d+$/.test(String(xnb || '')) ? 'NNB' + String(xnb).slice(3) : '');
 
 const got = (l) => num(l.qty_checked) ?? num(l.qty_received);   // số quản lý chốt, chưa có thì số nhân viên ghi
-const coAnh = (l) => (l.photos || []).length > 0;
+const coAnh = (l) => (Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0)) > 0;   // máy chủ trả số ảnh của món (một con số)
 
 function mon(l, daNhan) {
   const ivt = num(l.qty_invoice); const g = got(l);

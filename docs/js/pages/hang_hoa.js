@@ -85,7 +85,7 @@ export async function render({ params, can }) {
   return params.tab === 'bc' ? listPage(params, can, 'bc') : listPage(params, can, 'nhan');
 }
 
-const tabsNav = (tab, q, cn = null) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'tt' ? 'on' : ''}" href="${qs(HH, { tab: 'tt', cn: cn ?? '' })}">Thanh toán kho</a></nav>`;
+const tabsNav = (tab, q, cn = null) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'tt' ? 'on' : ''}" href="${qs(HH, { tab: 'tt', cn: cn ?? '' })}">Thanh toán kho</a></nav><div class="st-meta" id="hh-ivt-link"><a href="${qs('#/hang-hoa/ivt', { cn: cn ?? '' })}">Xem theo phiếu IVT (bản thử) ›</a></div>`;
 const TT_HEAD = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Chủ tích từng phiếu đã xong để trả kho tổng. Tiền trả bằng đúng tổng các phiếu đã tích.</div></div></div>`;
 const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') || d.work_date || '';
 

@@ -55,6 +55,9 @@ const P4 = ghepPhieu({ rows: [] }, { rows: [{ id: 7, doc_no: 'XNB7', code: 'HS',
 eq(P4.length, 1); eq(P4[0].cs, 'HS'); eq(P4[0].o.hang.chu, '—'); eq(P4[0].tien, 100); eq(P4[0].mon.length, 0);
 const P5 = ghepPhieu({ rows: [row(8, 'HS', '03', 900)] }, { rows: [] });
 eq(P5.length, 1); eq(P5[0].traDuoc, false); eq(P5[0].o.tra.chu, '—'); eq(P5[0].tien, 900);
+// máy chủ trả số ảnh của món là MỘT CON SỐ (không phải danh sách)
+const P6 = ghepPhieu({ rows: [row(9, 'HS', '04', 100, { n_unphoto: undefined, lines: [{ name: 'A', unit: 'Hộp', qty_invoice: 2, qty_received: 2, qty_checked: 2, photos: 2 }, { name: 'B', unit: 'Hộp', qty_invoice: 1, qty_received: 1, qty_checked: 1, photos: 0 }] })] }, { rows: [t(9, 100)] });
+eq(P6[0].mon[0].coAnh, true, 'ảnh là số'); eq(P6[0].mon[1].coAnh, false); eq(P6[0].o.anh.chu, '1/2'); eq(P6[0].cho.viec, 'chụp bù ảnh 1 món');
 const T0 = tongHop([]); eq(T0.tong, { so: 0, tien: 0 }); eq(T0.vuong, { so: 0, tien: 0 });
 // phiếu tách mà phiếu gốc không có trong danh sách: vẫn hiện một dòng
 eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);

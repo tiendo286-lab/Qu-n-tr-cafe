@@ -416,6 +416,7 @@ export function makeNh(T, me) {
       p.lines.forEach((x, k) => addLine(p_id, x, k + 1, { qty_invoice: x.qty, price: x.price, amount: x.amount })); return [];
     },
     app_nh_list({ p_month, p_branch, p_from, p_to, p_kind }) {
+      if (window.__IVT && window.__IVT.loi === 'nh') throw new Error('giả lỗi đọc danh sách');   // flow_ivt1
       if (!can('ke_toan') && !can('doi_soat')) throw new Error('Bạn không có quyền xem nhập hàng.');
       const all = T.delivery_invoices.filter((i) => !p_branch || i.branch_id === p_branch).map((i) => json(i));
       // bước 167 (tệp 146): khoảng ngày theo loại ngày
