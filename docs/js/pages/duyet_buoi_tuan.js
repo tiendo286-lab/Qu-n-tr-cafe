@@ -2,8 +2,8 @@
 // Chốt rồi: không sửa nghỉ / làm hộ / x2 / trừ / phạt của tuần (máy chủ chặn); chỉ Chủ mở lại. Dùng cho đối soát chấm công hằng tuần với HRM.
 // 16/12 tối (anh Tiến: "chốt tháng đối soát lương gộp chung"): khung "Máy sửa trên HRM" chuyển sang Chốt tháng › Đối soát lương HRM (bang_luong_ngay.js + ../bln_may.js) —
 // ở đây chỉ còn thẻ tuần; tuần đã chốt có đường "Việc máy sửa HRM của tuần → Đối soát lương HRM" (mở đúng thứ Hai của tuần).
-import { rpc } from '../sb.js?v=2026.12.16.2';
-import { $, html, str } from '../ui.js?v=2026.12.16.2';
+import { rpc } from '../sb.js?v=2026.12.16.3';
+import { $, html, str } from '../ui.js?v=2026.12.16.3';
 
 export const TUAN_CSS = `#db-tuan{display:flex;flex-direction:column;gap:10px;max-width:760px}
 #db-tuan .tw-dong{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}

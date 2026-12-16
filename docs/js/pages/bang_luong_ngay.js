@@ -4,20 +4,20 @@
 // Số liệu: app_bc_luong_ngay (tệp 304) + app_bang_cong + app_bc_hrm + file Báo cáo lương đã lưu (app_bc_hrm_file). Phép tính ở ../bang_luong_ngay_tinh.js.
 // 16/12 tối (anh Tiến chốt "Gộp vào một bảng" → "Chốt, dòng con"): việc MÁY sửa trên HRM của tuần đã Chốt tuần nằm ngay ở bảng Theo ngày — dòng xanh
 // "└ Máy sửa HRM" dưới người đó, thanh tuần trên bảng ngày (tích / cho máy làm / tự lập / sổ), lịch có gạch tuần đã chốt + "N việc máy" + "N quên giờ" (../bln_may.js).
-import { docTrang } from '../bang_cong_hrm.js?v=2026.12.16.2';
-import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.16.2';
-import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.16.2';
-import { apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.16.2';
-import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo, quenGio } from '../bang_luong_ngay_tinh.js?v=2026.12.16.2';
-import { xlsx } from '../excel.js?v=2026.12.16.2';
-import { MAX_VIEC, mayLo } from '../hrm_tuan_tinh.js?v=2026.12.16.2';
-import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.16.2';
-import { quenNho } from '../hrm_may.js?v=2026.12.16.2';
-import { MAY_CSS, demMay, dongCon, ganViec, goiGui, laViec, napMay, thanhTuan, tichBar, tichCua } from '../bln_may.js?v=2026.12.16.2';
-import { rpc } from '../sb.js?v=2026.12.16.2';
-import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.16.2';
-import { render as rerender } from '../app.js?v=2026.12.16.2';
-import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.16.2';
+import { docTrang } from '../bang_cong_hrm.js?v=2026.12.16.3';
+import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.16.3';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.16.3';
+import { apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.16.3';
+import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo, quenGio } from '../bang_luong_ngay_tinh.js?v=2026.12.16.3';
+import { xlsx } from '../excel.js?v=2026.12.16.3';
+import { MAX_VIEC, mayLo } from '../hrm_tuan_tinh.js?v=2026.12.16.3';
+import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.16.3';
+import { quenNho } from '../hrm_may.js?v=2026.12.16.3';
+import { MAY_CSS, demMay, dongCon, ganViec, goiGui, laViec, napMay, thanhTuan, tichBar, tichCua } from '../bln_may.js?v=2026.12.16.3';
+import { rpc } from '../sb.js?v=2026.12.16.3';
+import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.16.3';
+import { render as rerender } from '../app.js?v=2026.12.16.3';
+import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.16.3';
 
 export const perm = 'bao_cao';
 
