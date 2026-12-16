@@ -14,6 +14,7 @@ import { MAX_VIEC, mayLo } from '../hrm_tuan_tinh.js?v=2026.12.16.3';
 import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.16.3';
 import { quenNho } from '../hrm_may.js?v=2026.12.16.3';
 import { MAY_CSS, demMay, dongCon, ganViec, goiGui, laViec, napMay, thanhTuan, tichBar, tichCua } from '../bln_may.js?v=2026.12.16.3';
+import { TUAN_CSS, bamTuan, tuanHtml } from '../bln_tuan.js?v=2026.12.16.3';   // khung Chốt tuần đầu trang (16/12 tối, thay thẻ Chốt tuần ở Duyệt theo buổi)
 import { rpc } from '../sb.js?v=2026.12.16.3';
 import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.16.3';
 import { render as rerender } from '../app.js?v=2026.12.16.3';
@@ -93,7 +94,7 @@ dialog:has(#bln-hop) { max-width: 780px; }   /* bảng giờ hai bên cần rộ
 #bln .bln-giua { text-align: center !important; color: #7a6e64; }
 #bln .bln-t tr.coct td { border-bottom: 0; } #bln .bln-t tr.hctr td { padding-top: 0; }   /* dòng chi tiết HRM dính liền dòng người (16/12) */
 ${raw(ctCss('#bln'))}
-${raw(MAY_CSS)}
+${raw(MAY_CSS)}${raw(TUAN_CSS)}
 </style>`;
 
 const thang = (p) => { const nay = new Date(Date.now() + 7 * 3600e3), truoc = new Date(Date.UTC(nay.getUTCFullYear(), nay.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
@@ -228,12 +229,14 @@ export async function render({ params, me }) {
   const month = thang(params.thang), ml = `${month.slice(5)}/${month.slice(0, 4)}`;
   let W = null, loiW = '';
   let CVT = null, BU = null, G = [];   // G = mã thử việc đã ghép với mã HRM (app_bc_ma_ghep)   // BU = app_bc_hrm_bu_ds { can, ds } (tệp 303)
+  let TD = null;   // TD = app_hrm_tuan_ds { tuan, hom_nay, la_chu } | { loi } — khung Chốt tuần đầu trang (../bln_tuan.js)
   let HS = null, loiHS = '';   // HS = app_hrm_so_thang { tuan_chot, so } (tệp 312): tuần đã Chốt tuần + sổ máy sửa HRM của tháng
   const [D, X, H, KT, F] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }).catch(() => null), rpc('app_ca_helpers').catch(() => null),
     rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []), nhoDoc(month),
     rpc('app_bc_luong_ngay', { p_month: month }).then((r) => { W = r || []; }).catch((e) => { loiW = e.message || String(e); }),
     rpc('app_cv_thang', { p_month: month }).then((r) => { CVT = r; }).catch(() => {}),
     rpc('app_bc_hrm_bu_ds', { p_month: month }).then((r) => { BU = r; }).catch(() => {}),
+    rpc('app_hrm_tuan_ds').then((r) => { TD = r; }).catch((e) => { TD = { loi: e?.message || String(e) }; }),
     rpc('app_bc_ma_ghep').then((r) => { G = Array.isArray(r) ? r : []; }).catch(() => {}),
     rpc('app_hrm_so_thang', { p_month: month }).then((r) => { HS = r; }).catch((e) => { loiHS = e.message || String(e); })]);
   apDungGhep(W, D, G);   // ghép mã TV → mã HRM trước khi so / lập phiếu
@@ -287,7 +290,7 @@ export async function render({ params, me }) {
     if (TC().has(tu)) { const W = mayW(tu); if (W) return thanhTuan(W, { thang: month, d: ngay });
       return html`<div class="hm" data-hm="${tu}"><div class="st-meta">${tuan}: đang tính việc máy sửa trên HRM…</div></div>`; }
     const daMo = (HS.so || []).some((s) => String(s.ngay) >= tu && String(s.ngay) <= den);   // sổ có việc mà tuần không còn chốt = đã mở lại
-    return html`<div class="st-meta" id="bln-may-chua" style="margin-bottom:8px">${tuan} ${daMo ? 'đã mở lại — máy không làm thêm; việc máy đã làm vẫn ghi ở cột Lệch chỗ nào. Chốt lại ở' : 'chưa chốt — máy chưa sửa HRM; chốt ở'} <a href="#/quan-ly/duyet-buoi?xem=tuan">Duyệt theo buổi › Chốt tuần</a>.</div>`; };
+    return html`<div class="st-meta" id="bln-may-chua" style="margin-bottom:8px">${tuan} ${daMo ? 'đã mở lại — máy không làm thêm; việc máy đã làm vẫn ghi ở cột Lệch chỗ nào. Chốt lại ở' : 'chưa chốt — máy chưa sửa HRM; chốt ở'} khung Chốt tuần đầu trang <button type="button" class="btn sm secondary" data-len-tuan>↑ Lên khung Chốt tuần</button></div>`; };
   const bangHtml = () => { const tu = thuHai(ngay); return html`${ngayDau()}${mayDau()}${ngayHtml(B, ngay, chiLech, db, { W: TC().has(tu) ? mayW(tu) : null, chiMay })}`; };
   const vmNgay = (d) => (mayW(thuHai(d))?.dong || []).filter((x) => String(x.v.d) === d && laViec(x)).length;   // số việc máy của một ngày (ô lịch)
   const luc = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || ''); return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}` : (t || ''); };
@@ -326,6 +329,7 @@ export async function render({ params, me }) {
       <div class="bln-box bln-row" style="justify-content:space-between"><div class="bln-row"><strong>Tháng</strong><input class="input sm" type="month" id="bln-m" value="${month}" aria-label="Tháng"><div id="bln-file">${fileHtml()}</div></div>
         <label class="btn sm secondary" style="cursor:pointer">${L ? 'Tải lại' : 'Chọn'} Báo cáo lương HRM<input type="file" id="bln-fl" accept=".xlsx,.xls" hidden></label></div>
       ${hrmSyncHtml()}
+      <div id="bln-tuanw">${tuanHtml(TD)}</div>
       <div id="bln-fkq"></div><div id="bln-ghepw">${ghepHtml({ W, L, G, ml, sua: true })}</div><div id="bln-cuoiw">${cuoi()}</div><div id="bln-than">${than()}</div></div>`,
     mount: () => {
       const ve = () => { $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); $('#bln-cuoiw').innerHTML = str(cuoi()); $('#bln-ghepw').innerHTML = str(ghepHtml({ W, L, G, ml, sua: true })); };
@@ -352,6 +356,9 @@ export async function render({ params, me }) {
         b.disabled = true;
         try { if (dy) { await rpc('app_hrm_so_dong_y', p); tichCua(tu).clear(); } else await rpc('app_hrm_so_hoan', { p_id: Number(b.dataset.mhoan) }); await napLai(tu); }
         catch (e) { b.disabled = false; window.alert(e?.message || String(e)); } });
+      // khung Chốt tuần đầu trang: Chốt tuần / Mở lại tuần → vẽ lại khung + tính lại việc máy của tuần đó (bảng ngày, file Cuối tháng); nút "Lên khung Chốt tuần" ở bảng ngày
+      $('#bln').addEventListener('click', async (ev) => { if (ev.target.closest('[data-len-tuan]')) { $('#bln-tuan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+        await bamTuan(ev, TD, async (tu) => { const k = $('#bln-tuanw'); if (k) k.innerHTML = str(tuanHtml(TD)); await napLai(tu); }); });
       napNen();   // nạp việc máy của mọi tuần đã chốt trong tháng (thẻ ẩn thì chờ hiện ra)
       const vePt = () => { const k = $('#bln-ptk'); if (k) k.innerHTML = str(ptHtml()); };
       const veNv = () => { const k = $('#bln-nvk'); if (k) k.innerHTML = str(nvHtml(B, ml, Lc, moNv)); };   // chỉ vẽ lại bảng — ô tìm giữ nguyên chữ đang gõ

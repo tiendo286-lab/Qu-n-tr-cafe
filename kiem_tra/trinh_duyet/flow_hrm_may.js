@@ -1,6 +1,6 @@
 // Bài thử 16/12 (tệp 312): máy sửa HRM cho tuần đã Chốt tuần (anh Tiến chốt 15/12 23:49).
 //  Phần A — mô-đun web của máy (hrm_may.js, tiện ích gọi trong thẻ Milano): napTuan, viecMay (tự lập, số liệu đổi, quá 60 việc), ketMay, nkMay, choTinhLai, thayMay.
-//  Phần B — Chốt tháng › Đối soát lương HRM (anh Tiến chốt 16/12 tối: gộp, mỗi việc máy là dòng con "└ Máy sửa HRM" dưới người đó; Chốt tuần chỉ còn thẻ tuần + đường dẫn).
+//  Phần B — Chốt tháng › Đối soát lương HRM (anh Tiến chốt 16/12 tối: gộp, mỗi việc máy là dòng con "└ Máy sửa HRM" dưới người đó; nút Chốt tuần / Mở lại ở khung Chốt tuần đầu trang này — thẻ Chốt tuần ở Duyệt theo buổi đã bỏ).
 //  Phần C — Bảng lương theo ngày: phiếu của tuần đã chốt do máy lo (chữ ở cột Lệch chỗ nào, file Cuối tháng).
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_may (role=qlt: máy chạy được nhưng không tự Đồng ý; role=ql: bị chặn) và test/phone.html?...
 export default async ({ sleep, out }) => {
@@ -215,8 +215,8 @@ export default async ({ sleep, out }) => {
       if (khacTuan) { $(`button.hm-ngl[data-d="${day}"]`, khung())?.click(); await wait(() => viecK('x2:931211'), 50); await sleep(200);
         ok(!!viecK('x2:931211') && $('#bln-cal .bln-d.cur')?.dataset.d === day, 'B2g2. bấm ngày ở dòng "Việc máy của cả tuần": sang ngày đó'); }
       if (ngoaiTuan) { oNgay(ngoaiTuan)?.click(); await wait(() => $('#bln-cal .bln-d.cur')?.dataset.d === ngoaiTuan, 30); await sleep(300);
-        ok(!$('#bln-bang .hm') && /chưa chốt — máy chưa sửa HRM/.test(txt($('#bln-may-chua'))) && /Duyệt theo buổi › Chốt tuần/.test(txt($('#bln-may-chua'))),
-          `B2h. ngày thuộc tuần chưa chốt: không có thanh tuần, một dòng "Tuần … chưa chốt — máy chưa sửa HRM" (${txt($('#bln-may-chua'))})`); }
+        ok(!$('#bln-bang .hm') && /chưa chốt — máy chưa sửa HRM/.test(txt($('#bln-may-chua'))) && !!$('#bln-may-chua [data-len-tuan]'),
+          `B2h. ngày thuộc tuần chưa chốt: không có thanh tuần, một dòng "Tuần … chưa chốt — máy chưa sửa HRM" có nút lên khung Chốt tuần đầu trang (${txt($('#bln-may-chua'))})`); }
       oNgay(day)?.click(); await wait(() => viecK('x2:931211'), 50); await sleep(200);
       ok(!!viecK('x2:931211') && !!khung(), 'B2i. về lại ngày có việc'); }
     ok(/Bỏ ca: 1 ca HRM chưa có lịch → máy thêm lịch/.test(txt(khung())) && !/\b0 ca\b/.test(txt(khung())), 'B4. thanh tuần: dòng tóm tắt bỏ ca (không ghi phần 0 ca)');
@@ -297,13 +297,13 @@ export default async ({ sleep, out }) => {
     // nạp số liệu tuần lỗi (napTuan chặt): thanh tuần báo lỗi, không có nút / dòng con
     window.__BCH_FILE_CU = true; await moTrang(); delete window.__BCH_FILE_CU;
     ok(/Không tính được việc máy sửa/.test(txt(khung())) && !nutDy() && !$('#bln-bang tr.mayr'), `B19. nạp số liệu tuần lỗi: thanh tuần báo lỗi, không có nút, không có dòng con (${txt(khung()).slice(0, 120)})`);
-    // Duyệt theo buổi › Chốt tuần: chỉ còn thẻ tuần + đường sang đây
-    location.hash = '#/__tam'; await sleep(200); location.hash = '#/quan-ly/duyet-buoi?xem=tuan'; await wait(() => $(`#db-tuan [data-tuan="${tu}"]`), 250); await sleep(400);
-    { const a = $(`#db-tuan [data-tuan="${tu}"] a[data-may-den]`);
-      ok(!$('#db-tuan [data-hm]') && !$('#db-tuan .hm') && !$('#hm-tulap') && a && a.getAttribute('href') === `#/quan-ly/chot-thang/luong-ngay?thang=${tu.slice(0, 7)}&ngay=${tu}` && /Việc máy sửa HRM của tuần → Đối soát lương HRM/.test(txt(a)),
-        `B18. Chốt tuần: không còn khung máy, tuần đã chốt có đường "Việc máy sửa HRM của tuần → Đối soát lương HRM" (${a?.getAttribute('href')})`);
+    // khung Chốt tuần đầu trang (16/12 tối, anh chọn "Sang Đối soát lương HRM"): không có khung máy; tuần đã chốt có đường "Xem việc máy" tới đúng thứ Hai
+    location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${month}`; await wait(() => $(`#bln-tuan [data-tuan="${tu}"]`), 250); await sleep(400);
+    { const a = $(`#bln-tuan [data-tuan="${tu}"] a[data-may-den]`);
+      ok(!$('#bln-tuan [data-hm]') && !$('#bln-tuan .hm') && !$('#bln-tuan #hm-tulap') && a && a.getAttribute('href') === `#/quan-ly/chot-thang/luong-ngay?thang=${tu.slice(0, 7)}&ngay=${tu}` && /Xem việc máy/.test(txt(a)),
+        `B18. khung Chốt tuần: không có khung máy, tuần đã chốt có đường "Xem việc máy" (${a?.getAttribute('href')})`);
       a?.click(); await wait(() => khung() && $('.hm-dau', khung()), 250); await sleep(300);
-      ok(!!khung() && $('#bln-cal .bln-d.cur')?.dataset.d === tu, 'B18b. bấm đường dẫn: mở Đối soát lương HRM đúng thứ Hai của tuần, có thanh tuần'); }
+      ok(!!khung() && $('#bln-cal .bln-d.cur')?.dataset.d === tu, 'B18b. bấm đường dẫn: đúng thứ Hai của tuần, có thanh tuần'); }
     // ================= Phần C — Bảng lương theo ngày: phiếu x2 / trừ / phạt của tuần đã chốt do máy lo (spec ý 8, Review Focus 4) =================
     T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL(), `${day} 08:31:00`);
     window.__BCH_XONG = window.__BCH_XONG || {}; window.__BCH_XONG[month] = ['dx2:931211', 'dtru:931211', 'dphat:931213', 'dx2:931215'];   // anh đã tích "đồng ý lập" từ trước khi có máy
