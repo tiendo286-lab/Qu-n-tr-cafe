@@ -121,8 +121,10 @@ export default async ({ sleep, out }) => {
         const di = async (g, chon, thang) => { const a = $('a.cd-view', grp(g)), href = a?.getAttribute('href'); a?.click(); await until(() => $(chon), 80); await sleep(400);
           const t = $(chon); ok(!!t && thang(t), `10. Xem của nhóm ${g} mở đúng tháng 10 (${href} → ${t ? txt(t) || t.value : 'không mở được trang'})`); await open(); };
         await di('phat', '#qh-m', (t) => t.value === '2026-10');
-        await di('qc', '.cl-month strong', (t) => txt(t) === 'Tháng 10/2026');
-        await di('ghep', '.cl-month strong', (t) => txt(t) === 'Tháng 10/2026');
+        // 04/12: Chênh lệch tiền gộp vào Sổ thu chi › Tổng — đường cũ #/quan-ly/chenh-lech tự chuyển sang, giữ tháng + lọc Chờ Chủ duyệt
+        const sLech = (t) => txt(t) === 'Tháng 10/2026' && /^#\/quan-ly\/so-thu-chi\?/.test(location.hash) && /[?&]xem=lech(&|$)/.test(location.hash) && /[?&]clst=chu(&|$)/.test(location.hash);
+        await di('qc', '.stc-month strong', sLech);
+        await di('ghep', '.stc-month strong', sLech);
         $('a.cd-view', grp('kn')).click(); await until(() => /duyet-buoi/.test(location.hash), 60); await sleep(300);
         ok(location.hash === '#/quan-ly/duyet-buoi?xem=lichsu&thang=2026-11', `10. Xem của nhóm khiếu nại → Lịch sử đã duyệt đúng tháng (${location.hash})`); }
       // 11. câu báo kết quả luôn nằm trong màn hình, dù đang ở đoạn nào của trang (30/11: trước đây nằm ở đầu trang nên không thấy)

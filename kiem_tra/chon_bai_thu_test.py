@@ -11,12 +11,14 @@ def ok(c, m): KQ.append((bool(c), m)); print(('ĐẠT ' if c else 'LỖI ') + m)
 
 def kho_gia(d: Path):
     t = {
-        'docs/js/app.js': "import { x } from './ui.js?v=1';\nconst PAGES = {\n  '/a': 'trang_a',   // trang A\n  '/b/c': 'trang_b',\n  '/d': 'trang_d',\n};\nconst m = await import(`./pages/${mod}.js?v=1`);\n",
+        'docs/js/app.js': "import { x } from './ui.js?v=1';\nconst PAGES = {\n  '/a': 'trang_a',   // trang A\n  '/b/c': 'trang_b',\n  '/d': 'trang_d',\n  '/e': 'trang_e',\n};\nconst m = await import(`./pages/${mod}.js?v=1`);\n",
         'docs/js/ui.js': "export const x = 1;\n",
         'docs/js/chung.js': "import { x } from './ui.js?v=1';\nexport const y = 2;\n",
         'docs/js/pages/trang_a.js': "import { y } from '../chung.js?v=1';\nimport { x } from '../ui.js?v=1';\nrpc('app_a_lay');\n",
         'docs/js/pages/trang_b.js': "import('../chung.js?v=1').then(() => 1);\n",
         'docs/js/pages/trang_d.js': "import { x } from '../ui.js?v=1';\nrpc('app_x', {});\n",
+        'docs/js/pages/trang_e.js': "export const e = 1;\n",
+        'kiem_tra/trinh_duyet/flow_x.js': "// Bài X\n// Chạy: index.html?auto=1&cd=1&role=<chu|qlt>&script=flow_x  và  test/phone.html?...\nlocation.hash = '#/e';\n",
         'kiem_tra/trinh_duyet/flow_a.js': "// Bài A\n// Chạy: index.html?auto=1&role=chu&script=flow_a  (role=qlt, ql)\nlocation.hash = '#/a';\n",
         'kiem_tra/trinh_duyet/flow_b.js': "// Bài B không ghi vai\nlocation.hash = `#/b/c?thang=${m}`;\n",
         'kiem_tra/trinh_duyet/flow_d.js': "// role=nv\nlocation.hash = '#/d';\n",
@@ -53,12 +55,16 @@ with tempfile.TemporaryDirectory() as td:
     ok(sorted(r1['dong']) == ['role=chu&confirm=1&script=flow_a', 'role=chu&confirm=1&script=flow_b', 'role=chu&confirm=1&script=flow_m'], f"i. --mot-vai: mỗi bài chỉ vai đầu ({r1['dong']})")
     ok(C.chon(d, ['docs/assets/them.css'])['rong'], 'f2. sửa css → báo rộng')
     ok(not C.chon(d, ['tai_lieu/BAN_GIAO.md'])['dong'], 'h. sửa tài liệu → không cần bài thử trình duyệt')
+    rx = C.chon(d, ['docs/js/pages/trang_e.js'])['dong']
+    ok(rx == ['role=chu&cd=1&script=flow_x', 'role=qlt&cd=1&script=flow_x'], f'j. dòng "Chạy: …?auto=1&cd=1&role=<chu|qlt>&script=…" → giữ cờ cd=1, không thêm confirm=1, vai trong <…> ({rx})')
 
 # kho thật: sửa bln_may.js (thanh tuần máy sửa HRM) → bài của trang Đối soát lương HRM
 r = C.chon(GOC, ['docs/js/bln_may.js'])
 f = {x.split('script=')[1] for x in r['dong']}
 ok({'flow_hrm_may', 'flow_bln304'} <= f and 'flow_stc6' not in f and not r['rong'], f"t1. kho thật: sửa bln_may.js → có flow_hrm_may, flow_bln304, không có flow_stc6 ({sorted(f)[:12]})")
 ok(any('role=qlt' in x and x.endswith('flow_hrm_may') for x in r['dong']), 't2. kho thật: flow_hrm_may chạy cả vai qlt')
+rc = C.chon(GOC, ['kiem_tra/trinh_duyet/flow_ccd.js'])['dong']
+ok('role=chu&cd=1&script=flow_ccd' in rc and 'role=qlt&cd=1&script=flow_ccd' in rc and not any('confirm' in x for x in rc), f't5. kho thật: flow_ccd chạy với cờ cd=1 như danh sách cũ ({rc})')
 ra = C.chon(GOC, ['docs/js/app.js'])
 ok(ra['rong'] and {x.split('script=')[1] for x in ra['dong']} <= set(C.KHOI), f"t4. kho thật: sửa app.js → chỉ bộ khói ({len(ra['dong'])} dòng)")
 rs = C.chon(GOC, ['docs/js/pages/so_thu_chi.js'])

@@ -32,7 +32,8 @@ R_PAGE = re.compile(r"""^\s*'(/[^']*)'\s*:\s*'([a-z0-9_]+)'""")
 R_DUONG = re.compile(r"#(/[a-z0-9/_-]+)")
 R_MOD_BT = re.compile(r"""['"`](?:\.\./)+js/([a-z0-9_/]+\.js)""")
 R_HAM = re.compile(r"\bapp_[a-z0-9_]+")
-R_VAI = re.compile(r"role=([a-z_]+(?:\s*[|,/]\s*(?:role=)?[a-z_]+)*)")
+R_VAI = re.compile(r"role=<?([a-z_]+(?:\s*[|,/]\s*(?:role=)?[a-z_]+)*)")
+R_CHAY = re.compile(r"\?([^\s]*?script=(flow_[a-z0-9_]+))")   # dòng "Chạy: index.html?auto=1&cd=1&role=…&script=flow_x"
 
 
 def _doc(f: Path) -> str:
@@ -73,13 +74,22 @@ def vai_cua(dau: str) -> list:
     return out or ['chu']
 
 
+def co_cua(dau: str, ten: str) -> list:
+    """cờ riêng của bài (vd cd=1, login=0) đọc ở dòng Chạy:; không ghi dòng Chạy → confirm=1 (như ds_thu cũ)."""
+    for m in R_CHAY.finditer(dau):
+        if m.group(2) == ten:
+            return [p for p in m.group(1).split('&') if p and p.split('=')[0] not in ('auto', 'role', 'script')] or ['confirm=1']
+    return ['confirm=1']
+
+
 def bai_thu(goc: Path) -> dict:
-    """tên flow → {duong, mod, ham, vai, tep}."""
+    """tên flow → {duong, mod, ham, vai, co, tep}."""
     out = {}
     for f in sorted((goc / 'kiem_tra/trinh_duyet').glob('flow_*.js')):
         s = _doc(f)
+        dau = '\n'.join(s.split('\n')[:8])
         out[f.stem] = {'duong': set(R_DUONG.findall(s)), 'mod': {'docs/js/' + m for m in R_MOD_BT.findall(s)},
-                       'ham': set(R_HAM.findall(s)), 'vai': vai_cua('\n'.join(s.split('\n')[:8])), 'tep': _rel(goc, f)}
+                       'ham': set(R_HAM.findall(s)), 'vai': vai_cua(dau), 'co': co_cua(dau, f.stem), 'tep': _rel(goc, f)}
     return out
 
 
@@ -137,7 +147,8 @@ def chon(goc, sua, ham_sua=frozenset(), mot_vai=False) -> dict:
         for ten in KHOI:
             if ten in B and ten not in ly_do: ly_do[ten] = 'bộ khói (tệp lõi)'
     for ten in sorted(ly_do):
-        dong += [f'role={v}&confirm=1&script={ten}' for v in (B[ten]['vai'][:1] if mot_vai else B[ten]['vai'])]
+        co = '&'.join(B[ten]['co'])
+        dong += [f'role={v}&{co}&script={ten}' for v in (B[ten]['vai'][:1] if mot_vai else B[ten]['vai'])]
     node = sorted(k for k, mods in N.items() if k in sua or mods & (anh | (loi & set(js))))
     khoa = sorted(z for z, ten in KHOA.items() if any(Path(s).name in ten for s in js))
     return {'dong': dong, 'node': node, 'rong': rong, 'khoa': khoa, 'ly_do': ly_do}
@@ -195,6 +206,7 @@ def main(argv):
     if ghi or chay:
         ghi = ghi or tempfile.mkstemp(prefix='chon_bai_thu_', suffix='.txt')[1]
         Path(ghi).write_text('\n'.join(r['dong']) + '\n', encoding='utf-8'); print(f'Danh sách: {ghi}')
+    sys.stdout.flush()   # in tóm tắt trước khi chay_thu in kết quả
     if not chay: return 0
     hong = 0
     for t in r['node']:
