@@ -58,6 +58,10 @@ export const khoaChotHrm = (r) => `blh:${soMa(r)}:${String(r.d).replace(/-/g, ''
 // Nút "Đồng ý thừa" ở ca thừa người so với định biên (anh Tiến 10/12: "t bấm xác nhận là ca có thừa tức là t đồng ý") — khoá theo ngày · ca · cơ sở · số người thừa (số thừa đổi thì phải đồng ý lại).
 // Ca THIẾU người cũng đồng ý được (anh Tiến 10/12: "cho ca đồng ý thiếu nữa"): cùng loại khoá, số cuối = 1000 + số người thiếu để không lẫn với khoá thừa.
 export const khoaThua = (d, ca, cs, diff) => { const n = Math.round(Number(diff) || 0); return `bld:${String(d).replace(/-/g, '')}:${CA.indexOf(ca) + 1}:${CS.indexOf(cs) + 1}:${n < 0 ? 1000 - n : n}`; };
+// 16/12 ô đỏ "quên giờ" của ngày (khung Máy sửa trên HRM): HRM có đúng một trong giờ vào / ra, hoặc ca web đi làm mà HRM không chấm công (HRM tự phạt cả ca / có ca không giờ)
+export const quenGio = (r) => { const h = r?.hrm; if (!h) return false;
+  if (!h.khongCa && !!h.vao !== !!h.ra) return true;
+  return r.kieu === 'lam' && !!r.web && (h.khongCa ? Number(h.tu) > 0 : !h.vao && !h.ra); };
 export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, thang = '', duyet = [], thuKhac = {}, tep = '0' } = {}) {   // tep = tepSo(giờ lưu file HRM)   // thuKhac = { mã số người: số ca thử việc đã tích ở THÁNG KHÁC }
   const DUYET = new Set(duyet || []);
   // lệch giờ tính lương / lệch lương của một ca: r.gio = { k, chu, duyet }; chưa duyệt thì là dòng lệch (đỏ), đã duyệt thì không tính lệch
@@ -66,7 +70,8 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   const rows = [], coL = !!L?.caDu, coTien = !!L?.coTien;
   const moi = (o) => { const r = { nhan: [], web: null, hrm: null, hrmVi: '', lech: [], lechP: [], ghi: [], items: [], ...o }; rows.push(r); return r; };
   const oWeb = (w, rate) => ({ in: w.in || '', out: w.out || '', gio: Number(w.gio) || 0, luong: w.tm ? (w.cash == null ? null : Number(w.cash)) : rate ? Math.round((Number(w.gio) || 0) * rate) : null, muc: rate || null, phat: 0, cong: 0, tru: 0 });
-  const oHrm = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', gio: Number(h.gio) || 0, luong: h.luong ?? null, phat: Number(h.phat) || 0, pc: Number(h.pc) || 0, cong: 0, tru: 0, tu: 0, qi: Number(h.qi) || 0, qo: Number(h.qo) || 0 });   // qi / qo = phạt quên check-in / check-out (đã nằm trong phat)
+  const oHrm = (h) => ({ cs: h.cs, ten: String(h.tenCa || '').trim(), vao: h.vao || '', ra: h.ra || '', gio: Number(h.gio) || 0, luong: h.luong ?? null, phat: Number(h.phat) || 0, pc: Number(h.pc) || 0, cong: 0, tru: 0, tu: 0, qi: Number(h.qi) || 0, qo: Number(h.qo) || 0,
+    tg: h.tg || '', ps: !!h.ps, thuc: h.thuc ?? null, ...(h.ct ? { ct: h.ct } : {}) });   // qi / qo = phạt quên check-in / check-out (đã nằm trong phat) · tg = lịch ca, ps = ca phát sinh, ct = chi tiết HRM (16/12, hrm_ct.js)
   // ---- 1. gom theo người · ngày
   const nhom = new Map(), o = (g, d) => { const k = `${g}|${d}`; if (!nhom.has(k)) nhom.set(k, { g, d, hs: [], ws: [] }); return nhom.get(k); };
   const ten = new Map();   // mã gọn → { e, code, name }

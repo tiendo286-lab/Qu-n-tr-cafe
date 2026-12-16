@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { CHI_XEM, KHONG_DB, bangLuongNgay, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo, theoNhanVien, locNhanVien, thongCaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
+import { CHI_XEM, KHONG_DB, bangLuongNgay, quenGio, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo, theoNhanVien, locNhanVien, thongCaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -304,6 +304,24 @@ const N = '2026-11-05';
   x = hai(W, F, D, [kh], tc0);
   ok(x.tc.length === 2 && x.tc.find((t) => t.employee_id === 7).ca.length === 3 && x.tcs.length === 3 && x.tcs.every((i) => i.tien === 20000) && x.tc.some((t) => t.employee_id === 9), 'S7. ngày đã có thông ca trên web: thêm ca HRM vào (3 chi nhánh → 20.000đ / ca), người khác giữ nguyên');
   ok(thongCaChotHrm(B0, W, tc0) === tc0 && thongCaChotHrm(null, W, tc0) === tc0, 'S8. không có ca nào cần thêm: trả lại đúng danh sách cũ (trang không phải tính lại)'); }
+
+// ---- T. 16/12 chi tiết HRM từng ca sang dòng bảng (khung Máy sửa trên HRM + trang này) và ô đỏ "quên giờ" của ngày
+{ const dauCt = [...DAU_CA, 'Số giờ đi muộn', 'Nguồn', 'Người sửa', 'Ngày sửa', 'Lý do chỉnh sửa'];
+  const r1 = [...hc('007', N, 'LHP', 'Ca Sáng', { vao: '07:01', gio: 5.48 }), '0:16:00', 'Nhân viên tự chấm công', null, null, null];
+  const r2 = [...hc('008', N, 'LHP', 'Ca Sáng', { ra: '' }), '0:00:00', 'Quản lý bổ sung chấm công - Nhân viên quên checkout', 'Quản Lý Ba', '06/11/2026', 'quên'];
+  r2[11] = 'Ca phát sinh';
+  const L = docLuongHrm({ 'Lương theo ca': [dauCt, r1, r2], 'Lương theo ngày': [DAU_NGAY], 'Phiếu cộng tiền, trừ tiền': [DAU_PH] });
+  const B = chay([w(7, N, 'LHP', 'Sáng'), w(8, N, 'LHP', 'Sáng')], L, D0([nv(7), nv(8)])), a = dongCua(B, N, 7), b = dongCua(B, N, 8);
+  ok(a?.hrm && a.hrm.tg === '06:45 - 12:30' && a.hrm.ps === false && a.hrm.thuc === L.ca[0].thuc && a.hrm.ct?.muon === 16 && a.hrm.ct.nguon === 'Nhân viên tự chấm công',
+    `T1. dòng có ca HRM mang theo lịch ca, ca phát sinh, thực nhận, chi tiết (${JSON.stringify(a?.hrm)})`);
+  ok(b?.hrm && b.hrm.ps === true && b.hrm.ct?.suaBoi === 'Quản Lý Ba' && b.hrm.ct.lyDo === 'quên' && quenGio(b) === true && quenGio(a) === false, `T2. ca thiếu giờ ra: chi tiết người sửa, quenGio đúng (${JSON.stringify(b?.hrm?.ct)})`);
+  const Bc = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7)])), c = dongCua(Bc, N, 7);
+  ok(c?.hrm && c.hrm.ct == null && c.hrm.tg === '06:45 - 12:30', 'T3. file kiểu cũ (không cột chi tiết): dòng không có ct, vẫn có lịch ca');
+  const W0 = { in: '06:45', out: '12:30' }, q = (kieu, web, hrm) => quenGio({ kieu, web, hrm });
+  ok(q('lam', W0, { vao: '06:44', ra: '' }) && q('lam', W0, { vao: '', ra: '12:30' }) && q('lam', W0, { khongCa: true, tu: 200000, vao: '', ra: '' }) && q('lam', W0, { vao: '', ra: '' })
+    && q('hrm', null, { vao: '06:44', ra: '' }), 'T4. quên giờ: thiếu ra · thiếu vào · HRM tự phạt cả ca · có ca không giờ · ca chỉ HRM thiếu giờ ra');
+  ok(!q('lam', W0, { vao: '06:44', ra: '12:30' }) && !q('lam', W0, null) && !q('lam', W0, { khongCa: true, tu: 0, cong: 50000, vao: '', ra: '' }) && !q('nghi', null, { khongCa: true, tu: 200000, vao: '', ra: '' })
+    && !quenGio(null), 'T5. không phải quên giờ: đủ giờ · HRM không có ca · chỉ có phiếu · người nghỉ bị HRM tự phạt'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
