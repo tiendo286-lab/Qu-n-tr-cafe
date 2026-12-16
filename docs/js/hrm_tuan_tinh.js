@@ -113,6 +113,18 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
   return { viec: viec.sort(xep), bo: bo.sort(xep), khop: khop.sort(xep) };
 }
 
+// 16/12 lịch sử "trước → sau" (anh Tiến: "nên có cột lịch sử để biết là hrm đã sửa gì so với chưa sửa"): số HRM của người · ngày · chi nhánh
+// (trang "Lương theo ngày" của file HRM — L.ngayTien) lúc anh cho máy làm (lưu ở sổ, cột truoc) so với file HRM sau khi máy làm.
+// x = việc / dòng sổ { ma, d, cs (mã cơ sở web) }. Chưa có file / file cũ → null; file không có dòng của người đó ngày đó → toàn 0.
+export const TRUONG_HRM = [['cong', 'phiếu cộng'], ['tru', 'phiếu trừ'], ['phat', 'phạt'], ['gio', 'giờ'], ['luong', 'lương'], ['pc', 'phụ cấp'], ['thuc', 'thực nhận']];
+export function anhHrm(ngayTien, x) {
+  if (!ngayTien || !x) return null;
+  const o = ngayTien[`${maGon(x.ma)}|${x.d}|${String(HRM_CS[x.cs] || x.cs || '').toLowerCase()}`] || {};
+  return Object.fromEntries(TRUONG_HRM.map(([k]) => [k, Number(o[k]) || 0]));
+}
+// Trường đổi giữa hai lần chụp: [{ k, t (tên), a (trước), b (sau) }] — thiếu một bên thì rỗng
+export const doiHrm = (a, b) => (!a || !b ? [] : TRUONG_HRM.filter(([k]) => (Number(a[k]) || 0) !== (Number(b[k]) || 0)).map(([k, t]) => ({ k, t, a: Number(a[k]) || 0, b: Number(b[k]) || 0 })));
+
 // So danh sách việc với sổ (dòng sổ: { id, k, loai, tien, d, cs, trang, … }). V = kết quả viecTuan (dùng khop, bo).
 // Trả { moi: [viec], giu: [{ ...dòng sổ, v }], xoa: [{ ...dòng sổ, hanh: 'huy' | 'cho_xoa' }] }:
 //   giu  = dòng sổ trùng khoá + loại + tiền + ngày + quán với một việc; hoặc đã làm / đã thấy / LỖI mà HRM đã có đúng việc đó (máy lập rồi mới báo lỗi —

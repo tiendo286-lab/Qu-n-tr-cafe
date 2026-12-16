@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay } from '../docs/js/bang_luong_ngay_tinh.js';
-import { MAX_VIEC, PHAT_HRM_CA, fileCu, fileMay, ganEmail, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, anhHrm, doiHrm, fileCu, fileMay, ganEmail, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -224,6 +224,17 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
   ok(fileCu({ '2026-11': nk('2026-12-01 00:00:00', '2026-12-01 00:01:00') }, T, ['2026-11']).length === 0, 'K6. tháng 11 của tuần vắt tháng: tính lại từ đầu 01/12 là đủ (không chờ hết 06/12 — lượt 08:30 chỉ lấy tháng trước tới ngày 5)');
   ok(fileCu({ '2026-12': nk('2027-01-04 08:31:00', '2027-01-04 08:32:00') }, '2026-12-28', ['2026-12']).length === 0 && fileCu({ '2026-12': nk('2026-12-31 23:00:00', '2027-01-01 08:32:00') }, '2026-12-28', ['2026-12']).join() === '2026-12', 'K7. qua năm: tháng 12 của tuần 28/12 hết sau 31/12');
   ok(fileCu({ '2026-12': nk('2026-12-08 08:31:00', '2026-12-08 08:32:00') }, '2026-12-07', []).length === 0, 'K8. không có tháng cần → không chờ'); }
+
+// ---- L. 16/12 lịch sử trước → sau (anh Tiến: "nên có cột lịch sử để biết là hrm đã sửa gì so với chưa sửa")
+{ const L = file([hc('007', N, 'LHP', 'Ca Sáng')], [hn('007', N, 'LHP', 200000), hn('008', N, 'ĐK', 0)]);
+  const a = anhHrm(L.ngayTien, { ma: '7', d: N, cs: 'LHP' }), b = anhHrm(L.ngayTien, { ma: '007', d: N, cs: 'ĐK' }), c = anhHrm(null, { ma: '7', d: N, cs: 'LHP' });
+  ok(a && a.phat === 200000 && a.cong === 0 && a.tru === 0 && a.thuc === 0 && Object.keys(a).sort().join() === 'cong,gio,luong,pc,phat,thuc,tru',
+    `L1. số HRM của người · ngày · chi nhánh lúc anh cho máy làm (mã 7 = 007, tên chi nhánh HRM) (${JSON.stringify(a)})`);
+  ok(b && Object.values(b).every((v) => v === 0) && c === null && anhHrm(L.ngayTien, null) === null, 'L2. chi nhánh không có dòng → toàn 0; chưa có file / file cũ → null');
+  const d = doiHrm({ cong: 0, tru: 0, phat: 200000, gio: 0, luong: 0, pc: 0, thuc: -200000 }, { cong: 50000, tru: 0, phat: 200000, gio: 0, luong: 0, pc: 0, thuc: -150000 });
+  ok(d.length === 2 && d[0].k === 'cong' && d[0].t === 'phiếu cộng' && d[0].a === 0 && d[0].b === 50000 && d[1].k === 'thuc' && d[1].a === -200000 && d[1].b === -150000,
+    `L3. chỉ các trường đổi, theo thứ tự cộng · trừ · phạt · giờ · lương · phụ cấp · thực nhận (${JSON.stringify(d)})`);
+  ok(doiHrm(null, a).length === 0 && doiHrm(a, null).length === 0 && doiHrm(a, { ...a }).length === 0, 'L4. thiếu số trước / sau hoặc không đổi → không có dòng đổi'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
