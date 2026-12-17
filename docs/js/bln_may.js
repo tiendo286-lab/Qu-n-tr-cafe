@@ -6,10 +6,10 @@
 // Cho máy làm / Hoàn lại / "Từ nay tự lập không cần hỏi": chỉ Chủ (máy chủ cũng chặn); Quản lý tổng chỉ xem.
 // Việc máy tính bằng napTuan (hrm_may.js — nạp CHẶT, lỗi là báo; tính cả tuần, kể cả tuần vắt hai tháng); dòng người lấy từ bảng của trang.
 // 17/12 (tệp 316): bù giờ quên chấm công — "Bù giờ ra 12:35", giữ phạt quên chấm, không ± tiền, KHÔNG có Hoàn lại (HRM không gỡ riêng một giờ được).
-import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.17.6';
-import { napTuan } from './hrm_may.js?v=2026.12.17.6';
-import { rpc } from './sb.js?v=2026.12.17.6';
-import { html } from './ui.js?v=2026.12.17.6';
+import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.17.7';
+import { napTuan } from './hrm_may.js?v=2026.12.17.7';
+import { rpc } from './sb.js?v=2026.12.17.7';
+import { html } from './ui.js?v=2026.12.17.7';
 
 // Dòng con nằm trong ô trải 15 cột của bảng 1060px: phần chữ dính mép trái vùng cuộn và gói trong bề ngang đang thấy (100cqw của .bln-cuon) → không phải kéo ngang.
 export const MAY_CSS = `#bln .bln-cuon{container-type:inline-size}
