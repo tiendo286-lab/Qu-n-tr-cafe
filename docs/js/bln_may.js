@@ -5,7 +5,8 @@
 // Việc máy đã làm có lịch sử "trước → sau" (số HRM người · ngày · chi nhánh lúc anh cho làm — sổ cột truoc, tệp 314 — so với file HRM mới nhất).
 // Cho máy làm / Hoàn lại / "Từ nay tự lập không cần hỏi": chỉ Chủ (máy chủ cũng chặn); Quản lý tổng chỉ xem.
 // Việc máy tính bằng napTuan (hrm_may.js — nạp CHẶT, lỗi là báo; tính cả tuần, kể cả tuần vắt hai tháng); dòng người lấy từ bảng của trang.
-import { MAX_VIEC, PHAT_HRM_CA, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.17.6';
+// 17/12 (tệp 315): bù giờ quên chấm công — "Bù giờ ra 12:35", giữ phạt quên chấm, không ± tiền, KHÔNG có Hoàn lại (HRM không gỡ riêng một giờ được).
+import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.17.6';
 import { napTuan } from './hrm_may.js?v=2026.12.17.6';
 import { rpc } from './sb.js?v=2026.12.17.6';
 import { html } from './ui.js?v=2026.12.17.6';
@@ -47,18 +48,20 @@ const CA_SO = { 'Sáng': 0, 'Chiều': 1, 'Tối': 2 };
 const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:').replace(/^phat:/, 'lich:');   // phiếu chênh cùng họ phiếu trừ của dòng nghỉ đó
 const soD = (s) => ({ ...s, d: s.ngay });
 const laLich = (v) => v.loai === 'lich' || v.nguon === 'phat';
-const tenViec = (v) => (laLich(v) ? 'Thêm lịch' : v.nguon === 'bu' ? (v.loai === 'tru' ? 'Phiếu trừ phần thiếu' : 'Phiếu cộng phần chênh')
+const laGio = (v) => v.loai === 'gio' || v.nguon === 'quen';
+const benGio = (v) => (v.gio?.ben === 'vao' ? 'vào' : 'ra');
+const tenViec = (v) => (laGio(v) ? (v.gio?.gio ? `Bù giờ ${benGio(v)} ${v.gio.gio}` : 'Bù giờ quên chấm') : laLich(v) ? 'Thêm lịch' : v.nguon === 'bu' ? (v.loai === 'tru' ? 'Phiếu trừ phần thiếu' : 'Phiếu cộng phần chênh')
   : v.loai === 'cong' || v.nguon === 'x2' ? 'Phiếu cộng' : 'Phiếu trừ');
 
 // Trạng thái một dòng sổ → [lớp nhãn, chữ]. hanh = việc không còn đúng (soVoiSo): 'huy' | 'cho_xoa'. layFile = lần lấy file HRM gần nhất của tháng.
 function ttSo(s, hanh, layFile) {
-  const lich = s.loai === 'lich';
+  const lich = s.loai === 'lich', gio = s.loai === 'gio', lam = lich ? 'thêm lịch' : gio ? 'bù giờ' : 'lập';
   switch (s.trang) {
     case 'cho': return hanh ? ['chua', 'Số liệu đã đổi — máy không làm việc này'] : ['cho', `Chờ máy làm · cho làm ${luc(s.dong_y_luc)}${s.dong_y_ten ? ` (${s.dong_y_ten})` : ''}`];
-    case 'da_lam': if (s.co_san) return ['ok', `HRM đã có lịch sẵn — máy không thêm (${luc(s.lam_luc)})`];
-      if (layFile && String(s.lam_luc || '') < layFile) return ['chua', `Đã ${lich ? 'thêm lịch' : 'lập'} ${luc(s.lam_luc)} nhưng chưa thấy trên HRM`];
-      return ['ok', `✓ Đã ${lich ? 'thêm lịch' : 'lập'} ${luc(s.lam_luc)} · chờ lấy file HRM để kiểm`];
-    case 'da_thay': return ['ok', lich ? `✓ Đã thêm lịch ${luc(s.lam_luc)} · HRM đã phạt ${vnd(PHAT_HRM_CA)}đ` : `✓ Đã lập ${luc(s.lam_luc)} · đã thấy trên HRM`];
+    case 'da_lam': if (s.co_san) return ['ok', gio ? `HRM đã có giờ này sẵn — máy không sửa (${luc(s.lam_luc)})` : `HRM đã có lịch sẵn — máy không thêm (${luc(s.lam_luc)})`];
+      if (layFile && String(s.lam_luc || '') < layFile) return ['chua', `Đã ${lam} ${luc(s.lam_luc)} nhưng chưa thấy trên HRM`];
+      return ['ok', `✓ Đã ${lam} ${luc(s.lam_luc)} · chờ lấy file HRM để kiểm`];
+    case 'da_thay': return ['ok', lich ? `✓ Đã thêm lịch ${luc(s.lam_luc)} · HRM đã phạt ${vnd(PHAT_HRM_CA)}đ` : `✓ Đã ${lam} ${luc(s.lam_luc)} · đã thấy trên HRM`];
     case 'loi': return ['chua', `Lỗi: ${s.loi || 'không rõ'}`];
     case 'cho_xoa': return ['cho', lich ? 'Chờ máy gỡ lịch trên HRM' : 'Chờ máy xoá phiếu trên HRM'];
     case 'da_hoan': return ['xanh', `Đã hoàn lại ${luc(s.xoa_luc)}${s.xoa_yc_ten ? ` (${s.xoa_yc_ten})` : ''}${s.co_san ? ' · lịch có sẵn, máy không gỡ' : ''}`];
@@ -96,10 +99,10 @@ export function tuanMay(tu, S, N, loiN = '') {
   // nạp số liệu tuần lỗi: không cho tích / gửi gì (máy không đoán khi thiếu số)
   const cho = N ? dong.filter((x) => x.tich) : [], khoaCho = new Set(cho.map((x) => x.tich));
   const tick = tichCua(tu); for (const k of [...tick]) if (!khoaCho.has(k)) tick.delete(k);
-  const nP = moi.filter((v) => !laLich(v)).length, nL = moi.filter(laLich).length, nX = xoa.length, nLoi = cho.filter((x) => x.tich.startsWith('l:')).length;
+  const nP = moi.filter((v) => !laLich(v) && !laGio(v)).length, nL = moi.filter(laLich).length, nG = moi.filter(laGio).length, nX = xoa.length, nLoi = cho.filter((x) => x.tich.startsWith('l:')).length;
   const nCho = so.filter((s) => (s.trang === 'cho' && !hanh.has(Number(s.id))) || s.trang === 'cho_xoa').length;
   const nLam = so.filter((s) => s.trang === 'da_lam' || s.trang === 'da_thay').length, nHoan = so.filter((s) => s.trang === 'da_hoan').length;
-  const nhan = cho.length ? ['cho', `${chu ? 'Chờ anh tích' : 'Chờ Chủ tích'} · ${[nP && `${nP} phiếu`, nL && `${nL} lịch`, nX && `xoá ${nX}`, nLoi && `làm lại ${nLoi}`].filter(Boolean).join(' + ')}${nCho ? ` · chờ máy làm ${nCho}` : ''}${nLam ? ` · đã làm ${nLam}` : ''}`]
+  const nhan = cho.length ? ['cho', `${chu ? 'Chờ anh tích' : 'Chờ Chủ tích'} · ${[nP && `${nP} phiếu`, nL && `${nL} lịch`, nG && `${nG} bù giờ`, nX && `xoá ${nX}`, nLoi && `làm lại ${nLoi}`].filter(Boolean).join(' + ')}${nCho ? ` · chờ máy làm ${nCho}` : ''}${nLam ? ` · đã làm ${nLam}` : ''}`]
     : nCho ? ['cho', `Chờ máy làm · ${nCho} việc`] : nLam || nHoan ? ['ok', `Đã làm ${nLam}${nHoan ? ` · hoàn lại ${nHoan}` : ''}`] : N ? ['', 'Không có việc'] : ['chua', 'Chưa tính được'];
   // rà soát I2: máy chỉ làm khi file HRM của tháng đã được Tính lại lương sau khi hết tuần (fileCu — như viecMay) → nói rõ để anh không chờ suông
   const thangViec = [...new Set([...moi, ...so.filter((s) => ['cho', 'loi'].includes(s.trang) && !hanh.has(Number(s.id)))].map((x) => String(x.d).slice(0, 7)))]
@@ -108,11 +111,13 @@ export function tuanMay(tu, S, N, loiN = '') {
   // phiếu trên HRM mà sổ đã có (máy lập) thì không gọi là "có sẵn"; phần nào bằng 0 thì không ghi
   const daSo = new Set(so.filter((s) => s.trang !== 'huy').map((s) => s.k));
   const KH = N?.khop || [], kPhat = KH.filter((x) => x.nguon === 'phat').length, kPhieu = KH.filter((x) => (x.loai === 'cong' || x.loai === 'tru') && !daSo.has(x.k)).length, kBu = KH.filter((x) => x.nguon === 'bu' && !x.loai).length;
-  const lichCan = (N?.viec || []).filter((v) => v.loai === 'lich').length;
+  const lichCan = (N?.viec || []).filter((v) => v.loai === 'lich').length, gioCan = (N?.viec || []).filter(laGio).length;
   const boCa = [kPhat && `HRM đã tự phạt ${kPhat} ca ✓`, lichCan && `${lichCan} ca HRM chưa có lịch → máy thêm lịch`].filter(Boolean).join(' · ');
-  const tomTat = [boCa && `Bỏ ca: ${boCa}`, kPhieu && `HRM đã có sẵn ${kPhieu} phiếu ✓`, kBu && `${kBu} ca nghỉ nhờ quản lý tìm: HRM phạt đúng bằng tiền trừ ✓`].filter(Boolean).join(' · ');
+  const tomTat = [boCa && `Bỏ ca: ${boCa}`, kPhieu && `HRM đã có sẵn ${kPhieu} phiếu ✓`, kBu && `${kBu} ca nghỉ nhờ quản lý tìm: HRM phạt đúng bằng tiền trừ ✓`,
+    gioCan && `Quên chấm vào / ra: ${gioCan} ca → máy bù giờ theo phiếu ca web, giữ phạt quên chấm ${vnd(PHAT_QUEN_HRM)}đ`].filter(Boolean).join(' · ');
   const nhat = [...(S.so || []).map((s) => { const [lop, chu2] = ttSo(soD(s), hanh.get(Number(s.id)), lay[String(s.ngay).slice(0, 7)]);
-    const viec = s.loai === 'lich' ? `Thêm lịch ${s.ma} vào ${hangCa(s.ca)?.ten || s.ca} ${dm(s.ngay)} ${s.cs}` : `${tenViec(s)} ${s.loai === 'cong' ? '+' : '−'}${vnd(s.tien)}đ · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}`;
+    const viec = s.loai === 'lich' ? `Thêm lịch ${s.ma} vào ${hangCa(s.ca)?.ten || s.ca} ${dm(s.ngay)} ${s.cs}`
+      : s.loai === 'gio' ? `${tenViec(s)} (giữ phạt quên chấm ${vnd(s.tien)}đ) · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}` : `${tenViec(s)} ${s.loai === 'cong' ? '+' : '−'}${vnd(s.tien)}đ · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}`;
     const dt = s.truoc && ['da_lam', 'da_thay'].includes(s.trang) ? doiTxt(s, N?.tien) : '';
     return { luc: s.xoa_luc || s.thay_luc || s.lam_luc || s.dong_y_luc || s.tao_luc || '', viec: `${viec} · mã M${s.id}${dt ? ` · trước → sau: ${dt}` : ''}`, tt: chu2, lop: lop === 'ok' ? 'grn' : lop === 'chua' ? 'do' : '' }; }),
   ...(S.nk || []).map((n) => ({ luc: n.luc, viec: n.ghi || (n.loai === 'tinh_lai' ? 'Bấm Tính lại lương' : n.loai === 'lay_file' ? 'Lấy file HRM mới' : 'Lỗi'), tt: n.loai === 'loi' ? 'lỗi' : 'xong', lop: n.loai === 'loi' ? 'do' : 'grn' }))]
@@ -142,13 +147,13 @@ export function ganViec(rows, jobs) {
 
 // "máy 3 việc · cộng +…đ · trừ −…đ · 1 lịch · 1 việc máy bỏ qua" — tiêu đề ca / dòng cơ sở
 export const demMay = (vs) => { const v = vs.filter(laViec), c = v.filter((x) => x.v.loai === 'cong').reduce((a, x) => a + (Number(x.v.tien) || 0), 0), t = v.filter((x) => x.v.loai === 'tru').reduce((a, x) => a + (Number(x.v.tien) || 0), 0),
-  l = v.filter((x) => laLich(x.v)).length, b = vs.length - v.length;
-  return [v.length && `máy ${v.length} việc`, c && `cộng +${vnd(c)}đ`, t && `trừ −${vnd(t)}đ`, l && `${l} lịch`, b && `${b} việc máy bỏ qua`].filter(Boolean).join(' · '); };
+  l = v.filter((x) => laLich(x.v)).length, g = v.filter((x) => laGio(x.v)).length, b = vs.length - v.length;
+  return [v.length && `máy ${v.length} việc`, c && `cộng +${vnd(c)}đ`, t && `trừ −${vnd(t)}đ`, l && `${l} lịch`, g && `${g} bù giờ`, b && `${b} việc máy bỏ qua`].filter(Boolean).join(' · '); };
 
-// Một dòng con "└ Máy sửa HRM" (o = { tu, chu, tien, ma }): việc gì, ± tiền, trạng thái, ô tích (Chủ), lịch sử trước → sau, Hoàn lại (Chủ)
+// Một dòng con "└ Máy sửa HRM" (o = { tu, chu, tien, ma }): việc gì, ± tiền, trạng thái, ô tích (Chủ), lịch sử trước → sau, Hoàn lại (Chủ; bù giờ không có)
 export function dongCon(x, o) {
-  const { v, s, bo, tt } = x, lich = laLich(v), ten = lich ? `Thêm lịch ${hangCa(v.ca)?.ten || `ca ${v.ca || ''}`}` : tenViec(v), tick = tichCua(o.tu);
-  const tienO = !lich && Number(v.tien) > 0 ? `${v.loai === 'cong' ? '+' : '−'}${vnd(v.tien)}đ` : '';
+  const { v, s, bo, tt } = x, lich = laLich(v), gio = laGio(v), ten = lich ? `Thêm lịch ${hangCa(v.ca)?.ten || `ca ${v.ca || ''}`}` : tenViec(v), tick = tichCua(o.tu);
+  const tienO = !lich && !gio && Number(v.tien) > 0 ? `${v.loai === 'cong' ? '+' : '−'}${vnd(v.tien)}đ` : '';
   const dau = html`└ <span class="bln-tag may">Máy sửa HRM</span>`;
   const mo = (than) => html`<tr class="mayr ${lopViec(x)}" data-k="${v.k}" data-mnv="${o.ma}"><td class="t" colspan="15"><div class="mrw">${than}</div></td></tr>`;
   if (!laViec(x)) return mo(html`<div class="mr">${dau} <span class="tw-tt chua">Máy bỏ qua</span> <span>Anh tự làm như cũ: <b>${ten}</b> ${tienO}</span> <span class="hm-nho">· Vì sao: ${bo}</span></div>`);
@@ -160,7 +165,8 @@ export function dongCon(x, o) {
     ${x.hanh === 'cho_xoa' ? html`<span class="hm-nho do">Không còn đúng — ${o.chu ? 'tích để máy xoá trên HRM' : 'chờ Chủ tích để máy xoá trên HRM'}</span>` : ''}
     ${bo ? html`<span class="tw-tt chua">Máy bỏ qua</span><span class="hm-nho">${bo}</span>` : ''}
     ${v.gc && !lich ? html`<span class="hm-nho">· ${v.gc}</span>` : ''}
-    ${o.chu && s && ['da_lam', 'da_thay', 'loi'].includes(s.trang) ? html`<button type="button" class="bln-nut ht" data-mhoan="${s.id}">Hoàn lại</button>` : ''}</div>
+    ${o.chu && s && !gio && ['da_lam', 'da_thay', 'loi'].includes(s.trang) ? html`<button type="button" class="bln-nut ht" data-mhoan="${s.id}">Hoàn lại</button>` : ''}
+    ${gio && s && ['da_lam', 'da_thay'].includes(s.trang) ? html`<span class="hm-nho">· giờ máy đã bù không hoàn lại được — sai thì sửa tay trên HRM (Bảng chấm công › Sửa công)</span>` : ''}</div>
     ${ls ? html`<div class="hm-ls"><b>Lịch sử:</b> ${ls}</div>` : ''}`);
 }
 

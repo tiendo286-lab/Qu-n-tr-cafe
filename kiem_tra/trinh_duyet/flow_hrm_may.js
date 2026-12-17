@@ -2,6 +2,7 @@
 //  Phần A — mô-đun web của máy (hrm_may.js, tiện ích gọi trong thẻ Milano): napTuan, viecMay (tự lập, số liệu đổi, quá 60 việc), ketMay, nkMay, choTinhLai, thayMay.
 //  Phần B — Chốt tháng › Đối soát lương HRM (anh Tiến chốt 16/12 tối: gộp, mỗi việc máy là dòng con "└ Máy sửa HRM" dưới người đó; nút Chốt tuần / Mở lại ở khung Chốt tuần đầu trang này — thẻ Chốt tuần ở Duyệt theo buổi đã bỏ).
 //  Phần C — Bảng lương theo ngày: phiếu của tuần đã chốt do máy lo (chữ ở cột Lệch chỗ nào, file Cuối tháng).
+//  Phần D — (17/12, tệp 315) bù giờ quên chấm công: HRM có giờ vào, quên chấm ra → máy điền giờ ra phiếu ca web, giữ phạt 20.000đ, không có Hoàn lại.
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_may (role=qlt: máy chạy được nhưng không tự Đồng ý; role=ql: bị chặn) và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? [...r.querySelectorAll(s)] : []), txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -37,12 +38,12 @@ export default async ({ sleep, out }) => {
     // ---- file Báo cáo lương HRM (đã đọc): H có lương giờ, A và B có mã trên HRM (ca ngày khác), chưa có phiếu, HRM chưa tự phạt B
     const dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, kia = day.slice(8) === '01' ? `${month}-02` : `${month}-01`;
     const dauCa = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Loại nhân viên', 'Lương cơ bản', 'Loại hợp đồng', 'Mức lương tính công', 'Chi nhánh', 'Bộ phận', 'Ca làm việc', 'Loại ca', 'Thời gian ca làm việc', 'Giờ check-in thực tế', 'Giờ check-out thực tế', 'Số giờ làm việc quy đổi', 'Lương', 'Phạt Đi muộn', 'Phạt Quên checkin', 'Phạt Quên checkout', 'Phụ cấp ca', 'Thực nhận', 'Nguồn', 'Người sửa', 'Ngày sửa', 'Lý do chỉnh sửa'];
-    // o2: ra = giờ ra HRM ('' = quên check-out) · sua = quản lý sửa ca (chi tiết HRM 16/12)
-    const caH = (e, d, muc = 20000, o2 = {}) => [dmy(d), 'T2', e.name, '00' + e.code, 'Bán thời gian', muc, 'Chính thức', muc, csH, 'Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:44', o2.ra ?? '12:31', 5.75, Math.round(5.75 * muc), 0, 0, 0, 0, Math.round(5.75 * muc),
+    // o2: vao / ra = giờ vào / ra HRM ('' = quên check-in / check-out) · sua = quản lý sửa ca (chi tiết HRM 16/12)
+    const caH = (e, d, muc = 20000, o2 = {}) => [dmy(d), 'T2', e.name, '00' + e.code, 'Bán thời gian', muc, 'Chính thức', muc, csH, 'Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', o2.vao ?? '06:44', o2.ra ?? '12:31', 5.75, Math.round(5.75 * muc), 0, 0, 0, 0, Math.round(5.75 * muc),
       o2.sua ? 'Quản lý bổ sung chấm công - Nhân viên quên checkout' : 'Nhân viên tự chấm công', o2.sua ? 'Quản Lý Thử' : null, o2.sua ? dmy(d) : null, o2.sua ? 'quên bấm ra' : null];
     const dauNg = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Số ca', 'Giờ tính lương', 'Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận'];
     const dauP = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Ngày áp dụng', 'Giá trị', 'Phạm vi', 'Ghi chú'];
-    const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day, o.muc, { ra: o.raH, sua: o.suaH }), caH(A, kia), caH(B, kia), ...(J ? [caH(J, day)] : [])],
+    const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day, o.muc, { ra: o.raH, sua: o.suaH }), caH(A, kia), caH(B, kia), ...(J ? [caH(J, day)] : []), ...(o.them || [])],
       'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, o.congH || 0, 0, 0, 115000 + (o.congH || 0)], ...(o.phatB ? [[dmy(day), 'T2', B.name, '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] : [])],
       'Phiếu cộng tiền, trừ tiền': [dauP, ...(o.phieu || [])] });
     const datFile = (L, at) => { (window.__BCH_FILE = window.__BCH_FILE || {})[month] = { luong: { data: JSON.parse(JSON.stringify(L)), ten: 'Bao-cao-luong.xlsx', n: 1, at, by: 'Máy' } }; };
@@ -333,6 +334,54 @@ export default async ({ sleep, out }) => {
     T.hrm_tuan[tu].dang_chot = true; await moBl();
     { const rong = $$('#root *').filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.bln-cuon, .bln-cal')).slice(0, 4).map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${[...x.classList].join('.')}`).join(' ');
       ok(document.documentElement.scrollWidth <= innerWidth + 1, `C9. bảng lương theo ngày: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth}${rong ? ' · rộng: ' + rong : ''})`); }
+    // ================= Phần D — bù giờ quên chấm công (bước 2, anh Tiến chốt 17/12/2026, tệp 315) =================
+    // G đi làm ca Sáng ngày thử, phiếu ca 06:45 – 12:35, HRM có giờ vào 06:55 mà quên chấm ra → máy điền 12:35, tích phạt quên check-out (giữ 20.000đ).
+    // G2 quên chấm ra mà phiếu ca chưa có giờ ra → máy bỏ qua, ghi lý do.
+    { const G = E[5], G2 = E[6];
+      if (!G) ok(false, 'D0. dữ liệu thử thiếu nhân viên thứ 6');
+      else {
+        T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; window.__BCH_XONG[month] = [];
+        [[G, '12:35'], ...(G2 ? [[G2, null]] : [])].forEach(([e, ra], i) => {
+          T.shift_report_staff.push({ id: 931260 + i, report_id: rep.id, employee_id: e.id, source: 'lich', worked: 1, time_in: '06:45', time_out: ra, absent_reason: null, cash_paid: null });
+          window.__BLN_CA.push({ e: e.id, code: e.code, name: e.name, d: day, cs, ca: 'Sáng', in: '06:45', out: ra || '', r: rep.id, gio: 5.75, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false }); });
+        const fG = (ra) => fileL({ them: [caH(G, day, 20000, { vao: '06:55', ra }), ...(G2 ? [caH(G2, day, 20000, { vao: '06:50', ra: '' })] : [])] });
+        datFile(fG(''), `${day} 08:31:00`); nkMoi();
+        const kG = `gio:${rep.id}:${G.id}`, dG = () => dong(kG), kG2 = G2 ? `gio:${rep.id}:${G2.id}` : '';
+        M.quenNho(); const NG = await M.napTuan(tu), vG = NG.viec.find((v) => v.k === kG);   // napTuan nhớ số tháng tới khi quenNho()
+        ok(vG && vG.loai === 'gio' && vG.nguon === 'quen' && vG.gio?.ben === 'ra' && vG.gio.gio === '12:35' && vG.gio.cu === '06:55' && vG.tien === 20000 && (!G2 || NG.bo.some((b) => b.k === kG2 && /chưa có giờ ra/.test(b.vi))),
+          `D0. napTuan: ca quên chấm ra → việc bù giờ ra 12:35; ca phiếu chưa có giờ ra → máy bỏ qua (${JSON.stringify(vG?.gio)})`);
+        await moTrang();
+        { const x = viecK(kG), x2 = kG2 && viecK(kG2);
+          ok(x && nguoiTren(x) === String(G.code) && /└ Máy sửa HRM/.test(txt(x)) && /Bù giờ ra 12:35/.test(txt(x)) && /giữ phạt quên chấm ra 20\.000đ/.test(txt(x)) && !/[+−]\d/.test(txt(x)) && !x.querySelector('.grn, .red'),
+            `D1. dòng con dưới đúng người: "Bù giờ ra 12:35", giữ phạt quên chấm ra 20.000đ, không có ± tiền (${txt(x)})`);
+          ok(/1 bù giờ/.test(dau()) && (!G2 || (x2 && nguoiTren(x2) === String(G2.code) && /Máy bỏ qua/.test(txt(x2)) && /Bù giờ/.test(txt(x2)) && /chưa có giờ ra/.test(txt(x2)))),
+            `D1b. thanh tuần đếm "1 bù giờ"; ca phiếu chưa có giờ ra: "Máy bỏ qua" + lý do (${dau()} | ${txt(x2)})`); }
+        if (role === 'chu') {
+          ok(!!tich(`m:${kG}`) && (!G2 || !tich(`m:${kG2}`)), 'D2a. Chủ: việc bù giờ có ô tích, việc máy bỏ qua thì không');
+          tich(`m:${kG}`)?.click(); await sleep(200);
+          const d0 = nLog('app_hrm_so_dong_y').length; nutDy()?.click(); await wait(() => nLog('app_hrm_so_dong_y').length > d0 && dG()?.trang === 'cho', 60); await sleep(300);
+        } else {
+          ok(!tich(`m:${kG}`) && /Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: [vG], p_xoa: [] }))), 'D2a. Quản lý tổng: không có ô tích, không Đồng ý được');
+          T.hrm_so.push({ id: 851, tu, k: vG.k, loai: 'gio', nguon: 'quen', emp: vG.e, ma: vG.ma, ten: vG.ten, ngay: vG.d, ca: vG.ca, cs: vG.cs, tien: vG.tien, gc: vG.gc, gio: vG.gio, trang: 'cho', loi: null, co_san: false,
+            dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false, thu_lan: 0 }); }
+        ok(dG()?.trang === 'cho' && dG().loai === 'gio' && dG().gio?.ben === 'ra' && dG().gio.gio === '12:35' && dG().gio.cu === '06:55', `D2. sổ có việc bù giờ chờ máy, kèm giờ (${JSON.stringify(dG()?.gio)})`);
+        const V = await M.viecMay({ may: MAY }), g0 = V.gio?.[0];
+        ok(V.tu === tu && V.gio?.length === 1 && g0.id === dG().id && g0.ben === 'ra' && g0.gio === '12:35' && g0.cu === '06:55' && g0.caHrm === 'Ca Sáng' && g0.maSo === `M${dG().id}` && g0.cs === csH && g0.ngay === day
+          && maGon(g0.ma) === maGon(G.code) && !V.lich.length && !V.phieu.length && JSON.stringify(V.thang) === JSON.stringify([month]), `D3. viecMay: 1 việc bù giờ — đúng chi nhánh HRM, ngày, mã, bên, giờ điền, giờ đang có, ca HRM, mã sổ (${JSON.stringify(g0)})`);
+        const nb = g0 ? await M.batMay({ id: g0.id, may: MAY }) : 0; if (g0) await M.ketMay({ id: g0.id, ok: true, may: MAY });
+        await moTrang();
+        { const x = viecK(kG);
+          ok(nb === 1 && dG()?.trang === 'da_lam' && x && /Đã bù giờ/.test(txt(x)) && !x.querySelector('[data-mhoan]') && /không hoàn lại/.test(txt(x)) && !tich(`m:${kG}`),
+            `D4. máy báo xong: "Đã bù giờ", không có nút Hoàn lại (ghi rõ không hoàn lại được), không thành việc mới (${txt(x)})`); }
+        ok(new RegExp(role === 'chu' ? 'không hoàn lại' : 'Chỉ Chủ').test(await loi(() => rpc('app_hrm_so_hoan', { p_id: dG().id }))) && dG().trang === 'da_lam',
+          `D5. Hoàn lại việc bù giờ đã làm: máy chủ từ chối${role === 'chu' ? ' (không hoàn lại được)' : ' (chỉ Chủ)'}`);
+        datFile(fG('12:35'), `${day} 11:30:00`);
+        { const t = await M.thayMay(month); ok(t?.thay === 1 && dG()?.trang === 'da_thay', `D6. file HRM mới có giờ ra 12:35 → sổ "đã thấy trên HRM" (${JSON.stringify(t)})`); }
+        await moTrang();
+        { const x = viecK(kG), so = $(`details[data-so="${tu}"]`, khung());
+          ok(x && /đã thấy trên HRM/.test(txt(x)) && !x.querySelector('[data-mhoan]') && so && /Bù giờ ra 12:35/.test(txt(so)) && !/Bù giờ ra 12:35 [+−]/.test(txt(so)),
+            `D6b. dòng con "đã thấy trên HRM"; sổ các việc máy ghi "Bù giờ ra 12:35", không ± tiền (${txt(x)})`); }
+        tran('D7. bảng có dòng bù giờ'); } }
   } catch (e) { ok(false, `lỗi chạy: ${e.message}`); window.__ERR.push(String(e.stack || e)); }
   xong();
 };

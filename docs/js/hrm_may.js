@@ -4,7 +4,8 @@
 //   napTuan(tu)            → { viec, bo, khop, chuaFile, daChot, ngay, tien }: việc máy làm của tuần (viecTuan), số liệu nạp như Bảng lương theo ngày.
 //                            16/12: ngay[d] = dòng bảng lương ngày (khung Máy sửa trên HRM vẽ bảng theo ngày) · tien[tháng] = số HRM theo ngày (L.ngayTien)
 //                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).
-//   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, phieu, xoaPhieu, thang, bao }.
+//   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, gio, phieu, xoaPhieu, thang, bao }.
+//                            gio (17/12, tệp 315) = bù giờ quên chấm công: { id, cs (tên chi nhánh HRM), ngay, ma, ten, ben ('ra' | 'vao'), gio (giờ điền), cu (giờ HRM đang có), caHrm, maSo }.
 //                            may = mã máy của tiện ích: chỉ một máy giữ lượt (máy khác đang giữ → không việc, bao nói rõ; máy im 30 phút thì máy khác nhận).
 //                            Chỉ làm / tự Đồng ý tuần khi file HRM các tháng của tuần đã Tính lại lương + lấy SAU khi hết tuần (fileCu — rà soát I2).
 //                            phieu = mỗi (cộng / trừ × chi nhánh) một nhóm kèm dòng sổ (dong), CHƯA dựng file: HRM bắt buộc Email NV (thử thật 16/12)
@@ -110,19 +111,20 @@ export async function filePhieuMay({ dong = [], nv = {} } = {}) {
   return { base64: b64(X.write(wb, { type: 'array', bookType: 'xlsx' })), n: f.n, ids: f.ids, ten: f.ten };
 }
 const lichJ = (s, them) => { const h = hangCa(s.ca); return { id: Number(s.id), them, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ca: h?.ten || '', caGio: h?.gio || '', ma: s.ma, ten: s.ten || '' }; };
+const gioJ = (s) => ({ id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: s.gio?.ben || '', gio: s.gio?.gio || '', cu: s.gio?.cu || '', caHrm: s.gio?.ca_hrm || '', maSo: maSo(s.id) });
 
 export async function viecMay({ soLai = false, may = '' } = {}) {
   quenNho();
   const bao = [], hoi = () => rpc('app_hrm_may_viec', { p_may: String(may ?? '') });
   let V = await hoi();
-  if (V?.ban) return { tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao: [V.ban] };   // máy khác đang giữ lượt sửa HRM
+  if (V?.ban) return { tu: null, lich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [V.ban] };   // máy khác đang giữ lượt sửa HRM
   const nk = V?.nk_thang || {};
   if (V?.tu_lap && !V.la_chu) bao.push('Đang bật "Từ nay tự lập" nhưng thẻ Milano không đăng nhập tài khoản Chủ — máy không tự Đồng ý được.');
   if (V?.tu_lap && V.la_chu) {
     const coCho = new Set((V.lam || []).map((s) => s.tu));
     let doi = false;
     for (const t of V.tuan_tu_lap || []) if (t.moi || soLai || coCho.has(t.tu)) doi = (await tuLap(t.tu, bao, nk)) || doi;
-    if (doi) { V = await hoi(); if (V?.ban) return { tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao: [...bao, V.ban] }; }
+    if (doi) { V = await hoi(); if (V?.ban) return { tu: null, lich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [...bao, V.ban] }; }
   }
   const lamT = nhomTu(V?.lam), xoaT = nhomTu(V?.xoa);
   for (const tu of [...new Set([...lamT.keys(), ...xoaT.keys()])].sort()) {
@@ -141,10 +143,10 @@ export async function viecMay({ soLai = false, may = '' } = {}) {
     if (!dung.length && !xoa.length) continue;
     const lich = [...xoa.filter((s) => s.loai === 'lich').map((s) => lichJ(s, false)), ...dung.filter((s) => s.loai === 'lich').map((s) => lichJ(s, true))];
     const xoaPhieu = xoa.filter((s) => s.loai === 'cong' || s.loai === 'tru').map((s) => ({ id: Number(s.id), trang: s.loai === 'cong' ? 'plus' : 'minus', maSo: maSo(s.id), ngay: s.ngay, ma: s.ma, cs: HRM_CS[s.cs] || s.cs }));
-    const phieu = nhomPhieu(dung.filter((s) => s.loai === 'cong' || s.loai === 'tru'));
-    return { tu, lich, phieu, xoaPhieu, thang: [...new Set([...dung, ...xoa].map((s) => String(s.ngay).slice(0, 7)))].sort(), bao };
+    const phieu = nhomPhieu(dung.filter((s) => s.loai === 'cong' || s.loai === 'tru')), gio = dung.filter((s) => s.loai === 'gio').map(gioJ);
+    return { tu, lich, gio, phieu, xoaPhieu, thang: [...new Set([...dung, ...xoa].map((s) => String(s.ngay).slice(0, 7)))].sort(), bao };
   }
-  return { tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao };
+  return { tu: null, lich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao };
 }
 
 export const ketMay = ({ id, ok, loi = null, may = '' } = {}) => rpc('app_hrm_may_ket', { p_id: Number(id), p_ok: !!ok, p_loi: loi == null ? null : String(loi), p_may: String(may ?? '') });
