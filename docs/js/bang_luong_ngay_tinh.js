@@ -141,7 +141,8 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
       if (rows.some((r) => r.kieu === 'lam' && r.e === Number(c.absent_id) && r.d === d && r.r != null && Number(r.r) === Number(c.report_id))) continue;   // vẫn có tên đi làm ca đó
       const thua = rows.find((r) => r.kieu === 'hrm' && r.h && r.e === Number(c.absent_id) && r.d === d && r.cs === c.branch && r.h.phu.includes(c.shift));
       const r = thua || moi({ ...p, e: Number(c.absent_id), d, cs: c.branch, ca: c.shift });
-      Object.assign(r, { kieu: 'nghi', web: { in: '', out: '', gio: 0, luong: null, muc: null, phat: 0, cong: 0, tru: 0 }, cover: c.id }); r.nhan.push('nghi');
+      // ly / nghiDuyet / nghiPhat: phần 4 đối soát HRM (17/12) — máy gỡ lịch HRM ca nghỉ đã duyệt mà web không phạt (hrm_tuan_tinh.js)
+      Object.assign(r, { kieu: 'nghi', web: { in: '', out: '', gio: 0, luong: null, muc: null, phat: 0, cong: 0, tru: 0 }, cover: c.id, ly: c.reason || '', nghiDuyet: !!c.approved, nghiPhat: Number(c.fine) || 0 }); r.nhan.push('nghi');
       if (thua) r.lech = ['Web ghi nghỉ mà HRM vẫn có công ca này — kiểm tra'];
       r.ghi.push([`Nghỉ: ${c.reason_label || c.reason || ''}`, c.helper ? `${tenCv(c.helper)} làm thay${c.x2 && c.thay_tinh !== false ? ' (x2)' : ''}` : 'không có người thay', c.approved ? '' : 'CHƯA DUYỆT'].filter(Boolean).join(' · '));
       if (!c.approved) r.lech.push('Dòng nghỉ này chưa duyệt (Duyệt theo buổi) — chưa tính trừ / phạt'); }

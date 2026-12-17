@@ -327,5 +327,11 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     const V2 = chay({ W: [w(7, N, 'LHP', 'Sáng', { out: '12:35', r: 901 })], ca: [hc('007', N, 'LHP', 'Ca chiều', { vao: '12:29', ra: '' }), MA8] }), b2 = tim(V2.bo, 'gio:901:7');
     ok(!gioV(V2).length && b2 && /web ghi ca Sáng/.test(b2.vi), `M14. HRM ghi ca khác web → máy không bù giờ web vào ca HRM khác, anh xem (${b2?.vi})`); } }
 
+// ---- N. phần 4 (anh Tiến chốt 17/12/2026): HRM tự phạt 200.000đ mà web không phạt → máy gỡ lịch HRM (XOÁ CA) rồi Tính lại lương
+{ const nghiR = (o) => { const { B } = dung(o); return (B.ngay[N]?.rows || []).filter((r) => r.kieu === 'nghi'); };
+  const [a] = nghiR({ covers: [cv(41, { reason: 'tu_tim' })] }), [b] = nghiR({ covers: [cv(42, BO)] }), [c] = nghiR({ covers: [cv(43, { reason: 'ma_chay', approved: false })] });
+  ok(a && a.cover === 41 && a.ly === 'tu_tim' && a.nghiDuyet === true && a.nghiPhat === 0 && b && b.ly === 'bo_ca' && b.nghiPhat === 200000 && c && c.ly === 'ma_chay' && c.nghiDuyet === false,
+    `N0. dòng nghỉ của bảng lương ngày mang lý do / đã duyệt / tiền phạt web (${JSON.stringify([a, b, c].map((r) => r && [r.cover, r.ly, r.nghiDuyet, r.nghiPhat]))})`); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
