@@ -26,6 +26,19 @@ returns timestamp language sql stable security definer set search_path to 'publi
 $$;
 revoke all on function public.app__order_rieng(bigint, bigint) from public, anon, authenticated;
 
+-- Tuần được chốt lịch → mọi lần mở riêng của tuần đó hết hẳn (Mở lại tuần để sửa cũng không sống lại; muốn thì mở lần mới).
+create or replace function public.app__order_rieng_chot()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  update public.order_mo_rieng set closed_at = public.vn_now()
+   where week_id = new.week_id and closed_at is null;
+  return new;
+end $$;
+revoke all on function public.app__order_rieng_chot() from public, anon, authenticated;
+drop trigger if exists order_rieng_chot on public.schedule_closures;
+create trigger order_rieng_chot after insert or update of status on public.schedule_closures
+  for each row when (new.status = 'ĐÃ CHỐT') execute function public.app__order_rieng_chot();
+
 -- Mở riêng cho các nhân viên đã tích. Mở lại cho người đang được mở = đổi hạn.
 create or replace function public.app_order_mo_rieng(p_week bigint, p_emps bigint[], p_close text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $$

@@ -95,4 +95,15 @@ begin
   begin perform public.app_submit_order(wk, cells); o := o || ' | HỎNG f2 tuần đã chốt người đang mở vẫn gửi được';
   exception when others then o := o || ' | ĐẠT f2 tuần đã chốt người đang mở bị chặn'; end;
   o := o || case when public.app_order_window(wk) ? 'rieng' then ' | HỎNG' else ' | ĐẠT' end || ' f3 tuần đã chốt không còn "rieng"';
+  -- (f4) chốt xong rồi Mở lại tuần để sửa → lần mở riêng cũ KHÔNG sống lại (chốt là hết hẳn)
+  update public.schedule_closures set status = 'ĐANG CHỈNH SỬA' where week_id = wk;
+  begin perform public.app_submit_order(wk, cells); o := o || ' | HỎNG f4 mở lại tuần sau khi chốt → lần mở riêng cũ sống lại';
+  exception when others then o := o || ' | ĐẠT f4 mở lại tuần sau khi chốt → lần mở riêng cũ vẫn hết'; end;
+  o := o || case when public.app_order_window(wk) ? 'rieng' then ' | HỎNG' else ' | ĐẠT' end || ' f5 không còn "rieng" sau khi mở lại tuần';
+  -- (f6) tuần đang chỉnh sửa: quản lý mở riêng lần mới thì được
+  perform set_config('request.jwt.claims', json_build_object('sub', chu, 'role', 'authenticated')::text, true);
+  perform public.app_order_mo_rieng(wk, array[e1], to_char(least(public.vn_now() + interval '2 hour', ws - interval '1 minute'), 'YYYY-MM-DD"T"HH24:MI'));
+  perform set_config('request.jwt.claims', json_build_object('sub', nv1, 'role', 'authenticated')::text, true);
+  begin perform public.app_submit_order(wk, cells); o := o || ' | ĐẠT f6 tuần đang chỉnh sửa, mở lần mới thì gửi được';
+  exception when others then o := o || ' | HỎNG f6 mở lần mới vẫn bị chặn: ' || sqlerrm; end;
 end;
