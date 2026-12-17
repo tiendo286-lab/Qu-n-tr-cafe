@@ -95,8 +95,56 @@ const vuong = (p) => !p.daTra && !p.traDuoc;
 const cong = (xs) => ({ so: xs.length, tien: xs.reduce((s, p) => s + (p.tien || 0), 0) });
 
 export const tongHop = (ps) => ({
-  tong: cong((ps || []).filter((p) => p.tien != null)), traDuoc: cong((ps || []).filter((p) => p.traDuoc)),
+  tong: cong((ps || []).filter((p) => p.tien != null && !p.ngoaiWeb)), traDuoc: cong((ps || []).filter((p) => p.traDuoc)),
   vuong: cong((ps || []).filter(vuong)), daTra: cong((ps || []).filter((p) => p.daTra)),
 });
 
-export const locPhieu = (ps, tab) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc) : ps);
+export const locPhieu = (ps, tab) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc)
+  : tab === 'chonhap' ? ps.filter((p) => p.ivt && p.ivt.tt === 'cho') : tab === 'lech' ? ps.filter((p) => p.lech) : ps);
+
+// ---- Đợt 2: ghép trạng thái phiếu trên IVT (tiện ích Chrome đọc về) ----
+// ivt = { luc, tu, den, rows: [{ xnb, nnb, tt: 'cho' | 'xong' | 'huy', xuat, nhap, tien, cs }] } hoặc null (chưa có số liệu → giữ nguyên như đợt 1).
+// Không đổi luật trả kho (traDuoc giữ theo máy chủ) — chỉ thêm ô IVT, dòng lệch và việc "sang IVT bấm Nhập kho".
+const dm = (d) => (d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '');
+const vndTho = (n) => String(Math.round(Number(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+
+export function apIvt(ps, ivt) {
+  if (!ivt || !Array.isArray(ivt.rows)) return ps || [];
+  const M = new Map(ivt.rows.map((r) => [String(r.xnb), r]));
+  const co = new Set();
+  const out = (ps || []).map((p0) => {
+    const p = { ...p0, o: { ...p0.o }, lech: null, ivt: null };
+    if (!p.xnb) { p.o.ivt = O('mute', 'Chưa có phiếu IVT'); return p; }
+    co.add(p.xnb);
+    if ((ivt.tu && p.ngay < ivt.tu) || (ivt.den && p.ngay > ivt.den)) { p.o.ivt = O('mute', 'Ngoài khoảng đã lấy'); return p; }
+    const r = M.get(p.xnb);
+    if (!r) { p.o.ivt = O('off', 'IVT không có phiếu này'); p.lech = 'Web có phiếu này nhưng IVT không có.'; return p; }
+    p.ivt = r; if (r.nnb) p.nnb = r.nnb;
+    const webXong = p.o.kt.kieu === 'ok';
+    if (r.tt === 'huy') { p.o.ivt = O('off', 'Đã huỷ trên IVT'); p.lech = 'IVT đã huỷ phiếu này nhưng web vẫn còn.'; }
+    else if (r.tt === 'xong') {
+      if (webXong) p.o.ivt = O('ok', `Hoàn thành ${dm(r.nhap)}`.trim());
+      else { p.o.ivt = O('off', 'Đã nhập trước khi soát'); p.lech = `IVT đã bấm Nhập kho${r.nhap ? ' ngày ' + dm(r.nhap) : ''} nhưng web chưa soát xong.`; }
+    } else {
+      p.o.ivt = O('warn', 'Chờ nhập');
+      if (webXong && (!p.cho || p.traDuoc || p.daTra)) p.cho = { ai: 'Kế toán', viec: `web đã soát xong — sang IVT bấm Nhập kho phiếu ${p.nnb}` };
+    }
+    if (r.tien != null && p.tien != null && Math.round(r.tien) !== Math.round(p.tien)) p.lech = `Lệch tiền: IVT ${vndTho(r.tien)}, web ${vndTho(p.tien)}.` + (p.lech ? ' ' + p.lech : '');
+    return p;
+  });
+  // phiếu IVT có mà web chưa có (bỏ phiếu đã huỷ: không cần làm gì)
+  let k = 0;
+  ivt.rows.filter((r) => !co.has(String(r.xnb)) && r.tt !== 'huy').forEach((r) => {
+    k += 1;
+    out.push({ id: -k, ngay: r.xuat || '', cs: r.cs || '', branchId: null, xnb: String(r.xnb), nnb: r.nnb || nnbCua(r.xnb), tien: r.tien ?? null, ngoaiWeb: true, ivt: r,
+      o: { hang: O('off', 'Web chưa có phiếu'), anh: O('mute', '—'), ql: O('mute', '—'), kt: O('mute', '—'), ivt: r.tt === 'xong' ? O('off', `Đã nhập ${dm(r.nhap)}`.trim()) : O('warn', 'Chờ nhập'), tra: O('mute', '—') },
+      cho: { ai: 'Kế toán', viec: 'tải phiếu kho này lên web' }, lech: 'IVT có phiếu này nhưng web chưa có.', traDuoc: false, daTra: false, cu: false, thua: [], mon: [], nhan: [] });
+  });
+  return out.sort((a, b) => (a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : b.id - a.id));
+}
+
+export const tongIvt = (ps, ivt) => {
+  const co = (ps || []).filter((p) => p.ivt);
+  return { xong: cong(co.filter((p) => p.ivt.tt === 'xong')), cho: cong(co.filter((p) => p.ivt.tt === 'cho')), lech: (ps || []).filter((p) => p.lech).length,
+    huy: ((ivt && ivt.rows) || []).filter((r) => r.tt === 'huy').length };
+};

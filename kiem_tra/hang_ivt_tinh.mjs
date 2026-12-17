@@ -1,5 +1,5 @@
 // Bài thử hàm thuần của trang Hàng hoá theo phiếu IVT (đợt 1). Chạy: jsc -m kiem_tra/hang_ivt_tinh.mjs
-import { ghepPhieu, locPhieu, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
+import { apIvt, ghepPhieu, locPhieu, tongIvt, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
 let n = 0; const loi = [];
 const eq = (a, b, t = '') => { n += 1; if (JSON.stringify(a) !== JSON.stringify(b)) loi.push(`ý ${n} ${t}: được ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`); };
 const ln = (name, inv, rec, anh = 1, chk = rec) => ({ name, unit: 'Hộp', qty_invoice: inv, qty_received: rec, qty_checked: chk, photos: anh ? [{ id: 1 }] : [] });
@@ -61,5 +61,32 @@ eq(P6[0].mon[0].coAnh, true, 'ảnh là số'); eq(P6[0].mon[1].coAnh, false); e
 const T0 = tongHop([]); eq(T0.tong, { so: 0, tien: 0 }); eq(T0.vuong, { so: 0, tien: 0 });
 // phiếu tách mà phiếu gốc không có trong danh sách: vẫn hiện một dòng
 eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
+// ---- đợt 2: ghép trạng thái IVT ----
+{ const W = ghepPhieu({ rows: [row(21, 'LHP', '01', 100), row(22, 'LHP', '02', 200), row(23, 'LHP', '03', 300, { kt_at: null }), row(24, 'LHP', '04', 400), row(25, 'LHP', '05', 500), row(26, 'LHP', '06', 600)] },
+    { rows: [21, 22, 23, 24, 25, 26].map((i) => t(i, (i - 20) * 100)) });
+  eq(apIvt(W, null), W, 'chưa có số liệu IVT: giữ nguyên'); eq(apIvt(W, {}).length, 6);
+  const x = (i) => W.find((p) => p.id === i).xnb;
+  const IV = { luc: '2026-12-17 08:00', tu: '2026-11-01', den: '2026-12-31', rows: [
+    { xnb: x(21), nnb: 'NNB-A', tt: 'xong', xuat: '2026-11-01', nhap: '2026-11-02', tien: 100, cs: 'LHP' },
+    { xnb: x(22), tt: 'cho', xuat: '2026-11-02', nhap: null, tien: 200, cs: 'LHP' },
+    { xnb: x(23), tt: 'xong', xuat: '2026-11-03', nhap: '2026-11-03', tien: 300, cs: 'LHP' },
+    { xnb: x(24), tt: 'huy', xuat: '2026-11-04', nhap: null, tien: 400, cs: 'LHP' },
+    { xnb: x(25), tt: 'cho', xuat: '2026-11-05', nhap: null, tien: 555, cs: 'LHP' },
+    { xnb: 'XNB999', tt: 'cho', xuat: '2026-11-07', nhap: null, tien: 700, cs: 'HS' },
+    { xnb: 'XNB998', tt: 'huy', xuat: '2026-11-07', nhap: null, tien: 800, cs: 'HS' }] };
+  const Q = apIvt(W, IV); const g = (i) => Q.find((p) => p.id === i);
+  eq(Q.length, 7, 'thêm 1 phiếu IVT có mà web chưa có, bỏ phiếu đã huỷ');
+  eq(g(21).o.ivt, { kieu: 'ok', chu: 'Hoàn thành 02/11' }); eq(g(21).nnb, 'NNB-A'); eq(g(21).lech, null);
+  eq(g(22).o.ivt.chu, 'Chờ nhập'); eq(g(22).cho.ai, 'Kế toán'); eq(/Nhập kho/.test(g(22).cho.viec), true); eq(g(22).traDuoc, W.find((p) => p.id === 22).traDuoc, 'không đổi luật trả');
+  eq(g(23).o.ivt.chu, 'Đã nhập trước khi soát'); eq(/chưa soát xong/.test(g(23).lech), true); eq(g(23).cho.viec, 'soát ảnh', 'việc trên web giữ nguyên');
+  eq(g(24).o.ivt.chu, 'Đã huỷ trên IVT'); eq(!!g(24).lech, true);
+  eq(/^Lệch tiền: IVT 555đ, web 500đ/.test(g(25).lech), true);
+  eq(g(26).o.ivt.chu, 'IVT không có phiếu này'); eq(!!g(26).lech, true);
+  const n1 = Q.find((p) => p.ngoaiWeb); eq(n1.xnb, 'XNB999'); eq(n1.id < 0, true); eq(n1.cho.ai, 'Kế toán'); eq(n1.o.hang.kieu, 'off');
+  eq(W.find((p) => p.id === 21).o.ivt.chu, 'Chưa có số liệu IVT', 'không sửa danh sách gốc');
+  const TI = tongIvt(Q, IV); eq(TI.xong.so, 2); eq(TI.cho.so, 3); eq(TI.lech, 5); eq(TI.huy, 2);
+  eq(tongHop(Q).tong.so, 6, 'tổng tiền web không cộng phiếu web chưa có');
+  eq(locPhieu(Q, 'chonhap').length, 3); eq(locPhieu(Q, 'lech').length, 5);
+  const Q2 = apIvt(W, { tu: '2026-12-01', den: '2026-12-31', rows: [] }); eq(Q2[0].o.ivt.chu, 'Ngoài khoảng đã lấy'); eq(Q2[0].lech, null); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);
