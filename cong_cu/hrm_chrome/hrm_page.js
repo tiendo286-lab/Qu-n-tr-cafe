@@ -494,13 +494,17 @@ export async function hrmPage(lenh, args) {
         if (!ta) throw Error('Hộp Sửa công không có ô lý do (HRM đổi giao diện?).');
         datGt(ta, ly); await ngu(200);
         if (ta.value !== ly) throw Error('Chưa ghi được lý do sửa công.');
-        const phat = (x) => f.querySelector(`input[type=checkbox][name="addTimekeeping.is_fine_forgot_${x}"]`);
+        // ô "Phạt quên check-in / check-out" (công tắc form-switch, mặc định CHƯA tích): HRM thật 17/12 đặt tên ở id (không có name) — tìm theo id, name, rồi theo chữ nhãn
+        const phat = (x) => { const id = `addTimekeeping.is_fine_forgot_${x}`, chu = `Phạt quên check-${x === 'checkout' ? 'out' : 'in'}`;
+          const nhan = [...f.querySelectorAll('label')].find((l) => txt(l) === chu);
+          return f.querySelector(`input[type=checkbox][id="${id}"], input[type=checkbox][name="${id}"]`)
+            || (nhan && (nhan.htmlFor ? [...f.querySelectorAll('input[type=checkbox]')].find((i) => i.id === nhan.htmlFor) : nhan.querySelector('input[type=checkbox]'))) || null; };
         const can = phat(ben === 'ra' ? 'checkout' : 'checkin'), kia = phat(ben === 'ra' ? 'checkin' : 'checkout');
         if (!can || !kia) throw Error('Không thấy ô tích "Phạt quên check-in / check-out" (HRM đổi giao diện?).');
         if (!can.checked) { can.click(); await ngu(300); }
         if (kia.checked) { kia.click(); await ngu(300); }
         if (!can.checked || kia.checked) throw Error(`Chưa tích được đúng ô "Phạt quên check-${ben === 'ra' ? 'out' : 'in'}".`);
-        if (args.thu) { const x = { thu: true, o: txt(o), ca: tt['Ca làm việc'], trangThai: tt['Trạng thái'], vao: oVao.value, ra: oRa.value, phat: can.name, ly: ta.value }; await dongHet(); return x; }
+        if (args.thu) { const x = { thu: true, o: txt(o), ca: tt['Ca làm việc'], trangThai: tt['Trạng thái'], vao: oVao.value, ra: oRa.value, phat: can.id || can.name, ly: ta.value }; await dongHet(); return x; }
         const luu = [...f.querySelectorAll('button')].find((b) => vis(b) && !b.disabled && txt(b) === 'Lưu lại');
         if (!luu) throw Error('Không thấy nút Lưu lại.');
         bam(luu);
