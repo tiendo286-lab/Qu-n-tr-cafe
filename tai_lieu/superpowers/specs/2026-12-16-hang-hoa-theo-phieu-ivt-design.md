@@ -127,3 +127,17 @@ Mục 6 không làm được như viết: IVT không có nút xuất danh sách 
   - **Phiếu cũ, nhập bù** (nhãn tím, phiếu xuất trước 15/11): **cũng phải tích như phiếu thường** (anh chốt 17/12) — vẫn bỏ qua nhận / soát, chỉ thêm bước 5. Hàng giao bù (phần thiếu kho mang sau) nằm trong phiếu IVT cũ → kho mang đủ thì kế toán bấm Nhập kho một lần cho cả phiếu rồi tích.
   - Lúc lên web cần quyết: phiếu cũ (trước ngày lên) coi như đã nhập kho IVT hay kế toán tích dần.
 - **Còn mở:** kho không mang được hàng thiếu nữa (hết hàng, bỏ luôn) thì xử lý trên IVT thế nào — anh để sau; trong lúc chờ phiếu đứng ở bước ⑤.
+
+## Chốt 17/12 tối — anh Tiến: "làm toàn bộ tab này như những gì t với m đã chốt"
+- **Làm hết đợt 2 + đợt 3** (lên web thật), theo mục "Bổ sung 17/12" ở trên.
+- **Trang mới thay hẳn 3 thẻ cũ** Nhận hàng · Tổng báo cáo · Thanh toán kho: vào Hàng hoá là ra trang mới; trả kho chỉ làm ở trang mới; đường dẫn cũ tự chuyển sang trang mới. Màn nhân viên nhận hàng + chụp ảnh giữ như cũ. Trả kho trên trang mới chọn được nhiều phiếu (ô tích từng phiếu + "Tích hết", anh nhắc 17/12).
+- **Phiếu có trước ngày lên web — bước ⑤:** phiếu đã trả kho hoặc Chủ đã tích trả coi như đã nhập kho IVT; còn lại **kế toán tích dần** (mở IVT xem phiếu đã Hoàn thành rồi tích).
+- **Không làm nhóm "Phiếu tháng trước dồn sang"** — muốn trả phiếu tháng trước thì chọn lại tháng đó.
+- **Quyền theo bước** (anh chọn, thay 4 quyền ghi ở mục 7): mỗi người sửa được bước của mình **cho tới khi bước sau bắt đầu**; bước sau đã làm thì **chỉ Kế toán / Chủ mở lại, có lý do** (ghi lịch sử).
+  - ① Phiếu giao không hoá đơn: người tạo (kể cả quản lý quán) sửa / huỷ phiếu của mình tới khi nhân viên chụp ảnh.
+  - ② Nhân viên sửa số / ảnh tới khi quản lý soát món đầu tiên (thay luật "sửa tới hết ngày nhận").
+  - ③ Quản lý Đúng / Sai / Bỏ / mở lại lượt soát tới khi kế toán soát món đầu tiên.
+  - ④ Kế toán chọn số cuối (theo nhân viên / theo quản lý / số khác có ghi chú); ⑤ kế toán tích / bỏ tích "Đã nhập kho IVT" tới khi Chủ tích trả.
+  - ⑥ Chủ tích / bỏ tích tới khi trả; huỷ lần trả ở Quỹ kho như cũ.
+  - Xoá phiếu nhận nhầm, chọn lại món đúng: **giữ như nay**.
+- **Luật trả mới (đụng tiền — gửi anh danh sách phiếu đổi "trả được" → "chưa trả được" trước khi chạy thật):** chỉ trả phiếu đã tích "Đã nhập kho IVT"; bỏ ngoại lệ "còn thiếu chờ giao bù vẫn trả được"; mỗi tháng một lần trả (gộp mọi quán); tiền vẫn tính theo ngày xuất.
