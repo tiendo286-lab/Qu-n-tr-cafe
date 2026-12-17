@@ -108,3 +108,16 @@ Nguyên nhân (đã dò): quy trình ngoài đời không sai, nhưng web bày r
 
 ## Bổ sung 16/12 (sau khi vào IVT xem)
 Mục 6 không làm được như viết: IVT không có nút xuất danh sách phiếu nhập điều chuyển (chỉ xuất từng phiếu), gọi API từ ngoài bị từ chối. Đề nghị cho đợt 2: tiện ích Chrome đọc danh sách ngay trong trang IVT đang đăng nhập (như tiện ích HRM) — chờ anh Tiến đồng ý.
+
+## Bổ sung 17/12 — anh Tiến duyệt qua trang mẫu số thật tháng 12 (đợt 2, chưa lên web)
+- **6 bước theo việc anh đang làm:** ① Lên phiếu (ghi loại: kho xuất thẳng / phiếu đặt PO… / giao chưa có hoá đơn, nhãn "Giao trước" trên tiêu đề) → ② Nhận hàng + ảnh → ③ Quản lý soát → ④ Kế toán soát → ⑤ Nhập kho IVT → ⑥ Trả kho. Bấm vòng tròn bước nào thì hiện thông tin bước đó.
+- **Bước ②:** hiện ảnh ngay, dưới ảnh có số nhận / số phiếu từng món; khung Giao thiếu / Giao thừa. Giao thiếu / thừa vẫn cho sang bước ③ để quản lý soát luôn.
+- **Bước ③ — khung quản lý soát nằm ngay trong trang:** ✓ Đúng như NV / Sai… (ghi số mình thấy + ghi chú bắt buộc) / Đúng cả ảnh / Xác nhận soát xong.
+- **Bước ④ — kế toán thấy 3 số:** phiếu kho · nhân viên ghi · quản lý thấy → kế toán chọn **số cuối** (Theo nhân viên / Theo quản lý / Số khác… có ghi chú). Món lệch hoặc quản lý thấy khác đứng đầu; món khớp soát theo ảnh. Số cuối quyết định hàng thiếu / thừa.
+  - Máy chủ chưa có chỗ lưu số kế toán chọn (`app_ivt_kt_chon` chỉ có ở trang mẫu) — cần tệp SQL mới; đụng quyền → báo anh trước.
+- **Thiếu / thừa sau khi soát — dòng con ngay dưới phiếu** (anh: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp"):
+  - Hàng thiếu: Kho mang sang → Nhận + ảnh → Quản lý xác nhận. Còn nợ thì bước ⑤ ghi "Chờ hàng thiếu", IVT chưa bấm Nhập kho; bước ⑥ "chưa trả được — IVT chưa Hoàn thành".
+  - Hàng thừa: Kho làm phiếu IVT → Kế toán ghép → Nhập kho IVT → Trả kho (trả riêng theo phiếu thừa).
+  - **Hiện ngay khi nhân viên nhận** (anh chọn 17/12), số theo số mới nhất: kế toán chốt → quản lý thấy → nhân viên ghi.
+  - Máy chủ hiện chỉ biết "còn chờ / xong hết", chưa biết bước giữa (kho mang tới nhưng chưa chụp ảnh…) — đợt 2.
+- **Còn mở:** kho không mang được hàng thiếu nữa (hết hàng, bỏ luôn) thì xử lý trên IVT thế nào — anh để sau; trong lúc chờ phiếu đứng ở bước ⑤.
