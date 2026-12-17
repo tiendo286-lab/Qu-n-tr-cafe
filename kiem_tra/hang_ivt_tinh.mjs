@@ -1,5 +1,5 @@
 // Bài thử hàm thuần của trang Hàng hoá theo phiếu IVT (đợt 1). Chạy: jsc -m kiem_tra/hang_ivt_tinh.mjs
-import { apIvt, ghepPhieu, locPhieu, tongIvt, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
+import { apIvt, buocCua, ghepPhieu, locPhieu, tongIvt, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
 let n = 0; const loi = [];
 const eq = (a, b, t = '') => { n += 1; if (JSON.stringify(a) !== JSON.stringify(b)) loi.push(`ý ${n} ${t}: được ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`); };
 const ln = (name, inv, rec, anh = 1, chk = rec) => ({ name, unit: 'Hộp', qty_invoice: inv, qty_received: rec, qty_checked: chk, photos: anh ? [{ id: 1 }] : [] });
@@ -88,5 +88,17 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   eq(tongHop(Q).tong.so, 6, 'tổng tiền web không cộng phiếu web chưa có');
   eq(locPhieu(Q, 'chonhap').length, 3); eq(locPhieu(Q, 'lech').length, 5);
   const Q2 = apIvt(W, { tu: '2026-12-01', den: '2026-12-31', rows: [] }); eq(Q2[0].o.ivt.chu, 'Ngoài khoảng đã lấy'); eq(Q2[0].lech, null); }
+// ---- 6 bước: giao thiếu / thừa vẫn cho sang bước 3 để quản lý soát luôn (anh Tiến 17/12) ----
+{ const mk = (id, lines, th = 0, o = {}) => ghepPhieu({ rows: [row(id, 'LHP', '05', 100, { recon_at: null, kt_at: null, lines, ...o })] }, { rows: [t(id, 100, { thieu: th })] })[0];
+  const A = buocCua(mk(1201, [ln('SỮA', 10, 8), ln('ĐƯỜNG', 4, 4)], 1));
+  eq(A.dang, 2, 'thiếu còn chờ kho: đang ở bước 3'); eq(A.buoc[1].xong, true); eq(A.buoc[1].kieu, 'warn'); eq(/chờ kho mang sang/.test(A.buoc[1].chu), true, A.buoc[1].chu);
+  const B = buocCua(mk(1202, [ln('CAM', 5, 7), ln('ĐƯỜNG', 4, 4)]));
+  eq(B.dang, 2, 'giao thừa: đang ở bước 3'); eq(B.buoc[1].xong, true); eq(B.buoc[1].kieu, 'warn');
+  const C = buocCua(mk(1203, [ln('SỮA', 10, 10), ln('ĐƯỜNG', 4, 4, 0)], 0, { n_unphoto: 1 }));
+  eq(C.dang, 1, 'thiếu ảnh: vẫn ở bước 2'); eq(C.buoc[1].xong, false);
+  const D = buocCua(mk(1204, [ln('TRÀ', 4, null, 0, null)], 0, { state: 'dang_chuyen', received_at: null }));
+  eq(D.dang, 1, 'chưa nhận: ở bước 2');
+  const E2 = buocCua(mk(1205, [ln('SỮA', 10, 10), ln('ĐƯỜNG', 4, 4)]));
+  eq(E2.dang, 2); eq(E2.buoc[1].kieu, 'ok'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

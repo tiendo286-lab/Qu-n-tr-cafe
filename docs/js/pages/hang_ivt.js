@@ -50,6 +50,7 @@ const CSS = html`<style>
   .ivt-b .ivt-bt { font-weight: 700; } .ivt-b .ivt-bc { overflow-wrap: anywhere; color: var(--muted); }
   .ivt-b.xong .ivt-bc { color: var(--ok-ink); } .ivt-b.dang .ivt-bc { color: var(--warn-ink); font-weight: 600; } .ivt-b.dang.do .ivt-bc { color: #b3261e; }
   .ivt-b.sau { opacity: .55; }
+  .ivt-b.xong.canh .ivt-bc { color: var(--warn-ink); font-weight: 600; }
   @media (max-width: 640px) { .ivt-bs { grid-template-columns: 1fr; gap: 4px; } .ivt-b { flex-direction: row; text-align: left; gap: 8px; padding: 0; } .ivt-b::before { display: none; } .ivt-b .ivt-tr { width: 26px; height: 26px; flex: none; font-size: 13px; } .ivt-b .ivt-bt { flex: none; } }
   .ivt-b { cursor: pointer; } .ivt-b.chon .ivt-bt { text-decoration: underline; text-underline-offset: 4px; } .ivt-b.chon .ivt-tr { outline: 3px solid var(--primary, #a0602a); outline-offset: 2px; }
   .ivt-b.sau.chon { opacity: 1; }
@@ -138,7 +139,7 @@ function dong(p, can, mo) {
     <summary>
       <span class="ivt-l1"><b>${p.ngay ? dmy(p.ngay).slice(0, 5) : '—'}</b><span class="ivt-cs">${p.cs || '—'}</span><span class="ivt-so">${ten}</span>${p.ghep || !p.xnb ? html`<span class="pill warn ivt-gt">Giao trước</span>` : ''}${p.cu ? html`<span class="pill mute">Phiếu cũ, nhập bù</span>` : ''}<span class="ivt-tien">${p.tien == null ? '—' : vnd(p.tien)}</span></span>
       <span class="st-meta">${p.ngoaiWeb ? 'IVT: ' : ''}${p.ivt ? `Kho xuất ${dmy(p.ivt.xuat).slice(0, 5)}${p.ivt.nhap ? ' · quán nhập kho IVT ' + dmy(p.ivt.nhap).slice(0, 5) : ' · IVT chưa nhập kho'} · ` : ''}Nhận trên web: ${p.ngoaiWeb ? 'chưa có phiếu' : p.nhan.length ? p.nhan.map((n) => `${n.ai} · ${n.luc.slice(11, 16)} ${dmy(n.luc.slice(0, 10)).slice(0, 5)}`).join(' · ') : p.cu ? 'hàng nhận trước khi dùng web' : 'chưa ai nhận'}</span>
-      ${(() => { const { buoc, dang } = buocCua(p); return html`<span class="ivt-bs" data-dang="${dang + 1}" data-mac="${buoc[Math.min(dang, 5)].k}">${buoc.map((b, i) => html`<span class="ivt-b ${i < dang ? 'xong' : i === dang ? 'dang' + (b.kieu === 'off' ? ' do' : '') : 'sau'}" data-b="${b.k}"><span class="ivt-tr" title="Bấm để xem thông tin bước này">${i < dang ? '✓' : i + 1}</span><span class="ivt-bt">${b.ten}</span><span class="ivt-bc">${b.chu}</span></span>`)}</span>`; })()}
+      ${(() => { const { buoc, dang } = buocCua(p); return html`<span class="ivt-bs" data-dang="${dang + 1}" data-mac="${buoc[Math.min(dang, 5)].k}">${buoc.map((b, i) => html`<span class="ivt-b ${i < dang ? 'xong' + (b.kieu !== 'ok' ? ' canh' : '') : i === dang ? 'dang' + (b.kieu === 'off' ? ' do' : '') : 'sau'}" data-b="${b.k}"><span class="ivt-tr" title="Bấm để xem thông tin bước này">${i < dang ? '✓' : i + 1}</span><span class="ivt-bt">${b.ten}</span><span class="ivt-bc">${b.chu}</span></span>`)}</span>`; })()}
       ${p.lech ? html`<span class="ivt-lech">Lệch với IVT: ${p.lech}</span>` : ''}
       ${p.cho ? html`<span class="${vuong || (p.ivt && p.ivt.tt === 'cho') ? 'ivt-cho' : 'ivt-ghi'}">${(() => { const d = buocCua(p).dang; return d < 6 ? `Đang ở bước ${d + 1}. ` : ''; })()}Đang chờ <b>${p.cho.ai}</b>: ${p.cho.viec}</span>` : ''}
     </summary>

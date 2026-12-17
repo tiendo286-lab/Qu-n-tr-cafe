@@ -165,13 +165,25 @@ export function buocCua(p) {
   const b1 = !p.xnb ? O('ok', 'Giao chưa có hoá đơn')   // phiếu giao không hoá đơn đã lên trên web: bước 1 coi là xong
     : p.ghep ? O('ok', `Giao trước · ghép phiếu IVT ${dm(p.ghep)}${r && r.po ? ' · phiếu đặt ' + r.po : ''}`)
     : r && r.po ? O('ok', `Phiếu đặt ${r.po}`) : O('ok', r ? 'Kho xuất thẳng' : 'Có phiếu kho');
-  const nhan = p.ngoaiWeb ? O('off', 'Web chưa có phiếu') : o.hang.kieu === 'off' || o.hang.kieu === 'mute' ? o.hang
-    : (() => { const th = (p.mon || []).filter((m) => m.ivt != null && (m.nv ?? 0) < m.ivt).length; const xu = th && o.hang.kieu === 'ok';
-      return O(XAU[o.hang.kieu] >= XAU[o.anh.kieu] ? o.hang.kieu : o.anh.kieu, `${xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : o.hang.chu} · ảnh ${o.anh.chu}`); })();
+  // Bước 2 xong khi nhân viên đã nhận và chụp đủ ảnh — kể cả khi giao thiếu / thừa (anh Tiến 17/12: "cho sang bước 3 để quản lý soát luôn");
+  // thiếu / thừa vẫn ghi màu cam ở bước 2 cho tới khi xử lý xong.
+  const nhan = (() => {
+    if (p.ngoaiWeb) return { ...O('off', 'Web chưa có phiếu'), xong: false };
+    if (o.hang.kieu === 'off' || o.hang.kieu === 'mute') return { ...o.hang, xong: false };
+    const so1 = (m) => m.ql ?? m.nv ?? 0;   // quản lý chốt lại rồi thì theo số quản lý
+    const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).length;
+    const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).length;
+    const xu = th && o.hang.kieu === 'ok';
+    const cho = (p.ct && p.ct.thieuCho) || 0;
+    const chu = [th ? (xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : `Thiếu ${th} món${cho ? ', chờ kho mang sang' : ''}`) : '', tu ? `Thừa ${tu} món` : '', th || tu ? '' : o.hang.chu].filter(Boolean).join(' · ');
+    const k = [(th && !xu) || tu ? 'warn' : 'ok', o.hang.kieu, o.anh.kieu].reduce((a, b) => (XAU[b] > XAU[a] ? b : a), 'ok');
+    return { ...O(k, `${chu} · ảnh ${o.anh.chu}`), xong: o.anh.kieu === 'ok' };
+  })();
   const B = [
     { k: 'phieu', ten: 'Lên phiếu', ...b1 }, { k: 'nhan', ten: 'Nhận hàng + ảnh', ...nhan }, { k: 'ql', ten: 'Quản lý soát', ...o.ql },
     { k: 'kt', ten: 'Kế toán soát', ...o.kt }, { k: 'ivt', ten: 'Nhập kho IVT', ...o.ivt }, { k: 'tra', ten: 'Trả kho', ...o.tra }];
   B[5].kieu = p.daTra ? 'ok' : B[5].kieu === 'ok' ? 'warn' : B[5].kieu;   // đã tích nhưng chưa trả xong: chưa coi là xong bước
-  let dang = B.findIndex((x) => x.kieu !== 'ok'); if (dang < 0) dang = 6;
+  B.forEach((x) => { if (x.xong === undefined) x.xong = x.kieu === 'ok'; });
+  let dang = B.findIndex((x) => !x.xong); if (dang < 0) dang = 6;
   return { buoc: B, dang };
 }
