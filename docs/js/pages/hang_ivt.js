@@ -14,7 +14,7 @@ import { numOf, qs } from './giao_hang.js?v=2026.12.17.8';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.17.8';
 import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.17.8';
 
-const IVT = '#/hang-hoa/ivt'; const HH = '#/hang-hoa';
+const HH = '#/hang-hoa'; const IVT = HH;   // 18/12: trang này là trang Hàng hoá chính (đường cũ /hang-hoa/ivt app.js tự đổi)
 const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const PHIEU = '#/hang-hoa/phieu-giao'; const GB = '#/hang-hoa/giao-bu'; const CU = '#/hang-hoa/cu';
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 const so = (x) => (x == null ? '—' : String(Math.round(Number(x) * 1000) / 1000).replace('.', ','));

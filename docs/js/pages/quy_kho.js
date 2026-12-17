@@ -40,7 +40,7 @@ export async function render({ params }) {
   const bangNo = html`<section class="card stack qk-c" id="qk-no"><div class="qk-l"><h2>Quán còn nợ kho</h2><b class="qk-n">${fmt(quan.reduce((t, b) => t + conQ(b), 0))}</b></div>
       ${quan.length ? quan.map((b) => html`<div class="qk-b"><div class="qk-l"><b>${b.code}</b><b class="qk-n">${fmt(conQ(b))}</b></div>
         <div class="st-meta">${b.rows.map((x) => `Tháng ${thg(x.month)} · ${fmt(x.con)}${Number(x.cho) ? ` (chờ nhận ${fmt(x.cho)})` : ''}`).join(' · ')}</div></div>`) : html`<div class="st-meta">Không quán nào còn nợ kho.</div>`}
-      <div class="st-meta">Trả kho / Bù trừ: <a href="#/hang-hoa?tab=tt">Hàng hoá › Thanh toán kho ›</a></div></section>`;
+      <div class="st-meta">Trả kho / Bù trừ: <a href="#/hang-hoa?xem=tra">Hàng hoá › Trả được ›</a> (Chủ tích phiếu ngay trong dòng, mỗi tháng trả một lần)</div></section>`;
 
   // ── Sổ giao dịch
   const tag = (k) => [k.trang_thai === 'cho_nhan' && !k.huy_at ? html`<span class="qk-tag cho">chờ nhận</span>` : '', k.xn === 'cho' ? html`<span class="qk-tag cho">chờ phiếu nhập</span>` : '', k.xn === 'da' ? html`<span class="qk-tag ok">đã lên phiếu nhập</span>` : ''];

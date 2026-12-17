@@ -47,7 +47,7 @@ export default async ({ sleep, out }) => {
       out.push({ route: 'flow_ivt1', title: `${seen.length} đạt, ${fails.length} hỏng`, errs: fails }); return;
     }
     await go('#/hang-hoa', '.hh-wrap');
-    check(/hang-hoa\/ivt/.test($('#hh-ivt-link a')?.getAttribute('href') || ''), 'Trang Nhận hàng hoá có đường sang "Xem theo phiếu IVT (bản thử)"');
+    check(!!$('#ivt-page') && !$('#hh-ivt-link'), 'Mở "Hàng hoá" là trang theo phiếu IVT (không còn đường sang bản thử)');
     await go(U, '#ivt-page');
     const mine = ql ? [A, C, D, E, G] : [A, B, C, D, E, G];
     check(mine.every((x) => row(x)) && (!ql || !row(B)), ql ? 'Quản lý cơ sở: chỉ thấy phiếu cơ sở mình' : 'Đủ 6 phiếu dựng của tháng 11, mỗi phiếu một dòng');

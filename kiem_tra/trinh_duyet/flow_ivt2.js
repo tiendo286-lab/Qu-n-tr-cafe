@@ -45,7 +45,7 @@ export default async ({ sleep, out }) => {
     const S = inv(9, lhp, '2026-11-05', 'XNB00007709', 2000, { recon_at: null, kt_at: null }); const [s1] = mon(S, [['Kem thử', 2, 2], ['Bánh thử', 1, 1]]); Object.assign(s1, { qty_checked: 2, checked_at: '2026-11-05 10:00:00' });
     const S2 = inv(10, lhp, '2026-11-05', 'XNB00007710', 2000, { recon_at: null, kt_at: null }); mon(S2, [['Kem thử', 2, 2]]);
     T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); if (me.employee_id) T.employee_branches.push({ employee_id: me.employee_id, branch_id: lhp.id });
-    const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const U = '#/hang-hoa/ivt?thang=2026-11';
+    const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const U = '#/hang-hoa?thang=2026-11';
     const buoc = (x, k) => { const r = row(x); if (!r) return null; if (!r.open) r.querySelector('summary').click(); const pn = r.querySelector(`.ivt-p[data-p="${k}"]`); if (pn.hidden) r.querySelector(`.ivt-b[data-b="${k}"]`).click(); return r.querySelector(`.ivt-p[data-p="${k}"]`); };
     const o = (x, k) => txt(row(x)?.querySelector(`.ivt-b[data-b="${k}"] .ivt-bc`));
 
@@ -64,6 +64,39 @@ export default async ({ sleep, out }) => {
         `Việc cần làm: tải phiếu kho (kế toán) / tra cứu phiếu xuất (quản lý), phiếu giao không hoá đơn, danh sách hàng hoá, kiểm soát, còn hàng lệch (${all('a', v).map((a) => txt(a)).join(' | ')})`);
       check(!/bản thử/i.test(txt($('#ivt-page .page-head'))) && /^Hàng hoá/.test(txt($('#ivt-page h1'))), `Tiêu đề "Hàng hoá", không còn "bản thử" (${txt($('#ivt-page h1'))})`);
       check(!$('#ivt-don'), 'Không còn nhóm "Phiếu tháng trước dồn sang"'); }
+    // ---- đường cũ (Review Focus #5): thông báo đã gửi vẫn mở đúng chỗ của trang Hàng hoá mới
+    { const path = () => location.hash.split('?')[0]; const prm = () => new URLSearchParams(location.hash.split('?')[1] || ''); const csOf = (b) => b.display_code || b.code;
+      await go('#/hang-hoa', '#ivt-page');
+      check(path() === '#/hang-hoa' && !!$('#ivt-page') && !$('.hh-tabs'), `Mở "Hàng hoá" là trang mới, không còn 3 thẻ cũ (${location.hash})`);
+      await go(`#/hang-hoa?tab=tt&cn=${lhp.id}&thang=2026-11`, '#ivt-page');
+      check(path() === '#/hang-hoa' && !prm().has('tab') && prm().get('cn') === String(lhp.id) && prm().get('thang') === '2026-11' && txt($('#ivt-cs a.on')) === csOf(lhp), `Đường cũ thẻ Thanh toán kho → trang mới, giữ cơ sở + tháng (${location.hash})`);
+      await go('#/hang-hoa/ivt?thang=2026-11&xem=vuong', '#ivt-page');
+      check(path() === '#/hang-hoa' && prm().get('xem') === 'vuong' && /^Còn vướng/.test(txt($('#ivt-xem a.on'))), `Đường trang mẫu /hang-hoa/ivt → /hang-hoa, giữ lọc (${location.hash})`);
+      await go(`#/hang-hoa/nhan?cn=${lhp.id}`, '#ivt-page');
+      check(path() === '#/hang-hoa' && prm().get('xem') === 'vuong' && prm().get('cn') === String(lhp.id), `Đường cũ Nhận hàng (không mở lần nhận) → lọc "Còn vướng", giữ cơ sở (${location.hash})`);
+      await go('#/hang-hoa/doi-soat', '#ivt-page');
+      check(path() === '#/hang-hoa' && (prm().get('xem') || '') === (me.perms.doi_soat ? 'toi' : ''), `Đường cũ Đối soát hàng → ${me.perms.doi_soat ? '"Việc của tôi"' : '"Tất cả"'} (${location.hash})`);
+      await go('#/hang-hoa?xem=cho', '#ivt-page');
+      check(path() === '#/hang-hoa' && prm().get('xem') === 'vuong', `Lọc cũ "chờ" → "Còn vướng" (${location.hash})`);
+      await go(`#/hang-hoa/doi-soat?ds=${E.id}`, '.gh-wrap');
+      check(location.hash.startsWith('#/hang-hoa/doi-soat') && !!$('.gh-wrap') && !$('#ivt-page'), `Đường đối soát một lần nhận (?ds=) vẫn mở màn đối soát (${location.hash})`);
+      await go('#/hang-hoa?xem=lech', '.hh-wrap');
+      check(path() === '#/hang-hoa/cu' && prm().get('xem') === 'lech' && /Danh sách cũ \(dự phòng\)/.test(txt($('.hh-wrap .page-head'))), `Lọc cũ "Còn hàng lệch" → danh sách cũ dự phòng (${location.hash})`);
+      check(!!$('.hh-tabs') && !/Thanh toán kho/.test(txt($('.hh-tabs'))) && /Nhận hàng/.test(txt($('.hh-tabs'))) && /Tổng báo cáo/.test(txt($('.hh-tabs'))), `Danh sách cũ: còn Nhận hàng + Tổng báo cáo, bỏ Thanh toán kho (${txt($('.hh-tabs'))})`);
+      check(all('.hh-tabs a').every((a) => /^#\/hang-hoa\/cu/.test(a.getAttribute('href'))), 'Danh sách cũ: các thẻ ở lại danh sách cũ'); }
+    // ---- trang một phiếu + màn đối soát: dòng "Đã nhập kho IVT", mở lại theo bước (tệp 317)
+    { await go(`#/hang-hoa?id=${P1.id}`, '.hh-wrap');
+      check(/Đã nhập kho IVT/.test(txt($('#hh-ivt'))) && /04\/11/.test(txt($('#hh-ivt'))) && /· .*(Kế toán thử|TK 7)/.test(txt($('#hh-ivt'))), `Trang một phiếu: dòng "Đã nhập kho IVT ngày · ai tích" (${txt($('#hh-ivt'))})`);
+      await go(`#/hang-hoa?id=${K2.id}`, '.hh-wrap');
+      check(!!$('#hh-molai-ql') === (kt || chu), kt || chu ? 'Kế toán / Chủ: trang một phiếu có "Mở lại bước quản lý soát… (ghi lý do)"' : 'Quản lý: trang một phiếu không có nút mở lại bước quản lý của kế toán');
+      if (kt || chu) { $('#hh-molai-ql').click(); await sleep(400); const dl = $('dialog[open]');
+        dl?.querySelector('form')?.requestSubmit(); await sleep(400);
+        check(!!dl?.open && /Ghi lý do/.test(txt(dl)), 'Mở lại không ghi lý do: báo "Ghi lý do", không gửi');
+        dl?.querySelector('[data-x]')?.click(); await sleep(300); }
+      await go(`#/hang-hoa/doi-soat?xem=${K2.id}`, '.gh-wrap');
+      check(!$('#gh-reopen') && (!me.perms.doi_soat || /Kế toán đã bắt đầu soát/.test(txt($('.gh-wrap')))), `Màn đối soát: kế toán đã bắt đầu → không còn nút "Mở lại đối soát"${me.perms.doi_soat ? ', có câu báo' : ''} (${txt($('.gh-wrap .alert')).slice(0, 120)})`);
+      if (me.perms.doi_soat) { await go(`#/hang-hoa/doi-soat?xem=${K3.id}`, '.gh-wrap');
+        check(!!$('#gh-reopen'), 'Màn đối soát: kế toán chưa bắt đầu → quản lý vẫn có "Mở lại đối soát"'); } }
     // ---- lọc "Việc của tôi"
     await go(U + '&xem=toi', '#ivt-page');
     { const ids = all('#ivt-list .ivt-row').map((r) => Number(r.dataset.id));

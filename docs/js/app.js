@@ -22,7 +22,7 @@ export const HUBS = [
   // bước 104: Hàng hoá kho tổng tách hẳn khỏi chốt ca — nhận hàng · đối soát · phiếu xuất (kế toán tải) · kiểm soát (giao bù, hoá đơn bổ sung, tiền tháng)
   // 30/11/2026 (anh Tiến duyệt mẫu): Hàng hoá còn MỘT trang "Nhận hàng hoá" (thẻ Nhận hàng · Tổng báo cáo). Các màn thao tác cũ (nhận hàng ?nhan=,
   // đối soát ?ds= / ?xem=, giao bù, phiếu xuất, kiểm soát) vẫn chạy, mở từ trang mới; danh sách cũ vẫn mở được bằng địa chỉ (bỏ dần ở các đợt sau).
-  ['Hàng hoá', [['Nhận hàng hoá', '/hang-hoa', ['chot_ca', 'doi_soat', 'ke_toan']]], 'cn', 'Vận hành'],
+  ['Hàng hoá', [['Hàng hoá', '/hang-hoa', ['chot_ca', 'doi_soat', 'ke_toan']]], 'cn', 'Vận hành'],
   ['Xếp lịch tuần', [['Order', '/quan-ly/order', 'xem_tat_ca'], ['Lịch cơ sở', '/quan-ly/lich-co-so', 'xem_tat_ca'], ['Lịch tổng', '/quan-ly/lich-tong', 'bao_cao'],
     ['Cảnh báo', '/quan-ly/canh-bao', 'xep_lich'], ['Chốt & báo cáo', '/quan-ly/bao-cao', 'bao_cao']], 'tuan', 'Vận hành'],
   // bước 109: Bảng phân công công việc chung (Đợt 1) — việc tự tạo theo bảng + Giao việc riêng + Quá hạn & phạt
@@ -96,7 +96,7 @@ const PAGES = {
   '/hang-hoa/giao-bu': 'giao_bu',   // tệp 210: nhận hàng giao bù (gắn phiếu gốc)
   '/hang-hoa/phieu-xuat': 'ke_toan_hoa_don',
   '/hang-hoa/kiem-soat': 'hang_kiem_soat',
-  '/hang-hoa/ivt': 'hang_ivt',   // 16/12: Hàng hoá theo phiếu IVT (đợt 1, bản thử chỉ xem)
+  '/hang-hoa/cu': 'hang_hoa_cu',   // 18/12: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (trang Hàng hoá = theo phiếu IVT; /hang-hoa/ivt tự đổi về /hang-hoa)
   '/hang-hoa/phieu-giao': 'hang_hoa_phieu',   // tệp 271: phiếu giao không hoá đơn · danh sách hàng hoá · mang trước một phần
   '/quan-ly/duyet-buoi': 'duyet_buoi',   // 30/11 (tệp 228): tab riêng Duyệt theo buổi
   '/quan-ly/gio-can-sua': 'gio_sua',   // 30/11 (tệp 227): giờ công sai / trùng cần sửa
@@ -420,9 +420,17 @@ export async function render() {
   // bước 104: giao hàng kho tổng chuyển sang menu Hàng hoá (giữ link cũ trong thông báo)
   if (path === '/quan-ly/giao-hang') return go((params.nhan ? '/hang-hoa/nhan' : params.ds || params.xem || can('doi_soat') ? '/hang-hoa/doi-soat' : '/hang-hoa/nhan') + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));
   // 30/11 (anh Tiến: "đưa sang rồi bỏ"): danh sách Đối soát hàng / Nhận hàng cũ đã bỏ → trang Nhận hàng hoá, đúng mục, giữ cơ sở + lọc ngày
+  // 18/12 (tệp 317 + 318): trang Hàng hoá = theo phiếu IVT (lọc toi · vuong · tra · chonhap) — lọc cũ: chờ / đã nhận → Còn vướng, đã đối soát → Tất cả, còn hàng lệch → danh sách cũ
   if ((path === '/hang-hoa/doi-soat' && !params.ds && !params.xem) || (path === '/hang-hoa/nhan' && !params.nhan)) {
     const { tt, nhan, ds, xem, ...keep } = params; const boss = can('doi_soat') || can('ke_toan');
-    const v = !boss ? '' : path === '/hang-hoa/nhan' || tt === 'dang' ? 'cho' : tt === 'xong' ? 'ds' : can('doi_soat') ? 'toi' : '';
+    const v = !boss ? '' : path === '/hang-hoa/nhan' || tt === 'dang' ? 'vuong' : tt === 'xong' ? '' : can('doi_soat') ? 'toi' : '';
+    const q = new URLSearchParams({ ...keep, ...(v ? { xem: v } : {}) }).toString(); return go('/hang-hoa' + (q ? '?' + q : ''));
+  }
+  if (path === '/hang-hoa/ivt') { const q = new URLSearchParams(params).toString(); return go('/hang-hoa' + (q ? '?' + q : '')); }
+  if (path === '/hang-hoa' && !params.id && (can('doi_soat') || can('ke_toan')) && (params.tab || ['cho', 'nhan', 'ds', 'lech'].includes(params.xem))) {
+    const { tab, xem, ...keep } = params;
+    if (xem === 'lech') return go('/hang-hoa/cu?' + new URLSearchParams({ ...keep, xem }).toString());   // ?tab=bc|tt|chot: trang mới giữ cơ sở + tháng
+    const v = xem === 'cho' || xem === 'nhan' ? 'vuong' : xem === 'ds' ? '' : xem || '';
     const q = new URLSearchParams({ ...keep, ...(v ? { xem: v } : {}) }).toString(); return go('/hang-hoa' + (q ? '?' + q : ''));
   }
   if (path === '/dao-tao/phan-cong') return go('/cong-viec/dao-tao');   // 28/11: Phân công đào tạo gộp vào trang Đào tạo (giữ đường cũ trong thông báo)

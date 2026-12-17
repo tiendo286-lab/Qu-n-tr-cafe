@@ -19,7 +19,7 @@ import { csKhac } from '../hh_cs.js?v=2026.12.17.8';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.17.8';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
-const HH = '#/hang-hoa';
+const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 317 + 318)
 const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const GB = '#/hang-hoa/giao-bu';
 
 // ---------------------------------------------------------------- các bước của một lần nhận
@@ -80,11 +80,16 @@ export async function render({ params, can }) {
   const staff = !can('doi_soat') && !can('ke_toan');
   if (staff) return staffPage(params, can);
   if (params.id) return detailPage(Number(params.id), can);
-  if (params.tab === 'tt' || params.tab === 'chot') { location.hash = qs('#/hang-hoa/ivt', { thang: params.thang || '', cn: params.cn || '' }); return { title: 'Hàng hoá', html: html`<div class="hh-wrap"></div>` }; }   // 18/12 (tệp 318): trả kho làm trên trang Hàng hoá theo phiếu IVT
-  return params.tab === 'bc' ? listPage(params, can, 'bc') : listPage(params, can, 'nhan');
+  // 18/12 (tệp 317 + 318, anh Tiến: "thay hẳn 3 thẻ cũ"): Hàng hoá = trang theo phiếu IVT (đường cũ ?tab= / ?xem= cũ app.js tự đổi); danh sách cũ ở #/hang-hoa/cu
+  const m = await import('./hang_ivt.js?v=2026.12.17.8'); return m.render({ params, can });
+}
+// danh sách cũ (dự phòng, không có trong menu): Nhận hàng + Tổng báo cáo — KHÔNG còn Thanh toán kho (trả kho làm ở trang Hàng hoá)
+export async function cuPage({ params, can }) {
+  if (params.id) return detailPage(Number(params.id), can);
+  return listPage(params, can, params.tab === 'bc' ? 'bc' : 'nhan');
 }
 
-const tabsNav = (tab, q, cn = null) => html`<nav class="tabs-nav hh-tabs" aria-label="Hàng hoá"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a><a class="${tab === 'tt' ? 'on' : ''}" href="${qs(HH, { tab: 'tt', cn: cn ?? '' })}">Thanh toán kho</a></nav><div class="st-meta" id="hh-ivt-link"><a href="${qs('#/hang-hoa/ivt', { cn: cn ?? '' })}">Xem theo phiếu IVT (bản thử) ›</a></div>`;
+const tabsNav = (tab, q) => html`<nav class="tabs-nav hh-tabs" aria-label="Danh sách cũ"><a class="${tab === 'nhan' ? 'on' : ''}" href="${q({ tab: '' })}">Nhận hàng</a><a class="${tab === 'bc' ? 'on' : ''}" href="${q({ tab: 'bc' })}">Tổng báo cáo</a></nav>`;
 const dayOf = (d) => (d.received_at ? String(d.received_at).slice(0, 10) : '') || d.work_date || '';
 
 // ---------------------------------------------------------------- quản lý / kế toán / chủ: Nhận hàng + Tổng báo cáo
@@ -106,8 +111,8 @@ async function listPage(params, can, tab) {
   const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
   const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
   const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
-  const q = (o) => qs(HH, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, thang, ...o });
-  const head = html`<div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Mọi lần nhận hàng kho tổng xếp theo ngày. Hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
+  const q = (o) => qs(CU, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, thang, ...o });
+  const head = html`<div class="page-head"><div><a href="${qs(HH, { cn: br ?? '', thang })}" class="st-meta">‹ Về trang Hàng hoá</a><h1>Danh sách cũ (dự phòng)</h1><div class="sub">Trả kho làm ở trang Hàng hoá. Ở đây xem lại mọi lần nhận hàng kho tổng theo ngày; hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
   const [G, D, C, B, KT, LO, KHAC] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
@@ -171,7 +176,7 @@ async function listPage(params, can, tab) {
     if (x.st === 'nhan' && G.can_recv) A.push(html`<a class="btn sm secondary" href="${qs(NHAN, { nhan: d.id })}">NHẬN HÀNG ›</a>`);
     if (ql && x.st === 'soat') A.push(maybeBu(d) ? html`<a class="btn sm" href="${q({ id: d.id, tab: '', xem: '' })}">XEM GIAO BÙ, ĐỐI SOÁT ›</a>` : html`<a class="btn sm" href="${qs(DS, { ds: d.id })}">ĐỐI SOÁT ›</a>`);
     if (ql && x.lk.some((l) => l.open && l.k === 'bu')) A.push(html`<a class="btn sm" href="${qs(DS, { xem: x.buId })}">XÁC NHẬN GIAO BÙ ›</a>`);
-    if (xem === 'ds' && ql && d.recon_at && !d.split_from && !d.kt_at) A.push(d.n_fu_done ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã xử lý — kế toán Hoàn tác ở Kiểm soát trước">MỞ LẠI ĐỐI SOÁT</button>`
+    if (xem === 'ds' && ql && d.recon_at && !d.split_from && !d.kt_at) A.push(d.kt_bat_dau ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã bắt đầu soát — nhờ kế toán hoặc Chủ mở lại (ghi lý do)">MỞ LẠI ĐỐI SOÁT</button>` : d.n_fu_done ? html`<button type="button" class="btn sm secondary" disabled title="Kế toán đã xử lý — kế toán Hoàn tác ở Kiểm soát trước">MỞ LẠI ĐỐI SOÁT</button>`
       : html`<button type="button" class="btn sm secondary hh-reopen" data-id="${d.id}">MỞ LẠI ĐỐI SOÁT</button>`);
     return A; };
   const thumbs = (x) => (x.st === 'soat' && (x.d.photos || []).length ? html`<div class="hh-th">${x.d.photos.slice(0, 3).map((p) => html`<img data-path="${p.path}" alt="">`)}</div>` : '');
@@ -216,8 +221,8 @@ async function listPage(params, can, tab) {
     ${kt || ql ? html`<section class="card stack" style="gap:6px"><b>Công cụ kế toán</b><div class="toolbar" style="gap:8px;flex-wrap:wrap"><a class="btn sm secondary" href="${PX}">Phiếu xuất: tải, tra cứu, ghép</a><a class="btn sm secondary" href="${KS}">Kiểm soát món lệch</a></div></section>` : ''}`;
 
   return {
-    title: 'Nhận hàng hoá',
-    html: html`${HH_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q, br)}
+    title: 'Hàng hoá · danh sách cũ',
+    html: html`${HH_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
       <section class="card stack" id="hh-locq" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
         <label class="field hh-thang"><span>Tháng</span><select class="input" id="hh-thang">${thangSel(thang, today).map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thgVn(m)}</option>`)}</select></label>
@@ -254,7 +259,7 @@ async function findOne(id) {
 async function detailPage(id, can) {
   const { d, G, D } = await findOne(id);
   const back = HH;
-  if (!d) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><h1>Nhận hàng hoá</h1></div><div class="alert warn">Không tìm thấy lần nhận này. <a href="${back}">‹ Về Nhận hàng hoá</a></div></div>` };
+  if (!d) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><h1>Nhận hàng hoá</h1></div><div class="alert warn">Không tìm thấy lần nhận này. <a href="${back}">‹ Về Hàng hoá</a></div></div>` };
   const today = vnToday();
   const [C, B, K, BC] = await Promise.all([
     rpc('app_gh_control', { p_branch: d.branch_id, p_month: (d.work_date || today).slice(0, 7), p_from: d.work_date || today, p_to: today, p_kind: 'giao' }).catch(() => ({ open: [], done: [] })),
@@ -298,6 +303,9 @@ async function detailPage(id, can) {
   if (d.cu_at && kt) acts.push(d.tt_tick || d.tt_tra ? html`<button type="button" class="btn secondary" disabled title="${d.tt_tra ? 'Phiếu đã nằm trong lần trả kho' : 'Chủ đã tích phiếu này để trả kho — Chủ bỏ tích trước'}">Xoá phiếu cũ…</button>`
     : html`<button type="button" class="btn secondary danger" id="hh-cu-xoa">Xoá phiếu cũ…</button>`);   // tệp 292: kế toán xoá / thay phiếu cũ khi Chủ chưa tích
   if (d.state !== 'dang_chuyen' && st !== 'soat' && !d.cu_at) acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
+  // tệp 317: dòng "Đã nhập kho IVT" (bước 5) · kế toán / Chủ mở lại bước quản lý soát (ghi lý do) khi chưa tích nhập kho IVT
+  const ivtDong = d.ivt_at ? html`<div class="st-meta" id="hh-ivt">✓ Đã nhập kho IVT ${dmy(String(d.ivt_at).slice(0, 10)).slice(0, 5)}${d.ivt_by ? ` · ${d.ivt_by}` : d.ivt_tu_dong ? ' · tự đánh dấu (phiếu Chủ đã tích / đã trả trước khi có bước này)' : ''}</div>` : '';
+  if (kt && d.recon_at && !d.split_from && !d.ivt_at) acts.push(html`<button type="button" class="btn secondary" id="hh-molai-ql">Mở lại bước quản lý soát… (ghi lý do)</button>`);
   // tệp 223: kế toán xem ảnh, bấm khớp TỪNG MÓN (giống quản lý) → Kế toán đối soát xong; đã xong thì Mở lại
   const ktOn = kt && !d.split_from && d.recon_at && d.doc_no && !d.kt_at;
   const need = (l) => l.qty_invoice != null || Number(l.qty_checked ?? l.qty_received ?? 0) > 0;
@@ -359,11 +367,11 @@ async function detailPage(id, can) {
       <div class="alert error" id="hh-chon-err" hidden></div></section>` : '';
   return {
     title: `Nhận hàng · ${d.branch_code}`,
-    html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
+    html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
         <div class="sub">${d.doc_no ? `Hoá đơn kho ${d.doc_no}` : 'Chưa có hoá đơn'}${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_by ? ` · ${d.recon_by} đối soát` : ''}</div></div></div>
       <section class="card stack" style="gap:8px" id="hh-head"><div class="hh-h"><b>${kindTxt(d)}</b>${d.cu_at ? html`<span class="pill hh-cu" id="hh-cu">Phiếu cũ, nhập bù</span>` : html`<span class="pill ${st === 'xong' && !open ? 'ok' : 'warn'}">${st === 'xong' && open ? 'Còn hàng lệch' : STEP_TXT[st]}</span>`}</div>
         ${stepBar(d)}${d.plan_at ? html`<div class="st-meta" id="hh-plan">${planInfo(d)}</div>` : ''}${truocTxt(d) ? html`<div class="alert warn" style="margin:0" id="hh-truoc-st">${truocTxt(d)}</div>` : ''}${d.split_from ? html`<div class="st-meta">Phiếu hàng thừa tách từ lần nhận <a href="${qs(HH, { id: d.split_from })}">${d.split_from_doc || '#' + d.split_from}</a>.${(kt || ql) && !d.doc_no ? ' Nếu món ở đây là món trên hoá đơn bị gõ sai tên, vào lần nhận gốc để gộp.' : ''}</div>` : ''}
-        ${acts.length ? html`<div class="toolbar" style="gap:8px;flex-wrap:wrap">${acts}</div>` : ''}</section>
+        ${ivtDong}${acts.length ? html`<div class="toolbar" style="gap:8px;flex-wrap:wrap">${acts}</div>` : ''}</section>
       ${money ? html`<section class="card stack" style="gap:8px" id="hh-hd"><h2 style="margin:0">Hoá đơn kho${d.doc_no ? ' ' + d.doc_no : ''}</h2>
         ${(d.files || []).length ? html`<div class="hh-file">Tệp gốc kho gửi: ${fileLinks(d.files)}</div>` : d.doc_no ? html`<div class="st-meta">Chưa lưu tệp gốc của hoá đơn này.</div>` : html`<div class="st-meta">Chưa ghép hoá đơn nên chưa có giá.</div>`}</section>` : ''}
       <section class="card stack" style="gap:8px"><h2 style="margin:0">Món</h2>${itemsTbl}
@@ -421,6 +429,12 @@ async function detailPage(id, can) {
         ev.target.disabled = true;
         try { await rpc('app_gh_kt_done', { p_id: d.id }); flash('Kế toán đã đối soát xong lần nhận này.', 'ok'); rerender(); }
         catch (e) { ev.target.disabled = false; err(e.message); }
+      });
+      $('#hh-molai-ql')?.addEventListener('click', async (ev) => {
+        const ly = await hoiLyDo('Trả lần nhận này về cho quản lý soát lại. Kế toán soát lại sau khi quản lý xác nhận xong.', 'Mở lại bước quản lý soát: ghi lý do', 'vd: ảnh 2 thấy thiếu 1 hộp, quản lý soát lại'); if (!ly) return;
+        ev.target.disabled = true;
+        try { await rpc('app_hh_mo_lai', { p_id: d.id, p_buoc: 'ql', p_reason: ly }); flash('Đã mở lại bước quản lý soát.'); rerender(); }
+        catch (e) { ev.target.disabled = false; showSaved(e.message, true); }
       });
       $('#hh-kt-reopen')?.addEventListener('click', async (ev) => {
         if (!confirm('Mở lại bước Kế toán đối soát của lần nhận này? Dấu khớp từng món vẫn giữ.')) return;

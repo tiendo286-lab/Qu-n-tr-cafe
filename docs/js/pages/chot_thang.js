@@ -411,7 +411,7 @@ export async function render({ params }) {
       else if (isChu && it.k === 'kho_ok') xl = goBtn('ct-s4');
       else if (isChu && it.k === 'rut_cho') xl = goBtn('ct-s-rut');
       else if (it.k === 'ghep_luong') xl = goA(`#/quan-ly/duyet-buoi?xem=tien&cs=${cn}`, 'Ghép phiếu chi ›');
-      else if (isChu && (it.k === 'kho_kt' || it.k === 'hh_chot')) xl = goA(it.k === 'hh_chot' ? `#/hang-hoa?tab=chot&thang=${month}` : `#/hang-hoa?cn=${cn}`);
+      else if (isChu && (it.k === 'kho_kt' || it.k === 'hh_chot')) xl = goA(it.k === 'hh_chot' ? `#/hang-hoa?thang=${month}` : `#/hang-hoa?cn=${cn}`);
     }
     const ai = it.ai === 'kt' ? 'Kế toán làm' : it.ai === 'chu' ? 'Chủ làm' : '';
     // tệp 277: quán chưa có phiếu nào đã gửi trong tháng → một nút ghi "Quán nghỉ" cho cả tháng; đã ghi thì Bỏ ghi cả tháng được
