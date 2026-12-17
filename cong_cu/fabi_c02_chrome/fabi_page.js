@@ -54,22 +54,29 @@ export async function fabiPage(command, args = {}) {
   };
   const cols = (g) => {
     const col = (s) => { const i = g.headers.findIndex((h) => h.startsWith(s)); if (i < 0) throw Error(`C02 thiếu cột ${s}.`); return i; };
-    return { mi: col('Mã ca'), oi: col('Thời gian mở ca'), ci: col('Thời gian đóng'), di: col('Thiết bị mở ca') };
+    // ni: cột "Doanh thu (net)" — chỉ để nhận ra ca 0 đồng (nhân viên mở thừa); thiếu cột thì coi như không ca nào 0 đồng.
+    return { mi: col('Mã ca'), oi: col('Thời gian mở ca'), ci: col('Thời gian đóng'), di: col('Thiết bị mở ca'), ni: g.headers.findIndex((h) => /^Doanh thu/i.test(h)) };
   };
   const cells = (r) => [...r.querySelectorAll('td')].map((td) => clean(td.textContent));
-  const readRows = (g, c) => g.rows.map((r) => { const x = cells(r); return { short: x[c.mi], open: x[c.oi], close: x[c.ci], device: x[c.di] }; });
+  const readRows = (g, c) => g.rows.map((r) => { const x = cells(r); return { short: x[c.mi], open: x[c.oi], close: x[c.ci], device: x[c.di], zero: c.ni >= 0 && String(x[c.ni] ?? '').replace(/[^\d]/g, '') === '0' && !/-/.test(x[c.ni]) }; });
+  // 0.3.9: ca 0 đồng (mở thừa) được phép có giờ mở khác ngày / chưa đóng, miễn Fabi đang ghi đúng ngày cần lấy;
+  // phần chạy nền mở chi tiết ca đó, thấy 0 hoá đơn mới bỏ qua.
+  const rowOk = (r) => r.open.startsWith(vn) || (r.zero && reportIs());
   // Đợi bảng đứng yên 1,5 giây và mọi dòng thuộc đúng ngày cần lấy (bảng cũ còn hiện lúc Fabi đang tải thì chưa đọc).
   const settle = async (label) => {
-    let prior = null, since = Date.now(), seen = { rows: 0, total: null };
+    let prior = null, since = Date.now(), seen = { rows: 0, total: null, la: [] };
     return wait(() => {
       const g = grid(); if (!g) return false;
       const c = cols(g), rows = readRows(g, c), n = info(), key = JSON.stringify([rows, n]);
-      seen = { rows: rows.length, total: n?.total ?? null };
+      seen = { rows: rows.length, total: n?.total ?? null, la: rows.filter((r) => !rowOk(r)) };
       if (key !== prior) { prior = key; since = Date.now(); return false; }
       if (Date.now() - since < 1500) return false;
-      if (rows.length) return rows.every((r) => r.open.startsWith(vn)) && { g, c, rows };
+      if (rows.length) return rows.every(rowOk) && { g, c, rows };
       return (n ? n.total === 0 : /Chưa có bản ghi|Không có dữ liệu|Chưa có dữ liệu|Không tìm thấy/i.test(pageText())) && { g, c, rows };
-    }, () => `${label} chưa tải xong hoặc chưa đúng ngày ${vn} (đang là: ${reportNow()}; đọc được ${seen.rows} dòng, Fabi báo ${seen.total ?? '?'} ca; bảng: ${sig(grid()?.t)}).`);
+    }, () => seen.la.length && reportIs()
+      // 0.3.9 (17/12/2026): bảng đã đúng ngày nhưng có ca mở ở ngày khác — nói rõ ca nào, không báo "chưa tải xong".
+      ? `${label}: Fabi xếp vào ngày ${vn} ${seen.la.length} ca KHÔNG mở trong ngày này: ${seen.la.map((r) => `${r.short} (mở ${r.open || 'trống'}, đóng ${r.close || 'chưa đóng'}, máy ${r.device || '?'})`).join('; ')}. Tiện ích dừng, chưa nhập gì (đọc được ${seen.rows} dòng, Fabi báo ${seen.total ?? '?'} ca).`
+      : `${label} chưa tải xong hoặc chưa đúng ngày ${vn} (đang là: ${reportNow()}; đọc được ${seen.rows} dòng, Fabi báo ${seen.total ?? '?'} ca; bảng: ${sig(grid()?.t)}).`);
   };
 
   // ---- Chọn ngày ----
@@ -307,7 +314,9 @@ export async function fabiPage(command, args = {}) {
     press(byText(args.short, cell).at(-1) || cell);
     await wait(() => location.pathname.endsWith('/shift-detail'), 'Bấm mã ca nhưng chưa mở được chi tiết.');
     await wait(() => /Tổng số h(oá|óa) đơn/i.test(document.body.innerText) || (document.body.innerText.includes(args.short) && /Thời gian mở ca/.test(document.body.innerText)), 'Chi tiết ca chưa tải xong.');
-    return { url: location.href };
+    // Số hoá đơn của ca (chỉ dùng để quyết định bỏ qua ca 0 đồng); không đọc được thì trả null, phần chạy nền sẽ dừng.
+    const m = document.body.innerText.match(/Tổng số h(?:oá|óa) đơn\s*:?\s*([\d.,]+)/i);
+    return { url: location.href, bills: m ? Number(m[1].replace(/[.,]/g, '')) : null };
   }
   if (command === 'export') {
     if (!location.pathname.endsWith('/shift-detail')) throw Error('Chưa ở chi tiết ca.');

@@ -1,4 +1,4 @@
-import { FABI, MILANO, STORES, previousDay, vnClock, vnDate, validDay, monthDays, detailIdentity, isDetailUrl, queueRows } from './core.mjs';
+import { FABI, MILANO, STORES, previousDay, vnClock, vnDate, validDay, monthDays, detailIdentity, isDetailUrl, queueRows, skipZero } from './core.mjs';
 import { fabiPage } from './fabi_page.js';
 import { milanoPage } from './milano_page.js';
 import { installWebBridge } from './web_bridge.mjs';
@@ -121,6 +121,7 @@ async function ensureTabs(r) {
 }
 const STORE_SHORT = { 'Milano Coffee - Lê Hồng Phong': 'LHP', 'Milano Coffee - Đông Khê': 'ĐK', 'Milano Coffee - Hồ Sen': 'HS', 'Lela Cafe': 'LL' };
 const sameCa = (maCa, short) => String(maCa).toUpperCase().endsWith(String(short).slice(1).toUpperCase());
+const skipNote = (r) => r.skipped?.length ? ` Bỏ qua ${r.skipped.length} ca 0 đồng không có hoá đơn (mở thừa): ${r.skipped.map((x) => x.short).join(', ')}.` : '';
 const auditSummary = (r) => `${r.counts.khop} khớp · ${r.counts.thieu} thiếu đã nhập · ${r.counts.khac} khác Fabi chờ anh xem · ${r.counts.loi} lỗi`;
 // Lượt "Kiểm tra & bù ca thiếu cả tháng": từng ngày → từng ca tải lại từ Fabi → so với file đang lưu trên web.
 // Ca chưa có file thì nhập luôn; ca khác Fabi thì giữ file tạm, chờ anh xem rồi bấm nhập đè (có thể mở lại ca đã đối soát).
@@ -154,7 +155,7 @@ async function auditStep(s) {
   }
   if (r.dayIdx >= r.days.length) {
     r.status = 'success'; r.finished = Date.now(); r.phase = 'done';
-    r.message = r.days.length ? `Đã xử lý ${r.days.length} ngày có ca lỗi (${vnDate(r.month[0])} → ${vnDate(r.month.at(-1))}): ${auditSummary(r)}.`
+    r.message = r.days.length ? `Đã xử lý ${r.days.length} ngày có ca lỗi (${vnDate(r.month[0])} → ${vnDate(r.month.at(-1))}): ${auditSummary(r)}.${skipNote(r)}`
       : `Web không có ca lỗi nào từ ${vnDate(r.month[0])} → ${vnDate(r.month.at(-1))} (không có phiếu ca thiếu file, không có file thiếu số).`;
     for (const [key, value] of Object.entries(s.done)) if (value.at < Date.now() - 45 * 86400000) delete s.done[key];
     return;
@@ -186,6 +187,8 @@ async function auditStep(s) {
     const opened = await execute(r.fabi, fabiPage, ['open', q]);
     const identity = detailIdentity(opened.url);
     if (!identity.id.endsWith(q.short.slice(1))) throw Error('Mã ca chi tiết khác mã đã chọn.');
+    // 0.3.9: ca 0 đồng không có hoá đơn (nhân viên mở thừa) → bỏ khỏi danh sách, không tải, không nhập.
+    if (skipZero(q, opened.bills, r.day)) { r.skipped = (r.skipped || []).concat({ day: r.day, short: q.short }); r.queue.splice(r.index, 1); r.attempts = 0; return; }
     const file = await execute(r.fabi, fabiPage, ['export', q]);
     await chrome.storage.session.set({ pending: { ...file, id: identity.id, store: identity.store, day: r.day, open: q.open, close: q.close } });
     r.phase = 'check';
@@ -249,6 +252,8 @@ async function step(s) {
     const opened = await execute(r.fabi, fabiPage, ['open', q]);
     const identity = detailIdentity(opened.url);
     if (!identity.id.endsWith(q.short.slice(1))) throw Error('Mã ca chi tiết khác mã đã chọn.');
+    // 0.3.9: ca 0 đồng không có hoá đơn (nhân viên mở thừa) → bỏ khỏi danh sách, không tải, không nhập.
+    if (skipZero(q, opened.bills, r.day)) { r.skipped = (r.skipped || []).concat({ day: r.day, short: q.short }); r.queue.splice(r.index, 1); r.attempts = 0; return; }
     const file = await execute(r.fabi, fabiPage, ['export', q]);
     // File chỉ nằm trong RAM của phiên Chrome, không ghi vào cấu hình tiện ích.
     await chrome.storage.session.set({ pending: { ...file, id: identity.id, store: identity.store, day: r.day, open: q.open, close: q.close } });
@@ -292,7 +297,7 @@ async function step(s) {
     const stores = new Set(r.results.map((x) => x.store));
     if (STORES.some((name) => !stores.has(name))) throw Error('Chưa xác nhận đủ báo cáo của cả 4 cơ sở. Xem lại phạm vi C02.');
     r.status = 'success'; r.finished = Date.now();
-    r.message = `${r.mode === 'preview' ? 'Đã tải và kiểm tra' : 'Đã đồng bộ'} đủ ${r.results.length}/${r.queue.length} ca ngày ${vnDate(r.day)}.${r.mode === 'preview' ? ' Chưa nhập lên Milano.' : ''}`;
+    r.message = `${r.mode === 'preview' ? 'Đã tải và kiểm tra' : 'Đã đồng bộ'} đủ ${r.results.length}/${r.queue.length} ca ngày ${vnDate(r.day)}.${r.mode === 'preview' ? ' Chưa nhập lên Milano.' : ''}${skipNote(r)}`;
     if (r.mode !== 'preview') {
       // Lấy bù ngày cũ không lùi mốc ngày mới nhất (lịch tự động dựa vào mốc này).
       if (!s.lastSuccess || r.day > s.lastSuccess) s.lastSuccess = r.day;

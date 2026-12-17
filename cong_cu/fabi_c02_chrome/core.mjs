@@ -40,9 +40,21 @@ export function detailIdentity(url) {
   if (!id || !store || !/^[\w-]+$/.test(id)) throw Error('Chi tiết ca thiếu mã ca hoặc cơ sở.');
   return { id, store };
 }
+// Ca 0 đồng mở thừa (anh Tiến 17/12/2026: "bỏ qua ca 0 đồng"): chi tiết ca ghi 0 hoá đơn → bỏ qua (true);
+// không đọc được số hoá đơn, hoặc có hoá đơn mà ca mở ngoài ngày / chưa đóng → dừng, không tự bỏ.
+export function skipZero(q, bills, day) {
+  if (!q.zero) return false;
+  if (bills === 0) return true;
+  if (!Number.isInteger(bills)) throw Error(`Ca ${q.short} 0 đồng nhưng không đọc được số hoá đơn; dừng để kiểm tra, chưa nhập gì.`);
+  if (isoFromVN(q.open) !== day) throw Error(`Ca ${q.short} có ${bills} hoá đơn nhưng không mở trong ngày cần lấy (mở ${q.open || 'trống'}); dừng để kiểm tra.`);
+  if (!q.close || !/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(q.close)) throw Error(`Ca ${q.short} chưa đóng hoặc thiếu giờ đóng.`);
+  return false;
+}
 export function queueRows(pages, day) {
   const found = new Map();
   for (const page of pages) for (const r of page.rows) {
+    // 0.3.9: ca 0 đồng (nhân viên mở thừa) cho qua bước này; phần chạy nền mở chi tiết, 0 hoá đơn thì bỏ qua, có hoá đơn thì dừng.
+    if (r.zero) { if (!/^#[A-Z0-9]{5}$/i.test(r.short)) throw Error('Không đọc được mã ca trên danh sách.'); const k = `${r.short}|${r.open}|${r.device}`; if (found.has(k)) throw Error('Phân trang trả về ca trùng; dừng để kiểm tra.'); found.set(k, { ...r, page: page.page }); continue; }
     if (isoFromVN(r.open) !== day) throw Error('Danh sách Fabi chưa đúng ngày cần lấy.');
     if (!r.close || !/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(r.close)) throw Error(`Ca ${r.short} chưa đóng hoặc thiếu giờ đóng.`);
     if (!/^#[A-Z0-9]{5}$/i.test(r.short)) throw Error('Không đọc được mã ca trên danh sách.');
@@ -55,7 +67,7 @@ export function queueRows(pages, day) {
   if (totals.size > 1) throw Error('Tổng số ca trên Fabi thay đổi giữa các trang; chạy lại sau ít phút.');
   const [total] = totals;
   if (total != null && total !== found.size) throw Error(`Fabi báo ${total} ca nhưng tiện ích chỉ đọc được ${found.size} ca; dừng để kiểm tra, chưa nhập gì.`);
-  if (!found.size) throw Error('Không có ca đã đóng; chưa thể xác nhận ngày đã đủ dữ liệu.');
+  if (![...found.values()].some((r) => !r.zero)) throw Error('Không có ca đã đóng; chưa thể xác nhận ngày đã đủ dữ liệu.');
   return [...found.values()];
 }
 // "Cả tháng đang mở": từ ngày 1 của tháng chứa hôm qua tới hôm qua, cũ trước (ngày 1 thì xét cả tháng trước).

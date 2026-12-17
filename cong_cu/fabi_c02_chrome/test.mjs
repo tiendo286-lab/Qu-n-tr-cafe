@@ -26,6 +26,15 @@ export async function runTests() {
   check(() => assert.throws(() => core.queueRows([{ page: 1, rows: [{ ...rows[0], close: '' }] }], day)));
   check(() => assert.throws(() => core.queueRows([{ page: 1, rows: [{ ...rows[0], open: '01/01/2000 07:00' }] }], day)));
   check(() => assert.throws(() => core.queueRows([], day)));
+  // 0.3.9: ca 0 đồng mở thừa (giờ mở ngày khác / chưa đóng) vẫn vào danh sách để phần chạy nền mở chi tiết rồi bỏ qua.
+  const thua = { ...rows[0], short: '#ZZZZ9', open: '01/01/2000 07:00', close: '', zero: true };
+  check(() => assert.equal(core.queueRows([...pages, { page: 3, rows: [thua] }], day).length, 13));
+  check(() => assert.throws(() => core.queueRows([{ page: 1, rows: [thua] }], day))); // chỉ có ca 0 đồng → chưa xác nhận được ngày
+  check(() => assert.equal(core.skipZero(thua, 0, day), true));
+  check(() => assert.equal(core.skipZero(rows[0], 0, day), false)); // ca có doanh thu không bao giờ bị bỏ
+  check(() => assert.throws(() => core.skipZero(thua, null, day), /không đọc được số hoá đơn/));
+  check(() => assert.throws(() => core.skipZero(thua, 2, day), /không mở trong ngày/));
+  check(() => assert.equal(core.skipZero({ ...rows[0], zero: true }, 2, day), false)); // 0 đồng nhưng có hoá đơn, đúng ngày, đã đóng → nhập như thường
   // 0.3.0 (23/11/2026) — Fabi đổi sang đường dẫn /micro/, có dòng "trên tổng số N", thêm chọn ngày lấy bù.
   check(() => assert.equal(core.FABI, 'https://fabi.ipos.vn/micro/report/revenue/revenue/shift'));
   for (const base of ['https://fabi.ipos.vn/micro', 'https://fabi.ipos.vn']) {
@@ -58,7 +67,9 @@ export async function runTests() {
     const rs = Array.from({ length: 12 }, (_, i) => ({ ...makeRow(i + 1), open: `${v} 07:00`, close: `${v} 12:00` }));
     return [{ page: 1, pages: 2, total, rows: rs.slice(0, 10) }, { page: 2, pages: 2, total, rows: rs.slice(10) }];
   };
-  async function harness({ fail = false, missingStore = false, navigationReturnsNull = false, savedState, minutes = 495, beforeCreate, total = 12, saved = () => 'khop', failDay, web = () => ({}) } = {}) {
+  // Ngày có thêm 1 ca 0 đồng mở thừa ở cuối trang 2 (giờ mở ngày hôm trước, chưa đóng).
+  const withThua = (ps) => ps.map((p) => ({ ...p, total: 13, rows: p.page === 2 ? [...p.rows, { short: '#ZZZZ9', open: '01/01/2000 23:59', close: '', device: 'POS', zero: true }] : p.rows }));
+  async function harness({ fail = false, missingStore = false, navigationReturnsNull = false, savedState, minutes = 495, beforeCreate, total = 12, saved = () => 'khop', failDay, web = () => ({}), thua = null } = {}) {
     const local = savedState ? { state: structuredClone(savedState) } : {}, session = {}, tabs = new Map();
     const time = { ...core.vnClock(), minutes }; let startup, message, installed;
     let id = 1, uploaded = 0, previewed = 0, checked = 0; const lists = [];
@@ -83,10 +94,10 @@ export async function runTests() {
           if (failDay && func.name === 'fabiPage' && arg?.day === failDay) throw Error('Lỗi thử nghiệm ngày ' + failDay);
           let result;
           if (func.name === 'fabiPage') {
-            if (command === 'list') { lists.push(structuredClone(arg)); result = pagesFor(arg.day, total)[arg.page - 1]; }
+            if (command === 'list') { lists.push(structuredClone(arg)); result = (thua == null ? pagesFor(arg.day, total) : withThua(pagesFor(arg.day, total)))[arg.page - 1]; }
             if (command === 'open') {
               const url = core.FABI + '-detail?store=TEST&shift_id=TEST' + arg.open.slice(0, 10).replace(/\D/g, '') + arg.short.slice(1);
-              tabs.get(target.tabId).url = url; result = navigationReturnsNull ? null : { url };
+              tabs.get(target.tabId).url = url; result = navigationReturnsNull ? null : { url, bills: arg.zero ? thua : 3 };
             }
             if (command === 'export') result = { base64: btoa('PK-test-' + arg.short) };
           } else {
@@ -123,6 +134,20 @@ export async function runTests() {
   await h.run("start('upload')"); await h.run('drive()');
   check(() => assert.equal(h.count().uploaded, 12)); // file nguyên vẹn + máy chủ xác nhận → không nhập lại
   check(() => assert.equal(h.session.pending, undefined));
+  // 0.3.9: ngày có 13 ca, 1 ca 0 đồng không hoá đơn → bỏ qua ca đó, nhập đủ 12 ca còn lại, câu kết quả có ghi.
+  const z = await harness({ thua: 0 });
+  await z.run("start('preview')"); await z.run('drive()');
+  check(() => assert.equal(z.local.state.run.status, 'success'));
+  check(() => assert.equal(z.local.state.run.results.length, 12));
+  check(() => assert.match(z.local.state.run.message, /Bỏ qua 1 ca 0 đồng.*#ZZZZ9/));
+  await z.run("start('upload')"); await z.run('drive()');
+  check(() => assert.deepEqual(z.count(), { uploaded: 12, previewed: 12, checked: 0 }));
+  check(() => assert.equal(z.local.state.synced[day].count, 12));
+  // Ca 0 đồng nhưng có hoá đơn mà mở ngoài ngày → dừng, không nhập gì.
+  const z2 = await harness({ thua: 2 });
+  await z2.run("start('preview')"); await z2.run('drive()'); await z2.run('drive()'); await z2.run('drive()');
+  check(() => assert.equal(z2.local.state.run.status, 'error'));
+  check(() => assert.equal(z2.count().uploaded, 0));
   const bad = await harness({ fail: true });
   await bad.run("start('preview')");
   await bad.run('drive()'); await bad.run('drive()'); await bad.run('drive()');
