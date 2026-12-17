@@ -61,6 +61,9 @@ const CSS = html`<style>
   .ivt-anh img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--subtle); }
   .ivt-am b { font-weight: 600; } .ivt-am .ivt-kl { color: #b3261e; }
   .ivt-anhs { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .ivt-hop { border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; border: 1px solid; }
+  .ivt-hop.thieu { background: #fde7e5; border-color: #f2b8b5; } .ivt-hop.thua { background: var(--warn-bg); border-color: var(--warn-bg); } .ivt-hop.xong { background: var(--card); border-color: var(--line); }
+  .ivt-hd { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; } .ivt-hd b { flex: 1 1 180px; min-width: 0; } .ivt-kl { color: #b3261e; font-weight: 700; }
   .ivt-lech { color: var(--bad-ink, #b3261e); font-size: 14px; font-weight: 600; }
   .ivt-dai { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; }
   .ivt-t[data-k="ivtxong"] { border-color: var(--ok-bg); } .ivt-t[data-k="ivtcho"] { border-color: var(--warn-bg); }
@@ -95,12 +98,21 @@ function khung(p, k) {
     ${p.mon.map((m) => mm(m, html`<span>${m.ivt == null ? 'ngoài phiếu' : `${so(m.ivt)} ${m.dv}`}</span>${m.gia != null ? html`<span>× ${vnd(m.gia)}</span><span>= ${vnd(m.tienMon ?? 0)}</span>` : ''}`))}`;
   if (k === 'nhan') return html`
     ${p.ngoaiWeb ? html`<div class="st-meta">Web chưa có phiếu này nên chưa nhận được.</div>` : !c.nhanLuc && !p.cu ? html`<div class="st-meta">Chưa ai nhận hàng.</div>` : ''}
+    ${(() => { if (!c.nhanLuc) return '';
+      const th = p.mon.filter((m) => m.ivt != null && (m.nv ?? 0) < m.ivt); const tu = p.mon.filter((m) => (m.ivt != null && (m.nv ?? 0) > m.ivt) || (m.ivt == null && p.xnb && (m.nv ?? 0) > 0));
+      const xong = th.length && !c.thieuCho && c.qlLuc;
+      return html`${th.length ? html`<div class="ivt-hop ${xong ? 'xong' : 'thieu'}" data-hop="thieu"><b>Giao thiếu ${th.length} món</b> <span class="pill ${xong ? 'ok' : 'off'}">${xong ? 'Đã xử lý xong' : c.thieuCho ? `Còn chờ kho mang sang ${c.thieuCho} món` : 'Chờ quản lý soát'}</span>
+          ${th.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>phiếu ${so(m.ivt)}</span><span>nhận ${so(m.nv ?? 0)}</span><span class="ivt-kl">thiếu ${so(m.ivt - (m.nv ?? 0))} ${m.dv}</span>${m.ql != null && m.ql !== (m.nv ?? 0) ? html`<span>→ quản lý chốt lại ${so(m.ql)}</span>` : ''}</div>`)}
+          <div class="st-meta">${xong ? `Kho đã giao bù hoặc đã chốt bỏ (${c.buXong} món đã xử lý ở mục Kiểm soát).` : 'Kho giữ phiếu và mang phần thiếu sang sau; IVT chờ đủ mới bấm Nhập kho.'}</div></div>` : ''}
+        ${tu.length ? html`<div class="ivt-hop thua" data-hop="thua"><b>Giao thừa ${tu.length} món</b> <span class="pill warn">${c.tachSang ? `Đã tách sang ${c.tachSang}` : 'Chờ kho làm thêm phiếu IVT'}</span>
+          ${tu.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>${m.ivt == null ? 'không có trên phiếu' : `phiếu ${so(m.ivt)}`}</span><span>nhận ${so(m.nv)}</span><span class="ivt-kl">thừa ${so(m.nv - (m.ivt || 0))} ${m.dv}</span>${m.ql != null && m.ql !== m.nv ? html`<span>→ quản lý chốt lại ${so(m.ql)}</span>` : ''}</div>`)}
+          <div class="st-meta">Hàng thừa: kho làm thêm một phiếu IVT riêng cho phần này.</div></div>` : ''}`; })()}
     ${kv('Người nhận', c.nhanAi)}${kv('Nhận lúc', gn(c.nhanLuc))}${kv('Ghi chú lúc nhận', c.nhanGhi)}
     ${kv('Ảnh nhận hàng', c.anh && c.anh.length ? `${c.anh.length} ảnh · ${[...new Set(c.anh.map((a) => a.ai).filter(Boolean))].join(', ')} · ${gn(c.anh[0].luc)}` : '')}
     ${c.anh && c.anh.some((a) => a.path) ? html`<div class="ivt-anhs">${c.anh.filter((a) => a.path).map((a, i) => html`<a class="ivt-anh" target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${a.path}" alt="Ảnh nhận hàng ${i + 1}" loading="lazy">${a.mon.length ? a.mon.map((m) => html`<span class="ivt-am"><b>${m.ten}</b> — nhận <b class="${m.ivt != null && m.nv !== m.ivt ? 'ivt-kl' : ''}">${so(m.nv)}</b>${m.ivt != null ? ` / phiếu ${so(m.ivt)}` : ' (ngoài phiếu)'}${m.dv ? ' ' + m.dv : ''}</span>`) : html`<span>Ảnh ${i + 1}</span>`}<span class="st-meta">${a.ai} · ${gn(a.luc)}</span></a>`)}</div>` : ''}
     ${kv('Hoá đơn giao kèm theo', c.nhanLuc ? (c.coHdGiao ? 'Có ảnh hoá đơn' : 'Không có') : '')}
     ${p.thua.map((u) => html`<div class="alert warn" style="margin:0">Hàng thừa: ${u.ten || 'món ngoài phiếu'} (${so(u.sl)}) — ${u.coPhieu ? 'kho đã làm phiếu riêng' : 'chờ kho làm thêm phiếu IVT'}</div>`)}
-    ${p.mon.map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : 'off'}">${m.coAnh ? `${m.soAnh} ảnh` : 'Chưa có ảnh'}</span><span class="pill ${m.kieu}">${m.ghi}</span>`))}`;
+    ${[...p.mon].sort((a, b) => (a.ivt != null && (a.nv ?? 0) === a.ivt) - (b.ivt != null && (b.nv ?? 0) === b.ivt)).map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : (m.nv ?? 0) > 0 ? 'off' : 'mute'}">${m.coAnh ? `${m.soAnh} ảnh` : (m.nv ?? 0) > 0 ? 'Chưa có ảnh' : 'Không nhận'}</span>${(() => { const n = m.nv ?? 0; const [k, t] = m.ivt == null ? ['off', 'Ngoài phiếu'] : n < m.ivt ? ['off', `Thiếu ${so(m.ivt - n)}`] : n > m.ivt ? ['off', `Thừa ${so(n - m.ivt)}`] : ['ok', 'Khớp']; return html`<span class="pill ${k}">${t}</span>`; })()}`))}`;
   if (k === 'ql') return html`
     ${!c.qlLuc && !p.cu ? html`<div class="st-meta">Quản lý chưa bấm Xác nhận xong.${p.mon.some((m) => m.qlLuc) ? ` Đã soát ${p.mon.filter((m) => m.qlLuc).length}/${p.mon.length} món.` : ''}</div>` : ''}
     ${kv('Quản lý soát', c.qlAi)}${kv('Xác nhận xong lúc', gn(c.qlLuc))}${kv('Số món quản lý thấy khác nhân viên', c.qlLuc ? String(p.mon.filter((m) => m.ql != null && m.ql !== m.nv).length) : '')}

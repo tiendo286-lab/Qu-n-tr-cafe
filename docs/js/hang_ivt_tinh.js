@@ -80,6 +80,7 @@ function motPhieu(d, t, con) {
       giaoAi: x.deliv_by || '', giaoLuc: x.deliv_at || '', giaoGhi: x.deliv_note || '', nhanAi: x.received_by || '', nhanLuc: x.received_at || '', nhanGhi: x.receive_note || '',
       anh: Array.isArray(x.photos) ? x.photos.map((a) => ({ ai: a.by || '', luc: a.at || '', path: a.path || '', mon: (a.lines || []).map((id) => L.find((l) => l.id === id)).filter(Boolean).map((l) => ({ ten: l.name || '', dv: l.unit || '', ivt: num(l.qty_invoice), nv: num(l.qty_received) })) })) : [], coHdGiao: !!(x.deliv_path || x.bu_path),
       qlAi: x.recon_by || '', qlLuc: x.recon_at || '', lech: Number(x.n_mismatch || 0), ktAi: x.kt_by || '', ktLuc: x.kt_at || '',
+      thieuCho: Number((tt && tt.thieu) || 0), buXong: Number(x.n_fu_done || 0), tachSang: x.split_to_doc || (x.split_to ? 'phiếu riêng' : ''),
       lyDo: (tt && tt.ly_do) || '', tick: !!(tt && tt.tick), tra: tra || null },
     nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
   };
@@ -165,7 +166,8 @@ export function buocCua(p) {
     : p.ghep ? O('ok', `Giao trước · ghép phiếu IVT ${dm(p.ghep)}${r && r.po ? ' · phiếu đặt ' + r.po : ''}`)
     : r && r.po ? O('ok', `Phiếu đặt ${r.po}`) : O('ok', r ? 'Kho xuất thẳng' : 'Có phiếu kho');
   const nhan = p.ngoaiWeb ? O('off', 'Web chưa có phiếu') : o.hang.kieu === 'off' || o.hang.kieu === 'mute' ? o.hang
-    : O(XAU[o.hang.kieu] >= XAU[o.anh.kieu] ? o.hang.kieu : o.anh.kieu, `${o.hang.chu} · ảnh ${o.anh.chu}`);
+    : (() => { const th = (p.mon || []).filter((m) => m.ivt != null && (m.nv ?? 0) < m.ivt).length; const xu = th && o.hang.kieu === 'ok';
+      return O(XAU[o.hang.kieu] >= XAU[o.anh.kieu] ? o.hang.kieu : o.anh.kieu, `${xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : o.hang.chu} · ảnh ${o.anh.chu}`); })();
   const B = [
     { k: 'phieu', ten: 'Lên phiếu', ...b1 }, { k: 'nhan', ten: 'Nhận hàng + ảnh', ...nhan }, { k: 'ql', ten: 'Quản lý soát', ...o.ql },
     { k: 'kt', ten: 'Kế toán soát', ...o.kt }, { k: 'ivt', ten: 'Nhập kho IVT', ...o.ivt }, { k: 'tra', ten: 'Trả kho', ...o.tra }];
