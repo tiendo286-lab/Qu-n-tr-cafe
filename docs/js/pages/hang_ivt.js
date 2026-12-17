@@ -9,6 +9,7 @@ import { dmy, vnd } from '../tien.js?v=2026.12.17.3';
 import { $, html } from '../ui.js?v=2026.12.17.3';
 import { render as rerender } from '../app.js?v=2026.12.17.3';
 import { apIvt, buocCua, ghepPhieu, locPhieu, tongHop, tongIvt } from '../hang_ivt_tinh.js?v=2026.12.17.3';
+import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.17.3';
 import { qs } from './giao_hang.js?v=2026.12.17.3';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.17.3';
 
@@ -55,6 +56,9 @@ const CSS = html`<style>
   .ivt-p { display: flex; flex-direction: column; gap: 6px; } .ivt-p[hidden] { display: none; } .ivt-pt { font-weight: 700; }
   .ivt-kv { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 14px; } .ivt-kv span { color: var(--muted); min-width: 220px; } .ivt-kv b { min-width: 0; overflow-wrap: anywhere; }
   @media (max-width: 640px) { .ivt-kv span { min-width: 0; width: 100%; } }
+  .ivt-anhs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .ivt-anh { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: inherit; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
+  .ivt-anh img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--subtle); }
   .ivt-lech { color: var(--bad-ink, #b3261e); font-size: 14px; font-weight: 600; }
   .ivt-dai { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; }
   .ivt-t[data-k="ivtxong"] { border-color: var(--ok-bg); } .ivt-t[data-k="ivtcho"] { border-color: var(--warn-bg); }
@@ -91,6 +95,7 @@ function khung(p, k) {
     ${p.ngoaiWeb ? html`<div class="st-meta">Web chưa có phiếu này nên chưa nhận được.</div>` : !c.nhanLuc && !p.cu ? html`<div class="st-meta">Chưa ai nhận hàng.</div>` : ''}
     ${kv('Người nhận', c.nhanAi)}${kv('Nhận lúc', gn(c.nhanLuc))}${kv('Ghi chú lúc nhận', c.nhanGhi)}
     ${kv('Ảnh nhận hàng', c.anh && c.anh.length ? `${c.anh.length} ảnh · ${[...new Set(c.anh.map((a) => a.ai).filter(Boolean))].join(', ')} · ${gn(c.anh[0].luc)}` : '')}
+    ${c.anh && c.anh.some((a) => a.path) ? html`<div class="ivt-anhs">${c.anh.filter((a) => a.path).map((a, i) => html`<a class="ivt-anh" target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${a.path}" alt="Ảnh nhận hàng ${i + 1}" loading="lazy"><span>${a.mon.length ? a.mon.join(' · ') : 'Ảnh ' + (i + 1)}</span><span class="st-meta">${a.ai} · ${gn(a.luc)}</span></a>`)}</div>` : ''}
     ${kv('Hoá đơn giao kèm theo', c.nhanLuc ? (c.coHdGiao ? 'Có ảnh hoá đơn' : 'Không có') : '')}
     ${p.thua.map((u) => html`<div class="alert warn" style="margin:0">Hàng thừa: ${u.ten || 'món ngoài phiếu'} (${so(u.sl)}) — ${u.coPhieu ? 'kho đã làm phiếu riêng' : 'chờ kho làm thêm phiếu IVT'}</div>`)}
     ${p.mon.map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : 'off'}">${m.coAnh ? `${m.soAnh} ảnh` : 'Chưa có ảnh'}</span><span class="pill ${m.kieu}">${m.ghi}</span>`))}`;
@@ -191,7 +196,7 @@ export async function render({ params, can }) {
     mount() {
       $('#ivt-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value, mo: '' }); });
       // bấm vào bước nào thì mở dòng và hiện thông tin của bước đó; bấm chỗ khác trên dòng thì hiện bước đang đứng
-      const chon = (row, k) => { row.dataset.p = k; row.querySelectorAll('.ivt-p').forEach((x) => { x.hidden = x.dataset.p !== k; }); row.querySelectorAll('.ivt-b').forEach((x) => x.classList.toggle('chon', x.dataset.b === k)); };
+      const chon = (row, k) => { if (k === 'nhan' && !row.dataset.anh) { row.dataset.anh = '1'; signLinks(row.querySelector('.ivt-p[data-p="nhan"]')); } row.dataset.p = k; row.querySelectorAll('.ivt-p').forEach((x) => { x.hidden = x.dataset.p !== k; }); row.querySelectorAll('.ivt-b').forEach((x) => x.classList.toggle('chon', x.dataset.b === k)); };
       document.querySelectorAll('#ivt-page .ivt-row').forEach((row) => {
         const mac = row.querySelector('.ivt-bs')?.dataset.mac || 'phieu';
         if (row.open) chon(row, mac);
