@@ -111,6 +111,7 @@ Mục 6 không làm được như viết: IVT không có nút xuất danh sách 
 
 ## Bổ sung 17/12 — anh Tiến duyệt qua trang mẫu số thật tháng 12 (đợt 2, chưa lên web)
 - **6 bước theo việc anh đang làm:** ① Lên phiếu (ghi loại: kho xuất thẳng / phiếu đặt PO… / giao chưa có hoá đơn, nhãn "Giao trước" trên tiêu đề) → ② Nhận hàng + ảnh → ③ Quản lý soát → ④ Kế toán soát → ⑤ Nhập kho IVT → ⑥ Trả kho. Bấm vòng tròn bước nào thì hiện thông tin bước đó.
+- **Bước ① Lên phiếu chỉ hiện số lượng, không hiện tiền** (anh chốt 17/12). Tiền vẫn ở tiêu đề dòng phiếu, bước ⑤ (so tiền web – IVT) và bước ⑥ (tiền phải trả kho).
 - **Bước ②:** hiện ảnh ngay, dưới ảnh có số nhận / số phiếu từng món; khung Giao thiếu / Giao thừa. Giao thiếu / thừa vẫn cho sang bước ③ để quản lý soát luôn.
 - **Bước ③ — khung quản lý soát nằm ngay trong trang:** ✓ Đúng như NV / Sai… (ghi số mình thấy + ghi chú bắt buộc) / Đúng cả ảnh / Xác nhận soát xong.
 - **Bước ④ — kế toán thấy 3 số:** phiếu kho · nhân viên ghi · quản lý thấy → kế toán chọn **số cuối** (Theo nhân viên / Theo quản lý / Số khác… có ghi chú). Món lệch hoặc quản lý thấy khác đứng đầu; món khớp soát theo ảnh. Số cuối quyết định hàng thiếu / thừa.

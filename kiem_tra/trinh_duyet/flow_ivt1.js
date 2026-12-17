@@ -97,6 +97,8 @@ export default async ({ sleep, out }) => {
           ch().querySelector('.kt-bo').click(); await sleep(900);
           check(!!ch().querySelector('.kt-chon') && p4().querySelector('.kt-xong').disabled, 'Bấm Bỏ: món trở lại chưa chọn số cuối');
         } else check(!p4().querySelector('.kt-soat button') && /Chưa soát/.test(txt(ch())), 'Không có quyền kế toán: bước 4 chỉ xem 3 số, không có nút'); }
+      { const ra = row(A); ra.querySelector('.ivt-b[data-b="phieu"]').click(); await sleep(300); const p1 = ra.querySelector('.ivt-p[data-p="phieu"]');
+        check(!!p1 && !p1.hidden && /Sữa thử/.test(txt(p1)) && /10 Hộp/.test(txt(p1)) && !/\dđ/.test(txt(p1)), `Bước Lên phiếu: chỉ hiện món + số lượng, không hiện tiền (${txt(p1).slice(0, 140)})`); }
       const r2 = row(D); r2.querySelector('.ivt-b[data-b="nhan"]').click(); await sleep(200); check(/Chưa có ảnh/.test(txt(r2.querySelector('.ivt-p[data-p="nhan"]'))), 'Món chưa có ảnh ghi rõ "Chưa có ảnh"'); }
     // lọc
     await go(U + '&xem=vuong', '#ivt-page');

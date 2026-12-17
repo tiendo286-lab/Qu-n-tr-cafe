@@ -306,8 +306,8 @@ function khung(p, k) {
     ${kv('Phiếu đặt hàng', r && r.po)}${kv('Phiếu xuất của kho', p.xnb)}${kv('Phiếu nhập của quán (IVT)', p.xnb ? p.nnb : '')}${kv('Kho xuất trên IVT ngày', r && r.xuat ? dmy(r.xuat) : '')}
     ${kv('Quản lý tạo phiếu giao trên web', c.khAi ? `${c.khAi} · ${gn(c.khLuc)}` : '')}${kv('Ghi chú phiếu giao', c.khGhi)}
     ${kv(p.ghep ? 'Kế toán ghép phiếu IVT lúc' : 'Kế toán tải phiếu kho lên web', p.ghep ? gn(c.ghepLuc || p.ghep) || dmy(p.ghep) : c.taoAi && !c.khAi ? `${c.taoAi} · ${gn(c.taoLuc)}` : '')}
-    ${kv('Tiền phiếu', p.tien == null ? '' : vnd(p.tien))}${kv('Số món', p.mon.length ? String(p.mon.length) : '')}
-    ${p.mon.map((m) => mm(m, html`<span>${m.ivt == null ? 'ngoài phiếu' : `${so(m.ivt)} ${m.dv}`}</span>${m.gia != null ? html`<span>× ${vnd(m.gia)}</span><span>= ${vnd(m.tienMon ?? 0)}</span>` : ''}`))}`;
+    ${kv('Số món', p.mon.length ? String(p.mon.length) : '')}
+    ${p.mon.map((m) => mm(m, html`<span>${m.ivt == null ? 'ngoài phiếu' : `${so(m.ivt)} ${m.dv}`}</span>`))}`;   // anh Tiến 17/12: bước Lên phiếu chỉ hiện số lượng, không hiện tiền
   if (k === 'nhan') return html`
     ${p.ngoaiWeb ? html`<div class="st-meta">Web chưa có phiếu này nên chưa nhận được.</div>` : !c.nhanLuc && !p.cu ? html`<div class="st-meta">Chưa ai nhận hàng.</div>` : ''}
     ${(() => { if (!c.nhanLuc) return '';
