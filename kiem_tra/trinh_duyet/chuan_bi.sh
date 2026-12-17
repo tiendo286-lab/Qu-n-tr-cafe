@@ -4,9 +4,9 @@
 set -e
 D="$(cd "$(dirname "$0")" && pwd)"; GOC="$D/../../docs"; W="${1:?cần thư mục tạm}"
 mkdir -p "$W"; rsync -a --exclude test "$GOC/" "$W/"; mkdir -p "$W/test"
-cp "$D/sb_gia.js" "$W/js/sb.js"; cp "$D"/{ca_gia.js,viec_gia.js,tl_gia.js,flow_tl.js,dt_gia.js,dt_program.json,flow_dt.js,ht_gia.js,flow_ht.js,flow_viec.js,kt_gia.js,flow_kt.js,fin_gia.js,fund_gia.js,nh_gia.js,flow_ct.js,flow_ft.js,flow_tk.js,flow_sl.js,flow_nl.js,flow_nh.js,dg_gia.js,flow_dg.js,flow_dlg.js,cv_gia.js,flow_cv.js,flow_pq.js,flow_cm.js,fb_gia.js,flow_fb.js,flow_hl49.js,flow_cv50.js,flow_pc54.js,flow_sua56.js,flow_ca57.js,flow_ck59.js,flow_ds60.js,flow_fabi61.js,flow_ck62.js,flow_nhw.js,flow_hh104.js,flow_hh106.js,flow_hhnv.js,flow_ghs.js,flow_hn62.js,flow_cw76.js,flow_cm84.js,flow_cn95.js,pc_gia.js,flow_pc109.js,flow_pcshot.js,flow_ck117.js,flow_kt118.js,flow_audit_ck_box.js,flow_audit_bg.js,flow_audit_ghi_chu.js,catch.js,driver.js,fuzz.js,flow.js,flow2.js,login.js,wide.js,phone.html} "$W/test/"
+cp "$D/sb_gia.js" "$W/js/sb.js"; cp "$D"/{ca_gia.js,viec_gia.js,tl_gia.js,flow_tl.js,dt_gia.js,dt_program.json,flow_dt.js,ht_gia.js,flow_ht.js,flow_viec.js,kt_gia.js,flow_kt.js,fin_gia.js,fund_gia.js,nh_gia.js,flow_ct.js,flow_ft.js,flow_tk.js,flow_sl.js,flow_nl.js,flow_nh.js,dg_gia.js,flow_dg.js,flow_dlg.js,cv_gia.js,flow_cv.js,flow_pq.js,flow_cm.js,fb_gia.js,flow_fb.js,flow_hl49.js,flow_cv50.js,flow_pc54.js,flow_sua56.js,flow_ca57.js,flow_ck59.js,flow_ds60.js,flow_fabi61.js,flow_ck62.js,flow_nhw.js,flow_hh104.js,flow_hh106.js,flow_hhnv.js,flow_ghs.js,flow_hn62.js,flow_cw76.js,flow_cm84.js,flow_cn95.js,pc_gia.js,flow_pc109.js,flow_pcshot.js,flow_ck117.js,flow_kt118.js,catch.js,driver.js,fuzz.js,flow.js,flow2.js,login.js,wide.js,phone.html} "$W/test/"
 cp "$D/flow_x2p.js" "$D/flow_tick63.js" "$D/flow_thuno63c.js" "$D/flow_phieu63d.js" "$D/flow_nhom64.js" "$W/test/" 2>/dev/null || true   # chặng 6.2 trang Duyệt nghỉ & làm thay · 6.3 tích hết mỗi bước
-cp "$D/flow_ds168.js" "$D/flow_ds171.js" "$D/flow_ds172.js" "$D/flow_ds173.js" "$D/flow_dsgate.js" "$W/test/"
+cp "$D/flow_ds171.js" "$D/flow_ds172.js" "$D/flow_ds173.js" "$D/flow_dsgate.js" "$W/test/"
 cp "$D/flow_px105.js" "$D/flow_ql_tu_ds.js" "$D/flow_vt106.js" "$D/flow_vt107.js" "$D/flow_gh4.js" "$D/flow_bn133.js" "$D/flow_tocdo.js" "$D/flow_ck135.js" "$D/flow_fb136.js" "$W/test/"
 if [ "${2:-}" = "--dao-tao-gia" ]; then
   cp "$D/dt_fixture.js" "$W/test/data.js"
@@ -90,8 +90,9 @@ cp "$D/flow_tt289.js" "$D/flow_ivt1.js" "$W/test/"   # tệp 292: thanh toán kh
 cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành thẻ của Kế toán · flow_qk294 (tệp 294)
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được
-cp "$D/flow_bch296.js" "$D/flow_bln304.js" "$W/test/" 2>/dev/null || true   # 09/12: Bảng công › Việc cần làm trên HRM (tệp 296)
+cp "$D/flow_bln304.js" "$W/test/" 2>/dev/null || true   # Bảng lương theo ngày / Đối soát lương HRM (flow_bch296 của trang cũ cất 17/12)
 cp "$D/flow_ct310.js" "$W/test/"   # 15/12: Chốt tuần (tệp 310) — từ 16/12 tối ở khung đầu trang Đối soát lương HRM
 cp "$D/flow_hrm_nap.js" "$W/test/" 2>/dev/null || true   # 15/12: tiện ích tự lấy Báo cáo lương HRM (hrm_nap.js, hrm_sync.js)
 cp "$D/flow_hrm_may.js" "$W/test/"   # 16/12: máy sửa HRM cho tuần đã chốt (tệp 312, hrm_may.js)
 cp "$D/flow_hh301.js" "$W/test/"   # 09/12: hàng hoá theo người được giao việc hàng (tệp 301)
+cp "$D/flow_t266.js" "$D/flow_t273g.js" "$W/test/"   # 02–03/12: Order / Lịch tổng / Lịch cố định / Bảng công (tệp 266) · nút thấp, tràn ngang màn hẹp — trước quên khai (17/12)

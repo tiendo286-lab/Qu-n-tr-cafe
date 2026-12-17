@@ -23,8 +23,8 @@ export default async ({ sleep, out }) => {
     await go('#/hang-hoa/nhan', '#hh-list');
     r.push(`menu Hàng hoá: ${$$('.hub-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')} · Quản lý ca còn Giao hàng: ${/Giao hàng/.test(txt('.sidebar'))} · ${W()}`);
     r.push(`trang Nhận hàng: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · thẻ: ${txt('.hh-card').slice(0, 90)} · nút không HĐ ${!!$('.gh-nohd, #hh-nohd')}`);
-    // Chốt ca không còn thẻ hàng
-    await go('#/ca', '.cw-bar'); r.push(`Chốt ca còn thẻ hàng: ${!!$('#gh-home, .gh-hero')}`);
+    // Chốt ca không còn thẻ hàng (17/12: từ 01/12 Chốt ca xem từng ngày, không còn bảng tuần .cw-bar → nhận trang bằng thanh ngày .ccn-bar như flow_ccn)
+    await go('#/ca', '.ccn-bar'); r.push(`Chốt ca còn thẻ hàng: ${!!$('#gh-home, .gh-hero')}`);
     // đường dẫn cũ
     location.hash = '#/quan-ly/giao-hang?nhan=' + id; await wait('#gh-recv .gh-prog'); await sleep(800);
     r.push(`link cũ → ${location.hash.split('?')[0]}`);
@@ -45,7 +45,8 @@ export default async ({ sleep, out }) => {
     let f = $$('dialog[open] form').pop(); f.nt.value = 'không có trong thùng'; f.requestSubmit(); await sleep(800);
     await wait('#gh-dshot', 300); setFiles($('#gh-dshot'), [await img()]); await sleep(3000); await wait('#gh-send', 300); 
     r.push(`hết món: ${txt('.gh-prog')} · nút ${txt('#gh-send')}`);
-    $('#gh-send').click(); await sleep(3000); await wait('.gh-wrap .card');
+    // 17/12: từ 30/11 gửi xong về trang Nhận hàng hoá mới #/hang-hoa?cn=… (danh sách #hh-list), không còn danh sách cũ .gh-wrap .card
+    $('#gh-send').click(); await sleep(3000); await wait('#hh-list');
     let G = await rpc('app_gh_inbox', { p_branch: 1 }); let D = G.rows.find((x) => x.id === id);
     r.push(`sau gửi: ${D.state} · phiếu ca ${D.received_report_id ?? 'không gắn'} · ${D.lines.map((l) => l.name.split(' ')[0] + '=' + l.qty_received).join(' ')} · ${D.photos.length} ảnh · về ${location.hash}`);
     // tệp 271: không còn tự gõ món nhận không hoá đơn — quản lý tạo phiếu giao trước (chọn món từ danh sách), nhân viên nhận như hàng có hoá đơn

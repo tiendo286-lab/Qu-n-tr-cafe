@@ -40,7 +40,8 @@ export default async ({ sleep, out }) => {
     setFiles($('#gh-dshot'), [await img()]); await sleep(3000); await wait('#gh-step3');
     r.push(`bước 3: ${txt('.gh-steps')} · ảnh HĐ ${!!$('#gh-step3 img')} · danh sách: ${$$('.gh-cmp').map((x) => x.innerText.replace(/\s+/g, ' ')).join(' / ')}`);
     r.push(`cảnh báo: ${txt('.gh-warnbox')} · nút: ${txt('#gh-send')} · ${W()}`);
-    $('#gh-send').click(); await sleep(3000); await wait('.gh-wrap .card');
+    // 17/12: từ 30/11 gửi xong về trang Nhận hàng hoá mới #/hang-hoa?cn=… (danh sách #hh-list), không còn danh sách cũ .gh-wrap .card
+    $('#gh-send').click(); await sleep(3000); await wait('#hh-list');
     let D = (await rpc('app_nh_list', { p_month: day.slice(0, 7), p_branch: 1 })).rows.find((x) => x.id === id);
     r.push(`máy chủ: ${D.state} · HĐ giao ${!!D.deliv_path} · ${D.lines.map((l) => l.name.split(' ')[0] + '=' + l.qty_received + (l.qty_invoice == null ? '(ngoài)' : '')).join(' ')}`);
     // ---- PXT106B (ĐK): nhận đủ, tài xế không mang hoá đơn giao

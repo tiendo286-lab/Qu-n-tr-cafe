@@ -178,7 +178,8 @@ export default async ({ sleep, out }) => {
     const kr = $$('#stc-no .cn-g[data-g="khach"] .cn-r').find((x) => /bàn 9/i.test(tx(x)));
     const tb = kr && $$('button', kr).find((b) => tc(b) === 'Thu nợ');
     ok(!!tb, 'C2. mỗi khoản khách có nút Thu nợ');
-    const qc = !!kr && $$('button', kr).some((b) => /quán chịu/i.test(tc(b)));
+    // 17/12: dò nút Quán chịu làm thẳng (.cn-qc, chỉ Chủ) — từ 15/12 quản lý có nút "Đề nghị Quán chịu" (.cn-qcdn, Mở ca đợt 2) nên không dò theo chữ nữa
+    const qc = !!kr && $$('button.cn-qc', kr).length > 0;
     ok(role === 'chu' ? qc : !qc, `C2. Quán chịu chỉ Chủ có (${qc})`);
     const n0 = (window.__LOG || []).length;
     if (tb) { tb.scrollIntoView({ block: 'center' }); await sleep(200); tb.click(); await wait('dialog[open] form', 40); }

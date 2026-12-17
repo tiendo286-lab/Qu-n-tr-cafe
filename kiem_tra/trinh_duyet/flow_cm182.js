@@ -1,6 +1,6 @@
 // Việc #11 (tệp 182, anh Tiến chốt cách A 26/11/2026): nhân viên KHÔNG có tên trong lịch ca vẫn bấm "Tôi chốt ca này";
 // bước Nhân viên hiện dòng nhắc tự thêm tên mình ở THÊM NGƯỜI LÀM HỘ; thêm xong thì dòng nhắc biến mất.
-// Quản lý (quyền đối soát) không thấy dòng nhắc. Chạy: role=c1 (nhân viên 7 đang làm — role=nv trỏ nhân viên 3 đã nghỉ trong dữ liệu thử nên không có trong danh sách làm hộ)
+// Quản lý (quyền đối soát) không thấy dòng nhắc. Chạy: role=c1 (nhân viên 7 đang làm — vai nv trỏ nhân viên 3 đã nghỉ trong dữ liệu thử nên không có trong danh sách làm hộ)
 // và role=ql, index.html + test/phone.html.
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];

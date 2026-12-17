@@ -5,21 +5,19 @@ import { downloadXlsx } from './excel.js?v=2026.12.17.1';
 import { rpc } from './sb.js?v=2026.12.17.1';
 import { dmy, dt, fmt } from './tien.js?v=2026.12.17.1';
 import { $, $$, dialog, flash, go, html, str } from './ui.js?v=2026.12.17.1';
-import { hrmHtml, hrmMount, hrmXls } from './bang_cong_hrm.js?v=2026.12.17.1';
+import { hrmXls } from './bang_cong_hrm.js?v=2026.12.17.1';
 import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.17.1';
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
-// 09/12 (anh Tiến: "tách riêng tab này ra 1 trang riêng phần chốt tháng"): thẻ "Việc cần làm trên HRM" thành trang riêng #/quan-ly/chot-thang/hrm
-// (pages/doi_soat_hrm.js gọi với o.hrm = true); Bảng công ở Chốt & báo cáo chỉ còn phần Tổng tháng. Nội dung dời nguyên, đổi sau.
-export async function renderBangCong(params, nav, o = {}) {
+// Bảng công ở Chốt lịch & báo cáo (Tổng tháng). Trang Đối soát lương HRM cũ từng gọi hàm này với o.hrm = true (09/12) — trang đó thay bằng
+// Chốt tháng › Đối soát lương HRM từ 11/12; nhánh trang riêng bỏ 17/12/2026. Tải Excel vẫn kèm trang VIEC_HRM (hrmXls, lấy app_bc_hrm khi bấm).
+export async function renderBangCong(params, nav) {
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.thang || '') ? params.thang : today;   // a6.28
-  const rieng = !!o.hrm, the = rieng ? 'hrm' : 'tong';   // trang riêng Đối soát lương HRM · Bảng công (Tổng tháng)
   const layX = () => rpc('app_bc_hrm', { p_month: month }).catch(() => null);
-  // tệp 299: khoản cộng / trừ nhập tay của tháng — máy chủ chưa có thì null (ẩn khối nhập)
-  let [D, H, KG, X, KT] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null), rpc('app_kn258_list', { p_month: month }).catch(() => []), the === 'hrm' ? layX() : null,
-    the === 'hrm' ? rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : null)).catch(() => null) : null]);
+  const [D, H, KG] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_ca_helpers').catch(() => null), rpc('app_kn258_list', { p_month: month }).catch(() => [])]);
+  let X = null;   // việc HRM của tháng — chỉ lấy khi bấm Tải Excel
   // tệp 258: khiếu nại của dòng đã đổi (chuyển quán / đổi cơ sở / đổi lịch) mà người gửi không còn dòng nào trong ca — giữ lại để xem
   const kg = Array.isArray(KG) ? KG : [], kgCho = kg.filter((g) => !g.resolved_at).length;
   // tệp 205: người ngoài làm hộ ca (kể cả người đã ẩn) — ghi rõ trong bảng công. Không đọc được danh sách thì bảng vẫn hiện như cũ.
@@ -67,16 +65,15 @@ export async function renderBangCong(params, nav, o = {}) {
   const khoa = D.khoa;   // tệp 237: khoá lương
   const pendingKN = D.covers.filter((c) => (c.complaint_absent || c.complaint_helper) && !c.resolved_at).length;
   const choDuyet = D.covers.filter((c) => !c.approved).length;
-  const dungP = (x) => phieuHrm(D, { ...(x || {}), ngoai: [...NN], khoan: KT || [] });
-  const P = the === 'hrm' ? dungP(X) : null;
+  const dungP = (x) => phieuHrm(D, { ...(x || {}), ngoai: [...NN], khoan: [] });
   const hrefThe = (t) => (t === 'tong' ? `#/quan-ly/bao-cao?tab=bang-cong&thang=${month}` : `#/quan-ly/chot-thang/luong-ngay?thang=${month}`);
   return {
-    title: rieng ? 'Đối soát lương HRM' : 'Bảng công tháng',
-    html: html`<div class="page-head"><div><h1>${rieng ? 'Chốt tháng' : 'Chốt lịch & báo cáo'}</h1></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>${nav}
+    title: 'Bảng công tháng',
+    html: html`<div class="page-head"><div><h1>Chốt lịch & báo cáo</h1></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>${nav}
       <section class="card stack" style="gap:10px">
-        <div class="toolbar" style="justify-content:space-between;gap:8px"><div><h2 style="margin:0">${rieng ? 'Đối soát lương HRM' : 'Bảng công'} tháng ${ml}</h2>
+        <div class="toolbar" style="justify-content:space-between;gap:8px"><div><h2 style="margin:0">Bảng công tháng ${ml}</h2>
           <div class="st-meta">Lấy từ phiếu chốt ca đã hoàn thành. "Chờ xác nhận" = quản lý chưa đối soát bước Nhân sự. Người FULL TIME nằm hai phiếu được tính giờ một lần, đếm 1 ca. Giờ x2 / giờ bị trừ chỉ tính dòng Chủ đã duyệt. Dùng để đối chiếu khi chốt lương trên HRM.</div></div>
-          <div class="toolbar" style="gap:6px">${rieng && D.is_owner ? html`<a class="btn sm secondary" id="bc-luong-ngay" href="#/quan-ly/chot-thang/luong-ngay?thang=${month}">Bảng lương theo ngày (thử)</a>` : ''}<input class="input sm" type="month" id="bc-m" value="${month}" aria-label="Tháng"><button type="button" class="btn sm secondary" id="bc-xls">Tải Excel</button></div></div>
+          <div class="toolbar" style="gap:6px"><input class="input sm" type="month" id="bc-m" value="${month}" aria-label="Tháng"><button type="button" class="btn sm secondary" id="bc-xls">Tải Excel</button></div></div>
         ${khoa?.qua_han ? (khoa.mo ? html`<div class="alert warn" id="bc-mo"><strong>Bảng công tháng ${ml} đã chốt, đang MỞ LẠI.</strong> ${khoa.boi || ''} mở ${dt(khoa.luc)}, lý do: ${khoa.ly_do}. Sửa xong Chủ bấm Chốt lại ở <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM</a> (khung Cuối tháng).</div>`
           : html`<div class="alert ok" id="bc-khoa">Bảng công tháng ${ml} đã chốt: không ai sửa được nghỉ, làm thay, giờ công, ghép tiền mặt. Chủ mở lại ở <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM</a> (khung Cuối tháng).</div>`) : ''}
         ${redN ? html`<div class="alert error" id="bc-red">Còn ${redN} người có giờ đang đỏ (${h2(redH)} giờ, vẫn đang cộng như phiếu ghi). <a href="#/quan-ly/gio-can-sua?thang=${month}">Sửa hết ở Giờ cần sửa</a> rồi hãy chốt lương.</div>` : ''}
@@ -84,10 +81,9 @@ export async function renderBangCong(params, nav, o = {}) {
         ${choDuyet ? html`<div class="alert warn" id="bc-cho">Còn ${choDuyet} dòng nghỉ / làm thay chưa duyệt — chưa vào x2, trừ, phạt.${D.can_resolve ? html` <a href="#/quan-ly/duyet-buoi">Duyệt ở Duyệt theo buổi</a>.` : ''}</div>` : ''}
         ${pendingKN ? html`<div class="alert warn">Có ${pendingKN} khiếu nại nghỉ / làm thay chưa xem — xem ở bảng "Nghỉ & làm thay" của <a href="${hrefThe('tong')}">Bảng công tháng</a>.</div>` : ''}
         ${kgCho ? html`<div class="alert warn" id="bc-kg-nhac">Có ${kgCho} khiếu nại của dòng đã đổi chưa xem — xem ở khung "Khiếu nại của dòng đã đổi" của <a href="${hrefThe('tong')}">Bảng công tháng</a>.</div>` : ''}
-        ${rieng ? html`<div class="st-meta" id="bc-sang-tong">Số ca, giờ công, nghỉ &amp; làm thay của từng người: <a href="${hrefThe('tong')}">Bảng công tháng ${ml} ›</a></div>`
-          : html`<div class="st-meta" id="bc-sang-hrm">Việc cần làm trên HRM (đối soát chấm công, phiếu cộng / trừ) đã chuyển sang <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM ›</a></div>`}
+        <div class="st-meta" id="bc-sang-hrm">Việc cần làm trên HRM (đối soát chấm công, phiếu cộng / trừ) đã chuyển sang <a href="${hrefThe('hrm')}">Chốt tháng › Đối soát lương HRM ›</a></div>
       </section>
-      ${the === 'hrm' ? hrmHtml(P, X, ml, { khoan: KT, nguoi: D.rows }) : html`${tm.length ? tmTable() : ''}
+      ${tm.length ? tmTable() : ''}
       <section class="card flush"><div class="card-head"><h2>Nhân viên dùng HRM (${app.length})</h2></div><div class="table-wrap">${table(app, false)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Trả lương tiền mặt (${cash.length})</h2></div><div class="table-wrap">${table(cash, true)}</div></section>
       <section class="card flush"><div class="card-head"><h2>Nghỉ & làm thay trong tháng (${D.covers.length})</h2></div><div class="table-wrap">
@@ -100,16 +96,15 @@ export async function renderBangCong(params, nav, o = {}) {
             <div style="overflow-wrap:anywhere">${g.text}</div>${g.resolved_at ? html`<div class="st-meta">Đã xem: ${g.resolve_note || 'giữ nguyên'} · ${g.resolved_by_name || ''}</div>` : ''}</div>
           ${!g.resolved_at && D.can_resolve ? html`<button type="button" class="btn sm bc-kg-xong">Đã xem</button>` : g.resolved_at ? html`<span class="pill ok">Đã xem</span>` : html`<span class="pill warn">Chưa xem</span>`}</div>`)}</section>` : ''}
       ${outs.length ? html`<section class="card"><h2 style="margin-top:0">Người ngoài quán làm thay (ghi chú báo cáo lương)</h2>
-        ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`}`,
+        ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`,
     mount() {
-      $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go((rieng ? '/quan-ly/chot-thang/hrm?thang=' : '/quan-ly/bao-cao?tab=bang-cong&thang=') + ev.target.value); });
-      if (the === 'hrm') hrmMount(P, month, ml, (m) => { flash(m, 'error'); rerender(); }, { nguoi: D.rows, covers: D.covers || [], tmCover: X?.tm_cover || [], xong: X?.xong || [], can: !!X?.can_tick, khoan: KT, xongKt: (m) => { flash(m); rerender(); }, khoa: khoa || null, chu: !!D.is_owner });   // tệp 302: Chốt / Mở lại bảng công tháng ở bước ⑤
+      $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value); });
       $('#bc-xls').addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true; if (!X) X = await layX(); b.disabled = false; downloadXlsx(`Bang_cong_${month}.xlsx`, [
         { name: 'BANG_CONG', rows: [['MÃ NV', 'TÊN', 'NHÓM', 'SỐ CA', 'GIỜ THỰC TẾ', 'GIỜ ĐANG ĐỎ', 'CA CHỜ XÁC NHẬN', 'SỐ CA NGHỈ', 'GIỜ X2 ĐƯỢC CỘNG', 'GIỜ BỊ TRỪ', 'PHẠT', 'TRỪ ÂM TIỀN', 'LƯƠNG TIỀN MẶT ĐÃ TRẢ', 'GIỜ TRẢ TIỀN MẶT', 'TIỀN MẶT ĐÃ GHÉP PHIẾU', 'GIỜ CHƯA GHÉP PHIẾU', 'GIỜ TRẢ QUA HRM', 'GIỜ X2 QUA HRM', 'GHI CHÚ'],
           ...D.rows.map((r) => [r.code, r.name, isNN(r) ? 'Người ngoài (tiền mặt)' : r.pay_cash ? 'Tiền mặt' : hetTm(r) ? 'Tiền mặt (theo ca)' : 'HRM', r.shifts, Number(r.hours), Number(r.red_hours || 0), r.pending, r.absent, Number(r.x2_hours), Number(r.deduct_hours), Number(r.fine || 0), Number(r.tru_am || 0), daTra(r), tmG(r), r.tm_paid == null ? '' : Number(r.tm_paid), Number(r.tm_thieu_hours || 0), hrmG(r), hrmX(r), note(r)])] },
         { name: 'NGHI_LAM_THAY', rows: [['NGÀY', 'CA', 'CƠ SỞ', 'NGƯỜI NGHỈ', 'LÝ DO', 'NGƯỜI LÀM THAY', 'NGOÀI QUÁN', 'GIỜ', 'X2', 'GIỜ TRỪ', 'PHẠT', 'CHỦ DUYỆT'],
           ...D.covers.map((c) => [c.date, c.shift, c.branch, c.absent || '', c.reason_label, c.helper || '', c.outsider ? 'Có' : '', Number(c.hours), c.x2 ? 'x2' : '', Number(c.deduct_hours), Number(c.fine || 0), c.approved ? 'Đã duyệt' : 'Chờ'])] },
-        hrmXls(P || dungP(X)),
+        hrmXls(dungP(X)),
       ]); });
       $$('.bc-kg-xong').forEach((b) => b.addEventListener('click', () => {
         const g = kg.find((x) => String(x.id) === b.closest('[data-kg]').dataset.kg); if (!g) return;

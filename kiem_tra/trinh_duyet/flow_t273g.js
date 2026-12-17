@@ -1,7 +1,7 @@
 // Bài thử 03/12 (lỗi Thấp a10.18, a10b.6/7/8/14/15 — chỉ giao diện): đo tràn ngang + nút / ô chọn / summary thấp hơn 32px ở màn hẹp
 // trên các trang Lịch tổng, Lịch cơ sở, Hôm nay, Việc, Sổ thu chi (Tổng / Thu / Chi / Quỹ ngoài), Yêu cầu duyệt, Chốt tháng, Bảng công,
 // Nhân viên, Hàng hoá › Kiểm soát, Đối soát ca ①. Máy tính: chỉ đo tràn ngang + cột Tài khoản (Nhân viên) không ngắt giữa chữ.
-// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_t273g và test/phone.html?... (role chu / qlt / ql)
+// Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_t273g và test/phone.html?... (role=chu / qlt / ql)
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.innerText || '').replace(/\s+/g, ' ').trim();
   const wait = async (fn, n = 120) => { for (let i = 0; i < n; i++) { if (typeof fn === 'string' ? $(fn) : fn()) return true; await sleep(100); } return false; };

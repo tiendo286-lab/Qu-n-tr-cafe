@@ -16,7 +16,7 @@ import os, re, subprocess, sys, tempfile
 from collections import deque
 from pathlib import Path
 
-VAI = ['chu', 'qlt', 'ql', 'nv', 'kt', 'nvkt']
+VAI = ['chu', 'qlt', 'ql', 'nv', 'kt', 'nvkt', 'c1', 'ql2']   # vai giả lập có trong sb_gia.js (17/12: thêm c1 = nhân viên 7, ql2 = quản lý NV08)
 # bộ khói khi sửa tệp lõi (mọi trang đều nạp): mỗi khu vực lớn một bài — vẫn phải chạy bộ đầy đủ trước khi lên web
 KHOI = ['flow_cm', 'flow_dsm1', 'flow_stc6', 'flow_db229', 'flow_bln304', 'flow_ct310']
 # tệp thuộc vùng khoá (CLAUDE.md) → nhắc chạy bộ đầy đủ của vùng đó trước khi lên web
@@ -32,7 +32,9 @@ R_PAGE = re.compile(r"""^\s*'(/[^']*)'\s*:\s*'([a-z0-9_]+)'""")
 R_DUONG = re.compile(r"#(/[a-z0-9/_-]+)")
 R_MOD_BT = re.compile(r"""['"`](?:\.\./)+js/([a-z0-9_/]+\.js)""")
 R_HAM = re.compile(r"\bapp_[a-z0-9_]+")
-R_VAI = re.compile(r"role=<?([a-z_]+(?:\s*[|,/]\s*(?:role=)?[a-z_]+)*)")
+R_VAI = re.compile(r"role=<?([a-z][a-z0-9_]*(?:\s*[|,/]\s*(?:role=)?[a-z][a-z0-9_]*)*)>?((?:&(?!script=)[a-z][a-z0-9_]*=[^\s&;,)<>]*)*)")   # 17/12: vai có chữ số (c1, ql2) — trước đọc "ql2" thành "ql"; cờ riêng ngay sau vai (role=nv&open=1) gắn vào vai cuối nhóm, dừng ở &script=
+CO_CHUNG = ('auto', 'role', 'script', 'confirm')   # cờ chung của dòng Chạy:, không tính là cờ riêng của vai
+R_RIENG = re.compile(r"--dao-tao-gia")   # bài cần dựng dữ liệu giả riêng (chuan_bi.sh … --dao-tao-gia) — chay_thu.sh dựng dữ liệu chung nên phải chạy riêng
 R_CHAY = re.compile(r"\?([^\s]*?script=(flow_[a-z0-9_]+))")   # dòng "Chạy: index.html?auto=1&cd=1&role=…&script=flow_x"
 
 
@@ -66,12 +68,21 @@ def trang_cua(goc: Path) -> dict:
 
 
 def vai_cua(dau: str) -> list:
+    """mỗi phần tử là một lượt: vai, hoặc vai kèm cờ riêng (vd 'nv&open=1') — 'ql' và 'ql&noassign=1' là hai lượt khác nhau."""
     out = []
     for m in R_VAI.finditer(dau):
-        for v in re.split(r'\s*[|,/]\s*', m.group(1)):
-            v = v.replace('role=', '')
-            if v in VAI and v not in out: out.append(v)
+        vs = [v.replace('role=', '') for v in re.split(r'\s*[|,/]\s*', m.group(1))]
+        rieng = '&'.join(p.rstrip('.') for p in m.group(2).split('&') if p and p.split('=')[0] not in CO_CHUNG)
+        for i, v in enumerate(vs):
+            x = v + ('&' + rieng if rieng and i == len(vs) - 1 else '')
+            if v in VAI and x not in out: out.append(x)
     return out or ['chu']
+
+
+def dong_cua(v: str, co: list, ten: str) -> str:
+    """một dòng danh sách: role=<vai>&<cờ riêng của vai, bỏ cờ trùng cờ chung>&<cờ chung>&script=<bài>."""
+    vai, *rieng = v.split('&'); khoa = {p.split('=')[0] for p in co}
+    return '&'.join([f'role={vai}', *(p for p in rieng if p.split('=')[0] not in khoa), *co, f'script={ten}'])
 
 
 def co_cua(dau: str, ten: str) -> list:
@@ -89,7 +100,8 @@ def bai_thu(goc: Path) -> dict:
         s = _doc(f)
         dau = '\n'.join(s.split('\n')[:8])
         out[f.stem] = {'duong': set(R_DUONG.findall(s)), 'mod': {'docs/js/' + m for m in R_MOD_BT.findall(s)},
-                       'ham': set(R_HAM.findall(s)), 'vai': vai_cua(dau), 'co': co_cua(dau, f.stem), 'tep': _rel(goc, f)}
+                       'ham': set(R_HAM.findall(s)), 'vai': vai_cua(dau), 'co': co_cua(dau, f.stem), 'tep': _rel(goc, f),
+                       'rieng': bool(R_RIENG.search(dau))}
     return out
 
 
@@ -146,12 +158,13 @@ def chon(goc, sua, ham_sua=frozenset(), mot_vai=False) -> dict:
     if rong:
         for ten in KHOI:
             if ten in B and ten not in ly_do: ly_do[ten] = 'bộ khói (tệp lõi)'
+    rieng = sorted(ten for ten in ly_do if B[ten]['rieng'])
     for ten in sorted(ly_do):
-        co = '&'.join(B[ten]['co'])
-        dong += [f'role={v}&{co}&script={ten}' for v in (B[ten]['vai'][:1] if mot_vai else B[ten]['vai'])]
+        if B[ten]['rieng']: continue
+        dong += [dong_cua(v, B[ten]['co'], ten) for v in (B[ten]['vai'][:1] if mot_vai else B[ten]['vai'])]
     node = sorted(k for k, mods in N.items() if k in sua or mods & (anh | (loi & set(js))))
     khoa = sorted(z for z, ten in KHOA.items() if any(Path(s).name in ten for s in js))
-    return {'dong': dong, 'node': node, 'rong': rong, 'khoa': khoa, 'ly_do': ly_do}
+    return {'dong': dong, 'node': node, 'rong': rong, 'khoa': khoa, 'ly_do': ly_do, 'rieng': rieng}
 
 
 # ---------------- dòng lệnh ----------------
@@ -200,6 +213,7 @@ def main(argv):
     print(f"Bài thử trình duyệt: {len(r['ly_do'])} bài, {len(r['dong'])} dòng (mỗi dòng chạy máy tính + điện thoại 390px)")
     for ten in sorted(r['ly_do']): print(f"  {ten} — {r['ly_do'][ten]}")
     if len(r['dong']) > 40 and not mot: print('  (nhiều — lúc đang sửa thêm --mot-vai cho nhanh; trước khi lên web chạy đủ vai)')
+    if r['rieng']: print('CHẠY RIÊNG (cần dữ liệu giả riêng — kiem_tra/trinh_duyet/chuan_bi.sh <thư mục> --dao-tao-gia, không nằm trong danh sách): ' + ', '.join(r['rieng']))
     print(f"Bài node: {len(r['node'])}" + (' — ' + ', '.join(Path(x).name for x in r['node']) if r['node'] else ''))
     if r['rong']: print('RỘNG: có tệp lõi / giả lập / máy chủ chạm nhiều trang → chỉ chạy bộ khói; trước khi lên web chạy bộ đầy đủ.')
     for z in r['khoa']: print(f'VÙNG KHOÁ {z.upper()}: trước khi lên web chạy đủ ~/Milano_tien_ich/ds_thu/vung_khoa_{z}.txt (luật CLAUDE.md).')

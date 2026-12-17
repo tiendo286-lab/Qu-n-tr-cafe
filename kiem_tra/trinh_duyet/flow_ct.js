@@ -10,11 +10,19 @@ export default async ({ sleep, out }) => {
   const { rpc } = await import('../js/sb.js');
   const go = async (h) => { location.hash = '#/__tam'; await sleep(200); location.hash = h; await wait('.ct-bar', 600); await sleep(600); };
   await wait('#root .page-head, #root h1', 600); await sleep(2500);
-  const t = new Date(Date.now() + 7 * 3600e3); const pm = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, 15)).toISOString().slice(0, 10); const M = pm.slice(0, 7);
+  const t = new Date(Date.now() + 7 * 3600e3); let pm = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, 15)).toISOString().slice(0, 10); const M = pm.slice(0, 7);
   let id; let br; let shift; let branchCode;
   await step('Tạo phiếu ca tháng trước (đã hoàn thành, chưa đối soát)', async () => {
-    const ov = await rpc('app_ca_overview', { p_date: pm }); br = ov[0].branch_id; shift = ov[0].shift; branchCode = ov[0].branch_code;
-    id = await rpc('app_ca_open', { p_branch: br, p_date: pm, p_shift: ov[0].shift });
+    // 17/12: dữ liệu giả về sau đã có phiếu HOÀN THÀNH ở ô ca đầu ngày 15 → lấy ô ca sáng còn trống (ưu tiên ngày 15, cùng tháng trước)
+    let o = null;
+    for (const d of [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 14, 13, 12, 11, 10]) {
+      const x = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, d)).toISOString().slice(0, 10);
+      const ov = await rpc('app_ca_overview', { p_date: x }); o = ov.find((r) => !r.report_id && r.shift === ov[0].shift);
+      if (o) { pm = x; break; }
+    }
+    if (!o) throw new Error('không tìm được ô ca sáng còn trống trong tháng trước');
+    br = o.branch_id; shift = o.shift; branchCode = o.branch_code;
+    id = await rpc('app_ca_open', { p_branch: br, p_date: pm, p_shift: shift });
     await rpc('app_ca_save', { p_id: id, p: { rev_end: pm + ' 12:30', total_revenue: 3000000, pos_cash: 1800000, pos_transfer: 1200000, reported_transfer: 1200000, cash_counted: 2750000, opening_cash: 1000000, ipos_opening: 1000000, pos_debt: 0, pos_diff: -50000, diff_note: 'Mua đá trong ca', cups: 100, goods_status: 'khong', goods_note: null,
       moves: [{ kind: 'tien_mat', amount: -50000, note: 'Mua đá' }, { kind: 'tien_mat', amount: 20000, note: 'Khách gửi thêm' }], staff: [], handover: [], goods: [], debts: [] } });
     await rpc('app_ca_photo_add', { p_id: id, p_path: 'r' + id + '/ipos.jpg', p_kind: 'ipos' });
@@ -62,8 +70,18 @@ export default async ({ sleep, out }) => {
     window.scrollTo(0, 0);
     return txt('#ct-miss') + ` · ô ca: ${chip.getAttribute('href')} · mục 4 top ${Math.round(top)}`;
   });
-  await step('Phân nhóm khoản "Mua đá" → Vật dụng', async () => {
-    const s = $$('.ct-mv').find((x) => x.closest('.ct-row').innerText.includes('Mua đá')); setv(s, [...s.options].find((o) => o.text === 'Vật dụng').value);
+  await step('Phân nhóm khoản "Mua đá" → Vật dụng, "Khách gửi thêm" → Thu khác', async () => {
+    // 17/12: từ tệp 290 khoản chưa nhóm nằm ở dòng "Chưa phân nhóm" của Bảng chi phí — các dòng hạng mục gập sẵn → mở ra như người dùng rồi mới chọn
+    const g = $('details.ct-hm[data-hm="chi:0"]'); must(g, 'không thấy dòng "Chưa phân nhóm" ở Bảng chi phí');
+    if (!g.open) { g.querySelector('summary').click(); await sleep(300); }
+    const s = [...g.querySelectorAll('.ct-mv')].find((x) => x.closest('.ct-row').innerText.includes('Mua đá')); must(s, 'không thấy ô chọn nhóm của khoản "Mua đá" trong dòng Chưa phân nhóm');
+    setv(s, [...s.options].find((o) => o.text === 'Vật dụng').value);
+    await sleep(800); await wait('.ct-bar'); await sleep(400);
+    // 17/12: từ tệp 290 khoản THU chưa nhóm cũng chặn Chốt tháng → xếp "Khách gửi thêm" vào Thu khác ở dòng Chưa phân nhóm của Bảng thu
+    const gt = $('details.ct-hm[data-hm="thu:0"]'); must(gt, 'không thấy dòng "Chưa phân nhóm" ở Bảng thu');
+    if (!gt.open) { gt.querySelector('summary').click(); await sleep(300); }
+    const st = [...gt.querySelectorAll('.ct-mv')].find((x) => x.closest('.ct-row').innerText.includes('Khách gửi thêm')); must(st, 'không thấy ô chọn nhóm của khoản "Khách gửi thêm"');
+    setv(st, [...st.options].find((o) => o.text === 'Thu khác').value);
     await sleep(800); await wait('.ct-bar'); await sleep(400);
     return txt('.ct-status') + ' · ' + txt('.ct-cats');
   });
@@ -73,13 +91,28 @@ export default async ({ sleep, out }) => {
     f.requestSubmit(); await sleep(800); await wait('.ct-bar'); await sleep(400);
     return txt('.ct-kpis') + ' · ' + $$('.ct-list')[1]?.innerText.replace(/\s+/g, ' ');
   });
-  await step('Chốt khi còn ca chưa đối soát → bị chặn', async () => { $('#ct-close').click(); await sleep(600); return txt('#saved-indicator, .saved') || 'KHÔNG BÁO'; });
+  await step('Chốt khi còn ca chưa đối soát → bị chặn', async () => {
+    // 17/12: chưa Chốt tiền thì nút Chốt tháng khoá sẵn (luật chốt tiền tệp 274) — trước đây bấm rồi đọc lời báo, nay kiểm nút khoá / không mở hộp chốt
+    const b = $('#ct-close'); must(b, 'không thấy nút Chốt tháng');
+    if (!b.disabled) { b.click(); await sleep(600); must(!$('dialog[open] #ct-chot'), 'còn ca chưa đối soát mà vẫn mở hộp Chốt tháng'); return txt('#saved-indicator, .saved') || 'KHÔNG BÁO'; }
+    return 'nút Chốt tháng khoá · ' + txt('#ct-cho-tien');
+  });
   await step('Đối soát xong ca → Chốt tháng → khóa', async () => {
     for (const it of ['tien_mat', 'chuyen_khoan', 'thu_chi', 'cong_no']) await rpc('app_ca_result_set', { p_id: id, p_item: it, p_result: 'khop', p_amount: null, p_reason: null, p_people: null });
     // chặng 3: đủ 9 mục (thêm Nhập hàng — trước đây thiếu nên ca không hoàn thành đối soát, tháng không chốt được; khung Còn thiếu chỉ ra đúng chỗ)
     for (const it of ['thoi_gian', 'doanh_thu', 'nhan_su', 'ban_giao', 'nhap_hang']) await rpc('app_ca_check', { p_id: id, p_item: it, p_on: true });
+    // 17/12: luật chốt tiền (tệp 274) — phải "Chốt tiền" tháng trước rồi Chủ mới bấm được Chốt tháng (trước đó nút khoá, bấm không có gì); Chủ Chốt tiền được — làm thẳng như flow_rct
+    await rpc('app_fin_tien_chot', { p_branch: br, p_month: M, p_note: null, p_rut: { tm: true, ck: true } });
     await go(`#/quan-ly/chot-thang?thang=${M}&cn=${br}`);
-    $('#ct-close').click(); await sleep(800); await wait('.ct-bar'); await sleep(500);
+    // 17/12: luật quỹ kho (08/12) — Chủ bấm "Xác nhận đã đủ" tiền nguyên liệu kho tổng (khung Thu chi theo hạng mục) rồi mới chốt được
+    const kh = $('.ct-khook[data-ok="1"]'); must(kh, 'không có nút "Xác nhận đã đủ" tiền nguyên liệu kho tổng — khung: ' + txt('#ct-miss'));
+    kh.click(); await sleep(800); await wait('.ct-bar'); await sleep(400);
+    $('#ct-close').click(); await sleep(800);
+    // 17/12: bấm Chốt tháng giờ mở hộp xác nhận (luật chốt tiền: lệch quỹ cuối tháng → chọn ai chịu + lý do bắt buộc) — ghi lý do rồi bấm Chốt tháng trong hộp
+    const fc = $('dialog[open] #ct-chot'); must(fc, 'bấm Chốt tháng không mở hộp xác nhận — báo: ' + txt('#saved-indicator'));
+    fc.querySelectorAll('input[name^="reason-"]').forEach((i) => setv(i, 'Bài thử: lệch do dữ liệu giả')); fc.requestSubmit(); await sleep(1200);
+    must(!$('dialog[open] #ct-chot'), 'bấm Chốt tháng trong hộp mà hộp không đóng — báo: ' + txt('dialog[open] #ct-err') + ' | hộp: ' + txt('dialog[open] #ct-chot').slice(0, 300));
+    await wait('.ct-bar'); await sleep(500);
     let blocked = ''; try { await rpc('app_fin_entry_save', { p_id: null, p: { branch_id: br, entry_date: pm, kind: 'chi', amount: 1000, note: 'x' } }); blocked = 'KHÔNG KHÓA'; } catch (e) { blocked = e.message; }
     must(!$('#ct-miss'), 'tháng đã chốt mà vẫn hiện khung Còn thiếu — trạng thái: ' + txt('.ct-status') + ' | báo: ' + txt('#saved-indicator') + ' | khung: ' + txt('#ct-miss'));
     return `${txt('.ct-status')} · nút thêm: ${!!$('#ct-add')} · ô nhóm khóa: ${$$('.ct-mv').every((s) => s.disabled)} · thêm khoản: ${blocked}`;

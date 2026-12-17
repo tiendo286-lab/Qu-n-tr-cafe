@@ -1,4 +1,5 @@
 // Tệp 245 — sao lưu: chu (slcanh=1): gói ZIP đủ bảng + KE.json; lỗi một bảng / giữa trang / thiếu dòng → dừng, nêu bảng, không tải tệp, không ghi LOG; tải bản tự động; cảnh báo. ql / qlt: không thấy gì.
+// Chạy: index.html?auto=1&confirm=1&slcanh=1&role=chu&script=flow_sl245 (và role=ql, role=qlt) — slcanh=1 bật dòng "Quá 26 giờ chưa có bản sao lưu" của giả lập.
 import { rpc } from '../js/sb.js';
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s), role = new URLSearchParams(location.search).get('role');
