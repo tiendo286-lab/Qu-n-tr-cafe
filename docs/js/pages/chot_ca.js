@@ -2,7 +2,7 @@
 import { can, isManager } from '../app.js?v=2026.12.16.5';
 import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.16.5';
 import { rpc } from '../sb.js?v=2026.12.16.5';
-import { dmy, fmt, noKind, signed } from '../tien.js?v=2026.12.16.5';
+import { dmy, fmt, noKind } from '../tien.js?v=2026.12.16.5';
 import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.16.5';
 import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.16.5';
 import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.16.5';
@@ -12,20 +12,6 @@ export const perm = 'chot_ca';
 export const STAFF_LABEL = { dang_chot: ['Đang chốt', 'warn'], hoan_thanh: ['Hoàn thành', 'ok'] };
 
 // Bước 79: nhãn khách nợ / khách mượn trên ô ca (bảng tuần Chốt ca, Đối soát) — nợ phát sinh còn chưa trả / đã trả hết, nợ thu được trong ca
-const nk = (n) => { const a = Math.abs(Number(n) || 0); return a >= 1e6 ? `${(a / 1e6).toFixed(2).replace(/\.?0+$/, '').replace('.', ',')}tr` : a >= 1000 ? `${Math.round(a / 1000)}k` : `${a}`; };
-export function debtBadges(x) {
-  if (!x) return '';
-  const tao = x.tao || []; const thu = x.thu || [];
-  const open = tao.filter((d) => !d.paid); const sumA = (a) => a.reduce((t, d) => t + Number(d.amount || 0), 0);
-  const who = (d) => `${noKind(d.kind)} ${d.name} ${nk(d.amount)}`;
-  const word = () => 'Nợ';
-  return html`${tao.length ? (open.length
-      ? html`<span class="nb open" title="${tao.map((d) => `${who(d)} — ${d.paid ? `đã trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'} ${d.thu_noi || `ca ${d.paid_shift || ''} ${String(d.paid_date || '').slice(8, 10)}/${String(d.paid_date || '').slice(5, 7)}`}` : 'CHƯA TRẢ'}`).join('\n')}">${word(open)} ${nk(sumA(open))} chưa trả</span>`
-      : html`<span class="nb ok" title="${tao.map((d) => `${who(d)} — đã trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'} ${d.thu_noi || `ca ${d.paid_shift || ''} ${String(d.paid_date || '').slice(8, 10)}/${String(d.paid_date || '').slice(5, 7)}`}`).join('\n')}">${word(tao)} ${nk(sumA(tao))} đã trả</span>`) : ''}
-    ${thu.length ? html`<span class="nb thu" title="${thu.map((d) => `${who(d)} (${d.noi ? `nợ ${d.noi}` : `từ ca ${d.from_shift || 'quản lý ghi'} ${String(d.from_date || '').slice(8, 10)}/${String(d.from_date || '').slice(5, 7)}`}) trả ${d.collect_kind === 'chuyen_khoan' ? 'CK' : 'TM'}`).join('\n')}">Thu nợ ${nk(sumA(thu))}</span>` : ''}`;
-}
-
-// Bước 80 (anh Tiến 13/11): trong ô ca ghi từng khoản nợ + "đã trả ca … ngày …"; dưới bảng có phần Nợ của tuần
 const dmS = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 const pk = (k) => (k === 'chuyen_khoan' ? 'CK' : 'TM');
 const nf = (n) => fmt(Math.abs(Number(n) || 0));   // bước 81: số đầy đủ

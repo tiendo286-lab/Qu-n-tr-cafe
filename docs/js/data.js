@@ -3,7 +3,6 @@ import { rpc, sel, selAll } from './sb.js?v=2026.12.16.5';
 
 export const OK = 'ĐI LÀM ĐƯỢC', OFF = 'NGHỈ', NONE = 'CHƯA ORDER', ASSIGNED = 'ĐÃ XẾP';
 export const CODE = { [OK]: 'ok', [OFF]: 'off', [NONE]: 'none' };
-export const FROM_CODE = { ok: OK, off: OFF, none: NONE };
 export const LABEL = { [OK]: 'Đi làm được', [OFF]: 'Nghỉ', [NONE]: 'Chưa order' };
 export const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 export const WD_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -236,8 +235,6 @@ export async function requirements(weekId, cl) {
   return Object.fromEntries(rows.map((r) => [`${r.branch_id}|${r.weekday}|${r.shift}|${r.role}`, r.required_count]));
 }
 
-// ---------------- Thông báo đến hạn: từ 13/11/2026 máy chủ tự chạy mỗi phút (bước 59) — trình duyệt không gọi nữa
-export async function notifyTick() { /* để trống: giữ tên cho chỗ cũ còn gọi */ }
 export async function unreadCount(accountId) {
   const { sb } = await import('./sb.js?v=2026.12.16.5');
   const { count } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('account_id', accountId).is('read_at', null);

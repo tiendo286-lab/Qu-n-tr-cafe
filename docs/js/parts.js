@@ -31,11 +31,4 @@ export function typed(question, word) {
   return true;
 }
 
-export function fileInput(accept, onFile) {
-  const i = document.createElement('input');
-  i.type = 'file'; i.accept = accept;
-  i.addEventListener('change', () => { if (i.files[0]) onFile(i.files[0]); });
-  i.click();
-}
-
 export { $ };
