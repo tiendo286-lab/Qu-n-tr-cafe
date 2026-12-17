@@ -73,6 +73,7 @@ function motPhieu(d, t, con) {
 
   return {
     id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
+    goc: d || null,   // dòng gốc của app_nh_list (trang dùng cho khung quản lý soát)
     xnb, nnb: nnbCua(xnb), tien, o, cho, traDuoc, daTra, cu, thua, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
     mon: L.map((l) => mon(l, daNhan)),
     // thông tin từng bước (bấm vào bước để xem): ai làm, lúc nào, ghi chú

@@ -33,7 +33,7 @@ export default async ({ sleep, out }) => {
     const G = inv(6, b1, '2026-11-20', null, null, { state: 'cho_hoa_don', kt_at: null }); mon(G, [['Ly thử', 10, 10, 1]]);
     const H = inv(7, b1, '2026-10-28', 'XNB00008999', 990000); mon(H, [['Sữa thử', 5, 5, 1]]);
     if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id }); }
-    const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const o = (x, k) => txt(row(x)?.querySelector(`.ivt-o[data-o="${k}"] b`));
+    const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const o = (x, k) => txt(row(x)?.querySelector(`.ivt-b[data-b="${k}"] .ivt-bc`));   // chữ dưới vòng tròn của bước k
     const U = '#/hang-hoa/ivt?thang=2026-11';
 
     if (nv) {   // nhân viên: không có trang này
@@ -46,24 +46,33 @@ export default async ({ sleep, out }) => {
     await go(U, '#ivt-page');
     const mine = ql ? [A, C, D, E, G] : [A, B, C, D, E, G];
     check(mine.every((x) => row(x)) && (!ql || !row(B)), ql ? 'Quản lý cơ sở: chỉ thấy phiếu cơ sở mình' : 'Đủ 6 phiếu dựng của tháng 11, mỗi phiếu một dòng');
-    check(all('.ivt-row').every((r) => all('.ivt-o', r).length === 6), 'Mỗi dòng đủ 6 ô: Hàng về · Ảnh · Quản lý · Kế toán · IVT nhập kho · Trả kho');
-    check(all('.ivt-row').every((r) => txt(r.querySelector('.ivt-o[data-o="ivt"] b')) === 'Chưa có số liệu IVT'), 'Ô IVT nhập kho: "Chưa có số liệu IVT" ở mọi dòng (không bịa trạng thái)');
+    check(all('.ivt-row').every((r) => all('.ivt-b', r).length === 6), 'Mỗi dòng đủ 6 bước: Lên phiếu · Nhận hàng + ảnh · Quản lý soát · Kế toán soát · Nhập kho IVT · Trả kho');
+    check(all('.ivt-row').every((r) => txt(r.querySelector('.ivt-b[data-b="ivt"] .ivt-bc')) === 'Chưa có số liệu IVT'), 'Bước Nhập kho IVT: "Chưa có số liệu IVT" ở mọi dòng (không bịa trạng thái)');
     check(/XNB00009001/.test(txt(row(A))) && /NNB00009001/.test(txt(row(A))), 'Dòng ghi cặp phiếu XNB · NNB cùng số');
-    check(o(A, 'hang') === 'Đủ 2/2 món' && o(A, 'anh') === '2/2' && o(A, 'ql') === 'Đã soát' && o(A, 'kt') === 'Đã soát' && !row(A).querySelector('.ivt-cho'), `Phiếu xong: 4 ô xanh, không "Đang chờ" (${o(A, 'hang')} · ${o(A, 'anh')})`);
-    if (!ql) check(o(B, 'hang') === 'Thiếu 1 món' && /Kho tổng/.test(txt(row(B).querySelector('.ivt-ghi, .ivt-cho'))), `Phiếu thiếu hàng: "Thiếu 1 món", chờ Kho tổng (${o(B, 'hang')})`);
-    check(o(C, 'hang') === 'Chưa nhận' && /Nhân viên/.test(txt(row(C).querySelector('.ivt-cho'))) && /chưa ai nhận/.test(txt(row(C))), 'Phiếu chưa nhận: đỏ, đang chờ Nhân viên');
-    check(o(D, 'anh') === '1/2' && /chụp bù ảnh 1 món/.test(txt(row(D).querySelector('.ivt-cho'))), `Phiếu thiếu ảnh: 1/2, chờ chụp bù (${o(D, 'anh')})`);
-    check(o(E, 'ql') === 'Chờ soát' && /Quản lý/.test(txt(row(E).querySelector('.ivt-cho'))), 'Phiếu chờ quản lý soát');
+    check(o(A, 'nhan') === 'Đủ 2/2 món · ảnh 2/2' && o(A, 'ql') === 'Đã soát' && o(A, 'kt') === 'Đã soát' && row(A).querySelector('.ivt-bs').dataset.dang === '5' && !row(A).querySelector('.ivt-cho'), `Phiếu xong: 4 bước đầu ✓, không "Đang chờ" (${o(A, 'nhan')})`);
+    if (!ql) check(/^Thiếu 1 món/.test(o(B, 'nhan')) && /Kho tổng/.test(txt(row(B).querySelector('.ivt-ghi, .ivt-cho'))), `Phiếu thiếu hàng: "Thiếu 1 món", chờ Kho tổng (${o(B, 'nhan')})`);
+    check(o(C, 'nhan') === 'Chưa nhận' && row(C).querySelector('.ivt-bs').dataset.dang === '2' && /Nhân viên/.test(txt(row(C).querySelector('.ivt-cho'))) && /chưa ai nhận/.test(txt(row(C))), 'Phiếu chưa nhận: đỏ, đang chờ Nhân viên');
+    check(/ảnh 1\/2$/.test(o(D, 'nhan')) && row(D).querySelector('.ivt-bs').dataset.dang === '2' && /chụp bù ảnh 1 món/.test(txt(row(D).querySelector('.ivt-cho'))), `Phiếu thiếu ảnh: 1/2, vẫn ở bước 2, chờ chụp bù (${o(D, 'nhan')})`);
+    check(o(E, 'ql') === 'Chờ soát' && row(E).querySelector('.ivt-bs').dataset.dang === '3' && /Quản lý/.test(txt(row(E).querySelector('.ivt-cho'))), 'Phiếu chờ quản lý soát');
     check(/Chưa có phiếu IVT/.test(txt(row(G))) && txt(row(G).querySelector('.ivt-tien')) === '—' && o(G, 'kt') === 'Chờ ghép', 'Hàng đi trước: "Chưa có phiếu IVT", tiền "—", kế toán Chờ ghép');
     { const D2 = await rpc('app_hh_tt', { p_month: '2026-11', p_branch: null }); const tong = (D2.rows || []).filter((r) => r.doc_no).reduce((s, r) => s + Number(r.total || 0), 0);
       check(txt($('#ivt-tong [data-k="tong"] b')) === vnd(tong), `Ô Tổng tiền = tổng phiếu có phiếu kho của tháng (${txt($('#ivt-tong [data-k="tong"] b'))} / ${vnd(tong)})`); }
     check(!!$('#ivt-don') && !!$(`#ivt-don .ivt-row[data-id="${H.id}"]`) && !$(`#ivt-list .ivt-row[data-id="${H.id}"]`), 'Phiếu tháng 10 chưa trả nằm ở nhóm "tháng trước dồn sang", không lẫn vào tháng 11');
     // bấm dòng → chi tiết
-    { const r = row(E); r.querySelector('summary').click(); await sleep(300);
-      const v = r.querySelector('a.ivt-viec'); const ms = all('.ivt-m', r);
-      check(r.open && ms.length === 1 && /Cà phê thử/.test(txt(ms[0])) && /Có ảnh/.test(txt(ms[0])), 'Bấm dòng: hiện từng món, số phiếu / số nhận, có ảnh');
+    { const r = row(E); r.querySelector('.ivt-b[data-b="nhan"]').click(); await sleep(300);
+      const pn = r.querySelector('.ivt-p:not([hidden])'); const v = r.querySelector('a.ivt-viec'); const ms = all('.ivt-m', pn);
+      check(r.open && pn && pn.dataset.p === 'nhan' && ms.length === 1 && /Cà phê thử/.test(txt(ms[0])) && /1 ảnh/.test(txt(ms[0])), 'Bấm bước Nhận hàng: hiện khung bước 2, từng món, số phiếu / số nhận, có ảnh');
       check(all('a.ivt-viec', r).length === 1 && (me.perms.doi_soat ? /doi-soat\?ds=/.test(v.getAttribute('href')) : /hang-hoa\?id=/.test(v.getAttribute('href'))), `Một nút việc dẫn sang màn cũ (${v?.getAttribute('href')})`);
-      const r2 = row(D); r2.querySelector('summary').click(); await sleep(200); check(/Chưa có ảnh/.test(txt(r2)) && /Thiếu ảnh/.test(txt(r2)), 'Món chưa có ảnh ghi rõ "Chưa có ảnh"'); }
+      // bước 3: người có quyền đối soát thấy khung quản lý soát ngay tại đây
+      r.querySelector('.ivt-b[data-b="ql"]').click(); await sleep(300); const p3 = r.querySelector('.ivt-p:not([hidden])');
+      if (me.perms.doi_soat) {
+        check(p3?.dataset.p === 'ql' && !!p3.querySelector('.ql-soat') && all('.ql-dung', p3).length === 1 && p3.querySelector('.ql-xong')?.disabled, 'Bước 3: có khung quản lý soát (✓ Đúng / Sai…), nút Xác nhận soát xong khoá khi còn món chưa soát');
+        p3.querySelector('.ql-dung').click(); await sleep(900); const p3b = r.querySelector('.ivt-p[data-p="ql"]');
+        check(/✓ Đúng/.test(txt(p3b.querySelector('.ql-l'))) && /Đã soát đủ 1 món/.test(txt(p3b.querySelector('.ql-sum'))) && (!p3b.querySelector('.ql-xong').disabled || /Chờ kế toán tải hoá đơn bù/.test(txt(p3b.querySelector('.ql-sum')))), `Bấm ✓ Đúng: món ghi "✓ Đúng", đủ món thì mở nút Xác nhận (hoặc báo chờ hoá đơn bù) (${txt(p3b.querySelector('.ql-sum')).slice(0, 80)})`);
+        p3b.querySelector('.ql-bo').click(); await sleep(900);
+        check(all('.ql-dung', r.querySelector('.ivt-p[data-p="ql"]')).length === 1, 'Bấm Bỏ: món trở lại chưa soát');
+      } else check(p3?.dataset.p === 'ql' && !p3.querySelector('.ql-soat') && !p3.querySelector('button'), 'Không có quyền đối soát: bước 3 chỉ xem, không có nút soát');
+      const r2 = row(D); r2.querySelector('.ivt-b[data-b="nhan"]').click(); await sleep(200); check(/Chưa có ảnh/.test(txt(r2.querySelector('.ivt-p[data-p="nhan"]'))), 'Món chưa có ảnh ghi rõ "Chưa có ảnh"'); }
     // lọc
     await go(U + '&xem=vuong', '#ivt-page');
     check(all('#ivt-list .ivt-row').length > 0 && all('#ivt-list .ivt-row').every((r) => r.querySelector('.ivt-cho')) && !row(A), 'Lọc Còn vướng: chỉ dòng có "Đang chờ", không có phiếu đã xong');
@@ -81,7 +90,7 @@ export default async ({ sleep, out }) => {
     window.__IVT = null; $('#ivt-lai')?.click(); await wait('.ivt-row', 80);
     check(!!row(A), 'Bấm Thử lại: danh sách hiện lại');
     // chỉ xem
-    check(all('#ivt-page input, #ivt-page textarea, #ivt-page button').length === 0 && all('#ivt-page select').length === 1, 'Trang chỉ xem: không ô nhập, không nút bấm ghi (chỉ có ô chọn Tháng và các đường dẫn)');
+    check(all('#ivt-page input, #ivt-page textarea, #ivt-page button').filter((x) => !x.closest('.ql-soat')).length === 0 && all('#ivt-page select').length === 1, 'Ngoài khung quản lý soát: không ô nhập, không nút bấm ghi (chỉ có ô chọn Tháng và các đường dẫn)');
     check(noOverflow(), 'Không tràn ngang');
   } catch (e) { fails.push('✗ LỖI CHẠY: ' + (e?.stack || e)); }
   out.push({ route: 'flow_ivt1', title: `${seen.length} đạt, ${fails.length} hỏng`, errs: fails });

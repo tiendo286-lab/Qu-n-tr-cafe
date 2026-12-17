@@ -6,11 +6,11 @@
 import { catalog } from '../data.js?v=2026.12.17.3';
 import { rpc } from '../sb.js?v=2026.12.17.3';
 import { dmy, vnd } from '../tien.js?v=2026.12.17.3';
-import { $, html } from '../ui.js?v=2026.12.17.3';
+import { $, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.17.3';
 import { render as rerender } from '../app.js?v=2026.12.17.3';
 import { apIvt, buocCua, ghepPhieu, locPhieu, tongHop, tongIvt } from '../hang_ivt_tinh.js?v=2026.12.17.3';
 import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.17.3';
-import { qs } from './giao_hang.js?v=2026.12.17.3';
+import { numOf, qs } from './giao_hang.js?v=2026.12.17.3';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.17.3';
 
 const IVT = '#/hang-hoa/ivt'; const HH = '#/hang-hoa';
@@ -65,6 +65,20 @@ const CSS = html`<style>
   .ivt-hop { border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; border: 1px solid; }
   .ivt-hop.thieu { background: #fde7e5; border-color: #f2b8b5; } .ivt-hop.thua { background: var(--warn-bg); border-color: var(--warn-bg); } .ivt-hop.xong { background: var(--card); border-color: var(--line); }
   .ivt-hd { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; } .ivt-hd b { flex: 1 1 180px; min-width: 0; } .ivt-kl { color: #b3261e; font-weight: 700; }
+  .ql-soat { display: flex; flex-direction: column; gap: 10px; }
+  .ql-sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .ql-sec.lech { border-color: #f2b8b5; background: #fff7f6; }
+  .ql-l { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-top: 8px; border-top: 1px solid var(--line-soft, var(--line)); }
+  .ql-l.done { opacity: .7; } .ql-n { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+  .ql-so { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; } .ql-a { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ql-th img { width: 110px; height: 82px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; background: var(--subtle); }
+  .ql-noph { width: 110px; height: 82px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; }
+  .ql-hd img { max-width: 260px; width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; background: var(--subtle); min-height: 60px; }
+  .ql-ph { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft, var(--line)); }
+  .ql-ph > a img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; background: var(--subtle); }
+  .ql-phh { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; } .ql-phl .ql-l:first-of-type { border-top: 0; }
+  .ql-sum span { font-size: 14px; } .ql-sum .btn { align-self: flex-start; }
+  @media (max-width: 640px) { .ql-ph { grid-template-columns: 1fr; } }
   .ivt-lech { color: var(--bad-ink, #b3261e); font-size: 14px; font-weight: 600; }
   .ivt-dai { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; }
   .ivt-t[data-k="ivtxong"] { border-color: var(--ok-bg); } .ivt-t[data-k="ivtcho"] { border-color: var(--warn-bg); }
@@ -86,6 +100,85 @@ function viec(p, can) {
 const gn = (t) => (t ? `${String(t).slice(11, 16)} ${dmy(String(t).slice(0, 10)).slice(0, 5)}`.trim() : '');
 const kv = (k, v) => (v ? html`<div class="ivt-kv"><span>${k}</span><b>${v}</b></div>` : '');
 const mm = (m, ...c) => html`<div class="ivt-m"><b>${m.ten}</b>${c}</div>`;
+
+// ---- Khung QUẢN LÝ SOÁT ngay trong bước 3 (anh Tiến 17/12: "đưa hẳn giao diện quản lý soát vào đây") ----
+// Theo quyền 2 anh chốt 16/12: quản lý chỉ bấm ✓ Đúng hoặc "Sai — tôi thấy là …" kèm ghi chú; kế toán xem 3 số và quyết số cuối.
+// Gọi đúng các hàm máy chủ màn Soát ảnh đang dùng: app_nh_check · app_nh_uncheck · app_gh_recon_done.
+let CAN = () => false;
+const soatDuoc = (p) => !!(CAN('doi_soat') && p.goc && !p.goc.recon_at && p.goc.state !== 'dang_chuyen' && !p.cu);
+function soatQL(p) {
+  const d = p.goc; const L = d.lines || []; const doc = !!d.doc_no; const byId = new Map(L.map((l) => [l.id, l]));
+  const nvOf = (l) => Number(l.qty_received ?? 0); const qOf = (l) => Number(l.qty_checked ?? l.qty_received ?? 0);
+  const isEx = (l) => doc && l.qty_invoice == null;
+  const isLech = (l) => doc && (isEx(l) ? nvOf(l) > 0 : nvOf(l) !== Number(l.qty_invoice));
+  const S1 = L.filter(isLech); const S2 = L.filter((l) => !isLech(l));
+  const photoOf = (l) => (d.photos || []).find((ph) => (ph.lines || []).includes(l.id));
+  const sai = (l) => l.checked_at && l.qty_checked != null && Number(l.qty_checked) !== nvOf(l);
+  const lech = (l) => { if (isEx(l)) return 'ngoài phiếu'; const inv = Number(l.qty_invoice); const nv = nvOf(l);
+    return nv === inv ? 'khớp' : nv === 0 ? 'không nhận' : nv < inv ? `thiếu ${so(inv - nv)}` : `thừa ${so(nv - inv)}`; };
+  const act = (l, big) => (l.checked_at
+    ? html`<span class="pill ${sai(l) ? 'warn' : 'ok'}">${sai(l) ? `Sai — QL thấy ${so(l.qty_checked)}` : '✓ Đúng'}</span><button type="button" class="btn sm secondary ql-bo" data-l="${l.id}">Bỏ</button>`
+    : html`<button type="button" class="btn sm ql-dung" data-l="${l.id}">✓ Đúng${big ? ' như NV' : ''}</button><button type="button" class="btn sm secondary ql-sai" data-l="${l.id}">Sai…</button>`);
+  const thumb = (l) => { const ph = photoOf(l); return ph ? html`<a class="ql-th" target="_blank" rel="noopener"><img data-path="${ph.path}" alt="Ảnh ${l.name}"></a>` : html`<span class="ql-th ql-noph">không có ảnh</span>`; };
+  const ghi = (l) => html`${l.check_note ? html`<div class="st-meta">QL ghi: ${l.check_note}</div>` : ''}`;
+  const photos = (d.photos || []).map((ph, i) => ({ ph, i, ls: (ph.lines || []).map((x) => byId.get(x)).filter((l) => l && !isLech(l)) })).filter((x) => x.ls.length);
+  const noPh = S2.filter((l) => !photoOf(l));
+  const nUn = L.filter((l) => !l.checked_at).length;
+  const bu = doc ? L.filter((l) => !isEx(l) && qOf(l) < Number(l.qty_invoice)) : [];
+  const bs = doc ? L.filter((l) => (isEx(l) ? qOf(l) > 0 : qOf(l) > Number(l.qty_invoice))) : [];
+  const amt = (l) => `${l.name} ${so(isEx(l) ? qOf(l) : Math.abs(qOf(l) - Number(l.qty_invoice)))} ${l.unit || ''}`.trim();
+  return html`<div class="ql-soat" data-id="${p.id}">
+    <div class="st-meta">So ảnh với số nhân viên ghi. Đúng thì bấm <b>✓ Đúng</b>. Thấy khác thì bấm <b>Sai…</b> và ghi số mình thấy — kế toán sẽ xem cả 3 số (phiếu kho · nhân viên ghi · quản lý thấy) và quyết số cuối.</div>
+    <div class="ql-sec"><b>Hoá đơn giao</b>${d.deliv_path ? html`<a class="ql-hd" target="_blank" rel="noopener"><img data-path="${d.deliv_path}" alt="Ảnh hoá đơn giao"></a>`
+      : html`<span>Tài xế không mang hoá đơn giao${d.deliv_note ? ` — ${d.deliv_note}` : ''}.</span>`}${d.bu_path ? html`<a class="btn sm secondary" target="_blank" rel="noopener" data-path="${d.bu_path}">Hoá đơn bù kế toán tải: ${d.bu_name || 'tệp'}</a>` : ''}</div>
+    ${S1.length ? html`<div class="ql-sec lech"><b>① Món lệch &amp; ngoài phiếu — xem trước (${S1.filter((l) => l.checked_at).length}/${S1.length})</b>
+      ${S1.map((l) => html`<div class="ql-l ${l.checked_at ? 'done' : ''}">${thumb(l)}<div class="ql-n"><b>${l.name}</b>
+        <div class="ql-so"><span>Phiếu <b>${isEx(l) ? '—' : `${so(l.qty_invoice)} ${l.unit || ''}`}</b></span><span>NV ghi <b>${so(l.qty_received)} ${l.unit || ''}</b></span><span class="ivt-kl">${lech(l)}</span></div>${ghi(l)}</div>
+        <span class="ql-a">${act(l, true)}</span></div>`)}</div>` : ''}
+    ${S2.length ? html`<div class="ql-sec"><b>${S1.length ? '②' : '①'} Món khớp — theo từng ảnh (${S2.filter((l) => l.checked_at).length}/${S2.length})</b>
+      ${photos.map(({ ph, i, ls }) => { const con = ls.filter((l) => !l.checked_at); return html`<div class="ql-ph"><a target="_blank" rel="noopener"><img data-path="${ph.path}" alt="Ảnh ${i + 1}"></a>
+        <div class="ql-phl"><div class="ql-phh"><b>Ảnh ${i + 1}</b><span class="st-meta">${ls.length} món · ${ph.by || ''}</span>${con.length ? html`<button type="button" class="btn sm ql-anh" data-ph="${ph.id}">✓ Đúng cả ảnh (${con.length} món)</button>` : ''}</div>
+          ${ls.map((l) => html`<div class="ql-l ${l.checked_at ? 'done' : ''}"><div class="ql-n">${l.name} <span class="st-meta">${doc ? `phiếu ${so(l.qty_invoice)} · ` : ''}NV ${so(l.qty_received)} ${l.unit || ''}</span>${ghi(l)}</div><span class="ql-a">${act(l, false)}</span></div>`)}</div></div>`; })}
+      ${noPh.length ? html`<b>Món không có ảnh</b>${noPh.map((l) => html`<div class="ql-l ${l.checked_at ? 'done' : ''}"><div class="ql-n">${l.name} <span class="st-meta">NV ${so(l.qty_received)} ${l.unit || ''}</span>${ghi(l)}</div><span class="ql-a">${act(l, true)}</span></div>`)}` : ''}</div>` : ''}
+    <div class="ql-sec ql-sum"><b>${S1.length && S2.length ? '③' : S1.length || S2.length ? '②' : '①'} Xác nhận soát xong</b>
+      ${nUn ? html`<span class="ivt-kl">Còn ${nUn} món chưa soát.</span>` : html`<span>Đã soát đủ ${L.length} món.</span>`}
+      ${!d.has_doc ? html`<span class="ivt-kl">Chờ kế toán tải hoá đơn bù (tài xế không mang hoá đơn giao) — soát từng món được, chưa xác nhận xong được.</span>` : ''}
+      ${doc ? html`${bu.length ? html`<span>→ Hàng thiếu chờ kho mang sang: ${bu.map(amt).join(', ')}</span>` : ''}${bs.length ? html`<span>→ Hàng thừa — kho làm thêm phiếu IVT: ${bs.map(amt).join(', ')}</span>` : ''}`
+        : html`<span>Chưa có phiếu IVT — món lệch sẽ tính khi kế toán ghép phiếu.</span>`}
+      <button type="button" class="btn ql-xong" ${nUn || !d.has_doc ? 'disabled' : ''}>Xác nhận soát xong</button></div>
+  </div>`;
+}
+
+async function soatBam(e) {
+  const b = e.target.closest('.ql-dung, .ql-sai, .ql-bo, .ql-anh, .ql-xong'); if (!b || b.disabled) return;
+  const box = b.closest('.ql-soat'); const p = PS.get(Number(box.dataset.id)); if (!p) return;
+  const d = p.goc; const byId = new Map((d.lines || []).map((l) => [l.id, l]));
+  const ve = () => { const n = document.createElement('div'); n.innerHTML = str(soatQL(p)); const m = n.firstElementChild; box.replaceWith(m); signLinks(m); };
+  const dat = (l, q, note) => { l.qty_checked = q; l.checked_at = new Date().toISOString(); l.check_note = note || null; };
+  const chay = async (fn) => { b.disabled = true; try { await fn(); } catch (er) { showSaved(er.message, true); b.disabled = false; } };
+  if (b.classList.contains('ql-dung')) return chay(async () => { const l = byId.get(Number(b.dataset.l)); const r = await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null }); dat(l, r && r.qty != null ? r.qty : l.qty_received); ve(); });
+  if (b.classList.contains('ql-bo')) return chay(async () => { const l = byId.get(Number(b.dataset.l)); await rpc('app_nh_uncheck', { p_line: l.id }); l.checked_at = null; l.qty_checked = null; l.check_note = null; ve(); });
+  if (b.classList.contains('ql-anh')) return chay(async () => { const ph = (d.photos || []).find((x) => x.id === Number(b.dataset.ph));
+    for (const lid of (ph.lines || [])) { const l = byId.get(lid); if (l && !l.checked_at && (l.qty_invoice == null ? 0 : Number(l.qty_invoice)) === Number(l.qty_received ?? 0)) { const r = await rpc('app_nh_check', { p_line: lid, p_qty: null, p_note: null }); dat(l, r && r.qty != null ? r.qty : l.qty_received); } }
+    showSaved('Đã soát cả ảnh'); ve(); });
+  if (b.classList.contains('ql-xong')) return chay(async () => { const r = await rpc('app_gh_recon_done', { p_id: d.id }) || {};
+    flash(`Đã xác nhận soát xong ${d.doc_no || ''}${r.bu ? ` — ${r.bu} món chờ kho mang sang` : ''}${r.tach ? ` — ${r.tach} món thừa chờ kho làm phiếu IVT` : ''}.`);
+    const h = location.hash.replace(/([?&])mo=\d*&?/, '$1').replace(/[?&]$/, '') ; const moi = h + (h.includes('?') ? '&' : '?') + 'mo=' + p.id; if (location.hash === moi) rerender(); else location.hash = moi; });
+  const l = byId.get(Number(b.dataset.l)); const nv = Number(l.qty_received ?? 0);
+  const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Sai số — quản lý thấy khác</h2>
+    <div><b>${l.name}</b> · ${l.qty_invoice == null ? 'ngoài phiếu' : `phiếu ${so(l.qty_invoice)}`} · nhân viên ghi ${so(nv)} ${l.unit || ''}</div>
+    <label class="field"><span>Tôi thấy là</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
+    <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" autocomplete="off" placeholder="vd: ảnh chỉ thấy 10 hộp"></label>
+    <div class="st-meta">Kế toán sẽ thấy cả 3 số và quyết số cuối.</div><div class="ql-err"></div>
+    <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
+  const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+  f.addEventListener('submit', async (ev) => { ev.preventDefault(); const qv = numOf(f.q.value); const nt = f.nt.value.trim();
+    if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số mình thấy.</div>`); return; }
+    if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao thấy khác.</div>`); return; }
+    try { const r = await rpc('app_nh_check', { p_line: l.id, p_qty: qv, p_note: nt }); dat(l, r && r.qty != null ? r.qty : qv, nt); dl.close(); ve(); }
+    catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
+}
+const PS = new Map();
 
 // Thông tin của MỘT bước (bấm vào vòng tròn bước nào thì hiện khung bước đó)
 function khung(p, k) {
@@ -114,6 +207,7 @@ function khung(p, k) {
     ${kv('Hoá đơn giao kèm theo', c.nhanLuc ? (c.coHdGiao ? 'Có ảnh hoá đơn' : 'Không có') : '')}
     ${p.thua.map((u) => html`<div class="alert warn" style="margin:0">Hàng thừa: ${u.ten || 'món ngoài phiếu'} (${so(u.sl)}) — ${u.coPhieu ? 'kho đã làm phiếu riêng' : 'chờ kho làm thêm phiếu IVT'}</div>`)}
     ${[...p.mon].sort((a, b) => (a.ivt != null && (a.nv ?? 0) === a.ivt) - (b.ivt != null && (b.nv ?? 0) === b.ivt)).map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : (m.nv ?? 0) > 0 ? 'off' : 'mute'}">${m.coAnh ? `${m.soAnh} ảnh` : (m.nv ?? 0) > 0 ? 'Chưa có ảnh' : 'Không nhận'}</span>${(() => { const n = m.nv ?? 0; const [k, t] = m.ivt == null ? ['off', 'Ngoài phiếu'] : n < m.ivt ? ['off', `Thiếu ${so(m.ivt - n)}`] : n > m.ivt ? ['off', `Thừa ${so(n - m.ivt)}`] : ['ok', 'Khớp']; return html`<span class="pill ${k}">${t}</span>`; })()}`))}`;
+  if (k === 'ql' && soatDuoc(p)) return soatQL(p);
   if (k === 'ql') return html`
     ${!c.qlLuc && !p.cu ? html`<div class="st-meta">Quản lý chưa bấm Xác nhận xong.${p.mon.some((m) => m.qlLuc) ? ` Đã soát ${p.mon.filter((m) => m.qlLuc).length}/${p.mon.length} món.` : ''}</div>` : ''}
     ${kv('Quản lý soát', c.qlAi)}${kv('Xác nhận xong lúc', gn(c.qlLuc))}${kv('Số món quản lý thấy khác nhân viên', c.qlLuc ? String(p.mon.filter((m) => m.ql != null && m.ql !== m.nv).length) : '')}
@@ -150,6 +244,7 @@ function dong(p, can, mo) {
 }
 
 export async function render({ params, can }) {
+  CAN = can; PS.clear();
   if (!can('doi_soat') && !can('ke_toan')) { location.hash = HH; return { title: 'Hàng hoá', html: html`<div class="hh-wrap"></div>` }; }
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
   const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
@@ -209,9 +304,11 @@ export async function render({ params, can }) {
       ${dai}
       ${tabs}${don}${ds}</div>`,
     mount() {
+      [...P, ...cu].forEach((x) => PS.set(x.id, x));
+      $('#ivt-page')?.addEventListener('click', soatBam);
       $('#ivt-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value, mo: '' }); });
       // bấm vào bước nào thì mở dòng và hiện thông tin của bước đó; bấm chỗ khác trên dòng thì hiện bước đang đứng
-      const chon = (row, k) => { if (k === 'nhan' && !row.dataset.anh) { row.dataset.anh = '1'; signLinks(row.querySelector('.ivt-p[data-p="nhan"]')); } row.dataset.p = k; row.querySelectorAll('.ivt-p').forEach((x) => { x.hidden = x.dataset.p !== k; }); row.querySelectorAll('.ivt-b').forEach((x) => x.classList.toggle('chon', x.dataset.b === k)); };
+      const chon = (row, k) => { const pn = row.querySelector(`.ivt-p[data-p="${k}"]`); if ((k === 'nhan' || k === 'ql') && pn && !pn.dataset.ky) { pn.dataset.ky = '1'; row.dataset.anh = '1'; signLinks(pn); } row.dataset.p = k; row.querySelectorAll('.ivt-p').forEach((x) => { x.hidden = x.dataset.p !== k; }); row.querySelectorAll('.ivt-b').forEach((x) => x.classList.toggle('chon', x.dataset.b === k)); };
       document.querySelectorAll('#ivt-page .ivt-row').forEach((row) => {
         const mac = row.querySelector('.ivt-bs')?.dataset.mac || 'phieu';
         if (row.open) chon(row, mac);
