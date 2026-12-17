@@ -71,7 +71,12 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   const D = g({ ivt_at: null, lines: [ln('SỮA', 12, 10)] }, { thieu: 1 }); eq(D.o.ivt, { kieu: 'warn', chu: 'Chờ hàng thiếu' }); eq(D.choNhap, false); eq(D.cho.ai, 'Kho tổng');
   eq(buocCua(D).buoc[4].chu, 'Chờ hàng thiếu');
   const E = g({ ivt_at: null, doc_no: null, state: 'cho_hoa_don' }); eq(E.o.ivt.chu, 'Chưa có phiếu IVT');
-  eq(locPhieu([A, B, C, D], 'chonhap').map((p) => p.o.ivt.chu), ['Chờ nhập'], 'lọc Chờ nhập kho IVT'); }
+  eq(locPhieu([A, B, C, D], 'chonhap').map((p) => p.o.ivt.chu), ['Chờ nhập'], 'lọc Chờ nhập kho IVT');
+  // phiếu cũ, nhập bù: cũng phải tích như phiếu thường (anh Tiến 17/12) — không cần nhận / soát, chỉ thêm bước 5
+  const G = ghepPhieu({ rows: [row(1502, 'LHP', '02', 500, { received_at: null, recon_at: null, kt_at: null, ivt_at: null, cu_at: '2026-12-08' })] }, { rows: [t(1502, 500, { cu: true })] })[0];
+  eq(G.o.ivt, { kieu: 'warn', chu: 'Chờ nhập' }, 'phiếu cũ'); eq(G.choNhap, true); eq(G.cho.ai, 'Kế toán'); eq(G.o.ql.chu, 'Không cần'); eq(buocCua(G).dang, 4, 'phiếu cũ đang ở bước 5');
+  const G2 = ghepPhieu({ rows: [row(1503, 'LHP', '02', 500, { received_at: null, recon_at: null, kt_at: null, ivt_at: '2026-12-09T08:00:00', cu_at: '2026-12-08' })] }, { rows: [t(1503, 500, { cu: true })] })[0];
+  eq(G2.o.ivt.chu, 'Đã nhập 09/12'); eq(G2.cho, null); }
 // ---- 6 bước: giao thiếu / thừa vẫn cho sang bước 3 để quản lý soát luôn (anh Tiến 17/12) ----
 { const mk = (id, lines, th = 0, o = {}) => ghepPhieu({ rows: [row(id, 'LHP', '05', 100, { recon_at: null, kt_at: null, lines, ...o })] }, { rows: [t(id, 100, { thieu: th })] })[0];
   const A = buocCua(mk(1201, [ln('SỮA', 10, 8), ln('ĐƯỜNG', 4, 4)], 1));

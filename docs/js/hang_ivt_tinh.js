@@ -46,7 +46,7 @@ function motPhieu(d, t, con) {
   const tien = coPhieu ? (num(tt && tt.total) ?? num(x.total)) : null;
   // Bước 5 (anh Tiến 17/12): kế toán bấm Nhập kho trên IVT rồi tích "Đã nhập kho IVT" trên web — web không tự đọc IVT
   const daNhapIvt = !!x.ivt_at;
-  const choNhap = !!d && !cu && coPhieu && !!x.kt_at && !daNhapIvt && !nThieu;
+  const choNhap = !!d && coPhieu && !daNhapIvt && (cu || (!!x.kt_at && !nThieu));   // phiếu cũ nhập bù cũng phải tích (anh Tiến 17/12)
 
   const o = {
     hang: !d ? O('mute', '—') : cu ? O('ok', 'Đã nhận (phiếu cũ)') : !daNhan ? O('off', 'Chưa nhận')
@@ -55,8 +55,8 @@ function motPhieu(d, t, con) {
       : O(nKhongAnh || !coHang.length ? 'warn' : 'ok', `${Math.max(coHang.length - nKhongAnh, 0)}/${coHang.length}`),
     ql: !d ? O('mute', '—') : cu || x.recon_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : daNhan ? O('warn', 'Chờ soát') : O('mute', 'Chưa'),
     kt: !d ? O('mute', '—') : cu || x.kt_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : !x.recon_at ? O('mute', 'Chưa') : O('warn', coPhieu ? 'Chờ soát' : 'Chờ ghép'),
-    ivt: !d ? O('mute', '—') : cu ? O('ok', 'Không cần') : daNhapIvt ? O('ok', `Đã nhập ${dm(x.ivt_at)}`) : !coPhieu ? O('mute', 'Chưa có phiếu IVT')
-      : !x.kt_at ? O('mute', 'Chưa') : nThieu ? O('warn', 'Chờ hàng thiếu') : O('warn', 'Chờ nhập'),
+    ivt: !d ? O('mute', '—') : daNhapIvt ? O('ok', `Đã nhập ${dm(x.ivt_at)}`) : !coPhieu ? O('mute', 'Chưa có phiếu IVT')
+      : cu ? O('warn', 'Chờ nhập') : !x.kt_at ? O('mute', 'Chưa') : nThieu ? O('warn', 'Chờ hàng thiếu') : O('warn', 'Chờ nhập'),
     tra: !tt ? O('mute', '—') : daTra ? O('ok', 'Đã trả') : tra ? O('warn', 'Chờ kế toán nhận tiền') : !coPhieu ? O('mute', 'Chưa có tiền') : tt.tick ? O('ok', 'Đã tích') : O('mute', 'Chưa trả'),
   };
 
@@ -72,6 +72,7 @@ function motPhieu(d, t, con) {
     else if (!daNhapIvt) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
     else if (thuaCho) cho = { ai: 'Kho tổng', viec: 'làm thêm phiếu IVT cho hàng thừa' };
   }
+  if (d && cu && choNhap) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
   if (!cho && tra && !daTra) cho = { ai: 'Kế toán', viec: 'bấm Đã nhận tiền ở Quỹ kho' };
   const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do;
   if (!cho && !daTra && !traDuoc) cho = { ai: tt ? 'Chưa trả được' : 'Chưa rõ', viec: (tt && tt.ly_do) || 'không có trong danh sách thanh toán kho' };
@@ -152,6 +153,7 @@ export function buocCua(p) {
   // Bước 2 xong khi nhân viên đã nhận và chụp đủ ảnh — kể cả khi giao thiếu / thừa (anh Tiến 17/12: "cho sang bước 3 để quản lý soát luôn");
   // thiếu / thừa vẫn ghi màu cam ở bước 2 cho tới khi xử lý xong.
   const nhan = (() => {
+    if (p.cu) return { ...O('ok', 'Hàng nhận trước khi dùng web'), xong: true };   // phiếu cũ nhập bù: không nhận / chụp trên web
     if (o.hang.kieu === 'off' || o.hang.kieu === 'mute') return { ...o.hang, xong: false };
     const so1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;   // số cuối: kế toán chọn → quản lý thấy → nhân viên ghi (anh Tiến 17/12: kế toán thấy 3 số, quyết số cuối)
     const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).length;

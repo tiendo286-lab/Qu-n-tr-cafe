@@ -299,13 +299,13 @@ async function ktBam(b, box, p) {
 function nhapKho(p) {
   const c = p.ct || {}; const d = p.goc;
   const thieu = dongCon(p).find((x) => x.k === 'thieu' && x.cho);
-  const sua = CAN('ke_toan') && d && d.doc_no && !p.cu && !p.daTra && !c.tick && !c.tra;   // đã tích trả kho / đã vào lần trả thì không bỏ tích được
+  const sua = CAN('ke_toan') && d && d.doc_no && !p.daTra && !c.tick && !c.tra;   // đã tích trả kho / đã vào lần trả thì không bỏ tích được
   const tt = (x) => html`<div class="st-meta">${x}</div>`;
   return html`<div class="ivt-nk" data-id="${p.id}">
     ${kv('Phiếu nhập của quán trên IVT', p.xnb ? p.nnb : '')}${kv('Kế toán tích Đã nhập kho IVT', c.ivtLuc ? `${c.ivtAi || 'Kế toán'} · ${gn(c.ivtLuc)}` : '')}
-    ${p.cu ? tt('Phiếu cũ nhập bù — không cần.') : !p.xnb ? tt('Chưa có phiếu IVT — kế toán ghép phiếu kho trước.')
+    ${!p.xnb ? tt('Chưa có phiếu IVT — kế toán ghép phiếu kho trước.')
       : c.ivtLuc ? html`<div class="ivt-nk-ok"><span class="pill ok">✓ Đã nhập kho IVT</span>${sua ? html`<button type="button" class="btn sm secondary nk-bo">Bỏ tích</button>` : ''}</div>`
-      : !c.ktLuc ? tt('Kế toán soát xong ở bước 4 rồi mới sang IVT bấm Nhập kho.')
+      : !c.ktLuc && !p.cu ? tt('Kế toán soát xong ở bước 4 rồi mới sang IVT bấm Nhập kho.')
       : thieu ? html`<div class="alert warn" style="margin:0">Còn thiếu ${thieu.mon.map((m) => `${m.ten} ${so(m.so)} ${m.dv}`.trim()).join(', ')} — <b>chưa bấm Nhập kho trên IVT</b>. Chờ kho mang đủ, nhân viên nhận + chụp ảnh, quản lý xác nhận rồi mới bấm.</div>`
       : html`<div>Sang IVT bấm <b>Nhập kho</b> phiếu <b>${p.nnb}</b>, xong quay lại bấm:</div>${sua ? html`<button type="button" class="btn nk-tich">✓ Đã nhập kho IVT</button>` : tt('Chờ kế toán tích.')}`}
   </div>`;
@@ -365,7 +365,7 @@ function khung(p, k) {
   return html`
     ${kv('Tình trạng', p.o.tra.chu)}${kv('Tiền phải trả kho', p.tien == null ? '' : vnd(p.tien))}${kv('Chưa trả được vì', p.daTra || p.traDuoc ? '' : c.lyDo)}
     ${p.traDuoc ? html`<div class="st-meta">Theo luật hiện tại của thẻ Thanh toán kho, phiếu này đã tích trả được.</div>` : ''}
-    ${!p.daTra && p.xnb && !p.cu && !c.ivtLuc ? html`<div class="alert warn" style="margin:0" data-luat-moi>Luật mới (anh chốt 16/12, đổi ở đợt 3): kế toán phải tích <b>Đã nhập kho IVT</b> ở bước 5 thì phiếu mới trả được.</div>` : ''}`;
+    ${!p.daTra && p.xnb && !c.ivtLuc ? html`<div class="alert warn" style="margin:0" data-luat-moi>Luật mới (anh chốt 16/12, đổi ở đợt 3): kế toán phải tích <b>Đã nhập kho IVT</b> ở bước 5 thì phiếu mới trả được.</div>` : ''}`;
 }
 
 function dong(p, can, mo) {

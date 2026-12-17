@@ -124,5 +124,6 @@ Mục 6 không làm được như viết: IVT không có nút xuất danh sách 
 - **Bỏ tiện ích Chrome — kế toán tự làm phần IVT** (anh chốt 17/12): kế toán tải phiếu kho lên web (bước ①, như đang làm); soát xong (bước ④) thì sang IVT bấm Nhập kho rồi **tích "✓ Đã nhập kho IVT" ở bước ⑤ trên web** (anh chọn cách tích). Còn thiếu hàng thì không có nút — chờ kho mang đủ. Đã tích ghi ai / lúc nào; "Bỏ tích" chỉ khi chưa tích trả kho. Trang có lọc "Chờ nhập kho IVT".
   - Mất theo: web không còn tự biết phiếu đặt (PO…) — bước ① ghi "Có phiếu kho"; không còn tự so tiền web – IVT, không tự báo phiếu IVT có mà web chưa có.
   - Máy chủ: cột `ivt_at` / `ivt_by` + hàm `app_ivt_nhap` (chỉ kế toán, sau khi kế toán soát xong, không còn thiếu) — tệp SQL mới ở đợt 2. Luật "chỉ trả phiếu đã nhập kho IVT" vẫn để đợt 3 (đụng tiền).
+  - **Phiếu cũ, nhập bù** (nhãn tím, phiếu xuất trước 15/11): **cũng phải tích như phiếu thường** (anh chốt 17/12) — vẫn bỏ qua nhận / soát, chỉ thêm bước 5. Hàng giao bù (phần thiếu kho mang sau) nằm trong phiếu IVT cũ → kho mang đủ thì kế toán bấm Nhập kho một lần cho cả phiếu rồi tích.
   - Lúc lên web cần quyết: phiếu cũ (trước ngày lên) coi như đã nhập kho IVT hay kế toán tích dần.
 - **Còn mở:** kho không mang được hàng thiếu nữa (hết hàng, bỏ luôn) thì xử lý trên IVT thế nào — anh để sau; trong lúc chờ phiếu đứng ở bước ⑤.

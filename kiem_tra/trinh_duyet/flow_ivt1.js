@@ -32,6 +32,7 @@ export default async ({ sleep, out }) => {
     const E = inv(5, b1, '2026-11-14', 'XNB00009005', 4120000, { recon_at: null, kt_at: null }); mon(E, [['Cà phê thử', 10, 10, 1]]);
     const G = inv(6, b1, '2026-11-20', null, null, { state: 'cho_hoa_don', kt_at: null }); mon(G, [['Ly thử', 10, 10, 1]]);
     const I = inv(9, b1, '2026-11-18', 'XNB00009009', 1100000); mon(I, [['Bột thử', 2, 2, 1]]);   // kế toán soát xong, chưa tích Đã nhập kho IVT
+    const J = inv(10, b1, '2026-11-10', 'XNB00009010', 500000, { cu_at: '2026-11-20 08:00:00', recon_at: null, kt_at: null }); mon(J, [['Siro thử', 2, 2, 0]]);   // phiếu cũ, nhập bù: cũng phải tích (anh Tiến 17/12)
     const H = inv(7, b1, '2026-10-28', 'XNB00008999', 990000); mon(H, [['Sữa thử', 5, 5, 1]]);
     // F: quản lý đã soát xong, thấy Chanh 2,5 (nhân viên ghi 3) — chờ kế toán chọn số cuối (bước 4 thấy 3 số, anh Tiến 17/12)
     const F = inv(8, b1, '2026-11-16', 'XNB00009008', 1500000, { kt_at: null }); mon(F, [['Chanh thử', 3, 3, 1], ['Đường thử', 4, 4, 1]]);
@@ -106,6 +107,8 @@ export default async ({ sleep, out }) => {
           me.perms.ke_toan ? 'Bước 5: kế toán có nút "✓ Đã nhập kho IVT"' : 'Bước 5: không phải kế toán thì chỉ xem "Chờ kế toán tích"');
         const ra = row(A); ra.querySelector('.ivt-b[data-b="ivt"]').click(); await sleep(300); const p5a = ra.querySelector('.ivt-p[data-p="ivt"]');
         check(/Đã nhập kho IVT/.test(txt(p5a)) && /Kế toán thử/.test(txt(p5a)) && !p5a.querySelector('.nk-tich'), `Phiếu đã tích: ghi ai tích, lúc nào; không còn nút tích (${txt(p5a).slice(0, 120)})`);
+        { const rj = row(J); rj.querySelector('.ivt-b[data-b="ivt"]').click(); await sleep(300); const p5j = rj.querySelector('.ivt-p[data-p="ivt"]');
+          check(o(J, 'ivt') === 'Chờ nhập' && /NNB00009010/.test(txt(p5j)) && (me.perms.ke_toan ? !!p5j.querySelector('.nk-tich') : !p5j.querySelector('button')), `Phiếu cũ, nhập bù: bước 5 cũng chờ kế toán tích như phiếu thường (${o(J, 'ivt')})`); }
         if (!ql) { const rb = row(B); rb.querySelector('.ivt-b[data-b="ivt"]').click(); await sleep(300); const p5b = rb.querySelector('.ivt-p[data-p="ivt"]');
           check(/chưa bấm Nhập kho trên IVT/.test(txt(p5b)) && !p5b.querySelector('button'), 'Còn thiếu hàng: bước 5 báo chưa bấm Nhập kho, không có nút tích'); } }
       const r2 = row(D); r2.querySelector('.ivt-b[data-b="nhan"]').click(); await sleep(200); check(/Chưa có ảnh/.test(txt(r2.querySelector('.ivt-p[data-p="nhan"]'))), 'Món chưa có ảnh ghi rõ "Chưa có ảnh"'); }
@@ -113,7 +116,7 @@ export default async ({ sleep, out }) => {
     await go(U + '&xem=vuong', '#ivt-page');
     check(all('#ivt-list .ivt-row').length > 0 && all('#ivt-list .ivt-row').every((r) => r.querySelector('.ivt-cho')) && !row(A), 'Lọc Còn vướng: chỉ dòng có "Đang chờ", không có phiếu đã xong');
     await go(U + '&xem=chonhap', '#ivt-page');
-    check(!!row(I) && !row(A) && !row(E) && /Chờ nhập kho IVT \(\d+\)/.test(txt($('#ivt-xem'))), 'Lọc Chờ nhập kho IVT: chỉ phiếu kế toán soát xong mà chưa tích');
+    check(!!row(I) && !!row(J) && !row(A) && !row(E) && /Chờ nhập kho IVT \(\d+\)/.test(txt($('#ivt-xem'))), 'Lọc Chờ nhập kho IVT: chỉ phiếu kế toán soát xong mà chưa tích');
     await go(U + '&xem=tra', '#ivt-page');
     check(!!row(A) && !row(C) && all('#ivt-list .ivt-row').every((r) => !r.querySelector('.ivt-cho')), 'Lọc Trả được: có phiếu đã xong, không có dòng còn vướng');
     if (!ql) { await go(U + `&cn=${b2.id}`, '#ivt-page');
