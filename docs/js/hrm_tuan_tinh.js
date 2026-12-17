@@ -134,6 +134,10 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
       const gio = gioW(src), Ra = ben === 'ra' ? 'ra' : 'vào', Co = ben === 'ra' ? 'vào' : 'ra';
       const goc = { k: `gio:${src.r}:${Number(r.e)}`, nguon: 'quen', e: Number(r.e), ma: nv?.ma || String(r.code ?? ''), ten: nv?.ten || r.name || '', d, ca: src.ca, cs: r.cs };
       const boQua = (vi) => bo.push({ ...goc, vi });
+      // rà soát cuối 17/12 I1: anh đã bấm ở bảng lương theo ngày rằng HRM đúng — "Chốt theo HRM" (để nguyên) hoặc Duyệt giờ lệch (giữ số HRM) → máy không bù
+      // (bù giờ không Hoàn lại được); anh bấm Hoàn tác ở dòng đó thì việc bù giờ hiện lại
+      if (nhomW.some((x) => x.chot?.theo === 'hrm')) { boQua('Anh đã Chốt theo HRM ca này (HRM đúng, để nguyên) — máy không bù; muốn máy bù thì bấm Hoàn tác ở dòng đó'); continue; }
+      if (nhomW.some((x) => x.gio?.duyet)) { boQua('Anh đã Duyệt giờ lệch ca này (giữ số HRM) — máy không bù; muốn máy bù thì bấm Hoàn tác ở dòng đó'); continue; }
       if (nhomW.some((x) => x.nhan?.includes('tm'))) { boQua('Ca trả tiền mặt ngoài HRM — bù giờ thì HRM trả lương ca này lần nữa, máy không bù'); continue; }
       if (h.ps || !String(h.tg ?? '').trim()) { boQua('Ca phát sinh / ca không có lịch trên HRM — máy chỉ bù ca có lịch, anh xem'); continue; }
       if (h.cs !== r.cs) { boQua(`HRM để ca này ở chi nhánh ${HRM_CS[h.cs] || h.cs}, web ghi ${r.cs} — máy không bù, anh sửa chi nhánh trên HRM`); continue; }
@@ -171,9 +175,12 @@ export const doiHrm = (a, b) => (!a || !b ? [] : TRUONG_HRM.filter(([k]) => (Num
 //          số đổi (anh sửa web, chốt lại tuần) thì là việc mới.
 const ON = new Set(['cho', 'da_lam', 'da_thay', 'loi']), HOAN = new Set(['cho_xoa', 'da_hoan', 'loi_xoa']);
 const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:');   // phiếu chênh cùng họ với phiếu trừ của dòng nghỉ đó
-// việc ↔ dòng sổ cùng số: loại, tiền, ngày, quán (dòng sổ từ máy chủ ghi ngày ở cột `ngay` — người gọi đổi sang `d`); bù giờ: thêm cùng bên, cùng giờ điền
+// việc ↔ dòng sổ cùng số: loại, tiền, ngày, quán (dòng sổ từ máy chủ ghi ngày ở cột `ngay` — người gọi đổi sang `d`); bù giờ: thêm cùng bên, cùng giờ điền,
+// cùng giờ HRM đang có và tên ca HRM (rà soát cuối I2: người sửa tay HRM sau khi Đồng ý → máy không tìm ra ô, việc giữ chờ để anh Đồng ý lại);
+// máy chủ cắt tên ca HRM còn 100 chữ (tệp 316) nên so 100 chữ đầu
+const caG = (x) => String(x ?? '').slice(0, 100);
 export const cungViec = (v, s) => String(v.loai ?? '') === String(s.loai ?? '') && Number(v.tien) === Number(s.tien) && v.d === s.d && v.cs === s.cs
-  && (v.loai !== 'gio' || (!!v.gio && !!s.gio && v.gio.ben === s.gio.ben && v.gio.gio === s.gio.gio));
+  && (v.loai !== 'gio' || (!!v.gio && !!s.gio && v.gio.ben === s.gio.ben && v.gio.gio === s.gio.gio && v.gio.cu === s.gio.cu && caG(v.gio.ca_hrm) === caG(s.gio.ca_hrm)));
 export function soVoiSo(viec = [], so = [], V = {}) {
   const giu = [], xoa = [], dung = new Set(), khop = V?.khop || [], bo = V?.bo || [];
   const cung = cungViec;

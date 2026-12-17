@@ -182,11 +182,11 @@ assert.equal(caKhop('Ca Sáng', 'ca sáng'), true);
 assert.equal(caKhop('Ca Sáng Full [06:45-15:00]', 'Ca Sáng'), false);   // tên ca khác chỉ trùng phần đầu
 assert.equal(caKhop('Ca Sáng [06:45-12:30]', ''), true);
 assert.equal(caKhop('', 'Ca Sáng'), false);
-// bước bù giờ: sau lịch, trước xoá / lập phiếu; lý do ghi trên HRM kết thúc bằng mã sổ
+// bước bù giờ: SAU CÙNG, sau lịch và xoá / lập phiếu (rà soát cuối I2: bù giờ lỗi thì phiếu tiền của tuần đã lập rồi); lý do ghi trên HRM kết thúc bằng mã sổ
 const G1 = { id: 21, cs: 'Milano coffee LHP', ngay: '2026-12-17', ma: ' 901 ', ten: 'Web 901', ben: 'ra', gio: '12:35', cu: '06:55', caHrm: 'Ca Sáng', maSo: 'M21' };
 const BG = buocMay({ ...VM, gio: [G1] });
-assert.deepEqual(BG.map((b) => b.lenh), ['lich', 'lich', 'gio', 'xoaphieu', 'phieu']);
-const BGg = BG[2];
+assert.deepEqual(BG.map((b) => b.lenh), ['lich', 'lich', 'xoaphieu', 'phieu', 'gio']);
+const BGg = BG[4];
 assert.equal(BGg.url, 'https://hrm.ipos.vn/timesheet');
 assert.deepEqual(BGg.ids, [21]);
 assert.deepEqual(BGg.args, { cs: 'Milano coffee LHP', ngay: '2026-12-17', ma: '901', ben: 'ra', gio: '12:35', cu: '06:55', caHrm: 'Ca Sáng', ly: 'Bù giờ ra theo phiếu ca web · M21' });
