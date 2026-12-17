@@ -8,7 +8,7 @@ import { rpc } from '../sb.js?v=2026.12.17.3';
 import { dmy, vnd } from '../tien.js?v=2026.12.17.3';
 import { $, html } from '../ui.js?v=2026.12.17.3';
 import { render as rerender } from '../app.js?v=2026.12.17.3';
-import { apIvt, ghepPhieu, locPhieu, tongHop, tongIvt } from '../hang_ivt_tinh.js?v=2026.12.17.3';
+import { apIvt, buocCua, ghepPhieu, locPhieu, tongHop, tongIvt } from '../hang_ivt_tinh.js?v=2026.12.17.3';
 import { qs } from './giao_hang.js?v=2026.12.17.3';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.17.3';
 
@@ -38,6 +38,18 @@ const CSS = html`<style>
   .ivt-m { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; background: var(--card); border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; }
   .ivt-m b { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
   .ivt-nhom { font-weight: 700; margin-top: 6px; }
+  .ivt-bs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 4px 0 2px; }
+  .ivt-b { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 0 4px; min-width: 0; font-size: 13px; }
+  .ivt-b::before { content: ''; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
+  .ivt-b:first-child::before { display: none; } .ivt-b.xong::before, .ivt-b.dang::before { background: var(--ok-ink); }
+  .ivt-b .ivt-tr { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; background: var(--card); border: 2px solid var(--line); color: var(--muted); }
+  .ivt-b.xong .ivt-tr { background: var(--ok-ink); border-color: var(--ok-ink); color: #fff; }
+  .ivt-b.dang .ivt-tr { background: var(--warn-bg); border-color: var(--warn-ink); color: var(--warn-ink); box-shadow: 0 0 0 4px var(--warn-bg); }
+  .ivt-b.dang.do .ivt-tr { background: #fde7e5; border-color: #b3261e; color: #b3261e; box-shadow: 0 0 0 4px #fde7e5; }
+  .ivt-b .ivt-bt { font-weight: 700; } .ivt-b .ivt-bc { overflow-wrap: anywhere; color: var(--muted); }
+  .ivt-b.xong .ivt-bc { color: var(--ok-ink); } .ivt-b.dang .ivt-bc { color: var(--warn-ink); font-weight: 600; } .ivt-b.dang.do .ivt-bc { color: #b3261e; }
+  .ivt-b.sau { opacity: .55; }
+  @media (max-width: 640px) { .ivt-bs { grid-template-columns: 1fr; gap: 4px; } .ivt-b { flex-direction: row; text-align: left; gap: 8px; padding: 0; } .ivt-b::before { display: none; } .ivt-b .ivt-tr { width: 26px; height: 26px; flex: none; font-size: 13px; } .ivt-b .ivt-bt { flex: none; } }
   .ivt-lech { color: var(--bad-ink, #b3261e); font-size: 14px; font-weight: 600; }
   .ivt-dai { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; }
   .ivt-t[data-k="ivtxong"] { border-color: var(--ok-bg); } .ivt-t[data-k="ivtcho"] { border-color: var(--warn-bg); }
@@ -62,9 +74,9 @@ function dong(p, can, mo) {
     <summary>
       <span class="ivt-l1"><b>${p.ngay ? dmy(p.ngay).slice(0, 5) : '—'}</b><span class="ivt-cs">${p.cs || '—'}</span><span class="ivt-so">${ten}</span>${p.cu ? html`<span class="pill mute">Phiếu cũ, nhập bù</span>` : ''}<span class="ivt-tien">${p.tien == null ? '—' : vnd(p.tien)}</span></span>
       <span class="st-meta">${p.ngoaiWeb ? 'IVT: ' : ''}${p.ivt ? `Kho xuất ${dmy(p.ivt.xuat).slice(0, 5)}${p.ivt.nhap ? ' · quán nhập kho IVT ' + dmy(p.ivt.nhap).slice(0, 5) : ' · IVT chưa nhập kho'} · ` : ''}Nhận trên web: ${p.ngoaiWeb ? 'chưa có phiếu' : p.nhan.length ? p.nhan.map((n) => `${n.ai} · ${n.luc.slice(11, 16)} ${dmy(n.luc.slice(0, 10)).slice(0, 5)}`).join(' · ') : p.cu ? 'hàng nhận trước khi dùng web' : 'chưa ai nhận'}</span>
-      <span class="ivt-os">${Object.keys(O_TEN).map((k) => o1(k, p.o[k]))}</span>
+      ${(() => { const { buoc, dang } = buocCua(p); return html`<span class="ivt-bs" data-dang="${dang + 1}">${buoc.map((b, i) => html`<span class="ivt-b ${i < dang ? 'xong' : i === dang ? 'dang' + (b.kieu === 'off' ? ' do' : '') : 'sau'}" data-b="${b.k}"><span class="ivt-tr">${i < dang ? '✓' : i + 1}</span><span class="ivt-bt">${b.ten}</span><span class="ivt-bc">${b.chu}</span></span>`)}</span>`; })()}
       ${p.lech ? html`<span class="ivt-lech">Lệch với IVT: ${p.lech}</span>` : ''}
-      ${p.cho ? html`<span class="${vuong || (p.ivt && p.ivt.tt === 'cho') ? 'ivt-cho' : 'ivt-ghi'}">Đang chờ <b>${p.cho.ai}</b>: ${p.cho.viec}</span>` : ''}
+      ${p.cho ? html`<span class="${vuong || (p.ivt && p.ivt.tt === 'cho') ? 'ivt-cho' : 'ivt-ghi'}">${(() => { const d = buocCua(p).dang; return d < 6 ? `Đang ở bước ${d + 1}. ` : ''; })()}Đang chờ <b>${p.cho.ai}</b>: ${p.cho.viec}</span>` : ''}
     </summary>
     <div class="ivt-ct">
       ${p.thua.map((u) => html`<div class="alert warn" style="margin:0">Hàng thừa: ${u.ten || 'món ngoài phiếu'} (${so(u.sl)}) — ${u.coPhieu ? 'kho đã làm phiếu riêng' : 'chờ kho làm thêm phiếu IVT'}</div>`)}

@@ -148,3 +148,20 @@ export const tongIvt = (ps, ivt) => {
   return { xong: cong(co.filter((p) => p.ivt.tt === 'xong')), cho: cong(co.filter((p) => p.ivt.tt === 'cho')), lech: (ps || []).filter((p) => p.lech).length,
     huy: ((ivt && ivt.rows) || []).filter((r) => r.tt === 'huy').length };
 };
+
+// ---- 6 bước theo đúng việc anh Tiến đang làm (chốt 17/12/2026): ① Lên phiếu → ② Nhận hàng + ảnh → ③ Quản lý soát → ④ Kế toán soát → ⑤ Nhập kho IVT → ⑥ Trả kho ----
+// Trả về { buoc: [{ k, ten, kieu, chu }], dang } — dang = số thứ tự (0..5) bước đầu tiên chưa xong, 6 = xong hết.
+const XAU = { off: 3, warn: 2, mute: 1, ok: 0 };
+export function buocCua(p) {
+  const o = p.o; const r = p.ivt || null;
+  const b1 = !p.xnb ? O('ok', 'Giao chưa có hoá đơn')   // phiếu giao không hoá đơn đã lên trên web: bước 1 coi là xong
+    : r && r.po ? O('ok', `Phiếu đặt ${r.po}`) : O('ok', r ? 'Kho xuất thẳng' : 'Có phiếu kho');
+  const nhan = p.ngoaiWeb ? O('off', 'Web chưa có phiếu') : o.hang.kieu === 'off' || o.hang.kieu === 'mute' ? o.hang
+    : O(XAU[o.hang.kieu] >= XAU[o.anh.kieu] ? o.hang.kieu : o.anh.kieu, `${o.hang.chu} · ảnh ${o.anh.chu}`);
+  const B = [
+    { k: 'phieu', ten: 'Lên phiếu', ...b1 }, { k: 'nhan', ten: 'Nhận hàng + ảnh', ...nhan }, { k: 'ql', ten: 'Quản lý soát', ...o.ql },
+    { k: 'kt', ten: 'Kế toán soát', ...o.kt }, { k: 'ivt', ten: 'Nhập kho IVT', ...o.ivt }, { k: 'tra', ten: 'Trả kho', ...o.tra }];
+  B[5].kieu = p.daTra ? 'ok' : B[5].kieu === 'ok' ? 'warn' : B[5].kieu;   // đã tích nhưng chưa trả xong: chưa coi là xong bước
+  let dang = B.findIndex((x) => x.kieu !== 'ok'); if (dang < 0) dang = 6;
+  return { buoc: B, dang };
+}
