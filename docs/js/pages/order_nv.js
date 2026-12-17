@@ -47,8 +47,11 @@ export async function render({ me }) {
     catalog(),
     orderCfg(), closure(week.id),
   ]);
-  // tệp 315: quản lý mở order riêng cho mình → order được tới hạn riêng, kể cả khi đã hết giờ chung / đã bắt đầu xếp lịch
-  const win = win0?.rieng ? { ...win0, state: 'dang_mo', close: win0.rieng.close, close_text: win0.rieng.close_text, rieng: true }
+  // tệp 315: quản lý mở order riêng cho mình → order được tới hạn riêng, kể cả khi đã hết giờ chung / đã bắt đầu xếp lịch.
+  // Order chung vẫn đang mở, muộn hơn hạn riêng và mình vẫn sửa được theo đường chung → ghi hạn chung (hạn thật máy chủ nhận), không hiện dòng "mở lại".
+  const chungMuon = !!win0?.rieng && win0.state === 'dang_mo' && !cl && win0.close >= win0.rieng.close && !(subs.length > 0 && !cfg.edit_after);
+  const win = win0?.rieng && !chungMuon ? { ...win0, state: 'dang_mo', close: win0.rieng.close, close_text: win0.rieng.close_text, rieng: true }
+    : chungMuon ? { ...win0, rieng: undefined }
     : cl ? { ...win0, state: 'da_dong', dang_xep: true } : win0;   // tệp 244: tuần đã bắt đầu xếp lịch thì không nhận order nữa
   const par = cat.ftParents();
   const shifts = withFtAfter(shifts0, par);

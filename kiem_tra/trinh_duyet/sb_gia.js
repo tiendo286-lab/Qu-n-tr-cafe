@@ -205,8 +205,11 @@ async function rpc1(name0, args = {}) {
   if (name === 'app_order_window') {
     const w = T.weeks.find((x) => x.id === args.p_week_id || x.id === args.p_week);
     const open = localStorage.getItem('test_open') === '1';
-    return open ? { open: '2026-11-02T08:00', close: '2026-11-08T22:00', custom: false, state: 'dang_mo', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 02/11', close_text: '22:00 Chủ Nhật 08/11' }
-      : { open: '2026-10-26T08:00', close: '2026-10-29T22:00', custom: false, state: 'da_dong', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 26/10', close_text: '22:00 Thứ Năm 29/10', ...(localStorage.getItem('test_rieng') === '1' ? { rieng: { close: '2026-11-08T21:00', close_text: '21:00 Chủ Nhật 08/11' } } : {}) };
+    // tệp 315: test_rieng = '1' → mở riêng tới 21:00 CN 08/11; = 'YYYY-MM-DDTHH:MM' → tới giờ đó
+    const tr = localStorage.getItem('test_rieng'); const rc = tr === '1' ? '2026-11-08T21:00' : tr;
+    const R = rc ? { rieng: { close: rc, close_text: `${rc.slice(11, 16)} ngày ${rc.slice(8, 10)}/${rc.slice(5, 7)}` } } : {};
+    return open ? { open: '2026-11-02T08:00', close: '2026-11-08T22:00', custom: false, state: 'dang_mo', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 02/11', close_text: '22:00 Chủ Nhật 08/11', ...R }
+      : { open: '2026-10-26T08:00', close: '2026-10-29T22:00', custom: false, state: 'da_dong', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 26/10', close_text: '22:00 Thứ Năm 29/10', ...R };
   }
   if (name === 'app_con_lich') return window.__CONLICH || { lich: 0, co_dinh: 0 };   // tệp 256
   if (name === 'app_schedule_lock') return { ok: true, lock: null };

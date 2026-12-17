@@ -26,8 +26,29 @@ export default async ({ visit, sleep, out }) => {
 
     if (role === 'nv') {
       if (phan === 'mo') localStorage.setItem('test_rieng', '1');
+      // anh Tiến 17/12 "sửa nốt lỗi hiển thị hạn order": order chung còn mở thì hạn ghi trên trang = hạn thật máy chủ nhận
+      if (['chung_muon', 'rieng_muon', 'khoa_rieng'].includes(phan)) {
+        localStorage.setItem('test_open', '1');   // order chung đang mở tới 22:00 CN 08/11
+        localStorage.setItem('test_rieng', phan === 'rieng_muon' ? '2026-11-08T23:30' : '1');   // mở riêng tới 23:30 hoặc 21:00
+      }
+      if (phan === 'khoa_rieng') {   // Chủ tắt "trước hạn vẫn sửa lại được" + nhân viên đã gửi → chỉ nhờ mở riêng mới sửa được
+        localStorage.setItem('test_order_cfg', JSON.stringify({ require_all: true, edit_after: false }));
+        const wk = (await sb.from('weeks').select('*')).data.find((w) => w.start_date === next);
+        await sb.from('order_submissions').insert({ week_id: wk.id, employee_id: 3, submitted_at: '2026-11-05 10:00:00', updated_at: '2026-11-05 10:00:00' });
+      }
       await visit('#/order?t=' + Date.now()); await waitFor(() => !!q('.day-card'));
-      if (phan === 'mo') {
+      const han = (q('#root').textContent.match(/Hạn order:\s*([0-9:]+)/) || [])[1];
+      const editable = qa('.order-row .opt').length >= 42 && qa('.order-row .opt').every((o) => !o.disabled) && !!q('#submit-btn');
+      if (phan === 'chung_muon') {
+        ok(!q('#od-rieng') && han === '22:00', 'order chung còn mở tới 22:00, mở riêng tới 21:00 → ghi hạn 22:00, không có dòng "mở lại": hạn ' + han);
+        ok(editable && !q('#od-locked'), 'các ô bấm được, có nút gửi');
+      } else if (phan === 'rieng_muon') {
+        ok(!!q('#od-rieng') && /23:30/.test(txt(q('#od-rieng'))) && han === '23:30', 'mở riêng tới 23:30 muộn hơn order chung 22:00 → ghi hạn 23:30 + dòng "mở lại": hạn ' + han);
+        ok(editable, 'các ô bấm được, có nút gửi');
+      } else if (phan === 'khoa_rieng') {
+        ok(!!q('#od-rieng') && han === '21:00' && !q('#od-locked'), 'đã gửi + tắt sửa lại → chỉ nhờ mở riêng mới sửa được → ghi hạn 21:00 + dòng "mở lại", không báo khoá: hạn ' + han);
+        ok(editable, 'các ô bấm được, có nút gửi');
+      } else if (phan === 'mo') {
         ok(!!q('#od-rieng') && /mở lại order tới 21:00/i.test(txt(q('#od-rieng'))), 'được mở riêng → có dòng "Bạn được mở lại order tới …": ' + txt(q('#od-rieng')));
         ok(qa('.order-row .opt').length >= 42 && qa('.order-row .opt').every((o) => !o.disabled), 'các ô bấm được');
         ok(!!q('#submit-btn'), 'có nút gửi');
@@ -110,7 +131,7 @@ export default async ({ visit, sleep, out }) => {
       }
     }
   } catch (e) { bad.push('flow: ' + e.message); }
-  localStorage.removeItem('test_morieng'); localStorage.removeItem('test_rieng');
+  ['test_morieng', 'test_rieng', 'test_open', 'test_order_cfg'].forEach((k) => localStorage.removeItem(k));
   out.length = 0;
   out.push(`MỞ ORDER RIÊNG ${role}${phan ? ' ' + phan : ''}${phone ? ' (đt)' : ''}: ${good.length} đạt, ${bad.length} hỏng` + (bad.length ? ' — HỎNG: ' + bad.join(' | ') + ' FAIL' : ''));
 };
