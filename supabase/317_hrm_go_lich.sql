@@ -26,6 +26,7 @@ language plpgsql security definer set search_path = public as $$
 declare a public.accounts := public.app_account(); d date; t public.hrm_tuan; may boolean := coalesce(p_may, false); bay text := public.vn_now_text();
   x jsonb; tr jsonb; g jsonb; gj jsonb; s public.hrm_sua_so; r record; k text; loai text; nguon text; ngay text; ca text; cs text; tien bigint; emp bigint; dem int; n int := 0;
   MOT_PHAN constant text := 'Việc gỡ mọi lịch này máy đã gỡ một phần ở lượt trước — chờ máy làm xong (hoặc báo lỗi) rồi anh Hoàn lại, kẻo hàng đã gỡ không ai thêm lại.';
+  GO_DO constant text := 'Việc gỡ mọi lịch này máy đã gỡ một phần rồi lỗi — không làm lại được (số phạt HRM đã đổi). Anh bấm Hoàn lại (máy thêm lại hàng đã gỡ), sau đó máy lập việc mới.';
 begin
   if not public.app__hrm_la_chu() then raise exception 'Chỉ Chủ đồng ý cho máy sửa trên HRM.'; end if;
   if may and not public.app__hrm_tu_lap() then raise exception 'Chưa bật "Từ nay tự lập không cần hỏi" — chờ Chủ bấm Đồng ý.'; end if;
@@ -52,7 +53,13 @@ begin
     end if;   -- đã chờ xoá / đã xong: bỏ qua (bấm hai lần)
   end loop;
   -- 2. làm lại việc lỗi của tuần: p_lai = các việc lỗi anh tích (tệp 314); bỏ trống = mọi việc lỗi (tự lập, như tệp 312)
-  update public.hrm_sua_so set trang = 'cho', loi = null, dong_y_luc = bay, dong_y_boi = a.id, dong_y_may = may where tu = d and trang = 'loi' and (p_lai is null or id = any(p_lai));
+  --    tệp 317 (rà soát cuối I3): việc gỡ mọi lịch ở quán đã gỡ một phần rồi lỗi KHÔNG làm lại (tiền việc là quỹ phạt cũ) — chỉ Hoàn lại
+  if p_lai is not null and exists (select 1 from public.hrm_sua_so z where z.tu = d and z.trang = 'loi' and z.id = any(p_lai)
+      and coalesce(z.nguon, '') = 'gq' and coalesce(jsonb_array_length(z.go), 0) > 0) then
+    raise exception '%', GO_DO;
+  end if;
+  update public.hrm_sua_so z set trang = 'cho', loi = null, dong_y_luc = bay, dong_y_boi = a.id, dong_y_may = may where z.tu = d and z.trang = 'loi' and (p_lai is null or z.id = any(p_lai))
+    and not (coalesce(z.nguon, '') = 'gq' and coalesce(jsonb_array_length(z.go), 0) > 0);
   update public.hrm_sua_so set trang = 'cho_xoa', loi = null where tu = d and trang = 'loi_xoa' and (p_lai is null or id = any(p_lai));
   -- 3. việc mới
   for x in select * from jsonb_array_elements(coalesce(p_moi, '[]')) loop

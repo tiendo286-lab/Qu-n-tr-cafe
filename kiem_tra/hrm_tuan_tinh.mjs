@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay, khoaChot, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
-import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileMay, ganEmail, hangCa, maSo, laGo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileMay, ganEmail, hangCa, maSo, laGo, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -403,7 +403,20 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     ok(thayTren(L0, [gq()]).join() === '5' && !thayTren(L2, [gq()]).length, 'N13c. gỡ mọi lịch ở quán: đã thấy khi phạt ngày giảm đủ số việc'); }
   // N14: khoá việc gỡ, ô tích đi cùng
   ok(laGo({ k: 'go:1' }) && laGo({ k: 'gq:7:20261105:LHP' }) && !laGo({ k: 'lich:1' }) && !laGo(null) && banViec('go:12') === 'tru:12' && banViec('tru:12') === 'go:12' && banViec('x2:12') === null && banViec('lich:12') === null,
-    'N14. laGo / banViec: việc gỡ lịch và phiếu trừ cùng dòng nghỉ đi cùng một ô tích'); }
+    'N14. laGo / banViec: việc gỡ lịch và phiếu trừ cùng dòng nghỉ đi cùng một ô tích');
+  // N15 (rà soát cuối I2): nhiều việc gỡ cùng người · ngày · quán — chỉ nhận đã thấy đúng số ca HRM đã bỏ phạt (đã làm trước, lỗi sau cùng)
+  { const L0 = file([MA7, MA8], []), L2 = file([MA7, MA8], [Q(200000)]), tr4 = { cong: 0, tru: 0, phat: 400000, gio: 0, luong: 0, pc: 0, thuc: -400000 };
+    const so = (id, trang, ca, o = {}) => ({ id, k: `go:${id}`, loai: 'lich', nguon: 'go', ma: '007', d: N, cs: 'LHP', ca, tien: 200000, trang, truoc: tr4, ...o });
+    ok(thayTren(L2, [so(1, 'da_lam', 'Sáng'), so(2, 'loi', 'Tối')]).join() === '1', `N15. phạt 400.000 → 200.000: một ca gỡ xong, ca kia lỗi → chỉ ca gỡ xong là đã thấy (${thayTren(L2, [so(1, 'da_lam', 'Sáng'), so(2, 'loi', 'Tối')]).join()})`);
+    ok(thayTren(L2, [so(1, 'loi', 'Sáng'), so(2, 'da_lam', 'Tối')]).join() === '2', 'N15b. thứ tự: việc đã làm được nhận trước việc lỗi');
+    ok(!thayTren(L2, [so(1, 'da_thay', 'Sáng'), so(2, 'loi', 'Tối')]).length, 'N15c. một ca đã thấy từ lượt trước, phạt còn 200.000 → ca lỗi KHÔNG thành đã thấy');
+    ok(thayTren(L0, [so(1, 'da_lam', 'Sáng'), so(2, 'loi', 'Tối')]).join() === '1,2', 'N15d. HRM hết phạt ngày đó → mọi việc gỡ của nhóm đã thấy');
+    const rows = [so(1, 'da_thay', 'Sáng'), so(2, 'loi', 'Tối'), { id: 3, k: 'x2:3', loai: 'cong', trang: 'da_thay' }, so(4, 'da_hoan', 'Sáng'), so(5, 'cho_xoa', 'Tối', { d: KHAC })];
+    ok(soThay(rows).map((x) => x.id).join() === '1,2,5' && !thayTren(L2, soThay(rows)).length, `N15e. thayMay đưa cả việc gỡ đã thấy / đang Hoàn lại vào phép đếm (không đưa phiếu đã thấy, việc đã hoàn lại) (${soThay(rows).map((x) => x.id).join()})`); }
+  // N16 (rà soát cuối I4): đổi quán mà HRM có chấm công ở quán bị phạt (ghép sang dòng web quán khác) → không gỡ mọi lịch, anh xem
+  { const V = chay({ W: [w(7, N, 'ĐK', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ca: [MA7, MA8, hc('007', N, 'LHP', 'Ca chiều', { vao: '12:29', ra: '17:31', gio: 5 })], ngay: [Q(200000)] });
+    const b = tim(V.bo, 'gq:7:20261105:LHP');
+    ok(!V.viec.some(laGo) && b && /chấm công ở LHP/.test(b.vi), `N16. HRM chấm công ở LHP (ghép với ca web ở ĐK) mà HRM phạt lịch khác ở LHP → không gỡ mọi lịch (${JSON.stringify(V.viec.filter(laGo))} | ${b?.vi})`); } }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

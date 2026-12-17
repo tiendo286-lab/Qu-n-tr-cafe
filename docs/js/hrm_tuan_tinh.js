@@ -132,7 +132,8 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
       if (!(o.e > 0)) continue;   // không có người này trên web
       const boQua = (vi) => bo.push({ k, nguon: 'gq', ...o, ca: '', cs, vi });
       if (!khac.length) { boQua(`Web không ghi người này ngày ${dm(d)} mà HRM có lịch ở ${cs}, tự phạt ${vnd(F)}đ — anh chưa chốt cách làm, anh xem`); continue; }
-      if (tai.some((r) => r.kieu === 'hrm')) { boQua(`HRM có chấm công ở ${cs} ngày này mà web không ghi đi làm — máy không gỡ lịch, anh xem`); continue; }
+      // HRM có chấm công ở quán bị phạt — dòng "chỉ HRM", hoặc giờ HRM ghép sang ca web ở quán khác (rà soát cuối I4) → gỡ mọi lịch có thể gỡ cả ca đã làm
+      if (tai.some((r) => r.kieu === 'hrm') || rs.some((r) => r.hrm?.cs === cs && (hhmm(r.hrm.vao) || hhmm(r.hrm.ra)))) { boQua(`HRM có chấm công ở ${cs} ngày này mà web không ghi đi làm ở đó — máy không gỡ lịch, anh xem`); continue; }
       if (!tron) { boQua(le); continue; }
       const ke = [...khac].sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca)).map((r) => `${r.kieu === 'lam' ? 'làm' : 'nghỉ'} ca ${r.ca} ${r.cs}`).join(', ');
       viec.push({ k, loai: 'lich', nguon: 'gq', ...o, ca: '', cs, tien: F, gc: `Gỡ lịch ở ${cs} ${dm(d)} — hôm đó ${ke}, web không phạt` });
@@ -279,6 +280,8 @@ export function ganEmail(rows = [], nv = {}) {
 //   bù giờ: file có ca HRM của người · ngày · chi nhánh · tên ca đó đủ hai giờ, giờ bên đã bù = giờ việc — dòng "chờ" cũng chỉ khi máy đã thử (thu_lan > 0).
 //   gỡ lịch (phần 4): phạt ngày của người · chi nhánh trong file mới ≤ số lúc anh cho làm (truoc.phat) − 200.000đ (gỡ mọi lịch ở quán: − tiền việc);
 //   việc "HRM không có lịch" (co_san) thì không; dòng "chờ" chỉ khi máy đã thử.
+// Dòng sổ thayMay đưa vào thayTren: việc đã làm / lỗi / chờ (như cũ) + việc gỡ lịch đã thấy / đang Hoàn lại (rà soát cuối I2 — tính vào số ca HRM đã bỏ phạt)
+export const soThay = (so = []) => (so || []).filter((s) => ['da_lam', 'loi', 'cho'].includes(s.trang) || (laGo(s) && ['da_thay', 'cho_xoa', 'loi_xoa'].includes(s.trang)));
 export function thayTren(L, so = [], khop = []) {
   const ma = new Map(); for (const x of L?.phieu || []) { const id = timMaSo(x.ghi); if (id != null) ma.set(id, !!x.tru); }
   const kh = new Set((khop || []).filter((x) => x.nguon === 'phat').map((x) => x.k));
@@ -286,10 +289,24 @@ export function thayTren(L, so = [], khop = []) {
   const daBu = (s) => { const g = s.gio || {}, ben = g.ben === 'vao' ? 'vao' : 'ra', d = s.d || s.ngay;
     return !!hhmm(g.gio) && (L?.ca || []).some((h) => h.ma === maGon(s.ma) && h.d === d && csWeb(h.cs) === s.cs && hhmm(h.vao) && hhmm(h.ra)
       && thuong(h.tenCa) === thuong(g.ca_hrm) && hhmm(h[ben]) === hhmm(g.gio)); };
-  const daGo = (s) => { const t = s.truoc, a = anhHrm(L?.ngayTien, { ...s, d: s.d || s.ngay });
-    return !s.co_san && !!t && !!a && Number(t.phat) > 0 && a.phat <= Number(t.phat) - (String(s.k).startsWith('gq:') ? Number(s.tien) || 0 : PHAT_HRM_CA); };
+  // gỡ mọi lịch ở quán (gq): một việc mỗi người · ngày · quán — đã thấy khi phạt ngày đó giảm đủ tiền việc
+  const daGoQ = (s) => { const t = s.truoc, a = anhHrm(L?.ngayTien, { ...s, d: s.d || s.ngay });
+    return !s.co_san && !!t && !!a && Number(t.phat) > 0 && a.phat <= Number(t.phat) - (Number(s.tien) || 0); };
+  // gỡ lịch một ca (go): nhiều việc cùng người · ngày · quán dùng chung số phạt (rà soát cuối I2) → chỉ nhận đúng số ca HRM đã bỏ phạt
+  // (đã làm trước, chờ-đã-thử sau, lỗi sau cùng; ca đã thấy / đang Hoàn lại tính vào số đã bỏ); HRM hết phạt ngày đó → cả nhóm đã thấy
+  const goThay = new Set(), nhom = new Map(), THU = { da_lam: 0, cho: 1, loi: 2 };
+  for (const s of so || []) if (laGo(s) && !String(s.k).startsWith('gq:')) { const k = `${maGon(s.ma)}|${s.d || s.ngay}|${s.cs}`; (nhom.get(k) || nhom.set(k, []).get(k)).push(s); }
+  for (const g of nhom.values()) {
+    const t = Math.max(0, ...g.map((s) => Number(s.truoc?.phat) || 0)), a = anhHrm(L?.ngayTien, { ...g[0], d: g[0].d || g[0].ngay });
+    if (!(t > 0) || !a) continue;
+    const ung = g.filter((s) => !s.co_san && s.truoc && (s.trang === 'da_lam' || s.trang === 'loi' || (s.trang === 'cho' && Number(s.thu_lan) > 0)))
+      .sort((x, y) => THU[x.trang] - THU[y.trang] || Number(x.id) - Number(y.id));
+    const daBo = g.filter((s) => !s.co_san && ['da_thay', 'cho_xoa', 'loi_xoa'].includes(s.trang)).length;
+    const n = a.phat <= 0 ? ung.length : Math.floor((t - a.phat) / PHAT_HRM_CA) - daBo;
+    for (const s of ung.slice(0, Math.max(0, n))) goThay.add(Number(s.id));
+  }
   return (so || []).filter((s) => (s.trang === 'da_lam' || s.trang === 'loi' || s.trang === 'cho')
-    && (laGo(s) ? daGo(s) && (s.trang !== 'cho' || Number(s.thu_lan) > 0)
+    && (laGo(s) ? (String(s.k).startsWith('gq:') ? daGoQ(s) && (s.trang !== 'cho' || Number(s.thu_lan) > 0) : goThay.has(Number(s.id)))
       : s.loai === 'gio' ? daBu(s) && (s.trang !== 'cho' || Number(s.thu_lan) > 0)
       : s.loai === 'lich' ? kh.has(s.k) && (s.trang !== 'cho' || Number(s.thu_lan) > 0) : ma.has(Number(s.id)) && ma.get(Number(s.id)) === (s.loai === 'tru'))).map((s) => Number(s.id));
 }

@@ -42,7 +42,7 @@ export default async ({ sleep, out }) => {
     const phat = (e, t = 200000) => [dmy(day), 'T2', e.name, '00' + e.code, csH, 0, 0, 0, 0, 0, t, 0, -t];
     const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day), caH(A, kia), caH(C, kia), caH(Q, kia)],
       'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, 0, 0, 0, 115000], ...(o.boA ? [] : [phat(A)]), phat(C), ...(o.boQ ? [] : [phat(Q)])],
-      'Phiếu cộng tiền, trừ tiền': [['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Ngày áp dụng', 'Giá trị', 'Phạm vi', 'Ghi chú']] });
+      'Phiếu cộng tiền, trừ tiền': [['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Ngày áp dụng', 'Giá trị', 'Phạm vi', 'Ghi chú'], ...(o.phieu || [])] });
     const datFile = (L, at) => { (window.__BCH_FILE = window.__BCH_FILE || {})[month] = { luong: { data: JSON.parse(JSON.stringify(L)), ten: 'Bao-cao-luong.xlsx', n: 1, at, by: 'Máy' } }; };
     datFile(fileL(), `${day} 08:31:00`);
     const MAY = 'thu-may-go-0001', nkMoi = () => { for (const m of [...new Set([tu, c7(tu, 6)].map((d) => d.slice(0, 7)))]) T.hrm_nk.push(
@@ -93,11 +93,19 @@ export default async ({ sleep, out }) => {
     nkMoi();
     { const V0 = await M.viecMay({ may: MAY });
       ok(!V0.lich.length && !(V0.golich || []).length && (V0.phieu || []).length === 1 && (V0.bao || []).some((b) => /3 việc gỡ lịch cần tiện ích HRM bản 0\.4\.0/.test(b)), `5. tiện ích cũ: không nhận việc gỡ lịch, báo cài lại 0.4.0 (${(V0.bao || []).join(' | ')})`); }
-    const V = await M.viecMay({ may: MAY, go: true }), lA = V.lich.find((x) => x.id === dong(kA)?.id), lC = V.lich.find((x) => x.id === dong(kC)?.id), gQ = (V.golich || [])[0];
-    ok(lA && lA.them === false && lA.lam === true && lA.ca === 'Ca Sáng' && lA.caGio === '06:45 - 12:30' && lA.cs === csH && maGon(lA.ma) === maGon(A.code) && lC?.them === false && lC.lam === true,
-      `5b. viecMay (0.4.0): gỡ lịch Ca Sáng của A và C — việc mới, đúng chi nhánh HRM, hàng ca, mã (${JSON.stringify(lA)})`);
+    const V = await M.viecMay({ may: MAY, go: true }), lA = V.lich.find((x) => x.id === dong(kA)?.id), lC0 = V.lich.find((x) => x.id === dong(kC)?.id), gQ = (V.golich || [])[0];
+    const pC = (V.phieu || []).some((p) => (p.ids || []).includes(dong(kCt)?.id));
+    ok(lA && lA.them === false && lA.lam === true && lA.ca === 'Ca Sáng' && lA.caGio === '06:45 - 12:30' && lA.cs === csH && maGon(lA.ma) === maGon(A.code) && !lC0 && pC
+      && (V.bao || []).some((b) => /1 việc gỡ lịch nhờ quản lý tìm chờ phiếu trừ có trên HRM/.test(b)),
+      `5b. viecMay (0.4.0): gỡ lịch Ca Sáng của A — đúng chi nhánh HRM, hàng ca, mã; C: lập phiếu trừ trước, gỡ lịch chờ lượt sau (rà soát cuối I1) (${JSON.stringify(lA)} | ${(V.bao || []).join(' | ')})`);
     ok(V.golich?.length === 1 && gQ.id === dong(kQ).id && gQ.them === false && gQ.lam === true && gQ.cs === csH && gQ.ngay === day && maGon(gQ.ma) === maGon(Q.code) && gQ.hang === null,
       `5c. viecMay: gỡ mọi lịch của Q ở chi nhánh HRM ngày thử (${JSON.stringify(gQ)})`);
+    // máy lập phiếu trừ C, tính lại + lấy file mới có phiếu đó (mã sổ) → lượt sau mới gỡ lịch C
+    await M.batMay({ id: dong(kCt).id, may: MAY }); await M.ketMay({ id: dong(kCt).id, ok: true, may: MAY });
+    datFile(fileL({ phieu: [['00' + C.code, C.name, 'Phiếu trừ tiền khác', 'Phiếu trừ tiền khác', dmy(day), dong(kCt).tien, csH, `${dong(kCt).gc} · M${dong(kCt).id}`]] }), `${day} 08:50:00`);
+    const V1 = await M.viecMay({ may: MAY, go: true }), lC = V1.lich.find((x) => x.id === dong(kC)?.id);
+    ok(dong(kCt)?.trang === 'da_lam' && lC?.them === false && lC.lam === true && lC.ca === 'Ca Sáng' && maGon(lC.ma) === maGon(C.code) && !(V1.bao || []).some((b) => /chờ phiếu trừ/.test(b)),
+      `5d. phiếu trừ C đã có trên HRM → lượt sau máy gỡ lịch Ca Sáng của C (${JSON.stringify(lC)} | ${(V1.bao || []).join(' | ')})`);
     // ---- 6. máy báo kết quả: A — HRM không có lịch (có sẵn); C — đã gỡ; Q — gỡ 2 hàng
     await M.batMay({ id: lA.id, may: MAY }); await M.ketMay({ id: lA.id, ok: true, loi: 'co_san', may: MAY });
     await M.batMay({ id: lC.id, may: MAY }); await M.ketMay({ id: lC.id, ok: true, may: MAY });
@@ -115,6 +123,13 @@ export default async ({ sleep, out }) => {
     ok(/Đã gỡ lịch .*nhưng HRM vẫn còn phạt/.test(txt(viecK(kC))) && viecK(kC)?.classList.contains('l'), `6c. lấy file sau khi gỡ mà HRM vẫn phạt → dòng đỏ (${txt(viecK(kC))})`);
     Object.assign(dong(kC), { trang: 'da_thay', thay_luc: `${c7(tu, 7)} 09:00:00` }); await moTrang();
     ok(/✓ Đã gỡ lịch .*HRM đã bỏ phạt/.test(txt(viecK(kC))) && viecK(kC)?.classList.contains('c'), `6d. HRM đã bỏ phạt → dòng xanh (${txt(viecK(kC))})`);
+    // gỡ mọi lịch đã gỡ một phần rồi lỗi (rà soát cuối I3) → không có ô "Cho máy làm lại", chỉ Hoàn lại; máy chủ chặn làm lại
+    Object.assign(dong(kQ), { trang: 'loi', loi: 'Lỗi thử', go: [H2[0]] }); await moTrang();
+    ok(!tich(`l:${dong(kQ).id}`) && /đã gỡ một phần/.test(txt(viecK(kQ))) && (role !== 'chu' || !!$(`#bln-bang [data-mhoan="${dong(kQ).id}"]`)),
+      `6e. gỡ mọi lịch gỡ dở rồi lỗi: không làm lại, chỉ Hoàn lại (${txt(viecK(kQ))})`);
+    if (role === 'chu') ok(/gỡ một phần/.test(await loi(() => rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: [], p_xoa: [], p_lai: [dong(kQ).id] }))) && dong(kQ)?.trang === 'loi',
+      '6f. máy chủ chặn làm lại việc gỡ mọi lịch đã gỡ một phần');
+    Object.assign(dong(kQ), { trang: 'da_lam', loi: null, go: H2 });
     // ---- 7. Hoàn lại (Chủ): A có sẵn → đã hoàn lại, máy không thêm lại; Q → chờ máy thêm lại đúng 2 hàng
     if (role === 'chu') {
       $(`#bln-bang [data-mhoan="${dong(kA).id}"]`)?.click(); await wait(() => dong(kA)?.trang === 'da_hoan', 60); await sleep(300);

@@ -444,13 +444,17 @@ export function makeCv(T, me) {
       const lai = p_lai == null ? null : p_lai.map(Number), laiOk = (s) => lai == null || lai.includes(s.id);
       const dem = mo.length + xo.length + T.hrm_so.filter((s) => s.tu === p_tu && ['loi', 'loi_xoa'].includes(s.trang) && !xo.includes(s.id) && laiOk(s)).length;
       if (dem > 60) throw new Error(`Quá 60 việc một lần (${dem} việc) — anh xem lại tuần này, làm bớt bằng tay.`);
+      // tệp 317 (rà soát cuối I3): gỡ mọi lịch đã gỡ một phần rồi lỗi không làm lại — chỉ Hoàn lại (máy chủ thật kiểm sau bước 1, lỗi thì hoàn tác cả lần gọi)
+      const goDo = (s) => s.nguon === 'gq' && (s.go || []).length > 0;
+      if (lai != null && T.hrm_so.some((s) => s.tu === p_tu && s.trang === 'loi' && lai.includes(s.id) && !xo.includes(s.id) && goDo(s)))
+        throw new Error('Việc gỡ mọi lịch này máy đã gỡ một phần rồi lỗi — không làm lại được (số phạt HRM đã đổi). Anh bấm Hoàn lại (máy thêm lại hàng đã gỡ), sau đó máy lập việc mới.');
       for (const id of [...xo].sort((a, b) => a - b)) { const s = T.hrm_so.find((x) => x.id === id); if (!s) continue; if (s.tu !== p_tu) throw new Error(`Việc #${id} không thuộc tuần này.`);
         if (s.trang === 'cho' && s.nguon === 'gq' && (s.go || []).length) throw new Error('Việc gỡ mọi lịch này máy đã gỡ một phần ở lượt trước — chờ máy làm xong (hoặc báo lỗi) rồi anh Hoàn lại, kẻo hàng đã gỡ không ai thêm lại.');   // tệp 317
         else if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
         else if (s.loai === 'gio') { /* tệp 316: bù giờ đã làm / lỗi không gỡ được trên HRM — giữ nguyên */ }
         else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && (s.co_san || (s.nguon === 'gq' && !(s.go || []).length))) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: khongHoan(s) });
         else if (['da_lam', 'da_thay', 'loi'].includes(s.trang)) Object.assign(s, { trang: 'cho_xoa', loi: null, xoa_yc_luc: bay, xoa_yc_boi: me.account_id }); }
-      T.hrm_so.filter((s) => s.tu === p_tu && s.trang === 'loi' && laiOk(s)).forEach((s) => Object.assign(s, { trang: 'cho', loi: null, dong_y_luc: bay, dong_y_boi: me.account_id, dong_y_may: may }));
+      T.hrm_so.filter((s) => s.tu === p_tu && s.trang === 'loi' && laiOk(s) && !goDo(s)).forEach((s) => Object.assign(s, { trang: 'cho', loi: null, dong_y_luc: bay, dong_y_boi: me.account_id, dong_y_may: may }));
       T.hrm_so.filter((s) => s.tu === p_tu && s.trang === 'loi_xoa' && laiOk(s)).forEach((s) => Object.assign(s, { trang: 'cho_xoa', loi: null }));
       for (const x of mo) {
         const k = String(x.k || ''), { loai, nguon } = x, e = /^\d+$/.test(String(x.e ?? '')) ? Number(x.e) : null, tien = /^\d+$/.test(String(x.tien ?? '')) ? Number(x.tien) : null;

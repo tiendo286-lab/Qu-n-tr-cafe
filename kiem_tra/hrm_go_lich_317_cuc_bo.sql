@@ -110,26 +110,24 @@ begin
   select * into s from public.hrm_sua_so where id = ic;
   if s.trang = 'cho_xoa' then ok := ok || 'c4 Hoàn lại việc gỡ đã làm → chờ máy thêm lại'::text; else bad := bad || ('c4: ' || s.trang)::text; end if;
 
-  -- (d) đổi quán: lỗi giữa chừng ghi hàng đã gỡ; làm lại thì GỘP hàng (không mất hàng lượt trước); Hoàn lại → chờ máy thêm lại đúng các hàng
+  -- (d) đổi quán: lỗi giữa chừng ghi hàng đã gỡ (bỏ hàng thiếu giờ); anh tích làm lại → không làm lại (rà soát cuối I3); Hoàn lại → chờ máy thêm lại đúng hàng đã gỡ
   perform public.app_hrm_may_bat(iq, mA);
-  perform public.app_hrm_may_ket(iq, false, 'Mã TQ đã chấm công ca này trên HRM — không gỡ được.', mA, h1);
+  perform public.app_hrm_may_ket(iq, false, 'Mã TQ đã chấm công ca này trên HRM — không gỡ được.', mA, h1 || '[{"ca":"Ca rác"}, "x"]'::jsonb);
   select * into s from public.hrm_sua_so where id = iq;
-  if s.trang = 'loi' and s.go = h1 then ok := ok || 'd1 lỗi giữa chừng → ghi lỗi + hàng đã gỡ'::text; else bad := bad || ('d1: ' || s.trang || ' ' || coalesce(s.go::text, '-'))::text; end if;
-  perform public.app_hrm_so_dong_y(tw, null, null, false, array[iq]);
-  perform public.app_hrm_may_bat(iq, mA);
-  perform public.app_hrm_may_ket(iq, true, null, mA, h2 || '[{"ca":"Ca rác"}, "x"]'::jsonb);
+  if s.trang = 'loi' and s.go = h1 then ok := ok || 'd1 lỗi giữa chừng → ghi lỗi + hàng đã gỡ (bỏ hàng thiếu giờ)'::text; else bad := bad || ('d1: ' || s.trang || ' ' || coalesce(s.go::text, '-'))::text; end if;
+  msg := null; begin perform public.app_hrm_so_dong_y(tw, null, null, false, array[iq]); exception when others then msg := sqlerrm; end;
   select * into s from public.hrm_sua_so where id = iq;
-  if s.trang = 'da_lam' and not s.co_san and jsonb_array_length(s.go) = 2 and s.go @> h1 and s.go @> h2 then ok := ok || 'd2 làm lại xong → hàng đã gỡ gộp cả hai lượt (bỏ hàng thiếu giờ)'::text;
-  else bad := bad || ('d2: ' || s.trang || ' ' || coalesce(s.go::text, '-'))::text; end if;
+  if msg like '%gỡ một phần rồi lỗi%' and s.trang = 'loi' and s.go = h1 then ok := ok || 'd2 anh tích làm lại việc gỡ dở → báo rõ, không làm lại'::text;
+  else bad := bad || ('d2: ' || coalesce(msg, s.trang))::text; end if;
   msg := null; begin perform public.app_hrm_so_hoan(iq); exception when others then msg := sqlerrm; end;
   select * into s from public.hrm_sua_so where id = iq;
   if msg is null and s.trang = 'cho_xoa' then ok := ok || 'd3 Hoàn lại đổi quán → chờ máy thêm lại'::text; else bad := bad || ('d3: ' || coalesce(msg, s.trang))::text; end if;
   viec := public.app_hrm_may_viec(mA);
-  if exists (select 1 from jsonb_array_elements(viec -> 'xoa') e where (e ->> 'id')::bigint = iq and case when jsonb_typeof(e -> 'go') = 'array' then jsonb_array_length(e -> 'go') end = 2) then ok := ok || 'd4 máy nhận việc thêm lại kèm đúng 2 hàng đã gỡ'::text;
+  if exists (select 1 from jsonb_array_elements(viec -> 'xoa') e where (e ->> 'id')::bigint = iq and case when jsonb_typeof(e -> 'go') = 'array' then jsonb_array_length(e -> 'go') end = 1) then ok := ok || 'd4 máy nhận việc thêm lại kèm đúng hàng đã gỡ'::text;
   else bad := bad || ('d4: ' || coalesce((viec -> 'xoa')::text, '-'))::text; end if;
-  perform public.app_hrm_may_ket(iq, true, null, mA, h1 || h2);
+  perform public.app_hrm_may_ket(iq, true, null, mA, h1);
   select * into s from public.hrm_sua_so where id = iq;
-  if s.trang = 'da_hoan' and jsonb_array_length(s.go) = 2 then ok := ok || 'd5 thêm lại xong → đã hoàn lại (giữ hàng đã gỡ để tra)'::text; else bad := bad || ('d5: ' || s.trang)::text; end if;
+  if s.trang = 'da_hoan' and s.go = h1 then ok := ok || 'd5 thêm lại xong → đã hoàn lại (giữ hàng đã gỡ để tra)'::text; else bad := bad || ('d5: ' || s.trang)::text; end if;
 
   -- (e) đổi quán lỗi trước khi gỡ hàng nào → Hoàn lại: không có gì để thêm lại
   perform public.app_hrm_may_bat(ir, mA);
@@ -158,15 +156,20 @@ begin
   select * into s from public.hrm_sua_so where id = i6;
   if msg is null and s.trang = 'da_hoan' then ok := ok || 'f3 gọi 4 tham số (web cũ) vẫn chạy'::text; else bad := bad || ('f3: ' || coalesce(msg, s.trang))::text; end if;
 
-  -- (g) việc gỡ mọi lịch đang chờ mà lượt trước đã gỡ một phần: không huỷ ngang (kẻo hàng đã gỡ không ai thêm lại)
+  -- (g) việc gỡ mọi lịch đã gỡ một phần rồi lỗi (rà soát cuối I3): KHÔNG làm lại (tiền việc là quỹ phạt cũ, kẹt chỉ mục duy nhất) — chỉ Hoàn lại
   perform public.app_hrm_so_dong_y(tw, jsonb_build_array(vr), null, false, null);
   select id into i6 from public.hrm_sua_so where tu = tw::date and k = vr ->> 'k' and trang = 'cho';
   perform public.app_hrm_may_bat(i6, mA);
   perform public.app_hrm_may_ket(i6, false, 'Mất mạng.', mA, h1);
-  perform public.app_hrm_so_dong_y(tw, null, null, false, array[i6]);
+  msg := null; begin perform public.app_hrm_so_dong_y(tw, null, null, false, array[i6]); exception when others then msg := sqlerrm; end;
+  select * into s from public.hrm_sua_so where id = i6;
+  if msg like '%gỡ một phần rồi lỗi%Hoàn lại%' and s.trang = 'loi' and s.go = h1 then ok := ok || 'g1 anh tích làm lại việc gỡ dở → báo rõ, giữ lỗi, chỉ Hoàn lại'::text; else bad := bad || ('g1: ' || coalesce(msg, s.trang))::text; end if;
+  perform public.app_hrm_so_dong_y(tw, null, null, false, null);
+  select * into s from public.hrm_sua_so where id = i6;
+  if s.trang = 'loi' then ok := ok || 'g2 làm lại mọi việc lỗi (tự lập) bỏ qua việc gỡ dở'::text; else bad := bad || ('g2: ' || s.trang)::text; end if;
   msg := null; begin perform public.app_hrm_so_hoan(i6); exception when others then msg := sqlerrm; end;
   select * into s from public.hrm_sua_so where id = i6;
-  if msg like '%gỡ một phần%' and s.trang = 'cho' then ok := ok || 'g1 chờ làm lại mà đã gỡ một phần → chưa Hoàn lại được, báo rõ'::text; else bad := bad || ('g1: ' || coalesce(msg, s.trang))::text; end if;
+  if msg is null and s.trang = 'cho_xoa' and s.go = h1 then ok := ok || 'g3 Hoàn lại việc gỡ dở → máy thêm lại đúng hàng đã gỡ'::text; else bad := bad || ('g3: ' || coalesce(msg, s.trang))::text; end if;
 
   raise exception 'REPORT>> % %/% · đạt: % · hỏng: %', case when cardinality(bad) = 0 then 'ĐẠT' else 'HỎNG' end,
     cardinality(ok), cardinality(ok) + cardinality(bad), array_to_string(ok, ' | '), array_to_string(bad, ' | ');

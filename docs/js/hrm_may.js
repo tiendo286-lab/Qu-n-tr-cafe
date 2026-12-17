@@ -23,7 +23,7 @@ import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026
 import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.17.8';
 import { apDungGhep } from './bln_cuoi.js?v=2026.12.17.8';
 import { xlsx } from './excel.js?v=2026.12.17.8';
-import { anhHrm, cungViec, fileCu, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.17.8';
+import { anhHrm, banViec, cungViec, fileCu, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soThay, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.17.8';
 import { rpc } from './sb.js?v=2026.12.17.8';
 
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`, dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -148,6 +148,9 @@ export async function viecMay({ soLai = false, may = '', go = false } = {}) {
       if (cho.length) bao.push(`Tuần ${dm(tu)}: ${cho.length} việc chờ file HRM tháng ${[...thieu].map(ml).join(', ')} — máy chưa làm.`);
       const doi = lam.length - cho.length - dung.length;
       if (doi) bao.push(`Tuần ${dm(tu)}: ${doi} việc số liệu đã đổi sau khi anh Đồng ý — máy không làm, anh Đồng ý lại.`);
+      // gỡ lịch ca nhờ quản lý tìm chỉ làm khi phiếu trừ đi cùng đã có trên HRM (rà soát cuối I1): phiếu trừ còn là việc (chưa lập / file chưa thấy) → giữ gỡ lịch tới lượt sau
+      const truChua = new Set(N.viec.filter((v) => v.loai === 'tru').map((v) => v.k)), choTru = dung.filter((s) => laGo(s) && truChua.has(banViec(s.k)));
+      if (choTru.length) { dung = dung.filter((s) => !choTru.includes(s)); bao.push(`Tuần ${dm(tu)}: ${choTru.length} việc gỡ lịch nhờ quản lý tìm chờ phiếu trừ có trên HRM — máy gỡ ở lượt sau.`); }
     }
     if (!dung.length && !xoa.length) continue;
     // thêm lịch ca bỏ (phần 3): việc mới thêm, Hoàn lại gỡ · gỡ lịch (phần 4): việc mới gỡ, Hoàn lại thêm lại
@@ -178,8 +181,8 @@ export async function choTinhLai(month) {
 export async function thayMay(month) {
   thangOk(month); quenNho();
   const [S, F] = await Promise.all([rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bc_hrm_file', { p_month: month })]);
-  const L = F?.luong?.data || null, so = (S?.so || []).filter((s) => ['da_lam', 'loi', 'cho'].includes(s.trang)).map(soD);
-  if (!L || !so.length) return { thay: 0 };
+  const L = F?.luong?.data || null, so = soThay(S?.so).map(soD);
+  if (!L || !so.some((s) => ['da_lam', 'loi', 'cho'].includes(s.trang))) return { thay: 0 };
   const tus = [...new Set(so.filter((s) => s.loai === 'lich' && !laGo(s)).map((s) => s.tu))];   // gỡ lịch (phần 4) so số phạt trong file, không cần tính lại tuần
   const khop = (await Promise.all(tus.map(napTuan))).flatMap((N) => N.khop);
   const ids = thayTren(L, so, khop);
