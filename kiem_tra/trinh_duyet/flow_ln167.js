@@ -24,23 +24,24 @@ export default async ({ sleep, out }) => {
     const order = () => $$('#hh-list .hh-go').map((x) => (x.textContent.match(/LN-[A-E]/) || [''])[0]).filter(Boolean).join(',');
 
     if (role !== 'kt') {
+      // ---- 18/12: lọc ngày của danh sách theo lần nhận — nay ở danh sách cũ dự phòng #/hang-hoa/cu (đường /hang-hoa/doi-soat sang trang Hàng hoá mới, thử ở flow_ivt2)
       // ---- 30/11: danh sách Đối soát cũ đã chuyển vào trang Nhận hàng hoá — hàng chờ vẫn hiện tất cả, cũ nhất trên (anh Tiến chốt 20/11)
       const has = (n) => $$('#hh-list .hh-go').some((x) => x.textContent.includes(n));
-      await go('#/hang-hoa/doi-soat?cn=1&tt=cho&nhanh=7_ngay&loai=giao', '#hh-list');
+      await go('#/hang-hoa/cu?cn=1&xem=toi&nhanh=7_ngay&loai=giao', '#hh-list');
       if (order().split(',').filter((x) => ['LN-A', 'LN-B', 'LN-C'].includes(x)).join(',') !== 'LN-A,LN-C,LN-B') throw new Error('Việc của tôi: hàng chờ phải hiện tất cả A,C,B (cũ nhất trên) dù lọc 7 ngày — có ' + order());
       if (has('LN-D')) throw new Error('Việc của tôi: không được có D (chưa nhận)');
       res.push('Chờ đối soát: luôn hiện tất cả, cũ nhất trên');
       wide();
-      await go('#/hang-hoa/doi-soat?cn=1&tt=dang', '#hh-list');
+      await go('#/hang-hoa/cu?cn=1&xem=cho', '#hh-list');
       if (order() !== 'LN-D') throw new Error('Chưa nhận: chỉ có D — có ' + order());
       // Đã đối soát: đủ 3 loại, Ngày đối soát 7 ngày → E
-      await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=7_ngay', '#hh-list');
+      await go('#/hang-hoa/cu?cn=1&xem=ds&loai=ds&nhanh=7_ngay', '#hh-list');
       if (!has('LN-E') || has('LN-A')) throw new Error('Đã đối soát (Ngày đối soát 7 ngày): phải có E, không có A — có ' + order());
       const E0 = $$('#hh-list .hh-day').map((x) => x.textContent).join('|');
       if (!E0.includes('Đối soát ngày ' + add(day, -1).split('-').reverse().join('/'))) throw new Error('Đã đối soát: phải nhóm theo ngày đối soát — có ' + E0);
-      await go('#/hang-hoa/doi-soat?cn=1&tt=xong&loai=ds&nhanh=hom_nay', '#hh-list');
+      await go('#/hang-hoa/cu?cn=1&xem=ds&loai=ds&nhanh=hom_nay', '#hh-list');
       if (has('LN-E')) throw new Error('Đã đối soát (Ngày đối soát hôm nay): không được có E (đối soát hôm qua)');
-      res.push('Chưa nhận đúng; Đã đối soát lọc đúng (đường dẫn cũ)');
+      res.push('Chưa nhận đúng; Đã đối soát lọc đúng (danh sách cũ dự phòng)');
       wide();
       // 08/12 (anh Tiến): trang Nhận hàng hoá chỉ lọc Tháng + Cơ sở (đường dẫn cũ nhanh / loai vẫn mở đúng — phần trên); không còn nhớ khoảng ngày
     }

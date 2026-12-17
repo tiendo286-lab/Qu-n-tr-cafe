@@ -41,7 +41,7 @@ export default async ({ sleep, out }) => {
     r.push(`bước 3: ${txt('.gh-steps')} · ảnh HĐ ${!!$('#gh-step3 img')} · danh sách: ${$$('.gh-cmp').map((x) => x.innerText.replace(/\s+/g, ' ')).join(' / ')}`);
     r.push(`cảnh báo: ${txt('.gh-warnbox')} · nút: ${txt('#gh-send')} · ${W()}`);
     // 17/12: từ 30/11 gửi xong về trang Nhận hàng hoá mới #/hang-hoa?cn=… (danh sách #hh-list), không còn danh sách cũ .gh-wrap .card
-    $('#gh-send').click(); await sleep(3000); await wait('#hh-list');
+    $('#gh-send').click(); await sleep(3000); await wait('#ivt-page');   // 18/12: quản lý / Chủ về trang Hàng hoá theo phiếu IVT (#ivt-page); thẻ theo lần nhận ở danh sách cũ #/hang-hoa/cu
     let D = (await rpc('app_nh_list', { p_month: day.slice(0, 7), p_branch: 1 })).rows.find((x) => x.id === id);
     r.push(`máy chủ: ${D.state} · HĐ giao ${!!D.deliv_path} · ${D.lines.map((l) => l.name.split(' ')[0] + '=' + l.qty_received + (l.qty_invoice == null ? '(ngoài)' : '')).join(' ')}`);
     // ---- PXT106B (ĐK): nhận đủ, tài xế không mang hoá đơn giao
@@ -52,7 +52,7 @@ export default async ({ sleep, out }) => {
     r.push(`nhận đủ: ${txt('#gh-step3 .alert')} · ${txt('.gh-okbox')} · nút: ${txt('#gh-send')}`);
     $('#gh-send').click(); await sleep(3000);
     // ---- ② quản lý: danh sách
-    await go('#/hang-hoa/doi-soat', '#hh-list');
+    await go('#/hang-hoa/cu?xem=toi', '#hh-list');   // 18/12: quản lý / Chủ về trang Hàng hoá theo phiếu IVT (#ivt-page); thẻ theo lần nhận ở danh sách cũ #/hang-hoa/cu
     r.push(`danh sách: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · ${$$('.hh-chips a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')}`);
     r.push(`thẻ: ${$$('.hh-card').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 130)).join(' // ')} · ${W()}`);
     // ---- đối soát PXT106
@@ -78,7 +78,7 @@ export default async ({ sleep, out }) => {
     await go('#/hang-hoa/kiem-soat?cn=1', '.ks-wrap');
     r.push(`Kiểm soát LHP: ${$$('.ks-h').map((h) => h.innerText.replace(/\s+/g, ' ')).join(' | ')} · ${$$('.ks-sec .ks-row').map((x) => x.querySelector('.grow').innerText.replace(/\s+/g, ' ').slice(0, 60)).join(' // ')} · ${W()}`);
     // ---- mở lại đối soát
-    await go('#/hang-hoa/doi-soat?tt=xong&cn=1', '#hh-list');
+    await go('#/hang-hoa/cu?xem=ds&cn=1', '#hh-list');   // 18/12: quản lý / Chủ về trang Hàng hoá theo phiếu IVT (#ivt-page); thẻ theo lần nhận ở danh sách cũ #/hang-hoa/cu
     r.push(`đã xong: ${$$('.hh-card').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 110)).join(' // ')}`);
     $('.hh-reopen').click(); await sleep(3000); await wait('.ds-top');
     const C1 = await rpc('app_gh_control', { p_branch: 1, p_month: day.slice(0, 7) });

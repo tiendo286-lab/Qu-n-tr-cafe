@@ -1,4 +1,5 @@
-// Thanh toán kho theo từng phiếu (tệp 292, anh Tiến chốt 08/12/2026). role = chu | kt | ql, máy tính + --phone.
+// Thanh toán kho theo từng phiếu (tệp 292, anh Tiến chốt 08/12/2026) — 18/12 (tệp 317 + 318) làm ngay trên trang Hàng hoá (bỏ thẻ Thanh toán kho;
+//  chỉ trả phiếu đã tích "Đã nhập kho IVT"; chỉ Chủ có ô tích trong dòng). role = chu | kt | ql, máy tính + --phone.
 //  Chủ tích phiếu đủ bước → dòng tổng cộng đúng tiền, chia theo cơ sở · phiếu chưa đủ bước: ô tích mờ + lý do ·
 //  Trả kho: hộp không có ô số tiền, ghi "Lấy từ tiền đã thu về của quán" → phiếu "Chờ kế toán nhận tiền", khoá ô tích ·
 //  Kế toán xem được, không tích / không trả · quản lý cơ sở chỉ thấy phiếu cơ sở mình · điện thoại không tràn ngang.
@@ -22,48 +23,51 @@ export default async ({ sleep, out }) => {
     const A = inv(1, b1, '2026-11-03', 'TT289-A', 1200000, { cu_at: '2026-12-08 09:00:00', ivt_at: '2026-12-08 09:10:00' });   // tệp 318: chỉ trả phiếu đã tích "Đã nhập kho IVT"
     const B = inv(2, b2, '2026-11-16', 'TT289-B', 800000, { ivt_at: '2026-11-17 09:00:00' });
     const C = inv(3, b1, '2026-11-20', 'TT289-C', 500000, { kt_at: null });
+    const D = inv(5, b2, '2026-11-18', 'TT289-D', 300000, {});   // đủ bước, còn món thiếu chờ kho mang → chưa nhập kho IVT được (tệp 317)
     const G = inv(4, b1, '2026-11-24', null, null, { state: 'cho_hoa_don', kt_at: null });   // tệp 293: lần nhận chưa có hoá đơn kho
-    T.delivery_invoices.push(A, B, C, G);
-    T.delivery_followups.push({ id: id0 + 50, invoice_id: B.id, branch_id: b2.id, kind: 'bu', status: 'cho', name: 'Sữa đặc thử', unit: 'Hộp', qty: 2 });
+    T.delivery_invoices.push(A, B, C, D, G);
+    { const lid = Math.max(0, ...T.delivery_lines.map((l) => l.id)) + 100;   // D nhận 3 / phiếu 5 Hộp → dòng con Hàng thiếu (kho còn nợ 2)
+      T.delivery_lines.push({ id: lid, invoice_id: D.id, sort: lid, name: 'Sữa đặc thử', unit: 'Hộp', qty_invoice: 5, qty_received: 3, qty_checked: 3, checked_at: D.recon_at, kt_checked_at: D.kt_at, price: 60000, amount: 300000 }); }
+    T.delivery_followups.push({ id: id0 + 50, invoice_id: D.id, branch_id: b2.id, kind: 'bu', status: 'cho', name: 'Sữa đặc thử', unit: 'Hộp', qty: 2 });
     if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id }); }
     if (!chu) T.hh_ticks.push({ invoice_id: A.id, by_account: 1, at: '2026-12-08 09:30:00' });
-    const row = (x) => $(`.tt-r[data-id="${x.id}"]`); const chk = (x) => row(x)?.querySelector('input.tt-chk');
+    const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const chk = (x) => row(x)?.querySelector('input.tt-chk');
 
-    await go('#/hang-hoa?tab=tt', '#tt-wrap');   // 08/12: chỉ xem theo tháng — chưa chọn tháng thì mở tháng cũ nhất còn phiếu chưa trả
-    { const sel = $('#tt-thang'), m0 = ((await rpc('app_hh_tt', { p_month: null, p_branch: null })).rows || []).map((r) => String(r.work_date).slice(0, 7)).sort()[0];
-      check(!!$('#tt-cs a.on') && sel && ![...sel.options].some((o) => !o.value) && sel.value === m0, `Lọc Tháng + Cơ sở, tự mở tháng cũ nhất còn nợ (${sel?.value} / ${m0})`); }
-    await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
-    { const d = all('.tt-r[data-id]').map((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.work_date || '');
+    await go('#/hang-hoa?tab=tt', '#ivt-page');   // đường cũ thẻ Thanh toán kho → trang Hàng hoá
+    { const sel = $('#ivt-thang');
+      check(!!$('#ivt-cs a.on') && sel && ![...sel.options].some((o) => !o.value) && !$('.hh-tabs') && !/tab=/.test(location.hash), `Lọc Tháng + Cơ sở ngay trên trang Hàng hoá, không còn thẻ Thanh toán kho (${sel?.value} · ${location.hash})`); }
+    await go('#/hang-hoa?thang=2026-11', '#ivt-page');
+    { const d = all('.ivt-row[data-id]').map((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.work_date || '');
       check(d.length >= 3 && d.every((x, k) => !k || d[k - 1] >= x) && d.every((x) => x.startsWith('2026-11')), `Phiếu tháng 11 xếp ngày mới nhất trước (${d.join(' ')})`); }
-    if (!ql) { await go(`#/hang-hoa?tab=tt&thang=2026-11&cn=${b2.id}`, '#tt-wrap');
-      check(!!row(B) && !row(A) && all('.tt-r[data-id]').every((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.branch_id === b2.id), 'Lọc cơ sở: chỉ hiện phiếu của cơ sở đó');
-      check(/cn=/.test($('.hh-tabs a').getAttribute('href') || ''), 'Sang thẻ khác giữ cơ sở đang chọn');
-      await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap'); }
-    check(/Thanh toán kho/i.test(txt($('.hh-tabs .on'))), `Thẻ "Thanh toán kho" đang chọn (${txt($('.hh-tabs .on'))})`);
+    if (!ql) { await go(`#/hang-hoa?thang=2026-11&cn=${b2.id}`, '#ivt-page');
+      check(!!row(B) && !row(A) && all('.ivt-row[data-id]').every((r) => T.delivery_invoices.find((i) => i.id === Number(r.dataset.id))?.branch_id === b2.id), 'Lọc cơ sở: chỉ hiện phiếu của cơ sở đó');
+      check(/cn=/.test($('#ivt-xem a').getAttribute('href') || ''), 'Sang lọc khác giữ cơ sở đang chọn');
+      await go('#/hang-hoa?thang=2026-11', '#ivt-page'); }
+    check(!$('.hh-tabs') && (!chu || !!$('#ivt-pay')), chu ? 'Phần trả kho nằm ngay trên trang Hàng hoá' : 'Trang Hàng hoá (không còn thẻ Thanh toán kho)');
     check(!!row(A) && !!row(C), 'Thấy phiếu cơ sở của mình');
     check(/Phiếu cũ, nhập bù/i.test(txt(row(A))), 'Phiếu 03/11 mang nhãn "Phiếu cũ, nhập bù"');
-    check(chk(C)?.disabled && /kế toán đối soát/i.test(txt(row(C))), `Phiếu chưa đủ bước: ô tích mờ + lý do (${txt(row(C))})`);
-    check(!!row(G) && chk(G)?.disabled && /Chưa có hoá đơn/.test(txt(row(G))) && /ghép hoá đơn/i.test(txt(row(G))) && /—/.test(txt(row(G))), `Lần nhận chưa có hoá đơn: hiện mờ, không tích được (${txt(row(G))})`);
-    if (!ql) check(/Còn 1 món thiếu chờ giao bù/i.test(txt(row(B))), `Phiếu còn hàng thiếu có dấu (${txt(row(B))})`);
+    check((chu ? chk(C)?.disabled && /Chưa trả được/.test(tc(row(C))) : !chk(C)) && /kế toán/i.test(tc(row(C))), `Phiếu chưa đủ bước: ${chu ? 'ô tích mờ + lý do' : 'không có ô tích'} (${tc(row(C)).slice(0, 160)})`);
+    check(!!row(G) && !chk(G) && /Chưa có phiếu IVT/.test(tc(row(G))) && /ghép/i.test(tc(row(G))) && /—/.test(tc(row(G))), `Lần nhận chưa có hoá đơn: không tích được, chờ ghép phiếu (${tc(row(G)).slice(-200)})`);
+    if (!ql) check(!!$(`.ivt-con[data-con="thieu"][data-of="${D.id}"]`) && (chu ? chk(D)?.disabled && /Chưa tích Đã nhập kho IVT/.test(tc(row(D))) : !chk(D)), `Phiếu còn hàng thiếu: dòng con Hàng thiếu, chưa nhập kho IVT nên chưa trả được (con: ${all(`.ivt-con[data-of="${D.id}"]`).map((x) => x.dataset.con + '/' + x.className).join(',')} · ${tc(row(D)).slice(0, 140)})`);
     check(!!$('#tt-tong') && $('#tt-tong').innerText.includes(b1.display_code || b1.code), 'Có bảng tổng theo tháng và cơ sở');
     if (ql) {
       check(!row(B), 'Quản lý cơ sở không thấy phiếu cơ sở khác');
-      check(!$('#tt-tra') && !$('#tt-bu') && !$('#tt-het') && !$('#tt-bohet') && all('input.tt-chk').every((i) => i.disabled), 'Quản lý cơ sở không tích, không tích hết, không trả, không bù trừ');
+      check(!$('#tt-tra') && !$('#tt-bu') && !$('#tt-het') && !$('#tt-bohet') && !all('input.tt-chk').length, 'Quản lý cơ sở không tích, không tích hết, không trả, không bù trừ');
     }
     if (kt) {
       check(!!row(B), 'Kế toán thấy mọi cơ sở');
-      check(all('input.tt-chk').every((i) => i.disabled), 'Kế toán: ô tích đều mờ');
+      check(!all('input.tt-chk').length, 'Kế toán: không có ô tích (chỉ Chủ tích)');
       check(!$('#tt-tra') && !$('#tt-het') && !$('#tt-bohet'), 'Kế toán không có nút Trả kho, Tích hết, Bỏ tích hết');
       check(/Đã tích/i.test(txt(row(A))), `Phiếu Chủ đã tích hiện "Đã tích" (${txt(row(A))})`);
       // bù trừ: phiếu LHP Chủ đã tích ↔ tiền kho đang nợ LHP (Chủ, Kế toán)
       check(!!$('#tt-bu') && $('#tt-bu').disabled && /Kho không nợ/.test(txt($('#tt-bu-ly'))), `Kho chưa nợ LHP: nút Bù trừ khoá (${txt($('#tt-bu-ly'))})`);
       window.__P5.kho.gd.push({ id: 90, loai: 'muon_ck', trang_thai: 'xong', ngay: '2026-12-01', so_tien: 2000000, rows: [] });
-      await go('#/hang-hoa?tab=tt&thang=2026-11', '#tt-wrap');
+      await go('#/hang-hoa?thang=2026-11', '#ivt-page');
       check(!!$('#tt-bu') && !$('#tt-bu').disabled, 'Kế toán có nút Bù trừ khi phiếu đã tích đều của LHP');
       $('#tt-bu').click(); await sleep(500); const db = $('dialog[open]');
       check(db && txt(db).includes(vnd(1200000)) && !db.querySelector('[name=so]'), 'Hộp bù trừ: đúng tổng phiếu, không có ô số tiền');
       db?.querySelector('form')?.requestSubmit(); await sleep(1500);
-      check(/Đã bù trừ/i.test(txt(row(A))) && chk(A)?.disabled, `Xem tháng 11: phiếu "Đã bù trừ", khoá (${txt(row(A))})`);
+      await wait('#ivt-page'); check(/Đã bù trừ/i.test(txt(row(A))) && !chk(A), `Xem tháng 11: phiếu "Đã bù trừ" (${txt(row(A)).slice(0, 160)})`);
     }
     if (chu) {
       check(/0 phiếu/.test(txt($('#tt-sum'))), `Chưa tích: dòng tổng 0 phiếu (${txt($('#tt-sum'))})`);
@@ -72,11 +76,11 @@ export default async ({ sleep, out }) => {
       { const ids = all('input.tt-chk').filter((i) => !i.disabled && !i.checked).map((i) => Number(i.closest('[data-id]').dataset.id));
         const tien = ids.reduce((t, id) => t + Number(T.delivery_invoices.find((x) => x.id === id)?.total || 0), 0);
         check(!!$('#tt-het') && tc($('#tt-het')).includes(`Tích hết ${ids.length} phiếu`) && tc($('#tt-het')).includes(vnd(tien)), `Nút "Tích hết" ghi đúng số phiếu đủ bước và tiền (${tc($('#tt-het'))} / ${ids.length} · ${vnd(tien)})`);
-        check(ids.includes(A.id) && ids.includes(B.id) && !ids.includes(C.id) && !ids.includes(G.id), 'Tích hết chỉ lấy phiếu đủ bước (bỏ phiếu chưa xong bước, chưa có hoá đơn)');
+        check(ids.includes(A.id) && ids.includes(B.id) && !ids.includes(C.id) && !ids.includes(D.id) && !ids.includes(G.id), 'Tích hết chỉ lấy phiếu đủ bước + đã nhập kho IVT (bỏ phiếu chưa xong bước, còn thiếu, chưa có hoá đơn)');
         check(!$('#tt-bohet'), 'Chưa tích phiếu nào: không có nút "Bỏ tích hết"');
         $('#tt-het').click(); await sleep(1500);
         const s = txt($('#tt-sum'));
-        check(s.includes(`${ids.length} phiếu`) && s.includes(vnd(tien)) && ids.every((id) => T.hh_ticks.some((t) => t.invoice_id === id)) && ids.every((id) => $(`.tt-r[data-id="${id}"] input.tt-chk`)?.checked), `Bấm Tích hết: ${ids.length} phiếu · ${vnd(tien)}, ô tích đều có dấu (${s})`);
+        check(s.includes(`${ids.length} phiếu`) && s.includes(vnd(tien)) && ids.every((id) => T.hh_ticks.some((t) => t.invoice_id === id)) && ids.every((id) => $(`.ivt-row[data-id="${id}"] input.tt-chk`)?.checked), `Bấm Tích hết: ${ids.length} phiếu · ${vnd(tien)}, ô tích đều có dấu (${s})`);
         check(!$('#tt-het') && !!$('#tt-bohet') && tc($('#tt-bohet')).includes(`${ids.length} phiếu`), `Đã tích hết: còn nút "Bỏ tích hết" (${tc($('#tt-bohet'))})`);
         check(noOverflow(), 'Sau Tích hết không tràn ngang');
         chk(A).click(); await sleep(900);   // bỏ một phiếu → nút tích hết hiện lại, chỉ còn 1 phiếu

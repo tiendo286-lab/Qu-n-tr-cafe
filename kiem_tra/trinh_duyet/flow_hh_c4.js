@@ -10,7 +10,8 @@ export default async ({ sleep, out }) => {
     location.hash = '#/__tam'; await sleep(200); location.hash = '#/hang-hoa/doi-soat?cn=1'; await sleep(2500);
     const h = location.hash; const ds = role === 'ql' || role === 'chu';
     // 30/11 (anh Tiến: "đưa sang rồi bỏ"): danh sách Đối soát cũ đã bỏ — ai cũng về trang Nhận hàng hoá; chỉ người có quyền Đối soát mới có nút / mục đối soát
-    ok(h.startsWith('#/hang-hoa?') && h.includes('cn=1') && !!$('#hh-list'), `${role}: đường cũ → trang Nhận hàng hoá, giữ cơ sở (${h})`);
+    // 18/12: quản lý / kế toán / Chủ sang trang Hàng hoá theo phiếu IVT (#ivt-page), nhân viên vẫn màn nhận hàng của mình
+    ok(h.startsWith('#/hang-hoa?') && h.includes('cn=1') && (role === 'nv' ? !!$('#hh-list') : !!$('#ivt-page')), `${role}: đường cũ → trang Hàng hoá, giữ cơ sở (${h})`);
     ok(ds === h.includes('xem=toi'), `${role}: có quyền Đối soát thì mở Việc của tôi`);
     if (!ds) ok(![...document.querySelectorAll('.hh-act a, .hh-reopen')].some((a) => /ĐỐI SOÁT|MỞ LẠI/i.test(a.innerText)) && !/Bạn không có quyền/.test($('#root')?.innerText || ''), `${role}: không có nút đối soát, không báo lỗi quyền`);
     ok(!document.querySelector('#root .alert.error:not([hidden])'), `${role}: không báo lỗi`);

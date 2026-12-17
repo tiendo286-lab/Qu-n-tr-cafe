@@ -20,7 +20,7 @@ export default async ({ sleep, out }) => {
     const cv = document.createElement('canvas'); cv.width = 60; cv.height = 40; cv.getContext('2d').fillRect(0, 0, 60, 40);
     const img = () => new Promise((ok) => cv.toBlob((b) => ok(new File([b], 'hang.png', { type: 'image/png' })), 'image/png'));
     // menu
-    await go('#/hang-hoa/nhan', '#hh-list');
+    await go('#/hang-hoa/nhan', '#ivt-page');   // 18/12: quản lý / Chủ về trang Hàng hoá theo phiếu IVT (#ivt-page); thẻ theo lần nhận ở danh sách cũ #/hang-hoa/cu
     r.push(`menu Hàng hoá: ${$$('.hub-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')} · Quản lý ca còn Giao hàng: ${/Giao hàng/.test(txt('.sidebar'))} · ${W()}`);
     r.push(`trang Nhận hàng: ${$$('.branch-tabs a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' ')} · thẻ: ${txt('.hh-card').slice(0, 90)} · nút không HĐ ${!!$('.gh-nohd, #hh-nohd')}`);
     // Chốt ca không còn thẻ hàng (17/12: từ 01/12 Chốt ca xem từng ngày, không còn bảng tuần .cw-bar → nhận trang bằng thanh ngày .ccn-bar như flow_ccn)
@@ -46,7 +46,7 @@ export default async ({ sleep, out }) => {
     await wait('#gh-dshot', 300); setFiles($('#gh-dshot'), [await img()]); await sleep(3000); await wait('#gh-send', 300); 
     r.push(`hết món: ${txt('.gh-prog')} · nút ${txt('#gh-send')}`);
     // 17/12: từ 30/11 gửi xong về trang Nhận hàng hoá mới #/hang-hoa?cn=… (danh sách #hh-list), không còn danh sách cũ .gh-wrap .card
-    $('#gh-send').click(); await sleep(3000); await wait('#hh-list');
+    $('#gh-send').click(); await sleep(3000); await wait('#ivt-page');   // 18/12: quản lý / Chủ về trang Hàng hoá theo phiếu IVT (#ivt-page); thẻ theo lần nhận ở danh sách cũ #/hang-hoa/cu
     let G = await rpc('app_gh_inbox', { p_branch: 1 }); let D = G.rows.find((x) => x.id === id);
     r.push(`sau gửi: ${D.state} · phiếu ca ${D.received_report_id ?? 'không gắn'} · ${D.lines.map((l) => l.name.split(' ')[0] + '=' + l.qty_received).join(' ')} · ${D.photos.length} ảnh · về ${location.hash}`);
     // tệp 271: không còn tự gõ món nhận không hoá đơn — quản lý tạo phiếu giao trước (chọn món từ danh sách), nhân viên nhận như hàng có hoá đơn
@@ -63,7 +63,7 @@ export default async ({ sleep, out }) => {
     r.push(`phiếu giao máy chủ: ${K.state} · ${K.lines.map((l) => l.name + '=' + l.qty_received + '/' + l.qty_plan + ' ' + (l.unit || '')).join(', ')} · ${K.photos.length} ảnh · về ${location.hash}`);
     if (K.state !== 'cho_hoa_don' || K.lines.some((l) => Number(l.qty_received) !== Number(l.qty_plan))) window.__ERR.push('Phiếu giao không hoá đơn nhận sai: ' + K.state);
     // đối soát
-    await go('#/hang-hoa/doi-soat?cn=1', '#hh-list');
+    await go('#/hang-hoa/cu?cn=1&xem=toi', '#hh-list');   // 18/12: quản lý / Chủ về trang Hàng hoá theo phiếu IVT (#ivt-page); thẻ theo lần nhận ở danh sách cũ #/hang-hoa/cu
     r.push(`trang Đối soát: ${$$('.hh-chips a').map((a) => a.innerText.replace(/\s+/g, ' ')).join(' | ')} · ${W()}`);
     await go('#/hang-hoa/doi-soat?ds=' + id, '.ds-top');
     for (let k = 0; k < 8 && $('.gh-one, .gh-all'); k++) { $('.gh-one, .gh-all').click(); await sleep(1200); }

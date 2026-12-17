@@ -24,8 +24,8 @@ export default async ({ sleep, out }) => {
     } else {
       ok(k.size === 0 && LOG('app_hh_cs_khac').length === n0, `${role}: không hỏi, không ẩn gì`);
     }
-    location.hash = '#/__tam'; await sleep(200); location.hash = '#/hang-hoa'; await wait('#hh-list', 100); await sleep(1500);
-    ok(!!$('#hh-list') && !document.querySelector('#root .alert.error:not([hidden])'), `${role}: trang Nhận hàng hoá mở bình thường`);
+    location.hash = '#/__tam'; await sleep(200); location.hash = '#/hang-hoa'; await wait('#ivt-page .ivt-tong', 100); await sleep(1500);   // 18/12: trang Hàng hoá = theo phiếu IVT
+    ok(!!$('#ivt-page .ivt-tong') && !$('#ivt-loi') && !document.querySelector('#root .alert.error:not([hidden])'), `${role}: trang Hàng hoá mở bình thường`);
     if (window.innerWidth <= 400) ok(document.documentElement.scrollWidth <= window.innerWidth + 1, `${role}: không tràn ngang`);
   } catch (e) { bad.push('LỖI CHẠY: ' + (e?.message || e)); }
   window.__RPC_HOOK = null; window.__HH_CS_KHAC = null;

@@ -73,8 +73,9 @@ export default async ({ sleep, out }) => {
     // ---- C24, C25
     if (!nv) {
       // 08/12/2026 (tệp 292, anh Tiến chốt): bỏ Chốt tháng hàng hoá — trả kho theo phiếu Chủ tích ở thẻ Thanh toán kho; huỷ lần trả ở Quỹ kho (bài flow_tt289, flow_ct242)
-      await go('#/hang-hoa?tab=chot&thang=' + day.slice(0, 7), '#tt-wrap');
-      check(!!$('#tt-wrap') && !$('#hh-lock') && !$('.hh-pay'), 'Đường cũ Chốt tháng mở thẻ Thanh toán kho, không còn nút Chốt / Thanh toán theo tháng');
+      // 18/12 (tệp 317 + 318): bỏ thẻ Thanh toán kho — đường cũ ?tab=chot mở trang Hàng hoá (trả kho ngay trên trang)
+      await go('#/hang-hoa?tab=chot&thang=' + day.slice(0, 7), '#ivt-page');
+      check(!!$('#ivt-page') && !$('.hh-tabs') && !$('#hh-lock') && !$('.hh-pay'), `Đường cũ Chốt tháng mở trang Hàng hoá, không còn nút Chốt / Thanh toán theo tháng (${location.hash})`);
       check(!!$('#tt-tra') === chu, 'Chỉ Chủ có nút Trả kho');
       // ---- V10
       if (kt) { await go('#/hang-hoa?id=' + old.id, '.hh-wrap'); await sleep(600); check(!/Không tìm thấy/.test(txt($('.hh-wrap'))) && !!$('#hh-kt-done'), 'Lần nhận cũ chờ kế toán mở được'); }

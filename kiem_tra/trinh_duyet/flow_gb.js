@@ -38,8 +38,8 @@ export default async ({ sleep, out }) => {
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
 
     // ---- trang Nhận hàng dẫn sang Giao bù
-    await go('#/hang-hoa/nhan?cn=1', '#hh-list');   // 30/11: đường cũ tự sang trang Nhận hàng hoá
-    check(/Kho còn nợ 2 món/.test(txt($('#hh-bu-link, #hh-owed'))), 'Trang Nhận hàng có dòng "Kho còn nợ 2 món … nhận hàng giao bù"');
+    await go('#/hang-hoa/nhan?cn=1', '#ivt-page');   // 18/12: đường cũ tự sang trang Hàng hoá (theo phiếu IVT)
+    check(/Kho còn nợ 2 món/.test(($('#hh-bu-link, #hh-owed')?.textContent || '').replace(/\s+/g, ' ')), `Trang Hàng hoá có dòng "Kho còn nợ 2 món … nhận hàng giao bù" (${$('#hh-bu-link, #hh-owed')?.textContent || 'không có'})`);
     // ---- tab Giao bù
     await go('#/hang-hoa/giao-bu?cn=1', '#gb-page');
     const owedTxt = txt($('#gb-owed'));
@@ -66,7 +66,7 @@ export default async ({ sleep, out }) => {
       check(!all('a').some((a) => /Xác nhận hàng giao bù/.test(txt(a))), 'Nhân viên không có lối sang xác nhận');
     } else {
       // ---- Đối soát: phiếu gốc hiện lại
-      await go('#/hang-hoa/doi-soat', '#hh-list');
+      await go('#/hang-hoa/cu?xem=toi', '#hh-list');   // 18/12: thẻ theo lần nhận ở danh sách cũ dự phòng
       const bc = all('.hh-card').find((c) => /PXGB/.test(txt(c)));
       check(!!bc && /2 món giao bù .*chờ quản lý xác nhận/i.test(txt(bc)), 'Việc của tôi: phiếu gốc có dòng "2 món giao bù — chờ quản lý xác nhận"');
       [...bc.querySelectorAll('.hh-act a')].find((a) => /XÁC NHẬN GIAO BÙ/i.test(txt(a)))?.click(); await wait('#gh-bu', 80); await sleep(900);

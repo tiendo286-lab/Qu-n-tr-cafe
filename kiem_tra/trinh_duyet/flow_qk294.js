@@ -31,7 +31,7 @@ export default async ({ sleep, out }) => {
     ok(/chờ kế toán/i.test(txt('#qk-cho h2')) && /\b14\b/.test(txt('#qk-cho h2')), `khung Chờ kế toán đếm 14 khoản (12 trả hộ + 1 Kho chi + 1 lần quán trả) (${txt('#qk-cho h2')})`);
     ok(txt('#qk-ton') === '700.000', `Tồn tài khoản kho = 5.000.000 + 200.000 − 4.000.000 − 500.000 (${txt('#qk-ton')})`);
     ok(txt('#qk-lhp') === '1.300.000', `Kho nợ LHP = 13 khoản trả hộ chưa trả (${txt('#qk-lhp')})`);
-    ok(/LHP/.test(txt('#qk-no')) && /ĐK/.test(txt('#qk-no')) && !!$('#qk-no a[href="#/hang-hoa?tab=tt"]'), `Quán còn nợ kho + link Thanh toán kho (${txt('#qk-no').slice(0, 120)})`);
+    ok(/LHP/.test(txt('#qk-no')) && /ĐK/.test(txt('#qk-no')) && !!$('#qk-no a[href="#/hang-hoa?xem=tra"]'), `Quán còn nợ kho + link sang Hàng hoá › Trả được (18/12: bỏ thẻ Thanh toán kho) (${txt('#qk-no').slice(0, 120)})`);
     const xnRows = () => $$('#qk-cho [data-xr]').filter((r) => !r.hidden && r.offsetParent);
     ok(xnRows().length === 10 && /Xem hết/.test(txt('#qk-cho')), `chờ xác nhận hiện 10 dòng + Xem hết (${xnRows().length})`);
     $('#qk-cho [data-het]')?.click(); await sleep(200);
