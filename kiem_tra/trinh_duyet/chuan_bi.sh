@@ -88,6 +88,7 @@ cp "$D/flow_pgxoa.js" "$W/test/"   # 15/12: Chủ xoá phiếu giao đã có ả
 cp "$D/flow_khd289.js" "$W/test/"   # tệp 288 + 289: Chủ bật quản lý tạo phiếu giao cho mọi cơ sở
 cp "$D/flow_cl272.js" "$W/test/"   # tệp 272: mở phiếu nhận cũ gõ sai tên ra chọn lại món đúng
 cp "$D/flow_tt289.js" "$D/flow_ivt1.js" "$W/test/"   # tệp 292: thanh toán kho theo từng phiếu, phiếu cũ nhập bù
+cp "$D/flow_ivt2.js" "$W/test/"   # tệp 317 + 318: trang Hàng hoá mới — quyền theo bước, trả kho trên trang
 cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành thẻ của Kế toán · flow_qk294 (tệp 294)
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được

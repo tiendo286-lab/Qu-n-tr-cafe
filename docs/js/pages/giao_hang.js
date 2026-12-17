@@ -65,7 +65,7 @@ async function receivePage(id, params = {}, can = () => false) {
   const back = d ? qs(HH, { cn: d.branch_id }) : HH;
   const why = !d ? 'Không tìm thấy lần giao này (quản lý đã đối soát xong, hoặc kế toán đã xoá phiếu).'
     : !G.can_recv ? 'Tài khoản của bạn không có quyền nhận hàng.'
-      : d.state !== 'dang_chuyen' && !d.staff_edit && !G.can_recon ? 'Báo nhận hàng chỉ sửa được trong ngày nhận.' : '';
+      : d.state !== 'dang_chuyen' && !d.staff_edit && !G.can_recon ? 'Quản lý đã bắt đầu soát lần nhận này — muốn sửa thì nhờ quản lý Bỏ soát, hoặc kế toán / Chủ mở lại.' : '';
   if (why) return { title: 'Nhận hàng', html: html`${GH_CSS}<div class="gh-wrap"><div class="page-head"><h1>Nhận hàng</h1></div><div class="alert warn">${why} <a href="${back}">‹ Về Nhận hàng hoá</a></div></div>` };
   const dr = draftGet(id);
   const Q = {}; const N = {};   // số thực nhận / ghi chú từng món

@@ -60,7 +60,7 @@ function motPhieu(d, t, con) {
     kt: !d ? O('mute', '—') : cu || x.kt_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : !x.recon_at ? O('mute', 'Chưa') : O('warn', coPhieu ? 'Chờ soát' : 'Chờ ghép'),
     ivt: !d ? O('mute', '—') : daNhapIvt ? O('ok', `Đã nhập ${dm(x.ivt_at)}`) : !coPhieu ? O('mute', 'Chưa có phiếu IVT')
       : cu ? O('warn', 'Chờ nhập') : !x.kt_at ? O('mute', 'Chưa') : nThieu ? O('warn', 'Chờ hàng thiếu') : O('warn', 'Chờ nhập'),
-    tra: !tt ? O('mute', '—') : daTra ? O('ok', 'Đã trả') : tra ? O('warn', 'Chờ kế toán nhận tiền') : !coPhieu ? O('mute', 'Chưa có tiền') : tt.tick ? O('ok', 'Đã tích') : O('mute', 'Chưa trả'),
+    tra: !tt ? O('mute', '—') : daTra ? O('ok', tra.loai === 'bu_tru' ? 'Đã bù trừ' : 'Đã trả') : tra ? O('warn', 'Chờ kế toán nhận tiền') : !coPhieu ? O('mute', 'Chưa có tiền') : tt.tick ? O('ok', 'Đã tích') : O('mute', 'Chưa trả'),
   };
 
   // Đang chờ ai — xét lần lượt theo đường đi của phiếu (thiết kế mục 5).
