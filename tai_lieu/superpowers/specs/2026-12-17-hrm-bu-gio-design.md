@@ -43,7 +43,7 @@ Anh đã chốt (16/12): "nếu đã có sẵn giờ check in hoặc out thì b�
 `tien` = mức phạt quên chấm HRM giữ (để hiện, không lập phiếu). Ca bỏ qua có lý do (trả tiền mặt, ca phát sinh, giờ web thiếu / sai) vào `bo`.
 Hai việc cùng số khi cùng loại, tiền, ngày, quán **và cùng giờ, cùng bên** (`cungViec`).
 
-**Máy chủ, tệp 315** (chạy lại được, vùng khoá 2 — chỉ sổ máy):
+**Máy chủ, tệp 316** (chạy lại được, vùng khoá 2 — chỉ sổ máy):
 - `hrm_sua_so`: thêm `loai 'gio'`, `nguon 'quen'`, cột `gio jsonb`.
 - `app_hrm_so_dong_y`: nhận `gio:<số>:<số>` — kiểm ca web có thật (`app__gio_ngay` của ngày đó: đúng phiếu, người, ngày, ca, quán) và giờ việc
   = giờ ra / vào của phiếu; `p_xoa` bỏ qua dòng bù giờ đã làm (không gỡ được).

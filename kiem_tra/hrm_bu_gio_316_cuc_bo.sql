@@ -1,5 +1,5 @@
--- Bài thử tệp 315 (máy bù giờ quên chấm công trên HRM — anh Tiến chốt 17/12/2026). TỰ HOÀN TÁC.
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/hrm_bu_gio_315_cuc_bo.sql   → đọc dòng "REPORT>> ĐẠT …"
+-- Bài thử tệp 316 (máy bù giờ quên chấm công trên HRM — anh Tiến chốt 17/12/2026). TỰ HOÀN TÁC.
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/hrm_bu_gio_316_cuc_bo.sql   → đọc dòng "REPORT>> ĐẠT …"
 -- Tuần giả 03/03/2025, nhân viên giả, phiếu ca giả (06:45 – 12:35).
 DO $test$
 declare chu public.accounts; br bigint; ea bigint; eb bigint; ec bigint; ed bigint; eg bigint; eh bigint; rid bigint; c1 bigint;

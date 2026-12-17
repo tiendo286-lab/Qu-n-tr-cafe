@@ -5,7 +5,7 @@
 //                            16/12: ngay[d] = dòng bảng lương ngày (khung Máy sửa trên HRM vẽ bảng theo ngày) · tien[tháng] = số HRM theo ngày (L.ngayTien)
 //                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).
 //   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, gio, phieu, xoaPhieu, thang, bao }.
-//                            gio (17/12, tệp 315) = bù giờ quên chấm công: { id, cs (tên chi nhánh HRM), ngay, ma, ten, ben ('ra' | 'vao'), gio (giờ điền), cu (giờ HRM đang có), caHrm, maSo }.
+//                            gio (17/12, tệp 316) = bù giờ quên chấm công: { id, cs (tên chi nhánh HRM), ngay, ma, ten, ben ('ra' | 'vao'), gio (giờ điền), cu (giờ HRM đang có), caHrm, maSo }.
 //                            may = mã máy của tiện ích: chỉ một máy giữ lượt (máy khác đang giữ → không việc, bao nói rõ; máy im 30 phút thì máy khác nhận).
 //                            Chỉ làm / tự Đồng ý tuần khi file HRM các tháng của tuần đã Tính lại lương + lấy SAU khi hết tuần (fileCu — rà soát I2).
 //                            phieu = mỗi (cộng / trừ × chi nhánh) một nhóm kèm dòng sổ (dong), CHƯA dựng file: HRM bắt buộc Email NV (thử thật 16/12)

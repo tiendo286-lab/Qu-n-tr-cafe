@@ -2,7 +2,7 @@
 //  Phần A — mô-đun web của máy (hrm_may.js, tiện ích gọi trong thẻ Milano): napTuan, viecMay (tự lập, số liệu đổi, quá 60 việc), ketMay, nkMay, choTinhLai, thayMay.
 //  Phần B — Chốt tháng › Đối soát lương HRM (anh Tiến chốt 16/12 tối: gộp, mỗi việc máy là dòng con "└ Máy sửa HRM" dưới người đó; nút Chốt tuần / Mở lại ở khung Chốt tuần đầu trang này — thẻ Chốt tuần ở Duyệt theo buổi đã bỏ).
 //  Phần C — Bảng lương theo ngày: phiếu của tuần đã chốt do máy lo (chữ ở cột Lệch chỗ nào, file Cuối tháng).
-//  Phần D — (17/12, tệp 315) bù giờ quên chấm công: HRM có giờ vào, quên chấm ra → máy điền giờ ra phiếu ca web, giữ phạt 20.000đ, không có Hoàn lại.
+//  Phần D — (17/12, tệp 316) bù giờ quên chấm công: HRM có giờ vào, quên chấm ra → máy điền giờ ra phiếu ca web, giữ phạt 20.000đ, không có Hoàn lại.
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_may (role=qlt: máy chạy được nhưng không tự Đồng ý; role=ql: bị chặn) và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? [...r.querySelectorAll(s)] : []), txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -334,7 +334,7 @@ export default async ({ sleep, out }) => {
     T.hrm_tuan[tu].dang_chot = true; await moBl();
     { const rong = $$('#root *').filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.bln-cuon, .bln-cal')).slice(0, 4).map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${[...x.classList].join('.')}`).join(' ');
       ok(document.documentElement.scrollWidth <= innerWidth + 1, `C9. bảng lương theo ngày: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth}${rong ? ' · rộng: ' + rong : ''})`); }
-    // ================= Phần D — bù giờ quên chấm công (bước 2, anh Tiến chốt 17/12/2026, tệp 315) =================
+    // ================= Phần D — bù giờ quên chấm công (bước 2, anh Tiến chốt 17/12/2026, tệp 316) =================
     // G đi làm ca Sáng ngày thử, phiếu ca 06:45 – 12:35, HRM có giờ vào 06:55 mà quên chấm ra → máy điền 12:35, tích phạt quên check-out (giữ 20.000đ).
     // G2 quên chấm ra mà phiếu ca chưa có giờ ra → máy bỏ qua, ghi lý do.
     { const G = E[5], G2 = E[6];

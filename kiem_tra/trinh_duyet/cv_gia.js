@@ -443,7 +443,7 @@ export function makeCv(T, me) {
       if (dem > 60) throw new Error(`Quá 60 việc một lần (${dem} việc) — anh xem lại tuần này, làm bớt bằng tay.`);
       for (const id of [...xo].sort((a, b) => a - b)) { const s = T.hrm_so.find((x) => x.id === id); if (!s) continue; if (s.tu !== p_tu) throw new Error(`Việc #${id} không thuộc tuần này.`);
         if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
-        else if (s.loai === 'gio') { /* tệp 315: bù giờ đã làm / lỗi không gỡ được trên HRM — giữ nguyên */ }
+        else if (s.loai === 'gio') { /* tệp 316: bù giờ đã làm / lỗi không gỡ được trên HRM — giữ nguyên */ }
         else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && s.co_san) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: 'Lịch có sẵn trên HRM — máy không gỡ' });
         else if (['da_lam', 'da_thay', 'loi'].includes(s.trang)) Object.assign(s, { trang: 'cho_xoa', loi: null, xoa_yc_luc: bay, xoa_yc_boi: me.account_id }); }
       T.hrm_so.filter((s) => s.tu === p_tu && s.trang === 'loi' && laiOk(s)).forEach((s) => Object.assign(s, { trang: 'cho', loi: null, dong_y_luc: bay, dong_y_boi: me.account_id, dong_y_may: may }));
@@ -460,7 +460,7 @@ export function makeCv(T, me) {
         if (!String(x.ma ?? '').trim()) throw new Error(`Việc ${k} thiếu mã nhân viên HRM.`);
         if (['lich', 'gio'].includes(loai) && !['Sáng', 'Chiều', 'Tối'].includes(x.ca)) throw new Error(`Việc ${k} không có hàng ca HRM.`);
         let gj = null;
-        if (loai === 'gio') {   // tệp 315: bù giờ — người trong khoá = người việc; giờ hợp lệ; ca web có thật (phiếu Hoàn thành, người đi làm) và giờ việc = giờ phiếu ca
+        if (loai === 'gio') {   // tệp 316: bù giờ — người trong khoá = người việc; giờ hợp lệ; ca web có thật (phiếu Hoàn thành, người đi làm) và giờ việc = giờ phiếu ca
           const g = x.gio, HM = /^([01]\d|2[0-3]):[0-5]\d$/, hh = (v) => { const m = String(v ?? '').match(/^\s*(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
           if (e == null || e !== Number(k.split(':')[2])) throw new Error(`Việc không hợp lệ (${k}).`);
           if (!g || typeof g !== 'object' || Array.isArray(g) || !['ra', 'vao'].includes(g.ben) || !HM.test(g.gio || '') || !HM.test(g.cu || '') || (g.ben === 'ra' ? g.gio <= g.cu : g.gio >= g.cu))
@@ -480,7 +480,7 @@ export function makeCv(T, me) {
     app_hrm_so_hoan({ p_id }) {
       if (me.role !== 'chu') throw new Error('Chỉ Chủ hoàn lại việc máy đã làm trên HRM.'); const s = T.hrm_so.find((x) => x.id === Number(p_id)), bay = now(); if (!s) throw new Error('Không có việc này.');
       if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
-      else if (s.loai === 'gio') throw new Error('Giờ máy đã bù trên HRM không hoàn lại được — sai thì anh sửa tay trên HRM (Bảng chấm công › Sửa công).');   // tệp 315
+      else if (s.loai === 'gio') throw new Error('Giờ máy đã bù trên HRM không hoàn lại được — sai thì anh sửa tay trên HRM (Bảng chấm công › Sửa công).');   // tệp 316
       else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && s.co_san) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: 'Lịch có sẵn trên HRM — máy không gỡ' });
       else if (['da_lam', 'da_thay', 'loi'].includes(s.trang)) Object.assign(s, { trang: 'cho_xoa', loi: null, xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
       else throw new Error(`Việc này đang "${s.trang}" — không hoàn lại được.`);
@@ -501,7 +501,7 @@ export function makeCv(T, me) {
       const san = ['lich', 'gio'].includes(s.loai) && ly === 'co_san' && (s.thu_lan || 0) <= 1;   // "có sẵn" chỉ tin ở lần thử đầu (rà soát I4)
       const HUY_GIO = 'Chủ huỷ đúng lúc máy đang làm — máy đã bù giờ trên HRM (không gỡ được)';
       if (s.trang === 'cho' && p_ok) Object.assign(s, { trang: 'da_lam', lam_luc: bay, co_san: san, loi: san ? (s.loai === 'gio' ? 'HRM đã có giờ này sẵn — máy không sửa' : 'HRM đã có lịch sẵn — máy không thêm') : null });
-      else if (s.trang === 'huy' && p_ok && s.loai === 'gio') {   // tệp 315: máy đã lưu → đã làm (không gỡ được); đã có dòng mới cùng khoá → giữ huỷ, ghi rõ
+      else if (s.trang === 'huy' && p_ok && s.loai === 'gio') {   // tệp 316: máy đã lưu → đã làm (không gỡ được); đã có dòng mới cùng khoá → giữ huỷ, ghi rõ
         if (!san) Object.assign(s, T.hrm_so.some((o) => o.k === s.k && o.id !== s.id && ['cho', 'da_lam', 'da_thay', 'loi'].includes(o.trang)) ? { lam_luc: bay, loi: HUY_GIO } : { trang: 'da_lam', lam_luc: bay, loi: HUY_GIO }); }
       else if (s.trang === 'huy' && p_ok) { if (!san) Object.assign(s, { trang: 'cho_xoa', lam_luc: bay, loi: 'Chủ huỷ đúng lúc máy đang làm — máy đã làm trên HRM, sẽ gỡ' }); }
       else if (s.trang === 'huy') { /* việc đã huỷ mà máy làm lỗi: không có gì trên HRM */ }

@@ -1,4 +1,4 @@
--- 315 (17/12/2026 — anh Tiến chốt tối 17/12: "Chốt, làm đi"): bước 2 đối soát HRM tuần — máy bù giờ quên chấm công trên HRM.
+-- 316 (17/12/2026 — anh Tiến chốt tối 17/12: "Chốt, làm đi"): bước 2 đối soát HRM tuần — máy bù giờ quên chấm công trên HRM.
 --   Ca có lịch HRM mà HRM có ĐÚNG MỘT giờ (quên chấm vào / ra): web lập việc 'gio' (nguồn 'quen', khoá gio:<phiếu ca>:<người>), Chủ tích → tiện ích bấm
 --   "Sửa công" ở Bảng chấm công HRM, điền giờ còn thiếu = giờ phiếu ca web, tích "Phạt quên check-in / check-out" (giữ phạt 20.000đ).
 --   · hrm_sua_so: thêm loại 'gio', nguồn 'quen', cột gio = { ben: 'ra' | 'vao', gio (giờ điền), cu (giờ HRM đang có), ca_hrm, tg }.
@@ -41,7 +41,7 @@ begin
     if s.trang = 'cho' then
       update public.hrm_sua_so set trang = 'huy', xoa_yc_luc = bay, xoa_yc_boi = a.id where id = s.id;
     elsif s.loai = 'gio' then
-      null;   -- tệp 315: bù giờ đã làm / lỗi không gỡ được trên HRM — giữ nguyên
+      null;   -- tệp 316: bù giờ đã làm / lỗi không gỡ được trên HRM — giữ nguyên
     elsif s.trang in ('da_lam', 'da_thay', 'loi') and s.loai = 'lich' and s.co_san then
       update public.hrm_sua_so set trang = 'da_hoan', xoa_yc_luc = bay, xoa_yc_boi = a.id, xoa_luc = bay, loi = 'Lịch có sẵn trên HRM — máy không gỡ' where id = s.id;
     elsif s.trang in ('da_lam', 'da_thay', 'loi') then
@@ -69,7 +69,7 @@ begin
     if coalesce(btrim(x ->> 'ma'), '') = '' then raise exception 'Việc % thiếu mã nhân viên HRM.', k; end if;
     if loai in ('lich', 'gio') and coalesce(ca, '') not in ('Sáng', 'Chiều', 'Tối') then raise exception 'Việc % không có hàng ca HRM.', k; end if;
     if loai = 'gio' then
-      -- tệp 315: bù giờ quên chấm công — người trong khoá = người việc; giờ hợp lệ; ca web có thật và giờ việc = giờ phiếu ca
+      -- tệp 316: bù giờ quên chấm công — người trong khoá = người việc; giờ hợp lệ; ca web có thật và giờ việc = giờ phiếu ca
       g := x -> 'gio';
       if emp is null or emp <> split_part(k, ':', 3)::bigint then raise exception 'Việc không hợp lệ (%).', k; end if;
       if jsonb_typeof(g) is distinct from 'object' or coalesce(g ->> 'ben', '') not in ('ra', 'vao')
@@ -113,7 +113,7 @@ begin
   if not found then raise exception 'Không có việc này.'; end if;
   if s.trang = 'cho' then
     update public.hrm_sua_so set trang = 'huy', xoa_yc_luc = bay, xoa_yc_boi = a.id where id = s.id;
-  elsif s.loai = 'gio' then   -- tệp 315
+  elsif s.loai = 'gio' then   -- tệp 316
     raise exception 'Giờ máy đã bù trên HRM không hoàn lại được — sai thì anh sửa tay trên HRM (Bảng chấm công › Sửa công).';
   elsif s.trang in ('da_lam', 'da_thay', 'loi') and s.loai = 'lich' and s.co_san then
     update public.hrm_sua_so set trang = 'da_hoan', xoa_yc_luc = bay, xoa_yc_boi = a.id, xoa_luc = bay, loi = 'Lịch có sẵn trên HRM — máy không gỡ' where id = s.id;
@@ -165,4 +165,4 @@ end $$;
 revoke all on function public.app_hrm_may_ket(bigint, boolean, text, text) from public, anon;
 grant execute on function public.app_hrm_may_ket(bigint, boolean, text, text) to authenticated;
 
-insert into public.app_migrations(file) values ('315_hrm_bu_gio.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('316_hrm_bu_gio.sql') on conflict (file) do nothing;
