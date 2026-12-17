@@ -5,10 +5,10 @@
 // Việc máy đã làm có lịch sử "trước → sau" (số HRM người · ngày · chi nhánh lúc anh cho làm — sổ cột truoc, tệp 314 — so với file HRM mới nhất).
 // Cho máy làm / Hoàn lại / "Từ nay tự lập không cần hỏi": chỉ Chủ (máy chủ cũng chặn); Quản lý tổng chỉ xem.
 // Việc máy tính bằng napTuan (hrm_may.js — nạp CHẶT, lỗi là báo; tính cả tuần, kể cả tuần vắt hai tháng); dòng người lấy từ bảng của trang.
-import { MAX_VIEC, PHAT_HRM_CA, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.17.5';
-import { napTuan } from './hrm_may.js?v=2026.12.17.5';
-import { rpc } from './sb.js?v=2026.12.17.5';
-import { html } from './ui.js?v=2026.12.17.5';
+import { MAX_VIEC, PHAT_HRM_CA, anhHrm, doiHrm, fileCu, hangCa, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.17.6';
+import { napTuan } from './hrm_may.js?v=2026.12.17.6';
+import { rpc } from './sb.js?v=2026.12.17.6';
+import { html } from './ui.js?v=2026.12.17.6';
 
 // Dòng con nằm trong ô trải 15 cột của bảng 1060px: phần chữ dính mép trái vùng cuộn và gói trong bề ngang đang thấy (100cqw của .bln-cuon) → không phải kéo ngang.
 export const MAY_CSS = `#bln .bln-cuon{container-type:inline-size}
