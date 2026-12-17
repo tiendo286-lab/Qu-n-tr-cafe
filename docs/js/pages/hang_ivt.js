@@ -59,6 +59,8 @@ const CSS = html`<style>
   .ivt-anhs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .ivt-anh { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: inherit; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
   .ivt-anh img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--subtle); }
+  .ivt-am b { font-weight: 600; } .ivt-am .ivt-kl { color: #b3261e; }
+  .ivt-anhs { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .ivt-lech { color: var(--bad-ink, #b3261e); font-size: 14px; font-weight: 600; }
   .ivt-dai { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; }
   .ivt-t[data-k="ivtxong"] { border-color: var(--ok-bg); } .ivt-t[data-k="ivtcho"] { border-color: var(--warn-bg); }
@@ -95,7 +97,7 @@ function khung(p, k) {
     ${p.ngoaiWeb ? html`<div class="st-meta">Web chưa có phiếu này nên chưa nhận được.</div>` : !c.nhanLuc && !p.cu ? html`<div class="st-meta">Chưa ai nhận hàng.</div>` : ''}
     ${kv('Người nhận', c.nhanAi)}${kv('Nhận lúc', gn(c.nhanLuc))}${kv('Ghi chú lúc nhận', c.nhanGhi)}
     ${kv('Ảnh nhận hàng', c.anh && c.anh.length ? `${c.anh.length} ảnh · ${[...new Set(c.anh.map((a) => a.ai).filter(Boolean))].join(', ')} · ${gn(c.anh[0].luc)}` : '')}
-    ${c.anh && c.anh.some((a) => a.path) ? html`<div class="ivt-anhs">${c.anh.filter((a) => a.path).map((a, i) => html`<a class="ivt-anh" target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${a.path}" alt="Ảnh nhận hàng ${i + 1}" loading="lazy"><span>${a.mon.length ? a.mon.join(' · ') : 'Ảnh ' + (i + 1)}</span><span class="st-meta">${a.ai} · ${gn(a.luc)}</span></a>`)}</div>` : ''}
+    ${c.anh && c.anh.some((a) => a.path) ? html`<div class="ivt-anhs">${c.anh.filter((a) => a.path).map((a, i) => html`<a class="ivt-anh" target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${a.path}" alt="Ảnh nhận hàng ${i + 1}" loading="lazy">${a.mon.length ? a.mon.map((m) => html`<span class="ivt-am"><b>${m.ten}</b> — nhận <b class="${m.ivt != null && m.nv !== m.ivt ? 'ivt-kl' : ''}">${so(m.nv)}</b>${m.ivt != null ? ` / phiếu ${so(m.ivt)}` : ' (ngoài phiếu)'}${m.dv ? ' ' + m.dv : ''}</span>`) : html`<span>Ảnh ${i + 1}</span>`}<span class="st-meta">${a.ai} · ${gn(a.luc)}</span></a>`)}</div>` : ''}
     ${kv('Hoá đơn giao kèm theo', c.nhanLuc ? (c.coHdGiao ? 'Có ảnh hoá đơn' : 'Không có') : '')}
     ${p.thua.map((u) => html`<div class="alert warn" style="margin:0">Hàng thừa: ${u.ten || 'món ngoài phiếu'} (${so(u.sl)}) — ${u.coPhieu ? 'kho đã làm phiếu riêng' : 'chờ kho làm thêm phiếu IVT'}</div>`)}
     ${p.mon.map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : 'off'}">${m.coAnh ? `${m.soAnh} ảnh` : 'Chưa có ảnh'}</span><span class="pill ${m.kieu}">${m.ghi}</span>`))}`;

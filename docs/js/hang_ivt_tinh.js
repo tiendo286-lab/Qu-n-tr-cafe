@@ -78,7 +78,7 @@ function motPhieu(d, t, con) {
     // thông tin từng bước (bấm vào bước để xem): ai làm, lúc nào, ghi chú
     ct: { taoAi: x.created_by || '', taoLuc: x.created_at || '', khAi: x.plan_by || '', khLuc: x.plan_at || '', khGhi: x.plan_note || '', kho: x.kho_name || '', tep: (x.files || []).length, ghi: x.note || '',
       giaoAi: x.deliv_by || '', giaoLuc: x.deliv_at || '', giaoGhi: x.deliv_note || '', nhanAi: x.received_by || '', nhanLuc: x.received_at || '', nhanGhi: x.receive_note || '',
-      anh: Array.isArray(x.photos) ? x.photos.map((a) => ({ ai: a.by || '', luc: a.at || '', path: a.path || '', mon: (a.lines || []).map((id) => (L.find((l) => l.id === id) || {}).name).filter(Boolean) })) : [], coHdGiao: !!(x.deliv_path || x.bu_path),
+      anh: Array.isArray(x.photos) ? x.photos.map((a) => ({ ai: a.by || '', luc: a.at || '', path: a.path || '', mon: (a.lines || []).map((id) => L.find((l) => l.id === id)).filter(Boolean).map((l) => ({ ten: l.name || '', dv: l.unit || '', ivt: num(l.qty_invoice), nv: num(l.qty_received) })) })) : [], coHdGiao: !!(x.deliv_path || x.bu_path),
       qlAi: x.recon_by || '', qlLuc: x.recon_at || '', lech: Number(x.n_mismatch || 0), ktAi: x.kt_by || '', ktLuc: x.kt_at || '',
       lyDo: (tt && tt.ly_do) || '', tick: !!(tt && tt.tick), tra: tra || null },
     nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
