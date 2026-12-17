@@ -3,7 +3,7 @@ import { render as rerender, can, state } from '../app.js?v=2026.12.17.3';
 import { CODE, DOW_LABELS, LABEL, RANKS, ST_CHOT, addDays, closure, hasPublished, orderWindow, parseWeekParam, statusLabel, vnToday, weekDays, weekLabel, weekStart, getWeek, catalog, ftShort, isFT, withFtAfter } from '../data.js?v=2026.12.17.3';
 import { bindWeekPick, typed, weekBar } from '../parts.js?v=2026.12.17.3';
 import { rpc, sel, selAll } from '../sb.js?v=2026.12.17.3';
-import { $, $$, esc, flash, go, html, norm, showSaved, hhmm, once } from '../ui.js?v=2026.12.17.3';
+import { $, $$, dialog, esc, flash, go, html, norm, showSaved, hhmm, once } from '../ui.js?v=2026.12.17.3';
 
 export const perm = 'xem_tat_ca';
 
@@ -26,6 +26,17 @@ const CSS = html`<style>
   .oc.manual::after { content: ""; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 4px; background: #dc2626; }
   .oc.sel { box-shadow: inset 0 0 0 3px var(--primary); }
   .og tr[hidden] { display: none; } .og .hidecol { display: none; }
+  .og.mr .c1 { width: 74px; min-width: 74px; white-space: nowrap; } .og.mr .c2 { left: 74px; } .og.mr .c3 { left: 150px; width: 236px; min-width: 236px; } .og.mr .c4 { left: 386px; }
+  .mr-ck, #mr-all { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: middle; cursor: pointer; }
+  .mr-tag { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+  .mr-tag .pill { font-size: 10.5px; white-space: nowrap; } .og .mr-close, .mo-row .mr-close { min-height: 26px; padding: 2px 8px; font-size: 11px; }
+  .mr-hint { font-size: 13px; color: var(--muted); margin: -4px 4px 0; }
+  .mo-row .who .mr-ck { flex: none; margin-right: 8px; } .mo-row .who strong { flex: 1; }
+  dialog.mr-box { width: min(460px, calc(100vw - 24px)); max-width: none; box-sizing: border-box; }
+  #mr-dlg .toolbar { flex-wrap: wrap; }
+  .mr-han { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .mr-han button { border: 1px solid var(--line-strong); background: #fff; border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; }
+  .mr-han button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
 </style>`;
 
 function noteOf(log, who) {
@@ -75,7 +86,7 @@ export async function render({ params, me }) {
       },
     };
   }
-  const [win, shifts0, emps, entries, subs, logs, cl, published] = await Promise.all([
+  const [win, shifts0, emps, entries, subs, logs, cl, published, mrList] = await Promise.all([
     orderWindow(week.id),
     sel('shifts', 'id, name', (b) => b.eq('status', 'Đang sử dụng').order('sort_order').order('id')),
     sel('employees', 'id, code, name, rank', (b) => b.eq('status', 'Đang làm')),
@@ -83,6 +94,7 @@ export async function render({ params, me }) {
     sel('order_submissions', 'employee_id', (b) => b.eq('week_id', week.id)),
     selAll('order_edit_log', 'id, employee_id, weekday, shift, old_status, new_status, account_id, created_at', (b) => b.eq('week_id', week.id).order('id')),
     closure(week.id), hasPublished(week.id),
+    rpc('app_order_mo_rieng_ds', { p_week: week.id }).catch(() => []),   // tệp 315: người đang được mở order riêng
   ]);
   emps.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   // Tên người sửa (nếu được xem tài khoản)
@@ -97,6 +109,12 @@ export async function render({ params, me }) {
   const st = cl?.status || null;
   const canEdit = can('sua_order_sau_han');
   const canStart = can('xep_lich');
+  // Tệp 315 (anh Tiến 17/12): mở order riêng cho người được tích — khi order chung đã đóng (hết hạn / đã bắt đầu xếp), tuần chưa chốt lịch và chưa tới tuần đó
+  const nowKey = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16);
+  const mrLimit = `${week.start_date}T00:00`;
+  const canMr = canEdit && (win.state === 'da_dong' || st !== null) && st !== ST_CHOT && nowKey < mrLimit;
+  const mrMap = new Map((Array.isArray(mrList) ? mrList : []).map((x) => [String(x.employee_id), x]));
+  const mrShort = (x) => `${x.close.slice(11, 16)} ${x.close.slice(8, 10)}/${x.close.slice(5, 7)}`;
   const catx = await catalog(); const par = catx.ftParents();
   const shifts = withFtAfter(shifts0, par);
   const shiftNames = shifts.map((s) => s.name);
@@ -110,9 +128,10 @@ export async function render({ params, me }) {
       if (code !== 'none') has = true;
       cells.push({ d: d.index, s: s.name, code, manual: !!(r && r.is_manual), note: r && r.is_manual ? noteOf(lastLog.get(`${e.id}|${d.index}|${s.name}`), who) : '' });
     }));
-    return html`<tr class="og-row" data-rank="${e.rank}" data-search="${norm(e.code + ' ' + e.name)}" data-has="${has ? 1 : 0}">
-      <td class="sticky c1 rownum">${ri + 1}</td><td class="sticky c2" style="font-weight:600">${e.code}</td>
-      <td class="sticky c3">${e.name}</td><td class="sticky c4">${e.rank}</td>
+    const mr = mrMap.get(String(e.id));
+    return html`<tr class="og-row" data-e="${e.id}" data-code="${e.code}" data-name="${e.name}" data-rank="${e.rank}" data-search="${norm(e.code + ' ' + e.name)}" data-has="${has ? 1 : 0}">
+      <td class="sticky c1">${canMr ? html`<input type="checkbox" class="mr-ck" data-e="${e.id}" aria-label="Tích ${e.code} để mở order riêng">` : ''}<span class="rownum">${ri + 1}</span></td><td class="sticky c2" style="font-weight:600">${e.code}</td>
+      <td class="sticky c3">${e.name}${mr ? html`<div class="mr-tag"><span class="pill warn mr-pill" data-e="${e.id}" title="Đang được mở order riêng tới ${mr.close_text}">Mở riêng tới ${mrShort(mr)}</span>${canEdit ? html`<button type="button" class="btn sm secondary mr-close" data-e="${e.id}">Đóng</button>` : ''}</div>` : ''}</td><td class="sticky c4">${e.rank}</td>
       ${cells.map((c, ci) => html`<td class="oc ${c.code} ${c.manual ? 'manual' : ''}" data-e="${e.id}" data-d="${c.d}" data-s="${c.s}" data-st="${c.code}" data-r="${ri}" data-c="${ci}" ${c.note ? html`title="${c.note}"` : ''}></td>`)}
     </tr>`;
   });
@@ -125,8 +144,9 @@ export async function render({ params, me }) {
       : html`<span style="font-size:13px;color:var(--muted)">Chờ người có quyền xếp lịch bắt đầu xếp.</span>`}`
     : html`<span class="pill ${st === ST_CHOT ? 'ok' : 'warn'}">${statusLabel(st, published)}</span>
       <span style="font-size:14px">Tuần này đã bắt đầu xếp lịch. Sửa order vẫn được; ô đã xếp mà đổi sang Nghỉ sẽ có cảnh báo trên lịch.</span>
-      <a class="btn sm" href="#/quan-ly/lich-co-so?tuan=${start}" style="min-height:40px;margin-left:auto">Mở lịch cơ sở</a>`;
+      <a class="btn sm" href="#/quan-ly/lich-co-so?tuan=${start}" style="min-height:40px${canMr ? '' : ';margin-left:auto'}">Mở lịch cơ sở</a>`;
 
+  const mrBtn = canMr ? html`<button class="btn sm secondary" type="button" id="mr-open" style="min-height:40px;margin-left:auto" disabled>Mở order cho 0 người đã tích</button>` : '';
   return {
     title: 'Order lịch làm',
     html: html`
@@ -136,7 +156,8 @@ export async function render({ params, me }) {
           : html`<span class="pill off">Đã hết hạn</span> lúc ${win.close_text}`}</div></div>
         <div id="saved-indicator" class="saved" role="status" hidden></div></div>
       ${weekBar('/quan-ly/order', start)}
-      <section class="card toolbar" style="padding:14px 18px">${stepBox}</section>
+      <section class="card toolbar" style="padding:14px 18px">${stepBox}${mrBtn}</section>
+      ${canMr ? html`<div class="mr-hint" id="mr-hint">Muốn cho vài người order lại: tích ô ở đầu dòng nhân viên rồi bấm “Mở order cho … người đã tích”.</div>` : ''}
       ${canEdit ? html`<section class="card stack d-only" style="padding:14px 18px;gap:10px">
         <div style="font-size:13px;color:var(--muted)">Bấm một ô để chọn; giữ <strong>Command</strong> (Mac) / <strong>Ctrl</strong> (Windows) để chọn thêm; kéo chuột qua nhiều ô liền nhau; nhấp đúp để đổi nhanh một ô. Mọi thay đổi tự lưu và đánh dấu chấm đỏ.</div>
         <div class="toolbar">
@@ -171,8 +192,8 @@ export async function render({ params, me }) {
       </div>
       <section class="card flush m-only" id="m-order"><div class="mo-days" id="mo-days" role="group" aria-label="Chọn ngày"></div><div id="mo-list"></div></section>
       <section class="card flush d-only"><div class="grid-wrap">
-        <table class="table og" id="order-grid" aria-label="Bảng order tuần ${weekLabel(start)}">
-          <thead><tr><th class="sticky c1">STT</th><th class="sticky c2">Mã NV</th><th class="sticky c3">Tên nhân viên</th><th class="sticky c4">Phân cấp</th>
+        <table class="table og${canMr ? ' mr' : ''}" id="order-grid" aria-label="Bảng order tuần ${weekLabel(start)}">
+          <thead><tr><th class="sticky c1">${canMr ? html`<input type="checkbox" id="mr-all" aria-label="Tích tất cả nhân viên đang hiện">` : ''}STT</th><th class="sticky c2">Mã NV</th><th class="sticky c3">Tên nhân viên</th><th class="sticky c4">Phân cấp</th>
             ${days.map((d) => shifts.map((s) => html`<th class="center col-h" data-d="${d.index}" data-s="${s.name}">${d.name}<br>${d.date}<br>${isFT(s.name) ? ftShort(s.name) : s.name}</th>`))}</tr></thead>
           <tbody>${rows}<tr id="og-empty" hidden><td colspan="${4 + days.length * shifts.length}" style="padding:16px;color:var(--muted)">Không có nhân viên phù hợp bộ lọc.</td></tr></tbody></table></div></section>${CSS}`,
     mount() {
@@ -184,7 +205,7 @@ export async function render({ params, me }) {
         try { const n = await rpc('app_start_scheduling', { p_week: week.id }); flash(`Đã bắt đầu xếp lịch tuần ${weekLabel(start)}. Đã đưa ${n} ca từ lịch cố định vào lịch.`); go(`/quan-ly/lich-co-so?tuan=${start}`); }
         catch (e) { flash(e.message, 'error'); rerender(); }
       });
-      const cleanup = mountGrid({ week, me, days, shiftNames, canEdit, who, par });   // UI-26: trả hàm dọn dẹp
+      const cleanup = mountGrid({ week, me, days, shiftNames, canEdit, who, par, mr: { can: canMr, map: mrMap, short: mrShort, limit: mrLimit, label: weekLabel(start) } });   // UI-26: trả hàm dọn dẹp
       if (!canEdit) return cleanup;
       $('#clear-btn').addEventListener('click', once(async () => {
         if (!typed(`Xóa toàn bộ order tuần ${weekLabel(start)}? Order bị xóa không khôi phục được. Các ca đã xếp vẫn giữ nhưng sẽ báo viền đỏ vì không còn order.`, 'XOA')) return;
@@ -210,10 +231,11 @@ export async function render({ params, me }) {
   };
 }
 
-function mountGrid({ week, me, days, shiftNames, canEdit, par = {} }) {
+function mountGrid({ week, me, days, shiftNames, canEdit, par = {}, mr = { can: false, map: new Map() } }) {
   const cells = $$('.oc');
   const byKey = new Map(cells.map((c) => [`${c.dataset.e}|${c.dataset.d}|${c.dataset.s}`, c]));
   const selected = new Set();
+  const picked = new Set();   // tệp 315: mã nhân viên đã tích để mở order riêng
   const undoStack = [];
   const offs = [];   // UI-26: trình nghe gắn vào document, gỡ khi rời trang
   const visible = (c) => !c.closest('tr').hidden && !c.classList.contains('hidecol');
@@ -315,6 +337,7 @@ function mountGrid({ week, me, days, shiftNames, canEdit, par = {} }) {
     });
     const em = $('#og-empty'); if (em) em.hidden = n > 0;   // UI-18: lọc không ra ai thì báo
     renderM();
+    const all = $('#mr-all'); if (all) { const vis = $$('.og-row').filter((r) => !r.hidden); all.checked = vis.length > 0 && vis.every((r) => picked.has(r.dataset.e)); }
   }
   ['f-search', 'f-rank', 'f-has', 'f-day', 'f-shift', 'f-status'].forEach((id) => f(id).addEventListener(id === 'f-search' ? 'input' : 'change', applyFilters));
   f('f-clear').addEventListener('click', () => { ['f-search', 'f-rank', 'f-has', 'f-day', 'f-shift', 'f-status'].forEach((id) => { f(id).value = ''; }); applyFilters(); });
@@ -328,7 +351,10 @@ function mountGrid({ week, me, days, shiftNames, canEdit, par = {} }) {
       if (row.hidden) return;
       const tds = row.querySelectorAll('.oc'); if (!tds.length) return;
       const e = tds[0].dataset.e;
-      h += `<div class="mo-row"><div class="who"><strong>${esc(row.children[2].textContent)}</strong><span>${esc(row.children[1].textContent)} · ${esc(row.dataset.rank)}</span></div><div class="mo-chips">`;
+      const m1 = mr.map.get(e);
+      h += `<div class="mo-row"><div class="who">${mr.can ? `<input type="checkbox" class="mr-ck" data-e="${e}"${picked.has(e) ? ' checked' : ''} aria-label="Tích để mở order riêng">` : ''}<strong>${esc(row.dataset.name)}</strong><span>${esc(row.dataset.code)} · ${esc(row.dataset.rank)}</span></div>`
+        + (m1 ? `<div class="mr-tag"><span class="pill warn mr-pill" data-e="${e}">Mở riêng tới ${esc(mr.short(m1))}</span>${canEdit ? `<button type="button" class="btn sm secondary mr-close" data-e="${e}">Đóng</button>` : ''}</div>` : '')
+        + '<div class="mo-chips">';
       shiftNames.forEach((sn) => {
         const c = byKey.get(`${e}|${curDay}|${sn}`); if (!c) return;
         h += `<button type="button" class="mo-chip ${c.dataset.st}" data-e="${e}" data-s="${esc(sn)}">${esc(isFT(sn) ? ftShort(sn) : sn)}<small>${LAB[c.dataset.st]}</small>${c.classList.contains('manual') ? '<i></i>' : ''}</button>`;
@@ -355,6 +381,73 @@ function mountGrid({ week, me, days, shiftNames, canEdit, par = {} }) {
     document.addEventListener('keydown', onKey);
     document.body.appendChild(bg); obs.observe(document.body, { childList: true });
     (bg.querySelector('button.cur') || bg.querySelector('button'))?.focus();
+  }
+  // Tệp 315: tích người → mở order riêng tới giờ đã chọn; nhãn "Mở riêng tới …" có nút Đóng
+  const paintPicked = () => {
+    $$('.mr-ck').forEach((c) => { c.checked = picked.has(c.dataset.e); });
+    const b = $('#mr-open'); if (b) { b.textContent = `Mở order cho ${picked.size} người đã tích`; b.disabled = picked.size === 0; }
+    const all = $('#mr-all');
+    if (all) { const vis = $$('.og-row').filter((r) => !r.hidden); all.checked = vis.length > 0 && vis.every((r) => picked.has(r.dataset.e)); }
+  };
+  const nameOf = (e) => { const r = $$('.og-row').find((x) => x.dataset.e === e); return r ? `${r.dataset.code} ${r.dataset.name}` : e; };
+  function openMr() {
+    const ids = [...picked]; if (!ids.length) return;
+    const pad = (ms) => new Date(Date.now() + 7 * 3600e3 + ms).toISOString().slice(0, 16);
+    const cap = (k) => (k >= mr.limit ? `${addDays(week.start_date, -1)}T23:59` : k);
+    const say = (k) => `${k.slice(11, 16)} ngày ${k.slice(8, 10)}/${k.slice(5, 7)}`;
+    const names = ids.slice(0, 6).map(nameOf).join(', ') + (ids.length > 6 ? ` và ${ids.length - 6} người nữa` : '');
+    const d = dialog(html`<div id="mr-dlg"><h2 style="margin:0 0 4px">Mở order cho ${ids.length} người đã tích</h2>
+      <div style="font-size:14px;color:var(--muted);line-height:1.5">Tuần ${mr.label} · ${names}</div>
+      <div style="margin-top:14px;font-size:14px;font-weight:600">Mở tới:</div>
+      <div class="mr-han"><button type="button" data-han="2h" class="on">Thêm 2 giờ</button><button type="button" data-han="today">Hết hôm nay</button><button type="button" data-han="other">Giờ khác…</button></div>
+      <input class="input" type="datetime-local" id="mr-at" aria-label="Giờ đóng" hidden style="width:100%;box-sizing:border-box;margin-bottom:8px">
+      <div id="mr-note" style="font-size:13px;color:var(--muted);line-height:1.5"></div>
+      <div class="alert error" id="mr-err" role="alert" style="padding:8px 12px;margin-top:8px" hidden></div>
+      <div class="toolbar" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn secondary" type="button" id="mr-cancel">Huỷ</button><button class="btn" type="button" id="mr-ok">Mở cho ${ids.length} người</button></div></div>`);
+    d.classList.add('mr-box');
+    let han = '2h';
+    const at = $('#mr-at', d), note = $('#mr-note', d), err = $('#mr-err', d);
+    const value = () => (han === '2h' ? cap(pad(2 * 3600e3)) : han === 'today' ? cap(`${pad(0).slice(0, 10)}T23:59`) : at.value);
+    const paint = () => {
+      $$('[data-han]', d).forEach((b) => b.classList.toggle('on', b.dataset.han === han));
+      at.hidden = han !== 'other';
+      const v = value();
+      note.textContent = (v ? `Tới ${say(v)}. ` : 'Chọn ngày giờ đóng. ') + 'Hết giờ web tự khoá lại. Người đã order vẫn giữ order cũ, họ sửa lại rồi gửi.';
+    };
+    $$('[data-han]', d).forEach((b) => b.addEventListener('click', () => { han = b.dataset.han; if (han === 'other' && !at.value) at.value = cap(pad(2 * 3600e3)); err.hidden = true; paint(); }));
+    at.addEventListener('input', paint);
+    $('#mr-cancel', d).addEventListener('click', () => d.close());
+    $('#mr-ok', d).addEventListener('click', async (ev) => {
+      const v = value(); const fail = (t) => { err.textContent = t; err.hidden = false; };
+      if (!v) return fail('Chưa chọn giờ đóng.');
+      if (v <= pad(0)) return fail('Giờ đóng phải sau giờ hiện tại.');
+      if (v >= mr.limit) return fail('Giờ đóng phải trước 00:00 Thứ Hai đầu tuần được order.');
+      ev.target.disabled = true;
+      try {
+        const r = await rpc('app_order_mo_rieng', { p_week: week.id, p_emps: ids.map(Number), p_close: v });
+        d.close(); flash(`Đã mở order cho ${r?.n ?? ids.length} người tới ${r?.close_text || say(v)}. Web đã báo cho họ.`); rerender();
+      } catch (e) { ev.target.disabled = false; fail(`Chưa mở được: ${e.message}`); }
+    });
+    paint();
+  }
+  if (mr.can || mr.map.size) {
+    const onMr = async (ev) => {
+      const ck = ev.target.closest('.mr-ck');
+      if (ck && ev.type === 'change') { if (ck.checked) picked.add(ck.dataset.e); else picked.delete(ck.dataset.e); paintPicked(); return; }
+      if (ev.target.id === 'mr-all' && ev.type === 'change') {
+        $$('.og-row').filter((r) => !r.hidden).forEach((r) => { if (ev.target.checked) picked.add(r.dataset.e); else picked.delete(r.dataset.e); });
+        paintPicked(); return;
+      }
+      const cl = ev.target.closest('.mr-close');
+      if (cl && ev.type === 'click') {
+        cl.disabled = true;
+        try { await rpc('app_order_dong_rieng', { p_week: week.id, p_emp: Number(cl.dataset.e) }); flash(`Đã đóng order riêng của ${nameOf(cl.dataset.e)}.`); }
+        catch (e) { flash(e.message, 'error'); }
+        rerender();
+      }
+    };
+    ['#order-grid', '#m-order'].forEach((q) => { const el = $(q); if (el) { el.addEventListener('change', onMr); el.addEventListener('click', onMr); } });
+    $('#mr-open')?.addEventListener('click', openMr);
   }
   const mo = $('#m-order');
   if (mo) mo.addEventListener('click', (ev) => {

@@ -7,6 +7,7 @@ import { $, $$, flash, html } from '../ui.js?v=2026.12.17.3';
 export const perm = 'order_ca';
 
 const STYLE = html`<style>
+  .od-rieng { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
   .opt { position: absolute; opacity: 0; pointer-events: none; }
   .choice { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink-2); font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; text-align: center; }
   .opt:checked + .choice.ok { border: 2px solid var(--ok-line); background: var(--ok-bg); color: var(--ok-ink); font-weight: 700; }
@@ -46,7 +47,9 @@ export async function render({ me }) {
     catalog(),
     orderCfg(), closure(week.id),
   ]);
-  const win = cl ? { ...win0, state: 'da_dong', dang_xep: true } : win0;   // tệp 244: tuần đã bắt đầu xếp lịch thì không nhận order nữa
+  // tệp 315: quản lý mở order riêng cho mình → order được tới hạn riêng, kể cả khi đã hết giờ chung / đã bắt đầu xếp lịch
+  const win = win0?.rieng ? { ...win0, state: 'dang_mo', close: win0.rieng.close, close_text: win0.rieng.close_text, rieng: true }
+    : cl ? { ...win0, state: 'da_dong', dang_xep: true } : win0;   // tệp 244: tuần đã bắt đầu xếp lịch thì không nhận order nữa
   const par = cat.ftParents();
   const shifts = withFtAfter(shifts0, par);
   const ent = new Map(entries.map((e) => [`${e.weekday}|${e.shift}`, e]));
@@ -64,7 +67,7 @@ export function orderView(o) {
   const { week, win, shifts, par, ent, submitted } = o;
   const cfg = { ...CFG0, ...(o.cfg || {}) };
   const hasFT = shifts.some((s) => isFT(s.name));
-  const locked = !!o.sent && !cfg.edit_after && win.state === 'dang_mo';   // đã gửi và Chủ tắt "sửa lại trước hạn"
+  const locked = !!o.sent && !cfg.edit_after && win.state === 'dang_mo' && !win.rieng;   // đã gửi và Chủ tắt "sửa lại trước hạn" (được mở riêng thì vẫn sửa được)
   const editable = win.state === 'dang_mo' && !locked;
   const total = shifts.length * 7;
   const days = weekDays(week.start_date);
@@ -75,6 +78,7 @@ export function orderView(o) {
         <div style="font-size:17px;font-weight:700">Tuần ${weekLabel(week.start_date)}</div>
         ${win.state === 'dang_mo' ? html`<span class="pill ok">Đang mở</span>` : win.state === 'chua_mo' ? html`<span class="pill mute">Chưa mở</span>` : html`<span class="pill off">${win.dang_xep ? 'Đã xếp lịch' : 'Đã hết hạn'}</span>`}
       </div>
+      ${win.rieng ? html`<div class="od-rieng" id="od-rieng">Bạn được mở lại order tới ${win.close_text}</div>` : ''}
       ${win.state === 'dang_mo' ? html`
         <div style="font-size:14px;color:var(--ink-2)">Hạn order: <strong>${win.close_text}</strong> · ${remaining(win.close, win.now)}</div>
         ${hasFT ? html`<div class="ft-note"><strong>FULL TIME</strong> nằm ngay dưới ca chính. Chọn FULL TIME “Đi làm được” thì ca chính tự thành “Đi làm được”; chọn ca chính “Nghỉ” thì FULL TIME tự thành “Nghỉ”.</div>` : ''}
@@ -122,7 +126,7 @@ export function orderMount(o) {
   const { week, shifts } = o;
   const cfg = { ...CFG0, ...(o.cfg || {}) };
   const total = shifts.length * 7;
-  const editable = o.win.state === 'dang_mo' && !(o.sent && !cfg.edit_after);
+  const editable = o.win.state === 'dang_mo' && (!!o.win.rieng || !(o.sent && !cfg.edit_after));
   {
     {
       const btn = $('#submit-btn'); const remainText = $('#remain-text');
@@ -203,7 +207,7 @@ export function orderMount(o) {
           box.textContent = `Chưa gửi được: ${e.message}. Các ô đã chọn vẫn giữ nguyên — bấm gửi lại.`;
           return;
         }
-        flash((r.first ? 'Đã gửi order. ' : 'Đã cập nhật order. ') + (cfg.edit_after ? `Bạn vẫn sửa được đến ${r.close_text}.` : 'Order đã khoá, không sửa lại được nữa.'));
+        flash((r.first ? 'Đã gửi order. ' : 'Đã cập nhật order. ') + (cfg.edit_after || o.win.rieng ? `Bạn vẫn sửa được đến ${r.close_text}.` : 'Order đã khoá, không sửa lại được nữa.'));
         rerender();
       });
     }

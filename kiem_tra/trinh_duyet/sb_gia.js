@@ -191,11 +191,22 @@ async function rpc1(name0, args = {}) {
     return { email: 'a1@milano.invalid' };
   }
   if (name === 'app_touch_login') { if (window.__LOGIN_LG) localStorage.removeItem('fake_fail_' + window.__LOGIN_LG); return null; }
+  // Tệp 315: mở order riêng — giữ trong localStorage (test_morieng = { mã nhân viên: giờ đóng }); test_rieng = 1 → chính người đang xem được mở riêng
+  if (name === 'app_order_mo_rieng' || name === 'app_order_dong_rieng' || name === 'app_order_mo_rieng_ds') {
+    const m = JSON.parse(localStorage.getItem('test_morieng') || '{}');
+    if (name === 'app_order_mo_rieng') (args.p_emps || []).forEach((e) => { m[e] = args.p_close; });
+    if (name === 'app_order_dong_rieng') delete m[args.p_emp];
+    localStorage.setItem('test_morieng', JSON.stringify(m));
+    const txt = (c) => `${c.slice(11, 16)} ngày ${c.slice(8, 10)}/${c.slice(5, 7)}`;
+    if (name === 'app_order_mo_rieng') return { n: (args.p_emps || []).length, close_text: txt(args.p_close) };
+    if (name === 'app_order_dong_rieng') return true;
+    return Object.entries(m).map(([e, c]) => ({ employee_id: Number(e), close: c, close_text: txt(c) }));
+  }
   if (name === 'app_order_window') {
     const w = T.weeks.find((x) => x.id === args.p_week_id || x.id === args.p_week);
     const open = localStorage.getItem('test_open') === '1';
     return open ? { open: '2026-11-02T08:00', close: '2026-11-08T22:00', custom: false, state: 'dang_mo', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 02/11', close_text: '22:00 Chủ Nhật 08/11' }
-      : { open: '2026-10-26T08:00', close: '2026-10-29T22:00', custom: false, state: 'da_dong', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 26/10', close_text: '22:00 Thứ Năm 29/10' };
+      : { open: '2026-10-26T08:00', close: '2026-10-29T22:00', custom: false, state: 'da_dong', now: '2026-11-06T10:00:00', open_text: '08:00 Thứ Hai 26/10', close_text: '22:00 Thứ Năm 29/10', ...(localStorage.getItem('test_rieng') === '1' ? { rieng: { close: '2026-11-08T21:00', close_text: '21:00 Chủ Nhật 08/11' } } : {}) };
   }
   if (name === 'app_con_lich') return window.__CONLICH || { lich: 0, co_dinh: 0 };   // tệp 256
   if (name === 'app_schedule_lock') return { ok: true, lock: null };
