@@ -19,8 +19,8 @@ export default async ({ sleep, out }) => {
     const brs = T.branches.filter((b) => b.status === 'Đang hoạt động'); const b1 = brs[0], b2 = brs[1];
     const id0 = Math.max(0, ...T.delivery_invoices.map((i) => i.id)) + 100;
     const inv = (k, br, d, doc, total, o = {}) => ({ id: id0 + k, branch_id: br.id, work_date: d, kind: 'hoa_don', state: 'da_nhan', doc_no: doc, total, received_at: d + ' 09:00:00', recon_at: d + ' 10:00:00', kt_at: d + ' 11:00:00', created_at: d + ' 08:00:00', ...o });
-    const A = inv(1, b1, '2026-11-03', 'TT289-A', 1200000, { cu_at: '2026-12-08 09:00:00' });
-    const B = inv(2, b2, '2026-11-16', 'TT289-B', 800000);
+    const A = inv(1, b1, '2026-11-03', 'TT289-A', 1200000, { cu_at: '2026-12-08 09:00:00', ivt_at: '2026-12-08 09:10:00' });   // tệp 318: chỉ trả phiếu đã tích "Đã nhập kho IVT"
+    const B = inv(2, b2, '2026-11-16', 'TT289-B', 800000, { ivt_at: '2026-11-17 09:00:00' });
     const C = inv(3, b1, '2026-11-20', 'TT289-C', 500000, { kt_at: null });
     const G = inv(4, b1, '2026-11-24', null, null, { state: 'cho_hoa_don', kt_at: null });   // tệp 293: lần nhận chưa có hoá đơn kho
     T.delivery_invoices.push(A, B, C, G);
