@@ -112,7 +112,8 @@ export async function render({ params, me }) {
   // Tệp 315 (anh Tiến 17/12): mở order riêng cho người được tích — khi order chung đã đóng (hết hạn / đã bắt đầu xếp), tuần chưa chốt lịch và chưa tới tuần đó
   const nowKey = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16);
   const mrLimit = `${week.start_date}T00:00`;
-  const canMr = canEdit && (win.state === 'da_dong' || st !== null) && st !== ST_CHOT && nowKey < mrLimit;
+  // chỉ tuần sau — đúng tuần trang Order của nhân viên đang hiện (tuần xa hơn thì nhân viên không thấy để order)
+  const canMr = canEdit && start === addDays(weekStart(vnToday()), 7) && (win.state === 'da_dong' || st !== null) && st !== ST_CHOT && nowKey < mrLimit;
   const mrMap = new Map((Array.isArray(mrList) ? mrList : []).map((x) => [String(x.employee_id), x]));
   const mrShort = (x) => `${x.close.slice(11, 16)} ${x.close.slice(8, 10)}/${x.close.slice(5, 7)}`;
   const catx = await catalog(); const par = catx.ftParents();
@@ -441,9 +442,13 @@ function mountGrid({ week, me, days, shiftNames, canEdit, par = {}, mr = { can: 
       const cl = ev.target.closest('.mr-close');
       if (cl && ev.type === 'click') {
         cl.disabled = true;
-        try { await rpc('app_order_dong_rieng', { p_week: week.id, p_emp: Number(cl.dataset.e) }); flash(`Đã đóng order riêng của ${nameOf(cl.dataset.e)}.`); }
-        catch (e) { flash(e.message, 'error'); }
-        rerender();
+        // không tải lại trang: chỉ bỏ nhãn của người này, các ô đang tích của người khác giữ nguyên (anh Tiến 17/12)
+        try { await rpc('app_order_dong_rieng', { p_week: week.id, p_emp: Number(cl.dataset.e) }); }
+        catch (e) { cl.disabled = false; flash(e.message, 'error'); return; }
+        mr.map.delete(cl.dataset.e);
+        $$('.mr-tag').filter((t) => t.querySelector(`[data-e="${cl.dataset.e}"]`)).forEach((t) => t.remove());
+        renderM(); paintPicked();
+        flash(`Đã đóng order riêng của ${nameOf(cl.dataset.e)}.`);
       }
     };
     ['#order-grid', '#m-order'].forEach((q) => { const el = $(q); if (el) { el.addEventListener('change', onMr); el.addEventListener('click', onMr); } });

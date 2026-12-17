@@ -83,17 +83,31 @@ export default async ({ visit, sleep, out }) => {
         const pills = qa('.mr-pill').filter(shown);
         ok(pills.length === 2 && pills.every((p) => /mở riêng tới \d\d:\d\d/i.test(txt(p))), 'sau khi mở: 2 nhãn "Mở riêng tới …"');
         ok(fits(), 'trang không tràn ngang sau khi có nhãn');
+        // tích sẵn 2 người khác rồi mới bấm Đóng → các ô tích phải còn nguyên (anh Tiến 17/12)
+        const keep = cks().filter((c) => !ids.includes(c.dataset.e)).slice(0, 2).map((c) => c.dataset.e);
+        keep.forEach((e) => cks().find((c) => c.dataset.e === e).click()); await sleep(100);
         const k2 = window.__LOG.length;
         qa('.mr-close').filter(shown)[0].click();
         await waitFor(() => window.__LOG.slice(k2).some((x) => x[1] === 'app_order_dong_rieng') && qa('.mr-pill').filter(shown).length === 1);
+        await sleep(300);
         ok(window.__LOG.slice(k2).some((x) => x[1] === 'app_order_dong_rieng'), 'bấm Đóng → gọi app_order_dong_rieng');
         ok(qa('.mr-pill').filter(shown).length === 1, 'đóng xong còn 1 nhãn');
+        ok(keep.every((e) => cks().find((c) => c.dataset.e === e)?.checked) && /cho 2 người đã tích/i.test(txt(q('#mr-open'))), 'bấm Đóng xong 2 ô đang tích vẫn còn, nút vẫn ghi 2 người: ' + txt(q('#mr-open')));
         if (!phone) {
           q('#mr-all').click(); await sleep(100);
           ok(/cho \d+ người/i.test(txt(q('#mr-open'))) && cks().every((x) => x.checked), 'ô trên cùng tích tất cả người đang hiện: ' + txt(q('#mr-open')));
         }
       }
       ok(fits(), 'trang không tràn ngang');
+      if (role === 'chu') {   // tuần xa hơn tuần sau: trang order của nhân viên không hiện tuần đó → không có ô tích / nút mở
+        const far = new Date(Date.parse(next + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+        const { data: ws2 } = await sb.from('weeks').select('*');
+        if (!ws2.some((w) => w.start_date === far)) await sb.from('weeks').insert({ id: 901, start_date: far, end_date: far });
+        await visit('#/quan-ly/order?tuan=' + far + '&t=' + Date.now());
+        await waitFor(() => qa('.og-row').length > 3 && /Tuần/.test(txt(q('#root .sub'))));
+        await sleep(300);
+        ok(qa('.og-row').length > 3 && !q('.mr-ck') && !q('#mr-open') && !q('#mr-all'), 'tuần xa hơn tuần sau (' + far + ') → không có ô tích, không có nút mở');
+      }
     }
   } catch (e) { bad.push('flow: ' + e.message); }
   localStorage.removeItem('test_morieng'); localStorage.removeItem('test_rieng');

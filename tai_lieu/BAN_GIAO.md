@@ -88,7 +88,8 @@
 - **Bài thử:** `kiem_tra/mo_order_rieng_cuc_bo.sql` (20 ý, chạy bằng `thu_sql.sh` hoặc bản sao), `flow_morieng` (chu · ql · nv `phan=mo` · nv, 2 khung).
 - **Lưu ý:** trang order của nhân viên chỉ hiện TUẦN SAU → mở riêng cho tuần xa hơn thì họ chưa thấy.
 - **Soát độc lập sau khi làm:** sửa 1 điểm trước khi lên web — tuần đã chốt lịch rồi "Mở lại tuần để sửa" thì lần mở riêng cũ sống lại → thêm trigger `order_rieng_chot` trên `schedule_closures` (chốt = đóng hẳn mọi lần mở riêng của tuần; muốn thì mở lần mới), bài SQL thêm f4–f6 (23 ý).
-- **Còn để ngỏ (nhỏ, chưa sửa, chờ anh):** (1) nút mở hiện cả ở tuần xa hơn tuần sau nếu tuần đó đã bắt đầu xếp lịch, mà trang nhân viên chỉ hiện tuần sau; (2) bấm Đóng trên một người thì mất các ô đang tích của người khác (trang tải lại); (3) nếu sau đó Chủ lùi giờ order chung muộn hơn giờ mở riêng thì trang nhân viên vẫn ghi hạn theo giờ mở riêng (chỉ là chữ hiển thị, máy chủ vẫn nhận tới giờ chung).
+- **17/12 tối, anh "sửa luôn lỗi tuần xa và mất dấu tích khi bấm Đóng" → ĐÃ SỬA, lên web 2026.12.17.5 (chỉ giao diện):** ô tích + nút mở chỉ hiện ở TUẦN SAU (đúng tuần trang nhân viên hiện); bấm Đóng không tải lại trang nữa, các ô đang tích giữ nguyên. `flow_morieng` thêm 2 ý (chu 21 ý máy tính / 20 ý điện thoại).
+- **Còn để ngỏ (nhỏ, chưa sửa):** (3) nếu sau đó Chủ lùi giờ order chung muộn hơn giờ mở riêng thì trang nhân viên vẫn ghi hạn theo giờ mở riêng (chỉ là chữ hiển thị, máy chủ vẫn nhận tới giờ chung).
 
 ## 15/12/2026 — HÀNG HOÁ: CHỦ XOÁ PHIẾU GIAO ĐÃ CÓ ẢNH NHẬN — nhánh `xoa-phieu-giao-anh`, chỉ giao diện (dùng `app_nh_delete` sẵn có, chỉ Chủ) (anh Tiến hỏi xoá phiếu giao LHP 12/12, chọn "Sửa web thêm nút Xoá")
 - Gốc: phiếu giao không hoá đơn mà có **dù 1 ảnh** nhận hàng (vd quản lý tạo phiếu xong chụp luôn) thì mất nút "Sửa / huỷ" (`app_hh_khd_cancel` chặn), mà trang Kế toán chỉ liệt kê phiếu có số hoá đơn → không còn chỗ nào xoá.
