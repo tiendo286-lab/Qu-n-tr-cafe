@@ -5,6 +5,7 @@
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s); const all = (s, r = document) => [...r.querySelectorAll(s)];
   const txt = (el) => (el?.innerText || '').replace(/\s+/g, ' ').trim();
+  const tc = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();   // chữ gốc (nút in hoa bằng kiểu dáng)
   const wait = async (sel, n = 100) => { for (let i = 0; i < n && !$(sel); i++) await sleep(100); return !!$(sel); };
   const fails = [], seen = []; const check = (ok, l) => { (ok ? seen : fails).push((ok ? '✓ ' : '✗ ') + l); };
   const go = async (h, sel) => { location.hash = '#/doi-mat-khau'; await sleep(300); location.hash = h; await wait(sel, 120); await sleep(900); };
@@ -47,12 +48,12 @@ export default async ({ sleep, out }) => {
     check(!!$('#tt-tong') && $('#tt-tong').innerText.includes(b1.display_code || b1.code), 'Có bảng tổng theo tháng và cơ sở');
     if (ql) {
       check(!row(B), 'Quản lý cơ sở không thấy phiếu cơ sở khác');
-      check(!$('#tt-tra') && !$('#tt-bu') && all('input.tt-chk').every((i) => i.disabled), 'Quản lý cơ sở không tích, không trả, không bù trừ');
+      check(!$('#tt-tra') && !$('#tt-bu') && !$('#tt-het') && !$('#tt-bohet') && all('input.tt-chk').every((i) => i.disabled), 'Quản lý cơ sở không tích, không tích hết, không trả, không bù trừ');
     }
     if (kt) {
       check(!!row(B), 'Kế toán thấy mọi cơ sở');
       check(all('input.tt-chk').every((i) => i.disabled), 'Kế toán: ô tích đều mờ');
-      check(!$('#tt-tra'), 'Kế toán không có nút Trả kho');
+      check(!$('#tt-tra') && !$('#tt-het') && !$('#tt-bohet'), 'Kế toán không có nút Trả kho, Tích hết, Bỏ tích hết');
       check(/Đã tích/i.test(txt(row(A))), `Phiếu Chủ đã tích hiện "Đã tích" (${txt(row(A))})`);
       // bù trừ: phiếu LHP Chủ đã tích ↔ tiền kho đang nợ LHP (Chủ, Kế toán)
       check(!!$('#tt-bu') && $('#tt-bu').disabled && /Kho không nợ/.test(txt($('#tt-bu-ly'))), `Kho chưa nợ LHP: nút Bù trừ khoá (${txt($('#tt-bu-ly'))})`);
@@ -67,6 +68,21 @@ export default async ({ sleep, out }) => {
     if (chu) {
       check(/0 phiếu/.test(txt($('#tt-sum'))), `Chưa tích: dòng tổng 0 phiếu (${txt($('#tt-sum'))})`);
       check(!$('#tt-tra') || $('#tt-tra').disabled, 'Chưa tích thì chưa trả được');
+      // 17/12 (anh Tiến): nút "Tích hết" — một lần bấm tích mọi phiếu đủ bước đang hiện; "Bỏ tích hết" bỏ mọi dấu chưa trả
+      { const ids = all('input.tt-chk').filter((i) => !i.disabled && !i.checked).map((i) => Number(i.closest('[data-id]').dataset.id));
+        const tien = ids.reduce((t, id) => t + Number(T.delivery_invoices.find((x) => x.id === id)?.total || 0), 0);
+        check(!!$('#tt-het') && tc($('#tt-het')).includes(`Tích hết ${ids.length} phiếu`) && tc($('#tt-het')).includes(vnd(tien)), `Nút "Tích hết" ghi đúng số phiếu đủ bước và tiền (${tc($('#tt-het'))} / ${ids.length} · ${vnd(tien)})`);
+        check(ids.includes(A.id) && ids.includes(B.id) && !ids.includes(C.id) && !ids.includes(G.id), 'Tích hết chỉ lấy phiếu đủ bước (bỏ phiếu chưa xong bước, chưa có hoá đơn)');
+        check(!$('#tt-bohet'), 'Chưa tích phiếu nào: không có nút "Bỏ tích hết"');
+        $('#tt-het').click(); await sleep(1500);
+        const s = txt($('#tt-sum'));
+        check(s.includes(`${ids.length} phiếu`) && s.includes(vnd(tien)) && ids.every((id) => T.hh_ticks.some((t) => t.invoice_id === id)) && ids.every((id) => $(`.tt-r[data-id="${id}"] input.tt-chk`)?.checked), `Bấm Tích hết: ${ids.length} phiếu · ${vnd(tien)}, ô tích đều có dấu (${s})`);
+        check(!$('#tt-het') && !!$('#tt-bohet') && tc($('#tt-bohet')).includes(`${ids.length} phiếu`), `Đã tích hết: còn nút "Bỏ tích hết" (${tc($('#tt-bohet'))})`);
+        check(noOverflow(), 'Sau Tích hết không tràn ngang');
+        chk(A).click(); await sleep(900);   // bỏ một phiếu → nút tích hết hiện lại, chỉ còn 1 phiếu
+        check(!!$('#tt-het') && tc($('#tt-het')).includes('Tích thêm 1 phiếu') && tc($('#tt-het')).includes(vnd(A.total)), `Bỏ 1 phiếu: nút thành "Tích thêm 1 phiếu" (${tc($('#tt-het'))})`);
+        $('#tt-bohet').click(); await sleep(1500);
+        check(/0 phiếu/.test(txt($('#tt-sum'))) && T.hh_ticks.length === 0 && !$('#tt-bohet'), `Bỏ tích hết: về 0 phiếu (${txt($('#tt-sum'))})`); }
       chk(A).click(); await sleep(900); chk(B).click(); await sleep(900);
       const s = txt($('#tt-sum'));
       check(/2 phiếu/.test(s) && s.includes(vnd(2000000)), `Tích 2 phiếu: tổng ${vnd(2000000)} (${s})`);

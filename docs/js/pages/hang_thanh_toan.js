@@ -40,6 +40,9 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav, thangSel }) {
   const da = rows.filter((r) => r.tick && !r.tra);
   const tong = da.reduce((t, r) => t + Number(r.total), 0);
   const chu = !!D.can_tick;
+  // 17/12 (anh Tiến): chọn nhiều phiếu một lần — "Tích hết" mọi phiếu đủ bước đang hiện (theo tháng + cơ sở đang lọc), "Bỏ tích hết" mọi dấu chưa trả. Máy chủ vẫn kiểm từng phiếu.
+  const con = rows.filter((r) => !r.tick && !r.tra && !r.ly_do);
+  const conTien = con.reduce((t, r) => t + Number(r.total || 0), 0);
 
   // bù trừ (kho nợ LHP ↔ LHP nợ kho): Chủ / Kế toán, chỉ khi mọi phiếu đã tích đều của LHP và không vượt số kho đang nợ LHP
   const lhp = D.lhp || {}; const noLhp = Number(D.no_lhp || 0);
@@ -51,6 +54,7 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav, thangSel }) {
   const sum = html`<section class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích · tháng ${thg(thang)}${cn !== null ? ' · ' + (brs.find((b) => b.id === cn) || {}).code : ''}</span><b>${da.length} phiếu · ${vnd(tong)}</b>
         ${da.length ? html`<span class="tt-sum-q">${theoQuan(da)} · phiếu tháng ${thg(thang)}</span>` : html`<span class="tt-sum-q">${chu ? 'Tích các phiếu đã xong để trả kho.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span>`}</div>
       <div class="tt-sum-n">${chu ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tong)}</button>` : ''}${buNut}</div></section>`;
+  const het = chu && (con.length || da.length) ? html`<div class="tt-het" id="tt-het-bar">${con.length ? html`<button type="button" class="btn sm" id="tt-het">✓ ${da.length ? 'Tích thêm' : 'Tích hết'} ${con.length} phiếu ${da.length ? 'còn lại' : 'đủ bước'} · ${vnd(conTien)}</button>` : ''}${da.length ? html`<button type="button" class="btn sm secondary" id="tt-bohet">Bỏ tích hết ${da.length} phiếu</button>` : ''}</div>` : '';
   const dong = (r) => {
     const khoa = !chu || !!r.tra || (!!r.ly_do && !r.tick);
     return html`<div class="tt-r ${r.ly_do && !r.tra ? 'mo' : ''}" data-id="${r.id}">
@@ -72,7 +76,7 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav, thangSel }) {
 
   return {
     title: 'Thanh toán kho',
-    html: html`${HH_CSS}${CSS}<div class="hh-wrap" id="tt-wrap">${head}${tabsNav('tt', (o) => qs(HH, { tab: o.tab || '', cn: cn ?? '', thang }), cn)}${loc}${sum}${bang}${bangTong}</div>`,
+    html: html`${HH_CSS}${CSS}<div class="hh-wrap" id="tt-wrap">${head}${tabsNav('tt', (o) => qs(HH, { tab: o.tab || '', cn: cn ?? '', thang }), cn)}${loc}${sum}${het}${bang}${bangTong}</div>`,
     mount() {
       $('#tt-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value }); });
       $$('input.tt-chk').forEach((c) => c.addEventListener('change', async () => {
@@ -80,6 +84,13 @@ export async function ttPage(params, can, { HH_CSS, head, tabsNav, thangSel }) {
         try { await rpc('app_hh_tick', { p_ids: [id], p_on: c.checked }); rerender(); }
         catch (e) { c.checked = !c.checked; c.disabled = false; showSaved(e.message, true); }
       }));
+      const nhieu = (nut, ids, on) => nut?.addEventListener('click', async () => {
+        nut.disabled = true;
+        try { await rpc('app_hh_tick', { p_ids: ids, p_on: on }); rerender(); }
+        catch (e) { nut.disabled = false; showSaved(e.message, true); }
+      });
+      nhieu($('#tt-het'), con.map((r) => r.id), true);
+      nhieu($('#tt-bohet'), da.map((r) => r.id), false);
       $('#tt-bu')?.addEventListener('click', () => {
         const d = dialog(html`<form class="stack tt-dlg" style="gap:12px"><h2 style="margin:0">Bù trừ với tiền kho nợ ${lhp.code} · ${da.length} phiếu</h2>
           <div class="st-meta">Trừ số ${lhp.code} nợ kho (các phiếu dưới) với số kho đang nợ ${lhp.code} (${vnd(noLhp)}). Không chuyển tiền, tồn quỹ kho không đổi.</div>
@@ -122,6 +133,7 @@ const CSS = html`<style>
   .tt-sum-n { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; min-width: 0; }
   .tt-sum .btn { width: auto; background: var(--primary); border-color: var(--primary); color: #fff; } .tt-sum .btn:disabled { opacity: .55; }
   .tt-sum .btn.secondary { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; }
+  .tt-het { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .tt-het .btn { width: auto; }
   .tt-list { padding: 4px 0; gap: 0; }
   .tt-r { display: grid; grid-template-columns: 44px 64px minmax(0, 1.2fr) 56px 110px minmax(0, 2fr); gap: 8px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line-soft); min-width: 0; }
   .tt-r.tt-h { border-top: 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
@@ -142,6 +154,6 @@ const CSS = html`<style>
     .tt-c { grid-area: c; } .tt-n { grid-area: n; } .tt-m { grid-area: m; } .tt-s { grid-area: s; padding-top: 4px; }
     .tt-d { grid-area: d; font-size: 13px; color: var(--muted); } .tt-cs { display: none; }
     .tt-d::after { content: " · " attr(data-cs); }
-    .tt-sum .btn { width: 100%; } .tt-sum-n { width: 100%; align-items: stretch; }
+    .tt-sum .btn { width: 100%; } .tt-sum-n { width: 100%; align-items: stretch; } .tt-het .btn { width: 100%; }
   }
 </style>`;
