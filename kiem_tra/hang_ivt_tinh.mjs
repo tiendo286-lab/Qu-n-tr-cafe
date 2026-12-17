@@ -100,5 +100,14 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   eq(D.dang, 1, 'chưa nhận: ở bước 2');
   const E2 = buocCua(mk(1205, [ln('SỮA', 10, 10), ln('ĐƯỜNG', 4, 4)]));
   eq(E2.dang, 2); eq(E2.buoc[1].kieu, 'ok'); }
+// ---- Bước 4 kế toán thấy 3 số (anh Tiến 17/12): số cuối = kế toán chọn ?? quản lý thấy ?? nhân viên ghi ----
+{ const mk = (lines) => ghepPhieu({ rows: [row(1301, 'LHP', '05', 100, { lines })] }, { rows: [t(1301, 100)] })[0];
+  const P = mk([{ ...ln('CHANH', 3, 3, 1, 2.5), check_note: 'cân 2,5', kt_qty: 3, kt_note: 'ảnh 2 thấy đủ' }, ln('SỮA', 12, 10, 1, 10)]);
+  const ch = P.mon.find((m) => m.ten === 'CHANH');
+  eq(ch.nv, 3); eq(ch.ql, 2.5); eq(ch.kt, 3, 'số kế toán chọn'); eq(ch.ktGhi, 'ảnh 2 thấy đủ'); eq(ch.qlGhi, 'cân 2,5');
+  eq(P.mon.find((m) => m.ten === 'SỮA').kt, null, 'kế toán chưa chọn thì null');
+  const B = buocCua(P); eq(/^Thiếu 1 món/.test(B.buoc[1].chu), true, 'kế toán chốt chanh 3 = đủ: chỉ còn sữa thiếu — ' + B.buoc[1].chu);
+  const P2 = mk([{ ...ln('CHANH', 3, 3, 1, 2.5), check_note: 'cân 2,5' }, ln('SỮA', 12, 10, 1, 10)]);
+  eq(/^Thiếu 2 món/.test(buocCua(P2).buoc[1].chu), true, 'chưa có số kế toán: theo số quản lý'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

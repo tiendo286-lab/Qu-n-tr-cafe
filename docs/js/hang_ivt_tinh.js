@@ -22,7 +22,7 @@ function mon(l, daNhan) {
   else if (g == null || g < ivt) { ghi = `Thiếu ${q(ivt - (g || 0))}`; kieu = 'warn'; }
   else if (g > ivt) { ghi = `Thừa ${q(g - ivt)}`; kieu = 'warn'; }
   else if (g > 0 && !coAnh(l)) { ghi = 'Thiếu ảnh'; kieu = 'warn'; }
-  return { id: l.id ?? null, ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '', qlGhi: l.check_note || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '',
+  return { id: l.id ?? null, ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '', qlGhi: l.check_note || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '', kt: num(l.kt_qty), ktGhi: l.kt_note || '',
     ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
 }
 
@@ -171,7 +171,7 @@ export function buocCua(p) {
   const nhan = (() => {
     if (p.ngoaiWeb) return { ...O('off', 'Web chưa có phiếu'), xong: false };
     if (o.hang.kieu === 'off' || o.hang.kieu === 'mute') return { ...o.hang, xong: false };
-    const so1 = (m) => m.ql ?? m.nv ?? 0;   // quản lý chốt lại rồi thì theo số quản lý
+    const so1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;   // số cuối: kế toán chọn → quản lý thấy → nhân viên ghi (anh Tiến 17/12: kế toán thấy 3 số, quyết số cuối)
     const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).length;
     const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).length;
     const xu = th && o.hang.kieu === 'ok';
