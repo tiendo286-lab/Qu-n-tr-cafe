@@ -44,6 +44,10 @@ export default async ({ sleep, out }) => {
     // S: nhân viên đã báo nhận, quản lý đã soát 1 món (chưa xác nhận xong) · S2: chưa ai soát
     const S = inv(9, lhp, '2026-11-05', 'XNB00007709', 2000, { recon_at: null, kt_at: null }); const [s1] = mon(S, [['Kem thử', 2, 2], ['Bánh thử', 1, 1]]); Object.assign(s1, { qty_checked: 2, checked_at: '2026-11-05 10:00:00' });
     const S2 = inv(10, lhp, '2026-11-05', 'XNB00007710', 2000, { recon_at: null, kt_at: null }); mon(S2, [['Kem thử', 2, 2]]);
+    // G: phiếu gốc nhận thừa 2 Cam (đã tách) · H: phiếu tách hàng thừa đã ghép phiếu kho (rà soát 18/12) — không qua kế toán soát, kế toán tích nhập kho ngay trên dòng H
+    const G = inv(11, lhp, '2026-11-20', 'XNB00007711', 5000); const [g1] = mon(G, [['Cam thử', 5, 7]]);
+    const H = inv(12, lhp, '2026-11-20', 'XNB00007712', 2000, { kt_at: null, split_from: G.id, receive_note: 'Tách từ phiếu XNB00007711: hàng thừa' }); mon(H, [['Cam thử', 2, 2]]);
+    Object.assign(g1, { split_qty: 2, split_to: H.id });
     T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); if (me.employee_id) T.employee_branches.push({ employee_id: me.employee_id, branch_id: lhp.id });
     const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const U = '#/hang-hoa?thang=2026-11';
     const buoc = (x, k) => { const r = row(x); if (!r) return null; if (!r.open) r.querySelector('summary').click(); const pn = r.querySelector(`.ivt-p[data-p="${k}"]`); if (pn.hidden) r.querySelector(`.ivt-b[data-b="${k}"]`).click(); return r.querySelector(`.ivt-p[data-p="${k}"]`); };
@@ -134,6 +138,15 @@ export default async ({ sleep, out }) => {
       check(!K1.kt_at && T.delivery_events.some((e) => e.invoice_id === K1.id && e.kind === 'mo_lai' && e.data.ly_do === 'chọn nhầm số'), 'Ghi lý do: mở lại kế toán soát, lịch sử ghi lý do');
       const p3 = buoc(K3, 'ql'); await sleep(200);
       check(!!p3.querySelector('.kt-molai[data-buoc="ql"]'), 'Bước 3 đã xong: kế toán có nút "Mở lại (ghi lý do)" trả quản lý soát lại');
+      // phiếu tách hàng thừa đã ghép phiếu kho (rà soát 18/12): dòng riêng, không qua kế toán soát, kế toán tích nhập kho ngay
+      await go(U, '#ivt-page');
+      check(!!row(H) && /Hàng thừa/.test(txt(row(H).querySelector('.ivt-l1'))) && /Không cần/.test(o(H, 'kt')), `Phiếu tách đã ghép phiếu kho: dòng riêng, nhãn "Hàng thừa", bước 4 "Không cần" (${o(H, 'kt')})`);
+      const h4 = buoc(H, 'kt'); await sleep(200); check(!!h4 && /không cần kế toán soát/i.test(txt(h4)) && !h4.querySelector('.kt-chon, .kt-khac, .kt-molai'), `Bước 4 phiếu tách: báo không cần soát, không có nút (${txt(h4).slice(0, 100)})`);
+      check(!buoc(H, 'ql').querySelector('.kt-molai, .ql-molai'), 'Bước 3 phiếu tách: không có nút Mở lại (mở ở phiếu gốc)');
+      const h5 = buoc(H, 'ivt'); await sleep(200); check(!!h5?.querySelector('.nk-tich'), `Bước 5 phiếu tách: có nút "✓ Đã nhập kho IVT" (${txt(h5).slice(0, 100)})`);
+      h5?.querySelector('.nk-tich')?.click(); await sleep(1600);
+      check(!!H.ivt_at, 'Kế toán tích được Đã nhập kho IVT cho phiếu tách');
+      check(!row(K2).querySelector('a.ivt-viec'), `Phiếu chờ kế toán soát: không còn nút dẫn sang trang một phiếu cũ — soát ngay ở bước 4 (${txt(row(K2).querySelector('.ivt-viecs'))})`);
       check(!$('#tt-tra') && !$('#tt-het') && all('input.tt-chk').every((x) => x.disabled), 'Kế toán: không có Trả kho / Tích hết, không tích được');
     }
     if (ql || qlt) {   // ③ quản lý: Đúng / Xác nhận soát xong · mở lại theo bước
@@ -154,6 +167,8 @@ export default async ({ sleep, out }) => {
     }
     if (chu) {   // ⑥ Chủ tích phiếu trong dòng + trả kho, mỗi tháng một lần
       const chk = (x) => row(x)?.querySelector('input.tt-chk');
+      check(!!chk(H) && chk(H).disabled && /Chưa tích Đã nhập kho IVT/.test(txt(row(H))), `Phiếu tách hàng thừa: Chủ có ô tích, mờ tới khi kế toán tích nhập kho IVT (${txt(row(H)).slice(0, 100)})`);
+      check(!row(K2).querySelector('a.ivt-viec'), 'Chủ: phiếu chờ kế toán soát không còn nút dẫn sang trang cũ');
       check(chk(P1) && !chk(P1).disabled && chk(P3) && chk(P3).disabled && /Chưa tích Đã nhập kho IVT/.test(txt(row(P3))), `Ô tích trong dòng: phiếu đã nhập kho IVT tích được; chưa nhập thì mờ + lý do (${txt(row(P3)).slice(0, 100)})`);
       const het = $('#tt-het'); check(!!het && /Tích hết/.test(txt(het)), `Có nút "Tích hết" (${txt(het)})`);
       het.click(); await sleep(1600);

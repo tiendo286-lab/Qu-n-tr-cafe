@@ -103,10 +103,21 @@ end $function$;
 -- ---------------------------------------------------------------- 1. kế toán chọn số cuối
 create or replace function public.app__ivt_doi_so(p_inv bigint, p_line bigint, p_qty numeric, p_note text, p_tra boolean) returns void
 language plpgsql security definer set search_path to 'public' as $function$
-declare sp public.delivery_invoices; l public.delivery_lines;
+declare sp public.delivery_invoices; l public.delivery_lines; bx record;
 begin
   if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_inv) then
     raise exception 'Phiếu này đã có hàng giao bù — không đổi số được. Xoá / bỏ xác nhận phần giao bù trước.'; end if;
+  -- giao bù giữa hai phiếu (tệp 224, rà soát 18/12): hàng thừa phiếu này đã tính bù cho phiếu khác, hoặc phiếu khác đang ghi bù cho món thiếu phiếu này
+  for bx in select d.id, d.doc_no from public.delivery_bu_links k join public.delivery_lines y on y.id = k.line_id
+             join public.delivery_followups f on f.id = k.followup_id join public.delivery_invoices d on d.id = f.invoice_id
+           where y.invoice_id = p_inv limit 1 loop
+    raise exception 'Hàng thừa của phiếu này đã được quản lý tính là hàng giao bù cho phiếu % — không đổi số được. Muốn đổi thì mở lại bước quản lý soát (ghi lý do) để quản lý bỏ phần giao bù trước.', coalesce(bx.doc_no, '#' || bx.id);
+  end loop;
+  for bx in select d.id, d.doc_no from public.delivery_bu_links k join public.delivery_followups f on f.id = k.followup_id
+             join public.delivery_lines y on y.id = k.line_id join public.delivery_invoices d on d.id = y.invoice_id
+           where f.invoice_id = p_inv limit 1 loop
+    raise exception 'Phiếu % đang ghi hàng giao bù cho món thiếu của phiếu này — không đổi số được. Nhờ quản lý phiếu đó bỏ phần giao bù trước.', coalesce(bx.doc_no, '#' || bx.id);
+  end loop;
   if exists (select 1 from public.delivery_followups f where f.invoice_id = p_inv and f.status <> 'cho') then
     raise exception 'Kế toán đã xử lý món lệch của phiếu này ở Kiểm soát — Hoàn tác ở đó trước rồi mới đổi số.'; end if;
   for sp in select * from public.delivery_invoices where split_from = p_inv for update loop
@@ -172,6 +183,13 @@ begin
   if l.id is null then raise exception 'Không tìm thấy món hàng.'; end if;
   if l.kt_checked_at is null and l.kt_qty is null then return jsonb_build_object('ok', true); end if;
   return public.app_ivt_kt_chon(p_line, null, null, true);
+end $function$;
+
+-- trang một phiếu (cũ) bấm "Khớp": cũng đi qua app_ivt_kt_chon — khoá cả phiếu trước món, nên quản lý mở lại cùng lúc không lọt (rà soát 18/12)
+create or replace function public.app_gh_kt_check(p_line bigint) returns jsonb
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  return public.app_ivt_kt_chon(p_line, null, null, false);
 end $function$;
 
 -- ---------------------------------------------------------------- 2. kế toán tích "Đã nhập kho IVT"

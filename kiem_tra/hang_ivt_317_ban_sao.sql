@@ -16,6 +16,7 @@ declare cs bigint := 1; homnay text := public.app__nh_today();
   ql bigint := (select a.id from public.accounts a join public.employee_branches eb on eb.employee_id = a.employee_id where a.system_role = 'ql' and eb.branch_id = 1 and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1);
   nv bigint := (select a.id from public.accounts a join public.employee_branches eb on eb.employee_id = a.employee_id where a.system_role = 'nv' and eb.branch_id = 1 and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1);
   kt bigint; x bigint; y bigint; la bigint; lb bigint; lc bigint; sp bigint; fu bigint; e text; j jsonb; r public.delivery_lines;
+  z bigint; w bigint; lz bigint; lw bigint; fz bigint;
   nhan jsonb;
 begin
   begin
@@ -160,6 +161,31 @@ begin
     -- N17 lúc lên web: phiếu đã tích trả / đã trả đều có ivt_at
     perform pg_temp.dat('N17 không còn phiếu đã tích trả / đã trả mà chưa có ivt_at',
       not exists (select 1 from public.delivery_invoices i where i.ivt_at is null and i.id not in (x, y) and (exists (select 1 from public.hh_ticks t where t.invoice_id = i.id) or public.app__hh_tra(i.id) is not null)));
+
+    -- N18 (rà soát 18/12) giao bù giữa hai phiếu: Z thiếu 2 món Z, phiếu W thừa 2 món Z được quản lý tính là giao bù cho Z
+    insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, recon_at, received_at)
+      values (cs, homnay, 'hoa_don', 'da_nhan', 'XNBTHU317Z', 100000, public.vn_now_text(), public.vn_now_text()) returning id into z;
+    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, qty_received, qty_checked, checked_at, price, amount)
+      values (z, 1, 'T317Z', 'Món Z thử', 'Hộp', 10, 8, 8, public.vn_now_text(), 10000, 100000) returning id into lz;
+    insert into public.delivery_followups(branch_id, invoice_id, line_id, kind, name, unit, qty) values (cs, z, lz, 'bu', 'Món Z thử', 'Hộp', 2) returning id into fz;
+    insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, recon_at, received_at)
+      values (cs, homnay, 'hoa_don', 'da_nhan', 'XNBTHU317W', 50000, public.vn_now_text(), public.vn_now_text()) returning id into w;
+    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, qty_received, qty_checked, checked_at, price, amount)
+      values (w, 1, 'T317Z', 'Món Z thử', 'Hộp', 5, 7, 7, public.vn_now_text(), 10000, 50000) returning id into lw;
+    insert into public.delivery_bu_links(line_id, followup_id, qty) values (lw, fz, 2);
+    perform pg_temp.vai_id(kt);
+    e := pg_temp.loi(format('select public.app_ivt_kt_chon(%s, 9, %L)', lz, 'đếm lại'));
+    perform pg_temp.dat('N18a phiếu khác đang ghi giao bù cho món thiếu → đổi số bị chặn, liên kết giữ nguyên', e like '%đang ghi hàng giao bù%'
+      and exists (select 1 from public.delivery_bu_links k where k.line_id = lw and k.followup_id = fz), e);
+    e := pg_temp.loi(format('select public.app_ivt_kt_chon(%s, 5, %L)', lw, 'đếm lại'));
+    perform pg_temp.dat('N18b hàng thừa đã tính là giao bù cho phiếu khác → đổi số bị chặn', e like '%tính là hàng giao bù cho phiếu%', e);
+    e := pg_temp.loi(format('select public.app_ivt_kt_chon(%s, null, null)', lz));
+    perform pg_temp.dat('N18c soát giữ nguyên số vẫn được', e is null and (select kt_checked_at from public.delivery_lines where id = lz) is not null, e);
+
+    -- N19 (rà soát 18/12) trang một phiếu cũ: nút Khớp đi qua app_ivt_kt_chon (khoá cả phiếu trước, cùng luật với trang mới)
+    perform pg_temp.dat('N19a app_gh_kt_check gọi app_ivt_kt_chon', position('app_ivt_kt_chon' in pg_get_functiondef('public.app_gh_kt_check(bigint)'::regprocedure)) > 0);
+    e := pg_temp.loi(format('select public.app_gh_kt_check(%s)', lw));
+    perform pg_temp.dat('N19b app_gh_kt_check vẫn soát được món', e is null and (select kt_checked_at from public.delivery_lines where id = lw) is not null, e);
 
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG lỗi giữa chừng — %', sqlerrm; end if; end;

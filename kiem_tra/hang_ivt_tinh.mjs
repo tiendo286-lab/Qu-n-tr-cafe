@@ -99,7 +99,7 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   const P2 = mk([{ ...ln('CHANH', 3, 3, 1, 2.5), check_note: 'cân 2,5' }, ln('SỮA', 12, 10, 1, 10)]);
   eq(/^Thiếu 2 món/.test(buocCua(P2).buoc[1].chu), true, 'chưa có số kế toán: theo số quản lý'); }
 // ---- Dòng con dưới phiếu: Hàng thiếu / Hàng thừa (anh Tiến 17/12: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp") ----
-{ const mk = (o, tt = {}, ex = []) => ghepPhieu({ rows: [row(1401, 'LHP', '05', 100, o), ...ex] }, { rows: [t(1401, 100, tt)] })[0];
+{ const mk = (o, tt = {}, ex = []) => ghepPhieu({ rows: [row(1401, 'LHP', '05', 100, o), ...ex] }, { rows: [t(1401, 100, tt)] }).find((p) => p.id === 1401);
   // 1. nhân viên vừa nhận thiếu / thừa, quản lý chưa soát → đã có dòng con, số theo nhân viên
   const A = dongCon(mk({ recon_at: null, kt_at: null, lines: [ln('SỮA', 12, 10), ln('CAM', 5, 7), ln('ĐƯỜNG', 4, 4)] }));
   eq(A.map((x) => x.k), ['thieu', 'thua'], 'hai dòng con: thiếu trước, thừa sau');
@@ -147,5 +147,27 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
 // trả kho bằng Bù trừ (tệp 318: trang mới thay thẻ Thanh toán kho) → chữ "Đã bù trừ", trả tiền mặt → "Đã trả"
 { const tr = (loai) => ghepPhieu({ rows: [row(31, 'LHP', '05', 100)] }, { rows: [t(31, 100, { tick: true, tra: { trang_thai: 'xong', loai } })] })[0].o.tra.chu;
   eq(tr('bu_tru'), 'Đã bù trừ', 'bù trừ'); eq(tr('tra_kho'), 'Đã trả', 'trả kho'); }
+// rà soát 18/12: phiếu hàng thừa (tách, tệp 211) đã ghép phiếu kho = một phiếu IVT riêng → dòng riêng: kế toán tích Đã nhập kho IVT (không cần soát), Chủ tích trả, tiền vào tổng
+{ const goc = row(1501, 'LHP', '06', 500, { lines: [ln('CAM', 5, 7)], split_to: 2501 });
+  const tach = (o = {}) => ({ id: 2501, doc_no: 'XNB00002501', branch_id: 3, branch_code: 'LHP', work_date: '2026-11-06', total: 40, state: 'da_nhan', split_from: 1501,
+    received_at: '2026-11-06T09:00:00', received_by: 'Nhân viên A', recon_at: '2026-11-06T12:00:00', kt_at: null, ivt_at: null, n_unphoto: 0, lines: [ln('CAM', 2, 2)], ...o });
+  const g = (o, tt = {}, ttg = {}) => ghepPhieu({ rows: [goc, tach(o)] }, { rows: [t(1501, 500, ttg), t(2501, 40, { tach: true, ...tt })] });
+  const P1 = g({}, { ly_do: 'Chưa tích Đã nhập kho IVT' }); const c1 = P1.find((p) => p.id === 2501); const g1 = P1.find((p) => p.id === 1501);
+  eq(P1.length, 2, 'phiếu tách đã ghép phiếu kho thành dòng riêng'); eq(!!c1 && c1.tach, true, 'dòng tách có dấu tach');
+  eq(c1 && [c1.o.kt.kieu, c1.o.kt.chu], ['ok', 'Không cần'], 'phiếu tách không qua kế toán soát');
+  eq(c1 && c1.choNhap, true, 'phiếu tách chờ kế toán tích Đã nhập kho IVT');
+  eq(c1 && c1.cho && [c1.cho.ai, /Nhập kho phiếu NNB00002501/.test(c1.cho.viec)], ['Kế toán', true], c1 && c1.cho && c1.cho.viec);
+  eq(c1 && c1.choAi, 'kt'); eq(locPhieu(P1, 'chonhap', 'kt').map((p) => p.id), [2501], 'lọc Chờ nhập kho IVT có phiếu tách');
+  eq(c1 && buocCua(c1).dang, 4, 'phiếu tách đứng ở bước 5 Nhập kho IVT');
+  eq(tongHop(P1).tong, { so: 2, tien: 540 }, 'tiền phiếu tách vào tổng');
+  eq(g1.thua.length, 1, 'phiếu gốc vẫn biết phần thừa'); eq(g1.thua[0].coPhieu, true);
+  const P2 = g({ ivt_at: '2026-11-07T08:00:00' }); const c2 = P2.find((p) => p.id === 2501);
+  eq(c2 && [c2.traDuoc, c2.choAi], [true, 'chu'], 'đã nhập kho IVT → Chủ trả được');
+  const d2 = dongCon(P2.find((p) => p.id === 1501)).find((x) => x.k === 'thua'); eq([d2.dang, d2.cho], [3, null], 'dòng con thừa: chờ trả kho');
+  const P3 = g({ ivt_at: '2026-11-07T08:00:00' }, { tick: true, tra: { trang_thai: 'xong', loai: 'tra_kho' } }); const c3 = P3.find((p) => p.id === 2501);
+  eq(c3 && c3.daTra, true); const d3 = dongCon(P3.find((p) => p.id === 1501)).find((x) => x.k === 'thua');
+  eq([d3.dang, d3.buoc[3].xong], [4, true], 'phiếu tách đã trả → dòng con thừa xong cả bước Trả kho');
+  const P4 = ghepPhieu({ rows: [tach({ ivt_at: null })] }, { rows: [t(2501, 40, { tach: true })] });   // phiếu gốc ở tháng khác
+  eq(P4.length === 1 && [P4[0].choNhap, P4[0].cho.ai], [true, 'Kế toán'], 'phiếu tách đứng một mình (gốc ở tháng khác) vẫn chờ kế toán tích, không chờ soát'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

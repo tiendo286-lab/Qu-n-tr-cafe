@@ -29,9 +29,10 @@ function mon(l, daNhan) {
     ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: ktDoi ? num(l.ql_qty) : num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
 }
 
-function motPhieu(d, t, con) {
+function motPhieu(d, t, con, tOf) {
   const x = d || {}; const tt = t || null;
   const cu = !!(x.cu_at || (tt && tt.cu));
+  const tach = !!x.split_from;   // phiếu hàng thừa tách ra (tệp 211): số đã chốt ở phiếu gốc, không qua kế toán soát
   const xnb = String(x.doc_no || (tt && tt.doc_no) || '');
   const coPhieu = !!xnb;
   const cs = x.branch_code || (tt && tt.code) || '';
@@ -42,14 +43,15 @@ function motPhieu(d, t, con) {
   const nKhongAnh = cu ? 0 : (x.n_unphoto ?? coHang.filter((l) => !coAnh(l)).length);
   const nThieuDong = L.filter((l) => num(l.qty_invoice) != null && (got(l) ?? 0) < num(l.qty_invoice)).length;
   const nThieu = daNhan && !cu ? Math.max(Number((tt && tt.thieu) || 0), x.recon_at ? 0 : nThieuDong) : 0;
-  const thua = (con || []).map((c) => ({ ten: (c.lines || []).map((l) => l.name).filter(Boolean).join(', '), sl: (c.lines || []).reduce((s, l) => s + (got(l) || 0), 0), coPhieu: !!c.doc_no, xnb: c.doc_no || '', nhap: !!c.ivt_at }));
+  const thua = (con || []).map((c) => ({ ten: (c.lines || []).map((l) => l.name).filter(Boolean).join(', '), sl: (c.lines || []).reduce((s, l) => s + (got(l) || 0), 0), coPhieu: !!c.doc_no, xnb: c.doc_no || '', nhap: !!c.ivt_at,
+    tra: !!(tOf && tOf.get(c.id) && tOf.get(c.id).tra && tOf.get(c.id).tra.trang_thai === 'xong') }));
   const thuaCho = thua.filter((u) => !u.coPhieu).length;
   const tra = tt ? tt.tra : null;
   const daTra = !!(tra && tra.trang_thai === 'xong');
   const tien = coPhieu ? (num(tt && tt.total) ?? num(x.total)) : null;
   // Bước 5 (anh Tiến 17/12): kế toán bấm Nhập kho trên IVT rồi tích "Đã nhập kho IVT" trên web — web không tự đọc IVT
   const daNhapIvt = !!x.ivt_at;
-  const choNhap = !!d && coPhieu && !daNhapIvt && (cu || (!!x.kt_at && !nThieu));   // phiếu cũ nhập bù cũng phải tích (anh Tiến 17/12)
+  const choNhap = !!d && coPhieu && !daNhapIvt && (cu || ((!!x.kt_at || tach) && !nThieu));   // phiếu cũ nhập bù cũng phải tích (anh Tiến 17/12)
 
   const o = {
     hang: !d ? O('mute', '—') : cu ? O('ok', 'Đã nhận (phiếu cũ)') : !daNhan ? O('off', 'Chưa nhận')
@@ -57,9 +59,9 @@ function motPhieu(d, t, con) {
     anh: !d ? O('mute', '—') : cu ? O('mute', 'Không cần') : !daNhan ? O('off', `0/${nMon}`)
       : O(nKhongAnh || !coHang.length ? 'warn' : 'ok', `${Math.max(coHang.length - nKhongAnh, 0)}/${coHang.length}`),
     ql: !d ? O('mute', '—') : cu || x.recon_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : daNhan ? O('warn', 'Chờ soát') : O('mute', 'Chưa'),
-    kt: !d ? O('mute', '—') : cu || x.kt_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : !x.recon_at ? O('mute', 'Chưa') : O('warn', coPhieu ? 'Chờ soát' : 'Chờ ghép'),
+    kt: !d ? O('mute', '—') : cu || tach || x.kt_at ? O('ok', cu || tach ? 'Không cần' : 'Đã soát') : !x.recon_at ? O('mute', 'Chưa') : O('warn', coPhieu ? 'Chờ soát' : 'Chờ ghép'),
     ivt: !d ? O('mute', '—') : daNhapIvt ? O('ok', `Đã nhập ${dm(x.ivt_at)}`) : !coPhieu ? O('mute', 'Chưa có phiếu IVT')
-      : cu ? O('warn', 'Chờ nhập') : !x.kt_at ? O('mute', 'Chưa') : nThieu ? O('warn', 'Chờ hàng thiếu') : O('warn', 'Chờ nhập'),
+      : cu ? O('warn', 'Chờ nhập') : !x.kt_at && !tach ? O('mute', 'Chưa') : nThieu ? O('warn', 'Chờ hàng thiếu') : O('warn', 'Chờ nhập'),
     tra: !tt ? O('mute', '—') : daTra ? O('ok', tra.loai === 'bu_tru' ? 'Đã bù trừ' : 'Đã trả') : tra ? O('warn', 'Chờ kế toán nhận tiền') : !coPhieu ? O('mute', 'Chưa có tiền') : tt.tick ? O('ok', 'Đã tích') : O('mute', 'Chưa trả'),
   };
 
@@ -70,7 +72,7 @@ function motPhieu(d, t, con) {
     else if (nKhongAnh) cho = { ai: `Nhân viên ${cs}`.trim(), viec: `chụp bù ảnh ${nKhongAnh} món` };
     else if (!x.recon_at) cho = { ai: `Quản lý ${cs}`.trim(), viec: `soát ảnh ${nMon} món` };
     else if (!coPhieu) cho = { ai: 'Kế toán', viec: 'ghép phiếu IVT khi kho làm xong' };
-    else if (!x.kt_at) cho = { ai: 'Kế toán', viec: 'soát ảnh' };
+    else if (!x.kt_at && !tach) cho = { ai: 'Kế toán', viec: 'soát ảnh' };
     else if (nThieu) cho = { ai: 'Kho tổng', viec: `mang sang ${nThieu} món còn thiếu` };
     else if (!daNhapIvt) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
     else if (thuaCho) cho = { ai: 'Kho tổng', viec: 'làm thêm phiếu IVT cho hàng thừa' };
@@ -85,7 +87,7 @@ function motPhieu(d, t, con) {
   return {
     id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
     goc: d || null,   // dòng gốc của app_nh_list (trang dùng cho khung quản lý soát)
-    xnb, nnb: nnbCua(xnb), tien, o, cho, choAi, ivtTuDong: !!x.ivt_tu_dong, traDuoc, daTra, cu, thua, choNhap, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
+    xnb, nnb: nnbCua(xnb), tien, o, cho, choAi, tach, ivtTuDong: !!x.ivt_tu_dong, traDuoc, daTra, cu, thua, choNhap, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
     mon: L.map((l) => mon(l, daNhan)),
     // thông tin từng bước (bấm vào bước để xem): ai làm, lúc nào, ghi chú
     ct: { taoAi: x.created_by || '', taoLuc: x.created_at || '', khAi: x.plan_by || '', khLuc: x.plan_at || '', khGhi: x.plan_note || '', kho: x.kho_name || '', tep: (x.files || []).length, ghi: x.note || '',
@@ -104,10 +106,11 @@ export function ghepPhieu(nh, tt) {
   const A = (nh && nh.rows) || []; const B = (tt && tt.rows) || [];
   const ids = new Set(A.map((d) => d.id));
   const tOf = new Map(B.map((t) => [t.id, t]));
-  const laCon = (d) => d.split_from && ids.has(d.split_from);          // phiếu con hàng thừa: gộp vào phiếu gốc
-  const conOf = (id) => A.filter((d) => d.split_from === id && laCon(d));
+  // phiếu con hàng thừa: chưa ghép phiếu kho thì gộp vào phiếu gốc; đã ghép = một phiếu IVT riêng → dòng riêng (kế toán tích nhập kho, Chủ tích trả)
+  const laCon = (d) => d.split_from && ids.has(d.split_from) && !d.doc_no;
+  const conOf = (id) => A.filter((d) => d.split_from === id);
   const conIds = new Set(A.filter(laCon).map((d) => d.id));
-  const out = A.filter((d) => !laCon(d)).map((d) => motPhieu(d, tOf.get(d.id), conOf(d.id)));
+  const out = A.filter((d) => !laCon(d)).map((d) => motPhieu(d, tOf.get(d.id), conOf(d.id), tOf));
   B.filter((t) => !ids.has(t.id) && !conIds.has(t.id) && !(t.tach && !t.doc_no)).forEach((t) => out.push(motPhieu(null, t, [])));
   return out.sort((a, b) => (a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : b.id - a.id));   // ngày mới nhất trước
 }
@@ -145,7 +148,7 @@ export function dongCon(p) {
       cho: dang === 0 ? { ai: 'Kho tổng', viec: `mang sang ${ds(mang)}` } : dang === 2 ? { ai: `Quản lý ${p.cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : null }); }
   const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(so1(m) - (m.ivt || 0)), ngoai: m.ivt == null }));
   if (tu.length) { const ph = (p.thua || []).find((u) => u.coPhieu);
-    out.push({ k: 'thua', ten: 'Hàng thừa', mon: tu, nguon, ...len(['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho'], [ph, ph, ph && ph.nhap, false]),
+    out.push({ k: 'thua', ten: 'Hàng thừa', mon: tu, nguon, ...len(['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho'], [ph, ph, ph && ph.nhap, ph && ph.tra]),
       cho: !ph ? { ai: 'Kho tổng', viec: `làm thêm phiếu IVT cho ${ds(tu)}` } : !ph.nhap ? { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(ph.xnb)} (phần thừa), rồi tích trên web` } : null }); }
   return out;
 }
