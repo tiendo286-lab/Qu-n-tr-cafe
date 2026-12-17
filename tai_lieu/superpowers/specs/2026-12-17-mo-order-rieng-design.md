@@ -23,19 +23,19 @@ Hết giờ order, anh Tiến muốn cho **một vài nhân viên** order lại 
 ## Thiết kế
 
 ### Phía quản lý — trang Order lịch làm
-- Thêm nút **"Mở order cho người được chọn"** ở khung "Bước tiếp theo". Chỉ hiện với người có quyền "Sửa order sau hạn", khi order chung không còn mở (đã hết hạn hoặc đã bắt đầu xếp lịch) và tuần chưa chốt lịch.
-- Bấm nút ra hộp:
+- **Anh Tiến chốt 17/12 (sau khi xem mẫu): tích nhân viên ngay trong bảng order**, không chọn người trong hộp riêng — vì có thể mở lại cả cho người đã order.
+- Bảng order thêm một cột ô tích ở đầu mỗi dòng nhân viên (tích được cả người đã order lẫn chưa order); ô trên cùng = tích tất cả người đang hiện theo bộ lọc. Cột chỉ hiện với người có quyền "Sửa order sau hạn", khi order chung không còn mở (đã hết hạn hoặc đã bắt đầu xếp lịch) và tuần chưa chốt lịch.
+- Khung "Bước tiếp theo" có nút **"Mở order cho N người đã tích"** (mờ khi chưa tích ai).
+- Bấm nút ra hộp chỉ hỏi giờ:
 
 ```
-Mở order cho người được chọn — tuần 21/12 – 27/12
-[ Tìm theo mã hoặc tên            ]
-☐ 012  Nguyễn A     Đã order
-☑ 034  Trần B       Chưa order
-☑ 051  Lê C         Đã order
+Mở order cho 2 người đã tích — tuần 21/12 – 27/12
+034 Nhân viên B, 051 Nhân viên C
 Mở tới:  (•) thêm 2 giờ   ( ) hết hôm nay   ( ) giờ khác [__/__ __:__]
                          [ Huỷ ]  [ Mở cho 2 người ]
 ```
 
+- Người đã order vẫn giữ order cũ; họ sửa lại rồi gửi.
 - Hạn phải ở tương lai và trước 00:00 Thứ Hai của tuần được order (em tự quyết — tuần đã chạy thì order không còn ý nghĩa).
 - Trong bảng order, cạnh tên người đang được mở hiện nhãn **"Mở riêng tới 21:00 T5"** và nút **Đóng** (đóng sớm). Mở lại cho người đang mở = đổi hạn mới.
 
