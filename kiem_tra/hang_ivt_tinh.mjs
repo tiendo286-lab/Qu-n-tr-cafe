@@ -1,5 +1,5 @@
 // Bài thử hàm thuần của trang Hàng hoá theo phiếu IVT (đợt 1). Chạy: jsc -m kiem_tra/hang_ivt_tinh.mjs
-import { apIvt, buocCua, ghepPhieu, locPhieu, tongIvt, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
+import { apIvt, buocCua, dongCon, ghepPhieu, locPhieu, tongIvt, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
 let n = 0; const loi = [];
 const eq = (a, b, t = '') => { n += 1; if (JSON.stringify(a) !== JSON.stringify(b)) loi.push(`ý ${n} ${t}: được ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`); };
 const ln = (name, inv, rec, anh = 1, chk = rec) => ({ name, unit: 'Hộp', qty_invoice: inv, qty_received: rec, qty_checked: chk, photos: anh ? [{ id: 1 }] : [] });
@@ -109,5 +109,29 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   const B = buocCua(P); eq(/^Thiếu 1 món/.test(B.buoc[1].chu), true, 'kế toán chốt chanh 3 = đủ: chỉ còn sữa thiếu — ' + B.buoc[1].chu);
   const P2 = mk([{ ...ln('CHANH', 3, 3, 1, 2.5), check_note: 'cân 2,5' }, ln('SỮA', 12, 10, 1, 10)]);
   eq(/^Thiếu 2 món/.test(buocCua(P2).buoc[1].chu), true, 'chưa có số kế toán: theo số quản lý'); }
+// ---- Dòng con dưới phiếu: Hàng thiếu / Hàng thừa (anh Tiến 17/12: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp") ----
+{ const mk = (o, tt = {}, ex = []) => ghepPhieu({ rows: [row(1401, 'LHP', '05', 100, o), ...ex] }, { rows: [t(1401, 100, tt)] })[0];
+  // 1. nhân viên vừa nhận thiếu / thừa, quản lý chưa soát → đã có dòng con, số theo nhân viên
+  const A = dongCon(mk({ recon_at: null, kt_at: null, lines: [ln('SỮA', 12, 10), ln('CAM', 5, 7), ln('ĐƯỜNG', 4, 4)] }));
+  eq(A.map((x) => x.k), ['thieu', 'thua'], 'hai dòng con: thiếu trước, thừa sau');
+  eq(A[0].mon, [{ ten: 'SỮA', dv: 'Hộp', so: 2 }]); eq(A[1].mon, [{ ten: 'CAM', dv: 'Hộp', so: 2, ngoai: false }]);
+  eq(A[0].nguon, 'theo nhân viên ghi, chờ quản lý soát'); eq(A[0].dang, 0); eq(A[0].cho.ai, 'Kho tổng'); eq(/SỮA 2 Hộp/.test(A[0].cho.viec), true, A[0].cho.viec);
+  eq(A[0].buoc.map((b) => b.ten), ['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận']);
+  eq(A[1].buoc.map((b) => b.ten), ['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho']); eq(A[1].cho.ai, 'Kho tổng');
+  // 2. kế toán chốt cam 6 → thừa 1; nguồn "kế toán chốt"
+  const B = dongCon(mk({ lines: [ln('SỮA', 12, 10), { ...ln('CAM', 5, 7), kt_qty: 6 }] }, { thieu: 1 }));
+  eq(B[1].mon[0].so, 1, 'thừa theo số kế toán chốt'); eq(B[1].nguon, 'kế toán đã chốt'); eq(B[0].dang, 0, 'còn nợ kho: đang ở Kho mang sang');
+  // 3. chưa nhận, hoặc đủ hàng → không có dòng con
+  eq(dongCon(mk({ state: 'dang_chuyen', received_at: null, recon_at: null, kt_at: null, lines: [ln('SỮA', 12, null, 0, null)] })), [], 'chưa nhận');
+  eq(dongCon(mk({})), [], 'đủ hàng');
+  // 4. kho đã giao bù xong (quản lý đã soát, không còn nợ) → dòng thiếu xong hết
+  const C = dongCon(mk({ lines: [ln('SỮA', 12, 10)], n_fu_done: 1 }, { thieu: 0 }));
+  eq(C[0].dang, 3, 'thiếu đã xử lý: xong cả 3 bước'); eq(C[0].cho, null);
+  // 5. phần thừa đã có phiếu IVT (phiếu con có số phiếu) → 2 bước đầu xong, chờ Nhập kho IVT
+  const D = dongCon(mk({ kt_at: null, split_to: 1402, lines: [ln('CAM', 5, 7)] }, {}, [{ id: 1402, doc_no: 'XNB00001402', branch_id: 3, branch_code: 'LHP', work_date: '2026-11-05', state: 'da_nhan', split_from: 1401, lines: [ln('CAM', 2, 2)] }]));
+  eq(D[0].k, 'thua'); eq(D[0].dang, 2, 'đã có phiếu thừa: đang ở Nhập kho IVT'); eq(D[0].cho.ai, 'Kế toán'); eq(/XNB00001402/.test(D[0].cho.viec), true, D[0].cho.viec);
+  // 6. bước 5 của phiếu: còn nợ hàng thiếu thì ghi "Chờ hàng thiếu"
+  const P = apIvt([mk({ lines: [ln('SỮA', 12, 10)] }, { thieu: 1 })], { tu: '2026-11-01', den: '2026-11-30', rows: [{ xnb: 'XNB00001401', nnb: 'NNB00001401', tt: 'cho', xuat: '2026-11-05', tien: 100, cs: 'LHP' }] })[0];
+  eq(buocCua(P).buoc[4].chu, 'Chờ hàng thiếu'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

@@ -39,7 +39,7 @@ function motPhieu(d, t, con) {
   const nKhongAnh = cu ? 0 : (x.n_unphoto ?? coHang.filter((l) => !coAnh(l)).length);
   const nThieuDong = L.filter((l) => num(l.qty_invoice) != null && (got(l) ?? 0) < num(l.qty_invoice)).length;
   const nThieu = daNhan && !cu ? Math.max(Number((tt && tt.thieu) || 0), x.recon_at ? 0 : nThieuDong) : 0;
-  const thua = (con || []).map((c) => ({ ten: (c.lines || []).map((l) => l.name).filter(Boolean).join(', '), sl: (c.lines || []).reduce((s, l) => s + (got(l) || 0), 0), coPhieu: !!c.doc_no }));
+  const thua = (con || []).map((c) => ({ ten: (c.lines || []).map((l) => l.name).filter(Boolean).join(', '), sl: (c.lines || []).reduce((s, l) => s + (got(l) || 0), 0), coPhieu: !!c.doc_no, xnb: c.doc_no || '' }));
   const thuaCho = thua.filter((u) => !u.coPhieu).length;
   const tra = tt ? tt.tra : null;
   const daTra = !!(tra && tra.trang_thai === 'xong');
@@ -110,6 +110,29 @@ export const tongHop = (ps) => ({
 
 export const locPhieu = (ps, tab) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc)
   : tab === 'chonhap' ? ps.filter((p) => p.ivt && p.ivt.tt === 'cho') : tab === 'lech' ? ps.filter((p) => p.lech) : ps);
+
+// ---- Dòng con dưới phiếu (anh Tiến 17/12: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp") ----
+// Hàng thiếu: Kho mang sang → Nhận + ảnh → Quản lý xác nhận. Hàng thừa: Kho làm phiếu IVT → Kế toán ghép → Nhập kho IVT → Trả kho.
+// Hiện từ lúc nhân viên nhận; số lấy số mới nhất: kế toán chốt → quản lý thấy → nhân viên ghi.
+const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
+export function dongCon(p) {
+  const c = (p && p.ct) || {};
+  if (!p || p.cu || p.ngoaiWeb || !c.nhanLuc) return [];
+  const so1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;
+  const nguon = c.ktLuc ? 'kế toán đã chốt' : c.qlLuc ? 'theo quản lý soát, chờ kế toán chốt' : 'theo nhân viên ghi, chờ quản lý soát';
+  const ds = (xs) => xs.map((x) => `${x.ten} ${String(x.so).replace('.', ',')} ${x.dv}`.trim()).join(', ');
+  const len = (tens, xongs) => { const buoc = tens.map((ten, i) => ({ ten, xong: !!xongs[i] })); let dang = buoc.findIndex((b) => !b.xong); if (dang < 0) dang = buoc.length; return { buoc, dang }; };
+  const out = [];
+  const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(m.ivt - so1(m)) }));
+  if (th.length) { const xong = !!c.qlLuc && !c.thieuCho;
+    out.push({ k: 'thieu', ten: 'Hàng thiếu', mon: th, nguon, ...len(['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận'], [xong, xong, xong]),
+      cho: xong ? null : { ai: 'Kho tổng', viec: `mang sang ${ds(th)}` } }); }
+  const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(so1(m) - (m.ivt || 0)), ngoai: m.ivt == null }));
+  if (tu.length) { const ph = (p.thua || []).find((u) => u.coPhieu);
+    out.push({ k: 'thua', ten: 'Hàng thừa', mon: tu, nguon, ...len(['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho'], [ph, ph, false, false]),
+      cho: ph ? { ai: 'Kế toán', viec: `nhập kho IVT phiếu ${ph.xnb} (phần thừa)` } : { ai: 'Kho tổng', viec: `làm thêm phiếu IVT cho ${ds(tu)}` } }); }
+  return out;
+}
 
 // ---- Đợt 2: ghép trạng thái phiếu trên IVT (tiện ích Chrome đọc về) ----
 // ivt = { luc, tu, den, rows: [{ xnb, nnb, tt: 'cho' | 'xong' | 'huy', xuat, nhap, tien, cs }] } hoặc null (chưa có số liệu → giữ nguyên như đợt 1).
@@ -183,7 +206,8 @@ export function buocCua(p) {
   const B = [
     { k: 'phieu', ten: 'Lên phiếu', ...b1 }, { k: 'nhan', ten: 'Nhận hàng + ảnh', ...nhan }, { k: 'ql', ten: 'Quản lý soát', ...o.ql },
     { k: 'kt', ten: 'Kế toán soát', ...o.kt }, { k: 'ivt', ten: 'Nhập kho IVT', ...o.ivt }, { k: 'tra', ten: 'Trả kho', ...o.tra }];
-  B[5].kieu = p.daTra ? 'ok' : B[5].kieu === 'ok' ? 'warn' : B[5].kieu;   // đã tích nhưng chưa trả xong: chưa coi là xong bước
+  B[5].kieu = p.daTra ? 'ok' : B[5].kieu === 'ok' ? 'warn' : B[5].kieu;
+  if (p.ivt && p.ivt.tt === 'cho' && dongCon(p).some((x) => x.k === 'thieu' && x.cho)) B[4].chu = 'Chờ hàng thiếu';   // kho còn nợ: IVT chờ đủ mới bấm Nhập kho   // đã tích nhưng chưa trả xong: chưa coi là xong bước
   B.forEach((x) => { if (x.xong === undefined) x.xong = x.kieu === 'ok'; });
   let dang = B.findIndex((x) => !x.xong); if (dang < 0) dang = 6;
   return { buoc: B, dang };

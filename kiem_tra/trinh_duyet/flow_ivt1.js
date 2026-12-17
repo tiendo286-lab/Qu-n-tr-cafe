@@ -53,6 +53,9 @@ export default async ({ sleep, out }) => {
     check(all('.ivt-row').every((r) => txt(r.querySelector('.ivt-b[data-b="ivt"] .ivt-bc')) === 'Chưa có số liệu IVT'), 'Bước Nhập kho IVT: "Chưa có số liệu IVT" ở mọi dòng (không bịa trạng thái)');
     check(/XNB00009001/.test(txt(row(A))) && /NNB00009001/.test(txt(row(A))), 'Dòng ghi cặp phiếu XNB · NNB cùng số');
     check(o(A, 'nhan') === 'Đủ 2/2 món · ảnh 2/2' && o(A, 'ql') === 'Đã soát' && o(A, 'kt') === 'Đã soát' && row(A).querySelector('.ivt-bs').dataset.dang === '5' && !row(A).querySelector('.ivt-cho'), `Phiếu xong: 4 bước đầu ✓, không "Đang chờ" (${o(A, 'nhan')})`);
+    { const cb = $(`.ivt-con[data-of="${B.id}"][data-con="thieu"]`);   // dòng con dưới phiếu giao thiếu (anh Tiến 17/12)
+      if (!ql) check(!!cb && /Sữa thử 2 Hộp/.test(txt(cb)) && /Đang chờ Kho tổng/.test(txt(cb)) && all('.ivt-cb', cb).length === 3 && cb.previousElementSibling === row(B), `Phiếu giao thiếu: có dòng con "Hàng thiếu" ngay dưới, 3 bước, chờ Kho tổng (${txt(cb).slice(0, 120)})`);
+      check(!$(`.ivt-con[data-of="${A.id}"]`) && !$(`.ivt-con[data-of="${E.id}"]`), 'Phiếu đủ hàng: không có dòng con'); }
     if (!ql) check(/^Thiếu 1 món/.test(o(B, 'nhan')) && /Kho tổng/.test(txt(row(B).querySelector('.ivt-ghi, .ivt-cho'))), `Phiếu thiếu hàng: "Thiếu 1 món", chờ Kho tổng (${o(B, 'nhan')})`);
     check(o(C, 'nhan') === 'Chưa nhận' && row(C).querySelector('.ivt-bs').dataset.dang === '2' && /Nhân viên/.test(txt(row(C).querySelector('.ivt-cho'))) && /chưa ai nhận/.test(txt(row(C))), 'Phiếu chưa nhận: đỏ, đang chờ Nhân viên');
     check(/ảnh 1\/2$/.test(o(D, 'nhan')) && row(D).querySelector('.ivt-bs').dataset.dang === '2' && /chụp bù ảnh 1 món/.test(txt(row(D).querySelector('.ivt-cho'))), `Phiếu thiếu ảnh: 1/2, vẫn ở bước 2, chờ chụp bù (${o(D, 'nhan')})`);
