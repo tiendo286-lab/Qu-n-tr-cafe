@@ -72,7 +72,7 @@ function motPhieu(d, t, con) {
 
   return {
     id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
-    xnb, nnb: nnbCua(xnb), tien, o, cho, traDuoc, daTra, cu, thua,
+    xnb, nnb: nnbCua(xnb), tien, o, cho, traDuoc, daTra, cu, thua, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
     mon: L.map((l) => mon(l, daNhan)),
     nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
   };
@@ -155,6 +155,7 @@ const XAU = { off: 3, warn: 2, mute: 1, ok: 0 };
 export function buocCua(p) {
   const o = p.o; const r = p.ivt || null;
   const b1 = !p.xnb ? O('ok', 'Giao chưa có hoá đơn')   // phiếu giao không hoá đơn đã lên trên web: bước 1 coi là xong
+    : p.ghep ? O('ok', `Giao trước · ghép phiếu IVT ${dm(p.ghep)}${r && r.po ? ' · phiếu đặt ' + r.po : ''}`)
     : r && r.po ? O('ok', `Phiếu đặt ${r.po}`) : O('ok', r ? 'Kho xuất thẳng' : 'Có phiếu kho');
   const nhan = p.ngoaiWeb ? O('off', 'Web chưa có phiếu') : o.hang.kieu === 'off' || o.hang.kieu === 'mute' ? o.hang
     : O(XAU[o.hang.kieu] >= XAU[o.anh.kieu] ? o.hang.kieu : o.anh.kieu, `${o.hang.chu} · ảnh ${o.anh.chu}`);
