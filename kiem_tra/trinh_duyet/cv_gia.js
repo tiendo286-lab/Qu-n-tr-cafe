@@ -15,6 +15,9 @@ export function makeCv(T, me) {
   const moThang = (d) => { const k = window.__LUONG?.[String(d).slice(0, 7)]; return !(k?.qua_han && !k.mo); };
   const soTen = (boi, may) => (boi == null ? null : may ? 'Máy (tự lập)' : 'Chủ thử');
   const soJ = (s) => JSON.parse(JSON.stringify({ ...s, dong_y_ten: soTen(s.dong_y_boi, s.dong_y_may), xoa_yc_ten: soTen(s.xoa_yc_boi, false) }));
+  // tệp 317: Hoàn lại việc lịch mà máy không cần làm gì trên HRM (có sẵn / gỡ mọi lịch chưa gỡ hàng nào) — như app__hrm_khong_hoan
+  const khongHoan = (s) => (['go', 'gq'].includes(s.nguon) && s.co_san ? 'HRM không có lịch lúc gỡ — máy không thêm lại'
+    : s.nguon === 'gq' ? 'Máy không có hàng lịch đã gỡ để thêm lại — nếu cần, anh thêm tay ở Lịch làm việc HRM' : 'Lịch có sẵn trên HRM — máy không gỡ');
   const hrmCan = (m = 'Không có quyền.') => { if (!['chu', 'ql_tong'].includes(me.role)) throw new Error(m); };
   // như app__hrm_giu (tệp 312, rà soát I3): một máy giữ lượt sửa HRM; máy im quá 30 phút thì máy khác nhận. null = máy này giữ lượt.
   const giuMay = (p) => { if (!/^[A-Za-z0-9-]{8,64}$/.test(String(p ?? ''))) throw new Error('Tiện ích chưa có mã máy — cập nhật tiện ích "Milano — Lấy số liệu HRM".');
@@ -442,25 +445,35 @@ export function makeCv(T, me) {
       const dem = mo.length + xo.length + T.hrm_so.filter((s) => s.tu === p_tu && ['loi', 'loi_xoa'].includes(s.trang) && !xo.includes(s.id) && laiOk(s)).length;
       if (dem > 60) throw new Error(`Quá 60 việc một lần (${dem} việc) — anh xem lại tuần này, làm bớt bằng tay.`);
       for (const id of [...xo].sort((a, b) => a - b)) { const s = T.hrm_so.find((x) => x.id === id); if (!s) continue; if (s.tu !== p_tu) throw new Error(`Việc #${id} không thuộc tuần này.`);
-        if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
+        if (s.trang === 'cho' && s.nguon === 'gq' && (s.go || []).length) throw new Error('Việc gỡ mọi lịch này máy đã gỡ một phần ở lượt trước — chờ máy làm xong (hoặc báo lỗi) rồi anh Hoàn lại, kẻo hàng đã gỡ không ai thêm lại.');   // tệp 317
+        else if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
         else if (s.loai === 'gio') { /* tệp 316: bù giờ đã làm / lỗi không gỡ được trên HRM — giữ nguyên */ }
-        else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && s.co_san) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: 'Lịch có sẵn trên HRM — máy không gỡ' });
+        else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && (s.co_san || (s.nguon === 'gq' && !(s.go || []).length))) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: khongHoan(s) });
         else if (['da_lam', 'da_thay', 'loi'].includes(s.trang)) Object.assign(s, { trang: 'cho_xoa', loi: null, xoa_yc_luc: bay, xoa_yc_boi: me.account_id }); }
       T.hrm_so.filter((s) => s.tu === p_tu && s.trang === 'loi' && laiOk(s)).forEach((s) => Object.assign(s, { trang: 'cho', loi: null, dong_y_luc: bay, dong_y_boi: me.account_id, dong_y_may: may }));
       T.hrm_so.filter((s) => s.tu === p_tu && s.trang === 'loi_xoa' && laiOk(s)).forEach((s) => Object.assign(s, { trang: 'cho_xoa', loi: null }));
       for (const x of mo) {
         const k = String(x.k || ''), { loai, nguon } = x, e = /^\d+$/.test(String(x.e ?? '')) ? Number(x.e) : null, tien = /^\d+$/.test(String(x.tien ?? '')) ? Number(x.tien) : null;
-        if (!/^((x2|tru|bu|lich):\d+|gio:\d+:\d+)$/.test(k) || !['cong', 'tru', 'lich', 'gio'].includes(loai) || !['x2', 'tru', 'bu', 'phat', 'quen'].includes(nguon)
+        // tệp 317: gỡ lịch go:<dòng nghỉ> / gq:<người>:<YYYYMMDD>:<quán>; không nhận phiếu cộng chênh (bu) mới
+        if (!/^((x2|tru|lich|go):\d+|gio:\d+:\d+|gq:\d+:\d{8}:[^:]+)$/.test(k) || !['cong', 'tru', 'lich', 'gio'].includes(loai) || !['x2', 'tru', 'phat', 'quen', 'go', 'gq'].includes(nguon)
           || k.split(':')[0] !== ({ phat: 'lich', quen: 'gio' }[nguon] || nguon)
-          || (nguon === 'x2' && loai !== 'cong') || (nguon === 'tru' && loai !== 'tru') || (nguon === 'bu' && !['cong', 'tru'].includes(loai)) || (nguon === 'phat' && loai !== 'lich')
-          || (nguon === 'quen') !== (loai === 'gio')) throw new Error(`Việc không hợp lệ (${k || '?'}).`);
+          || (nguon === 'x2' && loai !== 'cong') || (nguon === 'tru' && loai !== 'tru') || (nguon === 'phat' && loai !== 'lich')
+          || (nguon === 'quen') !== (loai === 'gio') || (['go', 'gq'].includes(nguon) && loai !== 'lich')) throw new Error(`Việc không hợp lệ (${k || '?'}).`);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(x.d || '') || x.d < p_tu || x.d > c7(p_tu, 6)) throw new Error(`Việc ${k} có ngày ${x.d || '?'} không thuộc tuần ${p_tu.slice(8)}/${p_tu.slice(5, 7)}.`);
         if (!moThang(x.d)) throw new Error(`Tháng ${x.d.slice(5, 7)}/${x.d.slice(0, 4)} đã chốt bảng công — Chủ mở lại rồi mới cho máy sửa.`);
         if (!(tien > 0)) throw new Error(`Việc ${k} chưa có số tiền.`);
+        if ((nguon === 'go' && tien !== 200000) || (nguon === 'gq' && tien % 200000)) throw new Error(`Việc không hợp lệ (${k}).`);   // tệp 317
         if (!String(x.ma ?? '').trim()) throw new Error(`Việc ${k} thiếu mã nhân viên HRM.`);
-        if (['lich', 'gio'].includes(loai) && !['Sáng', 'Chiều', 'Tối'].includes(x.ca)) throw new Error(`Việc ${k} không có hàng ca HRM.`);
+        if (nguon === 'gq' && String(x.ca ?? '') !== '') throw new Error(`Việc không hợp lệ (${k}).`);
+        if (['lich', 'gio'].includes(loai) && nguon !== 'gq' && !['Sáng', 'Chiều', 'Tối'].includes(x.ca)) throw new Error(`Việc ${k} không có hàng ca HRM.`);
         let gj = null;
-        if (loai === 'gio') {   // tệp 316: bù giờ — người trong khoá = người việc; giờ hợp lệ; ca web có thật (phiếu Hoàn thành, người đi làm) và giờ việc = giờ phiếu ca
+        if (nguon === 'gq') {   // tệp 317 đổi quán: web không ghi người này ở quán đó ngày đó (ca làm / dòng nghỉ), có ghi ở quán khác
+          const [, ke, kd, kc] = k.split(':');
+          if (e == null || e !== Number(ke) || kd !== x.d.replaceAll('-', '') || kc !== x.cs) throw new Error(`Việc không hợp lệ (${k}).`);
+          const qua = (o) => T.shift_reports.filter((r) => r.work_date === x.d && r.status === 'hoan_thanh' && o(bcode(r.branch_id)))
+            .some((r) => (T.__eff(r.id).staff || []).some((z) => Number(z.employee_id) === e && z.worked) || T.shift_covers.some((c) => c.report_id === r.id && c.absent_id === e));
+          if (qua((b) => b === x.cs) || !qua((b) => b !== x.cs)) throw new Error(`Việc ${k} không khớp ca web (người này có ca / dòng nghỉ ở ${x.cs} ngày đó, hoặc web không ghi ở quán nào) — tải lại trang.`);
+        } else if (loai === 'gio') {   // tệp 316: bù giờ — người trong khoá = người việc; giờ hợp lệ; ca web có thật (phiếu Hoàn thành, người đi làm) và giờ việc = giờ phiếu ca
           const g = x.gio, HM = /^([01]\d|2[0-3]):[0-5]\d$/, hh = (v) => { const m = String(v ?? '').match(/^\s*(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
           if (e == null || e !== Number(k.split(':')[2])) throw new Error(`Việc không hợp lệ (${k}).`);
           if (!g || typeof g !== 'object' || Array.isArray(g) || !['ra', 'vao'].includes(g.ben) || !HM.test(g.gio || '') || !HM.test(g.cu || '') || (g.ben === 'ra' ? g.gio <= g.cu : g.gio >= g.cu))
@@ -471,17 +484,20 @@ export function makeCv(T, me) {
         } else {
           const c = T.shift_covers.find((z) => z.id === Number(k.split(':')[1])), r = c && T.shift_reports.find((z) => z.id === c.report_id);
           if (!c || !r || r.work_date !== x.d || bcode(r.branch_id) !== x.cs || r.shift !== x.ca || e == null || (nguon === 'x2' && !(c.x2 && c.helper_id === e))
-            || (['tru', 'bu'].includes(nguon) && !(c.reason === 'nho_ql' && c.absent_id === e)) || (nguon === 'phat' && !(Number(c.fine) > 0 && c.absent_id === e))) throw new Error(`Việc ${k} không khớp dòng nghỉ / làm thay trên web — tải lại trang.`); }
+            || (nguon === 'tru' && !(c.reason === 'nho_ql' && c.absent_id === e)) || (nguon === 'phat' && !(Number(c.fine) > 0 && c.absent_id === e))
+            || (nguon === 'go' && !(['tu_tim', 'ma_chay', 'doi_ca', 'nho_ql'].includes(c.reason) && !Number(c.fine) && T.cover_reviews[c.report_id]?.ok_at && c.absent_id === e)))   // tệp 317
+            throw new Error(`Việc ${k} không khớp dòng nghỉ / làm thay trên web — tải lại trang.`); }
         if (T.hrm_so.some((s) => s.k === k && ['cho', 'da_lam', 'da_thay', 'loi'].includes(s.trang))) continue;   // bấm hai lần / hai thẻ: giữ dòng cũ
         T.hrm_so.push({ id: (T.__hrmSoId = (T.__hrmSoId || 700) + 1), tu: p_tu, k, loai, nguon, emp: e, ma: String(x.ma).trim(), ten: x.ten ?? null, ngay: x.d, ca: x.ca ?? null, cs: x.cs ?? null, tien, gc: x.gc ?? null,
           trang: 'cho', loi: null, co_san: false, dong_y_luc: bay, dong_y_boi: me.account_id, dong_y_may: may, lam_luc: null, thay_luc: null, xoa_yc_luc: null, xoa_yc_boi: null, xoa_luc: null, tao_luc: bay, thu_lan: 0,
-          truoc: x.truoc && typeof x.truoc === 'object' && !Array.isArray(x.truoc) && JSON.stringify(x.truoc).length <= 2000 ? JSON.parse(JSON.stringify(x.truoc)) : null, gio: gj }); }
+          truoc: x.truoc && typeof x.truoc === 'object' && !Array.isArray(x.truoc) && JSON.stringify(x.truoc).length <= 2000 ? JSON.parse(JSON.stringify(x.truoc)) : null, gio: gj, go: null }); }
       Object.assign(t, { dong_y_luc: bay, dong_y_boi: me.account_id, dong_y_may: may }); return soDs(p_tu); },
     app_hrm_so_hoan({ p_id }) {
       if (me.role !== 'chu') throw new Error('Chỉ Chủ hoàn lại việc máy đã làm trên HRM.'); const s = T.hrm_so.find((x) => x.id === Number(p_id)), bay = now(); if (!s) throw new Error('Không có việc này.');
-      if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
+      if (s.trang === 'cho' && s.nguon === 'gq' && (s.go || []).length) throw new Error('Việc gỡ mọi lịch này máy đã gỡ một phần ở lượt trước — chờ máy làm xong (hoặc báo lỗi) rồi anh Hoàn lại, kẻo hàng đã gỡ không ai thêm lại.');   // tệp 317
+      else if (s.trang === 'cho') Object.assign(s, { trang: 'huy', xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
       else if (s.loai === 'gio') throw new Error('Giờ máy đã bù trên HRM không hoàn lại được — sai thì anh sửa tay trên HRM (Bảng chấm công › Sửa công).');   // tệp 316
-      else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && s.co_san) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: 'Lịch có sẵn trên HRM — máy không gỡ' });
+      else if (['da_lam', 'da_thay', 'loi'].includes(s.trang) && s.loai === 'lich' && (s.co_san || (s.nguon === 'gq' && !(s.go || []).length))) Object.assign(s, { trang: 'da_hoan', xoa_yc_luc: bay, xoa_yc_boi: me.account_id, xoa_luc: bay, loi: khongHoan(s) });
       else if (['da_lam', 'da_thay', 'loi'].includes(s.trang)) Object.assign(s, { trang: 'cho_xoa', loi: null, xoa_yc_luc: bay, xoa_yc_boi: me.account_id });
       else throw new Error(`Việc này đang "${s.trang}" — không hoàn lại được.`);
       return soDs(s.tu); },
@@ -496,14 +512,20 @@ export function makeCv(T, me) {
           .map((tu) => ({ tu, moi: !T.hrm_tuan[tu].dong_y_luc || T.hrm_tuan[tu].dong_y_luc < (T.hrm_tuan[tu].chot_luc || '') })) }; },
     app_hrm_may_bat({ p_id, p_may }) { hrmCan(); if (giuMay(p_may)) throw new Error('Máy khác đang giữ lượt sửa HRM — máy này dừng.');
       const s = T.hrm_so.find((x) => x.id === Number(p_id)); if (!s || s.trang !== 'cho') return 0; s.thu_lan = (s.thu_lan || 0) + 1; return s.thu_lan; },
-    app_hrm_may_ket({ p_id, p_ok, p_loi, p_may }) { hrmCan(); if (giuMay(p_may)) throw new Error('Máy khác đang giữ lượt sửa HRM — máy này dừng.');
+    app_hrm_may_ket({ p_id, p_ok, p_loi, p_may, p_hang = null }) { hrmCan(); if (giuMay(p_may)) throw new Error('Máy khác đang giữ lượt sửa HRM — máy này dừng.');
       const s = T.hrm_so.find((x) => x.id === Number(p_id)), bay = now(), ly = String(p_loi ?? '').trim().slice(0, 500) || null; if (!s) throw new Error(`Không có việc #${p_id}.`);
-      const san = ['lich', 'gio'].includes(s.loai) && ly === 'co_san' && (s.thu_lan || 0) <= 1;   // "có sẵn" chỉ tin ở lần thử đầu (rà soát I4)
+      const laGo = s.loai === 'lich' && ['go', 'gq'].includes(s.nguon);   // tệp 317: việc gỡ lịch
+      if (s.nguon === 'gq' && ['cho', 'huy'].includes(s.trang) && Array.isArray(p_hang) && p_hang.length <= 20) {   // hàng đã gỡ: GỘP qua các lượt
+        const m = new Map();
+        for (const h of [...(s.go || []), ...p_hang]) { if (!h || typeof h !== 'object' || Array.isArray(h)) continue; const ca = String(h.ca ?? '').trim().slice(0, 100), caGio = String(h.caGio ?? '').trim().slice(0, 30); if (ca && caGio) m.set(ca + '|' + caGio, { ca, caGio }); }
+        s.go = [...m.values()].sort((a, b) => a.ca.localeCompare(b.ca) || a.caGio.localeCompare(b.caGio)); }
+      const san = ['lich', 'gio'].includes(s.loai) && ly === 'co_san' && (s.thu_lan || 0) <= 1 && (s.nguon !== 'gq' || !(s.go || []).length);   // "có sẵn" chỉ tin ở lần thử đầu (rà soát I4)
       const HUY_GIO = 'Chủ huỷ đúng lúc máy đang làm — máy đã bù giờ trên HRM (không gỡ được)';
-      if (s.trang === 'cho' && p_ok) Object.assign(s, { trang: 'da_lam', lam_luc: bay, co_san: san, loi: san ? (s.loai === 'gio' ? 'HRM đã có giờ này sẵn — máy không sửa' : 'HRM đã có lịch sẵn — máy không thêm') : null });
+      if (s.trang === 'cho' && p_ok) Object.assign(s, { trang: 'da_lam', lam_luc: bay, co_san: san, loi: san ? (s.loai === 'gio' ? 'HRM đã có giờ này sẵn — máy không sửa' : laGo ? 'HRM không có lịch này — máy không gỡ' : 'HRM đã có lịch sẵn — máy không thêm') : null });
       else if (s.trang === 'huy' && p_ok && s.loai === 'gio') {   // tệp 316: máy đã lưu → đã làm (không gỡ được); đã có dòng mới cùng khoá → giữ huỷ, ghi rõ
         if (!san) Object.assign(s, T.hrm_so.some((o) => o.k === s.k && o.id !== s.id && ['cho', 'da_lam', 'da_thay', 'loi'].includes(o.trang)) ? { lam_luc: bay, loi: HUY_GIO } : { trang: 'da_lam', lam_luc: bay, loi: HUY_GIO }); }
-      else if (s.trang === 'huy' && p_ok) { if (!san) Object.assign(s, { trang: 'cho_xoa', lam_luc: bay, loi: 'Chủ huỷ đúng lúc máy đang làm — máy đã làm trên HRM, sẽ gỡ' }); }
+      else if (s.trang === 'huy' && p_ok) { if (!san) Object.assign(s, { trang: 'cho_xoa', lam_luc: bay, loi: laGo ? 'Chủ huỷ đúng lúc máy đang làm — máy đã gỡ lịch trên HRM, sẽ thêm lại' : 'Chủ huỷ đúng lúc máy đang làm — máy đã làm trên HRM, sẽ gỡ' }); }
+      else if (s.trang === 'huy' && s.nguon === 'gq' && (s.go || []).length) Object.assign(s, { trang: 'cho_xoa', lam_luc: bay, loi: 'Chủ huỷ đúng lúc máy đang gỡ lịch — máy đã gỡ một phần, sẽ thêm lại' });   // tệp 317
       else if (s.trang === 'huy') { /* việc đã huỷ mà máy làm lỗi: không có gì trên HRM */ }
       else if (s.trang === 'cho') Object.assign(s, { trang: 'loi', lam_luc: bay, loi: ly || 'Lỗi không rõ' });
       else if (s.trang === 'cho_xoa' && p_ok) Object.assign(s, { trang: 'da_hoan', xoa_luc: bay, loi: null });

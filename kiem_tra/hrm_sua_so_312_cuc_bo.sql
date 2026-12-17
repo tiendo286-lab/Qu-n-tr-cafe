@@ -260,7 +260,7 @@ begin
      and not has_function_privilege('authenticated', 'public.app__hrm_la_chu()', 'execute') and not has_function_privilege('authenticated', 'public.app__hrm_tu(text)', 'execute')
      and has_function_privilege('authenticated', coalesce(to_regprocedure('public.app_hrm_so_dong_y(text,jsonb,bigint[],boolean,bigint[])'), to_regprocedure('public.app_hrm_so_dong_y(text,jsonb,bigint[],boolean)')), 'execute')
      and not has_function_privilege('anon', coalesce(to_regprocedure('public.app_hrm_so_dong_y(text,jsonb,bigint[],boolean,bigint[])'), to_regprocedure('public.app_hrm_so_dong_y(text,jsonb,bigint[],boolean)')), 'execute')   -- tệp 314 thêm p_lai
-     and has_function_privilege('authenticated', 'public.app_hrm_may_ket(bigint,boolean,text,text)', 'execute') and not has_function_privilege('anon', 'public.app_hrm_may_viec(text)', 'execute')
+     and has_function_privilege('authenticated', 'public.app_hrm_may_ket(bigint,boolean,text,text,jsonb)', 'execute') and not has_function_privilege('anon', 'public.app_hrm_may_viec(text)', 'execute')
      and has_function_privilege('authenticated', 'public.app_hrm_may_bat(bigint,text)', 'execute') and not has_function_privilege('authenticated', 'public.app__hrm_giu(text)', 'execute')
      and not has_table_privilege('authenticated', 'public.hrm_may_giu', 'select') and not has_function_privilege('authenticated', 'public.app__hrm_nk_thang()', 'execute')
   then ok := ok || 'k1 quyền đúng'::text; else bad := bad || 'k1 quyền sai'::text; end if;
