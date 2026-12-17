@@ -3,14 +3,14 @@
 //  6 ô: Hàng về · Ảnh · Quản lý · Kế toán · IVT nhập kho · Trả kho; dòng còn vướng ghi "Đang chờ ai: việc gì"; bấm dòng ra từng món + ảnh.
 //  Trang KHÔNG ghi gì lên máy chủ: chỉ đọc app_nh_list + app_hh_tt rồi ghép (hang_ivt_tinh.js). Mọi thao tác vẫn làm ở các màn cũ (link).
 //  Đợt 1 chưa có số liệu IVT (ô IVT luôn xám) và chưa đổi luật trả kho. Thiết kế: tai_lieu/superpowers/specs/2026-12-16-hang-hoa-theo-phieu-ivt-design.md
-import { catalog } from '../data.js?v=2026.12.17.1';
-import { rpc } from '../sb.js?v=2026.12.17.1';
-import { dmy, vnd } from '../tien.js?v=2026.12.17.1';
-import { $, html } from '../ui.js?v=2026.12.17.1';
-import { render as rerender } from '../app.js?v=2026.12.17.1';
-import { ghepPhieu, locPhieu, tongHop } from '../hang_ivt_tinh.js?v=2026.12.17.1';
-import { qs } from './giao_hang.js?v=2026.12.17.1';
-import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.17.1';
+import { catalog } from '../data.js?v=2026.12.17.2';
+import { rpc } from '../sb.js?v=2026.12.17.2';
+import { dmy, vnd } from '../tien.js?v=2026.12.17.2';
+import { $, html } from '../ui.js?v=2026.12.17.2';
+import { render as rerender } from '../app.js?v=2026.12.17.2';
+import { ghepPhieu, locPhieu, tongHop } from '../hang_ivt_tinh.js?v=2026.12.17.2';
+import { qs } from './giao_hang.js?v=2026.12.17.2';
+import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.17.2';
 
 const IVT = '#/hang-hoa/ivt'; const HH = '#/hang-hoa';
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;

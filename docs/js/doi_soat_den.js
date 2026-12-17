@@ -1,6 +1,6 @@
 // Phần còn lại của đối soát ca kiểu đèn xanh / đỏ (bước 43). Phần đèn đã bỏ 17/12/2026 — trang đối soát ca mới thay từ 29/11.
 // Còn giữ: trường số liệu của từng mục + kiểu khung mục, phiếu ca đang dùng.
-import { html } from './ui.js?v=2026.12.17.1';
+import { html } from './ui.js?v=2026.12.17.2';
 
 // bước 67: trường số liệu của từng mục (giống app__ca_item_fields trên máy chủ)
 export const ITEM_FIELDS = { thoi_gian: ['rev_start', 'rev_end'], doanh_thu: ['total_revenue', 'pos_cash', 'pos_transfer', 'cups', 'opening_cash', 'ipos_opening', 'pos_debt', 'pos_diff'],
