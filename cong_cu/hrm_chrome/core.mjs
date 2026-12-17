@@ -125,10 +125,33 @@ function chonThongBao(ds, ky, sau) {
   const tu = new Date(Date.parse(sau.replace(' ', 'T') + ':00Z') - 120000).toISOString().slice(0, 16).replace('T', ' ');
   return (ds || []).findIndex((t) => /^Tải xuống lương theo công ty/.test(String(t ?? '')) && String(t).includes(`kỳ lương ${ky}`) && (gioThongBao(t) || '') >= tu);
 }
-export { maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao };
+// 0.3.0 (bước 2, anh Tiến chốt 17/12/2026): bù giờ quên chấm công ở Bảng chấm công HRM.
+// Một khối giờ trong ô ngày: "06:55 - QCO" (quên chấm ra) / "QCI - 12:30" (quên chấm vào) / "06:55 - 12:35" (đủ) → { vao, ra, quen };
+// chữ khác (quên cả hai, nhiều khối liền nhau, nghỉ…) → null: máy không bấm.
+function oQuen(chu) {
+  const m = /^(?:(\d{1,2}):(\d{2})|(QCI))\s*-\s*(?:(\d{1,2}):(\d{2})|(QCO))$/.exec(String(chu ?? '').trim());
+  if (!m || (m[3] && m[6])) return null;
+  const g = (h, p) => (h == null ? null : Number(h) <= 23 && Number(p) <= 59 ? `${h.padStart(2, '0')}:${p}` : undefined);
+  const vao = g(m[1], m[2]), ra = g(m[4], m[5]);
+  if (vao === undefined || ra === undefined) return null;
+  return { vao, ra, quen: m[3] ? 'vao' : m[6] ? 'ra' : null };
+}
+// Nút tuần ở ô chọn kỳ của Bảng chấm công ("Tuần 51/2026 14/12 – 20/12"): thứ Hai và Chủ nhật của tuần có ngày d ("YYYY-MM-DD").
+function tuanNhan(d) {
+  const t = Date.parse(`${d}T00:00:00Z`), lui = (new Date(t).getUTCDay() + 6) % 7;
+  const dm = (x) => { const s = new Date(x).toISOString(); return `${s.slice(8, 10)}/${s.slice(5, 7)}`; };
+  return { dau: dm(t - lui * 864e5), cuoi: dm(t + (6 - lui) * 864e5) };
+}
+// Ca ở hộp Thông tin công ("Ca Sáng [06:45-12:30]") là ca HRM của việc: bỏ khoảng trắng, không phân biệt hoa thường, bắt đầu bằng
+// caHrm rồi hết chữ hoặc tới "[" (không nhận "Ca Sáng Full …" cho "Ca Sáng"). caHrm rỗng (web không ghi ca) → không kiểm.
+function caKhop(chu, caHrm) {
+  const g = (x) => String(x ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase(), a = g(chu), b = g(caHrm);
+  return !b || (a.startsWith(b) && (a.length === b.length || a[b.length] === '['));
+}
+export { maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, oQuen, tuanNhan, caKhop };
 
-// Việc một lượt (viecMay của web) → các bước máy bấm trên HRM, theo thứ tự lịch → xoá phiếu → lập phiếu (rà soát M3: tuần Đồng ý lại có phiếu cũ
-// phải xoá và phiếu mới thay — xoá trước, kẻo HRM có cả hai cùng lúc / xoá lỗi để lại hai phiếu).
+// Việc một lượt (viecMay của web) → các bước máy bấm trên HRM, theo thứ tự lịch → bù giờ → xoá phiếu → lập phiếu (rà soát M3: tuần Đồng ý lại
+// có phiếu cũ phải xoá và phiếu mới thay — xoá trước, kẻo HRM có cả hai cùng lúc / xoá lỗi để lại hai phiếu).
 // tim = phiếu cần tìm theo mã sổ (trước khi lập: lượt trước đã lập rồi đứt thì không lập lại; sau khi lập / xoá: kiểm lại).
 // Bước thiếu số liệu có loi → máy báo lỗi việc đó, không bấm gì.
 export function buocMay(V) {
@@ -139,6 +162,15 @@ export function buocMay(V) {
     const b = { lenh: 'lich', url: GOC + 'work-schedule?view=SHIFT', ids: [Number(l.id)], args: { cs: l.cs, ngay: l.ngay, ca: l.ca, caGio: l.caGio, ma, them: !!l.them },
       vi: `${l.them ? 'Thêm' : 'Gỡ'} lịch ${l.ca || '?'} ${dm(l.ngay)} · mã ${ma} · ${l.cs}` };
     if (!l.ca || !l.caGio || !l.cs || !ma || !ngayOk(l.ngay)) b.loi = 'Việc lịch thiếu hàng ca / chi nhánh / mã / ngày — máy không làm.';
+    out.push(b);
+  }
+  for (const g of V?.gio || []) {   // 0.3.0: bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công; lý do trên HRM kết thúc bằng mã sổ
+    const ma = String(g.ma ?? '').trim(), ben = g.ben === 'vao' ? 'vào' : 'ra', gioOk = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x ?? ''));
+    const b = { lenh: 'gio', url: GOC + 'timesheet', ids: [Number(g.id)],
+      args: { cs: g.cs, ngay: g.ngay, ma, ben: g.ben, gio: g.gio, cu: g.cu, caHrm: String(g.caHrm ?? ''), ly: `Bù giờ ${ben} theo phiếu ca web · ${g.maSo}` },
+      vi: `Bù giờ ${ben} ${g.gio} ${dm(g.ngay)} · mã ${ma} · ${g.cs}` };
+    if (!g.cs || !ma || !ngayOk(g.ngay) || !['ra', 'vao'].includes(g.ben) || !gioOk(g.gio) || !gioOk(g.cu) || !/^M\d+$/.test(String(g.maSo ?? '')) || g.maSo !== `M${Number(g.id)}`)
+      b.loi = 'Việc bù giờ thiếu chi nhánh / mã / ngày / bên / giờ / mã sổ — máy không làm.';
     out.push(b);
   }
   for (const x of V?.xoaPhieu || []) {

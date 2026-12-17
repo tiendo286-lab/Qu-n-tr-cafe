@@ -19,6 +19,14 @@ bấm **Đồng ý** (hoặc anh đã tích "Từ nay tự lập không cần h�
 4. Báo web kết quả từng việc (sổ "Máy sửa trên HRM" ở Duyệt theo buổi › Chốt tuần) → **Tính lại lương** → lấy file mới → web đánh dấu
    việc "đã thấy trên HRM".
 
+**Bù giờ quên chấm công (bản 0.3, bước 2 — anh Tiến chốt 17/12/2026).** Ca có lịch HRM mà nhân viên quên chấm **ra** (hoặc **vào**),
+web có giờ ở phiếu ca, Chủ tích ở "└ Máy sửa HRM" → máy (sau bước lịch, trước bước phiếu): Bảng chấm công › chi nhánh, Tất cả bộ phận,
+tuần › Lọc › chờ bảng nạp xong › đúng một hàng theo mã › ô ngày "06:55 - QCO" (giờ đang có phải đúng giờ web ghi) › hộp Thông tin công
+(kiểm chi nhánh, ngày, ca, trạng thái "Quên checkout") › **Sửa công** › điền giờ còn thiếu theo phiếu ca web, lý do "Bù giờ ra theo
+phiếu ca web · M<số>", tích **Phạt quên check-out** (giữ phạt 20.000đ như anh chốt) › Lưu lại › nạp lại bảng, kiểm ô "06:55 - 12:35".
+Trước khi bấm máy báo web "bắt đầu"; ô đã có đúng giờ (lượt trước lưu rồi đứt) thì báo "có sẵn", không sửa lại. Không bao giờ bấm
+**Xóa công**. Giờ máy đã bù không Hoàn lại được — sai thì sửa tay trên HRM (Bảng chấm công › Sửa công).
+
 - Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt (việc chưa làm vẫn chờ), 1 giờ sau mới thử lại. Việc Chủ vừa huỷ giữa lượt thì bỏ qua.
 - **Chỉ một máy sửa HRM:** mỗi tiện ích có mã máy riêng; máy đang làm giữ lượt, máy thứ hai thấy "Máy khác đang sửa HRM" thì không làm
   (máy giữ lượt im quá 30 phút thì máy kia nhận). Nên chỉ bật "Cho máy sửa HRM" ở một máy.
@@ -44,5 +52,5 @@ riêng lần lên 0.1 → 0.2 phải bấm nút tải lại (↻) của tiện �
 
 ## Thử
 `node cong_cu/hrm_chrome/test.mjs` (phần tính + kiểm `hrm_page.js` chép y hệt các hàm của `core.mjs`) ·
-`node cong_cu/hrm_chrome/test_worker.mjs` (lượt máy với Chrome giả: thứ tự bấm, mã máy, kiểm chưa gửi phiếu lương) · bài thử web
+`node cong_cu/hrm_chrome/test_worker.mjs` (lượt máy với Chrome giả: thứ tự bấm, mã máy, kiểm chưa gửi phiếu lương, bù giờ) · bài thử web
 `kiem_tra/trinh_duyet/flow_hrm_nap.js`, `flow_hrm_may.js`.

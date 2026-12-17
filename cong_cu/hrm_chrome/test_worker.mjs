@@ -52,6 +52,7 @@ function hrm(lenh, a) {
   switch (lenh) {
     case 'kiemgui': return KB.gui ? KB.gui(a) : { duoc: true, vi: '' };
     case 'lich': return { ok: true };
+    case 'gio': return KB.gio ? KB.gio(a) : { ok: true };
     case 'timphieu': return { co: Object.fromEntries(a.ma.map((m) => [m, PHIEU.has(m) ? 1 : 0])) };
     case 'nhanvien': return { nv: Object.fromEntries(a.ma.map((m) => [m, { ma: m, email: m + '@vi.du', ten: 'NV ' + m }])) };
     case 'phieu': for (const m of KB.sapLap || []) PHIEU.add(m); return { ok: true };
@@ -115,6 +116,23 @@ PHIEU.add('M13');
 // D. máy khác đang giữ lượt → không làm, không báo lỗi
 { const r = await luot({ tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao: ['Máy khác đang sửa HRM (hỏi việc lần cuối 08:15 16/12) — máy này không làm.'] });
   ok(r.status === 'success' && /Máy khác đang sửa HRM/.test(r.message || '') && !NHAT.some((x) => x[0] === 'hrm') && !goi('nkMay', 'web').length, 'W9. (I3) máy khác giữ lượt: không mở HRM, không ghi lỗi'); }
+
+// E. bù giờ quên chấm công (0.3.0): báo web bắt đầu (đếm lần thử) TRƯỚC khi bấm; HRM đã có đúng giờ → "có sẵn"; Chủ vừa huỷ → bỏ qua
+const VG = { ...V1, lich: [...V1.lich], xoaPhieu: [...V1.xoaPhieu], phieu: [...V1.phieu],
+  gio: [{ id: 21, cs: CS, ngay: '2026-12-10', ma: '901', ten: '', ben: 'ra', gio: '12:35', cu: '06:55', caHrm: 'Ca Sáng', maSo: 'M21' }] };
+{ PHIEU.add('M13'); PHIEU.delete('M12'); const r = await luot(VG), g = goi('gio')[0];
+  ok(r.status === 'success' && !!g && g.ma === '901' && g.ben === 'ra' && g.gio === '12:35' && g.cu === '06:55' && g.caHrm === 'Ca Sáng' && g.ly === 'Bù giờ ra theo phiếu ca web · M21',
+    `W10. lượt có việc bù giờ: bấm lệnh gio trên Bảng chấm công với đủ giờ / ca / lý do (thấy ${r.status}: ${r.message})`);
+  ok(goi('batMay', 'web').some((x) => x.id === 21) && NHAT.findIndex((x) => x[0] === 'web' && x[1] === 'batMay' && x[2].id === 21) < vi('gio'), 'W11. (I4) báo web "bắt đầu bù giờ" TRƯỚC khi bấm trên HRM');
+  ok(vi('kiemgui') < vi('gio') && vi('lich') < vi('gio') && vi('gio') < vi('xoaphieu') && vi('gio') < vi('tinhlai'), 'W12. thứ tự: kiểm chưa gửi phiếu → lịch → bù giờ → xoá / lập phiếu → Tính lại lương');
+  ok(goi('ketMay', 'web').some((x) => x.id === 21 && x.ok === true && x.loi === null), 'W13. bù giờ xong → báo web việc 21 xong'); }
+{ const r = await luot({ ...VG, lich: [], phieu: [], xoaPhieu: [] }, { gio: () => ({ da_co: true }) });
+  ok(r.status === 'success' && goi('ketMay', 'web').some((x) => x.id === 21 && x.ok === true && x.loi === 'co_san'), `W14. HRM đã có đúng giờ (lượt trước lưu rồi đứt) → báo "có sẵn", không sửa lại (thấy ${r.status}: ${r.message})`); }
+{ const r = await luot({ ...VG, lich: [], phieu: [], xoaPhieu: [] }, { bat: () => 0 });
+  ok(r.status === 'success' && vi('gio') < 0 && !goi('ketMay', 'web').some((x) => x.id === 21), `W15. Chủ vừa huỷ việc bù giờ: không bấm, không báo kết quả (thấy ${r.status}: ${r.message})`); }
+{ const r = await luot({ ...VG, lich: [], phieu: [], xoaPhieu: [] }, { gio: () => ({ pageError: 'Không thấy ô quên chấm ra 06:55 ngày 10/12 của mã 901.' }) });
+  ok(r.status === 'error' && goi('ketMay', 'web').some((x) => x.id === 21 && x.ok === false && /Không thấy ô quên chấm ra/.test(x.loi || '')) && vi('tinhlai') < 0,
+    `W16. HRM báo lỗi khi bù giờ: việc ghi lỗi, dừng lượt, không Tính lại lương (thấy ${r.status}: ${r.message})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `worker.js: ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

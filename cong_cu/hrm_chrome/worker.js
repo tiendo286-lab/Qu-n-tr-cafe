@@ -8,6 +8,8 @@
 // Rà soát cuối 16/12: mỗi tiện ích có mã máy (mayId) — chỉ một máy giữ lượt sửa HRM (máy khác đang giữ thì không làm; máy im 30 phút thì máy khác nhận);
 // trước khi sửa lịch / phiếu của tháng: kiểm HRM "Chưa gửi phiếu lương" (lệnh kiemgui, chỉ đọc); trước khi thêm lịch: báo web bắt đầu (đếm lần thử —
 // lượt trước thêm rồi đứt thì lần sau thấy "có sẵn" vẫn coi là máy thêm); việc Chủ vừa huỷ thì bỏ qua; lấy file theo thông báo có giờ từ lúc bấm Xuất.
+// Bước 2 (0.3.0, anh Tiến chốt 17/12/2026): bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công, điền giờ phiếu ca web, giữ phạt quên chấm;
+// như thêm lịch: báo web bắt đầu (đếm lần thử) trước khi bấm, HRM đã có đúng giờ (lượt trước lưu rồi đứt) thì báo "có sẵn".
 import { HRM, MILANO, kyThang, thangTuDong, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, canTaiLai, denLuotMay, buocMay } from './core.mjs';
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 import { hrmPage } from './hrm_page.js';
@@ -152,8 +154,13 @@ async function motBuoc(b, the) {
   };
   try {
     if (b.loi) throw Error(b.loi);
-    if (b.lenh === 'lich' && b.args.them && !(await web(the, 'batMay', { id: b.ids[0], may }))) { the.boQua = (the.boQua || 0) + 1; return 0; }   // Chủ vừa huỷ: bỏ qua
+    if (((b.lenh === 'lich' && b.args.them) || b.lenh === 'gio') && !(await web(the, 'batMay', { id: b.ids[0], may }))) { the.boQua = (the.boQua || 0) + 1; return 0; }   // Chủ vừa huỷ: bỏ qua
     await moHrm(the, b.url);
+    if (b.lenh === 'gio') {
+      const r = await hrm(the, 'gio', b.args);
+      await ket(b.ids[0], true, r.da_co ? 'co_san' : null);
+      return 1;
+    }
     if (b.lenh === 'lich') {
       const r = await hrm(the, 'lich', b.args);
       await ket(b.ids[0], true, r.da_co && b.args.them ? 'co_san' : null);

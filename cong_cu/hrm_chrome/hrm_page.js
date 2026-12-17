@@ -21,7 +21,12 @@
 //   'xoaphieu' {trang, cs, ky, maSo} → { xoa } : xoá các phiếu mang mã sổ (nút Xoá ở cột Thao tác › Đồng ý)
 //   'nhanvien' {ma: [mã]} → { nv: { mã: { ma, email, ten } } } : Danh sách nhân viên — đọc đủ mọi dòng (mã · email dưới tên · họ tên),
 //        chỉ trả các mã cần lập phiếu (HRM bắt buộc Email NV ở file Thêm từ Excel). Chỉ đọc, không bấm gì ngoài cuộn / chuyển trang.
-// thu: true (chỉ để thử tay, máy không dùng) ở 'tinhlai' / 'lich' / 'phieu': đi hết các bước kiểm rồi dừng trước nút lưu, không đổi gì trên HRM.
+// Bước 2 (0.3.0, anh Tiến chốt 17/12/2026) — bù giờ quên chấm công:
+//   'gio' {cs, ngay, ma, ben, gio, cu, caHrm, ly} → { ok } | { da_co } : Bảng chấm công › chi nhánh, Tất cả bộ phận, tuần › Lọc › chờ bảng đứng yên ›
+//        đúng MỘT hàng theo mã › ô ngày: khối quên đúng bên (ben 'ra' = "cu - QCO", 'vao' = "QCI - cu") › Thông tin công (kiểm chi nhánh, ngày, ca,
+//        trạng thái quên, giờ đang có) › Sửa công › điền giờ còn thiếu, lý do ly, tích "Phạt quên check-out / check-in" đúng bên › Lưu lại ›
+//        nạp lại bảng, kiểm ô = "cu - gio". Không thấy khối quên mà ô đã có đúng giờ (lượt trước lưu rồi đứt) → { da_co }. KHÔNG bấm "Xóa công".
+// thu: true (chỉ để thử tay, máy không dùng) ở 'tinhlai' / 'lich' / 'phieu' / 'gio': đi hết các bước kiểm rồi dừng trước nút lưu, không đổi gì trên HRM.
 export async function hrmPage(lenh, args) {
   const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
   const txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -84,6 +89,23 @@ export async function hrmPage(lenh, args) {
     if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(sau ?? ''))) return -1;
     const tu = new Date(Date.parse(sau.replace(' ', 'T') + ':00Z') - 120000).toISOString().slice(0, 16).replace('T', ' ');
     return (ds || []).findIndex((t) => /^Tải xuống lương theo công ty/.test(String(t ?? '')) && String(t).includes(`kỳ lương ${ky}`) && (gioThongBao(t) || '') >= tu);
+  }
+  function oQuen(chu) {
+    const m = /^(?:(\d{1,2}):(\d{2})|(QCI))\s*-\s*(?:(\d{1,2}):(\d{2})|(QCO))$/.exec(String(chu ?? '').trim());
+    if (!m || (m[3] && m[6])) return null;
+    const g = (h, p) => (h == null ? null : Number(h) <= 23 && Number(p) <= 59 ? `${h.padStart(2, '0')}:${p}` : undefined);
+    const vao = g(m[1], m[2]), ra = g(m[4], m[5]);
+    if (vao === undefined || ra === undefined) return null;
+    return { vao, ra, quen: m[3] ? 'vao' : m[6] ? 'ra' : null };
+  }
+  function tuanNhan(d) {
+    const t = Date.parse(`${d}T00:00:00Z`), lui = (new Date(t).getUTCDay() + 6) % 7;
+    const dm = (x) => { const s = new Date(x).toISOString(); return `${s.slice(8, 10)}/${s.slice(5, 7)}`; };
+    return { dau: dm(t - lui * 864e5), cuoi: dm(t + (6 - lui) * 864e5) };
+  }
+  function caKhop(chu, caHrm) {
+    const g = (x) => String(x ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase(), a = g(chu), b = g(caHrm);
+    return !b || (a.startsWith(b) && (a.length === b.length || a[b.length] === '['));
   }
 
 
@@ -210,6 +232,31 @@ export async function hrmPage(lenh, args) {
     }
     (await cho(() => lich()?.querySelector(`td.cell[title="${ngay}"]`), 2000, `Không thấy ngày ${ngay} ở lịch chọn tuần.`)).click();
     await ngu(500);
+  }
+  // Bảng chấm công: nút kỳ (button.period-picker "Tuần 51/2026") › bảng nhỏ: thẻ "Tuần", mũi tên tháng quanh chữ "Tháng 12/2026",
+  // nút "Tuần 51/2026 14/12 – 20/12" (đã xem 17/12). Tuần chỉ đổi khi bấm Lọc. Trả số tuần đã bấm ("51/2026").
+  async function chonTuan(ngay, dau, cuoi) {
+    const nutKy = await cho(() => [...document.querySelectorAll('button.period-picker')].find(vis), 10000, 'Không thấy nút chọn kỳ ở Bảng chấm công (HRM đổi giao diện?).');
+    const bang = () => [...document.querySelectorAll('[role=tooltip], .popover, .tooltip')].find((e) => vis(e) && /Tùy chỉnh/.test(txt(e)) && /Kỳ lương/.test(txt(e)));
+    if (!bang()) { nutKy.click(); await ngu(400); }
+    const b0 = await cho(bang, 4000, 'Bấm nút kỳ nhưng HRM không mở bảng chọn tuần.');
+    const the = [...b0.querySelectorAll('button')].find((x) => vis(x) && txt(x) === 'Tuần');
+    if (the) { the.click(); await ngu(300); }
+    const laTuan = (x) => /^Tuần \d+\/\d{4}/.test(txt(x));
+    const nutTuan = () => [...(bang()?.querySelectorAll('button') || [])].find((x) => { const m = /(\d{2}\/\d{2})\s*[–—-]\s*(\d{2}\/\d{2})$/.exec(txt(x)); return vis(x) && laTuan(x) && !!m && m[1] === dau && m[2] === cuoi; });
+    for (let k = 0; k < 14 && !nutTuan(); k++) {   // tháng đang xem chưa có tuần cần: mũi tên về phía tháng của ngày đó
+      const b = bang(); if (!b) break;
+      const th = [...b.querySelectorAll('*')].map(txt).map((t) => /^Tháng (\d{1,2})\/(\d{4})$/.exec(t)).find(Boolean);
+      const dang = th ? `${th[2]}-${th[1].padStart(2, '0')}` : null;
+      const mui = [...b.querySelectorAll('button')].filter((x) => vis(x) && !laTuan(x) && !/^(Tuần|Tháng|Kỳ lương|Tùy chỉnh)$/.test(txt(x)));
+      if (mui.length < 2) throw Error('Không thấy mũi tên tháng ở bảng chọn tuần (HRM đổi giao diện?).');
+      (dang && dang < ngay.slice(0, 7) ? mui.at(-1) : mui[0]).click(); await ngu(400);
+    }
+    const nut = await cho(nutTuan, 2000, `Không thấy tuần ${dau} – ${cuoi} ở bảng chọn tuần của Bảng chấm công.`);
+    const so = /^Tuần (\d+\/\d{4})/.exec(txt(nut))[1];
+    nut.click(); await ngu(500);
+    if (!txt(nutKy).includes(so)) throw Error(`Đã bấm tuần ${so} nhưng nút kỳ vẫn hiện "${txt(nutKy)}".`);
+    return so;
   }
 
 
@@ -354,6 +401,130 @@ export async function hrmPage(lenh, args) {
       }
       if (!dung(thay)) throw Error(`Mở lại ô thấy chưa đúng: ${thay.ds.length} dòng mã ${ma}${thay.ds.length === 1 ? (tich(thay.ds[0]) ? ' (đã tích)' : ' (chưa tích)') : ''}, ${thay.n} người tích, lúc lưu ${n1} — cần ${them ? 'có' : 'không còn'} mã ${ma}.`);
       return { ok: true };
+    }
+
+    if (lenh === 'gio') {
+      const { cs, ngay, ma, ben, gio, cu, caHrm = '', ly } = args;
+      if (!location.pathname.startsWith('/timesheet')) throw Error('Sai trang HRM (cần Bảng chấm công).');
+      const hh = /^([01]\d|2[0-3]):[0-5]\d$/;
+      if (!cs || !ma || !/^\d{4}-\d{2}-\d{2}$/.test(String(ngay ?? '')) || !['ra', 'vao'].includes(ben) || !hh.test(String(gio ?? '')) || !hh.test(String(cu ?? '')) || !String(ly ?? '').trim()) throw Error('Việc bù giờ thiếu số liệu — máy không làm.');
+      const cot = thuCot(ngay), { dau, cuoi } = tuanNhan(ngay), dmy = `${ngay.slice(8, 10)}/${ngay.slice(5, 7)}/${ngay.slice(0, 4)}`;
+      const chuBen = ben === 'ra' ? 'ra' : 'vào', benCo = ben === 'ra' ? 'vao' : 'ra', chuCo = ben === 'ra' ? 'vào' : 'ra', noi = `mã ${ma} ngày ${dmy} ở ${cs}`;
+      // Bấm nút: từ chối mọi nút "Xóa / Xoá" (KHÔNG BAO GIỜ bấm "Xóa công").
+      const bam = (b) => { if (!b) throw Error('Không thấy nút cần bấm.'); if (/xóa|xoá/i.test(`${txt(b)} ${b.getAttribute('aria-label') || ''}`.normalize('NFC'))) throw Error('Máy suýt bấm nút Xóa — dừng, không đổi gì.'); b.click(); };
+      const hopThoai = (re) => [...document.querySelectorAll('.modal.show')].find((m) => vis(m) && re.test(txt(m.querySelector('h5'))));
+      const dongHop = async (m) => {   // đóng hộp, không lưu (hỏi "Thay đổi chưa được lưu" → "Đóng không lưu")
+        if (!m || !document.body.contains(m) || !vis(m)) return;
+        const x = [...m.querySelectorAll('button')].find((b) => vis(b) && ((b.getAttribute('aria-label') || txt(b)) === 'Đóng' || b.classList.contains('btn-close')));
+        if (x) bam(x);
+        await ngu(500);
+        const kd = [...document.querySelectorAll('.modal.show button')].find((b) => vis(b) && txt(b) === 'Đóng không lưu');
+        if (kd) { bam(kd); await ngu(500); }
+        await cho(() => !document.body.contains(m) || !vis(m), 5000, '').catch(() => {});
+      };
+      const dongHet = async () => { await dongHop(hopThoai(/^Sửa công ngày/)); await dongHop(hopThoai(/^Thông tin công$/)); };
+      if (hopThoai(/^(Thông tin công|Sửa công ngày|Thay đổi chưa được lưu)/)) throw Error('Hộp Thông tin công / Sửa công đang mở sẵn — máy không làm.');
+      if ([...document.querySelectorAll('input')].some((i) => vis(i) && i.placeholder === 'Tìm nhân viên' && i.value)) throw Error('Ô Tìm nhân viên đang có chữ — máy không làm.');
+      await chon('Chọn chi nhánh', cs);
+      if (oChon('Chọn bộ phận', document)) await chon('Chọn bộ phận', 'Tất cả bộ phận');
+      await chonTuan(ngay, dau, cuoi);
+      await locLai();
+      const oCs = oChon('Chọn chi nhánh', document);
+      if (!oCs || giaTri(oCs) !== cs) throw Error(`Bảng chấm công không còn ở chi nhánh "${cs}".`);
+      // Ô ngày của đúng MỘT hàng mã ma. Bảng nạp dần (28 hàng rồi 70… — đã xem 17/12): chờ số hàng đứng yên 1 giây, chưa thấy mã thì chờ thêm rồi mới báo.
+      const bangCc = () => [...document.querySelectorAll('table')].find((t) => vis(t) && [...t.querySelectorAll('thead th')].some((th) => txt(th) === cot));
+      const hangNv = () => [...(bangCc()?.querySelectorAll('tbody tr') || [])].filter((r) => r.querySelector('.employee-name-code'));
+      const maHang = (r) => txt(r.querySelector('.employee-name-code .text-secondary') || [...r.querySelectorAll('.employee-name-code span')].at(-1));
+      const timHang = () => hangNv().filter((r) => khopMa(maHang(r), ma));
+      const oNgay = (h) => { const tr = [...(bangCc()?.querySelectorAll('thead tr') || [])].find((r) => [...r.children].some((c) => txt(c) === cot)); return tr ? h.children[[...tr.children].map(txt).indexOf(cot)] || null : null; };
+      const docO = async () => {
+        await cho(bangCc, 10000, `Đã chọn tuần ${dau} – ${cuoi} nhưng Bảng chấm công không hiện cột "${cot}".`);
+        let n = -1, on = 0;
+        for (let t = 0; t < 10000; t += 250) { const k = hangNv().length; if (k === n && k > 0) { if ((on += 250) >= 1000) break; } else { on = 0; n = k; } await ngu(250); }
+        let hs = [];
+        for (let t = 0; t < 6000; t += 500) { hs = timHang(); if (hs.length) break; await ngu(500); }
+        if (hs.length !== 1) throw Error(hs.length ? `Bảng chấm công có ${hs.length} hàng mã ${ma} — máy không đoán.` : `Không thấy mã ${ma} ở Bảng chấm công ${cs} tuần ${dau} – ${cuoi} (${hangNv().length} hàng).`);
+        const o = oNgay(hs[0]);
+        if (!o) throw Error(`Không thấy ô cột "${cot}" ở hàng mã ${ma}.`);
+        return o;
+      };
+      // Các khối giờ trong ô (một ô có thể có nhiều khối: "06:43 - 12:30 12:30 - 18:00"): phần tử trong cùng có chữ đọc được bằng oQuen.
+      const khoi = (o) => {
+        const m = new Map();
+        for (const e of o.querySelectorAll('*')) { const k = oQuen(txt(e)); if (k && ![...e.children].some((c) => oQuen(txt(c)))) { const b = e.closest('.badge') || e; if (!m.has(b)) m.set(b, k); } }
+        return [...m].map(([e, k]) => ({ e, k }));
+      };
+      const xong = (k) => !!k && k.quen === null && k[ben] === gio && k[benCo] === cu;   // ô đã bù: "cu - gio"
+      let o = await docO();
+      const ks = khoi(o), quen = ks.filter((x) => x.k.quen === ben && x.k[benCo] === cu);
+      if (!quen.length) {
+        if (ks.some((x) => x.k.quen === null && x.k[ben] === gio)) return { da_co: true };   // lượt trước đã lưu rồi đứt trước khi báo web
+        throw Error(`Không thấy ô quên chấm ${chuBen} có giờ ${chuCo} ${cu} — ${noi} (ô đang hiện "${txt(o) || 'trống'}"). Máy không sửa.`);
+      }
+      if (quen.length > 1) throw Error(`Ô ngày có ${quen.length} khối quên chấm ${chuBen} giờ ${chuCo} ${cu} — ${noi}. Máy không đoán.`);
+      // Hộp Thông tin công: đúng chi nhánh, ngày, ca HRM, trạng thái quên đúng bên, giờ đang có (không đọc / không trả tên nhân viên).
+      bam(quen[0].e);
+      const docTT = (m) => Object.fromEntries([...m.querySelectorAll('tr')].map((r) => [txt(r.querySelector('th')), txt(r.querySelector('td'))]).filter(([a]) => a && a !== 'Nhân viên'));
+      const [hTT, tt] = await cho(() => { const m = hopThoai(/^Thông tin công$/), t = m && docTT(m); return t && t['Chi nhánh'] && t['Ngày tính công'] && t['Trạng thái'] ? [m, t] : null; }, 8000, `Bấm ô quên chấm nhưng HRM không mở hộp Thông tin công — ${noi}.`);
+      const gioCo = Object.entries(tt).find(([a]) => (ben === 'ra' ? /^Giờ check-?in/i : /^Giờ check-?out/i).test(a))?.[1] || '';
+      const sai = [tt['Chi nhánh'] !== cs && `chi nhánh "${tt['Chi nhánh']}"`, tt['Ngày tính công'] !== dmy && `ngày "${tt['Ngày tính công']}"`,
+        !caKhop(tt['Ca làm việc'], caHrm) && `ca "${tt['Ca làm việc'] || ''}" (cần ${caHrm})`,
+        !(ben === 'ra' ? /Quên\s*check-?out/i : /Quên\s*check-?in/i).test(tt['Trạng thái']) && `trạng thái "${tt['Trạng thái']}"`,
+        !gioCo.startsWith(cu) && `giờ ${chuCo} "${gioCo}" (cần ${cu})`].filter(Boolean);
+      if (sai.length) { await dongHop(hTT); throw Error(`Hộp Thông tin công không khớp việc: ${sai.join(', ')} — ${noi}. Máy không sửa.`); }
+      // Sửa công: ô giờ đang có = cu, điền ô còn thiếu = gio, lý do, tích phạt quên đúng bên (giữ phạt 20.000đ), ô phạt kia không tích.
+      bam([...hTT.querySelectorAll('button')].find((b) => vis(b) && txt(b) === 'Sửa công'));
+      const f = await cho(() => hopThoai(/^Sửa công ngày/), 8000, 'Bấm Sửa công nhưng HRM không mở hộp Sửa công.');
+      try {
+        if (!txt(f.querySelector('h5')).includes(dmy)) throw Error(`Hộp "${txt(f.querySelector('h5'))}" không phải ngày ${dmy}.`);
+        await cho(() => [...f.querySelectorAll('input[placeholder="HH:mm"]')].filter(vis).length === 2, 4000, 'Hộp Sửa công không có đủ hai ô giờ (HRM đổi giao diện?).');
+        const [oVao, oRa] = [...f.querySelectorAll('input[placeholder="HH:mm"]')].filter(vis), oCo = ben === 'ra' ? oVao : oRa, oDien = ben === 'ra' ? oRa : oVao;
+        if (oCo.value !== cu) throw Error(`Ô giờ ${chuCo} trong hộp Sửa công là "${oCo.value}", cần ${cu}.`);
+        const datGt = (e, v) => {
+          Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v);
+          e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        oDien.focus(); oDien.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await ngu(300);
+        datGt(oDien, gio);
+        oDien.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true })); await ngu(300);
+        oDien.blur(); await ngu(400);
+        if (oDien.value !== gio) throw Error(`Điền giờ ${chuBen} ${gio} nhưng ô hiện "${oDien.value}".`);
+        if (oCo.value !== cu) throw Error(`Ô giờ ${chuCo} đổi thành "${oCo.value}" khi điền giờ ${chuBen}.`);
+        const ta = [...f.querySelectorAll('textarea')].find(vis);
+        if (!ta) throw Error('Hộp Sửa công không có ô lý do (HRM đổi giao diện?).');
+        datGt(ta, ly); await ngu(200);
+        if (ta.value !== ly) throw Error('Chưa ghi được lý do sửa công.');
+        const phat = (x) => f.querySelector(`input[type=checkbox][name="addTimekeeping.is_fine_forgot_${x}"]`);
+        const can = phat(ben === 'ra' ? 'checkout' : 'checkin'), kia = phat(ben === 'ra' ? 'checkin' : 'checkout');
+        if (!can || !kia) throw Error('Không thấy ô tích "Phạt quên check-in / check-out" (HRM đổi giao diện?).');
+        if (!can.checked) { can.click(); await ngu(300); }
+        if (kia.checked) { kia.click(); await ngu(300); }
+        if (!can.checked || kia.checked) throw Error(`Chưa tích được đúng ô "Phạt quên check-${ben === 'ra' ? 'out' : 'in'}".`);
+        if (args.thu) { const x = { thu: true, o: txt(o), ca: tt['Ca làm việc'], trangThai: tt['Trạng thái'], vao: oVao.value, ra: oRa.value, phat: can.name, ly: ta.value }; await dongHet(); return x; }
+        const luu = [...f.querySelectorAll('button')].find((b) => vis(b) && !b.disabled && txt(b) === 'Lưu lại');
+        if (!luu) throw Error('Không thấy nút Lưu lại.');
+        bam(luu);
+        await cho(() => !document.body.contains(f) || !vis(f), 10000, '').catch(() => {
+          const loi = [...f.querySelectorAll('.invalid-feedback, .text-danger, .error')].filter(vis).map(txt).filter(Boolean).join(' / ');
+          throw Error(`Bấm Lưu lại nhưng hộp Sửa công không đóng${loi ? ` (HRM báo: ${loi})` : ''} — anh xem Bảng chấm công.`);
+        });
+      } catch (e) { await dongHet().catch(() => {}); throw e; }
+      await dongHop(hopThoai(/^Thông tin công$/));
+      await yenMang();
+      // Nạp lại bảng rồi kiểm ô = "cu - gio". Vừa lưu xong HRM có lúc chưa cập nhật ngay (như Lịch làm việc 16/12): chờ ~4 giây, chưa thấy thì nạp lại một lần.
+      let thay = '';
+      for (let lan = 0; lan < 2; lan++) {
+        if (lan) await ngu(1000);
+        await locLai();
+        o = await docO();
+        for (let i = 0; i < 8; i++) {
+          const hs = timHang(), x = hs.length === 1 ? oNgay(hs[0]) : null;   // Vue vẽ lại ô: tìm lại mỗi lần
+          if (x) o = x;
+          if (khoi(o).some((k) => xong(k.k))) return { ok: true };
+          thay = txt(o); await ngu(500);
+        }
+      }
+      throw Error(`Đã bấm Lưu lại nhưng ô ${noi} chưa thấy "${ben === 'ra' ? `${cu} - ${gio}` : `${gio} - ${cu}`}" (đang hiện "${thay || 'trống'}") — anh xem Bảng chấm công.`);
     }
 
     if (lenh === 'nhanvien') {
