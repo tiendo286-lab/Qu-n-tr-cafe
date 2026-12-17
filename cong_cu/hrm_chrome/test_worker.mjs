@@ -36,7 +36,7 @@ const PHIEU = new Set(), NGAY = vnClock().day.replaceAll('-', '/');
 function web(x) {
   const lenh = x.lenh ?? 'napLuong'; NHAT.push(['web', lenh, x]);
   switch (lenh) {
-    case 'viecMay': return { kq: x.soLai ? { tu: null, lich: [], phieu: [], xoaPhieu: [], thang: [], bao: [] } : sao(KB.V) };
+    case 'viecMay': return { kq: x.soLai ? { tu: null, lich: [], golich: [], phieu: [], xoaPhieu: [], thang: [], bao: [] } : sao(KB.V) };
     case 'batMay': return { kq: KB.bat ? KB.bat(x) : 1 };
     case 'ketMay': return { kq: { id: x.id } };
     case 'nkMay': return { kq: 1 };
@@ -51,7 +51,8 @@ function hrm(lenh, a) {
   NHAT.push(['hrm', lenh, a]);
   switch (lenh) {
     case 'kiemgui': return KB.gui ? KB.gui(a) : { duoc: true, vi: '' };
-    case 'lich': return { ok: true };
+    case 'lich': return KB.lich ? KB.lich(a) : { ok: true };
+    case 'hanglich': return KB.hanglich ? KB.hanglich(a) : { hang: [], khac: [] };
     case 'gio': return KB.gio ? KB.gio(a) : { ok: true };
     case 'timphieu': return { co: Object.fromEntries(a.ma.map((m) => [m, PHIEU.has(m) ? 1 : 0])) };
     case 'nhanvien': return { nv: Object.fromEntries(a.ma.map((m) => [m, { ma: m, email: m + '@vi.du', ten: 'NV ' + m }])) };
@@ -138,6 +139,46 @@ const VG = { ...V1, lich: [...V1.lich], xoaPhieu: [...V1.xoaPhieu], phieu: [...V
   ok(r.status === 'error' && vi('phieu') >= 0 && vi('phieu') < vi('gio') && goi('ketMay', 'web').some((x) => x.id === 12 && x.ok === true)
     && goi('ketMay', 'web').some((x) => x.id === 21 && x.ok === false) && vi('tinhlai') < 0,
     `W16b. (rà soát cuối I2) bù giờ lỗi không chặn phiếu tiền: phiếu x2 / trừ của tuần đã lập trước đó (thấy ${r.status}: ${r.message})`); }
+
+// F. phần 4 (0.4.0, anh Tiến chốt 17/12): gỡ lịch HRM để HRM bỏ phạt 200.000đ ca web không phạt
+const H3 = [{ ca: 'Ca Sáng', caGio: '06:45 - 12:30' }, { ca: 'Ca Chiều', caGio: '12:30 - 17:30' }, { ca: 'Ca tối', caGio: '17:30 - 23:00' }];
+const GO1 = { id: 41, them: false, lam: true, cs: CS, tu: '2026-12-07', ngay: '2026-12-09', ca: 'Ca tối', caGio: '17:30 - 23:00', ma: '145', ten: '' };
+const GQ1 = { id: 51, them: false, lam: true, cs: CS, tu: '2026-12-07', ngay: '2026-12-10', ma: '146', ten: '', hang: null };
+const VGo = { tu: '2026-12-07', thang: ['2026-12'], bao: [], lich: [GO1], golich: [GQ1], phieu: [], xoaPhieu: [{ id: 13, trang: 'minus', maSo: 'M13', ngay: '2026-12-08', ma: '142', cs: CS }] };
+const ketCua = (id) => goi('ketMay', 'web').filter((x) => x.id === id);
+const lichCua = (ma) => goi('lich').filter((x) => x.ma === ma);
+{ PHIEU.add('M13'); const r = await luot(VGo, { hanglich: () => ({ hang: H3, khac: [] }), lich: (a) => (a.ma === '146' && a.ca === 'Ca Chiều' ? { khong_co: true } : { ok: true }) });
+  const viec = goi('viecMay', 'web'), batGq = NHAT.findIndex((x) => x[0] === 'web' && x[1] === 'batMay' && x[2].id === 51);
+  ok(r.status === 'success' && viec.length === 2 && viec.every((x) => x.go === true), `W17. hỏi việc với go: true — tiện ích 0.4.0 làm được việc gỡ lịch (thấy ${r.status}: ${r.message})`);
+  ok(goi('batMay', 'web').some((x) => x.id === 41) && NHAT.findIndex((x) => x[0] === 'web' && x[1] === 'batMay' && x[2].id === 41) < vi('lich'), 'W18. gỡ lịch là việc mới: báo web bắt đầu (đếm lần thử) TRƯỚC khi bấm');
+  ok(lichCua('145').length === 1 && lichCua('145')[0].them === false && lichCua('145')[0].ca === 'Ca tối' && ketCua(41).length === 1 && ketCua(41)[0].ok === true && ketCua(41)[0].loi === null,
+    'W18b. gỡ lịch ca tối mã 145 → báo web xong');
+  const hl = goi('hanglich');
+  ok(batGq >= 0 && batGq < vi('hanglich') && hl.length === 1 && hl[0].cs === CS && hl[0].ngay === '2026-12-10', 'W19. đổi quán: báo web bắt đầu rồi mới đọc các hàng ca của Lịch làm việc chi nhánh ngày đó');
+  ok(JSON.stringify(lichCua('146').map((x) => [x.ca, x.caGio, x.them, x.cs, x.ngay])) === JSON.stringify(H3.map((h) => [h.ca, h.caGio, false, CS, '2026-12-10'])),
+    'W19b. đổi quán: bỏ tích mã 146 ở MỌI hàng ca của chi nhánh ngày đó');
+  ok(ketCua(51).length === 1 && ketCua(51)[0].ok === true && ketCua(51)[0].loi === null && JSON.stringify(ketCua(51)[0].hang) === JSON.stringify([H3[0], H3[2]]),
+    `W19c. báo web đúng các hàng đã gỡ (để Hoàn lại thêm lại đúng) (thấy ${JSON.stringify(ketCua(51)[0]?.hang)})`);
+  ok(NHAT.findIndex((x) => x[0] === 'hrm' && x[1] === 'lich' && x[2].ma === '145') < vi('hanglich') && vi('hanglich') < vi('xoaphieu'), 'W19d. thứ tự: lịch → gỡ mọi lịch (đổi quán) → xoá phiếu');
+  ok(!ketCua(41)[0]?.hang && !('hang' in (ketCua(13)[0] || {})), 'W19e. việc khác báo web như cũ (không kèm hàng)'); }
+{ const r = await luot({ ...VGo, golich: [], xoaPhieu: [] }, { lich: () => ({ khong_co: true }) });
+  ok(r.status === 'success' && ketCua(41)[0]?.ok === true && ketCua(41)[0]?.loi === 'co_san', `W20. HRM không có lịch ca này → báo "có sẵn" (máy không gỡ gì) (thấy ${JSON.stringify(ketCua(41)[0])})`); }
+{ const r = await luot({ ...VGo, lich: [], xoaPhieu: [] }, { hanglich: () => ({ hang: H3, khac: [] }), lich: () => ({ khong_co: true }) });
+  ok(r.status === 'success' && ketCua(51)[0]?.ok === true && ketCua(51)[0]?.loi === 'co_san', `W21. đổi quán mà HRM không còn lịch nào của người này → báo "có sẵn" (thấy ${JSON.stringify(ketCua(51)[0])})`); }
+{ const r = await luot({ ...VGo, lich: [], xoaPhieu: [] }, { hanglich: () => ({ hang: H3, khac: ['Ca linh hoạt'] }) });
+  ok(r.status === 'error' && lichCua('146').length === 0 && ketCua(51)[0]?.ok === false && /Ca linh hoạt/.test(ketCua(51)[0]?.loi || '') && vi('tinhlai') < 0,
+    `W22. Lịch làm việc có hàng ca không đọc được giờ → không gỡ gì, việc ghi lỗi, dừng lượt (thấy ${r.status}: ${ketCua(51)[0]?.loi})`); }
+{ const r = await luot({ ...VGo, lich: [], xoaPhieu: [] }, { hanglich: () => ({ hang: H3, khac: [] }), lich: (a) => (a.ca === 'Ca Chiều' ? { pageError: 'Mã 146 đã chấm công ca này trên HRM — không gỡ được.' } : { ok: true }) });
+  ok(r.status === 'error' && ketCua(51)[0]?.ok === false && /đã chấm công/.test(ketCua(51)[0]?.loi || '') && JSON.stringify(ketCua(51)[0]?.hang) === JSON.stringify([H3[0]]) && vi('tinhlai') < 0,
+    `W23. lỗi giữa chừng → việc ghi lỗi kèm các hàng ĐÃ gỡ (để Hoàn lại / lượt sau biết), dừng lượt (thấy ${JSON.stringify(ketCua(51)[0])})`); }
+{ const r = await luot({ ...VGo, lich: [{ ...GO1, id: 42, them: true, lam: false }], golich: [{ ...GQ1, id: 52, them: true, lam: false, hang: [H3[0], H3[2]] }], xoaPhieu: [] },
+    { lich: (a) => (a.ca === 'Ca Sáng' && a.ma === '146' ? { da_co: true } : { ok: true }) });
+  ok(r.status === 'success' && !goi('batMay', 'web').some((x) => x.id === 42 || x.id === 52), `W24. Hoàn lại (thêm lại lịch đã gỡ): không đếm lần thử (thấy ${r.status}: ${r.message})`);
+  ok(vi('hanglich') < 0 && JSON.stringify(lichCua('146').map((x) => [x.ca, x.them])) === JSON.stringify([['Ca Sáng', true], ['Ca tối', true]]), 'W24b. Hoàn lại đổi quán: thêm lại đúng các hàng đã gỡ, không đọc lại hàng ca');
+  ok(ketCua(42)[0]?.ok === true && ketCua(42)[0]?.loi === null && ketCua(52)[0]?.ok === true && JSON.stringify(ketCua(52)[0]?.hang) === JSON.stringify([H3[2]]),
+    `W24c. Hoàn lại xong → báo web (hàng đã có sẵn thì không tính là thêm) (thấy ${JSON.stringify(ketCua(52)[0])})`); }
+{ const r = await luot({ ...VGo, xoaPhieu: [] }, { bat: () => 0, hanglich: () => ({ hang: H3, khac: [] }) });
+  ok(r.status === 'success' && vi('lich') < 0 && vi('hanglich') < 0 && !ketCua(41).length && !ketCua(51).length, `W25. Chủ vừa huỷ việc gỡ lịch: không bấm, không báo kết quả (thấy ${r.status}: ${r.message})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `worker.js: ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

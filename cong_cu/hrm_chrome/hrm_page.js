@@ -15,6 +15,9 @@
 //                                        (máy kiểm trước khi sửa lịch / phiếu của tháng — rà soát I1)
 //   'lich' {cs, ngay, ca, caGio, ma, them} → { ok } | { da_co } | { khong_co } : Lịch làm việc › chi nhánh, tuần, hàng ca, cột ngày › "+" ›
 //        tích / bỏ tích đúng một người theo mã, giữ nguyên người khác (số người tích ±1) › Cập nhật › mở lại ô kiểm
+// Phần 4 (0.4.0, anh Tiến chốt 17/12/2026) — gỡ lịch để HRM bỏ phạt 200.000đ ca web không phạt:
+//   'hanglich' {cs, ngay} → { hang: [{ ca, caGio }], khac: [chữ] } : CHỈ ĐỌC — Lịch làm việc › chi nhánh, Tất cả bộ phận, tuần › Lọc ›
+//        mọi hàng ca (tên + giờ; hàng không đọc được giờ vào khac). Máy gỡ mọi lịch của một người ở chi nhánh bằng 'lich' them: false từng hàng.
 //   'timphieu' {cs, ky: [nhan], ma: [Mxx]} → { co: { Mxx: số phiếu } } : trang Phiếu cộng / trừ tiền, đếm phiếu mang mã sổ ở cuối ghi chú
 //   'phieu' {trang, cs, loaiPhieu, base64, ten, n} → { ok } : Thêm mới › Thêm từ Excel › chi nhánh + loại phiếu › nạp file ›
 //        chỉ bấm "Thêm phiếu cộng / trừ tiền" khi HRM báo "Hợp lệ (n)" đúng số dòng, không dòng lỗi; khác đi thì đóng không lưu
@@ -106,6 +109,10 @@ export async function hrmPage(lenh, args) {
   function caKhop(chu, caHrm) {
     const g = (x) => String(x ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase(), a = g(chu), b = g(caHrm);
     return !b || (a.startsWith(b) && (a.length === b.length || a[b.length] === '['));
+  }
+  function tachHang(chu) {
+    const m = /^(.*?\S)\s*(?<!\d)(\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2})$/.exec(String(chu ?? '').trim());
+    return m ? { ca: m[1].trim(), caGio: m[2] } : null;
   }
 
 
@@ -328,6 +335,28 @@ export async function hrmPage(lenh, args) {
       for (let t = 0; t < 20000; t += 1000) { if (!khungTinh()) { await ngu(1500); if (!khungTinh()) return { xong: true }; } await ngu(1000); }
       const pt = (/(\d+)\s*%/.exec(txt(khungTinh())) || [])[1];
       return { xong: false, pt: pt == null ? null : Number(pt) };
+    }
+
+    if (lenh === 'hanglich') {
+      const { cs, ngay } = args, cot = thuCot(ngay);
+      if (!location.pathname.startsWith('/work-schedule')) throw Error('Sai trang HRM (cần Lịch làm việc).');
+      await chon('Chọn chi nhánh', cs);
+      if (oChon('Chọn bộ phận', document)) await chon('Chọn bộ phận', 'Tất cả bộ phận');
+      await chonNgay(ngay);
+      await locLai();
+      const bang = () => [...document.querySelectorAll('table.scroll-table')].find(vis);
+      await cho(() => !!bang() && [...bang().querySelectorAll('thead th')].some((th) => txt(th) === cot), 10000, `Đã chọn tuần có ngày ${ngay} nhưng Lịch làm việc không hiện cột "${cot}".`);
+      const oCs = oChon('Chọn chi nhánh', document);
+      if (!oCs || giaTri(oCs) !== cs) throw Error(`Lịch làm việc không còn ở chi nhánh "${cs}".`);
+      const hang = [], khac = [], da = new Set();
+      for (const r of bang().querySelectorAll('tbody tr')) {
+        const chu = txt(r.querySelector('td.sticky-col')); if (!chu) continue;
+        const h = tachHang(chu); if (!h) { khac.push(chu); continue; }
+        const k = (h.ca + h.caGio).replace(/\s+/g, '').toLowerCase();
+        if (da.has(k)) throw Error(`Lịch làm việc có hai hàng "${h.ca} ${h.caGio}" — máy không đoán.`);
+        da.add(k); hang.push(h);
+      }
+      return { hang, khac };
     }
 
     if (lenh === 'lich') {

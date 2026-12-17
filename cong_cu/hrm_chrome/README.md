@@ -27,6 +27,13 @@ phiếu ca web · M<số>", tích **Phạt quên check-out** (giữ phạt 20.00
 Trước khi bấm máy báo web "bắt đầu"; ô đã có đúng giờ (lượt trước lưu rồi đứt) thì báo "có sẵn", không sửa lại. Không bao giờ bấm
 **Xóa công**. Giờ máy đã bù không Hoàn lại được — sai thì sửa tay trên HRM (Bảng chấm công › Sửa công).
 
+**Gỡ lịch để HRM bỏ phạt sai (bản 0.4, phần 4 — anh Tiến chốt 17/12/2026).** HRM tự phạt 200.000đ ca có lịch mà không chấm công;
+web không phạt (nghỉ tự tìm người thay / quản lý đồng ý / đổi ca đã duyệt, nhờ quản lý tìm thì web lập phiếu trừ) → máy **gỡ lịch**
+người nghỉ ở đúng hàng ca đó (Lịch làm việc › "+" › bỏ tích đúng một người), rồi Tính lại lương: HRM tự bỏ phiếu phạt. Đổi quán (web ghi
+người làm ở quán khác hôm đó, không ghi gì ở quán bị phạt) → máy đọc mọi hàng ca của quán bị phạt ngày đó rồi bỏ tích người ở từng hàng,
+báo web các hàng đã gỡ; Hoàn lại thì tích lại đúng các hàng đó. Hàng ca không đọc được giờ, người đã chấm công ở ca cần gỡ → máy dừng, báo
+lỗi, không đoán. Web chỉ đưa việc gỡ lịch cho tiện ích từ bản 0.4.0 (bản cũ: web báo "cài lại tiện ích", máy chưa làm).
+
 - Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt (việc chưa làm vẫn chờ), 1 giờ sau mới thử lại. Việc Chủ vừa huỷ giữa lượt thì bỏ qua.
 - **Chỉ một máy sửa HRM:** mỗi tiện ích có mã máy riêng; máy đang làm giữ lượt, máy thứ hai thấy "Máy khác đang sửa HRM" thì không làm
   (máy giữ lượt im quá 30 phút thì máy kia nhận). Nên chỉ bật "Cho máy sửa HRM" ở một máy.
