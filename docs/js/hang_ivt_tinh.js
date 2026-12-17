@@ -2,7 +2,8 @@
 // Ghép danh sách lần nhận (app_nh_list) với danh sách thanh toán kho (app_hh_tt) thành MỘT dòng cho mỗi phiếu kho:
 // phiếu xuất XNB của kho đi cặp với phiếu nhập NNB cùng số của quán trên IVT.
 // Thiết kế: tai_lieu/superpowers/specs/2026-12-16-hang-hoa-theo-phieu-ivt-design.md
-// Đợt 1 CHƯA có số liệu IVT (ô "IVT nhập kho" luôn xám) và CHƯA đổi luật trả kho: "trả được" theo đúng máy chủ (ly_do trống).
+// Đợt 2 + 3 (tệp 317–318): kế toán chọn số cuối (máy chủ ghi vào qty_checked, giữ số quản lý ở ql_qty), kế toán tích "Đã nhập kho IVT",
+// chỉ trả phiếu đã nhập kho IVT.
 
 const O = (kieu, chu) => ({ kieu, chu });
 const num = (x) => (x == null || x === '' ? null : Number(x));
@@ -22,8 +23,10 @@ function mon(l, daNhan) {
   else if (g == null || g < ivt) { ghi = `Thiếu ${q(ivt - (g || 0))}`; kieu = 'warn'; }
   else if (g > ivt) { ghi = `Thừa ${q(g - ivt)}`; kieu = 'warn'; }
   else if (g > 0 && !coAnh(l)) { ghi = 'Thiếu ảnh'; kieu = 'warn'; }
-  return { id: l.id ?? null, ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '', qlGhi: l.check_note || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '', kt: num(l.kt_qty), ktGhi: l.kt_note || '',
-    ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
+  const ktDoi = num(l.kt_qty) != null;   // tệp 317: kế toán đã chọn số khác → số quản lý thấy nằm ở ql_qty / ql_note
+  return { id: l.id ?? null, ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '',
+    qlGhi: (ktDoi ? l.ql_note : l.check_note) || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '', kt: num(l.kt_qty), ktGhi: l.kt_note || '',
+    ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: ktDoi ? num(l.ql_qty) : num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
 }
 
 function motPhieu(d, t, con) {
@@ -74,20 +77,22 @@ function motPhieu(d, t, con) {
   }
   if (d && cu && choNhap) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
   if (!cho && tra && !daTra) cho = { ai: 'Kế toán', viec: 'bấm Đã nhận tiền ở Quỹ kho' };
-  const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do;
+  const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do && (!d || daNhapIvt);   // tệp 318: chỉ trả phiếu đã nhập kho IVT
   if (!cho && !daTra && !traDuoc) cho = { ai: tt ? 'Chưa trả được' : 'Chưa rõ', viec: (tt && tt.ly_do) || 'không có trong danh sách thanh toán kho' };
+  // "Việc của tôi": việc đang nằm ở tay ai (nv · ql · kt · kho · chu); trả được / đã tích chưa trả → Chủ
+  const choAi = traDuoc ? 'chu' : !cho ? null : /^Nhân viên/.test(cho.ai) ? 'nv' : /^Quản lý/.test(cho.ai) ? 'ql' : cho.ai === 'Kế toán' ? 'kt' : cho.ai === 'Kho tổng' ? 'kho' : null;
 
   return {
     id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
     goc: d || null,   // dòng gốc của app_nh_list (trang dùng cho khung quản lý soát)
-    xnb, nnb: nnbCua(xnb), tien, o, cho, traDuoc, daTra, cu, thua, choNhap, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
+    xnb, nnb: nnbCua(xnb), tien, o, cho, choAi, ivtTuDong: !!x.ivt_tu_dong, traDuoc, daTra, cu, thua, choNhap, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
     mon: L.map((l) => mon(l, daNhan)),
     // thông tin từng bước (bấm vào bước để xem): ai làm, lúc nào, ghi chú
     ct: { taoAi: x.created_by || '', taoLuc: x.created_at || '', khAi: x.plan_by || '', khLuc: x.plan_at || '', khGhi: x.plan_note || '', kho: x.kho_name || '', tep: (x.files || []).length, ghi: x.note || '',
       giaoAi: x.deliv_by || '', giaoLuc: x.deliv_at || '', giaoGhi: x.deliv_note || '', nhanAi: x.received_by || '', nhanLuc: x.received_at || '', nhanGhi: x.receive_note || '',
       anh: Array.isArray(x.photos) ? x.photos.map((a) => ({ ai: a.by || '', luc: a.at || '', path: a.path || '', mon: (a.lines || []).map((id) => L.find((l) => l.id === id)).filter(Boolean).map((l) => ({ ten: l.name || '', dv: l.unit || '', ivt: num(l.qty_invoice), nv: num(l.qty_received) })) })) : [], coHdGiao: !!(x.deliv_path || x.bu_path),
       qlAi: x.recon_by || '', qlLuc: x.recon_at || '', lech: Number(x.n_mismatch || 0), ktAi: x.kt_by || '', ktLuc: x.kt_at || '',
-      thieuCho: Number((tt && tt.thieu) || 0), buXong: Number(x.n_fu_done || 0), tachSang: x.split_to_doc || (x.split_to ? 'phiếu riêng' : ''),
+      thieuCho: Number((tt && tt.thieu) || 0), thieuDs: Array.isArray(x.thieu) ? x.thieu : [], buXong: Number(x.n_fu_done || 0), tachSang: x.split_to_doc || (x.split_to ? 'phiếu riêng' : ''),
       ivtAi: x.ivt_by || '', ivtLuc: x.ivt_at || '',
       lyDo: (tt && tt.ly_do) || '', tick: !!(tt && tt.tick), tra: tra || null },
     nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
@@ -115,8 +120,9 @@ export const tongHop = (ps) => ({
   vuong: cong((ps || []).filter(vuong)), daTra: cong((ps || []).filter((p) => p.daTra)),
 });
 
-export const locPhieu = (ps, tab) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc)
-  : tab === 'chonhap' ? ps.filter((p) => p.choNhap) : ps);
+const VAI_TOI = { kt: 'kt', ql: 'ql', qlt: 'ql', ql_tong: 'ql', chu: 'chu' };   // "Việc của tôi": vai → phiếu đang chờ ai
+export const locPhieu = (ps, tab, vai) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc)
+  : tab === 'chonhap' ? ps.filter((p) => p.choNhap) : tab === 'toi' ? ps.filter((p) => !!VAI_TOI[vai] && p.choAi === VAI_TOI[vai]) : ps);
 
 // ---- Dòng con dưới phiếu (anh Tiến 17/12: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp") ----
 // Hàng thiếu: Kho mang sang → Nhận + ảnh → Quản lý xác nhận. Hàng thừa: Kho làm phiếu IVT → Kế toán ghép → Nhập kho IVT → Trả kho.
@@ -131,9 +137,12 @@ export function dongCon(p) {
   const len = (tens, xongs) => { const buoc = tens.map((ten, i) => ({ ten, xong: !!xongs[i] })); let dang = buoc.findIndex((b) => !b.xong); if (dang < 0) dang = buoc.length; return { buoc, dang }; };
   const out = [];
   const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(m.ivt - so1(m)) }));
-  if (th.length) { const xong = !!c.qlLuc && !c.thieuCho;
-    out.push({ k: 'thieu', ten: 'Hàng thiếu', mon: th, nguon, ...len(['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận'], [xong, xong, xong]),
-      cho: xong ? null : { ai: 'Kho tổng', viec: `mang sang ${ds(th)}` } }); }
+  if (th.length) {   // tệp 317: bước lấy từ món thiếu còn chờ (thieu[]: got = đã nhận bù, cho_ql = lần nhận bù chờ quản lý xác nhận)
+    const F = c.thieuDs || []; const conNo = F.filter((f) => !(Number(f.got || 0) >= Number(f.qty || 0) - 0.0005));
+    const dang = !c.qlLuc || conNo.length || (!F.length && c.thieuCho) ? 0 : F.length ? 2 : 3;
+    const mang = conNo.length ? conNo.map((f) => ({ ten: f.name || '', dv: f.unit || '', so: r3(Number(f.qty || 0) - Number(f.got || 0)) })) : th;
+    out.push({ k: 'thieu', ten: 'Hàng thiếu', mon: th, nguon, buoc: ['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận'].map((ten, i) => ({ ten, xong: i < dang })), dang,
+      cho: dang === 0 ? { ai: 'Kho tổng', viec: `mang sang ${ds(mang)}` } : dang === 2 ? { ai: `Quản lý ${p.cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : null }); }
   const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(so1(m) - (m.ivt || 0)), ngoai: m.ivt == null }));
   if (tu.length) { const ph = (p.thua || []).find((u) => u.coPhieu);
     out.push({ k: 'thua', ten: 'Hàng thừa', mon: tu, nguon, ...len(['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho'], [ph, ph, ph && ph.nhap, false]),

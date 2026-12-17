@@ -7,7 +7,7 @@ const row = (id, cs, day, total, o = {}) => ({ id, doc_no: 'XNB0000' + id, branc
   received_at: '2026-11-' + day + 'T09:00:00', received_by: 'Nhân viên A', recon_at: '2026-11-' + day + 'T12:00:00', kt_at: '2026-11-' + day + 'T15:00:00', ivt_at: '2026-11-' + day + 'T16:00:00', n_unphoto: 0, lines: [ln('SỮA', 10, 10), ln('ĐƯỜNG', 4, 4)], ...o });
 const NH = { rows: [
   row(1041, 'LHP', '03', 2150000),
-  row(1047, 'ĐK', '05', 3400000, { lines: [ln('SỮA', 10, 8), ln('CÚC', 3, 0, 0), ln('CÀ PHÊ', 5, 5)] }),
+  row(1047, 'ĐK', '05', 3400000, { ivt_at: null, lines: [ln('SỮA', 10, 8), ln('CÚC', 3, 0, 0), ln('CÀ PHÊ', 5, 5)] }),
   row(1052, 'HS', '09', 1800000, { state: 'dang_chuyen', received_at: null, received_by: null, recon_at: null, kt_at: null, lines: [ln('TRÀ', 4, null, 0, null)] }),
   row(1060, 'LL', '12', 2760000, { recon_at: null, kt_at: null, n_unphoto: 3, lines: [1, 2, 3, 4, 5, 6].map((i) => ln('M' + i, 1, 1)).concat([7, 8, 9].map((i) => ln('M' + i, 1, 1, 0))) }),
   row(1066, 'LHP', '14', 4120000, { recon_at: null, kt_at: null }),
@@ -19,7 +19,7 @@ const NH = { rows: [
 ] };
 const t = (id, total, o = {}) => ({ id, total, cu: false, tach: false, ly_do: null, thieu: 0, tick: false, tra: null, ...o });
 const TT = { can_tick: true, rows: [
-  t(1041, 2150000, { tra: { trang_thai: 'xong', ngay: '2026-11-30' } }), t(1047, 3400000, { thieu: 2 }), t(1052, 1800000, { ly_do: 'Chưa nhận hàng' }),
+  t(1041, 2150000, { tra: { trang_thai: 'xong', ngay: '2026-11-30' } }), t(1047, 3400000, { thieu: 2, ly_do: 'Chưa tích Đã nhập kho IVT' }), t(1052, 1800000, { ly_do: 'Chưa nhận hàng' }),
   t(1060, 2760000, { ly_do: 'Quản lý chưa đối soát' }), t(1066, 4120000, { ly_do: 'Quản lý chưa đối soát' }), t(1071, 1240000, { ly_do: 'Kế toán chưa đối soát' }),
   t(2071, null, { tach: true, ly_do: 'Chưa có hoá đơn kho' }), t(1075, null, { ly_do: 'Chưa có hoá đơn kho' }), t(1080, 2980000, { tick: true }), t(1085, 3310000),
 ] };
@@ -27,7 +27,7 @@ eq(nnbCua('XNB00001106'), 'NNB00001106'); eq(nnbCua(''), ''); eq(nnbCua(null), '
 const P = ghepPhieu(NH, TT); const by = (id) => P.find((p) => p.id === id);
 eq(P.length, 9, 'phiếu tách không thành dòng');
 eq(by(1041).o.hang.kieu, 'ok'); eq(by(1041).daTra, true); eq(by(1041).cho, null); eq(by(1041).nnb, 'NNB00001041'); eq(by(1041).o.tra.kieu, 'ok');
-eq(by(1047).o.hang.chu, 'Thiếu 2 món'); eq(by(1047).cho.ai, 'Kho tổng'); eq(by(1047).traDuoc, true, 'máy chủ vẫn cho trả phiếu thiếu (đợt 1 chưa đổi luật)');
+eq(by(1047).o.hang.chu, 'Thiếu 2 món'); eq(by(1047).cho.ai, 'Kho tổng'); eq(by(1047).traDuoc, false, 'tệp 318: còn thiếu → chưa nhập IVT → chưa trả được');
 eq(by(1052).o.hang.kieu, 'off'); eq(by(1052).cho.ai, 'Nhân viên HS'); eq(by(1052).o.anh.kieu, 'off'); eq(by(1052).nhan.length, 0);
 eq(by(1060).o.anh.chu, '6/9'); eq(by(1060).o.anh.kieu, 'warn'); eq(by(1060).cho.viec.startsWith('chụp bù ảnh'), true); eq(by(1060).cho.ai, 'Nhân viên LL');
 eq(by(1066).cho.ai, 'Quản lý LHP'); eq(by(1066).o.ql.kieu, 'warn');
@@ -40,9 +40,9 @@ eq(P[0].id, 1085, 'ngày mới nhất trước');
 const T = tongHop(P);
 eq(T.tong.so, 8, 'không đếm phiếu chưa có phiếu kho');
 eq(T.tong.tien, 2150000 + 3400000 + 1800000 + 2760000 + 4120000 + 1240000 + 2980000 + 3310000);
-eq(T.daTra.so, 1); eq(T.daTra.tien, 2150000); eq(T.traDuoc.so, 3); eq(T.traDuoc.tien, 3400000 + 2980000 + 3310000); eq(T.vuong.so, 5);
+eq(T.daTra.so, 1); eq(T.daTra.tien, 2150000); eq(T.traDuoc.so, 2); eq(T.traDuoc.tien, 2980000 + 3310000); eq(T.vuong.so, 6);
 eq(T.traDuoc.so + T.vuong.so + T.daTra.so, 9);
-eq(locPhieu(P, 'vuong').length, 5); eq(locPhieu(P, 'vuong').every((p) => p.cho), true); eq(locPhieu(P, 'tra').length, 3); eq(locPhieu(P, 'all').length, 9); eq(locPhieu(P, 'la').length, 9);
+eq(locPhieu(P, 'vuong').length, 6); eq(locPhieu(P, 'vuong').every((p) => p.cho), true); eq(locPhieu(P, 'tra').length, 2); eq(locPhieu(P, 'all').length, 9); eq(locPhieu(P, 'la').length, 9);
 // phiếu chờ kế toán nhận tiền: còn vướng, chờ Kế toán
 const P2 = ghepPhieu({ rows: [row(1, 'LHP', '01', 100)] }, { rows: [t(1, 100, { tra: { trang_thai: 'cho' } })] });
 eq(P2[0].daTra, false); eq(P2[0].traDuoc, false); eq(P2[0].cho.ai, 'Kế toán'); eq(P2[0].o.tra.kieu, 'warn');
@@ -65,7 +65,7 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
 { const g = (o, tt = {}) => ghepPhieu({ rows: [row(1501, 'LHP', '06', 100, o)] }, { rows: [t(1501, 100, tt)] })[0];
   const A = g({ ivt_at: null });
   eq(A.o.ivt, { kieu: 'warn', chu: 'Chờ nhập' }); eq(A.choNhap, true); eq(A.cho.ai, 'Kế toán'); eq(/Nhập kho phiếu NNB00001501/.test(A.cho.viec), true, A.cho.viec);
-  eq(A.traDuoc, true, 'chưa đổi luật trả kho (đợt 3)');
+  eq(A.traDuoc, false, 'tệp 318: chưa nhập kho IVT thì chưa trả được');
   const B = g({ ivt_at: '2026-11-07T08:00:00', ivt_by: 'Kế toán X' }); eq(B.o.ivt, { kieu: 'ok', chu: 'Đã nhập 07/11' }); eq(B.choNhap, false); eq(B.cho, null); eq(B.ct.ivtAi, 'Kế toán X');
   const C = g({ ivt_at: null, kt_at: null }); eq(C.o.ivt, { kieu: 'mute', chu: 'Chưa' }); eq(C.choNhap, false);
   const D = g({ ivt_at: null, lines: [ln('SỮA', 12, 10)] }, { thieu: 1 }); eq(D.o.ivt, { kieu: 'warn', chu: 'Chờ hàng thiếu' }); eq(D.choNhap, false); eq(D.cho.ai, 'Kho tổng');
@@ -91,7 +91,7 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   eq(E2.dang, 2); eq(E2.buoc[1].kieu, 'ok'); }
 // ---- Bước 4 kế toán thấy 3 số (anh Tiến 17/12): số cuối = kế toán chọn ?? quản lý thấy ?? nhân viên ghi ----
 { const mk = (lines) => ghepPhieu({ rows: [row(1301, 'LHP', '05', 100, { lines })] }, { rows: [t(1301, 100)] })[0];
-  const P = mk([{ ...ln('CHANH', 3, 3, 1, 2.5), check_note: 'cân 2,5', kt_qty: 3, kt_note: 'ảnh 2 thấy đủ' }, ln('SỮA', 12, 10, 1, 10)]);
+  const P = mk([{ ...ln('CHANH', 3, 3, 1, 3), check_note: 'Kế toán chốt: ảnh 2 thấy đủ', ql_qty: 2.5, ql_note: 'cân 2,5', kt_qty: 3, kt_note: 'ảnh 2 thấy đủ' }, ln('SỮA', 12, 10, 1, 10)]);   // tệp 317: số cuối ở qty_checked, số quản lý giữ ở ql_qty
   const ch = P.mon.find((m) => m.ten === 'CHANH');
   eq(ch.nv, 3); eq(ch.ql, 2.5); eq(ch.kt, 3, 'số kế toán chọn'); eq(ch.ktGhi, 'ảnh 2 thấy đủ'); eq(ch.qlGhi, 'cân 2,5');
   eq(P.mon.find((m) => m.ten === 'SỮA').kt, null, 'kế toán chưa chọn thì null');
@@ -108,7 +108,7 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   eq(A[0].buoc.map((b) => b.ten), ['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận']);
   eq(A[1].buoc.map((b) => b.ten), ['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho']); eq(A[1].cho.ai, 'Kho tổng');
   // 2. kế toán chốt cam 6 → thừa 1; nguồn "kế toán chốt"
-  const B = dongCon(mk({ lines: [ln('SỮA', 12, 10), { ...ln('CAM', 5, 7), kt_qty: 6 }] }, { thieu: 1 }));
+  const B = dongCon(mk({ lines: [ln('SỮA', 12, 10), { ...ln('CAM', 5, 7, 1, 6), ql_qty: 7, kt_qty: 6 }] }, { thieu: 1 }));
   eq(B[1].mon[0].so, 1, 'thừa theo số kế toán chốt'); eq(B[1].nguon, 'kế toán đã chốt'); eq(B[0].dang, 0, 'còn nợ kho: đang ở Kho mang sang');
   // 3. chưa nhận, hoặc đủ hàng → không có dòng con
   eq(dongCon(mk({ state: 'dang_chuyen', received_at: null, recon_at: null, kt_at: null, lines: [ln('SỮA', 12, null, 0, null)] })), [], 'chưa nhận');
@@ -122,5 +122,27 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   // 6. phần thừa đã có phiếu và kế toán đã tích Đã nhập kho IVT cho phiếu thừa → 3 bước xong, chờ trả kho
   const F = dongCon(mk({ kt_at: null, split_to: 1402, lines: [ln('CAM', 5, 7)] }, {}, [{ id: 1402, doc_no: 'XNB00001402', branch_id: 3, branch_code: 'LHP', work_date: '2026-11-05', state: 'da_nhan', split_from: 1401, ivt_at: '2026-11-06T09:00:00', lines: [ln('CAM', 2, 2)] }]));
   eq(F[0].dang, 3, 'phiếu thừa đã nhập kho IVT'); eq(F[0].cho, null); }
+// ---- Đợt 2 + 3 (tệp 317–318): ba số khi kế toán chọn khác, chờ ai, Việc của tôi, trả được phải đã nhập kho IVT ----
+{ const g = (o = {}, tt = {}) => ghepPhieu({ rows: [row(1601, 'LHP', '07', 100, o)] }, { rows: [t(1601, 100, tt)] })[0];
+  const K = g({ lines: [{ ...ln('CAM', 5, 7, 1, 5), check_note: 'Kế toán chốt: ảnh thấy 5', ql_qty: 7, ql_note: 'đếm 7', kt_qty: 5, kt_note: 'ảnh thấy 5' }] });
+  const m = K.mon[0]; eq([m.nv, m.ql, m.kt, m.qlGhi, m.ktGhi], [7, 7, 5, 'đếm 7', 'ảnh thấy 5'], 'ba số khi kế toán chọn khác');
+  const K2 = g({ lines: [{ ...ln('CAM', 5, 7, 1, 6), check_note: 'cân lại' }] }); eq([K2.mon[0].ql, K2.mon[0].kt, K2.mon[0].qlGhi], [6, null, 'cân lại'], 'kế toán chưa chọn: số quản lý = số chính thức');
+  const CHUA = { state: 'dang_chuyen', received_at: null, recon_at: null, kt_at: null, ivt_at: null };
+  eq(g(CHUA).choAi, 'nv', 'chưa nhận → nhân viên');
+  eq(g({ recon_at: null, kt_at: null, ivt_at: null }).choAi, 'ql', 'chờ quản lý soát');
+  eq(g({ kt_at: null, ivt_at: null }).choAi, 'kt', 'chờ kế toán soát');
+  eq(g({ ivt_at: null, lines: [ln('SỮA', 12, 10)], thieu: [{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 0, cho_ql: 0 }] }, { thieu: 1 }).choAi, 'kho', 'còn thiếu chờ kho');
+  eq(g({ ivt_at: null }).choAi, 'kt', 'chờ tích Đã nhập kho IVT');
+  eq(g({}).choAi, 'chu', 'đủ bước + đã nhập IVT → Chủ trả'); eq(g({}, { tick: true }).choAi, 'chu', 'Chủ đã tích, chưa trả');
+  eq(g({}, { tra: { trang_thai: 'cho' } }).choAi, 'kt', 'chờ kế toán nhận tiền'); eq(g({}, { tra: { trang_thai: 'xong' } }).choAi, null, 'đã trả xong');
+  eq(g({ ivt_at: null }).traDuoc, false, 'đủ bước chưa nhập IVT: chưa trả được (kể cả máy chủ chưa ghi lý do)'); eq(g({}).traDuoc, true);
+  const L = [g({ recon_at: null, kt_at: null, ivt_at: null }), g({ kt_at: null, ivt_at: null }), g({ ivt_at: null }), g({}), g(CHUA)];
+  eq(['kt', 'ql', 'qlt', 'chu', 'nv'].map((v) => locPhieu(L, 'toi', v).length), [2, 1, 1, 1, 0], 'Việc của tôi theo vai');
+  eq(g({ ivt_at: '2026-12-18T08:00:00', ivt_by: null, ivt_tu_dong: true }).ivtTuDong, true, 'tự coi đã nhập lúc lên web'); eq(g({}).ivtTuDong, false);
+  const th = (F, o = {}) => dongCon(g({ ivt_at: null, lines: [ln('SỮA', 12, 10)], thieu: F, ...o }, { thieu: F.length }))[0];
+  const T1 = th([{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 0, cho_ql: 0 }]); eq([T1.dang, T1.cho && T1.cho.ai], [0, 'Kho tổng'], 'kho chưa mang');
+  const T2 = th([{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 1, cho_ql: 1 }]); eq([T2.dang, T2.cho && T2.cho.ai, /SỮA 1 Hộp/.test(T2.cho && T2.cho.viec)], [0, 'Kho tổng', true], 'kho mới mang 1/2: còn nợ 1');
+  const T3 = th([{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 2, cho_ql: 1 }]); eq([T3.dang, T3.cho && T3.cho.ai], [2, 'Quản lý LHP'], 'đã nhận đủ, chờ quản lý xác nhận');
+  const T4 = th([], { n_fu_done: 1 }); eq([T4.dang, T4.cho], [3, null], 'hết nợ → xong'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);
