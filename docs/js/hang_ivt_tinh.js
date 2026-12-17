@@ -22,7 +22,8 @@ function mon(l, daNhan) {
   else if (g == null || g < ivt) { ghi = `Thiếu ${q(ivt - (g || 0))}`; kieu = 'warn'; }
   else if (g > ivt) { ghi = `Thừa ${q(g - ivt)}`; kieu = 'warn'; }
   else if (g > 0 && !coAnh(l)) { ghi = 'Thiếu ảnh'; kieu = 'warn'; }
-  return { ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
+  return { ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '', qlGhi: l.check_note || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '',
+    ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
 }
 
 function motPhieu(d, t, con) {
@@ -74,6 +75,12 @@ function motPhieu(d, t, con) {
     id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
     xnb, nnb: nnbCua(xnb), tien, o, cho, traDuoc, daTra, cu, thua, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
     mon: L.map((l) => mon(l, daNhan)),
+    // thông tin từng bước (bấm vào bước để xem): ai làm, lúc nào, ghi chú
+    ct: { taoAi: x.created_by || '', taoLuc: x.created_at || '', khAi: x.plan_by || '', khLuc: x.plan_at || '', khGhi: x.plan_note || '', kho: x.kho_name || '', tep: (x.files || []).length, ghi: x.note || '',
+      giaoAi: x.deliv_by || '', giaoLuc: x.deliv_at || '', giaoGhi: x.deliv_note || '', nhanAi: x.received_by || '', nhanLuc: x.received_at || '', nhanGhi: x.receive_note || '',
+      anh: Array.isArray(x.photos) ? x.photos.map((a) => ({ ai: a.by || '', luc: a.at || '' })) : [], coHdGiao: !!(x.deliv_path || x.bu_path),
+      qlAi: x.recon_by || '', qlLuc: x.recon_at || '', lech: Number(x.n_mismatch || 0), ktAi: x.kt_by || '', ktLuc: x.kt_at || '',
+      lyDo: (tt && tt.ly_do) || '', tick: !!(tt && tt.tick), tra: tra || null },
     nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
   };
 }
