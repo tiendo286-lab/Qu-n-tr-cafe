@@ -317,7 +317,7 @@ Không đợt nào lên web riêng.
 - `app_bc_hrm_xong`: lấy cụm 8 số đầu tiên trong khoá làm ngày. Áp cho `bln:`, `blt:`, `blv:`, `blc:`, `blh:`, `bld:` và các khoá mới của Task 3: `bla:`, `blg:`, `blp:`, `blk:`, `blb:`.
 - `app_bc_ma_ghep_luu` / `app_bc_ma_ghep_bo`: chặn khi mã HRM hoặc người đó có dòng `bln_ngay_so` ở một ngày đang chốt của tháng.
 - `app_bc_hrm_bu` / `app_bc_hrm_bo_bu`: chặn theo ngày, nếu hàm chưa đi qua `app__cv_open`.
-- **Không** khoá `bc_hrm_khoan`: bảng không có cột ca, nên mọi khoản đều là khoản ngoài ca cuối tháng (ruling R1).
+- **Không** khoá `bc_hrm_khoan`: bảng không có cột ca, nên mọi khoản đều là khoản ngoài ca cuối tháng (R1 — anh xác nhận 19/12).
 
 *Đổi Chốt tuần sang Chốt ngày*
 - Với mỗi tuần `hrm_tuan.dang_chot`: mỗi ngày của tuần ghi một dòng `bln_ngay(dang_chot, nguon 'tuan', chot_luc = lúc chạy tệp, chot_boi = hrm_tuan.chot_boi)`, `on conflict do nothing`.
@@ -990,7 +990,7 @@ Không đợt nào lên web riêng.
 
 ## Em đã tự quyết (ruling)
 
-- **R1:** Khoản cộng / trừ (`bc_hrm_khoan`) không khoá theo ngày. Bảng không có cột ca, nên mọi khoản đều là khoản ngoài ca cuối tháng.
+- **R1 (anh xác nhận bằng nút 19/12: "Không khoá, sửa tới Chốt tháng"):** Khoản cộng / trừ (`bc_hrm_khoan`) không khoá theo ngày. Bảng không có cột ca, nên mọi khoản đều là khoản ngoài ca cuối tháng.
   - Bản thiết kế mục 9 có nhắc "khoản theo ca", nhưng không có loại khoản nào như vậy.
   - Nếu sai: khoản ghi vào một ngày đã chốt vẫn sửa được; bước 7 vẫn bắt được chênh.
 - **R2:** "Không phải trả ngoài" chỉ ghi nhận ngày đó lấy số HRM làm đích. Không đổi phần trả tiền mặt đã ghi (vùng khoá 2 phần 5).
