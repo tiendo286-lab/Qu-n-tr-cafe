@@ -29,7 +29,7 @@ export async function render({ params, can }) {
     .map((l) => ({ doc: r.doc_no, co: Number(l.bu_co || 0), da: Number(l.bu_link || 0), dv: l.unit || x.unit || '' })));
   const nhac = (x) => duOf(x).map((u) => html`<div class="gb-du">${u.da > 0
     ? `Chuyến hàng mới (phiếu ${u.doc}): quản lý đã ghi ${q3(u.da)} ${u.dv} là hàng bù cho món này. Đừng ghi lại ở đây.`
-    : `Chuyến hàng mới (phiếu ${u.doc}) có ${q3(u.co)} ${u.dv} dư trùng món này — có thể chính là hàng bù. Quản lý sẽ ghi số lúc soát chuyến đó; đừng ghi lại ở đây.`}</div>`);
+    : `Chuyến hàng mới (phiếu ${u.doc}) có ${q3(u.co)} ${u.dv} dư trùng món này — có thể chính là hàng bù. Nếu đúng là số hàng đó thì đừng ghi lại ở đây (quản lý sẽ ghi lúc soát chuyến đó); kho mang bù riêng thì vẫn ghi bình thường.`}</div>`);
   const mine = (G.mine || []).filter((p) => p.branch_id === br);
   const nOwed = (id) => (G.owed || []).filter((x) => x.branch_id === id).length;
   const groups = []; owed.forEach((x) => { let g = groups.find((y) => y.id === x.invoice_id); if (!g) { g = { id: x.invoice_id, doc_no: x.doc_no, date: x.received_date, rows: [] }; groups.push(g); } g.rows.push(x); });

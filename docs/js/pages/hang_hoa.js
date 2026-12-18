@@ -335,8 +335,11 @@ async function detailPage(id, can) {
   const buEd = qlCs && st === 'soat';
   const buLine = (x) => html`<div class="hh-bu-l"><b>${x.name} thừa ${q3(x.thua)}${x.unit ? ' ' + x.unit : ''} — có thể là hàng giao bù</b>
     ${(x.cands || []).map((c) => { const sug = c.qty_here ?? Math.max(0, Math.min(Number(x.thua), Number(c.left))); const key = `${x.line_id}-${c.followup_id}`;
-      return html`<div class="hh-bu-c"><span>Kho đang nợ ${q3(c.left)}${x.unit ? ' ' + x.unit : ''} từ lần nhận ${dmy(c.received_date)}${c.doc_no ? ' · ' + c.doc_no : ''}.
-        ${c.applied ? html`<b>Đã tính ${q3(c.qty_here)} là giao bù.</b>` : c.qty_here ? html`<b>Đã ghi ${q3(c.qty_here)}</b> — áp dụng khi quản lý đối soát xong.` : buEd ? html`<span class="st-meta">Chưa ghi.</span>` : ''}</span>
+      // tệp 324 (rà soát): lúc đối soát xong máy chủ chỉ tính tới số kho còn nợ và số thừa — nhân viên đã ghi nhận bù riêng / quản lý hạ số thì báo trước
+      const lf = Math.max(0, Number(c.left)); const ghiQ = Number(c.qty_here || 0); const tinh = Math.min(ghiQ, lf, Math.max(0, Number(x.thua)));
+      return html`<div class="hh-bu-c"><span>Kho đang nợ ${q3(lf)}${x.unit ? ' ' + x.unit : ''} từ lần nhận ${dmy(c.received_date)}${c.doc_no ? ' · ' + c.doc_no : ''}.
+        ${c.applied ? html`<b>Đã tính ${q3(c.qty_here)} là giao bù.</b>` : c.qty_here && tinh < ghiQ - 0.0005 ? html`<b class="hh-bu-lech">Đã ghi ${q3(c.qty_here)}</b> — nhưng ${lf < ghiQ - 0.0005 ? `kho chỉ còn nợ ${q3(lf)}${x.unit ? ' ' + x.unit : ''} (nhân viên đã ghi nhận hàng bù riêng?)` : `chỉ thừa ${q3(x.thua)}${x.unit ? ' ' + x.unit : ''}`}, nên lúc đối soát xong chỉ tính ${q3(tinh)} là giao bù. Sửa lại số cho khớp.`
+          : c.qty_here ? html`<b>Đã ghi ${q3(c.qty_here)}</b> — áp dụng khi quản lý đối soát xong.` : buEd ? html`<span class="st-meta">Chưa ghi.</span>` : ''}</span>
         ${buEd ? html`<label class="hh-bu-in"><span>Số tính là giao bù (0 = không phải hàng bù)</span><span class="hh-bu-row"><input class="input" id="hh-bu-${key}" inputmode="decimal" value="${String(sug).replace('.', ',')}" aria-label="Số tính là giao bù ${x.name}">
           <button type="button" class="btn sm hh-bu-save" data-line="${x.line_id}" data-fu="${c.followup_id}" data-key="${key}">Lưu</button></span></label>` : ''}</div>`; })}</div>`;
   const buBox = (BC || []).length ? html`<section class="card stack" style="gap:10px" id="hh-bu"><h2 style="margin:0">Có thể là hàng giao bù</h2>

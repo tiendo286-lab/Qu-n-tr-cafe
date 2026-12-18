@@ -1,5 +1,5 @@
 // Bài thử hàm thuần của trang Hàng hoá theo phiếu IVT (đợt 1). Chạy: jsc -m kiem_tra/hang_ivt_tinh.mjs
-import { buocCua, dongCon, ghepPhieu, locPhieu, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
+import { buocCua, dongCon, ghepPhieu, locPhieu, nhacBuCo, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
 let n = 0; const loi = [];
 const eq = (a, b, t = '') => { n += 1; if (JSON.stringify(a) !== JSON.stringify(b)) loi.push(`ý ${n} ${t}: được ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`); };
 const ln = (name, inv, rec, anh = 1, chk = rec) => ({ name, unit: 'Hộp', qty_invoice: inv, qty_received: rec, qty_checked: chk, photos: anh ? [{ id: 1 }] : [] });
@@ -234,5 +234,14 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   // 5. hàng thừa ngoài phiếu ghi hết là hàng bù → không còn thừa
   const H = g({ kt_at: null, ivt_at: null, lines: [{ ...ln('ĐƯỜNG', null, 1, 1, 1), bu_link: 1, bu_co: 0 }] });
   eq(dongCon(H).filter((x) => x.k === 'thua').length, 0, 'ngoài phiếu ghi hết là hàng bù → không còn dòng Hàng thừa'); }
+// tệp 324 (rà soát): dòng nhắc quản lý ghi đúng số thừa thật; số trùng món kho đang nợ ghi riêng khi khác
+{ const L = (o) => ({ name: 'Sữa thử', unit: 'Hộp', qty_invoice: 12, qty_received: 14, qty_checked: null, bu_link: 0, bu_co: 2, ...o });
+  eq(nhacBuCo([L({})]), 'Sữa thử thừa 2 Hộp', 'thừa 2, trùng nợ 2 → chỉ ghi thừa 2');
+  eq(nhacBuCo([L({ qty_received: 15 })]), 'Sữa thử thừa 3 Hộp (2 Hộp trùng món kho đang nợ)', 'thừa 3 mà kho nợ 2 → không ghi "thừa 2"');
+  eq(nhacBuCo([L({ qty_received: 15, qty_checked: 13, bu_co: 1 })]), 'Sữa thử thừa 1 Hộp', 'quản lý thấy 13 → thừa 1');
+  eq(nhacBuCo([L({ qty_received: 15, bu_link: 1, bu_co: 1 })]), 'Sữa thử thừa 2 Hộp (1 Hộp trùng món kho đang nợ)', 'đã ghi 1 là hàng bù → thừa còn 2');
+  eq(nhacBuCo([L({ name: 'Đường thử', unit: 'Kg', qty_invoice: null, qty_received: 2, bu_co: 1 })]), 'Đường thử thừa 2 Kg (1 Kg trùng món kho đang nợ)', 'ngoài phiếu');
+  eq(nhacBuCo([L({ bu_co: 0 }), L({ name: 'Cam thử', qty_received: 13, bu_co: 1, unit: '' })]), 'Cam thử thừa 1', 'bỏ món không trùng nợ; không có đơn vị');
+  eq(nhacBuCo([L({ bu_co: 0 })]), '', 'không món nào → rỗng'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

@@ -2,11 +2,24 @@
 --  Trước: quản lý ghi 2 hộp thừa của lần nhận mới là hàng giao bù cho lần nhận cũ → máy chủ không tách phiếu hàng thừa (tệp 224 trừ phần này),
 --  nhưng web vẫn hiện "Hàng thừa — đang chờ Kho tổng làm thêm phiếu IVT" và "món lệch đã sang Kiểm soát", vì chỉ có số nhận − số phiếu.
 --  * app__nh_json: mỗi món thêm
---      bu_link = số đã ghi là hàng giao bù (đang chờ quản lý đối soát xong hoặc đã áp dụng) — web trừ khi tính hàng thừa;
+--      bu_link = phần đã ghi là hàng giao bù SẼ được tính (giống lúc quản lý bấm Xác nhận xong: trigger app__gh_bu_link_apply tệp 224 cắt theo
+--                số thừa và phần kho còn nợ — nhân viên lỡ ghi lại hàng bù / quản lý sửa số thấy ít hơn thì phần ghi bị cắt); đã đối soát = số đã áp dụng
+--                — web trừ khi tính hàng thừa;
 --      bu_co   = số thừa CÓ THỂ là hàng giao bù: trùng món kho đang nợ của cơ sở mà chưa ghi (chỉ khi lần nhận chưa đối soát xong) — web nhắc quản lý.
 --  * n_mismatch / n_extra trừ phần đã ghi là hàng bù (thừa 2, ghi 2 là hàng bù → món đủ như phiếu, không còn "lệch").
 --  Bản đang chạy của app__nh_json (sau tệp 322, đã so khớp với máy chủ 18/12) + 2 mục trên. Không đổi tiền, không đổi quyền, không đổi dữ liệu.
 --  Chạy lại nhiều lần không lỗi.
+
+-- phần đã ghi là hàng giao bù sẽ được tính của một món (rà soát 324). Chưa đối soát: mỗi dòng ghi không quá phần kho còn nợ của món nợ đó
+-- (món nợ đã đóng = 0), cả món không quá số thừa — như trigger tệp 224 lúc Xác nhận xong. Đã đối soát: số đã áp dụng (trigger đã cắt / xoá).
+create or replace function public.app__gh_bu_link_eff(i public.delivery_invoices, l public.delivery_lines) returns numeric
+language sql stable security definer set search_path = public as $$
+  select case when i.recon_at is not null then coalesce(sum(k.qty), 0)
+    else least(public.app__gh_thua(l),
+               coalesce(sum(least(k.qty, case when f.status = 'cho' then greatest(f.qty - public.app__gh_bu_got(f.id), 0) else 0 end)), 0)) end
+    from public.delivery_bu_links k left join public.delivery_followups f on f.id = k.followup_id
+   where k.line_id = l.id
+$$;
 
 -- số thừa có thể là hàng giao bù của một món (0 khi: lần nhận chưa có phiếu xuất / là phiếu tách / đã đối soát xong / món không thừa)
 create or replace function public.app__gh_bu_co(i public.delivery_invoices, l public.delivery_lines) returns numeric
@@ -17,7 +30,7 @@ language sql stable security definer set search_path = public as $$
                         coalesce((select sum(greatest(public.app__gh_bu_left(f.id, l.id), 0)) from public.delivery_followups f
                                    where f.kind = 'bu' and f.status = 'cho' and f.branch_id = i.branch_id and f.invoice_id <> i.id
                                      and public.app__gh_bu_same(f, l)), 0))
-                  - public.app__gh_bu_link_qty(l.id), 0) end
+                  - public.app__gh_bu_link_eff(i, l), 0) end
 $$;
 
 CREATE OR REPLACE FUNCTION public.app__nh_json(i delivery_invoices, p_money boolean)
@@ -45,7 +58,7 @@ begin
          count(*) filter (where i.state <> 'dang_chuyen' and l.checked_at is null)
     into lines, n_lines, n_mis, n_unph, n_unchk
     from public.delivery_lines l
-    cross join lateral (select coalesce(sum(k.qty), 0) as bl from public.delivery_bu_links k where k.line_id = l.id) bk
+    cross join lateral (select public.app__gh_bu_link_eff(i, l) as bl) bk
    where l.invoice_id = i.id;
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'path', p.path, 'by', public.app__acc_name(p.created_by), 'at', p.created_at,
            'lines', coalesce((select jsonb_agg(pl.line_id) from public.delivery_photo_lines pl where pl.photo_id = p.id), '[]')) order by p.id), '[]')
@@ -73,7 +86,7 @@ begin
     || jsonb_build_object('deliv_path', i.deliv_path, 'deliv_note', i.deliv_note, 'deliv_by', public.app__acc_name(i.deliv_by), 'deliv_at', i.deliv_at,
          'bu_path', i.bu_path, 'bu_name', i.bu_name, 'bu_at', i.bu_at, 'has_doc', i.deliv_path is not null or i.bu_path is not null,
          'n_extra', case when i.doc_no is null then 0 else (select count(*) from public.delivery_lines l where l.invoice_id = i.id and l.qty_invoice is null
-                          and (coalesce(l.qty_checked, l.qty_received, 0) - coalesce(l.split_qty, 0) - public.app__gh_bu_link_qty(l.id)) > 0) end,   -- tệp 324
+                          and (coalesce(l.qty_checked, l.qty_received, 0) - coalesce(l.split_qty, 0) - public.app__gh_bu_link_eff(i, l)) > 0) end,   -- tệp 324
          'n_fu_done', (select count(*) from public.delivery_followups f where f.invoice_id = i.id and f.status <> 'cho'))
     || jsonb_build_object('split_from', i.split_from, 'split_from_doc', (select o.doc_no from public.delivery_invoices o where o.id = i.split_from),   -- tệp 211
          'split_to', (select s.id from public.delivery_invoices s where s.split_from = i.id order by s.id limit 1),
@@ -94,6 +107,6 @@ begin
          'truoc_at', i.truoc_at, 'truoc_by', public.app__acc_name(i.truoc_by), 'truoc_recv_at', i.truoc_recv_at, 'truoc_recv_by', public.app__acc_name(i.truoc_recv_by));   -- tệp 223: kế toán đối soát xong
 end $function$;
 
-revoke all on function public.app__gh_bu_co(public.delivery_invoices, public.delivery_lines), public.app__nh_json(public.delivery_invoices, boolean) from public, anon, authenticated;
+revoke all on function public.app__gh_bu_link_eff(public.delivery_invoices, public.delivery_lines), public.app__gh_bu_co(public.delivery_invoices, public.delivery_lines), public.app__nh_json(public.delivery_invoices, boolean) from public, anon, authenticated;
 
 insert into public.app_migrations(file) values ('324_hang_thua_tru_giao_bu.sql') on conflict (file) do nothing;

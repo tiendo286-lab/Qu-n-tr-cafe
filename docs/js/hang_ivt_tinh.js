@@ -11,6 +11,14 @@ const q = (x) => (x == null ? '—' : String(Math.round(Number(x) * 1000) / 1000
 
 // Số phiếu nhập của quán trên IVT: cùng số với phiếu xuất, đổi tiền tố XNB → NNB.
 export const nnbCua = (xnb) => (/^XNB\d+$/.test(String(xnb || '')) ? 'NNB' + String(xnb).slice(3) : '');
+// tệp 324 (rà soát): dòng nhắc quản lý — món thừa trùng món kho đang nợ (bu_co > 0): ghi số thừa thật (đã trừ phần ghi là hàng bù);
+// số trùng món kho đang nợ ghi riêng khi khác số thừa (thừa 3 mà kho nợ 2 → "thừa 3 Hộp (2 Hộp trùng món kho đang nợ)")
+export const nhacBuCo = (L) => (L || []).filter((l) => num(l.bu_co) > 0).map((l) => {
+  const dv = l.unit ? ' ' + l.unit : '';
+  const g = (num(l.qty_checked ?? l.qty_received) || 0) - (num(l.bu_link) || 0);
+  const th = l.qty_invoice == null ? g : g - num(l.qty_invoice);
+  return `${l.name} thừa ${q(th)}${dv}${Math.abs(th - num(l.bu_co)) > 0.0005 ? ` (${q(l.bu_co)}${dv} trùng món kho đang nợ)` : ''}`;
+}).join(', ');
 
 const got = (l) => num(l.qty_checked) ?? num(l.qty_received);   // số quản lý chốt, chưa có thì số nhân viên ghi
 const coAnh = (l) => (Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0)) > 0;   // máy chủ trả số ảnh của món (một con số)

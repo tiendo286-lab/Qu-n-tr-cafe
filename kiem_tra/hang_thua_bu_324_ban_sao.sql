@@ -94,6 +94,32 @@ begin
     m := pg_temp.mon(z, ldz); p := pg_temp.phieu(z);
     perform pg_temp.dat('H10 đối soát xong: tách 1 sang phiếu hàng thừa, không còn lệch', (m ->> 'split_qty')::numeric = 1 and (p ->> 'n_mismatch')::int = 0, coalesce(m ->> 'split_qty', '-') || ' n_mis=' || (p ->> 'n_mismatch'));
 
+    -- rà soát 324: bu_link là phần SẼ được tính lúc quản lý bấm Xác nhận xong (trigger tệp 224 cắt theo số thừa và phần kho còn nợ), không phải số ghi thô
+    -- phiếu cũ Q: muối phiếu 5 nhận 3 → kho nợ 2; phiếu mới R: muối phiếu 5 đếm 7, quản lý ghi 2 là hàng bù
+    x := pg_temp.dung('XNBTHU324Q', '[["T324M","Muối thử","Gói",5,3]]', nv);
+    perform pg_temp.vai_id(ql); perform public.app_nh_check(pg_temp.line(x, 'T324M'), null, null); perform public.app_gh_recon_done(x);
+    perform pg_temp.vai_id(kt); perform public.app_ivt_kt_chon(pg_temp.line(x, 'T324M'), null, null); perform public.app_gh_kt_done(x);
+    select id into fs from public.delivery_followups where invoice_id = x and kind = 'bu' and status = 'cho';
+    y := pg_temp.dung('XNBTHU324R', '[["T324M","Muối thử","Gói",5,7]]', nv);
+    lsy := pg_temp.line(y, 'T324M');
+    perform pg_temp.vai_id(ql); perform public.app_gh_bu_link_set(lsy, fs, 2);
+    m := pg_temp.mon(y, lsy); p := pg_temp.phieu(y);
+    perform pg_temp.dat('H11 dựng: ghi 2 là hàng bù → bu_link 2, đủ như phiếu', fs is not null and (m ->> 'bu_link')::numeric = 2 and (p ->> 'n_mismatch')::int = 0, m::text);
+    -- quản lý sửa "Sai — tôi thấy là 6" (thừa còn 1) → chỉ 1 được tính là hàng bù, vẫn đủ như phiếu
+    perform public.app_nh_check(lsy, 6, 'thấy 6');
+    m := pg_temp.mon(y, lsy); p := pg_temp.phieu(y);
+    perform pg_temp.dat('H12 quản lý thấy 6 (thừa 1) → bu_link 1, không lệch', (m ->> 'bu_link')::numeric = 1 and (p ->> 'n_mismatch')::int = 0 and p ->> 'result' = 'du', m::text || ' n_mis=' || (p ->> 'n_mismatch'));
+    perform public.app_nh_uncheck(lsy);
+    m := pg_temp.mon(y, lsy);
+    perform pg_temp.dat('H13 bỏ số quản lý (thừa 2 lại) → bu_link 2', (m ->> 'bu_link')::numeric = 2, m::text);
+    -- nhân viên lỡ ghi lại 2 hộp đó ở trang Hàng giao bù → kho hết nợ → phần ghi ở R không còn được tính: hiện lại là hàng thừa (đúng như lúc Xác nhận xong)
+    perform pg_temp.vai_id(nv); perform public.app_gh_bu_receive(1, 'gb1/thu324_r.jpg', jsonb_build_array(jsonb_build_object('followup_id', fs, 'qty', 2)));
+    m := pg_temp.mon(y, lsy); p := pg_temp.phieu(y);
+    perform pg_temp.dat('H14 nhân viên ghi lại hàng bù → bu_link 0, bu_co 0, món lệch (thừa 2)', (m ->> 'bu_link')::numeric = 0 and (m ->> 'bu_co')::numeric = 0 and (p ->> 'n_mismatch')::int = 1, m::text || ' n_mis=' || (p ->> 'n_mismatch'));
+    perform pg_temp.vai_id(ql); perform public.app_nh_check(lsy, null, null); perform public.app_gh_recon_done(y);
+    m := pg_temp.mon(y, lsy); p := pg_temp.phieu(y);
+    perform pg_temp.dat('H15 xác nhận xong: máy chủ bỏ phần ghi, tách 2 thừa — khớp số đã hiện trước đó', (m ->> 'split_qty')::numeric = 2 and (m ->> 'bu_link')::numeric = 0 and (p ->> 'n_mismatch')::int = 0, coalesce(m ->> 'split_qty', '-') || ' ' || m::text);
+
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG lỗi giữa chừng — %', sqlerrm; end if; end;
 end $$;

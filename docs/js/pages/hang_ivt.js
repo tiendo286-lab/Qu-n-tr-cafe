@@ -8,7 +8,7 @@ import { rpc } from '../sb.js?v=2026.12.18.9';
 import { dmy, vnd } from '../tien.js?v=2026.12.18.9';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.18.9';
 import { render as rerender } from '../app.js?v=2026.12.18.9';
-import { buocCua, dongCon, ghepPhieu, locPhieu, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.9';
+import { buocCua, dongCon, ghepPhieu, locPhieu, nhacBuCo, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.9';
 import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.18.9';
 import { numOf, qs } from './giao_hang.js?v=2026.12.18.9';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.18.9';
@@ -156,11 +156,11 @@ function soatQL(p) {
   const amt = (l) => `${l.name} ${so(isEx(l) ? qT(l) : Math.abs((qOf(l) > Number(l.qty_invoice) ? qT(l) : qOf(l)) - Number(l.qty_invoice)))} ${l.unit || ''}`.trim();
   return html`<div class="ql-soat" data-id="${p.id}">
     <div class="st-meta">So ảnh với số nhân viên ghi. Đúng thì bấm <b>✓ Đúng</b>. Thấy khác thì bấm <b>Sai…</b> và ghi số mình thấy — kế toán sẽ xem cả 3 số (phiếu kho · nhân viên ghi · quản lý thấy) và quyết số cuối.</div>
-    ${co.length ? html`<div class="alert warn ql-gb-nhac" style="margin:0"><b>${co.map((l) => `${l.name} thừa ${so(l.bu_co)} ${l.unit || ''}`.trim()).join(', ')}</b> — trùng món kho đang nợ, có thể là hàng giao bù của lần nhận trước. Ghi số giao bù trước khi xác nhận soát xong (không phải hàng bù thì ghi 0). <a href="${qs(HH, { id: p.id })}">Ghi số giao bù ›</a></div>` : ''}
+    ${co.length ? html`<div class="alert warn ql-gb-nhac" style="margin:0"><b>${nhacBuCo(co)}</b> — trùng món kho đang nợ, có thể là hàng giao bù của lần nhận trước. Đúng là hàng bù thì ghi số giao bù trước khi xác nhận soát xong; không phải thì cứ soát bình thường (phần thừa chờ kho làm thêm phiếu IVT). <a href="${qs(HH, { id: p.id })}">Ghi số giao bù ›</a></div>` : ''}
     ${hdGiao(d)}
     ${S1.length ? html`<div class="ql-sec lech"><b>① Món lệch &amp; ngoài phiếu — xem trước (${S1.filter((l) => l.checked_at).length}/${S1.length})</b>
       ${S1.map((l) => html`<div class="ql-l ${l.checked_at ? 'done' : ''}">${thumb(l)}<div class="ql-n"><b>${l.name}</b>
-        <div class="ql-so"><span>Phiếu <b>${isEx(l) ? '—' : `${so(l.qty_invoice)} ${l.unit || ''}`}</b></span><span>NV ghi <b>${so(l.qty_received)} ${l.unit || ''}</b></span><span class="ivt-kl">${lech(l)}</span></div>${ghi(l)}</div>
+        <div class="ql-so"><span>Phiếu <b>${isEx(l) ? '—' : `${so(l.qty_invoice)} ${l.unit || ''}`}</b></span><span>NV ghi <b>${so(l.qty_received)} ${l.unit || ''}</b></span><span class="ivt-kl">${lech(l)}</span>${bk(l) > 0 ? html`<span class="pill info ql-gb-tag">→ ${so(bk(l))} ${l.unit || ''} là hàng giao bù</span>` : Number(l.bu_co || 0) > 0 ? html`<span class="pill warn ql-gb-tag">có thể là hàng giao bù</span>` : ''}</div>${ghi(l)}</div>
         <span class="ql-a">${act(l, true)}</span></div>`)}</div>` : ''}
     ${S2.length ? html`<div class="ql-sec"><b>${S1.length ? '②' : '①'} Món khớp — theo từng ảnh (${S2.filter((l) => l.checked_at).length}/${S2.length})</b>
       ${photos.map(({ ph, i, ls }) => { const con = ls.filter((l) => !l.checked_at); return html`<div class="ql-ph"><a target="_blank" rel="noopener"><img data-path="${ph.path}" alt="Ảnh ${i + 1}"></a>
