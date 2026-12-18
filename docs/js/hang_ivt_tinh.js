@@ -2,7 +2,7 @@
 // Ghép danh sách lần nhận (app_nh_list) với danh sách thanh toán kho (app_hh_tt) thành MỘT dòng cho mỗi phiếu kho:
 // phiếu xuất XNB của kho đi cặp với phiếu nhập NNB cùng số của quán trên IVT.
 // Thiết kế: tai_lieu/superpowers/specs/2026-12-16-hang-hoa-theo-phieu-ivt-design.md
-// Đợt 2 + 3 (tệp 317–318): kế toán chọn số cuối (máy chủ ghi vào qty_checked, giữ số quản lý ở ql_qty), kế toán tích "Đã nhập kho IVT",
+// Đợt 2 + 3 (tệp 318–319): kế toán chọn số cuối (máy chủ ghi vào qty_checked, giữ số quản lý ở ql_qty), kế toán tích "Đã nhập kho IVT",
 // chỉ trả phiếu đã nhập kho IVT.
 
 const O = (kieu, chu) => ({ kieu, chu });
@@ -23,7 +23,7 @@ function mon(l, daNhan) {
   else if (g == null || g < ivt) { ghi = `Thiếu ${q(ivt - (g || 0))}`; kieu = 'warn'; }
   else if (g > ivt) { ghi = `Thừa ${q(g - ivt)}`; kieu = 'warn'; }
   else if (g > 0 && !coAnh(l)) { ghi = 'Thiếu ảnh'; kieu = 'warn'; }
-  const ktDoi = num(l.kt_qty) != null;   // tệp 317: kế toán đã chọn số khác → số quản lý thấy nằm ở ql_qty / ql_note
+  const ktDoi = num(l.kt_qty) != null;   // tệp 318: kế toán đã chọn số khác → số quản lý thấy nằm ở ql_qty / ql_note
   return { id: l.id ?? null, ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '',
     qlGhi: (ktDoi ? l.ql_note : l.check_note) || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '', kt: num(l.kt_qty), ktGhi: l.kt_note || '',
     ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: ktDoi ? num(l.ql_qty) : num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
@@ -79,7 +79,7 @@ function motPhieu(d, t, con, tOf) {
   }
   if (d && cu && choNhap) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
   if (!cho && tra && !daTra) cho = { ai: 'Kế toán', viec: 'bấm Đã nhận tiền ở Quỹ kho' };
-  const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do && (!d || daNhapIvt);   // tệp 318: chỉ trả phiếu đã nhập kho IVT
+  const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do && (!d || daNhapIvt);   // tệp 319: chỉ trả phiếu đã nhập kho IVT
   if (!cho && !daTra && !traDuoc) cho = { ai: tt ? 'Chưa trả được' : 'Chưa rõ', viec: (tt && tt.ly_do) || 'không có trong danh sách thanh toán kho' };
   // "Việc của tôi": việc đang nằm ở tay ai (nv · ql · kt · kho · chu); trả được / đã tích chưa trả → Chủ
   const choAi = traDuoc ? 'chu' : !cho ? null : /^Nhân viên/.test(cho.ai) ? 'nv' : /^Quản lý/.test(cho.ai) ? 'ql' : cho.ai === 'Kế toán' ? 'kt' : cho.ai === 'Kho tổng' ? 'kho' : null;
@@ -140,7 +140,7 @@ export function dongCon(p) {
   const len = (tens, xongs) => { const buoc = tens.map((ten, i) => ({ ten, xong: !!xongs[i] })); let dang = buoc.findIndex((b) => !b.xong); if (dang < 0) dang = buoc.length; return { buoc, dang }; };
   const out = [];
   const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(m.ivt - so1(m)) }));
-  if (th.length) {   // tệp 317: bước lấy từ món thiếu còn chờ (thieu[]: got = đã nhận bù, cho_ql = lần nhận bù chờ quản lý xác nhận)
+  if (th.length) {   // tệp 318: bước lấy từ món thiếu còn chờ (thieu[]: got = đã nhận bù, cho_ql = lần nhận bù chờ quản lý xác nhận)
     const F = c.thieuDs || []; const conNo = F.filter((f) => !(Number(f.got || 0) >= Number(f.qty || 0) - 0.0005));
     const dang = !c.qlLuc || conNo.length || (!F.length && c.thieuCho) ? 0 : F.length ? 2 : 3;
     const mang = conNo.length ? conNo.map((f) => ({ ten: f.name || '', dv: f.unit || '', so: r3(Number(f.qty || 0) - Number(f.got || 0)) })) : th;

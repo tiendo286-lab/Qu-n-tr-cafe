@@ -19,7 +19,7 @@ import { csKhac } from '../hh_cs.js?v=2026.12.18.1';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.18.1';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
-const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 317 + 318)
+const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 318 + 319)
 const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const GB = '#/hang-hoa/giao-bu';
 
 // ---------------------------------------------------------------- các bước của một lần nhận
@@ -80,7 +80,7 @@ export async function render({ params, can }) {
   const staff = !can('doi_soat') && !can('ke_toan');
   if (staff) return staffPage(params, can);
   if (params.id) return detailPage(Number(params.id), can);
-  // 18/12 (tệp 317 + 318, anh Tiến: "thay hẳn 3 thẻ cũ"): Hàng hoá = trang theo phiếu IVT (đường cũ ?tab= / ?xem= cũ app.js tự đổi); danh sách cũ ở #/hang-hoa/cu
+  // 18/12 (tệp 318 + 319, anh Tiến: "thay hẳn 3 thẻ cũ"): Hàng hoá = trang theo phiếu IVT (đường cũ ?tab= / ?xem= cũ app.js tự đổi); danh sách cũ ở #/hang-hoa/cu
   const m = await import('./hang_ivt.js?v=2026.12.18.1'); return m.render({ params, can });
 }
 // danh sách cũ (dự phòng, không có trong menu): Nhận hàng + Tổng báo cáo — KHÔNG còn Thanh toán kho (trả kho làm ở trang Hàng hoá)
@@ -303,7 +303,7 @@ async function detailPage(id, can) {
   if (d.cu_at && kt) acts.push(d.tt_tick || d.tt_tra ? html`<button type="button" class="btn secondary" disabled title="${d.tt_tra ? 'Phiếu đã nằm trong lần trả kho' : 'Chủ đã tích phiếu này để trả kho — Chủ bỏ tích trước'}">Xoá phiếu cũ…</button>`
     : html`<button type="button" class="btn secondary danger" id="hh-cu-xoa">Xoá phiếu cũ…</button>`);   // tệp 292: kế toán xoá / thay phiếu cũ khi Chủ chưa tích
   if (d.state !== 'dang_chuyen' && st !== 'soat' && !d.cu_at) acts.push(html`<a class="btn secondary" href="${qs(DS, { xem: d.id })}">Xem đối soát theo ảnh</a>`);
-  // tệp 317: dòng "Đã nhập kho IVT" (bước 5) · kế toán / Chủ mở lại bước quản lý soát (ghi lý do) khi chưa tích nhập kho IVT
+  // tệp 318: dòng "Đã nhập kho IVT" (bước 5) · kế toán / Chủ mở lại bước quản lý soát (ghi lý do) khi chưa tích nhập kho IVT
   const ivtDong = d.ivt_at ? html`<div class="st-meta" id="hh-ivt">✓ Đã nhập kho IVT ${dmy(String(d.ivt_at).slice(0, 10)).slice(0, 5)}${d.ivt_by ? ` · ${d.ivt_by}` : d.ivt_tu_dong ? ' · tự đánh dấu (phiếu Chủ đã tích / đã trả trước khi có bước này)' : ''}</div>` : '';
   if (kt && d.recon_at && !d.split_from && !d.ivt_at) acts.push(html`<button type="button" class="btn secondary" id="hh-molai-ql">Mở lại bước quản lý soát… (ghi lý do)</button>`);
   // tệp 223: kế toán xem ảnh, bấm khớp TỪNG MÓN (giống quản lý) → Kế toán đối soát xong; đã xong thì Mở lại
@@ -454,7 +454,7 @@ async function staffPage(params, can) {
   const { brs, br, BR } = await branchesFor(params, G, can);
   const [BI, DONE] = br ? await Promise.all([rpc('app_gh_bu_inbox', { p_branch: br }).catch(() => ({})), rpc('app_gh_staff_done', { p_branch: br }).catch(() => null)]) : [{}, []];
   const owed = BI.owed || [];
-  // tt: cho = chưa nhận · nhan = đã nhận, chờ quản lý đối soát (mọi ngày; sửa được tới khi quản lý bắt đầu soát — tệp 317) · ds = đã đối soát 7 ngày gần nhất (chỉ xem)
+  // tt: cho = chưa nhận · nhan = đã nhận, chờ quản lý đối soát (mọi ngày; sửa được tới khi quản lý bắt đầu soát — tệp 318) · ds = đã đối soát 7 ngày gần nhất (chỉ xem)
   const tt = (d) => (d.recon_at ? 'ds' : d.state === 'dang_chuyen' ? 'cho' : 'nhan');
   const rows = [...(G.rows || []).filter((d) => d.branch_id === br), ...(DONE || [])];
   const nWait = (id) => (G.rows || []).filter((d) => d.branch_id === id && d.state === 'dang_chuyen').length;

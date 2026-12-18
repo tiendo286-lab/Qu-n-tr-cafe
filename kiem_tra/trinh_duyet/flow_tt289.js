@@ -1,4 +1,4 @@
-// Thanh toán kho theo từng phiếu (tệp 292, anh Tiến chốt 08/12/2026) — 18/12 (tệp 317 + 318) làm ngay trên trang Hàng hoá (bỏ thẻ Thanh toán kho;
+// Thanh toán kho theo từng phiếu (tệp 292, anh Tiến chốt 08/12/2026) — 18/12 (tệp 318 + 319) làm ngay trên trang Hàng hoá (bỏ thẻ Thanh toán kho;
 //  chỉ trả phiếu đã tích "Đã nhập kho IVT"; chỉ Chủ có ô tích trong dòng). role = chu | kt | ql, máy tính + --phone.
 //  Chủ tích phiếu đủ bước → dòng tổng cộng đúng tiền, chia theo cơ sở · phiếu chưa đủ bước: ô tích mờ + lý do ·
 //  Trả kho: hộp không có ô số tiền, ghi "Lấy từ tiền đã thu về của quán" → phiếu "Chờ kế toán nhận tiền", khoá ô tích ·
@@ -20,10 +20,10 @@ export default async ({ sleep, out }) => {
     const brs = T.branches.filter((b) => b.status === 'Đang hoạt động'); const b1 = brs[0], b2 = brs[1];
     const id0 = Math.max(0, ...T.delivery_invoices.map((i) => i.id)) + 100;
     const inv = (k, br, d, doc, total, o = {}) => ({ id: id0 + k, branch_id: br.id, work_date: d, kind: 'hoa_don', state: 'da_nhan', doc_no: doc, total, received_at: d + ' 09:00:00', recon_at: d + ' 10:00:00', kt_at: d + ' 11:00:00', created_at: d + ' 08:00:00', ...o });
-    const A = inv(1, b1, '2026-11-03', 'TT289-A', 1200000, { cu_at: '2026-12-08 09:00:00', ivt_at: '2026-12-08 09:10:00' });   // tệp 318: chỉ trả phiếu đã tích "Đã nhập kho IVT"
+    const A = inv(1, b1, '2026-11-03', 'TT289-A', 1200000, { cu_at: '2026-12-08 09:00:00', ivt_at: '2026-12-08 09:10:00' });   // tệp 319: chỉ trả phiếu đã tích "Đã nhập kho IVT"
     const B = inv(2, b2, '2026-11-16', 'TT289-B', 800000, { ivt_at: '2026-11-17 09:00:00' });
     const C = inv(3, b1, '2026-11-20', 'TT289-C', 500000, { kt_at: null });
-    const D = inv(5, b2, '2026-11-18', 'TT289-D', 300000, {});   // đủ bước, còn món thiếu chờ kho mang → chưa nhập kho IVT được (tệp 317)
+    const D = inv(5, b2, '2026-11-18', 'TT289-D', 300000, {});   // đủ bước, còn món thiếu chờ kho mang → chưa nhập kho IVT được (tệp 318)
     const G = inv(4, b1, '2026-11-24', null, null, { state: 'cho_hoa_don', kt_at: null });   // tệp 293: lần nhận chưa có hoá đơn kho
     T.delivery_invoices.push(A, B, C, D, G);
     { const lid = Math.max(0, ...T.delivery_lines.map((l) => l.id)) + 100;   // D nhận 3 / phiếu 5 Hộp → dòng con Hàng thiếu (kho còn nợ 2)

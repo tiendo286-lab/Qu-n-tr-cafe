@@ -71,7 +71,7 @@ export function makeP5(T, me, CA) {
         const code = (T.branches.find((b) => b.id === i.branch_id) || {}).code; const k = i.branch_id + '|' + String(i.work_date).slice(0, 7);
         const o = g.get(k) || { branch_id: i.branch_id, month: String(i.work_date).slice(0, 7), amount: 0, code }; o.amount += n; g.set(k, o); q.set(code, (q.get(code) || 0) + n); }
       if (Number(p.tong) !== tot) throw new Error('Số vừa thay đổi — tải lại trang.');
-      const d = p.ngay || today(); const cu = K.gd.filter((k) => k.loai === 'tra_kho' && !k.huy_at && String(k.ngay).slice(0, 7) === d.slice(0, 7)).sort((a, b) => (a.ngay < b.ngay ? -1 : 1))[0];   // tệp 318: mỗi tháng một lần trả
+      const d = p.ngay || today(); const cu = K.gd.filter((k) => k.loai === 'tra_kho' && !k.huy_at && String(k.ngay).slice(0, 7) === d.slice(0, 7)).sort((a, b) => (a.ngay < b.ngay ? -1 : 1))[0];   // tệp 319: mỗi tháng một lần trả
       if (cu) throw new Error(`Tháng ${d.slice(5, 7)}/${d.slice(0, 4)} đã có một lần trả kho (ngày ${cu.ngay.slice(8, 10)}/${cu.ngay.slice(5, 7)}) — mỗi tháng trả một lần. Muốn trả lại thì Chủ huỷ lần trả cũ ở Quỹ kho rồi tích gộp các phiếu.`);
       P.log.push(['app_kho_tra', ids.length]);
       const quan = [...q].map(([c, n]) => `${c} ${n.toLocaleString('vi-VN')}`).join(' · ');

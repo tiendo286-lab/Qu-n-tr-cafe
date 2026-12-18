@@ -420,7 +420,7 @@ export async function render() {
   // bước 104: giao hàng kho tổng chuyển sang menu Hàng hoá (giữ link cũ trong thông báo)
   if (path === '/quan-ly/giao-hang') return go((params.nhan ? '/hang-hoa/nhan' : params.ds || params.xem || can('doi_soat') ? '/hang-hoa/doi-soat' : '/hang-hoa/nhan') + (Object.keys(params).length ? '?' + new URLSearchParams(params).toString() : ''));
   // 30/11 (anh Tiến: "đưa sang rồi bỏ"): danh sách Đối soát hàng / Nhận hàng cũ đã bỏ → trang Nhận hàng hoá, đúng mục, giữ cơ sở + lọc ngày
-  // 18/12 (tệp 317 + 318): trang Hàng hoá = theo phiếu IVT (lọc toi · vuong · tra · chonhap) — lọc cũ: chờ / đã nhận → Còn vướng, đã đối soát → Tất cả, còn hàng lệch → danh sách cũ
+  // 18/12 (tệp 318 + 319): trang Hàng hoá = theo phiếu IVT (lọc toi · vuong · tra · chonhap) — lọc cũ: chờ / đã nhận → Còn vướng, đã đối soát → Tất cả, còn hàng lệch → danh sách cũ
   if ((path === '/hang-hoa/doi-soat' && !params.ds && !params.xem) || (path === '/hang-hoa/nhan' && !params.nhan)) {
     const { tt, nhan, ds, xem, ...keep } = params; const boss = can('doi_soat') || can('ke_toan');
     const v = !boss ? '' : path === '/hang-hoa/nhan' || tt === 'dang' ? 'vuong' : tt === 'xong' ? '' : can('doi_soat') ? 'toi' : '';

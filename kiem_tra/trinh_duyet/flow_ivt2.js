@@ -1,4 +1,4 @@
-// Hàng hoá theo phiếu IVT — đợt 2 + 3 (tệp 317–318, anh Tiến chốt 17/12/2026 tối). role = chu | qlt | kt | ql | nv, máy tính + --phone.
+// Hàng hoá theo phiếu IVT — đợt 2 + 3 (tệp 318–319, anh Tiến chốt 17/12/2026 tối). role = chu | qlt | kt | ql | nv, máy tính + --phone.
 //  Kế toán chọn số cuối (Theo nhân viên / Bỏ → về số quản lý; dòng con thiếu đổi theo) · soát xong → tích "Đã nhập kho IVT" → Bỏ tích · Mở lại có lý do ·
 //  quản lý: Đúng / Xác nhận soát xong gọi hàm thật, Mở lại khi kế toán chưa bắt đầu, có câu báo khi kế toán đã bắt đầu ·
 //  nhân viên: lần nhận đã có món quản lý soát → không sửa được, có câu báo · Chủ: ô tích trong dòng, Tích hết, Trả kho, lần trả thứ hai cùng tháng bị chặn, Bù trừ ·
@@ -53,7 +53,7 @@ export default async ({ sleep, out }) => {
     const buoc = (x, k) => { const r = row(x); if (!r) return null; if (!r.open) r.querySelector('summary').click(); const pn = r.querySelector(`.ivt-p[data-p="${k}"]`); if (pn.hidden) r.querySelector(`.ivt-b[data-b="${k}"]`).click(); return r.querySelector(`.ivt-p[data-p="${k}"]`); };
     const o = (x, k) => txt(row(x)?.querySelector(`.ivt-b[data-b="${k}"] .ivt-bc`));
 
-    if (nv) {   // ② nhân viên sửa tới khi quản lý soát món đầu (tệp 317)
+    if (nv) {   // ② nhân viên sửa tới khi quản lý soát món đầu (tệp 318)
       await go(`#/hang-hoa/nhan?nhan=${S.id}`, '.gh-wrap'); await sleep(600);
       check(/Quản lý đã bắt đầu soát/.test(txt($('.gh-wrap .alert'))) && !$('.gh-wrap button'), `Lần nhận đã có món quản lý soát: không sửa được, có câu báo (${txt($('.gh-wrap .alert')).slice(0, 90)})`);
       await go(`#/hang-hoa/nhan?nhan=${S2.id}`, '.gh-wrap'); await sleep(600);
@@ -88,7 +88,7 @@ export default async ({ sleep, out }) => {
       check(path() === '#/hang-hoa/cu' && prm().get('xem') === 'lech' && /Danh sách cũ \(dự phòng\)/.test(txt($('.hh-wrap .page-head'))), `Lọc cũ "Còn hàng lệch" → danh sách cũ dự phòng (${location.hash})`);
       check(!!$('.hh-tabs') && !/Thanh toán kho/.test(txt($('.hh-tabs'))) && /Nhận hàng/.test(txt($('.hh-tabs'))) && /Tổng báo cáo/.test(txt($('.hh-tabs'))), `Danh sách cũ: còn Nhận hàng + Tổng báo cáo, bỏ Thanh toán kho (${txt($('.hh-tabs'))})`);
       check(all('.hh-tabs a').every((a) => /^#\/hang-hoa\/cu/.test(a.getAttribute('href'))), 'Danh sách cũ: các thẻ ở lại danh sách cũ'); }
-    // ---- trang một phiếu + màn đối soát: dòng "Đã nhập kho IVT", mở lại theo bước (tệp 317)
+    // ---- trang một phiếu + màn đối soát: dòng "Đã nhập kho IVT", mở lại theo bước (tệp 318)
     { await go(`#/hang-hoa?id=${P1.id}`, '.hh-wrap');
       check(/Đã nhập kho IVT/.test(txt($('#hh-ivt'))) && /04\/11/.test(txt($('#hh-ivt'))) && /· .*(Kế toán thử|TK 7)/.test(txt($('#hh-ivt'))), `Trang một phiếu: dòng "Đã nhập kho IVT ngày · ai tích" (${txt($('#hh-ivt'))})`);
       await go(`#/hang-hoa?id=${K2.id}`, '.hh-wrap');

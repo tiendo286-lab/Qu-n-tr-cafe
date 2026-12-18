@@ -1,6 +1,6 @@
 # Hàng hoá làm lại màn hình — lấy cặp phiếu IVT làm gốc
 
-Ngày: 16/12/2026 · Người yêu cầu: anh Tiến · Trạng thái: anh duyệt 16/12; đợt 1 lên web 16/12 (2026.12.16.5); **đợt 2 + 3 làm xong 18/12** trên nhánh `hang-hoa-ivt-dot-2` (tệp 317 + 318, kế hoạch `tai_lieu/superpowers/plans/2026-12-17-hang-hoa-ivt-dot-2-3.md`) — chờ anh "ok" danh sách trước – sau rồi mới chạy máy chủ thật + lên web
+Ngày: 16/12/2026 · Người yêu cầu: anh Tiến · Trạng thái: anh duyệt 16/12; đợt 1 lên web 16/12 (2026.12.16.5); **đợt 2 + 3 làm xong 18/12** trên nhánh `hang-hoa-ivt-dot-2` (tệp 318 + 319, kế hoạch `tai_lieu/superpowers/plans/2026-12-17-hang-hoa-ivt-dot-2-3.md`) — chờ anh "ok" danh sách trước – sau rồi mới chạy máy chủ thật + lên web
 Mẫu bấm thử: trang claude.ai "Hàng hoá Milano — mẫu màn hình theo phiếu IVT" (số liệu ví dụ).
 
 ## 1. Vì sao làm

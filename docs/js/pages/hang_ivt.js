@@ -1,8 +1,8 @@
 // Hàng hoá theo phiếu IVT — trang Hàng hoá chính (đợt 2 + 3, anh Tiến chốt 17/12/2026 tối; thiết kế tai_lieu/superpowers/specs/2026-12-16-hang-hoa-theo-phieu-ivt-design.md).
 //  Mỗi dòng = một phiếu kho: phiếu xuất XNB của kho đi cặp với phiếu nhập NNB cùng số của quán trên IVT; 6 bước ① Lên phiếu → ② Nhận + ảnh → ③ Quản lý soát
 //  → ④ Kế toán soát (chọn số cuối) → ⑤ Kế toán tích "Đã nhập kho IVT" → ⑥ Chủ tích + trả kho. Dòng con Hàng thiếu / Hàng thừa dưới phiếu.
-//  Quyền theo bước (tệp 317): mỗi người sửa bước mình tới khi bước sau bắt đầu; bước sau đã làm thì chỉ Kế toán / Chủ mở lại, có lý do.
-//  Trả kho ngay trên trang (tệp 318): chỉ phiếu đã nhập kho IVT, mỗi tháng một lần; ô tích trong dòng, Tích hết / Bỏ tích hết, hộp Trả kho / Bù trừ (hang_thanh_toan.js).
+//  Quyền theo bước (tệp 318): mỗi người sửa bước mình tới khi bước sau bắt đầu; bước sau đã làm thì chỉ Kế toán / Chủ mở lại, có lý do.
+//  Trả kho ngay trên trang (tệp 319): chỉ phiếu đã nhập kho IVT, mỗi tháng một lần; ô tích trong dòng, Tích hết / Bỏ tích hết, hộp Trả kho / Bù trừ (hang_thanh_toan.js).
 import { catalog, vnToday } from '../data.js?v=2026.12.18.1';
 import { rpc } from '../sb.js?v=2026.12.18.1';
 import { dmy, vnd } from '../tien.js?v=2026.12.18.1';
@@ -168,7 +168,7 @@ function soatQL(p) {
   </div>`;
 }
 
-// Bước 4 — kế toán thấy 3 số (anh Tiến 17/12/2026): phiếu kho · nhân viên ghi · quản lý thấy → kế toán chọn số cuối (app_ivt_kt_chon, tệp 317).
+// Bước 4 — kế toán thấy 3 số (anh Tiến 17/12/2026): phiếu kho · nhân viên ghi · quản lý thấy → kế toán chọn số cuối (app_ivt_kt_chon, tệp 318).
 //  Máy chủ ghi số cuối vào qty_checked (số chính thức → hàng thiếu / thừa), giữ số quản lý ở ql_qty / ql_note; Bỏ thì trả về số quản lý.
 const ktDuoc = (p) => !!(CAN('ke_toan') && p.goc && p.goc.recon_at && p.goc.doc_no && !p.goc.kt_at && !p.goc.split_from && !p.cu);
 const ktSo = {
@@ -272,7 +272,7 @@ const moLai = (p) => { const h = location.hash.replace(/([?&])mo=\d*&?/, '$1').r
 async function ktBam(b, box, p) {
   const d = p.goc; const byId = new Map((d.lines || []).map((l) => [l.id, l]));
   const chay = async (fn) => { b.disabled = true; try { await fn(); } catch (er) { showSaved(er.message, true); b.disabled = false; } };
-  // chọn số cuối → app_ivt_kt_chon (tệp 317): đúng số đang có thì chỉ đánh dấu soát; số khác thì máy chủ tính lại hàng thiếu / thừa → tải lại cả trang
+  // chọn số cuối → app_ivt_kt_chon (tệp 318): đúng số đang có thì chỉ đánh dấu soát; số khác thì máy chủ tính lại hàng thiếu / thừa → tải lại cả trang
   const chon = (l, q, note) => rpc('app_ivt_kt_chon', { p_line: l.id, p_qty: q, p_note: note || null, p_bo: false });
   const cur = (l) => Number(l.qty_checked ?? l.qty_received ?? 0);
   if (b.classList.contains('kt-chon')) return chay(async () => { const l = byId.get(Number(b.dataset.l)); const q = Number(b.dataset.q);
@@ -299,7 +299,7 @@ async function ktBam(b, box, p) {
     try { await chon(l, qv, nt); dl.close(); moLai(p); }
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }
-// Mở lại theo bước (tệp 317): quản lý tự mở lại lượt soát của mình khi kế toán chưa bắt đầu (app_gh_recon_reopen);
+// Mở lại theo bước (tệp 318): quản lý tự mở lại lượt soát của mình khi kế toán chưa bắt đầu (app_gh_recon_reopen);
 //  kế toán / Chủ mở lại bước ③ (trả quản lý soát lại) hoặc ④ (kế toán soát lại) — luôn ghi lý do (app_hh_mo_lai).
 function moLaiNut(p, buoc) {
   const d = p.goc; if (!d || p.cu || d.split_from) return '';
@@ -331,7 +331,7 @@ async function moLaiBam(b) {
     try { await rpc('app_hh_mo_lai', { p_id: p.goc.id, p_buoc: buoc, p_reason: ly }); dl.close(); flash('Đã mở lại.'); moLai(p); }
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }
-// Bước 5 — kế toán bấm Nhập kho trên IVT rồi tích ở đây (anh Tiến 17/12: bỏ tiện ích Chrome, kế toán tự làm) — app_ivt_nhap (tệp 317).
+// Bước 5 — kế toán bấm Nhập kho trên IVT rồi tích ở đây (anh Tiến 17/12: bỏ tiện ích Chrome, kế toán tự làm) — app_ivt_nhap (tệp 318).
 function nhapKho(p) {
   const c = p.ct || {}; const d = p.goc;
   const thieu = dongCon(p).find((x) => x.k === 'thieu' && x.cho);
@@ -448,7 +448,7 @@ export async function render({ params, can }) {
     <div class="sub">Mỗi dòng là một phiếu kho: phiếu xuất của kho (XNB) đi cặp với phiếu nhập của quán (NNB) trên IVT. Quản lý soát, kế toán soát và tích "Đã nhập kho IVT", Chủ tích phiếu và trả kho ngay tại đây.</div></div></div>`;
   let nh; let tt; let TA; let LO;
   try {
-    // TA: mọi phiếu chưa trả xong (mọi tháng, mọi quán) — lần trả kho gộp mọi phiếu Chủ đã tích (mỗi tháng trả một lần, tệp 318)
+    // TA: mọi phiếu chưa trả xong (mọi tháng, mọi quán) — lần trả kho gộp mọi phiếu Chủ đã tích (mỗi tháng trả một lần, tệp 319)
     [nh, tt, TA, LO] = await Promise.all([rpc('app_nh_list', { p_month: thang, p_branch: cn }), rpc('app_hh_tt', { p_month: thang, p_branch: cn }),
       rpc('app_hh_tt', { p_month: null, p_branch: null }), rpc('app_gh_lech_open', { p_branch: cn }).catch(() => null)]);
   } catch (e) {
@@ -479,7 +479,7 @@ export async function render({ params, can }) {
       <label class="field hh-thang"><span>Tháng (theo ngày phiếu xuất)</span><select class="input" id="ivt-thang">${thangSel(thang, today).map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thg(m)}</option>`)}</select></label></section>`;
   const tong = html`<section class="ivt-tong" id="ivt-tong">${o('tong', `Tổng tiền hàng tháng ${thg(thang)}`, T.tong)}${o('tra', 'Trả được (chưa trả)', T.traDuoc)}${o('vuong', 'Còn vướng', T.vuong)}${o('datra', 'Đã trả kho', T.daTra)}</section>`;
   const dai = html`<div class="st-meta" id="ivt-chu">Trả được = đủ bước và kế toán đã tích <b>Đã nhập kho IVT</b> (bước 5). Còn ${CN.length} phiếu chờ kế toán nhập kho IVT. Mỗi tháng trả kho một lần.</div>`;
-  // ---- trả kho (tệp 318): Chủ tích trong dòng; lần trả lấy MỌI phiếu Chủ đã tích chưa trả (mọi tháng, mọi quán) vì mỗi tháng chỉ trả một lần
+  // ---- trả kho (tệp 319): Chủ tích trong dòng; lần trả lấy MỌI phiếu Chủ đã tích chưa trả (mọi tháng, mọi quán) vì mỗi tháng chỉ trả một lần
   const da = ((TA && TA.rows) || []).filter((r) => r.tick && !r.tra);
   const tongDa = da.reduce((t, r) => t + Number(r.total || 0), 0);
   const con = P.filter((p) => p.traDuoc && !(p.ct || {}).tick);   // "Tích hết": phiếu trả được đang hiện (tháng + cơ sở đang lọc)

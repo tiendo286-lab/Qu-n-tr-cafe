@@ -1,5 +1,5 @@
 // Trả kho theo từng phiếu (tệp 292, anh Tiến chốt + duyệt mẫu 08/12/2026 — tai_lieu/superpowers/specs/2026-12-08-thanh-toan-kho-theo-phieu-design.md).
-//  18/12 (đợt 2 + 3, tệp 318): thẻ "Thanh toán kho" bỏ — trả kho làm ngay trên trang Hàng hoá (pages/hang_ivt.js). Tệp này chỉ còn hộp Trả kho / Bù trừ, bảng tháng theo cơ sở và kiểu dáng dùng chung.
+//  18/12 (đợt 2 + 3, tệp 319): thẻ "Thanh toán kho" bỏ — trả kho làm ngay trên trang Hàng hoá (pages/hang_ivt.js). Tệp này chỉ còn hộp Trả kho / Bù trừ, bảng tháng theo cơ sở và kiểu dáng dùng chung.
 //  Luật mới: chỉ trả phiếu kế toán đã tích "Đã nhập kho IVT"; mỗi tháng trả kho một lần (máy chủ chặn lần thứ hai).
 //  Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
 import { rpc } from '../sb.js?v=2026.12.18.1';

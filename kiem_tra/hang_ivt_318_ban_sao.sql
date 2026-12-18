@@ -1,5 +1,5 @@
--- Bài thử tệp 317 (hàng hoá theo phiếu IVT đợt 2) trên BẢN SAO máy chủ:
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/hang_ivt_317_ban_sao.sql
+-- Bài thử tệp 318 (hàng hoá theo phiếu IVT đợt 2) trên BẢN SAO máy chủ:
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/hang_ivt_318_ban_sao.sql
 -- Mỗi ý in NOTICE "ĐẠT …" hoặc "HỎNG …". Cả bài chạy trong một khối tự hoàn tác (raise 'HOANTAC' rồi bắt) — không để lại dữ liệu.
 -- Vai: Chủ (id nhỏ nhất system_role chu), quản lý cơ sở 1 (system_role ql), nhân viên được gán cơ sở 1, kế toán tạo tạm trong khối.
 \set ON_ERROR_STOP 0
@@ -20,20 +20,20 @@ declare cs bigint := 1; homnay text := public.app__nh_today();
   nhan jsonb;
 begin
   begin
-    insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 317') returning id into kt;
+    insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 318') returning id into kt;
     -- phiếu X: A phiếu 12 nhận 10 (thiếu 2) · B phiếu 5 nhận 7 (thừa 2) · C phiếu 3 nhận 3
     insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, deliv_path, deliv_at)
-      values (cs, homnay, 'hoa_don', 'dang_chuyen', 'XNBTHU317', 200000, 'thu317/hd_giao.jpg', public.vn_now_text()) returning id into x;
-    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount) values (x, 1, 'T317A', 'Món A thử', 'Hộp', 12, 10000, 120000) returning id into la;
-    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount) values (x, 2, 'T317B', 'Món B thử', 'Kg', 5, 10000, 50000) returning id into lb;
-    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount) values (x, 3, 'T317C', 'Món C thử', 'Gói', 3, 10000, 30000) returning id into lc;
+      values (cs, homnay, 'hoa_don', 'dang_chuyen', 'XNBTHU318', 200000, 'thu318/hd_giao.jpg', public.vn_now_text()) returning id into x;
+    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount) values (x, 1, 'T318A', 'Món A thử', 'Hộp', 12, 10000, 120000) returning id into la;
+    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount) values (x, 2, 'T318B', 'Món B thử', 'Kg', 5, 10000, 50000) returning id into lb;
+    insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount) values (x, 3, 'T318C', 'Món C thử', 'Gói', 3, 10000, 30000) returning id into lc;
     nhan := jsonb_build_array(jsonb_build_object('id', la, 'qty', 9), jsonb_build_object('id', lb, 'qty', 7), jsonb_build_object('id', lc, 'qty', 3));
 
     -- N1 nhân viên sửa tới khi quản lý soát món đầu
     perform pg_temp.vai_id(nv);
     e := pg_temp.loi(format('select public.app_gh_receive(%s, %L::jsonb, null)', x, nhan));
     perform pg_temp.dat('N1a nhân viên nhận hàng', e is null and (select state from public.delivery_invoices where id = x) = 'da_nhan', e);
-    insert into public.delivery_receipt_photos(invoice_id, path, created_by) values (x, 'thu317/anh1.jpg', nv);
+    insert into public.delivery_receipt_photos(invoice_id, path, created_by) values (x, 'thu318/anh1.jpg', nv);
     insert into public.delivery_photo_lines(photo_id, line_id) select p.id, l.id from public.delivery_receipt_photos p, public.delivery_lines l where p.invoice_id = x and l.invoice_id = x;
     nhan := jsonb_set(nhan, '{0,qty}', '10');
     e := pg_temp.loi(format('select public.app_gh_receive(%s, %L::jsonb, null)', x, nhan));
@@ -90,7 +90,7 @@ begin
     perform pg_temp.dat('N8 Bỏ B → về 7, phiếu tách có lại, chưa soát', e is null and r.qty_checked = 7 and r.kt_qty is null and r.ql_qty is null and r.kt_checked_at is null and sp is not null, e);
 
     -- N9 phiếu tách đã ghép phiếu xuất → không đổi số được
-    update public.delivery_invoices set doc_no = 'XNBTHU317T', total = 20000 where id = sp;
+    update public.delivery_invoices set doc_no = 'XNBTHU318T', total = 20000 where id = sp;
     e := pg_temp.loi(format('select public.app_ivt_kt_chon(%s, 5, %L)', lb, 'x'));
     perform pg_temp.dat('N9 hàng thừa đã ghép → đổi số bị chặn', e like '%Bỏ ghép%', e);
 
@@ -106,7 +106,7 @@ begin
     e := pg_temp.loi(format('select public.app_ivt_nhap(%s)', x));
     perform pg_temp.dat('N10c đủ điều kiện → tích được', e is null and (select ivt_at from public.delivery_invoices where id = x) is not null, e);
     j := public.app__nh_json((select i from public.delivery_invoices i where i.id = x), false);
-    perform pg_temp.dat('N10d dữ liệu phiếu có ivt_at, ivt_by, kt_bat_dau, món có kt_qty', j ->> 'ivt_at' is not null and j ->> 'ivt_by' = 'Kế toán thử 317' and (j ->> 'kt_bat_dau')::boolean
+    perform pg_temp.dat('N10d dữ liệu phiếu có ivt_at, ivt_by, kt_bat_dau, món có kt_qty', j ->> 'ivt_at' is not null and j ->> 'ivt_by' = 'Kế toán thử 318' and (j ->> 'kt_bat_dau')::boolean
       and exists (select 1 from jsonb_array_elements(j -> 'lines') q where (q ->> 'id')::bigint = la and (q ->> 'kt_qty')::numeric = 11 and (q ->> 'ql_qty')::numeric = 10), left(j::text, 200));
 
     -- N11 quản lý không tích được
@@ -149,7 +149,7 @@ begin
 
     -- N16 phiếu cũ nhập bù / phiếu hàng thừa đã ghép: tích được không cần kế toán soát
     insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, cu_at, recon_at, received_at)
-      values (cs, '2026-11-05', 'hoa_don', 'da_nhan', 'XNBTHU317C', 50000, public.vn_now_text(), public.vn_now_text(), public.vn_now_text()) returning id into y;
+      values (cs, '2026-11-05', 'hoa_don', 'da_nhan', 'XNBTHU318C', 50000, public.vn_now_text(), public.vn_now_text(), public.vn_now_text()) returning id into y;
     perform pg_temp.vai_id(kt);
     e := pg_temp.loi(format('select public.app_ivt_nhap(%s)', y));
     perform pg_temp.dat('N16a phiếu cũ tích được', e is null and (select ivt_at from public.delivery_invoices where id = y) is not null, e);
@@ -164,14 +164,14 @@ begin
 
     -- N18 (rà soát 18/12) giao bù giữa hai phiếu: Z thiếu 2 món Z, phiếu W thừa 2 món Z được quản lý tính là giao bù cho Z
     insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, recon_at, received_at)
-      values (cs, homnay, 'hoa_don', 'da_nhan', 'XNBTHU317Z', 100000, public.vn_now_text(), public.vn_now_text()) returning id into z;
+      values (cs, homnay, 'hoa_don', 'da_nhan', 'XNBTHU318Z', 100000, public.vn_now_text(), public.vn_now_text()) returning id into z;
     insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, qty_received, qty_checked, checked_at, price, amount)
-      values (z, 1, 'T317Z', 'Món Z thử', 'Hộp', 10, 8, 8, public.vn_now_text(), 10000, 100000) returning id into lz;
+      values (z, 1, 'T318Z', 'Món Z thử', 'Hộp', 10, 8, 8, public.vn_now_text(), 10000, 100000) returning id into lz;
     insert into public.delivery_followups(branch_id, invoice_id, line_id, kind, name, unit, qty) values (cs, z, lz, 'bu', 'Món Z thử', 'Hộp', 2) returning id into fz;
     insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, recon_at, received_at)
-      values (cs, homnay, 'hoa_don', 'da_nhan', 'XNBTHU317W', 50000, public.vn_now_text(), public.vn_now_text()) returning id into w;
+      values (cs, homnay, 'hoa_don', 'da_nhan', 'XNBTHU318W', 50000, public.vn_now_text(), public.vn_now_text()) returning id into w;
     insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, qty_received, qty_checked, checked_at, price, amount)
-      values (w, 1, 'T317Z', 'Món Z thử', 'Hộp', 5, 7, 7, public.vn_now_text(), 10000, 50000) returning id into lw;
+      values (w, 1, 'T318Z', 'Món Z thử', 'Hộp', 5, 7, 7, public.vn_now_text(), 10000, 50000) returning id into lw;
     insert into public.delivery_bu_links(line_id, followup_id, qty) values (lw, fz, 2);
     perform pg_temp.vai_id(kt);
     e := pg_temp.loi(format('select public.app_ivt_kt_chon(%s, 9, %L)', lz, 'đếm lại'));

@@ -1,5 +1,5 @@
--- Bài thử tệp 318 (luật trả kho mới — chỉ trả phiếu đã tích Đã nhập kho IVT, mỗi tháng một lần trả) trên BẢN SAO đã chạy 317:
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/tra_kho_318_ban_sao.sql
+-- Bài thử tệp 319 (luật trả kho mới — chỉ trả phiếu đã tích Đã nhập kho IVT, mỗi tháng một lần trả) trên BẢN SAO đã chạy 318:
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/tra_kho_319_ban_sao.sql
 -- Mỗi ý in NOTICE "ĐẠT …" / "HỎNG …". Cả bài tự hoàn tác. Phiếu dựng ở cơ sở LHP (app__kho_lhp), ngày xuất trong tháng này.
 \set ON_ERROR_STOP 0
 create or replace function pg_temp.dat(p_ten text, p_ok boolean, p_info text default '') returns void language plpgsql as $f$
@@ -20,10 +20,10 @@ declare chu bigint := (select id from public.accounts where system_role = 'chu' 
   kt bigint; z1 bigint; z2 bigint; z3 bigint; sp bigint; e text; ly text; k1 bigint;
 begin
   begin
-    insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 318') returning id into kt;
+    insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 319') returning id into kt;
     -- bỏ mọi lần trả kho có sẵn của tháng này (nếu có) để thử từ đầu
     update public.kho_quy set huy_at = public.vn_now_text() where loai = 'tra_kho' and huy_at is null and left(ngay, 7) = to_char(public.vn_now(), 'YYYY-MM');
-    z1 := pg_temp.phieu('XNBTHU318A', 100000); z2 := pg_temp.phieu('XNBTHU318B', 200000); z3 := pg_temp.phieu('XNBTHU318C', 50000);
+    z1 := pg_temp.phieu('XNBTHU319A', 100000); z2 := pg_temp.phieu('XNBTHU319B', 200000); z3 := pg_temp.phieu('XNBTHU319C', 50000);
 
     -- M1 phiếu đủ bước nhưng chưa tích nhập kho IVT → chưa trả được
     perform pg_temp.vai_id(chu);
@@ -54,7 +54,7 @@ begin
 
     -- M7 phiếu hàng thừa đã ghép + tích nhập kho → trả được
     insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, received_at, recon_at, split_from)
-      values (public.app__kho_lhp(), to_char(public.vn_now(), 'YYYY-MM') || '-02', 'khong_hd', 'da_nhan', 'XNBTHU318T', 30000, public.vn_now_text(), public.vn_now_text(), z1) returning id into sp;
+      values (public.app__kho_lhp(), to_char(public.vn_now(), 'YYYY-MM') || '-02', 'khong_hd', 'da_nhan', 'XNBTHU319T', 30000, public.vn_now_text(), public.vn_now_text(), z1) returning id into sp;
     perform pg_temp.vai_id(kt); perform public.app_ivt_nhap(sp);
     perform pg_temp.vai_id(chu);
     select r ->> 'ly_do' into ly from jsonb_array_elements(public.app_hh_tt(to_char(public.vn_now(), 'YYYY-MM'), null) -> 'rows') r where (r ->> 'id')::bigint = sp;

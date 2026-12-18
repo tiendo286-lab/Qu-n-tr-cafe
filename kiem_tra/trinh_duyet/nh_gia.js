@@ -44,7 +44,7 @@ export function makeNh(T, me) {
     return { ...i, branch_code: b?.display_code || b?.code, total: m ? i.total : null, result: i.state === 'dang_chuyen' ? null : i.state === 'cho_hoa_don' ? 'cho_hoa_don' : nMis ? 'lech' : 'du',
       created_by: name(i.created_by), received_by: name(i.received_by), received_by_id: i.received_by, recon_by: name(i.recon_by), plan_by: name(i.plan_by), truoc_by: name(i.truoc_by), truoc_recv_by: name(i.truoc_recv_by), kt_at: i.kt_at || null, kt_by: name(i.kt_by),
       received_shift: T.shift_reports.find((r) => r.id === i.received_report_id)?.shift,
-      staff_edit: ['da_nhan', 'cho_hoa_don'].includes(i.state) && !i.recon_at && !L.some((l) => l.checked_at),   // tệp 317: sửa tới khi quản lý soát món đầu
+      staff_edit: ['da_nhan', 'cho_hoa_don'].includes(i.state) && !i.recon_at && !L.some((l) => l.checked_at),   // tệp 318: sửa tới khi quản lý soát món đầu
       lines: L.map((l) => ({ ...l, price: m ? l.price : null, amount: m ? l.amount : null, qty: qty(l), checked_by: name(l.checked_by), photos: tags(l.id), kt_checked_at: l.kt_checked_at || null, kt_checked_by: name(l.kt_checked_by) })),
       photos: photosOf(i.id).map((p) => ({ id: p.id, path: p.path, by: name(p.created_by), at: p.created_at, lines: T.delivery_photo_lines.filter((x) => x.photo_id === p.id).map((x) => x.line_id) })),
       n_lines: L.length, n_mismatch: nMis, n_unphoto: nUnph, n_unchecked: nUnchk, missing: miss, complete: i.state === 'da_nhan' && !nUnph && !nUnchk,
@@ -54,7 +54,7 @@ export function makeNh(T, me) {
       split_to: (T.delivery_invoices.find((o) => o.split_from === i.id) || {}).id || null, split_to_doc: (T.delivery_invoices.find((o) => o.split_from === i.id) || {}).doc_no || null,
       n_fu_done: T.delivery_followups.filter((f) => f.invoice_id === i.id && f.status !== 'cho').length,
       cu_at: i.cu_at || null,
-      // tệp 317: bước ⑤ + kế toán đã bắt đầu soát + món thiếu chờ kho mang
+      // tệp 318: bước ⑤ + kế toán đã bắt đầu soát + món thiếu chờ kho mang
       ivt_at: i.ivt_at || null, ivt_by: typeof i.ivt_by === 'number' ? name(i.ivt_by) : i.ivt_by || null, ivt_tu_dong: !!i.ivt_at && !i.ivt_by, kt_bat_dau: !!i.kt_at || L.some((l) => l.kt_checked_at),
       thieu: T.delivery_followups.filter((f) => f.invoice_id === i.id && f.kind === 'bu' && f.status === 'cho').sort((a, b) => a.id - b.id).map((f) => ({ id: f.id, name: f.name, unit: f.unit, qty: f.qty, got: buGot(f.id), cho_ql: buItems(f.id).filter((x) => !x.checked_at).length })),
       ...(m ? { tt_tick: (T.hh_ticks || []).some((t) => t.invoice_id === i.id), tt_tra: ttTra(i.id) } : {}) };   // tệp 292
@@ -122,7 +122,7 @@ export function makeNh(T, me) {
     if (!buBranchOk(i.branch_id)) throw new Error('Bạn không làm ở cơ sở này (không được gán, hôm nay không có lịch và không có tên trong phiếu ca).');   // tệp 243
     if (i.recon_at) throw new Error('Quản lý đã đối soát hàng này nên không sửa được nữa.');
     if (i.state === 'dang_chuyen') { if (i.work_date > today()) throw new Error('Chưa tới ngày giao.'); return; }
-    if (!can('doi_soat') && !can('ke_toan') && lines(i.id).some((l) => l.checked_at)) throw new Error('Quản lý đã bắt đầu soát lần nhận này — muốn sửa thì nhờ quản lý Bỏ soát, hoặc kế toán / Chủ mở lại.');   // tệp 317
+    if (!can('doi_soat') && !can('ke_toan') && lines(i.id).some((l) => l.checked_at)) throw new Error('Quản lý đã bắt đầu soát lần nhận này — muốn sửa thì nhờ quản lý Bỏ soát, hoặc kế toán / Chủ mở lại.');   // tệp 318
   };
   const days = (a) => Math.round((Date.parse(today()) - Date.parse(String(a).slice(0, 10))) / 864e5);
   // tệp 210: giao bù
@@ -238,7 +238,7 @@ export function makeNh(T, me) {
   const ttTra = (id) => { const gd = window.__P5?.kho?.gd || [];
     for (const l of T.kho_quy_phieu.filter((x) => x.invoice_id === id)) { const k = gd.find((g) => g.id === l.kho_id); if (k && !k.huy_at) return { kho_id: k.id, loai: k.loai, trang_thai: k.trang_thai, ngay: k.ngay, nhan_ngay: k.nhan_ngay || null }; }
     return null; };
-  const ttLy = (i) => (!i.doc_no ? (i.state === 'dang_chuyen' ? 'Hàng đang tới, chưa có hoá đơn kho' : 'Chờ kế toán ghép hoá đơn kho') : !(Number(i.total) > 0) ? 'Phiếu chưa có tổng tiền' : i.state === 'dang_chuyen' ? 'Chưa nhận hàng' : !i.recon_at ? 'Chưa quản lý đối soát' : !i.split_from && !i.kt_at ? 'Chưa kế toán đối soát' : !i.ivt_at ? 'Chưa tích Đã nhập kho IVT' : null);   // tệp 318
+  const ttLy = (i) => (!i.doc_no ? (i.state === 'dang_chuyen' ? 'Hàng đang tới, chưa có hoá đơn kho' : 'Chờ kế toán ghép hoá đơn kho') : !(Number(i.total) > 0) ? 'Phiếu chưa có tổng tiền' : i.state === 'dang_chuyen' ? 'Chưa nhận hàng' : !i.recon_at ? 'Chưa quản lý đối soát' : !i.split_from && !i.kt_at ? 'Chưa kế toán đối soát' : !i.ivt_at ? 'Chưa tích Đã nhập kho IVT' : null);   // tệp 319
   T.__tt = { ttTra, ttLy };
   const withEvents = (api) => { for (const k of Object.keys(api)) { const fn = api[k]; if (typeof fn !== 'function' || k === 'app_gh_history') continue;
     api[k] = (...a) => { const S = snap(); const r = fn(...a); soatLai(S); diffEv(S); return r; }; } return api; };
@@ -247,7 +247,7 @@ export function makeNh(T, me) {
     if (!eq(o.qty_received, n.qty_received) && o.checked_at && n.checked_at === o.checked_at) Object.assign(n, { doi_tu: o.qty_received, qty_checked: null, check_note: null, checked_by: null, checked_at: null });
     else if (!o.checked_at && n.checked_at) n.doi_tu = null;
     if (o.kt_checked_at && !T.__ktSet.has(n.id) && !eq(o.qty_checked ?? o.qty_received, n.qty_checked ?? n.qty_received)) Object.assign(n, { kt_checked_at: null, kt_checked_by: null }); }) || T.__ktSet.clear();
-  T.__ktSet = new Set();   // tệp 317: món kế toán vừa chọn số cuối trong lượt gọi này — giữ dấu soát
+  T.__ktSet = new Set();   // tệp 318: món kế toán vừa chọn số cuối trong lượt gọi này — giữ dấu soát
   const finKhoa = (br, d) => { if ((T.fin_month_closes || []).some((c) => c.branch_id === br && c.month === String(d).slice(0, 7))) throw new Error(`Tháng ${String(d).slice(5, 7)}/${String(d).slice(0, 4)} của cơ sở này đã chốt sổ tài chính — báo Chủ mở lại tháng (trang Chốt tháng) rồi mới sửa phiếu kho.`); };
   const seenOk = (i, p_lines, p_seen) => { if (p_seen === undefined || p_seen === null) return;
     if ((i.received_at || '') !== p_seen) throw new Error(`Có người vừa sửa lúc ${(i.received_at || '').slice(11, 16)} — tải lại trang rồi sửa tiếp (${name(i.received_by) || 'người khác'}).`);
@@ -258,7 +258,7 @@ export function makeNh(T, me) {
     T.delivery_photo_lines = T.delivery_photo_lines.filter((x) => !ph.includes(x.photo_id)); T.delivery_receipt_photos = T.delivery_receipt_photos.filter((p) => p.invoice_id !== id);
     T.delivery_lines = T.delivery_lines.filter((l) => l.invoice_id !== id); T.delivery_followups = T.delivery_followups.filter((f) => f.invoice_id !== id); T.delivery_invoices = T.delivery_invoices.filter((x) => x.id !== id); };
   const addLine = (inv, x, k, extra = {}) => { const id = nid('delivery_lines'); T.delivery_lines.push({ id, invoice_id: inv, sort: k, code: x.code || null, name: x.name, unit: x.unit || null, qty_invoice: null, price: null, amount: null, qty_received: null, qty_checked: null, ...extra }); return id; };
-  // ---------------------------------------------------------------- tệp 317: quyền theo bước, kế toán chọn số cuối, Đã nhập kho IVT
+  // ---------------------------------------------------------------- tệp 318: quyền theo bước, kế toán chọn số cuối, Đã nhập kho IVT
   const moLaiQl = (i) => {   // như app__gh_mo_lai_ql: mở lại lượt quản lý; số kế toán đã chọn trả về số quản lý
     const p_id = i.id;
     if (!i.recon_at) throw new Error('Lần giao này chưa xác nhận đối soát xong.'); if (i.doc_no) finKhoa(i.branch_id, i.work_date);
@@ -573,7 +573,7 @@ export function makeNh(T, me) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       const l = T.delivery_lines.find((x) => x.id === p_line); if (!l) throw new Error('Không tìm thấy món hàng.');
       if (!l.kt_checked_at && l.kt_qty == null) return { ok: true };
-      return ktChon({ p_line, p_qty: null, p_note: null, p_bo: true });   // tệp 317: trả số quản lý nếu kế toán đã đổi
+      return ktChon({ p_line, p_qty: null, p_note: null, p_bo: true });   // tệp 318: trả số quản lý nếu kế toán đã đổi
     },
     app_gh_kt_done({ p_id }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
@@ -630,12 +630,12 @@ export function makeNh(T, me) {
     app_gh_kt_reopen({ p_id }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.kt_at) throw new Error('Lần nhận này kế toán chưa đối soát xong.');
-      if (i.ivt_at) throw new Error('Kế toán đã tích "Đã nhập kho IVT" cho phiếu này — bỏ tích trước rồi mới mở lại.');   // tệp 317
+      if (i.ivt_at) throw new Error('Kế toán đã tích "Đã nhập kho IVT" cho phiếu này — bỏ tích trước rồi mới mở lại.');   // tệp 318
       if (T.hh_month_closes.some((c) => c.month === String(i.work_date).slice(0, 7))) throw new Error(`Tháng ${String(i.work_date).slice(0, 7)} hàng hoá đã chốt — Chủ mở lại tháng trước khi sửa.`);   // tệp 225
       Object.assign(i, { kt_at: null, kt_by: null }); ev(p_id, 'kt_mo_lai'); return { ok: true };
     },
     app_ivt_kt_chon: (a) => ktChon(a),
-    app_ivt_nhap({ p_id, p_bo }) {   // tệp 317: kế toán tích / bỏ tích "Đã nhập kho IVT"
+    app_ivt_nhap({ p_id, p_bo }) {   // tệp 318: kế toán tích / bỏ tích "Đã nhập kho IVT"
       if (!can('ke_toan')) throw new Error('Chỉ kế toán tích "Đã nhập kho IVT".');
       const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i) throw new Error('Không tìm thấy phiếu.');
       if (ttTra(p_id)) throw new Error('Phiếu đã nằm trong lần trả kho — Chủ huỷ lần trả ở Quỹ kho trước.');
@@ -650,7 +650,7 @@ export function makeNh(T, me) {
       }
       return { ok: true, ivt_at: i.ivt_at || null };
     },
-    app_hh_mo_lai({ p_id, p_buoc, p_reason }) {   // tệp 317: mở lại theo bước; kế toán đã bắt đầu thì chỉ kế toán / Chủ, có lý do
+    app_hh_mo_lai({ p_id, p_buoc, p_reason }) {   // tệp 318: mở lại theo bước; kế toán đã bắt đầu thì chỉ kế toán / Chủ, có lý do
       if (!me.account_id) throw new Error('Bạn chưa đăng nhập.');
       if (!['kt', 'ql', 'nv'].includes(p_buoc || '')) throw new Error('Bước không hợp lệ.');
       const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i) throw new Error('Không tìm thấy lần nhận.');
@@ -796,7 +796,7 @@ export function makeNh(T, me) {
       const F = T.delivery_followups.filter((f) => f.invoice_id === p_id && f.status === 'cho');
       return { bu: F.filter((f) => f.kind === 'bu').length, hd_bs: F.filter((f) => f.kind === 'hd_bs').length, tach: lines(p_id).filter((l) => l.split_qty != null).length, tach_id: (T.delivery_invoices.find((x) => x.split_from === p_id) || {}).id || null };
     },
-    app_gh_recon_reopen({ p_id }) {   // tệp 317: thêm p_reason (không bắt buộc); kế toán đã bắt đầu soát thì quản lý không tự mở lại
+    app_gh_recon_reopen({ p_id }) {   // tệp 318: thêm p_reason (không bắt buộc); kế toán đã bắt đầu soát thì quản lý không tự mở lại
       if (!can('doi_soat')) throw new Error('Bạn không có quyền.');
       const i = T.delivery_invoices.find((x) => x.id === p_id); if (!i || !i.recon_at) throw new Error('Lần giao này chưa xác nhận đối soát xong.');
       if (i.kt_at || lines(p_id).some((l) => l.kt_checked_at)) throw new Error('Kế toán đã bắt đầu soát lần nhận này — nhờ kế toán hoặc Chủ mở lại (ghi lý do).');

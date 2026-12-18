@@ -1,4 +1,4 @@
-// Hàng hoá một trang — đợt 4 (tệp 225, anh Tiến duyệt mẫu 30/11/2026): thẻ Chốt tháng — 08/12 (tệp 292) đổi thành thẻ Thanh toán kho — 18/12 (tệp 317 + 318) trả kho ngay trên trang Hàng hoá. confirm=1, 2 khung.
+// Hàng hoá một trang — đợt 4 (tệp 225, anh Tiến duyệt mẫu 30/11/2026): thẻ Chốt tháng — 08/12 (tệp 292) đổi thành thẻ Thanh toán kho — 18/12 (tệp 318 + 319) trả kho ngay trên trang Hàng hoá. confirm=1, 2 khung.
 //  Dựng: tháng 01/2026 có 1 lần nhận xong đủ 4 bước (LHP, 500.000đ); tháng 02/2026 có 1 lần nhận chưa nhận.
 //  role=kt / chu: tháng 02 → báo còn việc dở, không có nút Chốt; tháng 01 → Chốt (hộp xác nhận ngay trên trang) → Đã chốt; Thanh toán 200.000 → còn nợ 300.000;
 //        trả quá số nợ → báo lỗi; chu: Mở lại (thiếu lý do bị chặn, có lý do → Chưa chốt, lịch sử 3 dòng); kt: không có nút Mở lại.
@@ -33,10 +33,10 @@ export default async ({ sleep, out }) => {
     await duAnh(d.id); await rpc('app_gh_recon_done', { p_id: d.id });
     for (const l of d.lines) await rpc('app_gh_kt_check', { p_line: l.id });
     await rpc('app_gh_kt_done', { p_id: d.id });
-    await rpc('app_ivt_nhap', { p_id: d.id, p_bo: false });   // tệp 318: chỉ trả phiếu kế toán đã tích "Đã nhập kho IVT"
+    await rpc('app_ivt_nhap', { p_id: d.id, p_bo: false });   // tệp 319: chỉ trả phiếu kế toán đã tích "Đã nhập kho IVT"
     for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0);
 
-    // 08/12/2026 (tệp 292): bỏ Chốt tháng hàng hoá; 18/12 (tệp 317 + 318): bỏ thẻ Thanh toán kho — đường cũ ?tab=chot mở trang Hàng hoá, Chủ tích phiếu ngay trong dòng
+    // 08/12/2026 (tệp 292): bỏ Chốt tháng hàng hoá; 18/12 (tệp 318 + 319): bỏ thẻ Thanh toán kho — đường cũ ?tab=chot mở trang Hàng hoá, Chủ tích phiếu ngay trong dòng
     await go('#/hang-hoa?tab=chot&thang=2026-11', '#ivt-page');
     check(/^#\/hang-hoa\?/.test(location.hash) && !/tab=/.test(location.hash) && /thang=2026-11/.test(location.hash) && !$('.hh-tabs'), `Đường cũ Chốt tháng → trang Hàng hoá, giữ tháng, không còn thẻ cũ (${location.hash})`);
     const r = (doc) => all('.ivt-row[data-id]').find((x) => txt(x).includes(doc)); const c = (doc) => r(doc)?.querySelector('input.tt-chk');
