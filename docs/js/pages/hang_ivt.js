@@ -3,17 +3,17 @@
 //  → ④ Kế toán soát (chọn số cuối) → ⑤ Kế toán tích "Đã nhập kho IVT" → ⑥ Chủ tích + trả kho. Dòng con Hàng thiếu / Hàng thừa dưới phiếu.
 //  Quyền theo bước (tệp 318): mỗi người sửa bước mình tới khi bước sau bắt đầu; bước sau đã làm thì chỉ Kế toán / Chủ mở lại, có lý do.
 //  Trả kho ngay trên trang (tệp 319): chỉ phiếu đã nhập kho IVT, mỗi tháng một lần; ô tích trong dòng, Tích hết / Bỏ tích hết, hộp Trả kho / Bù trừ (hang_thanh_toan.js).
-import { catalog, vnToday } from '../data.js?v=2026.12.18.6';
-import { rpc } from '../sb.js?v=2026.12.18.6';
-import { dmy, vnd } from '../tien.js?v=2026.12.18.6';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.18.6';
-import { render as rerender } from '../app.js?v=2026.12.18.6';
-import { buocCua, dongCon, ghepPhieu, locPhieu, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.6';
-import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.18.6';
-import { numOf, qs } from './giao_hang.js?v=2026.12.18.6';
-import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.18.6';
-import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.18.6';
-import { BUOC_CSS, thanhBuoc } from '../hang_buoc.js?v=2026.12.18.6';
+import { catalog, vnToday } from '../data.js?v=2026.12.18.7';
+import { rpc } from '../sb.js?v=2026.12.18.7';
+import { dmy, vnd } from '../tien.js?v=2026.12.18.7';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.18.7';
+import { render as rerender } from '../app.js?v=2026.12.18.7';
+import { buocCua, dongCon, ghepPhieu, locPhieu, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.7';
+import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.18.7';
+import { numOf, qs } from './giao_hang.js?v=2026.12.18.7';
+import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.18.7';
+import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.18.7';
+import { BUOC_CSS, thanhBuoc } from '../hang_buoc.js?v=2026.12.18.7';
 
 const HH = '#/hang-hoa'; const IVT = HH;   // 18/12: trang này là trang Hàng hoá chính (đường cũ /hang-hoa/ivt app.js tự đổi)
 const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const PHIEU = '#/hang-hoa/phieu-giao'; const GB = '#/hang-hoa/giao-bu'; const CU = '#/hang-hoa/cu';
