@@ -31,6 +31,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
 15. **"nhân viên bị phạt bỏ ca hoặc trừ x2 lương sẽ hiện đỏ ở dùng ghi chú"** (= dòng ghi chú) → dòng ghi chú dưới tên **chữ đỏ** khi người đó bị **phạt bỏ ca** (200.000đ) hoặc **bị trừ x2** (nghỉ nhờ quản lý tìm: trừ đúng bằng tiền x2 của người làm thay; người thay không x2 thì 150.000đ — TINH_NANG_DA_CHOT, cách ghi HRM 15/12). Ghi chú khác giữ màu xám (mục 7).
 16. Anh hỏi "bước này là bước gì", "bước 1 bước 2 là gì", "bước này sẽ là tổng hợp chỗ cần sửa ở bảng dưới đúng k" (em trả lời: đúng, khối thẻ gom các dòng cam "Cần chọn" của bảng lương) → anh: **"bỏ bảng này và sẽ hiện tích ở ô cần xử lý để web và hrm khớp, t muốn tiền ăn thông ca hiện luôn ở bảng"**. Em hỏi lại bằng nút về khung tím "Máy sẽ sửa", anh chọn **"Bỏ luôn khung tím"** → không còn khối thẻ "Cần xử lý" lẫn khung tím; mọi chỗ cần xử lý chọn / tích ngay ở **ô Xử lý cuối mỗi dòng** của bảng lương; thêm **cột Tiền ăn thông ca** (mục 6, 7).
 17. **"tiền ăn thông ca 2 cơ sở nữa"** → bản vẽ thêm mẫu 910 – Quân (ĐK Ca Sáng + LHP Ca Tối: mỗi dòng 12.500đ, ô Xử lý tích "Máy lập phiếu thông ca"). **"t muốn biết định biên đang tính dựa vào đâu, số nhân viên có trong bảng hay số nhân viên được tính lương (nhân viên thử việc được coi là đã tính lương 0 đ)"** → em trả lời theo luật đang chạy (anh chốt 10/12, `bang_luong_ngay_tinh.js` / `bang_luong_ngay.js`): định biên cần lấy ở Cài đặt › Định biên; **người có mặt = người có chấm công vào trên HRM ở ca đó** (ca dài phủ ca nào tính ca đó) **+ trả ngoài web ghi đi làm (HRM không có) + người đã chọn Thử việc, không lương + người đã chọn Nghỉ việc, không lương + ca đã Chốt theo web chờ file HRM**; không tính người nghỉ, kế toán ở LHP; chưa có file HRM thì không so. Bản mới giữ nguyên luật này (mục 7), chờ anh nói có đổi không.
+18. Anh hỏi "đồng ý thừa định biên được xác nhận ở bước nào" (em: bước 3, ô Xử lý dòng đầu cơ sở) và "khi tích xong hết lúc nào sẽ là lúc sửa hrm" (em: khi bấm Chốt ngày, lượt máy kế tiếp) → anh: **"đổi nút chốt ngày xuống dưới, bấm chốt ngày xong hrm làm những gì t cần ghi lại lịch sử, khi làm xong có nút kiểm tra"** → (a) nút Chốt ngày dời xuống **cuối trang ngày**; (b) ngày đã chốt có **Lịch sử sửa HRM**: ghi mọi việc từ lúc chốt (ai chốt, đã chọn gì, máy làm gì lúc nào, kết quả, các lần kiểm tra, HRM đổi sau chốt, mở lại ngày); (c) máy làm xong hết việc thì hiện **nút Kiểm tra** (mục 5, 7, 8).
 
 ## 2. Ý tưởng
 
@@ -89,8 +90,8 @@ HRM là nơi tính và trả lương, và **là lương chuẩn** cho phần lư
 1. Quản lý tổng duyệt buổi (trang Duyệt theo buổi). Duyệt xong ngày nào, trang mới so ngày đó.
 2. Máy 08:30 tự Tính lại lương + lấy file HRM (như bây giờ). Không ai phải làm.
 3. Anh xử lý ở **cột Xử lý** của bảng lương (mục 6, 7): dòng cam chọn một cách; dòng tím (việc máy sửa HRM) đã tích sẵn, bỏ tích nếu không muốn máy làm. (Anh 18/12 tối: bỏ khối thẻ "Cần xử lý" và khung tím riêng.)
-4. Bấm **Chốt ngày** (có nút "Chốt mọi ngày sẵn sàng" để chốt nhiều ngày một lần). Máy sửa HRM các việc theo web (phiếu x2, phiếu trừ nhờ quản lý tìm, phiếu tiền ăn thông ca khác cơ sở, thêm / gỡ lịch, bù giờ).
-5. Ngày đã chốt: xem máy đã làm (trước → sau) → ✅. Có 🔴 thì xử lý (mục 8).
+4. Bấm **Chốt ngày** — nút ở **cuối trang ngày**, dưới bảng lương (anh 18/12 tối; có nút "Chốt mọi ngày sẵn sàng" để chốt nhiều ngày một lần). Máy sửa HRM các việc đã tích ở lượt máy kế tiếp (15 phút một lần): phiếu x2, phiếu trừ nhờ quản lý tìm, phiếu tiền ăn thông ca khác cơ sở, thêm / gỡ lịch, bù giờ. Mỗi việc ghi vào **Lịch sử sửa HRM** của ngày (mục 8).
+5. Máy làm xong hết việc → hiện **nút Kiểm tra** (anh 18/12 tối). Bấm → máy lấy lại số HRM ở lượt kế tiếp, so từng việc trước → sau → ✅ hoặc báo đỏ; kết quả ghi vào lịch sử. (08:30 hằng ngày máy vẫn tự lấy số và so như cũ.) Có 🔴 thì xử lý (mục 8).
 
 **Cuối tháng**
 6. Khoản ngoài ca: hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền… (như khối "Khoản cộng / trừ không theo ca" bây giờ).
@@ -146,7 +147,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Đầu trang**: tên trang một tên "Đối soát lương HRM · Tháng 12" · dòng file HRM ("Máy tự lấy 08:39") + "Lấy lại số liệu HRM" (chỉ máy cài tiện ích) · dòng **Việc hôm nay**: "2 ngày cần xử lý · 1 ngày sẵn sàng chốt · 1 ngày HRM đổi sau chốt".
 - **Dải ngày** (lịch tháng gọn): mỗi ô một ngày, màu + dấu theo mục 4, số việc. Bấm ô → xem ngày. Mở trang tự vào ngày cũ nhất còn việc.
 - **Một ngày**:
-  1. Thanh ngày: trạng thái + nút **Chốt ngày** — một nút cho cả ngày, chốt mọi cơ sở của ngày đó (hoặc "Đã chốt lúc … bởi …" + **Mở lại ngày** — chỉ Chủ).
+  1. Thanh ngày: trạng thái + "Còn N chỗ chưa chọn · N việc máy sẽ làm" (hoặc "Đã chốt lúc … bởi …" + **Mở lại ngày** — chỉ Chủ). **Không còn nút Chốt ngày ở đây** (anh 18/12 tối: "đổi nút chốt ngày xuống dưới").
   2. ~~Cần xử lý (N)~~ — **bỏ** (anh 18/12 tối: "bỏ bảng này và sẽ hiện tích ở ô cần xử lý để web và hrm khớp"). Thanh ngày ghi "Còn N chỗ chưa chọn · N việc máy sẽ làm sau khi chốt"; bảng lương có nút lọc **"Chỉ chỗ cần xử lý (N)"** (dòng cam + dòng tím) bên cạnh "Tất cả".
   3. ~~Máy sẽ sửa trên HRM (N)~~ — **bỏ khung tím** (anh chọn "Bỏ luôn khung tím"): việc máy là ô tích tím ở ô Xử lý của dòng (mục 6). Bấm Chốt ngày là máy làm các việc đã tích ngay lượt máy kế tiếp (anh chọn: ngay sau khi chốt). Bỏ tích = máy không làm việc đó.
   4. **Lương cả ngày** — mọi người, **chia theo ca** (Ca Sáng · Ca Chiều · Ca Tối), **trong mỗi ca luôn đủ 4 cơ sở** LHP · ĐK · HS · LL (anh 18/12: "sắp xếp theo ca sáng chiều tối mỗi ca đủ 4 cơ sở") — cùng thứ tự trang bây giờ, khác ở chỗ cơ sở không có ai cũng vẫn hiện.
@@ -161,6 +162,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
      - **Lương web / HRM thực nhận / Chênh** = lương theo giờ + cộng − trừ − phạt, **không tính tiền ăn thông ca** (cả phụ cấp ca HRM tự cộng lẫn phiếu thông ca khác cơ sở — em tự quyết 18/12 tối: tiền ăn thông ca đã có cột riêng, tách ra để khỏi hiện hai lần; bây giờ trang tính phiếu thông ca khác cơ sở vào Cộng của web). Chỉ đổi cách chia cột để so, không đổi tiền lương.
      - **Cột Tiền ăn thông ca** (anh 18/12 tối: "t muốn tiền ăn thông ca hiện luôn ở bảng"; trước đó chỉ ghi dưới tên): số tiền + nguồn, ghi ở dòng ca cuối của người đó trong ngày (khác cơ sở: ở dòng từng cơ sở). Làm từ 2 ca đủ giờ cùng cơ sở → "25.000 · HRM tự cộng"; làm 2–3 cơ sở → "12.500 · phiếu cộng" (3 ca 3 cơ sở: 20.000 mỗi ca) — HRM chưa có phiếu thì ô Xử lý có tích tím "Máy lập phiếu thông ca 12.500đ". HRM ghi số khác web tính → ô ghi cả hai số, chữ đỏ (chỉ để xem; em tự quyết). Không có thì để trống.
   5. Dòng **Cộng cả ngày** Web | HRM (lương giờ, không tính Lela Box), kèm tổng từng cơ sở cả ngày (như bảng "Tổng cả ngày theo cơ sở" bây giờ, gọn thành một dòng mỗi cơ sở).
+  6. **Thanh Chốt ngày ở cuối trang** (anh 18/12 tối): "Còn N chỗ chưa chọn · N việc máy sẽ làm trên HRM sau khi chốt" + nút **Chốt ngày** (một nút cho cả ngày, chốt mọi cơ sở của ngày; sáng lên khi hết chỗ cam) + một dòng nhỏ: chốt xong máy làm các việc đã tích, mọi việc ghi vào Lịch sử sửa HRM, máy làm xong có nút Kiểm tra.
 - **Cuối tháng** (thẻ riêng): bước 6–11, mỗi bước một khung có dấu ✓; bước 9 tự đếm "28 / 31 ngày ✅".
 - **Theo nhân viên** (thẻ có sẵn): mỗi người — số ngày đã chốt, lương đã chốt (web) | HRM, chênh.
 - **Điện thoại 390** (không vẽ mẫu — anh 18/12: "sẽ chỉ vẽ bản web"; có cần bản điện thoại riêng hay không, hỏi anh lúc lên kế hoạch): dải ngày vuốt ngang, các danh sách xếp dọc, lương cả ngày: dòng đầu từng ca rồi từng cơ sở (Web | HRM · chênh · nút "+N khớp" để hiện người khớp), dưới là khối từng người lệch (không bảng ngang).
@@ -171,6 +173,15 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 **Khoá cứng gì (web)** — mọi thứ quyết định lương ngày đó: nhân sự từng ca (ai làm, giờ vào / ra — cả "sửa thẳng nhân sự ca đã Hoàn thành đối soát"), nghỉ / làm hộ / x2 / trừ / phạt / lý do, đổi cơ sở / đổi lịch, Bù vào web, Thử việc không lương, Duyệt giờ lệch / Chốt theo HRM, Đồng ý thừa / thiếu, ghép trả tiền mặt, khoản cộng / trừ gắn với ca của ngày. **Không khoá**: tiền đối soát ca (vùng khoá 1), khoản ngoài ca cuối tháng.
 
 **Lưu số lúc chốt**: mỗi dòng người · ca · quán: số web và số HRM lúc chốt, cách xử lý đã chọn. Dùng để so lần sau và hiện "lúc chốt → bây giờ".
+
+**Lịch sử sửa HRM** (anh 18/12 tối: "bấm chốt ngày xong hrm làm những gì t cần ghi lại lịch sử"): khung ở đầu ngày đã chốt, ghi theo thứ tự thời gian, **không xoá, không sửa** (mở lại / chốt lại cũng chỉ ghi thêm dòng):
+- Lúc chốt: giờ · ai bấm Chốt ngày · các chỗ đã chọn (thay khung "Anh đã chọn lúc chốt" cũ) · số việc máy đã tích (việc bỏ tích ghi "anh bỏ tích, máy không làm").
+- Mỗi việc máy: giờ lượt máy · việc gì, của ai, ca nào, số tiền · xong / lỗi (ghi lý do lỗi, vd chưa có mã HRM). Có dòng "Máy làm xong N/N việc".
+- Mỗi lần kiểm tra: giờ · ai bấm (hoặc máy tự lấy 08:30) · giờ file HRM · từng việc "đã thấy trên HRM ✓" / "chưa thấy" · ngày thành ✅ hay còn đỏ.
+- HRM đổi sau chốt (🔴), thông báo đã gửi, Mở lại ngày (ai, lý do), Chốt lại.
+- Ai xem được: người xem được trang này (Chủ, Quản lý tổng).
+
+**Nút Kiểm tra** (anh 18/12 tối: "khi làm xong có nút kiểm tra"): hiện khi máy đã làm xong mọi việc đã tích của ngày (trước đó ghi "Máy đang làm k/N việc", nút mờ). Bấm → máy lấy lại số HRM ở lượt kế tiếp (15 phút một lần; máy có cài tiện ích phải bật) rồi so; kết quả hiện ngay ở các dòng và ghi vào lịch sử. Bấm lại được nhiều lần (vd sau khi anh tự sửa trên HRM). Lần lấy số 08:30 hằng ngày vẫn chạy và cũng ghi vào lịch sử.
 
 **Lần tải sau** — mỗi dòng của ngày đã chốt:
 - HRM khớp số đích (số web, hoặc số HRM nếu anh đã chọn "Theo HRM") → ✅.
@@ -234,6 +245,9 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 11. **Chữ đỏ ở dòng ghi chú** của người bị phạt bỏ ca hoặc bị trừ x2 (nghỉ nhờ quản lý tìm) — chỉ để dễ thấy, không chặn chốt (mục 7).
 12. **Bỏ khối thẻ "Cần xử lý" và khung tím "Máy sẽ sửa"**: chọn / tích ngay ở cột Xử lý cuối mỗi dòng của bảng lương (mục 6, 7).
 13. **Cột Tiền ăn thông ca** trong bảng lương (mục 7).
+14. **Nút Chốt ngày ở cuối trang ngày** (mục 7).
+15. **Lịch sử sửa HRM** của mỗi ngày đã chốt — ghi mọi việc, không xoá (mục 8).
+16. **Nút Kiểm tra** khi máy làm xong (mục 8).
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
