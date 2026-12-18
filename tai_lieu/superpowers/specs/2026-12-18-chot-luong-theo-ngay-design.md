@@ -36,7 +36,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
 20. Xem ảnh xong anh nói: **"theo t nên để theo từng nhân viên cả tháng k hiện tất cả nhân viên"** → thẻ Theo nhân viên **mỗi lần chỉ hiện một người**: chọn người, hiện cả tháng của người đó; bỏ bảng mọi người cùng lúc (mục 7).
 21. Chỉ vào dòng 08/12 của 906 – Hoa ("HRM đổi sau chốt", "−200.000 · lúc chốt: 0"): **"đoạn này hiện lịch sử -200 ngày 15 sửa về 0 ngày 16"** → mỗi dòng ca có HRM đổi sau chốt hiện **lịch sử số HRM của ca đó theo ngày**: lúc chốt → từng lần đổi (ngày, số mới, đổi gì) → sửa về như lúc chốt thì "✓ Khớp lại · ngày", **vẫn giữ lịch sử** (mục 7, 8). Bản vẽ đổi mẫu Hoa 08/12 theo đúng ví dụ của anh: 15/12 HRM phạt lại −200.000, 15/12 Chủ bấm Cho máy gỡ lịch lại, 16/12 về 0.
 22. Xem trang Cuối tháng: **"trang cuối tháng hơi khó hiểu"** → em vẽ lại thẻ Cuối tháng gọn còn **4 bước (6 – 9)**, mỗi bước một việc: 6 Khoản ngoài ca · 7 Kiểm tra lần cuối (bảng theo quán Web | HRM | Chênh | **Vì sao**) · 8 Chốt tháng (chỉ Chủ) · 9 Gửi phiếu lương (anh tự bấm trên HRM); dải 4 bước ở đầu thẻ (mục 5, 7). Em hỏi bằng nút: khoản ngoài ca đưa lên HRM bằng cách nào (máy tự lập phiếu / giữ tải file).
-23. Anh gõ trả lời: **"Cuối tháng thêm được các khoản ngoài ca ở tab này, nếu tích đẩy được lên web, cho t giao diện"** → bước 6: thêm khoản **ngay trong thẻ Cuối tháng**; mỗi khoản có ô tích **"Đẩy lên HRM"**: tích thì máy lập phiếu cộng / trừ trên HRM ở lượt máy kế tiếp, không phải tải file; chưa tích thì khoản chỉ nằm trên web (bước 7 báo chênh ở quán đó). Em hiểu "lên web" là lên HRM (web HRM) — **chờ anh xác nhận**. Bản vẽ: khung Thêm khoản giữ đúng các ô trang bây giờ đang hỏi (Cộng / Trừ · Số tiền · Nội dung ghi vào phiếu HRM, bắt buộc), thêm chọn Nhân viên · Quán · Ngày vì khoản không gắn với ca (mục 7).
+23. Anh gõ trả lời: **"Cuối tháng thêm được các khoản ngoài ca ở tab này, nếu tích đẩy được lên web, cho t giao diện"** → bước 6: thêm khoản **ngay trong thẻ Cuối tháng**; mỗi khoản có ô tích **"Đẩy lên HRM"**: tích thì máy lập phiếu cộng / trừ trên HRM ở lượt máy kế tiếp, không phải tải file; chưa tích thì khoản chỉ nằm trên web (bước 7 báo chênh ở quán đó). Em hiểu "lên web" là lên HRM (web HRM), hỏi lại bằng nút → anh chọn **"Đúng — tích là máy lập trên HRM"**. Bản vẽ: khung Thêm khoản giữ đúng các ô trang bây giờ đang hỏi (Cộng / Trừ · Số tiền · Nội dung ghi vào phiếu HRM, bắt buộc), thêm chọn Nhân viên · Quán · Ngày vì khoản không gắn với ca (mục 7).
 
 ## 2. Ý tưởng
 
@@ -272,7 +272,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 16. **Nút Kiểm tra** khi máy làm xong (mục 8).
 17. **Thẻ Theo nhân viên: mỗi lần một người, cả tháng** — không hiện tất cả nhân viên (mục 7).
 18. **Lịch sử số HRM ở từng dòng ca đổi sau chốt** — vd "15/12: −200.000 → 16/12: về 0"; về như lúc chốt thì "Khớp lại", vẫn giữ lịch sử (mục 8).
-19. **Khoản ngoài ca thêm ngay ở thẻ Cuối tháng, tích thì đẩy lên HRM** (anh gõ 18/12: "Cuối tháng thêm được các khoản ngoài ca ở tab này, nếu tích đẩy được lên web") — em hiểu "lên web" là máy lập phiếu trên HRM; **chờ anh xác nhận** (mục 5, 7).
+19. **Khoản ngoài ca thêm ngay ở thẻ Cuối tháng, tích thì đẩy lên HRM** (anh gõ 18/12: "Cuối tháng thêm được các khoản ngoài ca ở tab này, nếu tích đẩy được lên web") — anh xác nhận bằng nút: **tích là máy lập phiếu cộng / trừ trên HRM** ở lượt kế tiếp, không phải tải file (mục 5, 7).
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
