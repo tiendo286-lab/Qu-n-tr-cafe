@@ -17,6 +17,7 @@ import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.18.4';
 import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.18.4';
 import { csKhac } from '../hh_cs.js?v=2026.12.18.4';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.18.4';
+import { BUOC_CSS, nhanBuoc, phieuCua, thanhBuoc } from '../hang_buoc.js?v=2026.12.18.4';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 318 + 319)
@@ -34,20 +35,22 @@ export function stepOf(d) {
   if (!d.kt_at) return khd(d) ? 'ghep' : 'ks';
   return 'xong';
 }
-export const STEP_TXT = { nhan: 'Chờ nhân viên nhận', soat: 'Chờ quản lý đối soát', ghep: 'Chờ kế toán ghép hoá đơn và đối soát', ks: 'Chờ kế toán đối soát', xong: 'Xong' };
 // tệp 271: kiểu lần nhận + phần mang trước
 export const kindTxt = (d) => (d.plan_at ? 'Phiếu giao không hoá đơn' : khd(d) ? 'Không có hoá đơn lúc nhận' : 'Có hoá đơn');
 export const truocTxt = (d) => (d.state !== 'dang_chuyen' || !d.truoc_at ? '' : d.truoc_recv_at ? 'Đã nhận phần mang trước · chờ bên giao mang phần còn lại'
   : `Mang trước ${(d.lines || []).filter((l) => Number(l.qty_truoc) > 0).length} món · chờ nhân viên nhận phần mang trước`);
-export function stepBar(d) {
-  if (d.cu_at) return html`<div class="st-meta hh-cu-st">Hàng đã nhận trước khi dùng web, không đối soát.</div>`;   // tệp 292: phiếu cũ, nhập bù
-  const st = stepOf(d);
-  const o = d.plan_at ? ['tao', 'nhan', 'soat', 'ghep'] : khd(d) ? ['nhan', 'soat', 'ghep'] : ['tai', 'nhan', 'soat', 'ks'];   // tệp 271: phiếu giao tạo trước — 4 bước
-  const lab = d.plan_at ? ['① Phiếu giao (quản lý tạo)', '② Nhận hàng', '③ Quản lý đối soát', '④ Kế toán ghép hoá đơn và đối soát']
-    : khd(d) ? ['① Nhận hàng', '② Quản lý đối soát', '③ Kế toán ghép hoá đơn và đối soát'] : ['① Hoá đơn kho', '② Nhận hàng', '③ Quản lý đối soát', '④ Kế toán đối soát'];
-  const k = st === 'xong' ? o.length : o.indexOf(st);
-  return html`<div class="hh-steps" style="grid-template-columns:repeat(${o.length},minmax(0,1fr))">${lab.map((l, i) => html`<div class="${i < k ? 'done' : i === k ? 'now' : ''}">${l}</div>`)}</div>`;
+// 18/12 (anh Tiến "Sửa cả 3 chỗ"): thanh bước của trang một phiếu / danh sách cũ / màn nhân viên = thanh 6 bước của trang Hàng hoá (hang_buoc.js).
+// tt: dòng thanh toán kho (app_hh_tt) nếu có · con: phiếu con hàng thừa · n = 4 cho nhân viên (tới Kế toán soát)
+export function stepBar(d, tt = null, con = null, o = {}) {
+  const cu = d.cu_at ? html`<div class="st-meta hh-cu-st">Hàng đã nhận trước khi dùng web, không đối soát.</div>` : '';   // tệp 292: phiếu cũ, nhập bù
+  const p = phieuCua(o.n === 4 ? nvRow(d) : d, tt, con);
+  return html`${cu}${p ? thanhBuoc(p, o) : ''}`;
 }
+// màn nhân viên: lần nhận quản lý đã soát (app_gh_staff_done, tệp 230) không kèm ảnh / số quản lý — quản lý soát xong là đã đủ ảnh; số cuối ở l.qty
+const nvRow = (d) => (d.recon_at && !Array.isArray(d.photos) ? { ...d, n_unphoto: 0, lines: (d.lines || []).map((l) => ({ ...l, qty_checked: l.qty_checked ?? l.qty ?? null, photos: l.photos ?? 1 })) } : d);
+// nhãn trạng thái đầu thẻ / đầu trang theo 6 bước (thay chữ cũ "Chờ kế toán đối soát" / "Xong" khi chưa nhập kho IVT, chưa trả kho)
+const stepTxt = (d, tt, con, open) => { const p = phieuCua(d, tt, con); const n = p ? nhanBuoc(p) : { xong: false, chu: '' };
+  return { xong: n.xong && !open, chu: n.xong && open ? 'Còn hàng lệch' : n.chu, cho: p && p.cho && !n.xong && p.cho.ai !== 'Chưa rõ' ? p.cho : null }; };   // không đọc được dòng thanh toán kho: không ghi "Chưa rõ"
 
 // ---------------------------------------------------------------- hàng lệch của một lần nhận (gộp chung thiếu + thừa)
 // fus: món chờ của lần nhận VÀ của phiếu con hàng thừa (Kiểm soát; phiếu con ghép hoá đơn lệch số thì món lệch nằm ở phiếu con) · kid: phiếu con hàng thừa (tệp 211) · bu: số món giao bù chờ quản lý xác nhận
@@ -113,7 +116,7 @@ async function listPage(params, can, tab) {
   const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
   const q = (o) => qs(CU, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, thang, ...o });
   const head = html`<div class="page-head"><div><a href="${qs(HH, { cn: br ?? '', thang })}" class="st-meta">‹ Về trang Hàng hoá</a><h1>Danh sách cũ (dự phòng)</h1><div class="sub">Trả kho làm ở trang Hàng hoá. Ở đây xem lại mọi lần nhận hàng kho tổng theo ngày; hàng thiếu, hàng thừa nằm ngay trong lần nhận của nó.</div></div></div>`;
-  const [G, D, C, B, KT, LO, KHAC] = await Promise.all([
+  const [G, D, C, B, KT, LO, KHAC, TT] = await Promise.all([
     rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })),
     rpc('app_nh_list', { p_month: null, p_branch: br, p_from: L.from, p_to: L.to, p_kind: L.kind }),
     rpc('app_gh_control', { p_branch: br, p_month: L.to.slice(0, 7), p_from: L.from, p_to: L.to, p_kind: L.kind }).catch(() => ({ open: [], done: [] })),
@@ -121,7 +124,9 @@ async function listPage(params, can, tab) {
     can('ke_toan') ? rpc('app_gh_kt_todo', { p_branch: br }).catch(() => []) : Promise.resolve([]),   // tệp 223: chờ kế toán đối soát (mọi ngày)
     tab === 'nhan' ? rpc('app_gh_lech_open', { p_branch: br }).catch(() => null) : Promise.resolve([]),   // tệp 234: còn hàng lệch (mọi ngày) — cho nút Còn hàng lệch
     csKhac(),   // 03/12: quản lý cơ sở — cơ sở không được giao thì ẩn nút đối soát / mở lại (máy chủ chặn từ tệp 265)
+    rpc('app_hh_tt', { p_month: thang, p_branch: br }).catch(() => null),   // 18/12: bước ⑥ Trả kho của thanh 6 bước
   ]);
+  const ttOf = new Map(((TT && TT.rows) || []).map((t) => [t.id, t]));
   const money = !!D.money; const kt = can('ke_toan'); const ql = can('doi_soat'); const ql0 = ql;
   // gom: trong khoảng ngày + mọi lần còn mở (inbox, open) — mỗi lần một dòng
   const seen = new Map();
@@ -182,9 +187,9 @@ async function listPage(params, can, tab) {
   const thumbs = (x) => (x.st === 'soat' && (x.d.photos || []).length ? html`<div class="hh-th">${x.d.photos.slice(0, 3).map((p) => html`<img data-path="${p.path}" alt="">`)}</div>` : '');
   const foot = (x) => { const a = acts(x); const t = thumbs(x); return a.length || t ? html`<div class="hh-foot">${t}<div class="hh-act">${a}</div></div>` : ''; };
   const card = (x) => { const d = x.d; const nd = late(x); return html`<div class="card hh-card hh-link">
-      <div class="hh-h"><a class="hh-go" href="${q({ id: d.id, tab: '', xem: '' })}"><b>${d.branch_code} · ${d.doc_no || (d.plan_at ? 'Phiếu giao không hoá đơn' : 'Chưa có hoá đơn')}</b></a>${d.cu_at ? html`<span class="pill hh-cu">Phiếu cũ, nhập bù</span>` : html`<span class="pill ${x.done ? 'ok' : 'warn'}">${x.st === 'xong' && x.open ? 'Còn hàng lệch' : STEP_TXT[x.st]}</span>`}</div>
+      <div class="hh-h"><a class="hh-go" href="${q({ id: d.id, tab: '', xem: '' })}"><b>${d.branch_code} · ${d.doc_no || (d.plan_at ? 'Phiếu giao không hoá đơn' : 'Chưa có hoá đơn')}</b></a>${d.cu_at ? html`<span class="pill hh-cu">Phiếu cũ, nhập bù</span>` : (() => { const s = stepTxt(d, ttOf.get(d.id), kidOf(d) ? [kidOf(d)] : null, x.open); return html`<span class="pill ${s.xong ? 'ok' : 'warn'}">${s.chu}</span>`; })()}</div>
       <div class="st-meta">${kindTxt(d)} · ${d.n_lines ?? (d.lines || []).length} món${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_at ? ` · ${d.recon_by || 'quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}${money && d.total != null ? ` · ${vnd(d.total)}` : ''}${nd > 0 ? html` · <b class="hh-late">chờ ${nd} ngày</b>` : ''}</div>
-      ${pills(x)}${stepBar(d)}${lechBox(x.lk, money)}${foot(x)}</div>`; };
+      ${pills(x)}${stepBar(d, ttOf.get(d.id), kidOf(d) ? [kidOf(d)] : null)}${lechBox(x.lk, money)}${foot(x)}</div>`; };
   const byDs = L.kind === 'ds'; const gday = (d) => (byDs && d.recon_at ? 'ds' + String(d.recon_at).slice(0, 10) : '--' + dayOf(d));   // lọc Ngày đối soát thì nhóm theo ngày đối soát
   const tOf = (d) => String(d.received_at || d.plan_at || d.created_at || '');
   rest.sort((a, b) => tOf(b.d).localeCompare(tOf(a.d)) || b.d.id - a.d.id);   // trong một ngày: lần nhận mới nhất trước (anh Tiến 08/12)
@@ -222,7 +227,7 @@ async function listPage(params, can, tab) {
 
   return {
     title: 'Hàng hoá · danh sách cũ',
-    html: html`${HH_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
+    html: html`${HH_CSS}${BUOC_CSS}<div class="hh-wrap">${head}${tabsNav(tab, q)}
       <section class="card stack" id="hh-locq" style="gap:8px;padding:12px 14px">
         <nav class="branch-tabs" aria-label="Cơ sở"><a class="${br === null ? 'on' : ''}" href="${q({ cn: 'all' })}">Tất cả${badge(null)}</a>${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${q({ cn: b.id })}">${b.code}${badge(b.id)}</a>`)}</nav>
         <label class="field hh-thang"><span>Tháng</span><select class="input" id="hh-thang">${thangSel(thang, today).map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thgVn(m)}</option>`)}</select></label>
@@ -259,14 +264,17 @@ async function findOne(id) {
 async function detailPage(id, can) {
   const { d, G, D } = await findOne(id);
   const back = HH;
-  if (!d) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><h1>Nhận hàng hoá</h1></div><div class="alert warn">Không tìm thấy lần nhận này. <a href="${back}">‹ Về Hàng hoá</a></div></div>` };
+  if (!d) return { title: 'Nhận hàng hoá', html: html`${HH_CSS}${BUOC_CSS}<div class="hh-wrap"><div class="page-head"><h1>Nhận hàng hoá</h1></div><div class="alert warn">Không tìm thấy lần nhận này. <a href="${back}">‹ Về Hàng hoá</a></div></div>` };
   const today = vnToday();
-  const [C, B, K, BC] = await Promise.all([
+  const [C, B, K, BC, TT1] = await Promise.all([
     rpc('app_gh_control', { p_branch: d.branch_id, p_month: (d.work_date || today).slice(0, 7), p_from: d.work_date || today, p_to: today, p_kind: 'giao' }).catch(() => ({ open: [], done: [] })),
     can('doi_soat') ? rpc('app_gh_bu_pending').catch(() => []) : Promise.resolve([]),
     d.split_to ? findOne(d.split_to).then((r) => r.d).catch(() => null) : Promise.resolve(null),
     d.state !== 'dang_chuyen' && !d.split_from ? rpc('app_gh_bu_cands', { p_inv: d.id }).catch(() => []) : Promise.resolve([]),   // tệp 224
+    rpc('app_hh_tt', { p_month: String(d.work_date || today).slice(0, 7), p_branch: d.branch_id }).catch(() => null),   // 18/12: bước ⑥ Trả kho của thanh 6 bước
   ]);
+  const tt1 = ((TT1 && TT1.rows) || []).find((t) => t.id === d.id) || null; const con1 = K && K.split_from === d.id ? [K] : null;
+  const s1 = stepTxt(d, tt1, con1, false);
   const money = true;   // chỉ quản lý / kế toán / chủ vào trang này — đều được xem tiền (máy chủ app__nh_money)
   const fus = [...(C.open || []), ...(C.done || [])].filter((f) => f.invoice_id === d.id || (K && f.invoice_id === K.id));
   const buN = (i) => Number(((B || []).find((y) => y.id === i) || {}).bu_wait || 0);
@@ -367,10 +375,10 @@ async function detailPage(id, can) {
       <div class="alert error" id="hh-chon-err" hidden></div></section>` : '';
   return {
     title: `Nhận hàng · ${d.branch_code}`,
-    html: html`${HH_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
+    html: html`${HH_CSS}${BUOC_CSS}${HD_FIX}<div class="hh-wrap"><div class="page-head"><div><a href="${back}" class="st-meta">‹ Hàng hoá</a><h1>${d.branch_code} · ${dmy(dayOf(d))}</h1>
         <div class="sub">${d.doc_no ? `Hoá đơn kho ${d.doc_no}` : 'Chưa có hoá đơn'}${d.received_by ? ` · ${d.received_by} nhận` : ''}${d.recon_by ? ` · ${d.recon_by} đối soát` : ''}</div></div></div>
-      <section class="card stack" style="gap:8px" id="hh-head"><div class="hh-h"><b>${kindTxt(d)}</b>${d.cu_at ? html`<span class="pill hh-cu" id="hh-cu">Phiếu cũ, nhập bù</span>` : html`<span class="pill ${st === 'xong' && !open ? 'ok' : 'warn'}">${st === 'xong' && open ? 'Còn hàng lệch' : STEP_TXT[st]}</span>`}</div>
-        ${stepBar(d)}${d.plan_at ? html`<div class="st-meta" id="hh-plan">${planInfo(d)}</div>` : ''}${truocTxt(d) ? html`<div class="alert warn" style="margin:0" id="hh-truoc-st">${truocTxt(d)}</div>` : ''}${d.split_from ? html`<div class="st-meta">Phiếu hàng thừa tách từ lần nhận <a href="${qs(HH, { id: d.split_from })}">${d.split_from_doc || '#' + d.split_from}</a>.${(kt || ql) && !d.doc_no ? ' Nếu món ở đây là món trên hoá đơn bị gõ sai tên, vào lần nhận gốc để gộp.' : ''}</div>` : ''}
+      <section class="card stack" style="gap:8px" id="hh-head"><div class="hh-h"><b>${kindTxt(d)}</b>${d.cu_at ? html`<span class="pill hh-cu" id="hh-cu">Phiếu cũ, nhập bù</span>` : html`<span class="pill ${s1.xong && !open ? 'ok' : 'warn'}">${s1.xong && open ? 'Còn hàng lệch' : s1.chu}</span>`}</div>
+        ${stepBar(d, tt1, con1)}${s1.cho ? html`<div class="st-meta" id="hh-cho">Đang chờ <b>${s1.cho.ai}</b>: ${s1.cho.viec}</div>` : ''}${d.plan_at ? html`<div class="st-meta" id="hh-plan">${planInfo(d)}</div>` : ''}${truocTxt(d) ? html`<div class="alert warn" style="margin:0" id="hh-truoc-st">${truocTxt(d)}</div>` : ''}${d.split_from ? html`<div class="st-meta">Phiếu hàng thừa tách từ lần nhận <a href="${qs(HH, { id: d.split_from })}">${d.split_from_doc || '#' + d.split_from}</a>.${(kt || ql) && !d.doc_no ? ' Nếu món ở đây là món trên hoá đơn bị gõ sai tên, vào lần nhận gốc để gộp.' : ''}</div>` : ''}
         ${ivtDong}${acts.length ? html`<div class="toolbar" style="gap:8px;flex-wrap:wrap">${acts}</div>` : ''}</section>
       ${money ? html`<section class="card stack" style="gap:8px" id="hh-hd"><h2 style="margin:0">Hoá đơn kho${d.doc_no ? ' ' + d.doc_no : ''}</h2>
         ${(d.files || []).length ? html`<div class="hh-file">Tệp gốc kho gửi: ${fileLinks(d.files)}</div>` : d.doc_no ? html`<div class="st-meta">Chưa lưu tệp gốc của hoá đơn này.</div>` : html`<div class="st-meta">Chưa ghép hoá đơn nên chưa có giá.</div>`}</section>` : ''}
@@ -477,7 +485,7 @@ async function staffPage(params, can) {
     const [pc, pt] = PILL[k] || (d.staff_edit ? ['ok', 'Đã báo nhận — còn sửa được tới khi quản lý soát'] : ['ok', 'Chờ quản lý đối soát']);
     const go = k === 'cho' ? (d.truoc_at && !d.truoc_recv_at ? 'NHẬN PHẦN MANG TRƯỚC ›' : d.truoc_recv_at ? 'NHẬN PHẦN CÒN LẠI ›' : 'NHẬN HÀNG ›') : d.staff_edit ? 'XEM / SỬA ›' : '';
     return html`<div class="card hh-card" data-tt="${k}" data-hd="${khd(d) ? 'khong' : 'co'}" data-ngay="${dOf(d)}" data-tim="${find(d)}"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || (d.plan_at ? 'Phiếu giao không hoá đơn' : 'Chưa có hoá đơn')}</b><span class="pill ${nl ? 'warn' : pc}">${pt}${nl ? ` · lệch ${nl} món` : ''}</span></div>${truocTxt(d) ? html`<div class="st-meta"><b>${truocTxt(d)}</b></div>` : ''}${d.plan_note && k === 'cho' ? html`<div class="st-meta">Ghi chú: ${d.plan_note}</div>` : ''}
-      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by} nhận` : ''}${k === 'ds' ? ` · ${d.recon_by || 'Quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}</div>${stepBar(d)}
+      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by} nhận` : ''}${k === 'ds' ? ` · ${d.recon_by || 'Quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}</div>${stepBar(d, null, null, { n: 4, gon: true, chu: false })}
       ${k === 'ds' || (k === 'nhan' && !d.staff_edit) ? html`<details class="hh-ct"><summary>Xem từng món</summary>${(d.lines || []).map((l) => line(d, l))}</details>` : ''}
       ${go && G.can_recv ? html`<a class="btn ${k === 'cho' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${go}</a>` : ''}</div>`; };
   // hàng chưa nhận đứng trên cùng, phần còn lại theo ngày
@@ -485,7 +493,7 @@ async function staffPage(params, can) {
   const listHtml = [...group(rows.filter((d) => tt(d) === 'cho'), 'c'), ...group(rows.filter((d) => tt(d) !== 'cho'), '')];
   return {
     title: 'Nhận hàng hoá',
-    html: html`${HH_CSS}<div class="hh-wrap"><div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Hàng tới thì bấm Nhận hàng: chụp từng nhóm hàng, chọn món trong ảnh, chụp hoá đơn giao, xác nhận.</div></div></div>
+    html: html`${HH_CSS}${BUOC_CSS}<div class="hh-wrap"><div class="page-head"><div><h1>Nhận hàng hoá</h1><div class="sub">Hàng tới thì bấm Nhận hàng: chụp từng nhóm hàng, chọn món trong ảnh, chụp hoá đơn giao, xác nhận.</div></div></div>
       ${brs.length > 1 ? html`<nav class="branch-tabs" aria-label="Cơ sở">${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${qs(HH, { cn: b.id })}">${b.code}${nWait(b.id) ? html` <span class="badge">${nWait(b.id)}</span>` : ''}</a>`)}</nav>` : ''}
       ${G.can_recv && br ? html`<div class="st-meta" id="hh-nv-khd">Hàng tới mà không có trong danh sách dưới đây (chưa có phiếu): báo quản lý tạo phiếu giao, phiếu hiện ra thì mới nhận.</div>` : ''}
       ${owed.length ? html`<section class="card stack hh-owed" style="gap:6px" id="hh-owed"><b>Kho còn nợ ${owed.length} món của ${BR.code}</b>
@@ -562,10 +570,6 @@ export const HH_CSS = html`<style>
   .hh-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pill.hh-cu { background: var(--plum-bg); color: var(--plum-ink); } .hh-cu-st { color: var(--plum-ink); }   /* tệp 292: phiếu cũ, nhập bù */
   .hh-h b { min-width: 0; overflow-wrap: anywhere; }
-  .hh-steps { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-  .hh-steps div { border-top: 4px solid var(--line); padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }
-  .hh-steps .done { border-color: var(--ok-line); color: var(--ok-ink); }
-  .hh-steps .now { border-color: var(--warn-line); color: var(--ink); font-weight: 700; }
   .hh-lk { background: var(--caramel-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
   .hh-lk-r { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
   .hh-lk-r > span:last-child { min-width: 0; flex: 1; }

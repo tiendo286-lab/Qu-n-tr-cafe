@@ -122,7 +122,7 @@ export default async ({ sleep, out }) => {
       check(cu && cu.cu_at && cu.state === 'da_nhan' && cu.recon_at && cu.kt_at, `Phiếu 03/11 lưu thành phiếu cũ, coi như đã nhận + đối soát (${cu && cu.state})`);
       await go('#/hang-hoa?id=' + cu.id, '#hh-head');
       check(/Phiếu cũ, nhập bù/i.test(txt($('#hh-cu'))), 'Trang phiếu: nhãn "Phiếu cũ, nhập bù"');
-      check(/Hàng đã nhận trước khi dùng web, không đối soát/.test(txt($('#hh-head'))) && !$('#hh-head .gh-steps, #hh-head .hh-steps'), 'Trang phiếu: thay thanh bước bằng dòng "không đối soát"');
+      check(/Hàng đã nhận trước khi dùng web, không đối soát/.test(txt($('#hh-head'))) && !$('#hh-head .gh-steps, #hh-head .hh-steps') && all('#hh-head .ivt-b').length === 6 && /Không cần/.test(txt($('#hh-head .ivt-b[data-b="ql"]'))), 'Trang phiếu: dòng "không đối soát" + thanh 6 bước như trang Hàng hoá (18/12), bước quản lý soát "Không cần"');
       check(!/Quản lý đối soát ›|Nhận hàng ›/i.test(txt($('#hh-head'))), 'Phiếu cũ không có nút nhận / đối soát');
       check(!!$('#hh-cu-xoa'), 'Kế toán có nút "Xoá phiếu cũ…" khi Chủ chưa tích');
       await go('#/hang-hoa?id=' + A.id, '#hh-head');

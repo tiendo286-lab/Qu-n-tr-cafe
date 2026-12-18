@@ -380,8 +380,11 @@ async function reconPage(id, editable0, can) {
     const nUn = L.filter((l) => !l.checked_at).length;
     const ok1 = S1.every((l) => l.checked_at); const ok2 = S2.every((l) => l.checked_at);
     const doi = (l) => (l.doi_tu != null && !l.checked_at ? html` <span class="pill off ds-doi">${q3(l.doi_tu)} → ${q3(l.qty_received)}, soát lại</span>` : '');   // tệp 243: nhân viên đổi số sau khi đã soát
-    const act = (l, big) => (l.checked_at ? html`<span class="pill ok">✓ ${l.qty_checked != null && Number(l.qty_checked) !== Number(l.qty_received) ? `QL sửa ${q3(l.qty_checked)}` : 'đúng'}</span>${can2 ? html`<button type="button" class="btn sm secondary gh-un">Bỏ</button>` : ''}`
-      : can2 ? html`${big ? html`<button type="button" class="btn sm gh-ok gh-one">✓ Đúng như NV</button>` : ''}<button type="button" class="btn sm secondary gh-fix">${big ? 'Sửa số…' : 'Sai số…'}</button>` : html`<span class="pill mute">chưa soát</span>`);
+    // 18/12 (anh Tiến "Sửa cả 3 chỗ", thiết kế mục 7 quyền 2): quản lý không chốt số — chỉ báo "Sai — tôi thấy là …", kế toán quyết số cuối ở bước ④
+    const qlSo = (l) => (l.kt_qty != null && l.ql_qty != null ? l.ql_qty : l.qty_checked);   // tệp 318: kế toán chọn số khác → số quản lý thấy ở ql_qty
+    const qlKhac = (l) => qlSo(l) != null && Number(qlSo(l)) !== Number(l.qty_received);
+    const act = (l, big) => (l.checked_at ? html`<span class="pill ok">✓ ${qlKhac(l) ? `QL thấy ${q3(qlSo(l))}` : 'đúng'}</span>${can2 ? html`<button type="button" class="btn sm secondary gh-un">Bỏ</button>` : ''}`
+      : can2 ? html`${big ? html`<button type="button" class="btn sm gh-ok gh-one">✓ Đúng như NV</button>` : ''}<button type="button" class="btn sm secondary gh-fix">Sai — tôi thấy là…</button>` : html`<span class="pill mute">chưa soát</span>`);
     const thumb = (l) => { const p = photoOf(l); return p ? html`<a target="_blank" rel="noopener" class="ds-thumb"><img data-path="${p.path}" alt="Ảnh ${l.name}"></a>` : html`<span class="ds-thumb ds-noph">không có ảnh</span>`; };
     const bu = doc ? L.filter((l) => !isEx(l) && qOf(l) < Number(l.qty_invoice)) : []; const bs = doc ? L.filter((l) => isEx(l) ? qOf(l) > 0 : qOf(l) > Number(l.qty_invoice)) : [];
     const amt = (l) => (isEx(l) ? `${q3(qOf(l))} ${l.unit || ''}` : `${q3(Math.abs(qOf(l) - Number(l.qty_invoice)))} ${l.unit || ''}`).trim();
@@ -406,8 +409,8 @@ async function reconPage(id, editable0, can) {
           ${d.receive_note && !S1.length ? html`<div class="ds-nt">Ghi chú NV: ${d.receive_note}</div>` : ''}
           ${S1.length ? html`<h3 class="ds-h">⚠ Món lệch &amp; ngoài phiếu — xem trước</h3>${S1.map((l) => html`<div class="ds-lech ${isEx(l) ? 'ex' : ''} ${l.checked_at ? 'done' : ''}" data-l="${l.id}">${thumb(l)}
               <div class="grow"><b>${l.name}</b>${doi(l)}${isEx(l) ? html` <span class="pill off">ngoài phiếu</span>` : ''}${l.split_qty != null ? html` <span class="pill info ds-split-tag">→ đã chuyển ${q3(l.split_qty)} ${l.unit || ''} sang phiếu nhận chưa có phiếu xuất</span>` : ''}
-                <div class="ds-cmp"><span>Phiếu</span><span>NV đếm</span><span>${l.qty_checked != null && Number(l.qty_checked) !== Number(l.qty_received) ? 'QL sửa' : 'Lệch'}</span>
-                  <b>${isEx(l) ? '—' : `${q3(l.qty_invoice)} ${l.unit || ''}`}</b><b>${q3(l.qty_received)} ${l.unit || ''}</b><span>${l.qty_checked != null && Number(l.qty_checked) !== Number(l.qty_received) ? html`<b>${q3(l.qty_checked)}</b> · ` : ''}${diff(l)}</span></div>
+                <div class="ds-cmp"><span>Phiếu</span><span>NV đếm</span><span>${qlKhac(l) ? 'QL thấy' : 'Lệch'}</span>
+                  <b>${isEx(l) ? '—' : `${q3(l.qty_invoice)} ${l.unit || ''}`}</b><b>${q3(l.qty_received)} ${l.unit || ''}</b><span>${qlKhac(l) ? html`<b>${q3(qlSo(l))}</b> · ` : ''}${diff(l)}</span></div>
                 ${nvNote(l) ? html`<div class="ds-nt">NV: ${nvNote(l)}</div>` : ''}${l.check_note ? html`<div class="ds-nt">QL: ${l.check_note}</div>` : ''}</div>
               <span class="ds-act">${act(l, true)}</span></div>`)}` : ''}</div></section>
       ${BU.length ? html`<section class="card stack" style="gap:8px" id="gh-bu"><h3 class="ds-h">🔁 Hàng giao bù của phiếu này</h3>
@@ -489,14 +492,15 @@ async function reconPage(id, editable0, can) {
     $$('.gh-un', box).forEach((b) => b.addEventListener('click', () => busy(b, async () => { const lid = lidOf(b); await rpc('app_nh_uncheck', { p_line: lid }); const l = byId.get(lid); l.checked_at = null; l.qty_checked = null; l.check_note = null; draw(); })));
     $$('.gh-fix', box).forEach((b) => b.addEventListener('click', () => {
       const l = byId.get(lidOf(b));
-      const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Sửa số lượng</h2>
+      const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Sai — tôi thấy là…</h2>
         <div><b>${l.name}</b> · ${isEx(l) ? 'ngoài phiếu' : `phiếu ${q3(l.qty_invoice)}`} · NV đếm ${q3(l.qty_received)} ${l.unit || ''}</div>
-        <label class="field"><span>Số đúng (quản lý đếm)</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
+        <label class="field"><span>Số tôi thấy (theo ảnh / đếm lại)</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
+        <div class="st-meta">Kế toán xem số phiếu kho, số nhân viên ghi và số bạn thấy, rồi chọn số cuối.</div>
         <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" autocomplete="off" placeholder="vd: đếm lại thấy 5 bao"></label><div class="gh-err"></div>
-        <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu số đúng</button></div></form>`);
+        <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Gửi số tôi thấy</button></div></form>`);
       const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
       f.addEventListener('submit', async (e) => { e.preventDefault(); const qv = numOf(f.q.value);
-        if (qv === null || qv < 0) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Nhập số đúng.</div>`); return; }
+        if (qv === null || qv < 0) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Nhập số bạn thấy.</div>`); return; }
         try { const res = await rpc('app_nh_check', { p_line: l.id, p_qty: qv, p_note: f.nt.value }); setL(l.id, res); l.check_note = f.nt.value.trim() || null; dl.close(); draw(); }
         catch (er) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
     }));

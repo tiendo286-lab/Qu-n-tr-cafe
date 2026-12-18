@@ -77,7 +77,7 @@ export default async ({ sleep, out }) => {
       check(ngang(), 'Màn tạo phiếu không tràn ngang');
       $('#pg-save').click(); await wait('#hh-head', 80); await sleep(1500);
       const pid = Number(new URLSearchParams(location.hash.split('?')[1]).get('id'));
-      check(pid && /Phiếu giao không hoá đơn/.test(txt($('#hh-head'))) && all('#hh-head .hh-steps div').length === 4 && /kho giao trước 9h/.test(txt($('#hh-plan'))), 'Tạo xong: trang lần nhận ghi Phiếu giao không hoá đơn, 4 bước, ghi chú');
+      check(pid && /Phiếu giao không hoá đơn/.test(txt($('#hh-head'))) && all('#hh-head .ivt-b').length === 6 && $('#hh-head .ivt-bs')?.dataset.dang === '2' && /Giao chưa có hoá đơn/.test(txt($('#hh-head .ivt-b[data-b="phieu"]'))) && /kho giao trước 9h/.test(txt($('#hh-plan'))), 'Tạo xong: trang lần nhận ghi Phiếu giao không hoá đơn, thanh 6 bước (18/12) đứng ở bước 2 Nhận hàng, ghi chú');
       check(ls(pid).map((l) => `${l.name}=${l.qty_plan}`).join(',') === 'NƯỚC CỐT SẢ=4,SỮA TƯƠI VINAMILK=24' && ls(pid).every((l) => l.qty_invoice == null), 'Máy chủ: món đúng tên kho, số trên phiếu, chưa có số hoá đơn');
       check(!!$('#hh-sua-phieu'), 'Có nút Sửa / huỷ phiếu giao');
       $('#hh-sua-phieu').click(); await wait('#pg-form'); await sleep(800);

@@ -13,6 +13,7 @@ import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.18.4';
 import { numOf, qs } from './giao_hang.js?v=2026.12.18.4';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.18.4';
 import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.18.4';
+import { BUOC_CSS, thanhBuoc } from '../hang_buoc.js?v=2026.12.18.4';
 
 const HH = '#/hang-hoa'; const IVT = HH;   // 18/12: trang này là trang Hàng hoá chính (đường cũ /hang-hoa/ivt app.js tự đổi)
 const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const PHIEU = '#/hang-hoa/phieu-giao'; const GB = '#/hang-hoa/giao-bu'; const CU = '#/hang-hoa/cu';
@@ -52,19 +53,6 @@ const CSS = html`<style>
   .ivt-m { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; background: var(--card); border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 10px; }
   .ivt-m b { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
   .ivt-nhom { font-weight: 700; margin-top: 6px; }
-  .ivt-bs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 4px 0 2px; }
-  .ivt-b { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 0 4px; min-width: 0; font-size: 13px; }
-  .ivt-b::before { content: ''; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
-  .ivt-b:first-child::before { display: none; } .ivt-b.xong::before, .ivt-b.dang::before { background: var(--ok-ink); }
-  .ivt-b .ivt-tr { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; background: var(--card); border: 2px solid var(--line); color: var(--muted); }
-  .ivt-b.xong .ivt-tr { background: var(--ok-ink); border-color: var(--ok-ink); color: #fff; }
-  .ivt-b.dang .ivt-tr { background: var(--warn-bg); border-color: var(--warn-ink); color: var(--warn-ink); box-shadow: 0 0 0 4px var(--warn-bg); }
-  .ivt-b.dang.do .ivt-tr { background: #fde7e5; border-color: #b3261e; color: #b3261e; box-shadow: 0 0 0 4px #fde7e5; }
-  .ivt-b .ivt-bt { font-weight: 700; } .ivt-b .ivt-bc { overflow-wrap: anywhere; color: var(--muted); }
-  .ivt-b.xong .ivt-bc { color: var(--ok-ink); } .ivt-b.dang .ivt-bc { color: var(--warn-ink); font-weight: 600; } .ivt-b.dang.do .ivt-bc { color: #b3261e; }
-  .ivt-b.sau { opacity: .55; }
-  .ivt-b.xong.canh .ivt-bc { color: var(--warn-ink); font-weight: 600; }
-  @media (max-width: 640px) { .ivt-bs { grid-template-columns: 1fr; gap: 4px; } .ivt-b { flex-direction: row; text-align: left; gap: 8px; padding: 0; } .ivt-b::before { display: none; } .ivt-b .ivt-tr { width: 26px; height: 26px; flex: none; font-size: 13px; } .ivt-b .ivt-bt { flex: none; } }
   .ivt-b { cursor: pointer; } .ivt-b.chon .ivt-bt { text-decoration: underline; text-underline-offset: 4px; } .ivt-b.chon .ivt-tr { outline: 3px solid var(--primary, #a0602a); outline-offset: 2px; }
   .ivt-b.sau.chon { opacity: 1; }
   .ivt-p { display: flex; flex-direction: column; gap: 6px; } .ivt-p[hidden] { display: none; } .ivt-pt { font-weight: 700; }
@@ -389,7 +377,7 @@ function khung(p, k) {
   if (k === 'ql') return html`${moLaiNut(p, 'ql')}
     ${!c.qlLuc && !p.cu ? html`<div class="st-meta">Quản lý chưa bấm Xác nhận xong.${p.mon.some((m) => m.qlLuc) ? ` Đã soát ${p.mon.filter((m) => m.qlLuc).length}/${p.mon.length} món.` : ''}</div>` : ''}
     ${kv('Quản lý soát', c.qlAi)}${kv('Xác nhận xong lúc', gn(c.qlLuc))}${kv('Số món quản lý thấy khác nhân viên', c.qlLuc ? String(p.mon.filter((m) => m.ql != null && m.ql !== m.nv).length) : '')}
-    ${p.mon.map((m) => mm(m, html`<span>NV ghi ${so(m.nv)}</span><span>QL chốt ${so(m.ql)}</span>${m.qlGhi ? html`<span>“${m.qlGhi}”</span>` : ''}<span class="pill ${m.qlLuc ? (m.ql !== m.nv ? 'warn' : 'ok') : 'mute'}">${m.qlLuc ? (m.ql !== m.nv ? 'Sửa số' : 'Đúng') + ' · ' + gn(m.qlLuc) : 'Chưa soát'}</span>`))}`;
+    ${p.mon.map((m) => mm(m, html`<span>NV ghi ${so(m.nv)}</span><span>QL thấy ${so(m.ql)}</span>${m.qlGhi ? html`<span>“${m.qlGhi}”</span>` : ''}<span class="pill ${m.qlLuc ? (m.ql !== m.nv ? 'warn' : 'ok') : 'mute'}">${m.qlLuc ? (m.ql !== m.nv ? 'Thấy khác' : 'Đúng') + ' · ' + gn(m.qlLuc) : 'Chưa soát'}</span>`))}`;
   if (k === 'kt' && p.tach) return html`<div class="st-meta">Phiếu tách từ hàng thừa — số đã chốt ở phiếu gốc, không cần kế toán soát.</div>
     ${p.mon.map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.kt ?? m.ql ?? m.nv)}</span>`))}`;
   if (k === 'kt') return p.goc && p.goc.doc_no ? html`${moLaiNut(p, 'kt')}
@@ -416,7 +404,7 @@ function dong(p, can, mo) {
     <summary>
       <span class="ivt-l1">${ck}<b>${p.ngay ? dmy(p.ngay).slice(0, 5) : '—'}</b><span class="ivt-cs">${p.cs || '—'}</span><span class="ivt-so">${ten}</span>${p.tach ? html`<span class="pill warn ivt-gt">Hàng thừa</span>` : p.ghep || !p.xnb ? html`<span class="pill warn ivt-gt">Giao trước</span>` : ''}${p.cu ? html`<span class="pill mute">Phiếu cũ, nhập bù</span>` : ''}<span class="ivt-tien">${p.tien == null ? '—' : vnd(p.tien)}</span>${CHU && p.xnb && khoa && !c.tra && c.lyDo ? html`<span class="tt-ly">Chưa trả được: ${c.lyDo}</span>` : ''}</span>
       <span class="st-meta">Nhận trên web: ${p.nhan.length ? p.nhan.map((n) => `${n.ai} · ${n.luc.slice(11, 16)} ${dmy(n.luc.slice(0, 10)).slice(0, 5)}`).join(' · ') : p.cu ? 'hàng nhận trước khi dùng web' : 'chưa ai nhận'}</span>
-      ${(() => { const { buoc, dang } = buocCua(p); return html`<span class="ivt-bs" data-dang="${dang + 1}" data-mac="${buoc[Math.min(dang, 5)].k}">${buoc.map((b, i) => html`<span class="ivt-b ${i < dang ? 'xong' + (b.kieu !== 'ok' ? ' canh' : '') : i === dang ? 'dang' + (b.kieu === 'off' ? ' do' : '') : 'sau'}" data-b="${b.k}"><span class="ivt-tr" title="Bấm để xem thông tin bước này">${i < dang ? '✓' : i + 1}</span><span class="ivt-bt">${b.ten}</span><span class="ivt-bc">${b.chu}</span></span>`)}</span>`; })()}
+      ${thanhBuoc(p, { bam: true })}
       ${p.cho ? html`<span class="${vuong ? 'ivt-cho' : 'ivt-ghi'}">${(() => { const d = buocCua(p).dang; return d < 6 ? `Đang ở bước ${d + 1}. ` : ''; })()}Đang chờ <b>${p.cho.ai}</b>: ${p.cho.viec}</span>` : ''}
     </summary>
     <div class="ivt-ct">
@@ -452,7 +440,7 @@ export async function render({ params, can }) {
     [nh, tt, TA, LO] = await Promise.all([rpc('app_nh_list', { p_month: thang, p_branch: cn }), rpc('app_hh_tt', { p_month: thang, p_branch: cn }),
       can('ke_toan') ? rpc('app_hh_tt', { p_month: null, p_branch: null }).catch(() => false) : null, rpc('app_gh_lech_open', { p_branch: cn }).catch(() => null)]);
   } catch (e) {
-    return { title: 'Hàng hoá', html: html`${HH_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}<div class="alert warn" id="ivt-loi">Chưa đọc được danh sách phiếu: ${e.message || 'lỗi mạng'}. <button type="button" class="btn sm" id="ivt-lai">Thử lại</button></div></div>`,
+    return { title: 'Hàng hoá', html: html`${HH_CSS}${BUOC_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}<div class="alert warn" id="ivt-loi">Chưa đọc được danh sách phiếu: ${e.message || 'lỗi mạng'}. <button type="button" class="btn sm" id="ivt-lai">Thử lại</button></div></div>`,
       mount() { $('#ivt-lai')?.addEventListener('click', () => rerender()); } };
   }
   CHU = !!(tt && tt.can_tick);
@@ -498,7 +486,7 @@ export async function render({ params, can }) {
     : html`<div class="card st-meta" id="ivt-rong" style="padding:20px;text-align:center">${P.length ? (xem === 'toi' ? 'Không còn việc nào chờ bạn.' : 'Không có phiếu nào ở mục này.') : `Chưa có phiếu nào trong tháng ${thg(thang)}.`}</div>`;
   return {
     title: 'Hàng hoá',
-    html: html`${HH_CSS}${TT_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}${viecs}${loc}${tong}
+    html: html`${HH_CSS}${TT_CSS}${BUOC_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}${viecs}${loc}${tong}
       ${dai}${pay}
       ${tabs}${ds}${tongBang(tt, thang)}</div>`,
     mount() {

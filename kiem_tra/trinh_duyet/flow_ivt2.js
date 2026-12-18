@@ -59,6 +59,17 @@ export default async ({ sleep, out }) => {
       await go(`#/hang-hoa/nhan?nhan=${S2.id}`, '.gh-wrap'); await sleep(600);
       check(!/Quản lý đã bắt đầu soát|chỉ sửa được trong ngày/.test(txt($('.gh-wrap'))) && !!$('.gh-wrap button'), 'Lần nhận chưa ai soát: nhân viên vẫn mở sửa được (bỏ luật "trong ngày nhận")');
       check(noOverflow(), 'Không tràn ngang');
+      // 18/12 (anh Tiến "Sửa cả 3 chỗ"): màn nhân viên dùng đúng tên bước của trang Hàng hoá — 4 bước đầu, không còn thanh bước cũ
+      // lần nhận quản lý đã soát (danh sách 7 ngày của nhân viên không kèm ảnh / số quản lý): bước 1–3 xong, đang chờ kế toán soát
+      const hn = (await rpc('app_gh_inbox', { p_branch: null })).today; const DX = inv(13, lhp, hn, 'XNB00007713', 1000, { recon_at: hn + ' 10:00:00', kt_at: null }); mon(DX, [['Muối thử', 2, 2]]);
+      await go(`#/hang-hoa?cn=${lhp.id}`, '.hh-card'); await sleep(400);
+      { const c = all('.hh-card').find((x) => /XNB00007713/.test(txt(x))); const bs = c ? all('.ivt-bs .ivt-b', c) : [];
+        check(bs.length === 4 && c.querySelector('.ivt-bs').dataset.dang === '4' && all('.ivt-b.xong', c).length === 3 && !$('.hh-card .ivt-bc'),
+          `Màn nhân viên, lần nhận quản lý đã soát: bước 1–3 xong, đang ở bước 4 Kế toán soát, không hiện dòng chữ nhỏ (${c ? c.querySelector('.ivt-bs').dataset.dang : 'không thấy thẻ'} · ${all('.ivt-b.xong', c || document.body).length})`); }
+      { const c = all('.hh-card').find((x) => /XNB00007710/.test(txt(x))); const bs = c ? all('.ivt-bs .ivt-b', c) : []; const ten = bs.map((b) => txt(b.querySelector('.ivt-bt'))).join('|');
+        check(bs.length === 4 && ten === 'Lên phiếu|Nhận hàng + ảnh|Quản lý soát|Kế toán soát' && c.querySelector('.ivt-bs').dataset.dang === '3' && !$('.hh-steps'),
+          `Màn nhân viên: thanh 4 bước tên mới, phiếu chờ quản lý soát đứng ở bước 3 (${ten} · ${c?.querySelector('.ivt-bs')?.dataset.dang})`); }
+      check(noOverflow(), 'Màn nhân viên (thanh bước mới): không tràn ngang');
       out.push({ route: 'flow_ivt2', title: `${seen.length} đạt, ${fails.length} hỏng`, errs: fails }); return;
     }
     await go(U, '#ivt-page');
@@ -85,15 +96,31 @@ export default async ({ sleep, out }) => {
       check(path() === '#/hang-hoa' && prm().get('xem') === 'vuong', `Lọc cũ "chờ" → "Còn vướng" (${location.hash})`);
       await go(`#/hang-hoa/doi-soat?ds=${E.id}`, '.gh-wrap');
       check(location.hash.startsWith('#/hang-hoa/doi-soat') && !!$('.gh-wrap') && !$('#ivt-page'), `Đường đối soát một lần nhận (?ds=) vẫn mở màn đối soát (${location.hash})`);
+      // 18/12 (anh Tiến "Sửa cả 3 chỗ", thiết kế mục 7 quyền 2): quản lý không chốt số — nút "Sai — tôi thấy là…", kế toán quyết số cuối
+      if (me.perms.doi_soat) { const fx = all('.gh-fix');
+        check(fx.length && fx.every((b) => /^Sai — tôi thấy là…$/.test(txt(b))) && !/Sửa số…|Sai số…/.test(txt($('.gh-wrap'))), `Màn soát ảnh: nút "Sai — tôi thấy là…", không còn "Sửa số…" (${fx.map((b) => txt(b)).join(' | ')})`);
+        fx[0]?.click(); await sleep(300); const f = $('dialog[open] form');
+        check(/Sai — tôi thấy là/.test(txt(f?.querySelector('h2'))) && /Số tôi thấy/.test(txt(f)) && /kế toán/i.test(txt(f)) && /Gửi số tôi thấy/.test(txt(f?.querySelector('button[type="submit"], button:not([type])'))) && !/Số đúng|Lưu số đúng/.test(txt(f)),
+          `Hộp "Sai — tôi thấy là…": số quản lý thấy, kế toán chọn số cuối (${txt(f).slice(0, 160)})`);
+        $('dialog[open]')?.close(); await sleep(200); }
       await go('#/hang-hoa?xem=lech', '.hh-wrap');
       check(path() === '#/hang-hoa/cu' && prm().get('xem') === 'lech' && /Danh sách cũ \(dự phòng\)/.test(txt($('.hh-wrap .page-head'))), `Lọc cũ "Còn hàng lệch" → danh sách cũ dự phòng (${location.hash})`);
-      check(!!$('.hh-tabs') && !/Thanh toán kho/.test(txt($('.hh-tabs'))) && /Nhận hàng/.test(txt($('.hh-tabs'))) && /Tổng báo cáo/.test(txt($('.hh-tabs'))), `Danh sách cũ: còn Nhận hàng + Tổng báo cáo, bỏ Thanh toán kho (${txt($('.hh-tabs'))})`);
+      { const cs = all('.hh-card'); check(cs.length && cs.every((c) => c.querySelector('.ivt-bs') && all('.ivt-b', c).length === 6) && !$('.hh-steps'), `Danh sách cũ: mỗi lần nhận dùng thanh 6 bước như trang Hàng hoá (${cs.length} thẻ)`); }
+      check(!!$('.hh-tabs') && !/Thanh toán kho/.test(txt($('.hh-tabs'))) && /Nhận hàng/.test(txt($('.hh-tabs'))) && /Tổng báo cáo/.test(txt($('.hh-tabs'))),`Danh sách cũ: còn Nhận hàng + Tổng báo cáo, bỏ Thanh toán kho (${txt($('.hh-tabs'))})`);
       check(all('.hh-tabs a').every((a) => /^#\/hang-hoa\/cu/.test(a.getAttribute('href'))), 'Danh sách cũ: các thẻ ở lại danh sách cũ'); }
     // ---- trang một phiếu + màn đối soát: dòng "Đã nhập kho IVT", mở lại theo bước (tệp 318)
     { await go(`#/hang-hoa?id=${P1.id}`, '.hh-wrap');
       if (kt || chu) check(!!$('#hh-kt') && !$('#hh-kt-reopen') && /bỏ tích/.test(txt($('#hh-kt'))), `Phiếu đã tích Đã nhập kho IVT: trang một phiếu không còn "Mở lại" của kế toán, ghi bỏ tích trước (${txt($('#hh-kt'))})`);
       check(/Đã nhập kho IVT/.test(txt($('#hh-ivt'))) && /04\/11/.test(txt($('#hh-ivt'))) && /· .*(Kế toán thử|TK 7)/.test(txt($('#hh-ivt'))), `Trang một phiếu: dòng "Đã nhập kho IVT ngày · ai tích" (${txt($('#hh-ivt'))})`);
       if (kt || chu) { await go(`#/hang-hoa?id=${P3.id}`, '.hh-wrap'); check(!!$('#hh-kt-reopen'), 'Phiếu kế toán soát xong, chưa tích nhập kho IVT: còn nút "Mở lại"'); }
+      // 18/12 (anh Tiến "Sửa cả 3 chỗ"): trang một phiếu dùng đúng thanh 6 bước của trang danh sách — không ghi "Xong" khi chưa nhập kho IVT / chưa trả kho
+      { const bar = () => $('#hh-head .ivt-bs'); const ten = () => all('#hh-head .ivt-b .ivt-bt').map((b) => txt(b)).join('|'); const pill = () => txt($('#hh-head .hh-h .pill'));
+        await go(`#/hang-hoa?id=${P3.id}`, '#hh-head');
+        check(ten() === 'Lên phiếu|Nhận hàng + ảnh|Quản lý soát|Kế toán soát|Nhập kho IVT|Trả kho' && bar()?.dataset.dang === '5' && !$('.hh-steps') && !/^Xong$/.test(pill()) && /Nhập kho IVT/.test(pill()) && /Kế toán/.test(txt($('#hh-cho'))),
+          `Trang một phiếu (kế toán soát xong, chưa nhập kho IVT): 6 bước, đứng ở bước 5, không ghi "Xong" (${ten()} · ${bar()?.dataset.dang} · ${pill()} · ${txt($('#hh-cho'))})`);
+        check(noOverflow(), 'Trang một phiếu (thanh 6 bước): không tràn ngang');
+        await go(`#/hang-hoa?id=${P1.id}`, '#hh-head');
+        check(bar()?.dataset.dang === '6' && /Trả kho/.test(pill()), `Trang một phiếu (đã nhập kho IVT, chưa trả): đứng ở bước 6 Trả kho (${bar()?.dataset.dang} · ${pill()})`); }
       await go(`#/hang-hoa?id=${K2.id}`, '.hh-wrap');
       check(!!$('#hh-molai-ql') === (kt || chu), kt || chu ? 'Kế toán / Chủ: trang một phiếu có "Mở lại bước quản lý soát… (ghi lý do)"' : 'Quản lý: trang một phiếu không có nút mở lại bước quản lý của kế toán');
       if (kt || chu) { $('#hh-molai-ql').click(); await sleep(400); const dl = $('dialog[open]');

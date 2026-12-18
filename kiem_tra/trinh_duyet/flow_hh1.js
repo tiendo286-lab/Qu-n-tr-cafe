@@ -48,11 +48,11 @@ export default async ({ sleep, out }) => {
       check(c1.length === 1, `PXH1 chỉ một thẻ (${c1.length})`);
       const t1 = txt(c1[0]);
       check(/Hàng lệch của lần nhận này/i.test(t1) && /Thiếu Cam thử 2 Kg — kho chưa giao bù/i.test(t1) && /Thừa Trà thử 1 Kg — chờ hoá đơn kho xuất thêm/i.test(t1), `Thẻ PXH1 gộp thiếu + thừa (${t1.slice(0, 300)})`);
-      check(/① Hoá đơn kho/.test(t1) && /④ Kế toán đối soát/.test(t1), 'Thanh 4 bước cho lần nhận có hoá đơn');
+      check(all('.ivt-b', c1[0]).length === 6 && /Lên phiếu/.test(t1) && /Trả kho/.test(t1), 'Thanh 6 bước như trang Hàng hoá cho lần nhận có hoá đơn (18/12: đồng bộ, thay thanh 4 bước cũ)');
       check(/≈ 60\.000/.test(t1) && /≈ 180\.000/.test(t1), `Món lệch ghi kèm giá trị ≈ 60.000đ (thiếu) và ≈ 180.000đ (thừa) (${(t1.match(/≈ [\d.]+/g) || []).join(', ')})`);
       check(!all('.hh-card').some((c) => /tách|Chưa có hoá đơn/.test(txt(c)) && /Trà thử/.test(txt(c)) && !/PXH1/.test(txt(c))), 'Phiếu con hàng thừa không thành thẻ riêng');
       const c2 = all('.hh-card').find((c) => /PXH2/.test(txt(c)));
-      check(c2 && /Chờ nhân viên nhận/i.test(txt(c2)), 'PXH2 ở bước Chờ nhân viên nhận');
+      check(c2 && /Bước 2: Nhận hàng \+ ảnh/i.test(txt(c2.querySelector('.hh-h .pill'))), `PXH2 ở bước 2 Nhận hàng + ảnh (${txt(c2?.querySelector('.hh-h .pill'))})`);
       check(noOverflow(), 'Thẻ Nhận hàng không tràn ngang');
       // lọc Còn hàng lệch
       all('.hh-chips a').find((a) => /Còn hàng lệch/.test(txt(a))).click(); await wait('#hh-list'); await sleep(1500);
@@ -83,7 +83,7 @@ export default async ({ sleep, out }) => {
         check(noOverflow(), 'Khối Kế toán đối soát không tràn ngang');
         $('#hh-kt-done').click(); await sleep(2200); await wait('#hh-kt');
         check(/Kế toán đã đối soát xong/i.test(txt($('#hh-kt'))) && !!$('#hh-kt-reopen'), 'Xong: hiện "Kế toán đã đối soát xong" + nút Mở lại');
-        check(/Còn hàng lệch/i.test(txt($('#hh-head'))), 'Còn món thiếu / thừa → trạng thái Còn hàng lệch');
+        check(!$('#hh-head .hh-h .pill.ok') && !/^Xong$/i.test(txt($('#hh-head .hh-h .pill'))) && /còn thiếu/i.test(txt($('#hh-cho'))), `Còn món thiếu / thừa → không ghi Xong, ghi đang chờ kho mang hàng thiếu (${txt($('#hh-head .hh-h .pill'))} · ${txt($('#hh-cho'))})`);
         $('#gh-his summary')?.click(); await sleep(1500);
         check(/Kế toán đối soát xong/.test(txt($('#gh-his'))) && /Kế toán khớp ảnh Cam thử/.test(txt($('#gh-his'))), 'Lịch sử có dòng kế toán khớp ảnh + đối soát xong');
       } else check(!$('#hh-kt'), 'Không có quyền Kế toán → không có khối Kế toán đối soát');
@@ -201,7 +201,7 @@ export default async ({ sleep, out }) => {
       const fT = DATA.delivery_followups.find((f) => f.invoice_id === kT.id && f.status === 'cho'); check(fT?.kind === 'bu' && Number(fT.qty) === 1, 'Dựng: thừa 2, hoá đơn ghép ghi 3 → kho nợ 1 trên phiếu con');
       await go('#/hang-hoa/cu?cn=1&nhanh=7_ngay&loai=giao&xem=lech', '#hh-list');
       check(!!cd('PXT') && /Vải thử 1 Kg — kho chưa giao bù/.test(txt(cd('PXT'))) && !cd('PXT2'), `Còn hàng lệch: món lệch của phiếu con hiện ở lần nhận gốc (${txt(cd('PXT')).slice(0, 260)})`);
-      check(/còn hàng lệch|chờ kế toán/i.test(txt(cd('PXT'))) && !cd('PXT').querySelector('.hh-h .pill.ok'), 'Lần nhận gốc không được ghi Xong');
+      check(/bước \d|còn hàng lệch/i.test(txt(cd('PXT').querySelector('.hh-h .pill'))) && !cd('PXT').querySelector('.hh-h .pill.ok'), `Lần nhận gốc không được ghi Xong (${txt(cd('PXT').querySelector('.hh-h .pill'))})`);
       await go('#/hang-hoa?id=' + pT, '#hh-lech'); check(/Vải thử 1 Kg — kho chưa giao bù/.test(txt($('#hh-lech'))) && all('#hh-head a.btn').some((a) => /Nhận hàng giao bù/i.test(txt(a))), `Trang một lần nhận: có món lệch của phiếu con + nút Nhận hàng giao bù (${txt($('#hh-lech')).slice(0, 200)})`);
       if (me.perms.doi_soat) {
         DATA.delivery_bu_items.push({ id: 9911, followup_id: fT.id, invoice_id: kT.id, branch_id: 1, qty: 1, received_at: day + ' 08:00:00', checked_at: null });
