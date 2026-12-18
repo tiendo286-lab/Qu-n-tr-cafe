@@ -18,7 +18,7 @@ from pathlib import Path
 
 VAI = ['chu', 'qlt', 'ql', 'nv', 'kt', 'nvkt', 'c1', 'ql2']   # vai giả lập có trong sb_gia.js (17/12: thêm c1 = nhân viên 7, ql2 = quản lý NV08)
 # bộ khói khi sửa tệp lõi (mọi trang đều nạp): mỗi khu vực lớn một bài — vẫn phải chạy bộ đầy đủ trước khi lên web
-KHOI = ['flow_cm', 'flow_dsm1', 'flow_stc6', 'flow_db229', 'flow_bln304', 'flow_ct310']
+KHOI = ['flow_cm', 'flow_dsm1', 'flow_stc6', 'flow_db229', 'flow_bln_ngay']   # 19/12: flow_bln_ngay thay flow_bln304 + flow_ct310
 # tệp thuộc vùng khoá (CLAUDE.md) → nhắc chạy bộ đầy đủ của vùng đó trước khi lên web
 KHOA = {
     'tien': {'so_thu_chi.js', 'so_thu_chi_tinh.js', 'doi_soat_moi.js', 'doi_soat_moi_tinh.js', 'ds2.js', 'phieu_ca.js', 'chot_ca_moi.js'},

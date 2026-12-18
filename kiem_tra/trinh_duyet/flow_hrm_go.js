@@ -1,4 +1,5 @@
 // Bài thử 18/12 (tệp 317, phần 4 — anh Tiến chốt đêm 17/12 "Đúng, làm đi"): HRM tự phạt 200.000đ mà web không phạt → máy GỠ LỊCH trên HRM.
+//  19/12 (chốt lương theo ngày, phần việc 4): bỏ thanh tuần / dòng con trên trang — việc máy là ô tích tím ở cột Xử lý của trang ngày; phần máy giữ nguyên.
 //  A nghỉ tự tìm người thay (ca đã duyệt, web không phạt) · C nghỉ nhờ quản lý tìm (web trừ bằng phiếu trừ + gỡ lịch, tích đi cùng nhau)
 //  · Q đổi quán (web ghi Q làm ở quán khác, HRM phạt ở quán này → gỡ MỌI lịch của Q ở quán này).
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_go (role=qlt: xem, máy chạy được, không tích / Hoàn lại; role=ql: bị chặn) và test/phone.html?...
@@ -61,33 +62,22 @@ export default async ({ sleep, out }) => {
       `1b. C nhờ quản lý tìm → phiếu trừ đúng số web trừ + gỡ lịch; không còn phiếu cộng phần chênh (${JSON.stringify(v(kCt))} · ${v(kC)?.gc} · bu ${NV.filter((x) => /^bu:/.test(x.k)).length})`);
     ok(v(kQ)?.nguon === 'gq' && v(kQ).ca === '' && v(kQ).cs === cs && v(kQ).tien === 200000 && new RegExp(`làm ca Chiều ${cs2}`).test(v(kQ).gc || ''), `1c. Q đổi quán → gỡ mọi lịch của Q ở ${cs} (${v(kQ)?.gc})`);
     ok(NV.length === 4, `1d. đúng 4 việc máy (${NV.map((x) => x.k).join(', ')})`);
-    // ---- 2. trang: dòng con, chữ, tích đi cùng, dòng đỏ HRM tự phạt → xanh "máy gỡ lịch"
+    // ---- 2. trang ngày: mỗi việc máy là một ô tích tím ở cột Xử lý của đúng dòng người, tích sẵn; phiếu trừ + gỡ lịch của C chung một ô (tích / bỏ đi cùng nhau)
     const moTrang = async () => { location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${day}`;
-      await wait(() => $('#bln-bang') || $('#bln-loi'), 250); await wait(() => $(`#bln-bang .hm[data-hm="${tu}"] .hm-dau`), 250); await sleep(300); };
-    const khung = () => $(`#bln-bang .hm[data-hm="${tu}"]`), viecK = (k) => $(`#bln-bang tr.mayr[data-k="${k}"]`), tich = (k) => $(`#bln-bang input[data-mtich="${k}"]`), dau = () => txt($('.hm-dau', khung()));
-    const nguoiTren = (tr) => { let x = tr?.previousElementSibling; while (x && (x.classList.contains('mayr') || x.classList.contains('hctr'))) x = x.previousElementSibling; return x?.dataset.nv; };
+      await wait(() => $('#bln-ngay') || $('#bln-loi'), 250); await sleep(300); for (const b of $$('#bln-ngay [data-mocs]')) { b.click(); await sleep(80); } };
+    const tichK = (k) => $$('#bln-ngay input[data-tich]').find((c) => c.dataset.ks.split(',').includes(k)), nhan = (k) => txt(tichK(k)?.closest('label')), nguoi = (k) => tichK(k)?.closest('tr.bln-dong')?.dataset.nv;
     const tran = (m) => ok(document.documentElement.scrollWidth <= innerWidth + 1, `${m}: không tràn ngang (${document.documentElement.scrollWidth}/${innerWidth})`);
     await moTrang();
-    ok(/Chờ (anh|Chủ) tích · 1 phiếu \+ 3 gỡ lịch/.test(dau()), `2. thanh tuần: "Chờ … tích · 1 phiếu + 3 gỡ lịch" (${dau()})`);
-    { const xA = viecK(kA), xC = viecK(kC), xQ = viecK(kQ);
-      ok(xA && nguoiTren(xA) === String(A.code) && /Gỡ lịch Ca Sáng/i.test(txt(xA)) && /HRM bỏ phạt 200\.000đ sau khi tính lại/.test(txt(xA)) && !/Thêm lịch/.test(txt(xA)),
-        `2b. dòng con dưới A: "Gỡ lịch Ca Sáng → HRM bỏ phạt 200.000đ sau khi tính lại" (${txt(xA)})`);
-      ok(xC && nguoiTren(xC) === String(C.code) && /web trừ bằng phiếu trừ/.test(txt(xC)) && viecK(kCt) && /Phiếu trừ/.test(txt(viecK(kCt))), `2c. dòng con dưới C: gỡ lịch + phiếu trừ (${txt(xC)})`);
-      ok(xQ && new RegExp(`Gỡ mọi lịch ở ${cs}`).test(txt(xQ)) && new RegExp(`làm ca Chiều ${cs2}`).test(txt(xQ)), `2d. đổi quán: "Gỡ mọi lịch ở ${cs}" kèm lý do (${txt(xQ)})`);
-      const nA = $(`#bln-bang tr[data-nv="${A.code}"]`);
-      ok(nA && $('[data-maygo]', nA) && /HRM tự phạt — máy gỡ lịch ca này/.test(txt(nA)), `2e. dòng A: "HRM tự phạt — máy gỡ lịch ca này ↓" thay dòng đỏ (${txt(nA).slice(0, 160)})`); }
-    if (role === 'chu') {
-      tich(`m:${kC}`)?.click(); await sleep(200);
-      ok(tich(`m:${kC}`)?.checked && tich(`m:${kCt}`)?.checked && /Đã tích 2 \//.test(txt($('[data-tichn]', khung()))), '3. tích gỡ lịch C → phiếu trừ C cũng tích (đi cùng nhau)');
-      tich(`m:${kCt}`)?.click(); await sleep(200);
-      ok(!tich(`m:${kC}`)?.checked && !tich(`m:${kCt}`)?.checked, '3b. bỏ tích phiếu trừ C → gỡ lịch C cũng bỏ');
-      $('[data-mtichhet]', khung())?.click(); await sleep(300);
-      const n0 = (window.__LOG || []).filter((x) => x[1] === 'app_hrm_so_dong_y').length; $(`[data-mdongy="${tu}"]`, khung())?.click();
-      await wait(() => (window.__LOG || []).filter((x) => x[1] === 'app_hrm_so_dong_y').length > n0 && so().length === 4, 60); await sleep(300);
-    } else {
-      ok(!tich(`m:${kA}`) && /Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: NV, p_xoa: [] }))), '3. Quản lý tổng: không có ô tích, không Đồng ý được');
-      NV.forEach((x, i) => T.hrm_so.push({ id: 861 + i, tu, k: x.k, loai: x.loai, nguon: x.nguon, emp: x.e, ma: x.ma, ten: x.ten, ngay: x.d, ca: x.ca, cs: x.cs, tien: x.tien, gc: x.gc, trang: 'cho', loi: null, co_san: false,
-        dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false, thu_lan: 0, go: null })); }
+    ok(!!tichK(kA) && nguoi(kA) === String(A.code) && nhan(kA) === 'Máy gỡ lịch Ca Sáng' && tichK(kA).checked, `2. A: ô tích "Máy gỡ lịch Ca Sáng" ở dòng A, tích sẵn (${nhan(kA)} · dòng ${nguoi(kA)})`);
+    ok(!!tichK(kC) && tichK(kC) === tichK(kCt) && nguoi(kC) === String(C.code) && /^Máy lập phiếu trừ [\d.]+đ \+ gỡ lịch Ca Sáng$/.test(nhan(kC)) && tichK(kC).dataset.ks === `${kCt},${kC}`,
+      `2b. C: phiếu trừ đứng trước + gỡ lịch chung một ô (${nhan(kC)} · ${tichK(kC)?.dataset.ks})`);
+    ok(!!tichK(kQ) && nhan(kQ) === `Máy gỡ mọi lịch ở ${cs}`, `2c. Q đổi quán: ô "Máy gỡ mọi lịch ở ${cs}" (${nhan(kQ)} · dòng ${nguoi(kQ)})`);
+    ok(new Set([kA, kC, kCt, kQ].map(tichK).filter(Boolean)).size === 3 && !$$('#bln-ngay input[data-tich]').some((c) => c.disabled), '2d. 4 việc máy ở 3 ô tích, ô nào cũng bấm được (ngày chưa chốt)');
+    tran('2e. trang ngày có ô tích gỡ lịch');
+    // ---- 3–4. sổ máy: đường Chốt ngày → sổ là phần việc 6, 7 — ở đây ghi thẳng 4 việc vào sổ tuần (như máy chủ sau khi đồng ý)
+    if (role !== 'chu') ok(/Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: NV, p_xoa: [] }))), '3. Quản lý tổng: máy chủ chặn đồng ý việc máy theo tuần cũ');
+    NV.forEach((x, i) => T.hrm_so.push({ id: 861 + i, tu, k: x.k, loai: x.loai, nguon: x.nguon, emp: x.e, ma: x.ma, ten: x.ten, ngay: x.d, ca: x.ca, cs: x.cs, tien: x.tien, gc: x.gc, trang: 'cho', loi: null, co_san: false,
+      dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false, thu_lan: 0, go: null }));
     ok(so().length === 4 && so().every((s) => s.trang === 'cho') && dong(kQ)?.ca === '', `4. sổ có 4 việc chờ máy (${so().map((s) => s.k + ':' + s.trang).join(', ')})`);
     // ---- 5. máy: tiện ích cũ (không go) → không đưa việc gỡ, báo cài 0.4.0; tiện ích 0.4.0 → gỡ lịch một ca (lam) + gỡ mọi lịch (golich)
     nkMoi();
@@ -113,34 +103,22 @@ export default async ({ sleep, out }) => {
     await M.batMay({ id: gQ.id, may: MAY }); await M.ketMay({ id: gQ.id, ok: true, may: MAY, hang: H2 });
     ok(dong(kA)?.trang === 'da_lam' && dong(kA).co_san && dong(kC)?.trang === 'da_lam' && !dong(kC).co_san && JSON.stringify(dong(kQ)?.go) === JSON.stringify(H2),
       `6. sổ: A có sẵn (HRM không có lịch), C đã gỡ, Q đã gỡ 2 hàng (${JSON.stringify(dong(kQ)?.go)})`);
-    // đúng trình tự thật: sáng thứ Hai máy Tính lại + lấy file (nkMoi 08:30–08:32) RỒI mới làm việc → giờ máy làm sau lần lấy file đó
-    [kA, kC, kQ].forEach((k) => { dong(k).lam_luc = `${c7(tu, 7)} 08:40:00`; });
-    await moTrang();
-    ok(/HRM không có lịch này — máy không gỡ/.test(txt(viecK(kA))) && /✓ Đã gỡ lịch/.test(txt(viecK(kC))) && /✓ Đã gỡ lịch/.test(txt(viecK(kQ))) && /đã gỡ: Ca Sáng, Ca tối/.test(txt(viecK(kQ))),
-      `6b. dòng con: A "HRM không có lịch này — máy không gỡ", C / Q "✓ Đã gỡ lịch", Q kèm các hàng đã gỡ (${txt(viecK(kQ))})`);
-    // lần lấy file sau đó mà HRM vẫn còn phạt → đỏ "HRM vẫn còn phạt"; máy thấy HRM đã bỏ phạt (da_thay) → "HRM đã bỏ phạt"
-    T.hrm_nk.push({ id: 0, luc: `${c7(tu, 7)} 09:00:00`, loai: 'lay_file', thang: month, tu: null, ghi: 'Lấy file HRM mới', boi: 1 }); await moTrang();
-    ok(/Đã gỡ lịch .*nhưng HRM vẫn còn phạt/.test(txt(viecK(kC))) && viecK(kC)?.classList.contains('l'), `6c. lấy file sau khi gỡ mà HRM vẫn phạt → dòng đỏ (${txt(viecK(kC))})`);
-    Object.assign(dong(kC), { trang: 'da_thay', thay_luc: `${c7(tu, 7)} 09:00:00` }); await moTrang();
-    ok(/✓ Đã gỡ lịch .*HRM đã bỏ phạt/.test(txt(viecK(kC))) && viecK(kC)?.classList.contains('c'), `6d. HRM đã bỏ phạt → dòng xanh (${txt(viecK(kC))})`);
-    // gỡ mọi lịch đã gỡ một phần rồi lỗi (rà soát cuối I3) → không có ô "Cho máy làm lại", chỉ Hoàn lại; máy chủ chặn làm lại
-    Object.assign(dong(kQ), { trang: 'loi', loi: 'Lỗi thử', go: [H2[0]] }); await moTrang();
-    ok(!tich(`l:${dong(kQ).id}`) && /đã gỡ một phần/.test(txt(viecK(kQ))) && (role !== 'chu' || !!$(`#bln-bang [data-mhoan="${dong(kQ).id}"]`)),
-      `6e. gỡ mọi lịch gỡ dở rồi lỗi: không làm lại, chỉ Hoàn lại (${txt(viecK(kQ))})`);
+    // (19/12) chữ trạng thái việc máy trên trang (dòng con cũ) bỏ — ngày đã chốt hiện trạng thái cạnh ô tích (phần việc 8 làm Lịch sử sửa HRM, lỗi, Thử lại)
+    // gỡ mọi lịch đã gỡ một phần rồi lỗi (rà soát cuối I3): máy chủ chặn làm lại
+    Object.assign(dong(kQ), { trang: 'loi', loi: 'Lỗi thử', go: [H2[0]] });
     if (role === 'chu') ok(/gỡ một phần/.test(await loi(() => rpc('app_hrm_so_dong_y', { p_tu: tu, p_moi: [], p_xoa: [], p_lai: [dong(kQ).id] }))) && dong(kQ)?.trang === 'loi',
       '6f. máy chủ chặn làm lại việc gỡ mọi lịch đã gỡ một phần');
     Object.assign(dong(kQ), { trang: 'da_lam', loi: null, go: H2 });
-    // ---- 7. Hoàn lại (Chủ): A có sẵn → đã hoàn lại, máy không thêm lại; Q → chờ máy thêm lại đúng 2 hàng
+    // ---- 7. Hoàn lại qua máy chủ (Chủ): A có sẵn → đã hoàn lại, máy không thêm lại; Q → chờ máy thêm lại đúng 2 hàng
     if (role === 'chu') {
-      $(`#bln-bang [data-mhoan="${dong(kA).id}"]`)?.click(); await wait(() => dong(kA)?.trang === 'da_hoan', 60); await sleep(300);
-      $(`#bln-bang [data-mhoan="${dong(kQ).id}"]`)?.click(); await wait(() => dong(kQ)?.trang === 'cho_xoa', 60); await sleep(500);
-      ok(T.hrm_so.find((s) => s.k === kA)?.trang === 'da_hoan' && /máy không thêm lại/.test(txt(viecK(kA))) && /Chờ máy thêm lại lịch trên HRM/.test(txt(viecK(kQ))),
-        `7. Hoàn lại: A "đã hoàn lại — máy không thêm lại", Q "Chờ máy thêm lại lịch trên HRM" (${txt(viecK(kA))} | ${txt(viecK(kQ))})`);
+      await rpc('app_hrm_so_hoan', { p_id: dong(kA).id }); await rpc('app_hrm_so_hoan', { p_id: dong(kQ).id });
+      ok(T.hrm_so.find((s) => s.k === kA)?.trang === 'da_hoan' && dong(kQ)?.trang === 'cho_xoa', `7. Hoàn lại: A đã hoàn lại (máy không thêm lại), Q chờ máy thêm lại lịch (${T.hrm_so.find((s) => s.k === kA)?.trang} · ${dong(kQ)?.trang})`);
       const V2 = await M.viecMay({ may: MAY, go: true }), g2 = (V2.golich || [])[0];
       ok(!V2.lich.some((x) => x.id === T.hrm_so.find((s) => s.k === kA)?.id) && g2?.them === true && g2.lam === false && JSON.stringify(g2.hang) === JSON.stringify(H2),
         `7b. máy: không thêm lại lịch A; thêm lại đúng 2 hàng đã gỡ của Q (${JSON.stringify(g2)})`);
-    } else ok(!$('#bln-bang [data-mhoan]') && /Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_hoan', { p_id: dong(kQ).id }))), '7. Quản lý tổng: không có nút Hoàn lại, máy chủ chặn');
-    tran('8. bảng có dòng gỡ lịch');
+    } else ok(/Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_hoan', { p_id: dong(kQ).id }))), '7. Quản lý tổng: máy chủ chặn Hoàn lại');
+    await moTrang();
+    tran('8. trang ngày sau khi máy làm');
   } catch (e) { ok(false, `lỗi chạy: ${e.message}`); window.__ERR.push(String(e.stack || e)); }
   xong();
 };

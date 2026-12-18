@@ -410,7 +410,7 @@ export async function render() {
     return go('/quan-ly/so-thu-chi?' + new URLSearchParams(o).toString());
   }
   // 29/11/2026 (anh Tiến: "xoá đối soát cũ"): trang đối soát cũ đã bỏ — mọi đường cũ (thông báo, dấu trang) sang trang đối soát ca #/ca/doi-soat?id=
-  if (path === '/quan-ly/duyet-buoi' && params.xem === 'tuan') return go('/quan-ly/chot-thang/luong-ngay');   // 16/12 tối: thẻ Chốt tuần đã bỏ — nút Chốt tuần / Mở lại ở khung đầu trang Đối soát lương HRM
+  if (path === '/quan-ly/duyet-buoi' && params.xem === 'tuan') return go('/quan-ly/chot-thang/luong-ngay');   // 16/12 tối: thẻ Chốt tuần đã bỏ; 19/12: khung Chốt tuần cũng bỏ — Đối soát lương HRM chốt theo ngày
   if (path === '/quan-ly/chot-thang/hrm') return go('/quan-ly/chot-thang/luong-ngay' + (params.thang ? '?thang=' + encodeURIComponent(params.thang) : ''));   // 11/12: trang Đối soát lương HRM cũ đã bỏ
   if (path === '/ca/doi-soat-cu' || path === '/quan-ly/doi-soat/ca' || (path === '/ca/phieu' && String(params.__ds || '') === '1')) return go('/ca/doi-soat' + (params.id ? '?id=' + encodeURIComponent(params.id) : ''));
   // 30/11: tab cũ bỏ với Chủ / Quản lý tổng — đường cũ (thông báo, trang khác) tự sang Duyệt theo buổi, giữ buổi / tháng

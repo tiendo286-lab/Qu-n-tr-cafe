@@ -72,10 +72,10 @@ with tempfile.TemporaryDirectory() as td:
     ok(cua('flow_o') == ['role=chu&confirm=1&script=flow_o', 'role=ql&confirm=1&script=flow_o', 'role=ql&hoc=1&confirm=1&script=flow_o'], f"m2. \"role=chu / ql / ql&hoc=1\" → cờ chỉ gắn vai cuối, ql thường vẫn chạy ({cua('flow_o')})")
     ok(cua('flow_p') == ['role=chu&confirm=1&script=flow_p'], f"m3. cờ chung (confirm) không lặp, phần sau script= không lấy ({cua('flow_p')})")
 
-# kho thật: sửa bln_may.js (thanh tuần máy sửa HRM) → bài của trang Đối soát lương HRM
+# kho thật: sửa bln_may.js (máy sửa HRM — trang ngày nạp nó) → bài của trang Đối soát lương HRM
 r = C.chon(GOC, ['docs/js/bln_may.js'])
 f = {x.split('script=')[1] for x in r['dong']}
-ok({'flow_hrm_may', 'flow_bln304'} <= f and 'flow_stc6' not in f and not r['rong'], f"t1. kho thật: sửa bln_may.js → có flow_hrm_may, flow_bln304, không có flow_stc6 ({sorted(f)[:12]})")
+ok({'flow_hrm_may', 'flow_bln_ngay'} <= f and 'flow_stc6' not in f and not r['rong'], f"t1. kho thật: sửa bln_may.js → có flow_hrm_may, flow_bln_ngay, không có flow_stc6 ({sorted(f)[:12]})")
 ok(any('role=qlt' in x and x.endswith('flow_hrm_may') for x in r['dong']), 't2. kho thật: flow_hrm_may chạy cả vai qlt')
 rc = C.chon(GOC, ['kiem_tra/trinh_duyet/flow_ccd.js'])['dong']
 ok('role=chu&cd=1&script=flow_ccd' in rc and 'role=qlt&cd=1&script=flow_ccd' in rc and not any('confirm' in x for x in rc), f't5. kho thật: flow_ccd chạy với cờ cd=1 như danh sách cũ ({rc})')

@@ -2,6 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay, khoaChot, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
+import { viecThang } from '../docs/js/bln_ngay_tinh.js';   // 19/12 phần việc 4: việc máy cả tháng cho trang ngày
 import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileMay, ganEmail, hangCa, maSo, laGo, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
@@ -418,6 +419,18 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
   { const V = chay({ W: [w(7, N, 'ĐK', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ca: [MA7, MA8, hc('007', N, 'LHP', 'Ca chiều', { vao: '12:29', ra: '17:31', gio: 5 })], ngay: [Q(200000)] });
     const b = tim(V.bo, 'gq:7:20261105:LHP');
     ok(!V.viec.some(laGo) && b && /chấm công ở LHP/.test(b.vi), `N16. HRM chấm công ở LHP (ghép với ca web ở ĐK) mà HRM phạt lịch khác ở LHP → không gỡ mọi lịch (${JSON.stringify(V.viec.filter(laGo))} | ${b?.vi})`); } }
+
+// ---- 19/12 chốt lương theo ngày, phần việc 4: việc máy của cả tháng cho trang ngày (viecThang — bln_ngay_tinh.js; như napTuan nhưng tính thẳng từ số liệu trang)
+{ const x = dung({ covers: [thay(11, 5.75)] }), V = viecThang({ ...x, month: '2026-11' }), T = viecTuan({ ...x, tu: TU }), v = tim(V.viec, 'x2:11');
+  ok(v && V.viec.length === T.viec.length && V.bo.length === T.bo.length && V.khop.length === T.khop.length && JSON.stringify(v.truoc) === JSON.stringify(anhHrm(x.L.ngayTien, v)) && v.truoc,
+    `T4a. viecThang = viecTuan của các tuần trong tháng, mỗi việc có số HRM "trước" (${JSON.stringify(V).slice(0, 300)})`);
+  const C = viecThang({ ...x, month: '2026-11', daChot: true }), b = tim(C.bo, 'x2:11');
+  ok(!C.viec.length && b && b.vi === 'Tháng 11/2026 đã Chốt tháng — máy không sửa' && b.ma === v?.ma, `T4b. tháng đã Chốt tháng: việc chuyển sang bỏ qua (${JSON.stringify(C).slice(0, 300)})`);
+  const Z = viecThang({ ...x, L: null, month: '2026-11' });
+  ok(!Z.viec.length && !Z.bo.length && !Z.khop.length, 'T4c. chưa có file HRM: không có việc');
+  const y = dung({ covers: [thay(13, 5.75, { date: '2026-11-01' })] });
+  ok(tim(viecThang({ ...y, month: '2026-11' }).viec, 'x2:13') && !viecThang({ ...y, month: '2026-10' }).viec.length,
+    'T4d. tuần vắt hai tháng (T2 26/10 – CN 01/11): ngày 01/11 thuộc tháng 11, không lọt sang tháng 10'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

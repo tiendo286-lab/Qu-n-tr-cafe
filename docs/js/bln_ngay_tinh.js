@@ -5,7 +5,7 @@
 //   · gom ngày theo ca × cơ sở (luôn đủ 3 ca × 4 cơ sở), trạng thái ngày, số lúc chốt gửi máy chủ.
 import { TC_GIO, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.18.10';
 import { CA, CS, THU_TOI_DA, khoaChotHrm, khoaThu, khoaThua } from './bang_luong_ngay_tinh.js?v=2026.12.18.10';
-import { PHAT_HRM_CA, banViec, hangCa } from './hrm_tuan_tinh.js?v=2026.12.18.10';
+import { PHAT_HRM_CA, anhHrm, banViec, hangCa, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.18.10';
 
 export const GIO_HOI = 2;        // giờ: |giờ HRM − giờ web| từ ngần này trở lên thì anh phải chọn (dưới thì tự theo HRM — nhóm C)
 export const TC_CUNG = 25000;    // làm 2 ca cùng cơ sở: HRM tự cộng 25.000đ tiền ăn thông ca (không phải việc máy)
@@ -47,14 +47,34 @@ export const chuThieu = (h, coLich) => {
 // ---- việc máy của một ngày (kết quả viecTuan đã tính cho tuần)
 export const viecNgay = (V, d) => { const o = (ds) => (ds || []).filter((x) => String(x.d) === String(d)); return { viec: o(V?.viec), bo: o(V?.bo), khop: o(V?.khop) }; };
 
+// ---- việc máy của cả tháng cho trang ngày (phần việc 4, 19/12): như napTuan (hrm_may.js) nhưng tính thẳng từ số liệu trang đang có — mỗi thứ Hai chạm tháng
+// một lượt viecTuan, chỉ giữ ngày của tháng; mỗi việc kèm số HRM "trước" (anhHrm); tháng đã Chốt tháng → việc chuyển sang bỏ qua (máy không sửa).
+// tcNgay = các ngày được lập phiếu tiền ăn thông ca (phần việc 7 dùng; viecTuan chưa đọc thì bỏ qua).
+const c7 = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const thuHai = (d) => c7(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
+export function viecThang({ P = null, T = null, hrmLe = [], L = null, B = null, month, daChot = false, tcNgay = null } = {}) {
+  const o = { viec: [], bo: [], khop: [] };
+  if (!B || !L || !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month || ''))) return o;
+  const [y, m] = month.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), cua = (x) => String(x.d).slice(0, 7) === month;
+  const tus = [...new Set(Array.from({ length: n }, (_, i) => thuHai(`${month}-${String(i + 1).padStart(2, '0')}`)))];
+  for (const tu of tus) {
+    const r = viecTuan({ P, T, hrmLe, L, B, tu, tcNgay }), viec = r.viec.filter(cua).map((v) => ({ ...v, truoc: anhHrm(L.ngayTien, v) }));
+    if (daChot) o.bo.push(...viec.map(({ k, nguon, e, ma, ten, d, ca, cs }) => ({ k: String(k).replace(/^bu:/, 'tru:'), nguon, e, ma, ten, d, ca, cs, vi: `Tháng ${month.slice(5)}/${month.slice(0, 4)} đã Chốt tháng — máy không sửa` })));
+    else o.viec.push(...viec);
+    o.bo.push(...r.bo.filter(cua)); o.khop.push(...r.khop.filter(cua));
+  }
+  return o;
+}
+
 // ---- tiền ăn thông ca tách khỏi cộng (mục 7.4 bản thiết kế): w = phiếu thông ca web · h = phiếu thông ca trên HRM đã khớp web · pc = phụ cấp ca HRM tự cộng
+// soWeb / soHrm: số từng cột của một dòng (cộng không gồm tiền ăn thông ca) — trang ngày dùng cho chi tiết khi bấm dòng (phần việc 4)
 const tachTc = (r) => ({
   w: (r.items || []).filter((i) => i.loai === 'tc').reduce((a, i) => a + num(i.tien), 0),
   h: (r.hrm?.phieuDs || []).filter((p) => !p.tru && /thông ca/.test(p.khop || '')).reduce((a, p) => a + num(p.tien), 0),
   pc: num(r.hrm?.pc),
 });
-const soWeb = (r) => { const t = tachTc(r), w = r.web; return { gio: r.kieu === 'lam' ? num(w?.gio) : 0, luong: w ? w.luong ?? null : null, cong: num(w?.cong) - t.w, tru: num(w?.tru), phat: num(w?.phat), tc: t.w }; };
-const soHrm = (r) => { const t = tachTc(r), h = r.hrm;
+export const soWeb = (r) => { const t = tachTc(r), w = r.web; return { gio: r.kieu === 'lam' ? num(w?.gio) : 0, luong: w ? w.luong ?? null : null, cong: num(w?.cong) - t.w, tru: num(w?.tru), phat: num(w?.phat), tc: t.w }; };
+export const soHrm = (r) => { const t = tachTc(r), h = r.hrm;
   return { gio: num(h?.gio), luong: h ? h.luong ?? null : null, cong: num(h?.cong) - t.h, tru: num(h?.tru), phat: num(h?.phat), tc: t.h + t.pc, vao: h?.vao || '', ra: h?.ra || '', tu: num(h?.tu) }; };
 
 // Lương web / HRM thực nhận / chênh của một dòng = lương theo giờ + cộng − trừ − phạt, KHÔNG tính tiền ăn thông ca ở cả hai bên

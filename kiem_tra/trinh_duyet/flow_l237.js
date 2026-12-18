@@ -1,4 +1,4 @@
-// Bài thử 01/12 (tệp 237, 10/12 tệp 302): dòng trạng thái chốt bảng công ở Bảng công (nút Chốt / Mở lại: từ 11/12 thử ở flow_bln304 ý 28), dòng không còn khớp, giờ x2 điền sẵn của FULL TIME, đổi cơ sở lưu một lần, câu báo xoá nhân viên.
+// Bài thử 01/12 (tệp 237, 10/12 tệp 302): dòng trạng thái chốt bảng công ở Bảng công (nút Chốt / Mở lại: từ 11/12 thử ở flow_bln304 ý 28, từ 19/12 ở flow_bln_ngay phần G5–G6), dòng không còn khớp, giờ x2 điền sẵn của FULL TIME, đổi cơ sở lưu một lần, câu báo xoá nhân viên.
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_l237  (role=qlt, ql)  và  test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();

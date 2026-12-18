@@ -13,7 +13,7 @@ import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.18.10';
 import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.18.10';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
-const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233 · 16/12 tối: thẻ Chốt tuần (tệp 310) chuyển thành khung đầu trang Đối soát lương HRM (bln_tuan.js), đường cũ ?xem=tuan app.js tự chuyển
+const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233 · thẻ Chốt tuần (tệp 310) đã bỏ — 19/12 Đối soát lương HRM chốt theo ngày; đường cũ ?xem=tuan app.js tự chuyển sang trang đó
 const CSS = `#db-page{max-width:1500px;display:flex;flex-direction:column;gap:14px}#db-x2{min-width:0;display:flex;flex-direction:column;gap:12px;overflow-x:auto}
 .db-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.db-tab,.db-sub{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:999px;font:inherit;font-weight:600;cursor:pointer;min-height:40px;padding:6px 16px}
 .db-sub{font-size:14px;min-height:36px;padding:4px 14px}.db-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}.db-sub[aria-pressed="true"]{background:var(--caramel-soft);border-color:var(--primary);color:var(--primary-dark)}
