@@ -37,6 +37,7 @@ export default async ({ sleep, out }) => {
       await rpc('app_gh_receive', { p_id: d.id, p_lines: d.lines.map((l) => ({ id: l.id, qty: got })), p_note: 'x' });
       for (const l of d.lines) await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null }); return d; };
     const C1 = await mk('PX7C', 5, 5); await rpc('app_gh_receive', { p_id: C1.id, p_lines: C1.lines.map((l) => ({ id: l.id, qty: 2 })), p_note: 'đếm lại' });
+    const W = await mk('PX7W', 4, null);   // 18/12 (tệp 320): sửa muộn giữ lần nhận đầu
     const V = await mk('PX7V', 5, null); await rpc('app_kt_invoice_file_add', { p_invoice: V.id, p_path: 'hd' + V.id + '/x.xlsx', p_name: 'x.xlsx', p_mime: '', p_size: 1 }).catch(() => 0);
     (T.delivery_invoice_files = T.delivery_invoice_files || []).push({ id: 9901, invoice_id: V.id, path: 'hd' + V.id + '/x.xlsx', name: 'x.xlsx' });
     const A = await mk('PX7A', 12, 10); await rpc('app_gh_recon_done', { p_id: A.id });
@@ -69,6 +70,23 @@ export default async ({ sleep, out }) => {
       const vi = T.delivery_invoices.find((x) => x.id === V.id); Object.assign(vi, { state: 'da_nhan', received_at: day + ' 07:15:00', received_date: day, received_by: me.account_id });
       $('#gh-send')?.click(); await sleep(1500);
       check(/Có người vừa sửa lúc 07:15 — tải lại trang rồi sửa tiếp/.test(txt(document.body)), 'Người khác gửi trước → báo tải lại, không đè số');
+    }
+    // ---- 18/12 (tệp 320, anh Tiến chọn "Giữ ngày nhận lần đầu"): sửa muộn giữ ngày / giờ / người nhận lần đầu; dấu báo tải lại = giờ sửa gần nhất
+    if (me.perms.chot_ca) {
+      full(); await rpc('app_gh_photo_add', { p_id: W.id, p_path: 'gh' + W.id + '/a.jpg', p_lines: W.lines.map((l) => l.id) }); await rpc('app_gh_deliv', { p_id: W.id, p_path: 'gh' + W.id + '/hd.jpg', p_note: null });
+      await rpc('app_gh_receive', { p_id: W.id, p_lines: W.lines.map((l) => ({ id: l.id, qty: 4 })), p_note: null }); back();
+      const hq = new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10);
+      const wi = T.delivery_invoices.find((x) => x.id === W.id);
+      Object.assign(wi, { received_by: 9999, received_date: hq, received_at: hq + ' 20:00:00', sua_at: day + ' 07:30:00', sua_by: 9999, sua_tu: hq + ' 20:00:00' });
+      await go('#/hang-hoa/nhan?nhan=' + W.id, '#gh-recv .gh-steps');
+      const coNut = !!$('#gh-send'); $('#gh-send')?.click(); await sleep(1500);
+      check(coNut, 'Lần nhận đã có người sửa (quản lý chưa soát) vẫn có nút gửi lại');
+      check(!/Có người vừa sửa/.test(txt(document.body)) && wi.sua_by === me.account_id && wi.sua_at !== day + ' 07:30:00', `Sửa lại lần nhận đã có người sửa trước: gửi được, không báo tải lại nhầm (${wi.sua_at}, ${txt($('.alert.err, .err'))})`);
+      check(wi.received_by === 9999 && wi.received_date === hq && wi.received_at === hq + ' 20:00:00', `Sửa muộn giữ ngày / giờ / người nhận lần đầu (${wi.received_date} ${wi.received_at} ${wi.received_by})`);
+      await go('#/hang-hoa/nhan?nhan=' + W.id, '#gh-recv .gh-steps');
+      Object.assign(wi, { sua_at: day + ' 07:45:00', sua_by: 9999 });
+      $('#gh-send')?.click(); await sleep(1500);
+      check(/Có người vừa sửa lúc 07:45 — tải lại trang rồi sửa tiếp/.test(txt(document.body)), 'Người khác sửa sau khi mở trang → báo tải lại theo giờ sửa');
     }
     // ---- C24, C25
     if (!nv) {

@@ -91,7 +91,7 @@ async function receivePage(id, params = {}, can = () => false) {
     : Number(Q[l.id]) < base(l) ? html`<span class="pill warn">thiếu ${q3(base(l) - Number(Q[l.id]))}</span>` : html`<span class="pill info">thừa ${q3(Number(Q[l.id]) - base(l))}</span>`);
   const lechTxt = (l) => (isEx(l) ? `${l.name} ngoài phiếu ${q3(Q[l.id])} ${l.unit || ''}` : Number(Q[l.id]) === 0 ? `${l.name} không nhận ${q3(base(l))} ${l.unit || ''}`
     : `${l.name} ${Number(Q[l.id]) < base(l) ? 'thiếu' : 'thừa'} ${q3(Math.abs(Number(Q[l.id]) - base(l)))} ${l.unit || ''}`).trim();
-  let seen = d.received_at || '';   // tệp 243: giờ báo nhận lúc mở trang — người khác ghi sau giờ này thì máy chủ báo tải lại
+  let seen = d.sua_at || d.received_at || '';   // tệp 243: dấu lúc mở trang — người khác ghi sau thì máy chủ báo tải lại; tệp 320: dấu = giờ sửa gần nhất (giờ nhận lần đầu giữ nguyên)
   const payload = () => d.lines.map((l) => ({ id: l.id, code: l.code, name: l.name, unit: l.unit, qty: Q[l.id] ?? l.qty_received }));
   // tệp 224: món kho đang nợ của cơ sở này — đếm thấy dư thì có thể là hàng bù (cứ ghi đúng số đếm được)
   const owed = d.branch_id && G.can_recv ? (((await rpc('app_gh_bu_inbox', { p_branch: d.branch_id }).catch(() => ({}))).owed) || []) : [];
@@ -251,7 +251,7 @@ async function receivePage(id, params = {}, can = () => false) {
           picked.forEach((x) => { const y = pl.find((z) => z.id === x.l.id); if (y) y.qty = x.qv; });
           const nid = await rpc('app_gh_receipt_save', { p_id: d.id, p_branch: d.branch_id, p_lines: [...pl, ...free], p_note: d.receive_note || null, p_seen: seen });
           if (!d.id) { d.id = nid; try { history.replaceState(null, '', qs(NHAN, { nhan: nid })); } catch (_) { /* bỏ qua */ } }
-          const fresh = await refetch(); seen = fresh.received_at || '';
+          const fresh = await refetch(); seen = fresh.sua_at || fresh.received_at || '';
           d.lines = fresh.lines; newIds = fresh.lines.filter((l) => !before.has(l.id)).map((l) => l.id);
         } else if (free.length) {   // có phiếu xuất: món ngoài phiếu
           newIds = ((await rpc('app_gh_extra_add', { p_id: d.id, p_lines: free })) || []).map(Number); made = newIds;
@@ -303,7 +303,7 @@ async function receivePage(id, params = {}, can = () => false) {
       if (nh && !rest.length) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Phiếu cần ít nhất 1 món — chụp nhóm khác trước rồi mới xoá ảnh này.</div>`); return; }
       if (!confirm(gone.length ? `Xoá ảnh này và ${gone.length} món ghi trong ảnh (${gone.map((l) => l.name).join(', ')})?` : 'Xoá ảnh này? Các món trong ảnh quay lại "chưa nhận".')) return;
       try {
-        if (nh) { await rpc('app_gh_receipt_save', { p_id: d.id, p_branch: d.branch_id, p_lines: payload().filter((x) => rest.some((l) => l.id === x.id)), p_note: d.receive_note || null, p_seen: seen }); seen = (await refetch()).received_at || ''; }   // lưu món trước: bị báo tải lại thì ảnh còn nguyên
+        if (nh) { await rpc('app_gh_receipt_save', { p_id: d.id, p_branch: d.branch_id, p_lines: payload().filter((x) => rest.some((l) => l.id === x.id)), p_note: d.receive_note || null, p_seen: seen }); { const f = await refetch(); seen = f.sua_at || f.received_at || ''; } }   // lưu món trước: bị báo tải lại thì ảnh còn nguyên
         const path = await rpc('app_gh_photo_del', { p_photo: p.id }); if (path) await sb.storage.from(BUCKET).remove([path]); d.photos = d.photos.filter((x) => x.id !== p.id);
         if (nh) d.lines = rest;
         else { for (const l of gone) await rpc('app_gh_extra_del', { p_line: l.id }); d.lines = rest; }

@@ -250,7 +250,8 @@ export function makeNh(T, me) {
   T.__ktSet = new Set();   // tệp 318: món kế toán vừa chọn số cuối trong lượt gọi này — giữ dấu soát
   const finKhoa = (br, d) => { if ((T.fin_month_closes || []).some((c) => c.branch_id === br && c.month === String(d).slice(0, 7))) throw new Error(`Tháng ${String(d).slice(5, 7)}/${String(d).slice(0, 4)} của cơ sở này đã chốt sổ tài chính — báo Chủ mở lại tháng (trang Chốt tháng) rồi mới sửa phiếu kho.`); };
   const seenOk = (i, p_lines, p_seen) => { if (p_seen === undefined || p_seen === null) return;
-    if ((i.received_at || '') !== p_seen) throw new Error(`Có người vừa sửa lúc ${(i.received_at || '').slice(11, 16)} — tải lại trang rồi sửa tiếp (${name(i.received_by) || 'người khác'}).`);
+    const tk = i.sua_at || i.received_at || '';   // tệp 320: dấu = giờ sửa gần nhất, chưa ai sửa thì giờ nhận; chính mình gửi lại (sua_by + sua_tu) không tự chặn
+    if (tk !== p_seen && !(i.sua_by === me.account_id && i.sua_tu === p_seen)) throw new Error(`Có người vừa sửa lúc ${tk.slice(11, 16) || 'vừa xong'} — tải lại trang rồi sửa tiếp (${name(i.sua_by || i.received_by) || 'người khác'}).`);
     const x = p_lines && lines(i.id).find((l) => !p_lines.some((y) => y.id === l.id)); if (x) throw new Error(`Có người vừa thêm món "${x.name}" vào lần nhận này — tải lại trang rồi gửi.`); };
   const buMa = (x) => !!x.src_line_id && !T.delivery_bu_links.some((k) => k.bu_item_id === x.id);
   // xoá một phiếu khỏi bộ nhớ (dòng món, dòng ảnh, món chờ) — không đụng tệp ảnh
@@ -531,7 +532,9 @@ export function makeNh(T, me) {
       if (!i.deliv_path && !i.deliv_note) throw new Error('Chụp hoá đơn giao (hoặc bấm "Tài xế không mang hoá đơn giao") trước khi gửi.');
       if (lines(p_id).some((l) => !p_lines.some((y) => y.id === l.id && y.qty !== null && y.qty !== undefined))) throw new Error('Nhập số thực nhận cho tất cả các món.');
       p_lines.forEach((y) => { const l = T.delivery_lines.find((x) => x.id === y.id); if (l) l.qty_received = y.qty; });
-      Object.assign(i, { state: i.kind === 'khong_hd' ? 'cho_hoa_don' : 'da_nhan', received_by: me.account_id, received_at: now(), received_date: today(), received_report_id: null, receive_note: p_note || null });
+      const tk = i.sua_at || i.received_at || '';   // tệp 320: sửa muộn giữ người / giờ / ngày nhận lần đầu, ghi giờ sửa
+      Object.assign(i, { state: i.kind === 'khong_hd' ? 'cho_hoa_don' : 'da_nhan', received_report_id: null, receive_note: p_note || null, sua_by: me.account_id, sua_tu: tk },
+        i.received_at ? { sua_at: now() } : { received_by: me.account_id, received_at: now(), received_date: today(), sua_at: null });
       return { mismatch: lines(p_id).filter((l) => !eq(l.qty_invoice ?? l.qty_plan, l.qty_received) && !((l.qty_invoice ?? l.qty_plan) == null && !l.qty_received)).length };
     },
     app_gh_extra_add({ p_id, p_lines }) {
@@ -810,7 +813,7 @@ export function makeNh(T, me) {
       if (!id && !globalThis.__KHD_CU) throw new Error('Hàng không có hoá đơn: báo quản lý tạo "Phiếu giao không hoá đơn" trước, rồi nhận theo phiếu.');   // tệp 271 (bài thử cũ bật __KHD_CU để dựng dữ liệu kiểu cũ)
       if (id && T.delivery_invoices.find((x) => x.id === id)?.plan_at) throw new Error('Phiếu giao tạo trước: nhận theo phiếu.');
       if (!id) { if (!T.branches.some((b) => b.id === p_branch)) throw new Error('Chọn cơ sở nhận hàng.'); id = nid('delivery_invoices'); T.delivery_invoices.push({ id, branch_id: p_branch, work_date: today(), created_by: me.account_id, created_at: now(), kind: 'khong_hd', state: 'cho_hoa_don', received_by: me.account_id, received_at: now(), received_date: today(), received_report_id: null, receive_note: p_note || null }); }
-      else { const i = T.delivery_invoices.find((x) => x.id === id); ghCan(i); seenOk(i, null, p_seen); i.received_at = now(); if (i.state !== 'cho_hoa_don') throw new Error('Phiếu này đã được ghép hoá đơn.'); i.receive_note = p_note || null; }
+      else { const i = T.delivery_invoices.find((x) => x.id === id); ghCan(i); seenOk(i, null, p_seen); Object.assign(i, { sua_tu: i.sua_at || i.received_at || '', sua_at: now(), sua_by: me.account_id }); if (i.state !== 'cho_hoa_don') throw new Error('Phiếu này đã được ghép hoá đơn.'); i.receive_note = p_note || null; }
       const keep = p_lines.map((x, k) => { const l = x.id && T.delivery_lines.find((y) => y.id === x.id && y.invoice_id === id); if (l) { Object.assign(l, { sort: k + 1, code: x.code, name: x.name, unit: x.unit, qty_received: x.qty }); return l.id; } return addLine(id, x, k + 1, { qty_received: x.qty }); });
       T.delivery_lines = T.delivery_lines.filter((l) => l.invoice_id !== id || keep.includes(l.id));
       return id;
