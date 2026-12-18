@@ -40,7 +40,7 @@ const N = '2026-11-05';
 { const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { ra: '13:20' })]), D0([nv(7)])), r = dongCua(B, N, 7);
   ok(r.tt === 'khop' && r.ghi.some((t) => /ra muộn hơn 50 phút/.test(t)), 'B3. bấm ra muộn nhưng giờ tính lương không đổi → không báo lệch, chỉ ghi chú'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng', { ra: '', gio: 0 })]), D0([nv(7)])), r = dongCua(B, N, 7);
-  ok(r.tt === 'lech' && /thiếu giờ ra/.test(r.lech[0]) && /mất 115\.000đ/.test(r.lech[0]) && r.lech.length === 1, 'B4. HRM thiếu giờ ra: báo mất bao nhiêu tiền'); }
+  ok(r.tt === 'lech' && /^Thiếu check out/.test(r.lech[0]) && !/thiếu giờ ra/.test(r.lech[0]) && /mất 115\.000đ/.test(r.lech[0]) && r.lech.length === 1, 'B4. HRM có giờ vào, không có giờ ra: ghi "Thiếu check out", báo mất bao nhiêu tiền'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng'), w(8, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7), nv(8)])), r = dongCua(B, N, 8);
   ok(r.tt === 'ngoai' || (r.hrmVi === 'ngoai' && r.tt === 'khongso'), 'B5. người không có trong file HRM: không so'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng'), w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', gio: 5.5, r: 2 })], file([hc('007', N, 'LHP', 'Ca Sáng')]), D0([nv(7)])), r = dongCua(B, N, 7, 'Tối');

@@ -183,7 +183,7 @@ export function phieuTrangThai(P, L, mau = {}, tu = null) {
   const T = new Map(), ca = (i) => `${i.shift ? `ca ${i.shift} ` : ''}${dmyDay(i.date).slice(0, 5)}`;
   for (const p of P.hrm) for (const i of p.items) {
     if (i.tm) continue;
-    if (tu?.has(i.k)) { T.set(i.k, { tien: i.tien ?? null, gc: '', laCong: false, trang: 'co', vi: 'HRM đã tự phạt quên chấm công' }); continue; }
+    if (tu?.has(i.k)) { T.set(i.k, { tien: i.tien ?? null, gc: '', laCong: false, trang: 'co', vi: 'HRM đã tự phạt (Thiếu chấm công)' }); continue; }
     const laCong = i.loai === 'x2' || i.loai === 'tc' || i.loai === 'tay_c', g = maGon(p.code); let t = i.tien ?? null, gc = '', vi = '';
     if (L && !L.nv[g] && !mau[g]) { T.set(i.k, { tien: t, gc, laCong, trang: 'thieu', vi: `không có mã ${p.code} trong file HRM` }); continue; }
     if (i.loai === 'x2') { const l = luongGio(L, p.code, i.date); if (l) t = Math.round(i.gio * l); else vi = L ? 'không có lương giờ trong file HRM' : 'chưa đưa file Báo cáo lương';

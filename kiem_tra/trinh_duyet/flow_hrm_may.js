@@ -225,7 +225,7 @@ export default async ({ sleep, out }) => {
     nkMoi(); await moTrang();
     ok(!!khung() && !$('[data-cho-file]', khung()), 'B4c. đã tính lại + lấy file sau khi hết tuần: hết dòng nhắc');
     datFile(fileL({ raH: '' }), `${day} 08:32:00`); await moTrang();
-    ok(/^1 quên giờ$/.test(txt($('.qg', oNgay(day)))) && /HRM thiếu giờ ra/.test(txt(dongNv(H))), `B4d. ca HRM thiếu giờ ra: ô ngày ghi đỏ "1 quên giờ", dòng ghi lệch (${txt(oNgay(day))})`);
+    ok(/^1 quên giờ$/.test(txt($('.qg', oNgay(day)))) && /Thiếu check out/.test(txt(dongNv(H))) && !/thiếu giờ ra/.test(txt(dongNv(H))), `B4d. ca HRM Thiếu check out: ô ngày ghi đỏ "1 quên giờ", dòng ghi lệch (${txt(oNgay(day))})`);
     datFile(fileL({ suaH: true }), `${day} 08:31:00`); T.hrm_nk = []; await moTrang();
     if (role === 'chu') {
       ok(nutDy()?.disabled && /Đã tích 0 \/ 3 việc/.test(demT()) && tich('m:x2:931211') && tich('m:tru:931211') && tich('m:lich:931213') && !tich('m:x2:931215') && /Tích hết/.test(txt($('[data-mtichhet]', khung())))

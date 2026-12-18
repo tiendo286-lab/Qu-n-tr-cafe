@@ -368,7 +368,8 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     ok(!V5.viec.some(laGo) && b5 && /chấm công ở LHP/.test(b5.vi), `N6e. (Ruling R6) HRM có công ở LHP mà web không ghi → không gỡ, anh xem (${b5?.vi})`); }
   // N7–N8: anh chưa chốt / cùng quán khác ca → máy bỏ qua, anh xem
   { const V = chay({ ngay: [Q(200000)] }), b = tim(V.bo, 'gq:7:20261105:LHP');
-    ok(!V.viec.length && b && /chưa chốt/.test(b.vi) && b.e === 7 && b.cs === 'LHP' && b.nguon === 'gq', `N7. web không ghi gì người này cả ngày → máy không làm, anh xem (${b?.vi})`); }
+    ok(!V.viec.length && b && /^Web không ghi người này/.test(b.vi) && /\(Thiếu chấm công\) — anh chọn Giữ phạt HRM hoặc Máy gỡ lịch$/.test(b.vi) && b.e === 7 && b.cs === 'LHP' && b.nguon === 'gq',
+      `N7. web không ghi gì người này cả ngày → máy không tự làm, anh chọn Giữ phạt HRM / Máy gỡ lịch (${b?.vi})`); }
   { const V = chay({ W: [w(7, N, 'LHP', 'Sáng', { in: '06:45', out: '12:30' })], ca: [MA7, MA8, hc('007', N, 'LHP', 'Ca Sáng', { vao: '06:40', ra: '12:31' })], ngay: [Q(200000)] }), b = tim(V.bo, 'gq:7:20261105:LHP');
     ok(!V.viec.length && b && /không ghi nghỉ/.test(b.vi), `N8. cùng quán khác ca: làm ca Sáng có chấm công, HRM phạt thêm một lịch → máy không biết ca nào, anh xem (${b?.vi})`); }
   // N9: chưa duyệt / Chốt theo HRM / người anh chấm trực tiếp

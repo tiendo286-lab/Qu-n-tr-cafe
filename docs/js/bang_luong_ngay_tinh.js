@@ -5,7 +5,7 @@
 //   · Lương web  = giờ công web × lương giờ trong file HRM (luongGio). Người lương tháng (FULL TIME): không nhân được → chỉ so giờ.
 //   · Trả ngoài  = số tiền đã trả cho ca (phiếu chi đã ghép / ô tiền mặt cũ) — không đem so với HRM.
 //   · HRM        = "Lương theo ca" (vào – ra, giờ quy đổi, lương, các khoản phạt, phụ cấp ca) + phiếu cộng / trừ + mức HRM tự phạt quên chấm công.
-// Tính là LỆCH (em tự đặt ngưỡng, anh chọn "lệch ca, lệch giờ, lệch tiền"): một bên có ca bên kia không · khác chi nhánh / khác ca · HRM thiếu giờ ra ·
+// Tính là LỆCH (em tự đặt ngưỡng, anh chọn "lệch ca, lệch giờ, lệch tiền"): một bên có ca bên kia không · khác chi nhánh / khác ca · Thiếu check out / Thiếu chấm công ·
 //   giờ vào / ra chênh từ 30 phút · lương chênh từ LUONG_LECH đồng · phiếu web chưa có trên HRM · HRM tự phạt mà web không phạt · ca trả ngoài mà HRM cũng có công ·
 //   ca trả ngoài chưa ghi tiền. KHÔNG tính là lệch (chỉ hiện): phụ cấp ca và phạt đi muộn / về sớm của HRM (web không có luật này), phiếu anh tự lập trên HRM.
 import { GIO_LECH, PS_NGAN, phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.18.10';
@@ -114,8 +114,8 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
         const r = dongW(w, { hrm: oHrm(h) }), m = h.ws.filter((x) => x.in && x.out).sort((a, b) => phut(a.in) - phut(b.in));
         if (kieu === 'khac_cs') r.lech.push(h.vao && h.ra ? `HRM chấm công ở ${h.cs}, web ghi ${w.cs} — xem lại web hay HRM ghi sai quán` : `HRM đang để ca này ở ${h.cs} — sửa chi nhánh trên HRM thành ${w.cs}`);
         if (kieu === 'khac_ca') r.lech.push(`HRM ghi "${r.hrm.ten}", web ghi ca ${w.ca} — sửa ca trên HRM`);
-        if (h.vao && !h.ra) { r.lech.push(`HRM thiếu giờ ra → HRM đang tính 0 giờ${r.web.luong ? `, mất ${vnd(h.ws.reduce((a, x) => a + (Number(x.gio) || 0), 0) * (r.web.muc || 0))}đ` : ''} — bổ sung giờ ra trên HRM`); continue; }
-        if (!h.vao && !h.ra) { r.lech.push('HRM có ca nhưng chưa chấm công — bổ sung chấm công trên HRM'); continue; }
+        if (h.vao && !h.ra) { r.lech.push(`Thiếu check out → HRM đang tính 0 giờ${r.web.luong ? `, mất ${vnd(h.ws.reduce((a, x) => a + (Number(x.gio) || 0), 0) * (r.web.muc || 0))}đ` : ''} — bổ sung giờ ra trên HRM`); continue; }
+        if (!h.vao && !h.ra) { r.lech.push('Thiếu chấm công — bổ sung chấm công trên HRM'); continue; }
         const gw = h.ws.reduce((a, x) => a + (Number(x.gio) || 0), 0), dg = gw - (Number(h.gio) || 0);
         const lw = h.ws.every((x) => luongGio(L, x.code, x.d)) ? h.ws.reduce((a, x) => a + Math.round((Number(x.gio) || 0) * luongGio(L, x.code, x.d)), 0) : null;
         const dl = coTien && lw != null && r.hrm.luong != null ? lw - r.hrm.luong : null, nhieu = h.ws.length > 1 ? ` (${h.ws.length} ca)` : '';
@@ -195,7 +195,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     if (!r) { if (!p) continue; r = moi({ ...p, d, cs: cs || 'LHP', ca: '', kieu: 'khoan' }); }
     if (!r.hrm) { r.hrm = hrmTrong(); r.hrmVi = ''; }
     r.hrm.tu += t; r.hrm.phat += t;
-    if (!r.tuKhop) r.lech.push(r.kieu === 'lam' && r.hrm.khongCa !== true && r.hrm.vao ? `HRM đang phạt quên chấm công ${vnd(t)}đ ở một ca khác trong ngày — kiểm tra lịch HRM` : r.kieu === 'lam' ? `HRM đang tự phạt ${vnd(t)}đ (có lịch, không chấm công) — bổ sung chấm công thì hết phạt` : `HRM tự phạt ${vnd(t)}đ (có lịch, không chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web`); }
+    if (!r.tuKhop) r.lech.push(r.kieu === 'lam' && r.hrm.khongCa !== true && r.hrm.vao ? `HRM đang phạt ${vnd(t)}đ (Thiếu chấm công) ở một ca khác trong ngày — kiểm tra lịch HRM` : r.kieu === 'lam' ? `HRM đang tự phạt ${vnd(t)}đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt` : `HRM tự phạt ${vnd(t)}đ (Thiếu chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web`); }
   // mỗi người tối đa THU_TOI_DA ca thử việc: đếm ca đang tích trong tháng (còn hiệu lực) + tháng khác; đủ rồi thì các ca còn lại không còn nút
   const demThu = {}; for (const r of rows) if (r.thu?.duyet && !CHI_XEM.includes(String(r.code || '').trim().toUpperCase())) demThu[r.e] = (demThu[r.e] || 0) + 1;
   for (const r of rows) if (r.thu) { r.thu.da = (demThu[r.e] || 0) + (Number(thuKhac?.[r.e]) || 0); r.thu.het = !r.thu.duyet && r.thu.da >= THU_TOI_DA; }

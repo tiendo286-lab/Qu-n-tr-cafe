@@ -93,7 +93,7 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
   const conQuy = new Map(), truCo = new Set();   // quỹ phạt còn lại sau ca bỏ · dòng nghỉ nhờ quản lý tìm có phiếu trừ (máy lập / HRM đã có)
   for (const n of nhom.values()) {
     let F = Number(PQ[quyK(n.g, n.d, n.cs)]) || 0;
-    const mo = F > 0 && lamKhongCham(n.g, n.d, n.cs), khongRo = `HRM tự phạt ${vnd(F)}đ ngày này mà không rõ của ca nào (còn ca đi làm HRM không có chấm công) — anh xem`;
+    const mo = F > 0 && lamKhongCham(n.g, n.d, n.cs), khongRo = `HRM tự phạt ${vnd(F)}đ ngày này mà không rõ của ca nào (còn ca đi làm Thiếu chấm công) — anh xem`;
     for (const { i, s, goc, id, boQua } of n.phat.sort(theoCa)) {
       const tien = Number(i.tien) || 0, hang = hangCa(i.shift);
       const v = { k: `lich:${id}`, loai: 'lich', nguon: 'phat', ...goc, tien: PHAT_HRM_CA, gc: hang ? `Thêm lịch ${hang.ten} ${hang.gio} ${dm(i.date)} — bỏ ca, web phạt ${vnd(tien)}đ` : '' };
@@ -131,7 +131,7 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
       const p = khac[0] || rs.find((r) => Number(r.e) > 0), o = nguoi(p), k = `gq:${o.e}:${d.replace(/-/g, '')}:${cs}`;
       if (!(o.e > 0)) continue;   // không có người này trên web
       const boQua = (vi) => bo.push({ k, nguon: 'gq', ...o, ca: '', cs, vi });
-      if (!khac.length) { boQua(`Web không ghi người này ngày ${dm(d)} mà HRM có lịch ở ${cs}, tự phạt ${vnd(F)}đ — anh chưa chốt cách làm, anh xem`); continue; }
+      if (!khac.length) { boQua(`Web không ghi người này ngày ${dm(d)} mà HRM có lịch ở ${cs}, tự phạt ${vnd(F)}đ (Thiếu chấm công) — anh chọn Giữ phạt HRM hoặc Máy gỡ lịch`); continue; }
       // HRM có chấm công ở quán bị phạt — dòng "chỉ HRM", hoặc giờ HRM ghép sang ca web ở quán khác (rà soát cuối I4) → gỡ mọi lịch có thể gỡ cả ca đã làm
       if (tai.some((r) => r.kieu === 'hrm') || rs.some((r) => r.hrm?.cs === cs && (hhmm(r.hrm.vao) || hhmm(r.hrm.ra)))) { boQua(`HRM có chấm công ở ${cs} ngày này mà web không ghi đi làm ở đó — máy không gỡ lịch, anh xem`); continue; }
       if (!tron) { boQua(le); continue; }

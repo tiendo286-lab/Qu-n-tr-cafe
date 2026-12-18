@@ -55,7 +55,7 @@ const benGio = (v) => (v.gio?.ben === 'vao' ? 'vào' : 'ra');
 const laGq = (v) => String(v?.k ?? '').startsWith('gq:');   // gỡ MỌI lịch của người đó ở quán bị phạt (đổi quán)
 const tenGo = (v) => (laGq(v) ? `Gỡ mọi lịch ở ${v.cs}` : `Gỡ lịch ${hangCa(v.ca)?.ten || `ca ${v.ca || ''}`}`);
 const daGoTxt = (s) => (Array.isArray(s?.go) && s.go.length ? `đã gỡ: ${s.go.map((h) => h.ca).join(', ')}` : '');   // hàng lịch máy đã gỡ (gq)
-const tenViec = (v) => (laGio(v) ? (v.gio?.gio ? `Bù giờ ${benGio(v)} ${v.gio.gio}` : 'Bù giờ quên chấm') : laGo(v) ? tenGo(v) : laLich(v) ? 'Thêm lịch' : v.nguon === 'bu' ? (v.loai === 'tru' ? 'Phiếu trừ phần thiếu' : 'Phiếu cộng phần chênh')
+const tenViec = (v) => (laGio(v) ? (v.gio?.gio ? `Bù giờ ${benGio(v)} ${v.gio.gio}` : `Bù giờ ${benGio(v)}`) : laGo(v) ? tenGo(v) : laLich(v) ? 'Thêm lịch' : v.nguon === 'bu' ? (v.loai === 'tru' ? 'Phiếu trừ phần thiếu' : 'Phiếu cộng phần chênh')
   : v.loai === 'cong' || v.nguon === 'x2' ? 'Phiếu cộng' : 'Phiếu trừ');
 
 // Trạng thái một dòng sổ → [lớp nhãn, chữ]. hanh = việc không còn đúng (soVoiSo): 'huy' | 'cho_xoa'. layFile = lần lấy file HRM gần nhất của tháng.
@@ -121,11 +121,11 @@ export function tuanMay(tu, S, N, loiN = '') {
   const lichCan = (N?.viec || []).filter((v) => v.loai === 'lich' && !laGo(v)).length, goCan = (N?.viec || []).filter(laGo).length, gioCan = (N?.viec || []).filter(laGio).length;
   const boCa = [kPhat && `HRM đã tự phạt ${kPhat} ca ✓`, lichCan && `${lichCan} ca HRM chưa có lịch → máy thêm lịch`].filter(Boolean).join(' · ');
   const tomTat = [boCa && `Bỏ ca: ${boCa}`, kPhieu && `HRM đã có sẵn ${kPhieu} phiếu ✓`, goCan && `HRM tự phạt mà web không phạt: ${goCan} việc → máy gỡ lịch rồi tính lại lương, HRM tự bỏ phạt`,
-    gioCan && `Quên chấm vào / ra: ${gioCan} ca → máy bù giờ theo phiếu ca web, giữ phạt quên chấm ${vnd(PHAT_QUEN_HRM)}đ`].filter(Boolean).join(' · ');
+    gioCan && `Thiếu check out / Thiếu check in: ${gioCan} ca → máy bù giờ theo phiếu ca web, giữ phạt ${vnd(PHAT_QUEN_HRM)}đ`].filter(Boolean).join(' · ');
   const nhat = [...(S.so || []).map((s) => { const [lop, chu2] = ttSo(soD(s), hanh.get(Number(s.id)), lay[String(s.ngay).slice(0, 7)]);
     const viec = laGo(s) ? `${tenViec(s)} · ${s.ma} · ${dm(s.ngay)}${s.ca ? ` ${s.ca}` : ''}${laGq(s) ? '' : ` ${s.cs}`}${daGoTxt(s) ? ` (${daGoTxt(s)})` : ''}`
       : s.loai === 'lich' ? `Thêm lịch ${s.ma} vào ${hangCa(s.ca)?.ten || s.ca} ${dm(s.ngay)} ${s.cs}`
-      : s.loai === 'gio' ? `${tenViec(s)} (giữ phạt quên chấm ${vnd(s.tien)}đ) · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}` : `${tenViec(s)} ${s.loai === 'cong' ? '+' : '−'}${vnd(s.tien)}đ · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}`;
+      : s.loai === 'gio' ? `${tenViec(s)} (giữ phạt ${vnd(s.tien)}đ) · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}` : `${tenViec(s)} ${s.loai === 'cong' ? '+' : '−'}${vnd(s.tien)}đ · ${s.ma} · ${dm(s.ngay)} ${s.ca} ${s.cs}`;
     const dt = s.truoc && ['da_lam', 'da_thay'].includes(s.trang) ? doiTxt(s, N?.tien) : '';
     return { luc: s.xoa_luc || s.thay_luc || s.lam_luc || s.dong_y_luc || s.tao_luc || '', viec: `${viec} · mã M${s.id}${dt ? ` · trước → sau: ${dt}` : ''}`, tt: chu2, lop: lop === 'ok' ? 'grn' : lop === 'chua' ? 'do' : '' }; }),
   ...(S.nk || []).map((n) => ({ luc: n.luc, viec: n.ghi || (n.loai === 'tinh_lai' ? 'Bấm Tính lại lương' : n.loai === 'lay_file' ? 'Lấy file HRM mới' : 'Lỗi'), tt: n.loai === 'loi' ? 'lỗi' : 'xong', lop: n.loai === 'loi' ? 'do' : 'grn' }))]
