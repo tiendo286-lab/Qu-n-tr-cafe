@@ -17,17 +17,24 @@ const coAnh = (l) => (Array.isArray(l.photos) ? l.photos.length : Number(l.photo
 
 function mon(l, daNhan) {
   const ivt = num(l.qty_invoice); const g = got(l);
+  const bu = num(l.bu_link) || 0;   // tệp 324: phần quản lý đã ghi là hàng giao bù cho lần nhận trước — không tính là hàng thừa
   let ghi = 'Khớp'; let kieu = 'ok';
   if (!daNhan) { ghi = 'Chưa nhận'; kieu = 'off'; }
-  else if (ivt == null) { ghi = 'Ngoài phiếu'; kieu = 'warn'; }
+  else if (ivt == null) { if (bu > 0 && (g || 0) - bu <= 0) ghi = 'Hàng giao bù'; else { ghi = 'Ngoài phiếu'; kieu = 'warn'; } }
   else if (g == null || g < ivt) { ghi = `Thiếu ${q(ivt - (g || 0))}`; kieu = 'warn'; }
-  else if (g > ivt) { ghi = `Thừa ${q(g - ivt)}`; kieu = 'warn'; }
+  else if (g - bu > ivt) { ghi = `Thừa ${q(g - bu - ivt)}`; kieu = 'warn'; }
   else if (g > 0 && !coAnh(l)) { ghi = 'Thiếu ảnh'; kieu = 'warn'; }
   const ktDoi = num(l.kt_qty) != null;   // tệp 318: kế toán đã chọn số khác → số quản lý thấy nằm ở ql_qty / ql_note
   return { id: l.id ?? null, ma: l.code || '', gia: num(l.price), tienMon: num(l.amount), soAnh: Array.isArray(l.photos) ? l.photos.length : Number(l.photos || 0), qlAi: l.checked_by || '', qlLuc: l.checked_at || '',
     qlGhi: (ktDoi ? l.ql_note : l.check_note) || '', ktAi: l.kt_checked_by || '', ktLuc: l.kt_checked_at || '', kt: num(l.kt_qty), ktGhi: l.kt_note || '',
-    ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: ktDoi ? num(l.ql_qty) : num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
+    ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: ktDoi ? num(l.ql_qty) : num(l.qty_checked), coAnh: coAnh(l), ghi, kieu,
+    bu, buCo: num(l.bu_co) || 0 };   // tệp 324: bu = đã ghi là hàng giao bù · buCo = số thừa có thể là hàng giao bù (trùng món kho đang nợ, quản lý chưa ghi)
 }
+// tệp 324: số thừa thật của một món = số cuối (kế toán → quản lý → nhân viên) − số phiếu − phần đã ghi là hàng giao bù; món ngoài phiếu chỉ tính khi phiếu có số IVT
+const so1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;
+const thuaMon = (m, coXnb) => (m.ivt != null ? so1(m) - m.ivt - (m.bu || 0) : coXnb ? so1(m) - (m.bu || 0) : 0);
+// vai đang giữ việc (nv · ql · kt · kho) theo chữ "ai"
+const aiKey = (ai) => (/^Nhân viên/.test(ai) ? 'nv' : /^Quản lý/.test(ai) ? 'ql' : ai === 'Kế toán' ? 'kt' : ai === 'Kho tổng' ? 'kho' : null);
 
 // Món thiếu đang chờ ai (tệp 322): kho còn nợ → Kho tổng; đủ hàng mà còn lần nhận bù chờ quản lý → Quản lý; chờ kế toán chốt số → Kế toán.
 // Rà soát 18/12: nhân viên ghi nhiều hơn quản lý thấy mà kế toán chưa chốt → kế toán quyết trước (số kế toán chốt quyết kho còn nợ bao nhiêu),
@@ -97,12 +104,18 @@ function motPhieu(d, t, con, tOf) {
   const traDuoc = !!tt && coPhieu && !tra && !tt.ly_do && (!d || daNhapIvt);   // tệp 319: chỉ trả phiếu đã nhập kho IVT
   if (!cho && !daTra && !traDuoc) cho = { ai: tt ? 'Chưa trả được' : 'Chưa rõ', viec: (tt && tt.ly_do) || 'không có trong danh sách thanh toán kho' };
   // "Việc của tôi": việc đang nằm ở tay ai (nv · ql · kt · kho · chu); trả được / đã tích chưa trả → Chủ
-  const choAi = traDuoc ? 'chu' : !cho ? null : /^Nhân viên/.test(cho.ai) ? 'nv' : /^Quản lý/.test(cho.ai) ? 'ql' : cho.ai === 'Kế toán' ? 'kt' : cho.ai === 'Kho tổng' ? 'kho' : null;
+  const choAi = traDuoc ? 'chu' : !cho ? null : aiKey(cho.ai);
+  // tệp 324 (anh Tiến 18/12 "Sửa cả 4 chỗ"): phiếu còn món kho nợ (chờ Kho tổng) hoặc chờ kế toán soát mà đã có lần nhận bù chờ quản lý xác nhận /
+  // chờ kế toán chốt → thêm người đó vào "đang chờ" và "Việc của tôi" của họ (trước đây chỉ hiện ở thẻ giao bù, quản lý phải tự mở phiếu)
+  const F = Array.isArray(x.thieu) ? x.thieu : [];
+  const cho2 = !d || cu ? [] : [
+    F.some((f) => Number(f.cho_ql || 0) > 0) && choAi !== 'ql' ? { ai: `Quản lý ${cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : null,
+    F.some((f) => Number(f.cho_kt || 0) > 0) && choAi !== 'kt' ? { ai: 'Kế toán', viec: 'chốt số hàng giao bù' } : null].filter(Boolean);
 
   return {
     id: Number(x.id ?? tt.id), ngay: String(x.work_date || (tt && tt.work_date) || ''), cs, branchId: x.branch_id ?? (tt && tt.branch_id) ?? null,
     goc: d || null,   // dòng gốc của app_nh_list (trang dùng cho khung quản lý soát)
-    xnb, nnb: nnbCua(xnb), tien, o, cho, choAi, tach, ivtTuDong: !!x.ivt_tu_dong, traDuoc, daTra, cu, thua, choNhap, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
+    xnb, nnb: nnbCua(xnb), tien, o, cho, choAi, cho2, tach, ivtTuDong: !!x.ivt_tu_dong, traDuoc, daTra, cu, thua, choNhap, ghep: x.matched_at ? String(x.matched_at).slice(0, 10) : '',   // ghep: hàng giao trước, kế toán ghép phiếu kho sau
     mon: L.map((l) => mon(l, daNhan)),
     // thông tin từng bước (bấm vào bước để xem): ai làm, lúc nào, ghi chú
     ct: { taoAi: x.created_by || '', taoLuc: x.created_at || '', khAi: x.plan_by || '', khLuc: x.plan_at || '', khGhi: x.plan_note || '', kho: x.kho_name || '', tep: (x.files || []).length, ghi: x.note || '',
@@ -140,7 +153,8 @@ export const tongHop = (ps) => ({
 
 const VAI_TOI = { kt: 'kt', ql: 'ql', qlt: 'ql', ql_tong: 'ql', chu: 'chu' };   // "Việc của tôi": vai → phiếu đang chờ ai
 export const locPhieu = (ps, tab, vai) => (tab === 'vuong' ? ps.filter(vuong) : tab === 'tra' ? ps.filter((p) => p.traDuoc)
-  : tab === 'chonhap' ? ps.filter((p) => p.choNhap) : tab === 'toi' ? ps.filter((p) => !!VAI_TOI[vai] && p.choAi === VAI_TOI[vai]) : ps);
+  : tab === 'chonhap' ? ps.filter((p) => p.choNhap)
+  : tab === 'toi' ? ps.filter((p) => !!VAI_TOI[vai] && (p.choAi === VAI_TOI[vai] || (p.cho2 || []).some((c) => aiKey(c.ai) === VAI_TOI[vai]))) : ps);   // tệp 324: cả việc thêm (cho2)
 
 // ---- Dòng con dưới phiếu (anh Tiến 17/12: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp") ----
 // Hàng thiếu: Kho mang sang → Nhận + ảnh → Quản lý xác nhận → Kế toán chốt (tệp 322). Hàng thừa: Kho làm phiếu IVT → Kế toán ghép → Nhập kho IVT → Trả kho.
@@ -149,7 +163,6 @@ const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
 export function dongCon(p) {
   const c = (p && p.ct) || {};
   if (!p || p.cu || !c.nhanLuc) return [];
-  const so1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;
   const nguon = c.ktLuc ? 'kế toán đã chốt' : c.qlLuc ? 'theo quản lý soát, chờ kế toán chốt' : 'theo nhân viên ghi, chờ quản lý soát';
   const ds = (xs) => xs.map((x) => `${x.ten} ${String(x.so).replace('.', ',')} ${x.dv}`.trim()).join(', ');
   const len = (tens, xongs) => { const buoc = tens.map((ten, i) => ({ ten, xong: !!xongs[i] })); let dang = buoc.findIndex((b) => !b.xong); if (dang < 0) dang = buoc.length; return { buoc, dang }; };
@@ -162,10 +175,14 @@ export function dongCon(p) {
     out.push({ k: 'thieu', ten: 'Hàng thiếu', mon: th, nguon, buoc: ['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận', 'Kế toán chốt'].map((ten, i) => ({ ten, xong: i < dang })), dang,
       F, da: c.buDa || [],   // từng lần nhận bù (trang Hàng hoá: kế toán chốt / bỏ chốt)
       cho: dang === 0 ? { ai: 'Kho tổng', viec: `mang sang ${ds(mang)}` } : dang === 2 ? { ai: `Quản lý ${p.cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : dang === 3 ? { ai: 'Kế toán', viec: 'chốt số hàng giao bù' } : null }); }
-  const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(so1(m) - (m.ivt || 0)), ngoai: m.ivt == null }));
+  // tệp 324: phần quản lý đã ghi là hàng giao bù (bu_link) không còn là hàng thừa; coThe = phần trùng món kho đang nợ, chưa soát (bu_co)
+  const tu = (p.mon || []).map((m) => ({ m, so: r3(thuaMon(m, p.xnb)) })).filter((x) => x.so > 0.0005)
+    .map(({ m, so }) => { const ct = r3(Math.min(m.buCo || 0, so)); return { ten: m.ten, dv: m.dv, so, ngoai: m.ivt == null, ...(ct > 0 ? { coThe: ct } : {}) }; });
   if (tu.length) { const ph = (p.thua || []).find((u) => u.coPhieu);
+    const coThe = tu.filter((x) => x.coThe > 0).map((x) => ({ ...x, so: x.coThe }));
     out.push({ k: 'thua', ten: 'Hàng thừa', mon: tu, nguon, ...len(['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho'], [ph, ph, ph && ph.nhap, ph && ph.tra]),
-      cho: !ph ? { ai: 'Kho tổng', viec: `làm thêm phiếu IVT cho ${ds(tu)}` } : !ph.nhap ? { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(ph.xnb)} (phần thừa), rồi tích trên web` } : null }); }
+      cho: coThe.length && !ph ? { ai: `Quản lý ${p.cs}`.trim(), viec: `xem ${ds(coThe)} có phải hàng kho giao bù không (kho đang nợ món này)` }
+        : !ph ? { ai: 'Kho tổng', viec: `làm thêm phiếu IVT cho ${ds(tu)}` } : !ph.nhap ? { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(ph.xnb)} (phần thừa), rồi tích trên web` } : null }); }
   return out;
 }
 
@@ -183,13 +200,15 @@ export function buocCua(p) {
   const nhan = (() => {
     if (p.cu) return { ...O('ok', 'Hàng nhận trước khi dùng web'), xong: true };   // phiếu cũ nhập bù: không nhận / chụp trên web
     if (o.hang.kieu === 'off' || o.hang.kieu === 'mute') return { ...o.hang, xong: false };
-    const so1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;   // số cuối: kế toán chọn → quản lý thấy → nhân viên ghi (anh Tiến 17/12: kế toán thấy 3 số, quyết số cuối)
+    // số cuối (so1): kế toán chọn → quản lý thấy → nhân viên ghi (anh Tiến 17/12: kế toán thấy 3 số, quyết số cuối)
     const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).length;
-    const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).length;
+    const tuM = (p.mon || []).filter((m) => thuaMon(m, p.xnb) > 0.0005);   // tệp 324: trừ phần đã ghi là hàng giao bù
+    const tu = tuM.length;
+    const coThe = tuM.some((m) => (m.buCo || 0) > 0);
     const xu = th && o.hang.kieu === 'ok';
     const cho = (p.ct && p.ct.thieuCho) || 0;
     const choAi = cho ? ({ 2: ', chờ quản lý xác nhận hàng bù', 3: ', chờ kế toán chốt hàng bù' }[thieuCho((p.ct && p.ct.thieuDs) || []).b] || ', chờ kho mang sang') : '';   // tệp 322: kho đã mang đủ thì ghi đúng người đang chờ
-    const chu = [th ? (xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : `Thiếu ${th} món${choAi}`) : '', tu ? `Thừa ${tu} món` : '', th || tu ? '' : o.hang.chu].filter(Boolean).join(' · ');
+    const chu = [th ? (xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : `Thiếu ${th} món${choAi}`) : '', tu ? `Thừa ${tu} món${coThe ? ' — có thể là hàng giao bù' : ''}` : '', th || tu ? '' : o.hang.chu].filter(Boolean).join(' · ');
     const k = [(th && !xu) || tu ? 'warn' : 'ok', o.hang.kieu, o.anh.kieu].reduce((a, b) => (XAU[b] > XAU[a] ? b : a), 'ok');
     return { ...O(k, `${chu} · ảnh ${o.anh.chu}`), xong: o.anh.kieu === 'ok' };
   })();

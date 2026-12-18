@@ -108,9 +108,14 @@ const mot = (fm, fn) => fm.addEventListener('submit', async (ev) => { ev.prevent
 function viec(p, can) {
   const ai = p.cho ? p.cho.ai : '';
   if (ai.startsWith('Nhân viên') && can('chot_ca')) return [qs('#/hang-hoa/nhan', { nhan: p.id }), 'Nhận hàng / chụp ảnh ›'];
-  if (ai.startsWith('Quản lý') && can('doi_soat')) return [qs('#/hang-hoa/doi-soat', { ds: p.id }), 'Soát ảnh ›'];
+  const BU_XN = () => [qs('#/hang-hoa/doi-soat', { xem: p.id }), 'Xác nhận hàng giao bù ›'];   // quản lý xác nhận ở khung "Hàng giao bù của phiếu này" (tệp 210)
+  if (ai.startsWith('Quản lý') && can('doi_soat')) return p.cho.viec === 'xác nhận hàng kho giao bù' ? BU_XN() : [qs('#/hang-hoa/doi-soat', { ds: p.id }), 'Soát ảnh ›'];
   if (ai === 'Kế toán' && !p.xnb && can('ke_toan')) return ['#/hang-hoa/phieu-xuat', 'Ghép phiếu kho ›'];
   if (ai === 'Kế toán' && ['soát ảnh', 'chốt số hàng giao bù'].includes(p.cho.viec) && can('ke_toan')) return null;   // tệp 322: chốt giao bù ngay ở dòng Hàng thiếu   // rà soát 18/12: kế toán soát ngay ở bước 4 trong dòng (3 số, khoá cả phiếu) — không sang trang một phiếu cũ
+  // tệp 324: việc thêm (phiếu còn món kho nợ / chờ kế toán soát mà đã có lần nhận bù chờ quản lý xác nhận / kế toán chốt)
+  const c2 = p.cho2 || [];
+  if (c2.some((c) => c.ai.startsWith('Quản lý')) && can('doi_soat')) return BU_XN();
+  if (c2.some((c) => c.ai === 'Kế toán') && can('ke_toan')) return null;   // kế toán chốt ngay ở dòng Hàng thiếu
   return [qs(HH, { id: p.id }), 'Mở lần nhận ›'];
 }
 
@@ -142,11 +147,16 @@ function soatQL(p) {
   const photos = (d.photos || []).map((ph, i) => ({ ph, i, ls: (ph.lines || []).map((x) => byId.get(x)).filter((l) => l && !isLech(l)) })).filter((x) => x.ls.length);
   const noPh = S2.filter((l) => !photoOf(l));
   const nUn = L.filter((l) => !l.checked_at).length;
+  // tệp 324 (anh Tiến 18/12 "Sửa cả 4 chỗ"): phần đã ghi là hàng giao bù (bu_link) không tính là hàng thừa; bu_co = phần thừa trùng món kho đang nợ, chưa ghi
+  const bk = (l) => Number(l.bu_link || 0); const qT = (l) => qOf(l) - bk(l);
   const bu = doc ? L.filter((l) => !isEx(l) && qOf(l) < Number(l.qty_invoice)) : [];
-  const bs = doc ? L.filter((l) => (isEx(l) ? qOf(l) > 0 : qOf(l) > Number(l.qty_invoice))) : [];
-  const amt = (l) => `${l.name} ${so(isEx(l) ? qOf(l) : Math.abs(qOf(l) - Number(l.qty_invoice)))} ${l.unit || ''}`.trim();
+  const bs = doc ? L.filter((l) => (isEx(l) ? qT(l) > 0 : qT(l) > Number(l.qty_invoice))) : [];
+  const gb = doc ? L.filter((l) => bk(l) > 0) : [];
+  const co = doc ? L.filter((l) => Number(l.bu_co || 0) > 0) : [];
+  const amt = (l) => `${l.name} ${so(isEx(l) ? qT(l) : Math.abs((qOf(l) > Number(l.qty_invoice) ? qT(l) : qOf(l)) - Number(l.qty_invoice)))} ${l.unit || ''}`.trim();
   return html`<div class="ql-soat" data-id="${p.id}">
     <div class="st-meta">So ảnh với số nhân viên ghi. Đúng thì bấm <b>✓ Đúng</b>. Thấy khác thì bấm <b>Sai…</b> và ghi số mình thấy — kế toán sẽ xem cả 3 số (phiếu kho · nhân viên ghi · quản lý thấy) và quyết số cuối.</div>
+    ${co.length ? html`<div class="alert warn ql-gb-nhac" style="margin:0"><b>${co.map((l) => `${l.name} thừa ${so(l.bu_co)} ${l.unit || ''}`.trim()).join(', ')}</b> — trùng món kho đang nợ, có thể là hàng giao bù của lần nhận trước. Ghi số giao bù trước khi xác nhận soát xong (không phải hàng bù thì ghi 0). <a href="${qs(HH, { id: p.id })}">Ghi số giao bù ›</a></div>` : ''}
     ${hdGiao(d)}
     ${S1.length ? html`<div class="ql-sec lech"><b>① Món lệch &amp; ngoài phiếu — xem trước (${S1.filter((l) => l.checked_at).length}/${S1.length})</b>
       ${S1.map((l) => html`<div class="ql-l ${l.checked_at ? 'done' : ''}">${thumb(l)}<div class="ql-n"><b>${l.name}</b>
@@ -160,7 +170,7 @@ function soatQL(p) {
     <div class="ql-sec ql-sum"><b>${S1.length && S2.length ? '③' : S1.length || S2.length ? '②' : '①'} Xác nhận soát xong</b>
       ${nUn ? html`<span class="ivt-kl">Còn ${nUn} món chưa soát.</span>` : html`<span>Đã soát đủ ${L.length} món.</span>`}
       ${!d.has_doc ? html`<span class="ivt-kl">Chờ kế toán tải hoá đơn bù (tài xế không mang hoá đơn giao) — soát từng món được, chưa xác nhận xong được.</span>` : ''}
-      ${doc ? html`${bu.length ? html`<span>→ Hàng thiếu chờ kho mang sang: ${bu.map(amt).join(', ')}</span>` : ''}${bs.length ? html`<span>→ Hàng thừa — kho làm thêm phiếu IVT: ${bs.map(amt).join(', ')}</span>` : ''}`
+      ${doc ? html`${bu.length ? html`<span>→ Hàng thiếu chờ kho mang sang: ${bu.map(amt).join(', ')}</span>` : ''}${gb.length ? html`<span class="ql-gb-tom">→ Là hàng giao bù của lần nhận trước (không tính là hàng thừa): ${gb.map((l) => `${l.name} ${so(bk(l))} ${l.unit || ''}`.trim()).join(', ')}</span>` : ''}${bs.length ? html`<span>→ Hàng thừa — kho làm thêm phiếu IVT: ${bs.map(amt).join(', ')}</span>` : ''}`
         : html`<span>Chưa có phiếu IVT — món lệch sẽ tính khi kế toán ghép phiếu.</span>`}
       <button type="button" class="btn ql-xong" ${nUn || !d.has_doc ? 'disabled' : ''}>Xác nhận soát xong</button></div>
   </div>`;
@@ -182,9 +192,14 @@ const ktQuyet = (l) => { const i = ktSo.inv(l); const n = ktSo.nv(l); const q = 
 const ktTheo = (l) => { const c = ktSo.cuoi(l); const n = ktSo.nv(l); const q = ktSo.ql(l); const i = ktSo.inv(l);
   if (q != null && q !== n) return c === q ? 'theo quản lý' : c === n ? 'theo nhân viên' : i != null && c === i ? 'theo phiếu kho' : 'kế toán sửa';
   return c === n ? '' : i != null && c === i ? 'theo phiếu kho' : 'kế toán sửa'; };
-const ktKq = (l, c) => { const i = ktSo.inv(l); const u = l.unit || '';
-  if (i == null) return c > 0 ? { k: 'thua', t: `ngoài phiếu ${so(c)} ${u} → kho làm thêm phiếu IVT` } : { k: '', t: 'không nhận' };
-  return c < i ? { k: 'thieu', t: `thiếu ${so(i - c)} ${u} → kho mang sang sau` } : c > i ? { k: 'thua', t: `thừa ${so(c - i)} ${u} → kho làm thêm phiếu IVT` } : { k: '', t: 'đủ như phiếu kho' }; };
+// tệp 324: phần quản lý đã ghi là hàng giao bù của lần nhận trước (bu_link) không tính là hàng thừa
+const ktBu = (l) => Number(l.bu_link || 0);
+const ktKq = (l, c) => { const i = ktSo.inv(l); const u = l.unit || ''; const uu = u ? ' ' + u : ''; const b = ktBu(l);
+  const gbT = (x) => (x > 0 ? ` (${so(x)}${uu} là hàng giao bù của lần nhận trước)` : '');
+  if (i == null) { const t = c - b; return t > 0 ? { k: 'thua', t: `ngoài phiếu ${so(t)}${uu} → kho làm thêm phiếu IVT${gbT(Math.min(b, c))}` } : c > 0 && b > 0 ? { k: '', t: `${so(c)}${uu} là hàng giao bù của lần nhận trước` } : { k: '', t: 'không nhận' }; }
+  if (c < i) return { k: 'thieu', t: `thiếu ${so(i - c)}${uu} → kho mang sang sau` };
+  const t = c - i - b;
+  return t > 0 ? { k: 'thua', t: `thừa ${so(t)}${uu} → kho làm thêm phiếu IVT${gbT(b)}` } : { k: '', t: `đủ như phiếu kho${gbT(Math.min(b, c - i))}` }; };
 function hdGiao(d) {
   return html`<div class="ql-sec"><b>Hoá đơn giao</b>${d.deliv_path ? html`<a class="ql-hd" target="_blank" rel="noopener"><img data-path="${d.deliv_path}" alt="Ảnh hoá đơn giao"></a>`
     : html`<span>Tài xế không mang hoá đơn giao${d.deliv_note ? ` — ${d.deliv_note}` : ''}.</span>`}${d.bu_path ? html`<a class="btn sm secondary" target="_blank" rel="noopener" data-path="${d.bu_path}">Hoá đơn bù kế toán tải: ${d.bu_name || 'tệp'}</a>` : ''}</div>`;
@@ -213,6 +228,8 @@ function soatKT(p, sua) {
   const xong = L.filter((l) => need(l) && l.kt_checked_at);
   const th = xong.filter((l) => ktKq(l, ktSo.cuoi(l)).k === 'thieu'); const tu = xong.filter((l) => ktKq(l, ktSo.cuoi(l)).k === 'thua');
   const amt = (l) => { const i = ktSo.inv(l); const c = ktSo.cuoi(l); return `${l.name} ${so(i == null ? c : Math.abs(c - i))}${u(l)}`; };
+  const amtTu = (l) => { const i = ktSo.inv(l); const c = ktSo.cuoi(l); return `${l.name} ${so((i == null ? c : c - i) - ktBu(l))}${u(l)}`; };   // tệp 324: trừ phần là hàng giao bù
+  const gb = xong.filter((l) => ktBu(l) > 0);
   const nnb = p.nnb || 'NNB';
   return html`<div class="kt-soat" data-id="${p.id}">
     <div class="st-meta">Mỗi món có 3 số: <b>phiếu kho</b> · <b>nhân viên ghi</b> · <b>quản lý thấy</b>. ${sua ? html`Kế toán xem ảnh rồi chọn <b>số cuối</b> — số cuối quyết định hàng thiếu (kho mang sang) và hàng thừa (kho làm thêm phiếu IVT).` : 'Kế toán xem ảnh rồi chọn số cuối.'}</div>
@@ -228,7 +245,8 @@ function soatKT(p, sua) {
     <div class="ql-sec ql-sum kt-sum"><b>${S1.length && S2.length ? '③' : '②'} ${sua ? 'Kế toán soát xong' : 'Kết quả theo số cuối'}</b>
       ${nUn ? html`<span class="ivt-kl">Còn ${nUn} món chưa chọn số cuối.</span>` : html`<span>Đã chọn số cuối đủ ${xong.length} món.</span>`}
       ${th.length ? html`<span>→ Hàng thiếu, kho mang sang sau: ${th.map(amt).join(', ')}</span>` : ''}
-      ${tu.length ? html`<span>→ Hàng thừa, kho làm thêm phiếu IVT: ${tu.map(amt).join(', ')}</span>` : ''}
+      ${gb.length ? html`<span class="kt-gb-tom">→ Là hàng giao bù của lần nhận trước (không tính là hàng thừa): ${gb.map((l) => `${l.name} ${so(ktBu(l))}${u(l)}`).join(', ')}</span>` : ''}
+      ${tu.length ? html`<span>→ Hàng thừa, kho làm thêm phiếu IVT: ${tu.map(amtTu).join(', ')}</span>` : ''}
       ${sua ? html`<span class="st-meta">${th.length ? `Sau khi soát xong: IVT CHƯA bấm Nhập kho phiếu ${nnb} — chờ kho mang đủ hàng thiếu.` : `Sau khi soát xong: sang IVT bấm Nhập kho phiếu ${nnb}.`}</span>
         <button type="button" class="btn kt-xong" ${nUn ? 'disabled' : ''}>Kế toán soát xong</button>` : ''}</div>
   </div>`;
@@ -370,20 +388,27 @@ function khung(p, k) {
     ${(() => { if (!c.nhanLuc) return '';
       const s1 = (m) => m.kt ?? m.ql ?? m.nv ?? 0;   // số cuối: kế toán chốt → quản lý thấy → nhân viên ghi
       const doi = (m) => (m.kt != null && m.kt !== (m.nv ?? 0) ? html`<span>→ kế toán chốt ${so(m.kt)}</span>` : m.ql != null && m.ql !== (m.nv ?? 0) ? html`<span>→ quản lý thấy ${so(m.ql)}</span>` : '');
-      const th = p.mon.filter((m) => m.ivt != null && s1(m) < m.ivt); const tu = p.mon.filter((m) => (m.ivt != null && s1(m) > m.ivt) || (m.ivt == null && p.xnb && s1(m) > 0));
+      const bu = (m) => m.bu || 0;   // tệp 324: phần quản lý đã ghi là hàng giao bù của lần nhận trước — không tính là hàng thừa
+      const th = p.mon.filter((m) => m.ivt != null && s1(m) < m.ivt); const tu = p.mon.filter((m) => (m.ivt != null && s1(m) - bu(m) > m.ivt) || (m.ivt == null && p.xnb && s1(m) - bu(m) > 0));
+      const gb = p.mon.filter((m) => bu(m) > 0); const coThe = tu.some((m) => (m.buCo || 0) > 0);
       const xong = th.length && !c.thieuCho && c.qlLuc;
       return html`${th.length ? html`<div class="ivt-hop ${xong ? 'xong' : 'thieu'}" data-hop="thieu"><b>Giao thiếu ${th.length} món</b> <span class="pill ${xong ? 'ok' : 'off'}">${xong ? 'Đã xử lý xong' : c.thieuCho ? ({ 2: 'Chờ quản lý xác nhận hàng bù', 3: 'Chờ kế toán chốt hàng bù' }[thieuCho(c.thieuDs).b] || `Còn chờ kho mang sang ${c.thieuCho} món`) : 'Chờ quản lý soát'}</span>
           ${th.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>phiếu ${so(m.ivt)}</span><span>nhận ${so(m.nv ?? 0)}</span>${doi(m)}<span class="ivt-kl">thiếu ${so(m.ivt - s1(m))} ${m.dv}</span></div>`)}
           <div class="st-meta">${xong ? `Kho đã giao bù hoặc đã chốt bỏ (${c.buXong} món đã xử lý ở mục Kiểm soát).` : 'Kho giữ phiếu và mang phần thiếu sang sau; IVT chờ đủ mới bấm Nhập kho.'}</div></div>` : ''}
-        ${tu.length ? html`<div class="ivt-hop thua" data-hop="thua"><b>Giao thừa ${tu.length} món</b> <span class="pill warn">${c.tachSang ? `Đã tách sang ${c.tachSang}` : 'Chờ kho làm thêm phiếu IVT'}</span>
-          ${tu.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>${m.ivt == null ? 'không có trên phiếu' : `phiếu ${so(m.ivt)}`}</span><span>nhận ${so(m.nv)}</span>${doi(m)}<span class="ivt-kl">thừa ${so(s1(m) - (m.ivt || 0))} ${m.dv}</span></div>`)}
-          <div class="st-meta">Hàng thừa: kho làm thêm một phiếu IVT riêng cho phần này.</div></div>` : ''}`; })()}
+        ${tu.length ? html`<div class="ivt-hop thua" data-hop="thua"><b>Giao thừa ${tu.length} món</b> <span class="pill warn">${c.tachSang ? `Đã tách sang ${c.tachSang}` : coThe ? 'Có thể là hàng giao bù — chờ quản lý xem' : 'Chờ kho làm thêm phiếu IVT'}</span>
+          ${tu.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>${m.ivt == null ? 'không có trên phiếu' : `phiếu ${so(m.ivt)}`}</span><span>nhận ${so(m.nv)}</span>${doi(m)}<span class="ivt-kl">thừa ${so(s1(m) - (m.ivt || 0) - bu(m))} ${m.dv}</span>${m.buCo ? html`<span>kho đang nợ món này — có thể là hàng giao bù</span>` : ''}</div>`)}
+          <div class="st-meta">${coThe ? 'Món trùng món kho đang nợ: quản lý ghi số giao bù lúc soát (trang lần nhận). Phần không phải hàng bù thì kho làm thêm một phiếu IVT riêng.' : 'Hàng thừa: kho làm thêm một phiếu IVT riêng cho phần này.'}</div></div>` : ''}
+        ${gb.length ? html`<div class="ivt-hop xong" data-hop="gb"><b>Hàng giao bù của lần nhận trước</b> <span class="pill ok">Không tính là hàng thừa</span>
+          ${gb.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>${so(m.bu)} ${m.dv}</span><span class="st-meta">quản lý đã ghi là hàng kho giao bù cho món kho còn nợ</span></div>`)}</div>` : ''}`; })()}
     ${kv('Người nhận', c.nhanAi)}${kv('Nhận lúc', gn(c.nhanLuc))}${kv('Ghi chú lúc nhận', c.nhanGhi)}
     ${kv('Ảnh nhận hàng', c.anh && c.anh.length ? `${c.anh.length} ảnh · ${[...new Set(c.anh.map((a) => a.ai).filter(Boolean))].join(', ')} · ${gn(c.anh[0].luc)}` : '')}
     ${c.anh && c.anh.some((a) => a.path) ? html`<div class="ivt-anhs">${c.anh.filter((a) => a.path).map((a, i) => html`<a class="ivt-anh" target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${a.path}" alt="Ảnh nhận hàng ${i + 1}" loading="lazy">${a.mon.length ? a.mon.map((m) => html`<span class="ivt-am"><b>${m.ten}</b> — nhận <b class="${m.ivt != null && m.nv !== m.ivt ? 'ivt-kl' : ''}">${so(m.nv)}</b>${m.ivt != null ? ` / phiếu ${so(m.ivt)}` : ' (ngoài phiếu)'}${m.dv ? ' ' + m.dv : ''}</span>`) : html`<span>Ảnh ${i + 1}</span>`}<span class="st-meta">${a.ai} · ${gn(a.luc)}</span></a>`)}</div>` : ''}
     ${kv('Hoá đơn giao kèm theo', c.nhanLuc ? (c.coHdGiao ? 'Có ảnh hoá đơn' : 'Không có') : '')}
     ${p.thua.map((u) => html`<div class="alert warn" style="margin:0">Hàng thừa: ${u.ten || 'món ngoài phiếu'} (${so(u.sl)}) — ${u.coPhieu ? 'kho đã làm phiếu riêng' : 'chờ kho làm thêm phiếu IVT'}</div>`)}
-    ${[...p.mon].sort((a, b) => (a.ivt != null && (a.nv ?? 0) === a.ivt) - (b.ivt != null && (b.nv ?? 0) === b.ivt)).map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : (m.nv ?? 0) > 0 ? 'off' : 'mute'}">${m.coAnh ? `${m.soAnh} ảnh` : (m.nv ?? 0) > 0 ? 'Chưa có ảnh' : 'Không nhận'}</span>${(() => { const n = m.nv ?? 0; const [k, t] = m.ivt == null ? ['off', 'Ngoài phiếu'] : n < m.ivt ? ['off', `Thiếu ${so(m.ivt - n)}`] : n > m.ivt ? ['off', `Thừa ${so(n - m.ivt)}`] : ['ok', 'Khớp']; return html`<span class="pill ${k}">${t}</span>`; })()}`))}`;
+    ${[...p.mon].sort((a, b) => (a.ivt != null && (a.nv ?? 0) === a.ivt) - (b.ivt != null && (b.nv ?? 0) === b.ivt)).map((m) => mm(m, html`<span>Phiếu ${so(m.ivt)}${m.dv ? ' ' + m.dv : ''}</span><span>Nhận ${so(m.nv)}</span><span class="pill ${m.coAnh ? 'ok' : (m.nv ?? 0) > 0 ? 'off' : 'mute'}">${m.coAnh ? `${m.soAnh} ảnh` : (m.nv ?? 0) > 0 ? 'Chưa có ảnh' : 'Không nhận'}</span>${(() => { const n = m.nv ?? 0; const b = m.bu || 0;   // tệp 324: phần đã ghi là hàng giao bù
+      const [k, t] = m.ivt == null ? (b > 0 && n <= b ? ['ok', 'Hàng giao bù'] : ['off', 'Ngoài phiếu']) : n < m.ivt ? ['off', `Thiếu ${so(m.ivt - n)}`]
+        : n > m.ivt ? (b >= n - m.ivt ? ['ok', `Dư ${so(n - m.ivt)} là hàng giao bù`] : ['off', `Thừa ${so(n - m.ivt - b)}${b > 0 ? ` (+${so(b)} hàng giao bù)` : ''}`]) : ['ok', 'Khớp'];
+      return html`<span class="pill ${k}">${t}</span>`; })()}`))}`;
   if (k === 'ql' && soatDuoc(p)) return soatQL(p);
   if (k === 'ql') return html`${moLaiNut(p, 'ql')}
     ${!c.qlLuc && !p.cu ? html`<div class="st-meta">Quản lý chưa bấm Xác nhận xong.${p.mon.some((m) => m.qlLuc) ? ` Đã soát ${p.mon.filter((m) => m.qlLuc).length}/${p.mon.length} món.` : ''}</div>` : ''}
@@ -416,7 +441,7 @@ function dong(p, can, mo) {
       <span class="ivt-l1">${ck}<b>${p.ngay ? dmy(p.ngay).slice(0, 5) : '—'}</b><span class="ivt-cs">${p.cs || '—'}</span><span class="ivt-so">${ten}</span>${p.tach ? html`<span class="pill warn ivt-gt">Hàng thừa</span>` : p.ghep || !p.xnb ? html`<span class="pill warn ivt-gt">Giao trước</span>` : ''}${p.cu ? html`<span class="pill mute">Phiếu cũ, nhập bù</span>` : ''}<span class="ivt-tien">${p.tien == null ? '—' : vnd(p.tien)}</span>${CHU && p.xnb && khoa && !c.tra && c.lyDo ? html`<span class="tt-ly">Chưa trả được: ${c.lyDo}</span>` : ''}</span>
       <span class="st-meta">Nhận trên web: ${p.nhan.length ? p.nhan.map((n) => `${n.ai} · ${n.luc.slice(11, 16)} ${dmy(n.luc.slice(0, 10)).slice(0, 5)}`).join(' · ') : p.cu ? 'hàng nhận trước khi dùng web' : 'chưa ai nhận'}</span>
       ${thanhBuoc(p, { bam: true })}
-      ${p.cho ? html`<span class="${vuong ? 'ivt-cho' : 'ivt-ghi'}">${(() => { const d = buocCua(p).dang; return d < 6 ? `Đang ở bước ${d + 1}. ` : ''; })()}Đang chờ <b>${p.cho.ai}</b>: ${p.cho.viec}</span>` : ''}
+      ${p.cho || (p.cho2 || []).length ? html`<span class="${vuong ? 'ivt-cho' : 'ivt-ghi'}">${(() => { const d = buocCua(p).dang; return d < 6 ? `Đang ở bước ${d + 1}. ` : ''; })()}Đang chờ ${p.cho ? html`<b>${p.cho.ai}</b>: ${p.cho.viec}` : ''}${(p.cho2 || []).map((c, i) => html`${p.cho || i ? ' · ' : ''}<b class="ivt-cho2">${c.ai}</b>: ${c.viec}`)}</span>` : ''}
     </summary>
     <div class="ivt-ct">
       ${buocCua(p).buoc.map((b, i) => html`<div class="ivt-p" data-p="${b.k}" hidden><div class="ivt-pt">Bước ${i + 1} — ${b.ten}: <span class="pill ${b.kieu}">${b.chu}</span></div>${khung(p, b.k)}</div>`)}
@@ -427,7 +452,7 @@ function dong(p, can, mo) {
 function con(p, x) {
   const xong = x.dang >= x.buoc.length;
   return html`<div class="ivt-con ${xong ? 'xong' : x.k}" data-con="${x.k}" data-of="${p.id}">
-    <div class="ivt-c1"><span class="ivt-cmu" aria-hidden="true">↳</span><b>${x.ten}</b><span>${x.mon.map((m) => `${m.ten} ${so(m.so)} ${m.dv}${m.ngoai ? ' (ngoài phiếu)' : ''}`.trim()).join(', ')}</span>
+    <div class="ivt-c1"><span class="ivt-cmu" aria-hidden="true">↳</span><b>${x.ten}</b><span>${x.mon.map((m) => `${m.ten} ${so(m.so)} ${m.dv}${m.ngoai ? ' (ngoài phiếu)' : ''}${m.coThe ? ` (${m.coThe < m.so ? so(m.coThe) + ' ' : ''}có thể là hàng giao bù)` : ''}`.trim()).join(', ')}</span>
       <span class="st-meta">· ${x.nguon}</span><span class="pill ${xong ? 'ok' : 'warn'}">${xong ? 'Đã xong' : `Bước ${x.dang + 1}/${x.buoc.length}`}</span></div>
     <div class="ivt-cbs">${x.buoc.map((b, i) => html`${i ? html`<span class="ivt-cmt" aria-hidden="true">→</span>` : ''}<span class="ivt-cb ${b.xong ? 'xong' : i === x.dang ? 'dang' : 'sau'}"><span class="ivt-ctr">${b.xong ? '✓' : i + 1}</span>${b.ten}</span>`)}</div>
     ${x.cho ? html`<div class="ivt-ccho">Đang chờ <b>${x.cho.ai}</b>: ${x.cho.viec}</div>` : ''}

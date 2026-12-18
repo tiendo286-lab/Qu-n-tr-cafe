@@ -31,8 +31,8 @@ export function makeNh(T, me) {
   const json = (i, m = money()) => {
     const L = lines(i.id); const off = i.state !== 'dang_chuyen';
     const qty = (l) => l.qty_checked ?? l.qty_received;
-    const eff = (l) => (qty(l) || 0) - (l.split_qty || 0);   // tệp 211: trừ phần hàng thừa đã tách sang phiếu khác
-    const nMis = L.filter((l) => off && (l.split_qty == null ? !eq(l.qty_invoice, qty(l)) : l.qty_invoice != null && !eq(l.qty_invoice, eff(l))) && !(l.qty_invoice == null && !eff(l))).length;
+    const eff = (l) => (qty(l) || 0) - (l.split_qty || 0) - linkQty(l.id);   // tệp 211: trừ phần hàng thừa đã tách sang phiếu khác · tệp 324: trừ phần đã ghi là hàng giao bù
+    const nMis = L.filter((l) => off && (l.split_qty == null ? !eq(l.qty_invoice, qty(l) == null ? null : qty(l) - linkQty(l.id)) : l.qty_invoice != null && !eq(l.qty_invoice, eff(l))) && !(l.qty_invoice == null && !eff(l))).length;
     const nUnph = L.filter((l) => off && (qty(l) || 0) > 0 && !tags(l.id)).length;
     const nUnchk = off ? L.filter((l) => !l.checked_at).length : 0;
     const miss = [];
@@ -45,7 +45,8 @@ export function makeNh(T, me) {
       created_by: name(i.created_by), received_by: name(i.received_by), received_by_id: i.received_by, recon_by: name(i.recon_by), plan_by: name(i.plan_by), truoc_by: name(i.truoc_by), truoc_recv_by: name(i.truoc_recv_by), kt_at: i.kt_at || null, kt_by: name(i.kt_by),
       received_shift: T.shift_reports.find((r) => r.id === i.received_report_id)?.shift,
       staff_edit: ['da_nhan', 'cho_hoa_don'].includes(i.state) && !i.recon_at && !L.some((l) => l.checked_at),   // tệp 318: sửa tới khi quản lý soát món đầu
-      lines: L.map((l) => ({ ...l, price: m ? l.price : null, amount: m ? l.amount : null, qty: qty(l), checked_by: name(l.checked_by), photos: tags(l.id), kt_checked_at: l.kt_checked_at || null, kt_checked_by: name(l.kt_checked_by) })),
+      lines: L.map((l) => ({ ...l, price: m ? l.price : null, amount: m ? l.amount : null, qty: qty(l), checked_by: name(l.checked_by), photos: tags(l.id), kt_checked_at: l.kt_checked_at || null, kt_checked_by: name(l.kt_checked_by),
+        bu_link: linkQty(l.id), bu_co: buCo(i, l) })),   // tệp 324
       photos: photosOf(i.id).map((p) => ({ id: p.id, path: p.path, by: name(p.created_by), at: p.created_at, lines: T.delivery_photo_lines.filter((x) => x.photo_id === p.id).map((x) => x.line_id) })),
       n_lines: L.length, n_mismatch: nMis, n_unphoto: nUnph, n_unchecked: nUnchk, missing: miss, complete: i.state === 'da_nhan' && !nUnph && !nUnchk,
       files: m ? T.delivery_invoice_files.filter((f) => f.invoice_id === i.id) : [],   // tệp 243
@@ -140,6 +141,12 @@ export function makeNh(T, me) {
   const BU_HAS = 'Món này đã có lần nhận hàng giao bù — xử lý ở trang Hàng hoá, dòng "Hàng thiếu" của phiếu gốc: quản lý xác nhận rồi kế toán chốt số (hoặc kế toán bỏ chốt, quản lý bỏ xác nhận, xoá lần nhận bù) trước.';   // tệp 323
   const buSame = (f, l) => { const fl = T.delivery_lines.find((x) => x.id === f.line_id) || {}; return fl.code && l.code ? fl.code === l.code : String(f.name).trim().toLowerCase() === String(l.name).trim().toLowerCase(); };
   const thuaOf = (l) => Math.max(0, (l.qty_checked ?? l.qty_received ?? 0) - (l.qty_invoice ?? 0));
+  // tệp 324: số thừa CÓ THỂ là hàng giao bù (trùng món kho đang nợ của cơ sở, chưa ghi) — chỉ khi lần nhận có phiếu xuất, chưa đối soát xong
+  const buCo = (i, l) => {
+    if (!i.doc_no || i.split_from || i.recon_at || l.bu_followup_id || !(thuaOf(l) > 0)) return 0;
+    const left = T.delivery_followups.filter((f) => f.kind === 'bu' && f.status === 'cho' && f.branch_id === i.branch_id && f.invoice_id !== i.id && buSame(f, l)).reduce((a, f) => a + Math.max(buLeft(f.id, l.id), 0), 0);
+    return Math.max(Math.min(thuaOf(l), left) - linkQty(l.id), 0);
+  };
   const buLeft = (fid, exceptLine) => { const f = T.delivery_followups.find((x) => x.id === fid); return f.qty - buGot(fid) - T.delivery_bu_links.filter((k) => k.followup_id === fid && !k.bu_item_id && k.line_id !== exceptLine).reduce((a, k) => a + Number(k.qty), 0); };
   const buApply = (i) => {
     T.delivery_bu_links.filter((k) => !k.bu_item_id && lines(i.id).some((l) => l.id === k.line_id)).forEach((k) => {

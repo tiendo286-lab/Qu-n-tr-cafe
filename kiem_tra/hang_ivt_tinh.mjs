@@ -196,5 +196,43 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   eq([d3.dang, d3.buoc[3].xong], [4, true], 'phiếu tách đã trả → dòng con thừa xong cả bước Trả kho');
   const P4 = ghepPhieu({ rows: [tach({ ivt_at: null })] }, { rows: [t(2501, 40, { tach: true })] });   // phiếu gốc ở tháng khác
   eq(P4.length === 1 && [P4[0].choNhap, P4[0].cho.ai], [true, 'Kế toán'], 'phiếu tách đứng một mình (gốc ở tháng khác) vẫn chờ kế toán tích, không chờ soát'); }
+// tệp 324 (anh Tiến 18/12 tối "Sửa cả 4 chỗ"): hàng thừa trừ phần đã ghi là hàng giao bù (bu_link); nhắc "có thể là hàng giao bù" (bu_co);
+// Việc của tôi đếm cả việc xác nhận / chốt hàng bù khi phiếu còn món kho nợ
+{ const g = (o = {}, tt = {}) => ghepPhieu({ rows: [row(1701, 'LHP', '18', 100, o)] }, { rows: [t(1701, 100, tt)] })[0];
+  const sua = (rec, chk, x = {}) => ({ ...ln('SỮA', 12, rec, 1, chk), ...x });
+  // 1. chưa soát, sữa thừa 2 trùng món kho nợ (bu_co 2) → dòng Hàng thừa chờ quản lý xem có phải hàng giao bù, không giục Kho tổng
+  const A = g({ recon_at: null, kt_at: null, ivt_at: null, lines: [sua(14, null, { bu_co: 2, bu_link: 0 })] });
+  const dA = dongCon(A).find((x) => x.k === 'thua');
+  eq(dA && dA.cho && dA.cho.ai, 'Quản lý LHP', 'có thể là hàng giao bù → chờ quản lý, không phải Kho tổng');
+  eq(!!(dA && /hàng kho giao bù/.test(dA.cho.viec) && /SỮA 2 Hộp/.test(dA.cho.viec)), true, dA && dA.cho && dA.cho.viec);
+  eq(dA && dA.mon[0].coThe, 2, 'món ghi số có thể là hàng bù');
+  eq(/có thể là hàng giao bù/.test(buocCua(A).buoc[1].chu), true, 'bước ② nhắc có thể là hàng giao bù: ' + buocCua(A).buoc[1].chu);
+  // 2. quản lý đã ghi 2 là hàng giao bù (bu_link 2) → hết hàng thừa: không còn dòng Hàng thừa, bước ② không ghi "Thừa"
+  const B = g({ kt_at: null, ivt_at: null, lines: [sua(14, 14, { bu_link: 2, bu_co: 0 })] });
+  eq(dongCon(B).filter((x) => x.k === 'thua').length, 0, 'ghi 2 là hàng bù → không còn dòng Hàng thừa');
+  eq(/Thừa/.test(buocCua(B).buoc[1].chu), false, 'bước ② không ghi Thừa: ' + buocCua(B).buoc[1].chu);
+  eq([B.mon[0].ghi, B.mon[0].bu], ['Khớp', 2], 'món: thừa 2 mà ghi 2 là hàng bù → khớp');
+  // 3. thừa 3, ghi 2 là hàng bù → còn thừa 1 thật → Kho tổng làm phiếu cho 1
+  const C = g({ kt_at: null, ivt_at: null, lines: [sua(15, 15, { bu_link: 2, bu_co: 0 })] });
+  const dC = dongCon(C).find((x) => x.k === 'thua');
+  eq([dC && dC.mon[0].so, dC && dC.cho && dC.cho.ai, C.mon[0].ghi], [1, 'Kho tổng', 'Thừa 1'], 'còn thừa 1 thật → kho làm phiếu cho 1');
+  // 4. Việc của tôi: phiếu cũ còn món kho nợ (chờ Kho tổng) mà có lần nhận bù chờ quản lý → vào Việc của tôi của quản lý; chờ kế toán chốt → của kế toán
+  const F1 = [{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 0, cho_ql: 0, cho_kt: 0, items: [] }, { id: 2, name: 'ĐƯỜNG', unit: 'Kg', qty: 1, got: 1, cho_ql: 1, cho_kt: 0, items: [] }];
+  const L2 = [ln('SỮA', 12, 10), { ...ln('ĐƯỜNG', 6, 5), unit: 'Kg' }];
+  const D = g({ ivt_at: null, lines: L2, thieu: F1 }, { thieu: 2 });
+  eq([D.choAi, D.cho && D.cho.ai], ['kho', 'Kho tổng'], 'việc chính vẫn là kho mang sang');
+  eq((D.cho2 || []).map((c) => c.ai), ['Quản lý LHP'], 'thêm: quản lý xác nhận hàng bù');
+  eq(['ql', 'qlt', 'kt', 'chu'].map((v) => locPhieu([D], 'toi', v).length), [1, 1, 0, 0], 'Việc của tôi: quản lý thấy phiếu có hàng bù chờ xác nhận');
+  const F2 = [F1[0], { ...F1[1], cho_ql: 0, cho_kt: 1 }];
+  const E = g({ ivt_at: null, lines: L2, thieu: F2 }, { thieu: 2 });
+  eq((E.cho2 || []).map((c) => c.ai), ['Kế toán'], 'thêm: kế toán chốt hàng bù');
+  eq(['ql', 'kt'].map((v) => locPhieu([E], 'toi', v).length), [0, 1], 'Việc của tôi: kế toán thấy phiếu có hàng bù chờ chốt');
+  eq((g({ ivt_at: null, lines: [ln('SỮA', 12, 10)], thieu: [F1[0]] }, { thieu: 1 }).cho2 || []).length, 0, 'không có lần nhận bù chờ → không thêm ai');
+  // phiếu đang chờ kế toán soát mà kho đã giao bù chờ quản lý xác nhận → quản lý cũng thấy
+  const G = g({ kt_at: null, ivt_at: null, lines: L2, thieu: F1 }, { thieu: 2 });
+  eq([G.cho && G.cho.ai, (G.cho2 || []).map((c) => c.ai).join()], ['Kế toán', 'Quản lý LHP'], 'chờ kế toán soát + hàng bù chờ quản lý');
+  // 5. hàng thừa ngoài phiếu ghi hết là hàng bù → không còn thừa
+  const H = g({ kt_at: null, ivt_at: null, lines: [{ ...ln('ĐƯỜNG', null, 1, 1, 1), bu_link: 1, bu_co: 0 }] });
+  eq(dongCon(H).filter((x) => x.k === 'thua').length, 0, 'ngoài phiếu ghi hết là hàng bù → không còn dòng Hàng thừa'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

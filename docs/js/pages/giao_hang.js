@@ -386,8 +386,11 @@ async function reconPage(id, editable0, can) {
     const act = (l, big) => (l.checked_at ? html`<span class="pill ok">✓ ${qlKhac(l) ? `QL thấy ${q3(qlSo(l))}` : 'đúng'}</span>${can2 ? html`<button type="button" class="btn sm secondary gh-un">Bỏ</button>` : ''}`
       : can2 ? html`${big ? html`<button type="button" class="btn sm gh-ok gh-one">✓ Đúng như NV</button>` : ''}<button type="button" class="btn sm secondary gh-fix">Sai — tôi thấy là…</button>` : html`<span class="pill mute">chưa soát</span>`);
     const thumb = (l) => { const p = photoOf(l); return p ? html`<a target="_blank" rel="noopener" class="ds-thumb"><img data-path="${p.path}" alt="Ảnh ${l.name}"></a>` : html`<span class="ds-thumb ds-noph">không có ảnh</span>`; };
-    const bu = doc ? L.filter((l) => !isEx(l) && qOf(l) < Number(l.qty_invoice)) : []; const bs = doc ? L.filter((l) => isEx(l) ? qOf(l) > 0 : qOf(l) > Number(l.qty_invoice)) : [];
-    const amt = (l) => (isEx(l) ? `${q3(qOf(l))} ${l.unit || ''}` : `${q3(Math.abs(qOf(l) - Number(l.qty_invoice)))} ${l.unit || ''}`).trim();
+    // tệp 324 (anh Tiến 18/12 "Sửa cả 4 chỗ"): phần quản lý đã ghi là hàng giao bù (bu_link) không tính là hàng thừa — máy chủ cũng không tách phần này
+    const bk = (l) => Number(l.bu_link || 0); const qT = (l) => qOf(l) - bk(l);
+    const bu = doc ? L.filter((l) => !isEx(l) && qOf(l) < Number(l.qty_invoice)) : []; const bs = doc ? L.filter((l) => isEx(l) ? qT(l) > 0 : qT(l) > Number(l.qty_invoice)) : [];
+    const gb = doc ? L.filter((l) => bk(l) > 0) : [];
+    const amt = (l) => (isEx(l) ? `${q3(qT(l))} ${l.unit || ''}` : `${q3(Math.abs((qOf(l) > Number(l.qty_invoice) ? qT(l) : qOf(l)) - Number(l.qty_invoice)))} ${l.unit || ''}`).trim();
     const photos = d.photos.map((p, i) => ({ p, i, ls: (p.lines || []).map((x) => byId.get(x)).filter((l) => l && !isLech(l)) })).filter((x) => x.ls.length);
     const noPh = S2.filter((l) => !photoOf(l));
     box.innerHTML = str(html`<div class="page-head"><div><a href="${qs(HH, { cn: d.branch_id })}" class="st-meta">‹ Hàng hoá</a><h1>${can2 ? 'Đối soát' : 'Lần giao'} · ${d.doc_no || 'chưa có phiếu xuất'}</h1>
@@ -408,7 +411,7 @@ async function reconPage(id, editable0, can) {
           ${S1.length ? html`<div class="st-meta">${S1.map((l) => `${l.name} ${isEx(l) ? 'ngoài phiếu ' + q3(l.qty_received) : Number(l.qty_received) === 0 ? 'không nhận' : Number(l.qty_received) < Number(l.qty_invoice) ? 'thiếu ' + q3(Number(l.qty_invoice) - Number(l.qty_received)) : 'thừa ' + q3(Number(l.qty_received) - Number(l.qty_invoice))} ${l.unit || ''}`).join(' · ')}</div>` : ''}
           ${d.receive_note && !S1.length ? html`<div class="ds-nt">Ghi chú NV: ${d.receive_note}</div>` : ''}
           ${S1.length ? html`<h3 class="ds-h">⚠ Món lệch &amp; ngoài phiếu — xem trước</h3>${S1.map((l) => html`<div class="ds-lech ${isEx(l) ? 'ex' : ''} ${l.checked_at ? 'done' : ''}" data-l="${l.id}">${thumb(l)}
-              <div class="grow"><b>${l.name}</b>${doi(l)}${isEx(l) ? html` <span class="pill off">ngoài phiếu</span>` : ''}${l.split_qty != null ? html` <span class="pill info ds-split-tag">→ đã chuyển ${q3(l.split_qty)} ${l.unit || ''} sang phiếu nhận chưa có phiếu xuất</span>` : ''}
+              <div class="grow"><b>${l.name}</b>${doi(l)}${isEx(l) ? html` <span class="pill off">ngoài phiếu</span>` : ''}${l.split_qty != null ? html` <span class="pill info ds-split-tag">→ đã chuyển ${q3(l.split_qty)} ${l.unit || ''} sang phiếu nhận chưa có phiếu xuất</span>` : ''}${bk(l) > 0 ? html` <span class="pill info ds-gb-tag">→ ${q3(bk(l))} ${l.unit || ''} là hàng giao bù của lần nhận trước</span>` : ''}
                 <div class="ds-cmp"><span>Phiếu</span><span>NV đếm</span><span>${qlKhac(l) ? 'QL thấy' : 'Lệch'}</span>
                   <b>${isEx(l) ? '—' : `${q3(l.qty_invoice)} ${l.unit || ''}`}</b><b>${q3(l.qty_received)} ${l.unit || ''}</b><span>${qlKhac(l) ? html`<b>${q3(qlSo(l))}</b> · ` : ''}${diff(l)}</span></div>
                 ${nvNote(l) ? html`<div class="ds-nt">NV: ${nvNote(l)}</div>` : ''}${l.check_note ? html`<div class="ds-nt">QL: ${l.check_note}</div>` : ''}</div>
@@ -433,7 +436,7 @@ async function reconPage(id, editable0, can) {
       ${!d.recon_at && d.state !== 'dang_chuyen' ? html`<section class="ds-sum"><b>3. Xác nhận đối soát xong</b>
           ${nUn ? html`<div class="st-meta2">Còn ${nUn} món chưa đối soát.</div>` : ''}
           ${!d.has_doc ? html`<div class="ds-lock">🔒 Chờ kế toán tải <b>hoá đơn bù</b> (nhân viên không có hoá đơn giao) — vẫn đối soát từng món được, chưa xác nhận xong được.</div>` : ''}
-          ${doc ? html`<div class="st-meta2">${bu.length ? html`→ Chờ giao bù: ${bu.map((l) => `${l.name} ${amt(l)}`).join(', ')}<br>` : ''}${bs.length ? html`→ ${d.split_from ? 'Chờ hoá đơn bổ sung' : 'Hàng thừa — tách thành phiếu nhận chưa có phiếu xuất (kế toán ghép phiếu xuất của kho)'}: ${bs.map((l) => `${l.name} ${amt(l)}${isEx(l) ? ' (ngoài phiếu)' : ''}`).join(', ')}` : ''}${!bu.length && !bs.length ? 'Nhận đủ — không có món chuyển sang Kiểm soát.' : ''}</div>`
+          ${doc ? html`<div class="st-meta2">${bu.length ? html`→ Chờ giao bù: ${bu.map((l) => `${l.name} ${amt(l)}`).join(', ')}<br>` : ''}${gb.length ? html`<span id="gh-gb-tom">→ Là hàng giao bù của lần nhận trước (không tính là hàng thừa): ${gb.map((l) => `${l.name} ${q3(bk(l))} ${l.unit || ''}`.trim()).join(', ')}</span><br>` : ''}${bs.length ? html`→ ${d.split_from ? 'Chờ hoá đơn bổ sung' : 'Hàng thừa — tách thành phiếu nhận chưa có phiếu xuất (kế toán ghép phiếu xuất của kho)'}: ${bs.map((l) => `${l.name} ${amt(l)}${isEx(l) ? ' (ngoài phiếu)' : ''}`).join(', ')}` : ''}${!bu.length && !bs.length ? 'Nhận đủ — không có món chuyển sang Kiểm soát.' : ''}</div>`
             : html`<div class="st-meta2">Chưa có phiếu xuất trên web — món lệch sẽ tự sang Kiểm soát khi kế toán ghép phiếu xuất.</div>`}
           ${can2 ? html`<button type="button" class="btn gh-ok" id="gh-done" ${nUn || !d.has_doc ? 'disabled' : ''}>XÁC NHẬN XONG · sang lần giao tiếp ›</button>` : ''}</section>` : ''}
       ${can('doi_soat') && d.state === 'cho_hoa_don' && !d.doc_no && !d.split_from ? html`<div style="text-align:right"><button type="button" class="btn sm secondary danger" id="gh-rdel">Xoá phiếu nhận nhầm…</button></div>` : ''}`);

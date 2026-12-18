@@ -18,9 +18,18 @@ const choXn = (mine) => { const all = mine.flatMap((p) => p.items || []); const 
   return !n ? 'quản lý đã xác nhận' : n < all.length ? `còn ${n} món chờ quản lý xác nhận` : 'chờ quản lý xác nhận'; };
 
 export async function render({ params, can }) {
-  const G = await rpc('app_gh_bu_inbox', { p_branch: null });
+  const [G, IN] = await Promise.all([rpc('app_gh_bu_inbox', { p_branch: null }), rpc('app_gh_inbox', { p_branch: null }).catch(() => null)]);
   const { brs, br, BR } = await branchesFor(params, G, can);
   const owed = (G.owed || []).filter((x) => x.branch_id === br);
+  // tệp 324 (anh Tiến 18/12 "Sửa cả 4 chỗ"): chuyến hàng mới chưa soát có phần dư trùng món kho đang nợ (bu_co) hoặc quản lý đã ghi là hàng bù (bu_link)
+  // → nhắc nhân viên: có thể chính là hàng bù, đừng ghi lại ở đây (ghi hai lần thì kho bị tính nợ sai)
+  const nm = (s) => String(s || '').trim().toLowerCase();
+  const moi = ((IN && IN.rows) || []).filter((r) => r.branch_id === br && !r.recon_at && r.doc_no);
+  const duOf = (x) => moi.flatMap((r) => (r.lines || []).filter((l) => nm(l.name) === nm(x.name) && (Number(l.bu_co || 0) > 0 || Number(l.bu_link || 0) > 0))
+    .map((l) => ({ doc: r.doc_no, co: Number(l.bu_co || 0), da: Number(l.bu_link || 0), dv: l.unit || x.unit || '' })));
+  const nhac = (x) => duOf(x).map((u) => html`<div class="gb-du">${u.da > 0
+    ? `Chuyến hàng mới (phiếu ${u.doc}): quản lý đã ghi ${q3(u.da)} ${u.dv} là hàng bù cho món này. Đừng ghi lại ở đây.`
+    : `Chuyến hàng mới (phiếu ${u.doc}) có ${q3(u.co)} ${u.dv} dư trùng món này — có thể chính là hàng bù. Quản lý sẽ ghi số lúc soát chuyến đó; đừng ghi lại ở đây.`}</div>`);
   const mine = (G.mine || []).filter((p) => p.branch_id === br);
   const nOwed = (id) => (G.owed || []).filter((x) => x.branch_id === id).length;
   const groups = []; owed.forEach((x) => { let g = groups.find((y) => y.id === x.invoice_id); if (!g) { g = { id: x.invoice_id, doc_no: x.doc_no, date: x.received_date, rows: [] }; groups.push(g); } g.rows.push(x); });
@@ -30,7 +39,7 @@ export async function render({ params, can }) {
       ${brs.length > 1 ? html`<nav class="branch-tabs" aria-label="Cơ sở">${brs.map((b) => html`<a class="${b.id === br ? 'on' : ''}" href="${qs(BU, { cn: b.id })}">${b.code}${nOwed(b.id) ? html` <span class="badge">${nOwed(b.id)}</span>` : ''}</a>`)}</nav>` : ''}
       ${groups.length ? html`<section class="card stack" style="gap:8px" id="gb-owed"><b>Kho còn nợ — ${BR.code || ''} <span class="st-meta">(${owed.length} món)</span></b>
           ${groups.map((g) => html`<div class="gb-g"><div class="gb-gh">Phiếu ${g.doc_no || '(chưa có số)'}${g.date ? ` · nhận ${d5(g.date)}` : ''}</div>
-            ${g.rows.map((x) => html`<div class="gh-li"><div class="grow"><b>${x.name}</b><span class="st-meta">còn thiếu <b class="${x.days >= 7 ? 'gb-old' : ''}">${q3(x.left)} ${x.unit || ''}</b>${Number(x.got) > 0 ? ` · đã nhận bù ${q3(x.got)}/${q3(x.qty)}` : ''}${x.days >= 7 ? html` · <b class="gb-old">chờ ${x.days} ngày</b>` : ''}</span></div></div>`)}</div>`)}</section>
+            ${g.rows.map((x) => html`<div class="gh-li"><div class="grow"><b>${x.name}</b><span class="st-meta">còn thiếu <b class="${x.days >= 7 ? 'gb-old' : ''}">${q3(x.left)} ${x.unit || ''}</b>${Number(x.got) > 0 ? ` · đã nhận bù ${q3(x.got)}/${q3(x.qty)}` : ''}${x.days >= 7 ? html` · <b class="gb-old">chờ ${x.days} ngày</b>` : ''}</span>${nhac(x)}</div></div>`)}</div>`)}</section>
           ${G.can_recv ? html`<label class="gh-cam"><input type="file" accept="image/*" capture="environment" id="gb-shot" hidden><span class="gh-shot"></span><b>📷 NHẬN HÀNG GIAO BÙ</b>
               <span class="st-meta">Bày hàng giao bù ra → chụp → tick các món có trong ảnh</span></label>` : ''}`
         : html`<div class="card st-meta" id="gb-none">Kho không còn nợ món nào của ${BR.code || 'cơ sở này'}.</div>`}
@@ -59,7 +68,7 @@ export async function render({ params, can }) {
     const url = URL.createObjectURL(file); const box = $('#gb-pick');
     box.innerHTML = str(html`<section class="card stack gh-pickc" style="gap:8px"><img class="gh-prev" src="${url}" alt="Ảnh vừa chụp">
       <b>Món giao bù có trong ảnh này?</b><span class="st-meta">Tick món → số tự điền bằng số còn thiếu. Kho bù ít hơn thì sửa số; phần còn lại vẫn nằm trong danh sách nợ.</span>
-      <div>${groups.map((g) => html`<div class="gb-gh">Phiếu ${g.doc_no || '(chưa có số)'}${g.date ? ` · ${d5(g.date)}` : ''}</div>${g.rows.map((x) => html`<div class="gh-sel" data-f="${x.followup_id}"><label class="gh-chk"><input type="checkbox" class="gh-c"><span><b>${x.name}</b><span class="st-meta">còn thiếu ${q3(x.left)} ${x.unit || ''}</span></span></label>
+      <div>${groups.map((g) => html`<div class="gb-gh">Phiếu ${g.doc_no || '(chưa có số)'}${g.date ? ` · ${d5(g.date)}` : ''}</div>${g.rows.map((x) => html`<div class="gh-sel" data-f="${x.followup_id}"><label class="gh-chk"><input type="checkbox" class="gh-c"><span><b>${x.name}</b><span class="st-meta">còn thiếu ${q3(x.left)} ${x.unit || ''}</span>${nhac(x)}</span></label>
           <input class="input sm gh-q" inputmode="decimal" autocomplete="off" disabled aria-label="Số nhận bù ${x.name}"></div>`)}`)}</div>
       <div class="gh-max st-meta" hidden>Mỗi ảnh tối đa ${MAX} món — chụp ảnh khác cho các món còn lại.</div>
       <div class="gh-err"></div>
@@ -98,6 +107,7 @@ export async function render({ params, can }) {
 const GB_CSS = html`<style>
   .gb-g + .gb-g { margin-top: 6px; } .gb-gh { font-weight: 700; font-size: 13.5px; color: var(--muted); padding: 6px 0 2px; border-top: 1px dashed var(--line); } .gb-g:first-of-type .gb-gh { border-top: 0; }
   .gb-old { color: #b42318; }
+  .gb-du { background: #fffaf0; border-left: 3px solid #e9b44c; padding: 3px 8px; font-size: 12.5px; border-radius: 4px; margin-top: 4px; color: var(--ink); overflow-wrap: anywhere; }
   .gb-ph { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); } .gb-ph:first-of-type { border-top: 0; }
   .gb-ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: #1f2622; display: block; } .gb-ph .grow { min-width: 0; overflow-wrap: anywhere; }
 </style>`;
