@@ -34,6 +34,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
 18. Anh hỏi "đồng ý thừa định biên được xác nhận ở bước nào" (em: bước 3, ô Xử lý dòng đầu cơ sở) và "khi tích xong hết lúc nào sẽ là lúc sửa hrm" (em: khi bấm Chốt ngày, lượt máy kế tiếp) → anh: **"đổi nút chốt ngày xuống dưới, bấm chốt ngày xong hrm làm những gì t cần ghi lại lịch sử, khi làm xong có nút kiểm tra"** → (a) nút Chốt ngày dời xuống **cuối trang ngày**; (b) ngày đã chốt có **Lịch sử sửa HRM**: ghi mọi việc từ lúc chốt (ai chốt, đã chọn gì, máy làm gì lúc nào, kết quả, các lần kiểm tra, HRM đổi sau chốt, mở lại ngày); (c) máy làm xong hết việc thì hiện **nút Kiểm tra** (mục 5, 7, 8).
 19. Anh hỏi **"tab theo nhân viên hiện những gì cho t xem ảnh"** → em vẽ khung riêng cho thẻ Theo nhân viên (bản vẽ: khung "thẻ Theo nhân viên", mẫu giữa tháng 18/12): giữ đủ mọi cột thẻ bây giờ đang có, thêm cột Ngày đã chốt, cột Còn việc theo màu mới — chờ anh xem (mục 7).
 20. Xem ảnh xong anh nói: **"theo t nên để theo từng nhân viên cả tháng k hiện tất cả nhân viên"** → thẻ Theo nhân viên **mỗi lần chỉ hiện một người**: chọn người, hiện cả tháng của người đó; bỏ bảng mọi người cùng lúc (mục 7).
+21. Chỉ vào dòng 08/12 của 906 – Hoa ("HRM đổi sau chốt", "−200.000 · lúc chốt: 0"): **"đoạn này hiện lịch sử -200 ngày 15 sửa về 0 ngày 16"** → mỗi dòng ca có HRM đổi sau chốt hiện **lịch sử số HRM của ca đó theo ngày**: lúc chốt → từng lần đổi (ngày, số mới, đổi gì) → sửa về như lúc chốt thì "✓ Khớp lại · ngày", **vẫn giữ lịch sử** (mục 7, 8). Bản vẽ đổi mẫu Hoa 08/12 theo đúng ví dụ của anh: 15/12 HRM phạt lại −200.000, 15/12 Chủ bấm Cho máy gỡ lịch lại, 16/12 về 0.
 
 ## 2. Ý tưởng
 
@@ -171,7 +172,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
   2. **Khung người đó**: tên · mã · nhãn (trả ngoài, lương tháng, thử việc · không lương, nghỉ việc · không lương, kế toán, chấm trên HRM) · **Ngày đã chốt** x / y (còn ngày nào) · **Còn việc**: từng việc một dòng, màu như trang ngày (cam chưa chọn cách xử lý · tím máy sẽ làm / đang làm · đỏ HRM đổi sau chốt), kèm ngày bấm sang trang ngày; không còn việc thì "✓ Không còn việc".
   3. **Bảng cả tháng tới nay** (giữ đủ số thẻ bây giờ có cho từng người): hai dòng Web (phiếu ca) | HRM (file Báo cáo lương) × Số ca · Giờ · Lương · Phạt · Cộng · Trừ · Quên chấm công · Tiền ăn thông ca · Thực nhận; dòng Chênh (HRM − Web). Thực nhận = Lương + Cộng − Trừ − Phạt, không tính tiền ăn thông ca; người lương tháng ghi "lương tháng", không tính chênh; người trả ngoài: HRM ghi rõ phần tiền mặt đã trả.
   4. **Dải 31 ngày của người đó**: mỗi ngày một ô — ✓ đã chốt, khớp · trắng chưa chốt · cam / tím / đỏ theo việc · "—" không có ca · viền đứt chưa tới ngày; bấm ô thì xuống dòng ca của ngày đó.
-  5. **Từng ca trong tháng** (mọi ca, không gộp): Ngày · ca · cơ sở (dưới là ghi chú: lý do nghỉ, ai làm thay, làm hộ ai, x2; chữ đỏ khi bị phạt bỏ ca / trừ x2) · Giờ web / HRM · Lương web · HRM thực nhận · Tiền ăn thông ca · Chênh · Chốt (đã chốt / chưa chốt) · Việc (✓ Khớp · Theo HRM xám · tím · cam · đỏ "HRM đổi sau chốt" kèm số lúc chốt). Cuối bảng: khoản cộng / trừ ngoài ca của người đó (nhập ở Cuối tháng) và dòng Cộng tháng. Bấm ngày sang trang ngày.
+  5. **Từng ca trong tháng** (mọi ca, không gộp): Ngày · ca · cơ sở (dưới là ghi chú: lý do nghỉ, ai làm thay, làm hộ ai, x2; chữ đỏ khi bị phạt bỏ ca / trừ x2) · Giờ web / HRM · Lương web · HRM thực nhận · Tiền ăn thông ca · Chênh · Chốt (đã chốt / chưa chốt) · Việc (✓ Khớp · Theo HRM xám · tím · cam · đỏ "HRM đổi sau chốt" · "✓ Khớp lại · ngày"); ca nào HRM từng đổi sau chốt thì ô Việc có **Lịch sử HRM ca này** (anh 18/12: "hiện lịch sử -200 ngày 15 sửa về 0 ngày 16"): "09/12 chốt: 0 · 15/12: −200.000 · HRM phạt lại · 16/12: 0 · máy gỡ lịch lại", kèm đường sang Lịch sử sửa HRM của ngày; ô ngày đó ở dải 31 ngày ghi "sửa". Cuối bảng: khoản cộng / trừ ngoài ca của người đó (nhập ở Cuối tháng) và dòng Cộng tháng. Bấm ngày sang trang ngày.
   6. **Bỏ** (theo ý anh): bảng mọi người cùng lúc, hàng lọc theo cột (Có / Không có phạt, cộng, trừ…; chênh; còn việc), dòng "Cộng N người". Tổng tháng của mọi người xem ở thẻ Cuối tháng (bảng Tổng tháng theo quán).
 - **Điện thoại 390** (không vẽ mẫu — anh 18/12: "sẽ chỉ vẽ bản web"; có cần bản điện thoại riêng hay không, hỏi anh lúc lên kế hoạch): dải ngày vuốt ngang, các danh sách xếp dọc, lương cả ngày: dòng đầu từng ca rồi từng cơ sở (Web | HRM · chênh · nút "+N khớp" để hiện người khớp), dưới là khối từng người lệch (không bảng ngang).
 - Bỏ: khung Chốt tuần (thay bằng Chốt ngày), lịch 31 ô kiểu cũ, các khung giải thích luôn mở (gập lại).
@@ -195,6 +196,8 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - HRM khớp số đích (số web, hoặc số HRM nếu anh đã chọn "Theo HRM") → ✅.
 - Khác số đích nhưng đang có việc máy / việc anh tự sửa chưa xong → 🔒 xanh "máy đang sửa" / "chờ anh sửa".
 - Khác số đích mà không do việc đã giao → 🔴 **HRM đổi sau chốt**: chấm công mới, lương đổi, phạt mới, phiếu mất / thêm, người không có ca mới xuất hiện, người trả ngoài có công. Ghi "lúc chốt → bây giờ".
+- Đã 🔴 rồi mà lần tải sau HRM về đúng số đích (anh sửa, hoặc máy gỡ lịch lại / lập lại phiếu) → ✅ **"Khớp lại · ngày"**, hết đỏ, không phải bấm gì.
+- **Lịch sử ở từng dòng** (anh 18/12: "đoạn này hiện lịch sử -200 ngày 15 sửa về 0 ngày 16"): dòng ca nào HRM từng đổi sau chốt thì hiện lịch sử số HRM của ca đó theo ngày máy lấy file — lúc chốt → mỗi lần đổi (ngày · số mới · đổi gì) → về như lúc chốt. Hiện ở bảng của trang ngày, ở phần "HRM đổi sau chốt" (ca đã về: một dòng xanh "Đã về như lúc chốt" kèm lịch sử) và ở thẻ Theo nhân viên. Lấy từ Lịch sử sửa HRM của ngày (lọc theo người · ca · cơ sở), không xoá khi đã khớp lại.
 
 **Xử lý 🔴** (giữ đúng ý "chốt cứng" — không có nút "nhận luôn số HRM" khi ngày đang khoá):
 - **Cho máy sửa lại theo số đã chốt** — khi là loại máy sửa được (phạt quay lại → gỡ lịch lại; phiếu bị xoá → lập lại).
@@ -258,6 +261,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 15. **Lịch sử sửa HRM** của mỗi ngày đã chốt — ghi mọi việc, không xoá (mục 8).
 16. **Nút Kiểm tra** khi máy làm xong (mục 8).
 17. **Thẻ Theo nhân viên: mỗi lần một người, cả tháng** — không hiện tất cả nhân viên (mục 7).
+18. **Lịch sử số HRM ở từng dòng ca đổi sau chốt** — vd "15/12: −200.000 → 16/12: về 0"; về như lúc chốt thì "Khớp lại", vẫn giữ lịch sử (mục 8).
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
