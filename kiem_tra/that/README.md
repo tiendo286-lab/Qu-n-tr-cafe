@@ -34,6 +34,19 @@ Không đụng máy chủ thật, không đụng HRM.
 - `cau.sql` (`app__cau_goi`, `app__cau_sel`) **chỉ cài vào bản sao**, không phải tệp `supabase/`.
 - Chỉ nối `127.0.0.1:54317`, CSDL `milano_<tên>`; từ chối chạy với bản gốc (`goc`).
 
+## Máy giả + HRM giả (thay tiện ích HRM khi thử)
+
+- `may_gia.py` làm một lượt như tiện ích: hỏi web việc máy của ngày đã chốt, báo xong / lỗi giả, rồi "HRM giả" (`hrm_gia.mjs`) sửa file HRM đang lưu,
+  lưu lại với giờ mới, ghi nhật ký Tính lại lương + Lấy file, cho web so lại các ngày đã chốt. Không đụng HRM thật.
+- Bản sao mới chưa có nhật ký máy: chạy `--chi-lay` trước (như lượt lấy file 08:30) thì ngày mới đủ điều kiện chốt / máy mới nhận việc.
+
+  ```bash
+  ~/Milano_tien_ich/venv_pw/bin/python -I kiem_tra/that/may_gia.py --web http://127.0.0.1:8942 --chi-lay      # chỉ lấy file
+  ~/Milano_tien_ich/venv_pw/bin/python -I kiem_tra/that/may_gia.py --web http://127.0.0.1:8942 [--loi 12,15]  # một lượt việc
+  ~/Milano_tien_ich/venv_pw/bin/python -I kiem_tra/that/may_gia.py --web http://127.0.0.1:8942 --chi-lay --doi MA:2026-12-05:LHP:200000   # HRM đổi số sau chốt
+  ```
+- Bài thử HRM giả: `node kiem_tra/that/hrm_gia_thu.mjs` (mong đợi: ĐẠT).
+
 ## Không làm được trên web thử
 
 - Ghi bảng trực tiếp, kho ảnh, hàm quản trị tài khoản (cấp mật khẩu, khoá…).
