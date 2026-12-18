@@ -35,6 +35,8 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
 19. Anh hỏi **"tab theo nhân viên hiện những gì cho t xem ảnh"** → em vẽ khung riêng cho thẻ Theo nhân viên (bản vẽ: khung "thẻ Theo nhân viên", mẫu giữa tháng 18/12): giữ đủ mọi cột thẻ bây giờ đang có, thêm cột Ngày đã chốt, cột Còn việc theo màu mới — chờ anh xem (mục 7).
 20. Xem ảnh xong anh nói: **"theo t nên để theo từng nhân viên cả tháng k hiện tất cả nhân viên"** → thẻ Theo nhân viên **mỗi lần chỉ hiện một người**: chọn người, hiện cả tháng của người đó; bỏ bảng mọi người cùng lúc (mục 7).
 21. Chỉ vào dòng 08/12 của 906 – Hoa ("HRM đổi sau chốt", "−200.000 · lúc chốt: 0"): **"đoạn này hiện lịch sử -200 ngày 15 sửa về 0 ngày 16"** → mỗi dòng ca có HRM đổi sau chốt hiện **lịch sử số HRM của ca đó theo ngày**: lúc chốt → từng lần đổi (ngày, số mới, đổi gì) → sửa về như lúc chốt thì "✓ Khớp lại · ngày", **vẫn giữ lịch sử** (mục 7, 8). Bản vẽ đổi mẫu Hoa 08/12 theo đúng ví dụ của anh: 15/12 HRM phạt lại −200.000, 15/12 Chủ bấm Cho máy gỡ lịch lại, 16/12 về 0.
+22. Xem trang Cuối tháng: **"trang cuối tháng hơi khó hiểu"** → em vẽ lại thẻ Cuối tháng gọn còn **4 bước (6 – 9)**, mỗi bước một việc: 6 Khoản ngoài ca · 7 Kiểm tra lần cuối (bảng theo quán Web | HRM | Chênh | **Vì sao**) · 8 Chốt tháng (chỉ Chủ) · 9 Gửi phiếu lương (anh tự bấm trên HRM); dải 4 bước ở đầu thẻ (mục 5, 7). Em hỏi bằng nút: khoản ngoài ca đưa lên HRM bằng cách nào (máy tự lập phiếu / giữ tải file).
+23. Anh gõ trả lời: **"Cuối tháng thêm được các khoản ngoài ca ở tab này, nếu tích đẩy được lên web, cho t giao diện"** → bước 6: thêm khoản **ngay trong thẻ Cuối tháng**; mỗi khoản có ô tích **"Đẩy lên HRM"**: tích thì máy lập phiếu cộng / trừ trên HRM ở lượt máy kế tiếp, không phải tải file; chưa tích thì khoản chỉ nằm trên web (bước 7 báo chênh ở quán đó). Em hiểu "lên web" là lên HRM (web HRM) — **chờ anh xác nhận**. Bản vẽ: khung Thêm khoản giữ đúng các ô trang bây giờ đang hỏi (Cộng / Trừ · Số tiền · Nội dung ghi vào phiếu HRM, bắt buộc), thêm chọn Nhân viên · Quán · Ngày vì khoản không gắn với ca (mục 7).
 
 ## 2. Ý tưởng
 
@@ -71,6 +73,7 @@ HRM là nơi tính và trả lương, và **là lương chuẩn** cho phần lư
 - Coi khoản Chủ / Quản lý tổng quyết trên web (x2, trừ, phạt nghỉ) là "lệch tiền, theo HRM" → mất x2 / mất trừ. Các khoản đó luôn ở nhóm A (máy lập phiếu), không bao giờ tự theo HRM.
 - Trang nặng hơn bây giờ, hoặc máy chủ chậm giờ giao ca.
 - Phiếu tiền ăn thông ca lập hai lần (máy lập sau Chốt ngày + file cuối tháng vẫn xuất) → file cuối tháng phải bỏ phiếu thông ca của ngày đã chốt / đã tích "đã làm trên HRM".
+- Khoản ngoài ca lập hai lần trên HRM (máy đã lập rồi mà file dự phòng vẫn xuất, hoặc bỏ tích rồi tích lại sau khi máy đã lập) → mỗi khoản một khoá `dkt:<id>` + dấu "đã làm trên HRM"; khoản đã lên HRM thì ô tích khoá, file dự phòng bỏ qua khoản đó.
 
 ## 4. Trạng thái của một ngày
 
@@ -96,9 +99,11 @@ HRM là nơi tính và trả lương, và **là lương chuẩn** cho phần lư
 4. Bấm **Chốt ngày** — nút ở **cuối trang ngày**, dưới bảng lương (anh 18/12 tối; có nút "Chốt mọi ngày sẵn sàng" để chốt nhiều ngày một lần). Máy sửa HRM các việc đã tích ở lượt máy kế tiếp (15 phút một lần): phiếu x2, phiếu trừ nhờ quản lý tìm, phiếu tiền ăn thông ca khác cơ sở, thêm / gỡ lịch, bù giờ. Mỗi việc ghi vào **Lịch sử sửa HRM** của ngày (mục 8).
 5. Máy làm xong hết việc → hiện **nút Kiểm tra** (anh 18/12 tối). Bấm → máy lấy lại số HRM ở lượt kế tiếp, so từng việc trước → sau → ✅ hoặc báo đỏ; kết quả ghi vào lịch sử. (08:30 hằng ngày máy vẫn tự lấy số và so như cũ.) Có 🔴 thì xử lý (mục 8).
 
-**Cuối tháng**
-6. Khoản ngoài ca: hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền… (như khối "Khoản cộng / trừ không theo ca" bây giờ).
-7. Duyệt phiếu sẽ tải → 8. Tải file, nhập HRM → 9. Lấy số mới, kiểm đủ (mọi ngày ✅, phiếu đủ) → 10. Chốt tháng → 11. Anh gửi phiếu lương trên HRM.
+**Cuối tháng** (thẻ Cuối tháng — anh 18/12 "trang cuối tháng hơi khó hiểu" → gọn từ 6 bước còn 4)
+6. **Khoản ngoài ca**: hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền… **thêm ngay ở thẻ Cuối tháng** (anh 18/12). Mỗi khoản có ô tích **"Đẩy lên HRM"**: tích thì máy lập phiếu cộng / trừ trên HRM ở lượt máy kế tiếp (như phiếu x2 lúc chốt ngày), không phải tải file; chưa tích thì khoản chỉ nằm trên web.
+7. **Kiểm tra lần cuối**: lương cả tháng Web | HRM theo quán, chênh có cột **Vì sao** (Web = lương các ngày đã chốt + khoản ngoài ca; HRM = số HRM mới nhất). Nút Kiểm tra → máy lấy số ở lượt kế tiếp.
+8. **Chốt tháng** (chỉ Chủ) — nút sáng khi bước 7 khớp hết.
+9. **Gửi phiếu lương** — anh tự bấm trên HRM; máy không bao giờ bấm.
 
 ## 6. "Cần xử lý" — mỗi chỗ bất thường và nút của nó
 
@@ -166,7 +171,11 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
      - **Cột Tiền ăn thông ca** (anh 18/12 tối: "t muốn tiền ăn thông ca hiện luôn ở bảng"; trước đó chỉ ghi dưới tên): số tiền + nguồn, ghi ở dòng ca cuối của người đó trong ngày (khác cơ sở: ở dòng từng cơ sở). Làm từ 2 ca đủ giờ cùng cơ sở → "25.000 · HRM tự cộng"; làm 2–3 cơ sở → "12.500 · phiếu cộng" (3 ca 3 cơ sở: 20.000 mỗi ca) — HRM chưa có phiếu thì ô Xử lý có tích tím "Máy lập phiếu thông ca 12.500đ". HRM ghi số khác web tính → ô ghi cả hai số, chữ đỏ (chỉ để xem; em tự quyết). Không có thì để trống.
   5. Dòng **Cộng cả ngày** Web | HRM (lương giờ, không tính Lela Box), kèm tổng từng cơ sở cả ngày (như bảng "Tổng cả ngày theo cơ sở" bây giờ, gọn thành một dòng mỗi cơ sở).
   6. **Thanh Chốt ngày ở cuối trang** (anh 18/12 tối): "Còn N chỗ chưa chọn · N việc máy sẽ làm trên HRM sau khi chốt" + nút **Chốt ngày** (một nút cho cả ngày, chốt mọi cơ sở của ngày; sáng lên khi hết chỗ cam) + một dòng nhỏ: chốt xong máy làm các việc đã tích, mọi việc ghi vào Lịch sử sửa HRM, máy làm xong có nút Kiểm tra.
-- **Cuối tháng** (thẻ riêng): bước 6–11, mỗi bước một khung có dấu ✓; bước 9 tự đếm "28 / 31 ngày ✅".
+- **Cuối tháng** (thẻ riêng; bản vẽ: khung "cuối tháng: 4 bước (6 – 9)", mẫu lúc làm lương 02/01): đầu thẻ khung **"Cuối tháng còn N việc"** — dòng "✓ Hằng ngày (bước 1 – 5): 31 / 31 ngày đã chốt · 30 ngày khớp · ngày nào máy đang sửa" kèm link Mở ngày; dải 4 ô bước 6 · 7 · 8 · 9 (tím = còn việc của máy / khoản chưa lên HRM, cam = còn chênh, xám = chưa tới, xanh = xong). Dưới là 4 khung bước:
+  - **Bước 6 Khoản ngoài ca**: bảng khoản của tháng — Đẩy lên HRM (☐ chưa tích / ☑ đã tích, máy sắp lập / ✓ xanh đã có trên HRM, khoá) · Nhân viên · Quán · Ngày · Nội dung (ghi vào phiếu HRM) · Số tiền · Trên HRM ("✓ đã có trên HRM · máy lập 01/01" / "máy sẽ lập ở lượt kế tiếp" / "chưa tích — chỉ nằm trên web") · Sửa / Xoá; chip "N khoản · cộng … · trừ …". Nút **"+ Thêm khoản"** mở khung ngay dưới bảng: Nhân viên (gõ tên / mã để tìm) · Quán (tự điền quán người đó chấm công HRM, đổi được) · Ngày (mặc định ngày cuối tháng) · Cộng / Trừ · Số tiền · Nội dung ghi vào phiếu trên HRM (bắt buộc) · ô **"Đẩy lên HRM luôn"** (tích sẵn — như bây giờ thêm là tự tích "đồng ý lập") · Huỷ / Thêm. Khoản đã lên HRM không sửa được; muốn bỏ thì anh tự xoá phiếu trên HRM rồi bấm Xoá ở web (máy không tự xoá phiếu trên HRM).
+  - **Bước 7 Kiểm tra lần cuối**: bảng theo quán LHP · ĐK · HS · LL (+ LLB chỉ xem, không so) × Người · Web · HRM · Chênh · **Vì sao** (vd "thưởng … chưa có trên HRM — máy sẽ lập (bước 6)", "28/12 máy đang sửa 1 việc · Mở ngày 28/12", "hoa hồng … chưa tích đẩy lên HRM (bước 6)"); dòng Cộng (không tính Lela Box); nút Kiểm tra.
+  - **Bước 8 Chốt tháng** (chỉ Chủ): nút sáng khi bước 7 khớp hết; chốt xong cả tháng khoá, muốn sửa thì Chủ mở lại.
+  - **Bước 9 Gửi phiếu lương**: anh tự bấm trên HRM.
 - **Theo nhân viên** — **mỗi lần chỉ hiện một người, cả tháng** (anh 18/12 tối: "theo t nên để theo từng nhân viên cả tháng k hiện tất cả nhân viên"; bản vẽ: khung "thẻ Theo nhân viên", mẫu 906 – Hoa). Thẻ này **chỉ xem**: chọn cách xử lý và Chốt ngày chỉ làm ở trang ngày.
   1. **Chọn người**: ô tên (gõ tìm tên hoặc mã; danh sách thả xuống có chấm màu cho người còn việc — cam · tím · đỏ — người còn việc xếp trước) · nút ‹ Người trước · Người sau › · nút **Người còn việc kế tiếp ›** · dòng nhỏ "34 người · 11 người còn việc".
   2. **Khung người đó**: tên · mã · nhãn (trả ngoài, lương tháng, thử việc · không lương, nghỉ việc · không lương, kế toán, chấm trên HRM) · **Ngày đã chốt** x / y (còn ngày nào) · **Còn việc**: từng việc một dòng, màu như trang ngày (cam chưa chọn cách xử lý · tím máy sẽ làm / đang làm · đỏ HRM đổi sau chốt), kèm ngày bấm sang trang ngày; không còn việc thì "✓ Không còn việc".
@@ -218,6 +227,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Lệch giờ dưới 2 giờ không còn phải bấm Duyệt**: đủ check in / check out thì tự theo HRM, ghi xám (bây giờ lệch từ 30 phút là phải Duyệt). Dòng "Cộng cả ngày" tách: phần đã tự theo HRM · phần còn chờ xử lý.
 - **Chữ chấm công thiếu**: các chữ trang đang dùng — "HRM thiếu giờ ra" (`bang_luong_ngay_tinh.js`), "quên chấm công", "Bù giờ quên chấm", "Quên chấm vào / ra", "giữ phạt quên chấm" (`bln_may.js`) — đổi hết sang "Thiếu check out" / "Thiếu chấm công" (và "Thiếu check in" khi chỉ có giờ ra), ví dụ "Thiếu check out → máy bù giờ ra 22:00 (giữ phạt 20.000đ)". Chỉ đổi chữ, không đổi cách tính.
 - **Thẻ Theo nhân viên xem từng người** (anh 18/12 tối): bây giờ là bảng mọi người một lúc (17 cột, hàng lọc, dòng cộng) → thành chọn một người, hiện cả tháng của người đó (bảng Web | HRM của tháng, dải 31 ngày, từng ca). Giữ đủ số của từng người; bỏ bảng mọi người, hàng lọc, dòng "Cộng N người" (mục 7).
+- **Cuối tháng 4 bước, khoản ngoài ca máy đẩy lên HRM** (anh 18/12): bây giờ thêm khoản ở khối "Khoản cộng / trừ không theo ca", tích "đồng ý lập", bấm Xuất file phiếu nhập HRM rồi anh tự nhập. Bản mới: thêm khoản ngay trong thẻ Cuối tháng, tích "Đẩy lên HRM" thì máy lập phiếu ở lượt kế tiếp; nút Xuất file giữ làm dự phòng (mục 12). 6 bước (6 – 11) gộp còn 4 (6 – 9): "Duyệt phiếu sẽ tải" + "Tải file, nhập HRM" vào bước 6; "Lấy số mới, kiểm đủ" + bảng "Tổng tháng theo quán" thành bước 7 có cột Vì sao.
 - **Cửa khoá máy chủ**: hàm `app__cv_open(ngày)` / `app__luong_chan(ngày)` đang là cửa khoá tháng cho ~29 hàm sửa (nghỉ, duyệt, đổi cơ sở, Bù vào web, tiền mặt, giờ, nhân sự ca…) — thêm điều kiện "ngày đã chốt" vào đúng cửa này; hàm của máy (`app_hrm_may_viec`, `app_hrm_so_dong_y`) đổi sang chỉ xét khoá tháng (máy phải sửa được HRM cho ngày đã chốt). Thêm cửa cho các chỗ chưa qua cửa: dấu Duyệt giờ / Chốt theo HRM / Thử việc (`app_bc_hrm_xong`), khoản theo ca (`bc_hrm_khoan`), Đồng ý thừa / thiếu, Ghép mã. Người làm phải rà lại MỌI đường ghi trước khi xong (xem "Điều làm hỏng việc").
 
 ## 10. Các cách đã cân nhắc
@@ -226,7 +236,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - (a) Dải bước trên cùng, mỗi bước một phần — gọn nhưng "bước" ③–⑤ thật ra là từng ngày, dải bước 11 ô không nói được ngày nào đang ở đâu.
 - (b) Các bước xếp dọc — thấy hết nhưng dài.
 - (c) Giữ trang cũ + khung bước — ít đổi nhưng vẫn rối.
-- **Anh chọn (18/12)**: ngày là trung tâm — dải ngày mang trạng thái (mục 4) chính là "bước" của từng ngày; cuối tháng là thẻ riêng theo bước 6–11. Hợp với chốt theo ngày hơn cả (a), (b), (c).
+- **Anh chọn (18/12)**: ngày là trung tâm — dải ngày mang trạng thái (mục 4) chính là "bước" của từng ngày; cuối tháng là thẻ riêng theo bước 6–9 (18/12 gộp từ 6–11). Hợp với chốt theo ngày hơn cả (a), (b), (c).
 
 **Khoá ngày**
 - Khoá ở giao diện (ẩn nút) — dễ thủng, loại.
@@ -262,9 +272,13 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 16. **Nút Kiểm tra** khi máy làm xong (mục 8).
 17. **Thẻ Theo nhân viên: mỗi lần một người, cả tháng** — không hiện tất cả nhân viên (mục 7).
 18. **Lịch sử số HRM ở từng dòng ca đổi sau chốt** — vd "15/12: −200.000 → 16/12: về 0"; về như lúc chốt thì "Khớp lại", vẫn giữ lịch sử (mục 8).
+19. **Khoản ngoài ca thêm ngay ở thẻ Cuối tháng, tích thì đẩy lên HRM** (anh gõ 18/12: "Cuối tháng thêm được các khoản ngoài ca ở tab này, nếu tích đẩy được lên web") — em hiểu "lên web" là máy lập phiếu trên HRM; **chờ anh xác nhận** (mục 5, 7).
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
+- **Thẻ Cuối tháng — 4 bước và nút Chốt tháng chờ bước 7 khớp hết** (anh chỉ nói "trang cuối tháng hơi khó hiểu"): em vẽ 4 bước 6 – 9 như mục 5, 7; nút Chốt tháng chỉ sáng khi bước 7 không còn chênh (Lela Box không so). *(em tự quyết, chờ anh xem)*
+- **Khoản ngoài ca máy lập**: cùng loại phiếu và cách ghi chú như phiếu x2 máy đang lập; khoá tích giữ `dkt:<id>` như bây giờ; lập xong ghi "đã có trên HRM · máy lập ngày…" và tích "đã làm trên HRM" (`bc_hrm_xong`) để file dự phòng không xuất lại. Khoản đã lên HRM không sửa được, chỉ Xoá — anh tự xoá phiếu trên HRM trước (máy không xoá phiếu trên HRM: ít đụng HRM hơn). Máy lập không được thì dòng đỏ ghi lý do + "Thử lại", như các việc máy khác. Quyền thêm / sửa / xoá / tích: như bây giờ (`app__bc_hrm_can`). Bảng `bc_hrm_khoan` giữ nguyên các cột (người · ngày · cơ sở · cộng / trừ · số tiền · nội dung). *(em tự quyết)*
+- **Nút Xuất file phiếu nhập HRM giữ làm dự phòng** (khi máy không chạy được, và cho thông ca của ngày trước khi lên bản mới): để nhỏ dưới bảng bước 6, chỉ xuất khoản đã tích mà chưa có trên HRM — không bỏ chức năng đang có. *(em tự quyết)*
 - **Thẻ Theo nhân viên — cách chọn người** (anh chỉ nói "theo từng nhân viên cả tháng"): ô tên gõ tìm được, chấm màu người còn việc, người còn việc xếp trước; nút Người trước / Người sau / Người còn việc kế tiếp; mở thẻ thì hiện người còn việc đầu tiên (không ai còn việc: người đầu danh sách theo mã); thêm dải 31 ngày của người đó. *(em tự quyết, chờ anh xem)*
 - Cách lưu số lúc chốt (bảng mới, khoá dòng = người · ngày · quán · ca), cách đọc "còn N buổi" từng ngày (một hàm đọc theo tháng).
 - **Số đích của từng cách xử lý** = đúng như trang đang coi dòng đó là "khớp" sau khi chọn (Tự theo HRM / Theo HRM → số HRM; Bù vào web → số web mới; Thử việc → giờ HRM, lương 0; Giữ phạt → phạt web = phạt HRM…). Lấy từ `bang_luong_ngay_tinh.js` / `hrm_tuan_tinh.js`, không tự đặt luật mới. *(em tự quyết)*
