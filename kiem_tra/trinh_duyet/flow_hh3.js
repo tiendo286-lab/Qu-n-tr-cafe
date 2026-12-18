@@ -54,7 +54,13 @@ export default async ({ sleep, out }) => {
       check(/Giao bù Sữa đặc thử 2 Hộp — là hàng giao bù của lần nhận/i.test(lb) && !/Thừa Sữa đặc/i.test(lb), `PXB3: hàng lệch ghi Giao bù, không còn Thừa Sữa đặc (${lb.slice(0, 200)})`);
       check(/Đã tính 2 là giao bù/i.test(txt($('#hh-bu'))) && !$('#hh-bu input'), 'Sau đối soát: khung giao bù chỉ xem, ghi "Đã tính 2 là giao bù"');
       await go('#/hang-hoa?id=' + A.id, '#hh-lech');
-      check(/Thiếu Sữa đặc thử 2 Hộp — đã nhận bù đủ/i.test(txt($('#hh-lech'))), `PXA3: món nợ đã nhận bù đủ (${txt($('#hh-lech')).slice(0, 160)})`);
+      // tệp 322: phần bù tính từ hàng thừa cũng chờ kế toán chốt — kho đã bù đủ nhưng món nợ chưa đóng
+      check(/kho đã bù 2, còn nợ 0/i.test(txt($('#hh-lech'))) && !/đã nhận bù đủ/i.test(txt($('#hh-lech'))), `PXA3: kho đã bù 2, chờ kế toán chốt (${txt($('#hh-lech')).slice(0, 160)})`);
+      { const P1 = { ...me.perms }; me.perms.ke_toan = true;
+        for (const fz of await rpc('app_gh_bu_of', { p_invoice: A.id })) for (const x of (fz.items || [])) if (x.checked_at && !x.kt_at) await rpc('app_gh_bu_kt_chon', { p_item: x.id, p_qty: null, p_note: null, p_bo: false });
+        for (const k of Object.keys(me.perms)) if (!(k in P1)) delete me.perms[k]; Object.assign(me.perms, P1); }
+      await go('#/hang-hoa?id=' + A.id, '#hh-lech');
+      check(/Thiếu Sữa đặc thử 2 Hộp — đã nhận bù đủ/i.test(txt($('#hh-lech'))), `PXA3: kế toán chốt xong → món nợ đã nhận bù đủ (${txt($('#hh-lech')).slice(0, 160)})`);
       $('#gh-his summary')?.click(); await sleep(1500);
       check(/Nhận bù Sữa đặc thử 2/.test(txt($('#gh-his'))), 'Lịch sử PXA3 có dòng nhận bù trong lần nhận PXB3');
     } else {

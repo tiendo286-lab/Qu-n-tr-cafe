@@ -56,7 +56,7 @@ export default async ({ sleep, out }) => {
     check(/XNB00009001/.test(txt(row(A))) && /NNB00009001/.test(txt(row(A))), 'Dòng ghi cặp phiếu XNB · NNB cùng số');
     check(o(A, 'nhan') === 'Đủ 2/2 món · ảnh 2/2' && o(A, 'ql') === 'Đã soát' && o(A, 'kt') === 'Đã soát' && row(A).querySelector('.ivt-bs').dataset.dang === '6' && !row(A).querySelector('.ivt-cho'), `Phiếu xong: 5 bước đầu ✓, không "Đang chờ" (${o(A, 'nhan')})`);
     { const cb = $(`.ivt-con[data-of="${B.id}"][data-con="thieu"]`);   // dòng con dưới phiếu giao thiếu (anh Tiến 17/12)
-      if (!ql) check(!!cb && /Sữa thử 2 Hộp/.test(txt(cb)) && /Đang chờ Kho tổng/.test(txt(cb)) && all('.ivt-cb', cb).length === 3 && cb.previousElementSibling === row(B), `Phiếu giao thiếu: có dòng con "Hàng thiếu" ngay dưới, 3 bước, chờ Kho tổng (${txt(cb).slice(0, 120)})`);
+      if (!ql) check(!!cb && /Sữa thử 2 Hộp/.test(txt(cb)) && /Đang chờ Kho tổng/.test(txt(cb)) && all('.ivt-cb', cb).length === 4 && cb.previousElementSibling === row(B), `Phiếu giao thiếu: có dòng con "Hàng thiếu" ngay dưới, 4 bước (tệp 322: thêm Kế toán chốt), chờ Kho tổng (${txt(cb).slice(0, 120)})`);
       check(!$(`.ivt-con[data-of="${A.id}"]`) && !$(`.ivt-con[data-of="${E.id}"]`), 'Phiếu đủ hàng: không có dòng con'); }
     if (!ql) check(/^Thiếu 1 món/.test(o(B, 'nhan')) && /Kho tổng/.test(txt(row(B).querySelector('.ivt-ghi, .ivt-cho'))), `Phiếu thiếu hàng: "Thiếu 1 món", chờ Kho tổng (${o(B, 'nhan')})`);
     check(o(C, 'nhan') === 'Chưa nhận' && row(C).querySelector('.ivt-bs').dataset.dang === '2' && /Nhân viên/.test(txt(row(C).querySelector('.ivt-cho'))) && /chưa ai nhận/.test(txt(row(C))), 'Phiếu chưa nhận: đỏ, đang chờ Nhân viên');

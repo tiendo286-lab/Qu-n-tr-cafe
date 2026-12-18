@@ -340,7 +340,7 @@ async function detailPage(id, can) {
         ${buEd ? html`<label class="hh-bu-in"><span>Số tính là giao bù (0 = không phải hàng bù)</span><span class="hh-bu-row"><input class="input" id="hh-bu-${key}" inputmode="decimal" value="${String(sug).replace('.', ',')}" aria-label="Số tính là giao bù ${x.name}">
           <button type="button" class="btn sm hh-bu-save" data-line="${x.line_id}" data-fu="${c.followup_id}" data-key="${key}">Lưu</button></span></label>` : ''}</div>`; })}</div>`;
   const buBox = (BC || []).length ? html`<section class="card stack" style="gap:10px" id="hh-bu"><h2 style="margin:0">Có thể là hàng giao bù</h2>
-      ${buEd ? html`<div class="st-meta">Món thừa trùng món kho đang nợ của cơ sở này. Ghi số là hàng bù rồi bấm Lưu, sau đó vào Quản lý đối soát ›. Đối soát xong thì món nợ cũ tự đóng; phần thừa còn lại vẫn chờ hoá đơn kho.</div>` : ''}
+      ${buEd ? html`<div class="st-meta">Món thừa trùng món kho đang nợ của cơ sở này. Ghi số là hàng bù rồi bấm Lưu, sau đó vào Quản lý đối soát ›. Đối soát xong, kế toán chốt số thì món nợ cũ đóng; phần thừa còn lại vẫn chờ hoá đơn kho.</div>` : ''}
       ${(BC || []).map(buLine)}<div class="alert error" id="hh-bu-err" hidden></div></section>` : '';
   // tệp 261: món nhân viên gõ sai tên (hoá đơn kho không có) → kế toán gộp vào món đúng trên hoá đơn (hết thừa + thiếu giả)
   const gotOf = (l) => Number(l.qty_checked ?? l.qty_received ?? 0);
