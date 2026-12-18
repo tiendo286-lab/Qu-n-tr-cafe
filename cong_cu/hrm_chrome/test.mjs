@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kyThang, thangTuDong, thangTruoc, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, khopMa, thuCot, canTaiLai, denLuotMay,
-  maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, buocMay, oQuen, tuanNhan, caKhop } from './core.mjs';
+  maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, buocMay, oQuen, tuanNhan, caKhop, tachHang } from './core.mjs';
 
 assert.deepEqual(kyThang('2026-11'), { nhan: 'Tháng 11 năm 2026', ky: '01/11/2026 - 30/11/2026' });
 assert.deepEqual(kyThang('2026-12'), { nhan: 'Tháng 12 năm 2026', ky: '01/12/2026 - 31/12/2026' });
@@ -196,7 +196,35 @@ assert.equal(buocMay({ gio: [{ ...G1, ben: 'vao', gio: '06:50', cu: '12:30' }] }
 assert.equal(buocMay({ gio: [{ ...G1, caHrm: undefined }] })[0].args.caHrm, '');
 for (const x of [{ cs: '' }, { ma: ' ' }, { ngay: '17/12/2026' }, { ben: 'ca' }, { gio: '12:5' }, { gio: '24:00' }, { cu: '' }, { maSo: '' }, { maSo: 'M22' }])
   assert.match(buocMay({ gio: [{ ...G1, ...x }] })[0].loi || '', /^Việc bù giờ thiếu/, `bước bù giờ phải báo lỗi khi ${JSON.stringify(x)}`);
+// 0.4.0 (phần 4, anh Tiến chốt 17/12): gỡ lịch HRM — bước lịch mang lam (việc mới / Hoàn lại: chỉ việc mới đếm lần thử);
+// gỡ mọi lịch của người ở chi nhánh ngày đó (golich, đổi quán) xếp sau lịch, trước xoá phiếu; Hoàn lại golich thêm lại đúng các hàng đã gỡ
+const VGo = { ...VM, lich: VM.lich.map((l, i) => ({ ...l, lam: i === 1 })), gio: [G1],
+  golich: [{ id: 31, them: false, lam: true, cs: 'Milano coffee LHP', tu: '2026-12-28', ngay: '2026-12-30', ma: ' 012 ', ten: 'Web 12', hang: null },
+    { id: 32, them: true, lam: false, cs: 'Milano Coffee Hồ Sen', tu: '2026-12-28', ngay: '2026-12-31', ma: '7', ten: '', hang: [{ ca: 'Ca tối', caGio: '17:30 - 23:00' }] }] };
+const BGo = buocMay(VGo);
+assert.deepEqual(BGo.map((b) => b.lenh), ['lich', 'lich', 'golich', 'golich', 'xoaphieu', 'phieu', 'gio']);
+assert.deepEqual(BGo.map((b) => b.lam), [false, true, true, false, undefined, undefined, true]);
+assert.ok(BGo.every((b) => !b.loi));
+assert.deepEqual(BGo[2].args, { cs: 'Milano coffee LHP', ngay: '2026-12-30', ma: '012', them: false, hang: null });
+assert.equal(BGo[2].url, 'https://hrm.ipos.vn/work-schedule?view=SHIFT');
+assert.deepEqual(BGo[2].ids, [31]);
+assert.equal(BGo[2].vi, 'Gỡ mọi lịch 30/12 · mã 012 · Milano coffee LHP');
+assert.deepEqual(BGo[3].args, { cs: 'Milano Coffee Hồ Sen', ngay: '2026-12-31', ma: '7', them: true, hang: [{ ca: 'Ca tối', caGio: '17:30 - 23:00' }] });
+assert.equal(BGo[3].vi, 'Thêm lại lịch 31/12 · mã 7 · Milano Coffee Hồ Sen (1 hàng)');
+assert.match(buocMay({ golich: [{ ...VGo.golich[1], hang: [] }] })[0].loi || '', /hàng ca/);
+assert.match(buocMay({ golich: [{ ...VGo.golich[1], hang: [{ ca: 'Ca tối', caGio: '' }] }] })[0].loi || '', /hàng ca/);
+for (const x of [{ cs: '' }, { ma: ' ' }, { ngay: '30/12/2026' }]) assert.match(buocMay({ golich: [{ ...VGo.golich[0], ...x }] })[0].loi || '', /^Việc gỡ lịch thiếu/, `golich phải báo lỗi khi ${JSON.stringify(x)}`);
+// web cũ (không gửi lam): việc thêm lịch là việc mới, gỡ là Hoàn lại — như 0.3.x
+assert.deepEqual(buocMay({ lich: [{ ...VM.lich[1] }, { ...VM.lich[0] }] }).map((b) => b.lam), [true, false]);
+assert.equal(buocMay({ lich: [{ ...VM.lich[0], lam: true }] })[0].vi, 'Gỡ lịch Ca tối 29/12 · mã 012 · Milano coffee LHP');
+// hàng ca đọc ở Lịch làm việc HRM → tên ca + giờ (lệnh lich tìm lại đúng hàng bằng cungHang)
+assert.deepEqual(tachHang('Ca Sáng 06:45 - 12:30'), { ca: 'Ca Sáng', caGio: '06:45 - 12:30' });
+assert.deepEqual(tachHang('  Full time   15:00-23:00 '), { ca: 'Full time', caGio: '15:00-23:00' });
+assert.equal(tachHang('Ca linh hoạt'), null);
+assert.equal(tachHang('06:45 - 12:30'), null);
+assert.equal(tachHang(''), null);
+for (const chu of ['Ca Sáng 06:45 - 12:30', 'Ca tối17:30 - 23:00', 'Full time 15:00-23:00']) { const h = tachHang(chu); assert.equal(cungHang(chu, h.ca, h.caGio), true, `tachHang → cungHang khớp lại "${chu}"`); }
 // hrm_page.js phải tự chứa (Chrome chỉ chép thân hàm vào trang HRM): chép y hệt các hàm đã thử ở trên của core.mjs
 const SRC = readFileSync(new URL('./hrm_page.js', import.meta.url), 'utf8').replace(/\s+/g, ' ');
-for (const f of [khopMa, thuCot, maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, oQuen, tuanNhan, caKhop]) assert.ok(SRC.includes(f.toString().replace(/\s+/g, ' ')), `hrm_page.js phải chép y hệt hàm ${f.name} của core.mjs`);
+for (const f of [khopMa, thuCot, maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, oQuen, tuanNhan, caKhop, tachHang]) assert.ok(SRC.includes(f.toString().replace(/\s+/g, ' ')), `hrm_page.js phải chép y hệt hàm ${f.name} của core.mjs`);
 console.log('core.mjs: đạt hết');

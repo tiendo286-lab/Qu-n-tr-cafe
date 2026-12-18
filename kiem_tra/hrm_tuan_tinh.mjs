@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay, khoaChot, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
-import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, cungViec, doiHrm, fileCu, fileMay, ganEmail, hangCa, maSo, mayLo, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileMay, ganEmail, hangCa, maSo, laGo, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecTuan } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -56,13 +56,15 @@ const NHO = { reason: 'nho_ql', reason_label: 'Nhờ quản lý tìm' };
 { const V = chay({ covers: [thay(12, 5.75, NHO)] }), v = tim(V.viec, 'tru:12');
   ok(v && v.loai === 'tru' && v.nguon === 'tru' && v.e === 7 && v.ma === '007' && v.tien === 115000 && v.cs === 'LHP' && /Nghỉ nhờ quản lý tìm ca Sáng 05\/11/.test(v.gc), 'B1. HRM không phạt ca nghỉ → phiếu trừ bằng tiền x2 người thay');
   ok(tim(V.viec, 'x2:12') && !tim(V.viec, 'bu:12'), 'B2. người thay vẫn có phiếu x2, không có phiếu chênh'); }
-{ const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }), v = tim(V.viec, 'bu:12');
-  ok(v && v.loai === 'cong' && v.nguon === 'bu' && v.e === 7 && v.tien === 85000 && !tim(V.viec, 'tru:12'), 'B3. HRM đã tự phạt 200.000đ ca đó, web trừ 115.000đ → không lập phiếu trừ, phiếu cộng chênh 85.000đ');
-  ok(v && v.gc === 'Bù phạt HRM 200.000đ ca Sáng 05/11, web trừ 115.000đ (x2 người thay)', 'B4. ghi chú phiếu chênh nói rõ cả hai số'); }
-{ const V = chay({ covers: [thay(12, 12.5, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }), v = tim(V.viec, 'bu:12');
-  ok(v && v.loai === 'tru' && v.tien === 50000 && !tim(V.viec, 'tru:12'), 'B5. web trừ 250.000đ, HRM phạt 200.000đ → phiếu trừ phần thiếu 50.000đ'); }
-{ const V = chay({ covers: [thay(12, 10, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }), k = tim(V.khop, 'bu:12');
-  ok(!tim(V.viec, 'bu:12') && !tim(V.viec, 'tru:12') && k && /đúng bằng tiền trừ/.test(k.vi), 'B6. HRM phạt đúng bằng tiền trừ → không lập gì'); }
+// phần 4 (anh Tiến chốt 17/12 "Đổi cho giống"): HRM đã tự phạt ca nhờ quản lý tìm → máy gỡ lịch ca đó (HRM bỏ phạt) + phiếu trừ đúng số web trừ; bỏ phiếu chênh (bu)
+{ const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }), t = tim(V.viec, 'tru:12'), g = tim(V.viec, 'go:12');
+  ok(t && t.loai === 'tru' && t.nguon === 'tru' && t.e === 7 && t.tien === 115000 && g && g.loai === 'lich' && g.nguon === 'go' && g.ca === 'Sáng' && g.tien === 200000 && !V.viec.some((v) => v.nguon === 'bu') && !V.khop.some((v) => v.nguon === 'bu'),
+    'B3. HRM đã tự phạt 200.000đ ca nhờ quản lý tìm, web trừ 115.000đ → phiếu trừ 115.000đ + gỡ lịch ca đó, không còn phiếu chênh');
+  ok(g && g.gc === 'Gỡ lịch Ca Sáng 05/11 LHP — nghỉ nhờ quản lý tìm người, web trừ bằng phiếu trừ', `B4. ghi chú việc gỡ lịch (${g?.gc})`); }
+{ const V = chay({ covers: [thay(12, 12.5, NHO)], ngay: [hn('007', N, 'LHP', 200000)] });
+  ok(tim(V.viec, 'tru:12')?.tien === 250000 && tim(V.viec, 'go:12'), 'B5. web trừ 250.000đ, HRM phạt 200.000đ → phiếu trừ 250.000đ + gỡ lịch'); }
+{ const V = chay({ covers: [thay(12, 10, NHO)], ngay: [hn('007', N, 'LHP', 200000)] });
+  ok(tim(V.viec, 'tru:12')?.tien === 200000 && tim(V.viec, 'go:12') && !V.khop.length, 'B6. HRM phạt đúng bằng tiền trừ → vẫn phiếu trừ + gỡ lịch (HRM khớp web)'); }
 { const V = chay({ covers: [cv(12, NHO)] }), v = tim(V.viec, 'tru:12');
   ok(v && v.tien === 150000 && /người thay không x2/.test(v.gc), 'B7. nhờ quản lý tìm, người thay không x2 → trừ 150.000đ'); }
 { const V = chay({ covers: [thay(12, 5.75, NHO)], phieu: [hp('007', N, 'LHP', true, 115000)] }), k = tim(V.khop, 'tru:12');
@@ -86,19 +88,19 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
 
 // ---- D. chia mức HRM tự phạt cho từng ca (cùng người · ngày · chi nhánh)
 { const V = chay({ covers: [cv(13, BO), thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)] });
-  ok(tim(V.khop, 'lich:13') && tim(V.viec, 'tru:12')?.tien === 115000 && !tim(V.viec, 'bu:12'), 'D1. quỹ 200.000đ, có ca bỏ và ca nhờ quản lý tìm cùng ngày → ca bỏ nhận phạt, ca nhờ → phiếu trừ'); }
+  ok(tim(V.khop, 'lich:13') && tim(V.viec, 'tru:12')?.tien === 115000 && !tim(V.viec, 'go:12') && !tim(V.bo, 'go:12'), 'D1. quỹ 200.000đ, có ca bỏ và ca nhờ quản lý tìm cùng ngày → ca bỏ nhận phạt, ca nhờ → phiếu trừ, không gỡ lịch'); }
 { const V = chay({ covers: [cv(13, BO), thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 400000)] });
-  ok(tim(V.khop, 'lich:13') && tim(V.viec, 'bu:12')?.tien === 85000 && !tim(V.viec, 'tru:12'), 'D2. quỹ 400.000đ → mỗi ca một mức: ca bỏ 200.000đ, ca nhờ 200.000đ → cộng chênh'); }
+  ok(tim(V.khop, 'lich:13') && tim(V.viec, 'tru:12')?.tien === 115000 && tim(V.viec, 'go:12'), 'D2. quỹ 400.000đ → ca bỏ nhận 200.000đ, phần còn lại: ca nhờ quản lý tìm phiếu trừ + gỡ lịch'); }
 { const V = chay({ covers: [cv(13, BO), cv(14, { ...BO, shift: 'Chiều' })], ngay: [hn('007', N, 'LHP', 200000)] });
   ok(tim(V.khop, 'lich:14') && tim(V.viec, 'lich:13') && V.viec.length === 1, 'D3. hai ca bỏ, HRM phạt một ca → ca trước (Chiều) nhận, ca sau (Tối) thêm lịch'); }
 { const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)], W: [w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })] }), b = tim(V.bo, 'tru:12');
-  ok(b && /không rõ/.test(b.vi) && !tim(V.viec, 'bu:12') && !tim(V.viec, 'tru:12'), 'D4. (Review Focus 2) cùng ngày có ca đi làm mà HRM không chấm công + ca nhờ quản lý tìm → phạt HRM không rõ của ca nào, bỏ qua'); }
+  ok(!b && tim(V.viec, 'tru:12')?.tien === 115000 && tim(V.viec, 'go:12'), 'D4. cùng ngày có ca đi làm mà HRM không chấm công + ca nhờ quản lý tìm → vẫn phiếu trừ + gỡ lịch ca nghỉ (gỡ ô không có người thì HRM không đổi)'); }
 { const V = chay({ covers: [cv(13, BO)], ngay: [hn('007', N, 'LHP', 200000)], W: [w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })] }), b = tim(V.bo, 'lich:13');
   ok(b && /không rõ/.test(b.vi) && !V.viec.length, 'D5. tương tự với ca bỏ: không rõ phạt của ca nào → bỏ qua, báo anh'); }
 { const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)], W: [w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ca: [MA7, MA8, hc('007', N, 'LHP', 'Ca chiều', { vao: '12:29', ra: '17:31', gio: 5 })] });
-  ok(tim(V.viec, 'bu:12')?.tien === 85000, 'D6. ca đi làm cùng ngày có chấm công trên HRM → phạt là của ca nghỉ, cộng chênh như thường'); }
-{ const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 100000)] }), b = tim(V.bo, 'tru:12');
-  ok(b && !tim(V.viec, 'bu:12') && !tim(V.viec, 'tru:12'), 'D7. HRM phạt ngày đó ít hơn một mức ca → không rõ, bỏ qua'); }
+  ok(tim(V.viec, 'tru:12')?.tien === 115000 && tim(V.viec, 'go:12'), 'D6. ca đi làm cùng ngày có chấm công trên HRM → phạt là của ca nghỉ: phiếu trừ + gỡ lịch'); }
+{ const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 100000)] }), b = tim(V.bo, 'go:12');
+  ok(tim(V.viec, 'tru:12')?.tien === 115000 && !tim(V.viec, 'go:12') && b && /không tròn/.test(b.vi), `D7. HRM phạt ngày đó không tròn một mức ca → phiếu trừ như thường, không gỡ lịch, anh xem (${b?.vi})`); }
 
 // ---- E. ngoài tuần, trả ngoài, người anh chấm trực tiếp, chưa có file
 { const V = chay({ covers: [thay(15, 5.75, { date: '2026-11-10' }), thay(16, 5.75, { date: '2026-11-01' })] });
@@ -118,9 +120,11 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
   ok(V.viec.map((v) => v.k).join(',') === 'x2:11,x2:12,tru:12,lich:13', 'E7. việc xếp theo ngày, ca, rồi khoá'); }
 
 // ---- F. ổn định sau khi máy đã làm (không được tự xoá việc vừa làm)
-{ const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)], phieu: [hp('007', N, 'LHP', false, 85000, 'Bù phạt HRM … · M5'), hp('008', N, 'LHP', false, 115000, 'x2 … · M4')] });
-  ok(!V.viec.length && tim(V.khop, 'bu:12')?.tien === 85000 && tim(V.khop, 'x2:12'), 'F1. phiếu chênh + x2 máy đã lập có trên HRM → không cần làm, giữ đủ số'); }
-{ const V = chay({ covers: [cv(13, BO)], ngay: [hn('007', N, 'LHP', 200000)] }), S = [{ id: 6, k: 'lich:13', loai: 'lich', tien: 200000, d: N, cs: 'LHP', trang: 'da_lam' }];
+{ const V = chay({ covers: [thay(12, 5.75, NHO)], phieu: [hp('007', N, 'LHP', true, 115000, 'Nghỉ … · M5'), hp('008', N, 'LHP', false, 115000, 'x2 … · M4')] });
+  ok(!V.viec.length && tim(V.khop, 'tru:12')?.tien === 115000 && tim(V.khop, 'x2:12'), 'F1. phiếu trừ + x2 máy đã lập có trên HRM, HRM đã bỏ phạt → không cần làm, giữ đủ số'); }
+{ const V = chay({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)], phieu: [hp('007', N, 'LHP', true, 115000, 'Nghỉ … · M5')] });
+  ok(tim(V.khop, 'tru:12') && tim(V.viec, 'go:12') && !tim(V.viec, 'tru:12'), 'F1b. HRM đã có phiếu trừ mà vẫn tự phạt ca đó → chỉ còn việc gỡ lịch'); }
+{ const V = chay({ covers: [cv(13, BO)], ngay: [hn('007', N, 'LHP', 200000)] }), S = [{ id: 6, k: 'lich:13', loai: 'lich', tien: 200000, d: N, cs: 'LHP', ca: 'Tối', trang: 'da_lam' }];   // dòng sổ có ca (Ruling R2: việc lịch so cả ca)
   const R = soVoiSo(V.viec, S, V);
   ok(R.giu.length === 1 && R.giu[0].id === 6 && !R.xoa.length && !R.moi.length, 'F2. lịch máy đã thêm, HRM đã phạt → sổ giữ nguyên, không xoá'); }
 
@@ -185,9 +189,9 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     ok(l && !l.giu && l.lop === 'cho' && l.chu === 'Máy sẽ thêm lịch khi anh tích ở dòng Máy sửa HRM ↓' && M.size === 3, 'J2. bỏ ca HRM chưa có lịch: "Máy sẽ thêm lịch khi anh tích ở dòng Máy sửa HRM ↓"'); }
   ok(may({ covers: CO, tuanChot: [] }).size === 0 && may({ covers: CO, tuanChot: ['2026-11-09'] }).size === 0, 'J3. tuần chưa chốt / ngày ngoài tuần đang chốt → không có gì (trang giữ ô "đồng ý lập" như cũ)');
   { const t = may({ covers: [thay(12, 5.75, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }).get('tru:12');
-    ok(t && !t.giu && t.chu === 'Máy sẽ lập phiếu cộng chênh 85.000đ khi anh tích ở dòng Máy sửa HRM ↓', 'J4. HRM đã tự phạt ca nghỉ nhờ quản lý tìm: chữ ở phiếu trừ nói máy lập phiếu cộng chênh'); }
+    ok(t && !t.giu && t.chu === 'Máy sẽ lập khi anh tích ở dòng Máy sửa HRM ↓', 'J4. HRM đã tự phạt ca nghỉ nhờ quản lý tìm: máy lập phiếu trừ (kèm gỡ lịch) — chữ như phiếu thường'); }
   { const t = may({ covers: [thay(12, 10, NHO)], ngay: [hn('007', N, 'LHP', 200000)] }).get('tru:12');
-    ok(t && !t.giu && t.lop === 'ok' && t.chu === '✓ HRM phạt 200.000đ đúng bằng tiền trừ', 'J5. HRM phạt đúng bằng tiền trừ → không cần lập, không ô tích'); }
+    ok(t && !t.giu && t.lop === 'cho' && t.chu === 'Máy sẽ lập khi anh tích ở dòng Máy sửa HRM ↓', 'J5. HRM phạt đúng bằng tiền trừ → vẫn lập phiếu trừ (máy gỡ lịch, HRM bỏ phạt)'); }
   { const x = may({ covers: [thay(11, 5.75, { helper: '9 – Web 9', helper_id: 9 })], rows: [nv(7), nv(9)] }).get('x2:11');
     ok(x && x.giu === true && x.lop === 'do' && /^Máy bỏ qua: không có mã 9/.test(x.chu), 'J6. máy bỏ qua (không có mã trên HRM) → giữ ô "đồng ý lập", ghi lý do'); }
   { const so = [dso(701, 'x2:12', 'da_lam', { loai: 'cong' }), dso(702, 'tru:12', 'da_thay'), dso(703, 'lich:13', 'da_thay')], M = may({ covers: CO, so });
@@ -326,6 +330,93 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     ok(!gioV(V).length && b && /chi nhánh/.test(b.vi), `M13. HRM chấm ca này ở chi nhánh khác web → máy không bù (máy lọc theo chi nhánh), anh xem (${b?.vi})`);
     const V2 = chay({ W: [w(7, N, 'LHP', 'Sáng', { out: '12:35', r: 901 })], ca: [hc('007', N, 'LHP', 'Ca chiều', { vao: '12:29', ra: '' }), MA8] }), b2 = tim(V2.bo, 'gio:901:7');
     ok(!gioV(V2).length && b2 && /web ghi ca Sáng/.test(b2.vi), `M14. HRM ghi ca khác web → máy không bù giờ web vào ca HRM khác, anh xem (${b2?.vi})`); } }
+
+// ---- N. phần 4 (anh Tiến chốt 17/12/2026): HRM tự phạt 200.000đ mà web không phạt → máy gỡ lịch HRM (XOÁ CA) rồi Tính lại lương
+{ const nghiR = (o) => { const { B } = dung(o); return (B.ngay[N]?.rows || []).filter((r) => r.kieu === 'nghi'); };
+  const [a] = nghiR({ covers: [cv(41, { reason: 'tu_tim' })] }), [b] = nghiR({ covers: [cv(42, BO)] }), [c] = nghiR({ covers: [cv(43, { reason: 'ma_chay', approved: false })] });
+  ok(a && a.cover === 41 && a.ly === 'tu_tim' && a.nghiDuyet === true && a.nghiPhat === 0 && b && b.ly === 'bo_ca' && b.nghiPhat === 200000 && c && c.ly === 'ma_chay' && c.nghiDuyet === false,
+    `N0. dòng nghỉ của bảng lương ngày mang lý do / đã duyệt / tiền phạt web (${JSON.stringify([a, b, c].map((r) => r && [r.cover, r.ly, r.nghiDuyet, r.nghiPhat]))})`); }
+
+{ const TT = { reason: 'tu_tim', reason_label: 'Tự tìm người thay' }, Q = (t, d = N, cs = 'LHP') => hn('007', d, cs, t);
+  // N1–N3: nghỉ đã duyệt, web không trừ / không phạt
+  { const V = chay({ covers: [cv(41, { ...TT, shift: 'Tối' })], ngay: [Q(200000)] }), v = tim(V.viec, 'go:41');
+    ok(v && v.loai === 'lich' && v.nguon === 'go' && v.e === 7 && v.ma === '007' && v.ten === 'Hrm 007' && v.d === N && v.ca === 'Tối' && v.cs === 'LHP' && v.tien === 200000 && V.viec.length === 1 && !V.bo.length,
+      `N1. nghỉ tự tìm người thay (đã duyệt), HRM tự phạt 200.000đ → một việc gỡ lịch ca Tối LHP (${JSON.stringify(V.viec)})`);
+    ok(v && v.gc === 'Gỡ lịch Ca tối 05/11 LHP — nghỉ tự tìm người thay, web không phạt', `N1b. ghi chú việc gỡ lịch (${v?.gc})`); }
+  { const V = chay({ covers: [cv(42, { reason: 'ma_chay', shift: 'Chiều' }), cv(43, { reason: 'doi_ca', shift: 'Tối', report_id: 602 })], ngay: [Q(200000)] });
+    ok(tim(V.viec, 'go:42')?.ca === 'Chiều' && tim(V.viec, 'go:43')?.ca === 'Tối' && /quản lý đồng ý cho nghỉ/.test(tim(V.viec, 'go:42')?.gc) && /đổi ca/.test(tim(V.viec, 'go:43')?.gc),
+      'N2. quản lý đồng ý cho nghỉ, đổi ca cũ: quỹ một ca mà có hai ca nghỉ → gỡ cả hai (ô không có người thì HRM không đổi)'); }
+  { const V = chay({ covers: [cv(41, TT)] }), V0 = chay({ covers: [cv(41, TT)], ngay: [Q(0)] });
+    ok(!V.viec.length && !V.bo.length && !V0.viec.length && !V0.bo.length, 'N3. HRM không tự phạt → không có việc gỡ'); }
+  // N4: quỹ dành cho ca bỏ trước (phần 3)
+  { const A = chay({ covers: [cv(13, BO), cv(41, { ...TT, shift: 'Chiều', report_id: 603 })], ngay: [Q(200000)] }), B4 = chay({ covers: [cv(13, BO), cv(41, { ...TT, shift: 'Chiều', report_id: 603 })], ngay: [Q(400000)] });
+    ok(tim(A.khop, 'lich:13') && !tim(A.viec, 'go:41') && !tim(A.bo, 'go:41') && tim(B4.khop, 'lich:13') && tim(B4.viec, 'go:41'), 'N4. quỹ 200.000đ có ca bỏ → của ca bỏ, không gỡ; quỹ 400.000đ → ca bỏ + gỡ lịch ca nghỉ'); }
+  // N5: nhờ quản lý tìm — gỡ lịch đi cùng phiếu trừ (Ruling R1)
+  { const V = chay({ covers: [thay(12, 5.75, { ...NHO, helper: '9 – Web 9', helper_id: 9 })], rows: [nv(7), nv(9)], ngay: [Q(200000)] }), b = tim(V.bo, 'go:12');
+    ok(tim(V.bo, 'tru:12') && !tim(V.viec, 'go:12') && b && /phiếu trừ/i.test(b.vi), `N5. nhờ quản lý tìm mà phiếu trừ chưa tính được → không gỡ lịch (kẻo người nghỉ không bị trừ) (${b?.vi})`); }
+  // N6: đổi quán
+  { const o = { W: [w(7, N, 'ĐK', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ca: [MA7, MA8, hc('007', N, 'ĐK', 'Ca chiều', { vao: '12:29', ra: '17:31', gio: 5 })] };
+    const V = chay({ ...o, ngay: [Q(200000)] }), v = tim(V.viec, 'gq:7:20261105:LHP');
+    ok(v && v.loai === 'lich' && v.nguon === 'gq' && v.e === 7 && v.ma === '007' && v.ca === '' && v.cs === 'LHP' && v.d === N && v.tien === 200000 && V.viec.length === 1,
+      `N6. đổi quán: web ghi làm ở ĐK, HRM phạt ở LHP → một việc gỡ mọi lịch ở LHP ngày đó (${JSON.stringify(V.viec)})`);
+    ok(v && v.gc === 'Gỡ lịch ở LHP 05/11 — hôm đó làm ca Chiều ĐK, web không phạt', `N6b. ghi chú (${v?.gc})`);
+    const V2 = chay({ ...o, ngay: [Q(400000)] }), V3 = chay({ ...o, ngay: [Q(300000)] }), b3 = tim(V3.bo, 'gq:7:20261105:LHP');
+    ok(tim(V2.viec, 'gq:7:20261105:LHP')?.tien === 400000 && !V3.viec.length && b3 && /không tròn/.test(b3.vi), 'N6c. hai ca ở quán kia → tiền việc 400.000đ; quỹ 300.000đ không tròn ca → bỏ qua, anh xem');
+    const V4 = chay({ covers: [cv(44, { ...TT, branch: 'HS', shift: 'Tối' })], ngay: [Q(200000)] }), v4 = tim(V4.viec, 'gq:7:20261105:LHP');
+    ok(v4 && /hôm đó nghỉ ca Tối HS/.test(v4.gc) && !tim(V4.viec, 'go:44'), `N6d. hôm đó chỉ có dòng nghỉ ở quán khác → vẫn là đổi quán (${v4?.gc})`);
+    const V5 = chay({ ...o, ca: [...o.ca, hc('007', N, 'LHP', 'Ca Sáng', { vao: '06:40', ra: '12:31' })], ngay: [Q(200000)] }), b5 = tim(V5.bo, 'gq:7:20261105:LHP');
+    ok(!V5.viec.some(laGo) && b5 && /chấm công ở LHP/.test(b5.vi), `N6e. (Ruling R6) HRM có công ở LHP mà web không ghi → không gỡ, anh xem (${b5?.vi})`); }
+  // N7–N8: anh chưa chốt / cùng quán khác ca → máy bỏ qua, anh xem
+  { const V = chay({ ngay: [Q(200000)] }), b = tim(V.bo, 'gq:7:20261105:LHP');
+    ok(!V.viec.length && b && /chưa chốt/.test(b.vi) && b.e === 7 && b.cs === 'LHP' && b.nguon === 'gq', `N7. web không ghi gì người này cả ngày → máy không làm, anh xem (${b?.vi})`); }
+  { const V = chay({ W: [w(7, N, 'LHP', 'Sáng', { in: '06:45', out: '12:30' })], ca: [MA7, MA8, hc('007', N, 'LHP', 'Ca Sáng', { vao: '06:40', ra: '12:31' })], ngay: [Q(200000)] }), b = tim(V.bo, 'gq:7:20261105:LHP');
+    ok(!V.viec.length && b && /không ghi nghỉ/.test(b.vi), `N8. cùng quán khác ca: làm ca Sáng có chấm công, HRM phạt thêm một lịch → máy không biết ca nào, anh xem (${b?.vi})`); }
+  // N9: chưa duyệt / Chốt theo HRM / người anh chấm trực tiếp
+  { const V = chay({ covers: [cv(41, { ...TT, approved: false })], ngay: [Q(200000)] }), b = tim(V.bo, 'go:41');
+    ok(!V.viec.length && b && /chưa duyệt/.test(b.vi), 'N9. dòng nghỉ chưa duyệt → bỏ qua');
+    const o = { covers: [cv(41, TT)], ngay: [Q(200000)] }, r0 = dung(o).B.ngay[N].rows.find((r) => r.kieu === 'nghi'), V2 = chay({ ...o, duyet: [khoaChotHrm(r0)] }), b2 = tim(V2.bo, 'go:41');
+    ok(!V2.viec.length && b2 && /Chốt theo HRM/.test(b2.vi), `N9b. (Ruling R7) anh đã Chốt theo HRM dòng nghỉ → không gỡ (${b2?.vi})`);
+    ok(!!tim(chay({ ...o, duyet: [khoaChot(r0)] }).viec, 'go:41'), 'N9c. Chốt theo web → máy vẫn gỡ');
+    const V3 = chay({ rows: [nv(21, { code: 'NV01' }), nv(8)], covers: [cv(41, { ...TT, absent_id: 21, absent: 'NV01 – Web NV01' })], ca: [hc('NV01', KHAC, 'LHP', 'Ca Sáng'), MA8], ngay: [hn('NV01', N, 'LHP', 200000)] });
+    ok(!V3.viec.length && !V3.bo.length, 'N9d. người anh chấm trực tiếp trên HRM → máy không gỡ, không báo'); }
+  // N10: ca đi làm không chấm công cùng quán → vẫn gỡ ca nghỉ
+  { const V = chay({ covers: [cv(41, { ...TT, shift: 'Tối' })], W: [w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ngay: [Q(400000)] });
+    ok(tim(V.viec, 'go:41') && !tim(V.bo, 'go:41'), 'N10. cùng quán có ca đi làm HRM không chấm công → vẫn gỡ lịch ca nghỉ, phạt ca đi làm vẫn báo đỏ');
+    const V2 = chay({ W: [w(7, N, 'LHP', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ngay: [Q(200000)] });
+    ok(!V2.viec.length && !V2.bo.some((b) => /^g[oq]:/.test(b.k)), 'N10b. chỉ có ca đi làm không chấm công → không việc gỡ, không báo thêm (quên chấm công)'); }
+  // N11: việc lịch so cả ca (Ruling R2)
+  { const v = { k: 'go:41', loai: 'lich', tien: 200000, d: N, cs: 'LHP', ca: 'Tối' }, x = { k: 'x2:1', loai: 'cong', tien: 1000, d: N, cs: 'LHP', ca: 'Sáng' };
+    ok(cungViec(v, { ...v }) && !cungViec(v, { ...v, ca: 'Chiều' }) && cungViec(x, { ...x, ca: 'Tối' }) && cungViec({ ...v, k: 'gq:7:20261105:LHP', ca: '' }, { ...v, ca: null }), 'N11. việc lịch khác ca → không cùng số (máy không gỡ / thêm nhầm ca); việc phiếu không so ca'); }
+  // N12: sổ — gỡ xong thì giữ
+  { const v = { k: 'go:41', loai: 'lich', nguon: 'go', tien: 200000, d: N, cs: 'LHP', ca: 'Tối' }, so = (id, trang, o = {}) => ({ id, ...v, trang, ...o }), RONG = { khop: [], bo: [] };
+    const R1 = soVoiSo([], [so(1, 'da_lam'), so(2, 'loi', { k: 'go:42' }), so(3, 'da_thay', { k: 'gq:7:20261105:LHP', ca: '' })], RONG);
+    ok(R1.giu.map((x) => x.id).join() === '1,2,3' && !R1.xoa.length && !R1.moi.length, 'N12. (Review Focus 5) việc gỡ đã làm / lỗi / đã thấy mà file mới hết phạt → giữ, không đề nghị thêm lại');
+    const R2 = soVoiSo([], [so(1, 'cho')], RONG), R3 = soVoiSo([v], [so(1, 'da_lam', { co_san: true })], RONG), R4 = soVoiSo([v], [so(1, 'da_hoan')], RONG);
+    ok(R2.xoa.length === 1 && R2.xoa[0].hanh === 'huy' && R3.giu.length === 1 && !R3.moi.length && !R4.moi.length, 'N12b. việc gỡ còn chờ mà hết phạt → huỷ; HRM không có lịch (co_san) mà vẫn phạt → giữ, không lập lại; đã Hoàn lại → không tự lập lại'); }
+  // N13: đã thấy trên HRM — phạt ngày người · quán giảm
+  { const L0 = file([MA7, MA8], []), L2 = file([MA7, MA8], [Q(200000)]), tr = { cong: 0, tru: 0, phat: 200000, gio: 0, luong: 0, pc: 0, thuc: -200000 };
+    const so = (id, trang, o = {}) => ({ id, k: `go:${id}`, loai: 'lich', nguon: 'go', ma: '007', d: N, cs: 'LHP', ca: 'Tối', tien: 200000, trang, truoc: tr, ...o });
+    ok(thayTren(L0, [so(1, 'da_lam'), so(2, 'loi')]).join() === '1,2' && !thayTren(L2, [so(1, 'da_lam')]).length, 'N13. gỡ xong, file mới hết phạt 200.000đ ngày đó → đã thấy; còn phạt → chưa');
+    ok(!thayTren(L0, [so(1, 'da_lam', { co_san: true })]).length && !thayTren(L0, [so(1, 'da_lam', { truoc: null })]).length && !thayTren(L0, [so(1, 'cho')]).length && thayTren(L0, [so(1, 'cho', { thu_lan: 1 })]).join() === '1',
+      'N13b. HRM không có lịch (co_san) / không có số trước → không; dòng chờ chỉ khi máy đã thử');
+    const gq = (o) => so(5, 'da_lam', { k: 'gq:7:20261105:LHP', ca: '', tien: 400000, truoc: { ...tr, phat: 400000 }, ...o });
+    ok(thayTren(L0, [gq()]).join() === '5' && !thayTren(L2, [gq()]).length, 'N13c. gỡ mọi lịch ở quán: đã thấy khi phạt ngày giảm đủ số việc'); }
+  // N14: khoá việc gỡ, ô tích đi cùng
+  ok(laGo({ k: 'go:1' }) && laGo({ k: 'gq:7:20261105:LHP' }) && !laGo({ k: 'lich:1' }) && !laGo(null) && banViec('go:12') === 'tru:12' && banViec('tru:12') === 'go:12' && banViec('x2:12') === null && banViec('lich:12') === null,
+    'N14. laGo / banViec: việc gỡ lịch và phiếu trừ cùng dòng nghỉ đi cùng một ô tích');
+  // N15 (rà soát cuối I2): nhiều việc gỡ cùng người · ngày · quán — chỉ nhận đã thấy đúng số ca HRM đã bỏ phạt (đã làm trước, lỗi sau cùng)
+  { const L0 = file([MA7, MA8], []), L2 = file([MA7, MA8], [Q(200000)]), tr4 = { cong: 0, tru: 0, phat: 400000, gio: 0, luong: 0, pc: 0, thuc: -400000 };
+    const so = (id, trang, ca, o = {}) => ({ id, k: `go:${id}`, loai: 'lich', nguon: 'go', ma: '007', d: N, cs: 'LHP', ca, tien: 200000, trang, truoc: tr4, ...o });
+    ok(thayTren(L2, [so(1, 'da_lam', 'Sáng'), so(2, 'loi', 'Tối')]).join() === '1', `N15. phạt 400.000 → 200.000: một ca gỡ xong, ca kia lỗi → chỉ ca gỡ xong là đã thấy (${thayTren(L2, [so(1, 'da_lam', 'Sáng'), so(2, 'loi', 'Tối')]).join()})`);
+    ok(thayTren(L2, [so(1, 'loi', 'Sáng'), so(2, 'da_lam', 'Tối')]).join() === '2', 'N15b. thứ tự: việc đã làm được nhận trước việc lỗi');
+    ok(!thayTren(L2, [so(1, 'da_thay', 'Sáng'), so(2, 'loi', 'Tối')]).length, 'N15c. một ca đã thấy từ lượt trước, phạt còn 200.000 → ca lỗi KHÔNG thành đã thấy');
+    ok(thayTren(L0, [so(1, 'da_lam', 'Sáng'), so(2, 'loi', 'Tối')]).join() === '1,2', 'N15d. HRM hết phạt ngày đó → mọi việc gỡ của nhóm đã thấy');
+    const rows = [so(1, 'da_thay', 'Sáng'), so(2, 'loi', 'Tối'), { id: 3, k: 'x2:3', loai: 'cong', trang: 'da_thay' }, so(4, 'da_hoan', 'Sáng'), so(5, 'cho_xoa', 'Tối', { d: KHAC })];
+    ok(soThay(rows).map((x) => x.id).join() === '1,2,5' && !thayTren(L2, soThay(rows)).length, `N15e. thayMay đưa cả việc gỡ đã thấy / đang Hoàn lại vào phép đếm (không đưa phiếu đã thấy, việc đã hoàn lại) (${soThay(rows).map((x) => x.id).join()})`); }
+  // N16 (rà soát cuối I4): đổi quán mà HRM có chấm công ở quán bị phạt (ghép sang dòng web quán khác) → không gỡ mọi lịch, anh xem
+  { const V = chay({ W: [w(7, N, 'ĐK', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], ca: [MA7, MA8, hc('007', N, 'LHP', 'Ca chiều', { vao: '12:29', ra: '17:31', gio: 5 })], ngay: [Q(200000)] });
+    const b = tim(V.bo, 'gq:7:20261105:LHP');
+    ok(!V.viec.some(laGo) && b && /chấm công ở LHP/.test(b.vi), `N16. HRM chấm công ở LHP (ghép với ca web ở ĐK) mà HRM phạt lịch khác ở LHP → không gỡ mọi lịch (${JSON.stringify(V.viec.filter(laGo))} | ${b?.vi})`); } }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

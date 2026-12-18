@@ -6,6 +6,10 @@
 //                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).
 //   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, gio, phieu, xoaPhieu, thang, bao }.
 //                            gio (17/12, tệp 316) = bù giờ quên chấm công: { id, cs (tên chi nhánh HRM), ngay, ma, ten, ben ('ra' | 'vao'), gio (giờ điền), cu (giờ HRM đang có), caHrm, maSo }.
+//                            Phần 4 (tệp 317): lich[i].lam = true việc mới / false Hoàn lại (Hoàn lại việc gỡ lịch = THÊM lại, việc thêm lịch = gỡ);
+//                            golich = gỡ mọi lịch của người ở chi nhánh ngày đó (đổi quán): { id, them, lam, cs, tu, ngay, ma, ten, hang } — việc mới hang = null
+//                            (tiện ích tự đọc các hàng ca), Hoàn lại them = true + hang = các hàng máy đã gỡ (sổ cột go). go = true: tiện ích 0.4.0 biết gỡ lịch;
+//                            thiếu (tiện ích cũ) → không đưa việc gỡ lịch, bao nói cần cài lại tiện ích (Ruling R4).
 //                            may = mã máy của tiện ích: chỉ một máy giữ lượt (máy khác đang giữ → không việc, bao nói rõ; máy im 30 phút thì máy khác nhận).
 //                            Chỉ làm / tự Đồng ý tuần khi file HRM các tháng của tuần đã Tính lại lương + lấy SAU khi hết tuần (fileCu — rà soát I2).
 //                            phieu = mỗi (cộng / trừ × chi nhánh) một nhóm kèm dòng sổ (dong), CHƯA dựng file: HRM bắt buộc Email NV (thử thật 16/12)
@@ -15,12 +19,12 @@
 //   batMay({ id, may })    → máy bắt đầu thêm lịch: đếm lần thử (lần sau thấy "có sẵn" = máy đã thêm ở lần trước); 0 = việc không còn chờ (Chủ vừa huỷ) → bỏ qua.
 //   ketMay / nkMay         → máy báo kết quả từng việc / ghi nhật ký.  choTinhLai(month) → { duoc, vi }.  thayMay(month) → { thay } sau khi lấy file mới.
 // KHÔNG tính lại luật x2 / trừ / phạt (vùng khoá 2): chỉ đọc phieuHrm / phieuTrangThai / bangLuongNgay qua viecTuan.
-import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.17.8';
-import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.17.8';
-import { apDungGhep } from './bln_cuoi.js?v=2026.12.17.8';
-import { xlsx } from './excel.js?v=2026.12.17.8';
-import { anhHrm, cungViec, fileCu, fileMay, ganEmail, hangCa, MAX_VIEC, maSo, ngayTuan, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.17.8';
-import { rpc } from './sb.js?v=2026.12.17.8';
+import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.18.1';
+import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.18.1';
+import { apDungGhep } from './bln_cuoi.js?v=2026.12.18.1';
+import { xlsx } from './excel.js?v=2026.12.18.1';
+import { anhHrm, banViec, cungViec, fileCu, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soThay, soVoiSo, thangCua, thayTren, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.18.1';
+import { rpc } from './sb.js?v=2026.12.18.1';
 
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`, dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
 const thangOk = (m) => { if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ''))) throw Error('Tháng không hợp lệ.'); };
@@ -110,25 +114,30 @@ export async function filePhieuMay({ dong = [], nv = {} } = {}) {
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(f.bang), f.sheet);
   return { base64: b64(X.write(wb, { type: 'array', bookType: 'xlsx' })), n: f.n, ids: f.ids, ten: f.ten };
 }
-const lichJ = (s, them) => { const h = hangCa(s.ca); return { id: Number(s.id), them, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ca: h?.ten || '', caGio: h?.gio || '', ma: s.ma, ten: s.ten || '' }; };
+// lam = việc mới (true) / Hoàn lại (false) — tiện ích chỉ đếm lần thử (batMay) cho việc mới; them = thêm (true) / gỡ (false) người khỏi ô lịch
+const lichJ = (s, them, lam) => { const h = hangCa(s.ca); return { id: Number(s.id), them, lam, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ca: h?.ten || '', caGio: h?.gio || '', ma: s.ma, ten: s.ten || '' }; };
+const laGq = (s) => String(s?.k ?? '').startsWith('gq:');
+const goJ = (s, lam) => ({ id: Number(s.id), them: !lam, lam, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ma: s.ma, ten: s.ten || '', hang: lam ? null : (Array.isArray(s.go) ? s.go : []) });
 const gioJ = (s) => ({ id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: s.gio?.ben || '', gio: s.gio?.gio || '', cu: s.gio?.cu || '', caHrm: s.gio?.ca_hrm || '', maSo: maSo(s.id) });
 
-export async function viecMay({ soLai = false, may = '' } = {}) {
+export async function viecMay({ soLai = false, may = '', go = false } = {}) {
   quenNho();
   const bao = [], hoi = () => rpc('app_hrm_may_viec', { p_may: String(may ?? '') });
   let V = await hoi();
-  if (V?.ban) return { tu: null, lich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [V.ban] };   // máy khác đang giữ lượt sửa HRM
+  if (V?.ban) return { tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [V.ban] };   // máy khác đang giữ lượt sửa HRM
   const nk = V?.nk_thang || {};
   if (V?.tu_lap && !V.la_chu) bao.push('Đang bật "Từ nay tự lập" nhưng thẻ Milano không đăng nhập tài khoản Chủ — máy không tự Đồng ý được.');
   if (V?.tu_lap && V.la_chu) {
     const coCho = new Set((V.lam || []).map((s) => s.tu));
     let doi = false;
     for (const t of V.tuan_tu_lap || []) if (t.moi || soLai || coCho.has(t.tu)) doi = (await tuLap(t.tu, bao, nk)) || doi;
-    if (doi) { V = await hoi(); if (V?.ban) return { tu: null, lich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [...bao, V.ban] }; }
+    if (doi) { V = await hoi(); if (V?.ban) return { tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [...bao, V.ban] }; }
   }
   const lamT = nhomTu(V?.lam), xoaT = nhomTu(V?.xoa);
   for (const tu of [...new Set([...lamT.keys(), ...xoaT.keys()])].sort()) {
-    const lam = (lamT.get(tu) || []).map(soD), xoa = (xoaT.get(tu) || []).map(soD);
+    let lam = (lamT.get(tu) || []).map(soD), xoa = (xoaT.get(tu) || []).map(soD);
+    if (!go) { const n = [...lam, ...xoa].filter(laGo).length;   // tiện ích cũ (trước 0.4.0) không biết gỡ lịch: không đưa, nói rõ
+      if (n) { bao.push(`Tuần ${dm(tu)}: ${n} việc gỡ lịch cần tiện ích HRM bản 0.4.0 — cài lại tiện ích trên máy ở quán, máy chưa làm.`); lam = lam.filter((s) => !laGo(s)); xoa = xoa.filter((s) => !laGo(s)); } }
     if (lam.length + xoa.length > MAX_VIEC) { bao.push(`Tuần ${dm(tu)}: ${lam.length + xoa.length} việc, quá ${MAX_VIEC} một lượt — máy không làm, chờ anh.`); continue; }
     let dung = [];
     const cu = lam.length ? choFile(nk, tu, [...new Set(lam.map((s) => String(s.ngay).slice(0, 7)))], `${lam.length} việc máy chưa làm`) : '';
@@ -139,17 +148,24 @@ export async function viecMay({ soLai = false, may = '' } = {}) {
       if (cho.length) bao.push(`Tuần ${dm(tu)}: ${cho.length} việc chờ file HRM tháng ${[...thieu].map(ml).join(', ')} — máy chưa làm.`);
       const doi = lam.length - cho.length - dung.length;
       if (doi) bao.push(`Tuần ${dm(tu)}: ${doi} việc số liệu đã đổi sau khi anh Đồng ý — máy không làm, anh Đồng ý lại.`);
+      // gỡ lịch ca nhờ quản lý tìm chỉ làm khi phiếu trừ đi cùng đã có trên HRM (rà soát cuối I1): phiếu trừ còn là việc (chưa lập / file chưa thấy) → giữ gỡ lịch tới lượt sau
+      const truChua = new Set(N.viec.filter((v) => v.loai === 'tru').map((v) => v.k)), choTru = dung.filter((s) => laGo(s) && truChua.has(banViec(s.k)));
+      if (choTru.length) { dung = dung.filter((s) => !choTru.includes(s)); bao.push(`Tuần ${dm(tu)}: ${choTru.length} việc gỡ lịch nhờ quản lý tìm chờ phiếu trừ có trên HRM — máy gỡ ở lượt sau.`); }
     }
     if (!dung.length && !xoa.length) continue;
-    const lich = [...xoa.filter((s) => s.loai === 'lich').map((s) => lichJ(s, false)), ...dung.filter((s) => s.loai === 'lich').map((s) => lichJ(s, true))];
+    // thêm lịch ca bỏ (phần 3): việc mới thêm, Hoàn lại gỡ · gỡ lịch (phần 4): việc mới gỡ, Hoàn lại thêm lại
+    const lich = [...xoa.filter((s) => s.loai === 'lich' && !laGq(s)).map((s) => lichJ(s, laGo(s), false)), ...dung.filter((s) => s.loai === 'lich' && !laGq(s)).map((s) => lichJ(s, !laGo(s), true))];
+    const golich = [...xoa.filter(laGq).map((s) => goJ(s, false)), ...dung.filter(laGq).map((s) => goJ(s, true))];
     const xoaPhieu = xoa.filter((s) => s.loai === 'cong' || s.loai === 'tru').map((s) => ({ id: Number(s.id), trang: s.loai === 'cong' ? 'plus' : 'minus', maSo: maSo(s.id), ngay: s.ngay, ma: s.ma, cs: HRM_CS[s.cs] || s.cs }));
     const phieu = nhomPhieu(dung.filter((s) => s.loai === 'cong' || s.loai === 'tru')), gio = dung.filter((s) => s.loai === 'gio').map(gioJ);
-    return { tu, lich, gio, phieu, xoaPhieu, thang: [...new Set([...dung, ...xoa].map((s) => String(s.ngay).slice(0, 7)))].sort(), bao };
+    return { tu, lich, golich, gio, phieu, xoaPhieu, thang: [...new Set([...dung, ...xoa].map((s) => String(s.ngay).slice(0, 7)))].sort(), bao };
   }
-  return { tu: null, lich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao };
+  return { tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao };
 }
 
-export const ketMay = ({ id, ok, loi = null, may = '' } = {}) => rpc('app_hrm_may_ket', { p_id: Number(id), p_ok: !!ok, p_loi: loi == null ? null : String(loi), p_may: String(may ?? '') });
+// hang (phần 4, tệp 317): các hàng ca máy đã gỡ của việc gỡ mọi lịch ở quán [{ ca, caGio }] — sổ giữ để Hoàn lại thêm lại đúng hàng
+export const ketMay = ({ id, ok, loi = null, may = '', hang = null } = {}) => rpc('app_hrm_may_ket', { p_id: Number(id), p_ok: !!ok, p_loi: loi == null ? null : String(loi), p_may: String(may ?? ''),
+  ...(Array.isArray(hang) ? { p_hang: hang.slice(0, 20).map((h) => ({ ca: String(h?.ca ?? '').slice(0, 100), caGio: String(h?.caGio ?? '').slice(0, 30) })) } : {}) });
 export const batMay = async ({ id, may = '' } = {}) => Number(await rpc('app_hrm_may_bat', { p_id: Number(id), p_may: String(may ?? '') })) || 0;
 export const nkMay = ({ loai, thang = null, tu = null, ghi = '' } = {}) => rpc('app_hrm_may_nk', { p_loai: loai, p_thang: thang, p_tu: tu, p_ghi: String(ghi ?? '') });
 
@@ -165,9 +181,9 @@ export async function choTinhLai(month) {
 export async function thayMay(month) {
   thangOk(month); quenNho();
   const [S, F] = await Promise.all([rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bc_hrm_file', { p_month: month })]);
-  const L = F?.luong?.data || null, so = (S?.so || []).filter((s) => ['da_lam', 'loi', 'cho'].includes(s.trang)).map(soD);
-  if (!L || !so.length) return { thay: 0 };
-  const tus = [...new Set(so.filter((s) => s.loai === 'lich').map((s) => s.tu))];
+  const L = F?.luong?.data || null, so = soThay(S?.so).map(soD);
+  if (!L || !so.some((s) => ['da_lam', 'loi', 'cho'].includes(s.trang))) return { thay: 0 };
+  const tus = [...new Set(so.filter((s) => s.loai === 'lich' && !laGo(s)).map((s) => s.tu))];   // gỡ lịch (phần 4) so số phạt trong file, không cần tính lại tuần
   const khop = (await Promise.all(tus.map(napTuan))).flatMap((N) => N.khop);
   const ids = thayTren(L, so, khop);
   return { thay: ids.length ? Number(await rpc('app_hrm_may_thay', { p_ids: ids })) || 0 : 0 };

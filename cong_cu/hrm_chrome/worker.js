@@ -149,12 +149,14 @@ async function luot(months, tuDong) {
 // Một bước trên HRM; báo web từng việc (kèm mã máy). Trả số việc xong. Lỗi → các việc của bước ghi "lỗi" rồi ném tiếp (dừng cả lượt).
 async function motBuoc(b, the) {
   const may = the.may;
-  const ket = async (id, ok, loi = null) => {   // báo web, thử lại 3 lần (mạng chập chờn) để sổ không lệch với HRM
-    for (let i = 0; ; i++) { try { return await web(the, 'ketMay', { id, ok, loi, may }); } catch (e) { if (i >= 2) throw e; await ngu(2000); } }
+  // báo web, thử lại 3 lần (mạng chập chờn) để sổ không lệch với HRM; hang (0.4.0) = các hàng ca máy đã gỡ / thêm lại của việc gỡ mọi lịch
+  const ket = async (id, ok, loi = null, hang = null) => {
+    for (let i = 0; ; i++) { try { return await web(the, 'ketMay', { id, ok, loi, may, ...(Array.isArray(hang) ? { hang } : {}) }); } catch (e) { if (i >= 2) throw e; await ngu(2000); } }
   };
   try {
     if (b.loi) throw Error(b.loi);
-    if (((b.lenh === 'lich' && b.args.them) || b.lenh === 'gio') && !(await web(the, 'batMay', { id: b.ids[0], may }))) { the.boQua = (the.boQua || 0) + 1; return 0; }   // Chủ vừa huỷ: bỏ qua
+    // việc mới (lam, 0.4.0; bản cũ: thêm lịch / bù giờ) báo web bắt đầu (đếm lần thử) trước khi bấm; Chủ vừa huỷ → 0: bỏ qua
+    if ((b.lam ?? ((b.lenh === 'lich' && b.args.them) || b.lenh === 'gio')) && !(await web(the, 'batMay', { id: b.ids[0], may }))) { the.boQua = (the.boQua || 0) + 1; return 0; }
     await moHrm(the, b.url);
     if (b.lenh === 'gio') {
       const r = await hrm(the, 'gio', b.args);
@@ -162,8 +164,25 @@ async function motBuoc(b, the) {
       return 1;
     }
     if (b.lenh === 'lich') {
-      const r = await hrm(the, 'lich', b.args);
-      await ket(b.ids[0], true, r.da_co && b.args.them ? 'co_san' : null);
+      const r = await hrm(the, 'lich', b.args);   // việc mới mà HRM đã đúng như cần (đã có lịch cần thêm / không có lịch cần gỡ) → "có sẵn"
+      await ket(b.ids[0], true, (b.lam ?? !!b.args.them) && (b.args.them ? r.da_co : r.khong_co) ? 'co_san' : null);
+      return 1;
+    }
+    if (b.lenh === 'golich') {   // 0.4.0 đổi quán: việc mới đọc mọi hàng ca rồi bỏ tích người ở từng hàng; Hoàn lại tích lại đúng các hàng đã gỡ
+      const { cs, ngay, ma, them } = b.args, doi = [];
+      try {
+        let hang = b.args.hang || [];
+        if (!them) {
+          const r = await hrm(the, 'hanglich', { cs, ngay });
+          if (r.khac?.length) throw Error(`Lịch làm việc ${cs} có hàng ca không đọc được giờ ("${r.khac.join('", "')}") — máy không gỡ lịch, anh xem.`);
+          hang = r.hang || [];
+        }
+        for (const h of hang) {
+          const r = await hrm(the, 'lich', { cs, ngay, ca: h.ca, caGio: h.caGio, ma, them });
+          if (r.ok) doi.push({ ca: h.ca, caGio: h.caGio });
+        }
+      } catch (e) { e.hang = doi; throw e; }
+      await ket(b.ids[0], true, doi.length ? null : 'co_san', doi);
       return 1;
     }
     if (b.lenh === 'phieu') {
@@ -196,7 +215,7 @@ async function motBuoc(b, the) {
     throw Error('Bước máy không hỗ trợ: ' + b.lenh);
   } catch (e) {
     const loi = e.message || String(e);
-    for (const id of b.ids) await ket(id, false, loi).catch(() => {});
+    for (const id of b.ids) await ket(id, false, loi, e.hang ?? null).catch(() => {});
     throw e;
   }
 }
@@ -217,7 +236,7 @@ async function luotMay(tuBam = false) {
   let loi = null, xong = 0, tong = 0, V = null, ketQua = '', rong = false;
   try {
     await moMilano(the, MILANO + '#/quan-ly/chot-thang/luong-ngay');
-    V = await web(the, 'viecMay', { soLai: false, may: the.may });
+    V = await web(the, 'viecMay', { soLai: false, may: the.may, go: true });
     const buoc = buocMay(V), bao = (V?.bao || []).join(' ');
     if (!buoc.length) { rong = true; ketQua = bao || 'Không có việc.'; return true; }
     tong = buoc.reduce((a, b) => a + b.ids.length, 0);
@@ -235,7 +254,7 @@ async function luotMay(tuBam = false) {
       xong += await motBuoc(b, the);
     }
     for (const m of V.thang || []) await motThang(m, true, the, baoTien, V.tu);
-    await web(the, 'viecMay', { soLai: true, may: the.may }).catch(() => {});
+    await web(the, 'viecMay', { soLai: true, may: the.may, go: true }).catch(() => {});
     ketQua = `Máy đã sửa ${xong}/${tong} việc tuần ${V.tu.slice(8)}/${V.tu.slice(5, 7)} trên HRM.${the.boQua ? ` ${the.boQua} việc anh huỷ giữa lượt — máy bỏ qua.` : ''}${bao ? ' ' + bao : ''}`;
   } catch (e) {
     loi = e.message || String(e);

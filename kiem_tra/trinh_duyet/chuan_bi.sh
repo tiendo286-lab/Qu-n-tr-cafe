@@ -96,5 +96,6 @@ cp "$D/flow_bln304.js" "$W/test/" 2>/dev/null || true   # Bảng lương theo ng
 cp "$D/flow_ct310.js" "$W/test/"   # 15/12: Chốt tuần (tệp 310) — từ 16/12 tối ở khung đầu trang Đối soát lương HRM
 cp "$D/flow_hrm_nap.js" "$W/test/" 2>/dev/null || true   # 15/12: tiện ích tự lấy Báo cáo lương HRM (hrm_nap.js, hrm_sync.js)
 cp "$D/flow_hrm_may.js" "$W/test/"   # 16/12: máy sửa HRM cho tuần đã chốt (tệp 312, hrm_may.js)
+cp "$D/flow_hrm_go.js" "$W/test/"   # 18/12: phần 4 — máy gỡ lịch HRM khi HRM tự phạt mà web không phạt (tệp 317)
 cp "$D/flow_hh301.js" "$W/test/"   # 09/12: hàng hoá theo người được giao việc hàng (tệp 301)
 cp "$D/flow_t266.js" "$D/flow_t273g.js" "$W/test/"   # 02–03/12: Order / Lịch tổng / Lịch cố định / Bảng công (tệp 266) · nút thấp, tràn ngang màn hẹp — trước quên khai (17/12)

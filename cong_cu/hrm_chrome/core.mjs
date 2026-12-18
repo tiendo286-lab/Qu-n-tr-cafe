@@ -148,9 +148,15 @@ function caKhop(chu, caHrm) {
   const g = (x) => String(x ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase(), a = g(chu), b = g(caHrm);
   return !b || (a.startsWith(b) && (a.length === b.length || a[b.length] === '['));
 }
-export { maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, oQuen, tuanNhan, caKhop };
+// 0.4.0 (phần 4, anh Tiến chốt 17/12/2026): ô đầu hàng ca ở Lịch làm việc HRM ("Ca Sáng06:45 - 12:30") → { ca, caGio } để lệnh lich tìm lại
+// đúng hàng bằng cungHang. Không có giờ "hh:mm - hh:mm" ở cuối, hoặc chỉ có giờ (không tên ca) → null: máy không đoán.
+function tachHang(chu) {
+  const m = /^(.*?\S)\s*(?<!\d)(\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2})$/.exec(String(chu ?? '').trim());
+  return m ? { ca: m[1].trim(), caGio: m[2] } : null;
+}
+export { maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, oQuen, tuanNhan, caKhop, tachHang };
 
-// Việc một lượt (viecMay của web) → các bước máy bấm trên HRM, theo thứ tự lịch → xoá phiếu → lập phiếu → bù giờ (rà soát M3: tuần Đồng ý lại
+// Việc một lượt (viecMay của web) → các bước máy bấm trên HRM, theo thứ tự lịch → gỡ mọi lịch (đổi quán, 0.4.0) → xoá phiếu → lập phiếu → bù giờ (rà soát M3: tuần Đồng ý lại
 // có phiếu cũ phải xoá và phiếu mới thay — xoá trước, kẻo HRM có cả hai cùng lúc / xoá lỗi để lại hai phiếu; rà soát cuối 17/12 I2: bù giờ bấm nhiều
 // trên Bảng chấm công nên làm SAU CÙNG — lỗi thì dừng lượt nhưng phiếu tiền của tuần đã lập rồi).
 // tim = phiếu cần tìm theo mã sổ (trước khi lập: lượt trước đã lập rồi đứt thì không lập lại; sau khi lập / xoá: kiểm lại).
@@ -160,9 +166,18 @@ export function buocMay(V) {
   const ngayOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? '')), ky = [...new Set(V?.thang || [])].filter(hopThang).map(nhan), out = [];
   for (const l of V?.lich || []) {
     const ma = String(l.ma ?? '').trim();
-    const b = { lenh: 'lich', url: GOC + 'work-schedule?view=SHIFT', ids: [Number(l.id)], args: { cs: l.cs, ngay: l.ngay, ca: l.ca, caGio: l.caGio, ma, them: !!l.them },
+    // lam = việc mới (đếm lần thử, "có sẵn" khi HRM đã đúng như cần) / Hoàn lại; web cũ không gửi lam: thêm = việc mới, gỡ = Hoàn lại (như 0.3.x)
+    const b = { lenh: 'lich', url: GOC + 'work-schedule?view=SHIFT', ids: [Number(l.id)], lam: l.lam ?? !!l.them, args: { cs: l.cs, ngay: l.ngay, ca: l.ca, caGio: l.caGio, ma, them: !!l.them },
       vi: `${l.them ? 'Thêm' : 'Gỡ'} lịch ${l.ca || '?'} ${dm(l.ngay)} · mã ${ma} · ${l.cs}` };
     if (!l.ca || !l.caGio || !l.cs || !ma || !ngayOk(l.ngay)) b.loi = 'Việc lịch thiếu hàng ca / chi nhánh / mã / ngày — máy không làm.';
+    out.push(b);
+  }
+  for (const l of V?.golich || []) {   // 0.4.0 đổi quán: gỡ MỌI lịch của người ở chi nhánh ngày đó (việc mới); Hoàn lại thêm lại đúng các hàng đã gỡ
+    const ma = String(l.ma ?? '').trim(), them = !!l.them, hang = Array.isArray(l.hang) ? l.hang : null;
+    const b = { lenh: 'golich', url: GOC + 'work-schedule?view=SHIFT', ids: [Number(l.id)], lam: l.lam ?? !them, args: { cs: l.cs, ngay: l.ngay, ma, them, hang },
+      vi: them ? `Thêm lại lịch ${dm(l.ngay)} · mã ${ma} · ${l.cs} (${(hang || []).length} hàng)` : `Gỡ mọi lịch ${dm(l.ngay)} · mã ${ma} · ${l.cs}` };
+    if (!l.cs || !ma || !ngayOk(l.ngay)) b.loi = 'Việc gỡ lịch thiếu chi nhánh / mã / ngày — máy không làm.';
+    else if (them && (!hang?.length || hang.some((h) => !h?.ca || !h?.caGio))) b.loi = 'Việc thêm lại lịch thiếu hàng ca đã gỡ — máy không làm.';
     out.push(b);
   }
   for (const x of V?.xoaPhieu || []) {
@@ -184,7 +199,7 @@ export function buocMay(V) {
   }
   for (const g of V?.gio || []) {   // 0.3.0: bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công; lý do trên HRM kết thúc bằng mã sổ
     const ma = String(g.ma ?? '').trim(), ben = g.ben === 'vao' ? 'vào' : 'ra', gioOk = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x ?? ''));
-    const b = { lenh: 'gio', url: GOC + 'timesheet', ids: [Number(g.id)],
+    const b = { lenh: 'gio', url: GOC + 'timesheet', ids: [Number(g.id)], lam: true,
       args: { cs: g.cs, ngay: g.ngay, ma, ben: g.ben, gio: g.gio, cu: g.cu, caHrm: String(g.caHrm ?? ''), ly: `Bù giờ ${ben} theo phiếu ca web · ${g.maSo}` },
       vi: `Bù giờ ${ben} ${g.gio} ${dm(g.ngay)} · mã ${ma} · ${g.cs}` };
     if (!g.cs || !ma || !ngayOk(g.ngay) || !['ra', 'vao'].includes(g.ben) || !gioOk(g.gio) || !gioOk(g.cu) || !/^M\d+$/.test(String(g.maSo ?? '')) || g.maSo !== `M${Number(g.id)}`)
