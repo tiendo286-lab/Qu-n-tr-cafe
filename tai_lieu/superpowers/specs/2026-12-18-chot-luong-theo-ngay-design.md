@@ -18,6 +18,10 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
    - Hình trang: **"Chia theo cơ sở, trong đó chia ca"** — mỗi ngày các khối LHP, ĐK, HS, LL, LLB; trong khối chia Ca Sáng / Chiều / Tối; mỗi ngày vẫn một nút Chốt ngày.
    - Chia đợt làm: anh gõ **"chốt thiết kế trước"** → chia đợt bàn sau, khi lên kế hoạch.
 7. Khi xem bản vẽ (18/12), chỉ vào dòng "4,5 / thiếu giờ ra": **"ghi rõ thiếu check out hoặc thiếu chấm công"** (mục 6 — cách ghi chấm công thiếu).
+8. Anh hỏi "cần chọn này là gì" (dòng lệch giờ 48 phút), rồi dặn: **"hrm sẽ là lương chuẩn, web là do quản lý ghi có thể sai nên nếu nhân viên đủ giờ check in check out sẽ lấy theo lương hrm"**. Em hỏi lại bằng nút, anh chọn:
+   - Dòng tự theo HRM: **"Hiện chênh màu xám"** (để quản lý biết mình ghi sai, không phải bấm gì).
+   - Giờ HRM lệch ca web nhiều: **"Lệch từ 2 giờ thì vẫn hỏi"**; dưới 2 giờ tự theo HRM.
+   - Người không có ca trên web mà HRM có đủ check in / check out: **"Vẫn bắt chọn như đã chọn"** (giữ điểm 4 mục 11).
 
 ## 2. Ý tưởng
 
@@ -27,7 +31,7 @@ Lương được **chốt từng ngày**. Mỗi ngày đi một đường cố �
 
 Cuối tháng chỉ còn các khoản không theo ngày (hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền…), nhập HRM, kiểm, Chốt tháng, rồi anh gửi phiếu lương trên HRM.
 
-HRM vẫn là nơi tính và trả lương. Web là chuẩn để đối chiếu, nay khoá theo ngày.
+HRM là nơi tính và trả lương, và **là lương chuẩn** cho phần lương theo chấm công (anh 18/12): nhân viên có đủ check in và check out thì lấy lương HRM, vì ca trên web do quản lý ghi có thể sai. Web vẫn là chuẩn cho những gì Chủ / Quản lý tổng quyết sau ca (nghỉ, làm hộ, x2, trừ, phạt — máy đưa lên HRM), và để bắt chỗ HRM chấm thiếu hoặc chấm lạ (lệch ca web từ 2 giờ). Ngày đã chốt thì khoá theo ngày.
 
 ## 3. Mục tiêu · Không làm · Điều làm hỏng việc
 
@@ -41,7 +45,7 @@ HRM vẫn là nơi tính và trả lương. Web là chuẩn để đối chiếu
 - Cuối tháng gọn: chỉ khoản ngoài ca → file → kiểm → Chốt tháng.
 
 **Không làm**
-- Không đổi cách web tính giờ công, x2, trừ, phạt (vùng khoá 2) — chỉ thêm khoá và cách hiện.
+- Không đổi cách web tính giờ công, x2, trừ, phạt (vùng khoá 2) — chỉ thêm khoá và cách hiện. Luật "HRM là lương chuẩn" chỉ đổi cách trang đối soát coi dòng nào là khớp, không đổi số web tính.
 - Máy không bao giờ bấm Gửi phiếu lương / Thanh toán / Huỷ gửi / Tính lương tháng 13 / Xóa công.
 - Không đụng phần tiền đối soát ca (vùng khoá 1).
 - Không làm đổi lịch trước ca.
@@ -50,6 +54,8 @@ HRM vẫn là nơi tính và trả lương. Web là chuẩn để đối chiếu
 - Ngày đã chốt mà vẫn có đường sửa nghỉ / x2 / giờ / nhân sự ca → khoá thủng.
 - Báo đỏ giả: thay đổi do chính máy sửa theo lệnh anh mà vẫn đỏ → anh hết tin trang.
 - Ngày chưa duyệt mà đã báo lệch → nhiễu.
+- Tự theo HRM cả khi HRM chấm lạ (ví dụ quên check out, hôm sau mới chấm → HRM tính 16 giờ) → trả sai mà không ai thấy. Vì vậy lệch ca web từ 2 giờ vẫn phải chọn.
+- Coi khoản Chủ / Quản lý tổng quyết trên web (x2, trừ, phạt nghỉ) là "lệch tiền, theo HRM" → mất x2 / mất trừ. Các khoản đó luôn ở nhóm A (máy lập phiếu), không bao giờ tự theo HRM.
 - Trang nặng hơn bây giờ, hoặc máy chủ chậm giờ giao ca.
 
 ## 4. Trạng thái của một ngày
@@ -91,11 +97,16 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - HRM phạt mà web không phạt (nghỉ đã duyệt, đổi quán — HRM có lịch, **thiếu chấm công** nên tự phạt 200.000đ) → máy gỡ lịch.
 - **Thiếu check out** (có giờ vào, không có giờ ra; hiếm: thiếu check in) → máy bù giờ còn thiếu (giữ phạt 20.000đ).
 
+**C. Tự theo HRM (không phải chọn, không chặn Chốt ngày) — anh 18/12: "hrm sẽ là lương chuẩn"**
+- Người có ca trên web, HRM có **đủ check in và check out**, giờ HRM lệch ca web **dưới 2 giờ** (dài hơn hay ngắn hơn) → số đích = lương HRM của ca đó.
+- Dòng không vào "Cần xử lý"; ở bảng lương ghi **xám**: cột Chênh số xám, Trạng thái "Theo HRM · web ghi X giờ" (anh chọn hiện chênh màu xám để quản lý biết mình ghi sai).
+- Chỉ áp cho lương theo chấm công. x2, trừ, phạt nghỉ do Chủ / Quản lý tổng quyết vẫn theo web (nhóm A).
+
 **B. Cần anh chọn trước khi chốt**
 | Chỗ bất thường | Nút |
 |---|---|
-| Giờ hai bên lệch từ 30 phút / lương lệch | Theo HRM (Duyệt) · Anh tự sửa trên HRM |
-| HRM có công / có lương mà web không có ca ("không có ca") | Bù vào web · Thử việc, không lương · HRM sai — anh tự sửa trên HRM |
+| Đủ check in / check out nhưng giờ HRM lệch ca web **từ 2 giờ trở lên** (dài hơn hoặc ngắn hơn) | Theo HRM (Duyệt) · Anh tự sửa trên HRM |
+| HRM có công / có lương mà web không có ca ("không có ca") — kể cả có đủ check in / check out (anh 18/12: vẫn bắt chọn) | Bù vào web · Thử việc, không lương · HRM sai — anh tự sửa trên HRM |
 | Web có ca mà HRM không có | Thử việc, không lương · Anh tự thêm trên HRM |
 | **Thiếu chấm công** — web có ca đi làm mà HRM không có giờ vào lẫn giờ ra | Anh tự sửa trên HRM |
 | Ca thừa / thiếu định biên | Đồng ý thừa / Đồng ý thiếu |
@@ -121,6 +132,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
   4. **Lương cả ngày** — mọi người, **chia theo cơ sở** (LHP, ĐK, HS, LL, Lela Box), **trong mỗi cơ sở chia ca**: Ca Sáng · Ca Chiều · Ca Tối, rồi tới dòng "Không có ca trên web", "Trả lương ngoài", "Lương tháng (chỉ so giờ)" của cơ sở đó.
      - Mỗi cơ sở một khối. Dòng đầu khối: tên cơ sở · số người · Web | HRM · chênh · ghi chú (trả ngoài bao nhiêu, mấy người lương tháng, thừa / thiếu định biên đã đồng ý) · số "cần chọn" / "máy sẽ sửa" của cơ sở.
      - Dưới là bảng: Ca · Nhân viên · Giờ (web / HRM) · Lương web · HRM thực nhận · Chênh · Trạng thái (tên ca chỉ ghi ở dòng đầu của ca).
+     - Trạng thái: "Khớp" xanh · "Theo HRM · web ghi X giờ" xám (nhóm C) · "Cần chọn: <lý do ngắn>" cam (ví dụ "Cần chọn: HRM phạt", "Cần chọn: trả hai lần", "Cần chọn: HRM có công", "Cần chọn: lệch 2 giờ 12 phút") · "Máy sẽ …" tím.
      - Cơ sở khớp hết thì gập lại, chỉ còn dòng đầu (bấm Mở). Lela Box chỉ xem, không so.
      - Lọc "Tất cả / Chỉ chỗ lệch". Dòng khớp mỏng, số 0 ẩn, chi tiết HRM bấm mới mở.
      - Đổi thứ tự so với trang bây giờ: bây giờ là ca trước, cơ sở sau (khối từng ca, trong đó dòng từng cơ sở); mới là cơ sở trước, ca sau.
@@ -154,6 +166,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Ngày chưa duyệt không so.**
 - **Lương cả ngày đủ mọi người**, thêm nhóm "Không có ca trên web".
 - **Bảng lương trong ngày đổi thứ tự**: cơ sở trước, ca sau (bây giờ: ca trước, cơ sở sau).
+- **Lệch giờ dưới 2 giờ không còn phải bấm Duyệt**: đủ check in / check out thì tự theo HRM, ghi xám (bây giờ lệch từ 30 phút là phải Duyệt). Dòng "Cộng cả ngày" tách: phần đã tự theo HRM · phần còn chờ xử lý.
 - **Chữ chấm công thiếu**: các chữ trang đang dùng — "HRM thiếu giờ ra" (`bang_luong_ngay_tinh.js`), "quên chấm công", "Bù giờ quên chấm", "Quên chấm vào / ra", "giữ phạt quên chấm" (`bln_may.js`) — đổi hết sang "Thiếu check out" / "Thiếu chấm công" (và "Thiếu check in" khi chỉ có giờ ra), ví dụ "Thiếu check out → máy bù giờ ra 22:00 (giữ phạt 20.000đ)". Chỉ đổi chữ, không đổi cách tính.
 - **Cửa khoá máy chủ**: hàm `app__cv_open(ngày)` / `app__luong_chan(ngày)` đang là cửa khoá tháng cho ~29 hàm sửa (nghỉ, duyệt, đổi cơ sở, Bù vào web, tiền mặt, giờ, nhân sự ca…) — thêm điều kiện "ngày đã chốt" vào đúng cửa này; hàm của máy (`app_hrm_may_viec`, `app_hrm_so_dong_y`) đổi sang chỉ xét khoá tháng (máy phải sửa được HRM cho ngày đã chốt). Thêm cửa cho các chỗ chưa qua cửa: dấu Duyệt giờ / Chốt theo HRM / Thử việc (`app_bc_hrm_xong`), khoản theo ca (`bc_hrm_khoan`), Đồng ý thừa / thiếu, Ghép mã. Người làm phải rà lại MỌI đường ghi trước khi xong (xem "Điều làm hỏng việc").
 
@@ -187,14 +200,18 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 4. **Người không có ca mà HRM có lương** (kể cả "kiểu B" — web không ghi gì cả ngày mà HRM phạt 200.000đ): bắt chọn trước khi chốt (Bù vào web / Giữ phạt / Máy gỡ lịch / Anh tự sửa).
 5. **Hình trang**: ngày là trung tâm; lương cả ngày chia theo cơ sở, trong cơ sở chia ca; mỗi ngày một nút Chốt ngày (mục 7).
 6. **Làm theo đợt**: chưa bàn — anh dặn "chốt thiết kế trước". Khi lên kế hoạch em đề xuất đợt cho anh chọn. Gợi ý cũ để bàn: đợt 1 giao diện mới + "chưa duyệt không so" + lương cả ngày (chưa khoá) · đợt 2 khoá cứng ngày + Chốt ngày thay Chốt tuần + máy theo ngày + báo đỏ sau chốt · đợt 3 thẻ Cuối tháng theo bước.
+7. **HRM là lương chuẩn**: đủ check in và check out thì lấy lương HRM, chênh với web ghi xám; giờ lệch ca web từ 2 giờ thì vẫn hỏi; người không có ca trên web vẫn phải chọn (điểm 4). (Thêm sau khi anh xem bản vẽ.)
+8. **Ghi rõ chấm công thiếu**: "Thiếu check out" / "Thiếu chấm công" (mục 6). (Thêm sau khi anh xem bản vẽ.)
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
 - Cách lưu số lúc chốt (bảng mới, khoá dòng = người · ngày · quán · ca), cách đọc "còn N buổi" từng ngày (một hàm đọc theo tháng).
-- **Số đích của từng cách xử lý** = đúng như trang đang coi dòng đó là "khớp" sau khi chọn (Theo HRM → số HRM; Bù vào web → số web mới; Thử việc → giờ HRM, lương 0; Giữ phạt → phạt web = phạt HRM…). Lấy từ `bang_luong_ngay_tinh.js` / `hrm_tuan_tinh.js`, không tự đặt luật mới. *(em tự quyết)*
+- **Số đích của từng cách xử lý** = đúng như trang đang coi dòng đó là "khớp" sau khi chọn (Tự theo HRM / Theo HRM → số HRM; Bù vào web → số web mới; Thử việc → giờ HRM, lương 0; Giữ phạt → phạt web = phạt HRM…). Lấy từ `bang_luong_ngay_tinh.js` / `hrm_tuan_tinh.js`, không tự đặt luật mới. *(em tự quyết)*
 - **Nếu chia đợt như gợi ý — đợt 1 (chưa có Chốt ngày)**: giữ nút Chốt tuần / Mở lại như bây giờ (đưa lên dòng đầu trang), ngày thuộc tuần đã chốt hiện dấu khoá "tuần đã chốt"; máy vẫn theo tuần. *(em tự quyết)*
 - **Ai bấm việc máy trên ngày đã chốt** ("Cho máy gỡ lịch lại", Đồng ý việc máy): như bây giờ — chỉ Chủ. "Anh tự sửa trên HRM": Chủ và Quản lý tổng. *(em tự quyết)*
 - **Mở lại ngày khi máy còn việc chưa làm của ngày đó**: việc chưa làm dừng lại (máy không làm) tới khi Chốt lại; việc đã làm giữ nguyên; Chốt lại thì tính lại việc cần làm theo số mới. Cách an toàn hơn — ít đụng HRM. *(em tự quyết)*
+- **Ngưỡng xám**: giờ lệch dưới 30 phút (ngưỡng trang đang dùng) mà tiền khớp → "Khớp", không ghi xám; từ 30 phút tới dưới 2 giờ → xám "Theo HRM". "2 giờ" tính theo |giờ HRM − giờ web| của ca, cả dài hơn lẫn ngắn hơn. *(em tự quyết)*
+- **Chữ "Cần chọn" kèm lý do ngắn** (sau khi anh hỏi "cần chọn này là gì"). *(em tự quyết)*
 - **File HRM chỉ có giờ ra mà không có giờ vào** (hiếm): ghi "Thiếu check in" cho đúng sự thật, cùng kiểu với "Thiếu check out". Có giờ vào hay giờ ra thì theo đúng cột giờ vào / giờ ra của file HRM. *(em tự quyết)*
 - Tên nút, màu đúng kiểu web đang dùng (nâu / xanh), cỡ chữ.
 - Số dòng một trang, cách gập nhóm.
