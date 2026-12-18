@@ -26,6 +26,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
 10. Anh hỏi **"người phát sinh hrm bị trừ hoặc có ca sẽ hiện ở đâu"** → em chỉ chỗ (thẻ Cần xử lý + dòng "không có ca trên web" trong bảng lương; sau chốt là báo đỏ) và báo hai chỗ bản vẽ còn thiếu. Hỏi bằng nút, anh chọn: phiếu trừ / phiếu cộng có trên HRM mà web không lập → **"Bắt chọn trước khi chốt"** (mục 6B).
 11. Khi em nói sửa thiết kế lâu vì vẽ cả máy tính lẫn điện thoại: **"sẽ chỉ vẽ bản web"** → bản vẽ chỉ còn bản máy tính. Anh dặn thêm: "để chốt cho nhanh", "riêng cho phần lương này nhé".
 12. Sau khi xem bản vẽ: **"sắp xếp theo ca sáng chiều tối mỗi ca đủ 4 cơ sở"** → đổi lại: lương cả ngày xếp **ca trước** (Sáng · Chiều · Tối), **trong mỗi ca luôn đủ 4 cơ sở** LHP · ĐK · HS · LL (thay cho "cơ sở trước, ca sau" ở điểm 6).
+13. Anh hỏi **"tiền ăn thông ca sao"** → em kể cách tính bây giờ (cùng cơ sở HRM tự cộng 25.000đ; khác cơ sở web lập phiếu cộng, đang để cuối tháng). Hỏi bằng nút, anh chọn: phiếu thông ca khác cơ sở → **"Máy lập ngay sau khi chốt ngày"**.
 
 ## 2. Ý tưởng
 
@@ -61,6 +62,7 @@ HRM là nơi tính và trả lương, và **là lương chuẩn** cho phần lư
 - Tự theo HRM cả khi HRM chấm lạ (ví dụ quên check out, hôm sau mới chấm → HRM tính 16 giờ) → trả sai mà không ai thấy. Vì vậy lệch ca web từ 2 giờ vẫn phải chọn.
 - Coi khoản Chủ / Quản lý tổng quyết trên web (x2, trừ, phạt nghỉ) là "lệch tiền, theo HRM" → mất x2 / mất trừ. Các khoản đó luôn ở nhóm A (máy lập phiếu), không bao giờ tự theo HRM.
 - Trang nặng hơn bây giờ, hoặc máy chủ chậm giờ giao ca.
+- Phiếu tiền ăn thông ca lập hai lần (máy lập sau Chốt ngày + file cuối tháng vẫn xuất) → file cuối tháng phải bỏ phiếu thông ca của ngày đã chốt / đã tích "đã làm trên HRM".
 
 ## 4. Trạng thái của một ngày
 
@@ -83,7 +85,7 @@ HRM là nơi tính và trả lương, và **là lương chuẩn** cho phần lư
 1. Quản lý tổng duyệt buổi (trang Duyệt theo buổi). Duyệt xong ngày nào, trang mới so ngày đó.
 2. Máy 08:30 tự Tính lại lương + lấy file HRM (như bây giờ). Không ai phải làm.
 3. Anh xử lý "Cần xử lý" của ngày (mục 6).
-4. Bấm **Chốt ngày** (có nút "Chốt mọi ngày sẵn sàng" để chốt nhiều ngày một lần). Máy sửa HRM các việc theo web.
+4. Bấm **Chốt ngày** (có nút "Chốt mọi ngày sẵn sàng" để chốt nhiều ngày một lần). Máy sửa HRM các việc theo web (phiếu x2, phiếu trừ nhờ quản lý tìm, phiếu tiền ăn thông ca khác cơ sở, thêm / gỡ lịch, bù giờ).
 5. Ngày đã chốt: xem máy đã làm (trước → sau) → ✅. Có 🔴 thì xử lý (mục 8).
 
 **Cuối tháng**
@@ -98,6 +100,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - Làm hộ x2 chưa có phiếu cộng trên HRM → máy lập phiếu cộng.
 - Nghỉ nhờ quản lý tìm → phiếu trừ (+ gỡ lịch khi phiếu đã thấy trên HRM).
 - Bỏ ca mà HRM chưa có lịch → máy thêm lịch (HRM tự phạt 200.000đ).
+- **Tiền ăn thông ca làm ở 2–3 cơ sở khác nhau** (HRM không tự tính) chưa có phiếu cộng trên HRM → máy lập phiếu cộng theo đúng luật đang có (TINH_NANG_DA_CHOT, phụ cấp thông ca 09/12 + "cách 1" 11/12: tổng giờ trong ngày từ 8 tiếng; 2 cơ sở → mỗi cơ sở 12.500đ; 3 ca ở 3 cơ sở → mỗi ca 20.000đ; Lela Box không tính; có cơ sở đủ 2 ca thì để HRM tự cộng). Anh chọn 18/12: **lập ngay sau Chốt ngày**, không để cuối tháng.
 - HRM phạt mà web không phạt (nghỉ đã duyệt, đổi quán — HRM có lịch, **thiếu chấm công** nên tự phạt 200.000đ) → máy gỡ lịch.
 - **Thiếu check out** (có giờ vào, không có giờ ra; hiếm: thiếu check in) → máy bù giờ còn thiếu (giữ phạt 20.000đ).
 
@@ -143,8 +146,9 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
      - **Ghi rõ dưới tên** (anh 18/12; trang bây giờ đã ghi ở `bang_luong_ngay_tinh.js` — giữ lại, đừng bỏ): người nghỉ — "Nghỉ: <lý do>" + "<người thay> làm thay · x2" (hoặc "không có người thay"; chưa duyệt thì ghi "chưa duyệt"); người làm hộ — "Làm hộ <người nghỉ> · x2" (x2 khi người nghỉ tích x2 chọn đúng người này); người làm thêm — "Làm thêm (<lý do>)". Lý do theo 4 loại web đang có (TINH_NANG_DA_CHOT 5r): Tự tìm người thay (không trừ) · Nhờ quản lý tìm (trừ giờ người thay làm — ghi số giờ trừ) · Quản lý đồng ý cho nghỉ (không trừ) · Bỏ ca — phạt 200.000đ. Bản điện thoại ghi cùng chữ trong khối từng người. Cột Nhân viên đủ rộng để ghi chú xuống tối đa hai dòng.
      - Trạng thái: "Khớp" xanh · "Theo HRM · web ghi X giờ" xám (nhóm C) · "Cần chọn: <lý do ngắn>" cam (ví dụ "Cần chọn: HRM phạt", "Cần chọn: trả hai lần", "Cần chọn: HRM có công", "Cần chọn: lệch 2 giờ 12 phút") · "Máy sẽ …" tím.
      - Lọc "Tất cả / Chỉ chỗ lệch". Dòng khớp mỏng, số 0 ẩn.
-     - **Bấm vào dòng → mở chi tiết** (em thêm 18/12 cho khỏi mất thông tin trang bây giờ đang hiện — chờ anh xem; mẫu 905 – Minh trong bản vẽ): bảng nhỏ Mục · Web · HRM gồm Cơ sở · ca, Vào – Ra, Giờ tính lương, Lương theo giờ, Cộng (ghi lý do, ví dụ "x2, làm hộ …"), Trừ, Phạt (đi muộn / về sớm / quên chấm), Phụ cấp ca, Thực nhận (chưa gồm phụ cấp ca; bên HRM ghi máy sẽ làm gì nếu có). Dưới bảng: các nhãn trang bây giờ có (nghỉ, làm hộ, x2, thông ca, trả ngoài, lương tháng, chấm trên HRM, thử việc · không lương, nghỉ việc · không lương, kế toán · không tính định biên) và phiếu cộng / trừ / phạt của web. Điện thoại: chạm khối người mở chi tiết này.
+     - **Bấm vào dòng → mở chi tiết** (em thêm 18/12 cho khỏi mất thông tin trang bây giờ đang hiện — chờ anh xem; mẫu 905 – Minh trong bản vẽ): bảng nhỏ Mục · Web · HRM gồm Cơ sở · ca, Vào – Ra, Giờ tính lương, Lương theo giờ, Cộng (ghi lý do, ví dụ "x2, làm hộ …", "thông ca 2 cơ sở"), Trừ, Phạt (đi muộn / về sớm / quên chấm), Tiền ăn thông ca (HRM ghi là "phụ cấp ca"), Thực nhận (chưa gồm tiền ăn thông ca HRM tự cộng; bên HRM ghi máy sẽ làm gì nếu có). Dưới bảng: các nhãn trang bây giờ có (nghỉ, làm hộ, x2, thông ca, trả ngoài, lương tháng, chấm trên HRM, thử việc · không lương, nghỉ việc · không lương, kế toán · không tính định biên) và phiếu cộng / trừ / phạt của web. Điện thoại: chạm khối người mở chi tiết này.
      - **Lương web / HRM thực nhận / Chênh** = lương theo giờ + cộng − trừ − phạt, **không tính phụ cấp ca** — giữ như cột Chênh trang bây giờ (`bang_luong_ngay.js`); phụ cấp ca của HRM chỉ hiện trong chi tiết.
+     - **Tiền ăn thông ca ghi dưới tên** (anh hỏi 18/12): làm từ 2 ca đủ giờ cùng cơ sở → "Thông ca · HRM tự cộng 25.000đ" (không tính vào chênh, như bây giờ); làm 2–3 cơ sở → "Thông ca 2 cơ sở · phiếu cộng 12.500đ" ở dòng từng cơ sở (tính vào cột Cộng của web như bây giờ; HRM chưa có thì "Máy sẽ lập phiếu thông ca").
   5. Dòng **Cộng cả ngày** Web | HRM (lương giờ, không tính Lela Box), kèm tổng từng cơ sở cả ngày (như bảng "Tổng cả ngày theo cơ sở" bây giờ, gọn thành một dòng mỗi cơ sở).
 - **Cuối tháng** (thẻ riêng): bước 6–11, mỗi bước một khung có dấu ✓; bước 9 tự đếm "28 / 31 ngày ✅".
 - **Theo nhân viên** (thẻ có sẵn): mỗi người — số ngày đã chốt, lương đã chốt (web) | HRM, chênh.
@@ -171,6 +175,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 ## 9. Đổi so với bây giờ
 
 - **Chốt tuần → Chốt ngày.** Tuần 30/11 – 06/12 đang Chốt tuần: khi lên bản mới, 7 ngày đó coi như đã chốt ngày (số lúc chốt lấy lúc lên bản).
+- **Phiếu tiền ăn thông ca khác cơ sở: máy lập ngay sau Chốt ngày** (anh chọn 18/12; bây giờ để cuối tháng tải file). Cuối tháng chỉ còn khoản ngoài ca.
 - **Máy sửa HRM ngay sau khi Chốt ngày** (anh chọn 18/12) thay vì chờ tuần đã chốt (sổ máy vẫn nhóm theo tuần để xem; luật "file HRM đủ mới" thành "file tính lại sau ngày đó").
 - **Ngày chưa duyệt không so.**
 - **Lương cả ngày đủ mọi người**, thêm nhóm "Không có ca trên web".
@@ -213,6 +218,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 7. **HRM là lương chuẩn**: đủ check in và check out thì lấy lương HRM, chênh với web ghi xám; giờ lệch ca web từ 2 giờ thì vẫn hỏi; người không có ca trên web vẫn phải chọn (điểm 4). (Thêm sau khi anh xem bản vẽ.)
 8. **Ghi rõ chấm công thiếu**: "Thiếu check out" / "Thiếu chấm công" (mục 6). (Thêm sau khi anh xem bản vẽ.)
 9. **Phiếu trừ / phiếu cộng có trên HRM mà web không lập**: bắt chọn trước khi chốt — "Phiếu đúng — giữ" / "HRM sai — anh tự xoá trên HRM" (mục 6B). (Thêm sau khi anh hỏi người phát sinh trên HRM hiện ở đâu.)
+10. **Tiền ăn thông ca khác cơ sở**: máy lập phiếu cộng ngay sau Chốt ngày, như phiếu x2 (mục 6A). Cùng cơ sở: HRM tự cộng 25.000đ, web chỉ ghi dưới tên.
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
@@ -225,6 +231,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Chữ "Cần chọn" kèm lý do ngắn** (sau khi anh hỏi "cần chọn này là gì"). *(em tự quyết)*
 - **File HRM chỉ có giờ ra mà không có giờ vào** (hiếm): ghi "Thiếu check in" cho đúng sự thật, cùng kiểu với "Thiếu check out". Có giờ vào hay giờ ra thì theo đúng cột giờ vào / giờ ra của file HRM. *(em tự quyết)*
 - **Phiếu HRM "web không lập"** = phiếu không khớp khoản nào của web cùng người · ngày · cơ sở, theo đúng cách trang đang ghép ("khớp … của web" / "khớp tổng N khoản", `bang_luong_ngay_tinh.js` phần 5). Phiếu khớp khoản của web — kể cả khoản ngoài ca cuối tháng — không bắt chọn và không tính là "HRM đổi sau chốt". **"Phiếu đúng — giữ"** chỉ ghi nhận: số đích của dòng gồm phiếu đó; không tự lập khoản trên web, không đổi file phiếu tải lên HRM. **"HRM sai — anh tự xoá trên HRM"** đi như mọi việc "anh tự sửa trên HRM": sau chốt, file mới thấy phiếu đã mất mới ✅. Người không có ca ngày đó mà chỉ có phiếu HRM lạ cũng vào đây (dòng ở khối "Khoản cộng / trừ không theo ca", đúng cơ sở ghi trên phiếu). *(em tự quyết)*
+- **Máy lập phiếu thông ca**: cùng loại "Phiếu cộng tiền khác" và cách ghi chú như phiếu x2 máy đang lập (ghi chú như file cuối tháng + mã sổ); khoá tích giữ như bây giờ (`tc:<người>:<ngày>:<ca web>` / `tc:…:9000<cơ sở><ca>` cho ca "Chốt theo HRM"), lập xong tích "đã làm trên HRM" (`bc_hrm_xong`) để file cuối tháng không xuất lại. Thông ca của ngày trước khi lên bản mới vẫn đi file cuối tháng. *(em tự quyết)*
 - Tên nút, màu đúng kiểu web đang dùng (nâu / xanh), cỡ chữ.
 - Số dòng một trang, cách gập nhóm.
 - Bài thử: máy tính + 390px cho mọi trạng thái ngày; bài SQL cục bộ cho khoá ngày (mọi đường ghi bị chặn khi ngày đã chốt, máy vẫn sửa được HRM); chạy bộ vùng khoá 2 (`flow_db229`, `flow_dl231`, `flow_x2p`, `flow_ccd*`, `flow_qt227`, `flow_gio235`, `flow_cm`, `flow_tm233`) và bộ HRM.
