@@ -329,6 +329,12 @@ export async function fabiPage(command, args = {}) {
       if (blob instanceof Blob && (blob.type.includes('spreadsheet') || blob.type.includes('octet-stream') || blob.size > 1000)) captured = blob;
       return original.call(this, blob);
     };
+    // Dữ liệu đã chụp trong bộ nhớ → chặn Chrome lưu file ra thư mục Tải về (cho gọn máy, anh Tiến 18/12).
+    const isSave = (a) => a instanceof HTMLAnchorElement && a.hasAttribute('download') && /^blob:/.test(a.href);
+    const aClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (isSave(this)) return; return aClick.call(this); };
+    const block = (e) => { const a = e.target?.closest?.('a'); if (isSave(a)) e.preventDefault(); };
+    window.addEventListener('click', block, true);
     try {
       button.click();
       const blob = await wait(() => captured, 'Fabi chưa tạo file Excel theo cách tiện ích hỗ trợ; chưa nhập dữ liệu.', 25000);
@@ -337,7 +343,10 @@ export async function fabiPage(command, args = {}) {
       if (bytes[0] !== 80 || bytes[1] !== 75) throw Error('Tệp xuất ra không phải Excel XLSX.');
       let binary = ''; for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
       return { base64: btoa(binary) };
-    } finally { URL.createObjectURL = original; }
+    } finally {
+      URL.createObjectURL = original;
+      setTimeout(() => { HTMLAnchorElement.prototype.click = aClick; window.removeEventListener('click', block, true); }, 3000);   // Fabi có thể bấm lưu chậm sau khi tạo file
+    }
   }
   throw Error('Thao tác Fabi không được hỗ trợ.');
   } catch (e) { return { pageError: String(e.message || e) }; }

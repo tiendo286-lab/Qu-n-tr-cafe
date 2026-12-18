@@ -65,8 +65,12 @@ def open_export(page, day, yest, row):
     lst(page, day, 2, yest)
     o = call(page, 'open', row)
     ok(bool(DETAIL.match(o['url'])) and o['url'].endswith(row['short'][1:]), f'mở đúng chi tiết ca: {o["url"]}')
+    luu = []
+    page.on('download', lambda d: luu.append(d))
     x = call(page, 'export', row)
     ok(x['base64'].startswith('UEsDB'), 'bắt được tệp Excel do nút Xuất báo cáo tạo')
+    page.wait_for_timeout(1500)
+    ok(not luu, 'không lưu file ra thư mục Tải về')
 
 
 CASES = [
@@ -83,7 +87,7 @@ with sync_playwright() as p:
         for today, yday, back, prev_month in [('2026-11-23', '2026-11-22', '2026-11-18', None), ('2026-12-02', '2026-12-01', None, '2026-11-28')]:
             cfg = dict(c, today=today, empty=['2026-11-20'])
             print(f'== kiểu {c["variant"]} · hôm nay {today}')
-            ctx = b.new_context(viewport={'width': 1400, 'height': 900})
+            ctx = b.new_context(viewport={'width': 1400, 'height': 900}, accept_downloads=True)
             ctx.add_init_script(f'window.__FABI__ = {json.dumps(cfg)};')
             ctx.route('https://fabi.ipos.vn/**', lambda route: route.fulfill(status=200, content_type='text/html; charset=utf-8', body=MOCK))
             page = ctx.new_page()
