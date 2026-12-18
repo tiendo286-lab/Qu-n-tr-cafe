@@ -1,5 +1,5 @@
 // Bài thử hàm thuần của trang Hàng hoá theo phiếu IVT (đợt 1). Chạy: jsc -m kiem_tra/hang_ivt_tinh.mjs
-import { buocCua, dongCon, ghepPhieu, locPhieu, nhacBuCo, nnbCua, tongHop } from '../docs/js/hang_ivt_tinh.js';
+import { buocCua, canhTraKho, daXem, dongCon, ghepPhieu, locPhieu, nhacBuCo, nnbCua, thangKhac, tongHop } from '../docs/js/hang_ivt_tinh.js';
 let n = 0; const loi = [];
 const eq = (a, b, t = '') => { n += 1; if (JSON.stringify(a) !== JSON.stringify(b)) loi.push(`ý ${n} ${t}: được ${JSON.stringify(a)}, cần ${JSON.stringify(b)}`); };
 const ln = (name, inv, rec, anh = 1, chk = rec) => ({ name, unit: 'Hộp', qty_invoice: inv, qty_received: rec, qty_checked: chk, photos: anh ? [{ id: 1 }] : [] });
@@ -56,7 +56,8 @@ eq(P4.length, 1); eq(P4[0].cs, 'HS'); eq(P4[0].o.hang.chu, '—'); eq(P4[0].tien
 const P5 = ghepPhieu({ rows: [row(8, 'HS', '03', 900)] }, { rows: [] });
 eq(P5.length, 1); eq(P5[0].traDuoc, false); eq(P5[0].o.tra.chu, '—'); eq(P5[0].tien, 900);
 // máy chủ trả số ảnh của món là MỘT CON SỐ (không phải danh sách)
-const P6 = ghepPhieu({ rows: [row(9, 'HS', '04', 100, { n_unphoto: undefined, lines: [{ name: 'A', unit: 'Hộp', qty_invoice: 2, qty_received: 2, qty_checked: 2, photos: 2 }, { name: 'B', unit: 'Hộp', qty_invoice: 1, qty_received: 1, qty_checked: 1, photos: 0 }] })] }, { rows: [t(9, 100)] });
+// (rà soát 19/12: phiếu quản lý chưa xác nhận — nhân viên còn chụp bù được; đã xác nhận thì chờ kế toán, xem ý rs19 ở cuối)
+const P6 = ghepPhieu({ rows: [row(9, 'HS', '04', 100, { recon_at: null, kt_at: null, ivt_at: null, n_unphoto: undefined, lines: [{ name: 'A', unit: 'Hộp', qty_invoice: 2, qty_received: 2, qty_checked: 2, photos: 2 }, { name: 'B', unit: 'Hộp', qty_invoice: 1, qty_received: 1, qty_checked: 1, photos: 0 }] })] }, { rows: [t(9, 100)] });
 eq(P6[0].mon[0].coAnh, true, 'ảnh là số'); eq(P6[0].mon[1].coAnh, false); eq(P6[0].o.anh.chu, '1/2'); eq(P6[0].cho.viec, 'chụp bù ảnh 1 món');
 const T0 = tongHop([]); eq(T0.tong, { so: 0, tien: 0 }); eq(T0.vuong, { so: 0, tien: 0 });
 // phiếu tách mà phiếu gốc không có trong danh sách: vẫn hiện một dòng
@@ -243,5 +244,83 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   eq(nhacBuCo([L({ name: 'Đường thử', unit: 'Kg', qty_invoice: null, qty_received: 2, bu_co: 1 })]), 'Đường thử thừa 2 Kg (1 Kg trùng món kho đang nợ)', 'ngoài phiếu');
   eq(nhacBuCo([L({ bu_co: 0 }), L({ name: 'Cam thử', qty_received: 13, bu_co: 1, unit: '' })]), 'Cam thử thừa 1', 'bỏ món không trùng nợ; không có đơn vị');
   eq(nhacBuCo([L({ bu_co: 0 })]), '', 'không món nào → rỗng'); }
+// ---- Rà soát giao hàng 19/12, đợt 1 (chỉ hiển thị) ----
+// (1) Món thiếu kế toán đóng mà KHÔNG có lần nhận hàng bù (huỷ, hoặc "Đã giao bù" ghép tay bằng dòng hoá đơn khác) → không hiện như đã giao xong
+{ const L1 = { id: 501, name: 'HƯỚNG DƯƠNG', unit: 'Gói', qty_invoice: 40, qty_received: 0, qty_checked: 0, photos: 0, price: 5500, amount: 220000 };
+  const L2 = { id: 502, name: 'BỘT CACAO', unit: 'Gói', qty_invoice: 3, qty_received: 0, qty_checked: 0, photos: 0, price: 95000, amount: 285000 };
+  const L3 = { id: 503, name: 'SỮA', unit: 'Hộp', qty_invoice: 10, qty_received: 10, qty_checked: 10, photos: 1 };
+  const d = row(157, 'HS', '11', 4565400, { lines: [L1, L2, L3], thieu: [], bu_da: [], n_fu_done: 2 });
+  const tt = { rows: [t(157, 4565400)] };
+  const FU = [
+    { id: 27, invoice_id: 157, line_id: 501, kind: 'bu', name: 'HƯỚNG DƯƠNG', unit: 'Gói', qty: 40, amount: 220000, status: 'huy', note: 'đã giao', resolved_by: 'Kế toán A', resolved_at: '2026-12-17 11:44:57', how: null },
+    { id: 28, invoice_id: 157, line_id: 502, kind: 'bu', name: 'BỘT CACAO', unit: 'Gói', qty: 3, amount: 285000, status: 'huy', note: 'đã giao', resolved_by: 'Kế toán A', resolved_at: '2026-12-17 11:45:03', how: null },
+    { id: 90, invoice_id: 999, line_id: 1, kind: 'bu', name: 'X', qty: 1, amount: 1, status: 'huy' },   // phiếu khác: bỏ qua
+  ];
+  const p = ghepPhieu({ rows: [d] }, tt, FU)[0];
+  eq(p.dongTay.map((x) => [x.ten, x.so, x.tien, x.cach, x.ghi]), [['HƯỚNG DƯƠNG', 40, 220000, 'huy', 'đã giao'], ['BỘT CACAO', 3, 285000, 'huy', 'đã giao']], 'rs19 món thiếu kế toán huỷ, dòng vẫn thiếu → dongTay');
+  eq(p.dongTayTien, 505000, 'rs19 tổng tiền món thiếu đóng không có hàng bù');
+  const c = dongCon(p).find((x) => x.k === 'thieu');
+  eq([c.huyHet, c.buoc.some((b) => b.xong), c.tay.length, c.cho], [true, false, 2, null], 'rs19 dòng Hàng thiếu: không có bước nào ✓, không chờ ai');
+  eq(/kế toán đóng 2 món không có hàng bù/.test(buocCua(p).buoc[1].chu) && buocCua(p).buoc[1].kieu === 'warn', true, `rs19 bước 2 ghi rõ (${buocCua(p).buoc[1].chu})`);
+  const d2 = { ...d, lines: [{ ...L1, qty_received: 40, qty_checked: 40, photos: 1 }, { ...L2, qty_received: 3, qty_checked: 3, photos: 1 }, L3] };
+  eq(ghepPhieu({ rows: [d2] }, tt, FU)[0].dongTay.length, 0, 'rs19 dòng đã đủ (gõ sai tên rồi ghép tên) → không cảnh báo');
+  eq(ghepPhieu({ rows: [d] }, tt)[0].dongTay.length, 0, 'rs19 không đọc được danh sách món đã xử lý → như cũ');
+  const FU2 = [{ id: 11, invoice_id: 157, line_id: 501, kind: 'bu', name: 'HƯỚNG DƯƠNG', unit: 'Gói', qty: 40, amount: 220000, status: 'xong', how: null, resolved_doc: 'XNB00001028', note: null }];
+  const p3 = ghepPhieu({ rows: [{ ...d, lines: [L1, L3] }] }, tt, FU2)[0];
+  eq(p3.dongTay.map((x) => [x.cach, x.doc]), [['ghep', 'XNB00001028']], 'rs19 "Đã giao bù" ghép tay bằng dòng hoá đơn khác → cách ghép');
+  eq(dongCon(p3).find((x) => x.k === 'thieu').huyHet, true, 'rs19 ghép tay cũng không hiện như đã giao xong');
+  eq(ghepPhieu({ rows: [{ ...d, lines: [L1, L3] }] }, tt, [{ ...FU2[0], how: 'nhan_bu' }])[0].dongTay.length, 0, 'rs19 nhận hàng bù thật → không cảnh báo');
+  const p4 = ghepPhieu({ rows: [{ ...d, thieu: [{ id: 29, name: 'BỘT CACAO', unit: 'Gói', qty: 3, got: 0, cho_ql: 0, cho_kt: 0, items: [] }] }] }, tt, [FU[0]])[0];
+  const c4 = dongCon(p4).find((x) => x.k === 'thieu');
+  eq([c4.huyHet, c4.tay.length, c4.cho && c4.cho.ai], [false, 1, 'Kho tổng'], 'rs19 một món huỷ, một món còn chờ kho → vẫn chờ Kho tổng, ghi riêng món huỷ');
+  const W = canhTraKho([{ id: 157, total: 4565400 }, { id: 1041, total: 2150000 }], [p, by(1041)]);
+  eq([W.so, W.tien, W.ds.length, W.ds[0].mon], [1, 505000, 1, 'HƯỚNG DƯƠNG 40 Gói, BỘT CACAO 3 Gói'], 'rs19 hộp Trả kho: 1 phiếu có món thiếu đóng không có hàng bù');
+  eq(canhTraKho([{ id: 1041, total: 2150000 }], [by(1041)]).so, 0, 'rs19 không phiếu nào → không cảnh báo');
+  eq(canhTraKho([{ id: 157 }], []).so, 0, 'rs19 phiếu không có trong danh sách đã tải → bỏ qua'); }
+// (2) Hàng thừa kiểu cũ (chờ hoá đơn bổ sung): kế toán đã huỷ / đã có hoá đơn bổ sung → dòng Hàng thừa không còn "chờ kho làm thêm phiếu IVT"
+{ const L = { id: 601, name: 'CAM', unit: 'Kg', qty_invoice: 2.1, qty_received: 3, qty_checked: 3, photos: 1 };
+  const d = row(56, 'ĐK', '23', 1158900, { lines: [L], thieu: [], bu_da: [] });
+  const tt = { rows: [t(56, 1158900)] };
+  const c = (fu) => dongCon(ghepPhieu({ rows: [d] }, tt, fu)[0]).find((x) => x.k === 'thua');
+  const h = c([{ id: 12, invoice_id: 56, line_id: 601, kind: 'hd_bs', name: 'CAM', unit: 'Kg', qty: 0.9, status: 'huy', note: '.' }]);
+  eq([h.dang >= h.buoc.length, h.cho, /Kế toán huỷ/.test(h.ghi || '')], [true, null, true], `rs19 hàng thừa kế toán huỷ hoá đơn bổ sung → dòng đã xong (${h.ghi})`);
+  const x = c([{ id: 13, invoice_id: 56, line_id: 601, kind: 'hd_bs', name: 'CAM', unit: 'Kg', qty: 0.9, status: 'xong', resolved_ref: 'HD-77', note: null }]);
+  eq([x.dang >= x.buoc.length, /hoá đơn bổ sung/.test(x.ghi || '') && /HD-77/.test(x.ghi || '')], [true, true], `rs19 đã có hoá đơn bổ sung → dòng đã xong (${x.ghi})`);
+  const o = c([{ id: 14, invoice_id: 56, line_id: 601, kind: 'hd_bs', name: 'CAM', unit: 'Kg', qty: 0.9, status: 'cho' }]);
+  eq(!!o.cho && o.cho.ai === 'Kho tổng', true, 'rs19 hoá đơn bổ sung còn chờ → như cũ');
+  eq(!!c(undefined).cho, true, 'rs19 không đọc được danh sách → như cũ'); }
+// (3) "Đang chờ" đúng người làm được
+{ const base = row(149, 'ĐK', '08', null, { doc_no: null, state: 'cho_hoa_don', recon_at: null, kt_at: null, ivt_at: null, has_doc: false, n_unphoto: 0,
+    lines: [{ id: 701, name: 'SỮA ĐẶC', unit: 'ML', qty_invoice: null, qty_received: 2, qty_checked: 2, checked_at: '2026-12-09 10:00:00', photos: 1 }] });
+  const p = ghepPhieu({ rows: [base] }, { rows: [] })[0];
+  eq([p.cho && p.cho.ai, /hoá đơn bù/.test((p.cho && p.cho.viec) || ''), p.choAi], ['Kế toán', true, 'kt'], 'rs19 quản lý soát đủ món, chờ hoá đơn bù → chờ Kế toán (Việc của tôi kế toán)');
+  const p2 = ghepPhieu({ rows: [{ ...base, lines: [{ ...base.lines[0], checked_at: null, qty_checked: null }] }] }, { rows: [] })[0];
+  eq([p2.cho.ai, p2.cho2.some((x) => x.ai === 'Kế toán' && /hoá đơn bù/.test(x.viec))], ['Quản lý ĐK', true], 'rs19 còn món chưa soát → quản lý soát + kế toán tải hoá đơn bù');
+  eq(ghepPhieu({ rows: [{ ...base, has_doc: undefined }] }, { rows: [] })[0].cho.ai, 'Quản lý ĐK', 'rs19 máy chủ không gửi has_doc → như cũ');
+  const d = row(73, 'ĐK', '25', 2000000, { recon_at: '2026-11-26T10:00:00', kt_at: '2026-11-27T10:00:00', ivt_at: null, n_unphoto: 1,
+    lines: [{ id: 472, name: 'QUẤT', unit: 'Kg', qty_invoice: 0.5, qty_received: 0, qty_checked: 5, photos: 0 }] });
+  const q = ghepPhieu({ rows: [d] }, { rows: [t(73, 2000000, { ly_do: 'Thiếu ảnh 1 món' })] })[0];
+  eq([q.cho.ai, /mở lại bước 4/.test(q.cho.viec), q.choAi], ['Kế toán', true, 'kt'], `rs19 quản lý đã xác nhận xong mà còn món có hàng không ảnh → nhân viên không chụp được nữa → chờ kế toán (${q.cho.viec})`);
+  const q2 = ghepPhieu({ rows: [{ ...d, kt_at: null }] }, { rows: [t(73, 2000000)] })[0];
+  eq([q2.cho.ai, /mở lại/.test(q2.cho.viec)], ['Kế toán', false], 'rs19 kế toán chưa soát xong → chọn số ở bước 4, không cần mở lại'); }
+// (4) "Việc của tôi" gom mọi tháng: tháng khác còn việc (phiếu còn thiếu bước / chưa trả)
+eq(thangKhac('2026-12', [{ work_date: '2026-11-20' }, { work_date: '2026-12-02' }], [{ work_date: '2026-11-05', tra: null }, { work_date: '2026-10-01', tra: { trang_thai: 'xong' } }, { work_date: '2026-10-09', tra: { trang_thai: 'cho' } }]),
+  ['2026-11', '2026-10'], 'rs19 tháng khác còn việc: mới trước, bỏ tháng đang xem, bỏ phiếu đã trả xong');
+eq(thangKhac('2026-12', null, null), [], 'rs19 không có gì → rỗng');
+eq(thangKhac('2026-12', [{ work_date: null }, {}], [{}]), [], 'rs19 dòng thiếu ngày → bỏ qua');
+// (5) "Bỏ tích hết" chỉ phiếu tháng + cơ sở đang xem (anh Tiến 17/12)
+{ const D = [{ id: 1, work_date: '2026-11-03', branch_id: 2 }, { id: 2, work_date: '2026-12-01', branch_id: 2 }, { id: 3, work_date: '2026-11-09', branch_id: 3 }];
+  eq(daXem(D, '2026-11', null).map((r) => r.id), [1, 3], 'rs19 Bỏ tích hết: tháng đang xem, mọi cơ sở');
+  eq(daXem(D, '2026-11', 3).map((r) => r.id), [3], 'rs19 Bỏ tích hết: tháng + cơ sở đang xem');
+  eq(daXem(null, '2026-11', null), [], 'rs19 không có phiếu đã tích'); }
+// (6) Quản lý chỉ được giao việc hàng (không giao tiền): máy chủ không gửi dòng trả kho → phần trả kho ẩn, không ghi "Chưa rõ",
+//     phiếu đã nhập kho IVT không tính "Còn vướng" (việc còn lại là của Chủ / kế toán)
+{ const A = row(201, 'HS', '10', 900000); const B = row(202, 'HS', '11', 800000, { kt_at: null, ivt_at: null });
+  const P2 = ghepPhieu({ rows: [A, B] }, { rows: [] }); const a = P2.find((p) => p.id === 201); const b = P2.find((p) => p.id === 202);
+  eq([a.ttAn, a.cho, a.traDuoc, a.daTra], [true, null, false, false], 'rs19 không có dòng trả kho, đã nhập kho IVT → không chờ ai, không "Chưa rõ"');
+  eq([b.ttAn, b.cho && b.cho.ai], [true, 'Kế toán'], 'rs19 không có dòng trả kho, còn bước kế toán → vẫn chờ kế toán');
+  eq(tongHop(P2).vuong.so, 1, 'rs19 phiếu đã nhập kho IVT mà không thấy dòng trả kho → không tính Còn vướng');
+  eq(locPhieu(P2, 'vuong', 'ql').map((p) => p.id), [202], 'rs19 thẻ Còn vướng chỉ còn phiếu chưa xong bước');
+  eq(ghepPhieu({ rows: [A] }, { rows: [t(201, 900000)] })[0].ttAn, false, 'rs19 có dòng trả kho → như cũ'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

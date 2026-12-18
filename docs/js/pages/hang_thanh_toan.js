@@ -10,10 +10,16 @@ import { khoaNut } from '../hoi_trung.js?v=2026.12.18.10';
 // cộng tiền theo cơ sở: "LHP 1.200.000 · ĐK 800.000"
 export const theoQuan = (rows) => [...rows.reduce((m, r) => m.set(r.code, (m.get(r.code) || 0) + Number(r.total)), new Map())].map(([c, n]) => `${c} ${fmt(n)}`).join(' · ');
 
-// Hộp Bù trừ (kho nợ LHP ↔ LHP nợ kho) — da: các phiếu Chủ đã tích chưa trả (dòng của app_hh_tt), D: kết quả app_hh_tt (today, lhp, no_lhp), sau(): sau khi ghi xong
-export function buTruHop(da, D, sau) {
+// Rà soát 19/12: phiếu đã tích có món thiếu kế toán đóng mà không có lần nhận hàng bù (canhTraKho của hang_ivt_tinh.js) — chỉ báo để Chủ xem lại, không khoá nút
+const canhHop = (c) => (!c ? '' : c.loi ? html`<div class="alert warn tt-canh">Chưa kiểm được món thiếu kế toán đóng không có hàng bù (lỗi mạng) — xem lại các dòng phiếu trước khi ghi.</div>`
+  : c.so ? html`<div class="alert error tt-canh"><b>⚠ ${c.so} phiếu có món thiếu kế toán đóng mà không có lần nhận hàng bù${c.tien ? ` · ${vnd(c.tien)}` : ''}</b> — tiền vẫn tính đủ theo phiếu kho, xem lại trước khi ghi:
+      ${c.ds.map((y) => html`<div class="tt-canh-d">${dmy(y.ngay).slice(0, 5)} · ${y.xnb} · ${y.cs}: ${y.mon}${y.tien != null ? ` (${fmt(y.tien)})` : ''} — ${y.ghi}</div>`)}</div>` : '');
+
+// Hộp Bù trừ (kho nợ LHP ↔ LHP nợ kho) — da: các phiếu Chủ đã tích chưa trả (dòng của app_hh_tt), D: kết quả app_hh_tt (today, lhp, no_lhp), sau(): sau khi ghi xong, canh: xem canhHop
+export function buTruHop(da, D, sau, canh) {
   const lhp = D.lhp || {}; const noLhp = Number(D.no_lhp || 0); const tong = da.reduce((t, r) => t + Number(r.total || 0), 0);
   const d = dialog(html`<form class="stack tt-dlg" style="gap:12px"><h2 style="margin:0">Bù trừ với tiền kho nợ ${lhp.code} · ${da.length} phiếu</h2>
+    ${canhHop(canh)}
     <div class="st-meta">Trừ số ${lhp.code} nợ kho (các phiếu dưới) với số kho đang nợ ${lhp.code} (${vnd(noLhp)}). Không chuyển tiền, tồn quỹ kho không đổi.</div>
     <div class="tt-pl">${da.map((r) => html`<div class="tt-pr"><span>${dmy(r.work_date).slice(0, 5)} · ${r.doc_no}</span><b>${fmt(r.total)}</b></div>`)}<div class="tt-pr tt-pt"><span>Số bù trừ</span><b>${vnd(tong)}</b></div></div>
     <label class="field"><span>Ngày</span><input class="input" type="date" name="ngay" value="${D.today}" max="${D.today}"></label>
@@ -29,9 +35,10 @@ export function buTruHop(da, D, sau) {
 }
 
 // Hộp Trả kho — không có ô số tiền: trả đúng tổng các phiếu Chủ đã tích (máy chủ kiểm lại phiếu, tổng tiền và luật mỗi tháng một lần)
-export function traKhoHop(da, D, sau) {
+export function traKhoHop(da, D, sau, canh) {
   const tong = da.reduce((t, r) => t + Number(r.total || 0), 0);
   const d = dialog(html`<form class="stack tt-dlg" style="gap:12px"><h2 style="margin:0">Trả kho tổng · ${da.length} phiếu</h2>
+    ${canhHop(canh)}
     <div class="alert warn tt-tu">Lấy từ tiền đã thu về của quán (vẫn là tiền của quán, chưa phải lợi nhuận): <b>${theoQuan(da)}</b></div>
     <div class="st-meta">Mỗi tháng trả kho một lần. Kế toán bấm "Đã nhận" khi tiền vào tài khoản kho thì các phiếu thành Đã trả.</div>
     <div class="tt-pl">${da.map((r) => html`<div class="tt-pr"><span>${dmy(r.work_date).slice(0, 5)} · ${r.doc_no} · ${r.code}</span><b>${fmt(r.total)}</b></div>`)}
@@ -85,6 +92,7 @@ export const TT_CSS = html`<style>
   .pill.tt-cu { background: var(--plum-bg); color: var(--plum-ink); }
   .tt-trong { padding: 12px 14px; }
   .tt-tong-c { padding: 14px 16px; gap: 8px; } .tt-tong-c h2 { font-size: 17px; margin: 0; }
+  .tt-canh { overflow-wrap: anywhere; } .tt-canh-d { margin-top: 4px; font-size: 13.5px; }
   .tt-dlg { width: min(480px, calc(100vw - 56px)); } .tt-pl { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; max-height: 220px; overflow-y: auto; }
   .tt-pr { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line-soft); font-size: 14px; } .tt-pr:first-child { border-top: 0; }
   .tt-pr b { font-variant-numeric: tabular-nums; white-space: nowrap; } .tt-pt { font-size: 15px; } .tt-pt b { color: var(--primary); }

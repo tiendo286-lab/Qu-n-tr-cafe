@@ -111,7 +111,7 @@ async function receivePage(id, params = {}, can = () => false) {
     const zeros = nh ? [] : L.filter((l) => !isEx(l) && Q[l.id] === 0);   // 29/11: món đã bấm "Không nhận được" — gỡ được bằng "Nhận lại"
     const box = $('#gh-recv'); if (!box) return;
     box.innerHTML = str(html`<div class="page-head"><div><a href="${back}" class="st-meta">‹ Nhận hàng hoá</a><h1>${p1 ? 'Nhận phần mang trước' : p2 ? 'Nhận phần còn lại' : 'Nhận hàng'} · ${d.doc_no || (d.plan_at ? 'phiếu giao không hoá đơn' : 'chưa có phiếu xuất')}</h1>
-        <div class="sub">${d.branch_code} · ${dmy(G.today || vnToday())}${!d.id ? ' · chụp nhóm hàng đầu tiên rồi ghi tên + số lượng' : d.state !== 'dang_chuyen' ? ' · đã báo nhận, sửa được tới hết hôm nay' : ''}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
+        <div class="sub">${d.branch_code} · ${dmy(G.today || vnToday())}${!d.id ? ' · chụp nhóm hàng đầu tiên rồi ghi tên + số lượng' : d.state !== 'dang_chuyen' ? (d.staff_edit ? ' · đã báo nhận, sửa được tới khi quản lý bắt đầu soát' : ' · đã báo nhận') : ''}</div></div><div id="saved-indicator" class="saved" role="status" hidden></div></div>
       ${owed.length ? html`<div class="alert warn" id="gh-owed"><b>Kho đang nợ ${owed.length} món của ${d.branch_code}:</b> ${owed.slice(0, 6).map((o) => `${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''} (từ lần nhận ${dmy(o.received_date || '').slice(0, 5)})`).join(' · ')}${owed.length > 6 ? ' …' : ''}.
         Nếu đếm thấy dư các món này thì có thể là hàng bù — cứ ghi đúng số đếm được.</div>` : ''}
       ${p1 ? html`<div class="alert warn" id="gh-p1">Bên giao chưa đi được: nhận trước <b>${L.length} món</b> nhân viên mang về. Phần còn lại bên giao mang tới thì nhận nốt trên cùng phiếu này.</div>` : ''}
@@ -417,7 +417,8 @@ async function reconPage(id, editable0, can) {
                 ${nvNote(l) ? html`<div class="ds-nt">NV: ${nvNote(l)}</div>` : ''}${l.check_note ? html`<div class="ds-nt">QL: ${l.check_note}</div>` : ''}</div>
               <span class="ds-act">${act(l, true)}</span></div>`)}` : ''}</div></section>
       ${BU.length ? html`<section class="card stack" style="gap:8px" id="gh-bu"><h3 class="ds-h">🔁 Hàng giao bù của phiếu này</h3>
-        ${BU.map((f) => { const okq = (f.items || []).filter((x) => x.checked_at).reduce((a, x) => a + Number(x.kt_at ? x.kt_qty : x.qty_checked), 0);   // rà soát tệp 322: số kế toán chốt mới trừ nợ const closed = f.status === 'xong';
+        ${BU.map((f) => { const okq = (f.items || []).filter((x) => x.checked_at).reduce((a, x) => a + Number(x.kt_at ? x.kt_qty : x.qty_checked), 0);   // rà soát tệp 322: số kế toán chốt mới trừ nợ
+          const closed = f.status === 'xong';   // rà soát 19/12: dòng này trước nằm lẫn trong ghi chú phía trên → "closed" thành biến của trình duyệt (luôn sai): món đã bù đủ hiện "đã xác nhận …", món ghép tay hiện "chưa giao bù"
           return html`<div class="bu-f" data-fu="${f.followup_id}"><div class="gh-ch"><b>${f.name} <span class="st-meta">· thiếu ${q3(f.qty)} ${f.unit || ''}</span></b>
               ${f.status === 'huy' ? html`<span class="pill mute">kế toán đã huỷ</span>` : closed ? html`<span class="pill ok">✓ ${f.how === 'nhan_bu' ? 'đã bù đủ' : 'kế toán đã ghép giao bù'}</span>`
                 : (f.items || []).length ? html`<span class="pill warn">đã xác nhận ${q3(okq)}/${q3(f.qty)}</span>${(f.items || []).some((x) => x.checked_at && !x.kt_at) ? html`<span class="pill info">chờ kế toán chốt</span>` : ''}` : html`<span class="pill mute">chưa giao bù</span>`}</div>

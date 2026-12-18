@@ -93,7 +93,7 @@ export async function render({ params }) {
         await rpc('app_kho_ghi', { p: { loai: l, ngay: v('ngay'), so_tien: n, noi_dung: v('nd'), hinh_thuc: 'chuyen_khoan' } }); return 'Đã ghi.'; });
     $('#qk-add')?.addEventListener('click', () => {
       const d = dialog(html`<div class="stack qk-dlg" style="gap:12px"><h2 style="margin:0">Ghi giao dịch gì?</h2><div class="qk-pick">${LOAI.map(([l, ten, tom]) => html`<button type="button" data-l="${l}"><b>${ten}</b><small>${tom}</small></button>`)}</div>
-        <div class="st-meta">${lhp} trả hộ nhà cung cấp: ghi ở trang đối soát ca ${lhp} (Trả hộ Kho tổng / Thành nợ → Kho tổng). Quán trả kho: Hàng hoá › Thanh toán kho. Kho trả lại ${lhp}: thu nợ khoản Kho tổng ở Công nợ.</div>
+        <div class="st-meta">${lhp} trả hộ nhà cung cấp: ghi ở trang đối soát ca ${lhp} (Trả hộ Kho tổng / Thành nợ → Kho tổng). Quán trả kho: trang Hàng hoá (Chủ tích phiếu rồi bấm Trả kho). Kho trả lại ${lhp}: thu nợ khoản Kho tổng ở Công nợ.</div>
         <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button></div></div>`);
       d.querySelector('[data-x]').addEventListener('click', () => d.close());
       d.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { d.close(); form(LOAI.find((x) => x[0] === b.dataset.l)); }));

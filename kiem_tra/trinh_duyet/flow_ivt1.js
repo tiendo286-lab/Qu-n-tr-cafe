@@ -29,7 +29,7 @@ export default async ({ sleep, out }) => {
     T.delivery_followups.push({ id: id0 + 90, invoice_id: B.id, branch_id: b2.id, kind: 'bu', status: 'cho', name: 'Sữa thử', unit: 'Hộp', qty: 2 });
     const C = inv(3, b1, '2026-11-09', 'XNB00009003', 1800000, { state: 'dang_chuyen', received_at: null, recon_at: null, kt_at: null }); mon(C, [['Trà thử', 4, null, 0]]);
     const D = inv(4, b1, '2026-11-12', 'XNB00009004', 2760000, { recon_at: null, kt_at: null }); mon(D, [['Bột thử', 3, 3, 1], ['Siro thử', 2, 2, 0]]);
-    const E = inv(5, b1, '2026-11-14', 'XNB00009005', 4120000, { recon_at: null, kt_at: null }); mon(E, [['Cà phê thử', 10, 10, 1]]);
+    const E = inv(5, b1, '2026-11-14', 'XNB00009005', 4120000, { recon_at: null, kt_at: null, deliv_path: `gh${id0 + 5}/hd_giao.jpg` }); mon(E, [['Cà phê thử', 10, 10, 1]]);   // rà soát 19/12: phiếu bình thường có ảnh hoá đơn giao (máy chủ bắt chụp hoặc ghi "tài xế không mang" trước khi gửi) — thiếu thì kế toán phải tải hoá đơn bù (flow_hh_rs19)
     const G = inv(6, b1, '2026-11-20', null, null, { state: 'cho_hoa_don', kt_at: null }); mon(G, [['Ly thử', 10, 10, 1]]);
     const I = inv(9, b1, '2026-11-18', 'XNB00009009', 1100000); mon(I, [['Bột thử', 2, 2, 1]]);   // kế toán soát xong, chưa tích Đã nhập kho IVT
     const J = inv(10, b1, '2026-11-10', 'XNB00009010', 500000, { cu_at: '2026-11-20 08:00:00', recon_at: null, kt_at: null }); mon(J, [['Siro thử', 2, 2, 0]]);   // phiếu cũ, nhập bù: cũng phải tích (anh Tiến 17/12)
@@ -37,7 +37,8 @@ export default async ({ sleep, out }) => {
     // F: quản lý đã soát xong, thấy Chanh 2,5 (nhân viên ghi 3) — chờ kế toán chọn số cuối (bước 4 thấy 3 số, anh Tiến 17/12)
     const F = inv(8, b1, '2026-11-16', 'XNB00009008', 1500000, { kt_at: null }); mon(F, [['Chanh thử', 3, 3, 1], ['Đường thử', 4, 4, 1]]);
     Object.assign(T.delivery_lines.find((l) => l.invoice_id === F.id && l.name === 'Chanh thử'), { qty_checked: 2.5, check_note: 'cân trong ảnh chỉ 2,5' });
-    if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id }); }
+    if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id });
+      window.__HH_CS_KHAC = brs.filter((b) => b.id !== b1.id).map((b) => b.id); }   // rà soát 19/12: trang lọc theo cơ sở được giao việc hàng (tệp 301), không theo danh sách trả kho
     const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const o = (x, k) => txt(row(x)?.querySelector(`.ivt-b[data-b="${k}"] .ivt-bc`));   // chữ dưới vòng tròn của bước k
     const U = '#/hang-hoa/ivt?thang=2026-11';
 

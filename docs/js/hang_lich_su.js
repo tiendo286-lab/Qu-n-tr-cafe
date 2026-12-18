@@ -49,6 +49,11 @@ export function hisText(ev) {
     case 'kt_bo_soat': s = `Kế toán bỏ dấu khớp ${d.name}`; break;
     case 'kt_xong': s = 'Kế toán đối soát xong'; break;
     case 'kt_mo_lai': s = 'Kế toán mở lại bước đối soát'; break;
+    // rà soát 19/12: các dòng máy chủ ghi từ tệp 318 mà trước đây hiện mã (ivt_nhap…)
+    case 'kt_chon': s = `Kế toán chọn số cuối ${d.name}: ${q3(d.tu)} → ${q3(d.sang)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
+    case 'ivt_nhap': s = 'Kế toán tích "Đã nhập kho IVT"'; break;
+    case 'ivt_bo': s = 'Kế toán bỏ tích "Đã nhập kho IVT"'; break;
+    case 'mo_lai': s = `Mở lại ${{ kt: 'bước 4 — kế toán soát lại', ql: 'bước 3 — trả quản lý soát lại', nv: 'bước 2 — trả nhân viên nhận / chụp lại' }[d.buoc] || 'bước trước'}${d.ly_do ? ' — lý do: ' + d.ly_do : ''}`; break;
     case 'bu_tinh_dat': s = Number(d.sl) ? `Quản lý ghi ${q3(d.sl)}${u(d)} ${d.name} là hàng giao bù${d.goc ? ' của phiếu ' + d.goc : ''}` : `Quản lý bỏ số tính là giao bù ${d.name}`; break;   // tệp 224
     case 'bu_tinh': s = `${d.name} ${q3(d.sl)}${u(d)} tính là hàng giao bù của phiếu ${d.goc || ''}${d.ngay ? ' ngày ' + dmy(d.ngay) : ''}`; break;
     case 'bu_trong': s = `Nhận bù ${d.name} ${q3(d.sl)}${u(d)} trong lần nhận ${d.doc ? 'phiếu ' + d.doc : ''}${d.ngay ? ' ngày ' + dmy(d.ngay) : ''}`; break;
