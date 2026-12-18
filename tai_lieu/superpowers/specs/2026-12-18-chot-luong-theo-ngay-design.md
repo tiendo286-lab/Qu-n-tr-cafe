@@ -174,7 +174,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 
 **Lưu số lúc chốt**: mỗi dòng người · ca · quán: số web và số HRM lúc chốt, cách xử lý đã chọn. Dùng để so lần sau và hiện "lúc chốt → bây giờ".
 
-**Lịch sử sửa HRM** (anh 18/12 tối: "bấm chốt ngày xong hrm làm những gì t cần ghi lại lịch sử"): khung ở đầu ngày đã chốt, ghi theo thứ tự thời gian, **không xoá, không sửa** (mở lại / chốt lại cũng chỉ ghi thêm dòng):
+**Lịch sử sửa HRM** (anh 18/12 tối: "bấm chốt ngày xong hrm làm những gì t cần ghi lại lịch sử"): khung ngay dưới phần đỏ "HRM đổi sau chốt" của ngày đã chốt (thay hai khung "Máy đã sửa" và "Anh đã chọn lúc chốt"), ghi theo thứ tự thời gian, **không xoá, không sửa** (mở lại / chốt lại cũng chỉ ghi thêm dòng):
 - Lúc chốt: giờ · ai bấm Chốt ngày · các chỗ đã chọn (thay khung "Anh đã chọn lúc chốt" cũ) · số việc máy đã tích (việc bỏ tích ghi "anh bỏ tích, máy không làm").
 - Mỗi việc máy: giờ lượt máy · việc gì, của ai, ca nào, số tiền · xong / lỗi (ghi lý do lỗi, vd chưa có mã HRM). Có dòng "Máy làm xong N/N việc".
 - Mỗi lần kiểm tra: giờ · ai bấm (hoặc máy tự lấy 08:30) · giờ file HRM · từng việc "đã thấy trên HRM ✓" / "chưa thấy" · ngày thành ✅ hay còn đỏ.
