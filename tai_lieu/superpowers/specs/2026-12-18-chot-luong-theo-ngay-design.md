@@ -22,6 +22,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
    - Dòng tự theo HRM: **"Hiện chênh màu xám"** (để quản lý biết mình ghi sai, không phải bấm gì).
    - Giờ HRM lệch ca web nhiều: **"Lệch từ 2 giờ thì vẫn hỏi"**; dưới 2 giờ tự theo HRM.
    - Người không có ca trên web mà HRM có đủ check in / check out: **"Vẫn bắt chọn như đã chọn"** (giữ điểm 4 mục 11).
+9. Khi xem bản vẽ: **"t chưa thấy ghi x2 làm hộ ai, nghỉ do lý do"** → mỗi dòng ghi rõ dưới tên (mục 7).
 
 ## 2. Ý tưởng
 
@@ -132,6 +133,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
   4. **Lương cả ngày** — mọi người, **chia theo cơ sở** (LHP, ĐK, HS, LL, Lela Box), **trong mỗi cơ sở chia ca**: Ca Sáng · Ca Chiều · Ca Tối, rồi tới dòng "Không có ca trên web", "Trả lương ngoài", "Lương tháng (chỉ so giờ)" của cơ sở đó.
      - Mỗi cơ sở một khối. Dòng đầu khối: tên cơ sở · số người · Web | HRM · chênh · ghi chú (trả ngoài bao nhiêu, mấy người lương tháng, thừa / thiếu định biên đã đồng ý) · số "cần chọn" / "máy sẽ sửa" của cơ sở.
      - Dưới là bảng: Ca · Nhân viên · Giờ (web / HRM) · Lương web · HRM thực nhận · Chênh · Trạng thái (tên ca chỉ ghi ở dòng đầu của ca).
+     - **Ghi rõ dưới tên** (anh 18/12; trang bây giờ đã ghi ở `bang_luong_ngay_tinh.js` — giữ lại, đừng bỏ): người nghỉ — "Nghỉ: <lý do>" + "<người thay> làm thay · x2" (hoặc "không có người thay"; chưa duyệt thì ghi "chưa duyệt"); người làm hộ — "Làm hộ <người nghỉ> · x2" (x2 khi người nghỉ tích x2 chọn đúng người này); người làm thêm — "Làm thêm (<lý do>)". Lý do theo 4 loại web đang có (TINH_NANG_DA_CHOT 5r): Tự tìm người thay (không trừ) · Nhờ quản lý tìm (trừ giờ người thay làm — ghi số giờ trừ) · Quản lý đồng ý cho nghỉ (không trừ) · Bỏ ca — phạt 200.000đ. Bản điện thoại ghi cùng chữ trong khối từng người. Cột Nhân viên đủ rộng để ghi chú xuống tối đa hai dòng.
      - Trạng thái: "Khớp" xanh · "Theo HRM · web ghi X giờ" xám (nhóm C) · "Cần chọn: <lý do ngắn>" cam (ví dụ "Cần chọn: HRM phạt", "Cần chọn: trả hai lần", "Cần chọn: HRM có công", "Cần chọn: lệch 2 giờ 12 phút") · "Máy sẽ …" tím.
      - Cơ sở khớp hết thì gập lại, chỉ còn dòng đầu (bấm Mở). Lela Box chỉ xem, không so.
      - Lọc "Tất cả / Chỉ chỗ lệch". Dòng khớp mỏng, số 0 ẩn, chi tiết HRM bấm mới mở.
