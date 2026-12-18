@@ -64,9 +64,14 @@ export function trangSau(list = [], may = []) {
   return 'khop';
 }
 
+// ---- lịch sử của ngày xếp theo giờ rồi theo số (chỉ đọc — lịch sử không xoá, không sửa)
+export const lsNgay = (ls = []) => [...(ls || [])].sort((x, y) => String(x.luc || '').localeCompare(String(y.luc || '')) || num(x.id) - num(y.id));
+// ---- tiền HRM thực nhận của một số HRM (lương + cộng − trừ − phạt, không tính tiền ăn thông ca) — "−200.000"
+export const tienHrm = (h) => tienSo(tienCua(h));
+
 // lịch sử từ lần chốt gần nhất (chốt / chốt lại / lấy số lúc chốt) trở đi
 const tuChot = (ls) => {
-  const a = [...(ls || [])].sort((x, y) => String(x.luc || '').localeCompare(String(y.luc || '')) || num(x.id) - num(y.id));
+  const a = lsNgay(ls);
   let i = -1; a.forEach((x, j) => { if (MOC.includes(x.loai)) i = j; });
   return { moc: i >= 0 ? a[i] : null, sau: a.slice(i + 1) };
 };
@@ -98,6 +103,45 @@ const cumTu = (f, x, ref) => {
   return 'đổi tiền ăn thông ca';
 };
 const KHOA_TEN = Object.fromEntries(Object.entries(TEN).map(([k, v]) => [v, k]));
+
+// ---- phần "HRM đổi sau chốt" của ngày đã chốt (mục 8): các dòng cần hiện = đang đỏ · từng đỏ từ lần chốt này (bây giờ máy đang sửa / chờ anh / đã về)
+//      · anh nhận tự sửa sau chốt (tu_sua_luc). Xếp: đỏ → máy đang sửa / chờ anh sửa → đã về như lúc chốt (ve).
+//      Mỗi dòng kèm số lúc chốt (s) và lucChot (dòng có số lúc chốt; dòng HRM mới thêm sau chốt thì không). loi = việc máy lỗi của ngày (hiện riêng, có Thử lại).
+const HANG = { doi: 0, dang_sua: 1, cho_anh: 1, khop: 2 };
+export function sauNgay({ so = [], ls = [], may = [], list = [] } = {}) {
+  const S = new Map((so || []).map((s) => [s.dong, s])), da = new Set(tuChot(ls).sau.filter((x) => x.loai === 'doi' && x.dong).map((x) => x.dong));
+  const dong = (list || []).filter((x) => x.trang === 'doi' || da.has(x.dong) || S.get(x.dong)?.tu_sua_luc)
+    .map((x) => { const s = S.get(x.dong) || null; return { ...x, s, lucChot: !!(s && s.dich), ve: x.trang === 'khop' }; })
+    .sort((a, b) => (HANG[a.trang] ?? 1) - (HANG[b.trang] ?? 1));
+  return { dong, n: dong.filter((x) => x.trang === 'doi').length, loi: (may || []).filter((m) => m.trang === 'loi' || m.trang === 'loi_xoa') };
+}
+
+// ---- "Cho máy sửa lại theo số đã chốt" (mục 8: phạt quay lại → gỡ lịch lại; phiếu bị xoá → lập lại): việc của dòng đỏ mà máy đã làm và đã thấy trên HRM
+//      (da_thay), nay HRM lại sai đúng phần việc đó. Trả việc trang đang tính bây giờ (cùng khoá k — số HRM trước / tiền mới nhất) kèm khoá dòng;
+//      trang không còn tính ra việc đó → không có nút. Thêm lịch lại / bù giờ lại: không có (bản thiết kế chỉ nêu hai loại trên — em tự quyết).
+const suaDuoc = (m, x) => { const k = String(m?.k || ''), b = x.bay || {}, d = x.dich || {};
+  if (/^g[oq]:/.test(k)) return num(b.phat) > num(d.phat);
+  if (/^tc:/.test(k) || m.nguon === 'tc') return num(b.tc) < num(d.tc);
+  if (m.loai === 'cong') return num(b.cong) < num(d.cong);
+  if (m.loai === 'tru') return num(b.tru) < num(d.tru);
+  return false; };
+export function suaLai(x, may = [], viec = []) {
+  if (x?.trang !== 'doi' || !x.s) return [];
+  const V = new Map((viec || []).map((v) => [v.k, v])), co = new Set(), out = [];
+  for (const m of viecCua(may, x.s)) {
+    if (m.trang !== 'da_thay' || co.has(m.k) || !V.has(m.k) || !suaDuoc(m, x)) continue;
+    co.add(m.k); out.push({ ...V.get(m.k), dong: x.dong });
+  }
+  return out;
+}
+
+// ---- chữ "lúc chốt → bây giờ" của một dòng đỏ (lúc chốt = số đích đã chốt: số web, hoặc số HRM nếu anh đã chọn Theo HRM)
+const so1 = (f, v) => (f === 'gio' ? h2(v) : vnd(v));
+export function chuDoi(x) {
+  const ten = (x?.doi || []).map((t) => [t, KHOA_TEN[t]]).filter(([, f]) => f);
+  if (!x?.lucChot) return `lúc chốt không có dòng này${ten.length ? ` → bây giờ HRM có ${ten.map(([t, f]) => `${t} ${so1(f, x?.bay?.[f])}`).join(' · ')}` : ''}`;
+  return ten.map(([t, f]) => `${t}: lúc chốt ${so1(f, x.dich?.[f])} → bây giờ ${so1(f, x.bay?.[f])}`).join(' · ');
+}
 
 // ---- các dòng lịch sử cần ghi sau một lần lấy file: [{ dong, loai: 'doi'|'khop_lai'|'so', so, ghi }]
 //   chỉ dòng có số HRM bây giờ khác số ghi gần nhất của chính dòng (số lúc chốt, hoặc dòng lịch sử mới nhất có số) — chạy lại an toàn;

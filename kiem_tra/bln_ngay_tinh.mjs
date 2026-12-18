@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/bln_ngay_tinh.mjs
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
-  nhomNgay, trangNgay, congNgay, soChot, goiChot,
+  nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh,
 } from '../docs/js/bln_ngay_tinh.js';
 import { viecKieuB } from '../docs/js/hrm_tuan_tinh.js';
 import { khoaDuyet, khoaThu, khoaNghiViec, khoaThua, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
@@ -273,6 +273,21 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const ks = [khoaTuSua(r, 'bo'), khoaGiuPhat(r), khoaGoLich(r), khoaPhieuGiu(r, 3), khoaKhongTm(r), khoaBoTich(D, 'gq:902:20261207:LHP'), khoaTuSua(R({ e: null, code: 'X77', kieu: 'hrm', ca: '' }), 'ma')];
   ok(ks.every((k) => KHOA_MAY_CHU.test(k)), `N14d. mọi khoá mới đúng dạng máy chủ nhận (${J(ks)})`);
   ok(ks.slice(0, 5).every((k) => /^bl[agpk]:\d+:20261207(:|$)/.test(k)), 'N14e. đoạn 8 số đầu tiên là ngày (máy chủ khoá theo ngày)'); }
+
+// ---- N15 (phần việc 8): ngày đã chốt — sauTinh so số HRM bây giờ với số lúc chốt, gom phần "HRM đổi sau chốt", việc máy sửa lại được (kèm khoá dòng)
+{ const r = R(), dg = dongKhoa(r), so0 = soChot([r], C0())[0], v = job();
+  ok(sauTinh({ d: D, rows: [r], ctx: C0(), doc: null }) === null, 'N15a. chưa nạp sổ ngày → null');
+  // lúc chốt: việc x2 tích (đích cộng 99.000), máy đã lập, HRM đã thấy; bây giờ HRM mất phiếu → đỏ, máy lập lại đúng việc trang đang tính
+  const s = { ...so0, dich: { ...so0.dich, cong: 99000 }, viec: [v.k] }, may = [{ id: 81, k: v.k, loai: 'cong', nguon: 'x2', trang: 'da_thay', ngay: D }];
+  const cx = C0({ V: { viec: [v], bo: [], khop: [] } }), t = sauTinh({ d: D, rows: [r], ctx: cx, doc: { so: [s], ls: [], may } });
+  ok(t.n === 1 && t.dong[0].dong === dg && t.dong[0].trang === 'doi' && J(t.sua.get(dg)) === J([{ ...v, dong: dg }]) && t.list.length === 1, `N15b. phiếu x2 mất sau chốt → 1 dòng đỏ, máy lập lại (${J({ n: t.n, sua: [...t.sua] })})`);
+  const t2 = sauTinh({ d: D, rows: [r], ctx: cx, doc: { so: [s], ls: [], may }, coFile: false });
+  ok(t2.n === 0 && !t2.list.length && Array.isArray(t2.ls), `N15c. chưa có file HRM đủ phần tiền → không so (${J(t2.list)})`);
+  // Máy gỡ lịch kiểu B (mục bỏ qua anh đã chọn) cũng là việc sửa lại được: phạt quay lại sau khi máy đã gỡ
+  const rb = R({ e: 902, code: '902', kieu: 'hrm', web: null, hrm: H0({ gio: 0, luong: 0, phat: 200000, tu: 200000, vao: '', ra: '' }) }), db = dongKhoa(rb);
+  const sb = { ...soChot([rb], C0())[0], dich: { gio: 0, cong: 0, tru: 0, phat: 0, tc: 0 }, viec: [boB.k] };
+  const tb = sauTinh({ d: D, rows: [rb], ctx: C0({ V: { viec: [], bo: [boB], khop: [] } }), doc: { so: [sb], ls: [], may: [{ id: 82, k: boB.k, loai: 'lich', nguon: 'gq', trang: 'da_thay', ngay: D }] } });
+  ok(tb.n === 1 && J(tb.sua.get(db)) === J([{ ...viecKieuB(boB), dong: db }]), `N15d. kiểu B: phạt quay lại → Máy gỡ lịch lại (${J([...tb.sua])})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

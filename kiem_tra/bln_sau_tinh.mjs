@@ -1,6 +1,6 @@
 // Bài thử hàm thuần docs/js/bln_sau_tinh.js (Chốt lương theo ngày — so số HRM sau khi chốt, mục 8 bản thiết kế, Task 5). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_sau_tinh.mjs
-import { soSauChot, trangSau, khopLai, lsDong, kiemTom, doiSo } from '../docs/js/bln_sau_tinh.js';
+import { soSauChot, trangSau, khopLai, lsDong, kiemTom, doiSo, soGon, sauNgay, suaLai, chuDoi, lsNgay, tienHrm } from '../docs/js/bln_sau_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -96,6 +96,48 @@ const mot = (l, d) => l.find((x) => x.dong === d);
     && t.so.viec === 2 && t.so.thay === 1 && t.so.doi === 1 && t.so.khop === 1 && t.so.file === '2026-12-16 08:31:00', `S11. kiemTom (${J(t)})`);
   const k = kiemTom({ list: [{ dong: DL, trang: 'khop' }], may: [GO()], fileAt: '2026-12-17T08:30:05+07:00' });
   ok(/^File HRM 08:30 17\/12 · 1\/1 việc đã thấy trên HRM ✓ · ngày ✅ Khớp$/.test(k.ghi), `S11b. khớp hết (${k.ghi})`); }
+
+// ---- phần việc 8: phần "HRM đổi sau chốt" của ngày đã chốt (sauNgay), việc máy sửa lại được (suaLai), chữ "lúc chốt → bây giờ" (chuDoi), lịch sử xếp giờ (lsNgay)
+// S12. sauNgay: dòng đỏ trước, rồi chờ anh sửa / máy đang sửa, rồi dòng đã về; dòng khớp chưa từng đỏ không vào; việc máy lỗi riêng
+{ const DM = '907||LHP|Chiều|lam', DR = '908||LHP|Sáng|nghi', DK = '909||LHP|Sáng|lam';
+  const ls = [{ id: 1, luc: '2026-12-11 09:00:00', loai: 'chot' }, { id: 5, luc: '2026-12-13 08:35:00', loai: 'doi', dong: DR, so: HN({ phat: 200000 }) }, { id: 6, luc: '2026-12-14 08:35:00', loai: 'khop_lai', dong: DR, so: HN() }];
+  const so = [SN({ viec: ['go:931312'], hrm: HN({ phat: 200000 }) }), S({ dong: DM, emp: 907 }), SN({ dong: DR, emp: 908 }), S({ dong: DK, emp: 909, tu_sua_luc: '2026-12-15 10:00:00' }), S()];
+  const list = [{ dong: DR, trang: 'khop' }, { dong: DN, trang: 'doi' }, { dong: DM, trang: 'doi' }, { dong: DK, trang: 'cho_anh' }, { dong: DL, trang: 'khop' }];
+  const may = [GO(), GO({ id: 72, k: 'tru:1', loai: 'tru', nguon: 'tru', trang: 'loi', loi: 'Chưa có mã HRM' }), GO({ id: 73, k: 'go:2', trang: 'loi_xoa' }), GO({ id: 74, k: 'go:3', trang: 'huy' })];
+  const t = sauNgay({ so, ls, may, list });
+  eq(t.dong.map((x) => [x.dong, x.trang, x.ve]), [[DN, 'doi', false], [DM, 'doi', false], [DK, 'cho_anh', false], [DR, 'khop', true]], 'S12a. sauNgay: đỏ → chờ anh → đã về, bỏ dòng khớp chưa từng đỏ');
+  ok(t.n === 2 && t.loi.map((m) => m.id).join(',') === '72,73' && t.dong[0].s?.dong === DN && t.dong.every((x) => x.lucChot), `S12b. 2 dòng đỏ, việc lỗi 72 + 73, mỗi dòng kèm số lúc chốt (${J({ n: t.n, loi: t.loi.map((m) => m.id) })})`);
+  // dòng tối thiểu (anh nhận tự sửa dòng HRM mới thêm sau chốt) / dòng chỉ có bây giờ: không có số lúc chốt
+  const t2 = sauNgay({ so: [{ dong: DM, tu_sua_luc: '2026-12-15 10:00:00', viec: [] }], ls: [], may: [], list: [{ dong: DM, trang: 'cho_anh' }, { dong: DK, trang: 'doi', truoc: null }] });
+  ok(t2.dong.length === 2 && t2.dong.every((x) => !x.lucChot) && t2.n === 1, `S12c. dòng không có số lúc chốt: lucChot = false (${J(t2.dong.map((x) => [x.dong, x.lucChot]))})`);
+  const t3 = sauNgay({});
+  ok(J(t3.dong) === '[]' && t3.n === 0 && J(t3.loi) === '[]', 'S12d. không có gì → rỗng'); }
+
+// S13. suaLai: "Cho máy sửa lại theo số đã chốt" chỉ khi phạt quay lại (gỡ lịch lại) hoặc phiếu mất (lập lại), việc đã thấy trên HRM, trang còn tính ra việc
+{ const so = SN({ viec: ['go:931312'], hrm: HN({ phat: 200000 }) });
+  const x = (o = {}) => ({ dong: DN, trang: 'doi', bay: soGon(HN({ phat: 200000 })), dich: { gio: 0, cong: 0, tru: 0, phat: 0, tc: 0 }, doi: ['phạt'], s: so, ...o });
+  const v = { k: 'go:931312', loai: 'lich', nguon: 'go', e: 906, ma: '906', d: '2026-12-08', ca: 'Sáng', cs: 'LHP', tien: 200000, gc: 'Gỡ lịch', truoc: { phat: 200000 } };
+  eq(suaLai(x(), [GO()], [v, { k: 'x2:9', loai: 'cong' }]), [{ ...v, dong: DN }], 'S13a. phạt quay lại + gỡ lịch đã thấy trên HRM → gỡ lịch lại (việc trang tính bây giờ, kèm khoá dòng)');
+  eq(suaLai(x(), [GO({ trang: 'da_hoan' })], [v]), [], 'S13b. việc anh đã Hoàn lại → không sửa lại');
+  eq(suaLai(x({ bay: soGon(HN({ gio: 2 })), doi: ['giờ'] }), [GO()], [v]), [], 'S13c. đỏ vì giờ → không có việc máy sửa được');
+  eq(suaLai(x(), [GO()], []), [], 'S13d. trang không còn tính ra việc này → không có nút');
+  eq(suaLai(x({ trang: 'dang_sua' }), [GO()], [v]), [], 'S13e. dòng không đỏ → không có');
+  eq(suaLai(x({ s: null }), [GO()], [v]), [], 'S13e2. dòng không có số lúc chốt → không có');
+  const sL = S({ viec: ['x2:931211'], dich: { gio: 5.75, cong: 115000, tru: 0, phat: 0, tc: 0 } }), v2 = { k: 'x2:931211', loai: 'cong', nguon: 'x2', e: 901, ma: '901', d: '2026-12-08', ca: 'Sáng', cs: 'LHP', tien: 115000 };
+  const xL = { dong: DL, trang: 'doi', bay: soGon(H()), dich: { gio: 5.75, cong: 115000, tru: 0, phat: 0, tc: 0 }, doi: ['cộng'], s: sL }, mX = GO({ id: 75, k: 'x2:931211', loai: 'cong', nguon: 'x2' });
+  eq(suaLai(xL, [mX], [v2]), [{ ...v2, dong: DL }], 'S13f. phiếu cộng mất → lập lại');
+  eq(suaLai({ ...xL, bay: soGon(H({ cong: 230000 })) }, [mX], [v2]), [], 'S13g. phiếu cộng thừa (không phải mất) → không lập lại');
+  const sT = S({ viec: ['tru:931212'], dich: { gio: 5.75, cong: 0, tru: 50000, phat: 0, tc: 0 } }), v3 = { k: 'tru:931212', loai: 'tru', nguon: 'tru', tien: 50000 };
+  eq(suaLai({ dong: DL, trang: 'doi', bay: soGon(H()), dich: sT.dich, doi: ['trừ'], s: sT }, [GO({ id: 76, k: 'tru:931212', loai: 'tru', nguon: 'tru' })], [v3]), [{ ...v3, dong: DL }], 'S13h. phiếu trừ mất → lập lại'); }
+
+// S14. chuDoi: "lúc chốt → bây giờ" từng cột đổi (lúc chốt = số đích đã chốt); dòng lúc chốt không có
+{ eq(chuDoi({ lucChot: true, doi: ['phạt'], dich: { gio: 0, cong: 0, tru: 0, phat: 0, tc: 0 }, bay: soGon(HN({ phat: 200000 })) }), 'phạt: lúc chốt 0 → bây giờ 200.000', 'S14a. phạt quay lại');
+  eq(chuDoi({ lucChot: true, doi: ['giờ', 'cộng'], dich: { gio: 5, cong: 115000, tru: 0, phat: 0, tc: 0 }, bay: soGon(H({ gio: 2.5, cong: 0 })) }), 'giờ: lúc chốt 5 → bây giờ 2,5 · cộng: lúc chốt 115.000 → bây giờ 0', 'S14b. đổi giờ + mất phiếu cộng');
+  eq(chuDoi({ lucChot: false, doi: ['giờ', 'lương'], bay: soGon(H()) }), 'lúc chốt không có dòng này → bây giờ HRM có giờ 5,75 · lương 115.000', 'S14c. dòng HRM mới sau chốt'); }
+
+// S15. lịch sử xếp theo giờ rồi theo số; tiền HRM thực nhận của một số HRM
+{ eq(lsNgay([{ id: 3, luc: '2026-12-12 08:00:00' }, { id: 2, luc: '2026-12-11 09:00:00' }, { id: 1, luc: '2026-12-11 09:00:00' }]).map((x) => x.id), [1, 2, 3], 'S15a. lsNgay xếp theo giờ rồi số');
+  ok(tienHrm(HN({ phat: 200000 })) === '−200.000' && tienHrm(H()) === '115.000' && tienHrm(null) === '0' && J(lsNgay()) === '[]', `S15b. tienHrm (${tienHrm(HN({ phat: 200000 }))} · ${tienHrm(H())})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n} ý:\n  - ${hong.join('\n  - ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

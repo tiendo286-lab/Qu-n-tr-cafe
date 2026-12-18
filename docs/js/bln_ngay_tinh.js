@@ -5,7 +5,8 @@
 //   · gom ngày theo ca × cơ sở (luôn đủ 3 ca × 4 cơ sở), trạng thái ngày, số lúc chốt gửi máy chủ.
 import { TC_GIO, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.18.10';
 import { CA, CS, THU_TOI_DA, khoaChotHrm, khoaThu, khoaThua } from './bang_luong_ngay_tinh.js?v=2026.12.18.10';
-import { PHAT_HRM_CA, anhHrm, banViec, hangCa, laKieuB, soVoiSo, viecKieuB, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.18.10';
+import { PHAT_HRM_CA, anhHrm, banViec, hangCa, laKieuB, soVoiSo, viecKieuB, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.18.10';
+import { lsNgay, sauNgay, soSauChot, suaLai } from './bln_sau_tinh.js?v=2026.12.18.10';
 
 export const GIO_HOI = 2;        // giờ: |giờ HRM − giờ web| từ ngần này trở lên thì anh phải chọn (dưới thì tự theo HRM — nhóm C)
 export const TC_CUNG = 25000;    // làm 2 ca cùng cơ sở: HRM tự cộng 25.000đ tiền ăn thông ca (không phải việc máy)
@@ -356,4 +357,16 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
   const V = ctx.V || {}, viec = [...(V.viec || []).filter((v) => dongK.has(v.k)).map((v) => ({ ...v, dong: dongK.get(v.k) })), ...goi];
   const { moi, xoa } = soVoiSo(viec, (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), V);
   return { p_ngay: d, p_so: so, p_chon: chon, p_moi: moi, p_xoa: xoa.map((s) => Number(s.id)), p_bo: bo };
+}
+
+// ---- ngày đã chốt (phần việc 8, mục 8): so số HRM bây giờ (file đang có) với số lúc chốt → phần "HRM đổi sau chốt" + việc máy sửa lại được của từng dòng đỏ (kèm khoá dòng).
+//      doc = app_bln_ngay_doc (so, ls, may); chưa nạp → null · coFile = đã có file HRM đủ phần tiền (chưa có thì không so — số bây giờ chưa đủ).
+//      Việc sửa lại lấy từ việc trang đang tính (ctx.V của viecNgay) + việc Máy gỡ lịch kiểu B đã vào sổ (viecVoiB).
+export function sauTinh({ d, rows = [], ctx = {}, doc = null, coFile = true }) {
+  if (!doc) return null;
+  const so = doc.so || [], may = doc.may || [], ls = lsNgay(doc.ls || []);
+  const list = coFile && so.length ? soSauChot({ so, nay: soChot(rows, { d, ...ctx }), may }) : [];
+  const t = sauNgay({ so, ls, may, list }), viec = viecVoiB(ctx.V, may), sua = new Map();
+  for (const x of t.dong) { const v = suaLai(x, may, viec); if (v.length) sua.set(x.dong, v); }
+  return { list, dong: t.dong, n: t.n, loi: t.loi, sua, ls };
 }

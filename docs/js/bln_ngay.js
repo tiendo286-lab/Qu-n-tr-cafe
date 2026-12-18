@@ -2,8 +2,11 @@
 // Vẽ: dòng Việc hôm nay, dải ngày (6 trạng thái ⚪ 🟠 🔵 🔒 ✅ 🔴), thanh ngày, 3 khối ca × đủ 4 cơ sở (bảng 8 cột; ô Xử lý: nút chọn · ô tích tím việc máy ·
 // "✓ cách đã chọn" + Hoàn tác), chi tiết Mục · Web · HRM khi bấm dòng, dòng Cộng cả ngày, thanh Chốt ngày ở cuối trang ngày; gói lệnh Chốt ngày.
 // Phép tính ở bln_ngay_tinh.js (hàm thuần — KHÔNG tính lại luật lương, vùng khoá 2); tệp này chỉ vẽ. Trang gọi: pages/bang_luong_ngay.js.
+// Ngày đã chốt (phần việc 8 — mục 8): thanh Kiểm tra · Việc máy lỗi (Thử lại) · khối đỏ "HRM đổi sau chốt" (Cho máy sửa lại theo số đã chốt · Anh tự sửa trên HRM ·
+// Mở lại ngày; dòng đã về: xanh "Đã về như lúc chốt" kèm lịch sử) · Lịch sử sửa HRM (cũ → mới, không nút) · ô Xử lý: nhãn sau chốt + "Lịch sử HRM ca này".
 import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.18.10';
-import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.18.10';
+import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, sauTinh, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.18.10';
+import { chuDoi, lsDong, tenViec, tienHrm } from './bln_sau_tinh.js?v=2026.12.18.10';
 import { ttSo } from './bln_may.js?v=2026.12.18.10';
 import { ctHrm } from './hrm_ct.js?v=2026.12.18.10';
 import { html } from './ui.js?v=2026.12.18.10';
@@ -64,6 +67,18 @@ export const NGAY_CSS = `
 #bln .bln-cong .am{color:#ffd0c9}#bln .bln-cong .duong{color:#cfe3ff}#bln .bln-cong .cam{color:#ffe3a3}
 #bln .bln-cong-cs{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px}
 #bln .bln-chot-thanh{border:1px solid #d9cfc2;border-radius:10px;padding:12px;margin:10px 0;background:#fff;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#bln .bln-sauchot{display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
+#bln .bln-kiem-w{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid #d9cfc2;border-radius:10px;padding:8px 12px;background:#fff;font-size:13px}
+#bln .bln-kiem-w .st{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+#bln .bln-khoi{border:1px solid #e3dccf;border-radius:10px;padding:8px 12px;background:#fff}#bln .bln-khoi.do{border-color:#f1b3ad;background:#fdf3f2}
+#bln .bln-khoi>h3{margin:0 0 4px;font-size:15px}#bln .bln-khoi.do>h3{color:#a02a1f}
+#bln .bln-sau-dong{border-top:1px solid #eee5da;padding:7px 0;display:flex;flex-direction:column;gap:3px;font-size:13px;overflow-wrap:anywhere}
+#bln .bln-sau-dong .tt{font-weight:600}#bln .bln-sau-dong.doi .tt,#bln .bln-sau-dong.do .tt{color:#b3261e}
+#bln .bln-sau-dong.dang_sua .tt,#bln .bln-sau-dong.cho_anh .tt{color:#1f4f82}#bln .bln-sau-dong.ve .tt{color:#137333}
+#bln .bln-sau-ls,#bln .bln-lsd{font-size:12px;color:#5c5148;line-height:1.4;overflow-wrap:anywhere}
+#bln .bln-sau-nut{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+#bln .bln-ls{border:1px solid #e3dccf;border-radius:10px;padding:8px 12px;background:#fff}#bln .bln-ls summary{cursor:pointer}
+#bln .bln-ls ol{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;overflow-wrap:anywhere}
 @media (max-width:600px){#bln .bln-dai{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#bln .bln-nav{display:flex;margin:6px 0 0}}
 `;
 
@@ -151,7 +166,8 @@ const csNho = (c, o) => { const x = c.db, web = new Set(c.rows.filter((r) => r.k
   const dbT = x.need == null ? '' : x.st === 'du' ? `đủ định biên ${x.need}` : x.st === 'thieu' ? `thiếu ${-x.diff} / định biên ${x.need}` : `thừa ${x.diff} / định biên ${x.need}`;
   return html`<div class="bln-csx">${ng}${dbT ? html` · <span class="${x.st === 'du' || x.ok ? '' : 'cam'}">${dbT}</span>` : ''}${x.xl ? (x.ok
     ? html` <span class="ok">${x.xl.chon?.chu || ''}</span>${o.khoa ? '' : html` ${nutHoan({ k: x.k })}`}` : o.khoa ? '' : html` ${x.xl.nut.map(nutChon)}`) : ''}</div>`; };
-const csHtml = (b, c, o) => {
+const csHtml = (b, c0, o) => {
+  const c = c0.gap && o.sau && c0.rows.some((r) => o.sau.by.has(o.dong.get(r))) ? { ...c0, gap: false } : c0;   // cơ sở có dòng HRM đổi sau chốt: không gập "khớp hết"
   const can = o.loc === 'can', key = `${b.ca}|${c.cs}`, dbCan = !!(c.db?.xl && !c.db.ok);
   const idx = c.rows.map((_, i) => i).filter((i) => !can || laCan(c.xl[i]));
   if (can && !idx.length && !dbCan) return '';
@@ -167,9 +183,60 @@ const dongHtml = (r, x, o, csO) => {
   const gio = r.kieu === 'lam' ? `${h2(w?.gio)} / ${h ? h2(h.gio) : r.tienMat ? h2(r.tienMat.gio) : '—'}` : r.kieu === 'hrm' ? `— / ${h ? h2(h.gio) : '—'}` : '';
   return html`<tr class="bln-dong ${x.nhom}${mo ? ' mo' : ''}" data-dong="${k}" data-nv="${r.code}" data-nhom="${x.nhom}" data-cs="${r.cs}">${csO}<td class="t bln-ten"><span class="bln-nm">${r.code} – ${r.name}</span>${nhanHtml(r)}${gc.chu
     ? html`<div class="bln-ghi${gc.do ? ' do' : ''}">${gc.chu}</div>` : ''}</td><td>${gio}</td><td>${tienWeb(t.web, r)}</td><td>${t.hrm == null ? html`<span class="mo">—</span>` : so0(t.hrm)}</td>
-    <td class="bln-tc">${tcHtml(tienTc(r, o.rows))}</td><td>${chenhHtml(t.chenh)}</td><td class="bln-xl">${xlHtml(x, o)}</td></tr>${mo
+    <td class="bln-tc">${tcHtml(tienTc(r, o.rows))}</td><td>${chenhHtml(t.chenh)}</td><td class="bln-xl">${xlHtml(x, o)}${sauXl(k, o)}</td></tr>${mo
     ? html`<tr class="bln-ctr" data-cs="${r.cs}"><td colspan="7"><div class="bln-ct">${ctHtml(r, x, o)}</div></td></tr>` : ''}`;
 };
+// ---- ngày đã chốt (phần việc 8 — bản thiết kế mục 8)
+const LS_TEN = { chot: 'Chốt ngày', chot_lai: 'Chốt lại', chon: 'Đã chọn', bo_tich: 'Bỏ tích', may: 'Máy', kiem: 'Kiểm tra', doi: '🔴 HRM đổi', khop_lai: '✓ Khớp lại', so: 'HRM đổi số',
+  mo: 'Mở lại ngày', thong_bao: 'Thông báo', tu_sua: 'Anh tự sửa trên HRM', sua_lai: 'Cho máy sửa lại', so_bu: 'Số lúc chốt' };
+const LS_SO = ['doi', 'khop_lai', 'so'];   // dòng lịch sử mang số HRM của một dòng
+const NHAN_SAU = { doi: '🔴 HRM đổi sau chốt', dang_sua: '🔒 Máy đang sửa lại', cho_anh: '🔒 Chờ anh sửa trên HRM', khop: '✓ Đã về như lúc chốt' };
+const XL_SAU = { doi: ['do', '🔴 HRM đổi sau chốt'], dang_sua: ['duong', '🔒 Máy đang sửa lại'], cho_anh: ['duong', '🔒 Chờ anh sửa trên HRM'], khop: ['ok', '✓ Khớp lại'] };
+// tên một dòng (người · ca · cơ sở) theo khoá dòng: dòng đang có trên bảng; không có thì tách từ khoá (người|mã|cơ sở|ca|kiểu), mã lấy ở số lúc chốt
+const tenDong = (dong, R, s = null) => { const g = String(dong || ''), r = R.get(g);
+  if (r) return `${r.code} – ${r.name} · ${r.ca || 'không theo ca'} ${r.cs}`;
+  if (g.startsWith('db|')) { const [, ca, cs] = g.split('|'); return `định biên ${ca} ${cs}`; }
+  const [e, ma, cs, ca] = g.split('#')[0].split('|'); return `${s?.ma || ma || e || '?'} · ${ca && ca !== '-' ? ca : 'không theo ca'} ${cs || ''}`.trim(); };
+const chuoi = (ds) => ds.map((y) => y.chu).join(' → ');
+// ô Xử lý của dòng ở ngày đã chốt: nhãn sau chốt (đỏ / đang sửa / chờ anh / khớp lại · ngày) + "Lịch sử HRM ca này" (dòng có số HRM khác số lúc chốt)
+const sauXl = (k, o) => { if (!o.sau) return '';
+  const x = o.sau.by.get(k), lsd = lsDong(o.sau.ls, k, o.sau.so), kl = x?.ve ? [...o.sau.ls].reverse().find((l) => l.dong === k && l.loai === 'khop_lai') : null, n = XL_SAU[x?.trang];
+  return html`${x && n ? html`<div class="${n[0]}">${n[1]}${kl ? ` · ${dm(kl.luc)}` : ''}</div>` : ''}${lsd.length ? html`<div><button type="button" class="bln-nut ht" data-lsdong="${k}">Lịch sử HRM ca này</button></div>${o.moLs.has(k)
+    ? html`<div class="bln-lsd">${chuoi(lsd)}</div>` : ''}` : ''}`; };
+// thanh Kiểm tra (Chủ + Quản lý tổng): máy còn việc → nút mờ "Máy đang làm k/N việc"; đã gửi yêu cầu → "Đã gửi — …"
+const kiemHtml = (tt, o) => { if (o.khoaThang) return '';
+  const m = tt.may || {}, tong = Number(m.tong) || 0, cho = Number(m.cho) || 0, xong = Number(m.xong) || 0, loi = Number(m.loi) || 0;
+  const may = cho > 0 ? `Máy đang làm ${tong - cho}/${tong} việc` : tong ? `Máy đã làm xong ${xong}/${tong} việc${loi ? ` · ${loi} việc lỗi` : ''}` : 'Không có việc máy';
+  return html`<div class="bln-kiem-w" id="bln-kiem-w"><span class="st"><strong>${may}</strong>${tt.kiem_luc ? ` · Kiểm tra gần nhất: file HRM ${luc(tt.kiem_luc)}` : ''}${tt.kiem_yc
+    ? html` · <span class="duong" id="bln-kiem-da">Đã gửi — máy lấy số ở lượt kế tiếp (15 phút một lần)</span>` : ''}</span>
+    <button type="button" class="btn sm" id="bln-kiem" ${cho > 0 || tt.kiem_yc ? 'disabled' : ''} title="Máy lấy lại số HRM ở lượt kế tiếp rồi so với số lúc chốt">Kiểm tra</button></div>`; };
+// việc máy lỗi của ngày: lý do + Thử lại (chỉ Chủ)
+const loiHtml = (sau, o) => (!sau.loi.length ? '' : html`<div class="bln-khoi do" id="bln-mayloi"><h3>Việc máy lỗi (${sau.loi.length})</h3>${sau.loi.map((m) => html`<div class="bln-sau-dong do" data-loiid="${m.id}">
+  <div><strong>${tenViec(m)}</strong>${m.ten || m.ma ? ` · ${m.ten || m.ma}` : ''}${m.ca || m.cs ? ` · ${[m.ca, m.cs].filter(Boolean).join(' ')}` : ''}</div>
+  <div class="tt">${m.trang === 'loi_xoa' ? 'Hoàn lại lỗi' : 'Lỗi'}: ${m.loi || 'không rõ'}</div>${o.chu && !o.khoaThang
+  ? html`<div class="bln-sau-nut"><button type="button" class="btn sm secondary" data-thulai="${m.id}">Thử lại</button></div>` : ''}</div>`)}</div>`);
+// khối "HRM đổi sau chốt": dòng đỏ (lúc chốt → bây giờ + 3 nút) · máy đang sửa lại / chờ anh sửa (Hoàn tác) · đã về như lúc chốt (xanh, kèm lịch sử)
+const doiHtml = (sau, o, R) => { if (!sau.dong.length) return '';
+  const nut = (x) => { if (o.khoaThang) return ''; const v = sau.sua.get(x.dong) || [];
+    if (x.trang === 'doi') return html`<div class="bln-sau-nut">${o.chu && v.length ? html`<button type="button" class="btn sm" data-sualai="${x.dong}">Cho máy sửa lại theo số đã chốt</button><span class="st-meta">— máy ${v.map((y) => tenViec(y, true)).join(' + ')}</span>` : ''}
+      <button type="button" class="btn sm secondary" data-tusua="${x.dong}">Anh tự sửa trên HRM</button>${o.chu ? html`<button type="button" class="btn sm secondary" data-mongay="${x.dong}">Mở lại ngày</button>` : ''}</div>`;
+    return x.trang === 'cho_anh' && x.s?.tu_sua_luc ? html`<div class="bln-sau-nut"><button type="button" class="btn sm secondary" data-tusuabo="${x.dong}">Hoàn tác</button></div>` : ''; };
+  return html`<div class="bln-khoi${sau.n ? ' do' : ''}" id="bln-doi"><h3>HRM đổi sau chốt (${sau.n})</h3><div class="st-meta">Lúc chốt = số đã chốt (số web, hoặc số HRM nếu anh đã chọn Theo HRM) · bây giờ = file HRM mới nhất.</div>
+    ${sau.dong.map((x) => { const lsd = lsDong(sau.ls, x.dong, x.s);
+      return html`<div class="bln-sau-dong ${x.trang}${x.ve ? ' ve' : ''}" data-sau="${x.dong}" data-trang="${x.trang}"><div><strong>${tenDong(x.dong, R, x.s)}</strong> · <span class="tt">${NHAN_SAU[x.trang] || x.trang}</span></div>
+        ${x.trang !== 'khop' ? html`<div>${chuDoi(x)}</div>` : ''}${lsd.length ? html`<div class="bln-sau-ls">${chuoi(lsd)}</div>` : ''}${nut(x)}</div>`; })}</div>`; };
+// Lịch sử sửa HRM của ngày: cũ → mới, không nút
+const lsHtml = (sau, R) => html`<details open id="bln-ls" class="bln-ls"><summary><strong>Lịch sử sửa HRM (${sau.ls.length})</strong> <span class="st-meta">— ghi theo giờ, không xoá, không sửa</span></summary>${sau.ls.length
+  ? html`<ol>${sau.ls.map((x) => html`<li data-luc="${x.luc || ''}" data-loai="${x.loai || ''}"><span class="mo">${luc(x.luc)}</span> · <strong>${LS_TEN[x.loai] || x.loai}</strong>${x.dong ? ` · ${tenDong(x.dong, R)}` : ''}${x.ghi
+    ? ` · ${x.ghi}` : ''}${['chot', 'chot_lai', 'so_bu'].includes(x.loai) && x.boi_ten ? ` — ${x.boi_ten}` : ''}${LS_SO.includes(x.loai) && x.so ? ` (HRM ${tienHrm(x.so)})` : ''}</li>`)}</ol>`
+  : html`<div class="st-meta">Chưa có dòng nào.</div>`}</details>`;
+const sauHtml = (o, sau, R) => { const { tt = {}, doc } = o, chuaSo = !!doc && !doc.loi && !(doc.so || []).length;
+  const ghi = !doc ? html`<div class="st-meta" id="bln-sau-nap">Đang đọc lịch sử của ngày…</div>`
+    : doc.loi ? html`<div class="alert warn" id="bln-sau-loi">Chưa đọc được lịch sử của ngày (${doc.loi}) — anh tải lại trang.</div>`
+    : chuaSo ? html`<div class="alert warn" id="bln-sau-chua">${tt.chot?.nguon === 'tuan' ? `Ngày này chốt từ Chốt tuần cũ, chưa có số lúc chốt để so — ${o.chu ? 'web đang lưu số lúc chốt (một lần).' : 'Chủ mở ngày này một lần là web tự lưu.'}` : 'Chưa có số lúc chốt để so.'}</div>`
+    : !o.coFile ? html`<div class="st-meta" id="bln-sau-file">Chưa có file HRM đủ phần tiền — chưa so được số HRM bây giờ với số lúc chốt.</div>` : '';
+  return html`<div id="bln-sauchot" class="bln-sauchot">${kiemHtml(tt, o)}${ghi}${sau && !doc?.loi ? html`${loiHtml(sau, o)}${doiHtml(sau, o, R)}${lsHtml(sau, R)}` : ''}</div>`; };
+
 const COL8 = [9, 23, 8.5, 8, 8.5, 10, 7, 26];   // % bề ngang: Cơ sở · Nhân viên · Giờ · Lương web · HRM thực nhận · Tiền ăn thông ca · Chênh · Xử lý
 const khoiHtml = (b, o) => {
   const d = b.dau, than = b.cs.map((c) => csHtml(b, c, o));
@@ -196,12 +263,16 @@ const chotThanh = ({ d, khoaThang }, t) => html`<div class="bln-chot-thanh" id="
   <div class="st-meta">Chốt mọi cơ sở của ngày. Chốt xong máy làm các việc đã tích ở lượt máy kế tiếp (15 phút một lần), mọi việc ghi vào Lịch sử sửa HRM của ngày; máy làm xong có nút Kiểm tra.</div></div>`;
 
 // ---- một ngày. o = { d, t (trangNgay của ngày), tt (mục ngày máy chủ), rows, ctx, loc: 'tat'|'can', moCs: Set 'ca|cơ sở' đã mở, moDong: khoá dòng đang mở chi tiết,
-//      chu (Chủ), khoaThang (tháng đã Chốt tháng), doc (app_bln_ngay_doc của ngày đã chốt — sổ máy), ds (các ngày của tháng) }
+//      chu (Chủ), khoaThang (tháng đã Chốt tháng), doc (app_bln_ngay_doc của ngày đã chốt — sổ máy, số lúc chốt, lịch sử), ds (các ngày của tháng),
+//      coFile (đã có file HRM đủ phần tiền — so được số sau chốt), moLs: Set khoá dòng đang mở "Lịch sử HRM ca này" }
 export function ngayHtml(o) {
-  const { d, t, tt = {}, rows = [], ctx = {}, loc = 'tat', moCs = new Set(), moDong = null, khoaThang = false, doc = null } = o;
+  const { d, t, tt = {}, rows = [], ctx = {}, loc = 'tat', moCs = new Set(), moDong = null, khoaThang = false, doc = null, coFile = true, moLs = new Set() } = o;
   const khoa = !!tt.chot || khoaThang, N = nhomNgay(rows, { d, ...ctx }), so = doc ? new Map((doc.may || []).map((s) => [String(s.k), s])) : null;
-  const can = N.reduce((a, b) => a + b.cs.reduce((x, c) => x + c.xl.filter(laCan).length, 0), 0), ko = { loc, moCs, moDong, rows, khoa, khoaT: khoaThang, so, dong: dongCua(N) };   // khoaT: phiếu nhập tay chỉ khoá khi Chốt tháng (R1 — không khoá theo ngày)
-  return html`<div id="bln-ngay" data-d="${d}" data-trang="${t.trang}">${thanhHtml(o, t)}
+  const sau = tt.chot && doc && !doc.loi ? sauTinh({ d, rows, ctx, doc, coFile }) : null;   // ngày đã chốt: so số HRM bây giờ với số lúc chốt
+  const can = N.reduce((a, b) => a + b.cs.reduce((x, c) => x + c.xl.filter(laCan).length, 0), 0), ko = { loc, moCs, moDong, rows, khoa, khoaT: khoaThang, so, dong: dongCua(N), moLs,   // khoaT: phiếu nhập tay chỉ khoá khi Chốt tháng (R1 — không khoá theo ngày)
+    sau: sau && { by: new Map(sau.dong.map((x) => [x.dong, x])), ls: sau.ls, so: doc.so || [] } };
+  const R = new Map([...ko.dong].map(([r, k]) => [k, r]));
+  return html`<div id="bln-ngay" data-d="${d}" data-trang="${t.trang}">${thanhHtml(o, t)}${tt.chot ? sauHtml({ ...o, coFile }, sau, R) : ''}
     <div class="bln-loc"><button type="button" id="bln-loc-tat" class="${loc !== 'can' ? 'on' : ''}">Tất cả</button><button type="button" id="bln-loc-can" class="${loc === 'can' ? 'on' : ''}">Chỉ chỗ cần xử lý (${can})</button></div>
     ${N.map((b) => khoiHtml(b, ko))}${congHtml(congNgay(rows, { d, ...ctx }))}${tt.chot ? '' : chotThanh(o, t)}</div>`;
 }

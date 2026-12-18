@@ -95,6 +95,7 @@ cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành th
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được
 cp "$D/bln_gia.js" "$D/flow_bln_ngay.js" "$W/test/"   # 19/12: Đối soát lương HRM theo ngày — máy chủ giả app_bln_* + bài trang ngày (thay flow_bln304, flow_ct310)
+cp "$D/flow_bln_sau.js" "$W/test/"   # 19/12: ngày đã chốt — HRM đổi sau chốt, Lịch sử sửa HRM, Kiểm tra, máy sửa lại
 cp "$D/flow_hrm_nap.js" "$W/test/" 2>/dev/null || true   # 15/12: tiện ích tự lấy Báo cáo lương HRM (hrm_nap.js, hrm_sync.js)
 cp "$D/flow_hrm_may.js" "$W/test/"   # 16/12: máy sửa HRM cho tuần đã chốt (tệp 312, hrm_may.js)
 cp "$D/flow_hrm_go.js" "$W/test/"   # 18/12: phần 4 — máy gỡ lịch HRM khi HRM tự phạt mà web không phạt (tệp 317)

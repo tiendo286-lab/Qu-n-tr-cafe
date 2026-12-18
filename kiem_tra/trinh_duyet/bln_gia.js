@@ -1,5 +1,6 @@
 // Giả lập chốt lương theo ngày (tệp A — phần việc 2 của kế hoạch 19/12/2026): app_bln_thang / app_bln_ngay_doc / app_bln_ngay_chot / app_bln_ngay_mo /
 // app_bln_ngay_so_bu — cùng thứ tự kiểm và câu báo như máy chủ; khoá theo ngày cho app_bc_hrm_xong (đoạn 8 chữ số đầu tiên của khoá là ngày).
+// Tệp B (phần việc 8): app_bln_viec (Cho máy sửa lại / Thử lại) · app_bln_kiem_yc (Kiểm tra) · app_bln_dong_tu_sua (Anh tự sửa trên HRM) · app_bln_kiem_ghi (ghi kết quả so).
 // Bài thử đặt window.__BLN (giữ trạng thái giữa các lần gọi):
 //   { hom_nay?: 'YYYY-MM-DD',
 //     ngay: { 'YYYY-MM-DD': { chua_duyet, file_moi, chot: { luc, boi, nguon }, trang, do_n, may: { tong, cho, xong, loi }, mo, kiem_yc, kiem_luc, dong_ls } },
@@ -15,11 +16,14 @@ export function makeBln(T, me, CA) {
   const thangMo = (d) => { const k = window.__LUONG?.[String(d).slice(0, 7)]; return !(k?.qua_han && !k.mo); };
   const cacNgay = (m) => { const [y, t] = m.split('-').map(Number), n = new Date(Date.UTC(y, t, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`); };
   let lsId = 0, soId = 0;
-  const ls = (d, loai, ghi, dong = null) => (S().ls[d] ||= []).push({ id: ++lsId, luc: now(), loai, boi_ten: me.name, dong, ghi, so: null });
-  const muc = (d) => { const o = S().ngay[d] || {}, may = S().may[d] || [], dem = (f) => may.filter(f).length;
+  // số dòng lịch sử luôn lớn hơn mọi dòng bài thử tự thêm (máy chủ: bigserial tăng dần)
+  const ls = (d, loai, ghi, dong = null, so = null) => { const L = (S().ls[d] ||= []); lsId = Math.max(lsId, ...L.map((l) => Number(l.id) || 0)) + 1;
+    L.push({ id: lsId, luc: now(), loai, boi_ten: me.name, dong, ghi, so }); };
+  const muc = (d) => { const o = S().ngay[d] || {}, may = (S().may[d] || []).filter((s) => s.nguon !== 'kh'), dem = (f) => may.filter(f).length;
+    const dl = [...new Set([...(o.dong_ls || []), ...(S().ls[d] || []).filter((l) => ['doi', 'khop_lai', 'so'].includes(l.loai) && l.dong).map((l) => l.dong)])];
     return JSON.parse(JSON.stringify({ d, buoi: o.buoi ?? 0, chua_duyet: o.chua_duyet ?? 0, chot: o.chot || null, mo: o.mo || null, trang: o.chot ? o.trang ?? null : null, do_n: o.do_n ?? 0,
-      may: o.may || { tong: dem((s) => s.trang !== 'huy'), cho: dem((s) => ['cho', 'cho_xoa'].includes(s.trang)), xong: dem((s) => ['da_lam', 'da_thay', 'da_hoan'].includes(s.trang)), loi: dem((s) => ['loi', 'loi_xoa'].includes(s.trang)) },
-      kiem_yc: o.kiem_yc || null, kiem_luc: o.kiem_luc || null, so_n: (S().so[d] || []).length, dong_ls: o.dong_ls || [], file_moi: o.file_moi ?? true })); };
+      may: o.may || { tong: dem((s) => !['huy', 'lam_lai'].includes(s.trang)), cho: dem((s) => ['cho', 'cho_xoa'].includes(s.trang)), xong: dem((s) => ['da_lam', 'da_thay', 'da_hoan'].includes(s.trang)), loi: dem((s) => ['loi', 'loi_xoa'].includes(s.trang)) },
+      kiem_yc: o.kiem_yc || null, kiem_luc: o.kiem_luc || null, so_n: (S().so[d] || []).length, dong_ls: dl, file_moi: o.file_moi ?? true })); };
   const KHOA_NGAY = /^(bln|blt|blv|blc|blh|bld|bla|blg|blp|blk|blb):/;
   const daChot = (d) => !!S().ngay[d]?.chot;
   const chan = (d) => { if (daChot(d)) throw new Error(`Ngày ${dm(d)} đã chốt lương. Chủ bấm Mở lại ngày ở Chốt tháng › Đối soát lương HRM rồi mới sửa được.`); };
@@ -31,6 +35,18 @@ export function makeBln(T, me, CA) {
     if (!(Number(x.tien) > 0)) throw new Error(`Việc ${k} chưa có số tiền.`);
     if (x.nguon === 'tc' && !(Number(x.tien) <= 50000)) throw new Error(`Việc không hợp lệ (${k}).`);
     if (!String(x.ma ?? '').trim()) throw new Error(`Việc ${k} thiếu mã nhân viên HRM.`); };
+  // ghi việc vào sổ của ngày (như app__bln_so_them): huỷ / chờ xoá trước · làm lại việc lỗi (Thử lại) · việc mới kèm khoá dòng, bỏ qua nếu cùng khoá còn đang chạy
+  const them = (d, moi, xoa, lai) => { const xo = (xoa || []).map(Number), may = (S().may[d] ||= []);
+    if (moi.length + xo.length > 60) throw new Error(`Quá 60 việc một lần (${moi.length + xo.length} việc) — anh xem lại ngày này, làm bớt bằng tay.`);
+    moi.forEach((x) => kiemViec(x, d));
+    for (const id of xo) { const s = may.find((z) => Number(z.id) === id); if (!s) throw new Error(`Việc #${id} không thuộc ngày ${dm(d)}.`); s.trang = s.trang === 'cho' ? 'huy' : 'cho_xoa'; }
+    for (const id of (lai || []).map(Number)) { const s = may.find((z) => Number(z.id) === id);
+      if (s?.trang === 'loi') Object.assign(s, { trang: 'cho', loi: null }); else if (s?.trang === 'loi_xoa') Object.assign(s, { trang: 'cho_xoa', loi: null }); }
+    let n = 0;
+    for (const x of moi) { if (may.some((z) => z.k === x.k && ['cho', 'da_lam', 'da_thay', 'loi'].includes(z.trang))) continue;
+      may.push({ id: 960000 + (++soId), k: x.k, loai: x.loai, nguon: x.nguon, e: x.e ?? null, ma: x.ma, ten: x.ten || '', ngay: d, ca: x.ca || '', cs: x.cs || '', tien: Number(x.tien), gc: x.gc || '',
+        gio: x.gio || null, truoc: x.truoc || null, dong: x.dong || null, trang: 'cho', tao_luc: now() }); n++; }
+    return n; };
   const F = {
     app_bln_thang({ p_month }) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng xem đối soát lương HRM.');
@@ -55,11 +71,8 @@ export function makeBln(T, me, CA) {
       if (!Array.isArray(p_so ?? [])) throw new Error('Số lúc chốt không hợp lệ — tải lại trang.');
       const cho = (p_so || []).filter((z) => z && z.cho === true).length;
       if (cho > 0) throw new Error(`Còn ${cho} chỗ chưa chọn cách xử lý.`);
-      const moi = Array.isArray(p_moi) ? p_moi : [], xo = (p_xoa || []).map(Number), may = (S().may[p_ngay] ||= []);
-      if (moi.length + xo.length > 60) throw new Error(`Quá 60 việc một lần (${moi.length + xo.length} việc) — anh xem lại ngày này, làm bớt bằng tay.`);
-      moi.forEach((x) => kiemViec(x, p_ngay));
-      for (const id of xo) { const s = may.find((z) => Number(z.id) === id); if (!s) throw new Error(`Việc #${id} không thuộc ngày ${dm(p_ngay)}.`); s.trang = s.trang === 'cho' ? 'huy' : 'cho_xoa'; }
-      for (const x of moi) may.push({ id: 960000 + (++soId), k: x.k, loai: x.loai, nguon: x.nguon, e: x.e ?? null, ma: x.ma, ten: x.ten || '', ngay: p_ngay, ca: x.ca || '', cs: x.cs || '', tien: Number(x.tien), gc: x.gc || '', gio: x.gio || null, truoc: x.truoc || null, trang: 'cho', tao_luc: now() });
+      const moi = Array.isArray(p_moi) ? p_moi : [], may = (S().may[p_ngay] ||= []);
+      them(p_ngay, moi, p_xoa, null);
       const lai = !!o.da_chot;
       Object.assign(o, { chot: { luc: now(), boi: me.name, nguon: 'nut' }, da_chot: true, trang: may.some((s) => ['cho', 'cho_xoa'].includes(s.trang)) ? 'dang_sua' : 'khop', do_n: 0, kiem_yc: null });
       S().so[p_ngay] = JSON.parse(JSON.stringify((p_so || []).map(({ cho: _c, ...z }) => z)));
@@ -90,6 +103,77 @@ export function makeBln(T, me, CA) {
       S().so[p_ngay] = JSON.parse(JSON.stringify((p_so || []).map(({ cho: _c, ...z }) => z)));
       ls(p_ngay, 'so_bu', 'Số lúc chốt lấy lúc lên bản mới');
       return muc(p_ngay);
+    },
+    // tệp B: Cho máy sửa lại theo số đã chốt / Thử lại việc lỗi — chỉ Chủ, ngày đang chốt, tháng chưa Chốt tháng; việc cùng khoá đã thấy trên HRM → lam_lai
+    app_bln_viec({ p_ngay, p_moi, p_xoa, p_lai }) {
+      if (me.role !== 'chu') throw new Error('Chỉ Chủ cho máy sửa lại ngày đã chốt.');
+      if (!ngayOk(p_ngay)) throw new Error('Ngày không hợp lệ.');
+      if (!thangMo(p_ngay)) throw new Error(`Tháng ${p_ngay.slice(5, 7)}/${p_ngay.slice(0, 4)} đã Chốt tháng.`);
+      if (p_moi != null && !Array.isArray(p_moi)) throw new Error('Danh sách việc không hợp lệ.');
+      const o = S().ngay[p_ngay];
+      if (!o?.chot) throw new Error(`Ngày ${dm(p_ngay)} chưa chốt — tải lại trang.`);
+      const moi = p_moi || [], may = (S().may[p_ngay] ||= []), ks = new Set(moi.map((x) => x?.k));
+      let nl = 0;
+      for (const z of may) if (z.trang === 'da_thay' && z.nguon !== 'kh' && ks.has(z.k)) { Object.assign(z, { trang: 'lam_lai', loi: 'HRM đổi sau chốt — máy làm lại' }); nl += 1; }
+      const nv = them(p_ngay, moi, p_xoa, p_lai);
+      ls(p_ngay, 'sua_lai', `${me.name} cho máy sửa lại: ${nv} việc mới${nl ? ` (làm lại ${nl} việc)` : ''}${(p_lai || []).length ? ` · thử lại ${p_lai.length} việc lỗi` : ''}${(p_xoa || []).length ? ` · huỷ / hoàn lại ${p_xoa.length} việc` : ''}`);
+      if (may.some((z) => z.nguon !== 'kh' && ['cho', 'cho_xoa'].includes(z.trang))) o.trang = 'dang_sua';
+      return muc(p_ngay);
+    },
+    // tệp B: nút Kiểm tra — máy lấy số HRM ở lượt kế tiếp; còn việc chờ máy thì chặn
+    app_bln_kiem_yc({ p_ngay }) {
+      if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng bấm Kiểm tra.');
+      if (!ngayOk(p_ngay)) throw new Error('Ngày không hợp lệ.');
+      const o = S().ngay[p_ngay];
+      if (!o?.chot) throw new Error(`Ngày ${dm(p_ngay)} chưa chốt — tải lại trang.`);
+      const may = (S().may[p_ngay] || []).filter((z) => z.nguon !== 'kh'), tg = may.filter((z) => !['huy', 'lam_lai'].includes(z.trang)).length, cg = may.filter((z) => ['cho', 'cho_xoa'].includes(z.trang)).length;
+      if (cg > 0) throw new Error(`Máy đang làm ${tg - cg}/${tg} việc — chờ máy làm xong.`);
+      if (o.kiem_yc) return muc(p_ngay);
+      o.kiem_yc = now(); ls(p_ngay, 'kiem', `${me.name} bấm Kiểm tra`);
+      return muc(p_ngay);
+    },
+    // tệp B: "Anh tự sửa trên HRM" một dòng của ngày đã chốt (Chủ / Quản lý tổng); dòng lúc chốt không có → dòng tối thiểu, bỏ nhận thì xoá dòng tối thiểu
+    app_bln_dong_tu_sua({ p_ngay, p_dong, p_bat }) {
+      if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng nhận tự sửa trên HRM.');
+      if (!ngayOk(p_ngay)) throw new Error('Ngày không hợp lệ.');
+      const dg = String(p_dong ?? '').trim().slice(0, 200);
+      if (!dg) throw new Error('Thiếu dòng — tải lại trang.');
+      if (!daChot(p_ngay)) throw new Error(`Ngày ${dm(p_ngay)} chưa chốt — tải lại trang.`);
+      const so = (S().so[p_ngay] ||= []), z = so.find((x) => x.dong === dg);
+      if (p_bat) { if (z) Object.assign(z, { tu_sua_luc: now(), tu_sua_boi: me.id ?? null }); else so.push({ id: 970000 + (++soId), ngay: p_ngay, dong: dg, tu_sua_luc: now(), tu_sua_boi: me.id ?? null }); }
+      else if (z) { if (z.web == null && z.hrm == null && z.dich == null && z.cach == null) so.splice(so.indexOf(z), 1); else Object.assign(z, { tu_sua_luc: null, tu_sua_boi: null }); }
+      ls(p_ngay, 'tu_sua', `${me.name}${p_bat ? ' nhận tự sửa trên HRM' : ' bỏ nhận tự sửa trên HRM'}`, dg);
+      return muc(p_ngay);
+    },
+    // tệp B: ghi kết quả so file HRM với số lúc chốt — mỗi ngày đang chốt, file mới hơn lần ghi trước; dòng đổi giống dòng gần nhất thì bỏ; có đỏ mới → thông báo
+    app_bln_kiem_ghi({ p_month, p_file_at, p_ket }) {
+      if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng ghi kết quả so HRM.');
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p_month || '')) throw new Error('Tháng không hợp lệ (dạng 2026-11).');
+      const fa = String(p_file_at || '').replace('T', ' ').slice(0, 19);
+      if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(fa)) throw new Error('Giờ file HRM không hợp lệ.');
+      if (!Array.isArray(p_ket ?? [])) throw new Error('Kết quả so không hợp lệ — tải lại trang.');
+      let cnt = 0;
+      for (const x of p_ket || []) {
+        const d = x?.d; if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '') || d.slice(0, 7) !== p_month) continue;
+        const o = S().ngay[d]; if (!o?.chot || String(o.kiem_luc || '') >= fa) continue;
+        if (['dang_sua', 'khop', 'doi'].includes(x.trang)) o.trang = x.trang;
+        if (/^\d{1,5}$/.test(String(x.do_n ?? ''))) o.do_n = Number(x.do_n);
+        if (o.kiem_yc && fa > String(o.kiem_yc)) o.kiem_yc = null;
+        o.kiem_luc = fa;
+        ls(d, 'kiem', String(x.kiem?.ghi || '').trim() || `Kiểm tra file HRM ${fa}`, null, x.kiem?.so || null);
+        const L = S().ls[d], moc = Math.max(0, ...L.filter((l) => ['chot', 'chot_lai', 'so_bu'].includes(l.loai)).map((l) => Number(l.id)));
+        let moi = 0;
+        for (const y of Array.isArray(x.dong) ? x.dong : []) {
+          if (!y?.dong || !['doi', 'khop_lai', 'so'].includes(y.loai)) continue;
+          const r = L.filter((l) => l.dong === y.dong && ['doi', 'khop_lai', 'so'].includes(l.loai) && Number(l.id) > moc).sort((a, b) => b.id - a.id)[0];
+          if (r && r.loai === y.loai && JSON.stringify(r.so ?? null) === JSON.stringify(y.so ?? null)) continue;
+          ls(d, y.loai, String(y.ghi || '').trim() || 'HRM đổi', y.dong, y.so || null);
+          if (y.loai === 'doi') moi += 1;
+        }
+        if (moi) ls(d, 'thong_bao', `Đã báo 1 Chủ: ${moi} dòng HRM đổi sau chốt`);
+        cnt += 1;
+      }
+      return cnt;
     },
   };
   // khoá theo ngày (như máy chủ): dấu chọn có ngày (đoạn 8 chữ số đầu tiên) ở ngày đã chốt → báo "đã chốt lương"

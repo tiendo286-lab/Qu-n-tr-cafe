@@ -38,6 +38,7 @@ export function ttSo(s, hanh, layFile) {
     case 'da_hoan': return ['xanh', `Đã hoàn lại ${luc(s.xoa_luc)}${s.xoa_yc_ten ? ` (${s.xoa_yc_ten})` : ''}${go ? (s.loi ? ` — ${s.loi}` : ' · máy đã thêm lại lịch') : s.co_san ? ' · lịch có sẵn, máy không gỡ' : ''}`];
     case 'loi_xoa': return ['chua', `${go ? 'Thêm lại lịch lỗi' : 'Xoá lỗi'}: ${s.loi || 'không rõ'}`];
     case 'huy': return ['', `Đã huỷ${s.loi ? ` — ${s.loi}` : ''}`];
+    case 'lam_lai': return ['', 'Đã thay bằng việc làm lại (HRM đổi sau chốt)'];
     default: return ['', s.trang || ''];
   }
 }
