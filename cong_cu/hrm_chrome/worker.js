@@ -219,8 +219,8 @@ async function motBuoc(b, the) {
     throw e;
   }
 }
-// Lượt máy sửa HRM: web cho việc → bấm trên HRM từng bước → Tính lại lương + lấy file các tháng của lượt
-// → web tự Đồng ý thay Chủ trên số liệu mới (khi anh đã bật tự lập), lượt sau làm.
+// Lượt máy sửa HRM: web cho việc (của ngày đã chốt) → bấm trên HRM từng bước → Tính lại lương + lấy file các tháng của lượt
+// (web đánh dấu việc đã thấy trên HRM rồi so lại các ngày đã chốt). Không có việc mà anh bấm Kiểm tra → chỉ lấy lại file (0.5.0).
 // Không có thẻ Milano mở sẵn mà lần trước không có việc: 1 giờ mới hỏi lại (đỡ mở thẻ mỗi 15 phút).
 async function luotMay(tuBam = false) {
   if (dangChay) return false;
@@ -238,6 +238,12 @@ async function luotMay(tuBam = false) {
     await moMilano(the, MILANO + '#/quan-ly/chot-thang/luong-ngay');
     V = await web(the, 'viecMay', { soLai: false, may: the.may, go: true });
     const buoc = buocMay(V), bao = (V?.bao || []).join(' ');
+    // 0.5.0 (Chốt lương theo ngày, 19/12): không có việc sửa mà anh đã bấm Kiểm tra ở ngày đã chốt → lấy lại file các tháng đó (web so lại, ghi lịch sử, báo đỏ)
+    if (!buoc.length && (V?.layLai || []).length) {
+      for (const m of V.layLai) await motThang(m, true, the, baoTien, null);
+      ketQua = 'Đã lấy lại số liệu HRM để Kiểm tra.';
+      return true;
+    }
     if (!buoc.length) { rong = true; ketQua = bao || 'Không có việc.'; return true; }
     tong = buoc.reduce((a, b) => a + b.ids.length, 0);
     the.maPhieu = [...new Set(buoc.filter((b) => b.lenh === 'phieu' && !b.loi).flatMap((b) => b.ma))];

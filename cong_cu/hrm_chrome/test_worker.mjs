@@ -180,5 +180,15 @@ const lichCua = (ma) => goi('lich').filter((x) => x.ma === ma);
 { const r = await luot({ ...VGo, xoaPhieu: [] }, { bat: () => 0, hanglich: () => ({ hang: H3, khac: [] }) });
   ok(r.status === 'success' && vi('lich') < 0 && vi('hanglich') < 0 && !ketCua(41).length && !ketCua(51).length, `W25. Chủ vừa huỷ việc gỡ lịch: không bấm, không báo kết quả (thấy ${r.status}: ${r.message})`); }
 
+// G. 0.5.0 (Chốt lương theo ngày, phần việc 7 — kế hoạch W1): không có việc sửa mà web có tháng cần lấy lại số liệu (anh bấm Kiểm tra) → lấy file tháng đó đúng một lần
+{ const r = await luot({ tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [], layLai: ['2026-12'] });
+  const lay = goi('nkMay', 'web').filter((x) => x.loai === 'lay_file');
+  ok(r.status === 'success' && r.message === 'Đã lấy lại số liệu HRM để Kiểm tra.', `W26. lấy lại số liệu xong → "Đã lấy lại số liệu HRM để Kiểm tra." (thấy ${r.status}: ${r.message})`);
+  ok(goi('xuat').length === 1 && lay.length === 1 && lay[0].thang === '2026-12' && goi('thayMay', 'web').length === 1 && goi('thayMay', 'web')[0].month === '2026-12',
+    `W26b. đúng một lượt lấy file tháng 12/2026 (Xuất → lưu → nhật ký lay_file → thayMay) (thấy xuat ${goi('xuat').length}, lay_file ${lay.length})`);
+  ok(SUA.every((l) => vi(l) < 0) && !goi('batMay', 'web').length && !goi('ketMay', 'web').length && vi('kiemgui') < 0, 'W26c. lấy lại số liệu: không sửa gì trên HRM, không báo việc nào'); }
+{ const r = await luot({ tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [], layLai: [] });
+  ok(r.status === 'success' && goi('xuat').length === 0 && !NHAT.some((x) => x[0] === 'hrm'), `W27. không việc, không tháng cần lấy lại → không mở HRM (thấy ${r.status}: ${r.message})`); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `worker.js: ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

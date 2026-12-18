@@ -3,8 +3,7 @@
 // "✓ cách đã chọn" + Hoàn tác), chi tiết Mục · Web · HRM khi bấm dòng, dòng Cộng cả ngày, thanh Chốt ngày ở cuối trang ngày; gói lệnh Chốt ngày.
 // Phép tính ở bln_ngay_tinh.js (hàm thuần — KHÔNG tính lại luật lương, vùng khoá 2); tệp này chỉ vẽ. Trang gọi: pages/bang_luong_ngay.js.
 import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.18.10';
-import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, soChot, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.18.10';
-import { soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.18.10';
+import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.18.10';
 import { ttSo } from './bln_may.js?v=2026.12.18.10';
 import { ctHrm } from './hrm_ct.js?v=2026.12.18.10';
 import { html } from './ui.js?v=2026.12.18.10';
@@ -207,17 +206,5 @@ export function ngayHtml(o) {
     ${N.map((b) => khoiHtml(b, ko))}${congHtml(congNgay(rows, { d, ...ctx }))}${tt.chot ? '' : chotThanh(o, t)}</div>`;
 }
 
-// ---- gói lệnh Chốt ngày (app_bln_ngay_chot): số lúc chốt mọi dòng · các chỗ đã chọn (+ định biên đã đồng ý) · việc máy đang tích đã so với sổ của ngày
-//      (doc = app_bln_ngay_doc: sổ có cột ngay) · id sổ cần huỷ / Hoàn lại · việc bỏ tích. ctx.V = việc máy của ngày (viecNgay của viecThang).
-export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
-  const c2 = { d, ...ctx }, N = nhomNgay(rows, c2), so = soChot(rows, c2), chon = [], tich = [], bo = [];
-  let i = 0;
-  for (const b of N) for (const c of b.cs) {
-    if (c.db?.xl && c.db.ok) chon.push({ dong: `db|${b.ca}|${c.cs}`, cach: 'thua', chu: c.db.xl.chon?.chu || '' });
-    c.rows.forEach((_, j) => { const x = c.xl[j], s = so[i++];
-      if (x.cho.length && !x.con) chon.push({ dong: s.dong, cach: x.cach, chu: x.chon?.chu || '' });
-      for (const t of x.tich) (t.bat ? tich : bo).push({ t, dong: s.dong }); }); }
-  const ks = new Set(tich.flatMap(({ t }) => t.ks)), V = ctx.V || {}, viec = (V.viec || []).filter((v) => ks.has(v.k));
-  const { moi, xoa } = soVoiSo(viec, (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), V);
-  return { p_ngay: d, p_so: so, p_chon: chon, p_moi: moi, p_xoa: xoa.map((s) => Number(s.id)), p_bo: bo.map(({ t, dong }) => ({ dong, k: t.k, chu: t.chu })) };
-}
+// ---- gói lệnh Chốt ngày: hàm thuần goiChot ở bln_ngay_tinh.js (phần việc 7 — thêm việc Máy gỡ lịch kiểu B, khoá dòng của việc); giữ tên ở đây cho trang gọi.
+export { goiChot } from './bln_ngay_tinh.js?v=2026.12.18.10';

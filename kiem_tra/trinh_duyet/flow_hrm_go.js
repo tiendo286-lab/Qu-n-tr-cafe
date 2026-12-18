@@ -21,7 +21,7 @@ export default async ({ sleep, out }) => {
     const c7 = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
     const tu = c7(day, -((new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7));
     const E = T.employees.filter((e) => e.status === 'Đang làm' && !e.pay_cash && !e.is_outsider && e.id > 12 && e.id !== me.employee_id && !['12', '14', 'NV01'].includes(String(e.code).toUpperCase()));
-    const [H, A, C, Q] = E, cs = T.branches[0].code, csH = HRM_CS[cs], cs2 = T.branches[1].code;
+    const [H, A, C, Q, K] = E, cs = T.branches[0].code, csH = HRM_CS[cs], cs2 = T.branches[1].code;
     // ---- dựng: ca Sáng ngày thử ở quán 1 đã chốt — H đi làm (làm thay A và C); A nghỉ tự tìm, C nghỉ nhờ quản lý tìm (ca đã duyệt); Q làm ca Chiều ở quán 2
     const rep = { id: 931301, branch_id: T.branches[0].id, work_date: day, shift: 'Sáng', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: day };
     const rep2 = { id: 931302, branch_id: T.branches[1].id, work_date: day, shift: 'Chiều', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: day };
@@ -41,11 +41,15 @@ export default async ({ sleep, out }) => {
     const caH = (e, d) => [dmy(d), 'T2', e.name, '00' + e.code, 'Bán thời gian', 20000, 'Chính thức', 20000, csH, 'Phục vụ', 'Ca Sáng', 'Ca thường', '06:45 - 12:30', '06:44', '12:31', 5.75, 115000, 0, 0, 0, 0, 115000, 'Nhân viên tự chấm công', null, null, null];
     const dauNg = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Số ca', 'Giờ tính lương', 'Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận'];
     const phat = (e, t = 200000) => [dmy(day), 'T2', e.name, '00' + e.code, csH, 0, 0, 0, 0, 0, t, 0, -t];
-    const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day), caH(A, kia), caH(C, kia), caH(Q, kia)],
-      'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, 0, 0, 0, 115000], ...(o.boA ? [] : [phat(A)]), phat(C), ...(o.boQ ? [] : [phat(Q)])],
+    // K (phần việc 7): web không ghi gì K cả ngày mà HRM tự phạt K ở quán 1 (kiểu B) — o.phatK đổi quỹ phạt
+    const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day), caH(A, kia), caH(C, kia), caH(Q, kia), caH(K, kia)],
+      'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, 0, 0, 0, 115000], ...(o.boA ? [] : [phat(A)]), phat(C), ...(o.boQ ? [] : [phat(Q)]), phat(K, o.phatK ?? 200000)],
       'Phiếu cộng tiền, trừ tiền': [['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Ngày áp dụng', 'Giá trị', 'Phạm vi', 'Ghi chú'], ...(o.phieu || [])] });
     const datFile = (L, at) => { (window.__BCH_FILE = window.__BCH_FILE || {})[month] = { luong: { data: JSON.parse(JSON.stringify(L)), ten: 'Bao-cao-luong.xlsx', n: 1, at, by: 'Máy' } }; };
     datFile(fileL(), `${day} 08:31:00`);
+    // K có ca ở ngày khác trong tháng (như thực tế — có tên trong bảng công tháng); ngày thử web không ghi gì K
+    const rep3 = { id: 931303, branch_id: T.branches[0].id, work_date: kia, shift: 'Sáng', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: kia };
+    T.shift_reports.push(rep3); T.shift_report_staff.push({ id: 931360, report_id: rep3.id, employee_id: K.id, source: 'lich', worked: 1, time_in: '06:45', time_out: '12:30', absent_reason: null, cash_paid: null });
     const MAY = 'thu-may-go-0001', nkMoi = () => { for (const m of [...new Set([tu, c7(tu, 6)].map((d) => d.slice(0, 7)))]) T.hrm_nk.push(
       { id: 0, luc: `${c7(tu, 7)} 08:30:00`, loai: 'tinh_lai', thang: m, tu: null, ghi: 'thử', boi: 1 }, { id: 0, luc: `${c7(tu, 7)} 08:32:00`, loai: 'lay_file', thang: m, tu: null, ghi: 'thử', boi: 1 }); };
     const kA = 'go:931311', kCt = 'tru:931312', kC = 'go:931312', kQ = `gq:${Q.id}:${day.replaceAll('-', '')}:${cs}`;
@@ -119,6 +123,19 @@ export default async ({ sleep, out }) => {
     } else ok(/Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_hoan', { p_id: dong(kQ).id }))), '7. Quản lý tổng: máy chủ chặn Hoàn lại');
     await moTrang();
     tran('8. trang ngày sau khi máy làm');
+    // ---- 9. (phần việc 7) kiểu B: máy không tự gỡ lịch K; anh chọn "Máy gỡ lịch" lúc Chốt ngày → việc gq vào sổ (máy chủ nhận nhờ dấu b, sổ không giữ dấu)
+    //      → trước khi làm máy kiểm lại: kiểu B còn nguyên (cùng tiền quỹ phạt) thì làm; quỹ phạt đổi thì không làm, báo số liệu đã đổi
+    { const kK = `gq:${K.id}:${day.replaceAll('-', '')}:${cs}`, N9 = await M.napTuan(tu), b9 = N9.bo.find((x) => x.k === kK);
+      ok(!N9.viec.some((x) => x.k === kK) && b9 && /^Web không ghi người này/.test(b9.vi) && b9.tien === 200000, `9. K kiểu B: máy không tự làm, mục bỏ qua mang tiền quỹ phạt (${JSON.stringify(b9)})`);
+      T.hrm_so.push({ id: 871, tu, k: kK, loai: 'lich', nguon: 'gq', emp: K.id, ma: b9?.ma, ten: b9?.ten, ngay: day, ca: '', cs, tien: 200000, gc: 'Gỡ lịch thử', trang: 'cho', loi: null, co_san: false,
+        dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false, thu_lan: 0, go: null, dong: `${K.id}||${cs}|-|khoan` });
+      const V9 = await M.viecMay({ may: MAY, go: true }), g9 = (V9.golich || []).find((x) => x.id === 871);
+      ok(g9 && g9.them === false && g9.lam === true && g9.cs === csH && g9.ngay === day && maGon(g9.ma) === maGon(K.code) && !(V9.bao || []).some((b) => /số liệu đã đổi/.test(b)),
+        `9b. anh đã chọn Máy gỡ lịch (việc trong sổ) → máy gỡ mọi lịch của K ở chi nhánh HRM (${JSON.stringify(g9)} | ${(V9.bao || []).join(' | ')})`);
+      datFile(fileL({ phatK: 400000 }), `${day} 09:00:00`);
+      const V10 = await M.viecMay({ may: MAY, go: true });
+      ok(!(V10.golich || []).some((x) => x.id === 871) && (V10.bao || []).some((b) => /1 việc số liệu đã đổi sau khi chốt ngày/.test(b)),
+        `9c. quỹ phạt K đổi 200.000 → 400.000đ → máy không gỡ, báo số liệu đã đổi (${(V10.bao || []).join(' | ')})`); }
   } catch (e) { ok(false, `lỗi chạy: ${e.message}`); window.__ERR.push(String(e.stack || e)); }
   xong();
 };

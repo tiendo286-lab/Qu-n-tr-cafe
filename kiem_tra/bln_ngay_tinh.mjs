@@ -2,8 +2,9 @@
 // Chạy: node kiem_tra/bln_ngay_tinh.mjs
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
-  nhomNgay, trangNgay, congNgay, soChot,
+  nhomNgay, trangNgay, congNgay, soChot, goiChot,
 } from '../docs/js/bln_ngay_tinh.js';
+import { viecKieuB } from '../docs/js/hrm_tuan_tinh.js';
 import { khoaDuyet, khoaThu, khoaNghiViec, khoaThua, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
@@ -88,7 +89,7 @@ const rX2 = (o = {}) => R({ nhan: ['x2'], web: W0({ cong: 99000 }), items: [{ k:
 // ---- N4. kiểu B: web không ghi gì người đó cả ngày mà HRM có lịch, thiếu chấm công, phạt 200.000đ
 const rB = () => R({ e: 902, code: '902', name: 'Nhân viên Hai', ca: '', kieu: 'khoan', r: undefined, web: null, hrm: HT({ tu: 200000, phat: 200000 }),
   lech: ['HRM tự phạt 200.000đ (Thiếu chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web'], tt: 'lech' });
-const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nhân viên Hai', d: D, ca: '', cs: 'LHP', vi: 'Web không ghi người này ngày 07/12 mà HRM có lịch ở LHP, tự phạt 200.000đ — anh chưa chốt cách làm, anh xem' };
+const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nhân viên Hai', d: D, ca: '', cs: 'LHP', vi: 'Web không ghi người này ngày 07/12 mà HRM có lịch ở LHP, tự phạt 200.000đ — anh chưa chốt cách làm, anh xem', tien: 200000 };
 { const r = rB(), x = xuLy(r, C0({ bo: [boB] }));
   eq(chu(x), ['Giữ phạt HRM', 'Máy gỡ lịch'], 'N4a. kiểu B → hai nút');
   eq(x.nut.map((b) => b.k), [khoaGiuPhat(r), khoaGoLich(r)], 'N4a. khoá hai nút');
@@ -96,6 +97,25 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   ok(g.chon?.chu === '✓ Giữ phạt HRM' && g.cach === 'giu_phat' && g.dich.phat === 200000, `N4b. Giữ phạt HRM → đích giữ phạt (${J(g)})`);
   const m = xuLy(r, C0({ bo: [boB], duyet: new Set([khoaGoLich(r)]) }));
   ok(m.chon?.chu === '✓ Máy gỡ lịch' && m.cach === 'go_lich' && m.dich.phat === 0, `N4c. Máy gỡ lịch → đích không phạt (${J(m)})`); }
+// N4d–N4j (phần việc 7): "Máy gỡ lịch" thành việc gq gửi máy lúc Chốt ngày (dấu b = anh chọn), ghi vào viec của dòng; mục kiểu B không có tiền tròn ca → không mời
+{ const r = rB();
+  for (const t of [300000, undefined]) eq(chu(xuLy(r, C0({ bo: [{ ...boB, tien: t }] }))), ['Giữ phạt HRM', 'Anh tự sửa trên HRM'], `N4d. mục kiểu B tiền ${t} (không tròn ca / thiếu) → không mời Máy gỡ lịch`);
+  const m = xuLy(r, C0({ bo: [boB], duyet: new Set([khoaGoLich(r)]) }));
+  eq(m.goi, [viecKieuB(boB)], 'N4e. chọn Máy gỡ lịch → một việc gq cho máy');
+  ok(m.goi?.[0]?.b === true && m.goi[0].loai === 'lich' && m.goi[0].ca === '' && m.goi[0].tien === 200000 && m.goi[0].d === D && m.goi[0].k === boB.k, `N4e. việc gq: dấu b, loại lịch, không ca, tiền quỹ phạt (${J(m.goi)})`);
+  ok(!xuLy(r, C0({ bo: [boB] })).goi?.length && !xuLy(r, C0({ bo: [boB], duyet: new Set([khoaGiuPhat(r)]) })).goi?.length && Array.isArray(xuLy(R(), C0()).goi), 'N4f. chưa chọn / Giữ phạt HRM → không có việc (goi luôn là mảng)');
+  const cx = C0({ V: { viec: [], bo: [boB], khop: [] }, duyet: new Set([khoaGoLich(r)]) }), s = soChot([r], cx)[0];
+  ok(J(s.viec) === J([boB.k]) && s.cach === 'go_lich', `N4g. số lúc chốt ghi việc gq vào viec của dòng (${J(s)})`);
+  ok(nhomNgay([r], cx).reduce((a, b) => a + b.dau.may, 0) === 1, 'N4g. đếm là một việc máy sẽ làm sau khi chốt');
+  const g = goiChot({ d: D, rows: [r], ctx: cx });
+  ok(g.p_moi.length === 1 && g.p_moi[0].k === boB.k && g.p_moi[0].b === true && g.p_moi[0].dong === s.dong && g.p_moi[0].tien === 200000, `N4h. Chốt ngày gửi việc gq kèm khoá dòng (${J(g.p_moi)})`);
+  const so1 = { id: 5, k: boB.k, loai: 'lich', nguon: 'gq', ngay: D, ca: '', cs: 'LHP', tien: 200000, trang: 'cho' };
+  const g2 = goiChot({ d: D, rows: [r], ctx: cx, doc: { may: [so1] } });
+  ok(!g2.p_moi.length && !g2.p_xoa.length, `N4h. sổ đã có việc gq cùng số → không gửi lại, không huỷ (${J(g2)})`);
+  const g3 = goiChot({ d: D, rows: [r], ctx: C0({ V: { viec: [], bo: [boB], khop: [] }, duyet: new Set([khoaGiuPhat(r)]) }), doc: { may: [so1] } });
+  ok(!g3.p_moi.length && J(g3.p_xoa) === J([5]), `N4i. đổi sang Giữ phạt HRM rồi chốt lại → huỷ việc gq còn chờ (${J(g3)})`); }
+{ const cx = C0({ V: { viec: [job()], bo: [], khop: [] } }), g = goiChot({ d: D, rows: [rX2()], ctx: cx });
+  ok(g.p_moi.length === 1 && g.p_moi[0].k === 'x2:71' && g.p_moi[0].dong === soChot([rX2()], cx)[0].dong && J(g.p_bo) === '[]', `N4j. việc máy đang tích mang khoá dòng (${J(g.p_moi)})`); }
 
 // ---- N5. phiếu có trên HRM mà web không lập
 { const r = R({ hrm: H0({ tru: 50000, phieu: ['Phiếu trừ 50.000đ "Phiếu thử"'], phieuDs: [{ tru: true, tien: 50000, ten: 'Phiếu thử', ghi: '', khop: '' }] }) }), x = xuLy(r, C0());

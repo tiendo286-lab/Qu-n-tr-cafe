@@ -5,7 +5,7 @@
 //   · gom ngày theo ca × cơ sở (luôn đủ 3 ca × 4 cơ sở), trạng thái ngày, số lúc chốt gửi máy chủ.
 import { TC_GIO, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.18.10';
 import { CA, CS, THU_TOI_DA, khoaChotHrm, khoaThu, khoaThua } from './bang_luong_ngay_tinh.js?v=2026.12.18.10';
-import { PHAT_HRM_CA, anhHrm, banViec, hangCa, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.18.10';
+import { PHAT_HRM_CA, anhHrm, banViec, hangCa, laKieuB, soVoiSo, viecKieuB, viecTuan } from './hrm_tuan_tinh.js?v=2026.12.18.10';
 
 export const GIO_HOI = 2;        // giờ: |giờ HRM − giờ web| từ ngần này trở lên thì anh phải chọn (dưới thì tự theo HRM — nhóm C)
 export const TC_CUNG = 25000;    // làm 2 ca cùng cơ sở: HRM tự cộng 25.000đ tiền ăn thông ca (không phải việc máy)
@@ -61,7 +61,7 @@ export function viecThang({ P = null, T = null, hrmLe = [], L = null, B = null, 
     const r = viecTuan({ P, T, hrmLe, L, B, tu, tcNgay }), viec = r.viec.filter(cua).map((v) => ({ ...v, truoc: anhHrm(L.ngayTien, v) }));
     if (daChot) o.bo.push(...viec.map(({ k, nguon, e, ma, ten, d, ca, cs }) => ({ k: String(k).replace(/^bu:/, 'tru:'), nguon, e, ma, ten, d, ca, cs, vi: `Tháng ${month.slice(5)}/${month.slice(0, 4)} đã Chốt tháng — máy không sửa` })));
     else o.viec.push(...viec);
-    o.bo.push(...r.bo.filter(cua)); o.khop.push(...r.khop.filter(cua));
+    o.bo.push(...r.bo.filter(cua).map((b) => (laKieuB(b) ? { ...b, truoc: anhHrm(L.ngayTien, b) } : b))); o.khop.push(...r.khop.filter(cua));   // kiểu B: số HRM trước cho việc Máy gỡ lịch
   }
   return o;
 }
@@ -153,7 +153,8 @@ const khoaCuaItem = (k) => String(k ?? '').replace(/^lich:/, 'phat:');   // vi�
 
 // ---- một dòng: chỗ bất thường, nút chọn, ô tích việc máy, số đích
 // ctx = { duyet: Set khoá đã bấm, boTich: Set khoá blb, viec / bo / khop: việc máy CỦA DÒNG (viecTuan), d, thuKhac }
-// Trả { nhom: 'khop'|'c'|'b'|'a', ly, nut: [{k, chu, cach, link?}], tich: [{k, ks, chu, bat}], chon: {k, chu}|null, cach, dich, cho: [chỗ B], con: số chỗ B chưa chọn }
+// Trả { nhom: 'khop'|'c'|'b'|'a', ly, nut: [{k, chu, cach, link?}], tich: [{k, ks, chu, bat}], chon: {k, chu}|null, cach, dich, cho: [chỗ B], con: số chỗ B chưa chọn,
+//        goi: việc máy do anh chọn (Máy gỡ lịch kiểu B — viecKieuB) }
 //   nut có link: 'bu' (hàm Bù vào web) · 'ghep' (Ghép mã) · 'tm' (sang Trả lương tiền mặt) — không phải khoá app_bc_hrm_xong.
 export function xuLy(r, ctx = {}) {
   const duyet = ctx.duyet || new Set(), boTich = ctx.boTich || new Set(), viec = ctx.viec || [], bo = ctx.bo || [], khop = ctx.khop || [], d = r.d || ctx.d;
@@ -172,14 +173,14 @@ export function xuLy(r, ctx = {}) {
   const kq = (nuts, dac = null) => dac || cachCu || nuts.find((b) => b && b.k && duyet.has(b.k)) || null;
   const them = (loai, ly, nuts, dac = null, o = {}) => { const ds = nuts.filter(Boolean); cho.push({ loai, ly, nut: ds, xong: loai === 'tm_tien' ? null : kq(ds, dac), ...o }); };
   const tsua = (l, chu = 'Anh tự sửa trên HRM') => nut(khoaTuSua(r, l), chu, 'tu_sua');
-  let cTxt = '';
+  let cTxt = '', boB = null;
   const xem = r.nhan?.includes('xem') || r.nhan?.includes('kdb') || r.cs === 'LLB' || ['box', 'chua'].includes(r.hrmVi);
   if (!xem) {
     const loai = new Map();
     for (const t of r.chot?.duyet ? r.lechC || [] : r.lech || []) { let l = loaiChu(t); if (l === 'khongca' && !(Number(r.e) > 0)) l = 'ma'; (loai.get(l) || loai.set(l, []).get(l)).push(t); }
     const co = (l) => loai.has(l);
     const lam = r.kieu === 'lam', hc = lam && r.hrm && !r.hrm.khongCa ? chuThieu(r.hrm, true) : '';
-    const boB = bo.find((b) => b.nguon === 'gq' && /^Web không ghi người này/.test(b.vi || ''));
+    boB = bo.find(laKieuB) || null;   // kiểu B máy gỡ được (tròn ca, HRM không chấm công ở quán đó) → mời "Máy gỡ lịch"
     if (co('tm_tien')) them('tm_tien', 'trả ngoài chưa ghi tiền', [nut('', 'Ghép phiếu chi / ghi tiền', '', 'tm')]);
     if (co('ma')) them('ma', 'mã chỉ có trên HRM', [nut('', 'Ghép mã', 'ghep', 'ghep'), tsua('ma', 'HRM sai — anh tự sửa trên HRM')]);
     if (co('khongca')) { const kt = khoaThu(r.e, r.d, 900 + viTri(r)), duThu = duyet.has(kt) || demThu(duyet, r.e, r.d, ctx.thuKhac) < THU_TOI_DA;
@@ -252,7 +253,9 @@ export function xuLy(r, ctx = {}) {
       else if (c.loai === 'phieu_hrm') { if (c.p.tru) dich.tru -= num(c.p.tien); else dich.cong -= num(c.p.tien); }
       else if (c.loai === 'bo') { for (const b of c.boDs) { if (b.nguon === 'quen') dich.gio = Wv.gio; else congItem((r.items || []).find((x) => x.k === khoaCuaItem(b.k))); }
         for (const s of c.sot) congItem(s.it); } } }
-  return { nhom, ly, nut: nutCon, tich, chon, cach, dich, cho, con: conN };
+  // việc do anh chọn (phần việc 7): "Máy gỡ lịch" của kiểu B → việc gỡ mọi lịch gửi máy lúc Chốt ngày
+  const goi = boB && daChon.some((c) => c.xong.cach === 'go_lich') ? [viecKieuB({ ...boB, d: boB.d || d })] : [];
+  return { nhom, ly, nut: nutCon, tich, chon, cach, dich, cho, con: conN, goi };
 }
 
 // ---- gắn việc máy vào dòng (như ganViec của bln_may.js): cùng người · ca · cơ sở, không có thì cùng người · cơ sở; không có dòng nào → dòng khoản tối giản
@@ -291,7 +294,7 @@ export function nhomNgay(rows = [], ctx = {}) {
       return { cs: c, rows: rr.map(({ r }) => r), xl: rr.map(({ x: y }) => y), gap: rr.length > 0 && rr.every(({ x: y }) => y.nhom === 'khop') && dbXong(x), trong: !rr.length, db: x }; });
     let web = 0, hrm = 0; for (const { r } of ds) { const t = tienDong(r); web += t.web ?? 0; hrm += t.hrm ?? 0; }
     const nguoi = new Set(ds.filter(({ r }) => r.kieu === 'lam' || r.kieu === 'hrm').map(({ r }) => (Number(r.e) > 0 ? `e${r.e}` : `m${maGon(r.code)}`))).size;
-    const chon = ds.reduce((a, { x }) => a + x.con, 0) + cs.filter((c) => c.db?.xl && !c.db.ok).length, may = ds.reduce((a, { x }) => a + x.tich.filter((t) => t.bat).length, 0);
+    const chon = ds.reduce((a, { x }) => a + x.con, 0) + cs.filter((c) => c.db?.xl && !c.db.ok).length, may = ds.reduce((a, { x }) => a + x.tich.filter((t) => t.bat).length + x.goi.length, 0);
     out.push({ ca, dau: { nguoi, web, hrm, chenh: hrm - web, chon, may }, cs }); };
   const la = (ds) => [...new Set(ds.map(({ r }) => r.cs))].filter((c) => !CS4.includes(c));
   for (const ca of CA) { const ds = L.filter(({ r }) => r.ca === ca && r.cs !== 'LLB'); khoi(ca, ds, [...CS4, ...la(ds)], true); }
@@ -334,6 +337,23 @@ export function soChot(rows = [], ctx = {}) {
     out.push({ dong: n > 1 ? `${g}#${n}` : g, emp: Number(r.e) > 0 ? Number(r.e) : null, ma: String(r.code ?? ''), cs: r.cs || '', ca: r.ca || '', kieu: r.kieu || '',
       web: { gio: W.gio, luong: W.luong, cong: W.cong, tru: W.tru, phat: W.phat, tc: W.tc },
       hrm: { gio: H.gio, luong: H.luong, cong: H.cong, tru: H.tru, phat: H.phat, tc: H.tc, vao: H.vao, ra: H.ra, tu: H.tu },
-      dich: { gio: x.dich.gio, cong: x.dich.cong, tru: x.dich.tru, phat: x.dich.phat, tc: x.dich.tc }, cach: x.cach, viec: x.tich.filter((t) => t.bat).flatMap((t) => t.ks), cho: x.con > 0 }); });
+      dich: { gio: x.dich.gio, cong: x.dich.cong, tru: x.dich.tru, phat: x.dich.phat, tc: x.dich.tc }, cach: x.cach, viec: [...x.tich.filter((t) => t.bat).flatMap((t) => t.ks), ...x.goi.map((v) => v.k)], cho: x.con > 0 }); });
   return out;
+}
+
+// ---- gói lệnh Chốt ngày (app_bln_ngay_chot): số lúc chốt mọi dòng · các chỗ đã chọn (+ định biên đã đồng ý) · việc máy đang tích + việc anh chọn (Máy gỡ lịch kiểu B),
+//      mỗi việc kèm khoá dòng (dong — lịch sử máy làm gắn đúng dòng), đã so với sổ của ngày (doc = app_bln_ngay_doc: sổ có cột ngay) · id sổ cần huỷ / Hoàn lại · việc bỏ tích.
+//      ctx.V = việc máy của ngày (viecNgay của viecThang). Phần việc 7 chuyển từ bln_ngay.js sang đây (hàm thuần, bài thử node).
+export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
+  const c2 = { d, ...ctx }, N = nhomNgay(rows, c2), so = soChot(rows, c2), chon = [], bo = [], dongK = new Map(), goi = [];
+  let i = 0;
+  for (const b of N) for (const c of b.cs) {
+    if (c.db?.xl && c.db.ok) chon.push({ dong: `db|${b.ca}|${c.cs}`, cach: 'thua', chu: c.db.xl.chon?.chu || '' });
+    c.rows.forEach((_, j) => { const x = c.xl[j], s = so[i++];
+      if (x.cho.length && !x.con) chon.push({ dong: s.dong, cach: x.cach, chu: x.chon?.chu || '' });
+      for (const t of x.tich) { if (!t.bat) { bo.push({ dong: s.dong, k: t.k, chu: t.chu }); continue; } for (const k of t.ks) if (!dongK.has(k)) dongK.set(k, s.dong); }
+      for (const v of x.goi) if (!dongK.has(v.k) && !goi.some((g) => g.k === v.k)) goi.push({ ...v, dong: s.dong }); }); }
+  const V = ctx.V || {}, viec = [...(V.viec || []).filter((v) => dongK.has(v.k)).map((v) => ({ ...v, dong: dongK.get(v.k) })), ...goi];
+  const { moi, xoa } = soVoiSo(viec, (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), V);
+  return { p_ngay: d, p_so: so, p_chon: chon, p_moi: moi, p_xoa: xoa.map((s) => Number(s.id)), p_bo: bo };
 }

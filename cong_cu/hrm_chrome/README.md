@@ -34,11 +34,18 @@ người làm ở quán khác hôm đó, không ghi gì ở quán bị phạt) �
 báo web các hàng đã gỡ; Hoàn lại thì tích lại đúng các hàng đó. Hàng ca không đọc được giờ, người đã chấm công ở ca cần gỡ → máy dừng, báo
 lỗi, không đoán. Web chỉ đưa việc gỡ lịch cho tiện ích từ bản 0.4.0 (bản cũ: web báo "cài lại tiện ích", máy chưa làm).
 
+**Chốt lương theo ngày (bản 0.5, anh Tiến chốt 18/12/2026).** Từ bản này web chỉ giao việc của **ngày đã chốt lương** ở trang Đối soát lương HRM
+(Chốt ngày = Đồng ý, không còn Chốt tuần / "Từ nay tự lập"); việc của ngày chỉ làm khi file HRM đã được Tính lại lương sau khi hết ngày đó.
+Thêm việc **tiền ăn thông ca khác cơ sở** (phiếu cộng, ngày chốt bằng nút) và **khoản ngoài ca** anh đẩy ở thẻ Cuối tháng. Mỗi lần lấy file,
+web so lại các ngày đã chốt: HRM đổi sau chốt thì ngày đỏ, ghi Lịch sử sửa HRM và báo Chủ. Anh bấm **Kiểm tra** ở một ngày đã chốt (máy làm
+xong việc của ngày) → lượt máy kế tiếp không có việc sửa thì chỉ **lấy lại số liệu** tháng đó ("Đã lấy lại số liệu HRM để Kiểm tra."). Tiện ích chỉ
+thêm phần lấy lại số liệu — phần còn lại do web tính, không phải cài lại khi web đổi.
+
 - Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt (việc chưa làm vẫn chờ), 1 giờ sau mới thử lại. Việc Chủ vừa huỷ giữa lượt thì bỏ qua.
 - **Chỉ một máy sửa HRM:** mỗi tiện ích có mã máy riêng; máy đang làm giữ lượt, máy thứ hai thấy "Máy khác đang sửa HRM" thì không làm
   (máy giữ lượt im quá 30 phút thì máy kia nhận). Nên chỉ bật "Cho máy sửa HRM" ở một máy.
-- Máy chỉ làm / tự Đồng ý một tuần khi file HRM các tháng của tuần đã được **Tính lại lương rồi lấy về sau khi hết tuần** (lượt 08:30 —
-  tháng trước chỉ tới ngày 5; hoặc bấm "Lấy lại số liệu HRM"): HRM chỉ tự phạt ca bỏ khi tính lại, file cũ hơn có thể thiếu.
+- Máy chỉ làm việc của một ngày khi file HRM của tháng đã được **Tính lại lương rồi lấy về sau khi hết ngày đó** (lượt 08:30 —
+  tháng trước chỉ tới ngày 5; hoặc bấm Kiểm tra): HRM chỉ tự phạt ca bỏ khi tính lại, file cũ hơn có thể thiếu. (Trước bản 0.5: theo tuần.)
 - Lấy file theo thông báo chuông có giờ từ lúc máy bấm Xuất — bản xuất cũ (kể cả anh xuất tay trước đó) không nhận.
 - **Tính lại lương** chỉ khi tháng chưa Chốt tháng trên web và mọi dòng bảng lương HRM đều "Chưa gửi phiếu lương".
 - Không bao giờ bấm Gửi phiếu lương / Thanh toán / Huỷ gửi / Tính lương tháng 13. Không gọi thẳng máy chủ HRM, chỉ bấm trên trang.

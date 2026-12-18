@@ -116,32 +116,18 @@ export default async ({ sleep, out }) => {
     { const k0 = nLog('app_hrm_may_ket').length, V2 = await M.viecMay({ may: MAY });
       ok(V2.lich.length === 1 && !V2.phieu.length && dong('x2:931211').trang === 'cho' && dong('tru:931211').trang === 'cho' && nLog('app_hrm_may_ket').length === k0 && (V2.bao || []).some((b) => /số liệu đã đổi/i.test(b)),
         '9. số liệu đổi sau khi Đồng ý: máy không lập 2 phiếu cũ (giữ chờ, không ghi lỗi), vẫn thêm lịch, báo "số liệu đã đổi"'); }
-    if (role === 'chu') {
-      // ---- 10–14. "Từ nay tự lập không cần hỏi"
-      await rpc('app_hrm_tu_lap', { p_bat: true });
-      { const d0 = nLog('app_hrm_so_dong_y').length, V3 = await M.viecMay({ may: MAY }), dy = nLog('app_hrm_so_dong_y').slice(d0);
-        ok(dy.length === 1 && dy[0][2].p_may === true && dy[0][2].p_tu === tu && dy[0][2].p_moi.length === 2 && dy[0][2].p_xoa.length === 2, `10. bật tự lập: máy tự Đồng ý (p_may) — huỷ 2 việc cũ, thêm 2 việc mới (thấy ${dy.length} lần: ${dy.map((x) => `${x[2].p_tu} may=${x[2].p_may} moi=${x[2].p_moi.length} xoa=${x[2].p_xoa.length}`).join('; ')})`);
-        ok(V3.phieu.length === 2 && Number(V3.phieu[0].dong?.[0]?.tien) === 126500 && Number(V3.phieu[1].dong?.[0]?.tien) === 126500 && so().filter((s) => s.trang === 'huy').length === 2, '11. sau tự Đồng ý: 2 file phiếu số mới 126.500; 2 việc cũ "huỷ"'); }
-      { const d1 = nLog('app_hrm_so_dong_y').length; await M.viecMay({ may: MAY }); ok(nLog('app_hrm_so_dong_y').length === d1, '12. tự lập: số liệu không đổi thì máy không Đồng ý thêm'); }
-      T.hrm_tuan[tu].chot_luc = '2999-01-01 00:00:00'; datFile(fileL(), `${day} 09:30:00`);
-      { const d1 = nLog('app_hrm_so_dong_y').length, V4 = await M.viecMay({ may: MAY });
-        ok(nLog('app_hrm_so_dong_y').length === d1 && !V4.phieu.length && V4.lich.length === 1 && (V4.bao || []).some((b) => /Đồng ý lại/.test(b)), '13. tuần chốt lại sau lần Đồng ý trước: máy không tự Đồng ý, chờ anh'); }
-      T.hrm_tuan[tu].chot_luc = `${day} 00:00:00`;
-      const V5 = await M.viecMay({ may: MAY });
-      ok(V5.phieu.length === 2 && Number(V5.phieu[0].dong?.[0]?.tien) === 115000 && V5.lich.length === 1, '13b. tự lập: số liệu về như cũ → máy tự Đồng ý lại 2 phiếu 115.000');
-      for (const id of [...V5.lich.map((x) => x.id), ...V5.phieu.flatMap((f) => f.ids)]) await M.ketMay({ id, ok: true, may: MAY });
-      ok(['x2:931211', 'tru:931211', 'lich:931213'].every((k) => dong(k)?.trang === 'da_lam'), '14. ketMay: 3 việc "đã làm"');
-      datFile(fileL({ muc: 22000 }), `${day} 10:00:00`);
-      { const d1 = nLog('app_hrm_so_dong_y').length, V6 = await M.viecMay({ soLai: true, may: MAY });
-        ok(nLog('app_hrm_so_dong_y').length === d1 && !V6.phieu.length && !V6.xoaPhieu.length && (V6.bao || []).some((b) => /xoá trên HRM/.test(b)), '14b. tự lập: việc đã làm không còn đúng (phải xoá trên HRM) → máy không tự Đồng ý, chờ anh'); }
-      datFile(fileL(), `${day} 10:05:00`); await rpc('app_hrm_tu_lap', { p_bat: false });
-    } else {
-      T.hrm_tu_lap = true; const d0 = nLog('app_hrm_so_dong_y').length, V3 = await M.viecMay({ may: MAY }); T.hrm_tu_lap = false;
-      ok(nLog('app_hrm_so_dong_y').length === d0 && (V3.bao || []).some((b) => /tài khoản Chủ/.test(b)), '10. thẻ Milano là Quản lý tổng: đang bật tự lập nhưng máy không tự Đồng ý, báo cần tài khoản Chủ');
-      datFile(fileL(), `${day} 10:05:00`);
-      const V5 = await M.viecMay({ may: MAY }); for (const id of [...V5.lich.map((x) => x.id), ...V5.phieu.flatMap((f) => f.ids)]) await M.ketMay({ id, ok: true, may: MAY });
-      ok(['x2:931211', 'tru:931211', 'lich:931213'].every((k) => dong(k)?.trang === 'da_lam'), '14. ketMay: 3 việc "đã làm"');
-    }
+    // ---- 10–14. (19/12 chốt lương theo ngày, phần việc 7) bỏ "Từ nay tự lập không cần hỏi": việc máy chỉ vào sổ qua Chốt ngày —
+    //      công tắc cũ còn bật máy cũng không tự Đồng ý (cả thẻ Milano là Chủ lẫn Quản lý tổng)
+    if (role === 'chu') await rpc('app_hrm_tu_lap', { p_bat: true }); else T.hrm_tu_lap = true;
+    { const d0 = nLog('app_hrm_so_dong_y').length, V3 = await M.viecMay({ may: MAY });
+      ok(nLog('app_hrm_so_dong_y').length === d0 && !V3.phieu.length && V3.lich.length === 1 && (V3.bao || []).some((b) => /số liệu đã đổi/.test(b)) && !(V3.bao || []).some((b) => /tài khoản Chủ|Đồng ý lại/.test(b)),
+        `10. bỏ tự lập: công tắc cũ bật, số liệu đổi → máy không tự Đồng ý, không lập 2 phiếu cũ, báo số liệu đã đổi (${(V3.bao || []).join(' | ')})`); }
+    if (role === 'chu') await rpc('app_hrm_tu_lap', { p_bat: false }); else T.hrm_tu_lap = false;
+    datFile(fileL(), `${day} 10:05:00`);
+    const V5 = await M.viecMay({ may: MAY });
+    ok(V5.phieu.length === 2 && Number(V5.phieu[0].dong?.[0]?.tien) === 115000 && V5.lich.length === 1, '13b. số liệu về như cũ → máy lập 2 phiếu 115.000 đã có trong sổ, không cần Đồng ý lại');
+    for (const id of [...V5.lich.map((x) => x.id), ...V5.phieu.flatMap((f) => f.ids)]) await M.ketMay({ id, ok: true, may: MAY });
+    ok(['x2:931211', 'tru:931211', 'lich:931213'].every((k) => dong(k)?.trang === 'da_lam'), '14. ketMay: 3 việc "đã làm"');
     // ---- 15–17. lấy file HRM mới → sổ "đã thấy trên HRM"
     const idx = dong('x2:931211').id, idt = dong('tru:931211').id, idl = dong('lich:931213').id, tt = (id) => T.hrm_so.find((s) => s.id === id)?.trang;
     { const t0 = await M.thayMay(month); ok(t0?.thay === 0 && [idx, idt, idl].every((id) => tt(id) === 'da_lam'), '15. thayMay khi file HRM chưa có phiếu máy lập: sổ không đổi'); }
