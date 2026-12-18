@@ -29,6 +29,16 @@ function mon(l, daNhan) {
     ten: l.name || '', dv: l.unit || '', ivt, nv: num(l.qty_received), ql: ktDoi ? num(l.ql_qty) : num(l.qty_checked), coAnh: coAnh(l), ghi, kieu };
 }
 
+// Món thiếu đang chờ ai (tệp 322): kho còn nợ → Kho tổng; đủ hàng mà còn lần nhận bù chờ quản lý → Quản lý; chờ kế toán chốt số → Kế toán.
+// F = thieu[] của app_nh_list (món thiếu còn chờ): got = đã nhận bù (số kế toán → quản lý → nhân viên), cho_ql / cho_kt = số lần nhận bù chờ quản lý / kế toán.
+export function thieuCho(F) {
+  const conNo = (F || []).filter((f) => !(Number(f.got || 0) >= Number(f.qty || 0) - 0.0005));
+  if (conNo.length) return { b: 0, conNo };
+  if ((F || []).some((f) => Number(f.cho_ql || 0) > 0)) return { b: 2, conNo };
+  if ((F || []).length) return { b: 3, conNo };
+  return { b: 4, conNo };
+}
+
 function motPhieu(d, t, con, tOf) {
   const x = d || {}; const tt = t || null;
   const cu = !!(x.cu_at || (tt && tt.cu));
@@ -73,7 +83,8 @@ function motPhieu(d, t, con, tOf) {
     else if (!x.recon_at) cho = { ai: `Quản lý ${cs}`.trim(), viec: `soát ảnh ${nMon} món` };
     else if (!coPhieu) cho = { ai: 'Kế toán', viec: 'ghép phiếu IVT khi kho làm xong' };
     else if (!x.kt_at && !tach) cho = { ai: 'Kế toán', viec: 'soát ảnh' };
-    else if (nThieu) cho = { ai: 'Kho tổng', viec: `mang sang ${nThieu} món còn thiếu` };
+    else if (nThieu) { const b = thieuCho(x.thieu).b;   // tệp 322: hàng bù đã về đủ thì chờ quản lý xác nhận / kế toán chốt
+      cho = b === 2 ? { ai: `Quản lý ${cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : b === 3 ? { ai: 'Kế toán', viec: 'chốt số hàng giao bù' } : { ai: 'Kho tổng', viec: `mang sang ${nThieu} món còn thiếu` }; }
     else if (!daNhapIvt) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
     else if (thuaCho) cho = { ai: 'Kho tổng', viec: 'làm thêm phiếu IVT cho hàng thừa' };
   }
@@ -94,7 +105,7 @@ function motPhieu(d, t, con, tOf) {
       giaoAi: x.deliv_by || '', giaoLuc: x.deliv_at || '', giaoGhi: x.deliv_note || '', nhanAi: x.received_by || '', nhanLuc: x.received_at || '', nhanGhi: x.receive_note || '',
       anh: Array.isArray(x.photos) ? x.photos.map((a) => ({ ai: a.by || '', luc: a.at || '', path: a.path || '', mon: (a.lines || []).map((id) => L.find((l) => l.id === id)).filter(Boolean).map((l) => ({ ten: l.name || '', dv: l.unit || '', ivt: num(l.qty_invoice), nv: num(l.qty_received) })) })) : [], coHdGiao: !!(x.deliv_path || x.bu_path),
       qlAi: x.recon_by || '', qlLuc: x.recon_at || '', lech: Number(x.n_mismatch || 0), ktAi: x.kt_by || '', ktLuc: x.kt_at || '',
-      thieuCho: Number((tt && tt.thieu) || 0), thieuDs: Array.isArray(x.thieu) ? x.thieu : [], buXong: Number(x.n_fu_done || 0), tachSang: x.split_to_doc || (x.split_to ? 'phiếu riêng' : ''),
+      thieuCho: Number((tt && tt.thieu) || 0), thieuDs: Array.isArray(x.thieu) ? x.thieu : [], buDa: Array.isArray(x.bu_da) ? x.bu_da : [], buXong: Number(x.n_fu_done || 0), tachSang: x.split_to_doc || (x.split_to ? 'phiếu riêng' : ''),
       ivtAi: x.ivt_by || '', ivtLuc: x.ivt_at || '',
       lyDo: (tt && tt.ly_do) || '', tick: !!(tt && tt.tick), tra: tra || null },
     nhan: x.received_at ? [{ ai: x.received_by || 'Nhân viên', luc: String(x.received_at) }] : [],
@@ -128,7 +139,7 @@ export const locPhieu = (ps, tab, vai) => (tab === 'vuong' ? ps.filter(vuong) : 
   : tab === 'chonhap' ? ps.filter((p) => p.choNhap) : tab === 'toi' ? ps.filter((p) => !!VAI_TOI[vai] && p.choAi === VAI_TOI[vai]) : ps);
 
 // ---- Dòng con dưới phiếu (anh Tiến 17/12: "tách thêm 1 hàng bên dưới nếu xảy ra 1 trong 2 trường hợp") ----
-// Hàng thiếu: Kho mang sang → Nhận + ảnh → Quản lý xác nhận. Hàng thừa: Kho làm phiếu IVT → Kế toán ghép → Nhập kho IVT → Trả kho.
+// Hàng thiếu: Kho mang sang → Nhận + ảnh → Quản lý xác nhận → Kế toán chốt (tệp 322). Hàng thừa: Kho làm phiếu IVT → Kế toán ghép → Nhập kho IVT → Trả kho.
 // Hiện từ lúc nhân viên nhận; số lấy số mới nhất: kế toán chốt → quản lý thấy → nhân viên ghi.
 const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
 export function dongCon(p) {
@@ -140,12 +151,13 @@ export function dongCon(p) {
   const len = (tens, xongs) => { const buoc = tens.map((ten, i) => ({ ten, xong: !!xongs[i] })); let dang = buoc.findIndex((b) => !b.xong); if (dang < 0) dang = buoc.length; return { buoc, dang }; };
   const out = [];
   const th = (p.mon || []).filter((m) => m.ivt != null && so1(m) < m.ivt).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(m.ivt - so1(m)) }));
-  if (th.length) {   // tệp 318: bước lấy từ món thiếu còn chờ (thieu[]: got = đã nhận bù, cho_ql = lần nhận bù chờ quản lý xác nhận)
-    const F = c.thieuDs || []; const conNo = F.filter((f) => !(Number(f.got || 0) >= Number(f.qty || 0) - 0.0005));
-    const dang = !c.qlLuc || conNo.length || (!F.length && c.thieuCho) ? 0 : F.length ? 2 : 3;
+  if (th.length) {   // tệp 318 + 322: bước lấy từ món thiếu còn chờ (thieuCho)
+    const F = c.thieuDs || []; const { b, conNo } = thieuCho(F);
+    const dang = !c.qlLuc || (!F.length && c.thieuCho) ? 0 : b;
     const mang = conNo.length ? conNo.map((f) => ({ ten: f.name || '', dv: f.unit || '', so: r3(Number(f.qty || 0) - Number(f.got || 0)) })) : th;
-    out.push({ k: 'thieu', ten: 'Hàng thiếu', mon: th, nguon, buoc: ['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận'].map((ten, i) => ({ ten, xong: i < dang })), dang,
-      cho: dang === 0 ? { ai: 'Kho tổng', viec: `mang sang ${ds(mang)}` } : dang === 2 ? { ai: `Quản lý ${p.cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : null }); }
+    out.push({ k: 'thieu', ten: 'Hàng thiếu', mon: th, nguon, buoc: ['Kho mang sang', 'Nhận + ảnh', 'Quản lý xác nhận', 'Kế toán chốt'].map((ten, i) => ({ ten, xong: i < dang })), dang,
+      F, da: c.buDa || [],   // từng lần nhận bù (trang Hàng hoá: kế toán chốt / bỏ chốt)
+      cho: dang === 0 ? { ai: 'Kho tổng', viec: `mang sang ${ds(mang)}` } : dang === 2 ? { ai: `Quản lý ${p.cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : dang === 3 ? { ai: 'Kế toán', viec: 'chốt số hàng giao bù' } : null }); }
   const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).map((m) => ({ ten: m.ten, dv: m.dv, so: r3(so1(m) - (m.ivt || 0)), ngoai: m.ivt == null }));
   if (tu.length) { const ph = (p.thua || []).find((u) => u.coPhieu);
     out.push({ k: 'thua', ten: 'Hàng thừa', mon: tu, nguon, ...len(['Kho làm phiếu IVT', 'Kế toán ghép', 'Nhập kho IVT', 'Trả kho'], [ph, ph, ph && ph.nhap, ph && ph.tra]),

@@ -74,7 +74,7 @@ export default async ({ sleep, out }) => {
       check(!all('#gh-ds .gh-fix, #gh-ds .gh-one, #gh-ds .gh-un, #gh-ds .gh-all').length, 'Phần đối soát lần đầu không có nút sửa (không mở lại)');
       const fu = (name) => all('#gh-bu .bu-f').find((f) => txt(f).includes(name));
       fu('Sữa thử').querySelector('.bu-ok').click(); await sleep(900);
-      check(/đã bù đủ/i.test(txt(fu('Sữa thử'))), 'Sữa: ✓ Đúng → "đã bù đủ"');
+      check(/chờ kế toán chốt/i.test(txt(fu('Sữa thử'))) && !/đã bù đủ/i.test(txt(fu('Sữa thử'))), 'Sữa: ✓ Đúng → "chờ kế toán chốt" (tệp 322: số quản lý chưa trừ nợ)');
       fu('Cam thử').querySelector('.bu-ok').click(); await sleep(900);
       check(/đã xác nhận 1,5\/2/i.test(txt(fu('Cam thử'))), 'Cam bù 1,5/2: xác nhận xong vẫn còn chờ phần thiếu');
       fu('Cam thử').querySelector('.bu-un').click(); await sleep(900);
@@ -82,7 +82,7 @@ export default async ({ sleep, out }) => {
       check(/^Sai — tôi thấy là…$/i.test(txt(fu('Cam thử').querySelector('.bu-fix'))), `Nút giao bù cùng chữ với màn soát: "Sai — tôi thấy là…" (${txt(fu('Cam thử').querySelector('.bu-fix'))})`);
       fu('Cam thử').querySelector('.bu-fix').click(); await sleep(300);
       let f = all('dialog[open] form').pop();
-      check(/Sai — tôi thấy là/i.test(txt(f.querySelector('h2'))) && /Số tôi thấy/.test(txt(f)) && /dùng luôn/.test(txt(f)) && !/kế toán/i.test(txt(f)) && /Lưu số tôi thấy/i.test(txt(f.querySelector('button[type="submit"]'))) && !/Số đúng|Lưu số đúng/.test(txt(f)), `Hộp giao bù: "Số tôi thấy", ghi số dùng luôn, không nhắc kế toán (${txt(f).slice(0, 200)})`); f.q.value = '1'; f.requestSubmit(); await sleep(500);
+      check(/Sai — tôi thấy là/i.test(txt(f.querySelector('h2'))) && /Số tôi thấy/.test(txt(f)) && /kế toán/i.test(txt(f)) && /chốt số cuối/.test(txt(f)) && !/dùng luôn/.test(txt(f)) && /Lưu số tôi thấy/i.test(txt(f.querySelector('button[type="submit"]'))) && !/Số đúng|Lưu số đúng/.test(txt(f)), `Hộp giao bù: "Số tôi thấy", kế toán chốt số cuối (tệp 322) (${txt(f).slice(0, 200)})`); f.q.value = '1'; f.requestSubmit(); await sleep(500);
       check(/Ghi chú|ghi chú/.test(txt(all('dialog[open] .gh-err').pop())), 'Sửa số không ghi chú: bị chặn');
       f.nt.value = 'đếm lại còn 1 ký'; f.requestSubmit(); await sleep(900);
       check(/QL thấy 1/i.test(txt(fu('Cam thử'))) && /đếm lại còn 1 ký/.test(txt(fu('Cam thử'))), 'Số khác có ghi chú: hiện "QL thấy 1" + ghi chú');
@@ -94,8 +94,9 @@ export default async ({ sleep, out }) => {
       // tab Giao bù: Cam còn nợ 1
       await go('#/hang-hoa/giao-bu?cn=1', '#gb-page');
       check(/Cam thử/.test(txt($('#gb-owed'))) && /còn thiếu 1 Kg/.test(txt($('#gb-owed'))), 'Sau khi quản lý sửa còn 1: tab Giao bù báo còn thiếu 1 Kg');
-      // Kiểm soát
+      // Kiểm soát — tệp 322: kế toán chốt số giao bù (trang Hàng hoá) thì món Sữa mới xong
       me.perms.ke_toan = true;
+      for (const fz of await rpc('app_gh_bu_of', { p_invoice: d0.id })) for (const x of (fz.items || [])) if (x.checked_at && !x.kt_at) await rpc('app_gh_bu_kt_chon', { p_item: x.id, p_qty: null, p_note: null, p_bo: false });
       await go('#/hang-hoa/kiem-soat?cn=1', '.ks-wrap');
       const ks = txt($('.ks-wrap'));
       check(/đã nhận hàng giao bù/.test(ks), 'Kiểm soát: món Sữa ghi "đã nhận hàng giao bù"');

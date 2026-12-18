@@ -8,7 +8,7 @@ import { rpc } from '../sb.js?v=2026.12.18.6';
 import { dmy, vnd } from '../tien.js?v=2026.12.18.6';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.18.6';
 import { render as rerender } from '../app.js?v=2026.12.18.6';
-import { buocCua, dongCon, ghepPhieu, locPhieu, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.6';
+import { buocCua, dongCon, ghepPhieu, locPhieu, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.6';
 import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.18.6';
 import { numOf, qs } from './giao_hang.js?v=2026.12.18.6';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.18.6';
@@ -40,6 +40,11 @@ const CSS = html`<style>
   .ivt-cb.xong { border-color: var(--ok-ink); color: var(--ok-ink); } .ivt-cb.xong .ivt-ctr { background: var(--ok-ink); border-color: var(--ok-ink); color: #fff; }
   .ivt-cb.dang { border-color: var(--warn-ink); color: var(--warn-ink); font-weight: 600; } .ivt-cb.dang .ivt-ctr { border-color: var(--warn-ink); color: var(--warn-ink); background: var(--warn-bg); }
   .ivt-cb.sau { opacity: .6; } .ivt-ccho { color: var(--warn-ink); }
+  .bu-ds { display: flex; flex-direction: column; gap: 6px; }
+  .bu-kt { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+  .bu-kt img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; display: block; background: var(--line); }
+  .bu-tx { flex: 1 1 220px; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; overflow-wrap: anywhere; } .bu-tx .st-meta { flex-basis: 100%; }
+  .bu-nut { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   @media (max-width: 640px) { .ivt-con { margin-left: 14px; } }
   .ivt-row { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .ivt-row > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -225,6 +230,7 @@ function soatKT(p, sua) {
 }
 
 async function soatBam(e) {
+  const bk = e.target.closest('.bu-kt-chon, .bu-kt-khac, .bu-kt-bo'); if (bk && !bk.disabled) return buKtBam(bk);
   const nk = e.target.closest('.nk-tich, .nk-bo'); if (nk && !nk.disabled) return nkBam(nk);
   const ml = e.target.closest('.ql-molai, .kt-molai'); if (ml && !ml.disabled) return moLaiBam(ml);
   const b = e.target.closest('.ql-dung, .ql-sai, .ql-bo, .ql-anh, .ql-xong, .kt-chon, .kt-khac, .kt-bo, .kt-anh, .kt-xong'); if (!b || b.disabled) return;
@@ -330,7 +336,7 @@ function nhapKho(p) {
     ${!p.xnb ? tt('Chưa có phiếu IVT — kế toán ghép phiếu kho trước.')
       : c.ivtLuc ? html`<div class="ivt-nk-ok"><span class="pill ok">✓ Đã nhập kho IVT</span>${sua ? html`<button type="button" class="btn sm secondary nk-bo">Bỏ tích</button>` : ''}</div>`
       : !c.ktLuc && !p.cu && !p.tach ? tt('Kế toán soát xong ở bước 4 rồi mới sang IVT bấm Nhập kho.')
-      : thieu ? html`<div class="alert warn" style="margin:0">Còn thiếu ${thieu.mon.map((m) => `${m.ten} ${so(m.so)} ${m.dv}`.trim()).join(', ')} — <b>chưa bấm Nhập kho trên IVT</b>. Chờ kho mang đủ, nhân viên nhận + chụp ảnh, quản lý xác nhận rồi mới bấm.</div>`
+      : thieu ? html`<div class="alert warn" style="margin:0">Còn thiếu ${thieu.mon.map((m) => `${m.ten} ${so(m.so)} ${m.dv}`.trim()).join(', ')} — <b>chưa bấm Nhập kho trên IVT</b>. Chờ kho mang đủ, nhân viên nhận + chụp ảnh, quản lý xác nhận, kế toán chốt số rồi mới bấm.</div>`
       : html`<div>Sang IVT bấm <b>Nhập kho</b> phiếu <b>${p.nnb}</b>, xong quay lại bấm:</div>${sua ? html`<button type="button" class="btn nk-tich">✓ Đã nhập kho IVT</button>` : tt('Chờ kế toán tích.')}`}
   </div>`;
 }
@@ -361,7 +367,7 @@ function khung(p, k) {
       const doi = (m) => (m.kt != null && m.kt !== (m.nv ?? 0) ? html`<span>→ kế toán chốt ${so(m.kt)}</span>` : m.ql != null && m.ql !== (m.nv ?? 0) ? html`<span>→ quản lý thấy ${so(m.ql)}</span>` : '');
       const th = p.mon.filter((m) => m.ivt != null && s1(m) < m.ivt); const tu = p.mon.filter((m) => (m.ivt != null && s1(m) > m.ivt) || (m.ivt == null && p.xnb && s1(m) > 0));
       const xong = th.length && !c.thieuCho && c.qlLuc;
-      return html`${th.length ? html`<div class="ivt-hop ${xong ? 'xong' : 'thieu'}" data-hop="thieu"><b>Giao thiếu ${th.length} món</b> <span class="pill ${xong ? 'ok' : 'off'}">${xong ? 'Đã xử lý xong' : c.thieuCho ? `Còn chờ kho mang sang ${c.thieuCho} món` : 'Chờ quản lý soát'}</span>
+      return html`${th.length ? html`<div class="ivt-hop ${xong ? 'xong' : 'thieu'}" data-hop="thieu"><b>Giao thiếu ${th.length} món</b> <span class="pill ${xong ? 'ok' : 'off'}">${xong ? 'Đã xử lý xong' : c.thieuCho ? ({ 2: 'Chờ quản lý xác nhận hàng bù', 3: 'Chờ kế toán chốt hàng bù' }[thieuCho(c.thieuDs).b] || `Còn chờ kho mang sang ${c.thieuCho} món`) : 'Chờ quản lý soát'}</span>
           ${th.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>phiếu ${so(m.ivt)}</span><span>nhận ${so(m.nv ?? 0)}</span>${doi(m)}<span class="ivt-kl">thiếu ${so(m.ivt - s1(m))} ${m.dv}</span></div>`)}
           <div class="st-meta">${xong ? `Kho đã giao bù hoặc đã chốt bỏ (${c.buXong} món đã xử lý ở mục Kiểm soát).` : 'Kho giữ phiếu và mang phần thiếu sang sau; IVT chờ đủ mới bấm Nhập kho.'}</div></div>` : ''}
         ${tu.length ? html`<div class="ivt-hop thua" data-hop="thua"><b>Giao thừa ${tu.length} món</b> <span class="pill warn">${c.tachSang ? `Đã tách sang ${c.tachSang}` : 'Chờ kho làm thêm phiếu IVT'}</span>
@@ -420,7 +426,53 @@ function con(p, x) {
       <span class="st-meta">· ${x.nguon}</span><span class="pill ${xong ? 'ok' : 'warn'}">${xong ? 'Đã xong' : `Bước ${x.dang + 1}/${x.buoc.length}`}</span></div>
     <div class="ivt-cbs">${x.buoc.map((b, i) => html`${i ? html`<span class="ivt-cmt" aria-hidden="true">→</span>` : ''}<span class="ivt-cb ${b.xong ? 'xong' : i === x.dang ? 'dang' : 'sau'}"><span class="ivt-ctr">${b.xong ? '✓' : i + 1}</span>${b.ten}</span>`)}</div>
     ${x.cho ? html`<div class="ivt-ccho">Đang chờ <b>${x.cho.ai}</b>: ${x.cho.viec}</div>` : ''}
+    ${x.k === 'thieu' ? buDs(p, x) : ''}
   </div>`;
+}
+// Từng lần nhận hàng giao bù của món thiếu (tệp 322): ảnh · nhân viên ghi · quản lý thấy · kế toán chốt.
+// Kế toán chốt số cuối (theo nhân viên / theo quản lý / số khác có ghi chú) — chỉ số kế toán chốt mới trừ phần kho còn nợ; bỏ chốt được tới khi tích "Đã nhập kho IVT".
+const buIts = (x) => [...(x.F || []), ...(x.da || [])].flatMap((f) => (f.items || []).map((it) => ({ f, it })));
+function buDs(p, x) {
+  const its = buIts(x); if (!its.length) return '';
+  const kt = CAN('ke_toan'); const ivt = !!(p.goc && p.goc.ivt_at);
+  const dv = (f) => (f.unit ? ' ' + f.unit : '');
+  return html`<div class="bu-ds">${its.map(({ f, it }) => { const nv = Number(it.nv); const ql = it.ql == null ? null : Number(it.ql);
+    return html`<div class="bu-kt" data-bi="${it.id}" data-of="${p.id}">${it.path ? html`<a target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${it.path}" alt="Ảnh giao bù ${f.name}" loading="lazy"></a>` : ''}
+      <div class="bu-tx"><b>${f.name}</b><span>NV ghi ${so(nv)}${dv(f)}</span><span>QL thấy ${so(ql)}</span>${it.ql_note ? html`<span>“${it.ql_note}”</span>` : ''}
+        <span class="st-meta">Nhận bù ${it.by || ''}${it.at ? ' · ' + gn(it.at) : ''}${it.tu_thua ? ' · tính từ hàng thừa của lần nhận khác' : ''}${it.kt_at ? ` · kế toán ${it.kt_by || ''} chốt ${gn(it.kt_at)}${it.kt_note ? ' — ' + it.kt_note : ''}` : ''}</span></div>
+      <div class="bu-nut">${it.kt_at ? html`<span class="pill ok">Kế toán chốt ${so(it.kt)}</span>${kt ? (ivt ? html`<span class="st-meta">Đã tích Nhập kho IVT — bỏ tích trước nếu cần bỏ chốt</span>` : html`<button type="button" class="btn sm secondary bu-kt-bo">Bỏ chốt</button>`) : ''}`
+        : !it.ql_at ? html`<span class="pill mute">Chờ quản lý xác nhận</span>`
+        : !kt ? html`<span class="pill warn">Chờ kế toán chốt</span>`
+        : html`${it.tu_thua || ql === nv ? html`<button type="button" class="btn sm bu-kt-chon" data-q="${ql}" data-theo="ql">✓ Đúng ${so(ql)}</button>`
+            : html`<button type="button" class="btn sm secondary bu-kt-chon" data-q="${nv}" data-theo="nv">Theo nhân viên ${so(nv)}</button><button type="button" class="btn sm bu-kt-chon" data-q="${ql}" data-theo="ql">Theo quản lý ${so(ql)}</button>`}
+          ${it.tu_thua ? '' : html`<button type="button" class="btn sm secondary bu-kt-khac">Số khác…</button>`}`}</div></div>`; })}</div>`;
+}
+async function buKtBam(b) {
+  const row = b.closest('[data-bi]'); const bi = Number(row.dataset.bi); const p = PS.get(Number(row.dataset.of)); if (!p) return;
+  const x = dongCon(p).find((y) => y.k === 'thieu'); const hit = x && buIts(x).find(({ it }) => it.id === bi); if (!hit) return;
+  const { f, it } = hit;
+  const goi = (q, note, bo) => rpc('app_gh_bu_kt_chon', { p_item: bi, p_qty: q, p_note: note || null, p_bo: !!bo });
+  const chay = async (fn) => { b.disabled = true; try { await fn(); moLai(p); } catch (er) { showSaved(er.message, true); b.disabled = false; } };
+  if (b.classList.contains('bu-kt-bo')) {
+    if (!confirm(`Bỏ chốt số hàng giao bù ${f.name}?\nMón thiếu sẽ chờ kế toán chốt lại.`)) return;
+    return chay(() => goi(null, null, true));
+  }
+  if (b.classList.contains('bu-kt-chon')) { const q = Number(b.dataset.q); return chay(() => goi(q, b.dataset.theo === 'nv' && q !== Number(it.ql) ? `theo số nhân viên ghi (${so(q)})` : null)); }
+  const khac = buIts(x).filter((y) => y.f.id === f.id && y.it.id !== bi).reduce((t, y) => t + Number(y.it.kt ?? y.it.ql ?? y.it.nv ?? 0), 0);
+  const dl = dialog(html`<form class="stack" style="gap:10px;width:min(440px, calc(100vw - 56px))"><h2 style="margin:0">Kế toán chốt số hàng giao bù</h2>
+    <div><b>${f.name}</b>${f.unit ? ` (${f.unit})` : ''}</div>
+    <div class="kt-3"><span><i>Kho còn nợ</i> <b>${so(Math.max(Number(f.qty) - khac, 0))}</b></span><span><i>NV ghi</i> <b>${so(it.nv)}</b></span><span><i>QL thấy</i> <b>${so(it.ql)}</b></span></div>
+    ${it.ql_note ? html`<div class="st-meta">Quản lý ghi: ${it.ql_note}</div>` : ''}
+    <label class="field"><span>Số chốt</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
+    <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" autocomplete="off" placeholder="vd: ảnh chỉ thấy 1 ký"></label>
+    <div class="ql-err"></div>
+    <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
+  const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
+  fm.addEventListener('submit', async (ev) => { ev.preventDefault(); const qv = numOf(fm.q.value); const nt = fm.nt.value.trim();
+    if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số chốt.</div>`); return; }
+    if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao chốt số này.</div>`); return; }
+    try { await goi(qv, nt, false); dl.close(); moLai(p); }
+    catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }
 
 export async function render({ params, can }) {
@@ -491,6 +543,7 @@ export async function render({ params, can }) {
       ${tabs}${ds}${tongBang(tt, thang)}</div>`,
     mount() {
       P.forEach((x) => PS.set(x.id, x));
+      $$('#ivt-page .bu-ds').forEach((el) => signLinks(el));   // ảnh giao bù trong dòng Hàng thiếu (tệp 322)
       $('#ivt-page')?.addEventListener('click', soatBam);
       $('#ivt-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value, mo: '' }); });
       // Chủ tích / bỏ tích từng phiếu ngay trong dòng

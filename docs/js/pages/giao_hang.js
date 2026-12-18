@@ -417,11 +417,11 @@ async function reconPage(id, editable0, can) {
         ${BU.map((f) => { const okq = (f.items || []).filter((x) => x.checked_at).reduce((a, x) => a + Number(x.qty_checked), 0); const closed = f.status === 'xong';
           return html`<div class="bu-f" data-fu="${f.followup_id}"><div class="gh-ch"><b>${f.name} <span class="st-meta">· thiếu ${q3(f.qty)} ${f.unit || ''}</span></b>
               ${f.status === 'huy' ? html`<span class="pill mute">kế toán đã huỷ</span>` : closed ? html`<span class="pill ok">✓ ${f.how === 'nhan_bu' ? 'đã bù đủ' : 'kế toán đã ghép giao bù'}</span>`
-                : (f.items || []).length ? html`<span class="pill warn">đã xác nhận ${q3(okq)}/${q3(f.qty)}</span>` : html`<span class="pill mute">chưa giao bù</span>`}</div>
+                : (f.items || []).length ? html`<span class="pill warn">đã xác nhận ${q3(okq)}/${q3(f.qty)}</span>${(f.items || []).some((x) => x.checked_at && !x.kt_at) ? html`<span class="pill info">chờ kế toán chốt</span>` : ''}` : html`<span class="pill mute">chưa giao bù</span>`}</div>
             ${(f.items || []).map((x) => html`<div class="gh-dl bu-it ${x.checked_at ? 'done' : ''}" data-bi="${x.id}">${x.path ? html`<a target="_blank" rel="noopener" class="ds-thumb"><img data-path="${x.path}" alt="Ảnh giao bù ${f.name}"></a>` : ''}
                 <div class="grow">Nhận bù <b>${q3(x.qty)} ${f.unit || ''}</b><span class="st-meta">${x.received_at ? `${dmy(String(x.received_at).slice(0, 10)).slice(0, 5)} ${String(x.received_at).slice(11, 16)}` : ''}${x.received_by ? ` · ${x.received_by}` : ''}</span>
-                  ${x.check_note ? html`<div class="ds-nt">QL: ${x.check_note}</div>` : ''}</div>
-                <span class="gh-act">${x.checked_at ? html`<span class="pill ok">✓ ${Number(x.qty_checked) !== Number(x.qty) ? `QL thấy ${q3(x.qty_checked)}` : 'đúng'}</span>${x.ma ? (x.can_ma ? html`<button type="button" class="btn sm secondary danger bu-ma">Gỡ phần bù…</button>` : html`<span class="st-meta">phiếu hàng thừa đã bị xoá — Chủ gỡ được</span>`)
+                  ${x.check_note ? html`<div class="ds-nt">QL: ${x.check_note}</div>` : ''}${x.kt_at ? html`<div class="ds-nt">Kế toán${x.kt_by ? ' ' + x.kt_by : ''} chốt ${q3(x.kt_qty)}${x.kt_note ? ' — ' + x.kt_note : ''} · muốn sửa thì nhờ kế toán bỏ chốt</div>` : ''}</div>
+                <span class="gh-act">${x.checked_at ? html`<span class="pill ok">✓ ${Number(x.qty_checked) !== Number(x.qty) ? `QL thấy ${q3(x.qty_checked)}` : 'đúng'}</span>${x.kt_at ? html`<span class="pill ok">Kế toán chốt ${q3(x.kt_qty)}</span>` : x.ma ? (x.can_ma ? html`<button type="button" class="btn sm secondary danger bu-ma">Gỡ phần bù…</button>` : html`<span class="st-meta">phiếu hàng thừa đã bị xoá — Chủ gỡ được</span>`)
                     : x.tu_thua ? html`<a class="st-meta" href="${qs(DS, { xem: x.src })}">mở lại đối soát phiếu hàng thừa để bỏ ›</a>`
                     : can('doi_soat') && f.status !== 'huy' && !(closed && f.how !== 'nhan_bu') ? html`<button type="button" class="btn sm secondary bu-un">Bỏ</button>` : ''}`
                   : can('doi_soat') ? html`<button type="button" class="btn sm gh-ok bu-ok">✓ Đúng</button><button type="button" class="btn sm secondary bu-fix">Sai — tôi thấy là…</button>` : html`<span class="pill mute">chờ quản lý xác nhận</span>`}</span></div>`)}</div>`; })}</section>` : ''}
@@ -475,7 +475,7 @@ async function reconPage(id, editable0, can) {
       const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Sai — tôi thấy là…</h2>
         <div><b>${f.name}</b> · thiếu ${q3(f.qty)} · NV nhận bù ${q3(x.qty)} ${f.unit || ''}</div>
         <label class="field"><span>Số tôi thấy (đếm lại)</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
-        <div class="st-meta">Hàng giao bù: số này dùng luôn để tính phần kho còn nợ.</div>
+        <div class="st-meta">Kế toán xem ảnh, số nhân viên ghi và số bạn thấy, rồi chốt số cuối — số kế toán chốt mới trừ vào phần kho còn nợ.</div>
         <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" autocomplete="off" placeholder="vd: đếm lại chỉ có 1 hộp"></label><div class="gh-err"></div>
         <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu số tôi thấy</button></div></form>`);
       const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
@@ -525,7 +525,7 @@ export const GH_CSS = html`<style>
   .gh-wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; } .gh-wrap.gh-wide { max-width: 1000px; }
   .gh-link { display: block; text-decoration: none; font-weight: 700; color: var(--primary); }
   .bu-f { border-top: 1px solid var(--line); padding-top: 8px; } .bu-f:first-of-type { border-top: 0; padding-top: 0; }
-  .bu-it { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .bu-it .grow { min-width: 140px; } .bu-it .st-meta { display: block; }
+  .bu-it { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .bu-it .gh-act { flex-wrap: wrap; flex: 0 1 auto; } .bu-it .grow { min-width: 140px; } .bu-it .st-meta { display: block; }
   .gh-big { display: block; text-align: center; font-size: 16px; padding: 12px; width: 100%; } .gh-ok { background: #2f7a3e !important; border-color: #2f7a3e !important; color: #fff !important; }
   .gh-prog { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
   .gh-bar { height: 7px; background: var(--line-soft); border-radius: 4px; overflow: hidden; } .gh-bar i { display: block; height: 100%; background: var(--primary); }

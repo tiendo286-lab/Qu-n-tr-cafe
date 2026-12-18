@@ -43,6 +43,8 @@ export function hisText(ev) {
     case 'bu_xoa': s = `Xoá lần nhận giao bù ${d.name} (${q3(d.sl)}${u(d)})`; break;
     case 'bu_soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý xác nhận giao bù ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý đếm lại giao bù ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
     case 'bu_bo_soat': s = `Bỏ xác nhận giao bù ${d.name}`; break;
+    case 'bu_kt': s = `Kế toán chốt giao bù ${d.name}: ${q3(d.kt)}${u(d)}${Number(d.kt) !== Number(d.ql) ? ` (quản lý thấy ${q3(d.ql)}, nhân viên ghi ${q3(d.nv)})` : ''}${d.note ? ' — ' + d.note : ''}`; break;   // tệp 322
+    case 'bu_kt_bo': s = `Kế toán bỏ chốt giao bù ${d.name}`; break;
     case 'kt_soat': s = `Kế toán khớp ảnh ${d.name}${d.sl != null ? ` (${q3(d.sl)}${u(d)})` : ''}`; break;   // tệp 223
     case 'kt_bo_soat': s = `Kế toán bỏ dấu khớp ${d.name}`; break;
     case 'kt_xong': s = 'Kế toán đối soát xong'; break;
