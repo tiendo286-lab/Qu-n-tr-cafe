@@ -1,6 +1,6 @@
--- Bài thử CSDL cục bộ cho tệp A (Chốt lương theo ngày — khoá ngày). CHỈ chạy trên bản sao trên Mac:
---   ~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3A_bln_ngay_khoa.sql
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 9/9 nhóm
+-- Bài thử CSDL cục bộ cho tệp A + B (Chốt lương theo ngày — khoá ngày; máy theo ngày, Kiểm tra, báo Chủ). CHỈ chạy trên bản sao trên Mac:
+--   ~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3A_bln_ngay_khoa.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3B_bln_ngay_may.sql
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 19/19 nhóm (K1–K9 tệp A, M1–M10 tệp B)
 -- Một khối DO, tự hoàn tác (RAISE EXCEPTION 'REPORT>> …' cuối khối). Ngày thử chọn tự động từ số thật; báo cáo chỉ in ngày và ĐẠT / LỖI,
 -- không in tên / số tiền thật. Số trong "số lúc chốt" giả là số bịa.
 do $bai$
@@ -13,6 +13,7 @@ declare
   so_ok jsonb; so_cho jsonb; v1 bigint; v2 bigint; v3 bigint; v4 bigint;
   j0 jsonb; j1 jsonb; tuan_gia date;
   K2 text[]; q text;
+  dK text; vC bigint; vU bigint; vK bigint; vL bigint; eB bigint; nt0 int; nt1 int; n_chu int; fa text; jm jsonb; jq jsonb; kB text;
 begin
   -- công cụ: đổi vai, chạy một câu và lấy câu lỗi ('' = chạy được)
   create function pg_temp.vai(p uuid) returns void language plpgsql as $f$
@@ -252,5 +253,174 @@ begin
   end if;
   o := o || case when k = '' then ' · ĐẠT K9 (' || jsonb_array_length(j0) || ' người)' else ' · LỖI K9' || k end; dat := dat + (k = '')::int;
 
-  raise exception 'REPORT>> %', format('D1=%s D2=%s%s · %s%s/9 nhóm', d1, d2, o, case when dat = 9 then 'ĐẠT ' else 'HỎNG — ĐẠT ' end, dat);
+  -- ======================= TỆP B =======================
+  -- ===== M1: máy chỉ nhận việc của ngày đã chốt =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_chu);
+    insert into public.bln_ngay(ngay, dang_chot, nguon, chot_luc, chot_boi) values (d1, true, 'nut', '2000-01-01 00:00:00', acc_chu) on conflict (ngay) do update set dang_chot = true;
+    insert into public.bln_ngay(ngay, dang_chot) values (d2, false) on conflict (ngay) do update set dang_chot = false;
+    insert into public.hrm_sua_so(tu, k, loai, nguon, emp, ma, ngay, ca, cs, tien, gc, trang)
+      values (d2::date - (extract(isodow from d2::date)::int - 1), 'x2:999999905', 'cong', 'x2', e1, 'X', d2, ca1, cs1, 1000, 'thử', 'cho') returning id into vU;
+    insert into public.hrm_sua_so(tu, k, loai, nguon, emp, ma, ngay, ca, cs, tien, gc, trang)
+      values (d1::date - (extract(isodow from d1::date)::int - 1), 'x2:999999906', 'cong', 'x2', e1, 'X', d1, ca1, cs1, 1000, 'thử', 'cho') returning id into vC;
+    jm := public.app_hrm_may_viec('may-thu-01');
+    if not exists (select 1 from jsonb_array_elements(jm -> 'lam') z where (z ->> 'id')::bigint = vC) then k := k || ' [việc ngày đã chốt không giao]'; end if;
+    if exists (select 1 from jsonb_array_elements(jm -> 'lam') z where (z ->> 'id')::bigint = vU) then k := k || ' [việc ngày chưa chốt vẫn giao]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M1' else ' · LỖI M1' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M2: việc khoản ngoài ca (kh) giao dù ngày chưa chốt; ngay_nut có ngày chốt bằng nút; hết tự lập =====
+  k := '';
+  begin
+    insert into public.hrm_sua_so(tu, k, loai, nguon, emp, ma, ngay, ca, cs, tien, gc, trang)
+      values (d2::date - (extract(isodow from d2::date)::int - 1), 'kh:999999907', 'cong', 'kh', e1, 'X', d2, null, cs1, 1000, 'thử', 'cho') returning id into vK;
+    jm := public.app_hrm_may_viec('may-thu-01');
+    if not exists (select 1 from jsonb_array_elements(jm -> 'lam') z where (z ->> 'id')::bigint = vK) then k := k || ' [việc kh không giao]'; end if;
+    if jsonb_typeof(jm -> 'ngay_nut') is distinct from 'array' or not ((jm -> 'ngay_nut') ? d1) then k := k || ' [ngay_nut: ' || coalesce(left((jm -> 'ngay_nut')::text, 80), 'null') || ']'; end if;
+    if coalesce(jm -> 'tuan_tu_lap', '[]'::jsonb) <> '[]'::jsonb then k := k || ' [còn tự lập]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M2' else ' · LỖI M2' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M3: Kiểm tra — còn việc chờ thì báo; hết việc thì ghi yêu cầu + lịch sử, máy thấy tháng cần lấy lại file =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_qlt);
+    m := pg_temp.loi(format('select public.app_bln_kiem_yc(%L)', d1));
+    if m !~ 'Máy đang làm [0-9]+/[0-9]+ việc — chờ máy làm xong' then k := k || ' [còn việc chờ: ' || m || ']'; end if;
+    update public.hrm_sua_so set trang = 'da_lam' where ngay = d1 and trang = 'cho';
+    update public.hrm_sua_so set trang = 'da_hoan' where ngay = d1 and trang = 'cho_xoa';
+    m := pg_temp.loi(format('select public.app_bln_kiem_yc(%L)', d1));
+    if m <> '' then k := k || ' [hết việc: ' || m || ']'; end if;
+    if (select kiem_yc_luc from public.bln_ngay where ngay = d1) is null then k := k || ' [không ghi yêu cầu]'; end if;
+    if not exists (select 1 from public.bln_ngay_ls where ngay = d1 and loai = 'kiem' and ghi like '%bấm Kiểm tra%') then k := k || ' [lịch sử kiểm]'; end if;
+    perform pg_temp.vai(u_chu);
+    jm := public.app_hrm_may_viec('may-thu-01');
+    if not (coalesce(jm -> 'lay_lai', '[]'::jsonb) ? th1) then k := k || ' [lay_lai: ' || coalesce((jm -> 'lay_lai')::text, 'null') || ']'; end if;
+    perform pg_temp.vai(u_ql);
+    m := pg_temp.loi(format('select public.app_bln_kiem_yc(%L)', d1));
+    if m !~ 'Chỉ Chủ / Quản lý tổng' then k := k || ' [QL cơ sở: ' || m || ']'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M3' else ' · LỖI M3' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M4: ghi kết quả so — 1 dòng đỏ + 1 dòng số → 2 dòng lịch sử, báo mỗi Chủ đúng 1 lần; gọi lại cùng file không ghi thêm =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_chu);
+    select count(*) into n_chu from public.accounts where system_role = 'chu' and coalesce(locked, 0) = 0;
+    fa := to_char(public.vn_now() + interval '1 minute', 'YYYY-MM-DD HH24:MI:SS');
+    select count(*) into nt0 from public.notifications where title = 'HRM đổi sau chốt lương';
+    q := format('select public.app_bln_kiem_ghi(%L, %L, %L::jsonb)', th1, fa, jsonb_build_array(jsonb_build_object('d', d1, 'trang', 'doi', 'do_n', 1,
+           'dong', jsonb_build_array(jsonb_build_object('dong', 'M4|a', 'loai', 'doi', 'so', jsonb_build_object('phat', 200000), 'ghi', 'HRM phạt lại'),
+                                     jsonb_build_object('dong', 'M4|b', 'loai', 'so', 'so', jsonb_build_object('gio', 15), 'ghi', 'máy bù giờ ra 22:00')),
+           'kiem', jsonb_build_object('ghi', 'File HRM thử', 'so', jsonb_build_object('doi', 1)))));
+    m := pg_temp.loi(q); if m <> '' then k := k || ' [ghi: ' || m || ']'; end if;
+    if (select count(*) from public.bln_ngay_ls where ngay = d1 and dong in ('M4|a', 'M4|b')) <> 2 then k := k || ' [số dòng lịch sử]'; end if;
+    select count(*) into nt1 from public.notifications where title = 'HRM đổi sau chốt lương';
+    if nt1 - nt0 <> n_chu then k := k || ' [thông báo: ' || (nt1 - nt0) || ' / ' || n_chu || ' Chủ]'; end if;
+    if (select count(*) from public.bln_ngay_ls where ngay = d1 and loai = 'thong_bao') <> 1 then k := k || ' [lịch sử thông báo]'; end if;
+    if (select trang || '/' || do_n || '/' || coalesce(kiem_luc, '') from public.bln_ngay where ngay = d1) is distinct from 'doi/1/' || fa then k := k || ' [mục ngày]'; end if;
+    if (select kiem_yc_luc from public.bln_ngay where ngay = d1) is not null then k := k || ' [yêu cầu Kiểm tra chưa xoá]'; end if;
+    n := (select count(*) from public.bln_ngay_ls where ngay = d1);
+    m := pg_temp.loi(q); if m <> '' then k := k || ' [ghi lại: ' || m || ']'; end if;
+    if (select count(*) from public.bln_ngay_ls where ngay = d1) <> n or (select count(*) from public.notifications where title = 'HRM đổi sau chốt lương') <> nt1 then k := k || ' [gọi lại cùng file vẫn ghi]'; end if;
+    -- file mới hơn mà số không đổi: chỉ thêm dòng Kiểm tra, không thêm dòng số, không báo lại
+    m := pg_temp.loi(replace(q, fa, to_char(public.vn_now() + interval '2 minute', 'YYYY-MM-DD HH24:MI:SS')));
+    if (select count(*) from public.bln_ngay_ls where ngay = d1) <> n + 1 or (select count(*) from public.notifications where title = 'HRM đổi sau chốt lương') <> nt1 then k := k || ' [file mới cùng số]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M4' else ' · LỖI M4' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M5: chỉ Chủ cho máy sửa lại =====
+  k := '';
+  perform pg_temp.vai(u_qlt);
+  m := pg_temp.loi(format('select public.app_bln_viec(%L, ''[]''::jsonb, ''{}''::bigint[])', d1));
+  if m !~ 'Chỉ Chủ' then k := k || ' [QLT: ' || m || ']'; end if;
+  o := o || case when k = '' then ' · ĐẠT M5' else ' · LỖI M5' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M6: máy báo xong → lịch sử "máy" của ngày + "Máy làm xong 1/1 việc" =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_chu);
+    select to_char(x, 'YYYY-MM-DD') into dK from generate_series((th1 || '-01')::date, public.vn_now()::date - 1, interval '1 day') x
+     where to_char(x, 'YYYY-MM-DD') not in (d1, d2) and not exists (select 1 from public.hrm_sua_so s where s.ngay = to_char(x, 'YYYY-MM-DD')) order by x limit 1;
+    insert into public.bln_ngay(ngay, dang_chot, nguon, chot_luc, chot_boi) values (dK, true, 'nut', '2000-01-01 00:00:00', acc_chu) on conflict (ngay) do update set dang_chot = true;
+    insert into public.hrm_sua_so(tu, k, loai, nguon, emp, ma, ten, ngay, ca, cs, tien, gc, trang)
+      values (dK::date - (extract(isodow from dK::date)::int - 1), 'x2:999999908', 'cong', 'x2', e1, 'X', 'Người thử', dK, ca1, cs1, 115000, 'thử', 'cho') returning id into vL;
+    m := pg_temp.loi(format('select public.app_hrm_may_ket(%s, true, null, ''may-thu-01'')', vL)); if m <> '' then k := k || ' [kết: ' || m || ']'; end if;
+    if not exists (select 1 from public.bln_ngay_ls where ngay = dK and loai = 'may' and ghi ~ '^[0-9]{2}:[0-9]{2} · lập phiếu cộng · Người thử · .+ · 115\.000đ · xong$') then
+      k := k || ' [dòng máy: ' || coalesce((select string_agg(ghi, ' | ') from public.bln_ngay_ls where ngay = dK), '-') || ']'; end if;
+    if not exists (select 1 from public.bln_ngay_ls where ngay = dK and loai = 'may' and ghi = 'Máy làm xong 1/1 việc') then k := k || ' [dòng làm xong]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M6' else ' · LỖI M6' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M7: việc lỗi → Thử lại (app_bln_viec p_lai) → về chờ máy, có lịch sử sửa lại =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_chu);
+    update public.hrm_sua_so set trang = 'loi', loi = 'thử lỗi' where id = vC;
+    m := pg_temp.loi(format('select public.app_bln_viec(%L, ''[]''::jsonb, ''{}''::bigint[], array[%s]::bigint[])', d1, vC));
+    if m <> '' then k := k || ' [thử lại: ' || m || ']'; end if;
+    if (select trang from public.hrm_sua_so where id = vC) is distinct from 'cho' then k := k || ' [không về chờ]'; end if;
+    if not exists (select 1 from public.bln_ngay_ls where ngay = d1 and loai = 'sua_lai') then k := k || ' [lịch sử sửa lại]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M7' else ' · LỖI M7' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M8: (thêm) "Máy gỡ lịch" kiểu B — web không ghi người này cả ngày: việc gq chỉ nhận khi có dấu anh chọn (b) =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_chu);
+    select e.id into eB from public.employees e where not coalesce(e.is_outsider, false)
+       and not exists (select 1 from public.app__gio_ngay(d1, d1, e.id) g where g.employee_id = e.id)
+       and not exists (select 1 from public.shift_covers c join public.shift_reports s2 on s2.id = c.report_id where s2.work_date = d1 and (c.absent_id = e.id or c.helper_id = e.id))
+     order by e.id limit 1;
+    kB := 'gq:' || eB || ':' || dn1 || ':' || cs1;
+    jq := jsonb_build_array(jsonb_build_object('k', kB, 'loai', 'lich', 'nguon', 'gq', 'e', eB, 'ma', 'X', 'ten', 'Người thử B', 'd', d1, 'ca', '', 'cs', cs1, 'tien', 200000, 'gc', 'thử kiểu B'));
+    m := pg_temp.loi(format('select public.app_bln_viec(%L, %L::jsonb, ''{}''::bigint[])', d1, jq));
+    if m !~ 'không khớp ca web' then k := k || ' [không dấu b: ' || m || ']'; end if;
+    m := pg_temp.loi(format('select public.app_bln_viec(%L, %L::jsonb, ''{}''::bigint[])', d1, jsonb_set(jq, '{0,b}', 'true')));
+    if m <> '' then k := k || ' [có dấu b: ' || m || ']'; end if;
+    if not exists (select 1 from public.hrm_sua_so s9 where s9.k = kB and s9.trang = 'cho') then k := k || ' [không vào sổ]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M8' else ' · LỖI M8' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M9: (thêm) "Cho máy sửa lại" việc đã thấy trên HRM → dòng cũ 'lam_lai', việc mới cùng khoá vào sổ, mang khoá dòng =====
+  k := '';
+  begin
+    perform pg_temp.vai(u_chu);
+    update public.hrm_sua_so s9 set trang = 'da_thay' where s9.k = kB and s9.trang = 'cho' returning s9.id into v4;
+    m := pg_temp.loi(format('select public.app_bln_viec(%L, %L::jsonb, ''{}''::bigint[])', d1, jsonb_set(jsonb_set(jq, '{0,b}', 'true'), '{0,dong}', '"M9|dong"')));
+    if m <> '' then k := k || ' [làm lại: ' || m || ']'; end if;
+    if (select trang from public.hrm_sua_so where id = v4) is distinct from 'lam_lai' then k := k || ' [dòng cũ: ' || coalesce((select trang from public.hrm_sua_so where id = v4), '?') || ']'; end if;
+    execute 'select count(*) from public.hrm_sua_so where k = $1 and trang = ''cho'' and dong = ''M9|dong''' into n using kB;
+    if n <> 1 then k := k || ' [việc mới: ' || n || ']'; end if;
+    if ((public.app__bln_ngay_j(d1) -> 'may' ->> 'tong')::int) <> (select count(*) from public.hrm_sua_so where ngay = d1 and nguon <> 'kh' and trang not in ('huy', 'lam_lai')) then k := k || ' [đếm việc]'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M9' else ' · LỖI M9' || k end; dat := dat + (k = '')::int;
+
+  -- ===== M10: (thêm) "Anh tự sửa trên HRM" — Chủ / Quản lý tổng bật / tắt trên một dòng của ngày đã chốt;
+  --        dòng mới (lúc chốt không có) thì thêm dòng tối thiểu, tắt thì bỏ dòng đó =====
+  k := '';
+  begin
+    insert into public.bln_ngay_so(ngay, dong, emp, ma, cs, ca, kieu, web, hrm, dich, cach)
+      values (d1, 'M10|co', e1, 'X', cs1, ca1, 'lam', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'khop') on conflict (ngay, dong) do nothing;
+    perform pg_temp.vai(u_ql);
+    m := pg_temp.loi(format('select public.app_bln_dong_tu_sua(%L, %L, true)', d1, 'M10|co'));
+    if m !~ 'Chỉ Chủ / Quản lý tổng' then k := k || ' [QL cơ sở: ' || m || ']'; end if;
+    perform pg_temp.vai(u_qlt);
+    m := pg_temp.loi(format('select public.app_bln_dong_tu_sua(%L, %L, true)', d1, 'M10|co')); if m <> '' then k := k || ' [bật: ' || m || ']'; end if;
+    if (select tu_sua_luc from public.bln_ngay_so where ngay = d1 and dong = 'M10|co') is null then k := k || ' [không đặt tu_sua_luc]'; end if;
+    if not exists (select 1 from public.bln_ngay_ls where ngay = d1 and loai = 'tu_sua' and dong = 'M10|co') then k := k || ' [lịch sử tự sửa]'; end if;
+    m := pg_temp.loi(format('select public.app_bln_dong_tu_sua(%L, %L, true)', d1, 'M10|moi')); if m <> '' then k := k || ' [dòng mới: ' || m || ']'; end if;
+    if (select tu_sua_luc from public.bln_ngay_so where ngay = d1 and dong = 'M10|moi') is null then k := k || ' [dòng mới không có]'; end if;
+    m := pg_temp.loi(format('select public.app_bln_dong_tu_sua(%L, %L, false)', d1, 'M10|moi')); if m <> '' then k := k || ' [tắt dòng mới: ' || m || ']'; end if;
+    if exists (select 1 from public.bln_ngay_so where ngay = d1 and dong = 'M10|moi') then k := k || ' [dòng mới còn sau khi tắt]'; end if;
+    m := pg_temp.loi(format('select public.app_bln_dong_tu_sua(%L, %L, false)', d1, 'M10|co')); if m <> '' then k := k || ' [tắt: ' || m || ']'; end if;
+    if (select tu_sua_luc from public.bln_ngay_so where ngay = d1 and dong = 'M10|co') is not null then k := k || ' [tắt không xoá]'; end if;
+    if not exists (select 1 from public.bln_ngay_so where ngay = d1 and dong = 'M10|co') then k := k || ' [tắt xoá mất dòng lúc chốt]'; end if;
+    m := pg_temp.loi(format('select public.app_bln_dong_tu_sua(%L, %L, true)', d2, 'M10|co'));
+    if m !~ 'chưa chốt' then k := k || ' [ngày chưa chốt: ' || m || ']'; end if;
+  exception when others then k := k || ' [lỗi: ' || sqlerrm || ']'; end;
+  o := o || case when k = '' then ' · ĐẠT M10' else ' · LỖI M10' || k end; dat := dat + (k = '')::int;
+
+  raise exception 'REPORT>> %', format('D1=%s D2=%s%s · %s%s/19 nhóm', d1, d2, o, case when dat = 19 then 'ĐẠT ' else 'HỎNG — ĐẠT ' end, dat);
 end $bai$;
