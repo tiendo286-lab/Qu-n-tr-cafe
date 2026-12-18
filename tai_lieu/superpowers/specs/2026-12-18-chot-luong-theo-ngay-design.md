@@ -24,6 +24,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
    - Người không có ca trên web mà HRM có đủ check in / check out: **"Vẫn bắt chọn như đã chọn"** (giữ điểm 4 mục 11).
 9. Khi xem bản vẽ: **"t chưa thấy ghi x2 làm hộ ai, nghỉ do lý do"** → mỗi dòng ghi rõ dưới tên (mục 7).
 10. Anh hỏi **"người phát sinh hrm bị trừ hoặc có ca sẽ hiện ở đâu"** → em chỉ chỗ (thẻ Cần xử lý + dòng "Không có ca" trong khối cơ sở; sau chốt là báo đỏ) và báo hai chỗ bản vẽ còn thiếu. Hỏi bằng nút, anh chọn: phiếu trừ / phiếu cộng có trên HRM mà web không lập → **"Bắt chọn trước khi chốt"** (mục 6B).
+11. Khi em nói sửa thiết kế lâu vì vẽ cả máy tính lẫn điện thoại: **"sẽ chỉ vẽ bản web"** → bản vẽ chỉ còn bản máy tính.
 
 ## 2. Ý tưởng
 
@@ -146,7 +147,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
   5. Dòng **Cộng cả ngày** Web | HRM (lương giờ, không tính Lela Box). Tổng theo quán đã nằm ở dòng đầu từng khối cơ sở, không cần bảng riêng.
 - **Cuối tháng** (thẻ riêng): bước 6–11, mỗi bước một khung có dấu ✓; bước 9 tự đếm "28 / 31 ngày ✅".
 - **Theo nhân viên** (thẻ có sẵn): mỗi người — số ngày đã chốt, lương đã chốt (web) | HRM, chênh.
-- **Điện thoại 390**: dải ngày vuốt ngang, các danh sách xếp dọc, lương cả ngày: dòng đầu từng cơ sở (Web | HRM · chênh · nút "+N khớp" để hiện người khớp), dưới là khối từng người lệch, ghi ca của người đó (không bảng ngang).
+- **Điện thoại 390** (không vẽ mẫu — anh 18/12: "sẽ chỉ vẽ bản web"; có cần bản điện thoại riêng hay không, hỏi anh lúc lên kế hoạch): dải ngày vuốt ngang, các danh sách xếp dọc, lương cả ngày: dòng đầu từng cơ sở (Web | HRM · chênh · nút "+N khớp" để hiện người khớp), dưới là khối từng người lệch, ghi ca của người đó (không bảng ngang).
 - Bỏ: khung Chốt tuần (thay bằng Chốt ngày), lịch 31 ô kiểu cũ, các khung giải thích luôn mở (gập lại).
 
 ## 8. Ngày đã chốt
