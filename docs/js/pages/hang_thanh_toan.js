@@ -39,10 +39,17 @@ export function traKhoHop(da, D, sau) {
     <label class="field"><span>Ngày trả</span><input class="input" type="date" name="ngay" value="${D.today}" max="${D.today}"></label>
     <label class="field"><span>Lấy từ</span><select class="input" name="ht"><option value="chuyen_khoan">Quỹ ngoài · tài khoản</option><option value="tien_mat">Quỹ ngoài · tiền mặt</option></select></label>
     <label class="field"><span>Nội dung (không bắt buộc)</span><input class="input" name="nd" maxlength="300" autocomplete="off"></label>
-    <div class="tt-err" role="alert"></div>
+    <div class="tt-thang" aria-live="polite"></div><div class="tt-err" role="alert"></div>
     <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm" type="submit">Ghi trả kho ${vnd(tong)}</button></div></form>`);
   d.querySelector('[data-x]').addEventListener('click', () => d.close());
   const v = (n) => (d.querySelector(`[name=${n}]`)?.value || '').trim();
+  // 18/12 (tệp 321): tháng của ngày trả đã có lần trả kho → báo trước, khoá nút Ghi (máy chủ vẫn chặn lúc ghi)
+  const kiemThang = async () => { const n = v('ngay'); let cu = null;
+    try { cu = await rpc('app_kho_tra_thang', { p_ngay: n }); } catch (_) { /* không đọc được: máy chủ vẫn chặn lúc ghi */ }
+    if (v('ngay') !== n) return;
+    d.querySelector('.tt-thang').innerHTML = cu ? str(html`<div class="alert warn">Tháng ${n.slice(5, 7)}/${n.slice(0, 4)} đã có một lần trả kho (ngày ${String(cu).slice(8, 10)}/${String(cu).slice(5, 7)}) — mỗi tháng trả một lần. Muốn trả lại thì Chủ huỷ lần trả cũ ở Quỹ kho rồi tích gộp các phiếu.</div>`) : '';
+    d.querySelector('button[type=submit]').disabled = !!cu; };
+  d.querySelector('[name=ngay]').addEventListener('change', kiemThang); kiemThang();
   d.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); khoaNut(d, async () => {
     try { await rpc('app_kho_tra', { p: { ids: da.map((r) => r.id), tong, ngay: v('ngay'), hinh_thuc: v('ht'), noi_dung: v('nd') } }); d.close(); flash('Đã ghi trả kho — chờ kế toán nhận tiền.', 'ok', { href: '#/quan-ly/quy-kho', text: 'Xem ở Quỹ kho ›' }); sau(); }
     catch (e) { d.querySelector('.tt-err').innerHTML = str(html`<div class="alert error">${e.message}</div>`); } }); });

@@ -691,6 +691,7 @@ export function makeNh(T, me) {
     },
     // tệp 292 (anh Tiến 08/12): thanh toán kho theo từng phiếu — Chủ tích phiếu đủ bước, trả đúng tổng các phiếu đã tích
     app_hh_tt({ p_month, p_branch }) {
+      if (p_month == null && window.__TA_LOI) throw new Error('Mất mạng (thử)');   // bài flow_ivt2: danh sách mọi tháng đọc lỗi
       const kho = ['chu', 'ql_tong'].includes(me.role) || can('ke_toan');
       if (!kho && !can('doi_soat')) throw new Error('Bạn không có quyền xem.');
       const mine = (br) => kho || (T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br);

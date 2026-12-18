@@ -450,7 +450,7 @@ export async function render({ params, can }) {
   try {
     // TA: mọi phiếu chưa trả xong (mọi tháng, mọi quán) — lần trả kho gộp mọi phiếu Chủ đã tích (mỗi tháng trả một lần, tệp 319)
     [nh, tt, TA, LO] = await Promise.all([rpc('app_nh_list', { p_month: thang, p_branch: cn }), rpc('app_hh_tt', { p_month: thang, p_branch: cn }),
-      rpc('app_hh_tt', { p_month: null, p_branch: null }), rpc('app_gh_lech_open', { p_branch: cn }).catch(() => null)]);
+      can('ke_toan') ? rpc('app_hh_tt', { p_month: null, p_branch: null }).catch(() => false) : null, rpc('app_gh_lech_open', { p_branch: cn }).catch(() => null)]);
   } catch (e) {
     return { title: 'Hàng hoá', html: html`${HH_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}<div class="alert warn" id="ivt-loi">Chưa đọc được danh sách phiếu: ${e.message || 'lỗi mạng'}. <button type="button" class="btn sm" id="ivt-lai">Thử lại</button></div></div>`,
       mount() { $('#ivt-lai')?.addEventListener('click', () => rerender()); } };
@@ -480,6 +480,7 @@ export async function render({ params, can }) {
   const tong = html`<section class="ivt-tong" id="ivt-tong">${o('tong', `Tổng tiền hàng tháng ${thg(thang)}`, T.tong)}${o('tra', 'Trả được (chưa trả)', T.traDuoc)}${o('vuong', 'Còn vướng', T.vuong)}${o('datra', 'Đã trả kho', T.daTra)}</section>`;
   const dai = html`<div class="st-meta" id="ivt-chu">Trả được = đủ bước và kế toán đã tích <b>Đã nhập kho IVT</b> (bước 5). Còn ${CN.length} phiếu chờ kế toán nhập kho IVT. Mỗi tháng trả kho một lần.</div>`;
   // ---- trả kho (tệp 319): Chủ tích trong dòng; lần trả lấy MỌI phiếu Chủ đã tích chưa trả (mọi tháng, mọi quán) vì mỗi tháng chỉ trả một lần
+  const taLoi = TA === false;   // 18/12: danh sách mọi tháng đọc lỗi → trang vẫn hiện phiếu tháng, Chủ thấy báo, Trả kho khoá
   const da = ((TA && TA.rows) || []).filter((r) => r.tick && !r.tra);
   const tongDa = da.reduce((t, r) => t + Number(r.total || 0), 0);
   const con = P.filter((p) => p.traDuoc && !(p.ct || {}).tick);   // "Tích hết": phiếu trả được đang hiện (tháng + cơ sở đang lọc)
@@ -487,7 +488,7 @@ export async function render({ params, can }) {
   const lhp = (tt && tt.lhp) || {}; const noLhp = Number((tt && tt.no_lhp) || 0);
   const buLy = !da.length ? '' : da.some((r) => r.branch_id !== lhp.id) ? `Bù trừ chỉ dùng cho phiếu của ${lhp.code}` : noLhp <= 0 ? `Kho không nợ ${lhp.code}` : tongDa > noLhp ? `Vượt số kho đang nợ ${lhp.code} (${vnd(noLhp)}) — bỏ bớt tích` : '';
   const thangDa = [...new Set(da.map((r) => String(r.work_date).slice(0, 7)))].sort().map(thg).join(', ');
-  const pay = CHU || (tt && tt.can_bu && da.length) ? html`<section class="ivt-pay" id="ivt-pay"><div class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích để trả kho (mọi tháng, mọi cơ sở)</span><b>${da.length} phiếu · ${vnd(tongDa)}</b>
+  const pay = CHU || (tt && tt.can_bu && da.length) ? html`<section class="ivt-pay" id="ivt-pay">${taLoi ? html`<div class="alert warn" id="ivt-ta-loi">Chưa đọc được danh sách phiếu đã tích (mọi tháng, mọi cơ sở) — tải lại trang rồi mới trả kho.</div>` : ''}<div class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích để trả kho (mọi tháng, mọi cơ sở)</span><b>${da.length} phiếu · ${vnd(tongDa)}</b>
         <span class="tt-sum-q">${da.length ? `${theoQuan(da)} · phiếu tháng ${thangDa}` : CHU ? 'Tích ô đầu dòng các phiếu trả được rồi bấm Trả kho — mỗi tháng trả một lần.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span></div>
       <div class="tt-sum-n">${CHU ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tongDa)}</button>` : ''}
         ${tt && tt.can_bu && da.length ? html`<button type="button" class="btn secondary" id="tt-bu" ${buLy ? 'disabled' : ''} title="${buLy}">Bù trừ với tiền kho nợ ${lhp.code}</button>${buLy ? html`<span class="tt-sum-q" id="tt-bu-ly">${buLy}</span>` : ''}` : ''}</div></div>

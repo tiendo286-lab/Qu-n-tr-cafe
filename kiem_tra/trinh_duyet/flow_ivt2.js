@@ -74,6 +74,7 @@ export default async ({ sleep, out }) => {
       check(path() === '#/hang-hoa' && !!$('#ivt-page') && !$('.hh-tabs'), `Mở "Hàng hoá" là trang mới, không còn 3 thẻ cũ (${location.hash})`);
       await go(`#/hang-hoa?tab=tt&cn=${lhp.id}&thang=2026-11`, '#ivt-page');
       check(path() === '#/hang-hoa' && !prm().has('tab') && prm().get('cn') === String(lhp.id) && prm().get('thang') === '2026-11' && txt($('#ivt-cs a.on')) === csOf(lhp), `Đường cũ thẻ Thanh toán kho → trang mới, giữ cơ sở + tháng (${location.hash})`);
+      if (me.perms.doi_soat || me.perms.ke_toan) check(prm().get('xem') === 'tra' && /^Trả được/.test(txt($('#ivt-xem a.on'))), `Đường cũ thẻ Thanh toán kho mở sẵn lọc "Trả được" (${location.hash})`);
       await go('#/hang-hoa/ivt?thang=2026-11&xem=vuong', '#ivt-page');
       check(path() === '#/hang-hoa' && prm().get('xem') === 'vuong' && /^Còn vướng/.test(txt($('#ivt-xem a.on'))), `Đường trang mẫu /hang-hoa/ivt → /hang-hoa, giữ lọc (${location.hash})`);
       await go(`#/hang-hoa/nhan?cn=${lhp.id}`, '#ivt-page');
@@ -90,7 +91,9 @@ export default async ({ sleep, out }) => {
       check(all('.hh-tabs a').every((a) => /^#\/hang-hoa\/cu/.test(a.getAttribute('href'))), 'Danh sách cũ: các thẻ ở lại danh sách cũ'); }
     // ---- trang một phiếu + màn đối soát: dòng "Đã nhập kho IVT", mở lại theo bước (tệp 318)
     { await go(`#/hang-hoa?id=${P1.id}`, '.hh-wrap');
+      if (kt || chu) check(!!$('#hh-kt') && !$('#hh-kt-reopen') && /bỏ tích/.test(txt($('#hh-kt'))), `Phiếu đã tích Đã nhập kho IVT: trang một phiếu không còn "Mở lại" của kế toán, ghi bỏ tích trước (${txt($('#hh-kt'))})`);
       check(/Đã nhập kho IVT/.test(txt($('#hh-ivt'))) && /04\/11/.test(txt($('#hh-ivt'))) && /· .*(Kế toán thử|TK 7)/.test(txt($('#hh-ivt'))), `Trang một phiếu: dòng "Đã nhập kho IVT ngày · ai tích" (${txt($('#hh-ivt'))})`);
+      if (kt || chu) { await go(`#/hang-hoa?id=${P3.id}`, '.hh-wrap'); check(!!$('#hh-kt-reopen'), 'Phiếu kế toán soát xong, chưa tích nhập kho IVT: còn nút "Mở lại"'); }
       await go(`#/hang-hoa?id=${K2.id}`, '.hh-wrap');
       check(!!$('#hh-molai-ql') === (kt || chu), kt || chu ? 'Kế toán / Chủ: trang một phiếu có "Mở lại bước quản lý soát… (ghi lý do)"' : 'Quản lý: trang một phiếu không có nút mở lại bước quản lý của kế toán');
       if (kt || chu) { $('#hh-molai-ql').click(); await sleep(400); const dl = $('dialog[open]');
@@ -165,6 +168,10 @@ export default async ({ sleep, out }) => {
       check(!$('#tt-tra') && !$('#tt-het') && !$('#tt-bohet') && all('input.tt-chk').every((x) => x.disabled), 'Quản lý: không tích, không trả kho');
       if (qlt) check(!!row(P2), 'Quản lý tổng: thấy phiếu mọi cơ sở');
     }
+    { window.__TA_LOI = true; await go(U, '#ivt-page'); await sleep(300);   // danh sách phiếu đã tích (mọi tháng) đọc lỗi
+      check(!$('#ivt-loi') && !!($('#ivt-list') || $('#ivt-rong')), `Danh sách mọi tháng đọc lỗi: trang vẫn hiện phiếu tháng (${txt($('#ivt-loi')).slice(0, 80)})`);
+      if (chu) check(!!$('#ivt-ta-loi') && !!$('#tt-tra')?.disabled, `Chủ: báo chưa đọc được phiếu đã tích, nút Trả kho khoá (${txt($('#ivt-ta-loi'))})`);
+      window.__TA_LOI = false; await go(U, '#ivt-page'); }
     if (chu) {   // ⑥ Chủ tích phiếu trong dòng + trả kho, mỗi tháng một lần
       const chk = (x) => row(x)?.querySelector('input.tt-chk');
       check(!!chk(H) && chk(H).disabled && /Chưa tích Đã nhập kho IVT/.test(txt(row(H))), `Phiếu tách hàng thừa: Chủ có ô tích, mờ tới khi kế toán tích nhập kho IVT (${txt(row(H)).slice(0, 100)})`);
@@ -179,7 +186,13 @@ export default async ({ sleep, out }) => {
       check(!!dl && /Lấy từ tiền đã thu về của quán/.test(txt(dl)) && !dl.querySelector('[name=so]') && txt(dl).includes(vnd(150000)), 'Hộp Trả kho như cũ: không có ô số tiền, đúng tổng');
       dl?.querySelector('form')?.requestSubmit(); await sleep(1800);
       check(/Chờ kế toán nhận tiền/.test(o(P1, 'tra')) && chk(P1)?.disabled, `Trả xong: phiếu "Chờ kế toán nhận tiền", ô tích khoá (${o(P1, 'tra')})`);
-      chk(P4).click(); await sleep(1400); $('#tt-tra').click(); await sleep(500); dl = $('dialog[open]'); dl?.querySelector('form')?.requestSubmit(); await sleep(1500);
+      chk(P4).click(); await sleep(1400); $('#tt-tra').click(); await sleep(1100); dl = $('dialog[open]');
+      const nutGhi = dl?.querySelector('button[type=submit]'); const ngayO = dl?.querySelector('[name=ngay]');
+      check(/đã có một lần trả kho/.test(txt(dl?.querySelector('.tt-thang'))) && !!nutGhi?.disabled, `Mở hộp Trả kho khi tháng đã trả: báo trước, nút Ghi khoá (${txt(dl?.querySelector('.tt-thang')).slice(0, 90)})`);
+      if (ngayO) { ngayO.value = '2026-01-15'; ngayO.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900); }
+      check(!txt(dl?.querySelector('.tt-thang')) && nutGhi && !nutGhi.disabled, 'Đổi sang tháng chưa trả: hết báo, nút Ghi mở lại');
+      if (ngayO) { ngayO.value = ngayO.max; ngayO.dispatchEvent(new Event('change', { bubbles: true })); await sleep(900); }
+      dl?.querySelector('form')?.requestSubmit(); await sleep(1500);
       check(/mỗi tháng trả một lần/.test(txt($('dialog[open] .tt-err'))), `Lần trả thứ hai cùng tháng: máy chủ chặn, hộp ghi rõ (${txt($('dialog[open] .tt-err')).slice(0, 120)})`);
       $('dialog[open] [data-x]')?.click(); await sleep(300);
       window.__P5.kho.gd.push({ id: 991, loai: 'muon_ck', trang_thai: 'xong', ngay: '2026-11-01', so_tien: 500000, rows: [] });

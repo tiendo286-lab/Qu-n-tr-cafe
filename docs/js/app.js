@@ -430,7 +430,7 @@ export async function render() {
   if (path === '/hang-hoa' && !params.id && (can('doi_soat') || can('ke_toan')) && (params.tab || ['cho', 'nhan', 'ds', 'lech'].includes(params.xem))) {
     const { tab, xem, ...keep } = params;
     if (xem === 'lech') return go('/hang-hoa/cu?' + new URLSearchParams({ ...keep, xem }).toString());   // ?tab=bc|tt|chot: trang mới giữ cơ sở + tháng
-    const v = xem === 'cho' || xem === 'nhan' ? 'vuong' : xem === 'ds' ? '' : xem || '';
+    const v = xem === 'cho' || xem === 'nhan' ? 'vuong' : xem === 'ds' ? '' : xem || (tab === 'tt' ? 'tra' : '');   // 18/12: thẻ Thanh toán kho cũ → lọc "Trả được"
     const q = new URLSearchParams({ ...keep, ...(v ? { xem: v } : {}) }).toString(); return go('/hang-hoa' + (q ? '?' + q : ''));
   }
   if (path === '/dao-tao/phan-cong') return go('/cong-viec/dao-tao');   // 28/11: Phân công đào tạo gộp vào trang Đào tạo (giữ đường cũ trong thông báo)

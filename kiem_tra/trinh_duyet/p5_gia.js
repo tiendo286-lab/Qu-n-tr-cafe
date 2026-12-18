@@ -62,6 +62,8 @@ export function makeP5(T, me, CA) {
     app_kho_ghi(a) { trung(a); if (!['chu', 'kt'].includes(ro())) throw new Error('Chỉ Chủ hoặc Kế toán làm được việc này.'); const p = a.p; P.log.push(['app_kho_ghi', p.loai]);
       if (!['chi', 'muon_ck', 'chi_khac', 'thu_khac'].includes(p.loai)) throw new Error('Loại giao dịch không hợp lệ.'); if (p.loai !== 'muon_ck' && !(p.noi_dung || '').trim()) throw new Error('Ghi nội dung.');
       if (['chi', 'chi_khac'].includes(p.loai) && p.so_tien > ton()) throw new Error('Tài khoản kho không đủ.'); return them({ loai: p.loai, ngay: p.ngay, so_tien: p.so_tien, noi_dung: p.noi_dung, hinh_thuc: p.hinh_thuc }); },
+    app_kho_tra_thang({ p_ngay }) { if (!ro()) throw new Error('Bạn không có quyền xem Quỹ kho.'); if (!/^\d{4}-\d{2}-\d{2}$/.test(p_ngay || '')) return null;   // tệp 321: tháng của ngày trả đã có lần trả kho chưa (để báo trước)
+      const cu = K.gd.filter((k) => k.loai === 'tra_kho' && !k.huy_at && String(k.ngay).slice(0, 7) === p_ngay.slice(0, 7)).map((k) => k.ngay).sort()[0]; return cu || null; },
     app_kho_tra(a) {   // tệp 292 (anh Tiến 08/12): trả đúng các phiếu Chủ đã tích — không có ô số tiền, máy chủ kiểm lại tổng
       if (me.role !== 'chu') throw new Error('Chỉ Chủ ghi trả kho.'); trung(a); const p = a.p || {}; const ids = [...new Set(p.ids || [])]; if (!ids.length) throw new Error('Tích ít nhất một phiếu.');
       const tt = T.__tt; let tot = 0; const g = new Map(); const q = new Map();

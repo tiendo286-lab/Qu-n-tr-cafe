@@ -322,7 +322,7 @@ async function detailPage(id, can) {
       <div class="alert error" id="hh-kt-err" hidden></div>
       <div class="toolbar"><button type="button" class="btn" id="hh-kt-done">Kế toán đối soát xong</button></div></section>`
     : kt && d.kt_at ? html`<section class="card stack" style="gap:6px" id="hh-kt"><div>✓ Kế toán đã đối soát xong${d.kt_by ? ` · ${d.kt_by}` : ''} · ${String(d.kt_at).slice(11, 16)} ${dmy(String(d.kt_at).slice(0, 10))}</div>
-      <div><button type="button" class="btn sm secondary" id="hh-kt-reopen">Mở lại</button></div></section>` : '';
+      ${d.ivt_at ? html`<div class="st-meta">Đã tích "Đã nhập kho IVT" — muốn mở lại thì bỏ tích ở trang Hàng hoá trước.</div>` : html`<div><button type="button" class="btn sm secondary" id="hh-kt-reopen">Mở lại</button></div>`}</section>` : '';
   // tệp 224: món thừa có thể là hàng giao bù của lần nhận trước — quản lý ghi "Số tính là giao bù" trước khi đối soát xong
   const buEd = qlCs && st === 'soat';
   const buLine = (x) => html`<div class="hh-bu-l"><b>${x.name} thừa ${q3(x.thua)}${x.unit ? ' ' + x.unit : ''} — có thể là hàng giao bù</b>
