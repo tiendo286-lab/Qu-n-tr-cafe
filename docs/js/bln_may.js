@@ -8,10 +8,10 @@
 // 17/12 (tệp 316): bù giờ quên chấm công — "Bù giờ ra 12:35", giữ phạt quên chấm, không ± tiền, KHÔNG có Hoàn lại (HRM không gỡ riêng một giờ được).
 // 18/12 (tệp 317, phần 4 — anh Tiến chốt "XOÁ CA"): HRM tự phạt mà web không phạt → "Gỡ lịch Ca Sáng" (nghỉ đã duyệt) / "Gỡ mọi lịch ở LHP" (đổi quán);
 //   nghỉ nhờ quản lý tìm: gỡ lịch + phiếu trừ đi chung một ô tích (banViec). Hoàn lại = máy thêm lại đúng hàng lịch đã gỡ.
-import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, doiHrm, fileCu, hangCa, laGo, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.18.9';
-import { napTuan } from './hrm_may.js?v=2026.12.18.9';
-import { rpc } from './sb.js?v=2026.12.18.9';
-import { html } from './ui.js?v=2026.12.18.9';
+import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, doiHrm, fileCu, hangCa, laGo, ngayTuan, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.18.10';
+import { napTuan } from './hrm_may.js?v=2026.12.18.10';
+import { rpc } from './sb.js?v=2026.12.18.10';
+import { html } from './ui.js?v=2026.12.18.10';
 
 // Dòng con nằm trong ô trải 15 cột của bảng 1060px: phần chữ dính mép trái vùng cuộn và gói trong bề ngang đang thấy (100cqw của .bln-cuon) → không phải kéo ngang.
 export const MAY_CSS = `#bln .bln-cuon{container-type:inline-size}
