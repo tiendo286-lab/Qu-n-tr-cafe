@@ -4,21 +4,21 @@
 // Số liệu: app_bc_luong_ngay (tệp 304) + app_bang_cong + app_bc_hrm + file Báo cáo lương đã lưu (app_bc_hrm_file). Phép tính ở ../bang_luong_ngay_tinh.js.
 // 16/12 tối (anh Tiến chốt "Gộp vào một bảng" → "Chốt, dòng con"): việc MÁY sửa trên HRM của tuần đã Chốt tuần nằm ngay ở bảng Theo ngày — dòng xanh
 // "└ Máy sửa HRM" dưới người đó, thanh tuần trên bảng ngày (tích / cho máy làm / tự lập / sổ), lịch có gạch tuần đã chốt + "N việc máy" + "N quên giờ" (../bln_may.js).
-import { docTrang } from '../bang_cong_hrm.js?v=2026.12.18.8';
-import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.18.8';
-import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.18.8';
-import { apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.18.8';
-import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo, quenGio } from '../bang_luong_ngay_tinh.js?v=2026.12.18.8';
-import { xlsx } from '../excel.js?v=2026.12.18.8';
-import { MAX_VIEC, laGo, mayLo } from '../hrm_tuan_tinh.js?v=2026.12.18.8';
-import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.18.8';
-import { quenNho } from '../hrm_may.js?v=2026.12.18.8';
-import { MAY_CSS, demMay, dongCon, ganViec, goiGui, laViec, napMay, thanhTuan, tichBar, tichCua, tichViec } from '../bln_may.js?v=2026.12.18.8';
-import { TUAN_CSS, bamTuan, tuanHtml } from '../bln_tuan.js?v=2026.12.18.8';   // khung Chốt tuần đầu trang (16/12 tối, thay thẻ Chốt tuần ở Duyệt theo buổi)
-import { rpc } from '../sb.js?v=2026.12.18.8';
-import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.18.8';
-import { render as rerender } from '../app.js?v=2026.12.18.8';
-import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.18.8';
+import { docTrang } from '../bang_cong_hrm.js?v=2026.12.18.9';
+import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.18.9';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.18.9';
+import { apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.18.9';
+import { CA, CS, LUONG_LECH, theoNhanVien, locNhanVien, bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo, quenGio } from '../bang_luong_ngay_tinh.js?v=2026.12.18.9';
+import { xlsx } from '../excel.js?v=2026.12.18.9';
+import { MAX_VIEC, laGo, mayLo } from '../hrm_tuan_tinh.js?v=2026.12.18.9';
+import { ctCss, ctHrm } from '../hrm_ct.js?v=2026.12.18.9';
+import { quenNho } from '../hrm_may.js?v=2026.12.18.9';
+import { MAY_CSS, demMay, dongCon, ganViec, goiGui, laViec, napMay, thanhTuan, tichBar, tichCua, tichViec } from '../bln_may.js?v=2026.12.18.9';
+import { TUAN_CSS, bamTuan, tuanHtml } from '../bln_tuan.js?v=2026.12.18.9';   // khung Chốt tuần đầu trang (16/12 tối, thay thẻ Chốt tuần ở Duyệt theo buổi)
+import { rpc } from '../sb.js?v=2026.12.18.9';
+import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.18.9';
+import { render as rerender } from '../app.js?v=2026.12.18.9';
+import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.18.9';
 
 export const perm = 'bao_cao';
 
