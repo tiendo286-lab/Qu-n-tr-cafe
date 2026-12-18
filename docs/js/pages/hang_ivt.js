@@ -99,6 +99,11 @@ const CSS = html`<style>
 
 const o1 = (k, x) => html`<span class="pill ${x.kieu} ivt-o" data-o="${k}"><i>${O_TEN[k]}</i> <b>${x.chu}</b></span>`;
 
+// hộp nhập: đang gửi thì khoá nút, bấm thêm bị bỏ qua (rà soát tệp 322 — không gửi hai lần)
+const mot = (fm, fn) => fm.addEventListener('submit', async (ev) => { ev.preventDefault(); if (fm.dataset.gui) return;
+  const nut = fm.querySelector('[type=submit]'); fm.dataset.gui = '1'; if (nut) nut.disabled = true;
+  try { await fn(); } finally { delete fm.dataset.gui; if (nut) nut.disabled = false; } });
+
 // nút việc của một phiếu: dẫn sang đúng màn cũ theo bước đang chờ
 function viec(p, can) {
   const ai = p.cho ? p.cho.ai : '';
@@ -256,7 +261,7 @@ async function soatBam(e) {
     <div class="st-meta">Kế toán sẽ thấy cả 3 số và quyết số cuối.</div><div class="ql-err"></div>
     <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
   const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-  f.addEventListener('submit', async (ev) => { ev.preventDefault(); const qv = numOf(f.q.value); const nt = f.nt.value.trim();
+  mot(f, async () => { const qv = numOf(f.q.value); const nt = f.nt.value.trim();
     if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số mình thấy.</div>`); return; }
     if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao thấy khác.</div>`); return; }
     try { const r = await rpc('app_nh_check', { p_line: l.id, p_qty: qv, p_note: nt }); dat(l, r && r.qty != null ? r.qty : qv, nt); dl.close(); ve(); }
@@ -287,7 +292,7 @@ async function ktBam(b, box, p) {
     <div class="ql-err"></div>
     <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
   const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-  f.addEventListener('submit', async (ev) => { ev.preventDefault(); const qv = numOf(f.q.value); const nt = f.nt.value.trim();
+  mot(f, async () => { const qv = numOf(f.q.value); const nt = f.nt.value.trim();
     if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số cuối.</div>`); return; }
     if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao chọn số này.</div>`); return; }
     try { await chon(l, qv, nt); dl.close(); moLai(p); }
@@ -320,7 +325,7 @@ async function moLaiBam(b) {
     <label class="field"><span>Lý do (bắt buộc)</span><textarea class="input" name="ly" rows="2" maxlength="300" autocomplete="off"></textarea></label><div class="ql-err"></div>
     <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button><button class="btn sm" type="submit">Mở lại</button></div></form>`);
   const f = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-  f.addEventListener('submit', async (ev) => { ev.preventDefault(); const ly = f.ly.value.trim();
+  mot(f, async () => { const ly = f.ly.value.trim();
     if (!ly) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi lý do mở lại.</div>`); return; }
     try { await rpc('app_hh_mo_lai', { p_id: p.goc.id, p_buoc: buoc, p_reason: ly }); dl.close(); flash('Đã mở lại.'); moLai(p); }
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
@@ -470,7 +475,7 @@ async function buKtBam(b) {
     <div class="ql-err"></div>
     <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu</button></div></form>`);
   const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-  fm.addEventListener('submit', async (ev) => { ev.preventDefault(); const qv = numOf(fm.q.value); const nt = fm.nt.value.trim();
+  mot(fm, async () => { const qv = numOf(fm.q.value); const nt = fm.nt.value.trim();
     if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số chốt.</div>`); return; }
     if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao chốt số này.</div>`); return; }
     try { await goi(qv, nt, false); dl.close(); moLai(p); }

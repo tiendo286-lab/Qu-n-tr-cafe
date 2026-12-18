@@ -30,13 +30,17 @@ function mon(l, daNhan) {
 }
 
 // Món thiếu đang chờ ai (tệp 322): kho còn nợ → Kho tổng; đủ hàng mà còn lần nhận bù chờ quản lý → Quản lý; chờ kế toán chốt số → Kế toán.
+// Rà soát 18/12: nhân viên ghi nhiều hơn quản lý thấy mà kế toán chưa chốt → kế toán quyết trước (số kế toán chốt quyết kho còn nợ bao nhiêu),
+// kể cả khi theo số quản lý kho còn nợ; bước kế toán chỉ khi thật còn lần chờ kế toán.
 // F = thieu[] của app_nh_list (món thiếu còn chờ): got = đã nhận bù (số kế toán → quản lý → nhân viên), cho_ql / cho_kt = số lần nhận bù chờ quản lý / kế toán.
 export function thieuCho(F) {
-  const conNo = (F || []).filter((f) => !(Number(f.got || 0) >= Number(f.qty || 0) - 0.0005));
-  if (conNo.length) return { b: 0, conNo };
-  if ((F || []).some((f) => Number(f.cho_ql || 0) > 0)) return { b: 2, conNo };
-  if ((F || []).length) return { b: 3, conNo };
-  return { b: 4, conNo };
+  const L = F || [];
+  const conNo = L.filter((f) => !(Number(f.got || 0) >= Number(f.qty || 0) - 0.0005));
+  const ktQuyet = L.some((f) => (f.items || []).some((it) => it.ql_at && !it.kt_at && Number(it.nv) > Number(it.ql)));
+  if (conNo.length && !ktQuyet) return { b: 0, conNo };
+  if (L.some((f) => Number(f.cho_ql || 0) > 0)) return { b: 2, conNo };
+  if (ktQuyet || L.some((f) => Number(f.cho_kt || 0) > 0)) return { b: 3, conNo };
+  return { b: L.length ? 0 : 4, conNo };
 }
 
 function motPhieu(d, t, con, tOf) {
@@ -83,8 +87,8 @@ function motPhieu(d, t, con, tOf) {
     else if (!x.recon_at) cho = { ai: `Quản lý ${cs}`.trim(), viec: `soát ảnh ${nMon} món` };
     else if (!coPhieu) cho = { ai: 'Kế toán', viec: 'ghép phiếu IVT khi kho làm xong' };
     else if (!x.kt_at && !tach) cho = { ai: 'Kế toán', viec: 'soát ảnh' };
-    else if (nThieu) { const b = thieuCho(x.thieu).b;   // tệp 322: hàng bù đã về đủ thì chờ quản lý xác nhận / kế toán chốt
-      cho = b === 2 ? { ai: `Quản lý ${cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : b === 3 ? { ai: 'Kế toán', viec: 'chốt số hàng giao bù' } : { ai: 'Kho tổng', viec: `mang sang ${nThieu} món còn thiếu` }; }
+    else if (nThieu) { const { b, conNo } = thieuCho(x.thieu);   // tệp 322: hàng bù đã về đủ thì chờ quản lý xác nhận / kế toán chốt
+      cho = b === 2 ? { ai: `Quản lý ${cs}`.trim(), viec: 'xác nhận hàng kho giao bù' } : b === 3 ? { ai: 'Kế toán', viec: 'chốt số hàng giao bù' } : { ai: 'Kho tổng', viec: `mang sang ${conNo.length || nThieu} món còn thiếu` }; }   // rà soát: chỉ đếm món kho còn nợ
     else if (!daNhapIvt) cho = { ai: 'Kế toán', viec: `sang IVT bấm Nhập kho phiếu ${nnbCua(xnb)}, rồi tích "Đã nhập kho IVT" trên web` };
     else if (thuaCho) cho = { ai: 'Kho tổng', viec: 'làm thêm phiếu IVT cho hàng thừa' };
   }

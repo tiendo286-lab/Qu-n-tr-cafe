@@ -61,6 +61,11 @@ export default async ({ sleep, out }) => {
         for (const k of Object.keys(me.perms)) if (!(k in P1)) delete me.perms[k]; Object.assign(me.perms, P1); }
       await go('#/hang-hoa?id=' + A.id, '#hh-lech');
       check(/Thiếu Sữa đặc thử 2 Hộp — đã nhận bù đủ/i.test(txt($('#hh-lech'))), `PXA3: kế toán chốt xong → món nợ đã nhận bù đủ (${txt($('#hh-lech')).slice(0, 160)})`);
+      { const { DATA } = await import('../test/data.js'); const bInv = () => DATA.delivery_invoices.find((x) => x.id === B.id);
+        const truoc = JSON.stringify([bInv().recon_at, DATA.delivery_lines.filter((l) => l.invoice_id === B.id).map((l) => [l.qty_checked, l.kt_checked_at, l.split_qty])]);
+        let e = ''; try { await rpc('app_gh_recon_reopen', { p_id: B.id, p_reason: 'thử mở lại' }); } catch (er) { e = er.message; }
+        const sau = JSON.stringify([bInv().recon_at, DATA.delivery_lines.filter((l) => l.invoice_id === B.id).map((l) => [l.qty_checked, l.kt_checked_at, l.split_qty])]);
+        check(/Kế toán đã chốt/.test(e) && truoc === sau, `Mở lại PXB3 khi kế toán đã chốt phần bù: bị chặn, phiếu giữ nguyên (${e.slice(0, 90)} · ${truoc === sau ? 'giữ nguyên' : truoc + ' → ' + sau})`); }
       $('#gh-his summary')?.click(); await sleep(1500);
       check(/Nhận bù Sữa đặc thử 2/.test(txt($('#gh-his'))), 'Lịch sử PXA3 có dòng nhận bù trong lần nhận PXB3');
     } else {

@@ -414,7 +414,7 @@ async function reconPage(id, editable0, can) {
                 ${nvNote(l) ? html`<div class="ds-nt">NV: ${nvNote(l)}</div>` : ''}${l.check_note ? html`<div class="ds-nt">QL: ${l.check_note}</div>` : ''}</div>
               <span class="ds-act">${act(l, true)}</span></div>`)}` : ''}</div></section>
       ${BU.length ? html`<section class="card stack" style="gap:8px" id="gh-bu"><h3 class="ds-h">🔁 Hàng giao bù của phiếu này</h3>
-        ${BU.map((f) => { const okq = (f.items || []).filter((x) => x.checked_at).reduce((a, x) => a + Number(x.qty_checked), 0); const closed = f.status === 'xong';
+        ${BU.map((f) => { const okq = (f.items || []).filter((x) => x.checked_at).reduce((a, x) => a + Number(x.kt_at ? x.kt_qty : x.qty_checked), 0);   // rà soát tệp 322: số kế toán chốt mới trừ nợ const closed = f.status === 'xong';
           return html`<div class="bu-f" data-fu="${f.followup_id}"><div class="gh-ch"><b>${f.name} <span class="st-meta">· thiếu ${q3(f.qty)} ${f.unit || ''}</span></b>
               ${f.status === 'huy' ? html`<span class="pill mute">kế toán đã huỷ</span>` : closed ? html`<span class="pill ok">✓ ${f.how === 'nhan_bu' ? 'đã bù đủ' : 'kế toán đã ghép giao bù'}</span>`
                 : (f.items || []).length ? html`<span class="pill warn">đã xác nhận ${q3(okq)}/${q3(f.qty)}</span>${(f.items || []).some((x) => x.checked_at && !x.kt_at) ? html`<span class="pill info">chờ kế toán chốt</span>` : ''}` : html`<span class="pill mute">chưa giao bù</span>`}</div>

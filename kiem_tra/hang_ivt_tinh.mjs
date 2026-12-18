@@ -156,7 +156,21 @@ eq(ghepPhieu({ rows: [NH.rows[6]] }, { rows: [] }).length, 1);
   const c2 = (p) => buocCua(p).buoc[1].chu;
   eq([/chờ kế toán chốt hàng bù/.test(c2(P5)), /mang sang/.test(c2(P5))], [true, false], 'bước ②: chờ kế toán chốt hàng bù');
   eq([/chờ quản lý xác nhận hàng bù/.test(c2(P6)), /mang sang/.test(c2(P6))], [true, false], 'bước ②: chờ quản lý xác nhận hàng bù');
-  eq(/chờ kho mang sang/.test(c2(P7)), true, 'bước ②: kho còn nợ → chờ kho mang sang'); }
+  eq(/chờ kho mang sang/.test(c2(P7)), true, 'bước ②: kho còn nợ → chờ kho mang sang');
+  // rà soát 322 (c): nhân viên ghi nhiều hơn quản lý thấy → kế toán quyết trước (số kế toán chốt quyết kho còn nợ bao nhiêu)
+  const itK = (nv, ql, o = {}) => ({ id: 11, nv, ql, ql_at: '2026-12-18 09:00:00', kt: null, kt_at: null, ...o });
+  const F7 = [{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 1.5, cho_ql: 0, cho_kt: 1, items: [itK(2, 1.5)] }];
+  const T7 = th(F7); eq([T7.dang, T7.cho && T7.cho.ai], [3, 'Kế toán'], 'NV ghi 2 > QL thấy 1,5, kho còn nợ theo số QL: kế toán quyết trước');
+  const P8 = gT(F7); eq([P8.choAi, P8.cho && P8.cho.ai], ['kt', 'Kế toán'], '… phiếu vào Việc của tôi (kế toán)');
+  const T8 = th([{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 1, cho_ql: 0, cho_kt: 1, items: [itK(1, 1)] }]); eq([T8.dang, T8.cho && T8.cho.ai], [0, 'Kho tổng'], 'NV và QL cùng số, kho còn nợ → vẫn chờ kho');
+  // (d) không còn lần nào chờ kế toán thì không ghi "chờ Kế toán"
+  const T9 = th([{ id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 2, cho_ql: 0, cho_kt: 0, items: [itK(2, 2, { kt: 2, kt_at: '2026-12-18 10:00:00' })] }]);
+  eq([T9.dang, T9.cho && T9.cho.ai], [0, 'Kho tổng'], 'không có lần chờ kế toán → không ghi chờ Kế toán');
+  // (c) chữ việc chính đếm đúng số món kho còn nợ (không đếm món đã đủ hàng, đang chờ kế toán)
+  const P9 = g({ ivt_at: null, lines: [ln('SỮA', 12, 10), ln('CAM', 5, 3)], thieu: [
+    { id: 1, name: 'SỮA', unit: 'Hộp', qty: 2, got: 0, cho_ql: 0, cho_kt: 0, items: [] },
+    { id: 2, name: 'CAM', unit: 'Hộp', qty: 2, got: 2, cho_ql: 0, cho_kt: 1, items: [itK(2, 2)] }] }, { thieu: 2 });
+  eq([P9.cho && P9.cho.ai, P9.cho && P9.cho.viec], ['Kho tổng', 'mang sang 1 món còn thiếu'], 'việc chính: mang sang 1 món (món kia đủ hàng, chờ kế toán)'); }
 // trả kho bằng Bù trừ (tệp 319: trang mới thay thẻ Thanh toán kho) → chữ "Đã bù trừ", trả tiền mặt → "Đã trả"
 { const tr = (loai) => ghepPhieu({ rows: [row(31, 'LHP', '05', 100)] }, { rows: [t(31, 100, { tick: true, tra: { trang_thai: 'xong', loai } })] })[0].o.tra.chu;
   eq(tr('bu_tru'), 'Đã bù trừ', 'bù trừ'); eq(tr('tra_kho'), 'Đã trả', 'trả kho'); }

@@ -76,13 +76,15 @@ export default async ({ sleep, out }) => {
       check(!!f && /NV ghi/i.test(txt(f)) && /QL thấy/i.test(txt(f)) && /còn nợ/i.test(txt(f)), `Hộp "Số khác…" hiện kho còn nợ + nhân viên ghi + quản lý thấy (${txt(f).slice(0, 160)})`);
       f.q.value = '1'; f.requestSubmit(); await sleep(500);
       check(/ghi chú/i.test(txt(all('dialog[open] .ql-err').pop())), 'Số khác không ghi chú: bị chặn');
-      f.nt.value = 'ảnh chỉ thấy 1 ký'; f.requestSubmit(); await sleep(1800); await wait('#ivt-page', 60); c = conOf();
+      f.nt.value = 'ảnh chỉ thấy 1 ký'; f.requestSubmit(); const khoa = !!f.querySelector('[type=submit]')?.disabled; f.requestSubmit(); await sleep(1800);
+      check(khoa, 'Bấm Lưu: nút Lưu khoá trong lúc đang lưu (không gửi hai lần)'); await wait('#ivt-page', 60); c = conOf();
       check(c && /bước 1\/4/i.test(txt(c)) && /Đang chờ Kho tổng: mang sang Cam thử 1 Kg/.test(txt(c)) && /Kế toán chốt 1/i.test(txt(c)), `Chốt 1: kho còn nợ 1 Kg, về bước Kho mang sang (${txt(c).slice(0, 220)})`);
       // lịch sử phiếu gốc
       await go(`#/hang-hoa/doi-soat?xem=${d0.id}`, '#gh-ds, #gh-his');
       $('#gh-his summary')?.click(); await wait('#gh-his .gh-his-r', 40); await sleep(300);
       check(/Kế toán chốt giao bù Cam thử: 1 Kg/.test(txt($('#gh-his'))) && /Kế toán bỏ chốt giao bù Cam thử/.test(txt($('#gh-his'))), `Lịch sử phiếu gốc có dòng kế toán chốt / bỏ chốt giao bù (${txt($('#gh-his')).slice(0, 300)})`);
       check(/Kế toán chốt 1/i.test(txt($('#gh-bu'))) && !$(`#gh-bu [data-bi="${bi}"] .bu-un`), 'Trang phiếu (khung giao bù): ghi "Kế toán chốt 1", không còn nút Bỏ của quản lý');
+      check(/đã xác nhận 1\/2/i.test(txt($('#gh-bu .gh-ch'))), `Khung giao bù: "đã xác nhận" theo số kế toán chốt (1/2), không theo số quản lý (${txt($('#gh-bu .gh-ch'))})`);
       check(tran(), 'Trang phiếu không tràn ngang');
     }
   } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
