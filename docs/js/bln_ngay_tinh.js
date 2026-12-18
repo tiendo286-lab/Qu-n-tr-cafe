@@ -74,6 +74,16 @@ const tachTc = (r) => ({
   h: (r.hrm?.phieuDs || []).filter((p) => !p.tru && /thông ca/.test(p.khop || '')).reduce((a, p) => a + num(p.tien), 0),
   pc: num(r.hrm?.pc),
 });
+// khoản ngoài ca (phiếu nhập tay tay_c / tay_t — R1: mọi khoản là khoản ngoài ca, so ở Cuối tháng bước 7, phần việc 11): phần khoản của một dòng.
+//   w = khoản web gắn vào dòng · h = phiếu HRM của dòng đã khớp khoản nhập tay (phần 5 của bangLuongNgay ghi "khớp phiếu cộng / trừ nhập tay của web").
+//   Số lúc chốt và phép so sau chốt bỏ phần này: máy đẩy khoản lên HRM lúc nào cũng được (không khoá theo ngày) mà ngày đã chốt không đỏ giả.
+export const KHOAN_HRM = /^khớp phiếu (cộng|trừ) nhập tay/;
+export const khoanDong = (r) => {
+  const w = { cong: 0, tru: 0 }, h = { cong: 0, tru: 0, nc: 0, nt: 0 };
+  for (const i of r?.items || []) { if (i.loai === 'tay_c') w.cong += num(i.tien); else if (i.loai === 'tay_t') w.tru += num(i.tien); }
+  for (const p of r?.hrm?.phieuDs || []) if (KHOAN_HRM.test(p.khop || '')) { if (p.tru) { h.tru += num(p.tien); h.nt += 1; } else { h.cong += num(p.tien); h.nc += 1; } }
+  return { w, h };
+};
 export const soWeb = (r) => { const t = tachTc(r), w = r.web; return { gio: r.kieu === 'lam' ? num(w?.gio) : 0, luong: w ? w.luong ?? null : null, cong: num(w?.cong) - t.w, tru: num(w?.tru), phat: num(w?.phat), tc: t.w }; };
 export const soHrm = (r) => { const t = tachTc(r), h = r.hrm;
   return { gio: num(h?.gio), luong: h ? h.luong ?? null : null, cong: num(h?.cong) - t.h, tru: num(h?.tru), phat: num(h?.phat), tc: t.h + t.pc, vao: h?.vao || '', ra: h?.ra || '', tu: num(h?.tu) }; };
@@ -331,14 +341,15 @@ export function congNgay(rows = [], ctx = {}) {
 }
 
 // ---- số lúc chốt (bảng bln_ngay_so, p_so của app_bln_ngay_chot): mỗi dòng của ngày theo thứ tự nhomNgay
+//      cộng / trừ của web, HRM và đích KHÔNG gồm khoản ngoài ca (khoanDong — phần việc 11): khoản so ở Cuối tháng bước 7.
 export function soChot(rows = [], ctx = {}) {
   const out = [], dem = new Map();
   for (const b of nhomNgay(rows, ctx)) for (const c of b.cs) c.rows.forEach((r, i) => {
-    const x = c.xl[i], g = dongKhoa(r), n = (dem.get(g) || 0) + 1, W = soWeb(r), H = soHrm(r); dem.set(g, n);
+    const x = c.xl[i], g = dongKhoa(r), n = (dem.get(g) || 0) + 1, W = soWeb(r), H = soHrm(r), K = khoanDong(r); dem.set(g, n);
     out.push({ dong: n > 1 ? `${g}#${n}` : g, emp: Number(r.e) > 0 ? Number(r.e) : null, ma: String(r.code ?? ''), cs: r.cs || '', ca: r.ca || '', kieu: r.kieu || '',
-      web: { gio: W.gio, luong: W.luong, cong: W.cong, tru: W.tru, phat: W.phat, tc: W.tc },
-      hrm: { gio: H.gio, luong: H.luong, cong: H.cong, tru: H.tru, phat: H.phat, tc: H.tc, vao: H.vao, ra: H.ra, tu: H.tu },
-      dich: { gio: x.dich.gio, cong: x.dich.cong, tru: x.dich.tru, phat: x.dich.phat, tc: x.dich.tc }, cach: x.cach, viec: [...x.tich.filter((t) => t.bat).flatMap((t) => t.ks), ...x.goi.map((v) => v.k)], cho: x.con > 0 }); });
+      web: { gio: W.gio, luong: W.luong, cong: W.cong - K.w.cong, tru: W.tru - K.w.tru, phat: W.phat, tc: W.tc },
+      hrm: { gio: H.gio, luong: H.luong, cong: H.cong - K.h.cong, tru: H.tru - K.h.tru, phat: H.phat, tc: H.tc, vao: H.vao, ra: H.ra, tu: H.tu },
+      dich: { gio: x.dich.gio, cong: x.dich.cong - K.h.cong, tru: x.dich.tru - K.h.tru, phat: x.dich.phat, tc: x.dich.tc }, cach: x.cach, viec: [...x.tich.filter((t) => t.bat).flatMap((t) => t.ks), ...x.goi.map((v) => v.k)], cho: x.con > 0 }); });
   return out;
 }
 

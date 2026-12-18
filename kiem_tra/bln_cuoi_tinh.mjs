@@ -1,0 +1,127 @@
+// Bài thử hàm thuần docs/js/bln_cuoi_tinh.js (Chốt lương theo ngày — Cuối tháng: bước 7 Kiểm tra lần cuối + dải bước 6 – 9, phần việc 11).
+// Mã, tên, số tiền đều giả. Chạy: node kiem_tra/bln_cuoi_tinh.mjs
+import { buoc7, buocCuoi, oChu } from '../docs/js/bln_cuoi_tinh.js';
+import { khoaTuSua } from '../docs/js/bln_ngay_tinh.js';
+import { khoaDuyet } from '../docs/js/bang_luong_ngay_tinh.js';
+
+let n = 0; const hong = [];
+const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
+const J = (x) => JSON.stringify(x);
+const eq = (a, b, m) => ok(J(a) === J(b), `${m} — được ${J(a)}, mong ${J(b)}`);
+const D1 = '2026-12-01', D2 = '2026-12-02';
+
+// dòng như bangLuongNgay trả về (mặc định: ca Sáng LHP ngày 01/12, hai bên khớp)
+const W0 = (o = {}) => ({ in: '06:45', out: '12:30', gio: 5.75, luong: 115000, muc: 20000, phat: 0, cong: 0, tru: 0, ...o });
+const H0 = (o = {}) => ({ cs: 'LHP', ten: 'Ca Sáng', vao: '06:44', ra: '12:31', gio: 5.75, luong: 115000, phat: 0, pc: 0, cong: 0, tru: 0, tu: 0, qi: 0, qo: 0, tg: '06:45 - 12:30', ps: false, thuc: 115000, ...o });
+const R = (o = {}) => ({ e: 901, code: '901', name: 'Nhân viên Một', d: D1, cs: 'LHP', ca: 'Sáng', kieu: 'lam', r: 501, nhan: [], hrmVi: '', lech: [], lechP: [], ghi: [], items: [], web: W0(), hrm: H0(), tt: 'khop', ...o });
+const C0 = (d) => ({ duyet: new Set(), boTich: new Set(), V: { viec: [], bo: [], khop: [] }, d });
+const BB = (rows) => { const ngay = {}; for (const r of rows) (ngay[r.d] ||= { d: r.d, rows: [] }).rows.push(r); return { coL: true, coTien: true, ngay }; };
+const TT = (d, o = {}) => ({ d, chot: { luc: '2026-12-02 09:00:00', boi: 'Chủ', nguon: 'nut' }, trang: 'khop', do_n: 0, may: { tong: 0, cho: 0, xong: 0, loi: 0 }, dong_ls: [], ...o });
+const P0 = { hrm: [{ employee_id: 903, code: '903', name: 'Nhân viên Ba', items: [] }], tm: [] };
+const q = (b, cs) => b.quan.find((x) => x.cs === cs);
+const co = (b, cs, t) => (q(b, cs)?.vi || []).includes(t);
+
+// ---- tháng mẫu: mọi dòng ở ngày 01/12 (đã chốt), 4 quán khớp + Lela Box
+const KH = { id: 41, e: 903, d: D1, cs: 'HS', cong: true, tien: 50000, ly_do: 'thưởng' };
+const phieuKh = { tru: false, tien: 50000, ten: '', ghi: 'thưởng · M41', khop: 'khớp phiếu cộng nhập tay của web' };
+const itKh = (trang) => [{ k: 'kt:41', loai: 'tay_c', cot: 'cong', tien: 50000, trang, tay: true, lyDo: 'thưởng' }];
+const dong = ({ hsCoKh = true } = {}) => [
+  R({ web: W0({ gio: 1000, luong: 20000000 }), hrm: H0({ gio: 1000, luong: 20000000 }) }),
+  R({ e: 902, code: '902', name: 'Nhân viên Hai', r: 502, nhan: ['x2'], web: W0({ gio: 115.5, luong: 2310000, cong: 99000 }),
+    hrm: H0({ gio: 115.5, luong: 2310000, cong: 99000, phieuDs: [{ tru: false, tien: 99000, ten: '', ghi: 'x2 5,75 giờ', khop: 'khớp cộng x2 của web' }] }),
+    items: [{ k: 'x2:71', loai: 'x2', cot: 'cong', tien: 99000, trang: 'co' }] }),
+  R({ e: 904, code: '904', name: 'Nhân viên Bốn', cs: 'ĐK', r: 504, hrm: H0({ cs: 'ĐK', phat: 30000, qo: 20000 }) }),   // HRM phạt 30.000 = quên check out 20.000 + đi muộn 10.000 (không so)
+  hsCoKh ? R({ e: 903, code: '903', name: 'Nhân viên Ba', cs: 'HS', r: 503, web: W0({ cong: 50000 }), hrm: H0({ cs: 'HS', cong: 50000, phieuDs: [phieuKh] }), items: itKh('co') })
+    : R({ e: 903, code: '903', name: 'Nhân viên Ba', cs: 'HS', r: 503, web: W0({ cong: 50000 }), hrm: H0({ cs: 'HS' }), items: itKh('chua'), lechP: ['HRM chưa có phiếu cộng 50.000đ (nhập tay)'], lechPK: ['kt:41'], tt: 'phieu' }),
+  R({ e: 905, code: '905', name: 'Nhân viên Năm', cs: 'LL', r: 505, hrm: H0({ cs: 'LL', pc: 25000 }) }),   // phụ cấp ca HRM tự cộng: không so
+  R({ e: 906, code: '906', name: 'Nhân viên Sáu', cs: 'LLB', r: 506, web: W0({ gio: 5 }), hrm: H0({ cs: 'LLB', gio: 3 }) }),   // Lela Box: chỉ xem giờ HRM
+];
+const goc = (o = {}) => ({ B: BB(dong(o.dong)), ctx: C0, ngayChot: new Set([D1]), tt: [TT(D1)], khoan: [KH], xong: new Set(['dkt:41']),
+  so: [{ id: 9, k: 'kh:41', loai: 'cong', nguon: 'kh', emp: 903, ma: '903', ngay: D1, cs: 'HS', tien: 50000, trang: 'da_thay' }], P: P0, T: new Map([['kt:41', { tien: 50000, trang: 'co' }]]), ...o });
+
+// ---- C1. 4 quán khớp → khopHet; ô giờ LHP "✓ 1.115,5"; khoản cộng tính một lần; phạt không gồm đi muộn; phụ cấp ca không vào cộng
+const b1 = buoc7(goc());
+ok(b1.khopHet === true, `C1a. 4 quán khớp → khopHet (${J(b1.quan.map((x) => [x.cs, x.ok, x.vi]))})`);
+eq(oChu(q(b1, 'LHP').gio, 'gio'), ['✓ 1.115,5'], 'C1b. ô giờ LHP');
+eq(oChu(q(b1, 'LHP').cong, 'phieu'), ['✓ 1 phiếu · 99.000'], 'C1c. phiếu cộng LHP (x2 đã có trên HRM)');
+ok(J(q(b1, 'HS').cong) === J({ web: { n: 1, tien: 50000 }, hrm: { n: 1, tien: 50000 }, khop: true }), `C1d. khoản cộng đã lên HRM: một phiếu mỗi bên, không đếm hai lần (${J(q(b1, 'HS').cong)})`);
+ok(J(q(b1, 'ĐK').phat) === J({ web: { n: 1, tien: 20000 }, hrm: { n: 1, tien: 20000 }, khop: true }), `C1e. phạt = tự phạt + quên chấm, không gồm đi muộn (${J(q(b1, 'ĐK').phat)})`);
+eq(oChu(q(b1, 'LL').cong, 'phieu'), ['—'], 'C1f. phụ cấp ca HRM tự cộng không là phiếu cộng; không phiếu → "—"');
+
+// ---- C2. khoản cộng chưa tích → quán lệch, chữ "chưa tích đẩy lên HRM (bước 6)"
+const b2 = buoc7(goc({ B: BB(dong({ hsCoKh: false })), xong: new Set(), so: [], T: new Map([['kt:41', { tien: 50000, trang: 'chua' }]]) }));
+ok(q(b2, 'HS').cong.khop === false && q(b2, 'HS').ok === false && b2.khopHet === false && q(b2, 'LHP').ok === true, `C2a. HS lệch, LHP vẫn khớp, khopHet false (${J(q(b2, 'HS'))})`);
+ok(co(b2, 'HS', 'Phiếu cộng: thưởng (903 – Nhân viên Ba) chưa tích đẩy lên HRM (bước 6)'), `C2b. Vì sao (${J(q(b2, 'HS').vi)})`);
+eq(oChu(q(b2, 'HS').cong, 'phieu'), ['web 1 phiếu · 50.000', 'HRM —'], 'C2c. ô lệch hai dòng web / HRM');
+
+// ---- C3. khoản đã tích, việc máy đang chờ → "máy sẽ lập (bước 6)"
+const b3 = buoc7(goc({ B: BB(dong({ hsCoKh: false })), so: [{ id: 9, k: 'kh:41', loai: 'cong', nguon: 'kh', emp: 903, ma: '903', ngay: D1, cs: 'HS', tien: 50000, trang: 'cho' }], T: new Map([['kt:41', { tien: 50000, trang: 'chua' }]]) }));
+ok(co(b3, 'HS', 'Phiếu cộng: thưởng (903 – Nhân viên Ba) chưa có trên HRM — máy sẽ lập (bước 6)') && b3.khopHet === false, `C3. Vì sao (${J(q(b3, 'HS').vi)})`);
+
+// ---- C4. Lela Box chỉ xem giờ HRM: không vào dòng Cộng, không làm khopHet false
+{ const x = q(b1, 'LLB');
+  ok(x && x.xem === true && x.gio.hrm === 3 && x.cong === null, `C4a. LLB chỉ có giờ HRM (${J(x)})`);
+  ok(b1.cong.gio.hrm === 1132.75 && b1.cong.nguoi === 5 && b1.cong.ok === true, `C4b. dòng Cộng không tính Lela Box (${J(b1.cong)})`); }
+
+// ---- C5. còn 1 ngày chưa chốt (có ca ở LHP) → "Còn 1 ngày chưa chốt"; số LHP chỉ tính ngày đã chốt
+{ const B = BB([...dong(), R({ d: D2, r: 511 })]);
+  const b = buoc7(goc({ B, tt: [TT(D1), { d: D2, chot: null, trang: null, do_n: 0, may: { tong: 0, cho: 0, xong: 0, loi: 0 }, dong_ls: [] }] }));
+  ok(co(b, 'LHP', 'Còn 1 ngày chưa chốt') && q(b, 'LHP').ok === false && b.khopHet === false && q(b, 'LHP').gio.hrm === 1115.5 && !co(b, 'HS', 'Còn 1 ngày chưa chốt'), `C5. (${J(q(b, 'LHP'))})`); }
+
+// ---- C6. dải bước 6 – 9 + dòng "Hằng ngày"
+{ const viecCho = [{ id: 3, k: 'x2:71', loai: 'cong', nguon: 'x2', emp: 902, ma: '902', ngay: D1, cs: 'LHP', tien: 99000, trang: 'cho' }];
+  const mau = (c) => Object.fromEntries(c.buoc.map((x) => [x.so, x.mau]));
+  const a = buocCuoi({ tt: [TT(D1)], b7: b1, khoan: [KH], so: viecCho, thangChot: false });
+  ok(mau(a)[6] === 'tim', `C6a. còn việc máy → bước 6 tím (${J(a.buoc)})`);
+  const b = buocCuoi({ tt: [TT(D1)], b7: b2, khoan: [KH], so: [], thangChot: false });
+  ok(mau(b)[7] === 'cam' && mau(b)[6] === 'tim', `C6b. còn chênh → bước 7 cam; khoản chưa lên HRM → bước 6 tím (${J(b.buoc)})`);
+  const c = buocCuoi({ tt: [TT(D1)], b7: b2, khoan: [KH], so: viecCho, thangChot: true });
+  ok(mau(c)[6] === 'xanh' && mau(c)[7] === 'xanh' && mau(c)[8] === 'xanh', `C6c. tháng đã chốt → bước 6 – 8 xanh (${J(c.buoc)})`);
+  const d = buocCuoi({ tt: [TT(D1)], b7: b1, khoan: [KH], so: [], thangChot: false });
+  ok(mau(d)[6] === 'xanh' && mau(d)[7] === 'xanh' && mau(d)[8] === 'xam' && mau(d)[9] === 'xam' && d.con === 0, `C6d. hết việc, chưa Chốt tháng (${J(d)})`);
+  eq(d.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 1 ngày khớp', 'C6e. dòng Hằng ngày');
+  ok(b.con > 0 && a.con > 0, `C6f. còn việc thì con > 0 (${a.con} · ${b.con})`); }
+
+// ---- C7. máy đang bù giờ ra (Thiếu check out) → giờ lệch, Vì sao đúng mẫu; việc lỗi → "máy lỗi khi bù giờ"
+{ const r = R({ e: 907, code: '907', name: 'Nhân viên Bảy', r: 507, hrm: H0({ ra: '', gio: 0, luong: 0 }), lech: ['Thiếu check out → HRM đang tính 0 giờ, mất 115.000đ — bổ sung giờ ra trên HRM'], tt: 'lech' });
+  const v = { k: 'gio:507:907', loai: 'gio', nguon: 'quen', e: 907, ma: '907', ten: 'Nhân viên Bảy', d: D1, ca: 'Sáng', cs: 'LHP', tien: 20000, gio: { ben: 'ra', gio: '12:30' } };
+  const ctx = (d) => ({ ...C0(d), V: { viec: d === D1 ? [v] : [], bo: [], khop: [] } });
+  const s = (trang) => [{ id: 5, k: v.k, loai: 'gio', nguon: 'quen', emp: 907, ma: '907', ngay: D1, cs: 'LHP', tien: 20000, trang }];
+  const b = buoc7(goc({ B: BB([...dong(), r]), ctx, so: s('cho') }));
+  ok(q(b, 'LHP').gio.khop === false && q(b, 'LHP').gio.web === 1121.25 && q(b, 'LHP').gio.hrm === 1115.5, `C7a. giờ LHP lệch (${J(q(b, 'LHP').gio)})`);
+  ok(co(b, 'LHP', 'Giờ: 01/12 máy đang bù giờ ra 1 ca (Thiếu check out) · Mở ngày 01/12'), `C7b. Vì sao (${J(q(b, 'LHP').vi)})`);
+  eq(oChu(q(b, 'LHP').gio, 'gio'), ['web 1.121,25', 'HRM 1.115,5'], 'C7c. ô giờ lệch');
+  const bl = buoc7(goc({ B: BB([...dong(), r]), ctx, so: s('loi') }));
+  ok(co(bl, 'LHP', 'Giờ: 01/12 máy lỗi khi bù giờ ra 1 ca (Thiếu check out) · Mở ngày 01/12'), `C7d. việc lỗi (${J(q(bl, 'LHP').vi)})`); }
+
+// ---- C8. ngày HRM đổi sau chốt → Vì sao ở quán có dòng đổi, khopHet false
+{ const b = buoc7(goc({ tt: [TT(D1, { trang: 'doi', do_n: 1, dong_ls: ['904||ĐK|Sáng|lam'] })] }));
+  ok(co(b, 'ĐK', 'Ngày 01/12 HRM đổi sau chốt') && q(b, 'ĐK').ok === false && !co(b, 'LHP', 'Ngày 01/12 HRM đổi sau chốt') && b.khopHet === false, `C8. (${J(b.quan.map((x) => [x.cs, x.vi]))})`); }
+
+// ---- C9. máy đang lập phiếu x2 → phiếu cộng web có thêm 1 phiếu, Vì sao "máy đang lập"
+{ const r = R({ e: 908, code: '908', name: 'Nhân viên Tám', r: 508, nhan: ['x2'], web: W0({ cong: 99000 }), items: [{ k: 'x2:72', loai: 'x2', cot: 'cong', tien: 99000, trang: 'chua' }], lechP: ['HRM chưa có phiếu cộng 99.000đ (x2)'], lechPK: ['x2:72'], tt: 'phieu' });
+  const v = { k: 'x2:72', loai: 'cong', nguon: 'x2', e: 908, ma: '908', ten: 'Nhân viên Tám', d: D1, ca: 'Sáng', cs: 'LHP', tien: 99000, gc: 'x2 5,75 giờ' };
+  const ctx = (d) => ({ ...C0(d), V: { viec: d === D1 ? [v] : [], bo: [], khop: [] } });
+  const b = buoc7(goc({ B: BB([...dong(), r]), ctx, so: [{ id: 6, k: 'x2:72', loai: 'cong', nguon: 'x2', emp: 908, ma: '908', ngay: D1, cs: 'LHP', tien: 99000, trang: 'cho' }] }));
+  ok(J(q(b, 'LHP').cong) === J({ web: { n: 2, tien: 198000 }, hrm: { n: 1, tien: 99000 }, khop: false }), `C9a. (${J(q(b, 'LHP').cong)})`);
+  ok(co(b, 'LHP', 'Phiếu cộng: 01/12 máy đang lập 1 phiếu · Mở ngày 01/12'), `C9b. Vì sao (${J(q(b, 'LHP').vi)})`); }
+
+// ---- C10. anh chọn "Anh tự sửa trên HRM" (lệch giờ ≥ 2) mà HRM chưa sửa → giờ lệch, Vì sao "chờ anh tự sửa"
+{ const k = khoaDuyet(909, D1, 509, 3, 6), chu = 'Giờ tính lương lệch 3 giờ: web 6 · HRM 3';
+  const r = R({ e: 909, code: '909', name: 'Nhân viên Chín', r: 509, web: W0({ gio: 6, luong: 120000 }), hrm: H0({ gio: 3, luong: 60000 }), gio: { k, chu, duyet: false }, lech: [chu], tt: 'lech' });
+  const ctx = (d) => ({ ...C0(d), duyet: new Set([khoaTuSua(r, 'gio')]) });
+  const b = buoc7(goc({ B: BB([...dong(), r]), ctx }));
+  ok(q(b, 'LHP').gio.web === 1121.5 && q(b, 'LHP').gio.hrm === 1118.5 && q(b, 'LHP').gio.khop === false, `C10a. (${J(q(b, 'LHP').gio)})`);
+  ok(co(b, 'LHP', 'Giờ: 01/12 còn 1 ca chờ anh tự sửa trên HRM · Mở ngày 01/12'), `C10b. Vì sao (${J(q(b, 'LHP').vi)})`); }
+
+// ---- C11. hai chỗ chờ anh tự sửa bù trừ nhau (giờ web = giờ HRM) → ô giờ vẫn chưa khớp, vì còn việc chờ
+{ const k = khoaDuyet(909, D1, 509, 3, 6), chu = 'Giờ tính lương lệch 3 giờ: web 6 · HRM 3';
+  const a = R({ e: 909, code: '909', name: 'Nhân viên Chín', r: 509, web: W0({ gio: 6, luong: 120000 }), hrm: H0({ gio: 3, luong: 60000 }), gio: { k, chu, duyet: false }, lech: [chu], tt: 'lech' });
+  const b = R({ e: 910, code: '910', name: 'Nhân viên Mười', kieu: 'hrm', r: undefined, web: null, hrm: H0({ gio: 3, luong: 60000 }), bu: true, lech: ['HRM có công, web không ghi đi làm — kiểm tra'], tt: 'lech' });
+  const ctx = (d) => ({ ...C0(d), duyet: new Set([khoaTuSua(a, 'gio'), khoaTuSua(b, 'khongca')]) });
+  const x = buoc7(goc({ B: BB([...dong(), a, b]), ctx }));
+  ok(q(x, 'LHP').gio.web === q(x, 'LHP').gio.hrm && q(x, 'LHP').gio.khop === false && x.khopHet === false, `C11a. số bằng nhau mà còn việc chờ → chưa khớp (${J(q(x, 'LHP').gio)})`);
+  ok(co(x, 'LHP', 'Giờ: 01/12 còn 2 ca chờ anh tự sửa trên HRM · Mở ngày 01/12'), `C11b. Vì sao đếm theo ca (${J(q(x, 'LHP').vi)})`); }
+
+console.log(hong.length ? `HỎNG ${hong.length}/${n} ý:\n  - ${hong.join('\n  - ')}` : `ĐẠT ${n}/${n} ý`);
+process.exit(hong.length ? 1 : 0);

@@ -5,6 +5,7 @@ import {
   nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh,
 } from '../docs/js/bln_ngay_tinh.js';
 import { viecKieuB } from '../docs/js/hrm_tuan_tinh.js';
+import { soSauChot } from '../docs/js/bln_sau_tinh.js';
 import { khoaDuyet, khoaThu, khoaNghiViec, khoaThua, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
@@ -288,6 +289,19 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const sb = { ...soChot([rb], C0())[0], dich: { gio: 0, cong: 0, tru: 0, phat: 0, tc: 0 }, viec: [boB.k] };
   const tb = sauTinh({ d: D, rows: [rb], ctx: C0({ V: { viec: [], bo: [boB], khop: [] } }), doc: { so: [sb], ls: [], may: [{ id: 82, k: boB.k, loai: 'lich', nguon: 'gq', trang: 'da_thay', ngay: D }] } });
   ok(tb.n === 1 && J(tb.sua.get(db)) === J([{ ...viecKieuB(boB), dong: db }]), `N15d. kiểu B: phạt quay lại → Máy gỡ lịch lại (${J([...tb.sua])})`); }
+
+// ---- N16 (phần việc 11 — việc mang từ phần việc 5): khoản ngoài ca (nhập tay) không vào phép so ngày — máy đẩy khoản lên HRM sau Chốt ngày không làm ngày đỏ
+{ const it = (trang) => [{ k: 'kt:41', loai: 'tay_c', cot: 'cong', tien: 50000, trang, tay: true, lyDo: 'thưởng' }];
+  const ph = [{ tru: false, tien: 50000, ten: '', ghi: 'thưởng · M41', khop: 'khớp phiếu cộng nhập tay của web' }];
+  const truoc = R({ web: W0({ cong: 50000 }), items: it('chua'), lechP: ['HRM chưa có phiếu cộng 50.000đ (nhập tay)'], lechPK: ['kt:41'], tt: 'phieu' });
+  const sau = R({ web: W0({ cong: 50000 }), items: it('co'), hrm: H0({ cong: 50000, phieuDs: ph }) });
+  const so = soChot([truoc], C0()), l = soSauChot({ so, nay: soChot([sau], C0()), may: [] });
+  ok(l.length === 1 && l[0].trang === 'khop', `N16a. máy đẩy khoản lên HRM sau Chốt ngày → không đỏ (${J(l)})`);
+  const moi = R({ e: 903, code: '903', ca: '', kieu: 'khoan', r: null, web: WN({ cong: 50000 }), items: it('co'), hrm: HT({ cong: 50000, phieuDs: ph }) });
+  const l2 = soSauChot({ so, nay: soChot([sau, moi], C0()), may: [] });
+  ok(l2.length === 2 && l2.every((x) => x.trang === 'khop'), `N16b. khoản thêm sau chốt vào ngày người đó không có ca → dòng khoản mới không đỏ (${J(l2)})`);
+  const s2 = soChot([sau], C0())[0];
+  ok(so[0].web.cong === 0 && so[0].dich.cong === 0 && s2.hrm.cong === 0 && s2.dich.cong === 0, `N16c. số lúc chốt không gồm khoản (${J(so[0])} · ${J(s2)})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
