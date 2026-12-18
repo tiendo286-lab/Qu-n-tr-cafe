@@ -23,6 +23,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
    - Giờ HRM lệch ca web nhiều: **"Lệch từ 2 giờ thì vẫn hỏi"**; dưới 2 giờ tự theo HRM.
    - Người không có ca trên web mà HRM có đủ check in / check out: **"Vẫn bắt chọn như đã chọn"** (giữ điểm 4 mục 11).
 9. Khi xem bản vẽ: **"t chưa thấy ghi x2 làm hộ ai, nghỉ do lý do"** → mỗi dòng ghi rõ dưới tên (mục 7).
+10. Anh hỏi **"người phát sinh hrm bị trừ hoặc có ca sẽ hiện ở đâu"** → em chỉ chỗ (thẻ Cần xử lý + dòng "Không có ca" trong khối cơ sở; sau chốt là báo đỏ) và báo hai chỗ bản vẽ còn thiếu. Hỏi bằng nút, anh chọn: phiếu trừ / phiếu cộng có trên HRM mà web không lập → **"Bắt chọn trước khi chốt"** (mục 6B).
 
 ## 2. Ý tưởng
 
@@ -114,6 +115,8 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 | Trả lương ngoài mà HRM cũng có công | HRM sai — anh tự xoá công trên HRM · Không phải trả ngoài |
 | Trả ngoài chưa ghi tiền | Ghép phiếu chi / ghi tiền |
 | Web không ghi gì người đó cả ngày mà HRM có lịch, **thiếu chấm công**, phạt 200.000đ (việc đang treo "kiểu B") | Giữ phạt HRM · Máy gỡ lịch |
+| **Phiếu trừ / phiếu cộng có trên HRM mà web không lập** (ví dụ ai đó nhập tay trên HRM) — anh chọn 18/12; trang bây giờ chỉ ghi mờ "web không có khoản tương ứng" | Phiếu đúng — giữ · HRM sai — anh tự xoá trên HRM |
+| Mã chỉ có trên HRM, web không có người này (thường là người thử việc mang mã khác trên web) — như trang bây giờ (báo đỏ + Ghép mã) | Ghép mã · HRM sai — anh tự sửa trên HRM |
 | Việc máy bỏ qua (thiếu lương giờ, chưa có mã HRM…) | Anh tự làm trên HRM · (nếu sửa được dữ liệu) làm lại |
 
 **Cách ghi chấm công thiếu (anh dặn 18/12: "ghi rõ thiếu check out hoặc thiếu chấm công")**: ở mọi chỗ — cột Giờ web / HRM của bảng lương cả ngày, thẻ Cần xử lý, Máy sẽ sửa, Máy đã sửa, báo đỏ sau chốt, cả bản điện thoại — ghi đúng một trong hai chữ: **Thiếu check out** = HRM có giờ vào, không có giờ ra · **Thiếu chấm công** = cả ca không có giờ vào lẫn giờ ra (có lịch thì HRM tự phạt 200.000đ). Không dùng chữ chung chung như "thiếu giờ ra", "quên chấm", "không chấm công". Đầu bảng lương có một dòng giải thích hai chữ này.
@@ -207,6 +210,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 6. **Làm theo đợt**: chưa bàn — anh dặn "chốt thiết kế trước". Khi lên kế hoạch em đề xuất đợt cho anh chọn. Gợi ý cũ để bàn: đợt 1 giao diện mới + "chưa duyệt không so" + lương cả ngày (chưa khoá) · đợt 2 khoá cứng ngày + Chốt ngày thay Chốt tuần + máy theo ngày + báo đỏ sau chốt · đợt 3 thẻ Cuối tháng theo bước.
 7. **HRM là lương chuẩn**: đủ check in và check out thì lấy lương HRM, chênh với web ghi xám; giờ lệch ca web từ 2 giờ thì vẫn hỏi; người không có ca trên web vẫn phải chọn (điểm 4). (Thêm sau khi anh xem bản vẽ.)
 8. **Ghi rõ chấm công thiếu**: "Thiếu check out" / "Thiếu chấm công" (mục 6). (Thêm sau khi anh xem bản vẽ.)
+9. **Phiếu trừ / phiếu cộng có trên HRM mà web không lập**: bắt chọn trước khi chốt — "Phiếu đúng — giữ" / "HRM sai — anh tự xoá trên HRM" (mục 6B). (Thêm sau khi anh hỏi người phát sinh trên HRM hiện ở đâu.)
 
 ## 12. Để người làm tự quyết (không đổi điều anh thấy)
 
@@ -218,6 +222,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Ngưỡng xám**: giờ lệch dưới 30 phút (ngưỡng trang đang dùng) mà tiền khớp → "Khớp", không ghi xám; từ 30 phút tới dưới 2 giờ → xám "Theo HRM". "2 giờ" tính theo |giờ HRM − giờ web| của ca, cả dài hơn lẫn ngắn hơn. *(em tự quyết)*
 - **Chữ "Cần chọn" kèm lý do ngắn** (sau khi anh hỏi "cần chọn này là gì"). *(em tự quyết)*
 - **File HRM chỉ có giờ ra mà không có giờ vào** (hiếm): ghi "Thiếu check in" cho đúng sự thật, cùng kiểu với "Thiếu check out". Có giờ vào hay giờ ra thì theo đúng cột giờ vào / giờ ra của file HRM. *(em tự quyết)*
+- **Phiếu HRM "web không lập"** = phiếu không khớp khoản nào của web cùng người · ngày · cơ sở, theo đúng cách trang đang ghép ("khớp … của web" / "khớp tổng N khoản", `bang_luong_ngay_tinh.js` phần 5). Phiếu khớp khoản của web — kể cả khoản ngoài ca cuối tháng — không bắt chọn và không tính là "HRM đổi sau chốt". **"Phiếu đúng — giữ"** chỉ ghi nhận: số đích của dòng gồm phiếu đó; không tự lập khoản trên web, không đổi file phiếu tải lên HRM. **"HRM sai — anh tự xoá trên HRM"** đi như mọi việc "anh tự sửa trên HRM": sau chốt, file mới thấy phiếu đã mất mới ✅. Người không có ca ngày đó mà chỉ có phiếu HRM lạ cũng vào đây (dòng "Không có ca" của cơ sở ghi trên phiếu). *(em tự quyết)*
 - Tên nút, màu đúng kiểu web đang dùng (nâu / xanh), cỡ chữ.
 - Số dòng một trang, cách gập nhóm.
 - Bài thử: máy tính + 390px cho mọi trạng thái ngày; bài SQL cục bộ cho khoá ngày (mọi đường ghi bị chặn khi ngày đã chốt, máy vẫn sửa được HRM); chạy bộ vùng khoá 2 (`flow_db229`, `flow_dl231`, `flow_x2p`, `flow_ccd*`, `flow_qt227`, `flow_gio235`, `flow_cm`, `flow_tm233`) và bộ HRM.
