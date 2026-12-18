@@ -17,6 +17,7 @@ Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kh
    - Người không có ca mà HRM có lương / phạt: **"Bắt chọn trước khi chốt"**.
    - Hình trang: **"Chia theo cơ sở, trong đó chia ca"** — mỗi ngày các khối LHP, ĐK, HS, LL, LLB; trong khối chia Ca Sáng / Chiều / Tối; mỗi ngày vẫn một nút Chốt ngày.
    - Chia đợt làm: anh gõ **"chốt thiết kế trước"** → chia đợt bàn sau, khi lên kế hoạch.
+7. Khi xem bản vẽ (18/12), chỉ vào dòng "4,5 / thiếu giờ ra": **"ghi rõ thiếu check out hoặc thiếu chấm công"** (mục 6 — cách ghi chấm công thiếu).
 
 ## 2. Ý tưởng
 
@@ -87,8 +88,8 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - Làm hộ x2 chưa có phiếu cộng trên HRM → máy lập phiếu cộng.
 - Nghỉ nhờ quản lý tìm → phiếu trừ (+ gỡ lịch khi phiếu đã thấy trên HRM).
 - Bỏ ca mà HRM chưa có lịch → máy thêm lịch (HRM tự phạt 200.000đ).
-- HRM phạt mà web không phạt (nghỉ đã duyệt, đổi quán) → máy gỡ lịch.
-- Quên chấm một giờ → máy bù giờ (giữ phạt 20.000đ).
+- HRM phạt mà web không phạt (nghỉ đã duyệt, đổi quán — HRM có lịch, **thiếu chấm công** nên tự phạt 200.000đ) → máy gỡ lịch.
+- **Thiếu check out** (có giờ vào, không có giờ ra; hiếm: thiếu check in) → máy bù giờ còn thiếu (giữ phạt 20.000đ).
 
 **B. Cần anh chọn trước khi chốt**
 | Chỗ bất thường | Nút |
@@ -96,12 +97,14 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 | Giờ hai bên lệch từ 30 phút / lương lệch | Theo HRM (Duyệt) · Anh tự sửa trên HRM |
 | HRM có công / có lương mà web không có ca ("không có ca") | Bù vào web · Thử việc, không lương · HRM sai — anh tự sửa trên HRM |
 | Web có ca mà HRM không có | Thử việc, không lương · Anh tự thêm trên HRM |
-| Quên chấm cả hai giờ | Anh tự sửa trên HRM |
+| **Thiếu chấm công** — web có ca đi làm mà HRM không có giờ vào lẫn giờ ra | Anh tự sửa trên HRM |
 | Ca thừa / thiếu định biên | Đồng ý thừa / Đồng ý thiếu |
 | Trả lương ngoài mà HRM cũng có công | HRM sai — anh tự xoá công trên HRM · Không phải trả ngoài |
 | Trả ngoài chưa ghi tiền | Ghép phiếu chi / ghi tiền |
-| Web không ghi gì người đó cả ngày mà HRM phạt 200.000đ (việc đang treo "kiểu B") | Giữ phạt HRM · Máy gỡ lịch |
+| Web không ghi gì người đó cả ngày mà HRM có lịch, **thiếu chấm công**, phạt 200.000đ (việc đang treo "kiểu B") | Giữ phạt HRM · Máy gỡ lịch |
 | Việc máy bỏ qua (thiếu lương giờ, chưa có mã HRM…) | Anh tự làm trên HRM · (nếu sửa được dữ liệu) làm lại |
+
+**Cách ghi chấm công thiếu (anh dặn 18/12: "ghi rõ thiếu check out hoặc thiếu chấm công")**: ở mọi chỗ — cột Giờ web / HRM của bảng lương cả ngày, thẻ Cần xử lý, Máy sẽ sửa, Máy đã sửa, báo đỏ sau chốt, cả bản điện thoại — ghi đúng một trong hai chữ: **Thiếu check out** = HRM có giờ vào, không có giờ ra · **Thiếu chấm công** = cả ca không có giờ vào lẫn giờ ra (có lịch thì HRM tự phạt 200.000đ). Không dùng chữ chung chung như "thiếu giờ ra", "quên chấm", "không chấm công". Đầu bảng lương có một dòng giải thích hai chữ này.
 
 "Anh tự sửa trên HRM" = đánh dấu đã nhận việc. Sau chốt, file mới phải thấy đã sửa thì mới ✅; chưa thấy thì ngày ở 🔒 "chờ anh sửa N chỗ".
 
@@ -191,6 +194,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Nếu chia đợt như gợi ý — đợt 1 (chưa có Chốt ngày)**: giữ nút Chốt tuần / Mở lại như bây giờ (đưa lên dòng đầu trang), ngày thuộc tuần đã chốt hiện dấu khoá "tuần đã chốt"; máy vẫn theo tuần. *(em tự quyết)*
 - **Ai bấm việc máy trên ngày đã chốt** ("Cho máy gỡ lịch lại", Đồng ý việc máy): như bây giờ — chỉ Chủ. "Anh tự sửa trên HRM": Chủ và Quản lý tổng. *(em tự quyết)*
 - **Mở lại ngày khi máy còn việc chưa làm của ngày đó**: việc chưa làm dừng lại (máy không làm) tới khi Chốt lại; việc đã làm giữ nguyên; Chốt lại thì tính lại việc cần làm theo số mới. Cách an toàn hơn — ít đụng HRM. *(em tự quyết)*
+- **File HRM chỉ có giờ ra mà không có giờ vào** (hiếm): ghi "Thiếu check in" cho đúng sự thật, cùng kiểu với "Thiếu check out". Có giờ vào hay giờ ra thì theo đúng cột giờ vào / giờ ra của file HRM. *(em tự quyết)*
 - Tên nút, màu đúng kiểu web đang dùng (nâu / xanh), cỡ chữ.
 - Số dòng một trang, cách gập nhóm.
 - Bài thử: máy tính + 390px cho mọi trạng thái ngày; bài SQL cục bộ cho khoá ngày (mọi đường ghi bị chặn khi ngày đã chốt, máy vẫn sửa được HRM); chạy bộ vùng khoá 2 (`flow_db229`, `flow_dl231`, `flow_x2p`, `flow_ccd*`, `flow_qt227`, `flow_gio235`, `flow_cm`, `flow_tm233`) và bộ HRM.
