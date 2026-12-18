@@ -1,0 +1,182 @@
+# Chốt lương theo ngày — trang Đối soát lương HRM sắp theo các bước anh làm
+
+Ngày: 18/12/2026 · Trạng thái: **BẢN NHÁP chờ anh Tiến duyệt** (anh dặn: "hãy lên toàn bộ ý tưởng cùng thiết kế trước khi sửa lại" — chưa sửa mã).
+Vùng khoá 2 (lương: nghỉ, x2, trừ, phạt, giờ công) — bản này là phần "báo anh trước khi sửa".
+Hình mẫu cho anh xem: trang Design riêng (link trong chat, không ghi ở kho công khai).
+
+## 1. Anh Tiến nói gì (nguyên văn, 18/12)
+
+1. "trước mắt t cần thiết kế lại giao diện theo các bước t làm"
+2. "t đề xuất sẽ chỉ tải hrm khi quản lý tổng duyệt xong của ngày hôm đó" → anh chọn **"Duyệt xong ngày nào mới so ngày đó"** (ngày chưa duyệt chỉ ghi "Chờ Quản lý tổng duyệt", không báo lệch).
+3. "t đề xuất thêm khi tải hrm sẽ báo toàn bộ lương của nhân viên, nếu nhân viên đang k có ca hoặc có ca bất thường đều hiện để xử lý luôn, chốt xong ngày nào sẽ khoá cứng ngày đó, nếu tải hrm lần sau mà phát sinh chấm công hoặc lương của ngày đã làm thì báo đỏ để xử lý bao gồm cả nhân viên trả lương ngoài. vì khi t chốt lương theo ngày sẽ chuẩn nhất, cuối tháng chỉ thêm phiếu trừ tiền hoặc cộng tiền hoa hồng, ... mọi thứ liên quan đến lương theo ngày sẽ chốt cứng luôn"
+4. Câu hỏi hình trang (dải bước / xếp dọc / giữ trang cũ): anh **chưa chọn** (gõ "x") → bản này đề xuất một hình (mục 7), anh xem mẫu rồi chọn.
+5. "hãy lên toàn bộ ý tưởng cùng thiết kế trước khi sửa lại"
+
+## 2. Ý tưởng
+
+Lương được **chốt từng ngày**. Mỗi ngày đi một đường cố định:
+
+> Quản lý tổng duyệt xong ngày → máy lấy số HRM → trang so **lương của mọi người** ngày đó (Web | HRM) → anh xử lý chỗ bất thường → **Chốt ngày** (khoá cứng) → máy sửa HRM cho khớp → ngày **Khớp ✓** → lần tải sau mà HRM đổi số của ngày đã chốt → **báo đỏ**.
+
+Cuối tháng chỉ còn các khoản không theo ngày (hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền…), nhập HRM, kiểm, Chốt tháng, rồi anh gửi phiếu lương trên HRM.
+
+HRM vẫn là nơi tính và trả lương. Web là chuẩn để đối chiếu, nay khoá theo ngày.
+
+## 3. Mục tiêu · Không làm · Điều làm hỏng việc
+
+**Mục tiêu**
+- Mở trang là biết ngày nào đang ở bước nào và việc tiếp theo là gì.
+- Chỉ so ngày đã được Quản lý tổng duyệt xong.
+- Ngày đã duyệt: hiện đủ lương của **mọi người có gì đó trong ngày** — có ca trên web, có dòng trên HRM (kể cả không có ca trên web), trả lương ngoài, lương tháng.
+- Mọi chỗ bất thường nằm thành danh sách "Cần xử lý" ở đầu ngày, mỗi chỗ có nút xử lý ngay.
+- Chốt ngày = khoá cứng mọi thứ quyết định lương ngày đó trên web.
+- Ngày đã chốt mà HRM đổi (chấm công mới, lương, phạt, phiếu; cả người trả ngoài mà HRM có công) → đỏ, báo anh.
+- Cuối tháng gọn: chỉ khoản ngoài ca → file → kiểm → Chốt tháng.
+
+**Không làm**
+- Không đổi cách web tính giờ công, x2, trừ, phạt (vùng khoá 2) — chỉ thêm khoá và cách hiện.
+- Máy không bao giờ bấm Gửi phiếu lương / Thanh toán / Huỷ gửi / Tính lương tháng 13 / Xóa công.
+- Không đụng phần tiền đối soát ca (vùng khoá 1).
+- Không làm đổi lịch trước ca.
+
+**Điều làm hỏng việc (dù chạy được)**
+- Ngày đã chốt mà vẫn có đường sửa nghỉ / x2 / giờ / nhân sự ca → khoá thủng.
+- Báo đỏ giả: thay đổi do chính máy sửa theo lệnh anh mà vẫn đỏ → anh hết tin trang.
+- Ngày chưa duyệt mà đã báo lệch → nhiễu.
+- Trang nặng hơn bây giờ, hoặc máy chủ chậm giờ giao ca.
+
+## 4. Trạng thái của một ngày
+
+| Dấu | Trạng thái | Khi nào |
+|---|---|---|
+| ⚪ | Chờ duyệt | ngày chưa qua, hoặc còn buổi Quản lý tổng chưa duyệt (ghi "còn N buổi"), hoặc chưa có file HRM **được Tính lại lương rồi lấy sau khi hết ngày đó** |
+| 🟠 | Cần xử lý · N | đã duyệt + có file; còn N chỗ chưa có cách xử lý |
+| 🔵 | Sẵn sàng chốt | mọi chỗ đã có cách xử lý |
+| 🔒 | Đã chốt · máy đang sửa N | đã khoá; còn việc máy / việc anh tự sửa trên HRM chưa thấy trên file |
+| ✅ | Khớp | đã khoá và HRM khớp đúng số lúc chốt |
+| 🔴 | HRM đổi sau chốt · N | file mới khác số lúc chốt mà không do việc đã giao |
+
+"File đủ mới" theo đúng luật máy đang dùng cho tuần (`fileCu` — nhật ký máy `hrm_may_nk` có `tinh_lai` + `lay_file` của tháng sau lúc hết ngày), đổi từ "hết tuần" thành "hết ngày". Bài học 18/12: file 08:39 do tiện ích cũ lấy không ghi nhật ký Tính lại → máy coi là chưa đủ mới; trang phải nói rõ "chờ file Tính lại sau ngày …" thay vì im lặng.
+
+"Duyệt xong" tính đúng như nút Chốt tuần đang tính (tệp 310, `app__hrm_tuan_tt`): mọi phiếu ca của ngày có trạng thái nghỉ / làm hộ là `khong_can` hoặc `da_duyet`; ca không ai nghỉ, không ai làm hộ thì không cần duyệt.
+
+## 5. Các bước anh làm (bản mới)
+
+**Hằng ngày**
+1. Quản lý tổng duyệt buổi (trang Duyệt theo buổi). Duyệt xong ngày nào, trang mới so ngày đó.
+2. Máy 08:30 tự Tính lại lương + lấy file HRM (như bây giờ). Không ai phải làm.
+3. Anh xử lý "Cần xử lý" của ngày (mục 6).
+4. Bấm **Chốt ngày** (có nút "Chốt mọi ngày sẵn sàng" để chốt nhiều ngày một lần). Máy sửa HRM các việc theo web.
+5. Ngày đã chốt: xem máy đã làm (trước → sau) → ✅. Có 🔴 thì xử lý (mục 8).
+
+**Cuối tháng**
+6. Khoản ngoài ca: hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền… (như khối "Khoản cộng / trừ không theo ca" bây giờ).
+7. Duyệt phiếu sẽ tải → 8. Tải file, nhập HRM → 9. Lấy số mới, kiểm đủ (mọi ngày ✅, phiếu đủ) → 10. Chốt tháng → 11. Anh gửi phiếu lương trên HRM.
+
+## 6. "Cần xử lý" — mỗi chỗ bất thường và nút của nó
+
+Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `hrm_tuan_tinh.js`), chia hai nhóm:
+
+**A. Web đúng, máy sửa HRM (không cần anh chọn trước khi chốt — tự vào "Máy sẽ sửa")**
+- Làm hộ x2 chưa có phiếu cộng trên HRM → máy lập phiếu cộng.
+- Nghỉ nhờ quản lý tìm → phiếu trừ (+ gỡ lịch khi phiếu đã thấy trên HRM).
+- Bỏ ca mà HRM chưa có lịch → máy thêm lịch (HRM tự phạt 200.000đ).
+- HRM phạt mà web không phạt (nghỉ đã duyệt, đổi quán) → máy gỡ lịch.
+- Quên chấm một giờ → máy bù giờ (giữ phạt 20.000đ).
+
+**B. Cần anh chọn trước khi chốt**
+| Chỗ bất thường | Nút |
+|---|---|
+| Giờ hai bên lệch từ 30 phút / lương lệch | Theo HRM (Duyệt) · Anh tự sửa trên HRM |
+| HRM có công / có lương mà web không có ca ("không có ca") | Bù vào web · Thử việc, không lương · HRM sai — anh tự sửa trên HRM |
+| Web có ca mà HRM không có | Thử việc, không lương · Anh tự thêm trên HRM |
+| Quên chấm cả hai giờ | Anh tự sửa trên HRM |
+| Ca thừa / thiếu định biên | Đồng ý thừa / Đồng ý thiếu |
+| Trả lương ngoài mà HRM cũng có công | HRM sai — anh tự xoá công trên HRM · Không phải trả ngoài |
+| Trả ngoài chưa ghi tiền | Ghép phiếu chi / ghi tiền |
+| Web không ghi gì người đó cả ngày mà HRM phạt 200.000đ (việc đang treo "kiểu B") | Giữ phạt HRM · Máy gỡ lịch |
+| Việc máy bỏ qua (thiếu lương giờ, chưa có mã HRM…) | Anh tự làm trên HRM · (nếu sửa được dữ liệu) làm lại |
+
+"Anh tự sửa trên HRM" = đánh dấu đã nhận việc. Sau chốt, file mới phải thấy đã sửa thì mới ✅; chưa thấy thì ngày ở 🔒 "chờ anh sửa N chỗ".
+
+**Chốt được khi**: ngày đã qua · Quản lý tổng duyệt xong · có file HRM lấy sau ngày đó · không còn chỗ nhóm B chưa chọn.
+
+## 7. Hình trang (em đề xuất — anh xem mẫu rồi chọn)
+
+- **Đầu trang**: tên trang một tên "Đối soát lương HRM · Tháng 12" · dòng file HRM ("Máy tự lấy 08:39") + "Lấy lại số liệu HRM" (chỉ máy cài tiện ích) · dòng **Việc hôm nay**: "2 ngày cần xử lý · 1 ngày sẵn sàng chốt · 1 ngày HRM đổi sau chốt".
+- **Dải ngày** (lịch tháng gọn): mỗi ô một ngày, màu + dấu theo mục 4, số việc. Bấm ô → xem ngày. Mở trang tự vào ngày cũ nhất còn việc.
+- **Một ngày**:
+  1. Thanh ngày: trạng thái + nút **Chốt ngày** (hoặc "Đã chốt lúc … bởi …" + **Mở lại ngày** — chỉ Chủ).
+  2. **Cần xử lý (N)** — đỏ / cam, mỗi dòng có nút ngay (mục 6B).
+  3. **Máy sẽ sửa trên HRM (N)** — tím, ô tích (Đồng ý của Chủ) như bây giờ; bấm Chốt ngày là máy làm các việc đã tích (nếu anh chọn điểm 1 = theo ngày). Bỏ tích = máy không làm việc đó.
+  4. **Lương cả ngày** — mọi người, gọn, chia bảng theo ca (Sáng / Chiều / Tối): Nhân viên · Quán · Giờ (web / HRM) · Lương web · HRM thực nhận · Chênh · Trạng thái; lọc "Tất cả / Chỉ chỗ lệch". Nhóm riêng: "Không có ca trên web", "Trả lương ngoài", "Lương tháng (chỉ so giờ)". Dòng khớp mỏng, số 0 ẩn, chi tiết HRM bấm mới mở.
+  5. Tổng ngày Web | HRM theo quán.
+- **Cuối tháng** (thẻ riêng): bước 6–11, mỗi bước một khung có dấu ✓; bước 9 tự đếm "28 / 31 ngày ✅".
+- **Theo nhân viên** (thẻ có sẵn): mỗi người — số ngày đã chốt, lương đã chốt (web) | HRM, chênh.
+- **Điện thoại 390**: dải ngày vuốt ngang, các danh sách xếp dọc, lương cả ngày thành khối từng người (không bảng ngang).
+- Bỏ: khung Chốt tuần (thay bằng Chốt ngày), lịch 31 ô kiểu cũ, các khung giải thích luôn mở (gập lại).
+
+## 8. Ngày đã chốt
+
+**Khoá cứng gì (web)** — mọi thứ quyết định lương ngày đó: nhân sự từng ca (ai làm, giờ vào / ra — cả "sửa thẳng nhân sự ca đã Hoàn thành đối soát"), nghỉ / làm hộ / x2 / trừ / phạt / lý do, đổi cơ sở / đổi lịch, Bù vào web, Thử việc không lương, Duyệt giờ lệch / Chốt theo HRM, Đồng ý thừa / thiếu, ghép trả tiền mặt, khoản cộng / trừ gắn với ca của ngày. **Không khoá**: tiền đối soát ca (vùng khoá 1), khoản ngoài ca cuối tháng.
+
+**Lưu số lúc chốt**: mỗi dòng người · ca · quán: số web và số HRM lúc chốt, cách xử lý đã chọn. Dùng để so lần sau và hiện "lúc chốt → bây giờ".
+
+**Lần tải sau** — mỗi dòng của ngày đã chốt:
+- HRM khớp số đích (số web, hoặc số HRM nếu anh đã chọn "Theo HRM") → ✅.
+- Khác số đích nhưng đang có việc máy / việc anh tự sửa chưa xong → 🔒 xanh "máy đang sửa" / "chờ anh sửa".
+- Khác số đích mà không do việc đã giao → 🔴 **HRM đổi sau chốt**: chấm công mới, lương đổi, phạt mới, phiếu mất / thêm, người không có ca mới xuất hiện, người trả ngoài có công. Ghi "lúc chốt → bây giờ".
+
+**Xử lý 🔴** (giữ đúng ý "chốt cứng" — không có nút "nhận luôn số HRM" khi ngày đang khoá):
+- **Cho máy sửa lại theo số đã chốt** — khi là loại máy sửa được (phạt quay lại → gỡ lịch lại; phiếu bị xoá → lập lại).
+- **Anh tự sửa trên HRM** — đánh dấu, chờ file sau.
+- **Mở lại ngày** (chỉ Chủ, ghi lý do) → sửa web → Chốt lại.
+- Có 🔴 mới: báo Chủ bằng thông báo của web (như các thông báo máy chủ đang có).
+
+## 9. Đổi so với bây giờ
+
+- **Chốt tuần → Chốt ngày.** Tuần 30/11 – 06/12 đang Chốt tuần: khi lên bản mới, 7 ngày đó coi như đã chốt ngày (số lúc chốt lấy lúc lên bản).
+- **Máy sửa HRM theo ngày đã chốt** thay vì tuần đã chốt (sổ máy vẫn nhóm theo tuần để xem; luật "file HRM đủ mới" thành "file tính lại sau ngày đó").
+- **Ngày chưa duyệt không so.**
+- **Lương cả ngày đủ mọi người**, thêm nhóm "Không có ca trên web".
+- **Cửa khoá máy chủ**: hàm `app__cv_open(ngày)` / `app__luong_chan(ngày)` đang là cửa khoá tháng cho ~29 hàm sửa (nghỉ, duyệt, đổi cơ sở, Bù vào web, tiền mặt, giờ, nhân sự ca…) — thêm điều kiện "ngày đã chốt" vào đúng cửa này; hàm của máy (`app_hrm_may_viec`, `app_hrm_so_dong_y`) đổi sang chỉ xét khoá tháng (máy phải sửa được HRM cho ngày đã chốt). Thêm cửa cho các chỗ chưa qua cửa: dấu Duyệt giờ / Chốt theo HRM / Thử việc (`app_bc_hrm_xong`), khoản theo ca (`bc_hrm_khoan`), Đồng ý thừa / thiếu, Ghép mã. Người làm phải rà lại MỌI đường ghi trước khi xong (xem "Điều làm hỏng việc").
+
+## 10. Các cách đã cân nhắc
+
+**Hình trang**
+- (a) Dải bước trên cùng, mỗi bước một phần — gọn nhưng "bước" ③–⑤ thật ra là từng ngày, dải bước 11 ô không nói được ngày nào đang ở đâu.
+- (b) Các bước xếp dọc — thấy hết nhưng dài.
+- (c) Giữ trang cũ + khung bước — ít đổi nhưng vẫn rối.
+- **Em chọn (chờ anh)**: ngày là trung tâm — dải ngày mang trạng thái (mục 4) chính là "bước" của từng ngày; cuối tháng là thẻ riêng theo bước 6–11. Hợp với chốt theo ngày hơn cả (a), (b), (c).
+
+**Khoá ngày**
+- Khoá ở giao diện (ẩn nút) — dễ thủng, loại.
+- Thêm trigger riêng từng bảng — nhiều chỗ, dễ sót.
+- **Chọn**: thêm điều kiện ngày vào cửa khoá tháng đang có (đã qua ~29 hàm), cộng các chỗ còn thiếu.
+
+**So sau chốt**
+- So với file HRM lần trước — việc máy sửa cũng thành "đổi" → đỏ giả, loại.
+- So với web đang khoá — không đủ cho dòng "Theo HRM" và người trả ngoài.
+- **Chọn**: lưu số đích lúc chốt, so với số đích, trừ các dòng đang có việc đã giao.
+
+**Máy theo ngày hay theo tuần** — anh chọn (mục 11).
+
+## 11. Cần anh chọn (em đã ghi cách em đề xuất)
+
+1. **Máy sửa HRM khi nào?** Em đề xuất: ngay sau khi Chốt ngày (theo ngày). Cách kia: vẫn chờ đủ 7 ngày của tuần đã chốt rồi máy mới làm (ít đổi máy hơn, HRM đúng chậm tới cuối tuần).
+2. **Ai bấm Chốt ngày?** Em đề xuất: Chủ và Quản lý tổng chốt được, chỉ Chủ mở lại (như Chốt tuần bây giờ). Cách kia: chỉ Chủ.
+3. **Ngày không có chỗ nào cần xử lý có tự chốt không?** Em đề xuất: không tự chốt, nhưng có nút "Chốt mọi ngày sẵn sàng". Cách kia: tự chốt sau lần tải HRM đầu tiên nếu khớp hết.
+4. **Người không có ca mà HRM có lương** (kể cả "kiểu B" — web không ghi gì cả ngày mà HRM phạt 200.000đ): em đề xuất bắt chọn trước khi chốt (Bù vào web / Giữ phạt / Máy gỡ lịch / Anh tự sửa). Cách kia: cho chốt, để đỏ.
+5. **Hình trang**: em đề xuất "ngày là trung tâm" (mục 7). Anh xem mẫu.
+6. **Làm theo đợt**: đợt 1 giao diện mới + "chưa duyệt không so" + lương cả ngày (chưa khoá) · đợt 2 khoá cứng ngày + Chốt ngày thay Chốt tuần + máy theo ngày + báo đỏ sau chốt · đợt 3 thẻ Cuối tháng theo bước. Em đề xuất làm đợt 1 trước vì anh cần ngay.
+
+## 12. Để người làm tự quyết (không đổi điều anh thấy)
+
+- Cách lưu số lúc chốt (bảng mới, khoá dòng = người · ngày · quán · ca), cách đọc "còn N buổi" từng ngày (một hàm đọc theo tháng).
+- **Số đích của từng cách xử lý** = đúng như trang đang coi dòng đó là "khớp" sau khi chọn (Theo HRM → số HRM; Bù vào web → số web mới; Thử việc → giờ HRM, lương 0; Giữ phạt → phạt web = phạt HRM…). Lấy từ `bang_luong_ngay_tinh.js` / `hrm_tuan_tinh.js`, không tự đặt luật mới. *(em tự quyết)*
+- **Đợt 1 (chưa có Chốt ngày)**: giữ nút Chốt tuần / Mở lại như bây giờ (đưa lên dòng đầu trang), ngày thuộc tuần đã chốt hiện dấu khoá "tuần đã chốt"; máy vẫn theo tuần. *(em tự quyết)*
+- **Ai bấm việc máy trên ngày đã chốt** ("Cho máy gỡ lịch lại", Đồng ý việc máy): như bây giờ — chỉ Chủ. "Anh tự sửa trên HRM": Chủ và Quản lý tổng. *(em tự quyết)*
+- **Mở lại ngày khi máy còn việc chưa làm của ngày đó**: việc chưa làm dừng lại (máy không làm) tới khi Chốt lại; việc đã làm giữ nguyên; Chốt lại thì tính lại việc cần làm theo số mới. Cách an toàn hơn — ít đụng HRM. *(em tự quyết)*
+- Tên nút, màu đúng kiểu web đang dùng (nâu / xanh), cỡ chữ.
+- Số dòng một trang, cách gập nhóm.
+- Bài thử: máy tính + 390px cho mọi trạng thái ngày; bài SQL cục bộ cho khoá ngày (mọi đường ghi bị chặn khi ngày đã chốt, máy vẫn sửa được HRM); chạy bộ vùng khoá 2 (`flow_db229`, `flow_dl231`, `flow_x2p`, `flow_ccd*`, `flow_qt227`, `flow_gio235`, `flow_cm`, `flow_tm233`) và bộ HRM.
