@@ -154,6 +154,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 - **Ngày chưa duyệt không so.**
 - **Lương cả ngày đủ mọi người**, thêm nhóm "Không có ca trên web".
 - **Bảng lương trong ngày đổi thứ tự**: cơ sở trước, ca sau (bây giờ: ca trước, cơ sở sau).
+- **Chữ chấm công thiếu**: các chữ trang đang dùng — "HRM thiếu giờ ra" (`bang_luong_ngay_tinh.js`), "quên chấm công", "Bù giờ quên chấm", "Quên chấm vào / ra", "giữ phạt quên chấm" (`bln_may.js`) — đổi hết sang "Thiếu check out" / "Thiếu chấm công" (và "Thiếu check in" khi chỉ có giờ ra), ví dụ "Thiếu check out → máy bù giờ ra 22:00 (giữ phạt 20.000đ)". Chỉ đổi chữ, không đổi cách tính.
 - **Cửa khoá máy chủ**: hàm `app__cv_open(ngày)` / `app__luong_chan(ngày)` đang là cửa khoá tháng cho ~29 hàm sửa (nghỉ, duyệt, đổi cơ sở, Bù vào web, tiền mặt, giờ, nhân sự ca…) — thêm điều kiện "ngày đã chốt" vào đúng cửa này; hàm của máy (`app_hrm_may_viec`, `app_hrm_so_dong_y`) đổi sang chỉ xét khoá tháng (máy phải sửa được HRM cho ngày đã chốt). Thêm cửa cho các chỗ chưa qua cửa: dấu Duyệt giờ / Chốt theo HRM / Thử việc (`app_bc_hrm_xong`), khoản theo ca (`bc_hrm_khoan`), Đồng ý thừa / thiếu, Ghép mã. Người làm phải rà lại MỌI đường ghi trước khi xong (xem "Điều làm hỏng việc").
 
 ## 10. Các cách đã cân nhắc
