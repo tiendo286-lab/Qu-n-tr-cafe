@@ -50,12 +50,16 @@ export default async ({ sleep, out }) => {
     await shoot();
     let r = rowOf('Cam thử'); r.querySelector('.gh-c').click(); await sleep(200);
     check(r.querySelector('.gh-q').value === '2', 'Tick món: số tự điền = số còn thiếu (2)');
+    { const r0 = document.createRange(); r0.selectNodeContents($('#gb-ps'));   // rà soát 18/12 (anh Tiến xem ví dụ): nút Lưu không xuống 2 dòng trên điện thoại — đếm số dòng chữ trong nút
+      const t = [...r0.getClientRects()].map((x) => x.top).sort((a, b) => a - b); const n = t.filter((v, i) => !i || v - t[i - 1] > 5).length;
+      check(/1\/4 món/i.test(txt($('#gb-ps'))) && n === 1, `Nút "Lưu ảnh · 1/4 món" nằm một dòng (${n} dòng)`); }
     type(r.querySelector('.gh-q'), '3'); await sleep(200); $('#gb-ps').click(); await sleep(600);
     check(/kho chỉ còn nợ 2/.test(txt($('#gb-pick .gh-err'))), 'Ghi quá số còn nợ: bị chặn');
     type(r.querySelector('.gh-q'), '1.5'); await sleep(200); $('#gb-ps').click(); await sleep(2500);
     await wait('#gb-mine', 60);
     check(/còn thiếu 0,5 Kg/.test(txt($('#gb-owed'))) && /đã nhận bù 1,5\/2/.test(txt($('#gb-owed'))), 'Lưu 1,5: số còn nợ giảm còn 0,5 (' + txt($('#gb-owed')).slice(0, 120) + ')');
     check(/Cam thử/.test(txt($('#gb-mine'))) && !!$('#gb-mine .gb-del'), 'Khung "Đã nhận bù hôm nay" có món vừa nhận + nút Xoá');
+    check(/— chờ quản lý xác nhận$/.test(txt($('#gb-mine > b'))), `Chưa ai xác nhận: tiêu đề "Đã nhận bù hôm nay — chờ quản lý xác nhận" (${txt($('#gb-mine > b'))})`);
     await shoot(); r = rowOf('Sữa thử'); r.querySelector('.gh-c').click(); await sleep(200); $('#gb-ps').click(); await sleep(2500);
     check(!/Sữa thử/.test(txt($('#gb-owed'))), 'Nhận đủ Sữa: không còn trong danh sách nợ');
     check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, 'Tab Giao bù không tràn ngang');
@@ -64,6 +68,14 @@ export default async ({ sleep, out }) => {
       let blocked = false; try { await rpc('app_gh_bu_check', { p_item: 1, p_qty: null, p_note: null }); } catch (e) { blocked = true; }
       check(blocked, 'Nhân viên không xác nhận được giao bù');
       check(!all('a').some((a) => /Xác nhận hàng giao bù/.test(txt(a))), 'Nhân viên không có lối sang xác nhận');
+      // rà soát 18/12: quản lý xác nhận 1 trong 2 lần nhận → tiêu đề đếm món còn chờ (mượn quyền quản lý để dựng, trả lại ngay)
+      const P1 = { ...me.perms }; me.perms.doi_soat = true;
+      const fS = (await rpc('app_gh_bu_of', { p_invoice: d0.id })).find((f) => f.name === 'Sữa thử');
+      await rpc('app_gh_bu_check', { p_item: fS.items[0].id, p_qty: null, p_note: null });
+      for (const k of Object.keys(me.perms)) if (!(k in P1)) delete me.perms[k]; Object.assign(me.perms, P1);
+      await go('#/hang-hoa/giao-bu?cn=1', '#gb-mine');
+      const hd = txt($('#gb-mine > b'));
+      check(/— còn 1 món chờ quản lý xác nhận$/.test(hd) && all('#gb-mine .pill.ok').length === 1, `Quản lý xác nhận 1/2: tiêu đề "còn 1 món chờ quản lý xác nhận", 1 dấu ✓ (${hd})`);
     } else {
       // ---- Đối soát: phiếu gốc hiện lại
       await go('#/hang-hoa/cu?xem=toi', '#hh-list');   // 18/12: thẻ theo lần nhận ở danh sách cũ dự phòng
@@ -94,6 +106,8 @@ export default async ({ sleep, out }) => {
       // tab Giao bù: Cam còn nợ 1
       await go('#/hang-hoa/giao-bu?cn=1', '#gb-page');
       check(/Cam thử/.test(txt($('#gb-owed'))) && /còn thiếu 1 Kg/.test(txt($('#gb-owed'))), 'Sau khi quản lý sửa còn 1: tab Giao bù báo còn thiếu 1 Kg');
+      { const hd = txt($('#gb-mine > b'));   // rà soát 18/12 (anh Tiến xem ví dụ): xác nhận hết thì tiêu đề không còn ghi "chờ"
+        check(/— quản lý đã xác nhận$/.test(hd) && !/chờ/.test(hd), `Quản lý xác nhận hết: tiêu đề "Đã nhận bù hôm nay — quản lý đã xác nhận" (${hd})`); }
       // Kiểm soát — tệp 322: kế toán chốt số giao bù (trang Hàng hoá) thì món Sữa mới xong
       me.perms.ke_toan = true;
       for (const fz of await rpc('app_gh_bu_of', { p_invoice: d0.id })) for (const x of (fz.items || [])) if (x.checked_at && !x.kt_at) await rpc('app_gh_bu_kt_chon', { p_item: x.id, p_qty: null, p_note: null, p_bo: false });

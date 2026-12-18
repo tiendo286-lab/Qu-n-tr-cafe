@@ -27,6 +27,9 @@ export default async ({ sleep, out }) => {
     const rows = $$('#gh-pick .gh-sel');
     check(rows.length >= 6, 'Ảnh 1: có ' + rows.length + ' món để chọn');
     rows.slice(0, 4).forEach(tick); await sleep(300);
+    { const r0 = document.createRange(); r0.selectNodeContents($('#gh-ps'));   // rà soát 18/12 (anh Tiến xem ví dụ giao bù): nút Lưu không xuống 2 dòng trên điện thoại — đếm số dòng chữ trong nút
+      const t = [...r0.getClientRects()].map((x) => x.top).sort((a, b) => a - b); const n = t.filter((v, i) => !i || v - t[i - 1] > 5).length;
+      check(/4\/4 món/i.test(txt($('#gh-ps'))) && n === 1, `Nút "Lưu ảnh · 4/4 món" nằm một dòng (${n} dòng)`); }
     const pick = $('#gh-pick');
     check(rows.slice(4).every((r) => r.querySelector('.gh-c').disabled), 'Đủ 4 món: các ô còn lại bị khoá');
     check(/Mỗi ảnh tối đa 4 món/.test(txt(pick)), 'Có dòng nhắc "Mỗi ảnh tối đa 4 món"');

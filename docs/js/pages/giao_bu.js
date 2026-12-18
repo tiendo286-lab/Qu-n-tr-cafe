@@ -13,6 +13,9 @@ export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const BU = '#/hang-hoa/giao-bu';
 const MAX = 4;
 const d5 = (s) => (s ? dmy(String(s).slice(0, 10)).slice(0, 5) : '');
+// rà soát 18/12 (anh Tiến xem ví dụ): tiêu đề "Đã nhận bù hôm nay" theo trạng thái — quản lý xác nhận hết thì không còn ghi "chờ"
+const choXn = (mine) => { const all = mine.flatMap((p) => p.items || []); const n = all.filter((x) => !x.checked).length;
+  return !n ? 'quản lý đã xác nhận' : n < all.length ? `còn ${n} món chờ quản lý xác nhận` : 'chờ quản lý xác nhận'; };
 
 export async function render({ params, can }) {
   const G = await rpc('app_gh_bu_inbox', { p_branch: null });
@@ -32,7 +35,7 @@ export async function render({ params, can }) {
               <span class="st-meta">Bày hàng giao bù ra → chụp → tick các món có trong ảnh</span></label>` : ''}`
         : html`<div class="card st-meta" id="gb-none">Kho không còn nợ món nào của ${BR.code || 'cơ sở này'}.</div>`}
       <div id="gb-pick"></div>
-      ${mine.length ? html`<section class="card stack" style="gap:8px" id="gb-mine"><b>Đã nhận bù hôm nay <span class="st-meta">— chờ quản lý xác nhận</span></b>
+      ${mine.length ? html`<section class="card stack" style="gap:8px" id="gb-mine"><b>Đã nhận bù hôm nay <span class="st-meta">— ${choXn(mine)}</span></b>
           ${mine.map((p) => html`<div class="gb-ph" data-ph="${p.photo_id}"><a target="_blank" rel="noopener"><img data-path="${p.path}" alt="Ảnh hàng giao bù"></a>
             <div class="grow">${(p.items || []).map((x) => html`<div><b>${x.name}</b> · ${q3(x.qty)} ${x.unit || ''} <span class="st-meta">phiếu ${x.doc_no || ''}</span>${x.checked ? html` <span class="pill ok">✓ đã xác nhận</span>` : ''}</div>`)}
               <span class="st-meta">${String(p.at).slice(11, 16)}${p.by ? ` · ${p.by}` : ''}</span></div>

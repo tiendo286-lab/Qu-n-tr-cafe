@@ -523,6 +523,7 @@ async function reconPage(id, editable0, can) {
 
 export const GH_CSS = html`<style>
   .gh-wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; } .gh-wrap.gh-wide { max-width: 1000px; }
+  @media (max-width: 760px) { .gh-pickc .toolbar > .btn.secondary { flex: 0 1 auto; } .gh-pickc .toolbar > .gh-ok { flex: 1 1 auto; white-space: nowrap; } }   /* rà soát 18/12: điện thoại — nút "Lưu ảnh · n/4 món" rộng hơn nút Huỷ, không xuống 2 dòng */
   .gh-link { display: block; text-decoration: none; font-weight: 700; color: var(--primary); }
   .bu-f { border-top: 1px solid var(--line); padding-top: 8px; } .bu-f:first-of-type { border-top: 0; padding-top: 0; }
   .bu-it { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .bu-it .gh-act { flex-wrap: wrap; flex: 0 1 auto; } .bu-it .grow { min-width: 140px; } .bu-it .st-meta { display: block; }
