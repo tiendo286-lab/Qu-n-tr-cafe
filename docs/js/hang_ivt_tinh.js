@@ -184,7 +184,8 @@ export function buocCua(p) {
     const tu = (p.mon || []).filter((m) => (m.ivt != null && so1(m) > m.ivt) || (m.ivt == null && p.xnb && so1(m) > 0)).length;
     const xu = th && o.hang.kieu === 'ok';
     const cho = (p.ct && p.ct.thieuCho) || 0;
-    const chu = [th ? (xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : `Thiếu ${th} món${cho ? ', chờ kho mang sang' : ''}`) : '', tu ? `Thừa ${tu} món` : '', th || tu ? '' : o.hang.chu].filter(Boolean).join(' · ');
+    const choAi = cho ? ({ 2: ', chờ quản lý xác nhận hàng bù', 3: ', chờ kế toán chốt hàng bù' }[thieuCho((p.ct && p.ct.thieuDs) || []).b] || ', chờ kho mang sang') : '';   // tệp 322: kho đã mang đủ thì ghi đúng người đang chờ
+    const chu = [th ? (xu ? `Thiếu ${th} món lúc nhận, đã xử lý` : `Thiếu ${th} món${choAi}`) : '', tu ? `Thừa ${tu} món` : '', th || tu ? '' : o.hang.chu].filter(Boolean).join(' · ');
     const k = [(th && !xu) || tu ? 'warn' : 'ok', o.hang.kieu, o.anh.kieu].reduce((a, b) => (XAU[b] > XAU[a] ? b : a), 'ok');
     return { ...O(k, `${chu} · ảnh ${o.anh.chu}`), xong: o.anh.kieu === 'ok' };
   })();

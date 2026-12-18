@@ -49,6 +49,7 @@ export default async ({ sleep, out }) => {
     check(c && /bước 4\/4/i.test(txt(c)) && /Đang chờ Kế toán: chốt số hàng giao bù/.test(txt(c)), `Đang ở bước 4/4, chờ Kế toán chốt số hàng giao bù (${txt(c).slice(0, 220)})`);
     const it = c && $(`.bu-kt[data-bi="${bi}"]`, c);
     check(!!it && /Cam thử/.test(txt(it)) && /NV ghi 2/i.test(txt(it)) && /QL thấy 2/i.test(txt(it)) && !!$('img[data-path="gb1/bk1.jpg"]', it), `Lần nhận bù hiện ảnh + nhân viên ghi + quản lý thấy (${txt(it)})`);
+    check(it && /Kho còn nợ 2/i.test(txt(it)), `Lần nhận bù ghi "Kho còn nợ 2" (${it && txt(it)})`);
     check(tran(), 'Trang Hàng hoá không tràn ngang');
     if (!kt) {
       check(it && !$('.bu-kt-chon, .bu-kt-khac, .bu-kt-bo', it) && /Chờ kế toán chốt/i.test(txt(it)), 'Quản lý: không có nút chốt, ghi "Chờ kế toán chốt"');
@@ -58,6 +59,8 @@ export default async ({ sleep, out }) => {
       const toi = all('#ivt-xem a').find((a) => /Việc của tôi/i.test(txt(a)));
       await go(H + '&xem=toi', '#ivt-page');
       if (laKt) check(!!$(`.ivt-row[data-id="${d0.id}"]`), `Phiếu chờ kế toán chốt giao bù nằm trong "Việc của tôi" (${txt(toi)})`);
+      const vk = $(`.ivt-row[data-id="${d0.id}"] .ivt-viec`);
+      check(!vk || !/hang-hoa\?id=/.test(vk.getAttribute('href') || ''), `Việc chốt giao bù không dẫn sang trang một phiếu cũ (${vk ? vk.getAttribute('href') : 'không có nút'})`);
       await go(H, '#ivt-page'); c = conOf();
       const nut = $(`.bu-kt[data-bi="${bi}"] .bu-kt-chon`, c);
       check(!!nut && /Đúng 2/i.test(txt(nut)) && !!$(`.bu-kt[data-bi="${bi}"] .bu-kt-khac`, c), `Kế toán thấy nút "✓ Đúng 2" và "Số khác…" (${txt(nut)})`);

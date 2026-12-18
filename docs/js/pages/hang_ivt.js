@@ -105,7 +105,7 @@ function viec(p, can) {
   if (ai.startsWith('Nhân viên') && can('chot_ca')) return [qs('#/hang-hoa/nhan', { nhan: p.id }), 'Nhận hàng / chụp ảnh ›'];
   if (ai.startsWith('Quản lý') && can('doi_soat')) return [qs('#/hang-hoa/doi-soat', { ds: p.id }), 'Soát ảnh ›'];
   if (ai === 'Kế toán' && !p.xnb && can('ke_toan')) return ['#/hang-hoa/phieu-xuat', 'Ghép phiếu kho ›'];
-  if (ai === 'Kế toán' && p.cho.viec === 'soát ảnh' && can('ke_toan')) return null;   // rà soát 18/12: kế toán soát ngay ở bước 4 trong dòng (3 số, khoá cả phiếu) — không sang trang một phiếu cũ
+  if (ai === 'Kế toán' && ['soát ảnh', 'chốt số hàng giao bù'].includes(p.cho.viec) && can('ke_toan')) return null;   // tệp 322: chốt giao bù ngay ở dòng Hàng thiếu   // rà soát 18/12: kế toán soát ngay ở bước 4 trong dòng (3 số, khoá cả phiếu) — không sang trang một phiếu cũ
   return [qs(HH, { id: p.id }), 'Mở lần nhận ›'];
 }
 
@@ -436,9 +436,10 @@ function buDs(p, x) {
   const its = buIts(x); if (!its.length) return '';
   const kt = CAN('ke_toan'); const ivt = !!(p.goc && p.goc.ivt_at);
   const dv = (f) => (f.unit ? ' ' + f.unit : '');
+  const no = (f, id) => buNo(its, f, id);
   return html`<div class="bu-ds">${its.map(({ f, it }) => { const nv = Number(it.nv); const ql = it.ql == null ? null : Number(it.ql);
     return html`<div class="bu-kt" data-bi="${it.id}" data-of="${p.id}">${it.path ? html`<a target="_blank" rel="noopener" title="Bấm để xem ảnh to"><img data-path="${it.path}" alt="Ảnh giao bù ${f.name}" loading="lazy"></a>` : ''}
-      <div class="bu-tx"><b>${f.name}</b><span>NV ghi ${so(nv)}${dv(f)}</span><span>QL thấy ${so(ql)}</span>${it.ql_note ? html`<span>“${it.ql_note}”</span>` : ''}
+      <div class="bu-tx"><b>${f.name}</b><span>Kho còn nợ ${so(no(f, it.id))}${dv(f)}</span><span>NV ghi ${so(nv)}${dv(f)}</span><span>QL thấy ${so(ql)}</span>${it.ql_note ? html`<span>“${it.ql_note}”</span>` : ''}
         <span class="st-meta">Nhận bù ${it.by || ''}${it.at ? ' · ' + gn(it.at) : ''}${it.tu_thua ? ' · tính từ hàng thừa của lần nhận khác' : ''}${it.kt_at ? ` · kế toán ${it.kt_by || ''} chốt ${gn(it.kt_at)}${it.kt_note ? ' — ' + it.kt_note : ''}` : ''}</span></div>
       <div class="bu-nut">${it.kt_at ? html`<span class="pill ok">Kế toán chốt ${so(it.kt)}</span>${kt ? (ivt ? html`<span class="st-meta">Đã tích Nhập kho IVT — bỏ tích trước nếu cần bỏ chốt</span>` : html`<button type="button" class="btn sm secondary bu-kt-bo">Bỏ chốt</button>`) : ''}`
         : !it.ql_at ? html`<span class="pill mute">Chờ quản lý xác nhận</span>`
@@ -447,6 +448,8 @@ function buDs(p, x) {
             : html`<button type="button" class="btn sm secondary bu-kt-chon" data-q="${nv}" data-theo="nv">Theo nhân viên ${so(nv)}</button><button type="button" class="btn sm bu-kt-chon" data-q="${ql}" data-theo="ql">Theo quản lý ${so(ql)}</button>`}
           ${it.tu_thua ? '' : html`<button type="button" class="btn sm secondary bu-kt-khac">Số khác…</button>`}`}</div></div>`; })}</div>`;
 }
+// phần kho còn nợ trước lần nhận bù này = số phải bù − các lần nhận bù khác của cùng món (số kế toán chốt → quản lý thấy → nhân viên ghi)
+const buNo = (its, f, id) => Math.max(Number(f.qty) - its.filter((y) => y.f.id === f.id && y.it.id !== id).reduce((t, y) => t + Number(y.it.kt ?? y.it.ql ?? y.it.nv ?? 0), 0), 0);
 async function buKtBam(b) {
   const row = b.closest('[data-bi]'); const bi = Number(row.dataset.bi); const p = PS.get(Number(row.dataset.of)); if (!p) return;
   const x = dongCon(p).find((y) => y.k === 'thieu'); const hit = x && buIts(x).find(({ it }) => it.id === bi); if (!hit) return;
@@ -458,10 +461,9 @@ async function buKtBam(b) {
     return chay(() => goi(null, null, true));
   }
   if (b.classList.contains('bu-kt-chon')) { const q = Number(b.dataset.q); return chay(() => goi(q, b.dataset.theo === 'nv' && q !== Number(it.ql) ? `theo số nhân viên ghi (${so(q)})` : null)); }
-  const khac = buIts(x).filter((y) => y.f.id === f.id && y.it.id !== bi).reduce((t, y) => t + Number(y.it.kt ?? y.it.ql ?? y.it.nv ?? 0), 0);
   const dl = dialog(html`<form class="stack" style="gap:10px;width:min(440px, calc(100vw - 56px))"><h2 style="margin:0">Kế toán chốt số hàng giao bù</h2>
     <div><b>${f.name}</b>${f.unit ? ` (${f.unit})` : ''}</div>
-    <div class="kt-3"><span><i>Kho còn nợ</i> <b>${so(Math.max(Number(f.qty) - khac, 0))}</b></span><span><i>NV ghi</i> <b>${so(it.nv)}</b></span><span><i>QL thấy</i> <b>${so(it.ql)}</b></span></div>
+    <div class="kt-3"><span><i>Kho còn nợ</i> <b>${so(buNo(buIts(x), f, bi))}</b></span><span><i>NV ghi</i> <b>${so(it.nv)}</b></span><span><i>QL thấy</i> <b>${so(it.ql)}</b></span></div>
     ${it.ql_note ? html`<div class="st-meta">Quản lý ghi: ${it.ql_note}</div>` : ''}
     <label class="field"><span>Số chốt</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
     <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" autocomplete="off" placeholder="vd: ảnh chỉ thấy 1 ký"></label>
