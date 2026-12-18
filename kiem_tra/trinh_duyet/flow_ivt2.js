@@ -66,12 +66,16 @@ export default async ({ sleep, out }) => {
       { const c = all('.hh-card').find((x) => /XNB00007713/.test(txt(x))); const bs = c ? all('.ivt-bs .ivt-b', c) : [];
         check(bs.length === 4 && c.querySelector('.ivt-bs').dataset.dang === '4' && all('.ivt-b.xong', c).length === 3 && !$('.hh-card .ivt-bc'),
           `Màn nhân viên, lần nhận quản lý đã soát: bước 1–3 xong, đang ở bước 4 Kế toán soát, không hiện dòng chữ nhỏ (${c ? c.querySelector('.ivt-bs').dataset.dang : 'không thấy thẻ'} · ${all('.ivt-b.xong', c || document.body).length})`); }
+      { const c = all('.hh-card').find((x) => /XNB00007709/.test(txt(x))); check(c && /Chờ quản lý soát/i.test(txt(c.querySelector('.hh-h .pill'))) && !/đối soát/i.test(txt(c)), `Màn nhân viên, quản lý đã soát dở: nhãn "Chờ quản lý soát" (${txt(c?.querySelector('.hh-h .pill'))})`); }
       { const c = all('.hh-card').find((x) => /XNB00007710/.test(txt(x))); const bs = c ? all('.ivt-bs .ivt-b', c) : []; const ten = bs.map((b) => txt(b.querySelector('.ivt-bt'))).join('|');
         check(bs.length === 4 && ten === 'Lên phiếu|Nhận hàng + ảnh|Quản lý soát|Kế toán soát' && c.querySelector('.ivt-bs').dataset.dang === '3' && !$('.hh-steps'),
           `Màn nhân viên: thanh 4 bước tên mới, phiếu chờ quản lý soát đứng ở bước 3 (${ten} · ${c?.querySelector('.ivt-bs')?.dataset.dang})`); }
       check(noOverflow(), 'Màn nhân viên (thanh bước mới): không tràn ngang');
       out.push({ route: 'flow_ivt2', title: `${seen.length} đạt, ${fails.length} hỏng`, errs: fails }); return;
     }
+    { const { hisText } = await import('../js/hang_lich_su.js'); const ev = (at) => hisText({ kind: 'soat', at, data: { name: 'Cam thử', nv: 3, ql: 4, unit: 'Kg', note: 'đếm lại thấy 4' } });
+      check(ev('2026-12-18 08:00:00') === 'Quản lý thấy khác Cam thử: 3 → 4 Kg — đếm lại thấy 4' && ev('2026-12-17 20:00:00') === 'Quản lý sửa số Cam thử: 3 → 4 Kg — đếm lại thấy 4',
+        `Lịch sử: từ 18/12 (tệp 318) ghi "Quản lý thấy khác", dòng cũ trước đó giữ "Quản lý sửa số" (${ev('2026-12-18 08:00:00')} | ${ev('2026-12-17 20:00:00')})`); }
     await go(U, '#ivt-page');
     // ---- thanh "Việc cần làm" theo quyền (lấy đúng các nút của danh sách cũ)
     { const v = $('#ivt-viecs'); const h = (s) => !!v?.querySelector(`a[href^="${s}"]`);

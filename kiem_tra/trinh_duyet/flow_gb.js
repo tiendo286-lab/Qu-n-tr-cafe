@@ -79,16 +79,18 @@ export default async ({ sleep, out }) => {
       check(/đã xác nhận 1,5\/2/i.test(txt(fu('Cam thử'))), 'Cam bù 1,5/2: xác nhận xong vẫn còn chờ phần thiếu');
       fu('Cam thử').querySelector('.bu-un').click(); await sleep(900);
       check(!!fu('Cam thử').querySelector('.bu-ok'), 'Bỏ xác nhận: nút ✓ Đúng hiện lại');
+      check(/^Sai — tôi thấy là…$/i.test(txt(fu('Cam thử').querySelector('.bu-fix'))), `Nút giao bù cùng chữ với màn soát: "Sai — tôi thấy là…" (${txt(fu('Cam thử').querySelector('.bu-fix'))})`);
       fu('Cam thử').querySelector('.bu-fix').click(); await sleep(300);
-      let f = all('dialog[open] form').pop(); f.q.value = '1'; f.requestSubmit(); await sleep(500);
+      let f = all('dialog[open] form').pop();
+      check(/Sai — tôi thấy là/i.test(txt(f.querySelector('h2'))) && /Số tôi thấy/.test(txt(f)) && /dùng luôn/.test(txt(f)) && !/kế toán/i.test(txt(f)) && /Lưu số tôi thấy/i.test(txt(f.querySelector('button[type="submit"]'))) && !/Số đúng|Lưu số đúng/.test(txt(f)), `Hộp giao bù: "Số tôi thấy", ghi số dùng luôn, không nhắc kế toán (${txt(f).slice(0, 200)})`); f.q.value = '1'; f.requestSubmit(); await sleep(500);
       check(/Ghi chú|ghi chú/.test(txt(all('dialog[open] .gh-err').pop())), 'Sửa số không ghi chú: bị chặn');
       f.nt.value = 'đếm lại còn 1 ký'; f.requestSubmit(); await sleep(900);
-      check(/QL sửa 1/i.test(txt(fu('Cam thử'))) && /đếm lại còn 1 ký/.test(txt(fu('Cam thử'))), 'Sửa số có ghi chú: hiện "QL sửa 1" + ghi chú');
+      check(/QL thấy 1/i.test(txt(fu('Cam thử'))) && /đếm lại còn 1 ký/.test(txt(fu('Cam thử'))), 'Số khác có ghi chú: hiện "QL thấy 1" + ghi chú');
       check(/✓ Đã xác nhận đối soát xong/.test(txt($('#gh-ds'))), 'Phiếu gốc vẫn là "Đã xác nhận đối soát xong"');
       check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, 'Trang phiếu không tràn ngang');
       // lịch sử
       $('#gh-his summary')?.click(); await wait('#gh-his .gh-his-r', 40); await sleep(300);
-      check(/Nhận hàng giao bù Cam thử: 1,5 Kg/.test(txt($('#gh-his'))) && /Quản lý sửa số giao bù Cam thử: 1,5 → 1 Kg/.test(txt($('#gh-his'))), 'Lịch sử phiếu gốc có dòng nhận bù + sửa số bù');
+      check(/Nhận hàng giao bù Cam thử: 1,5 Kg/.test(txt($('#gh-his'))) && /Quản lý đếm lại giao bù Cam thử: 1,5 → 1 Kg/.test(txt($('#gh-his'))) && !/sửa số/i.test(txt($('#gh-his'))), 'Lịch sử phiếu gốc có dòng nhận bù + quản lý đếm lại giao bù (không còn chữ "sửa số")');
       // tab Giao bù: Cam còn nợ 1
       await go('#/hang-hoa/giao-bu?cn=1', '#gb-page');
       check(/Cam thử/.test(txt($('#gb-owed'))) && /còn thiếu 1 Kg/.test(txt($('#gb-owed'))), 'Sau khi quản lý sửa còn 1: tab Giao bù báo còn thiếu 1 Kg');

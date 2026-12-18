@@ -289,7 +289,7 @@ async function detailPage(id, can) {
   const lines = d.lines || [];
   const qn = (v) => (v === null || v === undefined ? '—' : q3(v));
   const pq = !!d.plan_at;   // tệp 271: cột số trên phiếu giao tạo trước
-  const itemsTbl = html`<div class="hh-tbl"><table><thead><tr><th>Món</th>${pq ? html`<th>Phiếu giao</th>` : ''}${khd(d) && !d.doc_no ? '' : html`<th>Hoá đơn</th>`}<th>NV nhận</th><th>QL chốt</th>${money ? html`<th>Đơn giá</th><th>Thành tiền</th>` : ''}</tr></thead>
+  const itemsTbl = html`<div class="hh-tbl"><table><thead><tr><th>Món</th>${pq ? html`<th>Phiếu giao</th>` : ''}${khd(d) && !d.doc_no ? '' : html`<th>Hoá đơn</th>`}<th>NV nhận</th><th>Số chốt</th>${money ? html`<th>Đơn giá</th><th>Thành tiền</th>` : ''}</tr></thead>
     <tbody>${lines.map((l) => { const got = l.qty_checked ?? l.qty_received; const lech = l.qty_invoice != null && got != null && Number(got) !== Number(l.qty_invoice);
       return html`<tr class="${lech ? 'lech' : ''}"><td>${l.name}${l.unit ? html` <span class="st-meta">${l.unit}</span>` : ''}${Number(l.qty_truoc) > 0 ? html` <span class="st-meta">· mang trước ${q3(l.qty_truoc)}${l.qty_truoc_nhan != null ? `, đã nhận ${q3(l.qty_truoc_nhan)}` : ''}</span>` : ''}</td>${pq ? html`<td>${qn(l.qty_plan)}</td>` : ''}${khd(d) && !d.doc_no ? '' : html`<td>${qn(l.qty_invoice)}</td>`}<td>${qn(l.qty_received)}</td><td>${qn(l.qty_checked)}</td>
         ${money ? html`<td>${l.price != null ? vnd(l.price) : '—'}</td><td>${l.amount != null ? vnd(l.amount) : '—'}</td>` : ''}</tr>`; })}</tbody>
@@ -478,14 +478,14 @@ async function staffPage(params, can) {
   const lech = (d, l) => (d.doc_no ? Math.round((Number(l.qty || 0) - Number(l.bu || 0) - Number(l.qty_invoice || 0)) * 1000) / 1000 : 0);
   const line = (d, l) => { const x = tt(d) === 'ds' ? lech(d, l) : 0; const fix = tt(d) === 'ds' && l.qty_received != null && Number(l.qty) !== Number(l.qty_received);
     return html`<div class="hh-mon"><b>${l.name}</b><span class="st-meta">${tt(d) === 'ds'
-      ? `${d.doc_no ? `Hoá đơn ${q3(l.qty_invoice ?? 0)} · ` : ''}Nhân viên nhận ${q3(l.qty_received ?? 0)} · Quản lý chốt ${q3(l.qty ?? 0)}${un(l)}${Number(l.bu) ? ` · trong đó ${q3(l.bu)} là giao bù` : ''}`
-      : `Nhân viên nhận ${q3(l.qty_received ?? 0)}${un(l)}`}</span>${x < 0 ? html`<span class="pill off">Thiếu ${q3(-x)}</span>` : x > 0 ? html`<span class="pill warn">Thừa ${q3(x)}</span>` : ''}${fix ? html`<span class="pill warn">Quản lý sửa số</span>` : ''}</div>`; };
-  const PILL = { cho: ['warn', 'Đang chuyển tới'], ds: ['ok', 'Đã đối soát'] };
+      ? `${d.doc_no ? `Hoá đơn ${q3(l.qty_invoice ?? 0)} · ` : ''}Nhân viên nhận ${q3(l.qty_received ?? 0)} · Số chốt ${q3(l.qty ?? 0)}${un(l)}${Number(l.bu) ? ` · trong đó ${q3(l.bu)} là giao bù` : ''}`
+      : `Nhân viên nhận ${q3(l.qty_received ?? 0)}${un(l)}`}</span>${x < 0 ? html`<span class="pill off">Thiếu ${q3(-x)}</span>` : x > 0 ? html`<span class="pill warn">Thừa ${q3(x)}</span>` : ''}${fix ? html`<span class="pill warn">Chốt số khác</span>` : ''}</div>`; };
+  const PILL = { cho: ['warn', 'Đang chuyển tới'], ds: ['ok', 'Quản lý đã soát'] };
   const card = (d) => { const k = tt(d); const nl = k === 'ds' ? (d.lines || []).filter((l) => lech(d, l)).length : 0;
-    const [pc, pt] = PILL[k] || (d.staff_edit ? ['ok', 'Đã báo nhận — còn sửa được tới khi quản lý soát'] : ['ok', 'Chờ quản lý đối soát']);
+    const [pc, pt] = PILL[k] || (d.staff_edit ? ['ok', 'Đã báo nhận — còn sửa được tới khi quản lý soát'] : ['ok', 'Chờ quản lý soát']);
     const go = k === 'cho' ? (d.truoc_at && !d.truoc_recv_at ? 'NHẬN PHẦN MANG TRƯỚC ›' : d.truoc_recv_at ? 'NHẬN PHẦN CÒN LẠI ›' : 'NHẬN HÀNG ›') : d.staff_edit ? 'XEM / SỬA ›' : '';
     return html`<div class="card hh-card" data-tt="${k}" data-hd="${khd(d) ? 'khong' : 'co'}" data-ngay="${dOf(d)}" data-tim="${find(d)}"><div class="hh-h"><b>${d.branch_code} · ${d.doc_no || (d.plan_at ? 'Phiếu giao không hoá đơn' : 'Chưa có hoá đơn')}</b><span class="pill ${nl ? 'warn' : pc}">${pt}${nl ? ` · lệch ${nl} món` : ''}</span></div>${truocTxt(d) ? html`<div class="st-meta"><b>${truocTxt(d)}</b></div>` : ''}${d.plan_note && k === 'cho' ? html`<div class="st-meta">Ghi chú: ${d.plan_note}</div>` : ''}
-      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by} nhận` : ''}${k === 'ds' ? ` · ${d.recon_by || 'Quản lý'} đối soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}</div>${stepBar(d, null, null, { n: 4, gon: true, chu: false })}
+      <div class="st-meta">${d.n_lines} món${d.ship_at ? ` · kho xuất ${String(d.ship_at).slice(11, 16)}` : ''}${d.received_by ? ` · ${d.received_by} nhận` : ''}${k === 'ds' ? ` · ${d.recon_by || 'Quản lý'} soát ${dmy(String(d.recon_at).slice(0, 10)).slice(0, 5)}` : ''}</div>${stepBar(d, null, null, { n: 4, gon: true, chu: false })}
       ${k === 'ds' || (k === 'nhan' && !d.staff_edit) ? html`<details class="hh-ct"><summary>Xem từng món</summary>${(d.lines || []).map((l) => line(d, l))}</details>` : ''}
       ${go && G.can_recv ? html`<a class="btn ${k === 'cho' ? '' : 'secondary'}" href="${qs(NHAN, { nhan: d.id })}">${go}</a>` : ''}</div>`; };
   // hàng chưa nhận đứng trên cùng, phần còn lại theo ngày
@@ -500,13 +500,13 @@ async function staffPage(params, can) {
         ${owed.slice(0, 6).map((o) => html`<div class="st-meta">• ${o.name} ${q3(o.left ?? o.qty)}${o.unit ? ' ' + o.unit : ''}${o.doc_no ? ` — từ phiếu ${o.doc_no}` : ''}</div>`)}
         <div class="st-meta">Nếu đếm thấy dư món nào ở trên thì có thể là hàng bù.</div><a class="btn sm" href="${qs(GB, { cn: br })}">Nhận hàng giao bù ›</a></section>` : ''}
       ${rows.length ? html`<section class="card stack hh-loc" id="hh-loc" aria-label="Bộ lọc">
-        <nav class="hh-chips" aria-label="Tình trạng">${[['', 'Tất cả', rows.length], ['cho', 'Chưa nhận', nOf('cho')], ['nhan', 'Đã nhận', nOf('nhan')], ['ds', 'Đã đối soát', nOf('ds')]].map(([v, t, n]) => html`<button type="button" data-tt="${v}">${t} (${n})</button>`)}</nav>
+        <nav class="hh-chips" aria-label="Tình trạng">${[['', 'Tất cả', rows.length], ['cho', 'Chưa nhận', nOf('cho')], ['nhan', 'Đã nhận', nOf('nhan')], ['ds', 'Quản lý đã soát', nOf('ds')]].map(([v, t, n]) => html`<button type="button" data-tt="${v}">${t} (${n})</button>`)}</nav>
         <div class="hh-loc-2"><select class="input" id="hh-loc-hd" aria-label="Hoá đơn"><option value="">Mọi hoá đơn</option><option value="co">Có hoá đơn</option><option value="khong">Không hoá đơn</option></select>
           <select class="input" id="hh-loc-ngay" aria-label="Ngày"><option value="">Mọi ngày</option>${days.map((x) => html`<option value="${x}">${dmy(x)}</option>`)}</select></div>
         <input class="input" id="hh-loc-tim" type="search" autocomplete="off" placeholder="Tìm số phiếu hoặc tên món" aria-label="Tìm số phiếu hoặc tên món">
         <div class="hh-h" id="hh-loc-on" hidden><span class="st-meta" id="hh-loc-n"></span><button type="button" class="btn sm secondary" id="hh-loc-xoa">Bỏ lọc</button></div></section>` : ''}
       <div class="card st-meta" id="hh-loc-0" hidden>Không có lần nhận nào khớp bộ lọc.</div>
-      ${DONE === null ? html`<div class="st-meta">Chưa tải được phần đã đối soát — tải lại trang để thử lại.</div>` : ''}
+      ${DONE === null ? html`<div class="st-meta">Chưa tải được phần quản lý đã soát — tải lại trang để thử lại.</div>` : ''}
       <div class="hh-list" id="hh-list">${rows.length ? listHtml : html`<div class="card st-meta">Không có hàng kho tổng nào đang chuyển tới ${BR.code || ''}.</div>`}</div></div>`,
     mount() {
       const box = $('#hh-loc'); if (!box) return;

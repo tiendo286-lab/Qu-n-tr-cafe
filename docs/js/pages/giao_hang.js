@@ -421,10 +421,10 @@ async function reconPage(id, editable0, can) {
             ${(f.items || []).map((x) => html`<div class="gh-dl bu-it ${x.checked_at ? 'done' : ''}" data-bi="${x.id}">${x.path ? html`<a target="_blank" rel="noopener" class="ds-thumb"><img data-path="${x.path}" alt="Ảnh giao bù ${f.name}"></a>` : ''}
                 <div class="grow">Nhận bù <b>${q3(x.qty)} ${f.unit || ''}</b><span class="st-meta">${x.received_at ? `${dmy(String(x.received_at).slice(0, 10)).slice(0, 5)} ${String(x.received_at).slice(11, 16)}` : ''}${x.received_by ? ` · ${x.received_by}` : ''}</span>
                   ${x.check_note ? html`<div class="ds-nt">QL: ${x.check_note}</div>` : ''}</div>
-                <span class="gh-act">${x.checked_at ? html`<span class="pill ok">✓ ${Number(x.qty_checked) !== Number(x.qty) ? `QL sửa ${q3(x.qty_checked)}` : 'đúng'}</span>${x.ma ? (x.can_ma ? html`<button type="button" class="btn sm secondary danger bu-ma">Gỡ phần bù…</button>` : html`<span class="st-meta">phiếu hàng thừa đã bị xoá — Chủ gỡ được</span>`)
+                <span class="gh-act">${x.checked_at ? html`<span class="pill ok">✓ ${Number(x.qty_checked) !== Number(x.qty) ? `QL thấy ${q3(x.qty_checked)}` : 'đúng'}</span>${x.ma ? (x.can_ma ? html`<button type="button" class="btn sm secondary danger bu-ma">Gỡ phần bù…</button>` : html`<span class="st-meta">phiếu hàng thừa đã bị xoá — Chủ gỡ được</span>`)
                     : x.tu_thua ? html`<a class="st-meta" href="${qs(DS, { xem: x.src })}">mở lại đối soát phiếu hàng thừa để bỏ ›</a>`
                     : can('doi_soat') && f.status !== 'huy' && !(closed && f.how !== 'nhan_bu') ? html`<button type="button" class="btn sm secondary bu-un">Bỏ</button>` : ''}`
-                  : can('doi_soat') ? html`<button type="button" class="btn sm gh-ok bu-ok">✓ Đúng</button><button type="button" class="btn sm secondary bu-fix">Sửa số…</button>` : html`<span class="pill mute">chờ quản lý xác nhận</span>`}</span></div>`)}</div>`; })}</section>` : ''}
+                  : can('doi_soat') ? html`<button type="button" class="btn sm gh-ok bu-ok">✓ Đúng</button><button type="button" class="btn sm secondary bu-fix">Sai — tôi thấy là…</button>` : html`<span class="pill mute">chờ quản lý xác nhận</span>`}</span></div>`)}</div>`; })}</section>` : ''}
       ${S2.length ? html`<section class="card stack" style="gap:10px"><h3 class="ds-h">✓ Món khớp — theo từng ảnh</h3>
         ${photos.map(({ p, i, ls }) => { const open = ls.filter((l) => !l.checked_at); return html`<div class="ds-split" data-ph="${p.id}"><a target="_blank" rel="noopener"><img class="gh-prev" data-path="${p.path}" alt="Ảnh ${i + 1}"></a>
           <div><div class="gh-ch"><b>Ảnh ${i + 1} <span class="st-meta">· ${ls.length} món khớp</span></b>${can2 && open.length ? html`<button type="button" class="btn sm gh-ok gh-all">✓ Đúng cả ảnh (${open.length} món)</button>` : ''}</div>
@@ -472,14 +472,15 @@ async function reconPage(id, editable0, can) {
     }));
     $$('.bu-fix', box).forEach((b) => b.addEventListener('click', () => {
       const bi = biOf(b); const f = BU.find((y) => (y.items || []).some((x) => x.id === bi)); const x = f.items.find((y) => y.id === bi);
-      const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Sửa số giao bù</h2>
+      const dl = dialog(html`<form class="stack" style="gap:10px;width:min(420px, calc(100vw - 56px))"><h2 style="margin:0">Sai — tôi thấy là…</h2>
         <div><b>${f.name}</b> · thiếu ${q3(f.qty)} · NV nhận bù ${q3(x.qty)} ${f.unit || ''}</div>
-        <label class="field"><span>Số đúng (quản lý đếm)</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
+        <label class="field"><span>Số tôi thấy (đếm lại)</span><input class="input" name="q" inputmode="decimal" autocomplete="off"></label>
+        <div class="st-meta">Hàng giao bù: số này dùng luôn để tính phần kho còn nợ.</div>
         <label class="field"><span>Ghi chú (bắt buộc)</span><input class="input" name="nt" autocomplete="off" placeholder="vd: đếm lại chỉ có 1 hộp"></label><div class="gh-err"></div>
-        <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu số đúng</button></div></form>`);
+        <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button class="btn sm" type="submit">Lưu số tôi thấy</button></div></form>`);
       const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
       fm.addEventListener('submit', async (e) => { e.preventDefault(); const qv = numOf(fm.q.value);
-        if (qv === null || qv < 0) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Nhập số đúng.</div>`); return; }
+        if (qv === null || qv < 0) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">Nhập số bạn thấy.</div>`); return; }
         try { const r = await rpc('app_gh_bu_check', { p_item: bi, p_qty: qv, p_note: fm.nt.value }); dl.close(); await buDone(r); }
         catch (er) { dl.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
     }));

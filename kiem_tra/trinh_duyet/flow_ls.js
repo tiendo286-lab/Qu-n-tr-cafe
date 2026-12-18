@@ -27,7 +27,7 @@ export default async ({ sleep, out }) => {
       check(/Cam thử: phiếu 5, nhận 4 Kg/.test(t), 'Có dòng món lệch lúc nhận (phiếu 5, nhận 4)');
       check(/Sửa số Cam thử: 4 → 3 Kg/.test(t), 'Gửi lại đổi số: có dòng "Sửa số Cam thử: 4 → 3"');
       check(/Mở lại báo nhận và gửi lần nữa/.test(t), 'Có dòng gửi lại');
-      check(/Quản lý sửa số Cam thử: 3 → 4 Kg — đếm lại thấy 4/.test(t), 'Quản lý sửa số: có số nhân viên → số quản lý + ghi chú');
+      check(/Quản lý thấy khác Cam thử: 3 → 4 Kg — đếm lại thấy 4/.test(t), 'Quản lý thấy khác (từ 18/12, tệp 318): có số nhân viên → số quản lý + ghi chú');
       check(/tài xế không mang hoá đơn giao/.test(t), 'Có dòng hoá đơn giao');
       check(document.querySelectorAll('#gh-his .gh-his-r small').length > 0 && [...document.querySelectorAll('#gh-his .gh-his-r small')].every((s) => txt(s)), 'Mỗi dòng có tên người làm');
       // làm thêm một thao tác rồi mở lại khung: thấy dòng mới

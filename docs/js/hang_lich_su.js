@@ -20,7 +20,9 @@ export function hisText(ev) {
     case 'gui_lai': s = 'Mở lại báo nhận và gửi lần nữa'; break;
     case 'nhan_lech': s = `${d.name}: phiếu ${q3(d.phieu)}, nhận ${q3(d.nhan)}${u(d)}`; break;
     case 'sl': s = `Sửa số ${d.name}: ${q3(d.cu)} → ${q3(d.moi)}${u(d)}`; break;
-    case 'soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý soát ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý sửa số ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
+    // 18/12 (anh Tiến "đổi luôn"): từ tệp 318 (chạy thật 18/12/2026 07:21) quản lý chỉ báo số mình thấy, kế toán chọn số cuối → "thấy khác";
+    // dòng trước đó quản lý sửa số thật → giữ chữ cũ cho đúng sự thật
+    case 'soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý soát ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý ${String(ev.at || '') >= '2026-12-18 07:21' ? 'thấy khác' : 'sửa số'} ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
     case 'bo_soat': s = `Bỏ dấu soát ${d.name}`; break;
     case 'them_mon': s = `Thêm món ${d.name}: ${q3(d.sl)}${u(d)}`; break;
     case 'xoa_mon': s = `Xoá món ${d.name} (${q3(d.sl)}${u(d)})`; break;
@@ -39,7 +41,7 @@ export function hisText(ev) {
     case 'fu_hoan_tac': s = `Hoàn tác ${d.name} về chờ xử lý`; break;
     case 'bu_nhan': s = `Nhận hàng giao bù ${d.name}: ${q3(d.sl)}${u(d)}`; break;
     case 'bu_xoa': s = `Xoá lần nhận giao bù ${d.name} (${q3(d.sl)}${u(d)})`; break;
-    case 'bu_soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý xác nhận giao bù ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý sửa số giao bù ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
+    case 'bu_soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý xác nhận giao bù ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý đếm lại giao bù ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;
     case 'bu_bo_soat': s = `Bỏ xác nhận giao bù ${d.name}`; break;
     case 'kt_soat': s = `Kế toán khớp ảnh ${d.name}${d.sl != null ? ` (${q3(d.sl)}${u(d)})` : ''}`; break;   // tệp 223
     case 'kt_bo_soat': s = `Kế toán bỏ dấu khớp ${d.name}`; break;

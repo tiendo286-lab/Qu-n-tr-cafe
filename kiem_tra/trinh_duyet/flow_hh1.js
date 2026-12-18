@@ -260,15 +260,14 @@ export default async ({ sleep, out }) => {
       await go('#/hang-hoa?cn=1', '#hh-loc');
       check(cards() === '123KO', `Chưa lọc: đủ 5 lần nhận (${cards()})`);
       check(/PXH[23]/.test(txt($('#hh-list .hh-card'))) && /Chưa nhận/i.test(txt($('#hh-list .hh-day'))), `Hàng chưa nhận đứng trên cùng (${dayHeads()})`);
-      check(/Tất cả \(5\)/i.test(txt($('#hh-loc'))) && /Chưa nhận \(2\)/i.test(txt($('#hh-loc'))) && /Đã nhận \(2\)/i.test(txt($('#hh-loc'))) && /Đã đối soát \(1\)/i.test(txt($('#hh-loc'))), `Nút lọc có số đếm (${txt($('#hh-loc')).slice(0, 80)})`);
+      check(/Tất cả \(5\)/i.test(txt($('#hh-loc'))) && /Chưa nhận \(2\)/i.test(txt($('#hh-loc'))) && /Đã nhận \(2\)/i.test(txt($('#hh-loc'))) && /Quản lý đã soát \(1\)/i.test(txt($('#hh-loc'))) && !/đối soát/i.test(txt($('#hh-loc'))), `Nút lọc có số đếm (${txt($('#hh-loc')).slice(0, 80)})`);
       await tinh('cho'); check(cards() === '23', `Lọc Chưa nhận (${cards()})`);
       await tinh('nhan'); check(cards() === 'KO', `Lọc Đã nhận: cả hôm nay và hôm qua chưa đối soát (${cards()})`);
       const cO = all('#hh-list .hh-card').find((c) => c.dataset.tt === 'nhan' && c.dataset.ngay === y);
-      check(/Chờ quản lý đối soát/i.test(txt(cO)) && !cO.querySelector('a.btn'), 'Nhận hôm qua: chỉ xem, không có nút sửa');
-      cO.querySelector('summary').click(); await sleep(300); check(/Ổi thử/.test(txt(cO)) && /nhận 6 Kg/i.test(txt(cO)), `Nhận hôm qua: xem được từng món (${txt(cO).slice(0, 200)})`);
+      check(/còn sửa được tới khi quản lý soát/i.test(txt(cO)) && !/đối soát/i.test(txt(cO)) && /[?&]nhan=/.test(cO.querySelector('a.btn')?.getAttribute('href') || ''), 'Nhận hôm qua, quản lý chưa soát: vẫn sửa được (tệp 318 — thay luật "chỉ sửa trong ngày nhận")');
       await tinh('ds'); check(cards() === '1', `Lọc Đã đối soát (${cards()})`);
       const c1 = all('#hh-list .hh-card').find((c) => /PXH1/.test(txt(c))); c1.querySelector('summary').click(); await sleep(300); const t1 = txt(c1);
-      check(/Cam thử.*Hoá đơn 5.*nhận 3.*Quản lý chốt 3.*Thiếu 2/i.test(t1) && /Trà thử.*Thừa 1/i.test(t1), `Đã đối soát: từng món có số + thiếu / thừa (${t1.slice(0, 320)})`);
+      check(/Cam thử.*Hoá đơn 5.*nhận 3.*Số chốt 3.*Thiếu 2/i.test(t1) && /Trà thử.*Thừa 1/i.test(t1) && /Quản lý đã soát/i.test(txt(c1.querySelector('.hh-h .pill'))) && !/đối soát|Quản lý chốt/i.test(t1), `Đã đối soát: từng món có số + thiếu / thừa (${t1.slice(0, 320)})`);
       check(!c1.querySelector('a.btn') && !/30\.000|180\.000|610\.000|đơn giá/i.test(t1), 'Đã đối soát: chỉ xem, không có giá');
       check(noOverflow(), 'Mở từng món không tràn ngang');
       await tinh(''); await pickS('#hh-loc-hd', 'co'); check(cards() === '123', `Lọc Có hoá đơn (${cards()})`);
