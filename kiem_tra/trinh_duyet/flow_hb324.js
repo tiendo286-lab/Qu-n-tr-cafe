@@ -25,7 +25,7 @@ export default async ({ sleep, out }) => {
     const { rpc } = await import('../js/sb.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const me = await rpc('app_me'); const P0 = { ...me.perms };
-    const ql = !!P0.doi_soat; const kt = !!P0.ke_toan; const nv = !!P0.chot_ca && !ql && !kt;
+    const ql = !!me.perms.doi_soat; const kt = !!me.perms.ke_toan; const nv = !!me.perms.chot_ca && !ql && !kt;   // Chủ: perms là Proxy (mọi quyền) — chép bằng {...} ra rỗng nên đọc thẳng
     const laKt = /role=kt/.test(location.search); const laQl = /role=qlt?(&|$)/.test(location.search);
     { const { DATA } = await import('../test/data.js');   // quản lý / nhân viên chỉ thấy cơ sở mình → gán cơ sở 1 (như flow_bukt)
       DATA.employee_branches = (DATA.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); if (me.employee_id) DATA.employee_branches.push({ employee_id: me.employee_id, branch_id: 1 }); }
