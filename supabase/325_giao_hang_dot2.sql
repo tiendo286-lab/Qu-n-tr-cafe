@@ -13,6 +13,8 @@
 --       (trước đây "Bỏ" của kế toán trả về số trước khi gộp), khi dòng hàng thừa tách ra đang là hàng bù.
 --     * Mở lại đối soát (app__gh_mo_lai_ql: nút Mở lại của quản lý và "trả lại quản lý / nhân viên") và Bỏ ghép phiếu xuất: chặn khi món thiếu
 --       của phiếu đang được "tính là giao bù" ở lần nhận khác, hoặc dòng của phiếu / phiếu hàng thừa tách ra đang là hàng bù ở Kiểm soát.
+--  5. Quản lý (ql) chỉ làm ở cơ sở được giao: nhận hàng / ảnh nhận hàng / giao bù / phiếu nhận (app__gh_branch_ok) và Bỏ soát (app_nh_uncheck)
+--     không còn cho quản lý làm ở mọi cơ sở nhờ quyền Đối soát; Chủ, Quản lý tổng, kế toán như cũ.
 --  Không đổi dữ liệu, không đổi công thức tiền (app__nh_month_total, Trả kho). Chạy lại nhiều lần không lỗi.
 
 -- ===== 1. Huỷ món: lý do rõ + lịch sử đủ =====
@@ -370,13 +372,47 @@ begin
   select * into f from public.delivery_followups where id = p_id for update;
   if f.id is null or f.status <> 'cho' then raise exception 'Mục này đã xử lý rồi.'; end if;
   m := public.app__gh_fu_khoa(f.invoice_id); if m is not null then raise exception '%', m; end if;   -- tệp 325
-  if not public.app__hh_ly_do_ro(p_reason) then raise exception 'Ghi lý do huỷ rõ ràng, ít nhất 3 chữ (vd: "kho đã trừ tiền", "nhân viên đếm nhầm").'; end if;   -- tệp 325
   if exists (select 1 from public.delivery_bu_items x where x.followup_id = f.id) then
     raise exception 'Món này đã có lần nhận hàng giao bù — xử lý ở trang Hàng hoá, dòng "Hàng thiếu" của phiếu gốc: quản lý xác nhận rồi kế toán chốt số (hoặc kế toán bỏ chốt, quản lý bỏ xác nhận, xoá lần nhận bù) trước.';   -- tệp 210, 323
   end if;
+  -- tệp 325: hỏi lý do sau cùng — món không huỷ được thì báo lý do chặn trước, khỏi bắt kế toán gõ lý do vô ích
+  if not public.app__hh_ly_do_ro(p_reason) then raise exception 'Ghi lý do huỷ rõ ràng, ít nhất 3 chữ (vd: "kho đã trừ tiền", "nhân viên đếm nhầm").'; end if;
   update public.delivery_followups set status = 'huy', note = trim(p_reason), resolved_at = public.vn_now_text(), resolved_by = a.id where id = p_id;
   perform public.app_log('hang_hoa_kiem_soat', 'huy id=' || p_id);
 end $$;
+
+-- ===== 5. Quản lý (ql) chỉ làm ở cơ sở được giao =====
+-- Nhận hàng, ảnh nhận hàng, giao bù, ghi phiếu nhận (mọi hàm gọi app__gh_branch_ok): trước đây ai có quyền Đối soát — cả quản lý cơ sở — làm được
+-- ở mọi cơ sở; nay vế "Đối soát / kế toán" thêm app__hh_cs_ok: quản lý (ql) chỉ ở cơ sở được giao việc hàng hoá / Đối soát ca (Bảng phân công).
+-- Chủ, Quản lý tổng, kế toán như cũ (app__hh_cs_ok luôn đúng với họ). Các vế gán cơ sở / có lịch làm / có tên trong phiếu ca giữ nguyên.
+create or replace function public.app__gh_branch_ok(p_branch bigint, p_date text) returns boolean language sql stable security definer set search_path = public as $$
+  select ((coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false)) and coalesce(public.app__hh_cs_ok(p_branch), false)) -- tệp 325
+      or (me.id is not null and me.employee_id is null)
+      or exists (select 1 from public.employee_branches eb where eb.employee_id = me.employee_id and eb.branch_id = p_branch)
+      or exists (select 1 from public.weeks w join public.weekly_schedule_entries e on e.week_id = w.id and e.weekday = (p_date::date - w.start_date::date)
+                  where w.start_date <= p_date and w.end_date >= p_date and e.employee_id = me.employee_id and e.branch_id = p_branch and e.state = 'ĐÃ XẾP')
+      or exists (select 1 from public.shift_reports r join public.shift_report_staff s on s.report_id = r.id
+                  where r.work_date = p_date and r.branch_id = p_branch and s.employee_id = me.employee_id)
+  from (select (public.app_account()).*) me
+$$;
+
+-- Bỏ soát (web: Soát ảnh, Nhập kho IVT) — như Soát (app_nh_check): chỉ ở cơ sở được giao
+create or replace function public.app_nh_uncheck(p_line bigint) returns void language plpgsql security definer set search_path = public as $$
+declare a public.accounts; l public.delivery_lines; i public.delivery_invoices; r public.shift_reports;
+begin
+  a := public.app__need('doi_soat');
+  select * into l from public.delivery_lines where id = p_line for update;
+  if l.id is null then return; end if;
+  select * into i from public.delivery_invoices where id = l.invoice_id;
+  perform public.app__hh_cs_need(i.branch_id); -- tệp 325
+  if i.recon_at is not null then raise exception 'Đã xác nhận đối soát xong — bấm "Mở lại đối soát" trước khi sửa.'; end if;
+  select * into r from public.shift_reports where id = i.received_report_id;
+  if r.recon_status = 'hoan_thanh' then raise exception 'Phiếu ca đã HOÀN THÀNH ĐỐI SOÁT. Mở lại đối soát trước khi sửa.'; end if;
+  update public.delivery_lines set qty_checked = null, check_note = null, checked_by = null, checked_at = null where id = p_line;
+  perform public.app__nh_after_check(i.id, a.id);
+end $$;
+-- Bốn hàm ảnh cũ app_nh_photo_add (2 bản) / app_nh_photo_del / app_nh_photo_tag: web không dùng và người đăng nhập / khách không gọi được
+-- (chỉ tài khoản hệ thống) → không sửa; bài thử Q1e giữ chúng luôn đóng.
 
 revoke all on function public.app__hh_ly_do_ro(text), public.app__gh_fu_khoa(bigint), public.app__gh_du(public.delivery_lines),
   public.app__gh_bu_tay_loi(public.delivery_followups, public.delivery_lines), public.app__gh_bu_giu(bigint, text) from public, anon, authenticated;

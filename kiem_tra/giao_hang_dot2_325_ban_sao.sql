@@ -65,6 +65,7 @@ declare
   a5 bigint; b5 bigint; lb5 bigint; f5 public.delivery_followups; a6 bigint; b6 bigint; sp6 bigint; lsp6 bigint; f6 public.delivery_followups;
   xr bigint; fr public.delivery_followups; rb bigint; rc bigint; rd bigint; re bigint; lspc bigint; lspd bigint; lspe bigint; spe bigint; tong0 bigint; tong1 bigint;
   y bigint; g1 bigint; g2 bigint; g3 bigint; g4 bigint; fg1 public.delivery_followups; fg2 public.delivery_followups; fg3 public.delivery_followups;
+  qx bigint; qq bigint; q2 bigint; lq1 bigint; lq2 bigint; qph bigint; qw bigint; qwd int; acc bigint; br bigint;
 begin
   begin
     insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 325') returning id into kt;
@@ -276,6 +277,78 @@ begin
     perform pg_temp.vai_id(ql);
     e := pg_temp.loi(format('select public.app_gh_recon_reopen(%s, null)', x));
     perform pg_temp.dat('M4 phiếu không dính giao bù → mở lại đối soát được', e is null and (select recon_at from public.delivery_invoices where id = x) is null, coalesce(e, ''));
+
+    -- ===== Q. Quản lý (ql) chỉ làm ở cơ sở được giao (hàm cũ) =====
+    -- cơ sở X: có phiếu hàng; quản lý không gán, không lịch, không có tên phiếu ca hôm nay, không được giao việc hàng / Đối soát ca ở đó
+    perform pg_temp.vai_id(ql);
+    select b.id into qx from public.branches b
+     where exists (select 1 from public.delivery_invoices i where i.branch_id = b.id)
+       and not coalesce(public.app__hh_cs_ok(b.id), false) and not coalesce(public.app__tep_quan_minh(b.id, public.app__nh_today()), false)
+     order by b.id limit 1;
+    if qx is null then
+      perform pg_temp.dat('Q0 dựng: có cơ sở X mà quản lý không liên quan', false, 'không tìm được cơ sở nào');
+    else
+      -- lần nhận Q1 ở X (Chủ nhận, có ảnh, Chủ soát 1 dòng) + phiếu Q2 ở X còn đang chuyển
+      qq := pg_temp.dung('XNBTHU325Q1', '[["T325Q1","Bột cacao thử","Gói",4,4]]', chu, qx);
+      lq1 := pg_temp.line(qq, 'T325Q1');
+      select id into qph from public.delivery_receipt_photos where invoice_id = qq order by id limit 1;
+      perform pg_temp.vai_id(chu); perform public.app_nh_check(lq1, null, null);
+      insert into public.delivery_invoices(branch_id, work_date, kind, state, doc_no, total, deliv_path, deliv_at)
+        values (qx, public.app__nh_today(), 'hoa_don', 'dang_chuyen', 'XNBTHU325Q2', 20000, 'thu325/XNBTHU325Q2.jpg', public.vn_now_text()) returning id into q2;
+      insert into public.delivery_lines(invoice_id, sort, code, name, unit, qty_invoice, price, amount)
+        values (q2, 1, 'T325Q2', 'Đường thử Q', 'Gói', 2, 10000, 20000) returning id into lq2;
+      perform pg_temp.vai_id(ql);
+      perform pg_temp.dat('Q1a quản lý không liên quan cơ sở X → không làm ở X', not coalesce(public.app__gh_branch_ok(qx, public.app__nh_today()), false), 'X=' || qx);
+      e := pg_temp.loi(format('select public.app_gh_receive(%s, %L::jsonb, null)', q2, jsonb_build_array(jsonb_build_object('id', lq2, 'qty', 2))));
+      perform pg_temp.dat('Q1b quản lý không liên quan → nhận hàng ở X bị chặn', coalesce(e, '') like '%không làm ở cơ sở này%'
+        and (select state from public.delivery_invoices where id = q2) = 'dang_chuyen', coalesce(e, 'nhận được'));
+      e := pg_temp.loi(format('select public.app_nh_uncheck(%s)', lq1));
+      perform pg_temp.dat('Q1c quản lý không liên quan → Bỏ soát ở X bị chặn', coalesce(e, '') like '%cơ sở khác%'
+        and (select checked_at from public.delivery_lines where id = lq1) is not null, coalesce(e, 'bỏ soát được'));
+      e := pg_temp.loi(format('select public.app_gh_photo_del(%s)', qph));
+      perform pg_temp.dat('Q1d quản lý không liên quan → xoá ảnh nhận hàng ở X bị chặn', coalesce(e, '') like '%không làm ở cơ sở này%'
+        and exists (select 1 from public.delivery_receipt_photos where id = qph), coalesce(e, 'xoá được'));
+      ok := true; t := '';
+      foreach e in array array['public.app_nh_photo_add(bigint,text,bigint[])', 'public.app_nh_photo_add(bigint,bigint,text,bigint[])', 'public.app_nh_photo_del(bigint)', 'public.app_nh_photo_tag(bigint,bigint[])'] loop
+        if has_function_privilege('authenticated', e, 'execute') or has_function_privilege('anon', e, 'execute') then ok := false; t := t || ' mở:' || e; end if;
+      end loop;
+      perform pg_temp.dat('Q1e bốn hàm ảnh cũ (web không dùng) vẫn đóng với người đăng nhập / khách', ok, t);
+      -- Q2: cùng quản lý được giao việc hàng (Bảng phân công việc 11) ở X → làm được
+      update public.pc_assign set accounts = array_append(coalesce(accounts, '{}'::bigint[]), ql) where job = 11 and branch_id = qx;
+      if not found then insert into public.pc_assign(job, branch_id, accounts) values (11, qx, array[ql]); end if;
+      perform pg_temp.vai_id(chu); perform pg_temp.loi(format('select public.app_nh_check(%s, null, null)', lq1));
+      perform pg_temp.vai_id(ql);
+      e := pg_temp.loi(format('select public.app_nh_uncheck(%s)', lq1));
+      t := pg_temp.loi(format('select public.app_gh_receive(%s, %L::jsonb, null)', q2, jsonb_build_array(jsonb_build_object('id', lq2, 'qty', 2))));
+      perform pg_temp.dat('Q2 quản lý được giao việc hàng ở X (Bảng phân công) → nhận hàng, Bỏ soát ở X được',
+        coalesce(public.app__gh_branch_ok(qx, public.app__nh_today()), false) and e is null and (select checked_at from public.delivery_lines where id = lq1) is null
+        and t is null and (select state from public.delivery_invoices where id = q2) <> 'dang_chuyen', coalesce(e, '') || ' / ' || coalesce(t, ''));
+      update public.pc_assign set accounts = array_remove(accounts, ql) where job = 11 and branch_id = qx;
+      perform pg_temp.dat('Q2b quản lý ở cơ sở mình (cơ sở 1) → vẫn làm được', coalesce(public.app__gh_branch_ok(1, public.app__nh_today()), false), '');
+      -- Q3: Chủ, Quản lý tổng, kế toán (tài khoản thật + tạm) → làm ở mọi cơ sở như cũ
+      ok := true; t := '';
+      for acc in select a.id from public.accounts a where coalesce(a.locked, 0) = 0 and a.auth_user_id is not null
+                   and (a.system_role in ('chu', 'ql_tong') or a.id in (kt, chu) or exists (select 1 from public.account_perms ap where ap.account_id = a.id and ap.perm = 'ke_toan')) loop
+        perform pg_temp.vai_id(acc);
+        for br in select id from public.branches loop
+          if not coalesce(public.app__gh_branch_ok(br, public.app__nh_today()), false) then ok := false; t := t || ' ' || acc || '@' || br; end if;
+        end loop;
+      end loop;
+      perform pg_temp.dat('Q3 Chủ / Quản lý tổng / kế toán → vẫn làm ở mọi cơ sở', ok, t);
+      -- Q4: quản lý có lịch làm (ĐÃ XẾP) ở X hôm nay → làm ở X được (như cũ)
+      perform pg_temp.vai_id(ql);
+      ok := not coalesce(public.app__gh_branch_ok(qx, public.app__nh_today()), false);
+      select w.id, public.app__nh_today()::date - w.start_date::date into qw, qwd from public.weeks w
+       where w.start_date <= public.app__nh_today() and w.end_date >= public.app__nh_today() order by w.id limit 1;
+      begin
+        insert into public.weekly_schedule_entries(week_id, employee_id, weekday, shift, base_status, state, branch_id, source, is_manual, updated_at)
+          values (qw, (select employee_id from public.accounts where id = ql), qwd, 'Ca thử 325', 'ĐÃ XẾP', 'ĐÃ XẾP', qx, 'ORDER', 1, public.vn_now_text());
+        perform pg_temp.dat('Q4 quản lý có lịch làm ở X hôm nay → làm ở X được', ok and coalesce(public.app__gh_branch_ok(qx, public.app__nh_today()), false),
+          'trước khi có lịch: ' || case when ok then 'không làm được' else 'đã làm được' end);
+        raise exception 'Q4XONG';
+      exception when others then if sqlerrm <> 'Q4XONG' then perform pg_temp.dat('Q4 quản lý có lịch làm ở X hôm nay → làm ở X được', false, sqlerrm); end if;
+      end;
+    end if;
 
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG lỗi giữa chừng — %', sqlerrm; end if; end;
