@@ -53,6 +53,8 @@ declare
   ql bigint := (select a.id from public.accounts a join public.employee_branches eb on eb.employee_id = a.employee_id where a.system_role = 'ql' and eb.branch_id = 1 and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1);
   nv bigint := (select a.id from public.accounts a join public.employee_branches eb on eb.employee_id = a.employee_id where a.system_role = 'nv' and eb.branch_id = 1 and coalesce(a.locked, 0) = 0 and a.auth_user_id is not null order by a.id limit 1);
   kt bigint; chu bigint; x bigint; f public.delivery_followups; e text; d jsonb; ok boolean; t text;
+  xk bigint; fk public.delivery_followups; kq bigint; xs bigint; fs2 public.delivery_followups;
+  a5 bigint; b5 bigint; lb5 bigint; f5 public.delivery_followups; a6 bigint; b6 bigint; sp6 bigint; lsp6 bigint; f6 public.delivery_followups;
 begin
   begin
     insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 325') returning id into kt;
@@ -87,6 +89,80 @@ begin
     d := pg_temp.ev(x, 'fu_hoan_tac');
     perform pg_temp.dat('C4 hoàn tác → lịch sử có số / tiền / từ "huy"', e is null and (d ->> 'sl')::numeric = 4 and (d ->> 'tien')::bigint = 40000 and d ->> 'tu' = 'huy',
       coalesce(e, '') || ' ' || coalesce(d::text, 'không có sự kiện'));
+
+    -- ===== K. Khoá Kiểm soát sau IVT / Chủ tích / đã trả =====
+    -- phiếu K: hạnh nhân phiếu 8 nhận 5 → kho nợ 3; kế toán huỷ (lý do rõ) rồi tích IVT, Chủ tích, trả kho
+    xk := pg_temp.dung('XNBTHU325K', '[["T325K","Hạnh nhân thử","Gói",8,5]]', nv);
+    perform pg_temp.soat(xk, ql, kt);
+    fk := pg_temp.fu(xk, 'T325K');
+    perform pg_temp.vai_id(kt);
+    perform public.app_gh_fu_cancel(fk.id, 'kho đã trừ tiền');
+    begin t := public.app__gh_fu_khoa(xk); ok := t is null; exception when others then ok := false; t := sqlerrm; end;
+    perform pg_temp.dat('K1a chưa tích → không khoá', ok, t);
+    perform public.app_ivt_nhap(xk, false);
+    begin t := public.app__gh_fu_khoa(xk); exception when others then t := sqlerrm; end;
+    perform pg_temp.dat('K1b tích IVT → câu khoá IVT', t = 'Kế toán đã tích "Đã nhập kho IVT" cho phiếu XNBTHU325K — kế toán bỏ tích trước.', t);
+    e := pg_temp.loi(format('select public.app_gh_fu_undo(%s)', fk.id));
+    perform pg_temp.dat('K2 đã tích IVT → không hoàn tác được món đã huỷ', coalesce(e, '') like '%Đã nhập kho IVT%' and (select status from public.delivery_followups where id = fk.id) = 'huy', coalesce(e, 'chạy được'));
+    perform pg_temp.vai_id(chu);
+    perform public.app_hh_tick(array[xk], true);
+    begin t := public.app__gh_fu_khoa(xk); exception when others then t := sqlerrm; end;
+    perform pg_temp.dat('K1c Chủ tích → câu khoá Chủ tích', t = 'Chủ đã tích phiếu XNBTHU325K để trả kho — Chủ bỏ tích trước.', t);
+    perform pg_temp.vai_id(kt);
+    e := pg_temp.loi(format('select public.app_gh_fu_undo(%s)', fk.id));
+    perform pg_temp.dat('K4 Chủ tích → hoàn tác báo Chủ bỏ tích trước', coalesce(e, '') like '%Chủ bỏ tích trước%' and (select status from public.delivery_followups where id = fk.id) = 'huy', coalesce(e, 'chạy được'));
+    begin
+      insert into public.kho_quy(loai, ngay, so_tien, branch_id, created_by) values ('tra_kho', public.app__nh_today(), 30000, 1, chu) returning id into kq;
+      insert into public.kho_quy_phieu(kho_id, invoice_id, amount) values (kq, xk, 30000);
+      t := public.app__gh_fu_khoa(xk);
+    exception when others then t := sqlerrm; end;
+    perform pg_temp.dat('K1d đã trả → câu khoá đã trả (xét trước Chủ tích)', t = 'Phiếu XNBTHU325K đã nằm trong lần trả kho — Chủ huỷ lần trả ở Quỹ kho trước.', t);
+    -- phiếu S: món thừa kiểu cũ đang chờ hoá đơn bổ sung, phiếu đã tích IVT
+    xs := pg_temp.dung('XNBTHU325S', '[["T325S","Mè thử","Gói",3,3]]', nv);
+    perform pg_temp.soat(xs, ql, kt);
+    insert into public.delivery_followups(branch_id, invoice_id, line_id, kind, name, unit, qty, price, amount)
+      values (1, xs, pg_temp.line(xs, 'T325S'), 'hd_bs', 'Mè thử', 'Gói', 1, 10000, 10000) returning * into fs2;
+    perform pg_temp.vai_id(kt);
+    perform public.app_ivt_nhap(xs, false);
+    e := pg_temp.loi(format('select public.app_gh_fu_cancel(%s, %L)', fs2.id, 'kho không lên hoá đơn'));
+    t := pg_temp.loi(format('select public.app_gh_fu_resolve(%s, null, %L, 10000, null)', fs2.id, 'BS-325'));
+    perform pg_temp.dat('K3 đã tích IVT → huỷ / ghi hoá đơn bổ sung món thừa bị chặn', coalesce(e, '') like '%Đã nhập kho IVT%' and coalesce(t, '') like '%Đã nhập kho IVT%'
+      and (select status from public.delivery_followups where id = fs2.id) = 'cho', coalesce(e, 'huỷ chạy được') || ' / ' || coalesce(t, 'ghi HĐ chạy được'));
+    -- phiếu A5 thiếu 2 hạt dẻ, đóng kiểu cũ (trước tệp 325) bằng dòng có trên phiếu xuất B5 — dựng thẳng; B5 tích IVT + Chủ tích
+    a5 := pg_temp.dung('XNBTHU325A5', '[["T325P","Hạt dẻ thử","Gói",6,4]]', nv);
+    perform pg_temp.soat(a5, ql, kt);
+    f5 := pg_temp.fu(a5, 'T325P');
+    b5 := pg_temp.dung('XNBTHU325B5', '[["T325P","Hạt dẻ thử","Gói",2,2]]', nv);
+    perform pg_temp.soat(b5, ql, kt);
+    lb5 := pg_temp.line(b5, 'T325P');
+    update public.delivery_lines set bu_followup_id = f5.id where id = lb5;
+    update public.delivery_followups set status = 'xong', resolved_invoice_id = b5, resolved_line_id = lb5, resolved_amount = 20000, resolved_month = left(public.app__nh_today(), 7),
+           resolved_at = public.vn_now_text(), resolved_by = kt where id = f5.id;
+    perform pg_temp.vai_id(kt); perform public.app_ivt_nhap(b5, false);
+    perform pg_temp.vai_id(chu); perform public.app_hh_tick(array[b5], true);
+    perform pg_temp.vai_id(kt);
+    e := pg_temp.loi(format('select public.app_gh_fu_undo(%s)', f5.id));
+    perform pg_temp.dat('K5 phiếu CHỨA dòng hàng bù đã Chủ tích → hoàn tác "Đã giao bù" bị chặn', coalesce(e, '') like '%Chủ đã tích phiếu XNBTHU325B5%'
+      and (select status from public.delivery_followups where id = f5.id) = 'xong' and (select bu_followup_id from public.delivery_lines where id = lb5) = f5.id, coalesce(e, 'chạy được'));
+    begin d := public.app__gh_fu_json((select z from public.delivery_followups z where z.id = f5.id)); exception when others then d := jsonb_build_object('loi', sqlerrm); end;
+    perform pg_temp.dat('K6a danh sách Kiểm soát có câu khoá', d ->> 'khoa' = 'Chủ đã tích phiếu XNBTHU325B5 để trả kho — Chủ bỏ tích trước.', coalesce(d ->> 'khoa', d::text));
+    -- phiếu A6 thiếu 2 hạt bí, đóng bằng dòng của phiếu hàng thừa tách từ B6 (dựng thẳng); A6 tích IVT → xoá dòng hàng bù bị chặn
+    a6 := pg_temp.dung('XNBTHU325A6', '[["T325Q","Hạt bí thử","Gói",5,3]]', nv);
+    perform pg_temp.soat(a6, ql, kt);
+    f6 := pg_temp.fu(a6, 'T325Q');
+    b6 := pg_temp.dung('XNBTHU325B6', '[["T325Q","Hạt bí thử","Gói",1,3]]', nv);
+    perform pg_temp.soat(b6, ql, kt);
+    select l.id, l.invoice_id into lsp6, sp6 from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id where i.split_from = b6 and l.code = 'T325Q';
+    update public.delivery_lines set bu_followup_id = f6.id where id = lsp6;
+    update public.delivery_followups set status = 'xong', resolved_invoice_id = sp6, resolved_line_id = lsp6, resolved_amount = null, resolved_month = left(public.app__nh_today(), 7),
+           resolved_at = public.vn_now_text(), resolved_by = kt where id = f6.id;
+    perform pg_temp.vai_id(kt); perform public.app_ivt_nhap(a6, false);
+    -- đường nội bộ (như mở lại đối soát xoá phiếu hàng thừa): cờ app.gh_trong cho qua chặn ảnh / dòng của phiếu đã đối soát
+    perform set_config('app.gh_trong', '1', true);
+    e := pg_temp.loi(format('delete from public.delivery_lines where id = %s', lsp6));
+    perform set_config('app.gh_trong', '', true);
+    perform pg_temp.dat('K6b xoá dòng hàng bù khi phiếu thiếu đã tích IVT → chặn, món không tự mở lại', lsp6 is not null and coalesce(e, '') like '%Đã nhập kho IVT%'
+      and (select status from public.delivery_followups where id = f6.id) = 'xong', coalesce(e, 'xoá được') || ' / ' || coalesce((select status from public.delivery_followups where id = f6.id), '?'));
 
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG lỗi giữa chừng — %', sqlerrm; end if; end;
