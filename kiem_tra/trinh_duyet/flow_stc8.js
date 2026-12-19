@@ -86,6 +86,26 @@ export default async ({ sleep, out }) => {
         ok($$('#stc-book .stc-it').some((i) => txt(i).includes('đã chuyển trừ lương')), '5b. lưu → khoản chi "Đã chuyển trừ lương" (2 người)');
         $$('#stc-book [data-kaundo]')[0]?.click(); await wait('dialog[open]', 40); await sleep(200); await submit();
       } else if (dlg()) $('[data-x]', dlg())?.click(); }
+    // 5c. 19/12 (anh Tiến): người làm thay được thêm LÚC ĐỐI SOÁT phải có ô tích; người đổi thành nghỉ lúc đối soát thì không — theo bản đối soát, không theo phiếu gốc
+    { const { rpc } = await import('../js/sb.js');
+      const ids = await rpc('app__test_ca_staff', { p_id: 181, p_n: 2 });
+      const helper = ((await rpc('app_ca_employees').catch(() => [])) || []).map((e) => Number(e.id)).find((id) => id && !ids.includes(id));
+      const st0 = ids.map((id) => ({ employee_id: id, source: 'lich', worked: true, time_in: '06:45', time_out: '12:30' }));
+      let saved = false;
+      try { await rpc('app_ca_recon_save', { p_id: 181, p: { staff: [st0[0], { ...st0[1], worked: false, time_in: null, time_out: null, absent_reason: 'bận' }, { employee_id: helper, source: 'ho_tro', worked: true, time_in: '06:45', time_out: '12:30' }] }, p_reason: 'thử 5c: người làm thay' }); saved = true; }
+      catch (e) { bad.push('5c. không dựng được bản đối soát: ' + e.message); }
+      if (saved && helper) {
+        await go(BASE); $('.stc-all')?.click(); await sleep(500);
+        const r3 = $$('#stc-book .stc-it').find((i) => txt(i).includes('mua đá') && i.querySelector('[data-toka]'));
+        r3?.querySelector('[data-toka]').click(); await wait('dialog[open] [data-tlc]', 40); await sleep(300);
+        const got = $$('[data-tlc]', dlg()).map((c) => Number(c.dataset.tlc)).sort((a, b) => a - b);
+        const want = [ids[0], helper].sort((a, b) => a - b);
+        ok(JSON.stringify(got) === JSON.stringify(want), `5c. → Trừ lương theo bản đối soát: có người làm thay, không có người nghỉ (thấy ${got.join(',')} · cần ${want.join(',')})`);
+        wide('5c. hộp → Trừ lương');
+        if (dlg()) { $('[data-x]', dlg())?.click(); await sleep(200); }
+        await rpc('app_ca_recon_save', { p_id: 181, p: { staff: st0 }, p_reason: 'thử 5c: trả lại' }).catch(() => {});
+      } else if (saved) bad.push('5c. không có nhân viên nào để làm người làm thay');
+    }
     window.__CACHO = true; location.hash = '#/quan-ly/so-thu-chi?tab=tong&cn=1&thang=2026-10&t=' + Date.now(); await sleep(1500);   // bật lại luật 3 cho mục 6–7
     // 6. phiếu chi chuyển khoản của ca (bảng Chuyển khoản)
     await go(BASE + '&pm=ck'); $('.stc-all')?.click(); await sleep(500);

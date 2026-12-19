@@ -10,6 +10,7 @@ import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.19.2';
 import { khoaNut } from '../hoi_trung.js?v=2026.12.19.2';
 import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.19.2';
 import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.19.2';
+import { mergeRecon } from '../doi_soat_moi_tinh.js?v=2026.12.19.2';
 import { watchGio } from '../gio_chot.js?v=2026.12.19.2';
 import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.19.2';
 import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.19.2';
@@ -1114,7 +1115,10 @@ function kaDelDialog(D, k) {
 async function toKaDialog(D, x) {
   if (!x) return; const amt = Number(x.amount);
   // người làm ca (đã làm) lấy từ phiếu ca; không lấy được thì như cũ: chọn nhân viên + số tiền
-  const [list, R] = await Promise.all([emps(), rpc('app_ca_get', { p_id: x.ca_id }).catch(() => null)]);
+  // 19/12 (anh Tiến: người làm thay thêm lúc đối soát không có để tích): theo BẢN ĐỐI SOÁT (app_ca_recon_work, chỉ đọc) như trang đối soát ca;
+  // chưa ai sửa bản đối soát / không đọc được thì dùng phiếu gốc như cũ
+  const [list, R] = await Promise.all([emps(), Promise.all([rpc('app_ca_get', { p_id: x.ca_id }), rpc('app_ca_recon_work', { p_id: x.ca_id }).catch(() => null)])
+    .then(([R0, w]) => (w ? mergeRecon(R0, { work: w }) : R0)).catch(() => null)]);
   const ids = [...new Set((R?.staff || []).filter((st) => st.worked).map((st) => Number(st.employee_id)).filter(Boolean))];
   const staff = ids.map((id) => ({ id, name: (list.find((e) => Number(e.id) === id) || {}).name || (R.staff.find((st) => Number(st.employee_id) === id) || {}).name || 'NV ' + id, role: (R.staff.find((st) => Number(st.employee_id) === id) || {}).role, rank: (list.find((e) => Number(e.id) === id) || {}).rank }));
   const others = staff.length ? list.filter((e) => !ids.includes(Number(e.id))) : list; const nRow = staff.length ? 1 : 3;
