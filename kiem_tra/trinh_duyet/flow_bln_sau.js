@@ -27,7 +27,7 @@ export default async ({ sleep, out }) => {
       ok(await chan('app_bln_kiem_yc', { p_ngay: D }, /Chỉ Chủ \/ Quản lý tổng/), 'Q3. máy chủ chặn Quản lý cơ sở bấm Kiểm tra');
       ok(await chan('app_bln_dong_tu_sua', { p_ngay: D, p_dong: 'x', p_bat: true }, /Chỉ Chủ \/ Quản lý tổng/), 'Q4. máy chủ chặn Quản lý cơ sở nhận tự sửa');
       tran('Q5'); xong(); return; }
-    // ---- dữ liệu: ngày D — LHP Sáng: H đi làm, A nghỉ tự tìm (H thay), R nghỉ tự tìm (ca đã duyệt); LHP Chiều: M đi làm · ngày D2 (từ Chốt tuần cũ): Q làm ĐK Sáng
+    // ---- dữ liệu: ngày D — LHP Sáng: H đi làm, A nghỉ tự tìm (H thay), R nghỉ tự tìm (ca đã duyệt); LHP Chiều: M đi làm · ngày D2 (đã chốt, chưa có số lúc chốt): Q làm ĐK Sáng
     const me = await rpc('app_me');
     const E = T.employees.filter((e) => e.status === 'Đang làm' && !e.pay_cash && !e.is_outsider && e.id > 12 && e.id !== me.employee_id);
     const [H, A, R, M, Q] = E, br = (c) => T.branches.find((b) => b.code === c);
@@ -60,7 +60,7 @@ export default async ({ sleep, out }) => {
     const datF = async (o, at) => { const L = docLuongHrm(await docTrang(new File([XL.write(sach(o), { type: 'array', bookType: 'xlsx' })], 'Bao-cao-luong.xlsx')));
       window.__BCH_FILE = { [month]: { luong: { data: L, ten: 'Bao-cao-luong.xlsx', n: 1, at, by: 'Máy' } } }; };
     await datF({ phatA: true }, `${ng(11)} 08:31:00`);
-    window.__BLN = { ngay: { [D2]: { chot: { luc: `${ng(13)} 09:00:00`, boi: 'Chủ thử', nguon: 'tuan' }, da_chot: true, trang: 'khop' } }, so: {}, ls: {}, may: {} };
+    window.__BLN = { ngay: { [D2]: { chot: { luc: `${ng(13)} 09:00:00`, boi: 'Chủ thử', nguon: 'nut' }, da_chot: true, trang: 'khop' } }, so: {}, ls: {}, may: {} };
     // ---- 0. chốt ngày D bằng nút (như anh làm): chọn hết chỗ cam, A có ô tích Máy gỡ lịch
     await di(`${url}&ngay=${D}`, '#bln-ngay');
     for (let i = 0; i < 20; i++) { const b = $$('#bln-ngay button[data-chon]').find((x) => !x.dataset.link); if (!b) break; b.click(); await sleep(500); }
@@ -161,15 +161,13 @@ export default async ({ sleep, out }) => {
       ok(g.p_month === month && String(g.p_file_at || '').startsWith(window.__BCH_AT.slice(0, 16)) && kd?.trang === 'doi' && Number(kd.do_n) >= 1 && !!$('#bln-f-luu') && /so lại/i.test(txt($('#bln-kiem-kq'))),
         `A10. chọn file tay: lưu file rồi so lại ngày đã chốt — ngày ${dm(D)} còn đỏ (${JSON.stringify({ file: g.p_file_at, d: kd?.d, trang: kd?.trang, do_n: kd?.do_n })} · ${txt($('#bln-kiem-kq'))})`);
       window.__BCH_AT = undefined; }
-    // ---- A7: ngày đổi từ Chốt tuần cũ, chưa có số lúc chốt → Chủ mở ngày: web tự lưu số (app_bln_ngay_so_bu) đúng một lần; Quản lý tổng: không gửi, nhắc Chủ
-    { const n0 = goi('app_bln_ngay_so_bu').length;
-      await di(`${url}&ngay=${D2}`, '#bln-ngay'); await sleep(900);
+    // ---- A7: ngày đã chốt mà chưa có số lúc chốt (số thật không có — phòng hờ) → cả hai vai: báo "Chưa có số lúc chốt để so.", web không tự gửi số
+    //      (anh Tiến chốt 19/12 "Mở khoá, chốt từng ngày": tuần Chốt tuần cũ mở khoá khi lên bản mới — bỏ nhãn "từ Chốt tuần cũ" và app_bln_ngay_so_bu)
+    { await di(`${url}&ngay=${D2}`, '#bln-ngay'); await sleep(900);
       $(`.bln-dai [data-d="${D}"]`)?.click(); await sleep(500); $(`.bln-dai [data-d="${D2}"]`)?.click(); await sleep(900);
-      await di(`${url}&ngay=${D2}`, '#bln-ngay'); await sleep(900);
-      const g = goi('app_bln_ngay_so_bu').slice(n0);
-      if (role === 'chu') ok(g.length === 1 && g[0].p_ngay === D2 && Array.isArray(g[0].p_so) && g[0].p_so.some((s) => Number(s.emp) === Q.id && s.dong) && (window.__BLN.so[D2] || []).length > 0,
-        `A7. ngày từ Chốt tuần chưa có số lúc chốt: Chủ mở ngày → web tự lưu số lúc chốt đúng một lần (${g.length} lần · ${(g[0]?.p_so || []).length} dòng)`);
-      else ok(!g.length && /Chủ mở ngày này/.test(txt($('#bln-sauchot'))), `A7. Quản lý tổng: không gửi số, nhắc Chủ mở ngày (${g.length} lần · ${txt($('#bln-sauchot')).slice(0, 120)})`); }
+      const s = txt($('#bln-sauchot')), th = txt($('#bln-thanh')), g = goi('app_bln_ngay_so_bu');
+      ok(!g.length && /Chưa có số lúc chốt để so\./.test(s) && !/Chốt tuần/.test(s + th) && !(window.__BLN.so[D2] || []).length,
+        `A7. ngày đã chốt chưa có số lúc chốt: báo chưa có số, không tự gửi số (${g.length} lần gửi · ${s.slice(0, 100)} · ${th.slice(0, 100)})`); }
     // ---- A6: Mở lại ngày ở khối đỏ (chỉ Chủ) → hỏi lý do → app_bln_ngay_mo
     await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-doi', 40); tran('A8. khung ngày đỏ (cuối bài)');
     if (role === 'chu') {

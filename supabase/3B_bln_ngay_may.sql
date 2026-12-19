@@ -345,7 +345,7 @@ begin
      where ngay = d;
     perform public.app__bln_ls(d, 'kiem', coalesce(nullif(btrim(x -> 'kiem' ->> 'ghi'), ''), 'Kiểm tra file HRM ' || fa),
       case when jsonb_typeof(x -> 'kiem' -> 'so') = 'object' and length((x -> 'kiem' -> 'so')::text) <= 2000 then x -> 'kiem' -> 'so' end);
-    moc := coalesce((select max(l.id) from public.bln_ngay_ls l where l.ngay = d and l.loai in ('chot', 'chot_lai', 'so_bu')), 0);
+    moc := coalesce((select max(l.id) from public.bln_ngay_ls l where l.ngay = d and l.loai in ('chot', 'chot_lai')), 0);
     moi := 0;
     for y in select z from jsonb_array_elements(case when jsonb_typeof(x -> 'dong') = 'array' then x -> 'dong' else '[]'::jsonb end) z loop
       if jsonb_typeof(y) <> 'object' or coalesce(y ->> 'dong', '') = '' or coalesce(y ->> 'loai', '') not in ('doi', 'khop_lai', 'so') then continue; end if;

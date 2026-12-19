@@ -188,7 +188,7 @@ const dongHtml = (r, x, o, csO) => {
 };
 // ---- ngày đã chốt (phần việc 8 — bản thiết kế mục 8)
 const LS_TEN = { chot: 'Chốt ngày', chot_lai: 'Chốt lại', chon: 'Đã chọn', bo_tich: 'Bỏ tích', may: 'Máy', kiem: 'Kiểm tra', doi: '🔴 HRM đổi', khop_lai: '✓ Khớp lại', so: 'HRM đổi số',
-  mo: 'Mở lại ngày', thong_bao: 'Thông báo', tu_sua: 'Anh tự sửa trên HRM', sua_lai: 'Cho máy sửa lại', so_bu: 'Số lúc chốt' };
+  mo: 'Mở lại ngày', thong_bao: 'Thông báo', tu_sua: 'Anh tự sửa trên HRM', sua_lai: 'Cho máy sửa lại' };
 const LS_SO = ['doi', 'khop_lai', 'so'];   // dòng lịch sử mang số HRM của một dòng
 const NHAN_SAU = { doi: '🔴 HRM đổi sau chốt', dang_sua: '🔒 Máy đang sửa lại', cho_anh: '🔒 Chờ anh sửa trên HRM', khop: '✓ Đã về như lúc chốt' };
 const XL_SAU = { doi: ['do', '🔴 HRM đổi sau chốt'], dang_sua: ['duong', '🔒 Máy đang sửa lại'], cho_anh: ['duong', '🔒 Chờ anh sửa trên HRM'], khop: ['ok', '✓ Khớp lại'] };
@@ -228,12 +228,12 @@ const doiHtml = (sau, o, R) => { if (!sau.dong.length) return '';
 // Lịch sử sửa HRM của ngày: cũ → mới, không nút
 const lsHtml = (sau, R) => html`<details open id="bln-ls" class="bln-ls"><summary><strong>Lịch sử sửa HRM (${sau.ls.length})</strong> <span class="st-meta">— ghi theo giờ, không xoá, không sửa</span></summary>${sau.ls.length
   ? html`<ol>${sau.ls.map((x) => html`<li data-luc="${x.luc || ''}" data-loai="${x.loai || ''}"><span class="mo">${luc(x.luc)}</span> · <strong>${LS_TEN[x.loai] || x.loai}</strong>${x.dong ? ` · ${tenDong(x.dong, R)}` : ''}${x.ghi
-    ? ` · ${x.ghi}` : ''}${['chot', 'chot_lai', 'so_bu'].includes(x.loai) && x.boi_ten ? ` — ${x.boi_ten}` : ''}${LS_SO.includes(x.loai) && x.so ? ` (HRM ${tienHrm(x.so)})` : ''}</li>`)}</ol>`
+    ? ` · ${x.ghi}` : ''}${['chot', 'chot_lai'].includes(x.loai) && x.boi_ten ? ` — ${x.boi_ten}` : ''}${LS_SO.includes(x.loai) && x.so ? ` (HRM ${tienHrm(x.so)})` : ''}</li>`)}</ol>`
   : html`<div class="st-meta">Chưa có dòng nào.</div>`}</details>`;
 const sauHtml = (o, sau, R) => { const { tt = {}, doc } = o, chuaSo = !!doc && !doc.loi && !(doc.so || []).length;
   const ghi = !doc ? html`<div class="st-meta" id="bln-sau-nap">Đang đọc lịch sử của ngày…</div>`
     : doc.loi ? html`<div class="alert warn" id="bln-sau-loi">Chưa đọc được lịch sử của ngày (${doc.loi}) — anh tải lại trang.</div>`
-    : chuaSo ? html`<div class="alert warn" id="bln-sau-chua">${tt.chot?.nguon === 'tuan' ? `Ngày này chốt từ Chốt tuần cũ, chưa có số lúc chốt để so — ${o.chu ? 'web đang lưu số lúc chốt (một lần).' : 'Chủ mở ngày này một lần là web tự lưu.'}` : 'Chưa có số lúc chốt để so.'}</div>`
+    : chuaSo ? html`<div class="alert warn" id="bln-sau-chua">Chưa có số lúc chốt để so.</div>`
     : !o.coFile ? html`<div class="st-meta" id="bln-sau-file">Chưa có file HRM đủ phần tiền — chưa so được số HRM bây giờ với số lúc chốt.</div>` : '';
   return html`<div id="bln-sauchot" class="bln-sauchot">${kiemHtml(tt, o)}${ghi}${sau && !doc?.loi ? html`${loiHtml(sau, o)}${doiHtml(sau, o, R)}${lsHtml(sau, R)}` : ''}</div>`; };
 
@@ -249,7 +249,7 @@ const khoiHtml = (b, o) => {
 const thanhHtml = (o, t) => {
   const { d, tt = {}, chu, khoaThang, ds = [] } = o, [dau, ten] = TRANG[t.trang] || ['', ''], i = ds.indexOf(d);
   const nav = html`<span class="bln-nav"><button type="button" class="btn sm secondary" id="bln-truoc" ${i <= 0 ? 'disabled' : ''}>‹ Ngày trước</button><button type="button" class="btn sm secondary" id="bln-sau" ${i < 0 || i >= ds.length - 1 ? 'disabled' : ''}>Ngày sau ›</button></span>`;
-  const chu2 = tt.chot ? html`Đã chốt lúc ${luc(tt.chot.luc)} bởi ${tt.chot.boi || '?'}${tt.chot.nguon === 'tuan' ? ' (từ Chốt tuần cũ)' : ''} · ${t.vi}${chu && !khoaThang ? html` <button type="button" class="btn sm secondary" id="bln-mo">Mở lại ngày</button>` : ''}`
+  const chu2 = tt.chot ? html`Đã chốt lúc ${luc(tt.chot.luc)} bởi ${tt.chot.boi || '?'} · ${t.vi}${chu && !khoaThang ? html` <button type="button" class="btn sm secondary" id="bln-mo">Mở lại ngày</button>` : ''}`
     : ['can_xu_ly', 'san_sang'].includes(t.trang) ? `${t.n.chon ? `Còn ${t.n.chon} chỗ chưa chọn` : 'Đã chọn hết'} · ${t.n.may} việc máy sẽ làm trên HRM sau khi chốt` : t.vi;
   return html`<div id="bln-thanh" class="bln-thanh ${t.trang}"><div><strong>${dau} ${ten}</strong> · ${tenNgay(d)}${nav}</div><div>${chu2}</div>${tt.mo && !tt.chot
     ? html`<div class="st-meta">Mở lại lúc ${luc(tt.mo.luc)} bởi ${tt.mo.boi || '?'}: ${tt.mo.ly_do || ''}</div>` : ''}${khoaThang ? html`<div class="st-meta">Tháng đã Chốt tháng — không chốt / mở lại ngày được nữa.</div>` : ''}</div>`;

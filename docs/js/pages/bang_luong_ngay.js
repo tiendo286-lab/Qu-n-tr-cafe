@@ -12,7 +12,7 @@ import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuHrm, phieuTrangThai }
 import { CUOI_CSS, apDungGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.19.1';
 import { boFile, buoc7, buocCuoi, csNhieu, maHrm, ngayCuoi, oKhoan } from '../bln_cuoi_tinh.js?v=2026.12.19.1';
 import { bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.19.1';
-import { khoaBoTich, sauTinh, soChot, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.19.1';
+import { khoaBoTich, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.19.1';
 import { NGAY_CSS, cacTrang, daiHtml, goiChot, ngayHtml, ngayMo, viecNayHtml } from '../bln_ngay.js?v=2026.12.19.1';
 import { kiemThang } from '../bln_kiem.js?v=2026.12.19.1';
 import { NGUOI_CSS, demChu, dsHtml, nguoiHtml, nvHtml, tenNguoi } from '../bln_nguoi.js?v=2026.12.19.1';
@@ -154,8 +154,8 @@ export async function render({ params, me }) {
   // ---- trang ngày (../bln_ngay.js): mục ngày của máy chủ, trạng thái mọi ngày (dải ngày), ngày đang xem
   const ds = cacNgay(month), MUC = new Map((BT?.ngay || []).map((x) => [x.d, x])), DOC = new Map();   // DOC = app_bln_ngay_doc của ngày đã chốt (sổ máy của ngày)
   const homNay = BT?.hom_nay || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), khoaThang = !!BT?.thang_chot || daChot;
-  // ngày được lập phiếu tiền ăn thông ca (phần việc 7): ngày chốt bằng nút + mọi ngày chưa chốt (ngày nào cũng có thể mở xem) — không lấy ngày từ Chốt tuần cũ
-  const tcNgay = () => new Set(ds.filter((d) => { const c = MUC.get(d)?.chot; return !c || c.nguon === 'nut'; }));
+  // ngày được lập phiếu tiền ăn thông ca (phần việc 7): mọi ngày của tháng (tuần Chốt tuần cũ mở khoá khi lên bản mới — anh Tiến chốt 19/12 "Mở khoá, chốt từng ngày")
+  const tcNgay = () => new Set(ds);
   const rowsOf = (d) => B?.ngay?.[d]?.rows || [];
   const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, dem: B, can: CAN, V: viecNgay(V, d) });
   const trangAll = () => (B ? cacTrang({ ds, homNay, muc: (d) => MUC.get(d), rowsOf, ctxOf: ctxNgay }) : []);
@@ -235,16 +235,9 @@ export async function render({ params, me }) {
         if (a) a.innerHTML = str(viecNayHtml(TT, { coChot: !loiBT && !khoaThang })); if (b) b.innerHTML = str(daiHtml(TT, ngay)); if (c) c.innerHTML = str(ngayO()); scrollTo(0, y); };
       const bao = (h) => { const o = $('#bln-fkq'); if (o) o.innerHTML = str(h); };
       // sổ của ngày đã chốt (số lúc chốt, lịch sử, sổ máy) — nạp khi mở ngày; lỗi thì ghi lỗi để phần sau chốt báo "tải lại trang"
-      const buDa = new Set();   // ngày đã gửi số lúc chốt bù (lần mở trang này)
       const docNgay = async (d) => { if (!MUC.get(d)?.chot || DOC.has(d)) return; DOC.set(d, null);
         try { DOC.set(d, await rpc('app_bln_ngay_doc', { p_ngay: d })); } catch (e) { DOC.set(d, { loi: e?.message || String(e) }); if (ngay === d) veNgay(); return; }
-        await soBu(d); if (ngay === d) veNgay(); };
-      // ngày chốt từ Chốt tuần cũ chưa có số lúc chốt: Chủ mở ngày → web tự lưu số lúc chốt một lần (app_bln_ngay_so_bu — máy chủ bỏ qua nếu đã có)
-      const soBu = async (d) => { const x = DOC.get(d), c = MUC.get(d)?.chot;
-        if (!chu || khoaThang || c?.nguon !== 'tuan' || !x || x.loi || (x.so || []).length || buDa.has(d) || !L?.coTien || !B) return; buDa.add(d);
-        const p = soChot(rowsOf(d), ctxNgay(d)); if (!p.length) return;
-        try { MUC.set(d, await rpc('app_bln_ngay_so_bu', { p_ngay: d, p_so: p })); DOC.set(d, await rpc('app_bln_ngay_doc', { p_ngay: d })); }
-        catch (e) { bao(html`<div class="alert warn" id="bln-sobu-loi">Chưa lưu được số lúc chốt của ngày ${dmN(d)}: ${e.message}</div>`); } };
+        if (ngay === d) veNgay(); };
       // sau một nút ở ngày đã chốt: mục ngày máy chủ trả về + đọc lại sổ của ngày (giữ sổ cũ trên màn hình tới khi có sổ mới)
       const napLai = async (d, r) => { if (r) MUC.set(d, r); try { DOC.set(d, await rpc('app_bln_ngay_doc', { p_ngay: d })); } catch (_) { /* giữ sổ cũ */ } veNgay(); };
       const doi = (d) => { if (!ds.includes(d)) return; ngay = d; moDong = null; moLs.clear(); diaChi(); veNgay(); docNgay(d); };

@@ -1,7 +1,7 @@
 -- Bài thử CSDL cục bộ cho tệp A + B + C (Chốt lương theo ngày — khoá ngày; máy theo ngày, Kiểm tra, báo Chủ; khoản ngoài ca đẩy lên HRM). CHỈ chạy trên bản sao trên Mac:
 --   ~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3A_bln_ngay_khoa.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3B_bln_ngay_may.sql
 --     && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3C_bln_khoan_day.sql
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 23/23 nhóm (K1–K9 tệp A, M1–M10 tệp B, Q1–Q4 tệp C)
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 23/23 nhóm (K1–K9 tệp A — K8: tuần Chốt tuần cũ được mở khoá, M1–M10 tệp B, Q1–Q4 tệp C)
 -- Một khối DO, tự hoàn tác (RAISE EXCEPTION 'REPORT>> …' cuối khối). Ngày thử chọn tự động từ số thật; báo cáo chỉ in ngày và ĐẠT / LỖI,
 -- không in tên / số tiền thật. Số trong "số lúc chốt" giả là số bịa.
 do $bai$
@@ -12,7 +12,7 @@ declare
   r1 bigint; c1 bigint; e1 bigint; cs1 text; ca1 text; caB text;
   rA bigint; rC bigint; eA bigint; eC bigint; rR bigint; snap jsonb;
   so_ok jsonb; so_cho jsonb; v1 bigint; v2 bigint; v3 bigint; v4 bigint;
-  j0 jsonb; j1 jsonb; tuan_gia date;
+  j0 jsonb; j1 jsonb; tn text;
   K2 text[]; q text;
   dK text; vC bigint; vU bigint; vK bigint; vL bigint; eB bigint; nt0 int; nt1 int; n_chu int; fa text; jm jsonb; jq jsonb; kB text;
   csK text; jk jsonb; kq bigint; kq2 bigint; vQ bigint; u_q4 uuid; uq uuid;   -- nhóm Q (tệp C)
@@ -218,23 +218,29 @@ begin
   end if;
   o := o || case when k = '' then ' · ĐẠT K5' else ' · LỖI K5' || k end; dat := dat + (k = '')::int;
 
-  -- ===== K8: tuần đang Chốt tuần → 7 ngày nguồn 'tuan' =====
+  -- ===== K8: tuần đang Chốt tuần (tệp 310) → lên bản mới thì MỞ KHOÁ, không thành ngày đã chốt =====
+  --   (anh Tiến chốt 19/12: "Mở khoá, chốt từng ngày" — máy chưa sửa HRM việc nào của tuần đó; 7 ngày chọn và Chốt ngày như mọi ngày)
   k := '';
-  select count(*) into n from public.hrm_tuan t where t.dang_chot
-     and (select count(*) from public.bln_ngay z where z.dang_chot and z.nguon = 'tuan' and z.ngay::date between t.tu and t.tu + 6) <> 7;
-  if n > 0 then k := k || ' [' || n || ' tuần đã chốt thiếu ngày]'; end if;
-  tuan_gia := date_trunc('week', public.vn_now()::date - 70)::date;
-  delete from public.bln_ngay where ngay::date between tuan_gia and tuan_gia + 6;
-  insert into public.hrm_tuan(tu, chot_luc, chot_boi, dang_chot) values (tuan_gia, '2000-01-01 00:00:00', acc_chu, true)
-    on conflict (tu) do update set dang_chot = true, chot_boi = excluded.chot_boi;
-  perform public.app__bln_tuan_doi();
-  if (select count(*) from public.bln_ngay where ngay::date between tuan_gia and tuan_gia + 6 and dang_chot and nguon = 'tuan') <> 7
-     or (select count(*) from public.bln_ngay_ls where ngay::date between tuan_gia and tuan_gia + 6 and loai = 'chot' and ghi like 'Đổi từ Chốt tuần%') <> 7 then
-    k := k || ' [đổi tuần giả]'; end if;
-  perform public.app__bln_tuan_doi();   -- chạy lại: không thêm
-  if (select count(*) from public.bln_ngay_ls where ngay::date between tuan_gia and tuan_gia + 6 and loai = 'chot') <> 7 then k := k || ' [chạy lại thêm dòng]'; end if;
-  m := pg_temp.loi(format('select public.app_hrm_tuan_chot(%L)', to_char(tuan_gia, 'YYYY-MM-DD')));
+  select count(*) into n from public.hrm_tuan where dang_chot;
+  if n > 0 then k := k || ' [còn ' || n || ' tuần đang Chốt tuần]'; end if;
+  if exists (select 1 from public.hrm_tuan where chot_luc is not null and mo_lai_luc is null) then k := k || ' [tuần đã chốt mà không ghi lúc mở]'; end if;
+  if exists (select 1 from public.bln_ngay where nguon is distinct from 'nut') then k := k || ' [còn ngày chốt không bằng nút]'; end if;
+  if to_regprocedure('public.app__bln_tuan_doi()') is not null then k := k || ' [còn hàm đổi tuần]'; end if;
+  if to_regprocedure('public.app_bln_ngay_so_bu(text,jsonb)') is not null then k := k || ' [còn hàm lấy số bù]'; end if;
+  -- ngày của tuần từng Chốt tuần (tháng còn mở, chưa chốt ngày): sửa nghỉ được như ngày thường
+  select c.id, r.work_date into c1, tn from public.shift_covers c join public.shift_reports r on r.id = c.report_id
+    join public.hrm_tuan t on r.work_date::date between t.tu and t.tu + 6
+   where t.chot_luc is not null and public.app__thang_open(r.work_date) and not exists (select 1 from public.bln_ngay z where z.ngay = r.work_date)
+   order by r.work_date, c.id limit 1;
+  if c1 is null then k := k || ' [số thật không có dòng nghỉ nào ở tuần từng Chốt tuần — không thử được sửa]';
+  else
+    m := pg_temp.loi(format('update public.shift_covers set deduct_hours = coalesce(deduct_hours, 0) + 0.25 where id = %s', c1));
+    if m <> '' then k := k || ' [sửa nghỉ ngày ' || tn || ' ở tuần từng Chốt tuần: ' || m || ']'; end if;
+  end if;
+  m := pg_temp.loi(format('select public.app_hrm_tuan_chot(%L)', to_char(date_trunc('week', public.vn_now())::date, 'YYYY-MM-DD')));
   if m !~ 'Chốt ngày' then k := k || ' [Chốt tuần cũ: ' || m || ']'; end if;
+  m := pg_temp.loi(format('select public.app_hrm_tuan_mo(%L)', to_char(date_trunc('week', public.vn_now())::date, 'YYYY-MM-DD')));
+  if m !~ 'Chốt ngày' or m ~ 'Mở lại từng ngày' then k := k || ' [Mở lại tuần cũ: ' || m || ']'; end if;
   o := o || case when k = '' then ' · ĐẠT K8' else ' · LỖI K8' || k end; dat := dat + (k = '')::int;
 
   -- ===== K9: Bảng công từng người không đổi khi ngày bị chốt =====

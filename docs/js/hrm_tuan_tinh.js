@@ -77,7 +77,7 @@ const xep = (a, b) => String(a.d).localeCompare(String(b.d)) || CA.indexOf(a.ca)
 //          · bù giờ → 'gio:<phiếu ca>:<người>', thêm gio = { ben: 'ra' | 'vao', gio (giờ điền, theo phiếu ca web), cu (giờ HRM đang có), ca_hrm, tg }, tien = PHAT_QUEN_HRM (phạt giữ, không lập phiếu)
 //          · gỡ lịch (phần 4) → 'go:<dòng nghỉ>' (loai 'lich', ca web, tien = PHAT_HRM_CA HRM sẽ bỏ) · 'gq:<người>:<YYYYMMDD>:<quán>' (loai 'lich', ca '', tien = quỹ phạt ở quán đó)
 //          · tiền ăn thông ca khác cơ sở (phần việc 7, 19/12) → 'tc:<người>:<YYYYMMDD>:<phiếu ca>' (loai 'cong', nguon 'tc', tiền / ghi chú như file cuối tháng),
-//            CHỈ cho ngày trong tcNgay (Set ngày chốt bằng nút — ngày đổi từ Chốt tuần đã lập phiếu thông ca bằng file); không truyền = không có việc thông ca
+//            CHỈ cho ngày trong tcNgay (trang: mọi ngày của tháng · máy: ngày đã Chốt ngày — app_hrm_may_viec.ngay_nut); không truyền = không có việc thông ca
 //   bo   = máy bỏ qua, anh tự làm: { k, nguon, e, ma, ten, d, ca, cs, vi } (k của phiếu chênh để dưới 'tru:<id>')
 //   khop = không cần làm (HRM đã có phiếu / đã tự phạt / phạt đúng bằng tiền trừ): đủ trường như viec + vi — để so với sổ
 export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, tu, tcNgay = null } = {}) {

@@ -11,7 +11,7 @@ const C0 = (d) => ({ d, duyet: new Set(), boTich: new Set(), viec: [], bo: [], k
 
 // Trả { ngay: số ngày máy chủ đã ghi, do: tổng dòng đỏ }. Giờ Kiểm tra = muộn hơn giữa giờ file đang lưu và lần máy lấy file cuối của tháng
 // (HRM không đổi thì web không lưu lại file — lần lấy đó vẫn là một lần Kiểm tra, để yêu cầu Kiểm tra của anh được xoá).
-// Ngày đang chốt mà chưa có số lúc chốt (đổi từ Chốt tuần, chưa ghi bù) thì bỏ qua — không có gì để so.
+// Ngày đang chốt mà chưa có số lúc chốt (phòng hờ — chốt bằng nút luôn có số) thì bỏ qua — không có gì để so.
 export async function kiemThang(month, { rpc, napThang } = {}) {
   if (typeof rpc !== 'function' || typeof napThang !== 'function') throw Error('kiemThang cần rpc và napThang.');
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month || ''))) throw Error('Tháng không hợp lệ.');

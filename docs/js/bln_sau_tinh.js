@@ -14,7 +14,7 @@ export const GIO_KHOP = 0.5;                                     // = GIO_TINH_L
 export const MAY_DANG = ['cho', 'da_lam', 'loi', 'cho_xoa'];      // việc máy chưa xong → dòng lệch là "máy đang sửa", không đỏ
 const TEN = { gio: 'giờ', luong: 'lương', cong: 'cộng', tru: 'trừ', phat: 'phạt', tc: 'tiền ăn thông ca' };
 const SO6 = ['gio', 'luong', 'cong', 'tru', 'phat', 'tc'], DICH5 = ['gio', 'cong', 'tru', 'phat', 'tc'];
-const MOC = ['chot', 'chot_lai', 'so_bu'];                       // dòng lịch sử mở đầu một lần chốt
+const MOC = ['chot', 'chot_lai'];                                // dòng lịch sử mở đầu một lần chốt
 const CO_SO = ['doi', 'khop_lai', 'so'];                          // dòng lịch sử mang số HRM của một dòng
 
 // số HRM gọn (lưu vào lịch sử): 6 cột, giờ 2 số lẻ, tiền tròn đồng · số đích gọn: 5 cột
@@ -88,7 +88,7 @@ export function lsDong(ls = [], dong, so = null) {
   const { moc, sau } = tuChot(ls), cua = sau.filter((x) => x.dong === dong && CO_SO.includes(x.loai) && x.so);
   if (!cua.length) return [];
   const s = Array.isArray(so) ? so.find((x) => x.dong === dong) : so?.dong === dong ? so : null, out = [];
-  if (moc) out.push({ luc: moc.luc, chu: `${dm(moc.luc)} ${moc.loai === 'chot_lai' ? 'chốt lại' : moc.loai === 'so_bu' ? 'lấy số lúc chốt' : 'chốt'}${s ? `: ${tienSo(tienCua(s.hrm))}` : ''}` });
+  if (moc) out.push({ luc: moc.luc, chu: `${dm(moc.luc)} ${moc.loai === 'chot_lai' ? 'chốt lại' : 'chốt'}${s ? `: ${tienSo(tienCua(s.hrm))}` : ''}` });
   for (const x of cua) out.push({ luc: x.luc, chu: `${dm(x.luc)}: ${tienSo(tienCua(x.so))}${x.ghi ? ` · ${x.ghi}` : ''}` });
   return out;
 }

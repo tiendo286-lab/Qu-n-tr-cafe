@@ -1,5 +1,5 @@
-// Giả lập chốt lương theo ngày (tệp A — phần việc 2 của kế hoạch 19/12/2026): app_bln_thang / app_bln_ngay_doc / app_bln_ngay_chot / app_bln_ngay_mo /
-// app_bln_ngay_so_bu — cùng thứ tự kiểm và câu báo như máy chủ; khoá theo ngày cho app_bc_hrm_xong (đoạn 8 chữ số đầu tiên của khoá là ngày).
+// Giả lập chốt lương theo ngày (tệp A — phần việc 2 của kế hoạch 19/12/2026): app_bln_thang / app_bln_ngay_doc / app_bln_ngay_chot / app_bln_ngay_mo
+// — cùng thứ tự kiểm và câu báo như máy chủ; khoá theo ngày cho app_bc_hrm_xong (đoạn 8 chữ số đầu tiên của khoá là ngày).
 // Tệp B (phần việc 8): app_bln_viec (Cho máy sửa lại / Thử lại) · app_bln_kiem_yc (Kiểm tra) · app_bln_dong_tu_sua (Anh tự sửa trên HRM) · app_bln_kiem_ghi (ghi kết quả so).
 // Tệp C (phần việc 10 – 12): app_bln_khoan_day (tích / bỏ tích "Đẩy lên HRM" của một khoản = dấu dkt:<id> + việc sổ kh:<id>) · app_bc_hrm_khoan_save / _del có luật tệp C
 //   (khoản đã lên HRM không sửa; việc chờ / lỗi huỷ + bỏ dấu) · app_hrm_so_thang trả cả việc của sổ theo ngày (window.__BLN.may) như máy chủ (một bảng hrm_sua_so).
@@ -97,15 +97,6 @@ export function makeBln(T, me, CA) {
       ls(p_ngay, 'mo', `${me.name} mở lại: ${why}`);
       return muc(p_ngay);
     },
-    app_bln_ngay_so_bu({ p_ngay, p_so }) {
-      if (me.role !== 'chu') throw new Error('Chỉ Chủ ghi bù số lúc chốt.');
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(p_ngay || '')) throw new Error('Ngày không hợp lệ.');
-      if (!daChot(p_ngay)) throw new Error(`Ngày ${dm(p_ngay)} chưa chốt — tải lại trang.`);
-      if ((S().so[p_ngay] || []).length) return muc(p_ngay);
-      S().so[p_ngay] = JSON.parse(JSON.stringify((p_so || []).map(({ cho: _c, ...z }) => z)));
-      ls(p_ngay, 'so_bu', 'Số lúc chốt lấy lúc lên bản mới');
-      return muc(p_ngay);
-    },
     // tệp B: Cho máy sửa lại theo số đã chốt / Thử lại việc lỗi — chỉ Chủ, ngày đang chốt, tháng chưa Chốt tháng; việc cùng khoá đã thấy trên HRM → lam_lai
     app_bln_viec({ p_ngay, p_moi, p_xoa, p_lai }) {
       if (me.role !== 'chu') throw new Error('Chỉ Chủ cho máy sửa lại ngày đã chốt.');
@@ -163,7 +154,7 @@ export function makeBln(T, me, CA) {
         if (o.kiem_yc && fa > String(o.kiem_yc)) o.kiem_yc = null;
         o.kiem_luc = fa;
         ls(d, 'kiem', String(x.kiem?.ghi || '').trim() || `Kiểm tra file HRM ${fa}`, null, x.kiem?.so || null);
-        const L = S().ls[d], moc = Math.max(0, ...L.filter((l) => ['chot', 'chot_lai', 'so_bu'].includes(l.loai)).map((l) => Number(l.id)));
+        const L = S().ls[d], moc = Math.max(0, ...L.filter((l) => ['chot', 'chot_lai'].includes(l.loai)).map((l) => Number(l.id)));
         let moi = 0;
         for (const y of Array.isArray(x.dong) ? x.dong : []) {
           if (!y?.dong || !['doi', 'khop_lai', 'so'].includes(y.loai)) continue;
