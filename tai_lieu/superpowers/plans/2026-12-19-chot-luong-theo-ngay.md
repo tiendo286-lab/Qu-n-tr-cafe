@@ -118,7 +118,7 @@
    - Ngày phải ở ⚪ với câu "Chờ file HRM được Tính lại lương sau ngày DD/MM". Không lên 🟠 / 🔵, và máy chủ cũng không cho chốt.
    - Bài thử: `trangNgay` N7 (Task 3) + K6 (Task 2).
 4. **Tuần / tháng vắt nhau.**
-   - Các trường hợp: 30/11–06/12 đổi từ Chốt tuần; ngày 01 và ngày cuối tháng; khoản đặt ngày cuối tháng chưa chốt nhưng vẫn phải được máy lập; tháng đã Chốt tháng thì không chốt / mở ngày được.
+   - Các trường hợp: 30/11–06/12 từng Chốt tuần (lên bản mới thì mở khoá — anh chốt 19/12); ngày 01 và ngày cuối tháng; khoản đặt ngày cuối tháng chưa chốt nhưng vẫn phải được máy lập; tháng đã Chốt tháng thì không chốt / mở ngày được.
    - Bài thử: K5, K8, M2, Q3, C5.
 5. **Bấm hai lần, hai người cùng lúc.**
    - Các trường hợp: Chốt ngày hai lần; bỏ tích rồi tích lại khoản đã lên HRM; bấm Kiểm tra khi máy đang làm.
@@ -156,12 +156,12 @@ Không đợt nào lên web riêng.
   ```
   { id, luc, loai, boi_ten, dong, ghi, so }
   ```
-  - `loai` là một trong: `chot`, `chot_lai`, `chon`, `bo_tich`, `may`, `kiem`, `doi`, `khop_lai`, `so`, `mo`, `thong_bao`, `tu_sua`, `sua_lai`, `so_bu`.
+  - `loai` là một trong: `chot`, `chot_lai`, `chon`, `bo_tich`, `may`, `kiem`, `doi`, `khop_lai`, `so`, `mo`, `thong_bao`, `tu_sua`, `sua_lai`.
   - `so` là số HRM của dòng đổi do máy sửa, chưa phải đỏ. Bản thiết kế mục 8: lịch sử dòng ghi "kể cả do máy sửa".
 - **Mục ngày** (`app__bln_ngay_j(d)`):
   ```
   { d, buoi, chua_duyet,
-    chot: null | { luc, boi, nguon: 'nut' | 'tuan' },
+    chot: null | { luc, boi, nguon: 'nut' },
     mo: null | { luc, boi, ly_do },
     trang: null | 'dang_sua' | 'khop' | 'doi',
     do_n,
@@ -309,9 +309,7 @@ Không đợt nào lên web riêng.
 - `app_bln_ngay_mo(p_ngay text, p_ly_do text) → jsonb`:
   - chỉ Chủ; lý do bắt buộc, tối đa 500 ký tự; tháng chưa Chốt tháng;
   - làm: `dang_chot = false`, ghi `mo_lai_*`, lịch sử `mo` "<tên> mở lại: <lý do>".
-- `app_bln_ngay_so_bu(p_ngay text, p_so jsonb) → jsonb`:
-  - chỉ Chủ; ngày đang chốt và chưa có dòng số (ngày đổi từ Chốt tuần);
-  - làm: chèn số, lịch sử `so_bu` "Số lúc chốt lấy lúc lên bản mới".
+- *(bỏ 19/12)* `app_bln_ngay_so_bu`: không còn ngày nào chốt mà thiếu số lúc chốt (tuần Chốt tuần cũ mở khoá, không đổi thành ngày đã chốt).
 
 *Cửa khoá mới* (gọi `app__bln_ngay_chan`)
 - `app_bc_hrm_xong`: lấy cụm 8 số đầu tiên trong khoá làm ngày. Áp cho `bln:`, `blt:`, `blv:`, `blc:`, `blh:`, `bld:` và các khoá mới của Task 3: `bla:`, `blg:`, `blp:`, `blk:`, `blb:`.
@@ -319,9 +317,9 @@ Không đợt nào lên web riêng.
 - `app_bc_hrm_bu` / `app_bc_hrm_bo_bu`: chặn theo ngày, nếu hàm chưa đi qua `app__cv_open`.
 - **Không** khoá `bc_hrm_khoan`: bảng không có cột ca, nên mọi khoản đều là khoản ngoài ca cuối tháng (R1 — anh xác nhận 19/12).
 
-*Đổi Chốt tuần sang Chốt ngày*
-- Với mỗi tuần `hrm_tuan.dang_chot`: mỗi ngày của tuần ghi một dòng `bln_ngay(dang_chot, nguon 'tuan', chot_luc = lúc chạy tệp, chot_boi = hrm_tuan.chot_boi)`, `on conflict do nothing`.
-- Lịch sử `chot`: "Đổi từ Chốt tuần DD/MM – DD/MM khi lên bản mới".
+*Tuần đang Chốt tuần → mở khoá* (anh chốt 19/12: "Mở khoá, chốt từng ngày" — thay cách đổi tuần thành 7 ngày đã chốt)
+- `update hrm_tuan set dang_chot = false, mo_lai_luc = lúc chạy tệp, mo_lai_boi = null where dang_chot` (không gọi `app_log` — chạy tệp không có người đăng nhập); `chot_luc` / `chot_boi` giữ nguyên.
+- 7 ngày thành ngày chưa chốt như mọi ngày; `bln_ngay.nguon` chỉ còn `'nut'`.
 
 *Dò người gọi*
 - Liệt kê mọi hàm có `app__cv_open(` hoặc `app__luong_chan(` trong `prosrc` (dò trên bản sao).
@@ -349,7 +347,7 @@ Không đợt nào lên web riêng.
     - **K5:** `app_luong_khoa` / `app_luong_mo` vẫn chạy được khi ngày 01 của tháng đang chốt.
     - **K6:** chốt khi còn buổi chưa duyệt / ngày chưa qua / file cũ / còn chỗ chưa chọn → đúng câu lỗi từng trường hợp; chốt lần hai → "đã chốt".
     - **K7:** `update` / `delete` vào `bln_ngay_ls` → lỗi.
-    - **K8:** tuần đang Chốt tuần → có 7 dòng `bln_ngay` với `nguon 'tuan'`.
+    - **K8:** tuần đang Chốt tuần → mở khoá: không còn `hrm_tuan.dang_chot`, không có `bln_ngay` ngoài nguồn `nut`, không còn hàm đổi tuần / lấy số bù; sửa nghỉ ở tuần đó được; Chốt tuần / Mở lại tuần cũ báo "đổi sang Chốt ngày".
     - **K9:** `app_bang_cong(tháng)` của **từng người** giống hệt trước khi chạy tệp: giờ công, x2, trừ, phạt, số ca nghỉ (chụp trước khi chạy tệp, so sau khi chạy).
 - [ ] **Step 2:** Chạy `~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql` → mong đợi: lỗi `function app_bln_ngay_chot … does not exist`.
 - [ ] **Step 3:** Viết tệp A theo Interfaces. Chạy `sql_bs.sh bla supabase/3A_bln_ngay_khoa.sql` **hai lần** → cả hai lần không lỗi.
@@ -707,7 +705,7 @@ Không đợt nào lên web riêng.
   - **Nút Kiểm tra** (`#bln-kiem`):
     - mờ, kèm "Máy đang làm k/N việc", khi còn việc `cho`;
     - bấm → gọi `app_bln_kiem_yc`, hiện "Đã gửi — máy lấy số ở lượt kế tiếp (15 phút một lần)".
-  - **Ngày nguồn `tuan` chưa có số:** Chủ mở ngày thì tự gọi `app_bln_ngay_so_bu` một lần.
+  - **Ngày đã chốt chưa có số** (phòng hờ): chỉ báo "Chưa có số lúc chốt để so." *(19/12 bỏ phần tự gọi `app_bln_ngay_so_bu`)*.
   - **Việc máy lỗi:** dòng đỏ ghi lý do lỗi, kèm nút "Thử lại" (chỉ Chủ) → gọi `app_bln_viec(d, [], [], [id])`.
 
 - [ ] **Step 1: Viết `flow_bln_sau.js`.** Chạy với role chu / qlt / ql, 2 khung:
@@ -717,7 +715,7 @@ Không đợt nào lên web riêng.
   - A4: `#bln-kiem` mờ khi còn việc `cho`, sáng khi hết; bấm → `app_bln_kiem_yc`.
   - A5: dòng khớp lại màu xanh; "Lịch sử HRM ca này" ra chuỗi 0 → −200.000 → 0.
   - A6: Chủ Mở lại ngày → được hỏi lý do → `app_bln_ngay_mo`.
-  - A7: ngày `tuan` chưa có số → `app_bln_ngay_so_bu` được gọi đúng một lần.
+  - A7: ngày đã chốt chưa có số → báo "Chưa có số lúc chốt để so.", không gửi số (cả hai vai).
   - A8: khung điện thoại không tràn ngang.
 - [ ] **Step 2:** Chạy `chay_thu.sh` → LỖI.
 - [ ] **Step 3:** Làm giao diện.
@@ -952,7 +950,7 @@ Không đợt nào lên web riêng.
   - (d) Bấm Kiểm tra, chạy `may_gia.py --chi-lay` → ngày thành ✅.
   - (e) Chạy `--doi` (giả HRM phạt lại) → ngày 🔴; có thông báo cho Chủ (xem bảng thông báo / `net.goi_gia` của bản sao); bấm Cho máy sửa lại, chạy máy giả → dòng Khớp lại, có lịch sử dòng.
   - (f) Mở lại ngày → sửa nghỉ của một người → Chốt lại.
-  - (g) Các ngày 30/11–06/12: đã đổi từ Chốt tuần, có số lúc chốt.
+  - (g) Các ngày 30/11–06/12: tuần Chốt tuần cũ đã mở khoá — ngày chưa chốt như mọi ngày, sửa nghỉ được, chọn và Chốt ngày như ngày thường.
   - (h) Cuối tháng: thêm một khoản có tích và một khoản không tích; máy giả lập phiếu; xem bước 7; Chốt tháng (trên bản sao).
   - (i) Theo nhân viên: xem một người còn việc.
   - (j) Lặp lại với vai qlt và ql.
@@ -979,8 +977,7 @@ Không đợt nào lên web riêng.
   - Chép `cong_cu/hrm_chrome` sang `~/Milano_tien_ich/hrm_chrome`; tiện ích tự tải bản 0.5.0 trong vòng 15 phút.
 - [ ] **Step 6: Mở web thật kiểm (~7 phút sau).**
   - Trang mở được, có dải ngày.
-  - 30/11–06/12 hiện đã chốt.
-  - Mở một ngày đổi từ Chốt tuần để lấy số lúc chốt.
+  - 30/11–06/12 hiện chưa chốt (tuần Chốt tuần cũ đã mở khoá), anh chốt từng ngày.
   - Có lỗi thì `git revert` và báo anh.
 - [ ] **Step 7: Thử thật một việc máy** do anh chọn, như lần thử go:579. Theo dõi Lịch sử sửa HRM và nút Kiểm tra.
 - [ ] **Step 8: Cập nhật tài liệu.**
