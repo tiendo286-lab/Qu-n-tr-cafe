@@ -177,7 +177,7 @@ export function xuLy(r, ctx = {}) {
     cap.forEach((x) => daTich.add(x.k));
     tich.push({ k: cap[0].k, ks: cap.map((x) => x.k), chu: cap.length > 1 ? `${tenTich(cap[0])} + ${tenTich(cap[1], true)}` : tenTich(v), bat: !boTich.has(khoaBoTich(d, cap[0].k)) }); }
   const coGio = viec.some((v) => v.loai === 'gio' || v.nguon === 'quen'), coGo = viec.some((v) => /^g[oq]:/.test(v.k));
-  const jobK = new Set(viec.map((v) => v.k)), khopK = new Set(khop.map((v) => v.k));
+  const jobK = new Set(viec.map((v) => v.k)), khopK = new Set(khop.map((v) => v.k)), boK = new Set(bo.map((v) => v.k));
   // B. chỗ cần chọn
   const cho = [], dung = new Set();
   const cachCu = r.chot?.duyet ? (r.chot.theo === 'hrm' ? nut(r.chot.kh, 'Theo HRM (Duyệt)', 'duyet') : nut(r.chot.k, 'Anh tự sửa trên HRM', 'tu_sua')) : null;   // khoá Chốt cũ (blh / blc)
@@ -225,7 +225,7 @@ export function xuLy(r, ctx = {}) {
     (r.chot?.duyet ? [] : r.lechP || []).forEach((t, i) => { const k = r.lechPK?.[i], it = (r.items || []).find((x) => x.k === k);
       if (it && ['am', 'tay_c', 'tay_t'].includes(it.loai)) return;
       const jk = it?.loai === 'phat' ? String(k).replace(/^phat:/, 'lich:') : k;
-      if (jk && (jobK.has(jk) || khopK.has(jk))) return;
+      if (jk && (jobK.has(jk) || khopK.has(jk) || boK.has(jk))) return;   // việc máy bỏ qua đã có ở danh sách bỏ qua (boDs) — không tính hai lần
       sot.push({ t, it }); });
     const con = bo.filter((b) => !dung.has(b) && b !== boB);
     if (con.length || sot.length) them('bo', 'máy bỏ qua', [tsua('bo', 'Anh tự làm trên HRM')], null, { boDs: con, sot });
@@ -240,7 +240,8 @@ export function xuLy(r, ctx = {}) {
   const lyXem = r.nhan?.includes('xem') ? 'Chấm trên HRM — chỉ xem' : r.nhan?.includes('kdb') ? 'Việc kế toán — không so' : r.cs === 'LLB' || r.hrmVi === 'box' ? 'Lela Box — chỉ xem'
     : r.hrmVi === 'chua' ? 'Chưa có file HRM' : r.hrmVi === 'tm' ? 'Trả ngoài' : r.hrmVi === 'ngoai' ? 'Không có trong file HRM' : '';
   const ly = conN ? cho.filter((c) => !c.xong).map((c) => c.ly).join(' · ') : chon ? chon.chu : nhom === 'a' ? tich.map((t) => t.chu).join(' · ') : cTxt || lyXem || '✓ Khớp';
-  const cach = conN ? '' : chon ? daChon[0].xong.cach : tich.length ? 'may' : cTxt ? 'tu_hrm' : 'khop';
+  // cách của dòng (lưu vào số lúc chốt): có chỗ nào "anh tự sửa trên HRM" thì là tu_sua — sau chốt dòng còn lệch là "chờ anh sửa", không đỏ
+  const cach = conN ? '' : chon ? (daChon.some((c) => c.xong.cach === 'tu_sua') ? 'tu_sua' : daChon[0].xong.cach) : tich.length ? 'may' : cTxt ? 'tu_hrm' : 'khop';
   // số đích: HRM là lương chuẩn; việc máy đang tích và cách anh đã chọn đổi đúng phần đó
   const dich = { gio: H.gio, cong: H.cong, tru: H.tru, phat: H.phat, tc: H.tc };
   const congItem = (it, tien) => { if (!it) return; const x = num(tien ?? it.tien); if (it.cot === 'cong') { if (it.loai === 'tc') dich.tc += x; else dich.cong += x; } else if (it.cot === 'tru') dich.tru += x; else if (it.cot === 'phat') dich.phat += x; };
@@ -252,12 +253,14 @@ export function xuLy(r, ctx = {}) {
     else if (v.loai === 'tru') dich.tru += num(v.tien);
     else dich.cong += num(v.tien); }
   const boTu = () => { dich.phat = Math.max(0, dich.phat - H.tu); };
+  // đã chọn Thử việc / Nghỉ việc (không lương, không cần có trên HRM): "anh tự sửa" chỗ Thiếu chấm công chỉ bỏ phạt, không thêm giờ
+  const khongLuong = daChon.some((c) => c.loai === 'them' && ['thu', 'nghi_viec'].includes(c.xong.cach));
   for (const c of daChon) { const cc = c.xong.cach;
     if (cc === 'bu') dich.gio = Wv.gio;
     else if (cc === 'go_lich') boTu();
     else if (cc === 'tu_sua') {
       if (['gio', 'khac_cs', 'khac_ca', 'thieu_ra', 'them'].includes(c.loai)) dich.gio = Wv.gio;
-      else if (c.loai === 'thieu_cc') { dich.gio = Wv.gio; boTu(); }
+      else if (c.loai === 'thieu_cc') { if (!khongLuong) dich.gio = Wv.gio; boTu(); }
       else if (['khongca', 'ma', 'nghi_cong', 'tm_cong'].includes(c.loai)) dich.gio = 0;
       else if (c.loai === 'phat_lech') { boTu(); dich.phat += Wv.phat; }
       else if (PHAT.includes(c.loai)) boTu();

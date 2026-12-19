@@ -303,5 +303,38 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const s2 = soChot([sau], C0())[0];
   ok(so[0].web.cong === 0 && so[0].dich.cong === 0 && s2.hrm.cong === 0 && s2.dich.cong === 0, `N16c. số lúc chốt không gồm khoản (${J(so[0])} · ${J(s2)})`); }
 
+// ---- N17. dòng nhiều chỗ: có một chỗ "anh tự sửa trên HRM" → cách của dòng là tu_sua (sau chốt: chờ anh sửa, không đỏ ngay) — buổi thử số thật 19/12
+{ const ph = [{ tru: true, tien: 50000, ten: 'Phiếu thử', ghi: '', khop: '' }];
+  const r = lechG(6, 4, false, { hrm: H0({ gio: 4, luong: 80000, tru: 50000, phieuDs: ph }) });
+  const cx = C0({ duyet: new Set([r.gio.k, khoaTuSua(r, 'phieu')]) }), x = xuLy(r, cx);
+  ok(x.con === 0 && x.cach === 'tu_sua', `N17a. giờ Theo HRM + phiếu HRM anh tự xoá → cách dòng tu_sua (${x.cach}, còn ${x.con})`);
+  const so = soChot([r], cx), sau = soSauChot({ so, nay: soChot([r], cx), may: [] });
+  ok(sau.length === 1 && sau[0].trang === 'cho_anh', `N17b. HRM chưa xoá phiếu → chờ anh sửa, không đỏ (${J(sau.map((y) => y.trang))})`);
+  const y = xuLy(r, C0({ duyet: new Set([r.gio.k, khoaPhieuGiu(r, 0)]) }));
+  ok(y.con === 0 && y.cach === 'duyet', `N17c. không chỗ nào tự sửa → giữ cách chỗ đầu (${y.cach})`); }
+
+// ---- N18. người không lương (đã chọn Thử việc / Nghỉ việc) mà HRM tự phạt "Thiếu chấm công": anh tự sửa → đích chỉ bỏ phạt, giờ HRM giữ 0
+//      (không thì đích ghi đủ giờ web — anh thêm giờ trên HRM là trả lương người không lương) — buổi thử số thật 19/12
+{ const chuT = 'HRM chưa có ca này — thêm ca / bổ sung chấm công trên HRM', kt = khoaThu(901, D, 501), kv = khoaNghiViec(901, D, 501);
+  const g = (o) => R({ hrm: HT({ phat: 200000, tu: 200000 }), lech: [], nhan: ['tv'], web: W0({ luong: 0, luongGoc: 115000 }), thu: { k: kt, chu: chuT, duyet: true, da: 1, het: false }, nv: { k: kv, chu: chuT, duyet: false }, tt: 'lech', ...o });
+  const r = g({}), x = xuLy(r, C0({ duyet: new Set([kt, khoaTuSua(r, 'thieu')]) }));
+  ok(x.con === 0 && x.dich.gio === 0 && x.dich.phat === 0, `N18a. Thử việc + anh tự sửa Thiếu chấm công → đích 0 giờ, bỏ phạt (${J(x.dich)}, còn ${x.con})`);
+  const v = g({ nhan: ['nv'], thu: undefined, nv: { k: kv, chu: chuT, duyet: true } }), y = xuLy(v, C0({ duyet: new Set([kv, khoaTuSua(v, 'thieu')]) }));
+  ok(y.con === 0 && y.dich.gio === 0 && y.dich.phat === 0, `N18b. Nghỉ việc + anh tự sửa Thiếu chấm công → đích 0 giờ, bỏ phạt (${J(y.dich)}, còn ${y.con})`);
+  const t = R({ hrm: HT({ phat: 200000, tu: 200000 }), lech: [chuT], thu: { k: kt, chu: chuT, duyet: false, da: 0, het: false }, nv: { k: kv, chu: chuT, duyet: false }, tt: 'lech' });
+  const z = xuLy(t, C0({ duyet: new Set([khoaTuSua(t, 'them'), khoaTuSua(t, 'thieu')]) }));
+  ok(z.con === 0 && z.dich.gio === 5.75 && z.dich.phat === 0, `N18c. người có lương: anh tự thêm + tự sửa → đích đủ giờ web, bỏ phạt (${J(z.dich)}, còn ${z.con})`); }
+
+// ---- N19. "máy bỏ qua" việc thêm lịch của dòng nghỉ có phạt: khoản phạt web chỉ tính MỘT lần vào đích (không cộng cả việc bỏ qua lẫn phiếu chưa có) — buổi thử số thật 19/12
+{ const it = [{ k: 'phat:77', loai: 'phat', cot: 'phat', tien: 200000, trang: 'chua' }];
+  const r = R({ kieu: 'nghi', ly: 'bo_ca', nhan: ['nghi'], web: WN({ phat: 200000 }), hrm: HT(), items: it, lechP: ['HRM chưa có phạt 200.000đ (bỏ ca)'], lechPK: ['phat:77'], tt: 'phieu' });
+  const bq = { k: 'lich:77', nguon: 'phat', e: 901, ma: '901', ten: 'Nhân viên Một', d: D, ca: 'Sáng', cs: 'LHP', vi: 'HRM không có hàng ca này — máy không thêm lịch' };
+  const x0 = xuLy(r, C0({ bo: [bq] }));
+  ok(x0.cho.length === 1 && x0.cho[0].loai === 'bo' && x0.cho[0].boDs.length === 1 && x0.cho[0].sot.length === 0, `N19a. phạt có việc bỏ qua → chỉ nằm ở việc bỏ qua (${J(x0.cho.map((c) => [c.loai, c.boDs?.length, c.sot?.length]))})`);
+  const x = xuLy(r, C0({ bo: [bq], duyet: new Set([khoaTuSua(r, 'bo')]) }));
+  ok(x.con === 0 && x.dich.phat === 200000, `N19b. anh tự làm trên HRM → đích phạt 200.000 một lần (${J(x.dich)})`);
+  const y = xuLy(r, C0({ duyet: new Set([khoaTuSua(r, 'bo')]) }));
+  ok(y.con === 0 && y.cho[0]?.sot.length === 1 && y.dich.phat === 200000, `N19c. không có việc máy → phiếu chưa có, đích phạt 200.000 (${J(y.dich)})`); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
