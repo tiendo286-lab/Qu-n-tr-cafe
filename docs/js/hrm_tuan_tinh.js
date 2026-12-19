@@ -14,9 +14,9 @@
 // Người / ca trả ngoài: không có việc. Người anh chấm trực tiếp trên HRM (CHI_XEM): máy không sửa.
 // Bước 2 (anh Tiến chốt 16–17/12/2026): ca có lịch HRM mà HRM có ĐÚNG MỘT giờ (quên chấm vào / ra) → máy điền giờ còn thiếu theo phiếu ca web,
 //   tích "Phạt quên check-in / check-out" (giữ phạt PHAT_QUEN_HRM). Không có Hoàn lại (HRM không gỡ riêng một giờ được).
-import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.19.1';
-import { phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.19.1';
-import { CA, CHI_XEM } from './bang_luong_ngay_tinh.js?v=2026.12.19.1';
+import { HRM_CS, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.19.2';
+import { phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2026.12.19.2';
+import { CA, CHI_XEM } from './bang_luong_ngay_tinh.js?v=2026.12.19.2';
 
 export const PHAT_HRM_CA = 200000;   // mức HRM tự phạt một ca có lịch mà không chấm công (anh Tiến 15/12: "nhầm 200k")
 export const PHAT_QUEN_HRM = 20000;   // mức HRM phạt quên chấm vào / ra một lần — máy bù giờ vẫn giữ phạt này (anh Tiến 16/12: "Giữ phạt 20.000đ")
