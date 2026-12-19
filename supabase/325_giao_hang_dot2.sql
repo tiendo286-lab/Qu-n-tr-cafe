@@ -4,6 +4,9 @@
 --  2. Khoá Kiểm soát: phiếu đã nằm trong lần trả kho / Chủ đã tích / kế toán đã tích "Đã nhập kho IVT" thì không huỷ, không hoàn tác,
 --     không xử lý món của phiếu đó nữa (xét cả phiếu chứa dòng hàng bù); danh sách Kiểm soát trả thêm 'khoa' (câu lý do) để web ẩn nút;
 --     xoá dòng đang là hàng bù cho món thiếu của phiếu đã khoá → báo lỗi (không tự mở lại món thiếu).
+--  3. "Đã giao bù" bấm tay ở Kiểm soát chỉ nhận hàng nhận DƯ NGOÀI HOÁ ĐƠN (dòng của phiếu hàng thừa tách ra / lần nhận không hoá đơn,
+--     đã đối soát), CÙNG MÓN, ĐỦ SỐ còn thiếu — không còn chọn được dòng đã có trên phiếu xuất khác (kiểu cũ làm trả hai lần);
+--     dòng chưa có phiếu xuất nên không đổi tiền; ghép phiếu xuất vào lần nhận có dòng đang là hàng bù → báo "Hoàn tác ở Kiểm soát trước".
 --  Không đổi dữ liệu, không đổi công thức tiền (app__nh_month_total, Trả kho). Chạy lại nhiều lần không lỗi.
 
 -- ===== 1. Huỷ món: lý do rõ + lịch sử đủ =====
@@ -92,11 +95,8 @@ begin
     select * into l from public.delivery_lines where id = p_line for update;
     select * into i from public.delivery_invoices where id = l.invoice_id;
     m := public.app__gh_fu_khoa(i.id); if m is not null then raise exception '%', m; end if;   -- tệp 325
-    if l.id is null or i.branch_id <> f.branch_id or i.doc_no is null then raise exception 'Chọn dòng hàng giao bù trong phiếu xuất của cùng cơ sở.'; end if;
-    if l.bu_followup_id is not null then raise exception 'Dòng này đã được dùng cho món giao bù khác.'; end if;
-    if i.recon_at is null or l.checked_at is null then raise exception 'Phiếu % chưa đối soát xong — quản lý đối soát xong rồi mới chọn làm hàng giao bù.', i.doc_no; end if;   -- tệp 255
-    if coalesce(l.qty_checked, l.qty_received, 0) <= 0 then raise exception 'Dòng này thực nhận 0 — hàng bù chưa tới.'; end if;
-    if public.app__fin_locked(i.branch_id, i.work_date) then raise exception 'Tháng của phiếu xuất này đã chốt.'; end if;
+    m := public.app__gh_bu_tay_loi(f, l); if m is not null then raise exception '%', m; end if;   -- tệp 325: chỉ hàng dư ngoài hoá đơn, cùng món, đủ số
+    if public.app__fin_locked(i.branch_id, i.work_date) then raise exception 'Tháng của lần nhận này đã chốt.'; end if;
     update public.delivery_lines set bu_followup_id = f.id where id = l.id;
     update public.delivery_followups set status = 'xong', resolved_invoice_id = i.id, resolved_line_id = l.id, resolved_amount = l.amount, resolved_month = left(i.work_date, 7),
            resolved_at = public.vn_now_text(), resolved_by = a.id, note = nullif(trim(coalesce(p_note, '')), '') where id = f.id;
@@ -108,6 +108,63 @@ begin
            resolved_at = public.vn_now_text(), resolved_by = a.id, note = nullif(trim(coalesce(p_note, '')), '') where id = f.id;
   end if;
   perform public.app_log('hang_hoa_kiem_soat', 'xong id=' || p_id);
+end $$;
+
+-- ===== 3. "Đã giao bù" bấm tay: chỉ hàng nhận dư ngoài hoá đơn, cùng món, đủ số =====
+-- số còn dư của một dòng: số nhận cuối − số trên phiếu xuất − phần đã tách sang phiếu hàng thừa − phần đã tính là giao bù (tệp 224 / 324)
+create or replace function public.app__gh_du(l public.delivery_lines) returns numeric language sql stable security definer set search_path = public as $$
+  select coalesce(l.qty_checked, l.qty_received, 0) - coalesce(l.qty_invoice, 0) - coalesce(l.split_qty, 0) - public.app__gh_bu_link_qty(l.id)
+$$;
+-- lý do dòng l KHÔNG dùng được làm hàng bù cho món thiếu f (null = dùng được) — dùng chung cho hộp chọn và lúc lưu
+create or replace function public.app__gh_bu_tay_loi(f public.delivery_followups, l public.delivery_lines) returns text language plpgsql stable security definer set search_path = public as $$
+declare i public.delivery_invoices; d numeric;
+begin
+  select * into i from public.delivery_invoices where id = l.invoice_id;
+  if l.id is null or i.id is null or i.branch_id <> f.branch_id or i.id = f.invoice_id then return 'Chọn dòng hàng nhận dư ở một lần nhận khác của cùng cơ sở.'; end if;
+  if i.doc_no is not null then
+    return 'Chỉ chọn được hàng nhận dư ngoài hoá đơn (phiếu hàng thừa tách ra hoặc lần nhận không hoá đơn) — dòng ' || l.name || ' đã có trên phiếu xuất ' || i.doc_no || '.';
+  end if;
+  if i.recon_at is null or l.checked_at is null then return 'Lần nhận có dòng ' || l.name || ' chưa đối soát xong — quản lý đối soát xong rồi mới chọn làm hàng giao bù.'; end if;
+  if l.bu_followup_id is not null then return 'Dòng này đã được dùng cho món giao bù khác.'; end if;
+  if exists (select 1 from public.delivery_followups x where x.line_id = l.id and x.status <> 'huy') then return 'Dòng ' || l.name || ' đang có món chờ xử lý riêng ở Kiểm soát.'; end if;
+  if not public.app__gh_bu_same(f, l) then return 'Dòng ' || l.name || ' không cùng món với món thiếu ' || f.name || ' — chọn đúng món.'; end if;
+  d := public.app__gh_du(l);
+  if d < f.qty then
+    return 'Dòng ' || l.name || ' chỉ còn dư ' || public.app__gh_so(greatest(d, 0)) || coalesce(' ' || l.unit, '') || ' — không đủ ' || public.app__gh_so(f.qty) || coalesce(' ' || f.unit, '') || ' còn thiếu.';
+  end if;
+  return null;
+end $$;
+
+-- hộp chọn "Đã giao bù": các dòng dùng được, ở lần nhận từ ngày giao của phiếu thiếu tới 45 ngày sau
+create or replace function public.app_gh_bu_lines(p_followup bigint) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare f public.delivery_followups; w text;
+begin
+  perform public.app__need('ke_toan');
+  select * into f from public.delivery_followups where id = p_followup;
+  if f.id is null then raise exception 'Không tìm thấy món chờ giao bù.'; end if;
+  select coalesce(d.work_date, left(f.created_at, 10)) into w from (select 1) one left join public.delivery_invoices d on d.id = f.invoice_id;
+  return coalesce((select jsonb_agg(jsonb_build_object('line_id', l.id, 'invoice_id', i.id, 'doc_no', i.doc_no, 'split', i.split_from is not null,
+            'work_date', coalesce(i.received_date, i.work_date), 'name', l.name, 'unit', l.unit, 'qty', coalesce(l.qty_checked, l.qty_received), 'du', public.app__gh_du(l),
+            'amount', l.amount, 'same', true) order by i.work_date, i.id, l.sort)
+     from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id
+    where i.branch_id = f.branch_id and i.id <> f.invoice_id and i.doc_no is null and i.recon_at is not null
+      and i.work_date >= w and i.work_date <= (w::date + 45)::text and public.app__gh_bu_tay_loi(f, l) is null), '[]');
+end $$;
+
+-- ghép phiếu xuất (doc_no null → có): lần nhận có dòng đang là hàng bù ở Kiểm soát → chặn; còn lại như cũ (tính món theo dõi)
+create or replace function public.app__nh_doc_trg() returns trigger language plpgsql security definer set search_path = public as $$
+declare l public.delivery_lines; f public.delivery_followups;
+begin
+  if old.doc_no is null and new.doc_no is not null then   -- tệp 325
+    select * into l from public.delivery_lines where invoice_id = new.id and bu_followup_id is not null order by id limit 1;
+    if l.id is not null then
+      select * into f from public.delivery_followups where id = l.bu_followup_id;
+      raise exception 'Dòng % của lần nhận này đã được kế toán dùng làm hàng giao bù cho món thiếu % của phiếu % — kế toán Hoàn tác ở Kiểm soát trước rồi mới ghép phiếu xuất.',
+        l.name, f.name, coalesce((select d.doc_no from public.delivery_invoices d where d.id = f.invoice_id), '#' || f.invoice_id);
+    end if;
+  end if;
+  if new.recon_at is not null and new.doc_no is not null and old.doc_no is null then perform public.app__nh_followups(new.id); end if;
+  return new;
 end $$;
 
 -- xoá dòng đang là hàng bù (đường nội bộ: mở lại đối soát, bỏ ghép, xoá phiếu…) → món thiếu tự mở lại như cũ, trừ khi phiếu thiếu đã khoá
@@ -139,6 +196,7 @@ begin
   perform public.app_log('hang_hoa_kiem_soat', 'huy id=' || p_id);
 end $$;
 
-revoke all on function public.app__hh_ly_do_ro(text), public.app__gh_fu_khoa(bigint) from public, anon, authenticated;
+revoke all on function public.app__hh_ly_do_ro(text), public.app__gh_fu_khoa(bigint), public.app__gh_du(public.delivery_lines),
+  public.app__gh_bu_tay_loi(public.delivery_followups, public.delivery_lines) from public, anon, authenticated;
 
 insert into public.app_migrations(file) values ('325_giao_hang_dot2.sql') on conflict (file) do nothing;

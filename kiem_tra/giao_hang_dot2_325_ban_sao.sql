@@ -55,6 +55,7 @@ declare
   kt bigint; chu bigint; x bigint; f public.delivery_followups; e text; d jsonb; ok boolean; t text;
   xk bigint; fk public.delivery_followups; kq bigint; xs bigint; fs2 public.delivery_followups;
   a5 bigint; b5 bigint; lb5 bigint; f5 public.delivery_followups; a6 bigint; b6 bigint; sp6 bigint; lsp6 bigint; f6 public.delivery_followups;
+  xr bigint; fr public.delivery_followups; rb bigint; rc bigint; rd bigint; re bigint; lspc bigint; lspd bigint; lspe bigint; spe bigint; tong0 bigint; tong1 bigint;
 begin
   begin
     insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 325') returning id into kt;
@@ -163,6 +164,46 @@ begin
     perform set_config('app.gh_trong', '', true);
     perform pg_temp.dat('K6b xoá dòng hàng bù khi phiếu thiếu đã tích IVT → chặn, món không tự mở lại', lsp6 is not null and coalesce(e, '') like '%Đã nhập kho IVT%'
       and (select status from public.delivery_followups where id = f6.id) = 'xong', coalesce(e, 'xoá được') || ' / ' || coalesce((select status from public.delivery_followups where id = f6.id), '?'));
+
+    -- ===== R. "Đã giao bù" bấm tay: chỉ hàng nhận dư ngoài hoá đơn, cùng món, đủ số =====
+    -- phiếu R thiếu 2 óc chó; RB có óc chó trên phiếu xuất (kiểu cũ); RC thừa 2 hạt sen (khác món); RD thừa 1 óc chó (không đủ); RE thừa 2 óc chó (đúng)
+    xr := pg_temp.dung('XNBTHU325R', '[["T325R","Quả óc chó thử","Gói",6,4]]', nv); perform pg_temp.soat(xr, ql, kt); fr := pg_temp.fu(xr, 'T325R');
+    rb := pg_temp.dung('XNBTHU325RB', '[["T325R","Quả óc chó thử","Gói",2,2]]', nv); perform pg_temp.soat(rb, ql, kt);
+    rc := pg_temp.dung('XNBTHU325RC', '[["T325X","Hạt sen thử","Gói",1,3]]', nv); perform pg_temp.soat(rc, ql, kt);
+    rd := pg_temp.dung('XNBTHU325RD', '[["T325R","Quả óc chó thử","Gói",1,2]]', nv); perform pg_temp.soat(rd, ql, kt);
+    re := pg_temp.dung('XNBTHU325RE', '[["T325R","Quả óc chó thử","Gói",1,3]]', nv); perform pg_temp.soat(re, ql, kt);
+    select l.id into lspc from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id where i.split_from = rc;
+    select l.id into lspd from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id where i.split_from = rd;
+    select l.id, l.invoice_id into lspe, spe from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id where i.split_from = re;
+    perform pg_temp.dat('R0 dựng: thiếu 2 óc chó; ba phiếu hàng thừa tách ra', fr.id is not null and fr.qty = 2 and lspc is not null and lspd is not null and lspe is not null,
+      coalesce(fr.qty::text, '-') || ' ' || coalesce(lspc::text, '-') || ' ' || coalesce(lspd::text, '-') || ' ' || coalesce(lspe::text, '-'));
+    perform pg_temp.vai_id(kt);
+    e := pg_temp.loi(format('select public.app_gh_fu_resolve(%s, %s, null, null, null)', fr.id, pg_temp.line(rb, 'T325R')));
+    perform pg_temp.dat('R1 dòng có trên phiếu xuất khác → chặn', coalesce(e, '') like '%hàng nhận dư ngoài hoá đơn%', coalesce(e, 'chạy được'));
+    if e is null then perform public.app_gh_fu_undo(fr.id); end if;
+    e := pg_temp.loi(format('select public.app_gh_fu_resolve(%s, %s, null, null, null)', fr.id, lspc));
+    perform pg_temp.dat('R2 hàng thừa khác món → chặn', coalesce(e, '') like '%không cùng món%', coalesce(e, 'chạy được'));
+    if e is null then perform public.app_gh_fu_undo(fr.id); end if;
+    e := pg_temp.loi(format('select public.app_gh_fu_resolve(%s, %s, null, null, null)', fr.id, lspd));
+    perform pg_temp.dat('R3 hàng thừa cùng món dư 1 mà thiếu 2 → chặn', coalesce(e, '') like '%không đủ%', coalesce(e, 'chạy được'));
+    if e is null then perform public.app_gh_fu_undo(fr.id); end if;
+    begin d := public.app_gh_bu_lines(fr.id); exception when others then d := jsonb_build_array(jsonb_build_object('loi', sqlerrm)); end;
+    perform pg_temp.dat('R5 hộp chọn chỉ có dòng hàng dư hợp lệ (dư 2, chưa có phiếu xuất)', jsonb_array_length(d) = 1 and (d -> 0 ->> 'line_id')::bigint = lspe
+      and (d -> 0 ->> 'du')::numeric = 2 and d -> 0 -> 'doc_no' = 'null'::jsonb and (d -> 0 ->> 'split')::boolean, d::text);
+    tong0 := public.app__nh_month_total(1, left(public.app__nh_today(), 7));
+    e := pg_temp.loi(format('select public.app_gh_fu_resolve(%s, %s, null, null, %L)', fr.id, lspe, 'hàng bù lẫn trong chuyến sau'));
+    tong1 := public.app__nh_month_total(1, left(public.app__nh_today(), 7));
+    select * into f from public.delivery_followups where id = fr.id;
+    perform pg_temp.dat('R4 hàng thừa cùng món đủ số → đóng món thiếu, không đổi tiền', e is null and f.status = 'xong' and f.resolved_line_id = lspe and f.resolved_amount is null and tong0 = tong1,
+      coalesce(e, '') || ' ' || f.status || ' ' || coalesce(f.resolved_amount::text, 'null') || ' tiền ' || tong0 || '→' || tong1);
+    e := pg_temp.loi(format('select public.app_nh_create(%L::jsonb)', jsonb_build_object('branch_id', 1, 'doc_no', 'XNBTHU325RM', 'ship_at', public.app__nh_today() || ' 10:00', 'total', 20000,
+      'merge_id', spe, 'lines', jsonb_build_array(jsonb_build_object('code', 'T325R', 'name', 'Quả óc chó thử', 'unit', 'Gói', 'qty', 2, 'price', 10000, 'amount', 20000)))));
+    perform pg_temp.dat('R6a ghép phiếu xuất vào lần nhận có dòng đang là hàng bù → chặn', coalesce(e, '') like '%Hoàn tác ở Kiểm soát trước%'
+      and (select doc_no from public.delivery_invoices where id = spe) is null, coalesce(e, 'ghép được'));
+    if (select status from public.delivery_followups where id = fr.id) = 'xong' then perform public.app_gh_fu_undo(fr.id); end if;
+    e := pg_temp.loi(format('select public.app_nh_create(%L::jsonb)', jsonb_build_object('branch_id', 1, 'doc_no', 'XNBTHU325RM', 'ship_at', public.app__nh_today() || ' 10:00', 'total', 20000,
+      'merge_id', spe, 'lines', jsonb_build_array(jsonb_build_object('code', 'T325R', 'name', 'Quả óc chó thử', 'unit', 'Gói', 'qty', 2, 'price', 10000, 'amount', 20000)))));
+    perform pg_temp.dat('R6b hoàn tác rồi → ghép phiếu xuất được', e is null and (select doc_no from public.delivery_invoices where id = spe) = 'XNBTHU325RM', coalesce(e, 'ghép được'));
 
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG lỗi giữa chừng — %', sqlerrm; end if; end;
