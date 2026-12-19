@@ -148,6 +148,9 @@ export function apDungGhep(W, D, G) {
   if (!m.size) return;
   for (const w of W || []) if (m.has(Number(w.e))) { w.maWeb = w.code; w.code = m.get(Number(w.e)); }
   for (const r of D?.rows || []) if (m.has(Number(r.employee_id))) { r.maWeb = r.code; r.code = m.get(Number(r.employee_id)); }
+  // 19/12 (thử số thật): cả chữ người nghỉ / người làm thay ("TV… – Tên") — bảng ngày gom dòng nghỉ theo mã ở chữ này; còn mã TV thì dòng nghỉ tách khỏi ca HRM của người đó
+  const doi = (c, id, f) => { const ma = m.get(Number(c[id])), s = c[f]; if (!ma || !s) return; c[`${f}Web`] = s; const i = String(s).indexOf(' – '); c[f] = i >= 0 ? `${ma}${String(s).slice(i)}` : ma; };
+  for (const c of D?.covers || []) { doi(c, 'absent_id', 'absent'); doi(c, 'helper_id', 'helper'); }
 }
 // Người web có ca trong tháng (không trả ngoài) mà mã không có trong file HRM → cần ghép; mã HRM chưa thuộc ai trên web → để chọn.
 export function canGhep(W, L, G) {

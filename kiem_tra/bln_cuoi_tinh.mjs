@@ -3,6 +3,7 @@
 import { boFile, buoc7, buocCuoi, chipKhoan, csNhieu, maHrm, ngayCuoi, oChu, oKhoan } from '../docs/js/bln_cuoi_tinh.js';
 import { khoaTuSua } from '../docs/js/bln_ngay_tinh.js';
 import { khoaDuyet } from '../docs/js/bang_luong_ngay_tinh.js';
+import { apDungGhep } from '../docs/js/bln_cuoi.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -165,6 +166,15 @@ const chua = { B: BB(dong({ hsCoKh: false })), T: new Map([['kt:41', { tien: 500
   ok(ngayCuoi('2026-12') === '2026-12-31' && ngayCuoi('2027-02') === '2027-02-28' && ngayCuoi('2028-02') === '2028-02-29', `C16b. ngày cuối tháng (${ngayCuoi('2026-12')} · ${ngayCuoi('2027-02')} · ${ngayCuoi('2028-02')})`);
   eq(maHrm('903', 'Nhân viên Ba', { nv: { 903: { ma: '00903', ten: 'NV BA HRM' } } }), { ma: '00903', ten: 'NV BA HRM' }, 'C16c. mã HRM lấy từ file HRM');
   eq(maHrm('0903', 'Nhân viên Ba', null), { ma: '0903', ten: 'Nhân viên Ba' }, 'C16d. chưa có file HRM: dùng mã web'); }
+
+// ---- C17. 19/12 (thử số thật): ghép mã thử việc đổi luôn mã trong danh sách nghỉ / làm thay (covers) — bảng ngày gom dòng nghỉ theo mã ở chữ người nghỉ
+{ const W = [{ e: 901, code: 'TV91' }], D = { rows: [{ employee_id: 901, code: 'TV91' }, { employee_id: 5, code: '005' }],
+    covers: [{ id: 1, absent_id: 901, absent: 'TV91 – Người thử', helper_id: 5, helper: '005 – Người khác' }, { id: 2, absent_id: 5, absent: '005 – Người khác', helper_id: 901, helper: 'TV91 – Người thử' },
+      { id: 3, absent_id: null, absent: null, helper_id: 901, helper: 'TV91 – Người thử' }] };
+  apDungGhep(W, D, [{ e: 901, ma: '991' }]);
+  eq([W[0].code, D.rows[0].code, D.rows[1].code], ['991', '991', '005'], 'C17a. ca web và danh sách người đổi sang mã HRM (như trước)');
+  eq(D.covers.map((c) => [c.absent, c.helper]), [['991 – Người thử', '005 – Người khác'], ['005 – Người khác', '991 – Người thử'], [null, '991 – Người thử']], 'C17b. người nghỉ / người làm thay đã ghép → mã HRM, người khác giữ nguyên');
+  eq([D.covers[0].absentWeb, D.covers[1].helperWeb, D.covers[1].absentWeb], ['TV91 – Người thử', 'TV91 – Người thử', undefined], 'C17c. giữ chữ cũ (mã TV) để tra lại'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n} ý:\n  - ${hong.join('\n  - ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

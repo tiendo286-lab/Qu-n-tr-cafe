@@ -2,6 +2,7 @@
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay, khoaChot, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
+import { apDungGhep } from '../docs/js/bln_cuoi.js';   // 19/12: ghép mã thử việc → mã HRM (trang làm trước khi lập phiếu / so)
 import { viecThang } from '../docs/js/bln_ngay_tinh.js';   // 19/12 phần việc 4: việc máy cả tháng cho trang ngày
 import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileCuNgay, fileMay, ganEmail, hangCa, maSo, laGo, laKieuB, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecKieuB, viecTuan, viecVoiB } from '../docs/js/hrm_tuan_tinh.js';
 
@@ -29,8 +30,9 @@ const thay = (id, gio, o = {}) => cv(id, { x2: true, helper: '8 – Web 8', help
 const TU = '2026-11-02', N = '2026-11-05', KHAC = '2026-11-03';   // tuần T2 02/11 – CN 08/11
 const MA7 = hc('007', KHAC, 'LHP', 'Ca Sáng'), MA8 = hc('008', KHAC, 'LHP', 'Ca Sáng');   // để mã 007 / 008 có trong file HRM, lương giờ 20.000đ
 // duyet = khoá anh đã bấm ở bảng lương theo ngày (Duyệt giờ lệch, Chốt theo web / HRM…) — như napThang truyền cho bangLuongNgay
-const dung = ({ rows = [nv(7), nv(8)], covers = [], X = {}, W = [], ca = [MA7, MA8], ngay = [], phieu = [], L, duyet = [] } = {}) => {
-  const D = { rows, covers }, LL = L === undefined ? file(ca, ngay, phieu) : L, P = phieuHrm(D, X), { T, hrmLe } = phieuTrangThai(P, LL);
+const dung = ({ rows = [nv(7), nv(8)], covers = [], X = {}, W = [], ca = [MA7, MA8], ngay = [], phieu = [], L, duyet = [], G } = {}) => {
+  const D = { rows, covers }; if (G) apDungGhep(W, D, G);   // như trang: ghép mã trước
+  const LL = L === undefined ? file(ca, ngay, phieu) : L, P = phieuHrm(D, X), { T, hrmLe } = phieuTrangThai(P, LL);
   return { P, T, hrmLe, L: LL, B: bangLuongNgay({ W, L: LL, D, P, T, thang: '', duyet }) };
 };
 const chay = (o = {}) => { const { P, T, hrmLe, L, B } = dung(o); return viecTuan({ P, T, hrmLe, L, B, tu: o.tu ?? TU }); };
@@ -472,6 +474,17 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     'T7.2d. HRM đã có phiếu thông ca 12.500đ ở LHP → việc LHP vào "khớp", còn việc HS');
   const ngoaiTuan = viecTuan({ ...o, tu: '2026-11-09', tcNgay: new Set([N]) });
   ok(!ngoaiTuan.viec.some((v) => v.nguon === 'tc'), 'T7.2e. ngày không thuộc tuần đang tính → không có việc thông ca'); }
+
+// ---- G. 19/12 (thử số thật tháng 12): người thử việc đã GHÉP MÃ (web mã TV…, HRM mã số). Dòng nghỉ của người đó phải theo mã HRM như ca đi làm —
+// trước đây dòng nghỉ còn mã TV nên phần 4 tưởng web không ghi gì ở quán bị phạt (kiểu B "gq") → máy chủ từ chối lúc Chốt ngày.
+{ const GH = { rows: [nv(7, { code: 'TV7' }), nv(8)], G: [{ e: 7, ma: '007' }],
+    covers: [cv(14, { reason: 'ma_chay', reason_label: 'Quản lý đồng ý cho nghỉ', absent: 'TV7 – Web 7' })],
+    ca: [MA7, MA8, hc('007', N, 'ĐK', 'Ca chiều', { vao: '12:29', ra: '17:31' })], ngay: [hn('007', N, 'LHP', 200000)] };
+  const V = chay(GH), g = tim(V.viec, 'go:14'), gq = [...V.viec, ...V.bo].filter((v) => /^gq:/.test(v.k));
+  ok(g && g.loai === 'lich' && g.ma === '007' && g.cs === 'LHP' && g.ca === 'Sáng' && !gq.length,
+    `G1. người thử việc đã ghép mã, nghỉ quản lý đồng ý ở LHP, HRM tự phạt ở LHP → máy gỡ lịch ca nghỉ (go:14), không ra "gq" (được ${JSON.stringify(V.viec.map((v) => v.k))} / bỏ ${JSON.stringify(V.bo.map((v) => v.k))})`);
+  const r = Object.values(dung(GH).B.ngay[N]?.rows || []).find((x) => x.kieu === 'nghi');
+  ok(r && r.code === '007' && r.e === 7, `G2. dòng nghỉ trong bảng ngày mang mã HRM 007 (được ${r?.code})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
