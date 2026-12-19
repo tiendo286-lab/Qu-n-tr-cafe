@@ -296,7 +296,7 @@ function ckRaBox(S, b) {
   const { D, ca } = S; const V = S.vq; const ro = !!D.locked || !!ca.done;
   const chiCk = b.chi.filter((x) => x.col === 'chi'); const kho = khoOf(D, ca); const outs = (V && V.outs) || [];
   const { neg, con, thieu } = ckNeed(V); const bad = neg || thieu > 5000;
-  const head = !V ? '' : neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${Number(V.kho || 0) > 0 ? ` · đã có Nợ Kho tổng ${money(V.kho)} · còn −${money(-Number(con))} chưa ghi` : ''} — tiền đã chuyển khỏi tài khoản quán?${V.need ? ' Chưa ghi thì chưa Hoàn thành được.' : ''}</div>`
+  const head = !V ? '' : neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${Number(V.kho || 0) + Number(V.no || 0) > 0 ? ` · đã có ${[Number(V.kho || 0) > 0 ? `Nợ Kho tổng ${money(V.kho)}` : '', Number(V.no || 0) > 0 ? `nợ chuyển khoản khác ${money(V.no)}` : ''].filter(Boolean).join(' + ')} · còn −${money(-Number(con))} chưa ghi` : ''} — tiền đã chuyển khỏi tài khoản quán?${V.need ? ' Chưa ghi thì chưa Hoàn thành được.' : ''}</div>`
     : thieu > 5000 ? html`<div class="dsm-gs">Chuyển khoản của ca còn thiếu ${money(thieu)} — tiền đã chuyển đi thì ghi ở đây.</div>` : '';
   const row = (lbl, amt, extra = '', act = '') => html`<div class="dsm-row dsm-ckr"><span>${lbl}${extra ? html` <span class="dsm-sub">· ${extra}</span>` : ''}</span><span class="dsm-hoa"><b>−${money(amt)}</b>${act}</span></div>`;
   // tệp 278 (anh Tiến 03/12 tối): mọi phiếu cũ Sửa / Xoá được khi ca chưa Hoàn thành (luật 2) — trừ phiếu rút Chủ đã nhận, phiếu có Nợ ngoài ca đi kèm đã trả
