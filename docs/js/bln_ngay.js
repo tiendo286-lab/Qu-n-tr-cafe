@@ -152,7 +152,7 @@ const ctHtml = (r, x, o) => {
     <div class="bln-ctl">${nhanHtml(r) && (r.nhan?.length || r.maWeb || r.kieu !== 'lam') ? html`<div>Nhãn:${nhanHtml(r)}</div>` : ''}
       ${tay.map((i) => { const id = String(i.k).replace(/^kt:/, ''), cg = i.cot === 'cong';
         return html`<div data-ktdong="${id}">Phiếu ${cg ? 'cộng' : 'trừ'} web nhập tay <strong>${vnd(i.tien)}đ</strong>${i.lyDo ? ` · ${i.lyDo}` : ''} · ${i.trang === 'co' ? html`<span class="grn">✓ HRM đã có phiếu</span>` : html`<span class="vang">HRM chưa có phiếu</span>`}${o.khoaT ? ''
-          : html` <button type="button" class="bln-nut ht" data-ktsua="${id}">Sửa</button><button type="button" class="bln-nut" data-ktxoa="${id}">Xoá</button>`}</div>`; })}
+          : html` ${i.trang === 'co' ? '' : html`<button type="button" class="bln-nut ht" data-ktsua="${id}">Sửa</button>`}<button type="button" class="bln-nut" data-ktxoa="${id}">Xoá</button>`}</div>`; })}
       ${(r.hrm?.phieuDs || []).map((p) => html`<div data-phieu="${r.code}">Phiếu ${p.tru ? 'trừ' : 'cộng'} HRM <strong>${vnd(p.tien)}đ</strong>${p.ten ? ` · "${p.ten}"` : ''}${p.ghi ? ` · ghi chú trên HRM: ${p.ghi}` : ''} · ${p.khop
         ? html`<span class="grn">✓ ${p.khop}</span>` : html`<span class="mo">web không có khoản tương ứng</span>`}</div>`)}
       ${r.e && r.cs && !o.khoaT ? html`<div><button type="button" class="bln-them" data-ktthem="${r.e}" data-ktd="${r.d}" data-ktcs="${r.cs}" title="Thêm phiếu cộng / trừ nhập tay của web cho người này">+ phiếu</button></div>` : ''}

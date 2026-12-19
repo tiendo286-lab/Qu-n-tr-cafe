@@ -183,7 +183,7 @@ export default async ({ sleep, out }) => {
     T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL(), `${day} 08:31:00`);
     window.__BCH_XONG = window.__BCH_XONG || {}; window.__BCH_XONG[month] = ['dx2:931211', 'dtru:931211', 'dphat:931213', 'dx2:931215'];   // anh đã tích "đồng ý lập" từ trước khi có máy
     location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${day}&xem=cuoi`; await wait('#bln-cuoiw', 250); await sleep(500);
-    ok(!$('#bln-x-so') && /3 phiếu tuần đã Chốt tuần do máy lập trên HRM/.test(txt($('#bln-x-bo'))), `C4. (Review Focus 4) phiếu đã tích từ trước của tuần đã chốt không vào file Cuối tháng (${txt($('#bln-x-bo'))})`);
+    ok(!$('#bln-x-so') && /3 phiếu do máy lập trên HRM/.test(txt($('#bln-x-bo'))), `C4. (Review Focus 4) phiếu đã tích từ trước của tuần đã chốt không vào file Cuối tháng (${txt($('#bln-x-bo'))})`);
     ok($('#bln-pt') && !$('#bln-pt tr[data-pt-k="x2:931211"]') && !$('#bln-pt tr[data-pt-k="phat:931213"]') && $('#bln-pt tr[data-pt-k="x2:931215"]') && /3 phiếu do máy lập trên HRM/.test(txt($('#bln-pt-may'))),
       `C5. Phiếu sẽ tải (thẻ Cuối tháng): không còn phiếu máy lập, có dòng nhắc; phiếu máy bỏ qua vẫn ở đó (${txt($('#bln-pt-may'))})`);
     { const rong = $$('#root *').filter((x) => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.bln-cuon, .bln-cal')).slice(0, 4).map((x) => `${x.tagName.toLowerCase()}${x.id ? '#' + x.id : ''}.${[...x.classList].join('.')}`).join(' ');

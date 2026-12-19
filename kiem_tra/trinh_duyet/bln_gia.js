@@ -1,6 +1,8 @@
 // Giả lập chốt lương theo ngày (tệp A — phần việc 2 của kế hoạch 19/12/2026): app_bln_thang / app_bln_ngay_doc / app_bln_ngay_chot / app_bln_ngay_mo /
 // app_bln_ngay_so_bu — cùng thứ tự kiểm và câu báo như máy chủ; khoá theo ngày cho app_bc_hrm_xong (đoạn 8 chữ số đầu tiên của khoá là ngày).
 // Tệp B (phần việc 8): app_bln_viec (Cho máy sửa lại / Thử lại) · app_bln_kiem_yc (Kiểm tra) · app_bln_dong_tu_sua (Anh tự sửa trên HRM) · app_bln_kiem_ghi (ghi kết quả so).
+// Tệp C (phần việc 10 – 12): app_bln_khoan_day (tích / bỏ tích "Đẩy lên HRM" của một khoản = dấu dkt:<id> + việc sổ kh:<id>) · app_bc_hrm_khoan_save / _del có luật tệp C
+//   (khoản đã lên HRM không sửa; việc chờ / lỗi huỷ + bỏ dấu) · app_hrm_so_thang trả cả việc của sổ theo ngày (window.__BLN.may) như máy chủ (một bảng hrm_sua_so).
 // Bài thử đặt window.__BLN (giữ trạng thái giữa các lần gọi):
 //   { hom_nay?: 'YYYY-MM-DD',
 //     ngay: { 'YYYY-MM-DD': { chua_duyet, file_moi, chot: { luc, boi, nguon }, trang, do_n, may: { tong, cho, xong, loi }, mo, kiem_yc, kiem_luc, dong_ls } },
@@ -175,6 +177,55 @@ export function makeBln(T, me, CA) {
       }
       return cnt;
     },
+  };
+  // ---- tệp C: khoản ngoài ca đẩy lên HRM. Việc kh:<id> nằm chung sổ theo ngày (S().may[ngày khoản]); dấu "đẩy lên HRM" = dkt:<id> trong window.__BCH_XONG[tháng]
+  const tatSo = () => Object.values(S().may).flat();
+  const dkt = (m, id, bat) => { const X = (window.__BCH_XONG ||= {}); if (bat) { const a = new Set(X[m] || []); a.add(`dkt:${id}`); X[m] = [...a]; } else for (const t of Object.keys(X)) X[t] = (X[t] || []).filter((k) => k !== `dkt:${id}`); };
+  F.app_bln_khoan_day = function ({ p_id, p_bat, p_viec } = {}) {
+    if (!xem()) throw new Error('Bạn không có quyền thực hiện thao tác này.');
+    const kh = (window.__BCH_KHOAN || []).find((x) => Number(x.id) === Number(p_id));
+    if (!kh) throw new Error('Khoản này không còn — tải lại trang.');
+    const m = String(kh.d).slice(0, 7), kk = `kh:${kh.id}`;
+    if (!thangMo(kh.d)) throw new Error(`Tháng ${m.slice(5)}/${m.slice(0, 4)} đã chốt bảng công — Chủ mở lại rồi mới đẩy lên HRM.`);
+    const s = tatSo().find((z) => z.k === kk && ['cho', 'da_lam', 'da_thay', 'loi'].includes(z.trang));
+    if (p_bat) {
+      if (!s) { if (!p_viec || typeof p_viec !== 'object' || !String(p_viec.ma ?? '').trim()) throw new Error('Thiếu mã nhân viên HRM của khoản — tải lại trang.');
+        (S().may[kh.d] ||= []).push({ id: 960000 + (++soId), k: kk, loai: kh.cong ? 'cong' : 'tru', nguon: 'kh', e: Number(kh.e), emp: Number(kh.e), ma: String(p_viec.ma).trim(), ten: String(p_viec.ten || '').slice(0, 200),
+          ngay: kh.d, ca: '', cs: kh.cs, tien: Number(kh.tien), gc: kh.ly_do, trang: 'cho', tao_luc: now() }); }
+      else if (s.trang === 'loi') Object.assign(s, { trang: 'cho', loi: null });   // tích lại việc lỗi = Thử lại
+      dkt(m, kh.id, true);
+    } else {
+      if (s && ['da_lam', 'da_thay'].includes(s.trang)) throw new Error('Khoản đã lên HRM — không bỏ tích được.');
+      if (s) Object.assign(s, { trang: 'huy', xoa_yc_luc: now() });   // máy không xoá phiếu khoản: chờ / lỗi → huỷ
+      dkt(m, kh.id, false);
+    }
+    const v = tatSo().filter((z) => z.k === kk).sort((a, b) => b.id - a.id)[0];
+    return { id: kh.id, viec: v ? JSON.parse(JSON.stringify(v)) : null };
+  };
+  const sv0 = CA.app_bc_hrm_khoan_save;
+  if (sv0) F.app_bc_hrm_khoan_save = function (a = {}) {
+    if (a.p_id == null) return sv0.call(this, a);
+    const kk = `kh:${a.p_id}`;
+    if (tatSo().some((z) => z.k === kk && ['da_lam', 'da_thay'].includes(z.trang))) throw new Error('Khoản đã lên HRM — không sửa được. Muốn bỏ: anh tự xoá phiếu trên HRM rồi bấm Xoá.');
+    const r = sv0.call(this, a);
+    tatSo().filter((z) => z.k === kk && ['cho', 'loi'].includes(z.trang)).forEach((z) => Object.assign(z, { trang: 'huy', xoa_yc_luc: now() }));
+    dkt('', a.p_id, false);
+    return r;
+  };
+  const del0 = CA.app_bc_hrm_khoan_del;
+  if (del0) F.app_bc_hrm_khoan_del = function (a = {}) {
+    const kk = `kh:${a.p_id}`;
+    for (const z of tatSo()) { if (z.k !== kk) continue;
+      if (['cho', 'loi'].includes(z.trang)) Object.assign(z, { trang: 'huy', xoa_yc_luc: now() });
+      else if (['da_lam', 'da_thay'].includes(z.trang)) Object.assign(z, { trang: 'da_hoan', xoa_luc: now(), loi: 'Anh xoá khoản — đã tự xoá phiếu trên HRM' }); }
+    const r = del0.call(this, a); dkt('', a.p_id, false); return r;
+  };
+  // sổ tháng (tệp 312) như máy chủ: một bảng — việc theo tuần (cv_gia, T.hrm_so) + việc theo ngày / khoản (S().may), bỏ việc đã huỷ
+  const so0 = CA.app_hrm_so_thang;
+  if (so0) F.app_hrm_so_thang = function (a = {}) {
+    const x = so0.call(this, a), m = String(a.p_month || '');
+    const ngay = tatSo().filter((z) => String(z.ngay).startsWith(m) && z.trang !== 'huy').map((z) => JSON.parse(JSON.stringify({ emp: z.e ?? null, ...z })));
+    return { ...x, so: [...(x?.so || []), ...ngay].sort((p, q) => Number(p.id) - Number(q.id)) };
   };
   // khoá theo ngày (như máy chủ): dấu chọn có ngày (đoạn 8 chữ số đầu tiên) ở ngày đã chốt → báo "đã chốt lương"
   const xong0 = CA.app_bc_hrm_xong;

@@ -104,6 +104,7 @@ function viNgay(A) {
 // chữ một khoản chưa có trên HRM (cột Vì sao + bước 6)
 const viKhoan = (k) => { const t = `${k.cong ? 'Phiếu cộng' : 'Phiếu trừ'}: ${k.nd}`;
   return k.trang === 'may' ? `${t} chưa có trên HRM — máy sẽ lập (bước 6)` : k.trang === 'loi' ? `${t} — máy lỗi khi lập, bấm Thử lại (bước 6)`
+    : k.trang === 'lap' ? `${t} — máy đã lập${k.luc ? ` ${dm(k.luc)}` : ''}, chờ file HRM mới (bước 6)`
     : k.trang === 'mat' ? `${t} không còn trên HRM (bước 6)` : k.trang === 'thieu' ? `${t} — ${k.vi || 'chưa lập được'} (bước 6)`
       : k.trang === 'chua' ? `${t} chưa có trên HRM (bước 6)` : `${t} chưa tích đẩy lên HRM (bước 6)`; };
 
@@ -133,9 +134,11 @@ export function buoc7({ B = null, ctx = null, ngayChot = new Set(), tt = [], kho
   const kh = [];
   for (const k of khoan || []) {
     const p = ten.get(Number(k.e)), s = T?.get?.(`kt:${k.id}`) || null, job = soCua(so, `kh:${k.id}`, null);
-    const trang = tmE.has(Number(k.e)) ? 'tm' : s?.trang === 'co' ? 'co' : s?.trang === 'thieu' ? 'thieu' : job && MAY.includes(job.trang) ? 'may' : job && LOI.includes(job.trang) ? 'loi'
-      : job?.trang === 'da_thay' ? 'mat' : tich.has(`dkt:${k.id}`) ? 'chua' : 'chua_tich';
-    const o = { id: k.id, e: Number(k.e), d: k.d, cs: k.cs, cong: !!k.cong, tien: num(k.tien), nd: `${k.ly_do || ''}${p ? ` (${p.code} – ${p.name})` : ''}`.trim(), trang, vi: s?.vi || '' };
+    // 'lap' = máy đã lập trên HRM (đã làm), file HRM đang lưu chưa thấy — bước 6 coi là đã lên HRM, bước 7 chờ file mới (phần việc 12)
+    const trang = tmE.has(Number(k.e)) ? 'tm' : s?.trang === 'co' ? 'co' : s?.trang === 'thieu' ? 'thieu' : job?.trang === 'da_lam' ? 'lap' : job && MAY.includes(job.trang) ? 'may'
+      : job && LOI.includes(job.trang) ? 'loi' : job?.trang === 'da_thay' ? 'mat' : tich.has(`dkt:${k.id}`) ? 'chua' : 'chua_tich';
+    const o = { id: k.id, e: Number(k.e), d: k.d, cs: k.cs, cong: !!k.cong, tien: num(k.tien), nd: `${k.ly_do || ''}${p ? ` (${p.code} – ${p.name})` : ''}`.trim(), trang, vi: s?.vi || '',
+      viec: job?.trang || null, luc: job?.lam_luc || null, loi: job?.loi || null };
     kh.push(o);
     if (trang === 'tm' || k.cs === 'LLB') continue;
     const A = quan(k.cs), c = o.cong ? 'cong' : 'tru';
@@ -181,8 +184,8 @@ export function buocCuoi({ tt = [], b7 = null, khoan = [], so = [], thangChot = 
   const dang = T0.filter((m) => m.chot && m.trang !== 'khop' && m.trang !== 'doi' && (m.trang === 'dang_sua' || num(m.may?.tong) - num(m.may?.xong) > 0)).map((m) => m.d);
   const chua = T0.filter((m) => !m.chot && (!homNay || String(m.d) < String(homNay))).length;
   const dong = `${y && x === y ? '✓' : '•'} Hằng ngày (bước 1 – 5): ${x} / ${y} ngày đã chốt · ${z} ngày khớp${dang.length ? ` · máy đang sửa ${dang.map(dm).join(', ')}` : ''}${doi.length ? ` · HRM đổi sau chốt ${doi.map(dm).join(', ')}` : ''}`;
-  const khCon = b7 ? (b7.kh || []).filter((k) => !['co', 'tm'].includes(k.trang)).length : (khoan || []).length;
-  const dangLam = (s) => [...MAY, ...LOI].includes(s.trang), may = (so || []).filter((s) => s.nguon !== 'kh' && dangLam(s)).length, mayKh = (so || []).filter((s) => s.nguon === 'kh' && dangLam(s)).length;
+  const khCon = b7 ? (b7.kh || []).filter((k) => !['co', 'tm', 'lap'].includes(k.trang)).length : (khoan || []).length;   // 'lap': máy đã lập trên HRM, chờ file mới (bước 7)
+  const dangLam = (s) => [...MAY, ...LOI].includes(s.trang), may = (so || []).filter((s) => s.nguon !== 'kh' && dangLam(s)).length, mayKh = (so || []).filter((s) => s.nguon === 'kh' && dangLam(s) && s.trang !== 'da_lam').length;
   const lech = (b7?.quan || []).filter((q) => !q.xem && !q.ok).map((q) => q.cs), khop = !!b7?.khopHet;
   const b9 = { so: 9, mau: 'xam', chu: 'Anh tự bấm Gửi phiếu lương trên HRM — máy không bao giờ bấm.' };
   if (thangChot) return { con: 0, dong, buoc: [{ so: 6, mau: 'xanh', chu: 'Xong' }, { so: 7, mau: 'xanh', chu: 'Xong' }, { so: 8, mau: 'xanh', chu: 'Đã Chốt tháng' }, b9] };
@@ -192,3 +195,39 @@ export function buocCuoi({ tt = [], b7 = null, khoan = [], so = [], thangChot = 
     { so: 7, mau: khop ? 'xanh' : 'cam', chu: khop ? 'Khớp hết' : lech.length ? `Còn chênh ở ${lech.join(', ')}` : 'Chưa có số để so' },
     { so: 8, mau: 'xam', chu: khop ? 'Sẵn sàng — Chủ bấm Chốt tháng' : 'Chờ bước 7 khớp hết' }, b9] };
 }
+
+// ================= phần việc 12 — thẻ Cuối tháng (giao diện) =================
+// ---- bước 6: một khoản trên bảng (k = phần tử của buoc7().kh) → ô "Đẩy lên HRM" + cột "Trên HRM"
+//      { tich: ô đang tích, khoa: ô khoá, tren: đã lên HRM (ẩn Sửa, Xoá hỏi "Anh đã tự xoá phiếu trên HRM chưa?"), chu, mau: xanh | tim | xam | do, lai: có nút Thử lại, khongO?: không có ô (trả ngoài) }
+//      Ô tích = có việc máy (tích là máy lập — app_bln_khoan_day). Dấu tích cũ không có việc máy: máy không lập → hiện như chưa tích.
+const VIEC_SONG = ['cho', 'da_lam', 'da_thay', 'loi', 'loi_xoa', 'cho_xoa'];
+export function oKhoan(k) {
+  const o = (tich, khoa, tren, chu, mau, lai = false) => ({ tich, khoa, tren, chu, mau, lai }), luc = k?.luc ? ` ${dm(k.luc)}` : '';
+  switch (k?.trang) {
+    case 'tm': return { ...o(false, true, false, 'trả ngoài — không lên HRM', 'xam'), khongO: true };
+    case 'co': case 'lap': return o(true, true, true, `✓ đã có trên HRM${k.luc ? ` · máy lập${luc}` : ''}`, 'xanh');
+    case 'may': return o(true, false, false, 'máy sẽ lập ở lượt kế tiếp', 'tim');
+    case 'loi': return o(true, false, false, `Máy lỗi khi lập: ${k.loi || 'không rõ'}`, 'do', true);
+    case 'mat': return o(true, true, true, `Không còn trên HRM — máy đã lập${luc}, file HRM mới không thấy; anh xem lại trên HRM`, 'do');
+    case 'thieu': { const xong = ['da_lam', 'da_thay'].includes(k.viec);
+      return o(VIEC_SONG.includes(k.viec), xong, xong, k.vi || 'web chưa tính được số tiền', 'do', LOI.includes(k.viec)); }
+    default: return o(false, false, false, 'chưa tích — chỉ nằm trên web', 'xam');
+  }
+}
+// ---- file dự phòng (R10, mở rộng cho việc theo ngày — phần việc 12): bỏ mọi phiếu máy đang lập / đã lập / lỗi / đang hoàn lại (việc sổ còn sống).
+//      Việc đã huỷ / đã hoàn lại: máy không làm nữa → phiếu vào file như cũ (anh tích ở Phiếu sẽ tải). Trả Set khoá phiếu web (P.hrm[].items[].k).
+const PHIEU_CUA = { x2: 'x2', tru: 'tru', bu: 'tru', lich: 'phat', tc: 'tc', kh: 'kt' };
+export const boFile = (so) => new Set((so || []).filter((s) => VIEC_SONG.includes(s.trang)).map((s) => { const [l, ...id] = String(s.k).split(':'); return PHIEU_CUA[l] && id.length ? `${PHIEU_CUA[l]}:${id.join(':')}` : null; }).filter(Boolean));
+// ---- chip trên bảng khoản: "N khoản · cộng … · trừ …"
+export const chipKhoan = (ds) => { const a = (ds || []).reduce((x, k) => { x[k.cong ? 'c' : 't'] += num(k.tien); return x; }, { c: 0, t: 0 }); return `${(ds || []).length} khoản · cộng ${vnd(a.c)} · trừ ${vnd(a.t)}`; };
+// ---- khung thêm khoản: quán người e chấm công HRM nhiều nhất trong tháng (null = không có ca nào có giờ HRM) · ngày cuối tháng · mã HRM cho việc máy
+export function csNhieu(B, e) {
+  const dem = new Map();
+  for (const n of Object.values(B?.ngay || {})) for (const r of n.rows || []) {
+    const h = r.hrm; if (Number(r.e) !== Number(e) || !['lam', 'hrm'].includes(r.kieu) || !h || !(h.vao || h.ra || num(h.gio) > 0)) continue;
+    const cs = h.cs || r.cs; if (cs) dem.set(cs, (dem.get(cs) || 0) + 1); }
+  const thu = (cs) => (CS4.includes(cs) ? CS4.indexOf(cs) : cs === 'LLB' ? 9 : 5);
+  return [...dem.entries()].sort((a, b) => b[1] - a[1] || thu(a[0]) - thu(b[0]) || a[0].localeCompare(b[0]))[0]?.[0] || null;
+}
+export const ngayCuoi = (m) => { const [y, t] = String(m).split('-').map(Number); return new Date(Date.UTC(y, t, 0)).toISOString().slice(0, 10); };
+export const maHrm = (code, name, L) => { const nv = L?.nv?.[maGon(code)]; return { ma: nv?.ma || String(code ?? ''), ten: nv?.ten || name || '' }; };

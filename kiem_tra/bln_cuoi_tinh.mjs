@@ -1,6 +1,6 @@
 // Bài thử hàm thuần docs/js/bln_cuoi_tinh.js (Chốt lương theo ngày — Cuối tháng: bước 7 Kiểm tra lần cuối + dải bước 6 – 9, phần việc 11).
 // Mã, tên, số tiền đều giả. Chạy: node kiem_tra/bln_cuoi_tinh.mjs
-import { buoc7, buocCuoi, oChu } from '../docs/js/bln_cuoi_tinh.js';
+import { boFile, buoc7, buocCuoi, chipKhoan, csNhieu, maHrm, ngayCuoi, oChu, oKhoan } from '../docs/js/bln_cuoi_tinh.js';
 import { khoaTuSua } from '../docs/js/bln_ngay_tinh.js';
 import { khoaDuyet } from '../docs/js/bang_luong_ngay_tinh.js';
 
@@ -122,6 +122,49 @@ ok(co(b3, 'HS', 'Phiếu cộng: thưởng (903 – Nhân viên Ba) chưa có tr
   const x = buoc7(goc({ B: BB([...dong(), a, b]), ctx }));
   ok(q(x, 'LHP').gio.web === q(x, 'LHP').gio.hrm && q(x, 'LHP').gio.khop === false && x.khopHet === false, `C11a. số bằng nhau mà còn việc chờ → chưa khớp (${J(q(x, 'LHP').gio)})`);
   ok(co(x, 'LHP', 'Giờ: 01/12 còn 2 ca chờ anh tự sửa trên HRM · Mở ngày 01/12'), `C11b. Vì sao đếm theo ca (${J(q(x, 'LHP').vi)})`); }
+
+// ================= phần việc 12 — thẻ Cuối tháng (giao diện): trạng thái từng khoản ở bước 6, file dự phòng, khung thêm khoản =================
+const SO = (trang, o = {}) => [{ id: 9, k: 'kh:41', loai: 'cong', nguon: 'kh', emp: 903, ma: '903', ngay: D1, cs: 'HS', tien: 50000, trang, ...o }];
+const khOf = (o) => buoc7(goc(o)).kh[0];
+const chua = { B: BB(dong({ hsCoKh: false })), T: new Map([['kt:41', { tien: 50000, trang: 'chua' }]]) };
+
+// ---- C12. khoản máy đã lập, HRM đã có → ô tích khoá, "✓ đã có trên HRM · máy lập DD/MM"; tay lập (không có việc máy) → "✓ đã có trên HRM"
+{ const k = khOf({ so: SO('da_thay', { lam_luc: '2026-12-03 08:40:00' }) });
+  eq(oKhoan(k), { tich: true, khoa: true, tren: true, chu: '✓ đã có trên HRM · máy lập 03/12', mau: 'xanh', lai: false }, 'C12a. đã lên HRM do máy lập');
+  eq(oKhoan(khOf({ so: [] })), { tich: true, khoa: true, tren: true, chu: '✓ đã có trên HRM', mau: 'xanh', lai: false }, 'C12b. đã có trên HRM, không có việc máy (anh tự lập)'); }
+
+// ---- C13. các trạng thái còn lại của một khoản
+{ eq(oKhoan(khOf({ ...chua, so: SO('cho') })), { tich: true, khoa: false, tren: false, chu: 'máy sẽ lập ở lượt kế tiếp', mau: 'tim', lai: false }, 'C13a. việc máy đang chờ');
+  eq(oKhoan(khOf({ ...chua, so: SO('loi', { loi: 'Không thấy nhân viên trên HRM' }) })), { tich: true, khoa: false, tren: false, chu: 'Máy lỗi khi lập: Không thấy nhân viên trên HRM', mau: 'do', lai: true }, 'C13b. việc máy lỗi → dòng đỏ + Thử lại');
+  eq(oKhoan(khOf({ ...chua, so: [], xong: new Set() })), { tich: false, khoa: false, tren: false, chu: 'chưa tích — chỉ nằm trên web', mau: 'xam', lai: false }, 'C13c. chưa tích');
+  eq(oKhoan(khOf({ ...chua, so: [], xong: new Set(['dkt:41']) })), { tich: false, khoa: false, tren: false, chu: 'chưa tích — chỉ nằm trên web', mau: 'xam', lai: false }, 'C13d. dấu tích cũ không có việc máy: máy sẽ không lập → hiện như chưa tích');
+  const kl = khOf({ ...chua, so: SO('da_lam', { lam_luc: '2026-12-03 08:40:00' }) });
+  ok(kl.trang === 'lap', `C13e. máy đã lập, file HRM chưa thấy → trạng thái 'lap' (${J(kl)})`);
+  eq(oKhoan(kl), { tich: true, khoa: true, tren: true, chu: '✓ đã có trên HRM · máy lập 03/12', mau: 'xanh', lai: false }, 'C13f. máy đã lập → đã có trên HRM, khoá');
+  const bl = buoc7(goc({ ...chua, so: SO('da_lam', { lam_luc: '2026-12-03 08:40:00' }) }));
+  ok(co(bl, 'HS', 'Phiếu cộng: thưởng (903 – Nhân viên Ba) — máy đã lập 03/12, chờ file HRM mới (bước 6)') && bl.khopHet === false, `C13g. bước 7 vẫn chờ file HRM mới (${J(q(bl, 'HS').vi)})`);
+  const cl = buocCuoi({ tt: [TT(D1)], b7: bl, khoan: [KH], so: SO('da_lam'), thangChot: false }), mau = Object.fromEntries(cl.buoc.map((x) => [x.so, x.mau]));
+  ok(mau[6] === 'xanh' && mau[7] === 'cam', `C13h. khoản máy đã lập: bước 6 xanh, bước 7 cam tới khi file HRM mới thấy (${J(cl.buoc)})`);
+  eq(oKhoan(khOf({ ...chua, so: SO('da_thay', { lam_luc: '2026-12-03 08:40:00' }) })), { tich: true, khoa: true, tren: true, chu: 'Không còn trên HRM — máy đã lập 03/12, file HRM mới không thấy; anh xem lại trên HRM', mau: 'do', lai: false }, 'C13i. máy đã lập mà file HRM mới không còn');
+  eq(oKhoan(khOf({ P: { hrm: [], tm: [{ employee_id: 903, code: '903', name: 'Nhân viên Ba', items: [] }] } })), { tich: false, khoa: true, tren: false, chu: 'trả ngoài — không lên HRM', mau: 'xam', lai: false, khongO: true }, 'C13j. người trả ngoài: không có ô tích');
+  eq(oKhoan(khOf({ so: SO('cho'), T: new Map([['kt:41', { tien: 50000, trang: 'thieu', vi: 'không có mã 903 trong file HRM' }]]) })), { tich: true, khoa: false, tren: false, chu: 'không có mã 903 trong file HRM', mau: 'do', lai: false }, 'C13k. web chưa tính được (không có mã trên HRM)'); }
+
+// ---- C14. file dự phòng bỏ mọi phiếu máy đang lập / đã lập / lỗi (R10, mở rộng cho việc theo ngày); việc đã huỷ, đã hoàn lại thì không bỏ
+{ const so = [['x2:71', 'cho'], ['tru:72', 'loi'], ['lich:73', 'da_lam'], ['bu:74', 'cho_xoa'], ['tc:905:20261201:505', 'da_thay'], ['kh:41', 'cho'], ['kh:42', 'huy'], ['x2:75', 'da_hoan'], ['gio:507:907', 'cho'], ['go:76', 'cho'], ['kh:43', 'loi_xoa']]
+    .map(([k, trang], i) => ({ id: i + 1, k, trang }));
+  eq([...boFile(so)].sort(), ['kt:41', 'kt:43', 'phat:73', 'tc:905:20261201:505', 'tru:72', 'tru:74', 'x2:71'], 'C14. khoá phiếu bỏ khỏi file dự phòng'); }
+
+// ---- C15. chip trên bảng khoản
+{ eq(chipKhoan([{ cong: true, tien: 50000 }, { cong: false, tien: 30000 }, { cong: true, tien: 20000 }]), '3 khoản · cộng 70.000 · trừ 30.000', 'C15a. chip');
+  eq(chipKhoan([]), '0 khoản · cộng 0 · trừ 0', 'C15b. chưa có khoản'); }
+
+// ---- C16. khung thêm khoản: quán người đó chấm công HRM nhiều nhất trong tháng; ngày mặc định = ngày cuối tháng; mã HRM của việc máy
+{ const B = BB([R({ e: 903, cs: 'HS', hrm: H0({ cs: 'HS' }) }), R({ e: 903, d: D2, cs: 'HS', r: 512, hrm: H0({ cs: 'HS' }) }), R({ e: 903, ca: 'Chiều', cs: 'LHP', r: 513, hrm: H0({ cs: 'LHP' }) }),
+    R({ e: 903, ca: 'Tối', cs: 'ĐK', r: 514, kieu: 'nghi', hrm: null }), R({ e: 911, cs: 'LL', hrm: H0({ cs: 'LL', vao: '', ra: '', gio: 0 }) })]);
+  ok(csNhieu(B, 903) === 'HS' && csNhieu(B, 911) === null && csNhieu(B, 999) === null, `C16a. quán chấm công HRM nhiều nhất (${csNhieu(B, 903)} · ${csNhieu(B, 911)} · ${csNhieu(B, 999)})`);
+  ok(ngayCuoi('2026-12') === '2026-12-31' && ngayCuoi('2027-02') === '2027-02-28' && ngayCuoi('2028-02') === '2028-02-29', `C16b. ngày cuối tháng (${ngayCuoi('2026-12')} · ${ngayCuoi('2027-02')} · ${ngayCuoi('2028-02')})`);
+  eq(maHrm('903', 'Nhân viên Ba', { nv: { 903: { ma: '00903', ten: 'NV BA HRM' } } }), { ma: '00903', ten: 'NV BA HRM' }, 'C16c. mã HRM lấy từ file HRM');
+  eq(maHrm('0903', 'Nhân viên Ba', null), { ma: '0903', ten: 'Nhân viên Ba' }, 'C16d. chưa có file HRM: dùng mã web'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n} ý:\n  - ${hong.join('\n  - ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

@@ -211,8 +211,8 @@ export default async ({ sleep, out }) => {
       dH()?.nextElementSibling?.querySelector(`a[data-den="${D}"]`)?.click(); await wait('#bln-ngay', 40); await sleep(200);
       ok($('#bln-ngay')?.dataset.d === D && !$('#bln-nv') && !location.hash.includes('xem=') && location.hash.includes(`ngay=${D}`) && $('#bln-xem-ngay')?.classList.contains('on'), 'G5b. bấm ngày ở dòng ca: sang trang ngày đó (Theo ngày)');
       $('#bln-xem-cuoi')?.click(); await wait('#bln-cuoiw', 40); await sleep(150);
-      ok(location.hash.includes('xem=cuoi') && $('#bln-xem-cuoi')?.classList.contains('on') && !!$('#bln-cuoiw #bln-xuat') && !!$('#bln-cuoiw #bln-chot-kt') && !!$('#bln-ptk #bln-pt') && !$('#bln-ngay'), 'G5c. thẻ Cuối tháng: khung Xuất file phiếu, Chốt bảng công tháng và bảng Phiếu sẽ tải');
-      ok(role === 'chu' ? !!$('#bln-chot-btn') : !$('#bln-chot-btn') && !!$('#bln-chot-chu'), `G5d. tháng đã qua: ${role === 'chu' ? 'Chủ có nút Chốt bảng công tháng' : 'Quản lý tổng không có nút Chốt bảng công tháng'}`);
+      ok(location.hash.includes('xem=cuoi') && $('#bln-xem-cuoi')?.classList.contains('on') && !!$('#bln-cuoiw #blc #bln-xuat') && !!$('#bln-cuoiw #blc-b8') && !!$('#bln-ptk #bln-pt') && !$('#bln-ngay'), 'G5c. thẻ Cuối tháng (4 bước): khung bước 8 Chốt tháng, khung dự phòng Xuất file phiếu và bảng Phiếu sẽ tải');
+      ok(role === 'chu' ? !!$('#blc-chot') : !$('#blc-chot') && !!$('#bln-chot-chu'), `G5d. tháng đã qua: ${role === 'chu' ? 'Chủ có nút Chốt tháng' : 'Quản lý tổng không có nút Chốt tháng'}`);
       await di(`${url}&ngay=${D}&xem=phieu`, '#bln-cuoiw'); ok($('#bln-xem-cuoi')?.classList.contains('on') && !!$('#bln-ptk #bln-pt'), 'G5e. đường cũ xem=phieu (Phiếu sẽ tải) mở thẻ Cuối tháng');
       tran('G5'); }
     // ---- G6: tháng đã Chốt bảng công — trang ngày không chốt / mở lại ngày, không nút chọn, không "+ phiếu"; Chủ Mở lại tháng có lý do
