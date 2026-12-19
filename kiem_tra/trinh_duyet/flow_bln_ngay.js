@@ -204,12 +204,12 @@ export default async ({ sleep, out }) => {
       window.__BCH_FILE[month].luong.data.coTien = true; }
     // ---- G5: thẻ Theo nhân viên (bấm ngày → Theo ngày) và thẻ Cuối tháng (Xuất file, Chốt bảng công tháng, Phiếu sẽ tải)
     await di(`${url}&ngay=${D}`, '#bln-ngay');
-    { $('#bln-xem-nv')?.click(); await wait('#bln-nv', 40); await sleep(150);
-      const dH = () => $$('#bln-nv tr[data-nvg]').find((x) => txt(x.querySelector('td')).startsWith(`${H.code} – `));
-      ok(!!$('#bln-nv') && location.hash.includes('xem=nv') && $('#bln-xem-nv')?.classList.contains('on') && !!dH() && !$('#bln-ngay'), 'G5a. thẻ Theo nhân viên: bảng mỗi người một dòng tổng tháng, địa chỉ nhớ xem=nv');
-      dH()?.querySelector('td')?.click(); await wait(() => dH()?.nextElementSibling?.querySelector(`a[data-den="${D}"]`), 40);
-      dH()?.nextElementSibling?.querySelector(`a[data-den="${D}"]`)?.click(); await wait('#bln-ngay', 40); await sleep(200);
-      ok($('#bln-ngay')?.dataset.d === D && !$('#bln-nv') && !location.hash.includes('xem=') && location.hash.includes(`ngay=${D}`) && $('#bln-xem-ngay')?.classList.contains('on'), 'G5b. bấm ngày ở dòng ca: sang trang ngày đó (Theo ngày)');
+    { $('#bln-xem-nv')?.click(); await wait('#bnv-nguoi', 40); await sleep(150);   // 19/12 phần việc 13: thẻ mới mỗi lần một người (bỏ bảng mọi người — bản thiết kế mục 7.6)
+      const laH = () => txt($('#bnv-ten')).startsWith(`${H.code} – `), q = $('#bnv-q');
+      if (q) { q.value = String(H.code); q.dispatchEvent(new Event('change', { bubbles: true })); } await wait(laH, 30);
+      ok(!!$('#bln-nvw #bnv') && location.hash.includes('xem=nv') && $('#bln-xem-nv')?.classList.contains('on') && laH() && !$('#bln-ngay'), 'G5a. thẻ Theo nhân viên: mỗi lần một người cả tháng (gõ mã → đúng người), địa chỉ nhớ xem=nv');
+      $(`#bnv-ca tr[data-d="${D}"] a[data-den="${D}"]`)?.click(); await wait('#bln-ngay', 40); await sleep(200);
+      ok($('#bln-ngay')?.dataset.d === D && !$('#bnv') && !location.hash.includes('xem=') && location.hash.includes(`ngay=${D}`) && $('#bln-xem-ngay')?.classList.contains('on'), 'G5b. bấm ngày ở bảng từng ca: sang trang ngày đó (Theo ngày)');
       $('#bln-xem-cuoi')?.click(); await wait('#bln-cuoiw', 40); await sleep(150);
       ok(location.hash.includes('xem=cuoi') && $('#bln-xem-cuoi')?.classList.contains('on') && !!$('#bln-cuoiw #blc #bln-xuat') && !!$('#bln-cuoiw #blc-b8') && !!$('#bln-ptk #bln-pt') && !$('#bln-ngay'), 'G5c. thẻ Cuối tháng (4 bước): khung bước 8 Chốt tháng, khung dự phòng Xuất file phiếu và bảng Phiếu sẽ tải');
       ok(role === 'chu' ? !!$('#blc-chot') : !$('#blc-chot') && !!$('#bln-chot-chu'), `G5d. tháng đã qua: ${role === 'chu' ? 'Chủ có nút Chốt tháng' : 'Quản lý tổng không có nút Chốt tháng'}`);
