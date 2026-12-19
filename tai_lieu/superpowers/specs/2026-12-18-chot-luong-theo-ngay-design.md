@@ -222,7 +222,7 @@ Lấy đúng các loại lệch trang đang tính (`bang_luong_ngay_tinh.js`, `h
 
 ## 9. Đổi so với bây giờ
 
-- **Chốt tuần → Chốt ngày.** Tuần 30/11 – 06/12 đang Chốt tuần: khi lên bản mới, 7 ngày đó coi như đã chốt ngày (số lúc chốt lấy lúc lên bản).
+- **Chốt tuần → Chốt ngày.** Tuần 30/11 – 06/12 đang Chốt tuần: khi lên bản mới, 7 ngày đó coi như đã chốt ngày (số lúc chốt lấy lúc lên bản). Máy chưa làm việc nào của tuần này nên Chủ mở ngày sẽ thấy các dòng máy định sửa ở "HRM đổi sau chốt" — **anh tự sửa** (anh chốt 19/12: "T chốt t tự sửa"), không thêm tính năng: sửa trên HRM, hoặc Mở lại ngày → chọn → Chốt lại.
 - **Phiếu tiền ăn thông ca khác cơ sở: máy lập ngay sau Chốt ngày** (anh chọn 18/12; bây giờ để cuối tháng tải file). Cuối tháng chỉ còn khoản ngoài ca.
 - **Máy sửa HRM ngay sau khi Chốt ngày** (anh chọn 18/12) thay vì chờ tuần đã chốt (sổ máy vẫn nhóm theo tuần để xem; luật "file HRM đủ mới" thành "file tính lại sau ngày đó").
 - **Ngày chưa duyệt không so.**
