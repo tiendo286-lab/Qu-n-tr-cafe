@@ -107,7 +107,7 @@
 ## 19/12/2026 — NỢ CHUYỂN KHOẢN GHI TRONG CA GIẢI THÍCH NGÂN HÀNG ÂM — tệp 325, chỉ máy chủ, VÙNG KHOÁ 1 (anh Tiến: "đã làm phiếu mượn 30tr sao vẫn chặn, t tưởng đủ tiền vẫn cho chốt" → em báo định sửa → "đồng ý"); TRẠNG THÁI: tệp 325 ĐÃ CHẠY THẬT 19/12 11:39, không đổi giao diện
 - Cửa chặn Hoàn thành "Ngân hàng ca này còn −… chưa có phiếu" (`app__ca_ck_am`, tệp 273) trước chỉ tính Nợ Kho tổng của ca; nay tính MỌI khoản cho nợ chuyển khoản ghi trong ca (`con = received + kho + no`, thêm trường `no`). Tiền ra không có phiếu nào vẫn chặn.
 - Đã so trước – sau 10 ca tháng 12 có ngân hàng âm: 9 ca đã Hoàn thành không đổi, chỉ 1 ca đang kẹt (có phiếu cho mượn chuyển khoản đủ số) chuyển từ chặn sang cho chốt.
-- Còn để ngỏ (nhỏ, chưa làm): dòng nhắc ở bước ② Tiền (`ckRaBox` trong `doi_soat_moi.js`) khi còn âm một phần chỉ nhắc "đã có Nợ Kho tổng", chưa nhắc nợ chuyển khoản khác (`V.no`).
+- Dòng nhắc ở bước ② Tiền (`ckRaBox` trong `doi_soat_moi.js`) khi còn âm một phần nay nêu cả nợ chuyển khoản khác (`V.no`) — anh "sửa luôn", ĐÃ LÊN WEB 2026.12.19.2 (bộ vùng khoá tiền + `flow_lct1b` đạt 52/52).
 
 ## 17/12/2026 tối — MỞ ORDER LẠI CHO NGƯỜI ĐƯỢC CHỌN — nhánh `mo-order-rieng` (worktree `~/Milano_mo_order_rieng`), tệp 315 (anh Tiến: "Làm nút mở order cho người được chọn", xem mẫu → "nên làm dấu tích nhân viên ở trang order này vì có thể sẽ mở lại cả order cho người đã order" → "ok làm theo mẫu bản 2"); TRẠNG THÁI: ĐÃ LÊN WEB 2026.12.17.4 + tệp 315 chạy thật 17/12 22:14 (tự đưa lên theo luật 07/12 — không đụng tiền / lương / quyền; đã ghi LOG)
 
