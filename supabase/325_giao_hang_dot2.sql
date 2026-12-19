@@ -7,6 +7,12 @@
 --  3. "Đã giao bù" bấm tay ở Kiểm soát chỉ nhận hàng nhận DƯ NGOÀI HOÁ ĐƠN (dòng của phiếu hàng thừa tách ra / lần nhận không hoá đơn,
 --     đã đối soát), CÙNG MÓN, ĐỦ SỐ còn thiếu — không còn chọn được dòng đã có trên phiếu xuất khác (kiểu cũ làm trả hai lần);
 --     dòng chưa có phiếu xuất nên không đổi tiền; ghép phiếu xuất vào lần nhận có dòng đang là hàng bù → báo "Hoàn tác ở Kiểm soát trước".
+--  4. Ba nút cũ không làm mất hàng giao bù:
+--     * Ghép tên (gộp món nhân viên gõ sai): chặn khi món thiếu của dòng đã có lần nhận bù / đang được "tính là giao bù" từ lần nhận khác,
+--       khi kế toán đã huỷ / xử lý món thiếu đó (trước đây gộp xong tạo lại món thiếu kế toán đã huỷ), khi kế toán đã chọn số cho món
+--       (trước đây "Bỏ" của kế toán trả về số trước khi gộp), khi dòng hàng thừa tách ra đang là hàng bù.
+--     * Mở lại đối soát (app__gh_mo_lai_ql: nút Mở lại của quản lý và "trả lại quản lý / nhân viên") và Bỏ ghép phiếu xuất: chặn khi món thiếu
+--       của phiếu đang được "tính là giao bù" ở lần nhận khác, hoặc dòng của phiếu / phiếu hàng thừa tách ra đang là hàng bù ở Kiểm soát.
 --  Không đổi dữ liệu, không đổi công thức tiền (app__nh_month_total, Trả kho). Chạy lại nhiều lần không lỗi.
 
 -- ===== 1. Huỷ món: lý do rõ + lịch sử đủ =====
@@ -167,6 +173,182 @@ begin
   return new;
 end $$;
 
+-- ===== 4. Ba nút cũ không làm mất hàng giao bù =====
+-- lần nhận p_inv (và phiếu hàng thừa tách ra từ nó) còn dính hàng giao bù mà mở lại / bỏ ghép sẽ làm mất → câu lỗi (null = không dính)
+create or replace function public.app__gh_bu_giu(p_inv bigint, p_viec text) returns text language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select 'Món thiếu ' || f.name || ' của phiếu này đang được tính là hàng giao bù ở lần nhận '
+            || coalesce(d.doc_no, 'ngày ' || to_char(coalesce(d.received_date, d.work_date)::date, 'DD/MM')) || ' — quản lý bỏ "tính là giao bù" ở lần nhận đó trước rồi mới ' || p_viec || '.'
+       from public.delivery_bu_links k join public.delivery_followups f on f.id = k.followup_id
+       join public.delivery_lines y on y.id = k.line_id join public.delivery_invoices d on d.id = y.invoice_id
+      where f.invoice_id = p_inv order by k.id limit 1),
+    (select 'Dòng ' || l.name || ' của lần nhận này đang là hàng giao bù cho món thiếu ' || f.name || ' của phiếu ' || coalesce(d.doc_no, '#' || d.id)
+            || ' — kế toán Hoàn tác ở Kiểm soát trước rồi mới ' || p_viec || '.'
+       from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id
+       join public.delivery_followups f on f.id = l.bu_followup_id join public.delivery_invoices d on d.id = f.invoice_id
+      where (i.id = p_inv or i.split_from = p_inv) order by l.id limit 1))
+$$;
+
+create or replace function public.app_gh_ghep_ten(p_line bigint, p_target bigint) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a public.accounts; l public.delivery_lines; t public.delivery_lines; i public.delivery_invoices; k public.delivery_invoices;
+        klid bigint; cu text := coalesce(current_setting('app.gh_trong', true), ''); q numeric; qr numeric; du boolean; xoa_k boolean := false;
+begin
+  a := public.app_account(); if a.id is null then raise exception 'Chưa đăng nhập.'; end if;   -- tệp 272: quyền xét theo cơ sở bên dưới
+  select * into l from public.delivery_lines where id = p_line for update;
+  select * into t from public.delivery_lines where id = p_target for update;
+  if l.id is null or t.id is null or l.invoice_id <> t.invoice_id then raise exception 'Hai món không cùng một lần nhận — tải lại trang rồi chọn lại.'; end if;
+  if l.id = t.id then raise exception 'Chọn hai món khác nhau.'; end if;
+  select * into i from public.delivery_invoices where id = l.invoice_id for update;
+  perform public.app__hh_plan_need(i.branch_id);   -- tệp 272: Chủ / QLT / Kế toán, Quản lý quán chỉ quán mình
+  if i.split_from is not null then raise exception 'Đây là phiếu hàng thừa — vào lần nhận gốc để gộp tên món.'; end if;
+  if i.doc_no is null then raise exception 'Lần nhận này chưa ghép phiếu xuất của kho — ghép phiếu xuất (chọn đúng món ngay lúc ghép).'; end if;
+  if l.qty_invoice is not null then raise exception 'Chỉ gộp được món nhân viên ghi mà phiếu xuất không có.'; end if;
+  if coalesce(t.qty_invoice, 0) <= 0 then raise exception 'Chọn một món có trên phiếu xuất của kho.'; end if;
+  if coalesce(l.qty_checked, l.qty_received, 0) <= 0 then raise exception 'Món này số nhận bằng 0 — không cần gộp.'; end if;
+  if i.kt_at is not null then raise exception 'Kế toán đã đối soát xong lần nhận này — bấm Mở lại ở khung Kế toán đối soát trước rồi gộp.'; end if;
+  perform public.app__gh_fin_need(i.branch_id, i.work_date);
+  -- món dính hàng giao bù → không gộp (xử lý giao bù trước)
+  if l.bu_followup_id is not null or t.bu_followup_id is not null
+     or exists (select 1 from public.delivery_bu_links b where b.line_id in (l.id, t.id))
+     or exists (select 1 from public.delivery_bu_items b where b.src_line_id = l.id) then
+    raise exception 'Món này đang dính hàng giao bù — bỏ phần giao bù trước rồi mới gộp tên.';
+  end if;
+  -- tệp 325: món thiếu của dòng đã có lần nhận bù / đang được tính là giao bù từ lần nhận khác (trước đây gộp xong xoá mất)
+  if exists (select 1 from public.delivery_followups f where f.line_id in (l.id, t.id)
+              and (exists (select 1 from public.delivery_bu_items b where b.followup_id = f.id) or exists (select 1 from public.delivery_bu_links b where b.followup_id = f.id))) then
+    raise exception 'Món thiếu % đã có hàng giao bù (đã nhận, hoặc đang được tính từ lần nhận khác) — bỏ phần giao bù trước rồi mới gộp tên.', t.name;
+  end if;
+  -- tệp 325: cả món thiếu kế toán đã huỷ (trước đây gộp xong tạo lại món thiếu đó)
+  if exists (select 1 from public.delivery_followups f where f.line_id in (l.id, t.id) and f.status <> 'cho') then
+    raise exception 'Món này kế toán đã xử lý ở Kiểm soát — Hoàn tác ở Kiểm soát trước rồi mới gộp tên.';
+  end if;
+  -- tệp 325: kế toán đã chọn số (gộp xong "Bỏ" của kế toán sẽ trả về số trước khi gộp)
+  if l.kt_qty is not null or t.kt_qty is not null or l.ql_qty is not null or t.ql_qty is not null then
+    raise exception 'Kế toán đã chọn số cho món % — kế toán bỏ chọn số trước rồi mới gộp tên.', case when t.kt_qty is not null or t.ql_qty is not null then t.name else l.name end;
+  end if;
+  -- phiếu hàng thừa đã tách món này (tệp 211)
+  if l.split_qty is not null and l.split_to is not null then
+    select * into k from public.delivery_invoices where id = l.split_to for update;
+    if k.doc_no is not null then raise exception 'Hàng thừa của món này đã ghép phiếu xuất % — Bỏ ghép phiếu đó trước rồi mới gộp tên.', k.doc_no; end if;
+    select kl.id into klid from public.delivery_lines kl where kl.invoice_id = k.id and kl.name is not distinct from l.name and kl.code is not distinct from l.code
+       and kl.unit is not distinct from l.unit order by (kl.qty_received = l.split_qty) desc, kl.id limit 1;
+    if klid is not null and (exists (select 1 from public.delivery_bu_links b where b.line_id = klid) or exists (select 1 from public.delivery_bu_items b where b.src_line_id = klid)
+       or exists (select 1 from public.delivery_followups f where f.line_id = klid and f.status <> 'huy')
+       or exists (select 1 from public.delivery_lines z where z.id = klid and z.bu_followup_id is not null)) then   -- tệp 325: dòng hàng thừa đang là hàng bù
+      raise exception 'Hàng thừa của món này đã được xử lý (giao bù / Kiểm soát) — hoàn tác phần đó trước rồi mới gộp tên.';
+    end if;
+  end if;
+  qr := coalesce(t.qty_received, 0) + coalesce(l.qty_received, 0);
+  du := t.checked_at is not null and l.checked_at is not null;
+  q := coalesce(t.qty_checked, t.qty_received, 0) + coalesce(l.qty_checked, l.qty_received, 0) - public.app__gh_bu_link_qty(t.id);
+  if i.recon_at is not null and q > t.qty_invoice then
+    raise exception 'Gộp vào thì % nhận % — nhiều hơn phiếu xuất (%). Chưa gộp được: báo quản lý kiểm lại số.', t.name, public.app__gh_so(q), public.app__gh_so(t.qty_invoice);
+  end if;
+  perform set_config('app.gh_trong', '1', true);
+  update public.delivery_lines set qty_received = qr,
+         qty_checked = case when du then coalesce(t.qty_checked, t.qty_received, 0) + coalesce(l.qty_checked, l.qty_received, 0) end,
+         checked_at = case when du then t.checked_at end, checked_by = case when du then t.checked_by end,
+         check_note = case when du then nullif(concat_ws('; ', t.check_note, l.check_note), '') end,
+         doi_tu = null, kt_checked_at = null, kt_checked_by = null
+   where id = t.id;
+  insert into public.delivery_photo_lines(photo_id, line_id) select pl.photo_id, t.id from public.delivery_photo_lines pl where pl.line_id = l.id on conflict do nothing;
+  delete from public.delivery_photo_lines where line_id = l.id;
+  delete from public.delivery_lines where id = l.id;
+  if klid is not null then
+    delete from public.delivery_photo_lines where line_id = klid;
+    delete from public.delivery_lines where id = klid;
+    if not exists (select 1 from public.delivery_lines where invoice_id = k.id) then
+      delete from public.delivery_invoices where id = k.id;   -- ảnh dùng chung tệp với lần nhận gốc: chỉ xoá dòng, không xoá tệp
+      xoa_k := true;
+    else
+      perform public.app__gh_ev(k.id, 'ghep_ten_bo', jsonb_build_object('tu', l.name, 'tu_unit', l.unit, 'sang', t.name, 'goc', i.doc_no));
+    end if;
+  end if;
+  -- thiếu còn lại sau khi gộp (chỉ khi quản lý đã đối soát xong — trước đó máy tự tính lúc Xác nhận xong)
+  delete from public.delivery_followups where line_id = t.id and status = 'cho';
+  if i.recon_at is not null and q < t.qty_invoice then
+    insert into public.delivery_followups(branch_id, invoice_id, line_id, kind, name, unit, qty, price, amount)
+    values (i.branch_id, i.id, t.id, 'bu', t.name, t.unit, t.qty_invoice - q, t.price, round((t.qty_invoice - q) * coalesce(t.price, 0))::bigint);
+  end if;
+  perform set_config('app.gh_trong', cu, true);
+  perform public.app__gh_ev(i.id, 'ghep_ten', jsonb_build_object('tu', l.name, 'tu_unit', l.unit, 'sang', t.name, 'unit', t.unit,
+    'sl', coalesce(l.qty_checked, l.qty_received), 'luc', 'sau', 'bo_phieu_thua', xoa_k));
+  perform public.app_log('hang_hoa_ghep_ten', 'id=' || i.id || ' ' || l.name || ' → ' || t.name);
+  return jsonb_build_object('ok', true, 'bo_phieu_thua', xoa_k, 'con_thieu', greatest(t.qty_invoice - q, 0));
+end $$;
+
+create or replace function public.app__gh_mo_lai_ql(p_id bigint, p_acc bigint) returns void language plpgsql security definer set search_path = public as $$
+declare i public.delivery_invoices; sp public.delivery_invoices; m text;
+begin
+  select * into i from public.delivery_invoices where id = p_id for update;
+  if i.id is null or i.recon_at is null then raise exception 'Lần giao này chưa xác nhận đối soát xong.'; end if;
+  if i.doc_no is not null then perform public.app__gh_fin_need(i.branch_id, i.work_date); end if;   -- tệp 243
+  if i.split_from is not null then raise exception 'Đây là phiếu tách từ hàng thừa — muốn sửa thì mở lại đối soát phiếu gốc.'; end if;   -- tệp 211
+  if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_id and x.kt_at is not null) then
+    raise exception 'Phiếu này đã có hàng giao bù kế toán đã chốt — kế toán bỏ chốt (trang Hàng hoá, dòng "Hàng thiếu"), quản lý bỏ xác nhận / xoá phần giao bù trước rồi mới mở lại.';   -- tệp 323
+  end if;
+  if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_id) then
+    raise exception 'Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.';   -- tệp 210
+  end if;
+  m := public.app__gh_bu_giu(p_id, 'mở lại'); if m is not null then raise exception '%', m; end if;   -- tệp 325
+  if exists (select 1 from public.delivery_followups f where f.invoice_id = p_id and f.status <> 'cho') then
+    raise exception 'Kế toán đã xử lý món lệch của lần giao này — kế toán Hoàn tác ở tab Kiểm soát trước rồi mới mở lại.';
+  end if;
+  for sp in select * from public.delivery_invoices where split_from = p_id for update loop   -- tệp 211
+    if sp.doc_no is not null then raise exception 'Hàng thừa của phiếu này đã được kế toán ghép phiếu xuất % — kế toán Bỏ ghép trước rồi mới mở lại.', sp.doc_no; end if;
+    delete from public.delivery_invoices where id = sp.id;
+  end loop;
+  update public.delivery_lines set split_qty = null, split_to = null where invoice_id = p_id and split_qty is not null;
+  -- tệp 318: số kế toán đã chọn trả về số quản lý
+  update public.delivery_lines set qty_checked = ql_qty, check_note = ql_note, kt_qty = null, kt_note = null, ql_qty = null, ql_note = null
+   where invoice_id = p_id and kt_qty is not null;
+  update public.delivery_invoices set recon_by = null, recon_at = null where id = p_id;
+  delete from public.delivery_followups where invoice_id = p_id and status = 'cho';
+  delete from public.shift_report_checks where report_id = i.received_report_id and item = 'nhap_hang';
+  if exists (select 1 from public.delivery_lines where invoice_id = p_id and (kt_checked_at is not null or kt_note is not null)) then   -- tệp 255: kế toán xem lại từ đầu
+    update public.delivery_lines set kt_checked_at = null, kt_checked_by = null, kt_note = null where invoice_id = p_id and (kt_checked_at is not null or kt_note is not null);
+    perform public.app__nh_notify(i.branch_id, 'Mở lại đối soát ' || coalesce(i.doc_no, 'lần nhận chưa có phiếu'), public.app__acc_name(p_acc) || ' mở lại đối soát — dấu soát của kế toán đã gỡ, chờ quản lý xác nhận lại rồi kế toán xem lại.', '/hang-hoa?id=' || p_id, false, true);
+  end if;
+  perform public.app_log('hang_hoa_mo_lai_doi_soat', 'id=' || p_id);
+end $$;
+
+create or replace function public.app_gh_unmatch(p_id bigint, p_reason text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare a public.accounts; i public.delivery_invoices; sp public.delivery_invoices; paths jsonb; rs text := nullif(trim(coalesce(p_reason, '')), ''); m text;
+begin
+  a := public.app__need('ke_toan');
+  select * into i from public.delivery_invoices where id = p_id for update;
+  if i.id is null then raise exception 'Không tìm thấy phiếu.'; end if;
+  if i.matched_at is null or i.doc_no is null then raise exception 'Phiếu này không phải phiếu nhận được ghép phiếu xuất — không có gì để bỏ ghép.'; end if;
+  if rs is null then raise exception 'Ghi lý do bỏ ghép.'; end if;
+  if public.app__fin_locked(i.branch_id, i.work_date) then raise exception 'Tháng của phiếu này đã chốt — không bỏ ghép được.'; end if;
+  if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_id and x.kt_at is not null) then raise exception 'Phiếu này đã có hàng giao bù kế toán đã chốt — kế toán bỏ chốt (trang Hàng hoá, dòng "Hàng thiếu"), quản lý bỏ xác nhận / xoá phần giao bù trước.'; end if;   -- tệp 323: xét giao bù trước
+  if exists (select 1 from public.delivery_bu_items x where x.invoice_id = p_id) then raise exception 'Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước.'; end if;
+  m := public.app__gh_bu_giu(p_id, 'bỏ ghép'); if m is not null then raise exception '%', m; end if;   -- tệp 325
+  if exists (select 1 from public.delivery_followups f where f.invoice_id = p_id and f.status <> 'cho') then
+    raise exception 'Kế toán đã xử lý món lệch của phiếu này ở Kiểm soát — Hoàn tác trước rồi mới bỏ ghép.';
+  end if;
+  for sp in select * from public.delivery_invoices where split_from = p_id for update loop   -- ghép xong mà thừa → đã tách phiếu: gỡ theo
+    if sp.doc_no is not null then raise exception 'Hàng thừa của phiếu này đã tách và ghép phiếu xuất % — bỏ ghép phiếu đó trước.', sp.doc_no; end if;
+    delete from public.delivery_invoices where id = sp.id;
+  end loop;
+  perform set_config('app.gh_reason', rs, true);
+  delete from public.delivery_followups where invoice_id = p_id and status = 'cho';
+  -- món chỉ có trên phiếu kho (nhân viên không nhận, số 0, không ảnh) → gỡ; món nhân viên đã nhận → về dạng "chưa có phiếu xuất" (giữ tên kho, số, ảnh, dấu soát)
+  delete from public.delivery_lines l where l.invoice_id = p_id and coalesce(l.qty_received, 0) = 0
+     and not exists (select 1 from public.delivery_photo_lines pl where pl.line_id = l.id);
+  update public.delivery_lines set qty_invoice = null, price = null, amount = null, split_qty = null, split_to = null where invoice_id = p_id;
+  select coalesce(jsonb_agg(f.path), '[]') into paths from public.delivery_invoice_files f where f.invoice_id = p_id;
+  if i.kt_at is null then perform set_config('app.gh_trong', '1', true); end if;   -- tệp 243
+  delete from public.delivery_invoice_files where invoice_id = p_id;
+  perform set_config('app.gh_trong', '', true);
+  update public.delivery_invoices set work_date = coalesce((select x.work_date from public.shift_reports x where x.id = i.received_report_id), (select g.work_date from public.delivery_invoices g where g.id = i.split_from), i.received_date, i.work_date),   -- tệp 265 (a4.28): về ngày nhận
+         kind = 'khong_hd', state = 'cho_hoa_don', doc_no = null, total = null, ship_at = null, kho_code = null, kho_name = null, ref = null,
+         src_creator = null, matched_by = null, matched_at = null, updated_at = public.vn_now_text() where id = p_id;
+  perform set_config('app.gh_reason', '', true);
+  perform public.app_log('hang_hoa_bo_ghep', 'id=' || p_id || ' ' || i.doc_no || ' — ' || rs);
+  return paths;   -- tệp phiếu xuất đã gỡ: web xoá khỏi kho tệp
+end $$;
+
 -- xoá dòng đang là hàng bù (đường nội bộ: mở lại đối soát, bỏ ghép, xoá phiếu…) → món thiếu tự mở lại như cũ, trừ khi phiếu thiếu đã khoá
 create or replace function public.app__gh_bu_mat() returns trigger language plpgsql security definer set search_path = public as $$
 declare f public.delivery_followups; m text;
@@ -197,6 +379,6 @@ begin
 end $$;
 
 revoke all on function public.app__hh_ly_do_ro(text), public.app__gh_fu_khoa(bigint), public.app__gh_du(public.delivery_lines),
-  public.app__gh_bu_tay_loi(public.delivery_followups, public.delivery_lines) from public, anon, authenticated;
+  public.app__gh_bu_tay_loi(public.delivery_followups, public.delivery_lines), public.app__gh_bu_giu(bigint, text) from public, anon, authenticated;
 
 insert into public.app_migrations(file) values ('325_giao_hang_dot2.sql') on conflict (file) do nothing;

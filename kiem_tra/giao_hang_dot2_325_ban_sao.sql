@@ -26,6 +26,14 @@ begin
   insert into public.delivery_photo_lines(photo_id, line_id) select p.id, l.id from public.delivery_receipt_photos p join public.delivery_lines l on l.invoice_id = x where p.invoice_id = x;
   return x;
 end $f$;
+-- phiếu cho bài ghép tên: món p_ma trên phiếu xuất 5 nhận 3 + món p_ma||'X' nhân viên tự thêm (phiếu xuất không có) nhận 2
+create or replace function pg_temp.dung_g(p_doc text, p_ma text, p_ten text, p_nv bigint) returns bigint language plpgsql as $f$
+declare x bigint;
+begin
+  x := pg_temp.dung(p_doc, jsonb_build_array(jsonb_build_array(p_ma, p_ten, 'Gói', 5, 3), jsonb_build_array(p_ma || 'X', p_ten || ' gõ sai', 'Gói', 0, 2)), p_nv);
+  update public.delivery_lines set qty_invoice = null, price = null, amount = null where invoice_id = x and code = p_ma || 'X';
+  return x;
+end $f$;
 create or replace function pg_temp.line(p_inv bigint, p_code text) returns bigint language sql as $f$
   select id from public.delivery_lines where invoice_id = p_inv and code = p_code $f$;
 -- quản lý soát hết + xác nhận xong; kế toán chọn số + soát xong (p_kt null = dừng ở quản lý)
@@ -56,6 +64,7 @@ declare
   xk bigint; fk public.delivery_followups; kq bigint; xs bigint; fs2 public.delivery_followups;
   a5 bigint; b5 bigint; lb5 bigint; f5 public.delivery_followups; a6 bigint; b6 bigint; sp6 bigint; lsp6 bigint; f6 public.delivery_followups;
   xr bigint; fr public.delivery_followups; rb bigint; rc bigint; rd bigint; re bigint; lspc bigint; lspd bigint; lspe bigint; spe bigint; tong0 bigint; tong1 bigint;
+  y bigint; g1 bigint; g2 bigint; g3 bigint; g4 bigint; fg1 public.delivery_followups; fg2 public.delivery_followups; fg3 public.delivery_followups;
 begin
   begin
     insert into public.accounts(system_role, auth_user_id, display_name) values ('ke_toan', gen_random_uuid(), 'Kế toán thử 325') returning id into kt;
@@ -204,6 +213,69 @@ begin
     e := pg_temp.loi(format('select public.app_nh_create(%L::jsonb)', jsonb_build_object('branch_id', 1, 'doc_no', 'XNBTHU325RM', 'ship_at', public.app__nh_today() || ' 10:00', 'total', 20000,
       'merge_id', spe, 'lines', jsonb_build_array(jsonb_build_object('code', 'T325R', 'name', 'Quả óc chó thử', 'unit', 'Gói', 'qty', 2, 'price', 10000, 'amount', 20000)))));
     perform pg_temp.dat('R6b hoàn tác rồi → ghép phiếu xuất được', e is null and (select doc_no from public.delivery_invoices where id = spe) = 'XNBTHU325RM', coalesce(e, 'ghép được'));
+
+    -- ===== G. Ghép tên (gộp món nhân viên gõ sai vào món trên phiếu) không làm mất hàng giao bù =====
+    -- mỗi phiếu G: món trên phiếu xuất 5 nhận 3 (kho nợ 2) + món nhân viên tự thêm (gõ sai tên) nhận 2
+    g1 := pg_temp.dung_g('XNBTHU325G1', 'T325G1', 'Bột cacao thử', nv); perform pg_temp.soat(g1, ql, null); fg1 := pg_temp.fu(g1, 'T325G1');
+    perform pg_temp.vai_id(nv); perform public.app_gh_bu_receive(1, 'gb1/thu325_g1.jpg', jsonb_build_array(jsonb_build_object('followup_id', fg1.id, 'qty', 1)));
+    perform pg_temp.vai_id(ql);
+    e := pg_temp.loi(format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.line(g1, 'T325G1X'), pg_temp.line(g1, 'T325G1')));
+    perform pg_temp.dat('G1 món thiếu đã có lần nhận bù → không gộp tên, lần nhận bù còn', fg1.id is not null and coalesce(e, '') like '%giao bù%'
+      and exists (select 1 from public.delivery_bu_items b where b.followup_id = fg1.id), coalesce(e, 'gộp được') || ' / còn ' || (select count(*) from public.delivery_bu_items b where b.followup_id = fg1.id) || ' lần nhận bù');
+    g2 := pg_temp.dung_g('XNBTHU325G2', 'T325G2', 'Bột trà xanh thử', nv); perform pg_temp.soat(g2, ql, null); fg2 := pg_temp.fu(g2, 'T325G2');
+    x := pg_temp.dung('XNBTHU325GL2', '[["T325G2","Bột trà xanh thử","Gói",1,3]]', nv);
+    perform pg_temp.vai_id(ql); perform public.app_gh_bu_link_set(pg_temp.line(x, 'T325G2'), fg2.id, 2);
+    e := pg_temp.loi(format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.line(g2, 'T325G2X'), pg_temp.line(g2, 'T325G2')));
+    perform pg_temp.dat('G2 món thiếu đang được tính là giao bù từ lần nhận khác → không gộp tên, liên kết còn', coalesce(e, '') like '%giao bù%'
+      and exists (select 1 from public.delivery_bu_links b where b.followup_id = fg2.id), coalesce(e, 'gộp được') || ' / còn ' || (select count(*) from public.delivery_bu_links b where b.followup_id = fg2.id) || ' liên kết');
+    g3 := pg_temp.dung_g('XNBTHU325G3', 'T325G3', 'Bột sữa thử', nv); perform pg_temp.soat(g3, ql, null); fg3 := pg_temp.fu(g3, 'T325G3');
+    perform pg_temp.vai_id(kt); perform public.app_gh_fu_cancel(fg3.id, 'kho đã trừ tiền');
+    perform pg_temp.vai_id(ql);
+    e := pg_temp.loi(format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.line(g3, 'T325G3X'), pg_temp.line(g3, 'T325G3')));
+    perform pg_temp.dat('G3 món thiếu kế toán đã huỷ → không gộp tên, không tạo lại món thiếu', coalesce(e, '') like '%Hoàn tác ở Kiểm soát%'
+      and not exists (select 1 from public.delivery_followups z where z.invoice_id = g3 and z.status = 'cho'), coalesce(e, 'gộp được'));
+    g4 := pg_temp.dung_g('XNBTHU325G4', 'T325G4', 'Bột kem thử', nv); perform pg_temp.soat(g4, ql, null);
+    perform pg_temp.vai_id(kt); perform public.app_ivt_kt_chon(pg_temp.line(g4, 'T325G4'), 2, 'kế toán thấy 2');
+    perform pg_temp.vai_id(ql);
+    e := pg_temp.loi(format('select public.app_gh_ghep_ten(%s, %s)', pg_temp.line(g4, 'T325G4X'), pg_temp.line(g4, 'T325G4')));
+    perform pg_temp.dat('G4 kế toán đã chọn số cho món → không gộp tên', (select kt_qty from public.delivery_lines where id = pg_temp.line(g4, 'T325G4')) is not null
+      and coalesce(e, '') like '%bỏ chọn số%', coalesce(e, 'gộp được') || ' kt_qty=' || coalesce((select kt_qty from public.delivery_lines where id = pg_temp.line(g4, 'T325G4'))::text, 'null'));
+
+    -- ===== M. Mở lại đối soát / bỏ ghép không làm mất hàng giao bù =====
+    -- M1: phiếu A thiếu 2 hạt lanh; lần nhận B (chưa đối soát) thừa 2, quản lý ghi "tính là giao bù" → mở lại A bị chặn, liên kết còn
+    x := pg_temp.dung('XNBTHU325MA', '[["T325M","Hạt lanh thử","Gói",5,3]]', nv); perform pg_temp.soat(x, ql, null); f := pg_temp.fu(x, 'T325M');
+    y := pg_temp.dung('XNBTHU325MB', '[["T325M","Hạt lanh thử","Gói",1,3]]', nv);
+    perform pg_temp.vai_id(ql); perform public.app_gh_bu_link_set(pg_temp.line(y, 'T325M'), f.id, 2);
+    e := pg_temp.loi(format('select public.app_gh_recon_reopen(%s, null)', x));
+    perform pg_temp.dat('M1 món thiếu đang được tính là giao bù ở lần nhận khác → mở lại đối soát bị chặn, nêu lần nhận đó', coalesce(e, '') like '%XNBTHU325MB%'
+      and exists (select 1 from public.delivery_bu_links b where b.followup_id = f.id), coalesce(e, 'mở lại được') || ' / còn ' || (select count(*) from public.delivery_bu_links b where b.followup_id = f.id) || ' liên kết');
+    -- M2: phiếu hàng thừa tách ra được ghép phiếu xuất (kho ghi 4, nhận 2 → thiếu 2); lần nhận khác ghi "tính là giao bù" → bỏ ghép bị chặn
+    x := pg_temp.dung('XNBTHU325NP', '[["T325N","Hạt mắc ca thử","Gói",1,3]]', nv); perform pg_temp.soat(x, ql, null);
+    select i.id into y from public.delivery_invoices i where i.split_from = x;
+    perform pg_temp.vai_id(kt);
+    perform public.app_nh_create(jsonb_build_object('branch_id', 1, 'doc_no', 'XNBTHU325N2', 'ship_at', public.app__nh_today() || ' 11:00', 'total', 40000, 'merge_id', y,
+      'lines', jsonb_build_array(jsonb_build_object('code', 'T325N', 'name', 'Hạt mắc ca thử', 'unit', 'Gói', 'qty', 4, 'price', 10000, 'amount', 40000))));
+    f := pg_temp.fu(y, 'T325N');
+    x := pg_temp.dung('XNBTHU325NB', '[["T325N","Hạt mắc ca thử","Gói",1,3]]', nv);
+    perform pg_temp.vai_id(ql); perform public.app_gh_bu_link_set(pg_temp.line(x, 'T325N'), f.id, 2);
+    perform pg_temp.vai_id(kt);
+    e := pg_temp.loi(format('select public.app_gh_unmatch(%s, %L)', y, 'bỏ ghép để thử lại'));
+    perform pg_temp.dat('M2 bỏ ghép phiếu có món thiếu đang được tính là giao bù → chặn, liên kết còn', f.id is not null and coalesce(e, '') like '%XNBTHU325NB%'
+      and exists (select 1 from public.delivery_bu_links b where b.followup_id = f.id), coalesce(e, 'bỏ ghép được') || ' / còn ' || (select count(*) from public.delivery_bu_links b where b.followup_id = f.id) || ' liên kết');
+    -- M3: dòng của phiếu hàng thừa (tách từ Y3) đang là hàng bù (Kiểm soát) → mở lại đối soát Y3 (sẽ xoá phiếu hàng thừa) bị chặn
+    x := pg_temp.dung('XNBTHU325O3', '[["T325O","Hạt chia thử","Gói",4,2]]', nv); perform pg_temp.soat(x, ql, kt); f := pg_temp.fu(x, 'T325O');
+    y := pg_temp.dung('XNBTHU325Y3', '[["T325O","Hạt chia thử","Gói",1,3]]', nv); perform pg_temp.soat(y, ql, null);
+    perform pg_temp.vai_id(kt);
+    perform public.app_gh_fu_resolve(f.id, (select l.id from public.delivery_lines l join public.delivery_invoices i on i.id = l.invoice_id where i.split_from = y), null, null, null);
+    perform pg_temp.vai_id(ql);
+    e := pg_temp.loi(format('select public.app_gh_recon_reopen(%s, null)', y));
+    perform pg_temp.dat('M3 lần nhận có phiếu hàng thừa đang là hàng bù → mở lại đối soát bị chặn, món thiếu vẫn đã giao bù', coalesce(e, '') like '%Hoàn tác ở Kiểm soát trước%'
+      and (select status from public.delivery_followups where id = f.id) = 'xong', coalesce(e, 'mở lại được') || ' / ' || (select status from public.delivery_followups where id = f.id));
+    -- M4: phiếu không dính giao bù → mở lại được như cũ
+    x := pg_temp.dung('XNBTHU325M4', '[["T325W","Hạt điều rang thử","Gói",3,2]]', nv); perform pg_temp.soat(x, ql, null);
+    perform pg_temp.vai_id(ql);
+    e := pg_temp.loi(format('select public.app_gh_recon_reopen(%s, null)', x));
+    perform pg_temp.dat('M4 phiếu không dính giao bù → mở lại đối soát được', e is null and (select recon_at from public.delivery_invoices where id = x) is null, coalesce(e, ''));
 
     raise exception 'HOANTAC';
   exception when others then if sqlerrm <> 'HOANTAC' then raise notice 'HỎNG lỗi giữa chừng — %', sqlerrm; end if; end;
