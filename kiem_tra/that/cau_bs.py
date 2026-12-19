@@ -126,7 +126,13 @@ class Tinh(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class May(ThreadingHTTPServer):
+    # trang gọi dồn hơn chục lời gọi lúc mở: hàng chờ mặc định (5) đầy thì máy Mac từ chối kết nối (trình duyệt báo ERR_CONNECTION_RESET)
+    request_queue_size = 128
+    daemon_threads = True
+
+
 if A.tinh:
-    web = ThreadingHTTPServer(('127.0.0.1', A.cong_tinh), partial(Tinh, directory=A.tinh))
+    web = May(('127.0.0.1', A.cong_tinh), partial(Tinh, directory=A.tinh))
     threading.Thread(target=web.serve_forever, daemon=True).start()
-ThreadingHTTPServer(('127.0.0.1', A.cong), Cau).serve_forever()
+May(('127.0.0.1', A.cong), Cau).serve_forever()
