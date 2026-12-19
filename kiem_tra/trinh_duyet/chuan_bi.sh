@@ -91,6 +91,7 @@ cp "$D/flow_tt289.js" "$D/flow_ivt1.js" "$W/test/"   # tệp 292: thanh toán kh
 cp "$D/flow_ivt2.js" "$W/test/"   # tệp 318 + 319: trang Hàng hoá mới — quyền theo bước, trả kho trên trang
 cp "$D/flow_bukt.js" "$W/test/"   # tệp 322: hàng giao bù — kế toán chốt số cuối trên trang Hàng hoá
 cp "$D/flow_hb324.js" "$W/test/"   # tệp 324: hàng bù về cùng chuyến hàng mới — không gọi là hàng thừa, nhắc nhân viên, Việc của tôi
+cp "$D/flow_hh_rs19.js" "$W/test/"   # rà soát giao hàng 19/12 đợt 1: quản lý chỉ giao việc hàng, món thiếu đóng không có hàng bù, Việc của tôi mọi tháng, Bỏ tích theo tháng
 cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành thẻ của Kế toán · flow_qk294 (tệp 294)
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được

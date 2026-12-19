@@ -2,12 +2,12 @@
 // kho nợ LHP, quán còn nợ kho) · Sổ giao dịch ("+ Ghi giao dịch" 4 loại, sổ tháng, số dư đầu).
 // Chủ, Kế toán: ghi + xác nhận. Quản lý tổng: chỉ xem. Quản lý cơ sở: không vào (máy chủ app__kho_role kiểm lại mọi thứ).
 // Kho nợ LHP = nợ Kho tổng chưa thu ở Công nợ; kho trả lại LHP = thu nợ khoản Kho tổng ở Công nợ (Quỹ kho tự ghi, không có nút ghi tay).
-import { render as rerender } from '../app.js?v=2026.12.18.10';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.18.10';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.18.10';
-import { rpc } from '../sb.js?v=2026.12.18.10';
-import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.18.10';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.18.10';
+import { render as rerender } from '../app.js?v=2026.12.19.1';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.19.1';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.19.1';
+import { rpc } from '../sb.js?v=2026.12.19.1';
+import { bindMoneyInputs, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.19.1';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.19.1';
 
 const thg = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 const dich = (m, k) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + k, 1)).toISOString().slice(0, 7); };
@@ -93,7 +93,7 @@ export async function render({ params }) {
         await rpc('app_kho_ghi', { p: { loai: l, ngay: v('ngay'), so_tien: n, noi_dung: v('nd'), hinh_thuc: 'chuyen_khoan' } }); return 'Đã ghi.'; });
     $('#qk-add')?.addEventListener('click', () => {
       const d = dialog(html`<div class="stack qk-dlg" style="gap:12px"><h2 style="margin:0">Ghi giao dịch gì?</h2><div class="qk-pick">${LOAI.map(([l, ten, tom]) => html`<button type="button" data-l="${l}"><b>${ten}</b><small>${tom}</small></button>`)}</div>
-        <div class="st-meta">${lhp} trả hộ nhà cung cấp: ghi ở trang đối soát ca ${lhp} (Trả hộ Kho tổng / Thành nợ → Kho tổng). Quán trả kho: Hàng hoá › Thanh toán kho. Kho trả lại ${lhp}: thu nợ khoản Kho tổng ở Công nợ.</div>
+        <div class="st-meta">${lhp} trả hộ nhà cung cấp: ghi ở trang đối soát ca ${lhp} (Trả hộ Kho tổng / Thành nợ → Kho tổng). Quán trả kho: trang Hàng hoá (Chủ tích phiếu rồi bấm Trả kho). Kho trả lại ${lhp}: thu nợ khoản Kho tổng ở Công nợ.</div>
         <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Thôi</button></div></div>`);
       d.querySelector('[data-x]').addEventListener('click', () => d.close());
       d.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { d.close(); form(LOAI.find((x) => x[0] === b.dataset.l)); }));

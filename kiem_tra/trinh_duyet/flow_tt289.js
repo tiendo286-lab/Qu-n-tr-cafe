@@ -29,7 +29,8 @@ export default async ({ sleep, out }) => {
     { const lid = Math.max(0, ...T.delivery_lines.map((l) => l.id)) + 100;   // D nhận 3 / phiếu 5 Hộp → dòng con Hàng thiếu (kho còn nợ 2)
       T.delivery_lines.push({ id: lid, invoice_id: D.id, sort: lid, name: 'Sữa đặc thử', unit: 'Hộp', qty_invoice: 5, qty_received: 3, qty_checked: 3, checked_at: D.recon_at, kt_checked_at: D.kt_at, price: 60000, amount: 300000 }); }
     T.delivery_followups.push({ id: id0 + 50, invoice_id: D.id, branch_id: b2.id, kind: 'bu', status: 'cho', name: 'Sữa đặc thử', unit: 'Hộp', qty: 2 });
-    if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id }); }
+    if (ql) { T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id); T.employee_branches.push({ employee_id: me.employee_id, branch_id: b1.id });
+      window.__HH_CS_KHAC = brs.filter((b) => b.id !== b1.id).map((b) => b.id); }   // rà soát 19/12: trang Hàng hoá lọc theo cơ sở được giao việc hàng (tệp 301), không theo danh sách trả kho
     if (!chu) T.hh_ticks.push({ invoice_id: A.id, by_account: 1, at: '2026-12-08 09:30:00' });
     const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const chk = (x) => row(x)?.querySelector('input.tt-chk');
 

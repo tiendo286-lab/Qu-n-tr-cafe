@@ -3,17 +3,18 @@
 //  → ④ Kế toán soát (chọn số cuối) → ⑤ Kế toán tích "Đã nhập kho IVT" → ⑥ Chủ tích + trả kho. Dòng con Hàng thiếu / Hàng thừa dưới phiếu.
 //  Quyền theo bước (tệp 318): mỗi người sửa bước mình tới khi bước sau bắt đầu; bước sau đã làm thì chỉ Kế toán / Chủ mở lại, có lý do.
 //  Trả kho ngay trên trang (tệp 319): chỉ phiếu đã nhập kho IVT, mỗi tháng một lần; ô tích trong dòng, Tích hết / Bỏ tích hết, hộp Trả kho / Bù trừ (hang_thanh_toan.js).
-import { catalog, vnToday } from '../data.js?v=2026.12.18.10';
-import { rpc } from '../sb.js?v=2026.12.18.10';
-import { dmy, vnd } from '../tien.js?v=2026.12.18.10';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.18.10';
-import { render as rerender } from '../app.js?v=2026.12.18.10';
-import { buocCua, dongCon, ghepPhieu, locPhieu, nhacBuCo, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.18.10';
-import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.18.10';
-import { numOf, qs } from './giao_hang.js?v=2026.12.18.10';
-import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.18.10';
-import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.18.10';
-import { BUOC_CSS, thanhBuoc } from '../hang_buoc.js?v=2026.12.18.10';
+import { catalog, vnToday } from '../data.js?v=2026.12.19.1';
+import { rpc } from '../sb.js?v=2026.12.19.1';
+import { dmy, vnd } from '../tien.js?v=2026.12.19.1';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.19.1';
+import { render as rerender } from '../app.js?v=2026.12.19.1';
+import { buocCua, canhTraKho, daXem, dongCon, ghepPhieu, locPhieu, nhacBuCo, thangKhac, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.19.1';
+import { csKhac } from '../hh_cs.js?v=2026.12.19.1';
+import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.19.1';
+import { numOf, qs } from './giao_hang.js?v=2026.12.19.1';
+import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.19.1';
+import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.19.1';
+import { BUOC_CSS, thanhBuoc } from '../hang_buoc.js?v=2026.12.19.1';
 
 const HH = '#/hang-hoa'; const IVT = HH;   // 18/12: trang này là trang Hàng hoá chính (đường cũ /hang-hoa/ivt app.js tự đổi)
 const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const PHIEU = '#/hang-hoa/phieu-giao'; const GB = '#/hang-hoa/giao-bu'; const CU = '#/hang-hoa/cu';
@@ -95,7 +96,12 @@ const CSS = html`<style>
   .ivt-molai { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; } .ivt-molai .btn { width: auto; }
   .ivt-pay { display: flex; flex-direction: column; gap: 8px; }
   .ivt-nk { display: flex; flex-direction: column; gap: 8px; } .ivt-nk .btn { align-self: flex-start; } .ivt-nk-ok { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ivt-tay { color: #b3261e; font-weight: 600; overflow-wrap: anywhere; } .ivt-tay-p { overflow-wrap: anywhere; }
 </style>`;
+// món thiếu kế toán đóng mà không có lần nhận hàng bù (rà soát 19/12): huỷ món chờ giao bù, hoặc bấm "Đã giao bù" ghép tay với dòng hoá đơn khác
+const tayChu = (tay, tien) => `${tay.map((y) => `${y.ten} ${so(y.so)} ${y.dv}`.trim() + (y.cach === 'ghep' ? ` (ghép tay với dòng hoá đơn ${y.doc || 'khác'})` : y.ghi ? ` (huỷ — lý do: ${y.ghi})` : ' (huỷ)')).join(', ')}${tien != null ? ` · ${vnd(tien)}` : ''}`;
+const cuoiThang = (m) => { const [y, t] = m.split('-').map(Number); return `${m}-${String(new Date(Date.UTC(y, t, 0)).getUTCDate()).padStart(2, '0')}`; };
+const luiNgay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') - n * 864e5).toISOString().slice(0, 10);
 
 const o1 = (k, x) => html`<span class="pill ${x.kieu} ivt-o" data-o="${k}"><i>${O_TEN[k]}</i> <b>${x.chu}</b></span>`;
 
@@ -106,15 +112,22 @@ const mot = (fm, fn) => fm.addEventListener('submit', async (ev) => { ev.prevent
 
 // nút việc của một phiếu: dẫn sang đúng màn cũ theo bước đang chờ
 function viec(p, can) {
-  const ai = p.cho ? p.cho.ai : '';
+  const ai = p.cho ? p.cho.ai : ''; const vc = p.cho ? p.cho.viec : '';
   if (ai.startsWith('Nhân viên') && can('chot_ca')) return [qs('#/hang-hoa/nhan', { nhan: p.id }), 'Nhận hàng / chụp ảnh ›'];
   const BU_XN = () => [qs('#/hang-hoa/doi-soat', { xem: p.id }), 'Xác nhận hàng giao bù ›'];   // quản lý xác nhận ở khung "Hàng giao bù của phiếu này" (tệp 210)
-  if (ai.startsWith('Quản lý') && can('doi_soat')) return p.cho.viec === 'xác nhận hàng kho giao bù' ? BU_XN() : [qs('#/hang-hoa/doi-soat', { ds: p.id }), 'Soát ảnh ›'];
-  if (ai === 'Kế toán' && !p.xnb && can('ke_toan')) return ['#/hang-hoa/phieu-xuat', 'Ghép phiếu kho ›'];
-  if (ai === 'Kế toán' && ['soát ảnh', 'chốt số hàng giao bù'].includes(p.cho.viec) && can('ke_toan')) return null;   // tệp 322: chốt giao bù ngay ở dòng Hàng thiếu   // rà soát 18/12: kế toán soát ngay ở bước 4 trong dòng (3 số, khoá cả phiếu) — không sang trang một phiếu cũ
+  if (ai.startsWith('Quản lý') && can('doi_soat')) return vc === 'xác nhận hàng kho giao bù' ? BU_XN() : [qs('#/hang-hoa/doi-soat', { ds: p.id }), 'Soát ảnh ›'];
+  const HD_BU = [KS, 'Tải hoá đơn bù ›'];   // rà soát 19/12: tài xế không mang hoá đơn giao → kế toán tải hoá đơn bù ở Kiểm soát (mục "Thiếu hoá đơn giao")
+  if (ai === 'Kế toán' && can('ke_toan')) {
+    if (vc.startsWith('tải hoá đơn bù')) return HD_BU;
+    if (!p.xnb) return ['#/hang-hoa/phieu-xuat', 'Ghép phiếu kho ›'];
+    // tệp 322: chốt giao bù ngay ở dòng Hàng thiếu · rà soát 18/12: kế toán soát / chọn số ngay ở bước 4 trong dòng · rà soát 19/12: chọn lại số món không ảnh (bước 4), tích nhập kho (bước 5) cũng ngay trong dòng
+    if (['soát ảnh', 'chốt số hàng giao bù'].includes(vc) || vc.startsWith('chọn lại số cuối') || vc.startsWith('sang IVT bấm Nhập kho')) return null;
+    if (vc === 'bấm Đã nhận tiền ở Quỹ kho') return ['#/quan-ly/quy-kho', 'Mở Quỹ kho ›'];
+  }
   // tệp 324: việc thêm (phiếu còn món kho nợ / chờ kế toán soát mà đã có lần nhận bù chờ quản lý xác nhận / kế toán chốt)
   const c2 = p.cho2 || [];
   if (c2.some((c) => c.ai.startsWith('Quản lý')) && can('doi_soat')) return BU_XN();
+  if (c2.some((c) => c.ai === 'Kế toán' && c.viec.startsWith('tải hoá đơn bù')) && can('ke_toan')) return HD_BU;
   if (c2.some((c) => c.ai === 'Kế toán') && can('ke_toan')) return null;   // kế toán chốt ngay ở dòng Hàng thiếu
   return [qs(HH, { id: p.id }), 'Mở lần nhận ›'];
 }
@@ -391,10 +404,12 @@ function khung(p, k) {
       const bu = (m) => m.bu || 0;   // tệp 324: phần quản lý đã ghi là hàng giao bù của lần nhận trước — không tính là hàng thừa
       const th = p.mon.filter((m) => m.ivt != null && s1(m) < m.ivt); const tu = p.mon.filter((m) => (m.ivt != null && s1(m) - bu(m) > m.ivt) || (m.ivt == null && p.xnb && s1(m) - bu(m) > 0));
       const gb = p.mon.filter((m) => bu(m) > 0); const coThe = tu.some((m) => (m.buCo || 0) > 0);
-      const xong = th.length && !c.thieuCho && c.qlLuc;
-      return html`${th.length ? html`<div class="ivt-hop ${xong ? 'xong' : 'thieu'}" data-hop="thieu"><b>Giao thiếu ${th.length} món</b> <span class="pill ${xong ? 'ok' : 'off'}">${xong ? 'Đã xử lý xong' : c.thieuCho ? ({ 2: 'Chờ quản lý xác nhận hàng bù', 3: 'Chờ kế toán chốt hàng bù' }[thieuCho(c.thieuDs).b] || `Còn chờ kho mang sang ${c.thieuCho} món`) : 'Chờ quản lý soát'}</span>
+      const tay = p.dongTay || [];   // rà soát 19/12: món kế toán đóng mà không có lần nhận hàng bù — không ghi "Đã xử lý xong"
+      const xong = th.length && !c.thieuCho && c.qlLuc && !tay.length; const dongTay = th.length && !c.thieuCho && c.qlLuc && tay.length;
+      return html`${th.length ? html`<div class="ivt-hop ${xong ? 'xong' : 'thieu'}" data-hop="thieu"><b>Giao thiếu ${th.length} món</b> <span class="pill ${xong ? 'ok' : 'off'}">${xong ? 'Đã xử lý xong' : dongTay ? `Kế toán đóng ${tay.length} món không có hàng bù` : c.thieuCho ? ({ 2: 'Chờ quản lý xác nhận hàng bù', 3: 'Chờ kế toán chốt hàng bù' }[thieuCho(c.thieuDs).b] || `Còn chờ kho mang sang ${c.thieuCho} món`) : 'Chờ quản lý soát'}</span>
           ${th.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>phiếu ${so(m.ivt)}</span><span>nhận ${so(m.nv ?? 0)}</span>${doi(m)}<span class="ivt-kl">thiếu ${so(m.ivt - s1(m))} ${m.dv}</span></div>`)}
-          <div class="st-meta">${xong ? `Kho đã giao bù hoặc đã chốt bỏ (${c.buXong} món đã xử lý ở mục Kiểm soát).` : 'Kho giữ phiếu và mang phần thiếu sang sau; IVT chờ đủ mới bấm Nhập kho.'}</div></div>` : ''}
+          ${tay.length ? html`<div class="ivt-tay">⚠ Kế toán đóng mà không có lần nhận hàng bù: ${tayChu(tay, p.dongTayTien)}. Tiền trả kho vẫn tính đủ theo phiếu kho.</div>` : ''}
+          <div class="st-meta">${xong ? `Kho đã giao bù hoặc đã chốt bỏ (${c.buXong} món đã xử lý ở mục Kiểm soát).` : dongTay ? `${c.buXong} món đã xử lý ở mục Kiểm soát.` : 'Kho giữ phiếu và mang phần thiếu sang sau; IVT chờ đủ mới bấm Nhập kho.'}</div></div>` : ''}
         ${tu.length ? html`<div class="ivt-hop thua" data-hop="thua"><b>Giao thừa ${tu.length} món</b> <span class="pill warn">${c.tachSang ? `Đã tách sang ${c.tachSang}` : coThe ? 'Có thể là hàng giao bù — chờ quản lý xem' : 'Chờ kho làm thêm phiếu IVT'}</span>
           ${tu.map((m) => html`<div class="ivt-hd"><b>${m.ten}</b><span>${m.ivt == null ? 'không có trên phiếu' : `phiếu ${so(m.ivt)}`}</span><span>nhận ${so(m.nv)}</span>${doi(m)}<span class="ivt-kl">thừa ${so(s1(m) - (m.ivt || 0) - bu(m))} ${m.dv}</span>${m.buCo ? html`<span>kho đang nợ món này — có thể là hàng giao bù</span>` : ''}</div>`)}
           <div class="st-meta">${coThe ? 'Món trùng món kho đang nợ: quản lý ghi số giao bù lúc soát (trang lần nhận). Phần không phải hàng bù thì kho làm thêm một phiếu IVT riêng.' : 'Hàng thừa: kho làm thêm một phiếu IVT riêng cho phần này.'}</div></div>` : ''}
@@ -428,6 +443,7 @@ function khung(p, k) {
     ${kv('Tình trạng', p.o.tra.chu)}${kv('Tiền phải trả kho', p.tien == null ? '' : vnd(p.tien))}${kv('Chưa trả được vì', p.daTra || p.traDuoc ? '' : c.lyDo)}
     ${c.tra && c.tra.ngay ? kv(c.tra.loai === 'bu_tru' ? 'Bù trừ ngày' : 'Ghi trả ngày', dmy(c.tra.ngay)) : ''}${c.tra && c.tra.nhan_ngay ? kv('Kế toán nhận tiền ngày', dmy(c.tra.nhan_ngay)) : ''}
     ${p.traDuoc && !c.tick ? html`<div class="st-meta">${CHU ? 'Tích ô đầu dòng để đưa phiếu vào lần trả kho (mỗi tháng trả một lần).' : 'Chờ Chủ tích để trả kho.'}</div>` : ''}
+    ${p.ttAn ? html`<div class="st-meta">Bạn không được giao phần tiền của cơ sở này — phần trả kho do Chủ và kế toán theo dõi.</div>` : ''}
     ${!p.daTra && p.xnb && !c.ivtLuc && !c.tra ? html`<div class="st-meta">Kế toán tích <b>Đã nhập kho IVT</b> ở bước 5 thì phiếu mới trả được.</div>` : ''}`;
 }
 
@@ -438,7 +454,7 @@ function dong(p, can, mo) {
   const ck = CHU && p.xnb ? html`<label class="tt-c" title="${khoa && !c.tra ? c.lyDo || 'Chưa trả được' : 'Tích để trả kho'}"><input type="checkbox" class="tt-chk" ${c.tick || c.tra ? 'checked' : ''} ${khoa ? 'disabled' : ''} aria-label="Tích phiếu ${p.xnb} để trả kho"></label>` : '';
   return html`<details class="ivt-row" data-id="${p.id}" data-cs="${p.cs}" ${mo ? 'open' : ''}>
     <summary>
-      <span class="ivt-l1">${ck}<b>${p.ngay ? dmy(p.ngay).slice(0, 5) : '—'}</b><span class="ivt-cs">${p.cs || '—'}</span><span class="ivt-so">${ten}</span>${p.tach ? html`<span class="pill warn ivt-gt">Hàng thừa</span>` : p.ghep || !p.xnb ? html`<span class="pill warn ivt-gt">Giao trước</span>` : ''}${p.cu ? html`<span class="pill mute">Phiếu cũ, nhập bù</span>` : ''}<span class="ivt-tien">${p.tien == null ? '—' : vnd(p.tien)}</span>${CHU && p.xnb && khoa && !c.tra && c.lyDo ? html`<span class="tt-ly">Chưa trả được: ${c.lyDo}</span>` : ''}</span>
+      <span class="ivt-l1">${ck}<b>${p.ngay ? dmy(p.ngay).slice(0, 5) : '—'}</b><span class="ivt-cs">${p.cs || '—'}</span><span class="ivt-so">${ten}</span>${p.tach ? html`<span class="pill warn ivt-gt">Hàng thừa</span>` : p.ghep || !p.xnb ? html`<span class="pill warn ivt-gt">Giao trước</span>` : ''}${p.cu ? html`<span class="pill mute">Phiếu cũ, nhập bù</span>` : ''}${(p.dongTay || []).length ? html`<span class="pill off ivt-tay-p" title="${tayChu(p.dongTay, null)}">⚠ ${p.dongTay.length} món thiếu đóng không có hàng bù${p.dongTayTien != null ? ' · ' + vnd(p.dongTayTien) : ''}</span>` : ''}<span class="ivt-tien">${p.tien == null ? '—' : vnd(p.tien)}</span>${CHU && p.xnb && khoa && !c.tra && c.lyDo ? html`<span class="tt-ly">Chưa trả được: ${c.lyDo}</span>` : ''}</span>
       <span class="st-meta">Nhận trên web: ${p.nhan.length ? p.nhan.map((n) => `${n.ai} · ${n.luc.slice(11, 16)} ${dmy(n.luc.slice(0, 10)).slice(0, 5)}`).join(' · ') : p.cu ? 'hàng nhận trước khi dùng web' : 'chưa ai nhận'}</span>
       ${thanhBuoc(p, { bam: true })}
       ${p.cho || (p.cho2 || []).length ? html`<span class="${vuong ? 'ivt-cho' : 'ivt-ghi'}">${(() => { const d = buocCua(p).dang; return d < 6 ? `Đang ở bước ${d + 1}. ` : ''; })()}Đang chờ ${p.cho ? html`<b>${p.cho.ai}</b>: ${p.cho.viec}` : ''}${(p.cho2 || []).map((c, i) => html`${p.cho || i ? ' · ' : ''}<b class="ivt-cho2">${c.ai}</b>: ${c.viec}`)}</span>` : ''}
@@ -450,12 +466,14 @@ function dong(p, can, mo) {
 }
 // Dòng con dưới phiếu: Hàng thiếu / Hàng thừa — mỗi dòng có bước riêng (anh Tiến 17/12)
 function con(p, x) {
-  const xong = x.dang >= x.buoc.length;
-  return html`<div class="ivt-con ${xong ? 'xong' : x.k}" data-con="${x.k}" data-of="${p.id}">
+  const huy = !!x.huyHet; const xong = !huy && x.dang >= x.buoc.length;   // rà soát 19/12: mọi món thiếu bị kế toán đóng mà không có hàng bù → dòng đỏ, không bước nào ✓
+  return html`<div class="ivt-con ${huy ? 'thieu' : xong ? 'xong' : x.k}" data-con="${x.k}" data-of="${p.id}">
     <div class="ivt-c1"><span class="ivt-cmu" aria-hidden="true">↳</span><b>${x.ten}</b><span>${x.mon.map((m) => `${m.ten} ${so(m.so)} ${m.dv}${m.ngoai ? ' (ngoài phiếu)' : ''}${m.coThe ? ` (${m.coThe < m.so ? so(m.coThe) + ' ' : ''}có thể là hàng giao bù)` : ''}`.trim()).join(', ')}</span>
-      <span class="st-meta">· ${x.nguon}</span><span class="pill ${xong ? 'ok' : 'warn'}">${xong ? 'Đã xong' : `Bước ${x.dang + 1}/${x.buoc.length}`}</span></div>
+      <span class="st-meta">· ${x.nguon}</span><span class="pill ${huy ? 'off' : xong ? 'ok' : 'warn'}">${huy ? 'Đóng — không có hàng bù' : xong ? 'Đã xong' : `Bước ${x.dang + 1}/${x.buoc.length}`}</span></div>
     <div class="ivt-cbs">${x.buoc.map((b, i) => html`${i ? html`<span class="ivt-cmt" aria-hidden="true">→</span>` : ''}<span class="ivt-cb ${b.xong ? 'xong' : i === x.dang ? 'dang' : 'sau'}"><span class="ivt-ctr">${b.xong ? '✓' : i + 1}</span>${b.ten}</span>`)}</div>
     ${x.cho ? html`<div class="ivt-ccho">Đang chờ <b>${x.cho.ai}</b>: ${x.cho.viec}</div>` : ''}
+    ${(x.tay || []).length ? html`<div class="ivt-tay">⚠ Kế toán đóng ${x.tay.length} món mà không có lần nhận hàng bù: ${tayChu(x.tay, x.tayTien)}. Tiền trả kho vẫn tính đủ theo phiếu kho.</div>` : ''}
+    ${x.ghi ? html`<div class="st-meta ivt-cghi">${x.ghi}</div>` : ''}
     ${x.k === 'thieu' ? buDs(p, x) : ''}
   </div>`;
 }
@@ -507,6 +525,17 @@ async function buKtBam(b) {
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }
 
+// Hộp Trả kho / Bù trừ (rà soát 19/12): phiếu đã tích (mọi tháng, mọi cơ sở) có món thiếu kế toán đóng mà không có lần nhận hàng bù.
+//  Đọc lúc bấm nút (không tải thêm khi mở trang): danh sách lần nhận của các tháng có phiếu đã tích + các món đã xử lý.
+async function canhDa(da, thang) {
+  const ms = [...new Set(da.map((r) => String(r.work_date || '').slice(0, 7)))].filter((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)).sort();
+  if (!ms.length) return null;
+  const pTo = cuoiThang(ms[ms.length - 1]); const pFrom = [`${ms[0]}-01`, luiNgay(pTo, 399)].sort()[1];   // máy chủ cho tối đa 400 ngày
+  const [ls, gc] = await Promise.all([Promise.all(ms.map((m) => rpc('app_nh_list', { p_month: m, p_branch: null }))),
+    rpc('app_gh_control', { p_branch: null, p_month: thang, p_from: pFrom, p_to: pTo, p_kind: 'giao' })]);
+  return canhTraKho(da, ghepPhieu({ rows: ls.flatMap((x) => (x && x.rows) || []) }, { rows: da }, (gc && gc.done) || []));
+}
+
 export async function render({ params, can }) {
   CAN = can; PS.clear(); CHU = false;
   if (!can('doi_soat') && !can('ke_toan')) { location.hash = HH; return { title: 'Hàng hoá', html: html`<div class="hh-wrap"></div>` }; }
@@ -518,21 +547,31 @@ export async function render({ params, can }) {
   const q = (o) => qs(IVT, { thang, cn: cn ?? '', xem: xem === 'all' ? '' : xem, ...o });
   const head = html`<div class="page-head"><div><h1>Hàng hoá</h1>
     <div class="sub">Mỗi dòng là một phiếu kho: phiếu xuất của kho (XNB) đi cặp với phiếu nhập của quán (NNB) trên IVT. Quản lý soát, kế toán soát và tích "Đã nhập kho IVT", Chủ tích phiếu và trả kho ngay tại đây.</div></div></div>`;
-  let nh; let tt; let TA; let LO;
+  let nh; let tt; let TA; let LO; let khong; let GC;
+  // món đã xử lý (cả món kế toán huỷ, kèm lý do) trong 400 ngày tới hết tháng đang xem — để biết món thiếu nào kế toán đóng mà không có hàng bù (rà soát 19/12)
+  const pTo = [vnToday(), cuoiThang(thang)].sort()[1]; const pFrom = luiNgay(pTo, 399);
   try {
     // TA: mọi phiếu chưa trả xong (mọi tháng, mọi quán) — lần trả kho gộp mọi phiếu Chủ đã tích (mỗi tháng trả một lần, tệp 319)
-    [nh, tt, TA, LO] = await Promise.all([rpc('app_nh_list', { p_month: thang, p_branch: cn }), rpc('app_hh_tt', { p_month: thang, p_branch: cn }),
-      can('ke_toan') ? rpc('app_hh_tt', { p_month: null, p_branch: null }).catch(() => false) : null, rpc('app_gh_lech_open', { p_branch: cn }).catch(() => null)]);
+    [nh, tt, TA, LO, khong, GC] = await Promise.all([rpc('app_nh_list', { p_month: thang, p_branch: cn }), rpc('app_hh_tt', { p_month: thang, p_branch: cn }),
+      can('ke_toan') ? rpc('app_hh_tt', { p_month: null, p_branch: null }).catch(() => false) : null, rpc('app_gh_lech_open', { p_branch: cn }).catch(() => null),
+      csKhac(), rpc('app_gh_control', { p_branch: cn, p_month: thang, p_from: pFrom, p_to: pTo, p_kind: 'giao' }).catch(() => null)]);
   } catch (e) {
     return { title: 'Hàng hoá', html: html`${HH_CSS}${BUOC_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}<div class="alert warn" id="ivt-loi">Chưa đọc được danh sách phiếu: ${e.message || 'lỗi mạng'}. <button type="button" class="btn sm" id="ivt-lai">Thử lại</button></div></div>`,
       mount() { $('#ivt-lai')?.addEventListener('click', () => rerender()); } };
   }
   CHU = !!(tt && tt.can_tick);
-  // Người chỉ được giao một số cơ sở: máy chủ lọc cơ sở ở danh sách thanh toán, còn danh sách lần nhận thì không → chỉ hiện phiếu có ở cả hai.
-  const duoc = new Set(((tt && tt.rows) || []).map((r) => r.id));
+  // Quản lý cơ sở (vai ql) chỉ thấy phiếu của cơ sở được giao việc hàng (tệp 301). Rà soát 19/12: trước đây lọc theo danh sách trả kho
+  //  (máy chủ lọc theo quyền tiền) nên quản lý chỉ được giao việc hàng, không giao tiền, không thấy phiếu nào.
+  const okCs = (d) => !khong.has(Number(d.branch_id));
+  const FU = (GC && GC.done) || [];
   const vai = CHU ? 'chu' : can('ke_toan') ? 'kt' : can('doi_soat') ? 'ql' : '';
-  const P = ghepPhieu({ rows: ((nh && nh.rows) || []).filter((d) => duoc.has(d.id)) }, tt); const T = tongHop(P); const L = locPhieu(P, xem, vai);
-  const CN = P.filter((p) => p.choNhap); const nToi = locPhieu(P, 'toi', vai).length;
+  const P = ghepPhieu({ rows: ((nh && nh.rows) || []).filter(okCs) }, tt, FU); const T = tongHop(P); const L = locPhieu(P, xem, vai);
+  // "Việc của tôi" gom mọi tháng (rà soát 19/12): tháng khác còn phiếu thiếu bước / còn món chờ / chưa trả → đọc thêm danh sách tháng đó (tối đa 6 tháng, tháng mới trước)
+  const taCs = ((TA && TA.rows) || []).filter((r) => cn == null || Number(r.branch_id) === cn);
+  const thangs = thangKhac(thang, [...((nh && nh.open) || []), ...(LO || [])].filter(okCs), taCs).slice(0, 6);
+  const KH = (await Promise.all(thangs.map((m) => Promise.all([rpc('app_nh_list', { p_month: m, p_branch: cn }), rpc('app_hh_tt', { p_month: m, p_branch: cn })])
+    .then(([a, b]) => ({ m, L: locPhieu(ghepPhieu({ rows: ((a && a.rows) || []).filter(okCs) }, b, FU), 'toi', vai) }), () => null)))).filter((k) => k && k.L.length);
+  const CN = P.filter((p) => p.choNhap); const nToi = locPhieu(P, 'toi', vai).length + KH.reduce((t, k) => t + k.L.length, 0);
   const mo = Number(params.mo) || 0;
   const today = String((tt && tt.today) || thang);
   const o = (k, ten, x, phu) => html`<div class="ivt-t" data-k="${k}"><span>${ten}</span><b>${vnd(x.tien)}</b><span>${x.so} phiếu${phu || ''}</span></div>`;
@@ -560,21 +599,26 @@ export async function render({ params, can }) {
   const lhp = (tt && tt.lhp) || {}; const noLhp = Number((tt && tt.no_lhp) || 0);
   const buLy = !da.length ? '' : da.some((r) => r.branch_id !== lhp.id) ? `Bù trừ chỉ dùng cho phiếu của ${lhp.code}` : noLhp <= 0 ? `Kho không nợ ${lhp.code}` : tongDa > noLhp ? `Vượt số kho đang nợ ${lhp.code} (${vnd(noLhp)}) — bỏ bớt tích` : '';
   const thangDa = [...new Set(da.map((r) => String(r.work_date).slice(0, 7)))].sort().map(thg).join(', ');
+  // "Bỏ tích" (rà soát 19/12): chỉ phiếu đã tích của tháng + cơ sở đang xem, có hỏi lại (trước đây bỏ cả mọi tháng, mọi cơ sở, không hỏi)
+  const dx = daXem(da, thang, cn); const cnTen = cn == null ? '' : (brs.find((b) => b.id === cn) || {}).code || '';
+  const dxTen = `tháng ${thg(thang)}${cnTen ? ' · ' + cnTen : ''}`;
   const pay = CHU || (tt && tt.can_bu && da.length) ? html`<section class="ivt-pay" id="ivt-pay">${taLoi ? html`<div class="alert warn" id="ivt-ta-loi">Chưa đọc được danh sách phiếu đã tích (mọi tháng, mọi cơ sở) — tải lại trang rồi mới trả kho.</div>` : ''}<div class="tt-sum" id="tt-sum"><div class="tt-sum-t"><span>Chủ đã tích để trả kho (mọi tháng, mọi cơ sở)</span><b>${da.length} phiếu · ${vnd(tongDa)}</b>
         <span class="tt-sum-q">${da.length ? `${theoQuan(da)} · phiếu tháng ${thangDa}` : CHU ? 'Tích ô đầu dòng các phiếu trả được rồi bấm Trả kho — mỗi tháng trả một lần.' : 'Chỉ Chủ tích phiếu và trả kho.'}</span></div>
       <div class="tt-sum-n">${CHU ? html`<button type="button" class="btn" id="tt-tra" ${da.length ? '' : 'disabled'}>Trả kho ${vnd(tongDa)}</button>` : ''}
         ${tt && tt.can_bu && da.length ? html`<button type="button" class="btn secondary" id="tt-bu" ${buLy ? 'disabled' : ''} title="${buLy}">Bù trừ với tiền kho nợ ${lhp.code}</button>${buLy ? html`<span class="tt-sum-q" id="tt-bu-ly">${buLy}</span>` : ''}` : ''}</div></div>
-      ${CHU && (con.length || da.length) ? html`<div class="tt-het" id="tt-het-bar">${con.length ? html`<button type="button" class="btn sm" id="tt-het">✓ ${da.length ? 'Tích thêm' : 'Tích hết'} ${con.length} phiếu ${da.length ? 'còn lại' : 'trả được'} · ${vnd(conTien)}</button>` : ''}${da.length ? html`<button type="button" class="btn sm secondary" id="tt-bohet">Bỏ tích hết ${da.length} phiếu</button>` : ''}</div>` : ''}</section>` : '';
+      ${CHU && (con.length || dx.length) ? html`<div class="tt-het" id="tt-het-bar">${con.length ? html`<button type="button" class="btn sm" id="tt-het">✓ ${da.length ? 'Tích thêm' : 'Tích hết'} ${con.length} phiếu ${da.length ? 'còn lại' : 'trả được'} · ${vnd(conTien)}</button>` : ''}${dx.length ? html`<button type="button" class="btn sm secondary" id="tt-bohet">Bỏ tích ${dx.length} phiếu ${dxTen}</button>` : ''}</div>` : ''}</section>` : '';
   const tabs = html`<nav class="branch-tabs" id="ivt-xem" aria-label="Lọc">${[['all', 'Tất cả', P.length], ['toi', 'Việc của tôi', nToi], ['vuong', 'Còn vướng', T.vuong.so], ['tra', 'Trả được', T.traDuoc.so], ['chonhap', 'Chờ nhập kho IVT', CN.length]].map(([k, t, n]) => html`<a class="${xem === k ? 'on' : ''}" href="${q({ xem: k === 'all' ? '' : k, mo: '' })}">${t} (${n})</a>`)}</nav>`;
-  const ds = L.length ? html`<section class="ivt-list" id="ivt-list"><div class="ivt-nhom">Phiếu tháng ${thg(thang)}</div>${L.map((p) => dong(p, can, p.id === mo))}</section>`
-    : html`<div class="card st-meta" id="ivt-rong" style="padding:20px;text-align:center">${P.length ? (xem === 'toi' ? 'Không còn việc nào chờ bạn.' : 'Không có phiếu nào ở mục này.') : `Chưa có phiếu nào trong tháng ${thg(thang)}.`}</div>`;
+  const nhom = (m, ps) => html`<div class="ivt-nhom">Phiếu tháng ${thg(m)}</div>${ps.map((p) => dong(p, can, p.id === mo))}`;
+  const KX = xem === 'toi' ? KH : [];   // thẻ Việc của tôi: thêm nhóm các tháng khác còn việc
+  const ds = L.length || KX.length ? html`<section class="ivt-list" id="ivt-list">${L.length ? nhom(thang, L) : ''}${KX.map((k) => nhom(k.m, k.L))}</section>`
+    : html`<div class="card st-meta" id="ivt-rong" style="padding:20px;text-align:center">${xem === 'toi' ? 'Không còn việc nào chờ bạn.' : P.length ? 'Không có phiếu nào ở mục này.' : `Chưa có phiếu nào trong tháng ${thg(thang)}.`}</div>`;
   return {
     title: 'Hàng hoá',
     html: html`${HH_CSS}${TT_CSS}${BUOC_CSS}${CSS}<div class="hh-wrap" id="ivt-page">${head}${viecs}${loc}${tong}
       ${dai}${pay}
       ${tabs}${ds}${tongBang(tt, thang)}</div>`,
     mount() {
-      P.forEach((x) => PS.set(x.id, x));
+      [...P, ...KX.flatMap((k) => k.L)].forEach((x) => PS.set(x.id, x));
       $$('#ivt-page .bu-ds').forEach((el) => signLinks(el));   // ảnh giao bù trong dòng Hàng thiếu (tệp 322)
       $('#ivt-page')?.addEventListener('click', soatBam);
       $('#ivt-thang')?.addEventListener('change', (e) => { location.hash = q({ thang: e.target.value, mo: '' }); });
@@ -590,9 +634,16 @@ export async function render({ params, can }) {
         catch (e) { nut.disabled = false; showSaved(e.message, true); }
       });
       nhieu($('#tt-het'), con.map((p) => p.id), true);
-      nhieu($('#tt-bohet'), da.map((r) => r.id), false);
-      $('#tt-tra')?.addEventListener('click', () => traKhoHop(da, tt, () => rerender()));
-      $('#tt-bu')?.addEventListener('click', () => buTruHop(da, tt, () => rerender()));
+      $('#tt-bohet')?.addEventListener('click', async (e) => { const nut = e.currentTarget;
+        if (!confirm(`Bỏ tích ${dx.length} phiếu đã tích của ${dxTen}?\nPhiếu tháng khác, cơ sở khác vẫn giữ tích.`)) return;
+        nut.disabled = true;
+        try { await rpc('app_hh_tick', { p_ids: dx.map((r) => r.id), p_on: false }); rerender(); }
+        catch (er) { nut.disabled = false; showSaved(er.message, true); } });
+      // hộp Trả kho / Bù trừ: kiểm trước các phiếu đã tích có món thiếu kế toán đóng mà không có hàng bù (chỉ báo đỏ để xem lại, không khoá nút)
+      const hop = (nut, mo2) => nut?.addEventListener('click', async () => { if (nut.dataset.dang) return; nut.dataset.dang = '1'; nut.disabled = true; let canh;
+        try { canh = await canhDa(da, thang); } catch (_) { canh = { loi: true }; } finally { delete nut.dataset.dang; nut.disabled = false; }
+        mo2(da, tt, () => rerender(), canh); });
+      hop($('#tt-tra'), traKhoHop); hop($('#tt-bu'), buTruHop);
       // bấm vào bước nào thì mở dòng và hiện thông tin của bước đó; bấm chỗ khác trên dòng thì hiện bước đang đứng
       const chon = (row, k) => { const pn = row.querySelector(`.ivt-p[data-p="${k}"]`); if ((k === 'nhan' || k === 'ql' || k === 'kt') && pn && !pn.dataset.ky) { pn.dataset.ky = '1'; row.dataset.anh = '1'; signLinks(pn); } row.dataset.p = k; row.querySelectorAll('.ivt-p').forEach((x) => { x.hidden = x.dataset.p !== k; }); row.querySelectorAll('.ivt-b').forEach((x) => x.classList.toggle('chon', x.dataset.b === k)); };
       document.querySelectorAll('#ivt-page .ivt-row').forEach((row) => {

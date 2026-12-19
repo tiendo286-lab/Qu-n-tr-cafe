@@ -2,8 +2,8 @@
 // mỗi lần MỘT người, cả tháng, CHỈ XEM (chọn cách xử lý và Chốt ngày làm ở trang ngày). Vẽ: ô chọn người (gõ tên / mã; danh sách có chấm màu người còn việc;
 // ‹ Người trước · Người sau › · Người còn việc kế tiếp ›) · khung người (nhãn, Ngày đã chốt x / y, Còn việc) · bảng cả tháng Web | HRM | Chênh · dải ngày ·
 // từng ca trong tháng (+ Lịch sử HRM ca này) · khoản ngoài ca · Cộng tháng. Số liệu: bln_nguoi_tinh.js (hàm thuần). Trang gọi: pages/bang_luong_ngay.js.
-import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.18.10';
-import { html } from './ui.js?v=2026.12.18.10';
+import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.19.1';
+import { html } from './ui.js?v=2026.12.19.1';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
