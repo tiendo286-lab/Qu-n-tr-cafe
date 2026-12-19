@@ -139,6 +139,23 @@ export function makeNh(T, me) {
   const buBranchOk = (br) => can('doi_soat') || can('ke_toan') || (() => { const mine = (T.employee_branches || []).filter((e) => e.employee_id === me.employee_id).map((e) => e.branch_id); return !mine.length || mine.includes(br); })();
   const buHas = (fid) => buItems(fid).length > 0;
   const BU_HAS = 'Món này đã có lần nhận hàng giao bù — xử lý ở trang Hàng hoá, dòng "Hàng thiếu" của phiếu gốc: quản lý xác nhận rồi kế toán chốt số (hoặc kế toán bỏ chốt, quản lý bỏ xác nhận, xoá lần nhận bù) trước.';   // tệp 323
+  // tệp 325 (rà soát giao hàng đợt 2) — như máy chủ: khoá Kiểm soát (app__gh_fu_khoa), lý do huỷ rõ (app__hh_ly_do_ro), "Đã giao bù" bấm tay chỉ hàng dư ngoài hoá đơn (app__gh_bu_tay_loi)
+  const fuKhoa = (inv) => { const i = inv && T.delivery_invoices.find((d) => d.id === inv); if (!i) return null; const so = i.doc_no || '#' + i.id;
+    return ttTra(i.id) ? `Phiếu ${so} đã nằm trong lần trả kho — Chủ huỷ lần trả ở Quỹ kho trước.` : (T.hh_ticks || []).some((t) => t.invoice_id === i.id) ? `Chủ đã tích phiếu ${so} để trả kho — Chủ bỏ tích trước.`
+      : i.ivt_at ? `Kế toán đã tích "Đã nhập kho IVT" cho phiếu ${so} — kế toán bỏ tích trước.` : null; };
+  const LY_DO = 'Ghi lý do huỷ rõ ràng, ít nhất 3 chữ (vd: "kho đã trừ tiền", "nhân viên đếm nhầm").';
+  const lyDoRo = (x) => String(x ?? '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= 3;
+  const soVn = (n) => Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+  const guDu = (l) => (l.qty_checked ?? l.qty_received ?? 0) - (l.qty_invoice ?? 0) - (l.split_qty ?? 0) - linkQty(l.id);   // như app__gh_du
+  const buTayLoi = (f, l) => { const i = l && T.delivery_invoices.find((d) => d.id === l.invoice_id);
+    if (!l || !i || i.branch_id !== f.branch_id || i.id === f.invoice_id) return 'Chọn dòng hàng nhận dư ở một lần nhận khác của cùng cơ sở.';
+    if (i.doc_no) return `Chỉ chọn được hàng nhận dư ngoài hoá đơn (phiếu hàng thừa tách ra hoặc lần nhận không hoá đơn) — dòng ${l.name} đã có trên phiếu xuất ${i.doc_no}.`;
+    if (!i.recon_at || !l.checked_at) return `Lần nhận có dòng ${l.name} chưa đối soát xong — quản lý đối soát xong rồi mới chọn làm hàng giao bù.`;
+    if (l.bu_followup_id) return 'Dòng này đã được dùng cho món giao bù khác.';
+    if (T.delivery_followups.some((x) => x.line_id === l.id && x.status !== 'huy')) return `Dòng ${l.name} đang có món chờ xử lý riêng ở Kiểm soát.`;
+    if (!buSame(f, l)) return `Dòng ${l.name} không cùng món với món thiếu ${f.name} — chọn đúng món.`;
+    const du = guDu(l); if (du < f.qty - 0.0005) return `Dòng ${l.name} chỉ còn dư ${soVn(Math.max(du, 0))}${l.unit ? ' ' + l.unit : ''} — không đủ ${soVn(f.qty)}${f.unit ? ' ' + f.unit : ''} còn thiếu.`;
+    return null; };
   const buSame = (f, l) => { const fl = T.delivery_lines.find((x) => x.id === f.line_id) || {}; return fl.code && l.code ? fl.code === l.code : String(f.name).trim().toLowerCase() === String(l.name).trim().toLowerCase(); };
   const thuaOf = (l) => Math.max(0, (l.qty_checked ?? l.qty_received ?? 0) - (l.qty_invoice ?? 0));
   // tệp 324: số thừa CÓ THỂ là hàng giao bù (trùng món kho đang nợ của cơ sở, chưa ghi) — chỉ khi lần nhận có phiếu xuất, chưa đối soát xong
@@ -197,7 +214,7 @@ export function makeNh(T, me) {
     return { ...f, price: m ? f.price : null, amount: m ? f.amount : null, resolved_amount: m ? f.resolved_amount : null, resolved_by: name(f.resolved_by),
       resolved_doc: T.delivery_invoices.find((d) => d.id === f.resolved_invoice_id)?.doc_no || null, doc_no: inv.doc_no || null, work_date: inv.work_date || null, days: days(f.created_at),
       received_date: inv.received_date || (inv.received_at || '').slice(0, 10) || null, recon_date: (inv.recon_at || f.created_at || '').slice(0, 10) || null,
-      extra: T.delivery_lines.find((l) => l.id === f.line_id)?.qty_invoice == null }; };
+      extra: T.delivery_lines.find((l) => l.id === f.line_id)?.qty_invoice == null, khoa: fuKhoa(f.invoice_id) || fuKhoa(f.resolved_invoice_id) || null }; };   // tệp 325: 'khoa'
   const monthTotal = (br, mo) => {
     const inv = T.delivery_invoices.filter((i) => (!br || i.branch_id === br) && i.doc_no && String(i.work_date).startsWith(mo));
     const bu = T.delivery_lines.filter((l) => l.bu_followup_id && inv.some((i) => i.id === l.invoice_id)).reduce((t, l) => t + (l.amount || 0), 0);
@@ -237,7 +254,10 @@ export function makeNh(T, me) {
     for (const n of T.delivery_receipt_photos) if (!S.delivery_receipt_photos.has(n.id)) ev(n.invoice_id, 'them_anh');
     for (const n of T.delivery_followups) { const o = S.delivery_followups.get(n.id);
       if (!o) { ev(n.invoice_id, 'fu_tao', { loai: n.kind, name: n.name, unit: n.unit, sl: n.qty }); continue; }
-      if (o.status !== n.status) ev(n.invoice_id, n.status === 'xong' ? 'fu_xong' : n.status === 'huy' ? 'fu_huy' : 'fu_hoan_tac', { loai: n.kind, name: n.name, ref: n.resolved_ref || null, tien: n.resolved_amount ?? null, note: n.note || null });
+      if (o.status !== n.status) ev(n.invoice_id, n.status === 'xong' ? 'fu_xong' : n.status === 'huy' ? 'fu_huy' : 'fu_hoan_tac',   // tệp 325: huỷ / hoàn tác lưu số, đơn vị, tiền (như trigger app__gh_ev_fu)
+        n.status === 'huy' ? { loai: n.kind, name: n.name, unit: n.unit, sl: n.qty, tien: n.amount ?? null, note: n.note || null }
+          : n.status === 'cho' ? { loai: n.kind, name: n.name, unit: n.unit, sl: n.qty, tien: (o.status === 'xong' ? o.resolved_amount : n.amount) ?? null, tu: o.status }
+          : { loai: n.kind, name: n.name, ref: n.resolved_ref || null, tien: n.resolved_amount ?? null, note: n.note || null });
     }
     T.delivery_events = T.delivery_events.filter((e) => T.delivery_invoices.some((i) => i.id === e.invoice_id));
   };
@@ -899,20 +919,24 @@ export function makeNh(T, me) {
         done: F.filter((f) => f.status !== 'cho' && (rng ? fd(f) && fd(f) >= p_from && fd(f) <= p_to : String(f.resolved_at || f.created_at).startsWith(p_month))).map(fuJson),
         money: money() ? monthTotal(p_branch, p_month) : null, kt: can('ke_toan'), today: today() };
     },
-    app_gh_bu_lines({ p_followup }) {
+    app_gh_bu_lines({ p_followup }) {   // tệp 325: chỉ hàng nhận dư ngoài hoá đơn (phiếu hàng thừa tách ra / lần nhận không hoá đơn đã đối soát), cùng món, đủ số; 45 ngày từ ngày phiếu thiếu
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
-      const f = T.delivery_followups.find((x) => x.id === p_followup); const norm = (x) => String(x || '').trim().toUpperCase();
-      return T.delivery_lines.filter((l) => { const i = T.delivery_invoices.find((d) => d.id === l.invoice_id); return i && i.branch_id === f.branch_id && i.id !== f.invoice_id && i.doc_no && l.qty_invoice != null && !l.bu_followup_id && i.work_date >= f.created_at.slice(0, 10); })
-        .map((l) => { const i = T.delivery_invoices.find((d) => d.id === l.invoice_id); return { line_id: l.id, invoice_id: i.id, doc_no: i.doc_no, work_date: i.work_date, name: l.name, unit: l.unit, qty: l.qty_invoice, amount: l.amount, same: norm(l.name) === norm(f.name) }; })
-        .sort((a, b) => Number(b.same) - Number(a.same));
+      const f = T.delivery_followups.find((x) => x.id === p_followup); if (!f) return [];
+      const w = (T.delivery_invoices.find((d) => d.id === f.invoice_id) || {}).work_date || String(f.created_at).slice(0, 10);
+      const end = new Date(Date.parse(w) + 45 * 864e5).toISOString().slice(0, 10);
+      return T.delivery_lines.map((l) => ({ l, i: T.delivery_invoices.find((d) => d.id === l.invoice_id) }))
+        .filter(({ l, i }) => i && i.branch_id === f.branch_id && i.id !== f.invoice_id && !i.doc_no && i.recon_at && i.work_date >= w && i.work_date <= end && !buTayLoi(f, l))
+        .sort((a, b) => String(a.i.work_date).localeCompare(String(b.i.work_date)) || a.i.id - b.i.id || a.l.sort - b.l.sort)
+        .map(({ l, i }) => ({ line_id: l.id, invoice_id: i.id, doc_no: null, split: !!i.split_from, work_date: i.received_date || i.work_date, name: l.name, unit: l.unit, qty: l.qty_checked ?? l.qty_received, du: guDu(l), amount: l.amount ?? null, same: true }));
     },
     app_gh_fu_resolve({ p_id, p_line, p_ref, p_amount, p_note }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       const f = T.delivery_followups.find((x) => x.id === p_id); if (!f || f.status !== 'cho') throw new Error('Mục này đã xử lý rồi.');
+      const k0 = fuKhoa(f.invoice_id); if (k0) throw new Error(k0);   // tệp 325
       if (f.kind === 'bu' && buHas(f.id)) throw new Error(BU_HAS);
       if (f.kind === 'bu') { const l = T.delivery_lines.find((x) => x.id === p_line); const i = l && T.delivery_invoices.find((d) => d.id === l.invoice_id);
-        if (!i || i.branch_id !== f.branch_id || !i.doc_no) throw new Error('Chọn dòng hàng giao bù trong phiếu xuất của cùng cơ sở.'); if (l.bu_followup_id) throw new Error('Dòng này đã được dùng cho món giao bù khác.');
-        l.bu_followup_id = f.id; Object.assign(f, { status: 'xong', resolved_invoice_id: i.id, resolved_line_id: l.id, resolved_amount: l.amount, resolved_month: i.work_date.slice(0, 7) });
+        const k1 = i && fuKhoa(i.id); if (k1) throw new Error(k1); const m = buTayLoi(f, l); if (m) throw new Error(m);   // tệp 325: chỉ hàng dư ngoài hoá đơn, cùng món, đủ số
+        l.bu_followup_id = f.id; Object.assign(f, { status: 'xong', resolved_invoice_id: i.id, resolved_line_id: l.id, resolved_amount: l.amount ?? null, resolved_month: i.work_date.slice(0, 7) });
       } else { if (!(p_ref || '').trim()) throw new Error('Ghi số hoá đơn bổ sung.'); if (p_amount == null || p_amount < 0) throw new Error('Nhập số tiền hoá đơn bổ sung.');
         Object.assign(f, { status: 'xong', resolved_ref: p_ref.trim(), resolved_amount: p_amount, resolved_month: today().slice(0, 7) }); }
       Object.assign(f, { resolved_at: now(), resolved_by: me.account_id, note: (p_note || '').trim() || null });
@@ -920,13 +944,15 @@ export function makeNh(T, me) {
     app_gh_fu_cancel({ p_id, p_reason }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       const f = T.delivery_followups.find((x) => x.id === p_id); if (!f || f.status !== 'cho') throw new Error('Mục này đã xử lý rồi.');
-      if (!(p_reason || '').trim()) throw new Error('Ghi lý do huỷ.');
+      const k = fuKhoa(f.invoice_id); if (k) throw new Error(k);   // tệp 325
       if (buHas(f.id)) throw new Error(BU_HAS);
+      if (!lyDoRo(p_reason)) throw new Error(LY_DO);   // tệp 325: hỏi lý do sau cùng
       Object.assign(f, { status: 'huy', note: p_reason.trim(), resolved_at: now(), resolved_by: me.account_id });
     },
     app_gh_fu_undo({ p_id }) {
       if (!can('ke_toan')) throw new Error('Bạn không có quyền.');
       const f = T.delivery_followups.find((x) => x.id === p_id); if (!f || f.status === 'cho') return;
+      const k = fuKhoa(f.invoice_id) || fuKhoa(f.resolved_invoice_id); if (k) throw new Error(k);   // tệp 325: cả phiếu chứa dòng hàng bù
       if (f.resolved_how === 'nhan_bu') throw new Error('Món này đóng bằng hàng giao bù kế toán đã chốt — kế toán bấm Bỏ chốt ở trang Hàng hoá (dòng "Hàng thiếu" của phiếu gốc) để mở lại.');   // tệp 323
       T.delivery_lines.filter((l) => l.bu_followup_id === f.id).forEach((l) => { l.bu_followup_id = null; });
       Object.assign(f, { status: 'cho', resolved_invoice_id: null, resolved_line_id: null, resolved_ref: null, resolved_amount: null, resolved_month: null, resolved_at: null, resolved_by: null });

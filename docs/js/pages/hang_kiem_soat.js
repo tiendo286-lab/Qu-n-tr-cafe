@@ -1,6 +1,7 @@
 // Hàng hoá › Kiểm soát (bước 104, anh Tiến chốt 15/11/2026) — kế toán kho theo dõi sau đối soát:
-//  * Chờ giao bù: món nhận THIẾU so với phiếu xuất → kho giao bù ở lần sau (hoá đơn gốc giữ nguyên). Kế toán chỉ ra dòng hàng giao bù
-//    trong phiếu xuất sau → dòng đó không tính tiền.
+//  * Chờ giao bù: món nhận THIẾU so với phiếu xuất → kho giao bù ở lần sau (hoá đơn gốc giữ nguyên). Bấm tay "Đã giao bù" (tệp 325) chỉ chọn
+//    hàng nhận dư ngoài hoá đơn (chưa có phiếu xuất), cùng món, đủ số → không đổi tiền. Huỷ cần lý do rõ (ít nhất 3 chữ), lưu Lịch sử phiếu;
+//    phiếu đã trả kho / Chủ đã tích / đã tích "Đã nhập kho IVT" thì khoá (máy chủ trả 'khoa' — câu lý do).
 //  * Chờ hoá đơn bổ sung: món nhận THỪA → tính thêm tiền, kế toán lên hoá đơn bổ sung cho kho (ghi số hoá đơn + số tiền).
 //  * Tiền tháng: tổng phiếu xuất − hàng giao bù (không tính tiền) + hoá đơn bổ sung = phải trả kho tổng.
 import { render as rerender } from '../app.js?v=2026.12.19.3';
@@ -9,6 +10,7 @@ import { rpc } from '../sb.js?v=2026.12.19.3';
 import { dmy, fmt } from '../tien.js?v=2026.12.19.3';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.19.3';
 import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.19.3';
+import { LY_DO_HUY, lyDoRo } from '../hang_ly_do.js?v=2026.12.19.3';
 import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.19.3';
 
 export const perm = ['ke_toan', 'doi_soat'];
@@ -46,11 +48,12 @@ export async function render({ params }) {
   const done = (C.done || []).filter((f) => inF(f)); const M = C.money; const kt = !!C.kt;
   const from = (f) => html`<span class="st-meta">${f.doc_no ? `phiếu ${f.doc_no}` : 'lần giao'}${f.work_date ? ` · ${dmy(f.work_date).slice(0, 5)}` : ''}${f.days > 0 ? html` · <b class="${f.days >= 7 ? 'ks-old' : ''}">chờ ${f.days} ngày</b>` : ''}</span>`;
   const hasBu = (f) => f.kind === 'bu' && Number(f.bu_got) > 0;   // tệp 210: món đã có lần nhận hàng giao bù → xử lý ở phiếu gốc, không ghép tay / huỷ ở đây
-  const item = (f, btn) => html`<div class="ks-row" data-f="${f.id}"><div class="grow"><b>${f.name}</b>${f.extra ? html` <span class="pill off">ngoài phiếu</span>` : ''} · ${f.kind === 'bu' ? 'thiếu' : f.extra ? 'nhận' : 'thừa'} <b>${q3(f.qty)} ${f.unit || ''}</b>${f.extra ? html` · <b class="ks-old">chưa có giá</b>` : f.amount != null ? html` · <span class="st-meta">tạm tính ${money(f.amount)}</span>` : ''}<br>${from(f)}${f.note ? html`<span class="st-meta"> · ${f.note}</span>` : ''}${hasBu(f) ? html`<br><a class="ks-bu" href="#/hang-hoa/doi-soat?xem=${f.invoice_id}">🔁 đã nhận bù ${q3(f.bu_got)}/${q3(f.qty)} ${f.unit || ''}${f.bu_wait ? ' — chờ quản lý xác nhận' : ''} ›</a>` : ''}</div>
-      ${kt && !hasBu(f) ? html`<span class="ks-act">${btn}<button type="button" class="btn sm secondary ks-cancel">Huỷ…</button></span>` : ''}</div>`;
+  const lock = (f) => (f.khoa ? html`<br><span class="ks-lock">🔒 ${f.khoa}</span>` : '');   // tệp 325: phiếu đã trả kho / Chủ đã tích / đã tích IVT → không huỷ / xử lý / hoàn tác
+  const item = (f, btn) => html`<div class="ks-row" data-f="${f.id}"><div class="grow"><b>${f.name}</b>${f.extra ? html` <span class="pill off">ngoài phiếu</span>` : ''} · ${f.kind === 'bu' ? 'thiếu' : f.extra ? 'nhận' : 'thừa'} <b>${q3(f.qty)} ${f.unit || ''}</b>${f.extra ? html` · <b class="ks-old">chưa có giá</b>` : f.amount != null ? html` · <span class="st-meta">tạm tính ${money(f.amount)}</span>` : ''}<br>${from(f)}${f.note ? html`<span class="st-meta"> · ${f.note}</span>` : ''}${hasBu(f) ? html`<br><a class="ks-bu" href="#/hang-hoa/doi-soat?xem=${f.invoice_id}">🔁 đã nhận bù ${q3(f.bu_got)}/${q3(f.qty)} ${f.unit || ''}${f.bu_wait ? ' — chờ quản lý xác nhận' : ''} ›</a>` : ''}${lock(f)}</div>
+      ${kt && !hasBu(f) && !f.khoa ? html`<span class="ks-act">${btn}<button type="button" class="btn sm secondary ks-cancel">Huỷ…</button></span>` : ''}</div>`;
   const doneRow = (f) => html`<div class="ks-row ks-done" data-f="${f.id}"><div class="grow"><span class="pill ${f.status === 'huy' ? 'mute' : 'ok'}">${f.status === 'huy' ? 'Đã huỷ' : f.kind === 'bu' ? 'Đã giao bù' : 'Đã có HĐ bổ sung'}</span>
-      <b>${f.name}</b> · ${q3(f.qty)} ${f.unit || ''}<br><span class="st-meta">${f.status === 'huy' ? `Lý do: ${f.note || ''}` : f.kind === 'bu' && f.how === 'nhan_bu' ? `đã nhận hàng giao bù${f.bu_at ? ' ' + dmy(String(f.bu_at).slice(0, 10)).slice(0, 5) : ''}${f.bu_by ? ' · ' + f.bu_by : ''} · không tính thêm tiền` : f.kind === 'bu' ? `giao bù trong phiếu ${f.resolved_doc || '?'}${f.resolved_amount != null ? ` · không tính ${money(f.resolved_amount)}` : ''}` : `HĐ ${f.resolved_ref || ''}${f.resolved_amount != null ? ` · ${money(f.resolved_amount)}` : ''}`}${f.status !== 'huy' && f.note ? ` · ${f.note}` : ''} · ${f.resolved_by || ''} ${f.resolved_at ? dmy(String(f.resolved_at).slice(0, 10)).slice(0, 5) : ''}</span></div>
-      ${f.how === 'nhan_bu' ? html`<span class="ks-act"><a class="btn sm secondary" href="#/hang-hoa/doi-soat?xem=${f.invoice_id}">Xem phiếu ›</a></span>` : kt ? html`<span class="ks-act"><button type="button" class="btn sm secondary ks-undo">Hoàn tác</button></span>` : ''}</div>`;
+      <b>${f.name}</b> · ${q3(f.qty)} ${f.unit || ''}${f.status === 'huy' && f.amount != null && !f.extra ? ` · ${money(f.amount)}` : ''}<br><span class="st-meta">${f.status === 'huy' ? `Lý do: ${f.note || ''}` : f.kind === 'bu' && f.how === 'nhan_bu' ? `đã nhận hàng giao bù${f.bu_at ? ' ' + dmy(String(f.bu_at).slice(0, 10)).slice(0, 5) : ''}${f.bu_by ? ' · ' + f.bu_by : ''} · không tính thêm tiền` : f.kind === 'bu' ? (f.resolved_doc ? `giao bù trong phiếu ${f.resolved_doc}${f.resolved_amount != null ? ` · không tính ${money(f.resolved_amount)}` : ''}` : 'giao bù bằng hàng nhận dư ngoài hoá đơn · không đổi tiền') : `HĐ ${f.resolved_ref || ''}${f.resolved_amount != null ? ` · ${money(f.resolved_amount)}` : ''}`}${f.status !== 'huy' && f.note ? ` · ${f.note}` : ''} · ${f.resolved_by || ''} ${f.resolved_at ? dmy(String(f.resolved_at).slice(0, 10)).slice(0, 5) : ''}</span>${lock(f)}</div>
+      ${f.how === 'nhan_bu' ? html`<span class="ks-act"><a class="btn sm secondary" href="#/hang-hoa/doi-soat?xem=${f.invoice_id}">Xem phiếu ›</a></span>` : kt && !f.khoa ? html`<span class="ks-act"><button type="button" class="btn sm secondary ks-undo">Hoàn tác</button></span>` : ''}</div>`;
   return {
     title: 'Kiểm soát hàng hoá',
     html: html`${KS_CSS}${LOC_CSS}<div class="ks-wrap"><div class="page-head"><div><h1>Kiểm soát hàng hoá</h1><div class="sub">Sau khi quản lý đối soát: món <b>thiếu</b> chờ kho giao bù (hoá đơn giữ nguyên), món <b>thừa</b> chờ kế toán lên hoá đơn bổ sung. Cuối tháng xem tiền phải trả kho.</div></div></div>
@@ -68,7 +71,7 @@ export async function render({ params }) {
         ${nb.map((x) => html`<div class="ks-row" data-i="${x.id}"><div class="grow"><b>${x.doc_no || 'Chưa có phiếu xuất'}</b> · nhận ${x.received_at ? dmy(String(x.received_at).slice(0, 10)).slice(0, 5) : ''}${x.received_by ? ` · ${x.received_by}` : ''}<br><span class="st-meta">NV ghi: ${x.deliv_note || '—'}</span></div>
           ${kt ? html`<span class="ks-act"><label class="btn sm">Tải hoá đơn bù ›<input type="file" class="ks-bufile" accept="image/*,application/pdf" hidden></label></span>` : ''}</div>`)}</section>` : ''}
       <section class="card ks-sec"><div class="ks-h"><b>⏳ Chờ giao bù</b><span class="pill ${bu.length ? 'warn' : 'mute'}">${bu.length}</span></div>
-        <div class="st-meta">Món nhận thiếu. Khi kho giao bù, bấm "Đã giao bù" và chọn dòng hàng đó trong phiếu xuất sau (dòng đó sẽ không tính tiền).</div>
+        <div class="st-meta">Món nhận thiếu (kho còn nợ). Kho mang bù thì nhân viên nhận ở dòng "Hàng thiếu" của phiếu gốc. Hàng bù đã nằm trong một lần nhận dư ngoài hoá đơn thì bấm "Đã giao bù" và chọn lần nhận đó — không đổi tiền.</div>
         ${bu.length ? bu.map((f) => item(f, html`<button type="button" class="btn sm ks-bu">Đã giao bù ›</button>`)) : html`<div class="st-meta ks-empty">Không có món nào chờ giao bù.</div>`}</section>
       <section class="card ks-sec"><div class="ks-h"><b>🧾 Chờ hoá đơn bổ sung</b><span class="pill ${bs.length ? 'warn' : 'mute'}">${bs.length}</span></div>
         <div class="st-meta">Món nhận thừa → tính thêm tiền. Kế toán lên hoá đơn bổ sung cho kho rồi ghi số hoá đơn + số tiền.</div>
@@ -85,18 +88,16 @@ export async function render({ params }) {
         const f = fOf(b); let L = [];
         try { L = await rpc('app_gh_bu_lines', { p_followup: f.id }); } catch (e) { showSaved(e.message, true); return; }
         const dl = dialog(html`<form class="stack" style="gap:8px;width:min(480px, calc(100vw - 40px))"><h2 style="margin:0">Đã giao bù · ${f.name}</h2>
-          <div class="st-meta">Thiếu ${q3(f.qty)} ${f.unit || ''} ở ${f.doc_no ? 'phiếu ' + f.doc_no : 'lần giao'}${f.work_date ? ' ' + dmy(f.work_date).slice(0, 5) : ''}. Chọn dòng hàng kho giao bù trong phiếu xuất sau của ${BR.code}:</div>
-          <div class="ks-cands">${L.length ? L.map((l, i) => html`<label class="ks-cand ${l.same ? 'same' : ''}"><input type="radio" name="ln" value="${l.line_id}" ${i === 0 && l.same ? 'checked' : ''}><span><b>${l.name}</b> · ${q3(l.qty)} ${l.unit || ''}<br><span class="st-meta">phiếu ${l.doc_no} · ${dmy(l.work_date).slice(0, 5)}${l.amount != null ? ' · ' + money(l.amount) : ''}</span></span></label>`)
-            : html`<div class="alert warn" style="margin:0">Chưa có phiếu xuất nào sau ngày thiếu hàng. Kế toán tải phiếu xuất giao bù ở tab Phiếu xuất trước (kho ghi riêng 1 dòng hàng giao bù).</div>`}</div>
+          <div class="st-meta">Thiếu ${q3(f.qty)} ${f.unit || ''} ở ${f.doc_no ? 'phiếu ' + f.doc_no : 'lần giao'}${f.work_date ? ' ' + dmy(f.work_date).slice(0, 5) : ''}. Chỉ chọn được hàng <b>nhận dư ngoài hoá đơn</b> (chưa có phiếu xuất) của ${BR.code}, cùng món, đủ số còn thiếu — không đổi tiền.</div>
+          <div class="ks-cands">${L.length ? L.map((l, i) => html`<label class="ks-cand same"><input type="radio" name="ln" value="${l.line_id}" ${i === 0 ? 'checked' : ''}><span><b>${l.name}</b> · dư <b>${q3(l.du)} ${l.unit || ''}</b><br><span class="st-meta">${l.split ? 'hàng thừa tách ra' : 'lần nhận không hoá đơn'}${l.work_date ? ' · nhận ' + dmy(l.work_date).slice(0, 5) : ''}</span></span></label>`)
+            : html`<div class="alert warn" style="margin:0">Chưa có lần nhận nào dư đủ ${q3(f.qty)} ${f.unit || ''} ${f.name} ngoài hoá đơn. Kho mang bù thì nhân viên nhận ở dòng "Hàng thiếu" của phiếu gốc; hàng bù về cùng chuyến hàng mới thì quản lý ghi "tính là giao bù" khi soát.</div>`}</div>
           <input class="input sm" name="nt" placeholder="Ghi chú (không bắt buộc)"><div class="ks-err"></div>
           <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Đóng</button>${L.length ? html`<button class="btn sm" type="submit">Lưu đã giao bù</button>` : ''}</div></form>`);
         const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
         fm.addEventListener('submit', async (e) => { e.preventDefault(); const ln = fm.querySelector('input[name=ln]:checked');
-          if (!ln) { err(dl, 'Chọn dòng hàng giao bù.'); return; }
-          // a4.31 (anh Tiến 02/12): dòng giao bù nhiều hơn số còn nợ → cả dòng không tính tiền, hỏi lại trước khi lưu
-          const pick = L.find((l) => String(l.line_id) === ln.value);
-          if (pick && Number(pick.qty) > Number(f.qty) && !confirm(`Dòng ${pick.name} có ${q3(pick.qty)} ${pick.unit || ''}, nhiều hơn số còn nợ ${q3(f.qty)} ${f.unit || ''}.\nLưu làm giao bù thì CẢ DÒNG không tính tiền. Vẫn lưu?`)) return;
-          try { await rpc('app_gh_fu_resolve', { p_id: f.id, p_line: Number(ln.value), p_ref: null, p_amount: null, p_note: fm.nt.value }); dl.close(); flash('Đã ghi giao bù — dòng hàng đó không tính tiền.'); rerender(); }
+          if (!ln) { err(dl, 'Chọn lần nhận có hàng dư.'); return; }
+          // tệp 325: chỉ hàng dư ngoài hoá đơn (chưa có phiếu xuất) → không đổi tiền; bỏ câu hỏi a4.31 "CẢ DÒNG không tính tiền"
+          try { await rpc('app_gh_fu_resolve', { p_id: f.id, p_line: Number(ln.value), p_ref: null, p_amount: null, p_note: fm.nt.value }); dl.close(); flash('Đã ghi giao bù — không đổi tiền.'); rerender(); }
           catch (er) { err(dl, er.message); } });
       }));
       $$('.ks-hd').forEach((b) => b.addEventListener('click', () => {
@@ -116,13 +117,14 @@ export async function render({ params }) {
       }));
       $$('.ks-cancel').forEach((b) => b.addEventListener('click', () => {
         const f = fOf(b);
-        const dl = dialog(html`<form class="stack" style="gap:8px;width:min(420px, calc(100vw - 40px))"><h2 style="margin:0">Huỷ theo dõi · ${f.name}</h2>
-          <div class="st-meta">Dùng khi không cần giao bù / không lên hoá đơn bổ sung (vd: kho đã trừ tiền, nhân viên đếm nhầm…).</div>
-          <label class="field"><span>Lý do (bắt buộc)</span><input class="input" name="rs" autocomplete="off"></label><div class="ks-err"></div>
+        const dl = dialog(html`<form class="stack" style="gap:8px;width:min(440px, calc(100vw - 40px))"><h2 style="margin:0">Huỷ theo dõi · ${f.name}</h2>
+          <div class="ks-huy"><b>${f.kind === 'bu' ? 'Thiếu' : f.extra ? 'Nhận' : 'Thừa'} ${q3(f.qty)} ${f.unit || ''}</b>${f.amount != null && !f.extra ? html` · tạm tính <b>${money(f.amount)}</b>` : ''}<br><span class="st-meta">${f.doc_no ? 'phiếu ' + f.doc_no : 'lần giao'}${f.work_date ? ' · ' + dmy(f.work_date).slice(0, 5) : ''}</span></div>
+          <div class="st-meta">Dùng khi không cần giao bù / không lên hoá đơn bổ sung (vd: kho đã trừ tiền, nhân viên đếm nhầm…). Lần huỷ lưu mãi trong <b>Lịch sử phiếu</b>: ai huỷ, lúc nào, món, số, tiền, lý do.</div>
+          <label class="field"><span>Lý do (bắt buộc, ít nhất 3 chữ)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: kho đã trừ tiền"></label><div class="ks-err"></div>
           <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Đóng</button><button class="btn sm" type="submit">Huỷ theo dõi</button></div></form>`);
         const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-        fm.addEventListener('submit', async (e) => { e.preventDefault(); if (!fm.rs.value.trim()) { err(dl, 'Ghi lý do.'); return; }
-          try { await rpc('app_gh_fu_cancel', { p_id: f.id, p_reason: fm.rs.value }); dl.close(); rerender(); } catch (er) { err(dl, er.message); } });
+        fm.addEventListener('submit', async (e) => { e.preventDefault(); if (!lyDoRo(fm.rs.value)) { err(dl, LY_DO_HUY); return; }   // tệp 325: cùng luật máy chủ
+          try { await rpc('app_gh_fu_cancel', { p_id: f.id, p_reason: fm.rs.value.trim() }); dl.close(); flash('Đã huỷ — đã lưu vào Lịch sử phiếu.'); rerender(); } catch (er) { err(dl, er.message); } });
       }));
       $$('.ks-bufile').forEach((inp) => inp.addEventListener('change', async () => {
         const file = inp.files[0]; inp.value = ''; if (!file) return; const iid = Number(inp.closest('[data-i]').dataset.i);
@@ -152,5 +154,6 @@ const KS_CSS = html`<style>
   .ks-cands { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
   .ks-cand { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; } .ks-cand.same { border-color: var(--primary); }
   .ks-cand input { margin-top: 3px; width: 18px; height: 18px; flex: 0 0 auto; }
+  .ks-lock { font-size: 13px; color: #92400e; } .ks-huy { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
   @media (max-width: 560px) { .ks-row { flex-direction: column; align-items: stretch; } .ks-act { justify-content: flex-start; } }
 </style>`;
