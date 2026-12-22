@@ -1,8 +1,8 @@
 // Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 209, anh Tiến chốt 29/11/2026).
 // Máy chủ tự ghi mỗi thao tác (ai, lúc nào, số cũ → số mới); web chỉ đọc bằng app_gh_history. Chỉ quản lý / kế toán thấy.
-import { rpc } from './sb.js?v=2026.12.19.3';
-import { dmy } from './tien.js?v=2026.12.19.3';
-import { html, str } from './ui.js?v=2026.12.19.3';
+import { rpc } from './sb.js?v=2026.12.22.2';
+import { dmy } from './tien.js?v=2026.12.22.2';
+import { html, str } from './ui.js?v=2026.12.22.2';
 
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
 const u = (d) => (d.unit ? ' ' + d.unit : '');
@@ -37,8 +37,10 @@ export function hisText(ev) {
     case 'ds_mo_lai': s = 'Mở lại đối soát'; break;
     case 'fu_tao': s = `${d.name}: ${d.loai === 'bu' ? 'chờ giao bù' : 'chờ hoá đơn bổ sung'} ${q3(d.sl)}${u(d)}`; break;
     case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${d.tien != null ? ' · ' + vnd(d.tien) : ''}`; break;
-    case 'fu_huy': s = `Huỷ món chờ ${d.name}${d.note ? ': ' + d.note : ''}`; break;
-    case 'fu_hoan_tac': s = `Hoàn tác ${d.name} về chờ xử lý`; break;
+    // tệp 330: máy chủ lưu thêm số / đơn vị / tiền (người không xem tiền thì không có 'tien'); dòng trước tệp 330 không có số → chữ cũ
+    case 'fu_huy': s = d.sl != null ? `Huỷ món ${d.loai === 'bu' ? 'thiếu' : 'thừa'} ${d.name} ${q3(d.sl)}${u(d)}${d.tien != null ? ' (' + vnd(d.tien) + ')' : ''}${d.note ? ' — lý do: ' + d.note : ''}`
+      : `Huỷ món chờ ${d.name}${d.note ? ': ' + d.note : ''}`; break;
+    case 'fu_hoan_tac': s = `Hoàn tác ${d.name}${d.sl != null ? ' ' + q3(d.sl) + u(d) : ''}${d.tu === 'huy' ? ' (bỏ huỷ)' : d.tu === 'xong' ? ' (bỏ đã xử lý)' : ''} về chờ xử lý`; break;
     case 'bu_nhan': s = `Nhận hàng giao bù ${d.name}: ${q3(d.sl)}${u(d)}`; break;
     case 'bu_xoa': s = `Xoá lần nhận giao bù ${d.name} (${q3(d.sl)}${u(d)})`; break;
     case 'bu_soat': s = Number(d.ql) === Number(d.nv) ? `Quản lý xác nhận giao bù ${d.name}: đúng (${q3(d.nv)}${u(d)})` : `Quản lý đếm lại giao bù ${d.name}: ${q3(d.nv)} → ${q3(d.ql)}${u(d)}${d.note ? ' — ' + d.note : ''}`; break;

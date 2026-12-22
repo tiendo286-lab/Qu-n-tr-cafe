@@ -1,11 +1,11 @@
 // Chốt ca: xem từng ngày (anh Tiến 01/12/2026, thay bảng tuần bước 76) — ba thẻ ca của một cơ sở hoặc bảng cơ sở × ca, bấm để mở phiếu / đối soát ca
-import { can, isManager } from '../app.js?v=2026.12.19.3';
-import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.19.3';
-import { rpc } from '../sb.js?v=2026.12.19.3';
-import { dmy, fmt, noKind } from '../tien.js?v=2026.12.19.3';
-import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.19.3';
-import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.19.3';
-import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.19.3';
+import { can, isManager, state } from '../app.js?v=2026.12.22.2';
+import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.22.2';
+import { rpc } from '../sb.js?v=2026.12.22.2';
+import { dmy, fmt, noKind } from '../tien.js?v=2026.12.22.2';
+import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.22.2';
+import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.22.2';
+import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.22.2';
 
 export const perm = 'chot_ca';
 
@@ -107,8 +107,9 @@ export async function render({ params }) {
   const QUAN = quanOf(rows), cn = chon(QUAN), tat = cn === 'tat', mgr = nhieu(QUAN);
   if (tat) allSet(true); else if (cn) { lsSet(cn); if (params.cn != null && params.cn !== 'tat') allSet(false); }
   const BR = QUAN.find((b) => b.id === cn) || { id: cn, code: '', name: '', ca: [] };
-  const [S2, DSO, DW, DSL, CON, MOC] = await Promise.all([dem ? S : gop(khoang(day, today), tat ? null : cn || null),
+  const [S2, DSO, FT, DW, DSL, CON, MOC] = await Promise.all([dem ? S : gop(khoang(day, today), tat ? null : cn || null),
     isManager() ? rpc('app_ca_doi_so_ngay', { p_date: day }).catch(() => []) : [],   // tệp 280: ca có "Kế toán đổi số" chưa Hoàn thành lại
+    can('doi_soat') || can('ke_toan') ? rpc('app_fabi_tre').catch(() => null) : null,   // tệp 331: quá 1 ngày chưa có file Fabi (máy chủ chưa có hàm / lỗi mạng → không báo)
     ...(cn && !tat ? [rpc('app_ca_debt_week', { p_branch: cn, p_from: day, p_to: day }).catch(() => []),
       rpc('app_ca_ds_tuan', { p_branch: cn, p_from: day, p_to: day }).catch(() => []), rpc('app_ca_ds_con', { p_branch: cn }).catch(() => []),
       rpc('app_ca_mo_ngay', { p_date: day, p_branch: cn }).catch(() => null)] : [[], [], [], null])]);
@@ -158,10 +159,15 @@ export async function render({ params }) {
   const demTat = () => { const n = { xong: 0, chua: 0, miss: 0 }; rows.forEach((s) => { const r = s.report_id && S ? S.o.get(`${s.branch_id}|${day}|${s.shift}`) : null, z = r ? loaiO(r, { d: day, today, chua: false }) : loai(s);
     if (['done', 'ok'].includes(z)) n.xong += 1; else if (z === 'miss') n.miss += 1; else if (['wait', 'hold', 'kt', 'dang', 'warn'].includes(z)) n.chua += 1; });
     return html`${n.xong} ca xong · ${n.chua} ca chưa xong${n.miss ? html` · <b class="neg">${n.miss} thiếu phiếu</b>` : ''}`; };
+  // tệp 331 (anh Tiến 22/12/2026): 19–22/12 máy tải Fabi bị đăng xuất 4 ngày không ai biết → báo đỏ đầu trang cho người đối soát / kế toán
+  const dmNgan = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
+  const fabiTre = FT && Number(FT.so_ca) > 0 ? html`<div class="alert error" id="ccn-fabi" role="alert"><b>⚠ Chưa có file Fabi từ ngày ${dmNgan(FT.tu)}</b> — ${FT.so_ca} ca${Number(FT.so_ngay) > 1 ? ` của ${FT.so_ngay} ngày` : ''}${(FT.quan || []).length ? ` (${FT.quan.join(', ')})` : ''} chưa đối soát được.
+    Máy tự tải Fabi chưa chạy — thường do Fabi bị đăng xuất. ${state.me?.role === 'chu' ? 'Mở tiện ích Đồng bộ C02 trên máy tải Fabi để xem lỗi và lấy bù.' : 'Báo Chủ để mở lại máy tải Fabi.'}
+    <a href="#/ke-toan/fabi">Xem File ca Fabi ›</a></div>` : '';
   const nhanNgay = `${thuNgay(day, today)}${day === today ? ' · Hôm nay' : day === quaMay ? ' · Hôm qua' : ''}`;
   // dòng nhắc nằm DƯỚI ba thẻ ca / bảng (anh Tiến 01/12: để nhân viên thấy ngay ca đang làm)
   const nhac = DO.length ? html`<section class="card ccn-do"><b>Phiếu chưa chốt xong 7 ngày qua</b><div class="ccn-dl">${DO.slice(0, 3).map((x) => html`<button type="button" class="ca-mo ${x.k}" data-b="${x.b}" data-s="${x.s}" data-d="${x.d}" data-id="${x.id || ''}">${tat ? `${x.code} · ` : ''}${thuNgay(x.d, today)} · ${x.s} · ${x.k === 'dang' ? 'đang chốt' : 'thiếu phiếu'} ›</button>`)}${DO.length > 3 ? html`<button type="button" class="ccn-them" data-lich>còn ${DO.length - 3} phiếu nữa, xem lịch</button>` : ''}</div></section>` : '';
-  const body = html`${STYLE}${WSTYLE}${NB_CSS}${ND_CSS}${CCN_CSS}
+  const body = html`${STYLE}${WSTYLE}${NB_CSS}${ND_CSS}${CCN_CSS}${fabiTre}
     <section class="card ccn-bar"><nav class="branch-tabs" aria-label="Cơ sở">${mgr ? html`<a class="${tat ? 'on' : ''}" href="${q({ cn: 'tat' })}" title="Tất cả cơ sở">Tất cả</a>` : ''}${QUAN.map((b) => html`<a class="${cn === b.id ? 'on' : ''}" href="${q({ cn: b.id })}" title="${b.name}">${b.code}</a>`)}</nav>
       <div class="ccn-h"><div class="ccn-d">${day > START ? html`<a class="ccn-mui" id="ccn-tr" href="${q({ ngay: addDays(day, -1) })}" aria-label="Ngày trước">◀</a>` : html`<span class="ccn-mui tat" aria-disabled="true">◀</span>`}
           <button type="button" class="ccn-ng" id="ccn-ngay" aria-expanded="false" data-ngay="${day}">${nhanNgay} ▾</button>

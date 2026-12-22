@@ -1,5 +1,13 @@
 # Đồng bộ C02 chi tiết từng ca
 
+**Bản 0.3.11 — tự đăng nhập lại Fabi** (anh Tiến 22/12/2026; Fabi trên Mac mini bị đăng xuất từ sáng 19/12, 4 ngày không có file Fabi, 48 ca không đối soát được mà không ai biết):
+- Cuối cửa sổ tiện ích có mục **Tự đăng nhập Fabi khi bị đăng xuất**: anh gõ tài khoản Fabi riêng cho máy (chỉ quyền xem báo cáo — anh chọn tạo tài khoản riêng) + mật khẩu, bấm Lưu. Tài khoản phải là email hoặc số điện thoại (Fabi báo vậy). Không hiện lại mật khẩu đã lưu; có nút Xoá.
+- Lưu ở khoá riêng `fabiLogin` của `chrome.storage.local` trên máy đó — KHÔNG nằm trong `state` (trang web đọc `state` qua cầu nối), không vào nhật ký, không lên kho mã, chỉ gửi vào trang đăng nhập Fabi.
+- Khi tab Fabi bị đưa về trang `/login` (lúc mở hoặc giữa chừng): tiện ích điền hai ô, bấm Đăng nhập, chờ rời trang đăng nhập rồi chạy lại bước đang làm (không tính vào 3 lần thử).
+- Sai mật khẩu: đọc câu báo của Fabi, 30 phút sau mới thử lại (tránh Fabi khoá tài khoản); lưu lại tài khoản thì thử ngay. Vừa đăng nhập xong (dưới 3 phút) lại bị đá ra: dừng, báo "có thể đang đăng nhập ở nơi khác".
+- Fabi có chặn đăng nhập từ trình duyệt tự động ("Hệ thống không hỗ trợ đăng nhập từ trình duyệt tự động") — thấy khi thử bằng Chrome chạy ngầm của Playwright, CHƯA biết Chrome thường có bị chặn không. Gặp câu đó thì tiện ích thôi hẳn (không thử lại, không tìm cách lách), báo anh đăng nhập tay; lưu lại tài khoản mới thử lại.
+- Web kèm theo (tệp 331): trang Chốt ca báo đỏ khi quá 1 ngày chưa có file Fabi.
+
 Bản 0.3.0 (23/11/2026) sửa theo giao diện Fabi mới (từ khoảng 18/11 tiện ích dừng ở lỗi "Fabi đổi bộ lọc ngày", nên 18–22/11 không có tệp ca):
 - Trang báo cáo chuyển sang đường dẫn `/micro/report/revenue/revenue/shift` (vẫn nhận đường dẫn cũ). Ô ngày nay là ô nhập chữ ("23/11/2026 - 23/11/2026"); mở ra là lịch 2 tháng có nút "Hôm qua".
 - Ngày hôm qua: vẫn bấm nút "Hôm qua". Ngày khác: bấm ngày trên lịch (bấm 2 lần cho ngày đầu và ngày cuối, tự lùi tháng nếu cần, có nút Áp dụng thì bấm). Trước khi đọc bảng luôn kiểm dòng "Báo cáo được tính từ <ngày> 00:00 - <ngày> 23:59" và mọi dòng trong bảng đúng ngày đó.
@@ -23,7 +31,7 @@ Bản 0.1.1 đã được nạp trên Chrome máy làm việc, dùng cùng phạ
 
 Bộ thử dữ liệu giả đạt 92 kiểm tra, bổ sung: trước 08:15 không chạy; thức muộn chạy bù; cùng ngày đã xong không nhập lại khi mở Chrome; hai lệnh đồng thời chỉ khởi tạo một lượt; Dừng khi chờ hoặc đang mở tab không bắt đầu nhập ca kế tiếp; mất bộ file sau khi nhập một phần thì báo lỗi, tải lại bỏ qua ca đã xác minh. Các tình huống này được thử bằng mô phỏng, không thay thế kiểm tra trên máy thật. Bản 0.1.1 sửa cách xử lý Dừng và khóa các lệnh khởi tạo đồng thời.
 
-Tiện ích Chrome dùng phiên Fabi và phiên Milano trong cùng hồ sơ Chrome. Không lưu mật khẩu, cookie, khóa quản trị Supabase hay token đăng nhập. Không cần D05, Gmail hay thay đổi máy chủ. Máy và Chrome cần chạy, có mạng; lịch Chrome không đánh thức máy ngủ. Fabi cần tab đang hoạt động để tải dữ liệu, nên tiện ích chuyển qua lại giữa tab Fabi và Milano khi chạy.
+Tiện ích Chrome dùng phiên Fabi và phiên Milano trong cùng hồ sơ Chrome. Không lưu cookie, khóa quản trị Supabase hay token đăng nhập; mật khẩu chỉ lưu khi anh tự gõ ở mục Tự đăng nhập Fabi (bản 0.3.11, chỉ trên Chrome của máy đó). Không cần D05, Gmail hay thay đổi máy chủ. Máy và Chrome cần chạy, có mạng; lịch Chrome không đánh thức máy ngủ. Fabi cần tab đang hoạt động để tải dữ liệu, nên tiện ích chuyển qua lại giữa tab Fabi và Milano khi chạy.
 
 ## Cài và kiểm tra
 

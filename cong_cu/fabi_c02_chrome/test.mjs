@@ -69,14 +69,18 @@ export async function runTests() {
   };
   // Ngày có thêm 1 ca 0 đồng mở thừa ở cuối trang 2 (giờ mở ngày hôm trước, chưa đóng).
   const withThua = (ps) => ps.map((p) => ({ ...p, total: 13, rows: p.page === 2 ? [...p.rows, { short: '#ZZZZ9', open: '01/01/2000 23:59', close: '', device: 'POS', zero: true }] : p.rows }));
-  async function harness({ fail = false, missingStore = false, navigationReturnsNull = false, savedState, minutes = 495, beforeCreate, total = 12, saved = () => 'khop', failDay, web = () => ({}), thua = null } = {}) {
+  async function harness({ fail = false, missingStore = false, navigationReturnsNull = false, savedState, minutes = 495, beforeCreate, total = 12, saved = () => 'khop', failDay, web = () => ({}), thua = null, fabiOut = false, account = null, goodPass = 'mat-khau-gia', outAfterLists = null, blockAuto = false } = {}) {
     const local = savedState ? { state: structuredClone(savedState) } : {}, session = {}, tabs = new Map();
+    if (account) local.fabiLogin = structuredClone(account);
+    // 0.3.11: Fabi giả bị đăng xuất → mọi trang Fabi chuyển về trang đăng nhập cho tới khi đăng nhập đúng mật khẩu.
+    const LOGIN = 'https://fabi.ipos.vn/login?redirect=%2Freport%2Frevenue%2Frevenue%2Fshift', fabi = { out: fabiOut, logins: 0, lists: 0 };
+    const fabiUrl = (url) => (fabi.out && url?.startsWith('https://fabi.ipos.vn/') ? LOGIN : url);
     const time = { ...core.vnClock(), minutes }; let startup, message, installed;
     let id = 1, uploaded = 0, previewed = 0, checked = 0; const lists = [];
     const area = (store) => ({
-      get: async (key) => ({ [key]: structuredClone(store[key]) }),
+      get: async (key) => Object.fromEntries([].concat(key).map((k) => [k, structuredClone(store[k])])),   // như Chrome: một khoá hoặc danh sách khoá
       set: async (data) => Object.assign(store, structuredClone(data)),
-      remove: async (key) => { delete store[key]; },
+      remove: async (key) => { for (const k of [].concat(key)) delete store[k]; },
     });
     const context = vm.createContext({ ...core, installWebBridge, vnClock: () => ({ ...time }), console, Date, URL, Uint8Array, atob, btoa, setTimeout, crypto: webcrypto,
       fabiPage: function fabiPage() {}, milanoPage: function milanoPage() {},
@@ -84,8 +88,8 @@ export async function runTests() {
         storage: { local: area(local), session: area(session) },
         action: { setBadgeText: async () => {} },
         tabs: {
-          create: async ({ url }) => { if (beforeCreate) await beforeCreate(); const t = { id: id++, url, status: 'complete' }; tabs.set(t.id, t); return t; },
-          update: async (n, { url }) => { if (url) tabs.get(n).url = url; },
+          create: async ({ url }) => { if (beforeCreate) await beforeCreate(); const t = { id: id++, url: fabiUrl(url), status: 'complete' }; tabs.set(t.id, t); return t; },
+          update: async (n, { url }) => { if (url) tabs.get(n).url = fabiUrl(url); },
           get: async (n) => { if (!tabs.has(n)) throw Error('Đã đóng tab'); return tabs.get(n); },
           remove: async (n) => { tabs.delete(n); },
         },
@@ -94,6 +98,10 @@ export async function runTests() {
           if (failDay && func.name === 'fabiPage' && arg?.day === failDay) throw Error('Lỗi thử nghiệm ngày ' + failDay);
           let result;
           if (func.name === 'fabiPage') {
+            if (command === 'login') { fabi.logins++; if (arg.pass === goodPass) { fabi.out = false; tabs.get(target.tabId).url = core.FABI; } return [{ result: { submitted: true } }]; }
+            if (command === 'loginMsg') return [{ result: { msg: blockAuto ? 'Hệ thống không hỗ trợ đăng nhập từ trình duyệt tự động. Vui lòng đăng nhập bằng trình duyệt thông thường.' : 'Sai tài khoản hoặc mật khẩu' } }];
+            if (tabs.get(target.tabId).url.startsWith(LOGIN)) return [{ result: { pageError: 'Fabi cần đăng nhập lại trên tab vừa mở.' } }];
+            if (command === 'list' && outAfterLists != null && ++fabi.lists > outAfterLists && !fabi.kicked) { fabi.kicked = true; fabi.out = true; tabs.get(target.tabId).url = LOGIN; return [{ result: { pageError: 'Chưa mở được danh sách C02. Fabi có thể cần đăng nhập.' } }]; }
             if (command === 'list') { lists.push(structuredClone(arg)); result = (thua == null ? pagesFor(arg.day, total) : withThua(pagesFor(arg.day, total)))[arg.page - 1]; }
             if (command === 'open') {
               const url = core.FABI + '-detail?store=TEST&shift_id=TEST' + arg.open.slice(0, 10).replace(/\D/g, '') + arg.short.slice(1);
@@ -118,7 +126,7 @@ export async function runTests() {
     });
     new vm.Script(source).runInContext(context);
     const run = (s) => vm.runInContext(s, context);
-    return { run, local, session, time, startup: () => startup(), installed: (reason) => installed({ reason }), closeTab: (n) => tabs.delete(n), tabIds: () => [...tabs.keys()], tabCount: () => tabs.size, count: () => ({ uploaded, previewed, checked }), lists: () => lists,
+    return { run, local, session, time, fabi: () => fabi, startup: () => startup(), installed: (reason) => installed({ reason }), closeTab: (n) => tabs.delete(n), tabIds: () => [...tabs.keys()], tabCount: () => tabs.size, count: () => ({ uploaded, previewed, checked }), lists: () => lists,
       send: (type) => new Promise((resolve) => message({ type }, { id: 'test' }, resolve)) };
   }
   const h = await harness();
@@ -393,6 +401,50 @@ export async function runTests() {
   await dead.run("control({ type: 'audit' })"); await finish(dead);
   check(() => assert.equal(dead.local.state.run.status, 'error')); // không hỏi được web (hết phiên…) thì dừng
   check(() => assert.equal(dead.count().uploaded, 0));
+  // 0.3.11 (22/12/2026): Fabi bị đăng xuất 19–22/12 không ai biết → tự đăng nhập lại bằng tài khoản lưu ở khung tiện ích.
+  const ACC = { user: 'may-milano', pass: 'mat-khau-gia', at: Date.now() - 1000 };
+  const drives = async (x, n) => { for (let i = 0; i < n && x.local.state.run?.status === 'running'; i++) await x.run('drive()'); };
+  const li1 = await harness({ fabiOut: true, account: ACC });
+  await li1.run("start('preview')"); await drives(li1, 3);
+  check(() => assert.equal(li1.local.state.run.status, 'success'));
+  check(() => assert.equal(li1.local.state.run.results.length, 12));
+  check(() => assert.equal(li1.fabi().logins, 1));
+  check(() => assert.ok(li1.local.fabiLoginLog.okAt > 0));
+  check(() => assert.ok(!JSON.stringify(li1.local.state).includes(ACC.pass))); // mật khẩu không nằm trong state (web đọc state qua cầu nối)
+  check(() => assert.ok(!JSON.stringify(li1.local.state).includes(ACC.user)));
+  const li2 = await harness({ fabiOut: true });   // chưa lưu tài khoản → dừng, báo rõ
+  await li2.run("start('preview')"); await drives(li2, 5);
+  check(() => assert.equal(li2.local.state.run.status, 'error'));
+  check(() => assert.match(li2.local.state.run.message, /Fabi bị đăng xuất/));
+  check(() => assert.equal(li2.fabi().logins, 0));
+  const li3 = await harness({ fabiOut: true, account: { ...ACC, pass: 'sai' } });   // sai mật khẩu → thử 1 lần, 30 phút sau mới thử lại
+  await li3.run('LOGIN_WAIT = 700'); await li3.run("start('preview')"); await drives(li3, 5);
+  check(() => assert.equal(li3.local.state.run.status, 'error'));
+  check(() => assert.equal(li3.fabi().logins, 1));
+  check(() => assert.match(li3.local.state.run.message, /30 phút sau|Sai tài khoản hoặc mật khẩu/));
+  check(() => assert.equal(li3.local.fabiLoginLog.msg, 'Sai tài khoản hoặc mật khẩu'));
+  await li3.run("start('preview')"); await drives(li3, 5);
+  check(() => assert.equal(li3.fabi().logins, 1)); // trong 30 phút không thử lại (tránh Fabi khoá tài khoản)
+  check(() => assert.match(li3.local.state.run.message, /30 phút sau/));
+  li3.local.fabiLogin = { ...ACC, at: Date.now() };   // anh lưu lại đúng mật khẩu → thử ngay
+  await li3.run("start('preview')"); await drives(li3, 3);
+  check(() => assert.equal(li3.local.state.run.status, 'success'));
+  check(() => assert.equal(li3.fabi().logins, 2));
+  const li4 = await harness({ account: ACC, outAfterLists: 3 });   // đang chạy thì bị đá ra → tự vào lại, chạy tiếp, không tốn lần thử
+  await li4.run("start('preview')"); await drives(li4, 4);
+  check(() => assert.equal(li4.local.state.run.status, 'success'));
+  check(() => assert.equal(li4.local.state.run.results.length, 12));
+  check(() => assert.equal(li4.fabi().logins, 1));
+  // Fabi từ chối đăng nhập tự động → thôi hẳn (kể cả sau 30 phút), không thử lách; lưu lại tài khoản mới thử lại.
+  const li5 = await harness({ fabiOut: true, account: ACC, goodPass: 'khong-bao-gio-dung', blockAuto: true });
+  await li5.run('LOGIN_WAIT = 700'); await li5.run("start('preview')"); await drives(li5, 5);
+  check(() => assert.equal(li5.local.state.run.status, 'error'));
+  check(() => assert.match(li5.local.state.run.message, /không cho tiện ích tự đăng nhập/));
+  check(() => assert.equal(li5.local.fabiLoginLog.blocked, true));
+  li5.local.fabiLoginLog.failAt -= 31 * 60000; li5.local.fabiLogin.at -= 40 * 60000;   // 31 phút sau lần bị từ chối (tài khoản lưu từ trước đó)
+  await li5.run("start('preview')"); await drives(li5, 5);
+  check(() => assert.equal(li5.fabi().logins, 1));
+  check(() => assert.match(li5.local.state.run.message, /đăng nhập tay/));
   passed += await validationTests(day, core.STORES[0]);
   passed += await bridgeTests();
   return { passed, note: 'Dữ liệu giả; chưa thay thế kiểm tra Chrome/Fabi/Milano thật.' };

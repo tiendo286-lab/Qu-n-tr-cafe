@@ -12,6 +12,9 @@ export function makeLct(T, me, CA) {
   const O = {
     // tệp 280 (luật chốt tiền đợt 4): kế toán đổi số — window.__DSO = { [mã ca]: [{ nguon, by, at, cu, moi, da_mo_lai, bo_chot_tien, thang_bo, ghi_chu, xong_at }] }
     app_ca_doi_so({ p_report }) { log.push(['doi_so', p_report]); return DSO_OK() ? ((window.__DSO || {})[p_report] || []) : []; },
+    // tệp 331: quá 1 ngày chưa có file Fabi — bài thử gán window.__FTRE = { tu, den, so_ca, so_ngay, quan, moi_nhat } (không gán → không trễ).
+    // Như máy chủ: chỉ người có quyền Kế toán / Đối soát nhận số, người khác null.
+    app_fabi_tre() { return me.perms?.ke_toan || me.perms?.doi_soat ? (window.__FTRE || null) : null; },
     app_ca_doi_so_ngay({ p_date }) {
       if (!DSO_OK()) return []; const D = window.__DSO || {};
       return Object.keys(D).filter((id) => (D[id] || []).some((x) => !x.xong_at) && ((T.shift_reports || []).find((r) => String(r.id) === id) || {}).work_date === p_date).map(Number);
