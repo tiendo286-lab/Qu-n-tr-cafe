@@ -95,6 +95,9 @@ cp "$D/flow_hb324.js" "$W/test/"   # tệp 324: hàng bù về cùng chuyến h�
 cp "$D/flow_hh_rs19.js" "$W/test/"   # rà soát giao hàng 19/12 đợt 1: quản lý chỉ giao việc hàng, món thiếu đóng không có hàng bù, Việc của tôi mọi tháng, Bỏ tích theo tháng
 cp "$D/flow_ks325.js" "$W/test/"   # tệp 330 (rà soát giao hàng 19/12 đợt 2): Kiểm soát — huỷ cần lý do rõ, khoá sau IVT / Chủ tích / đã trả, "Đã giao bù" chỉ hàng dư ngoài hoá đơn
 cp "$D/flow_cs_ql.js" "$W/test/"   # 22/12 việc nhỏ rà soát giao hàng: quản lý cơ sở chỉ thấy quán được giao ở ô chọn cơ sở (Hàng hoá, Nhận hàng, Giao bù; Tạo phiếu giao giữ mọi quán)
+cp "$D/flow_gh_d4.js" "$W/test/"   # rà soát giao hàng đợt 4 (22/12): màn nhận hàng — số lẻ, tick lại món đã chụp, chặn trùng món ngoài phiếu, ĐVT, hỏi lại số gấp 10 lần
+cp "$D/flow_ivt_d4.js" "$W/test/"   # rà soát giao hàng đợt 4: trang Hàng hoá — "✓ Đúng cả ảnh" ở phiếu không hoá đơn
+cp "$D/flow_px_d4.js" "$W/test/"   # rà soát giao hàng đợt 4: tải Excel phiếu xuất — "0.500", tổng khác hỏi lại, đổi quán đã nhớ hỏi lại
 cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành thẻ của Kế toán · flow_qk294 (tệp 294)
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được

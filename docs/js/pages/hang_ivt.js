@@ -11,7 +11,7 @@ import { render as rerender } from '../app.js?v=2026.12.22.6';
 import { buocCua, canhTraKho, daXem, dongCon, ghepPhieu, locPhieu, nhacBuCo, thangKhac, thieuCho, tongHop } from '../hang_ivt_tinh.js?v=2026.12.22.6';
 import { csKhac } from '../hh_cs.js?v=2026.12.22.6';
 import { signLinks } from './ke_toan_hoa_don.js?v=2026.12.22.6';
-import { numOf, qs } from './giao_hang.js?v=2026.12.22.6';
+import { hoiGap, numOf, qs, xa10 } from './giao_hang.js?v=2026.12.22.6';
 import { HH_CSS, thangSel } from './hang_hoa.js?v=2026.12.22.6';
 import { buTruHop, theoQuan, tongBang, traKhoHop, TT_CSS } from './hang_thanh_toan.js?v=2026.12.22.6';
 import { BUOC_CSS, thanhBuoc } from '../hang_buoc.js?v=2026.12.22.6';
@@ -142,11 +142,13 @@ const mm = (m, ...c) => html`<div class="ivt-m"><b>${m.ten}</b>${c}</div>`;
 // Gọi đúng các hàm máy chủ màn Soát ảnh đang dùng: app_nh_check · app_nh_uncheck · app_gh_recon_done.
 let CAN = () => false;
 const soatDuoc = (p) => !!(CAN('doi_soat') && p.goc && !p.goc.recon_at && p.goc.state !== 'dang_chuyen' && !p.cu);
+// món lệch phiếu ở bước quản lý soát (khung ①) — dùng chung cho "✓ Đúng cả ảnh" (đợt 4: phiếu không hoá đơn bấm không ăn vì so với số phiếu trống = 0)
+const lechQL = (d, l) => !!d.doc_no && (l.qty_invoice == null ? Number(l.qty_received ?? 0) > 0 : Number(l.qty_received ?? 0) !== Number(l.qty_invoice));
 function soatQL(p) {
   const d = p.goc; const L = d.lines || []; const doc = !!d.doc_no; const byId = new Map(L.map((l) => [l.id, l]));
   const nvOf = (l) => Number(l.qty_received ?? 0); const qOf = (l) => Number(l.qty_checked ?? l.qty_received ?? 0);
   const isEx = (l) => doc && l.qty_invoice == null;
-  const isLech = (l) => doc && (isEx(l) ? nvOf(l) > 0 : nvOf(l) !== Number(l.qty_invoice));
+  const isLech = (l) => lechQL(d, l);
   const S1 = L.filter(isLech); const S2 = L.filter((l) => !isLech(l));
   const photoOf = (l) => (d.photos || []).find((ph) => (ph.lines || []).includes(l.id));
   const sai = (l) => l.checked_at && l.qty_checked != null && Number(l.qty_checked) !== nvOf(l);
@@ -279,7 +281,7 @@ async function soatBam(e) {
   if (b.classList.contains('ql-dung')) return chay(async () => { const l = byId.get(Number(b.dataset.l)); const r = await rpc('app_nh_check', { p_line: l.id, p_qty: null, p_note: null }); dat(l, r && r.qty != null ? r.qty : l.qty_received); ve(); });
   if (b.classList.contains('ql-bo')) return chay(async () => { const l = byId.get(Number(b.dataset.l)); await rpc('app_nh_uncheck', { p_line: l.id }); l.checked_at = null; l.qty_checked = null; l.check_note = null; ve(); });
   if (b.classList.contains('ql-anh')) return chay(async () => { const ph = (d.photos || []).find((x) => x.id === Number(b.dataset.ph));
-    for (const lid of (ph.lines || [])) { const l = byId.get(lid); if (l && !l.checked_at && (l.qty_invoice == null ? 0 : Number(l.qty_invoice)) === Number(l.qty_received ?? 0)) { const r = await rpc('app_nh_check', { p_line: lid, p_qty: null, p_note: null }); dat(l, r && r.qty != null ? r.qty : l.qty_received); } }
+    for (const lid of (ph.lines || [])) { const l = byId.get(lid); if (l && !l.checked_at && !lechQL(d, l)) { const r = await rpc('app_nh_check', { p_line: lid, p_qty: null, p_note: null }); dat(l, r && r.qty != null ? r.qty : l.qty_received); } }
     showSaved('Đã soát cả ảnh'); ve(); });
   if (b.classList.contains('ql-xong')) return chay(async () => { const r = await rpc('app_gh_recon_done', { p_id: d.id }) || {};
     flash(`Đã xác nhận soát xong ${d.doc_no || ''}${r.bu ? ` — ${r.bu} món chờ kho mang sang` : ''}${r.tach ? ` — ${r.tach} món thừa chờ kho làm phiếu IVT` : ''}.`);
@@ -295,6 +297,7 @@ async function soatBam(e) {
   mot(f, async () => { const qv = numOf(f.q.value); const nt = f.nt.value.trim();
     if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số mình thấy.</div>`); return; }
     if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao thấy khác.</div>`); return; }
+    if (xa10(qv, nv, l.qty_invoice) && !hoiGap(l.name, qv, Number(nv) > 0 ? nv : l.qty_invoice, l.unit, Number(nv) > 0 ? 'nhân viên ghi' : 'phiếu')) return;   // đợt 4: gõ nhầm dấu chấm / phẩy
     try { const r = await rpc('app_nh_check', { p_line: l.id, p_qty: qv, p_note: nt }); dat(l, r && r.qty != null ? r.qty : qv, nt); dl.close(); ve(); }
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }
@@ -326,6 +329,7 @@ async function ktBam(b, box, p) {
   mot(f, async () => { const qv = numOf(f.q.value); const nt = f.nt.value.trim();
     if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số cuối.</div>`); return; }
     if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao chọn số này.</div>`); return; }
+    { const g = [q, ktSo.nv(l), l.qty_invoice].find((x) => Number(x) > 0); if (xa10(qv, q, ktSo.nv(l), l.qty_invoice) && !hoiGap(l.name, qv, g, l.unit, g === q ? 'quản lý thấy' : g === l.qty_invoice ? 'phiếu' : 'nhân viên ghi')) return; }   // đợt 4
     try { await chon(l, qv, nt); dl.close(); moLai(p); }
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }
@@ -521,6 +525,7 @@ async function buKtBam(b) {
   mot(fm, async () => { const qv = numOf(fm.q.value); const nt = fm.nt.value.trim();
     if (qv === null || qv < 0) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi số chốt.</div>`); return; }
     if (!nt) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">Ghi chú vì sao chốt số này.</div>`); return; }
+    { const no = buNo(buIts(x), f, bi); const g = [it.ql, it.nv, no].find((v) => Number(v) > 0); if (xa10(qv, it.ql, it.nv, no) && !hoiGap(f.name, qv, g, f.unit, g === no ? 'kho còn nợ' : g === it.ql ? 'quản lý thấy' : 'nhân viên ghi')) return; }   // đợt 4
     try { await goi(qv, nt, false); dl.close(); moLai(p); }
     catch (er) { dl.querySelector('.ql-err').innerHTML = str(html`<div class="alert error">${er.message}</div>`); } });
 }

@@ -40,8 +40,11 @@ export default async ({ sleep, out }) => {
     $('#gh-ps').click(); await sleep(2500);
     check(!$('#gh-pick .gh-sel') && !txt($('#gh-pick .gh-err')), 'Lưu ảnh 4 món được' + (txt($('#gh-pick .gh-err')) ? ' — lỗi: ' + txt($('#gh-pick .gh-err')) : ''));
     await shoot();
-    const rows2 = $$('#gh-pick .gh-sel');
+    // 22/12 (rà soát giao hàng đợt 4): món đã chụp hiện riêng trong khung "Món đã chụp ảnh" (tick thêm ghi TỔNG) — danh sách chính vẫn chỉ món chưa chụp
+    const rows2 = $$('#gh-pick .gh-sel').filter((r) => !r.closest('.gh-cov'));
     check(rows2.length === 2, 'Ảnh 2: còn 2 món chưa chụp (' + rows2.length + ')');
+    const cov2 = $$('#gh-pick .gh-cov .gh-sel');
+    check(cov2.length === 4 && /Món đã chụp ảnh/.test(txt($('#gh-pick .gh-cov'))), 'Ảnh 2: 4 món đã chụp nằm riêng ở khung "Món đã chụp ảnh" (' + cov2.length + ')');
     check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, 'Không tràn ngang');
   } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
   out.push({ route: 'gh4', title: seen.join(' · '), errs: fails });
