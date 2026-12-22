@@ -116,7 +116,9 @@ export default async ({ sleep, out }) => {
       check(/đã nhận hàng giao bù/.test(ks), 'Kiểm soát: món Sữa ghi "đã nhận hàng giao bù"');
       check(/đã nhận bù 1\/2 Kg/.test(ks), 'Kiểm soát: món Cam ghi "đã nhận bù 1/2 Kg"');
       const camRow = all('.ks-row').find((x) => /Cam thử/.test(txt(x)));
-      check(camRow && !camRow.querySelector('.ks-cancel'), 'Kiểm soát: món đã có lần nhận bù không còn nút ghép tay / Huỷ');
+      // tệp 337 (anh Tiến 22/12 duyệt): kế toán đã chốt mọi lần nhận bù mà còn thiếu → chỉ còn nút "Huỷ phần còn lại…" (không ghép tay, không Huỷ cả món)
+      check(camRow && !camRow.querySelector('button.ks-bu') && ![...camRow.querySelectorAll('.ks-cancel')].some((b) => !/Huỷ phần còn lại/i.test(txt(b))) && (!me.perms.ke_toan || [...camRow.querySelectorAll('.ks-cancel')].some((b) => /Huỷ phần còn lại/i.test(txt(b)))),
+        'Kiểm soát: món đã có lần nhận bù không còn nút ghép tay / Huỷ cả món — chỉ còn "Huỷ phần còn lại…" (' + (camRow ? [...camRow.querySelectorAll('button')].map((b) => b.className + ':' + txt(b)).join(' | ') : 'không thấy dòng Cam') + ')');
       check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, 'Kiểm soát không tràn ngang');
     }
   } catch (e) { fails.push('LỖI ' + (e.stack || e)); }
