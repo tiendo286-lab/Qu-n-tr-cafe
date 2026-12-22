@@ -22,13 +22,13 @@
 //   batMay({ id, may })    → máy bắt đầu thêm lịch: đếm lần thử (lần sau thấy "có sẵn" = máy đã thêm ở lần trước); 0 = việc không còn chờ (Chủ vừa huỷ) → bỏ qua.
 //   ketMay / nkMay         → máy báo kết quả từng việc / ghi nhật ký.  choTinhLai(month) → { duoc, vi }.  thayMay(month) → { thay, kiem } sau khi lấy file mới.
 // KHÔNG tính lại luật x2 / trừ / phạt (vùng khoá 2): chỉ đọc phieuHrm / phieuTrangThai / bangLuongNgay qua viecTuan.
-import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.22.7';
-import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.22.7';
-import { apDungGhep } from './bln_cuoi.js?v=2026.12.22.7';
-import { xlsx } from './excel.js?v=2026.12.22.7';
-import { kiemThang } from './bln_kiem.js?v=2026.12.22.7';
-import { anhHrm, banViec, catLuot, cungViec, fileCuNgay, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soThay, thangCua, thayTren, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.22.7';
-import { rpc } from './sb.js?v=2026.12.22.7';
+import { HRM_CS, phieuHrm, phieuTrangThai } from './bang_cong_hrm_tinh.js?v=2026.12.22.8';
+import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?v=2026.12.22.8';
+import { apDungGhep } from './bln_cuoi.js?v=2026.12.22.8';
+import { xlsx } from './excel.js?v=2026.12.22.8';
+import { kiemThang } from './bln_kiem.js?v=2026.12.22.8';
+import { anhHrm, banViec, catLuot, cungViec, fileCuNgay, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soThay, thangCua, thayTren, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.22.8';
+import { rpc } from './sb.js?v=2026.12.22.8';
 
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`, dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
 const thangOk = (m) => { if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m || ''))) throw Error('Tháng không hợp lệ.'); };
