@@ -78,6 +78,7 @@ export const NGAY_CSS = `
 #bln .bln-nut.r{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0;margin:0;color:#2b211b;font-weight:400;font-size:13px;text-align:left;border-radius:0;white-space:normal;cursor:pointer}
 #bln .bln-nut.r::before{content:'';flex:0 0 13px;height:13px;border:1.5px solid #6b5d52;border-radius:50%;box-sizing:border-box;background:#fff}
 #bln .bln-nut.r:hover::before{border-color:#9a5a2b;background:#f6e7d6}#bln .bln-nut.r:disabled{opacity:.5}
+#bln .bln-goiy{font-size:12px;color:#1f4f82;font-weight:600;line-height:1.35;margin:1px 0 3px}#bln .bln-nut.r.goiy{font-weight:700;color:#1f4f82}#bln .bln-nut.r.goiy::before{border:2px solid #1f4f82;background:#e8f0fa}
 #bln .bln-lk.ht{color:#b45309;margin-left:4px}
 #bln .bln-tich{display:flex;gap:6px;align-items:flex-start;color:#5b3fa8;cursor:pointer;margin:2px 0}#bln .bln-tich b{font-weight:700}
 #bln .bln-tich input{accent-color:#6d4bc2;margin-top:2px;width:15px;height:15px;flex:0 0 auto}
@@ -175,7 +176,7 @@ const nhanChu = (r, gc = '') => [...(r.nhan || []).filter((n) => NHAN[n] && !(LA
 const nhanHtml = (r, gc = '') => { const ds = nhanChu(r, gc); return ds.length || r.maWeb ? html`<div class="bln-ghi bln-nhan">${r.maWeb ? html`<span data-maweb="${r.maWeb}">mã web ${r.maWeb}</span>${ds.length ? ' · ' : ''}` : ''}${ds.join(' · ')}</div>` : ''; };
 
 // nút chọn kiểu nút tròn của bản vẽ (data-link: 'bu' = Bù vào web / Bỏ bù — thêm data-bu / data-bobu để dùng hàm Bù sẵn có của trang)
-const nutChon = (b) => html`<button type="button" class="bln-nut r${b.cach === 'tu_sua' ? ' ch' : ''}" data-chon="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bu="${b.k}"` : ''}>${b.chu}</button>`;
+const nutChon = (b) => html`<button type="button" class="bln-nut r${b.cach === 'tu_sua' ? ' ch' : ''}${b.goiY ? ' goiy' : ''}" data-chon="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bu="${b.k}"` : ''}>${b.chu}</button>`;
 const nutHoan = (b) => html`<button type="button" class="bln-lk ht" data-hoan="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bobu="${b.k}"` : ''}>Hoàn tác</button>`;
 // ô tích một việc máy — chữ "Máy" đậm như bản vẽ (đã chốt: khoá, kèm chữ trạng thái trong sổ máy của ngày)
 const chuMay = (c) => { const m = /^(Máy)(\s.*)$/.exec(c || ''); return m ? html`<b>${m[1]}</b>${m[2]}` : c; };
@@ -186,7 +187,7 @@ const xlHtml = (x, o) => {
   if (x.nhom === 'c') { const m = /^Theo HRM( · )?(.*)$/.exec(x.ly || ''); return m ? html`<span class="bln-chip-h">Theo HRM</span><span class="mo">${m[2]}</span>` : html`<span class="mo">${x.ly}</span>`; }
   const da = []; for (const c of x.cho) if (c.xong && !da.some((b) => b.k === c.xong.k && b.chu === c.xong.chu)) da.push(c.xong);
   return html`${da.map((b) => html`<div class="bln-da"><span class="ok">✓ ${b.chu}</span>${o.khoa ? '' : html` ${nutHoan(b)}`}</div>`)}${x.con
-    ? html`<div class="bln-can"><div class="cam">${x.ly}</div>${o.khoa ? '' : html`<div class="bln-rs">${x.nut.map(nutChon)}</div>`}${x.mk ? html`<div class="mo bln-mk">${x.mk}</div>` : ''}</div>` : ''}${x.tich.map((t) => tichHtml(t, o))}`;
+    ? html`<div class="bln-can"><div class="cam">${x.ly}</div>${x.goiY ? html`<div class="bln-goiy">${x.goiY}</div>` : ''}${o.khoa ? '' : html`<div class="bln-rs">${x.nut.map(nutChon)}</div>`}${x.mk ? html`<div class="mo bln-mk">${x.mk}</div>` : ''}</div>` : ''}${x.tich.map((t) => tichHtml(t, o))}`;
 };
 
 // ---- chi tiết khi bấm vào dòng: Mục · Web · HRM, rồi nhãn, phiếu web (+ phiếu nhập tay), phiếu HRM, chi tiết nguồn HRM

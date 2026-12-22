@@ -55,6 +55,12 @@ export function makeBln(T, me, CA) {
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p_month || '')) throw new Error('Tháng không hợp lệ (dạng 2026-11).');
       return { la_chu: me.role === 'chu', hom_nay: homNay(), nk_thang: {}, thang_chot: !thangMo(`${p_month}-01`), ngay: cacNgay(p_month).map(muc) };
     },
+    // tệp 340 (23/12/2026): người mới — 2 ngày đi làm đầu tiên (chỉ đọc); bài thử đặt window.__BLN.moi = { id người: [ngày 1, ngày 2] }
+    app_bln_nguoi_moi({ p_month }) {
+      if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng xem bảng lương theo ngày.');
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p_month || '')) throw new Error('Tháng không hợp lệ (dạng 2026-11).');
+      return JSON.parse(JSON.stringify(S().moi || {}));
+    },
     app_bln_ngay_doc({ p_ngay }) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng xem đối soát lương HRM.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_ngay || '')) throw new Error('Ngày không hợp lệ.');

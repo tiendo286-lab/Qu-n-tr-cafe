@@ -443,5 +443,24 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
     ok(x.cho.length === 1 && x.cho[0].loai === 'thieu_cc' && x.ly === 'Thiếu chấm công' && J(chu(x)) === J(['Anh tự sửa trên HRM']), `XG6. chỉ thiếu chấm công (không có câu HRM không có ca) → giữ câu "Thiếu chấm công" như cũ (${J({ ly: x.ly, nut: chu(x) })})`); }
 }
 
+// ---- NM. người mới — 2 ngày thử việc (anh Tiến 23/12/2026, chọn bằng nút: 2 ngày đi làm đầu tiên · không lương · chỉ đánh dấu, anh vẫn bấm · chỉ khi HRM không có công)
+//      ctx.moi = app_bln_nguoi_moi: { id người: [ngày đi làm thứ 1, ngày thứ 2] }
+{ const chuT = 'HRM chưa có ca này — thêm ca / bổ sung chấm công trên HRM', kt = khoaThu(901, D, 501), kv = khoaNghiViec(901, D, 501);
+  const r = R({ hrm: null, lech: [chuT], thu: { k: kt, chu: chuT, duyet: false, da: 0, het: false }, nv: { k: kv, chu: chuT, duyet: false }, tt: 'lech' });
+  const x1 = xuLy(r, C0({ moi: { 901: [D, '2026-12-08'] } })), x2 = xuLy(r, C0({ moi: { 901: ['2026-12-06', D] } }));
+  ok(x1.goiY === 'Người mới — ngày thử việc thứ 1/2 (2 ngày đầu không lương)' && x2.goiY === 'Người mới — ngày thử việc thứ 2/2 (2 ngày đầu không lương)',
+    `NM1. ngày đi làm thứ 1 / thứ 2 của người mới, HRM không có ca → chữ gợi ý (${J([x1.goiY, x2.goiY])})`);
+  ok(J(x1.nut.map((b) => [b.chu, !!b.goiY])) === J([['Thử việc, không lương', true], ['Nghỉ việc, không lương', false], ['Anh tự thêm trên HRM', false]]) && x1.chon === null && x1.con === 1,
+    `NM2. chỉ làm nổi nút Thử việc, KHÔNG tự chọn — anh vẫn bấm (${J({ nut: x1.nut, chon: x1.chon, con: x1.con })})`);
+  const x3 = xuLy(r, C0({ moi: { 901: ['2026-12-05', '2026-12-06'] } })), x4 = xuLy(r, C0()), x5 = xuLy(r, C0({ moi: { 902: [D] } }));
+  ok(!x3.goiY && !x4.goiY && !x5.goiY && !x3.nut.some((b) => b.goiY), `NM3. ngày thứ 3 trở đi / không có số người mới / người khác → không gợi ý (${J([x3.goiY, x4.goiY, x5.goiY])})`);
+  const da = xuLy({ ...r, lech: [], thu: { ...r.thu, duyet: true }, nhan: ['tv'], web: W0({ luong: 0, luongGoc: 115000 }) }, C0({ duyet: new Set([kt]), moi: { 901: [D] } }));
+  ok(!da.goiY && da.chon?.chu === '✓ Thử việc, không lương', `NM4. đã bấm Thử việc → không còn chữ gợi ý (${J(da.goiY)})`);
+  const het = xuLy({ ...r, thu: { ...r.thu, het: true, da: 2 } }, C0({ moi: { 901: [D] } }));
+  ok(het.goiY === 'Người mới — ngày thử việc thứ 1/2, nhưng đã tích đủ 2 lần Thử việc trong tháng' && !chu(het).includes('Thử việc, không lương'),
+    `NM5. người mới mà đã hết lượt tích Thử việc → ghi rõ, không có nút (${J(het.goiY)})`);
+  const coCong = xuLy(R({ hrm: H0(), lech: [] }), C0({ moi: { 901: [D] } }));
+  ok(!coCong.goiY, `NM6. HRM đã có công (HRM trả lương) → không gợi ý (${J(coCong.goiY)})`); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

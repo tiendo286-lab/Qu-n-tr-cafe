@@ -114,6 +114,7 @@ export async function render({ params, me }) {
   let W = null, loiW = '';
   let CVT = null, BU = null, G = [];   // G = mã thử việc đã ghép với mã HRM (app_bc_ma_ghep)   // BU = app_bc_hrm_bu_ds { can, ds } (tệp 303)
   let BT = null, loiBT = '';   // BT = app_bln_thang { la_chu, hom_nay, nk_thang, thang_chot, ngay: [mục ngày: chua_duyet, file_moi, chot, trang, do_n, may…] } (chốt lương theo ngày)
+  let MOI = {};   // MOI = app_bln_nguoi_moi { id người: [ngày đi làm thứ 1, thứ 2] } — người mới, 2 ngày thử việc (anh Tiến 23/12/2026)
   let HS = null, loiHS = '';   // HS = app_hrm_so_thang { tuan_chot, so } (tệp 312): tuần đã Chốt tuần + sổ máy sửa HRM của tháng
   let [D, X, H, KT, F] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }).catch(() => null), rpc('app_ca_helpers').catch(() => null),
     rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []), nhoDoc(month),
@@ -122,6 +123,7 @@ export async function render({ params, me }) {
     rpc('app_bc_hrm_bu_ds', { p_month: month }).then((r) => { BU = r; }).catch(() => {}),
     rpc('app_bln_thang', { p_month: month }).then((r) => { BT = r; }).catch((e) => { loiBT = e?.message || String(e); }),
     rpc('app_bc_ma_ghep').then((r) => { G = Array.isArray(r) ? r : []; }).catch(() => {}),
+    rpc('app_bln_nguoi_moi', { p_month: month }).then((r) => { MOI = r && typeof r === 'object' && !Array.isArray(r) ? r : {}; }).catch(() => {}),
     rpc('app_hrm_so_thang', { p_month: month }).then((r) => { HS = r; }).catch((e) => { loiHS = e.message || String(e); })]);
   apDungGhep(W, D, G);   // ghép mã TV → mã HRM trước khi so / lập phiếu
   const NN = [...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id));
@@ -164,7 +166,7 @@ export async function render({ params, me }) {
   // ngày được lập phiếu tiền ăn thông ca (phần việc 7): mọi ngày của tháng (tuần Chốt tuần cũ mở khoá khi lên bản mới — anh Tiến chốt 19/12 "Mở khoá, chốt từng ngày")
   const tcNgay = () => new Set(ds);
   const rowsOf = (d) => B?.ngay?.[d]?.rows || [];
-  const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, dem: B, can: CAN, V: viecNgay(V, d), hoan: (HS?.so || []).filter((s) => String(s.ngay) === String(d)) });
+  const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, moi: MOI, dem: B, can: CAN, V: viecNgay(V, d), hoan: (HS?.so || []).filter((s) => String(s.ngay) === String(d)) });
   const trangAll = () => (B ? cacTrang({ ds, homNay, muc: (d) => MUC.get(d), rowsOf, ctxOf: ctxNgay }) : []);
   tinh();
   let TT = trangAll(), ngay = ds.includes(params.ngay) ? params.ngay : ngayMo(TT, homNay, ds), loc = 'tat', moDong = null, hienKhop = false;   // hienKhop: ngày đã chốt — hiện cả dòng khớp

@@ -170,7 +170,8 @@ const khoaCuaItem = (k) => String(k ?? '').replace(/^lich:/, 'phat:');   // vi�
 // ---- một dòng: chỗ bất thường, nút chọn, ô tích việc máy, số đích
 // ctx = { duyet: Set khoá đã bấm, boTich: Set khoá blb, viec / bo / khop: việc máy CỦA DÒNG (viecTuan), d, thuKhac }
 // Trả { nhom: 'khop'|'c'|'b'|'a', ly, nut: [{k, chu, cach, link?}], tich: [{k, ks, chu, bat}], chon: {k, chu}|null, cach, dich, cho: [chỗ B], con: số chỗ B chưa chọn,
-//        goi: việc máy do anh chọn (Máy gỡ lịch kiểu B — viecKieuB · Máy bù cả ca — viecBuCa), mk: 'Máy không bù: <lý do>' (bù cả ca không được) | '' }
+//        goi: việc máy do anh chọn (Máy gỡ lịch kiểu B — viecKieuB · Máy bù cả ca — viecBuCa), mk: 'Máy không bù: <lý do>' (bù cả ca không được) | '',
+//        goiY: 'Người mới — ngày thử việc thứ n/2 …' (ctx.moi, 23/12) | '' }
 //   nut có link: 'bu' (hàm Bù vào web) · 'ghep' (Ghép mã) · 'tm' (sang Trả lương tiền mặt) — không phải khoá app_bc_hrm_xong.
 export function xuLy(r, ctx = {}) {
   const duyet = ctx.duyet || new Set(), boTich = ctx.boTich || new Set(), viec = ctx.viec || [], bo = ctx.bo || [], khop = ctx.khop || [], d = r.d || ctx.d;
@@ -213,9 +214,13 @@ export function xuLy(r, ctx = {}) {
     // "Thiếu chấm công" chỉ có một nút "Anh tự sửa trên HRM" nên luôn phải bấm thêm — thừa): chọn Thử việc / Nghỉ việc / Anh tự thêm là xong dòng, bỏ phạt HRM
     const tcc = co('thieu_cc') || hc === 'Thiếu chấm công' || (lam && r.hrm?.khongCa && num(r.hrm.tu) > 0);
     if (r.thu || (r.nv && r.nv.chu)) {   // web có ca mà HRM không có (đã tích Thử việc / Nghỉ việc thì bangLuongNgay bỏ chữ lệch — vẫn hiện ✓)
-      const nThu = r.thu ? nut(r.thu.k, 'Thử việc, không lương', 'thu') : null, nNv = r.nv ? nut(r.nv.k, 'Nghỉ việc, không lương', 'nghi_viec') : null;
+      // người mới (anh Tiến 23/12/2026): 2 ngày đi làm đầu tiên là thử việc không lương — chỉ ĐÁNH DẤU + làm nổi nút Thử việc, anh vẫn bấm (ctx.moi = app_bln_nguoi_moi)
+      const thuN = r.thu && Array.isArray(ctx.moi?.[r.e]) ? ctx.moi[r.e].slice(0, 2).indexOf(d) + 1 : 0;
+      const nThu = r.thu ? { ...nut(r.thu.k, 'Thử việc, không lương', 'thu'), ...(thuN ? { goiY: true } : {}) } : null, nNv = r.nv ? nut(r.nv.k, 'Nghỉ việc, không lương', 'nghi_viec') : null;
       const duThu = r.thu && (r.thu.duyet || duyet.has(r.thu.k) || (!r.thu.het && demThu(duyet, r.e, r.d, ctx.thuKhac) < THU_TOI_DA));
-      them('them', tcc ? 'HRM không có ca · Thiếu chấm công' : 'HRM không có ca', [...nCa, duThu ? nThu : null, nNv, tsua('them', 'Anh tự thêm trên HRM')], r.thu?.duyet ? nThu : r.nv?.duyet ? nNv : caP, tcc ? { tcc: true } : {}); }
+      const goiY = thuN ? `Người mới — ngày thử việc thứ ${thuN}/2${duThu ? ' (2 ngày đầu không lương)' : ', nhưng đã tích đủ 2 lần Thử việc trong tháng'}` : '';
+      them('them', tcc ? 'HRM không có ca · Thiếu chấm công' : 'HRM không có ca', [...nCa, duThu ? nThu : null, nNv, tsua('them', 'Anh tự thêm trên HRM')], r.thu?.duyet ? nThu : r.nv?.duyet ? nNv : caP,
+        { ...(tcc ? { tcc: true } : {}), ...(goiY ? { goiY } : {}) }); }
     const thieuRa = /^Thiếu check/.test(hc) || co('thieu_ra');
     if ((r.gio || co('gio')) && !coGio && !thieuRa) {
       const big = Number(String(r.gio?.k ?? '').split(':').pop()) || 0, gh = Math.floor(big / 10000) / 100, gw = (big % 10000) / 100, dg = Math.abs(gh - gw);
@@ -297,7 +302,8 @@ export function xuLy(r, ctx = {}) {
   // việc do anh chọn (phần việc 7): "Máy gỡ lịch" của kiểu B → việc gỡ mọi lịch gửi máy lúc Chốt ngày · "Máy bù cả ca" → việc bù cả ca (22/12)
   const goi = [...(boB && daChon.some((c) => c.xong.cach === 'go_lich') ? [viecKieuB({ ...boB, d: boB.d || d })] : []),
     ...(caCach ? [viecBuCa({ ...bo.find(laBuCa), d: bo.find(laBuCa).d || d }, caCach === 'bu_ca_p')] : [])];
-  return { nhom, ly, nut: nutCon, tich, chon, cach, dich, cho, con: conN, goi, mk };
+  const goiY = cho.find((c) => !c.xong && c.goiY)?.goiY || '';   // người mới — ngày thử việc (chữ gợi ý dưới câu cần chọn)
+  return { nhom, ly, nut: nutCon, tich, chon, cach, dich, cho, con: conN, goi, mk, goiY };
 }
 
 // ---- gắn việc máy vào dòng (như ganViec của bln_may.js): cùng người · ca · cơ sở, không có thì cùng người · cơ sở; không có dòng nào → dòng khoản tối giản

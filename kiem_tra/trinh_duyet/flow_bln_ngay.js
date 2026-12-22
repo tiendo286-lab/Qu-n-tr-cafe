@@ -240,6 +240,32 @@ export default async ({ sleep, out }) => {
           window.__BCH_FILE[month].luong.data = L0; window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caX);
           T.shift_reports.splice(T.shift_reports.indexOf(rX), 1); T.shift_report_staff.splice(T.shift_report_staff.indexOf(sX), 1);
         } } }
+    // ---- F15 (23/12/2026 — người mới, 2 ngày thử việc; anh chọn "Chỉ đánh dấu, anh vẫn bấm"): X đi làm HS Tối ngày 10, HRM không có ca, không phạt;
+    //      máy chủ (app_bln_nguoi_moi) báo ngày 10 là ngày đi làm thứ 1 của X → chữ "Người mới — ngày thử việc thứ 1/2", nút Thử việc nổi, KHÔNG tự chọn
+    { const X = E[10], D10 = ng(10);
+      if (!X) ok(false, 'F15. dữ liệu thử thiếu nhân viên thứ 11');
+      else {
+        const rX = { id: 940194, branch_id: br('HS').id, work_date: D10, shift: 'Tối', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: D10 }; T.shift_reports.push(rX);
+        const sX = { id: rX.id * 10, report_id: rX.id, employee_id: X.id, source: 'lich', worked: 1, time_in: '17:30', time_out: '23:00', absent_reason: null, cash_paid: null, role: null, note: null }; T.shift_report_staff.push(sX);
+        const caX = { ...ca(X, rX, '17:30', '23:00', 5.5), d: D10, ca: 'Tối' }; window.__BLN_CA.push(caX);
+        const L0 = window.__BCH_FILE[month].luong.data, wbX = XL.utils.book_new();
+        XL.utils.book_append_sheet(wbX, XL.utils.aoa_to_sheet([...XL.utils.sheet_to_json(wb.Sheets['Lương theo ca'], { header: 1 }), caH(X, ng(3), 'HS', 'Chiều', '12:30', '17:30', 5)]), 'Lương theo ca');
+        window.__BCH_FILE[month].luong.data = docLuongHrm(await docTrang(new File([XL.write(wbX, { type: 'array', bookType: 'xlsx' })], 'Bao-cao-luong.xlsx')));
+        (window.__BLN ||= {}).moi = { [X.id]: [D10, ng(11)] };
+        try {
+          await di(`${url}&ngay=${D10}`, '#bln-ngay'); await moCs('Tối|HS');
+          const o = () => xl(X, 'Tối'), nThu = () => [...(o()?.querySelectorAll('button[data-chon]') || [])].find((b) => txt(b) === 'Thử việc, không lương');
+          ok(/HRM không có ca/.test(txt(o())) && /Người mới — ngày thử việc thứ 1\/2 \(2 ngày đầu không lương\)/.test(txt(o()?.querySelector('.bln-goiy')))
+            && nThu()?.classList.contains('goiy') && !o()?.querySelector('button[data-hoan]') && row(X, 'Tối')?.dataset.nhom === 'b',
+            `F15a. người mới, ngày đi làm thứ 1, HRM không có ca: chữ gợi ý + nút Thử việc nổi, chưa chọn sẵn (${txt(o())})`);
+          const n0 = goi('app_bc_hrm_xong').length; nThu()?.click();
+          await wait(() => /✓ Thử việc, không lương/.test(txt(o())), 60);
+          ok(goi('app_bc_hrm_xong').length === n0 + 1 && !o()?.querySelector('.bln-goiy'), `F15b. anh bấm Thử việc → ✓, hết chữ gợi ý (${txt(o())})`);
+          tran('F15');
+        } finally {
+          delete window.__BLN.moi; window.__BCH_FILE[month].luong.data = L0; window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caX);
+          T.shift_reports.splice(T.shift_reports.indexOf(rX), 1); T.shift_report_staff.splice(T.shift_report_staff.indexOf(sX), 1);
+        } } }
     // ---- G1: file Báo cáo lương — chọn file mới, file sai tháng, file cũ chưa có phần tiền
     { const dat = (f) => { const dt = new DataTransfer(); dt.items.add(f); const i = $('#bln-fl'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); };
       await di(`${url}&ngay=${D}`, '#bln-ngay');
