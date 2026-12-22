@@ -36,9 +36,10 @@ export function hisText(ev) {
     case 'ds_xong': s = 'Xác nhận đối soát xong'; break;
     case 'ds_mo_lai': s = 'Mở lại đối soát'; break;
     case 'fu_tao': s = `${d.name}: ${d.loai === 'bu' ? 'chờ giao bù' : 'chờ hoá đơn bổ sung'} ${q3(d.sl)}${u(d)}`; break;
-    case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${d.tien != null ? ' · ' + vnd(d.tien) : ''}`; break;
+    case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${Number(d.tien) ? ' · ' + vnd(d.tien) : ''}`; break;   // 22/12: không có giá thì không hiện "0 đ"
     // tệp 330: máy chủ lưu thêm số / đơn vị / tiền (người không xem tiền thì không có 'tien'); dòng trước tệp 330 không có số → chữ cũ
-    case 'fu_huy': s = d.sl != null ? `Huỷ món ${d.loai === 'bu' ? 'thiếu' : 'thừa'} ${d.name} ${q3(d.sl)}${u(d)}${d.tien != null ? ' (' + vnd(d.tien) + ')' : ''}${d.note ? ' — lý do: ' + d.note : ''}`
+    // 22/12 (rà soát đợt 2, điểm nhỏ 7): món nhận dư / ngoài hoá đơn gọi đúng "chờ hoá đơn bổ sung" như lúc tạo (không gọi "thừa"); tiền 0 / không có giá thì bỏ
+    case 'fu_huy': s = d.sl != null ? `Huỷ món ${d.loai === 'bu' ? 'thiếu' : 'chờ hoá đơn bổ sung'} ${d.name} ${q3(d.sl)}${u(d)}${Number(d.tien) ? ' (' + vnd(d.tien) + ')' : ''}${d.note ? ' — lý do: ' + d.note : ''}`
       : `Huỷ món chờ ${d.name}${d.note ? ': ' + d.note : ''}`; break;
     case 'fu_hoan_tac': s = `Hoàn tác ${d.name}${d.sl != null ? ' ' + q3(d.sl) + u(d) : ''}${d.tu === 'huy' ? ' (bỏ huỷ)' : d.tu === 'xong' ? ' (bỏ đã xử lý)' : ''} về chờ xử lý`; break;
     case 'bu_nhan': s = `Nhận hàng giao bù ${d.name}: ${q3(d.sl)}${u(d)}`; break;

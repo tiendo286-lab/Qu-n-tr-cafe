@@ -58,6 +58,12 @@ export default async ({ sleep, out }) => {
     const h0 = hisText({ kind: 'fu_huy', data: { loai: 'bu', name: 'Táo', note: 'đã giao' } }); const h1 = hisText({ kind: 'fu_huy', data: { loai: 'bu', name: 'Táo', unit: 'Gói', sl: 4, note: 'kho đã trừ tiền' } });
     const h2 = hisText({ kind: 'fu_hoan_tac', data: { loai: 'bu', name: 'Táo' } });
     check(h0 === 'Huỷ món chờ Táo: đã giao' && h1 === 'Huỷ món thiếu Táo 4 Gói — lý do: kho đã trừ tiền' && h2 === 'Hoàn tác Táo về chờ xử lý', `Chữ lịch sử: dòng cũ giữ chữ cũ, thiếu tiền thì bỏ phần tiền (${h0} | ${h1} | ${h2})`);
+    // 22/12 (rà soát đợt 2, điểm nhỏ 7 — anh Tiến "Làm luôn"): món nhận dư chờ hoá đơn bổ sung không gọi là "thừa" khi huỷ; dòng không có giá không hiện "0 đ"
+    const h3 = hisText({ kind: 'fu_huy', data: { loai: 'hd_bs', name: 'Cốt xả', unit: 'Chai', sl: 2, tien: 0, note: 'kho không làm phiếu' } });
+    const h4 = hisText({ kind: 'fu_huy', data: { loai: 'bu', name: 'Táo', unit: 'Gói', sl: 4, tien: 0, note: 'kho đã trừ tiền' } });
+    const h5 = hisText({ kind: 'fu_xong', data: { loai: 'hd_bs', name: 'Cốt xả', ref: 'HD9', tien: 0 } });
+    check(h3 === 'Huỷ món chờ hoá đơn bổ sung Cốt xả 2 Chai — lý do: kho không làm phiếu' && h4 === 'Huỷ món thiếu Táo 4 Gói — lý do: kho đã trừ tiền' && h5 === 'Đã có hoá đơn bổ sung Cốt xả: số HD9',
+      `Chữ lịch sử: món chờ hoá đơn bổ sung không gọi "thừa", không hiện "0 đ" (${h3} | ${h4} | ${h5})`);
     if (!kt) {
       // ⑤ quản lý chỉ xem
       check(!all('.ks-cancel, button.ks-bu, .ks-undo, .ks-hd').length && /Chỉ kế toán bấm xử lý được/.test(txt($('.ks-wrap'))), 'Quản lý không có nút xử lý, có câu "Chỉ kế toán bấm xử lý được"');
