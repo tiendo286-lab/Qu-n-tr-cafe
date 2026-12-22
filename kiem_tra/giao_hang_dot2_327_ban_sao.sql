@@ -1,5 +1,5 @@
--- Bài thử tệp 325 (rà soát giao hàng — đợt 2) trên BẢN SAO máy chủ:
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/giao_hang_dot2_325_ban_sao.sql
+-- Bài thử tệp 327 (rà soát giao hàng — đợt 2) trên BẢN SAO máy chủ:
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/giao_hang_dot2_327_ban_sao.sql
 -- Mỗi ý in NOTICE "ĐẠT …" hoặc "HỎNG …". Cả bài chạy trong một khối tự hoàn tác (raise 'HOANTAC' rồi bắt) — không để lại dữ liệu.
 -- Vai: quản lý cơ sở 1 (system_role ql), nhân viên được gán cơ sở 1, kế toán + Chủ tạo tạm trong khối. Món "… thử", phiếu XNBTHU325….
 -- Mục: C huỷ món thiếu (lý do rõ + lịch sử) · K khoá Kiểm soát · R "Đã giao bù" bấm tay · G ghép tên · M mở lại / bỏ ghép · Q quyền theo cơ sở.
@@ -139,7 +139,7 @@ begin
     t := pg_temp.loi(format('select public.app_gh_fu_resolve(%s, null, %L, 10000, null)', fs2.id, 'BS-325'));
     perform pg_temp.dat('K3 đã tích IVT → huỷ / ghi hoá đơn bổ sung món thừa bị chặn', coalesce(e, '') like '%Đã nhập kho IVT%' and coalesce(t, '') like '%Đã nhập kho IVT%'
       and (select status from public.delivery_followups where id = fs2.id) = 'cho', coalesce(e, 'huỷ chạy được') || ' / ' || coalesce(t, 'ghi HĐ chạy được'));
-    -- phiếu A5 thiếu 2 hạt dẻ, đóng kiểu cũ (trước tệp 325) bằng dòng có trên phiếu xuất B5 — dựng thẳng; B5 tích IVT + Chủ tích
+    -- phiếu A5 thiếu 2 hạt dẻ, đóng kiểu cũ (trước tệp 327) bằng dòng có trên phiếu xuất B5 — dựng thẳng; B5 tích IVT + Chủ tích
     a5 := pg_temp.dung('XNBTHU325A5', '[["T325P","Hạt dẻ thử","Gói",6,4]]', nv);
     perform pg_temp.soat(a5, ql, kt);
     f5 := pg_temp.fu(a5, 'T325P');

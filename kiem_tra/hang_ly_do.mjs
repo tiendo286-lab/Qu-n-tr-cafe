@@ -1,4 +1,4 @@
-// Bài thử luật lý do huỷ món ở Kiểm soát (tệp 325) phía web — cùng bộ câu với ý C1 của kiem_tra/giao_hang_dot2_325_ban_sao.sql (máy chủ app__hh_ly_do_ro).
+// Bài thử luật lý do huỷ món ở Kiểm soát (tệp 327) phía web — cùng bộ câu với ý C1 của kiem_tra/giao_hang_dot2_327_ban_sao.sql (máy chủ app__hh_ly_do_ro).
 // Chạy: jsc -m kiem_tra/hang_ly_do.mjs
 import { lyDoRo } from '../docs/js/hang_ly_do.js';
 let n = 0; const loi = [];

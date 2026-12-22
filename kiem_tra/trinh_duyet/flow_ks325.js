@@ -1,4 +1,4 @@
-// Rà soát giao hàng 19/12/2026 — đợt 2 (tệp 325): trang Kiểm soát + Lịch sử phiếu. role = kt | chu | ql, máy tính + --phone. Dữ liệu dựng trong bài, không dùng dữ liệu thật.
+// Rà soát giao hàng 19/12/2026 — đợt 2 (tệp 327): trang Kiểm soát + Lịch sử phiếu. role = kt | chu | ql, máy tính + --phone. Dữ liệu dựng trong bài, không dùng dữ liệu thật.
 //  ① hộp Huỷ hiện món · số · tiền + dòng "lưu vào Lịch sử phiếu"; lý do 1–2 chữ bị chặn (ít nhất 3 chữ); lý do đủ → Đã huỷ
 //  ② Lịch sử phiếu: "Huỷ món thiếu … (… đ) — lý do: …"; dòng huỷ cũ (không có số) vẫn ra chữ cũ, không "undefined"; Hoàn tác ghi số + "bỏ huỷ"
 //  ③ phiếu đã tích "Đã nhập kho IVT": món không còn nút Huỷ / Đã giao bù / Hoàn tác, có dòng 🔒 nói lý do
@@ -31,7 +31,7 @@ export default async ({ sleep, out }) => {
     const fu = (k, x, l, o = {}) => { const qty = (l.qty_invoice || 0) - (l.qty_received || 0);
       const f = { id: id0 + k, invoice_id: x.id, branch_id: x.branch_id, line_id: l.id, kind: 'bu', name: l.name, unit: l.unit, qty, price: l.price, amount: qty * (l.price || 0), status: 'cho', created_at: x.recon_at, ...o };
       T.delivery_followups.push(f); return f; };
-    // A: hạt điều phiếu 10 nhận 6 → kho còn nợ 4 (40.000đ); phiếu chưa tích IVT · một dòng huỷ kiểu cũ (trước tệp 325: không có số / tiền)
+    // A: hạt điều phiếu 10 nhận 6 → kho còn nợ 4 (40.000đ); phiếu chưa tích IVT · một dòng huỷ kiểu cũ (trước tệp 327: không có số / tiền)
     const A = inv(1, 'PKS325A'); const F1 = fu(1, A, mon(A, 'Hạt điều thử 325', 10, 6)); mon(A, 'Nho khô thử 325', 5, 5);
     T.delivery_events.push({ id: 9e6 + id0, invoice_id: A.id, at: d + ' 10:30:00', account_id: me.account_id, kind: 'fu_huy', data: { loai: 'bu', name: 'Táo thử 325', note: 'đã giao' } });
     // B: kế toán đã tích "Đã nhập kho IVT" — một món thiếu còn chờ (dữ liệu cũ) + một món đã huỷ
