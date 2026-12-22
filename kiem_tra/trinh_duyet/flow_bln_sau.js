@@ -88,8 +88,8 @@ export default async ({ sleep, out }) => {
     const sd = (d) => $(`#bln-doi .bln-sau-dong[data-sau="${d}"]`), dongT = (d) => $$('#bln-ngay tr.bln-dong').find((x) => x.dataset.dong === d);
     { const red = $$('#bln-doi .bln-sau-dong[data-trang="doi"]');
       ok($('#bln-ngay')?.dataset.trang === 'doi' && red.length === 2 && sd(dA)?.dataset.trang === 'doi' && sd(dM)?.dataset.trang === 'doi' && /HRM đổi sau chốt \(2\)/.test(txt($('#bln-doi')))
-        && /phạt: lúc chốt 0 → bây giờ 200\.000/.test(txt(sd(dA))) && /giờ: lúc chốt 5 → bây giờ 2,5/.test(txt(sd(dM))), `A1. ngày 🔴: khối đỏ "HRM đổi sau chốt (2)", mỗi dòng ghi lúc chốt → bây giờ (${red.map(txt).join(' | ')})`);
-      ok(/HRM đổi sau chốt/.test(txt(dongT(dA)?.querySelector('td.bln-xl'))) && /HRM đổi sau chốt/.test(txt(dongT(dM)?.querySelector('td.bln-xl'))) && !/HRM đổi sau chốt/.test(txt(dongT(dH)?.querySelector('td.bln-xl'))),
+        && /Lúc chốt\s*phạt 0\s*→\s*Bây giờ\s*phạt 200\.000/.test(txt(sd(dA))) && /Lúc chốt\s*giờ 5\s*→\s*Bây giờ\s*giờ 2,5/.test(txt(sd(dM))), `A1. ngày 🔴: khối đỏ "HRM đổi sau chốt (2)", mỗi dòng ghi lúc chốt → bây giờ (${red.map(txt).join(' | ')})`);
+      ok(/Đổi sau chốt/.test(txt(dongT(dA)?.querySelector('td.bln-xl'))) && /Đổi sau chốt/.test(txt(dongT(dM)?.querySelector('td.bln-xl'))) && !/Đổi sau chốt/.test(txt(dongT(dH)?.querySelector('td.bln-xl'))),
         'A1b. bảng ngày: ô Xử lý của dòng đỏ ghi "HRM đổi sau chốt", dòng khớp không');
       tran('A1c. khung có khối đỏ'); }
     // ---- A2: Cho máy sửa lại theo số đã chốt (chỉ Chủ, chỉ loại máy sửa được) · Anh tự sửa trên HRM (Chủ + Quản lý tổng) + Hoàn tác
@@ -123,13 +123,14 @@ export default async ({ sleep, out }) => {
     // ---- A5: R đã về như lúc chốt — dòng xanh kèm lịch sử; bảng: "Lịch sử HRM ca này"
     const CHUOI = /chốt: 0 → [^→]*: −200\.000[^→]* → [^→]*: 0\b/;
     ok(sd(dR)?.dataset.trang === 'khop' && sd(dR)?.classList.contains('ve') && /Đã về như lúc chốt/.test(txt(sd(dR))) && CHUOI.test(txt(sd(dR))), `A5a. R: dòng xanh "Đã về như lúc chốt" kèm lịch sử 0 → −200.000 → 0 (${txt(sd(dR))})`);
-    { for (const b of $$('#bln-ngay [data-mocs]')) { b.click(); await sleep(120); }
-      const nut = dongT(dR)?.querySelector('button[data-lsdong]');
-      ok(!!nut && /Lịch sử HRM ca này/.test(txt(nut)) && !dongT(dH)?.querySelector('button[data-lsdong]'), 'A5b. bảng: dòng R có nút "Lịch sử HRM ca này", dòng không đổi số (H) không có');
-      nut?.click(); await wait(() => dongT(dR)?.querySelector('.bln-lsd'), 40);
-      const ch = txt(dongT(dR)?.querySelector('.bln-lsd'));
-      ok(CHUOI.test(ch), `A5c. bấm "Lịch sử HRM ca này": chuỗi 0 → −200.000 → 0 (${ch})`);
-      dongT(dR)?.querySelector('button[data-lsdong]')?.click(); await sleep(400); ok(!dongT(dR)?.querySelector('.bln-lsd'), 'A5d. bấm lần nữa: gập lịch sử'); }
+    // bảng ngày đã chốt theo bản vẽ (22/12): lịch sử HRM của dòng hiện sẵn trong ô Trạng thái; dòng khớp không lịch sử ẩn, bấm Hiện
+    { $('#bln-hienkhop')?.click(); await wait(() => dongT(dH), 40);
+      const ls = dongT(dR)?.querySelector('.bln-lsd');
+      ok(!!ls && /Lịch sử HRM ca này/.test(txt(ls)) && !!dongT(dH) && !dongT(dH).querySelector('.bln-lsd'), 'A5b. bảng: dòng R có "Lịch sử HRM ca này", dòng không đổi số (H — khớp, hiện khi bấm Hiện) không có');
+      const ch = [...(ls?.querySelectorAll('div') || [])].map(txt).join(' → ');
+      ok(CHUOI.test(ch), `A5c. lịch sử dòng R: 0 → −200.000 → 0 (${ch})`);
+      const th = txt($('#bln-ngay .bln-kb thead'));
+      ok(/Lúc chốt \(HRM\)/.test(th) && /Bây giờ \(HRM\)/.test(th) && /Số đã chốt/.test(th) && /Trạng thái/.test(th), `A5d. bảng ngày đã chốt có cột Lúc chốt · Bây giờ · Số đã chốt · Trạng thái như bản vẽ (${th})`); }
     // ---- A9: việc máy lỗi — dòng đỏ ghi lý do; Thử lại (chỉ Chủ) → app_bln_viec(d, [], [], [id])
     window.__BLN.may[D].push({ id: 969001, k: `tru:${S1.id * 10 + 7}`, loai: 'tru', nguon: 'tru', e: H.id, emp: H.id, ma: H.code, ten: 'Hrm', ngay: D, ca: 'Sáng', cs: 'LHP', tien: 50000, gc: '', trang: 'loi', loi: 'Chưa có mã HRM của người này', dong: dH });
     await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-mayloi', 40);

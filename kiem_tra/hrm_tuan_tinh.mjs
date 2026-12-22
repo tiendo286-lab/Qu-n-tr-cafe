@@ -4,7 +4,7 @@ import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_
 import { bangLuongNgay, khoaChot, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 import { apDungGhep } from '../docs/js/bln_cuoi.js';   // 19/12: ghép mã thử việc → mã HRM (trang làm trước khi lập phiếu / so)
 import { viecThang } from '../docs/js/bln_ngay_tinh.js';   // 19/12 phần việc 4: việc máy cả tháng cho trang ngày
-import { MAX_VIEC, PHAT_HRM_CA, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileCuNgay, fileMay, ganEmail, hangCa, maSo, laGo, laKieuB, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecKieuB, viecTuan, viecVoiB } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, catLuot, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileCuNgay, fileMay, ganEmail, hangCa, maSo, laGo, laKieuB, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecKieuB, viecTuan, viecVoiB } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -485,6 +485,15 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     `G1. người thử việc đã ghép mã, nghỉ quản lý đồng ý ở LHP, HRM tự phạt ở LHP → máy gỡ lịch ca nghỉ (go:14), không ra "gq" (được ${JSON.stringify(V.viec.map((v) => v.k))} / bỏ ${JSON.stringify(V.bo.map((v) => v.k))})`);
   const r = Object.values(dung(GH).B.ngay[N]?.rows || []).find((x) => x.kieu === 'nghi');
   ok(r && r.code === '007' && r.e === 7, `G2. dòng nghỉ trong bảng ngày mang mã HRM 007 (được ${r?.code})`); }
+
+// ---- L1 (rà soát cuối 22/12, I1): tuần quá MAX_VIEC việc → máy làm MAX_VIEC việc lượt này (Hoàn lại trước, rồi theo ngày), còn lại lượt sau — không đứng cả tuần
+{ const v = (id, ngay) => ({ id, ngay, k: `x2:${id}` });
+  const lam = Array.from({ length: MAX_VIEC + 10 }, (_, i) => v(100 + i, i < 5 ? '2026-11-06' : '2026-11-03')), xoa = [v(1, '2026-11-07'), v(2, '2026-11-04')];
+  const c = catLuot(lam, xoa);
+  ok(c.lam.length + c.xoa.length === MAX_VIEC && c.xoa.length === 2 && c.con === 12, `L1a. cắt đúng ${MAX_VIEC} việc, Hoàn lại trước, còn 12 (${c.lam.length}+${c.xoa.length}, còn ${c.con})`);
+  ok(c.lam.every((s) => s.ngay === '2026-11-03') && c.lam[0].id === 105, `L1b. việc mới theo ngày rồi số sổ (${c.lam[0]?.id} ${c.lam[0]?.ngay})`);
+  const d = catLuot(lam.slice(0, 3), xoa);
+  ok(d.lam.length === 3 && d.xoa.length === 2 && d.con === 0, `L1c. ít việc → giữ nguyên (${d.lam.length}+${d.xoa.length})`); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

@@ -1,6 +1,6 @@
 // Bài thử hàm thuần docs/js/bln_sau_tinh.js (Chốt lương theo ngày — so số HRM sau khi chốt, mục 8 bản thiết kế, Task 5). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_sau_tinh.mjs
-import { soSauChot, trangSau, khopLai, lsDong, kiemTom, doiSo, soGon, sauNgay, suaLai, chuDoi, lsNgay, tienHrm } from '../docs/js/bln_sau_tinh.js';
+import { soSauChot, trangSau, khopLai, lsDong, kiemTom, doiSo, soGon, sauNgay, suaLai, chuDoi, chuDoi2, lsNgay, tienHrm, tienDich } from '../docs/js/bln_sau_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -133,7 +133,16 @@ const mot = (l, d) => l.find((x) => x.dong === d);
 // S14. chuDoi: "lúc chốt → bây giờ" từng cột đổi (lúc chốt = số đích đã chốt); dòng lúc chốt không có
 { eq(chuDoi({ lucChot: true, doi: ['phạt'], dich: { gio: 0, cong: 0, tru: 0, phat: 0, tc: 0 }, bay: soGon(HN({ phat: 200000 })) }), 'phạt: lúc chốt 0 → bây giờ 200.000', 'S14a. phạt quay lại');
   eq(chuDoi({ lucChot: true, doi: ['giờ', 'cộng'], dich: { gio: 5, cong: 115000, tru: 0, phat: 0, tc: 0 }, bay: soGon(H({ gio: 2.5, cong: 0 })) }), 'giờ: lúc chốt 5 → bây giờ 2,5 · cộng: lúc chốt 115.000 → bây giờ 0', 'S14b. đổi giờ + mất phiếu cộng');
-  eq(chuDoi({ lucChot: false, doi: ['giờ', 'lương'], bay: soGon(H()) }), 'lúc chốt không có dòng này → bây giờ HRM có giờ 5,75 · lương 115.000', 'S14c. dòng HRM mới sau chốt'); }
+  eq(chuDoi({ lucChot: false, doi: ['giờ', 'lương'], bay: soGon(H()) }), 'lúc chốt không có dòng này → bây giờ HRM có giờ 5,75 · lương 115.000', 'S14c. dòng HRM mới sau chốt');
+  // S14d. chuDoi2: hai ô "Lúc chốt" | "Bây giờ" của bản vẽ (làm giống bản vẽ 22/12) — cùng số với chuDoi
+  eq(JSON.stringify(chuDoi2({ lucChot: true, doi: ['giờ', 'cộng'], dich: { gio: 5, cong: 115000, tru: 0, phat: 0, tc: 0 }, bay: soGon(H({ gio: 2.5, cong: 0 })) })), JSON.stringify({ luc: 'giờ 5 · cộng 115.000', bay: 'giờ 2,5 · cộng 0' }), 'S14d. hai ô lúc chốt / bây giờ');
+  eq(JSON.stringify(chuDoi2({ lucChot: false, doi: ['giờ', 'lương'], bay: soGon(H()) })), JSON.stringify({ luc: 'không có dòng này', bay: 'HRM có giờ 5,75 · lương 115.000' }), 'S14e. dòng HRM mới sau chốt: hai ô'); }
+// S14f (bảng ngày đã chốt theo bản vẽ): "Số đã chốt" = tiền HRM đích lúc chốt (lương theo giờ đích + cộng − trừ − phạt, không tính tiền ăn thông ca)
+eq(tienDich({ hrm: { gio: 5, luong: 100000 }, web: { gio: 5, luong: 100000 }, dich: { gio: 5, cong: 99000, tru: 0, phat: 0 } }), 199000, 'S14f. giờ đích = giờ HRM: lương HRM + phiếu cộng đích');
+eq(tienDich({ hrm: { gio: 0, luong: 0 }, web: { gio: 5, luong: 110000 }, dich: { gio: 5, cong: 0, tru: 0, phat: 0 } }), 110000, 'S14f. giờ đích = giờ web (máy bù giờ): lương web');
+eq(tienDich({ hrm: { gio: 4, luong: 80000 }, web: { gio: 6, luong: 120000 }, dich: { gio: 5, cong: 0, tru: 0, phat: 200000 } }), -100000, 'S14f. giờ đích khác cả hai: theo đơn giá HRM, trừ phạt');
+eq(tienDich({ hrm: { gio: 5, luong: 100000 }, web: null, dich: { gio: 0, cong: 0, tru: 0, phat: 0 } }), 0, 'S14f. đích không giờ (nghỉ / trả ngoài) → 0');
+eq(tienDich(null), null, 'S14f. dòng không có số lúc chốt → null');
 
 // S15. lịch sử xếp theo giờ rồi theo số; tiền HRM thực nhận của một số HRM
 { eq(lsNgay([{ id: 3, luc: '2026-12-12 08:00:00' }, { id: 2, luc: '2026-12-11 09:00:00' }, { id: 1, luc: '2026-12-11 09:00:00' }]).map((x) => x.id), [1, 2, 3], 'S15a. lsNgay xếp theo giờ rồi số');

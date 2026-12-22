@@ -5,7 +5,7 @@
 //   · gom ngày theo ca × cơ sở (luôn đủ 3 ca × 4 cơ sở), trạng thái ngày, số lúc chốt gửi máy chủ.
 import { TC_GIO, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.19.3';
 import { CA, CS, THU_TOI_DA, khoaChotHrm, khoaThu, khoaThua } from './bang_luong_ngay_tinh.js?v=2026.12.19.3';
-import { PHAT_HRM_CA, anhHrm, banViec, hangCa, laKieuB, soVoiSo, viecKieuB, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.19.3';
+import { PHAT_HRM_CA, anhHrm, banViec, cungViec, hangCa, laHoan, laKieuB, soVoiSo, viecKieuB, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.19.3';
 import { lsNgay, sauNgay, soSauChot, suaLai } from './bln_sau_tinh.js?v=2026.12.19.3';
 
 export const GIO_HOI = 2;        // giờ: |giờ HRM − giờ web| từ ngần này trở lên thì anh phải chọn (dưới thì tự theo HRM — nhóm C)
@@ -84,6 +84,10 @@ export const khoanDong = (r) => {
   for (const p of r?.hrm?.phieuDs || []) if (KHOAN_HRM.test(p.khop || '')) { if (p.tru) { h.tru += num(p.tien); h.nt += 1; } else { h.cong += num(p.tien); h.nc += 1; } }
   return { w, h };
 };
+// trừ âm tiền (thiếu tiền đối soát ca — tệp 333: không khoá theo ngày, ghi / lên HRM sau Chốt ngày được): như khoản, số lúc chốt và phép so sau chốt bỏ phần này
+const AM_HRM = /^khớp trừ âm tiền/;
+const amDong = (r) => ({ w: (r?.items || []).filter((i) => i.loai === 'am').reduce((a, i) => a + num(i.tien), 0),
+  h: (r?.hrm?.phieuDs || []).filter((p) => p.tru && AM_HRM.test(p.khop || '')).reduce((a, p) => a + num(p.tien), 0) });
 export const soWeb = (r) => { const t = tachTc(r), w = r.web; return { gio: r.kieu === 'lam' ? num(w?.gio) : 0, luong: w ? w.luong ?? null : null, cong: num(w?.cong) - t.w, tru: num(w?.tru), phat: num(w?.phat), tc: t.w }; };
 export const soHrm = (r) => { const t = tachTc(r), h = r.hrm;
   return { gio: num(h?.gio), luong: h ? h.luong ?? null : null, cong: num(h?.cong) - t.h, tru: num(h?.tru), phat: num(h?.phat), tc: t.h + t.pc, vao: h?.vao || '', ra: h?.ra || '', tu: num(h?.tu) }; };
@@ -175,7 +179,10 @@ export function xuLy(r, ctx = {}) {
   for (const v of viec) { if (daTich.has(v.k)) continue;
     const ban = banViec(v.k), p = ban ? viec.find((x) => x.k === ban) : null, cap = p ? [v, p].sort((a) => (/^tru:/.test(a.k) ? -1 : 1)) : [v];
     cap.forEach((x) => daTich.add(x.k));
-    tich.push({ k: cap[0].k, ks: cap.map((x) => x.k), chu: cap.length > 1 ? `${tenTich(cap[0])} + ${tenTich(cap[1], true)}` : tenTich(v), bat: !boTich.has(khoaBoTich(d, cap[0].k)) }); }
+    // việc Chủ đã Hoàn lại, số không đổi (rà soát cuối I3): máy không làm lại (soVoiSo) → ô tắt, ghi rõ, không vào đích / gói chốt
+    const hoan = cap.every((x) => (ctx.hoan || []).some((s) => laHoan(s) && s.k === x.k && cungViec(x, { ...s, d: s.ngay ?? s.d })));
+    const chu = cap.length > 1 ? `${tenTich(cap[0])} + ${tenTich(cap[1], true)}` : tenTich(v);
+    tich.push({ k: cap[0].k, ks: cap.map((x) => x.k), chu: hoan ? `${chu} — đã Hoàn lại, máy không làm lại` : chu, bat: !hoan && !boTich.has(khoaBoTich(d, cap[0].k)), ...(hoan ? { hoan: true } : {}) }); }
   const coGio = viec.some((v) => v.loai === 'gio' || v.nguon === 'quen'), coGo = viec.some((v) => /^g[oq]:/.test(v.k));
   const jobK = new Set(viec.map((v) => v.k)), khopK = new Set(khop.map((v) => v.k)), boK = new Set(bo.map((v) => v.k));
   // B. chỗ cần chọn
@@ -287,7 +294,8 @@ function ganNgay(rows, V = {}) {
 }
 function xuNgay(rows, ctx = {}) {
   const V = ctx.V || { viec: ctx.viec || [], bo: ctx.bo || [], khop: ctx.khop || [] }, G = ganNgay(rows, V), all = [...(rows || []), ...G.le], rong = { viec: [], bo: [], khop: [] };
-  return all.map((r) => ({ r, x: xuLy(r, { ...ctx, ...(G.theo.get(r) || rong), rows: all }) }));
+  const hoan = V.hoan || ctx.hoan || [];   // dòng sổ máy của ngày (trang: HS.so) — để biết việc Chủ đã Hoàn lại
+  return all.map((r) => ({ r, x: xuLy(r, { ...ctx, ...(G.theo.get(r) || rong), rows: all, hoan }) }));
 }
 // Định biên của ca × cơ sở — chuyển nguyên phép tính `db` của trang (pages/bang_luong_ngay.js): người có chấm công vào trên HRM + trả ngoài + thử việc +
 // nghỉ việc đã tích + ca đã Chốt chờ file; can = Map('ngày|ca|cơ sở' → định biên của app_cv_thang), dem = kết quả bangLuongNgay. Thêm xl = nút "Đồng ý thừa / thiếu".
@@ -333,26 +341,32 @@ export function trangNgay({ d, homNay, tt = {}, fileMoi = false, rows = [], ctx 
 }
 
 // ---- dòng "Cộng cả ngày" (không tính Lela Box): tổng web / HRM, số dòng tự theo HRM (nhóm C), số chỗ chưa chọn, tổng từng cơ sở
+//      + (bản vẽ 18/12, làm giống bản vẽ 22/12): theoHrmTien / choTien = phần chênh của dòng tự theo HRM (nhóm C) / dòng còn ở cột Xử lý (cam + tím),
+//      nguoi = số người (không tính Lela Box), tcHrm / tcPhieu = tiền ăn thông ca HRM tự cộng / phiếu cộng (riêng, không vào chênh), llb / llbNguoi = Lela Box chỉ xem (HRM)
 export function congNgay(rows = [], ctx = {}) {
-  const N = nhomNgay(rows, ctx).filter((b) => b.ca !== 'LLB'), o = { web: 0, hrm: 0, chenh: 0, theoHrm: 0, choXuLy: 0, cs: [] }, by = new Map();
+  const T = nhomNgay(rows, ctx), N = T.filter((b) => b.ca !== 'LLB'), o = { web: 0, hrm: 0, chenh: 0, theoHrm: 0, choXuLy: 0, cs: [], theoHrmTien: 0, choTien: 0, nguoi: 0, tcHrm: 0, tcPhieu: 0, llb: 0, llbNguoi: 0 }, by = new Map();
+  const ng = new Set(), ngL = new Set(), ai = (r) => (Number(r.e) > 0 ? `e${Number(r.e)}` : `m${r.code ?? ''}`);
   for (const b of N) { o.choXuLy += b.dau.chon;
-    for (const c of b.cs) c.rows.forEach((r, i) => { const t = tienDong(r), s = by.get(r.cs) || by.set(r.cs, { web: 0, hrm: 0 }).get(r.cs);
-      o.web += t.web ?? 0; o.hrm += t.hrm ?? 0; s.web += t.web ?? 0; s.hrm += t.hrm ?? 0; if (c.xl[i].nhom === 'c') o.theoHrm += 1; }); }
+    for (const c of b.cs) c.rows.forEach((r, i) => { const t = tienDong(r), s = by.get(r.cs) || by.set(r.cs, { web: 0, hrm: 0 }).get(r.cs), nh = c.xl[i].nhom, ch = (t.hrm ?? 0) - (t.web ?? 0);
+      o.web += t.web ?? 0; o.hrm += t.hrm ?? 0; s.web += t.web ?? 0; s.hrm += t.hrm ?? 0; if (nh === 'c') { o.theoHrm += 1; o.theoHrmTien += ch; } else if (nh === 'a' || nh === 'b') o.choTien += ch;
+      if (r.kieu !== 'khoan') ng.add(ai(r)); const tc = tienTc(r, rows); if (tc.tien) { if (tc.nguon === 'hrm') o.tcHrm += tc.tien; else o.tcPhieu += tc.tien; } }); }
+  for (const b of T.filter((x) => x.ca === 'LLB')) for (const c of b.cs) for (const r of c.rows) { o.llb += tienDong(r).hrm ?? 0; ngL.add(ai(r)); }
+  o.nguoi = ng.size; o.llbNguoi = ngL.size;
   o.chenh = o.hrm - o.web;
   for (const c of [...CS4, ...[...by.keys()].filter((k) => !CS4.includes(k))]) { const s = by.get(c) || { web: 0, hrm: 0 }; o.cs.push({ cs: c, web: s.web, hrm: s.hrm, chenh: s.hrm - s.web }); }
   return o;
 }
 
 // ---- số lúc chốt (bảng bln_ngay_so, p_so của app_bln_ngay_chot): mỗi dòng của ngày theo thứ tự nhomNgay
-//      cộng / trừ của web, HRM và đích KHÔNG gồm khoản ngoài ca (khoanDong — phần việc 11): khoản so ở Cuối tháng bước 7.
+//      cộng / trừ của web, HRM và đích KHÔNG gồm khoản ngoài ca (khoanDong — phần việc 11): khoản so ở Cuối tháng bước 7; trừ KHÔNG gồm trừ âm tiền (amDong).
 export function soChot(rows = [], ctx = {}) {
   const out = [], dem = new Map();
   for (const b of nhomNgay(rows, ctx)) for (const c of b.cs) c.rows.forEach((r, i) => {
-    const x = c.xl[i], g = dongKhoa(r), n = (dem.get(g) || 0) + 1, W = soWeb(r), H = soHrm(r), K = khoanDong(r); dem.set(g, n);
+    const x = c.xl[i], g = dongKhoa(r), n = (dem.get(g) || 0) + 1, W = soWeb(r), H = soHrm(r), K = khoanDong(r), A = amDong(r); dem.set(g, n);
     out.push({ dong: n > 1 ? `${g}#${n}` : g, emp: Number(r.e) > 0 ? Number(r.e) : null, ma: String(r.code ?? ''), cs: r.cs || '', ca: r.ca || '', kieu: r.kieu || '',
-      web: { gio: W.gio, luong: W.luong, cong: W.cong - K.w.cong, tru: W.tru - K.w.tru, phat: W.phat, tc: W.tc },
-      hrm: { gio: H.gio, luong: H.luong, cong: H.cong - K.h.cong, tru: H.tru - K.h.tru, phat: H.phat, tc: H.tc, vao: H.vao, ra: H.ra, tu: H.tu },
-      dich: { gio: x.dich.gio, cong: x.dich.cong - K.h.cong, tru: x.dich.tru - K.h.tru, phat: x.dich.phat, tc: x.dich.tc }, cach: x.cach, viec: [...x.tich.filter((t) => t.bat).flatMap((t) => t.ks), ...x.goi.map((v) => v.k)], cho: x.con > 0 }); });
+      web: { gio: W.gio, luong: W.luong, cong: W.cong - K.w.cong, tru: W.tru - K.w.tru - A.w, phat: W.phat, tc: W.tc },
+      hrm: { gio: H.gio, luong: H.luong, cong: H.cong - K.h.cong, tru: H.tru - K.h.tru - A.h, phat: H.phat, tc: H.tc, vao: H.vao, ra: H.ra, tu: H.tu },
+      dich: { gio: x.dich.gio, cong: x.dich.cong - K.h.cong, tru: x.dich.tru - K.h.tru - A.h, phat: x.dich.phat, tc: x.dich.tc }, cach: x.cach, viec: [...x.tich.filter((t) => t.bat).flatMap((t) => t.ks), ...x.goi.map((v) => v.k)], cho: x.con > 0 }); });
   return out;
 }
 
@@ -366,7 +380,7 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
     if (c.db?.xl && c.db.ok) chon.push({ dong: `db|${b.ca}|${c.cs}`, cach: 'thua', chu: c.db.xl.chon?.chu || '' });
     c.rows.forEach((_, j) => { const x = c.xl[j], s = so[i++];
       if (x.cho.length && !x.con) chon.push({ dong: s.dong, cach: x.cach, chu: x.chon?.chu || '' });
-      for (const t of x.tich) { if (!t.bat) { bo.push({ dong: s.dong, k: t.k, chu: t.chu }); continue; } for (const k of t.ks) if (!dongK.has(k)) dongK.set(k, s.dong); }
+      for (const t of x.tich) { if (!t.bat) { if (!t.hoan) bo.push({ dong: s.dong, k: t.k, chu: t.chu }); continue; } for (const k of t.ks) if (!dongK.has(k)) dongK.set(k, s.dong); }
       for (const v of x.goi) if (!dongK.has(v.k) && !goi.some((g) => g.k === v.k)) goi.push({ ...v, dong: s.dong }); }); }
   const V = ctx.V || {}, viec = [...(V.viec || []).filter((v) => dongK.has(v.k)).map((v) => ({ ...v, dong: dongK.get(v.k) })), ...goi];
   const { moi, xoa } = soVoiSo(viec, (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), V);

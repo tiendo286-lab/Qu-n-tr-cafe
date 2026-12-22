@@ -27,7 +27,7 @@ import { bangLuongNgay, tepSo, thongCaChotHrm } from './bang_luong_ngay_tinh.js?
 import { apDungGhep } from './bln_cuoi.js?v=2026.12.19.3';
 import { xlsx } from './excel.js?v=2026.12.19.3';
 import { kiemThang } from './bln_kiem.js?v=2026.12.19.3';
-import { anhHrm, banViec, cungViec, fileCuNgay, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soThay, thangCua, thayTren, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.19.3';
+import { anhHrm, banViec, catLuot, cungViec, fileCuNgay, fileMay, ganEmail, hangCa, laGo, MAX_VIEC, maSo, ngayTuan, soThay, thangCua, thayTren, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.19.3';
 import { rpc } from './sb.js?v=2026.12.19.3';
 
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`, dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -123,7 +123,8 @@ export async function viecMay({ soLai = false, may = '', go = false } = {}) {   
     let lam = (lamT.get(tu) || []).map(soD), xoa = (xoaT.get(tu) || []).map(soD);
     if (!go) { const n = [...lam, ...xoa].filter(laGo).length;   // tiện ích cũ (trước 0.4.0) không biết gỡ lịch: không đưa, nói rõ
       if (n) { bao.push(`Tuần ${dm(tu)}: ${n} việc gỡ lịch cần tiện ích HRM bản 0.4.0 — cài lại tiện ích trên máy ở quán, máy chưa làm.`); lam = lam.filter((s) => !laGo(s)); xoa = xoa.filter((s) => !laGo(s)); } }
-    if (lam.length + xoa.length > MAX_VIEC) { bao.push(`Tuần ${dm(tu)}: ${lam.length + xoa.length} việc, quá ${MAX_VIEC} một lượt — máy không làm, chờ anh.`); continue; }
+    if (lam.length + xoa.length > MAX_VIEC) { const c = catLuot(lam, xoa); lam = c.lam; xoa = c.xoa;
+      bao.push(`Tuần ${dm(tu)}: ${c.lam.length + c.xoa.length + c.con} việc — lượt này máy làm ${MAX_VIEC} việc, còn ${c.con} việc lượt sau.`); }
     // khoản ngoài ca (kh, Cuối tháng): không theo file HRM / viecTuan — so với khoản đang có trên web ở dưới
     const kh = lam.filter(laKh); lam = lam.filter((s) => !laKh(s));
     let dung = [];

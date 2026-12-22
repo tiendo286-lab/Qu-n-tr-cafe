@@ -47,6 +47,8 @@ function xuatHtml(o) {
 
 // ---- thẻ Cuối tháng 4 bước (anh Tiến chốt 18/12/2026, bản thiết kế mục 5 bước 6 – 9 và mục 7; phần việc 12): đầu thẻ "Cuối tháng còn N việc" + dòng Hằng ngày
 //      (kèm Mở ngày) + dải 4 ô bước 6 · 7 · 8 · 9, rồi 4 khung bước; khung "Xuất file phiếu nhập HRM" cũ gập lại làm đường dự phòng. Phép tính ở bln_cuoi_tinh.js.
+//      22/12 (anh Tiến: "làm giống hệt bản thiết kế"): trình bày như khung "Cuối tháng" của bản vẽ — mỗi bước một khung riêng có số tròn bên trái, chip tóm tắt
+//      bên phải, bảng khoản có cột tích "Đẩy lên HRM", khung "+ Thêm khoản" viền đứt, bước 8 · 9 xếp dọc. Chỉ đổi cách hiện — không đổi phép tính, quyền, lệnh gọi.
 const TEN_B = { 6: 'Khoản ngoài ca', 7: 'Kiểm tra lần cuối', 8: 'Chốt tháng', 9: 'Gửi phiếu lương' };
 const CS_KH = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'];
 const MAU_CHU = { xanh: 'grn', tim: 'blc-tim', do: 'red', xam: 'mo' };
@@ -54,88 +56,146 @@ const dmK = (d) => `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}`;
 // khung thêm / sửa khoản ngay dưới bảng khoản. f = { id (null = thêm), nvChu, cs, d, cong, tien, ly_do, day, loi }
 function formHtml(o) {
   const f = o.form, sua = f.id != null, cs = [...new Set([...CS_KH, ...(f.cs ? [f.cs] : [])])];
-  return html`<form class="blc-f" id="blc-f" autocomplete="off" novalidate><strong class="blc-fh">${sua ? 'Sửa khoản' : 'Thêm khoản'}</strong>
-    <label class="field blc-fnv"><span>Nhân viên</span><input class="input sm" id="blc-nv" list="blc-nv-ds" placeholder="Gõ tên hoặc mã" value="${f.nvChu || ''}" ${sua ? 'disabled' : ''}></label>
-    <datalist id="blc-nv-ds">${(o.nguoi || []).map((p) => html`<option value="${p.code} – ${p.name}"></option>`)}</datalist>
-    <label class="field"><span>Quán</span><select class="input sm" id="blc-cs"><option value="">— chọn —</option>${cs.map((c) => html`<option value="${c}" ${f.cs === c ? 'selected' : ''}>${c}</option>`)}</select></label>
-    <label class="field"><span>Ngày</span><input class="input sm" type="date" id="blc-ngay" value="${f.d || ''}" min="${o.month}-01" max="${ngayCuoi(o.month)}"></label>
-    <label class="field"><span>Cộng / Trừ</span><select class="input sm" id="blc-cong"><option value="1" ${f.cong ? 'selected' : ''}>Cộng</option><option value="0" ${f.cong ? '' : 'selected'}>Trừ</option></select></label>
-    <label class="field"><span>Số tiền (đồng)</span><input class="input sm" id="blc-tien" inputmode="numeric" value="${f.tien ? vnd(f.tien) : ''}"></label>
-    <label class="field blc-fnd"><span>Nội dung ghi vào phiếu trên HRM</span><input class="input sm" id="blc-nd" maxlength="200" value="${f.ly_do || ''}"></label>
-    <label class="blc-fday"><input type="checkbox" class="check" id="blc-day" ${f.day ? 'checked' : ''}> Đẩy lên HRM luôn</label>
-    <div class="red blc-floi" id="blc-f-loi">${f.loi || ''}</div>
-    <div class="blc-fnut"><button type="button" class="btn sm secondary" id="blc-huy">Huỷ</button><button type="submit" class="btn sm" id="blc-luu">${sua ? 'Lưu' : 'Thêm'}</button></div></form>`;
+  return html`<form class="blc-f" id="blc-f" autocomplete="off" novalidate><div class="blc-fd"><strong class="blc-fh">${sua ? 'Sửa khoản' : '+ Thêm khoản'}</strong></div>
+    <div class="blc-fg">
+      <label class="blc-fi blc-fnv"><span class="blc-fl">Nhân viên</span><input class="input sm" id="blc-nv" list="blc-nv-ds" placeholder="Gõ tên hoặc mã" value="${f.nvChu || ''}" ${sua ? 'disabled' : ''}><span class="blc-fg2">gõ tên hoặc mã để tìm</span></label>
+      <datalist id="blc-nv-ds">${(o.nguoi || []).map((p) => html`<option value="${p.code} – ${p.name}"></option>`)}</datalist>
+      <label class="blc-fi"><span class="blc-fl">Quán</span><select class="input sm" id="blc-cs"><option value="">— chọn —</option>${cs.map((c) => html`<option value="${c}" ${f.cs === c ? 'selected' : ''}>${c}</option>`)}</select><span class="blc-fg2">tự điền quán người đó chấm công HRM</span></label>
+      <label class="blc-fi"><span class="blc-fl">Ngày</span><input class="input sm" type="date" id="blc-ngay" value="${f.d || ''}" min="${o.month}-01" max="${ngayCuoi(o.month)}"><span class="blc-fg2">mặc định ngày cuối tháng</span></label>
+      <label class="blc-fi"><span class="blc-fl">Cộng hay trừ</span><select class="input sm" id="blc-cong"><option value="1" ${f.cong ? 'selected' : ''}>+ Cộng</option><option value="0" ${f.cong ? '' : 'selected'}>− Trừ</option></select></label>
+      <label class="blc-fi"><span class="blc-fl">Số tiền</span><input class="input sm blc-ftien" id="blc-tien" inputmode="numeric" placeholder="đồng" value="${f.tien ? vnd(f.tien) : ''}"></label>
+    </div>
+    <div class="blc-fg blc-fg3">
+      <label class="blc-fi blc-fnd"><span class="blc-fl">Nội dung — ghi vào phiếu trên HRM (bắt buộc)</span><input class="input sm" id="blc-nd" maxlength="200" value="${f.ly_do || ''}"><span class="blc-fg2">vd hoa hồng bán bánh · thưởng · phạt thiếu hàng kiểm kê · trừ âm tiền ca</span></label>
+      <div class="blc-fcuoi"><label class="blc-fday"><input type="checkbox" class="check" id="blc-day" ${f.day ? 'checked' : ''}> Đẩy lên HRM luôn</label>
+        <button type="button" class="btn sm secondary" id="blc-huy">Huỷ</button><button type="submit" class="btn sm" id="blc-luu">${sua ? 'Lưu' : 'Thêm'}</button></div>
+    </div>
+    <div class="red blc-floi" id="blc-f-loi">${f.loi || ''}</div></form>`;
 }
 // o = { b7 = buoc7(...), bc = buocCuoi(...), khoan (app_bc_hrm_khoan), ng: Map e → { code, name }, nguoi: [{ e, code, name }] (ô tìm nhân viên), form (khung đang mở | null),
 //       sua (thêm / sửa / tích khoản được: tháng chưa chốt), khoaThang, moNgay (ngày của link Mở ngày), kiemKq, fileLuc, ml, month, nayThang, kt (khoá tháng), chu, luc,
 //       pt (bảng Phiếu sẽ tải) + các trường của xuatHtml }
 export function cuoiHtml(o) {
   const { b7, bc, ml, month, kt, chu, sua } = o, daChot = !!(kt?.qua_han && !kt?.mo), khop = !!b7?.khopHet, con = bc?.con || 0;
-  const KT = new Map((o.khoan || []).map((k) => [String(k.id), k])), NG = o.ng || new Map();
+  const KT = new Map((o.khoan || []).map((k) => [String(k.id), k])), NG = o.ng || new Map(), thangSo = Number(String(month).slice(5)) || '';
+  const mauB = (n) => (bc?.buoc || []).find((b) => b.so === n)?.mau || 'xam';
+  const so = (n) => html`<span class="blc-num" data-mau="${mauB(n)}">${n}</span>`;
   const viDong = (t) => { const m = / · Mở ngày (\d\d)\/(\d\d)$/.exec(t); if (!m) return html`<div>${t}</div>`;   // "· Mở ngày DD/MM" thành link sang ngày đó
     return html`<div>${t.slice(0, m.index)} · <a href="#" data-den="${month.slice(0, 4)}-${m[2]}-${m[1]}">Mở ngày ${m[1]}/${m[2]}</a></div>`; };
   const dau = html`<div class="blc-dau"><strong id="blc-con">${o.khoaThang ? `Tháng ${ml} đã Chốt tháng` : con ? `Cuối tháng còn ${con} việc` : `Cuối tháng ${ml}: không còn việc`}</strong>
     <div id="blc-hn" class="${String(bc?.dong || '').startsWith('✓') ? 'grn' : 'bln-chu'}">${bc?.dong || ''}${o.moNgay && !o.khoaThang ? html` · <a href="#" data-den="${o.moNgay}">Mở ngày ${dmK(o.moNgay)}</a>` : ''}</div></div>`;
-  const dai = html`<div class="blc-dai" id="blc-dai">${(bc?.buoc || []).map((b) => html`<div class="blc-o" data-buoc="${b.so}" data-mau="${b.mau}"><span class="blc-bs">Bước ${b.so}</span><strong>${TEN_B[b.so]}</strong><span class="blc-bc">${b.chu}</span></div>`)}</div>`;
+  const dai = html`<div class="blc-dai" id="blc-dai">${(bc?.buoc || []).map((b) => html`<div class="blc-o" data-buoc="${b.so}" data-mau="${b.mau}"><span class="blc-bs" aria-hidden="true">${b.so}</span><div class="blc-ot"><strong>${TEN_B[b.so]}</strong><span class="blc-bc">${b.chu}</span></div></div>`)}</div>`;
   // ---- bước 6: khoản ngoài ca
   const ds = b7?.kh || [];
   const dongKh = (k) => { const x = oKhoan(k), kk = KT.get(String(k.id)) || {}, p = NG.get(Number(k.e)) || {};
+    const nSua = sua && !x.tren ? html`<button type="button" class="bln-nut ht" data-blcsua="${k.id}">Sửa</button>` : '', nXoa = sua ? html`<button type="button" class="bln-nut" data-blcxoa="${k.id}">Xoá</button>` : '';
     return html`<tr data-kh="${k.id}" class="${x.mau === 'do' ? 'l' : ''}">
-      <td class="t">${x.khongO ? html`<span class="mo">—</span>` : html`<input type="checkbox" class="check" data-day="${k.id}" ${x.tich ? 'checked' : ''} ${x.khoa || !sua ? 'disabled' : ''} aria-label="Đẩy lên HRM" title="${x.khoa ? 'Đã có trên HRM — không bỏ tích được' : 'Tích: máy lập phiếu trên HRM ở lượt máy kế tiếp'}">`}</td>
+      <td class="t blc-oday">${x.khongO ? html`<span class="mo">—</span>` : html`<input type="checkbox" class="check" data-day="${k.id}" ${x.tich ? 'checked' : ''} ${x.khoa || !sua ? 'disabled' : ''} aria-label="Đẩy lên HRM" title="${x.khoa ? 'Đã có trên HRM — không bỏ tích được' : 'Tích: máy lập phiếu trên HRM ở lượt máy kế tiếp'}">`}</td>
       <td class="t" data-cot="nv">${p.code ?? ''} – ${p.name ?? ''}</td><td class="t">${k.cs}</td><td class="t" data-cot="ngay">${dmK(k.d)}</td><td class="t">${kk.ly_do || ''}</td>
-      <td>${k.cong ? '+' : '−'}${vnd(k.tien)}</td>
+      <td class="blc-tien">${k.cong ? '+' : '−'}${vnd(k.tien)}</td>
       <td class="t blc-tren"><span class="${MAU_CHU[x.mau] || ''}">${x.chu}</span>${x.lai && sua ? html` <button type="button" class="bln-nut ch" data-blclai="${k.id}">Thử lại</button>` : ''}</td>
-      <td class="t">${sua && !x.tren ? html`<button type="button" class="bln-nut ht" data-blcsua="${k.id}">Sửa</button>` : ''}${sua ? html`<button type="button" class="bln-nut" data-blcxoa="${k.id}">Xoá</button>` : ''}</td></tr>`; };
-  const b6 = html`<section class="blc-k" id="blc-b6"><div class="blc-kd"><strong>Bước 6 · Khoản ngoài ca</strong><span class="blc-chip" id="blc-chip">${chipKhoan(ds)}</span></div>
-    <div class="bln-chu">Hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền… Tích <strong>Đẩy lên HRM</strong> thì máy lập phiếu cộng / trừ trên HRM ở lượt máy kế tiếp (15 phút một lần), không phải tải file; chưa tích thì khoản chỉ nằm trên web. Khoản đã lên HRM không sửa được — muốn bỏ thì anh tự xoá phiếu trên HRM rồi bấm Xoá ở đây (máy không xoá phiếu trên HRM).</div>
-    <div class="bln-cuon"><table class="bln-t blc-t6" id="blc-t6"><tr><th class="t">Đẩy lên HRM</th><th class="t">Nhân viên</th><th class="t">Quán</th><th class="t">Ngày</th><th class="t">Nội dung</th><th>Số tiền</th><th class="t">Trên HRM</th><th class="t"></th></tr>
+      <td class="t blc-sx">${nSua}${nSua && nXoa ? html`<span class="mo"> · </span>` : ''}${nXoa}</td></tr>`; };
+  const b6 = html`<section class="blc-k" id="blc-b6" data-mau="${mauB(6)}">${so(6)}<div class="blc-kb"><div class="blc-kd"><strong class="blc-kt">Khoản ngoài ca — thêm ở đây, tích thì máy đẩy lên HRM</strong><span class="blc-chip" id="blc-chip">${chipKhoan(ds)}</span></div>
+    <div class="bln-chu blc-giai">Tiền không theo ca: hoa hồng, thưởng, phạt thiếu hàng kiểm kê, trừ âm tiền… <strong>Thêm khoản ngay ở thẻ này.</strong> Tích ô đầu dòng = <strong>đẩy lên HRM</strong>: máy tự lập phiếu cộng / trừ trên HRM ở lượt máy kế tiếp (15 phút một lần) — anh không phải tải file. Chưa tích thì khoản chỉ nằm trên web, máy chưa đẩy.</div>
+    <div class="bln-cuon blc-bang"><table class="bln-t blc-t6" id="blc-t6"><colgroup><col style="width:8%"><col style="width:15%"><col style="width:6%"><col style="width:7%"><col style="width:20%"><col style="width:10%"><col style="width:25%"><col style="width:9%"></colgroup>
+      <tr><th class="t">Đẩy lên HRM</th><th class="t">Nhân viên</th><th class="t">Quán</th><th class="t">Ngày</th><th class="t">Nội dung</th><th>Số tiền</th><th class="t">Trên HRM</th><th class="t"></th></tr>
       ${ds.length ? ds.map(dongKh) : html`<tr><td class="bln-giua" colspan="8" id="blc-trong">Tháng ${ml} chưa có khoản ngoài ca nào.</td></tr>`}</table></div>
-    ${o.form ? formHtml(o) : sua ? html`<div style="margin-top:8px"><button type="button" class="btn sm" id="blc-them">+ Thêm khoản</button></div>` : ''}</section>`;
+    ${o.form ? formHtml(o) : sua ? html`<div class="blc-themw"><button type="button" class="btn sm blc-them" id="blc-them">+ Thêm khoản</button></div>` : ''}
+    <div class="bln-chu blc-giai blc-sau">Khoản đã lên HRM: ô tích thành ✓ xanh và khoá. Muốn bỏ: anh tự xoá phiếu trên HRM rồi bấm Xoá ở đây — máy không tự xoá phiếu trên HRM.</div></div></section>`;
   // ---- bước 7: kiểm tra lần cuối — ô khớp xanh, ô lệch hai dòng đỏ web / HRM, Lela Box chỉ xem giờ HRM
   const o4 = (x, loai) => { if (!x) return html`<span class="mo">—</span>`; const a = oChu(x, loai);
     return x.web == null || a[0] === '—' ? html`<span class="mo">${a[0]}</span>` : a.length === 2 ? html`<div class="red">${a[0]}</div><div class="red">${a[1]}</div>` : html`<span class="grn">${a[0]}</span>`; };
   const O4 = ['gio', 'cong', 'tru', 'phat'];
-  const q7 = (q) => html`<tr data-cs="${q.cs}" class="${q.xem ? 'blc-xem' : q.ok ? '' : 'l'}"><td class="t"><strong>${q.cs}</strong>${q.xem ? html`<div class="bln-chu">chỉ xem, không so</div>` : ''}</td><td>${q.nguoi}</td>
-    ${O4.map((k) => html`<td data-o="${k}">${o4(q[k], k)}</td>`)}<td class="t" data-o="vi">${q.xem ? '' : q.vi.length ? q.vi.map(viDong) : html`<span class="grn">✓ khớp</span>`}</td></tr>`;
-  const c7 = b7?.cong ? html`<tr data-cs="Cộng" class="tg"><td class="t">Cộng (không tính Lela Box)</td><td>${b7.cong.nguoi}</td>${O4.map((k) => html`<td data-o="${k}">${o4(b7.cong[k], k)}</td>`)}<td class="t" data-o="vi">${b7.cong.ok ? html`<span class="grn">✓ khớp hết</span>` : ''}</td></tr>` : '';
-  const b7h = html`<section class="blc-k" id="blc-b7"><div class="blc-kd"><strong>Bước 7 · Kiểm tra lần cuối</strong><button type="button" class="btn sm secondary" id="blc-kiem">Kiểm tra</button><span class="bln-chu" id="blc-kiem-kq">${o.kiemKq || ''}</span></div>
-    <div class="bln-chu">Từng quán so 4 thứ: giờ chấm công · phiếu cộng · phiếu trừ · phiếu phạt (không so tiền lương từng đồng). Web = các ngày đã chốt + khoản ngoài ca · HRM = file HRM mới nhất${o.fileLuc ? ` (lấy lúc ${o.fileLuc})` : ''}.</div>
-    ${b7 ? html`<div class="bln-cuon"><table class="bln-t blc-t7" id="blc-t7"><tr><th class="t">Quán</th><th>Người</th><th>Giờ chấm công</th><th>Phiếu cộng</th><th>Phiếu trừ</th><th>Phiếu phạt</th><th class="t">Vì sao</th></tr>${b7.quan.map(q7)}${c7}</table></div>`
+  const q7 = (q) => html`<tr data-cs="${q.cs}" class="${q.xem ? 'blc-xem' : q.ok ? '' : 'l'}"><td class="t"><strong>${q.cs}</strong></td><td>${q.nguoi}</td>
+    ${O4.map((k) => html`<td data-o="${k}">${o4(q[k], k)}</td>`)}<td class="t" data-o="vi">${q.xem ? html`<span class="mo">Lela Box — chỉ xem, không so</span>` : q.vi.length ? q.vi.map(viDong) : html`<span class="grn">✓ Khớp</span>`}</td></tr>`;
+  const c7 = b7?.cong ? html`<tr data-cs="Cộng" class="tg"><td class="t">Cộng</td><td>${b7.cong.nguoi}</td>${O4.map((k) => html`<td data-o="${k}">${o4(b7.cong[k], k)}</td>`)}<td class="t" data-o="vi">${b7.cong.ok ? html`<span class="grn">✓ khớp hết</span> · ` : ''}<span class="mo">không tính Lela Box</span></td></tr>` : '';
+  const lech7 = b7 ? (b7.quan || []).filter((q) => !q.xem && !q.ok).length : 0;
+  const chip7 = !b7 ? '' : lech7 ? html`<span class="blc-chip cam">còn ${lech7} quán chưa khớp</span>` : html`<span class="blc-chip xanh">✓ khớp hết</span>`;
+  const b7h = html`<section class="blc-k" id="blc-b7" data-mau="${mauB(7)}">${so(7)}<div class="blc-kb"><div class="blc-kd"><strong class="blc-kt">Kiểm tra lần cuối: giờ và phiếu cả tháng, web và HRM có khớp không</strong>${chip7}</div>
+    <div class="bln-chu blc-giai">So từng quán <strong>4 thứ: giờ chấm công · phiếu cộng · phiếu trừ · phiếu phạt</strong> — không so tiền lương từng đồng. Web = các ngày đã chốt + khoản ngoài ca (bước 6); HRM = file HRM mới nhất${o.fileLuc ? ` (lấy lúc ${o.fileLuc})` : ''}; bấm <strong>Kiểm tra</strong> để máy lấy ngay ở lượt kế tiếp. Lương theo giờ, phạt đi muộn / về sớm, phụ cấp ca, tiền ăn thông ca cùng cơ sở: HRM tự tính — không so.</div>
+    ${b7 ? html`<div class="bln-cuon blc-bang"><table class="bln-t blc-t7" id="blc-t7"><colgroup><col style="width:7%"><col style="width:6%"><col style="width:11%"><col style="width:18%"><col style="width:17%"><col style="width:13%"><col style="width:28%"></colgroup>
+      <tr><th class="t">Quán</th><th>Người</th><th>Giờ chấm công</th><th>Phiếu cộng</th><th>Phiếu trừ</th><th>Phiếu phạt</th><th class="t">Vì sao</th></tr>${b7.quan.map(q7)}${c7}</table></div>`
       : html`<div class="alert warn" id="blc-b7-chua">Chưa có số để so (chưa có bảng ca của tháng).</div>`}
-    <div class="bln-chu" style="margin-top:6px">Lương theo giờ, phạt đi muộn / về sớm, phụ cấp ca, tiền ăn thông ca cùng cơ sở: HRM tự tính — không so.</div></section>`;
+    <div class="blc-kiemw"><button type="button" class="btn sm" id="blc-kiem">Kiểm tra</button><span class="bln-chu">${o.fileLuc ? `Lần lấy số gần nhất: ${o.fileLuc} · ` : ''}hết chỗ lệch thì bước 7 thành ✓.</span><span class="bln-chu" id="blc-kiem-kq">${o.kiemKq || ''}</span></div></div></section>`;
   // ---- bước 8: Chốt tháng (chỉ Chủ) — nút sáng khi bước 7 khớp hết; còn chênh thì mờ nhưng vẫn bấm được (hỏi lại, liệt kê chỗ còn chênh)
-  const b8 = html`<section class="blc-k" id="blc-b8"><div class="blc-kd"><strong>Bước 8 · Chốt tháng ${ml}</strong></div>
+  const coNut8 = !daChot && month < o.nayThang && chu;
+  const b8 = html`<section class="blc-k" id="blc-b8" data-mau="${mauB(8)}">${so(8)}<div class="blc-kb"><div class="blc-kd"><strong class="blc-kt">Chốt tháng (chỉ Chủ)</strong>${coNut8
+      ? html`<button type="button" class="btn sm${khop ? '' : ' blc-mo'}" id="blc-chot" aria-disabled="${khop ? 'false' : 'true'}">Chốt tháng ${thangSo}</button>` : ''}</div>
     ${daChot ? html`<div class="alert ok" id="bln-chot-da"><strong>Đã chốt.</strong> Không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt, khoản ngoài ca của tháng này.
         ${chu ? html`<div style="margin-top:6px"><button type="button" class="btn sm secondary" id="bln-chot-mo">Mở lại</button></div>` : html`<div class="bln-chu">Cần sửa thì nhờ Chủ mở lại.</div>`}</div>`
       : html`${kt?.mo ? html`<div class="alert warn" id="bln-chot-dangmo">Tháng này đã chốt, đang MỞ LẠI: ${kt.boi || ''} mở lúc ${o.luc ? o.luc(kt.luc) : kt.luc || ''}, lý do: ${kt.ly_do}. Sửa xong bấm Chốt tháng.</div>` : ''}
+        <div class="bln-chu blc-giai">Sáng lên khi bước 7 khớp hết. Chốt xong cả tháng ${ml} khoá, không ai sửa được lương tháng này nữa; muốn sửa thì Chủ mở lại.</div>
         ${month >= o.nayThang ? html`<div class="bln-chu" id="bln-chot-chua">Hết tháng ${ml} mới chốt được.</div>`
-          : chu ? html`<div class="bln-row"><button type="button" class="btn sm${khop ? '' : ' blc-mo'}" id="blc-chot" aria-disabled="${khop ? 'false' : 'true'}">Chốt tháng</button><span class="bln-chu">${khop ? 'Bước 7 khớp hết.' : 'Bước 7 còn chênh — bấm vẫn chốt được, máy hỏi lại trước.'}</span></div>`
-            : html`<div class="bln-chu" id="bln-chot-chu">Chỉ Chủ chốt tháng.</div>`}`}</section>`;
-  const b9 = html`<section class="blc-k" id="blc-b9"><div class="blc-kd"><strong>Bước 9 · Gửi phiếu lương</strong></div><div class="bln-chu">Anh tự bấm Gửi phiếu lương trên HRM — máy không bao giờ bấm.</div></section>`;
-  const xuat = html`<details class="blc-k" id="blc-xuat"><summary><strong>Xuất file phiếu nhập HRM (dự phòng)</strong> <span class="bln-chu">— chỉ khi máy không lập được</span></summary>${xuatHtml(o)}<div id="bln-ptk">${o.pt || ''}</div></details>`;
-  return html`<div class="bln-box" id="blc">${dau}${dai}${b6}${b7h}<div class="blc-hai">${b8}${b9}</div>${xuat}</div>`;
+          : chu ? html`<div class="bln-chu">${khop ? 'Bước 7 khớp hết.' : 'Bước 7 còn chênh — bấm vẫn chốt được, máy hỏi lại trước.'}</div>`
+            : html`<div class="bln-chu" id="bln-chot-chu">Chỉ Chủ chốt tháng.</div>`}`}</div></section>`;
+  const b9 = html`<section class="blc-k" id="blc-b9" data-mau="${mauB(9)}">${so(9)}<div class="blc-kb"><div class="blc-kd"><strong class="blc-kt">Gửi phiếu lương — anh tự bấm trên HRM</strong></div><div class="bln-chu blc-giai">Máy không bao giờ bấm Gửi phiếu lương / Thanh toán.</div></div></section>`;
+  const xuat = html`<details class="blc-xk" id="blc-xuat"><summary><strong>Xuất file phiếu nhập HRM (dự phòng)</strong> <span class="bln-chu">— chỉ khi máy không lập được</span></summary>${xuatHtml(o)}<div id="bln-ptk">${o.pt || ''}</div></details>`;
+  return html`<div class="blc-w" id="blc"><div class="blc-top">${dau}${dai}</div>${b6}${b7h}${b8}${b9}${xuat}</div>`;
 }
 export const CUOI_CSS = `
-#bln .blc-dau{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}#bln #blc-con{font-size:16px}
-#bln .blc-dai{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
-#bln .blc-o{border:1px solid #e3dccf;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;background:#f6f3ee;color:#5c5148;min-width:0}
-#bln .blc-o .blc-bs{font-size:11.5px;font-weight:600;letter-spacing:.2px}#bln .blc-o .blc-bc{font-size:12.5px;overflow-wrap:anywhere}
-#bln .blc-o[data-mau="tim"]{background:#f1ecfb;border-color:#b9a6e6;color:#4a2f8f}#bln .blc-o[data-mau="cam"]{background:#fff1e0;border-color:#f0b46a;color:#8a4b00}
-#bln .blc-o[data-mau="xanh"]{background:#e6f4ea;border-color:#9fd0ae;color:#1e5b31}
-#bln .blc-k{border:1px solid var(--line,#e6ded3);border-radius:10px;padding:10px 12px;margin-top:10px}
-#bln .blc-kd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#bln .blc-kd strong{font-size:15px}
-#bln .blc-chip{display:inline-block;border-radius:999px;padding:2px 10px;background:#f4ede3;color:#5a4d43;font-size:12.5px;font-weight:600}
-#bln table.blc-t6{min-width:860px}#bln table.blc-t7{min-width:900px}
+#bln .blc-w{--blc-vien:#eadfce;--blc-chu:#2b211b;--blc-mo:#7a6e64;--blc-tim:#6d4bc2;--blc-cam:#a3540b;--blc-xanh:#2e7d4f;--blc-xam:#b9ab9b;--blc-nau:#9a5a2b;color:var(--blc-chu);margin-top:4px}
+#bln .blc-w .btn,#bln .blc-w summary,#bln .blc-w h3{text-transform:none;letter-spacing:normal}
+#bln .blc-w .btn{font-weight:700}#bln .blc-w .btn:not(.secondary):not([disabled]){background:var(--blc-nau);color:#fff}#bln .blc-w .btn:not(.secondary):not([disabled]):hover{background:#84491f}
+#bln .blc-w .btn.secondary{color:#3d3029;border-color:#cdbfae;background:#fff}
+#bln .blc-top,#bln .blc-k,#bln .blc-xk{background:#fffdf9;border:1px solid var(--blc-vien);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+#bln .blc-dau{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-bottom:12px}
+#bln #blc-con{font-size:20px;font-weight:700}#bln #blc-hn{font-size:13px;text-align:right;margin-left:auto}#bln #blc-hn.grn{font-weight:600;color:var(--blc-xanh)}
+#bln .blc-w a[data-den]{color:var(--blc-nau);font-weight:600;text-decoration:underline}
+#bln .blc-dai{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#bln .blc-o{border:1px solid var(--blc-vien);border-radius:10px;padding:9px 12px;display:flex;gap:10px;align-items:center;background:#fff;color:var(--blc-mo);min-width:0}
+#bln .blc-o .blc-bs,#bln .blc-num{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--blc-xam);color:#fff;font-weight:700}
+#bln .blc-o .blc-bs{width:22px;height:22px;font-size:12px}
+#bln .blc-ot{display:flex;flex-direction:column;gap:1px;min-width:0}#bln .blc-ot strong{color:var(--blc-chu);font-size:14px}#bln .blc-o .blc-bc{font-size:12.5px;overflow-wrap:anywhere}
+#bln .blc-o[data-mau="tim"]{background:#f6f2fd;border-color:#cdbff0}#bln .blc-o[data-mau="tim"] .blc-bc{color:var(--blc-tim)}
+#bln .blc-o[data-mau="cam"]{background:#fff6ea;border-color:#f0cf9c}#bln .blc-o[data-mau="cam"] .blc-bc{color:var(--blc-cam)}
+#bln .blc-o[data-mau="xanh"]{background:#eef7f0;border-color:#b9dcc4}#bln .blc-o[data-mau="xanh"] .blc-bc{color:var(--blc-xanh)}
+#bln .blc-o[data-mau="tim"] .blc-bs,#bln .blc-num[data-mau="tim"]{background:var(--blc-tim)}#bln .blc-o[data-mau="cam"] .blc-bs,#bln .blc-num[data-mau="cam"]{background:var(--blc-cam)}
+#bln .blc-o[data-mau="xanh"] .blc-bs,#bln .blc-num[data-mau="xanh"]{background:var(--blc-xanh)}
+#bln .blc-k{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
+#bln .blc-k[data-mau="tim"]{border-color:#d9cdf3}#bln .blc-k[data-mau="cam"]{border-color:#f0d3a6}
+#bln .blc-num{width:40px;height:40px;font-size:18px}
+#bln .blc-kb{min-width:0}
+#bln .blc-kd{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:6px 0 6px}
+#bln .blc-kt{font-size:17px;font-weight:700;color:var(--blc-chu)}
+#bln .blc-chip{display:inline-block;border-radius:999px;padding:3px 12px;background:#efe7dc;color:#5a4d43;font-size:13px;font-weight:600;white-space:nowrap}
+#bln .blc-chip.cam{background:#fde9cc;color:#8a4b00}#bln .blc-chip.xanh{background:#dcefe2;color:#1e5b31}
+#bln .blc-giai{font-size:13px;color:#5c5148;line-height:1.5;margin-bottom:8px}#bln .blc-giai.blc-sau{margin:8px 0 0}
+#bln .blc-bang{border:1px solid var(--blc-vien);border-radius:10px;background:#fff}
+#bln #blc table.bln-t{font-size:13.5px}
+#bln #blc .bln-t th{background:#f3ece1;color:#4a3d33;font-weight:600;font-size:13px;padding:9px 10px;white-space:normal}
+#bln #blc .bln-t td{padding:8px 10px;border-bottom:1px solid #f0e8dc}#bln #blc .bln-t tr:last-child td{border-bottom:0}
+#bln table.blc-t6{min-width:800px}#bln table.blc-t7{min-width:800px}
 #bln .blc-t6 td,#bln .blc-t7 td{white-space:normal;overflow-wrap:anywhere}
-#bln .blc-tim{color:#5b3fa8;font-weight:600}
-#bln .blc-hai{display:grid;grid-template-columns:1fr 1fr;gap:10px}#bln .blc-hai .blc-k{margin-top:10px}
-#bln button.blc-mo{opacity:.5}
-#bln details.blc-k summary{cursor:pointer}#bln details.blc-k #bln-ptk{margin-top:10px}
-#bln .blc-f{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-top:10px;padding:10px;border:1px dashed #cdbfae;border-radius:10px;background:#fcfaf6}
-#bln .blc-f .blc-fh{flex:0 0 100%}#bln .blc-f .field{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0}#bln .blc-f .field span{font-size:12px;color:#6b5d52}
-#bln .blc-fnv{flex:1 1 220px}#bln .blc-fnd{flex:2 1 260px}#bln .blc-fday{display:flex;gap:6px;align-items:center;min-height:36px;font-weight:600}
-#bln .blc-floi{flex:0 0 100%}#bln .blc-floi:empty{display:none}#bln .blc-fnut{display:flex;gap:8px;margin-left:auto}
-@media (max-width:700px){#bln .blc-dai{grid-template-columns:repeat(2,minmax(0,1fr))}#bln .blc-hai{grid-template-columns:1fr}#bln .blc-f .field,#bln .blc-fnv,#bln .blc-fnd{flex:1 1 100%}}
+#bln .blc-t6 td[data-cot="ngay"]{white-space:nowrap}#bln .blc-t6 td.blc-tien,#bln .blc-t6 td.blc-sx{font-weight:700;white-space:nowrap}#bln #blc .blc-t7 td{padding:8px 7px;font-size:13px}#bln #blc .blc-t7 th{padding:9px 7px}
+#bln .blc-t6 td.blc-oday{text-align:center}#bln .blc-t6 th:first-child{text-align:center}
+#bln .blc-t6 input[data-day]{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1.5px solid #8a7f74;border-radius:4px;background:#fff;cursor:pointer;display:inline-grid;place-content:center;vertical-align:middle}
+#bln .blc-t6 input[data-day]::before{content:"";width:10px;height:6px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px);display:none}
+#bln .blc-t6 input[data-day]:checked{background:var(--blc-tim);border-color:var(--blc-tim)}#bln .blc-t6 input[data-day]:checked::before{display:block}
+#bln .blc-t6 input[data-day]:disabled{cursor:default}#bln .blc-t6 input[data-day]:disabled:not(:checked){background:#f3efe9;border-color:#cdbfae}
+#bln .blc-t6 input[data-day]:disabled:checked{background:var(--blc-xanh);border-color:var(--blc-xanh)}
+#bln #blc .blc-t6 .bln-nut{border:0;background:none;padding:0;margin:0;font-size:13px;font-weight:600;color:var(--blc-nau);text-decoration:underline;border-radius:0}
+#bln #blc .blc-t6 .blc-tren .bln-nut{margin-left:4px}
+#bln .blc-t7 tr.l td{background:transparent}#bln .blc-t7 tr.blc-xem td{color:var(--blc-mo)}
+#bln #blc .blc-t7 tr.tg td{background:#f8f3ec;font-size:13px;letter-spacing:normal}
+#bln .blc-tim{color:var(--blc-tim);font-weight:600}#bln .blc-w .grn{color:var(--blc-xanh);font-weight:600}
+#bln .blc-themw{margin-top:10px}#bln .blc-w .btn.blc-them:not(.secondary):not([disabled]){background:#fff;color:var(--blc-nau);border:1px dashed #c9a27e}#bln .blc-w .btn.blc-them:not(.secondary):not([disabled]):hover{background:#fbf3ea}
+#bln .blc-kiemw{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#bln .blc-w button.blc-mo,#bln .blc-w .btn.blc-mo:not(.secondary):not([disabled]){background:#ebe4da;color:#8a7f74}
+#bln .blc-xk{padding:12px 16px;background:#fdfaf5}#bln .blc-xk summary{cursor:pointer;font-size:14px}#bln .blc-xk #bln-ptk{margin-top:10px}#bln .blc-xk #bln-xuat{margin-top:10px}
+#bln .blc-f{margin-top:10px;padding:14px 16px;border:1.5px dashed #c9b8f0;border-radius:12px;background:#fdfbff;display:flex;flex-direction:column;gap:10px}
+#bln .blc-fd{display:flex;justify-content:space-between;gap:8px}#bln .blc-fh{font-size:15px}
+#bln .blc-fg{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr);gap:10px 12px;align-items:start}
+#bln .blc-fg.blc-fg3{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#bln .blc-fi{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0}#bln .blc-fi .input{width:100%;min-width:0}
+#bln .blc-fl{font-size:13px;font-weight:600;color:#4a3d33}#bln .blc-fg2{font-size:12px;color:var(--blc-mo)}
+#bln .blc-ftien{text-align:right}
+#bln .blc-fcuoi{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#bln .blc-fday{display:flex;gap:6px;align-items:center;min-height:36px;font-weight:600;color:var(--blc-tim)}#bln .blc-fday input{accent-color:var(--blc-tim)}
+#bln .blc-floi:empty{display:none}
+@media (max-width:900px){#bln .blc-fg{grid-template-columns:repeat(2,minmax(0,1fr))}#bln .blc-fnv{grid-column:1 / -1}#bln .blc-fg.blc-fg3{grid-template-columns:1fr}#bln .blc-fcuoi{justify-content:flex-start}}
+@media (max-width:700px){#bln .blc-dai{grid-template-columns:repeat(2,minmax(0,1fr))}#bln .blc-top,#bln .blc-k{padding:12px}
+  #bln .blc-k{grid-template-columns:28px minmax(0,1fr);gap:10px}#bln .blc-num{width:28px;height:28px;font-size:14px}#bln .blc-kt{font-size:15px}#bln #blc-hn{text-align:left;margin-left:0}
+  #bln .blc-fg{grid-template-columns:1fr}}
 `;
 
 // ---- Ghép mã thử việc (anh Tiến 11/12/2026): web ghi ca bằng mã TV…, trên HRM người đó đã có mã số → ghép một lần, nhớ luôn.

@@ -20,7 +20,14 @@ import { CA, CHI_XEM } from './bang_luong_ngay_tinh.js?v=2026.12.19.3';
 
 export const PHAT_HRM_CA = 200000;   // mức HRM tự phạt một ca có lịch mà không chấm công (anh Tiến 15/12: "nhầm 200k")
 export const PHAT_QUEN_HRM = 20000;   // mức HRM phạt quên chấm vào / ra một lần — máy bù giờ vẫn giữ phạt này (anh Tiến 16/12: "Giữ phạt 20.000đ")
-export const MAX_VIEC = 60;          // một lượt quá ngần này việc (phiếu + lịch) → máy dừng, chờ anh
+export const MAX_VIEC = 60;          // một lượt máy làm tối đa ngần này việc (phiếu + lịch) của một tuần — còn lại lượt sau
+// cắt một lượt (rà soát cuối 22/12, I1 — trước đây quá MAX_VIEC thì đứng cả tuần, mà mỗi việc đã được Chủ duyệt lúc Chốt ngày):
+//   Hoàn lại (xoa) trước, rồi việc mới theo ngày, số sổ; con = số việc để lượt sau
+export function catLuot(lam = [], xoa = [], max = MAX_VIEC) {
+  const xep = (L) => [...L].sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)) || Number(a.id) - Number(b.id));
+  const X = xep(xoa).slice(0, max), L = xep(lam).slice(0, Math.max(0, max - X.length));
+  return { lam: L, xoa: X, con: lam.length + xoa.length - L.length - X.length };
+}
 export const maSo = (id) => `M${Number(id)}`;   // mã sổ, ghi ở cuối ghi chú phiếu: "… · M123"
 export const timMaSo = (ghi) => { const m = String(ghi ?? '').match(/·\s*M(\d+)\s*$/); return m ? Number(m[1]) : null; };
 const HANG = { 'Sáng': { ten: 'Ca Sáng', gio: '06:45 - 12:30' }, 'Chiều': { ten: 'Ca chiều', gio: '12:30 - 17:30' }, 'Tối': { ten: 'Ca tối', gio: '17:30 - 23:00' } };
@@ -247,6 +254,7 @@ export const doiHrm = (a, b) => (!a || !b ? [] : TRUONG_HRM.filter(([k]) => (Num
 //          Việc Chủ đã Hoàn lại (dòng chờ xoá / đã hoàn lại / xoá lỗi CÙNG SỐ) không thành việc mới — máy không tự lập lại, nút Đồng ý không gửi lại;
 //          số đổi (anh sửa web, chốt lại tuần) thì là việc mới.
 const ON = new Set(['cho', 'da_lam', 'da_thay', 'loi']), HOAN = new Set(['cho_xoa', 'da_hoan', 'loi_xoa']);
+export const laHoan = (s) => HOAN.has(s?.trang);   // dòng sổ Chủ đã Hoàn lại (đang gỡ / đã gỡ / lỗi khi gỡ)
 const ho = (k) => String(k ?? '').replace(/^bu:/, 'tru:');   // phiếu chênh cùng họ với phiếu trừ của dòng nghỉ đó
 // việc ↔ dòng sổ cùng số: loại, tiền, ngày, quán (dòng sổ từ máy chủ ghi ngày ở cột `ngay` — người gọi đổi sang `d`); bù giờ: thêm cùng bên, cùng giờ điền,
 // cùng giờ HRM đang có và tên ca HRM (rà soát cuối I2: người sửa tay HRM sau khi Đồng ý → máy không tìm ra ô, việc giữ chờ để anh Đồng ý lại);

@@ -117,6 +117,15 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   ok(!g3.p_moi.length && J(g3.p_xoa) === J([5]), `N4i. đổi sang Giữ phạt HRM rồi chốt lại → huỷ việc gq còn chờ (${J(g3)})`); }
 { const cx = C0({ V: { viec: [job()], bo: [], khop: [] } }), g = goiChot({ d: D, rows: [rX2()], ctx: cx });
   ok(g.p_moi.length === 1 && g.p_moi[0].k === 'x2:71' && g.p_moi[0].dong === soChot([rX2()], cx)[0].dong && J(g.p_bo) === '[]', `N4j. việc máy đang tích mang khoá dòng (${J(g.p_moi)})`); }
+// N4k (rà soát cuối 22/12, I3): việc Chủ đã Hoàn lại (sổ cho_xoa / da_hoan / loi_xoa, cùng số) → ô tích tắt + ghi "đã Hoàn lại", không vào đích / đếm máy / gói chốt
+//      (trước đây ô vẫn bật, Chốt ngày lặng lẽ bỏ việc → số lúc chốt chờ HRM có việc mà máy không làm)
+{ const hoan = { id: 9, k: 'x2:71', loai: 'cong', nguon: 'x2', ngay: D, ca: 'Sáng', cs: 'LHP', e: 901, ma: '901', tien: 99000, gc: 'ghi chú thử', trang: 'da_hoan' };
+  const cx = C0({ V: { viec: [job()], bo: [], khop: [], hoan: [hoan] } }), x = nhomNgay([rX2()], cx)[0].cs[0].xl[0];
+  ok(x.tich.length === 1 && x.tich[0].bat === false && x.tich[0].hoan === true && /đã Hoàn lại/.test(x.tich[0].chu), `N4k. việc đã Hoàn lại → ô tắt, ghi rõ (${J(x.tich)})`);
+  const g = goiChot({ d: D, rows: [rX2()], ctx: cx, doc: { may: [hoan] } });
+  ok(!g.p_moi.length && !g.p_bo.length && J(soChot([rX2()], cx)[0].viec) === '[]', `N4k. không gửi việc, không ghi "bỏ tích", số lúc chốt không có việc (${J(g)})`);
+  const y = nhomNgay([rX2()], C0({ V: { viec: [job({ tien: 120000 })], bo: [], khop: [], hoan: [hoan] } }))[0].cs[0].xl[0];
+  ok(y.tich[0].bat === true && !y.tich[0].hoan, `N4k. số đã đổi (khác việc đã Hoàn lại) → ô bật như thường (${J(y.tich)})`); }
 
 // ---- N5. phiếu có trên HRM mà web không lập
 { const r = R({ hrm: H0({ tru: 50000, phieu: ['Phiếu trừ 50.000đ "Phiếu thử"'], phieuDs: [{ tru: true, tien: 50000, ten: 'Phiếu thử', ghi: '', khop: '' }] }) }), x = xuLy(r, C0());
@@ -263,7 +272,11 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
 // ---- N13. congNgay: cộng cả ngày (không tính Lela Box), tổng từng cơ sở
 { const rows = [R(), lechG(6, 4.5, false, { e: 903, code: '903', cs: 'ĐK', r: 503 }), R({ e: 906, code: '906', cs: 'LLB', r: 506 })], c = congNgay(rows, C0());
   ok(c.web === 115000 + 120000 && c.hrm === 115000 + 90000 && c.theoHrm === 1 && c.choXuLy === 0, `N13a. cộng cả ngày bỏ Lela Box (${J(c)})`);
-  ok(J(c.cs.map((x) => x.cs)) === J(['LHP', 'ĐK', 'HS', 'LL']) && c.cs[1].web === 120000 && c.cs[1].hrm === 90000 && c.cs[1].chenh === -30000, `N13b. tổng từng cơ sở (${J(c.cs)})`); }
+  ok(J(c.cs.map((x) => x.cs)) === J(['LHP', 'ĐK', 'HS', 'LL']) && c.cs[1].web === 120000 && c.cs[1].hrm === 90000 && c.cs[1].chenh === -30000, `N13b. tổng từng cơ sở (${J(c.cs)})`);
+  // bản vẽ 18/12: "gồm … đã tự theo HRM và … đang chờ ở cột Xử lý" · số người · Lela Box chỉ xem (HRM) — dòng Cộng cả ngày (22/12 làm giống bản vẽ)
+  ok(c.theoHrmTien === -30000 && c.choTien === 0 && c.nguoi === 2 && c.llb === 115000 && c.llbNguoi === 1, `N13c. tiền tự theo HRM / đang chờ, số người, Lela Box (${J(c)})`);
+  const b = congNgay([R(), lechG(9, 6.5, false, { e: 904, code: '904', cs: 'HS', r: 504 })], C0());
+  ok(b.choXuLy === 1 && b.choTien === b.cs[2].chenh && b.choTien !== 0 && b.theoHrmTien === 0, `N13d. dòng cam: tiền vào "đang chờ" (${J(b)})`); }
 
 // ---- N14. viecNgay + dạng khoá
 { const V = { viec: [job(), job({ k: 'x2:72', d: '2026-12-08' })], bo: [{ ...boB }, { ...boB, d: '2026-12-08' }], khop: [job({ k: 'tru:9', d: '2026-12-08' })] }, x = viecNgay(V, D);
@@ -302,6 +315,17 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   ok(l2.length === 2 && l2.every((x) => x.trang === 'khop'), `N16b. khoản thêm sau chốt vào ngày người đó không có ca → dòng khoản mới không đỏ (${J(l2)})`);
   const s2 = soChot([sau], C0())[0];
   ok(so[0].web.cong === 0 && so[0].dich.cong === 0 && s2.hrm.cong === 0 && s2.dich.cong === 0, `N16c. số lúc chốt không gồm khoản (${J(so[0])} · ${J(s2)})`); }
+
+// ---- N16d/e (rà soát cuối 22/12, I4): trừ âm tiền (thiếu tiền đối soát ca — tệp 333: không khoá theo ngày) ghi SAU Chốt ngày, rồi lên HRM → ngày đã chốt không đỏ
+{ const am = (trang) => [{ k: 'am:901:501:1', loai: 'am', cot: 'tru', tien: 30000, trang }];
+  const phAm = [{ tru: true, tien: 30000, ten: '', ghi: 'Trừ âm tiền', khop: 'khớp trừ âm tiền của web' }];
+  const truoc = R(), so = soChot([truoc], C0());
+  const sau = R({ web: W0({ tru: 30000 }), items: am('chua'), lechP: ['HRM chưa có phiếu trừ 30.000đ (trừ âm tiền)'], lechPK: ['am:901:501:1'], tt: 'phieu' });
+  const l = soSauChot({ so, nay: soChot([sau], C0()), may: [] });
+  ok(l.length === 1 && l[0].trang === 'khop', `N16d. trừ âm tiền ghi sau Chốt ngày → ngày không đỏ (${J(l)})`);
+  const len = R({ web: W0({ tru: 30000 }), items: am('co'), hrm: H0({ tru: 30000, phieuDs: phAm }) }), s3 = soChot([len], C0())[0];
+  const l3 = soSauChot({ so, nay: soChot([len], C0()), may: [] });
+  ok(l3.length === 1 && l3[0].trang === 'khop' && s3.web.tru === 0 && s3.hrm.tru === 0 && s3.dich.tru === 0, `N16e. phiếu trừ âm tiền lên HRM sau chốt → không đỏ, số lúc chốt không gồm âm tiền (${J(l3)} · ${J(s3)})`); }
 
 // ---- N17. dòng nhiều chỗ: có một chỗ "anh tự sửa trên HRM" → cách của dòng là tu_sua (sau chốt: chờ anh sửa, không đỏ ngay) — buổi thử số thật 19/12
 { const ph = [{ tru: true, tien: 50000, ten: 'Phiếu thử', ghi: '', khop: '' }];

@@ -6,7 +6,7 @@
 // Mở lại ngày; dòng đã về: xanh "Đã về như lúc chốt" kèm lịch sử) · Lịch sử sửa HRM (cũ → mới, không nút) · ô Xử lý: nhãn sau chốt + "Lịch sử HRM ca này".
 import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.19.3';
 import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, sauTinh, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.19.3';
-import { chuDoi, lsDong, tenViec, tienHrm } from './bln_sau_tinh.js?v=2026.12.19.3';
+import { chuDoi2, lsDong, tenViec, tienDich, tienHrm } from './bln_sau_tinh.js?v=2026.12.19.3';
 import { ttSo } from './bln_may.js?v=2026.12.19.3';
 import { ctHrm } from './hrm_ct.js?v=2026.12.19.3';
 import { html } from './ui.js?v=2026.12.19.3';
@@ -27,59 +27,95 @@ const NHAN = { nghi: ['nghỉ', 'ng'], ho: ['làm hộ', 'ho'], x2: ['x2', 'x2']
   tv: ['thử việc · không lương', 'hr'], nv: ['nghỉ việc · không lương', 'hr'], kdb: ['kế toán · không tính định biên, không báo lệch', 'hr'] };
 
 export const NGAY_CSS = `
-#bln .bln-viec{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;font-size:14px}
-#bln .bln-dai{display:flex;flex-wrap:wrap;gap:5px}
-#bln .bln-o{font:inherit;min-width:44px;flex:0 0 auto;border-radius:8px;padding:4px 2px;text-align:center;font-size:12px;border:1px solid #e3dccf;background:#f4f1ec;color:#8a7f74;cursor:pointer}
-#bln .bln-o b{display:block;font-size:13px}
-#bln .bln-o.can_xu_ly{background:#fff1e0;border-color:#f0b46a;color:#8a4b00}#bln .bln-o.san_sang{background:#e8f0fb;border-color:#9fbbe0;color:#1f4f82}
-#bln .bln-o.da_chot{background:#eef2f7;border-color:#b9c6d6;color:#3d4f66}#bln .bln-o.khop{background:#e9f6ec;border-color:#a9d8b4;color:#22663a}
-#bln .bln-o.doi{background:#fdeceb;border-color:#f1b3ad;color:#a02a1f}#bln .bln-o.cur{outline:2px solid #6b4f3a;outline-offset:1px}
-#bln .bln-thanh{border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#f4f1ec;display:flex;flex-direction:column;gap:4px}
-#bln .bln-thanh.can_xu_ly{background:#fff4e6}#bln .bln-thanh.san_sang{background:#eaf1fb}#bln .bln-thanh.da_chot{background:#eef2f7}#bln .bln-thanh.khop{background:#e9f6ec}#bln .bln-thanh.doi{background:#fdeceb}
-#bln .bln-nav{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}
-#bln .bln-loc{display:flex;gap:6px;margin:6px 0}#bln .bln-loc button{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid #d9cfc2;background:#fff;cursor:pointer}
-#bln .bln-loc button.on{background:#6b4f3a;border-color:#6b4f3a;color:#fff}
-#bln section.bln-ca{margin:14px 0 4px}
-#bln .bln-ca-dau{font-size:16px;padding:7px 12px;background:#6b4f3a;color:#fff;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
-#bln .bln-ca-dau span{font-size:13px}
-#bln table.bln-t8{border-collapse:collapse;table-layout:fixed;width:100%;min-width:980px;font-size:12.5px}
-#bln .bln-t8 th,#bln .bln-t8 td{border-bottom:1px solid #eee5da;padding:6px 5px;text-align:right;vertical-align:top}
-#bln .bln-t8 th{background:#faf6f0;font-weight:600;color:#5a4d43;font-size:12px}#bln .bln-t8 .t{text-align:left}
-#bln .bln-t8 td.bln-csn{background:#f7f1e8;border-right:1px solid #eee5da;white-space:normal}#bln .bln-t8 td.bln-csn b{font-size:15px;color:#3d3029}
-#bln .bln-csx{font-size:11.5px;color:#6b5d52;line-height:1.35;margin-top:2px}
-#bln .bln-t8 tr.bln-dong{cursor:pointer}#bln .bln-t8 tr.bln-dong.khop td,#bln .bln-t8 tr.bln-dong.c td{padding-top:3px;padding-bottom:3px}
-#bln .bln-t8 tr.bln-dong.b td:not(.bln-csn){background:#fff7ec}#bln .bln-t8 tr.bln-dong.a td:not(.bln-csn){background:#f6f3ff}
-#bln .bln-t8 tr.bln-dong.mo td:not(.bln-csn){border-bottom:0}
-#bln .bln-t8 td.bln-ten{white-space:normal;overflow-wrap:anywhere}#bln .bln-nm{font-weight:600}
-#bln .bln-ghi{font-size:11.5px;color:#7a6e64;line-height:1.35}#bln .bln-ghi.do{color:#b3261e;font-weight:600}
+#bln .btn,#bln h2,#bln h3,#bln h4,#bln details>summary,#bln .bln-t8 th{text-transform:none;letter-spacing:0}
+#bln .btn.nau{background:#9a5a2b;border-color:#9a5a2b;color:#fff}#bln .btn.nau[disabled]{background:#ebe4da;border-color:#ebe4da;color:#9a8f84}
+#bln .bln-lk{font:inherit;background:none;border:0;padding:0;margin:0;color:#9a5a2b;font-weight:700;cursor:pointer}#bln .bln-lk:disabled{color:#cbbfb2;cursor:default}
+#bln .bln-chip{display:inline-block;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:600;white-space:nowrap;line-height:1.35}
+#bln .bln-chip.cam{background:#fde9c8;color:#8a4b00}#bln .bln-chip.xanh{background:#dde8fb;color:#1f4f82}#bln .bln-chip.do{background:#fbdcd8;color:#a02a1f}
+#bln .bln-chip.tim{background:#ebe5fb;color:#5b3fa8}#bln .bln-chip.xam{background:#ebe5dc;color:#5c5148}#bln .bln-chip.la{background:#e1f1e1;color:#1f6b35}
+#bln .bln-viec{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:12px 16px;background:#fffdf9;border:1px solid #eadfce;border-radius:14px;font-size:14px}
+#bln .bln-viec .r{margin-left:auto}
+#bln #bln-daiw{background:none;border:0;padding:0;margin:0 0 12px}
+#bln .bln-dai{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+#bln .bln-o{font:inherit;min-width:0;border-radius:9px;padding:6px 2px 7px;text-align:center;border:1px solid #e3dccf;background:#f3efe9;color:#6b5d52;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+#bln .bln-o .th{font-size:11px}#bln .bln-o b{display:block;font-size:17px;font-weight:800}#bln .bln-o .ch{font-size:10px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:14px}
+#bln .bln-o.khop{background:#edf7ed;border-color:#bfe0c4;color:#1f6b35}#bln .bln-o.doi{background:#fdecea;border-color:#f1b3ad;color:#a02a1f}
+#bln .bln-o.da_chot{background:#f1ecfb;border-color:#cdbff0;color:#5b3fa8}#bln .bln-o.can_xu_ly{background:#fff1dc;border-color:#f0c27a;color:#8a4b00}
+#bln .bln-o.san_sang{background:#e7effb;border-color:#a9c3e8;color:#1f4f82}#bln .bln-o.tuong{background:#f8f5f0;border-color:#ece5da;color:#c2b7aa}
+#bln .bln-o.nay{border-style:dashed;border-color:#a08a74;background:#fbf8f3;color:#5c5148}#bln .bln-o.cur{border:2px solid #8a5a2b;box-shadow:0 1px 5px rgba(90,60,30,.25);padding:5px 1px 6px}
+#bln #bln-ngay{background:#fffdf9;border:1px solid #eadfce;border-radius:16px;padding:16px 18px 16px}
+#bln #bln-ngay.khoa{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start;background:none;border:0;padding:0}
+#bln #bln-ngay.khoa>.bln-chinh{background:#fffdf9;border:1px solid #eadfce;border-radius:16px;padding:16px 18px;min-width:0}
+#bln .bln-ben{display:flex;flex-direction:column;gap:12px}#bln .bln-ben .the{background:#fffdf9;border:1px solid #eadfce;border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.5;color:#4a3a2e}
+#bln .bln-ben .the h3{margin:0 0 6px;font-size:15px;color:#2b211b}#bln .bln-ben .the p{margin:0 0 6px}#bln .bln-ben .the .mo{color:#7a6e64}
+#bln .bln-thanh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin:0 0 12px}
+#bln .bln-th-1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#bln .bln-th-ngay{font-size:24px;font-weight:800;color:#2b211b}
+#bln .bln-th-1 .bln-lk{font-size:13px}#bln .bln-th-meta{font-size:12.5px;color:#7a6e64;margin-top:4px}
+#bln .bln-th-r{display:flex;flex-direction:column;gap:3px;align-items:flex-end;text-align:right;font-weight:700;font-size:13.5px}
+#bln .cam{color:#b45309;font-weight:700}#bln .tim{color:#5b3fa8;font-weight:700}#bln .ok{color:#1f7a3a;font-weight:700}#bln .am{color:#a02a1f}#bln .duong{color:#a3540b}#bln .do{color:#a02a1f}
+#bln .bln-ld{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 8px}#bln .bln-ld h3{margin:0;font-size:17px;color:#2b211b}
+#bln .bln-loc{display:flex;gap:6px;flex-wrap:wrap}#bln .bln-loc button{font:inherit;font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid #e0d5c6;background:#efe8de;color:#4a3a2e;cursor:pointer}
+#bln .bln-loc button.on{background:#2b211b;border-color:#2b211b;color:#fff}
+#bln .bln-giai{font-size:12.5px;color:#5c5148;line-height:1.55;margin:0 0 12px}#bln .bln-giai b{color:#2b211b}
+#bln section.bln-ca{margin:14px 0 6px}
+#bln .bln-ca-dau{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f3ece2;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:13px;color:#4a3a2e}
+#bln .bln-ca-dau strong{font-size:16px;color:#2b211b}#bln .bln-ca-dau .r{margin-left:auto}
+#bln section.bln-ca>.bln-cuon{border:1px solid #eadfce;border-radius:10px;background:#fff}
+#bln table.bln-t8{border-collapse:collapse;table-layout:fixed;width:100%;min-width:860px;font-size:13px}
+#bln .bln-t8 th,#bln .bln-t8 td{border-bottom:1px solid #f0e8dc;padding:7px 8px;text-align:right;vertical-align:top}
+#bln .bln-t8 th{background:#f6f0e7;font-weight:600;color:#4a3a2e;font-size:12.5px}#bln .bln-t8 .t{text-align:left}#bln .bln-t8 tbody tr:last-child td{border-bottom:0}
+#bln .bln-t8 td.bln-csn{white-space:normal}#bln .bln-t8 td.bln-csn b{font-size:13.5px;color:#2b211b}
+#bln .bln-csx{font-size:12px;color:#7a6e64;line-height:1.4;margin-top:1px}#bln .bln-csx .bln-nut.r{margin-top:3px}
+#bln .bln-t8 tr.bln-dong{cursor:pointer}#bln .bln-t8 tr.bln-dong:hover td:not(.bln-csn){background:#fdfaf5}#bln .bln-t8 tr.bln-dong.mo td:not(.bln-csn){border-bottom:0;background:#fdfaf5}
+#bln .bln-t8 td.bln-ten{white-space:normal;overflow-wrap:anywhere}#bln .bln-nm{font-weight:600;color:#2b211b}
+#bln .bln-ghi{font-size:12px;color:#7a6e64;line-height:1.4}#bln .bln-ghi.do{color:#a02a1f}
 #bln .bln-t8 td.bln-xl{white-space:normal;text-align:left}
-#bln .bln-xl .bln-can,#bln .bln-xl .bln-da{margin:1px 0}#bln .bln-xl .bln-nut{margin:2px 4px 2px 0}
-#bln .bln-tich{display:flex;gap:5px;align-items:flex-start;color:#5b3fa8;font-weight:600;cursor:pointer;margin:2px 0}
-#bln .bln-tich input{accent-color:#6d4bc2;margin-top:2px}#bln .bln-so{display:block;font-size:11.5px;margin-left:22px;color:#5c5148}
-#bln .bln-so.chua{color:#b3261e}#bln .bln-so.cho{color:#8a5a00}#bln .bln-so.ok{color:#137333}#bln .bln-so.xanh{color:#1f4f82}
-#bln .cam{color:#a3540b;font-weight:600}#bln .ok{color:#137333;font-weight:600}#bln .am{color:#b3261e}#bln .duong{color:#1f4f82}#bln .do{color:#b3261e}
-#bln .bln-t8 tr.bln-ctr td{background:#fbf8f3;text-align:left;white-space:normal}
-#bln .bln-ct table{border-collapse:collapse;font-size:12.5px;min-width:520px}#bln .bln-ct th,#bln .bln-ct td{border-bottom:1px solid #eee5da;padding:3px 8px;text-align:left;vertical-align:top}
-#bln .bln-ct th{background:#efe7dc;font-size:12px}#bln .bln-ct td.h,#bln .bln-ct th.h{background:#f1f5fa}
-#bln .bln-ct .bln-ctl{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:12px}
-#bln .bln-t8 tr.bln-trong td,#bln .bln-t8 tr.bln-gap td{color:#8a7f74}
-#bln .bln-cong{border-radius:10px;padding:10px 12px;margin:14px 0 8px;background:#4a5a4a;color:#fff}#bln .bln-cong .mo{color:#d9e3d9}
-#bln .bln-cong .am{color:#ffd0c9}#bln .bln-cong .duong{color:#cfe3ff}#bln .bln-cong .cam{color:#ffe3a3}
-#bln .bln-cong-cs{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px}
-#bln .bln-chot-thanh{border:1px solid #d9cfc2;border-radius:10px;padding:12px;margin:10px 0;background:#fff;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-#bln .bln-sauchot{display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
-#bln .bln-kiem-w{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid #d9cfc2;border-radius:10px;padding:8px 12px;background:#fff;font-size:13px}
-#bln .bln-kiem-w .st{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
-#bln .bln-khoi{border:1px solid #e3dccf;border-radius:10px;padding:8px 12px;background:#fff}#bln .bln-khoi.do{border-color:#f1b3ad;background:#fdf3f2}
+#bln .bln-kb{border:1px solid #eadfce;border-radius:10px;background:#fff;margin-top:8px}#bln .bln-kb table.bln-t8{min-width:600px}#bln .bln-kb td.ca,#bln .bln-kb td.cs{text-align:left;font-weight:600;color:#2b211b}
+#bln .bln-kb td.so{font-variant-numeric:tabular-nums}#bln .bln-kb td.so.do{color:#a02a1f;font-weight:700}#bln .bln-kb .bln-lsd{font-size:12px;color:#7a6e64;line-height:1.45;margin-top:4px}
+#bln .bln-kb .bln-lsd b{display:block;color:#4a3a2e;font-weight:600}#bln .bln-kb .bln-lsd .do{color:#a02a1f}#bln .bln-kb .bln-lsd .ok{color:#2e7d4f}
+#bln .bln-an{font-size:12.5px;color:#7a6e64;padding:8px 2px}#bln .bln-xl .bln-can,#bln .bln-xl .bln-da{margin:1px 0}
+#bln .bln-rs{display:flex;flex-direction:column;gap:3px;margin-top:3px}
+#bln .bln-nut.r{display:flex;align-items:center;gap:7px;border:0;background:none;padding:0;margin:0;color:#2b211b;font-weight:400;font-size:13px;text-align:left;border-radius:0;white-space:normal;cursor:pointer}
+#bln .bln-nut.r::before{content:'';flex:0 0 13px;height:13px;border:1.5px solid #6b5d52;border-radius:50%;box-sizing:border-box;background:#fff}
+#bln .bln-nut.r:hover::before{border-color:#9a5a2b;background:#f6e7d6}#bln .bln-nut.r:disabled{opacity:.5}
+#bln .bln-lk.ht{color:#b45309;margin-left:4px}
+#bln .bln-tich{display:flex;gap:6px;align-items:flex-start;color:#5b3fa8;cursor:pointer;margin:2px 0}#bln .bln-tich b{font-weight:700}
+#bln .bln-tich input{accent-color:#6d4bc2;margin-top:2px;width:15px;height:15px;flex:0 0 auto}
+#bln .bln-so{display:block;font-size:11.5px;margin-left:22px;color:#5c5148}#bln .bln-so.chua{color:#b3261e}#bln .bln-so.cho{color:#8a5a00}#bln .bln-so.ok{color:#137333}#bln .bln-so.xanh{color:#1f4f82}
+#bln .bln-chip-h{display:inline-block;background:#ebe5dc;color:#4a3a2e;border-radius:999px;padding:1px 9px;font-weight:600;font-size:12.5px;margin-right:5px}
+#bln .bln-t8 tr.bln-ctr td{background:#fdfaf5;text-align:left;white-space:normal;padding:2px 8px 14px 28px}
+#bln .bln-ct{border-left:3px solid #cdbff0;padding:6px 0 4px 16px;max-width:780px}#bln .bln-ct-h{font-size:13px;margin:0 0 6px;color:#2b211b}
+#bln .bln-ct table{border-collapse:separate;border-spacing:0;font-size:13px;width:100%;border:1px solid #eadfce;border-radius:10px;overflow:hidden;background:#fff}
+#bln .bln-ct th,#bln .bln-ct td{padding:6px 10px;text-align:left;vertical-align:top;border-top:1px solid #f0e8dc}#bln .bln-ct th{background:#f6f0e7;border-top:0;font-weight:600;font-size:12.5px}
+#bln .bln-ct td:first-child{font-weight:600;color:#2b211b;width:30%}
+#bln .bln-ct .bln-ctl{margin-top:8px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:#5c5148}
+#bln .bln-t8 tr.bln-trong td,#bln .bln-t8 tr.bln-gap td{color:#7a6e64}
+#bln .bln-cong{border:1px solid #eadfce;border-radius:12px;padding:11px 14px;margin:16px 0 12px;background:#fbf7f1;font-size:13px;color:#4a3a2e;display:flex;flex-direction:column;gap:5px}
+#bln .bln-cong strong{color:#2b211b}
+#bln .bln-chot-thanh{border:1.5px solid #e3cf9f;border-radius:12px;padding:14px 16px;background:#fffaf0;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#bln .bln-chot-thanh>div{flex:1 1 320px;min-width:0}#bln .bln-chot-thanh>.btn{flex:0 0 auto}#bln .bln-chot-thanh h3{margin:0 0 4px;font-size:16px;color:#2b211b}#bln .bln-chot-thanh .st-meta{margin-top:4px}
+#bln .bln-sauchot{display:flex;flex-direction:column;gap:10px;margin:0 0 8px}
+#bln .bln-kiem-w{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}#bln .bln-kiem-w .st{min-width:0;overflow-wrap:anywhere}
+#bln .bln-khoi{border:1px solid #eadfce;border-radius:12px;padding:10px 14px;background:#fff}#bln .bln-khoi.do{border-color:#f1c4be;background:#fdf3f1}
 #bln .bln-khoi>h3{margin:0 0 4px;font-size:15px}#bln .bln-khoi.do>h3{color:#a02a1f}
-#bln .bln-sau-dong{border-top:1px solid #eee5da;padding:7px 0;display:flex;flex-direction:column;gap:3px;font-size:13px;overflow-wrap:anywhere}
-#bln .bln-sau-dong .tt{font-weight:600}#bln .bln-sau-dong.doi .tt,#bln .bln-sau-dong.do .tt{color:#b3261e}
-#bln .bln-sau-dong.dang_sua .tt,#bln .bln-sau-dong.cho_anh .tt{color:#1f4f82}#bln .bln-sau-dong.ve .tt{color:#137333}
-#bln .bln-sau-ls,#bln .bln-lsd{font-size:12px;color:#5c5148;line-height:1.4;overflow-wrap:anywhere}
-#bln .bln-sau-nut{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
-#bln .bln-ls{border:1px solid #e3dccf;border-radius:10px;padding:8px 12px;background:#fff}#bln .bln-ls summary{cursor:pointer}
-#bln .bln-ls ol{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;overflow-wrap:anywhere}
-@media (max-width:600px){#bln .bln-dai{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#bln .bln-nav{display:flex;margin:6px 0 0}}
+#bln .bln-doi-h{margin:2px 0 8px;font-size:17px;color:#a02a1f}#bln #bln-doi.khong .bln-doi-h{color:#2b211b}
+#bln .bln-sau-dong{border:1px solid #eadfce;border-radius:12px;padding:12px 14px;margin:0 0 10px;background:#fff;display:flex;flex-direction:column;gap:6px;font-size:13px;overflow-wrap:anywhere}
+#bln .bln-sau-dong.doi{border-color:#f1c4be;background:#fdf1ef}#bln .bln-sau-dong.ve,#bln .bln-sau-dong.khop{border-color:#bfe0c4;background:#eef7ee}
+#bln .bln-sau-dong.dang_sua,#bln .bln-sau-dong.cho_anh{border-color:#c6d5ec;background:#f2f6fc}
+#bln .bln-sau-dong .dau{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}#bln .bln-sau-dong .dau strong{font-size:14px;color:#2b211b}
+#bln .bln-sau-dong .tt{font-weight:600}#bln .bln-sau-dong.doi .tt,#bln .bln-sau-dong.do .tt{color:#b3261e}#bln .bln-sau-dong.dang_sua .tt,#bln .bln-sau-dong.cho_anh .tt{color:#1f4f82}#bln .bln-sau-dong.ve .tt{color:#137333}
+#bln .bln-hai{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+#bln .bln-hai .o{background:#fff;border:1px solid #eadfce;border-radius:8px;padding:7px 10px}#bln .bln-hai .o small{display:block;color:#7a6e64;font-size:12px}#bln .bln-hai .mt{align-self:center;color:#a02a1f;font-weight:700}
+#bln .bln-sau-ls,#bln .bln-lsd{font-size:12px;color:#5c5148;line-height:1.45;overflow-wrap:anywhere}
+#bln .bln-sau-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bln .bln-ls-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px}#bln .bln-ls-h h3{margin:0;font-size:17px;color:#2b211b}
+#bln .bln-ls{margin:0}#bln .bln-ls summary{cursor:pointer;font-size:12.5px;color:#7a6e64;list-style:none}#bln .bln-ls summary::-webkit-details-marker{display:none}
+#bln .bln-ls ol{list-style:none;margin:8px 0 0;padding:0;border:1px solid #eadfce;border-radius:10px;background:#fff}
+#bln .bln-ls li{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;padding:8px 12px;border-top:1px solid #f0e8dc;font-size:13px;overflow-wrap:anywhere}#bln .bln-ls li:first-child{border-top:0}
+#bln .bln-ls li .mo{color:#7a6e64}
+@media (max-width:1100px){#bln #bln-ngay.khoa{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){#bln .bln-dai{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (max-width:600px){#bln .bln-dai{grid-template-columns:repeat(7,minmax(0,1fr))}#bln #bln-ngay{padding:12px 10px}#bln .bln-th-r{align-items:flex-start;text-align:left}#bln .bln-hai{grid-template-columns:minmax(0,1fr)}#bln .bln-hai .mt{display:none}#bln .bln-ls li{grid-template-columns:minmax(0,1fr)}}
 `;
 
 // ---- trạng thái mọi ngày của tháng (dải ngày). muc(d) = mục ngày của máy chủ (app_bln_thang); rowsOf(d) = dòng bangLuongNgay; ctxOf(d) = ngữ cảnh bln_ngay_tinh
@@ -92,16 +128,32 @@ export function ngayMo(T, homNay, ds) {
   const hq = c7(homNay, -1); return ds.includes(hq) ? hq : ds.filter((d) => d < homNay).pop() || ds[0];
 }
 
-export function viecNayHtml(T, { coChot = true } = {}) {
+// ---- dòng Việc hôm nay (bản vẽ 18/12: các ô màu + nút Chốt mọi ngày sẵn sàng kèm ngày). o.homNay để đếm ngày còn buổi chờ duyệt / chờ file (ngày đã qua)
+export function viecNayHtml(T, { coChot = true, homNay = '' } = {}) {
   const n = (k) => T.filter((t) => t.trang === k).length, cx = n('can_xu_ly'), doi = n('doi'), ss = n('san_sang'), dang = n('da_chot');
-  const ds = [cx && `${cx} ngày cần xử lý`, doi && `${doi} ngày HRM đổi sau chốt`, ss && `${ss} ngày sẵn sàng chốt`, dang && `${dang} ngày máy đang sửa`].filter(Boolean);
-  return html`<div id="bln-viec-nay" class="bln-viec"><span><strong>Việc hôm nay:</strong> ${ds.length ? ds.join(' · ') : 'không còn việc'}</span>${ss && coChot
-    ? html`<button type="button" class="btn sm" id="bln-chot-het">Chốt mọi ngày sẵn sàng (${ss})</button>` : ''}</div>`;
+  const qua = T.filter((t) => t.trang === 'cho_duyet' && (!homNay || t.d < homNay)), cd = qua.filter((t) => /buổi/.test(t.vi)).length, cf = qua.filter((t) => /file/.test(t.vi)).length;
+  const ss2 = T.filter((t) => t.trang === 'san_sang').map((t) => dm(t.d)), ssC = ss2.length > 4 ? `${ss2.slice(0, 4).join(', ')}…` : ss2.join(', ');
+  const chip = [[cx, 'cam', 'ngày cần xử lý'], [ss, 'xanh', 'ngày sẵn sàng chốt'], [doi, 'do', 'ngày HRM đổi sau chốt'], [dang, 'tim', 'ngày máy đang sửa'], [cd, 'xam', 'ngày chờ Quản lý tổng duyệt'], [cf, 'xam', 'ngày chờ file HRM']].filter(([k]) => k);
+  return html`<div id="bln-viec-nay" class="bln-viec"><strong>Việc hôm nay:</strong>${chip.length ? chip.map(([k, c, t]) => html`<span class="bln-chip ${c}">${k} ${t}</span>`) : html`<span class="mo">không còn việc</span>`}${ss && coChot
+    ? html`<button type="button" class="btn sm nau r" id="bln-chot-het">Chốt mọi ngày sẵn sàng (${ssC})</button>` : ''}</div>`;
 }
 
-export const daiHtml = (T, cur) => html`<div class="bln-dai" role="tablist" aria-label="Các ngày trong tháng">${T.map((t) => {
-  const [dau] = TRANG[t.trang] || [''], so = t.trang === 'can_xu_ly' ? t.n.chon : t.trang === 'doi' ? t.n.do : t.trang === 'da_chot' ? t.n.dang : 0;
-  return html`<button type="button" class="bln-o ${t.trang}${t.d === cur ? ' cur' : ''}" data-d="${t.d}" data-trang="${t.trang}" title="${dm(t.d)}: ${t.vi}"><b>${t.d.slice(8)}</b>${dau}${so ? ` ${so}` : ''}</button>`; })}</div>`;
+// ---- dải ngày (bản vẽ: thứ · ngày · chữ trạng thái Khớp / Đổi · n / Máy · n / Cần · n / Sẵn sàng / còn n buổi; ngày chưa tới mờ, hôm nay viền đứt)
+const THU2 = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const thu2 = (d) => THU2[new Date(`${d}T00:00:00Z`).getUTCDay()];
+const chuO = (t, homNay) => {
+  if (t.trang === 'khop') return 'Khớp';
+  if (t.trang === 'doi') return `Đổi · ${t.n.do}`;
+  if (t.trang === 'da_chot') return t.n.dang ? `Máy · ${t.n.dang}` : 'Đã chốt';
+  if (t.trang === 'can_xu_ly') return `Cần · ${t.n.chon}`;
+  if (t.trang === 'san_sang') return 'Sẵn sàng';
+  if (homNay && t.d === homNay) return 'hôm nay';
+  if (homNay && t.d > homNay) return '';
+  const b = /còn (\d+) buổi/.exec(t.vi || ''); return b ? `còn ${b[1]} buổi` : /file/.test(t.vi || '') ? 'chờ file' : '';
+};
+export const daiHtml = (T, cur, homNay = '') => html`<div class="bln-dai" role="tablist" aria-label="Các ngày trong tháng">${T.map((t) => {
+  const tuong = t.trang === 'cho_duyet' && homNay && t.d > homNay, nay = homNay && t.d === homNay && t.trang === 'cho_duyet';
+  return html`<button type="button" class="bln-o ${t.trang}${tuong ? ' tuong' : ''}${nay ? ' nay' : ''}${t.d === cur ? ' cur' : ''}" data-d="${t.d}" data-trang="${t.trang}" title="${dm(t.d)}: ${t.vi}"><span class="th">${thu2(t.d)}</span><b>${t.d.slice(8)}</b><span class="ch">${chuO(t, homNay)}</span></button>`; })}</div>`;
 
 // ---- mỗi dòng một khoá (như soChot: dongKhoa, trùng thì thêm #2, #3… theo thứ tự nhomNgay)
 const dongCua = (N) => { const m = new Map(), dem = new Map();
@@ -109,24 +161,29 @@ const dongCua = (N) => { const m = new Map(), dem = new Map();
   return m; };
 const laCan = (x) => x.nhom === 'a' || x.nhom === 'b';   // dòng cam + dòng tím
 
-const chenhHtml = (c) => (c == null || !Number(c) ? '' : html`<span class="${Math.abs(c) < LUONG_LECH ? 'mo' : c < 0 ? 'am' : 'duong'}">${c > 0 ? '+' : '−'}${vnd(Math.abs(c))}</span>`);
+const dau = (c) => `${c > 0 ? '+' : '−'}${vnd(Math.abs(c))}`;
+const chenhHtml = (c) => (c == null || !Number(c) ? '' : html`<span class="${Math.abs(c) < LUONG_LECH ? 'mo' : c < 0 ? 'am' : 'duong'}">${dau(c)}</span>`);
 const tienWeb = (v, r) => (v != null ? so0(v) : html`<span class="${r.nhan?.includes('tm') ? 'red' : 'mo'}">${r.nhan?.includes('ft') ? 'lương tháng' : r.nhan?.includes('tm') ? 'chưa ghi' : '—'}</span>`);
-const tcHtml = (tc) => (!tc.tien && tc.hrmKhac == null ? '' : html`${tc.tien ? `${vnd(tc.tien)} · ${tc.nguon === 'hrm' ? 'HRM tự cộng' : 'phiếu cộng'}` : ''}${tc.hrmKhac != null ? html`<div class="do">HRM ghi ${vnd(tc.hrmKhac)}</div>` : ''}`);
-const nhanHtml = (r) => html`${r.maWeb ? html` <span class="bln-tag hr" data-maweb="${r.maWeb}">mã web ${r.maWeb}</span>` : ''}${(r.nhan || []).filter((n) => NHAN[n]).map((n) => html` <span class="bln-tag ${NHAN[n][1]}">${NHAN[n][0]}</span>`)}${r.kieu === 'hrm'
-  ? html` <span class="bln-tag hr">không có ca trên web</span>` : ''}${r.kieu === 'khoan' ? html` <span class="bln-tag hr">không theo ca</span>` : ''}`;
+// tiền ăn thông ca (bản vẽ: số trên, nguồn dưới); "HRM ghi …" = HRM có phụ cấp ca khác — chỉ để xem (không vào chênh) nên chữ xám
+const tcHtml = (tc) => (!tc.tien && tc.hrmKhac == null ? '' : html`${tc.tien ? html`${vnd(tc.tien)}<div class="bln-ghi">${tc.nguon === 'hrm' ? 'HRM tự cộng' : 'phiếu cộng'}</div>` : ''}${tc.hrmKhac != null ? html`<div class="bln-ghi">HRM ghi ${vnd(tc.hrmKhac)}</div>` : ''}`);
+// nhãn ghi dưới tên bằng chữ xám (bản vẽ: "Nhãn trang bây giờ có vẫn giữ, ghi dưới tên"); nhãn mà ghi chú đã nói thì bỏ cho khỏi lặp
+const LAP = { nghi: /nghỉ:/i, ho: /làm hộ/i, ft: /lương tháng/i, tc: /thông ca/i, tm: /trả ngoài/i, xem: /chấm trực tiếp|chấm trên hrm/i };
+const nhanChu = (r, gc = '') => [...(r.nhan || []).filter((n) => NHAN[n] && !(LAP[n] && LAP[n].test(gc))).map((n) => NHAN[n][0]), r.kieu === 'hrm' ? 'không có ca trên web' : '', r.kieu === 'khoan' ? 'không theo ca' : ''].filter(Boolean);
+const nhanHtml = (r, gc = '') => { const ds = nhanChu(r, gc); return ds.length || r.maWeb ? html`<div class="bln-ghi bln-nhan">${r.maWeb ? html`<span data-maweb="${r.maWeb}">mã web ${r.maWeb}</span>${ds.length ? ' · ' : ''}` : ''}${ds.join(' · ')}</div>` : ''; };
 
-// nút dẫn sang việc khác (data-link): 'bu' = Bù vào web / Bỏ bù — thêm data-bu / data-bobu để dùng hàm Bù sẵn có của trang (hỏi lại rồi gọi app_bc_hrm_bu)
-const nutChon = (b) => html`<button type="button" class="bln-nut${b.cach === 'tu_sua' ? ' ch' : ''}" data-chon="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bu="${b.k}"` : ''}>${b.chu}</button>`;
-const nutHoan = (b) => html`<button type="button" class="bln-nut ht" data-hoan="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bobu="${b.k}"` : ''}>Hoàn tác</button>`;
-// ô tích một việc máy (đã chốt: khoá, kèm chữ trạng thái trong sổ máy của ngày)
+// nút chọn kiểu nút tròn của bản vẽ (data-link: 'bu' = Bù vào web / Bỏ bù — thêm data-bu / data-bobu để dùng hàm Bù sẵn có của trang)
+const nutChon = (b) => html`<button type="button" class="bln-nut r${b.cach === 'tu_sua' ? ' ch' : ''}" data-chon="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bu="${b.k}"` : ''}>${b.chu}</button>`;
+const nutHoan = (b) => html`<button type="button" class="bln-lk ht" data-hoan="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bobu="${b.k}"` : ''}>Hoàn tác</button>`;
+// ô tích một việc máy — chữ "Máy" đậm như bản vẽ (đã chốt: khoá, kèm chữ trạng thái trong sổ máy của ngày)
+const chuMay = (c) => { const m = /^(Máy)(\s.*)$/.exec(c || ''); return m ? html`<b>${m[1]}</b>${m[2]}` : c; };
 const tichHtml = (t, o) => { const s = o.so ? t.ks.map((k) => o.so.get(String(k))).find(Boolean) : null, st = s ? ttSo({ ...s, d: s.ngay }) : null;
-  return html`<label class="bln-tich"><input type="checkbox" data-tich="${t.k}" data-ks="${t.ks.join(',')}" ${t.bat ? 'checked' : ''} ${o.khoa ? 'disabled' : ''}> ${t.chu}</label>${st ? html`<span class="bln-so ${st[0]}">${st[1]}</span>` : ''}`; };
+  return html`<label class="bln-tich"><input type="checkbox" data-tich="${t.k}" data-ks="${t.ks.join(',')}" ${t.bat ? 'checked' : ''} ${o.khoa || t.hoan ? 'disabled' : ''}> <span>${chuMay(t.chu)}</span></label>${st ? html`<span class="bln-so ${st[0]}">${st[1]}</span>` : ''}`; };
 const xlHtml = (x, o) => {
   if (x.nhom === 'khop') return html`<span class="${x.ly === '✓ Khớp' ? 'ok' : 'mo'}">${x.ly}</span>`;
-  if (x.nhom === 'c') return html`<span class="mo">${x.ly}</span>`;
+  if (x.nhom === 'c') { const m = /^Theo HRM( · )?(.*)$/.exec(x.ly || ''); return m ? html`<span class="bln-chip-h">Theo HRM</span><span class="mo">${m[2]}</span>` : html`<span class="mo">${x.ly}</span>`; }
   const da = []; for (const c of x.cho) if (c.xong && !da.some((b) => b.k === c.xong.k && b.chu === c.xong.chu)) da.push(c.xong);
   return html`${da.map((b) => html`<div class="bln-da"><span class="ok">✓ ${b.chu}</span>${o.khoa ? '' : html` ${nutHoan(b)}`}</div>`)}${x.con
-    ? html`<div class="bln-can"><span class="cam">${x.ly}</span> ${o.khoa ? '' : x.nut.map(nutChon)}</div>` : ''}${x.tich.map((t) => tichHtml(t, o))}`;
+    ? html`<div class="bln-can"><div class="cam">${x.ly}</div>${o.khoa ? '' : html`<div class="bln-rs">${x.nut.map(nutChon)}</div>`}</div>` : ''}${x.tich.map((t) => tichHtml(t, o))}`;
 };
 
 // ---- chi tiết khi bấm vào dòng: Mục · Web · HRM, rồi nhãn, phiếu web (+ phiếu nhập tay), phiếu HRM, chi tiết nguồn HRM
@@ -140,16 +197,17 @@ const ctHtml = (r, x, o) => {
   const hang = [
     ['Cơ sở · ca', w ? `${r.cs} · ${r.ca || 'không theo ca'}` : '—', h ? `${h.cs || ''} · ${h.ten || ''}` : tm ? 'trả tiền mặt (ngoài HRM)' : '—'],
     ['Vào – Ra', w ? vr(w.in, w.out) : '—', h ? `${vr(h.vao, h.ra)}${thieu ? ` · ${thieu}` : ''}` : tm ? vr(tm.vao, tm.ra) : thieu || '—'],
-    ['Giờ tính lương', lam ? h2(W.gio) : '—', h ? h2(H.gio) : tm ? h2(tm.gio) : '—'],
+    ['Giờ tính lương', lam ? `${h2(W.gio)} giờ` : '—', h ? `${h2(H.gio)} giờ` : tm ? `${h2(tm.gio)} giờ` : '—'],
     ['Lương theo giờ', W.luong != null ? vnd(W.luong) : '—', h && H.luong != null ? vnd(H.luong) : tm?.luong != null ? vnd(tm.luong) : '—'],
-    ['Cộng', W.cong ? `${vnd(W.cong)}${lyDo(it('cong')) ? ` — ${lyDo(it('cong'))}` : ''}` : '', H.cong ? `${vnd(H.cong)}${phH(false) ? ` — ${phH(false)}` : ''}` : ''],
-    ['Trừ', W.tru ? `${vnd(W.tru)}${lyDo(it('tru')) ? ` — ${lyDo(it('tru'))}` : ''}` : '', H.tru ? `${vnd(H.tru)}${phH(true) ? ` — ${phH(true)}` : ''}` : ''],
-    ['Phạt', W.phat ? `${vnd(W.phat)}${lyDo(it('phat')) ? ` — ${lyDo(it('phat'))}` : ''}` : '', H.phat ? `${vnd(H.phat)}${phatH ? ` — ${phatH}` : ''}` : ''],
-    ['Tiền ăn thông ca', W.tc ? vnd(W.tc) : tc.nguon === 'hrm' && tc.tien ? `${vnd(tc.tien)} (HRM tự cộng)` : '', H.tc ? `${vnd(H.tc)} (phụ cấp ca)` : ''],
-    ['Thực nhận (không gồm tiền ăn thông ca)', t.web != null ? vnd(t.web) : '—', `${t.hrm != null ? vnd(t.hrm) : '—'}${may ? ` · máy sẽ: ${may}` : ''}`]];
+    ['Cộng', W.cong ? `${vnd(W.cong)}${lyDo(it('cong')) ? ` — ${lyDo(it('cong'))}` : ''}` : '—', H.cong ? `${vnd(H.cong)}${phH(false) ? ` — ${phH(false)}` : ''}` : '—'],
+    ['Trừ', W.tru ? `${vnd(W.tru)}${lyDo(it('tru')) ? ` — ${lyDo(it('tru'))}` : ''}` : '—', H.tru ? `${vnd(H.tru)}${phH(true) ? ` — ${phH(true)}` : ''}` : '—'],
+    [html`Phạt <span class="mo">(đi muộn / về sớm / quên chấm)</span>`, W.phat ? `${vnd(W.phat)}${lyDo(it('phat')) ? ` — ${lyDo(it('phat'))}` : ''}` : '—', H.phat ? `${vnd(H.phat)}${phatH ? ` — ${phatH}` : ''}` : '—'],
+    [html`Tiền ăn thông ca <span class="mo">(HRM: phụ cấp ca)</span>`, W.tc ? vnd(W.tc) : tc.nguon === 'hrm' && tc.tien ? `${vnd(tc.tien)} (HRM tự cộng)` : '—', H.tc ? `${vnd(H.tc)} (phụ cấp ca)` : '—'],
+    [html`Thực nhận <span class="mo">(chưa gồm tiền ăn thông ca)</span>`, html`<strong>${t.web != null ? vnd(t.web) : '—'}</strong>`, html`<strong>${t.hrm != null ? vnd(t.hrm) : '—'}${may ? ` → máy sẽ: ${may}` : ''}</strong>`]];
   const tay = (r.items || []).filter((i) => i.tay);
-  return html`<table><tr><th>Mục</th><th>Web</th><th class="h">HRM</th></tr>${hang.map(([m, a, b]) => html`<tr><td>${m}</td><td>${a}</td><td class="h">${b}</td></tr>`)}</table>
-    <div class="bln-ctl">${nhanHtml(r) && (r.nhan?.length || r.maWeb || r.kieu !== 'lam') ? html`<div>Nhãn:${nhanHtml(r)}</div>` : ''}
+  return html`<div class="bln-ct-h"><strong>Chi tiết ${r.code} – ${r.name}</strong> <span class="mo">· ${r.cs}${r.ca ? ` · Ca ${r.ca}` : ''} · ${dm(r.d || o.d || '')}</span></div>
+    <table><tr><th>Mục</th><th>Web</th><th class="h">HRM</th></tr>${hang.map(([m, a, b]) => html`<tr><td>${m}</td><td>${a}</td><td class="h">${b}</td></tr>`)}</table>
+    <div class="bln-ctl">${nhanChu(r).length || r.maWeb ? html`<div>Nhãn: ${r.maWeb ? html`<span data-maweb="${r.maWeb}">mã web ${r.maWeb}</span>${nhanChu(r).length ? ' · ' : ''}` : ''}${nhanChu(r).join(' · ')}</div>` : ''}
       ${tay.map((i) => { const id = String(i.k).replace(/^kt:/, ''), cg = i.cot === 'cong';
         return html`<div data-ktdong="${id}">Phiếu ${cg ? 'cộng' : 'trừ'} web nhập tay <strong>${vnd(i.tien)}đ</strong>${i.lyDo ? ` · ${i.lyDo}` : ''} · ${i.trang === 'co' ? html`<span class="grn">✓ HRM đã có phiếu</span>` : html`<span class="vang">HRM chưa có phiếu</span>`}${o.khoaT ? ''
           : html` ${i.trang === 'co' ? '' : html`<button type="button" class="bln-nut ht" data-ktsua="${id}">Sửa</button>`}<button type="button" class="bln-nut" data-ktxoa="${id}">Xoá</button>`}</div>`; })}
@@ -159,30 +217,39 @@ const ctHtml = (r, x, o) => {
       ${r.hrm?.ct ? html`<div>${ctHrm(r.hrm)}</div>` : ''}</div>`;
 };
 
-// ---- một cơ sở trong một khối ca: dòng người (ô Cơ sở gộp dọc), cơ sở trống "không có ai", cơ sở khớp hết gập còn một dòng (bấm Mở)
+// ---- một cơ sở trong một khối ca: dòng người (ô Cơ sở gộp dọc), cơ sở trống "không có ai ca này", cơ sở khớp hết gập còn một dòng có tổng giờ / tiền (bấm Mở)
+// ô Cơ sở theo bản vẽ: tên + "đủ định biên" / "thiếu n / định biên m" / "thừa n · đã đồng ý"; số người HRM / web để ở chữ hiện khi rê chuột
 const csNho = (c, o) => { const x = c.db, web = new Set(c.rows.filter((r) => r.kieu === 'lam').map((r) => Number(r.e) || r.code)).size;
   if (!x) return web ? html`<div class="bln-csx">web ${web} người</div>` : '';
   const ng = `HRM ${x.hrm} người${x.tm ? ` + ${x.tm} trả ngoài` : ''}${x.tv ? ` + ${x.tv} thử việc` : ''}${x.nv ? ` + ${x.nv} nghỉ việc` : ''}${x.ch ? ` + ${x.ch} chờ file` : ''} (web ${web})`;
-  const dbT = x.need == null ? '' : x.st === 'du' ? `đủ định biên ${x.need}` : x.st === 'thieu' ? `thiếu ${-x.diff} / định biên ${x.need}` : `thừa ${x.diff} / định biên ${x.need}`;
-  return html`<div class="bln-csx">${ng}${dbT ? html` · <span class="${x.st === 'du' || x.ok ? '' : 'cam'}">${dbT}</span>` : ''}${x.xl ? (x.ok
-    ? html` <span class="ok">${x.xl.chon?.chu || ''}</span>${o.khoa ? '' : html` ${nutHoan({ k: x.k })}`}` : o.khoa ? '' : html` ${x.xl.nut.map(nutChon)}`) : ''}</div>`; };
+  const dbT = x.need == null ? `${x.have} người` : x.st === 'du' ? 'đủ định biên' : x.st === 'thieu' ? `thiếu ${-x.diff} / định biên ${x.need}` : `thừa ${x.diff} / định biên ${x.need}`;
+  return html`<div class="bln-csx" title="${ng}">${x.ok ? html`<span class="ok">${x.st === 'thieu' ? `thiếu ${-x.diff}` : `thừa ${x.diff}`} · đã đồng ý</span>${o.khoa ? '' : html` ${nutHoan({ k: x.k })}`}`
+    : html`<span class="${x.st === 'du' || x.need == null ? '' : 'cam'}">${dbT}</span>${x.xl && !o.khoa ? html`<div class="bln-rs">${x.xl.nut.map(nutChon)}</div>` : ''}`}</div>`; };
+const tongCs = (rows) => { let gw = 0, gh = 0, lw = 0, lh = 0, ft = 0, coLw = false, coLh = false;
+  for (const r of rows) { const t = tienDong(r); if (r.kieu === 'lam') gw += Number(r.web?.gio) || 0; const h = r.hrm && !r.hrm.khongCa ? r.hrm : null; gh += Number(h ? h.gio : r.tienMat?.gio) || 0;
+    if (t.web != null) { lw += t.web; coLw = true; } else if (r.nhan?.includes('ft')) ft += 1; if (t.hrm != null) { lh += t.hrm; coLh = true; } }
+  return { gw, gh, lw: coLw ? lw : null, lh: coLh ? lh : null, ft }; };
 const csHtml = (b, c0, o) => {
   const c = c0.gap && o.sau && c0.rows.some((r) => o.sau.by.has(o.dong.get(r))) ? { ...c0, gap: false } : c0;   // cơ sở có dòng HRM đổi sau chốt: không gập "khớp hết"
   const can = o.loc === 'can', key = `${b.ca}|${c.cs}`, dbCan = !!(c.db?.xl && !c.db.ok);
   const idx = c.rows.map((_, i) => i).filter((i) => !can || laCan(c.xl[i]));
   if (can && !idx.length && !dbCan) return '';
-  const csO = (n) => html`<td class="t bln-csn" rowspan="${n}"><b>${c.cs}</b>${csNho(c, o)}${!can && c.gap && o.moCs.has(key) ? html` <button type="button" class="bln-nut ht" data-gapcs="${key}">Gập</button>` : ''}</td>`;
-  if (c.trong) return html`<tr class="bln-trong" data-cs="${c.cs}">${csO(1)}<td class="t ${c.db?.st === 'thieu' && !c.db.ok ? 'red' : ''}" colspan="7">không có ai</td></tr>`;
-  if (!can && c.gap && !o.moCs.has(key)) return html`<tr class="bln-gap" data-cs="${c.cs}">${csO(1)}<td class="t" colspan="7">${c.rows.length} người · khớp hết <button type="button" class="bln-nut ht" data-mocs="${key}">Mở</button></td></tr>`;
+  const csO = (n) => html`<td class="t bln-csn" rowspan="${n}"><b>${c.cs}</b>${csNho(c, o)}${!can && c.gap && o.moCs.has(key) ? html`<div><button type="button" class="bln-lk" data-gapcs="${key}">Gập</button></div>` : ''}</td>`;
+  if (c.trong) return html`<tr class="bln-trong" data-cs="${c.cs}">${csO(1)}<td class="t ${c.db?.st === 'thieu' && !c.db.ok ? 'red' : ''}" colspan="7">không có ai ca này</td></tr>`;
+  if (!can && c.gap && !o.moCs.has(key)) { const s = tongCs(c.rows), n = new Set(c.rows.map((r) => Number(r.e) || r.code)).size;
+    return html`<tr class="bln-gap" data-cs="${c.cs}">${csO(1)}<td class="t">${n} người · <span class="ok">khớp hết</span>${s.ft ? ` (${s.ft} lương tháng)` : ''} <button type="button" class="bln-lk" data-mocs="${key}">Mở</button></td>
+      <td>${h2(s.gw)} / ${h2(s.gh)}</td><td>${s.lw != null ? vnd(s.lw) : ''}</td><td>${s.lh != null ? vnd(s.lh) : ''}</td><td></td><td></td><td class="t bln-xl"><span class="ok">✓ Khớp</span></td></tr>`; }
   if (!idx.length) return html`<tr class="bln-trong" data-cs="${c.cs}">${csO(1)}<td class="t" colspan="7">không có dòng cần xử lý</td></tr>`;
   const n = idx.length + idx.filter((i) => o.moDong === o.dong.get(c.rows[i])).length;
   return html`${idx.map((i, j) => dongHtml(c.rows[i], c.xl[i], o, j ? '' : csO(n)))}`;
 };
 const dongHtml = (r, x, o, csO) => {
   const k = o.dong.get(r), mo = o.moDong === k, t = tienDong(r), gc = ghiChu(r), w = r.web, h = r.hrm && !r.hrm.khongCa ? r.hrm : null;
-  const gio = r.kieu === 'lam' ? `${h2(w?.gio)} / ${h ? h2(h.gio) : r.tienMat ? h2(r.tienMat.gio) : '—'}` : r.kieu === 'hrm' ? `— / ${h ? h2(h.gio) : '—'}` : '';
-  return html`<tr class="bln-dong ${x.nhom}${mo ? ' mo' : ''}" data-dong="${k}" data-nv="${r.code}" data-nhom="${x.nhom}" data-cs="${r.cs}">${csO}<td class="t bln-ten"><span class="bln-nm">${r.code} – ${r.name}</span>${nhanHtml(r)}${gc.chu
-    ? html`<div class="bln-ghi${gc.do ? ' do' : ''}">${gc.chu}</div>` : ''}</td><td>${gio}</td><td>${tienWeb(t.web, r)}</td><td>${t.hrm == null ? html`<span class="mo">—</span>` : so0(t.hrm)}</td>
+  const thieu = r.hrm && !r.hrm.khongCa ? chuThieu(r.hrm, r.kieu === 'lam') : '';
+  const gHrm = h ? (thieu && !Number(h.gio) ? html`<strong>${thieu.toLowerCase()}</strong>` : h2(h.gio)) : r.tienMat ? h2(r.tienMat.gio) : '—';
+  const gio = r.kieu === 'lam' ? html`${h2(w?.gio)} / ${gHrm}` : r.kieu === 'hrm' ? html`— / ${gHrm}` : '';
+  return html`<tr class="bln-dong ${x.nhom}${mo ? ' mo' : ''}" data-dong="${k}" data-nv="${r.code}" data-nhom="${x.nhom}" data-cs="${r.cs}">${csO}<td class="t bln-ten"><span class="bln-nm">${r.code} – ${r.name}</span>${gc.chu
+    ? html`<div class="bln-ghi${gc.do ? ' do' : ''}">${gc.chu}</div>` : ''}${nhanHtml(r, gc.chu || '')}</td><td class="t">${gio}</td><td>${tienWeb(t.web, r)}</td><td>${t.hrm == null ? html`<span class="mo">—</span>` : so0(t.hrm)}</td>
     <td class="bln-tc">${tcHtml(tienTc(r, o.rows))}</td><td>${chenhHtml(t.chenh)}</td><td class="bln-xl">${xlHtml(x, o)}${sauXl(k, o)}</td></tr>${mo
     ? html`<tr class="bln-ctr" data-cs="${r.cs}"><td colspan="7"><div class="bln-ct">${ctHtml(r, x, o)}</div></td></tr>` : ''}`;
 };
@@ -190,91 +257,150 @@ const dongHtml = (r, x, o, csO) => {
 const LS_TEN = { chot: 'Chốt ngày', chot_lai: 'Chốt lại', chon: 'Đã chọn', bo_tich: 'Bỏ tích', may: 'Máy', kiem: 'Kiểm tra', doi: '🔴 HRM đổi', khop_lai: '✓ Khớp lại', so: 'HRM đổi số',
   mo: 'Mở lại ngày', thong_bao: 'Thông báo', tu_sua: 'Anh tự sửa trên HRM', sua_lai: 'Cho máy sửa lại' };
 const LS_SO = ['doi', 'khop_lai', 'so'];   // dòng lịch sử mang số HRM của một dòng
-const NHAN_SAU = { doi: '🔴 HRM đổi sau chốt', dang_sua: '🔒 Máy đang sửa lại', cho_anh: '🔒 Chờ anh sửa trên HRM', khop: '✓ Đã về như lúc chốt' };
+const NHAN_SAU = { doi: 'HRM đổi sau chốt', dang_sua: 'Máy đang sửa lại', cho_anh: 'Chờ anh sửa trên HRM', khop: '✓ Đã về như lúc chốt' };
 const XL_SAU = { doi: ['do', '🔴 HRM đổi sau chốt'], dang_sua: ['duong', '🔒 Máy đang sửa lại'], cho_anh: ['duong', '🔒 Chờ anh sửa trên HRM'], khop: ['ok', '✓ Khớp lại'] };
 // tên một dòng (người · ca · cơ sở) theo khoá dòng: dòng đang có trên bảng; không có thì tách từ khoá (người|mã|cơ sở|ca|kiểu), mã lấy ở số lúc chốt
 const tenDong = (dong, R, s = null) => { const g = String(dong || ''), r = R.get(g);
-  if (r) return `${r.code} – ${r.name} · ${r.ca || 'không theo ca'} ${r.cs}`;
+  if (r) return `${r.code} – ${r.name} · ${r.cs} · ${r.ca ? `Ca ${r.ca}` : 'không theo ca'}`;
   if (g.startsWith('db|')) { const [, ca, cs] = g.split('|'); return `định biên ${ca} ${cs}`; }
-  const [e, ma, cs, ca] = g.split('#')[0].split('|'); return `${s?.ma || ma || e || '?'} · ${ca && ca !== '-' ? ca : 'không theo ca'} ${cs || ''}`.trim(); };
+  const [e, ma, cs, ca] = g.split('#')[0].split('|'); return `${s?.ma || ma || e || '?'} · ${cs || ''} · ${ca && ca !== '-' ? `Ca ${ca}` : 'không theo ca'}`.trim(); };
 const chuoi = (ds) => ds.map((y) => y.chu).join(' → ');
 // ô Xử lý của dòng ở ngày đã chốt: nhãn sau chốt (đỏ / đang sửa / chờ anh / khớp lại · ngày) + "Lịch sử HRM ca này" (dòng có số HRM khác số lúc chốt)
 const sauXl = (k, o) => { if (!o.sau) return '';
   const x = o.sau.by.get(k), lsd = lsDong(o.sau.ls, k, o.sau.so), kl = x?.ve ? [...o.sau.ls].reverse().find((l) => l.dong === k && l.loai === 'khop_lai') : null, n = XL_SAU[x?.trang];
-  return html`${x && n ? html`<div class="${n[0]}">${n[1]}${kl ? ` · ${dm(kl.luc)}` : ''}</div>` : ''}${lsd.length ? html`<div><button type="button" class="bln-nut ht" data-lsdong="${k}">Lịch sử HRM ca này</button></div>${o.moLs.has(k)
+  return html`${x && n ? html`<div class="${n[0]}">${n[1]}${kl ? ` · ${dm(kl.luc)}` : ''}</div>` : ''}${lsd.length ? html`<div><button type="button" class="bln-lk" data-lsdong="${k}">Lịch sử HRM ca này</button></div>${o.moLs.has(k)
     ? html`<div class="bln-lsd">${chuoi(lsd)}</div>` : ''}` : ''}`; };
-// thanh Kiểm tra (Chủ + Quản lý tổng): máy còn việc → nút mờ "Máy đang làm k/N việc"; đã gửi yêu cầu → "Đã gửi — …"
+// Kiểm tra (Chủ + Quản lý tổng) ở đầu Lịch sử sửa HRM như bản vẽ: máy còn việc → nút mờ "Máy đang làm k/N việc"; đã gửi yêu cầu → "Đã gửi — …"
 const kiemHtml = (tt, o) => { if (o.khoaThang) return '';
   const m = tt.may || {}, tong = Number(m.tong) || 0, cho = Number(m.cho) || 0, xong = Number(m.xong) || 0, loi = Number(m.loi) || 0;
-  const may = cho > 0 ? `Máy đang làm ${tong - cho}/${tong} việc` : tong ? `Máy đã làm xong ${xong}/${tong} việc${loi ? ` · ${loi} việc lỗi` : ''}` : 'Không có việc máy';
-  return html`<div class="bln-kiem-w" id="bln-kiem-w"><span class="st"><strong>${may}</strong>${tt.kiem_luc ? ` · Kiểm tra gần nhất: file HRM ${luc(tt.kiem_luc)}` : ''}${tt.kiem_yc
+  const may = cho > 0 ? `Máy đang làm ${tong - cho}/${tong} việc` : tong ? `✓ Máy đã làm xong ${xong}/${tong} việc${loi ? ` · ${loi} việc lỗi` : ''}` : 'Không có việc máy';
+  return html`<div class="bln-kiem-w" id="bln-kiem-w"><span class="st"><span class="${cho > 0 ? 'tim' : tong ? 'ok' : 'mo'}">${may}</span>${tt.kiem_luc ? ` · kiểm tra gần nhất: file HRM ${luc(tt.kiem_luc)}` : ''}${tt.kiem_yc
     ? html` · <span class="duong" id="bln-kiem-da">Đã gửi — máy lấy số ở lượt kế tiếp (15 phút một lần)</span>` : ''}</span>
-    <button type="button" class="btn sm" id="bln-kiem" ${cho > 0 || tt.kiem_yc ? 'disabled' : ''} title="Máy lấy lại số HRM ở lượt kế tiếp rồi so với số lúc chốt">Kiểm tra</button></div>`; };
+    <button type="button" class="btn sm secondary" id="bln-kiem" ${cho > 0 || tt.kiem_yc ? 'disabled' : ''} title="Máy lấy lại số HRM ở lượt kế tiếp rồi so với số lúc chốt">Kiểm tra</button></div>`; };
 // việc máy lỗi của ngày: lý do + Thử lại (chỉ Chủ)
 const loiHtml = (sau, o) => (!sau.loi.length ? '' : html`<div class="bln-khoi do" id="bln-mayloi"><h3>Việc máy lỗi (${sau.loi.length})</h3>${sau.loi.map((m) => html`<div class="bln-sau-dong do" data-loiid="${m.id}">
   <div><strong>${tenViec(m)}</strong>${m.ten || m.ma ? ` · ${m.ten || m.ma}` : ''}${m.ca || m.cs ? ` · ${[m.ca, m.cs].filter(Boolean).join(' ')}` : ''}</div>
   <div class="tt">${m.trang === 'loi_xoa' ? 'Hoàn lại lỗi' : 'Lỗi'}: ${m.loi || 'không rõ'}</div>${o.chu && !o.khoaThang
   ? html`<div class="bln-sau-nut"><button type="button" class="btn sm secondary" data-thulai="${m.id}">Thử lại</button></div>` : ''}</div>`)}</div>`);
-// khối "HRM đổi sau chốt": dòng đỏ (lúc chốt → bây giờ + 3 nút) · máy đang sửa lại / chờ anh sửa (Hoàn tác) · đã về như lúc chốt (xanh, kèm lịch sử)
+// khối "HRM đổi sau chốt" theo bản vẽ: mỗi dòng một thẻ (tên · nhãn) + hai ô Lúc chốt → Bây giờ + nút; máy đang sửa lại / chờ anh sửa (Hoàn tác); đã về như lúc chốt (thẻ xanh, kèm lịch sử)
 const doiHtml = (sau, o, R) => { if (!sau.dong.length) return '';
   const nut = (x) => { if (o.khoaThang) return ''; const v = sau.sua.get(x.dong) || [];
-    if (x.trang === 'doi') return html`<div class="bln-sau-nut">${o.chu && v.length ? html`<button type="button" class="btn sm" data-sualai="${x.dong}">Cho máy sửa lại theo số đã chốt</button><span class="st-meta">— máy ${v.map((y) => tenViec(y, true)).join(' + ')}</span>` : ''}
-      <button type="button" class="btn sm secondary" data-tusua="${x.dong}">Anh tự sửa trên HRM</button>${o.chu ? html`<button type="button" class="btn sm secondary" data-mongay="${x.dong}">Mở lại ngày</button>` : ''}</div>`;
+    if (x.trang === 'doi') return html`<div class="bln-sau-nut">${o.chu && v.length ? html`<button type="button" class="btn sm nau" data-sualai="${x.dong}">Cho máy sửa lại theo số đã chốt</button><span class="st-meta">— máy ${v.map((y) => tenViec(y, true)).join(' + ')}</span>` : ''}
+      <button type="button" class="btn sm secondary" data-tusua="${x.dong}">Anh tự sửa trên HRM</button>${o.chu ? html`<button type="button" class="btn sm secondary" data-mongay="${x.dong}">Mở lại ngày</button>` : ''}<span class="st-meta">Máy không xoá công. Nếu web sai thì Mở lại ngày.</span></div>`;
     return x.trang === 'cho_anh' && x.s?.tu_sua_luc ? html`<div class="bln-sau-nut"><button type="button" class="btn sm secondary" data-tusuabo="${x.dong}">Hoàn tác</button></div>` : ''; };
-  return html`<div class="bln-khoi${sau.n ? ' do' : ''}" id="bln-doi"><h3>HRM đổi sau chốt (${sau.n})</h3><div class="st-meta">Lúc chốt = số đã chốt (số web, hoặc số HRM nếu anh đã chọn Theo HRM) · bây giờ = file HRM mới nhất.</div>
-    ${sau.dong.map((x) => { const lsd = lsDong(sau.ls, x.dong, x.s);
-      return html`<div class="bln-sau-dong ${x.trang}${x.ve ? ' ve' : ''}" data-sau="${x.dong}" data-trang="${x.trang}"><div><strong>${tenDong(x.dong, R, x.s)}</strong> · <span class="tt">${NHAN_SAU[x.trang] || x.trang}</span></div>
-        ${x.trang !== 'khop' ? html`<div>${chuDoi(x)}</div>` : ''}${lsd.length ? html`<div class="bln-sau-ls">${chuoi(lsd)}</div>` : ''}${nut(x)}</div>`; })}</div>`; };
-// Lịch sử sửa HRM của ngày: cũ → mới, không nút
-const lsHtml = (sau, R) => html`<details open id="bln-ls" class="bln-ls"><summary><strong>Lịch sử sửa HRM (${sau.ls.length})</strong> <span class="st-meta">— ghi theo giờ, không xoá, không sửa</span></summary>${sau.ls.length
-  ? html`<ol>${sau.ls.map((x) => html`<li data-luc="${x.luc || ''}" data-loai="${x.loai || ''}"><span class="mo">${luc(x.luc)}</span> · <strong>${LS_TEN[x.loai] || x.loai}</strong>${x.dong ? ` · ${tenDong(x.dong, R)}` : ''}${x.ghi
-    ? ` · ${x.ghi}` : ''}${['chot', 'chot_lai'].includes(x.loai) && x.boi_ten ? ` — ${x.boi_ten}` : ''}${LS_SO.includes(x.loai) && x.so ? ` (HRM ${tienHrm(x.so)})` : ''}</li>`)}</ol>`
+  return html`<div id="bln-doi" class="${sau.n ? '' : 'khong'}"><h3 class="bln-doi-h">HRM đổi sau chốt (${sau.n}) — số HRM khác số lúc chốt</h3>
+    ${sau.dong.map((x) => { const lsd = lsDong(sau.ls, x.dong, x.s), c2 = chuDoi2(x);
+      return html`<div class="bln-sau-dong ${x.trang}${x.ve ? ' ve' : ''}" data-sau="${x.dong}" data-trang="${x.trang}"><div class="dau"><strong>${tenDong(x.dong, R, x.s)}</strong><span class="bln-chip ${x.trang === 'doi' ? 'do' : x.trang === 'khop' ? 'la' : 'xanh'} tt">${NHAN_SAU[x.trang] || x.trang}</span></div>
+        ${x.trang !== 'khop' ? html`<div class="bln-hai"><div class="o"><small>Lúc chốt</small>${c2.luc || '—'}</div><span class="mt">→</span><div class="o"><small>Bây giờ</small>${c2.bay || '—'}</div></div>` : ''}${lsd.length
+        ? html`<div class="bln-sau-ls">Lịch sử HRM ca này: ${chuoi(lsd)}</div>` : ''}${nut(x)}</div>`; })}</div>`; };
+// Lịch sử sửa HRM của ngày: cũ → mới, không nút (Kiểm tra ở đầu mục, ngoài khung lịch sử)
+const lsHtml = (sau, R, o) => html`<div class="bln-ls-h"><h3>Lịch sử sửa HRM · ${dm(o.d)}</h3>${kiemHtml(o.tt || {}, o)}</div>
+  <details open id="bln-ls" class="bln-ls"><summary>Bấm Kiểm tra: máy lấy lại số HRM ở lượt kế tiếp (15 phút một lần) rồi so từng việc, kết quả ghi thêm vào đây · ${sau.ls.length} dòng · chỉ ghi thêm, không xoá, không sửa</summary>${sau.ls.length
+  ? html`<ol>${sau.ls.map((x) => html`<li data-luc="${x.luc || ''}" data-loai="${x.loai || ''}"><span class="mo">${luc(x.luc)}</span><span><strong>${LS_TEN[x.loai] || x.loai}</strong>${x.dong ? ` · ${tenDong(x.dong, R)}` : ''}${x.ghi
+    ? ` · ${x.ghi}` : ''}${['chot', 'chot_lai'].includes(x.loai) && x.boi_ten ? ` — ${x.boi_ten}` : ''}${LS_SO.includes(x.loai) && x.so ? ` (HRM ${tienHrm(x.so)})` : ''}</span></li>`)}</ol>`
   : html`<div class="st-meta">Chưa có dòng nào.</div>`}</details>`;
-const sauHtml = (o, sau, R) => { const { tt = {}, doc } = o, chuaSo = !!doc && !doc.loi && !(doc.so || []).length;
+const sauHtml = (o, sau, R) => { const { doc } = o, chuaSo = !!doc && !doc.loi && !(doc.so || []).length;
   const ghi = !doc ? html`<div class="st-meta" id="bln-sau-nap">Đang đọc lịch sử của ngày…</div>`
     : doc.loi ? html`<div class="alert warn" id="bln-sau-loi">Chưa đọc được lịch sử của ngày (${doc.loi}) — anh tải lại trang.</div>`
     : chuaSo ? html`<div class="alert warn" id="bln-sau-chua">Chưa có số lúc chốt để so.</div>`
     : !o.coFile ? html`<div class="st-meta" id="bln-sau-file">Chưa có file HRM đủ phần tiền — chưa so được số HRM bây giờ với số lúc chốt.</div>` : '';
-  return html`<div id="bln-sauchot" class="bln-sauchot">${kiemHtml(tt, o)}${ghi}${sau && !doc?.loi ? html`${loiHtml(sau, o)}${doiHtml(sau, o, R)}${lsHtml(sau, R)}` : ''}</div>`; };
+  return html`<div id="bln-sauchot" class="bln-sauchot">${ghi}${sau && !doc?.loi ? html`${loiHtml(sau, o)}${doiHtml(sau, o, R)}${o.khoaThang ? '' : html`<div class="st-meta">Ngày đang khoá nên không có nút "nhận số HRM mới". Muốn đổi số đã chốt thì Mở lại ngày (chỉ Chủ).</div>`}${lsHtml(sau, R, o)}`
+    : doc && !doc.loi ? '' : kiemHtml(o.tt || {}, o)}</div>`; };
 
-const COL8 = [9, 23, 8.5, 8, 8.5, 10, 7, 26];   // % bề ngang: Cơ sở · Nhân viên · Giờ · Lương web · HRM thực nhận · Tiền ăn thông ca · Chênh · Xử lý
+const COL8 = [9, 22, 10, 8, 8.5, 9, 7.5, 26];   // % bề ngang: Cơ sở · Nhân viên · Giờ · Lương web · HRM thực nhận · Tiền ăn thông ca · Chênh · Xử lý
 const khoiHtml = (b, o) => {
-  const d = b.dau, than = b.cs.map((c) => csHtml(b, c, o));
-  return html`<section class="bln-ca" data-ca="${b.ca}"><div class="bln-ca-dau"><strong>${TEN_KHOI[b.ca] || b.ca}</strong><span>${d.nguoi} người · Web ${vnd(d.web)} | HRM ${vnd(d.hrm)}${d.chenh
-    ? ` · chênh ${d.chenh > 0 ? '+' : '−'}${vnd(Math.abs(d.chenh))}` : ''}${d.chon ? ` · ${d.chon} cần chọn` : ''}${d.may ? ` · ${d.may} máy sẽ sửa` : ''}</span></div>
-    <div class="bln-cuon"><table class="bln-t8"><colgroup>${COL8.map((x) => html`<col style="width:${x}%">`)}</colgroup><thead><tr><th class="t">Cơ sở</th><th class="t">Nhân viên</th><th>Giờ (web / HRM)</th><th>Lương web</th><th>HRM thực nhận</th><th>Tiền ăn thông ca</th><th>Chênh</th><th class="t">Xử lý</th></tr></thead>
+  const d = b.dau, ten = TEN_KHOI[b.ca] || b.ca;
+  if (b.ca === 'LLB' && !o.moCs.has('LLB|*')) return html`<section class="bln-ca" data-ca="${b.ca}"><div class="bln-ca-dau"><strong>${ten}</strong><span>${d.nguoi} người · HRM ${vnd(d.hrm)} · chỉ xem, không so</span><button type="button" class="bln-lk r" data-mocs="LLB|*">Mở</button></div></section>`;
+  const than = b.cs.map((c) => csHtml(b, c, o));
+  return html`<section class="bln-ca" data-ca="${b.ca}"><div class="bln-ca-dau"><strong>${ten}</strong><span>${d.nguoi} người · Web ${vnd(d.web)} | HRM ${vnd(d.hrm)}${d.chenh
+    ? html` · chênh <b class="${d.chenh < 0 ? 'am' : 'duong'}">${dau(d.chenh)}</b>` : ''}</span>${d.chon ? html`<span class="bln-chip cam">${d.chon} cần chọn</span>` : ''}${d.may ? html`<span class="bln-chip tim">${d.may} máy sẽ sửa</span>` : ''}${!d.chon && !d.may
+    ? html`<span class="mo">không có chỗ phải chọn</span>` : ''}${b.ca === 'LLB' ? html`<button type="button" class="bln-lk r" data-gapcs="LLB|*">Gập</button>` : ''}</div>
+    <div class="bln-cuon"><table class="bln-t8"><colgroup>${COL8.map((x) => html`<col style="width:${x}%">`)}</colgroup><thead><tr><th class="t">Cơ sở</th><th class="t">Nhân viên</th><th class="t">Giờ web / HRM</th><th>Lương web</th><th>HRM thực nhận</th><th>Tiền ăn thông ca</th><th>Chênh</th><th class="t">Xử lý</th></tr></thead>
     <tbody>${than.some((x) => x) ? than : html`<tr class="bln-het"><td class="t mo" colspan="8">Không có chỗ cần xử lý ở khối này.</td></tr>`}</tbody></table></div></section>`;
 };
 
-const thanhHtml = (o, t) => {
-  const { d, tt = {}, chu, khoaThang, ds = [] } = o, [dau, ten] = TRANG[t.trang] || ['', ''], i = ds.indexOf(d);
-  const nav = html`<span class="bln-nav"><button type="button" class="btn sm secondary" id="bln-truoc" ${i <= 0 ? 'disabled' : ''}>‹ Ngày trước</button><button type="button" class="btn sm secondary" id="bln-sau" ${i < 0 || i >= ds.length - 1 ? 'disabled' : ''}>Ngày sau ›</button></span>`;
-  const chu2 = tt.chot ? html`Đã chốt lúc ${luc(tt.chot.luc)} bởi ${tt.chot.boi || '?'} · ${t.vi}${chu && !khoaThang ? html` <button type="button" class="btn sm secondary" id="bln-mo">Mở lại ngày</button>` : ''}`
-    : ['can_xu_ly', 'san_sang'].includes(t.trang) ? `${t.n.chon ? `Còn ${t.n.chon} chỗ chưa chọn` : 'Đã chọn hết'} · ${t.n.may} việc máy sẽ làm trên HRM sau khi chốt` : t.vi;
-  return html`<div id="bln-thanh" class="bln-thanh ${t.trang}"><div><strong>${dau} ${ten}</strong> · ${tenNgay(d)}${nav}</div><div>${chu2}</div>${tt.mo && !tt.chot
-    ? html`<div class="st-meta">Mở lại lúc ${luc(tt.mo.luc)} bởi ${tt.mo.boi || '?'}: ${tt.mo.ly_do || ''}</div>` : ''}${khoaThang ? html`<div class="st-meta">Tháng đã Chốt tháng — không chốt / mở lại ngày được nữa.</div>` : ''}</div>`;
+// đầu trang ngày theo bản vẽ: ‹ ngày trước · Thứ … dd/mm · ngày sau › · nhãn trạng thái; bên phải: còn mấy chỗ chọn / mấy việc máy, hoặc Mở lại ngày
+const THU_HOA = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const MAU_TRANG = { can_xu_ly: 'cam', san_sang: 'xanh', da_chot: 'tim', khop: 'la', doi: 'do', cho_duyet: 'xam' };
+const thanhHtml = (o, t, nNguoi) => {
+  const { d, tt = {}, chu, khoaThang, ds = [], fileLuc = '' } = o, i = ds.indexOf(d), truoc = ds[i - 1], sau = ds[i + 1];
+  const chon = ['can_xu_ly', 'san_sang'].includes(t.trang) && !tt.chot;
+  const meta = tt.chot ? `Đã chốt lúc ${luc(tt.chot.luc)} bởi ${tt.chot.boi || '?'} · khoá cứng${fileLuc ? ` · so với file ${fileLuc}` : ''}`
+    : `${chon ? '' : `${t.vi} · `}${fileLuc ? `so với file HRM lấy ${fileLuc} · ` : ''}${nNguoi} người`;
+  return html`<div id="bln-thanh" class="bln-thanh ${t.trang}"><div class="bln-th-l"><div class="bln-th-1"><button type="button" class="bln-lk" id="bln-truoc" ${truoc ? '' : 'disabled'}>‹ ${truoc ? dm(truoc) : ''}</button>
+      <span class="bln-th-ngay">${THU_HOA[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${dm(d)}</span><button type="button" class="bln-lk" id="bln-sau" ${sau ? '' : 'disabled'}>${sau ? dm(sau) : ''} ›</button>
+      <span class="bln-chip ${MAU_TRANG[t.trang] || 'xam'}">${t.vi}</span></div>
+    <div class="bln-th-meta">${meta}</div>${tt.mo && !tt.chot ? html`<div class="bln-th-meta">Mở lại lúc ${luc(tt.mo.luc)} bởi ${tt.mo.boi || '?'}: ${tt.mo.ly_do || ''}</div>` : ''}${khoaThang
+    ? html`<div class="bln-th-meta">Tháng đã Chốt tháng — không chốt / mở lại ngày được nữa.</div>` : ''}</div>
+    <div class="bln-th-r">${chon ? html`${t.n.chon ? html`<span class="cam">Còn ${t.n.chon} chỗ chưa chọn cách xử lý</span>` : html`<span class="ok">Đã chọn hết</span>`}<span class="tim">${t.n.may} việc máy sẽ làm trên HRM sau khi chốt</span>`
+      : tt.chot && chu && !khoaThang ? html`<button type="button" class="btn sm secondary" id="bln-mo">Mở lại ngày</button>` : ''}</div></div>`;
 };
-const congHtml = (C) => html`<div class="bln-cong" id="bln-cong"><div><strong>Cộng cả ngày</strong> <span class="mo">(lương theo giờ + cộng − trừ − phạt, không tính Lela Box và tiền ăn thông ca)</span>:
-  Web ${vnd(C.web)} | HRM ${vnd(C.hrm)}${C.chenh ? html` · chênh ${chenhHtml(C.chenh)}` : ''}${C.theoHrm ? ` · ${C.theoHrm} dòng tự theo HRM` : ''}${C.choXuLy ? html` · <span class="cam">${C.choXuLy} chỗ chờ xử lý</span>` : ''}</div>
-  <div class="bln-cong-cs">${C.cs.map((c) => html`<div><strong>${c.cs}</strong> · Web ${vnd(c.web)} | HRM ${vnd(c.hrm)}${c.chenh ? html` · chênh ${chenhHtml(c.chenh)}` : ''}</div>`)}</div></div>`;
-const chotThanh = ({ d, khoaThang }, t) => html`<div class="bln-chot-thanh" id="bln-chot-w"><div><strong>${t.trang === 'can_xu_ly' ? `Còn ${t.n.chon} chỗ chưa chọn` : t.trang === 'san_sang' ? 'Đã chọn hết' : t.vi}</strong>
-  · ${t.n.may} việc máy sẽ làm trên HRM sau khi chốt</div>
-  <button type="button" class="btn" id="bln-chot" ${t.trang === 'san_sang' && !khoaThang ? '' : 'disabled'}>Chốt ngày ${dm(d)}</button>
-  <div class="st-meta">Chốt mọi cơ sở của ngày. Chốt xong máy làm các việc đã tích ở lượt máy kế tiếp (15 phút một lần), mọi việc ghi vào Lịch sử sửa HRM của ngày; máy làm xong có nút Kiểm tra.</div></div>`;
+// dòng Cộng cả ngày theo bản vẽ: tổng · phần tự theo HRM / đang chờ · tiền ăn thông ca (riêng) · theo cơ sở + Lela Box chỉ xem
+const congHtml = (C) => html`<div class="bln-cong" id="bln-cong"><div><strong>Cộng cả ngày (lương giờ, không tính Lela Box)</strong> &nbsp; ${C.nguoi} người · Web ${vnd(C.web)} | HRM ${vnd(C.hrm)}${C.chenh ? html` · chênh <b>${chenhHtml(C.chenh)}</b>` : ''}</div>
+  ${C.theoHrmTien || C.choTien || C.theoHrm || C.choXuLy ? html`<div>gồm ${[C.theoHrm ? `${C.theoHrmTien ? dau(C.theoHrmTien) : '0'} đã tự theo HRM (đủ vào / ra)` : '', C.choXuLy || C.choTien ? html`<span class="cam">${C.choTien ? dau(C.choTien) : '0'} đang chờ ở cột Xử lý</span>` : ''].filter(Boolean).map((x, i) => html`${i ? ' và ' : ''}${x}`)}</div>` : ''}
+  ${C.tcHrm || C.tcPhieu ? html`<div>Tiền ăn thông ca ${vnd(C.tcHrm + C.tcPhieu)}: HRM tự cộng ${vnd(C.tcHrm)} · phiếu cộng ${vnd(C.tcPhieu)} máy lập (riêng, không tính vào chênh)</div>` : ''}
+  <div>Theo cơ sở cả ngày: ${C.cs.map((c, i) => html`${i ? ' · ' : ''}<strong>${c.cs}</strong> ${vnd(c.web)} | ${vnd(c.hrm)}${c.chenh ? html` (${chenhHtml(c.chenh)})` : ''}`)}${C.llbNguoi ? ` · Lela Box HRM ${vnd(C.llb)} (chỉ xem)` : ''}</div></div>`;
+const chotThanh = ({ d, khoaThang }, t) => html`<div class="bln-chot-thanh" id="bln-chot-w"><div><h3>Chốt ngày ${dm(d)}</h3>
+  <div>${t.trang === 'can_xu_ly' ? html`<span class="cam">Còn ${t.n.chon} chỗ chưa chọn cách xử lý</span>` : t.trang === 'san_sang' ? html`<span class="ok">Đã chọn hết</span>` : html`<span class="mo">${t.vi}</span>`} · <span class="tim">${t.n.may} việc máy sẽ làm trên HRM sau khi chốt</span></div>
+  <div class="st-meta">Chốt xong: máy làm các việc tím đã tích ở lượt máy kế tiếp (15 phút một lần) · mọi việc ghi vào <strong>Lịch sử sửa HRM</strong> của ngày · máy làm xong có nút <strong>Kiểm tra</strong>.</div></div>
+  <button type="button" class="btn nau" id="bln-chot" ${t.trang === 'san_sang' && !khoaThang ? '' : 'disabled'}>Chốt ngày ${dm(d)}</button></div>`;
+// chú thích đầu bảng (bản vẽ: đoạn chữ nhỏ dưới tiêu đề "Lương cả ngày")
+const GIAI = html`<div class="bln-giai" id="bln-giai">Mỗi ca một khối (Sáng · Chiều · Tối), <b>trong ca luôn đủ 4 cơ sở</b> LHP · ĐK · HS · LL; cơ sở khớp hết thì gập (bấm Mở). <b>Cột Xử lý — chỗ phải làm nằm ngay ở dòng:</b>
+  <span class="cam">cam</span> = anh chọn một cách, chọn xong web và HRM sẽ khớp (hiện ✓, có Hoàn tác) · <span class="tim">tím</span> = việc máy làm trên HRM sau khi chốt, tích sẵn, bỏ tích thì máy không làm ·
+  <b>Theo HRM</b> (xám) = đủ check in và check out, lệch dưới 2 giờ, tự lấy lương HRM (HRM là chuẩn) · ✓ Khớp. <b>Cột Tiền ăn thông ca:</b> làm 2 ca cùng cơ sở "25.000 · HRM tự cộng"; làm 2 – 3 ca khác cơ sở "12.500 · phiếu cộng" ở dòng từng cơ sở,
+  HRM chưa có thì cột Xử lý có tích "Máy lập phiếu thông ca"; không cộng vào Chênh. Chấm thiếu ghi rõ: <b>Thiếu check out</b> = có giờ vào, không có giờ ra · <b>Thiếu check in</b> = có giờ ra, không có giờ vào · <b>Thiếu chấm công</b> = cả ca không chấm.
+  Dưới tên: lý do nghỉ, ai làm thay, làm hộ ai, có x2 không; <span class="do">bị phạt bỏ ca hoặc bị trừ x2 thì ghi chữ đỏ</span>. Lương web · HRM thực nhận · Chênh = lương theo giờ + cộng − trừ − phạt. Bấm một dòng mở chi tiết.</div>`;
+// thẻ bên phải của ngày đã chốt (bản vẽ: "Ngày đã chốt khoá gì?")
+const BEN = html`<aside class="bln-ben"><div class="the" id="bln-khoa-gi"><h3>Ngày đã chốt khoá gì?</h3><p>Ở mọi trang, không sửa được của ngày này: nhân sự ca, giờ vào / ra, nghỉ, làm hộ, x2, trừ, phạt, đổi cơ sở, Bù vào web, Thử việc, Duyệt giờ, Đồng ý thừa / thiếu, ghép trả tiền mặt.</p>
+  <p class="mo">Vẫn sửa được: tiền đối soát ca, khoản ngoài ca cuối tháng. Máy vẫn sửa HRM theo số đã chốt.</p><p class="mo">Muốn sửa thì Chủ bấm <strong>Mở lại ngày</strong> (ghi lý do) — số lúc chốt vẫn giữ để so; sửa xong bấm Chốt ngày lại.</p></div></aside>`;
 
-// ---- một ngày. o = { d, t (trangNgay của ngày), tt (mục ngày máy chủ), rows, ctx, loc: 'tat'|'can', moCs: Set 'ca|cơ sở' đã mở, moDong: khoá dòng đang mở chi tiết,
+// ---- một ngày. o = { d, t (trangNgay của ngày), tt (mục ngày máy chủ), rows, ctx, loc: 'tat'|'can', moCs: Set 'ca|cơ sở' đã mở ('LLB|*' = khối Lela Box), moDong: khoá dòng đang mở chi tiết,
 //      chu (Chủ), khoaThang (tháng đã Chốt tháng), doc (app_bln_ngay_doc của ngày đã chốt — sổ máy, số lúc chốt, lịch sử), ds (các ngày của tháng),
-//      coFile (đã có file HRM đủ phần tiền — so được số sau chốt), moLs: Set khoá dòng đang mở "Lịch sử HRM ca này" }
+//      coFile (đã có file HRM đủ phần tiền — so được số sau chốt), moLs: Set khoá dòng đang mở "Lịch sử HRM ca này", fileLuc: giờ file HRM đang so }
+// ---- bảng "Lương cả ngày (đã khoá)" theo bản vẽ: Ca · Cơ sở · Nhân viên · Lúc chốt (HRM) · Bây giờ (HRM) · Số đã chốt · Trạng thái (+ Lịch sử HRM ca này);
+//      dòng khớp không có lịch sử thì ẩn — "+ N dòng khớp đang ẩn (LHP 6 · ĐK 5 …) · Hiện" (o.hienKhop)
+const COLK = [7, 7, 22, 12, 12, 12, 28];
+const CACH_KHOA = { duyet: 'anh chọn theo HRM', tu_sua: 'anh tự sửa trên HRM', giu_phat: 'giữ phạt HRM', go_lich: 'máy gỡ lịch', thua: 'đã đồng ý' };
+const TRANG_KHOA = { doi: ['bln-chip do', 'Đổi sau chốt'], dang_sua: ['bln-chip tim', 'Máy đang sửa lại'], cho_anh: ['bln-chip cam', 'Chờ anh sửa trên HRM'] };
+const bangKhoa = (N, ko, sau, hien) => {
+  const L = new Map((sau?.list || []).map((x) => [x.dong, x])), V = new Map((sau?.dong || []).map((x) => [x.dong, x])), S = new Map((ko.sau?.so || []).map((x) => [x.dong, x]));
+  const ls = ko.sau?.ls || [], an = new Map(), hang = [];
+  let nAn = 0;
+  for (const b of N) { let caDau = true; for (const c of b.cs) { let csDau = true; c.rows.forEach((r, i) => {
+    const k = ko.dong.get(r), x = L.get(k), v = V.get(k), sc = S.get(k), lsd = lsDong(ls, k, ko.sau?.so || []);
+    const khop = !x || x.trang === 'khop';
+    if (khop && !lsd.length && !v?.ve && !hien) { an.set(c.cs, (an.get(c.cs) || 0) + 1); nAn += 1; return; }
+    const kl = v?.ve ? [...ls].reverse().find((l) => l.dong === k && l.loai === 'khop_lai') : null, tk = TRANG_KHOA[x?.trang], gc = ghiChu(r);
+    const cach = (sc?.viec || []).length ? 'máy đã sửa' : CACH_KHOA[sc?.cach] || '', td = tienDich(sc), mo = ko.moDong === k;
+    hang.push(html`<tr class="bln-dong${mo ? ' mo' : ''}" data-dong="${k}" data-nv="${r.code}" data-ca="${b.ca}" data-trang="${x?.trang || ''}" data-cs="${r.cs}">
+      <td class="ca">${caDau ? { LLB: 'Lela Box', khoan: 'Khoản' }[b.ca] || b.ca : ''}</td><td class="cs">${csDau ? c.cs : ''}</td>
+      <td class="t bln-ten"><div class="bln-nm">${r.code} – ${r.name}</div>${gc.chu ? html`<div class="bln-ghi${gc.do ? ' do' : ''}">${gc.chu}</div>` : ''}</td>
+      <td class="so">${x?.truoc ? tienHrm(x.truoc) : '—'}</td><td class="so${x?.trang === 'doi' ? ' do' : ''}">${x ? tienHrm(x.bay) : '—'}</td>
+      <td class="so">${td == null ? '—' : tienHrm({ luong: td })}${r.tienMat ? ' · trả ngoài' : ''}</td>
+      <td class="bln-xl">${tk ? html`<span class="${tk[0]}">${tk[1]}</span>` : v?.ve ? html`<span class="ok">✓ Khớp lại${kl ? ` · ${dm(kl.luc)}` : ''}</span>`
+        : x ? html`<span class="ok">✓ Khớp</span>${cach ? html` <span class="mo">· ${cach}</span>` : ''}` : html`<span class="mo">chưa so được</span>`}${lsd.length
+        ? html`<div class="bln-lsd"><b>Lịch sử HRM ca này</b>${lsd.map((y, j) => html`<div class="${j && x?.trang !== 'khop' ? 'do' : j ? 'ok' : ''}">${y.chu}</div>`)}</div>` : ''}</td></tr>
+      ${mo ? html`<tr class="bln-ctr" data-cs="${r.cs}"><td colspan="7"><div class="bln-ct">${ctHtml(r, c.xl[i], ko)}</div></td></tr>` : ''}`);
+    caDau = false; csDau = false; }); } }
+  return html`<div class="bln-cuon bln-kb"><table class="bln-t8"><colgroup>${COLK.map((w) => html`<col style="width:${w}%">`)}</colgroup><thead><tr><th class="t">Ca</th><th class="t">Cơ sở</th><th class="t">Nhân viên</th>
+    <th>Lúc chốt (HRM)</th><th>Bây giờ (HRM)</th><th>Số đã chốt</th><th class="t">Trạng thái</th></tr></thead><tbody>${hang}</tbody></table></div>
+    ${nAn ? html`<div class="bln-an" id="bln-an">+ ${nAn} dòng khớp đang ẩn (${[...an].map(([cs, n]) => `${cs} ${n}`).join(' · ')}) · <button type="button" class="bln-lk" id="bln-hienkhop">Hiện</button></div>`
+      : hien ? html`<div class="bln-an"><button type="button" class="bln-lk" id="bln-hienkhop">Ẩn dòng khớp</button></div>` : ''}`;
+};
+
 export function ngayHtml(o) {
-  const { d, t, tt = {}, rows = [], ctx = {}, loc = 'tat', moCs = new Set(), moDong = null, khoaThang = false, doc = null, coFile = true, moLs = new Set() } = o;
+  const { d, t, tt = {}, rows = [], ctx = {}, loc = 'tat', moCs = new Set(), moDong = null, khoaThang = false, doc = null, coFile = true, moLs = new Set(), hienKhop = false } = o;
   const khoa = !!tt.chot || khoaThang, N = nhomNgay(rows, { d, ...ctx }), so = doc ? new Map((doc.may || []).map((s) => [String(s.k), s])) : null;
   const sau = tt.chot && doc && !doc.loi ? sauTinh({ d, rows, ctx, doc, coFile }) : null;   // ngày đã chốt: so số HRM bây giờ với số lúc chốt
-  const can = N.reduce((a, b) => a + b.cs.reduce((x, c) => x + c.xl.filter(laCan).length, 0), 0), ko = { loc, moCs, moDong, rows, khoa, khoaT: khoaThang, so, dong: dongCua(N), moLs,   // khoaT: phiếu nhập tay chỉ khoá khi Chốt tháng (R1 — không khoá theo ngày)
+  const can = N.reduce((a, b) => a + b.cs.reduce((x, c) => x + c.xl.filter(laCan).length, 0), 0), ko = { loc, moCs, moDong, rows, khoa, khoaT: khoaThang, so, dong: dongCua(N), moLs, d,   // khoaT: phiếu nhập tay chỉ khoá khi Chốt tháng (R1 — không khoá theo ngày)
     sau: sau && { by: new Map(sau.dong.map((x) => [x.dong, x])), ls: sau.ls, so: doc.so || [] } };
-  const R = new Map([...ko.dong].map(([r, k]) => [k, r]));
-  return html`<div id="bln-ngay" data-d="${d}" data-trang="${t.trang}">${thanhHtml(o, t)}${tt.chot ? sauHtml({ ...o, coFile }, sau, R) : ''}
-    <div class="bln-loc"><button type="button" id="bln-loc-tat" class="${loc !== 'can' ? 'on' : ''}">Tất cả</button><button type="button" id="bln-loc-can" class="${loc === 'can' ? 'on' : ''}">Chỉ chỗ cần xử lý (${can})</button></div>
-    ${N.map((b) => khoiHtml(b, ko))}${congHtml(congNgay(rows, { d, ...ctx }))}${tt.chot ? '' : chotThanh(o, t)}</div>`;
+  const R = new Map([...ko.dong].map(([r, k]) => [k, r])), C = congNgay(rows, { d, ...ctx }), tong = N.reduce((a, b) => a + b.cs.reduce((x, c) => x + c.rows.length, 0), 0);
+  const than = html`${thanhHtml(o, t, C.nguoi)}${tt.chot ? sauHtml({ ...o, coFile }, sau, R) : ''}
+    ${tt.chot ? html`<div class="bln-ld"><h3>Lương cả ngày (đã khoá) · ${C.nguoi} người · theo cơ sở</h3></div>${bangKhoa(N, ko, sau, hienKhop)}`
+    : html`<div class="bln-ld"><h3>Lương cả ngày · ${C.nguoi} người · theo ca</h3><div class="bln-loc"><button type="button" id="bln-loc-tat" class="${loc !== 'can' ? 'on' : ''}">Tất cả (${tong} dòng)</button><button type="button" id="bln-loc-can" class="${loc === 'can' ? 'on' : ''}">Chỉ chỗ cần xử lý (${can} dòng)</button></div></div>
+    ${GIAI}${N.map((b) => khoiHtml(b, ko))}${congHtml(C)}${chotThanh(o, t)}`}`;
+  return tt.chot ? html`<div id="bln-ngay" class="khoa" data-d="${d}" data-trang="${t.trang}"><div class="bln-chinh">${than}</div>${BEN}</div>`
+    : html`<div id="bln-ngay" data-d="${d}" data-trang="${t.trang}">${than}</div>`;
 }
 
 // ---- gói lệnh Chốt ngày: hàm thuần goiChot ở bln_ngay_tinh.js (phần việc 7 — thêm việc Máy gỡ lịch kiểu B, khoá dòng của việc); giữ tên ở đây cho trang gọi.

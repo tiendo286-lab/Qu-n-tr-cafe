@@ -68,6 +68,15 @@ export function trangSau(list = [], may = []) {
 export const lsNgay = (ls = []) => [...(ls || [])].sort((x, y) => String(x.luc || '').localeCompare(String(y.luc || '')) || num(x.id) - num(y.id));
 // ---- tiền HRM thực nhận của một số HRM (lương + cộng − trừ − phạt, không tính tiền ăn thông ca) — "−200.000"
 export const tienHrm = (h) => tienSo(tienCua(h));
+// ---- "Số đã chốt" của một dòng (bảng ngày đã chốt theo bản vẽ): tiền HRM đích lúc chốt — lương theo giờ đích (= giờ HRM → lương HRM; = giờ web → lương web;
+//      khác cả hai → theo đơn giá HRM, không có thì đơn giá web) + cộng − trừ − phạt đích, không tính tiền ăn thông ca. s = một dòng số lúc chốt; không có → null
+export function tienDich(s) {
+  if (!s) return null;
+  const d = s.dich || {}, g = num(d.gio), h = s.hrm || {}, w = s.web || {}, gh = num(h.gio), gw = num(w.gio);
+  const luong = !(g > 0) ? 0 : Math.abs(g - gh) < 0.005 ? num(h.luong) : Math.abs(g - gw) < 0.005 ? num(w.luong)
+    : gh > 0 ? num(h.luong) / gh * g : gw > 0 ? num(w.luong) / gw * g : 0;
+  return Math.round(luong + num(d.cong) - num(d.tru) - num(d.phat));
+}
 
 // lịch sử từ lần chốt gần nhất (chốt / chốt lại / lấy số lúc chốt) trở đi
 const tuChot = (ls) => {
@@ -137,6 +146,12 @@ export function suaLai(x, may = [], viec = []) {
 
 // ---- chữ "lúc chốt → bây giờ" của một dòng đỏ (lúc chốt = số đích đã chốt: số web, hoặc số HRM nếu anh đã chọn Theo HRM)
 const so1 = (f, v) => (f === 'gio' ? h2(v) : vnd(v));
+// hai ô "Lúc chốt" | "Bây giờ" của khối đỏ (bản vẽ 18/12 — làm giống bản vẽ 22/12): cùng số với chuDoi, tách đôi
+export function chuDoi2(x) {
+  const ten = (x?.doi || []).map((t) => [t, KHOA_TEN[t]]).filter(([, f]) => f);
+  if (!x?.lucChot) return { luc: 'không có dòng này', bay: ten.length ? `HRM có ${ten.map(([t, f]) => `${t} ${so1(f, x?.bay?.[f])}`).join(' · ')}` : '' };
+  return { luc: ten.map(([t, f]) => `${t} ${so1(f, x.dich?.[f])}`).join(' · '), bay: ten.map(([t, f]) => `${t} ${so1(f, x.bay?.[f])}`).join(' · ') };
+}
 export function chuDoi(x) {
   const ten = (x?.doi || []).map((t) => [t, KHOA_TEN[t]]).filter(([, f]) => f);
   if (!x?.lucChot) return `lúc chốt không có dòng này${ten.length ? ` → bây giờ HRM có ${ten.map(([t, f]) => `${t} ${so1(f, x?.bay?.[f])}`).join(' · ')}` : ''}`;
