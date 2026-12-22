@@ -13,7 +13,7 @@ const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
 
 // ---- Chrome giả
 const KHO = {}, THE = new Map(), nghe = {}, ev = (k) => ({ addListener: (f) => { nghe[k] = f; } });
-let soThe = 1, NHAT = [], KB = {};
+let soThe = 1, NHAT = [], KB = {}, TAI = [], TIM = [], XOA = [];
 globalThis.chrome = {
   storage: { local: { get: async (k) => ({ [k]: sao(KHO[k]) }), set: async (o) => { for (const [k, v] of Object.entries(o)) KHO[k] = sao(v); } } },
   action: { setBadgeText: async () => {} },
@@ -25,6 +25,10 @@ globalThis.chrome = {
     get: async (id) => ({ ...THE.get(id) }),
     update: async (id, p) => { if (p.url) THE.get(id).url = p.url; return { ...THE.get(id) }; },
     query: async () => [], remove: async (id) => { THE.delete(id); }, reload: async () => {},
+  },
+  downloads: {
+    search: async (q) => { TIM.push(q); return sao(TAI); },
+    removeFile: async (id) => { if (id === 99) throw Error('Download file already deleted'); XOA.push(id); },
   },
   windows: { create: async ({ url }) => ({ tabs: [await globalThis.chrome.tabs.create({ url })] }) },
   scripting: { executeScript: async ({ func, args }) => [{ result: sao(await (func.name === 'hrmPage' ? hrm(...args) : web(args[0]))) }] },
@@ -179,6 +183,26 @@ const lichCua = (ma) => goi('lich').filter((x) => x.ma === ma);
     `W24c. Hoàn lại xong → báo web (hàng đã có sẵn thì không tính là thêm) (thấy ${JSON.stringify(ketCua(52)[0])})`); }
 { const r = await luot({ ...VGo, xoaPhieu: [] }, { bat: () => 0, hanglich: () => ({ hang: H3, khac: [] }) });
   ok(r.status === 'success' && vi('lich') < 0 && vi('hanglich') < 0 && !ketCua(41).length && !ketCua(51).length, `W25. Chủ vừa huỷ việc gỡ lịch: không bấm, không báo kết quả (thấy ${r.status}: ${r.message})`); }
+
+// Dọn file tải tay (22/12): đồng hồ 15 phút gọi dọn, tự chạy / máy đang tắt cũng dọn
+{ const cu = new Date(Date.now() - 25 * 3600000).toISOString(), moi = new Date(Date.now() - 3600000).toISOString(), DL = '/Users/a/Downloads/';
+  TAI = [
+    { id: 1, state: 'complete', exists: true, url: 'https://cdn-hrm.ipos.vn/a.xlsx', filename: DL + 'a.xlsx', startTime: cu, endTime: cu },
+    { id: 2, state: 'complete', exists: true, url: 'blob:https://ivt.ipos.vn/u', filename: DL + 'Danh sách hàng hoá.xlsx', startTime: cu, endTime: cu },
+    { id: 3, state: 'complete', exists: true, url: 'https://cdn-hrm.ipos.vn/b.xlsx', filename: DL + 'b.xlsx', startTime: moi, endTime: moi },
+    { id: 4, state: 'complete', exists: true, url: 'https://example.com/c.pdf', filename: DL + 'c.pdf', startTime: cu, endTime: cu },
+    { id: 99, state: 'complete', exists: true, url: 'blob:https://fabi.ipos.vn/u', filename: DL + 'ca.xlsx', startTime: cu, endTime: cu },
+  ];
+  KHO.state = { ...(KHO.state || {}), enabled: false, may: false }; delete KHO.donFile; TIM = []; XOA = []; NHAT = [];
+  nghe.alarm({ name: 'hrm-clock' });
+  for (let i = 0; i < 200 && !KHO.donFile; i++) await tick();
+  ok(TIM.length === 1 && TIM[0].state === 'complete' && TIM[0].exists === true && TIM[0].limit === 0 && Date.parse(TIM[0].startedBefore) <= Date.now() - 86400000 + 5000,
+    `D1. hỏi Chrome đúng: file tải xong, còn trên máy, bắt đầu trước 1 ngày (thấy ${JSON.stringify(TIM[0])})`);
+  ok(JSON.stringify(XOA) === '[1,2]', `D2. chỉ xoá file HRM / IVT quá 1 ngày; file mới, file nguồn khác giữ; file đã mất thì bỏ qua (thấy ${JSON.stringify(XOA)})`);
+  ok(KHO.donFile?.n === 2 && KHO.donFile?.tong === 2, `D3. ghi số file đã dọn cho cửa sổ tiện ích (thấy ${JSON.stringify(KHO.donFile)})`);
+  ok(!NHAT.length, 'D4. tự chạy tắt thì đồng hồ chỉ dọn file, không mở HRM / web');
+  TAI = []; nghe.alarm({ name: 'khac' }); await tick(20);
+  ok(TIM.length === 1, 'D5. hẹn giờ khác tên → không dọn'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `worker.js: ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

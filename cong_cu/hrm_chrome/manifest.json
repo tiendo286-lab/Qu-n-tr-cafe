@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Milano — Lấy số liệu HRM",
-  "version": "0.4.0",
-  "description": "Mỗi sáng tính lại lương, lấy Báo cáo lương HRM về Milano; tuần đã Chốt tuần: lập phiếu x2 / trừ, thêm lịch bỏ ca, bù giờ quên chấm công trên HRM.",
+  "version": "0.4.1",
+  "description": "Mỗi sáng tính lại lương, lấy Báo cáo lương HRM về Milano; tuần đã Chốt tuần: lập phiếu x2 / trừ, thêm lịch bỏ ca, bù giờ quên chấm công trên HRM; tự xoá file tải tay từ HRM / IVT / Fabi sau 1 ngày.",
   "minimum_chrome_version": "120",
-  "permissions": ["alarms", "storage", "scripting"],
+  "permissions": ["alarms", "storage", "scripting", "downloads"],
   "host_permissions": ["https://hrm.ipos.vn/*", "https://cdn-hrm.ipos.vn/*", "https://tiendo286-lab.github.io/Qu-n-tr-cafe/*"],
   "externally_connectable": { "matches": ["https://tiendo286-lab.github.io/Qu-n-tr-cafe/*"] },
   "background": { "service_worker": "worker.js", "type": "module" },

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kyThang, thangTuDong, thangTruoc, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, khopMa, thuCot, canTaiLai, denLuotMay,
-  maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, buocMay, oQuen, tuanNhan, caKhop, tachHang } from './core.mjs';
+  maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, buocMay, oQuen, tuanNhan, caKhop, tachHang, fileCanDon, DON_SAU_MS } from './core.mjs';
 
 assert.deepEqual(kyThang('2026-11'), { nhan: 'Tháng 11 năm 2026', ky: '01/11/2026 - 30/11/2026' });
 assert.deepEqual(kyThang('2026-12'), { nhan: 'Tháng 12 năm 2026', ky: '01/12/2026 - 31/12/2026' });
@@ -224,6 +224,30 @@ assert.equal(tachHang('Ca linh hoạt'), null);
 assert.equal(tachHang('06:45 - 12:30'), null);
 assert.equal(tachHang(''), null);
 for (const chu of ['Ca Sáng 06:45 - 12:30', 'Ca tối17:30 - 23:00', 'Full time 15:00-23:00']) { const h = tachHang(chu); assert.equal(cungHang(chu, h.ca, h.caGio), true, `tachHang → cungHang khớp lại "${chu}"`); }
+// Dọn file tải tay HRM / IVT / Fabi (22/12): chỉ thư mục Tải về, đủ 1 ngày, đúng 4 trang iPOS
+{ const now = Date.parse('2026-12-22T10:00:00Z'), cu = '2026-12-21T09:59:00Z', moi = '2026-12-21T10:01:00Z', DL = '/Users/a/Downloads/';
+  const F = (o) => ({ state: 'complete', exists: true, endTime: cu, filename: DL + 'x.xlsx', ...o });
+  assert.equal(DON_SAU_MS, 86400000);
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/1y/private/export/a.xlsx' }), now), true, 'file HRM tải tay quá 1 ngày → dọn');
+  assert.equal(fileCanDon(F({ url: 'blob:https://ivt.ipos.vn/1234-abcd' }), now), true, 'file IVT (blob) → dọn');
+  assert.equal(fileCanDon(F({ url: 'blob:https://fabi.ipos.vn/1234' }), now), true, 'file Fabi (blob) → dọn');
+  assert.equal(fileCanDon(F({ url: 'blob:https://hrm.ipos.vn/1234' }), now), true, 'danh sách nhân viên HRM → dọn');
+  assert.equal(fileCanDon(F({ url: 'https://x.vn/r', finalUrl: 'https://cdn-hrm.ipos.vn/a.xlsx' }), now), true, 'chuyển hướng tới HRM → dọn');
+  assert.equal(fileCanDon(F({ url: 'data:application/vnd.ms-excel;base64,AA', referrer: 'https://ivt.ipos.vn/report' }), now), true, 'file data: tạo trên trang IVT → dọn');
+  assert.equal(fileCanDon(F({ url: 'C:\\x', filename: 'C:\\Users\\a\\Downloads\\x.xlsx' }), now), false, 'nguồn lạ → không dọn');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', filename: 'C:\\Users\\a\\Downloads\\x.xlsx' }), now), true, 'Windows: thư mục Downloads → dọn');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', endTime: moi }), now), false, 'chưa đủ 1 ngày → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', endTime: undefined, startTime: cu }), now), true, 'không có giờ xong thì lấy giờ bắt đầu');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', endTime: undefined }), now), false, 'không có giờ → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', filename: '/Users/a/Desktop/x.xlsx' }), now), false, 'anh lưu chỗ khác (Desktop) → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', filename: DL + 'Lưu/x.xlsx' }), now), false, 'thư mục con trong Tải về → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', state: 'in_progress' }), now), false, 'đang tải → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://cdn-hrm.ipos.vn/a.xlsx', exists: false }), now), false, 'file đã mất → bỏ qua');
+  assert.equal(fileCanDon(F({ url: 'https://mail-attachment.googleusercontent.com/a', referrer: 'https://hrm.ipos.vn/' }), now), false, 'tệp Gmail (dù mở từ HRM) → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://hrm.ipos.vn.gia.com/a.xlsx' }), now), false, 'tên miền giả → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://fake.vn/a', referrer: 'https://hrm.ipos.vn/' }), now), false, 'chỉ trang dẫn là HRM, file từ nơi khác → giữ');
+  assert.equal(fileCanDon(F({ url: 'https://tiendo286-lab.github.io/Qu-n-tr-cafe/a.zip' }), now), false, 'file xuất từ web Milano → giữ (anh chọn HRM / IVT / Fabi)');
+  assert.equal(fileCanDon(null, now), false); }
 // hrm_page.js phải tự chứa (Chrome chỉ chép thân hàm vào trang HRM): chép y hệt các hàm đã thử ở trên của core.mjs
 const SRC = readFileSync(new URL('./hrm_page.js', import.meta.url), 'utf8').replace(/\s+/g, ' ');
 for (const f of [khopMa, thuCot, maGhiChu, chuaGui, hopLeDu, cungHang, chonNhanVien, gioThongBao, chonThongBao, oQuen, tuanNhan, caKhop, tachHang]) assert.ok(SRC.includes(f.toString().replace(/\s+/g, ' ')), `hrm_page.js phải chép y hệt hàm ${f.name} của core.mjs`);

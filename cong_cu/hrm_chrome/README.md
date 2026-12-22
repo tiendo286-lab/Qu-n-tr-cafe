@@ -4,6 +4,11 @@
 → (bản 0.2) bấm **Tính lại lương** khi được → Thao tác › **Xuất cho chu kỳ này** → chờ HRM xử lý xong (khoảng 1 phút) → lấy file
 → trang Milano: web đọc file và lưu (giống bấm "Chọn Báo cáo lương HRM"). Ngày 1–5 lấy thêm tháng trước. Lỗi thì 1 giờ sau tự thử lại.
 
+**Dọn file tải tay (bản 0.4.1 — anh Tiến chốt 22/12/2026).** Mỗi 15 phút tiện ích xoá **hẳn** (Chrome không cho tiện ích bỏ vào Thùng rác)
+những file anh tự bấm tải từ trang iPOS HRM / IVT / Fabi, nằm thẳng trong thư mục Tải về và đã tải xong quá 1 ngày. File lưu chỗ khác,
+trong thư mục con, hoặc tải từ trang khác (Gmail, web Milano…) thì giữ nguyên. Cần lại thì vào trang đó tải lại. Luật ở `fileCanDon` (core.mjs).
+Tiện ích lấy số HRM và Fabi vốn không lưu file ra máy (Fabi từ 0.3.10).
+
 **Máy sửa HRM (bản 0.2, phần 3 — anh Tiến chốt 15/12/2026).** Mỗi 15 phút tiện ích hỏi web việc của tuần đã **Chốt tuần** mà Chủ đã
 bấm **Đồng ý** (hoặc anh đã tích "Từ nay tự lập không cần hỏi"), rồi làm lần lượt trên HRM:
 0. Kiểm Bảng lương theo công ty của các tháng có việc: mọi dòng còn **"Chưa gửi phiếu lương"** (chỉ đọc) — có dòng đã gửi thì không sửa gì, báo lỗi.
