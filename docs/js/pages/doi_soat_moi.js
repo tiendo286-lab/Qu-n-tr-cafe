@@ -5,17 +5,17 @@
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-24-trang-doi-soat-ca-moi-design.md · Kế hoạch: tai_lieu/superpowers/plans/2026-11-24-trang-doi-soat-ca-moi-dot-1.md
 // 3 trang: ① Phần việc · ② Tiền (Số máy Fabi, Tiền mặt, Chuyển khoản — từng khoản thu / chi và tổng) · ③ Hoàn thành (còn thiếu, xác nhận).
 // Đọc: app_ca_get, sổ tháng của Sổ thu chi (app_stc_month + app_stc_people), app_ca_ds_tuan một ngày, app_ca_ds_con; số tính bằng hàm của Sổ thu chi nên khớp trang cũ.
-import { rpc } from '../sb.js?v=2026.12.19.1';
-import { kemVer, kiemMoi } from '../sua_nhan_su.js?v=2026.12.19.1';
-import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.19.1';
-import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js?v=2026.12.19.1';
-import { fmt, parseMoney } from '../tien.js?v=2026.12.19.1';
-import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.19.1';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.19.1';
-import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.19.1';
-import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.19.1';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
-import { DOI_SO_NGUON, doiSoChia, doiSoDong, doiSoViec, thangVn } from '../doi_so_tinh.js?v=2026.12.19.1';
-import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.19.1';
+import { rpc } from '../sb.js?v=2026.12.19.3';
+import { kemVer, kiemMoi } from '../sua_nhan_su.js?v=2026.12.19.3';
+import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.19.3';
+import { $, $$, dialog, html, raw, showSaved, str } from '../ui.js?v=2026.12.19.3';
+import { fmt, parseMoney } from '../tien.js?v=2026.12.19.3';
+import { CV_CSS, CV_STATE, mountCover } from '../nghi_thay.js?v=2026.12.19.3';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.19.3';
+import { SHIFT_ORDER, caChecks, caGaps, dsChecks, dsCtx } from '../so_thu_chi_tinh.js?v=2026.12.19.3';
+import { stcBind, stcCatSelect, stcGap, stcMoi, stcPart, stcStyle, stcDuBind, stcDuBox, stcDuList, stcTlRow } from './so_thu_chi.js?v=2026.12.19.3';   // cùng bản với trang cũ (phieu_ca.js); số ?v= tăng khi phát hành
+import { DOI_SO_NGUON, doiSoChia, doiSoDong, doiSoViec, thangVn } from '../doi_so_tinh.js?v=2026.12.19.3';
+import { BASIC, CHK_LABEL, WORK_LABEL, canStep, caBook, confirmKeys, confirmList, firstStep, gapView, mergeRecon, missingList, moneyLeftList, pageState, staffPayload, stepState, workParts } from '../doi_soat_moi_tinh.js?v=2026.12.19.3';
 
 export const perm = 'doi_soat';
 
@@ -296,7 +296,7 @@ function ckRaBox(S, b) {
   const { D, ca } = S; const V = S.vq; const ro = !!D.locked || !!ca.done;
   const chiCk = b.chi.filter((x) => x.col === 'chi'); const kho = khoOf(D, ca); const outs = (V && V.outs) || [];
   const { neg, con, thieu } = ckNeed(V); const bad = neg || thieu > 5000;
-  const head = !V ? '' : neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${Number(V.kho || 0) > 0 ? ` · đã có Nợ Kho tổng ${money(V.kho)} · còn −${money(-Number(con))} chưa ghi` : ''} — tiền đã chuyển khỏi tài khoản quán?${V.need ? ' Chưa ghi thì chưa Hoàn thành được.' : ''}</div>`
+  const head = !V ? '' : neg ? html`<div class="dsm-gs">Ngân hàng ca này nhận về −${money(-Number(V.received))}${Number(V.kho || 0) + Number(V.no || 0) > 0 ? ` · đã có ${[Number(V.kho || 0) > 0 ? `Nợ Kho tổng ${money(V.kho)}` : '', Number(V.no || 0) > 0 ? `nợ chuyển khoản khác ${money(V.no)}` : ''].filter(Boolean).join(' + ')} · còn −${money(-Number(con))} chưa ghi` : ''} — tiền đã chuyển khỏi tài khoản quán?${V.need ? ' Chưa ghi thì chưa Hoàn thành được.' : ''}</div>`
     : thieu > 5000 ? html`<div class="dsm-gs">Chuyển khoản của ca còn thiếu ${money(thieu)} — tiền đã chuyển đi thì ghi ở đây.</div>` : '';
   const row = (lbl, amt, extra = '', act = '') => html`<div class="dsm-row dsm-ckr"><span>${lbl}${extra ? html` <span class="dsm-sub">· ${extra}</span>` : ''}</span><span class="dsm-hoa"><b>−${money(amt)}</b>${act}</span></div>`;
   // tệp 278 (anh Tiến 03/12 tối): mọi phiếu cũ Sửa / Xoá được khi ca chưa Hoàn thành (luật 2) — trừ phiếu rút Chủ đã nhận, phiếu có Nợ ngoài ca đi kèm đã trả

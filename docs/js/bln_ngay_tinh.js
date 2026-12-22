@@ -3,10 +3,10 @@
 //   · chia mỗi dòng vào một nhóm: khớp · C (tự theo HRM, chữ xám) · B (anh chọn một nút trước khi chốt) · A (máy sửa HRM — ô tích tím);
 //   · dựng khoá các nút chọn (lưu bằng app_bc_hrm_xong như khoá Duyệt / Thử việc / Chốt theo HRM cũ), số đích lúc chốt, tiền từng dòng;
 //   · gom ngày theo ca × cơ sở (luôn đủ 3 ca × 4 cơ sở), trạng thái ngày, số lúc chốt gửi máy chủ.
-import { TC_GIO, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.19.1';
-import { CA, CS, THU_TOI_DA, khoaChotHrm, khoaThu, khoaThua } from './bang_luong_ngay_tinh.js?v=2026.12.19.1';
-import { PHAT_HRM_CA, anhHrm, banViec, hangCa, laKieuB, soVoiSo, viecKieuB, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.19.1';
-import { lsNgay, sauNgay, soSauChot, suaLai } from './bln_sau_tinh.js?v=2026.12.19.1';
+import { TC_GIO, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.19.3';
+import { CA, CS, THU_TOI_DA, khoaChotHrm, khoaThu, khoaThua } from './bang_luong_ngay_tinh.js?v=2026.12.19.3';
+import { PHAT_HRM_CA, anhHrm, banViec, hangCa, laKieuB, soVoiSo, viecKieuB, viecTuan, viecVoiB } from './hrm_tuan_tinh.js?v=2026.12.19.3';
+import { lsNgay, sauNgay, soSauChot, suaLai } from './bln_sau_tinh.js?v=2026.12.19.3';
 
 export const GIO_HOI = 2;        // giờ: |giờ HRM − giờ web| từ ngần này trở lên thì anh phải chọn (dưới thì tự theo HRM — nhóm C)
 export const TC_CUNG = 25000;    // làm 2 ca cùng cơ sở: HRM tự cộng 25.000đ tiền ăn thông ca (không phải việc máy)

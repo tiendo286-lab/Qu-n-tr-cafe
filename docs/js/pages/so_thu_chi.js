@@ -1,20 +1,21 @@
 // Sổ thu chi (mới) — đợt 1 CHỈ XEM, chạy song song trang cũ (Thu chi, Lệch tiền ca, Công nợ, Sổ quỹ).
 // 4 tab: Tổng · Đối soát Fabi · Sổ thu · Sổ chi + Quỹ ngoài (chỉ Chủ). Bước 151: tab Đối soát Fabi = A · Fabi → B · Thu chi của ca → 🔒 Chốt ca (khoá vĩnh viễn) + Khoản treo ở tab Tổng.
 // Thiết kế: tai_lieu/superpowers/specs/2026-11-18-so-thu-chi-moi-design.md · Hàm tính: ../so_thu_chi_tinh.js · Máy chủ: app_stc_month, app_stc_ext
-import { coQuyKho, render as rerender } from '../app.js?v=2026.12.19.1';
-import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.19.1';
-import { rpc, sb } from '../sb.js?v=2026.12.19.1';
-import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.19.1';
-import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.19.1';
-import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.19.1';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.19.1';
-import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.19.1';
-import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.19.1';
-import { watchGio } from '../gio_chot.js?v=2026.12.19.1';
-import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.19.1';
-import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.19.1';
-import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.19.1';
-import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.19.1';
+import { coQuyKho, render as rerender } from '../app.js?v=2026.12.19.3';
+import { catalog, vnToday, weekStart } from '../data.js?v=2026.12.19.3';
+import { rpc, sb } from '../sb.js?v=2026.12.19.3';
+import { bindMoneyInputs, chiaDeu, dmy, fmt, parseMoney } from '../tien.js?v=2026.12.19.3';
+import { $, dialog, go, html, raw, showSaved, str } from '../ui.js?v=2026.12.19.3';
+import { mountBankOuts } from '../phieu_chi_ck.js?v=2026.12.19.3';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.19.3';
+import { DEBT_GRP_SHORT } from '../ca_chung.js?v=2026.12.19.3';
+import { khoaTlMinh } from '../khoa_minh.js?v=2026.12.19.3';
+import { mergeRecon } from '../doi_soat_moi_tinh.js?v=2026.12.19.3';
+import { watchGio } from '../gio_chot.js?v=2026.12.19.3';
+import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.19.3';
+import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.19.3';
+import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.19.3';
+import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.19.3';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -1114,7 +1115,10 @@ function kaDelDialog(D, k) {
 async function toKaDialog(D, x) {
   if (!x) return; const amt = Number(x.amount);
   // người làm ca (đã làm) lấy từ phiếu ca; không lấy được thì như cũ: chọn nhân viên + số tiền
-  const [list, R] = await Promise.all([emps(), rpc('app_ca_get', { p_id: x.ca_id }).catch(() => null)]);
+  // 19/12 (anh Tiến: người làm thay thêm lúc đối soát không có để tích): theo BẢN ĐỐI SOÁT (app_ca_recon_work, chỉ đọc) như trang đối soát ca;
+  // chưa ai sửa bản đối soát / không đọc được thì dùng phiếu gốc như cũ
+  const [list, R] = await Promise.all([emps(), Promise.all([rpc('app_ca_get', { p_id: x.ca_id }), rpc('app_ca_recon_work', { p_id: x.ca_id }).catch(() => null)])
+    .then(([R0, w]) => (w ? mergeRecon(R0, { work: w }) : R0)).catch(() => null)]);
   const ids = [...new Set((R?.staff || []).filter((st) => st.worked).map((st) => Number(st.employee_id)).filter(Boolean))];
   const staff = ids.map((id) => ({ id, name: (list.find((e) => Number(e.id) === id) || {}).name || (R.staff.find((st) => Number(st.employee_id) === id) || {}).name || 'NV ' + id, role: (R.staff.find((st) => Number(st.employee_id) === id) || {}).role, rank: (list.find((e) => Number(e.id) === id) || {}).rank }));
   const others = staff.length ? list.filter((e) => !ids.includes(Number(e.id))) : list; const nRow = staff.length ? 1 : 3;
