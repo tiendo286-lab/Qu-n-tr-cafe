@@ -31,6 +31,7 @@ const viecCua = (may, s) => (may || []).filter((m) => (s?.viec || []).includes(m
 // tên ngắn một việc máy cho lịch sử ("máy bù giờ ra 22:00", "máy gỡ lịch lại") · lai = làm lại sau khi HRM đổi
 export const tenViec = (m, lai = false) => {
   const k = String(m?.k || '');
+  if (m?.gio?.ben === 'ca') return `bù ${lai ? 'lại ' : ''}cả ca ${m.gio.vao || ''}–${m.gio.ra || ''}${m.gio.phat ? ' · phạt quên 40.000đ' : ''}`;   // Máy bù cả ca (22/12)
   if (m?.loai === 'gio' || m?.nguon === 'quen') return `bù ${lai ? 'lại ' : ''}giờ ${m.gio?.ben === 'vao' ? 'vào' : 'ra'} ${m.gio?.gio || ''}`.trim();
   if (/^gq:/.test(k)) return `gỡ mọi lịch${lai ? ' lại' : ''}`;
   if (/^go:/.test(k)) return `gỡ lịch${lai ? ' lại' : ''}`;

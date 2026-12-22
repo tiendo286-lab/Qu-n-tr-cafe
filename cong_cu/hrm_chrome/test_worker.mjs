@@ -193,6 +193,35 @@ const lichCua = (ma) => goi('lich').filter((x) => x.ma === ma);
   ok(SUA.every((l) => vi(l) < 0) && !goi('batMay', 'web').length && !goi('ketMay', 'web').length && vi('kiemgui') < 0, 'W26c. lấy lại số liệu: không sửa gì trên HRM, không báo việc nào'); }
 { const r = await luot({ tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: [], layLai: [] });
   ok(r.status === 'success' && goi('xuat').length === 0 && !NHAT.some((x) => x[0] === 'hrm'), `W27. không việc, không tháng cần lấy lại → không mở HRM (thấy ${r.status}: ${r.message})`); }
+// H. 0.6.0 (anh Tiến chốt 22/12): bù CẢ CA thiếu chấm công — chưa biết hộp HRM của ô chưa có công, nên MẶC ĐỊNH chạy thử (dừng trước Lưu):
+// việc ghi lỗi "Chế độ thử bù cả ca…" kèm mô tả máy thấy; anh bật "Cho máy bù cả ca thật" ở cửa sổ tiện ích rồi bấm Thử lại → máy lưu thật
+const GCA = { id: 61, cs: CS, ngay: '2026-12-01', ma: '901', ten: '', ben: 'ca', vao: '12:30', ra: '17:30', phat: false, caHrm: 'Ca Chiều', tg: '12:30 - 17:30', maSo: 'M61' };
+const VCa = { tu: '2026-12-01', thang: ['2026-12'], bao: [], lich: [], golich: [], phieu: [], xoaPhieu: [],
+  gio: [{ id: 21, cs: CS, ngay: '2026-12-01', ma: '902', ten: '', ben: 'ra', gio: '12:35', cu: '06:55', caHrm: 'Ca Sáng', maSo: 'M21' }, GCA] };
+const thuCa = (a) => (a.thu ? { thu: true, vi: 'Ô 01/12 mã 901: Thông tin công Ca Chiều, nút "Sửa công", hộp "Sửa công ngày 01/12/2026" — đã điền 12:30 – 17:30, không phạt' } : { ok: true });
+{ KHO.state = { ...(KHO.state || {}), buCa: false };
+  const r = await luot(VCa, { gio: thuCa }), g = goi('gio'), ca = g.find((x) => x.ben === 'ca'), ra = g.find((x) => x.ben === 'ra');
+  ok(goi('viecMay', 'web').length >= 1 && goi('viecMay', 'web').every((x) => x.ca === true), 'W28. hỏi việc với ca: true — tiện ích 0.6.0 làm được việc bù cả ca');
+  ok(!!ca && ca.thu === true && ca.vao === '12:30' && ca.ra === '17:30' && ca.phat === false && ca.caHrm === 'Ca Chiều' && ca.ly === 'Bù cả ca theo phiếu ca web — anh Tiến chọn · M61',
+    `W29. chưa bật "bù cả ca thật" → lệnh gio mang thu: true, đủ giờ vào – ra / ca / lý do (thấy ${JSON.stringify(ca)})`);
+  ok(!!ra && !('thu' in ra), 'W29b. bù giờ một bên (ra / vào) KHÔNG bao giờ mang thu — vẫn lưu thật như cũ');
+  ok(goi('batMay', 'web').some((x) => x.id === 61) && NHAT.findIndex((x) => x[0] === 'web' && x[1] === 'batMay' && x[2].id === 61) < NHAT.findIndex((x) => x[0] === 'hrm' && x[1] === 'gio' && x[2].ben === 'ca'),
+    'W30. bù cả ca là việc mới: báo web bắt đầu (đếm lần thử) TRƯỚC khi bấm');
+  const k = goi('ketMay', 'web').find((x) => x.id === 61);
+  ok(r.status === 'error' && k?.ok === false && /^Chế độ thử bù cả ca \(chưa lưu gì trên HRM\): Ô 01\/12 mã 901: .*Sửa công ngày.* — đúng thì bật "Cho máy bù cả ca thật" ở cửa sổ tiện ích rồi bấm Thử lại\.$/.test(k?.loi || ''),
+    `W31. chạy thử → việc ghi lỗi kèm mô tả máy thấy + cách bật lưu thật (thấy ${r.status}: ${k?.loi})`);
+  ok(goi('ketMay', 'web').some((x) => x.id === 21 && x.ok === true) && vi('tinhlai') < 0, 'W31b. việc bù giờ trước đó vẫn xong; lượt dừng, không Tính lại lương'); }
+{ await new Promise((r) => nghe.msg({ type: 'buCa', value: true }, { id: 'ext' }, r));
+  ok(KHO.state?.buCa === true, `W32. cửa sổ tiện ích bật "Cho máy bù cả ca thật" → lưu cài đặt (thấy ${KHO.state?.buCa})`);
+  const r = await luot({ ...VCa, gio: [GCA] }, { gio: thuCa }), ca = goi('gio')[0], k = goi('ketMay', 'web').find((x) => x.id === 61);
+  ok(r.status === 'success' && !!ca && !('thu' in ca) && k?.ok === true && k?.loi === null, `W33. đã bật → máy lưu thật, báo web xong (thấy ${r.status}: ${r.message}; ${JSON.stringify(ca)})`); }
+{ const r = await luot({ ...VCa, gio: [{ ...GCA, phat: true }] }, { gio: () => ({ da_co: true }) }), ca = goi('gio')[0], k = goi('ketMay', 'web').find((x) => x.id === 61);
+  ok(r.status === 'success' && ca?.phat === true && k?.ok === true && k?.loi === 'co_san', `W34. HRM đã có đúng ca → báo "có sẵn" (thấy ${JSON.stringify(k)})`); }
+{ await new Promise((r) => nghe.msg({ type: 'buCa', value: false }, { id: 'ext' }, r));
+  ok(KHO.state?.buCa === false, 'W35. tắt lại "bù cả ca thật" → lần sau lại chạy thử');
+  await luot({ ...VCa, gio: [GCA] }, { gio: thuCa });
+  ok(goi('gio')[0]?.thu === true, 'W35b. đã tắt → lệnh gio lại mang thu: true'); }
+
 // Dọn file tải tay (22/12): đồng hồ 15 phút gọi dọn, tự chạy / máy đang tắt cũng dọn
 { const cu = new Date(Date.now() - 25 * 3600000).toISOString(), moi = new Date(Date.now() - 3600000).toISOString(), DL = '/Users/a/Downloads/';
   TAI = [

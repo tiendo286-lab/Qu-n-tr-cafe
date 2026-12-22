@@ -212,6 +212,15 @@ export function buocMay(V) {
   }
   for (const g of V?.gio || []) {   // 0.3.0: bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công; lý do trên HRM kết thúc bằng mã sổ
     const ma = String(g.ma ?? '').trim(), ben = g.ben === 'vao' ? 'vào' : 'ra', gioOk = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x ?? ''));
+    if (g.ben === 'ca') {   // 0.6.0 (anh Tiến chốt 22/12): bù CẢ CA thiếu chấm công — ô có lịch HRM chưa có công; vào – ra theo phiếu ca web; phạt quên do anh chọn
+      const b = { lenh: 'gio', url: GOC + 'timesheet', ids: [Number(g.id)], lam: true,
+        args: { cs: g.cs, ngay: g.ngay, ma, ben: 'ca', vao: g.vao, ra: g.ra, phat: g.phat, caHrm: String(g.caHrm ?? ''), tg: String(g.tg ?? ''), ly: `Bù cả ca theo phiếu ca web — anh Tiến chọn · ${g.maSo}` },
+        vi: `Bù cả ca ${g.vao}–${g.ra} ${dm(g.ngay)} · mã ${ma} · ${g.cs}${g.phat === true ? ' · phạt quên' : ''}` };
+      if (!g.cs || !ma || !ngayOk(g.ngay) || !gioOk(g.vao) || !gioOk(g.ra) || !(g.ra > g.vao) || typeof g.phat !== 'boolean' || !/^M\d+$/.test(String(g.maSo ?? '')) || g.maSo !== `M${Number(g.id)}`)
+        b.loi = 'Việc bù cả ca thiếu chi nhánh / mã / ngày / giờ vào – ra / phạt / mã sổ — máy không làm.';
+      out.push(b);
+      continue;
+    }
     const b = { lenh: 'gio', url: GOC + 'timesheet', ids: [Number(g.id)], lam: true,
       args: { cs: g.cs, ngay: g.ngay, ma, ben: g.ben, gio: g.gio, cu: g.cu, caHrm: String(g.caHrm ?? ''), ly: `Bù giờ ${ben} theo phiếu ca web · ${g.maSo}` },
       vi: `Bù giờ ${ben} ${g.gio} ${dm(g.ngay)} · mã ${ma} · ${g.cs}` };

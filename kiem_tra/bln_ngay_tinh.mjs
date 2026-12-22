@@ -2,10 +2,10 @@
 // Chạy: node kiem_tra/bln_ngay_tinh.mjs
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
-  nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh,
+  nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh, khoaBuCa,
 } from '../docs/js/bln_ngay_tinh.js';
-import { viecKieuB } from '../docs/js/hrm_tuan_tinh.js';
-import { soSauChot } from '../docs/js/bln_sau_tinh.js';
+import { viecKieuB, viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
+import { soSauChot, tenViec } from '../docs/js/bln_sau_tinh.js';
 import { khoaDuyet, khoaThu, khoaNghiViec, khoaThua, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 
 let n = 0; const hong = [];
@@ -345,6 +345,8 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const g = (o) => R({ hrm: HT({ phat: 200000, tu: 200000 }), lech: [], nhan: ['tv'], web: W0({ luong: 0, luongGoc: 115000 }), thu: { k: kt, chu: chuT, duyet: true, da: 1, het: false }, nv: { k: kv, chu: chuT, duyet: false }, tt: 'lech', ...o });
   const r = g({}), x = xuLy(r, C0({ duyet: new Set([kt, khoaTuSua(r, 'thieu')]) }));
   ok(x.con === 0 && x.dich.gio === 0 && x.dich.phat === 0, `N18a. Thử việc + anh tự sửa Thiếu chấm công → đích 0 giờ, bỏ phạt (${J(x.dich)}, còn ${x.con})`);
+  { const x1 = xuLy(r, C0({ duyet: new Set([kt]) }));
+    ok(x1.con === 0 && x1.dich.gio === 0 && x1.dich.phat === 0 && x1.cach === 'tu_sua', `N18a2. (gộp câu 22/12) đã chọn Thử việc → xong dòng luôn, đích 0 giờ, bỏ phạt (${J(x1.dich)}, còn ${x1.con}, ${x1.cach})`); }
   const v = g({ nhan: ['nv'], thu: undefined, nv: { k: kv, chu: chuT, duyet: true } }), y = xuLy(v, C0({ duyet: new Set([kv, khoaTuSua(v, 'thieu')]) }));
   ok(y.con === 0 && y.dich.gio === 0 && y.dich.phat === 0, `N18b. Nghỉ việc + anh tự sửa Thiếu chấm công → đích 0 giờ, bỏ phạt (${J(y.dich)}, còn ${y.con})`);
   const t = R({ hrm: HT({ phat: 200000, tu: 200000 }), lech: [chuT], thu: { k: kt, chu: chuT, duyet: false, da: 0, het: false }, nv: { k: kv, chu: chuT, duyet: false }, tt: 'lech' });
@@ -361,6 +363,85 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   ok(x.con === 0 && x.dich.phat === 200000, `N19b. anh tự làm trên HRM → đích phạt 200.000 một lần (${J(x.dich)})`);
   const y = xuLy(r, C0({ duyet: new Set([khoaTuSua(r, 'bo')]) }));
   ok(y.con === 0 && y.cho[0]?.sot.length === 1 && y.dich.phat === 200000, `N19c. không có việc máy → phiếu chưa có, đích phạt 200.000 (${J(y.dich)})`); }
+
+// ---- X. Máy bù cả ca (anh Tiến chốt 22/12/2026): dòng đi làm mà HRM có lịch không chấm công, tự phạt — hai nút đầu nhóm "HRM không có ca" + "Thiếu chấm công"
+{ const CHU_TCC = 'HRM chưa có ca này — thêm ca / bổ sung chấm công trên HRM';
+  const rCa = (o = {}) => R({ e: 903, code: '903', name: 'Nhân viên Ba', cs: 'HS', ca: 'Chiều', r: 531, web: W0({ in: '12:30', out: '17:30', gio: 5, luong: 100000 }), hrm: HT({ tu: 200000, phat: 200000 }),
+    thu: { k: khoaThu(903, D, 531), chu: CHU_TCC, duyet: false }, nv: { k: khoaNghiViec(903, D, 531), chu: CHU_TCC, duyet: false },
+    lech: [CHU_TCC, 'HRM đang tự phạt 200.000đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt'], tt: 'lech', ...o });
+  const boCa = { k: 'ca:531:903', nguon: 'ca', e: 903, ma: '903', ten: 'Nhân viên Ba', d: D, ca: 'Chiều', cs: 'HS', tien: 200000,
+    gio: { ben: 'ca', vao: '12:30', ra: '17:30', ca_hrm: 'Ca chiều', tg: '12:30 - 17:30' }, vi: 'HRM có lịch mà không chấm công ca này — anh chọn Máy bù cả ca' };
+  const r = rCa(), kK = khoaBuCa(r, false), kP = khoaBuCa(r, true), HAI = ['Máy bù cả ca · không phạt', 'Máy bù cả ca · phạt quên 40.000đ'];
+  // X1
+  { const x = xuLy(r, C0({ bo: [boCa] })), g = (l) => x.cho.find((c) => c.loai === l);
+    ok(g('them') && !g('thieu_cc') && g('them').ly === 'HRM không có ca · Thiếu chấm công' && J(g('them').nut.map((b) => [b.k, b.chu])) === J([[kK, HAI[0]], [kP, HAI[1]], [khoaThu(903, D, 531), 'Thử việc, không lương'], [khoaNghiViec(903, D, 531), 'Nghỉ việc, không lương'], [khoaTuSua(r, 'them'), 'Anh tự thêm trên HRM']]),
+      `X1. một nhóm gộp "HRM không có ca · Thiếu chấm công": hai nút Máy bù cả ca đứng đầu, không còn "Anh tự sửa trên HRM" (${J(x.cho.map((c) => [c.loai, c.ly, chu(c)]))})`);
+    ok(J(x.nut.slice(0, 2).map((b) => b.chu)) === J(HAI) && x.nut.filter((b) => b.k === kK).length === 1 && KHOA_MAY_CHU.test(kK) && KHOA_MAY_CHU.test(kP) && kK !== kP && /^blq:903:20261207:/.test(kK),
+      `X1b. nút gộp một lần; khoá blq đúng dạng máy chủ nhận (${kK} ${kP})`);
+    ok(!x.cho.some((c) => c.loai === 'bo') && !x.goi.length && x.con === 1 && !x.mk, 'X1c. mục mời không vào "máy bỏ qua"; chưa chọn → chưa có việc'); }
+  // X2
+  { const x = xuLy(r, C0({ bo: [boCa], duyet: new Set([kK]) }));
+    ok(x.con === 0 && x.chon?.chu === '✓ Máy bù cả ca · không phạt' && x.cach === 'bu_ca' && J(x.goi) === J([viecBuCa(boCa, false)]) && x.dich.gio === 5 && x.dich.phat === 0,
+      `X2. chọn không phạt → xong cả hai nhóm, một việc bù cả ca, đích giờ web, bỏ phạt 200.000đ (${J({ chon: x.chon, cach: x.cach, goi: x.goi, dich: x.dich })})`); }
+  // X3
+  { const x = xuLy(r, C0({ bo: [boCa], duyet: new Set([kP]) }));
+    ok(x.con === 0 && x.chon?.chu === '✓ Máy bù cả ca · phạt quên 40.000đ' && x.cach === 'bu_ca_p' && x.goi.length === 1 && x.goi[0].gio.phat === true && x.dich.gio === 5 && x.dich.phat === 40000,
+      `X3. chọn có phạt → việc có phạt, đích phạt 40.000đ (${J({ chon: x.chon, goi: x.goi, dich: x.dich })})`); }
+  // X3b: phạt HRM tự phạt nằm ở dòng khác của người · ngày · quán (hai ca thiếu, 400.000đ ở dòng Sáng) → mỗi ca chọn bù bỏ 200.000đ ở dòng mang phạt
+  { const rS = rCa({ ca: 'Sáng', r: 530, web: W0(), hrm: HT({ tu: 400000, phat: 400000 }) }), rC = rCa({ hrm: HT() }), rows = [rS, rC];
+    const boS = { ...boCa, k: 'ca:530:903', ca: 'Sáng', gio: { ...boCa.gio, vao: '06:45', ra: '12:30', ca_hrm: 'Ca Sáng', tg: '06:45 - 12:30' } };
+    const d1 = new Set([khoaBuCa(rC, false)]), d2 = new Set([khoaBuCa(rC, false), khoaBuCa(rS, true)]);
+    const s1 = xuLy(rS, C0({ bo: [boS], duyet: d1, rows })), c1 = xuLy(rC, C0({ bo: [boCa], duyet: d1, rows })), s2 = xuLy(rS, C0({ bo: [boS], duyet: d2, rows })), c2 = xuLy(rC, C0({ bo: [boCa], duyet: d2, rows }));
+    ok(s1.dich.phat === 200000 && c1.dich.phat === 0 && s2.dich.phat === 40000 && c2.dich.phat === 0 && c1.dich.gio === 5,
+      `X3b. bỏ 200.000đ mỗi ca chọn bù ở dòng mang phạt (${J([s1.dich.phat, c1.dich.phat, s2.dich.phat, c2.dich.phat])})`); }
+  // X4
+  { const ly = { ...boCa, vi: 'HRM để lịch ở LL, web ghi HS — máy không bù, anh sửa tay trên HRM' }; delete ly.gio; delete ly.tien;
+    const x = xuLy(r, C0({ bo: [ly] }));
+    ok(!x.nut.some((b) => HAI.includes(b.chu)) && !x.cho.some((c) => c.loai === 'bo') && x.mk === 'Máy không bù: HRM để lịch ở LL, web ghi HS — máy không bù, anh sửa tay trên HRM' && x.con === 1,
+      `X4. mục lý do → không có hai nút, không thêm nhóm "máy bỏ qua", ghi lý do xám (${J({ nut: chu(x), mk: x.mk, cho: x.cho.map((c) => c.loai) })})`); }
+  // X5
+  { const duyet = new Set([kK, kP]), x = xuLy(r, C0({ bo: [boCa], duyet }));
+    ok(x.goi.length === 1 && x.goi[0].gio.phat === true && x.chon?.chu === '✓ Máy bù cả ca · phạt quên 40.000đ', `X5. bấm cả hai khoá → một việc, theo nút có phạt (${J(x.goi)})`);
+    const cx = C0({ V: { viec: [], bo: [boCa], khop: [] }, duyet }), sc = soChot([r], cx)[0], gc = goiChot({ d: D, rows: [r], ctx: cx });
+    ok(sc.viec.includes('ca:531:903') && sc.cach === 'bu_ca_p' && gc.p_moi.length === 1 && gc.p_moi[0].k === 'ca:531:903' && gc.p_moi[0].gio.phat === true && gc.p_moi[0].dong === sc.dong && gc.p_moi[0].loai === 'gio',
+      `X5b. Chốt ngày gửi đúng một việc bù cả ca kèm khoá dòng (${J(gc.p_moi)})`);
+    const so1 = { id: 7, k: 'ca:531:903', loai: 'gio', nguon: 'ca', ngay: D, ca: 'Chiều', cs: 'HS', tien: 200000, gio: { ...boCa.gio, phat: true }, trang: 'cho' };
+    const g2 = goiChot({ d: D, rows: [r], ctx: cx, doc: { may: [so1] } }), g3 = goiChot({ d: D, rows: [r], ctx: C0({ V: { viec: [], bo: [boCa], khop: [] }, duyet: new Set([kK]) }), doc: { may: [so1] } });
+    ok(!g2.p_moi.length && !g2.p_xoa.length && g3.p_moi.length === 1 && g3.p_moi[0].gio.phat === false && J(g3.p_xoa) === J([7]),
+      `X5c. sổ đã có việc cùng số → không gửi lại; đổi sang không phạt rồi chốt lại → huỷ việc cũ, gửi việc mới (${J([g2.p_moi, g3.p_moi, g3.p_xoa])})`); }
+  // X6: tên việc ở Lịch sử
+  ok(tenViec({ k: 'ca:531:903', loai: 'gio', nguon: 'ca', gio: { ben: 'ca', vao: '12:30', ra: '17:30', phat: true } }) === 'bù cả ca 12:30–17:30 · phạt quên 40.000đ'
+    && tenViec({ k: 'ca:531:903', loai: 'gio', nguon: 'ca', gio: { ben: 'ca', vao: '12:30', ra: '17:30', phat: false } }) === 'bù cả ca 12:30–17:30'
+    && tenViec({ k: 'ca:531:903', loai: 'gio', nguon: 'ca', gio: { ben: 'ca', vao: '12:30', ra: '17:30' } }, true) === 'bù lại cả ca 12:30–17:30', 'X6. tên việc bù cả ca ở Lịch sử');
+}
+
+// ---- XG. gộp câu hỏi (anh Tiến 22/12/2026: "phần này có bị thừa không" → "Gộp, làm luôn đợt này"): dòng đi làm mà HRM không có ca VÀ thiếu chấm công (tự phạt)
+//      chỉ hỏi MỘT câu "HRM không có ca · Thiếu chấm công" — chọn Thử việc / Nghỉ việc / Anh tự thêm trên HRM là xong dòng, máy coi như anh tự bỏ phạt trên HRM
+{ const CHU_TCC = 'HRM chưa có ca này — thêm ca / bổ sung chấm công trên HRM';
+  const r = R({ e: 903, code: '903', name: 'Nhân viên Ba', cs: 'HS', ca: 'Chiều', r: 531, web: W0({ in: '12:30', out: '17:30', gio: 5, luong: 100000 }), hrm: HT({ tu: 200000, phat: 200000 }),
+    thu: { k: khoaThu(903, D, 531), chu: CHU_TCC, duyet: false }, nv: { k: khoaNghiViec(903, D, 531), chu: CHU_TCC, duyet: false },
+    lech: [CHU_TCC, 'HRM đang tự phạt 200.000đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt'], tt: 'lech' });
+  const kt = khoaThu(903, D, 531), kv = khoaNghiViec(903, D, 531), kThem = khoaTuSua(r, 'them'), kSua = khoaTuSua(r, 'thieu');
+  { const x = xuLy(r, C0());
+    ok(x.cho.length === 1 && x.cho[0].loai === 'them' && x.ly === 'HRM không có ca · Thiếu chấm công' && J(chu(x)) === J(['Thử việc, không lương', 'Nghỉ việc, không lương', 'Anh tự thêm trên HRM']) && x.con === 1,
+      `XG1. một câu hỏi, ba nút — không còn nút "Anh tự sửa trên HRM" thừa (${J({ ly: x.ly, nut: chu(x), con: x.con })})`); }
+  { const x = xuLy(r, C0({ duyet: new Set([kThem]) }));
+    ok(x.con === 0 && x.chon?.chu === '✓ Anh tự thêm trên HRM' && x.cach === 'tu_sua' && x.dich.gio === 5 && x.dich.phat === 0,
+      `XG2. chọn Anh tự thêm trên HRM → xong dòng, đích đủ giờ web, bỏ phạt 200.000đ (${J({ chon: x.chon, cach: x.cach, dich: x.dich })})`); }
+  for (const [ten, k, chuC] of [['Thử việc', kt, 'Thử việc, không lương'], ['Nghỉ việc', kv, 'Nghỉ việc, không lương']]) {
+    const cx = C0({ duyet: new Set([k]) }), x = xuLy(r, cx);
+    ok(x.con === 0 && x.chon?.chu === `✓ ${chuC} · anh tự bỏ phạt 200.000đ trên HRM` && x.cach === 'tu_sua' && x.dich.gio === 0 && x.dich.phat === 0,
+      `XG3. chọn ${ten} → xong dòng, đích 0 giờ, bỏ phạt; chữ nhắc anh tự bỏ phạt trên HRM (${J({ chon: x.chon, cach: x.cach, dich: x.dich })})`);
+    const sau = soSauChot({ so: soChot([r], cx), nay: soChot([r], cx), may: [] });
+    ok(sau.length === 1 && sau[0].trang === 'cho_anh', `XG3b. ${ten}: sau Chốt ngày HRM chưa bỏ phạt → "chờ anh sửa", không đỏ (${J(sau.map((y) => y.trang))})`); }
+  { const a = xuLy(r, C0({ duyet: new Set([kt, kSua]) })), b = xuLy(r, C0({ duyet: new Set([kt]) })), c = xuLy(r, C0({ duyet: new Set([kThem, kSua]) })), e = xuLy(r, C0({ duyet: new Set([kThem]) }));
+    ok(a.con === 0 && J(a.dich) === J(b.dich) && a.cach === b.cach && c.con === 0 && J(c.dich) === J(e.dich) && c.cach === e.cach,
+      `XG4. ngày đã chọn theo cách cũ (thêm khoá "tự sửa Thiếu chấm công") → cùng số đích, cùng cách (${J([a.dich, b.dich, c.dich, e.dich])})`); }
+  { const x = xuLy(r, C0({ duyet: new Set([kSua]) }));
+    ok(x.con === 1 && J(chu(x)) === J(['Thử việc, không lương', 'Nghỉ việc, không lương', 'Anh tự thêm trên HRM']), `XG5. chỉ có khoá cũ "tự sửa Thiếu chấm công" → vẫn phải chọn câu gộp (${J({ con: x.con, nut: chu(x) })})`); }
+  { const t = R({ hrm: HT({ phat: 200000, tu: 200000 }), lech: ['HRM đang tự phạt 200.000đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt'], tt: 'lech' }), x = xuLy(t, C0());
+    ok(x.cho.length === 1 && x.cho[0].loai === 'thieu_cc' && x.ly === 'Thiếu chấm công' && J(chu(x)) === J(['Anh tự sửa trên HRM']), `XG6. chỉ thiếu chấm công (không có câu HRM không có ca) → giữ câu "Thiếu chấm công" như cũ (${J({ ly: x.ly, nut: chu(x) })})`); }
+}
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

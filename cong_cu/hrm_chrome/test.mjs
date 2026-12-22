@@ -194,8 +194,27 @@ assert.equal(BGg.loi, undefined);
 assert.equal(BGg.vi, 'Bù giờ ra 12:35 17/12 · mã 901 · Milano coffee LHP');
 assert.equal(buocMay({ gio: [{ ...G1, ben: 'vao', gio: '06:50', cu: '12:30' }] })[0].args.ly, 'Bù giờ vào theo phiếu ca web · M21');
 assert.equal(buocMay({ gio: [{ ...G1, caHrm: undefined }] })[0].args.caHrm, '');
-for (const x of [{ cs: '' }, { ma: ' ' }, { ngay: '17/12/2026' }, { ben: 'ca' }, { gio: '12:5' }, { gio: '24:00' }, { cu: '' }, { maSo: '' }, { maSo: 'M22' }])
+for (const x of [{ cs: '' }, { ma: ' ' }, { ngay: '17/12/2026' }, { ben: 'xx' }, { ben: '' }, { gio: '12:5' }, { gio: '24:00' }, { cu: '' }, { maSo: '' }, { maSo: 'M22' }])
   assert.match(buocMay({ gio: [{ ...G1, ...x }] })[0].loi || '', /^Việc bù giờ thiếu/, `bước bù giờ phải báo lỗi khi ${JSON.stringify(x)}`);
+// 0.6.0 (anh Tiến chốt 22/12): máy bù CẢ CA thiếu chấm công — ô có lịch HRM chưa có công; vào – ra theo phiếu ca web; phạt quên 40.000đ do anh chọn;
+// lý do trên HRM: "Bù cả ca theo phiếu ca web — anh Tiến chọn · M<id>"
+const GC = { id: 31, cs: 'Milano coffee HS', ngay: '2026-12-01', ma: ' 901 ', ten: 'Web 901', ben: 'ca', vao: '12:30', ra: '17:30', phat: false, caHrm: 'Ca Chiều', tg: '12:30 - 17:30', maSo: 'M31' };
+const BC = buocMay({ ...VM, gio: [G1, GC] });
+assert.deepEqual(BC.map((b) => b.lenh), ['lich', 'lich', 'xoaphieu', 'phieu', 'gio', 'gio']);
+const BCc = BC[5];
+assert.equal(BCc.url, 'https://hrm.ipos.vn/timesheet');
+assert.deepEqual(BCc.ids, [31]);
+assert.equal(BCc.lam, true);
+assert.deepEqual(BCc.args, { cs: 'Milano coffee HS', ngay: '2026-12-01', ma: '901', ben: 'ca', vao: '12:30', ra: '17:30', phat: false, caHrm: 'Ca Chiều', tg: '12:30 - 17:30', ly: 'Bù cả ca theo phiếu ca web — anh Tiến chọn · M31' });
+assert.equal(BCc.loi, undefined);
+assert.equal(BCc.vi, 'Bù cả ca 12:30–17:30 01/12 · mã 901 · Milano coffee HS');
+const BCp = buocMay({ gio: [{ ...GC, phat: true }] })[0];
+assert.equal(BCp.args.phat, true);
+assert.equal(BCp.vi, 'Bù cả ca 12:30–17:30 01/12 · mã 901 · Milano coffee HS · phạt quên');
+assert.equal(buocMay({ gio: [{ ...GC, caHrm: undefined, tg: undefined }] })[0].args.caHrm, '');
+assert.equal(buocMay({ gio: [{ ...GC, caHrm: undefined, tg: undefined }] })[0].args.tg, '');
+for (const x of [{ cs: '' }, { ma: ' ' }, { ngay: '01/12/2026' }, { vao: '' }, { vao: undefined }, { ra: '7:30' }, { ra: '24:00' }, { ra: '12:30' }, { ra: '12:00' }, { phat: undefined }, { phat: 'true' }, { phat: 1 }, { maSo: '' }, { maSo: 'M32' }])
+  assert.match(buocMay({ gio: [{ ...GC, ...x }] })[0].loi || '', /^Việc bù cả ca thiếu/, `bước bù cả ca phải báo lỗi khi ${JSON.stringify(x)}`);
 // 0.4.0 (phần 4, anh Tiến chốt 17/12): gỡ lịch HRM — bước lịch mang lam (việc mới / Hoàn lại: chỉ việc mới đếm lần thử);
 // gỡ mọi lịch của người ở chi nhánh ngày đó (golich, đổi quán) xếp sau lịch, trước xoá phiếu; Hoàn lại golich thêm lại đúng các hàng đã gỡ
 const VGo = { ...VM, lich: VM.lich.map((l, i) => ({ ...l, lam: i === 1 })), gio: [G1],

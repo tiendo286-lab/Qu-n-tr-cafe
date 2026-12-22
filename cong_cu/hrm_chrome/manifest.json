@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Milano — Lấy số liệu HRM",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Mỗi sáng tính lại lương, lấy Báo cáo lương HRM về Milano; ngày đã chốt lương: lập phiếu, thêm / gỡ lịch, bù giờ trên HRM; lấy lại số liệu khi anh bấm Kiểm tra; tự xoá file tải tay từ HRM / IVT / Fabi sau 1 ngày.",
   "minimum_chrome_version": "120",
   "permissions": ["alarms", "storage", "scripting", "downloads"],

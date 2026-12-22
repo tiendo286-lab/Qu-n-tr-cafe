@@ -10,6 +10,8 @@
 //                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).
 //   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, gio, phieu, xoaPhieu, thang, bao, layLai }.
 //                            gio (17/12, tệp 316) = bù giờ quên chấm công: { id, cs (tên chi nhánh HRM), ngay, ma, ten, ben ('ra' | 'vao'), gio (giờ điền), cu (giờ HRM đang có), caHrm, maSo }.
+//                            Bù cả ca thiếu chấm công (22/12, tệp 338): { id, cs, ngay, ma, ten, ben: 'ca', vao, ra, phat (anh chọn phạt quên 40.000đ), caHrm, tg, maSo } —
+//                            chỉ đưa khi tiện ích gửi ca = true (0.6.0); tiện ích cũ: không đưa, bao nói cần cài lại tiện ích.
 //                            Phần 4 (tệp 317): lich[i].lam = true việc mới / false Hoàn lại (Hoàn lại việc gỡ lịch = THÊM lại, việc thêm lịch = gỡ);
 //                            golich = gỡ mọi lịch của người ở chi nhánh ngày đó (đổi quán): { id, them, lam, cs, tu, ngay, ma, ten, hang } — việc mới hang = null
 //                            (tiện ích tự đọc các hàng ca), Hoàn lại them = true + hang = các hàng máy đã gỡ (sổ cột go). go = true: tiện ích 0.4.0 biết gỡ lịch;
@@ -110,9 +112,12 @@ export async function filePhieuMay({ dong = [], nv = {} } = {}) {
 const lichJ = (s, them, lam) => { const h = hangCa(s.ca); return { id: Number(s.id), them, lam, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ca: h?.ten || '', caGio: h?.gio || '', ma: s.ma, ten: s.ten || '' }; };
 const laGq = (s) => String(s?.k ?? '').startsWith('gq:');
 const goJ = (s, lam) => ({ id: Number(s.id), them: !lam, lam, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ma: s.ma, ten: s.ten || '', hang: lam ? null : (Array.isArray(s.go) ? s.go : []) });
-const gioJ = (s) => ({ id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: s.gio?.ben || '', gio: s.gio?.gio || '', cu: s.gio?.cu || '', caHrm: s.gio?.ca_hrm || '', maSo: maSo(s.id) });
+const laCa = (s) => s?.loai === 'gio' && s?.gio?.ben === 'ca';   // việc bù cả ca (tệp 338)
+const gioJ = (s) => (laCa(s)
+  ? { id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: 'ca', vao: s.gio.vao || '', ra: s.gio.ra || '', phat: s.gio.phat === true, caHrm: s.gio.ca_hrm || '', tg: s.gio.tg || '', maSo: maSo(s.id) }
+  : { id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: s.gio?.ben || '', gio: s.gio?.gio || '', cu: s.gio?.cu || '', caHrm: s.gio?.ca_hrm || '', maSo: maSo(s.id) });
 
-export async function viecMay({ soLai = false, may = '', go = false } = {}) {   // eslint-disable-line no-unused-vars -- soLai: tiện ích cũ còn gửi
+export async function viecMay({ soLai = false, may = '', go = false, ca = false } = {}) {   // eslint-disable-line no-unused-vars -- soLai: tiện ích cũ còn gửi
   quenNho();
   const bao = [], V = await rpc('app_hrm_may_viec', { p_may: String(may ?? '') });
   const rong = (b, layLai = []) => ({ tu: null, lich: [], golich: [], gio: [], phieu: [], xoaPhieu: [], thang: [], bao: b, layLai });
@@ -123,6 +128,8 @@ export async function viecMay({ soLai = false, may = '', go = false } = {}) {   
     let lam = (lamT.get(tu) || []).map(soD), xoa = (xoaT.get(tu) || []).map(soD);
     if (!go) { const n = [...lam, ...xoa].filter(laGo).length;   // tiện ích cũ (trước 0.4.0) không biết gỡ lịch: không đưa, nói rõ
       if (n) { bao.push(`Tuần ${dm(tu)}: ${n} việc gỡ lịch cần tiện ích HRM bản 0.4.0 — cài lại tiện ích trên máy ở quán, máy chưa làm.`); lam = lam.filter((s) => !laGo(s)); xoa = xoa.filter((s) => !laGo(s)); } }
+    if (!ca) { const n = lam.filter(laCa).length;   // tiện ích cũ (trước 0.6.0) không biết bù cả ca: không đưa, nói rõ (việc vẫn chờ)
+      if (n) { bao.push(`Tuần ${dm(tu)}: ${n} việc bù cả ca cần tiện ích HRM bản 0.6.0 — cài lại tiện ích trên máy ở quán, máy chưa làm.`); lam = lam.filter((s) => !laCa(s)); } }
     if (lam.length + xoa.length > MAX_VIEC) { const c = catLuot(lam, xoa); lam = c.lam; xoa = c.xoa;
       bao.push(`Tuần ${dm(tu)}: ${c.lam.length + c.xoa.length + c.con} việc — lượt này máy làm ${MAX_VIEC} việc, còn ${c.con} việc lượt sau.`); }
     // khoản ngoài ca (kh, Cuối tháng): không theo file HRM / viecTuan — so với khoản đang có trên web ở dưới

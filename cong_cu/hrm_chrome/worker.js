@@ -15,7 +15,7 @@ const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 import { hrmPage } from './hrm_page.js';
 import { milanoPage } from './milano_page.js';
 
-const MAC_DINH = { enabled: true, last: {} };
+const MAC_DINH = { enabled: true, last: {}, buCa: false };   // buCa (0.6.0): anh bật "Cho máy bù cả ca thật" — chưa bật thì bù cả ca chỉ chạy thử, dừng trước Lưu
 const doc = async () => ({ ...MAC_DINH, ...((await chrome.storage.local.get('state')).state || {}) });
 async function ghi(s) {
   await chrome.storage.local.set({ state: s });
@@ -159,7 +159,9 @@ async function motBuoc(b, the) {
     if ((b.lam ?? ((b.lenh === 'lich' && b.args.them) || b.lenh === 'gio')) && !(await web(the, 'batMay', { id: b.ids[0], may }))) { the.boQua = (the.boQua || 0) + 1; return 0; }
     await moHrm(the, b.url);
     if (b.lenh === 'gio') {
-      const r = await hrm(the, 'gio', b.args);
+      // 0.6.0 bù cả ca: chưa biết hộp HRM của ô chưa có công → chưa bật "bù cả ca thật" thì chạy thử (trang HRM điền rồi dừng trước Lưu, trả mô tả)
+      const thu = b.args.ben === 'ca' && !the.buCa, r = await hrm(the, 'gio', thu ? { ...b.args, thu: true } : b.args);
+      if (r.thu) throw Error(`Chế độ thử bù cả ca (chưa lưu gì trên HRM): ${r.vi || 'máy đã điền xong'} — đúng thì bật "Cho máy bù cả ca thật" ở cửa sổ tiện ích rồi bấm Thử lại.`);
       await ket(b.ids[0], true, r.da_co ? 'co_san' : null);
       return 1;
     }
@@ -230,13 +232,14 @@ async function luotMay(tuBam = false) {
   const s = s0, the = {};
   if (!s.mayId) s.mayId = crypto.randomUUID();   // mã máy (một lần mỗi máy): chỉ một máy giữ lượt sửa HRM
   the.may = s.mayId;
+  the.buCa = s.buCa === true;
   s.runMay = { status: 'running', started: Date.now(), message: 'Đang hỏi web việc máy sửa HRM…' };
   await ghi(s);
   const baoTien = (m) => { s.runMay.message = m; doc().then((x) => chrome.storage.local.set({ state: { ...x, runMay: s.runMay } })); };
   let loi = null, xong = 0, tong = 0, V = null, ketQua = '', rong = false;
   try {
     await moMilano(the, MILANO + '#/quan-ly/chot-thang/luong-ngay');
-    V = await web(the, 'viecMay', { soLai: false, may: the.may, go: true });
+    V = await web(the, 'viecMay', { soLai: false, may: the.may, go: true, ca: true });
     const buoc = buocMay(V), bao = (V?.bao || []).join(' ');
     // 0.5.0 (Chốt lương theo ngày, 19/12): không có việc sửa mà anh đã bấm Kiểm tra ở ngày đã chốt → lấy lại file các tháng đó (web so lại, ghi lịch sử, báo đỏ)
     if (!buoc.length && (V?.layLai || []).length) {
@@ -260,7 +263,7 @@ async function luotMay(tuBam = false) {
       xong += await motBuoc(b, the);
     }
     for (const m of V.thang || []) await motThang(m, true, the, baoTien, V.tu);
-    await web(the, 'viecMay', { soLai: true, may: the.may, go: true }).catch(() => {});
+    await web(the, 'viecMay', { soLai: true, may: the.may, go: true, ca: true }).catch(() => {});
     ketQua = `Máy đã sửa ${xong}/${tong} việc tuần ${V.tu.slice(8)}/${V.tu.slice(5, 7)} trên HRM.${the.boQua ? ` ${the.boQua} việc anh huỷ giữa lượt — máy bỏ qua.` : ''}${bao ? ' ' + bao : ''}`;
   } catch (e) {
     loi = e.message || String(e);
@@ -328,7 +331,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   (async () => {
     if (m?.type === 'run') luot([vnClock().day.slice(0, 7)], false);
     if (m?.type === 'runMay') luotMay(true);
-    if (m?.type === 'enable' || m?.type === 'may') { const s = await doc(); s[m.type === 'enable' ? 'enabled' : 'may'] = !!m.value; await ghi(s); }
+    if (m?.type === 'enable' || m?.type === 'may' || m?.type === 'buCa') { const s = await doc(); s[m.type === 'enable' ? 'enabled' : m.type] = !!m.value; await ghi(s); }
     await ngu(100);
     return doc();
   })().then((s) => reply({ state: s }), (e) => reply({ error: e.message }));

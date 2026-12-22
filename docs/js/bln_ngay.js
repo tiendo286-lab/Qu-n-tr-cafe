@@ -186,7 +186,7 @@ const xlHtml = (x, o) => {
   if (x.nhom === 'c') { const m = /^Theo HRM( · )?(.*)$/.exec(x.ly || ''); return m ? html`<span class="bln-chip-h">Theo HRM</span><span class="mo">${m[2]}</span>` : html`<span class="mo">${x.ly}</span>`; }
   const da = []; for (const c of x.cho) if (c.xong && !da.some((b) => b.k === c.xong.k && b.chu === c.xong.chu)) da.push(c.xong);
   return html`${da.map((b) => html`<div class="bln-da"><span class="ok">✓ ${b.chu}</span>${o.khoa ? '' : html` ${nutHoan(b)}`}</div>`)}${x.con
-    ? html`<div class="bln-can"><div class="cam">${x.ly}</div>${o.khoa ? '' : html`<div class="bln-rs">${x.nut.map(nutChon)}</div>`}</div>` : ''}${x.tich.map((t) => tichHtml(t, o))}`;
+    ? html`<div class="bln-can"><div class="cam">${x.ly}</div>${o.khoa ? '' : html`<div class="bln-rs">${x.nut.map(nutChon)}</div>`}${x.mk ? html`<div class="mo bln-mk">${x.mk}</div>` : ''}</div>` : ''}${x.tich.map((t) => tichHtml(t, o))}`;
 };
 
 // ---- chi tiết khi bấm vào dòng: Mục · Web · HRM, rồi nhãn, phiếu web (+ phiếu nhập tay), phiếu HRM, chi tiết nguồn HRM
@@ -365,7 +365,7 @@ const BEN = html`<aside class="bln-ben"><div class="the" id="bln-khoa-gi"><h3>Ng
 // ---- bảng "Lương cả ngày (đã khoá)" theo bản vẽ: Ca · Cơ sở · Nhân viên · Lúc chốt (HRM) · Bây giờ (HRM) · Số đã chốt · Trạng thái (+ Lịch sử HRM ca này);
 //      dòng khớp không có lịch sử thì ẩn — "+ N dòng khớp đang ẩn (LHP 6 · ĐK 5 …) · Hiện" (o.hienKhop)
 const COLK = [6, 14, 20, 11, 11, 11, 27];   // Cơ sở rộng hơn để ghi định biên (anh Tiến 22/12)
-const CACH_KHOA = { duyet: 'anh chọn theo HRM', tu_sua: 'anh tự sửa trên HRM', giu_phat: 'giữ phạt HRM', go_lich: 'máy gỡ lịch', thua: 'đã đồng ý' };
+const CACH_KHOA = { duyet: 'anh chọn theo HRM', tu_sua: 'anh tự sửa trên HRM', giu_phat: 'giữ phạt HRM', go_lich: 'máy gỡ lịch', bu_ca: 'máy bù cả ca', bu_ca_p: 'máy bù cả ca, phạt quên', thua: 'đã đồng ý' };
 const TRANG_KHOA = { doi: ['bln-chip do', 'Đổi sau chốt'], dang_sua: ['bln-chip tim', 'Máy đang sửa lại'], cho_anh: ['bln-chip cam', 'Chờ anh sửa trên HRM'] };
 const CA3K = ['Sáng', 'Chiều', 'Tối'];
 const bangKhoa = (N, ko, sau, hien) => {

@@ -5,6 +5,7 @@
 //  19/12 (chốt lương theo ngày, phần việc 4): trang bỏ thanh tuần / dòng con / Tích hết / Cho máy làm / tự lập (R5) / lịch 31 ô → phần B, D kiểm ô tích tím ở cột Xử lý
 //  của trang ngày; phần C chỉ còn file Cuối tháng + Phiếu sẽ tải. Sổ máy tạo thẳng (đường Chốt ngày → sổ là phần việc 6, 7); lỗi / Thử lại / Hoàn lại trên trang: phần việc 8.
 //  Phần D — (17/12, tệp 316) bù giờ quên chấm công: HRM có giờ vào, quên chấm ra → máy điền giờ ra phiếu ca web, giữ phạt 20.000đ, không có Hoàn lại.
+//  Phần E — (22/12, tệp 338, tiện ích 0.6.0) bù cả ca thiếu chấm công: anh chọn ở trang ngày → viecMay chỉ đưa cho tiện ích biết bù cả ca (ca: true).
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_may (role=qlt: máy chạy được nhưng không tự Đồng ý; role=ql: bị chặn) và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? [...r.querySelectorAll(s)] : []), txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -46,7 +47,7 @@ export default async ({ sleep, out }) => {
     const dauNg = ['Ngày', 'Thứ trong tuần', 'Nhân viên', 'Mã nhân viên', 'Chi nhánh', 'Số ca', 'Giờ tính lương', 'Lương ngày', 'Tổng số tiền phụ cấp', 'Phiếu cộng tiền', 'Tổng số tiền phạt', 'Phiếu trừ tiền', 'Thực nhận'];
     const dauP = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiếu', 'Ngày áp dụng', 'Giá trị', 'Phạm vi', 'Ghi chú'];
     const fileL = (o = {}) => docLuongHrm({ 'Lương theo ca': [dauCa, caH(H, day, o.muc, { ra: o.raH, sua: o.suaH }), caH(A, kia), caH(B, kia), ...(J ? [caH(J, day)] : []), ...(o.them || [])],
-      'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, o.congH || 0, 0, 0, 115000 + (o.congH || 0)], ...(o.phatB ? [[dmy(day), 'T2', B.name, '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] : [])],
+      'Lương theo ngày': [dauNg, [dmy(day), 'T2', H.name, '00' + H.code, csH, 1, 5.75, 115000, 0, o.congH || 0, 0, 0, 115000 + (o.congH || 0)], ...(o.phatB ? [[dmy(day), 'T2', B.name, '00' + B.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] : []), ...(o.ngThem || [])],
       'Phiếu cộng tiền, trừ tiền': [dauP, ...(o.phieu || [])] });
     const datFile = (L, at) => { (window.__BCH_FILE = window.__BCH_FILE || {})[month] = { luong: { data: JSON.parse(JSON.stringify(L)), ten: 'Bao-cao-luong.xlsx', n: 1, at, by: 'Máy' } }; };
     datFile(fileL(), `${day} 08:31:00`);
@@ -223,6 +224,33 @@ export default async ({ sleep, out }) => {
         datFile(fG('12:35'), `${day} 11:30:00`);
         { const t = await M.thayMay(month); ok(t?.thay === 1 && dG()?.trang === 'da_thay', `D6. file HRM mới có giờ ra 12:35 → sổ "đã thấy trên HRM" (${JSON.stringify(t)})`); }
         await moTrang(); tran('D7. trang ngày sau khi máy bù giờ'); } }
+    // ================= Phần E — máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026, tệp 338, tiện ích 0.6.0) =================
+    // F đi làm ca Sáng ngày thử (phiếu ca 06:45 – 12:30); HRM có mã (ca ngày khác) mà ngày thử không chấm công, tự phạt 200.000đ → mục mời Máy bù cả ca.
+    // Anh đã chọn "Máy bù cả ca · không phạt" (sổ nguồn 'ca') → tiện ích cũ không nhận việc (báo cài 0.6.0); tiện ích 0.6.0 (ca: true) nhận đủ giờ / ca / phạt.
+    { const F = E[7];
+      if (!F) ok(false, 'E0. dữ liệu thử thiếu nhân viên thứ 8');
+      else {
+        T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; window.__BCH_XONG[month] = [];
+        T.shift_report_staff.push({ id: 931270, report_id: rep.id, employee_id: F.id, source: 'lich', worked: 1, time_in: '06:45', time_out: '12:30', absent_reason: null, cash_paid: null });
+        window.__BLN_CA.push({ e: F.id, code: F.code, name: F.name, d: day, cs, ca: 'Sáng', in: '06:45', out: '12:30', r: rep.id, gio: 5.75, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false });
+        datFile(fileL({ them: [caH(F, kia)], ngThem: [[dmy(day), 'T2', F.name, '00' + F.code, csH, 0, 0, 0, 0, 0, 200000, 0, -200000]] }), `${day} 08:31:00`); nkMoi();
+        const kF = `ca:${rep.id}:${F.id}`, dF = () => dong(kF);
+        M.quenNho(); const NF = await M.napTuan(tu), bF = NF.bo.find((b) => b.k === kF);
+        ok(bF && bF.nguon === 'ca' && bF.gio?.ben === 'ca' && bF.gio.vao === '06:45' && bF.gio.ra === '12:30' && bF.gio.ca_hrm === 'Ca Sáng' && bF.tien === 200000 && !NF.viec.some((v) => v.k === kF),
+          `E0. napTuan: đi làm mà HRM không chấm công, tự phạt 200.000đ → mục mời Máy bù cả ca 06:45 – 12:30 (máy không tự làm) (${JSON.stringify(bF)})`);
+        if (bF) {
+          T.hrm_so.push({ id: 861, tu, k: kF, loai: 'gio', nguon: 'ca', emp: bF.e, ma: bF.ma, ten: bF.ten, ngay: bF.d, ca: bF.ca, cs: bF.cs, tien: 200000, gc: 'Bù cả ca thử', gio: { ...bF.gio, phat: false },
+            trang: 'cho', loi: null, co_san: false, dong_y_luc: `${day} 08:40:00`, dong_y_boi: 1, dong_y_may: false, thu_lan: 0 });
+          const V0 = await M.viecMay({ may: MAY });
+          ok(!(V0.gio || []).length && (V0.bao || []).some((b) => /1 việc bù cả ca cần tiện ích HRM bản 0\.6\.0/.test(b)) && dF()?.trang === 'cho',
+            `E1. tiện ích cũ (không ca: true): không đưa việc bù cả ca, báo cài tiện ích 0.6.0, sổ vẫn chờ (${JSON.stringify(V0.bao)})`);
+          const V = await M.viecMay({ may: MAY, ca: true }), g = V.gio?.[0];
+          ok(V.tu === tu && V.gio?.length === 1 && JSON.stringify(g) === JSON.stringify({ id: 861, cs: csH, ngay: day, ma: bF.ma, ten: bF.ten || '', ben: 'ca', vao: '06:45', ra: '12:30', phat: false, caHrm: 'Ca Sáng', tg: bF.gio.tg, maSo: 'M861' }),
+            `E2. tiện ích 0.6.0: viecMay đưa việc bù cả ca — chi nhánh HRM, ngày, mã, giờ vào – ra, không phạt, ca HRM, giờ ca, mã sổ (${JSON.stringify(g)})`);
+          T.hrm_so[0].gio = { ...T.hrm_so[0].gio, phat: true };
+          const Vp = await M.viecMay({ may: MAY, ca: true });
+          ok(Vp.gio?.[0]?.phat === true, `E3. anh chọn có phạt quên → việc mang phat: true (${JSON.stringify(Vp.gio?.[0])})`);
+        } } }
   } catch (e) { ok(false, `lỗi chạy: ${e.message}`); window.__ERR.push(String(e.stack || e)); }
   xong();
 };

@@ -1,10 +1,10 @@
 // Bài thử hàm thuần docs/js/hrm_tuan_tinh.js (phần 3 đối soát HRM tuần — máy sửa HRM cho tuần đã chốt). Dữ liệu giả, tên giả.
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
-import { bangLuongNgay, khoaChot, khoaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
+import { bangLuongNgay, khoaChot, khoaChotHrm, khoaNghiViec, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 import { apDungGhep } from '../docs/js/bln_cuoi.js';   // 19/12: ghép mã thử việc → mã HRM (trang làm trước khi lập phiếu / so)
 import { viecThang } from '../docs/js/bln_ngay_tinh.js';   // 19/12 phần việc 4: việc máy cả tháng cho trang ngày
-import { MAX_VIEC, PHAT_HRM_CA, catLuot, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileCuNgay, fileMay, ganEmail, hangCa, maSo, laGo, laKieuB, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecKieuB, viecTuan, viecVoiB } from '../docs/js/hrm_tuan_tinh.js';
+import { MAX_VIEC, PHAT_HRM_CA, catLuot, PHAT_QUEN_HRM, anhHrm, banViec, cungViec, doiHrm, fileCu, fileCuNgay, fileMay, ganEmail, hangCa, maSo, laGo, laKieuB, mayLo, soThay, soVoiSo, thangCua, thayTren, timMaSo, viecKieuB, viecTuan, viecVoiB, PHAT_BU_CA, laBuCa, viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -485,6 +485,56 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
     `G1. người thử việc đã ghép mã, nghỉ quản lý đồng ý ở LHP, HRM tự phạt ở LHP → máy gỡ lịch ca nghỉ (go:14), không ra "gq" (được ${JSON.stringify(V.viec.map((v) => v.k))} / bỏ ${JSON.stringify(V.bo.map((v) => v.k))})`);
   const r = Object.values(dung(GH).B.ngay[N]?.rows || []).find((x) => x.kieu === 'nghi');
   ok(r && r.code === '007' && r.e === 7, `G2. dòng nghỉ trong bảng ngày mang mã HRM 007 (được ${r?.code})`); }
+
+// ---- BC. bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026 — "mã 132 cho máy tự bổ sung ca"): web đi làm, HRM có lịch mà không có giờ vào lẫn ra,
+// HRM tự phạt 200.000đ → mục "máy bỏ qua" mời anh chọn Máy bù cả ca (không tự làm); không bù được thì ghi lý do
+{ const caB = (V) => V.bo.filter((b) => b.nguon === 'ca'), caV = (V) => V.viec.filter((v) => String(v.k).startsWith('ca:'));
+  const Q = (t, cs = 'HS', d = N) => hn('007', d, cs, t);
+  const chieu = (o = {}, x = {}) => ({ ...w(7, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', r: 931, ...o }), ...x });
+  const sang = (o = {}) => w(7, N, 'HS', 'Sáng', { in: '06:45', out: '12:30', r: 941, ...o });
+  // BC1
+  { const V = chay({ W: [chieu()], ngay: [Q(200000)] }), b = tim(V.bo, 'ca:931:7');
+    ok(caB(V).length === 1 && b && laBuCa(b) && b.nguon === 'ca' && b.e === 7 && b.ma === '007' && b.ten === 'Hrm 007' && b.d === N && b.ca === 'Chiều' && b.cs === 'HS' && b.tien === 200000 && !caV(V).length,
+      `BC1. ca Chiều HS đi làm, HRM không chấm công, tự phạt 200.000đ → một mục mời Máy bù cả ca, máy không tự làm (${JSON.stringify(caB(V))})`);
+    ok(b && JSON.stringify(b.gio) === JSON.stringify({ ben: 'ca', vao: '12:30', ra: '17:30', ca_hrm: 'Ca chiều', tg: '12:30 - 17:30' }), `BC1b. giờ bù = giờ phiếu ca web, hàng ca HRM (${JSON.stringify(b?.gio)})`);
+    ok(!V.bo.some((x) => String(x.k).startsWith('gq:')), 'BC1c. không còn mục gỡ lịch "web không ghi nghỉ" cho ngày đó');
+    // BC2
+    const v1 = b && viecBuCa(b, true), v0 = b && viecBuCa(b, false);
+    ok(PHAT_BU_CA === 40000 && JSON.stringify(v1) === JSON.stringify({ k: 'ca:931:7', loai: 'gio', nguon: 'ca', e: 7, ma: '007', ten: 'Hrm 007', d: N, ca: 'Chiều', cs: 'HS', tien: 200000,
+      gio: { ben: 'ca', vao: '12:30', ra: '17:30', ca_hrm: 'Ca chiều', tg: '12:30 - 17:30', phat: true }, gc: 'Bù cả ca Chiều 05/11 HS 12:30–17:30 theo phiếu ca web, phạt quên 40.000đ' }),
+      `BC2. việc Máy bù cả ca · phạt quên 40.000đ (${JSON.stringify(v1)})`);
+    ok(v0 && v0.gio.phat === false && v0.gc === 'Bù cả ca Chiều 05/11 HS 12:30–17:30 theo phiếu ca web, không phạt', `BC2b. việc Máy bù cả ca · không phạt (${v0?.gc})`);
+    // BC7
+    const s = { ...v1, id: 5, trang: 'cho' };
+    ok(cungViec(v1, s) && !cungViec(v1, { ...s, gio: { ...s.gio, phat: false } }) && !cungViec(v1, { ...s, gio: { ...s.gio, ra: '17:00' } }) && !cungViec(v1, { ...s, gio: { ...s.gio, vao: '12:00' } }),
+      'BC7. cùng việc bù cả ca: so cả giờ vào, giờ ra, có phạt');
+    const daLam = { ...s, trang: 'da_lam', ngay: N, d: undefined }, L2 = (ra) => file([MA7, MA8, hc('007', N, 'HS', 'Ca chiều', { vao: '12:30', ra })]);
+    ok(JSON.stringify(thayTren(L2('17:30'), [daLam], [])) === '[5]' && JSON.stringify(thayTren(L2('17:10'), [daLam], [])) === '[]' && JSON.stringify(thayTren(file([MA7, MA8]), [daLam], [])) === '[]',
+      'BC7b. máy đã thấy khi file HRM có ca đủ giờ vào – ra đúng phiếu ca; giờ ra khác / chưa có ca → chưa');
+    // BC8 (ruling): việc anh đã chọn (đã vào sổ) còn đúng khi so trước lúc máy làm
+    const s0 = { ...v0, id: 6, trang: 'cho' };
+    ok(viecVoiB(V, [s]).some((x) => x.k === 'ca:931:7' && cungViec(x, s) && x.gio.phat === true) && viecVoiB(V, [s0]).some((x) => x.k === 'ca:931:7' && cungViec(x, s0) && x.gio.phat === false)
+      && !viecVoiB(V, []).some((x) => x.k === 'ca:931:7'), 'BC8. việc bù cả ca đã vào sổ → còn đúng (phạt theo nút đã chọn); chưa vào sổ → không tự thêm'); }
+  // BC3–BC4: hai ca thiếu cùng quán
+  { const A = chay({ W: [sang(), chieu()], ngay: [Q(400000)] }), Z = chay({ W: [sang(), chieu()], ngay: [Q(200000)] });
+    ok(caB(A).length === 2 && caB(A).every(laBuCa) && tim(A.bo, 'ca:941:7')?.gio?.vao === '06:45' && tim(A.bo, 'ca:931:7')?.gio?.ra === '17:30',
+      `BC3. hai ca thiếu, HRM phạt 400.000đ → hai mục mời, mỗi ca một việc (${JSON.stringify(caB(A).map((b) => b.k))})`);
+    ok(caB(Z).length === 2 && caB(Z).every((b) => !laBuCa(b) && !('gio' in b) && /không khớp/.test(b.vi)), `BC4. hai ca thiếu mà HRM phạt 200.000đ (lịch dài?) → không mời, ghi lý do (${caB(Z)[0]?.vi})`); }
+  // BC5: tiền mặt / thiếu giờ ra / đã tích Thử việc, Nghỉ việc
+  { const tm = chay({ W: [chieu({}, { tm: true, cash: 100000 })], ngay: [Q(200000)] }), b = tim(tm.bo, 'ca:931:7');
+    ok(b && !laBuCa(b) && /tiền mặt/.test(b.vi), `BC5. ca trả tiền mặt → không mời, ghi lý do (${b?.vi})`);
+    const ra = chay({ W: [chieu({ out: '' })], ngay: [Q(200000)] }), b2 = tim(ra.bo, 'ca:931:7');
+    ok(b2 && !laBuCa(b2) && /chưa có giờ ra/.test(b2.vi), `BC5b. phiếu ca web chưa có giờ ra → không mời (${b2?.vi})`);
+    const tv = chay({ W: [chieu()], ngay: [Q(200000)], duyet: [khoaThu(7, N, 931)] }), nvx = chay({ W: [chieu()], ngay: [Q(200000)], duyet: [khoaNghiViec(7, N, 931)] });
+    ok(!caB(tv).length && !caV(tv).length && !caB(nvx).length, `BC5c. đã tích Thử việc / Nghỉ việc → không có mục bù cả ca (${JSON.stringify([...caB(tv), ...caB(nvx)])})`); }
+  // BC6: HRM phạt ở LL mà web ghi làm ĐK (không phạt ở ĐK) → lý do; không phạt ở đâu → lý do khác
+  { const V = chay({ W: [w(7, N, 'ĐK', 'Tối', { in: '17:30', out: '23:00', r: 951 })], ngay: [Q(200000, 'LL')] }), b = tim(V.bo, 'ca:951:7');
+    ok(b && !laBuCa(b) && /LL/.test(b.vi) && /ĐK/.test(b.vi), `BC6. HRM để lịch ở LL, web ghi ĐK → không mời, ghi lý do (${b?.vi})`);
+    const K = chay({ W: [chieu()], ngay: [Q(0)] }), b2 = tim(K.bo, 'ca:931:7');
+    ok(b2 && !laBuCa(b2) && /không tự phạt/.test(b2.vi), `BC6b. HRM không tự phạt ca này (chưa có lịch) → không mời, ghi lý do (${b2?.vi})`);
+    const X = chay({ rows: [nv(21, { code: 'NV01' }), nv(8)], W: [{ ...w(21, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', r: 961 }), code: 'NV01' }], ca: [hc('NV01', KHAC, 'LHP', 'Ca Sáng'), MA8], ngay: [hn('NV01', N, 'HS', 200000)] });
+    ok(!caB(X).length, `BC6c. người anh chấm trực tiếp trên HRM → không có mục (${JSON.stringify(caB(X))})`); }
+}
 
 // ---- L1 (rà soát cuối 22/12, I1): tuần quá MAX_VIEC việc → máy làm MAX_VIEC việc lượt này (Hoàn lại trước, rồi theo ngày), còn lại lượt sau — không đứng cả tuần
 { const v = (id, ngay) => ({ id, ngay, k: `x2:${id}` });
