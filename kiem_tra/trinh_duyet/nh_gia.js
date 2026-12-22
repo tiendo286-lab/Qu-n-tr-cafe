@@ -621,8 +621,13 @@ export function makeNh(T, me) {
       const i = T.delivery_invoices.find((x) => x.id === p_id); ghCan(i);
       if (i.state === 'cho_hoa_don' && !i.plan_at) throw new Error('Phiếu nhận chưa có phiếu xuất: ghi món như thường.');
       if (!(p_lines || []).length) throw new Error('Ghi ít nhất 1 món.');
+      // tệp 336 (như máy chủ): không trùng món đã có trên phiếu (tên không phân biệt hoa thường / khoảng trắng, hoặc cùng mã), ĐVT không có chữ số — kiểm hết rồi mới thêm (máy chủ hoàn tác cả lần)
+      const nmz = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); const co = lines(p_id).map((l) => ({ n: nmz(l.name), c: String(l.code || '').toUpperCase() }));
+      p_lines.forEach((x) => { if (!(x.name || '').trim() || !(x.qty > 0)) throw new Error('Món ngoài phiếu cần tên và số lượng.'); const c = String(x.code || '').trim().toUpperCase();
+        if (co.some((y) => y.n === nmz(x.name) || (c && y.c === c))) throw new Error(`Món "${x.name.trim()}" đã có trong phiếu — tick món đó và ghi tổng số thực nhận, không thêm ngoài phiếu.`);
+        if (/\d/.test(x.unit || '')) throw new Error('ĐVT chỉ ghi chữ (vd: Kg, Hộp, Chai) — số lượng ghi ở ô bên cạnh.'); co.push({ n: nmz(x.name), c }); });
       let k = Math.max(0, ...lines(p_id).map((l) => l.sort || 0));
-      return p_lines.map((x) => { if (!(x.name || '').trim() || !(x.qty > 0)) throw new Error('Món ngoài phiếu cần tên và số lượng.'); k += 1; return addLine(p_id, x, k, { qty_received: x.qty }); });
+      return p_lines.map((x) => { k += 1; return addLine(p_id, x, k, { qty_received: x.qty }); });
     },
     app_gh_extra_del({ p_line }) {
       const l = T.delivery_lines.find((x) => x.id === p_line); if (!l) return; const i = T.delivery_invoices.find((x) => x.id === l.invoice_id); ghCan(i);

@@ -322,5 +322,10 @@ eq(thangKhac('2026-12', [{ work_date: null }, {}], [{}]), [], 'rs19 dòng thiế
   eq(tongHop(P2).vuong.so, 1, 'rs19 phiếu đã nhập kho IVT mà không thấy dòng trả kho → không tính Còn vướng');
   eq(locPhieu(P2, 'vuong', 'ql').map((p) => p.id), [202], 'rs19 thẻ Còn vướng chỉ còn phiếu chưa xong bước');
   eq(ghepPhieu({ rows: [A] }, { rows: [t(201, 900000)] })[0].ttAn, false, 'rs19 có dòng trả kho → như cũ'); }
+// đợt 4 (22/12, rà soát mục 15): phiếu nhận 0 hết (kho không giao gì) → không có hàng để chụp: cột Ảnh xong, không vàng mãi
+{ const P0 = ghepPhieu({ rows: [row(301, 'LHP', '05', 100, { lines: [ln('SỮA', 10, 0, 0), ln('ĐƯỜNG', 4, 0, 0)] })] }, { rows: [t(301, 100)] });
+  eq(P0[0].o.anh.kieu, 'ok', 'd4 phiếu nhận 0 hết: cột Ảnh xong'); eq(P0[0].o.anh.chu, 'Không có hàng', 'd4 chữ cột Ảnh');
+  const P1 = ghepPhieu({ rows: [row(302, 'LHP', '05', 100, { n_unphoto: 1, lines: [ln('SỮA', 10, 10, 0), ln('ĐƯỜNG', 4, 0, 0)] })] }, { rows: [t(302, 100)] });
+  eq(P1[0].o.anh.kieu, 'warn', 'd4 có hàng thiếu ảnh vẫn vàng'); }
 if (loi.length) { print('HỎNG ' + loi.length + '/' + n + '\n' + loi.join('\n')); throw new Error('hỏng'); }
 print('ĐẠT ' + n + '/' + n);

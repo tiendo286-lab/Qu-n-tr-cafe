@@ -1,14 +1,15 @@
 // Nhập hàng từ kho tổng (bước 31): đọc phiếu xuất Excel (thẻ nhận hàng kiểu cũ trong phiếu chốt ca đã bỏ, tệp 243)
-import { html } from './ui.js?v=2026.12.22.5';
-import { xlsx, normKey, normText } from './excel.js?v=2026.12.22.5';
+import { html } from './ui.js?v=2026.12.22.7';
+import { xlsx, normKey, normText } from './excel.js?v=2026.12.22.7';
 
 // ---------------------------------------------------------------- Đọc file Excel "Phiếu xuất điều chuyển"
-const parseNum = (v) => {
+export const parseNum = (v) => {
   if (v === null || v === undefined || v === '') return null;
   if (typeof v === 'number') return v;
   let s = String(v).trim().replace(/\s/g, '');
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  // dấu ngăn nghìn chỉ khi phần đầu bắt đầu bằng 1–9 (đợt 4, 22/12: ô chữ "0.500" / "0,500" là 0,5 — trước đây đọc thành 500)
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
   else s = s.replace(',', '.');
   if (!/\d/.test(s)) return null;   // chữ không có số: không đọc thành 0
   const n = Number(s.replace(/[^\d.-]/g, ''));

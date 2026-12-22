@@ -105,7 +105,8 @@ function motPhieu(d, t, con, tOf, fu) {
     hang: !d ? O('mute', '—') : cu ? O('ok', 'Đã nhận (phiếu cũ)') : !daNhan ? O('off', 'Chưa nhận')
       : nThieu ? O('warn', `Thiếu ${nThieu} món`) : thua.length ? O('warn', `Thừa ${thua.length} món`) : O('ok', `Đủ ${nMon}/${nMon} món`),
     anh: !d ? O('mute', '—') : cu ? O('mute', 'Không cần') : !daNhan ? O('off', `0/${nMon}`)
-      : O(nKhongAnh || !coHang.length ? 'warn' : 'ok', `${Math.max(coHang.length - nKhongAnh, 0)}/${coHang.length}`),
+      : !coHang.length ? O('ok', 'Không có hàng')   // đợt 4 (rà soát mục 15): nhận 0 hết thì không có gì để chụp — trước đây vàng mãi
+      : O(nKhongAnh ? 'warn' : 'ok', `${Math.max(coHang.length - nKhongAnh, 0)}/${coHang.length}`),
     ql: !d ? O('mute', '—') : cu || x.recon_at ? O('ok', cu ? 'Không cần' : 'Đã soát') : daNhan ? O('warn', 'Chờ soát') : O('mute', 'Chưa'),
     kt: !d ? O('mute', '—') : cu || tach || x.kt_at ? O('ok', cu || tach ? 'Không cần' : 'Đã soát') : !x.recon_at ? O('mute', 'Chưa') : O('warn', coPhieu ? 'Chờ soát' : 'Chờ ghép'),
     ivt: !d ? O('mute', '—') : daNhapIvt ? O('ok', `Đã nhập ${dm(x.ivt_at)}`) : !coPhieu ? O('mute', 'Chưa có phiếu IVT')

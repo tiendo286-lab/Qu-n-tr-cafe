@@ -1,12 +1,12 @@
 // Hàng hoá › Phiếu xuất (trước là Kế toán › Hóa đơn giao hàng, bước 31; chuyển menu bước 104; thiết kế lại bước 107): kế toán tải + tra cứu phiếu xuất kho tổng
-import { render as rerender } from '../app.js?v=2026.12.22.5';
-import { catalog, vnToday } from '../data.js?v=2026.12.22.5';
-import { rpc, sb } from '../sb.js?v=2026.12.22.5';
-import { compressImage, dmy, dt, fmt } from '../tien.js?v=2026.12.22.5';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.22.5';
-import { DOW } from './ke_toan_ck.js?v=2026.12.22.5';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.22.5';
-import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.22.5';
+import { render as rerender } from '../app.js?v=2026.12.22.7';
+import { catalog, vnToday } from '../data.js?v=2026.12.22.7';
+import { rpc, sb } from '../sb.js?v=2026.12.22.7';
+import { compressImage, dmy, dt, fmt } from '../tien.js?v=2026.12.22.7';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.22.7';
+import { DOW } from './ke_toan_ck.js?v=2026.12.22.7';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.22.7';
+import { KINDS, LOC_CSS, dateOf, inLoc, locBar, locLabel, locQuery, locRemember, locTooLong, sortLoc, wireLoc } from '../loc_ngay.js?v=2026.12.22.7';
 
 const MOC_CU = '2026-11-15';   // tệp 292: mốc phiếu cũ (ghi cứng ở máy chủ, app_nh_create)
 export const perm = ['ke_toan', 'doi_soat'];   // quản lý xem được (chỉ kế toán tải / ghép / xóa hóa đơn)
@@ -83,7 +83,7 @@ const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n)
 const started = (d) => (d.photos || []).length > 0 || !!d.deliv_path || !!d.deliv_note || (d.lines || []).some((l) => l.qty_invoice == null || l.qty_received != null);
 
 export async function render({ params, can }) {
-  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js?v=2026.12.22.5');
+  const { parseXuatExcel, guessBranch, gopTrung } = await import('../nhap_hang.js?v=2026.12.22.7');
   const today = vnToday();
   const cat = await catalog(); const branches = cat.activeBranches;
   const bcode = (b) => b.display_code || b.code;
@@ -212,13 +212,20 @@ export async function render({ params, can }) {
             <span>${x.P.ship_at ? dmy(x.P.ship_at.slice(0, 10)).slice(0, 5) : '—'}</span><span class="r">${x.P.lines.length} món</span><span class="r">${fmt(x.P.total)}${Math.abs(Number(x.P.total || 0) - Number(x.P.sum || 0)) > 1 ? html` <span class="pill warn">tổng khác</span>` : ''}</span>` : html`<span></span><span></span><span></span><span></span><span></span>`}
           <span>${res(x)}${x.P && !x.dup && !x.done && x.br && waiting(x.br).length ? html`<select class="input sm px-mg"><option value="">Không ghép (hàng đang chuyển tới)</option>${waiting(x.br).map((w) => html`<option value="${w.id}" ${String(x.merge) === String(w.id) ? 'selected' : ''}>Ghép vào lần nhận ${w.received_at ? dmy(String(w.received_at).slice(0, 10)).slice(0, 5) : ''} (${w.n_lines} món)</option>`)}</select>` : ''}</span></div>`)}</div>`);
       const sv = dl.querySelector('#px-save'); sv.textContent = n ? `Lưu ${n} phiếu` : 'Lưu'; sv.disabled = !n;
-      $$('.px-sb', dl).forEach((s) => s.addEventListener('change', () => { const x = R[Number(s.closest('[data-i]').dataset.i)]; x.br = s.value; x.merge = ''; draw(); }));
+      $$('.px-sb', dl).forEach((s) => s.addEventListener('change', () => { const x = R[Number(s.closest('[data-i]').dataset.i)];
+        // đợt 4 (rà soát mục 27): kho đã nhớ giao cho một quán → đổi quán thì hỏi lại (lưu xong máy nhớ quán mới cho mọi file sau của kho này)
+        const nho = map[x.P.kho_code]; if (nho && s.value && String(s.value) !== String(nho)) { const tb = (id) => bcode(branches.find((b) => String(b.id) === String(id)) || {}) || '?';
+          if (!confirm(`Kho "${x.P.kho_name || x.P.kho_code}" lâu nay là hàng của ${tb(nho)}. Đổi phiếu ${x.P.doc_no || ''} sang ${tb(s.value)}?\n\nLưu xong, các file sau của kho này sẽ tự chọn ${tb(s.value)}.`)) { s.value = String(x.br); return; } }
+        x.br = s.value; x.merge = ''; draw(); }));
       $$('.px-mg', dl).forEach((s) => s.addEventListener('change', () => { R[Number(s.closest('[data-i]').dataset.i)].merge = s.value; draw(); }));
     };
     draw(); showSaved('');
     let saved = 0;
     dl.querySelector('[data-x]').addEventListener('click', () => { dl.close(); if (saved) rerender(); });
     dl.querySelector('#px-save').addEventListener('click', async (ev) => {
+      // đợt 4 (rà soát mục 27): dòng "Tổng" của file khác cộng các dòng → hỏi lại (Trả kho tính theo dòng Tổng)
+      const lech = R.filter((x) => okRow(x) && Math.abs(Number(x.P.total || 0) - Number(x.P.sum || 0)) > 1);
+      if (lech.length && !confirm(`${lech.length} phiếu có dòng Tổng khác cộng các dòng: ${lech.map((x) => `${x.P.doc_no} (Tổng ${fmt(x.P.total)}, cộng dòng ${fmt(x.P.sum)})`).join('; ')}.\n\nTrả kho tính theo dòng Tổng của file. Kiểm tra lại file với kho — vẫn lưu?`)) return;
       ev.target.disabled = true;
       for (const x of R.filter(okRow)) {
         try {

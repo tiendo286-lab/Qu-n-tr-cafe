@@ -1,5 +1,5 @@
 // Đọc dữ liệu dùng chung: tuần, danh mục, giờ order, định biên của tuần, trạng thái lịch.
-import { rpc, sel, selAll } from './sb.js?v=2026.12.22.5';
+import { rpc, sel, selAll } from './sb.js?v=2026.12.22.7';
 
 export const OK = 'ĐI LÀM ĐƯỢC', OFF = 'NGHỈ', NONE = 'CHƯA ORDER', ASSIGNED = 'ĐÃ XẾP';
 export const CODE = { [OK]: 'ok', [OFF]: 'off', [NONE]: 'none' };
@@ -236,7 +236,7 @@ export async function requirements(weekId, cl) {
 }
 
 export async function unreadCount(accountId) {
-  const { sb } = await import('./sb.js?v=2026.12.22.5');
+  const { sb } = await import('./sb.js?v=2026.12.22.7');
   const { count } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('account_id', accountId).is('read_at', null);
   return count || 0;
 }

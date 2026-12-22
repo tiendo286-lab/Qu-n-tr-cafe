@@ -124,6 +124,12 @@ export function makeCa(T, me) {
       no: cho || m ? [] : moNos(r).map((d) => moNo(d, r)),
       mo: m ? { opened_by_name: name(m.opened_by), opened_at: m.opened_at, muon: m.muon, truoc_note: m.truoc_note } : null,
       nhan: NHAN().filter((x) => x.report_id === r.id).map((x) => ({ ...moNo(T.shift_debts.find((d) => d.id === x.debt_id), r), nhan: x.kind })) }; };
+  const lichVao = (rid, p_branch, p_date, p_shift) => {   // nhân viên theo lịch đã xếp đúng ngày, cơ sở, ca (như app_ca_open)
+    const w = T.weeks.find((x) => x.start_date <= p_date && x.end_date >= p_date); if (!w) return;
+    const wd = Math.round((new Date(p_date) - new Date(w.start_date)) / 864e5);
+    T.weekly_schedule_entries.filter((e) => e.week_id === w.id && e.weekday === wd && e.shift === p_shift && e.branch_id === p_branch && e.state === 'ĐÃ XẾP')
+      .forEach((e) => T.shift_report_staff.push({ id: nid('shift_report_staff'), report_id: rid, employee_id: e.employee_id, source: 'lich', role: e.role, worked: 1 }));
+  };
   const F = {
     app_ca_mo_xem({ p_report }) { return moXem(p_report); },
     app_ca_mo({ p_report, p_nhan }) {
@@ -179,14 +185,43 @@ export function makeCa(T, me) {
       const ex = T.shift_reports.find((x) => x.branch_id === p_branch && x.work_date === p_date && x.shift === p_shift); if (ex) return ex.id;
       const r = { id: nid('shift_reports'), branch_id: p_branch, work_date: p_date, shift: p_shift, status: 'dang_chot', recon_status: 'chua', created_by: me.account_id, created_at: now(), updated_at: now(), updated_by: me.account_id };
       if (p_shift === shifts()[0]) { r.rev_start = p_date + ' 06:45'; r.opening_cash = 1000000; } else r.rev_start = forced(r);
-      T.shift_reports.push(r);
-      const w = T.weeks.find((x) => x.start_date <= p_date && x.end_date >= p_date);
-      if (w) {
-        const wd = Math.round((new Date(p_date) - new Date(w.start_date)) / 864e5);
-        T.weekly_schedule_entries.filter((e) => e.week_id === w.id && e.weekday === wd && e.shift === p_shift && e.branch_id === p_branch && e.state === 'ĐÃ XẾP')
-          .forEach((e) => T.shift_report_staff.push({ id: nid('shift_report_staff'), report_id: r.id, employee_id: e.employee_id, source: 'lich', role: e.role, worked: 1 }));
-      }
+      T.shift_reports.push(r); lichVao(r.id, p_branch, p_date, p_shift);
       return r.id;
+    },
+    // tệp 335: số dư đầu trùng tiền ca trước của cơ sở khác (chỉ trả tên cơ sở) · chuyển phiếu sang cơ sở đúng (giống máy chủ)
+    app_ca_so_du_khac({ p_id, p_amount }) {
+      const r = rep(p_id); const sh = shifts(); const a = Number(p_amount);
+      if (window.__CS_LOI) throw new Error('Không kết nối được máy chủ.');
+      if (!a || a <= 0 || a === 1000000 || r.shift === sh[0]) return [];
+      const ps = sh[sh.indexOf(r.shift) - 1];
+      const pc = (b) => { const p = T.shift_reports.find((x) => x.branch_id === b && x.work_date === r.work_date && x.shift === ps && x.status === 'hoan_thanh'); return p ? Number(eff(p.id).cash_counted) : null; };
+      if (pc(r.branch_id) === a) return [];
+      return T.branches.filter((b) => b.id !== r.branch_id && b.status === 'Đang hoạt động' && pc(b.id) === a).map((b) => ({ branch_id: b.id, branch_code: b.display_code || b.code, branch_name: b.name, prev_shift: ps }));
+    },
+    app_ca_doi_co_so({ p_id, p_branch }) {
+      const r = rep(p_id); if (r.status !== 'dang_chot') throw new Error('Phiếu đã gửi, không chuyển được. Nhờ quản lý xử lý.');
+      const x = partsOf(p_id).tien; if (!x || x.claimed_by !== me.account_id || x.done_at) throw new Error('Chỉ người đang chốt phiếu này mới chuyển được.');
+      if (Number(p_branch) === r.branch_id) throw new Error('Phiếu đang ở cơ sở này rồi.');
+      if (T.shift_debts.some((d) => d.report_id === p_id || d.closed_report_id === p_id)) throw new Error('Phiếu này đã ghi khoản nợ hoặc khách trả nợ. Bỏ các khoản đó rồi chuyển, hoặc nhờ quản lý.');
+      const tid = F.app_ca_open({ p_branch: Number(p_branch), p_date: r.work_date, p_shift: r.shift }); const t = rep(tid);
+      const bt = (() => { const b = T.branches.find((z) => z.id === Number(p_branch)) || {}; return b.display_code || b.code; })();
+      if (t.status !== 'dang_chot') throw new Error(`Phiếu ca ${r.shift} ở ${bt} đã gửi. Nhờ quản lý xử lý.`);
+      const khac = Object.values(partsOf(tid)).find((z) => z && z.claimed_by && z.claimed_by !== me.account_id);
+      if (khac) throw new Error(`${name(khac.claimed_by)} đang chốt ca ${r.shift} ở ${bt}. Hỏi người đó, hoặc nhờ quản lý.`);
+      const K = ['total_revenue', 'pos_cash', 'pos_transfer', 'reported_transfer', 'cash_counted', 'ipos_opening', 'pos_debt', 'pos_diff', 'cups'];
+      if (K.some((k) => t[k] != null) || T.shift_report_moves.some((m) => m.report_id === tid)) throw new Error(`Phiếu ca ${r.shift} ở ${bt} đã có người nhập số. Nhờ quản lý xử lý.`);
+      [...K, 'opening_note', 'diff_note', 'transfer_note', 'rev_end'].forEach((k) => { t[k] = r[k] ?? null; r[k] = null; });
+      if (r.shift !== shifts()[0]) { t.opening_cash = r.opening_cash ?? null; r.opening_cash = null; }
+      T.shift_report_moves.filter((m) => m.report_id === p_id).forEach((m) => { m.report_id = tid; });
+      T.shift_report_photos.filter((p) => p.report_id === p_id && p.kind === 'ipos').forEach((p) => { p.report_id = tid; });
+      T.handover_items.filter((h) => h.report_id === p_id && !h.task_id && !h.done_at).forEach((h) => { h.report_id = tid; h.branch_id = Number(p_branch); });
+      T.shift_report_staff = T.shift_report_staff.filter((z) => z.report_id !== p_id); lichVao(p_id, r.branch_id, r.work_date, r.shift);
+      const ps = partsOf(p_id); ['tien', 'nhan_su', 'nhan_hang'].forEach((k) => { if (ps[k] && ps[k].claimed_by === me.account_id && !ps[k].done_at) delete ps[k]; });
+      T.ca_nhap = (T.ca_nhap || []).filter((z) => !(z.report_id === p_id && z.account_id === me.account_id));
+      r.updated_at = now(); t.updated_at = now(); r.__so = (r.__so || 0) + 1; t.__so = (t.__so || 0) + 1;
+      F.app_ca_part_claim({ p_id: tid, p_part: 'tien', p_force: false }); F.app_ca_part_claim({ p_id: tid, p_part: 'nhan_su', p_force: false });
+      (T.__doiCoSo = T.__doiCoSo || []).push({ from: p_id, to: tid });
+      return tid;
     },
     app_ca_get({ p_id }) {
       const r = rep(p_id); const b = T.branches.find((x) => x.id === r.branch_id); const s = shifts();
