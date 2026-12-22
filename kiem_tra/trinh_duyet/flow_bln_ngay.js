@@ -240,9 +240,9 @@ export default async ({ sleep, out }) => {
           window.__BCH_FILE[month].luong.data = L0; window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caX);
           T.shift_reports.splice(T.shift_reports.indexOf(rX), 1); T.shift_report_staff.splice(T.shift_report_staff.indexOf(sX), 1);
         } } }
-    // ---- F15 (23/12/2026 — người mới, 2 ngày thử việc; anh chọn "Chỉ đánh dấu, anh vẫn bấm"): X đi làm HS Tối ngày 10, HRM không có ca, không phạt;
-    //      máy chủ (app_bln_nguoi_moi) báo ngày 10 là ngày đi làm thứ 1 của X → chữ "Người mới — ngày thử việc thứ 1/2", nút Thử việc nổi, KHÔNG tự chọn
-    { const X = E[10], D10 = ng(10);
+    // ---- F15 (23/12/2026 — người mới, 2 ngày thử việc; anh chọn "Chỉ đánh dấu, anh vẫn bấm"): X đi làm HS Tối ngày 14, HRM không có ca, không phạt;
+    //      ngày 14 (ngày D = 10 đã bị các bài trước chốt — Quản lý tổng không Mở lại được); máy chủ (app_bln_nguoi_moi) báo ngày 14 là ngày đi làm thứ 1 của X → chữ "Người mới — ngày thử việc thứ 1/2", nút Thử việc nổi, KHÔNG tự chọn
+    { const X = E[10], D10 = ng(14);
       if (!X) ok(false, 'F15. dữ liệu thử thiếu nhân viên thứ 11');
       else {
         const rX = { id: 940194, branch_id: br('HS').id, work_date: D10, shift: 'Tối', status: 'hoan_thanh', recon_status: 'chua', created_by: 1, updated_at: D10 }; T.shift_reports.push(rX);
@@ -251,7 +251,7 @@ export default async ({ sleep, out }) => {
         const L0 = window.__BCH_FILE[month].luong.data, wbX = XL.utils.book_new();
         XL.utils.book_append_sheet(wbX, XL.utils.aoa_to_sheet([...XL.utils.sheet_to_json(wb.Sheets['Lương theo ca'], { header: 1 }), caH(X, ng(3), 'HS', 'Chiều', '12:30', '17:30', 5)]), 'Lương theo ca');
         window.__BCH_FILE[month].luong.data = docLuongHrm(await docTrang(new File([XL.write(wbX, { type: 'array', bookType: 'xlsx' })], 'Bao-cao-luong.xlsx')));
-        (window.__BLN ||= {}).moi = { [X.id]: [D10, ng(11)] };
+        (window.__BLN ||= {}).moi = { [X.id]: [D10, ng(15)] };
         try {
           await di(`${url}&ngay=${D10}`, '#bln-ngay'); await moCs('Tối|HS');
           const o = () => xl(X, 'Tối'), nThu = () => [...(o()?.querySelectorAll('button[data-chon]') || [])].find((b) => txt(b) === 'Thử việc, không lương');
@@ -261,6 +261,8 @@ export default async ({ sleep, out }) => {
           const n0 = goi('app_bc_hrm_xong').length; nThu()?.click();
           await wait(() => /✓ Thử việc, không lương/.test(txt(o())), 60);
           ok(goi('app_bc_hrm_xong').length === n0 + 1 && !o()?.querySelector('.bln-goiy'), `F15b. anh bấm Thử việc → ✓, hết chữ gợi ý (${txt(o())})`);
+          o()?.querySelector('button[data-hoan]')?.click(); await wait(() => !!o()?.querySelector('.bln-goiy'), 60);
+          ok(!!nThu()?.classList.contains('goiy') && !o()?.querySelector('button[data-hoan]'), `F15c. Hoàn tác → chữ gợi ý và nút nổi hiện lại (${txt(o())})`);
           tran('F15');
         } finally {
           delete window.__BLN.moi; window.__BCH_FILE[month].luong.data = L0; window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caX);
