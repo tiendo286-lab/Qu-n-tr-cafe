@@ -144,7 +144,7 @@ export function makeNh(T, me) {
     return ttTra(i.id) ? `Phiếu ${so} đã nằm trong lần trả kho — Chủ huỷ lần trả ở Quỹ kho trước.` : (T.hh_ticks || []).some((t) => t.invoice_id === i.id) ? `Chủ đã tích phiếu ${so} để trả kho — Chủ bỏ tích trước.`
       : i.ivt_at ? `Kế toán đã tích "Đã nhập kho IVT" cho phiếu ${so} — kế toán bỏ tích trước.` : null; };
   const LY_DO = 'Ghi lý do huỷ rõ ràng, ít nhất 3 chữ (vd: "kho đã trừ tiền", "nhân viên đếm nhầm").';
-  const lyDoRo = (x) => String(x ?? '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= 3;
+  const lyDoRo = (x) => String(x ?? '').replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, '').split(/[ \t\n\r\f\v]+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= 3;   // như máy chủ: chỉ tách ở khoảng trắng thường (dấu cách không ngắt NBSP không tách)
   const soVn = (n) => Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
   const guDu = (l) => (l.qty_checked ?? l.qty_received ?? 0) - (l.qty_invoice ?? 0) - (l.split_qty ?? 0) - linkQty(l.id);   // như app__gh_du
   const buTayLoi = (f, l) => { const i = l && T.delivery_invoices.find((d) => d.id === l.invoice_id);

@@ -1,5 +1,5 @@
 // Rà soát giao hàng 19/12/2026 — đợt 2 (tệp 330): trang Kiểm soát + Lịch sử phiếu. role = kt | chu | ql, máy tính + --phone. Dữ liệu dựng trong bài, không dùng dữ liệu thật.
-//  ① hộp Huỷ hiện món · số · tiền + dòng "lưu vào Lịch sử phiếu"; lý do 1–2 chữ bị chặn (ít nhất 3 chữ); lý do đủ → Đã huỷ
+//  ① hộp Huỷ hiện món · số · tiền + dòng "lưu vào Lịch sử phiếu"; lý do 1–2 chữ bị chặn (ít nhất 3 chữ); lý do đủ → Đã huỷ (22/12: dán chữ có dấu cách không ngắt vẫn được, lưu dấu cách thường)
 //  ② Lịch sử phiếu: "Huỷ món thiếu … (… đ) — lý do: …"; dòng huỷ cũ (không có số) vẫn ra chữ cũ, không "undefined"; Hoàn tác ghi số + "bỏ huỷ"
 //  ③ phiếu đã tích "Đã nhập kho IVT": món không còn nút Huỷ / Đã giao bù / Hoàn tác, có dòng 🔒 nói lý do
 //  ④ hộp "Đã giao bù" chỉ liệt kê hàng nhận dư ngoài hoá đơn, cùng món, đủ số (hiện "dư …"); lưu xong tiền phải trả kho không đổi
@@ -71,8 +71,8 @@ export default async ({ sleep, out }) => {
       check(noOverflow(), 'Không tràn ngang (hộp Huỷ)');
       f.rs.value = 'đã giao'; f.requestSubmit(); await sleep(500);
       check(/ít nhất 3 chữ/.test(txt($('dialog[open] .ks-err'))) && F1.status === 'cho', `Lý do 2 chữ "đã giao" bị chặn (${txt($('dialog[open] .ks-err'))} · ${F1.status})`);
-      f.rs.value = 'kho đã trừ tiền'; f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');
-      check(F1.status === 'huy' && !!done(F1) && /Đã huỷ/.test(txt(done(F1))) && /kho đã trừ tiền/.test(txt(done(F1))), `Lý do đủ → món sang Đã huỷ (${txt(done(F1)).slice(0, 180)})`);
+      f.rs.value = '\u00a0kho\u00a0đã\u00a0trừ  tiền '; f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');   // 22/12: dán chữ có dấu cách không ngắt — web phải gom thành dấu cách thường
+      check(F1.status === 'huy' && F1.note === 'kho đã trừ tiền' && !!done(F1) && /Đã huỷ/.test(txt(done(F1))) && /kho đã trừ tiền/.test(txt(done(F1))), `Lý do đủ → món sang Đã huỷ (${txt(done(F1)).slice(0, 180)})`);
       let hs = await his(A);
       check(/Huỷ món thiếu Hạt điều thử 325 4 Gói \(40\.000 đ\) — lý do: kho đã trừ tiền/.test(hs), `Lịch sử phiếu: "Huỷ món thiếu … 4 Gói (40.000 đ) — lý do: …" (${hs.slice(0, 260)})`);
       check(/Huỷ món chờ Táo thử 325: đã giao/.test(hs) && !/undefined|NaN/.test(hs), 'Lịch sử phiếu: dòng huỷ cũ vẫn ra chữ cũ, không "undefined"');
