@@ -8,7 +8,7 @@ làm gì, phải thấy gì, và kết quả đạt / chưa đạt.
 
 1. Chép bản sao mới từ máy chủ thật (chỉ đọc, ngoài giờ giao ca): `~/Milano_tien_ich/ban_sao/chep.sh` → phải thấy "KHỚP".
 2. Lấy bản riêng và chạy 3 tệp máy chủ mới lên bản riêng (không đụng máy chủ thật):
-   `~/Milano_tien_ich/ban_sao/lay.sh bln --moi`, rồi `sql_bs.sh bln` lần lượt `supabase/3A_bln_ngay_khoa.sql`, `3B_bln_ngay_may.sql`, `3C_bln_khoan_day.sql`.
+   `~/Milano_tien_ich/ban_sao/lay.sh bln --moi`, rồi `sql_bs.sh bln` lần lượt `supabase/327_bln_ngay_khoa.sql`, `328_bln_ngay_may.sql`, `329_bln_khoan_day.sql`.
 3. So bảng công từng người trước – sau 3 tệp (`kiem_tra/that/so_bang_cong.sh <bản trước> bln 2026-11 2026-12`) → mọi người khớp
    (giờ công, x2, trừ, phạt, số ca nghỉ, số ca).
 4. Bật web thử: `kiem_tra/that/dung_web.sh <thư mục mới> bln` rồi mở

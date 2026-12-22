@@ -1,4 +1,4 @@
--- 3A (đổi sang số thật lúc lên web) — Chốt lương theo ngày, phần máy chủ A: khoá ngày, số lúc chốt, lịch sử, Chốt / Mở lại ngày.
+-- 327 — Chốt lương theo ngày, phần máy chủ A: khoá ngày, số lúc chốt, lịch sử, Chốt / Mở lại ngày.
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-18-chot-luong-theo-ngay-design.md (anh Tiến chốt 18/12 khuya)
 -- Kế hoạch: tai_lieu/superpowers/plans/2026-12-19-chot-luong-theo-ngay.md (Task 2). Bài thử: kiem_tra/bln_ngay_cuc_bo.sql
 -- Vùng khoá 2 (lương): KHÔNG đổi số web tính — chỉ thêm khoá theo ngày (bản thiết kế là phần "báo anh trước khi sửa").
@@ -526,4 +526,4 @@ drop function if exists public.app__bln_tuan_doi();
 drop function if exists public.app_bln_ngay_so_bu(text, jsonb);
 update public.hrm_tuan set dang_chot = false, mo_lai_luc = public.vn_now_text(), mo_lai_boi = null where dang_chot;
 
-insert into public.app_migrations(file) values ('3A_bln_ngay_khoa.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('327_bln_ngay_khoa.sql') on conflict (file) do nothing;

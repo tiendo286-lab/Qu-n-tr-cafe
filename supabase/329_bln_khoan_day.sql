@@ -1,5 +1,5 @@
 -- Chốt lương theo ngày — tệp C (kế hoạch 2026-12-19, phần việc 10): khoản ngoài ca (bc_hrm_khoan, thẻ Cuối tháng) đẩy lên HRM bằng máy.
--- Tên tạm 3C_… — lúc chạy trên máy chủ đổi số thật (max app_migrations + 1). Chạy lại nhiều lần không lỗi.
+-- 329 (tên tạm khi làm: 3C). Chạy lại nhiều lần không lỗi.
 --   app_bln_khoan_day(p_id, p_bat, p_viec) — MỚI: tích / bỏ tích "Đẩy lên HRM" của một khoản = dấu dkt:<id> (bc_hrm_xong) + việc sổ máy kh:<id>
 --       (app__bln_so_them, tệp B — kiểm việc khớp đúng dòng khoản: người, ngày, quán, cộng / trừ, số tiền). Ruling R6: thêm khoản không tự tích —
 --       trang gọi hàm này khi ô "Đẩy lên HRM luôn" tích (máy chủ chưa từng tự tích; trước đây trang tự tích sau khi thêm).
@@ -100,4 +100,4 @@ begin
   delete from public.bc_hrm_xong x where x.k = 'dkt:' || p_id;   -- tệp C: dấu "đẩy lên HRM"
 end $function$;
 
-insert into public.app_migrations(file) values ('3C_bln_khoan_day.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('329_bln_khoan_day.sql') on conflict (file) do nothing;

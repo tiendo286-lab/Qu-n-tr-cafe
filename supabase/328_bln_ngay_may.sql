@@ -1,7 +1,7 @@
--- 3B (đổi sang số thật lúc lên web) — Chốt lương theo ngày, phần máy chủ B: máy sửa HRM theo ngày đã chốt, Kiểm tra, ghi kết quả so, báo Chủ.
+-- 328 — Chốt lương theo ngày, phần máy chủ B: máy sửa HRM theo ngày đã chốt, Kiểm tra, ghi kết quả so, báo Chủ.
 -- Thiết kế: tai_lieu/superpowers/specs/2026-12-18-chot-luong-theo-ngay-design.md (anh Tiến chốt 18/12 khuya)
 -- Kế hoạch: tai_lieu/superpowers/plans/2026-12-19-chot-luong-theo-ngay.md (Task 6). Bài thử: kiem_tra/bln_ngay_cuc_bo.sql (nhóm M)
--- Chạy SAU tệp A (3A_bln_ngay_khoa.sql). Vùng khoá 2 (lương): KHÔNG đổi số web tính — chỉ đổi cách giao việc cho máy và ghi lịch sử.
+-- Chạy SAU tệp A (327_bln_ngay_khoa.sql). Vùng khoá 2 (lương): KHÔNG đổi số web tính — chỉ đổi cách giao việc cho máy và ghi lịch sử.
 -- Chạy lại nhiều lần không sao.
 --
 -- Đổi so với bản đang chạy (lấy thân hàm từ bản sao 18/12 22:41 + tệp A, chỉ đổi đúng chỗ):
@@ -444,4 +444,4 @@ grant execute on function public.app_bln_kiem_ghi(text, text, jsonb) to authenti
 grant execute on function public.app_bln_viec(text, jsonb, bigint[], bigint[]) to authenticated;
 grant execute on function public.app_bln_dong_tu_sua(text, text, boolean) to authenticated;
 
-insert into public.app_migrations(file) values ('3B_bln_ngay_may.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('328_bln_ngay_may.sql') on conflict (file) do nothing;

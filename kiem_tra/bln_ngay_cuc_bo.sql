@@ -1,6 +1,6 @@
 -- Bài thử CSDL cục bộ cho tệp A + B + C (Chốt lương theo ngày — khoá ngày; máy theo ngày, Kiểm tra, báo Chủ; khoản ngoài ca đẩy lên HRM). CHỈ chạy trên bản sao trên Mac:
---   ~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3A_bln_ngay_khoa.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3B_bln_ngay_may.sql
---     && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/3C_bln_khoan_day.sql
+--   ~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/327_bln_ngay_khoa.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/328_bln_ngay_may.sql
+--     && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/329_bln_khoan_day.sql
 --   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 23/23 nhóm (K1–K9 tệp A — K8: tuần Chốt tuần cũ được mở khoá, M1–M10 tệp B, Q1–Q4 tệp C)
 -- Một khối DO, tự hoàn tác (RAISE EXCEPTION 'REPORT>> …' cuối khối). Ngày thử chọn tự động từ số thật; báo cáo chỉ in ngày và ĐẠT / LỖI,
 -- không in tên / số tiền thật. Số trong "số lúc chốt" giả là số bịa.

@@ -230,7 +230,7 @@ Không đợt nào lên web riêng.
 ### Task 2: Máy chủ tệp A — khoá ngày, số lúc chốt, lịch sử, Chốt / Mở lại ngày
 
 **Files:**
-- Create: `supabase/3A_bln_ngay_khoa.sql` (đổi sang số thật ở Task 15)
+- Create: `supabase/327_bln_ngay_khoa.sql` (đổi sang số thật ở Task 15)
 - Create: `kiem_tra/bln_ngay_cuc_bo.sql`
 
 **Interfaces:**
@@ -350,7 +350,7 @@ Không đợt nào lên web riêng.
     - **K8:** tuần đang Chốt tuần → mở khoá: không còn `hrm_tuan.dang_chot`, không có `bln_ngay` ngoài nguồn `nut`, không còn hàm đổi tuần / lấy số bù; sửa nghỉ ở tuần đó được; Chốt tuần / Mở lại tuần cũ báo "đổi sang Chốt ngày".
     - **K9:** `app_bang_cong(tháng)` của **từng người** giống hệt trước khi chạy tệp: giờ công, x2, trừ, phạt, số ca nghỉ (chụp trước khi chạy tệp, so sau khi chạy).
 - [ ] **Step 2:** Chạy `~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql` → mong đợi: lỗi `function app_bln_ngay_chot … does not exist`.
-- [ ] **Step 3:** Viết tệp A theo Interfaces. Chạy `sql_bs.sh bla supabase/3A_bln_ngay_khoa.sql` **hai lần** → cả hai lần không lỗi.
+- [ ] **Step 3:** Viết tệp A theo Interfaces. Chạy `sql_bs.sh bla supabase/327_bln_ngay_khoa.sql` **hai lần** → cả hai lần không lỗi.
 - [ ] **Step 4:** Chạy lại bài → mong đợi: `REPORT>> … ĐẠT 9/9 nhóm`.
 - [ ] **Step 5:** Commit tệp A và bài SQL.
 
@@ -588,7 +588,7 @@ Không đợt nào lên web riêng.
 ### Task 6: Máy chủ tệp B — máy theo ngày, Kiểm tra, ghi kết quả so, báo Chủ
 
 **Files:**
-- Create: `supabase/3B_bln_ngay_may.sql`
+- Create: `supabase/328_bln_ngay_may.sql`
 - Modify: `kiem_tra/bln_ngay_cuc_bo.sql` (thêm nhóm M)
 
 **Interfaces:**
@@ -760,7 +760,7 @@ Không đợt nào lên web riêng.
 ### Task 10: Máy chủ tệp C — khoản ngoài ca đẩy lên HRM
 
 **Files:**
-- Create: `supabase/3C_bln_khoan_day.sql`
+- Create: `supabase/329_bln_khoan_day.sql`
 - Modify: `kiem_tra/bln_ngay_cuc_bo.sql` (thêm nhóm Q)
 
 **Interfaces:**
