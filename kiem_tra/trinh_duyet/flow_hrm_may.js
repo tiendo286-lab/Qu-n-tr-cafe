@@ -153,11 +153,13 @@ export default async ({ sleep, out }) => {
     } else ok(/Chỉ Chủ/.test(await loi(() => rpc('app_hrm_so_hoan', { p_id: idx }))), '18. Quản lý tổng: không Hoàn lại được');
     // ---- 20. nhật ký máy
     { const id = await M.nkMay({ loai: 'tinh_lai', thang: month, tu, ghi: 'Đã bấm Tính lại lương' }); ok(Number(id) > 0 && T.hrm_nk.some((n) => n.id === id && n.loai === 'tinh_lai' && n.thang === month && n.tu === tu), '20. nkMay: ghi nhật ký tính lại lương'); }
-    // ---- 21. một tuần quá 60 việc → máy không làm tuần đó
+    // ---- 21. một tuần quá 60 việc → máy làm 60 việc lượt này, còn lại lượt sau (rà soát cuối 22/12, I1 — trước đây đứng cả tuần)
     { const t2 = c7(tu, -7); T.hrm_tuan[t2] = { dang_chot: true, chot_luc: `${t2} 00:00:00`, chot_boi: 'Chủ' };
       for (let i = 0; i < 61; i++) T.hrm_so.push({ id: 990000 + i, tu: t2, k: `x2:${990000 + i}`, loai: 'cong', nguon: 'x2', emp: H.id, ma: '00' + H.code, ten: H.name, ngay: t2, ca: 'Sáng', cs, tien: 1000, gc: 'thử', trang: 'cho', co_san: false });
       const V9 = await M.viecMay({ may: MAY }); T.hrm_so = T.hrm_so.filter((s) => s.tu !== t2); delete T.hrm_tuan[t2];
-      ok(!V9.phieu.some((f) => f.ids.some((id) => id >= 990000)) && !V9.lich.length && (V9.bao || []).some((b) => /quá 60/.test(b)), '21. một tuần quá 60 việc: máy không làm tuần đó, báo chờ anh'); }
+      const n9 = V9.phieu.flatMap((f) => f.ids).filter((id) => id >= 990000).length;
+      ok(n9 <= 60 && !V9.lich.length && (V9.bao || []).some((b) => /61 việc — lượt này máy làm 60 việc, còn 1 việc lượt sau/.test(b)) && !(V9.bao || []).some((b) => /quá 60/.test(b)),
+        `21. một tuần quá 60 việc: lượt này máy làm tối đa 60 việc, báo còn lại lượt sau (${(V9.bao || []).join(' | ').slice(0, 200)})`); }
     // ================= Phần B — trang ngày (19/12): mỗi việc máy là một ô tích tím ở cột Xử lý của đúng dòng người, tích sẵn — Chốt ngày gửi các ô đang tích =================
     T.hrm_so = []; T.hrm_nk = []; T.hrm_tu_lap = false; T.hrm_tuan[tu] = { dang_chot: true, chot_luc: `${day} 00:00:00`, chot_boi: 'Chủ' }; datFile(fileL({ suaH: true }), `${day} 08:31:00`);
     const moTrang = async (d = day) => { location.hash = '#/__tam'; await sleep(200); location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${d}`;
