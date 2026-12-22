@@ -6,25 +6,25 @@
 //   (6 khoản ngoài ca · 7 kiểm tra lần cuối · 8 Chốt tháng · 9 anh tự gửi phiếu lương; file phiếu dự phòng gập lại — ../bln_cuoi.js, ../bln_cuoi_tinh.js). Bỏ 19/12: khung Chốt tuần, lịch 31 ô kiểu cũ,
 //   thanh tuần + dòng con "└ Máy sửa HRM", bảng 15 cột. Số liệu: app_bc_luong_ngay (tệp 304) + app_bang_cong + app_bc_hrm + file Báo cáo lương (app_bc_hrm_file) +
 //   app_bln_thang (mục ngày: duyệt xong, file đủ mới, đã chốt, máy đang sửa). Không tính lại luật lương ở đây (vùng khoá 2) — chỉ hiện, khoá, chốt.
-import { docTrang } from '../bang_cong_hrm.js?v=2026.12.22.5';
-import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.22.5';
-import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.22.5';
-import { CUOI_CSS, apDungGhep, canGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.22.5';
-import { boFile, buoc7, buocCuoi, csNhieu, maHrm, ngayCuoi, oKhoan } from '../bln_cuoi_tinh.js?v=2026.12.22.5';
-import { bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.22.5';
-import { khoaBoTich, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.22.5';
-import { NGAY_CSS, cacTrang, daiHtml, goiChot, ngayHtml, ngayMo, viecNayHtml } from '../bln_ngay.js?v=2026.12.22.5';
-import { kiemThang } from '../bln_kiem.js?v=2026.12.22.5';
-import { NGUOI_CSS, demChu, dsHtml, nguoiHtml, nvHtml, tenNguoi, veChon } from '../bln_nguoi.js?v=2026.12.22.5';
-import { dsNguoi, motNguoi, ngayDoc, quetThang } from '../bln_nguoi_tinh.js?v=2026.12.22.5';
-import { tenViec } from '../bln_sau_tinh.js?v=2026.12.22.5';
-import { xlsx } from '../excel.js?v=2026.12.22.5';
-import { mayLo } from '../hrm_tuan_tinh.js?v=2026.12.22.5';
-import { ctCss } from '../hrm_ct.js?v=2026.12.22.5';
-import { rpc } from '../sb.js?v=2026.12.22.5';
-import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.22.5';
-import { render as rerender } from '../app.js?v=2026.12.22.5';
-import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.22.5';
+import { docTrang } from '../bang_cong_hrm.js?v=2026.12.22.6';
+import { nhoDoc, nhoGhi } from '../bang_cong_hrm_nho.js?v=2026.12.22.6';
+import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuHrm, phieuTrangThai } from '../bang_cong_hrm_tinh.js?v=2026.12.22.6';
+import { CUOI_CSS, apDungGhep, canGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.22.6';
+import { boFile, buoc7, buocCuoi, csNhieu, maHrm, ngayCuoi, oKhoan } from '../bln_cuoi_tinh.js?v=2026.12.22.6';
+import { bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.22.6';
+import { khoaBoTich, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.22.6';
+import { NGAY_CSS, cacTrang, daiHtml, goiChot, ngayHtml, ngayMo, viecNayHtml } from '../bln_ngay.js?v=2026.12.22.6';
+import { kiemThang } from '../bln_kiem.js?v=2026.12.22.6';
+import { NGUOI_CSS, demChu, dsHtml, nguoiHtml, nvHtml, tenNguoi, veChon } from '../bln_nguoi.js?v=2026.12.22.6';
+import { dsNguoi, motNguoi, ngayDoc, quetThang } from '../bln_nguoi_tinh.js?v=2026.12.22.6';
+import { tenViec } from '../bln_sau_tinh.js?v=2026.12.22.6';
+import { xlsx } from '../excel.js?v=2026.12.22.6';
+import { mayLo } from '../hrm_tuan_tinh.js?v=2026.12.22.6';
+import { ctCss } from '../hrm_ct.js?v=2026.12.22.6';
+import { rpc } from '../sb.js?v=2026.12.22.6';
+import { $, dialog, flash, html, loadScript, raw, str } from '../ui.js?v=2026.12.22.6';
+import { render as rerender } from '../app.js?v=2026.12.22.6';
+import { hrmSyncHtml, mountHrmSync } from '../hrm_sync.js?v=2026.12.22.6';
 
 export const perm = 'bao_cao';
 
