@@ -11,6 +11,10 @@ export default async ({ sleep, out }) => {
   const fails = [], seen = []; const check = (ok, l) => { (ok ? seen : fails).push((ok ? '✓ ' : '✗ ') + l); };
   const go = async (h, sel) => { location.hash = '#/doi-mat-khau'; await sleep(300); location.hash = h; await wait(sel, 120); await sleep(900); };
   const noOverflow = () => document.documentElement.scrollWidth <= window.innerWidth + 1;
+  // 22/12 (rà soát đợt 2, điểm nhỏ 5): hộp thoại nằm lớp trên cùng — đo trang (documentElement) không bao giờ hỏng; đo chính hộp: nằm trọn trong màn hình, không phần tử con nào lòi ra ngoài / không cuộn ngang
+  const dlgOk = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (!d) return false; const r = d.getBoundingClientRect();
+    const lo = [...d.querySelectorAll('*')].find((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && (q.right > r.right + 1 || q.left < r.left - 1); });
+    return r.left >= -1 && r.right <= window.innerWidth + 1 && d.scrollWidth <= d.clientWidth + 1 && !lo; };
   window.confirm = () => true;
   try {
     await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
@@ -74,7 +78,8 @@ export default async ({ sleep, out }) => {
       open(F1).querySelector('.ks-cancel').click(); await wait('dialog[open] form'); await sleep(300);
       let f = all('dialog[open] form').pop();
       check(/Thiếu 4 Gói/.test(txt(f)) && /40\.000đ/.test(txt(f)) && /Lịch sử phiếu/.test(txt(f)), `Hộp Huỷ hiện món · số · tiền + dòng lưu Lịch sử phiếu (${txt(f).slice(0, 240)})`);
-      check(noOverflow(), 'Không tràn ngang (hộp Huỷ)');
+      check(noOverflow() && dlgOk(), 'Không tràn ngang (hộp Huỷ — đo chính hộp thoại)');
+      { const z = document.createElement('div'); z.style.cssText = 'width:2000px;height:2px'; all('dialog[open] form').pop().appendChild(z); const bat = !dlgOk(); z.remove(); check(bat && dlgOk(), 'Phép đo hộp thoại bắt được phần tử rộng quá màn hình (thử cài 2000px)'); }
       f.rs.value = 'đã giao'; f.requestSubmit(); await sleep(500);
       check(/ít nhất 3 chữ/.test(txt($('dialog[open] .ks-err'))) && F1.status === 'cho', `Lý do 2 chữ "đã giao" bị chặn (${txt($('dialog[open] .ks-err'))} · ${F1.status})`);
       f.rs.value = '\u00a0kho\u00a0đã\u00a0trừ  tiền '; f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');   // 22/12: dán chữ có dấu cách không ngắt — web phải gom thành dấu cách thường
@@ -94,7 +99,7 @@ export default async ({ sleep, out }) => {
       check(cands.length === 1 && Number(cands[0].querySelector('input').value) === s1.id && /dư 5 Gói/.test(txt(cands[0])) && /hàng thừa tách ra/.test(txt(cands[0])),
         `Hộp Đã giao bù chỉ có hàng dư ngoài hoá đơn, cùng món, đủ số (${cands.map(txt).join(' / ') || 'không có dòng'})`);
       check(!/CẢ DÒNG/.test(txt(f)) && /không đổi tiền/.test(txt(f)), `Hộp Đã giao bù nói rõ không đổi tiền (${txt(f).slice(0, 240)})`);
-      check(noOverflow(), 'Không tràn ngang (hộp Đã giao bù)');
+      check(noOverflow() && dlgOk(), 'Không tràn ngang (hộp Đã giao bù — đo chính hộp thoại)');
       f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');
       check(F1.status === 'xong' && s1.bu_followup_id === F1.id && !!done(F1) && /Đã giao bù/.test(txt(done(F1))) && /dư ngoài hoá đơn/.test(txt(done(F1))), `Lưu → Đã giao bù bằng hàng dư ngoài hoá đơn (${txt(done(F1)).slice(0, 180)})`);
       check(txt($('.ks-money .ks-kv')) === tien, `Tiền phải trả kho không đổi (${tien} → ${txt($('.ks-money .ks-kv'))})`);
