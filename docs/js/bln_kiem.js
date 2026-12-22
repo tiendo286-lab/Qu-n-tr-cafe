@@ -4,8 +4,8 @@
 // Chỉ chạy sau khi lấy file (thayMay ở hrm_may.js gọi), KHÔNG chạy lúc mở trang. Không tính lại luật (vùng khoá 2): số HRM từng dòng lấy từ
 // bangLuongNgay của tháng (napThang) qua soChot — cùng khoá dòng với lúc chốt.
 // deps = { rpc, napThang } do người gọi truyền (tệp này không nạp sb.js / hrm_may.js để chạy được bằng node khi thử).
-import { soChot } from './bln_ngay_tinh.js?v=2026.12.22.9';
-import { doiSo, kiemTom, soSauChot, trangSau } from './bln_sau_tinh.js?v=2026.12.22.9';
+import { soChot } from './bln_ngay_tinh.js?v=2026.12.22.10';
+import { doiSo, kiemTom, soSauChot, trangSau } from './bln_sau_tinh.js?v=2026.12.22.10';
 
 const C0 = (d) => ({ d, duyet: new Set(), boTich: new Set(), viec: [], bo: [], khop: [] });
 
