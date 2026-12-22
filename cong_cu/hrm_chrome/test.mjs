@@ -208,6 +208,8 @@ assert.equal(BCc.lam, true);
 assert.deepEqual(BCc.args, { cs: 'Milano coffee HS', ngay: '2026-12-01', ma: '901', ben: 'ca', vao: '12:30', ra: '17:30', phat: false, caHrm: 'Ca Chiều', tg: '12:30 - 17:30', ly: 'Bù cả ca theo phiếu ca web — anh Tiến chọn · M31' });
 assert.equal(BCc.loi, undefined);
 assert.equal(BCc.vi, 'Bù cả ca 12:30–17:30 01/12 · mã 901 · Milano coffee HS');
+// rà soát cuối 22/12: bù cả ca là bước cuối, sau mọi bù giờ (lượt chạy thử dừng ở bù cả ca không chặn bù giờ cùng lượt) — sổ đưa ca trước giờ cũng vậy
+assert.deepEqual(buocMay({ gio: [GC, G1, { ...GC, id: 33, maSo: 'M33' }] }).map((b) => b.ids[0]), [G1.id, 31, 33]);
 const BCp = buocMay({ gio: [{ ...GC, phat: true }] })[0];
 assert.equal(BCp.args.phat, true);
 assert.equal(BCp.vi, 'Bù cả ca 12:30–17:30 01/12 · mã 901 · Milano coffee HS · phạt quên');

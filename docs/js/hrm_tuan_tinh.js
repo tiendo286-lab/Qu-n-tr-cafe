@@ -215,7 +215,9 @@ export function viecTuan({ P = null, T = null, hrmLe = [], L = null, B = null, t
         const ung2 = thieu.filter((r) => !r.thu?.duyet && !r.nv?.duyet), coTm = (r) => !!r.nhan?.includes('tm'), xet = ung2.filter((r) => !coTm(r)), du = F === xet.length * PHAT_HRM_CA;
         for (const r of ung2.filter(coTm)) buCa(r, 'Ca trả tiền mặt ngoài HRM — bù thì HRM trả lương ca này lần nữa, máy không bù');
         for (const r of xet) {
-          const ly = du ? lyCa(r) : `HRM tự phạt ${vnd(F)}đ ở ${cs} ngày này, không khớp ${xet.length} ca thiếu chấm công (mỗi ca ${vnd(PHAT_HRM_CA)}đ — lịch dài / lịch khác?) — máy không bù, anh sửa tay trên HRM`;
+          // rà soát cuối 22/12: ngày người đó có hơn một ca (dòng) ở quán → không mời (tiện ích dễ bấm nhầm khối ca kia, phạt ở dòng mang phạt bị trừ hai lần)
+          const mot = tai.length > 1 ? `Hôm đó người này có ${tai.length} ca ở ${cs} — máy chỉ bù ngày có đúng một ca ở quán, anh sửa tay trên HRM` : '';
+          const ly = du ? lyCa(r) || mot : `HRM tự phạt ${vnd(F)}đ ở ${cs} ngày này, không khớp ${xet.length} ca thiếu chấm công (mỗi ca ${vnd(PHAT_HRM_CA)}đ — lịch dài / lịch khác?) — máy không bù, anh sửa tay trên HRM`;
           const hang = hangCa(r.ca);
           if (ly) buCa(r, ly);
           else buCa(r, `HRM có lịch mà không chấm công ca này, tự phạt ${vnd(PHAT_HRM_CA)}đ — anh chọn Máy bù cả ca (không phạt / phạt quên ${vnd(PHAT_BU_CA)}đ) hoặc xử lý như cũ`,

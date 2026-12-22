@@ -49,13 +49,14 @@ thêm phần lấy lại số liệu — phần còn lại do web tính, không 
 **Bù cả ca thiếu chấm công (bản 0.6, anh Tiến chốt 22/12/2026).** Nhân viên đi làm (phiếu ca web có giờ vào – ra) mà HRM có lịch không có
 công, HRM tự phạt 200.000đ → ở trang ngày anh bấm một trong hai nút "Máy bù cả ca · không phạt" / "Máy bù cả ca · phạt quên 40.000đ" rồi Chốt ngày.
 Máy (bước cuối, cùng chỗ bù giờ): Bảng chấm công › đúng một hàng theo mã › ô ngày › hộp **Thông tin công** (kiểm chi nhánh, ngày, ca; chưa có giờ
-vào / ra — đã đúng giờ thì báo "có sẵn") › đúng **một** nút Sửa / Thêm / Chấm / Bổ sung công › hộp có hai ô giờ **trống**: điền giờ vào – ra theo
+vào / ra — đã đúng giờ thì báo "có sẵn") › đúng **một** nút Sửa / Thêm / Bổ sung công (không bấm "Chấm công") › hộp có hai ô giờ **trống**: điền giờ vào – ra theo
 phiếu ca web, lý do "Bù cả ca theo phiếu ca web — anh Tiến chọn · M<số>", hai ô **Phạt quên check-in / check-out** cùng tích (có phạt) hoặc cùng
 bỏ (không phạt) › Lưu lại › nạp lại, mở Thông tin công kiểm giờ vào / ra. Ô có khối giờ khác, có quên chấm, hộp khác dự kiến → dừng, báo lỗi,
 không đoán. Không bao giờ bấm **Xóa công**; không Hoàn lại được (sai thì sửa tay trên HRM).
 **CHƯA thử trên HRM thật** (chưa thấy hộp HRM của ô có lịch mà chưa có công) → mặc định máy **chạy thử**: đi hết các bước, điền xong rồi
 **dừng trước Lưu lại**, đóng hộp không lưu, việc ghi lỗi "Chế độ thử bù cả ca (chưa lưu gì trên HRM): <các hộp / nút máy thấy và đã điền>". Anh
-xem đúng thì tích **"Cho máy bù cả ca thật"** ở cửa sổ tiện ích rồi bấm **Thử lại** ở trang ngày. Web chỉ đưa việc bù cả ca cho tiện ích từ bản
+Chạy thử chỉ bấm nút **Sửa công** (nút khác: dừng trước khi bấm, báo tên nút); ô đã có đúng giờ cũng chỉ báo, **không** đóng việc "có sẵn".
+Bù cả ca là bước **cuối** của lượt (sau mọi bù giờ). Anh xem đúng thì tích **"Cho máy bù cả ca thật"** ở cửa sổ tiện ích rồi bấm **Thử lại** ở trang ngày. Web chỉ đưa việc bù cả ca cho tiện ích từ bản
 0.6.0 (bản cũ: web báo "cài lại tiện ích", việc vẫn chờ).
 
 - Lỗi một bước: việc đó ghi "lỗi", dừng cả lượt (việc chưa làm vẫn chờ), 1 giờ sau mới thử lại. Việc Chủ vừa huỷ giữa lượt thì bỏ qua.

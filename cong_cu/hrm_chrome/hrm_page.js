@@ -545,11 +545,23 @@ export async function hrmPage(lenh, args) {
           const sai = [tt['Chi nhánh'] !== cs && `chi nhánh "${tt['Chi nhánh']}"`, tt['Ngày tính công'] !== dmy && `ngày "${tt['Ngày tính công']}"`,
             !caKhop(tt['Ca làm việc'], caHrm) && `ca "${tt['Ca làm việc'] || ''}" (cần ${caHrm})`].filter(Boolean);
           if (sai.length) throw Error(`Hộp Thông tin công không khớp việc: ${sai.join(', ')} — ${noi}. Máy không sửa.`);
-          if (gv.startsWith(vaoCa) && gr.startsWith(raCa)) { await dongHet(); return { da_co: true }; }   // lượt trước đã lưu rồi đứt trước khi báo web
+          if (gv.startsWith(vaoCa) && gr.startsWith(raCa)) {   // lượt trước đã lưu rồi đứt trước khi báo web
+            await dongHet();
+            // chạy thử: KHÔNG đóng việc "có sẵn" (chưa biết hộp Thông tin công của ô chưa có công hiện gì — có thể là giờ lịch) — báo để anh / em xem (rà soát cuối 22/12)
+            if (args.thu) return { thu: true, vi: `ô ${dmy} mã ${ma} hiện "${txt(o) || 'trống'}" › Thông tin công ${tt['Ca làm việc'] || ''}, trạng thái "${tt['Trạng thái'] || ''}", giờ vào "${gv}", ra "${gr}" — trùng giờ cần bù, máy chưa bấm gì, chưa đóng việc`.slice(0, 320) };
+            return { da_co: true };
+          }
           if (coGio(gv) || coGio(gr)) throw Error(`Ô ngày đã có công (vào "${gv}", ra "${gr}") — ${noi}. Bù cả ca chỉ làm ô chưa có công; máy không sửa.`);
-          const nuts = [...hTT.querySelectorAll('button')].filter((b) => vis(b) && /^(Sửa công|Thêm công|Chấm công|Bổ sung công)$/.test(txt(b)));
-          if (nuts.length !== 1) throw Error(`Hộp Thông tin công ${nuts.length ? `có ${nuts.length} nút sửa / thêm công` : 'không có nút Sửa / Thêm công'} (nút đang có: ${[...hTT.querySelectorAll('button')].filter(vis).map(txt).filter(Boolean).join(', ') || 'không'}) — ${noi}. Máy không đoán.`);
+          // nút mở hộp sửa: KHÔNG có "Chấm công" (có thể chấm công ngay, không mở hộp — rà soát cuối 22/12)
+          const nutCo = [...hTT.querySelectorAll('button')].filter(vis).map(txt).filter(Boolean).join(', ') || 'không';
+          const nuts = [...hTT.querySelectorAll('button')].filter((b) => vis(b) && /^(Sửa công|Thêm công|Bổ sung công)$/.test(txt(b)));
+          if (nuts.length !== 1) throw Error(`Hộp Thông tin công ${nuts.length ? `có ${nuts.length} nút sửa / thêm công` : 'không có nút Sửa / Thêm công'} (nút đang có: ${nutCo}) — ${noi}. Máy không đoán.`);
           tenNut = txt(nuts[0]);
+          // chạy thử chỉ bấm "Sửa công" (đã thấy trên HRM thật 17/12: mở hộp, chưa lưu gì); nút khác → dừng trước khi bấm, báo nút + Thông tin công
+          if (args.thu && tenNut !== 'Sửa công') {
+            await dongHet();
+            return { thu: true, vi: `ô ${dmy} mã ${ma} hiện "${txt(o) || 'trống'}" › Thông tin công ${tt['Ca làm việc'] || ''}, trạng thái "${tt['Trạng thái'] || ''}" › nút "${tenNut}" (nút đang có: ${nutCo}) — chạy thử chưa bấm nút này`.slice(0, 320) };
+          }
           bam(nuts[0]);
           const f = await cho(() => hopThoai(RE_SUA), 8000, `Bấm "${tenNut}" nhưng HRM không mở hộp sửa công (hộp đang mở: ${[...document.querySelectorAll('.modal.show')].filter(vis).map((m) => `"${txt(m.querySelector('h5'))}"`).join(', ') || 'không'}).`);
           h5 = txt(f.querySelector('h5'));

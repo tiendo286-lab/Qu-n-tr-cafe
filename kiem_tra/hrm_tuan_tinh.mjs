@@ -517,8 +517,12 @@ const BO = { reason: 'bo_ca', reason_label: 'Bỏ ca', fine: 200000, shift: 'T�
       && !viecVoiB(V, []).some((x) => x.k === 'ca:931:7'), 'BC8. việc bù cả ca đã vào sổ → còn đúng (phạt theo nút đã chọn); chưa vào sổ → không tự thêm'); }
   // BC3–BC4: hai ca thiếu cùng quán
   { const A = chay({ W: [sang(), chieu()], ngay: [Q(400000)] }), Z = chay({ W: [sang(), chieu()], ngay: [Q(200000)] });
-    ok(caB(A).length === 2 && caB(A).every(laBuCa) && tim(A.bo, 'ca:941:7')?.gio?.vao === '06:45' && tim(A.bo, 'ca:931:7')?.gio?.ra === '17:30',
-      `BC3. hai ca thiếu, HRM phạt 400.000đ → hai mục mời, mỗi ca một việc (${JSON.stringify(caB(A).map((b) => b.k))})`);
+    // rà soát cuối (Final: Ruling): ngày có hơn một ca của người đó ở quán → không mời (tiện ích bấm nhầm khối, dòng mang phạt trừ hai lần) — ghi lý do
+    ok(caB(A).length === 2 && caB(A).every((b) => !laBuCa(b) && !('gio' in b) && /đúng một ca/.test(b.vi)),
+      `BC3. hai ca thiếu cùng quán, HRM phạt 400.000đ → không mời, ghi lý do một ca (${JSON.stringify(caB(A).map((b) => [b.k, b.vi]))})`);
+    const S1 = chay({ W: [sang(), chieu()], ca: [MA7, MA8, hc('007', N, 'HS', 'Ca Sáng')], ngay: [Q(200000)] }), c1 = tim(S1.bo, 'ca:931:7');
+    ok(c1 && !laBuCa(c1) && !('gio' in c1) && /đúng một ca/.test(c1.vi) && !tim(S1.bo, 'ca:941:7'),
+      `BC3b. ca Sáng có chấm công + ca Chiều thiếu cùng quán, HRM phạt 200.000đ → không mời ca Chiều, ghi lý do một ca (${JSON.stringify(caB(S1).map((b) => [b.k, b.vi]))})`);
     ok(caB(Z).length === 2 && caB(Z).every((b) => !laBuCa(b) && !('gio' in b) && /không khớp/.test(b.vi)), `BC4. hai ca thiếu mà HRM phạt 200.000đ (lịch dài?) → không mời, ghi lý do (${caB(Z)[0]?.vi})`); }
   // BC5: tiền mặt / thiếu giờ ra / đã tích Thử việc, Nghỉ việc
   { const tm = chay({ W: [chieu({}, { tm: true, cash: 100000 })], ngay: [Q(200000)] }), b = tim(tm.bo, 'ca:931:7');

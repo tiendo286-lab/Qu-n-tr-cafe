@@ -210,7 +210,8 @@ export function buocMay(V) {
     else if (b.ma.some((m) => !m)) b.loi = 'Dòng phiếu thiếu mã nhân viên — máy không làm.';
     out.push(b);
   }
-  for (const g of V?.gio || []) {   // 0.3.0: bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công; lý do trên HRM kết thúc bằng mã sổ
+  // bù cả ca xếp sau mọi bù giờ (rà soát cuối 22/12): lượt chạy thử dừng ở bù cả ca không chặn bù giờ cùng lượt; sort giữ thứ tự sổ trong mỗi nhóm
+  for (const g of [...(V?.gio || [])].sort((a, b) => (a?.ben === 'ca') - (b?.ben === 'ca'))) {   // 0.3.0: bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công; lý do trên HRM kết thúc bằng mã sổ
     const ma = String(g.ma ?? '').trim(), ben = g.ben === 'vao' ? 'vào' : 'ra', gioOk = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x ?? ''));
     if (g.ben === 'ca') {   // 0.6.0 (anh Tiến chốt 22/12): bù CẢ CA thiếu chấm công — ô có lịch HRM chưa có công; vào – ra theo phiếu ca web; phạt quên do anh chọn
       const b = { lenh: 'gio', url: GOC + 'timesheet', ids: [Number(g.id)], lam: true,
