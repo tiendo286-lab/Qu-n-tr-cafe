@@ -309,6 +309,7 @@ Mục tiêu anh Tiến đặt: **dễ hiểu, dễ làm, không bao giờ sai s�
 - Kế toán: thêm danh sách "Ca còn thiếu"; **10:00 sáng hôm sau** web báo kế toán các ca hôm trước còn thiếu file Fabi / CK ngân hàng.
 - File Fabi hoặc số ngân hàng sửa sau khi đã đối soát → tự mở lại đối soát (như hiện nay).
 - **Lela Box (LLB)**: để sau — tạm đối soát như hiện nay (không chờ).
+- **22/12/2026 (anh Tiến: "Có, làm luôn") — báo đỏ khi quá 1 ngày chưa có file Fabi** (tệp `331_bao_thieu_file_fabi.sql`, hàm `app_fabi_tre`, web 2026.12.22.2): đầu trang Chốt ca, người có quyền Kế toán / Đối soát thấy "⚠ Chưa có file Fabi từ ngày …" kèm số ca, số ngày, các quán (quản lý chỉ thấy cơ sở của mình); Chủ được chỉ mở tiện ích Đồng bộ C02, người khác "Báo Chủ"; có đường sang File ca Fabi. Quá hạn = ca có phiếu mà chưa có file Fabi, của ngày trước hôm qua, hoặc hôm qua khi đã qua 10:00 (tiện ích tự chạy từ 08:15); xét 14 ngày. Lý do: 19–22/12 Fabi trên máy tải tự động bị đăng xuất, 48 ca không đối soát được, trang chỉ ghi "chờ kế toán" nên không ai biết. Cùng đợt: tiện ích 0.3.11 tự đăng nhập lại Fabi bằng tài khoản riêng anh lưu trên máy (xem README tiện ích).
 
 ## 5p. Số dư đầu ca: web nhận cả 2 cách — CHỐT và ĐÃ LÀM 12/11/2026 (`supabase/45_so_du_dau_ca_2_cach.sql`)
 - Ca sáng: Số dư đầu luôn 1.000.000 (khác thì ghi lý do — như cũ).

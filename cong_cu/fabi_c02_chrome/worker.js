@@ -23,12 +23,56 @@ async function save(s, expectedStopVersion) {
 async function alarmSetup() {
   if (!await chrome.alarms.get('c02-clock')) await chrome.alarms.create('c02-clock', { periodInMinutes: 15 });
 }
+// 0.3.11 (anh Tiến 22/12/2026, sau 4 ngày Fabi bị đăng xuất không ai biết): tự đăng nhập lại Fabi bằng tài khoản riêng
+// anh gõ ở khung tiện ích. Tài khoản nằm ở khoá riêng 'fabiLogin' của Chrome trên máy này — KHÔNG nằm trong state
+// (web đọc state qua cầu nối), không ghi vào nhật ký, không gửi đi đâu ngoài trang đăng nhập Fabi.
+// Sai mật khẩu thì 30 phút sau mới thử lại (tránh Fabi khoá tài khoản); vừa đăng nhập xong lại bị đá ra thì dừng, báo anh.
+let LOGIN_WAIT = 25000;
+const LOGIN_PAUSE = 30 * 60 * 1000, LOGIN_AGAIN = 3 * 60 * 1000;
+const isLoginUrl = (url) => /^https:\/\/fabi\.ipos\.vn\/(micro\/)?login/.test(url || '');
+const hhmm = (t) => new Date(t + 7 * 3600e3).toISOString().slice(11, 16);
+async function loginLog(x) {
+  const old = (await chrome.storage.local.get('fabiLoginLog')).fabiLoginLog || {};
+  await chrome.storage.local.set({ fabiLoginLog: { ...old, ...x } });
+}
+// Tab Fabi đang ở trang đăng nhập → tự đăng nhập. Trả true khi vừa đăng nhập được (bước đang làm phải chạy lại từ đầu).
+async function fabiLogin(tabId) {
+  if (!isLoginUrl((await chrome.tabs.get(tabId)).url)) return false;
+  const { fabiLogin: acc, fabiLoginLog: log = {} } = await chrome.storage.local.get(['fabiLogin', 'fabiLoginLog']);
+  if (!acc?.user || !acc?.pass) throw Error('Fabi bị đăng xuất. Đăng nhập lại Fabi trên Chrome, hoặc lưu tài khoản tự đăng nhập ở cuối khung tiện ích.');
+  // Fabi từ chối đăng nhập tự động (câu báo "không hỗ trợ đăng nhập từ trình duyệt tự động") → thôi hẳn, không thử lại,
+  // không tìm cách lách; anh đăng nhập tay. Lưu lại tài khoản ở khung tiện ích thì mới thử lại.
+  if (log.blocked && log.failAt > (acc.at || 0)) throw Error(`Fabi bị đăng xuất và không cho tiện ích tự đăng nhập (${log.msg}). Anh đăng nhập tay Fabi trên Chrome.`);
+  if (log.failAt && log.failAt > (acc.at || 0) && Date.now() - log.failAt < LOGIN_PAUSE) {
+    throw Error(`Fabi bị đăng xuất; lần tự đăng nhập lúc ${hhmm(log.failAt)} không được (${log.msg || 'chưa rõ'}). Kiểm tra tài khoản đã lưu ở khung tiện ích — 30 phút sau tự thử lại.`);
+  }
+  if (log.okAt && Date.now() - log.okAt < LOGIN_AGAIN) throw Error('Vừa tự đăng nhập Fabi xong lại bị đăng xuất — có thể tài khoản này đang đăng nhập ở nơi khác.');
+  await chrome.tabs.update(tabId, { active: true });
+  const r = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: fabiPage, args: ['login', { user: acc.user, pass: acc.pass }] });
+  const res = r?.[0]?.result;
+  if (res?.pageError) { await loginLog({ failAt: Date.now(), msg: res.pageError }); throw Error(res.pageError); }
+  const end = Date.now() + LOGIN_WAIT;
+  while (Date.now() < end) {
+    await new Promise((ok) => setTimeout(ok, 500));
+    const t = await chrome.tabs.get(tabId);
+    if (!isLoginUrl(t.url) && t.status === 'complete') { await loginLog({ okAt: Date.now(), failAt: 0, msg: '' }); return true; }
+  }
+  let msg = '';
+  try { msg = (await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: fabiPage, args: ['loginMsg', {}] }))?.[0]?.result?.msg || ''; } catch (_) { /* trang đổi giữa chừng */ }
+  msg = msg || 'vẫn ở trang đăng nhập';
+  const blocked = /tự động/i.test(msg);
+  await loginLog({ failAt: Date.now(), msg, blocked });
+  if (blocked) throw Error(`Fabi không cho tiện ích tự đăng nhập (${msg}). Anh đăng nhập tay Fabi trên Chrome.`);
+  throw Error(`Tự đăng nhập Fabi chưa được: ${msg}. Kiểm tra tài khoản đã lưu ở khung tiện ích.`);
+}
+const relogin = () => Object.assign(Error('Fabi bị đăng xuất — tiện ích đã tự đăng nhập lại, đang chạy tiếp…'), { relogin: true });
 async function execute(tabId, func, args) {
   // Fabi trì hoãn tải dữ liệu của tab nền. Đưa tab cần xử lý ra trước rồi mới chờ nội dung.
   await chrome.tabs.update(tabId, { active: true });
   const tab = await chrome.tabs.get(tabId);
   const expected = func === fabiPage ? 'https://fabi.ipos.vn/' : MILANO;
   if (!tab.url?.startsWith(expected)) throw Error('Tab tự động bị chuyển trang hoặc cần đăng nhập lại.');
+  if (func === fabiPage && await fabiLogin(tabId)) throw relogin();
   const r = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func, args });
   // Bấm mã ca làm Fabi tải trang mới, nên ngữ cảnh cũ có thể bị hủy trước khi trả kết quả.
   if (func === fabiPage && args[0] === 'open' && r[0]?.result == null) {
@@ -40,7 +84,10 @@ async function execute(tabId, func, args) {
     }
   }
   if (r.length !== 1 || r[0].result == null) throw Error('Trang chưa trả kết quả kiểm tra.');
-  if (r[0].result.pageError) throw Error(r[0].result.pageError);
+  if (r[0].result.pageError) {
+    if (func === fabiPage && await fabiLogin(tabId)) throw relogin();   // bị đá về trang đăng nhập giữa chừng
+    throw Error(r[0].result.pageError);
+  }
   return r[0].result;
 }
 async function navigate(tabId, url) {
@@ -326,8 +373,8 @@ async function drive() {
         const fresh = await read();
         // Không tiếp tục ghi checkpoint khi người dùng đã bấm dừng.
         if (fresh.run?.status !== 'running') break;
-        s.run.attempts++;
-        s.run.message = `Chưa hoàn tất: ${e.message}`;
+        if (!e.relogin) s.run.attempts++;   // 0.3.11: lần tự đăng nhập lại không tính vào 3 lần thử
+        s.run.message = e.relogin ? e.message : `Chưa hoàn tất: ${e.message}`;
         if (s.run.attempts >= 3) {
           if (s.run.mode === 'audit' && ['list', 'detail', 'check'].includes(s.run.phase) && (s.run.skips || 0) < 2) await auditSkip(s.run, e);
           else s.run.status = 'error';

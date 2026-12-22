@@ -20,6 +20,14 @@
 <label><input type="checkbox" id="enabled"> Tự chạy hằng ngày từ 08:15: lấy hôm qua, rồi tự bù ca lỗi cả tháng; lỗi thì 1 giờ sau tự thử lại</label>
 <p class="note">Lấy bù ngày đã lỡ: chọn ngày ở trên rồi bấm 1, xong bấm 2 như thường — mỗi lần một ngày, lùi tối đa 31 ngày.</p>
 <p class="note">Chrome cần mở và máy có mạng. Khi máy thức dậy sau 08:15, tiện ích kiểm tra chạy bù trong ngày. Bộ file được giữ tạm trong phiên Chrome; Chrome có thể hỏi thêm quyền tải nhiều file vào thư mục tải xuống.</p>
-<p class="note">Lỗi hoặc hết phiên đăng nhập sẽ hiện dấu ! trên tiện ích. Mở lại Fabi/Milano, đăng nhập rồi chạy kiểm tra lại.</p>
+<p class="note">Lỗi hoặc hết phiên đăng nhập sẽ hiện dấu ! trên tiện ích. Fabi bị đăng xuất thì tiện ích tự đăng nhập lại nếu đã lưu tài khoản ở dưới; Milano bị đăng xuất thì mở lại Milano, đăng nhập rồi chạy kiểm tra lại.</p>
+<details id="login"><summary>Tự đăng nhập Fabi khi bị đăng xuất</summary>
+<p class="note">Dùng tài khoản Fabi riêng cho máy này, chỉ có quyền xem báo cáo. Tài khoản chỉ lưu trong Chrome của máy này — không lên web Milano, không gửi đi đâu ngoài trang đăng nhập Fabi. Sai mật khẩu thì 30 phút sau mới thử lại.</p>
+<p id="loginnow" class="note"></p>
+<label class="day">Tài khoản Fabi<input id="fluser" autocomplete="off" spellcheck="false"></label>
+<label class="day">Mật khẩu<input id="flpass" type="password" autocomplete="new-password"></label>
+<button id="flsave">Lưu tài khoản</button>
+<button id="fldel" class="alt">Xoá tài khoản đã lưu</button>
+<p id="flerr" role="alert"></p></details>
 <p id="error" role="alert"></p><details><summary>Ca đã xử lý</summary><ul id="results"></ul></details>
 </main><script type="module" src="popup.js"></script></html>

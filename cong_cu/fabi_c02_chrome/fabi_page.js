@@ -276,10 +276,39 @@ export async function fabiPage(command, args = {}) {
   };
 
   if (location.hostname !== 'fabi.ipos.vn') throw Error('Không phải trang Fabi.');
+  // 0.3.11 (22/12/2026): Fabi bị đăng xuất → phần chạy nền gửi tài khoản anh lưu ở khung tiện ích, trang này điền và bấm Đăng nhập.
+  // Không trả lại, không ghi lại tài khoản / mật khẩu; phần chạy nền tự theo dõi tab đã rời trang đăng nhập chưa.
+  if (command === 'login') {
+    if (!/login/.test(location.pathname)) return { submitted: false };
+    const shown = [...document.querySelectorAll('input')].filter(visible);
+    const pass = shown.find((i) => i.type === 'password');
+    const user = pass && shown.filter((i) => /^(text|email|tel)$/.test(i.type) && after(i, pass)).at(-1);
+    if (!pass || !user) throw Error(`Không thấy ô tài khoản / mật khẩu trên trang đăng nhập Fabi (ô: ${sig(user)} · ${sig(pass)}).`);
+    // Ô nhập của React chỉ nhận giá trị gán qua bộ gán gốc + sự kiện input.
+    const put = (el, v) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    put(user, String(args.user || '')); put(pass, String(args.pass || ''));
+    await sleep(300);
+    const btn = (pass.form && [...pass.form.querySelectorAll('button[type=submit],input[type=submit]')].find(visible))
+      || [...document.querySelectorAll('button')].find((b) => visible(b) && clean(b.textContent) === 'Đăng nhập');
+    if (!btn) throw Error('Không thấy nút Đăng nhập của Fabi.');
+    btn.click();
+    return { submitted: true };
+  }
+  if (command === 'loginMsg') {
+    // Câu báo của Fabi sau khi bấm Đăng nhập (vd sai mật khẩu) — chỉ đọc chữ đang hiện, không đọc ô nhập.
+    const box = [...document.querySelectorAll('[role=alert],[class*=error],[class*=Error],[class*=message],[class*=toast],[class*=notif]')]
+      .filter((el) => visible(el) && !el.querySelector('input')).map((el) => clean(el.innerText)).filter((t) => t && t.length < 200);
+    return { msg: box[0] || '' };
+  }
   if (/login/.test(location.pathname)) throw Error('Fabi cần đăng nhập lại trên tab vừa mở.');
 
   if (command === 'list') {
-    await wait(() => grid(), 'Chưa mở được danh sách C02. Fabi có thể cần đăng nhập.');
+    // 0.3.11: Fabi đá về trang đăng nhập sau khi đã tải (trang một khung) → báo ngay, phần chạy nền tự đăng nhập lại.
+    await wait(() => grid() || /login/.test(location.pathname), 'Chưa mở được danh sách C02. Fabi có thể cần đăng nhập.');
+    if (/login/.test(location.pathname)) throw Error('Fabi cần đăng nhập lại trên tab vừa mở.');
     // Luôn yêu cầu chọn hết cơ sở; không tự đoán một bộ lọc thiếu cơ sở.
     await wait(() => /4\s*\/\s*4/.test(document.body.innerText), 'Phạm vi Fabi chưa đủ 4/4 cơ sở. Chọn tất cả cơ sở rồi chạy lại.');
     if (!reportIs()) await chooseDay();

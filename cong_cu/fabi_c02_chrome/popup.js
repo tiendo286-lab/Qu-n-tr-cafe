@@ -93,6 +93,32 @@ try {
     $('#reload').onclick = () => chrome.runtime.reload();
   }
 } catch (_) { /* không đọc được tệp: bỏ qua */ }
+// 0.3.11: tài khoản tự đăng nhập Fabi — ghi thẳng vào Chrome của máy này (khoá riêng, không nằm trong state web đọc được).
+// Không bao giờ hiện lại mật khẩu đã lưu.
+const hhmm = (t) => new Date(t + 7 * 3600e3).toISOString().slice(11, 16) + ' ' + vnDate(new Date(t + 7 * 3600e3).toISOString().slice(0, 10)).slice(0, 5);
+async function showLogin() {
+  const { fabiLogin: acc, fabiLoginLog: log = {} } = await chrome.storage.local.get(['fabiLogin', 'fabiLoginLog']);
+  const bits = [acc?.user ? `Đã lưu tài khoản ${acc.user}.` : 'Chưa lưu tài khoản — Fabi bị đăng xuất thì phải đăng nhập tay.'];
+  if (acc?.user && log.okAt) bits.push(`Tự đăng nhập được lúc ${hhmm(log.okAt)}.`);
+  if (acc?.user && log.failAt && log.failAt > (acc.at || 0)) bits.push(`Lần tự đăng nhập lúc ${hhmm(log.failAt)} không được: ${log.msg || 'chưa rõ'}.`);
+  $('#loginnow').textContent = bits.join(' ');
+  $('#fldel').disabled = !acc?.user;
+  if (acc?.user && !$('#fluser').value) $('#fluser').value = acc.user;
+}
+$('#flsave').onclick = async () => {
+  const user = $('#fluser').value.trim(), pass = $('#flpass').value;
+  if (!user || !pass) { $('#flerr').textContent = 'Nhập đủ tài khoản và mật khẩu.'; return; }
+  await chrome.storage.local.set({ fabiLogin: { user, pass, at: Date.now() } });
+  await chrome.storage.local.remove('fabiLoginLog');   // tài khoản mới: lần thử sai cũ không chặn nữa
+  $('#flpass').value = ''; $('#flerr').textContent = '';
+  await showLogin();
+};
+$('#fldel').onclick = async () => {
+  await chrome.storage.local.remove(['fabiLogin', 'fabiLoginLog']);
+  $('#fluser').value = ''; $('#flpass').value = ''; $('#flerr').textContent = '';
+  await showLogin();
+};
+await showLogin();
 $('#day').onchange = (e) => { chosen = e.target.value; if (last) show(last); };
 $('#preview').onclick = () => act('preview', { day: chosen });
 $('#upload').onclick = () => act('upload');

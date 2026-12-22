@@ -103,3 +103,4 @@ cp "$D/flow_hrm_may.js" "$W/test/"   # 16/12: máy sửa HRM cho tuần đã ch�
 cp "$D/flow_hrm_go.js" "$W/test/"   # 18/12: phần 4 — máy gỡ lịch HRM khi HRM tự phạt mà web không phạt (tệp 317)
 cp "$D/flow_hh301.js" "$W/test/"   # 09/12: hàng hoá theo người được giao việc hàng (tệp 301)
 cp "$D/flow_t266.js" "$D/flow_t273g.js" "$W/test/"   # 02–03/12: Order / Lịch tổng / Lịch cố định / Bảng công (tệp 266) · nút thấp, tràn ngang màn hẹp — trước quên khai (17/12)
+cp "$D/flow_ft331.js" "$W/test/"   # 22/12: Chốt ca báo đỏ khi quá 1 ngày chưa có file Fabi (tệp 331)
