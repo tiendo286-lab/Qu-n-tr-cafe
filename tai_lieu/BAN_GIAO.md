@@ -3,6 +3,13 @@
 > Sổ ghi mục MỚI NHẤT ở trên. Ghi chép trước 12/12/2026 đã chuyển nguyên văn sang `tai_lieu/luu_tru/` — trước 09/12: `BAN_GIAO_den_2026-12-08.md`; 09/12 – 11/12: `BAN_GIAO_2026-12-09_den_2026-12-11.md` (tìm bằng `grep -n`).
 > Sổ dài quá ~120 KB thì chuyển phần cũ hơn 1 tuần sang một tệp lưu trữ mới trong `tai_lieu/luu_tru/` — nguyên văn, không xoá (anh Tiến chốt 16/12/2026: "web nhẹ khi sửa").
 
+**22/12 tối — CHỐT CA NHẦM CƠ SỞ: HỎI LẠI KHI SỐ DƯ ĐẦU TRÙNG QUÁN KHÁC + NÚT CHUYỂN PHIẾU** — tệp 335 chạy thật 22/12 ~22:15, nhánh `chot-ca-nham-co-so` (worktree `~/Milano_wt/chot-ca-nham-co-so`); anh: "Chốt" (sau vụ ca Chiều 20/12 ĐK – HS). Tự đưa lên theo luật 07/12 (không đổi cách tính tiền / công / quyền).
+- Gốc lỗi 20/12: nhân viên đổi ca (làm HS), trang Chốt ca nhớ quán lần trước (ĐK) → mở phiếu ĐK, gõ số máy Fabi HS. Người ngoài lịch vẫn chốt được (luật tệp 182) nên không có gì cản.
+- Anh chốt: KHÔNG chặn theo lịch (đổi ca chưa kịp đổi lịch vẫn phải chốt được); chỉ hỏi khi số dư đầu trùng đúng tiền ca trước của quán khác. Chi tiết luật: `TINH_NANG_DA_CHOT.md` mục 5m, dòng "Chốt ca nhầm cơ sở".
+- Chạy thử tự hoàn tác trên máy thật: phiếu ĐK Chiều 20/12 + 1.806.000 → hàm trả HS (đúng vụ cũ); 3.096.000 / 1.000.000 → không hỏi; chuyển phiếu đã gửi → chặn.
+- Xử lý số liệu 20/12: anh chọn đưa các bước để quản lý tự sửa trên web (không sửa máy chủ) — em đã gửi các bước trong chat 22/12.
+- `flow_cc241` hỏng ở bước "ca Tối chưa tới giờ" khi chạy sau ~17:30 — hỏng y vậy trên `origin/main` (bài phụ thuộc giờ thật, không do 335).
+
 **22/12 khuya (sau .22.4) — trang lương: anh thử thật, sửa 3 chỗ hiển thị** (chọn bằng nút): dải ngày ghi "QLT ✓" / "QLT còn N" (Quản lý tổng duyệt xong hết buổi chưa); ô cơ sở luôn ghi "Định biên n · có m" + dòng HRM · trả ngoài…; nút "Lấy lại số liệu HRM" ẩn hẳn ở máy chưa cài tiện ích. Chi tiết mục 5l11 của `TINH_NANG_DA_CHOT.md`. Bài thử: N7q (`bln_ngay_tinh.mjs`), F1d + F3c (`flow_bln_ngay`, thêm `__BLN_DB` định biên giả cho ngày D), `flow_hrm_nap` 1 + 7 kiểm tra cả `getComputedStyle`.
 - Bài học: `.btn` đặt `display:inline-flex` nên thuộc tính `hidden` KHÔNG ẩn được nút (trình duyệt ưu tiên CSS của trang) — ẩn nút có class `.btn` thì đặt cả `style.display = 'none'`; bài thử kiểm tra `.hidden` không bắt được lỗi này, phải xem `getComputedStyle(...).display`.
 - Cùng tối: tiện ích HRM chép bản 0.5.0 vào thư mục cài khi Chrome đang chạy bản cũ → trang báo "máy này chưa cài tiện ích" tới khi anh tải lại tiện ích ở `chrome://extensions`; tải lại xong máy Tính lại lương + lấy file 21:58–21:59 bình thường. Lần sau chép tiện ích mới thì nhắc anh tải lại ngay.

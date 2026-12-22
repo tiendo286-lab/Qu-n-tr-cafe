@@ -308,10 +308,11 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
       <div class="kv"><div>Cơ sở</div><div>${R.branch_code || ''} ${R.branch_name || ''}</div><div>Ca</div><div>${R.shift} · ${dmy(R.work_date)}</div></div>
       ${tienOther ? html`<div class="alert info"><strong>${PT.tien.claimed_name}</strong> đang chốt ca này (nhận lúc ${dt(PT.tien.claimed_at)}). Hàng kho tổng tới thì nhận ở trang Nhận hàng hoá.</div>
         ${P.can_claim ? html`<button type="button" class="btn secondary" id="cm-force">Nhận lại việc chốt ca này</button>` : ''}`
-        : html`<button type="button" class="btn" id="cm-claim">Tôi chốt ca này</button>`}`,
+        : html`${ngoaiLich() ? html`<div class="alert warn cm-ngoailich" style="margin:0">Bạn <b>không có tên trong lịch ca ${R.shift} ở ${R.branch_code || ''}</b> hôm nay. Xem lại đúng cơ sở bạn đang làm trước khi bấm “Tôi chốt ca này” — đổi ca vẫn chốt được bình thường. <a href="#/ca?ngay=${R.work_date}">Chọn cơ sở khác ›</a></div>` : ''}
+          <button type="button" class="btn" id="cm-claim">Tôi chốt ca này</button>`}`,
     1: () => html`<div class="st-meta">Danh sách lấy sẵn từ lịch. Chỉ sửa chỗ khác thực tế.</div>
       ${V.staff.length ? '' : html`<div class="st-meta">Lịch chưa xếp ai cho ca này — thêm người làm bên dưới.</div>`}
-      ${notInCa() ? html`<div class="alert info cm-notinca" style="margin:0">Bạn <b>không có tên trong lịch</b> ca này (có thể quản lý chưa đổi kịp lịch). Nếu bạn làm ca này, thêm tên mình ở mục <b>THÊM NGƯỜI LÀM HỘ</b> bên dưới; người có tên mà nghỉ thì bấm <b>Nghỉ</b> và ghi lý do.</div>` : ''}
+      ${notInCa() ? html`<div class="alert info cm-notinca" style="margin:0">Bạn <b>không có tên trong lịch</b> ca này ở <b>${R.branch_code || ''}</b> (có thể quản lý chưa đổi kịp lịch). Nếu bạn làm ca này, thêm tên mình ở mục <b>THÊM NGƯỜI LÀM HỘ</b> bên dưới; người có tên mà nghỉ thì bấm <b>Nghỉ</b> và ghi lý do.</div>` : ''}
       ${V.staff.map((s, i) => html`<div class="cm-person"><div class="cm-ph"><div><strong>${s.code} – ${s.name}</strong> <span class="st-meta">${s.role || ''}${s.source === 'lich' ? '' : ' · làm hộ / phát sinh'}</span>
           ${Number(s.cash_paid) > 0 ? html` <span class="pill info">Trả lương tiền mặt</span>` : ''}</div>
         <div class="cm-seg" role="group" aria-label="${s.name} có làm không"><button type="button" data-w="${i}" data-v="1" aria-pressed="${s.worked}">Có làm</button><button type="button" data-w="${i}" data-v="0" aria-pressed="${!s.worked}">Nghỉ</button></div></div>
@@ -396,6 +397,43 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
   const hasCover = () => V.staff.some((x) => !x.worked || x.source !== 'lich');
   // việc #11 (tệp 182): người chốt không có tên trong danh sách ca (quản lý chưa đổi kịp lịch) → nhắc tự thêm tên mình
   const notInCa = () => tienMine && !managerClose && !!state.me?.employee_id && !V.staff.some((x) => Number(x.employee_id) === Number(state.me.employee_id));
+  // tệp 335 (anh Tiến chốt 22/12): trước khi nhận chốt — người không có tên trong lịch ca này thấy rõ đang ở cơ sở nào (không chặn: đổi ca vẫn chốt được)
+  const ngoaiLich = () => !tienMine && !managerClose && !!state.me?.employee_id && !V.staff.some((x) => Number(x.employee_id) === Number(state.me.employee_id));
+  // tệp 335: số dư đầu trùng đúng tiền ca trước của CƠ SỞ KHÁC để lại → hỏi lại "bạn đang làm ở cơ sở nào?" (không chặn). Máy chủ chỉ trả
+  // tên cơ sở trùng, không trả số tiền của cơ sở khác; lỗi mạng / máy chủ chưa có hàm → bỏ qua, chốt tiếp như cũ.
+  const CS = { amt: null, list: [] };
+  const csCan = () => tienMine && !waiting && !first && V.f.ipos_opening !== null && V.f.ipos_opening > 0 && V.f.ipos_opening !== GOI_DAU
+    && !(expStart && V.f.ipos_opening === expStart.v) && V.csOk !== V.f.ipos_opening;
+  async function coSoDung() {   // true = chốt tiếp ở phiếu này; false = dừng lại (đóng hộp, hoặc đã chuyển sang phiếu cơ sở khác)
+    if (!csCan()) return true;
+    const amt = V.f.ipos_opening;
+    if (CS.amt !== amt) {
+      try { CS.list = (await Promise.race([rpc('app_ca_so_du_khac', { p_id: R.id, p_amount: amt }), new Promise((_, hong) => setTimeout(() => hong(new Error('chậm')), 4000))])) || []; CS.amt = amt; }
+      catch (_) { return true; }
+    }
+    if (!CS.list.length) return true;
+    return new Promise((xong) => {
+      const d = dialog(html`<form class="stack cs-dlg" style="gap:12px;max-width:460px" id="cs-f"><h2 style="margin:0">Bạn đang làm ở cơ sở nào?</h2>
+        <p style="margin:0">Số dư đầu <b>${fmt(amt)}</b> bạn vừa nhập trùng đúng tiền <b>${CS.list.map((b) => `ca ${b.prev_shift} của ${b.branch_code}`).join(' / ')}</b> để lại${expStart && hand ? html`, còn ca ${hand.prev_shift} của <b>${R.branch_code}</b> để lại <b>${fmt(expStart.v)}</b>` : ''}.</p>
+        <p class="st-meta" style="margin:0">Hôm nay bạn làm ở ${CS.list.map((b) => b.branch_code).join(' / ')} (đổi ca) thì bấm chuyển: số đã nhập, ảnh phiếu Fabi, thu chi, việc bàn giao được mang sang; bạn xem lại người làm ca rồi gửi. Phiếu ${R.branch_code} trở về như chưa ai chốt.</p>
+        <div id="cs-err"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${CS.list.map((b) => html`<button type="button" class="btn" data-cs-to="${b.branch_id}">Chuyển sang phiếu ${b.branch_code}</button>`)}
+          <button type="button" class="btn secondary" id="cs-giu">Vẫn chốt ${R.branch_code}</button></div></form>`);
+      let chon = false;
+      d.addEventListener('close', () => { if (!chon) xong(false); });   // đóng hộp (Esc) = đứng lại bước này, bấm tiếp thì hỏi lại
+      d.querySelector('#cs-giu').onclick = () => { chon = true; V.csOk = amt; d.close(); xong(true); };
+      d.querySelectorAll('[data-cs-to]').forEach((b) => { b.onclick = async () => {
+        const to = CS.list.find((x) => String(x.branch_id) === b.dataset.csTo); const nut = [...d.querySelectorAll('button')]; nut.forEach((x) => { x.disabled = true; });
+        try {
+          await save();   // số đang gõ vào phiếu này trước, máy chủ mang sang phiếu đúng trong một lệnh
+          const nid = await rpc('app_ca_doi_co_so', { p_id: R.id, p_branch: to.branch_id });
+          chon = true; N?.tat(); xoaNhap(R.id);
+          try { sessionStorage.removeItem(key); sessionStorage.setItem('cm:' + nid, JSON.stringify({ step: 1, viecDone: true })); } catch (_) { /* bỏ qua */ }
+          d.close(); flash(`Đã chuyển sang phiếu ca ${R.shift} ${to.branch_code}. Xem lại người làm ca rồi gửi phiếu.`); go(`/ca/phieu?id=${nid}`); xong(false);
+        } catch (e) { nut.forEach((x) => { x.disabled = false; }); d.querySelector('#cs-err').innerHTML = str(html`<div class="alert error">${e.message || String(e)}</div>`); }
+      }; });
+    });
+  }
   const cats = () => Array.isArray(categories) ? categories : categories.cats || categories.categories || [];
   function ledgerRow(m, i) {
     const exchange = m.kind === 'doi_tien'; const positive = chieu(m) > 0;
@@ -645,11 +683,13 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
           const e = stepError();
           if (e) { V.tried = true; $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); const o = e.startsWith(XEM_LAI) ? $('[data-gio-ok]:not(:checked)', root) : null; (o || $('#cm-err')).scrollIntoView({ block: o ? 'center' : 'nearest' }); return; }   // giờ lạ chưa xác nhận: đưa tới đúng khung vàng
           V.tried = false;
+          if (ORDER[V.step] === 11 && !(await coSoDung())) return;   // tệp 335: rời bước Tiền → số dư đầu trùng cơ sở khác thì hỏi lại
           if (V.step === lastViec) V.viecDone = true;   // bước 77: xong phần việc → mở phần tiền
           if (V.step < STEPS.length - 1) { const previousStep = V.step; if (ORDER[V.step] === 11) V.checked = true; V.step++; try { await save(); } catch (er) { V.step = previousStep; throw er; } draw(true, V.checked); showSaved(V.step === firstTien ? 'Đã xong phần việc — làm tiếp phần tiền' : 'Đã lưu'); return; }
           await save();
           if (!V.checked) throw new Error('Bấm Kiểm tra lại trước khi gửi phiếu.');
           { const e = gapLoi(); if (e) { $('#cm-err').innerHTML = str(html`<div class="alert error">${e}</div>`); $('#cm-err').scrollIntoView({ block: 'nearest' }); return; } }
+          if (!(await coSoDung())) return;   // tệp 335: hỏi lần cuối nếu chưa trả lời (nhảy thẳng tới bước cuối)
           const r = await rpc('app_ca_submit_unified', { p_id: R.id, p_gaps: V.gaps, p_categories: V.moves.filter((m) => m.kind !== 'doi_tien').map((m) => ({kind:m.kind,amount:m.amount,note:(m.note || '').trim(),category:m.category || null,ly_do:(m.ly_do || '').trim() || null})) });
           N?.tat(); try { sessionStorage.removeItem(key); } catch (_) { /* bỏ qua */ }
           flash(r.self_reconciled ? 'Đã gửi và hoàn thành đối soát. Nghỉ / làm thay tiếp tục nhắc trong Công việc.' : r.completed ? 'Đã gửi phiếu chốt ca. Quản lý sẽ đối soát.' : 'Đã gửi phần chốt ca.');
