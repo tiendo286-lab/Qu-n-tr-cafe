@@ -257,6 +257,7 @@ async function findOne(id) {
   }
   // cũ hơn 3 tháng: còn hàng lệch (tệp 234), còn chờ kế toán, còn hàng giao bù chờ xác nhận
   for (const f of ['app_gh_lech_open', 'app_gh_kt_todo', 'app_gh_bu_pending']) { const x = ((await rpc(f, f === 'app_gh_bu_pending' ? undefined : { p_branch: null }).catch(() => [])) || []).find((r) => r.id === id); if (x) return { d: x, G }; }
+  { const x = await rpc('app_hh_khd_get', { p_id: id }).catch(() => null); if (x) return { d: x, G }; }   // tệp 338: phiếu giao không hoá đơn hẹn ngày sau (tháng sau)
 
   return { d: null, G };
 }
