@@ -10,6 +10,9 @@ export default async ({ sleep, out }) => {
   const fails = [], seen = []; const check = (ok, l) => { (ok ? seen : fails).push((ok ? '✓ ' : '✗ ') + l); };
   const go = async (h, sel) => { location.hash = '#/doi-mat-khau'; await sleep(300); location.hash = h; await wait(sel, 120); await sleep(900); };
   const noOverflow = () => document.documentElement.scrollWidth <= window.innerWidth + 1;
+  const dlgOk = () => { const d = [...document.querySelectorAll('dialog[open]')].pop(); if (!d) return false; const r = d.getBoundingClientRect();   // đo chính hộp thoại (đo trang không bao giờ hỏng)
+    const lo = [...d.querySelectorAll('*')].find((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && (q.right > r.right + 1 || q.left < r.left - 1); });
+    return r.left >= -1 && r.right <= window.innerWidth + 1 && d.scrollWidth <= d.clientWidth + 1 && !lo; };
   window.confirm = () => true;
   try {
     await wait('#root .appbar, #root .page-head', 600); await sleep(2500); $('#rm-close')?.click();
@@ -54,6 +57,7 @@ export default async ({ sleep, out }) => {
         `Hộp ghi còn thiếu 4 Kg, đã nhận bù 6/10 (${txt(dl?.querySelector('h2'))} | ${txt(dl?.querySelector('.ks-huy'))})`);
       dl.querySelector('[name=rs]').value = 'ok'; dl.querySelector('button[type=submit]').click(); await sleep(600);
       check(!!$('dialog[open] .ks-err .alert'), 'Lý do 1 chữ → bị chặn');
+      check(dlgOk(), 'Hộp "Huỷ phần còn lại" không tràn ngang (đo chính hộp thoại)');
       dl.querySelector('[name=rs]').value = 'kho trừ tiền phần còn lại'; dl.querySelector('button[type=submit]').click(); await sleep(1500);
       await ks();
       const h = T.delivery_followups.find((x) => x.tach_tu === F.id);

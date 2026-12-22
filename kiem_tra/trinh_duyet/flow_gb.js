@@ -27,6 +27,8 @@ export default async ({ sleep, out }) => {
     const { rpc } = await import('../js/sb.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const me = await rpc('app_me'); const boss = !!me.perms.doi_soat;
+    await (async () => { if (me.role !== 'ql' || !me.employee_id) return; const { DATA: E } = await import('../test/data.js'); E.employee_branches ||= [];   // tệp 330: quản lý chỉ làm ở quán được giao — bài dựng phiếu ở LHP nên gán quản lý thử cho LHP
+      if (!E.employee_branches.some((e) => e.employee_id === me.employee_id && e.branch_id === 1)) E.employee_branches.push({ employee_id: me.employee_id, branch_id: 1 }); })();
     // dựng: phiếu thiếu Cam 2 Kg, Sữa 2 Hộp, đã đối soát xong (mượn quyền để dựng, trả lại ngay)
     const P0 = { ...me.perms }; Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true });
     await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXGB', ship_at: day + ' 08:15', total: 0, lines: [{ code: 'G1', name: 'Cam thử', unit: 'Kg', qty: 5, price: 0, amount: 0 }, { code: 'G2', name: 'Sữa thử', unit: 'Hộp', qty: 4, price: 0, amount: 0 }] } });

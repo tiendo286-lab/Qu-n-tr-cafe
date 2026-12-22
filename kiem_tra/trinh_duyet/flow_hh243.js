@@ -18,6 +18,8 @@ export default async ({ sleep, out }) => {
     const { DATA: T } = await import('../test/data.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const me = await rpc('app_me'); const ql = !!me.perms.doi_soat; const kt = !!me.perms.ke_toan; const chu = me.role === 'chu'; const nv = !ql && !kt;
+    await (async () => { if (me.role !== 'ql' || !me.employee_id) return; const { DATA: E } = await import('../test/data.js'); E.employee_branches ||= [];   // tệp 330: quản lý chỉ làm ở quán được giao — bài dựng phiếu ở LHP nên gán quản lý thử cho LHP
+      if (!E.employee_branches.some((e) => e.employee_id === me.employee_id && e.branch_id === 1)) E.employee_branches.push({ employee_id: me.employee_id, branch_id: 1 }); })();
     const P0 = { ...me.perms }; const full = () => Object.assign(me.perms, { ke_toan: true, doi_soat: true, chot_ca: true }); const back = () => { for (const k of Object.keys(me.perms)) if (!(k in P0)) delete me.perms[k]; Object.assign(me.perms, P0); };
 
     // ---- đọc Excel

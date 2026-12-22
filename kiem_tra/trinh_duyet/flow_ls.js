@@ -10,6 +10,8 @@ export default async ({ sleep, out }) => {
     const { rpc } = await import('../js/sb.js');
     const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const me = await rpc('app_me'); const boss = !!me.perms.doi_soat; const hadKt = !!me.perms.ke_toan; me.perms.ke_toan = true;
+    await (async () => { if (me.role !== 'ql' || !me.employee_id) return; const { DATA: E } = await import('../test/data.js'); E.employee_branches ||= [];   // tệp 330: quản lý chỉ làm ở quán được giao — bài dựng phiếu ở LHP nên gán quản lý thử cho LHP
+      if (!E.employee_branches.some((e) => e.employee_id === me.employee_id && e.branch_id === 1)) E.employee_branches.push({ employee_id: me.employee_id, branch_id: 1 }); })();
     await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXLS', ship_at: day + ' 08:15', total: 0, lines: [{ code: 'L1', name: 'Cam thử', unit: 'Kg', qty: 5, price: 0, amount: 0 }, { code: 'L2', name: 'Sữa thử', unit: 'Hộp', qty: 2, price: 0, amount: 0 }] } });
     if (!hadKt) delete me.perms.ke_toan;
     const inv = async () => ((await rpc('app_gh_inbox', { p_branch: null })).rows || []).find((r) => r.doc_no === 'PXLS');

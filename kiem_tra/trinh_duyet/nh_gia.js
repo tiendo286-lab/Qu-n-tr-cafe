@@ -137,7 +137,10 @@ export function makeNh(T, me) {
     kt: x.kt_qty ?? null, kt_note: x.kt_note || null, kt_by: name(x.kt_by), kt_at: x.kt_at || null, by: name(x.received_by), at: x.received_at || null,
     path: (T.delivery_bu_photos.find((p) => p.id === x.photo_id) || {}).path || null, tu_thua: !!x.src_line_id }));
   const BU_KT = 'Kế toán đã chốt lần giao bù này — nhờ kế toán bỏ chốt trước';
-  const buBranchOk = (br) => can('doi_soat') || can('ke_toan') || (() => { const mine = (T.employee_branches || []).filter((e) => e.employee_id === me.employee_id).map((e) => e.branch_id); return !mine.length || mine.includes(br); })();
+  // tệp 330: như app__hh_cs_ok — quản lý (ql) chỉ ở cơ sở được giao (máy giả: employee_branches); Chủ, Quản lý tổng, kế toán mọi cơ sở
+  const csOk = (br) => br == null || me.role !== 'ql' || (T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br);
+  const CS_KHAC = 'Phiếu này của cơ sở khác — chỉ quản lý được giao việc hàng hoá hoặc Đối soát ca ở cơ sở đó (Bảng phân công), Quản lý tổng hoặc Chủ làm được.';
+  const buBranchOk = (br) => ((can('doi_soat') || can('ke_toan')) && csOk(br)) || (() => { const mine = (T.employee_branches || []).filter((e) => e.employee_id === me.employee_id).map((e) => e.branch_id); return !mine.length || mine.includes(br); })();
   const buHas = (fid) => buItems(fid).length > 0;
   const BU_HAS = 'Món này đã có lần nhận hàng giao bù — xử lý ở trang Hàng hoá, dòng "Hàng thiếu" của phiếu gốc: quản lý xác nhận rồi kế toán chốt số (hoặc kế toán bỏ chốt, quản lý bỏ xác nhận, xoá lần nhận bù) trước.';   // tệp 323
   // tệp 330 (rà soát giao hàng đợt 2) — như máy chủ: khoá Kiểm soát (app__gh_fu_khoa), lý do huỷ rõ (app__hh_ly_do_ro), "Đã giao bù" bấm tay chỉ hàng dư ngoài hoá đơn (app__gh_bu_tay_loi)
@@ -306,6 +309,17 @@ export function makeNh(T, me) {
     T.delivery_photo_lines = T.delivery_photo_lines.filter((x) => !ph.includes(x.photo_id)); T.delivery_receipt_photos = T.delivery_receipt_photos.filter((p) => p.invoice_id !== id);
     T.delivery_lines = T.delivery_lines.filter((l) => l.invoice_id !== id); T.delivery_followups = T.delivery_followups.filter((f) => f.invoice_id !== id); T.delivery_invoices = T.delivery_invoices.filter((x) => x.id !== id); };
   const addLine = (inv, x, k, extra = {}) => { const id = nid('delivery_lines'); T.delivery_lines.push({ id, invoice_id: inv, sort: k, code: x.code || null, name: x.name, unit: x.unit || null, qty_invoice: null, price: null, amount: null, qty_received: null, qty_checked: null, ...extra }); return id; };
+  // tệp 330: như app__gh_bu_giu — lần nhận (và phiếu hàng thừa tách ra) còn dính hàng giao bù mà mở lại / bỏ ghép sẽ làm mất → câu lỗi
+  const buGiu = (inv, viec) => {
+    const k = T.delivery_bu_links.filter((z) => { const f = T.delivery_followups.find((x) => x.id === z.followup_id); return f && f.invoice_id === inv; }).sort((a, b) => a.id - b.id)[0];
+    if (k) { const f = T.delivery_followups.find((x) => x.id === k.followup_id); const d = T.delivery_invoices.find((x) => x.id === (T.delivery_lines.find((l) => l.id === k.line_id) || {}).invoice_id) || {};
+      return `Món thiếu ${f.name} của phiếu này đang được tính là hàng giao bù ở lần nhận ${d.doc_no || 'ngày ' + String(d.received_date || d.work_date || '').slice(5, 10).split('-').reverse().join('/')} — quản lý bỏ "tính là giao bù" ở lần nhận đó trước rồi mới ${viec}.`; }
+    const ids = T.delivery_invoices.filter((x) => x.id === inv || x.split_from === inv).map((x) => x.id);
+    const l = T.delivery_lines.filter((x) => ids.includes(x.invoice_id) && x.bu_followup_id).sort((a, b) => a.id - b.id)[0];
+    if (l) { const f = T.delivery_followups.find((x) => x.id === l.bu_followup_id) || {}; const d = T.delivery_invoices.find((x) => x.id === f.invoice_id) || {};
+      return `Dòng ${l.name} của lần nhận này đang là hàng giao bù cho món thiếu ${f.name} của phiếu ${d.doc_no || '#' + d.id} — kế toán Hoàn tác ở Kiểm soát trước rồi mới ${viec}.`; }
+    return null;
+  };
   // ---------------------------------------------------------------- tệp 318: quyền theo bước, kế toán chọn số cuối, Đã nhập kho IVT
   const moLaiQl = (i) => {   // như app__gh_mo_lai_ql: mở lại lượt quản lý; số kế toán đã chọn trả về số quản lý
     const p_id = i.id;
@@ -313,6 +327,7 @@ export function makeNh(T, me) {
     if (i.split_from) throw new Error('Đây là phiếu tách từ hàng thừa — muốn sửa thì mở lại đối soát phiếu gốc.');
     if (T.delivery_bu_items.some((x) => x.invoice_id === p_id && x.kt_at)) throw new Error('Phiếu này đã có hàng giao bù kế toán đã chốt — kế toán bỏ chốt (trang Hàng hoá, dòng "Hàng thiếu"), quản lý bỏ xác nhận / xoá phần giao bù trước rồi mới mở lại.');   // tệp 323
     if (T.delivery_bu_items.some((x) => x.invoice_id === p_id)) throw new Error('Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước rồi mới mở lại.');
+    { const m = buGiu(p_id, 'mở lại'); if (m) throw new Error(m); }   // tệp 330
     if (T.delivery_followups.some((f) => f.invoice_id === p_id && f.status !== 'cho')) throw new Error('Kế toán đã xử lý món lệch của lần giao này — kế toán Hoàn tác ở tab Kiểm soát trước rồi mới mở lại.');
     const sp = T.delivery_invoices.find((x) => x.split_from === p_id);
     if (sp && sp.doc_no) throw new Error(`Hàng thừa của phiếu này đã được kế toán ghép phiếu xuất ${sp.doc_no} — kế toán Bỏ ghép trước rồi mới mở lại.`);
@@ -470,6 +485,7 @@ export function makeNh(T, me) {
       const rs = (p_reason || '').trim(); if (!rs) throw new Error('Ghi lý do bỏ ghép.');
       if (T.delivery_bu_items.some((x) => x.invoice_id === p_id && x.kt_at)) throw new Error('Phiếu này đã có hàng giao bù kế toán đã chốt — kế toán bỏ chốt (trang Hàng hoá, dòng "Hàng thiếu"), quản lý bỏ xác nhận / xoá phần giao bù trước.');   // tệp 323: xét giao bù trước
       if (T.delivery_bu_items.some((x) => x.invoice_id === p_id)) throw new Error('Phiếu này đã có hàng giao bù — xoá / bỏ xác nhận phần giao bù trước.');
+      { const m = buGiu(p_id, 'bỏ ghép'); if (m) throw new Error(m); }   // tệp 330
       if (T.delivery_followups.some((f) => f.invoice_id === p_id && f.status !== 'cho')) throw new Error('Kế toán đã xử lý món lệch của phiếu này ở Kiểm soát — Hoàn tác trước rồi mới bỏ ghép.');
       const sp = T.delivery_invoices.find((x) => x.split_from === p_id);
       if (sp && sp.doc_no) throw new Error(`Hàng thừa của phiếu này đã tách và ghép phiếu xuất ${sp.doc_no} — bỏ ghép phiếu đó trước.`);
@@ -595,7 +611,9 @@ export function makeNh(T, me) {
       const q = p_qty ?? l.qty_received ?? 0; if (!eq(q, l.qty_received ?? 0) && !(p_note || '').trim()) throw new Error('Số khác với nhân viên báo — ghi chú lý do.');
       Object.assign(l, { qty_checked: q, check_note: p_note || null, checked_by: me.account_id, checked_at: now() }); afterCheck(l.invoice_id); return { qty: q, changed: !eq(q, l.qty_received ?? 0) };
     },
-    app_nh_uncheck({ p_line }) { const l = T.delivery_lines.find((x) => x.id === p_line); if (T.delivery_invoices.find((x) => x.id === l.invoice_id)?.recon_at) throw new Error('Đã xác nhận đối soát xong — bấm "Mở lại đối soát" trước khi sửa.'); Object.assign(l, { qty_checked: null, check_note: null, checked_by: null, checked_at: null }); afterCheck(l.invoice_id); },
+    app_nh_uncheck({ p_line }) { if (!can('doi_soat')) throw new Error('Bạn không có quyền.'); const l = T.delivery_lines.find((x) => x.id === p_line); if (!l) return;
+      if (!csOk((T.delivery_invoices.find((x) => x.id === l.invoice_id) || {}).branch_id)) throw new Error(CS_KHAC);   // tệp 330
+      if (T.delivery_invoices.find((x) => x.id === l.invoice_id)?.recon_at) throw new Error('Đã xác nhận đối soát xong — bấm "Mở lại đối soát" trước khi sửa.'); Object.assign(l, { qty_checked: null, check_note: null, checked_by: null, checked_at: null }); afterCheck(l.invoice_id); },
     app_nh_tick: () => 0,
     // ---------------------------------------------------------------- bước 104: Hàng hoá (không gắn phiếu ca)
     app_gh_inbox({ p_branch }) {
@@ -681,6 +699,19 @@ export function makeNh(T, me) {
       if (l.qty_invoice != null) throw new Error('Chỉ gộp được món nhân viên ghi mà phiếu xuất không có.');
       if (!(Number(t.qty_invoice) > 0)) throw new Error('Chọn một món có trên phiếu xuất của kho.');
       if (i.kt_at) throw new Error('Kế toán đã đối soát xong lần nhận này — bấm Mở lại ở khung Kế toán đối soát trước rồi gộp.');
+      // như máy chủ (tệp 261 + 330): món dính hàng giao bù / món thiếu đã có bù hoặc đã xử lý / kế toán đã chọn số / hàng thừa đã xử lý → không gộp
+      if (l.bu_followup_id || t.bu_followup_id || T.delivery_bu_links.some((b) => b.line_id === l.id || b.line_id === t.id) || T.delivery_bu_items.some((b) => b.src_line_id === l.id))
+        throw new Error('Món này đang dính hàng giao bù — bỏ phần giao bù trước rồi mới gộp tên.');
+      const fu2 = T.delivery_followups.filter((f) => f.line_id === l.id || f.line_id === t.id);
+      if (fu2.some((f) => T.delivery_bu_items.some((b) => b.followup_id === f.id) || T.delivery_bu_links.some((b) => b.followup_id === f.id)))
+        throw new Error(`Món thiếu ${t.name} đã có hàng giao bù (đã nhận, hoặc đang được tính từ lần nhận khác) — bỏ phần giao bù trước rồi mới gộp tên.`);
+      if (fu2.some((f) => f.status !== 'cho')) throw new Error('Món này kế toán đã xử lý ở Kiểm soát — Hoàn tác ở Kiểm soát trước rồi mới gộp tên.');
+      if ([l.kt_qty, t.kt_qty, l.ql_qty, t.ql_qty].some((v) => v != null))
+        throw new Error(`Kế toán đã chọn số cho món ${t.kt_qty != null || t.ql_qty != null ? t.name : l.name} — kế toán bỏ chọn số trước rồi mới gộp tên.`);
+      if (l.split_to) { const k0 = T.delivery_invoices.find((x) => x.id === l.split_to); const kl0 = k0 && !k0.doc_no && lines(k0.id).find((x) => x.name === l.name && (x.unit || null) === (l.unit || null));
+        if (kl0 && (T.delivery_bu_links.some((b) => b.line_id === kl0.id) || T.delivery_bu_items.some((b) => b.src_line_id === kl0.id)
+          || T.delivery_followups.some((f) => f.line_id === kl0.id && f.status !== 'huy') || kl0.bu_followup_id))
+          throw new Error('Hàng thừa của món này đã được xử lý (giao bù / Kiểm soát) — hoàn tác phần đó trước rồi mới gộp tên.'); }
       const g = (x) => Number(x.qty_checked ?? x.qty_received ?? 0); const q = g(t) + g(l);
       if (i.recon_at && q > Number(t.qty_invoice)) throw new Error(`Gộp vào thì ${t.name} nhận ${q} — nhiều hơn phiếu xuất (${t.qty_invoice}). Chưa gộp được: báo quản lý kiểm lại số.`);
       let bo = false;

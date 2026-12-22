@@ -1,4 +1,5 @@
 -- Ý thử tệp 294 trên BẢN SAO (chạy qua quy_kho_294_ban_sao.sh). Mỗi ý in NOTICE "ĐẠT …" hoặc "HỎNG …".
+-- 22/12: bỏ số ghi cứng ngày 08/12 (127.012.000, 37 khoản) — so với số tính thẳng từ dữ liệu, để bài vẫn đúng khi số liệu thật thay đổi.
 -- Ý có ghi dữ liệu chạy trong khối tự hoàn tác (raise 'HOANTAC' rồi bắt) để các ý sau thấy dữ liệu gốc.
 \set ON_ERROR_STOP 0
 create or replace function pg_temp.dat(p_ten text, p_ok boolean, p_info text default '') returns void language plpgsql as $f$
@@ -17,7 +18,8 @@ create or replace function pg_temp.lai_giu() returns text language sql as $f$
 
 -- ===== Task 1: Kho nợ LHP = nợ Kho tổng chưa thu · bỏ Cho kho tổng mượn · bắt đầu 01/11
 select pg_temp.vai('chu');
-select pg_temp.dat('T1 Kho nợ LHP = 127.012.000', public.app__kho_no_lhp() = 127012000, public.app__kho_no_lhp()::text);
+select pg_temp.dat('T1 Kho nợ LHP = tổng các khoản nợ Kho tổng chưa thu của LHP', public.app__kho_no_lhp() = (select coalesce(sum(amount), 0) from public.shift_debts where grp = 'kho' and closed_at is null and branch_id = public.app__kho_lhp()) and public.app__kho_no_lhp() > 0,
+  public.app__kho_no_lhp()::text || ' / ' || (select coalesce(sum(amount), 0) from public.shift_debts where grp = 'kho' and closed_at is null and branch_id = public.app__kho_lhp())::text);
 select pg_temp.dat('T1 không còn khoản chi "Cho kho tổng mượn"', not exists (select 1 from public.fin_move_cats where kho_so is not null));
 select pg_temp.dat('T1 khoản 925.000 ca 611 thành nợ Kho tổng', exists (select 1 from public.shift_debts where coalesce(report_id, mv_report) = 611 and grp = 'kho' and amount = 925000 and closed_at is null));
 select pg_temp.dat('T1 bắt đầu 01/11', public.app__kho_start() = '2026-11-01', public.app__kho_start());
@@ -26,7 +28,7 @@ select pg_temp.dat('T1 app_kho_ca_muon báo đã bỏ', pg_temp.loi($q$select pu
 
 -- ===== Task 2: dấu "Đã lên phiếu nhập hàng"
 select pg_temp.vai('chu');
-select pg_temp.dat('T2 37 khoản nợ Kho tổng chờ xác nhận', (select count(*) from public.app__kho_cho_xn() where nguon = 'debt') = 37, (select count(*) from public.app__kho_cho_xn())::text);
+select pg_temp.dat('T2 có khoản nợ Kho tổng chờ kế toán xác nhận (để thử tiếp)', (select count(*) from public.app__kho_cho_xn() where nguon = 'debt') > 0, (select count(*) from public.app__kho_cho_xn())::text);
 do $$ declare x bigint := (select ref_id from public.app__kho_cho_xn() where nguon = 'debt' order by ngay limit 1); begin
   begin
     perform pg_temp.vai('kt'); perform public.app_kho_xac_nhan('debt', x);
@@ -133,8 +135,8 @@ select pg_temp.dat('T4 QL tổng: xem được, không dòng nào Huỷ được
 select pg_temp.vai('kt');
 select pg_temp.dat('T4 tháng 11 đủ các dòng LHP trả hộ', (select count(*) from jsonb_array_elements(public.app_kho_quy('2026-11') -> 'so') x where x ->> 'loai' = 'tra_ho')
   = (select count(*) from public.app__kho_can_xn() where nguon = 'debt' and ngay like '2026-11%'), (select count(*) from jsonb_array_elements(public.app_kho_quy('2026-11') -> 'so') x where x ->> 'loai' = 'tra_ho')::text);
-select pg_temp.dat('T4 no_lhp = 127.012.000, cho_xn đủ 37 khoản, có ton / no / cho_nhan / dau', (public.app_kho_quy(null) ->> 'no_lhp')::bigint = 127012000
-  and jsonb_array_length(public.app_kho_quy(null) -> 'cho_xn') = 37 and public.app_kho_quy(null) ?& array['ton', 'no', 'cho_nhan', 'dau', 'start', 'lhp', 'today', 'month']);
+select pg_temp.dat('T4 no_lhp = Kho nợ LHP, cho_xn đủ mọi khoản chờ, có ton / no / cho_nhan / dau', (public.app_kho_quy(null) ->> 'no_lhp')::bigint = public.app__kho_no_lhp()
+  and jsonb_array_length(public.app_kho_quy(null) -> 'cho_xn') = (select count(*) from public.app__kho_cho_xn()) and public.app_kho_quy(null) ?& array['ton', 'no', 'cho_nhan', 'dau', 'start', 'lhp', 'today', 'month']);
 do $$ declare x bigint; j jsonb; begin
   begin
     perform pg_temp.vai('chu');
