@@ -77,14 +77,14 @@ export default async ({ sleep, out }) => {
     await rpc('app_nh_create', { p: { branch_id: 1, doc_no: 'PXT104B', ship_at: day + ' 15:00', total: 60000, lines: [
       { code: 'A2', name: 'Đường thử', unit: 'Kg', qty: 1, price: 10000, amount: 10000 }, { code: 'A1', name: 'Sữa đặc thử', unit: 'Hộp', qty: 2, price: 20000, amount: 40000 }, { code: 'A4', name: 'Khăn giấy thử', unit: 'Gói', qty: 1, price: 10000, amount: 10000 }] } });
     await go('#/hang-hoa/kiem-soat?cn=1', '.ks-wrap');
-    // tệp 327: "Đã giao bù" bấm tay chỉ chọn hàng nhận dư ngoài hoá đơn — dòng Đường đã có trên phiếu xuất PXT104B không còn chọn được (kiểu cũ làm giảm tiền phải trả kho)
+    // tệp 330: "Đã giao bù" bấm tay chỉ chọn hàng nhận dư ngoài hoá đơn — dòng Đường đã có trên phiếu xuất PXT104B không còn chọn được (kiểu cũ làm giảm tiền phải trả kho)
     $$('.ks-row').find((x) => x.innerText.includes('Đường')).querySelector('button.ks-bu').click(); await wait('dialog[open] form'); await sleep(300);
     f = $$('dialog[open] form').pop(); r.push(`hộp giao bù Đường: ${$$('.ks-cand', f).length} dòng chọn được · ${(f.querySelector('.alert')?.innerText || '').replace(/\s+/g, ' ').slice(0, 90)}`);
     if ($$('.ks-cand', f).length || f.querySelector('button[type=submit]')) window.__ERR.push('Hộp Đã giao bù còn cho chọn dòng đã có trên phiếu xuất');
     f.querySelector('[data-x]').click(); await sleep(300);
     $$('.ks-row').find((x) => x.innerText.includes('Khăn')).querySelector('.ks-cancel').click(); await wait('dialog[open] form'); await sleep(300);
     f = $$('dialog[open] form').pop(); f.requestSubmit(); await sleep(300); r.push(`huỷ thiếu lý do: ${txt('dialog[open] .ks-err')}`);
-    f.rs.value = 'đã giao'; f.requestSubmit(); await sleep(300); const ngan = txt('dialog[open] .ks-err'); r.push(`huỷ lý do ngắn: ${ngan}`);   // tệp 327: lý do ít nhất 3 chữ
+    f.rs.value = 'đã giao'; f.requestSubmit(); await sleep(300); const ngan = txt('dialog[open] .ks-err'); r.push(`huỷ lý do ngắn: ${ngan}`);   // tệp 330: lý do ít nhất 3 chữ
     if (!/ít nhất 3 chữ/.test(ngan)) window.__ERR.push('Huỷ với lý do 2 chữ không bị chặn');
     f.rs.value = 'kho đã trừ tiền'; f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');
     // tệp 211 (anh Tiến chốt 29/11): hàng thừa KHÔNG còn sang "Chờ hoá đơn bổ sung" mà tự tách thành phiếu nhận chưa có phiếu xuất.
@@ -99,7 +99,7 @@ export default async ({ sleep, out }) => {
     f = $$('dialog[open] form').pop(); r.push(`HĐ bổ sung tự điền tiền: ${f.amt.value}`); f.ref.value = 'BS-0001'; f.requestSubmit(); await sleep(2500); await wait('.ks-wrap');
     r.push(`sau xử lý: ${$$('.ks-h').map((h) => h.innerText.replace(/\s+/g, ' ')).join(' | ')} · tiền: ${txt('.ks-money .ks-kv')}`);
     r.push(`đã xử lý: ${$$('.ks-done').map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 70)).join(' / ')}`);
-    $$('.ks-done').find((x) => x.innerText.includes('Khăn')).querySelector('.ks-undo').click(); await sleep(2500); await wait('.ks-wrap');   // tệp 327: Đường không còn ghép tay → thử Hoàn tác ở món Khăn đã huỷ
+    $$('.ks-done').find((x) => x.innerText.includes('Khăn')).querySelector('.ks-undo').click(); await sleep(2500); await wait('.ks-wrap');   // tệp 330: Đường không còn ghép tay → thử Hoàn tác ở món Khăn đã huỷ
     r.push(`hoàn tác huỷ Khăn: ${$$('.ks-h').map((h) => h.innerText.replace(/\s+/g, ' ')).join(' | ')} · phải trả ${txt('.ks-money .ks-tot:last-child')}`);
     // bước 106: đã xác nhận xong thì không bỏ đối soát từng món được; mở lại bị chặn khi kế toán đã xử lý
     const ln = (await rpc('app_nh_list', { p_month: day.slice(0, 7), p_branch: 1 })).rows.find((x) => x.id === id).lines.find((l) => l.name.startsWith('Đường'));

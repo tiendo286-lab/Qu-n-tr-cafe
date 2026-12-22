@@ -37,7 +37,7 @@ export function hisText(ev) {
     case 'ds_mo_lai': s = 'Mở lại đối soát'; break;
     case 'fu_tao': s = `${d.name}: ${d.loai === 'bu' ? 'chờ giao bù' : 'chờ hoá đơn bổ sung'} ${q3(d.sl)}${u(d)}`; break;
     case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${d.tien != null ? ' · ' + vnd(d.tien) : ''}`; break;
-    // tệp 327: máy chủ lưu thêm số / đơn vị / tiền (người không xem tiền thì không có 'tien'); dòng trước tệp 327 không có số → chữ cũ
+    // tệp 330: máy chủ lưu thêm số / đơn vị / tiền (người không xem tiền thì không có 'tien'); dòng trước tệp 330 không có số → chữ cũ
     case 'fu_huy': s = d.sl != null ? `Huỷ món ${d.loai === 'bu' ? 'thiếu' : 'thừa'} ${d.name} ${q3(d.sl)}${u(d)}${d.tien != null ? ' (' + vnd(d.tien) + ')' : ''}${d.note ? ' — lý do: ' + d.note : ''}`
       : `Huỷ món chờ ${d.name}${d.note ? ': ' + d.note : ''}`; break;
     case 'fu_hoan_tac': s = `Hoàn tác ${d.name}${d.sl != null ? ' ' + q3(d.sl) + u(d) : ''}${d.tu === 'huy' ? ' (bỏ huỷ)' : d.tu === 'xong' ? ' (bỏ đã xử lý)' : ''} về chờ xử lý`; break;

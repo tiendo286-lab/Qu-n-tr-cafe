@@ -1,6 +1,6 @@
 # Rà soát giao hàng — đợt 2 (máy chủ: huỷ món thiếu, khoá Kiểm soát, giao bù bấm tay, ba nút cũ, quyền theo cơ sở) Implementation Plan
 
-> **Đổi số 22/12/2026:** phiên khác đã dùng 325 và 326 (19/12), nên tệp máy chủ của đợt này thành `supabase/327_giao_hang_dot2.sql`, bài thử thành `kiem_tra/giao_hang_dot2_327_ban_sao.sql` (tên `flow_ks325`, mã phiếu thử `XNBTHU325…` giữ nguyên). Chỗ nào dưới đây ghi "325" của đợt này là 327.
+> **Đổi số 22/12/2026:** phiên khác đã dùng 325, 326 (19/12) và 327–329 (22/12 20:51), nên tệp máy chủ của đợt này thành `supabase/330_giao_hang_dot2.sql`, bài thử thành `kiem_tra/giao_hang_dot2_330_ban_sao.sql` (tên `flow_ks325`, mã phiếu thử `XNBTHU325…` giữ nguyên). Chỗ nào dưới đây ghi "325" của đợt này là 330.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
