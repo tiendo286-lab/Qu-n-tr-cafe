@@ -17,3 +17,12 @@ export async function csKhac() {
   MEMO = { at: Date.now(), khong };
   return khong;
 }
+
+// 22/12 (rà soát giao hàng, việc nhỏ — anh Tiến "ok làm luôn 3 việc nhỏ đi"): ô chọn cơ sở của quản lý cơ sở chỉ còn quán được giao việc hàng
+// (+ quán trong `giu`, vd quán nhân viên của quản lý — máy chủ cho nhận hàng ở đó). Vai khác, hoặc lọc xong không còn quán nào: giữ nguyên (máy chủ vẫn chặn).
+export async function csDuoc(brs, giu = []) {
+  const khong = await csKhac(); if (!khong.size) return brs;
+  const g = new Set([...giu].map(Number));
+  const r = brs.filter((b) => !khong.has(Number(b.id)) || g.has(Number(b.id)));
+  return r.length ? r : brs;
+}

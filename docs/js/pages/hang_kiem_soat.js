@@ -10,7 +10,7 @@ import { rpc } from '../sb.js?v=2026.12.22.2';
 import { dmy, fmt } from '../tien.js?v=2026.12.22.2';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.22.2';
 import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.22.2';
-import { LY_DO_HUY, lyDoRo } from '../hang_ly_do.js?v=2026.12.22.2';
+import { LY_DO_HUY, lyDoRo, lyDoChuan } from '../hang_ly_do.js?v=2026.12.22.2';
 import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.22.2';
 
 export const perm = ['ke_toan', 'doi_soat'];
@@ -123,8 +123,8 @@ export async function render({ params }) {
           <label class="field"><span>Lý do (bắt buộc, ít nhất 3 chữ)</span><input class="input" name="rs" autocomplete="off" placeholder="vd: kho đã trừ tiền"></label><div class="ks-err"></div>
           <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Đóng</button><button class="btn sm" type="submit">Huỷ theo dõi</button></div></form>`);
         const fm = dl.querySelector('form'); dl.querySelector('[data-x]').addEventListener('click', () => dl.close());
-        fm.addEventListener('submit', async (e) => { e.preventDefault(); if (!lyDoRo(fm.rs.value)) { err(dl, LY_DO_HUY); return; }   // tệp 330: cùng luật máy chủ
-          try { await rpc('app_gh_fu_cancel', { p_id: f.id, p_reason: fm.rs.value.trim() }); dl.close(); flash('Đã huỷ — đã lưu vào Lịch sử phiếu.'); rerender(); } catch (er) { err(dl, er.message); } });
+        fm.addEventListener('submit', async (e) => { e.preventDefault(); const ly = lyDoChuan(fm.rs.value); if (!lyDoRo(ly)) { err(dl, LY_DO_HUY); return; }   // tệp 330: cùng luật máy chủ; 22/12 gom khoảng trắng lạ
+          try { await rpc('app_gh_fu_cancel', { p_id: f.id, p_reason: ly }); dl.close(); flash('Đã huỷ — đã lưu vào Lịch sử phiếu.'); rerender(); } catch (er) { err(dl, er.message); } });
       }));
       $$('.ks-bufile').forEach((inp) => inp.addEventListener('change', async () => {
         const file = inp.files[0]; inp.value = ''; if (!file) return; const iid = Number(inp.closest('[data-i]').dataset.i);

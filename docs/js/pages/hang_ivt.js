@@ -563,6 +563,7 @@ export async function render({ params, can }) {
   // Quản lý cơ sở (vai ql) chỉ thấy phiếu của cơ sở được giao việc hàng (tệp 301). Rà soát 19/12: trước đây lọc theo danh sách trả kho
   //  (máy chủ lọc theo quyền tiền) nên quản lý chỉ được giao việc hàng, không giao tiền, không thấy phiếu nào.
   const okCs = (d) => !khong.has(Number(d.branch_id));
+  const brsCs = brs.filter((b) => !khong.has(Number(b.id))); const brsXem = brsCs.length ? brsCs : brs;   // 22/12: thẻ cơ sở chỉ quán được giao (như danh sách phiếu)
   const FU = (GC && GC.done) || [];
   const vai = CHU ? 'chu' : can('ke_toan') ? 'kt' : can('doi_soat') ? 'ql' : '';
   const P = ghepPhieu({ rows: ((nh && nh.rows) || []).filter(okCs) }, tt, FU); const T = tongHop(P); const L = locPhieu(P, xem, vai);
@@ -586,7 +587,7 @@ export async function render({ params, can }) {
       <a class="btn sm secondary" id="ivt-lech" href="${qs(CU, { xem: 'lech', cn: cn ?? '' })}">Còn hàng lệch${LO === null ? '' : ` (${nLech})`}</a>
       ${can('chot_ca') && nOwe ? html`<a class="btn sm secondary" id="hh-bu-link" href="${qs(GB, { cn: cn ?? '' })}">Kho còn nợ ${nOwe} món — nhận hàng giao bù ›</a>` : ''}</nav>`;
   const loc = html`<section class="card stack" style="gap:8px;padding:12px 14px">
-      <nav class="branch-tabs" aria-label="Cơ sở" id="ivt-cs"><a class="${cn === null ? 'on' : ''}" href="${q({ cn: '', mo: '' })}">Tất cả</a>${brs.map((b) => html`<a class="${b.id === cn ? 'on' : ''}" href="${q({ cn: b.id, mo: '' })}">${b.code}</a>`)}</nav>
+      <nav class="branch-tabs" aria-label="Cơ sở" id="ivt-cs"><a class="${cn === null ? 'on' : ''}" href="${q({ cn: '', mo: '' })}">Tất cả</a>${brsXem.map((b) => html`<a class="${b.id === cn ? 'on' : ''}" href="${q({ cn: b.id, mo: '' })}">${b.code}</a>`)}</nav>
       <label class="field hh-thang"><span>Tháng (theo ngày phiếu xuất)</span><select class="input" id="ivt-thang">${thangSel(thang, today).map((m) => html`<option value="${m}" ${m === thang ? 'selected' : ''}>Tháng ${thg(m)}</option>`)}</select></label></section>`;
   const tong = html`<section class="ivt-tong" id="ivt-tong">${o('tong', `Tổng tiền hàng tháng ${thg(thang)}`, T.tong)}${o('tra', 'Trả được (chưa trả)', T.traDuoc)}${o('vuong', 'Còn vướng', T.vuong)}${o('datra', 'Đã trả kho', T.daTra)}</section>`;
   const dai = html`<div class="st-meta" id="ivt-chu">Trả được = đủ bước và kế toán đã tích <b>Đã nhập kho IVT</b> (bước 5). Còn ${CN.length} phiếu chờ kế toán nhập kho IVT. Mỗi tháng trả kho một lần.</div>`;

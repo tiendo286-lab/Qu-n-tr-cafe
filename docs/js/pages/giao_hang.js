@@ -10,7 +10,7 @@ import { dmy } from '../tien.js?v=2026.12.22.2';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.22.2';
 import { BUCKET, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.22.2';
 import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.22.2';
-import { csKhac } from '../hh_cs.js?v=2026.12.22.2';
+import { csDuoc, csKhac } from '../hh_cs.js?v=2026.12.22.2';
 const MAX_PER_PHOTO = 4;   // bước 132: mỗi ảnh nhận hàng tối đa 4 món (máy chủ cũng chặn)
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
@@ -29,12 +29,13 @@ export const numOf = (v) => { let s = String(v ?? '').trim(); if (s === '') retu
 const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const HH = '#/hang-hoa';   // HH: trang Nhận hàng hoá mới — màn nhận hàng + màn đối soát quay về đây (anh Tiến 30/11)
 export const qs = (base, o) => base + '?' + Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
-// cơ sở: nhân viên chỉ thấy cơ sở mình làm (employee_branches); quản lý / kế toán thấy tất cả
+// cơ sở: nhân viên chỉ thấy cơ sở mình làm (employee_branches); quản lý cơ sở thấy quán được giao việc hàng + quán của mình (22/12); Chủ / QLT / kế toán thấy tất cả
 export async function branchesFor(params, G, can) {
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
   let brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code, name: b.name }));
   const mine = new Set(G.my_branches || []);
   if (!can('doi_soat') && !can('ke_toan') && mine.size) brs = brs.filter((b) => mine.has(b.id));
+  brs = await csDuoc(brs, mine);   // 22/12: quản lý cơ sở không thấy quán không được giao (trước đây chọn vào thì máy chủ báo "không làm ở cơ sở này")
   const has = (v) => brs.some((b) => String(b.id) === String(v));
   const br = has(params.cn) ? Number(params.cn) : has(lsGet()) ? lsGet() : (brs.find((b) => mine.has(b.id)) || brs[0])?.id;
   if (br) lsSet(br);
