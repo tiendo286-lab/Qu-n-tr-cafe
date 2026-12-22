@@ -8,7 +8,7 @@ const gio = (t) => (t ? new Date(t).toLocaleString('vi-VN', { timeZone: 'Asia/Ho
 const TRANG = { da_luu: 'đã lưu số liệu mới', giong: 'HRM không đổi so với bản đang lưu', da_chot: 'tháng đã chốt bảng công nên không ghi đè' };
 
 export const hrmSyncHtml = () => html`<div class="bln-row" id="hrm-sync" data-ket="cho" style="gap:8px;font-size:13px"><span class="st-meta" id="hrm-sync-tt">Tự lấy từ HRM: đang kiểm tra tiện ích…</span>
-  <button type="button" class="btn sm secondary" id="hrm-sync-chay" hidden>Lấy lại số liệu HRM</button></div>`;
+  <button type="button" class="btn sm secondary" id="hrm-sync-chay" hidden style="display:none">Lấy lại số liệu HRM</button></div>`;
 
 // Trạng thái tiện ích → một câu cho tháng đang xem (hàm thuần để bài thử gọi).
 export function cauTrangThai(s, month) {
@@ -17,6 +17,9 @@ export function cauTrangThai(s, month) {
   const tt = x?.loi && (!x.at || x.loiAt > x.at) ? `lần thử ${gio(x.loiAt)} chưa lấy được — ${x.loi}` : x?.at ? `lần lấy gần nhất ${gio(x.at)} — ${TRANG[x.trang] || 'xong'}` : `chưa lấy tháng ${ml} lần nào`;
   return { chu: `Tự lấy từ HRM (mỗi sáng 08:30${s.enabled ? '' : ' — ĐANG TẮT'}): ${tt}.`, loi: !!(x?.loi && (!x.at || x.loiAt > x.at)), chay: false };
 }
+
+// .btn có display riêng nên chỉ gắn hidden thì nút vẫn hiện (máy chưa cài tiện ích vẫn thấy nút) → ẩn / hiện cả bằng style
+const hienNut = (b, co) => { if (!b) return; b.hidden = !co; b.style.display = co ? '' : 'none'; };
 
 export function mountHrmSync(month, onSaved) {
   const rt = globalThis.chrome?.runtime;
@@ -40,11 +43,11 @@ export function mountHrmSync(month, onSaved) {
     const o = $('#hrm-sync'); if (!alive || !o) return;
     const c = cauTrangThai(s, month);
     o.dataset.ket = 'co'; $('#hrm-sync-tt').textContent = c.chu; $('#hrm-sync-tt').className = c.loi ? 'red' : 'st-meta';
-    const b = $('#hrm-sync-chay'); b.hidden = false; b.disabled = c.chay;
+    const b = $('#hrm-sync-chay'); hienNut(b, true); b.disabled = c.chay;
     if (dangChay && !c.chay && s.month === month && s.last?.[month]?.trang === 'da_luu') onSaved?.();   // vừa lưu số liệu mới → vẽ lại trang
     dangChay = c.chay;
   };
-  const khongCo = () => { const o = $('#hrm-sync'); if (!alive || !o) return; o.dataset.ket = 'khong'; $('#hrm-sync-chay').hidden = true;
+  const khongCo = () => { const o = $('#hrm-sync'); if (!alive || !o) return; o.dataset.ket = 'khong'; hienNut($('#hrm-sync-chay'), false);
     $('#hrm-sync-tt').textContent = 'Tự lấy từ HRM: chạy trên máy Mac ở quán mỗi sáng 08:30 (máy này chưa cài tiện ích).'; };
   const lamMoi = async () => { try { ve(await hoi({ v: 1, type: 'state' })); } catch (_) { khongCo(); } };
   $('#hrm-sync-chay').onclick = async (ev) => {

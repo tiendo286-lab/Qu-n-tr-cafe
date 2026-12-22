@@ -210,6 +210,8 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const g = T({ rows: [rX2()], ctx: C0({ V: { viec: [job()], bo: [], khop: [] } }) }); ok(g.trang === 'san_sang' && g.n.may === 1, `N7g. chỉ có việc máy → Sẵn sàng chốt, đếm 1 việc máy (${J(g)})`);
   const chot = { luc: '2026-12-08 09:00:00', boi: 'Chủ', nguon: 'nut' };
   const h = T({ tt: { ...tt0, chot, trang: 'doi', do_n: 2 } }); ok(h.trang === 'doi' && h.n.do === 2, `N7h. đã chốt + HRM đổi 2 dòng → đỏ (${J(h)})`);
+  { const q0 = T({}), q2 = T({ tt: { ...tt0, chua_duyet: 2 } }), qk = T({ tt: { ...tt0, chot, trang: 'khop', chua_duyet: 1 } }), qf = T({ fileMoi: false, tt: { ...tt0, chua_duyet: 3 } });
+    ok(q0.n.qlt === 0 && q2.n.qlt === 2 && qk.n.qlt === 1 && qf.n.qlt === 3, `N7q. số buổi Quản lý tổng chưa duyệt có ở mọi trạng thái ngày (kể cả ngày đã chốt) — để dải ngày ghi QLT ✓ / QLT còn N (${[q0, q2, qk, qf].map((x) => x.n.qlt).join(',')})`); }
   const i = T({ tt: { ...tt0, chot, trang: 'khop' } }); ok(i.trang === 'khop', 'N7i. đã chốt, khớp → ✅');
   const j = T({ tt: { ...tt0, chot, trang: 'dang_sua', may: { tong: 3, cho: 1, xong: 1, loi: 1 } } }); ok(j.trang === 'da_chot' && j.n.dang === 2, `N7j. đã chốt, máy còn 2 việc chưa xong (${J(j)})`);
   const k = T({ tt: { ...tt0, chot, trang: null } }); ok(k.trang === 'da_chot', 'N7k. vừa chốt, chưa có kết quả → 🔒'); }

@@ -17,7 +17,7 @@ export default async ({ sleep, out }) => {
     const url = `#/quan-ly/chot-thang/luong-ngay?thang=${month}`;
     // 1) máy không cài tiện ích: một dòng nhắc, không có nút
     await di(url, '#bln'); await wait(() => $('#hrm-sync')?.dataset.ket === 'khong', 120);
-    ok($('#hrm-sync')?.dataset.ket === 'khong' && /chưa cài tiện ích/.test(txt($('#hrm-sync'))) && $('#hrm-sync-chay').hidden, '1. máy chưa cài tiện ích: dòng nhắc "chạy trên máy Mac ở quán mỗi sáng", không có nút Lấy lại');
+    ok($('#hrm-sync')?.dataset.ket === 'khong' && /chưa cài tiện ích/.test(txt($('#hrm-sync'))) && $('#hrm-sync-chay').hidden && getComputedStyle($('#hrm-sync-chay')).display === 'none', '1. máy chưa cài tiện ích: dòng nhắc "chạy trên máy Mac ở quán mỗi sáng", không có nút Lấy lại (nút thật sự ẩn, không chỉ gắn hidden)');
     tran('1');
     // 2) web đọc + lưu file do tiện ích gửi
     const { xlsx } = await import('../js/excel.js'); const XL = await xlsx(); const { napLuong, giongNhau } = await import('../js/hrm_nap.js');
@@ -46,7 +46,7 @@ export default async ({ sleep, out }) => {
     let st = { bridgeVersion: 1, enabled: true, status: 'success', month, message: '', last: { [month]: { at: Date.UTC(2026, 11, 15, 1, 31), trang: 'da_luu' } } };
     window.chrome = { runtime: { lastError: null, sendMessage: (id, m, cb) => { gui.push([id, m]); if (m.type === 'run') st = { ...st, status: 'running', message: 'HRM đang xử lý báo cáo lương… (20 giây)' }; setTimeout(() => cb({ state: st }), 20); } } };
     await di(url, '#bln'); await wait(() => $('#hrm-sync')?.dataset.ket === 'co', 120);
-    ok($('#hrm-sync')?.dataset.ket === 'co' && /mỗi sáng 08:30/.test(txt($('#hrm-sync'))) && /đã lưu số liệu mới/.test(txt($('#hrm-sync'))) && !$('#hrm-sync-chay').hidden, '7. máy có tiện ích: hiện lần lấy gần nhất của tháng đang xem + nút Lấy lại số liệu HRM');
+    ok($('#hrm-sync')?.dataset.ket === 'co' && /mỗi sáng 08:30/.test(txt($('#hrm-sync'))) && /đã lưu số liệu mới/.test(txt($('#hrm-sync'))) && !$('#hrm-sync-chay').hidden && getComputedStyle($('#hrm-sync-chay')).display !== 'none', '7. máy có tiện ích: hiện lần lấy gần nhất của tháng đang xem + nút Lấy lại số liệu HRM');
     ok(gui.every(([id, m]) => id === 'hlkhaikhddgbbdpkddmlbgoddobofejb' && m.v === 1 && ['state', 'run'].includes(m.type)), '8. chỉ hỏi đúng mã tiện ích HRM, lệnh v1');
     const { cauTrangThai } = await import('../js/hrm_sync.js');
     const t1 = cauTrangThai({ enabled: true, status: 'error', last: { [month]: { at: 1, loiAt: 2, loi: 'HRM chưa đăng nhập' } } }, month);

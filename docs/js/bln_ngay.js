@@ -38,7 +38,7 @@ export const NGAY_CSS = `
 #bln #bln-daiw{background:none;border:0;padding:0;margin:0 0 12px}
 #bln .bln-dai{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
 #bln .bln-o{font:inherit;min-width:0;border-radius:9px;padding:6px 2px 7px;text-align:center;border:1px solid #e3dccf;background:#f3efe9;color:#6b5d52;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.25}
-#bln .bln-o .th{font-size:11px}#bln .bln-o b{display:block;font-size:17px;font-weight:800}#bln .bln-o .ch{font-size:10px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:14px}
+#bln .bln-o .ql{font-size:10px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-weight:700}#bln .bln-o .ql.xong{color:#1f7a3a}#bln .bln-o .ql.cho{color:#b45309}#bln .bln-o .th{font-size:11px}#bln .bln-o b{display:block;font-size:17px;font-weight:800}#bln .bln-o .ch{font-size:10px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:14px}
 #bln .bln-o.khop{background:#edf7ed;border-color:#bfe0c4;color:#1f6b35}#bln .bln-o.doi{background:#fdecea;border-color:#f1b3ad;color:#a02a1f}
 #bln .bln-o.da_chot{background:#f1ecfb;border-color:#cdbff0;color:#5b3fa8}#bln .bln-o.can_xu_ly{background:#fff1dc;border-color:#f0c27a;color:#8a4b00}
 #bln .bln-o.san_sang{background:#e7effb;border-color:#a9c3e8;color:#1f4f82}#bln .bln-o.tuong{background:#f8f5f0;border-color:#ece5da;color:#c2b7aa}
@@ -65,7 +65,7 @@ export const NGAY_CSS = `
 #bln .bln-t8 th,#bln .bln-t8 td{border-bottom:1px solid #f0e8dc;padding:7px 8px;text-align:right;vertical-align:top}
 #bln .bln-t8 th{background:#f6f0e7;font-weight:600;color:#4a3a2e;font-size:12.5px}#bln .bln-t8 .t{text-align:left}#bln .bln-t8 tbody tr:last-child td{border-bottom:0}
 #bln .bln-t8 td.bln-csn{white-space:normal}#bln .bln-t8 td.bln-csn b{font-size:13.5px;color:#2b211b}
-#bln .bln-csx{font-size:12px;color:#7a6e64;line-height:1.4;margin-top:1px}#bln .bln-csx .bln-nut.r{margin-top:3px}
+#bln .bln-csx{font-size:12px;color:#7a6e64;line-height:1.4;margin-top:1px}#bln .bln-csx .db1{color:#4a3f37;font-weight:600}#bln .bln-csx .db1.do{color:#a02a1f;font-weight:700}#bln .bln-csx .db1.cam{color:#b45309;font-weight:700}#bln .bln-csx .db2{font-size:11px}#bln .bln-csx .bln-nut.r{margin-top:3px}
 #bln .bln-t8 tr.bln-dong{cursor:pointer}#bln .bln-t8 tr.bln-dong:hover td:not(.bln-csn){background:#fdfaf5}#bln .bln-t8 tr.bln-dong.mo td:not(.bln-csn){border-bottom:0;background:#fdfaf5}
 #bln .bln-t8 td.bln-ten{white-space:normal;overflow-wrap:anywhere}#bln .bln-nm{font-weight:600;color:#2b211b}
 #bln .bln-ghi{font-size:12px;color:#7a6e64;line-height:1.4}#bln .bln-ghi.do{color:#a02a1f}
@@ -149,11 +149,14 @@ const chuO = (t, homNay) => {
   if (t.trang === 'san_sang') return 'Sẵn sàng';
   if (homNay && t.d === homNay) return 'hôm nay';
   if (homNay && t.d > homNay) return '';
-  const b = /còn (\d+) buổi/.exec(t.vi || ''); return b ? `còn ${b[1]} buổi` : /file/.test(t.vi || '') ? 'chờ file' : '';
+  return /còn \d+ buổi/.test(t.vi || '') ? '' : /file/.test(t.vi || '') ? 'chờ file' : '';   // còn buổi chưa duyệt: dòng QLT đã ghi
 };
+// dòng Quản lý tổng (anh Tiến 22/12: "cần biết ngày nào quản lý tổng đã chốt xong" → chọn "đã duyệt xong hết buổi"): ngày đã qua ghi QLT ✓ / QLT còn N
+const qlO = (t, homNay) => { if (!homNay || t.d >= homNay) return ''; const q = Number(t.n?.qlt) || 0;
+  return html`<span class="ql ${q ? 'cho' : 'xong'}">${q ? `QLT còn ${q}` : 'QLT ✓'}</span>`; };
 export const daiHtml = (T, cur, homNay = '') => html`<div class="bln-dai" role="tablist" aria-label="Các ngày trong tháng">${T.map((t) => {
   const tuong = t.trang === 'cho_duyet' && homNay && t.d > homNay, nay = homNay && t.d === homNay && t.trang === 'cho_duyet';
-  return html`<button type="button" class="bln-o ${t.trang}${tuong ? ' tuong' : ''}${nay ? ' nay' : ''}${t.d === cur ? ' cur' : ''}" data-d="${t.d}" data-trang="${t.trang}" title="${dm(t.d)}: ${t.vi}"><span class="th">${thu2(t.d)}</span><b>${t.d.slice(8)}</b><span class="ch">${chuO(t, homNay)}</span></button>`; })}</div>`;
+  return html`<button type="button" class="bln-o ${t.trang}${tuong ? ' tuong' : ''}${nay ? ' nay' : ''}${t.d === cur ? ' cur' : ''}" data-d="${t.d}" data-trang="${t.trang}" title="${dm(t.d)}: ${t.vi}${homNay && t.d < homNay ? (Number(t.n?.qlt) ? ` · Quản lý tổng còn ${t.n.qlt} buổi chưa duyệt` : ' · Quản lý tổng đã duyệt xong') : ''}"><span class="th">${thu2(t.d)}</span><b>${t.d.slice(8)}</b><span class="ch">${chuO(t, homNay)}</span>${qlO(t, homNay)}</button>`; })}</div>`;
 
 // ---- mỗi dòng một khoá (như soChot: dongKhoa, trùng thì thêm #2, #3… theo thứ tự nhomNgay)
 const dongCua = (N) => { const m = new Map(), dem = new Map();
@@ -218,13 +221,15 @@ const ctHtml = (r, x, o) => {
 };
 
 // ---- một cơ sở trong một khối ca: dòng người (ô Cơ sở gộp dọc), cơ sở trống "không có ai ca này", cơ sở khớp hết gập còn một dòng có tổng giờ / tiền (bấm Mở)
-// ô Cơ sở theo bản vẽ: tên + "đủ định biên" / "thiếu n / định biên m" / "thừa n · đã đồng ý"; số người HRM / web để ở chữ hiện khi rê chuột
+// ô Cơ sở: tên + "Định biên n · có m" (thiếu chữ đỏ, thừa chữ cam) + dòng nhỏ HRM · trả ngoài · thử việc… (anh Tiến 22/12: "ghi rõ định biên các cơ sở", chọn "Ghi số ở từng ô cơ sở");
+// thừa / thiếu: dòng "thiếu n" / "thừa n" + nút Đồng ý, đã đồng ý thì "· đã đồng ý" + Hoàn tác; số người web ghi để ở chữ hiện khi rê chuột
 const csNho = (c, o) => { const x = c.db, web = new Set(c.rows.filter((r) => r.kieu === 'lam').map((r) => Number(r.e) || r.code)).size;
   if (!x) return web ? html`<div class="bln-csx">web ${web} người</div>` : '';
-  const ng = `HRM ${x.hrm} người${x.tm ? ` + ${x.tm} trả ngoài` : ''}${x.tv ? ` + ${x.tv} thử việc` : ''}${x.nv ? ` + ${x.nv} nghỉ việc` : ''}${x.ch ? ` + ${x.ch} chờ file` : ''} (web ${web})`;
-  const dbT = x.need == null ? `${x.have} người` : x.st === 'du' ? 'đủ định biên' : x.st === 'thieu' ? `thiếu ${-x.diff} / định biên ${x.need}` : `thừa ${x.diff} / định biên ${x.need}`;
-  return html`<div class="bln-csx" title="${ng}">${x.ok ? html`<span class="ok">${x.st === 'thieu' ? `thiếu ${-x.diff}` : `thừa ${x.diff}`} · đã đồng ý</span>${o.khoa ? '' : html` ${nutHoan({ k: x.k })}`}`
-    : html`<span class="${x.st === 'du' || x.need == null ? '' : 'cam'}">${dbT}</span>${x.xl && !o.khoa ? html`<div class="bln-rs">${x.xl.nut.map(nutChon)}</div>` : ''}`}</div>`; };
+  const phan = [`HRM ${x.hrm}`, x.tm ? `trả ngoài ${x.tm}` : '', x.tv ? `thử việc ${x.tv}` : '', x.nv ? `nghỉ việc ${x.nv}` : '', x.ch ? `chờ file ${x.ch}` : ''].filter(Boolean).join(' · ');
+  const mau = x.ok ? '' : x.st === 'thieu' ? 'do' : x.st === 'thua' ? 'cam' : '', lech = x.st === 'thieu' ? `thiếu ${-x.diff}` : x.st === 'thua' ? `thừa ${x.diff}` : '';
+  return html`<div class="bln-csx" data-db="${x.st}" title="web ghi ${web} người"><div class="db1 ${mau}">${x.need == null ? `${x.have} người · chưa đặt định biên` : `Định biên ${x.need} · có ${x.have}`}</div><div class="db2">${phan}</div>${!lech ? ''
+    : x.ok ? html`<div><span class="ok">${lech} · đã đồng ý</span>${o.khoa ? '' : html` ${nutHoan({ k: x.k })}`}</div>`
+    : html`<div class="${mau}">${lech}</div>${x.xl && !o.khoa ? html`<div class="bln-rs">${x.xl.nut.map(nutChon)}</div>` : ''}`}</div>`; };
 const tongCs = (rows) => { let gw = 0, gh = 0, lw = 0, lh = 0, ft = 0, coLw = false, coLh = false;
   for (const r of rows) { const t = tienDong(r); if (r.kieu === 'lam') gw += Number(r.web?.gio) || 0; const h = r.hrm && !r.hrm.khongCa ? r.hrm : null; gh += Number(h ? h.gio : r.tienMat?.gio) || 0;
     if (t.web != null) { lw += t.web; coLw = true; } else if (r.nhan?.includes('ft')) ft += 1; if (t.hrm != null) { lh += t.hrm; coLh = true; } }

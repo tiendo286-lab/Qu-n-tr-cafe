@@ -326,9 +326,9 @@ export function nhomNgay(rows = [], ctx = {}) {
 }
 
 // ---- trạng thái một ngày. tt = mục ngày của máy chủ (app__bln_ngay_j: chua_duyet, chot, trang, do_n, may); fileMoi = file HRM đã Tính lại lương sau ngày d.
-// Trả { trang: 'cho_duyet'|'can_xu_ly'|'san_sang'|'da_chot'|'khop'|'doi', vi, n: { chon, may, do, dang } }
+// Trả { trang: 'cho_duyet'|'can_xu_ly'|'san_sang'|'da_chot'|'khop'|'doi', vi, n: { chon, may, do, dang, qlt } } — qlt = số buổi Quản lý tổng chưa duyệt (anh Tiến 22/12: dải ngày ghi QLT ✓ / QLT còn N)
 export function trangNgay({ d, homNay, tt = {}, fileMoi = false, rows = [], ctx = {} } = {}) {
-  const N = nhomNgay(rows, { d, ...ctx }), n = { chon: N.reduce((a, b) => a + b.dau.chon, 0), may: N.reduce((a, b) => a + b.dau.may, 0), do: num(tt?.do_n), dang: 0 };
+  const N = nhomNgay(rows, { d, ...ctx }), n = { chon: N.reduce((a, b) => a + b.dau.chon, 0), may: N.reduce((a, b) => a + b.dau.may, 0), do: num(tt?.do_n), dang: 0, qlt: num(tt?.chua_duyet) };
   if (tt?.chot) { const m = tt.may || {}; n.dang = Math.max(0, num(m.tong) - num(m.xong));
     if (tt.trang === 'doi') return { trang: 'doi', vi: `HRM đổi sau chốt · ${n.do}`, n };
     if (tt.trang === 'khop') return { trang: 'khop', vi: 'Khớp', n };

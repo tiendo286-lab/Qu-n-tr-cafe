@@ -44,7 +44,9 @@ export default async ({ sleep, out }) => {
     window.__BLN_CA = [ca(H, S1, '06:45', '12:30', 5.75), ca(Q, S2, '06:45', '12:30', 5.75), ca(R, S4, '06:45', '12:30', 5.75), ca(M, C1, '12:30', '17:30', 5), ca(K, C2, '12:30', '17:30', 5), ca(P, C3, '12:30', '17:30', 5), ca(P, T4, '17:30', '23:00', 5.5)];
     // thông ca của P (HS Chiều + LL Tối, 10,5 giờ): máy chủ thật gửi kèm giờ từng ca — máy chủ giả tự tính thì thiếu giờ nên ghi sẵn
     window.__BCH_TC = [{ employee_id: P.id, date: D, ca: [{ report_id: C3.id, shift: 'Chiều', branch_id: br('HS').id, branch: 'HS', in: '12:30', out: '17:30', gio: 5 }, { report_id: T4.id, shift: 'Tối', branch_id: br('LL').id, branch: 'LL', in: '17:30', out: '23:00', gio: 5.5 }] }];
-    window.__BCH_XONG = {}; window.__BLN_CU = false; window.__BLN_DB = [];
+    window.__BCH_XONG = {}; window.__BLN_CU = false;
+    // định biên ngày D: 3 ô đủ người (LHP Sáng, ĐK Sáng, HS Chiều — mỗi ô 1 người) để ô cơ sở ghi "Định biên 1 · có 1" (F3c); không đặt ô thừa / thiếu cho khỏi đổi số chỗ cần chọn
+    window.__BLN_DB = [{ date: D, shift: 'Sáng', branch: 'LHP', need: 1 }, { date: D, shift: 'Sáng', branch: 'ĐK', need: 1 }, { date: D, shift: 'Chiều', branch: 'HS', need: 1 }];
     // file Báo cáo lương HRM: K lệch 1,5 giờ (C), M lệch 2,5 giờ (B), H / Q / R / P khớp giờ; A, B, N có mặt trong file ở ngày 03 (để HRM biết mã)
     const { xlsx } = await import('../js/excel.js'); const XL = await xlsx(); const { HRM_CS, docLuongHrm } = await import('../js/bang_cong_hrm_tinh.js'); const { docTrang } = await import('../js/bang_cong_hrm.js');
     const dmy = (d) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
@@ -69,14 +71,21 @@ export default async ({ sleep, out }) => {
     ok($$('.bln-dai [data-d][data-trang]').length === soNgay, `F1a. dải ngày đủ ${soNgay} ngày của tháng (${$$('.bln-dai [data-d]').length})`);
     { const co = new Set($$('.bln-dai [data-trang]').map((x) => x.dataset.trang));
       ok(['cho_duyet', 'can_xu_ly', 'san_sang', 'da_chot', 'khop', 'doi'].every((k) => co.has(k)), `F1b. dải ngày có đủ 6 trạng thái (${[...co].join(', ')})`);
-      ok(tt(ng(3)) === 'khop' && tt(ng(4)) === 'doi' && tt(ng(5)) === 'da_chot' && tt(ng(6)) === 'cho_duyet' && tt(D) === 'can_xu_ly' && /Khớp/.test(txt(o(ng(3)))) && /Đổi/.test(txt(o(ng(4)))) && /Đã chốt|Máy/.test(txt(o(ng(5)))) && /còn \d+ buổi/.test(txt(o(ng(6)))) && /Cần/.test(txt(o(D))),
+      ok(tt(ng(3)) === 'khop' && tt(ng(4)) === 'doi' && tt(ng(5)) === 'da_chot' && tt(ng(6)) === 'cho_duyet' && tt(D) === 'can_xu_ly' && /Khớp/.test(txt(o(ng(3)))) && /Đổi/.test(txt(o(ng(4)))) && /Đã chốt|Máy/.test(txt(o(ng(5)))) && /QLT còn \d+/.test(txt(o(ng(6)))) && /Cần/.test(txt(o(D))),
         `F1c. từng ngày đúng trạng thái và dấu (03 ${tt(ng(3))} · 04 ${tt(ng(4))} · 05 ${tt(ng(5))} · 06 ${tt(ng(6))} · 10 ${tt(D)})`); }
+    { const ql = (d) => txt(o(d)?.querySelector('.ql'));
+      ok(ql(ng(6)) === 'QLT còn 2' && ql(D) === 'QLT ✓' && ql(ng(3)) === 'QLT ✓' && $$('.bln-dai .bln-o.tuong .ql').length === 0 && !/buổi/.test(txt(o(ng(6))?.querySelector('.ch'))),
+        `F1d. dải ngày ghi rõ Quản lý tổng: QLT ✓ (duyệt xong) / QLT còn N, ngày chưa tới không ghi (06: ${ql(ng(6))} · 10: ${ql(D)} · 03: ${ql(ng(3))})`); }
     ok($('#bln-ngay')?.dataset.d === D && $('#bln-ngay')?.dataset.trang === 'can_xu_ly' && o(D)?.classList.contains('cur'), `F2. mở trang: vào ngày cần xử lý cũ nhất (${$('#bln-ngay')?.dataset.d})`);
     ok(/2 ngày cần xử lý/.test(txt($('#bln-viec-nay'))) && /1 ngày HRM đổi sau chốt/.test(txt($('#bln-viec-nay'))) && /ngày sẵn sàng chốt/.test(txt($('#bln-viec-nay'))), `F2b. dòng Việc hôm nay đếm ngày theo trạng thái (${txt($('#bln-viec-nay'))})`);
     // ---- F3: 3 khối ca, mỗi khối đủ 4 cơ sở
     const khoi = (c) => $(`#bln-ngay .bln-ca[data-ca="${c}"]`);
     ok(['Sáng', 'Chiều', 'Tối'].every((c) => khoi(c) && ['LHP', 'ĐK', 'HS', 'LL'].every((cs) => khoi(c).querySelector(`[data-cs="${cs}"]`))), 'F3a. có 3 khối ca Sáng · Chiều · Tối, mỗi khối đủ 4 cơ sở LHP · ĐK · HS · LL');
     ok(/không có ai/.test(txt(khoi('Sáng')?.querySelector('tr.bln-trong[data-cs="HS"]'))) && /không có ai/.test(txt(khoi('Tối')?.querySelector('tr.bln-trong[data-cs="LHP"]'))), 'F3b. cơ sở không có ai ở ca đó vẫn có một dòng "không có ai"');
+    { const cs = $$('#bln-ngay .bln-csx[data-db]'), co = cs.filter((x) => x.dataset.db !== 'khong');
+      ok(co.length > 0 && co.every((x) => /^Định biên \d+ · có \d+$/.test(txt(x.querySelector('.db1'))) && /^HRM \d+/.test(txt(x.querySelector('.db2')))) && !/đủ định biên/.test(txt($('#bln-ngay')))
+        && cs.filter((x) => x.dataset.db === 'thieu').every((x) => x.querySelector('.db1.do')) && cs.filter((x) => x.dataset.db === 'thua').every((x) => x.querySelector('.db1.cam')),
+        `F3c. ô cơ sở ghi rõ "Định biên n · có m" + dòng HRM · trả ngoài…, thiếu chữ đỏ, thừa chữ cam (${co.length} ô: ${co.slice(0, 3).map(txt).join(' | ')} · ô cơ sở: ${$$('#bln-ngay .bln-csn').slice(0, 4).map(txt).join(' | ')})`); }
     const row = (e, c) => $$(`#bln-ngay tr.bln-dong[data-nv="${e.code}"]`).find((x) => !c || (x.closest('.bln-ca')?.dataset.ca ?? x.dataset.ca) === c);   // bảng ngày đã chốt: ca ở data-ca của dòng
     const xl = (e, c) => row(e, c)?.querySelector('td.bln-xl');
     const moCs = async (k) => { const b = $(`#bln-ngay [data-mocs="${k}"]`); if (b) { b.click(); await wait(() => !$(`#bln-ngay [data-mocs="${k}"]`), 30); await sleep(150); } };   // cơ sở khớp hết đang gập: bấm Mở
