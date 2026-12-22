@@ -10,7 +10,7 @@
 // lượt trước thêm rồi đứt thì lần sau thấy "có sẵn" vẫn coi là máy thêm); việc Chủ vừa huỷ thì bỏ qua; lấy file theo thông báo có giờ từ lúc bấm Xuất.
 // Bước 2 (0.3.0, anh Tiến chốt 17/12/2026): bù giờ quên chấm công — Bảng chấm công › ô quên › Sửa công, điền giờ phiếu ca web, giữ phạt quên chấm;
 // như thêm lịch: báo web bắt đầu (đếm lần thử) trước khi bấm, HRM đã có đúng giờ (lượt trước lưu rồi đứt) thì báo "có sẵn".
-import { HRM, MILANO, kyThang, thangTuDong, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, canTaiLai, denLuotMay, buocMay } from './core.mjs';
+import { HRM, MILANO, kyThang, thangTuDong, vnClock, denGio, trangDieuKhien, lenhHopLe, webView, base64, canTaiLai, denLuotMay, buocMay, fileCanDon, DON_SAU_MS } from './core.mjs';
 const ml = (m) => `${m.slice(5)}/${m.slice(0, 4)}`;
 import { hrmPage } from './hrm_page.js';
 import { milanoPage } from './milano_page.js';
@@ -298,6 +298,19 @@ async function dongHo() {
   }
   if (denLuotMay(s)) await luotMay();
 }
+// Dọn file tải tay từ HRM / IVT / Fabi quá 1 ngày (mỗi lần đồng hồ 15 phút gọi; luật ở fileCanDon).
+async function donFile(now = Date.now()) {
+  try {
+    const ds = await chrome.downloads.search({ state: 'complete', exists: true, startedBefore: new Date(now - DON_SAU_MS).toISOString(), limit: 0 });
+    let n = 0;
+    for (const d of ds) {
+      if (!fileCanDon(d, now)) continue;
+      try { await chrome.downloads.removeFile(d.id); n += 1; } catch (_) { /* file đã bị dời / xoá tay */ }
+    }
+    if (n) { const x = (await chrome.storage.local.get('donFile')).donFile || {}; await chrome.storage.local.set({ donFile: { luc: now, n, tong: (x.tong || 0) + n } }); }
+    return n;
+  } catch (_) { return 0; }
+}
 const ngat = (r, vi) => (r?.status === 'running' ? { ...r, status: 'error', message: vi } : r);
 chrome.runtime.onInstalled.addListener(async () => {
   await chrome.alarms.create('hrm-clock', { periodInMinutes: 15 });
@@ -307,7 +320,7 @@ chrome.runtime.onStartup.addListener(async () => {
   if (!await chrome.alarms.get('hrm-clock')) await chrome.alarms.create('hrm-clock', { periodInMinutes: 15 });
   const s = await doc(); s.run = ngat(s.run, 'Lượt trước bị ngắt (Chrome tắt).'); s.runMay = ngat(s.runMay, 'Lượt trước bị ngắt (Chrome tắt).'); await ghi(s);
 });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'hrm-clock') dongHo(); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'hrm-clock') { donFile(); dongHo(); } });
 
 // Cửa sổ tiện ích
 chrome.runtime.onMessage.addListener((m, sender, reply) => {

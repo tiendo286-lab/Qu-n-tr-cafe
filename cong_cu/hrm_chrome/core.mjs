@@ -70,6 +70,19 @@ export function thuCot(d) {
 export const canTaiLai = (dia, dang) => /^\d+(\.\d+){1,3}$/.test(String(dia ?? '')) && String(dia) !== String(dang ?? '');
 // Lượt máy sửa HRM (mỗi 15 phút): lịch bật, máy sửa bật (mặc định bật), không chen lượt lấy file 08:30 đang tới giờ;
 // lượt trước lỗi thì 1 giờ sau mới thử lại.
+// Dọn file anh tự tải tay từ trang HRM / IVT / Fabi (anh Tiến chốt 22/12/2026): tiện ích xoá hẳn (Chrome không cho bỏ vào Thùng rác),
+// chỉ file nằm thẳng trong thư mục Tải về (Downloads), đã tải xong quá 1 ngày. File ở chỗ khác / nguồn khác không đụng.
+export const DON_SAU_MS = 24 * 3600 * 1000;
+const NGUON_DON = /^(blob:)?https:\/\/(hrm|cdn-hrm|ivt|fabi)\.ipos\.vn\//;
+export function fileCanDon(d, now = Date.now()) {
+  if (!d || d.state !== 'complete' || d.exists === false) return false;
+  const tu = (u) => NGUON_DON.test(String(u || ''));
+  const url = String(d.url || '');
+  if (!(tu(url) || tu(d.finalUrl) || (/^(data:|blob:null\/)/.test(url) && tu(d.referrer)))) return false;
+  if (!/[\\/]Downloads[\\/][^\\/]+$/.test(String(d.filename || ''))) return false;
+  const luc = Date.parse(d.endTime || d.startTime || '');
+  return Number.isFinite(luc) && now - luc >= DON_SAU_MS;
+}
 export const denLuotMay = (s, now = Date.now()) => !!s.enabled && s.may !== false && !denGio(s, now) && (!s.mayLoiAt || now - s.mayLoiAt >= THU_LAI_MS);
 
 // Các hàm dưới được CHÉP Y HỆT vào hrm_page.js (trang HRM phải tự chứa) — test.mjs kiểm hai bản giống nhau.
