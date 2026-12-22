@@ -8,10 +8,10 @@
 // Còn việc chỉ tính ngày trang ngày đang tính (như dải ngày): ngày đã chốt → đỏ (HRM đổi sau chốt) / tím (máy đang sửa); ngày 🟠 / 🔵 → cam (chưa chọn) /
 // tím (máy sẽ làm sau khi chốt). Ngày ⚪ (chưa qua, còn buổi chưa duyệt, chờ file HRM đủ mới) chưa tính — ô trắng, dòng ca ghi lý do.
 // Thẻ chỉ xem: chọn cách xử lý và Chốt ngày làm ở trang ngày.
-import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.22.4';
-import { oKhoan } from './bln_cuoi_tinh.js?v=2026.12.22.4';
-import { KHOAN_HRM, dongKhoa, ghiChu, khoanDong, nhomNgay, sauTinh, soHrm, soWeb, tienDong, tienTc } from './bln_ngay_tinh.js?v=2026.12.22.4';
-import { MAY_DANG, chuDoi, lsDong, tenViec } from './bln_sau_tinh.js?v=2026.12.22.4';
+import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.22.5';
+import { oKhoan } from './bln_cuoi_tinh.js?v=2026.12.22.5';
+import { KHOAN_HRM, dongKhoa, ghiChu, khoanDong, nhomNgay, sauTinh, soHrm, soWeb, tienDong, tienTc } from './bln_ngay_tinh.js?v=2026.12.22.5';
+import { MAY_DANG, chuDoi, lsDong, tenViec } from './bln_sau_tinh.js?v=2026.12.22.5';
 
 const num = (x) => Number(x) || 0;
 const r2 = (x) => Math.round(num(x) * 100) / 100;
