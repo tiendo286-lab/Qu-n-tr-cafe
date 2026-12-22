@@ -124,12 +124,21 @@ export default async ({ sleep, out }) => {
     const CHUOI = /chốt: 0 → [^→]*: −200\.000[^→]* → [^→]*: 0\b/;
     ok(sd(dR)?.dataset.trang === 'khop' && sd(dR)?.classList.contains('ve') && /Đã về như lúc chốt/.test(txt(sd(dR))) && CHUOI.test(txt(sd(dR))), `A5a. R: dòng xanh "Đã về như lúc chốt" kèm lịch sử 0 → −200.000 → 0 (${txt(sd(dR))})`);
     // bảng ngày đã chốt theo bản vẽ (22/12): lịch sử HRM của dòng hiện sẵn trong ô Trạng thái; dòng khớp không lịch sử ẩn, bấm Hiện
+    // anh Tiến 22/12: "thêm định biên vào ngày đã chốt luôn" — mỗi cơ sở của ca Sáng / Chiều / Tối luôn có ô cơ sở ghi định biên; cơ sở khớp hết (dòng ẩn) còn một dòng gọn
+    { const o = () => $$('#bln-ngay .bln-kb td.cs .bln-csx[data-db]'), ten = (x) => `${x.closest('tr')?.dataset.ca}|${x.closest('tr')?.dataset.cs}`;
+      const k3 = () => new Set(o().filter((x) => ['Sáng', 'Chiều', 'Tối'].includes(x.closest('tr')?.dataset.ca)).map(ten));
+      const gon = $$('#bln-ngay .bln-kb tr.bln-csk');
+      ok(k3().size >= 12 && ['Sáng', 'Chiều', 'Tối'].every((c) => ['LHP', 'ĐK', 'HS', 'LL'].every((cs) => k3().has(`${c}|${cs}`))) && o().every((x) => /người · chưa đặt định biên|^Định biên \d+ · có \d+/.test(txt(x.querySelector('.db1'))))
+        && gon.length > 0 && gon.every((x) => /khớp hết \(đang ẩn\)|không có ai ca này/.test(txt(x))),
+        `A5e. ngày đã chốt (dòng khớp đang ẩn): đủ 12 ô cơ sở ghi định biên, cơ sở khớp hết còn dòng gọn (${k3().size} ô · ${gon.length} dòng gọn: ${gon.slice(0, 3).map(txt).join(' | ')})`); }
     { $('#bln-hienkhop')?.click(); await wait(() => dongT(dH), 40);
       const ls = dongT(dR)?.querySelector('.bln-lsd');
       ok(!!ls && /Lịch sử HRM ca này/.test(txt(ls)) && !!dongT(dH) && !dongT(dH).querySelector('.bln-lsd'), 'A5b. bảng: dòng R có "Lịch sử HRM ca này", dòng không đổi số (H — khớp, hiện khi bấm Hiện) không có');
       const ch = [...(ls?.querySelectorAll('div') || [])].map(txt).join(' → ');
       ok(CHUOI.test(ch), `A5c. lịch sử dòng R: 0 → −200.000 → 0 (${ch})`);
       const th = txt($('#bln-ngay .bln-kb thead'));
+      { const gon = $$('#bln-ngay .bln-kb tr.bln-csk'); ok(gon.every((x) => /không có ai ca này/.test(txt(x))) && $$('#bln-ngay .bln-kb td.cs .bln-csx[data-db]').length >= 12,
+        `A5f. bấm Hiện: không còn dòng "khớp hết (đang ẩn)", ô cơ sở vẫn ghi định biên (${gon.map(txt).join(' | ')})`); }
       ok(/Lúc chốt \(HRM\)/.test(th) && /Bây giờ \(HRM\)/.test(th) && /Số đã chốt/.test(th) && /Trạng thái/.test(th), `A5d. bảng ngày đã chốt có cột Lúc chốt · Bây giờ · Số đã chốt · Trạng thái như bản vẽ (${th})`); }
     // ---- A9: việc máy lỗi — dòng đỏ ghi lý do; Thử lại (chỉ Chủ) → app_bln_viec(d, [], [], [id])
     window.__BLN.may[D].push({ id: 969001, k: `tru:${S1.id * 10 + 7}`, loai: 'tru', nguon: 'tru', e: H.id, emp: H.id, ma: H.code, ten: 'Hrm', ngay: D, ca: 'Sáng', cs: 'LHP', tien: 50000, gc: '', trang: 'loi', loi: 'Chưa có mã HRM của người này', dong: dH });

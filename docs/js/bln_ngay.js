@@ -364,21 +364,25 @@ const BEN = html`<aside class="bln-ben"><div class="the" id="bln-khoa-gi"><h3>Ng
 //      coFile (đã có file HRM đủ phần tiền — so được số sau chốt), moLs: Set khoá dòng đang mở "Lịch sử HRM ca này", fileLuc: giờ file HRM đang so }
 // ---- bảng "Lương cả ngày (đã khoá)" theo bản vẽ: Ca · Cơ sở · Nhân viên · Lúc chốt (HRM) · Bây giờ (HRM) · Số đã chốt · Trạng thái (+ Lịch sử HRM ca này);
 //      dòng khớp không có lịch sử thì ẩn — "+ N dòng khớp đang ẩn (LHP 6 · ĐK 5 …) · Hiện" (o.hienKhop)
-const COLK = [7, 7, 22, 12, 12, 12, 28];
+const COLK = [6, 14, 20, 11, 11, 11, 27];   // Cơ sở rộng hơn để ghi định biên (anh Tiến 22/12)
 const CACH_KHOA = { duyet: 'anh chọn theo HRM', tu_sua: 'anh tự sửa trên HRM', giu_phat: 'giữ phạt HRM', go_lich: 'máy gỡ lịch', thua: 'đã đồng ý' };
 const TRANG_KHOA = { doi: ['bln-chip do', 'Đổi sau chốt'], dang_sua: ['bln-chip tim', 'Máy đang sửa lại'], cho_anh: ['bln-chip cam', 'Chờ anh sửa trên HRM'] };
+const CA3K = ['Sáng', 'Chiều', 'Tối'];
 const bangKhoa = (N, ko, sau, hien) => {
   const L = new Map((sau?.list || []).map((x) => [x.dong, x])), V = new Map((sau?.dong || []).map((x) => [x.dong, x])), S = new Map((ko.sau?.so || []).map((x) => [x.dong, x]));
   const ls = ko.sau?.ls || [], an = new Map(), hang = [];
   let nAn = 0;
-  for (const b of N) { let caDau = true; for (const c of b.cs) { let csDau = true; c.rows.forEach((r, i) => {
+  // anh Tiến 22/12 "thêm định biên vào ngày đã chốt luôn": mỗi cơ sở của ca Sáng / Chiều / Tối luôn có ô cơ sở ghi định biên (như ngày chưa chốt, không nút);
+  // cơ sở mà mọi dòng đang ẩn (khớp hết) còn một dòng gọn "n người · khớp hết (đang ẩn)", cơ sở không có ai ghi "không có ai ca này"
+  for (const b of N) { let caDau = true; const ca3 = CA3K.includes(b.ca), caChu = { LLB: 'Lela Box', khoan: 'Khoản' }[b.ca] || b.ca;
+    for (const c of b.cs) { let csDau = true, nHien = 0, nAnCs = 0; const csO = () => (ca3 ? html`<b>${c.cs}</b>${csNho(c, { khoa: true })}` : c.cs); c.rows.forEach((r, i) => {
     const k = ko.dong.get(r), x = L.get(k), v = V.get(k), sc = S.get(k), lsd = lsDong(ls, k, ko.sau?.so || []);
     const khop = !x || x.trang === 'khop';
-    if (khop && !lsd.length && !v?.ve && !hien) { an.set(c.cs, (an.get(c.cs) || 0) + 1); nAn += 1; return; }
+    if (khop && !lsd.length && !v?.ve && !hien) { an.set(c.cs, (an.get(c.cs) || 0) + 1); nAn += 1; nAnCs += 1; return; }
     const kl = v?.ve ? [...ls].reverse().find((l) => l.dong === k && l.loai === 'khop_lai') : null, tk = TRANG_KHOA[x?.trang], gc = ghiChu(r);
     const cach = (sc?.viec || []).length ? 'máy đã sửa' : CACH_KHOA[sc?.cach] || '', td = tienDich(sc), mo = ko.moDong === k;
     hang.push(html`<tr class="bln-dong${mo ? ' mo' : ''}" data-dong="${k}" data-nv="${r.code}" data-ca="${b.ca}" data-trang="${x?.trang || ''}" data-cs="${r.cs}">
-      <td class="ca">${caDau ? { LLB: 'Lela Box', khoan: 'Khoản' }[b.ca] || b.ca : ''}</td><td class="cs">${csDau ? c.cs : ''}</td>
+      <td class="ca">${caDau ? caChu : ''}</td><td class="cs">${csDau ? csO() : ''}</td>
       <td class="t bln-ten"><div class="bln-nm">${r.code} – ${r.name}</div>${gc.chu ? html`<div class="bln-ghi${gc.do ? ' do' : ''}">${gc.chu}</div>` : ''}</td>
       <td class="so">${x?.truoc ? tienHrm(x.truoc) : '—'}</td><td class="so${x?.trang === 'doi' ? ' do' : ''}">${x ? tienHrm(x.bay) : '—'}</td>
       <td class="so">${td == null ? '—' : tienHrm({ luong: td })}${r.tienMat ? ' · trả ngoài' : ''}</td>
@@ -386,7 +390,9 @@ const bangKhoa = (N, ko, sau, hien) => {
         : x ? html`<span class="ok">✓ Khớp</span>${cach ? html` <span class="mo">· ${cach}</span>` : ''}` : html`<span class="mo">chưa so được</span>`}${lsd.length
         ? html`<div class="bln-lsd"><b>Lịch sử HRM ca này</b>${lsd.map((y, j) => html`<div class="${j && x?.trang !== 'khop' ? 'do' : j ? 'ok' : ''}">${y.chu}</div>`)}</div>` : ''}</td></tr>
       ${mo ? html`<tr class="bln-ctr" data-cs="${r.cs}"><td colspan="7"><div class="bln-ct">${ctHtml(r, c.xl[i], ko)}</div></td></tr>` : ''}`);
-    caDau = false; csDau = false; }); } }
+    caDau = false; csDau = false; nHien += 1; });
+    if (!nHien && ca3) { hang.push(html`<tr class="bln-csk" data-ca="${b.ca}" data-cs="${c.cs}"><td class="ca">${caDau ? caChu : ''}</td><td class="cs">${csO()}</td>
+      <td class="t mo" colspan="5">${c.trong ? 'không có ai ca này' : `${nAnCs} người · khớp hết (đang ẩn)`}</td></tr>`); caDau = false; } } }
   return html`<div class="bln-cuon bln-kb"><table class="bln-t8"><colgroup>${COLK.map((w) => html`<col style="width:${w}%">`)}</colgroup><thead><tr><th class="t">Ca</th><th class="t">Cơ sở</th><th class="t">Nhân viên</th>
     <th>Lúc chốt (HRM)</th><th>Bây giờ (HRM)</th><th>Số đã chốt</th><th class="t">Trạng thái</th></tr></thead><tbody>${hang}</tbody></table></div>
     ${nAn ? html`<div class="bln-an" id="bln-an">+ ${nAn} dòng khớp đang ẩn (${[...an].map(([cs, n]) => `${cs} ${n}`).join(' · ')}) · <button type="button" class="bln-lk" id="bln-hienkhop">Hiện</button></div>`
