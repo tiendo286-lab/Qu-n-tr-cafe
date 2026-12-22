@@ -4,12 +4,12 @@
 // Phép tính ở bln_ngay_tinh.js (hàm thuần — KHÔNG tính lại luật lương, vùng khoá 2); tệp này chỉ vẽ. Trang gọi: pages/bang_luong_ngay.js.
 // Ngày đã chốt (phần việc 8 — mục 8): thanh Kiểm tra · Việc máy lỗi (Thử lại) · khối đỏ "HRM đổi sau chốt" (Cho máy sửa lại theo số đã chốt · Anh tự sửa trên HRM ·
 // Mở lại ngày; dòng đã về: xanh "Đã về như lúc chốt" kèm lịch sử) · Lịch sử sửa HRM (cũ → mới, không nút) · ô Xử lý: nhãn sau chốt + "Lịch sử HRM ca này".
-import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.22.11';
-import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, sauTinh, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.22.11';
-import { chuDoi2, lsDong, tenViec, tienDich, tienHrm } from './bln_sau_tinh.js?v=2026.12.22.11';
-import { ttSo } from './bln_may.js?v=2026.12.22.11';
-import { ctHrm } from './hrm_ct.js?v=2026.12.22.11';
-import { html } from './ui.js?v=2026.12.22.11';
+import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.22.12';
+import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, sauTinh, soHrm, soWeb, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.22.12';
+import { chuDoi2, lsDong, tenViec, tienDich, tienHrm } from './bln_sau_tinh.js?v=2026.12.22.12';
+import { ttSo } from './bln_may.js?v=2026.12.22.12';
+import { ctHrm } from './hrm_ct.js?v=2026.12.22.12';
+import { html } from './ui.js?v=2026.12.22.12';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
@@ -415,4 +415,4 @@ export function ngayHtml(o) {
 }
 
 // ---- gói lệnh Chốt ngày: hàm thuần goiChot ở bln_ngay_tinh.js (phần việc 7 — thêm việc Máy gỡ lịch kiểu B, khoá dòng của việc); giữ tên ở đây cho trang gọi.
-export { goiChot } from './bln_ngay_tinh.js?v=2026.12.22.11';
+export { goiChot } from './bln_ngay_tinh.js?v=2026.12.22.12';
