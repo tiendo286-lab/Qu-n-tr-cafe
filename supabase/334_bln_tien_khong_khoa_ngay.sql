@@ -1,4 +1,4 @@
--- 333 — Chốt lương theo ngày, sửa sau rà soát (22/12): tiền đối soát ca KHÔNG khoá theo ngày đã chốt lương.
+-- 334 — Chốt lương theo ngày, sửa sau rà soát (22/12): tiền đối soát ca KHÔNG khoá theo ngày đã chốt lương.
 -- Bản thiết kế 2026-12-18 (mục khoá): "Không khoá: tiền đối soát ca (vùng khoá 1)". Tệp 327 cho app__luong_chan chặn cả ngày đã chốt,
 -- mà hai cửa dưới đây dùng app__luong_chan → sau Chốt ngày:
 --   · trigger app__luong_khoa_am_trg (bảng shift_shortfalls): trừ lương thiếu tiền khi đối soát ca (app_gap_tl, app_ca_result_set),
@@ -56,4 +56,4 @@ begin
 end $function$;
 revoke all on function public.app__no_tl_need(bigint) from public, anon, authenticated;
 
-insert into public.app_migrations(file) values ('333_bln_tien_khong_khoa_ngay.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('334_bln_tien_khong_khoa_ngay.sql') on conflict (file) do nothing;

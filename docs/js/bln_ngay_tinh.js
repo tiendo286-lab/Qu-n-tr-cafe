@@ -84,7 +84,7 @@ export const khoanDong = (r) => {
   for (const p of r?.hrm?.phieuDs || []) if (KHOAN_HRM.test(p.khop || '')) { if (p.tru) { h.tru += num(p.tien); h.nt += 1; } else { h.cong += num(p.tien); h.nc += 1; } }
   return { w, h };
 };
-// trừ âm tiền (thiếu tiền đối soát ca — tệp 333: không khoá theo ngày, ghi / lên HRM sau Chốt ngày được): như khoản, số lúc chốt và phép so sau chốt bỏ phần này
+// trừ âm tiền (thiếu tiền đối soát ca — tệp 334: không khoá theo ngày, ghi / lên HRM sau Chốt ngày được): như khoản, số lúc chốt và phép so sau chốt bỏ phần này
 const AM_HRM = /^khớp trừ âm tiền/;
 const amDong = (r) => ({ w: (r?.items || []).filter((i) => i.loai === 'am').reduce((a, i) => a + num(i.tien), 0),
   h: (r?.hrm?.phieuDs || []).filter((p) => p.tru && AM_HRM.test(p.khop || '')).reduce((a, p) => a + num(p.tien), 0) });

@@ -316,7 +316,7 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const s2 = soChot([sau], C0())[0];
   ok(so[0].web.cong === 0 && so[0].dich.cong === 0 && s2.hrm.cong === 0 && s2.dich.cong === 0, `N16c. số lúc chốt không gồm khoản (${J(so[0])} · ${J(s2)})`); }
 
-// ---- N16d/e (rà soát cuối 22/12, I4): trừ âm tiền (thiếu tiền đối soát ca — tệp 333: không khoá theo ngày) ghi SAU Chốt ngày, rồi lên HRM → ngày đã chốt không đỏ
+// ---- N16d/e (rà soát cuối 22/12, I4): trừ âm tiền (thiếu tiền đối soát ca — tệp 334: không khoá theo ngày) ghi SAU Chốt ngày, rồi lên HRM → ngày đã chốt không đỏ
 { const am = (trang) => [{ k: 'am:901:501:1', loai: 'am', cot: 'tru', tien: 30000, trang }];
   const phAm = [{ tru: true, tien: 30000, ten: '', ghi: 'Trừ âm tiền', khop: 'khớp trừ âm tiền của web' }];
   const truoc = R(), so = soChot([truoc], C0());

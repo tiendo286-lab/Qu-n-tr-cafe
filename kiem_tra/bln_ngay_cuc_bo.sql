@@ -1,7 +1,7 @@
 -- Bài thử CSDL cục bộ cho tệp A + B + C (Chốt lương theo ngày — khoá ngày; máy theo ngày, Kiểm tra, báo Chủ; khoản ngoài ca đẩy lên HRM). CHỈ chạy trên bản sao trên Mac:
 --   ~/Milano_tien_ich/ban_sao/lay.sh bla --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/327_bln_ngay_khoa.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/328_bln_ngay_may.sql
---     && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/329_bln_khoan_day.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/333_bln_tien_khong_khoa_ngay.sql
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 24/24 nhóm (K1–K9 tệp A — K8: tuần Chốt tuần cũ được mở khoá, K10 tệp 333, M1–M10 tệp B, Q1–Q4 tệp C)
+--     && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/329_bln_khoan_day.sql && ~/Milano_tien_ich/ban_sao/sql_bs.sh bla supabase/334_bln_tien_khong_khoa_ngay.sql
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh bla kiem_tra/bln_ngay_cuc_bo.sql      → mong đợi: REPORT>> … ĐẠT 24/24 nhóm (K1–K9 tệp A — K8: tuần Chốt tuần cũ được mở khoá, K10 tệp 334, M1–M10 tệp B, Q1–Q4 tệp C)
 -- Một khối DO, tự hoàn tác (RAISE EXCEPTION 'REPORT>> …' cuối khối). Ngày thử chọn tự động từ số thật; báo cáo chỉ in ngày và ĐẠT / LỖI,
 -- không in tên / số tiền thật. Số trong "số lúc chốt" giả là số bịa.
 do $bai$
@@ -16,7 +16,7 @@ declare
   K2 text[]; q text;
   dK text; vC bigint; vU bigint; vK bigint; vL bigint; eB bigint; nt0 int; nt1 int; n_chu int; fa text; jm jsonb; jq jsonb; kB text;
   csK text; jk jsonb; kq bigint; kq2 bigint; vQ bigint; u_q4 uuid; uq uuid;   -- nhóm Q (tệp C)
-  dt333 bigint; ng333 text;   -- K10 (tệp 333)
+  dt334 bigint; ng334 text;   -- K10 (tệp 334)
 begin
   -- công cụ: đổi vai, chạy một câu và lấy câu lỗi ('' = chạy được)
   create function pg_temp.vai(p uuid) returns void language plpgsql as $f$
@@ -156,23 +156,23 @@ begin
   if m <> '' then k := k || ' [dấu tc: ' || m || ']'; end if;
   o := o || case when k = '' then ' · ĐẠT K2' else ' · LỖI K2' || k end; dat := dat + (k = '')::int;
 
-  -- ===== K10 (tệp 333, sửa sau rà soát 22/12): tiền đối soát ca KHÔNG khoá theo ngày — ngày đã chốt lương vẫn ghi / gỡ được trừ lương thiếu tiền
+  -- ===== K10 (tệp 334, sửa sau rà soát 22/12): tiền đối soát ca KHÔNG khoá theo ngày — ngày đã chốt lương vẫn ghi / gỡ được trừ lương thiếu tiền
   --        (shift_shortfalls: đối soát ca, nợ khách chuyển trừ lương, thiếu quỹ cuối tháng) và trừ lương nợ khách (app__no_tl_need) không báo "đã chốt lương" =====
   k := '';
-  m := pg_temp.loi(format('insert into public.shift_shortfalls(report_id, item, employee_id, amount, reason) values (%s, ''thu_333'', %s, 1000, ''thử 333'')', r1, e1));
+  m := pg_temp.loi(format('insert into public.shift_shortfalls(report_id, item, employee_id, amount, reason) values (%s, ''thu_334'', %s, 1000, ''thử 334'')', r1, e1));
   if m <> '' then k := k || ' [ghi trừ lương thiếu tiền ở ngày đã chốt: ' || left(m, 160) || ']'; end if;
-  m := pg_temp.loi(format('delete from public.shift_shortfalls where report_id = %s and item = ''thu_333''', r1));
+  m := pg_temp.loi(format('delete from public.shift_shortfalls where report_id = %s and item = ''thu_334''', r1));
   if m <> '' then k := k || ' [gỡ trừ lương thiếu tiền ở ngày đã chốt: ' || left(m, 160) || ']'; end if;
-  select x.id into dt333 from public.shift_debts x join public.shift_reports g on g.id = public.app__no_goc(x.id)
+  select x.id into dt334 from public.shift_debts x join public.shift_reports g on g.id = public.app__no_goc(x.id)
    where coalesce(x.grp, 'khach') = 'khach' and g.status = 'hoan_thanh' and x.gap_report is null and x.mv_report is null and x.from_loan is null
      and not public.app__fin_locked(g.branch_id, g.work_date) order by x.id desc limit 1;
-  if dt333 is not null then
+  if dt334 is not null then
     insert into public.bln_ngay(ngay, dang_chot, nguon, chot_luc)
-      select r.work_date, true, 'nut', public.vn_now_text() from public.shift_reports r where r.id = coalesce(public.app__no_chiu(dt333), public.app__no_goc(dt333))
-      on conflict (ngay) do nothing returning ngay into ng333;
-    m := pg_temp.loi(format('select public.app__no_tl_need(%s)', dt333));
+      select r.work_date, true, 'nut', public.vn_now_text() from public.shift_reports r where r.id = coalesce(public.app__no_chiu(dt334), public.app__no_goc(dt334))
+      on conflict (ngay) do nothing returning ngay into ng334;
+    m := pg_temp.loi(format('select public.app__no_tl_need(%s)', dt334));
     if m ~ 'đã chốt lương' then k := k || ' [trừ lương nợ khách bị chặn theo ngày: ' || left(m, 160) || ']'; end if;
-    if ng333 is not null then delete from public.bln_ngay where ngay = ng333; end if;
+    if ng334 is not null then delete from public.bln_ngay where ngay = ng334; end if;
   else o := o || ' (K10: không có nợ khách để thử app__no_tl_need)'; end if;
   o := o || case when k = '' then ' · ĐẠT K10' else ' · LỖI K10' || k end; dat := dat + (k = '')::int;
 
