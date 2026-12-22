@@ -82,6 +82,7 @@ do $$ declare t0 bigint; n0 bigint; c0 bigint; id1 bigint; d1 bigint; begin
 end $$;
 do $$ declare t0 bigint; n0 bigint; x bigint; y bigint; r bigint; homnay text := to_char(public.vn_now(), 'YYYY-MM-DD'); begin
   begin
+    insert into public.kho_quy_dau(ngay, so_du, ly_do, by_account, at) values (public.app__kho_start(), coalesce((select so_du from public.kho_quy_dau order by id desc limit 1), 0) + 100000000, 'thử: Quỹ kho đủ tiền', 1, public.vn_now_text());   -- tệp 337 (anh Tiến 22/12 duyệt): Quỹ kho không đủ thì không ghi kho trả LHP
     perform pg_temp.vai('chu'); t0 := public.app__kho_ton(); n0 := public.app__kho_no_lhp();
     x := (select id from public.shift_debts where grp = 'kho' and closed_at is null and amount = 925000 and report_id is null and mv_report = 611);
     perform public.app_cn_debt_collect(x, homnay, 'chuyen_khoan', 925000, null);
@@ -100,6 +101,7 @@ do $$ declare t0 bigint; n0 bigint; x bigint; y bigint; r bigint; homnay text :=
 end $$;
 do $$ declare t0 bigint; n0 bigint; ids bigint[]; tot bigint := 0; d1 record; v record; k bigint; rr bigint; begin
   begin
+    insert into public.kho_quy_dau(ngay, so_du, ly_do, by_account, at) values (public.app__kho_start(), coalesce((select so_du from public.kho_quy_dau order by id desc limit 1), 0) + 100000000, 'thử: Quỹ kho đủ tiền', 1, public.vn_now_text());   -- tệp 337 (anh Tiến 22/12 duyệt): Quỹ kho không đủ thì không ghi kho trả LHP
     perform pg_temp.vai('chu'); t0 := public.app__kho_ton(); n0 := public.app__kho_no_lhp();
     select d.id, d.amount into d1 from public.shift_debts d left join public.shift_reports r on r.id = coalesce(d.report_id, d.mv_report)
      where d.grp = 'kho' and d.closed_at is null order by coalesce(r.work_date, left(d.created_at, 10)), d.id limit 1;
@@ -136,6 +138,7 @@ select pg_temp.dat('T4 no_lhp = 127.012.000, cho_xn đủ 37 khoản, có ton / 
 do $$ declare x bigint; j jsonb; begin
   begin
     perform pg_temp.vai('chu');
+    insert into public.kho_quy_dau(ngay, so_du, ly_do, by_account, at) values (public.app__kho_start(), coalesce((select so_du from public.kho_quy_dau order by id desc limit 1), 0) + 100000000, 'thử: Quỹ kho đủ tiền', 1, public.vn_now_text());   -- tệp 337 (anh Tiến 22/12 duyệt): Quỹ kho không đủ thì không ghi kho trả LHP
     x := (select id from public.shift_debts where grp = 'kho' and closed_at is null and mv_report = 611);
     perform public.app_cn_debt_collect(x, to_char(public.vn_now(), 'YYYY-MM-DD'), 'chuyen_khoan', 925000, null);
     j := (select r from jsonb_array_elements(public.app_kho_quy(to_char(public.vn_now(), 'YYYY-MM')) -> 'so') r where r ->> 'loai' = 'tra_lhp' limit 1);

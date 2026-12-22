@@ -4,9 +4,9 @@
 // Còn ở đây: ttSo (chữ trạng thái một dòng sổ — ngày đã chốt hiện cạnh việc máy), napMay / tuanMay (sổ + việc máy một tuần, cho phần việc 8:
 // việc lỗi, Thử lại, lịch sử), ganViec (gắn việc vào dòng người). Việc máy tính bằng viecTuan (hrm_tuan_tinh.js); KHÔNG tính lại luật (vùng khoá 2).
 // Bù giờ (tệp 316): "Bù giờ ra 12:35", giữ phạt, KHÔNG có Hoàn lại. Gỡ lịch (tệp 317): nghỉ nhờ quản lý tìm thì gỡ lịch + phiếu trừ đi chung một ô (banViec).
-import { PHAT_QUEN_HRM, anhHrm, doiHrm, fileCu, hangCa, laGo, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.22.8';
-import { napTuan } from './hrm_may.js?v=2026.12.22.8';
-import { rpc } from './sb.js?v=2026.12.22.8';
+import { PHAT_QUEN_HRM, anhHrm, doiHrm, fileCu, hangCa, laGo, soVoiSo } from './hrm_tuan_tinh.js?v=2026.12.22.11';
+import { napTuan } from './hrm_may.js?v=2026.12.22.11';
+import { rpc } from './sb.js?v=2026.12.22.11';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });

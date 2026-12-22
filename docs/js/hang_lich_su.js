@@ -1,8 +1,8 @@
 // Hàng hoá — khung "Lịch sử" của một phiếu giao (tệp máy chủ 209, anh Tiến chốt 29/11/2026).
 // Máy chủ tự ghi mỗi thao tác (ai, lúc nào, số cũ → số mới); web chỉ đọc bằng app_gh_history. Chỉ quản lý / kế toán thấy.
-import { rpc } from './sb.js?v=2026.12.22.8';
-import { dmy } from './tien.js?v=2026.12.22.8';
-import { html, str } from './ui.js?v=2026.12.22.8';
+import { rpc } from './sb.js?v=2026.12.22.11';
+import { dmy } from './tien.js?v=2026.12.22.11';
+import { html, str } from './ui.js?v=2026.12.22.11';
 
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
 const u = (d) => (d.unit ? ' ' + d.unit : '');
@@ -36,9 +36,10 @@ export function hisText(ev) {
     case 'ds_xong': s = 'Xác nhận đối soát xong'; break;
     case 'ds_mo_lai': s = 'Mở lại đối soát'; break;
     case 'fu_tao': s = `${d.name}: ${d.loai === 'bu' ? 'chờ giao bù' : 'chờ hoá đơn bổ sung'} ${q3(d.sl)}${u(d)}`; break;
-    case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${d.tien != null ? ' · ' + vnd(d.tien) : ''}`; break;
+    case 'fu_xong': s = d.loai === 'bu' ? `Đóng món chờ giao bù ${d.name}` : `Đã có hoá đơn bổ sung ${d.name}${d.ref ? ': số ' + d.ref : ''}${Number(d.tien) ? ' · ' + vnd(d.tien) : ''}`; break;   // 22/12: không có giá thì không hiện "0 đ"
     // tệp 330: máy chủ lưu thêm số / đơn vị / tiền (người không xem tiền thì không có 'tien'); dòng trước tệp 330 không có số → chữ cũ
-    case 'fu_huy': s = d.sl != null ? `Huỷ món ${d.loai === 'bu' ? 'thiếu' : 'thừa'} ${d.name} ${q3(d.sl)}${u(d)}${d.tien != null ? ' (' + vnd(d.tien) + ')' : ''}${d.note ? ' — lý do: ' + d.note : ''}`
+    // 22/12 (rà soát đợt 2, điểm nhỏ 7): món nhận dư / ngoài hoá đơn gọi đúng "chờ hoá đơn bổ sung" như lúc tạo (không gọi "thừa"); tiền 0 / không có giá thì bỏ
+    case 'fu_huy': s = d.sl != null ? `Huỷ món ${d.loai === 'bu' ? 'thiếu' : 'chờ hoá đơn bổ sung'} ${d.name} ${q3(d.sl)}${u(d)}${Number(d.tien) ? ' (' + vnd(d.tien) + ')' : ''}${d.note ? ' — lý do: ' + d.note : ''}`
       : `Huỷ món chờ ${d.name}${d.note ? ': ' + d.note : ''}`; break;
     case 'fu_hoan_tac': s = `Hoàn tác ${d.name}${d.sl != null ? ' ' + q3(d.sl) + u(d) : ''}${d.tu === 'huy' ? ' (bỏ huỷ)' : d.tu === 'xong' ? ' (bỏ đã xử lý)' : ''} về chờ xử lý`; break;
     case 'bu_nhan': s = `Nhận hàng giao bù ${d.name}: ${q3(d.sl)}${u(d)}`; break;
@@ -47,6 +48,8 @@ export function hisText(ev) {
     case 'bu_bo_soat': s = `Bỏ xác nhận giao bù ${d.name}`; break;
     case 'bu_kt': s = `Kế toán chốt giao bù ${d.name}: ${q3(d.kt)}${u(d)}${Number(d.kt) !== Number(d.ql) ? ` (quản lý thấy ${q3(d.ql)}, nhân viên ghi ${q3(d.nv)})` : ''}${d.note ? ' — ' + d.note : ''}`; break;   // tệp 322
     case 'bu_kt_bo': s = `Kế toán bỏ chốt giao bù ${d.name}`; break;
+    case 'bu_huy_con': s = `Kế toán huỷ phần còn lại của món thiếu ${d.name}: ${q3(d.sl)}${u(d)} (đã nhận bù ${q3(d.da)}/${q3(d.goc)})${d.ly_do ? ' — ' + d.ly_do : ''}`; break;   // tệp 337
+    case 'bu_huy_con_bo': s = `Kế toán hoàn tác huỷ phần còn lại ${d.name} ${q3(d.sl)}${u(d)} — món thiếu mở lại chờ giao bù`; break;
     case 'kt_soat': s = `Kế toán khớp ảnh ${d.name}${d.sl != null ? ` (${q3(d.sl)}${u(d)})` : ''}`; break;   // tệp 223
     case 'kt_bo_soat': s = `Kế toán bỏ dấu khớp ${d.name}`; break;
     case 'kt_xong': s = 'Kế toán đối soát xong'; break;

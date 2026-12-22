@@ -4,12 +4,12 @@
 //    Món chọn từ danh sách, ghi số lượng, không ghi giá. Nhân viên nhận theo phiếu như hàng có hoá đơn; kế toán ghép hoá đơn kho sau.
 //    Tệp 289 (anh Tiến 08/12): khung "Quản lý tạo phiếu giao cho mọi cơ sở" — chỉ Chủ thấy, bật / tắt từng quản lý (luật tệp 288).
 //  * ?truoc=<id> — hàng đã có hoá đơn kho, bên giao chưa đi: chọn món + số lượng nhân viên mang trước (nhận 2 lần trên cùng phiếu).
-import { catalog, vnToday } from '../data.js?v=2026.12.22.8';
-import { rpc } from '../sb.js?v=2026.12.22.8';
-import { dmy } from '../tien.js?v=2026.12.22.8';
-import { $, $$, flash, html, norm, showSaved, str } from '../ui.js?v=2026.12.22.8';
-import { render as rerender } from '../app.js?v=2026.12.22.8';
-import { numOf, q3, qs } from './giao_hang.js?v=2026.12.22.8';
+import { catalog, vnToday } from '../data.js?v=2026.12.22.11';
+import { rpc } from '../sb.js?v=2026.12.22.11';
+import { dmy } from '../tien.js?v=2026.12.22.11';
+import { $, $$, flash, html, norm, showSaved, str } from '../ui.js?v=2026.12.22.11';
+import { render as rerender } from '../app.js?v=2026.12.22.11';
+import { numOf, q3, qs } from './giao_hang.js?v=2026.12.22.11';
 
 export const perm = ['doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa'; const PG = '#/hang-hoa/phieu-giao';
@@ -69,18 +69,20 @@ async function itemsPage() {
 // ---------------------------------------------------------------- tạo / sửa phiếu giao không hoá đơn
 async function planPage(params, can) {
   const today = vnToday();
+  // tệp 338 (rà soát 19/12 mục 12): lấy đúng phiếu theo số — trước tìm trong danh sách nhận hàng (chỉ phiếu tới hôm nay) nên phiếu hẹn ngày sau báo "không tìm thấy"
   const [D, cat, G] = await Promise.all([rpc('app_hh_items'), catalog().catch(() => ({ activeBranches: [] })),
-    params.sua ? rpc('app_gh_inbox', { p_branch: null }).catch(() => ({ rows: [] })) : Promise.resolve(null)]);
+    params.sua ? rpc('app_hh_khd_get', { p_id: Number(params.sua) }).catch((e) => ({ loi: e.message })) : Promise.resolve(null)]);
   const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
-  const items = (D.items || []).filter((x) => !x.off);
+  const all = D.items || []; const items = all.filter((x) => !x.off);
   let old = null;
   if (params.sua) {
-    old = ((G && G.rows) || []).find((r) => r.id === Number(params.sua));
-    const why = !old || !old.plan_at ? 'Không tìm thấy phiếu giao này (có thể đã huỷ).' : old.state !== 'dang_chuyen' || (old.photos || []).length ? 'Nhân viên đã bắt đầu nhận hàng theo phiếu này nên không sửa được nữa.' : '';
+    old = G && !G.loi ? G : null;
+    const why = G && G.loi ? G.loi : !old || !old.plan_at ? 'Không tìm thấy phiếu giao này (có thể đã huỷ).' : old.state !== 'dang_chuyen' || (old.photos || []).length ? 'Nhân viên đã bắt đầu nhận hàng theo phiếu này nên không sửa được nữa.' : '';
     if (why) return { title: 'Sửa phiếu giao', html: html`${PG_CSS}<div class="pg-wrap">${head('Sửa phiếu giao không hoá đơn')}<div class="alert warn">${why}</div></div>` };
   }
-  const keyOf = (l) => (items.find((x) => (l.code && x.code && x.code.toUpperCase() === l.code.toUpperCase()) || norm(x.name) === norm(l.name)) || {}).key;
-  let P = old ? old.lines.map((l) => ({ key: keyOf(l), name: l.name, unit: l.unit, code: l.code, qty: Number(l.qty_plan) })).filter((x) => x.key) : [];
+  // tệp 338: món đã có trên phiếu giữ nguyên (gửi line_id) — kể cả món nay Ngừng dùng / tên kho đã đổi; trước: món không khớp danh sách đang dùng bị bỏ mất khi lưu
+  const keyOf = (l) => all.find((x) => (l.code && x.code && x.code.toUpperCase() === l.code.toUpperCase()) || norm(x.name) === norm(l.name)) || null;
+  let P = old ? old.lines.map((l) => { const it = keyOf(l); return { line_id: l.id, key: it ? it.key : null, off: !!(it && it.off), name: l.name, unit: l.unit, code: l.code, qty: Number(l.qty_plan) }; }) : [];
   const br0 = old ? old.branch_id : brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;
   const back = old ? qs(HH, { id: old.id }) : qs(HH, { cn: br0 ?? '' });
   return {
@@ -102,7 +104,7 @@ async function planPage(params, can) {
       const err = (m) => { const e = $('#pg-err'); e.textContent = m; e.hidden = !m; };
       const drawLines = () => {
         $('#pg-n').textContent = `${P.length} món`;
-        $('#pg-lines').innerHTML = P.length ? str(html`${P.map((p, i) => html`<div class="pg-it"><div><b>${p.name}</b><div class="st-meta">${p.code || 'chưa có mã'} · ${p.unit || ''}</div></div>
+        $('#pg-lines').innerHTML = P.length ? str(html`${P.map((p, i) => html`<div class="pg-it"><div><b>${p.name}</b>${p.off ? html` <span class="pill off">Ngừng dùng</span>` : ''}<div class="st-meta">${p.code || 'chưa có mã'} · ${p.unit || ''}${p.off ? ' · đã có trong phiếu, vẫn giữ' : ''}</div></div>
           <span class="pg-qr"><input class="input pg-qty" inputmode="decimal" value="${p.qty ? String(p.qty).replace('.', ',') : ''}" data-i="${i}" aria-label="Số lượng ${p.name}" placeholder="SL"><button type="button" class="btn sm secondary pg-rm" data-i="${i}" aria-label="Bỏ ${p.name}">Bỏ</button></span></div>`)}`)
           : '<div class="st-meta">Chưa có món. Gõ tên ở ô "Thêm món" để chọn.</div>';
         $$('.pg-qty').forEach((x) => x.addEventListener('input', () => { P[Number(x.dataset.i)].qty = numOf(x.value); }));
@@ -127,7 +129,7 @@ async function planPage(params, can) {
         const bad = P.find((p) => !(p.qty > 0)); if (bad) { err(`Ghi số lượng cho ${bad.name} (số lẻ gõ dấu phẩy, vd 1,5).`); return; }
         err(''); ev.target.disabled = true;
         try {
-          const id = await rpc('app_hh_khd_save', { p_id: old ? old.id : null, p: { branch_id: cs, work_date: $('#pg-ngay').value, note: $('#pg-note').value, lines: P.map((p) => ({ key: p.key, qty: p.qty })) } });
+          const id = await rpc('app_hh_khd_save', { p_id: old ? old.id : null, p: { branch_id: cs, work_date: $('#pg-ngay').value, note: $('#pg-note').value, lines: P.map((p) => (p.line_id ? { line_id: p.line_id, name: p.name, qty: p.qty } : { key: p.key, qty: p.qty })) } });
           flash(old ? 'Đã lưu phiếu giao.' : `Đã tạo phiếu giao ${P.length} món — nhân viên nhận theo phiếu khi hàng tới.`, 'ok');
           location.hash = qs(HH, { id: Number(id) || (old && old.id) });
         } catch (e) { ev.target.disabled = false; err(e.message); }
