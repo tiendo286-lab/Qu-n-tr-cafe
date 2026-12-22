@@ -1,4 +1,4 @@
--- 340_bln_nguoi_moi.sql — Người mới: 2 ngày thử việc (anh Tiến chốt 23/12/2026, chọn bằng nút: "2 ngày đi làm đầu tiên" · "Không lương" ·
+-- 341_bln_nguoi_moi.sql — Người mới: 2 ngày thử việc (anh Tiến chốt 23/12/2026, chọn bằng nút: "2 ngày đi làm đầu tiên" · "Không lương" ·
 -- "Chỉ đánh dấu, anh vẫn bấm" · "Chỉ gợi ý khi HRM không có công"). CHỈ ĐỌC — không đổi số, không đổi cách tính; trang Đối soát lương HRM theo ngày
 -- dùng để ghi "Người mới — ngày thử việc thứ n/2" và làm nổi nút "Thử việc, không lương" (anh vẫn tự bấm).
 -- app_bln_nguoi_moi(tháng) → { "<id người>": ["YYYY-MM-DD" ngày đi làm thứ 1, ngày thứ 2] } cho người:
@@ -34,4 +34,4 @@ end $function$;
 revoke all on function public.app_bln_nguoi_moi(text) from public, anon;
 grant execute on function public.app_bln_nguoi_moi(text) to authenticated;
 
-insert into public.app_migrations(file) values ('340_bln_nguoi_moi.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('341_bln_nguoi_moi.sql') on conflict (file) do nothing;
