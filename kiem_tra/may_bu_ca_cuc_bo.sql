@@ -1,5 +1,5 @@
--- Bài thử tệp 338 (Máy bù cả ca thiếu chấm công — anh Tiến chốt 22/12/2026). TỰ HOÀN TÁC. CHỈ chạy trên bản sao trên Mac:
---   ~/Milano_tien_ich/ban_sao/lay.sh mbc --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh mbc supabase/338_bln_may_bu_ca.sql
+-- Bài thử tệp 339 (Máy bù cả ca thiếu chấm công — anh Tiến chốt 22/12/2026). TỰ HOÀN TÁC. CHỈ chạy trên bản sao trên Mac:
+--   ~/Milano_tien_ich/ban_sao/lay.sh mbc --moi && ~/Milano_tien_ich/ban_sao/sql_bs.sh mbc supabase/339_bln_may_bu_ca.sql
 --   ~/Milano_tien_ich/ban_sao/sql_bs.sh mbc kiem_tra/may_bu_ca_cuc_bo.sql      → mong đợi: REPORT>> ĐẠT 14/14
 -- Ngày giả 05/03/2025, nhân viên giả, phiếu ca giả HS Chiều 12:30 – 17:30. Không in tên / số tiền thật.
 do $test$

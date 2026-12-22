@@ -448,7 +448,7 @@ Mục tiêu anh Tiến đặt: **dễ hiểu, dễ làm, không bao giờ sai s�
   - Nút "Lấy lại số liệu HRM" ẩn hẳn ở máy chưa cài tiện ích (trước đó vẫn hiện, bấm không chạy).
   - Ngày đã chốt (anh: "thêm định biên vào ngày đã chốt luôn"): bảng Lúc chốt / Bây giờ cũng có ô cơ sở ghi định biên như trên (không nút). Mỗi cơ sở của ca Sáng / Chiều / Tối luôn có ô; cơ sở mà mọi dòng đang ẩn (khớp hết) còn một dòng gọn "n người · khớp hết (đang ẩn)", cơ sở không có ai ghi "không có ai ca này". Định biên tính theo file HRM đang lưu (như ngày chưa chốt), không phải số lúc chốt.
 
-- **Máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026 — "mã 132 cho máy tự bổ sung ca"; thiết kế `tai_lieu/superpowers/specs/2026-12-22-may-bu-ca-thieu-cham-cong-design.md`, tệp `338_bln_may_bu_ca.sql`, tiện ích HRM 0.6.0; VÙNG KHOÁ 2):**
+- **Máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026 — "mã 132 cho máy tự bổ sung ca"; thiết kế `tai_lieu/superpowers/specs/2026-12-22-may-bu-ca-thieu-cham-cong-design.md`, tệp `339_bln_may_bu_ca.sql`, tiện ích HRM 0.6.0; VÙNG KHOÁ 2):**
   - Dòng đi làm (phiếu ca web có giờ vào – ra) mà HRM có lịch không chấm công, HRM tự phạt 200.000đ → ô Xử lý có **hai nút đầu**: "Máy bù cả ca · không phạt" / "Máy bù cả ca · phạt quên 40.000đ". Máy **không tự làm** — anh bấm từng dòng rồi Chốt ngày.
   - Số đích: giờ theo phiếu ca web, bỏ 200.000đ HRM tự phạt (ở dòng mang phạt của người · ngày · quán); chọn có phạt thì đích thêm 40.000đ (phạt quên vào + ra 20.000đ × 2).
   - Máy không bù được thì ghi lý do chữ xám "Máy không bù: …", các nút cũ giữ nguyên (HRM để lịch ở quán / ca khác, phiếu ca thiếu giờ, ca qua đêm, chưa có mã HRM, ca trả tiền mặt, số ca thiếu không khớp quỹ phạt, Lela Box).

@@ -5,7 +5,7 @@
 //  19/12 (chốt lương theo ngày, phần việc 4): trang bỏ thanh tuần / dòng con / Tích hết / Cho máy làm / tự lập (R5) / lịch 31 ô → phần B, D kiểm ô tích tím ở cột Xử lý
 //  của trang ngày; phần C chỉ còn file Cuối tháng + Phiếu sẽ tải. Sổ máy tạo thẳng (đường Chốt ngày → sổ là phần việc 6, 7); lỗi / Thử lại / Hoàn lại trên trang: phần việc 8.
 //  Phần D — (17/12, tệp 316) bù giờ quên chấm công: HRM có giờ vào, quên chấm ra → máy điền giờ ra phiếu ca web, giữ phạt 20.000đ, không có Hoàn lại.
-//  Phần E — (22/12, tệp 338, tiện ích 0.6.0) bù cả ca thiếu chấm công: anh chọn ở trang ngày → viecMay chỉ đưa cho tiện ích biết bù cả ca (ca: true).
+//  Phần E — (22/12, tệp 339, tiện ích 0.6.0) bù cả ca thiếu chấm công: anh chọn ở trang ngày → viecMay chỉ đưa cho tiện ích biết bù cả ca (ca: true).
 // Chạy: index.html?auto=1&confirm=1&role=chu&script=flow_hrm_may (role=qlt: máy chạy được nhưng không tự Đồng ý; role=ql: bị chặn) và test/phone.html?...
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? [...r.querySelectorAll(s)] : []), txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -224,7 +224,7 @@ export default async ({ sleep, out }) => {
         datFile(fG('12:35'), `${day} 11:30:00`);
         { const t = await M.thayMay(month); ok(t?.thay === 1 && dG()?.trang === 'da_thay', `D6. file HRM mới có giờ ra 12:35 → sổ "đã thấy trên HRM" (${JSON.stringify(t)})`); }
         await moTrang(); tran('D7. trang ngày sau khi máy bù giờ'); } }
-    // ================= Phần E — máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026, tệp 338, tiện ích 0.6.0) =================
+    // ================= Phần E — máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026, tệp 339, tiện ích 0.6.0) =================
     // F đi làm ca Sáng ngày thử (phiếu ca 06:45 – 12:30); HRM có mã (ca ngày khác) mà ngày thử không chấm công, tự phạt 200.000đ → mục mời Máy bù cả ca.
     // Anh đã chọn "Máy bù cả ca · không phạt" (sổ nguồn 'ca') → tiện ích cũ không nhận việc (báo cài 0.6.0); tiện ích 0.6.0 (ca: true) nhận đủ giờ / ca / phạt.
     { const F = E[7];

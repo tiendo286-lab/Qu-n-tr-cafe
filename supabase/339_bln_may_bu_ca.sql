@@ -1,4 +1,4 @@
--- 338_bln_may_bu_ca.sql — Máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026 đêm: "mã 132 cho máy tự bổ sung ca"). VÙNG KHOÁ 2 (phần lương) — anh đã duyệt thiết kế
+-- 339_bln_may_bu_ca.sql — Máy bù cả ca thiếu chấm công (anh Tiến chốt 22/12/2026 đêm: "mã 132 cho máy tự bổ sung ca"). VÙNG KHOÁ 2 (phần lương) — anh đã duyệt thiết kế
 -- tai_lieu/superpowers/specs/2026-12-22-may-bu-ca-thieu-cham-cong-design.md.
 -- Ca web đi làm mà HRM có lịch, không có giờ vào lẫn giờ ra, HRM tự phạt 200.000đ: anh bấm "Máy bù cả ca · không phạt" / "· phạt quên 40.000đ" ở trang
 -- Đối soát lương HRM theo ngày; Chốt ngày gửi việc ca:<phiếu ca>:<người> (loại gio, nguồn ca, tiền 200.000đ = phạt HRM sẽ bỏ,
@@ -77,7 +77,7 @@ begin
     tien := case when coalesce(x ->> 'tien', '') ~ '^\d+$' then (x ->> 'tien')::bigint end;
     emp := case when coalesce(x ->> 'e', '') ~ '^\d+$' then (x ->> 'e')::bigint end;
     if coalesce(tien, 0) <= 0 then raise exception 'Việc % chưa có số tiền.', k; end if;
-    if (nguon in ('go', 'ca') and tien <> 200000) or (nguon = 'gq' and tien % 200000 <> 0) then raise exception 'Việc không hợp lệ (%).', k; end if;   -- tệp 317: HRM phạt tròn ca 200.000đ · tệp 338: bù cả ca bỏ phạt 200.000đ
+    if (nguon in ('go', 'ca') and tien <> 200000) or (nguon = 'gq' and tien % 200000 <> 0) then raise exception 'Việc không hợp lệ (%).', k; end if;   -- tệp 317: HRM phạt tròn ca 200.000đ · tệp 339: bù cả ca bỏ phạt 200.000đ
     -- số HRM trước khi máy làm (tệp 314): chỉ nhận object ngắn; sai dạng thì bỏ, việc vẫn vào sổ
     tr := case when jsonb_typeof(x -> 'truoc') = 'object' and length((x -> 'truoc')::text) <= 2000 then x -> 'truoc' end;
     if coalesce(btrim(x ->> 'ma'), '') = '' then raise exception 'Việc % thiếu mã nhân viên HRM.', k; end if;
@@ -102,7 +102,7 @@ begin
       g := x -> 'gio';
       if emp is null or emp <> split_part(k, ':', 3)::bigint then raise exception 'Việc không hợp lệ (%).', k; end if;
       if nguon = 'ca' then
-        -- tệp 338 (anh Tiến chốt 22/12/2026 — máy bù cả ca thiếu chấm công): khoá ca:<phiếu ca>:<người>; giờ vào – ra hợp lệ, ra sau vào; phat true | false;
+        -- tệp 339 (anh Tiến chốt 22/12/2026 — máy bù cả ca thiếu chấm công): khoá ca:<phiếu ca>:<người>; giờ vào – ra hợp lệ, ra sau vào; phat true | false;
         -- ca web có thật (đúng người · ngày · ca · quán) và giờ vào – ra = giờ phiếu ca
         if jsonb_typeof(g) is distinct from 'object' or coalesce(g ->> 'ben', '') <> 'ca'
            or coalesce(g ->> 'vao', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or coalesce(g ->> 'ra', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
@@ -127,7 +127,7 @@ begin
       if not found or r.work_date is distinct from ngay or r.shift is distinct from ca or r.code is distinct from cs or r.gw is distinct from g ->> 'gio'
       then raise exception 'Việc % không khớp phiếu ca web (giờ / ca / quán đã đổi?) — tải lại trang.', k; end if;
       gj := jsonb_build_object('ben', g ->> 'ben', 'gio', g ->> 'gio', 'cu', g ->> 'cu', 'ca_hrm', left(coalesce(g ->> 'ca_hrm', ''), 100), 'tg', left(coalesce(g ->> 'tg', ''), 50));
-      end if;   -- tệp 338
+      end if;   -- tệp 339
     elsif nguon = 'tc' then
       -- tệp A: tiền ăn thông ca khác cơ sở — người / ngày trong khoá = người / ngày việc; có ca của người đó ở đúng phiếu ca / quán / ca của việc
       if emp is null or emp <> split_part(k, ':', 2)::bigint or split_part(k, ':', 3) <> replace(ngay, '-', '') or tien > 50000
@@ -172,7 +172,7 @@ CREATE OR REPLACE FUNCTION public.app__bln_viec_ten(s hrm_sua_so)
  SET search_path TO 'public'
 AS $function$
   select case when s.gio ->> 'ben' = 'ca' then btrim('bù cả ca ' || coalesce(s.gio ->> 'vao', '') || '–' || coalesce(s.gio ->> 'ra', '')
-                                                   || case when s.gio ->> 'phat' = 'true' then ' · phạt quên 40.000đ' else '' end)   -- tệp 338
+                                                   || case when s.gio ->> 'phat' = 'true' then ' · phạt quên 40.000đ' else '' end)   -- tệp 339
               when s.loai = 'gio' or s.nguon = 'quen' then btrim('bù giờ ' || case when s.gio ->> 'ben' = 'vao' then 'vào' else 'ra' end || ' ' || coalesce(s.gio ->> 'gio', ''))
               when coalesce(s.k, '') like 'gq:%' then 'gỡ mọi lịch'
               when coalesce(s.k, '') like 'go:%' then 'gỡ lịch'
@@ -192,7 +192,7 @@ begin
   if not public.app__bc_hrm_can() then raise exception 'Bạn không có quyền thực hiện thao tác này.'; end if;
   if coalesce(p_month, '') !~ '^\d{4}-(0[1-9]|1[0-2])$' then raise exception 'Tháng không hợp lệ (dạng 2026-11).'; end if;
   if coalesce(p_k, '') !~ '^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$' then raise exception 'Dòng không hợp lệ — tải lại trang.'; end if;
-  if split_part(p_k, ':', 1) in ('bln', 'blt', 'blv', 'blc', 'blh', 'bld', 'bla', 'blg', 'blp', 'blk', 'blb', 'blq') then   -- tệp A: ngày đã chốt lương · tệp 338: blq = Máy bù cả ca
+  if split_part(p_k, ':', 1) in ('bln', 'blt', 'blv', 'blc', 'blh', 'bld', 'bla', 'blg', 'blp', 'blk', 'blb', 'blq') then   -- tệp A: ngày đã chốt lương · tệp 339: blq = Máy bù cả ca
     dn := substring(p_k from ':([0-9]{8})(?::|$)');
     if dn is not null then perform public.app__bln_ngay_chan(left(dn, 4) || '-' || substr(dn, 5, 2) || '-' || right(dn, 2)); end if;
   end if;
@@ -205,4 +205,4 @@ begin
 end $function$;
 
 
-insert into public.app_migrations(file) values ('338_bln_may_bu_ca.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('339_bln_may_bu_ca.sql') on conflict (file) do nothing;

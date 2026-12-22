@@ -26,7 +26,7 @@ export function makeBln(T, me, CA) {
     return JSON.parse(JSON.stringify({ d, buoi: o.buoi ?? 0, chua_duyet: o.chua_duyet ?? 0, chot: o.chot || null, mo: o.mo || null, trang: o.chot ? o.trang ?? null : null, do_n: o.do_n ?? 0,
       may: o.may || { tong: dem((s) => !['huy', 'lam_lai'].includes(s.trang)), cho: dem((s) => ['cho', 'cho_xoa'].includes(s.trang)), xong: dem((s) => ['da_lam', 'da_thay', 'da_hoan'].includes(s.trang)), loi: dem((s) => ['loi', 'loi_xoa'].includes(s.trang)) },
       kiem_yc: o.kiem_yc || null, kiem_luc: o.kiem_luc || null, so_n: (S().so[d] || []).length, dong_ls: dl, file_moi: o.file_moi ?? true })); };
-  const KHOA_NGAY = /^(bln|blt|blv|blc|blh|bld|bla|blg|blp|blk|blb|blq):/;   // blq: Máy bù cả ca (tệp 338)
+  const KHOA_NGAY = /^(bln|blt|blv|blc|blh|bld|bla|blg|blp|blk|blb|blq):/;   // blq: Máy bù cả ca (tệp 339)
   const daChot = (d) => !!S().ngay[d]?.chot;
   const chan = (d) => { if (daChot(d)) throw new Error(`Ngày ${dm(d)} đã chốt lương. Chủ bấm Mở lại ngày ở Chốt tháng › Đối soát lương HRM rồi mới sửa được.`); };
   // việc mới của Chốt ngày — các phép kiểm chính của app__bln_so_them (giữ như app_hrm_so_dong_y): khoá, loại, nguồn, ngày, tiền, mã

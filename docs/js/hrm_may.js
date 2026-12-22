@@ -10,7 +10,7 @@
 //                            · mỗi việc có truoc = số HRM người · ngày · chi nhánh lúc tính (anhHrm) — Đồng ý gửi kèm để sổ giữ lịch sử trước → sau (tệp 314).
 //   viecMay({ soLai, may }) → việc cho máy một lượt (tuần sớm nhất còn việc): { tu, lich, gio, phieu, xoaPhieu, thang, bao, layLai }.
 //                            gio (17/12, tệp 316) = bù giờ quên chấm công: { id, cs (tên chi nhánh HRM), ngay, ma, ten, ben ('ra' | 'vao'), gio (giờ điền), cu (giờ HRM đang có), caHrm, maSo }.
-//                            Bù cả ca thiếu chấm công (22/12, tệp 338): { id, cs, ngay, ma, ten, ben: 'ca', vao, ra, phat (anh chọn phạt quên 40.000đ), caHrm, tg, maSo } —
+//                            Bù cả ca thiếu chấm công (22/12, tệp 339): { id, cs, ngay, ma, ten, ben: 'ca', vao, ra, phat (anh chọn phạt quên 40.000đ), caHrm, tg, maSo } —
 //                            chỉ đưa khi tiện ích gửi ca = true (0.6.0); tiện ích cũ: không đưa, bao nói cần cài lại tiện ích.
 //                            Phần 4 (tệp 317): lich[i].lam = true việc mới / false Hoàn lại (Hoàn lại việc gỡ lịch = THÊM lại, việc thêm lịch = gỡ);
 //                            golich = gỡ mọi lịch của người ở chi nhánh ngày đó (đổi quán): { id, them, lam, cs, tu, ngay, ma, ten, hang } — việc mới hang = null
@@ -112,7 +112,7 @@ export async function filePhieuMay({ dong = [], nv = {} } = {}) {
 const lichJ = (s, them, lam) => { const h = hangCa(s.ca); return { id: Number(s.id), them, lam, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ca: h?.ten || '', caGio: h?.gio || '', ma: s.ma, ten: s.ten || '' }; };
 const laGq = (s) => String(s?.k ?? '').startsWith('gq:');
 const goJ = (s, lam) => ({ id: Number(s.id), them: !lam, lam, cs: HRM_CS[s.cs] || s.cs, tu: s.tu, ngay: s.ngay, ma: s.ma, ten: s.ten || '', hang: lam ? null : (Array.isArray(s.go) ? s.go : []) });
-const laCa = (s) => s?.loai === 'gio' && s?.gio?.ben === 'ca';   // việc bù cả ca (tệp 338)
+const laCa = (s) => s?.loai === 'gio' && s?.gio?.ben === 'ca';   // việc bù cả ca (tệp 339)
 const gioJ = (s) => (laCa(s)
   ? { id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: 'ca', vao: s.gio.vao || '', ra: s.gio.ra || '', phat: s.gio.phat === true, caHrm: s.gio.ca_hrm || '', tg: s.gio.tg || '', maSo: maSo(s.id) }
   : { id: Number(s.id), cs: HRM_CS[s.cs] || s.cs, ngay: s.ngay, ma: s.ma, ten: s.ten || '', ben: s.gio?.ben || '', gio: s.gio?.gio || '', cu: s.gio?.cu || '', caHrm: s.gio?.ca_hrm || '', maSo: maSo(s.id) });
