@@ -163,6 +163,10 @@ async function rpc1(name0, args = {}) {
   if (VA && VA_WRITE.test(name)) throw new Error('Đang xem như người khác — chỉ xem, không lưu được.');   // giả CSDL chỉ đọc (sb.js thật đổi lỗi read-only sang câu này)
   if (CA[name]) return CA[name](args);
   if (name === 'app_me') return ME;
+  // 23/12 (trang Thông báo): lệnh cũ đánh dấu HẾT tin của tôi (như máy chủ thật); lệnh mới chỉ đánh dấu khoảng id đã hiện, trả về số tin còn chưa đọc
+  if (name === 'app_notifications_read') { T.notifications.forEach((n) => { if (n.account_id === ME.account_id && !n.read_at) n.read_at = '2026-11-05 10:00:00'; }); return null; }
+  if (name === 'app_notifications_read_range') { T.notifications.forEach((n) => { if (n.account_id === ME.account_id && !n.read_at && n.id >= args.p_from && n.id <= args.p_to) n.read_at = '2026-11-05 10:00:00'; });
+    return T.notifications.filter((n) => n.account_id === ME.account_id && !n.read_at).length; }
   if (name === 'app_published_weeks') { const ids = new Set((T.schedule_published || []).map((p) => p.week_id)); return (T.weeks || []).filter((w) => ids.has(w.id)).sort((a, b) => (a.start_date < b.start_date ? -1 : 1)).map((w) => ({ ...w })); }   // bước 134
   if (name === 'app_sys_overview') return { plan: 'Free', db_bytes: 25165824, db_limit: 524288000, storage: { 'phieu-ca': { bytes: 3145728, files: 12 } }, storage_bytes: 3145728, storage_limit: 1073741824, ram: null, egress: null, now: '2026-11-07 02:10:00',
     current: { version: '2026.11.07', released_at: '2026-11-07 02:10', released_by: 'Claude (theo yêu cầu anh Tiến)', added: ['Tab LOG'], changed: ['Gộp menu'], fixed: ['Sửa đếm'], removed: ['Họp'] } };
