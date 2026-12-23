@@ -1,25 +1,25 @@
 // Một Phiếu chốt ca xuyên suốt: nhân viên ghi → bàn giao → tiền → quản lý kiểm tra.
 // Số nhân viên gửi được giữ nguyên; Fabi, ngân hàng và kết quả quản lý gắn vào cùng phiếu.
-import { render as rerender, isManager, can } from '../app.js?v=2026.12.23.1';
-import { NH_CSS } from '../nhap_hang.js?v=2026.12.23.1';
-import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.23.1';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.23.1';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.23.1';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.23.1';
-import { rpc, sb } from '../sb.js?v=2026.12.23.1';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.23.1';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.23.1';
-import { noiChu } from '../noi_tien.js?v=2026.12.23.1';
-import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.23.1';
-import { catalog, weekStart } from '../data.js?v=2026.12.23.1';
-import { renderNew } from '../chot_ca_moi.js?v=2026.12.23.1';
-import { moCaXem, moDaMo } from './mo_ca.js?v=2026.12.23.1';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.23.1';
-import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.23.1';
-import { watchGio } from '../gio_chot.js?v=2026.12.23.1';
-import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.1';
+import { render as rerender, isManager, can } from '../app.js?v=2026.12.23.2';
+import { NH_CSS } from '../nhap_hang.js?v=2026.12.23.2';
+import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.23.2';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.23.2';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.23.2';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.23.2';
+import { rpc, sb } from '../sb.js?v=2026.12.23.2';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.23.2';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.23.2';
+import { noiChu } from '../noi_tien.js?v=2026.12.23.2';
+import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.23.2';
+import { catalog, weekStart } from '../data.js?v=2026.12.23.2';
+import { renderNew } from '../chot_ca_moi.js?v=2026.12.23.2';
+import { moCaXem, moDaMo } from './mo_ca.js?v=2026.12.23.2';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.23.2';
+import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.23.2';
+import { watchGio } from '../gio_chot.js?v=2026.12.23.2';
+import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.2';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.23.1';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.23.2';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';
@@ -654,7 +654,7 @@ function mount(R, ed, C0, ctx = {}) {
     const btn = (k, label, item, main) => html`<button type="button" class="btn sm ${main ? '' : 'secondary'}" data-ca="${k}" ${item ? html`data-item="${item}"` : ''}>${label}</button>`;
     const pc = n(v.pos_cash); const pt = n(v.pos_transfer); const cc = n(v.cash_counted); const tot = n(v.total_revenue);
     const SV = srvFresh && M.tm_left !== undefined && M.tm_left !== null;
-    const tmLeft = SV ? Number(M.tm_left) : c.tmLeft === null ? null : c.tmLeft + hg;
+    const tmLeft = SV ? Number(M.tm_left) : c.tmLeft;   // tệp 343: không cộng lệch nhận két chờ chọn ai chịu
     const bankOk = !!M.bank_ok; const got = n(M.bank_received);
     const ckLeft = SV && M.ck_left !== null && M.ck_left !== undefined ? Number(M.ck_left) : bankOk && pt !== null ? got - pt - c.ckMoves - c.colCK : c.ckLeft;
     if (SV && M.sum_gap !== null && M.sum_gap !== undefined) c = { ...c, sumGap: Number(M.sum_gap) };
@@ -762,8 +762,8 @@ function mount(R, ed, C0, ctx = {}) {
     let comp = null; let basis = '';
     if (item === 'tien_mat') {
       const hg = Number(M.handover_gap || 0);
-      comp = c.tmLeft === null ? null : c.tmLeft + hg;
-      basis = `Tiền mặt chưa giải trình (Mục 5 − đầu ca − Mục 2 − thu chi − thu nợ${hg ? ` ${hg < 0 ? '−' : '+'} ${fmt(Math.abs(hg))}đ ca sau nhận két lệch` : ''})`;
+      comp = c.tmLeft;   // tệp 343: không cộng lệch nhận két chờ chọn ai chịu
+      basis = `Tiền mặt chưa giải trình (Mục 5 − đầu ca − Mục 2 − thu chi − thu nợ)${hg ? ` · ca sau nhận két lệch ${signed(hg)} — chờ chọn ai chịu ở ca sau` : ''}`;
     }
     if (item === 'chuyen_khoan') {
       if (M.bank_ok) { comp = Number(M.bank_received) - Number(v.pos_transfer || 0) - c.ckMoves - c.colCK; basis = `Theo tiền thực nhận kế toán nhập (${vnd(M.bank_received)}) − Mục 3 − thu chi − thu nợ`; }

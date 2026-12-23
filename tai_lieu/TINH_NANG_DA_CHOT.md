@@ -617,6 +617,17 @@ Két gối đầu: ca sau nhận nguyên két của ca trước, cuối ngày m�
 | 12 | Lấy số liệu tự động từ iPOS | iPOS **không có cổng kết nối công khai**; chỉ mở cho đối tác. Anh Tiến hỏi iPOS về API / xuất Excel báo cáo ca rồi tính tiếp. |
 
 
+## 5d6. Rà soát tiền 23/12/2026 — anh Tiến CHỐT từng điểm bằng nút bấm 23/12/2026, máy chủ tệp `343` (vùng khoá tiền)
+- **Tiền chuyển ra khỏi tài khoản trong ca không gõ tay:** ô "Tiền chuyển ra trong ca" ở Kế toán › Chuyển khoản chỉ để xem; số tự cộng / trừ theo phiếu của ca (Chuyển tiền về quỹ, phiếu chi chuyển khoản, Nợ kho tổng). Máy chủ từ chối số gửi lên khác số đang có.
+- **Một ca một số lệch tiền mặt** (anh chọn "Chỉ phần của ca + dòng nhắc"): ca sau nhận két lệch mà chưa chọn ai chịu thì phần đó KHÔNG cộng vào số của ca giao ở bất kỳ màn nào (Chốt ca, phiếu chênh lệch, đối soát ca, Sổ thu chi cùng một số). Dòng nhắc nằm ở mục "Tiền đóng ca này bằng tiền mở ca sau" của ca giao và ô "Tiền mở ca" của ca sau; chọn ai chịu xong thì số mới vào đúng ca chịu. (Thay câu "cộng vào Tiền mặt chưa giải trình của ca giao" ở 5c mục 2.)
+- **Ca trước Thu theo ngày để lại hơn tiền gối đầu, ca sau mở đúng tiền gối đầu** (anh chọn "Nộp quỹ khi giao ca, coi là khớp"): ô Tiền mở ca của ca sau báo "Đúng — phần dư … của ca trước nộp quỹ khi giao ca" (trang đối soát giống phiếu nhân viên). Ca sau mở số khác tiền gối đầu thì vẫn so với két ca trước như cũ.
+- **"Ca trước ghi sai" / "Hai ca cùng chịu"** (anh chọn "Chặn, bắt Mở lại"): ca trước đã Hoàn thành đối soát thì máy chủ chặn, phải Mở lại ca trước rồi mới chọn (hoặc chọn "Ca này ghi sai").
+- **Sửa thẳng khoản của ca ở Chốt tháng** (anh chọn "Tự mở lại ca"): ca chưa có xử lý lệch nào mà sửa xong lệch quá 5.000 thì ca TỰ MỞ LẠI (như khi Thêm khoản — tháng đã Chốt tiền thì dấu Chốt tiền tự bỏ, báo người đã Hoàn thành ca). Ca đã xử lý lệch: vẫn tự ghi dòng bù như 5d3. Lệch ≤ 5.000: phiếu lệch nhỏ tự tạo như cũ.
+- **Nhắc quỹ tiền mặt quá mức** (mặc định 20.000.000): chạy khi một ca Hoàn thành đối soát, mỗi quán tối đa 1 lần / ngày (trước đó gắn vào 2 bảng đã bỏ nên chưa từng gửi).
+- **Chốt tháng › Tổng hợp các quán:** hai cột "Lệch tiền mặt" / "Lệch tài khoản" lấy đúng số của khung "Tiền rút về cuối tháng" từng quán (bỏ cột "Đối chiếu tiền" công thức cũ và "Lệch tiền mặt" theo đếm cuối ngày); bỏ dòng chữ nhỏ "Tiền đã rút về đang lệch …" ở trang từng quán.
+- **Bảng "Phải rút về":** dòng có cột Cộng = 0 nhưng một cột khác 0 (đổi tiền mặt ↔ tài khoản) vẫn hiện, để cộng từng cột ra đúng dòng cuối. **Bảng thu theo ngày:** doanh thu từng ca lấy số đã đối soát (khớp ô Doanh thu đầu trang).
+- **Danh sách việc Chốt tiền:** "N khoản thu chi chưa xếp hạng mục" và "N ca còn chênh lệch" đếm đúng số khoản / số ca (không đổi điều kiện chặn: bằng 0 khi và chỉ khi số cũ bằng 0).
+
 ## 5d5. Bỏ hẳn "Không tính" ở khoản thu chi phiếu ca — anh Tiến CHỐT 08/12/2026 (nút bấm), máy chủ tệp `290`
 - Mỗi khoản ghi trong ca thuộc đúng 1 loại: **thu doanh · thu khác · thu nợ · thu luân chuyển · chi quán · chi nợ · chi luân chuyển**. Không còn lựa chọn tay "Không tính" (Chốt ca, Sổ thu chi, Chốt tháng, đổi nhóm hàng loạt — máy chủ từ chối).
 - Chi nợ = cho khách, người nhà, kho tổng mượn (nút Thành nợ / Báo nợ / Cho kho tổng mượn). Luân chuyển = phiếu Luân chuyển TM – CK. Hai loại này + Khách mượn vẫn do web tự đánh dấu không tính lãi như cũ.

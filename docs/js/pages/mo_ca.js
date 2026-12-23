@@ -1,9 +1,9 @@
 // Mở ca đầu giờ (anh Tiến chốt 15/12/2026, tệp 309): chờ ca trước gửi phiếu → xem việc tồn đọng + kiểm từng khách nợ
 // (Khách còn ngồi = từ giờ ca này chịu · Không thấy khách = ca đang chịu trước đó vẫn chịu) → Mở ca → trang "Mở ca thành công" để mọi người chụp nộp HRM.
 // Chỉ xem + ghi lần tích; thu nợ, tích việc xong vẫn ở phiếu chốt ca.
-import { rpc } from '../sb.js?v=2026.12.23.1';
-import { fmt } from '../tien.js?v=2026.12.23.1';
-import { $, $$, html, showSaved, str } from '../ui.js?v=2026.12.23.1';
+import { rpc } from '../sb.js?v=2026.12.23.2';
+import { fmt } from '../tien.js?v=2026.12.23.2';
+import { $, $$, html, showSaved, str } from '../ui.js?v=2026.12.23.2';
 
 export const perm = 'chot_ca';
 
