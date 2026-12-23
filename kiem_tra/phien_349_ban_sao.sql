@@ -1,9 +1,9 @@
--- Bài thử tệp 344 (đăng xuất rồi thì mã phiên cũ hết dùng ngay) trên BẢN SAO có lược đồ auth:
---   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/phien_344_ban_sao.sql
+-- Bài thử tệp 349 (đăng xuất rồi thì mã phiên cũ hết dùng ngay) trên BẢN SAO có lược đồ auth:
+--   ~/Milano_tien_ich/ban_sao/sql_bs.sh <tên> kiem_tra/phien_349_ban_sao.sql
 -- Mỗi ý in NOTICE "ĐẠT …" / "HỎNG …"; dòng "ĐO …" là số đo để báo. Cả bài tự hoàn tác.
 -- Phiên thử TỰ DỰNG (dòng auth.sessions mới của tài khoản Chủ đầu tiên) — không dùng mã phiên thật nào.
 -- Bản sao không có PostgREST: đóng vai lời gọi bằng request.jwt.claims + request.path rồi gọi thẳng app__pre_request().
--- Chưa chạy tệp 344 thì hỏng: P2, P7, P8c, P8d, P13b (mã phiên chết vẫn chạy) và các ý cần hàm app__phien_con_song (T1, P11, P14, P15, P18).
+-- Chưa chạy tệp 349 thì hỏng: P2, P7, P8c, P8d, P13b (mã phiên chết vẫn chạy) và các ý cần hàm app__phien_con_song (T1, P11, P14, P15, P18).
 \set ON_ERROR_STOP 0
 create or replace function pg_temp.dat(p_ten text, p_ok boolean, p_info text default '') returns void language plpgsql as $f$
 begin if coalesce(p_ok, false) then raise notice 'ĐẠT %', p_ten; else raise notice 'HỎNG % — %', p_ten, coalesce(p_info, ''); end if; end $f$;
@@ -144,23 +144,23 @@ begin
 
     -- P14 chủ hàm KHÔNG đọc được cả bảng (auth.sessions bật RLS, không có luật): thấy bảng rỗng → phải cho qua, không được khoá cả web
     begin
-      create role thu344_khong_bo_qua_rls nologin;
-      grant usage on schema auth to thu344_khong_bo_qua_rls; grant select on auth.sessions to thu344_khong_bo_qua_rls;
-      alter function public.app__phien_con_song() owner to thu344_khong_bo_qua_rls;
+      create role thu349_khong_bo_qua_rls nologin;
+      grant usage on schema auth to thu349_khong_bo_qua_rls; grant select on auth.sessions to thu349_khong_bo_qua_rls;
+      alter function public.app__phien_con_song() owner to thu349_khong_bo_qua_rls;
       e := pg_temp.song(c3); e2 := pg_temp.song(c2);
       perform pg_temp.dat('P14 chủ hàm bị RLS che bảng phiên → cho qua (phiên sống lẫn phiên chết)', e = 'true' and e2 = 'true', e || ' | ' || e2);
       -- P15 chủ hàm không có quyền đọc bảng → lỗi bất ngờ → cho qua
-      revoke select on auth.sessions from thu344_khong_bo_qua_rls;
+      revoke select on auth.sessions from thu349_khong_bo_qua_rls;
       e := pg_temp.song(c3); e2 := pg_temp.song(c2);
       perform pg_temp.dat('P15 chủ hàm không có quyền đọc bảng phiên → cho qua', e = 'true' and e2 = 'true', e || ' | ' || e2);
       alter function public.app__phien_con_song() owner to postgres;
     exception when others then perform pg_temp.dat('P14–P15 chủ hàm không đọc được bảng phiên → cho qua', false, sqlerrm); end;
 
-    -- P18 hàm tra phiên biến mất (ai đó xoá / đổi tên nhầm) → web vẫn chạy như trước tệp 344, không sập
+    -- P18 hàm tra phiên biến mất (ai đó xoá / đổi tên nhầm) → web vẫn chạy như trước tệp 349, không sập
     begin
-      alter function public.app__phien_con_song() rename to app__phien_con_song_tam_344;
+      alter function public.app__phien_con_song() rename to app__phien_con_song_tam_349;
       e := pg_temp.goi(c3); e2 := pg_temp.goi(c2);
-      alter function public.app__phien_con_song_tam_344() rename to app__phien_con_song;
+      alter function public.app__phien_con_song_tam_349() rename to app__phien_con_song;
       perform pg_temp.dat('P18 mất hàm app__phien_con_song → app__pre_request vẫn cho qua', e = 'OK' and e2 = 'OK', e || ' | ' || e2);
       e := pg_temp.goi(c2);
       perform pg_temp.dat('P18b có lại hàm → phiên chết lại bị từ chối', e = HET, e);

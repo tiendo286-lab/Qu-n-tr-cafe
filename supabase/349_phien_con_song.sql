@@ -1,4 +1,4 @@
--- 344 — Đăng xuất rồi thì mã phiên cũ HẾT DÙNG NGAY (quyền & bảo mật đợt 2, anh Tiến duyệt 23/12/2026).
+-- 349 — Đăng xuất rồi thì mã phiên cũ HẾT DÙNG NGAY (quyền & bảo mật đợt 2, anh Tiến duyệt 23/12/2026).
 -- Trước: đăng xuất / "Đăng xuất mọi nơi" / khoá tài khoản / cấp mật khẩu tạm xong, mã truy cập cũ vẫn gọi được máy chủ tới khi hết hạn (~1 giờ).
 -- Nay: app__pre_request (PostgREST chạy trước MỌI lời gọi) hỏi thêm "phiên của mã này còn trong auth.sessions không"; không còn → HTTP 401, mã PT401.
 --
@@ -10,7 +10,7 @@
 -- Giới hạn còn lại: ảnh trong kho ảnh (Storage) không đi qua cửa này — mã cũ còn tải ảnh được tới khi hết hạn.
 --
 -- CẢNH BÁO (như tệp 145): app__pre_request hỏng = cả web hỏng. Chạy xong đăng nhập thử ngay bằng tài khoản thử.
---   Gỡ nhanh: chạy lại bản app__pre_request trước tệp này (bỏ 4 dòng "tệp 344" ở đầu thân hàm và biến song).
+--   Gỡ nhanh: chạy lại bản app__pre_request trước tệp này (bỏ 4 dòng "tệp 349" ở đầu thân hàm và biến song).
 --   Gỡ khẩn cấp: alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';
 -- Chạy lại nhiều lần không sao.
 
@@ -32,12 +32,12 @@ exception when others then
 end $$;
 revoke all on function public.app__phien_con_song() from public, anon, authenticated;
 
--- Thân hàm lấy từ bản đang chạy (tệp 145 + 239), chỉ thêm khối "tệp 344" ở đầu.
+-- Thân hàm lấy từ bản đang chạy (tệp 145 + 239), chỉ thêm khối "tệp 349" ở đầu.
 create or replace function public.app__pre_request() returns void
 language plpgsql security definer set search_path = pg_catalog, public as $$
 declare v public.view_as; p text; ro boolean := false; song boolean := true;
 begin
-  -- tệp 344: phiên đã đăng xuất / bị thu hồi thì mã cũ hết dùng ngay. Lệnh từ chối đặt NGOÀI mọi khối bắt lỗi (khối bắt lỗi nuốt mọi lỗi).
+  -- tệp 349: phiên đã đăng xuất / bị thu hồi thì mã cũ hết dùng ngay. Lệnh từ chối đặt NGOÀI mọi khối bắt lỗi (khối bắt lỗi nuốt mọi lỗi).
   begin song := public.app__phien_con_song(); exception when others then song := true; end;   -- hàm tra phiên mất / không gọi được: cho qua như trước
   if not coalesce(song, true) and coalesce(pg_catalog.current_setting('request.path', true), '') !~ '/rpc/app_login_email$' then
     raise sqlstate 'PT401' using message = 'Phiên đăng nhập đã hết — hãy đăng nhập lại.'; end if;
@@ -55,4 +55,4 @@ begin
 end $$;
 grant execute on function public.app__pre_request() to anon, authenticated;   -- đã có từ tệp 145; ghi lại cho chắc
 
-insert into public.app_migrations(file) values ('344_phien_con_song.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('349_phien_con_song.sql') on conflict (file) do nothing;
