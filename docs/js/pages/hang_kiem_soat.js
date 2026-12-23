@@ -7,19 +7,19 @@
 //    Chốt tháng dùng. Dòng ghi "giao bù" nằm trên phiếu kho có tiền và hoá đơn bổ sung ghi tay không trừ / cộng nữa — chỉ nhắc đối chiếu với kho (tienThang).
 //    Công thức cũ (tới 23/12/2026), KHÔNG dùng nữa:
 //  * Tiền tháng: tổng phiếu xuất − hàng giao bù (không tính tiền) + hoá đơn bổ sung = phải trả kho tổng.
-import { render as rerender } from '../app.js?v=2026.12.23.18';
-import { catalog, vnToday } from '../data.js?v=2026.12.23.18';
-import { rpc } from '../sb.js?v=2026.12.23.18';
-import { dmy, fmt } from '../tien.js?v=2026.12.23.18';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.23.18';
-import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.18';
-import { LY_DO_HUY, lyDoRo, lyDoChuan } from '../hang_ly_do.js?v=2026.12.23.18';
-import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.23.18';
+import { render as rerender } from '../app.js?v=2026.12.23.19';
+import { catalog, vnToday } from '../data.js?v=2026.12.23.19';
+import { rpc } from '../sb.js?v=2026.12.23.19';
+import { dmy, fmt } from '../tien.js?v=2026.12.23.19';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.23.19';
+import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.19';
+import { LY_DO_HUY, lyDoRo, lyDoChuan } from '../hang_ly_do.js?v=2026.12.23.19';
+import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.23.19';
 
 export const perm = ['ke_toan', 'doi_soat'];
 const LS_BR = 'ckBranch';
-import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.18';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
-import { csDuoc } from '../hh_cs.js?v=2026.12.23.18';   // tệp 357
+import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.19';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
+import { csDuoc } from '../hh_cs.js?v=2026.12.23.19';   // tệp 357
 const lsGet = () => { try { return Number(localStorage.getItem(LS_BR)) || null; } catch (_) { return null; } };
 const lsSet = (v) => { try { localStorage.setItem(LS_BR, String(v)); } catch (_) { /* bỏ qua */ } };
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));

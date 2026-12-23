@@ -1,5 +1,6 @@
 // Bài thử 23/12/2026 (anh Tiến chốt "Chữ + nút điền sẵn"): người làm thay là người CHUYỂN QUÁN → ô x2 khoá + ghi chú + nút "Thêm khoản cộng x2"
 // mở khung điền sẵn (giờ trên phiếu × lương giờ HRM), Lưu = app_bc_hrm_khoan_save (KHÔNG đẩy lên HRM), nút đổi thành "✓ Đã cộng …".
+// 23/12 (sau): nhãn ở dòng tên người chuyển quán của ca đã duyệt (ý 19–23).
 // Chạy: index.html?auto=1&cd=1&role=chu&script=flow_x2k  (role=qlt, ql)  và  test/phone.html?...
 import { chon } from './chon_buoi.js';
 export default async ({ sleep, out }) => {
@@ -74,7 +75,21 @@ export default async ({ sleep, out }) => {
       $('#x2k-f [data-x]').click(); await sleep(200); ok(!$('#x2k-f') && window.__BCH_KHOAN.length === 1, '16. Huỷ: đóng, không ghi thêm');
       // ca đã duyệt → Sửa lại: nút vẫn hiện, đã đánh dấu
       await rpc('app_cv_approve', { p_id: t1, p_items: [{ absent_id: E[5].id, reason: 'tu_tim', helper_id: E[0].id, hours: gio, x2: false }], p_note: '' });
-      await ve(); const rd = $(`${P} .x2p-col[data-col="${B[1].id}"] [data-redo]`);
+      await ve(); await sleep(400);
+      // 23/12 (anh Tiến chọn Duyệt theo buổi): nhãn ở dòng tên người chuyển quán, không cần bấm Sửa lại
+      const nhan = () => $(`${P} .x2p-col[data-col="${B[1].id}"] .x2p-pp[data-emp="${E[0].id}"][data-mv] [data-x2kn]`);
+      ok(hien(nhan()) && txt(nhan()).includes(`x2 bằng khoản cộng ${ngan(tien)}`), `19. dòng tên người chuyển quán: nhãn "x2 bằng khoản cộng" (${txt(nhan())})`);
+      ok(!$(`${P} .x2p-col[data-col="${B[0].id}"] [data-x2kn]:not([hidden])`), '20. dòng "sang quán khác" ở quán cũ không có nhãn');
+      // chưa có khoản (vd xoá ở trang Đối soát lương HRM) → nhãn nhắc + nút "+ Cộng x2"
+      window.__BCH_KHOAN = []; await ve(); await sleep(400);
+      ok(hien(nhan()) && /chưa cộng x2/.test(txt(nhan())) && nhan().querySelector('[data-x2kb]'), `21. chưa có khoản: nhãn nhắc + nút Cộng x2 (${txt(nhan())})`);
+      nhan().querySelector('[data-x2kb]').click(); await wait('#x2k-f', 50); const f2 = $('#x2k-f');
+      ok(f2 && f2.tien.value === ngan(tien) && f2.ly_do.value.includes(E[5].name), `22. nút ở nhãn mở khung điền sẵn đúng số / người nghỉ (${f2?.tien.value} · ${f2?.ly_do.value})`);
+      const n1 = LOG('app_bc_hrm_khoan_save').length; f2.querySelector('[type=submit]').click(); await wait(() => !$('#x2k-f'), 50); await sleep(600);
+      const a2 = LOG('app_bc_hrm_khoan_save').slice(n1).map((x) => x[2]);
+      ok(a2.length === 1 && a2[0].p_emp === E[0].id && a2[0].p_cs === bc(1) && a2[0].p_tien === tien && txt(nhan()).includes('x2 bằng khoản cộng'), `23. lưu từ nhãn: đúng người / quán / số, nhãn đổi ngay (${JSON.stringify(a2)})`);
+      tran('23b');
+      const rd = $(`${P} .x2p-col[data-col="${B[1].id}"] [data-redo]`);
       if (rd) { rd.click(); await wait(() => box() && hien(mvk()), 60); ok(hien(mvk()) && /Đã cộng/.test(txt(nut())), `17. ca đã duyệt bấm Sửa lại: ghi chú + "Đã cộng" (${txt(mvk())})`); }
       else ok(false, '17. không thấy nút Sửa lại của ca đã duyệt');
       tran('18');
