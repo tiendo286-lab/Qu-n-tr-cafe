@@ -36,6 +36,7 @@ import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.23.17';
 import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.23.17';
 import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.23.17';
 import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.23.17';
+import { moX2Khoan, x2kDanhDau } from '../x2_khoan.js?v=2026.12.23.17';
 
 export const perm = 'doi_soat';
 
@@ -104,6 +105,8 @@ const STYLE = html`<style>
   .x2p-in .x2p-rs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
   .x2p-in .cv-a .cv-reason { display: none; }
   .x2p-chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .x2p-mvk { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #1e4468; background: #eef4fa; border-radius: 8px; padding: 5px 8px; }
+  .x2p-mvk[hidden] { display: none; }
   .x2p-chip.on, .x2p-in [data-dc].on { background: var(--primary); border-color: var(--primary); color: #fff; }
   .x2p-chip.bad.on { background: #b91c1c; border-color: #b91c1c; }
   .x2p-in [hidden] { display: none !important; }   /* ô "hỗ trợ" tự ẩn khi người đó đã được chọn làm người thay */
@@ -193,6 +196,13 @@ export async function render({ params, embed }) {
     const ct = chuaChot(r.date, r.shift); return !g && ct.length ? html`<div class="x2p-gy2"><div>💡 ${ct.join(', ')} chưa chốt ca này. Nếu người này sang đó làm thì khi quán đó chốt, web tự nhận là đổi cơ sở.</div></div>` : ''; };
   const anGy = new Set();
   const chuaChot = (d, sh) => { const B = embed?.quan || [], L = rosterBy[d]; if (!L || !B.length) return []; return B.filter((b) => !L.some((x) => x.shift === sh && x.branch_id === b.id) && L.some((x) => x.branch_id === b.id)).map((b) => b.name); };
+  // 23/12 (anh Tiến chốt "Chữ + nút điền sẵn"): người làm thay là người CHUYỂN QUÁN → web không cho x2 (máy chủ tự bỏ, luật 30/11).
+  // Hiện ghi chú + nút "Thêm khoản cộng x2" (khoản cộng nhập tay, x2_khoan.js) — chỉ Chủ / Quản lý tổng (người phân loại / duyệt; máy chủ vẫn kiểm quyền).
+  // x = dòng đã lưu (bản chỉ xem) → nút mang sẵn người / giờ; null = ô đang sửa → lockMv bật / tắt và điền người / giờ lúc bấm.
+  const isMvId = (r, v) => !!v && (r.C?.moved || []).map(String).includes(String(v));
+  const canK = (r) => !!(r.C?.can_classify || r.C?.is_owner);
+  const mvkHtml = (r, a, x) => (!canK(r) ? '' : html`<div class="x2p-mvk" ${x ? '' : 'hidden'}><span>${x ? `${x.helper} chuyển quán` : 'Người này chuyển quán'} nên web không cho x2. Muốn trả thêm thì thêm khoản cộng.</span>
+    <button type="button" class="x2p-chip" data-x2k data-rid="${r.id}" data-an="${a.name || ''}" data-e="${x ? x.helper_id : ''}" data-d="${x ? r.date : ''}" data-g="${x ? x.hours ?? '' : ''}">+ Thêm khoản cộng x2</button></div>`);
   const editor = (r) => {
     const hd = (id, tg) => (board && r._ctx ? r._ctx.head(id, tg) : '');   // bảng theo ca: dòng tên đứng ngay trên ô xử lý của người đó
     // tệp 186: ca đang lưu dở từng người (vẫn "Chưa phân loại" nhưng đã có dòng) → điền sẵn dòng đã lưu
@@ -220,7 +230,8 @@ export async function render({ params, embed }) {
     const line = (hs, on, gio, x2, a, first) => html`<div class="cv-grid cv-hr"><span class="st-meta">${first ? 'Người làm thay' : 'và'}</span><select class="input sm cv-helper" aria-label="Người làm thay cho ${a.code}">${opts(hs)}</select>
             <input class="input sm cv-on" placeholder="Tên người ngoài quán" value="${on}" ${hs === 'ngoai' ? '' : 'hidden'} aria-label="Tên người ngoài quán">
             <label class="cv-hl" ${hs ? '' : 'hidden'}>Giờ <input class="input sm cv-h" type="number" min="0" max="24" step="0.25" value="${gio}"></label>
-            <label class="cv-x2"><input type="checkbox" class="check cv-x" ${x2 ? 'checked' : ''}> x2</label>${first ? '' : html`<button type="button" class="btn sm secondary" data-delh aria-label="Bỏ người thay này">✕</button>`}</div>`;
+            <label class="cv-x2"><input type="checkbox" class="check cv-x" ${x2 ? 'checked' : ''}> x2</label>${first ? '' : html`<button type="button" class="btn sm secondary" data-delh aria-label="Bỏ người thay này">✕</button>`}
+            ${mvkHtml(r, a, null)}</div>`;
     return html`${absents.map((a) => { const x = rowOf(a.employee_id) || {}; const au = autoOf(a.employee_id); const hs = x.helper_id || (x.outsider ? 'ngoai' : '') || (au ? au.employee_id : '');
         return html`${hd(a.employee_id, true)}<div class="cv-a" data-absent="${a.employee_id}" ${r.swap?.[a.employee_id] != null ? 'data-swap' : ''}>
           <div class="cv-grid"><strong>${a.code} – ${a.name}</strong> <span class="pill off">Nghỉ</span>
@@ -244,6 +255,7 @@ export async function render({ params, embed }) {
       ${x.absent ? html`<strong>${x.absent}</strong> nghỉ · ${x.reason_label}` : html`<strong>${x.helper}</strong> · ${x.reason_label}`}
       ${x.absent && x.helper ? html`<div>Người làm thay: <strong>${x.helper}</strong>${x.outsider ? ' (người ngoài quán)' : ''} · ${hrs(x.hours)} giờ</div>` : ''}
       <div>${x.helper ? html`Đãi ngộ: <strong>${x.x2 ? 'x2 lương' : 'lương thường'}</strong>` : ''}${Number(x.deduct_hours) > 0 ? html` · <span class="x2p-err">${x.absent} bị trừ ${hrs(x.deduct_hours)} giờ</span>` : ''}</div>
+      ${x.absent && x.helper_id && isMvId(r, x.helper_id) ? mvkHtml(r, { employee_id: x.absent_id, name: x.absent }, x) : ''}
       ${x.complaint_absent ? html`<div class="st-meta">Khiếu nại của người nghỉ: ${x.complaint_absent}</div>` : ''}
       ${x.complaint_helper ? html`<div class="st-meta">Khiếu nại của người làm thay: ${x.complaint_helper}</div>` : ''}
       ${x.resolved_at ? html`<div class="st-meta">Đã xem khiếu nại · ${x.resolved_by_name || ''} ${dt(x.resolved_at)}</div>` : ''}</div>`)}
@@ -506,7 +518,9 @@ export async function render({ params, embed }) {
       const dongKhung = () => $$('.dbs [data-dong]', list).forEach((b) => b.click());
       ngay.bind(list);
       const isMv = (r, v) => !!v && (r.C.moved || []).map(String).includes(String(v));
-      const lockMv = (r, s) => { const c = s.closest('.cv-hr').querySelector('.cv-x'); if (isMv(r, s.value)) { c.checked = false; c.disabled = true; } else if (s.closest('.cv-a').querySelector('.cv-reason').value !== 'doi_ca') c.disabled = false; };   // người chuyển quán không x2
+      const lockMv = (r, s) => { const c = s.closest('.cv-hr').querySelector('.cv-x'); if (isMv(r, s.value)) { c.checked = false; c.disabled = true; } else if (s.closest('.cv-a').querySelector('.cv-reason').value !== 'doi_ca') c.disabled = false;   // người chuyển quán không x2
+        const k = s.closest('.cv-hr').querySelector('.x2p-mvk'); if (!k) return; k.hidden = !isMv(r, s.value);   // 23/12: ghi chú + nút khoản cộng x2
+        const b = k.querySelector('[data-x2k]'); if (k.hidden) { delete b.dataset.e; return; } b.dataset.e = s.value; b.dataset.d = r.date; x2kDanhDau(k); };
       const hideUsed = (el) => { const usedNow = new Set($$('.cv-a .cv-helper', el).map((x) => x.value)); $$('.cv-e', el).forEach((e) => { e.hidden = usedNow.has(e.dataset.helper); }); };
       function syncHelper(el, r, s) {
         const box = s.closest('.cv-hr'), v = s.value;
@@ -753,8 +767,20 @@ export async function render({ params, embed }) {
         else if ((b = hit('[data-dcs]'))) { const [rid, eid] = b.dataset.dcs.split(':').map(Number); khung.sua(rid, eid, b.dataset.d, b, { w: '2', toi: Number(b.dataset.toi) || null }); }
         else if ((b = hit('[data-stadd]'))) { moMenu(null); khung.them(Number(b.dataset.stadd), b.dataset.d, b); }
         else if ((b = hit('[data-mo]'))) embed?.onMo?.(b.dataset.mo);
+        else if ((b = hit('[data-x2k]'))) x2k(b);
         else if ((b = hit('[data-gyx]'))) { anGy.add(b.dataset.gyx); b.closest('.x2p-gy2').remove(); }
         else if ((b = hit('[data-gyt]'))) { const box = b.closest('.cv-a'); box.querySelector('[data-rs="tu_tim"]:not(.on)')?.click(); anGy.add(b.dataset.gyt); b.closest('.x2p-gy2').remove(); } });
+      // 23/12: nút "Thêm khoản cộng x2" — người, giờ lấy từ ô đang sửa (hoặc dòng đã lưu); quán = quán của ca (nơi làm hộ)
+      const x2k = async (b) => { const r = rowById(b.dataset.rid); if (!r || b.disabled) return; const h = b.closest('.cv-hr'), e = h ? h.querySelector('.cv-helper').value : b.dataset.e;
+        if (!e || e === 'ngoai') return; const p = [...(r.C.people || []), ...(r.C.workers || [])].find((x) => String(x.employee_id) === String(e));
+        if (!p) { flashNow('Không thấy người này trong ca — tải lại trang.', 'error'); return; }
+        b.disabled = true;
+        try { await moX2Khoan({ e: Number(e), ma: p.code, ten: `${p.code} – ${p.name}`, ngay: r.date, cs: r.branch, ca: r.shift, gio: h ? h.querySelector('.cv-h').value : b.dataset.g, thay: tenGon(b.dataset.an) },
+          (m) => { flashNow(m, 'ok'); x2kDanhDau(list); }); }
+        catch (x) { flashNow(`Chưa mở được khung khoản cộng: ${x.message}`, 'error'); }
+        finally { b.disabled = false; } };
+      const tenGon = (t) => String(t || '').split(' – ').slice(-1)[0];
+      x2kDanhDau(list);
       $('#x2p-save', root)?.addEventListener('click', () => run('save'));
       $('#x2p-ok', root)?.addEventListener('click', () => run('ok'));
       $$('.x2p-ca', list).forEach(bindCa);

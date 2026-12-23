@@ -123,3 +123,4 @@ cp "$D/flow_phien349.js" "$W/test/"   # 23/12: mật khẩu 8 ký tự + phiên 
 cp "$D/flow_lg352.js" "$W/test/"   # 23/12: "ca nghỉ" một nguồn ở Bảng công và Duyệt theo buổi › Theo người (tệp 352)
 cp "$D/flow_dn257.js" "$W/test/"   # 23/12: bài cũ (bước 257) chưa được chép — canh gác thêm
 cp "$D/flow_qd355.js" "$W/test/"   # 23/12: quy đổi đơn vị món kho hai đơn vị (tệp 355)
+cp "$D/flow_x2k.js" "$W/test/"   # 23/12: người chuyển quán làm hộ — nút Thêm khoản cộng x2 ở Duyệt theo buổi
