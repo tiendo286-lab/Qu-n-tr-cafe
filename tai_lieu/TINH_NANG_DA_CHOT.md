@@ -1886,3 +1886,11 @@ Thiết kế: `tai_lieu/superpowers/specs/2026-12-15-mo-ca-dau-gio-design.md`. T
 - Ghi nợ bắt buộc có tên khách hoặc số bàn — web đã bắt từ trước (phiếu chốt ca).
 - **Người đến sau mở lại trang "Mở ca thành công" để chụp (15/12 tối, đúng thiết kế "mở lại được trong ca" — chỉ giao diện, web 2026.12.15.6):** ca đã mở thì đầu phiếu chốt ca có dòng "✓ Đã mở ca lúc HH:MM · người mở. Xem trang Mở ca để chụp nộp HRM ›", bấm ra lại trang thành công (chỉ xem, không ghi thêm lần mở). Bài thử `flow_mo309` bước 4b.
 - Áp dụng từ ca ngày 16/12/2026, chỉ ca hôm nay / hôm qua chưa gửi phiếu. Thẻ ca ở Chốt ca hiện "Mở ca HH:MM · người mở", "Mở muộn", "N khoản không thấy khách", "Chưa mở ca".
+
+## Trang "Chốt ca thành công" + tải ảnh phiếu (anh Tiến chốt 23/12/2026 — máy chủ `356_ket_qua_tien_ca.sql`, trang `#/ca/xong?id=`)
+Thiết kế: `tai_lieu/superpowers/specs/2026-12-23-chot-ca-thanh-cong-design.md`. Trang `docs/js/pages/chot_ca_xong.js`, dựng nội dung `docs/js/chot_ca_xong_tinh.js` (dùng chung cho trang và ảnh), vẽ ảnh `docs/js/chot_ca_xong_anh.js`.
+- Gửi phiếu xong (phiếu đã đủ phần, `completed`) → tự sang trang **"Chốt ca thành công"**: ✓ · cơ sở · ca · ngày · khung giờ · giờ gửi · người gửi; nút **"Tải ảnh phiếu xuống"**; Kết quả tiền (TM / CK khớp hay lệch); Tiền trong ca; Thu chi; Khách nợ (nợ mới, khách trả nợ cũ); Người làm ca; Bàn giao; Nhận hàng kho tổng; nút "Về trang Chốt ca". Chỉ gửi một phần thì giữ thông báo cũ.
+- Ảnh tải xuống: cùng nội dung, nền trắng, một ảnh dài, cuối ảnh ghi số phiếu + giờ tải; tên tệp `LHP_Sang_23-12.png`. Điện thoại có bảng chia sẻ (Lưu ảnh / Zalo); không có thì tải tệp. Nhân viên nộp ảnh này vào HRM, không cần chụp màn hình.
+- Phiếu đã gửi có dòng "✓ Đã gửi phiếu lúc HH:MM. Xem trang Chốt ca thành công ›" để mở lại (cả ca cũ).
+- **Kết quả tiền cho cả ca xem (anh Tiến chọn 23/12: "Cho cả ca xem"):** tệp 356 thêm ô `ket_qua` (TM / CK còn lệch do máy chủ tính, `app__ca_money`) vào `app_ca_get` cho người có tên trong ca hoặc người gửi phiếu, khi phiếu đã hoàn thành. Ô `money` (cho người được đối soát) không đổi. Người ngoài ca (tệp 345, `an_tien`) vẫn không thấy tiền — trang ẩn mọi phần tiền.
+- Em tự quyết: dòng tiền bằng 0 thì ẩn (trừ Đầu ca / Bán / Thu / Chi); phần chênh chưa rõ ghi một dòng "Khác (phiếu chi, nộp quỹ…)" như bảng tiền phiếu cũ.
