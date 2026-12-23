@@ -121,6 +121,21 @@ export default async ({ sleep, out }) => {
     window.__STC_NHIEU = 0; await go('#/quan-ly/so-thu-chi?cn=1&thang=2026-10&tab=chi', '.stc-tabs');
     await go(`${U}&tab=thu`, '.stc-day'); fits('tab Thu');
     await go(`${U}&tab=chi`, '.stc-day'); fits('tab Chi');
+    {   // A9. 23/12 anh Tiến: khoản Khách mượn tiền két (m:) hiện Đã thu · ngày ca / Còn nợ như Nợ CK; trùng tên khác tiền thì ghép theo số tiền
+      const mi = (id, who, amt) => ({ id, date: '2026-11-18', ca_id: 182, book: 'chi', pm: 'tm', col: 'no', amount: amt, title: 'Khách mượn – ' + who, meta: 'Khách mượn tiền két (Nợ TM)', src: 'move', checked: true, no_cost: true });
+      window.__MUON = { items: [mi('m:182:a#1', 'Bàn 7', 40000), mi('m:182:b#1', 'Bàn 3', 85000), mi('m:182:c#1', 'Khách', 30000), mi('m:182:d#1', 'Khách', 63000)],
+        ca_debts: [{ report_id: 182, t: 'moi', id: 710, who: 'Bàn 7', kind: 'muon', amount: 40000, left: 0 }, { report_id: 182, t: 'moi', id: 711, who: 'Khách', kind: 'muon', amount: 30000, left: 0 }, { report_id: 182, t: 'moi', id: 712, who: 'Khách', kind: 'muon', amount: 63000, left: 63000 }],
+        debt_paid: { 710: { date: '2026-11-19', shift: 'Sáng', pm: 'tien_mat' }, 711: { date: '2026-11-20', shift: null, pm: 'chuyen_khoan' } } };
+      await go('#/quan-ly/so-thu-chi?cn=1&thang=2026-10&tab=chi', '.stc-tabs');   // đổi tháng để bỏ bộ nhớ đệm sổ
+      await go(`${U}&tab=chi&pm=tm&cot=no`, '.stc-tabs'); await sleep(300);
+      const byT = (t, amt) => $$('.stc-it').find((i) => tx(i).includes(t) && tx(i).replace(/\D/g, '').includes(String(amt)));
+      const a = byT('Bàn 7', 40000), b = byT('Bàn 3', 85000), c = byT('mượn – Khách', 30000), e = byT('mượn – Khách', 63000);
+      ok(!!a && /Đã thu · 19\/11 ca Sáng · tiền mặt/i.test(tx(a)), `A9. khách mượn đã trả hiện Đã thu · ngày ca (${tx(a?.querySelector('.stc-pills'))})`);
+      ok(!!b && /Còn nợ 85\.000/i.test(tx(b)), `A9. khách mượn chưa trả hiện Còn nợ (${tx(b?.querySelector('.stc-pills'))})`);
+      ok(!!c && /Đã thu · 20\/11 · quản lý thu · chuyển khoản/i.test(tx(c)) && !!e && /Còn nợ 63\.000/i.test(tx(e)), `A9. trùng tên "Khách" ghép đúng theo số tiền (${tx(c?.querySelector('.stc-pills'))} | ${tx(e?.querySelector('.stc-pills'))})`);
+      fits('nhãn Đã thu / Còn nợ của khách mượn');
+      window.__MUON = null; await go('#/quan-ly/so-thu-chi?cn=1&thang=2026-10&tab=chi', '.stc-tabs');
+    }
     // ---------- B. khung Chênh lệch tiền từng ca ở tab Tổng (số như trang Chênh lệch cũ trên cùng dữ liệu: thiếu −120.000 · dư +30.000 · còn 60.000 · chờ Chủ 50.000 · xong 40.000)
     await go(`${U}&tab=tong`, '.stc-todo');
     const L = $('#stc-lech');
