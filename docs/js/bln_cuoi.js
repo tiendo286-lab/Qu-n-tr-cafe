@@ -2,10 +2,10 @@
 // bước 6 Khoản ngoài ca (tích "Đẩy lên HRM" = máy lập phiếu) · bước 7 Kiểm tra lần cuối · bước 8 Chốt tháng / Mở lại (chỉ Chủ — app_luong_khoa / app_luong_mo,
 // tệp 302) · bước 9 anh tự Gửi phiếu lương; file phiếu nhập HRM (chỉ phiếu đã tích "đồng ý lập") còn làm đường dự phòng, gập lại.
 // Khoá "Bù vào web" giống trang cũ (bang_cong_hrm_ca_tinh.js): lc:<mã nv>:<yyyymmdd>:<cơ sở×100 + ca×10 + 5>.
-import { CA_SO, CS_SO } from './bang_cong_hrm_ca_tinh.js?v=2026.12.23.16';
-import { dyK } from './bang_cong_hrm_tinh.js?v=2026.12.23.16';
-import { chipKhoan, ngayCuoi, oChu, oKhoan } from './bln_cuoi_tinh.js?v=2026.12.23.16';
-import { html } from './ui.js?v=2026.12.23.16';
+import { CA_SO, CS_SO } from './bang_cong_hrm_ca_tinh.js?v=2026.12.23.17';
+import { dyK } from './bang_cong_hrm_tinh.js?v=2026.12.23.17';
+import { chipKhoan, ngayCuoi, oChu, oKhoan } from './bln_cuoi_tinh.js?v=2026.12.23.17';
+import { html } from './ui.js?v=2026.12.23.17';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 export const sach = (X, f) => { const wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(f.rows); ws['!cols'] = [12, 30, 24, 14, 12, 16, 16, 14, 12, 60].map((wch) => ({ wch })); X.utils.book_append_sheet(wb, ws, f.sheet); return wb; };

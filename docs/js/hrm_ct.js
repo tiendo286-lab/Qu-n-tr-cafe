@@ -1,7 +1,7 @@
 // Dòng chi tiết HRM của một ca — như trang "Lương theo ca" của HRM (anh Tiến chốt 16/12/2026: "hiện được đầy đủ thông tin như hrm chính";
 // KHÔNG ghi lương cơ bản / lương giờ, KHÔNG ghi wifi chấm công). Dùng ở Bảng lương theo ngày (Chốt tháng › Đối soát lương HRM).
 // h = dòng HRM của bảng lương ngày (oHrm ở bang_luong_ngay_tinh.js): ten, tg, ps, vao, ra, pc, qi, qo, luong, thuc, ct (docLuongHrm — file cũ không có ct).
-import { html } from './ui.js?v=2026.12.23.16';
+import { html } from './ui.js?v=2026.12.23.17';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const ngan = (d) => String(d || '').replace(/^(\d{2}\/\d{2})\/\d{4}$/, '$1');   // 05/11/2026 → 05/11
