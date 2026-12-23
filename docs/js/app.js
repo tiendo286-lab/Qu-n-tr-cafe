@@ -501,7 +501,7 @@ function chay() {
   checkVersion();
   setInterval(() => { if (!document.hidden) checkVersion(); }, 600000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
-  window.addEventListener('het-phien', () => { if (state.me && !state.tuDangXuat) moHop(render); });   // máy chủ trả 401 cho một lệnh
+  window.addEventListener('het-phien', () => { if (state.me && !state.tuDangXuat && !vuaDangXuat()) moHop(render); });   // máy chủ trả 401 cho một lệnh; thẻ khác cùng máy vừa tự Đăng xuất (tệp 349: mã cũ bị từ chối ngay) thì không mở hộp — thẻ này ra màn đăng nhập như cũ
   sb.auth.onAuthStateChange((event) => {
     if (event !== 'SIGNED_OUT' || !state.me || dangCho()) return;
     if (!state.tuDangXuat && !vuaDangXuat()) { setTimeout(() => { if (state.me) moHop(render); }, 0); return; }   // a10.6
