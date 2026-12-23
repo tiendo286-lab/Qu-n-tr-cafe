@@ -20,7 +20,9 @@ dat('phải rút từng loại tiền', P.phai.tm === -302000 && P.phai.ck === 9
 dat('tổng các dòng = phải rút', P.rows.reduce((s, r) => s + r.total, 0) === P.phai.total, P.rows.map((r) => [r.k, r.total]));
 dat('gộp cùng một người dù viết hoa / thừa dấu cách', P.rows.filter((r) => r.k === 'no').length === 1 && P.rows.find((r) => r.k === 'no').total === -650000, P.rows);
 dat('nợ lẻ gộp một dòng, đếm người', (() => { const r = P.rows.find((x) => x.k === 'no_le'); return r && r.total === 3000 && r.people.length === 3 && r.name === 'Nợ lẻ khác (3 người)'; })(), P.rows.find((x) => x.k === 'no_le'));
-dat('luân chuyển tổng 0 thì ẩn dòng nhưng vẫn tính từng loại tiền', !P.rows.some((r) => r.k === 'lc'), P.rows.map((r) => r.k));
+// tệp 343 (rà soát 23/12, anh Tiến duyệt): dòng đổi tiền mặt ↔ tài khoản cộng = 0 vẫn HIỆN, để cộng từng cột ra đúng dòng "= Phải rút về"
+dat('luân chuyển tổng 0 vẫn hiện dòng (một cột khác 0)', (() => { const r = P.rows.find((x) => x.k === 'lc'); return !!r && r.total === 0 && r.tm !== 0 && r.tm === -r.ck; })(), P.rows.map((r) => [r.k, r.tm, r.ck]));
+dat('cộng từng cột các dòng = phải rút của cột', P.rows.reduce((s, r) => s + r.tm, 0) === P.phai.tm && P.rows.reduce((s, r) => s + r.ck, 0) === P.phai.ck, P.rows.map((r) => [r.k, r.tm, r.ck]));
 dat('rút giữa tháng / cuối tháng', P.giua.tm === 100000 && P.cuoi.tm === 150000 && P.cuoi.ck === null && P.thuc.total === 250000, [P.giua, P.cuoi, P.thuc]);
 dat('lệch chỉ có ở loại đã nhập', P.lech.tm === -552000 && P.lech.ck === null && !P.du, P.lech);
 dat('tự kiểm khớp số theo sổ máy chủ', P.khop === true, P);

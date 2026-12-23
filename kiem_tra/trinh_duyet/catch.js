@@ -1,7 +1,8 @@
 window.__ERR = [];
 const q = new URLSearchParams(location.search);
 if (q.get('role')) localStorage.setItem('test_role', q.get('role'));
-if (q.get('login') !== '0') localStorage.setItem('fake_login', '1'); else localStorage.removeItem('fake_login');
+// bài tự tải lại trang giữa chừng (flow_phien349) đặt sessionStorage test_giu_login = '1' → lần tải sau giữ nguyên tình trạng đăng nhập, không tự đăng nhập lại
+if (!sessionStorage.getItem('test_giu_login')) { if (q.get('login') !== '0') localStorage.setItem('fake_login', '1'); else localStorage.removeItem('fake_login'); }
 localStorage.setItem('test_open', q.get('open') || '0');
 // Đồng hồ giả (23/12/2026, hạng mục 10): &gio=14:00 (hôm nay, 14:00 giờ Việt Nam) hoặc &gio=2026-11-05T14:00 (ngày giờ Việt Nam cố định).
 // Bài phụ thuộc giờ trong ngày / tháng (vd luật "ca Chiều mở phiếu từ 11:30", "tháng trước đã khoá đánh giá") nhờ đó chạy lúc nào cũng ra một kết quả.

@@ -1,15 +1,15 @@
 // Bước 41 — Chốt ca mới (anh Tiến chốt 12/11/2026): 1 người chốt chính, gõ số theo đúng thứ tự trên phiếu Fabi,
 // web tự kiểm tra từng bước; người khác trong ca chỉ giúp phần nhận hàng. Máy chủ kiểm tra lại khi GỬI (app__ca_part_check).
-import { render as rerender, can, state } from './app.js?v=2026.12.23.1';
-import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.23.1';
-import { rpc, sb } from './sb.js?v=2026.12.23.1';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.23.1';
-import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.23.1';
-import { noiChu } from './noi_tien.js?v=2026.12.23.1';
-import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.23.1';
-import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.23.1';
+import { render as rerender, can, state } from './app.js?v=2026.12.23.5';
+import { CV_CSS, mountCover } from './nghi_thay.js?v=2026.12.23.5';
+import { rpc, sb } from './sb.js?v=2026.12.23.5';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, noKind, noName, parseMoney, signed, traNoFabi } from './tien.js?v=2026.12.23.5';
+import { $, $$, dialog, flash, go, html, raw, showSaved, str } from './ui.js?v=2026.12.23.5';
+import { noiChu } from './noi_tien.js?v=2026.12.23.5';
+import { moNhap, theoDoi, xoaNhap } from './ca_nhap.js?v=2026.12.23.5';
+import { gioLa, khoaGio } from './gio_ca_tinh.js?v=2026.12.23.5';
 
-import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.23.1';
+import { SHIFT_CSS, shiftFabiFields, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, periodError, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from './ca_chung.js?v=2026.12.23.5';
 
 const BUCKET = 'phieu-ca';
 const XEM_LAI = 'Bước Nhân viên: xem lại giờ của';
@@ -306,6 +306,7 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
   const B = {
     0: () => html`<div class="st-meta">Mỗi ca chỉ <strong>1 người chốt chính</strong>, chịu trách nhiệm cả phiếu. Hàng kho tổng tới thì nhận ở trang <b>Nhận hàng hoá</b> (không cần phiếu chốt ca).</div>
       <div class="kv"><div>Cơ sở</div><div>${R.branch_code || ''} ${R.branch_name || ''}</div><div>Ca</div><div>${R.shift} · ${dmy(R.work_date)}</div></div>
+      ${R.an_tien ? html`<div class="alert info" data-an-tien>Bạn không có ca ở quán này ngày này nên phần tiền được ẩn.</div>` : ''   /* tệp 345: máy chủ không gửi tiền cho người ngoài ca; bấm nhận chốt ca là thấy lại đủ */}
       ${tienOther ? html`<div class="alert info"><strong>${PT.tien.claimed_name}</strong> đang chốt ca này (nhận lúc ${dt(PT.tien.claimed_at)}). Hàng kho tổng tới thì nhận ở trang Nhận hàng hoá.</div>
         ${P.can_claim ? html`<button type="button" class="btn secondary" id="cm-force">Nhận lại việc chốt ca này</button>` : ''}`
         : html`${ngoaiLich() ? html`<div class="alert warn cm-ngoailich" style="margin:0">Bạn <b>không có tên trong lịch ca ${R.shift} ở ${R.branch_code || ''}</b> hôm nay. Xem lại đúng cơ sở bạn đang làm trước khi bấm “Tôi chốt ca này” — đổi ca vẫn chốt được bình thường. <a href="#/ca?ngay=${R.work_date}">Chọn cơ sở khác ›</a></div>` : ''}

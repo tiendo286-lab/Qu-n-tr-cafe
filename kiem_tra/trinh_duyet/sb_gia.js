@@ -2,6 +2,7 @@
 import { DATA } from '../test/data.js';
 import { DS2, ds2Name } from '../js/ds2.js';   // tệp 173: trang đối soát ca mới dùng bản luật mới app_ds2_* (giống sb.js thật)
 import { hoiTrung } from '../js/hoi_trung.js';
+import { hetPhien } from '../js/het_phien.js';   // tệp 349: máy chủ giả báo hết phiên qua đúng hàm nhận diện của web
 import { makeCa, makeStorage } from '../test/ca_gia.js';
 import { makeViec } from '../test/viec_gia.js';
 import { makeTl } from '../test/tl_gia.js';
@@ -131,15 +132,33 @@ for (const n of DS2) CA[n.replace(/^app_(stc|ca_recon)_/, 'app_ds2_')] = functio
 // tab Chờ Chủ duyệt (tệp 221): chỉ bật với &cd=1; đặt SAU phần app_ds2_* để id của dòng giả không bị phần sẵn có nhận trước; id khác thì chuyển tiếp
 Object.assign(CA, makeCd(T, ME, { ...CA }));
 const authCbs = [];
+// Tệp 349: phiên đã đăng xuất / bị thu hồi → máy chủ thật trả HTTP 401, mã PT401 cho MỌI lệnh, trừ app_login_email.
+//   &phienhet=1 → từ lệnh thứ hai (sau app_me) · &phienhet=dau → ngay lệnh đầu (mở web khi phiên đã chết) · window.__PHIENHET = true → bật giữa chừng.
+//   Phiên đã chết thì chết luôn qua các lần tải lại trang (sessionStorage fake_phien_chet) cho tới khi đăng nhập lại (signInWithPassword = phiên mới, nhớ ở fake_phien_moi).
+//   Như supabase-js 2.45.4 thật: phiên đã mất trên máy chủ thì signOut báo lỗi và KHÔNG xoá được thẻ trong máy → máy vẫn gửi thẻ cũ, kể cả ở trang đăng nhập.
+const PH = { kieu: sessionStorage.getItem('fake_phien_moi') ? null : new URLSearchParams(location.search).get('phienhet'), n: 0, chet: sessionStorage.getItem('fake_phien_chet') === '1' };
+const phienMoi = () => { PH.kieu = null; PH.chet = false; window.__PHIENHET = false; sessionStorage.removeItem('fake_phien_chet'); sessionStorage.setItem('fake_phien_moi', '1'); };
+const daChet = () => !!window.__PHIENHET || PH.chet || PH.kieu === 'dau' || (PH.kieu === '1' && PH.n >= 1);
+function phienChet(name) {
+  if (name === 'app_login_email') return;
+  const chet = daChet(); PH.n += 1;
+  if (!chet) return;
+  PH.chet = true; sessionStorage.setItem('fake_phien_chet', '1');
+  const e = Object.assign(new Error('Phiên đăng nhập đã hết — hãy đăng nhập lại.'), { vi: true, code: 'PT401', status: 401 });
+  if (hetPhien(e)) window.dispatchEvent(new Event('het-phien'));   // như loi() của sb.js thật
+  throw e;
+}
+const U_GIA = { id: 'u-gia', email: 'a1@milano.invalid' };   // người đang đăng nhập (giả) — phien_lai.js so id này để biết đăng nhập lại có đúng người cũ không
 export const sb = {
   from: (t) => new Q(t),
   rpc: async (name, args) => ({ data: await rpc(name, args), error: null }),
   auth: {
-    getSession: async () => ({ data: { session: localStorage.getItem('fake_login') ? {} : null } }),
+    getSession: async () => ({ data: { session: localStorage.getItem('fake_login') ? { user: U_GIA } : null } }),
     getUser: async () => ({ data: { user: { email: 'a1@milano.invalid' } } }),
-    signInWithPassword: async ({ password } = {}) => { if (password === 'sai') return { error: { message: 'Invalid login credentials' } }; localStorage.setItem('fake_login', '1'); return { error: null }; },   // tệp 257: mật khẩu 'sai' = sai mật khẩu
+    signInWithPassword: async ({ password } = {}) => { if (password === 'sai') return { error: { message: 'Invalid login credentials' } }; localStorage.setItem('fake_login', '1'); phienMoi(); return { data: { user: U_GIA, session: { user: U_GIA } }, error: null }; },   // tệp 257: mật khẩu 'sai' = sai mật khẩu
     updateUser: async () => ({ error: null }),
-    signOut: async () => { localStorage.removeItem('fake_login'); authCbs.forEach((f) => f('SIGNED_OUT')); },
+    signOut: async () => { if (daChet()) return { error: { name: 'AuthSessionMissingError', message: 'Auth session missing!' } };   // tệp 349: xem ghi chú ở PH
+      localStorage.removeItem('fake_login'); authCbs.forEach((f) => f('SIGNED_OUT')); },
     onAuthStateChange(f) { authCbs.push(f); },
   },
   storage: makeStorage(),
@@ -152,6 +171,7 @@ export const rpc = (name, args = {}) => hoiTrung((a) => rpc1(name, a), args);
 async function rpc1(name0, args = {}) {
   const name = ds2Name(name0, location.hash);   // tệp 173 (như sb.js thật)
   window.__LOG.push(['rpc', name, args]);
+  phienChet(name);   // tệp 349
   if (window.__CHAM && window.__CHAM[name]) await new Promise((r) => setTimeout(r, window.__CHAM[name]));   // bài thử cho máy chủ giả trả lời chậm
   if (window.__RPC_HOOK) window.__RPC_HOOK(name, args);   // bài thử giả lỗi máy chủ ở một lệnh
   const t0 = performance.now(); await new Promise((ok) => setTimeout(ok, TRE)); window.__RPCT.push([name, t0, performance.now()]);
@@ -163,6 +183,17 @@ async function rpc1(name0, args = {}) {
   if (VA && VA_WRITE.test(name)) throw new Error('Đang xem như người khác — chỉ xem, không lưu được.');   // giả CSDL chỉ đọc (sb.js thật đổi lỗi read-only sang câu này)
   if (CA[name]) return CA[name](args);
   if (name === 'app_me') return ME;
+  // 23/12 (trang Thông báo): lệnh cũ đánh dấu HẾT tin của tôi (như máy chủ thật); lệnh mới chỉ đánh dấu khoảng id đã hiện, trả về số tin còn chưa đọc
+  if (name === 'app_notifications_read') { T.notifications.forEach((n) => { if (n.account_id === ME.account_id && !n.read_at) n.read_at = '2026-11-05 10:00:00'; }); return null; }
+  if (name === 'app_notifications_read_range') { T.notifications.forEach((n) => { if (n.account_id === ME.account_id && !n.read_at && n.id >= args.p_from && n.id <= args.p_to) n.read_at = '2026-11-05 10:00:00'; });
+    return T.notifications.filter((n) => n.account_id === ME.account_id && !n.read_at).length; }
+  if (name === 'app_viec_dem') {   // tệp 348: số đỏ Việc — máy chủ thật đếm bằng SQL, bài kiem_tra/viec_dem_348.mjs so từng tài khoản; ở đây đếm từ đúng các nguồn giả (gọi thẳng, không ghi vào __LOG)
+    const { collectWork } = await import('./hom_nay_viec.js'); const g = (n, a) => { try { return CA[n] ? CA[n](a || {}) : null; } catch (_) { return null; } };
+    const nv = !!ME.perms?.nhan_viec, pc = nv ? g('app_pc_mine') : { tasks: [], gv: [] }, training = g('app_dt_work_list', { p_mine: true });
+    const W = collectWork({ now: '2026-11-05 10:00:00', pc, training, ka: ME.employee_id ? g('app_ka_mine') : [], todo: (g('app_home_todo')?.items || []).filter((x) => x.key !== 'sao_luu_hong'), today: g('app_today_me'), more: g('app_today_more') },
+      { jobName: () => '', pcDue: () => null, gvDue: () => null, rstate: () => 1, curStep: () => null });
+    return { viec: nv ? (pc?.tasks || []).length + (pc?.gv || []).length + (training?.rows || []).length : 0, hom_nay: args.p_hom_nay === false ? null : W.items.length };
+  }
   if (name === 'app_published_weeks') { const ids = new Set((T.schedule_published || []).map((p) => p.week_id)); return (T.weeks || []).filter((w) => ids.has(w.id)).sort((a, b) => (a.start_date < b.start_date ? -1 : 1)).map((w) => ({ ...w })); }   // bước 134
   if (name === 'app_sys_overview') return { plan: 'Free', db_bytes: 25165824, db_limit: 524288000, storage: { 'phieu-ca': { bytes: 3145728, files: 12 } }, storage_bytes: 3145728, storage_limit: 1073741824, ram: null, egress: null, now: '2026-11-07 02:10:00',
     current: { version: '2026.11.07', released_at: '2026-11-07 02:10', released_by: 'Claude (theo yêu cầu anh Tiến)', added: ['Tab LOG'], changed: ['Gộp menu'], fixed: ['Sửa đếm'], removed: ['Họp'] } };
