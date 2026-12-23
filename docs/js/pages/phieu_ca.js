@@ -1,25 +1,25 @@
 // Một Phiếu chốt ca xuyên suốt: nhân viên ghi → bàn giao → tiền → quản lý kiểm tra.
 // Số nhân viên gửi được giữ nguyên; Fabi, ngân hàng và kết quả quản lý gắn vào cùng phiếu.
-import { render as rerender, isManager, can } from '../app.js?v=2026.12.23.2';
-import { NH_CSS } from '../nhap_hang.js?v=2026.12.23.2';
-import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.23.2';
-import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.23.2';
-import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.23.2';
-import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.23.2';
-import { rpc, sb } from '../sb.js?v=2026.12.23.2';
-import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.23.2';
-import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.23.2';
-import { noiChu } from '../noi_tien.js?v=2026.12.23.2';
-import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.23.2';
-import { catalog, weekStart } from '../data.js?v=2026.12.23.2';
-import { renderNew } from '../chot_ca_moi.js?v=2026.12.23.2';
-import { moCaXem, moDaMo } from './mo_ca.js?v=2026.12.23.2';
-import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.23.2';
-import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.23.2';
-import { watchGio } from '../gio_chot.js?v=2026.12.23.2';
-import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.2';
+import { render as rerender, isManager, can } from '../app.js?v=2026.12.23.7';
+import { NH_CSS } from '../nhap_hang.js?v=2026.12.23.7';
+import { DT_CSS, tcList, toDebtDlg } from '../doi_soat_tc.js?v=2026.12.23.7';
+import { bindPeopleSelect, loadPeople, peopleSelect } from '../nguoi_no_chon.js?v=2026.12.23.7';
+import { DG_CSS, mountReportEval } from '../danh_gia.js?v=2026.12.23.7';
+import { CV_CSS, mountCover } from '../nghi_thay.js?v=2026.12.23.7';
+import { rpc, sb } from '../sb.js?v=2026.12.23.7';
+import { bindMoneyInputs, chiaDeu, compressImage, dmy, dt, fmt, fromLocalInput, noName, parseMoney, result, signed, toLocalInput, traNoFabi, vnd } from '../tien.js?v=2026.12.23.7';
+import { $, $$, dialog, flash, go, hhmm, html, raw, showSaved, str } from '../ui.js?v=2026.12.23.7';
+import { noiChu } from '../noi_tien.js?v=2026.12.23.7';
+import { STAFF_LABEL, dayName } from './chot_ca.js?v=2026.12.23.7';
+import { catalog, weekStart } from '../data.js?v=2026.12.23.7';
+import { renderNew } from '../chot_ca_moi.js?v=2026.12.23.7';
+import { moCaXem, moDaMo } from './mo_ca.js?v=2026.12.23.7';
+import { ALL_FIELDS, DEN_CSS, ITEM_FIELDS } from '../doi_soat_den.js?v=2026.12.23.7';
+import { mountBankOuts, openBankOut } from '../phieu_chi_ck.js?v=2026.12.23.7';
+import { watchGio } from '../gio_chot.js?v=2026.12.23.7';
+import { BUCKET as HD_BUCKET, HD_ACCEPT, HD_CSS, HD_STATUS, fileLinks, photoThumbs, receiptText, signLinks, uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.7';
 
-import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.23.2';
+import { SHIFT_CSS, shiftFabiFields, shiftSteps, shiftMoneyTable, collapseMoves, expandMoves, newExchangeKey, kindSeg, oneSeg, bindKindSeg, EXCH_LABEL, EXCH_DIRS, exchSigns, debtWhoSel, DEBT_GRP } from '../ca_chung.js?v=2026.12.23.7';
 
 export const perm = 'chot_ca';
 const BUCKET = 'phieu-ca';
@@ -505,17 +505,21 @@ export async function render({ params }) {
 
   // Phiếu từng bước (điện thoại / nhân viên): 5 bước, bước cuối kiểm tra những chỗ còn thiếu rồi HOÀN THÀNH
   const wizard = ed && (!isManager() || window.matchMedia('(max-width: 760px)').matches);
+  // tệp 345 (anh Tiến duyệt 23/12/2026): người xem không có ca ở quán này ngày này → máy chủ không gửi phần tiền (an_tien).
+  // Các khối tiền sẽ trống (dễ hiểu nhầm "ca không có thu chi / khách nợ") → ghi một dòng báo thay vào; khối vẫn nằm trong trang nhưng ẩn,
+  // để phần tính / kiểm tra / lưu bên dưới chạy y như cũ. Phiếu không có an_tien: không đổi gì.
+  const khoiTien = (khoi) => (R.an_tien ? html`<div class="alert info" data-an-tien>Bạn không có ca ở quán này ngày này nên phần tiền được ẩn.</div><div hidden>${khoi}</div>` : khoi);
   const body = wizard
     ? html`<nav class="wz-steps" aria-label="Các bước">${WZ_STEPS.map((t, i) => html`<button type="button" class="wz-st" data-go="${i}"><b>${i + 1}</b><span>${t}</span><i class="wz-dot" hidden></i></button>`)}</nav>
-      <div class="wz-pane" data-step="0">${partBar('tien')}${secTime}${secMoney}</div>
-      <div class="wz-pane" data-step="1" hidden>${partBar('tien')}${secDiff}${secDebt}${partDone('tien')}</div>
+      <div class="wz-pane" data-step="0">${partBar('tien')}${khoiTien(html`${secTime}${secMoney}`)}</div>
+      <div class="wz-pane" data-step="1" hidden>${partBar('tien')}${khoiTien(html`${secDiff}${secDebt}`)}${partDone('tien')}</div>
       <div class="wz-pane" data-step="2" hidden>${partBar('nhan_su')}${secStaff}${secHand}${partDone('nhan_su')}</div>
       <div class="wz-pane" data-step="3" hidden>${partBar('nhan_hang')}${secGoods}${partDone('nhan_hang')}</div>
       <div class="wz-pane" data-step="4" hidden>${partPanel}</div>
       <section class="card wz-foot"><button type="button" class="btn secondary" id="wz-prev">‹ Quay lại</button><span class="st-meta" id="wz-pos"></span>
         <button type="button" class="btn" id="wz-next">Tiếp ›</button></section>`
     : html`<div class="pc-part-h">① Phần việc</div>${partBar('nhan_su')}${secStaff}${secHand}${partDone('nhan_su')}${partBar('nhan_hang')}${secGoods}${partDone('nhan_hang')}
-      <div class="pc-part-h">② Phần tiền</div>${partBar('tien')}${secTime}${secMoney}${secDiff}${secDebt}${partDone('tien')}${foot}`;   // bước 78
+      <div class="pc-part-h">② Phần tiền</div>${partBar('tien')}${khoiTien(html`${secTime}${secMoney}${secDiff}${secDebt}`)}${partDone('tien')}${foot}`;   // bước 78
   // bước 70: nhắc khách đang nợ ở đầu phiếu chốt ca (nhân viên nhớ thu)
   const odOpen = (R.open_debts || []).filter((d) => !d.closed_at && !d.family);   // bước 75 / 85: không nhắc công nợ gia đình
   const nhacNo = ed && odOpen.length ? html`<div class="alert warn pc-nhac"><strong>Khách đang nợ ${R.branch_code}: ${odOpen.length} khoản · ${vnd(odOpen.reduce((t, d) => t + Number(d.amount || 0), 0))}</strong>

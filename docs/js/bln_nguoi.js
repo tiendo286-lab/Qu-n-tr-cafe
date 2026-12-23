@@ -3,8 +3,8 @@
 // ‹ Người trước · Người sau › · Người còn việc kế tiếp ›) · khung người (Ngày đã chốt x / y, Còn việc, bảng cả tháng Web | HRM | Chênh) · khung dải 31 ngày + chú thích ·
 // từng ca trong tháng (+ Lịch sử HRM ca này) · khoản ngoài ca · Cộng tháng. Trình bày theo bản vẽ khung "Theo nhân viên" (22/12: làm giống hệt bản vẽ).
 // Số liệu: bln_nguoi_tinh.js (hàm thuần). Trang gọi: pages/bang_luong_ngay.js.
-import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.23.2';
-import { html } from './ui.js?v=2026.12.23.2';
+import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.23.7';
+import { html } from './ui.js?v=2026.12.23.7';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });

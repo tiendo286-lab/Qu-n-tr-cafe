@@ -90,6 +90,13 @@ export function makeCa(T, me) {
   const PARTS = {}; const partsOf = (id) => (PARTS[id] ||= {});
   const PLBL = { tien: 'TIỀN', nhan_su: 'NHÂN SỰ & BÀN GIAO', nhan_hang: 'NHẬN HÀNG' };
   const need = (id) => ['tien', 'nhan_su'].concat(partsOf(id).nhan_hang?.claimed_by || (T.delivery_invoices || []).some((d) => d.received_report_id === id) ? ['nhan_hang'] : []);
+  // tệp 345 (quyền & bảo mật đợt 1): &ngoaica=1 = người xem KHÔNG có lịch, không có tên ở quán nào → máy chủ ẩn phần tiền (như app__xem_tien_quan sai).
+  // Đang giữ một phần của phiếu ĐANG CHỐT (đã bấm "Tôi chốt ca này") thì là người của phiếu → thấy đủ, như máy chủ thật.
+  // Phiếu đã gửi: máy giả chỉ có một tài khoản nên coi như phiếu của người khác → vẫn ẩn. Không cờ: như cũ (xem_tien = true, không có an_tien).
+  const ngoaiCa = () => !!new URLSearchParams(location.search).get('ngoaica');
+  const anTien = (r) => ngoaiCa() && !(r.status === 'dang_chot' && Object.values(partsOf(r.id)).some((x) => x && x.claimed_by === me.account_id));
+  const xemTien = (b, d) => !ngoaiCa() || T.shift_reports.some((r) => r.branch_id === b && r.work_date === d && !anTien(r));
+  const TIEN_AN = ['total_revenue', 'rev_start', 'rev_end', 'pos_cash', 'pos_transfer', 'reported_transfer', 'pos_debt', 'pos_diff', 'ipos_opening', 'cash_counted', 'opening_cash', 'cups'];
   const sumMoves = (rid, k) => T.shift_report_moves.filter((m) => m.report_id === rid && m.kind === k).reduce((a, m) => a + m.amount, 0);
 
   const FIELDS = ['rev_start', 'rev_end', 'total_revenue', 'pos_cash', 'pos_transfer', 'reported_transfer', 'cash_counted', 'opening_cash', 'cups', 'goods_status', 'goods_note', 'ipos_opening', 'pos_debt', 'pos_diff', 'moves', 'staff', 'goods'];   // bước 119: + 3 ô Fabi
@@ -153,14 +160,14 @@ export function makeCa(T, me) {
         for (const bs of T.branch_shifts.filter((x) => x.branch_id === b.id && x.enabled)) {
           const sh = T.shifts.find((s) => s.id === bs.shift_id && s.status === 'Đang sử dụng'); if (!sh) continue;
           const r = T.shift_reports.find((x) => x.branch_id === b.id && x.work_date === p_date && x.shift === sh.name);
-          const done = r && r.status === 'hoan_thanh';
-          out.push({ branch_id: b.id, branch_code: b.display_code || b.code, branch_name: b.name, shift: sh.name, start_time: bs.start_time, end_time: bs.end_time, _o: sh.sort_order,
+          const done = r && r.status === 'hoan_thanh'; const xt = xemTien(b.id, p_date);   // tệp 345: xem_tien sai → 4 ô tiền trống
+          out.push({ branch_id: b.id, branch_code: b.display_code || b.code, branch_name: b.name, shift: sh.name, start_time: bs.start_time, end_time: bs.end_time, _o: sh.sort_order, ...(window.__CU345 ? {} : { xem_tien: xt }),   // __CU345: máy chủ cũ chưa trả ô xem_tien
             report_id: r?.id || null, status: r?.status, recon_status: r?.recon_status, created_by: name(r?.created_by), completed_by: name(r?.completed_by), completed_at: r?.completed_at,
             cash_left: done && me.perms.doi_soat ? money(r.id).tm_left : null,
             transfer_left: done && me.perms.doi_soat ? money(r.id).ck_left : null, ck_basis: 'nhan_vien',
             hand_state: r && me.perms.doi_soat ? hand(r.id)?.state ?? null : null, hand_gap: r && me.perms.doi_soat ? hand(r.id)?.gap ?? null : null,
-            revenue: done ? eff(r.id).total_revenue : null, cups: done ? eff(r.id).cups : null,
-            short_total: r ? MONEY.reduce((a, it) => a + (RES[r.id + '|' + it]?.result === 'thieu' ? RES[r.id + '|' + it].amount : 0), 0) || null : null,
+            revenue: done && xt ? eff(r.id).total_revenue : null, cups: done && xt ? eff(r.id).cups : null,
+            short_total: r && xt ? MONEY.reduce((a, it) => a + (RES[r.id + '|' + it]?.result === 'thieu' ? RES[r.id + '|' + it].amount : 0), 0) || null : null,
             checks: r ? T.shift_report_checks.filter((c) => c.report_id === r.id).length : 0, has_debt: !!(r && T.shift_debts.some((d) => d.report_id === r.id)) });
         }
       }
@@ -233,7 +240,7 @@ export function makeCa(T, me) {
       let h = hand(r.id); if (h && hidePrev) h = { ...h, prev_cash: null, gap: null, hidden: true };
       const ns = s[s.indexOf(r.shift) + 1]; const nx = ns ? T.shift_reports.find((x) => x.branch_id === r.branch_id && x.work_date === r.work_date && x.shift === ns) : null;
       const hideOwn = false && nx;   // bước 41
-      return { ...r, cash_hand: h, tol: TOL, ...(hideOwn ? { cash_counted: null, cash_hidden: true } : {}), branch_code: b.display_code || b.code, branch_name: b.name, first_shift: s[0], second_shift: s[1],
+      const o = { ...r, cash_hand: h, tol: TOL, ...(hideOwn ? { cash_counted: null, cash_hidden: true } : {}), branch_code: b.display_code || b.code, branch_name: b.name, first_shift: s[0], second_shift: s[1],
         created_by_name: name(r.created_by), completed_by_name: name(r.completed_by), recon_by_name: name(r.recon_by), updated_by_name: name(r.updated_by),
         prev: ps ? { shift: ps, id: prev?.id, status: prev?.status, cash_counted: hidePrev ? null : prev?.status === 'hoan_thanh' ? eff(prev.id).cash_counted : prev?.cash_counted, rev_end: prev?.status === 'hoan_thanh' ? eff(prev.id).rev_end : prev?.rev_end } : null,
         money_items: MONEY, results: Object.fromEntries(MONEY.filter((it) => RES[r.id + '|' + it]).map((it) => [it, RES[r.id + '|' + it]])),
@@ -254,6 +261,10 @@ export function makeCa(T, me) {
           .map((d) => ({ ...d, ...noiGia(d) })),   // tệp 287: nơi · ai ghi · giờ (như app__no_noi / app__no_thu)
         checks: Object.fromEntries(T.shift_report_checks.filter((c) => c.report_id === r.id).map((c) => [c.item, { by: name(c.checked_by), at: c.checked_at }])),
         check_items: ITEMS, end_at: `${r.work_date} 23:00`, can_xoa_nham: ['chu', 'qlt', 'ql_tong'].includes(me.system_role || me.role) && r.status === 'dang_chot', tm_ids: T.shift_report_staff.filter((x) => x.report_id === r.id && (emp(x.employee_id).pay_cash || emp(x.employee_id).is_outsider || (emp(x.employee_id).status === 'Ngừng làm' && x.source !== 'lich'))).map((x) => x.employee_id), forced_start: forced(r), can_edit: r.status === 'dang_chot', can_recon: !!me.perms.doi_soat && r.status === 'hoan_thanh' && !(me.role !== 'chu' && new URLSearchParams(location.search).get('noassign')), recon_note: me.role !== 'chu' && new URLSearchParams(location.search).get('noassign') && r.status === 'hoan_thanh' ? 'Chỉ quản lý đối soát cơ sở này (Bảng phân công), Quản lý tổng hoặc Chủ kiểm tra / sửa được phiếu này.' : null, can_reopen: !!me.perms.mo_lai_phieu_ca && r.status === 'hoan_thanh' };
+      // tệp 345: người ngoài ca (&ngoaica=1) → ẩn cả phần tiền, phiếu đang chốt lẫn đã gửi (như app__ca_get_loc mới)
+      return anTien(r) ? { ...o, an_tien: true, an_bot: true, an_doanh_thu: true, moves: [], move_notes: [], debts: [], open_debts: [], recon_debts: [], results: {},
+        ...Object.fromEntries(TIEN_AN.map((k) => [k, null])), staff: o.staff.map((x) => ({ ...x, pay_cash: 0, cash_paid: null, time_in: null, time_out: null })),
+        shortfalls: o.shortfalls.filter((k) => Number(k.employee_id) === Number(me.employee_id)) } : o;
     },
     app_ca_save({ p_id, p }) {
       thuLoi(); const r = needEdit(p_id); const f = forced(r); r.__so = (r.__so || 0) + 1; T.ca_nhap = (T.ca_nhap || []).filter((z) => z.report_id !== p_id);
@@ -536,7 +547,7 @@ export function makeCa(T, me) {
       return T.shift_debts.filter((d) => d.report_id === p_id && d.closed_at && d.kind !== 'muon').map((d) => { const c = rep(d.closed_report_id); return { id: d.id, report_id: c.id, shift: c.shift, work_date: c.work_date, status: c.status, kind: d.collect_kind, amount: d.amount }; });
     },
     app_ca_debt_week({ p_branch, p_from, p_to }) {   // bước 79
-      const reps = T.shift_reports.filter((r) => r.branch_id === p_branch && r.work_date >= p_from && r.work_date <= p_to);
+      const reps = T.shift_reports.filter((r) => r.branch_id === p_branch && r.work_date >= p_from && r.work_date <= p_to && xemTien(r.branch_id, r.work_date));   // tệp 345: người ngoài ca → []
       const rp = (id) => T.shift_reports.find((x) => x.id === id) || {};
       return reps.map((r) => ({ report_id: r.id,
         tao: (T.shift_debts || []).filter((d) => d.report_id === r.id || d.gap_report === r.id).map((d) => ({ ...noiGia(d), name: d.table_name, amount: d.amount, kind: d.kind || 'bill', paid: !!d.closed_at, collect_kind: d.collect_kind || null, paid_date: d.closed_report_id ? rp(d.closed_report_id).work_date : null, paid_shift: d.closed_report_id ? rp(d.closed_report_id).shift : null })),
