@@ -3,10 +3,10 @@
 // Gọi trong thẻ Milano đang đăng nhập (tiện ích không giữ khoá đăng nhập). Trả { trang: 'da_luu' | 'giong' | 'da_chot', n, at }.
 //   giong   — số liệu y hệt bản đang lưu: không ghi lại (giữ dấu giờ file, các dòng đã chốt không bị xoá dấu)
 //   da_chot — lượt tự chạy gặp tháng đã Chốt bảng công: không ghi đè (muốn lấy thì Chủ mở lại tháng, hoặc bấm Lấy lại trên trang)
-import { docLuongHrm } from './bang_cong_hrm_tinh.js?v=2026.12.23.2';
-import { nhoDoc, nhoGhi } from './bang_cong_hrm_nho.js?v=2026.12.23.2';
-import { xlsx } from './excel.js?v=2026.12.23.2';
-import { rpc } from './sb.js?v=2026.12.23.2';
+import { docLuongHrm } from './bang_cong_hrm_tinh.js?v=2026.12.23.9';
+import { nhoDoc, nhoGhi } from './bang_cong_hrm_nho.js?v=2026.12.23.9';
+import { xlsx } from './excel.js?v=2026.12.23.9';
+import { rpc } from './sb.js?v=2026.12.23.9';
 
 // Khoá theo thứ tự chữ cái để so hai bản đã lưu / mới đọc (máy chủ lưu jsonb, thứ tự khoá có thể khác).
 export const gon = (v) => Array.isArray(v) ? v.map(gon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, gon(v[k])])) : v;

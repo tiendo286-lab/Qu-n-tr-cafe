@@ -1,6 +1,6 @@
-import { loadMe, state } from '../app.js?v=2026.12.23.2';
-import { rpc, sb, viError } from '../sb.js?v=2026.12.23.2';
-import { $, flash, go, html } from '../ui.js?v=2026.12.23.2';
+import { loadMe, state } from '../app.js?v=2026.12.23.9';
+import { rpc, sb, viError } from '../sb.js?v=2026.12.23.9';
+import { $, flash, go, html } from '../ui.js?v=2026.12.23.9';
 
 export async function render({ me }) {
   // bước 165 (duyệt mã): đang xem như → đổi mật khẩu sẽ đổi mật khẩu THẬT của Chủ (Supabase Auth không qua chế độ chỉ đọc) → khoá trang
@@ -12,10 +12,10 @@ export async function render({ me }) {
       ${me.must_change ? '' : html`<div class="field"><label for="cu">Mật khẩu hiện tại</label>
         <input class="input" id="cu" type="password" autocomplete="current-password" required></div>`}
       <div class="field"><label for="moi">Mật khẩu mới</label>
-        <input class="input" id="moi" type="password" autocomplete="new-password" minlength="6" required>
-        <div class="hint">Tối thiểu 6 ký tự.</div></div>
+        <input class="input" id="moi" type="password" autocomplete="new-password" minlength="8" required>
+        <div class="hint">Tối thiểu 8 ký tự.</div></div>
       <div class="field"><label for="lai">Nhập lại mật khẩu mới</label>
-        <input class="input" id="lai" type="password" autocomplete="new-password" minlength="6" required></div>
+        <input class="input" id="lai" type="password" autocomplete="new-password" minlength="8" required></div>
       <button class="btn" type="submit" id="pw-btn">Lưu mật khẩu</button>
     </form>`;
   return {
@@ -29,7 +29,7 @@ export async function render({ me }) {
         err.hidden = true;
         const moi = $('#moi').value;
         try {
-          if (moi.length < 6) throw new Error('Mật khẩu phải có ít nhất 6 ký tự.');
+          if (moi.length < 8) throw new Error('Mật khẩu phải có ít nhất 8 ký tự.');   // 23/12: từ 8 ký tự (máy chủ cũng đặt 8)
           if (moi !== $('#lai').value) throw new Error('Hai lần nhập mật khẩu không khớp.');
           btn.disabled = true;
           const { data, error: eu } = await sb.auth.getUser();
