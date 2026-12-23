@@ -43,6 +43,7 @@ ok(M.dau.quan === 'LHP' && M.dau.ca === 'Sáng' && M.dau.ngay === '23/12' && M.d
 ok(M.dau.guiLuc === '12:31' && M.dau.nguoiGui === '49 – Nhân viên A' && M.soPhieu === 811, 'giờ gửi, người gửi, số phiếu');
 ok(M.anTien === false, 'người trong ca thấy tiền');
 ok(M.ketQua && M.ketQua.coSo && M.ketQua.tm.left === 0 && M.ketQua.ck.left === -20000, 'kết quả tiền lấy từ ket_qua');
+ok(xongModel({ ...R0, an_bot: true }).ketQua.coSo === false, 'bị giấu lương người khác (an_bot, tệp 256): bỏ qua ket_qua nếu máy chủ còn gửi (tệp 358)');
 ok(xongModel({ ...R0, ket_qua: null, money: { tm_left: 3000, ck_left: 0, bank_ok: true, bank_received: 2270000 } }).ketQua.tm.left === 3000, 'quản lý: lấy từ money');
 
 const tm = M.tien.tm, ck = M.tien.ck;

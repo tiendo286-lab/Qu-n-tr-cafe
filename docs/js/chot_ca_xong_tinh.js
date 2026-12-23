@@ -64,7 +64,7 @@ function bangTien(R, K) {
 
 export function xongModel(R, { gio = null } = {}) {
   const anTien = !!R.an_tien;
-  const K = R.money || R.ket_qua || null;
+  const K = R.money || (R.an_bot ? null : R.ket_qua) || null;   // tệp 358: người bị giấu lương người khác (an_bot) không dùng kết quả tiền
   const dau = {
     quan: R.branch_code || '', ca: R.shift || '', ngay: dd(R.work_date),
     gio: gio && gio.start ? `${gio5(gio.start)}–${gio5(gio.end)}` : '',
