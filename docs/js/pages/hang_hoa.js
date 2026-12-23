@@ -112,7 +112,7 @@ async function listPage(params, can, tab) {
   if (!L || L.tooLong) L = { kind: KS_.includes(params.loai) ? params.loai : 'giao', ...monthRange(thang0 || today.slice(0, 7)) };
   const thang = thang0 || L.to.slice(0, 7);
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
-  const brs = await csDuoc((cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code })));   // tệp 356: quản lý cơ sở chỉ quán được giao
+  const brs = await csDuoc((cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code })));   // tệp 357: quản lý cơ sở chỉ quán được giao
   const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
   const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
   const q = (o) => qs(CU, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, thang, ...o });

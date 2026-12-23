@@ -1,4 +1,4 @@
--- 356 — Hàng hoá: quản lý cơ sở / nhân viên chỉ xem hàng hoá, tiền hàng của quán mình (anh Tiến chốt 23/12/2026: "Đúng, làm luôn").
+-- 357 — Hàng hoá: quản lý cơ sở / nhân viên chỉ xem hàng hoá, tiền hàng của quán mình (anh Tiến chốt 23/12/2026: "Đúng, làm luôn").
 --  Chủ, Quản lý tổng, Kế toán: không đổi (xem mọi quán). Quản lý cơ sở: quán được giao việc hàng hoá / Đối soát ca (app__hh_cs_ok, như tệp 265 / 301 / 337).
 --  Nhân viên: phiếu giao hàng của quán mình (được gán / có lịch / có tên trong phiếu ca ngày đó — app__gh_branch_ok, cùng luật được sửa phiếu).
 --  1. app_gh_inbox: danh sách hàng đang tới chỉ còn phiếu của quán xem được (trước: mọi quán — cả số đỏ menu Hàng hoá, lỗi G1 kiểm tra 23/12).
@@ -20,13 +20,13 @@ begin
     ('app_hh_month', 'b5f22c4200828d0c09b9b01f4ba5626b')
   ) v(ten, truoc) loop
     select md5(p.prosrc) into cur from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.ten;
-    if cur is null or (cur <> r.truoc and not exists (select 1 from public.app_migrations where file = '356_hang_hoa_quan_minh.sql')) then
-      raise exception 'Tệp 356 dừng: hàm % trên máy chủ đã khác bản lúc soạn (md5 %) — ghép lại thay đổi trước khi chạy.', r.ten, coalesce(cur, 'không có');
+    if cur is null or (cur <> r.truoc and not exists (select 1 from public.app_migrations where file = '357_hang_hoa_quan_minh.sql')) then
+      raise exception 'Tệp 357 dừng: hàm % trên máy chủ đã khác bản lúc soạn (md5 %) — ghép lại thay đổi trước khi chạy.', r.ten, coalesce(cur, 'không có');
     end if;
   end loop;
 end $$;
 
--- Người này được xem phiếu giao hàng của quán p_branch ngày p_date không (tệp 356):
+-- Người này được xem phiếu giao hàng của quán p_branch ngày p_date không (tệp 357):
 --  có quyền Đối soát / Kế toán (Chủ, Quản lý tổng, Kế toán, quản lý cơ sở) → như cũ app__gh_branch_ok (quản lý cơ sở: quán được giao việc hàng hoá);
 --  nhân viên → chỉ quán CÓ CA ngày đó (có lịch đã xếp ở quán, hoặc có tên trong phiếu ca của quán ngày đó) — anh Tiến chốt 23/12; tài khoản không gắn nhân viên → được.
 create or replace function public.app__gh_xem_ok(p_branch bigint, p_date text)
@@ -50,7 +50,7 @@ CREATE OR REPLACE FUNCTION public.app_gh_inbox(p_branch bigint)
  SET search_path TO 'public'
 AS $function$
 declare m boolean; me public.accounts := public.app_account(); t text := public.app__nh_today();
-        v_all boolean := (coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false))   -- tệp 356: Chủ / Quản lý tổng / Kế toán xem mọi quán
+        v_all boolean := (coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false))   -- tệp 357: Chủ / Quản lý tổng / Kế toán xem mọi quán
                           and not exists (select 1 from public.branches b where not coalesce(public.app__hh_cs_ok(b.id), false));   -- (app__hh_cs_ok trả đúng cho mọi vai không phải quản lý cơ sở — kể cả nhân viên)
 begin
   if not (public.app_can('chot_ca') or public.app_can('doi_soat') or public.app_can('ke_toan')) then raise exception 'Bạn không có quyền.'; end if;
@@ -59,7 +59,7 @@ begin
     'rows', coalesce((select jsonb_agg(public.app__nh_json(i, m) order by i.work_date, i.id) from public.delivery_invoices i
                        where (p_branch is null or i.branch_id = p_branch) and i.recon_at is null
                          and ((i.state = 'dang_chuyen' and i.work_date <= t) or i.state in ('da_nhan', 'cho_hoa_don'))
-                         and (v_all or coalesce(public.app__gh_xem_ok(i.branch_id, case when i.state = 'dang_chuyen' then t else coalesce(i.received_date, t) end), false))), '[]'),   -- tệp 356: chỉ quán mình
+                         and (v_all or coalesce(public.app__gh_xem_ok(i.branch_id, case when i.state = 'dang_chuyen' then t else coalesce(i.received_date, t) end), false))), '[]'),   -- tệp 357: chỉ quán mình
     'catalog', coalesce((select jsonb_agg(jsonb_build_object('code', z.code, 'name', z.name, 'unit', z.unit) order by z.name) from (
                           select distinct on (public.app__nh_norm(l.name)) l.code, l.name, l.unit from public.delivery_lines l
                            where l.qty_invoice is not null order by public.app__nh_norm(l.name), l.id desc limit 400) z), '[]'),
@@ -79,7 +79,7 @@ begin
   rng := public.app__nh_loc_check(p_from, p_to, p_kind);
   perform public.app__fin_month_ok(p_month);
   m := public.app__nh_money();
-  -- tệp 356: quản lý cơ sở chỉ quán được giao việc hàng hoá; p_branch null = cộng các quán xem được (Chủ / Quản lý tổng / Kế toán: mọi quán, như cũ)
+  -- tệp 357: quản lý cơ sở chỉ quán được giao việc hàng hoá; p_branch null = cộng các quán xem được (Chủ / Quản lý tổng / Kế toán: mọi quán, như cũ)
   perform public.app__hh_cs_need(p_branch);
   v_all := p_branch is null and not exists (select 1 from public.branches b where not coalesce(public.app__hh_cs_ok(b.id), false));
   v_ok := case when p_branch is not null then array[p_branch] else array(select b.id from public.branches b where coalesce(public.app__hh_cs_ok(b.id), false)) end;
@@ -103,7 +103,7 @@ begin
                        where l.bu_followup_id is not null and (v_all or i.branch_id = any(v_ok)) and left(i.work_date, 7) = p_month and i.doc_no is not null), 0),
       'hd_bs', coalesce((select sum(f.resolved_amount) from public.delivery_followups f where f.kind = 'hd_bs' and f.status = 'xong' and (v_all or f.branch_id = any(v_ok)) and f.resolved_month = p_month), 0),
       'payable', case when p_branch is null and not v_all then (select coalesce(sum(public.app__nh_month_total(x, p_month)), 0) from unnest(v_ok) x)
-                       else public.app__nh_month_total(p_branch, p_month) end,   -- tệp 356
+                       else public.app__nh_month_total(p_branch, p_month) end,   -- tệp 357
       -- tệp 351: 'payable' = tổng phiếu kho (một số); 'bu' / 'hd_bs' chỉ còn là lời nhắc, kèm từng dòng để kế toán đối chiếu IVT
       'mot_so', true,
       'bu_ds', coalesce((select jsonb_agg(jsonb_build_object('doc_no', i.doc_no, 'work_date', i.work_date, 'name', l.name, 'unit', l.unit, 'qty', l.qty_invoice, 'amount', l.amount,
@@ -126,7 +126,7 @@ CREATE OR REPLACE FUNCTION public.app_hh_month(p_month text)
  SET search_path TO 'public'
 AS $function$
 declare c public.hh_month_closes; kt boolean := coalesce(public.app_can('ke_toan'), false); chu boolean := public.app__hh_is_chu();
-        v_ok bigint[] := array(select b.id from public.branches b where coalesce(public.app__hh_cs_ok(b.id), false));   -- tệp 356: quán xem được
+        v_ok bigint[] := array(select b.id from public.branches b where coalesce(public.app__hh_cs_ok(b.id), false));   -- tệp 357: quán xem được
         v_all boolean;
 begin
   if not (kt or chu or coalesce(public.app_can('doi_soat'), false)) then raise exception 'Bạn không có quyền.'; end if;
@@ -153,7 +153,7 @@ begin
     'pays', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'code', (select coalesce(b.display_code, b.code) from public.branches b where b.id = p.branch_id), 'amount', p.amount, 'how', p.how,
                'by', public.app__acc_name(p.created_by), 'at', p.created_at, 'huy_at', p.huy_at, 'huy_by', public.app__acc_name(p.huy_by), 'huy_ly_do', p.huy_ly_do, 'thay_cho', p.thay_cho,
                'sua_thanh', (select n.amount from public.hh_month_payments n where n.thay_cho = p.id limit 1)) order by p.id desc)
-             from public.hh_month_payments p where p.month = p_month and (v_all or p.branch_id = any(v_ok))), '[]'),   -- tệp 243; tệp 356: quán xem được
+             from public.hh_month_payments p where p.month = p_month and (v_all or p.branch_id = any(v_ok))), '[]'),   -- tệp 243; tệp 357: quán xem được
     'da_qua', p_month < left(public.app__nh_today(), 7),
     'can_lock', kt or chu, 'can_pay', kt or chu, 'can_reopen', chu);
 end $function$;
@@ -167,7 +167,7 @@ AS $function$
 declare m boolean;
 begin
   if not (coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false)) then raise exception 'Bạn không có quyền.'; end if;
-  perform public.app__hh_cs_need((select x.branch_id from public.delivery_invoices x where x.id = p_id));   -- tệp 356: phiếu quán khác → chặn
+  perform public.app__hh_cs_need((select x.branch_id from public.delivery_invoices x where x.id = p_id));   -- tệp 357: phiếu quán khác → chặn
   m := coalesce(public.app__nh_money(), false);
   return coalesce((select jsonb_agg(jsonb_build_object('at', e.at, 'by', public.app__acc_name(e.account_id), 'kind', e.kind,
                            'data', case when m then e.data else e.data - 'tien' end) order by e.id)
@@ -184,7 +184,7 @@ declare i public.delivery_invoices;
 begin
   if not (coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false)) then raise exception 'Bạn không có quyền.'; end if;
   select * into i from public.delivery_invoices where id = p_inv;
-  perform public.app__hh_cs_need(i.branch_id);   -- tệp 356: phiếu quán khác → chặn
+  perform public.app__hh_cs_need(i.branch_id);   -- tệp 357: phiếu quán khác → chặn
   if i.id is null then return '[]'; end if;
   return coalesce((select jsonb_agg(z order by (z ->> 'sort')::int, (z ->> 'line_id')::bigint) from (
     select jsonb_build_object('line_id', l.id, 'sort', l.sort, 'name', l.name, 'unit', l.unit, 'thua', public.app__gh_thua(l),
@@ -211,7 +211,7 @@ CREATE OR REPLACE FUNCTION public.app_gh_bu_of(p_invoice bigint)
 AS $function$
 begin
   if not (coalesce(public.app_can('chot_ca'), false) or coalesce(public.app_can('doi_soat'), false) or coalesce(public.app_can('ke_toan'), false)) then raise exception 'Bạn không có quyền.'; end if;
-  if not coalesce((select public.app__gh_xem_ok(d.branch_id, coalesce(d.received_date, public.app__nh_today())) from public.delivery_invoices d where d.id = p_invoice), true) then   -- tệp 356
+  if not coalesce((select public.app__gh_xem_ok(d.branch_id, coalesce(d.received_date, public.app__nh_today())) from public.delivery_invoices d where d.id = p_invoice), true) then   -- tệp 357
     raise exception 'Bạn chỉ xem được hàng của cơ sở mình.'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('followup_id', f.id, 'line_id', f.line_id, 'name', f.name, 'unit', f.unit, 'qty', f.qty, 'status', f.status, 'how', f.resolved_how,
                      'got', public.app__gh_bu_got(f.id),
@@ -224,4 +224,4 @@ begin
                     from public.delivery_followups f where f.invoice_id = p_invoice and f.kind = 'bu'), '[]');
 end $function$;
 
-insert into public.app_migrations(file) values ('356_hang_hoa_quan_minh.sql') on conflict (file) do nothing;
+insert into public.app_migrations(file) values ('357_hang_hoa_quan_minh.sql') on conflict (file) do nothing;

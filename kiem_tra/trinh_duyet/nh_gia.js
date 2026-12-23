@@ -148,7 +148,7 @@ export function makeNh(T, me) {
   const BU_KT = 'Kế toán đã chốt lần giao bù này — nhờ kế toán bỏ chốt trước';
   // tệp 330: như app__hh_cs_ok — quản lý (ql) chỉ ở cơ sở được giao (máy giả: employee_branches); Chủ, Quản lý tổng, kế toán mọi cơ sở
   const csOk = (br) => br == null || me.role !== 'ql' || (T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br);
-  // tệp 356 (như app__gh_xem_ok): Đối soát / Kế toán → csOk; nhân viên → quán có ca ngày đó (máy giả: window.__QM_CA = danh sách cơ sở có ca; chưa đặt thì như cũ — mọi quán)
+  // tệp 357 (như app__gh_xem_ok): Đối soát / Kế toán → csOk; nhân viên → quán có ca ngày đó (máy giả: window.__QM_CA = danh sách cơ sở có ca; chưa đặt thì như cũ — mọi quán)
   // như app__hh_cs_ok thật (Bảng phân công): quản lý cơ sở — bài đặt window.__HH_CS_KHAC (giống app_hh_cs_khac) thì theo đó, không thì theo employee_branches như csOk
   const hhOk = (br) => br == null || me.role !== 'ql' || (Array.isArray(window.__HH_CS_KHAC) ? !window.__HH_CS_KHAC.map(Number).includes(Number(br)) : csOk(br));
   const xemOk = (br) => (can('doi_soat') || can('ke_toan')) ? hhOk(br) : !Array.isArray(window.__QM_CA) || window.__QM_CA.includes(br);
@@ -480,7 +480,7 @@ export function makeNh(T, me) {
     },
     app_gh_bu_of({ p_invoice }) {
       if (!can('chot_ca') && !can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
-      { const i = T.delivery_invoices.find((x) => x.id === p_invoice); if (i && !xemOk(i.branch_id)) throw new Error('Bạn chỉ xem được hàng của cơ sở mình.'); }   // tệp 356
+      { const i = T.delivery_invoices.find((x) => x.id === p_invoice); if (i && !xemOk(i.branch_id)) throw new Error('Bạn chỉ xem được hàng của cơ sở mình.'); }   // tệp 357
       return T.delivery_followups.filter((f) => f.invoice_id === p_invoice && f.kind === 'bu').map((f) => ({ followup_id: f.id, line_id: f.line_id, name: f.name, unit: f.unit, qty: f.qty, status: f.status, how: f.resolved_how || null, got: buGot(f.id),
         items: buItems(f.id).map((x) => ({ id: x.id, ma: buMa(x), can_ma: buMa(x) && me.role === 'chu', tu_thua: !!x.src_line_id, src: (T.delivery_lines.find((l) => l.id === x.src_line_id) || {}).invoice_id || null, qty: x.qty, qty_checked: x.qty_checked, check_note: x.check_note, checked_at: x.checked_at, checked_by: name(x.checked_by), received_by: name(x.received_by), received_at: x.received_at,
           kt_qty: x.kt_qty ?? null, kt_note: x.kt_note || null, kt_by: name(x.kt_by), kt_at: x.kt_at || null,
@@ -532,7 +532,7 @@ export function makeNh(T, me) {
       dropInv(p_id); return paths;
     },
     app_gh_history({ p_id }) { if (!can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
-      { const i = T.delivery_invoices.find((x) => x.id === p_id); if (i && !hhOk(i.branch_id)) throw new Error(CS_KHAC); }   // tệp 356
+      { const i = T.delivery_invoices.find((x) => x.id === p_id); if (i && !hhOk(i.branch_id)) throw new Error(CS_KHAC); }   // tệp 357
       return T.delivery_events.filter((e) => e.invoice_id === p_id).map((e) => ({ at: e.at, by: name(e.account_id), kind: e.kind, data: e.data })); },
     app_nh_kho_map: () => Object.fromEntries(T.nh_kho_map.map((m) => [m.kho_code, m.branch_id])),
     app_nh_create({ p }) {
@@ -863,7 +863,7 @@ export function makeNh(T, me) {
     // tệp 225: Chốt tháng tiền hàng kho tổng (giả lập gọn: tổng hoá đơn theo ngày giao, việc dở, thanh toán, mở lại)
     app_hh_month({ p_month }) {
       if (!can('ke_toan') && me.role !== 'chu' && !can('doi_soat')) throw new Error('Bạn không có quyền.');
-      const r = hhMonth(p_month); if (can('ke_toan') || me.role === 'chu') return r;   // tệp 356: quản lý cơ sở chỉ quán được giao
+      const r = hhMonth(p_month); if (can('ke_toan') || me.role === 'chu') return r;   // tệp 357: quản lý cơ sở chỉ quán được giao
       return { ...r, rows: (r.rows || []).filter((x) => hhOk(x.branch_id)) };
     },
     app_hh_month_lock({ p_month }) {
@@ -902,7 +902,7 @@ export function makeNh(T, me) {
     },
     app_gh_bu_cands({ p_inv }) {
       if (!can('doi_soat') && !can('ke_toan')) throw new Error('Bạn không có quyền.');
-      const i = T.delivery_invoices.find((x) => x.id === p_inv); if (i && !hhOk(i.branch_id)) throw new Error(CS_KHAC);   // tệp 356
+      const i = T.delivery_invoices.find((x) => x.id === p_inv); if (i && !hhOk(i.branch_id)) throw new Error(CS_KHAC);   // tệp 357
       if (!i || i.split_from) return [];
       return lines(p_inv).filter((l) => !l.bu_followup_id && (thuaOf(l) > 0 || T.delivery_bu_links.some((k) => k.line_id === l.id))).map((l) => ({
         line_id: l.id, sort: l.sort, name: l.name, unit: l.unit, thua: thuaOf(l), linked: linkQty(l.id),
@@ -977,7 +977,7 @@ export function makeNh(T, me) {
       T.delivery_receipt_photos = T.delivery_receipt_photos.filter((x) => x !== p); T.delivery_photo_lines = T.delivery_photo_lines.filter((x) => x.photo_id !== p_photo); return p.path; },
     app_gh_control({ p_branch, p_month, p_from, p_to, p_kind }) {
       if (!can('ke_toan') && !can('doi_soat')) throw new Error('Bạn không có quyền.');
-      if (p_branch && !hhOk(p_branch)) throw new Error(CS_KHAC);   // tệp 356
+      if (p_branch && !hhOk(p_branch)) throw new Error(CS_KHAC);   // tệp 357
       const F = T.delivery_followups.filter((f) => (p_branch ? f.branch_id === p_branch : hhOk(f.branch_id)));
       const nb = T.delivery_invoices.filter((i) => (p_branch ? i.branch_id === p_branch : hhOk(i.branch_id)) && !i.recon_at && i.state !== 'dang_chuyen' && !i.deliv_path && !i.bu_path)
         .map((i) => ({ id: i.id, branch_id: i.branch_id, doc_no: i.doc_no || null, kind: i.kind, work_date: i.work_date, received_at: i.received_at, received_by: name(i.received_by), deliv_note: i.deliv_note || null }));

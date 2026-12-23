@@ -1,4 +1,4 @@
-// Tệp 356 (anh Tiến 23/12/2026): quản lý cơ sở / nhân viên chỉ xem hàng hoá, tiền hàng của quán mình. confirm=1, index.html + test/phone.html. Dữ liệu giả.
+// Tệp 357 (anh Tiến 23/12/2026): quản lý cơ sở / nhân viên chỉ xem hàng hoá, tiền hàng của quán mình. confirm=1, index.html + test/phone.html. Dữ liệu giả.
 //  dựng: phiếu đang tới ở LHP (1) và ĐK (2).
 //  role=chu / qlt / kt: danh sách hàng tới thấy cả 2 quán; Kiểm soát mở được ĐK.
 //  role=ql (chỉ được giao LHP): danh sách hàng tới chỉ LHP; Kiểm soát ĐK, lịch sử phiếu ĐK, giao bù phiếu ĐK → chặn; trang Kiểm soát cũ chỉ còn thẻ LHP; bảng tiền tháng chỉ LHP.
