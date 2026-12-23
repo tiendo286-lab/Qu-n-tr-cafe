@@ -9,6 +9,7 @@
 - Tệp 356 chạy thật 23/12 16:16; tệp 358 chạy thật 16:38 (`app__ca_get_rieng` bỏ `ket_qua` khi `an_bot`) — số 357 bị phiên Hàng hoá lấy trước 1 phút nên đổi 358.
 - Bài học (người rà soát mới bắt được): thêm BẤT KỲ con số tổng nào (khớp / lệch, phải có, khác) cho người đang bị giấu một phần (lương người khác, doanh thu) → họ tự trừ ra phần bị giấu. Khi thêm số cho nhân viên, soát cả `an_bot` (tệp 256) và `an_doanh_thu` / `an_tien` (tệp 345).
 - Bài học: tệp JS mới viết lúc web ở bản .16, ghép lên .18 thì `?v=` lệch → trang nạp bộ máy thứ hai chưa đăng nhập, trang trắng. Ghép xong đổi `?v=` theo bản hiện tại (dua_len.sh cũng tự đổi).
+- Bài học bài thử: `flow_cc241` ý "ca Tối chưa tới giờ" phụ thuộc GIỜ THẬT — chạy sau 16:30 (ca Tối 17:30 mở được trước 1 tiếng) là tự hỏng 10/10 lượt; đừng coi là lỗi mới (23/12: 16:0x đạt, 16:4x hỏng, không đổi mã).
 - CẦN ANH QUYẾT: nhân viên trong ca không giữ phần tiền / nhân sự có được thấy khớp / lệch không (thấy thì tự tính ra tổng lương tiền mặt người khác) — đang để KHÔNG.
 - Bài học: web tự tính lệch từ các ô phiếu thì 5/60 phiếu thật khác số máy chủ (quản lý sửa lúc đối soát) → kết quả tiền phải lấy từ máy chủ (`app__ca_money`), không tự cộng trừ.
 - Bài học bài thử: tiêu đề có kiểu chữ in hoa thì `innerText` ra CHỮ HOA → so chữ dùng `/…/i` hoặc `textContent`.
