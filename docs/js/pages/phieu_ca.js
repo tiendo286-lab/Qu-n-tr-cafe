@@ -654,7 +654,7 @@ function mount(R, ed, C0, ctx = {}) {
     const btn = (k, label, item, main) => html`<button type="button" class="btn sm ${main ? '' : 'secondary'}" data-ca="${k}" ${item ? html`data-item="${item}"` : ''}>${label}</button>`;
     const pc = n(v.pos_cash); const pt = n(v.pos_transfer); const cc = n(v.cash_counted); const tot = n(v.total_revenue);
     const SV = srvFresh && M.tm_left !== undefined && M.tm_left !== null;
-    const tmLeft = SV ? Number(M.tm_left) : c.tmLeft === null ? null : c.tmLeft + hg;
+    const tmLeft = SV ? Number(M.tm_left) : c.tmLeft;   // tệp 343: không cộng lệch nhận két chờ chọn ai chịu
     const bankOk = !!M.bank_ok; const got = n(M.bank_received);
     const ckLeft = SV && M.ck_left !== null && M.ck_left !== undefined ? Number(M.ck_left) : bankOk && pt !== null ? got - pt - c.ckMoves - c.colCK : c.ckLeft;
     if (SV && M.sum_gap !== null && M.sum_gap !== undefined) c = { ...c, sumGap: Number(M.sum_gap) };
@@ -762,8 +762,8 @@ function mount(R, ed, C0, ctx = {}) {
     let comp = null; let basis = '';
     if (item === 'tien_mat') {
       const hg = Number(M.handover_gap || 0);
-      comp = c.tmLeft === null ? null : c.tmLeft + hg;
-      basis = `Tiền mặt chưa giải trình (Mục 5 − đầu ca − Mục 2 − thu chi − thu nợ${hg ? ` ${hg < 0 ? '−' : '+'} ${fmt(Math.abs(hg))}đ ca sau nhận két lệch` : ''})`;
+      comp = c.tmLeft;   // tệp 343: không cộng lệch nhận két chờ chọn ai chịu
+      basis = `Tiền mặt chưa giải trình (Mục 5 − đầu ca − Mục 2 − thu chi − thu nợ)${hg ? ` · ca sau nhận két lệch ${signed(hg)} — chờ chọn ai chịu ở ca sau` : ''}`;
     }
     if (item === 'chuyen_khoan') {
       if (M.bank_ok) { comp = Number(M.bank_received) - Number(v.pos_transfer || 0) - c.ckMoves - c.colCK; basis = `Theo tiền thực nhận kế toán nhập (${vnd(M.bank_received)}) − Mục 3 − thu chi − thu nợ`; }

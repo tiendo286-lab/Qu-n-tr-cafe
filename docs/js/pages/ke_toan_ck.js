@@ -224,7 +224,7 @@ export async function render({ params }) {
       <label class="field"><span>Số dư đầu ca</span>${money('m-open', st.opening, lock || (st.prevC !== null && !st.manual))}
         <span class="st-meta">${st.prevC !== null ? html`Tự lấy = số dư cuối ca trước${st.prev ? ` (${st.prev.shift} ${dmy(st.prev.work_date)})` : ''}: <b>${vnd(st.prevC)}</b>` : 'Chưa có ca trước — nhập số dư ban đầu.'}</span></label>
       ${st.prevC !== null ? html`<label class="pc-line" style="gap:8px;align-items:flex-start"><input type="checkbox" class="m-man" ${st.manual ? 'checked' : ''} ${lock ? 'disabled' : ''}> <span>Số dư đầu <b>khác</b> số dư cuối ca trước (tự nhập) <span class="st-meta">— hiếm khi cần; web sẽ báo đỏ để kiểm tra</span></span></label>` : ''}
-      <label class="field"><span>Tiền chuyển ra trong ca</span>${money('m-out', st.out, lock)}<span class="st-meta">Không có thì để 0.</span></label>
+      <label class="field"><span>Tiền chuyển ra trong ca</span>${money('m-out', st.out, true)}<span class="st-meta">Không gõ tay — số này tự cộng theo phiếu của ca (Chuyển tiền về quỹ, phiếu chi chuyển khoản, Nợ kho tổng). Tiền rời tài khoản mà chưa có phiếu thì báo quản lý làm phiếu ở trang đối soát của ca.</span></label>
       <label class="field"><span>Ghi chú</span><input class="input" name="note" value="${st.note}" ${lock ? 'disabled' : ''} placeholder="Không bắt buộc" autocomplete="off"></label>
       <details class="ckw-late" ${late.length ? 'open' : ''}><summary>Tiền về chậm (${late.length})</summary><div class="stack" style="gap:6px;margin-top:6px">
         ${late.map((l) => html`<div class="pc-line"><span class="grow">${l.dir === 'in' ? html`<b>+${vnd(l.amount)}</b> của ca này, về ở <b>${l.other}</b>` : html`<b>−${vnd(l.amount)}</b> thuộc <b>${l.other}</b>, về trong ca này`} · ${l.account}${l.note ? ' · ' + l.note : ''}</span>
@@ -242,7 +242,7 @@ export async function render({ params }) {
       ev.preventDefault();
       if (f.querySelector('button[type=submit]').disabled) return;
       const man = !!f.querySelector('.m-man')?.checked; st.manual = man;
-      st.opening = st.prevC !== null && !man ? st.prevC : parseMoney(f.querySelector('.m-open').value); st.out = parseMoney(f.querySelector('.m-out').value) || 0; st.note = f.note.value.trim();
+      st.opening = st.prevC !== null && !man ? st.prevC : parseMoney(f.querySelector('.m-open').value); st.note = f.note.value.trim();   // tệp 343: tiền chuyển ra không gõ tay
       const gia = { opening: st.opening, opening_manual: man, transfers_out: st.out, note: st.note };
       const keys = Object.keys(gia).filter((k) => gia[k] !== moBan[k]);
       if (keys.includes('opening') !== keys.includes('opening_manual')) { if (!keys.includes('opening')) keys.push('opening'); else keys.push('opening_manual'); }

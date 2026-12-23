@@ -34,7 +34,7 @@ export function phepTinh(stc, rut, noLe = NO_LE) {
     ...lon.map((p) => row('no', `Nợ ${p.name}`, p, { n: p.n })),
     ...(le.length ? [row('no_le', `Nợ lẻ khác (${le.length} người)`, { tm: le.reduce((s, p) => s + p.tm, 0), ck: le.reduce((s, p) => s + p.ck, 0) }, { people: le })] : []),
     row('lech', 'Lệch ca', g.lech), row('khac', 'Thu thêm ghi trong ca', g.khac), row('lc', 'Luân chuyển, quỹ kho', g.lc), row('dau', 'Tồn đầu tháng', dau)]
-    .filter((r) => r.k === 'dt' || r.k === 'chi' || r.total !== 0);
+    .filter((r) => r.k === 'dt' || r.k === 'chi' || r.total !== 0 || r.tm !== 0 || r.ck !== 0);   // tệp 343: dòng đổi tiền mặt ↔ tài khoản (cộng = 0) vẫn hiện để cộng từng cột ra đúng dòng cuối
   const phai = { tm: dau.tm + g.dt.tm + g.chi.tm + g.lech.tm + g.khac.tm + g.lc.tm + ps.reduce((s, p) => s + p.tm, 0),
     ck: dau.ck + g.dt.ck + g.chi.ck + g.lech.ck + g.khac.ck + g.lc.ck + ps.reduce((s, p) => s + p.ck, 0) };
   // tệp 273–274: một tháng nhiều phiếu rút cuối tháng; đã Chốt tiền thì số đã đủ (kể cả rút 0)
@@ -164,6 +164,7 @@ export function suaThangXem(kq, caId) {
   const out = [`Sửa xong, số của ca này đổi: ${doi.map((k) => `${LOAI[k]} ${lechChu(cu[k])} → ${lechChu(moi[k])}`).join(' · ')}.`];
   for (const k of doi) {
     const b = bu.find((x) => x.item === k);
+    if (b && b.mo_lai) { out.push(`${LOAI[k]}: ca đang khớp, sửa xong thành ${lechChu(moi[k])} — lưu xong ca sẽ TỰ MỞ LẠI; quản lý vào trang đối soát của ca xử lý phần lệch rồi bấm Hoàn thành lại (tới lúc đó tiền của ca chưa vào sổ; tháng đã Chốt tiền thì dấu Chốt tiền tự bỏ).`); continue; }   // tệp 343
     if (!b || !b.xu_ly) { out.push(`${LOAI[k]}: ca chưa xử lý chênh lệch — số chờ xử lý đổi theo, quản lý xử lý ở trang đối soát ca như thường.`); continue; }
     const c = N(b.bu_cu); const m = N(b.bu_moi);
     if (c === m) out.push(`${LOAI[k]}: phần đã xử lý vẫn đủ — không cần ghi thêm.`);
@@ -212,7 +213,7 @@ export function caThemDuoc(STC) {
 //  thu khác = khoản thu ở phiếu ca đã có mục + khoản thu thêm tay + khoản thu Chủ nhận ngoài. khopDt / khopThu = tổng theo ngày có bằng số đầu trang không.
 export function thuTheoNgay(D, STC) {
   const by = new Map(); const g = (d) => { if (!by.has(d)) by.set(d, { date: d, dt: 0, thu: 0, cas: [], khoan: [] }); return by.get(d); };
-  for (const c of (STC && STC.cas) || []) { const v = N((c.nv_raw || c.nv || {}).revenue); const r = g(c.date); r.dt += v; r.cas.push({ id: c.id, shift: c.shift, dt: v, done: !!c.done }); }
+  for (const c of (STC && STC.cas) || []) { const v = N((c.nv || c.nv_raw || {}).revenue); /* tệp 343: số đã đối soát (như ô Doanh thu đầu trang), không lấy số nhân viên gõ lúc chốt ca */ const r = g(c.date); r.dt += v; r.cas.push({ id: c.id, shift: c.shift, dt: v, done: !!c.done }); }
   const them = (d, note, amount, src, ref) => { if (!d) return; const r = g(d); r.thu += N(amount); r.khoan.push({ note: note || '', amount: N(amount), src, ...ref }); };
   for (const m of (D && D.moves) || []) if (!m.excluded && N(m.amount) > 0) them(m.date, m.note, m.amount, 'ca', { report_id: m.report_id, shift: m.shift });
   for (const e of (D && D.entries) || []) if (e.kind === 'thu') them(e.entry_date, e.note, e.amount, 'ngoai', { id: e.id });

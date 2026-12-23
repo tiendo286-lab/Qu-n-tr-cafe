@@ -141,10 +141,12 @@ export function dayChain(data, date) {
   const out = new Map(); let prev = null;
   SHIFT_ORDER.forEach((s) => {
     const c = data.cas.find((x) => x.date === date && x.shift === s); if (!c) return;
-    const expOpen = !prev ? FLOAT : prev.ca.cash_mode === 'ca' ? FLOAT : prev.money.tm.real;
+    // tệp 343 (anh Tiến 23/12): ca trước Thu theo ngày để lại hơn tiền gối đầu, ca này mở đúng tiền gối đầu → phần dư nộp quỹ khi giao ca, coi là khớp
+    const rut = prev && prev.ca.cash_mode !== 'ca' && prev.money.tm.real > FLOAT && c.start_tm != null && Number(c.start_tm) === FLOAT ? prev.money.tm.real - FLOAT : 0;
+    const expOpen = !prev ? FLOAT : prev.ca.cash_mode === 'ca' || rut ? FLOAT : prev.money.tm.real;
     // tiền ca tính từ tiền đầu ca thật (bản đối soát); lệch so với số phải là hiện ở ô "Tiền mở ca"
     const money = caMoney(data.items, c.id, c.start_tm != null ? Number(c.start_tm) : expOpen);
-    out.set(c.id, { expOpen, money }); prev = { ca: c, money };
+    out.set(c.id, { expOpen, money, rut }); prev = { ca: c, money };
   });
   return out;
 }
@@ -183,7 +185,7 @@ export function caChecks(ca, link) {
     // đợt 4: 2 tầng — NV ghi ↔ Fabi (Sửa theo Fabi), rồi Fabi ↔ phải là (ca nào ghi sai ca đó chịu)
     ...(has && !moFix && Number(nv.opening ?? 0) !== Number(f.opening ?? 0) ? { st: 'red', txt: `🔴 NV ghi khác Fabi ${signed(Number(nv.opening ?? 0) - Number(f.opening ?? 0))}`, fix: 'fabi' }
       : ca.blame ? { st: 'ok', txt: `✓ ${blameText(ca.blame)}`, blame: ca.blame }
-      : open === exp ? { st: 'ok', txt: moFix ? `✓ Chủ đã duyệt số ${fmt(open)}` : '✓ Đúng' } : { st: 'red', txt: `🔴 ${open > exp ? 'Thừa' : 'Thiếu'} ${fmt(open - exp)} khi giao ca`, fix: 'blame', short: open < exp }), fx: fx.mo || null };
+      : open === exp ? { st: 'ok', txt: moFix ? `✓ Chủ đã duyệt số ${fmt(open)}` : link && link.rut ? `✓ Đúng — phần dư ${fmt(link.rut)} của ca trước nộp quỹ khi giao ca` : '✓ Đúng' } : { st: 'red', txt: `🔴 ${open > exp ? 'Thừa' : 'Thiếu'} ${fmt(open - exp)} khi giao ca`, fix: 'blame', short: open < exp }), fx: fx.mo || null };
   const approved = (k) => ({ st: 'ok', txt: `✓ Chủ đã duyệt số ${fmt(k === 'dt' ? nv.revenue : nv.debt)}` });
   // chặng 2 (anh Tiến chốt 21/11): tệp Fabi có nhưng KHÔNG có số doanh thu → không coi là 0; ô vẫn chặn tới khi quản lý ghi số theo phiếu máy in
   // ("Sai, sửa số") và Chủ duyệt; không có "Lấy số máy Fabi" (máy chủ tệp 156 cũng chặn)
