@@ -1,5 +1,6 @@
 // Bài thử tab Nợ của Sổ thu chi (anh Tiến 03/12): cho nợ + thu nợ gộp theo người (TM + CK), kèm còn nợ hiện tại.
 // Chạy: jsc -m kiem_tra/no_theo_nguoi.mjs   (hoặc node kiem_tra/no_theo_nguoi.mjs)
+import './_dem_jsc.js';   // jsc không có console / process
 import { noTheoNguoi, tongThuChi } from '../docs/js/so_thu_chi_tinh.js';
 let n = 0;
 const ok = (c, m) => { if (!c) throw new Error('KIỂM TRA THẤT BẠI: ' + m); n++; };

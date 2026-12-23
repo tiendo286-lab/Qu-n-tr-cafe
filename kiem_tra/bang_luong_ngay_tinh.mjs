@@ -1,5 +1,6 @@
 // Bài thử hàm thuần docs/js/bang_luong_ngay_tinh.js (Bảng lương theo ngày — trang thử, tệp 304) + phần đọc tiền của docLuongHrm.
 // Chạy: node kiem_tra/bang_luong_ngay_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { CHI_XEM, KHONG_DB, bangLuongNgay, quenGio, khoaDuyet, khoaThu, khoaNghiViec, THU_TOI_DA, khoaChot, khoaChotHrm, khoaThua, tepSo, theoNhanVien, locNhanVien, thongCaChotHrm } from '../docs/js/bang_luong_ngay_tinh.js';
 

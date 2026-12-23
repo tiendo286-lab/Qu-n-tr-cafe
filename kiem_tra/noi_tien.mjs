@@ -1,6 +1,8 @@
 // Bài thử docs/js/noi_tien.js — dòng nhỏ ngay dưới mỗi phiếu tiền (tệp 287, anh Tiến 07/12/2026). Chạy: jsc -m kiem_tra/noi_tien.mjs
 import { NT_STYLE, dongDuoi, noiChu } from '../docs/js/noi_tien.js';
-import { str } from '../docs/js/ui.js?v=2026.12.07.1';
+// 23/12 (hạng mục 10): trước đây nạp str từ ui.js?v=2026.12.07.1 — số bản web đổi là thành hai bản ui.js khác nhau, str không đọc được html`` của trang
+// (bài báo HỎNG 5/22 mà mã thoát vẫn 0). Nay lấy chuỗi qua symbol như kiem_tra/hrm_ct.mjs → không phụ thuộc số bản.
+const str = (h) => { const k = Object.getOwnPropertySymbols(h || {})[0]; return k ? h[k] : String(h ?? ''); };
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -35,4 +37,4 @@ ok(noiChu({ noi: 'Ca Sáng 18/11', ai: 'Nhân viên ghi (A)', meta: 'Phiếu ca'
 ok(str(dongDuoi(thu, { thu: true, dau: 'Thu nợ: ' })).includes('>Thu nợ: Ngoài ca 20/11') && noiChu({ ...thu, thu_noi_ca: 5 }, { thu: true, dau: 'Thu nợ: ' }).startsWith('Thu nợ: Ngoài ca 20/11') && str(dongDuoi({ ...no83 }, { dau: 'Ghi: ' })).includes('Ghi: <a href="#/ca/phieu?id=202">'), 'chữ đầu dòng (dau) đứng trước nơi, ngoài đường mở ca');
 ok(str(NT_STYLE).startsWith('<style>') && str(NT_STYLE).includes('.nt-duoi'), 'kiểu chữ là thẻ style');
 
-if (hong.length) { print('HỎNG ' + hong.length + '/' + n); hong.forEach((m) => print('  - ' + m)); } else print('ĐẠT ' + n + '/' + n);
+if (hong.length) { print('HỎNG ' + hong.length + '/' + n); hong.forEach((m) => print('  - ' + m)); throw new Error('noi_tien: HỎNG ' + hong.length + '/' + n); } else print('ĐẠT ' + n + '/' + n);

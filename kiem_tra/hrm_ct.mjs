@@ -1,5 +1,6 @@
 // Bài thử docs/js/hrm_ct.js — dòng chi tiết HRM của một ca (khung Máy sửa trên HRM + Bảng lương theo ngày, anh Tiến chốt 16/12/2026).
 // Chạy: node kiem_tra/hrm_ct.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { ctCss, ctHrm } from '../docs/js/hrm_ct.js';
 // html`` trả { [Symbol raw]: chuỗi } — lấy chuỗi qua symbol (ui.js nạp kèm ?v= nên không so được với bản ui.js nạp ở đây)
 const str = (h) => { const k = Object.getOwnPropertySymbols(h || {})[0]; return k ? h[k] : String(h ?? ''); };

@@ -1,5 +1,6 @@
 // Bài thử hàm thuần docs/js/bln_sau_tinh.js (Chốt lương theo ngày — so số HRM sau khi chốt, mục 8 bản thiết kế, Task 5). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_sau_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { soSauChot, trangSau, khopLai, lsDong, kiemTom, doiSo, soGon, sauNgay, suaLai, chuDoi, chuDoi2, lsNgay, tienHrm, tienDich } from '../docs/js/bln_sau_tinh.js';
 
 let n = 0; const hong = [];

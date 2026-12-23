@@ -1,4 +1,5 @@
 // Thử phần tính thuần của khung "Kế toán đổi số" (tệp 280): node kiem_tra/doi_so_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { doiSoChia, doiSoDong, doiSoViec, thangVn } from '../docs/js/doi_so_tinh.js';
 let n = 0; const bad = []; const ok = (c, m) => { n++; if (!c) bad.push(m); };
 const cu = { lech_tm: 0, lech_ck: 1000, quy_tm: 1021000, quy_ck: 951000, nh: 951000, dt: 1972000, tm_fabi: 1021000, ck_fabi: 951000, no: 0 };
