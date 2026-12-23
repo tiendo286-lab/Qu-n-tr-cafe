@@ -885,6 +885,7 @@ function itemRow(x, book, D = null, { quiet = false, who = false, ai = false, in
   else if (x.ly_do && x.col === 'khac') pills.push(html`<span class="pill stc-nc">Không tính</span><span class="st-meta stc-lydo">Lý do: ${x.ly_do}</span>`);   // tệp 240
   if (x.chia) pills.push(html`<span class="pill info">${x.chia}</span>`);
   if (D && !D.ext && x.book === 'chi' && x.col === 'no' && String(x.id).startsWith('dn:')) pills.push(debtPills(D, x));   // bước 155
+  else if (D && !D.ext && !ONE && muonDebt(D, x)) pills.push(muonPill(D, muonDebt(D, x)));   // 23/12 anh Tiến: khách mượn tiền két cũng hiện Đã thu / Còn nợ
   const caDone = String(x.id).startsWith('m:') && !!x.ca_id && isDone(D, x.ca_id);   // bước 171: chỉ khoá phiếu thu chi của ca; khoản sinh ra khi xử lý chênh lệch (gán nợ…) vẫn huỷ được sau khi ca đã hoàn thành
   // tệp 170 (anh Tiến chốt 23/11/2026): phiếu Luân chuyển TM – CK của ca xoá được (cả 2 vế) khi ca đã Xác nhận Fabi, chưa Hoàn thành, chưa chốt
   const lcCa = D && !D.ext && !D.locked && !x.void && x.src === 'move' && x.col === 'lc' && x.ca_id ? (D.cas || []).find((c) => c.id === x.ca_id) : null;
@@ -988,6 +989,18 @@ async function setCat(D, x, v) {
   }
   after(v ? 'Đã chọn nhóm' : 'Đã bỏ nhóm', { kind: 'cat', id: x.id, cat: v ? ((FTV?.cats || []).find((q) => String(q.id) === String(v))?.name || null) : null, no_cost: false });
 }
+// 23/12 (anh Tiến): dòng "Khách mượn – <tên>" của phiếu ca (mã m:) là khoản nợ kind muon của chính ca đó (app__ca_eff sinh từ shift_debts, ghi chú 'Khách mượn – ' + tên).
+// Ghép theo ca + tên (+ số tiền khi trùng tên) với ca_debts của sổ tháng để biết đã thu chưa. Không chắc khoản nào thì không hiện gì (không đoán).
+function muonDebt(D, x) {
+  if (x.book !== 'chi' || x.col !== 'no' || !String(x.id).startsWith('m:') || !x.ca_id) return null;
+  const c = (D.ca_debts || []).filter((d) => d.t === 'moi' && d.kind === 'muon' && Number(d.report_id) === Number(x.ca_id) && 'Khách mượn – ' + d.who === x.title);
+  if (c.length === 1) return c[0];
+  const a = c.filter((d) => Number(d.amount) === Number(x.amount));
+  if (a.length === 1) return a[0];
+  return a.length > 1 && a.every((d) => Number(d.left) <= 0) ? { left: 0 } : null;
+}
+const muonPill = (D, d) => { const pd = d.id != null ? D.debt_paid?.[d.id] : null;
+  return Number(d.left) <= 0 ? html`<span class="pill ok">Đã thu${pd ? ' · ' + paidTxt(pd) : ' hết'}</span>` : html`<span class="pill mute">Còn nợ ${fmt(d.left)}</span>`; };
 const debtName = (x) => String(x.title || '').replace(/^Nợ (TM|CK)\s*[:–-]\s*/, '');
 function debtPills(D, x) {
   const name = debtName(x); const pp = (D.people || []).find((q) => q.name === name);

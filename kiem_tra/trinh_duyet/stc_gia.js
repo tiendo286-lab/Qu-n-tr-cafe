@@ -264,6 +264,9 @@ export function makeStc(T, me) {
       }
       // tệp 287 (07/12): máy chủ gửi sẵn nơi (Ca … / Ngoài ca …), ai ghi, giờ ghi cho từng khoản — giả theo ca_id / src như app__stc_dong
       if (Array.isArray(window.__NOI_THEM) && p_month === '2026-11') d.items.push(...copy(window.__NOI_THEM));
+      if (window.__MUON && p_month === '2026-11') {   // 23/12: dòng "Khách mượn – tên" (m:) + khoản nợ muon của ca → nhãn Đã thu / Còn nợ
+        d.items.push(...copy(window.__MUON.items || [])); d.ca_debts.push(...copy(window.__MUON.ca_debts || [])); Object.assign(d.debt_paid = d.debt_paid || {}, copy(window.__MUON.debt_paid || {}));
+      }
       const dd = (t) => `${String(t).slice(8, 10)}/${String(t).slice(5, 7)}`;
       const noiOf = (x) => { if (x.noi) return {}; const c = d.cas.find((k) => k.id === x.ca_id); const day = String(x.date || '').slice(0, 10);
         const b0 = c ? { noi: `Ca ${c.shift} ${dd(c.date)}`, noi_ca: c.id } : { noi: `Ngoài ca ${dd(day)}`, noi_ca: null };
