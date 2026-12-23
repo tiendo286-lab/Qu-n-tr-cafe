@@ -1,4 +1,5 @@
 // node kiem_tra/chot_thang_mot_trang.mjs — phần tính thêm ở tệp 282 (Chốt tháng một trang) trong docs/js/chot_thang_tinh.js
+import './_dem_jsc.js';   // jsc không có console / process
 import { NO_TT, thuTheoNgay, nhomNo, trungNo, viecGhepLuong, danhSachViec, suaThangXem, noLc, thuNhieu, thuNhieuTu } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 

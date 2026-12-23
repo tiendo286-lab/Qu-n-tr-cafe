@@ -26,7 +26,7 @@ a.pill { text-decoration: none; }
 
 /* Thanh dưới 5 mục: chữ nhỏ hơn một chút */
 .tabbar a { font-size: 13px; padding: 14px 2px; }
-.tabbar .badge { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 11px; line-height: 16px; }
+.tabbar .badge { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 12px; line-height: 16px; }
 
 /* Ô nhập nhiều dòng dùng cùng phông chữ; nút Đăng xuất ở chân trang điện thoại trông như liên kết */
 textarea.input { font-family: inherit; height: auto; padding-top: 10px; padding-bottom: 10px; line-height: 1.5; }
@@ -54,11 +54,11 @@ dialog img, dialog table, dialog video { max-width: 100%; }
 .hub-tabs a { white-space: nowrap; padding: 10px 14px; font-weight: 600; font-size: 14px; color: var(--ink-2); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: 8px 8px 0 0; }
 .hub-tabs a:hover { background: var(--line-soft); }
 .hub-tabs a.on { color: var(--primary); border-bottom-color: var(--primary); background: #fff; }
-.hub-tabs .badge, .nav .item .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.hub-tabs .badge, .nav .item .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .sb-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; color: #cfd8c4; text-decoration: none; }
 .sb-bell:hover, .sb-bell.on { background: rgba(255,255,255,.1); color: #fff; }
-.sb-bell .bell-n { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.sb-bell .bell-n { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; }
 
 /* =====================================================================
    GIAO DIỆN MỚI 07/11 (theo mẫu anh Tiến gửi): xanh tím than, nền xám nhạt,
@@ -87,7 +87,7 @@ dialog img, dialog table, dialog video { max-width: 100%; }
 .appbar.hero .bell { background: rgba(255, 255, 255, .12); }
 .wstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; align-items: start; }
 .ws-d { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border-radius: 16px; color: #cfd8c4; text-decoration: none; }
-.ws-d b { font-size: 16px; color: #fff; } .ws-d span { font-size: 11px; }
+.ws-d b { font-size: 16px; color: #fff; } .ws-d span { font-size: 12px; }
 .ws-d.sel:not(.today) { background: rgba(255, 255, 255, .14); }
 .ws-d.today { background: #fff; color: var(--navy); padding: 8px 0 10px; margin-bottom: -40px; box-shadow: 0 8px 20px rgba(60, 40, 20, .18); }
 .ws-d.today b { color: var(--navy); font-size: 18px; } .ws-d.today span { color: var(--muted); font-weight: 600; }
@@ -98,17 +98,17 @@ dialog img, dialog table, dialog video { max-width: 100%; }
 /* ---- Thẻ lịch của tôi ---- */
 .dcard { border-radius: 18px; padding: 14px; scroll-margin-top: 12px; }
 .dcard.today, .dcard.sel { outline: 2px solid var(--navy); }
-.chip-today { font-size: 11px; font-weight: 700; color: #fff; background: var(--navy); padding: 2px 8px; border-radius: 10px; margin-left: 4px; vertical-align: 1px; }
+.chip-today { font-size: 12px; font-weight: 700; color: #fff; background: var(--navy); padding: 2px 8px; border-radius: 10px; margin-left: 4px; vertical-align: 1px; }
 .srow { background: #f4f5fa; border-radius: 14px; padding: 10px 12px; }
 
 /* ---- Thanh dưới dạng viên thuốc ---- */
 .tabbar.pillbar { position: sticky; bottom: 10px; margin: auto 12px 10px; display: flex; align-items: flex-end; background: #fff; border: none; border-radius: 28px; box-shadow: 0 8px 24px rgba(60, 40, 20, .16); padding: 4px 6px; z-index: 5; }
 .pillbar .tb-side { flex: 1 1 0; display: flex; min-width: 0; }
-.pillbar .tb-it { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 7px; color: #9aa1b8; font-size: 10.5px; font-weight: 600; text-decoration: none; box-shadow: none; white-space: nowrap; }
+.pillbar .tb-it { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 7px; color: #9aa1b8; font-size: 12px; font-weight: 600; text-decoration: none; box-shadow: none; white-space: nowrap; }
 .pillbar .tb-it.on, .pillbar .tb-plus.on { color: var(--navy); box-shadow: none; }
 .pillbar .tb-it.on span { font-weight: 700; }
-.pillbar .tb-n { position: absolute; top: 3px; left: calc(50% + 4px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 10px; line-height: 16px; text-align: center; font-style: normal; }
-.pillbar .tb-plus { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px 7px; color: var(--navy); font-size: 10.5px; font-weight: 700; text-decoration: none; box-shadow: none; white-space: nowrap; }
+.pillbar .tb-n { position: absolute; top: 3px; left: calc(50% + 4px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 12px; line-height: 16px; text-align: center; font-style: normal; }
+.pillbar .tb-plus { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px 7px; color: var(--navy); font-size: 12px; font-weight: 700; text-decoration: none; box-shadow: none; white-space: nowrap; }
 .pillbar .tb-c { display: flex; width: 54px; height: 54px; margin-top: -24px; border-radius: 50%; background: var(--navy); color: #fff; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(60, 40, 20, .38); border: 4px solid var(--ground); }
 .pillbar .tb-plus.on .tb-c { background: var(--navy-2); box-shadow: 0 0 0 3px var(--caramel-line), 0 6px 14px rgba(60, 40, 20, .38); }
 
@@ -190,7 +190,7 @@ a { color: var(--primary); } a:hover { color: var(--primary-dark); }
 .alert.error { border: 1px solid #f3b8b0; }
 .saved { border-color: var(--ok-line); }
 /* thanh dưới điện thoại: chữ đậm hơn để dễ đọc */
-.pillbar .tb-it { color: var(--muted); font-size: 11px; }
+.pillbar .tb-it { color: var(--muted); font-size: 12px; }
 .table thead th { background: var(--header); color: #fff; font-weight: 600; }
 .table th { color: var(--ink-2); }
 .input { color: var(--ink); border-color: var(--line-strong); }
@@ -215,13 +215,13 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
 @media (max-width: 760px) { .pill, .chip, .vst, .vk { white-space: normal; max-width: 100%; } }
 
 /* Menu chia nhóm có tiêu đề (phương án C, 11/11/2026) */
-.sidebar .nav-grp { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a9b89a; padding: 14px 12px 4px; }
+.sidebar .nav-grp { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a9b89a; padding: 14px 12px 4px; }
 .sidebar .nav-grp.sep { padding: 6px 0 0; margin: 8px 12px 4px; border-top: 1px solid rgba(255, 255, 255, .12); }
 @media (max-width: 900px) { .sidebar .nav-grp { flex-basis: 100%; padding: 8px 4px 2px; } .sidebar .nav-grp.sep { margin: 6px 4px 2px; } }
 
 /* bước 73: thanh mục con (Quản lý ca có 4 mục) vừa màn hình điện thoại */
 @media (max-width: 560px) { .hub-tabs { gap: 0; } .hub-tabs a { padding: 9px 8px; font-size: 13px; } }
-@media (max-width: 420px) { .hub-tabs a { padding: 9px 3px; font-size: 10px; letter-spacing: 0; } }   /* bước 95 / 97: 5 tab Quản lý ca (Lệch tiền ca) vừa khung điện thoại */
+@media (max-width: 420px) { .hub-tabs a { padding: 9px 3px; font-size: 12px; letter-spacing: 0; } }   /* bước 95 / 97: 5 tab Quản lý ca (Lệch tiền ca) vừa khung điện thoại */
 
 /* bước 104: thẻ nhắc nhân viên có hàng kho tổng đang tới (mọi trang, trừ trang Hàng hoá) */
 .gh-banner { display: block; background: #fde9b8; border: 2px solid #d99a3a; color: #5b3a06; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; text-decoration: none; font-size: 14px; }
@@ -237,7 +237,7 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
 .pc-unified-steps > span.done { border-color: #b8d4b2; color: var(--ok-ink, #24502a); }
 .pc-unified-steps > span.on { background: var(--forest, #2f3d31); border-color: var(--forest, #2f3d31); color: #fff; }
 .pc-unified-steps > span small { font-size: 12px; font-weight: 700; text-transform: uppercase; }
-@media (max-width: 480px) { .pc-unified-steps > span { flex-direction: column; gap: 3px; } .pc-unified-steps > span small { font-size: 10px; } }
+@media (max-width: 480px) { .pc-unified-steps > span { flex-direction: column; gap: 3px; } .pc-unified-steps > span small { font-size: 12px; } }
 
 /* ---- Sửa theo kiểm toán giao diện 19/11/2026 (UI_AUDIT_REPORT.md) ---- */
 /* UI-03: nút nguy hiểm dạng đặc — nền đỏ chữ trắng (trước: chữ đỏ trên nền nâu) */
@@ -248,7 +248,7 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
 /* UI-05: thanh dưới nhân viên — bên có 3 mục rộng hơn bên 2 mục, nhãn không đè nhau */
 .pillbar .tb-side:has(> :nth-child(3)) { flex-grow: 1.5; }
 .pillbar .tb-it span, .pillbar .tb-plus span { letter-spacing: 0; }
-@media (max-width: 400px) { .pillbar .tb-it, .pillbar .tb-plus { font-size: 10px; } }
+@media (max-width: 400px) { .pillbar .tb-it, .pillbar .tb-plus { font-size: 12px; } }
 /* UI-14: tab con trên điện thoại nhỏ — giữ chữ 12px, thanh tab cuộn ngang */
 @media (max-width: 420px) { .hub-tabs a { padding: 9px 9px; font-size: 12px; } }
 /* UI-02: bảng Định biên / Ca làm việc trên điện thoại — dòng tiêu đề hàng chiếm cả bề ngang, ô giờ giữ cỡ cố định */
@@ -283,7 +283,7 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
   .sidebar { position: relative; padding: 8px 12px; }
   .sidebar .brand-row { padding-right: 96px; min-height: 38px; }
   .sidebar .brand { font-size: 16px; padding: 0 4px; }
-  .sidebar .who { padding: 0 4px 2px; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar .who { padding: 0 4px 2px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   details.navd > summary { position: absolute; top: 8px; right: 12px; margin: 0; padding: 8px 12px; min-height: 38px; display: flex; align-items: center; }
   details.navd[open] > .nav { margin-top: 8px; }
 }
@@ -321,3 +321,114 @@ input, select, textarea, option, .input, [contenteditable], .doc-sum, .ProseMirr
 /* 03/12 (a10b.15): phiếu chốt ca (#pc-form) — ô đã khoá (không sửa được) có nền xám nhạt, không trắng như ô gõ được */
 #pc-form input:not([type=checkbox]):not([type=radio]):disabled, #pc-form select:disabled, #pc-form textarea:disabled, #pc-form input[readonly], #pc-form textarea[readonly],
 #pc-form fieldset:disabled .input { background: var(--ground); color: var(--ink-2); border-color: var(--line); cursor: not-allowed; }
+
+/* =====================================================================
+   SỬA THEO ĐỢT KIỂM TRA GIAO DIỆN 23/12/2026 (hạng mục 7 — phần hiển thị trên điện thoại).
+   CHỈ đổi kiểu dáng: cỡ chữ, vùng bấm, độ đậm của màu. Không ẩn, không khoá, không đổi thứ tự nút / ô nào.
+   Nhiều trang tự mang khối <style> riêng viết trong tệp JS (nạp SAU tệp này). Các luật dưới đây thêm "html" ở đầu
+   để thắng luật cùng tên của trang mà không phải sửa tệp JS; khi nào sửa thẳng cỡ chữ trong tệp JS thì bỏ dòng tương ứng ở đây.
+   ===================================================================== */
+
+/* ---- L1: chữ nhỏ hơn 12px → tối thiểu 12px (luật gốc 9–11.5px nằm trong tệp JS ghi ở đầu mỗi dòng) ---- */
+/* bln_ngay */ html #bln .bln-o .ql, html #bln .bln-o .th, html #bln .bln-o .ch, html #bln .bln-csx .db2, html #bln .bln-so,
+/* bln_nguoi */ html #bln .bnv-nho, html #bln .bnv-o, html #bln .bnv-chu .c, html #bln .bnv-ca .bnv-ls,
+/* ca_chung */ html .sc-money small,
+/* chenh_lech_khoi */ html .cl-t th,
+/* chot_ca_moi */ html .cm-mobile-head .cm-head-label,
+/* cv_chung */ html .pc-cnt,
+/* dinh_bien_tinh */ html .dbmk,
+/* hrm_ct */ html .hct,
+/* nhap_hang */ html .nh-photos .ph figcaption,
+/* bang_luong_ngay */ html #bln .bln-them, html #bln .bln-t tr.tg td, html #bln .bln-tag,
+/* chot_ca */ html .nb, html .ccn-o small, html .cw-mo, html .cw-kt, html .cw-t tbody th span,
+/* chot_thang */ html .ct-chan,
+/* cv_phan_cong */ html .pb-l, html .pv-tg,
+/* doi_soat */ html .dw-t tbody th span, html .bc-tam,
+/* doi_soat_moi */ html .dsm-grp, html .dsm-it .k,
+/* duyet_buoi_bang */ html .x2p-nhan,
+/* duyet_buoi_ngay */ html .cnb-o small,
+/* fabi_board */ html .fb-eyebrow, html .fb-stats small, html .fb-cell span, html .fb-cell small, html .fb-week-total small, html .fb-days small, html .fb-money small, html .fb-day-total small,
+/* giao_hang */ html .gh-th span, html .gh-li .btn, html .gh-life, html .gh-inv span, html .ds-thumb,
+/* hang_ivt */ html .ivt-ctr, html .kt-3 i,
+/* hom_nay */ html .hn-tag, html .hn-brs button em,
+/* ke_toan_ck */ html .ckw-acc span, html .ckw-tp, html .ckw-o, html .ckw-warn, html .ckw-tag, html .ckm-d, html .ckm-d i,
+/* ke_toan_hoa_don */ html .px-act .st-meta, html .px-tl, html .px-inv span,
+/* lich_co_so */ html .act, html .cell .ftb, html .cell .tag, html .tot small, html .picker .hd, html .m-day span,
+/* lich_tong */ html .act,
+/* mo_ca */ html .mc-tag,
+/* order_ql */ html .mr-tag .pill, html .og .mr-close, html .mo-row .mr-close,
+/* phieu_ca */ html .wz-st span, html .fb-g .h,
+/* phieu_dao_tao */ html .dt-tab-tag,
+/* so_thu_chi */ html .stc-tile small, html .stc-hdr, html .stc-tag, html .stc-cst, html .stc-dsc small, html .stc-st span, html .stc-cdh, html .stc-dtag, html .stc-mr.hd,
+/* tai_lieu */ html .hb-meta span, html .hb-progress span, html .hb-company-link, html .qt-eyebrow, html .qt-card-personal .qt-status-title, html .qt-status-title, html .qt-status-item small, html .qt-status-item .pill, html .qt-status-links, html .qt-index-link span:first-child, html .qt-number, html .qt-doc-card > .st-meta, html .qt-doc-actions .st-meta,
+/* viec */ html .vk { font-size: 12px; }
+@media (max-width: 860px) {
+  /* chenh_lech_khoi */ html .cl-t td[data-l]::before { font-size: 12px; }
+}
+@media (max-width: 760px) {
+  /* tai_lieu */ html .hb-meta span, html .qt-doc-card .doc-sum > .pill, html .qt-card-personal .qt-status-item .pill { font-size: 12px; }
+}
+@media (max-width: 720px) {
+  /* so_thu_chi */ html .stc-wr.stc-hdr, html .stc-dsc .pill, html .stc-dsc small { font-size: 12px; }
+}
+@media (max-width: 700px) {
+  /* fabi_board */ html .fb-stats span, html .fb-stats small, html .fb-file-head .pill, html .fb-cmp th { font-size: 12px; }
+}
+@media (max-width: 640px) {
+  /* doi_soat */ html .bc-lbl, html .bc-m, html .bc-rev { font-size: 12px; }
+}
+@media (max-width: 600px) {
+  /* chot_thang */ html .ct-ptr > :not(:first-child), html .ct-pth { font-size: 12px; }
+}
+@media (max-width: 560px) {
+  /* chot_ca */ html .cw-m { font-size: 12px; }
+}
+@media (max-width: 480px) {
+  /* ca_chung */ html .sc-steps span { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  /* so_thu_chi */ html #stc-page .stc-dg .stc-c { font-size: 12px; }
+}
+/* cỡ chữ ghi thẳng trong thẻ (style="font-size:11px"…): nhan_vien, tai_khoan_chung, order_nv, ho_tro_chi_tiet */
+[style*="font-size:11px"], [style*="font-size:10px"] { font-size: 12px !important; }
+/* đi kèm L1 — giữ bố cục sau khi chữ to lên */
+.sidebar .nav-grp { line-height: 16px; }   /* nhãn nhóm menu 12px, menu không dài thêm */
+@media (max-width: 760px) {
+  .table.rt-fx td.sc { align-self: end; }   /* nhãn ô dài xuống 2 dòng (CHỦ NHẬT · SÁNG, QUẢN LÝ TỔNG) thì các ô chọn trong hàng vẫn thẳng nhau */
+  html #bln .bln-o .ch, html #bln .bln-o .ql { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }   /* lưới ngày Đối soát lương HRM: "Sẵn sàng" hiện đủ chữ (trước bị cắt "Sẵn sà…") */
+}
+
+/* ---- L4: chỗ bấm nhỏ hơn 32×32 trên điện thoại (máy tính giữ nguyên) ---- */
+@media (max-width: 760px) {
+  /* ô tích / nút chọn tròn: thêm vùng bấm vô hình 32×32 quanh ô. Ô vuông giữ nguyên cỡ và chỗ đứng nên không xô lệch gì.
+     (:where = luật yếu nhất, trang nào đã tự đặt position cho ô thì giữ theo trang) */
+  :where(input[type="checkbox"], input[type="radio"]) { position: relative; }
+  :where(input[type="checkbox"], input[type="radio"])::after { content: ""; position: absolute; left: calc(50% - 16px); top: calc(50% - 16px); width: 32px; height: 32px; }
+  /* liên kết chữ không có kiểu riêng ("Sổ thu ›", "‹ Chốt tháng", "Order lịch làm"…): nới vùng bấm lên xuống 7px, dòng chữ không đổi chỗ */
+  :where(main a:not([class]), dialog a:not([class])) { padding-block: 7px; }
+  html .page-head a.st-meta { display: inline-block; padding-block: 7px; }   /* "‹ Nhận hàng hoá": đứng riêng một dòng nên cho hẳn chỗ */
+  html .dg-link { padding-block: 7px; }
+  /* chip cơ sở ở Chốt tháng (LHP · ĐK · HS…), chữ "Xem" ở Thông báo: nới cả bề ngang */
+  html .ct-ovl > a, html .ct-ov th > a, html .ntf .when a { padding: 8px 9px 8px 14px; margin: 0 -9px 0 -14px; }
+  /* nút / liên kết dạng chữ: vùng bấm vô hình rộng hơn chữ, không đổi bố cục */
+  :where(.link-btn, .emp-name, #bln .bln-lk, .stc-lnk) { position: relative; }
+  .link-btn::after { content: ""; position: absolute; inset: 0 -8px; }
+  .emp-name::after { content: ""; position: absolute; inset: -4px 0; }
+  #bln .bln-lk::after, .stc-lnk::after { content: ""; position: absolute; inset: -7px -6px; }
+  /* nút nhỏ: cao / rộng tối thiểu */
+  html #bln .bln-loc button { min-height: 34px; }
+  html .ed-tools button { min-width: 36px; }
+  html .hb-company-link, html .qt-open { min-height: 34px; }
+  html .qt-status-links a { padding-block: 8px; }
+  html label:has(> .kt-box), html label:has(> .qn-box) { min-height: 32px; }   /* Phân quyền: hai ô "Kế toán" / "Quản lý nhân viên" xếp chồng, giãn ra cho khỏi bấm nhầm */
+}
+
+/* ---- L7: Nội quy — nút đổi thứ tự bài có chữ (trước chỉ có mũi tên), hai nút đứng cùng hàng với Sửa bài ---- */
+.qt-doc-actions .mv[data-dir="-1"]::after { content: " Lên"; white-space: pre; }
+.qt-doc-actions .mv[data-dir="1"]::after { content: " Xuống"; white-space: pre; }
+@media (max-width: 760px) { html .toolbar.qt-doc-actions > .mv { flex: 0 0 auto; } }
+
+/* ---- L2(a) + L6: chữ xám / nâu cam trên nền kem chưa đủ đậm (dưới 4,5:1). Hai màu chung --primary, --muted đậm lên ~5% ở đầu style.css;
+   riêng trang Đối soát lương HRM có màu xám viết thẳng trong tệp JS ---- */
+html #bln .mo, html #bln .bnv-o, html #bln .bln-bc { color: var(--muted); }
+html .stc-tag.k-cho { color: #a94e08; }   /* nhãn "Cho nợ" ở Sổ thu chi: cam #b45309 trên nền cam nhạt chỉ đạt 4,19 */

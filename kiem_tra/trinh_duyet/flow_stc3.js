@@ -94,7 +94,8 @@ export default async ({ sleep, out }) => {
   dlg().close(); await sleep(200);
   // thêm 1 khoản nợ 10.000 ghi ngày 12/11 (trước ca, vừa bằng tiền dư) rồi thử đường gán đủ cả khoản
   { const { rpc } = await import('../js/sb.js');   // bước 172: nợ ngoài ca chỉ nhận người có trong danh sách → thêm "Chị Hoa" trước
-    await rpc('app_stc_person_save', { p_id: null, p: { branch_id: 1, name: 'Chị Hoa', grp: 'khach' } });
+    // 23/12 (hạng mục 10): chặng 6.4 (tệp 166) — nợ khách hàng không còn ghi tên, người có tên chỉ thuộc nhóm khác → người thử "Chị Hoa" để nhóm 'khac'
+    await rpc('app_stc_person_save', { p_id: null, p: { branch_id: 1, name: 'Chị Hoa', grp: 'khac' } });
     await rpc('app_stc_debt_save', { p_id: null, p: { name: 'Chị Hoa', kind: 'tm', amount: 10000, date: '2026-11-12' }, p_reason: 'Chuẩn bị bài thử' }); }
   await go(THU.replace('2026-11', '2026-10')); await go(THU);   // trang nhớ dữ liệu tháng 60 giây → sang tháng khác rồi quay lại để tải mới
   await openGap('g:143:tm'); act('no').click(); await sleep(100);

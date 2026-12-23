@@ -6,11 +6,19 @@ export default async ({ visit, settle, sleep, out }) => {
   const fresh = async (h) => { location.hash = '#/__tam'; await settle(); await visit(h); out.pop(); };
   if (q.get('role') === 'nv') {
     await step('NV gửi order', async () => {
+      // 23/12 (hạng mục 10): dữ liệu mẫu không có tuần order đang mở → trang không có nút Gửi, bài văng lỗi. Dựng như flow_ocfg: bật order mở + thêm tuần sau nếu thiếu.
+      localStorage.setItem('test_open', '1');
+      { const { sb } = await import('../js/sb.js'); const t = new Date(Date.now() + 7 * 3600e3); const dow = (t.getUTCDay() + 6) % 7;
+        const next = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - dow + 7)).toISOString().slice(0, 10);
+        const { data: ws } = await sb.from('weeks').select('*');
+        if (!ws.some((w) => w.start_date === next)) await sb.from('weeks').insert({ id: 900, start_date: next, end_date: next }); }
       await fresh('#/order');
+      if (!document.getElementById('submit-btn')) throw new Error('trang Order ca không có nút Gửi order: ' + document.getElementById('root').innerText.replace(/\s+/g, ' ').slice(0, 200));
       const radios = [...document.querySelectorAll('.opt input, input.opt')].filter((x) => x.value === 'ok');
       radios.forEach((r) => { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
       const k = window.__LOG.length; document.getElementById('order-form').requestSubmit(); await sleep(800); await settle();
       const c = window.__LOG.slice(k).find((x) => x[1] === 'app_submit_order');
+      if (!c) throw new Error('bấm Gửi order mà không gọi app_submit_order');
       return 'radios=' + radios.length + ' ' + (c ? 'gọi app_submit_order ' + JSON.stringify(c[2]).slice(0, 120) : 'KHÔNG GỌI');
     });
     await step('NV đổi mật khẩu', async () => {

@@ -1,8 +1,8 @@
 // Danh mục: chi nhánh, ca làm việc (giờ ca từng chi nhánh), vai trò làm việc. Tự động lưu.
-import { render as rerender } from '../app.js?v=2026.12.23.2';
-import { catalog } from '../data.js?v=2026.12.23.2';
-import { rpc, sb, viError } from '../sb.js?v=2026.12.23.2';
-import { $, $$, flash, hhmm, html, showSaved, once } from '../ui.js?v=2026.12.23.2';
+import { render as rerender } from '../app.js?v=2026.12.23.12';
+import { catalog } from '../data.js?v=2026.12.23.12';
+import { rpc, viError } from '../sb.js?v=2026.12.23.12';
+import { $, $$, flash, hhmm, html, showSaved, once } from '../ui.js?v=2026.12.23.12';
 
 export const perm = 'sua_danh_muc';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -81,8 +81,8 @@ export async function render() {
         if (status !== 'Đang hoạt động' && cu.status === 'Đang hoạt động') {
           try { if (!(await conLich(`Chi nhánh ${code}`, { p_branch: cu.id }))) { el.value = cu.status; return; } } catch (e) { el.value = cu.status; fail(e); return; }
         }
-        const { error } = await sb.from('branches').update({ code, name, status, display_code: code }).eq('id', Number(row.dataset.id));
-        if (error) fail(error); else { cu.status = status; saved(); rpc('app_log', { p_action: 'sua_chi_nhanh', p_detail: `${row.dataset.id}:${code}|${name}|${status}` }); }
+        // tệp 353: không ghi thẳng bảng — máy chủ kiểm quyền, kiểm trùng mã và tự ghi LOG
+        try { await rpc('app_save_branch', { p_id: Number(row.dataset.id), p_code: code, p_name: name, p_status: status }); cu.status = status; saved(); } catch (e) { fail(e); }
       })));
       $$('.del-br').forEach((b) => b.addEventListener('click', once(async () => {
         if (!confirm(`Xóa hẳn chi nhánh ${b.dataset.code}? Chỉ xóa được khi chưa có nhân viên, định biên, lịch nào gắn với chi nhánh này. Nếu đã có dữ liệu, hãy chuyển sang Ngừng hoạt động.`)) return;
@@ -93,13 +93,8 @@ export async function render() {
         ev.preventDefault();
         const f = new FormData(ev.target); const code = String(f.get('code')).trim(); const name = String(f.get('name')).trim();
         if (cat.branches.some((b) => b.code.toLowerCase() === code.toLowerCase())) { alert(`Mã chi nhánh ${code} đã có.`); return; }
-        const order = Math.max(0, ...cat.branches.map((b) => b.sort_order)) + 1;
-        const { data, error } = await sb.from('branches').insert({ code, name, sort_order: order, system_code: code, display_code: code, status: 'Đang hoạt động' }).select().single();
-        if (error) { alert(viError(error)); return; }
-        const first = cat.branches[0];
-        const rows = cat.shifts.map((s) => { const src = first ? cat.bsMap.get(`${first.id}|${s.id}`) : null; return { branch_id: data.id, shift_id: s.id, enabled: src?.enabled || 0, start_time: src?.start_time || null, end_time: src?.end_time || null, sort_order: s.sort_order }; });
-        if (rows.length) await sb.from('branch_shifts').insert(rows);
-        await rpc('app_log', { p_action: 'them_chi_nhanh', p_detail: code });
+        // tệp 353: một lệnh máy chủ thêm chi nhánh + chép giờ ca của chi nhánh đầu tiên + ghi LOG (trước là 3 lệnh rời, rớt mạng giữa chừng thì chi nhánh thiếu ca)
+        try { await rpc('app_save_branch', { p_id: null, p_code: code, p_name: name, p_status: 'Đang hoạt động' }); } catch (e) { alert(viError(e)); return; }
         flash(`Đã thêm chi nhánh ${code}. Hãy kiểm tra giờ ca của chi nhánh này.`); rerender();
       });
       // Ca
@@ -123,8 +118,7 @@ export async function render() {
         if (el.dataset.f === 'enabled' && !enabled) {
           try { if (!(await conLich('Ca này ở cơ sở đã chọn', { p_branch: Number(c.dataset.b), p_shift: Number(c.dataset.s) }))) { el.checked = true; return; } } catch (e) { el.checked = true; fail(e); return; }
         }
-        const { error } = await sb.from('branch_shifts').upsert({ branch_id: Number(c.dataset.b), shift_id: Number(c.dataset.s), enabled: enabled ? 1 : 0, start_time: st || null, end_time: en || null, sort_order: Number(c.dataset.order) || 0 });
-        if (error) fail(error); else saved();
+        try { await rpc('app_save_branch_shift', { p_branch: Number(c.dataset.b), p_shift: Number(c.dataset.s), p_enabled: !!enabled, p_start: st || null, p_end: en || null }); saved(); } catch (e) { fail(e); }   // tệp 353
       }));
       $$('.del-sh').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm(`Xóa hẳn ca ${b.dataset.name}? Chỉ xóa được khi chưa có order, định biên, lịch nào dùng ca này. Nếu đã có dữ liệu, hãy chuyển sang Ngừng sử dụng.`)) return;

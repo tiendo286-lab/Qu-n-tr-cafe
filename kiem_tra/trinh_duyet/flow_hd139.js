@@ -10,7 +10,9 @@ export default async ({ visit, sleep, out }) => {
     await openCreateDialog({ id: 7, name: 'NV07 – Nhân viên cấp 1 thử', branch: 'TEST' });
     const d = document.querySelector('dialog[open]');
     const opts = [...d.querySelectorAll('#dt-emps option')].map((o) => o.value);
-    assert(opts.length === 1 && opts[0] === 'NV05 – Người hướng dẫn thử', 'Gợi ý người hướng dẫn chính phải chỉ có Quản lý: ' + opts.join(', '));
+    // 23/12 (hạng mục 10): dữ liệu giả từ bước 169 có HAI Quản lý (NV05, NV08 – "Quản lý khác") → gợi ý đúng là đủ cả hai, không có NV07 (Cấp 1)
+    const QL = ['NV05 – Người hướng dẫn thử', 'NV08 – Quản lý khác thử'];
+    assert(opts.length === QL.length && QL.every((x) => opts.includes(x)) && !opts.some((x) => /^NV07/.test(x)), 'Gợi ý người hướng dẫn chính phải chỉ có Quản lý: ' + opts.join(', '));
     assert(d.querySelector('[name=hd]').required, 'Ô người hướng dẫn chính phải bắt buộc.');
     assert(/Quản lý/.test(d.querySelector('[name=hd]').closest('label').textContent), 'Nhãn chưa ghi rõ chỉ chọn Quản lý.');
     d.querySelector('[name=hd]').value = 'NV07 – Nhân viên cấp 1 thử';
@@ -18,9 +20,10 @@ export default async ({ visit, sleep, out }) => {
     await waitFor(() => /Quản lý/.test(d.querySelector('#dt-err').textContent), 'Chọn nhân viên Cấp 1 phải bị chặn.');
     d.close();
     const root = await visit('#/dao-tao/phieu?id=1');
-    const f = root.querySelector('[data-f=instructor_id]');
-    const list = document.getElementById(f.getAttribute('list'));
-    assert(list && [...list.options].every((o) => o.value.startsWith('NV05')), 'Ô người hướng dẫn chính trên phiếu gợi ý cả nhân viên không phải Quản lý.');
+    // 23/12 (hạng mục 10): từ bước 169 ô này là hộp chọn #dt-hdc (máy chủ trả sẵn danh sách hdc_choices), không còn ô gõ + danh sách gợi ý
+    const sel = root.querySelector('#dt-hdc'); assert(sel, 'Chủ mở phiếu đào tạo phải có hộp chọn Người hướng dẫn chính (#dt-hdc).');
+    const ds = [...sel.options].filter((o) => o.value).map((o) => o.textContent.trim());
+    assert(ds.length > 0 && ds.every((x) => QL.includes(x)), 'Ô người hướng dẫn chính trên phiếu gợi ý cả nhân viên không phải Quản lý: ' + ds.join(', '));
     const cont = root.querySelector('[data-f=cont_trainer_id]');
     if (cont) assert(document.getElementById(cont.getAttribute('list')).options.length > 1, 'Người đào tạo tiếp vẫn chọn được mọi nhân viên.');
     out.push('ĐẠT người hướng dẫn chính chỉ là Quản lý, bắt buộc khi tạo phiếu');

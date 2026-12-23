@@ -1,4 +1,5 @@
 // Bài thử hàm thuần docs/js/bang_cong_hrm_tinh.js (thẻ "Việc cần làm trên HRM", tệp 296). Chạy: node kiem_tra/bang_cong_hrm_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { docLuongHrm, docMauHrm, dyK, fileHrm, luongGio, maGon, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 
 let n = 0; const hong = [];

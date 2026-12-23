@@ -1,4 +1,5 @@
 // node kiem_tra/chot_thang_sua_het.mjs — tệp 281: nút trên từng dòng + khung ④ Nợ · Thu nợ · Luân chuyển (docs/js/chot_thang_tinh.js)
+import './_dem_jsc.js';   // jsc không có console / process
 import { nutDong, noLc, caThemDuoc } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 const J = (a) => JSON.stringify(a);

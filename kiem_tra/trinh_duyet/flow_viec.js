@@ -1,3 +1,7 @@
+// ⛔ BÀI CŨ — TRANG ĐÃ BỎ (đánh dấu 23/12/2026, hạng mục 10). KHÔNG nằm trong ds_toan_bo.txt, giữ lại để tra.
+// Bài viết cho trang Công việc kiểu cũ (thẻ .tk, bảng .v-tabs / .vr). Từ bước 109 (15/11/2026) Công việc đổi sang
+// Việc của tôi (cv_toi.js) · Tất cả công việc (cv_tat_ca.js) · Bảng phân công; README đã ghi "không dùng flow_viec cũ để kết luận giao diện mới".
+// Ý tương đương trên trang mới: flow_pc109, flow_vt106, flow_vt107, flow_cvno, flow_bg8, flow_bg244, flow_dlg.
 // Luồng Công việc: role=chu (Cần xử lý → giao, các tab trạng thái, yêu cầu làm lại) · role=ql / role=nv (nhắc việc, Nhận việc → Đã xử lý)
 export default async ({ visit, settle, sleep, out }) => {
   const q = new URLSearchParams(location.search);

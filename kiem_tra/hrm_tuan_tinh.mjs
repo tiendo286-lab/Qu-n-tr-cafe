@@ -1,5 +1,6 @@
 // Bài thử hàm thuần docs/js/hrm_tuan_tinh.js (phần 3 đối soát HRM tuần — máy sửa HRM cho tuần đã chốt). Dữ liệu giả, tên giả.
 // Chạy: node kiem_tra/hrm_tuan_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { docLuongHrm, phieuHrm, phieuTrangThai } from '../docs/js/bang_cong_hrm_tinh.js';
 import { bangLuongNgay, khoaChot, khoaChotHrm, khoaNghiViec, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 import { apDungGhep } from '../docs/js/bln_cuoi.js';   // 19/12: ghép mã thử việc → mã HRM (trang làm trước khi lập phiếu / so)

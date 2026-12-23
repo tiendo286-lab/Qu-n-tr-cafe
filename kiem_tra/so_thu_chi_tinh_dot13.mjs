@@ -8,7 +8,9 @@ const ks = (step) => step.map((x) => x.k).join(',');
 const get = (steps, k) => steps.flat().find((x) => x.k === k);
 const base = (o = {}) => ({ id: 7, fabi: { has: true }, bank_ck: 1, cash_mode: 'ca', ql_counted: 5000000, recon_money_done: true, ticks: ['anh'], ...o });
 const run = (ca, x = {}) => dsChecks(ca, { checks: okc, items: [], gaps: [], next: null, last: true, ...x });
-const moi = (id, o = {}) => ({ report_id: 7, t: 'moi', id, who: 'bàn ' + id, kind: 'muon', amount: 20000, left: 20000, sorted: false, ...o });
+// 23/12 (hạng mục 10): từ chặng 6.4 (anh Tiến chốt) nợ KHÁCH HÀNG không cần xếp — chỉ nợ khác (Chủ / Người nhà / Kho tổng) mới vào mục phanloai.
+// Bài viết trước chặng 6.4 nên khoản nợ thử không ghi nhóm (= nợ khách) → nay cho khoản thử là nợ khác (grp 'kho'); ý kiểm giữ nguyên, thêm mục (g) cho nợ khách.
+const moi = (id, o = {}) => ({ report_id: 7, t: 'moi', id, who: 'bàn ' + id, kind: 'muon', amount: 20000, left: 20000, sorted: false, grp: 'kho', ...o });
 
 // (a) ca không có nợ mới → không có mục phanloai
 ok(ks(run(base())[0]) === 'mo,dt,no,anh', 'không truyền debts: bước 1 như cũ');
@@ -38,4 +40,10 @@ let c = dsCtx(D, D.cas[0]);
 ok(c.debts.length === 2 && c.debts[0].id === 1 && c.debts[1].id === 4, 'dsCtx: chỉ lấy nợ mới (t = moi) của đúng ca, mã ca dạng chữ cũng nhận');
 ok(dsCtx({ cas: D.cas, items: [] }, D.cas[0]).debts.length === 0, 'sổ tháng không có ca_debts → mảng rỗng');
 ok(get(dsChecks(D.cas[0], c), 'phanloai').n === 1, 'ghép dsCtx vào dsChecks: còn 1 khoản chưa xếp');
+// (g) chặng 6.4: nợ khách hàng (grp 'khach' hoặc không ghi nhóm) không cần xếp → không sinh mục phanloai, không chặn bước 1
+ok(ks(run(base(), { debts: [moi(1, { grp: 'khach' }), moi(2, { grp: undefined })] })[0]) === 'mo,dt,no,anh', 'chỉ có nợ khách chưa xếp → không hiện mục phanloai');
+s = run(base(), { debts: [moi(1, { grp: 'khach' }), moi(2, { sorted: true })] });
+ok(get(s, 'phanloai').ok === true && get(s, 'phanloai').n === 0 && dsLeft(s)[0] === 0, 'nợ khách chưa xếp + nợ khác đã xếp → mục xong, không đếm nợ khách');
+s = run(base(), { debts: [moi(1, { grp: 'khach' }), moi(2), moi(3, { grp: 'chu' })] });
+ok(get(s, 'phanloai').n === 2, 'chỉ đếm nợ khác chưa xếp (2), bỏ qua nợ khách');
 print('ĐẠT ' + n + ' kiểm tra');

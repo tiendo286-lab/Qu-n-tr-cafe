@@ -1,15 +1,15 @@
 // Cài đặt › Order ca: giờ mở / hết hạn order (lặp lại hằng tuần + giờ riêng từng tuần).
 // Chủ thấy thêm phần cài đặt trang Order ca (lời nhắn, nút chọn nhanh, luật khi gửi + hình xem trước) — order_cai_dat.js, gộp 28/11 theo anh Tiến.
-import { render as rerender } from '../app.js?v=2026.12.23.2';
-import { DOW_LABELS, orderWindow, vnToday, weekLabel } from '../data.js?v=2026.12.23.2';
-import { rpc, sb, sel, viError } from '../sb.js?v=2026.12.23.2';
-import { $$, flash, html } from '../ui.js?v=2026.12.23.2';
+import { render as rerender } from '../app.js?v=2026.12.23.12';
+import { DOW_LABELS, orderWindow, vnToday, weekLabel } from '../data.js?v=2026.12.23.12';
+import { rpc, sel, viError } from '../sb.js?v=2026.12.23.12';
+import { $$, flash, html } from '../ui.js?v=2026.12.23.12';
 
 export const perm = 'cai_gio_order';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function render({ me }) {
-  const cd = me.role === 'chu' ? await (await import('./order_cai_dat.js?v=2026.12.23.2')).renderCfg({ me }) : null;
+  const cd = me.role === 'chu' ? await (await import('./order_cai_dat.js?v=2026.12.23.12')).renderCfg({ me }) : null;
   const [settings, weeks] = await Promise.all([
     sel('settings', 'key, value', (b) => b.like('key', 'order_%')),
     sel('weeks', '*', (b) => b.gte('end_date', vnToday()).order('start_date')),
@@ -60,10 +60,8 @@ export async function render({ me }) {
         const ot = String(f.get('open_time')).trim(), ct = String(f.get('close_time')).trim();
         if (!TIME_RE.test(ot) || !TIME_RE.test(ct)) { alert('Giờ không hợp lệ. Nhập dạng giờ:phút, ví dụ 08:00.'); return; }
         if (cd < od || (cd === od && ct <= ot)) { alert('Giờ hết hạn phải sau giờ mở.'); return; }
-        const rows = [['order_open_dow', String(od)], ['order_open_time', ot], ['order_close_dow', String(cd)], ['order_close_time', ct]].map(([key, value]) => ({ key, value }));
-        const { error } = await sb.from('settings').upsert(rows);
-        if (error) { alert(viError(error)); return; }
-        await rpc('app_log', { p_action: 'sua_gio_order', p_detail: `${od} ${ot} -> ${cd} ${ct}` });
+        // tệp 353: không ghi thẳng bảng — máy chủ kiểm quyền và tự ghi LOG
+        try { await rpc('app_order_rule_save', { p_open_dow: od, p_open_time: ot, p_close_dow: cd, p_close_time: ct }); } catch (e) { alert(viError(e)); return; }
         flash('Đã lưu giờ order lặp lại hằng tuần.'); rerender();
       });
       $$('.week-win').forEach((form) => form.addEventListener('submit', async (ev) => {
@@ -71,14 +69,11 @@ export async function render({ me }) {
         const f = new FormData(form);
         const o = String(f.get('open_at')), c = String(f.get('close_at'));
         if (!o || !c || c <= o) { alert('Giờ hết hạn phải sau giờ mở.'); return; }
-        const { error } = await sb.from('week_order_windows').upsert({ week_id: Number(form.dataset.id), open_at: o.slice(0, 16), close_at: c.slice(0, 16), updated_at: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ') });
-        if (error) { alert(viError(error)); return; }
-        await rpc('app_log', { p_action: 'sua_gio_order_tuan', p_detail: `${form.dataset.id}: ${o} -> ${c}` });
+        try { await rpc('app_order_week_window_save', { p_week: Number(form.dataset.id), p_open: o.slice(0, 16), p_close: c.slice(0, 16) }); } catch (e) { alert(viError(e)); return; }   // tệp 353
         flash('Đã cài giờ riêng cho tuần.'); rerender();
       }));
       $$('.reset-win').forEach((b) => b.addEventListener('click', async () => {
-        const { error } = await sb.from('week_order_windows').delete().eq('week_id', Number(b.dataset.id));
-        if (error) { alert(viError(error)); return; }
+        try { await rpc('app_order_week_window_del', { p_week: Number(b.dataset.id) }); } catch (e) { alert(viError(e)); return; }   // tệp 353 (nay có dòng LOG)
         flash('Tuần dùng lại giờ mặc định.'); rerender();
       }));
     },

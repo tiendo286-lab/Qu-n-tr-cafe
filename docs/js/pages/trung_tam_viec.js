@@ -1,10 +1,10 @@
-import { render as rerender } from '../app.js?v=2026.12.23.2';
-import { vnToday } from '../data.js?v=2026.12.23.2';
-import { rpc } from '../sb.js?v=2026.12.23.2';
-import { dmy, dt } from '../tien.js?v=2026.12.23.2';
-import { $, $$, dialog, flash, html, norm, ROLE_LABELS, str } from '../ui.js?v=2026.12.23.2';
-import { SOURCES, STATES, isOverdue, isSourceTask, sourceLabel, stateOf, validSourceLink } from '../cong_viec.js?v=2026.12.23.2';
-import { PRI, history, STYLE, taskNav, TOPICS, CAT } from './viec.js?v=2026.12.23.2';
+import { render as rerender } from '../app.js?v=2026.12.23.12';
+import { vnToday } from '../data.js?v=2026.12.23.12';
+import { rpc } from '../sb.js?v=2026.12.23.12';
+import { dmy, dt } from '../tien.js?v=2026.12.23.12';
+import { $, $$, dialog, flash, html, norm, ROLE_LABELS, str } from '../ui.js?v=2026.12.23.12';
+import { SOURCES, STATES, isOverdue, isSourceTask, sourceLabel, stateOf, validSourceLink } from '../cong_viec.js?v=2026.12.23.12';
+import { PRI, history, STYLE, taskNav, TOPICS, CAT } from './viec.js?v=2026.12.23.12';
 export const perm = 'hop_giao_viec';
 const F = { q: '', branch: '', person: '', kind: '', state: '', view: 'tasks' };
 const opt = (v, l, s) => html`<option value="${v}" ${String(v) === String(s ?? '') ? 'selected' : ''}>${l}</option>`;

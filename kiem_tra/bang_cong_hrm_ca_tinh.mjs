@@ -2,6 +2,7 @@
 // (Bảng lương theo ngày, Đối soát lương HRM tuần, khoá "Bù vào web"). Chạy: node kiem_tra/bang_cong_hrm_ca_tinh.mjs
 // 17/12/2026: phép "So ca với HRM" của trang Bảng công cũ (soCaHrm, docChamCongHrm) đã bỏ vì không trang nào dùng —
 // bài thử cũ của nó ở tai_lieu/luu_tru/ma_da_bo_2026-12-17/kiem_tra/; các ý dưới giữ lại phần bài cũ kiểm các phép này.
+import './_dem_jsc.js';   // jsc không có console / process
 import { CA_SO, CS_SO, GIO_LECH, PS_NGAN, khungThat, phuCa, psNgan } from '../docs/js/bang_cong_hrm_ca_tinh.js';
 
 let n = 0; const hong = [];
