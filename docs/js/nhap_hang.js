@@ -1,6 +1,6 @@
 // Nhập hàng từ kho tổng (bước 31): đọc phiếu xuất Excel (thẻ nhận hàng kiểu cũ trong phiếu chốt ca đã bỏ, tệp 243)
-import { html } from './ui.js?v=2026.12.23.8';
-import { xlsx, normKey, normText } from './excel.js?v=2026.12.23.8';
+import { html } from './ui.js?v=2026.12.23.13';
+import { xlsx, normKey, normText } from './excel.js?v=2026.12.23.13';
 
 // ---------------------------------------------------------------- Đọc file Excel "Phiếu xuất điều chuyển"
 export const parseNum = (v) => {

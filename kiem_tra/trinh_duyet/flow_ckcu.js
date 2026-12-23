@@ -60,14 +60,19 @@ export default async ({ sleep, out }) => {
     const t2 = txt('#dsm-ckra');
     ok(!rowOf(3) && /Trả hộ Kho tổng → Nợ Kho tổng/.test(t2) && /3\.080\.000/.test(t2), 'lưu xong: phiếu cũ mất, hiện Nợ Kho tổng của ca 3.080.000: ' + t2.slice(0, 220));
     ok(/còn thiếu 83\.000/.test(t2), 'ca vẫn thiếu đúng 83.000 (không đổi tiền của ca)');
-    // 4. Sửa phiếu 4 → Chuyển về quỹ quá phần thiếu: máy chủ (giả) chặn, phiếu cũ còn nguyên
+    // 4. Sửa phiếu 4 → Chuyển về quỹ mà máy chủ (giả) từ chối lúc ghi lại: báo lỗi trong hộp, phiếu cũ còn nguyên.
+    //    Sửa bài 23/12 (hạng mục 10): trước đây dùng lỗi "số lớn hơn phần thiếu" — tệp 308 (14/12) đã bỏ chặn đó;
+    //    nay dùng lỗi còn hiệu lực: tháng vừa bị CHỐT trong lúc hộp Sửa đang mở.
     $('#dsm-ckra [data-ckfix="4"]').click(); d = await wait(() => dlg()?.querySelector('input[name=loai]') && dlg());
     pick(d, 'quy'); await sleep(100);
     ok(seen(d.querySelector('fieldset[data-for=quy]')) && !seen(d.querySelector('[data-for=chi]')), 'đổi sang Chuyển về quỹ: hiện chọn tháng, ẩn nhóm chi');
-    d.querySelector('input[name=month][value="2026-12"]').checked = true; set(d.querySelector('[name=amt]'), '9.999.999');
+    window.__VQ[ID].months.find((m) => m.month === '2026-11').closed = true;   // tháng 11 vừa chốt sau khi hộp mở
+    d.querySelector('input[name=month][value="2026-11"]').checked = true;
+    const nDoi = calls('app_ca_bank_out_doi').length;
     set(d.querySelector('[name=reason]'), 'thử'); d.querySelector('form').requestSubmit(); await sleep(600);
-    ok(/lớn hơn phần chuyển khoản còn thiếu/.test(d.querySelector('.dsm-err2')?.innerText || ''), 'quá phần thiếu: báo lỗi trong hộp: ' + (d.querySelector('.dsm-err2')?.innerText || '').slice(0, 120));
+    ok(calls('app_ca_bank_out_doi').length === nDoi + 1 && /đã CHỐT/.test(d.querySelector('.dsm-err2')?.innerText || ''), 'máy chủ từ chối (tháng đã chốt): báo lỗi trong hộp: ' + (d.querySelector('.dsm-err2')?.innerText || '').slice(0, 120));
     d.querySelector('[data-x]').click(); await sleep(300);
+    window.__VQ[ID].months.forEach((m) => { m.closed = false; });
     await go(`#/ca/doi-soat?id=${ID}&tab=tien&t=${Date.now()}`, '#dsm-ckra');
     ok(!!rowOf(4), 'lỗi khi ghi lại → phiếu cũ còn nguyên');
     // 5. Sửa phiếu 6 (chi phí quán) → khoản chi chuyển khoản của ca, có nhóm

@@ -1,5 +1,6 @@
 // Bài thử hàm thuần docs/js/bln_nguoi_tinh.js (Chốt lương theo ngày — thẻ Theo nhân viên, mỗi lần một người, phần việc 13).
 // Mã, tên, số tiền đều giả. Chạy: node kiem_tra/bln_nguoi_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { dsNguoi, motNguoi, ngayDoc, quetThang } from '../docs/js/bln_nguoi_tinh.js';
 
 let n = 0; const hong = [];

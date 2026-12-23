@@ -1,4 +1,5 @@
 // node kiem_tra/chot_thang_mau.mjs — Chốt tháng xếp theo màu (thiết kế 07/12/2026): việc đỏ / vàng / xanh, dòng Còn thiếu không trùng, màu từng khung
+import './_dem_jsc.js';   // jsc không có console / process
 import { xepMau, missHien, MISS_VIEC, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 

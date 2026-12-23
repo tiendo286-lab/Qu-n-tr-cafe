@@ -1,4 +1,5 @@
 // node kiem_tra/chot_thang_tinh.mjs — phần tính của trang Chốt tháng (docs/js/chot_thang_tinh.js)
+import './_dem_jsc.js';   // jsc không có console / process
 import { phepTinh, hangMuc, goiLech, phanTramChu, phanTram } from '../docs/js/chot_thang_tinh.js';
 let ok = 0, bad = 0; const dat = (t, c, x) => { if (c) ok++; else { bad++; console.log('  HỎNG', t, JSON.stringify(x)); } };
 const it = (id, book, pm, col, amount, o = {}) => ({ id, book, pm, col, amount, src: 'x', ...o });

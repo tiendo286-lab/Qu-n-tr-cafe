@@ -40,7 +40,8 @@ export default async ({ sleep, out }) => {
     const lr = rows.find((r) => r.dataset.kind === 'lech');
     ok(!lr || !!$('[data-golech]', lr) || (($('a', lr)?.getAttribute('href') || '').includes('cot=lech')), '2. lệch chờ xử lý: nút Xử lý ↓ tới khung Chênh lệch (ngoài ca: sổ lọc Chênh lệch)');
     const cr = rows.find((r) => r.dataset.kind === 'cat');
-    { const h = ($('a', cr)?.getAttribute('href') || ''); ok(!cr || /#\/quan-ly\/chot-thang\?.*xem=khong/.test(h) || /#\/ca\/doi-soat\?id=/.test(h) || (h.includes('tab=chi') && h.includes('loc=st')), `2. chi chưa phân loại: Chọn mục › (Chốt tháng) / Mở ca › / Sổ chi lọc Chưa phân loại (${h})`); }
+    // 23/12 (hạng mục 10): tệp 290 (08/12, bỏ "Không tính") đổi đường Chọn mục › từ xem=khong sang xem=xep (Bảng chi phí ở Chốt tháng)
+    { const h = ($('a', cr)?.getAttribute('href') || ''); ok(!cr || /#\/quan-ly\/chot-thang\?.*xem=xep/.test(h) || /#\/ca\/doi-soat\?id=/.test(h) || (h.includes('tab=chi') && h.includes('loc=st')), `2. chi chưa phân loại: Chọn mục › (Chốt tháng) / Mở ca › / Sổ chi lọc Chưa phân loại (${h})`); }
     const qr = rows.filter((r) => r.dataset.kind === 'qn');
     ok(qr.every((r) => (role === 'chu') === !!$('[data-qnok]', r)), `2. khoản chờ Chủ nhận: ${role === 'chu' ? 'Chủ có' : 'không phải Chủ không có'} nút Đã nhận tiền`);
     // 3. Ai còn nợ: khung đầy đủ #stc-no — kiểm ở flow_stc_gop phần C (04/12)

@@ -120,3 +120,5 @@ cp "$D/flow_t266.js" "$D/flow_t273g.js" "$W/test/"   # 02–03/12: Order / Lịc
 cp "$D/flow_ft331.js" "$W/test/"   # 22/12: Chốt ca báo đỏ khi quá 1 ngày chưa có file Fabi (tệp 331)
 cp "$D/flow_quyen345.js" "$W/test/"   # 23/12: người không có ca ở quán đó ngày đó — dòng báo "phần tiền được ẩn" ở Chốt ca và phiếu ca (tệp 345)
 cp "$D/flow_phien349.js" "$W/test/"   # 23/12: mật khẩu 8 ký tự + phiên đã đăng xuất hết dùng ngay (tệp 349)
+cp "$D/flow_lg352.js" "$W/test/"   # 23/12: "ca nghỉ" một nguồn ở Bảng công và Duyệt theo buổi › Theo người (tệp 352)
+cp "$D/flow_dn257.js" "$W/test/"   # 23/12: bài cũ (bước 257) chưa được chép — canh gác thêm

@@ -1,6 +1,7 @@
 // Bài thử docs/js/bln_kiem.js (Chốt lương theo ngày, phần việc 7): sau khi máy lấy file HRM mới, so số HRM của từng ngày đã chốt với số lúc chốt
 // rồi ghi kết quả một lần (app_bln_kiem_ghi). Máy chủ và số liệu tháng đều giả; mã, tên, số tiền giả.
 // Chạy: node kiem_tra/bln_kiem.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import { kiemThang } from '../docs/js/bln_kiem.js';
 import { soChot } from '../docs/js/bln_ngay_tinh.js';
 

@@ -4,7 +4,7 @@
 Kho tổng / người nhà cầm tiền của ca (tiền mặt hoặc chuyển khoản ra khỏi tài khoản) phải ghi đúng là **công nợ** của đúng người, vào đúng nhóm ở tab Công nợ, ngay lúc chốt ca hoặc kiểm tra — không phải sang tab Công nợ đổi nhóm, và phiếu ca sau không nhắc thu nhầm.
 
 ## Anh chốt (17/11)
-- Dòng **Báo nợ** có menu **Người nợ**: **Khách** (gõ tên khách) + những người nợ khác (vd Tiến, Phương Anh, Kho Tổng).
+- Dòng **Báo nợ** có menu **Người nợ**: **Khách** (gõ tên khách) + những người nợ khác (vd Chủ, quản lý B, Kho Tổng).
 - **Nhân viên cũng chọn được** khi chốt ca (đổi quy định bước 95 "nhân viên chỉ ghi nợ khách hàng").
 - **Mọi khoản tiền trong ca** (Thu / Chi) **sửa được thành công nợ** — ở phiếu chốt ca và ở bước Kiểm tra.
 

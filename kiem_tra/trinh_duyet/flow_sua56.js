@@ -1,3 +1,6 @@
+// ⛔ BÀI CŨ — TRANG ĐÃ BỎ (đánh dấu 23/12/2026, hạng mục 10). KHÔNG nằm trong ds_toan_bo.txt, giữ lại để tra.
+// Bài mở trang Đối soát ca CŨ (#/quan-ly/doi-soat/ca, nút "Sửa" từng mục, mục khác nhạt + khoá). Trang cũ bỏ hẳn 29/11/2026;
+// luật mới (tệp 173): sửa tự do tới khi Hoàn thành, Hoàn thành gộp. Ý tương đương trên trang mới: flow_dsm2, flow_dsm3, flow_dsm4.
 // Bước 56: đối soát — sửa từng mục. Ca khớp hết → duyệt → hoàn thành; bấm "Sửa" mục Bàn giao → chỉ mục đó mở, các mục khác nhạt + khoá;
 // duyệt lại → phiếu tự hoàn thành. role=chu (confirm=1, điện thoại)
 export default async ({ sleep, out }) => {

@@ -1,5 +1,6 @@
 // Bài thử hàm thuần docs/js/bln_ngay_tinh.js (Chốt lương theo ngày — phép tính trang ngày, Task 3). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_ngay_tinh.mjs
+import './_dem_jsc.js';   // jsc không có console / process
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
   nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh, khoaBuCa,

@@ -1,3 +1,4 @@
+-- KHÔNG CHẠY TỆP NÀY (ghi 23/12/2026): tệp chưa từng chạy thật, không có trong sổ app_migrations; đã thay bằng tệp 191 (chạy thật 27/11/2026).
 -- Tăng tốc Sổ thu chi tháng (24/11/2026, sau khi anh Tiến cho làm "từng việc"; đã báo anh trước vì app_stc_month thuộc vùng khoá).
 -- Đổi ĐÚNG 1 DÒNG trong app_stc_month: cột "b" của mỗi ca lấy bằng app__kt_bank_sum (tệp 169) thay cho app__kt_bank_json.
 -- Vì sao: trong app_stc_month, r.b chỉ được dùng ở một chỗ (tính real_ck = chuyển khoản ngân hàng nhận của ca) với đúng 3 khoá

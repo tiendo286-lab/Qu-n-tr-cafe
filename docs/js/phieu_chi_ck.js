@@ -1,9 +1,9 @@
 // Bước 54: phiếu chi chuyển khoản ngay ở trang Đối soát ca — chuyển khoản lệch vì tiền đi ra khỏi tài khoản
 // (chi phí của quán → Thu chi; chủ / quản lý rút → Sổ quỹ). Số tiền tự cộng vào "tiền chuyển ra" của tài khoản ở ca đó.
-import { rpc } from './sb.js?v=2026.12.23.8';
-import { khoaNut } from './hoi_trung.js?v=2026.12.23.8';
-import { bindMoneyInputs, fmt, parseMoney, signed, vnd } from './tien.js?v=2026.12.23.8';
-import { dialog, html, showSaved, str } from './ui.js?v=2026.12.23.8';
+import { rpc } from './sb.js?v=2026.12.23.13';
+import { khoaNut } from './hoi_trung.js?v=2026.12.23.13';
+import { bindMoneyInputs, fmt, parseMoney, signed, vnd } from './tien.js?v=2026.12.23.13';
+import { dialog, html, showSaved, str } from './ui.js?v=2026.12.23.13';
 
 const KIND = { chi_phi: 'Chi phí của quán', rut_quy: 'Chủ / quản lý rút tiền' };
 
@@ -21,7 +21,7 @@ export function openBankOut(reportId, D, onDone) {
     ${acc.length ? '' : html`<div class="alert warn">Chưa tài khoản nào có số dư của ca này — kế toán nhập số dư trước.</div>`}
     <label class="pc-f"><span>Số tiền</span><input class="input money" name="amt" inputmode="numeric" autocomplete="off" value="${gap < 0 ? fmt(-gap) : ''}"></label>
     <label class="pc-f pcc-cat"><span>Nhóm chi</span><select class="input" name="cat"><option value="">— Chọn nhóm chi —</option>${(D.categories || []).filter((c) => !/kho tổng/i.test(c.name || '')).map((c) => html`<option value="${c.id}">${c.name}</option>`)}</select></label>
-    <label class="pc-f"><span>Nội dung</span><input class="input" name="note" placeholder="vd: trả tiền đá / anh Tùng rút" autocomplete="off"></label>
+    <label class="pc-f"><span>Nội dung</span><input class="input" name="note" placeholder="vd: trả tiền đá / quản lý rút" autocomplete="off"></label>
     <div class="pcc-err"></div>
     <div class="toolbar" style="justify-content:flex-end;gap:8px"><button type="button" class="btn sm secondary pcc-x">Huỷ</button><button class="btn sm" type="submit" ${acc.length ? '' : 'disabled'}>Lưu phiếu chi</button></div>
   </form>`);

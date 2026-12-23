@@ -1,12 +1,12 @@
 // Trang Cam kết (tệp 207, anh Tiến chốt 29/11/2026): Kế toán / người quản lý nhân viên xem ai đã ký, ai chưa, ai quá hạn,
 // tiến trình đọc nội quy của từng người; đánh dấu người ký bản giấy, lưu ảnh bản giấy (tệp 189), xem chữ ký người ký trên web.
 // Nhân viên tự ký ở trang Nội quy sau khi đọc đủ; trang này tự cập nhật.
-import { render as rerender } from '../app.js?v=2026.12.23.8';
-import { rpc } from '../sb.js?v=2026.12.23.8';
-import { dmy } from '../tien.js?v=2026.12.23.8';
-import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.23.8';
-import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.12.23.8';
-import { kyView } from '../ky_tay.js?v=2026.12.23.8';
+import { render as rerender } from '../app.js?v=2026.12.23.13';
+import { rpc } from '../sb.js?v=2026.12.23.13';
+import { dmy } from '../tien.js?v=2026.12.23.13';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.23.13';
+import { CK_CSS, ckDrop, ckUpload, ckView } from '../cam_ket_anh.js?v=2026.12.23.13';
+import { kyView } from '../ky_tay.js?v=2026.12.23.13';
 
 export const perm = ['ke_toan', 'quan_ly_nhan_vien'];
 const PHAT = '50.000đ';        // mức phạt anh Tiến chốt 29/11/2026 — web chỉ nhắc, không tự trừ tiền
@@ -94,7 +94,7 @@ export async function render({ params }) {
             return html`<span class="pill ${c ? (docDueAll(d) < D.today ? 'off' : 'warn') : 'ok'}">${d.title} · bản ${d.version} · ${c ? `${c} chưa đọc · hạn ${dmy(docDueAll(d))}` : 'đủ'}</span>`; })}</div></details></div>
         <div class="toolbar" style="gap:8px">
           <nav class="seg ckq-seg" aria-label="Lọc">${Object.entries(LOC).map(([k, l]) => html`<a class="${k === loc ? 'on' : ''}" data-loc="${k}" href="#/cam-ket?loc=${k}">${l} ${n(k)}</a>`)}</nav>
-          <input class="input" id="ckq-q" type="search" placeholder="Tìm mã hoặc tên" style="max-width:240px"></div>
+          <input class="input" id="ckq-q" type="search" placeholder="Tìm mã hoặc tên" aria-label="Tìm mã hoặc tên" style="max-width:240px"></div>
         <div class="st-meta" id="ckq-count">${rows.length} nhân viên</div>
         ${rows.length ? rows.map(card) : html`<div class="card">Không có nhân viên nào trong mục này.</div>`}
       </div>`,
