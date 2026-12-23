@@ -107,6 +107,8 @@ export default async ({ sleep, out }) => {
     await next(); await sleep(1800);
     const R = await rpc('app_ca_get', { p_id: id });
     ok(R.status === 'hoan_thanh', `15. GỬI → phiếu hoàn thành (${R.status})`);
+    await wait('#cx-ok', 60); ok(location.hash === '#/ca/xong?id=' + id && /chốt ca thành công/i.test(txt('#cx-ok')) && !!$('#cx-tai'), `15b. GỬI → trang Chốt ca thành công có nút Tải ảnh (${location.hash})`);
+    wide('15b. trang Chốt ca thành công');
     ok((R.handover || []).length === 1 && Number(R.reported_transfer) === 2900000 && Number(R.pos_cash) === 2000000 && Number(R.cash_counted) === 3020000,
       `16. máy chủ lưu đúng: 1 việc bàn giao, hotline 2.900.000, tiền mặt 2.000.000, tổng tiền 3.020.000 (${(R.handover || []).length} · ${R.reported_transfer} · ${R.pos_cash} · ${R.cash_counted})`);
     ok((R.debts || []).some((d) => d.table_name === 'Anh Nam (thử)' && Number(d.amount) === 50000 && d.kind === 'muon'), `17. khoản Nợ TM 50.000 của "Anh Nam (thử)" được lưu (${(R.debts || []).map((d) => d.table_name + ' ' + d.amount + ' ' + d.kind).join(', ')})`);

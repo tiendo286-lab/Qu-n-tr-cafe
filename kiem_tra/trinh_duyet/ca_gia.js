@@ -246,6 +246,9 @@ export function makeCa(T, me) {
         money_items: MONEY, results: Object.fromEntries(MONEY.filter((it) => RES[r.id + '|' + it]).map((it) => [it, RES[r.id + '|' + it]])),
         shortfalls: SF.filter((k) => k.report_id === r.id && k.status !== 'huy').map((k) => ({ ...k, employee: `${emp(k.employee_id).code} – ${emp(k.employee_id).name}` })),
         money: r.status === 'hoan_thanh' && me.perms.doi_soat ? money(r.id) : null,
+        // tệp 356: kết quả khớp / lệch cho người có tên trong ca hoặc người gửi phiếu (trang Chốt ca thành công); window.__CU356 = máy chủ chưa chạy tệp 356
+        ...(r.status === 'hoan_thanh' && !window.__CU356 && (r.completed_by === me.account_id || T.shift_report_staff.some((x) => x.report_id === r.id && x.employee_id === me.employee_id))
+          ? (({ tm_left, ck_left, bank_ok, bank_received }) => ({ ket_qua: { tm_left, ck_left, bank_ok, bank_received } }))(money(r.id)) : {}),
         moves: T.shift_report_moves.filter((m) => m.report_id === r.id),
         staff: T.shift_report_staff.filter((x) => x.report_id === r.id).map((x) => ({ ...x, code: emp(x.employee_id).code, name: emp(x.employee_id).name, rank: emp(x.employee_id).rank, pay_cash: !!emp(x.employee_id).pay_cash,
           sched: x.source === 'lich' ? ((T.sched_fx || []).find((f) => f.employee_id === x.employee_id) || null) : null })),
@@ -262,7 +265,7 @@ export function makeCa(T, me) {
         checks: Object.fromEntries(T.shift_report_checks.filter((c) => c.report_id === r.id).map((c) => [c.item, { by: name(c.checked_by), at: c.checked_at }])),
         check_items: ITEMS, end_at: `${r.work_date} 23:00`, can_xoa_nham: ['chu', 'qlt', 'ql_tong'].includes(me.system_role || me.role) && r.status === 'dang_chot', tm_ids: T.shift_report_staff.filter((x) => x.report_id === r.id && (emp(x.employee_id).pay_cash || emp(x.employee_id).is_outsider || (emp(x.employee_id).status === 'Ngừng làm' && x.source !== 'lich'))).map((x) => x.employee_id), forced_start: forced(r), can_edit: r.status === 'dang_chot', can_recon: !!me.perms.doi_soat && r.status === 'hoan_thanh' && !(me.role !== 'chu' && new URLSearchParams(location.search).get('noassign')), recon_note: me.role !== 'chu' && new URLSearchParams(location.search).get('noassign') && r.status === 'hoan_thanh' ? 'Chỉ quản lý đối soát cơ sở này (Bảng phân công), Quản lý tổng hoặc Chủ kiểm tra / sửa được phiếu này.' : null, can_reopen: !!me.perms.mo_lai_phieu_ca && r.status === 'hoan_thanh' };
       // tệp 345: người ngoài ca (&ngoaica=1) → ẩn cả phần tiền, phiếu đang chốt lẫn đã gửi (như app__ca_get_loc mới)
-      return anTien(r) ? { ...o, an_tien: true, an_bot: true, an_doanh_thu: true, moves: [], move_notes: [], debts: [], open_debts: [], recon_debts: [], results: {},
+      return anTien(r) ? { ...o, ket_qua: undefined, an_tien: true, an_bot: true, an_doanh_thu: true, moves: [], move_notes: [], debts: [], open_debts: [], recon_debts: [], results: {},
         ...Object.fromEntries(TIEN_AN.map((k) => [k, null])), staff: o.staff.map((x) => ({ ...x, pay_cash: 0, cash_paid: null, time_in: null, time_out: null })),
         shortfalls: o.shortfalls.filter((k) => Number(k.employee_id) === Number(me.employee_id)) } : o;
     },

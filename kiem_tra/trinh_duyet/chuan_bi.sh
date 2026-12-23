@@ -122,3 +122,4 @@ cp "$D/flow_quyen345.js" "$W/test/"   # 23/12: người không có ca ở quán 
 cp "$D/flow_phien349.js" "$W/test/"   # 23/12: mật khẩu 8 ký tự + phiên đã đăng xuất hết dùng ngay (tệp 349)
 cp "$D/flow_lg352.js" "$W/test/"   # 23/12: "ca nghỉ" một nguồn ở Bảng công và Duyệt theo buổi › Theo người (tệp 352)
 cp "$D/flow_dn257.js" "$W/test/"   # 23/12: bài cũ (bước 257) chưa được chép — canh gác thêm
+cp "$D/flow_ccx356.js" "$W/test/"   # 23/12: trang Chốt ca thành công + tải ảnh phiếu (tệp 356)
