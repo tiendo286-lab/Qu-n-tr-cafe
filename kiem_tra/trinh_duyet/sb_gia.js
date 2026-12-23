@@ -183,6 +183,17 @@ async function rpc1(name0, args = {}) {
   if (VA && VA_WRITE.test(name)) throw new Error('Đang xem như người khác — chỉ xem, không lưu được.');   // giả CSDL chỉ đọc (sb.js thật đổi lỗi read-only sang câu này)
   if (CA[name]) return CA[name](args);
   if (name === 'app_me') return ME;
+  // 23/12 (trang Thông báo): lệnh cũ đánh dấu HẾT tin của tôi (như máy chủ thật); lệnh mới chỉ đánh dấu khoảng id đã hiện, trả về số tin còn chưa đọc
+  if (name === 'app_notifications_read') { T.notifications.forEach((n) => { if (n.account_id === ME.account_id && !n.read_at) n.read_at = '2026-11-05 10:00:00'; }); return null; }
+  if (name === 'app_notifications_read_range') { T.notifications.forEach((n) => { if (n.account_id === ME.account_id && !n.read_at && n.id >= args.p_from && n.id <= args.p_to) n.read_at = '2026-11-05 10:00:00'; });
+    return T.notifications.filter((n) => n.account_id === ME.account_id && !n.read_at).length; }
+  if (name === 'app_viec_dem') {   // tệp 348: số đỏ Việc — máy chủ thật đếm bằng SQL, bài kiem_tra/viec_dem_348.mjs so từng tài khoản; ở đây đếm từ đúng các nguồn giả (gọi thẳng, không ghi vào __LOG)
+    const { collectWork } = await import('./hom_nay_viec.js'); const g = (n, a) => { try { return CA[n] ? CA[n](a || {}) : null; } catch (_) { return null; } };
+    const nv = !!ME.perms?.nhan_viec, pc = nv ? g('app_pc_mine') : { tasks: [], gv: [] }, training = g('app_dt_work_list', { p_mine: true });
+    const W = collectWork({ now: '2026-11-05 10:00:00', pc, training, ka: ME.employee_id ? g('app_ka_mine') : [], todo: (g('app_home_todo')?.items || []).filter((x) => x.key !== 'sao_luu_hong'), today: g('app_today_me'), more: g('app_today_more') },
+      { jobName: () => '', pcDue: () => null, gvDue: () => null, rstate: () => 1, curStep: () => null });
+    return { viec: nv ? (pc?.tasks || []).length + (pc?.gv || []).length + (training?.rows || []).length : 0, hom_nay: args.p_hom_nay === false ? null : W.items.length };
+  }
   if (name === 'app_published_weeks') { const ids = new Set((T.schedule_published || []).map((p) => p.week_id)); return (T.weeks || []).filter((w) => ids.has(w.id)).sort((a, b) => (a.start_date < b.start_date ? -1 : 1)).map((w) => ({ ...w })); }   // bước 134
   if (name === 'app_sys_overview') return { plan: 'Free', db_bytes: 25165824, db_limit: 524288000, storage: { 'phieu-ca': { bytes: 3145728, files: 12 } }, storage_bytes: 3145728, storage_limit: 1073741824, ram: null, egress: null, now: '2026-11-07 02:10:00',
     current: { version: '2026.11.07', released_at: '2026-11-07 02:10', released_by: 'Claude (theo yêu cầu anh Tiến)', added: ['Tab LOG'], changed: ['Gộp menu'], fixed: ['Sửa đếm'], removed: ['Họp'] } };
