@@ -154,6 +154,8 @@ const goodRow = (g, ed) => html`<div class="pc-line gd-row">
   <input class="input sm gd-qty" placeholder="Số lượng thiếu" aria-label="Số lượng thiếu" value="${g.qty || ''}" style="width:130px" ${ed ? '' : 'disabled'}>
   ${ed ? html`<button type="button" class="btn sm secondary danger pc-del" aria-label="Xóa mặt hàng">×</button>` : ''}</div>`;
 
+// 23/12: phiếu đã gửi → dòng dẫn sang trang "Chốt ca thành công" (xem lại, tải ảnh phiếu gửi HRM — cả ca cũ)
+const xongVao = (R) => (R && R.status === 'hoan_thanh' ? html`<a class="alert ok cx-vao" href="#/ca/xong?id=${R.id}" style="display:block;text-decoration:none;margin:0 0 12px;overflow-wrap:anywhere">✓ Đã gửi phiếu${R.completed_at ? html` lúc <b>${String(R.completed_at).slice(11, 16)}</b>` : ''}. <b>Xem trang Chốt ca thành công ›</b></a>` : '');
 export async function render({ params }) {
   const id = Number(params.id);
   if (!id) return { title: 'Phiếu chốt ca', html: html`<div class="card">Thiếu mã phiếu. <a href="#/ca">Về danh sách ca</a></div>` };
@@ -526,7 +528,7 @@ export async function render({ params }) {
       <div class="st-meta">${odOpen.slice(0, 4).map((d) => `${noName(d)} ${fmt(d.amount)}`).join(' · ')}${odOpen.length > 4 ? ' · …' : ''} — khách trả thì bấm "Khách đã trả" ở mục 4 (${wizard ? 'bước Tiền: thu chi' : 'Khách chưa thanh toán'}).</div></div>` : '';
   return {
     title: `Chốt ca ${R.shift} ${R.branch_code}`,
-    html: html`${STYLE}${HD_CSS}${DT_CSS}${SHIFT_CSS}<div class="${''}">${head}${''}${nhacNo}<form id="pc-form" class="stack pc ${wizard ? 'wz' : ''} ${''}" onsubmit="return false" ${''}>${body}</form>${''}</div>`,
+    html: html`${STYLE}${HD_CSS}${DT_CSS}${SHIFT_CSS}<div class="${''}">${head}${xongVao(R0)}${nhacNo}<form id="pc-form" class="stack pc ${wizard ? 'wz' : ''} ${''}" onsubmit="return false" ${''}>${body}</form>${''}</div>`,
     mount() { return mount(R, ed, C, { R0, wizard, P, PT, edH, KT }); },
   };
 }

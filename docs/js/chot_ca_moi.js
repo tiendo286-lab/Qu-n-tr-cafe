@@ -662,7 +662,7 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
           try { sessionStorage.setItem(key, JSON.stringify({ step: 1 })); } catch (_) { /* bỏ qua */ }
           flash('Bạn đã nhận lại việc chốt ca này.'); rerender();
         }));
-        $('#cm-nh-done')?.addEventListener('click', () => busy(async () => { const r = await rpc('app_ca_part_done', { p_id: R.id, p_part: 'nhan_hang', p_on: true }); flash(r.completed ? 'Phiếu đã hoàn thành.' : 'Đã xong phần nhận hàng.'); rerender(); }));
+        $('#cm-nh-done')?.addEventListener('click', () => busy(async () => { const r = await rpc('app_ca_part_done', { p_id: R.id, p_part: 'nhan_hang', p_on: true }); if (r.completed) { go('/ca/xong?id=' + R.id); return; } flash('Đã xong phần nhận hàng.'); rerender(); }));   // 23/12: phiếu gửi xong → trang Chốt ca thành công
         $('#cm-undo')?.addEventListener('click', () => busy(async () => {
           await rpc('app_ca_part_done', { p_id: R.id, p_part: 'tien', p_on: false }); await rpc('app_ca_part_done', { p_id: R.id, p_part: 'nhan_su', p_on: false }).catch(() => {});
           try { sessionStorage.setItem(key, JSON.stringify({ step: STEPS.length - 1 })); } catch (_) { /* bỏ qua */ }
@@ -693,7 +693,8 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
           if (!(await coSoDung())) return;   // tệp 335: hỏi lần cuối nếu chưa trả lời (nhảy thẳng tới bước cuối)
           const r = await rpc('app_ca_submit_unified', { p_id: R.id, p_gaps: V.gaps, p_categories: V.moves.filter((m) => m.kind !== 'doi_tien').map((m) => ({kind:m.kind,amount:m.amount,note:(m.note || '').trim(),category:m.category || null,ly_do:(m.ly_do || '').trim() || null})) });
           N?.tat(); try { sessionStorage.removeItem(key); } catch (_) { /* bỏ qua */ }
-          flash(r.self_reconciled ? 'Đã gửi và hoàn thành đối soát. Nghỉ / làm thay tiếp tục nhắc trong Công việc.' : r.completed ? 'Đã gửi phiếu chốt ca. Quản lý sẽ đối soát.' : 'Đã gửi phần chốt ca.');
+          if (r.completed) { if (r.self_reconciled) flash('Đã gửi và hoàn thành đối soát. Nghỉ / làm thay tiếp tục nhắc trong Công việc.'); go('/ca/xong?id=' + R.id); return; }   // 23/12: trang Chốt ca thành công
+          flash('Đã gửi phần chốt ca.');
           rerender();
         }));
         // bước 1
