@@ -72,12 +72,13 @@ export default async ({ sleep, out }) => {
     // ---------- A4. lọc Nợ của ai / Chênh lệch
     await go(`${U}&tab=chi&pm=ck`, '.stc-day');
     const noSel = $('select[data-lf="no"]');
-    ok(!!noSel && [...noSel.options].some((o) => o.value === 'g:khach') && [...noSel.options].some((o) => o.value === 'g:kho') && [...noSel.options].some((o) => o.value === 'p:Anh Dũng'), 'A4. ô "Nợ của ai" có Khách, Kho tổng, từng người');
+    const noV = noSel ? [...noSel.options].map((o) => o.value) : [];   // 23/12 anh Tiến: chỉ Khách, Kho tổng + người nợ có tên đã lưu (không tên ghi tay của khoản khách, không nhóm Chủ / Người nhà)
+    ok(JSON.stringify(noV) === JSON.stringify(['', 'g:khach', 'g:kho', 'p:Chủ thử']), `A4. ô "Nợ của ai" chỉ có Khách, Kho tổng, người nợ đã lưu (${noV.join(' · ')})`);
     ok(!!$('select[data-lf="cl"]'), 'A4. có ô lọc Chênh lệch');
-    await setSel('no', 'p:Anh Dũng'); await wait('.stc-locrow');
+    await setSel('no', 'g:khach'); await wait('.stc-locrow');
     const rows = $$('.stc-flat .stc-it');
-    ok(rows.length === 2 && rows.every((r) => /anh dũng/i.test(tx(r))), `A4. lọc Anh Dũng còn đúng 2 khoản cho nợ (${rows.length})`);
-    ok($$('.stc-locrow .stc-chip').some((c) => /anh dũng/i.test(tx(c))), 'A4. dòng Đang lọc có chip Anh Dũng ✕');
+    ok(rows.length >= 2 && rows.filter((r) => /anh dũng/i.test(tx(r))).length === 2 && rows.every((r) => r.querySelector('.stc-tag.k-cho')), `A4. lọc Khách có 2 khoản cho nợ Anh Dũng, chỉ khoản cho nợ (${rows.length})`);
+    ok($$('.stc-locrow .stc-chip').some((c) => /khách/i.test(tx(c))), 'A4. dòng Đang lọc có chip Khách ✕');
     await setSel('cl', 'con');
     ok(!$$('.stc-flat .stc-it').length, 'A4. thêm lọc Chênh lệch còn → 0 khoản (giao điều kiện)');
     const clr = $('#stc-lfclr'); if (clr) { clr.click(); await sleep(800); }
@@ -97,7 +98,7 @@ export default async ({ sleep, out }) => {
       fits('dòng hiện đủ nội dung');
     }
     {   // A7. lọc chồng: ô Loại (cot=) + Nợ của ai → dòng Đang lọc có ✕ cho ô Loại; Bỏ hết xoá cả ô Loại; nút ⚙ Lọc đếm cả Nợ của ai
-      await go(`${U}&tab=chi&pm=ck&cot=no`, '.stc-tabs'); await setSel('no', 'p:Anh Dũng');
+      await go(`${U}&tab=chi&pm=ck&cot=no`, '.stc-tabs'); await setSel('no', 'g:khach');
       const chips = $$('.stc-locrow [data-unloc]').map((b) => b.dataset.unloc);
       ok(chips.includes('cot') && chips.includes('no'), `A7. Đang lọc có ✕ cho ô Loại và Nợ của ai (${chips.join(',')})`);
       ok(/\(\d\)/.test(tc($('.stc-fbtn'))), `A7. nút ⚙ Lọc đếm cả Nợ của ai (${tc($('.stc-fbtn'))})`);
