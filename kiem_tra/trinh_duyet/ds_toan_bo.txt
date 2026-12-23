@@ -1,6 +1,7 @@
 # BỘ THỬ TOÀN BỘ — phần dùng DỮ LIỆU THƯỜNG (lập 23/12/2026, hạng mục 10 "Canh gác").
 # Chạy:  ~/Milano_tien_ich/chay_thu.sh <thư mục kho> kiem_tra/trinh_duyet/ds_toan_bo.txt 3
-# Mỗi dòng chạy cả máy tính lẫn điện thoại 390px. Lần lập (web 2026.12.23.5): 377 dòng của 195 tệp bài = 754 lượt, ĐẠT hết.
+# Mỗi dòng chạy cả máy tính lẫn điện thoại 390px. Lần lập: 382 dòng của 197 tệp bài = 764 lượt, ĐẠT hết
+#   (chạy đủ cả bộ ở bản web 2026.12.23.5; chạy lại 98 dòng liên quan + 5 dòng bài mới ở bản 2026.12.23.10).
 # Phần dùng dữ liệu đào tạo giả: ds_toan_bo_dao_tao.txt. Bài tính thuần: sh kiem_tra/chay_tinh.sh.
 #
 # Quy ước:
@@ -323,6 +324,10 @@ role=chu&confirm=1&script=flow_ivt_d4
 role=nv&confirm=1&script=flow_ka_ca
 role=ql&confirm=1&script=flow_ka_ca
 
+role=chu&confirm=1&kbwin=1&script=flow_kb353
+role=nv&confirm=1&kbwin=1&script=flow_kb353
+role=ql&confirm=1&kbwin=1&script=flow_kb353
+
 role=chu&confirm=1&script=flow_khd271
 role=kt&confirm=1&script=flow_khd271
 role=nv&confirm=1&script=flow_khd271
@@ -352,6 +357,9 @@ role=chu&confirm=1&script=flow_lct2
 role=chu&confirm=1&script=flow_lct3
 
 role=chu&confirm=1&script=flow_lct4
+
+role=chu&confirm=1&script=flow_lg352
+role=qlt&confirm=1&script=flow_lg352
 
 role=chu&script=flow_ln167
 
