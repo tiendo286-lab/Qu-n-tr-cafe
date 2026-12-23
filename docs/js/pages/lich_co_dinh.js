@@ -1,12 +1,11 @@
 // Lịch cố định: nhân viên có lịch lặp lại hằng tuần; mỗi ô chọn "chi nhánh – vị trí" đã khai báo
 import { render as rerender } from '../app.js?v=2026.12.23.2';
 import { WEEKDAYS, catalog } from '../data.js?v=2026.12.23.2';
-import { rpc, sb, sel, selAll, viError } from '../sb.js?v=2026.12.23.2';
+import { rpc, sel, selAll, viError } from '../sb.js?v=2026.12.23.2';
 import { $, $$, flash, hhmm, html, showSaved } from '../ui.js?v=2026.12.23.2';
 
 export const perm = 'sua_danh_muc';
 const abbr = (n) => n.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase();
-const nowText = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
 
 export async function render() {
   const [cat, members, entries, emps, eb, er] = await Promise.all([
@@ -66,12 +65,9 @@ export async function render() {
         let last = s.value;
         s.addEventListener('change', async () => {
           const eid = Number(s.dataset.emp), d = Number(s.dataset.weekday), shift = s.dataset.shift;
-          let error;
-          if (!s.value) ({ error } = await sb.from('fixed_schedule_entries').delete().eq('employee_id', eid).eq('weekday', d).eq('shift', shift));
-          else {
-            const [bid, role] = s.value.split('|');
-            ({ error } = await sb.from('fixed_schedule_entries').upsert({ employee_id: eid, weekday: d, shift, branch_id: Number(bid), role, updated_at: nowText() }, { onConflict: 'employee_id,weekday,shift' }));
-          }
+          let error = null;   // tệp 353: không ghi thẳng bảng — để trống ô thì gửi p_branch = null
+          const [bid, role] = s.value ? s.value.split('|') : [null, null];
+          try { await rpc('app_fixed_cell_save', { p_emp: eid, p_weekday: d, p_shift: shift, p_branch: bid === null ? null : Number(bid), p_role: role }); } catch (e) { error = e; }
           if (error) { s.value = last; showSaved(viError(error), true); return; }
           const t = $('#total-fixed'); t.textContent = Number(t.textContent) + (s.value ? 1 : 0) - (last ? 1 : 0);
           last = s.value; s.classList.toggle('filled', !!s.value); showSaved('Đã lưu · ' + hhmm());
@@ -80,8 +76,7 @@ export async function render() {
       $('#add-form').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const eid = Number($('#add-emp').value); if (!eid) return;
-        const { error } = await sb.from('fixed_schedule_members').upsert({ employee_id: eid, added_at: nowText() });
-        if (error) flash(viError(error), 'error'); else { rpc('app_log', { p_action: 'them_lich_co_dinh', p_detail: String(eid) }); flash('Đã thêm vào lịch cố định. Chọn chi nhánh – vị trí cho từng ô.'); }
+        try { await rpc('app_fixed_add', { p_emp: eid }); flash('Đã thêm vào lịch cố định. Chọn chi nhánh – vị trí cho từng ô.'); } catch (e) { flash(viError(e), 'error'); }   // tệp 353: máy chủ tự ghi LOG
         rerender();
       });
       $$('.rm-emp').forEach((b) => b.addEventListener('click', async () => {
