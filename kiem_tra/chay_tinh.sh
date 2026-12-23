@@ -9,7 +9,8 @@ cd "$(dirname "$0")/.." || exit 1
 #   cong_viec_dao_tao_120 — cần node + thư viện PGlite (truyền đường dẫn khi chạy)
 #   kiem_cong_viec_ui     — thư viện cho bài khác gọi, cần node + linkedom
 #   doi_soat_moi_so_that  — cần dữ liệu thật ở kiem_tra/_tam (không vào git)
-BO_QUA="cong_viec_dao_tao_120 kiem_cong_viec_ui doi_soat_moi_so_that"
+#   viec_dem_348          — cần số liệu lấy từ bản sao máy chủ ở kiem_tra/_tam (xem đầu viec_dem_348_lay.sql)
+BO_QUA="cong_viec_dao_tao_120 kiem_cong_viec_ui doi_soat_moi_so_that viec_dem_348"
 bad=0; n=0
 for f in kiem_tra/*.mjs; do
   b=$(basename "$f" .mjs)

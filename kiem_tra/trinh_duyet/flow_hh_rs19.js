@@ -55,6 +55,9 @@ export default async ({ sleep, out }) => {
     if (ql) {   // quản lý chỉ được giao việc hàng ở cơ sở 1, không giao tiền: máy chủ không gửi dòng trả kho của cơ sở nào
       T.employee_branches = (T.employee_branches || []).filter((e) => e.employee_id !== me.employee_id);
       window.__HH_CS_KHAC = brs.filter((b) => b.id !== b1.id).map((b) => b.id);
+      // 23/12 (hạng mục 10): từ tệp 348 số đỏ Hàng hoá ở đầu trang hỏi app_hh_cs_khac ngay lúc mở web, hh_cs.js nhớ câu trả lời 2 phút.
+      // Bài đổi câu trả lời của máy chủ giả SAU lúc mở web → đẩy đồng hồ qua 2 phút để trang hỏi lại (máy thật thì câu trả lời có sẵn từ lúc mở web).
+      { const n0 = Date.now.bind(Date); Date.now = () => n0() + 121000; }
     }
     if (chu) [K1, K4, K3].forEach((x) => T.hh_ticks.push({ invoice_id: x.id, by_account: me.account_id, at: '2026-11-15 08:00:00' }));
     const row = (x) => $(`.ivt-row[data-id="${x.id}"]`); const sub = (x, k) => $(`.ivt-con[data-of="${x.id}"][data-con="${k}"]`);
