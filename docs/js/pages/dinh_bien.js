@@ -1,7 +1,7 @@
 // Định biên: số người cần cho từng ca – vai trò – ngày ở mỗi chi nhánh. Tự động lưu.
-import { WEEKDAYS, catalog } from '../data.js?v=2026.12.23.7';
-import { sb, sel, viError } from '../sb.js?v=2026.12.23.7';
-import { $$, hhmm, html, showSaved } from '../ui.js?v=2026.12.23.7';
+import { WEEKDAYS, catalog } from '../data.js?v=2026.12.23.10';
+import { rpc, sel, viError } from '../sb.js?v=2026.12.23.10';
+import { $$, hhmm, html, showSaved } from '../ui.js?v=2026.12.23.10';
 
 export const perm = 'sua_danh_muc';
 const TINTS = ['#e9eff4', '#fbf0d9', '#efe6ee', '#e6ecdc', '#f6e3e1'];
@@ -48,10 +48,8 @@ export async function render({ params }) {
           const n = parseInt(input.value, 10);
           if (Number.isNaN(n) || n < 0 || n > 50) { input.value = last; showSaved('Số người phải từ 0 đến 50.', true); return; }
           input.value = n;
-          const { error } = await sb.from('staffing_requirements').upsert({
-            branch_id: branch.id, weekday: Number(input.dataset.weekday), shift: input.dataset.shift, role: input.dataset.role, required_count: n,
-            updated_at: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' '),
-          }, { onConflict: 'branch_id,weekday,shift,role' });
+          let error = null;   // tệp 353: không ghi thẳng bảng — máy chủ kiểm quyền, ghi giờ theo máy chủ và ghi LOG
+          try { await rpc('app_staffing_save', { p_branch: branch.id, p_weekday: Number(input.dataset.weekday), p_shift: input.dataset.shift, p_role: input.dataset.role, p_count: n }); } catch (e) { error = e; }
           if (error) { input.value = last; showSaved(viError(error), true); } else { last = input.value; showSaved('Đã lưu · ' + hhmm()); }
           recompute(input.closest('.staff-block'));
         });

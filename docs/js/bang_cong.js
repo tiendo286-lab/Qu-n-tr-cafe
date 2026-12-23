@@ -1,12 +1,12 @@
 // Bảng công tháng (bước 39): số ca / giờ thực tế từ phiếu chốt ca, giờ x2 được cộng, giờ bị trừ (nghỉ nhờ quản lý tìm người), lương tiền mặt đã trả.
 // Dùng để đối chiếu khi chốt lương trên HRM. Kèm danh sách nghỉ & làm thay trong tháng + xử lý khiếu nại.
-import { render as rerender } from './app.js?v=2026.12.23.7';
-import { downloadXlsx } from './excel.js?v=2026.12.23.7';
-import { rpc } from './sb.js?v=2026.12.23.7';
-import { dmy, dt, fmt } from './tien.js?v=2026.12.23.7';
-import { $, $$, dialog, flash, go, html, str } from './ui.js?v=2026.12.23.7';
-import { hrmXls } from './bang_cong_hrm.js?v=2026.12.23.7';
-import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.23.7';
+import { render as rerender } from './app.js?v=2026.12.23.10';
+import { downloadXlsx } from './excel.js?v=2026.12.23.10';
+import { rpc } from './sb.js?v=2026.12.23.10';
+import { dmy, dt, fmt } from './tien.js?v=2026.12.23.10';
+import { $, $$, dialog, flash, go, html, str } from './ui.js?v=2026.12.23.10';
+import { hrmXls } from './bang_cong_hrm.js?v=2026.12.23.10';
+import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.23.10';
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -44,7 +44,7 @@ export async function renderBangCong(params, nav) {
   const table = (rows, isCash) => html`<table class="table rt"><thead><tr><th>Nhân viên</th><th class="r">Ca</th><th class="r">Giờ thực tế</th><th class="r">Giờ đang đỏ</th><th class="r">Giờ x2 được cộng</th><th class="r">Giờ bị trừ</th><th class="r">Phạt</th><th class="r">Trừ âm tiền</th>
       ${isCash ? html`<th class="r">Lương tiền mặt đã trả</th>` : ''}<th>Ghi chú</th></tr></thead>
     <tbody>${rows.length ? rows.map((r) => html`<tr><td data-label="Nhân viên"><strong>${r.code} – ${r.name}</strong>${isNN(r) ? html` <span class="pill warn">Người ngoài</span>` : r.status !== 'Đang làm' ? html` <span class="pill mute">${r.status}</span>` : ''}${thuLai(r)}</td>
-      <td class="r" data-label="Ca">${r.shifts}${r.pending ? html` <span class="st-meta">(${r.pending} chờ xác nhận)</span>` : ''}${r.absent ? html` <span class="st-meta">· nghỉ ${r.absent}</span>` : ''}</td>
+      <td class="r" data-label="Ca">${r.shifts}${r.pending ? html` <span class="st-meta">(${r.pending} chờ xác nhận)</span>` : ''}${r.absent ? html` <span class="st-meta" data-nghi>· nghỉ ${r.absent}${Number(r.absent_cho) ? ` (${r.absent_cho} chưa duyệt)` : ''}</span>` : ''}</td>
       <td class="r" data-label="Giờ thực tế"><span>${h2(r.hours)}${tmG(r) && !isCash ? html`<br><span class="st-meta">qua HRM <strong>${h2(hrmG(r))}</strong></span>` : ''}</span></td>
       <td class="r" data-label="Giờ đang đỏ">${Number(r.red) ? html`<strong style="color:#b91c1c">${h2(r.red_hours)}</strong> <span class="st-meta">(${r.red} chỗ)</span>` : '—'}</td>
       <td class="r" data-label="Giờ x2 được cộng">${Number(r.x2_hours) ? html`<span><strong style="color:#15803d">+${h2(r.x2_hours)}</strong>${Number(r.tm_x2_hours) && !isCash ? html`<br><span class="st-meta">qua HRM <strong>${h2(hrmX(r))}</strong></span>` : ''}</span>` : '—'}</td>
