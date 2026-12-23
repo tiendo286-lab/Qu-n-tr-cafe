@@ -13,7 +13,7 @@
 #  - Dòng đang đóng bằng dấu # ở dưới: bài đúng nhưng chuan_bi.sh chưa chép tệp bài vào web thử — thêm vào chuan_bi.sh dòng
 #        cp "$D/flow_dn257.js" "$W/test/"
 #    rồi bỏ dấu # (chép tay thì bài đạt 10/10 ở cả hai khung).
-# login=0&script=flow_dn257
+login=0&script=flow_dn257
 
 role=chu&confirm=1&script=flow2
 role=nv&confirm=1&script=flow2
