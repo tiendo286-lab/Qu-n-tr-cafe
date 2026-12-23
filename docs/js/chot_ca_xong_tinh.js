@@ -15,6 +15,13 @@ const HANG = {khong: 'Không nhận hàng trong ca', du: 'Nhận đủ', thieu: 
 
 const khongDau = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 
+// Số hiện ra: 1.234.567 · âm dùng dấu "−" như bản vẽ; dòng thu / chi có dấu, dòng số dư / tổng không dấu
+export const fmtSo = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? '—'
+  : (Number(v) < 0 ? '−' : '') + String(Math.abs(Math.round(Number(v)))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+const KHONG_DAU = ['Đầu ca', 'Bán (Fabi)', 'Phải có', 'Phải nhận', 'Đếm được', 'Hotline báo', 'Ngân hàng nhận'];
+export const soDong = (x) => (x.v === null || x.v === undefined ? '—' : !KHONG_DAU.includes(x.k) && Number(x.v) > 0 ? '+' + fmtSo(x.v) : fmtSo(x.v));
+export const ketQuaChu = (left) => (Number(left) === 0 ? { chu: '✓ khớp', ok: true } : { chu: `lệch ${Number(left) > 0 ? '+' : ''}${fmtSo(left)}`, ok: false });
+
 // LHP Sáng 23/12 → "LHP_Sang_23-12.png"
 export function tenTep(R) {
   const d = String(R.work_date || '');

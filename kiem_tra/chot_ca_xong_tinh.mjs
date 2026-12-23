@@ -1,5 +1,5 @@
 // Bài thử hàm thuần docs/js/chot_ca_xong_tinh.js (trang Chốt ca thành công, 23/12/2026). Chạy: node kiem_tra/chot_ca_xong_tinh.mjs
-import { KHAC, tenTep, xongModel } from '../docs/js/chot_ca_xong_tinh.js';
+import { KHAC, fmtSo, ketQuaChu, soDong, tenTep, xongModel } from '../docs/js/chot_ca_xong_tinh.js';
 
 let n = 0; const hong = [];
 const ok = (c, m) => { n += 1; if (!c) hong.push(m); };
@@ -81,6 +81,11 @@ const E = xongModel({ ...R0, moves: [], debts: [], open_debts: [], handover: [],
 ok(E.thuChi.length === 0 && E.noMoi.length === 0 && E.banGiao.length === 0 && E.nguoi.length === 0 && E.hang === 'Không nhận hàng trong ca', 'phiếu trống không lỗi');
 ok(xongModel({ ...R0, goods_status: 'thieu', goods_note: 'thiếu 2 hộp sữa' }).hang === 'Nhận thiếu · thiếu 2 hộp sữa', 'nhận hàng thiếu kèm ghi chú');
 ok(xongModel({ ...R0, completed_at: null }).dau.guiLuc === '', 'chưa có giờ gửi');
+
+ok(fmtSo(1234567) === '1.234.567' && fmtSo(-511000) === '−511.000' && fmtSo(0) === '0' && fmtSo(null) === '—', 'định dạng số');
+ok(soDong({ k: 'Thu', v: 120000 }) === '+120.000' && soDong({ k: 'Chi', v: -511000 }) === '−511.000' && soDong({ k: 'Đầu ca', v: 1000000 }) === '1.000.000', 'số từng dòng: thu chi có dấu, đầu ca không');
+ok(soDong({ k: 'Đếm được', v: 3687000 }) === '3.687.000' && soDong({ k: 'Hotline báo', v: null }) === '—', 'số dòng tổng không dấu, thiếu số ghi —');
+ok(ketQuaChu(0).chu === '✓ khớp' && ketQuaChu(0).ok && ketQuaChu(-20000).chu === 'lệch −20.000' && !ketQuaChu(-20000).ok && ketQuaChu(3000).chu === 'lệch +3.000', 'chữ kết quả khớp / lệch');
 
 console.log(`${n - hong.length}/${n} ĐẠT`);
 hong.forEach((m) => console.log('  HỎNG:', m));
