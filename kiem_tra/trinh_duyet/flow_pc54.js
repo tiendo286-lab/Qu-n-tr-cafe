@@ -1,3 +1,7 @@
+// ⛔ BÀI CŨ — TRANG ĐÃ BỎ (đánh dấu 23/12/2026, hạng mục 10). KHÔNG nằm trong ds_toan_bo.txt, giữ lại để tra.
+// Bài mở trang Đối soát ca CŨ (#/quan-ly/doi-soat/ca, các dòng đèn .den-row). Trang cũ bỏ hẳn 29/11/2026 (anh Tiến: "xoá đối soát cũ"),
+// đường cũ tự chuyển sang trang mới #/ca/doi-soat nên bài chờ .den-row tới hết giờ.
+// Ý tương đương trên trang mới (phiếu chi chuyển khoản ghi ngay trong ca): flow_ckra, flow_ckcu, flow_lct1b.
 // Bước 54: chuyển khoản lệch → tạo phiếu chi ngay ở trang Đối soát ca (role=chu, confirm=1, điện thoại)
 export default async ({ sleep, out }) => {
   const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];

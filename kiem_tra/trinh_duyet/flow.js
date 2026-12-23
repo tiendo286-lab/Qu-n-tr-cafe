@@ -1,3 +1,7 @@
+// ⛔ BÀI CŨ — CHỨC NĂNG ĐÃ BỎ (đánh dấu 23/12/2026, hạng mục 10). KHÔNG nằm trong ds_toan_bo.txt, giữ lại để tra.
+// Bài viết 06/11/2026 cho: nhập order từ file mẫu, nhập nhân viên từ file, nhập dữ liệu ZIP / SQLite ở Dữ liệu & sao lưu.
+// Cả ba chức năng nhập đã gỡ khỏi web (nhập dữ liệu bỏ 07/11/2026; trang Order / Nhân viên không còn nút #tpl-btn, #form-btn, #imp-btn).
+// Phần còn sống (tải gói ZIP sao lưu) do flow_sl, flow_sl245 kiểm.
 export default async ({ visit, settle, sleep, out }) => {
   const log = (route, title, errs = []) => out.push({ route, title: String(title).slice(0, 400), len: 0, errs });
   const calls = (from) => window.__LOG.slice(from).filter((x) => x[0] === 'rpc' && !/^app_(log|order_window|schedule_|notify|me)/.test(x[1]));

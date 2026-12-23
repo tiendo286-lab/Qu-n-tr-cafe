@@ -1,3 +1,7 @@
+// ⛔ BÀI CŨ — TRANG ĐÃ BỎ (đánh dấu 23/12/2026, hạng mục 10). KHÔNG nằm trong ds_toan_bo.txt, giữ lại để tra.
+// Bài mở trang Đối soát ca CŨ (#/quan-ly/doi-soat/ca, dòng đèn .den-row, nút "Đã xem — duyệt" .den-man) và chỉ IN chữ, không có ý kiểm đạt / hỏng.
+// Trang cũ bỏ hẳn 29/11/2026 nên bài chờ .den-row tới hết giờ. Trên trang mới, mục "hoá đơn sửa" (hd) do hàm thuần
+// kiem_tra/doi_soat_moi_tinh_dot1.mjs kiểm; CHƯA có bài Chrome nào dựng ca có hoá đơn sửa trên trang mới (ghi ở bàn giao hạng mục 10).
 // Bước 61: luật đối soát theo file Fabi — hóa đơn sửa / xóa → Doanh thu đỏ "Đã xem — duyệt"; khách trả nợ trên Fabi lệch phiếu → Công nợ đỏ.
 // role=chu (confirm=1, điện thoại)
 export default async ({ sleep, out }) => {

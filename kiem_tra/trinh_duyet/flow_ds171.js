@@ -1,3 +1,6 @@
+// ⛔ BÀI CŨ — KHỐI TIỀN CŨ ĐÃ BỎ (đánh dấu 23/12/2026, hạng mục 10). KHÔNG nằm trong ds_toan_bo.txt, giữ lại để tra.
+// Bài tìm thanh 5 bước tiền cũ (.stc-dsp .stc-steps, khối caMoney của Sổ thu chi) và khung "Quản lý cần kiểm tra" trong trang đối soát ca.
+// Khối đó đã cắt 29/11/2026 (anh Tiến: "xoá đối soát cũ") — trang đối soát ca mới (3 bước ① Phần việc · ② Tiền · ③ Hoàn thành) do flow_dsm1–3, flow_dsca, flow_dsgate canh.
 // Bước 171 (đợt A): Đối soát thu chi của ca đi 6 bước + mục quản lý phải kiểm tra + Hoàn thành đối soát ca. Chạy role chu / qlt / ql, index.html và test/phone.html.
 //  a. ca 182 (chưa xác nhận Fabi): thanh 6 bước, bước 3–5 khoá, khung mục kiểm tra, tích mục tay, nút Xác nhận Fabi ở bước 2, khung "sai thì sửa ở đâu"
 //  b. ca 181 (đã hoàn thành từ trước): 🟢 / 🟠, phiếu khoá, Mở lại → 🔵 Đã xác nhận Fabi
