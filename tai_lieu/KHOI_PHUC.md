@@ -3,15 +3,15 @@
 Tài liệu cho anh Tiến. Phần A, B, C anh tự làm được. Phần D (dựng lại máy chủ thật) nhờ người làm web cùng làm.
 
 ## Trước hết, hiểu ba điều
-1. **Gói ZIP tải từ web là thứ cứu được quán.** Bản tự động 02:30 nằm cùng máy chủ: mất máy chủ là mất luôn.
+1. **Từ 23/12/2026, mỗi đêm 03:15 Mac mini ở nhà tự chép toàn bộ dữ liệu + ảnh về máy** (Phần C). Đây là bản cứu quán khi mất máy chủ. Bản tự động 02:30 nằm cùng máy chủ: mất máy chủ là mất luôn. Gói ZIP tải từ web là bản dự phòng thứ hai.
 2. **Công cụ khôi phục chỉ nạp vào một máy chủ TRỐNG.** Không xoá, không ghi đè. Có sẵn dù một dòng là nó từ chối. Vì vậy thử bao nhiêu lần cũng không hỏng dữ liệu đang chạy.
 3. **Lỡ xoá một phiếu thì đừng khôi phục cả máy chủ** (sẽ mất mọi việc từ lúc chụp tới giờ). Làm Phần B để mở gói ra xem, tìm lại số cũ rồi nhập tay, hoặc nhờ người làm web.
 
 ## Thứ KHÔNG nằm trong gói
 | Thứ | Cách xử lý khi mất máy chủ |
 |---|---|
-| Tài khoản đăng nhập và mật khẩu | Làm bước D6: cấp mật khẩu tạm lại cho từng người |
-| Ảnh phiếu ca, ảnh hoá đơn, ảnh tài liệu, ảnh cam kết (kho ảnh) | Gói chỉ giữ tên ảnh. Ảnh không có bản sao nào khác: muốn giữ phải tải riêng trong Supabase › Storage. Không có thì số liệu vẫn đủ, chỗ ảnh để trống |
+| Tài khoản đăng nhập và mật khẩu | Bản chép đêm của Mac mini CÓ (phần auth). Chỉ dùng gói ZIP thì làm bước D6: cấp mật khẩu tạm lại cho từng người |
+| Ảnh phiếu ca, ảnh hoá đơn, ảnh tài liệu, ảnh cam kết (kho ảnh) | Gói ZIP chỉ giữ tên ảnh. Ảnh nằm ở bản chép đêm trên Mac mini: `~/Milano_sao_luu/anh/<kho>/…` (chỉ thêm, không bao giờ xoá) |
 | Phần chạy riêng của Supabase (Edge Function) và khoá của nó | Mã nằm trong kho mã (`supabase/functions`), cài lại ở bước D5 và đặt lại khoá |
 | Tệp và khoá của Công ty AI (`ai_tep`, `ai_cai_dat`), đăng ký thông báo (`ai_thong_bao`) | Cài đặt lại ở trang Công ty AI, bấm nhận thông báo lại |
 | Dấu mật khẩu tạm (`account_temp_pw`) | Không cần, cấp mật khẩu mới là có |
@@ -32,21 +32,21 @@ Mở ứng dụng **Terminal** trên máy Mac, dán từng dòng rồi bấm Ent
 5. Hiện TỪ CHỐI / CHƯA ĐẠT / GÓI HỎNG: chụp màn hình gửi người làm web. "Cột khác gói" nghĩa là gói chụp lúc web ở phiên bản khác: cần lấy đúng phiên bản mã của ngày chụp.
 6. Xong, bỏ thư mục tạm mà nó ghi ở dòng cuối vào Thùng rác (trong đó có dữ liệu thật).
 
-## C. Tự chép ra nơi khác mỗi tuần (anh tự bật)
-**Cách 1, không cần mật khẩu nào (nên dùng):** anh vẫn tự bấm tải gói mỗi tuần, máy Mac lo kiểm và chép sang ổ khác, giữ 12 bản. Quên tải quá 8 ngày thì máy báo.
-1. Tạo thư mục: `mkdir -p ~/.milano_sao_luu ~/Library/LaunchAgents`
-2. `cp "$HOME/Milano App/cong_cu/chep_sao_luu/cau_hinh.vi_du.json" ~/.milano_sao_luu/cau_hinh.json`, mở tệp đó và sửa `noi_luu` thành thư mục trên ổ ngoài (thư mục phải có sẵn).
-3. Chạy thử một lần: `/usr/bin/python3 "$HOME/Milano App/cong_cu/chep_sao_luu/chep_sao_luu.py"`. Máy hỏi quyền đọc thư mục Tải về hoặc ổ ngoài thì bấm Cho phép. Phải hiện "đã chép … md5 khớp".
-4. Cài lịch Thứ Hai 10:00: `sed -e "s#THU_MUC_CHUA_SCRIPT#$HOME/Milano App#" -e "s#THU_MUC_NHA#$HOME#" "$HOME/Milano App/cong_cu/chep_sao_luu/vn.milano.chep-sao-luu.plist.mau" > ~/Library/LaunchAgents/vn.milano.chep-sao-luu.plist`
-5. Bật: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/vn.milano.chep-sao-luu.plist`. Tắt: `launchctl bootout gui/$(id -u)/vn.milano.chep-sao-luu`.
-6. Chạy theo lịch có thể bị Mac chặn đọc Tải về / ổ ngoài: khi đó có thông báo lỗi; vào Cài đặt hệ thống › Quyền riêng tư › Quyền truy cập toàn bộ ổ đĩa, thêm `/usr/bin/python3`. Nhật ký: `~/.milano_sao_luu/nhat_ky.txt`.
+## C. Bản chép mỗi đêm trên Mac mini (đã bật 23/12/2026)
+- **Lịch:** 03:15 mỗi đêm. Mac ngủ hoặc tắt lúc đó thì chạy ngay khi mở lại. Công cụ: `~/Milano_tien_ich/sao_luu_dem/chay.sh` (bản trong kho: `cong_cu/sao_luu_dem/`).
+- **Chép gì:** toàn bộ dữ liệu, cấu trúc, hàm, tài khoản đăng nhập (`du_lieu/<ngày_giờ>/milano.dump`), danh mục ảnh, lịch việc tự chạy, và **ảnh** (`anh/`, chỉ tải ảnh mới). Nằm ở `~/Milano_sao_luu/`. Không tự xoá bản cũ (mỗi bản khoảng 6 MB).
+- **Tự kiểm mỗi lần:** nạp bản vừa chép vào một CSDL thử trên Mac, so số bảng, số hàm, số dòng từng bảng với máy thật. Lệch hoặc lỗi thì **Mac hiện thông báo "Sao lưu Milano bị lỗi"** và ghi vào `~/Milano_sao_luu/TRANG_THAI.txt`.
+- **Anh xem nhanh:** mở tệp `~/Milano_sao_luu/TRANG_THAI.txt`. Dòng đầu phải là "… ĐẠT — dữ liệu 214 bảng …" với ngày hôm nay. Nhật ký đủ: `~/Milano_sao_luu/nhat_ky.txt`.
+- **Chạy tay ngay:** `launchctl kickstart gui/$(id -u)/vn.milano.sao-luu-dem`. Tắt lịch: `launchctl bootout gui/$(id -u)/vn.milano.sao-luu-dem`.
+- **Cần:** mã máy chủ `~/.milano_sbp` còn dùng được. Mã hỏng → thông báo lỗi "Không xin được tài khoản tạm".
+- **Nên làm thêm:** chép thư mục `~/Milano_sao_luu` sang ổ ngoài hoặc Google Drive mỗi tháng (Mac mini hỏng là mất bản chép).
 
-**Cách 2, máy tự đăng nhập và tải (chưa nên bật, chờ anh quyết):** máy chủ chỉ cho tài khoản Chủ tải gói, nên cách này phải cất mật khẩu Chủ trong Keychain của máy Mac. Nếu anh đồng ý: thêm vào cấu hình `"cach": "may_chu"`, `"url"`, `"khoa_cong_khai"` (khoá công khai web đang dùng), `"email"` (email đăng nhập nội bộ của Chủ); cất mật khẩu bằng `security add-generic-password -s milano-sao-luu -a <email> -w` (lệnh sẽ hỏi mật khẩu, không gõ mật khẩu vào dòng lệnh). Không dùng khoá quản trị `service_role` / `sbp_`.
-
-Script chỉ dọn tệp do chính nó tạo (đúng mẫu tên, có trong sổ, chưa ai sửa), không đụng tệp khác.
+Cách cũ (chép gói ZIP anh tự tải, `cong_cu/chep_sao_luu/`) không cần bật nữa.
 
 ## D. Dựng lại máy chủ thật khi mất hết (cùng người làm web, khoảng nửa ngày)
-Chưa diễn tập trên Supabase thật, mới diễn tập trên Postgres của máy Mac. Làm thử trên một dự án Supabase mới trước khi trỏ web sang.
+**Cách nhanh (từ bản chép đêm của Mac mini):** tạo dự án Supabase mới, trống; bật `pgcrypto`, `pg_cron`, `pg_net`; nạp `milano.dump` của đêm gần nhất bằng `pg_restore --no-owner` (đủ bảng, hàm, quyền, tài khoản đăng nhập); nạp `cron.dump` hoặc chạy lại các `cron.schedule`; tải ảnh trong `~/Milano_sao_luu/anh/` lên lại đúng kho; làm tiếp bước 7–8 bên dưới. Mỗi đêm Mac đã tự nạp thử bản này vào Postgres trên Mac và đạt, nhưng **chưa diễn tập trên Supabase thật**: làm thử trên dự án mới trước khi trỏ web sang.
+
+**Cách từ gói ZIP** (khi không có bản chép đêm): chưa diễn tập trên Supabase thật, mới diễn tập trên Postgres của máy Mac. Làm thử trên một dự án Supabase mới trước khi trỏ web sang.
 1. Làm Phần B với gói định dùng: phải ĐẠT.
 2. Tạo **dự án Supabase mới, trống**. Không dùng lại dự án đang có dữ liệu.
 3. Lấy khung: thư mục tạm của Phần B có `khung/khung.sql` và `khung/khung_sau.sql`. Bật phần mở rộng `pgcrypto`, `pg_cron` trong dự án mới rồi chạy `khung.sql` (**không** chạy các tệp `supabase/*.sql` vào đây: chúng tự tạo sẵn vài dòng và công cụ sẽ từ chối).

@@ -9,13 +9,18 @@ from khoi_phuc import TuChoi, khoi_phuc
 from dung_khung import dung_khung, nap_khung
 
 def main():
-    try: ke, _ = doc_goi(sys.argv[1])
+    try: ke, dl = doc_goi(sys.argv[1])
     except GoiHong as e: print('GÓI HỎNG —', e); return 1
     tam = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp(prefix='milano_dien_tap_')
     print('1/4 Gói tốt, chụp lúc', ke['luc'])
-    r = subprocess.run([sys.executable, os.path.join(GOC, 'kiem_tra', 'may_chu_cuc_bo', 'dung_csdl.py'), os.path.join(GOC, 'supabase')], env={**os.environ, 'PG_DIR': os.path.join(tam, 'pg')}, capture_output=True, text=True)
+    # dựng khung theo ĐÚNG thứ tự máy thật đã chạy các tệp (sổ app_migrations nằm trong gói), không theo số tệp
+    lenh = [sys.executable, os.path.join(GOC, 'kiem_tra', 'may_chu_cuc_bo', 'dung_csdl.py'), os.path.join(GOC, 'supabase')]
+    if dl.get('app_migrations'):
+        so = os.path.join(tam, 'so_tep_da_chay.jsonl'); open(so, 'w', encoding='utf-8').write('\n'.join(dl['app_migrations']) + '\n')
+        lenh.append('--theo-so=' + so)
+    r = subprocess.run(lenh, env={**os.environ, 'PG_DIR': os.path.join(tam, 'pg')}, capture_output=True, text=True)
     if r.returncode: print(r.stderr[-500:]); return 1
-    print('2/4 Dựng khung từ các tệp SQL')
+    print('2/4 Dựng khung từ các tệp SQL (%s)' % ('theo sổ tệp đã chạy' if dl.get('app_migrations') else 'theo số tệp'))
     srv = pgserver.get_server(os.path.join(tam, 'pg', 'data'), cleanup_mode='stop')
     k = psycopg2.connect(srv.get_uri()); k.autocommit = True; c = k.cursor()
     ten = 'kp_' + time.strftime('%Y%m%d_%H%M%S'); c.execute('create database ' + ten); c.close(); k.close()

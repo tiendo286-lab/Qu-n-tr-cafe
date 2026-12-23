@@ -2,7 +2,7 @@
 # Dùng:  python khoi_phuc.py <gói.zip> "<địa chỉ csdl>"          chạy thử: thêm --thu (làm hết rồi hoàn tác)
 # Máy chủ ở xa:  thêm --cho-phep-may-xa <tên máy chủ>  (phải gõ đúng tên máy trong địa chỉ)
 # Luật: CSDL có sẵn dù chỉ MỘT dòng → từ chối, không có cờ nào bỏ qua. Không bao giờ xoá. Tất cả trong một giao dịch; lệch một bảng là hoàn tác hết.
-import argparse, os, sys
+import argparse, os, re, sys
 import psycopg2
 from psycopg2 import sql
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,7 +51,7 @@ def khoi_phuc(goi, dsn, cho_phep=None, thu=False, noi=print):
         if hoi("select to_regclass('sao_luu.snapshots') is not null")[0][0] and hoi('select exists (select 1 from sao_luu.snapshots)')[0][0]: co.append('sao_luu.snapshots')
         if co: raise TuChoi('CSDL này ĐÃ CÓ DỮ LIỆU (%d bảng, vd %s). Công cụ chỉ nạp vào CSDL trống và không bao giờ xoá.' % (len(co), ', '.join(co[:5])))
         thieu = sorted(set(dl) - dich)
-        if thieu: raise TuChoi('Khung CSDL thiếu bảng: %s. Dựng khung bằng đúng bộ tệp SQL của gói (tệp cuối: %s).' % (', '.join(thieu), max(ke['tep'] or ['?'])))
+        if thieu: raise TuChoi('Khung CSDL thiếu bảng: %s. Dựng khung bằng đúng bộ tệp SQL của gói (tệp cuối: %s).' % (', '.join(thieu), max(ke['tep'] or ['?'], key=lambda f: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', f)])))
         la = sorted(dich - set(dl) - set(ke['ngoai']))
         if la: raise TuChoi('Khung CSDL có bảng gói không biết: %s. Dựng khung bằng đúng bộ tệp SQL của gói.' % ', '.join(la))
         for t in sorted(dl):

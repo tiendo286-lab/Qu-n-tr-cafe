@@ -40,6 +40,20 @@ create or replace function public.gen_random_bytes(n int) returns bytea language
 """
 cur.execute(pre)
 files = sorted(glob.glob(sys.argv[1] + '/*.sql'), key=lambda p: [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', os.path.basename(p))])
+# --theo-so=<tệp>: chạy theo ĐÚNG THỨ TỰ máy thật đã chạy (sổ app_migrations, mỗi dòng một JSON có "file", "applied_at"),
+# vì máy thật có lúc chạy không theo số (vd 243 trước 242). Tệp sổ không có: số nhỏ hơn tệp đầu sổ thì chạy trước, còn lại bỏ qua.
+so_path = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--theo-so=')), None)
+if so_path:
+    import json
+    num = lambda p: int(re.match(r'(\d+)', os.path.basename(p)).group(1)) if re.match(r'(\d+)', os.path.basename(p)) else None
+    so = [json.loads(l) for l in open(so_path, encoding='utf-8') if l.strip()]
+    thu_tu = {r['file']: (str(r.get('applied_at') or ''), num(r['file']) or 0) for r in so}
+    co = [p for p in files if os.path.basename(p) in thu_tu]
+    dau = min(num(p) for p in co) if co else 0
+    truoc = [p for p in files if os.path.basename(p) not in thu_tu and num(p) is not None and num(p) < dau]
+    bo = [os.path.basename(p) for p in files if p not in co and p not in truoc]
+    print('Theo sổ: %d tệp trước sổ · %d tệp theo sổ · bỏ qua (sổ không có): %s' % (len(truoc), len(co), ', '.join(bo) or 'không'))
+    files = truoc + sorted(co, key=lambda p: thu_tu[os.path.basename(p)])
 only_from = next((int(a.split('=')[1]) for a in sys.argv if a.startswith('--from=')), 0)
 upto = next((int(a.split('=')[1]) for a in sys.argv if a.startswith('--upto=')), 10**6)
 bad = []
