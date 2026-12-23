@@ -18,9 +18,9 @@ import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.23.8';
 import { csKhac } from '../hh_cs.js?v=2026.12.23.8';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.23.8';
 import { BUOC_CSS, nhanBuoc, phieuCua, thanhBuoc } from '../hang_buoc.js?v=2026.12.23.8';
-import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.8';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
+import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.8';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
 const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 318 + 319)
 const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const GB = '#/hang-hoa/giao-bu';
 

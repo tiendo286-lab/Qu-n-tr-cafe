@@ -5,6 +5,8 @@
 //  * Chờ hoá đơn bổ sung: món nhận THỪA → kho tính thêm tiền, kế toán ghi số hoá đơn bổ sung + số tiền (chỉ để theo dõi).
 //  * Tiền tháng (rà soát 23/12/2026, tệp 351 — luật 16/12 "phiếu IVT làm chuẩn"): MỘT số = tổng phiếu kho IVT của tháng, đúng số Trả kho / Quỹ kho /
 //    Chốt tháng dùng. Dòng ghi "giao bù" nằm trên phiếu kho có tiền và hoá đơn bổ sung ghi tay không trừ / cộng nữa — chỉ nhắc đối chiếu với kho (tienThang).
+//    Công thức cũ (tới 23/12/2026), KHÔNG dùng nữa:
+//  * Tiền tháng: tổng phiếu xuất − hàng giao bù (không tính tiền) + hoá đơn bổ sung = phải trả kho tổng.
 import { render as rerender } from '../app.js?v=2026.12.23.8';
 import { catalog, vnToday } from '../data.js?v=2026.12.23.8';
 import { rpc } from '../sb.js?v=2026.12.23.8';
@@ -12,11 +14,11 @@ import { dmy, fmt } from '../tien.js?v=2026.12.23.8';
 import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.23.8';
 import { uploadFiles } from './ke_toan_hoa_don.js?v=2026.12.23.8';
 import { LY_DO_HUY, lyDoRo, lyDoChuan } from '../hang_ly_do.js?v=2026.12.23.8';
-import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.8';
 import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locRemember, locTooLong, wireLoc } from '../loc_ngay.js?v=2026.12.23.8';
 
 export const perm = ['ke_toan', 'doi_soat'];
 const LS_BR = 'ckBranch';
+import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.8';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
 const lsGet = () => { try { return Number(localStorage.getItem(LS_BR)) || null; } catch (_) { return null; } };
 const lsSet = (v) => { try { localStorage.setItem(LS_BR, String(v)); } catch (_) { /* bỏ qua */ } };
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
