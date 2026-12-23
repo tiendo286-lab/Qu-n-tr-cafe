@@ -94,7 +94,7 @@ export async function render({ params }) {
             return html`<span class="pill ${c ? (docDueAll(d) < D.today ? 'off' : 'warn') : 'ok'}">${d.title} · bản ${d.version} · ${c ? `${c} chưa đọc · hạn ${dmy(docDueAll(d))}` : 'đủ'}</span>`; })}</div></details></div>
         <div class="toolbar" style="gap:8px">
           <nav class="seg ckq-seg" aria-label="Lọc">${Object.entries(LOC).map(([k, l]) => html`<a class="${k === loc ? 'on' : ''}" data-loc="${k}" href="#/cam-ket?loc=${k}">${l} ${n(k)}</a>`)}</nav>
-          <input class="input" id="ckq-q" type="search" placeholder="Tìm mã hoặc tên" style="max-width:240px"></div>
+          <input class="input" id="ckq-q" type="search" placeholder="Tìm mã hoặc tên" aria-label="Tìm mã hoặc tên" style="max-width:240px"></div>
         <div class="st-meta" id="ckq-count">${rows.length} nhân viên</div>
         ${rows.length ? rows.map(card) : html`<div class="card">Không có nhân viên nào trong mục này.</div>`}
       </div>`,

@@ -19,8 +19,8 @@ export async function render() {
         <div class="tc-th">${g.t ? html`<input class="input sm tc-tn" value="${g.t.name}" aria-label="Tên loại" ${dis}><label class="st-meta tc-on"><input type="checkbox" class="tc-ta" ${g.t.active ? 'checked' : ''} ${dis}> Dùng</label>` : html`<strong>Chưa có loại</strong>`}
           <span class="st-meta">${g.cats.length} nhóm</span></div>
         ${g.cats.length ? g.cats.map(catRow) : html`<div class="st-meta" style="padding:4px 0">Chưa có nhóm — thêm ở dưới.</div>`}</div>`)}
-      ${ed ? html`<div class="tc-add"><input class="input sm" data-nt="${k}" placeholder="Tên loại ${label.toLowerCase()} mới" autocomplete="off"><button type="button" class="btn sm secondary" data-at="${k}">+ Thêm loại</button></div>
-        <div class="tc-add"><input class="input sm" data-nc="${k}" placeholder="Tên nhóm mới" autocomplete="off"><select class="input sm" data-nct="${k}" aria-label="Loại của nhóm mới">${typesOf(k).map((t) => html`<option value="${t.id}">${t.name}</option>`)}</select><button type="button" class="btn sm secondary" data-ac="${k}">+ Thêm nhóm</button></div>` : ''}
+      ${ed ? html`<div class="tc-add"><input class="input sm" data-nt="${k}" placeholder="Tên loại ${label.toLowerCase()} mới" aria-label="Tên loại ${label.toLowerCase()} mới" autocomplete="off"><button type="button" class="btn sm secondary" data-at="${k}">+ Thêm loại</button></div>
+        <div class="tc-add"><input class="input sm" data-nc="${k}" placeholder="Tên nhóm mới" aria-label="Tên nhóm ${label.toLowerCase()} mới" autocomplete="off"><select class="input sm" data-nct="${k}" aria-label="Loại của nhóm mới">${typesOf(k).map((t) => html`<option value="${t.id}">${t.name}</option>`)}</select><button type="button" class="btn sm secondary" data-ac="${k}">+ Thêm nhóm</button></div>` : ''}
     </section>`;
   };
   return {
