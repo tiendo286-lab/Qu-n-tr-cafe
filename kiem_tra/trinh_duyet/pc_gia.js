@@ -211,6 +211,18 @@ export function makePc(T, me) {
       const p = PEN.find((x) => x.id === p_id); if (p_status === 'bo' && !p_reason) err('Ghi lý do bỏ qua.');
       Object.assign(p, { status: p_status, amount: p_status === 'phat' ? p_amount : null, reason: p_status === 'phat' ? 'Bị phạt do không hoàn thành công việc đúng hạn' : p_status === 'bo' ? p_reason : null, decided_at: p_status === 'cho' ? null : now() });
     },
+    // tệp 348: quyết nhiều khoản một lần — một khoản lỗi thì không ghi khoản nào (như máy chủ thật)
+    app_pc_penalty_set_many({ p_items, p_status, p_reason }) {
+      if (!isChu) err('Chỉ tài khoản Chủ xác nhận phạt.');
+      if (!['phat', 'bo'].includes(p_status)) err('Chỉ chọn Phạt hoặc Bỏ qua.');
+      if (!p_items?.length) err('Chưa chọn khoản nào.'); if (p_items.length > 500) err('Mỗi lần quyết tối đa 500 khoản.');
+      if (p_status === 'bo' && !String(p_reason || '').trim()) err('Ghi lý do bỏ qua.');
+      const ds = p_items.map((x) => ({ x, p: PEN.find((q) => q.id === x.id) }));
+      ds.forEach(({ x, p }) => { if (!p) err('Không tìm thấy.'); if (p.status !== 'cho') err('Khoản này đã được quyết lúc 10:00 05/11 (bỏ qua). Tải lại trang.');
+        if (p_status === 'phat' && !(x.amount > 0)) err('Nhập số tiền phạt cho từng khoản.'); if (p_status === 'phat' && x.amount > 5000000) err('Tiền phạt tối đa 5.000.000đ một lần.'); });
+      ds.forEach(({ x, p }) => Object.assign(p, { status: p_status, amount: p_status === 'phat' ? x.amount : null, reason: p_status === 'phat' ? 'Bị phạt do không hoàn thành công việc đúng hạn' : p_reason.trim(), decided_at: now() }));
+      return ds.length;
+    },
     app_gv_create({ p }) {
       if (!p.content?.trim()) err('Ghi nội dung việc.'); if (!p.assignee_id) err('Chọn người làm.'); if (!p.reviewer_id) err('Chọn người kiểm tra.');
       if (String(p.reviewer_id) === String(p.assignee_id)) err('Người kiểm tra phải khác người làm.');

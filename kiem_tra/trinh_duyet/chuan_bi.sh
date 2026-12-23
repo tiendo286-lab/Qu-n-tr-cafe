@@ -38,6 +38,7 @@ cp "$D/flow_pcdt.js" "$W/test/" 2>/dev/null || true   # tệp 174: phân công �
 cp "$D/flow_bg8.js" "$W/test/"   # việc #8 (tệp 183): việc bàn giao chưa xong luôn hiện cho ca sau
 cp "$D/flow_cm182.js" "$W/test/"   # tệp 182: chốt ca ngoài lịch (việc #11)
 cp "$D/flow_cs335.js" "$W/test/"   # tệp 335: chốt ca nhầm cơ sở — hỏi lại khi số dư đầu trùng quán khác, chuyển phiếu
+cp "$D"/{flow_sodo.js,flow_phatnhieu.js} "$W/test/"   # tệp 348: số đỏ Việc / Hàng hoá khớp trang; quyết nhiều khoản phạt một lần
 cp "$D/flow_thongbao.js" "$W/test/"   # 23/12: trang Thông báo chỉ đánh dấu đã đọc tin đã hiện, Xem tin cũ hơn, link thừa dấu #
 cp "$D/flow_hn_coso.js" "$W/test/"   # Việc hôm nay đợt 2: Theo dõi theo cơ sở
 cp "$D/flow_v2711.js" "$W/test/"   # các việc anh chốt 27/11: thẻ ca, đầu trang điện thoại, số cảnh báo, IN HOA, tệp 188
