@@ -505,17 +505,21 @@ export async function render({ params }) {
 
   // Phiếu từng bước (điện thoại / nhân viên): 5 bước, bước cuối kiểm tra những chỗ còn thiếu rồi HOÀN THÀNH
   const wizard = ed && (!isManager() || window.matchMedia('(max-width: 760px)').matches);
+  // tệp 345 (anh Tiến duyệt 23/12/2026): người xem không có ca ở quán này ngày này → máy chủ không gửi phần tiền (an_tien).
+  // Các khối tiền sẽ trống (dễ hiểu nhầm "ca không có thu chi / khách nợ") → ghi một dòng báo thay vào; khối vẫn nằm trong trang nhưng ẩn,
+  // để phần tính / kiểm tra / lưu bên dưới chạy y như cũ. Phiếu không có an_tien: không đổi gì.
+  const khoiTien = (khoi) => (R.an_tien ? html`<div class="alert info" data-an-tien>Bạn không có ca ở quán này ngày này nên phần tiền được ẩn.</div><div hidden>${khoi}</div>` : khoi);
   const body = wizard
     ? html`<nav class="wz-steps" aria-label="Các bước">${WZ_STEPS.map((t, i) => html`<button type="button" class="wz-st" data-go="${i}"><b>${i + 1}</b><span>${t}</span><i class="wz-dot" hidden></i></button>`)}</nav>
-      <div class="wz-pane" data-step="0">${partBar('tien')}${secTime}${secMoney}</div>
-      <div class="wz-pane" data-step="1" hidden>${partBar('tien')}${secDiff}${secDebt}${partDone('tien')}</div>
+      <div class="wz-pane" data-step="0">${partBar('tien')}${khoiTien(html`${secTime}${secMoney}`)}</div>
+      <div class="wz-pane" data-step="1" hidden>${partBar('tien')}${khoiTien(html`${secDiff}${secDebt}`)}${partDone('tien')}</div>
       <div class="wz-pane" data-step="2" hidden>${partBar('nhan_su')}${secStaff}${secHand}${partDone('nhan_su')}</div>
       <div class="wz-pane" data-step="3" hidden>${partBar('nhan_hang')}${secGoods}${partDone('nhan_hang')}</div>
       <div class="wz-pane" data-step="4" hidden>${partPanel}</div>
       <section class="card wz-foot"><button type="button" class="btn secondary" id="wz-prev">‹ Quay lại</button><span class="st-meta" id="wz-pos"></span>
         <button type="button" class="btn" id="wz-next">Tiếp ›</button></section>`
     : html`<div class="pc-part-h">① Phần việc</div>${partBar('nhan_su')}${secStaff}${secHand}${partDone('nhan_su')}${partBar('nhan_hang')}${secGoods}${partDone('nhan_hang')}
-      <div class="pc-part-h">② Phần tiền</div>${partBar('tien')}${secTime}${secMoney}${secDiff}${secDebt}${partDone('tien')}${foot}`;   // bước 78
+      <div class="pc-part-h">② Phần tiền</div>${partBar('tien')}${khoiTien(html`${secTime}${secMoney}${secDiff}${secDebt}`)}${partDone('tien')}${foot}`;   // bước 78
   // bước 70: nhắc khách đang nợ ở đầu phiếu chốt ca (nhân viên nhớ thu)
   const odOpen = (R.open_debts || []).filter((d) => !d.closed_at && !d.family);   // bước 75 / 85: không nhắc công nợ gia đình
   const nhacNo = ed && odOpen.length ? html`<div class="alert warn pc-nhac"><strong>Khách đang nợ ${R.branch_code}: ${odOpen.length} khoản · ${vnd(odOpen.reduce((t, d) => t + Number(d.amount || 0), 0))}</strong>
