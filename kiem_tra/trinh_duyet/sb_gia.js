@@ -23,6 +23,7 @@ import { makeP5 } from '../test/p5_gia.js';
 import { makeRct } from '../test/rct_gia.js';
 import { makeLct } from '../test/lct_gia.js';
 import { makeBln } from '../test/bln_gia.js';   // 19/12: chốt lương theo ngày (app_bln_*)
+import { makeKb } from '../test/kb_gia.js';   // tệp 353: 4 trang cài đặt gọi hàm app_* thay cho ghi thẳng bảng
 export const SUPABASE_URL = 'x'; export const SUPABASE_KEY = 'x';
 const T = DATA;
 for (const t of ['order_submissions', 'notifications', 'schedule_published', 'schedule_extra_rows', 'schedule_locks', 'week_order_windows', 'notification_events', 'audit_log', 'order_edit_log']) T[t] = T[t] || [];
@@ -119,6 +120,7 @@ Object.assign(CA0, makeP5(T, ME, CA0));   // tệp 242
 Object.assign(CA0, makeRct(T, ME, CA0));   // tệp 267–269: rút tiền cuối tháng, hạng mục
 Object.assign(CA0, makeLct(T, ME, CA0));   // tệp 273: phiếu Chuyển tiền về quỹ trong ca
 Object.assign(CA0, makeBln(T, ME, CA0));   // 19/12: chốt lương theo ngày — app_bln_* + khoá ngày cho app_bc_hrm_xong
+Object.assign(CA0, makeKb(T, ME));   // tệp 353: app_save_branch, app_save_branch_shift, app_staffing_save, app_order_rule_save, app_order_week_window_save / _del, app_fixed_cell_save, app_fixed_add
 const CA = CA0;
 { const base = CA.app_ca_recon_debt_collect; CA.app_ca_recon_debt_collect = function (a) { if (CA.__stcTraCollect?.(a)) return null; return base.call(this, a); }; }   // chặng 6.3c
 { const base = CA.app_ca_recon_debt_uncollect; CA.app_ca_recon_debt_uncollect = function (a) { if (CA.__stcTraUncollect?.(a)) return null; return base.call(this, a); }; }
