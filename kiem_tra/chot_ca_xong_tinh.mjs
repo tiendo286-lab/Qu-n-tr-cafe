@@ -48,15 +48,11 @@ ok(xongModel({ ...R0, ket_qua: null, money: { tm_left: 3000, ck_left: 0, bank_ok
 const tm = M.tien.tm, ck = M.tien.ck;
 ok(row(tm, 'Đầu ca').v === 1000000 && row(tm, 'Bán (Fabi)').v === 3078000, 'TM: đầu ca, bán Fabi');
 ok(row(tm, 'Đếm được').v === 3687000 && row(tm, 'Đếm được').dam, 'TM: đếm được (đậm)');
-ok(row(tm, 'Phải có').v === 3687000, 'TM: phải có = đếm được − lệch');
-const idx = tm.findIndex((x) => x.k === 'Phải có');
-ok(tm.slice(0, idx).reduce((s, x) => s + (x.v || 0), 0) === row(tm, 'Phải có').v, 'TM: các dòng trước cộng đúng bằng Phải có');
-ok(row(tm, KHAC) && row(tm, KHAC).v === 245000, 'TM: dòng Khác bù phần quản lý sửa (3.687.000 − 3.442.000)');
+ok(!row(tm, 'Phải có') && !row(tm, KHAC) && !row(ck, 'Phải nhận') && !row(ck, KHAC), 'không dòng tự suy Phải có / Phải nhận / Khác (rà soát 23/12: lộ lương người khác, lệch số sau khi quản lý sửa)');
+ok(!row(xongModel({ ...R0, ket_qua: null, money: { tm_left: 3000, ck_left: 0 } }).tien.tm, KHAC), 'quản lý (money) cũng không có dòng Khác');
 ok(row(tm, 'Lương tiền mặt').v === -50000 && row(tm, 'Cho nợ / mượn').v === -68000 && row(tm, 'Thu nợ').v === 73000, 'TM: lương, cho mượn, thu nợ');
 ok(row(tm, 'Luân chuyển').v === -200000 && row(ck, 'Luân chuyển').v === 200000, 'luân chuyển TM ↔ CK');
-ok(row(ck, 'Hotline báo').v === 2250000 && row(ck, 'Phải nhận').v === 2270000, 'CK: hotline báo, phải nhận');
-const idc = ck.findIndex((x) => x.k === 'Phải nhận');
-ok(ck.slice(0, idc).reduce((s, x) => s + (x.v || 0), 0) === row(ck, 'Phải nhận').v, 'CK: các dòng trước cộng đúng bằng Phải nhận');
+ok(row(ck, 'Hotline báo').v === 2250000, 'CK: hotline báo');
 ok(M.tien.tongFabi === 5348000, 'tổng doanh thu Fabi');
 ok(row(xongModel({ ...R0, ket_qua: { ...R0.ket_qua, bank_ok: true, bank_received: 2240000 } }).tien.ck, 'Ngân hàng nhận').v === 2240000, 'CK: ngân hàng nhận khi kế toán đã nhập');
 
@@ -74,8 +70,11 @@ ok(A.anTien && A.tien === null && A.ketQua === null && A.thuChi.length === 0 && 
 ok(A.nguoi.length === 3 && A.banGiao.length === 2, 'người ngoài ca: vẫn thấy người làm, bàn giao');
 
 const C = xongModel({ ...R0, ket_qua: null, money: null });
-ok(C.ketQua && C.ketQua.coSo === false && !row(C.tien.tm, 'Phải có') && !row(C.tien.tm, KHAC), 'máy chủ chưa gửi kết quả: không số lệch, không dòng Phải có / Khác');
+ok(C.ketQua && C.ketQua.coSo === false, 'máy chủ chưa gửi kết quả: không số lệch');
 ok(row(C.tien.tm, 'Đếm được').v === 3687000, 'máy chủ chưa gửi kết quả: vẫn có Đếm được');
+
+const DT = xongModel({ ...R0, an_doanh_thu: true, pos_cash: null, pos_transfer: null, total_revenue: null });
+ok(!row(DT.tien.tm, 'Bán (Fabi)') && !row(DT.tien.ck, 'Bán (Fabi)') && DT.tien.tongFabi === null, 'không được xem doanh thu (an_doanh_thu): không dòng Bán (Fabi), không tổng Fabi');
 
 const E = xongModel({ ...R0, moves: [], debts: [], open_debts: [], handover: [], staff: [], goods_status: null });
 ok(E.thuChi.length === 0 && E.noMoi.length === 0 && E.banGiao.length === 0 && E.nguoi.length === 0 && E.hang === 'Không nhận hàng trong ca', 'phiếu trống không lỗi');

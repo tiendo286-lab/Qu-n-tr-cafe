@@ -1,11 +1,11 @@
 // Trang "Chốt ca thành công" (anh Tiến duyệt bản vẽ 23/12/2026): hiện ngay sau khi gửi phiếu chốt ca, đủ cả phiếu,
 // nút "Tải ảnh phiếu xuống" (một ảnh dài để gửi HRM, không phải chụp màn hình). Mở lại được từ phiếu đã gửi (#/ca/xong?id=).
 // Chỉ xem — không ghi gì lên máy chủ. Nội dung dựng bằng chot_ca_xong_tinh.js (dùng chung với ảnh).
-import { rpc } from '../sb.js?v=2026.12.23.16';
-import { catalog } from '../data.js?v=2026.12.23.16';
-import { $, html, showSaved } from '../ui.js?v=2026.12.23.16';
-import { fmtSo, ketQuaChu, soDong, tenTep, xongModel } from '../chot_ca_xong_tinh.js?v=2026.12.23.16';
-import { taiAnh, veAnh } from '../chot_ca_xong_anh.js?v=2026.12.23.16';
+import { rpc } from '../sb.js?v=2026.12.23.18';
+import { catalog } from '../data.js?v=2026.12.23.18';
+import { $, html, showSaved } from '../ui.js?v=2026.12.23.18';
+import { fmtSo, ketQuaChu, soDong, tenTep, xongModel } from '../chot_ca_xong_tinh.js?v=2026.12.23.18';
+import { taiAnh, veAnh } from '../chot_ca_xong_anh.js?v=2026.12.23.18';
 
 export const perm = 'chot_ca';
 
@@ -43,7 +43,7 @@ function trang(M, R) {
     ${M.anTien ? html`<div class="alert info" data-an-tien>Bạn không có ca ở quán này ngày này nên phần tiền được ẩn.</div>` : html`
       <div class="card" id="cx-kq"><h2>Kết quả tiền</h2>${kqDong('Tiền mặt', kq.tm)}${kqDong('Chuyển khoản', kq.ck)}<div class="m">Quản lý sẽ đối soát lại.</div></div>
       <div class="card" id="cx-tien"><h2>Tiền trong ca</h2>${hop('Tiền mặt', M.tien.tm)}${hop('Chuyển khoản', M.tien.ck)}
-        <div class="cx-r" style="margin-top:6px"><span>Tổng doanh thu Fabi</span><b>${fmtSo(M.tien.tongFabi)}</b></div></div>
+        ${M.tien.tongFabi !== null ? html`<div class="cx-r" style="margin-top:6px"><span>Tổng doanh thu Fabi</span><b>${fmtSo(M.tien.tongFabi)}</b></div>` : ''}</div>
       <div class="card" id="cx-tc"><h2>Thu chi trong ca <span class="pill mute">${M.thuChi.length}</span></h2>
         ${M.thuChi.length ? M.thuChi.map((x) => dong(x.nd, html`<b>${x.amount > 0 ? '+' : ''}${fmtSo(x.amount)}</b>`, x.pm)) : html`<div class="e">Không có khoản thu chi nào.</div>`}
         ${M.luanChuyen ? dong('Luân chuyển tiền mặt → chuyển khoản', html`<b>${M.luanChuyen > 0 ? '+' : ''}${fmtSo(M.luanChuyen)}</b>`) : ''}</div>
@@ -51,7 +51,7 @@ function trang(M, R) {
         ${M.noMoi.length ? M.noMoi.map((x) => dong(x.ten, html`<b>${fmtSo(x.amount)}</b>`, `Nợ mới trong ca · ${x.loai}${x.daTra ? ' · đã trả' : ''}`)) : html`<div class="e">Không có nợ mới trong ca.</div>`}
         ${M.traNo.map((x) => dong(`Khách trả nợ cũ: ${x.ten}`, html`<b>${fmtSo(x.amount)}</b>`, [x.pm, x.tu ? 'nợ từ ' + x.tu : ''].filter(Boolean).join(' · ')))}</div>`}
     <div class="card" id="cx-nguoi"><h2>Người làm ca <span class="pill mute">${M.nguoi.length}</span></h2>
-      ${M.nguoi.length ? M.nguoi.map((x) => dong(x.ten, x.nghi ? html`<span class="pill off">Nghỉ · ${x.nghi}</span>` : html`<b>${x.gio}</b>`)) : html`<div class="e">Phiếu chưa có nhân viên.</div>`}</div>
+      ${M.nguoi.length ? M.nguoi.map((x) => (x.nghi ? dong(x.ten, html`<span class="pill off">Nghỉ</span>`, x.nghi === 'nghỉ' ? '' : `Lý do: ${x.nghi}`) : dong(x.ten, html`<b>${x.gio}</b>`))) : html`<div class="e">Phiếu chưa có nhân viên.</div>`}</div>
     <div class="card" id="cx-bg"><h2>Bàn giao cho ca sau <span class="pill mute">${M.banGiao.length}</span></h2>
       ${M.banGiao.length ? M.banGiao.map((s) => html`<div class="cx-r"><span>${s}</span></div>`) : html`<div class="e">Không có việc bàn giao.</div>`}</div>
     <div class="card" id="cx-hang"><h2>Nhận hàng kho tổng</h2><div class="cx-r"><span>${M.hang}</span></div></div>

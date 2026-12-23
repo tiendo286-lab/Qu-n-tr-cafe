@@ -42,9 +42,10 @@ export default async ({ sleep, out }) => {
       ok(/Đếm được\s*3\.687\.000/.test(txt('#cx-tien')) && /Tổng doanh thu Fabi\s*5\.348\.000/.test(txt('#cx-tien')), 'khung tiền: đếm được, tổng doanh thu');
       ok(/Chi mua đá thử/.test(txt('#cx-tc')) && /−36\.000/.test(txt('#cx-tc')) && /\+120\.000/.test(txt('#cx-tc')), 'thu chi từng khoản, có dấu');
       ok(/Bàn 17 thử/.test(txt('#cx-no')) && /68\.000/.test(txt('#cx-no')), 'khách nợ mới');
+      ok(!/Phải có|Phải nhận|Khác \(phiếu chi/.test(txt('#cx-tien')), 'khung tiền không có dòng tự suy Phải có / Khác (rà soát 23/12: lộ lương người khác)');
     }
-    if (ngoai) ok(/Nghỉ · ốm/.test(txt('#cx-nguoi')) && !/07:00/.test(txt('#cx-nguoi')), `người ngoài ca: thấy tên + người nghỉ, không thấy giờ (tệp 345 bỏ giờ) (${txt('#cx-nguoi').slice(0, 90)})`);
-    else ok(/Nghỉ · ốm/.test(txt('#cx-nguoi')) && /07:00 – 12:30/.test(txt('#cx-nguoi')), 'người làm: giờ, người nghỉ có lý do');
+    if (ngoai) ok(/Lý do: ốm/.test(txt('#cx-nguoi')) && /Nghỉ/.test(txt('#cx-nguoi')) && !/07:00/.test(txt('#cx-nguoi')), `người ngoài ca: thấy tên + người nghỉ, không thấy giờ (tệp 345 bỏ giờ) (${txt('#cx-nguoi').slice(0, 90)})`);
+    else ok(/Lý do: ốm/.test(txt('#cx-nguoi')) && /Nghỉ/.test(txt('#cx-nguoi')) && /07:00 – 12:30/.test(txt('#cx-nguoi')), 'người làm: giờ, người nghỉ có lý do');
     ok(/Không nhận hàng/.test(txt('#cx-hang')), 'nhận hàng kho tổng');
     const tb = $('.tabbar'); ok(!tb || getComputedStyle(tb).display === 'none', 'ẩn thanh dưới cho gọn'); ok(rong(), 'trang thành công: không tràn ngang');
 
@@ -64,6 +65,16 @@ export default async ({ sleep, out }) => {
     HTMLAnchorElement.prototype.click = function () { if (this.download) dl = this.download; else ac.call(this); };
     $('#cx-tai').click(); await wait(() => dl, 100); HTMLAnchorElement.prototype.click = ac; navigator.canShare = cs; navigator.share = sh0;
     ok(dl && dl === got?.name, `không có chia sẻ: tải tệp cùng tên (${dl})`);
+
+    // 2b) lý do nghỉ rất dài: trang không tràn ngang, ảnh vẫn tạo được (rà soát 23/12)
+    const nghiDong = T.shift_report_staff.find((x) => x.report_id === id && !x.worked);
+    nghiDong.absent_reason = 'Nghỉ ốm có giấy của bác sĩ, đã báo quản lý từ tối hôm trước và nhờ bạn trong ca làm thay giúp phần pha chế buổi sáng';
+    await toi('#/ca/xong?id=' + id, '#cx-nguoi');
+    ok(rong() && /Lý do: Nghỉ ốm có giấy/.test(txt('#cx-nguoi')), 'lý do nghỉ rất dài: hiện đủ, không tràn ngang');
+    let got2 = null; navigator.canShare = () => true; navigator.share = async (d) => { got2 = d.files[0]; };
+    $('#cx-tai').click(); await wait(() => got2, 100); navigator.canShare = cs; navigator.share = sh0;
+    ok(got2 && got2.type === 'image/png' && got2.size > 10000, 'lý do nghỉ rất dài: ảnh vẫn tạo được');
+    nghiDong.absent_reason = 'ốm';
 
     // 3) phiếu đã gửi có dòng dẫn sang trang này
     await toi('#/ca/phieu?id=' + id, '.cx-vao, .pc-head');

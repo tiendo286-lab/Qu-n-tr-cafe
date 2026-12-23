@@ -1,6 +1,6 @@
 // Trang "Chốt ca thành công" (anh Tiến duyệt 23/12/2026): vẽ cả phiếu thành MỘT ảnh dài (canvas, không thư viện ngoài) để nhân viên lưu gửi HRM.
 // Cùng nội dung và thứ tự khung với trang (mô hình từ chot_ca_xong_tinh.js). Điện thoại: bảng chia sẻ (Lưu ảnh / Zalo…); không có thì tải tệp.
-import { fmtSo, ketQuaChu, soDong } from './chot_ca_xong_tinh.js?v=2026.12.23.16';
+import { fmtSo, ketQuaChu, soDong } from './chot_ca_xong_tinh.js?v=2026.12.23.18';
 
 const FONT = "'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif";
 const W = 390, PAD = 16, CP = 14, IN = W - 2 * PAD - 2 * CP, S = 2;
@@ -42,7 +42,8 @@ function dung(M, ctx, taiLuc) {
   // một dòng: chữ trái (xuống dòng được) + chữ phải đậm hoặc thẻ, có thể kèm dòng phụ nhỏ
   const dong = (trai, phai, { phu = '', the = null, dam = true } = {}) => {
     sep(); const fr = f(dam ? 700 : 400, 14); const wr = the ? do_(f(600, 12), the.s) + 16 : phai ? do_(fr, phai) : 0;
-    const L = wrap(trai, f(400, 14), IN - (wr ? wr + 12 : 0)); const P = phu ? wrap(phu, f(400, 12.5), IN - (wr ? wr + 12 : 0)) : [];
+    const mx = Math.max(140, IN - (wr ? wr + 12 : 0));   // chữ phải quá dài: chữ trái vẫn đủ chỗ, không vỡ từng chữ
+    const L = wrap(trai, f(400, 14), mx); const P = phu ? wrap(phu, f(400, 12.5), mx) : [];
     let yy = y + 6 + 15;
     if (the) pill(W - PAD - CP, yy, the.s, the.bg, the.ink); else if (phai) text(W - PAD - CP, yy, phai, fr, C.ink, 'right');
     L.forEach((s, i) => text(PAD + CP, yy + i * 20, s, f(400, 14), C.ink)); yy += (L.length - 1) * 20;
@@ -79,7 +80,7 @@ function dung(M, ctx, taiLuc) {
     });
     card('Tiền trong ca', null, () => {
       y += 4; hop('Tiền mặt', M.tien.tm); hop('Chuyển khoản', M.tien.ck);
-      first = true; dong('Tổng doanh thu Fabi', fmtSo(M.tien.tongFabi));
+      first = true; if (M.tien.tongFabi !== null) dong('Tổng doanh thu Fabi', fmtSo(M.tien.tongFabi));
     });
     card('Thu chi trong ca', String(M.thuChi.length), () => {
       first = true; if (!M.thuChi.length) trong('Không có khoản thu chi nào.');
@@ -95,7 +96,7 @@ function dung(M, ctx, taiLuc) {
   }
   card('Người làm ca', String(M.nguoi.length), () => {
     first = true; if (!M.nguoi.length) trong('Phiếu chưa có nhân viên.');
-    M.nguoi.forEach((x) => (x.nghi ? dong(x.ten, '', { the: { s: `Nghỉ · ${x.nghi}`, bg: C.offBg, ink: C.offInk } }) : dong(x.ten, x.gio)));
+    M.nguoi.forEach((x) => (x.nghi ? dong(x.ten, '', { the: { s: 'Nghỉ', bg: C.offBg, ink: C.offInk }, phu: x.nghi === 'nghỉ' ? '' : `Lý do: ${x.nghi}` }) : dong(x.ten, x.gio)));
   });
   card('Bàn giao cho ca sau', String(M.banGiao.length), () => { first = true; if (!M.banGiao.length) trong('Không có việc bàn giao.'); M.banGiao.forEach((s) => dong(s, '', { dam: false })); });
   card('Nhận hàng kho tổng', null, () => { first = true; dong(M.hang, '', { dam: false }); });
@@ -112,8 +113,9 @@ export async function veAnh(M, { taiLuc = new Date() } = {}) {
   try { await document.fonts?.load?.(f(700, 14)); await document.fonts?.load?.(f(400, 14)); await document.fonts?.ready; } catch (_) { /* không có font web thì dùng font máy */ }
   const cv = document.createElement('canvas'); const ctx = cv.getContext('2d');
   const { ops, h } = dung(M, ctx, taiLuc);
-  cv.width = W * S; cv.height = Math.ceil(h * S);
-  ctx.scale(S, S); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, h); ctx.textBaseline = 'alphabetic';
+  const s = W * S * h * S > 16e6 ? 1 : S;   // iPhone giới hạn ~16,7 triệu điểm ảnh: phiếu rất dài thì vẽ tỉ lệ 1
+  cv.width = W * s; cv.height = Math.ceil(h * s);
+  ctx.scale(s, s); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, h); ctx.textBaseline = 'alphabetic';
   for (const o of ops) {
     if (o.t === 'rect') { rrect(ctx, o.x, o.y, o.w, o.h, o.r); if (o.fill) { ctx.fillStyle = o.fill; ctx.fill(); } if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = 1; ctx.stroke(); } }
     else if (o.t === 'line') { ctx.beginPath(); ctx.setLineDash(o.dash ? [4, 3] : []); ctx.strokeStyle = o.dash ? '#d8ccbd' : C.soft; ctx.lineWidth = 1; ctx.moveTo(o.x1, o.y + 0.5); ctx.lineTo(o.x2, o.y + 0.5); ctx.stroke(); ctx.setLineDash([]); }
@@ -124,7 +126,7 @@ export async function veAnh(M, { taiLuc = new Date() } = {}) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
     }
   }
-  return new Promise((ok, loi) => cv.toBlob((b) => (b ? ok(b) : loi(new Error('Không tạo được ảnh.'))), 'image/png'));
+  return new Promise((ok, loi) => cv.toBlob((b) => { cv.width = 0; cv.height = 0; if (b) ok(b); else loi(new Error('Không tạo được ảnh.')); }, 'image/png'));   // trả bộ nhớ canvas (iPhone bấm nhiều lần)
 }
 
 // Điện thoại có chia sẻ tệp → bảng chia sẻ; bấm Huỷ → 'huy' (không báo lỗi); còn lại tải tệp về máy.

@@ -38,9 +38,6 @@ function bangTien(R, K) {
   const sal = sum((R.staff || []).filter((s) => s.worked && Number(s.cash_paid) > 0), (s) => s.cash_paid);
   const cc = num(R.cash_counted);
   const ckReal = K && K.bank_ok ? num(K.bank_received) : num(R.reported_transfer);
-  const tmGap = K ? num(K.tm_left) : null, ckGap = K ? num(K.ck_left) : null;
-  const tmMust = tmGap === null || cc === null ? null : cc - tmGap;
-  const ckMust = ckGap === null || ckReal === null ? null : ckReal - ckGap;
   const tm = [
     { k: 'Đầu ca', v: num(R.opening_cash ?? R.ipos_opening) ?? 0 }, { k: 'Bán (Fabi)', v: num(R.pos_cash) ?? 0 },
     { k: 'Thu nợ', v: col('tien_mat') }, { k: 'Thu', v: part('tien_mat', true) }, { k: 'Chi', v: part('tien_mat', false) },
@@ -54,20 +51,14 @@ function bangTien(R, K) {
   ];
   const luonHien = ['Đầu ca', 'Bán (Fabi)', 'Thu', 'Chi'];
   const gon = (rows) => rows.filter((x) => luonHien.includes(x.k) || x.v);
-  const chot = (rows, must, mustK, real, realK) => {
-    const out = gon(rows);
-    if (must !== null) {
-      const khac = must - sum(rows, (x) => x.v);
-      if (khac) out.push({ k: KHAC, v: khac });
-      out.push({ k: mustK, v: must });
-    }
-    out.push({ k: realK, v: real, dam: true });
-    return out;
-  };
+  // Rà soát 23/12: không tự suy Phải có / Khác — nhân viên chỉ thấy lương tiền mặt của mình nên dòng Khác lộ lương người khác,
+  // và số máy chủ tính theo phần quản lý sửa (khác các ô phiếu). Khớp / lệch lấy từ máy chủ ở khung Kết quả tiền.
+  const anDt = !!R.an_doanh_thu;   // tệp 345: kế toán quán khác không xem doanh thu
+  const chot = (rows, real, realK) => [...gon(rows).filter((x) => !(anDt && x.k === 'Bán (Fabi)')), { k: realK, v: real, dam: true }];
   return {
-    tm: chot(tm, tmMust, 'Phải có', cc, 'Đếm được'),
-    ck: chot(ck, ckMust, 'Phải nhận', ckReal, K && K.bank_ok ? 'Ngân hàng nhận' : 'Hotline báo'),
-    tongFabi: num(R.total_revenue),
+    tm: chot(tm, cc, 'Đếm được'),
+    ck: chot(ck, ckReal, K && K.bank_ok ? 'Ngân hàng nhận' : 'Hotline báo'),
+    tongFabi: anDt ? null : num(R.total_revenue),
   };
 }
 
