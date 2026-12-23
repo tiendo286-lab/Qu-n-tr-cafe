@@ -1,11 +1,11 @@
 // Chốt ca: xem từng ngày (anh Tiến 01/12/2026, thay bảng tuần bước 76) — ba thẻ ca của một cơ sở hoặc bảng cơ sở × ca, bấm để mở phiếu / đối soát ca
-import { can, isManager, state } from '../app.js?v=2026.12.23.2';
-import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.23.2';
-import { rpc } from '../sb.js?v=2026.12.23.2';
-import { dmy, fmt, noKind } from '../tien.js?v=2026.12.23.2';
-import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.23.2';
-import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.23.2';
-import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.23.2';
+import { can, isManager, state } from '../app.js?v=2026.12.23.8';
+import { WEEKDAYS, addDays, vnToday } from '../data.js?v=2026.12.23.8';
+import { rpc } from '../sb.js?v=2026.12.23.8';
+import { dmy, fmt, noKind } from '../tien.js?v=2026.12.23.8';
+import { $, $$, go, html, showSaved, str } from '../ui.js?v=2026.12.23.8';
+import { oLich, thuNgay } from '../chon_ngay_tinh.js?v=2026.12.23.8';
+import { START, chuaDung, chuaXong, khoang, loaiO, mauNgay, ngayMo, phieuDo, soPhieu } from '../chot_ca_ngay_tinh.js?v=2026.12.23.8';
 
 export const perm = 'chot_ca';
 
@@ -155,6 +155,9 @@ export async function render({ params }) {
       <span class="cw-st">${z === 'done' ? '✓ Xong' : CHU[z]}</span>${(k?.why || []).map((w) => html`<span class="cw-why">${w}</span>`)}${ktTag(s)}${tien(s)}</button></td>`; };
   const ca = []; rows.forEach((r) => { if (!ca.includes(r.shift)) ca.push(r.shift); });
   const mine = rows.filter((r) => r.branch_id === cn), nXong = mine.filter((s) => s.status === 'hoan_thanh').length, nDs = mine.filter((s) => DSW.get(Number(s.report_id))?.recon === 'hoan_thanh').length;
+  // tệp 345 (anh Tiến duyệt 23/12/2026): người xem không có ca ở quán này ngày này → máy chủ không gửi tiền (xem_tien = false ở mọi ca của quán).
+  // Khi đó không vẽ thẻ "Khách nợ trong ngày" (sẽ trống, dễ hiểu nhầm là không có nợ) mà ghi một dòng báo. Máy chủ cũ chưa trả ô xem_tien → như cũ.
+  const anTien = mine.length > 0 && mine.every((s) => s.xem_tien === false);
   const DO = S ? phieuDo({ quan: tat ? QUAN : QUAN.filter((b) => b.id === cn), S, today, boNgay: day }) : [];
   const demTat = () => { const n = { xong: 0, chua: 0, miss: 0 }; rows.forEach((s) => { const r = s.report_id && S ? S.o.get(`${s.branch_id}|${day}|${s.shift}`) : null, z = r ? loaiO(r, { d: day, today, chua: false }) : loai(s);
     if (['done', 'ok'].includes(z)) n.xong += 1; else if (z === 'miss') n.miss += 1; else if (['wait', 'hold', 'kt', 'dang', 'warn'].includes(z)) n.chua += 1; });
@@ -183,7 +186,8 @@ export async function render({ params }) {
       : html`<section class="card cw-card"><div class="cw-h"><h2>${BR.code} – ${BR.name}</h2><span class="st-meta">${DSW.size ? `${nDs} / ${mine.length} ca đối soát xong` : `${nXong} / ${mine.length} phiếu xong`}</span></div>
         <div class="ccn-3">${mine.map(the)}</div>${chuThich(DSW.size > 0)}</section>
       ${nhac}
-      ${debtSection(DEBT, mine.filter((s) => s.report_id).map((s) => ({ report_id: s.report_id, day, shift: s.shift })), { title: 'Khách nợ trong ngày', foot: 'Khoản nợ của các ngày trước: quản lý xem ở Quản lý ca › Công nợ.' })}`}`;
+      ${anTien ? html`<div class="alert info" data-an-tien>Bạn không có ca ở quán này ngày này nên phần tiền được ẩn.</div>`
+        : debtSection(DEBT, mine.filter((s) => s.report_id).map((s) => ({ report_id: s.report_id, day, shift: s.shift })), { title: 'Khách nợ trong ngày', foot: 'Khoản nợ của các ngày trước: quản lý xem ở Quản lý ca › Công nợ.' })}`}`;
   return {
     title: 'Chốt ca',
     html: html`<div class="page-head"><div><h1>Chốt ca</h1><div class="sub">Xem từng ngày${isManager() ? ': nhân viên chốt ca, quản lý đối soát' : ''}. Bấm vào ngày để xem lịch tháng.</div></div></div><div class="stack" style="max-width:1200px;gap:12px">${body}</div>`,

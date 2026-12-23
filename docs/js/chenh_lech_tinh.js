@@ -1,6 +1,6 @@
 // Bảng Chênh lệch tiền (anh Tiến 27/11/2026) — phép tính thuần, thử bằng jsc (kiem_tra/chenh_lech_tinh.mjs).
 // KHÔNG tính lại tiền: lấy đúng dòng chênh lệch của Sổ thu chi (caGaps) và số phải có / thực tế của dayChain.
-import { caGaps, dayChain } from './so_thu_chi_tinh.js?v=2026.12.23.2';
+import { caGaps, dayChain } from './so_thu_chi_tinh.js?v=2026.12.23.8';
 
 export const CL_ST = {
   cho: ['Còn chênh lệch', 'warn'], chu: ['Chờ Chủ duyệt', 'plum'], xong: ['Đã xử lý', 'ok'], nho: ['Lệch nhỏ', 'mute'], tam: ['Số tạm', 'mute'],
@@ -68,6 +68,22 @@ export function waitingCas(D) {
   return (D.cas || []).filter((c) => !c.done && ids.has(c.id)).length;
 }
 
+// Ô "Chờ Chủ duyệt": đếm theo ĐỀ NGHỊ, không theo dòng (rà soát 23/12/2026, lỗi L6). Một đề nghị ghép ca nằm ở cả dòng ca thiếu lẫn dòng ca dư
+// (cùng mã 'match:<id>') → chỉ đếm một lần, tiền cũng một lần. Dòng chờ Chủ mà không kèm đề nghị nào có mã thì vẫn đếm 1 dòng như cũ.
+export function choChu(rows) {
+  const seen = new Set(); let n = 0, v = 0;
+  for (const r of rows) {
+    const ws = (r.handled || []).filter((h) => h.wait);
+    if (!ws.length) { n += 1; continue; }
+    for (const h of ws) {
+      if (h.ref && seen.has(h.ref)) continue;
+      if (h.ref) seen.add(h.ref);
+      n += 1; v += Number(h.amount || 0);
+    }
+  }
+  return { n, v };
+}
+
 // Ô tổng (không tính lệch nhỏ vào thiếu / dư cần soát)
 export function summary(rows) {
   const big = rows.filter((r) => !r.small);
@@ -82,7 +98,7 @@ export function summary(rows) {
     nhoAuto: { n: nhoAuto.length, chi: sum(nhoAuto.filter((r) => r.amt < 0), (r) => -r.amt), thu: sum(nhoAuto.filter((r) => r.amt > 0), (r) => r.amt) },
     thieu: { n: thieu.length, v: sum(thieu, (r) => -r.amt) }, du: { n: du.length, v: sum(du, (r) => r.amt) },
     cho: { n: cho.length, v: sum(cho, (r) => r.left) }, tam: { n: tam.length, v: sum(tam, (r) => Math.abs(r.amt)) },
-    chu: { n: chu.reduce((s, r) => s + Math.max(1, r.waits.length), 0), v: sum(chu.flatMap((r) => r.handled.filter((h) => h.wait)), (h) => h.amount) },
+    chu: choChu(chu),
     xong: { v: sum(hs, (h) => h.amount), tl: by(/^Trừ lương/), qc: by(/^Quán chịu/) },
   };
 }

@@ -1,14 +1,14 @@
 // Lõi trang web: phiên đăng nhập, menu theo quyền, chuyển trang (dùng #/duong-dan vì GitHub Pages là trang tĩnh).
-import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.23.2';
-import { rpc, sb, viError } from './sb.js?v=2026.12.23.2';
-import { hetPhien } from './het_phien.js?v=2026.12.23.2';
-import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.23.2';
-import { napKhoaMinh } from './khoa_minh.js?v=2026.12.23.2';
-import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.23.2';
+import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.23.8';
+import { rpc, sb, viError } from './sb.js?v=2026.12.23.8';
+import { hetPhien } from './het_phien.js?v=2026.12.23.8';
+import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.23.8';
+import { napKhoaMinh } from './khoa_minh.js?v=2026.12.23.8';
+import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.23.8';
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
 // thay vì giữ bản cũ tối đa 10 phút theo bộ nhớ đệm của GitHub Pages.
-const ASSET_VERSION = '2026.12.23.2';
+const ASSET_VERSION = '2026.12.23.8';
 
 // Menu quản lý (phương án C, 11/11/2026): các mục chia theo nhóm có tiêu đề (Vận hành · Tiền · Nhân sự · Hệ thống).
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
@@ -114,7 +114,7 @@ const PAGES = {
   '/quan-ly/so-thu-chi': 'so_thu_chi',   // bước 152: chỗ làm tiền duy nhất (thay Thu chi / Lệch tiền ca / Sổ quỹ cũ)
 };
 
-export const state = { me: null, unread: 0, warn: 0, tasks: 0, review: 0, remind: null, support: 0, ka: 0, cd: 0 };
+export const state = { me: null, unread: 0, warn: 0, tasks: 0, homNay: 0, review: 0, remind: null, support: 0, ka: 0, cd: 0 };
 const root = () => document.getElementById('root');
 
 export function can(p) {
@@ -196,7 +196,7 @@ function vaBar() {
 
 export async function logout() {
   danhDauDangXuat(); state.tuDangXuat = true; try { await sb.auth.signOut({ scope: 'local' }); } finally { state.tuDangXuat = false; }   // tệp 239: chỉ máy này (Đăng xuất mọi nơi ở trang Tài khoản)
-  state.me = null; napKhoaMinh(null); state.remind = null; state.tasks = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
+  state.me = null; napKhoaMinh(null); state.remind = null; state.tasks = 0; state.homNay = 0; state.review = 0; state.pen = 0; state.support = 0; state.cd = 0; badgeAt = 0;
   go('/dang-nhap');
 }
 
@@ -222,7 +222,8 @@ function menuHtml(path) {
   return HUBS.map(([label, all, , g]) => {
     const tabs = visibleTabs(all);
     if (!tabs.length) return '';
-    const n = tabs.reduce((sum, [, href]) => sum + (b[href] || 0), 0);
+    // tệp 348: việc chờ mình kiểm tra đã nằm trong số của "Việc của tôi" → số gộp của mục không cộng lần hai
+    const n = tabs.reduce((sum, [, href]) => sum + (href === '/quan-ly/giao-viec' && tabs.some(([, h]) => h === '/viec') ? 0 : b[href] || 0), 0);
     const active = tabs.some(([, href]) => onPath(path, href));
     const head = g !== grp ? (grp = g, g ? html`<div class="nav-grp" role="presentation">${g}</div>` : html`<div class="nav-grp sep" role="presentation"></div>`) : '';
     return html`${head}<a class="item ${active ? 'active' : ''}" href="#${tabs[0][1]}"><span>${label}${n ? html` <span class="badge">${n}</span>` : ''}</span></a>`;
@@ -295,7 +296,7 @@ function layout(path, body, flashMsg) {
     </nav>
     <main class="main">${alert}${state.ghNhan && can('chot_ca') && !path.startsWith('/hang-hoa') ? html`<a class="gh-banner" href="#/hang-hoa">🚚 Có ${state.ghNhan} lần hàng kho tổng đang tới — <b>NHẬN HÀNG ›</b></a>` : ''}${body}</main>
     ${me.must_change ? '' : html`<nav class="tabbar pillbar" aria-label="Mục hay dùng">
-      ${tabItem(path === '/hom-nay' || path === '/viec', '#/hom-nay', 'Hôm nay', ICONS.viec, state.tasks)}
+      ${tabItem(path === '/hom-nay' || path === '/viec', '#/hom-nay', 'Hôm nay', ICONS.viec, state.homNay)}
       ${can('xem_lich_minh') ? tabItem(path.startsWith('/lich'), '#/lich', 'Lịch', ICONS.lich) : ''}
       ${can('order_ca') ? tabItem(path === '/order', '#/order', 'Order', ICONS.order) : ''}
       ${can('chot_ca') ? tabItem(path.startsWith('/ca'), '#/ca', 'Chốt ca', ICONS.ca) : ''}
@@ -308,7 +309,7 @@ const NV_MENU = [
   ['Của tôi', [['Công của tôi', '/cua-toi/cong'], ['Khoản âm', '/cua-toi/khoan-am'], ['Điểm đánh giá', '/cua-toi/danh-gia'], ['Phiếu đào tạo', '/cua-toi/dao-tao']]],
   ['Quán', [['Nội quy', '/noi-quy'], ['Quy trình', '/quy-trinh'], ['Hỗ trợ', '/ho-tro']]],
 ];
-const nvBadges = () => ({ '/hom-nay': state.tasks || 0, '/cua-toi/khoan-am': state.ka || 0, '/hang-hoa': can('chot_ca') ? (state.ghNhan || 0) + (state.ghBu || 0) : 0, '/ho-tro': state.support || 0 });
+const nvBadges = () => ({ '/hom-nay': state.homNay || 0, '/cua-toi/khoan-am': state.ka || 0, '/hang-hoa': can('chot_ca') ? (state.ghNhan || 0) + (state.ghBu || 0) : 0, '/ho-tro': state.support || 0 });
 
 // ---------- Thanh dưới điện thoại của nhân viên + dải 7 ngày (trang Lịch) ----------
 const svg = (inner) => html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -356,9 +357,11 @@ async function refreshBadges() {
   }
   // bước 104: số lần giao hàng kho tổng đang chờ nhận / chờ đối soát (nhân viên: chỉ cơ sở của mình)
   if (can('chot_ca') || can('doi_soat')) {
-    jobs.push(rpc('app_gh_inbox', { p_branch: null }).then((G) => {
-      const mine = new Set(G.my_branches || []);
-      const rows = (G.rows || []).filter((d) => isManager() || !mine.size || mine.has(d.branch_id));
+    // tệp 348: quản lý cơ sở chỉ đếm quán được giao việc hàng + quán của mình (cùng luật ô chọn cơ sở của trang Hàng hoá — hh_cs.js)
+    const khac = state.me.role === 'ql' ? import('./hh_cs.js?v=2026.12.23.8').then((m) => m.csKhac()).catch(() => new Set()) : new Set();
+    jobs.push(Promise.all([rpc('app_gh_inbox', { p_branch: null }), khac]).then(([G, khong]) => {
+      const mine = new Set((G.my_branches || []).map(Number));
+      const rows = (G.rows || []).filter((d) => mine.has(Number(d.branch_id)) || (isManager() ? !khong.has(Number(d.branch_id)) : !mine.size));
       state.ghNhan = rows.filter((d) => d.state === 'dang_chuyen').length;
       state.ghDs = can('doi_soat') ? rows.filter((d) => d.state !== 'dang_chuyen').length : 0;
     }));
@@ -368,13 +371,16 @@ async function refreshBadges() {
   if (DUYET_ROLES.includes(state.me.role)) jobs.push(rpc('app_duyet_cho_count').then((n) => { state.cd = Number(n) || 0; }).catch(() => { state.cd = 0; }));   // tab Chờ Chủ duyệt
   if (state.me.employee_id) jobs.push(rpc('app_ka_mine').then((K) => { state.ka = K.filter((k) => (k.status === 'chua_xu_ly' || k.auto_tru) && !k.seen_at).length; }));
   if (can('nhan_viec') || can('hop_giao_viec')) {
-    jobs.push(rpc('app_viec_reminder').then((r) => { state.remind = r; state.tasks = r.open; state.review = r.to_review; state.pen = r.pen_wait || 0; }));
+    jobs.push(rpc('app_viec_reminder').then((r) => { state.remind = r; state.review = r.to_review; state.pen = r.pen_wait || 0; }));
   }
+  // tệp 348: số đỏ Việc = đúng số việc trang đang hiện (viec: trang Việc của tôi · hom_nay: trang Việc hôm nay). Lỗi thì giữ số cũ.
+  // Màn quản lý không hiện số Hôm nay → không hỏi (với Chủ / Quản lý tổng máy chủ đếm mất ~0,7 giây).
+  if (!isManager() || can('nhan_viec')) jobs.push(rpc('app_viec_dem', { p_hom_nay: !isManager() }).then((r) => { if (!r) return; state.tasks = Number(r.viec) || 0; if (r.hom_nay != null) state.homNay = Number(r.hom_nay) || 0; }));
   if (can('xep_lich') && !warnBusy) {
     warnBusy = true;
     (async () => {
       const w = await focusWeek();
-      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.23.2'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.23.2'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
+      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.23.8'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.23.8'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
     })().catch(() => { /* bỏ qua */ }).finally(() => { warnBusy = false; });
   }
   await Promise.all(jobs.map((j) => j.catch(() => { /* bỏ qua */ })));
@@ -467,7 +473,7 @@ export async function render() {
   const nav = document.querySelector('details.navd');
   if (nav && window.matchMedia('(max-width: 900px)').matches) nav.open = false;
   document.querySelectorAll('[data-logout]').forEach((b) => b.addEventListener('click', () => { if (confirm('Đăng xuất khỏi web?')) logout(); }));   // rà soát 20/11: hỏi lại, tránh chạm nhầm
-  document.querySelectorAll('[data-ktmode]').forEach((b) => b.addEventListener('click', () => { const on = b.dataset.ktmode === '1'; setKtMode(on); go('/hom-nay'); }));
+  document.querySelectorAll('[data-ktmode]').forEach((b) => b.addEventListener('click', () => { const on = b.dataset.ktmode === '1'; setKtMode(on); badgeAt = 0; go('/hom-nay'); }));   // tệp 348: đổi màn thì hỏi lại số đỏ của màn đó
   if (page.mount) {
     try { const c = await page.mount(root()); if (typeof c === 'function') cleanup = c; } catch (e) { console.error(e); alert(viError(e)); }
   }
@@ -501,7 +507,7 @@ function chay() {
   checkVersion();
   setInterval(() => { if (!document.hidden) checkVersion(); }, 600000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
-  window.addEventListener('het-phien', () => { if (state.me && !state.tuDangXuat) moHop(render); });   // máy chủ trả 401 cho một lệnh
+  window.addEventListener('het-phien', () => { if (state.me && !state.tuDangXuat && !vuaDangXuat()) moHop(render); });   // máy chủ trả 401 cho một lệnh; thẻ khác cùng máy vừa tự Đăng xuất (tệp 349: mã cũ bị từ chối ngay) thì không mở hộp — thẻ này ra màn đăng nhập như cũ
   sb.auth.onAuthStateChange((event) => {
     if (event !== 'SIGNED_OUT' || !state.me || dangCho()) return;
     if (!state.tuDangXuat && !vuaDangXuat()) { setTimeout(() => { if (state.me) moHop(render); }, 0); return; }   // a10.6

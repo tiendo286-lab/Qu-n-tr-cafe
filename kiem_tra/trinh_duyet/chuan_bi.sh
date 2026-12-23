@@ -38,6 +38,8 @@ cp "$D/flow_pcdt.js" "$W/test/" 2>/dev/null || true   # tệp 174: phân công �
 cp "$D/flow_bg8.js" "$W/test/"   # việc #8 (tệp 183): việc bàn giao chưa xong luôn hiện cho ca sau
 cp "$D/flow_cm182.js" "$W/test/"   # tệp 182: chốt ca ngoài lịch (việc #11)
 cp "$D/flow_cs335.js" "$W/test/"   # tệp 335: chốt ca nhầm cơ sở — hỏi lại khi số dư đầu trùng quán khác, chuyển phiếu
+cp "$D"/{flow_sodo.js,flow_phatnhieu.js} "$W/test/"   # tệp 348: số đỏ Việc / Hàng hoá khớp trang; quyết nhiều khoản phạt một lần
+cp "$D/flow_thongbao.js" "$W/test/"   # 23/12: trang Thông báo chỉ đánh dấu đã đọc tin đã hiện, Xem tin cũ hơn, link thừa dấu #
 cp "$D/flow_hn_coso.js" "$W/test/"   # Việc hôm nay đợt 2: Theo dõi theo cơ sở
 cp "$D/flow_v2711.js" "$W/test/"   # các việc anh chốt 27/11: thẻ ca, đầu trang điện thoại, số cảnh báo, IN HOA, tệp 188
 cp "$D/flow_ck189.js" "$W/test/"   # tệp 189: ảnh bản cam kết đã ký
@@ -105,6 +107,7 @@ cp "$D/menu_qk.js" "$W/test/" 2>/dev/null || true   # 08/12: Quỹ kho thành th
 cp "$D/flow_qk294.js" "$W/test/" 2>/dev/null || true
 cp "$D/flow_qk295.js" "$W/test/" 2>/dev/null || true   # 08/12: Sổ thu chi — đường sang Quỹ kho chỉ cho người xem được
 cp "$D/bln_gia.js" "$D/flow_bln_ngay.js" "$W/test/"   # 19/12: Đối soát lương HRM theo ngày — máy chủ giả app_bln_* + bài trang ngày (thay flow_bln304, flow_ct310)
+cp "$D/kb_gia.js" "$D/flow_kb353.js" "$W/test/"   # tệp 353: khoá bảng còn sót — máy chủ giả 8 hàm app_* + bài 4 trang cài đặt không còn ghi thẳng bảng
 cp "$D/flow_bln_sau.js" "$W/test/"   # 19/12: ngày đã chốt — HRM đổi sau chốt, Lịch sử sửa HRM, Kiểm tra, máy sửa lại
 cp "$D/flow_bln_cuoi.js" "$W/test/"   # 19/12: thẻ Cuối tháng 4 bước — khoản ngoài ca đẩy lên HRM, bước 7 Kiểm tra lần cuối, Chốt tháng
 cp "$D/flow_bln_nguoi.js" "$W/test/"   # 19/12: thẻ Theo nhân viên — mỗi lần một người cả tháng (chỉ xem)
@@ -114,4 +117,6 @@ cp "$D/flow_hrm_go.js" "$W/test/"   # 18/12: phần 4 — máy gỡ lịch HRM k
 cp "$D/flow_hh301.js" "$W/test/"   # 09/12: hàng hoá theo người được giao việc hàng (tệp 301)
 cp "$D/flow_t266.js" "$D/flow_t273g.js" "$W/test/"   # 02–03/12: Order / Lịch tổng / Lịch cố định / Bảng công (tệp 266) · nút thấp, tràn ngang màn hẹp — trước quên khai (17/12)
 cp "$D/flow_ft331.js" "$W/test/"   # 22/12: Chốt ca báo đỏ khi quá 1 ngày chưa có file Fabi (tệp 331)
+cp "$D/flow_quyen345.js" "$W/test/"   # 23/12: người không có ca ở quán đó ngày đó — dòng báo "phần tiền được ẩn" ở Chốt ca và phiếu ca (tệp 345)
+cp "$D/flow_phien349.js" "$W/test/"   # 23/12: mật khẩu 8 ký tự + phiên đã đăng xuất hết dùng ngay (tệp 349)
 cp "$D/flow_hh351.js" "$W/test/"   # 23/12: tiền hàng tháng một số = tổng phiếu kho IVT (tệp 351)
