@@ -15,7 +15,7 @@ import { watchGio } from '../gio_chot.js?v=2026.12.23.14';
 import { LECH_STYLE, lechBind, lechKhoi } from '../chenh_lech_khoi.js?v=2026.12.23.14';
 import { NO_STYLE, noBind, noKhoi } from '../cong_no_khoi.js?v=2026.12.23.14';
 import { NT_STYLE, dongDuoi, noiChu } from '../noi_tien.js?v=2026.12.23.14';
-import { kindCls, noGroupOf, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.23.14';
+import { kindCls, noGroupOf, noKey, needCat, khongTinh, ALERT, COLS, LOC_EMPTY, SHIFT_ORDER, todoItems, tongThuChi, blameShare, billListOf, caChecks, caChoices, debtBefore, dsTodo, fabiNeeds, tileInfo, zeroCols, locChips, caGaps, caStage, dayChain, dayTree, filterItems, finalNeeds, fold, fundSummary, gapMath, gapParts, gapShort, locStr, parseLoc, sumItems, treoView, dsChecks, dsCtx, dsLeft, DS_STEPS, BIG } from '../so_thu_chi_tinh.js?v=2026.12.23.14';
 
 export const perm = 'doi_soat';   // bước 152: quản lý cơ sở cũng làm (máy chủ chỉ cho cơ sở được giao)
 const TRIAL = 'Đang chạy thử — chưa sửa ở đây';
@@ -1171,12 +1171,14 @@ function filterBar(D, book) {   // bước 164: mỗi ô chọn ghi tên trướ
 }
 // 04/12 (anh Tiến): lọc thay tab Nợ cũ — Nợ của ai (nhóm hoặc từng người có khoản nợ trong tháng / người nợ đã lưu) · Chênh lệch còn / đã xử lý
 const CL_OPTS = [['', 'Tất cả'], ['con', 'Còn chưa xử lý'], ['xong', 'Đã xử lý']];
+// 23/12 (anh Tiến): chỉ còn Khách + Kho tổng + người nợ có tên đã lưu (nhóm Chủ / Người nhà); bỏ tên ghi tay của từng khoản khách nợ
 function noOpts(D) {
   const names = new Map();
-  (D.items || []).filter((x) => x.col === 'no' && !x.void).forEach((x) => { const w = noGroupOf(x, D.people).who; if (w) names.set(w.toLowerCase(), w); });
-  (D.people || []).filter((p) => p.active !== 0 && !p.shared && p.grp && p.grp !== 'khach').forEach((p) => names.set(String(p.name).toLowerCase(), p.name));
-  return [['', 'Tất cả'], ['g:khach', 'Khách'], ['g:kho', 'Kho tổng'], ['g:chu', 'Chủ'], ['g:khac', 'Người nhà / quen'],
-    ...[...names.values()].sort((a, b) => a.localeCompare(b, 'vi')).map((n) => ['p:' + n, n])];
+  (D.people || []).filter((p) => p.active !== 0 && p.grp && p.grp !== 'khach' && p.grp !== 'kho' && noKey(p.name) !== 'kho tổng').forEach((p) => names.set(noKey(p.name), p.name));
+  const f = parseLoc(P.loc);   // đang lọc theo lựa chọn cũ (đường dẫn cũ) thì vẫn giữ để bỏ được
+  const opts = [['', 'Tất cả'], ['g:khach', 'Khách'], ['g:kho', 'Kho tổng'], ...[...names.values()].sort((a, b) => a.localeCompare(b, 'vi')).map((n) => ['p:' + n, n])];
+  if (f.no && !opts.some(([v]) => v === f.no)) opts.push([f.no, { 'g:chu': 'Chủ', 'g:khac': 'Người nhà / quen' }[f.no] || f.no.slice(2)]);
+  return opts;
 }
 let CACHE_NO = [];   // tên hiện ở chip "Nợ của" (locRow không có D)
 const ST_HELP = { todo: 'khoản chi chưa chọn nhóm', kt: 'chi không tính chi phí, có lý do', cho: 'ca dư / thiếu chưa xử lý', tl: 'hiện danh sách phiếu trừ lương', void: 'phiếu đã xoá (gạch ngang)' };
