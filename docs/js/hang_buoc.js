@@ -2,8 +2,8 @@
 // và màn nhận hàng của nhân viên (4 bước đầu). 18/12/2026 anh Tiến hỏi "giao diện của nhân viên, quản lý, kế toán đã đồng bộ chưa"
 // → chọn "Sửa cả 3 chỗ": mọi màn tính bước bằng cùng một hàm (buocCua của hang_ivt_tinh.js), cùng tên bước, cùng màu.
 // ① Lên phiếu → ② Nhận hàng + ảnh → ③ Quản lý soát → ④ Kế toán soát → ⑤ Nhập kho IVT → ⑥ Trả kho
-import { html } from './ui.js?v=2026.12.23.16';
-import { buocCua, ghepPhieu } from './hang_ivt_tinh.js?v=2026.12.23.16';
+import { html } from './ui.js?v=2026.12.23.18';
+import { buocCua, ghepPhieu } from './hang_ivt_tinh.js?v=2026.12.23.18';
 
 export const BUOC_CSS = html`<style>
   .ivt-bs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 4px 0 2px; }
