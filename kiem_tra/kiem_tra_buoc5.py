@@ -76,7 +76,7 @@ def set_window(o, cl):
     c.post(f"/quan-ly/gio-order/tuan/{W}", data={"open_at": fmt(o), "close_at": fmt(cl)})
 
 
-# Order: Yến đi làm được cả tuần; 88 (LHP, ĐK) đi làm được cả tuần
+# Order: nhân viên mã 12 đi làm được cả tuần; 88 (LHP, ĐK) đi làm được cả tuần
 set_window(now - timedelta(hours=1), now + timedelta(hours=1))
 nv88, e88 = login_emp("88", "nv888888")
 yenc, _ = login_emp("12", "yen12345")
