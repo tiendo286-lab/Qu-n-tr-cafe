@@ -20,6 +20,15 @@ export function makeNh(T, me) {
   const khdNeed = (br) => { if (me.role === 'ql' && can('doi_soat') && T.hh_khd_ids.includes(me.account_id)) return; planNeed(br); };
   const planNeed = (br) => { if (dsCan()) return; if (!can('doi_soat')) throw new Error('Chỉ Chủ, Quản lý tổng, Quản lý quán hoặc Kế toán làm được.');
     if (me.role === 'ql' && !(T.employee_branches || []).some((e) => e.employee_id === me.employee_id && e.branch_id === br)) throw new Error('Phiếu này của cơ sở khác — chỉ quản lý cơ sở đó, Quản lý tổng hoặc Chủ làm được.'); };
+  // tệp 355: quy đổi đơn vị 7 mã (giống bảng nh_quy_doi trên máy chủ)
+  const QD = { NVL001: ['Cây', 'Bao', 10], NVL002: ['Cây', 'Bao', 10], NVL003: ['Cây', 'Bao', 10], NVL004: ['Cây', 'Bao', 10], NVL049: ['Can', 'ML', 2500], NVL050: ['Chai', 'ML', 1000], NVL051: ['Chai', 'ML', 2000] };
+  const lc = (x) => String(x ?? '').trim().toLowerCase();
+  const qdHs = (code, tu, den) => { if (lc(tu) === lc(den)) return 1; const q = QD[String(code || '').trim().toUpperCase()]; if (!q) return null;
+    if (lc(tu) === lc(q[0]) && lc(den) === lc(q[1])) return q[2]; if (lc(tu) === lc(q[1]) && lc(den) === lc(q[0])) return 1 / q[2]; return null; };
+  const qdDv = (code, unit) => { const q = QD[String(code || '').trim().toUpperCase()]; if (!q) return null;
+    if (lc(unit) === lc(q[0])) return [{ unit: q[0], hs: 1 }, { unit: q[1], hs: 1 / q[2] }]; if (lc(unit) === lc(q[1])) return [{ unit: q[1], hs: 1 }, { unit: q[0], hs: q[2] }]; return null; };
+  const qdChon = (code, base, want, name) => { const w = String(want ?? '').trim(); if (!w || lc(w) === lc(base)) return base; const q = QD[String(code || '').trim().toUpperCase()];
+    const c = q && (lc(w) === lc(q[0]) ? q[0] : lc(w) === lc(q[1]) ? q[1] : null); if (!c || qdHs(code, c, base) == null) throw new Error(`Món "${name || code}" không dùng được đơn vị "${w}".`); return c; };
   const hhItems = () => {
     if (!dsCan() && !can('doi_soat')) throw new Error('Bạn không có quyền.');
     const auto = new Map();
@@ -27,7 +36,7 @@ export function makeNh(T, me) {
       Object.assign(o, { code: l.code, name: l.name, unit: l.unit }); o.n.add(l.invoice_id); auto.set(k, o); });
     const A = [...auto.values()].map((o) => ({ key: o.key, code: o.code, name: o.name, unit: o.unit, n: o.n.size, tay: false, new: false }));
     const H = T.hh_items.filter((h) => h.tay && !A.some((a) => a.key === h.key || nm(a.name) === nm(h.name))).map((h) => ({ key: h.key, code: h.code, name: h.name, unit: h.unit, n: 0, tay: true, new: true }));
-    return { can_edit: dsCan(), items: [...A, ...H].map((x) => ({ ...x, off: !!(T.hh_items.find((h) => h.key === x.key) || {}).off })).sort((a, b) => a.name.localeCompare(b.name, 'vi')) };
+    return { can_edit: dsCan(), items: [...A, ...H].map((x) => ({ ...x, units: qdDv(x.code, x.unit), off: !!(T.hh_items.find((h) => h.key === x.key) || {}).off })).sort((a, b) => a.name.localeCompare(b.name, 'vi')) };
   };
   const json = (i, m = money()) => {
     const L = lines(i.id); const off = i.state !== 'dang_chuyen';
@@ -380,7 +389,8 @@ export function makeNh(T, me) {
       const brc = (id) => { const b = T.branches.find((x) => x.id === id) || {}; return b.display_code || b.code; };
       const owed = T.delivery_followups.filter((f) => f.kind === 'bu' && f.status === 'cho' && f.qty - buGot(f.id) > 0.0005 && (!p_branch || f.branch_id === p_branch) && buBranchOk(f.branch_id))
         .map((f) => { const d = T.delivery_invoices.find((i) => i.id === f.invoice_id) || {}; return { followup_id: f.id, invoice_id: d.id, doc_no: d.doc_no || null, received_date: d.received_date || (d.received_at || '').slice(0, 10) || null,
-          branch_id: f.branch_id, branch_code: brc(f.branch_id), name: f.name, unit: f.unit, qty: f.qty, got: buGot(f.id), left: f.qty - buGot(f.id), days: Math.round((Date.parse(today()) - Date.parse(String(f.created_at).slice(0, 10))) / 864e5) }; })
+          branch_id: f.branch_id, branch_code: brc(f.branch_id), name: f.name, unit: f.unit, qty: f.qty, got: buGot(f.id), left: f.qty - buGot(f.id), days: Math.round((Date.parse(today()) - Date.parse(String(f.created_at).slice(0, 10))) / 864e5),
+          units: qdDv((T.delivery_lines.find((y) => y.id === f.line_id) || {}).code, f.unit) }; })
         .sort((a, b) => String(a.received_date).localeCompare(String(b.received_date)) || a.invoice_id - b.invoice_id || a.followup_id - b.followup_id);
       const mine = T.delivery_bu_photos.filter((p) => String(p.created_at).slice(0, 10) === today() && (!p_branch || p.branch_id === p_branch) && buBranchOk(p.branch_id) && T.delivery_bu_items.some((x) => x.photo_id === p.id))
         .map((p) => ({ photo_id: p.id, path: p.path, at: p.created_at, branch_id: p.branch_id, by: name(p.created_by), items: T.delivery_bu_items.filter((x) => x.photo_id === p.id).map((x) => { const f = T.delivery_followups.find((y) => y.id === x.followup_id) || {};
@@ -399,6 +409,7 @@ export function makeNh(T, me) {
         if (!f || f.kind !== 'bu' || f.status !== 'cho') throw new Error('Món này không còn chờ giao bù — tải lại trang.');
         if (f.branch_id !== p_branch) throw new Error(`Món "${f.name}" là của cơ sở khác.`);
         if (!(x.qty > 0)) throw new Error(`Nhập số nhận được cho "${f.name}".`);
+        if (x.unit) { const h = qdHs((T.delivery_lines.find((y) => y.id === f.line_id) || {}).code, x.unit, f.unit); if (h == null) throw new Error(`"${f.name}": không đổi được ${x.unit} sang ${f.unit || ''} — chọn lại đơn vị.`); x = { ...x, qty: Math.round(x.qty * h * 1e4) / 1e4 }; }
         if (x.qty > f.qty - buGot(f.id) + 0.0005) throw new Error(`"${f.name}": kho chỉ còn nợ ${f.qty - buGot(f.id)} — không nhận quá số còn nợ (kho giao dư thì ghi món ngoài phiếu ở chuyến hàng mới).`);
         return { f, qty: x.qty }; });
       const pid = nid('delivery_bu_photos'); T.delivery_bu_photos.push({ id: pid, branch_id: p_branch, path: p_path, created_by: me.account_id, created_at: now() });
@@ -1045,7 +1056,7 @@ export function makeNh(T, me) {
           const ol = p_id && T.delivery_lines.find((l) => l.id === x.line_id && l.invoice_id === p_id); if (!ol) throw new Error(`Món "${x.name || x.line_id}" không còn trong phiếu này — tải lại trang rồi sửa lại.`);
           it = { code: ol.code, name: ol.name, unit: ol.unit }; kk = (cat.find((y) => (ol.code && y.code && String(y.code).toUpperCase() === String(ol.code).toUpperCase()) || nm(y.name) === nm(ol.name)) || {}).key || 'L' + ol.id;
         } else { it = cat.find((y) => y.key === x.key); if (!it) throw new Error(`Món "${x.key}" không có trong danh sách hàng hoá.`); if (it.off) throw new Error(`Món "${it.name}" đã ngừng dùng.`); kk = x.key; }
-        if (seen.has(kk)) throw new Error(`Món "${it.name}" chọn hai lần — gộp số lượng vào một dòng.`); seen.add(kk); if (!(Number(x.qty) > 0)) throw new Error(`Ghi số lượng cho món "${it.name}".`); return { it, qty: Number(x.qty) }; });
+        if (seen.has(kk)) throw new Error(`Món "${it.name}" chọn hai lần — gộp số lượng vào một dòng.`); seen.add(kk); if (!(Number(x.qty) > 0)) throw new Error(`Ghi số lượng cho món "${it.name}".`); return { it: { ...it, unit: qdChon(it.code, it.unit, x.unit, it.name) }, qty: Number(x.qty) }; });
       let id = p_id;
       if (!id) { id = nid('delivery_invoices'); T.delivery_invoices.push({ id, branch_id: br, work_date: p.work_date, created_by: me.account_id, created_at: now(), kind: 'khong_hd', state: 'dang_chuyen', plan_by: me.account_id, plan_at: now(), plan_note: (p.note || '').trim() || null, doc_no: null, total: null }); }
       else { Object.assign(i, { work_date: p.work_date, plan_note: (p.note || '').trim() || null }); T.delivery_lines = T.delivery_lines.filter((l) => l.invoice_id !== id); }

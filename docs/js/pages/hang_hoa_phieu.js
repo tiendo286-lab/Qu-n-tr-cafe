@@ -81,8 +81,9 @@ async function planPage(params, can) {
     if (why) return { title: 'Sửa phiếu giao', html: html`${PG_CSS}<div class="pg-wrap">${head('Sửa phiếu giao không hoá đơn')}<div class="alert warn">${why}</div></div>` };
   }
   // tệp 338: món đã có trên phiếu giữ nguyên (gửi line_id) — kể cả món nay Ngừng dùng / tên kho đã đổi; trước: món không khớp danh sách đang dùng bị bỏ mất khi lưu
+  const dvOf = (it) => (it && Array.isArray(it.units) && it.units.length > 1 ? it.units.map((u) => u.unit) : null);   // tệp 355: món có hai đơn vị (quy đổi)
   const keyOf = (l) => all.find((x) => (l.code && x.code && x.code.toUpperCase() === l.code.toUpperCase()) || norm(x.name) === norm(l.name)) || null;
-  let P = old ? old.lines.map((l) => { const it = keyOf(l); return { line_id: l.id, key: it ? it.key : null, off: !!(it && it.off), name: l.name, unit: l.unit, code: l.code, qty: Number(l.qty_plan) }; }) : [];
+  let P = old ? old.lines.map((l) => { const it = keyOf(l); return { line_id: l.id, key: it ? it.key : null, off: !!(it && it.off), name: l.name, unit: l.unit, units: dvOf(it), code: l.code, qty: Number(l.qty_plan) }; }) : [];
   const br0 = old ? old.branch_id : brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;
   const back = old ? qs(HH, { id: old.id }) : qs(HH, { cn: br0 ?? '' });
   return {
@@ -104,10 +105,11 @@ async function planPage(params, can) {
       const err = (m) => { const e = $('#pg-err'); e.textContent = m; e.hidden = !m; };
       const drawLines = () => {
         $('#pg-n').textContent = `${P.length} món`;
-        $('#pg-lines').innerHTML = P.length ? str(html`${P.map((p, i) => html`<div class="pg-it"><div><b>${p.name}</b>${p.off ? html` <span class="pill off">Ngừng dùng</span>` : ''}<div class="st-meta">${p.code || 'chưa có mã'} · ${p.unit || ''}${p.off ? ' · đã có trong phiếu, vẫn giữ' : ''}</div></div>
-          <span class="pg-qr"><input class="input pg-qty" inputmode="decimal" value="${p.qty ? String(p.qty).replace('.', ',') : ''}" data-i="${i}" aria-label="Số lượng ${p.name}" placeholder="SL"><button type="button" class="btn sm secondary pg-rm" data-i="${i}" aria-label="Bỏ ${p.name}">Bỏ</button></span></div>`)}`)
+        $('#pg-lines').innerHTML = P.length ? str(html`${P.map((p, i) => html`<div class="pg-it"><div><b>${p.name}</b>${p.off ? html` <span class="pill off">Ngừng dùng</span>` : ''}<div class="st-meta">${p.code || 'chưa có mã'}${p.units ? '' : ` · ${p.unit || ''}`}${p.off ? ' · đã có trong phiếu, vẫn giữ' : ''}</div></div>
+          <span class="pg-qr">${p.units ? html`<select class="input pg-dv" data-i="${i}" aria-label="Đơn vị ${p.name}">${p.units.map((u) => html`<option value="${u}" ${u.toLowerCase() === String(p.unit || '').toLowerCase() ? 'selected' : ''}>${u}</option>`)}</select>` : ''}<input class="input pg-qty" inputmode="decimal" value="${p.qty ? String(p.qty).replace('.', ',') : ''}" data-i="${i}" aria-label="Số lượng ${p.name}" placeholder="SL"><button type="button" class="btn sm secondary pg-rm" data-i="${i}" aria-label="Bỏ ${p.name}">Bỏ</button></span></div>`)}`)
           : '<div class="st-meta">Chưa có món. Gõ tên ở ô "Thêm món" để chọn.</div>';
         $$('.pg-qty').forEach((x) => x.addEventListener('input', () => { P[Number(x.dataset.i)].qty = numOf(x.value); }));
+        $$('.pg-dv').forEach((x) => x.addEventListener('change', () => { P[Number(x.dataset.i)].unit = x.value; }));
         $$('.pg-rm').forEach((b) => b.addEventListener('click', () => { P.splice(Number(b.dataset.i), 1); drawLines(); }));
       };
       const drawPick = () => {
@@ -115,9 +117,9 @@ async function planPage(params, can) {
         if (!k) { box.hidden = true; box.innerHTML = ''; return; }
         const L = items.filter((x) => !P.some((p) => p.key === x.key) && norm(x.name + ' ' + (x.code || '')).includes(k)).slice(0, 8);
         box.hidden = false;
-        box.innerHTML = L.length ? str(html`${L.map((x) => html`<div class="pg-it"><div><b>${x.name}</b><div class="st-meta">${x.code || 'chưa có mã'} · ${x.unit || ''}</div></div><button type="button" class="btn sm pg-add1" data-key="${x.key}">Thêm</button></div>`)}`)
+        box.innerHTML = L.length ? str(html`${L.map((x) => html`<div class="pg-it"><div><b>${x.name}</b><div class="st-meta">${x.code || 'chưa có mã'} · ${dvOf(x) ? dvOf(x).join(' / ') : x.unit || ''}</div></div><button type="button" class="btn sm pg-add1" data-key="${x.key}">Thêm</button></div>`)}`)
           : '<div class="st-meta">Không có món này trong danh sách (món ngừng dùng không hiện).</div>';
-        $$('.pg-add1', box).forEach((b) => b.addEventListener('click', () => { const x = items.find((y) => y.key === b.dataset.key); P.push({ key: x.key, name: x.name, unit: x.unit, code: x.code, qty: null });
+        $$('.pg-add1', box).forEach((b) => b.addEventListener('click', () => { const x = items.find((y) => y.key === b.dataset.key); P.push({ key: x.key, name: x.name, unit: x.unit, units: dvOf(x), code: x.code, qty: null });
           $('#pg-q').value = ''; drawPick(); drawLines(); $$('.pg-qty').at(-1)?.focus(); }));
       };
       $('#pg-q').addEventListener('input', drawPick);
@@ -129,7 +131,7 @@ async function planPage(params, can) {
         const bad = P.find((p) => !(p.qty > 0)); if (bad) { err(`Ghi số lượng cho ${bad.name} (số lẻ gõ dấu phẩy, vd 1,5).`); return; }
         err(''); ev.target.disabled = true;
         try {
-          const id = await rpc('app_hh_khd_save', { p_id: old ? old.id : null, p: { branch_id: cs, work_date: $('#pg-ngay').value, note: $('#pg-note').value, lines: P.map((p) => (p.line_id ? { line_id: p.line_id, name: p.name, qty: p.qty } : { key: p.key, qty: p.qty })) } });
+          const id = await rpc('app_hh_khd_save', { p_id: old ? old.id : null, p: { branch_id: cs, work_date: $('#pg-ngay').value, note: $('#pg-note').value, lines: P.map((p) => (p.line_id ? { line_id: p.line_id, name: p.name, qty: p.qty, unit: p.unit } : { key: p.key, qty: p.qty, unit: p.unit })) } });
           flash(old ? 'Đã lưu phiếu giao.' : `Đã tạo phiếu giao ${P.length} món — nhân viên nhận theo phiếu khi hàng tới.`, 'ok');
           location.hash = qs(HH, { id: Number(id) || (old && old.id) });
         } catch (e) { ev.target.disabled = false; err(e.message); }
@@ -194,7 +196,7 @@ const PG_CSS = html`<style>
   .pg-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; } .pg-add .btn { width: auto; }
   .pg-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .pg-2 .input { width: 100%; }
   .pg-pick { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; max-height: 320px; overflow: auto; }
-  .pg-qr { display: flex; gap: 6px; align-items: center; } .pg-qty { width: 90px; text-align: right; }
+  .pg-qr { display: flex; gap: 6px; align-items: center; } .pg-qty { width: 90px; text-align: right; } .pg-dv { width: 76px; padding-left: 6px; padding-right: 2px; }
   .pg-khd-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line-soft); cursor: pointer; }
   .pg-khd-r > span { min-width: 0; overflow-wrap: anywhere; } .pg-khd-c { width: 20px; height: 20px; margin: 0; }
   @media (max-width: 600px) { .pg-add, .pg-2 { grid-template-columns: minmax(0, 1fr); } .pg-qty { width: 76px; } }

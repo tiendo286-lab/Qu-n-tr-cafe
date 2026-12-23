@@ -68,18 +68,24 @@ export async function render({ params, can }) {
     const url = URL.createObjectURL(file); const box = $('#gb-pick');
     box.innerHTML = str(html`<section class="card stack gh-pickc" style="gap:8px"><img class="gh-prev" src="${url}" alt="Ảnh vừa chụp">
       <b>Món giao bù có trong ảnh này?</b><span class="st-meta">Tick món → số tự điền bằng số còn thiếu. Kho bù ít hơn thì sửa số; phần còn lại vẫn nằm trong danh sách nợ.</span>
-      <div>${groups.map((g) => html`<div class="gb-gh">Phiếu ${g.doc_no || '(chưa có số)'}${g.date ? ` · ${d5(g.date)}` : ''}</div>${g.rows.map((x) => html`<div class="gh-sel" data-f="${x.followup_id}"><label class="gh-chk"><input type="checkbox" class="gh-c"><span><b>${x.name}</b><span class="st-meta">còn thiếu ${q3(x.left)} ${x.unit || ''}</span>${nhac(x)}</span></label>
-          <input class="input sm gh-q" inputmode="decimal" autocomplete="off" disabled aria-label="Số nhận bù ${x.name}"></div>`)}`)}</div>
+      <div>${groups.map((g) => html`<div class="gb-gh">Phiếu ${g.doc_no || '(chưa có số)'}${g.date ? ` · ${d5(g.date)}` : ''}</div>${g.rows.map((x) => html`<div class="gh-sel${x.units ? ' gb-u2' : ''}" data-f="${x.followup_id}"><label class="gh-chk"><input type="checkbox" class="gh-c"><span><b>${x.name}</b><span class="st-meta">còn thiếu ${q3(x.left)} ${x.unit || ''}</span>${nhac(x)}</span></label>
+          <input class="input sm gh-q" inputmode="decimal" autocomplete="off" disabled aria-label="Số nhận bù ${x.name}">${x.units ? html`<select class="input sm gh-u" disabled aria-label="Đơn vị nhận bù ${x.name}">${x.units.map((u) => html`<option value="${u.unit}">${u.unit}</option>`)}</select>` : ''}</div>`)}`)}</div>
       <div class="gh-max st-meta" hidden>Mỗi ảnh tối đa ${MAX} món — chụp ảnh khác cho các món còn lại.</div>
       <div class="gh-err"></div>
       <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" id="gb-pc">Huỷ ảnh</button><button type="button" class="btn sm gh-ok" id="gb-ps">✓ Lưu ảnh</button></div></section>`);
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const rowOf = (el) => owed.find((x) => x.followup_id === Number(el.dataset.f));
+    // tệp 355: món có hai đơn vị — hs = số đơn vị món nợ trong 1 đơn vị đang chọn; số gửi lên kèm đơn vị, máy chủ đổi về đơn vị món nợ
+    const hsOf = (row, x) => { const u = row.querySelector('.gh-u'); const o = u && (x.units || []).find((y) => y.unit === u.value); return o ? Number(o.hs) : 1; };
+    const leftIn = (row, x) => Math.round((Number(x.left) / hsOf(row, x)) * 1000) / 1000;
+    const tooMuch = (row, x, v) => v * hsOf(row, x) > Number(x.left) + 1e-9;
+    $$('.gh-u', box).forEach((u) => u.addEventListener('change', () => { const row = u.closest('.gh-sel'); row.querySelector('.gh-q').value = q3(leftIn(row, rowOf(row))); }));
     const upd = () => {
       let n = 0;
       $$('.gh-sel', box).forEach((row) => { const x = rowOf(row); const c = row.querySelector('.gh-c'); const qi = row.querySelector('.gh-q');
-        qi.disabled = !c.checked; if (c.checked && qi.value === '') qi.value = q3(x.left); if (!c.checked) qi.value = '';
-        const v = numOf(qi.value); qi.classList.toggle('gh-w', c.checked && v !== null && v > Number(x.left)); if (c.checked) n++; });
+        const su = row.querySelector('.gh-u'); if (su) { su.disabled = !c.checked; if (!c.checked) su.selectedIndex = 0; }
+        qi.disabled = !c.checked; if (c.checked && qi.value === '') qi.value = q3(leftIn(row, x)); if (!c.checked) qi.value = '';
+        const v = numOf(qi.value); qi.classList.toggle('gh-w', c.checked && v !== null && tooMuch(row, x, v)); if (c.checked) n++; });
       const full = n >= MAX;
       $$('.gh-sel .gh-c', box).forEach((c) => { c.disabled = full && !c.checked; c.closest('.gh-sel').classList.toggle('gh-off', c.disabled); });
       box.querySelector('.gh-max').hidden = !full;
@@ -89,14 +95,14 @@ export async function render({ params, can }) {
     $('#gb-pc').addEventListener('click', () => { box.innerHTML = ''; URL.revokeObjectURL(url); });
     $('#gb-ps').addEventListener('click', async (ev) => {
       const err = (m) => { box.querySelector('.gh-err').innerHTML = str(html`<div class="alert error">${m}</div>`); };
-      const picked = $$('.gh-sel', box).filter((row) => row.querySelector('.gh-c').checked).map((row) => ({ x: rowOf(row), qv: numOf(row.querySelector('.gh-q').value) }));
+      const picked = $$('.gh-sel', box).filter((row) => row.querySelector('.gh-c').checked).map((row) => ({ row, x: rowOf(row), qv: numOf(row.querySelector('.gh-q').value), u: row.querySelector('.gh-u')?.value || null }));
       if (!picked.length) { err('Tick ít nhất 1 món giao bù có trong ảnh.'); return; }
       if (picked.length > MAX) { err(`Mỗi ảnh tối đa ${MAX} món — chụp ảnh khác cho các món còn lại.`); return; }
       const bad = picked.find((p) => p.qv === null || p.qv <= 0); if (bad) { err(`Nhập số nhận được cho ${bad.x.name} (lớn hơn 0).`); return; }
-      const over = picked.find((p) => p.qv > Number(p.x.left)); if (over) { err(`${over.x.name}: kho chỉ còn nợ ${q3(over.x.left)} ${over.x.unit || ''}. Kho giao dư thì ghi "món ngoài phiếu" ở chuyến hàng mới.`); return; }
+      const over = picked.find((p) => tooMuch(p.row, p.x, p.qv)); if (over) { err(`${over.x.name}: kho chỉ còn nợ ${q3(over.x.left)} ${over.x.unit || ''}. Kho giao dư thì ghi "món ngoài phiếu" ở chuyến hàng mới.`); return; }
       ev.target.disabled = true; ev.target.textContent = 'Đang tải ảnh…';
       try {
-        await uploadFiles(`gb${br}`, [file], (path) => rpc('app_gh_bu_receive', { p_branch: br, p_path: path, p_items: picked.map((p) => ({ followup_id: p.x.followup_id, qty: p.qv })) }));
+        await uploadFiles(`gb${br}`, [file], (path) => rpc('app_gh_bu_receive', { p_branch: br, p_path: path, p_items: picked.map((p) => (p.u ? { followup_id: p.x.followup_id, qty: p.qv, unit: p.u } : { followup_id: p.x.followup_id, qty: p.qv })) }));
         URL.revokeObjectURL(url); flash(`Đã lưu ${picked.length} món giao bù — chờ quản lý xác nhận.`); rerender();
       } catch (e) { ev.target.disabled = false; ev.target.textContent = '✓ Lưu ảnh'; err(e.message); }
     });
@@ -106,7 +112,7 @@ export async function render({ params, can }) {
 
 const GB_CSS = html`<style>
   .gb-g + .gb-g { margin-top: 6px; } .gb-gh { font-weight: 700; font-size: 13.5px; color: var(--muted); padding: 6px 0 2px; border-top: 1px dashed var(--line); } .gb-g:first-of-type .gb-gh { border-top: 0; }
-  .gb-old { color: #b42318; }
+  .gb-old { color: #b42318; } .gh-sel.gb-u2 { grid-template-columns: minmax(0, 1fr) 76px 68px; } .gh-u { padding-left: 4px; padding-right: 2px; }
   .gb-du { background: #fffaf0; border-left: 3px solid #e9b44c; padding: 3px 8px; font-size: 12.5px; border-radius: 4px; margin-top: 4px; color: var(--ink); overflow-wrap: anywhere; }
   .gb-ph { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); } .gb-ph:first-of-type { border-top: 0; }
   .gb-ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: #1f2622; display: block; } .gb-ph .grow { min-width: 0; overflow-wrap: anywhere; }
