@@ -36,7 +36,7 @@ import { DB_CSS, dbHtml, tinhDB } from '../dinh_bien_tinh.js?v=2026.12.23.18';
 import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.23.18';
 import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.23.18';
 import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.23.18';
-import { moX2Khoan, x2kDanhDau } from '../x2_khoan.js?v=2026.12.23.18';
+import { moX2Khoan, x2kDanhDau, x2kMoi, x2kNhan } from '../x2_khoan.js?v=2026.12.23.18';
 
 export const perm = 'doi_soat';
 
@@ -107,6 +107,10 @@ const STYLE = html`<style>
   .x2p-chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
   .x2p-mvk { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #1e4468; background: #eef4fa; border-radius: 8px; padding: 5px 8px; }
   .x2p-mvk[hidden] { display: none; }
+  .x2p-x2kn { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .x2p-x2kn[hidden] { display: none; }
+  .x2p-x2kt { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: #fff3c4; color: #7a5200; border: 1px solid #e0b84a; }
+  .x2p-x2kt.chua { background: #fff; color: #9a3412; border-color: #f0a37a; }
   .x2p-chip.on, .x2p-in [data-dc].on { background: var(--primary); border-color: var(--primary); color: #fff; }
   .x2p-chip.bad.on { background: #b91c1c; border-color: #b91c1c; }
   .x2p-in [hidden] { display: none !important; }   /* ô "hỗ trợ" tự ẩn khi người đó đã được chọn làm người thay */
@@ -285,6 +289,9 @@ export async function render({ params, embed }) {
   const loadRoster = async (d) => { await loadDl(d); if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { for (const q of kq[1]?.quan || []) tenQuan.set(q.id, q.name); const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
   // Câu ghi thêm ở dòng tên của ca đã duyệt. Không có dòng nào thì trả null (dùng câu cũ).
   const LY_NGAN = { tu_tim: 'tự tìm người thay', nho_ql: 'nhờ QL tìm', ma_chay: 'QL cho nghỉ', bo_ca: 'bỏ ca', doi_ca: 'đổi ca' }, tenKo = (t) => String(t || '').split(' – ').slice(1).join(' – ') || String(t || '');
+  // 23/12 (anh Tiến chọn Duyệt theo buổi): chỗ giữ nhãn khoản cộng x2 ở dòng người chuyển quán vào quán này (x2kNhan điền sau khi đọc khoản của tháng)
+  const x2kCho = (p, bid, d, sh) => { if (!(canClassify || isOwner) || !p.rid || !d) return ''; const x = ((dongBy[d] || {})[p.rid] || []).find((y) => y.helper_id === p.id && y.absent_id);
+    return html`<span class="x2p-x2kn" hidden data-x2kn data-e="${p.id}" data-d="${d}" data-lam="${x ? '1' : ''}" data-cs="${bname(bid)}" data-ca="${sh}" data-gio="${x ? x.hours ?? p.hours ?? '' : p.hours ?? ''}" data-thay="${x ? tenKo(x.absent) : ''}" data-ten="${p.label}"></span>`; };
   const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
     if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper), tru = L.reduce((t, x) => t + Number(x.deduct_hours || 0), 0); return ` · ${L[0].reason_label}${tru ? `, trừ ${hrs(tru)} giờ` : ''}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
     const x = R.find((y) => y.helper_id === eid && y.absent_id); if (x) return `${x.x2 ? 'x2 · ' : ''}nhận ca từ ${tenKo(x.absent)} (${LY_NGAN[x.reason] || x.reason_label})`;
@@ -394,7 +401,7 @@ export async function render({ params, embed }) {
       const tc = nc && p.k !== 'x' && / trước nhận ca từ /.test(nc) ? thayCu(p.rid, p.id) : null;
       const hai = p.k !== 'x' && !mv ? (tc ? html`<div class="x2p-gy2" data-tc>💡 ${tc.a_name} đã chuyển sang ${tc.branch_c}. ${p.label.split(' – ').slice(1).join(' – ')} làm hộ người khác ở đây thì bấm Sửa để chọn lại.</div>` : haiQuan(p, bid, date, shift)) : '';
       if (mv) return html`<div class="x2p-pp ${p.k} g c-mv ${ncl}" data-emp="${p.id}" data-mv="${mv.dir}"><span class="x2p-ic">⇄</span><span>${p.label}</span>
-        <span class="st-meta">${mv.dir === 'ra' ? `đổi cơ sở → sang ${mv.other}` : `đổi cơ sở ← từ ${mv.other} · ${hrs(p.hours)} giờ`}${why}</span>${nbtn}${edBtn}${doHtml}</div>`;
+        <span class="st-meta">${mv.dir === 'ra' ? `đổi cơ sở → sang ${mv.other}` : `đổi cơ sở ← từ ${mv.other} · ${hrs(p.hours)} giờ`}${why}</span>${nbtn}${edBtn}${mv.dir !== 'ra' ? x2kCho(p, bid, date, shift) : ''}${doHtml}</div>`;
       const cl = p.k === 'x' ? 'c-nghi' : p.k === 'p' && !green ? 'c-xl' : p.x2 ? 'c-x2' : 'c-lam';   // 30/11: màu theo người
       const bu = p.rid ? buOf.get(`${p.rid}:${p.id}`) : null;
       return html`<div class="x2p-pp ${p.k} ${green ? 'g' : 'r'} ${cl} ${o ? 'mv' : ''} ${ncl} ${bu ? 'bu' : ''}" data-emp="${p.id}" ${tg ? 'data-tg' : ''}>${bu ? html`<span class="x2p-bu" title="${`${bu.boi || ''} bấm lúc ${String(bu.luc || '').slice(0, 16)} · giờ HRM ${bu.in}–${bu.out}`}">Bù từ HRM</span>` : ''}<span class="x2p-ic">${p.k === 'v' ? '✓' : p.k === 'x' ? '✗' : '+'}</span><span>${p.label}</span>
@@ -447,6 +454,7 @@ export async function render({ params, embed }) {
         ${tab !== 'xong' ? html`<div class="st-meta x2p-kieu" style="text-align:right"><button type="button" class="btn sm secondary" id="x2p-kieu">${board ? 'Xem dạng danh sách cũ' : 'Về bảng theo ca'}</button></div>` : ''}
       </div>`,
     mount(root) {
+      x2kMoi();   // 23/12: đọc lại khoản cộng x2 mỗi lần mở trang
       const list = $('#x2p-list', root);
       const card = (id) => list.querySelector(`.x2p-ca[data-id="${id}"]`);
       const rowById = (id) => rows.find((r) => r.id === Number(id)) || redo.get(Number(id));
@@ -665,7 +673,7 @@ export async function render({ params, embed }) {
         const a = list.querySelector(`.x2p-col[data-col="${bid}"]`), b = t.content.querySelector(`.x2p-col[data-col="${bid}"]`);
         if (!a || !b) { await drawBoard(); return; } a.replaceWith(b); $$('.x2p-ca', b).forEach(bindCa); buoiSync(); ngay.ve(); }
       let veKey = gcur;   // buổi đang vẽ trên màn hình: vẽ lại đúng buổi đó thì điền lại lựa chọn dở, sang buổi khác thì không
-      async function drawBoard() { await fresh(); await loadRoster(gcur.split('|')[0]); ngay.dong(); dongKhung(); const nho = veKey === gcur ? nhoDo() : []; list.innerHTML = str(body()); ngay.can(gcur.slice(0, 7)); $$('.x2p-ca', list).forEach(bindCa); veKey = gcur; traDo(nho); buoiSync(); }
+      async function drawBoard() { x2kMoi(); await fresh(); await loadRoster(gcur.split('|')[0]); ngay.dong(); dongKhung(); const nho = veKey === gcur ? nhoDo() : []; list.innerHTML = str(body()); ngay.can(gcur.slice(0, 7)); $$('.x2p-ca', list).forEach(bindCa); veKey = gcur; traDo(nho); buoiSync(); x2kNhan(list); }
       // 27/11 (cách 2, tệp 186): lưu riêng 1 người trong ca nhiều người. Đủ người thì ca tự sang Chờ duyệt.
       async function onePerson(r, btn) {
         const el = card(r.id), box = btn.closest('.cv-a, .cv-e'), msg = problemOf(box);
@@ -768,6 +776,7 @@ export async function render({ params, embed }) {
         else if ((b = hit('[data-stadd]'))) { moMenu(null); khung.them(Number(b.dataset.stadd), b.dataset.d, b); }
         else if ((b = hit('[data-mo]'))) embed?.onMo?.(b.dataset.mo);
         else if ((b = hit('[data-x2k]'))) x2k(b);
+        else if ((b = hit('[data-x2kb]'))) x2kb(b);
         else if ((b = hit('[data-gyx]'))) { anGy.add(b.dataset.gyx); b.closest('.x2p-gy2').remove(); }
         else if ((b = hit('[data-gyt]'))) { const box = b.closest('.cv-a'); box.querySelector('[data-rs="tu_tim"]:not(.on)')?.click(); anGy.add(b.dataset.gyt); b.closest('.x2p-gy2').remove(); } });
       // 23/12: nút "Thêm khoản cộng x2" — người, giờ lấy từ ô đang sửa (hoặc dòng đã lưu); quán = quán của ca (nơi làm hộ)
@@ -776,11 +785,17 @@ export async function render({ params, embed }) {
         if (!p) { flashNow('Không thấy người này trong ca — tải lại trang.', 'error'); return; }
         b.disabled = true;
         try { await moX2Khoan({ e: Number(e), ma: p.code, ten: `${p.code} – ${p.name}`, ngay: r.date, cs: r.branch, ca: r.shift, gio: h ? h.querySelector('.cv-h').value : b.dataset.g, thay: tenGon(b.dataset.an) },
-          (m) => { flashNow(m, 'ok'); x2kDanhDau(list); }); }
+          (m) => { flashNow(m, 'ok'); x2kDanhDau(list); x2kNhan(list); }); }
         catch (x) { flashNow(`Chưa mở được khung khoản cộng: ${x.message}`, 'error'); }
         finally { b.disabled = false; } };
       const tenGon = (t) => String(t || '').split(' – ').slice(-1)[0];
-      x2kDanhDau(list);
+      // nút "+ Cộng x2" ở nhãn dòng tên (ca đã duyệt / không mở ô sửa): người, giờ, người nghỉ lấy từ chỗ giữ nhãn
+      const x2kb = async (b) => { const n = b.closest('[data-x2kn]'), q = n?.dataset; if (!q || b.disabled) return; b.disabled = true;
+        try { await moX2Khoan({ e: Number(q.e), ma: String(q.ten || '').split(' – ')[0], ten: q.ten, ngay: q.d, cs: q.cs, ca: q.ca, gio: q.gio, thay: q.thay },
+          (m) => { flashNow(m, 'ok'); x2kNhan(list); x2kDanhDau(list); }); }
+        catch (x) { flashNow(`Chưa mở được khung khoản cộng: ${x.message}`, 'error'); }
+        finally { b.disabled = false; } };
+      x2kDanhDau(list); x2kNhan(list);
       $('#x2p-save', root)?.addEventListener('click', () => run('save'));
       $('#x2p-ok', root)?.addEventListener('click', () => run('ok'));
       $$('.x2p-ca', list).forEach(bindCa);

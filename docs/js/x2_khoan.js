@@ -16,6 +16,8 @@ const docThang = (m) => { if (!nho.has(m)) nho.set(m, Promise.all([
   rpc('app_bc_hrm_file', { p_month: m }).then((r) => r?.luong?.data || null).catch(() => null)]).then(([KTs, L]) => ({ KTs, L })));
   return nho.get(m); };
 
+export const x2kMoi = () => nho.clear();   // vẽ lại bảng / mở trang: đọc lại khoản (có thể vừa thêm / xoá ở trang Đối soát lương HRM)
+
 // Đánh dấu các nút đã có khoản: "✓ Đã cộng 120.000đ" (vẫn bấm được để xem / thêm nữa). Nút: [data-x2k] có data-e, data-d.
 export async function x2kDanhDau(root) {
   const nut = $$('[data-x2k]', root).filter((b) => b.dataset.e && b.dataset.d); if (!nut.length) return;
@@ -23,6 +25,20 @@ export async function x2kDanhDau(root) {
     const { KTs } = await docThang(m); if (!KTs) continue;
     nut.filter((b) => b.dataset.d.startsWith(m)).forEach((b) => { const co = x2kCo(KTs, b.dataset.e, b.dataset.d), t = co.reduce((s, k) => s + Number(k.tien || 0), 0);
       b.textContent = co.length ? `✓ Đã cộng ${vnd(t)}` : '+ Thêm khoản cộng x2'; b.classList.toggle('on', co.length > 0); });
+  }
+}
+
+// 23/12 (anh Tiến: "nên hiện ở trang này để t dễ theo dõi" → chọn Duyệt theo buổi): nhãn ở dòng tên người chuyển quán (bảng theo ca).
+// Chỗ giữ [data-x2kn] (data-e, data-d, data-lam = có làm hộ ai trong ca): đã có khoản → "x2 bằng khoản cộng 132.000đ";
+// chưa có mà có làm hộ → "Chuyển quán làm hộ — chưa cộng x2" + nút "+ Cộng x2" ([data-x2kb], trang tự gắn việc bấm); không làm hộ ai → ẩn.
+export async function x2kNhan(root) {
+  const o = $$('[data-x2kn]', root).filter((b) => b.dataset.e && b.dataset.d); if (!o.length) return;
+  for (const m of [...new Set(o.map((b) => b.dataset.d.slice(0, 7)))]) {
+    const { KTs } = await docThang(m); if (!KTs) continue;
+    o.filter((b) => b.dataset.d.startsWith(m)).forEach((b) => { const co = x2kCo(KTs, b.dataset.e, b.dataset.d), t = co.reduce((s, k) => s + Number(k.tien || 0), 0);
+      b.hidden = !co.length && b.dataset.lam !== '1'; b.classList.toggle('co', co.length > 0);
+      b.innerHTML = str(co.length ? html`<span class="x2p-x2kt" title="${co.map((k) => k.ly_do).join('; ')}">x2 bằng khoản cộng ${vnd(t)}</span>`
+        : html`<span class="x2p-x2kt chua">Chuyển quán làm hộ — chưa cộng x2</span> <button type="button" class="x2p-chip" data-x2kb>+ Cộng x2</button>`); });
   }
 }
 
