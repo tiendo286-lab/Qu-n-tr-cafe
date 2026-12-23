@@ -10,8 +10,8 @@
 //   · Khoản ngoài ca (mọi khoản của tháng, ngày nào cũng tính — R1): web = khoản cộng / trừ · HRM = khoản đã có phiếu trên HRM. Phiếu HRM khớp khoản không đếm lại ở phần ngày.
 //   Không so: lương theo giờ, đi muộn / về sớm, phụ cấp ca, tiền ăn thông ca cùng cơ sở (HRM tự tính), trả ngoài, Lela Box (chỉ hiện giờ HRM).
 // Một ô "khớp" = hai bên bằng nhau (giờ tới 0,01 giờ, phiếu theo tổng tiền) và không còn việc chờ ở ô đó; số phiếu để xem (phiếu HRM gộp nhiều khoản web vẫn khớp).
-import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.23.5';
-import { KHOAN_HRM, nhomNgay, soHrm } from './bln_ngay_tinh.js?v=2026.12.23.5';
+import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.23.6';
+import { KHOAN_HRM, nhomNgay, soHrm } from './bln_ngay_tinh.js?v=2026.12.23.6';
 
 const CS4 = ['LHP', 'ĐK', 'HS', 'LL'];
 const O = ['gio', 'cong', 'tru', 'phat'], TEN = { gio: 'Giờ', cong: 'Phiếu cộng', tru: 'Phiếu trừ', phat: 'Phiếu phạt' };
