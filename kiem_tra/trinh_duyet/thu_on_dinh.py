@@ -1,6 +1,6 @@
 # Bài thử "web chạy ổn định" — chạy ĐÚNG mã thật trong docs/ (sb.js thật + thư viện thật trong docs/lib); mọi lệnh tới máy chủ bị chặn và trả lời giả ngay trong trình duyệt.
 # Dùng: <venv>/bin/python kiem_tra/trinh_duyet/thu_on_dinh.py <thư mục docs> <ý cách nhau bởi dấu phẩy | tat> [--webkit] [--phone]
-# Ý: cdn phong cham lenh phien khac tuDX ban index noim loi ck selall
+# Ý: cdn phong cham lenh phien khac tuDX phien349 ban index noim loi ck selall
 import sys, json, re, threading, functools, http.server, socketserver, os, time, base64, shutil, tempfile, traceback
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(sys.argv[1]); Y = sys.argv[2].split(','); PHONE = '--phone' in sys.argv; WK = '--webkit' in sys.argv
@@ -158,6 +158,54 @@ with sync_playwright() as p:
         p2.wait_for_selector('#login-form', timeout=5000); ok(not p2.query_selector('#het-phien'), 'thẻ khác cùng máy cũng ra màn đăng nhập'); x['ctx'].close()
         x = moi(); vao(x); p2 = x['ctx'].new_page(); p2.goto(U + '#/ho-tro', wait_until='commit'); p2.wait_for_selector('#ht-new'); thu_hoi(x); x['pg'].bring_to_front(); go_chu(x['pg']); x['pg'].click('#ht-new button'); x['pg'].wait_for_selector('#het-phien'); p2.wait_for_selector('#het-phien')
         x['mode'] = lambda u, r: None; x['pg'].fill('#hp-mk', 'dung'); x['pg'].click('#hp-vao'); x['pg'].wait_for_selector('#het-phien', state='detached'); p2.wait_for_selector('#het-phien', state='detached', timeout=6000); ok(True, 'hai thẻ: đăng nhập lại ở thẻ này thì thẻ kia tự mở lại'); x['ctx'].close()
+    def t_phien349():   # tệp 349: phiên đã đăng xuất / bị thu hồi → máy chủ trả HTTP 401, mã PT401 cho MỌI lệnh, trừ app_login_email; mật khẩu mới từ 8 ký tự
+        PT = (401, {'code': 'PT401', 'details': None, 'hint': None, 'message': 'Phiên đăng nhập đã hết — hãy đăng nhập lại.'})
+        MAT = (403, {'code': 403, 'error_code': 'session_not_found', 'msg': 'Session from session_id claim in JWT does not exist'})
+        def may(x, logout=None):   # máy chủ sau tệp 349: x['het'] bật thì thẻ cũ bị từ chối, chỉ thẻ cấp lúc đăng nhập lại mới chạy; x['dn'] ghi app_login_email có bị gọi bằng thẻ cũ không
+            x.update(song=set(), dn=[], het=False)
+            def m(u, r):
+                the = (r.request.headers.get('authorization') or '').replace('Bearer ', '')
+                chet = x['het'] and the.count('.') == 2 and the not in x['song']
+                if '/auth/v1/logout' in u and logout: tra(r, logout); return 1
+                if 'grant_type=password' in u: s = sess(exp=int(time.time()) + 7200 + len(x['song'])); x['song'].add(s['access_token']); J(r, s); return 1
+                if '/rest/v1/' in u:
+                    if '/rpc/app_login_email' in u: x['dn'].append(chet); return None
+                    if chet: tra(r, PT); return 1
+                return None
+            x['mode'] = m
+        luu = lambda x: len([c for c in x['calls'] if 'app_ht_create' in c])
+        # đang làm thì phiên bị đăng xuất: hộp đăng nhập lại, chữ còn; đăng nhập đúng người thì làm tiếp
+        x = moi(); vao(x); pg = x['pg']; go_chu(pg); may(x); x['het'] = True; pg.click('#ht-new button'); pg.wait_for_selector('#het-phien')
+        ok(True, 'PT401 lúc Lưu: hiện hộp "Phiên đã hết — đăng nhập lại"'); ok('#/ho-tro' in pg.url and pg.input_value('#ht-new [name=body]') == 'Nội dung đang gõ', 'vẫn ở đúng trang, chữ đang gõ còn nguyên'); ok(pg.evaluate(KIN), 'hộp phủ kín màn hình')
+        ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'không tràn ngang')
+        n = luu(x); pg.fill('#hp-mk', 'dung'); pg.click('#hp-vao'); pg.wait_for_selector('#het-phien', state='detached')
+        ok(x['dn'] == [True], 'hộp gọi app_login_email bằng thẻ cũ → máy chủ không được chặn hàm này (tệp 349 đã trừ ra)', x['dn'])
+        ok(pg.input_value('#ht-new [name=body]') == 'Nội dung đang gõ' and '#/ho-tro' in pg.url, 'đăng nhập lại đúng người: làm tiếp, chữ còn nguyên')
+        pg.click('#ht-new button'); pg.wait_for_timeout(700); ok(luu(x) == n + 1 and not pg.query_selector('#het-phien'), 'thẻ mới: bấm Lưu lại gửi được, không hiện lại hộp', luu(x) - n); ok(not x['errs'], 'không lỗi console', x['errs']); x['ctx'].close()
+        # câu báo + thẻ khác cùng máy vừa tự Đăng xuất
+        x = moi(); vao(x); pg = x['pg']
+        t = pg.evaluate("async()=>{const m=await import('./js/sb.js?v=%s'); return [m.viError({code:'PT401',message:'x',status:401}), m.viError({message:'Password should be at least 8 characters.'})]}" % VER)
+        ok(t == ['Phiên đăng nhập đã hết — hãy đăng nhập lại.', 'Mật khẩu phải có ít nhất 8 ký tự.'], 'câu báo: phiên hết · mật khẩu ít nhất 8 ký tự', t)
+        go_chu(pg); may(x); x['het'] = True; pg.evaluate("localStorage.setItem('dangXuatLuc', String(Date.now()))"); pg.click('#ht-new button'); pg.wait_for_timeout(900)
+        ok(not pg.query_selector('#het-phien') and pg.input_value('#ht-new [name=body]') == 'Nội dung đang gõ', 'thẻ khác cùng máy vừa tự Đăng xuất: PT401 không mở hộp (thẻ này ra màn đăng nhập theo thẻ kia)')
+        pg.evaluate("localStorage.removeItem('dangXuatLuc')"); pg.click('#ht-new button'); pg.wait_for_selector('#het-phien'); ok(True, 'không còn dấu vừa Đăng xuất: PT401 lại mở hộp'); x['ctx'].close()
+        # mở web khi phiên đã chết: thẳng trang đăng nhập, hỏi máy chủ một lần, nhớ chỗ, đăng nhập xong quay lại.
+        # supabase-js 2.45.4: phiên đã mất trên máy chủ (403 session_not_found) hay rớt mạng thì signOut KHÔNG xoá thẻ trong máy → trang đăng nhập gọi app_login_email bằng thẻ cũ
+        for ten, lo in [('máy chủ báo phiên không còn', MAT), ('lệnh đăng xuất riêng máy rớt mạng', 'abort')]:
+            x = moi(); may(x, logout=lo); x['het'] = True; pg = x['pg']; pg.goto(U + '#/ho-tro', wait_until='commit'); pg.wait_for_selector('#login-form'); pg.wait_for_timeout(1500)
+            ok('#/dang-nhap' in pg.url and not pg.query_selector('#het-phien'), f'mở web khi phiên đã chết ({ten}): ra thẳng trang đăng nhập, không có hộp', pg.url)
+            rest = [c for c in x['calls'] if '/rest/v1/' in c]; ok(rest == ['/rest/v1/rpc/app_me'], '   chỉ hỏi máy chủ đúng một lần rồi đứng yên (không vòng lặp)', rest)
+            ok(pg.evaluate("sessionStorage.getItem('after_login')") == '/ho-tro', '   nhớ trang đang mở')
+            pg.fill('#ma', '3'); pg.fill('#mat_khau', 'matkhau1'); pg.click('#login-btn'); pg.wait_for_selector('#ht-new')
+            ok('#/ho-tro' in pg.url and not pg.query_selector('#het-phien'), '   đăng nhập lại được, quay về đúng trang đang mở (không kẹt ở trang đăng nhập)', pg.url)
+            ok(x['dn'] == [True], '   máy còn giữ thẻ cũ nên trang đăng nhập gọi app_login_email bằng thẻ cũ → vì vậy tệp 349 không chặn hàm này', x['dn']); ok(not x['errs'], '   không lỗi console', x['errs']); x['ctx'].close()
+        # đổi mật khẩu: 7 ký tự bị chặn ở web, 8 ký tự gửi được
+        x = moi(); vao(x, '#/doi-mat-khau', '#pw-form'); pg = x['pg']; n = len(x['calls']); gui = lambda: [c for c in x['calls'][n:] if '/auth/v1/' in c or 'app_password_changed' in c]
+        pg.fill('#cu', 'matkhaucu1'); pg.fill('#moi', '1234567'); pg.fill('#lai', '1234567'); pg.click('#pw-btn'); pg.wait_for_timeout(700)
+        ok(not gui() and '/doi-mat-khau' in pg.url, 'đổi mật khẩu 7 ký tự: không gửi gì lên máy chủ', gui())
+        ok(pg.evaluate("document.querySelector('#moi').validity.tooShort || /ít nhất 8 ký tự/.test(document.querySelector('#pw-err').textContent)"), 'đổi mật khẩu 7 ký tự: web chặn (tối thiểu 8)')
+        pg.fill('#moi', '12345678'); pg.fill('#lai', '12345678'); pg.click('#pw-btn'); pg.wait_for_timeout(1500)
+        ok(any('/auth/v1/user' in c for c in gui()) and any('app_password_changed' in c for c in gui()), 'đổi mật khẩu 8 ký tự: gửi được', gui()); x['ctx'].close()
     def ban_moi():
         d = tempfile.mkdtemp(prefix='milano_moi_') + '/docs'; shutil.copytree(ROOT, d)
         for g, _, fs in os.walk(d):
@@ -246,7 +294,7 @@ with sync_playwright() as p:
         ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'không tràn ngang'); DEM['hong'] = None; n = DEM['luu']; pg.click('.ckw-lai'); pg.wait_for_selector('.ckw-lai', state='detached'); ok(DEM['luu'] == n + 1 and DEM['goi']['p_rows'][0].get('closing') == 50000, 'Thử lại ở ô: gửi đúng 1 lần, đúng số')
         DEM['hong'] = (400, {'code': 'P0001', 'message': 'Vừa có người sửa số dư đóng ca của tài khoản — tải lại trang rồi nhập lại (số của bạn chưa được lưu).'}); pg.fill('.ckw-close', '60000'); pg.press('.ckw-close', 'Enter'); pg.wait_for_selector('#ck-sua'); ok(not pg.query_selector('.ckw-lai'), 'C17: người khác vừa sửa → bắt Tải lại, không mời Thử lại đè số')
         DEM['hong'] = None; pg.click('.ckw-more'); pg.evaluate("document.querySelector('details.ckw-late').open=true"); pg.fill('.m-lamt', '5000'); pg.click('.m-ladd'); pg.wait_for_selector('dialog .m-err .alert'); pg.click('.m-ladd'); pg.wait_for_selector('dialog', state='detached'); ok(DEM['late'] == 1, 'Tiền về chậm: rớt mạng sau khi máy chủ đã ghi, bấm lại KHÔNG ghi đôi', DEM['late']); ok(not x['errs'], 'không lỗi console', x['errs']); x['ctx'].close()
-    TEN = ['cdn', 'phong', 'cham', 'lenh', 'phien', 'khac', 'tuDX', 'ban', 'index', 'noim', 'loi', 'ck', 'selall']
+    TEN = ['cdn', 'phong', 'cham', 'lenh', 'phien', 'khac', 'tuDX', 'phien349', 'ban', 'index', 'noim', 'loi', 'ck', 'selall']
     for y in (TEN if Y == ['tat'] else Y):
         print('—', y, flush=True)
         st.update(index=ROOT, root=ROOT, noim=False)

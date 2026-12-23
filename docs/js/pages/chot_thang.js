@@ -1,16 +1,16 @@
 // Chốt tháng: doanh thu (từ phiếu chốt ca), tiền mặt, chuyển khoản, chi phí & thu khác, khoản âm, lãi tạm tính → Chốt tháng (khóa)
 // Chủ, Quản lý tổng: mọi cơ sở · Quản lý: cơ sở Chủ giao (máy chủ kiểm tra)
-import { hoiLyDo } from '../ly_do.js?v=2026.12.23.1';
-import { render as rerender } from '../app.js?v=2026.12.23.1';
-import { vnToday } from '../data.js?v=2026.12.23.1';
-import { rpc } from '../sb.js?v=2026.12.23.1';
-import { bindMoneyInputs, dmy, dt, fmt, parseMoney, signed, vnd } from '../tien.js?v=2026.12.23.1';
-import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.23.1';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.23.1';
-import { danhSachViec, goiLech, hanChotTien, hangMuc, missHien, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo, xepMau, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../chot_thang_tinh.js?v=2026.12.23.1';
-import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.23.1';
-import { daiMau, mountNo, secNo } from '../chot_thang_no.js?v=2026.12.23.1';
-import { NT_STYLE } from '../noi_tien.js?v=2026.12.23.1';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.23.4';
+import { render as rerender } from '../app.js?v=2026.12.23.4';
+import { vnToday } from '../data.js?v=2026.12.23.4';
+import { rpc } from '../sb.js?v=2026.12.23.4';
+import { bindMoneyInputs, dmy, dt, fmt, parseMoney, signed, vnd } from '../tien.js?v=2026.12.23.4';
+import { $, $$, dialog, flash, html, showSaved, str } from '../ui.js?v=2026.12.23.4';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.23.4';
+import { danhSachViec, goiLech, hanChotTien, hangMuc, missHien, nutDong, phanTramChu, phepTinh, phieu, suaThangXem, thuTheoNgay, trungNo, xepMau, mauKhung, conTk, ckChiSo0, lechThangTruoc } from '../chot_thang_tinh.js?v=2026.12.23.4';
+import { moHopThem, mountSua } from '../chot_thang_sua.js?v=2026.12.23.4';
+import { daiMau, mountNo, secNo } from '../chot_thang_no.js?v=2026.12.23.4';
+import { NT_STYLE } from '../noi_tien.js?v=2026.12.23.4';
 
 export const perm = 'chot_thang';
 
@@ -98,7 +98,6 @@ function missBox(M, D, cn, month, cur, lines, trong = false) {
   return html`<section class="${trong ? 'ct-miss ct-miss-in' : 'card ct-miss'} ${lines.length ? '' : 'ok'}" id="ct-miss">
     <h2>${lines.length ? `Còn thiếu để chốt ${monthLabel(month).toLowerCase()}` : `✓ Không còn việc nào chặn chốt ${monthLabel(month).toLowerCase()}`}</h2>
     ${lines.length ? html`<ul class="ct-ml">${lines.map((x) => x.h)}</ul>` : ''}
-    ${RC.active && gap ? html`<div class="st-meta">Tiền đã rút về đang lệch ${signed(gap)} so với tiền phải rút về — không chặn, nhưng khi chốt phải ghi lý do (xem <button type="button" class="ct-go" data-go="ct-s6">khung Kết quả và chốt</button>; tiền rút về ghi ở <a href="${stc({ tab: 'tong' })}">Sổ thu chi › Tổng</a>).</div>` : ''}
     ${month >= cur ? html`<div class="st-meta">Tháng chưa kết thúc nên số còn thay đổi; chỉ bấm chốt được sau ngày cuối tháng.</div>` : ''}</section>`;
 }
 // trang Tất cả: mỗi cơ sở một dòng tóm tắt, bấm tên để vào khung chi tiết
@@ -125,12 +124,18 @@ function ovDem(rows, MS) {
     <div class="ct-dem-vang"><b>${n.vang}</b><span>đủ điều kiện, chờ Chủ chốt</span></div>
     <div class="ct-dem-xanh"><b>${n.xanh}</b><span>quán đã chốt</span></div></section>`;
 }
+// tệp 343: lệch tiền rút về của một quán trong bảng Tổng hợp = số của khung "Tiền rút về cuối tháng" (dương = thiếu, âm = thừa; null = chưa có phiếu rút)
+const rutLech = (r, p) => { const x = r.rut && r.rut[p]; if (!x) return null; return x.gap !== null && x.gap !== undefined ? Number(x.gap) : Number(x.n) ? Number(x.gap_tam) : null; };
+const rutO = (r, p) => { const g = rutLech(r, p);
+  return g === null ? html`<span class="st-meta">${r.rut && r.rut.ready ? 'chưa rút' : '—'}</span>` : g === 0 ? html`<span class="pill ok">Khớp</span>` : html`<span class="pill warn">${g > 0 ? 'Thiếu' : 'Thừa'} ${fmt(Math.abs(g))}</span>`; };
+const rutTong = (rows, p) => { const g = rows.map((r) => rutLech(r, p)).filter((x) => x !== null); if (!g.length) return '—'; const t = g.reduce((a, b) => a + b, 0); return t === 0 ? 'Khớp' : `${t > 0 ? 'Thiếu' : 'Thừa'} ${fmt(Math.abs(t))}`; };
 function missOverview(rows, MS, month, cur, q) {
   const ext = Math.max(0, ...MS.map((M) => Number(M?.ext_bad || 0)));
   const L = rows.map((r, i) => ({ r, it: ovViec(r, MS[i]), mau: ovMau(r, MS[i]), i })).sort((x, y) => MAU_THU[x.mau] - MAU_THU[y.mau] || x.i - y.i);
   return html`<section class="card ct-miss" id="ct-miss"><h2>Còn thiếu để chốt ${monthLabel(month).toLowerCase()}</h2>
     <ul class="ct-ml">${L.map(({ r, it, mau }) => {
-      if (!r.closed && r.recon?.active && Number(r.recon.gap)) it = [...it, `tiền rút về lệch ${signed(r.recon.gap)} (ghi lý do khi chốt)`];
+      const lr = ['tm', 'ck'].map((p) => [p, rutLech(r, p)]).filter(([, g]) => g).map(([p, g]) => `${p === 'tm' ? 'tiền mặt' : 'tài khoản'} ${g > 0 ? 'thiếu' : 'thừa'} ${fmt(Math.abs(g))}`);   // tệp 343: cùng số với khung Tiền rút về của quán
+      if (!r.closed && lr.length) it = [...it, `tiền rút về lệch: ${lr.join(', ')}`];
       return html`<li data-m="${mau}" class="ct-ovl ${mau}"><a href="${q({ cn: r.branch_id })}"><b>${r.code}</b></a>: ${r.closed ? html`<span class="pill ok">Đã chốt</span>` : it.length ? it.join(' · ') : html`<span class="pill ok">Đủ điều kiện chốt</span>`}</li>`;
     })}${ext ? html`<li><b>${ext} khoản ở Quỹ ngoài chưa chia hết cho cơ sở</b> (chung mọi cơ sở) — Chủ vào <a href="#/quan-ly/so-thu-chi?${qs({ cn: 'ngoai', tab: 'tong', thang: month })}">Sổ thu chi › Quỹ ngoài</a> để chia.</li>` : ''}</ul>
     <div class="st-meta">Bấm tên cơ sở để xem từng ca còn kẹt ở đâu.${month >= cur ? ' Tháng chưa kết thúc nên số còn thay đổi.' : ''}</div></section>`;
@@ -165,20 +170,20 @@ export async function render({ params }) {
     const T = (k) => sum(rows, (r) => r.totals[k]);
     const body = html`<section class="card flush"><div class="card-head"><h2>Tổng hợp ${monthLabel(month)}</h2><span class="st-meta">Bấm tên cơ sở để xem chi tiết và chốt</span></div>
       <div class="table-wrap"><table class="table rt ct-ov">
-        <thead><tr><th>Cơ sở</th><th class="r">Doanh thu</th><th class="r">Chi phí</th><th class="r">Thu khác</th><th class="r">Lãi tạm tính</th><th class="r">Lệch tiền mặt</th><th class="r">Khoản âm</th><th class="r" title="Tiền đã rút về so với tiền phải rút về">Đối chiếu tiền</th><th title="Ca đã chốt / số ca dự kiến · ĐS = đã đối soát">Phiếu ca</th><th>Trạng thái</th></tr></thead>
+        <thead><tr><th>Cơ sở</th><th class="r">Doanh thu</th><th class="r">Chi phí</th><th class="r">Thu khác</th><th class="r">Lãi tạm tính</th><th class="r" title="Tiền mặt đã rút về so với sổ — cùng số với khung Tiền rút về cuối tháng của quán">Lệch tiền mặt</th><th class="r">Khoản âm</th><th class="r" title="Tài khoản đã rút về so với sổ — cùng số với khung Tiền rút về cuối tháng của quán">Lệch tài khoản</th><th title="Ca đã chốt / số ca dự kiến · ĐS = đã đối soát">Phiếu ca</th><th>Trạng thái</th></tr></thead>
         <tbody>${rows.map((r, i) => html`<tr class="ct-r-${ovMau(r, MS[i])}">
           <th scope="row"><a href="${q({ cn: r.branch_id })}" title="${r.name}">${r.code}</a></th>
           <td class="r" data-label="Doanh thu">${vnd(r.totals.revenue)}</td><td class="r" data-label="Chi phí">${vnd(r.totals.chi)}</td>
           <td class="r" data-label="Thu khác">${vnd(r.totals.thu)}</td>
           <td class="r ${r.totals.profit < 0 ? 'ct-neg' : 'ct-pos'}" data-label="Lãi tạm tính"><strong>${signed(r.totals.profit)}</strong></td>
-          <td class="r" data-label="Lệch tiền mặt">${r.cash.gap ? signed(r.cash.gap) : '0đ'}</td>
+          <td class="r" data-label="Lệch tiền mặt">${rutO(r, 'tm')}</td>
           <td class="r" data-label="Khoản âm">${vnd(r.shortfalls.total)}</td>
-          <td class="r" data-label="Đối chiếu tiền">${!r.recon?.active ? '—' : Number(r.recon.gap) === 0 ? html`<span class="pill ok">KHỚP</span>` : html`<span class="pill warn">Lệch ${signed(r.recon.gap)}</span>`}</td>
+          <td class="r" data-label="Lệch tài khoản">${rutO(r, 'ck')}</td>
           <td data-label="Phiếu ca">${r.revenue.done}/${r.revenue.expect} · ĐS ${r.revenue.recon}</td>
           <td data-label="Trạng thái">${r.closed ? html`<span class="pill ok">Đã chốt</span>` : html`<span class="pill mute">Chưa chốt</span>`}</td></tr>`)}
           <tr class="ct-total"><th scope="row">Tổng</th><td class="r" data-label="Doanh thu">${vnd(T('revenue'))}</td><td class="r" data-label="Chi phí">${vnd(T('chi'))}</td>
             <td class="r" data-label="Thu khác">${vnd(T('thu'))}</td><td class="r" data-label="Lãi tạm tính"><strong>${signed(T('profit'))}</strong></td>
-            <td class="r" data-label="Lệch tiền mặt">${signed(sum(rows, (r) => r.cash.gap))}</td><td class="r" data-label="Khoản âm">${vnd(sum(rows, (r) => r.shortfalls.total))}</td><td></td><td></td>
+            <td class="r" data-label="Lệch tiền mặt">${rutTong(rows, 'tm')}</td><td class="r" data-label="Khoản âm">${vnd(sum(rows, (r) => r.shortfalls.total))}</td><td class="r" data-label="Lệch tài khoản">${rutTong(rows, 'ck')}</td><td></td>
             <td data-label="Đã chốt">${rows.filter((r) => r.closed).length}/${rows.length}</td></tr></tbody></table></div></section>`;
     const miss = rows.every((r) => r.closed) ? '' : missOverview(rows, MS, month, cur, q);
     return { title: 'Chốt tháng', html: html`${STYLE}${head}${ovDem(rows, MS)}${miss}${body}`, mount: () => mountSettings(B) };
@@ -366,7 +371,7 @@ export async function render({ params }) {
     ${TN.rows.length ? html`<div class="ct-ngt"><div class="ct-ngh"><span class="ct-ngd">Ngày</span><span class="ct-ngs">Doanh thu</span><span class="ct-ngs">Thu khác</span><span class="ct-ngs">Tổng</span></div>
       ${TN.rows.map(ngayRow)}
       <div class="ct-ngh ct-ngf"><span class="ct-ngd">Cả tháng</span><span class="ct-ngs">${fmt(TN.tong.dt)}</span><span class="ct-ngs">${fmt(TN.tong.thu)}</span><span class="ct-ngs">${fmt(TN.tong.tong)}</span></div></div>` : html`<div class="st-meta">Tháng này chưa có ca nào có phiếu.</div>`}
-    ${TN.rows.length && !TN.khopDt ? html`<div class="st-meta" id="ct-thu-lech">Doanh thu cộng theo ngày (${vnd(TN.tong.dt)}) khác số đầu trang (${vnd(HM.rev)}) — do có ca chưa xong phiếu / chưa đối soát.</div>` : ''}
+    ${TN.rows.length && !TN.khopDt ? html`<div class="st-meta" id="ct-thu-lech">Doanh thu cộng theo ngày (${vnd(TN.tong.dt)}) khác số đầu trang (${vnd(HM.rev)}) — số vừa đổi, tải lại trang; còn khác thì báo người phụ trách web.</div>` : ''}
     <div class="pc-sub">THU KHÁC THEO HẠNG MỤC</div>
     <div class="ct-hml">${HM.thu.length ? HM.thu.map((r) => hmRow(r, 'thu')) : html`<div class="st-meta">Chưa có khoản thu khác.</div>`}</div>
     ${tongRow('Tổng thu khác', HM.tongThu)}</section>`;
