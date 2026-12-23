@@ -44,7 +44,8 @@ export default async ({ sleep, out }) => {
       const pid = await asChu(() => rpc('app_hh_khd_save', { p_id: null, p: { branch_id: 1, work_date: day, note: 'giao sáng', lines: [{ key: 'S1', qty: 4 }, { key: 'V1', qty: 6 }] } }));
       await go('#/hang-hoa?cn=1', '#hh-list');
       const c = all('.hh-card').find((x) => /Phiếu giao không hoá đơn/.test(txt(x)));
-      check(!!c && /NHẬN HÀNG/.test(txt(c)) && /giao sáng/.test(txt(c)) && /Phiếu giao \(quản lý tạo\)/.test(txt(c)), 'Nhân viên thấy phiếu giao (4 bước, ghi chú) + nút Nhận hàng');
+      // 23/12 (hạng mục 10): từ web 2026.12.18.5 (đồng bộ giao diện 3 vai) bước 1 của thẻ đổi tên "Phiếu giao (quản lý tạo)" → "Lên phiếu"; kiểm đủ tên 4 bước
+      check(!!c && /NHẬN HÀNG/.test(txt(c)) && /giao sáng/.test(txt(c)) && /Lên phiếu/.test(txt(c)) && /Nhận hàng \+ ảnh/.test(txt(c)) && /Quản lý soát/.test(txt(c)) && /Kế toán soát/.test(txt(c)), 'Nhân viên thấy phiếu giao (4 bước, ghi chú) + nút Nhận hàng');
       await go('#/hang-hoa/nhan?nhan=' + pid, '#gh-recv .gh-prog');
       check(/phiếu giao không hoá đơn/i.test(txt($('#gh-recv h1'))) && /phiếu 4/.test(txt($('#gh-recv'))) && !/Đơn giá|đ\b/.test(txt($('#gh-recv'))), 'Màn nhận: so với số trên phiếu, không có giá');
       check(ngang(), 'Trang nhân viên không tràn ngang');

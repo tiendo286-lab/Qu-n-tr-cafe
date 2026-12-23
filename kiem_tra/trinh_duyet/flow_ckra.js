@@ -32,8 +32,13 @@ export default async ({ sleep, out }) => {
     fits('khung thiếu + phiếu cũ');
     await chon('quy'); let d = await wait(() => dlg()?.querySelector('input[name=month]') && dlg());
     ok(!!d && d.querySelector('[name=amt]').value.replace(/\D/g, '') === '800000' && /còn thiếu 800\.000/.test(d.innerText), 'Chuyển về quỹ: số mặc định = phần thiếu');
+    // tệp 308 (anh Tiến 14/12): số phiếu lớn hơn phần thiếu KHÔNG còn bị máy chủ chặn — web hỏi lại; bấm Huỷ thì không gửi, hộp còn mở (sửa bài 23/12, hạng mục 10)
+    const hoi = []; const cfCu = window.confirm; window.confirm = (m) => { hoi.push(String(m)); return false; };
+    const n0 = calls('app_ca_ve_quy_save').length;
     set(d.querySelector('[name=amt]'), '900.000'); d.querySelector('input[name=month][value="2026-12"]').checked = true; d.querySelector('form').requestSubmit(); await sleep(500);
-    ok(/lớn hơn phần chuyển khoản còn thiếu/.test(dlg()?.innerText || ''), 'lớn hơn phần thiếu thì máy chủ (giả) chặn: ' + (dlg()?.innerText || '').slice(-120));
+    window.confirm = cfCu;
+    ok(hoi.length === 1 && /lớn hơn phần chuyển khoản còn thiếu/.test(hoi[0]) && /900\.000/.test(hoi[0]) && /800\.000/.test(hoi[0]), 'lớn hơn phần thiếu thì web hỏi lại, nêu đủ hai số: ' + (hoi[0] || '').slice(0, 140));
+    ok(calls('app_ca_ve_quy_save').length === n0 && !!dlg()?.querySelector('[name=amt]'), 'bấm Huỷ ở câu hỏi: không gửi máy chủ, hộp còn mở');
     set(dlg().querySelector('[name=amt]'), '800.000'); dlg().querySelector('form').requestSubmit();
     await wait(() => !dlg(), 60); await wait(() => /Chuyển về quỹ · tiền tháng 12\/2026/.test(txt('#dsm-ckra')), 60);
     ok(/Chuyển về quỹ · tiền tháng 12\/2026/.test(txt('#dsm-ckra')) && !!$('#dsm-ckra.xong'), 'lưu xong: dòng Chuyển về quỹ, khung xanh: ' + txt('#dsm-ckra').slice(0, 200));
