@@ -596,3 +596,8 @@ role=chu&confirm=1&xnva=qlt&script=flow_xn165_quet
 role=chu&confirm=1&script=flow_qd355
 role=ql&confirm=1&script=flow_qd355
 role=nv&confirm=1&script=flow_qd355
+role=chu&confirm=1&script=flow_qm356
+role=qlt&confirm=1&script=flow_qm356
+role=kt&confirm=1&script=flow_qm356
+role=ql&confirm=1&script=flow_qm356
+role=nv&confirm=1&script=flow_qm356

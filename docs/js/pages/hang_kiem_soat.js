@@ -19,6 +19,7 @@ import { KINDS, LOC_CSS, coverRange, dateOf, locBar, locLabel, locQuery, locReme
 export const perm = ['ke_toan', 'doi_soat'];
 const LS_BR = 'ckBranch';
 import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.18';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
+import { csDuoc } from '../hh_cs.js?v=2026.12.23.18';   // tệp 356
 const lsGet = () => { try { return Number(localStorage.getItem(LS_BR)) || null; } catch (_) { return null; } };
 const lsSet = (v) => { try { localStorage.setItem(LS_BR, String(v)); } catch (_) { /* bỏ qua */ } };
 const q3 = (n) => (n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
@@ -32,7 +33,7 @@ export async function render({ params }) {
   const L = locRemember('ks', { params, kinds: KD, today });
   const month = L.month || L.to.slice(0, 7);
   const cat = await catalog();
-  const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
+  const brs = await csDuoc((cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code })));   // tệp 356: quản lý cơ sở chỉ quán được giao việc hàng hoá
   const has = (v) => brs.some((b) => String(b.id) === String(v));
   const br = has(params.cn) ? Number(params.cn) : has(lsGet()) ? lsGet() : brs[0]?.id; if (br) lsSet(br);
   const BR = brs.find((b) => b.id === br) || {};
