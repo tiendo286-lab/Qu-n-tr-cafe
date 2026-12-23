@@ -291,3 +291,16 @@ export function buocCua(p) {
   let dang = B.findIndex((x) => !x.xong); if (dang < 0) dang = 6;
   return { buoc: B, dang };
 }
+
+// Tiền hàng tháng — MỘT số (rà soát 23/12/2026, tệp 351; luật 16/12 "phiếu IVT làm chuẩn", trả kho theo từng phiếu):
+// phải trả kho = tổng phiếu kho IVT của tháng, đúng số Trả kho / Quỹ kho / Chốt tháng đang dùng.
+// M = app_gh_control.money. Hai khoản trước đây đem trừ / cộng nay chỉ là lời nhắc đối chiếu IVT, không đổi số:
+//   bu    = dòng kế toán ghi "hàng giao bù" nhưng nằm trên phiếu kho có tính tiền (kho đang tính tiền món đó hai lần);
+//   hd_bs = hoá đơn bổ sung kế toán ghi tay, chưa có phiếu kho nào mang số tiền đó.
+// Không đọc M.payable: máy chủ cũ (trước tệp 351) còn trả số đã trừ / cộng.
+export function tienThang(M) {
+  if (!M) return null;
+  const tong = Number(M.invoices) || 0; const bu = Number(M.bu) || 0; const bs = Number(M.hd_bs) || 0;
+  const dong = (ds) => (Array.isArray(ds) ? ds : []).filter((x) => x && Number(x.amount));
+  return { tong, n: Number(M.n_invoices) || 0, phaiTra: tong, bu, bs, buDs: dong(M.bu_ds), bsDs: dong(M.hd_bs_ds), nhac: bu !== 0 || bs !== 0 };
+}

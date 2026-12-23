@@ -223,6 +223,11 @@ export function makeNh(T, me) {
     const inv = T.delivery_invoices.filter((i) => (!br || i.branch_id === br) && i.doc_no && String(i.work_date).startsWith(mo));
     const bu = T.delivery_lines.filter((l) => l.bu_followup_id && inv.some((i) => i.id === l.invoice_id)).reduce((t, l) => t + (l.amount || 0), 0);
     const bs = T.delivery_followups.filter((f) => f.kind === 'hd_bs' && f.status === 'xong' && (!br || f.branch_id === br) && f.resolved_month === mo).reduce((t, f) => t + (f.resolved_amount || 0), 0);
+    // tệp 351: một số tiền hàng tháng = tổng phiếu kho; kèm từng dòng "giao bù có tiền" / "hoá đơn bổ sung ghi tay" để web nhắc. window.__HH351 = false → giả máy chủ cũ (trước tệp 351).
+    if (window.__HH351 !== false) { const tong = inv.reduce((t, i) => t + (i.total || 0), 0); const iv = (id) => T.delivery_invoices.find((i) => i.id === id) || {}; const fu = (id) => T.delivery_followups.find((f) => f.id === id) || {};
+      return { invoices: tong, n_invoices: inv.length, bu, hd_bs: bs, payable: tong, mot_so: true,
+        bu_ds: T.delivery_lines.filter((l) => l.bu_followup_id && l.amount && inv.some((i) => i.id === l.invoice_id)).map((l) => ({ doc_no: iv(l.invoice_id).doc_no, work_date: iv(l.invoice_id).work_date, name: l.name, unit: l.unit, qty: l.qty_invoice, amount: l.amount, goc_doc: iv(fu(l.bu_followup_id).invoice_id).doc_no || null, goc_date: iv(fu(l.bu_followup_id).invoice_id).work_date || null })),
+        hd_bs_ds: T.delivery_followups.filter((f) => f.kind === 'hd_bs' && f.status === 'xong' && f.resolved_amount && (!br || f.branch_id === br) && f.resolved_month === mo).map((f) => ({ ref: f.resolved_ref, name: f.name, unit: f.unit, qty: f.qty, amount: f.resolved_amount, goc_doc: iv(f.invoice_id).doc_no || null, goc_date: iv(f.invoice_id).work_date || null })) }; }
     return { invoices: inv.reduce((t, i) => t + (i.total || 0), 0), n_invoices: inv.length, bu, hd_bs: bs, payable: inv.reduce((t, i) => t + (i.total || 0), 0) - bu + bs };
   };
   const started = (id) => T.delivery_receipt_photos.some((p) => p.invoice_id === id) || (() => { const i = T.delivery_invoices.find((x) => x.id === id); return !!(i && (i.deliv_path || i.deliv_note)); })()

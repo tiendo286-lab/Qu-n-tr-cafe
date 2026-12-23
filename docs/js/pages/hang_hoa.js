@@ -18,6 +18,7 @@ import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.23.2';
 import { csKhac } from '../hh_cs.js?v=2026.12.23.2';
 import { hoiLyDo } from '../ly_do.js?v=2026.12.23.2';
 import { BUOC_CSS, nhanBuoc, phieuCua, thanhBuoc } from '../hang_buoc.js?v=2026.12.23.2';
+import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.2';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
 const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 318 + 319)
@@ -206,7 +207,7 @@ async function listPage(params, can, tab) {
 
   // điện thoại: bộ lọc ngày thu vào một nút ghi đang lọc gì
   const cnt = (f) => R.filter(f).length;
-  const M = C.money || null;
+  const M = tienThang(C.money || null);   // tệp 351: tiền hàng tháng một số = tổng phiếu kho IVT
   const report = html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Tình hình nhận hàng</h2><div class="hh-rows">
       <span>Tổng số lần nhận</span><b>${R.length}</b>
       <span>Có hoá đơn / không có hoá đơn</span><span>${cnt((x) => !khd(x.d))} / ${cnt((x) => khd(x.d))}</span>
@@ -218,11 +219,11 @@ async function listPage(params, can, tab) {
       <span>Món thiếu, kho chưa giao bù</span><span>${R.reduce((a, x) => a + x.lk.filter((l) => l.open && l.k === 'thieu').length, 0)}</span>
       <span>Món thừa, chờ hoá đơn kho</span><span>${R.reduce((a, x) => a + x.lk.filter((l) => l.open && l.k === 'thua').length, 0)}</span></div></section>
     ${M ? html`<section class="card stack" style="gap:8px"><h2 style="margin:0">Tiền hàng tháng ${dmy(L.to.slice(0, 7) + '-01').slice(3)}${br === null ? '' : ' · ' + (brs.find((b) => b.id === br) || {}).code}</h2><div class="hh-rows">
-      <span>Tổng phiếu xuất (${M.n_invoices} phiếu)</span><b>${vnd(M.invoices)}</b>
-      <span>Dòng giao bù không tính tiền</span><span>${vnd(M.bu)}</span>
-      <span>Hoá đơn bổ sung</span><span>${vnd(M.hd_bs)}</span>
-      <span>Phải trả kho</span><b>${vnd(M.payable)}</b></div>
-      <div class="st-meta">Chốt tháng tài chính lấy tổng phiếu xuất theo ngày giao (mục chi "Nguyên liệu (kho tổng)").</div></section>` : ''}
+      <span>Tổng phiếu xuất IVT (${M.n} phiếu)</span><b>${vnd(M.tong)}</b>
+      <span>Phải trả kho</span><b>${vnd(M.phaiTra)}</b></div>
+      <div class="st-meta">Trả kho tính theo từng phiếu IVT — số này bằng số ở Trả kho, Quỹ kho và Chốt tháng (mục chi "Nguyên liệu (kho tổng)").</div>
+      ${M.bu ? html`<div class="st-meta" id="hh-nhac-bu">⚠ Cần kiểm với kho: trong số trên có ${vnd(M.bu)} có thể bị tính tiền hai lần (món ghi là hàng giao bù nhưng phiếu kho sau vẫn tính tiền) — xem ở Kiểm soát món lệch.</div>` : ''}
+      ${M.bs ? html`<div class="st-meta" id="hh-nhac-bs">⚠ Chưa nằm trong số trên: ${vnd(M.bs)} hoá đơn bổ sung ghi tay, chưa có phiếu kho IVT — xem ở Kiểm soát món lệch.</div>` : ''}</section>` : ''}
     ${kt || ql ? html`<section class="card stack" style="gap:6px"><b>Công cụ kế toán</b><div class="toolbar" style="gap:8px;flex-wrap:wrap"><a class="btn sm secondary" href="${PX}">Phiếu xuất: tải, tra cứu, ghép</a><a class="btn sm secondary" href="${KS}">Kiểm soát món lệch</a></div></section>` : ''}`;
 
   return {
