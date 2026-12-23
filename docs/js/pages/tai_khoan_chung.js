@@ -135,7 +135,7 @@ export function bindBulk() {
           <div class="noprint toolbar"><button class="btn" type="button" onclick="window.print()">In danh sách</button><a class="btn secondary" href="#/quan-ly/nhan-vien" id="bulk-done">Xong</a></div></div>
         <div class="slips">${r.rows.map((x) => html`<div class="slip"><div><strong>${x.name}</strong></div>
           <div>Mã đăng nhập: <strong>${x.login}</strong></div><div>Mật khẩu tạm: <span class="pw">${x.password}</span></div>
-          <div style="font-size:12px;color:#475569">Vào web ${location.origin + location.pathname}, đăng nhập rồi đổi mật khẩu mới (ít nhất 6 ký tự).</div></div>`)}</div>`);
+          <div style="font-size:12px;color:#475569">Vào web ${location.origin + location.pathname}, đăng nhập rồi đổi mật khẩu mới (ít nhất 8 ký tự).</div></div>`)}</div>`);
       $('#bulk-done').addEventListener('click', (e) => { e.preventDefault(); rerender(); });
     } catch (e) { alert(e.message); btn.disabled = false; btn.textContent = 'Cấp & in danh sách'; }
   });

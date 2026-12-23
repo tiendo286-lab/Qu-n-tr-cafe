@@ -5,8 +5,9 @@
 -- An toàn — hàm này chạy cho mọi lời gọi của mọi người nên CHỈ từ chối khi chắc chắn:
 --   vai 'authenticated' VÀ session_id đúng dạng uuid VÀ không có dòng auth.sessions VÀ chủ hàm đọc được cả bảng (không bị RLS che).
 --   Còn lại — không có claims (việc tự chạy, gọi thẳng CSDL), vai khác (anon, service_role), không có / sai dạng session_id, lỗi bất ngờ — đều CHO QUA như trước.
--- Không chặn app_login_email: hộp "Phiên đã hết — đăng nhập lại" (phien_lai.js) và trang đăng nhập gọi hàm này khi máy còn giữ mã cũ;
---   vai anon vốn gọi được hàm này nên không mở thêm gì.
+-- Không chặn app_login_email (BẮT BUỘC, đừng bỏ): hộp "Phiên đã hết — đăng nhập lại" (phien_lai.js) và trang đăng nhập gọi hàm này
+--   khi máy còn giữ mã cũ — thư viện đăng nhập của web (supabase-js 2.45.4) KHÔNG xoá được mã của phiên đã mất trên máy chủ,
+--   nên chặn hàm này = máy đó không đăng nhập lại được tới khi mã hết hạn. Vai anon vốn gọi được hàm này nên không mở thêm gì.
 -- Giới hạn còn lại: ảnh trong kho ảnh (Storage) không đi qua cửa này — mã cũ còn tải ảnh được tới khi hết hạn.
 --
 -- CẢNH BÁO (như tệp 145): app__pre_request hỏng = cả web hỏng. Chạy xong đăng nhập thử ngay bằng tài khoản thử.

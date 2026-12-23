@@ -35,9 +35,10 @@ export function viError(err) {
   if (/<(!doctype|html|head|body|h1)\b/i.test(m) || st >= 500 || /Bad gateway|Service unavailable|Gateway time-?out|Project paused|Internal server error|Unexpected token.*JSON|^\{\}$/i.test(m)) return BAN;
   if (/read-only transaction/i.test(m)) return 'Đang xem như người khác — chỉ xem, không lưu được.';   // bước 165: CSDL chỉ đọc khi Chủ đang xem như
   if (/Invalid login credentials/i.test(m)) return 'Sai mã hoặc mật khẩu.';
+  if (c === 'PT401') return 'Phiên đăng nhập đã hết — hãy đăng nhập lại.';   // tệp 349: phiên đã đăng xuất / bị thu hồi
   if (/JWT|not authenticated|permission denied/i.test(m)) return 'Phiên đăng nhập đã hết hoặc bạn không có quyền. Hãy tải lại trang.';
   if (/Failed to fetch|NetworkError|Load failed|network connection was lost|Internet connection appears/i.test(m)) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
-  if (/Password should be at least/i.test(m)) return 'Mật khẩu phải có ít nhất 6 ký tự.';
+  if (/Password should be at least/i.test(m)) return 'Mật khẩu phải có ít nhất 8 ký tự.';
   if (/same.*password|different from the old/i.test(m)) return 'Mật khẩu mới phải khác mật khẩu cũ.';
   if (/banned/i.test(m)) return 'Tài khoản đang bị khóa. Hãy liên hệ quản lý.';
   if (c === 'P0001') return m;   // câu do máy chủ của mình viết: giữ nguyên
