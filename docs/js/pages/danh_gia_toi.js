@@ -1,8 +1,8 @@
 // Điểm đánh giá của tôi: điểm tháng này, các tháng trước, mọi lần bị trừ điểm / nhắc nhở; không đồng ý thì gửi giải trình
-import { render as rerender } from '../app.js?v=2026.12.23.10';
-import { rpc } from '../sb.js?v=2026.12.23.10';
-import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.23.10';
-import { DG_CSS, fillPhotos, fineMoney, markCard, monthLabel, rating } from '../danh_gia.js?v=2026.12.23.10';
+import { render as rerender } from '../app.js?v=2026.12.23.11';
+import { rpc } from '../sb.js?v=2026.12.23.11';
+import { $$, flash, html, showSaved } from '../ui.js?v=2026.12.23.11';
+import { DG_CSS, fillPhotos, fineMoney, markCard, monthLabel, rating } from '../danh_gia.js?v=2026.12.23.11';
 
 export async function render() {
   const D = await rpc('app_dg_mine');
@@ -28,7 +28,7 @@ export async function render() {
         <strong>Lịch sử (${D.marks.length})</strong>
         ${D.marks.length ? D.marks.map((m) => html`<div class="stack" style="gap:6px">${markCard(m, { mine: true })}
           ${canReply(m) ? html`<details class="dg-reply" data-id="${m.id}"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--primary)">${m.reply ? 'Sửa giải trình' : 'Không đồng ý? Gửi giải trình'}</summary>
-            <div class="stack" style="gap:6px;margin-top:6px"><textarea class="input dg-text" rows="2" placeholder="Giải thích cho quản lý">${m.reply || ''}</textarea>
+            <div class="stack" style="gap:6px;margin-top:6px"><textarea class="input dg-text" rows="2" placeholder="Giải thích cho quản lý" aria-label="Giải thích cho quản lý">${m.reply || ''}</textarea>
             <div><button type="button" class="btn sm secondary dg-send">Gửi giải trình</button></div></div></details>` : ''}</div>`)
           : html`<div class="card">Bạn chưa bị trừ điểm hay nhắc nhở lần nào. Cố gắng giữ nhé!</div>`}`}
       </div>`,
