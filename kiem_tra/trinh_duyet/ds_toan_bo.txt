@@ -8,7 +8,7 @@
 #  - Vai và tham số của mỗi bài lấy theo ghi chú đầu tệp bài thử. Viết bài mới thì thêm dòng vào đây, đủ các vai của bài.
 #  - gio=14:00 (hôm nay, 14:00 giờ Việt Nam) hoặc gio=2026-11-05T14:00 (ngày giờ cố định): đồng hồ giả trong catch.js, dành cho bài
 #    phụ thuộc giờ trong ngày / tháng (vd "chưa tới giờ ca", "tháng trước đã khoá"). Không ghi gio= thì bài chạy giờ thật.
-#  - KHÔNG có trong bộ (đầu tệp có ghi lý do): flow, flow_viec, flow_pc54, flow_sua56, flow_fabi61, flow_ds171 (bài của trang đã bỏ),
+#  - KHÔNG có trong bộ (đầu tệp có ghi lý do): (6 bài của trang đã bỏ — flow, flow_viec, flow_pc54, flow_sua56, flow_fabi61, flow_ds171 — ĐÃ XOÁ 24/12/2026, anh Tiến chọn "Xoá cho gọn"),
 #    flow_pcshot (tệp chụp ảnh, không phải bài thử).
 #  - Dòng đang đóng bằng dấu # ở dưới: bài đúng nhưng chuan_bi.sh chưa chép tệp bài vào web thử — thêm vào chuan_bi.sh dòng
 #        cp "$D/flow_dn257.js" "$W/test/"
