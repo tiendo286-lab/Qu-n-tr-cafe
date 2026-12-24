@@ -354,3 +354,8 @@ Mỗi phiên một nhóm việc, chỉ đọc tài liệu trên:
 - Công việc và đào tạo (`cv_*.js`, `pc_*`, `dao_tao*`)
 - Hàng hoá (`giao_hang.js`, `nhap_hang.js`, `ke_toan_hoa_don.js`)
 - Kiểm tra và triển khai (bài thử `kiem_tra/`, phát hành, tốc độ)
+
+## 24/12/2026 — Tệp 361: khoản chi chuyển khoản trong ca giải thích ngân hàng âm (vùng khoá 1)
+- Lỗi lộ ở ca Sáng 21/12 LHP: chi 3.850.000 bằng CK > tiền khách chuyển → ngân hàng ca nhận −632.000 (khớp tới 9.000) nhưng `app__ca_ck_am` chỉ trừ Nợ Kho tổng + nợ CK (tệp 273, 325), quên khoản chi CK của ca → khung đỏ "Ghi tiền chuyển khoản đi ra" không tắt, `app_stc_ds_done` chặn Hoàn thành. Nằm sẵn từ 03/12, ca đầu tiên rơi vào (đã dò mọi ca từ 01/12).
+- Sửa: `con` cộng thêm tổng dòng `chuyen_khoan` âm trong moves hiệu lực (`app__ca_eff`), thêm khoá `chi`. Chạy thật 24/12; chỉ ca 786 đổi (−632.000 → +3.218.000). Không đổi web.
+- Bài học: số 360 bị phiên khác lấy giữa lúc kiểm tra và chạy → đổi 361, xoá dòng sổ 360 của mình. Lần sau gộp kiểm tra số + chạy trong CÙNG lệnh có điều kiện (`&&` sau grep -c = 0).
