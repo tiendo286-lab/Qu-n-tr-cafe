@@ -1,5 +1,5 @@
 // Phần tính của nút "Thêm khoản cộng x2" (x2_khoan.js) — không đụng màn hình / máy chủ, thử bằng kiem_tra/x2_khoan_tinh.mjs.
-import { luongGio } from './bang_cong_hrm_tinh.js?v=2026.12.24.2';
+import { luongGio } from './bang_cong_hrm_tinh.js?v=2026.12.24.3';
 
 export const X2K_DAU = 'Cộng x2 làm hộ';   // đầu nội dung — dùng để nhận ra khoản đã thêm (chống thêm hai lần)
 export const gio2 = (g) => String(Math.round(Number(g) * 100) / 100).replace('.', ',');

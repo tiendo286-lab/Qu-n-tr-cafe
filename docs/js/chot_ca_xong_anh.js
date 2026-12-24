@@ -1,6 +1,6 @@
 // Trang "Chốt ca thành công" (anh Tiến duyệt 23/12/2026): vẽ cả phiếu thành MỘT ảnh dài (canvas, không thư viện ngoài) để nhân viên lưu gửi HRM.
 // Cùng nội dung và thứ tự khung với trang (mô hình từ chot_ca_xong_tinh.js). Điện thoại: bảng chia sẻ (Lưu ảnh / Zalo…); không có thì tải tệp.
-import { fmtSo, ketQuaChu, soDong } from './chot_ca_xong_tinh.js?v=2026.12.24.2';
+import { fmtSo, ketQuaChu, soDong } from './chot_ca_xong_tinh.js?v=2026.12.24.3';
 
 const FONT = "'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif";
 const W = 390, PAD = 16, CP = 14, IN = W - 2 * PAD - 2 * CP, S = 2;
