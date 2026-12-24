@@ -670,7 +670,16 @@ export async function render({ params }) {
           const p = { loai: k, amount: amt, note: nt || null };
           if (k === 'chi') p.category_id = f.cat.value ? Number(f.cat.value) : null;
           if (k === 'quy') { p.month = m; p.account_id = f.acc ? Number(f.acc.value) : (o.account_id ?? null); }
-          run2(d, async () => { await rpc('app_ca_bank_out_doi', { p_out: o.id, p, p_reason: rs }); if (k === 'quy') VQ_SEEN.add(Number(id)); await reload();
+          // tệp 362 (anh Tiến 24/12: "Có, hỏi lại cho giống"): sửa thành Chuyển về quỹ mà số lớn hơn phần thiếu (tính SAU khi gỡ phiếu cũ — máy chủ tính) → máy chủ dừng, web hỏi lại như lúc làm phiếu mới (tệp 308), đồng ý mới gửi lại
+          const gui = (pp) => rpc('app_ca_bank_out_doi', { p_out: o.id, p: pp, p_reason: rs });
+          run2(d, async () => {
+            try { await gui(p); } catch (e) {
+              const h = /\[hoi_qua_thieu:(\d+):(\d+)\]/.exec(e.message || ''); if (!h) throw e;
+              const goi = Number(h[1]); const th = Number(h[2]);
+              if (!window.confirm(`Số tiền phiếu (${money(amt)}) lớn hơn phần chuyển khoản còn thiếu của ca (${money(goi)}).\nLưu thì ca sẽ THỪA chuyển khoản${th > 0 ? ' ' + money(amt - th) : ''} — xử lý ở Xử lý lệch.\nVẫn lưu phiếu ${money(amt)}?`)) throw new Error('Chưa lưu — phiếu cũ còn nguyên. Sửa lại số tiền rồi bấm Lưu.');
+              await gui({ ...p, qua_thieu_ok: true });
+            }
+            if (k === 'quy') VQ_SEEN.add(Number(id)); await reload();
             showSaved(k === 'kho' ? 'Đã đổi thành Nợ Kho tổng của ca' : k === 'chi' ? 'Đã đổi thành khoản chi chuyển khoản của ca' : 'Đã đổi thành phiếu chuyển tiền về quỹ'); });
         });
       };

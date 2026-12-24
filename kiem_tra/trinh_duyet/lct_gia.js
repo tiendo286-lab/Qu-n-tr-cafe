@@ -98,7 +98,12 @@ export function makeLct(T, me, CA) {
         if (!kp) throw new Error('Chưa có người nợ "Kho tổng" của cơ sở — thêm ở Sổ thu chi › Người nợ trước.');
         id = CA.app_stc_ca_debt_save.call(this, { p_report: rid, p_debt: null, p: { kind: 'ck', amount: amt, person_id: kp.id, grp: 'kho', note: p.note || null }, p_reason: a.p_reason });
         x.kho = Number(x.kho || 0) + amt; x.thieu = Math.max(0, Number(x.thieu || 0) - amt);
-      } else id = O.app_ca_ve_quy_save.call(this, { p_report: rid, p: { amount: amt, month: p.month, account_id: p.account_id ?? null, note: p.note || '' } });
+      } else {
+        // tệp 362: số lớn hơn phần thiếu (sau khi gỡ phiếu cũ) mà chưa xác nhận → dừng, web hỏi lại rồi gửi kèm qua_thieu_ok
+        const th = Number(x.thieu || 0), cap = Math.max(-(x.received + Number(x.kho || 0)), th);
+        if (p.qua_thieu_ok !== true && cap > 0 && amt > cap) throw new Error(`Số tiền phiếu (${amt.toLocaleString('vi-VN')}đ) lớn hơn phần chuyển khoản còn thiếu của ca (${cap.toLocaleString('vi-VN')}đ). Tải lại trang rồi lưu lại để xác nhận. [hoi_qua_thieu:${cap}:${th}]`);
+        id = O.app_ca_ve_quy_save.call(this, { p_report: rid, p: { amount: amt, month: p.month, account_id: p.account_id ?? null, note: p.note || '' } });
+      }
       return { loai: p.loai, id };
     } catch (e) { for (const k of Object.keys(x)) delete x[k]; Object.assign(x, snap); throw e; }
   };

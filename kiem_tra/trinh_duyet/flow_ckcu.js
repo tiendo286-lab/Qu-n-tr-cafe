@@ -75,6 +75,18 @@ export default async ({ sleep, out }) => {
     window.__VQ[ID].months.forEach((m) => { m.closed = false; });
     await go(`#/ca/doi-soat?id=${ID}&tab=tien&t=${Date.now()}`, '#dsm-ckra');
     ok(!!rowOf(4), 'lỗi khi ghi lại → phiếu cũ còn nguyên');
+    // 4b. tệp 362: sửa phiếu 4 (1.560.000) → Chuyển về quỹ 2.000.000, lớn hơn phần thiếu sau khi gỡ phiếu cũ (83.000 + 1.560.000 = 1.643.000)
+    //     → web hỏi lại; KHÔNG đồng ý: chỉ một lần gọi, báo "Chưa lưu", phiếu cũ còn nguyên, tiền của ca không đổi
+    { $('#dsm-ckra [data-ckfix="4"]').click(); d = await wait(() => dlg()?.querySelector('input[name=loai]') && dlg());
+      pick(d, 'quy'); await sleep(100); set(d.querySelector('[name=amt]'), '2.000.000'); d.querySelector('input[name=month][value="2026-12"]').checked = true;
+      const n0 = calls('app_ca_bank_out_doi').length; const cf = window.confirm; const hoi = []; window.confirm = (m) => { hoi.push(m); return false; };
+      set(d.querySelector('[name=reason]'), 'thử hỏi lại'); d.querySelector('form').requestSubmit(); await sleep(700); window.confirm = cf;
+      ok(hoi.length === 1 && /2\.000\.000/.test(hoi[0]) && /lớn hơn phần chuyển khoản còn thiếu của ca \(1\.643\.000/.test(hoi[0]) && /THỪA chuyển khoản 357\.000/.test(hoi[0]), 'số lớn hơn phần thiếu: hỏi lại đúng số (thiếu 1.643.000, thừa 357.000): ' + (hoi[0] || 'KHÔNG HỎI').slice(0, 200));
+      ok(calls('app_ca_bank_out_doi').length === n0 + 1, 'không đồng ý: không gửi lần hai (' + (calls('app_ca_bank_out_doi').length - n0) + ' lần gọi)');
+      ok(dlg() === d && /Chưa lưu/.test(d.querySelector('.dsm-err2')?.innerText || ''), 'không đồng ý: hộp còn mở, báo Chưa lưu');
+      d.querySelector('[data-x]').click(); await sleep(300);
+      await go(`#/ca/doi-soat?id=${ID}&tab=tien&t=${Date.now()}`, '#dsm-ckra');
+      ok(!!rowOf(4) && /còn thiếu 83\.000/.test(txt('#dsm-ckra')), 'không đồng ý: phiếu cũ còn nguyên, ca vẫn thiếu 83.000'); }
     // 5. Sửa phiếu 6 (chi phí quán) → khoản chi chuyển khoản của ca, có nhóm
     $('#dsm-ckra [data-ckfix="6"]').click(); d = await wait(() => dlg()?.querySelector('input[name=loai]') && dlg());
     ok(d.querySelector('input[name=loai]:checked')?.value === 'chi' && seen(d.querySelector('[data-for=chi]')), 'phiếu chi phí: mặc định Chi phí của quán, hiện Nhóm chi');
@@ -97,6 +109,28 @@ export default async ({ sleep, out }) => {
     // 7. gọi thẳng Sửa phiếu nợ đã trả → bị chặn
     let e7 = ''; try { await rpc('app_ca_bank_out_doi', { p_out: 5, p: { loai: 'kho', amount: 200000 }, p_reason: 'x' }); } catch (e) { e7 = e.message || String(e); }
     ok(/đã được trả/.test(e7), 'gọi thẳng Sửa phiếu có nợ đã trả: bị chặn');
+    // 7b. tệp 362: ĐỒNG Ý ở câu hỏi lại → gửi lần hai kèm qua_thieu_ok, phiếu cũ thành Chuyển về quỹ đúng số đã gõ. Số không lớn hơn phần thiếu thì KHÔNG hỏi.
+    { window.__VQ[ID] = { received: 2000000, thieu: 83000, need: false, can: true, ca_month: '2026-12', months: MS, accounts: AC, slips: [],
+        oldOuts: [{ id: 21, kind: 'chi_phi', amount: 500000, category: cat?.name || 'Chi khác', category_id: cat?.id ?? null, note: 'rút nhầm loại', account: 'NH thử 0001', account_id: 41, ve_quy: false, status: null, loan: false },
+          { id: 22, kind: 'chi_phi', amount: 300000, category: cat?.name || 'Chi khác', category_id: cat?.id ?? null, note: 'rút nhầm loại 2', account: 'NH thử 0001', account_id: 41, ve_quy: false, status: null, loan: false }] };
+      await go(`#/ca/doi-soat?id=${ID}&tab=tien&t=${Date.now()}`, '#dsm-ckra');
+      const cf = window.confirm; const hoi = []; window.confirm = (m) => { hoi.push(m); return true; };
+      // phiếu 22 (300.000) → về quỹ 300.000: phần thiếu sau khi gỡ = 383.000 ≥ 300.000 → không hỏi
+      $('#dsm-ckra [data-ckfix="22"]').click(); d = await wait(() => dlg()?.querySelector('input[name=loai]') && dlg());
+      pick(d, 'quy'); await sleep(100); d.querySelector('input[name=month][value="2026-12"]').checked = true;
+      let n0 = calls('app_ca_bank_out_doi').length; set(d.querySelector('[name=reason]'), 'thử không hỏi'); d.querySelector('form').requestSubmit(); await wait(() => !dlg(), 60); await sleep(500);
+      ok(hoi.length === 0 && calls('app_ca_bank_out_doi').length === n0 + 1, 'số không lớn hơn phần thiếu: không hỏi lại, gửi một lần (hỏi ' + hoi.length + ', gọi ' + (calls('app_ca_bank_out_doi').length - n0) + ')');
+      await go(`#/ca/doi-soat?id=${ID}&tab=tien&t=${Date.now()}`, '#dsm-ckra');
+      // phiếu 21 (500.000) → về quỹ 900.000: lớn hơn phần thiếu sau khi gỡ → hỏi, đồng ý
+      $('#dsm-ckra [data-ckfix="21"]').click(); d = await wait(() => dlg()?.querySelector('input[name=loai]') && dlg());
+      pick(d, 'quy'); await sleep(100); set(d.querySelector('[name=amt]'), '900.000'); d.querySelector('input[name=month][value="2026-12"]').checked = true;
+      n0 = calls('app_ca_bank_out_doi').length; set(d.querySelector('[name=reason]'), 'thử đồng ý'); d.querySelector('form').requestSubmit(); await wait(() => !dlg(), 60); await sleep(500); window.confirm = cf;
+      const cs = calls('app_ca_bank_out_doi').slice(n0);
+      ok(hoi.length === 1 && /900\.000/.test(hoi[0] || ''), 'số lớn hơn phần thiếu: hỏi lại một lần: ' + (hoi[0] || 'KHÔNG HỎI').slice(0, 160));
+      ok(cs.length === 2 && !cs[0][2].p.qua_thieu_ok && cs[1][2].p.qua_thieu_ok === true && cs[1][2].p.amount === 900000, 'đồng ý: gửi lần hai kèm xác nhận, đúng 900.000 (' + cs.length + ' lần gọi)');
+      await go(`#/ca/doi-soat?id=${ID}&tab=tien&t=${Date.now()}`, '#dsm-ckra');
+      ok(!rowOf(21) && /Chuyển về quỹ/.test(txt('#dsm-ckra')) && /900\.000/.test(txt('#dsm-ckra')), 'đồng ý: phiếu cũ thành Chuyển về quỹ 900.000: ' + txt('#dsm-ckra').slice(0, 200));
+      fits('sau khi hỏi lại'); }
     delete window.__VQ[ID];
     // 8. ca đã Hoàn thành: phiếu đã thành nợ chỉ xem
     const C = 181;
