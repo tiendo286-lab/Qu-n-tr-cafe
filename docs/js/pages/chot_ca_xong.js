@@ -1,11 +1,11 @@
 // Trang "Chốt ca thành công" (anh Tiến duyệt bản vẽ 23/12/2026): hiện ngay sau khi gửi phiếu chốt ca, đủ cả phiếu,
 // nút "Tải ảnh phiếu xuống" (một ảnh dài để gửi HRM, không phải chụp màn hình). Mở lại được từ phiếu đã gửi (#/ca/xong?id=).
 // Chỉ xem — không ghi gì lên máy chủ. Nội dung dựng bằng chot_ca_xong_tinh.js (dùng chung với ảnh).
-import { rpc } from '../sb.js?v=2026.12.24.1';
-import { catalog } from '../data.js?v=2026.12.24.1';
-import { $, html, showSaved } from '../ui.js?v=2026.12.24.1';
-import { fmtSo, ketQuaChu, soDong, tenTep, xongModel } from '../chot_ca_xong_tinh.js?v=2026.12.24.1';
-import { taiAnh, veAnh } from '../chot_ca_xong_anh.js?v=2026.12.24.1';
+import { rpc } from '../sb.js?v=2026.12.24.2';
+import { catalog } from '../data.js?v=2026.12.24.2';
+import { $, html, showSaved } from '../ui.js?v=2026.12.24.2';
+import { fmtSo, ketQuaChu, soDong, tenTep, xongModel } from '../chot_ca_xong_tinh.js?v=2026.12.24.2';
+import { taiAnh, veAnh } from '../chot_ca_xong_anh.js?v=2026.12.24.2';
 
 export const perm = 'chot_ca';
 

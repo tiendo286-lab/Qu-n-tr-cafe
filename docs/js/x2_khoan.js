@@ -4,10 +4,10 @@
 // không tự thêm cho mình đều do máy chủ kiểm). Nút ở trang Duyệt theo buổi mở khung điền sẵn: người, ngày, quán làm hộ,
 // số tiền = giờ trên phiếu × lương giờ trong file Báo cáo lương HRM (cùng cách tính x2 của Bảng lương), nội dung.
 // KHÔNG đẩy lên HRM (anh Tiến: "khi đối soát lương tôi sẽ tạo phiếu"). Không đổi luật x2, cách tính lương, cách duyệt.
-import { rpc } from './sb.js?v=2026.12.24.1';
-import { vnd } from './tien.js?v=2026.12.24.1';
-import { $$, dialog, html, str } from './ui.js?v=2026.12.24.1';
-import { gio2, ngan, x2kCo, x2kLyDo, x2kTinh } from './x2_khoan_tinh.js?v=2026.12.24.1';
+import { rpc } from './sb.js?v=2026.12.24.2';
+import { vnd } from './tien.js?v=2026.12.24.2';
+import { $$, dialog, html, str } from './ui.js?v=2026.12.24.2';
+import { gio2, ngan, x2kCo, x2kLyDo, x2kTinh } from './x2_khoan_tinh.js?v=2026.12.24.2';
 
 // ---- đọc máy chủ (nhớ theo tháng trong lúc trang mở) ----
 const nho = new Map();
