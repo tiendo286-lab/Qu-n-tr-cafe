@@ -1,14 +1,14 @@
 // Lõi trang web: phiên đăng nhập, menu theo quyền, chuyển trang (dùng #/duong-dan vì GitHub Pages là trang tĩnh).
-import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.23.19';
-import { rpc, sb, viError } from './sb.js?v=2026.12.23.19';
-import { hetPhien } from './het_phien.js?v=2026.12.23.19';
-import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.23.19';
-import { napKhoaMinh } from './khoa_minh.js?v=2026.12.23.19';
-import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.23.19';
+import { addDays, focusWeek, unreadCount, vnToday, weekStart } from './data.js?v=2026.12.23.20';
+import { rpc, sb, viError } from './sb.js?v=2026.12.23.20';
+import { hetPhien } from './het_phien.js?v=2026.12.23.20';
+import { dangCho, danhDauDangXuat, moHop, vuaDangXuat } from './phien_lai.js?v=2026.12.23.20';
+import { napKhoaMinh } from './khoa_minh.js?v=2026.12.23.20';
+import { ROLE_LABELS, dialog, esc, flash, go, html, str, takeFlash } from './ui.js?v=2026.12.23.20';
 
 // Đổi số này mỗi lần phát hành để trình duyệt lấy lại các trang JavaScript mới,
 // thay vì giữ bản cũ tối đa 10 phút theo bộ nhớ đệm của GitHub Pages.
-const ASSET_VERSION = '2026.12.23.19';
+const ASSET_VERSION = '2026.12.23.20';
 
 // Menu quản lý (phương án C, 11/11/2026): các mục chia theo nhóm có tiêu đề (Vận hành · Tiền · Nhân sự · Hệ thống).
 // [nhãn mục, [[tên tab, đường dẫn, quyền cần (null = ai cũng có; mảng = có 1 trong các quyền)], ...], tham số giữ lại khi chuyển tab, nhóm]
@@ -359,7 +359,7 @@ async function refreshBadges() {
   // bước 104: số lần giao hàng kho tổng đang chờ nhận / chờ đối soát (nhân viên: chỉ cơ sở của mình)
   if (can('chot_ca') || can('doi_soat')) {
     // tệp 348: quản lý cơ sở chỉ đếm quán được giao việc hàng + quán của mình (cùng luật ô chọn cơ sở của trang Hàng hoá — hh_cs.js)
-    const khac = state.me.role === 'ql' ? import('./hh_cs.js?v=2026.12.23.19').then((m) => m.csKhac()).catch(() => new Set()) : new Set();
+    const khac = state.me.role === 'ql' ? import('./hh_cs.js?v=2026.12.23.20').then((m) => m.csKhac()).catch(() => new Set()) : new Set();
     jobs.push(Promise.all([rpc('app_gh_inbox', { p_branch: null }), khac]).then(([G, khong]) => {
       const mine = new Set((G.my_branches || []).map(Number));
       const rows = (G.rows || []).filter((d) => mine.has(Number(d.branch_id)) || (isManager() ? !khong.has(Number(d.branch_id)) : !mine.size));
@@ -381,7 +381,7 @@ async function refreshBadges() {
     warnBusy = true;
     (async () => {
       const w = await focusWeek();
-      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.23.19'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.23.19'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
+      if (w) { const { computeWarnings, warnMenu } = await import('./warnings.js?v=2026.12.23.20'); const { closure, ST_CHOT } = await import('./data.js?v=2026.12.23.20'); const cl = await closure(w.id); state.warn = warnMenu(await computeWarnings(w, { closure: cl }), cl?.status === ST_CHOT); } else state.warn = 0;
     })().catch(() => { /* bỏ qua */ }).finally(() => { warnBusy = false; });
   }
   await Promise.all(jobs.map((j) => j.catch(() => { /* bỏ qua */ })));

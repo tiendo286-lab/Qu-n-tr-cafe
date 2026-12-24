@@ -2,10 +2,10 @@
 //  18/12 (đợt 2 + 3, tệp 319): thẻ "Thanh toán kho" bỏ — trả kho làm ngay trên trang Hàng hoá (pages/hang_ivt.js). Tệp này chỉ còn hộp Trả kho / Bù trừ, bảng tháng theo cơ sở và kiểu dáng dùng chung.
 //  Luật mới: chỉ trả phiếu kế toán đã tích "Đã nhập kho IVT"; mỗi tháng trả kho một lần (máy chủ chặn lần thứ hai).
 //  Máy chủ kiểm quyền, kiểm lại phiếu và tổng tiền (app_hh_tt, app_hh_tick, app_kho_tra, app_kho_bu_tru).
-import { rpc } from '../sb.js?v=2026.12.23.19';
-import { dmy, fmt, vnd } from '../tien.js?v=2026.12.23.19';
-import { dialog, flash, html, str } from '../ui.js?v=2026.12.23.19';
-import { khoaNut } from '../hoi_trung.js?v=2026.12.23.19';
+import { rpc } from '../sb.js?v=2026.12.23.20';
+import { dmy, fmt, vnd } from '../tien.js?v=2026.12.23.20';
+import { dialog, flash, html, str } from '../ui.js?v=2026.12.23.20';
+import { khoaNut } from '../hoi_trung.js?v=2026.12.23.20';
 
 // cộng tiền theo cơ sở: "LHP 1.200.000 · ĐK 800.000"
 export const theoQuan = (rows) => [...rows.reduce((m, r) => m.set(r.code, (m.get(r.code) || 0) + Number(r.total)), new Map())].map(([c, n]) => `${c} ${fmt(n)}`).join(' · ');

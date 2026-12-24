@@ -125,3 +125,4 @@ cp "$D/flow_dn257.js" "$W/test/"   # 23/12: bài cũ (bước 257) chưa đượ
 cp "$D/flow_ccx356.js" "$W/test/"   # 23/12: trang Chốt ca thành công + tải ảnh phiếu (tệp 356)
 cp "$D/flow_qd355.js" "$W/test/"   # 23/12: quy đổi đơn vị món kho hai đơn vị (tệp 355)
 cp "$D/flow_x2k.js" "$W/test/"   # 23/12: người chuyển quán làm hộ — nút Thêm khoản cộng x2 ở Duyệt theo buổi
+cp "$D/flow_qm356.js" "$W/test/"   # 23/12: quản lý / nhân viên chỉ xem hàng hoá quán mình (tệp 357)

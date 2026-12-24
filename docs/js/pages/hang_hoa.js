@@ -5,22 +5,22 @@
 //    Thao tác chi tiết vẫn ở các màn đã có: chụp ảnh nhận hàng (?nhan=), quản lý đối soát theo ảnh (?ds=), phiếu xuất (tải / ghép), giao bù.
 //  * Thẻ Tổng báo cáo: đếm theo bước + tiền hàng trong khoảng ngày.
 //  Nhân viên (chỉ quyền Chốt ca): hàng chưa nhận · đã nhận chờ đối soát · đã đối soát 7 ngày (tệp 230, chỉ xem, không giá) + kho còn nợ; không có trang chi tiết / báo cáo.
-import { catalog, vnToday } from '../data.js?v=2026.12.23.19';
-import { rpc } from '../sb.js?v=2026.12.23.19';
-import { dmy, vnd } from '../tien.js?v=2026.12.23.19';
-import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.23.19';
-import { render as rerender } from '../app.js?v=2026.12.23.19';
-import { fileLinks, hetHan, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.23.19';
-import { KINDS, monthRange, readLoc } from '../loc_ngay.js?v=2026.12.23.19';
-import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.23.19';
-import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.23.19';
-import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.23.19';
-import { csKhac } from '../hh_cs.js?v=2026.12.23.19';
-import { hoiLyDo } from '../ly_do.js?v=2026.12.23.19';
-import { BUOC_CSS, nhanBuoc, phieuCua, thanhBuoc } from '../hang_buoc.js?v=2026.12.23.19';
+import { catalog, vnToday } from '../data.js?v=2026.12.23.20';
+import { rpc } from '../sb.js?v=2026.12.23.20';
+import { dmy, vnd } from '../tien.js?v=2026.12.23.20';
+import { $, $$, flash, html, norm, showSaved } from '../ui.js?v=2026.12.23.20';
+import { render as rerender } from '../app.js?v=2026.12.23.20';
+import { fileLinks, hetHan, photoThumbs, signLinks } from './ke_toan_hoa_don.js?v=2026.12.23.20';
+import { KINDS, monthRange, readLoc } from '../loc_ngay.js?v=2026.12.23.20';
+import { historyBox, wireHistory } from '../hang_lich_su.js?v=2026.12.23.20';
+import { branchesFor, numOf, q3, qs } from './giao_hang.js?v=2026.12.23.20';
+import { PHIEU, planInfo } from './hang_hoa_phieu.js?v=2026.12.23.20';
+import { csDuoc, csKhac } from '../hh_cs.js?v=2026.12.23.20';
+import { hoiLyDo } from '../ly_do.js?v=2026.12.23.20';
+import { BUOC_CSS, nhanBuoc, phieuCua, thanhBuoc } from '../hang_buoc.js?v=2026.12.23.20';
 
 export const perm = ['chot_ca', 'doi_soat', 'ke_toan'];
-import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.19';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
+import { tienThang } from '../hang_ivt_tinh.js?v=2026.12.23.20';   // tệp 351 — để riêng dưới khối import cho dễ ghép nhánh
 const HH = '#/hang-hoa'; const CU = '#/hang-hoa/cu';   // CU: danh sách cũ Nhận hàng · Tổng báo cáo — dự phòng (18/12, tệp 318 + 319)
 const NHAN = '#/hang-hoa/nhan'; const DS = '#/hang-hoa/doi-soat'; const PX = '#/hang-hoa/phieu-xuat'; const KS = '#/hang-hoa/kiem-soat'; const GB = '#/hang-hoa/giao-bu';
 
@@ -85,7 +85,7 @@ export async function render({ params, can }) {
   if (staff) return staffPage(params, can);
   if (params.id) return detailPage(Number(params.id), can);
   // 18/12 (tệp 318 + 319, anh Tiến: "thay hẳn 3 thẻ cũ"): Hàng hoá = trang theo phiếu IVT (đường cũ ?tab= / ?xem= cũ app.js tự đổi); danh sách cũ ở #/hang-hoa/cu
-  const m = await import('./hang_ivt.js?v=2026.12.23.19'); return m.render({ params, can });
+  const m = await import('./hang_ivt.js?v=2026.12.23.20'); return m.render({ params, can });
 }
 // danh sách cũ (dự phòng, không có trong menu): Nhận hàng + Tổng báo cáo — KHÔNG còn Thanh toán kho (trả kho làm ở trang Hàng hoá)
 export async function cuPage({ params, can }) {
@@ -112,7 +112,7 @@ async function listPage(params, can, tab) {
   if (!L || L.tooLong) L = { kind: KS_.includes(params.loai) ? params.loai : 'giao', ...monthRange(thang0 || today.slice(0, 7)) };
   const thang = thang0 || L.to.slice(0, 7);
   const cat = await catalog().catch(() => ({ activeBranches: [] }));
-  const brs = (cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code }));
+  const brs = await csDuoc((cat.activeBranches || []).map((b) => ({ id: b.id, code: b.display_code || b.code })));   // tệp 357: quản lý cơ sở chỉ quán được giao
   const br = brs.some((b) => String(b.id) === String(params.cn)) ? Number(params.cn) : null;   // null = tất cả cơ sở
   const xem = ['toi', 'lech', 'cho', 'nhan', 'ds'].includes(params.xem) ? params.xem : '';
   const q = (o) => qs(CU, { cn: br ?? '', tab: tab === 'bc' ? 'bc' : '', xem, thang, ...o });
