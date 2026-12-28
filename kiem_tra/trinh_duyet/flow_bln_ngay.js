@@ -157,6 +157,9 @@ export default async ({ sleep, out }) => {
         { const td = $('#bln-tiendo'), tx = txt(td);
           ok(!!td && td.dataset.xong === '0' && Number(td.dataset.tong) >= n - 1 && /Máy đang sửa HRM/.test(tx) && /0 \/ \d+ việc xong/.test(tx) && /Máy hỏi việc lần cuối \d\d:\d\d · lượt kế tiếp khoảng \d\d:\d\d \(còn ~\d+ phút\)/.test(tx) && !!td.querySelector('.td-thanh i'),
             `S3e. thanh tiến độ máy sửa HRM: số việc xong / tổng, giờ máy hỏi việc lần cuối và lượt kế tiếp (${tx})`); }
+        { const hang = $$('#bln-vm tbody tr'), li = $$('#bln-ls-som ol li');
+          ok(hang.length === moi.length && hang.every((x) => x.dataset.trang === 'cho' && /Chờ máy làm/.test(txt(x))) && $$('#bln-vm thead th').map(txt).join('|') === 'Nhân viên|Cơ sở · Ca|Việc máy|Tiền|Giao lúc|Máy làm lúc|Kết quả' && li.length === 1 && /cho máy sửa HRM trước khi chốt ngày/.test(txt(li[0])),
+            `S3f. lịch sử gộp một bảng: mỗi việc máy một dòng (${hang.length}), dòng riêng từng việc không lặp ở dưới (${li.length} dòng chung)`); }
         ok(Number((/\((\d+)\)/.exec(txt(nut())) || [])[1]) === 1, `S3d. nút còn mời đúng 1 dòng chưa giao máy (${txt(nut())})`);
         { const kq = (window.__BLN.khoa[D] || []).flatMap((x) => x.ks)[0]; let chan = false;
           try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: kq, p_xong: true }); } catch (e) { chan = /Mở lại dòng/.test(e.message); } ok(!!kq && chan, `S4. máy chủ chặn đổi lựa chọn của dòng đã khoá (${kq})`); }
