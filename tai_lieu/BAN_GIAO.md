@@ -3,6 +3,12 @@
 > Sổ ghi mục MỚI NHẤT ở trên. Ghi chép trước 12/12/2026 đã chuyển nguyên văn sang `tai_lieu/luu_tru/` — trước 09/12: `BAN_GIAO_den_2026-12-08.md`; 09/12 – 11/12: `BAN_GIAO_2026-12-09_den_2026-12-11.md` (tìm bằng `grep -n`).
 > Sổ dài quá ~120 KB thì chuyển phần cũ hơn 1 tuần sang một tệp lưu trữ mới trong `tai_lieu/luu_tru/` — nguyên văn, không xoá (anh Tiến chốt 16/12/2026: "web nhẹ khi sửa").
 
+**28/12 — "SỬA CÁC DÒNG ĐÃ CHỌN" (máy sửa HRM trước khi Chốt ngày) — tệp 363, nhánh `sua-dong-da-chon` (worktree `~/Milano_wt/sua-dong-da-chon`), VÙNG KHOÁ 2** (anh Tiến chuẩn bị chấm lương tháng 12: "t muốn sửa những dòng t tích, sửa luôn, dòng chưa chắc sẽ k sửa" → chọn nút: có nút riêng · dòng đã sửa thì khoá · chỉ Chủ → "đồng ý"); TRẠNG THÁI: xem sổ tệp + `git log origin/main`
+- Luật và giao diện: `TINH_NANG_DA_CHOT.md` mục 5l11-s. Máy chủ: cột `hrm_sua_so.som`, bảng `bln_dong_khoa`, hàm mới `app_bln_sua_som`, `app_bln_dong_mo`; 5 hàm cũ viết lại nguyên văn bản đang chạy + vài dòng ghi "tệp 363".
+- Rà soát 28/12 (số thật): tháng 12 CHƯA chốt lương ngày nào (0 / 27); 40 ca từ 23/12 chưa Hoàn thành đối soát; 18 buổi 24–27/12 chưa duyệt; trả lương tiền mặt chưa ghép; khoản cộng / trừ ngoài ca mới 1 khoản; phạt thiếu hàng kiểm kê tháng 12 chưa ghi.
+- Bài học: tệp máy chủ sửa hàm cũ → soạn bằng cách lấy `pg_get_functiondef` bản đang chạy rồi chèn dòng (có kiểm đếm chuỗi thay), khỏi chép tay sai. Bản sao trên Mac cũ vài ngày: so md5 hàm sắp sửa với máy thật trước khi thử (28/12 lệch `app__bln_so_them` → chạy tệp 352 lên bản sao trước).
+- Bài học: máy sửa HRM chỉ nhận việc của ngày đã chốt (`app__bln_ngay_khoa`) và chỉ tính tiền ăn thông ca cho ngày trong `ngay_nut` — mở việc cho ngày chưa chốt phải sửa CẢ HAI chỗ.
+
 **23/12 chiều — TRANG "CHỐT CA THÀNH CÔNG" + TẢI ẢNH PHIẾU — tệp 356, nhánh `chot-ca-thanh-cong` (worktree `~/wt-chot-ca-thanh-cong`)** (anh Tiến: "có, làm trang chốt ca thành công" → xem bản vẽ → "b toàn bộ phiếu nhưng t sẽ cho nhân viên tải xuống để gửi k cần chụp" → "Được, làm đi"; kết quả tiền: "Cho cả ca xem"). Thiết kế `tai_lieu/superpowers/specs/2026-12-23-chot-ca-thanh-cong-design.md`, mục mới cuối `TINH_NANG_DA_CHOT.md`.
 - Gửi phiếu xong (`completed`) → `#/ca/xong?id=`; phiếu đã gửi có dòng dẫn sang trang này. Ảnh vẽ bằng canvas (không thư viện), điện thoại dùng bảng chia sẻ.
 - Tệp 356 chỉ thêm ô `ket_qua` vào `app_ca_get` cho người trong ca / người gửi khi phiếu hoàn thành; ô `money` không đổi.

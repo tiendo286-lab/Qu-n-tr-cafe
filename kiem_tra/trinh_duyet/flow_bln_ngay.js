@@ -129,6 +129,41 @@ export default async ({ sleep, out }) => {
       const ds = $$('#bln-ngay tr.bln-dong');
       ok(n > 0 && ds.length === n && ds.every((x) => ['a', 'b'].includes(x.dataset.nhom)) && !row(K) && !row(Q), `F7a. "Chỉ chỗ cần xử lý (${n})": chỉ còn dòng cam và dòng tím (${ds.length} dòng: ${ds.map((x) => x.dataset.nhom).join('')})`);
       $('#bln-loc-tat')?.click(); await sleep(400); ok(!!row(K) && !!row(Q), 'F7b. bấm Tất cả: hiện lại mọi dòng'); }
+    // ---- S: "Sửa các dòng đã chọn" (anh Tiến chốt 28/12/2026 — tệp 363): Chủ cho máy sửa HRM trước khi Chốt ngày; dòng máy nhận việc thì khoá; Mở lại dòng
+    { const nut = () => $('#bln-suasom'), som = (e, c) => xl(e, c)?.querySelector('[data-som]');
+      if (role !== 'chu') {
+        ok(!nut() && !$('#bln-som-w'), 'S1. Quản lý tổng không thấy nút "Sửa các dòng đã chọn"');
+        let chan = false; try { await rpc('app_bln_sua_som', { p_ngay: D, p_moi: [{ k: 'lich:1', nguon: 'phat', dong: 'x' }], p_khoa: [], p_lai: null }); } catch (e) { chan = /Chỉ Chủ/.test(e.message); } ok(chan, 'S1b. máy chủ chặn Quản lý tổng cho máy sửa trước khi chốt ngày');
+        let chan2 = false; try { await rpc('app_bln_dong_mo', { p_ngay: D, p_dong: 'x' }); } catch (e) { chan2 = /Chỉ Chủ/.test(e.message); } ok(chan2, 'S1c. máy chủ chặn Quản lý tổng mở lại dòng');
+      } else {
+        const n = Number((/\((\d+)\)/.exec(txt(nut())) || [])[1]);
+        ok(!!nut() && !nut().disabled && n >= 2 && $('#bln-chot') && /dòng đã chọn xong có \d+ việc máy/.test(txt($('#bln-som-w'))), `S1. Chủ thấy nút "Sửa các dòng đã chọn" sáng, ghi số dòng (${txt(nut())})`);
+        nut().click(); await wait(() => $('dialog[open] #bln-som-f'), 40);
+        const f = $('dialog[open] #bln-som-f'), cb = [...(f?.querySelectorAll('input[name=dg]') || [])], nhan = (c) => txt(c.closest('label'));
+        ok(cb.length === n && cb.every((c) => c.checked) && cb.some((c) => nhan(c).includes(`${B.code} –`)) && !cb.some((c) => nhan(c).includes(`${H.code} –`)) && !cb.some((c) => nhan(c).includes(`${M.code} –`)),
+          `S2a. hộp chọn: ${n} dòng tích sẵn, có dòng bỏ ca, không có dòng đã bỏ tích việc máy (H) lẫn dòng không có việc máy (M) (${cb.map(nhan).join(' | ').slice(0, 200)})`);
+        const cB = cb.find((c) => nhan(c).includes(`${B.code} –`)); if (cB) cB.checked = false;
+        const n0 = goi('app_bln_sua_som').length; f?.requestSubmit();
+        await wait(() => goi('app_bln_sua_som').length > n0 && $('#bln-som-ok'), 80); await sleep(300);
+        const g = goi('app_bln_sua_som').slice(n0)[0] || {}, moi = g.p_moi || [];
+        ok(g.p_ngay === D && moi.length >= n - 1 && moi.every((v) => v.dong && v.k && v.d === D) && !moi.some((v) => Number(v.e) === B.id) && (g.p_khoa || []).length === n - 1 && (g.p_khoa || []).every((x) => x.dong && Array.isArray(x.ks)),
+          `S2b. bỏ tích dòng chưa chắc rồi bấm: máy chủ chỉ nhận việc của ${n - 1} dòng còn tích, kèm khoá dòng (${moi.map((v) => v.k).join(', ')})`);
+        ok(!$('dialog[open]') && !!som(A) && /Máy đã nhận việc — dòng khoá/.test(txt(som(A))) && !!som(A).querySelector('button[data-modong]') && [...(xl(A)?.querySelectorAll('input[data-tich]') || [])].every((c) => c.disabled) && /Chờ máy làm/.test(txt(xl(A))),
+          `S3a. dòng máy đã nhận việc: ghi "Máy đã nhận việc — dòng khoá", ô tích khoá, có trạng thái việc và nút Mở lại dòng (${txt(xl(A)).slice(0, 160)})`);
+        ok(!som(B) && xl(B)?.querySelector('input[data-tich]') && !xl(B).querySelector('input[data-tich]').disabled, 'S3b. dòng anh bỏ tích trong hộp: không khoá, máy không đụng');
+        ok(!!$('#bln-ls-som') && /Sửa trước khi chốt/.test(txt($('#bln-ls-som'))) && $('#bln-ngay')?.dataset.trang !== 'da_chot' && !!$('#bln-chot'), `S3c. ngày vẫn chưa chốt, có Lịch sử sửa HRM của ngày (${txt($('#bln-ls-som')).slice(0, 120)})`);
+        ok(Number((/\((\d+)\)/.exec(txt(nut())) || [])[1]) === 1, `S3d. nút còn mời đúng 1 dòng chưa giao máy (${txt(nut())})`);
+        { const kq = (window.__BLN.khoa[D] || []).flatMap((x) => x.ks)[0]; let chan = false;
+          try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: kq, p_xong: true }); } catch (e) { chan = /Mở lại dòng/.test(e.message); } ok(!!kq && chan, `S4. máy chủ chặn đổi lựa chọn của dòng đã khoá (${kq})`); }
+        const m0 = goi('app_bln_dong_mo').length; som(A).querySelector('button[data-modong]').click();
+        await wait(() => goi('app_bln_dong_mo').length > m0 && !som(A), 80); await sleep(200);
+        ok(!som(A) && [...(xl(A)?.querySelectorAll('input[data-tich]') || [])].every((c) => !c.disabled) && (window.__BLN.may[D] || []).some((z) => z.trang === 'huy' && Number(z.e) === A.id) && /Mở lại dòng/.test(txt($('#bln-ls-som'))),
+          'S5. Mở lại dòng: hết khoá, ô tích bấm lại được, việc máy chưa làm đã huỷ, có ghi lịch sử');
+        // dọn: mở lại các dòng còn khoá để phần F8 (Chốt ngày) chạy như cũ
+        for (let i = 0; i < 6 && $('#bln-ngay button[data-modong]'); i++) { const k0 = goi('app_bln_dong_mo').length; $('#bln-ngay button[data-modong]').click(); await wait(() => goi('app_bln_dong_mo').length > k0, 40); await sleep(250); }
+        ok(!$('#bln-ngay [data-som]') && !(window.__BLN.khoa[D] || []).length, 'S6. mở lại hết: không còn dòng khoá');
+        window.__BLN.may[D] = []; window.__BLN.ls[D] = [];
+      } }
     // ---- F8: Chốt ngày mờ khi còn chỗ cam, sáng khi hết; bấm → máy chủ nhận số lúc chốt, việc đang tích, việc bỏ tích; ngày thành 🔒
     { const n0 = goi('app_bc_hrm_xong').length; xl(M)?.querySelector('button[data-hoan]')?.click(); await wait(() => xl(M)?.querySelector('button[data-chon]'), 60); await sleep(200);   // Hoàn tác chỗ đã chọn ở F5 → lại còn chỗ cam
       const g = goi('app_bc_hrm_xong').slice(n0);

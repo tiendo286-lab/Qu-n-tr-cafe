@@ -10,7 +10,7 @@
 // Mặc định một ngày: chưa chốt, duyệt xong, file HRM đủ mới. Tháng đã Chốt tháng: window.__LUONG[tháng] = { qua_han: true } (như cv_gia).
 export function makeBln(T, me, CA) {
   const now = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
-  const S = () => { const s = (window.__BLN ||= {}); s.ngay ||= {}; s.so ||= {}; s.ls ||= {}; s.may ||= {}; return s; };
+  const S = () => { const s = (window.__BLN ||= {}); s.ngay ||= {}; s.so ||= {}; s.ls ||= {}; s.may ||= {}; s.khoa ||= {}; return s; };   // khoa: tệp 363 — { ngày: [{ dong, ks, luc, boi_ten }] }
   const homNay = () => S().hom_nay || now().slice(0, 10);
   const xem = () => ['chu', 'ql_tong'].includes(me.role);
   const dm = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -65,7 +65,7 @@ export function makeBln(T, me, CA) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng xem đối soát lương HRM.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_ngay || '')) throw new Error('Ngày không hợp lệ.');
       const c = (x) => JSON.parse(JSON.stringify(x || []));
-      return { d: p_ngay, so: c(S().so[p_ngay]), ls: c(S().ls[p_ngay]), may: c((S().may[p_ngay] || []).filter((s) => s.nguon !== 'kh')) };
+      return { d: p_ngay, so: c(S().so[p_ngay]), ls: c(S().ls[p_ngay]), may: c((S().may[p_ngay] || []).filter((s) => s.nguon !== 'kh')), khoa: c(S().khoa[p_ngay]) };
     },
     app_bln_ngay_chot({ p_ngay, p_so, p_chon, p_moi, p_xoa, p_bo }) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng chốt ngày.');
@@ -84,6 +84,7 @@ export function makeBln(T, me, CA) {
       const lai = !!o.da_chot;
       Object.assign(o, { chot: { luc: now(), boi: me.name, nguon: 'nut' }, da_chot: true, trang: may.some((s) => ['cho', 'cho_xoa'].includes(s.trang)) ? 'dang_sua' : 'khop', do_n: 0, kiem_yc: null });
       S().so[p_ngay] = JSON.parse(JSON.stringify((p_so || []).map(({ cho: _c, ...z }) => z)));
+      delete S().khoa[p_ngay];   // tệp 363: ngày đã chốt thì bỏ khoá riêng từng dòng
       const nC = Array.isArray(p_chon) ? p_chon.length : 0, nB = Array.isArray(p_bo) ? p_bo.length : 0;
       ls(p_ngay, lai ? 'chot_lai' : 'chot', `${nC} chỗ đã chọn · ${moi.length} việc máy · ${nB} việc bỏ tích`);
       for (const x of Array.isArray(p_chon) ? p_chon : []) ls(p_ngay, 'chon', String(x.chu || x.cach || ''), x.dong || null);
@@ -117,6 +118,47 @@ export function makeBln(T, me, CA) {
       const nv = them(p_ngay, moi, p_xoa, p_lai);
       ls(p_ngay, 'sua_lai', `${me.name} cho máy sửa lại: ${nv} việc mới${nl ? ` (làm lại ${nl} việc)` : ''}${(p_lai || []).length ? ` · thử lại ${p_lai.length} việc lỗi` : ''}${(p_xoa || []).length ? ` · huỷ / hoàn lại ${p_xoa.length} việc` : ''}`);
       if (may.some((z) => z.nguon !== 'kh' && ['cho', 'cho_xoa'].includes(z.trang))) o.trang = 'dang_sua';
+      return muc(p_ngay);
+    },
+    // tệp 363 (anh Tiến chốt 28/12/2026): "Sửa các dòng đã chọn" — chỉ Chủ, ngày đã qua CHƯA chốt, duyệt xong, file HRM mới; việc vào sổ đánh dấu som, khoá dòng
+    app_bln_sua_som({ p_ngay, p_moi, p_khoa, p_lai }) {
+      if (me.role !== 'chu') throw new Error('Chỉ Chủ cho máy sửa HRM trước khi chốt ngày.');
+      if (!ngayOk(p_ngay)) throw new Error('Ngày không hợp lệ.');
+      if (p_ngay >= homNay()) throw new Error('Ngày chưa qua.');
+      if (!thangMo(p_ngay)) throw new Error(`Tháng ${p_ngay.slice(5, 7)}/${p_ngay.slice(0, 4)} đã Chốt tháng.`);
+      const moi = p_moi || [], lai = (p_lai || []).map(Number);
+      if (!Array.isArray(moi)) throw new Error('Danh sách việc không hợp lệ.');
+      if (!moi.length && !lai.length) throw new Error('Chưa chọn việc nào.');
+      if (moi.some((z) => !z || z.nguon === 'kh' || !String(z.dong ?? '').trim())) throw new Error('Việc không hợp lệ (thiếu dòng, hoặc là khoản ngoài ca) — tải lại trang.');
+      const o = (S().ngay[p_ngay] ||= {});
+      if (o.chot) throw new Error(`Ngày ${dm(p_ngay)} đã chốt — tải lại trang.`);
+      if ((o.chua_duyet ?? 0) > 0) throw new Error(`Còn ${o.chua_duyet} buổi chưa duyệt xong.`);
+      if (o.file_moi === false) throw new Error(`Chờ file HRM được Tính lại lương sau ngày ${dm(p_ngay)}.`);
+      const may = (S().may[p_ngay] ||= []);
+      them(p_ngay, moi, null, lai);
+      const ks = new Set(moi.map((x) => x.k)); let ns = 0;
+      for (const z of may) if (z.nguon !== 'kh' && z.trang === 'cho' && !z.som && ks.has(z.k)) { z.som = true; ns += 1; ls(p_ngay, 'sua_som', `máy sẽ làm việc ${z.k} · ${z.ten || z.ma}`, z.dong); }
+      if (!ns && !lai.length) throw new Error('Không có việc nào máy làm thêm được (việc đã giao máy rồi?) — tải lại trang.');
+      const n8 = p_ngay.replace(/-/g, ''), K = (S().khoa[p_ngay] ||= []);
+      for (const x of Array.isArray(p_khoa) ? p_khoa : []) { const dg = String(x?.dong ?? '').trim(); if (!dg || !moi.some((e) => String(e.dong).trim() === dg)) continue;
+        const kk = (Array.isArray(x.ks) ? x.ks : []).map(String).filter((k) => /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/.test(k) && ((/:(\d{8})(:|$)/.exec(k) || [])[1] || n8) === n8);
+        const cu = K.find((y) => y.dong === dg); if (cu) Object.assign(cu, { ks: [...new Set([...cu.ks, ...kk])], luc: now(), boi_ten: me.name }); else K.push({ dong: dg, ks: [...new Set(kk)], luc: now(), boi_ten: me.name }); }
+      ls(p_ngay, 'sua_som', `${me.name} cho máy sửa HRM trước khi chốt ngày: ${ns} việc${lai.length ? ` · thử lại ${lai.length} việc lỗi` : ''}`);
+      return muc(p_ngay);
+    },
+    // tệp 363: Chủ mở lại một dòng đã khoá — huỷ việc còn chờ của dòng, việc đã làm giữ nguyên
+    app_bln_dong_mo({ p_ngay, p_dong }) {
+      if (me.role !== 'chu') throw new Error('Chỉ Chủ mở lại dòng máy đã sửa.');
+      if (!ngayOk(p_ngay)) throw new Error('Ngày không hợp lệ.');
+      const dg = String(p_dong ?? '').trim(); if (!dg) throw new Error('Thiếu dòng — tải lại trang.');
+      if (!thangMo(p_ngay)) throw new Error(`Tháng ${p_ngay.slice(5, 7)}/${p_ngay.slice(0, 4)} đã Chốt tháng.`);
+      const K = (S().khoa[p_ngay] ||= []), i = K.findIndex((y) => y.dong === dg);
+      if (i < 0) throw new Error('Dòng này không khoá — tải lại trang.');
+      let nh = 0, nd = 0;
+      for (const z of S().may[p_ngay] || []) { if (!z.som || z.dong !== dg || z.nguon === 'kh') continue;
+        if (z.trang === 'cho') { Object.assign(z, { trang: 'huy', xoa_yc_luc: now() }); nh += 1; } else if (['da_lam', 'da_thay', 'loi'].includes(z.trang)) nd += 1; }
+      K.splice(i, 1);
+      ls(p_ngay, 'mo_dong', `${me.name} mở lại dòng${nh ? ` · huỷ ${nh} việc máy chưa làm` : ''}${nd ? ` · ${nd} việc máy đã làm trên HRM giữ nguyên (đổi ý thì anh tự sửa lại trên HRM)` : ''}`, dg);
       return muc(p_ngay);
     },
     // tệp B: nút Kiểm tra — máy lấy số HRM ở lượt kế tiếp; còn việc chờ máy thì chặn
@@ -229,6 +271,7 @@ export function makeBln(T, me, CA) {
   if (xong0) F.app_bc_hrm_xong = function (a) {
     const k = String(a?.p_k || ''), m = KHOA_NGAY.test(k) ? /:(\d{8})(:|$)/.exec(k) : null;
     if (m) chan(`${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6)}`);
+    if (Object.values(S().khoa).flat().some((y) => (y.ks || []).includes(k))) throw new Error('Dòng này máy đã nhận việc sửa trên HRM — Chủ bấm Mở lại dòng rồi mới đổi được.');   // tệp 363
     return xong0.call(this, a);
   };
   return F;
