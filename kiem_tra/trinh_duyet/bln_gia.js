@@ -65,7 +65,7 @@ export function makeBln(T, me, CA) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng xem đối soát lương HRM.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(p_ngay || '')) throw new Error('Ngày không hợp lệ.');
       const c = (x) => JSON.parse(JSON.stringify(x || []));
-      return { d: p_ngay, so: c(S().so[p_ngay]), ls: c(S().ls[p_ngay]), may: c((S().may[p_ngay] || []).filter((s) => s.nguon !== 'kh')), khoa: c(S().khoa[p_ngay]) };
+      return { d: p_ngay, so: c(S().so[p_ngay]), ls: c(S().ls[p_ngay]), may: c((S().may[p_ngay] || []).filter((s) => s.nguon !== 'kh')), khoa: c(S().khoa[p_ngay]), may_hoi: S().may_hoi || null };   // may_hoi: tệp 364 — lần cuối máy hỏi việc
     },
     app_bln_ngay_chot({ p_ngay, p_so, p_chon, p_moi, p_xoa, p_bo }) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng chốt ngày.');

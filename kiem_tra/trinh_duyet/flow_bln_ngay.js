@@ -138,6 +138,8 @@ export default async ({ sleep, out }) => {
       } else {
         const n = Number((/\((\d+)\)/.exec(txt(nut())) || [])[1]);
         ok(!!nut() && !nut().disabled && n >= 2 && $('#bln-chot') && /dòng đã chọn xong có \d+ việc máy/.test(txt($('#bln-som-w'))), `S1. Chủ thấy nút "Sửa các dòng đã chọn" sáng, ghi số dòng (${txt(nut())})`);
+        window.__BLN.may_hoi = new Date(Date.now() + 7 * 3600e3 - 5 * 60e3).toISOString().slice(0, 19).replace('T', ' ');   // máy hỏi việc 5 phút trước
+        ok(!$('#bln-tiendo'), 'S1d. ngày chưa có việc máy: chưa có thanh tiến độ');
         nut().click(); await wait(() => $('dialog[open] #bln-som-f'), 40);
         const f = $('dialog[open] #bln-som-f'), cb = [...(f?.querySelectorAll('input[name=dg]') || [])], nhan = (c) => txt(c.closest('label'));
         ok(cb.length === n && cb.every((c) => c.checked) && cb.some((c) => nhan(c).includes(`${B.code} –`)) && !cb.some((c) => nhan(c).includes(`${H.code} –`)) && !cb.some((c) => nhan(c).includes(`${M.code} –`)),
@@ -152,6 +154,9 @@ export default async ({ sleep, out }) => {
           `S3a. dòng máy đã nhận việc: ghi "Máy đã nhận việc — dòng khoá", ô tích khoá, có trạng thái việc và nút Mở lại dòng (${txt(xl(A)).slice(0, 160)})`);
         ok(!som(B) && xl(B)?.querySelector('input[data-tich]') && !xl(B).querySelector('input[data-tich]').disabled, 'S3b. dòng anh bỏ tích trong hộp: không khoá, máy không đụng');
         ok(!!$('#bln-ls-som') && /Sửa trước khi chốt/.test(txt($('#bln-ls-som'))) && $('#bln-ngay')?.dataset.trang !== 'da_chot' && !!$('#bln-chot'), `S3c. ngày vẫn chưa chốt, có Lịch sử sửa HRM của ngày (${txt($('#bln-ls-som')).slice(0, 120)})`);
+        { const td = $('#bln-tiendo'), tx = txt(td);
+          ok(!!td && td.dataset.xong === '0' && Number(td.dataset.tong) >= n - 1 && /Máy đang sửa HRM/.test(tx) && /0 \/ \d+ việc xong/.test(tx) && /Máy hỏi việc lần cuối \d\d:\d\d · lượt kế tiếp khoảng \d\d:\d\d \(còn ~\d+ phút\)/.test(tx) && !!td.querySelector('.td-thanh i'),
+            `S3e. thanh tiến độ máy sửa HRM: số việc xong / tổng, giờ máy hỏi việc lần cuối và lượt kế tiếp (${tx})`); }
         ok(Number((/\((\d+)\)/.exec(txt(nut())) || [])[1]) === 1, `S3d. nút còn mời đúng 1 dòng chưa giao máy (${txt(nut())})`);
         { const kq = (window.__BLN.khoa[D] || []).flatMap((x) => x.ks)[0]; let chan = false;
           try { await rpc('app_bc_hrm_xong', { p_month: month, p_k: kq, p_xong: true }); } catch (e) { chan = /Mở lại dòng/.test(e.message); } ok(!!kq && chan, `S4. máy chủ chặn đổi lựa chọn của dòng đã khoá (${kq})`); }

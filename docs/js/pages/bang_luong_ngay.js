@@ -13,7 +13,7 @@ import { CUOI_CSS, apDungGhep, canGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phie
 import { boFile, buoc7, buocCuoi, csNhieu, maHrm, ngayCuoi, oKhoan } from '../bln_cuoi_tinh.js?v=2026.12.28.1';
 import { bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.28.1';
 import { khoaBoTich, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.28.1';
-import { NGAY_CSS, cacTrang, daiHtml, goiChot, goiSuaSom, ngayHtml, ngayMo, viecNayHtml } from '../bln_ngay.js?v=2026.12.28.1';
+import { NGAY_CSS, cacTrang, daiHtml, goiChot, goiSuaSom, ngayHtml, ngayMo, tienDoHtml, viecNayHtml } from '../bln_ngay.js?v=2026.12.28.1';
 import { kiemThang } from '../bln_kiem.js?v=2026.12.28.1';
 import { NGUOI_CSS, demChu, dsHtml, nguoiHtml, nvHtml, tenNguoi, veChon } from '../bln_nguoi.js?v=2026.12.28.1';
 import { dsNguoi, motNguoi, ngayDoc, quetThang } from '../bln_nguoi_tinh.js?v=2026.12.28.1';
@@ -258,6 +258,16 @@ export async function render({ params, me }) {
       const chonNguoi = (g, ghi = true) => { if (g == null) return; nvG = g; diaChi(); veNguoi();
         if (ghi) { const q = $('#bnv-q'), p = NV.find((x) => x.g === g); if (q && p) q.value = tenNguoi(p); } docNv(); };
       docNgay(ngay); if (xem === 'nv') docNv();
+      // thanh tiến độ máy sửa HRM (anh Tiến 28/12/2026): ngày đang xem còn việc chờ máy → 30 giây vẽ lại thanh (đếm phút), 60 giây đọc lại sổ của ngày;
+      // sổ đổi (máy vừa làm xong việc) thì vẽ lại cả ngày, giữ chỗ cuộn. Rời trang thì tự dừng; đang mở hộp / tab ẩn thì bỏ lượt.
+      { let lan = 0; const dongHo = setInterval(async () => { if (!$('#bln')) { clearInterval(dongHo); return; }
+          const dd = ngay, dc = DOC.get(dd), w = $('#bln-tiendo-w'); if (xem !== 'ngay' || !w || !dc || dc.loi || document.hidden) return;
+          const cho = (dc.may || []).some((s) => ['cho', 'cho_xoa'].includes(s.trang)); if (!cho) return;
+          lan += 1;
+          if (lan % 2 === 0 && !document.querySelector('dialog[open]')) { try { const moi = await rpc('app_bln_ngay_doc', { p_ngay: dd }); if (ngay !== dd || !$('#bln')) return;
+              const kh = (x) => JSON.stringify((x.may || []).map((s) => [s.id, s.trang])); const doi = kh(moi) !== kh(dc); DOC.set(dd, moi);
+              if (doi) { try { const T2 = await rpc('app_bln_thang', { p_month: month }); for (const x of T2?.ngay || []) MUC.set(x.d, x); } catch (_) { /* giữ mục cũ */ } veNgay(); return; } } catch (_) { /* mất mạng: lượt sau */ } }
+          const w2 = $('#bln-tiendo-w'); if (w2) w2.innerHTML = str(tienDoHtml(DOC.get(dd), Date.now() + 7 * 3600e3, dd)); }, 30000); }
       // so lại mọi ngày đã chốt với file vừa chọn bằng tay (như máy làm sau mỗi lần lấy file — kiemThang), rồi vẽ lại ngày đang xem
       const kiemSau = async () => { if (!ds.some((d) => MUC.get(d)?.chot) || !L?.coTien || !B) return; const o = $('#bln-fkq'), them = (h) => o?.insertAdjacentHTML('beforeend', str(h));
         try { const k = await kiemThang(month, { rpc, napThang: async () => ({ L, B, at: meta?.at || '' }) });
