@@ -28,7 +28,7 @@ const goc = (r) => `${soMa(r)}:${ngay8(r.d)}:${viTri(r)}`;
 // Khoá dòng (số lúc chốt, lịch sử): người · mã (chỉ khi không có người trên web) · cơ sở · ca · kiểu dòng. Trùng trong ngày → thêm #2, #3 (theo thứ tự nhomNgay).
 export const dongKhoa = (r) => `${Number(r.e) > 0 ? Number(r.e) : 0}|${Number(r.e) > 0 ? '' : maGon(r.code)}|${r.cs || ''}|${r.ca || '-'}|${r.kieu || ''}`;
 // Khoá chọn mới — đúng dạng app_bc_hrm_xong nhận (chữ đầu + 1–4 đoạn số), đoạn 8 số đầu tiên là ngày để máy chủ khoá theo ngày.
-const LOAI_TS = ['gio', 'khongca', 'them', 'thieu', 'tm', 'phieu', 'ma', 'bo'];
+const LOAI_TS = ['gio', 'khongca', 'them', 'thieu', 'tm', 'phieu', 'ma', 'bo', 'ft'];
 export const khoaTuSua = (r, loai) => `bla:${goc(r)}:${LOAI_TS.indexOf(loai) + 1}`;   // "Anh tự sửa / tự thêm / tự xoá / tự làm trên HRM"
 export const khoaGiuPhat = (r) => `blg:${goc(r)}`;                                     // "Giữ phạt HRM"
 export const khoaGoLich = (r) => `blg:${goc(r)}:1`;                                    // "Máy gỡ lịch" (kiểu B: web không ghi gì mà HRM phạt)
@@ -151,6 +151,7 @@ const CHU = [
   ['phat_lech', /^Phạt lệch:/],
   ['phat_khac', /^HRM đang phạt .*ở một ca khác/],
   ['phat_tu', /^HRM tự phạt /],
+  ['ft_sai', /^HRM để loại "Toàn thời gian"/],
 ];
 const loaiChu = (t) => (CHU.find(([, re]) => re.test(String(t))) || ['la'])[0];
 const PHAT = ['phat2', 'phat_lech', 'phat_khac', 'phat_tu'];
@@ -232,6 +233,7 @@ export function xuLy(r, ctx = {}) {
     if (boCa) dung.add(boCa);
     if (lyCa && cho.some((c) => c.loai === 'them' || c.loai === 'thieu_cc')) { dung.add(lyCa); mk = `Máy không bù: ${lyCa.vi}`; }
     if (co('tm_cong')) them('tm_cong', 'trả hai lần', [nut(khoaTuSua(r, 'tm'), 'HRM sai — anh tự xoá công trên HRM', 'tu_sua'), nut(khoaKhongTm(r), 'Không phải trả ngoài', 'khong_tm')]);
+    if (co('ft_sai')) them('ft_sai', 'HRM để nhầm lương tháng', [tsua('ft', 'HRM sai — anh tự sửa trên HRM')]);
     if (co('nghi_cong')) them('nghi_cong', 'nghỉ mà HRM có công', [tsua('khongca', 'HRM sai — anh tự sửa trên HRM')]);
     // phạt HRM: phạt hai lần · phạt lệch · HRM tự phạt mà web không phạt (có việc gỡ lịch thì máy lo)
     const giu = nut(khoaGiuPhat(r), 'Giữ phạt HRM', 'giu_phat');

@@ -13,6 +13,7 @@ import { HRM_CS, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.29.1'
 
 export const GIO_TINH_LECH = 0.5;   // giờ: số giờ tính lương hai bên chênh từ ngần này thì báo (anh chọn "giờ chênh từ 30 phút")
 export const PHAT_TU_CA = 200000;   // mức HRM tự phạt một ca có lịch mà không chấm công (= PHAT_HRM_CA của hrm_tuan_tinh.js)
+export const LUONG_THANG_MIN = 1000000;   // đồng: HRM để "Toàn thời gian" mà mức dưới ngần này là nhập nhầm lương giờ
 export const LUONG_LECH = 10000;   // đồng: lương một ca hai bên chênh từ ngần này mới báo (dưới mức này là do HRM làm tròn giờ theo lịch)
 export const CS = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'], CA = ['Sáng', 'Chiều', 'Tối'];
 // Người anh Tiến chấm trực tiếp trên HRM (anh chốt 10/12/2026: "t sẽ chấm trực tiếp hrm nhưng vẫn để ở bảng này để xem ca" → chọn "Không báo gì", "Em ghi cố định 3 người"):
@@ -123,7 +124,10 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
         let noi = '';
         if (m.length) { const wi = phut(m[0].in), wo = Math.max(...m.map((x) => (phut(x.out) < phut(x.in) ? phut(x.out) + 1440 : phut(x.out)))), hv = phut(h.vao), hr = phut(h.ra) < hv ? phut(h.ra) + 1440 : phut(h.ra), dv = hv - wi, dr = hr - wo;
           noi = [dv >= GIO_LECH ? `vào muộn hơn ${lau(dv)}` : dv <= -GIO_LECH ? `vào sớm hơn ${lau(-dv)}` : '', dr <= -GIO_LECH ? `ra sớm hơn ${lau(-dr)}` : dr >= GIO_LECH ? `ra muộn hơn ${lau(dr)}` : ''].filter(Boolean).join(' · '); }
-        if (r.nhan.includes('ft') || h.ft) { if (!r.nhan.includes('ft')) r.nhan.push('ft'); r.ghi.push('Lương tháng — chỉ đối chiếu có ca, không so giờ / tiền'); }
+        if (r.nhan.includes('ft') || h.ft) { if (!r.nhan.includes('ft')) r.nhan.push('ft');
+          const mh = Number(h.muc) || 0;   // HRM để "Toàn thời gian" mà mức như lương giờ (dưới 1 triệu) → HRM trả gần 0đ: báo đỏ, vẫn không so tiền (anh Tiến 29/12/2026: "Chỉ báo đỏ, không so tiền")
+          if (h.ft && mh > 0 && mh < LUONG_THANG_MIN) r.lech.push(`HRM để loại "Toàn thời gian" (lương tháng) nhưng mức ${vnd(mh)}đ — giống lương giờ, HRM chỉ tính ${vnd(r.hrm.luong)}đ cho ca này — sửa trên HRM thành Bán thời gian, lương giờ ${vnd(mh)}đ rồi Tính lại lương`);
+          else r.ghi.push('Lương tháng — chỉ đối chiếu có ca, không so giờ / tiền'); }
         else if (Math.abs(dg) >= GIO_TINH_LECH) lechGio(r, w, h, gw, `Giờ tính lương lệch ${h2(Math.abs(dg))} giờ: web ${h2(gw)}${nhieu} · HRM ${h2(h.gio)}${noi ? ` (HRM ${noi})` : ''}${dl != null && Math.abs(dl) >= 1000 ? ` → lương ${dl > 0 ? 'HRM ít hơn' : 'HRM nhiều hơn'} ${vnd(Math.abs(dl))}đ` : ''}`);
         else if (dl != null && Math.abs(dl) >= LUONG_LECH) lechGio(r, w, h, gw, `Lương lệch ${vnd(Math.abs(dl))}đ: web ${vnd(lw)}đ${nhieu} · HRM ${vnd(r.hrm.luong)}đ`);
         else if (noi) r.ghi.push(`HRM bấm ${noi} (giờ tính lương không đổi)`);

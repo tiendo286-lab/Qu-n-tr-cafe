@@ -14,7 +14,7 @@ const DAU_PH = ['Mã nhân viên', 'Nhân viên', 'Loại phiếu', 'Tên phiế
 const dmy = (d) => { const [y, m, x] = d.split('-'); return `${x}/${m}/${y}`; };
 // một dòng "Lương theo ca": o = { vao, ra, gio, muc, muon (phạt đi muộn), pc, ft }
 const hc = (ma, d, cs, ca, o = {}) => { const muc = o.muc ?? 20000, gio = o.gio ?? 5.75, luong = o.luong ?? Math.round(gio * muc);
-  return [dmy(d), 'T2', 'Hrm ' + ma, ma, o.ft ? 'Toàn thời gian' : 'Bán thời gian', o.ft ? 7000000 : muc, 'Chính thức', o.ft ? 7000000 : muc, CSH[cs] || cs, 'Phục vụ', ca, 'Ca thường', o.tg || KHUNG[ca] || '', o.vao ?? '06:44', 'ra' in o ? o.ra : '12:31', '05:45:00', gio, luong, o.muon || 0, 0, o.qi || 0, o.qo || 0, 0, o.pc || 0, luong - (o.muon || 0) - (o.qi || 0) - (o.qo || 0) + (o.pc || 0)]; };
+  return [dmy(d), 'T2', 'Hrm ' + ma, ma, o.ft ? 'Toàn thời gian' : 'Bán thời gian', o.ft ? (o.mucFt ?? 7000000) : muc, 'Chính thức', o.ft ? (o.mucFt ?? 7000000) : muc, CSH[cs] || cs, 'Phục vụ', ca, 'Ca thường', o.tg || KHUNG[ca] || '', o.vao ?? '06:44', 'ra' in o ? o.ra : '12:31', '05:45:00', gio, luong, o.muon || 0, 0, o.qi || 0, o.qo || 0, 0, o.pc || 0, luong - (o.muon || 0) - (o.qi || 0) - (o.qo || 0) + (o.pc || 0)]; };
 const hn = (ma, d, cs, o = {}) => [dmy(d), 'T2', 'Hrm ' + ma, ma, 'Phục vụ', 'PARTTIME', 'Chính thức', CSH[cs] || cs, o.ca ?? 1, o.gio ?? 0, o.gio ?? 0, 0, o.luong ?? 0, o.pc ?? 0, o.cong ?? 0, o.phat ?? 0, o.tru ?? 0, 0, null];
 const hp = (ma, d, cs, tru, tien, ten = 'Phiếu thử') => [ma, 'Hrm ' + ma, tru ? 'Phiếu trừ tiền' : 'Phiếu cộng tiền', ten, 'Ngày cụ thể', CSH[cs] || cs, dmy(d), tien, ''];
 const file = (ca, ngay = [], phieu = []) => docLuongHrm({ 'Lương theo ca': [DAU_CA, ...ca], 'Lương theo ngày': [DAU_NGAY, ...ngay], 'Phiếu cộng tiền, trừ tiền': [DAU_PH, ...phieu] });
@@ -352,6 +352,14 @@ const N = '2026-11-05';
     ok(t.hrm.phieuDs?.length === 1 && t.hrm.phieuDs[0].tien === 115000 && /khớp cộng x2/.test(t.hrm.phieuDs[0].khop) && t.hrm.cong === 115000 && t.hrm.phieu.length === 1, 'U6. phiếu cộng HRM khớp x2 của ca Tối → hiện ở dòng ca Tối');
     ok(c.hrm.phieuDs.length === 1 && c.hrm.phieuDs[0].tien === 33000 && c.hrm.phieuDs[0].i === 1 && !c.hrm.phieuDs[0].khop && c.hrm.cong === 33000 && tong(B, 7, 'cong') === 148000, 'U7. phiếu HRM không khớp khoản nào ở lại dòng đầu, giữ số thứ tự gốc; tổng cộng của ngày không đổi'); }
 }
+
+// ---- V. HRM để "Toàn thời gian" mà mức như lương giờ (anh Tiến 29/12/2026: "Chỉ báo đỏ, không so tiền")
+{ const B = chay([w(52, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], file([hc('052', N, 'HS', 'Ca chiều', { ft: true, mucFt: 22000, vao: '12:30', ra: '17:30', gio: 5, luong: 474 })]), D0([nv(52)]));
+  const r = dongCua(B, N, 52);
+  ok(r.tt !== 'khop' && r.nhan.includes('ft') && r.lech.length === 1 && /^HRM để loại "Toàn thời gian" \(lương tháng\) nhưng mức 22\.000đ/.test(r.lech[0]) && /474đ/.test(r.lech[0]) && !r.gio, 'V1. lương tháng mức 22.000đ: báo đỏ, không so giờ / tiền');
+  const B2 = chay([w(11, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], file([hc('011', N, 'HS', 'Ca chiều', { ft: true, vao: '12:30', ra: '17:30', gio: 5, luong: 241379 })]), D0([nv(11)]));
+  const r2 = dongCua(B2, N, 11);
+  ok(r2.tt === 'khop' && r2.lech.length === 0 && r2.ghi.some((g) => /^Lương tháng/.test(g)), 'V2. lương tháng mức 7 triệu: như cũ, khớp'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
