@@ -100,7 +100,7 @@ export function tienDong(r) {
   const web = !r.web ? 0 : r.kieu === 'lam' && r.web.luong == null ? null : num(r.web.luong) + num(r.web.cong) - t.w - num(r.web.tru) - num(r.web.phat);
   const hrm = r.tienMat ? (r.tienMat.luong == null ? null : num(r.tienMat.luong))   // ca trả ngoài: phía HRM là tiền mặt đã trả (như bảng ngày bây giờ)
     : r.hrm ? num(r.hrm.luong) + num(r.hrm.cong) - t.h - num(r.hrm.tru) - num(r.hrm.phat)
-    : ['chua', 'chung'].includes(r.hrmVi) ? null : 0;   // chưa có file HRM · ca dùng chung dòng HRM của ca trước: không có số HRM riêng
+    : ['chua', 'chung'].includes(r.hrmVi) ? null : 0;   // chưa có file HRM · ca dùng chung dòng HRM của ca chính (ca FULL TIME nhiều giờ hơn): không có số HRM riêng
   return { web, hrm, chenh: web == null || hrm == null ? null : hrm - web };
 }
 

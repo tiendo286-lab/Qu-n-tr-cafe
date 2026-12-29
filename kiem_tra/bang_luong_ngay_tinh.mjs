@@ -72,7 +72,7 @@ const N = '2026-11-05';
   ok(r.tt === 'lech' && /dễ trả hai lần/.test(r.lech[0]) && !r.tienMat, 'C3. ca trả ngoài mà HRM cũng có công → báo dễ trả hai lần; phía HRM giữ số của HRM (không thay bằng tiền mặt)'); }
 { const B = chay([w(11, N, 'LHP', 'Chiều', { ft: true, in: '15:00', out: '17:30', gio: 2.5 }), w(11, N, 'LHP', 'Tối', { ft: true, in: '17:30', out: '23:00', gio: 5.5, r: 3 })], file([hc('011', N, 'LHP', 'Full time ca tối', { ft: true, vao: '15:00', ra: '23:00', gio: 8, luong: 250000 })]), D0([nv(11)]));
   const a = dongCua(B, N, 11, 'Chiều'), b = dongCua(B, N, 11, 'Tối');
-  ok(a.tt === 'khop' && a.nhan.includes('ft') && a.hrm.luong === 250000 && a.web.luong == null && b.hrmVi === 'chung' && b.chung === 'Chiều' && b.tt === 'khop', 'C4. lương tháng: một dòng HRM phủ hai ca web, không so giờ / tiền'); }
+  ok(b.tt === 'khop' && b.nhan.includes('ft') && b.hrm.luong === 250000 && b.web.luong == null && a.hrmVi === 'chung' && a.chung === 'Tối' && a.tt === 'khop', 'C4. lương tháng: một dòng HRM phủ hai ca web, tiền HRM ở ca chính (Tối 5,5 giờ), ca Chiều ghi chung; không so giờ / tiền'); }
 { const B = chay([w(7, N, 'LHP', 'Sáng')], file([hc('007', N, 'LHP', 'Ca Sáng'), hc('007', N, 'LLB', 'Ca tối', { vao: '17:30', ra: '23:00' })]), D0([nv(7)])), r = B.ngay[N].rows.find((x) => x.cs === 'LLB');
   ok(r && r.hrmVi === 'box' && r.tt === 'khongso' && B.tong.lech === 0, 'C5. ca ở Box (web không chấm công Box): hiện, không tính lệch');
   ok(B.hrmCo[`${N}|Tối|LLB`] === 1 && !r.chot, 'C6. ca ở Box vẫn đếm là 1 người có chấm công HRM (dòng cơ sở không ghi 0 người); không có nút Chốt'); }

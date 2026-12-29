@@ -110,9 +110,10 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
       ghep((h, w) => h.cs === w.cs && h.phu.includes(w.ca) && !h.da.has(w.ca), 'dung');
       ghep((h, w) => !h.da.size && h.phu.includes(w.ca), 'khac_cs');
       ghep((h, w) => !h.da.size && h.cs === w.cs, 'khac_ca');
-      const dau = new Set();   // dòng HRM đã hiện ở ca web đầu tiên của nó (một dòng FULL TIME phủ hai ca web)
+      // một dòng HRM FULL TIME phủ hai ca web: tiền HRM hiện ở ca CHÍNH = ca web nhiều giờ nhất (bằng giờ → ca sớm hơn), ca kia ghi "chung" (anh Tiến 29/12/2026)
+      const chinh = new Map(); for (const h of hs) if (h.ws.length) chinh.set(h, [...h.ws].sort((a, b) => (Number(b.gio) || 0) - (Number(a.gio) || 0) || CA.indexOf(a.ca) - CA.indexOf(b.ca))[0]);
       for (const [w, h, kieu] of cap.sort((a, b) => CA.indexOf(a[0].ca) - CA.indexOf(b[0].ca))) {
-        if (dau.has(h)) { dongW(w, { hrmVi: 'chung', chung: h.ws[0].ca }); continue; } dau.add(h);
+        if (chinh.get(h) !== w) { dongW(w, { hrmVi: 'chung', chung: chinh.get(h).ca }).ghi.push(`HRM chung một dòng với ca ${chinh.get(h).ca} (ca FULL TIME) — số HRM ở dòng ca ${chinh.get(h).ca}`); continue; }
         const r = dongW(w, { hrm: oHrm(h) }), m = h.ws.filter((x) => x.in && x.out).sort((a, b) => phut(a.in) - phut(b.in));
         if (kieu === 'khac_cs') r.lech.push(h.vao && h.ra ? `HRM chấm công ở ${h.cs}, web ghi ${w.cs} — xem lại web hay HRM ghi sai quán` : `HRM đang để ca này ở ${h.cs} — sửa chi nhánh trên HRM thành ${w.cs}`);
         if (kieu === 'khac_ca') r.lech.push(`HRM ghi "${r.hrm.ten}", web ghi ca ${w.ca} — sửa ca trên HRM`);
