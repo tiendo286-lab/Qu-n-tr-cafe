@@ -463,5 +463,18 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const coCong = xuLy(R({ hrm: H0(), lech: [] }), C0({ moi: { 901: [D] } }));
   ok(!coCong.goiY, `NM6. HRM đã có công (HRM trả lương) → không gợi ý (${J(coCong.goiY)})`); }
 
+// ---- CC. tiền HRM tự phạt đã chia theo ca (29/12/2026): nghỉ 2 ca, mỗi dòng mang 200.000đ + việc gỡ lịch của chính ca đó → số đích của CẢ HAI dòng về 0
+//      (trước 29/12 cả 400.000đ nằm ở một dòng: gỡ hai ca xong số đích dòng đó vẫn còn 200.000đ)
+{ const chuP = 'HRM tự phạt 200.000đ (Thiếu chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web';
+  const ng = (ca, cover) => R({ kieu: 'nghi', ca, r: null, cover, ly: 'tu_tim', nghiDuyet: true, nghiPhat: 0, nhan: ['nghi'], web: WN(), hrm: HT({ tu: 200000, phat: 200000, tuCa: true }), lech: [chuP], tt: 'lech' });
+  const rows = [ng('Chiều', 21), ng('Tối', 22)], viec = [job({ k: 'go:21', loai: 'lich', nguon: 'go', ca: 'Chiều', tien: 200000 }), job({ k: 'go:22', loai: 'lich', nguon: 'go', ca: 'Tối', tien: 200000 })];
+  const xl = nhomNgay(rows, C0({ viec })).flatMap((b) => b.cs.flatMap((c) => c.xl));
+  ok(xl.length === 2 && xl.every((x) => x.nhom === 'a' && x.con === 0 && x.tich.length === 1 && x.tich[0].bat && x.dich.phat === 0), 'CC1. hai ca nghỉ, mỗi ca một việc gỡ lịch: cả hai dòng nhóm máy sửa, số đích phạt = 0');
+  // bù cả ca khi tiền phạt đã chia: chỉ dòng chọn Máy bù cả ca mới bỏ 200.000đ của chính nó
+  const lam = (ca, r) => R({ ca, r, hrm: HT({ tu: 200000, phat: 200000, tuCa: true }), lech: ['HRM đang tự phạt 200.000đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt'], tt: 'lech' });
+  const a = lam('Chiều', 601), b = lam('Tối', 602), bo = (r) => [{ k: `ca:${r.r}:901`, nguon: 'ca', e: 901, ma: '901', ten: '', d: D, ca: r.ca, cs: 'LHP', tien: 200000, gio: { ben: 'ca', vao: '06:45', ra: '12:30', ca_hrm: 'Ca', tg: '' }, vi: 'mời' }];
+  const duyet = new Set([khoaBuCa(a, false)]), xa = xuLy(a, C0({ duyet, bo: bo(a), rows: [a, b] })), xb = xuLy(b, C0({ duyet, bo: bo(b), rows: [a, b] }));
+  ok(xa.dich.phat === 0 && xb.dich.phat === 200000, 'CC2. phạt đã chia theo ca: dòng chọn Máy bù cả ca hết phạt, dòng ca kia (chưa chọn) vẫn giữ 200.000đ'); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

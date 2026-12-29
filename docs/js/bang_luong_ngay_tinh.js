@@ -12,6 +12,7 @@ import { GIO_LECH, PS_NGAN, phuCa, psNgan } from './bang_cong_hrm_ca_tinh.js?v=2
 import { HRM_CS, luongGio, maGon } from './bang_cong_hrm_tinh.js?v=2026.12.28.3';
 
 export const GIO_TINH_LECH = 0.5;   // giờ: số giờ tính lương hai bên chênh từ ngần này thì báo (anh chọn "giờ chênh từ 30 phút")
+export const PHAT_TU_CA = 200000;   // mức HRM tự phạt một ca có lịch mà không chấm công (= PHAT_HRM_CA của hrm_tuan_tinh.js)
 export const LUONG_LECH = 10000;   // đồng: lương một ca hai bên chênh từ ngần này mới báo (dưới mức này là do HRM làm tròn giờ theo lịch)
 export const CS = ['LHP', 'ĐK', 'HS', 'LL', 'LLB'], CA = ['Sáng', 'Chiều', 'Tối'];
 // Người anh Tiến chấm trực tiếp trên HRM (anh chốt 10/12/2026: "t sẽ chấm trực tiếp hrm nhưng vẫn để ở bảng này để xem ca" → chọn "Không báo gì", "Em ghi cố định 3 người"):
@@ -156,6 +157,15 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     || rows.filter((r) => r.e === e && r.d === d && r.cs === cs).sort((a, b) => CA.indexOf(a.ca) - CA.indexOf(b.ca))[0] || null;
   const tuK = new Set();   // phiếu phạt web mà HRM đã tự phạt quên chấm công → không đưa vào file phiếu (khỏi phạt hai lần)
   const PQ = L?.phatQuen || null, tuPhat = (code, d, cs) => (PQ ? PQ[`${maGon(code)}|${d}|${String(HRM_CS[cs] || cs).toLowerCase()}`] || 0 : 0);
+  // Chia tiền HRM tự phạt về ĐÚNG CA (anh Tiến 29/12/2026: "1 ngày nhưng 2 ca khác nhau sao lại gộp chung"): file HRM chỉ cho tổng phạt của người · ngày · quán;
+  // khi tổng đó đúng bằng PHAT_TU_CA × số ca "có lịch mà không chấm công" (ca web ghi nghỉ / ca đi làm HRM không có giờ vào lẫn ra) và có từ 2 ca → mỗi ca mang PHAT_TU_CA
+  // (r.hrm.tuCa = true). Không tròn / không rõ ca → để một dòng như cũ, ghi rõ "phạt cả ngày".
+  const khongCham = (r) => !(r.hrm && !r.hrm.khongCa && (r.hrm.vao || r.hrm.ra)) && !['chung', 'tm', 'ngoai', 'box', 'chua'].includes(r.hrmVi) && !r.nhan.includes('tm');
+  const caPhat = (g, d, cs) => (cs ? rows.filter((r) => maGon(r.code) === g && r.d === d && r.cs === cs && (r.kieu === 'nghi' || (r.kieu === 'lam' && !r.thu?.duyet && !r.nv?.duyet)) && khongCham(r)) : []);
+  const chiaTu = new Map();   // khoá quỹ phạt → các dòng ca chia đều
+  if (PQ) for (const [k, t] of Object.entries(PQ)) { const [g, d, csTen] = k.split('|'); if (!trong(d) || !(t > 0)) continue;
+    const ds = caPhat(g, d, CS_WEB.get(csTen) || ''); if (ds.length >= 2 && t === ds.length * PHAT_TU_CA) chiaTu.set(k, ds); }
+  const tuDong = (r, code, d, cs) => { const ds = chiaTu.get(`${maGon(code)}|${d}|${String(HRM_CS[cs] || cs).toLowerCase()}`); return ds?.includes(r) ? PHAT_TU_CA : tuPhat(code, d, cs); };
   for (const ng of [...(P?.hrm || []), ...(P?.tm || [])]) for (const i of ng.items) { if (!trong(i.date)) continue;
     const e = Number(ng.employee_id), s = T?.get(i.k) || null, tien = s?.tien ?? i.tien ?? null, laCong = ['x2', 'tc', 'tay_c'].includes(i.loai), cot = laCong ? 'cong' : i.loai === 'phat' ? 'phat' : 'tru';
     let r = dongCua(e, i.date, i.branch, i.shift);
@@ -167,7 +177,7 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
     r.items.push({ k: i.k, loai: i.loai, cot, tien, trang: s?.trang || (ng.tienMat || i.tm ? 'tm' : 'chua'), ...(tay ? { tay: true, lyDo: i.lyDo || '', sub: i.sub || '' } : {}) });
     if (ng.tienMat || i.tm) continue;   // người / ca trả ngoài: không lập phiếu trên HRM
     if (!coL) continue;
-    const tu = i.loai === 'phat' ? tuPhat(ng.code, i.date, i.branch) : 0;
+    const tu = i.loai === 'phat' ? tuDong(r, ng.code, i.date, i.branch) : 0;
     if (tu > 0) { r.tuKhop = true; tuK.add(i.k); if (s?.trang === 'co') r.lech.push(`HRM phạt hai lần: tự phạt ${vnd(tu)}đ và có cả phiếu phạt ${vnd(tien)}đ`); else if (tu !== tien) r.lech.push(`Phạt lệch: web ${vnd(tien)}đ · HRM tự phạt ${vnd(tu)}đ`); continue; }
     if (s?.trang === 'co') continue;
     (r.lechPK ||= []).push(i.k);   // khoá phiếu cùng thứ tự lechP — ô "đồng ý lập" (dyK)
@@ -179,29 +189,45 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
   for (const x of (coL ? L.phieu || [] : [])) { if (!trong(x.ngay)) continue; const cs = CS_WEB.get(String(x.cs).toLowerCase()) || '', p = ten.get(x.ma);
     let r = dongHrm(x.ma, x.ngay, cs) || dongHrm(x.ma, x.ngay, '');
     if (!r) r = moi({ e: p?.e ?? null, code: p?.code || x.maGoc, name: p?.name || x.nv || '', d: x.ngay, cs: cs || 'LHP', ca: '', kieu: 'khoan' });
-    if (!r.hrm) { r.hrm = hrmTrong(); if (r.hrmVi !== 'tm' && r.hrmVi !== 'ngoai') r.hrmVi = ''; }
+    if (!r.hrm) { r.vi0 = r.hrmVi; r.hrm = hrmTrong(); if (r.hrmVi !== 'tm' && r.hrmVi !== 'ngoai') r.hrmVi = ''; }
     r.hrm[x.tru ? 'tru' : 'cong'] += x.tien; (r.hrm.phieu ||= []).push(`${x.tru ? 'Phiếu trừ' : 'Phiếu cộng'} ${vnd(x.tien)}đ${x.ten ? ` "${x.ten}"` : ''}${x.ghi ? ` — ${x.ghi}` : ''}`);
-    (r.hrm.phieuDs ||= []).push({ tru: !!x.tru, tien: x.tien, ten: x.ten || '', ghi: x.ghi || '', khop: '' }); }
+    (r.hrm.phieuDs ||= []).push({ tru: !!x.tru, tien: x.tien, ten: x.ten || '', ghi: x.ghi || '', khop: '', i: r.hrm.phieuDs.length }); }   // i: thứ tự phiếu ở dòng gốc — khoá "Phiếu đúng — giữ" (khoaPhieuGiu) không đổi khi phiếu khác dời đi
   // mỗi phiếu HRM một dòng riêng trong bảng ca (anh Tiến 10/12: "tách riêng từng phiếu để t đọc được"): ghi khớp với khoản nào của web (cùng người · ngày · cơ sở, khoản HRM đã có phiếu)
+  // Phiếu HRM khớp khoản web của ca nào thì DỜI về dòng ca đó (anh Tiến 29/12/2026: mọi khoản tiền hiện đúng ca, không dồn một dòng của ngày) — HRM ghi phiếu theo ngày, không ghi ca;
+  // phiếu không khớp khoản nào / khớp các khoản ở nhiều ca / ca kia đang ghép chung một dòng HRM dài thì ở lại dòng đầu.
   { const TEN = { x2: 'cộng x2', tc: 'phụ cấp thông ca', tay_c: 'phiếu cộng nhập tay', tru: 'trừ lương', phat: 'phạt bỏ ca', am: 'trừ âm tiền', tay_t: 'phiếu trừ nhập tay' };
+    const doi = [], dongItem = (i) => rows.find((x) => x.items.includes(i));
     for (const r of rows) { if (!r.hrm?.phieuDs) continue; const g = maGon(r.code);
       const kho = rows.filter((x) => maGon(x.code) === g && x.d === r.d && x.cs === r.cs).flatMap((x) => x.items).filter((i) => i.trang === 'co' && !i.dung);
       for (const p of r.hrm.phieuDs) { const cung = kho.filter((i) => (i.cot === 'cong') === !p.tru && !i.dung), mot = cung.find((i) => Number(i.tien) === p.tien);
-        if (mot) { mot.dung = true; p.khop = `khớp ${TEN[mot.loai] || 'khoản'} của web`; continue; }
-        if (cung.length > 1 && cung.reduce((a, i) => a + (Number(i.tien) || 0), 0) === p.tien) { cung.forEach((i) => { i.dung = true; }); p.khop = `khớp tổng ${cung.length} khoản của web (${[...new Set(cung.map((i) => TEN[i.loai] || 'khoản'))].join(', ')})`; } } }
-    for (const r of rows) for (const i of r.items) delete i.dung; }
+        if (mot) { mot.dung = true; p.khop = `khớp ${TEN[mot.loai] || 'khoản'} của web`; doi.push([r, p, [dongItem(mot)]]); continue; }
+        if (cung.length > 1 && cung.reduce((a, i) => a + (Number(i.tien) || 0), 0) === p.tien) { cung.forEach((i) => { i.dung = true; }); p.khop = `khớp tổng ${cung.length} khoản của web (${[...new Set(cung.map((i) => TEN[i.loai] || 'khoản'))].join(', ')})`;
+          doi.push([r, p, [...new Set(cung.map(dongItem))]]); } } }
+    for (const r of rows) for (const i of r.items) delete i.dung;
+    for (const [r, p, den] of doi) { const x = den[0]; if (den.length !== 1 || !x || x === r || ['chung', 'box', 'chua'].includes(x.hrmVi)) continue;
+      const j = r.hrm.phieuDs.indexOf(p), cot = p.tru ? 'tru' : 'cong', chu = r.hrm.phieu[j];
+      r.hrm.phieuDs.splice(j, 1); r.hrm.phieu.splice(j, 1); r.hrm[cot] -= p.tien;
+      if (r.hrm.khongCa && !r.hrm.phieuDs.length) { r.hrm = null; r.hrmVi = r.vi0 ?? r.hrmVi; }   // dòng chỉ mang phiếu, nay hết phiếu → trả về như chưa có gì của HRM
+      if (!x.hrm) { x.vi0 = x.hrmVi; x.hrm = hrmTrong(); if (x.hrmVi !== 'tm' && x.hrmVi !== 'ngoai') x.hrmVi = ''; }
+      x.hrm[cot] += p.tien; (x.hrm.phieu ||= []).push(chu); (x.hrm.phieuDs ||= []).push(p); } }
   if (PQ) for (const [k, t] of Object.entries(PQ)) { const [g, d, csTen] = k.split('|'); if (!trong(d) || !(t > 0)) continue; const cs = CS_WEB.get(csTen) || '', p = ten.get(g);
+    const chia = chiaTu.get(k);
+    if (chia) { for (const r of chia) { if (!r.hrm) { r.hrm = hrmTrong(); r.hrmVi = ''; }
+        r.hrm.tu += PHAT_TU_CA; r.hrm.phat += PHAT_TU_CA; r.hrm.tuCa = true; r.ghi.push(`HRM tự phạt ${vnd(t)}đ cả ngày ở ${r.cs} = ${chia.length} ca × ${vnd(PHAT_TU_CA)}đ — ca này ${vnd(PHAT_TU_CA)}đ`);
+        if (!r.tuKhop) r.lech.push(r.kieu === 'lam' ? `HRM đang tự phạt ${vnd(PHAT_TU_CA)}đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt` : `HRM tự phạt ${vnd(PHAT_TU_CA)}đ (Thiếu chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web`); }
+      continue; }
     let r = rows.find((x) => maGon(x.code) === g && x.d === d && x.cs === cs && x.kieu === 'nghi') || dongHrm(g, d, cs);
     if (!r) { if (!p) continue; r = moi({ ...p, d, cs: cs || 'LHP', ca: '', kieu: 'khoan' }); }
     if (!r.hrm) { r.hrm = hrmTrong(); r.hrmVi = ''; }
     r.hrm.tu += t; r.hrm.phat += t;
+    if (caPhat(g, d, cs).length >= 2) r.ghi.push(`HRM tự phạt ${vnd(t)}đ cho cả ngày ở ${r.cs}, không chia được theo ca (không tròn ${vnd(PHAT_TU_CA)}đ một ca)`);
     if (!r.tuKhop) r.lech.push(r.kieu === 'lam' && r.hrm.khongCa !== true && r.hrm.vao ? `HRM đang phạt ${vnd(t)}đ (Thiếu chấm công) ở một ca khác trong ngày — kiểm tra lịch HRM` : r.kieu === 'lam' ? `HRM đang tự phạt ${vnd(t)}đ (Thiếu chấm công) — bổ sung chấm công thì hết phạt` : `HRM tự phạt ${vnd(t)}đ (Thiếu chấm công) mà web không phạt — xoá ca / xoá phạt trên HRM, hoặc ghi phạt trên web`); }
   // mỗi người tối đa THU_TOI_DA ca thử việc: đếm ca đang tích trong tháng (còn hiệu lực) + tháng khác; đủ rồi thì các ca còn lại không còn nút
   const demThu = {}; for (const r of rows) if (r.thu?.duyet && !CHI_XEM.includes(String(r.code || '').trim().toUpperCase())) demThu[r.e] = (demThu[r.e] || 0) + 1;
   for (const r of rows) if (r.thu) { r.thu.da = (demThu[r.e] || 0) + (Number(thuKhac?.[r.e]) || 0); r.thu.het = !r.thu.duyet && r.thu.da >= THU_TOI_DA; }
   // ---- 6. trạng thái từng dòng + gom theo ngày
   const ngay = {};
-  for (const r of rows) { delete r.h;
+  for (const r of rows) { delete r.h; delete r.vi0;
     // lech = lệch chấm công (ca / giờ / lương / HRM tự phạt) · lechP = phiếu cộng / trừ / phạt web tính mà HRM chưa có (anh lập sau cùng)
     const kToan = r.kieu !== 'khoan' && khongDb(r.code, r.cs);
     if (kToan) { r.nhan.push('kdb'); r.lech = []; delete r.gio; delete r.thu; delete r.nv; r.ghi.unshift('Việc kế toán — chấm trên HRM, không so với web'); }

@@ -327,5 +327,31 @@ const N = '2026-11-05';
   ok(!quenGio({ kieu: 'lam', web: W0, hrm: { vao: '06:51', ra: '' }, nhan: ['xem'] }) && !quenGio({ kieu: 'lam', web: W0, hrm: { vao: '06:51', ra: '' }, nhan: ['kdb'] }) && quenGio({ kieu: 'lam', web: W0, hrm: { vao: '06:51', ra: '' }, nhan: [] }),
     'T6. ca chỉ xem (chấm thẳng trên HRM) / việc kế toán: không đếm quên giờ; người thường vẫn đếm'); }
 
+// ---- U. mọi khoản tiền HRM hiện đúng ca (anh Tiến 29/12/2026: "1 ngày nhưng 2 ca khác nhau sao lại gộp chung")
+{ const cv = (id, ca, o = {}) => ({ id, report_id: 2000 + id, date: N, branch: 'LHP', shift: ca, absent_id: 8, absent: '8 – Web 8', helper_id: 7, helper: '7 – Web 7', reason: 'tu_tim', reason_label: 'Tự tìm người thay', x2: false, hours: 5, deduct_hours: 0, fine: 0, approved: true, ...o });
+  const Wh = [w(7, N, 'LHP', 'Chiều', { r: 2001 }), w(7, N, 'LHP', 'Tối', { r: 2002 })], ca7 = [hc('007', N, 'LHP', 'Ca chiều'), hc('007', N, 'LHP', 'Ca tối')];
+  const tong = (B, e, f) => B.ngay[N].rows.filter((r) => r.e === e).reduce((a, r) => a + (r.hrm?.[f] || 0), 0);
+  // nghỉ hai ca (chiều + tối), HRM tự phạt 400.000đ cả ngày → mỗi ca 200.000đ
+  { const B = chay(Wh, file(ca7, [hn('008', N, 'LHP', { ca: 2, phat: 400000 })]), D0([nv(7), nv(8)], [cv(1, 'Chiều'), cv(2, 'Tối')])), c = dongCua(B, N, 8, 'Chiều'), t = dongCua(B, N, 8, 'Tối');
+    ok(c?.kieu === 'nghi' && t?.kieu === 'nghi' && c.hrm.tu === 200000 && t.hrm.tu === 200000 && c.hrm.phat === 200000 && t.hrm.phat === 200000 && c.hrm.tuCa && t.hrm.tuCa && tong(B, 8, 'phat') === 400000,
+      'U1. nghỉ 2 ca, HRM tự phạt 400.000đ cả ngày → mỗi ca hiện 200.000đ, tổng ngày vẫn 400.000đ');
+    ok(/^HRM tự phạt 200\.000đ \(Thiếu chấm công\) mà web không phạt/.test(c.lech[0]) && /^HRM tự phạt 200\.000đ/.test(t.lech[0]) && c.ghi.some((x) => /400\.000đ cả ngày.*2 ca × 200\.000đ/.test(x)), 'U2. mỗi ca báo đúng 200.000đ của ca đó, ghi chú nói rõ tổng cả ngày'); }
+  // phạt không tròn ca (300.000đ / 2 ca) → để một dòng như cũ, ghi rõ không chia được
+  { const B = chay(Wh, file(ca7, [hn('008', N, 'LHP', { ca: 2, phat: 300000 })]), D0([nv(7), nv(8)], [cv(1, 'Chiều'), cv(2, 'Tối')])), rs = B.ngay[N].rows.filter((r) => r.e === 8), co = rs.filter((r) => r.hrm?.tu > 0);
+    ok(co.length === 1 && co[0].hrm.tu === 300000 && !co[0].hrm.tuCa && co[0].ghi.some((x) => /không chia được theo ca/.test(x)) && tong(B, 8, 'phat') === 300000, 'U3. phạt không tròn 200.000đ một ca → giữ một dòng, ghi "không chia được theo ca"'); }
+  // một ca nghỉ, HRM phạt 200.000đ → như cũ (không cờ chia, không ghi chú thêm)
+  { const B = chay([Wh[0]], file([ca7[0]], [hn('008', N, 'LHP', { ca: 1, phat: 200000 })]), D0([nv(7), nv(8)], [cv(1, 'Chiều')])), c = dongCua(B, N, 8, 'Chiều');
+    ok(c.hrm.tu === 200000 && !c.hrm.tuCa && !c.ghi.some((x) => /cả ngày/.test(x)), 'U4. chỉ một ca: giữ nguyên như trước'); }
+  // bỏ ca chiều (web phạt 200.000đ) + nghỉ tự tìm ca tối, HRM phạt 400.000đ → ca chiều khớp phạt (không báo "Phạt lệch 400.000đ"), ca tối báo HRM tự phạt 200.000đ
+  { const B = chay(Wh, file(ca7, [hn('008', N, 'LHP', { ca: 2, phat: 400000 })]), D0([nv(7), nv(8)], [cv(1, 'Chiều', { reason: 'bo_ca', reason_label: 'Bỏ ca', helper_id: null, helper: null, hours: 0, fine: 200000 }), cv(2, 'Tối')])),
+      c = dongCua(B, N, 8, 'Chiều'), t = dongCua(B, N, 8, 'Tối');
+    ok(c.hrm.tu === 200000 && c.web.phat === 200000 && !c.lech.some((x) => /Phạt lệch|HRM tự phạt/.test(x)) && t.hrm.tu === 200000 && /^HRM tự phạt 200\.000đ/.test(t.lech[0]), 'U5. bỏ ca + nghỉ tự tìm cùng ngày: ca bỏ khớp phạt 200.000đ, ca nghỉ kia báo HRM tự phạt 200.000đ'); }
+  // phiếu cộng x2 của ca Tối trên HRM: dời về dòng ca Tối của người làm hộ (trước nằm ở dòng ca Chiều — dòng đầu của ngày)
+  { const cov = [cv(2, 'Tối', { reason: 'nho_ql', reason_label: 'Nhờ quản lý tìm', x2: true, hours: 5.75, deduct_hours: 5.75 })];
+    const B = chay(Wh, file(ca7, [], [hp('007', N, 'LHP', false, 115000), hp('007', N, 'LHP', false, 33000, 'Thưởng')]), D0([nv(7), nv(8)], cov)), c = dongCua(B, N, 7, 'Chiều'), t = dongCua(B, N, 7, 'Tối');
+    ok(t.hrm.phieuDs?.length === 1 && t.hrm.phieuDs[0].tien === 115000 && /khớp cộng x2/.test(t.hrm.phieuDs[0].khop) && t.hrm.cong === 115000 && t.hrm.phieu.length === 1, 'U6. phiếu cộng HRM khớp x2 của ca Tối → hiện ở dòng ca Tối');
+    ok(c.hrm.phieuDs.length === 1 && c.hrm.phieuDs[0].tien === 33000 && c.hrm.phieuDs[0].i === 1 && !c.hrm.phieuDs[0].khop && c.hrm.cong === 33000 && tong(B, 7, 'cong') === 148000, 'U7. phiếu HRM không khớp khoản nào ở lại dòng đầu, giữ số thứ tự gốc; tổng cộng của ngày không đổi'); }
+}
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

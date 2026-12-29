@@ -242,7 +242,7 @@ export function xuLy(r, ctx = {}) {
     if (co('khongca') || co('ma') || boB) bo.filter((b) => b.nguon === 'gq').forEach((b) => dung.add(b));
     // phiếu có trên HRM mà web không lập
     (r.hrm?.phieuDs || []).forEach((p, i) => { if (!p.khop) them('phieu_hrm', `phiếu ${p.tru ? 'trừ' : 'cộng'} HRM ${vnd(p.tien)}đ web không có`,
-      [nut(khoaPhieuGiu(r, i), 'Phiếu đúng — giữ', 'phieu_giu'), tsua('phieu', 'HRM sai — anh tự xoá trên HRM')], null, { i, p }); });
+      [nut(khoaPhieuGiu(r, p.i ?? i), 'Phiếu đúng — giữ', 'phieu_giu'), tsua('phieu', 'HRM sai — anh tự xoá trên HRM')], null, { i, p }); });
     // phiếu web chưa có trên HRM: có việc máy (A) / HRM đã có (khop) thì thôi; còn lại là việc máy bỏ qua. Khoản âm tiền / nhập tay: để Cuối tháng.
     const sot = [];
     (r.chot?.duyet ? [] : r.lechP || []).forEach((t, i) => { const k = r.lechPK?.[i], it = (r.items || []).find((x) => x.k === k);
@@ -295,7 +295,8 @@ export function xuLy(r, ctx = {}) {
   // bù cả ca: phạt HRM tự phạt (H.tu) nằm ở MỘT dòng của người · ngày · quán (dòng mang phạt) — mỗi ca của người đó ở quán đó anh chọn Máy bù cả ca bỏ 200.000đ ở dòng mang phạt;
   // chọn có phạt → dòng đó thêm phạt quên 40.000đ (HRM ghi ở ca máy bù)
   const chonCa = (x) => x.kieu === 'lam' && (duyet.has(khoaBuCa(x, false)) || duyet.has(khoaBuCa(x, true)));
-  if (H.tu > 0) { const n = (ctx.rows || [r]).filter((x) => Number(x.e) === Number(r.e) && x.cs === r.cs && (x.d || d) === d && chonCa(x)).length;
+  // tiền phạt đã chia theo ca (r.hrm.tuCa — 29/12): mỗi dòng mang phạt của chính ca đó → chỉ bỏ khi chính dòng này chọn Máy bù cả ca
+  if (H.tu > 0) { const n = r.hrm?.tuCa ? (chonCa(r) ? 1 : 0) : (ctx.rows || [r]).filter((x) => Number(x.e) === Number(r.e) && x.cs === r.cs && (x.d || d) === d && chonCa(x)).length;
     if (n) dich.phat = Math.max(0, dich.phat - Math.min(H.tu, n * PHAT_HRM_CA)); }
   const caCach = daChon.some((c) => c.xong.cach === 'bu_ca_p') ? 'bu_ca_p' : daChon.some((c) => c.xong.cach === 'bu_ca') ? 'bu_ca' : '';
   if (caCach === 'bu_ca_p') dich.phat += PHAT_BU_CA;
