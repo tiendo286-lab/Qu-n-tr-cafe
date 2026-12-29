@@ -476,5 +476,11 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const duyet = new Set([khoaBuCa(a, false)]), xa = xuLy(a, C0({ duyet, bo: bo(a), rows: [a, b] })), xb = xuLy(b, C0({ duyet, bo: bo(b), rows: [a, b] }));
   ok(xa.dich.phat === 0 && xb.dich.phat === 200000, 'CC2. phạt đã chia theo ca: dòng chọn Máy bù cả ca hết phạt, dòng ca kia (chưa chọn) vẫn giữ 200.000đ'); }
 
+// ---- FT. người lương tháng không vào số chênh đầu ca / cả ngày, ghi riêng (anh Tiến 29/12/2026)
+{ const ft = R({ e: 911, code: '911', r: 511, nhan: ['ft'], web: W0({ luong: null, muc: null }), hrm: H0({ gio: 8, luong: 241379, thuc: 241379 }) });
+  const rows = [R({ web: W0({ luong: 115000 }), hrm: H0({ luong: 100000, thuc: 100000 }) }), ft], N = nhomNgay(rows, C0()), c = congNgay(rows, C0()), s = N.find((b) => b.ca === 'Sáng').dau;
+  ok(s.web === 115000 && s.hrm === 100000 && s.chenh === -15000 && s.ftNguoi === 1 && s.ftHrm === 241379 && s.nguoi === 2, 'FT1. đầu ca: chênh chỉ so lương giờ, lương tháng ghi riêng');
+  ok(c.web === 115000 && c.hrm === 100000 && c.chenh === -15000 && c.ftNguoi === 1 && c.ftHrm === 241379 && c.nguoi === 2 && c.cs.find((x) => x.cs === 'LHP').hrm === 100000, 'FT2. cả ngày + theo cơ sở: lương tháng không vào chênh'); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

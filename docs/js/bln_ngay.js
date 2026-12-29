@@ -246,7 +246,8 @@ const csNho = (c, o) => { const x = c.db, web = new Set(c.rows.filter((r) => r.k
     : html`<div class="${mau}">${lech}</div>${x.xl && !o.khoa ? html`<div class="bln-rs">${x.xl.nut.map(nutChon)}</div>` : ''}`}</div>`; };
 const tongCs = (rows) => { let gw = 0, gh = 0, lw = 0, lh = 0, ft = 0, coLw = false, coLh = false;
   for (const r of rows) { const t = tienDong(r); if (r.kieu === 'lam') gw += Number(r.web?.gio) || 0; const h = r.hrm && !r.hrm.khongCa ? r.hrm : null; gh += Number(h ? h.gio : r.tienMat?.gio) || 0;
-    if (t.web != null) { lw += t.web; coLw = true; } else if (r.nhan?.includes('ft')) ft += 1; if (t.hrm != null) { lh += t.hrm; coLh = true; } }
+    if (r.nhan?.includes('ft')) { ft += 1; continue; }   // lương tháng: không cộng vào tiền web / HRM (anh Tiến 29/12/2026)
+    if (t.web != null) { lw += t.web; coLw = true; } if (t.hrm != null) { lh += t.hrm; coLh = true; } }
   return { gw, gh, lw: coLw ? lw : null, lh: coLh ? lh : null, ft }; };
 const csHtml = (b, c0, o) => {
   const c = c0.gap && o.sau && c0.rows.some((r) => o.sau.by.has(o.dong.get(r))) ? { ...c0, gap: false } : c0;   // cơ sở có dòng HRM đổi sau chốt: không gập "khớp hết"
@@ -332,7 +333,7 @@ const khoiHtml = (b, o) => {
   if (b.ca === 'LLB' && !o.moCs.has('LLB|*')) return html`<section class="bln-ca" data-ca="${b.ca}"><div class="bln-ca-dau"><strong>${ten}</strong><span>${d.nguoi} người · HRM ${vnd(d.hrm)} · chỉ xem, không so</span><button type="button" class="bln-lk r" data-mocs="LLB|*">Mở</button></div></section>`;
   const than = b.cs.map((c) => csHtml(b, c, o));
   return html`<section class="bln-ca" data-ca="${b.ca}"><div class="bln-ca-dau"><strong>${ten}</strong><span>${d.nguoi} người · Web ${vnd(d.web)} | HRM ${vnd(d.hrm)}${d.chenh
-    ? html` · chênh <b class="${d.chenh < 0 ? 'am' : 'duong'}">${dau(d.chenh)}</b>` : ''}</span>${d.chon ? html`<span class="bln-chip cam">${d.chon} cần chọn</span>` : ''}${d.may ? html`<span class="bln-chip tim">${d.may} máy sẽ sửa</span>` : ''}${!d.chon && !d.may
+    ? html` · chênh <b class="${d.chenh < 0 ? 'am' : 'duong'}">${dau(d.chenh)}</b>` : ''}${d.ftNguoi ? html` · <span class="mo">lương tháng ${d.ftNguoi} người${d.ftHrm ? ` · HRM ${vnd(d.ftHrm)}` : ''} (không so)</span>` : ''}</span>${d.chon ? html`<span class="bln-chip cam">${d.chon} cần chọn</span>` : ''}${d.may ? html`<span class="bln-chip tim">${d.may} máy sẽ sửa</span>` : ''}${!d.chon && !d.may
     ? html`<span class="mo">không có chỗ phải chọn</span>` : ''}${b.ca === 'LLB' ? html`<button type="button" class="bln-lk r" data-gapcs="LLB|*">Gập</button>` : ''}</div>
     <div class="bln-cuon"><table class="bln-t8"><colgroup>${COL8.map((x) => html`<col style="width:${x}%">`)}</colgroup><thead><tr><th class="t">Cơ sở</th><th class="t">Nhân viên</th><th class="t">Giờ web / HRM</th><th>Lương web</th><th>HRM thực nhận</th><th>Tiền ăn thông ca</th><th>Chênh</th><th class="t">Xử lý</th></tr></thead>
     <tbody>${than.some((x) => x) ? than : html`<tr class="bln-het"><td class="t mo" colspan="8">Không có chỗ cần xử lý ở khối này.</td></tr>`}</tbody></table></div></section>`;
@@ -356,6 +357,7 @@ const thanhHtml = (o, t, nNguoi) => {
 };
 // dòng Cộng cả ngày theo bản vẽ: tổng · phần tự theo HRM / đang chờ · tiền ăn thông ca (riêng) · theo cơ sở + Lela Box chỉ xem
 const congHtml = (C) => html`<div class="bln-cong" id="bln-cong"><div><strong>Cộng cả ngày (lương giờ, không tính Lela Box)</strong> &nbsp; ${C.nguoi} người · Web ${vnd(C.web)} | HRM ${vnd(C.hrm)}${C.chenh ? html` · chênh <b>${chenhHtml(C.chenh)}</b>` : ''}</div>
+  ${C.ftNguoi ? html`<div class="mo">Lương tháng (không so, không tính vào chênh): ${C.ftNguoi} người · HRM ${vnd(C.ftHrm)}</div>` : ''}
   ${C.theoHrmTien || C.choTien || C.theoHrm || C.choXuLy ? html`<div>gồm ${[C.theoHrm ? `${C.theoHrmTien ? dau(C.theoHrmTien) : '0'} đã tự theo HRM (đủ vào / ra)` : '', C.choXuLy || C.choTien ? html`<span class="cam">${C.choTien ? dau(C.choTien) : '0'} đang chờ ở cột Xử lý</span>` : ''].filter(Boolean).map((x, i) => html`${i ? ' và ' : ''}${x}`)}</div>` : ''}
   ${C.tcHrm || C.tcPhieu ? html`<div>Tiền ăn thông ca ${vnd(C.tcHrm + C.tcPhieu)}: HRM tự cộng ${vnd(C.tcHrm)} · phiếu cộng ${vnd(C.tcPhieu)} máy lập (riêng, không tính vào chênh)</div>` : ''}
   <div>Theo cơ sở cả ngày: ${C.cs.map((c, i) => html`${i ? ' · ' : ''}<strong>${c.cs}</strong> ${vnd(c.web)} | ${vnd(c.hrm)}${c.chenh ? html` (${chenhHtml(c.chenh)})` : ''}`)}${C.llbNguoi ? ` · Lela Box HRM ${vnd(C.llb)} (chỉ xem)` : ''}</div></div>`;

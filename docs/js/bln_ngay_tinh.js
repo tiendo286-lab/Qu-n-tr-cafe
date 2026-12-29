@@ -339,15 +339,18 @@ const dbXong = (db) => !db || db.st === 'khong' || db.st === 'du' || db.ok;
 
 // ---- gom một ngày: 3 khối ca (Sáng · Chiều · Tối), mỗi khối đủ 4 cơ sở LHP · ĐK · HS · LL (+ cơ sở lạ); cuối là khối Lela Box và khối khoản không theo ca (nếu có dòng).
 // [{ ca: 'Sáng'|'Chiều'|'Tối'|'LLB'|'khoan', dau: { nguoi, web, hrm, chenh, chon, may }, cs: [{ cs, rows, xl (xuLy từng dòng, cùng thứ tự), gap, trong, db }] }]
+// người lương tháng (nhãn ft): không so tiền → không cộng vào Web / HRM / chênh của khối và cả ngày, ghi riêng ftNguoi / ftHrm (anh Tiến 29/12/2026)
+const laFt = (r) => !!r?.nhan?.includes('ft');
 export function nhomNgay(rows = [], ctx = {}) {
   const L = xuNgay(rows, ctx), d = ctx.d || rows?.[0]?.d || '', db = dbCua(ctx, d), out = [];
   const khoi = (ca, ds, dsCs, coDb) => {
     const cs = dsCs.map((c) => { const rr = ds.filter(({ r }) => r.cs === c), x = coDb ? db(ca, c) : null;
       return { cs: c, rows: rr.map(({ r }) => r), xl: rr.map(({ x: y }) => y), gap: rr.length > 0 && rr.every(({ x: y }) => y.nhom === 'khop') && dbXong(x), trong: !rr.length, db: x }; });
-    let web = 0, hrm = 0; for (const { r } of ds) { const t = tienDong(r); web += t.web ?? 0; hrm += t.hrm ?? 0; }
+    let web = 0, hrm = 0, ftHrm = 0; const ftN = new Set();
+    for (const { r } of ds) { const t = tienDong(r); if (laFt(r)) { ftHrm += t.hrm ?? 0; ftN.add(Number(r.e) > 0 ? `e${r.e}` : `m${maGon(r.code)}`); continue; } web += t.web ?? 0; hrm += t.hrm ?? 0; }
     const nguoi = new Set(ds.filter(({ r }) => r.kieu === 'lam' || r.kieu === 'hrm').map(({ r }) => (Number(r.e) > 0 ? `e${r.e}` : `m${maGon(r.code)}`))).size;
     const chon = ds.reduce((a, { x }) => a + x.con, 0) + cs.filter((c) => c.db?.xl && !c.db.ok).length, may = ds.reduce((a, { x }) => a + x.tich.filter((t) => t.bat).length + x.goi.length, 0);
-    out.push({ ca, dau: { nguoi, web, hrm, chenh: hrm - web, chon, may }, cs }); };
+    out.push({ ca, dau: { nguoi, web, hrm, chenh: hrm - web, chon, may, ftNguoi: ftN.size, ftHrm }, cs }); };
   const la = (ds) => [...new Set(ds.map(({ r }) => r.cs))].filter((c) => !CS4.includes(c));
   for (const ca of CA) { const ds = L.filter(({ r }) => r.ca === ca && r.cs !== 'LLB'); khoi(ca, ds, [...CS4, ...la(ds)], true); }
   const box = L.filter(({ r }) => r.cs === 'LLB'); if (box.length) khoi('LLB', box, ['LLB'], false);
@@ -374,14 +377,15 @@ export function trangNgay({ d, homNay, tt = {}, fileMoi = false, rows = [], ctx 
 //      + (bản vẽ 18/12, làm giống bản vẽ 22/12): theoHrmTien / choTien = phần chênh của dòng tự theo HRM (nhóm C) / dòng còn ở cột Xử lý (cam + tím),
 //      nguoi = số người (không tính Lela Box), tcHrm / tcPhieu = tiền ăn thông ca HRM tự cộng / phiếu cộng (riêng, không vào chênh), llb / llbNguoi = Lela Box chỉ xem (HRM)
 export function congNgay(rows = [], ctx = {}) {
-  const T = nhomNgay(rows, ctx), N = T.filter((b) => b.ca !== 'LLB'), o = { web: 0, hrm: 0, chenh: 0, theoHrm: 0, choXuLy: 0, cs: [], theoHrmTien: 0, choTien: 0, nguoi: 0, tcHrm: 0, tcPhieu: 0, llb: 0, llbNguoi: 0 }, by = new Map();
-  const ng = new Set(), ngL = new Set(), ai = (r) => (Number(r.e) > 0 ? `e${Number(r.e)}` : `m${r.code ?? ''}`);
+  const T = nhomNgay(rows, ctx), N = T.filter((b) => b.ca !== 'LLB'), o = { web: 0, hrm: 0, chenh: 0, theoHrm: 0, choXuLy: 0, cs: [], theoHrmTien: 0, choTien: 0, nguoi: 0, tcHrm: 0, tcPhieu: 0, llb: 0, llbNguoi: 0, ftHrm: 0, ftNguoi: 0 }, by = new Map();
+  const ng = new Set(), ngL = new Set(), ngF = new Set(), ai = (r) => (Number(r.e) > 0 ? `e${Number(r.e)}` : `m${r.code ?? ''}`);
   for (const b of N) { o.choXuLy += b.dau.chon;
     for (const c of b.cs) c.rows.forEach((r, i) => { const t = tienDong(r), s = by.get(r.cs) || by.set(r.cs, { web: 0, hrm: 0 }).get(r.cs), nh = c.xl[i].nhom, ch = (t.hrm ?? 0) - (t.web ?? 0);
-      o.web += t.web ?? 0; o.hrm += t.hrm ?? 0; s.web += t.web ?? 0; s.hrm += t.hrm ?? 0; if (nh === 'c') { o.theoHrm += 1; o.theoHrmTien += ch; } else if (nh === 'a' || nh === 'b') o.choTien += ch;
+      if (laFt(r)) { o.ftHrm += t.hrm ?? 0; ngF.add(ai(r)); } else { o.web += t.web ?? 0; o.hrm += t.hrm ?? 0; s.web += t.web ?? 0; s.hrm += t.hrm ?? 0; }
+      if (laFt(r)) { /* lương tháng: không vào phần chênh */ } else if (nh === 'c') { o.theoHrm += 1; o.theoHrmTien += ch; } else if (nh === 'a' || nh === 'b') o.choTien += ch;
       if (r.kieu !== 'khoan') ng.add(ai(r)); const tc = tienTc(r, rows); if (tc.tien) { if (tc.nguon === 'hrm') o.tcHrm += tc.tien; else o.tcPhieu += tc.tien; } }); }
   for (const b of T.filter((x) => x.ca === 'LLB')) for (const c of b.cs) for (const r of c.rows) { o.llb += tienDong(r).hrm ?? 0; ngL.add(ai(r)); }
-  o.nguoi = ng.size; o.llbNguoi = ngL.size;
+  o.nguoi = ng.size; o.llbNguoi = ngL.size; o.ftNguoi = ngF.size;
   o.chenh = o.hrm - o.web;
   for (const c of [...CS4, ...[...by.keys()].filter((k) => !CS4.includes(k))]) { const s = by.get(c) || { web: 0, hrm: 0 }; o.cs.push({ cs: c, web: s.web, hrm: s.hrm, chenh: s.hrm - s.web }); }
   return o;
