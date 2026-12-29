@@ -249,7 +249,7 @@ const N = '2026-11-05';
 // ---- N. Theo nhân viên: gom cả tháng theo người, Chênh bỏ phụ cấp ca, hàng lọc (anh Tiến 10/12)
 { const M = '2026-11-06', D = D0([nv(7), nv(8), nv(9), nv(11)]);
   const W = [w(7, N, 'LHP', 'Sáng'), w(7, M, 'LHP', 'Sáng', { r: 5 }), w(8, N, 'LHP', 'Sáng'), w(9, N, 'LHP', 'Sáng'), w(11, N, 'LHP', 'Tối', { ft: true, in: '17:30', out: '23:00', gio: 5.5 })];
-  const F = file([hc('007', N, 'LHP', 'Ca Sáng', { pc: 25000 }), hc('007', M, 'LHP', 'Ca Sáng', { pc: 25000, muon: 12000 }), hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:30', gio: 5, pc: 25000 }), hc('011', N, 'LHP', 'Ca tối', { ft: true, vao: '17:30', ra: '23:00', gio: 5.5, luong: 0 })], [], [hp('008', N, 'LHP', true, 30000, 'Vỡ cốc')]);
+  const F = file([hc('007', N, 'LHP', 'Ca Sáng', { pc: 25000 }), hc('007', M, 'LHP', 'Ca Sáng', { pc: 25000, muon: 12000 }), hc('008', N, 'LHP', 'Ca Sáng', { vao: '07:30', gio: 5, pc: 25000 }), hc('011', N, 'LHP', 'Ca tối', { ft: true, vao: '17:30', ra: '23:00', gio: 5.5, luong: 171875 })], [], [hp('008', N, 'LHP', true, 30000, 'Vỡ cốc')]);
   const B = chay(W, F, D), T = theoNhanVien(B), p = (e) => T.find((x) => x.e === e);
   const a = p(7);
   ok(T.map((x) => x.code).join() === '7,8,9,11' && a.rows.length === 2 && a.w.ca === 2 && Math.abs(a.w.gio - 11.5) < 1e-9 && a.w.luong === 230000 && a.h.ca === 2 && a.h.luong === 230000 && a.h.pc === 50000 && a.h.phat === 12000, 'N1. gom cả tháng theo người (2 ngày), cộng web / HRM, phụ cấp ca để riêng');
@@ -357,9 +357,17 @@ const N = '2026-11-05';
 { const B = chay([w(52, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], file([hc('052', N, 'HS', 'Ca chiều', { ft: true, mucFt: 22000, vao: '12:30', ra: '17:30', gio: 5, luong: 474 })]), D0([nv(52)]));
   const r = dongCua(B, N, 52);
   ok(r.tt !== 'khop' && r.nhan.includes('ft') && r.lech.length === 1 && /^HRM để loại "Toàn thời gian" \(lương tháng\) nhưng mức 22\.000đ/.test(r.lech[0]) && /474đ/.test(r.lech[0]) && !r.gio, 'V1. lương tháng mức 22.000đ: báo đỏ, không so giờ / tiền');
-  const B2 = chay([w(11, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], file([hc('011', N, 'HS', 'Ca chiều', { ft: true, vao: '12:30', ra: '17:30', gio: 5, luong: 241379 })]), D0([nv(11)]));
+  const B2 = chay([w(11, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], file([hc('011', N, 'HS', 'Ca chiều', { ft: true, vao: '12:30', ra: '17:30', gio: 5, luong: 156250 })]), D0([nv(11)]));
   const r2 = dongCua(B2, N, 11);
-  ok(r2.tt === 'khop' && r2.lech.length === 0 && r2.ghi.some((g) => /^Lương tháng/.test(g)), 'V2. lương tháng mức 7 triệu: như cũ, khớp'); }
+  ok(r2.tt === 'khop' && r2.lech.length === 0 && r2.ghi.some((g) => /^Lương tháng — so giờ, không so tiền/.test(g)), 'V2. lương tháng 7 triệu, giờ khớp: khớp'); }
+// lỗi 5 (anh Tiến 29/12/2026): lương tháng — so giờ (tối đa 8 giờ một ngày) và tiền theo công thức HRM
+{ const B = chay([w(11, N, 'LHP', 'Chiều', { ft: true, in: '15:00', out: '17:30', gio: 2.5 }), w(11, N, 'LHP', 'Tối', { ft: true, in: '17:30', out: '23:00', gio: 5.5, r: 3 })],
+    file([hc('011', N, 'LHP', 'Full time ca tối', { ft: true, vao: '15:00', ra: '20:17', gio: 5.28, luong: 165000 })]), D0([nv(11)]));
+  const b = dongCua(B, N, 11, 'Tối');
+  ok(b.tt !== 'khop' && b.gio && /^Giờ tính lương lệch 2,72 giờ: web 8 \(2 ca\) · HRM 5,28/.test(b.lech[0]) && /— lương tháng, HRM trả theo giờ HRM$/.test(b.lech[0]), 'V4. lương tháng: HRM ra sớm 2,72 giờ → báo lệch giờ (không ghi số tiền)'); }
+{ const B = chay([w(11, N, 'LHP', 'Tối', { ft: true, in: '15:00', out: '23:00', gio: 8 })], file([hc('011', N, 'LHP', 'Full time ca tối', { ft: true, vao: '15:00', ra: '23:00', gio: 8, luong: 200000 })]), D0([nv(11)]));
+  const r = dongCua(B, N, 11, 'Tối');
+  ok(r.tt === 'khop' && !r.gio && r.lech.length === 0, 'V5. lương tháng: giờ khớp thì khớp, không so tiền (HRM 200.000đ vẫn khớp)'); }
 { const B = chay([w(18, N, 'LHP', 'Sáng', { ft: true, in: '06:45', out: '12:30', gio: 5.75 }), w(18, N, 'LHP', 'Chiều', { ft: true, in: '12:30', out: '15:00', gio: 2.5, r: 4 })],
     file([hc('018', N, 'LHP', 'Full time ca sáng', { tg: '06:45 - 15:00', muc: 25000, vao: '07:28', ra: '15:00', gio: 7.53 })]), D0([nv(18)]));
   const a = dongCua(B, N, 18, 'Sáng'), b = dongCua(B, N, 18, 'Chiều');

@@ -129,7 +129,9 @@ export function bangLuongNgay({ W = [], L = null, D = null, P = null, T = null, 
           const mh = Number(h.muc) || 0;   // HRM để "Toàn thời gian" mà mức như lương giờ (dưới 1 triệu) → HRM trả gần 0đ: báo đỏ, vẫn không so tiền (anh Tiến 29/12/2026: "Chỉ báo đỏ, không so tiền")
           if (!h.ft && h.ws.some((x) => x.ft) && mh > 0) r.lech.push(`HRM để loại "Bán thời gian" (lương giờ ${vnd(mh)}đ) nhưng web xếp ca FULL TIME — người làm ca FULL TIME phải là lương tháng: sửa trên HRM thành Toàn thời gian rồi Tính lại lương`);   // anh Tiến 29/12/2026 (mã 018 tháng 11)
           else if (h.ft && mh > 0 && mh < LUONG_THANG_MIN) r.lech.push(`HRM để loại "Toàn thời gian" (lương tháng) nhưng mức ${vnd(mh)}đ — giống lương giờ, HRM chỉ tính ${vnd(r.hrm.luong)}đ cho ca này — sửa trên HRM thành Bán thời gian, lương giờ ${vnd(mh)}đ rồi Tính lại lương`);
-          else r.ghi.push('Lương tháng — chỉ đối chiếu có ca, không so giờ / tiền'); }
+          else if (h.ft && mh >= LUONG_THANG_MIN && Math.abs(dg) >= GIO_TINH_LECH)   // lương tháng: so GIỜ như lương giờ, không so tiền (anh Tiến 29/12/2026: "Chỉ so giờ, không so tiền")
+            lechGio(r, w, h, gw, `Giờ tính lương lệch ${h2(Math.abs(dg))} giờ: web ${h2(gw)}${nhieu} · HRM ${h2(h.gio)}${noi ? ` (HRM ${noi})` : ''} — lương tháng, HRM trả theo giờ HRM`);
+          else r.ghi.push(h.ft && mh >= LUONG_THANG_MIN ? 'Lương tháng — so giờ, không so tiền' : 'Lương tháng — chỉ đối chiếu có ca, không so giờ / tiền'); }
         else if (Math.abs(dg) >= GIO_TINH_LECH) lechGio(r, w, h, gw, `Giờ tính lương lệch ${h2(Math.abs(dg))} giờ: web ${h2(gw)}${nhieu} · HRM ${h2(h.gio)}${noi ? ` (HRM ${noi})` : ''}${dl != null && Math.abs(dl) >= 1000 ? ` → lương ${dl > 0 ? 'HRM ít hơn' : 'HRM nhiều hơn'} ${vnd(Math.abs(dl))}đ` : ''}`);
         else if (dl != null && Math.abs(dl) >= LUONG_LECH) lechGio(r, w, h, gw, `Lương lệch ${vnd(Math.abs(dl))}đ: web ${vnd(lw)}đ${nhieu} · HRM ${vnd(r.hrm.luong)}đ`);
         else if (noi) r.ghi.push(`HRM bấm ${noi} (giờ tính lương không đổi)`);
