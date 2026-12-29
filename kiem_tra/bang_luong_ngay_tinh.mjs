@@ -360,6 +360,10 @@ const N = '2026-11-05';
   const B2 = chay([w(11, N, 'HS', 'Chiều', { in: '12:30', out: '17:30', gio: 5 })], file([hc('011', N, 'HS', 'Ca chiều', { ft: true, vao: '12:30', ra: '17:30', gio: 5, luong: 241379 })]), D0([nv(11)]));
   const r2 = dongCua(B2, N, 11);
   ok(r2.tt === 'khop' && r2.lech.length === 0 && r2.ghi.some((g) => /^Lương tháng/.test(g)), 'V2. lương tháng mức 7 triệu: như cũ, khớp'); }
+{ const B = chay([w(18, N, 'LHP', 'Sáng', { ft: true, in: '06:45', out: '12:30', gio: 5.75 }), w(18, N, 'LHP', 'Chiều', { ft: true, in: '12:30', out: '15:00', gio: 2.5, r: 4 })],
+    file([hc('018', N, 'LHP', 'Full time ca sáng', { tg: '06:45 - 15:00', muc: 25000, vao: '07:28', ra: '15:00', gio: 7.53 })]), D0([nv(18)]));
+  const a = dongCua(B, N, 18, 'Sáng'), b = dongCua(B, N, 18, 'Chiều');
+  ok(a.tt !== 'khop' && a.nhan.includes('ft') && a.lech.length === 1 && /^HRM để loại "Bán thời gian" \(lương giờ 25\.000đ\) nhưng web xếp ca FULL TIME/.test(a.lech[0]) && !a.gio && b.hrmVi === 'chung' && b.tt === 'khop', 'V3. web xếp ca FULL TIME mà HRM để lương giờ: báo đỏ một lần, không so giờ / tiền'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

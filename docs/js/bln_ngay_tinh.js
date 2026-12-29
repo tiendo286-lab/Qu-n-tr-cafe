@@ -151,7 +151,7 @@ const CHU = [
   ['phat_lech', /^Phạt lệch:/],
   ['phat_khac', /^HRM đang phạt .*ở một ca khác/],
   ['phat_tu', /^HRM tự phạt /],
-  ['ft_sai', /^HRM để loại "Toàn thời gian"/],
+  ['ft_sai', /^HRM để loại "(Toàn|Bán) thời gian"/],
 ];
 const loaiChu = (t) => (CHU.find(([, re]) => re.test(String(t))) || ['la'])[0];
 const PHAT = ['phat2', 'phat_lech', 'phat_khac', 'phat_tu'];
@@ -233,7 +233,7 @@ export function xuLy(r, ctx = {}) {
     if (boCa) dung.add(boCa);
     if (lyCa && cho.some((c) => c.loai === 'them' || c.loai === 'thieu_cc')) { dung.add(lyCa); mk = `Máy không bù: ${lyCa.vi}`; }
     if (co('tm_cong')) them('tm_cong', 'trả hai lần', [nut(khoaTuSua(r, 'tm'), 'HRM sai — anh tự xoá công trên HRM', 'tu_sua'), nut(khoaKhongTm(r), 'Không phải trả ngoài', 'khong_tm')]);
-    if (co('ft_sai')) them('ft_sai', 'HRM để nhầm lương tháng', [tsua('ft', 'HRM sai — anh tự sửa trên HRM')]);
+    if (co('ft_sai')) them('ft_sai', 'HRM để nhầm loại lương', [tsua('ft', 'HRM sai — anh tự sửa trên HRM')]);
     if (co('nghi_cong')) them('nghi_cong', 'nghỉ mà HRM có công', [tsua('khongca', 'HRM sai — anh tự sửa trên HRM')]);
     // phạt HRM: phạt hai lần · phạt lệch · HRM tự phạt mà web không phạt (có việc gỡ lịch thì máy lo)
     const giu = nut(khoaGiuPhat(r), 'Giữ phạt HRM', 'giu_phat');
