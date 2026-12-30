@@ -114,6 +114,7 @@ cp "$D/kb_gia.js" "$D/flow_kb353.js" "$W/test/"   # tệp 353: khoá bảng còn
 cp "$D/flow_bln_sau.js" "$W/test/"   # 19/12: ngày đã chốt — HRM đổi sau chốt, Lịch sử sửa HRM, Kiểm tra, máy sửa lại
 cp "$D/flow_bln_cuoi.js" "$W/test/"   # 19/12: thẻ Cuối tháng 4 bước — khoản ngoài ca đẩy lên HRM, bước 7 Kiểm tra lần cuối, Chốt tháng
 cp "$D/flow_bln_nguoi.js" "$W/test/"   # 19/12: thẻ Theo nhân viên — mỗi lần một người cả tháng (chỉ xem)
+cp "$D/flow_bln_loai.js" "$W/test/"   # 31/12: thẻ Theo loại việc — gom việc của mọi ngày chưa chốt thành 8 nhóm, lọc người, hộp Cho máy sửa cả loạt
 cp "$D/nhh_gia.js" "$D/flow_nh366.js" "$W/test/"   # 30/12: ca Nghỉ hẳn — Chủ chọn tiền ca (Phạt 200.000đ / Trừ cả ca / Không trừ) ở Đối soát lương HRM; ngày còn ca chưa chọn thì chưa Chốt ngày
 cp "$D/flow_hrm_nap.js" "$W/test/" 2>/dev/null || true   # 15/12: tiện ích tự lấy Báo cáo lương HRM (hrm_nap.js, hrm_sync.js)
 cp "$D/flow_hrm_may.js" "$W/test/"   # 16/12: máy sửa HRM cho tuần đã chốt (tệp 312, hrm_may.js)

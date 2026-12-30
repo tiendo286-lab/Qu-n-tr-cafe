@@ -186,8 +186,8 @@ const nhanChu = (r, gc = '') => [...(r.nhan || []).filter((n) => NHAN[n] && !(LA
 const nhanHtml = (r, gc = '') => { const ds = nhanChu(r, gc); return ds.length || r.maWeb ? html`<div class="bln-ghi bln-nhan">${r.maWeb ? html`<span data-maweb="${r.maWeb}">mã web ${r.maWeb}</span>${ds.length ? ' · ' : ''}` : ''}${ds.join(' · ')}</div>` : ''; };
 
 // nút chọn kiểu nút tròn của bản vẽ (data-link: 'bu' = Bù vào web / Bỏ bù — thêm data-bu / data-bobu để dùng hàm Bù sẵn có của trang)
-const nutChon = (b) => html`<button type="button" class="bln-nut r${b.cach === 'tu_sua' ? ' ch' : ''}${b.goiY ? ' goiy' : ''}" data-chon="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bu="${b.k}"` : ''}>${b.chu}</button>`;
-const nutHoan = (b) => html`<button type="button" class="bln-lk ht" data-hoan="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bobu="${b.k}"` : ''}>Hoàn tác</button>`;
+export const nutChon = (b) => html`<button type="button" class="bln-nut r${b.cach === 'tu_sua' ? ' ch' : ''}${b.goiY ? ' goiy' : ''}" data-chon="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bu="${b.k}"` : ''}>${b.chu}</button>`;
+export const nutHoan = (b) => html`<button type="button" class="bln-lk ht" data-hoan="${b.k}"${b.link ? html` data-link="${b.link}"` : ''}${b.link === 'bu' ? html` data-bobu="${b.k}"` : ''}>Hoàn tác</button>`;
 // ô tích một việc máy — chữ "Máy" đậm như bản vẽ (đã chốt: khoá, kèm chữ trạng thái trong sổ máy của ngày)
 const chuMay = (c) => { const m = /^(Máy)(\s.*)$/.exec(c || ''); return m ? html`<b>${m[1]}</b>${m[2]}` : c; };
 const tichHtml = (t, o) => { const s = o.so ? t.ks.map((k) => o.so.get(String(k))).find(Boolean) : null, st = s ? ttSo({ ...s, d: s.ngay }) : null;
