@@ -77,7 +77,7 @@ export default async ({ sleep, out }) => {
       const e1 = await loi(() => rpc('app_cv_nghi_han_chon', { p_cover: lx().id, p_chon: 'khong' }));
       ok(/Chỉ Chủ chọn tiền ca nghỉ hẳn/.test(e1) && !cv(X, XL)[0]?.nh_chon, `Q2. máy chủ chặn Quản lý tổng chọn tiền (${e1})`);
       const e2 = await eChot(); ok(/^Còn ca nghỉ hẳn chưa chọn tiền/.test(e2), `Q3. Quản lý tổng cũng không Chốt ngày được khi còn ca chưa chọn (${e2})`);
-      for (const c of [...cv(Z, ZC), ...cv(Z, ZT)]) Object.assign(c, { nh_chon: 'khong', fine: 0, deduct_hours: 0 });   // như Chủ đã chọn Không trừ ở máy khác
+      for (const c of [...cv(Z, ZC), ...cv(Z, ZT)]) Object.assign(c, { reason: 'ma_chay', nh_chon: 'khong', fine: 0, deduct_hours: 0 });   // như Chủ đã chọn Không trừ ở máy khác
       await di(url(D1), CHO);
       ok(/✓ Đã chọn: Không trừ/.test(txt(dong(Z))) && !$('#bln-nh button') && /Chờ Chủ chọn/.test(txt(dong(X))) && /Cần · 1/.test(txt(o(D1))), `Q4. Chủ chọn rồi: Quản lý tổng thấy "✓ Đã chọn", không có nút Đổi; còn 1 ca chờ (${txt(dong(Z))} · ${txt(o(D1))})`);
       tran('Q5'); xong(); return; }
@@ -85,7 +85,7 @@ export default async ({ sleep, out }) => {
     const bam = async (b, cho) => { if (!b) return false; b.click(); return wait(cho, 120); };
     await bam(nut(X, 'phat'), () => /✓ Đã chọn: Phạt/.test(txt(dong(X))) || $('#bln-nh-loi')); await sleep(200);
     L = await dsNh();
-    ok(!!$('#bln-nh-ok') && lx()?.nh_chon === 'phat' && lx()?.fine === 200000 && lx()?.deduct_hours === 0 && cv(X, XL)[0]?.fine === 200000, `C1. Phạt 200.000đ: máy chủ ghi phạt 200.000đ, trừ 0 (${JSON.stringify({ c: lx()?.nh_chon, f: lx()?.fine, t: lx()?.deduct_hours })} ${txt($('#bln-fkq'))})`);
+    ok(!!$('#bln-nh-ok') && lx()?.nh_chon === 'phat' && lx()?.fine === 200000 && lx()?.deduct_hours === 0 && cv(X, XL)[0]?.fine === 200000 && cv(X, XL)[0]?.reason === 'bo_ca', `C1. Phạt 200.000đ: máy chủ ghi phạt 200.000đ, trừ 0 (${JSON.stringify({ c: lx()?.nh_chon, f: lx()?.fine, t: lx()?.deduct_hours })} ${txt($('#bln-fkq'))})`);
     ok(/✓ Đã chọn: Phạt 200.000đ/.test(txt(dong(X))) && !nut(X, 'tru') && !!doiB(X), `C2. dòng X: "✓ Đã chọn: Phạt 200.000đ" + nút Đổi (${txt(dong(X))})`);
     ok(o(D1)?.dataset.trang === 'can_xu_ly' && /Cần · 1/.test(txt(o(D1))) && $('#bln-chot')?.disabled === true, `C3. còn ca Z → vẫn Cần xử lý · 1, Chốt ngày tắt (${txt(o(D1))})`);
     await bam(doiB(X), () => nut(X, 'tru'));
@@ -94,11 +94,11 @@ export default async ({ sleep, out }) => {
       ok(goi('app_cv_nghi_han_chon').length === n1 && !nut(X, 'tru') && /✓ Đã chọn: Phạt/.test(txt(dong(X))), 'C5. Huỷ: về như cũ, không gọi máy chủ'); }
     await bam(doiB(X), () => nut(X, 'tru')); await bam(nut(X, 'tru'), () => /✓ Đã chọn: Trừ cả ca/.test(txt(dong(X)))); await sleep(200);
     L = await dsNh();
-    ok(lx()?.nh_chon === 'tru' && lx()?.deduct_hours === 5.5 && lx()?.fine === 0 && cv(X, XL)[0]?.deduct_hours === 5.5 && cv(X, XL)[0]?.fine === 0 && /✓ Đã chọn: Trừ cả ca \(5,5 giờ\)/.test(txt(dong(X))),
+    ok(lx()?.nh_chon === 'tru' && lx()?.deduct_hours === 5.5 && lx()?.fine === 0 && cv(X, XL)[0]?.deduct_hours === 5.5 && cv(X, XL)[0]?.fine === 0 && cv(X, XL)[0]?.reason === 'nho_ql' && /✓ Đã chọn: Trừ cả ca \(5,5 giờ\)/.test(txt(dong(X))),
       `C6. Đổi → Trừ cả ca: trừ 5,5 giờ (đủ giờ lịch), bỏ phạt (${JSON.stringify({ c: lx()?.nh_chon, f: lx()?.fine, t: lx()?.deduct_hours })} · ${txt(dong(X))})`);
     await bam(doiB(X), () => nut(X, 'khong')); await bam(nut(X, 'khong'), () => /✓ Đã chọn: Không trừ/.test(txt(dong(X)))); await sleep(200);
     L = await dsNh();
-    ok(lx()?.nh_chon === 'khong' && lx()?.fine === 0 && lx()?.deduct_hours === 0 && /✓ Đã chọn: Không trừ/.test(txt(dong(X))), `C7. Đổi → Không trừ: phạt 0, trừ 0 (${JSON.stringify({ c: lx()?.nh_chon, f: lx()?.fine, t: lx()?.deduct_hours })})`);
+    ok(lx()?.nh_chon === 'khong' && lx()?.fine === 0 && lx()?.deduct_hours === 0 && cv(X, XL)[0]?.reason === 'ma_chay' && /✓ Đã chọn: Không trừ/.test(txt(dong(X))), `C7. Đổi → Không trừ: phạt 0, trừ 0 (${JSON.stringify({ c: lx()?.nh_chon, f: lx()?.fine, t: lx()?.deduct_hours })})`);
     // ---- Z FULL TIME: Phạt một lần (chỉ phiếu đầu) → Đổi → Trừ cả ca (2,5 + 5,5)
     const zc = () => cv(Z, ZC)[0], zt = () => cv(Z, ZT)[0];
     await bam(nut(Z, 'phat'), () => /✓ Đã chọn: Phạt/.test(txt(dong(Z)))); await sleep(200);

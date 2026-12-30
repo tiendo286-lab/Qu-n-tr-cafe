@@ -42,7 +42,7 @@ export default async ({ sleep, out }) => {
     const sua = async (b, i) => { row(b, i).querySelector('[data-st]').click(); await wait(K, 60); await sleep(300); };
     const dien = async (k, v) => { const x = $(`[data-k="${k}"]`, K()); x.value = String(v); x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); }, bam = async (s, ms = 300) => { $(s, K()).click(); await sleep(ms); };
     for (const [sh, g] of [['Chiều', 2.5], ['Tối', 5.5]]) { await buoi(sh); await sua(0, 3); await dien('hv', E[4].id); ok(Number($('[data-k="hg"]', K())?.value) === g, `12. FULL TIME ca ${sh}: điền sẵn ${g} giờ (${$('[data-k="hg"]', K())?.value})`); await bam('[data-dong]'); }
-    await buoi('Chiều'); await sua(0, 5); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`, 500); if ($('[data-o="lam"]', K())) await bam('[data-o="lam"]'); await dien('why', 'sang quán kia');
+    await buoi('Chiều'); await sua(0, 5); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`, 500); if ($('[data-o="lam"]', K())) await bam('[data-o="lam"]'); if ($('[data-k="why"]', K())) await dien('why', 'sang quán kia');   // 30/12: khung Đổi cơ sở gọn không còn ô lý do sửa
     window.__CHAN237 = 'Chưa lưu: sửa như vậy thì giờ sai.'; const n0 = LOG('app_cv_doi_lam').length; await bam('[data-luu=""]', 1500);
     ok(LOG('app_cv_doi_lam').length === n0 + 1 && /giờ sai/.test(txt($('.dbs-e:not([hidden])', K()))) && (await eff(c0, 5))?.worked && !(await eff(c1, 5)), '13. máy chủ từ chối: khung báo lỗi, không quán nào đổi'); tran('14');
     window.__CHAN237 = null; await bam('[data-luu=""]', 2500); const q = LOG('app_cv_doi_lam').at(-1)?.[2];
