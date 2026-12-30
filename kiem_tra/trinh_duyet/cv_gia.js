@@ -84,6 +84,33 @@ export function makeCv(T, me) {
   const conThay = (id, h, x2) => !!h && (people(id).some((p) => p.employee_id === h && p.kind === 'ho_tro') || (!!x2 && (T.__eff(id).staff || []).some((s) => s.employee_id === h && s.worked)));
   const truCu = (id, e) => [...(T.cv_doi_lich || [])].reverse().find((l) => l.c_from_report === id && l.a_emp === e && !l.c_emp)?.tru_cu ?? null;
   const gioLich = (id) => { const w = SW[T.shift_reports.find((x) => x.id === id).shift]; return w ? (w[1] - w[0]) / 60 : 0; };
+  const FTW = { 'FULL TIME CA TỐI': [900, 1380], 'FULL TIME CA SÁNG': [405, 900] }, rep_ = (id) => T.shift_reports.find((x) => x.id === id);
+  const ftCa = (id, e) => { const r = rep_(id); return r ? (T.ft_lich || []).find((f) => f.e === e && f.d === r.work_date && f.b === r.branch_id && FTW[f.ft]) || null : null; };
+  const ftNhom = (id, e) => { const f = ftCa(id, e); if (!f) return null; const w = FTW[f.ft], r = rep_(id);
+    const L = T.shift_reports.filter((q) => q.branch_id === r.branch_id && q.work_date === r.work_date && SW[q.shift] && Math.min(SW[q.shift][1], w[1]) - Math.max(SW[q.shift][0], w[0]) > 0).sort((a, b) => SW[a.shift][0] - SW[b.shift][0] || a.id - b.id);
+    return L.length >= 2 ? L.map((q) => q.id) : null; };
+  const ftWin = (id, e) => { const w = FTW[ftCa(id, e).ft], s = SW[rep_(id).shift]; return [Math.max(w[0], s[0]), Math.min(w[1], s[1])]; };
+  const gioLichE = (id, e) => (ftCa(id, e) && SW[rep_(id).shift] ? ((w) => (w[1] - w[0]) / 60)(ftWin(id, e)) : gioLich(id));
+  const ftLoi = (id, e) => { const g = ftNhom(id, e); if (!g) return null; const r = rep_(id), [a, b] = ftWin(id, e);
+    for (const q of g.filter((x) => x !== id)) { const R = rep_(q); if (R.status !== 'hoan_thanh') continue; const s = (T.__eff(q).staff || []).find((z) => z.employee_id === e && z.worked); if (!s || !s.time_in || !s.time_out) continue;
+      const ti = mn(s.time_in); let t2 = mn(s.time_out); if (t2 <= ti) t2 += 1440;
+      if (Math.min(b, t2) - Math.max(a, ti) >= 30) return `Ca FULL TIME của ${emp(e).code} – ${emp(e).name}: phiếu Ca ${R.shift} ghi có làm ${s.time_in}–${s.time_out}, phiếu Ca ${r.shift} ghi nghỉ. Sửa nhân sự một trong hai phiếu cho đúng rồi mới duyệt.`; }
+    return null; };
+  const ftTt = (id, e) => { const g = ftNhom(id, e); if (!g) return null;
+    return { employee_id: e, ft: ftCa(id, e).ft, loi: ftLoi(id, e), parts: g.filter((q) => q !== id).map((q) => { const R = rep_(q), s = (T.__eff(q).staff || []).find((z) => z.employee_id === e), k = T.shift_covers.find((c) => c.report_id === q && c.absent_id === e);
+      return { report_id: q, shift: R.shift, status: R.status, lam: s ? !!s.worked : null, gio: s && s.worked && s.time_in ? `${s.time_in}–${s.time_out}` : null, reason: k?.reason || null, nh_chon: k?.nh_chon || null,
+        fine: k ? Number(k.fine || 0) : 0, deduct_hours: k ? Number(k.deduct_hours || 0) : 0, gio_lich: gioLichE(q, e), duyet: !!T.cover_reviews[q]?.ok_at }; }) }; };
+  const ftDongBo = (id, doi) => { const dau = {}; for (const c of T.shift_covers.filter((x) => x.report_id === id && x.absent_id)) if (!dau[c.absent_id]) dau[c.absent_id] = c;
+    for (const c of Object.values(dau)) { const g = ftNhom(id, c.absent_id); if (!g) continue;
+      if (doi.includes(c.absent_id)) for (const q of g) { if (q === id || rep_(q).status !== 'hoan_thanh' || !people(q).some((p) => p.employee_id === c.absent_id && p.kind === 'nghi')) continue;
+        const L = T.shift_covers.filter((k) => k.report_id === q && k.absent_id === c.absent_id);
+        if (!L.length) T.shift_covers.push({ id: Date.now() + Math.floor(Math.random() * 1e6), report_id: q, absent_id: c.absent_id, reason: c.reason, helper_id: null, helper_name: null, hours: 0, x2: false, fine: 0,
+          deduct_hours: c.reason === 'nho_ql' ? gioLichE(q, c.absent_id) : 0, note: 'Theo phần kia của ca FULL TIME', nh_chon: c.nh_chon || null });
+        else L.forEach((k, i) => { if (k.reason === c.reason && (k.nh_chon || null) === (c.nh_chon || null)) return;
+          Object.assign(k, { deduct_hours: c.reason !== 'nho_ql' || i ? 0 : k.reason === 'nho_ql' ? k.deduct_hours : gioLichE(q, c.absent_id), fine: c.reason === 'bo_ca' && k.reason === 'bo_ca' && !i ? k.fine : 0,
+            x2: !!k.x2 && c.reason !== 'doi_ca', reason: c.reason, nh_chon: c.nh_chon || null }); }); }
+      T.shift_covers.filter((k) => g.includes(k.report_id) && k.absent_id === c.absent_id && k.reason === 'bo_ca' && Number(k.fine) > 0)
+        .sort((a, b) => (a.report_id === id) - (b.report_id === id) || g.indexOf(a.report_id) - g.indexOf(b.report_id)).slice(1).forEach((k) => { k.fine = 0; }); } };
   const write = (id, items, partial) => {
     const mv = mvIds(id), first = {}; if (QT()) items = items.filter((i) => !(i.absent_id && mv.includes(i.absent_id)) && !(!i.absent_id && mv.includes(i.helper_id)));
     const P = people(id);
@@ -92,12 +119,16 @@ export function makeCv(T, me) {
     { const hs = items.filter((i) => i.helper_id).map((i) => i.helper_id); if (new Set(hs).size !== hs.length) throw new Error('Người làm thay này đã được chọn cho người nghỉ khác trong ca. Mỗi người hỗ trợ chỉ gắn với 1 dòng.'); }
     if (!partial) for (const p of P.filter((x) => x.kind === 'nghi')) if (!items.some((i) => i.absent_id === p.employee_id && i.reason)) throw new Error('Còn người nghỉ chưa chọn lý do.');
     if (!partial) for (const p of P.filter((x) => x.kind === 'ho_tro')) if (!items.some((i) => i.helper_id === p.employee_id)) throw new Error('Còn người hỗ trợ chưa gắn vào dòng nào.');
+    const cu = T.shift_covers.filter((c) => c.report_id === id), dau0 = (L, e) => L.find((c) => c.absent_id === e);   // tệp 366
+    items = items.map((i) => { const o = i.absent_id ? cu.find((c) => c.absent_id === i.absent_id && c.nh_chon) : null; return o && ['nghi_han', o.reason].includes(i.reason) ? { ...i, reason: o.reason, nh_chon: o.nh_chon } : { ...i, nh_chon: null }; });
     T.shift_covers = T.shift_covers.filter((c) => c.report_id !== id).concat(items.map((i, k) => { const h = Number(i.hours ?? (P.find((p) => p.employee_id === i.helper_id) || {}).hours ?? 0);
-      return { id: Date.now() + k, report_id: id, absent_id: i.absent_id || null, reason: i.reason, helper_id: i.helper_id || null, helper_name: i.helper_id ? null : i.helper_name || null, hours: h, x2: !!i.x2 && i.reason !== 'doi_ca' && !mv.includes(i.helper_id), fine: i.reason === 'bo_ca' && !first[i.absent_id] ? 200000 : 0,
-        deduct_hours: ((v) => { first[i.absent_id] = 1; return v; })(i.reason !== 'nho_ql' || (QT() && first[i.absent_id]) ? 0 : truCu(id, i.absent_id) ?? (QT() ? gioLich(id) : h)) }; }));
+      return { id: Date.now() + k, report_id: id, absent_id: i.absent_id || null, reason: i.reason, nh_chon: i.nh_chon || null, helper_id: i.helper_id || null, helper_name: i.helper_id ? null : i.helper_name || null, hours: h, x2: !!i.x2 && i.reason !== 'doi_ca' && !mv.includes(i.helper_id), fine: i.reason === 'bo_ca' && !first[i.absent_id] ? 200000 : 0,
+        deduct_hours: ((v) => { first[i.absent_id] = 1; return v; })(i.reason !== 'nho_ql' || (QT() && first[i.absent_id]) ? 0 : truCu(id, i.absent_id) ?? (QT() || ftCa(id, i.absent_id) ? gioLichE(id, i.absent_id) : h)) }; }));
+    { const moi = T.shift_covers.filter((c) => c.report_id === id); const doi = [...new Set(moi.filter((c) => c.absent_id).map((c) => c.absent_id))].filter((e) => { const a = dau0(moi, e), b = dau0(cu, e); return !b || b.reason !== a.reason || (b.nh_chon || null) !== (a.nh_chon || null); });
+      ftDongBo(id, doi); }
   };
   // 30/12 (anh Tiến, bản thử): "Nghỉ hẳn" — ca được duyệt thì người nghỉ thành Ngừng làm từ ngày của ca (như nút Ngừng làm ở trang Nhân viên). Không phạt, không trừ: Chủ chọn sau ở Đối soát lương HRM.
-  const nghiHan = (id) => { const r = T.shift_reports.find((x) => x.id === id); for (const c of T.shift_covers.filter((x) => x.report_id === id && x.reason === 'nghi_han' && x.absent_id)) { const e = T.employees.find((x) => x.id === c.absent_id); if (e && e.status !== 'Ngừng làm') { e.status = 'Ngừng làm'; e.stopped_at = `${r.work_date} 00:00:00`; } } };
+  const nghiHan = (id) => { const r = T.shift_reports.find((x) => x.id === id); for (const c of T.shift_covers.filter((x) => x.report_id === id && (x.reason === 'nghi_han' || x.nh_chon) && x.absent_id)) { const e = T.employees.find((x) => x.id === c.absent_id); if (e && e.status !== 'Ngừng làm') { e.status = 'Ngừng làm'; e.stopped_at = `${r.work_date} 00:00:00`; } } };
   // tệp 194: ca đã phân loại đủ và mọi dòng là Đổi ca → đã duyệt luôn
   const autoOk = (id) => { const rows = T.shift_covers.filter((c) => c.report_id === id); if (state(id) === 'cho_duyet' && !gioDo(id).length && rows.length && rows.every((c) => c.reason === 'doi_ca')) T.cover_reviews[id] = { ...T.cover_reviews[id], ok_at: now(), ok_note: 'Đổi ca — không cần Chủ duyệt' }; };
   const isOwner = ['chu', 'ql_tong'].includes(me.role); /* tệp 220: Quản lý tổng duyệt ngang Chủ */ const canCls = ['chu', 'ql_tong'].includes(me.role);
@@ -139,7 +170,8 @@ export function makeCv(T, me) {
     app_cv_get({ p_id }) {
       const r = T.shift_reports.find((x) => x.id === p_id); const rv = T.cover_reviews[p_id] || {};
       const workers = (T.__eff(p_id).staff || []).filter((s) => s.worked && (s.source === 'lich' || mvIds(p_id).includes(s.employee_id))).map((s) => ({ employee_id: s.employee_id, code: emp(s.employee_id).code, name: emp(s.employee_id).name, hours: gioChia(p_id, s) }));
-      return { ver: cvVer(p_id), state: state(p_id), can_classify: canCls, is_owner: isOwner, open: true, recon_status: r.recon_status, people: people(p_id), workers, fine: 200000, moved: mvIds(p_id), gio_lich: QT() ? Object.fromEntries(people(p_id).filter((p) => p.kind === 'nghi').map((p) => [p.employee_id, gioLich(p_id)])) : {},
+      return { ver: cvVer(p_id), state: state(p_id), can_classify: canCls, is_owner: isOwner, open: true, recon_status: r.recon_status, people: people(p_id), workers, fine: 200000, moved: mvIds(p_id), ft: people(p_id).filter((p) => p.kind === 'nghi').map((p) => ftTt(p_id, p.employee_id)).filter(Boolean),
+        gio_lich: QT() || people(p_id).some((p) => p.kind === 'nghi' && ftCa(p_id, p.employee_id)) ? Object.fromEntries(people(p_id).filter((p) => p.kind === 'nghi').map((p) => [p.employee_id, gioLichE(p_id, p.employee_id)])) : {},
         rows: T.shift_covers.filter((c) => c.report_id === p_id).map(js), set_by: rv.set_at ? me.name : null, set_at: rv.set_at || null, ok_by: rv.ok_at ? 'admin – Chủ' : null, ok_at: rv.ok_at || null, ok_note: rv.ok_note || null };
     },
     // tệp 186: lưu riêng 1 người, giữ dòng đã lưu của người khác; đủ người thì như Lưu cả ca
@@ -172,9 +204,12 @@ export function makeCv(T, me) {
     },
     app_cv_approve({ p_id, p_items, p_note }) {
       if (!isOwner) throw new Error('Chỉ Chủ / Quản lý tổng duyệt nghỉ / làm thay.');
-      p_items = cvKiem(p_id, p_items); if (p_items) write(p_id, p_items);
-      if (['chua_phan_loai', 'lech'].includes(state(p_id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.');   // như máy chủ
-      if (state(p_id) !== 'khong_can') chan(p_id);   // tệp 227
+      p_items = cvKiem(p_id, p_items); const s0 = JSON.stringify([T.shift_covers, T.cover_reviews]);   // như máy chủ: lỗi giữa chừng → không lưu gì (cả phần FULL TIME đã ghi sang phiếu kia)
+      try { if (p_items) write(p_id, p_items);
+        if (['chua_phan_loai', 'lech'].includes(state(p_id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.');   // như máy chủ
+        if (state(p_id) !== 'khong_can') chan(p_id);   // tệp 227
+        { const m = [...new Set(T.shift_covers.filter((c) => c.report_id === p_id && c.absent_id).map((c) => c.absent_id))].map((e) => ftLoi(p_id, e)).filter(Boolean); if (m.length) throw new Error(m.join(' ')); }   // tệp 366
+      } catch (e) { [T.shift_covers, T.cover_reviews] = JSON.parse(s0); throw e; }
       T.cover_reviews[p_id] = { ...(T.cover_reviews[p_id] || {}), set_at: now(), ok_at: now(), ok_note: p_note || null }; ghiLog(p_id, 'duyet'); nghiHan(p_id);
       return state(p_id);
     },
@@ -184,6 +219,7 @@ export function makeCv(T, me) {
       const s0 = JSON.stringify([T.shift_covers, T.cover_reviews]); const kq = [];
       for (const x of p_items) { const r = T.shift_reports.find((q) => q.id === x.id); try { if (r.work_date !== p_date || r.shift !== p_shift) throw new Error('Ca không thuộc buổi đang duyệt — tải lại trang.');
         write(x.id, x.items); if (['chua_phan_loai', 'lech'].includes(state(x.id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.'); chan(x.id);
+        { const m = [...new Set(T.shift_covers.filter((c) => c.report_id === x.id && c.absent_id).map((c) => c.absent_id))].map((e) => ftLoi(x.id, e)).filter(Boolean); if (m.length) throw new Error(m.join(' ')); }   // tệp 366
         T.cover_reviews[x.id] = { set_at: now(), ok_at: now() }; ghiLog(x.id, 'duyet'); kq.push({ id: x.id, state: state(x.id) }); if (window.__MOLAI === x.id) r.recon_status = 'mo_lai'; }
       catch (e) { [T.shift_covers, T.cover_reviews] = JSON.parse(s0); throw new Error(`Chưa duyệt ca nào. ${bcode(r.branch_id)} ca ${r.shift}: ${e.message}`); } }
       p_items.forEach((x) => nghiHan(x.id));   // 30/12: cả buổi duyệt xong mới cho Ngừng làm

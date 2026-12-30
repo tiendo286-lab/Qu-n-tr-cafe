@@ -49,6 +49,13 @@ const CHIPS = [['tu_tim', 'Tự tìm người thay', 'không trừ'], ['nho_ql',
 // 30/12 (anh Tiến): "Nghỉ hẳn" = nghỉ việc luôn — duyệt xong web cho Ngừng làm từ ngày của ca; không cần lý do; tiền ca đó Chủ chọn sau ở Đối soát lương HRM.
 // Chỉ hiện cho người có quyền Quản lý nhân viên (quyền của nút Ngừng làm ở trang Nhân viên) — không mở thêm quyền.
 const NH = ['nghi_han', 'Nghỉ hẳn', 'nghỉ việc'], NH_OPT = ['nghi_han', 'Nghỉ hẳn (nghỉ việc) — Chủ chọn tiền sau'], coNH = (r0) => can('quan_ly_nhan_vien') || r0 === 'nghi_han';
+// tệp 366: Nghỉ hẳn Chủ đã chọn tiền (máy chủ đổi lý do sang lý do thường, ghi dấu nh_chon)
+const NHC = { phat: 'phạt 200.000đ', tru: 'trừ cả ca', khong: 'không trừ' };
+// tệp 366 (anh Tiến 30/12 "Một ca, tính một lần"): người nghỉ có ca FULL TIME nằm trên hai phiếu — tình trạng phần kia do máy chủ gửi (C.ft)
+const ftOf = (C, eid) => (C?.ft || []).find((f) => f.employee_id === eid) || null;
+const ftLy = (f) => { const p = (f?.parts || []).find((q) => q.reason); return p ? (p.nh_chon ? 'nghi_han' : p.reason) : ''; };
+const ftTheo = (f) => (f?.parts || []).filter((p) => p.lam === false && p.status === 'hoan_thanh');   // phần kia cũng ghi nghỉ, đã chốt xong → tự theo lý do chọn ở đây
+const ftPhat = (f) => (f?.parts || []).find((p) => p.reason === 'bo_ca' && Number(p.fine) > 0) || null;
 const TABS = [['cho', 'Chờ phân loại'], ['duyet', 'Chờ duyệt'], ['xong', 'Đã duyệt']];
 const NHAN = { chua_phan_loai: 'Chưa phân loại', cho_duyet: 'Chờ duyệt', lech: 'Nhân sự đã đổi' };   // nhãn đầu cột của ca đang chờ
 const STYLE = html`<style>
@@ -132,6 +139,8 @@ const STYLE = html`<style>
   .x2p-pp.ql { outline: 2px dashed #7a3b73; outline-offset: -1px; } .x2p-pp.nl { outline: 2px solid #0f6b6b; outline-offset: -1px; } .x2p-pp.bo { background: #f2ebe1; color: var(--muted); } .x2p-pp.bo > span:nth-child(2) { text-decoration: line-through; }
   .x2p-nhan { border: 1px solid #7a3b73; background: #f3e6f1; color: #7a3b73; border-radius: 6px; font: inherit; font-size: 11px; font-weight: 700; padding: 1px 7px; min-height: 24px; cursor: pointer; white-space: nowrap; } .x2p-nhan.t { border-color: #0f6b6b; background: #dff1f0; color: #0f6b6b; }
   .x2p-nct { flex: 1 1 100%; border: 1px solid #7a3b73; background: #f3e6f1; color: var(--ink); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 400; } .x2p-nct.t { border-color: #0f6b6b; background: #dff1f0; } .x2p-nct[hidden] { display: none; }
+  .x2p-ft { border: 1px solid #c7d2e0; background: #f6f8fb; color: #1e293b; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 4px 0; overflow-wrap: anywhere; }
+  .x2p-ft.bad { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
   .x2p-gy2 { border: 1px solid #1e4468; background: #fff; color: #1e4468; border-radius: 8px; padding: 6px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 5px; }
   .x2p-gy2 .toolbar { gap: 6px; flex-wrap: wrap; }
   .x2p-buoi3 { display: flex; flex-direction: column; gap: 8px; }
@@ -281,11 +290,12 @@ export async function render({ params, embed }) {
             <label class="cv-x2"><input type="checkbox" class="check cv-x" ${x2 ? 'checked' : ''}> x2</label>${first ? '' : html`<button type="button" class="btn sm secondary" data-delh aria-label="Bỏ người thay này">✕</button>`}
             ${mvkHtml(r, a, null)}</div>`;
     return html`${absents.map((a) => { const x = rowOf(a.employee_id) || {}; const au = autoOf(a.employee_id); const hs = x.helper_id || (x.outsider ? 'ngoai' : '') || (au ? au.employee_id : '');
+        const f = ftOf(C, a.employee_id), ly0 = x.nh_chon ? 'nghi_han' : x.reason || ftLy(f) || '';   // tệp 366
         return html`${hd(a.employee_id, true)}<div class="cv-a" data-absent="${a.employee_id}" ${r.swap?.[a.employee_id] != null ? 'data-swap' : ''}>
           <div class="cv-grid"><strong>${a.code} – ${a.name}</strong> <span class="pill off">Nghỉ</span>
-            <div class="x2p-rs" role="group" aria-label="Lý do nghỉ của ${a.code}">${[...CHIPS, ...(coNH(x.reason) ? [NH] : [])].map(([k, l, h]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : k === 'nghi_han' ? 'nh' : ''}" data-rs="${k}">${l} <small>${h}</small></button>`)}${board ? html`<button type="button" class="x2p-chip" data-dcs="${r.id}:${a.employee_id}" data-d="${r.date}">⇄ Đổi cơ sở</button>` : ''}</div>
-            <select class="input sm cv-reason" aria-label="Lý do nghỉ của ${a.code}"><option value="">— Chọn lý do —</option>${[...REASONS, ...(x.reason === 'doi_ca' ? [REASON_CU] : []), ...(coNH(x.reason) ? [NH_OPT] : [])].map(([k, l]) => html`<option value="${k}" ${x.reason === k ? 'selected' : ''}>${l}</option>`)}</select></div>
-          ${gyHtml(r, a.employee_id)}
+            <div class="x2p-rs" role="group" aria-label="Lý do nghỉ của ${a.code}">${[...CHIPS, ...(coNH(ly0) ? [NH] : [])].map(([k, l, h]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : k === 'nghi_han' ? 'nh' : ''}" data-rs="${k}">${l} <small>${h}</small></button>`)}${board ? html`<button type="button" class="x2p-chip" data-dcs="${r.id}:${a.employee_id}" data-d="${r.date}">⇄ Đổi cơ sở</button>` : ''}</div>
+            <select class="input sm cv-reason" aria-label="Lý do nghỉ của ${a.code}"><option value="">— Chọn lý do —</option>${[...REASONS, ...(ly0 === 'doi_ca' ? [REASON_CU] : []), ...(coNH(ly0) ? [NH_OPT] : [])].map(([k, l]) => html`<option value="${k}" ${ly0 === k ? 'selected' : ''}>${l}</option>`)}</select></div>
+          ${gyHtml(r, a.employee_id)}${ftHtml(f)}
           <div class="st-meta x2p-tru" data-gio="${C.gio_lich?.[a.employee_id] ?? ''}" hidden></div>
           ${line(hs, x.outsider ? x.helper_name || x.helper || '' : '', x.hours ?? (au ? au.hours : '') ?? '', x.x2, a, true)}
           ${moreOf(a.employee_id).map((y) => line(y.helper_id || 'ngoai', y.outsider ? y.helper_name || y.helper || '' : '', y.hours ?? '', y.x2, a, false))}
@@ -300,8 +310,18 @@ export async function render({ params, embed }) {
       ${helpers.filter((h) => used.has(String(h.employee_id))).map((h) => hd(h.employee_id, false))}${board && r._ctx ? r._ctx.post : ''}
       ${absents.length > 1 ? html`<div class="st-meta">Ca có ${absents.length} người nghỉ — chọn tay người làm thay cho từng người.</div>` : ''}`;
   };
+  // tệp 366: lý do ở ca đã duyệt — Nghỉ hẳn Chủ đã chọn tiền; Bỏ ca của ca FULL TIME mà phạt nằm ở phần kia
+  const lyXem = (C, x) => { if (x.nh_chon) return `Nghỉ hẳn — Chủ đã chọn ${NHC[x.nh_chon] || x.nh_chon}`;
+    if (x.reason !== 'bo_ca' || C.rows.filter((y) => y.absent_id === x.absent_id).some((y) => Number(y.fine) > 0)) return x.reason_label;
+    const p = ftPhat(ftOf(C, x.absent_id)); return p ? `Bỏ ca — phạt 200.000đ đã tính ở phần ${p.shift} của ca FULL TIME` : 'Bỏ ca — không phạt'; };
+  // tệp 366: dòng "Ca FULL TIME" dưới tên người nghỉ — phần kia đang thế nào; hai phiếu ghi lệch thì đỏ (máy chủ chặn duyệt)
+  const ftPhan = (p) => p.status !== 'hoan_thanh' ? 'phiếu đang chốt' : p.lam === true ? `có làm ${p.gio || ''}`.trim() : p.lam !== false ? 'không có trong phiếu'
+    : !p.reason ? 'nghỉ, chưa chọn lý do' : `nghỉ — ${p.nh_chon ? `nghỉ hẳn, Chủ đã chọn ${NHC[p.nh_chon] || p.nh_chon}` : `${LY_NGAN[p.reason] || p.reason}${Number(p.fine) > 0 ? ', phạt 200.000đ' : Number(p.deduct_hours) > 0 ? `, trừ ${hrs(p.deduct_hours)} giờ` : p.reason === 'bo_ca' ? ', phạt tính ở phần này' : ', không trừ'}`}${p.duyet ? ' (đã duyệt)' : ''}`;
+  const ftHtml = (f) => { if (!f) return ''; const theo = ftTheo(f), ph = ftPhat(f), tru = theo.reduce((t, p) => t + Number(p.reason === 'nho_ql' ? p.deduct_hours : p.gio_lich || 0), 0);
+    return html`<div class="x2p-ft ${f.loi ? 'bad' : ''}" data-loi="${f.loi ? '1' : ''}" data-theo="${theo.map((p) => p.shift).join(' + ')}" data-phat="${ph ? ph.shift : ''}" data-tru="${theo.length ? tru : ''}">
+      ${f.loi ? html`<b>⛔ ${f.loi}</b>` : html`<b>${f.ft}</b> · ${f.parts.map((p, i) => html`${i ? ' · ' : ''}phần ${p.shift}: ${ftPhan(p)}`)}${theo.length ? html`<div class="st-meta">Lý do chọn ở đây áp luôn cho phần ${theo.map((p) => p.shift).join(' + ')}; Bỏ ca chỉ phạt 200.000đ một lần cho cả ca.</div>` : ''}`}</div>`; };
   const readOnly = (r) => html`${r.C.rows.map((x) => html`<div>
-      ${x.absent ? html`<strong>${x.absent}</strong> nghỉ · ${x.reason_label}` : html`<strong>${x.helper}</strong> · ${x.reason_label}`}
+      ${x.absent ? html`<strong>${x.absent}</strong> nghỉ · ${lyXem(r.C, x)}` : html`<strong>${x.helper}</strong> · ${x.reason_label}`}
       ${x.absent && x.helper ? html`<div>Người làm thay: <strong>${x.helper}</strong>${x.outsider ? ' (người ngoài quán)' : ''} · ${hrs(x.hours)} giờ</div>` : ''}
       <div>${x.helper ? html`Đãi ngộ: <strong>${x.x2 ? 'x2 lương' : 'lương thường'}</strong>` : ''}${Number(x.deduct_hours) > 0 ? html` · <span class="x2p-err">${x.absent} bị trừ ${hrs(x.deduct_hours)} giờ</span>` : ''}</div>
       ${x.absent && x.helper_id && isMvId(r, x.helper_id) ? mvkHtml(r, { employee_id: x.absent_id, name: x.absent }, x) : ''}
@@ -338,9 +358,13 @@ export async function render({ params, embed }) {
   const x2kCho = (p, bid, d, sh) => { if (!(canClassify || isOwner) || !p.rid || !d) return ''; const x = ((dongBy[d] || {})[p.rid] || []).find((y) => y.helper_id === p.id && y.absent_id);
     return html`<span class="x2p-x2kn" hidden data-x2kn data-e="${p.id}" data-d="${d}" data-lam="${x ? '1' : ''}" data-cs="${bname(bid)}" data-ca="${sh}" data-gio="${x ? x.hours ?? p.hours ?? '' : p.hours ?? ''}" data-thay="${x ? tenKo(x.absent) : ''}" data-ten="${p.label}"></span>`; };
   // 30/12 (anh Tiến: "ghi rõ nghỉ bị sao"): lý do nghỉ kèm hậu quả — "Bỏ ca — phạt 200.000đ", "Nhờ quản lý tìm người — trừ 5,75 giờ", "Tự tìm người thay — không trừ"
-  const lyHau = (ly, lab, tru) => ly === 'nghi_han' ? 'Nghỉ hẳn — đã cho Ngừng làm · tiền ca này Chủ chọn ở Đối soát lương HRM' : `${String(lab || LY_NGAN[ly] || ly || '').replace(/\s*\(.*\)\s*$/, '').trim()} — ${ly === 'bo_ca' ? 'phạt 200.000đ' : tru ? `trừ ${hrs(tru)} giờ` : 'không trừ'}`;
+  // tệp 366: phạt = số phạt thật của người đó ở phiếu này (ca FULL TIME chỉ phạt một lần — phần không mang tiền ghi rõ); Nghỉ hẳn Chủ đã chọn thì ghi lựa chọn
+  const lyHau = (ly, lab, tru, fine = null, nhc = null, phatKia = false) => nhc ? `Nghỉ hẳn — Chủ đã chọn ${NHC[nhc] || nhc}` : ly === 'nghi_han' ? 'Nghỉ hẳn — đã cho Ngừng làm · tiền ca này Chủ chọn ở Đối soát lương HRM'
+    : `${String(lab || LY_NGAN[ly] || ly || '').replace(/\s*\(.*\)\s*$/, '').trim()} — ${ly === 'bo_ca' ? (fine != null && !Number(fine) ? (phatKia ? 'phạt 200.000đ tính một lần ở phần kia của ca FULL TIME' : 'không phạt') : 'phạt 200.000đ') : tru ? `trừ ${hrs(tru)} giờ` : 'không trừ'}`;
   const nhanCa = (rid, eid, d, nghi) => { const R = (dongBy[d] || {})[rid] || [];
-    if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper), tru = L.reduce((t, x) => t + Number(x.deduct_hours || 0), 0); return ` · ${lyHau(L[0].reason, L[0].reason_label, tru)}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
+    if (nghi) { const L = R.filter((x) => x.absent_id === eid); if (!L.length) return null; const hs = L.filter((x) => x.helper), tru = L.reduce((t, x) => t + Number(x.deduct_hours || 0), 0), fi = L.reduce((t, x) => t + Number(x.fine || 0), 0);
+      const kia = L[0].reason === 'bo_ca' && !fi && Object.entries(dongBy[d] || {}).some(([k, rs]) => Number(k) !== rid && (rs || []).some((y) => y.absent_id === eid && y.reason === 'bo_ca' && Number(y.fine) > 0));
+      return ` · ${lyHau(L[0].reason, L[0].reason_label, tru, fi, L[0].nh_chon, kia)}${hs.length ? ` · ${hs.map((x) => `${x.outsider ? x.helper : tenKo(x.helper)} nhận ca${x.x2 ? ', x2' : ''}`).join('; ')}` : ''}`; }
     const x = R.find((y) => y.helper_id === eid && y.absent_id); if (x) return `${x.x2 ? 'x2 · ' : ''}nhận ca từ ${tenKo(x.absent)} (${LY_NGAN[x.reason] || x.reason_label})`;
     const z = R.find((y) => y.helper_id === eid && !y.absent_id), cu = z ? thayCu(rid, eid) : null; return z ? `${z.x2 ? 'x2 · ' : ''}${cu ? `làm hộ · trước nhận ca từ ${cu.a_name}` : 'làm hộ do quản lý yêu cầu'}` : null; };
   // tệp 232: người này từng nhận ca của người đã đổi sang quán khác (lần đổi sau cùng)
@@ -377,7 +401,8 @@ export async function render({ params, embed }) {
   else if (board) { if (free(params.ca || '')) gcur = params.ca; if (!gkeys().includes(gcur) && !(params.ca && gcur === params.ca)) gcur = gkeys()[0] || doneKeys().sort(gcmp).pop() || ''; await loadRoster(gcur.split('|')[0]); }
   const caHtml = (r) => {
     if (!r.C || r.C.error) return html`<div class="cv-row x2p-ca" data-id="${r.id}"><span></span><div class="x2p-body"><div class="x2p-t">${caTitle(r)}</div><div class="x2p-err">Không đọc được ca: ${r.C?.error || ''}</div></div></div>`;
-    const C = r.C, ed = editable(r), dos = loiOf(r.id, r.date), chan = dos.length ? html`<div class="x2p-chan">Còn ${dos.length} người sai giờ — sửa giờ xong mới duyệt được.</div>` : '';
+    const C = r.C, ed = editable(r), dos = loiOf(r.id, r.date), ftl = (C.ft || []).filter((f) => f.loi), cam = dos.length + ftl.length;   // tệp 366: ca FULL TIME hai phiếu lệch
+    const chan = cam ? html`${dos.length ? html`<div class="x2p-chan">Còn ${dos.length} người sai giờ — sửa giờ xong mới duyệt được.</div>` : ''}${ftl.length ? html`<div class="x2p-chan ft">Ca FULL TIME hai phiếu ghi lệch — sửa nhân sự một trong hai phiếu xong mới duyệt được.</div>` : ''}` : '';
     const pill = r.done ? html`<span class="pill warn">Đã duyệt — đang sửa lại</span>` : tab === 'xong' ? html`<span class="pill ok">${String(C.ok_note || '').startsWith('Đổi ca') ? 'Đổi ca — không cần duyệt' : 'Đã duyệt'}</span>${r.complaint ? html` <span class="pill off">Có khiếu nại</span>` : ''}`
       : C.state === 'lech' ? html`<span class="pill warn">Nhân sự đã đổi — phân loại lại</span>` : C.state === 'cho_duyet' ? html`<span class="pill warn">Chờ duyệt</span>` : html`<span class="pill warn">Chưa phân loại</span>`;
     const pick = tab !== 'xong' && ed && !board && !r.done ? html`<input type="checkbox" class="check x2p-pick" ${ticked.has(r.id) ? 'checked' : ''} aria-label="Chọn ca ${caTitle(r)}">` : html`<span></span>`;
@@ -387,12 +412,13 @@ export async function render({ params, embed }) {
       ${ed ? editor(r) : readOnly(r)}
       ${C.set_at ? html`<div class="st-meta">Phân loại: ${C.set_by || ''} ${dt(C.set_at)}${C.ok_at ? html` · Duyệt: ${C.ok_by || ''} ${dt(C.ok_at)}` : ''}</div>` : ''}
       ${!C.open ? html`<div class="st-meta">Tháng đã chốt — chỉ xem.</div>` : ''}
+      ${tab === 'xong' && isOwner && C.open && editing.has(r.id) && ftl.length ? chan : ''}
       ${tab === 'xong' && isOwner && C.open ? (editing.has(r.id)
-        ? html`<div class="x2p-foot"><button type="button" class="btn sm secondary" data-undo="${r.id}">Huỷ</button><button type="button" class="btn sm" data-reok="${r.id}">Duyệt lại</button></div>`
+        ? html`<div class="x2p-foot"><button type="button" class="btn sm secondary" data-undo="${r.id}">Huỷ</button><button type="button" class="btn sm" data-reok="${r.id}" ${ftl.length ? 'disabled' : ''}>Duyệt lại</button></div>`
         : html`<div class="x2p-foot"><button type="button" class="btn sm secondary" data-edit="${r.id}">Sửa</button></div>`) : ''}
       ${ed && (r.done || (tab === 'duyet' && isOwner)) ? chan : ''}
-      ${r.done && ed ? html`<div class="x2p-foot"><button type="button" class="btn sm secondary" data-undo="${r.id}">Huỷ</button><button type="button" class="btn sm" data-reok="${r.id}" ${dos.length ? 'disabled' : ''}>Duyệt lại</button></div>` : ''}
-      ${tab !== 'xong' && ed && !r.done && !together(r) ? html`<div class="x2p-foot"><button type="button" class="btn sm" data-one="${tab === 'duyet' && isOwner ? 'ok' : 'save'}" ${dos.length && tab === 'duyet' && isOwner ? 'disabled' : ''}>${tab === 'duyet' && isOwner ? 'Duyệt ca này' : 'Lưu ca này'}</button></div>` : ''}
+      ${r.done && ed ? html`<div class="x2p-foot"><button type="button" class="btn sm secondary" data-undo="${r.id}">Huỷ</button><button type="button" class="btn sm" data-reok="${r.id}" ${cam ? 'disabled' : ''}>Duyệt lại</button></div>` : ''}
+      ${tab !== 'xong' && ed && !r.done && !together(r) ? html`<div class="x2p-foot"><button type="button" class="btn sm" data-one="${tab === 'duyet' && isOwner ? 'ok' : 'save'}" ${cam && tab === 'duyet' && isOwner ? 'disabled' : ''}>${tab === 'duyet' && isOwner ? 'Duyệt ca này' : 'Lưu ca này'}</button></div>` : ''}
       <div class="x2p-err" hidden></div></div></div>`;
   };
 
@@ -649,6 +675,7 @@ export async function render({ params, embed }) {
           if (kind === 'ok') st = await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' });
           else st = await rpc('app_cv_save', { p_id: r.id, p_items: kem(el, r) });
         } catch (e) { mark(el, e.message); return false; }
+        await lamMoiFt(r);   // tệp 366
         const auto = kind === 'save' && st === 'da_duyet';   // tệp 194: ca toàn Đổi ca → xong luôn, khỏi duyệt
         if (kind === 'save' && tab === 'duyet' && !auto) {   // vẫn ở Chờ duyệt → chỉ vẽ lại khung ca
           const C = await rpc('app_cv_get', { p_id: r.id }).catch(() => null); if (C) { r.C = C; redrawCa(r); } else mark(el, '');
@@ -657,6 +684,9 @@ export async function render({ params, embed }) {
         leave(r, auto ? 'ok' : kind); return auto ? 'doi_ca' : 'roi';
       }
       const kindOf = (btn, k) => { const f = btn.dataset.force; delete btn.dataset.force; return f || k; };
+      // tệp 366: phiếu kia của ca FULL TIME vừa được máy chủ đổi theo — đọc lại để thẻ đó không giữ bản cũ (lưu bản cũ sẽ bị báo "có người vừa sửa")
+      async function lamMoiFt(r) { const ids = [...new Set((r?.C?.ft || []).flatMap((f) => (f.parts || []).map((p) => p.report_id)))].filter((id) => id !== r.id && card(id) && rowById(id));
+        for (const id of ids) { const r2 = rowById(id), C2 = await rpc('app_cv_get', { p_id: id }).catch(() => null); if (C2 && card(id)) { r2.C = C2; redrawCa(r2); } } }
       async function oneCa(r, btn) {
         const kind = kindOf(btn, btn.dataset.one); btn.disabled = true;
         const done = await doCa(r, kind); if (btn.isConnected) btn.disabled = false;
@@ -686,8 +716,9 @@ export async function render({ params, embed }) {
         const btn = $('#x2p-buoi', list), note = $('#x2p-bn', list); if (!btn) return;
         const rs = buoiRows(), thieu = rs.reduce((t, r) => t + $$('.cv-a', card(r.id)).filter((b) => problemOf(b)).length, 0), [d, sh] = gcur.split('|'), do1 = ng(d).gio.filter((g) => g.shift === sh), dos = do1.length;   // cả buổi, kể cả ca tự xong không nằm trong danh sách chờ
         btn.closest('.x2p-buoi').hidden = rs.length < 2;   // còn một ca thì nút Duyệt ca này là đủ
-        btn.textContent = `Duyệt cả buổi (${rs.length} ca)`; btn.disabled = !rs.length || thieu > 0 || dos > 0;
-        note.textContent = dos ? `Còn ${dos} chỗ sai giờ${noi(do1)} — sửa giờ xong mới duyệt cả buổi được.` : thieu ? `Còn ${thieu} người chưa đủ lý do.` : rs.length ? 'Mọi người đã có lý do, không còn giờ sai.' : '';
+        const ftn = rs.reduce((t, r) => t + (r.C?.ft || []).filter((f) => f.loi).length, 0);   // tệp 366
+        btn.textContent = `Duyệt cả buổi (${rs.length} ca)`; btn.disabled = !rs.length || thieu > 0 || dos > 0 || ftn > 0;
+        note.textContent = dos ? `Còn ${dos} chỗ sai giờ${noi(do1)} — sửa giờ xong mới duyệt cả buổi được.` : ftn ? `Còn ${ftn} người FULL TIME hai phiếu ghi lệch — sửa nhân sự xong mới duyệt cả buổi được.` : thieu ? `Còn ${thieu} người chưa đủ lý do.` : rs.length ? 'Mọi người đã có lý do, không còn giờ sai.' : '';
       }
       // Duyệt xong máy chủ xét lại phần tiền; ca bị mở lại vì tiền thì nói rõ (phần nghỉ vẫn đã duyệt).
       async function moLai(rs) {
@@ -696,7 +727,7 @@ export async function render({ params, embed }) {
       }
       async function duyetBuoi(btn) {
         const rs = buoiRows(); if (!rs.length) return;
-        for (const r of rs) { const m = problem(card(r.id)); mark(card(r.id), m); if (m) { flashNow(`${caTitle(r)}: ${m} Chưa duyệt ca nào.`, 'error'); return; } }
+        for (const r of rs) { const m = problem(card(r.id)) || ((r.C?.ft || []).find((f) => f.loi)?.loi || ''); mark(card(r.id), m); if (m) { flashNow(`${caTitle(r)}: ${m} Chưa duyệt ca nào.`, 'error'); return; } }
         if (!hoiNH(rs.map((r) => card(r.id)).filter(Boolean))) return;
         const [d, sh] = gcur.split('|'); btn.disabled = true;
         try { await rpc('app_cv_approve_buoi', { p_date: d, p_shift: sh, p_items: rs.map((r) => ({ id: r.id, items: kem(card(r.id), r) })) }); }

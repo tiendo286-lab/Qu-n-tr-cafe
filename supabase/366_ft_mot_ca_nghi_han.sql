@@ -94,7 +94,7 @@ as $function$
         'lam', (select coalesce((s ->> 'worked')::boolean, true) from jsonb_array_elements(public.app__ca_staff(q.id)) s where (s ->> 'employee_id')::bigint = p_emp limit 1),
         'gio', (select nullif(concat_ws('–', s ->> 'time_in', s ->> 'time_out'), '') from jsonb_array_elements(public.app__ca_staff(q.id)) s
                  where (s ->> 'employee_id')::bigint = p_emp and coalesce((s ->> 'worked')::boolean, true) limit 1),
-        'reason', k.reason, 'nh_chon', k.nh_chon, 'fine', coalesce(k.fine, 0), 'deduct_hours', coalesce(k.deduct_hours, 0),
+        'reason', k.reason, 'nh_chon', k.nh_chon, 'fine', coalesce(k.fine, 0), 'deduct_hours', coalesce(k.deduct_hours, 0), 'gio_lich', coalesce(public.app__ca_gio_lich(q.id, p_emp), 0),
         'duyet', exists (select 1 from public.shift_cover_reviews v where v.report_id = q.id and v.ok_at is not null))
       order by array_position(g.g, q.id))
       from public.shift_reports q

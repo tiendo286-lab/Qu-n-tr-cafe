@@ -12,9 +12,12 @@ export function tinhKetQua(ca, quan = '') {
   const dong = [], thieu = [], o = quan ? ` (ở ${quan})` : '';
   for (const a of ca.querySelectorAll('.cv-a[data-absent]')) {
     const ten = ngan(a.querySelector('.cv-grid > strong')?.textContent), s = a.querySelector('.cv-reason'), ly = s?.value || '';
+    const ft = a.querySelector('.x2p-ft')?.dataset;   // tệp 366: ca FULL TIME hai phiếu — một ca, tính một lần
+    if (ft?.loi) thieu.push(`${ten}: ca FULL TIME hai phiếu ghi lệch`);
     if (!ly) { dong.push(['thieu', `${ten}: nghỉ — chưa chọn lý do`]); thieu.push(`${ten} chưa chọn lý do nghỉ`); }
-    else if (ly === 'nho_ql') { const g = a.querySelector('.x2p-tru')?.dataset.gio; dong.push(['tru', `${ten}: nhờ QL tìm — trừ cả ca${g ? ` ${so(g)} giờ` : ''}${o}`]); }
-    else if (ly === 'bo_ca') dong.push(['tru', `${ten}: bỏ ca — phạt 200.000đ${o}`]);
+    else if (ly === 'nho_ql') { const g = a.querySelector('.x2p-tru')?.dataset.gio, gk = ft?.theo && ft.tru ? Number(ft.tru) : 0;
+      dong.push(['tru', `${ten}: nhờ QL tìm — trừ cả ca${g ? ` ${so(g)} giờ` : ''}${gk ? ` + ${so(gk)} giờ phần ${ft.theo} = ${so((Number(g) || 0) + gk)} giờ` : ''}${o}`]); }
+    else if (ly === 'bo_ca') dong.push(['tru', `${ten}: bỏ ca — ${ft?.phat ? `phạt 200.000đ đã tính ở phần ${ft.phat}, không phạt thêm` : `phạt 200.000đ${ft ? ' (một lần cho cả ca FULL TIME)' : ''}`}${o}`]);
     else if (ly === 'nghi_han') dong.push(['nh', `${ten}: nghỉ hẳn — duyệt xong thành Ngừng làm từ ngày của ca (khoá tài khoản); tiền ca này Chủ chọn ở Đối soát lương HRM`]);
     else dong.push(['xam', `${ten}: ${LY[ly] || `${(s.selectedOptions?.[0]?.textContent || ly).toLowerCase()}`}`]);
     for (const h of a.querySelectorAll('.cv-hr')) {
@@ -25,6 +28,7 @@ export function tinhKetQua(ca, quan = '') {
       if (h.querySelector('.cv-x')?.checked) dong.push(['cong', `${nm}: x2 ${so(gio)} giờ — ${lyDoX2({ nghi: ten, ly, lyLabel: ly ? s.selectedOptions?.[0]?.textContent : '' })}`]);
       else dong.push(['xam', `${nm}: làm thay ${ten} ${so(gio)} giờ — lương thường`]);
     }
+    if (ly && ft?.theo) dong.push(['xam', `${ten}: phần ${ft.theo} của ca FULL TIME tự đổi theo lý do này`]);
   }
   for (const e of ca.querySelectorAll('.cv-e[data-helper]')) {
     if (e.hidden) continue;
@@ -40,7 +44,7 @@ export function tinhKetQua(ca, quan = '') {
   { const dx = ca.closest('.x2p-col')?.querySelector(':scope > .dbx:not(.du):not(.xn)');   // 30/12: duyệt ca = xác nhận luôn thiếu / thừa người so với định biên
     if (dx) { const [d1, d2] = [...dx.children].map((x) => x.textContent.trim()); const t1 = ((d1 || '').split(' · ').slice(1).join(' · ') || d1).replace(/^(thiếu|thừa) (\d+)$/, '$1 $2 người'), t2 = d2 && !d2.includes(' · ') ? d2.replace(/^(Thiếu|Thừa) \d+: /, '') : d2;
       dong.push(['db', `Định biên: ca ${t1}${t2 ? ` (${t2})` : ''} — bấm duyệt là xác nhận`]); } }
-  if (ca.querySelector('.x2p-chan')) thieu.push('còn giờ sai');
+  if (ca.querySelector('.x2p-chan:not(.ft)')) thieu.push('còn giờ sai');
   return { dong, thieu };
 }
 
@@ -100,7 +104,8 @@ export function ketQuaDong(ca) {
       if (nm) nhan.push(`${nm} nhận ca${x2 ? ', x2' : ''}`);
       if (v !== 'ngoai') m.set(String(v), `${x2 ? 'x2 · ' : ''}nhận ca từ ${ten}${l ? ` (${l})` : ''}`);
     }
-    const g = a.querySelector('.x2p-tru')?.dataset.gio, hau = ly === 'nghi_han' ? 'đã cho Ngừng làm · tiền ca này Chủ chọn ở Đối soát lương HRM' : ly === 'bo_ca' ? 'phạt 200.000đ' : ly === 'nho_ql' ? (g ? `trừ ${so(g)} giờ` : 'trừ cả ca') : 'không trừ';
+    const ft = a.querySelector('.x2p-ft')?.dataset;   // tệp 366
+    const g = a.querySelector('.x2p-tru')?.dataset.gio, hau = ly === 'nghi_han' ? 'đã cho Ngừng làm · tiền ca này Chủ chọn ở Đối soát lương HRM' : ly === 'bo_ca' ? (ft?.phat ? `phạt 200.000đ tính một lần ở phần ${ft.phat}` : 'phạt 200.000đ') : ly === 'nho_ql' ? (g ? `trừ ${so(g)} giờ` : 'trừ cả ca') : 'không trừ';
     if (ly) m.set(String(a.dataset.absent), ` · ${l.replace(/^./, (c) => c.toUpperCase())} — ${hau}${nhan.length ? ` · ${nhan.join('; ')}` : ''}`);
   }
   for (const e of ca.querySelectorAll('.cv-e[data-helper]')) {
