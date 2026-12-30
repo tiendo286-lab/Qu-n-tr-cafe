@@ -27,7 +27,7 @@ const VIEC_KHI = {
   phieu: 'Không còn phiếu đang chốt dở; ca nào không mở quán thì đã ghi "Quán nghỉ" hoặc lý do.',
   ca: 'Mọi ca đã gửi phiếu đều bấm "Hoàn thành đối soát". Ca chưa Hoàn thành thì tiền chưa vào sổ.',
   no_khach: 'Nợ khách hàng phát sinh trong tháng đã thu, đã "Trừ lương" (khách không trả) hoặc Chủ đã bấm "Quán chịu". Nợ kho, nợ Chủ, người quen, người nhà không tính.',
-  ghep_luong: 'Mọi lượt trả lương tiền mặt của tháng đã ghép phiếu chi (Duyệt theo buổi › Trả tiền mặt). Chưa đủ thì Chủ chưa Chốt tháng được.',
+  ghep_luong: 'Mọi lượt trả lương tiền mặt của tháng đã có nơi trả: ghép phiếu chi của quán, hoặc Quản lý tổng trả ngoài (Duyệt theo buổi › Trả tiền mặt). Chưa đủ thì Chủ chưa Chốt tháng được.',
   xep: 'Mọi khoản thu / chi (trong ca và ngoài ca) đã có hạng mục hoặc "Không tính".',
   lech: 'Không còn ca thiếu "Chờ tiền về" / "Chờ gán người chịu", ghép chờ duyệt, ca dư "Để sau".',
   ngan_hang: 'Ngày nào kế toán đã nhập số dư ngân hàng thì tồn quỹ tài khoản của sổ cuối ngày bằng tổng số dư các tài khoản.',
@@ -415,7 +415,7 @@ export async function render({ params }) {
       else if (it.k === 'tra_ncc') xl = goA(`#/quan-ly/so-thu-chi?tab=chi&thang=${month}&cn=${cn}`);
       else if (isChu && it.k === 'kho_ok') xl = goBtn('ct-s4');
       else if (isChu && it.k === 'rut_cho') xl = goBtn('ct-s-rut');
-      else if (it.k === 'ghep_luong') xl = goA(`#/quan-ly/duyet-buoi?xem=tien&cs=${cn}`, 'Ghép phiếu chi ›');
+      else if (it.k === 'ghep_luong') xl = goA(`#/quan-ly/duyet-buoi?xem=tien&cs=${cn}`, 'Trả tiền mặt ›');
       else if (isChu && (it.k === 'kho_kt' || it.k === 'hh_chot')) xl = goA(it.k === 'hh_chot' ? `#/hang-hoa?thang=${month}` : `#/hang-hoa?cn=${cn}`);
     }
     const ai = it.ai === 'kt' ? 'Kế toán làm' : it.ai === 'chu' ? 'Chủ làm' : '';
@@ -483,7 +483,7 @@ export async function render({ params }) {
     ${tongRow('Lãi tạm tính', HM.lai, HM.lai < 0 ? 'ct-neg' : 'ct-lai')}
     <div class="st-meta">"Tạm tính" vì chỉ gồm các khoản đã nhập. Khoản âm của nhân viên không trừ vào lãi (đã nằm trong tiền thiếu của ca).</div>
     <div class="ct-o2s">${oQl}<div class="ct-o2" data-ai="chu" data-m="${mChu}"><div class="ct-o2h">Chủ: Chốt tháng</div>
-    ${chanGhep ? html`<div class="alert warn" id="ct-cho-ghep">Còn ${tmCon} lượt trả lương tiền mặt chưa ghép phiếu chi — ghép xong mới Chốt tháng được. <a href="#/quan-ly/duyet-buoi?xem=tien&cs=${cn}">Ghép phiếu chi ›</a></div>` : ''}
+    ${chanGhep ? html`<div class="alert warn" id="ct-cho-ghep">Còn ${tmCon} lượt trả lương tiền mặt chưa có nơi trả (chưa ghép phiếu chi, chưa có Quản lý tổng trả) — xử lý xong mới Chốt tháng được. <a href="#/quan-ly/duyet-buoi?xem=tien&cs=${cn}">Trả tiền mặt ›</a></div>` : ''}
     <div class="toolbar">
       ${locked ? (D.can_reopen ? html`<button type="button" class="btn secondary danger" id="ct-reopen">Mở lại tháng (Chủ)</button>` : '')
         : month >= cur ? html`<button type="button" class="btn" disabled title="Chỉ chốt được tháng đã kết thúc">Chốt tháng (sau khi hết tháng)</button>`

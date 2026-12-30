@@ -1,4 +1,5 @@
 // Bài thử hàm thuần docs/js/tien_mat_tinh.js (tệp 233). Chạy: jsc -m kiem_tra/tien_mat_tinh.mjs
+import { kiemQlt, laQlt, tongQlt } from '../docs/js/tien_mat_tinh.js';
 import { chia, chiaPhieu, conLai, dongMacDinh, goiYPhieu, haiCa, haiDanhSach, khoanGhi, khopTen, khongDau, laLuong, nhacNgay, nhacPhieu, noiPhieu, phieuChung, soGhi, tenGoi, trongHan } from '../docs/js/tien_mat_tinh.js';
 
 let n = 0; const hong = [];
@@ -122,5 +123,19 @@ ok(noiPhieu(N({}), P({ pay_report_id: 2, date: '2026-11-23', shift: 'Tối', bra
   ok(x.khongThay === 0 && haiDanhSach(ng, [], null).khongThay === 3, 'đếm người không thấy phiếu');
   const y = haiDanhSach(ng, ph, 1); ok(y.nguoi.length === 1 && y.nguoi[0].employee_id === 11 && y.nguoi[0].goi_y?.mkey === 'ten' && y.phieu.length === 0, 'lọc một quán; gợi ý vẫn thấy phiếu');
   ok(haiDanhSach(null, null, null).nguoi.length === 0, 'rỗng'); }
+
+
+// tệp 367: Quản lý tổng trả ngoài
+{ const Q = [{ id: 1, ngay: '2026-12-03', amount: 240000, dong: [{ branch_id: 1, branch: 'LHP', amount: 75000 }, { branch_id: 1, branch: 'LHP', amount: 165000 }] },
+             { id: 2, ngay: '2026-12-04', amount: 330000, dong: [{ branch_id: 4, branch: 'LL', amount: 165000 }, { branch_id: 1, branch: 'LHP', amount: 165000 }] }];
+  const t = tongQlt(Q, null); ok(t.tong === 570000 && t.ca === 4 && t.lan.length === 2 && t.theoQuan.find((x) => x.branch === 'LHP').tong === 405000, 'tổng Quản lý tổng đã ứng, theo quán');
+  const l = tongQlt(Q, 4); ok(l.tong === 165000 && l.ca === 1 && l.lan.length === 1 && l.lan[0].id === 2, 'lọc một quán: chỉ dòng của quán đó');
+  ok(tongQlt(null, null).tong === 0 && tongQlt([], 1).lan.length === 0, 'rỗng');
+  ok(laQlt({ pay_report_id: -1 }) && laQlt({ pay_report_id: '-1' }) && !laQlt({ pay_report_id: 0 }) && !laQlt(null), 'nhận dòng Quản lý tổng');
+  const ds = [{ name: 'A', date: '2026-12-02', so: 75000 }, { name: 'A', date: '2026-12-02', so: 165000 }], g = { anh: 'qlt/x.jpg', ngay: '2026-12-03', amount: 240000, ds, hom: '2026-12-30' };
+  ok(kiemQlt(g) === '', 'đủ thì lưu được');
+  ok(kiemQlt({ ...g, anh: '' }).startsWith('Tải ảnh') && kiemQlt({ ...g, ngay: '' }).startsWith('Chọn ngày') && kiemQlt({ ...g, ngay: '2026-12-31' }).includes('sau hôm nay'), 'ảnh, ngày bắt buộc; không sau hôm nay');
+  ok(kiemQlt({ ...g, amount: 0 }).startsWith('Ghi số tiền') && kiemQlt({ ...g, ds: [] }).startsWith('Chọn ít nhất') && kiemQlt({ ...g, ds: [{ ...ds[0], so: 0 }, ds[1]] }).includes('cho A'), 'số tiền, ca, từng dòng');
+  ok(kiemQlt({ ...g, ngay: '2026-12-01' }).includes('trước ngày làm của A') && kiemQlt({ ...g, amount: 250000 }).startsWith('Phải chia đủ đúng'), 'ngày trước ca; chia lệch'); }
 
 print(hong.length ? `HỎNG ${hong.length}/${n}: ${hong.join(' | ')}` : `ĐẠT ${n} ý`);

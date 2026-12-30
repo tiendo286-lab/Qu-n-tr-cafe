@@ -299,7 +299,7 @@ export function trungNo(dups) {
 }
 // Việc chặn Chốt THÁNG thêm ở tệp 282 (L23): ghép lương tiền mặt. tmCon = app_fin_tien_xem.tm_con (null = máy chủ chưa có → không hiện)
 export const viecGhepLuong = (tmCon) => (tmCon === null || tmCon === undefined ? null
-  : { k: 'ghep_luong', ten: 'Ghép phiếu chi lương tiền mặt', n: N(tmCon), text: N(tmCon) ? `Còn ${N(tmCon)} lượt trả lương tiền mặt chưa ghép phiếu chi — chặn Chốt tháng` : 'Đã ghép đủ phiếu chi lương tiền mặt' });
+  : { k: 'ghep_luong', ten: 'Lương tiền mặt có nơi trả', n: N(tmCon), text: N(tmCon) ? `Còn ${N(tmCon)} lượt trả lương tiền mặt chưa có nơi trả (chưa ghép phiếu chi, chưa có Quản lý tổng trả) — chặn Chốt tháng` : 'Mọi lượt trả lương tiền mặt đã có nơi trả' });
 
 // ===== Chốt tháng xếp theo màu (anh Tiến duyệt mẫu 07/12/2026): đỏ cần xử lý · vàng chờ kế toán / Chủ · xanh đã xong · xám để biết =====
 const tienChu = (v) => `${String(Math.round(N(v))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}đ`;

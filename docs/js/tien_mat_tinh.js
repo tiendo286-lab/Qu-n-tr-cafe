@@ -112,3 +112,24 @@ export function haiDanhSach(nguoi, phieu, cs) {
   const P = (phieu || []).filter((p) => p.luong && dung(p) && !Number(p.da_chia || 0) && !coGoiY.has(`${p.pay_report_id}|${p.mkey}`) && (!cs || p.branch_id === cs));
   return { nguoi: N, phieu: P, khongThay: N.filter((n) => !n.goi_y).length };
 }
+
+// ---- tệp 367: Quản lý tổng trả ngoài (anh Tiến 30/12) — dòng chia nằm cùng chỗ với phiếu ghép, pay_report_id = -1
+export const laQlt = (p) => Number(p?.pay_report_id) === -1;
+// Tổng tiền Quản lý tổng đã ứng của các ca trong tháng đang xem (lọc một quán nếu có): tổng, số ca, số lần, theo quán; lan = các lần có dòng thuộc quán đó
+export function tongQlt(qlt, cs) {
+  const lan = (qlt || []).filter((q) => (q.dong || []).some((d) => !cs || d.branch_id === cs)), D = lan.flatMap((q) => (q.dong || []).filter((d) => !cs || d.branch_id === cs));
+  const quan = new Map(); D.forEach((d) => quan.set(d.branch, (quan.get(d.branch) || 0) + Number(d.amount || 0)));
+  return { tong: D.reduce((t, d) => t + Number(d.amount || 0), 0), ca: D.length, lan, theoQuan: [...quan.entries()].map(([branch, tong]) => ({ branch, tong })) };
+}
+// Ô chia của khung Quản lý trả ngoài: chưa sửa tay thì chia số tiền chuyển theo giờ làm (tròn nghìn); trả lỗi đầu tiên hoặc '' khi lưu được
+export function kiemQlt({ anh, ngay, amount, ds, hom }) {
+  if (!anh) return 'Tải ảnh hoá đơn chuyển khoản.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay || '')) return 'Chọn ngày chuyển khoản.';
+  if (hom && ngay > hom) return 'Ngày chuyển khoản không được sau hôm nay.';
+  if (!(Number(amount) > 0)) return 'Ghi số tiền chuyển khoản.';
+  if (!(ds || []).length) return 'Chọn ít nhất một ca được trả.';
+  const k = ds.find((x) => !(Number(x.so) > 0)); if (k) return `Ghi số tiền trả cho ${k.name || 'người này'} (không trả ở lần này thì bấm ✕ Bỏ).`;
+  const sau = ds.find((x) => x.date > ngay); if (sau) return `Ngày chuyển khoản trước ngày làm của ${sau.name} (${sau.date.slice(8)}/${sau.date.slice(5, 7)}). Sửa lại ngày chuyển.`;
+  const t = ds.reduce((a, x) => a + Number(x.so), 0); if (t !== Number(amount)) return `Phải chia đủ đúng số tiền chuyển (đã chia ${t.toLocaleString('vi-VN')} trên ${Number(amount).toLocaleString('vi-VN')}).`;
+  return '';
+}
