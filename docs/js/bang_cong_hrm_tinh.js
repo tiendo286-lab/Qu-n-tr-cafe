@@ -11,7 +11,7 @@
 //   · tay_c / tay_t: khoản cộng / trừ NHẬP TAY (tệp 299, anh Tiến 09/12: "thêm 1 khoản … nhanh vào trang này, ví dụ tiền mở cửa sớm") — X.khoan = [{ id, e, d, cs, cong, tien, ly_do }];
 //           khoá `kt:<id>`, vào file phiếu cộng / trừ của cơ sở đã chọn, ghi chú phiếu = lý do anh gõ.
 // Người trả lương tiền mặt / người ngoài và x2 của ca trả tiền mặt → để riêng (không lập trên HRM).
-import { lyDoX2 } from './x2_ly_do_tinh.js?v=2026.12.30.2';   // 30/12: x2 luôn có lý do (web tự ghi)
+import { lyDoX2 } from './x2_ly_do_tinh.js?v=2026.12.30.3';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 export const TRU_KHONG_X2 = 150000, TC_GIO = 8, TC_HAI = 12500, TC_BA = 20000;
 

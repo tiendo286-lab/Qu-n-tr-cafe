@@ -1,15 +1,15 @@
 // KHUNG SỬA của tab Duyệt theo buổi (anh Tiến duyệt 30/11/2026, tệp 229): mở ngay dưới tên, đủ Đi làm / Nghỉ làm / Đổi cơ sở + lý do, nhiều người thay, x2, giờ, Bỏ khỏi ca, Lưu, Lưu và duyệt.
 // KHÔNG có đường lưu mới: nhân sự = saveStaff (app_ca_recon_save / _direct), lý do nghỉ = app_cv_save_one (ca đã duyệt: app_cv_approve đủ dòng), duyệt = app_cv_approve.
 // Đổi cơ sở, vẫn đi làm = MỘT lần gọi app_cv_doi_lam (tệp 237): lưu cả hai quán, hỏng thì không đổi gì; máy chủ tự nhận là chuyển quán (tệp 228).
-import { can } from '../app.js?v=2026.12.30.2';
-import { rpc } from '../sb.js?v=2026.12.30.2';
-import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.30.2';
-import { dmy } from '../tien.js?v=2026.12.30.2';
-import { html, str } from '../ui.js?v=2026.12.30.2';
-import { staffPayload } from '../doi_soat_moi_tinh.js?v=2026.12.30.2';
-import { isW, saveStaff } from '../sua_nhan_su.js?v=2026.12.30.2';
-import { cvKem } from '../nghi_thay.js?v=2026.12.30.2';
-import { lyDoX2 } from '../x2_ly_do_tinh.js?v=2026.12.30.2';   // 30/12: x2 luôn có lý do (web tự ghi)
+import { can } from '../app.js?v=2026.12.30.3';
+import { rpc } from '../sb.js?v=2026.12.30.3';
+import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.30.3';
+import { dmy } from '../tien.js?v=2026.12.30.3';
+import { html, str } from '../ui.js?v=2026.12.30.3';
+import { staffPayload } from '../doi_soat_moi_tinh.js?v=2026.12.30.3';
+import { isW, saveStaff } from '../sua_nhan_su.js?v=2026.12.30.3';
+import { cvKem } from '../nghi_thay.js?v=2026.12.30.3';
+import { lyDoX2 } from '../x2_ly_do_tinh.js?v=2026.12.30.3';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 const LY = [['tu_tim', 'Tự tìm người thay'], ['nho_ql', 'Nhờ QL tìm (trừ cả ca)'], ['ma_chay', 'QL cho nghỉ'], ['bo_ca', 'Bỏ ca (phạt 200k)']];
 // 30/12 (anh Tiến): "Nghỉ hẳn" chỉ ở chỗ chọn Nghỉ làm thường (không ở Đổi cơ sở / đổi lịch), cho người có quyền Quản lý nhân viên.

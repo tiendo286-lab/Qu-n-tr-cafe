@@ -3,8 +3,8 @@
 // Người ngoài là hồ sơ gọn (không tài khoản); "+ Gõ tên người mới…" tạo ngay khi bấm Lưu.
 // Anh Tiến 30/12/2026: nhóm này dùng cả cho nhân viên thử việc chưa kịp tạo trên web ("trong chốt ca thêm được luôn, thêm tên")
 // → chữ "Người ngoài / thử việc", chọn nhóm này là hiện ngay ô gõ tên (như Chốt ca).
-import { rpc } from './sb.js?v=2026.12.30.2';
-import { html, str } from './ui.js?v=2026.12.30.2';
+import { rpc } from './sb.js?v=2026.12.30.3';
+import { html, str } from './ui.js?v=2026.12.30.3';
 
 let HELP = null;
 // Danh sách 3 nhóm; nhớ lại trong phiên. Máy chủ cũ chưa có nhóm người ngoài → coi như rỗng.
