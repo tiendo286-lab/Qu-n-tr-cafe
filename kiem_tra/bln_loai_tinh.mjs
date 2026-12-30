@@ -1,8 +1,8 @@
 // Bài thử hàm thuần docs/js/bln_loai_tinh.js (Đối soát lương HRM — thẻ "Theo loại việc", anh Tiến chốt 30/12/2026). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_loai_tinh.mjs
 import './_dem_jsc.js';   // jsc không có console / process
-import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, nguoiLoai, nguoiNh, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
-import { SUA_SOM_XUNG, goiSuaSom, khoaBuCa, khoaGiuPhat, soChot, suaSom, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
+import { HOP_KHOA_CHON, MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, nguoiLoai, nguoiNh, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
+import { SUA_SOM_XUNG, SUA_SOM_XUNG_SAP, goiSuaSom, khoaBuCa, khoaGiuPhat, soChot, suaSom, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
 import { khoaDuyet, khoaNghiViec, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 import { viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 
@@ -245,6 +245,48 @@ eq(hopLoai(Q, 'gio'), { ngay: [], n: 0, xam: [], chua: 0 }, 'L6l. nhóm không c
   ok(!nguoiLoai(Q2, { can: CAN_GHEP }).some((p) => p.g === '906' || p.g === '908'), 'L12d. ô Nhân viên không đếm việc máy đã nhận');
   eq(gioMayDs(Q2), [], 'L12e. bảng máy tự bù giờ: không còn dòng máy đã nhận việc');
   eq(dsLoai(Q2, 'nghi', { sub: 'may' })[0].doc?.may?.length, 2, 'L12f. danh sách kèm sổ máy của ngày (để ghi trạng thái việc máy)'); }
+
+// ---- L13–L16 (rà soát 31/12 lần 3): xếp dòng theo TỪNG VIỆC so với sổ máy — đúng cách Chốt ngày sẽ làm (goiChot), không theo dấu khoá của cả dòng
+{ const dn = dongOf(Q, rNghi).dong, dh = dongOf(Q, rHo).dong, dq = dongOf(Q, rQuen).dong, dp = dongOf(Q, rPhat).dong, M2 = new Map(MUC); M2.set(D1, { ...MUC.get(D1), may: { tong: 1 } });
+  const so = (o = {}) => ({ id: 31, k: 'x2:71', loai: 'cong', nguon: 'x2', e: 907, ma: '907', ten: 'Nhân viên Bảy', ngay: D1, ca: 'Tối', cs: 'LHP', tien: 99000, gc: 'ghi chú thử', trang: 'cho', som: true, dong: dh, ...o });
+  const chay = (doc, mc = M2) => { const cx = ctxOf(new Set()), Qx = quetLoai({ B, ctx: cx, tt: mc, T: TT(cx), ds: DS, homNay: HOM, docs: doc ? new Map([[D1, { ls: [], khoa: [], may: [], ...doc }]]) : null });
+    return { Qx, S: doc ? suaSom({ d: D1, rows: rowsOf(D1), ctx: cx(D1), doc: { ls: [], khoa: [], may: [], ...doc } }) : null }; };
+  const sub = (Qx, s) => tenDs(dsLoai(Qx, 'nghi', { sub: s })).filter((t) => t.startsWith('07:'));
+  // L13. dòng khoá, máy đã nhận việc x2 cũ 120.000 (chưa làm) mà nay x2 99.000 → không gửi sớm được; lý do: Mở lại dòng để huỷ việc cũ (máy sắp làm số cũ)
+  { const { Qx, S } = chay({ khoa: [{ dong: dh, ks: [] }], may: [so({ tien: 120000 })] }), H = hopLoai(Qx, 'nghi');
+    ok(J(S.xung.map((y) => [y.r === rHo, y.ly])) === J([[true, SUA_SOM_XUNG_SAP]]) && !S.ds.some((y) => y.r === rHo), `L13a. dòng khoá, việc cũ máy chưa làm, số đã đổi → lý do Mở lại dòng (${J(S.xung.map((y) => y.ly))})`);
+    ok(H.xam.some((x) => x.r === rHo && x.ly === SUA_SOM_XUNG_SAP), `L13b. hộp Cho máy sửa cả loạt ghi xám đúng lý do (trước: bỏ hẳn dòng khoá) (${J(H.xam.map((x) => [x.r.code, x.ly]))})`);
+    const z = dongOf(Qx, rHo);
+    ok(sub(Qx, 'may').includes('07:907') && !sub(Qx, 'xong').includes('07:907') && z.vt?.get('x2:71')?.tt === 'doi' && z.vt.get('x2:71').s?.tien === 120000,
+      `L13c. dòng khoá mà việc đã đổi số → ở "Máy làm sau khi Chốt ngày" (Chốt ngày huỷ / hoàn lại rồi làm lại), việc ghi "đổi" kèm dòng sổ cũ (${J(sub(Qx, 'may'))} · ${J(z.vt && [...z.vt])})`);
+    ok(nguoiLoai(Qx, { can: [] }).some((p) => p.g === '907'), 'L13d. ô Nhân viên đếm việc này'); }
+  // L13e. việc cũ ĐÃ LÀM (máy đã sửa HRM), số đổi → lý do chung "để Chốt ngày" (Mở lại dòng không huỷ được việc đã làm)
+  { const { S } = chay({ khoa: [{ dong: dh, ks: [] }], may: [so({ tien: 120000, trang: 'da_lam' })] });
+    ok(J(S.xung.map((y) => y.ly)) === J([SUA_SOM_XUNG]), `L13e. việc cũ đã làm → lý do để Chốt ngày (${J(S.xung.map((y) => y.ly))})`); }
+  // L14. ngày Mở lại sau Chốt ngày: việc lần trước máy ĐÃ LÀM, cùng số → Chốt ngày không làm gì nữa → "Đã khớp / không phải làm" (trước: "Máy làm sau khi Chốt ngày")
+  { const { Qx } = chay({ may: [so({ som: false, trang: 'da_lam' })] }), z = dongOf(Qx, rHo);
+    ok(!sub(Qx, 'may').includes('07:907') && sub(Qx, 'xong').includes('07:907') && z.vt?.get('x2:71')?.tt === 'so' && !z.conMay,
+      `L14a. việc đã làm lần Chốt ngày trước, cùng số → Đã khớp (${J(sub(Qx, 'xong'))})`); }
+  // L14b. việc lần trước còn Chờ (chưa giao máy sớm) → máy làm khi Chốt ngày → "Máy làm sau khi Chốt ngày"
+  { const { Qx } = chay({ may: [so({ som: false })] }), z = dongOf(Qx, rHo);
+    ok(sub(Qx, 'may').includes('07:907') && z.vt?.get('x2:71')?.tt === 'cho' && z.conMay, `L14b. việc chờ Chốt ngày → Máy làm (${J(z.vt && [...z.vt])})`); }
+  // L14c. dòng khoá (máy nhận việc trừ sớm) mà còn việc chỉ Chốt ngày mới làm (bù giờ quên check out chưa vào sổ) → vẫn "Máy làm…", bảng máy tự bù giờ vẫn có dòng
+  { const { Qx } = chay({ khoa: [{ dong: dq, ks: [] }], may: [so({ id: 41, k: 'tru:99', loai: 'tru', nguon: 'tru', e: 908, tien: 5000, dong: dq })] });
+    const D = demLoai(Qx, { can: [] }), z = dongOf(Qx, rQuen);
+    ok(z.khoa && z.buGio.length === 1 && D.gioMay === 1 && gioMayDs(Qx).length === 1 && z.vt?.get(vQuen.k)?.tt === 'moi',
+      `L14c. dòng khoá còn bù giờ chờ Chốt ngày → bảng máy tự bù giờ có dòng (${J({ buGio: z.buGio.length, gioMay: D.gioMay })})`); }
+  // L14d. ngày chưa đọc được sổ (có việc trong sổ mà chưa nạp) → như trước: dòng có việc máy ở "Máy làm…"
+  { const { Qx } = chay(null), z = dongOf(Qx, rHo);
+    ok(sub(Qx, 'may').includes('07:907') && z.vt === null && z.conMay, 'L14d. chưa đọc sổ → xếp như trước (Máy làm…)'); }
+  // L14e. ngày không có việc nào trong sổ (không cần đọc) → như trước
+  { const { Qx } = chay(null, MUC), z = dongOf(Qx, rHo);
+    ok(sub(Qx, 'may').includes('07:907') && z.vt?.get('x2:71')?.tt === 'moi' && z.conMay, `L14e. sổ trống → việc mới, Máy làm (${J(z.vt && [...z.vt])})`); }
+  // L15. dòng khoá mà có chỗ mới cần chọn (file HRM mới) → hộp ghi xám "Mở lại dòng" (nút chọn bị khoá), không đếm vào "còn chỗ chưa chọn — chọn ở danh sách"
+  { const { Qx } = chay({ khoa: [{ dong: dp, ks: [] }], may: [] }), H = hopLoai(Qx, 'phat');
+    ok(H.xam.some((x) => x.r === rPhat && x.ly === HOP_KHOA_CHON) && H.chua === 0, `L15. dòng khoá còn chỗ chọn → xám, lý do Mở lại dòng (${J({ chua: H.chua, xam: H.xam.map((x) => [x.r.code, x.ly]) })})`); }
+  // L16. dòng khoá có việc MỚI chưa vào sổ (việc cũ đã huỷ) → hộp mời như "Sửa các dòng đã chọn" của trang ngày (trước: bỏ hẳn dòng khoá)
+  { const { Qx, S } = chay({ khoa: [{ dong: dh, ks: [] }], may: [so({ trang: 'huy' })] }), H = hopLoai(Qx, 'nghi');
+    ok(S.ds.some((y) => y.r === rHo) && H.ngay.some((N) => N.ds.some((y) => y.r === rHo)), `L16. dòng khoá có việc mới → hộp mời giống trang ngày (${J(H.ngay.map((N) => N.ds.map((y) => y.r.code)))})`); } }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

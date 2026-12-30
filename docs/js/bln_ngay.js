@@ -5,7 +5,7 @@
 // Ngày đã chốt (phần việc 8 — mục 8): thanh Kiểm tra · Việc máy lỗi (Thử lại) · khối đỏ "HRM đổi sau chốt" (Cho máy sửa lại theo số đã chốt · Anh tự sửa trên HRM ·
 // Mở lại ngày; dòng đã về: xanh "Đã về như lúc chốt" kèm lịch sử) · Lịch sử sửa HRM (cũ → mới, không nút) · ô Xử lý: nhãn sau chốt + "Lịch sử HRM ca này".
 import { LUONG_LECH } from './bang_luong_ngay_tinh.js?v=2026.12.30.4';
-import { chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, sauTinh, soHrm, soWeb, suaSom, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.30.4';
+import { SUA_SOM_XUNG_SAP, chuThieu, congNgay, dongKhoa, ghiChu, nhomNgay, sauTinh, soHrm, soWeb, suaSom, tienDong, tienTc, trangNgay } from './bln_ngay_tinh.js?v=2026.12.30.4';
 import { chuDoi2, lsDong, lsNgay, tenViec, tienDich, tienHrm } from './bln_sau_tinh.js?v=2026.12.30.4';
 import { ttSo } from './bln_may.js?v=2026.12.30.4';
 import { ctHrm } from './hrm_ct.js?v=2026.12.30.4';
@@ -377,11 +377,16 @@ const lsSomHtml = (doc, R, d) => { const ls = lsNgay(doc?.ls || []); if (!ls.len
         return html`<tr data-viec="${s.id}" data-trang="${s.trang}"><td class="t">${s.ma || ''} – ${s.ten || ''}</td><td class="t">${s.cs || ''}${s.ca ? ` · ${s.ca}` : ''}</td><td class="t">${tenViec({ ...s, d: s.ngay })}</td><td>${vnd(s.tien)}</td><td>${s.dong_y_luc ? luc(s.dong_y_luc) : '—'}</td><td>${s.lam_luc || s.xoa_luc ? luc(s.lam_luc || s.xoa_luc) : '—'}</td><td class="t"><span class="bln-so ${k[0]}" style="margin-left:0;display:inline">${k[1]}</span></td></tr>`; })}</tbody></table></div>` : ''}${khac.length
     ? html`<ol>${khac.map((x) => html`<li data-loai="${x.loai || ''}"><span class="mo">${luc(x.luc)}</span><span><strong>${LS_TEN[x.loai] || x.loai}</strong>${x.dong ? ` · ${tenDong(x.dong, R)}` : ''}${x.ghi ? ` · ${x.ghi}` : ''}</span></li>`)}</ol>` : ''}</div>`; };
 // nút "Sửa các dòng đã chọn" (chỉ Chủ): sáng khi ngày đã qua, Quản lý tổng duyệt hết buổi, file HRM đã mới (trạng thái Cần xử lý / Sẵn sàng) và có dòng mời
-// som = suaSom(): ds = dòng mời · xung = dòng sổ còn việc cũ cùng khoá khác nội dung (để Chốt ngày — rà soát 31/12, chỉ báo số dòng).
-const somThanh = ({ d, khoaThang, chu }, t, { ds: som, xung }) => { if (!chu || khoaThang) return '';
-  const n = som.length, nv = som.reduce((a, x) => a + x.viec.length, 0), duoc = ['can_xu_ly', 'san_sang'].includes(t.trang) && n > 0;
+// som = suaSom(): ds = dòng mời · xung = dòng sổ còn việc cũ cùng khoá khác nội dung (rà soát 31/12: chỉ báo số dòng — để Chốt ngày; máy đã nhận việc cũ chưa làm
+//      thì Mở lại dòng để huỷ). docCho = ngày có việc trong sổ máy mà sổ chưa đọc xong ('dang') / đọc lỗi ('loi'): chưa đếm (đếm lúc đó sẽ mời nhầm dòng có việc cũ),
+//      nút vẫn bấm được — bấm thì web đọc lại sổ rồi mới mở hộp (rà soát 31/12 lần 3).
+const somThanh = ({ d, khoaThang, chu }, t, { ds: som, xung }, docCho = '') => { if (!chu || khoaThang) return '';
+  const n = docCho ? 0 : som.length, nv = som.reduce((a, x) => a + x.viec.length, 0), duoc = ['can_xu_ly', 'san_sang'].includes(t.trang) && (n > 0 || !!docCho);
+  const sap = docCho ? 0 : xung.filter((y) => y.ly === SUA_SOM_XUNG_SAP).length, chot = docCho ? 0 : xung.length - sap;
   return html`<div class="bln-chot-thanh bln-som-thanh" id="bln-som-w"><div><h3>Sửa các dòng đã chọn · ${dm(d)}</h3>
-    <div>${n ? html`<span class="tim">${n} dòng đã chọn xong có ${nv} việc máy làm được ngay</span>` : html`<span class="mo">Chưa có dòng nào đã chọn xong mà có việc cho máy</span>`}${xung.length ? html` · <span class="cam" id="bln-som-xung">${xung.length} dòng để Chốt ngày: sổ máy còn việc cũ của dòng (lần Chốt ngày trước) mà anh đã đổi cách chọn</span>` : ''}</div>
+    <div>${docCho ? html`<span class="${docCho === 'loi' ? 'cam' : 'mo'}" id="bln-som-doc">${docCho === 'loi' ? 'Chưa đọc được sổ máy của ngày — bấm nút, web đọc lại sổ rồi mới mở hộp' : 'Đang đọc sổ máy của ngày…'}</span>`
+      : n ? html`<span class="tim">${n} dòng đã chọn xong có ${nv} việc máy làm được ngay</span>` : html`<span class="mo">Chưa có dòng nào đã chọn xong mà có việc cho máy</span>`}${chot || sap ? html` · <span class="cam" id="bln-som-xung">${chot
+      ? `${chot} dòng để Chốt ngày: sổ máy còn việc cũ khác cách chọn / số bây giờ` : ''}${chot && sap ? ' · ' : ''}${sap ? `${sap} dòng máy đã nhận việc cũ khác số (chưa làm) — bấm Mở lại dòng để huỷ việc cũ` : ''}</span>` : ''}</div>
     <div class="st-meta">Không cần chờ Chốt ngày: anh chọn dòng anh chắc, máy sửa HRM cho đúng những dòng đó ở lượt máy kế tiếp (15 phút một lần). Dòng chưa chắc để nguyên. Dòng máy đã nhận việc thì khoá, muốn đổi bấm <strong>Mở lại dòng</strong>.</div></div>
     <button type="button" class="btn tim-btn" id="bln-suasom" ${duoc ? '' : 'disabled'}>Sửa các dòng đã chọn${n ? ` (${n})` : ''}</button></div>`; };
 const chotThanh = ({ d, khoaThang }, t) => html`<div class="bln-chot-thanh" id="bln-chot-w"><div><h3>Chốt ngày ${dm(d)}</h3>
@@ -491,7 +496,7 @@ export function ngayHtml(o) {
   const than = html`${thanhHtml(o, t, C.nguoi)}<div id="bln-tiendo-w">${tienDoHtml(doc, o.nay ?? Date.now() + 7 * 3600e3, d)}</div>${nhHtml(o)}${tt.chot ? sauHtml({ ...o, coFile }, sau, R) : ''}
     ${tt.chot ? html`<div class="bln-ld"><h3>Lương cả ngày (đã khoá) · ${C.nguoi} người · theo cơ sở</h3></div>${bangKhoa(N, ko, sau, hienKhop)}`
     : html`<div class="bln-ld"><h3>Lương cả ngày · ${C.nguoi} người · theo ca</h3><div class="bln-loc"><button type="button" id="bln-loc-tat" class="${loc !== 'can' ? 'on' : ''}">Tất cả (${tong} dòng)</button><button type="button" id="bln-loc-can" class="${loc === 'can' ? 'on' : ''}">Chỉ chỗ cần xử lý (${can} dòng)</button></div></div>
-    ${GIAI}${N.map((b) => khoiHtml(b, ko))}${congHtml(C)}${somThanh(o, t, suaSom({ d, rows, ctx, doc: doc && !doc.loi ? doc : null }))}${chotThanh(o, t)}${lsSomHtml(doc && !doc.loi ? doc : null, R, d)}`}`;
+    ${GIAI}${N.map((b) => khoiHtml(b, ko))}${congHtml(C)}${somThanh(o, t, suaSom({ d, rows, ctx, doc: doc && !doc.loi ? doc : null }), Number(tt.may?.tong) > 0 && (!doc || doc.loi) ? (doc?.loi ? 'loi' : 'dang') : '')}${chotThanh(o, t)}${lsSomHtml(doc && !doc.loi ? doc : null, R, d)}`}`;
   return tt.chot ? html`<div id="bln-ngay" class="khoa" data-d="${d}" data-trang="${t.trang}"><div class="bln-chinh">${than}</div>${BEN}</div>`
     : html`<div id="bln-ngay" data-d="${d}" data-trang="${t.trang}">${than}</div>`;
 }

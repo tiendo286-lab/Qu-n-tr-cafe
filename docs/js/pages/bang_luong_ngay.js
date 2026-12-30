@@ -109,6 +109,9 @@ const dmN = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
 let XONG = new Set(), CAN_BU = false;   // XONG = mọi dấu đã tích của tháng (ô "đồng ý lập" = dyK); CAN_BU = được Bù vào web (tệp 303)
 // MAY = phiếu x2 / trừ / phạt của tuần đã Chốt tuần do máy lo trên HRM (phần 3, mayLo): k → { lop, chu, giu }. giu = máy bỏ qua → vẫn có ô tích (anh tự lập như cũ).
 let MAY = new Map();
+// mã HRM anh đã chọn ở ô Ghép mà chưa bấm Ghép (mã số web → mã HRM): giữ qua mọi lần vẽ lại — cả tải lại trang sau Ghép / Bỏ ghép người khác, đổi lọc người
+// (rà soát 31/12 lần 3: trước chỉ giữ khi vẽ lại thẻ, Ghép người khác xong ô quay về mã gợi ý trùng tên → nút Ghép lưu nhầm mã)
+const GHEP_CHON = new Map();
 
 export async function render({ params, me }) {
   const dau = html`${CSS}<div class="page-head"><div><h1>Chốt tháng</h1></div></div>`;
@@ -244,11 +247,15 @@ export async function render({ params, me }) {
     if (loaiAi != null && !nguoiLoai(QL, { can: g.can, giu: loaiAi }).some((p) => p.g === loaiAi)) loaiAi = null;
     if (loaiAi != null && loaiK === 'dinh') loaiK = null;   // Định biên không theo người: lọc người thì sang nhóm đầu tiên người đó còn việc
     if (!loaiK) { loaiK = nhomDau(demLoai(QL, { ai: loaiAi, can: g.can })); if (loaiK === 'nghi') loaiSub = subDau(); }   // vào thẻ: nhóm đầu tiên còn việc
-    const chi = loaiAi == null ? null : (x) => nguoiCua(x) === loaiAi;   // nhóm Ghép theo người đang lọc
-    return loaiHtml({ Q: QL, k: loaiK, ai: loaiAi, sub: loaiSub, ghep: { html: loaiK === 'ghep' ? ghepHtml({ W, L, G, ml, sua: true, chi }) : '', can: g.can, le: g.le }, chu, khoaThang, ml, nhDoi }); };
+    // nhóm Ghép theo người đang lọc; riêng lọc một mã CHỈ CÓ TRÊN HRM (mã chưa thuộc ai trên web — g.le) thì để khung đủ: ghép mã đó là chọn người web của nó
+    //      ở khung (trước: khung trống, nút "Ghép mã" của dòng không đi tới đâu — rà soát 31/12 lần 3)
+    const chiHrm = loaiAi != null && g.le.some((x) => nguoiCua({ code: x.ma }) === loaiAi);
+    const chi = loaiAi == null || chiHrm ? null : (x) => nguoiCua(x) === loaiAi;
+    // báo lỗi đọc ca Nghỉ hẳn nằm trong vùng thẻ: vẽ lại thẻ (sau khi gửi máy, tải lại được) thì báo tự hết (rà soát 31/12 lần 3)
+    return html`${loiNH ? html`<div class="alert warn" id="bln-nh-doc-loi">Chưa lấy được các ca nghỉ hẳn (${loiNH}) — ca nghỉ hẳn chưa hiện ở nhóm Nghỉ & x2, máy chủ vẫn chặn Chốt ngày còn ca nghỉ hẳn chưa chọn; anh tải lại trang.</div>` : ''}${loaiHtml({
+      Q: QL, k: loaiK, ai: loaiAi, sub: loaiSub, ghep: { html: loaiK === 'ghep' ? ghepHtml({ W, L, G, ml, sua: true, chi }) : '', can: g.can, le: g.le, loc: !!chi }, chu, khoaThang, ml, nhDoi })}`; };
   const loaiTab = () => { if (!B) return html`<div class="st-meta" id="bln-trong">Chưa có bảng ca của tháng ${ml}.</div>`;
     return html`${loiBT ? html`<div class="alert error" id="bln-bt-loi">Chưa lấy được trạng thái chốt ngày (${loiBT}) — anh tải lại trang.</div>` : ''}
-      ${loiNH ? html`<div class="alert warn" id="bln-nh-doc-loi">Chưa lấy được các ca nghỉ hẳn (${loiNH}) — ca nghỉ hẳn chưa hiện ở nhóm Nghỉ & x2, máy chủ vẫn chặn Chốt ngày còn ca nghỉ hẳn chưa chọn; anh tải lại trang.</div>` : ''}
       <div class="bln-box" id="bln-loaiw">${loaiNoi()}</div>`; };
   const than = () => (loiW ? html`<div class="alert error" id="bln-loi">Chưa lấy được bảng ca của web: ${loiW}</div>`
     : xem === 'cuoi' ? html`<div id="bln-cuoiw">${cuoi()}</div>`
@@ -267,21 +274,30 @@ export async function render({ params, me }) {
       <div id="bln-xemw">${nutXem()}</div>
       <div id="bln-fkq"></div><div id="bln-ghepw">${ghepW()}</div><div id="bln-than">${thanDau}</div></div>`,
     mount: () => {
-      // vẽ lại mà giữ mã HRM anh đang chọn ở ô Ghép (chưa bấm Ghép): không thì ô quay về mã gợi ý trùng tên và nút Ghép lưu nhầm mã (rà soát 31/12)
-      const giuGhep = (fn) => { const cu = new Map([...document.querySelectorAll('#bln select[data-ghepma]')].map((c) => [c.dataset.ghepma, c.value])); fn();
-        for (const c of document.querySelectorAll('#bln select[data-ghepma]')) { const v = cu.get(c.dataset.ghepma); if (v != null && v !== c.value && [...c.options].some((op) => op.value === v)) c.value = v; } };
-      const ve = () => { giuGhep(() => { TT = trangAll(); $('#bln-xemw').innerHTML = str(nutXem()); $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); $('#bln-ghepw').innerHTML = str(ghepW()); });
+      // song = trang này còn đang mở: rời trang / đổi tháng (app.js gọi hàm dọn ở cuối mount) thì các việc chạy nền (đọc sổ máy, gửi máy, chọn nghỉ hẳn…)
+      // không vẽ lại / không ghi địa chỉ trang nữa — trước: chúng ghi lại địa chỉ trang lương lên trang vừa mở (rà soát 31/12 lần 3)
+      let song = true;
+      // ô Ghép: giữ mã HRM anh đã chọn (GHEP_CHON) sau mỗi lần vẽ — kể cả trang vẽ lại sau Ghép / Bỏ ghép, đổi lọc người (rà soát 31/12 lần 2–3)
+      const giuGhep = () => { for (const c of document.querySelectorAll('#bln select[data-ghepma]')) { const v = GHEP_CHON.get(String(c.dataset.ghepma));
+        if (v != null && v !== c.value && [...c.options].some((op) => op.value === v)) c.value = v; } };
+      giuGhep();
+      const ve = () => { if (!song) return; TT = trangAll(); $('#bln-xemw').innerHTML = str(nutXem()); $('#bln-than').innerHTML = str(than()); $('#bln-file').innerHTML = str(fileHtml()); $('#bln-ghepw').innerHTML = str(ghepW()); giuGhep();
         if (xem === 'loai') { diaChi(); docSau(); } };
-      const diaChi = () => history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${ngay}${xem !== 'ngay' ? `&xem=${xem}` : ''}${xem === 'nv' && nvG != null ? `&nv=${encodeURIComponent(nvG)}` : ''}${xem === 'loai' && loaiK
-        ? `&loai=${loaiK}${loaiAi != null ? `&ai=${encodeURIComponent(loaiAi)}` : ''}${loaiK === 'nghi' && loaiSub !== 'chon' ? `&sub=${loaiSub}` : ''}` : ''}`);
+      const diaChi = () => { if (!song || !String(location.hash).startsWith('#/quan-ly/chot-thang/luong-ngay')) return;
+        history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${ngay}${xem !== 'ngay' ? `&xem=${xem}` : ''}${xem === 'nv' && nvG != null ? `&nv=${encodeURIComponent(nvG)}` : ''}${xem === 'loai' && loaiK
+        ? `&loai=${loaiK}${loaiAi != null ? `&ai=${encodeURIComponent(loaiAi)}` : ''}${loaiK === 'nghi' && loaiSub !== 'chon' ? `&sub=${loaiSub}` : ''}` : ''}`); };
+      // đang gửi máy (hộp Cho máy sửa cả loạt / Sửa các dòng đã chọn): không mở hộp thứ hai, không đổi lựa chọn / dấu tích / ghép / bù / file cho tới khi gửi xong —
+      // gửi lấy số lúc bấm Gửi, đổi giữa chừng thì máy làm theo số cũ (rà soát 31/12 lần 2–3)
+      let mayDang = false;
+      const chan = () => { if (!mayDang) return false; bao(html`<div class="alert warn" id="blo-may-dang">Đang gửi máy — đợi báo xong rồi bấm lại.</div>`); return true; };
       // ---- thẻ Theo ngày: vẽ lại dòng Việc hôm nay + dải ngày + ngày đang xem (giữ chỗ cuộn); sổ máy của ngày đã chốt nạp sau
-      const veNgay = () => { if (xem !== 'ngay') return; TT = trangAll(); const y = scrollY, a = $('#bln-viecw'), b = $('#bln-daiw'), c = $('#bln-ngayw');
+      const veNgay = () => { if (xem !== 'ngay' || !song) return; TT = trangAll(); const y = scrollY, a = $('#bln-viecw'), b = $('#bln-daiw'), c = $('#bln-ngayw');
         if (a) a.innerHTML = str(viecNayHtml(TT, { coChot: !loiBT && !khoaThang, homNay })); if (b) b.innerHTML = str(daiHtml(TT, ngay, homNay)); if (c) c.innerHTML = str(ngayO()); scrollTo(0, y); };
-      const bao = (h) => { const o = $('#bln-fkq'); if (o) o.innerHTML = str(h); };
+      const bao = (h) => { if (!song) return; const o = $('#bln-fkq'); if (o) o.innerHTML = str(h); };   // đã rời trang: không ghi báo vào trang mới
       // ---- thẻ Theo loại việc: vẽ lại thẻ (tính lại trạng thái ngày, giữ chỗ cuộn) · sổ máy của ngày chưa chốt đã qua có việc máy đã gửi trước (tệp 363) —
       //      để dòng máy đã nhận việc hiện khoá và hộp gửi máy không mời lại (ngày đọc lỗi thì đọc lại lần sau; hộp để xám ngày chưa đọc được)
-      const veLoai = () => { if (xem !== 'loai' || !B) return; giuGhep(() => { TT = trangAll(); const y = scrollY, w = $('#bln-loaiw'); if (w) w.innerHTML = str(loaiNoi());
-        const gw = $('#bln-ghepw'); if (gw) gw.innerHTML = str(ghepW()); scrollTo(0, y); }); diaChi(); docSau(); };
+      const veLoai = () => { if (xem !== 'loai' || !B || !song) return; TT = trangAll(); const y = scrollY, w = $('#bln-loaiw'); if (w) w.innerHTML = str(loaiNoi());
+        const gw = $('#bln-ghepw'); if (gw) gw.innerHTML = str(ghepW()); giuGhep(); scrollTo(0, y); diaChi(); docSau(); };
       // đọc sổ máy các ngày chưa đọc (lai = đọc lại cả ngày đọc lỗi). Một lượt đọc một lúc: lượt sau chờ lượt trước xong rồi mới xét lại (rà soát 31/12)
       let docDang = null;
       const docLoai = async (lai = true) => { while (docDang) await docDang;
@@ -289,7 +305,7 @@ export async function render({ params, me }) {
         docDang = Promise.all(can.map(async (d) => { try { DOC.set(d, await rpc('app_bln_ngay_doc', { p_ngay: d })); } catch (e) { DOC.set(d, { loi: e?.message || String(e) }); } })).finally(() => { docDang = null; });
         await docDang; return true; };
       // sau mỗi lần vẽ thẻ: ngày vừa có việc máy (bấm chọn ở thẻ này, người khác gửi máy) mà chưa đọc sổ → đọc rồi vẽ lại (dòng máy đã nhận việc hiện khoá — rà soát 31/12)
-      const docSau = () => { if (xem === 'loai') docLoai(false).then((co) => { if (co) veLoai(); }, () => {}); };
+      const docSau = () => { if (xem === 'loai' && song) docLoai(false).then((co) => { if (co) veLoai(); }, () => {}); };
       // sổ của ngày đã chốt (số lúc chốt, lịch sử, sổ máy) — nạp khi mở ngày; lỗi thì ghi lỗi để phần sau chốt báo "tải lại trang"
       const docNgay = async (d) => { const m = MUC.get(d); if (!(m?.chot || Number(m?.may?.tong) > 0) || DOC.has(d)) return; if (m.chot) DOC.set(d, null);   // ngày chưa chốt có việc sửa trước (tệp 363): đọc sổ ở nền, không hiện "đang đọc"
         try { DOC.set(d, await rpc('app_bln_ngay_doc', { p_ngay: d })); } catch (e) { DOC.set(d, { loi: e?.message || String(e) }); if (ngay === d) veNgay(); return; }
@@ -311,14 +327,14 @@ export async function render({ params, me }) {
       docNgay(ngay); if (xem === 'nv') docNv(); if (xem === 'loai') { diaChi(); docLoai().then((co) => { if (co) veLoai(); }); }
       // thanh tiến độ máy sửa HRM (anh Tiến 28/12/2026): ngày đang xem còn việc chờ máy → 30 giây vẽ lại thanh (đếm phút), 60 giây đọc lại sổ của ngày;
       // sổ đổi (máy vừa làm xong việc) thì vẽ lại cả ngày, giữ chỗ cuộn. Rời trang thì tự dừng; đang mở hộp / tab ẩn thì bỏ lượt.
-      { let lan = 0; const dongHo = setInterval(async () => { if (!$('#bln')) { clearInterval(dongHo); return; }
+      { let lan = 0; const dongHo = setInterval(async () => { if (!$('#bln') || !song) { clearInterval(dongHo); return; }   // !song: đã rời trang / đổi tháng (trang mới cũng có #bln)
           const dd = ngay, dc = DOC.get(dd), w = $('#bln-tiendo-w'); if (xem !== 'ngay' || !w || !dc || dc.loi || document.hidden) return;
           const cho = (dc.may || []).some((s) => ['cho', 'cho_xoa'].includes(s.trang)); if (!cho) return;
           lan += 1;
-          if (lan % 2 === 0 && !document.querySelector('dialog[open]')) { try { const moi = await rpc('app_bln_ngay_doc', { p_ngay: dd }); if (ngay !== dd || !$('#bln')) return;
+          if (lan % 2 === 0 && !document.querySelector('dialog[open]')) { try { const moi = await rpc('app_bln_ngay_doc', { p_ngay: dd }); if (ngay !== dd || !$('#bln') || !song) return;
               const kh = (x) => JSON.stringify((x.may || []).map((s) => [s.id, s.trang])); const doi = kh(moi) !== kh(dc); DOC.set(dd, moi);
               if (doi) { try { const T2 = await rpc('app_bln_thang', { p_month: month }); for (const x of T2?.ngay || []) MUC.set(x.d, x); } catch (_) { /* giữ mục cũ */ } veNgay(); return; } } catch (_) { /* mất mạng: lượt sau */ } }
-          const w2 = $('#bln-tiendo-w'); if (w2) w2.innerHTML = str(tienDoHtml(DOC.get(dd), Date.now() + 7 * 3600e3, dd)); }, 30000); }
+          const w2 = song ? $('#bln-tiendo-w') : null; if (w2) w2.innerHTML = str(tienDoHtml(DOC.get(dd), Date.now() + 7 * 3600e3, dd)); }, 30000); }
       // so lại mọi ngày đã chốt với file vừa chọn bằng tay (như máy làm sau mỗi lần lấy file — kiemThang), rồi vẽ lại ngày đang xem
       const kiemSau = async () => { if (!ds.some((d) => MUC.get(d)?.chot) || !L?.coTien || !B) return; const o = $('#bln-fkq'), them = (h) => o?.insertAdjacentHTML('beforeend', str(h));
         try { const k = await kiemThang(month, { rpc, napThang: async () => ({ L, B, at: meta?.at || '' }) });
@@ -332,6 +348,7 @@ export async function render({ params, me }) {
       // ca Nghỉ hẳn (anh Tiến 30/12/2026, VÙNG KHOÁ 2 — chỉ gọi máy chủ, không tính tiền ở web): Chủ chọn Phạt 200.000đ / Trừ cả ca / Không trừ · Đổi · Huỷ đổi.
       // Dùng chung thẻ Theo ngày (khung đầu ngày) và thẻ Theo loại việc (nhóm Nghỉ & x2 — rà soát 31/12). ve2 = vẽ lại thẻ đang xem khi bấm Đổi / Huỷ
       const bamNh = async (nb, ve2) => { if (nb.dataset.nhdoi) { nhDoi.add(nb.dataset.nhdoi); ve2(); return; }
+        if (!nb.dataset.nhhuy && chan()) return;
         if (nb.dataset.nhhuy) { nhDoi.delete(nb.dataset.nhhuy); ve2(); return; }
         const id = nb.dataset.nhid, k = nb.dataset.nhchon, x = NH.find((y) => String(y.id) === String(id)); if (!x || nb.disabled) return;
         nb.closest('.nut')?.querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -346,7 +363,7 @@ export async function render({ params, me }) {
         if (link === 'bu') return;   // Bù vào web / Bỏ bù: hàm sẵn có (data-bu / data-bobu) ở dưới
         if (link === 'ghep') { const g = $('#bln-ghepd'); if (g) { g.open = true; $('#bln-ghepw')?.scrollIntoView({ block: 'start' }); } else $('#bln-ghep, #blo-ghep-het')?.scrollIntoView({ block: 'start' }); return; }   // thẻ Theo loại việc, nhóm Ghép: khung ghép nằm trong nhóm
         if (link === 'tm') { location.hash = '#/quan-ly/duyet-buoi?xem=tien'; return; }
-        const k = bc.dataset.chon || bc.dataset.hoan, bat = !!bc.dataset.chon; if (!k) return;
+        const k = bc.dataset.chon || bc.dataset.hoan, bat = !!bc.dataset.chon; if (!k || chan()) return;
         if (bat && k.startsWith('blt:')) { const e = k.split(':')[1], trong = [...duyet].filter((x) => x.startsWith(`blt:${e}:`)).length, khac = (await docThuKhac())[e] || 0;   // mỗi người tối đa 2 ca thử việc (kể cả tháng liền kề)
           if (trong + khac >= THU_TOI_DA) { ve2(); bao(html`<div class="alert error" id="bln-tv-het">Nhân viên này đã tích thử việc đủ ${trong + khac} ca${khac ? ` (${khac} ca ở tháng liền kề)` : ''} — mỗi người chỉ được ${THU_TOI_DA} ca. Muốn đổi ngày thì bấm Hoàn tác ở ca đã tích trước.</div>`); return; } }
         bc.disabled = true;
@@ -382,6 +399,7 @@ export async function render({ params, me }) {
         if (t.closest('#bln-hienkhop')) { hienKhop = !hienKhop; veNgay(); return; }
         if (t.closest('#bln-loc-tat, #bln-loc-can')) { loc = t.closest('#bln-loc-can') ? 'can' : 'tat'; veNgay(); return; }
         const mc = t.closest('[data-mocs], [data-gapcs]'); if (mc) { if (mc.dataset.mocs) moCs.add(mc.dataset.mocs); else moCs.delete(mc.dataset.gapcs); veNgay(); return; }
+        if (t.closest('#bln-chot, #bln-chot-het, #bln-kiem, #bln-suasom, #bln-mo, button[data-mongay], button[data-sualai], button[data-tusua], button[data-tusuabo], button[data-thulai], button[data-modong], button[data-thulaisom]') && chan()) return;   // đang gửi máy
         const nb = t.closest('button[data-nhchon], button[data-nhdoi], button[data-nhhuy]'); if (nb) { await bamNh(nb, veNgay); return; }
         const bc = t.closest('button[data-chon], button[data-hoan]');
         if (bc) { await bamChon(bc, veNgay); return; }
@@ -421,22 +439,36 @@ export async function render({ params, me }) {
           catch (e) { bl.disabled = false; bao(html`<div class="alert error" id="bln-thulai-loi">Chưa thử lại được: ${e.message}</div>`); }
           return; }
         // ---- "Sửa các dòng đã chọn" (anh Tiến chốt 28/12/2026 — tệp 363, VÙNG KHOÁ 2): Chủ cho máy sửa HRM trước khi Chốt ngày; Mở lại dòng; Thử lại việc lỗi
-        const bss = t.closest('#bln-suasom'); if (bss) { if (bss.disabled) return; const dd = ngay;
-          let dc = DOC.get(dd) || null; if (!dc) { try { dc = await rpc('app_bln_ngay_doc', { p_ngay: dd }); DOC.set(dd, dc); } catch (_) { dc = null; } }
-          const ds2 = goiSuaSom({ d: dd, rows: rowsOf(dd), ctx: ctxNgay(dd), doc: dc && !dc.loi ? dc : null }); if (!ds2.length) { veNgay(); return; }
+        // rà soát 31/12 lần 3: luôn đọc lại sổ máy của ngày trước khi mở hộp (sổ cũ / đọc lỗi → dòng có việc cũ cùng khoá khác số bị mời nhầm, máy làm số cũ);
+        //      đọc không được thì không mở hộp. Lúc bấm Cho máy sửa: tải lại số liệu + sổ, tính lại; khác lúc mở hộp thì không gửi (như Chốt ngày và hộp Cho máy sửa cả loạt).
+        const bss = t.closest('#bln-suasom'); if (bss) { if (bss.disabled) return; const dd = ngay; bss.disabled = true;
+          let dc; try { dc = await rpc('app_bln_ngay_doc', { p_ngay: dd }); DOC.set(dd, dc); }
+          catch (e) { bss.disabled = false; bao(html`<div class="alert error" id="bln-som-doc-loi">Chưa đọc được sổ máy của ngày ${dmN(dd)} — chưa mở được hộp: ${e.message}</div>`); return; }
+          bss.disabled = false;
+          const ds2 = goiSuaSom({ d: dd, rows: rowsOf(dd), ctx: ctxNgay(dd), doc: dc }); veNgay(); if (!ds2.length || ngay !== dd) return;
           const d = dialog(html`<form class="stack" id="bln-som-f" style="gap:10px"><h3 style="margin:0">Sửa các dòng đã chọn · ngày ${dmN(dd)}</h3>
             <div class="st-meta">Bỏ tích dòng anh chưa chắc. Máy sửa HRM cho các dòng còn tích ở lượt máy kế tiếp (15 phút một lần); dòng đó khoá lại, muốn đổi thì bấm Mở lại dòng.</div>
             <div class="stack" style="gap:6px;max-height:50vh;overflow:auto">${ds2.map((x, i) => html`<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="dg" value="${i}" checked>
               <span><strong>${x.r.code} – ${x.r.name}</strong> · ${x.r.cs}${x.r.ca ? ` · Ca ${x.r.ca}` : ''}<br><span class="st-meta">${x.chu || `${x.viec.length} việc máy`}</span></span></label>`)}</div>
             <div class="red" data-err></div>
             <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn sm secondary" data-x>Huỷ</button><button type="submit" class="btn sm">Cho máy sửa</button></div></form>`);
-          d.querySelector('[data-x]')?.addEventListener('click', () => d.close());
-          d.querySelector('form').addEventListener('submit', async (e2) => { e2.preventDefault(); const s = e2.target.querySelector('[type=submit]');
+          let dang = false; const huy = d.querySelector('[data-x]');
+          huy?.addEventListener('click', () => { if (!dang) d.close(); });
+          d.addEventListener('cancel', (e3) => { if (dang) e3.preventDefault(); });   // đang gửi: Esc không đóng hộp
+          d.querySelector('form').addEventListener('submit', async (e2) => { e2.preventDefault(); if (dang || chan()) return; const s = e2.target.querySelector('[type=submit]');
             const chon = [...e2.target.querySelectorAll('input[name=dg]:checked')].map((c) => ds2[Number(c.value)]);
-            if (!chon.length) { d.querySelector('[data-err]').textContent = 'Chưa tích dòng nào.'; return; } s.disabled = true;
-            try { const r = await rpc('app_bln_sua_som', { p_ngay: dd, p_moi: chon.flatMap((x) => x.viec), p_khoa: chon.map((x) => ({ dong: x.dong, ks: x.khoa })), p_lai: null });
-              d.close(); await napLai(dd, r); bao(html`<div class="alert ok" id="bln-som-ok">Đã giao máy sửa ${chon.length} dòng của ngày ${dmN(dd)} — máy làm ở lượt kế tiếp.</div>`); }
-            catch (x) { s.disabled = false; d.querySelector('[data-err]').textContent = x.message; } });
+            if (!chon.length) { d.querySelector('[data-err]').textContent = 'Chưa tích dòng nào.'; return; }
+            dang = true; mayDang = true; s.disabled = true; if (huy) huy.disabled = true;
+            const xong = () => { dang = false; mayDang = false; s.disabled = false; if (huy) huy.disabled = false; }, loi = (t2) => { if (d.isConnected && d.open) d.querySelector('[data-err]').textContent = t2; else bao(html`<div class="alert error" id="bln-som-loi">${t2}</div>`); };
+            let moi;
+            try { await napThangLai(); const dc2 = await rpc('app_bln_ngay_doc', { p_ngay: dd }); DOC.set(dd, dc2);
+              const ma = new Set(chon.map((x) => x.dong)); moi = goiSuaSom({ d: dd, rows: rowsOf(dd), ctx: ctxNgay(dd), doc: dc2 }).filter((y) => ma.has(y.dong)); }
+            catch (x) { xong(); loi(`Chưa tải lại được số liệu — chưa gửi: ${x.message}`); return; }
+            if (moi.length !== chon.length || soSanh(moi) !== soSanh(chon)) { xong(); if (d.isConnected) d.close(); veNgay();
+              bao(html`<div class="alert warn" id="bln-som-doi">Số liệu ngày ${dmN(dd)} vừa đổi (có người sửa, hoặc file HRM mới) — em đã tải lại và chưa gửi máy. Anh xem lại rồi bấm Sửa các dòng đã chọn lần nữa.</div>`); return; }
+            try { const r = await rpc('app_bln_sua_som', { p_ngay: dd, p_moi: moi.flatMap((x) => x.viec), p_khoa: moi.map((x) => ({ dong: x.dong, ks: x.khoa })), p_lai: null });
+              xong(); if (d.isConnected) d.close(); await napLai(dd, r); bao(html`<div class="alert ok" id="bln-som-ok">Đã giao máy sửa ${moi.length} dòng của ngày ${dmN(dd)} — máy làm ở lượt kế tiếp.</div>`); }
+            catch (x) { xong(); loi(x.message); } });
           return; }
         const bmd = t.closest('button[data-modong]'); if (bmd) { const dd = ngay;
           if (!window.confirm('Mở lại dòng này?\n\nViệc máy chưa làm sẽ huỷ. Việc máy đã làm trên HRM giữ nguyên — nếu anh đổi ý thì tự sửa lại trên HRM.')) return;
@@ -456,21 +488,23 @@ export async function render({ params, me }) {
           d.querySelector('[data-x]').addEventListener('click', () => d.close());
           d.querySelector('form').addEventListener('submit', async (e2) => { e2.preventDefault(); const w = e2.target.why.value.trim(), s = e2.target.querySelector('[type=submit]');
             if (!w) { d.querySelector('[data-err]').textContent = 'Ghi lý do mở lại.'; return; } s.disabled = true;
-            try { MUC.set(dd, await rpc('app_bln_ngay_mo', { p_ngay: dd, p_ly_do: w })); DOC.delete(dd); DOCN.delete(dd); d.close(); bao(html`<div class="alert ok" id="bln-mo-ok">Đã mở lại ngày ${dmN(dd)}.</div>`); veNgay(); }
+            try { MUC.set(dd, await rpc('app_bln_ngay_mo', { p_ngay: dd, p_ly_do: w })); DOC.delete(dd); DOCN.delete(dd); d.close(); bao(html`<div class="alert ok" id="bln-mo-ok">Đã mở lại ngày ${dmN(dd)}.</div>`); veNgay();
+              docNgay(dd); }   // sổ máy còn việc của lần chốt trước: đọc lại để thanh Sửa các dòng đã chọn biết dòng nào để Chốt ngày (rà soát 31/12 lần 3)
             catch (x) { s.disabled = false; d.querySelector('[data-err]').textContent = x.message; } });
           return; }
         const tr = t.closest('tr.bln-dong'); if (tr && !t.closest('button, input, label, a, select')) { moDong = moDong === tr.dataset.dong ? null : tr.dataset.dong; veNgay(); } });
       $('#bln').addEventListener('change', async (ev) => {   // ô tích tím một việc máy: bỏ tích = khoá blb: (máy không làm việc đó khi chốt), tích lại = tắt khoá
-        const c = ev.target.closest?.('input[data-tich]'); if (!c || xem !== 'ngay') return; const bo = !c.checked; c.disabled = true;
+        const c = ev.target.closest?.('input[data-tich]'); if (!c || xem !== 'ngay') return; const bo = !c.checked;
+        if (chan()) { c.checked = bo; return; }   // đang gửi máy: ô tích về như cũ (bo = trạng thái trước khi bấm)
+        c.disabled = true;
         try { await ghiKhoa(khoaBoTich(ngay, c.dataset.tich), bo); bao(''); veNgay(); }
         catch (e) { c.checked = bo; c.disabled = false; bao(html`<div class="alert error" id="bln-tich-loi">Chưa lưu được dấu tích: ${e.message}</div>`); } });
       // ---- thẻ Theo loại việc (anh Tiến chốt 30/12/2026): nút nhóm · phần của Nghỉ & x2 · ô Nhân viên / Bỏ lọc · nút chọn / Hoàn tác (bamChon — như trang ngày) ·
       //      hộp "Cho máy sửa cả loạt" (chỉ Chủ; nhóm Ca thiếu trên HRM · Nghỉ & x2 · Phạt & phiếu)
       // Hộp: dòng của "Sửa các dòng đã chọn" (goiSuaSom, tệp 363 — VÙNG KHOÁ 2, chỉ gọi máy chủ) các ngày Cần xử lý / Sẵn sàng chốt, KHÔNG tích sẵn (anh tích từng dòng).
       // Gửi: tải lại số liệu + sổ máy các ngày đã tích; ngày nào số khác lúc mở hộp thì dừng ở đó; gửi lần lượt từng ngày (app_bln_sua_som), lỗi thì dừng; báo đã gửi những ngày nào.
-      let mayDang = false;   // đang gửi máy (hộp Cho máy sửa cả loạt): không mở hộp thứ hai — rà soát 31/12
       const hopMay = async (bm) => { const k = loaiK, ai = loaiAi;
-        if (mayDang) { bao(html`<div class="alert warn" id="blo-may-dang">Đang gửi máy lượt trước — đợi báo xong rồi mở lại hộp.</div>`); return; }
+        if (chan()) return;   // đang gửi máy lượt trước
         bm.disabled = true;
         try { await docLoai(); } finally { bm.disabled = false; }
         veLoai(); const H = hopLoai(QL, k, { ai });   // veLoai = tính lại + vẽ lại danh sách theo sổ máy vừa đọc (dòng máy đã nhận việc hiện khoá)
@@ -504,7 +538,7 @@ export async function render({ params, me }) {
           xongGui(); if (d.isConnected) d.close(); try { await docLoai(); } catch (_) { /* ngày đọc lỗi: đầu ngày báo tải lại */ } veLoai();
           bao(html`<div class="alert ${sai ? 'error' : doi ? 'warn' : 'ok'}" id="blo-gui-kq">${xong.length ? `Đã giao máy sửa ${nDong} dòng của ${xong.length} ngày (${xong.map(dmN).join(', ')}) — máy làm ở lượt kế tiếp (15 phút một lần).` : 'Chưa gửi được ngày nào.'}${sai
             ? ` Dừng ở ngày ${sai}` : ''}${doi ? ` Dừng ở ngày ${dmN(doi)}: số liệu vừa đổi (có người sửa, hoặc file HRM mới) — em đã tải lại, anh xem lại rồi mở hộp lần nữa.` : ''}</div>`);
-          $('#blo-gui-kq')?.scrollIntoView({ block: 'nearest' }); }); };
+          if (song) $('#blo-gui-kq')?.scrollIntoView({ block: 'nearest' }); }); };
       $('#bln').addEventListener('click', async (ev) => { const t = ev.target; if (xem !== 'loai' || !t.closest('#blo')) return;
         const nl = t.closest('button[data-loai]'); if (nl) { if (nl.disabled) return; loaiK = nl.dataset.loai; loaiSub = loaiK === 'nghi' ? subDau() : 'chon'; diaChi(); veLoai(); return; }
         const ns = t.closest('button[data-sub]'); if (ns) { loaiSub = ns.dataset.sub; diaChi(); veLoai(); return; }
@@ -670,20 +704,21 @@ export async function render({ params, me }) {
             if (!w) { loi('Ghi lý do mở lại.'); return; } s.disabled = true;
             try { await rpc('app_luong_mo', { p_month: month, p_reason: w }); d.close(); d.remove(); flash(`Đã mở lại tháng ${ml}. Sửa xong nhớ bấm Chốt tháng ở thẻ Cuối tháng.`); rerender(); } catch (e) { s.disabled = false; loi(e.message); } }); } });
       // Ghép mã thử việc / Bỏ ghép — lưu rồi tải lại trang (so lại từ đầu)
-      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-ghepok], button[data-ghepbo]'); if (!b) return; const o = $('#bln-fkq');
+      $('#bln').addEventListener('change', (ev) => { const c = ev.target.closest?.('select[data-ghepma]'); if (c) GHEP_CHON.set(String(c.dataset.ghepma), c.value); });   // nhớ mã anh chọn
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-ghepok], button[data-ghepbo]'); if (!b || chan()) return; const o = $('#bln-fkq');
         try { let ai2 = loaiAi;   // thẻ Theo loại việc đang lọc đúng người vừa ghép / bỏ ghép: lọc theo mã mới (mã HRM / mã thử việc) sau khi tải lại
           if (b.dataset.ghepok) { const ma = (b.closest('tr')?.querySelector(`select[data-ghepma="${b.dataset.ghepok}"]`) || $(`select[data-ghepma="${b.dataset.ghepok}"]`))?.value;   // ô chọn ở cùng dòng với nút
             if (!ma) { o.innerHTML = str(html`<div class="alert error" id="bln-ghep-loi">Chọn mã HRM trước khi bấm Ghép.</div>`); return; }
             const cu = canGhep(W, L, G).can.find((x) => Number(x.e) === Number(b.dataset.ghepok)); if (cu && ai2 === nguoiCua(cu)) ai2 = nguoiCua({ code: ma, e: cu.e });
-            b.disabled = true; await rpc('app_bc_ma_ghep_luu', { p_emp: Number(b.dataset.ghepok), p_ma: ma }); }
+            b.disabled = true; await rpc('app_bc_ma_ghep_luu', { p_emp: Number(b.dataset.ghepok), p_ma: ma }); GHEP_CHON.delete(String(b.dataset.ghepok)); }
           else { if (!window.confirm('Bỏ ghép mã này? Web sẽ so ca của mã thử việc riêng như trước.')) return;
             const g = (G || []).find((x) => Number(x.e) === Number(b.dataset.ghepbo)); if (g && ai2 === nguoiCua({ code: g.ma, e: g.e })) ai2 = nguoiCua({ code: g.code, e: g.e });
-            b.disabled = true; await rpc('app_bc_ma_ghep_bo', { p_emp: Number(b.dataset.ghepbo) }); }
+            b.disabled = true; await rpc('app_bc_ma_ghep_bo', { p_emp: Number(b.dataset.ghepbo) }); GHEP_CHON.delete(String(b.dataset.ghepbo)); }
           if (xem === 'loai' && ai2 !== loaiAi) { loaiAi = ai2; diaChi(); }
           flash(b.dataset.ghepok ? 'Đã ghép mã — web so lại theo mã HRM.' : 'Đã bỏ ghép mã.'); rerender(); }
         catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-ghep-loi">Chưa lưu được: ${e.message}</div>`); } });
       // Bù vào web / Bỏ bù (tệp 303, như trang cũ): dòng "HRM có công, web không ghi đi làm" — xong thì đọc lại ca web rồi so lại
-      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-bu], button[data-bobu]'); if (!b) return; const o = $('#bln-fkq');
+      $('#bln').addEventListener('click', async (ev) => { const b = ev.target.closest('button[data-bu], button[data-bobu]'); if (!b || chan()) return; const o = $('#bln-fkq');
         const rs = Object.values(B.ngay).flatMap((n) => n.rows), r = rs.find((x) => (b.dataset.bu ? x.buK === b.dataset.bu : x.daBu === b.dataset.bobu)); if (!r) return;
         const ai = `${r.code} – ${r.name}`, ngayVi = `${r.d.slice(8)}/${r.d.slice(5, 7)}`;
         if (b.dataset.bu && !window.confirm(`Bù ${ai} vào ca ${r.ca} ${r.cs} ngày ${ngayVi}?\n\nWeb ghi người này đi làm ca này: làm thêm, không x2, giờ theo HRM ${r.hrm.vao}–${r.hrm.ra}. Tiền của ca không đổi. Bấm nhầm thì Bỏ bù.`)) return;
@@ -695,6 +730,7 @@ export async function render({ params, me }) {
           const y = scrollY; tinh(); ve(); scrollTo(0, y); $('#bln-fkq').innerHTML = str(html`<div class="alert ok" id="bln-bu-ok">${b.dataset.bu ? `Đã bù ${ai} vào ca ${r.ca} ${r.cs} ngày ${ngayVi}.` : `Đã bỏ bù ${ai} ở ca ${r.ca} ${r.cs} ngày ${ngayVi}.`}</div>`); }
         catch (e) { b.disabled = false; o.innerHTML = str(html`<div class="alert error" id="bln-bu-loi">Chưa ${b.dataset.bu ? 'bù' : 'bỏ bù'} được: ${e.message}</div>`); } });
       $('#bln-fl').addEventListener('change', async (ev) => { const f = ev.target.files?.[0], o = $('#bln-fkq'); if (!f) return;
+        if (chan()) { ev.target.value = ''; return; }   // đang gửi máy
         o.innerHTML = str(html`<div class="st-meta">Đang đọc file…</div>`);
         try { const l = docLuongHrm(await docTrang(f));
           if (l.thang.length && !l.thang.includes(month)) { o.innerHTML = str(html`<div class="alert error" id="bln-f-lech">File này là Báo cáo lương tháng ${l.thang.map((t) => `${t.slice(5)}/${t.slice(0, 4)}`).join(', ')}, không phải tháng ${ml}. Anh xuất lại đúng tháng trên HRM rồi chọn lại.</div>`); return; }
@@ -704,7 +740,8 @@ export async function render({ params, me }) {
             if (r) await kiemSau(); }   // phần việc 8: file lưu xong → so lại các ngày đã chốt (nút "Lấy lại số liệu HRM": tiện ích đã so trước khi báo xong, trang chỉ vẽ lại)
           catch (e) { o.innerHTML = str(html`<div class="alert warn" id="bln-f-kluu">Đã so theo file mới, nhưng chưa lưu được file lên web (${e.message}) — mở lại trang sẽ phải chọn lại.</div>`); }
         } catch (e) { o.innerHTML = str(html`<div class="alert error" id="bln-f-loi">${e.message}</div>`); } ev.target.value = ''; });
-      return mountHrmSync(month, () => rerender());   // tiện ích tự lấy HRM vừa lưu số liệu mới của tháng này → vẽ lại trang
+      const dungHrm = mountHrmSync(month, () => rerender());   // tiện ích tự lấy HRM vừa lưu số liệu mới của tháng này → vẽ lại trang
+      return () => { song = false; if (typeof dungHrm === 'function') dungHrm(); };   // rời trang: việc chạy nền không vẽ / không ghi địa chỉ nữa
     },
   };
 }

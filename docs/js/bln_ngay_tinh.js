@@ -427,11 +427,14 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
 //      Dòng được mời = dòng không còn chỗ chưa chọn (dòng còn chỗ cam là "chưa chắc" — không mời) và có việc máy chưa vào sổ: ô tím đang tích + việc anh chọn
 //      (Máy gỡ lịch kiểu B, Máy bù cả ca). Trả [{ dong, r, viec: [việc kèm khoá dòng — p_moi của app_bln_sua_som], khoa: [khoá chọn của dòng — máy chủ khoá lại], chu }]
 //      doc = app_bln_ngay_doc của ngày (sổ máy) — việc đã có trong sổ thì không mời lại (soVoiSo như goiChot).
-//      Rà soát 31/12: sổ còn việc CÙNG KHOÁ mà KHÁC nội dung (Chốt ngày rồi Mở lại ngày, anh đổi cách chọn — vd Máy bù cả ca không phạt → có phạt quên, x2 99.000 → 120.000)
-//      thì KHÔNG mời: app_bln_sua_som không huỷ được việc cũ — việc mới bị chỉ mục hrm_sua_so_k_con bỏ qua và máy làm việc CŨ. Dòng đó để Chốt ngày
-//      (goiChot gửi p_xoa huỷ việc cũ rồi thêm việc mới). suaSom trả thêm xung = [{ dong, r, ly }] để hộp "Cho máy sửa cả loạt" ghi xám có lý do.
+//      Rà soát 31/12: sổ còn việc CÙNG KHOÁ mà KHÁC nội dung (Chốt ngày rồi Mở lại ngày, anh đổi cách chọn — vd Máy bù cả ca không phạt → có phạt quên, x2 99.000 → 120.000;
+//      hoặc số đổi sau khi máy đã nhận việc sớm — sửa giờ buổi, file HRM mới) thì KHÔNG mời: app_bln_sua_som không huỷ được việc cũ — việc mới bị chỉ mục
+//      hrm_sua_so_k_con bỏ qua và máy làm việc CŨ. Dòng đó để Chốt ngày (goiChot gửi p_xoa huỷ / hoàn lại việc cũ rồi thêm việc mới); riêng việc cũ máy đã nhận sớm
+//      mà chưa làm (chờ, som) thì máy sắp làm số cũ → lý do SUA_SOM_XUNG_SAP: Chủ Mở lại dòng (huỷ việc chưa làm) rồi gửi lại (rà soát lần 3).
+//      suaSom trả thêm xung = [{ dong, r, ly }] để thanh của trang ngày và hộp "Cho máy sửa cả loạt" ghi lý do.
 const RE_KHOA = /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/;
-export const SUA_SOM_XUNG = 'Sổ máy còn việc cũ của dòng này (lần Chốt ngày trước) mà anh đã đổi cách chọn — để Chốt ngày: máy huỷ việc cũ rồi làm theo cách mới';
+export const SUA_SOM_XUNG = 'Sổ máy còn việc cũ của dòng này mà cách chọn hoặc số nay đã khác — máy không sửa sớm được: để Chốt ngày (máy huỷ hoặc hoàn lại việc cũ rồi làm theo số mới)';
+export const SUA_SOM_XUNG_SAP = 'Máy đã nhận việc cũ của dòng này (chưa làm) mà cách chọn hoặc số nay đã khác — Chủ bấm Mở lại dòng ở trang ngày để huỷ việc cũ, rồi gửi lại';
 export function suaSom({ d, rows = [], ctx = {}, doc = null }) {
   const c2 = { d, ...ctx }, N = nhomNgay(rows, c2), so = soChot(rows, c2), V = ctx.V || {}, may = (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), out = [], xung = [], da = new Set();
   let i = 0;
@@ -440,7 +443,8 @@ export function suaSom({ d, rows = [], ctx = {}, doc = null }) {
     const ks = x.tich.filter((t) => t.bat).flatMap((t) => t.ks);
     const viec = [...(V.viec || []).filter((v) => ks.includes(v.k)), ...x.goi].filter((v) => !da.has(v.k)).map((v) => ({ ...v, dong: s.dong }));
     const { moi, xoa } = viec.length ? soVoiSo(viec, may, V) : { moi: [], xoa: [] }; if (!moi.length) return;
-    if (xoa.some((y) => moi.some((v) => String(v.k) === String(y.k)))) { xung.push({ dong: s.dong, r, ly: SUA_SOM_XUNG }); return; }
+    const trung = xoa.filter((y) => moi.some((v) => String(v.k) === String(y.k)));
+    if (trung.length) { xung.push({ dong: s.dong, r, ly: trung.some((y) => y.trang === 'cho' && y.som) ? SUA_SOM_XUNG_SAP : SUA_SOM_XUNG }); return; }
     moi.forEach((v) => da.add(v.k));
     const khoa = [...new Set([...x.cho.flatMap((q) => q.nut.map((n) => n.k)), ...x.tich.map((t) => khoaBoTich(d, t.k))].map((k) => String(k || '')).filter((k) => RE_KHOA.test(k)))];
     const chu = [x.chon?.chu || '', ...x.tich.filter((t) => t.bat && t.ks.some((k) => moi.some((v) => v.k === k))).map((t) => t.chu)].filter(Boolean).join(' · ');
