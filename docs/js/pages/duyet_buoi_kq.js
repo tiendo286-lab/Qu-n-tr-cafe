@@ -2,7 +2,7 @@
 // ghi ai bị trừ / phạt, ai được x2 và vì sao, ai lương thường — đọc thẳng từ các ô đang chọn trên màn hình.
 // Nút Duyệt / Lưu ca này mờ đi và nói còn thiếu gì (vẫn bấm được: máy chủ kiểm lại, báo lỗi như cũ).
 // Đầu cột ghi số việc cần xử lý. Chỉ hiển thị, không đổi gì được lưu, không đổi cách tính.
-import { lyDoX2 } from '../x2_ly_do_tinh.js?v=2026.12.30.1';
+import { lyDoX2, lyNgan } from '../x2_ly_do_tinh.js?v=2026.12.30.1';
 
 const so = (h) => (Number(String(h).replace(',', '.')) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const ngan = (t) => { const s = String(t || '').replace(/\s*\([^()]*giờ\)\s*$/, '').trim(); return s.includes(' – ') ? s.split(' – ').slice(1).join(' – ') : s; };
@@ -36,6 +36,9 @@ export function tinhKetQua(ca, quan = '') {
     const ten = ngan(m.querySelector('span:nth-of-type(2)')?.textContent), t = (m.querySelector('.st-meta')?.textContent || '').split(' · ')[0].replace(/[→←]\s*/, '');
     dong.push(['xam', `${ten}: ${t} — không nghỉ, không trừ, không x2`]);
   }
+  { const dx = ca.closest('.x2p-col')?.querySelector(':scope > .dbx:not(.du):not(.xn)');   // 30/12: duyệt ca = xác nhận luôn thiếu / thừa người so với định biên
+    if (dx) { const [d1, d2] = [...dx.children].map((x) => x.textContent.trim()); const t1 = ((d1 || '').split(' · ').slice(1).join(' · ') || d1).replace(/^(thiếu|thừa) (\d+)$/, '$1 $2 người'), t2 = d2 && !d2.includes(' · ') ? d2.replace(/^(Thiếu|Thừa) \d+: /, '') : d2;
+      dong.push(['db', `Định biên: ca ${t1}${t2 ? ` (${t2})` : ''} — bấm duyệt là xác nhận`]); } }
   if (ca.querySelector('.x2p-chan')) thieu.push('còn giờ sai');
   return { dong, thieu };
 }
@@ -58,6 +61,10 @@ export function capNhatKetQua(root) {
       let t = foot.querySelector('.x2p-thieu'); const chu = thieu.length ? `Còn thiếu: ${thieu.join(' · ')}` : '';
       if (!chu) t?.remove(); else { if (!t) { t = document.createElement('div'); t.className = 'x2p-thieu'; foot.prepend(t); } if (t.textContent !== chu) t.textContent = chu; } }
   }
+  for (const st of root.querySelectorAll('.x2p-pp > .st-meta')) {   // chữ "x2" trên dòng tên (cả lúc tải lại trang) in thành nhãn vàng
+    if (st.querySelector('.x2p-x2b') || st.children.length) continue;
+    const t = st.textContent; if (t.startsWith('x2 · ') || t.includes(' · x2 · ')) { st.textContent = ''; x2Dam(st, t); }
+  }
   for (const col of root.querySelectorAll('.x2p-col')) {
     const n = [...col.querySelectorAll('.x2p-in .x2p-pp[data-tg]')].filter((p) => !(p.nextElementSibling?.matches('.cv-e') && p.nextElementSibling.hidden)).length;
     const h3 = col.querySelector('h3'); let b = h3?.querySelector('.x2p-nv');
@@ -77,4 +84,42 @@ export function ganKetQua(root) {
   new MutationObserver((ms) => { if (ms.some((m) => !m.target.closest?.('.x2p-kq, .x2p-thieu, .x2p-nv') && ![...m.addedNodes, ...m.removedNodes].every(minh))) chay(); })
     .observe(root, { childList: true, subtree: true });
   chay();
+}
+
+// 30/12 (anh Tiến: "ghi rõ <người làm thay> x2 ở đây"): duyệt xong, các dòng tên ở lại trong cột ghi ngay kết quả,
+// cùng cách viết với lúc tải lại trang (nhanCa): "x2 · nhận ca từ <người nghỉ> (<lý do>)", người nghỉ "nghỉ · <lý do> · <ai> nhận ca, x2".
+export function ketQuaDong(ca) {
+  const m = new Map();
+  for (const a of ca.querySelectorAll('.cv-a[data-absent]')) {
+    const ten = ngan(a.querySelector('.cv-grid > strong')?.textContent), s = a.querySelector('.cv-reason'), ly = s?.value || '';
+    const l = lyNgan(ly, ly ? s.selectedOptions?.[0]?.textContent : ''), nhan = [];
+    for (const h of a.querySelectorAll('.cv-hr')) {
+      const sel = h.querySelector('.cv-helper'), v = sel?.value; if (!v) continue;
+      const x2 = !!h.querySelector('.cv-x')?.checked, nm = v === 'ngoai' ? (h.querySelector('.cv-on')?.value.trim() || '') : ngan(sel.selectedOptions?.[0]?.textContent);
+      if (nm) nhan.push(`${nm} nhận ca${x2 ? ', x2' : ''}`);
+      if (v !== 'ngoai') m.set(String(v), `${x2 ? 'x2 · ' : ''}nhận ca từ ${ten}${l ? ` (${l})` : ''}`);
+    }
+    const g = a.querySelector('.x2p-tru')?.dataset.gio, hau = ly === 'bo_ca' ? 'phạt 200.000đ' : ly === 'nho_ql' ? (g ? `trừ ${so(g)} giờ` : 'trừ cả ca') : 'không trừ';
+    if (ly) m.set(String(a.dataset.absent), ` · ${l.replace(/^./, (c) => c.toUpperCase())} — ${hau}${nhan.length ? ` · ${nhan.join('; ')}` : ''}`);
+  }
+  for (const e of ca.querySelectorAll('.cv-e[data-helper]')) {
+    if (e.hidden || m.has(String(e.dataset.helper))) continue;
+    const x2 = !!e.querySelector('.cv-x')?.checked; if (e.hasAttribute('data-lich') && !x2) continue;
+    m.set(String(e.dataset.helper), `${x2 ? 'x2 · ' : ''}làm hộ do quản lý yêu cầu`);
+  }
+  return m;
+}
+
+// Ghi chữ vào ô ghi chú của một dòng tên (✗ nghỉ · + ngoài lịch · ✓ trong lịch), "x2" in đậm.
+export function ghiDong(q, t) {
+  const st = q.querySelector(':scope > .st-meta'); if (!st || !t) return;
+  const g = ((st.textContent.match(/([\d.,]+)\s*giờ/) || [])[1]) || '';
+  const chu = q.classList.contains('x') ? `nghỉ${t}` : q.classList.contains('p') ? `${t}${g ? ` · ${g} giờ` : ''}` : `${g ? `${g} giờ · ` : ''}${t}`;
+  st.textContent = ''; x2Dam(st, chu);
+}
+export function x2Dam(el, chu) {
+  const j = chu.indexOf(' · x2 · '), i = chu.startsWith('x2 · ') ? 0 : j >= 0 ? j + 3 : -1;
+  if (i < 0) { el.append(chu); return; }
+  const b = document.createElement('b'); b.className = 'x2p-x2b'; b.textContent = 'x2';
+  el.append(chu.slice(0, i), b, chu.slice(i + 2));
 }
