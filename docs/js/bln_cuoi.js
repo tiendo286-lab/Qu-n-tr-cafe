@@ -226,8 +226,9 @@ export function canGhep(W, L, G) {
   const can = [...by.values()].map((x) => ({ ...x, ngay: [...x.ngay].sort(), goiY: (() => { const g = le.filter((h) => giongTen(x.name, h.ten)); return g.length === 1 ? g[0].ma : ''; })() }));
   return { can, le };
 }
-export function ghepHtml({ W, L, G, ml, sua }) {
-  const { can, le } = canGhep(W, L, G);
+// chi = (người { e, code }) → true/false: chỉ vẽ mã của người đang lọc (thẻ Theo loại việc lọc một nhân viên — rà soát 31/12); mã HRM để chọn (le) vẫn đủ
+export function ghepHtml({ W, L, G: G0, ml, sua, chi = null }) {
+  const { can: can0, le } = canGhep(W, L, G0), can = chi ? can0.filter((x) => chi({ e: x.e, code: x.code })) : can0, G = chi ? (G0 || []).filter((g) => chi({ e: g.e, code: g.ma })) : G0;
   if (!can.length && !(G || []).length) return '';
   const ngayVi = (ds) => ds.map((d) => Number(d.slice(8))).join(', ');
   return html`<div class="bln-box" id="bln-ghep"><div class="bln-row" style="justify-content:space-between"><strong>Ghép mã thử việc</strong><span class="bln-chu">Web ghi ca bằng mã thử việc (TV…) mà trên HRM người đó đã có mã số → chọn mã HRM để web coi là một người. Ghép một lần, các tháng sau tự nhớ.</span></div>

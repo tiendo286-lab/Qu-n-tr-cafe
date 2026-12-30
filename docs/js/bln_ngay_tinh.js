@@ -427,21 +427,27 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
 //      Dòng được mời = dòng không còn chỗ chưa chọn (dòng còn chỗ cam là "chưa chắc" — không mời) và có việc máy chưa vào sổ: ô tím đang tích + việc anh chọn
 //      (Máy gỡ lịch kiểu B, Máy bù cả ca). Trả [{ dong, r, viec: [việc kèm khoá dòng — p_moi của app_bln_sua_som], khoa: [khoá chọn của dòng — máy chủ khoá lại], chu }]
 //      doc = app_bln_ngay_doc của ngày (sổ máy) — việc đã có trong sổ thì không mời lại (soVoiSo như goiChot).
+//      Rà soát 31/12: sổ còn việc CÙNG KHOÁ mà KHÁC nội dung (Chốt ngày rồi Mở lại ngày, anh đổi cách chọn — vd Máy bù cả ca không phạt → có phạt quên, x2 99.000 → 120.000)
+//      thì KHÔNG mời: app_bln_sua_som không huỷ được việc cũ — việc mới bị chỉ mục hrm_sua_so_k_con bỏ qua và máy làm việc CŨ. Dòng đó để Chốt ngày
+//      (goiChot gửi p_xoa huỷ việc cũ rồi thêm việc mới). suaSom trả thêm xung = [{ dong, r, ly }] để hộp "Cho máy sửa cả loạt" ghi xám có lý do.
 const RE_KHOA = /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/;
-export function goiSuaSom({ d, rows = [], ctx = {}, doc = null }) {
-  const c2 = { d, ...ctx }, N = nhomNgay(rows, c2), so = soChot(rows, c2), V = ctx.V || {}, may = (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), out = [], da = new Set();
+export const SUA_SOM_XUNG = 'Sổ máy còn việc cũ của dòng này (lần Chốt ngày trước) mà anh đã đổi cách chọn — để Chốt ngày: máy huỷ việc cũ rồi làm theo cách mới';
+export function suaSom({ d, rows = [], ctx = {}, doc = null }) {
+  const c2 = { d, ...ctx }, N = nhomNgay(rows, c2), so = soChot(rows, c2), V = ctx.V || {}, may = (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), out = [], xung = [], da = new Set();
   let i = 0;
   for (const b of N) for (const c of b.cs) c.rows.forEach((r, j) => { const x = c.xl[j], s = so[i++];
     if (x.con) return;
     const ks = x.tich.filter((t) => t.bat).flatMap((t) => t.ks);
     const viec = [...(V.viec || []).filter((v) => ks.includes(v.k)), ...x.goi].filter((v) => !da.has(v.k)).map((v) => ({ ...v, dong: s.dong }));
-    const moi = viec.length ? soVoiSo(viec, may, V).moi : []; if (!moi.length) return;
+    const { moi, xoa } = viec.length ? soVoiSo(viec, may, V) : { moi: [], xoa: [] }; if (!moi.length) return;
+    if (xoa.some((y) => moi.some((v) => String(v.k) === String(y.k)))) { xung.push({ dong: s.dong, r, ly: SUA_SOM_XUNG }); return; }
     moi.forEach((v) => da.add(v.k));
     const khoa = [...new Set([...x.cho.flatMap((q) => q.nut.map((n) => n.k)), ...x.tich.map((t) => khoaBoTich(d, t.k))].map((k) => String(k || '')).filter((k) => RE_KHOA.test(k)))];
     const chu = [x.chon?.chu || '', ...x.tich.filter((t) => t.bat && t.ks.some((k) => moi.some((v) => v.k === k))).map((t) => t.chu)].filter(Boolean).join(' · ');
     out.push({ dong: s.dong, r, viec: moi, khoa, chu }); });
-  return out;
+  return { ds: out, xung };
 }
+export function goiSuaSom(o) { return suaSom(o).ds; }
 
 // ---- ngày đã chốt (phần việc 8, mục 8): so số HRM bây giờ (file đang có) với số lúc chốt → phần "HRM đổi sau chốt" + việc máy sửa lại được của từng dòng đỏ (kèm khoá dòng).
 //      doc = app_bln_ngay_doc (so, ls, may); chưa nạp → null · coFile = đã có file HRM đủ phần tiền (chưa có thì không so — số bây giờ chưa đủ).

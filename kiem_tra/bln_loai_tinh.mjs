@@ -2,7 +2,7 @@
 // Chạy: node kiem_tra/bln_loai_tinh.mjs
 import './_dem_jsc.js';   // jsc không có console / process
 import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, nguoiLoai, nguoiNh, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
-import { goiSuaSom, khoaBuCa, khoaGiuPhat, soChot, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
+import { SUA_SOM_XUNG, goiSuaSom, khoaBuCa, khoaGiuPhat, soChot, suaSom, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
 import { khoaDuyet, khoaNghiViec, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 import { viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 
@@ -201,6 +201,50 @@ eq(hopLoai(Q, 'gio'), { ngay: [], n: 0, xam: [], chua: 0 }, 'L6l. nhóm không c
   const theCong = Qn.ngay.reduce((a, N) => a + N.dong.reduce((b, z) => b + z.x.cho.filter((q) => !q.xong).length, 0) + N.db.filter((y) => !y.db.ok).length, 0) + Dn.nhChua;
   ok(ngayCong === theCong && ngayCong > 0, `L8g. không sót: trang ngày cộng lại ${ngayCong} = thẻ ${theCong}`);
   eq(hopLoai(Qn, 'nghi'), hopLoai(Q, 'nghi'), 'L8h. ca nghỉ hẳn không vào hộp gửi máy (không phải việc máy)'); }
+
+// ---- L11. sổ máy còn việc cũ CÙNG KHOÁ mà KHÁC nội dung (Chốt ngày rồi Mở lại ngày, anh đổi cách chọn) → không gửi sớm, để Chốt ngày (rà soát 31/12 lần 2):
+//      app_bln_sua_som không huỷ được việc cũ (không có p_xoa) — việc mới bị chỉ mục hrm_sua_so_k_con bỏ qua và máy làm việc CŨ. Chốt ngày (goiChot) huỷ được.
+{ const kP = khoaBuCa(rCa, true), dCa = dongOf(Q, rCa).dong, dHo = dongOf(Q, rHo).dong, M2 = new Map(MUC); M2.set(D1, { ...MUC.get(D1), may: { tong: 1 } });
+  const cuCa = (o = {}) => ({ id: 11, k: boCa.k, loai: 'gio', nguon: 'ca', e: 903, ma: '903', ngay: D1, ca: 'Chiều', cs: 'HS', tien: 200000, trang: 'cho', som: false,
+    gio: { ...boCa.gio, phat: false }, dong: dCa, ...o });
+  const cuX2 = (o = {}) => ({ id: 21, k: 'x2:71', loai: 'cong', nguon: 'x2', e: 907, ma: '907', ten: 'Nhân viên Bảy', ngay: D1, ca: 'Tối', cs: 'LHP', tien: 120000, gc: 'ghi chú thử',
+    trang: 'da_lam', som: false, dong: dHo, ...o });
+  const chay = (duyet, may, k) => { const cx = ctxOf(duyet), doc = { may, khoa: [], ls: [] };
+    const Qx = quetLoai({ B, ctx: cx, tt: M2, T: TT(cx), ds: DS, homNay: HOM, docs: new Map([[D1, doc]]) });
+    return { H: hopLoai(Qx, k), S: suaSom({ d: D1, rows: rowsOf(D1), ctx: cx(D1), doc }), G: goiSuaSom({ d: D1, rows: rowsOf(D1), ctx: cx(D1), doc }) }; };
+  const xungCua = (H, r) => H.xam.filter((x) => x.r === r && x.ly === SUA_SOM_XUNG).length;
+  // a) Chốt ngày trước: Máy bù cả ca KHÔNG phạt (việc cũ còn Chờ máy làm) · Mở lại ngày, anh đổi sang CÓ phạt quên
+  const a = chay(new Set([kP]), [cuCa()], 'ca_hrm');
+  ok(!a.S.ds.some((y) => y.r === rCa) && J(a.S.xung.map((y) => [y.r === rCa, y.dong, y.ly])) === J([[true, dCa, SUA_SOM_XUNG]]) && J(a.G) === J(a.S.ds),
+    `L11a. sổ còn việc bù cả ca cũ (không phạt) → không mời gửi sớm, ghi lý do; trang ngày dùng cùng phép tính (${J(a.S.xung.map((y) => y.dong))})`);
+  ok(a.H.n === 0 && !a.H.ngay.length && xungCua(a.H, rCa) === 1, `L11b. hộp Cho máy sửa cả loạt: không mời, dòng xám có lý do (${J(a.H.xam.map((x) => x.ly))})`);
+  // b) việc cũ máy đã làm xong (Đã sửa trên HRM) với tiền x2 cũ 120.000 · bây giờ x2 99.000 → cũng để Chốt ngày (máy Hoàn lại phiếu cũ rồi lập phiếu mới)
+  const b = chay(new Set(), [cuX2()], 'nghi');
+  ok(!b.H.ngay.some((N) => N.ds.some((y) => y.r === rHo)) && xungCua(b.H, rHo) === 1 && b.H.n === 1 && b.H.ngay[0].ds[0].r === rNghi,
+    `L11c. phiếu x2 cũ đã làm, tiền khác → không mời; dòng khác của ngày vẫn mời (${J(b.H.ngay.map((N) => N.ds.map((y) => y.r.code)))})`);
+  // c) việc cũ CÙNG nội dung (đã Chờ máy làm từ lần trước) → không mời lại, không xám (không có gì mới)
+  const c = chay(new Set([kP]), [cuCa({ gio: { ...boCa.gio, phat: true } })], 'ca_hrm');
+  ok(c.H.n === 0 && !c.S.xung.length && !xungCua(c.H, rCa) && !c.S.ds.some((y) => y.r === rCa), `L11d. việc cũ cùng nội dung → không mời, không xám (${J(c.S)})`);
+  // d) việc cũ đã Hoàn lại (không còn trong sổ đang chạy) mà nội dung khác → gửi sớm được như thường (chỉ mục không chặn)
+  const d = chay(new Set(), [cuX2({ trang: 'da_hoan' })], 'nghi');
+  ok(d.H.n === 2 && d.H.ngay[0].ds.some((y) => y.r === rHo) && !xungCua(d.H, rHo) && !d.S.xung.length, `L11e. việc cũ đã Hoàn lại → mời bình thường (${J(d.H.ngay.map((N) => N.ds.map((y) => y.r.code)))})`);
+  // e) không có sổ cũ → như trước
+  const e = chay(new Set([kP]), [], 'ca_hrm');
+  ok(e.H.n === 1 && e.H.ngay[0].ds[0].r === rCa && !e.S.xung.length, 'L11f. không có việc cũ → mời như trước'); }
+
+// ---- L12. dòng máy đã nhận việc (khoá — Sửa các dòng đã chọn / Cho máy sửa cả loạt): không còn ở "Máy làm sau khi Chốt ngày" mà ở "Đã khớp / không phải làm";
+//      ô Nhân viên không đếm; bảng "máy tự bù giờ" bỏ dòng đó (máy đã nhận việc rồi) — rà soát 31/12 lần 2
+{ const dn = dongOf(Q, rNghi).dong, dq = dongOf(Q, rQuen).dong;
+  const docs = new Map([[D1, { khoa: [{ dong: dn, ks: ['blb:20261207:1'] }, { dong: dq, ks: ['blb:20261207:2'] }], ls: [],
+    may: [{ id: 1, k: 'tru:12', loai: 'tru', nguon: 'tru', ngay: D1, ca: 'Tối', cs: 'LHP', tien: 115000, trang: 'cho', som: true, dong: dn },
+      { id: 2, k: vQuen.k, loai: 'gio', nguon: 'quen', ngay: D1, ca: 'Sáng', cs: 'ĐK', tien: 20000, gio: vQuen.gio, trang: 'cho', som: true, dong: dq }] }]]);
+  const Q2 = quet(new Set(), docs), D = demLoai(Q2, { can: CAN_GHEP });
+  eq(tenDs(dsLoai(Q2, 'nghi', { sub: 'may' })), ['07:907', '08:909'], 'L12a. Máy làm sau khi Chốt ngày: bỏ dòng máy đã nhận việc');
+  eq(tenDs(dsLoai(Q2, 'nghi', { sub: 'xong' })), ['07:911', '07:906'], 'L12b. dòng máy đã nhận việc sang Đã khớp / không phải làm');
+  ok(J(D.nghiSub) === J({ chon: 1, may: 2, xong: 2 }) && D.nghi === 3 && D.gioMay === 0, `L12c. số trên nút: Nghỉ & x2 3, bảng máy tự bù giờ 0 (${J(D)})`);
+  ok(!nguoiLoai(Q2, { can: CAN_GHEP }).some((p) => p.g === '906' || p.g === '908'), 'L12d. ô Nhân viên không đếm việc máy đã nhận');
+  eq(gioMayDs(Q2), [], 'L12e. bảng máy tự bù giờ: không còn dòng máy đã nhận việc');
+  eq(dsLoai(Q2, 'nghi', { sub: 'may' })[0].doc?.may?.length, 2, 'L12f. danh sách kèm sổ máy của ngày (để ghi trạng thái việc máy)'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);
