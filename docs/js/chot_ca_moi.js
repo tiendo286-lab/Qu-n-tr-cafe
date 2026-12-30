@@ -322,8 +322,8 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
             ${s.source !== 'lich' ? html`<button type="button" class="btn sm secondary danger" data-rm="${i}">Bỏ</button>` : ''}</div><div data-gio-box="${i}">${gioBox(s, i)}</div>`
           : html`<input class="input sm" data-reason="${i}" placeholder="Lý do nghỉ (bắt buộc)" value="${s.absent_reason || ''}">`}</div>`)}
       <div class="cm-hp"><div class="pc-sub" style="margin:0">THÊM NGƯỜI LÀM HỘ</div>
-        <div class="cm-seg cm-hp-tabs" role="group" aria-label="Chọn nhóm nhân viên"><button type="button" data-hp="in" aria-pressed="${HP.tab === 'in'}">Nhân viên trong quán</button><button type="button" data-hp="old" aria-pressed="${HP.tab === 'old'}">Nhân viên cũ</button><button type="button" data-hp="out" aria-pressed="${HP.tab === 'out'}">Người ngoài</button></div>
-        ${HP.tab ? html`<input class="input sm" id="cm-helper" maxlength="60" placeholder="${HP.tab === 'out' ? 'Gõ tên người ngoài (tìm người đã từng làm, hoặc thêm mới)' : 'Lọc theo tên hoặc mã (không cần dấu)'}" aria-label="${HP.tab === 'out' ? 'Tên người ngoài' : 'Lọc người làm hộ'}" value="${HP.q}" autocomplete="off">
+        <div class="cm-seg cm-hp-tabs" role="group" aria-label="Chọn nhóm nhân viên"><button type="button" data-hp="in" aria-pressed="${HP.tab === 'in'}">Nhân viên trong quán</button><button type="button" data-hp="old" aria-pressed="${HP.tab === 'old'}">Nhân viên cũ</button><button type="button" data-hp="out" aria-pressed="${HP.tab === 'out'}">Người ngoài / thử việc</button></div>
+        ${HP.tab ? html`<input class="input sm" id="cm-helper" maxlength="60" placeholder="${HP.tab === 'out' ? 'Gõ tên người ngoài, hoặc người thử việc chưa có trên web' : 'Lọc theo tên hoặc mã (không cần dấu)'}" aria-label="${HP.tab === 'out' ? 'Tên người ngoài / thử việc' : 'Lọc người làm hộ'}" value="${HP.q}" autocomplete="off">
           <div id="cm-help-list" class="cm-hlist"><span class="st-meta">Đang tải danh sách…</span></div>` : ''}</div>
       ${hasCover() ? html`<div class="alert info" style="margin:0"><b>Có nghỉ / làm thay trong ca.</b> Nội dung đã được ghi ngay trong bước Nhân viên; quản lý tổng tiếp tục phân loại sau.</div>` : html`<div class="st-meta">Không có người nghỉ hoặc làm thay trong ca.</div>`}`,
     2: () => {
@@ -722,8 +722,8 @@ export async function renderNew(R0, P, SH, o = {}) {   // o.dau: dòng đầu ph
             if (HP.tab === 'out') {
               const name = HP.q.trim().replace(/\s+/g, ' '); const list = HELP.outside.filter(free);
               const same = HELP.outside.some((x) => norm(x.name).replace(/\s+/g, ' ') === norm(name));   // tệp 205: so tên bỏ dấu
-              box.innerHTML = str(html`${grp('Người ngoài đã từng làm', list)}${list.length ? '' : html`<span class="st-meta">${q ? `Chưa có người ngoài nào khớp "${HP.q}".` : 'Chưa có người ngoài nào. Gõ tên ở ô trên để thêm.'}</span>`}
-                ${name.length >= 2 && !same ? html`<button type="button" class="btn sm secondary" id="cm-out-new" style="margin-top:6px;white-space:normal;text-align:left;text-transform:none">+ Thêm "${name}" là người ngoài mới</button>` : ''}`);
+              box.innerHTML = str(html`${grp('Người ngoài / thử việc đã từng làm', list)}${list.length ? '' : html`<span class="st-meta">${q ? `Chưa có người ngoài nào khớp "${HP.q}".` : 'Chưa có người ngoài nào. Gõ tên ở ô trên để thêm.'}</span>`}
+                ${name.length >= 2 && !same ? html`<button type="button" class="btn sm secondary" id="cm-out-new" style="margin-top:6px;white-space:normal;text-align:left;text-transform:none">+ Thêm "${name}" (người ngoài / thử việc)</button>` : ''}`);
               $$('[data-add-emp]', box).forEach((b) => b.addEventListener('click', () => addEmp(HELP.outside.find((x) => String(x.id) === b.dataset.addEmp))));
               $('#cm-out-new')?.addEventListener('click', async (ev) => {
                 ev.currentTarget.disabled = true;

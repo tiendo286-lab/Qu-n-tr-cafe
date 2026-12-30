@@ -1,6 +1,8 @@
 // Chọn người thêm vào ca (tệp 203, anh Tiến duyệt 28/11/2026): 3 loại — Nhân viên trong quán · Nhân viên cũ · Người ngoài.
 // Dùng chung cho hộp "Thêm người hỗ trợ" (trang đối soát ca) và "Thêm người vào ca" (bảng Nghỉ & làm thay).
-// Người ngoài là hồ sơ gọn (không tài khoản); "+ Người ngoài mới…" tạo ngay khi bấm Lưu.
+// Người ngoài là hồ sơ gọn (không tài khoản); "+ Gõ tên người mới…" tạo ngay khi bấm Lưu.
+// Anh Tiến 30/12/2026: nhóm này dùng cả cho nhân viên thử việc chưa kịp tạo trên web ("trong chốt ca thêm được luôn, thêm tên")
+// → chữ "Người ngoài / thử việc", chọn nhóm này là hiện ngay ô gõ tên (như Chốt ca).
 import { rpc } from './sb.js?v=2026.12.29.2';
 import { html, str } from './ui.js?v=2026.12.29.2';
 
@@ -17,9 +19,9 @@ export async function addOutsider(name, phone) {
 }
 
 export const pickerHtml = () => html`<label class="field"><span>Loại người</span><select class="input" name="loai">
-    <option value="in">Nhân viên trong quán</option><option value="old">Nhân viên cũ</option><option value="out">Người ngoài</option></select></label>
+    <option value="in">Nhân viên trong quán</option><option value="old">Nhân viên cũ</option><option value="out">Người ngoài / thử việc</option></select></label>
   <label class="field"><span>Người làm</span><select class="input" name="emp"></select></label>
-  <div data-ngoai-moi hidden><label class="field"><span>Tên người ngoài</span><input class="input" name="ngoai_ten" maxlength="60" autocomplete="off" placeholder="vd: Anh Nam (bạn của quản lý)"></label>
+  <div data-ngoai-moi hidden><label class="field"><span>Tên người (người ngoài, hoặc thử việc chưa có trên web)</span><input class="input" name="ngoai_ten" maxlength="60" autocomplete="off" placeholder="vd: Nam (thử việc)"></label>
     <label class="field"><span>Số điện thoại (không bắt buộc)</span><input class="input" name="ngoai_sdt" inputmode="tel" maxlength="20" autocomplete="off"></label></div>`;
 
 // have: mã người đã có trong ca (không hiện lại); branchId: người của cơ sở này xếp lên trước.
@@ -29,9 +31,10 @@ export function wirePicker(form, helpers, have, branchId) {
   const fill = () => {
     const pool = (loai.value === 'old' ? helpers.former : loai.value === 'out' ? helpers.outside : helpers.active).filter((e) => !have.has(Number(e.id)));
     const mine = pool.filter((e) => (e.branches || []).includes(branchId)), other = pool.filter((e) => !(e.branches || []).includes(branchId));
-    emp.innerHTML = str(html`<option value="">${pool.length || loai.value === 'out' ? '— Chọn —' : '— Không còn ai để thêm —'}</option>
-      ${loai.value === 'out' ? html`<option value="moi">+ Người ngoài mới…</option>` : ''}${[...mine, ...other].map(opt)}`);
-    if (loai.value === 'out' && !pool.length) emp.value = 'moi';
+    emp.innerHTML = str(loai.value === 'out'
+      ? html`<option value="moi">+ Gõ tên người mới…</option>${[...mine, ...other].map(opt)}`
+      : html`<option value="">${pool.length ? '— Chọn —' : '— Không còn ai để thêm —'}</option>${[...mine, ...other].map(opt)}`);
+    if (loai.value === 'out') emp.value = 'moi';   // hiện ngay ô gõ tên; người đã từng làm thì chọn trong danh sách
     sync();
   };
   const sync = () => { box.hidden = !(loai.value === 'out' && emp.value === 'moi'); };
@@ -45,7 +48,7 @@ export async function pickedId(form, have) {
   if (!v) throw new Error('Chọn người làm.');
   if (v !== 'moi') return Number(v);
   const name = form.elements.ngoai_ten.value.trim();
-  if (!name) throw new Error('Ghi tên người ngoài.');
+  if (!name) throw new Error('Gõ tên người làm.');
   const e = await addOutsider(name, form.elements.ngoai_sdt.value.trim());
   if (have && have.has(Number(e.id))) throw new Error(`${e.name} đã có trong ca này.`);
   return Number(e.id);

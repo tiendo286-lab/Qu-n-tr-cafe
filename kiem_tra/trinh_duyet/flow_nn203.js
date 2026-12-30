@@ -26,7 +26,7 @@ export default async ({ sleep, out }) => {
     await go('#/ca/phieu?id=' + id, '#cm-claim');
     $('#cm-claim')?.click(); await wait('[data-hp]', 100); await sleep(800);
     const tabs = $$('[data-hp]').map((b) => b.innerText.trim());
-    ok(tabs.join('|') === 'Nhân viên trong quán|Nhân viên cũ|Người ngoài', `chốt ca có 3 nút loại người: ${tabs.join(' | ')}`);
+    ok(tabs.join('|') === 'Nhân viên trong quán|Nhân viên cũ|Người ngoài / thử việc', `chốt ca có 3 nút loại người: ${tabs.join(' | ')}`);
     ok(fits(), `chốt ca: 3 nút không tràn ngang (${document.documentElement.clientWidth}/${document.documentElement.scrollWidth})`);
     const n0 = $$('.cm-person').length;
     $('[data-hp="out"]').click(); await wait('#cm-help-list', 50); await until(() => !/Đang tải/.test($('#cm-help-list')?.innerText || ''), 50);
@@ -34,7 +34,7 @@ export default async ({ sleep, out }) => {
     typ($('#cm-helper'), 'A'); await sleep(200);
     ok(!$('#cm-out-new'), 'tên 1 ký tự: không có nút thêm');
     typ($('#cm-helper'), '  Anh   Nam thử 202 '); await sleep(200);
-    ok(/\+ Thêm "Anh Nam thử 202" là người ngoài mới/.test($('#cm-out-new')?.innerText || ''), `gõ tên → có nút thêm mới (đã gọn dấu cách): ${$('#cm-out-new')?.innerText || '-'}`);
+    ok(/\+ Thêm "Anh Nam thử 202" \(người ngoài \/ thử việc\)/.test($('#cm-out-new')?.innerText || ''), `gõ tên → có nút thêm mới (đã gọn dấu cách): ${$('#cm-out-new')?.innerText || '-'}`);
     let k = L().length; $('#cm-out-new').click();
     await until(() => $$('.cm-person').length === n0 + 1, 50); await sleep(300);
     const add1 = since(k).find((x) => x[1] === 'app_ca_outsider_add');
@@ -72,12 +72,14 @@ export default async ({ sleep, out }) => {
     let f = $('[name=loai]')?.closest('form');
     ok(!!f, 'hộp Thêm người hỗ trợ có ô chọn loại người');
     if (f) {
-      ok([...f.loai.options].map((x) => x.textContent).join('|') === 'Nhân viên trong quán|Nhân viên cũ|Người ngoài', `3 loại người: ${[...f.loai.options].map((x) => x.textContent).join(' | ')}`);
+      ok([...f.loai.options].map((x) => x.textContent).join('|') === 'Nhân viên trong quán|Nhân viên cũ|Người ngoài / thử việc', `3 loại người: ${[...f.loai.options].map((x) => x.textContent).join(' | ')}`);
       ok(f.emp.options.length > 1 && f.querySelector('[data-ngoai-moi]').hidden, `mặc định Nhân viên trong quán (${f.emp.options.length - 1} người), ô tên người ngoài ẩn`);
       chg(f.loai, 'out'); await sleep(150);
-      ok([...f.emp.options].some((x) => x.value === 'moi') && [...f.emp.options].some((x) => /Anh Nam thử 202/.test(x.textContent)), 'loại Người ngoài: có "+ Người ngoài mới…" và người ngoài đã tạo ở phần A');
+      ok(f.emp.value === 'moi' && f.emp.options[0].value === 'moi' && [...f.emp.options].some((x) => /Anh Nam thử 202/.test(x.textContent)), 'loại Người ngoài / thử việc: sẵn "+ Gõ tên người mới…" và có người ngoài đã tạo ở phần A');
+      ok(!f.querySelector('[data-ngoai-moi]').hidden, 'chọn loại Người ngoài / thử việc → hiện ngay ô tên + số điện thoại (anh Tiến 30/12)');
+      chg(f.emp, [...f.emp.options].find((x) => /Anh Nam thử 202/.test(x.textContent)).value); await sleep(150);
+      ok(f.querySelector('[data-ngoai-moi]').hidden, 'chọn người đã từng làm → ẩn ô gõ tên');
       chg(f.emp, 'moi'); await sleep(150);
-      ok(!f.querySelector('[data-ngoai-moi]').hidden, 'chọn Người ngoài mới → hiện ô tên + số điện thoại');
       f.in.value = '08:00'; f.out.value = '10:00'; f.reason.value = 'thử tệp 203';
       k = L().length; submit(f); await sleep(600);
       ok(!since(k).some((x) => x[1] === 'app_ca_recon_save') && !!$('[name=loai]'), 'chưa ghi tên người ngoài → không lưu, hộp còn mở');
