@@ -128,3 +128,4 @@ cp "$D/flow_qd355.js" "$W/test/"   # 23/12: quy đổi đơn vị món kho hai �
 cp "$D/flow_x2k.js" "$W/test/"   # 23/12: người chuyển quán làm hộ — nút Thêm khoản cộng x2 ở Duyệt theo buổi
 cp "$D/flow_qm356.js" "$W/test/"   # 23/12: quản lý / nhân viên chỉ xem hàng hoá quán mình (tệp 357)
 cp "$D/flow_lc360.js" "$W/test/"   # 24/12: trang LOG hiện lần canh việc tự chạy gần nhất (tệp 360)
+cp "$D/flow_tv365.js" "$W/test/"   # 30/12: Duyệt theo buổi — người thử việc chưa có tài khoản: tạo tài khoản, cấp mật khẩu tạm, Đã nghỉ việc (tệp 365)

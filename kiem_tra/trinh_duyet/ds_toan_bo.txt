@@ -570,6 +570,10 @@ role=chu&tre=300&script=flow_tocdo
 
 role=chu&confirm=1&script=flow_tt289
 
+role=chu&script=flow_tv365
+role=ql&script=flow_tv365
+role=qlt&script=flow_tv365
+
 role=chu&confirm=1&script=flow_vaycu
 
 role=chu&confirm=1&script=flow_vl256

@@ -20,6 +20,7 @@ export const ACTION = {
   luong_mo_khoa: 'Mở lại bảng công tháng', luong_khoa_lai: 'Chốt lại bảng công tháng', bang_cong_chot: 'Chốt bảng công tháng', hrm_bu: 'Bù ca từ HRM vào web', hrm_bo_bu: 'Bỏ bù ca từ HRM', hrm_khoan_them: 'Thêm khoản cộng / trừ HRM', hrm_khoan_sua: 'Sửa khoản cộng / trừ HRM', hrm_khoan_xoa: 'Xoá khoản cộng / trừ HRM',doi_co_so_di_lam: 'Đổi cơ sở, vẫn đi làm',
   ghep_phieu_chi: 'Ghép phiếu chi trả lương', bo_ghep_phieu_chi: 'Bỏ ghép phiếu chi trả lương', tra_tien_mat_ngoai_le: 'Trả tiền mặt: ca tính HRM / phiếu không phải trả ca',
   them_nhan_vien: 'Thêm nhân viên', sua_nhan_vien: 'Sửa hồ sơ nhân viên', ngung_lam: 'Cho nhân viên ngừng làm',
+  tao_tai_khoan_thu_viec: 'Tạo tài khoản cho người thử việc',   // tệp 365: Duyệt theo buổi › Người thử việc chưa có tài khoản
   nhap_du_lieu: 'Nhập dữ liệu', xuat_du_lieu_zip: 'Tải gói sao lưu', sao_luu_hong: 'Sao lưu tự động hỏng', them_ca: 'Thêm ca', sua_ca: 'Sửa ca', xoa_ca: 'Xóa ca', xoa_co_so: 'Xóa cơ sở', them_vai_tro: 'Thêm vai trò', sua_vai_tro: 'Sửa vai trò',
   // — Âm tiền, khoản âm, khoản treo —
   am_tien_tru_luong: 'Âm tiền: trừ lương', am_tien_bo_tru_luong: 'Âm tiền: bỏ trừ lương', am_tien_bo_gan: 'Âm tiền: bỏ gán khoản chi', am_tien_quan_chiu: 'Âm tiền: quán chịu', am_tien_bo_quan_chiu: 'Âm tiền: bỏ quán chịu',

@@ -8,6 +8,11 @@ export function makeCa(T, me) {
   const name = (aid) => (aid ? (aid === me.account_id ? `${me.code} – ${me.name}` : 'TK ' + aid) : null);
   const ord = (r) => r.work_date + ':' + shifts().indexOf(r.shift);
   const rep = (id) => { const r = T.shift_reports.find((x) => x.id === id); if (!r) throw new Error('Không tìm thấy phiếu chốt ca.'); return r; };
+  // tệp 365: người thử việc — quyền như máy chủ thật (app__need('quan_ly_nhan_vien') rồi Chủ / Quản lý tổng) và các phiếu ĐÃ LÀM của một người (mỗi phiếu một buổi)
+  const tvQuyen = () => { if (me.perms && !me.perms.quan_ly_nhan_vien) throw new Error('Bạn không có quyền thực hiện thao tác này.');
+    if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.'); };
+  const tvBuoi = (eid) => T.shift_reports.filter((r) => r.status !== 'dang_chot' && (eff(r.id).staff || []).some((s) => s.employee_id === eid && s.worked !== false && s.worked !== 0))
+    .sort((x, y) => x.work_date.localeCompare(y.work_date) || shifts().indexOf(x.shift) - shifts().indexOf(y.shift) || x.branch_id - y.branch_id);
   // tệp 287: nơi · ai ghi · giờ của khoản nợ (giả như app__no_noi / app__no_thu): nợ của ca → "Ca … dd/mm", nợ quản lý ghi → "Ngoài ca dd/mm"
   const dd287 = (t) => `${String(t || '').slice(8, 10)}/${String(t || '').slice(5, 7)}`;
   const noiGia = (d) => { const f = (id) => (id ? T.shift_reports.find((x) => x.id === id) : null);
@@ -736,30 +741,43 @@ export function makeCa(T, me) {
       if (T.employees.some((x) => x.is_outsider && x.id !== p_id && x.name.toLowerCase() === nm.toLowerCase())) throw new Error(`Đã có người ngoài tên "${nm}".`);
       e.name = nm;
     },
-    // 30/12 (anh Tiến): người thử việc chưa có tài khoản — Duyệt theo buổi. Máy chủ thật: tệp SQL sau (app_tv_ds / app_tv_tao / app_tv_nghi).
+    // 30/12 (anh Tiến): người thử việc chưa có tài khoản — Duyệt theo buổi. Máy chủ thật: tệp 365 (app_tv_ds / app_tv_tao / app_tv_nghi).
+    // Quyền như máy chủ thật: app__need('quan_ly_nhan_vien') rồi app__cv_approve_can() (Chủ / Quản lý tổng). Buổi đã làm = phiếu đã gửi (không đang chốt), người làm theo bản đối soát nếu có.
+    // app_tv_tao giữ nguyên id (ca cũ vẫn của người này), kiểm như app_save_employee; KHÔNG trả mật khẩu — web gọi adminFn('temp_password') (giả ở sb_gia.js: 'abc12345').
     app_tv_ds() {
-      if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.');
+      tvQuyen();
       const bn = (id) => { const b = T.branches.find((x) => x.id === id) || {}; return b.display_code || b.code; };
       return T.employees.filter((e) => e.is_outsider && !e.outsider_hidden).map((e) => {
-        const buoi = T.shift_reports.filter((r) => r.status !== 'dang_chot' && (eff(r.id).staff || []).some((s) => s.employee_id === e.id && s.worked))
-          .map((r) => ({ date: r.work_date, shift: r.shift, branch_id: r.branch_id, branch: bn(r.branch_id) })).sort((x, y) => (x.date + x.shift).localeCompare(y.date + y.shift));
-        return { id: e.id, code: e.code, name: e.name, phone: e.phone || null, n: buoi.length, buoi };
+        const buoi = tvBuoi(e.id).map((r) => ({ date: r.work_date, shift: r.shift, branch_id: r.branch_id, branch: bn(r.branch_id) }));
+        return { id: e.id, code: e.code, name: e.name, phone: (T.employee_contacts || []).find((c) => c.employee_id === e.id)?.phone || null, n: buoi.length, buoi };
       }).filter((x) => x.n > 0);
     },
     app_tv_tao({ p_id, p_code, p_name, p_branch_ids = [], p_phone = null }) {
-      if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.');
+      tvQuyen();
       const e = T.employees.find((x) => x.id === p_id && x.is_outsider); if (!e) throw new Error('Không tìm thấy người này (có thể đã được tạo tài khoản).');
-      const code = String(p_code || '').trim(); if (!code) throw new Error('Ghi mã nhân viên.');
+      const code = String(p_code || '').trim(), nm = String(p_name || '').trim().replace(/\s+/g, ' '), ph = String(p_phone || '').trim() || null; T.accounts = T.accounts || [];
+      if (!code || code.length > 20 || !/^[0-9A-Za-zÀ-ỹĐđ_.-]+$/.test(code)) throw new Error('Mã nhân viên chỉ gồm chữ, số và các dấu . _ - (không có khoảng trắng), tối đa 20 ký tự.');
       if (T.employees.some((x) => x.id !== p_id && String(x.code).toLowerCase() === code.toLowerCase())) throw new Error(`Mã ${code} đã có người dùng.`);
-      if (!p_branch_ids.length) throw new Error('Chọn ít nhất một cơ sở.');
-      Object.assign(e, { code, name: String(p_name).trim(), is_outsider: false, outsider_hidden: false, status: 'Đang làm', rank: 'Thử việc', pay_cash: false, phone: p_phone });
-      T.employee_branches = (T.employee_branches || []).filter((x) => x.employee_id !== p_id).concat(p_branch_ids.map((b) => ({ employee_id: p_id, branch_id: b })));
-      T.accounts = T.accounts || []; const aid = Math.max(0, ...T.accounts.map((a) => a.id)) + 1;
-      T.accounts.push({ id: aid, employee_id: p_id, employee_code: code, login_name: code, display_name: e.name, system_role: 'nhan_vien', has_password: true, must_change: true, locked: false });
-      return { id: p_id, code, name: e.name, login: code, mat_khau: 'mk' + code.slice(-3) + '2026' };
+      if (T.accounts.some((a) => a.login_name && String(a.login_name).toLowerCase() === code.toLowerCase())) throw new Error(`Mã ${code} trùng mã đăng nhập riêng.`);
+      if (!nm || nm.length > 80) throw new Error('Tên không được để trống (tối đa 80 ký tự).');
+      if (ph && (!/^[0-9 +().-]{8,20}$/.test(ph) || ph.replace(/\D/g, '').length < 8)) throw new Error('Số điện thoại không hợp lệ.');
+      const brs = [...new Set((p_branch_ids || []).map(Number))].filter((b) => T.branches.some((x) => x.id === b)); if (!brs.length) throw new Error('Hãy chọn ít nhất một chi nhánh làm được.');
+      const buoi = tvBuoi(p_id), wr = [...(T.work_roles || [])].sort((a, b) => (a.status === 'Đang sử dụng' ? 0 : 1) - (b.status === 'Đang sử dụng' ? 0 : 1) || (a.sort_order || 0) - (b.sort_order || 0) || a.id - b.id);
+      const dem = {}; for (const r of buoi) { const v = (eff(r.id).staff || []).find((s) => s.employee_id === p_id)?.role; if (v && wr.some((w) => w.name === v)) dem[v] = (dem[v] || 0) + 1; }
+      let roles = Object.keys(dem).sort((a, b) => dem[b] - dem[a] || wr.findIndex((w) => w.name === a) - wr.findIndex((w) => w.name === b)); if (!roles.length && wr[0]) roles = [wr[0].name];
+      Object.assign(e, { code, name: nm, rank: 'Thử việc', status: 'Đang làm', pay_cash: false, is_outsider: false, outsider_hidden: false, preferred_role: roles[0] || null,
+        start_date: buoi[0]?.work_date || now().slice(0, 10), stopped_at: null, updated_at: now() });
+      T.employee_branches = (T.employee_branches || []).filter((x) => x.employee_id !== p_id).concat(brs.map((b) => ({ employee_id: p_id, branch_id: b })));
+      T.employee_roles = (T.employee_roles || []).filter((x) => x.employee_id !== p_id).concat(roles.map((v) => ({ employee_id: p_id, role: v })));
+      T.employee_contacts = (T.employee_contacts || []).filter((c) => c.employee_id !== p_id).concat([{ ...((T.employee_contacts || []).find((c) => c.employee_id === p_id) || { email: null }), employee_id: p_id, phone: ph }]);
+      // tài khoản như trigger employee_account: tài khoản lập sẵn theo mã (chưa gắn người) thì gắn vào, không có thì tạo vai nhân viên chưa có mật khẩu
+      let a = T.accounts.find((x) => x.employee_id === p_id) || T.accounts.filter((x) => x.employee_id == null && x.employee_code && String(x.employee_code).toLowerCase() === code.toLowerCase()).sort((x, y) => x.id - y.id)[0];
+      if (a) Object.assign(a, { employee_id: p_id, employee_code: code });
+      else T.accounts.push(a = { id: Math.max(0, ...T.accounts.map((x) => x.id)) + 1, employee_id: p_id, employee_code: code, login_name: null, display_name: null, system_role: 'nv', has_password: 0, must_change: 1, locked: 0 });
+      return { id: p_id, code, name: nm, login: code, account_id: a.id };
     },
     app_tv_nghi({ p_id }) {
-      if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.');
+      tvQuyen();
       const e = T.employees.find((x) => x.id === p_id && x.is_outsider); if (!e) throw new Error('Không tìm thấy người này.');
       e.outsider_hidden = true;
     },
