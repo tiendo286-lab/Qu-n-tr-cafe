@@ -1,6 +1,6 @@
 # Đối soát lương HRM — thẻ "Theo loại việc": gom việc cùng cách xử lý của cả tháng
 
-Ngày: 30/12/2026 · Trạng thái: **ANH ĐÃ "CHỐT" 30/12 · anh "Làm luôn" 31/12 — đang làm** (kế hoạch `tai_lieu/superpowers/plans/2026-12-31-loc-theo-loai-viec.md`) · Bản vẽ 8 nhóm + hộp gửi máy + lọc nhân viên: artifact `PuTYJsQRQjKBZ3UzoaXANx` (tên giả) · **VÙNG KHOÁ 2** (phần máy sửa HRM trước khi chốt ngày — tệp 363), đã báo anh trong chat 30/12
+Ngày: 30/12/2026 · Trạng thái: **ANH ĐÃ "CHỐT" 30/12 · anh "Làm luôn" 31/12 — ĐÃ LÀM XONG 31/12, thử đạt, chờ anh "ok" mới đưa lên web** (sổ `TINH_NANG_DA_CHOT.md` mục 5l11-v; kế hoạch `tai_lieu/superpowers/plans/2026-12-31-loc-theo-loai-viec.md`) · Bản vẽ 8 nhóm + hộp gửi máy + lọc nhân viên: artifact `PuTYJsQRQjKBZ3UzoaXANx` (tên giả) · **VÙNG KHOÁ 2** (phần máy sửa HRM trước khi chốt ngày — tệp 363), đã báo anh trong chat 30/12
 
 ## Vì sao
 Ở trang Đối soát lương HRM (Chốt tháng › Đối soát lương HRM) anh phải mở **từng ngày** để xử lý dòng lệch. Anh muốn **gom các việc giống nhau của cả tháng lên một màn để làm một lượt**, việc nào máy sửa được thì **máy sửa HRM chung một lượt**.
