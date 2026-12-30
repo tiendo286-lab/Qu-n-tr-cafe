@@ -5,7 +5,7 @@ import { rpc } from '../sb.js?v=2026.12.30.1';
 import { html, str } from '../ui.js?v=2026.12.30.1';
 import { dmy } from '../tien.js?v=2026.12.30.1';
 
-export const TV_CSS = `#db-tv .card{border:2px solid var(--warn,#e0a23b);display:flex;flex-direction:column;gap:6px}#db-tv h3{margin:0;font-size:16px}
+export const TV_CSS = `#db-tv .card{border:2px solid #6b3fa0;background:#fbf8ff;display:flex;flex-direction:column;gap:6px}#db-tv h3{margin:0;font-size:16px;color:#6b3fa0}.tv-r{border-top-color:#e6dcf5!important}
 .tv-r{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}.tv-r:first-of-type{border-top:0}
 .tv-w{min-width:0;overflow-wrap:anywhere}.tv-b{font-size:13px;color:var(--ink-2);margin-top:2px}.tv-n{font-weight:700;color:var(--primary-dark)}.tv-a{display:flex;gap:8px;flex-wrap:wrap}
 .tv-f{flex-basis:100%;display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line-strong);border-radius:10px;padding:10px}
@@ -20,7 +20,7 @@ export async function veThuViec(box, { quan = [], onDoi } = {}) {
   const ve = () => {
     if (!L) { box.innerHTML = loi ? str(html`<div class="alert off">Chưa đọc được danh sách người thử việc: ${loi}</div>`) : ''; return; }
     if (!L.length && !xong) { box.innerHTML = ''; return; }
-    box.innerHTML = str(html`<div class="card"><h3>Người thử việc chưa có tài khoản <span class="pill warn">${L.length} người</span></h3>
+    box.innerHTML = str(html`<div class="card"><h3>🆕 Người thử việc chưa có tài khoản <span class="pill warn">${L.length} người</span></h3>
       <div class="st-meta">Gõ tên lúc chốt ca. Đủ 2 buổi thử việc thì tạo tài khoản; bỏ ngang thì bấm Đã nghỉ việc.</div>
       ${xong ? html`<div class="tv-ok" role="status">Đã tạo tài khoản cho <b>${xong.code} – ${xong.name}</b>. Tên đăng nhập <b>${xong.login}</b> · mật khẩu tạm <b>${xong.mat_khau}</b> (đăng nhập lần đầu phải đổi). Các buổi đã làm giữ nguyên.</div>` : ''}
       ${L.map((p) => html`<div class="tv-r" data-tv="${p.id}">

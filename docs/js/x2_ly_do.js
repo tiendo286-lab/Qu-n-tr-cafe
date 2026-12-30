@@ -17,7 +17,8 @@ const chuCua = (lab) => {
 export function capNhatX2Ly(root) {
   for (const lab of root.querySelectorAll('label.cv-x2')) {
     const cb = lab.querySelector('input[type=checkbox]'); if (!cb) continue;
-    const t = cb.checked ? chuCua(lab) : '', cu = lab.nextElementSibling?.classList.contains('x2-ly') ? lab.nextElementSibling : null;
+    const hs = lab.closest('.cv-hr')?.querySelector('.cv-helper');   // dòng người thay chưa chọn ai thì chưa có x2
+    const t = cb.checked && !(hs && !hs.value) ? chuCua(lab) : '', cu = lab.nextElementSibling?.classList.contains('x2-ly') ? lab.nextElementSibling : null;
     if (!t) { if (cu) cu.remove(); continue; }
     if (cu && cu.dataset.t === t) continue;
     const d = cu || document.createElement('div'); d.className = 'x2-ly'; d.dataset.t = t; d.textContent = 'Lý do x2 (web tự ghi): ';
