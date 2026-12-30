@@ -116,6 +116,8 @@ export async function render({ params, me }) {
   let BT = null, loiBT = '';   // BT = app_bln_thang { la_chu, hom_nay, nk_thang, thang_chot, ngay: [mục ngày: chua_duyet, file_moi, chot, trang, do_n, may…] } (chốt lương theo ngày)
   let MOI = {};   // MOI = app_bln_nguoi_moi { id người: [ngày đi làm thứ 1, thứ 2] } — người mới, 2 ngày thử việc (anh Tiến 23/12/2026)
   let HS = null, loiHS = '';   // HS = app_hrm_so_thang { tuan_chot, so } (tệp 312): tuần đã Chốt tuần + sổ máy sửa HRM của tháng
+  let NH = [], loiNH = '';   // NH = app_cv_nghi_han_ds: ca Nghỉ hẳn của tháng — Chủ chọn tiền ca (Phạt 200.000đ / Trừ cả ca / Không trừ) ở trang ngày (anh Tiến 30/12/2026)
+  const nhDs = (r) => (Array.isArray(r) ? r : []), nhCu = (e) => /could not find the function|does not exist/i.test(e?.message || String(e));   // máy chủ chưa có hàm: coi như không có ca nào
   let [D, X, H, KT, F] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }).catch(() => null), rpc('app_ca_helpers').catch(() => null),
     rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []), nhoDoc(month),
     rpc('app_bc_luong_ngay', { p_month: month }).then((r) => { W = r || []; }).catch((e) => { loiW = e.message || String(e); }),
@@ -124,7 +126,8 @@ export async function render({ params, me }) {
     rpc('app_bln_thang', { p_month: month }).then((r) => { BT = r; }).catch((e) => { loiBT = e?.message || String(e); }),
     rpc('app_bc_ma_ghep').then((r) => { G = Array.isArray(r) ? r : []; }).catch(() => {}),
     rpc('app_bln_nguoi_moi', { p_month: month }).then((r) => { MOI = r && typeof r === 'object' && !Array.isArray(r) ? r : {}; }).catch(() => {}),
-    rpc('app_hrm_so_thang', { p_month: month }).then((r) => { HS = r; }).catch((e) => { loiHS = e.message || String(e); })]);
+    rpc('app_hrm_so_thang', { p_month: month }).then((r) => { HS = r; }).catch((e) => { loiHS = e.message || String(e); }),
+    rpc('app_cv_nghi_han_ds', { p_from: `${month}-01`, p_to: cacNgay(month).slice(-1)[0] }).then((r) => { NH = nhDs(r); }).catch((e) => { if (!nhCu(e)) loiNH = e?.message || String(e); })]);
   apDungGhep(W, D, G);   // ghép mã TV → mã HRM trước khi so / lập phiếu
   const NN = [...(H?.outside || []), ...(H?.outside_hidden || [])].map((x) => Number(x.id));
   let KTs = KT, P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KTs });
@@ -166,12 +169,14 @@ export async function render({ params, me }) {
   // ngày được lập phiếu tiền ăn thông ca (phần việc 7): mọi ngày của tháng (tuần Chốt tuần cũ mở khoá khi lên bản mới — anh Tiến chốt 19/12 "Mở khoá, chốt từng ngày")
   const tcNgay = () => new Set(ds);
   const rowsOf = (d) => B?.ngay?.[d]?.rows || [];
-  const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, moi: MOI, dem: B, can: CAN, V: viecNgay(V, d), hoan: (HS?.so || []).filter((s) => String(s.ngay) === String(d)) });
+  const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, moi: MOI, dem: B, can: CAN, V: viecNgay(V, d), hoan: (HS?.so || []).filter((s) => String(s.ngay) === String(d)),
+    nh: NH.filter((x) => String(x.date) === String(d)) });   // nh: ca Nghỉ hẳn của ngày — chưa chọn tiền thì ngày Cần xử lý (trangNgay), khung chọn ở đầu ngày (ngayHtml)
   const trangAll = () => (B ? cacTrang({ ds, homNay, muc: (d) => MUC.get(d), rowsOf, ctxOf: ctxNgay }) : []);
   tinh();
   let TT = trangAll(), ngay = ds.includes(params.ngay) ? params.ngay : ngayMo(TT, homNay, ds), loc = 'tat', moDong = null, hienKhop = false;   // hienKhop: ngày đã chốt — hiện cả dòng khớp
   const moCs = new Set();   // cơ sở khớp hết mà anh bấm Mở (khoá 'ca|cơ sở')
   const moLs = new Set();   // ngày đã chốt: dòng đang mở "Lịch sử HRM ca này" (khoá dòng)
+  const nhDoi = new Set();   // ca Nghỉ hẳn Chủ đang bấm Đổi (id) — hiện lại 3 nút chọn
   const luc = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(t || ''); return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}` : (t || ''); };
   // thẻ Cuối tháng 4 bước (phần việc 12, anh Tiến chốt 18/12): bước 6 khoản ngoài ca (tích "Đẩy lên HRM" = máy lập phiếu, app_bln_khoan_day) · bước 7 kiểm tra lần cuối
   // (buoc7) · bước 8 Chốt tháng (chỉ Chủ, sáng khi bước 7 khớp hết) · bước 9 anh tự gửi phiếu lương; file phiếu nhập HRM cũ gập lại làm đường dự phòng (../bln_cuoi.js)
@@ -217,8 +222,9 @@ export async function render({ params, me }) {
     return html`<details class="bln-ghepd" id="bln-ghepd" ${mo ? 'open' : ''}><summary>Ghép mã thử việc — ${n ? html`<span class="cam">${n} mã trên web chưa ghép với mã HRM</span>` : 'đã ghép hết'}${(G || []).length ? ` · ${(G || []).length} mã đã ghép` : ''} <span class="bln-lk">Mở</span></summary>${h}</details>`; };
   const nutXem = () => html`<div class="bln-xem" role="tablist">${[['ngay', 'Theo ngày'], ['nv', 'Theo nhân viên'], ['cuoi', 'Cuối tháng']].map(([k, t]) => html`<button type="button" id="bln-xem-${k}" class="${xem === k ? 'on' : ''}" aria-selected="${xem === k}">${t}</button>`)}</div>`;
   const ngayO = () => { const t = TT.find((x) => x.d === ngay) || { d: ngay, trang: 'cho_duyet', vi: '', n: { chon: 0, may: 0, do: 0, dang: 0 } };
-    return ngayHtml({ d: ngay, t, tt: MUC.get(ngay) || {}, rows: rowsOf(ngay), ctx: ctxNgay(ngay), loc, moCs, moDong, chu, khoaThang, doc: DOC.get(ngay) || null, ds, coFile: !!L?.coTien, moLs, hienKhop, fileLuc: L && meta?.at ? luc(meta.at) : '' }); };
+    return ngayHtml({ d: ngay, t, tt: MUC.get(ngay) || {}, rows: rowsOf(ngay), ctx: ctxNgay(ngay), loc, moCs, moDong, chu, khoaThang, doc: DOC.get(ngay) || null, ds, coFile: !!L?.coTien, moLs, hienKhop, fileLuc: L && meta?.at ? luc(meta.at) : '', nhDoi }); };
   const ngayTab = () => html`${loiBT ? html`<div class="alert error" id="bln-bt-loi">Chưa lấy được trạng thái chốt ngày (${loiBT}) — chưa chốt được ngày nào; anh tải lại trang.</div>` : ''}
+    ${loiNH ? html`<div class="alert warn" id="bln-nh-doc-loi">Chưa lấy được các ca nghỉ hẳn (${loiNH}) — khung chọn tiền ca nghỉ hẳn chưa hiện, máy chủ vẫn chặn Chốt ngày còn ca nghỉ hẳn chưa chọn; anh tải lại trang.</div>` : ''}
     <div id="bln-viecw">${viecNayHtml(TT, { coChot: !loiBT && !khoaThang, homNay })}</div><div class="bln-box" id="bln-daiw">${daiHtml(TT, ngay, homNay)}</div><div id="bln-ngayw">${ngayO()}</div>`;
   const than = () => (loiW ? html`<div class="alert error" id="bln-loi">Chưa lấy được bảng ca của web: ${loiW}</div>`
     : xem === 'cuoi' ? html`<div id="bln-cuoiw">${cuoi()}</div>`
@@ -280,8 +286,10 @@ export async function render({ params, me }) {
         if (!/^bl[ntcdhv]:/.test(k)) return false; if (bat) duyet.add(k); else duyet.delete(k); return true; };
       // Chốt ngày (rà soát cuối I5): tải lại số liệu ngay trước khi chốt — gói chốt khác cái anh đang nhìn (người khác vừa sửa, file HRM mới) thì không chốt ngày đó
       const napThangLai = async () => {
-        const [D2, X2, K2, F2, H2, W2, BU2, T2] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }), rpc('app_bc_hrm_khoan', { p_month: month }), nhoDoc(month),
-          rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bc_luong_ngay', { p_month: month }), rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => BU), rpc('app_bln_thang', { p_month: month })]);
+        const [D2, X2, K2, F2, H2, W2, BU2, T2, NH2] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }), rpc('app_bc_hrm_khoan', { p_month: month }), nhoDoc(month),
+          rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bc_luong_ngay', { p_month: month }), rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => BU), rpc('app_bln_thang', { p_month: month }),
+          rpc('app_cv_nghi_han_ds', { p_from: `${month}-01`, p_to: ds[ds.length - 1] }).then(nhDs).catch((e) => (nhCu(e) ? [] : null))]);
+        if (NH2) { NH = NH2; loiNH = ''; }
         D = D2; X = X2; if (Array.isArray(K2)) KTs = K2; W = W2 || []; loiW = ''; BU = BU2; HS = H2; loiHS = ''; apDungGhep(W, D, G);
         if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; }
         duyet.clear(); for (const k of X?.xong || []) if (/^bl[ntcdhv]:/.test(String(k))) duyet.add(k);
@@ -306,6 +314,19 @@ export async function render({ params, me }) {
         if (t.closest('#bln-hienkhop')) { hienKhop = !hienKhop; veNgay(); return; }
         if (t.closest('#bln-loc-tat, #bln-loc-can')) { loc = t.closest('#bln-loc-can') ? 'can' : 'tat'; veNgay(); return; }
         const mc = t.closest('[data-mocs], [data-gapcs]'); if (mc) { if (mc.dataset.mocs) moCs.add(mc.dataset.mocs); else moCs.delete(mc.dataset.gapcs); veNgay(); return; }
+        // ca Nghỉ hẳn (anh Tiến 30/12/2026, VÙNG KHOÁ 2 — chỉ gọi máy chủ, không tính tiền ở web): Chủ chọn Phạt 200.000đ / Trừ cả ca / Không trừ · Đổi · Huỷ đổi
+        const nb = t.closest('button[data-nhchon], button[data-nhdoi], button[data-nhhuy]');
+        if (nb) { if (nb.dataset.nhdoi) { nhDoi.add(nb.dataset.nhdoi); veNgay(); return; }
+          if (nb.dataset.nhhuy) { nhDoi.delete(nb.dataset.nhhuy); veNgay(); return; }
+          const id = nb.dataset.nhid, k = nb.dataset.nhchon, x = NH.find((y) => String(y.id) === String(id)); if (!x || nb.disabled) return;
+          nb.closest('.nut')?.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          try { const r = await rpc('app_cv_nghi_han_chon', { p_cover: Number(x.id), p_chon: k });
+            NH = NH.map((y) => (String(y.id) === String(x.id) ? { ...y, ...(r && typeof r === 'object' ? r : {}), nh_chon: r?.nh_chon ?? k } : y)); nhDoi.delete(String(x.id));
+            try { await napThangLai(); } catch (_) { /* phạt / trừ mới vào bảng công ở lần tải trang sau */ }
+            const y = scrollY; ve(); scrollTo(0, y);
+            bao(html`<div class="alert ok" id="bln-nh-ok">Đã chọn "${{ phat: 'Phạt 200.000đ', tru: 'Trừ cả ca', khong: 'Không trừ' }[k] || k}" cho ca nghỉ hẳn của ${x.code} – ${x.name} ngày ${dmN(String(x.date))}.</div>`); }
+          catch (e) { nb.closest('.nut')?.querySelectorAll('button').forEach((b) => { b.disabled = false; }); bao(html`<div class="alert error" id="bln-nh-loi">Chưa lưu được cách tính tiền ca nghỉ hẳn: ${e.message}</div>`); }
+          return; }
         const bc = t.closest('button[data-chon], button[data-hoan]');
         if (bc) { const link = bc.dataset.link;
           if (link === 'bu') return;   // Bù vào web / Bỏ bù: hàm sẵn có (data-bu / data-bobu) ở dưới

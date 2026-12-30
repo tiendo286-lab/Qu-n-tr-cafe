@@ -23,6 +23,7 @@ import { makeP5 } from '../test/p5_gia.js';
 import { makeRct } from '../test/rct_gia.js';
 import { makeLct } from '../test/lct_gia.js';
 import { makeBln } from '../test/bln_gia.js';   // 19/12: chốt lương theo ngày (app_bln_*)
+import { makeNhh } from '../test/nhh_gia.js';   // 30/12: ca Nghỉ hẳn — Chủ chọn tiền ca ở Đối soát lương HRM (app_cv_nghi_han_*)
 import { makeKb } from '../test/kb_gia.js';   // tệp 353: 4 trang cài đặt gọi hàm app_* thay cho ghi thẳng bảng
 export const SUPABASE_URL = 'x'; export const SUPABASE_KEY = 'x';
 const T = DATA;
@@ -119,6 +120,7 @@ const CA0 = { ...makeCa(T, ME), ...makeViec(T, ME), ...makeTl(T, ME), ...makeDt(
 Object.assign(CA0, makeP5(T, ME, CA0));   // tệp 242
 Object.assign(CA0, makeRct(T, ME, CA0));   // tệp 267–269: rút tiền cuối tháng, hạng mục
 Object.assign(CA0, makeLct(T, ME, CA0));   // tệp 273: phiếu Chuyển tiền về quỹ trong ca
+Object.assign(CA0, makeNhh(T, ME));   // 30/12: app_cv_nghi_han_ds / _chon + CA.__nhhChua (Chốt ngày chặn ca nghỉ hẳn chưa chọn tiền)
 Object.assign(CA0, makeBln(T, ME, CA0));   // 19/12: chốt lương theo ngày — app_bln_* + khoá ngày cho app_bc_hrm_xong
 Object.assign(CA0, makeKb(T, ME));   // tệp 353: app_save_branch, app_save_branch_shift, app_staffing_save, app_order_rule_save, app_order_week_window_save / _del, app_fixed_cell_save, app_fixed_add
 const CA = CA0;

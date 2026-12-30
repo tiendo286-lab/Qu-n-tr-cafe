@@ -76,6 +76,8 @@ export function makeBln(T, me, CA) {
       if (o.chot) throw new Error(`Ngày ${dm(p_ngay)} đã chốt — tải lại trang.`);
       if ((o.chua_duyet ?? 0) > 0) throw new Error(`Còn ${o.chua_duyet} buổi chưa duyệt xong.`);
       if (o.file_moi === false) throw new Error(`Chờ file HRM được Tính lại lương sau ngày ${dm(p_ngay)}.`);
+      { const nh = CA?.__nhhChua?.(p_ngay) || [];   // 30/12: ca nghỉ hẳn chưa chọn tiền (nhh_gia) — Chủ chọn ở khung Nghỉ hẳn của ngày trước khi chốt
+        if (nh.length) throw new Error(`Còn ca nghỉ hẳn chưa chọn tiền: ${nh.map((x) => `${x.code} ${x.branch} ${x.ca}`).join(', ')} — Chủ chọn Phạt 200.000đ / Trừ cả ca / Không trừ rồi mới chốt ngày.`); }
       if (!Array.isArray(p_so ?? [])) throw new Error('Số lúc chốt không hợp lệ — tải lại trang.');
       const cho = (p_so || []).filter((z) => z && z.cho === true).length;
       if (cho > 0) throw new Error(`Còn ${cho} chỗ chưa chọn cách xử lý.`);

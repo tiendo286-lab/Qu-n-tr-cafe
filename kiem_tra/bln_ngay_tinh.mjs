@@ -215,7 +215,15 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
     ok(q0.n.qlt === 0 && q2.n.qlt === 2 && qk.n.qlt === 1 && qf.n.qlt === 3, `N7q. số buổi Quản lý tổng chưa duyệt có ở mọi trạng thái ngày (kể cả ngày đã chốt) — để dải ngày ghi QLT ✓ / QLT còn N (${[q0, q2, qk, qf].map((x) => x.n.qlt).join(',')})`); }
   const i = T({ tt: { ...tt0, chot, trang: 'khop' } }); ok(i.trang === 'khop', 'N7i. đã chốt, khớp → ✅');
   const j = T({ tt: { ...tt0, chot, trang: 'dang_sua', may: { tong: 3, cho: 1, xong: 1, loi: 1 } } }); ok(j.trang === 'da_chot' && j.n.dang === 2, `N7j. đã chốt, máy còn 2 việc chưa xong (${J(j)})`);
-  const k = T({ tt: { ...tt0, chot, trang: null } }); ok(k.trang === 'da_chot', 'N7k. vừa chốt, chưa có kết quả → 🔒'); }
+  const k = T({ tt: { ...tt0, chot, trang: null } }); ok(k.trang === 'da_chot', 'N7k. vừa chốt, chưa có kết quả → 🔒');
+  // N7n. ca Nghỉ hẳn Chủ chưa chọn tiền (anh Tiến 30/12/2026): ngày Cần xử lý (đếm chung số chỗ cần), chọn rồi thì Sẵn sàng chốt; còn buổi chưa duyệt thì vẫn Chờ duyệt
+  { const nh = (c, id = 1) => ({ id, date: D, nh_chon: c });
+    const a1 = T({ ctx: C0({ nh: [nh(null)] }) }); ok(a1.trang === 'can_xu_ly' && a1.n.nh === 1 && a1.n.chon === 0 && a1.vi === 'Cần xử lý · 1', `N7n. một ca nghỉ hẳn chưa chọn tiền → Cần xử lý · 1 (${J(a1)})`);
+    const a2 = T({ ctx: C0({ nh: [nh('khong'), nh('phat', 2), nh('tru', 3)] }) }); ok(a2.trang === 'san_sang' && a2.n.nh === 0, `N7o. mọi ca nghỉ hẳn đã chọn → Sẵn sàng chốt (${J(a2)})`);
+    const a3 = T({ rows: [r], ctx: C0({ nh: [nh(null), nh(null, 2)] }) }); ok(a3.trang === 'can_xu_ly' && a3.n.nh === 2 && a3.n.chon === 1 && a3.vi === 'Cần xử lý · 3', `N7p. 1 dòng B + 2 ca nghỉ hẳn → Cần xử lý · 3 (${J(a3)})`);
+    const a4 = T({ tt: { ...tt0, chua_duyet: 1 }, ctx: C0({ nh: [nh(null)] }) }); ok(a4.trang === 'cho_duyet' && a4.n.nh === 1, `N7r. còn buổi chưa duyệt → vẫn Chờ duyệt, vẫn đếm ca nghỉ hẳn (${J(a4)})`);
+    const a5 = T({}); ok(a5.n.nh === 0 && a5.trang === 'san_sang', `N7s. không có ca nghỉ hẳn → n.nh = 0 (${J(a5)})`); }
+}
 
 // ---- N8. ghiChu: chữ đỏ khi bị phạt bỏ ca / bị trừ x2
 { const bo = ghiChu(R({ kieu: 'nghi', ly: 'bo_ca', nghiPhat: 200000, nhan: ['nghi'], web: WN({ phat: 200000 }), hrm: null, items: [{ k: 'phat:31', loai: 'phat', cot: 'phat', tien: 200000, trang: 'co' }],
