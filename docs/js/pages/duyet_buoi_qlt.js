@@ -1,10 +1,10 @@
 // QUẢN LÝ TỔNG TRẢ NGOÀI (tệp 367, anh Tiến chốt 30/12/2026) — ở thẻ Trả tiền mặt của Duyệt theo buổi.
 // Quản lý tổng chuyển khoản bằng TIỀN RIÊNG trả lương ca trả ngoài, anh tự trả lại bên ngoài: ảnh hoá đơn chuyển khoản (bắt buộc) + số tiền từng ca.
 // Không đụng sổ thu chi / két / đối soát ca. Chỉ Chủ / Quản lý tổng (máy chủ kiểm lại). Ảnh ở kho riêng 'tra-luong'.
-import { rpc, sb } from '../sb.js?v=2026.12.30.3';
-import { dialog, html, str } from '../ui.js?v=2026.12.30.3';
-import { bindMoneyInputs, compressImage, dmy, dt, fmt, parseMoney } from '../tien.js?v=2026.12.30.3';
-import { chia, kiemQlt, tongQlt } from '../tien_mat_tinh.js?v=2026.12.30.3';
+import { rpc, sb } from '../sb.js?v=2026.12.30.4';
+import { dialog, html, str } from '../ui.js?v=2026.12.30.4';
+import { bindMoneyInputs, compressImage, dmy, dt, fmt, parseMoney } from '../tien.js?v=2026.12.30.4';
+import { chia, kiemQlt, tongQlt } from '../tien_mat_tinh.js?v=2026.12.30.4';
 
 export const QLT_BUCKET = 'tra-luong';
 const d5 = (d) => dmy(d).slice(0, 5);
