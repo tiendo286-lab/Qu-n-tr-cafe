@@ -33,3 +33,15 @@ Vùng khoá 2 (phần lương: đổi cơ sở, duyệt x2) — đã báo anh tr
 ## Còn phải làm trước khi lên web
 - Tệp SQL: `app_tv_ds`, `app_tv_tao` (đổi hồ sơ gọn thành nhân viên + tạo tài khoản qua đường cấp mật khẩu hiện có), `app_tv_nghi`.
 - Bài thử phần lương (vùng khoá 2) + bài thử mới cho khung thử việc.
+
+## Đề xuất trang Duyệt theo buổi mới (30/12 — anh: "thật dễ nhìn và đầy đủ các trường hợp") — CHỜ ANH CHỐT
+Mẫu: `2026-12-30-duyet-buoi-moi-mau.html` (tên giả). Giữ nguyên cách tính và máy chủ; chỉ đổi cách bày:
+1. Người đi làm đúng lịch gộp một dòng xanh (bấm Sửa mới mở từng người).
+2. Mỗi người cần xử lý là một "việc" đánh số, có câu hỏi: nghỉ → "vì sao?" + "ai làm thay?"; ngoài lịch → "đến làm vì?" (QL gọi làm thêm · Làm thay <người nghỉ> · Bỏ khỏi ca).
+3. Nút lý do ghi luôn hậu quả: không trừ / trừ cả ca / phạt 200k.
+4. x2 luôn kèm lý do web tự ghi.
+5. Cuối thẻ "Khi duyệt ca này": ai bị trừ / phạt, ai được x2 (kèm lý do), ở quán nào.
+6. Nút Duyệt mờ và nói còn thiếu gì (vd còn việc giờ sai).
+7. Ca đã duyệt / đủ người / chưa chốt thu gọn.
+8. Khung thử việc đầu trang.
+9. Đổi cơ sở / chuyển quán tự nhận (xanh lam), nút Thêm khoản cộng x2 (tính vào lương quán làm hộ).

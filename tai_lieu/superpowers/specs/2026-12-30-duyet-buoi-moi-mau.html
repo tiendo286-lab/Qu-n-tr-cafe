@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="them.css">
+<style>
+:root{--do:#b3261e;--dobg:#fdecea;--vang:#a15c00;--vangbg:#fff6dc;--xanh:#1d6b34;--xanhbg:#eaf6ec;--x2:#0f5132;--x2bg:#d1f0dc;--lam:#1e4e8c;--lambg:#e6eefb;--tim:#6b3fa0;--timbg:#f1eafb;--xam:#6b6b6b}
+body{padding:12px;max-width:1280px;margin:0 auto;font-family:system-ui,-apple-system,"Be Vietnam Pro",sans-serif;font-size:14px}
+h1{font-size:20px;margin:0}.sub{color:#777;font-size:13px}
+.tag{display:inline-block;background:#1f6feb;color:#fff;font-size:11px;border-radius:4px;padding:1px 6px;vertical-align:middle}
+.thanh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.pillbtn{border:1px solid #d8cbb8;border-radius:999px;padding:6px 14px;background:#fff;font-weight:600}
+.pillbtn.on{background:#8a4b14;color:#fff;border-color:#8a4b14}
+.ngay{display:flex;align-items:center;gap:6px;font-weight:700}
+.ngay span{border:1px solid #d8cbb8;border-radius:8px;padding:5px 10px;background:#fff}
+.dem{font-size:13px;color:var(--vang);font-weight:600}
+.chu{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#555;margin:4px 0 10px}
+.chu i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
+.ca{background:#fffdf9;border:1px solid #e6dccb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ca.xong{border-color:#9cc9a5;background:#f6fbf7}
+.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hd b{font-size:17px}.st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.st.can{background:var(--vangbg);color:var(--vang)}.st.ok{background:var(--xanhbg);color:var(--xanh)}.st.cho{background:#eee;color:#555}.st.san{background:#e2f0ff;color:#1e4e8c}
+.db{margin-left:auto;font-size:12px;color:#555}
+.dilam{background:var(--xanhbg);border-radius:10px;padding:7px 10px;font-size:13px;color:var(--xanh)}
+.dilam b{color:#14532d}
+.viec{border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+.viec .t{font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.viec .q{font-size:12px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.02em}
+.v-nghi{background:var(--dobg);border-left:4px solid var(--do)}.v-nghi .t{color:var(--do)}
+.v-ngoai{background:var(--vangbg);border-left:4px solid #e0a23b}.v-ngoai .t{color:var(--vang)}
+.v-mv{background:var(--lambg);border-left:4px solid var(--lam)}.v-mv .t{color:var(--lam)}
+.v-tv{background:var(--timbg);border-left:4px solid var(--tim)}.v-tv .t{color:var(--tim)}
+.v-gio{background:#fff;border:2px solid var(--do)}.v-gio .t{color:var(--do)}
+.v-gy{background:#fff;border:1px dashed #1e4e8c}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.c{border:1px solid #d8cbb8;border-radius:999px;padding:5px 11px;background:#fff;font-size:13px;font-weight:600}
+.c.on{background:#8a4b14;color:#fff;border-color:#8a4b14}.c.on.bad{background:var(--do);border-color:var(--do)}
+.c small{font-weight:400;opacity:.8}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel{border:1px solid #d8cbb8;border-radius:8px;padding:5px 10px;background:#fff}
+.x2{display:inline-flex;gap:5px;align-items:center;font-weight:700;color:#9a4b00}
+.ly{background:var(--x2bg);color:var(--x2);border-radius:8px;padding:5px 9px;font-size:13px}
+.kq{border-top:1px dashed #d8cbb8;padding-top:8px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.kq .h{font-size:12px;font-weight:700;color:#555;text-transform:uppercase}
+.tru{color:var(--do);font-weight:600}.cong{color:var(--x2);font-weight:600}.xam{color:var(--xam)}
+.btn2{border:0;border-radius:10px;background:#8a4b14;color:#fff;font-weight:700;padding:10px;width:100%;font-size:14px}
+.btn2.mo{background:#d9cdbb;color:#6b5a44}
+.lk{color:#8a4b14;font-weight:600;text-decoration:underline;font-size:13px;background:none;border:0;padding:0}
+.sbtn{border:1px solid #8a4b14;color:#8a4b14;background:#fff;border-radius:8px;padding:4px 10px;font-weight:600;font-size:13px}
+.sbtn.do{border-color:var(--do);color:var(--do)}
+.tv{border:2px solid var(--tim);background:#fbf8ff;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.tv .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #e6dcf5}
+.tv .r:first-of-type{border-top:0}
+.day{position:static;background:#fffdf9;border-top:1px solid #e6dccb;padding:10px;display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px}
+.note{font-size:12px;color:#777}
+.so{display:inline-block;background:#8a4b14;color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;font-size:12px;line-height:20px;font-weight:700}
+</style></head><body>
+
+<h1>Duyệt theo buổi <span class="tag">BẢN ĐỀ XUẤT — CHƯA CÓ TRÊN WEB</span></h1>
+<div class="sub">Tên trong mẫu là tên giả. Mỗi ca một thẻ · người đi làm đúng lịch gộp một dòng · chỉ người cần xử lý mới có ô chọn · cuối thẻ ghi rõ ai bị trừ, ai được cộng.</div>
+
+<div class="thanh">
+  <span class="pillbtn on">Cần duyệt 4</span><span class="pillbtn">Tổng quan</span><span class="pillbtn">Lịch sử đã duyệt</span><span class="pillbtn">Trả tiền mặt 1</span>
+</div>
+<div class="thanh">
+  <div class="ngay"><span>◀</span><span>T4, 30/12 ▾</span><span>▶</span></div>
+  <span class="pillbtn on">Sáng 3</span><span class="pillbtn">Chiều ✓</span><span class="pillbtn">Tối 1</span>
+  <span class="dem">Còn 4 ca chờ, ở 2 ngày</span>
+</div>
+<div class="chu"><span><i style="background:var(--do)"></i>Nghỉ</span><span><i style="background:#e0a23b"></i>Làm ngoài lịch</span><span><i style="background:var(--lam)"></i>Đổi cơ sở / chuyển quán</span><span><i style="background:var(--tim)"></i>Thử việc chưa có tài khoản</span><span><i style="background:var(--x2)"></i>Được x2</span><span><i style="background:#9cc9a5"></i>Đi làm đúng lịch</span></div>
+
+<div class="tv">
+  <b style="color:var(--tim)">🆕 Người thử việc chưa có tài khoản (2)</b>
+  <div class="r"><div><b>Nam (thử việc)</b> · <b>2 buổi</b> chưa có tài khoản · 29/12 LHP Sáng · 30/12 ĐK Sáng <span class="st ok">Đủ 2 buổi</span></div><div class="row"><button class="sbtn">Tạo tài khoản</button><button class="sbtn do">Đã nghỉ việc</button></div></div>
+  <div class="r"><div><b>Hoa (thử việc)</b> · <b>1 buổi</b> chưa có tài khoản · 29/12 HS Sáng</div><div class="row"><button class="sbtn">Tạo tài khoản</button><button class="sbtn do">Đã nghỉ việc</button></div></div>
+</div>
+
+<div class="grid">
+
+<!-- LHP: nghỉ bỏ ca + người thay x2, ngoài lịch QL gọi thêm, giờ sai -->
+<div class="ca">
+  <div class="hd"><b>LHP</b><span class="st can">Cần xử lý 3 việc</span><span class="db">Định biên 5 / 6 · thiếu 1</span><button class="sbtn">⋯</button></div>
+  <div class="dilam">✓ Đi làm đúng lịch: <b>An</b> 5,75g · <b>Bình</b> 5,75g · <b>Chi</b> 5,75g <button class="lk">Sửa</button></div>
+
+  <div class="viec v-nghi">
+    <div class="t"><span class="so">1</span>✗ Dũng nghỉ — vì sao?</div>
+    <div class="chips"><span class="c">Tự tìm người thay <small>không trừ</small></span><span class="c">Nhờ QL tìm <small>trừ cả ca</small></span><span class="c">QL cho nghỉ <small>không trừ</small></span><span class="c on bad">Bỏ ca <small>phạt 200k</small></span><span class="c">⇄ Đổi cơ sở</span></div>
+    <div class="q">Ai làm thay?</div>
+    <div class="row"><span class="sel">Long (làm ngoài lịch) ▾</span> Giờ <span class="sel">5,75</span> <span class="x2">☑ x2</span> <button class="lk">+ Thêm người thay</button></div>
+    <div class="ly">Lý do x2 (web tự ghi): <b>làm hộ Dũng (bỏ ca)</b></div>
+  </div>
+
+  <div class="viec v-ngoai">
+    <div class="t"><span class="so">2</span>+ Vinh làm ngoài lịch · 5,75 giờ — đến làm vì?</div>
+    <div class="chips"><span class="c on">QL gọi làm thêm</span><span class="c">Làm thay Dũng</span><span class="c">Bỏ khỏi ca</span></div>
+    <div class="row"><span class="x2">☐ x2</span><span class="xam" style="font-size:12px">tích x2 thì web ghi lý do "QL yêu cầu làm thêm"</span></div>
+  </div>
+
+  <div class="viec v-gio">
+    <div class="t"><span class="so">3</span>⚠ Giờ sai — chưa duyệt được</div>
+    <div>Chi ghi làm 06:45–12:30 ở đây và 07:00–12:00 ở HS cùng buổi (trùng giờ).</div>
+    <div class="row"><button class="sbtn">Sửa giờ ở LHP</button><button class="sbtn">Mở phiếu HS</button></div>
+  </div>
+
+  <div class="kq"><div class="h">Khi duyệt ca này</div>
+    <div class="tru">Dũng: bỏ ca — phạt 200.000đ (tính ở LHP)</div>
+    <div class="cong">Long: x2 5,75 giờ — làm hộ Dũng (bỏ ca)</div>
+    <div class="xam">Vinh: lương thường 5,75 giờ (QL gọi làm thêm)</div>
+  </div>
+  <button class="btn2 mo">Duyệt ca này · còn 1 việc giờ sai</button>
+</div>
+
+<!-- ĐK: chuyển quán từ LHP, thử việc làm thay, gợi ý đổi lịch -->
+<div class="ca">
+  <div class="hd"><b>ĐK</b><span class="st can">Cần xử lý 1 việc</span><span class="db">Định biên 3 / 3 · đủ</span><button class="sbtn">⋯</button></div>
+  <div class="dilam">✓ Đi làm đúng lịch: <b>Giang</b> 5,75g · <b>Hà</b> 5,75g <button class="lk">Sửa</button></div>
+
+  <div class="viec v-nghi">
+    <div class="t"><span class="so">1</span>✗ Hùng nghỉ — vì sao?</div>
+    <div class="chips"><span class="c on">Tự tìm người thay <small>không trừ</small></span><span class="c">Nhờ QL tìm <small>trừ cả ca</small></span><span class="c">QL cho nghỉ <small>không trừ</small></span><span class="c">Bỏ ca <small>phạt 200k</small></span><span class="c">⇄ Đổi cơ sở</span></div>
+    <div class="q">Ai làm thay?</div>
+    <div class="row"><span class="sel">Nam (thử việc) ▾</span> Giờ <span class="sel">5,75</span> <span class="x2">☐ x2</span></div>
+    <div class="xam" style="font-size:12px">Nam là người thử việc chưa có tài khoản — buổi thử việc, tiền công xem ở Đối soát lương HRM (luật 23/12).</div>
+  </div>
+
+  <div class="viec v-mv">
+    <div class="t">⇄ Mai: lịch ở LHP, làm ở đây — đổi cơ sở (web tự tính)</div>
+    <div>Không nghỉ, không trừ, lương thường ở ĐK, <b>không x2</b>. Ca LHP của Mai tự xong.</div>
+    <div class="row"><button class="sbtn">+ Thêm khoản cộng x2</button><span class="xam" style="font-size:12px">nếu muốn trả thêm — tính vào lương ĐK, quán Mai làm</span></div>
+  </div>
+
+  <div class="viec v-gy">
+    <div class="t" style="color:var(--lam)">💡 Gợi ý</div>
+    <div>Hùng nghỉ ở ĐK, Mai từ LHP sang làm, Long làm ngoài lịch ở LHP. Có phải Hùng đổi lịch về LHP với Mai và nhờ Long làm thay?</div>
+    <div class="row"><button class="sbtn">Đúng, mở khung điền sẵn</button><button class="sbtn">Không phải</button></div>
+  </div>
+
+  <div class="kq"><div class="h">Khi duyệt ca này</div>
+    <div class="xam">Hùng: nghỉ, tự tìm người thay — không trừ</div>
+    <div class="xam">Nam (thử việc): làm thay Hùng 5,75 giờ — buổi thử việc</div>
+    <div class="xam">Mai: đổi cơ sở từ LHP — lương thường, không x2</div>
+  </div>
+  <button class="btn2">Duyệt ca này</button>
+</div>
+
+<!-- HS: đã duyệt -->
+<div class="ca xong">
+  <div class="hd"><b>HS</b><span class="st ok">✓ Đã duyệt 09:12 · QLT</span><span class="db">Định biên 2 / 2</span><button class="sbtn">⋯</button></div>
+  <div class="dilam">✓ Đi làm: <b>Khánh</b> 5,75g · <b>Lan</b> 5,75g</div>
+  <div class="viec v-nghi" style="padding:7px 10px"><div class="t" style="font-weight:600">✗ Minh nghỉ · Nhờ QL tìm · trừ 5,75 giờ</div></div>
+  <div class="kq"><div class="h">Đã duyệt</div>
+    <div class="tru">Minh: trừ 5,75 giờ (nhờ QL tìm)</div>
+    <div class="cong">Khánh: x2 5,75 giờ — làm hộ Minh (nhờ QL tìm)</div>
+    <div class="xam">💵 Không có ca trả tiền mặt</div>
+  </div>
+  <button class="lk" style="align-self:flex-start">Sửa lại ca này</button>
+</div>
+
+<!-- LL: đủ người, LLB: chưa chốt -->
+<div class="ca xong">
+  <div class="hd"><b>LL</b><span class="st ok">✓ Đủ người theo lịch</span><span class="db">Định biên 2 / 2</span></div>
+  <div class="dilam">✓ Đi làm đúng lịch: <b>Ngọc</b> 5,75g · <b>Oanh</b> 5,75g</div>
+</div>
+<div class="ca" style="border-style:dashed">
+  <div class="hd"><b>LLB</b><span class="st cho">Chưa chốt ca</span></div>
+  <div class="note">Phiếu chốt ca chưa gửi — chưa có gì để duyệt.</div>
+</div>
+
+</div>
+
+<div class="day"><span class="note">Còn 1 việc giờ sai ở LHP</span><button class="btn2" style="width:auto;padding:10px 18px">Duyệt cả buổi (2 ca sẵn sàng)</button></div>
+
+<div class="note" style="margin-top:8px"><b>Đổi so với trang hiện nay:</b> (1) người đi làm đúng lịch gộp một dòng xanh, không còn mỗi người một ô; (2) mỗi người cần xử lý là một "việc" có câu hỏi rõ (vì sao nghỉ? ai làm thay? đến làm vì?) và số thứ tự; (3) nút lý do ghi luôn hậu quả (không trừ / trừ cả ca / phạt 200k); (4) x2 luôn kèm lý do web tự ghi; (5) cuối thẻ "Khi duyệt ca này" ghi ai bị trừ, ai được cộng, ở quán nào; (6) nút Duyệt mờ và nói còn thiếu gì; (7) ca đã duyệt / đủ người / chưa chốt thu gọn; (8) khung thử việc ở đầu trang; (9) đổi cơ sở / chuyển quán tự nhận, có nút Thêm khoản cộng x2.</div>
+</body></html>
