@@ -11,6 +11,9 @@ Vùng khoá 2 (phần lương: đổi cơ sở, duyệt x2) — đã báo anh tr
 4. Nút **"Đã nghỉ việc"** khi người thử việc bỏ ngang: không hiện ở danh sách chờ tạo tài khoản và danh sách chọn người nữa; buổi đã làm giữ nguyên (anh sửa chữ: không phải "Cho nghỉ").
 5. Mẫu đã xem: khung vàng "Người thử việc chưa có tài khoản" ở đầu trang + nút ở dòng tên trong từng ca.
 6. **Khung Sửa › Đổi cơ sở gọn lại** (anh: "đổi ca sang dài dòng vậy" → chọn "Chỉ chọn quán, Lưu"): khung chỉ còn chọn quán + Đi làm / Vẫn nghỉ + Lưu; lý do sửa tự ghi "Quản lý sửa lịch"; "Đổi với ai" thu thành một dòng chữ nhỏ bấm mới mở. Người nghỉ sang quán mới thì lý do, người làm thay, x2 chọn ngay dưới tên ở cột quán mới (4 nút như mọi người nghỉ khác).
+7. **x2 luôn có lý do** (anh 30/12) → chọn **"Web tự ghi lý do"**: không phải gõ; web tự ghi từ tình huống, vd "x2 · làm hộ Hoàng (bỏ ca)", "x2 · QL yêu cầu làm thêm".
+   - Hiện ở **4 chỗ** (anh chọn cả 4): ngay dưới ô x2 lúc duyệt (Duyệt theo buổi) · Bảng công + Công của tôi · Đối soát lương HRM (dòng x2 + nội dung phiếu cộng đẩy lên HRM) · thông báo cho nhân viên khi duyệt. Mẫu ảnh đã gửi anh 30/12.
+   - Các kiểu lý do (em đề xuất): làm hộ <người nghỉ> (<lý do nghỉ>) · QL yêu cầu làm thêm (ngoài lịch, không thay ai) · làm hộ <người> ở quán cũ (người nghỉ đã đổi cơ sở) · khoản cộng x2 (người chuyển quán làm hộ).
 
 ## Còn đang bàn
 - Thay đổi ở bước duyệt x2 (anh đang thao tác bản thử để chỉ chỗ).
