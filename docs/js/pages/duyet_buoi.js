@@ -12,6 +12,7 @@ import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.30.3';
 import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.30.3';
 import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.30.3';
 import { veThuViec, TV_CSS } from './duyet_buoi_tv.js?v=2026.12.30.3';
+import { ftLechDong } from '../ft_lech_tinh.js?v=2026.12.30.3';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233 · thẻ Chốt tuần (tệp 310) đã bỏ — 19/12 Đối soát lương HRM chốt theo ngày; đường cũ ?xem=tuan app.js tự chuyển sang trang đó
@@ -21,6 +22,9 @@ const CSS = `#db-page{max-width:1500px;display:flex;flex-direction:column;gap:14
 .db-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--primary);text-decoration:underline;cursor:pointer}
 #db-dl .card{display:flex;flex-direction:column;gap:8px}#db-dl h3{margin:0;font-size:16px}#db-dl ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px}
 #db-dl li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;min-width:0}#db-dl li span{min-width:0;overflow-wrap:anywhere}
+#db-ft .ft-lech{border:2px solid #fca5a5;background:#fef2f2;display:flex;flex-direction:column;gap:6px}#db-ft summary{cursor:pointer;color:#b91c1c;font-size:16px;font-weight:700}
+#db-ft ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}#db-ft li{border-top:1px solid #fecaca;padding-top:8px;display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+#db-ft .ftl-k{color:#b91c1c;font-weight:700}#db-ft .toolbar{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:640px){.db-tab{flex:1 1 auto;padding:6px 10px}}`;
 
 export async function render({ params } = {}) {
@@ -43,7 +47,7 @@ export async function render({ params } = {}) {
     html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}${SUA_CSS}${TIEN_CSS}${TV_CSS}</style>`)}<div id="db-page">
       <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở.</div></div></div>
       <div id="db-bar" class="stack" style="gap:8px">${thanh()}</div>
-      <div id="db-tv"></div><div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
+      <div id="db-tv"></div><div id="db-ft"></div><div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
     async mount(root) {
       const host = $('#db-x2', root), bar = $('#db-bar', root);
       // số trên nút Trả tiền mặt: người chưa có phiếu + phiếu lương chưa có người của tháng đang xem. Đọc sau, không làm chậm trang; máy chủ chưa có hàm thì để trống.
@@ -65,10 +69,21 @@ export async function render({ params } = {}) {
         dlBox.innerHTML = ds.length ? str(html`<div class="card"><h3>Buổi cần xem lại: đổi lịch nhờ người thay</h3><div class="st-meta">Buổi có người nghỉ, người quán khác về làm thay và người làm ngoài lịch ở quán kia. Web chỉ liệt kê, không tự đổi; bấm Mở rồi bấm gợi ý 💡 ở cột của người nghỉ.</div>${nhom('Đã duyệt, cần xem lại', ds.filter((x) => x.duyet))}${nhom('Chưa duyệt', ds.filter((x) => !x.duyet))}</div>`) : '';
         if (hongDl) { dlBox.insertAdjacentHTML('beforeend', '<div class="alert off" id="db-dl-hong">Chưa đọc được phần Buổi cần xem lại. <button type="button" class="btn sm secondary">Thử lại</button></div>'); $('#db-dl-hong button', dlBox).onclick = () => veDl(); } };
       dlBox?.addEventListener('click', (e) => { const b = e.target.closest('[data-dlmo]'); if (b) mo.ca(b.dataset.dlmo); });
-      const doiXong = async () => { await demLai(); await veDl(); };
+      // tệp 368 (anh Tiến 30/12 "Sửa luôn"): Ca FULL TIME còn lệch — khung đỏ ngay trên bảng, khỏi mở từng ca. Tháng đang xem + tháng trước; chỉ đọc.
+      const ftBox = $('#db-ft', root), cuoiThang = (m) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10);
+      const veFt = async () => { if (V.xem !== 'can' || !ftBox) return; const den = cuoiThang(V.thang) < nay ? cuoiThang(V.thang) : nay;
+        let L; try { L = await rpc('app_ft_lech', { p_from: `${thangTruoc(V.thang)}-01`, p_to: den }); } catch { ftBox.innerHTML = ''; return; }   // máy chủ chưa có hàm / khoảng ngày lạ: để trống
+        L = (Array.isArray(L) ? L : []).filter((x) => !V.cs || x.branch_id === V.cs);
+        ftBox.innerHTML = L.length ? str(html`<details class="card ft-lech" open><summary>⚠ Ca FULL TIME còn lệch (${L.length})</summary>
+          <div class="st-meta">Một ca FULL TIME nằm trên hai phiếu (Chiều + Tối, hoặc Sáng + Chiều) thì hai phiếu phải ghi giống nhau. Sửa xong ca nào thì ca đó tự hết khỏi đây.</div>
+          <ul>${L.map((x) => { const d = ftLechDong(x); return html`<li data-ftl="${x.date}|${x.employee_id}"><div><b>${d.ngay} · ${d.quan} · ${d.ai}</b> — <span class="ftl-k">${d.tieuDe}</span></div>
+            <div class="st-meta">${d.chiTiet}</div><div class="st-meta">Cách sửa: ${d.cach}</div>
+            <div class="toolbar">${d.buoi.map((b) => html`<button type="button" class="btn sm secondary" data-ftmo="${b.key}">Mở Ca ${b.shift}</button>`)}</div></li>`; })}</ul></details>`) : ''; };
+      ftBox?.addEventListener('click', (e) => { const b = e.target.closest('[data-ftmo]'); if (b) mo.ca(b.dataset.ftmo); });
+      const doiXong = async () => { await demLai(); await Promise.all([veDl(), veFt()]); };
       const bang = { cs: V.cs, quan, thang: { [V.thang]: V._thang }, onMo: mo.ca, onEdit: doiXong, onChange: doiXong, onTien: demTien };
       try {
-        if (V.xem === 'can') { veThuViec($('#db-tv', root), { quan, onDoi: () => rerender() }).catch(() => {}); await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }   // 30/12: người thử việc chưa có tài khoản
+        if (V.xem === 'can') { veThuViec($('#db-tv', root), { quan, onDoi: () => rerender() }).catch(() => {}); veFt().catch(() => {}); await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }   // 30/12: người thử việc chưa có tài khoản
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
         else if (V.xem === 'tien') await veTienMat(host, V, { mo, dem: ghiTien });
         else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });

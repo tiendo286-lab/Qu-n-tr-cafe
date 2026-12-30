@@ -39,6 +39,7 @@ import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.30.3';
 import { moX2Khoan, x2kDanhDau, x2kMoi, x2kNhan } from '../x2_khoan.js?v=2026.12.30.3';
 import { ganX2Ly } from '../x2_ly_do.js?v=2026.12.30.3';
 import { ganKetQua, ghiDong, ketQuaDong } from './duyet_buoi_kq.js?v=2026.12.30.3';   // 30/12: cuối thẻ "Khi duyệt ca này" + nút Duyệt nói còn thiếu gì   // 30/12: x2 luôn có lý do (web tự ghi)
+import { ftLechCua, ftLechDong } from '../ft_lech_tinh.js?v=2026.12.30.3';   // tệp 368: ca FULL TIME còn lệch
 
 export const perm = 'doi_soat';
 
@@ -346,9 +347,12 @@ export async function render({ params, embed }) {
   const buoiBy = {};   // ngày → app_cv_buoi (tệp 229: định biên, nhãn); máy chủ chưa có hàm / không có quyền thì rỗng
   const dlBy = {}, gyBy = {};   // tệp 231: ngày → các lần đổi lịch (app_cv_doi_lich_ngay); tháng → gợi ý dây chuyền ba người (app_cv_goi_y_doi_lich). Máy chủ chưa có hàm thì rỗng.
   const tmBy = {};   // tệp 233: ngày → ca trả tiền mặt (app_tm_ngay); máy chủ chưa có hàm thì rỗng
+  const ftlBy = {};   // tệp 368: ngày → app_ft_lech (ca FULL TIME còn lệch: tô đỏ dưới tên); máy chủ chưa có hàm thì rỗng
+  const loadFtl = (d) => rpc('app_ft_lech', { p_from: d, p_to: d }).then((x) => { ftlBy[d] = Array.isArray(x) ? x : []; }).catch(() => { ftlBy[d] = []; });
+  const ftlOf = (rid, eid, d) => (rid ? ftLechCua(ftlBy[d], rid, eid) : null);
   const loadTm = (d) => rpc('app_tm_ngay', { p_date: d }).then((x) => { tmBy[d] = x || []; }).catch(() => { tmBy[d] = []; });
   const tmOf = (rid, eid, d) => (tmBy[d] || []).find((n) => n.report_id === rid && n.employee_id === eid) || null;
-  const loadDl = async (d) => { if (d && isOwner && !(d in tmBy)) { tmBy[d] = []; await Promise.all([loadTm(d), loadDl0(d)]); return; } await loadDl0(d); };
+  const loadDl = async (d) => { if (d && isOwner && !(d in tmBy)) { tmBy[d] = []; await Promise.all([loadTm(d), loadDl0(d), loadFtl(d)]); return; } await loadDl0(d); };
   const loadDl0 = async (d) => { if (!d || !isOwner || d in dlBy) return; dlBy[d] = []; const m = d.slice(0, 7);
     await Promise.all([rpc('app_cv_doi_lich_ngay', { p_date: d }).then((x) => { dlBy[d] = x || []; }).catch(() => {}), m in gyBy ? null : rpc('app_cv_goi_y_doi_lich', { p_month: m }).then((x) => { gyBy[m] = x || []; }).catch(() => { gyBy[m] = []; })]); };
   const loadRoster = async (d) => { await loadDl(d); if (d && !(d in rosterBy)) [rosterBy[d], ngayBy[d], buoiBy[d]] = await Promise.all([rpc('app_lich_thuc_te', { p_from: d, p_to: d, p_branch: null }).catch(() => null), rpc('app_cv_ngay', { p_date: d }).catch(() => NG0), isOwner ? rpc('app_cv_buoi', { p_date: d }).catch(() => null) : null]).then(async (kq) => { for (const q of kq[1]?.quan || []) tenQuan.set(q.id, q.name); const ids = [...new Set((kq[0] || []).filter((x) => x.reason && !todo.some((t) => t.id === x.report_id)).map((x) => x.report_id))]; const C = await pool(ids, 6, (id) => rpc('app_cv_get', { p_id: id })); dongBy[d] = Object.fromEntries(ids.map((id, k) => [id, C[k] && !C[k].error && C[k].state === 'da_duyet' ? C[k].rows : []])); return kq; }); };
@@ -471,7 +475,8 @@ export async function render({ params, embed }) {
       const green = p.k === 'v' || !pending(bid), why = nc != null ? (p.k === 'x' ? nc : ` · ${nc}`) : green && p.k !== 'v' && p.reason ? ` · ${p.reason}${p.x2 ? ' · x2' : ''}` : '';
       const mv = p.rid ? mvOf(p.rid, p.id, date) : null, loi = p.rid ? loiOf(p.rid, date).filter((g) => g.employee_id === p.id) : [], ba = p.k !== 'x' && ng(date).ba_ca.includes(p.id);
       const nh = p.rid ? nhanOf(p.rid, p.id, date) : null, ncl = nh ? (nh.k === 'ngoai' ? 'nl' : 'ql') : '';
-      const doHtml = html`${nhanCt(nh)}${ba ? html`<span class="st-meta">⚠ làm 3 ca trong ngày</span>` : ''}${loi.map((g) => html`<span class="x2p-do">Giờ sai: ${g.text}</span>`)}`;
+      const fl = ftlOf(p.rid, p.id, date), fd = fl ? ftLechDong(fl) : null;   // tệp 368
+      const doHtml = html`${nhanCt(nh)}${ba ? html`<span class="st-meta">⚠ làm 3 ca trong ngày</span>` : ''}${loi.map((g) => html`<span class="x2p-do">Giờ sai: ${g.text}</span>`)}${fd ? html`<span class="x2p-do x2p-ftl" data-ftl="${p.id}">Ca FULL TIME lệch: ${fd.tieuDe} — ${fd.chiTiet}</span>` : ''}`;
       const edBtn = canClassify && p.rid ? html`<button type="button" class="x2p-ed" data-st="${p.rid}:${p.id}" data-d="${date}">Sửa</button>` : '', nbtn = html`${nhanBtn(nh)}${p.rid && p.k !== 'x' ? nhanTien(tmOf(p.rid, p.id, date), date) : ''}`;
       const tc = nc && p.k !== 'x' && / trước nhận ca từ /.test(nc) ? thayCu(p.rid, p.id) : null;
       const hai = p.k !== 'x' && !mv ? (tc ? html`<div class="x2p-gy2" data-tc>💡 ${tc.a_name} đã chuyển sang ${tc.branch_c}. ${p.label.split(' – ').slice(1).join(' – ')} làm hộ người khác ở đây thì bấm Sửa để chọn lại.</div>` : haiQuan(p, bid, date, shift)) : '';
@@ -500,6 +505,7 @@ export async function render({ params, embed }) {
     const colHtml = (c) => html`<div class="x2p-col ${c.r.length || c.d.length || other(c.bid) ? 'x2p-cxl' : 'x2p-cok'}" data-col="${c.bid}"><h3><span class="x2p-cn">${c.name}</span>
           ${c.r.length ? html`<span class="pill warn">${NHAN[c.r[0].C?.state] || 'Cần xử lý'}</span>` : c.d.length ? html`<span class="pill warn">Đang sửa lại</span>` : other(c.bid) ? html`<span class="pill warn">${xem ? 'Cần xử lý' : other(c.bid).state === 'cho_duyet' ? 'Đang ở thẻ Chờ duyệt' : 'Đang ở thẻ Chờ phân loại'}</span>`
             : c.P.some((p) => p.rid && loiOf(p.rid, date).some((g) => g.employee_id === p.id)) ? html`<span class="pill off">Giờ sai</span>`
+            : c.P.some((p) => ftlOf(p.rid, p.id, date)) ? html`<span class="pill off">FULL TIME lệch</span>`
             : html`<span class="pill ok">${!c.P.some((p) => p.k !== 'v') ? 'Đủ người theo lịch' : c.P.every((p) => p.k === 'v' || (p.rid && mvOf(p.rid, p.id, date))) ? 'Tự xong (đổi cơ sở)' : 'Đã xử lý xong'}</span>`}${canClassify && ridOf(c) ? html`<button type="button" class="x2p-ba" data-ba aria-haspopup="menu" aria-expanded="false" aria-label="Việc khác của ${c.name}">⋯</button>` : ''}</h3>
           ${canClassify && ridOf(c) ? html`<div class="x2p-menu" role="menu" hidden><button type="button" role="menuitem" data-stadd="${ridOf(c)}" data-d="${date}">+ Thêm người vào ca</button><a role="menuitem" href="#/ca/doi-soat?id=${ridOf(c)}">Mở trang đối soát ca ›</a></div>` : ''}
           ${dbBox(dbOf(ridOf(c), date), !pending(c.bid) && c.P.some((p) => p.k !== 'v'))}
@@ -794,7 +800,8 @@ export async function render({ params, embed }) {
         if (r.done) {   // 30/11: sửa lại ca đã duyệt ngay trong bảng — không tải lại trang
           const b = el.querySelector('[data-reok]'); if (b.disabled) return; b.disabled = true;
           try { await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' }); } catch (e) { mark(el, e.message); b.disabled = false; return; }
-          redo.delete(r.id); stale.add(r.date); await redrawCol(r.branch_id); flashNow(`Đã duyệt lại ca ${caTitle(r)}. Người nghỉ và người làm thay được báo lại.`, 'info'); return;
+          redo.delete(r.id); stale.add(r.date); await redrawCol(r.branch_id); flashNow(`Đã duyệt lại ca ${caTitle(r)}. Người nghỉ và người làm thay được báo lại.`, 'info');
+          embed?.onEdit?.(); return;   // tệp 368: duyệt lại có thể làm phần kia của ca FULL TIME đổi theo → trang đọc lại khung "Ca FULL TIME còn lệch"
         }
         try { await rpc('app_cv_approve', { p_id: r.id, p_items: kem(el, r), p_note: '' }); flash('Đã duyệt lại 1 ca. Người nghỉ và người làm thay được báo lại.'); rerender(); } catch (e) { mark(el, e.message); }
       }

@@ -605,3 +605,12 @@ role=qlt&confirm=1&script=flow_qm356
 role=kt&confirm=1&script=flow_qm356
 role=ql&confirm=1&script=flow_qm356
 role=nv&confirm=1&script=flow_qm356
+role=chu&script=flow_ft366
+role=qlt&script=flow_ft366
+role=ql&script=flow_ft366
+role=chu&confirm=1&script=flow_nh366
+role=qlt&confirm=1&script=flow_nh366
+role=ql&confirm=1&script=flow_nh366
+role=chu&script=flow_ft368
+role=qlt&script=flow_ft368
+role=ql&script=flow_ft368
