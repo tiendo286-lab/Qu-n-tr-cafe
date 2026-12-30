@@ -1,6 +1,6 @@
 // Soạn thảo nội quy / quy trình: lọc HTML an toàn + thanh công cụ (tiêu đề, đậm, nghiêng, danh sách, bảng, ảnh)
-import { sb } from './sb.js?v=2026.12.29.2';
-import { compressImage } from './tien.js?v=2026.12.29.2';
+import { sb } from './sb.js?v=2026.12.30.1';
+import { compressImage } from './tien.js?v=2026.12.30.1';
 
 export const DOC_BUCKET = 'tai-lieu';
 
