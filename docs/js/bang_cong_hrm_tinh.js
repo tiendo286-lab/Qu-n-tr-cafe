@@ -11,6 +11,8 @@
 //   · tay_c / tay_t: khoản cộng / trừ NHẬP TAY (tệp 299, anh Tiến 09/12: "thêm 1 khoản … nhanh vào trang này, ví dụ tiền mở cửa sớm") — X.khoan = [{ id, e, d, cs, cong, tien, ly_do }];
 //           khoá `kt:<id>`, vào file phiếu cộng / trừ của cơ sở đã chọn, ghi chú phiếu = lý do anh gõ.
 // Người trả lương tiền mặt / người ngoài và x2 của ca trả tiền mặt → để riêng (không lập trên HRM).
+import { lyDoX2 } from './x2_ly_do_tinh.js?v=2026.12.30.1';   // 30/12: x2 luôn có lý do (web tự ghi)
+
 export const TRU_KHONG_X2 = 150000, TC_GIO = 8, TC_HAI = 12500, TC_BA = 20000;
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
@@ -38,8 +40,8 @@ export function phieuHrm(D, X) {
     const truNho = !!(c.absent_id && c.nghi_tinh !== false && c.reason === 'nho_ql');
     if (coX2 && c.helper_id && !c.outsider) {
       const tm = tmCover.has(Number(c.id));
-      them(c.helper_id, c.helper, { k: `x2:${c.id}`, loai: 'x2', ...noi, gio: Number(c.hours) || 0, tm, thay: ten(c.absent), lyDo: c.reason_label,
-        text: `Cộng x2 · ${h2(c.hours)} giờ`,
+      them(c.helper_id, c.helper, { k: `x2:${c.id}`, loai: 'x2', ...noi, gio: Number(c.hours) || 0, tm, thay: ten(c.absent), lyDo: c.reason_label, ly: c.reason,
+        text: `Cộng x2: ${lyDoX2({ nghi: ten(c.absent), ly: c.reason, lyLabel: c.reason_label })} · ${h2(c.hours)} giờ`,
         sub: [c.absent ? `làm thay ${ten(c.absent)}` : 'làm thêm', c.reason_label, truNho ? `${ten(c.absent)} bị trừ bằng tiền phiếu này` : 'quán chịu', tm ? 'ca trả tiền mặt — đã tính ở Trả tiền mặt, không lập trên HRM' : ''].filter(Boolean).join(' · ') });
     }
     if (truNho) {
@@ -187,7 +189,7 @@ export function phieuTrangThai(P, L, mau = {}, tu = null) {
     const laCong = i.loai === 'x2' || i.loai === 'tc' || i.loai === 'tay_c', g = maGon(p.code); let t = i.tien ?? null, gc = '', vi = '';
     if (L && !L.nv[g] && !mau[g]) { T.set(i.k, { tien: t, gc, laCong, trang: 'thieu', vi: `không có mã ${p.code} trong file HRM` }); continue; }
     if (i.loai === 'x2') { const l = luongGio(L, p.code, i.date); if (l) t = Math.round(i.gio * l); else vi = L ? 'không có lương giờ trong file HRM' : 'chưa đưa file Báo cáo lương';
-      gc = `x2 ${h2(i.gio)} giờ ${ca(i)}${i.thay ? `, làm thay ${i.thay}` : ''}`; }
+      gc = `x2 ${h2(i.gio)} giờ ${ca(i)} — ${lyDoX2({ nghi: i.thay, ly: i.ly, lyLabel: i.lyDo })}`; }
     else if (i.loai === 'tru' && i.theo) { const l = i.theo.emp && codeOf.has(i.theo.emp) ? luongGio(L, codeOf.get(i.theo.emp), i.date) : null;
       if (l) t = Math.round(i.theo.gio * l); else vi = L ? `không có lương giờ của ${i.theo.ten} trong file HRM` : 'chưa đưa file Báo cáo lương';
       gc = `Nghỉ nhờ quản lý tìm ${ca(i)}, trừ bằng x2 ${h2(i.theo.gio)} giờ của ${i.theo.ten}`; }

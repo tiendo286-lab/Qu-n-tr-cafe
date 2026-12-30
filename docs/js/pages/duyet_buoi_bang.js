@@ -37,6 +37,7 @@ import { SUA_CSS, taoKhung } from './duyet_buoi_sua.js?v=2026.12.30.1';
 import { nhanTien, taoTien, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.30.1';
 import { NGAY_CSS, taoNgay } from './duyet_buoi_ngay.js?v=2026.12.30.1';
 import { moX2Khoan, x2kDanhDau, x2kMoi, x2kNhan } from '../x2_khoan.js?v=2026.12.30.1';
+import { ganX2Ly } from '../x2_ly_do.js?v=2026.12.30.1';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 export const perm = 'doi_soat';
 
@@ -811,4 +812,5 @@ export async function mountX2Board(host, { tab = 'duyet', onChange, all = false,
   const page = await render({ params: { tab, ca }, embed: { onChange, all, ...them } });
   host.innerHTML = str(page.html);
   await page.mount(host);
+  ganX2Ly(host);
 }

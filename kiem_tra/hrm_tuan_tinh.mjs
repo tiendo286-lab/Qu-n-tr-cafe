@@ -48,7 +48,7 @@ ok(JSON.stringify(hangCa('Tối')) === JSON.stringify({ ten: 'Ca tối', gio: '1
 // ---- A. phiếu x2
 { const V = chay({ covers: [thay(11, 5.75)] }), v = tim(V.viec, 'x2:11');
   ok(v && v.loai === 'cong' && v.nguon === 'x2' && v.e === 8 && v.ma === '008' && v.ten === 'Hrm 008' && v.d === N && v.ca === 'Sáng' && v.cs === 'LHP' && v.tien === 115000, 'A1. x2 HRM chưa có → phiếu cộng đúng tiền (giờ × lương giờ HRM)');
-  ok(v && v.gc === 'x2 5,75 giờ ca Sáng 05/11, làm thay Web 7', 'A2. ghi chú phiếu x2 như file cuối tháng');
+  ok(v && v.gc === 'x2 5,75 giờ ca Sáng 05/11 — làm hộ Web 7 (việc riêng)', 'A2. ghi chú phiếu x2 như file cuối tháng (kèm lý do x2 — 30/12)');
   ok(V.viec.length === 1 && !V.bo.length && !V.khop.length, 'A3. người nghỉ không nhờ quản lý tìm, không phạt → không có việc cho người nghỉ'); }
 { const V = chay({ covers: [thay(11, 5.75)], phieu: [hp('008', N, 'LHP', false, 115000)] }), k = tim(V.khop, 'x2:11');
   ok(!V.viec.length && k && /HRM đã có phiếu/.test(k.vi) && k.loai === 'cong' && k.tien === 115000 && k.d === N && k.cs === 'LHP', 'A4. HRM đã có phiếu x2 y hệt → không cần làm (giữ đủ số để so với sổ)'); }

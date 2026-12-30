@@ -4,6 +4,7 @@ import { rpc } from '../sb.js?v=2026.12.30.1';
 import { dmy, dt } from '../tien.js?v=2026.12.30.1';
 import { $, $$, flash, go, html, showSaved } from '../ui.js?v=2026.12.30.1';
 import { KA_STYLE, bindKa, kaCard } from './khoan_am_toi.js?v=2026.12.30.1';
+import { lyDoX2 } from '../x2_ly_do_tinh.js?v=2026.12.30.1';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -36,7 +37,7 @@ export async function render({ params }) {
         ${D.covers.length ? html`<strong>Nghỉ & làm thay (Chủ đã duyệt)</strong>${D.covers.map((c) => html`<div class="cg-c ${c.me_absent ? 'minus' : ''}" data-id="${c.id}">
             <div><strong>${dmy(c.date)} · ca ${c.shift} ${c.branch}</strong></div>
             <div>${c.me_absent ? html`Bạn nghỉ · ${c.reason_label}${c.helper ? ` · người làm thay: ${c.helper}` : ''}` : html`Bạn ${c.absent ? `làm thay ${c.absent}` : 'làm hộ do quản lý yêu cầu'} · ${h2(c.hours)} giờ`}</div>
-            <div>${c.me_absent ? (Number(c.fine) ? html`<strong style="color:#b91c1c">Bỏ ca — bị phạt ${Number(c.fine).toLocaleString('vi-VN')}đ</strong>` : Number(c.deduct_hours) ? html`<strong style="color:#b91c1c">Bị trừ ${h2(c.deduct_hours)} giờ</strong>` : 'Không bị trừ') : c.x2 ? html`<strong style="color:#15803d">Được x2 lương (+${h2(c.hours)} giờ)</strong>` : 'Lương thường'}</div>
+            <div>${c.me_absent ? (Number(c.fine) ? html`<strong style="color:#b91c1c">Bỏ ca — bị phạt ${Number(c.fine).toLocaleString('vi-VN')}đ</strong>` : Number(c.deduct_hours) ? html`<strong style="color:#b91c1c">Bị trừ ${h2(c.deduct_hours)} giờ</strong>` : 'Không bị trừ') : c.x2 ? html`<strong style="color:#15803d">Được x2 lương (+${h2(c.hours)} giờ)</strong><div class="st-meta" data-x2ly>Lý do x2: ${lyDoX2({ nghi: c.absent, ly: c.reason, lyLabel: c.reason_label })}</div>` : 'Lương thường'}</div>
             ${myKN(c) ? html`<div class="st-meta">Bạn đã khiếu nại: ${myKN(c)}</div>` : ''}
             ${c.resolved_at ? html`<div class="st-meta">Đã được xem ${dt(c.resolved_at)}${c.resolve_note ? ' · ' + c.resolve_note : ''}</div>` : ''}
             <details><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--primary)">${myKN(c) ? 'Sửa khiếu nại' : 'Không đồng ý? Gửi khiếu nại'}</summary>

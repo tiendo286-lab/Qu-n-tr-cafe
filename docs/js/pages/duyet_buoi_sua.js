@@ -8,6 +8,7 @@ import { html, str } from '../ui.js?v=2026.12.30.1';
 import { staffPayload } from '../doi_soat_moi_tinh.js?v=2026.12.30.1';
 import { isW, saveStaff } from '../sua_nhan_su.js?v=2026.12.30.1';
 import { cvKem } from '../nghi_thay.js?v=2026.12.30.1';
+import { lyDoX2 } from '../x2_ly_do_tinh.js?v=2026.12.30.1';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 const LY = [['tu_tim', 'Tự tìm người thay'], ['nho_ql', 'Nhờ QL tìm (trừ cả ca)'], ['ma_chay', 'QL cho nghỉ'], ['bo_ca', 'Bỏ ca (phạt 200k)']];
 const hm = (x) => (x ? String(x).slice(0, 5) : '');
@@ -93,13 +94,13 @@ export function taoKhung(ctx) {
       <div class="dbs-l" style="align-items:center">${ca().i ? html`<button type="button" class="x2p-chip" data-gc>Đúng giờ ca ${ca().i}–${ca().o}</button>` : ''}<span class="st-meta" data-gio>${p ? `${ctx.hrs(tron(p))} giờ` : 'Giờ về phải sau giờ đến'}</span></div>`;
     const nghiCa = D.C.people.filter((x) => x.kind === 'nghi' && x.employee_id !== D.eid);
     const thay = html`<label class="field"><span>Làm thay cho</span><select class="input" data-k="cho"><option value="">Không thay ai (làm hộ do quản lý yêu cầu)</option>${nghiCa.map((x) => opt(x.employee_id, `${x.code} – ${x.name}${D.C.rows.some((y) => y.absent_id === x.employee_id) ? '' : ' (chưa có lý do nghỉ)'}`, D.cho))}</select></label>
-      <label class="cv-x2"><input type="checkbox" class="check" data-k="x2" ${D.x2 ? 'checked' : ''}> x2 ca này</label>`;
+      <label class="cv-x2" data-x2ly="${(() => { const c = nghiCa.find((x) => String(x.employee_id) === String(D.cho)); return lyDoX2({ nghi: c?.name || '', ly: c ? D.C.rows.find((y) => y.absent_id === c.employee_id)?.reason || '' : '' }); })()}"><input type="checkbox" class="check" data-k="x2" ${D.x2 ? 'checked' : ''}> x2 ca này</label>`;
     const nguoiThay = html`${D.hs.map((h, k) => { const co = h.v && h.v !== 'ngoai' && trong.has(Number(h.v)), newH = h.v && h.v !== 'ngoai' && !co;
       return html`<div class="dbs-h"><label class="field"><span>Người làm thay${D.hs.length > 1 ? ` ${k + 1}` : ''}</span><select class="input" data-k="hv" data-i="${k}"><option value="">— Không có người làm thay —</option>
         <optgroup label="Đang làm ở ca này">${lam.map((x) => opt(x.employee_id, ten(x), h.v))}</optgroup>${moi.length ? html`<optgroup label="Thêm người vào ca">${moi.map((e) => opt(e.id, ten(e), h.v))}</optgroup>` : ''}${opt('ngoai', 'Người ngoài quán…', h.v)}</select></label>
         ${h.v === 'ngoai' ? html`<input class="input" data-k="hn" data-i="${k}" placeholder="Tên người ngoài quán" value="${h.n}" aria-label="Tên người ngoài quán">` : ''}
         ${newH ? html`<div class="dbs-2"><label class="field"><span>Từ</span><input class="input" type="time" data-k="hi" data-i="${k}" value="${h.i}"></label><label class="field"><span>Đến</span><input class="input" type="time" data-k="ho" data-i="${k}" value="${h.o}"></label></div>` : h.v ? html`<label class="field"><span>Số giờ làm thay</span><input class="input" type="number" min="0" max="24" step="0.25" data-k="hg" data-i="${k}" value="${h.g}"></label>` : ''}
-        ${h.v ? html`<label class="cv-x2"><input type="checkbox" class="check" data-k="hx" data-i="${k}" ${h.x2 ? 'checked' : ''}> x2 cho người này</label>` : ''}${k ? html`<button type="button" class="btn sm secondary" data-hbo="${k}" style="align-self:flex-start">Bỏ người thay này</button>` : ''}</div>`; })}
+        ${h.v ? html`<label class="cv-x2" data-x2ly="${lyDoX2({ nghi: z?.name || '', ly: D.r })}"><input type="checkbox" class="check" data-k="hx" data-i="${k}" ${h.x2 ? 'checked' : ''}> x2 cho người này</label>` : ''}${k ? html`<button type="button" class="btn sm secondary" data-hbo="${k}" style="align-self:flex-start">Bỏ người thay này</button>` : ''}</div>`; })}
       ${D.hs[D.hs.length - 1].v ? html`<div><button type="button" class="btn sm secondary" data-hthem>+ Thêm người thay</button></div>` : ''}`;
     const gioLich = D.C.gio_lich?.[D.eid] ?? (D.db.ca_in ? tron(phut(ca().i, ca().o, R.shift)) : null);
     const kq = { tu_tim: 'Không trừ giờ của người nghỉ.', nho_ql: `Trừ ${gioLich != null ? `${ctx.hrs(gioLich)} giờ, ` : ''}cả ca theo lịch, kể cả khi không có người thay.`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ người nghỉ. Người nhận ca vẫn chọn được x2.' }[D.r];
@@ -113,7 +114,7 @@ export function taoKhung(ctx) {
       const thayCu = cuR.filter((x) => (x.helper_id || x.helper_name) && !(C0 && x.helper_id === C0.employee_id));
       return html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>
         <label class="field"><span>Người làm thay (đang làm ở ${B3})</span><select class="input" data-k="dh">${L.map((x) => opt(x.employee_id, `${x.code} – ${x.name}${x.source === 'ho_tro' ? ' (ngoài lịch)' : ''}`, D.dh))}${opt('', '— Không có người làm thay —', D.dh)}</select></label>
-        ${h && mvKia(h.employee_id) ? html`<div class="st-meta">${h.name} là người đổi cơ sở nên không x2.</div>` : h ? html`<label class="cv-x2"><input type="checkbox" class="check" data-k="dx2" ${D.dx2 ? 'checked' : ''}> x2 cho ${h.name}</label>` : ''}
+        ${h && mvKia(h.employee_id) ? html`<div class="st-meta">${h.name} là người đổi cơ sở nên không x2.</div>` : h ? html`<label class="cv-x2" data-x2ly="${lyDoX2({ nghi: z?.name || '', ly: D.r })}"><input type="checkbox" class="check" data-k="dx2" ${D.dx2 ? 'checked' : ''}> x2 cho ${h.name}</label>` : ''}
         <div class="dbs-kq" data-kq><div><b>${ten(z)}:</b> lịch về ${B3}, ${isW(z) ? 'nghỉ' : 'vẫn nghỉ'}${D.r ? ` (${lyTen(D.r)})` : ''}. ${kqA}</div>${C0 ? html`<div><b>${ten(C0)}:</b> lịch về ${ctx.bname(R.branch_id)}, đi làm như bình thường. Không nghỉ, không trừ, không x2.</div>` : ''}
           ${thayCu.map((x) => html`<div><b>${x.helper || x.helper_name}</b> đang làm hộ ở ${A3}: thành làm hộ do quản lý yêu cầu, ${x.x2 ? `giữ x2 ${ctx.hrs(x.hours)} giờ` : 'lương thường'}.</div>`)}
           ${h ? (D.r ? html`<div><b>${ten(h)}:</b> nhận ca từ ${z.name || ten(z)} ở ${B3}, <b>${D.dx2 && !mvKia(h.employee_id) ? `x2 ${ctx.hrs(gh)} giờ` : 'lương thường'}</b>.</div>` : html`<div>Chưa chọn lý do nên chưa ghi người làm thay.</div>`) : ''}</div>`; };

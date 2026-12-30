@@ -7,6 +7,7 @@ import { dmy, dt, fmt } from './tien.js?v=2026.12.30.1';
 import { $, $$, dialog, flash, go, html, str } from './ui.js?v=2026.12.30.1';
 import { hrmXls } from './bang_cong_hrm.js?v=2026.12.30.1';
 import { phieuHrm } from './bang_cong_hrm_tinh.js?v=2026.12.30.1';
+import { lyDoX2 } from './x2_ly_do_tinh.js?v=2026.12.30.1';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -39,7 +40,7 @@ export async function renderBangCong(params, nav) {
   const ml = `${month.slice(5)}/${month.slice(0, 4)}`;
   const note = (r) => {
     const cs = D.covers.filter((c) => c.approved && (c.absent_id === r.employee_id || c.helper_id === r.employee_id));
-    return cs.filter((c) => (c.absent_id === r.employee_id ? c.nghi_tinh : c.thay_tinh) !== false).map((c) => (c.absent_id === r.employee_id ? `${dmy(c.date)} nghỉ (${c.reason_label})${Number(c.deduct_hours) > 0 ? ` −${h2(c.deduct_hours)}g` : ''}${Number(c.fine) > 0 ? ` phạt ${fmt(c.fine)}đ` : ''}` : `${dmy(c.date)} làm thay${c.x2 ? ` x2 +${h2(c.hours)}g` : ''}`)).join('; ');
+    return cs.filter((c) => (c.absent_id === r.employee_id ? c.nghi_tinh : c.thay_tinh) !== false).map((c) => (c.absent_id === r.employee_id ? `${dmy(c.date)} nghỉ (${c.reason_label})${Number(c.deduct_hours) > 0 ? ` −${h2(c.deduct_hours)}g` : ''}${Number(c.fine) > 0 ? ` phạt ${fmt(c.fine)}đ` : ''}` : `${dmy(c.date)} làm thay${c.x2 ? ` x2 +${h2(c.hours)}g — ${lyDoX2({ nghi: c.absent, ly: c.reason, lyLabel: c.reason_label })}` : ''}`)).join('; ');
   };
   const table = (rows, isCash) => html`<table class="table rt"><thead><tr><th>Nhân viên</th><th class="r">Ca</th><th class="r">Giờ thực tế</th><th class="r">Giờ đang đỏ</th><th class="r">Giờ x2 được cộng</th><th class="r">Giờ bị trừ</th><th class="r">Phạt</th><th class="r">Trừ âm tiền</th>
       ${isCash ? html`<th class="r">Lương tiền mặt đã trả</th>` : ''}<th>Ghi chú</th></tr></thead>
@@ -56,7 +57,7 @@ export async function renderBangCong(params, nav) {
   const coverRow = (c) => html`<tr data-id="${c.id}"><td data-label="Ngày">${dmy(c.date)} · ${c.shift} ${c.branch}</td>
       <td data-label="Người nghỉ">${c.absent || '—'}</td><td data-label="Lý do">${c.reason_label}</td>
       <td data-label="Người làm thay">${c.helper || '—'}${c.outsider ? ' (ngoài quán)' : ''}${c.helper ? ` · ${h2(c.hours)}g` : ''}</td>
-      <td data-label="Đãi ngộ">${c.helper ? (c.x2 ? html`<strong>x2</strong>` : 'thường') : '—'}${Number(c.deduct_hours) ? html` · <span style="color:#b91c1c">trừ ${h2(c.deduct_hours)}g</span>` : ''}${Number(c.fine) ? html` · <span style="color:#b91c1c">phạt ${fmt(c.fine)}đ</span>` : ''}</td>
+      <td data-label="Đãi ngộ">${c.helper ? (c.x2 ? html`<strong>x2</strong><div class="st-meta" data-x2ly>${lyDoX2({ nghi: c.absent, ly: c.reason, lyLabel: c.reason_label })}</div>` : 'thường') : '—'}${Number(c.deduct_hours) ? html` · <span style="color:#b91c1c">trừ ${h2(c.deduct_hours)}g</span>` : ''}${Number(c.fine) ? html` · <span style="color:#b91c1c">phạt ${fmt(c.fine)}đ</span>` : ''}</td>
       <td data-label="Trạng thái">${c.approved && (c.nghi_tinh === false || c.thay_tinh === false) ? html`<div class="st-meta" data-lech style="color:#b91c1c">Nhân sự đã đổi: ${c.nghi_tinh === false && c.absent_id ? `${c.absent} không tính nghỉ` : ''}${c.nghi_tinh === false && c.absent_id && c.thay_tinh === false && c.helper_id ? ', ' : ''}${c.thay_tinh === false && c.helper_id ? `${c.helper} không tính làm thay` : ''}</div>` : ''}${c.approved ? html`<span class="pill ok">Chủ đã duyệt</span>` : html`<span class="pill warn">Chờ duyệt</span>`}
         ${c.complaint_absent ? html`<div class="st-meta">KN người nghỉ: ${c.complaint_absent}</div>` : ''}${c.complaint_helper ? html`<div class="st-meta">KN người làm thay: ${c.complaint_helper}</div>` : ''}
         ${c.resolved_at ? html`<div class="st-meta">Đã xem ${dt(c.resolved_at)}${c.resolve_note ? ' · ' + c.resolve_note : ''}</div>` : ''}
@@ -96,7 +97,7 @@ export async function renderBangCong(params, nav) {
             <div style="overflow-wrap:anywhere">${g.text}</div>${g.resolved_at ? html`<div class="st-meta">Đã xem: ${g.resolve_note || 'giữ nguyên'} · ${g.resolved_by_name || ''}</div>` : ''}</div>
           ${!g.resolved_at && D.can_resolve ? html`<button type="button" class="btn sm bc-kg-xong">Đã xem</button>` : g.resolved_at ? html`<span class="pill ok">Đã xem</span>` : html`<span class="pill warn">Chưa xem</span>`}</div>`)}</section>` : ''}
       ${outs.length ? html`<section class="card"><h2 style="margin-top:0">Người ngoài quán làm thay (ghi chú báo cáo lương)</h2>
-        ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ' · x2' : ''}</div>`)}</section>` : ''}`,
+        ${outs.map((c) => html`<div style="font-size:14px">${dmy(c.date)} · ca ${c.shift} ${c.branch}: <strong>${c.helper}</strong> làm thay ${c.absent || ''} · ${h2(c.hours)} giờ${c.x2 ? ` · x2 — ${lyDoX2({ nghi: c.absent, ly: c.reason, lyLabel: c.reason_label })}` : ''}</div>`)}</section>` : ''}`,
     mount() {
       $('#bc-m').addEventListener('change', (ev) => { if (ev.target.value) go('/quan-ly/bao-cao?tab=bang-cong&thang=' + ev.target.value); });
       $('#bc-xls').addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true; if (!X) X = await layX(); b.disabled = false; downloadXlsx(`Bang_cong_${month}.xlsx`, [
