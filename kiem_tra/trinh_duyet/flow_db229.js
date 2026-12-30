@@ -33,7 +33,10 @@ export default async ({ sleep, out }) => {
     const buoi = (sh) => mo(`?ca=${encodeURIComponent(`${day}|${sh}`)}`, `${P} .x2p-board`);
     const col = (b) => $(`${P} .x2p-col[data-col="${B[b].id}"]`), row = (b, i) => $(`.x2p-pp[data-emp="${E[i].id}"]`, col(b)), K = () => $(`${P} .dbs`);
     const sua = async (b, i) => { row(b, i).querySelector('[data-st]').click(); await wait(() => K(), 60); await sleep(250); };
-    const dien = async (k, v, n = 0) => { const x = $$(`[data-k="${k}"]`, K())[n]; if (x.type === 'checkbox') { if (x.checked !== v) x.click(); } else { x.value = String(v); x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); } await sleep(120); };
+    const dien = async (k, v, n = 0) => {   // 30/12 (anh Tiến chốt khung Đổi cơ sở gọn): ô Đổi với ai mở bằng nút, không còn ô Lý do sửa (web tự ghi "Quản lý sửa lịch")
+      if (k === 'voi' && !$('[data-k="voi"]', K()) && $('[data-voimo]', K())) { $('[data-voimo]', K()).click(); await sleep(150); }
+      if (k === 'why' && !$('[data-k="why"]', K()) && $('[data-w="2"][aria-pressed="true"]', K())) return;
+      const x = $$(`[data-k="${k}"]`, K())[n]; if (x.type === 'checkbox') { if (x.checked !== v) x.click(); } else { x.value = String(v); x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); } await sleep(120); };
     const bam = async (sel, ms = 150) => { $(sel, K()).click(); await sleep(ms); }, err = () => txt($('.dbs-e:not([hidden])', K())), msg = () => txt($(`${P} #x2p-msg`));
     const eff = (rid, i) => DATA.shift_report_staff.some((x) => x.report_id === rid) && (rpc('app_ca_recon', { p_id: rid }).then((R) => ((R?.data?.staff) || DATA.shift_report_staff.filter((x) => x.report_id === rid)).find((x) => Number(x.employee_id) === E[i].id)));
     const cvs = (rid) => DATA.shift_covers.filter((x) => x.report_id === rid);
@@ -91,7 +94,7 @@ export default async ({ sleep, out }) => {
 
     // ---- Đổi cơ sở
     await sua(2, 8); await bam('[data-w="2"]'); ok($$('[data-toi]', K()).length === 2, '28. chỉ chọn được quán đã chốt ca này'); await bam(`[data-toi="${B[0].id}"]`); await dien('why', 'x'); await bam('[data-luu=""]', 700); ok(/lương tiền mặt/.test(err()) && !(await eff(a0, 8)), '29. đã nhận lương tiền mặt → không đổi cơ sở được'); await bam('[data-dong]');
-    await sua(2, 7); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`); ok(/Không tính nghỉ, không trừ giờ, không x2, khỏi duyệt/.test(txt(K())), '30. nói rõ đổi cơ sở không tính nghỉ'); await dien('voi', E[4].id); await bam('[data-luu=""]', 300); ok(/Ghi lý do sửa/.test(err()), '31. đổi cơ sở thiếu lý do → chặn'); await dien('why', 'hai bạn đổi quán'); tran('31b');
+    await sua(2, 7); await bam('[data-w="2"]'); await bam(`[data-toi="${B[1].id}"]`); ok(/Không tính nghỉ, không trừ giờ, không x2, khỏi duyệt/.test(txt(K())), '30. nói rõ đổi cơ sở không tính nghỉ'); await dien('voi', E[4].id); ok(!$('[data-k="why"]', K()), '31. khung Đổi cơ sở gọn (anh Tiến 30/12): không còn ô Lý do sửa, web tự ghi'); await dien('why', 'hai bạn đổi quán'); tran('31b');
     { const n0 = LOG('app_ca_recon_save').length, n1 = LOG('app_cv_doi_lam').length; await bam('[data-luu=""]', 3000); const x = [await eff(a2, 7), await eff(a1, 7), await eff(a1, 4), await eff(a2, 4)]; ok(!K() && !x[0].worked && x[1].worked && !x[2].worked && x[3].worked && LOG('app_cv_doi_lam').length === n1 + 1 && LOG('app_ca_recon_save').length === n0, `32. hai người đổi cho nhau: một lần lưu, hai quán (${x.map((z) => !!z?.worked).join()} · ${msg()})`); }
     ok(row(2, 7)?.dataset.mv === 'ra' && row(1, 7)?.dataset.mv === 'vao' && row(1, 4)?.dataset.mv === 'ra' && /đổi cơ sở → sang/.test(txt(row(2, 7))) && /xong ở cả/.test(msg()), '33. cả bốn dòng thành đổi cơ sở');
     // dòng nghỉ đã duyệt được bỏ khi đổi cơ sở

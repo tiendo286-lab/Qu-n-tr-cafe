@@ -33,7 +33,10 @@ export default async ({ sleep, out }) => {
     const buoi = (sh) => mo(`?ca=${encodeURIComponent(`${day}|${sh}`)}`, `${P} .x2p-board`);
     const col = (b) => $(`${P} .x2p-col[data-col="${B[b].id}"]`), row = (b, i) => $(`.x2p-pp[data-emp="${E[i].id}"]`, col(b)), K = () => $(`${P} .dbs`);
     const sua = async (b, i) => { row(b, i).querySelector('[data-st]').click(); await wait(() => K(), 60); await sleep(250); };
-    const dien = async (k, v, n = 0) => { const x = $$(`[data-k="${k}"]`, K())[n]; if (x.type === 'checkbox') { if (x.checked !== v) x.click(); } else { x.value = String(v); x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); } await sleep(120); };
+    const dien = async (k, v, n = 0) => {   // 30/12 (anh Tiến chốt khung Đổi cơ sở gọn): ô Đổi với ai mở bằng nút, không còn ô Lý do sửa (web tự ghi "Quản lý sửa lịch")
+      if (k === 'voi' && !$('[data-k="voi"]', K()) && $('[data-voimo]', K())) { $('[data-voimo]', K()).click(); await sleep(150); }
+      if (k === 'why' && !$('[data-k="why"]', K()) && $('[data-w="2"][aria-pressed="true"]', K())) return;
+      const x = $$(`[data-k="${k}"]`, K())[n]; if (x.type === 'checkbox') { if (x.checked !== v) x.click(); } else { x.value = String(v); x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); } await sleep(120); };
     const bam = async (sel, ms = 150) => { $(sel, K()).click(); await sleep(ms); }, err = () => txt($('.dbs-e:not([hidden])', K())), msg = () => txt($(`${P} #x2p-msg`));
     const eff = async (rid, i) => { const R = await rpc('app_ca_recon', { p_id: rid }).catch(() => null); return ((R?.data?.staff) || DATA.shift_report_staff.filter((x) => x.report_id === rid)).find((x) => Number(x.employee_id) === E[i].id); };
     const cvs = (rid) => DATA.shift_covers.filter((x) => x.report_id === rid);
@@ -55,17 +58,17 @@ export default async ({ sleep, out }) => {
     { const o = $$('[data-k="voi"] option', K()).find((x) => x.value === String(E[1].id)); ok(o && /đang làm ở/.test(o.textContent) && $('[data-o="nghi"]', K()).getAttribute('aria-pressed') === 'true', '1. ô "đổi với ai" có người quán kia đang làm ở đây; người đang nghỉ chọn sẵn Vẫn nghỉ (tệp 232)'); }
     ok(!$('[data-ly].on', K()), '1b. chưa chọn người đổi lịch: chưa có lý do thì không chọn sẵn lý do');
     await dien('voi', E[1].id); await sleep(400); ok($$('[data-o]', K()).map(txt).join('|') === '✓ Có đi làm|✗ Vẫn nghỉ', '2. hai nút Có đi làm / Vẫn nghỉ');
-    await dien('why', ''); await bam('[data-luu=""]', 300); ok(/Ghi lý do sửa/.test(err()) && !LOG('app_cv_doi_lich').length && !LOG('app_cv_doi_co_so').length && !LOG('app_ca_recon_save').length, '3. thiếu lý do sửa → chặn, chưa lưu gì');
+    ok(!$('[data-k="why"]', K()) && !LOG('app_cv_doi_lich').length && !LOG('app_cv_doi_co_so').length && !LOG('app_ca_recon_save').length, '3. khung Đổi cơ sở gọn (anh Tiến 30/12): không còn ô Lý do sửa — web tự ghi "Quản lý sửa lịch"; chưa lưu gì');
     await bam('[data-o="nghi"]');
     ok($$('[data-ly]', K()).length === 4 && $('[data-ly="tu_tim"]', K()).matches('.on'), '4. bốn lý do, mặc định Tự tìm người thay');
     { const s = $('[data-k="dh"]', K()), os = $$('option', s); ok(s.value === String(E[3].id) && os[0].value === String(E[3].id) && os.some((x) => x.value === String(E[4].id)) && os.some((x) => x.value === '') && !os.some((x) => x.value === String(E[1].id)), '5. người thay: người đang làm ở quán kia, người ngoài lịch đứng đầu và chọn sẵn'); }
-    ok($('[data-k="dx2"]', K()) && !$('[data-k="dx2"]', K()).checked && $('[data-k="why"]', K()).value === 'Quản lý sửa lịch', '6. có ô x2 (chưa tích), lý do sửa điền sẵn "Quản lý sửa lịch"');
+    ok($('[data-k="dx2"]', K()) && !$('[data-k="dx2"]', K()).checked && !$('[data-k="why"]', K()), '6. có ô x2 (chưa tích); không còn ô lý do sửa (web tự ghi "Quản lý sửa lịch")');
     { const t = txt($('[data-kq]', K())); ok([0, 1, 3].every((i) => t.includes(E[i].name)) && /Không trừ/.test(t) && /không x2/.test(t), `7. khung kết quả đủ ba người (${t.slice(0, 90)})`); }
     await bam('[data-ly="bo_ca"]'); ok($('[data-k="dh"]', K()) && $('[data-k="dx2"]', K()) && /Phạt 200\.000/.test(txt($('[data-kq]', K()))), '8. Bỏ ca: vẫn chọn được người nhận ca và x2');
     await bam('[data-ly="nho_ql"]'); ok(/Trừ 5,75 giờ/.test(txt($('[data-kq]', K()))), '9. Nhờ QL tìm: nói rõ trừ cả ca'); await bam('[data-ly="tu_tim"]');
     ok(!/sau khi lưu/.test(txt(K())), `9b. định biên: C đã làm ở đây, A vốn nghỉ → số người không đổi (${(txt(K()).match(/Định biên[^L]*/) || [''])[0].slice(0, 80)})`);
     tran('10. khung');
-    await dien('why', ''); await bam('[data-luu=""]', 300); ok(/Ghi lý do sửa/.test(err()) && !LOG('app_cv_doi_lich').length, '11. thiếu lý do sửa → báo đỏ, không gọi máy chủ');
+    ok(!$('[data-k="why"]', K()) && !LOG('app_cv_doi_lich').length, '11. không còn ô Lý do sửa (web tự ghi), chưa gọi máy chủ');
     await dien('why', 'Quản lý sửa lịch'); await dien('dx2', true);
     { const b = $('[data-luu=""]', K()); b.click(); b.click(); await wait(() => !K(), 80); await sleep(900); }
     { const g = LOG('app_cv_doi_lich'), a = g[0]?.[2] || {}; ok(g.length === 1 && a.p_report_a === s0 && a.p_a === E[0].id && a.p_report_c === s1 && a.p_c === E[1].id && a.p_nghi.reason === 'tu_tim' && a.p_nghi.helpers.length === 1 && a.p_nghi.helpers[0].helper_id === E[3].id && a.p_nghi.helpers[0].x2 === true && a.p_reason === 'Quản lý sửa lịch', `12. bấm đúp chỉ gọi máy chủ một lần, đủ tham số (${g.length})`); }
