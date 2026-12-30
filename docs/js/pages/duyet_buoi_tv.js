@@ -3,10 +3,10 @@
 // nút "Đã nghỉ việc" khi người đó bỏ ngang (ẩn khỏi danh sách này và danh sách chọn người; buổi đã làm giữ nguyên). Không đổi tiền, giờ công, x2.
 // Máy chủ: tệp 365 (app_tv_ds / app_tv_tao / app_tv_nghi) — chỉ Chủ / Quản lý tổng có quyền Quản lý nhân viên. Tạo xong web cấp ngay mật khẩu tạm
 // bằng hàm admin (temp_password, như nút Cấp mật khẩu tạm ở trang Nhân viên); cấp hỏng thì vẫn báo đã tạo tài khoản và chỉ chỗ cấp lại.
-import { can } from '../app.js?v=2026.12.30.1';
-import { adminFn, rpc } from '../sb.js?v=2026.12.30.1';
-import { html, str } from '../ui.js?v=2026.12.30.1';
-import { dmy } from '../tien.js?v=2026.12.30.1';
+import { can } from '../app.js?v=2026.12.30.2';
+import { adminFn, rpc } from '../sb.js?v=2026.12.30.2';
+import { html, str } from '../ui.js?v=2026.12.30.2';
+import { dmy } from '../tien.js?v=2026.12.30.2';
 
 export const TV_CSS = `#db-tv .card{border:2px solid #6b3fa0;background:#fbf8ff;display:flex;flex-direction:column;gap:6px}#db-tv h3{margin:0;font-size:16px;color:#6b3fa0}.tv-r{border-top-color:#e6dcf5!important}
 .tv-r{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}.tv-r:first-of-type{border-top:0}

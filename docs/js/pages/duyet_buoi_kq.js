@@ -2,7 +2,7 @@
 // ghi ai bị trừ / phạt, ai được x2 và vì sao, ai lương thường — đọc thẳng từ các ô đang chọn trên màn hình.
 // Nút Duyệt / Lưu ca này mờ đi và nói còn thiếu gì (vẫn bấm được: máy chủ kiểm lại, báo lỗi như cũ).
 // Đầu cột ghi số việc cần xử lý. Chỉ hiển thị, không đổi gì được lưu, không đổi cách tính.
-import { lyDoX2, lyNgan } from '../x2_ly_do_tinh.js?v=2026.12.30.1';
+import { lyDoX2, lyNgan } from '../x2_ly_do_tinh.js?v=2026.12.30.2';
 
 const so = (h) => (Number(String(h).replace(',', '.')) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const ngan = (t) => { const s = String(t || '').replace(/\s*\([^()]*giờ\)\s*$/, '').trim(); return s.includes(' – ') ? s.split(' – ').slice(1).join(' – ') : s; };
