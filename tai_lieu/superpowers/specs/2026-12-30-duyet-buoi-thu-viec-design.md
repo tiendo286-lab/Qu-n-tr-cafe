@@ -45,3 +45,29 @@ Mẫu: `2026-12-30-duyet-buoi-moi-mau.html` (tên giả). Giữ nguyên cách t�
 7. Ca đã duyệt / đủ người / chưa chốt thu gọn.
 8. Khung thử việc đầu trang.
 9. Đổi cơ sở / chuyển quán tự nhận (xanh lam), nút Thêm khoản cộng x2 (tính vào lương quán làm hộ).
+
+## Nghỉ hẳn (anh Tiến 30/12: "thêm nghỉ hẳn ở đây" — khung Sửa của người nghỉ)
+Anh đã chọn (hỏi bằng nút, từng câu):
+- **Nghỉ hẳn = nghỉ việc luôn → web cho Ngừng làm**, tính từ ngày của ca. Giống nút Ngừng làm ở trang Nhân viên: khoá tài khoản ngay, không còn trong order và xếp lịch mới, ca đã xếp sau ngày đó hiện đỏ để thay người. Lịch sử và giờ công các ca trước giữ nguyên.
+- **Không cần chọn lý do nghỉ** khi tích Nghỉ hẳn. Nút Duyệt không báo thiếu lý do. Người làm thay và x2 vẫn chọn ở Duyệt theo buổi như cũ. Lý do x2 web tự ghi: "làm hộ <người nghỉ> (nghỉ hẳn)".
+- **Tiền ca đó (phạt 200k / trừ cả ca / không trừ) Chủ chọn sau ở Đối soát lương HRM.** Anh trả lời: "tích nghỉ hẳn chủ sẽ chọn sau ở phần đối soát lương hrm". Lúc duyệt chưa phạt, chưa trừ.
+
+Đã làm trên bản thử (phần 1):
+- Nút "Nghỉ hẳn" (tím, nét đứt) đứng sau Bỏ ca, ở hai chỗ: ô người nghỉ trên bảng, và khung Sửa (chế độ Nghỉ làm thường).
+- Không có ở Đổi cơ sở / đổi lịch, không có ở ô "áp hàng loạt" (không cho Ngừng làm nhiều người một lúc).
+- Chỉ hiện cho người có quyền Quản lý nhân viên, tức quyền của nút Ngừng làm, nên không mở thêm quyền.
+- Duyệt ca có Nghỉ hẳn thì web hỏi lại như nút Ngừng làm. Hỏi ở cả 4 đường duyệt trên bảng và ở khung Sửa.
+- Khung "Khi duyệt ca này" ghi: "<người>: nghỉ hẳn — duyệt xong thành Ngừng làm…; tiền ca này Chủ chọn ở Đối soát lương HRM". Sau khi duyệt, dòng tên ghi "Nghỉ hẳn — đã cho Ngừng làm · tiền ca này Chủ chọn ở Đối soát lương HRM".
+- Máy chủ giả chỉ cho Ngừng làm khi ca được **duyệt**, không làm lúc chỉ Lưu. Duyệt cả buổi thì chỉ khi cả buổi duyệt được.
+
+Em tự quyết (anh sửa được):
+- Chỉ đổi sang Ngừng làm khi ca được duyệt. Chỉ Lưu (chờ duyệt) thì chưa khoá tài khoản.
+- Bỏ tích Nghỉ hẳn sau này không tự cho đi làm lại. Muốn đi làm lại thì vào trang Nhân viên bấm Đi làm lại.
+
+Còn phải làm:
+- **Phần 2:** Đối soát lương HRM có dòng "<người> nghỉ hẳn — chọn: Phạt 200k / Trừ cả ca / Không trừ" cho Chủ bấm. Chưa làm, chờ anh xem phần 1.
+- **Máy chủ thật** (khi anh "chốt"):
+  - Thêm giá trị `nghi_han` cho lý do ở `shift_covers`, với `app__cv_write` cho phạt 0 và trừ 0 tới khi Chủ chọn.
+  - `app_cv_approve` / `app_cv_approve_buoi` cho Ngừng làm. Kiểm quyền `quan_ly_nhan_vien` bằng `app_can`, `stopped_at` = ngày của ca (hàm Ngừng làm hiện ghi giờ bấm).
+  - Nơi lưu lựa chọn tiền của Chủ, và phần tính phạt / trừ / phiếu HRM theo lựa chọn đó.
+  - Phải chạy thử tự hoàn tác và so số từng người trước – sau.

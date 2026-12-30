@@ -10,4 +10,5 @@ ok(lyDoX2({ nghi: 'Hoàng' }) === 'làm hộ Hoàng (chưa chọn lý do nghỉ)
 ok(lyDoX2({ nghi: 'Hoàng', lyLabel: 'Nhờ QL tìm (trừ cả ca)' }) === 'làm hộ Hoàng (nhờ QL tìm)', 'L7 theo chữ, bỏ ngoặc');
 ok(lyDoX2({ nghi: 'Hoàng', ly: 'bo_ca', quanCu: true }) === 'làm hộ Hoàng ở quán cũ (bỏ ca)', 'L8 quán cũ');
 ok(lyNgan('', 'Việc riêng') === 'việc riêng', 'L9 lý do lạ: chữ thường');
+ok(lyDoX2({ nghi: 'Hoàng', ly: 'nghi_han' }) === 'làm hộ Hoàng (nghỉ hẳn)', 'L10 nghỉ hẳn (30/12)');
 print(h ? `HỎNG ${h}/${n}` : `ĐẠT ${n}/${n}`); if (h) throw new Error('BÀI THỬ HỎNG');

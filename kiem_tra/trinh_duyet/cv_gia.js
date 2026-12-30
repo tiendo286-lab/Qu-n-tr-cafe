@@ -32,7 +32,7 @@ export function makeCv(T, me) {
       thang_dong: [...new Set([0, 1, 2, 3, 4, 5, 6].map((i) => c7(tu, i)).filter((d) => !moThang(d)).map((d) => d.slice(0, 7)))] })); };
   const emp = (id) => T.employees.find((e) => e.id === id) || { code: '?', name: '?' };
   const hrs = (a, b) => { if (!a || !b) return 0; const m = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); return Math.round((((m(b) - m(a)) + 1440) % 1440) / 60 * 100) / 100; };
-  const LBL = { tu_tim: 'Tự tìm người thay', nho_ql: 'Nhờ quản lý tìm người', ma_chay: 'Quản lý đồng ý cho nghỉ (không trừ lương)', thieu_lich: 'Làm hộ do quản lý yêu cầu', bo_ca: 'Bỏ ca (phạt 200.000đ)', doi_ca: 'Đổi ca (lịch chưa sửa)' };
+  const LBL = { tu_tim: 'Tự tìm người thay', nho_ql: 'Nhờ quản lý tìm người', ma_chay: 'Quản lý đồng ý cho nghỉ (không trừ lương)', thieu_lich: 'Làm hộ do quản lý yêu cầu', bo_ca: 'Bỏ ca (phạt 200.000đ)', doi_ca: 'Đổi ca (lịch chưa sửa)', nghi_han: 'Nghỉ hẳn (nghỉ việc)' };
   // ---- tệp 227 + 228 (giờ đỏ, chuyển quán). Bật bằng window.__QT = true trong bài thử: các bài cũ dựng ca với giờ / người tuỳ ý nên mặc định tắt. ----
   const QT = () => !!window.__QT, SW = { 'Sáng': [405, 750], 'Chiều': [750, 1050], 'Tối': [1050, 1380] };
   const mn = (x) => (x ? Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)) : null), bcode = (id) => { const b = T.branches.find((x) => x.id === id) || {}; return b.display_code || b.code; };
@@ -96,6 +96,8 @@ export function makeCv(T, me) {
       return { id: Date.now() + k, report_id: id, absent_id: i.absent_id || null, reason: i.reason, helper_id: i.helper_id || null, helper_name: i.helper_id ? null : i.helper_name || null, hours: h, x2: !!i.x2 && i.reason !== 'doi_ca' && !mv.includes(i.helper_id), fine: i.reason === 'bo_ca' && !first[i.absent_id] ? 200000 : 0,
         deduct_hours: ((v) => { first[i.absent_id] = 1; return v; })(i.reason !== 'nho_ql' || (QT() && first[i.absent_id]) ? 0 : truCu(id, i.absent_id) ?? (QT() ? gioLich(id) : h)) }; }));
   };
+  // 30/12 (anh Tiến, bản thử): "Nghỉ hẳn" — ca được duyệt thì người nghỉ thành Ngừng làm từ ngày của ca (như nút Ngừng làm ở trang Nhân viên). Không phạt, không trừ: Chủ chọn sau ở Đối soát lương HRM.
+  const nghiHan = (id) => { const r = T.shift_reports.find((x) => x.id === id); for (const c of T.shift_covers.filter((x) => x.report_id === id && x.reason === 'nghi_han' && x.absent_id)) { const e = T.employees.find((x) => x.id === c.absent_id); if (e && e.status !== 'Ngừng làm') { e.status = 'Ngừng làm'; e.stopped_at = `${r.work_date} 00:00:00`; } } };
   // tệp 194: ca đã phân loại đủ và mọi dòng là Đổi ca → đã duyệt luôn
   const autoOk = (id) => { const rows = T.shift_covers.filter((c) => c.report_id === id); if (state(id) === 'cho_duyet' && !gioDo(id).length && rows.length && rows.every((c) => c.reason === 'doi_ca')) T.cover_reviews[id] = { ...T.cover_reviews[id], ok_at: now(), ok_note: 'Đổi ca — không cần Chủ duyệt' }; };
   const isOwner = ['chu', 'ql_tong'].includes(me.role); /* tệp 220: Quản lý tổng duyệt ngang Chủ */ const canCls = ['chu', 'ql_tong'].includes(me.role);
@@ -173,7 +175,7 @@ export function makeCv(T, me) {
       p_items = cvKiem(p_id, p_items); if (p_items) write(p_id, p_items);
       if (['chua_phan_loai', 'lech'].includes(state(p_id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.');   // như máy chủ
       if (state(p_id) !== 'khong_can') chan(p_id);   // tệp 227
-      T.cover_reviews[p_id] = { ...(T.cover_reviews[p_id] || {}), set_at: now(), ok_at: now(), ok_note: p_note || null }; ghiLog(p_id, 'duyet');
+      T.cover_reviews[p_id] = { ...(T.cover_reviews[p_id] || {}), set_at: now(), ok_at: now(), ok_note: p_note || null }; ghiLog(p_id, 'duyet'); nghiHan(p_id);
       return state(p_id);
     },
     app_cv_approve_buoi({ p_date, p_shift, p_items }) {   // tệp 228: một ca lỗi → không ca nào được lưu
@@ -184,6 +186,7 @@ export function makeCv(T, me) {
         write(x.id, x.items); if (['chua_phan_loai', 'lech'].includes(state(x.id))) throw new Error('Chưa phân loại đủ người nghỉ / người hỗ trợ của ca.'); chan(x.id);
         T.cover_reviews[x.id] = { set_at: now(), ok_at: now() }; ghiLog(x.id, 'duyet'); kq.push({ id: x.id, state: state(x.id) }); if (window.__MOLAI === x.id) r.recon_status = 'mo_lai'; }
       catch (e) { [T.shift_covers, T.cover_reviews] = JSON.parse(s0); throw new Error(`Chưa duyệt ca nào. ${bcode(r.branch_id)} ca ${r.shift}: ${e.message}`); } }
+      p_items.forEach((x) => nghiHan(x.id));   // 30/12: cả buổi duyệt xong mới cho Ngừng làm
       return kq;
     },
     app_cv_thang({ p_month }) { chiDuyet(); if (Array.isArray(window.__BLN_DB)) return window.__BLN_DB.filter((x) => String(x.date).startsWith(p_month)).map((x) => ({ ...x }));   // bài thử Bảng lương theo ngày tự đặt định biên

@@ -1,6 +1,7 @@
 // KHUNG SỬA của tab Duyệt theo buổi (anh Tiến duyệt 30/11/2026, tệp 229): mở ngay dưới tên, đủ Đi làm / Nghỉ làm / Đổi cơ sở + lý do, nhiều người thay, x2, giờ, Bỏ khỏi ca, Lưu, Lưu và duyệt.
 // KHÔNG có đường lưu mới: nhân sự = saveStaff (app_ca_recon_save / _direct), lý do nghỉ = app_cv_save_one (ca đã duyệt: app_cv_approve đủ dòng), duyệt = app_cv_approve.
 // Đổi cơ sở, vẫn đi làm = MỘT lần gọi app_cv_doi_lam (tệp 237): lưu cả hai quán, hỏng thì không đổi gì; máy chủ tự nhận là chuyển quán (tệp 228).
+import { can } from '../app.js?v=2026.12.30.1';
 import { rpc } from '../sb.js?v=2026.12.30.1';
 import { loadHelpers, pickedId, pickerHtml, wirePicker } from '../chon_nguoi_ca.js?v=2026.12.30.1';
 import { dmy } from '../tien.js?v=2026.12.30.1';
@@ -11,6 +12,8 @@ import { cvKem } from '../nghi_thay.js?v=2026.12.30.1';
 import { lyDoX2 } from '../x2_ly_do_tinh.js?v=2026.12.30.1';   // 30/12: x2 luôn có lý do (web tự ghi)
 
 const LY = [['tu_tim', 'Tự tìm người thay'], ['nho_ql', 'Nhờ QL tìm (trừ cả ca)'], ['ma_chay', 'QL cho nghỉ'], ['bo_ca', 'Bỏ ca (phạt 200k)']];
+// 30/12 (anh Tiến): "Nghỉ hẳn" chỉ ở chỗ chọn Nghỉ làm thường (không ở Đổi cơ sở / đổi lịch), cho người có quyền Quản lý nhân viên.
+const LY_NH = (r0) => [...LY, ...(can('quan_ly_nhan_vien') || r0 === 'nghi_han' ? [['nghi_han', 'Nghỉ hẳn (nghỉ việc)']] : [])];
 const hm = (x) => (x ? String(x).slice(0, 5) : '');
 const ph = (t) => (/^\d\d:\d\d/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 // số phút làm; ca Tối về tới 02:00 là hợp lệ
@@ -103,7 +106,7 @@ export function taoKhung(ctx) {
         ${h.v ? html`<label class="cv-x2" data-x2ly="${lyDoX2({ nghi: z?.name || '', ly: D.r })}"><input type="checkbox" class="check" data-k="hx" data-i="${k}" ${h.x2 ? 'checked' : ''}> x2 cho người này</label>` : ''}${k ? html`<button type="button" class="btn sm secondary" data-hbo="${k}" style="align-self:flex-start">Bỏ người thay này</button>` : ''}</div>`; })}
       ${D.hs[D.hs.length - 1].v ? html`<div><button type="button" class="btn sm secondary" data-hthem>+ Thêm người thay</button></div>` : ''}`;
     const gioLich = D.C.gio_lich?.[D.eid] ?? (D.db.ca_in ? tron(phut(ca().i, ca().o, R.shift)) : null);
-    const kq = { tu_tim: 'Không trừ giờ của người nghỉ.', nho_ql: `Trừ ${gioLich != null ? `${ctx.hrs(gioLich)} giờ, ` : ''}cả ca theo lịch, kể cả khi không có người thay.`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ người nghỉ. Người nhận ca vẫn chọn được x2.' }[D.r];
+    const kq = { tu_tim: 'Không trừ giờ của người nghỉ.', nho_ql: `Trừ ${gioLich != null ? `${ctx.hrs(gioLich)} giờ, ` : ''}cả ca theo lịch, kể cả khi không có người thay.`, ma_chay: 'Không trừ lương.', bo_ca: 'Phạt 200.000đ người nghỉ. Người nhận ca vẫn chọn được x2.', nghi_han: `Nghỉ việc luôn: khi ca được duyệt, ${z?.name || 'người này'} thành Ngừng làm từ ${dmy(D.date)} (khoá tài khoản, không còn trong order / xếp lịch mới). Tiền ca này (phạt / trừ / không) Chủ chọn sau ở Đối soát lương HRM. Người nhận ca vẫn chọn được x2.` }[D.r];
     const quan = [...new Map(khac().map((x) => [x.branch_id, x.report_id])).entries()].sort((a, b) => a[0] - b[0]);
     const C0 = voiC(), B2 = D.toi ? ctx.bname(D.toi) : '';
     // Nghỉ ở quán đến: lý do + người làm thay đang làm ở đó + x2; nói rõ ai bị trừ, ai được x2, ở quán nào.
@@ -137,7 +140,7 @@ export function taoKhung(ctx) {
       ${them ? html`<form class="stack" data-pick style="gap:8px">${pickerHtml()}</form>` : html`<div class="${lich ? 'dbs-3' : 'dbs-2'}"><button type="button" class="dbs-b g" data-w="1" aria-pressed="${w === '1'}">✓ Đi làm</button><button type="button" class="dbs-b r" data-w="0" aria-pressed="${w === '0'}">✗ Nghỉ làm</button>${lich ? html`<button type="button" class="dbs-b b" data-w="2" aria-pressed="${w === '2'}">⇄ Đổi cơ sở</button>` : ''}</div>`}
       ${w === '1' ? html`${gioO}${them || (!lich && D.mv?.dir !== 'vao') ? thay : ''}` : ''}
       ${w === '0' ? (vao() ? html`<div class="dbs-kq">Lịch đang ở <b>${D.mv.other}</b>. Chọn Nghỉ làm thì lịch đổi sang <b>${ctx.bname(R.branch_id)}</b> và nghỉ ở ${ctx.bname(R.branch_id)}.</div>${nghiKia()}` : !lich ? html`<div class="dbs-kq">Người này không có trong lịch của ca. Không làm thì bấm Bỏ khỏi ca.</div>` : D.mv?.dir === 'ra' ? html`<div class="dbs-kq">Người này đang làm ở ${D.mv.other} cùng buổi nên được tính là đổi cơ sở, không phải chọn lý do nghỉ.</div>`
-        : html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>${nguoiThay}${kq ? html`<div class="dbs-kq">${kq}</div>` : ''}`) : ''}
+        : html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY_NH(D.r).map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : k === 'nghi_han' ? 'nh' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>${nguoiThay}${kq ? html`<div class="dbs-kq">${kq}</div>` : ''}`) : ''}
       ${w === '2' ? doiCs : ''}
       ${n2 != null && w !== '2' ? html`<div class="st-meta">Định biên ca này: ${n} / ${D.db.need} người${n2 !== n ? html` → sau khi lưu <b>${n2} / ${D.db.need}</b>${n2 < D.db.need ? `, thiếu ${D.db.need - n2}` : n2 > D.db.need ? `, thừa ${n2 - D.db.need}` : ''}` : ''}</div>` : ''}
       ${w === '2' || vao() ? '' : html`<label class="field"><span>Ghi chú</span><input class="input" data-k="${w === '0' ? 'abs' : 'note'}" value="${w === '0' ? D.abs : D.note}" autocomplete="off"></label>`}
@@ -238,6 +241,7 @@ export function taoKhung(ctx) {
     const C = await rpc('app_cv_get', { p_id: d.rid }); let items = [], bo = (x) => false;   // eslint-disable-line no-unused-vars
     if (d.w === '0') {
       if (!C.people.some((x) => x.kind === 'nghi' && x.employee_id === eid)) return '';   // máy chủ nhận là đổi cơ sở
+      if (d.r === 'nghi_han' && !confirm(`Nghỉ hẳn: khi ca được duyệt, người này sẽ NGỪNG LÀM từ ${dmy(d.date)}:\n\n• Tài khoản bị khoá ngay, không đăng nhập được nữa.\n• Không còn hiện trong order và xếp lịch mới; ca đã xếp sau ngày này hiện đỏ để thay người.\n• Tiền ca này (phạt / trừ / không) Chủ chọn sau ở Đối soát lương HRM.\n\nTiếp tục?`)) throw new Error('Chưa lưu — đã huỷ Nghỉ hẳn.');
       const hs = d.hs.filter((h) => h.v), mk = (h) => ({ absent_id: eid, reason: d.r, helper_id: h && h.v !== 'ngoai' ? Number(h.v) : null, helper_name: h?.v === 'ngoai' ? h.n.trim() : null,
         hours: h ? (h.v !== 'ngoai' && !(d.R.staff || []).some((x) => String(x.employee_id) === h.v) ? tron(phut(h.i, h.o, d.R.shift)) : h.g === '' ? null : h.g) : null, x2: !!h?.x2 });
       items = hs.length ? hs.map(mk) : [mk(null)]; const hid = items.map((i) => i.helper_id).filter(Boolean); bo = (x) => x.absent_id === eid || (x.absent_id === null && hid.includes(x.helper_id));

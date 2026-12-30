@@ -15,6 +15,7 @@ export function tinhKetQua(ca, quan = '') {
     if (!ly) { dong.push(['thieu', `${ten}: nghỉ — chưa chọn lý do`]); thieu.push(`${ten} chưa chọn lý do nghỉ`); }
     else if (ly === 'nho_ql') { const g = a.querySelector('.x2p-tru')?.dataset.gio; dong.push(['tru', `${ten}: nhờ QL tìm — trừ cả ca${g ? ` ${so(g)} giờ` : ''}${o}`]); }
     else if (ly === 'bo_ca') dong.push(['tru', `${ten}: bỏ ca — phạt 200.000đ${o}`]);
+    else if (ly === 'nghi_han') dong.push(['nh', `${ten}: nghỉ hẳn — duyệt xong thành Ngừng làm từ ngày của ca (khoá tài khoản); tiền ca này Chủ chọn ở Đối soát lương HRM`]);
     else dong.push(['xam', `${ten}: ${LY[ly] || `${(s.selectedOptions?.[0]?.textContent || ly).toLowerCase()}`}`]);
     for (const h of a.querySelectorAll('.cv-hr')) {
       const sel = h.querySelector('.cv-helper'), v = sel?.value; if (!v) continue;
@@ -99,7 +100,7 @@ export function ketQuaDong(ca) {
       if (nm) nhan.push(`${nm} nhận ca${x2 ? ', x2' : ''}`);
       if (v !== 'ngoai') m.set(String(v), `${x2 ? 'x2 · ' : ''}nhận ca từ ${ten}${l ? ` (${l})` : ''}`);
     }
-    const g = a.querySelector('.x2p-tru')?.dataset.gio, hau = ly === 'bo_ca' ? 'phạt 200.000đ' : ly === 'nho_ql' ? (g ? `trừ ${so(g)} giờ` : 'trừ cả ca') : 'không trừ';
+    const g = a.querySelector('.x2p-tru')?.dataset.gio, hau = ly === 'nghi_han' ? 'đã cho Ngừng làm · tiền ca này Chủ chọn ở Đối soát lương HRM' : ly === 'bo_ca' ? 'phạt 200.000đ' : ly === 'nho_ql' ? (g ? `trừ ${so(g)} giờ` : 'trừ cả ca') : 'không trừ';
     if (ly) m.set(String(a.dataset.absent), ` · ${l.replace(/^./, (c) => c.toUpperCase())} — ${hau}${nhan.length ? ` · ${nhan.join('; ')}` : ''}`);
   }
   for (const e of ca.querySelectorAll('.cv-e[data-helper]')) {

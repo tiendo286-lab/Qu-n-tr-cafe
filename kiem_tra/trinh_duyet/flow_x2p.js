@@ -49,7 +49,9 @@ export default async ({ sleep, out }) => {
       { const c0 = ca(ids[0]), e0 = c0?.querySelector('.cv-e'); ok(!!c0 && c0.classList.contains('x2p-in') && !!e0 && getComputedStyle(e0).display === 'none' && getComputedStyle(c0.querySelector('.cv-a')).display !== 'none', `Ca 1 nghỉ + 1 hỗ trợ ghép sẵn — chỉ hiện ô của người nghỉ, ô hỗ trợ ẩn · ${W()}`); }
       await buoi(pick[1]);
       { const c1 = ca(ids[1]), box = c1.querySelector('.cv-a'), sel = box.querySelector('.cv-reason'), chip = (k) => box.querySelector(`[data-rs="${k}"]`);
-        ok(box.querySelectorAll('[data-rs]').length === 4 && getComputedStyle(sel).display === 'none' && !box.querySelector('[data-dc]') && !!box.querySelector('[data-dcs]'), `4 nút lý do + nút Đổi cơ sở dưới dòng tên, ô xổ xuống ẩn · ${W()}`);
+        // 30/12 (anh Tiến: "thêm nghỉ hẳn"): người có quyền Quản lý nhân viên (quyền nút Ngừng làm) thấy thêm nút Nghỉ hẳn sau 4 nút lý do
+        const qlnv = !!(await rpc('app_me')).perms?.quan_ly_nhan_vien, nh = box.querySelector('[data-rs="nghi_han"]');
+        ok(box.querySelectorAll('[data-rs]:not([data-rs="nghi_han"])').length === 4 && !!nh === qlnv && getComputedStyle(sel).display === 'none' && !box.querySelector('[data-dc]') && !!box.querySelector('[data-dcs]'), `4 nút lý do${qlnv ? ' + nút Nghỉ hẳn (có quyền Quản lý nhân viên)' : ', không có Nghỉ hẳn (không có quyền Quản lý nhân viên)'} + nút Đổi cơ sở dưới dòng tên, ô xổ xuống ẩn · ${W()}`);
         chip('bo_ca').click(); const a1 = sel.value === 'bo_ca' && chip('bo_ca').classList.contains('on') && !chip('tu_tim').classList.contains('on'); chip('ma_chay').click(); const a2 = sel.value === 'ma_chay' && !chip('bo_ca').classList.contains('on'); chip('ma_chay').click();
         ok(a1 && a2 && sel.value === '' && !box.querySelector('[data-rs].on'), 'Bấm nút lý do: chọn, đổi sang nút khác, bấm lần nữa để bỏ chọn');
         c1.querySelector('[data-one]').click(); await sleep(400); ok(c1.classList.contains('bad') && /Chưa chọn lý do/.test(c1.querySelector('.x2p-err').textContent), 'Chưa chọn lý do mà bấm Duyệt: báo đỏ, chưa duyệt'); }
