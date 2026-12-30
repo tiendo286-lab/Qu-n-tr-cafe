@@ -117,14 +117,12 @@ export function taoKhung(ctx) {
         <div class="dbs-kq" data-kq><div><b>${ten(z)}:</b> lịch về ${B3}, ${isW(z) ? 'nghỉ' : 'vẫn nghỉ'}${D.r ? ` (${lyTen(D.r)})` : ''}. ${kqA}</div>${C0 ? html`<div><b>${ten(C0)}:</b> lịch về ${ctx.bname(R.branch_id)}, đi làm như bình thường. Không nghỉ, không trừ, không x2.</div>` : ''}
           ${thayCu.map((x) => html`<div><b>${x.helper || x.helper_name}</b> đang làm hộ ở ${A3}: thành làm hộ do quản lý yêu cầu, ${x.x2 ? `giữ x2 ${ctx.hrs(x.hours)} giờ` : 'lương thường'}.</div>`)}
           ${h ? (D.r ? html`<div><b>${ten(h)}:</b> nhận ca từ ${z.name || ten(z)} ở ${B3}, <b>${D.dx2 && !mvKia(h.employee_id) ? `x2 ${ctx.hrs(gh)} giờ` : 'lương thường'}</b>.</div>` : html`<div>Chưa chọn lý do nên chưa ghi người làm thay.</div>`) : ''}</div>`; };
-    const ttA = isW(z || {}) ? `đi làm ${hm(z?.time_in)}–${hm(z?.time_out)}` : `nghỉ${D.r0 ? `, ${lyTen(D.r0)}` : ''}${truCu ? `, trừ ${ctx.hrs(truCu)} giờ` : ''}${phatCu ? ', phạt 200.000đ' : ''}`;
     const nutKia = () => html`<div class="st-meta">Ở ${B2}, ${ten(z)}</div><div class="dbs-2"><button type="button" class="dbs-b g" data-o="lam" aria-pressed="${D.kia === 'lam'}">✓ ${isW(z) ? 'Vẫn đi làm' : 'Có đi làm'}</button><button type="button" class="dbs-b r" data-o="nghi" aria-pressed="${D.kia === 'nghi'}">✗ ${isW(z) ? 'Nghỉ, nhờ người làm thay' : 'Vẫn nghỉ'}</button></div>`;
     const doiCs = lich ? (D.mv?.dir === 'ra' && !D.toi ? html`<div class="dbs-kq">Đang là đổi cơ sở sang <b>${D.mv.other}</b>: không tính nghỉ, không trừ, khỏi duyệt. Muốn đổi lại thì sửa ở cột ${D.mv.other}.</div>`
       : !quan.length ? html`<div class="dbs-kq">Chưa có quán nào khác chốt ca này. Khi quán kia chốt và có tên người này, web tự nhận là đổi cơ sở.</div>` : html`<div class="st-meta">Đổi sang cơ sở nào</div><div class="dbs-l">${quan.map(([b]) => html`<button type="button" class="x2p-chip ${D.toi === b ? 'on' : ''}" data-toi="${b}">${ctx.bname(b)}</button>`)}</div>
-        ${D.toi ? html`<div class="dbs-kq">Đang <b>${ttA}</b> ở ${ctx.bname(R.branch_id)}. Chuyển sang ${B2} <b>giữ nguyên</b>${isW(z) ? '' : ', không cộng giờ'}.</div>
-          <label class="field"><span>Đổi với ai ở ${B2} (nếu hai người đổi cho nhau)</span><select class="input" data-k="voi"><option value="">Không đổi với ai</option>${khac().filter((x) => x.branch_id === D.toi && x.source === 'lich' && x.employee_id !== D.eid && (laC(x) || (x.worked && D.kia !== 'nghi' && !ctx.mvOf(x.report_id, x.employee_id, D.date)))).map((x) => opt(x.employee_id, `${x.code} – ${x.name}${laC(x) ? ` (đang làm ở ${ctx.bname(R.branch_id)})` : ''}`, D.voi))}</select></label>
-          ${nutKia()}
-          ${D.kia === 'nghi' ? nghiKia() : html`${gioO}<div class="dbs-kq">${ten(z)} sang ${ctx.bname(D.toi)} làm ${D.i}–${D.o}${D.voi ? `; người đổi sang ${ctx.bname(D.R.branch_id)} làm ${D.i0}–${D.o0}` : ''}. <b>Không tính nghỉ, không trừ giờ, không x2, khỏi duyệt.</b></div>`}` : ''}`) : '';
+        ${D.toi ? html`${nutKia()}
+          ${D.voiMo || D.voi ? html`<label class="field"><span>Đổi với ai ở ${B2} (nếu hai người đổi cho nhau)</span><select class="input" data-k="voi"><option value="">Không đổi với ai</option>${khac().filter((x) => x.branch_id === D.toi && x.source === 'lich' && x.employee_id !== D.eid && (laC(x) || (x.worked && D.kia !== 'nghi' && !ctx.mvOf(x.report_id, x.employee_id, D.date)))).map((x) => opt(x.employee_id, `${x.code} – ${x.name}${laC(x) ? ` (đang làm ở ${ctx.bname(R.branch_id)})` : ''}`, D.voi))}</select></label>` : html`<button type="button" class="btn sm secondary" data-voimo style="align-self:flex-start">Đổi cho nhau với một người ở ${B2}?</button>`}
+          ${D.kia === 'nghi' ? (C0 ? nghiKia() : html`<div class="st-meta">Lưu xong, chọn lý do nghỉ, người làm thay, x2 ngay dưới tên ở cột ${B2}.</div>`) : gioO}` : ''}`) : '';
     if (D.hoi) { const q = D.mv?.other || 'quán cũ';
       P.innerHTML = str(html`<div class="dbs-hd"><h4>${ten(z)}</h4><span class="st-meta">${dmy(D.date)} · Ca ${R.shift} · ${ctx.bname(R.branch_id)}</span></div>
         <div class="dbs-kq"><b>Bỏ ${z.name || ten(z)} khỏi ${ctx.bname(R.branch_id)}?</b><div>Người này có lịch ở <b>${q}</b> và được đổi sang đây. Bỏ xong, ở ${q} sẽ hiện <b>nghỉ, chưa có lý do</b>, phải chọn lại.</div><div>Nếu là nghỉ và có người làm hộ thì bấm <b>Nghỉ làm</b>, không cần bỏ.</div></div>
@@ -140,9 +138,9 @@ export function taoKhung(ctx) {
       ${w === '0' ? (vao() ? html`<div class="dbs-kq">Lịch đang ở <b>${D.mv.other}</b>. Chọn Nghỉ làm thì lịch đổi sang <b>${ctx.bname(R.branch_id)}</b> và nghỉ ở ${ctx.bname(R.branch_id)}.</div>${nghiKia()}` : !lich ? html`<div class="dbs-kq">Người này không có trong lịch của ca. Không làm thì bấm Bỏ khỏi ca.</div>` : D.mv?.dir === 'ra' ? html`<div class="dbs-kq">Người này đang làm ở ${D.mv.other} cùng buổi nên được tính là đổi cơ sở, không phải chọn lý do nghỉ.</div>`
         : html`<div class="st-meta">Lý do nghỉ</div><div class="dbs-l">${LY.map(([k, l]) => html`<button type="button" class="x2p-chip ${k === 'bo_ca' ? 'bad' : ''} ${D.r === k ? 'on' : ''}" data-ly="${k}">${l}</button>`)}</div>${nguoiThay}${kq ? html`<div class="dbs-kq">${kq}</div>` : ''}`) : ''}
       ${w === '2' ? doiCs : ''}
-      ${n2 != null ? html`<div class="st-meta">Định biên ca này: ${n} / ${D.db.need} người${n2 !== n ? html` → sau khi lưu <b>${n2} / ${D.db.need}</b>${n2 < D.db.need ? `, thiếu ${D.db.need - n2}` : n2 > D.db.need ? `, thừa ${n2 - D.db.need}` : ''}` : ''}</div>` : ''}
+      ${n2 != null && w !== '2' ? html`<div class="st-meta">Định biên ca này: ${n} / ${D.db.need} người${n2 !== n ? html` → sau khi lưu <b>${n2} / ${D.db.need}</b>${n2 < D.db.need ? `, thiếu ${D.db.need - n2}` : n2 > D.db.need ? `, thừa ${n2 - D.db.need}` : ''}` : ''}</div>` : ''}
       ${w === '2' || vao() ? '' : html`<label class="field"><span>Ghi chú</span><input class="input" data-k="${w === '0' ? 'abs' : 'note'}" value="${w === '0' ? D.abs : D.note}" autocomplete="off"></label>`}
-      <label class="field"><span>Lý do sửa (bắt buộc khi đổi nhân sự)</span><input class="input" data-k="why" value="${D.why}" autocomplete="off"></label>
+      ${w === '2' ? '' : html`<label class="field"><span>Lý do sửa (bắt buộc khi đổi nhân sự)</span><input class="input" data-k="why" value="${D.why}" autocomplete="off"></label>`}
       ${R.direct ? html`<div class="st-meta">Ca đã Hoàn thành đối soát: sửa thẳng, ca vẫn Hoàn thành, nhật ký ghi lý do.</div>` : (R.checks || {}).nhan_su ? html`<div class="st-meta">Nhân sự của ca này đã được duyệt, sửa xong web tự duyệt lại phần Nhân sự.</div>` : ''}
       <div class="dbs-e" role="alert" ${D.err ? '' : 'hidden'}>${D.err}</div>
       <div class="dbs-f">${!them && !lich ? html`<button type="button" class="btn sm secondary danger" data-bo>Bỏ khỏi ca</button>` : ''}<button type="button" class="btn sm secondary" data-luu="">Lưu</button>${duoc ? html`<button type="button" class="btn sm" data-luu="duyet">Lưu và duyệt</button>` : ''}</div>`);
@@ -172,6 +170,7 @@ export function taoKhung(ctx) {
     else if (s.w) { D.w = s.w; if (vao() && !(await cho())) return; } else if (s.ly) D.r = D.r === s.ly ? '' : s.ly;
     else if (s.toi) { D.toi = D.toi === Number(s.toi) ? null : Number(s.toi); D.voi = ''; D.dh = ''; D.kia = D.toi ? (isW(D.z) ? 'lam' : 'nghi') : ''; if (D.kia === 'nghi' && !(await cho())) return; }
     else if (s.o) { D.kia = s.o; if (s.o === 'nghi') { if (D.voi && !voiC()) D.voi = ''; if (!(await cho())) return; } } else if ('gc' in s) { D.i = ca().i; D.o = ca().o; }
+    else if ('voimo' in s) D.voiMo = true;
     else if ('hthem' in s) D.hs.push({ v: '', n: '', g: '', i: D.i0, o: D.o0, x2: false }); else if (s.hbo) D.hs.splice(Number(s.hbo), 1); else return;
     D.err = ''; nhoPick(); ve();
   }
@@ -183,6 +182,7 @@ export function taoKhung(ctx) {
 
   async function luu(mode) {
     nhoPick(); loi(''); const d = D; let buoc = ''; const ids = [d.rid]; ghi(true);
+    if (d.w === '2' && mode !== 'bo' && !d.why.trim()) d.why = 'Quản lý sửa lịch';   // anh Tiến 30/12: khung Đổi cơ sở gọn — không còn ô lý do sửa
     try {
       if (mode !== 'bo' && (vao() || (d.w === '2' && d.kia === 'nghi' && !voiC()))) { await doiNghi(d, ids, mode); return; }
       if (d.w === '2' && mode !== 'bo') {

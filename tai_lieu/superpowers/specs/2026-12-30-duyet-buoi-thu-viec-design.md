@@ -1,0 +1,33 @@
+# Duyệt theo buổi — người thử việc chưa có tài khoản + gọn Đổi cơ sở
+
+Ngày: 30/12/2026 · Trạng thái: **ĐANG BÀN — chưa code** (anh Tiến chốt từng ý trong chat)
+
+Vùng khoá 2 (phần lương: đổi cơ sở, duyệt x2) — đã báo anh trong chat; chỉ đổi màn hình chọn, cách tính giờ / x2 / trừ / phạt giữ nguyên.
+
+## Anh đã chốt (30/12)
+1. Chốt ca / đối soát ca thêm được người thử việc chỉ bằng tên (đã có từ web 2026.12.30.1 — nhóm "Người ngoài / thử việc").
+2. Ở **Duyệt theo buổi**, người duyệt (Chủ, Quản lý tổng, và một người anh chỉ định thêm — tên không ghi trong kho) có nút **"Tạo tài khoản cho người này"** cạnh người thử việc chưa có tài khoản.
+3. **Luôn hiện tổng số buổi đã làm mà chưa có tài khoản** (thử việc 2 ngày rồi mới có tài khoản).
+4. Nút **"Đã nghỉ việc"** khi người thử việc bỏ ngang: không hiện ở danh sách chờ tạo tài khoản và danh sách chọn người nữa; buổi đã làm giữ nguyên (anh sửa chữ: không phải "Cho nghỉ").
+5. Mẫu đã xem: khung vàng "Người thử việc chưa có tài khoản" ở đầu trang + nút ở dòng tên trong từng ca.
+6. **Khung Sửa › Đổi cơ sở gọn lại** (anh: "đổi ca sang dài dòng vậy" → chọn "Chỉ chọn quán, Lưu"): khung chỉ còn chọn quán + Đi làm / Vẫn nghỉ + Lưu; lý do sửa tự ghi "Quản lý sửa lịch"; "Đổi với ai" thu thành một dòng chữ nhỏ bấm mới mở. Người nghỉ sang quán mới thì lý do, người làm thay, x2 chọn ngay dưới tên ở cột quán mới (4 nút như mọi người nghỉ khác).
+
+## Còn đang bàn
+- Thay đổi ở bước duyệt x2 (anh đang thao tác bản thử để chỉ chỗ).
+- Hộp "Tạo tài khoản": cần những ô nào (mã nhân viên, cơ sở, vai trò, số điện thoại / mật khẩu).
+
+## Đã làm trên bản thử (30/12, chưa lên web, máy chủ thật chưa có hàm)
+- Khung Đổi cơ sở gọn (`duyet_buoi_sua.js`).
+- Khung vàng "Người thử việc chưa có tài khoản" đầu thẻ Cần duyệt (`duyet_buoi_tv.js`): tên · số buổi · ngày / quán / ca từng buổi · nhãn "Đủ 2 buổi" · nút Tạo tài khoản (ô: mã nhân viên HRM, họ tên bỏ chữ "(thử việc)", cơ sở tích sẵn quán đã làm, số điện thoại) · nút Đã nghỉ việc (hỏi lại).
+- Máy chủ giả: `app_tv_ds`, `app_tv_tao`, `app_tv_nghi` (`ca_gia.js`).
+
+## Em tự quyết (anh sửa được)
+- Hồ sơ gọn giữ nguyên mã số người trong máy (id) nên mọi ca đã làm tự thuộc về nhân viên mới; cấp bậc ban đầu "Thử việc", tên đăng nhập = mã nhân viên, mật khẩu tạm, đăng nhập lần đầu phải đổi.
+- Vị trí (pha chế / chạy bàn) và các thông tin khác sửa sau ở trang Nhân viên.
+- Khung liệt kê mọi người ngoài / thử việc có ca (web chưa phân biệt người ngoài thật với thử việc); người ngoài thật thì bấm Đã nghỉ việc để ẩn.
+- Nút chỉ ở khung vàng đầu trang (chưa gắn vào dòng tên trong từng ca).
+
+## Còn phải làm trước khi lên web
+- Tệp SQL: `app_tv_ds`, `app_tv_tao` (đổi hồ sơ gọn thành nhân viên + tạo tài khoản qua đường cấp mật khẩu hiện có), `app_tv_nghi`.
+- Người thứ ba được duyệt (ngoài Chủ / Quản lý tổng): trang Duyệt theo buổi hiện chỉ cho 2 vai này vào — cần anh chọn cách cho người đó.
+- Bài thử phần lương (vùng khoá 2) + bài thử mới cho khung thử việc.

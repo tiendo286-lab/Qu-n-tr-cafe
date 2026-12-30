@@ -11,6 +11,7 @@ import { veTong, TONG_CSS, KIEU } from './duyet_buoi_tong.js?v=2026.12.30.1';
 import { veLichSu, LS_CSS } from './duyet_buoi_ls.js?v=2026.12.30.1';
 import { veTienMat, TIEN_CSS } from './duyet_buoi_tien.js?v=2026.12.30.1';
 import { haiDanhSach } from '../tien_mat_tinh.js?v=2026.12.30.1';
+import { veThuViec, TV_CSS } from './duyet_buoi_tv.js?v=2026.12.30.1';
 
 export const perm = null;   // vào theo VAI, kiểm ở dưới và ở máy chủ
 const XEM = [['can', 'Cần duyệt'], ['tong', 'Tổng quan'], ['lichsu', 'Lịch sử đã duyệt'], ['tien', 'Trả tiền mặt']];   // tien: tệp 233 · thẻ Chốt tuần (tệp 310) đã bỏ — 19/12 Đối soát lương HRM chốt theo ngày; đường cũ ?xem=tuan app.js tự chuyển sang trang đó
@@ -39,10 +40,10 @@ export async function render({ params } = {}) {
       ${V.xem === 'tong' ? html`<div class="db-tabs" role="group" aria-label="Cách xem tổng quan">${KIEU.map(([k, l]) => html`<button type="button" class="db-sub" data-kieu="${k}" aria-pressed="${V.kieu === k}">${l}</button>`)}${V.kieu === 'ngay' ? '' : html`<input class="input sm" type="month" id="db-m" value="${V.thang}" aria-label="Tháng" style="width:auto;margin-left:auto">`}</div>` : ['lichsu', 'tien'].includes(V.xem) ? html`<div class="db-tabs"><input class="input sm" type="month" id="db-m" value="${V.thang}" aria-label="Tháng" style="width:auto"></div>` : ''}`;
   return {
     title: 'Duyệt theo buổi',
-    html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}${SUA_CSS}${TIEN_CSS}</style>`)}<div id="db-page">
+    html: html`${raw(`<style>${CSS}${DB_CSS}${TONG_CSS}${LS_CSS}${SUA_CSS}${TIEN_CSS}${TV_CSS}</style>`)}<div id="db-page">
       <div class="page-head"><div><h1>Duyệt theo buổi</h1><div class="sub">Nghỉ và làm thay của các cơ sở.</div></div></div>
       <div id="db-bar" class="stack" style="gap:8px">${thanh()}</div>
-      <div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
+      <div id="db-tv"></div><div id="db-x2"><div class="st-meta">Đang tải…</div></div><div id="db-dl"></div></div>`,
     async mount(root) {
       const host = $('#db-x2', root), bar = $('#db-bar', root);
       // số trên nút Trả tiền mặt: người chưa có phiếu + phiếu lương chưa có người của tháng đang xem. Đọc sau, không làm chậm trang; máy chủ chưa có hàm thì để trống.
@@ -67,7 +68,7 @@ export async function render({ params } = {}) {
       const doiXong = async () => { await demLai(); await veDl(); };
       const bang = { cs: V.cs, quan, thang: { [V.thang]: V._thang }, onMo: mo.ca, onEdit: doiXong, onChange: doiXong, onTien: demTien };
       try {
-        if (V.xem === 'can') { await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }
+        if (V.xem === 'can') { veThuViec($('#db-tv', root), { quan, onDoi: () => rerender() }).catch(() => {}); await mountX2Board(host, { tab: 'duyet', all: true, ca: V.ca, ...bang }); await veDl(); }   // 30/12: người thử việc chưa có tài khoản
         else if (V.xem === 'lichsu') await veLichSu(host, V, mo);
         else if (V.xem === 'tien') await veTienMat(host, V, { mo, dem: ghiTien });
         else await veTong(host, V, { mo, todo: () => todo, quan, thang: V._thang, bang: (el, d) => mountX2Board(el, { tab: 'duyet', all: true, ngay: d, ...bang }) });

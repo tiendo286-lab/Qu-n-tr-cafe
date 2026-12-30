@@ -736,6 +736,33 @@ export function makeCa(T, me) {
       if (T.employees.some((x) => x.is_outsider && x.id !== p_id && x.name.toLowerCase() === nm.toLowerCase())) throw new Error(`Đã có người ngoài tên "${nm}".`);
       e.name = nm;
     },
+    // 30/12 (anh Tiến): người thử việc chưa có tài khoản — Duyệt theo buổi. Máy chủ thật: tệp SQL sau (app_tv_ds / app_tv_tao / app_tv_nghi).
+    app_tv_ds() {
+      if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.');
+      const bn = (id) => { const b = T.branches.find((x) => x.id === id) || {}; return b.display_code || b.code; };
+      return T.employees.filter((e) => e.is_outsider && !e.outsider_hidden).map((e) => {
+        const buoi = T.shift_reports.filter((r) => r.status !== 'dang_chot' && (eff(r.id).staff || []).some((s) => s.employee_id === e.id && s.worked))
+          .map((r) => ({ date: r.work_date, shift: r.shift, branch_id: r.branch_id, branch: bn(r.branch_id) })).sort((x, y) => (x.date + x.shift).localeCompare(y.date + y.shift));
+        return { id: e.id, code: e.code, name: e.name, phone: e.phone || null, n: buoi.length, buoi };
+      }).filter((x) => x.n > 0);
+    },
+    app_tv_tao({ p_id, p_code, p_name, p_branch_ids = [], p_phone = null }) {
+      if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.');
+      const e = T.employees.find((x) => x.id === p_id && x.is_outsider); if (!e) throw new Error('Không tìm thấy người này (có thể đã được tạo tài khoản).');
+      const code = String(p_code || '').trim(); if (!code) throw new Error('Ghi mã nhân viên.');
+      if (T.employees.some((x) => x.id !== p_id && String(x.code).toLowerCase() === code.toLowerCase())) throw new Error(`Mã ${code} đã có người dùng.`);
+      if (!p_branch_ids.length) throw new Error('Chọn ít nhất một cơ sở.');
+      Object.assign(e, { code, name: String(p_name).trim(), is_outsider: false, outsider_hidden: false, status: 'Đang làm', rank: 'Thử việc', pay_cash: false, phone: p_phone });
+      T.employee_branches = (T.employee_branches || []).filter((x) => x.employee_id !== p_id).concat(p_branch_ids.map((b) => ({ employee_id: p_id, branch_id: b })));
+      T.accounts = T.accounts || []; const aid = Math.max(0, ...T.accounts.map((a) => a.id)) + 1;
+      T.accounts.push({ id: aid, employee_id: p_id, employee_code: code, login_name: code, display_name: e.name, system_role: 'nhan_vien', has_password: true, must_change: true, locked: false });
+      return { id: p_id, code, name: e.name, login: code, mat_khau: 'mk' + code.slice(-3) + '2026' };
+    },
+    app_tv_nghi({ p_id }) {
+      if (![me.role, me.system_role].some((r) => ['chu', 'ql_tong'].includes(r))) throw new Error('Chỉ Chủ / Quản lý tổng.');
+      const e = T.employees.find((x) => x.id === p_id && x.is_outsider); if (!e) throw new Error('Không tìm thấy người này.');
+      e.outsider_hidden = true;
+    },
     app_ca_employees() { return T.employees.filter((e) => e.status === 'Đang làm').map(({ id, code, name: n, rank, pay_cash }) => ({ id, code, name: n, rank, pay_cash: !!pay_cash })); },
   };
   return F;
