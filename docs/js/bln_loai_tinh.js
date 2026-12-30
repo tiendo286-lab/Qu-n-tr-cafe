@@ -2,7 +2,8 @@
 // Hàm thuần, chạy trên trình duyệt. KHÔNG tính lại luật lương (vùng khoá 2): mỗi ngày CHƯA CHỐT ĐÃ QUA chạy đúng nhomNgay của trang ngày (cách xử lý, nút chọn,
 // việc máy của xuLy), rồi chỉ chia dòng vào 8 nhóm theo loại chỗ cần chọn (cho.loai):
 //   Ghép mã với HRM · Ca thiếu trên HRM · Ca thiếu / sai trên web · Giờ · Nghỉ & x2 · Phạt & phiếu · Định biên · Trả ngoài.
-// Nghỉ & x2 gom dòng nghỉ / làm hộ x2 / có trừ / phạt (dòng đó vẫn nằm ở nhóm việc của nó). Định biên theo ca × cơ sở (không theo người).
+// Nghỉ & x2 gom dòng nghỉ / làm hộ x2 / có trừ / phạt (dòng đó vẫn nằm ở nhóm việc của nó) + ca Nghỉ hẳn Chủ chưa chọn tiền (ctx.nh — trangNgay đếm n.nh:
+// ngày còn ca chưa chọn thì Cần xử lý, máy chủ chặn Chốt ngày; rà soát 31/12). Định biên theo ca × cơ sở (không theo người).
 // Hộp "Cho máy sửa cả loạt" lấy đúng các dòng mà "Sửa các dòng đã chọn" (goiSuaSom — tệp 363) của ngày đó mời, chỉ ngày Cần xử lý / Sẵn sàng chốt.
 import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.30.4';
 import { dongKhoa, goiSuaSom, nhomNgay, trangNgay } from './bln_ngay_tinh.js?v=2026.12.30.4';
@@ -20,16 +21,21 @@ export const MAY_TOI_DA = 60;                         // máy chủ nhận tối
 export const laNghiX2 = (r) => r?.kieu === 'nghi' || (r?.items || []).some((i) => ['tru', 'phat', 'x2'].includes(i.loai));
 // một người = mã gọn (như thẻ Theo nhân viên); không mã thì mã số web
 export const nguoiCua = (r) => maGon(r?.code) || `e${Number(r?.e) || 0}`;
+// ca Nghỉ hẳn (phần tử app_cv_nghi_han_ds): người như dòng bảng; nhChua = Chủ chưa chọn tiền
+export const nguoiNh = (x) => nguoiCua({ code: x?.code, e: x?.employee_id });
+const nhCua = (ai) => (x) => ai == null || nguoiNh(x) === ai;
+const nhChua = (x) => !!x && !x.nh_chon;
 const SAN = ['can_xu_ly', 'san_sang'];
 const mucOf = (tt) => { const m = tt instanceof Map ? tt : new Map((tt || []).filter(Boolean).map((x) => [x.d, x])); return (d) => m.get(d) || null; };
 const cuaAi = (ai) => (z) => ai == null || z.g === ai;
 const laBuGio = (v) => !!v && (v.loai === 'gio' || v.nguon === 'quen') && v.gio?.ben !== 'ca';   // bù giờ vào / ra (quên check in / check out), không phải bù cả ca
 
-// ---- quét tháng: { ngay: [{ d, t (trangNgay), san (Cần xử lý / Sẵn sàng chốt), vi, rows, c (ngữ cảnh ngày), doc (sổ ngày đã nạp), canDoc, dong: [Dg], db: [Db] }] }
+// ---- quét tháng: { ngay: [{ d, t (trangNgay), san (Cần xử lý / Sẵn sàng chốt), vi, rows, c (ngữ cảnh ngày), doc (sổ ngày đã nạp), canDoc, docLoi, dong: [Dg], db: [Db],
+//      nh: [ca Nghỉ hẳn của ngày — c.nh] }] }
 //      Dg = { r, x (xuLy), dong (khoá dòng như số lúc chốt), g (người), nhom: Set nhóm có chỗ cần chọn, mo: Set nhóm còn chỗ CHƯA chọn, nghi, may (có việc máy),
 //             buGio: [ô tím bù giờ đang tích], khoa (máy đã nhận việc — Sửa các dòng đã chọn) } · Db = { ca, cs, db (định biên có nút Đồng ý) }
 //      ctx(d) = ngữ cảnh ngày như trang (ctxNgay) · tt = mục ngày máy chủ (Map / mảng) · T = trạng thái mọi ngày (cacTrang) — thiếu thì tự tính ·
-//      docs = Map ngày → app_bln_ngay_doc (ngày chưa chốt có việc máy đã gửi trước) · canDoc = ngày có việc máy mà chưa đọc sổ
+//      docs = Map ngày → app_bln_ngay_doc (ngày chưa chốt có việc máy đã gửi trước) · canDoc = ngày có việc máy mà chưa đọc sổ (docLoi = đọc lỗi)
 export function quetLoai({ B = null, ctx = null, tt = [], T = null, ds = null, homNay = '', docs = null } = {}) {
   const cx = typeof ctx === 'function' ? ctx : () => ctx || {}, muc = mucOf(tt), tr = new Map((T || []).map((t) => [t.d, t])), ngay = [];
   for (const d of ds?.length ? ds : Object.keys(B?.ngay || {}).sort()) {
@@ -47,7 +53,8 @@ export function quetLoai({ B = null, ctx = null, tt = [], T = null, ds = null, h
         for (const q of x.cho) { const kk = nhomCho(q.loai); nhom.add(kk); if (!q.xong) mo.add(kk); }
         dong.push({ r, x, dong: key, g: nguoiCua(r), nhom, mo, nghi: laNghiX2(r), may: x.tich.some((y) => y.bat) || x.goi.length > 0,
           buGio: x.tich.filter((y) => y.bat && y.ks.some((kk) => laBuGio(jobs.get(String(kk))))), khoa: khoa.has(key) }); }); }
-    ngay.push({ d, t, san: SAN.includes(t.trang), vi: t.vi || '', rows, c, doc, canDoc: Number(m?.may?.tong) > 0 && !doc, dong, db });
+    ngay.push({ d, t, san: SAN.includes(t.trang), vi: t.vi || '', rows, c, doc, canDoc: Number(m?.may?.tong) > 0 && !doc, docLoi: !!d0?.loi, dong, db,
+      nh: (Array.isArray(c.nh) ? c.nh : []).filter(Boolean) });
   }
   return { ngay };
 }
@@ -57,10 +64,13 @@ export function quetLoai({ B = null, ctx = null, tt = [], T = null, ds = null, h
 const hopSub = (z, sub) => (sub === 'may' ? !z.x.con && z.may : sub === 'xong' ? !z.x.con && !z.may : z.x.cho.length > 0);
 
 // ---- số trên các nút nhóm = số dòng còn chỗ chưa chọn (một dòng đếm một lần mỗi nhóm). Ghép = mã web chưa ghép (can = canGhep().can) + dòng "mã chỉ có trên HRM".
-//      Nghỉ & x2 = anh phải chọn + máy làm. Định biên = ca × cơ sở chưa Đồng ý (null khi lọc người). gioMay = dòng quên check out / check in máy tự bù (chỉ xem).
+//      Nghỉ & x2 = anh phải chọn (dòng + ca Nghỉ hẳn chưa chọn tiền) + máy làm. Định biên = ca × cơ sở chưa Đồng ý (null khi lọc người).
+//      gioMay = dòng quên check out / check in máy tự bù (chỉ xem). nhChua / nhTat = ca Nghỉ hẳn chưa chọn tiền / mọi ca Nghỉ hẳn (theo người đang lọc).
 export function demLoai(Q, { ai = null, can = [] } = {}) {
-  const o = { ghep: 0, ca_hrm: 0, ca_web: 0, gio: 0, nghi: 0, phat: 0, dinh: ai == null ? 0 : null, tra: 0, nghiSub: { chon: 0, may: 0, xong: 0 }, gioMay: 0 }, hop = cuaAi(ai);
+  const o = { ghep: 0, ca_hrm: 0, ca_web: 0, gio: 0, nghi: 0, phat: 0, dinh: ai == null ? 0 : null, tra: 0, nghiSub: { chon: 0, may: 0, xong: 0 }, gioMay: 0, nhChua: 0, nhTat: 0 },
+    hop = cuaAi(ai), hopNh = nhCua(ai);
   for (const N of Q?.ngay || []) {
+    for (const x of N.nh || []) { if (!hopNh(x)) continue; o.nhTat += 1; if (nhChua(x)) { o.nhChua += 1; o.nghiSub.chon += 1; } }
     for (const z of N.dong) { if (!hop(z)) continue;
       for (const k of z.mo) o[k] += 1;
       if (z.nghi) { if (z.x.con > 0) o.nghiSub.chon += 1; else if (z.may) o.nghiSub.may += 1; else o.nghiSub.xong += 1; }
@@ -71,14 +81,16 @@ export function demLoai(Q, { ai = null, can = [] } = {}) {
   return o;
 }
 
-// ---- danh sách của một nhóm theo ngày (chỉ ngày có dòng): [{ d, t, san, vi, dong: [Dg], db: [Db] }]. Dòng đã chọn vẫn ở lại (✓ + Hoàn tác).
+// ---- danh sách của một nhóm theo ngày (chỉ ngày có dòng): [{ d, t, san, vi, canDoc, docLoi, dong: [Dg], db: [Db], nh }]. Dòng đã chọn vẫn ở lại (✓ + Hoàn tác).
+//      nh = ca Nghỉ hẳn của ngày (chỉ Nghỉ & x2 › Anh phải chọn; ca đã chọn tiền vẫn ở lại "✓ Đã chọn" + Đổi, như trang ngày).
 export function dsLoai(Q, k, { ai = null, sub = 'chon' } = {}) {
   const hop = cuaAi(ai), out = [];
   for (const N of Q?.ngay || []) {
-    const goc = { d: N.d, t: N.t, san: N.san, vi: N.vi };
-    if (k === 'dinh') { if (ai == null && N.db.length) out.push({ ...goc, dong: [], db: N.db }); continue; }
+    const goc = { d: N.d, t: N.t, san: N.san, vi: N.vi, canDoc: !!N.canDoc, docLoi: !!N.docLoi };
+    if (k === 'dinh') { if (ai == null && N.db.length) out.push({ ...goc, dong: [], db: N.db, nh: [] }); continue; }
     const dong = N.dong.filter((z) => hop(z) && (k === 'nghi' ? z.nghi && hopSub(z, sub) : z.nhom.has(k)));
-    if (dong.length) out.push({ ...goc, dong, db: [] });
+    const nh = k === 'nghi' && sub === 'chon' ? (N.nh || []).filter(nhCua(ai)) : [];
+    if (dong.length || nh.length) out.push({ ...goc, dong, db: [], nh });
   }
   return out;
 }
@@ -86,13 +98,15 @@ export function dsLoai(Q, k, { ai = null, sub = 'chon' } = {}) {
 // ---- dòng có ô tím bù giờ đang tích (quên check out / check in — máy tự bù khi Chốt ngày): [{ d, dg }]
 export const gioMayDs = (Q, { ai = null } = {}) => (Q?.ngay || []).flatMap((N) => N.dong.filter((z) => z.buGio.length && cuaAi(ai)(z)).map((dg) => ({ d: N.d, dg })));
 
-// ---- ô Nhân viên: người còn việc [{ g, ma, ten, n }], n = số việc trên các nút nhóm (Nghỉ & x2 chỉ đếm phần máy làm — phần anh chọn đã nằm ở nhóm khác),
+// ---- ô Nhân viên: người còn việc [{ g, ma, ten, n }], n = số việc trên các nút nhóm (Nghỉ & x2 chỉ đếm phần máy làm — phần anh chọn đã nằm ở nhóm khác —
+//      và ca Nghỉ hẳn chưa chọn tiền),
 //      xếp theo mã. giu = người đang lọc: vẫn giữ trong danh sách dù hết việc.
 export function nguoiLoai(Q, { can = [], giu = null } = {}) {
   const m = new Map(), them = (g, ma, ten) => m.get(g) || m.set(g, { g, ma: String(ma ?? ''), ten: String(ten ?? ''), n: 0 }).get(g);
   for (const N of Q?.ngay || []) for (const z of N.dong) {
     const k = z.mo.size + (z.nghi && !z.x.con && z.may ? 1 : 0);
     if (k || z.g === giu) them(z.g, z.r.code, z.r.name).n += k; }
+  for (const N of Q?.ngay || []) for (const x of N.nh || []) { const g = nguoiNh(x); if (nhChua(x) || g === giu) them(g, x.code, x.name).n += nhChua(x) ? 1 : 0; }
   for (const c of can || []) them(nguoiCua(c), c.code, c.name).n += 1;
   return [...m.values()].filter((p) => p.n > 0 || p.g === giu).sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }) || a.g.localeCompare(b.g));
 }
@@ -120,7 +134,9 @@ export function hopLoai(Q, k, { ai = null } = {}) {
 export const quaTai = (chon) => { const m = new Map(); for (const x of chon || []) m.set(x.d, (m.get(x.d) || 0) + (x.viec || []).length);
   return [...m].filter(([, n]) => n > MAY_TOI_DA).map(([d]) => d); };
 
-// ---- dấu số liệu của các dòng (khoá dòng · việc máy · khoá chọn) — so lúc mở hộp với lúc gửi: khác thì dừng ngày đó (người khác vừa sửa, file HRM mới)
+// ---- dấu số liệu của các dòng (khoá dòng · việc máy · khoá chọn · chữ cách đã chọn + ô tím) — so lúc mở hộp với lúc gửi: khác thì dừng ngày đó
+//      (người khác vừa sửa — kể cả đổi cách chọn không sinh việc máy, vd Giữ phạt HRM → Anh tự sửa trên HRM; file HRM mới). Rà soát 31/12.
 const ben = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? `[${v.map(ben).join(',')}]` : `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${ben(v[k])}`).join(',')}}`)
   : JSON.stringify(v ?? null));
-export const soSanh = (ds) => (ds || []).map((x) => ben({ dong: String(x.dong ?? ''), viec: (x.viec || []).map(ben).sort(), khoa: [...(x.khoa || [])].map(String).sort() })).sort().join('\n');
+export const soSanh = (ds) => (ds || []).map((x) => ben({ dong: String(x.dong ?? ''), viec: (x.viec || []).map(ben).sort(), khoa: [...(x.khoa || [])].map(String).sort(),
+  chu: String(x.chu ?? '') })).sort().join('\n');

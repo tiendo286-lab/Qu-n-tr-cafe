@@ -6,6 +6,8 @@
 // Kiểm: L1 thẻ mở, 8 nút đúng thứ tự + đúng số · L2 bấm nhóm → danh sách theo ngày, "Mở ngày" · L3 nút chọn ở dòng của ngày khác ngày đang mở → khoá đúng ngày, dòng ở lại
 // ✓ + Hoàn tác, số giảm; Hoàn tác trả lại · L4 lọc một người · L5 (Chủ) hộp gửi máy không tích sẵn, gửi đúng ngày + việc, dòng khoá; (Quản lý tổng) không có nút hộp ·
 // L6 số đổi giữa lúc mở hộp và lúc gửi → dừng, không gọi máy chủ · L7 "Mở ngày" sang thẻ Theo ngày đúng ngày · L8 không tràn ngang.
+// Rà soát 31/12: L5e2 đang gửi thì nút Gửi giữ mờ · L9 Ghép mã trong nhóm Ghép: một ô chọn mã, nút Ghép đọc đúng ô của dòng, đổi thẻ → địa chỉ có &loai= ·
+// L10 ca Nghỉ hẳn chưa chọn tiền vào Nghỉ & x2 › Anh phải chọn (Chủ bấm được như trang ngày; Quản lý tổng chỉ xem).
 // role=qlt: như Chủ, không có hộp gửi máy · role=ql: không vào được trang. Chạy cả test/phone.html?... (390px)
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -146,6 +148,8 @@ export default async ({ sleep, out }) => {
       const cA = cb.find((c) => nhan(c).includes(`${A.code} –`)); cA?.click(); await sleep(150);
       ok(!gui()?.disabled && /Gửi máy \(1\)/.test(txt(gui())) && /Đã tích 1 \/ 3 dòng · 1 ngày/.test(txt($('dialog[open] #blo-hop-dem'))), `L5e. tích 1 dòng: "Đã tích 1 / 3 dòng · 1 ngày", nút "Gửi máy (1)" sáng (${txt($('dialog[open] #blo-hop-dem'))})`);
       const n0 = goi('app_bln_sua_som').length; f?.requestSubmit();
+      cb.find((c) => !c.checked)?.click();   // đang gửi mà tích thêm một dòng: nút Gửi không được sáng lại (không gửi hai lần)
+      ok(gui()?.disabled === true, `L5e2. đang gửi: tích thêm dòng, nút Gửi vẫn mờ (${gui()?.disabled})`);
       await wait(() => goi('app_bln_sua_som').length > n0 && $('#blo-gui-kq'), 80); await sleep(400);
       const g = goi('app_bln_sua_som').slice(n0), moi = g[0]?.p_moi || [];
       ok(g.length === 1 && g[0].p_ngay === D && moi.length >= 1 && moi.every((v) => v.d === D && v.dong && Number(v.e) === A.id) && (g[0].p_khoa || []).length === 1 && g[0].p_lai == null,
@@ -172,6 +176,48 @@ export default async ({ sleep, out }) => {
     await di(`${url}&loai=dinh`, '#blo');
     ok($('#blo')?.dataset.k === 'dinh' && nut('dinh')?.classList.contains('on'), `L2e. địa chỉ có &loai=dinh: mở thẳng nhóm Định biên (${$('#blo')?.dataset.k})`);
     tran('L8f');
+    // ================= L9. Ghép mã thử việc trong nhóm Ghép (rà soát 31/12): MỘT ô chọn mã (khung trên đầu không vẽ thêm), nút Ghép đọc đúng ô của dòng =================
+    { const Z = E[9];
+      if (!Z) ok(false, 'L9. dữ liệu thử thiếu nhân viên thứ 10');
+      else { const caZ = { e: Z.id, code: Z.code, name: Z.name, d: D2, cs: 'LHP', ca: 'Chiều', in: '12:30', out: '17:30', r: 953190, gio: 5, ft: false, ft_phu: false, tm: false, cash: null, cash_hong: false };
+        window.__BLN_CA.push(caZ); const nv = window.__BCH_FILE[month].luong.data.nv;
+        nv['777'] = { ma: '777', ten: Z.name, email: '', luong: {}, ngay: {} }; nv['778'] = { ma: '778', ten: 'Tên Khác Thử', email: '', luong: {}, ngay: {} };   // 777 trùng tên (gợi ý sẵn), 778 khác tên
+        const sel = () => $$(`select[data-ghepma="${Z.id}"]`);
+        await di(url, '#blo');   // địa chỉ KHÔNG có &loai= → nhóm Ghép mở đầu tiên
+        ok($('#blo')?.dataset.k === 'ghep' && sel().length === 1 && !!sel()[0]?.closest('#blo') && !$('#bln-ghepw select'),
+          `L9a. vào thẳng thẻ (không &loai=): nhóm Ghép, MỘT ô chọn mã của ${Z.code}, nằm trong nhóm (${sel().length} ô · khung trên đầu ${$('#bln-ghepw select') ? 'có' : 'không'} ô chọn)`);
+        await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, '#bln-ngay');   // trang mới ở thẻ Theo ngày rồi đổi sang Theo loại việc
+        $('#bln-xem-loai')?.click(); await wait(() => $('#blo'), 60); await sleep(300);
+        ok(/[?&]loai=ghep/.test(location.hash) && sel().length === 1, `L9b. đổi sang thẻ Theo loại việc: địa chỉ ghi nhóm vừa mở (&loai=ghep), một ô chọn mã (${location.hash} · ${sel().length} ô)`);
+        const s0 = sel()[0]; ok(s0?.value === '777', `L9c. gợi ý sẵn mã HRM trùng tên 777 (${s0?.value})`);
+        if (s0) { s0.value = '778'; s0.dispatchEvent(new Event('change', { bubbles: true })); }
+        s0?.closest('tr')?.querySelector('button[data-ghepok]')?.click(); await wait(() => window.__GHEP?.[Z.id], 80); await sleep(500);
+        ok(window.__GHEP?.[Z.id] === '778' && !$('#bln-ghep-loi'), `L9d. bấm Ghép: lưu đúng mã chọn trong nhóm (778, không phải gợi ý 777), không báo lỗi (${window.__GHEP?.[Z.id]} · ${txt($('#bln-ghep-loi'))})`);
+        await wait(() => $(`[data-ghepda="${Z.id}"]`), 80); await sleep(200);
+        ok($$(`[data-ghepda="${Z.id}"]`).length === 1 && !sel().length && $('#blo')?.dataset.k === 'ghep', `L9e. tải lại: một dòng "Đã ghép ${Z.code} → 778", không còn ô chọn (${$$(`[data-ghepda="${Z.id}"]`).length})`);
+        tran('L8g');
+        $(`button[data-ghepbo="${Z.id}"]`)?.click(); await wait(() => !window.__GHEP?.[Z.id], 80); await sleep(400);   // dọn: Bỏ ghép + bỏ ca giả
+        window.__BLN_CA = window.__BLN_CA.filter((x) => x !== caZ); delete nv['777']; delete nv['778']; } }
+    // ================= L10. ca Nghỉ hẳn chưa chọn tiền (rà soát 31/12): Nghỉ & x2 › Anh phải chọn, đúng khung + nút của trang ngày =================
+    { const X = N, rp = rep(D2, 'HS', 'Tối', [[X, 0]], [{ absent_id: X.id, reason: 'nghi_han', helper_id: null, hours: 5.5 }]);   // X nghỉ hẳn ngày D2 HS Tối, đã duyệt
+      await di(`${url}&loai=nghi`, '#blo');
+      const khung = () => $(`#blo #blo-nh-${D2}`), dongNh = () => khung()?.querySelector('.bln-nh-dong'), subChon = () => $('#blo-sub button[data-sub="chon"]');
+      ok(so('nghi') === '4' && subChon()?.classList.contains('on') && /Anh phải chọn 1/.test(txt(subChon())) && !!dongNh() && txt(dongNh()).includes(`${X.code} – ${X.name}`) && /1 ca nghỉ hẳn \(1 chưa chọn tiền\)/.test(txt($('#blo-dau h3'))),
+        `L10a. ca nghỉ hẳn ${X.code} ngày ${dm(D2)}: Nghỉ & x2 4, mở sẵn "Anh phải chọn 1", khung Nghỉ hẳn của ngày (${so('nghi')} · ${txt($('#blo-sub'))} · ${txt($('#blo-dau h3'))})`);
+      if (role === 'chu') {
+        const b = dongNh()?.querySelector('button[data-nhchon="khong"]');
+        ok(!!b && $$('button[data-nhchon]', dongNh()).length === 3, `L10b. Chủ: 3 nút Phạt 200.000đ · Trừ cả ca · Không trừ (${$$('button[data-nhchon]', dongNh()).map(txt).join(' · ')})`);
+        const n0 = goi('app_cv_nghi_han_chon').length; b?.click(); await wait(() => /Đã chọn/.test(txt(dongNh())), 80); await sleep(300);
+        const g = goi('app_cv_nghi_han_chon').slice(n0);
+        ok(g.length === 1 && g[0].p_chon === 'khong' && /✓ Đã chọn: Không trừ/.test(txt(dongNh())) && so('nghi') === '3' && !!$('#bln-nh-ok') && $('#blo')?.dataset.k === 'nghi',
+          `L10c. bấm Không trừ: lưu, dòng "✓ Đã chọn: Không trừ" ở lại, Nghỉ & x2 về 3 (${JSON.stringify(g)} · ${so('nghi')} · ${txt(dongNh())})`);
+        dongNh()?.querySelector('button[data-nhdoi]')?.click(); await wait(() => dongNh()?.querySelector('button[data-nhchon]'), 40);
+        ok($$('button[data-nhchon]', dongNh()).length === 3 && !!dongNh()?.querySelector('button[data-nhhuy]'), 'L10d. Đổi: hiện lại 3 nút + Huỷ');
+        dongNh()?.querySelector('button[data-nhhuy]')?.click(); await wait(() => !dongNh()?.querySelector('button[data-nhchon]'), 40);
+        ok(/✓ Đã chọn: Không trừ/.test(txt(dongNh())), 'L10e. Huỷ: về "✓ Đã chọn: Không trừ"');
+      } else ok(!dongNh()?.querySelector('button[data-nhchon]') && /Chờ Chủ chọn/.test(txt(dongNh())), `L10b. Quản lý tổng: chỉ xem "Chờ Chủ chọn" (${txt(dongNh())})`);
+      tran('L8h');
+      T.shift_covers = T.shift_covers.filter((c) => c.report_id !== rp.id); T.shift_report_staff = T.shift_report_staff.filter((x) => x.report_id !== rp.id); T.shift_reports.splice(T.shift_reports.indexOf(rp), 1); }
   } catch (e) { ok(false, `lỗi bài thử: ${e.message}`); }
   xong();
 };

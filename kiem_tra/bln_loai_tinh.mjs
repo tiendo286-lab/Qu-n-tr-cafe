@@ -1,7 +1,7 @@
 // Bài thử hàm thuần docs/js/bln_loai_tinh.js (Đối soát lương HRM — thẻ "Theo loại việc", anh Tiến chốt 30/12/2026). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_loai_tinh.mjs
 import './_dem_jsc.js';   // jsc không có console / process
-import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, nguoiLoai, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
+import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, nguoiLoai, nguoiNh, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
 import { goiSuaSom, khoaBuCa, khoaGiuPhat, soChot, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
 import { khoaDuyet, khoaNghiViec, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 import { viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
@@ -95,7 +95,7 @@ eq(Q.ngay.map((N) => N.d), [D0, D1, D2, D9], 'L2a. bỏ ngày đã chốt, hôm 
 
 // ---- L3. số trên các nút nhóm
 const Dm = demLoai(Q, { can: CAN_GHEP });
-eq({ ...Dm, nghiSub: undefined }, { ghep: 2, ca_hrm: 1, ca_web: 1, gio: 2, nghi: 4, phat: 1, dinh: 1, tra: 0, nghiSub: undefined, gioMay: 1 }, 'L3a. số từng nhóm (ghép = 1 mã web + 1 mã chỉ có trên HRM; giờ = 07 + 08)');
+eq({ ...Dm, nghiSub: undefined }, { ghep: 2, ca_hrm: 1, ca_web: 1, gio: 2, nghi: 4, phat: 1, dinh: 1, tra: 0, nghiSub: undefined, gioMay: 1, nhChua: 0, nhTat: 0 }, 'L3a. số từng nhóm (ghép = 1 mã web + 1 mã chỉ có trên HRM; giờ = 07 + 08)');
 eq(Dm.nghiSub, { chon: 1, may: 3, xong: 1 }, 'L3b. Nghỉ & x2: anh phải chọn 1 · máy làm 3 · đã khớp 1');
 ok(!Q.ngay.some((N) => N.dong.some((z) => z.r === rChot || z.r === rNay || z.r === rToi)), 'L3c. dòng ngày đã chốt / hôm nay / chưa tới không vào');
 // mọi dòng còn chỗ chưa chọn nằm ở ít nhất một nhóm việc (không tính Nghỉ & x2) — không sót
@@ -121,7 +121,7 @@ ok(!Q.ngay.some((N) => N.dong.some((z) => z.r === rQuen && z.nhom.size)), 'L4n. 
 ok(dongOf(Q, rQuen).buGio.length === 1 && dongOf(Q, rNghi).buGio.length === 0, 'L4o. ô tím bù giờ nhận đúng');
 
 // ---- L5. lọc một người
-{ const D = demLoai(Q, { ai: '904', can: CAN_GHEP }); eq(D, { ghep: 0, ca_hrm: 0, ca_web: 0, gio: 2, nghi: 0, phat: 0, dinh: null, tra: 0, nghiSub: { chon: 0, may: 0, xong: 0 }, gioMay: 0 }, 'L5a. lọc 904: chỉ còn Giờ 2, Định biên không theo người'); }
+{ const D = demLoai(Q, { ai: '904', can: CAN_GHEP }); eq(D, { ghep: 0, ca_hrm: 0, ca_web: 0, gio: 2, nghi: 0, phat: 0, dinh: null, tra: 0, nghiSub: { chon: 0, may: 0, xong: 0 }, gioMay: 0, nhChua: 0, nhTat: 0 }, 'L5a. lọc 904: chỉ còn Giờ 2, Định biên không theo người'); }
 { const D = demLoai(Q, { ai: 'TV12', can: CAN_GHEP }); ok(D.ghep === 1 && D.gio === 0 && D.dinh === null, 'L5b. lọc mã web chưa ghép: Ghép 1'); }
 { const D = demLoai(Q, { ai: '999', can: CAN_GHEP }); ok(Object.entries(D).every(([k, v]) => (k === 'dinh' ? v === null : k === 'nghiSub' ? !v.chon && !v.may && !v.xong : v === 0)), 'L5c. người không có việc: mọi nút 0'); }
 eq(dsLoai(Q, 'phat', { ai: '999' }), [], 'L5d. danh sách trống khi người không có việc ở nhóm');
@@ -169,7 +169,38 @@ eq(hopLoai(Q, 'gio'), { ngay: [], n: 0, xam: [], chua: 0 }, 'L6l. nhóm không c
   ok(s === soSanh(JSON.parse(J(ds))) && s === soSanh([...ds].reverse()), 'L7d. cùng số liệu → cùng dấu (không phụ thuộc thứ tự)');
   const doiTien = JSON.parse(J(ds)); doiTien[0].viec[0].tien += 1000;
   const doiKhoa = JSON.parse(J(ds)); doiKhoa[1].khoa = [...doiKhoa[1].khoa, 'bla:1:20261207:1'];
-  ok(soSanh(doiTien) !== s && soSanh(doiKhoa) !== s && soSanh(ds.slice(1)) !== s, 'L7e. đổi tiền / đổi khoá / mất dòng → dấu khác'); }
+  ok(soSanh(doiTien) !== s && soSanh(doiKhoa) !== s && soSanh(ds.slice(1)) !== s, 'L7e. đổi tiền / đổi khoá / mất dòng → dấu khác');
+  // người khác đổi cách chọn mà không sinh việc máy (vd Giữ phạt HRM → Anh tự sửa trên HRM): việc + khoá như cũ, chỉ chữ cách chọn khác → dấu khác (rà soát 31/12)
+  const doiChu = JSON.parse(J(ds)); doiChu[0].chu = `${doiChu[0].chu || ''} · Anh tự sửa trên HRM`;
+  ok(typeof ds[0].chu === 'string' && soSanh(doiChu) !== s, `L7f. đổi cách đã chọn (chữ) → dấu khác (${J(ds[0].chu)})`); }
+
+// ---- L8. ca Nghỉ hẳn Chủ chưa chọn tiền (ctx.nh = app_cv_nghi_han_ds của ngày; trangNgay đếm n.nh → ngày Cần xử lý, máy chủ chặn Chốt ngày):
+//      vào Nghỉ & x2 › Anh phải chọn; ca đã chọn tiền ở lại (✓ Đã chọn + Đổi) nhưng không đếm; ngày chỉ có ca nghỉ hẳn vẫn hiện (rà soát 31/12)
+{ const NHx = [{ id: 71, date: D1, code: '912', name: 'Nhân viên Mười Hai', employee_id: 912, shift: 'Tối', branch: 'LHP', ca: 'Tối', gio: 5.5, nh_chon: null, da_duyet: true },
+    { id: 72, date: D1, code: '913', name: 'Nhân viên Mười Ba', employee_id: 913, shift: 'Sáng', branch: 'ĐK', ca: 'Sáng', gio: 5.75, nh_chon: 'phat', da_duyet: true },
+    { id: 73, date: D9, code: '912', name: 'Nhân viên Mười Hai', employee_id: 912, shift: 'Sáng', branch: 'HS', ca: 'Sáng', gio: 5.75, nh_chon: null, da_duyet: true },
+    { id: 74, date: D3, code: '914', name: 'Nhân viên Mười Bốn', employee_id: 914, shift: 'Sáng', branch: 'HS', ca: 'Sáng', gio: 5.75, nh_chon: null, da_duyet: true }];   // ngày 06 đã chốt: không vào
+  const cx0 = ctxOf(), cx = (d) => ({ ...cx0(d), nh: NHx.filter((x) => x.date === d) });
+  const Qn = quetLoai({ B, ctx: cx, tt: MUC, T: null, ds: DS, homNay: HOM, docs: null }), N1 = Qn.ngay.find((N) => N.d === D1), N9 = Qn.ngay.find((N) => N.d === D9);
+  ok(J(N1.nh.map((x) => x.id)) === '[71,72]' && J(N9.nh.map((x) => x.id)) === '[73]' && N9.t.trang === 'can_xu_ly' && !Qn.ngay.some((N) => N.nh.some((x) => x.id === 74)),
+    `L8a. ca nghỉ hẳn theo ngày; ngày 09 chỉ có ca nghỉ hẳn chưa chọn → Cần xử lý; ngày đã chốt không vào (${J(Qn.ngay.map((N) => [N.d, N.t.trang, N.nh.map((x) => x.id)]))})`);
+  const Dn = demLoai(Qn, { can: CAN_GHEP });
+  ok(Dn.nghiSub.chon === 3 && Dn.nghiSub.may === 3 && Dn.nghi === 6 && Dn.nhChua === 2 && Dn.nhTat === 3 && Dn.ca_hrm === 1 && Dn.gio === 2,
+    `L8b. Nghỉ & x2: anh phải chọn 1 dòng + 2 ca nghỉ hẳn chưa chọn = 3; nút nhóm 6; nhóm khác không đổi (${J(Dn)})`);
+  const Lc = dsLoai(Qn, 'nghi', { sub: 'chon' });
+  ok(J(Lc.map((N) => [N.d, N.dong.length, N.nh.map((x) => x.id)])) === J([[D1, 1, [71, 72]], [D9, 0, [73]]]),
+    `L8c. phần Anh phải chọn: ngày 07 (1 dòng + 2 ca nghỉ hẳn, ca đã chọn ở lại) · ngày 09 chỉ ca nghỉ hẳn (${J(Lc.map((N) => [N.d, N.dong.length, N.nh.map((x) => x.id)]))})`);
+  ok(dsLoai(Qn, 'nghi', { sub: 'may' }).every((N) => !N.nh.length) && dsLoai(Qn, 'gio').every((N) => !N.nh.length), 'L8d. ca nghỉ hẳn chỉ ở Nghỉ & x2 › Anh phải chọn');
+  const D12 = demLoai(Qn, { ai: '912' }), L12 = dsLoai(Qn, 'nghi', { ai: '912', sub: 'chon' });
+  ok(D12.nghiSub.chon === 2 && D12.nhTat === 2 && J(L12.map((N) => [N.d, N.dong.length, N.nh.map((x) => x.id)])) === J([[D1, 0, [71]], [D9, 0, [73]]]) && nguoiNh({ code: '', employee_id: 915 }) === 'e915',
+    `L8e. lọc người 912: 2 ca nghỉ hẳn, chỉ ca của người đó; không mã thì mã số web (${J(L12.map((N) => [N.d, N.nh.map((x) => x.id)]))})`);
+  const P = nguoiLoai(Qn, { can: CAN_GHEP }), p12 = P.find((x) => x.g === '912');
+  ok(!!p12 && p12.n === 2 && p12.ten === 'Nhân viên Mười Hai' && !P.some((x) => x.g === '913'), `L8f. ô Nhân viên có người chỉ còn ca nghỉ hẳn chưa chọn (2 việc); ca đã chọn không tính (${J(p12)})`);
+  // KHÔNG SÓT: tổng chỗ phải chọn của các trang ngày (Cần · N = chỗ chưa chọn + ca nghỉ hẳn chưa chọn) = tổng ở thẻ (chỗ chưa chọn của dòng + định biên + ca nghỉ hẳn)
+  const ngayCong = Qn.ngay.reduce((a, N) => a + (Number(N.t.n?.chon) || 0) + (Number(N.t.n?.nh) || 0), 0);
+  const theCong = Qn.ngay.reduce((a, N) => a + N.dong.reduce((b, z) => b + z.x.cho.filter((q) => !q.xong).length, 0) + N.db.filter((y) => !y.db.ok).length, 0) + Dn.nhChua;
+  ok(ngayCong === theCong && ngayCong > 0, `L8g. không sót: trang ngày cộng lại ${ngayCong} = thẻ ${theCong}`);
+  eq(hopLoai(Qn, 'nghi'), hopLoai(Q, 'nghi'), 'L8h. ca nghỉ hẳn không vào hộp gửi máy (không phải việc máy)'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

@@ -3,7 +3,7 @@
 // Mỗi dòng có đúng các nút chọn của trang ngày (nutChon / nutHoan — cùng khoá lưu app_bc_hrm_xong); ô tím việc máy chỉ xem (bỏ tích ở trang ngày).
 // Trang gọi: pages/bang_luong_ngay.js (thẻ #bln-xem-loai, vùng #blo).
 import { GIO_HOI, chuThieu, ghiChu, soHrm } from './bln_ngay_tinh.js?v=2026.12.30.4';
-import { nutChon, nutHoan } from './bln_ngay.js?v=2026.12.30.4';
+import { nhHtml, nutChon, nutHoan } from './bln_ngay.js?v=2026.12.30.4';
 import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, nguoiCua, nguoiLoai } from './bln_loai_tinh.js?v=2026.12.30.4';
 import { html } from './ui.js?v=2026.12.30.4';
 
@@ -84,9 +84,13 @@ const xlO = (z, d, o) => { const { x } = z, khoa = o.khoaThang || z.khoa, da = [
 const COL = [12, 22, 12, 27, 27];
 const dongHtml = (z, d, o) => html`<tr class="blo-dong" data-dong="${z.dong}" data-d="${d}" data-nv="${z.r.code}"><td>${z.r.cs} · ${z.r.ca || 'không theo ca'}</td><td>${tenO(z.r)}</td>
   <td class="so">${gioO(z.r)}</td><td>${lyO(z)}</td><td class="bln-xl">${xlO(z, d, o)}</td></tr>`;
-const ngayDau = (N) => html`<div class="blo-ngay-dau"><strong>${thuNgay(N.d)}</strong>${N.san ? '' : html`<span class="mo">${N.vi}</span>`}<a href="#" data-den="${N.d}">Mở ngày ${dm(N.d)}</a></div>`;
-const bangDong = (N, o) => html`<section class="blo-ngay" data-d="${N.d}">${ngayDau(N)}<div class="bln-cuon blo-cuon"><table class="blo-t"><colgroup>${COL.map((w) => html`<col style="width:${w}%">`)}</colgroup>
-  <thead><tr><th>Cơ sở · ca</th><th>Nhân viên</th><th>Giờ web / HRM</th><th>Lý do</th><th>Xử lý</th></tr></thead><tbody>${N.dong.map((z) => dongHtml(z, N.d, o))}</tbody></table></div></section>`;
+// đầu ngày: thứ ngày · trạng thái (ngày chưa sẵn sàng) · sổ máy chưa đọc (chưa biết dòng nào máy đã nhận việc — rà soát 31/12) · Mở ngày
+const ngayDau = (N) => html`<div class="blo-ngay-dau"><strong>${thuNgay(N.d)}</strong>${N.san ? '' : html`<span class="mo">${N.vi}</span>`}${N.canDoc
+  ? html`<span class="${N.docLoi ? 'cam' : 'mo'}" data-docmay="${N.docLoi ? 'loi' : 'dang'}">${N.docLoi ? 'Chưa đọc được sổ máy của ngày — dòng máy đã nhận việc chưa hiện khoá; anh tải lại trang' : 'Đang đọc sổ máy của ngày…'}</span>` : ''}<a href="#" data-den="${N.d}">Mở ngày ${dm(N.d)}</a></div>`;
+// một ngày của nhóm: khung Nghỉ hẳn của ngày (nhóm Nghỉ & x2 › Anh phải chọn — đúng khung + nút của trang ngày) + bảng dòng
+const bangDong = (N, o) => html`<section class="blo-ngay" data-d="${N.d}">${ngayDau(N)}${N.nh?.length ? nhHtml({ ctx: { nh: N.nh }, tt: {}, khoaThang: o.khoaThang, chu: o.chu, nhDoi: o.nhDoi, nhId: `blo-nh-${N.d}`, gon: true }) : ''}${N.dong.length
+  ? html`<div class="bln-cuon blo-cuon"><table class="blo-t"><colgroup>${COL.map((w) => html`<col style="width:${w}%">`)}</colgroup>
+  <thead><tr><th>Cơ sở · ca</th><th>Nhân viên</th><th>Giờ web / HRM</th><th>Lý do</th><th>Xử lý</th></tr></thead><tbody>${N.dong.map((z) => dongHtml(z, N.d, o))}</tbody></table></div>` : ''}</section>`;
 // định biên: Ca · cơ sở | Định biên | Có mặt (HRM · trả ngoài · thử việc · nghỉ việc · chờ file) | Lệch | Xử lý
 const dbDong = (N, y, o) => { const x = y.db, lech = x.st === 'thieu' ? `thiếu ${-x.diff}` : `thừa ${x.diff}`;
   const phan = [`HRM ${x.hrm}`, x.tm ? `trả ngoài ${x.tm}` : '', x.tv ? `thử việc ${x.tv}` : '', x.nv ? `nghỉ việc ${x.nv}` : '', x.ch ? `chờ file ${x.ch}` : ''].filter(Boolean).join(' · ');
@@ -112,7 +116,7 @@ const GIAI = {
   ca_hrm: 'Web ghi đi làm mà HRM không có ca — gồm cả quên chấm công (HRM có lịch, không chấm, tự phạt 200.000đ). Mỗi dòng chọn: máy bù cả ca · thử việc · nghỉ việc · anh tự thêm trên HRM.',
   ca_web: 'HRM có công mà web không ghi đi làm · web ghi nghỉ mà HRM vẫn có công · chấm ở cơ sở / ca khác. Máy không sửa nhóm này — anh chọn trên web hoặc tự sửa trên HRM.',
   gio: `Giờ tính lương web và HRM lệch từ ${GIO_HOI} giờ trở lên (lệch ít hơn mà đủ giờ vào / ra thì tự theo HRM), hoặc thiếu giờ vào / ra mà máy không bù được. Quên check out / check in máy tự bù khi Chốt ngày — chỉ hiện ở dưới để anh xem, không phải bấm.`,
-  nghi: 'Mỗi dòng là một người của ca có người nghỉ / làm hộ x2 — lý do nghỉ, ai làm thay, x2 ghi dưới tên. Luật nghỉ, x2, trừ, phạt vẫn chốt ở Duyệt theo buổi — nhóm này chỉ soát với HRM và bấm cách xử lý như trang ngày. Dòng ở đây cũng nằm ở nhóm việc của nó; bấm ở chỗ nào cũng lưu chung.',
+  nghi: 'Mỗi dòng là một người của ca có người nghỉ / làm hộ x2 — lý do nghỉ, ai làm thay, x2 ghi dưới tên. Luật nghỉ, x2, trừ, phạt vẫn chốt ở Duyệt theo buổi — nhóm này chỉ soát với HRM và bấm cách xử lý như trang ngày. Dòng ở đây cũng nằm ở nhóm việc của nó; bấm ở chỗ nào cũng lưu chung. Ca Nghỉ hẳn (duyệt ở Duyệt theo buổi — người đó đã Ngừng làm, chưa phạt, chưa trừ): Chủ chọn tiền cả ca ở phần Anh phải chọn — Phạt 200.000đ · Trừ cả ca (đủ giờ lịch của ca) · Không trừ, như trang ngày; còn ca chưa chọn thì chưa Chốt ngày được.',
   phat: 'HRM tự phạt · phạt lệch · phạt hai lần · phạt ở ca khác · phiếu HRM có mà web không có · việc máy bỏ qua.',
   dinh: 'Ca thừa hoặc thiếu người so với định biên (đếm người theo HRM + trả ngoài + thử việc + nghỉ việc + ca chờ file). Anh xem rồi bấm Đồng ý từng ca.',
   tra: 'Ca trả lương tiền mặt ngoài HRM mà chưa có nơi trả, hoặc trả ngoài mà HRM cũng có công. Ghép phiếu chi / quản lý tổng trả ngoài làm ở Duyệt theo buổi › Trả tiền mặt.',
@@ -120,7 +124,7 @@ const GIAI = {
 const SUB = [['chon', 'Anh phải chọn'], ['may', 'Máy làm sau khi Chốt ngày'], ['xong', 'Đã khớp / không phải làm']];
 
 // ---- thẻ "Theo loại việc". o = { Q (quetLoai), k (nhóm đang xem), ai (người đang lọc | null), sub (phần của Nghỉ & x2), ghep: { html (khung ghép mã của trang),
-//      can (canGhep().can), le (canGhep().le) }, chu (Chủ), khoaThang (tháng đã Chốt tháng — chỉ xem), ml ('12/2026') }
+//      can (canGhep().can), le (canGhep().le) }, chu (Chủ), khoaThang (tháng đã Chốt tháng — chỉ xem), ml ('12/2026'), nhDoi (Set id ca Nghỉ hẳn Chủ đang bấm Đổi) }
 export function loaiHtml(o) {
   const { Q, k, ai = null, sub = 'chon', ghep = {}, chu = false, khoaThang = false, ml = '' } = o, can = ghep.can || [];
   const D = demLoai(Q, { ai, can }), P = nguoiLoai(Q, { can, giu: ai }), p = ai == null ? null : P.find((x) => x.g === ai) || { g: ai, ma: ai, ten: '', n: 0 };
@@ -135,7 +139,8 @@ export function loaiHtml(o) {
   const ai2 = p ? ` · ${p.ma || p.g}${p.ten ? ` – ${p.ten}` : ''}` : '';
   let tieu;
   if (k === 'dinh') { const nOk = L.reduce((a, N) => a + N.db.filter((y) => y.db.ok).length, 0); tieu = `${TEN.dinh} · ${D.dinh ?? 0} ca chưa đồng ý${nOk ? ` · ${nOk} đã đồng ý` : ''} · ${L.length} ngày`; }
-  else if (k === 'nghi') { const tat = D.nghiSub.chon + D.nghiSub.may + D.nghiSub.xong; tieu = `${TEN.nghi}${ai2} · ${tat} dòng tháng ${ml} · ${D.nghi} còn việc`; }
+  else if (k === 'nghi') { const tat = D.nghiSub.chon - D.nhChua + D.nghiSub.may + D.nghiSub.xong;
+    tieu = `${TEN.nghi}${ai2} · ${tat} dòng tháng ${ml}${D.nhTat ? ` · ${D.nhTat} ca nghỉ hẳn${D.nhChua ? ` (${D.nhChua} chưa chọn tiền)` : ''}` : ''} · ${D.nghi} còn việc`; }
   else if (k === 'ghep') tieu = `${TEN.ghep}${ai2} · ${can.filter((c) => ai == null || nguoiCua(c) === ai).length} mã web chưa ghép${mo ? ` · ${mo} dòng mã chỉ có trên HRM` : ''}`;
   else tieu = `${TEN[k] || k}${ai2} · ${mo} dòng còn phải chọn${nDong - mo ? ` · ${nDong - mo} đã chọn` : ''} · ${L.length} ngày`;
   const khac = p ? NHOM.filter(([kk]) => kk !== k && kk !== 'dinh' && soNut(kk) > 0).map(([kk, t]) => `${t} ${soNut(kk)}`) : [];
@@ -146,7 +151,7 @@ export function loaiHtml(o) {
     ? html`<div class="st-meta" id="blo-dang-loc">Đang lọc một người.${khac.length ? ` Việc khác của người này: ${khac.join(' · ')}.` : ''} Nhóm Định biên tính theo ca nên mờ khi lọc người.</div>` : ''}${khoaThang
     ? html`<div class="st-meta">Tháng đã Chốt tháng — chỉ xem.</div>` : ''}</div>${may}</div>`;
   const subNut = k === 'nghi' ? html`<div class="blo-sub" id="blo-sub">Hiện: ${SUB.map(([s, t]) => html`<button type="button" data-sub="${s}" class="${s === sub ? 'on' : ''}" aria-pressed="${s === sub}">${t} ${D.nghiSub[s]}</button>`)}</div>` : '';
-  const ko = { khoaThang };
+  const ko = { khoaThang, chu, nhDoi: o.nhDoi };
   const ds = k === 'dinh' ? L.map((N) => bangDb(N, ko)) : L.map((N) => bangDong(N, ko));
   const trong = !L.length ? html`<div class="blo-trong" id="blo-trong">${k === 'dinh' && ai != null ? 'Định biên tính theo ca — bỏ lọc nhân viên để xem.'
     : p ? 'Người này không có việc ở nhóm này.' : k === 'nghi' ? 'Không có dòng nào ở phần này.' : 'Không còn việc ở nhóm này.'}</div>` : '';

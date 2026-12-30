@@ -391,14 +391,15 @@ const chotThanh = ({ d, khoaThang }, t) => html`<div class="bln-chot-thanh" id="
 //      Phạt 200.000đ · Trừ cả ca (đủ giờ lịch của ca) · Không trừ. FULL TIME nằm ở hai phiếu = MỘT ca, chọn một lần (anh chốt "Một ca, tính một lần").
 //      o.ctx.nh = phần tử app_cv_nghi_han_ds của ngày; o.nhDoi = Set id ca Chủ đang bấm Đổi. Quản lý tổng chỉ xem ("Chờ Chủ chọn"); ngày / tháng đã chốt chỉ xem.
 //      Còn ca chưa chọn thì ngày Cần xử lý, nút Chốt ngày tắt (trangNgay đếm n.nh; máy chủ cũng chặn Chốt ngày).
+//      Thẻ Theo loại việc (nhóm Nghỉ & x2) vẽ lại đúng khung này cho từng ngày: o.nhId = id riêng của khung, o.gon = bỏ đoạn giải thích (đã ghi ở đầu nhóm).
 const NH_CHON = { phat: 'Phạt 200.000đ', tru: 'Trừ cả ca', khong: 'Không trừ' };
 const caNh = (x) => { const c = String(x.ca || x.shift || ''), p = (x.parts || []).map((y) => y.shift).filter(Boolean);
   return `${/^(ca\b|full time)/i.test(c) ? c : `Ca ${c}`}${x.ft && p.length > 1 ? ` (${p.join(' + ')})` : ''}`; };
 const chonNh = (x, k) => (k === 'tru' ? `${NH_CHON.tru} (${h2(x.gio)} giờ)` : NH_CHON[k] || k);
-const nhHtml = (o) => { const L = Array.isArray(o.ctx?.nh) ? o.ctx.nh : []; if (!L.length) return '';
+export const nhHtml = (o) => { const L = Array.isArray(o.ctx?.nh) ? o.ctx.nh : []; if (!L.length) return '';
   const khoa = !!o.tt?.chot || !!o.khoaThang, con = L.filter((x) => !x.nh_chon).length;
-  return html`<div class="bln-nh${con ? '' : ' xong'}" id="bln-nh" data-con="${con}"><h3>Nghỉ hẳn — Chủ chọn tiền ca này${con ? ` · còn ${con} ca chưa chọn` : ' · đã chọn hết'}</h3>
-    <div class="st-meta">Duyệt "Nghỉ hẳn" ở Duyệt theo buổi đã cho người này Ngừng làm từ ngày của ca, chưa phạt, chưa trừ. Chủ chọn một cách cho cả ca: <b>Phạt 200.000đ</b> · <b>Trừ cả ca</b> (trừ đủ giờ lịch của ca) · <b>Không trừ</b>. Ca FULL TIME nằm ở hai phiếu vẫn là một ca, tính một lần. Còn ca chưa chọn thì chưa Chốt ngày được.</div>
+  return html`<div class="bln-nh${con ? '' : ' xong'}" id="${o.nhId || 'bln-nh'}" data-con="${con}"><h3>Nghỉ hẳn — Chủ chọn tiền ca này${con ? ` · còn ${con} ca chưa chọn` : ' · đã chọn hết'}</h3>
+    ${o.gon ? '' : html`<div class="st-meta">Duyệt "Nghỉ hẳn" ở Duyệt theo buổi đã cho người này Ngừng làm từ ngày của ca, chưa phạt, chưa trừ. Chủ chọn một cách cho cả ca: <b>Phạt 200.000đ</b> · <b>Trừ cả ca</b> (trừ đủ giờ lịch của ca) · <b>Không trừ</b>. Ca FULL TIME nằm ở hai phiếu vẫn là một ca, tính một lần. Còn ca chưa chọn thì chưa Chốt ngày được.</div>`}
     ${L.map((x) => { const doi = !!o.nhDoi?.has(String(x.id)), sua = !!o.chu && !khoa && !!x.da_duyet && (!x.nh_chon || doi);
       return html`<div class="bln-nh-dong" data-nh="${x.id}" data-chon="${x.nh_chon || ''}"><div class="ten"><strong>${x.code} – ${x.name}</strong> · ${caNh(x)} ${x.branch || ''} · nghỉ hẳn${x.da_duyet ? ' (đã cho Ngừng làm)' : ''}</div>
         <div class="nut">${sua ? html`${['phat', 'tru', 'khong'].map((k) => html`<button type="button" class="btn sm${x.nh_chon === k ? '' : ' secondary'}" data-nhchon="${k}" data-nhid="${x.id}" aria-pressed="${x.nh_chon === k}">${chonNh(x, k)}</button>`)}${doi ? html`<button type="button" class="bln-lk" data-nhhuy="${x.id}">Huỷ</button>` : ''}`
