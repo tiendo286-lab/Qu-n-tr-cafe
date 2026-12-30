@@ -6,7 +6,7 @@ Vùng khoá 2 (phần lương: đổi cơ sở, duyệt x2) — đã báo anh tr
 
 ## Anh đã chốt (30/12)
 1. Chốt ca / đối soát ca thêm được người thử việc chỉ bằng tên (đã có từ web 2026.12.30.1 — nhóm "Người ngoài / thử việc").
-2. Ở **Duyệt theo buổi**, người duyệt (Chủ, Quản lý tổng, và một người anh chỉ định thêm — tên không ghi trong kho) có nút **"Tạo tài khoản cho người này"** cạnh người thử việc chưa có tài khoản.
+2. Ở **Duyệt theo buổi**, người duyệt (Chủ, Quản lý tổng — người thứ ba anh nêu dùng tài khoản Chủ, anh xác nhận 30/12, nên không phải mở thêm quyền) có nút **"Tạo tài khoản cho người này"** cạnh người thử việc chưa có tài khoản.
 3. **Luôn hiện tổng số buổi đã làm mà chưa có tài khoản** (thử việc 2 ngày rồi mới có tài khoản).
 4. Nút **"Đã nghỉ việc"** khi người thử việc bỏ ngang: không hiện ở danh sách chờ tạo tài khoản và danh sách chọn người nữa; buổi đã làm giữ nguyên (anh sửa chữ: không phải "Cho nghỉ").
 5. Mẫu đã xem: khung vàng "Người thử việc chưa có tài khoản" ở đầu trang + nút ở dòng tên trong từng ca.
@@ -29,5 +29,4 @@ Vùng khoá 2 (phần lương: đổi cơ sở, duyệt x2) — đã báo anh tr
 
 ## Còn phải làm trước khi lên web
 - Tệp SQL: `app_tv_ds`, `app_tv_tao` (đổi hồ sơ gọn thành nhân viên + tạo tài khoản qua đường cấp mật khẩu hiện có), `app_tv_nghi`.
-- Người thứ ba được duyệt (ngoài Chủ / Quản lý tổng): trang Duyệt theo buổi hiện chỉ cho 2 vai này vào — cần anh chọn cách cho người đó.
 - Bài thử phần lương (vùng khoá 2) + bài thử mới cho khung thử việc.
