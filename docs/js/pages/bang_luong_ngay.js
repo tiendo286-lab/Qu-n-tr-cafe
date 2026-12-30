@@ -235,7 +235,9 @@ export async function render({ params, me }) {
     <div id="bln-viecw">${viecNayHtml(TT, { coChot: !loiBT && !khoaThang, homNay })}</div><div class="bln-box" id="bln-daiw">${daiHtml(TT, ngay, homNay)}</div><div id="bln-ngayw">${ngayO()}</div>`;
   // ---- thẻ Theo loại việc: quét mọi ngày chưa chốt đã qua (QL = quetLoai — dùng nguyên xuLy / định biên / sổ máy của trang ngày), vẽ nhóm đang xem
   const loaiTinh = () => { QL = B ? quetLoai({ B, ctx: ctxNgay, tt: MUC, T: TT, ds, homNay, docs: DOC }) : null; };
-  const loaiNoi = () => { loaiTinh(); const g = canGhep(W, L, G); if (!loaiK) loaiK = nhomDau(demLoai(QL, { ai: loaiAi, can: g.can }));   // vào thẻ: nhóm đầu tiên còn việc
+  // mở nhóm Nghỉ & x2: "Anh phải chọn" trống mà máy còn việc → mở thẳng "Máy làm sau khi Chốt ngày" (số trên nút nhóm = hai phần cộng lại)
+  const subDau = () => { const s = demLoai(QL, { ai: loaiAi }).nghiSub; return !s.chon && s.may ? 'may' : 'chon'; };
+  const loaiNoi = () => { loaiTinh(); const g = canGhep(W, L, G); if (!loaiK) { loaiK = nhomDau(demLoai(QL, { ai: loaiAi, can: g.can })); if (loaiK === 'nghi') loaiSub = subDau(); }   // vào thẻ: nhóm đầu tiên còn việc
     return loaiHtml({ Q: QL, k: loaiK, ai: loaiAi, sub: loaiSub, ghep: { html: loaiK === 'ghep' ? ghepHtml({ W, L, G, ml, sua: true }) : '', can: g.can, le: g.le }, chu, khoaThang, ml }); };
   const loaiTab = () => { if (!B) return html`<div class="st-meta" id="bln-trong">Chưa có bảng ca của tháng ${ml}.</div>`;
     return html`${loiBT ? html`<div class="alert error" id="bln-bt-loi">Chưa lấy được trạng thái chốt ngày (${loiBT}) — anh tải lại trang.</div>` : ''}<div class="bln-box" id="bln-loaiw">${loaiNoi()}</div>`; };
@@ -474,7 +476,7 @@ export async function render({ params, me }) {
             ? ` Dừng ở ngày ${sai}` : ''}${doi ? ` Dừng ở ngày ${dmN(doi)}: số liệu vừa đổi (có người sửa, hoặc file HRM mới) — em đã tải lại, anh xem lại rồi mở hộp lần nữa.` : ''}</div>`);
           $('#blo-gui-kq')?.scrollIntoView({ block: 'nearest' }); }); };
       $('#bln').addEventListener('click', async (ev) => { const t = ev.target; if (xem !== 'loai' || !t.closest('#blo')) return;
-        const nl = t.closest('button[data-loai]'); if (nl) { if (nl.disabled) return; loaiK = nl.dataset.loai; loaiSub = 'chon'; diaChi(); veLoai(); return; }
+        const nl = t.closest('button[data-loai]'); if (nl) { if (nl.disabled) return; loaiK = nl.dataset.loai; loaiSub = loaiK === 'nghi' ? subDau() : 'chon'; diaChi(); veLoai(); return; }
         const ns = t.closest('button[data-sub]'); if (ns) { loaiSub = ns.dataset.sub; diaChi(); veLoai(); return; }
         if (t.closest('#blo-bo')) { loaiAi = null; diaChi(); veLoai(); return; }
         const bc = t.closest('button[data-chon], button[data-hoan]'); if (bc) { await bamChon(bc, veLoai); return; }

@@ -125,6 +125,10 @@ export default async ({ sleep, out }) => {
     // ================= L5. hộp "Cho máy sửa cả loạt" ở nhóm Nghỉ & x2 =================
     nut('nghi')?.click(); await wait(() => $('#blo')?.dataset.k === 'nghi', 30); await sleep(200);
     ok($$('#blo-sub button[data-sub]').map((b) => txt(b)).join('|') === 'Anh phải chọn 0|Máy làm sau khi Chốt ngày 3|Đã khớp / không phải làm 1', `L5a. Nghỉ & x2: ba phần (${$$('#blo-sub button').map(txt).join(' | ')})`);
+    ok($('#blo-sub button[data-sub="may"]')?.classList.contains('on') && !$('#blo-sub button[data-sub="chon"]')?.classList.contains('on') && !$('#blo-trong'),
+      `L5a2. "Anh phải chọn" 0 dòng → mở thẳng "Máy làm sau khi Chốt ngày", không để danh sách trống (${$('#blo-sub button.on') ? txt($('#blo-sub button.on')) : 'không nút nào'})`);
+    $('#blo-sub button[data-sub="chon"]')?.click(); await wait(() => $('#blo-sub button[data-sub="chon"]')?.classList.contains('on'), 30); await sleep(200);
+    ok(!!$('#blo-trong'), 'L5a3. vẫn bấm xem được "Anh phải chọn" (trống)');
     $('#blo-sub button[data-sub="may"]')?.click(); await wait(() => $('#blo-sub button[data-sub="may"]')?.classList.contains('on'), 30); await sleep(200);
     ok([H, A, B].every((e) => dong(D, e)) && !dong(D, N) && !!dong(D, A)?.querySelector('.blo-tim') && !dong(D, A)?.querySelector('input'), `L5b. phần "Máy làm sau khi Chốt ngày": H, A, B; ô tím chỉ xem, không ô tích (${$$('#blo tr.blo-dong').map((x) => x.dataset.nv).join(',')})`);
     tran('L8d');
