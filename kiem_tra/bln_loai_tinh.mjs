@@ -288,5 +288,49 @@ eq(hopLoai(Q, 'gio'), { ngay: [], n: 0, xam: [], chua: 0 }, 'L6l. nhóm không c
   { const { Qx, S } = chay({ khoa: [{ dong: dh, ks: [] }], may: [so({ trang: 'huy' })] }), H = hopLoai(Qx, 'nghi');
     ok(S.ds.some((y) => y.r === rHo) && H.ngay.some((N) => N.ds.some((y) => y.r === rHo)), `L16. dòng khoá có việc mới → hộp mời giống trang ngày (${J(H.ngay.map((N) => N.ds.map((y) => y.r.code)))})`); } }
 
+// ---- L17–L19 (rà soát lần 4): việc máy LỖI · lý do Mở lại dòng chỉ cho dòng còn khoá · việc trong sổ mà dòng nay không cần
+{ const dn = dongOf(Q, rNghi).dong, dh = dongOf(Q, rHo).dong, dq = dongOf(Q, rQuen).dong, M2 = new Map(MUC); M2.set(D1, { ...MUC.get(D1), may: { tong: 1 } });
+  const so = (o = {}) => ({ id: 31, k: 'x2:71', loai: 'cong', nguon: 'x2', e: 907, ma: '907', ten: 'Nhân viên Bảy', ngay: D1, ca: 'Tối', cs: 'LHP', tien: 99000, gc: 'ghi chú thử', trang: 'cho', som: true, dong: dh, ...o });
+  const chay = (doc) => { const cx = ctxOf(new Set()), dc = { ls: [], khoa: [], may: [], ...doc }, Qx = quetLoai({ B, ctx: cx, tt: M2, T: TT(cx), ds: DS, homNay: HOM, docs: new Map([[D1, dc]]) });
+    return { Qx, S: suaSom({ d: D1, rows: rowsOf(D1), ctx: cx(D1), doc: dc }), H: (k) => hopLoai(Qx, k) }; };
+  const sub = (Qx, s) => tenDs(dsLoai(Qx, 'nghi', { sub: s })).filter((t) => t.startsWith('07:'));
+  const ids = (L) => (L || []).map((s) => s.id).join();
+  // L17. việc máy LỖI cùng số (Chốt ngày để nguyên, máy không tự làm lại — Chủ bấm Thử lại): dòng ở "Máy làm sau khi Chốt ngày", đếm ở nút phần + ô Nhân viên
+  //      (trước: xếp như máy đã làm → "Đã khớp / không phải làm", không đếm)
+  for (const [ten, doc] of [['ngày Mở lại, việc Chốt ngày lỗi (dòng không khoá)', { may: [so({ trang: 'loi', som: false, loi: 'HRM báo lỗi' })] }],
+    ['việc gửi sớm lỗi (dòng khoá)', { khoa: [{ dong: dh, ks: [] }], may: [so({ trang: 'loi', loi: 'HRM báo lỗi' })] }]]) {
+    const { Qx, S, H } = chay(doc), z = dongOf(Qx, rHo), D = demLoai(Qx, { can: [] }), mayAll = tenDs(dsLoai(Qx, 'nghi', { sub: 'may' }));
+    ok(z.vt?.get('x2:71')?.tt === 'loi' && z.loi === true && z.conMay && !z.conViec && sub(Qx, 'may').includes('07:907') && !sub(Qx, 'xong').includes('07:907'),
+      `L17a. ${ten}: việc lỗi → "Máy làm…" (${J({ tt: z.vt?.get('x2:71')?.tt, loi: z.loi, may: sub(Qx, 'may'), xong: sub(Qx, 'xong') })})`);
+    ok(D.nghiSub.may === mayAll.length && mayAll.includes('07:907') && nguoiLoai(Qx, { can: [] }).some((p) => p.g === '907'), `L17b. ${ten}: đếm ở nút phần + ô Nhân viên (${J(D.nghiSub)})`);
+    ok(!S.ds.some((y) => y.r === rHo) && !S.xung.some((y) => y.r === rHo) && !H('nghi').ngay.some((N) => N.ds.some((y) => y.r === rHo)), `L17c. ${ten}: không mời gửi sớm lại việc lỗi`); }
+  // L17d. hoàn lại LỖI của việc dòng nay không còn (phiếu trừ cũ) — Chốt ngày để nguyên, chỉ Thử lại → dòng chưa xong phần máy, ô Xử lý ghi riêng (z.loiS), không vào z.bo
+  { const { Qx } = chay({ may: [so({ trang: 'da_lam', som: false }), so({ id: 41, k: 'tru:99', loai: 'tru', nguon: 'tru', tien: 5000, trang: 'loi_xoa', som: false, loi: 'HRM báo lỗi' })] }), z = dongOf(Qx, rHo);
+    ok(z.loi === true && ids(z.loiS) === '41' && !ids(z.bo) && z.vt?.get('x2:71')?.tt === 'so' && sub(Qx, 'may').includes('07:907'),
+      `L17d. hoàn lại lỗi của việc không còn ở dòng → "Máy làm…", ghi riêng (${J({ loi: z.loi, loiS: ids(z.loiS), bo: ids(z.bo), tt: z.vt?.get('x2:71')?.tt })})`); }
+  // L17e. việc lỗi cũ đã có việc mới cùng khoá (hoàn lại lỗi, rồi máy lập lại) → vẫn ghi việc lỗi cũ (như mục Việc máy lỗi của trang ngày)
+  { const { Qx } = chay({ may: [so({ id: 51, tien: 120000, trang: 'loi_xoa', som: false, loi: 'HRM báo lỗi' }), so({ id: 52, trang: 'da_lam', som: false })] }), z = dongOf(Qx, rHo);
+    ok(z.loi === true && ids(z.loiS) === '51' && z.vt?.get('x2:71')?.s?.id === 52 && sub(Qx, 'may').includes('07:907'), `L17e. việc lỗi cũ cùng khoá → ghi riêng (${J({ loiS: ids(z.loiS), s: z.vt?.get('x2:71')?.s?.id })})`); }
+  // L17f. bù giờ (quên check out) máy làm lỗi, cùng số → không vào bảng "máy tự bù giờ" (Chốt ngày không làm lại), dòng ghi lỗi
+  { const { Qx } = chay({ may: [{ id: 61, k: vQuen.k, loai: 'gio', nguon: 'quen', e: 908, ma: '908', ngay: D1, ca: 'Sáng', cs: 'ĐK', tien: 20000, gio: vQuen.gio, trang: 'loi', som: false, loi: 'HRM báo lỗi', dong: dq }] });
+    const z = dongOf(Qx, rQuen), D = demLoai(Qx, { can: [] });
+    ok(z.vt?.get(vQuen.k)?.tt === 'loi' && z.loi === true && !z.buGio.length && D.gioMay === 0 && !gioMayDs(Qx).length, `L17f. bù giờ lỗi → không vào bảng máy tự bù giờ (${J({ tt: z.vt?.get(vQuen.k)?.tt, buGio: z.buGio.length, gioMay: D.gioMay })})`); }
+  // L17g. việc lỗi mà số nay khác → Chốt ngày hoàn lại rồi làm lại ('doi', như trước) — không ghi lỗi riêng
+  { const { Qx } = chay({ may: [so({ tien: 120000, trang: 'loi', som: false, loi: 'HRM báo lỗi' })] }), z = dongOf(Qx, rHo);
+    ok(z.vt?.get('x2:71')?.tt === 'doi' && z.loi === false && !ids(z.loiS) && z.conViec, `L17g. việc lỗi số khác → 'doi' (${J({ tt: z.vt?.get('x2:71')?.tt, loi: z.loi })})`); }
+  // L18. sổ còn việc gửi sớm CHƯA LÀM khác số ở dòng KHÔNG khoá (Chốt ngày đã bỏ khoá mọi dòng rồi Mở lại ngày) → lý do "để Chốt ngày":
+  //      dòng không khoá thì không có nút Mở lại dòng, máy chủ cũng không cho (app_bln_dong_mo đòi dòng khoá); dòng khoá vẫn "Mở lại dòng" (L13a)
+  { const { S, H } = chay({ may: [so({ tien: 120000 })] });
+    ok(J(S.xung.map((y) => [y.r === rHo, y.ly])) === J([[true, SUA_SOM_XUNG]]), `L18a. dòng không khoá → lý do để Chốt ngày (${J(S.xung.map((y) => y.ly === SUA_SOM_XUNG_SAP ? 'SAP' : 'XUNG'))})`);
+    ok(H('nghi').xam.some((x) => x.r === rHo && x.ly === SUA_SOM_XUNG) && !H('nghi').xam.some((x) => x.ly === SUA_SOM_XUNG_SAP), 'L18b. hộp Cho máy sửa cả loạt: cùng lý do để Chốt ngày'); }
+  // L19. việc trong sổ mà dòng nay không cần (z.bo — ô Xử lý ghi "không còn cần: sau khi Chốt ngày máy huỷ / hoàn lại"): máy đã làm / đã nhận sớm → ghi;
+  //      việc chỉ chờ Chốt ngày (chưa gửi máy) → Chốt ngày huỷ êm, không ghi
+  { const cu = (o) => so({ id: 71, k: 'x2:99', tien: 50000, dong: dn, e: 906, ma: '906', ten: 'Nhân viên Sáu', ...o });
+    const za = dongOf(chay({ may: [cu({ trang: 'da_lam', som: false })] }).Qx, rNghi), zb = dongOf(chay({ may: [cu({ trang: 'cho', som: false })] }).Qx, rNghi);
+    const zc = dongOf(chay({ may: [cu({ trang: 'cho', som: true })] }).Qx, rNghi);
+    ok(ids(za.bo) === '71' && za.conViec, `L19a. việc máy đã làm mà dòng nay không cần → ghi (${ids(za.bo)})`);
+    ok(!ids(zb.bo), `L19b. việc chỉ chờ Chốt ngày → không ghi (${ids(zb.bo)})`);
+    ok(ids(zc.bo) === '71', `L19c. việc gửi sớm còn chờ (máy có thể làm trước Chốt ngày) → ghi (${ids(zc.bo)})`); } }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

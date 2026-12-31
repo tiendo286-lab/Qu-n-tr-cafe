@@ -74,25 +74,35 @@ const chiTiet = (r, x) => { const ly = new Set(x.cho.map((q) => q.ly)), out = []
 const lyO = (z) => { const { r, x } = z, da = new Set();
   const cho = x.cho.filter((q) => { const k = `${!q.xong}|${q.ly}`; if (!q.ly || da.has(k)) return false; da.add(k); return true; }), tu = soHrm(r).tu;
   return html`${cho.map((q) => html`<div class="${q.xong ? 'mo' : 'cam'}">${q.ly}</div>`)}${!x.cho.length
-    ? html`<div class="${x.ly === '✓ Khớp' ? 'ok' : 'mo'}">${x.nhom !== 'a' ? x.ly : z.conMay ? 'Máy làm trên HRM sau khi Chốt ngày' : z.khoa ? 'Máy đã nhận việc trước khi Chốt ngày'
+    ? html`<div class="${x.ly === '✓ Khớp' ? 'ok' : 'mo'}">${x.nhom !== 'a' ? x.ly : z.conViec ? 'Máy làm trên HRM sau khi Chốt ngày' : z.loi ? 'Việc máy lỗi — Chủ bấm Thử lại (xem cột Xử lý)'
+      : z.khoa ? 'Máy đã nhận việc trước khi Chốt ngày'
       : z.may ? 'Việc máy đã có trong sổ máy — trạng thái ở cột Xử lý' : 'Không giao máy (đã bỏ tích / hoàn lại) — chốt theo số HRM'}</div>` : ''}${x.cho.some((q) => q.tcc) && tu > 0
     ? html`<div class="blo-ct">HRM tự phạt ${vnd(tu)}đ</div>` : ''}${chiTiet(r, x).map((t) => html`<div class="blo-ct">${t}</div>`)}${x.goiY ? html`<div class="bln-goiy">${x.goiY}</div>` : ''}${x.mk
     ? html`<div class="blo-ct">${x.mk}</div>` : ''}`; };
 // ô Xử lý: ✓ cách đã chọn + Hoàn tác · nút chọn (như trang ngày) · ô tím việc máy chỉ xem · trạng thái TỪNG việc theo sổ máy (z.vt — so đủ số như Chốt ngày,
 //      rà soát 31/12 lần 3): Chốt ngày mới làm → "sau khi Chốt ngày"; sổ còn việc cũ khác số → ghi rõ (máy huỷ / hoàn lại trước, hoặc máy sắp làm số cũ — Mở lại dòng);
-//      máy đã nhận sớm / đã làm / lỗi → chữ trạng thái của sổ như trang ngày. Việc anh chọn mà ô tím không ghi (Máy bù cả ca, Máy gỡ lịch) ghi riêng khi đã có trong sổ.
-//      Dòng máy đã nhận việc (khoá): 🔒 + việc trong sổ của dòng mà nay không còn; chỉ Chủ mở lại dòng được.
+//      máy đã nhận sớm / đã làm → chữ trạng thái của sổ như trang ngày; máy làm LỖI → chữ lỗi + cách Thử lại (rà soát lần 4 — cả việc lỗi mà dòng nay không còn
+//      việc đó: hoàn lại lỗi, bù giờ lỗi máy giữ, việc lỗi cũ đã có việc mới cùng khoá — z.loiS, như mục "Việc máy lỗi" của trang ngày). Việc anh chọn mà ô tím không ghi
+//      (Máy bù cả ca, Máy gỡ lịch) ghi riêng khi đã có trong sổ. Việc cũ trong sổ mà dòng nay không cần (z.bo) → "không còn cần: sau khi Chốt ngày máy huỷ / hoàn lại".
+//      Dòng máy đã nhận việc (khoá): 🔒 + việc trong sổ của dòng mà nay không còn; chỉ Chủ mở lại dòng được — chỉ dòng CÒN KHOÁ mới có nút Mở lại dòng (Chốt ngày bỏ
+//      khoá mọi dòng; Mở lại ngày không khoá lại), dòng khác thì việc cũ chờ Chốt ngày huỷ / hoàn lại (rà soát lần 4).
 const xlO = (z, d, o, doc) => { const { x } = z, khoa = o.khoaThang || z.khoa, da = [];
   for (const c of x.cho) if (c.xong && !da.some((b) => b.k === c.xong.k && b.chu === c.xong.chu)) da.push(c.xong);
   const st = (s) => ttSo({ ...s, d: s.ngay }), tk = new Set([...x.tich.flatMap((t) => t.ks), ...x.goi.map((v) => v.k)].map(String)), moDong = o.chu ? 'Mở ngày → Mở lại dòng' : 'Chủ mở lại dòng ở trang ngày';
+  const huyHoan = (s) => (s?.trang !== 'cho' ? 'hoàn lại' : s?.som ? 'huỷ hoặc hoàn lại' : 'huỷ');   // việc máy nhận sớm còn chờ: máy có thể làm trước khi Chốt ngày → hoàn lại
+  const thuSom = (s) => s?.trang === 'loi' && s?.som && z.khoa;   // nút Thử lại việc lỗi chỉ có ở dòng khoá của trang ngày (somXl); việc lỗi khác: sau khi Chốt ngày, mục Việc máy lỗi
+  const thuLai = (s) => html`<span class="cam" data-vtloi="${thuSom(s) ? 'som' : 'chot'}">— ${thuSom(s)
+    ? (o.chu ? 'Mở ngày → Thử lại việc lỗi' : 'Chủ bấm Thử lại việc lỗi ở trang ngày') : `sau khi Chốt ngày ${dm(d)}: Chủ bấm Thử lại ở mục "Việc máy lỗi" của trang ngày`}</span>`;
   const ttV = (y) => (!y || y.tt === 'moi' || y.tt === 'cho' ? ` · sau khi Chốt ngày ${dm(d)}`
-    : y.tt === 'doi' ? (y.s?.trang === 'cho' && y.s?.som ? html` — <span class="cam" data-vtdoi="sap">máy đã nhận việc cũ khác số, chưa làm — muốn huỷ: ${moDong}</span>`
-      : html` · sau khi Chốt ngày ${dm(d)} <span class="cam" data-vtdoi="chot">(máy ${y.s?.trang === 'cho' ? 'huỷ' : 'hoàn lại'} việc cũ khác số trước)</span>`)
+    : y.tt === 'doi' ? (y.s?.trang === 'cho' && y.s?.som && z.khoa ? html` — <span class="cam" data-vtdoi="sap">máy đã nhận việc cũ khác số, chưa làm — muốn huỷ: ${moDong}</span>`
+      : html` · sau khi Chốt ngày ${dm(d)} <span class="cam" data-vtdoi="chot">(máy ${huyHoan(y.s)} việc cũ khác số trước)</span>`)
+    : y.tt === 'loi' ? html` — <span class="bln-so ${st(y.s)[0]}">${st(y.s)[1]}</span> ${thuLai(y.s)}`
     : html` — <span class="bln-so ${st(y.s)[0]}">${st(y.s)[1]}</span>`);
-  const vTich = (t) => { const L = t.ks.map((k) => z.vt?.get(String(k))).filter(Boolean); return L.find((y) => y.tt === 'doi') || L.find((y) => y.tt !== 'so') || L[0] || null; };
-  const goi = z.vt ? x.goi.map((v) => ({ v, y: z.vt.get(String(v.k)) })).filter(({ y }) => y && (y.tt === 'so' || y.tt === 'doi')) : [];
-  const cu = z.khoa ? (doc?.may || []).filter((s) => s.som && String(s.dong) === String(z.dong) && !['huy', 'lam_lai'].includes(s.trang) && !tk.has(String(s.k))) : [];
-  return html`${z.khoa ? html`<div class="tim">🔒 Máy đã nhận việc — dòng khoá</div>` : ''}${goi.map(({ v, y }) => html`<div class="blo-tim">Máy ${tenViec(y.tt === 'so' ? { ...y.s, d: y.s.ngay } : v)}${ttV(y)}</div>`)}${cu.map((s) => html`<div class="blo-tim bln-so ${st(s)[0]}">Máy ${tenViec({ ...s, d: s.ngay })} — ${st(s)[1]}</div>`)}${z.khoa
+  const vTich = (t) => { const L = t.ks.map((k) => z.vt?.get(String(k))).filter(Boolean); return L.find((y) => y.tt === 'doi') || L.find((y) => y.tt === 'loi') || L.find((y) => y.tt !== 'so') || L[0] || null; };
+  const goi = z.vt ? x.goi.map((v) => ({ v, y: z.vt.get(String(v.k)) })).filter(({ y }) => y && ['so', 'doi', 'loi'].includes(y.tt)) : [];
+  const bo = z.bo || [], loiS = z.loiS || [], boId = new Set([...bo, ...loiS].map((s) => String(s.id)));   // loiS: việc máy lỗi của dòng mà danh sách việc chưa ghi (rà soát lần 4)
+  const cu = z.khoa ? (doc?.may || []).filter((s) => s.som && String(s.dong) === String(z.dong) && !['huy', 'lam_lai'].includes(s.trang) && !tk.has(String(s.k)) && !boId.has(String(s.id))) : [];
+  return html`${z.khoa ? html`<div class="tim">🔒 Máy đã nhận việc — dòng khoá</div>` : ''}${goi.map(({ v, y }) => html`<div class="blo-tim">Máy ${tenViec(y.tt === 'doi' ? v : { ...y.s, d: y.s.ngay })}${ttV(y)}</div>`)}${bo.map((s) => html`<div class="blo-tim" data-vthoan="${s.id}">Máy ${tenViec({ ...s, d: s.ngay })} — <span class="bln-so ${st(s)[0]}">${st(s)[1]}</span> <span class="cam">· không còn cần: sau khi Chốt ngày ${dm(d)} máy ${huyHoan(s)}${z.khoa && s.som && s.trang === 'cho' ? ` — muốn huỷ trước khi máy làm: ${moDong}` : ''}</span></div>`)}${loiS.map((s) => html`<div class="blo-tim" data-vtloicu="${s.id}">Máy ${tenViec({ ...s, d: s.ngay })} — <span class="bln-so ${st(s)[0]}">${st(s)[1]}</span> ${thuLai(s)}</div>`)}${cu.map((s) => html`<div class="blo-tim bln-so ${st(s)[0]}">Máy ${tenViec({ ...s, d: s.ngay })} — ${st(s)[1]}</div>`)}${z.khoa
     ? html`<div class="blo-ct">Muốn đổi: ${moDong}</div>` : ''}${da.map((b) => html`<div class="bln-da"><span class="ok">✓ ${b.chu}</span>${khoa ? '' : html` ${nutHoan(b)}`}</div>`)}${x.con && !khoa
     ? html`<div class="bln-rs">${x.nut.map(nutChon)}</div>` : ''}${x.tich.filter((t) => !t.hoan).map((t) => (t.bat ? html`<div class="blo-tim">☑ ${t.chu}${ttV(vTich(t))}</div>`
       : html`<div class="blo-tim tat">☐ ${t.chu} — đã bỏ tích ở trang ngày</div>`))}`; };

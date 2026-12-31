@@ -378,7 +378,7 @@ const lsSomHtml = (doc, R, d) => { const ls = lsNgay(doc?.ls || []); if (!ls.len
     ? html`<ol>${khac.map((x) => html`<li data-loai="${x.loai || ''}"><span class="mo">${luc(x.luc)}</span><span><strong>${LS_TEN[x.loai] || x.loai}</strong>${x.dong ? ` · ${tenDong(x.dong, R)}` : ''}${x.ghi ? ` · ${x.ghi}` : ''}</span></li>`)}</ol>` : ''}</div>`; };
 // nút "Sửa các dòng đã chọn" (chỉ Chủ): sáng khi ngày đã qua, Quản lý tổng duyệt hết buổi, file HRM đã mới (trạng thái Cần xử lý / Sẵn sàng) và có dòng mời
 // som = suaSom(): ds = dòng mời · xung = dòng sổ còn việc cũ cùng khoá khác nội dung (rà soát 31/12: chỉ báo số dòng — để Chốt ngày; máy đã nhận việc cũ chưa làm
-//      thì Mở lại dòng để huỷ). docCho = ngày có việc trong sổ máy mà sổ chưa đọc xong ('dang') / đọc lỗi ('loi'): chưa đếm (đếm lúc đó sẽ mời nhầm dòng có việc cũ),
+//      ở dòng CÒN KHOÁ thì Mở lại dòng để huỷ — dòng không khoá không có nút đó, để Chốt ngày: rà soát lần 4). docCho = ngày có việc trong sổ máy mà sổ chưa đọc xong ('dang') / đọc lỗi ('loi'): chưa đếm (đếm lúc đó sẽ mời nhầm dòng có việc cũ),
 //      nút vẫn bấm được — bấm thì web đọc lại sổ rồi mới mở hộp (rà soát 31/12 lần 3).
 const somThanh = ({ d, khoaThang, chu }, t, { ds: som, xung }, docCho = '') => { if (!chu || khoaThang) return '';
   const n = docCho ? 0 : som.length, nv = som.reduce((a, x) => a + x.viec.length, 0), duoc = ['can_xu_ly', 'san_sang'].includes(t.trang) && (n > 0 || !!docCho);

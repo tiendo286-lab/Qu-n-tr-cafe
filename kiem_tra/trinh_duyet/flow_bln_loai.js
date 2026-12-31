@@ -16,6 +16,9 @@
 // việc máy đã nhận: ở "Máy làm…", hộp xám, trang ngày Mở lại dòng) · L16 trang ngày: Sửa các dòng đã chọn đọc lại sổ, số đổi thì không gửi, đang gửi thì chặn sửa ·
 // L17 thanh "Đang đọc sổ máy…", Mở lại ngày đọc lại sổ · L14c gửi máy xong thì báo lỗi ca nghỉ hẳn tự hết · L9i lọc mã chỉ có trên HRM: khung ghép đủ ·
 // L9j ghép người khác (trang tải lại) vẫn giữ mã đang chọn · L19 rời trang lúc đang đọc sổ: không ghi đè địa chỉ trang mới.
+// Rà soát lần 4 (Chủ): L20 trang tự vẽ lại lúc hộp đang mở / đang gửi → hộp làm tiếp, kết quả báo ở trang mới; chuyển trang → hộp chưa gửi đóng có báo, hộp không mở
+// trên trang khác · L21 trang ngày: báo lỗi ca nghỉ hẳn tự hết sau khi gửi · L22 dòng không khoá còn việc gửi sớm khác số → để Chốt ngày (không Mở lại dòng) ·
+// L23 việc máy lỗi → "Máy làm…" + cách Thử lại, hoàn lại lỗi của việc dòng nay không còn cũng ghi.
 // role=qlt: như Chủ, không có hộp gửi máy · role=ql: không vào được trang. Chạy cả test/phone.html?... (390px)
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -334,6 +337,97 @@ export default async ({ sleep, out }) => {
         ok(!!$('#bln-mo-ok') && goi('app_bln_ngay_doc').filter((x) => x.p_ngay === d3).length > r3 && !!$('#bln-som-w') && !$('#bln-som-doc'),
           `L17c. Mở lại ngày ${dm(d3)} (sổ máy có việc): trang đọc lại sổ của ngày, thanh Sửa các dòng đã chọn không kẹt "Đang đọc sổ máy…" (${txt($('#bln-som-w')).slice(0, 160)})`);
         window.__BLN.ngay[d3] = cu3; window.__BLN.may[d3] = window.__BLN.may[d3].filter((x) => x !== soT);
+        await di(`${url}&loai=gio`, '#blo'); }
+      // ================= L22. sổ còn việc gửi sớm CHƯA LÀM khác số ở dòng KHÔNG khoá (Chốt ngày đã bỏ khoá mọi dòng rồi Mở lại ngày): để Chốt ngày —
+      //                    không mời "Mở lại dòng" (dòng không khoá thì không có nút đó, máy chủ cũng không cho) (rà soát lần 4) =================
+      { const soA = (window.__BLN.may[D] || []).find((x) => x.k === jobA[0]?.k), iA = (window.__BLN.khoa[D] || []).findIndex((y) => y.dong === dgA);
+        const cu = soA ? { ...soA } : null, khoaA = iA >= 0 ? window.__BLN.khoa[D].splice(iA, 1)[0] : null;
+        if (soA) soA.tien = Number(soA.tien) + 1000;   // việc gửi sớm còn chờ (som), số đổi, dòng không còn khoá
+        await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, A), 40); await sleep(200);
+        ok(!!soA && soA.som && soA.trang === 'cho' && !!khoaA && !dong(D, A)?.dataset.khoa && !!xl(D, A)?.querySelector('[data-vtdoi="chot"]') && !/Mở lại dòng/.test(txt(xl(D, A))),
+          `L22a. dòng A không khoá, sổ còn việc gửi sớm khác số: ô Xử lý "sau khi Chốt ngày … việc cũ khác số trước", không ghi Mở lại dòng (${txt(xl(D, A)).slice(0, 200)})`);
+        $('#blo-may')?.click(); await wait(() => $('dialog[open] #blo-hop-f'), 50);
+        const xam = txt($('dialog[open] #blo-hop-xam'));
+        ok(xam.includes(`${A.code} –`) && /Sổ máy còn việc cũ của dòng này/.test(xam) && !/Mở lại dòng/.test(xam), `L22b. hộp: dòng A xám, lý do "để Chốt ngày", không "Mở lại dòng" (${xam.slice(0, 200)})`);
+        $('dialog[open] [data-x]')?.click(); await sleep(150);
+        sec(D)?.querySelector(`a[data-den="${D}"]`)?.click(); await wait(() => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'), 60); await sleep(300);
+        ok(/1 dòng để Chốt ngày/.test(txt($('#bln-som-xung'))) && !/Mở lại dòng/.test(txt($('#bln-som-xung'))) && !$(`#bln-ngay button[data-modong="${dgA}"]`),
+          `L22c. trang ngày ${dm(D)}: thanh ghi "1 dòng để Chốt ngày", không mời Mở lại dòng; dòng A không có nút Mở lại dòng (${txt($('#bln-som-w')).slice(0, 220)})`);
+        if (soA) Object.assign(soA, cu); if (khoaA) window.__BLN.khoa[D].push(khoaA); }   // dọn: như sau L5
+      // ================= L23. việc máy LỖI: dòng ở "Máy làm sau khi Chốt ngày" (trước: "Đã khớp"), ghi lỗi + cách Thử lại; hoàn lại lỗi của việc dòng nay không còn
+      //                    cũng ghi (như mục "Việc máy lỗi" của trang ngày) (rà soát lần 4) =================
+      { const soA = (window.__BLN.may[D] || []).find((x) => x.k === jobA[0]?.k), cu = soA ? { ...soA } : null;
+        if (soA) Object.assign(soA, { trang: 'loi', loi: 'HRM báo lỗi thử' });   // việc gửi sớm của dòng A (dòng khoá) máy làm lỗi
+        await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, A), 40); await sleep(200);
+        ok(!!soA && dong(D, A)?.dataset.khoa === '1' && !!xl(D, A)?.querySelector('[data-vtloi="som"]') && /Lỗi: HRM báo lỗi thử/.test(txt(xl(D, A))) && /Mở ngày → Thử lại việc lỗi/.test(txt(xl(D, A))),
+          `L23a. việc gửi sớm của dòng A lỗi: dòng ở "Máy làm sau khi Chốt ngày", ghi "Lỗi: …" + "Mở ngày → Thử lại việc lỗi" (${txt(xl(D, A)).slice(0, 220)} · ${txt($('#blo-sub'))})`);
+        // ngày Mở lại sau Chốt ngày: dòng không khoá, việc của lần chốt trước lỗi + một hoàn lại lỗi của việc dòng nay không còn
+        const iA = (window.__BLN.khoa[D] || []).findIndex((y) => y.dong === dgA), khoaA = iA >= 0 ? window.__BLN.khoa[D].splice(iA, 1)[0] : null; if (soA) soA.som = false;
+        const soX = { id: 969900, k: 'tru:96990', loai: 'tru', nguon: 'tru', e: A.id, ma: A.code, ten: A.name, ngay: D, ca: 'Sáng', cs: 'LHP', tien: 1000, trang: 'loi_xoa', loi: 'HRM báo lỗi xoá', som: false, dong: dgA, tao_luc: `${D} 23:00:00` };
+        window.__BLN.may[D].push(soX);
+        await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, A), 40); await sleep(200);
+        ok(!!khoaA && !dong(D, A)?.dataset.khoa && !!xl(D, A)?.querySelector('[data-vtloi="chot"]') && /Chủ bấm Thử lại ở mục "Việc máy lỗi"/.test(txt(xl(D, A)))
+          && !!xl(D, A)?.querySelector(`[data-vtloicu="${soX.id}"]`) && /Xoá lỗi: HRM báo lỗi xoá/.test(txt(xl(D, A))),
+          `L23b. dòng A không khoá: việc lỗi ghi "sau khi Chốt ngày …: Chủ bấm Thử lại ở mục Việc máy lỗi"; hoàn lại lỗi của việc dòng nay không còn cũng ghi (${txt(xl(D, A)).slice(0, 280)})`);
+        window.__BLN.may[D] = window.__BLN.may[D].filter((x) => x !== soX); if (soA) Object.assign(soA, cu); if (khoaA) window.__BLN.khoa[D].push(khoaA); }   // dọn: như sau L5
+      // ================= L20. trang vẽ lại giữa lúc hộp đang mở / đang gửi (tiện ích HRM lưu số mới → vẽ lại cả trang; anh bấm quay lại): kết quả không mất,
+      //                    hộp không mở trên trang khác, rời trang thì hộp chưa gửi đóng có báo (rà soát lần 4) =================
+      { const dayUrl = `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, veLai = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+        const flashT = () => txt($('#root .alert[role=status]')), hDong = () => $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"]`), dongHop = () => { for (const x of $$('dialog[open]')) x.close(); };
+        const chiH = (f) => { for (const c of f?.querySelectorAll('input[name=dg]') || []) c.checked = txt(c.closest('label')).includes(`${H.code} –`); };
+        const donH = (dg) => { window.__BLN.may[D] = (window.__BLN.may[D] || []).filter((x) => String(x.dong) !== String(dg)); window.__BLN.khoa[D] = (window.__BLN.khoa[D] || []).filter((y) => y.dong !== dg); };
+        const vaoNgay = () => di(dayUrl, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'));
+        const moiVe = async () => { const cu = $('#bln'); veLai(); await wait(() => $('#bln') && $('#bln') !== cu && $('#bln-som-w') && !$('#bln-som-doc'), 80); await sleep(300); };
+        // a. hộp Sửa các dòng đã chọn đang mở (chưa gửi) mà trang tự vẽ lại → hộp vẫn mở, gửi tiếp được; kết quả báo ở đầu trang mới, dòng H hiện khoá
+        await vaoNgay(); const dH = hDong()?.dataset.dong;
+        $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); chiH($('dialog[open] #bln-som-f'));
+        await moiVe(); const conMo = !!$('dialog[open] #bln-som-f'), n0 = goi('app_bln_sua_som').length;
+        $('dialog[open] #bln-som-f')?.requestSubmit();
+        await wait(() => /Đã giao máy sửa 1 dòng/.test(flashT()) && hDong()?.querySelector('[data-som]'), 80); await sleep(300);
+        ok(!!dH && conMo && goi('app_bln_sua_som').length === n0 + 1 && !$('dialog[open]') && /Đã giao máy sửa 1 dòng của ngày/.test(flashT()) && !!hDong()?.querySelector('[data-som]'),
+          `L20a. hộp đang mở mà trang tự vẽ lại: hộp vẫn mở, gửi được; báo "Đã giao máy sửa 1 dòng…" ở đầu trang mới, dòng H hiện khoá (${conMo ? 'hộp còn mở' : 'hộp đã đóng'} · ${flashT().slice(0, 120)})`);
+        dongHop(); donH(dH);
+        // b. đang gửi (máy chủ chậm) mà trang tự vẽ lại → hộp chạy cho xong rồi đóng; báo ở đầu trang mới, dòng hiện khoá (trước: câu báo mất, trang mới chưa thấy dòng khoá)
+        await vaoNgay(); $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); chiH($('dialog[open] #bln-som-f'));
+        window.__CHAM = { ...(window.__CHAM || {}), app_bln_sua_som: 2000 }; const n1 = goi('app_bln_sua_som').length;
+        $('dialog[open] #bln-som-f')?.requestSubmit(); await wait(() => goi('app_bln_sua_som').length > n1, 60);
+        veLai(); await sleep(500); const moGui = !!$('dialog[open] #bln-som-f');
+        await wait(() => /Đã giao máy sửa 1 dòng/.test(flashT()) && hDong()?.querySelector('[data-som]'), 80); await sleep(300); delete window.__CHAM.app_bln_sua_som;
+        ok(moGui && !$('dialog[open]') && /Đã giao máy sửa 1 dòng của ngày/.test(flashT()) && !!hDong()?.querySelector('[data-som]'),
+          `L20b. đang gửi mà trang tự vẽ lại: hộp giữ tới khi gửi xong rồi đóng; báo ở đầu trang mới, dòng H hiện khoá (${moGui ? 'hộp giữ lúc gửi' : 'hộp đóng sớm'} · ${flashT().slice(0, 120)})`);
+        dongHop(); donH(dH);
+        // c. hộp Cho máy sửa cả loạt: máy chủ báo lỗi (chậm) đúng lúc trang tự vẽ lại → báo lỗi ở đầu trang mới (trước: mất)
+        await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, H), 40); await sleep(200);
+        $('#blo-may')?.click(); await wait(() => $('dialog[open] #blo-hop-f'), 50);
+        const fC = $('dialog[open] #blo-hop-f'), cC = [...(fC?.querySelectorAll('input[name=blo-dg]') || [])].find((c) => nhan(c).includes(`${H.code} –`));
+        cC?.click(); await sleep(150);
+        window.__CHAM = { ...(window.__CHAM || {}), app_bln_sua_som: 2000 }; window.__RPC_HOOK = (n) => { if (n === 'app_bln_sua_som') throw new Error('Lỗi thử lúc trang vẽ lại'); };
+        const n2 = goi('app_bln_sua_som').length; fC?.requestSubmit(); await wait(() => goi('app_bln_sua_som').length > n2, 60);
+        veLai(); await wait(() => /Lỗi thử lúc trang vẽ lại/.test(flashT()), 80); await sleep(400); delete window.__CHAM.app_bln_sua_som; window.__RPC_HOOK = null;
+        ok(!!cC && !$('dialog[open]') && /Cho máy sửa cả loạt: Chưa gửi được ngày nào\. Dừng ở ngày .*Lỗi thử lúc trang vẽ lại/.test(flashT()) && !!$('#root .alert[role=status].error') && !!$('#blo'),
+          `L20c. hộp Cho máy sửa cả loạt: máy chủ báo lỗi lúc trang vừa vẽ lại → báo lỗi ở đầu trang mới (${flashT().slice(0, 160)})`);
+        dongHop();
+        // d. hộp đang mở (chưa gửi) mà anh chuyển sang trang khác → hộp đóng, trang mới báo "… đã đóng — chưa lưu, chưa gửi gì", không gửi gì
+        await vaoNgay(); $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150);
+        const n3 = goi('app_bln_sua_som').length; location.hash = '#/__tam'; await wait(() => !$('#bln'), 40); await sleep(500);
+        ok(!$('dialog[open]') && /hộp đang mở ở trang Đối soát lương HRM đã đóng — chưa lưu, chưa gửi gì/.test(flashT()) && goi('app_bln_sua_som').length === n3,
+          `L20d. hộp đang mở mà chuyển trang: hộp đóng, trang mới báo, không gửi gì (${$('dialog[open]') ? 'hộp còn mở' : 'hộp đã đóng'} · ${flashT().slice(0, 120)})`);
+        dongHop();
+        // e. bấm Sửa các dòng đã chọn rồi chuyển trang ngay (máy chủ đọc sổ chậm) → hộp không mở trên trang mới
+        await vaoNgay(); window.__CHAM = { ...(window.__CHAM || {}), app_bln_ngay_doc: 1200 }; const r4 = goi('app_bln_ngay_doc').length;
+        $('#bln-suasom')?.click(); await wait(() => goi('app_bln_ngay_doc').length > r4, 30);
+        location.hash = '#/__tam'; await sleep(1800); delete window.__CHAM.app_bln_ngay_doc;
+        ok(goi('app_bln_ngay_doc').length > r4 && !$('dialog[open]') && !String(location.hash).startsWith('#/quan-ly/chot-thang/luong-ngay'),
+          `L20e. bấm Sửa các dòng đã chọn rồi chuyển trang lúc đang đọc sổ: hộp không mở trên trang mới (${$('dialog[open]') ? 'hộp mở' : 'không hộp'} · ${location.hash})`);
+        dongHop();
+        // ================= L21. trang ngày: sổ ca nghỉ hẳn đọc lỗi → báo; Sửa các dòng đã chọn gửi xong (tải lại được) → báo tự hết (rà soát lần 4) =================
+        window.__RPC_HOOK = (n) => { if (n === 'app_cv_nghi_han_ds') throw new Error('lỗi thử nghỉ hẳn ngày'); };
+        await vaoNgay(); window.__RPC_HOOK = null;
+        const coLoi = /lỗi thử nghỉ hẳn ngày/.test(txt($('#bln-nh-doc-loi')));
+        $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); chiH($('dialog[open] #bln-som-f'));
+        $('dialog[open] #bln-som-f')?.requestSubmit(); await wait('#bln-som-ok', 80); await sleep(300);
+        ok(coLoi && !!$('#bln-som-ok') && !$('#bln-nh-doc-loi'), `L21. trang ngày: báo "Chưa lấy được các ca nghỉ hẳn" tự hết sau khi Sửa các dòng đã chọn tải lại được (${coLoi ? 'có báo lúc đầu' : 'không có báo lúc đầu'} · ${txt($('#bln-nh-doc-loi')).slice(0, 80)})`);
+        dongHop(); donH(dH);
         await di(`${url}&loai=gio`, '#blo'); }
     }
     // ================= L7. "Mở ngày dd/mm" sang thẻ Theo ngày đúng ngày =================

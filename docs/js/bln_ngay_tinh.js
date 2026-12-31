@@ -430,13 +430,16 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
 //      Rà soát 31/12: sổ còn việc CÙNG KHOÁ mà KHÁC nội dung (Chốt ngày rồi Mở lại ngày, anh đổi cách chọn — vd Máy bù cả ca không phạt → có phạt quên, x2 99.000 → 120.000;
 //      hoặc số đổi sau khi máy đã nhận việc sớm — sửa giờ buổi, file HRM mới) thì KHÔNG mời: app_bln_sua_som không huỷ được việc cũ — việc mới bị chỉ mục
 //      hrm_sua_so_k_con bỏ qua và máy làm việc CŨ. Dòng đó để Chốt ngày (goiChot gửi p_xoa huỷ / hoàn lại việc cũ rồi thêm việc mới); riêng việc cũ máy đã nhận sớm
-//      mà chưa làm (chờ, som) thì máy sắp làm số cũ → lý do SUA_SOM_XUNG_SAP: Chủ Mở lại dòng (huỷ việc chưa làm) rồi gửi lại (rà soát lần 3).
+//      mà chưa làm (chờ, som) ở dòng CÒN KHOÁ (doc.khoa) thì máy sắp làm số cũ → lý do SUA_SOM_XUNG_SAP: Chủ Mở lại dòng (huỷ việc chưa làm) rồi gửi lại (rà soát lần 3).
+//      Dòng không còn khoá (Chốt ngày đã bỏ khoá mọi dòng rồi Mở lại ngày) thì không có nút Mở lại dòng, máy chủ cũng không cho (app_bln_dong_mo đòi dòng khoá) → lý do
+//      chung SUA_SOM_XUNG: Chốt ngày huỷ việc chưa làm / hoàn lại việc máy đã làm (rà soát lần 4).
 //      suaSom trả thêm xung = [{ dong, r, ly }] để thanh của trang ngày và hộp "Cho máy sửa cả loạt" ghi lý do.
 const RE_KHOA = /^[a-z0-9]{1,6}(:[0-9]{1,12}){1,4}$/;
 export const SUA_SOM_XUNG = 'Sổ máy còn việc cũ của dòng này mà cách chọn hoặc số nay đã khác — máy không sửa sớm được: để Chốt ngày (máy huỷ hoặc hoàn lại việc cũ rồi làm theo số mới)';
 export const SUA_SOM_XUNG_SAP = 'Máy đã nhận việc cũ của dòng này (chưa làm) mà cách chọn hoặc số nay đã khác — Chủ bấm Mở lại dòng ở trang ngày để huỷ việc cũ, rồi gửi lại';
 export function suaSom({ d, rows = [], ctx = {}, doc = null }) {
   const c2 = { d, ...ctx }, N = nhomNgay(rows, c2), so = soChot(rows, c2), V = ctx.V || {}, may = (doc?.may || []).map((s) => ({ ...s, d: s.ngay })), out = [], xung = [], da = new Set();
+  const khoaD = new Set((doc?.khoa || []).map((x) => String(x?.dong)));   // dòng đang khoá (máy đã nhận việc sớm) — chỉ dòng này có nút Mở lại dòng
   let i = 0;
   for (const b of N) for (const c of b.cs) c.rows.forEach((r, j) => { const x = c.xl[j], s = so[i++];
     if (x.con) return;
@@ -444,7 +447,7 @@ export function suaSom({ d, rows = [], ctx = {}, doc = null }) {
     const viec = [...(V.viec || []).filter((v) => ks.includes(v.k)), ...x.goi].filter((v) => !da.has(v.k)).map((v) => ({ ...v, dong: s.dong }));
     const { moi, xoa } = viec.length ? soVoiSo(viec, may, V) : { moi: [], xoa: [] }; if (!moi.length) return;
     const trung = xoa.filter((y) => moi.some((v) => String(v.k) === String(y.k)));
-    if (trung.length) { xung.push({ dong: s.dong, r, ly: trung.some((y) => y.trang === 'cho' && y.som) ? SUA_SOM_XUNG_SAP : SUA_SOM_XUNG }); return; }
+    if (trung.length) { xung.push({ dong: s.dong, r, ly: khoaD.has(String(s.dong)) && trung.some((y) => y.trang === 'cho' && y.som) ? SUA_SOM_XUNG_SAP : SUA_SOM_XUNG }); return; }
     moi.forEach((v) => da.add(v.k));
     const khoa = [...new Set([...x.cho.flatMap((q) => q.nut.map((n) => n.k)), ...x.tich.map((t) => khoaBoTich(d, t.k))].map((k) => String(k || '')).filter((k) => RE_KHOA.test(k)))];
     const chu = [x.chon?.chu || '', ...x.tich.filter((t) => t.bat && t.ks.some((k) => moi.some((v) => v.k === k))).map((t) => t.chu)].filter(Boolean).join(' · ');
