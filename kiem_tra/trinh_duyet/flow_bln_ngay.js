@@ -186,6 +186,32 @@ export default async ({ sleep, out }) => {
       ok(kb.length > 0 && !!$('#bln-chot-doi') && goi('app_bln_ngay_chot').length === n0 && $('#bln-ngay')?.dataset.trang !== 'da_chot' && $$('#bln-ngay td.bln-xl button[data-chon]').some((x) => !x.dataset.link),
         `F8h. số vừa đổi sau khi mở trang → không chốt, báo xem lại, chỗ cam hiện lại (${txt($('#bln-chot-doi')).slice(0, 80)})`);
       for (let i = 0; i < 20; i++) { const b = $$('#bln-ngay tr.bln-dong[data-nhom="b"] td.bln-xl button[data-chon]').find((x) => !x.dataset.link); if (!b) break; b.click(); await sleep(500); } }
+    // F8i (rà soát 31/12 lần 9): bấm Chốt ngày mà đọc lại file HRM không được (nhoDoc lỗi trả null) → KHÔNG chốt theo file có thể đã cũ, báo; bấm lại được
+    //   (trước: lặng lẽ chốt theo file đang có trên trang, lại nhận giờ lấy file mới của nhật ký máy — việc máy lỗi có thể thành "không phải làm gì" sai).
+    // F8i2 (rà soát lần 10): lần đọc file lỗi đó KHÔNG thay số của trang — lần 9 thay hết rồi mới báo → lần bấm sau lấy "số trước khi tải lại" từ số mới chưa vẽ,
+    //   chốt luôn việc người khác vừa bỏ tích mà anh chưa thấy. Giữa hai lần bấm có người bỏ tích một việc máy → lần bấm sau báo "Số liệu ngày … vừa đổi", không chốt
+    { const { khoaBoTich } = await import('../js/bln_ngay_tinh.js');
+      const c = $$('#bln-ngay input[data-tich]:checked').filter((x) => !x.disabled)[0], k = c?.dataset.tich, n0 = goi('app_bln_ngay_chot').length, goc = JSON.stringify(window.__BCH_XONG || {});
+      if (k) (window.__BCH_XONG[month] ||= []).push(khoaBoTich(D, k));
+      window.__BCH_FILE_CU = true;
+      $('#bln-chot')?.click(); await wait(() => /chưa đọc lại được file HRM/.test(txt($('#bln-chot-loi'))), 80);
+      const t1 = txt($('#bln-chot-loi')), tich1 = !!$$('#bln-ngay input[data-tich]').find((x) => x.dataset.tich === k)?.checked;
+      ok(/Chưa chốt được ngày \d\d\/\d\d: chưa đọc lại được file HRM/.test(t1) && goi('app_bln_ngay_chot').length === n0 && $('#bln-ngay')?.dataset.trang !== 'da_chot'
+        && !!$('#bln-chot') && !$('#bln-chot').disabled, `F8i. đọc lại file HRM không được → không chốt, báo, nút Chốt ngày bấm lại được (${t1.slice(0, 120)})`);
+      delete window.__BCH_FILE_CU;
+      $('#bln-chot')?.click(); await wait(() => goi('app_bln_ngay_chot').length > n0 || !!$('#bln-chot-doi'), 80); await sleep(300);
+      ok(!!k && tich1 && !!$('#bln-chot-doi') && goi('app_bln_ngay_chot').length === n0 && $('#bln-ngay')?.dataset.trang !== 'da_chot',
+        `F8i2. giữa hai lần bấm có người bỏ tích việc máy ${k || '?'}: lần đọc file lỗi không thay số của trang → lần bấm sau báo "vừa đổi", không chốt (${txt($('#bln-chot-doi')).slice(0, 80) || 'không báo'} · gọi chốt ${goi('app_bln_ngay_chot').length - n0})`);
+      window.__BCH_XONG = JSON.parse(goc);
+      await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-ngay')?.dataset.trang === 'san_sang'); await sleep(300); }
+    // F8i3 (rà soát lần 10): Chốt mọi ngày sẵn sàng mà đọc lại file HRM lỗi → "Chưa chốt được ngày nào: chưa tải lại được số liệu (…)", không chốt ngày nào
+    //   (trước ghép vào chữ dừng ở ngày: "Dừng ở ngày chưa tải lại được số liệu — …")
+    { await wait('#bln-chot-het', 40); const n0 = goi('app_bln_ngay_chot').length; window.__BCH_FILE_CU = true;
+      $('#bln-chot-het')?.click(); await wait('#bln-chot-het-kq', 80); const t1 = txt($('#bln-chot-het-kq')); delete window.__BCH_FILE_CU;
+      ok(/^Chưa chốt được ngày nào: chưa tải lại được số liệu \(chưa đọc lại được file HRM\) — anh thử lại sau ít phút\.$/.test(t1) && !/Dừng ở ngày/.test(t1)
+        && $('#bln-chot-het-kq')?.classList.contains('error') && goi('app_bln_ngay_chot').length === n0,
+        `F8i3. Chốt mọi ngày mà đọc lại file HRM lỗi → báo chưa tải lại được, không chốt ngày nào (${t1 || 'không thấy nút / câu báo'})`);
+      await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-ngay')?.dataset.trang === 'san_sang'); await sleep(300); }
     // F8j (rà soát 31/12 lần 7): dấu đã chọn của tháng riêng cho từng lần dựng trang — bấm Chốt ngày rồi đổi sang tháng trước lúc trang còn đọc sổ: việc chốt dùng
     //   đúng dấu tháng này (trước: trang tháng kia dựng xong gán dấu của nó cho cả tệp → gói lúc đầu khác gói sau khi tải lại → dừng oan "số liệu vừa đổi"). Xong trả lại như cũ
     { const m2 = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7), n0 = goi('app_bln_ngay_chot').length;

@@ -465,14 +465,24 @@ export const LOI_CAN = new Set(['thu', 'godo', 'go_lai', 'xem', 'cu', 'doi']);  
 export const goMotPhan = (s) => s?.trang === 'loi' && (String(s?.nguon ?? '') === 'gq' || /^gq:/.test(String(s?.k ?? ''))) && Array.isArray(s?.go) && s.go.length > 0;
 // o = { V (việc máy của ngày: viec / bo / khop), boTich (khoá blb Chủ đã bỏ tích), d, at (giờ số HRM trong file trang đang so còn đúng — ctx.fileAt, gioFile) } — thiếu V thì chỉ so với viec
 const daBoTich = (o, k) => !!o?.boTich && [k, banViec(k)].filter(Boolean).some((x) => o.boTich.has(khoaBoTich(o.d, x)));
-// giờ số HRM trong file trang đang so còn đúng với HRM (rà soát lần 8 — ctx.fileAt của trang, cho fileSau): muộn hơn giữa giờ lưu file (at = meta.at) và lần máy lấy
-//   file cuối của tháng (lay = app_bln_thang.nk_thang[tháng].lay — lấy mà HRM không đổi thì web không lưu lại file, như bln_kiem.js). Lần lấy lúc tháng đang chốt bảng
-//   công (khoa = app_bang_cong.khoa: qua_han mà chưa Mở lại, hoặc lấy trước lúc Mở lại — khoa.luc) có thể là lượt tự chạy 'da_chot' (HRM đã KHÁC mà không ghi đè,
-//   hrm_nap.js) → không tính. Cùng dạng 'YYYY-MM-DD HH:MM:SS' (vn_now_text) nên so chuỗi được
-export function gioFile({ at = '', lay = '', khoa = null } = {}) {
+// giờ số HRM trong file trang đang so còn đúng với HRM (rà soát lần 8 — ctx.fileAt của trang, cho fileSau): muộn hơn giữa giờ lưu file (at = meta.at) và giờ số HRM
+//   của lần máy lấy file cuối mà file trên web KHỚP HRM (lấy mà HRM không đổi thì web không lưu lại file — chỉ ghi nhật ký máy). Cùng dạng 'YYYY-MM-DD HH:MM:SS'.
+//   Máy chủ tệp 370 (rà soát lần 9 + lần 10): khop = app_bln_thang.nk_thang[tháng].tinh_khop = lần máy bấm Tính lại lương cuối mà SAU đó máy lấy file khớp
+//     ("đã lưu số liệu mới" / "HRM không đổi so với bản đang lưu"; bỏ "tháng đã chốt bảng công — không ghi đè": HRM đã KHÁC mà web không lưu file, hrm_nap.js).
+//     Giờ Tính lại chứ không phải giờ lấy: HRM chỉ đổi số Báo cáo lương khi Tính lại lương, mà tháng đã Chốt tháng thì máy không Tính lại (choTinhLai, hrm_may.js)
+//     — lần 9 tính giờ lấy: tháng đã chốt, lấy "HRM không đổi" không Tính lại cũng thành "file sau lúc lỗi" → 'go_du' / 'da_co' ("không phải làm gì") sai.
+//     Vẫn tính cả lúc tháng đang chốt (lần 8 bỏ mọi lần lấy của tháng đang chốt → việc lỗi đã thành 'da_co' / 'go_du' nhờ Tính lại + lấy khớp trước Chốt tháng
+//     lại đỏ sau Chốt tháng). null = máy chủ có khoá mà chưa lần Tính lại nào được lấy file khớp sau đó → chỉ giờ lưu file.
+//   Máy chủ cũ (không có khoá tinh_khop — khop undefined): như lần 8 — lay = lần lấy cuối (mọi kết quả); tháng đang chốt bảng công (khoa = app_bang_cong.khoa:
+//     qua_han mà chưa Mở lại, hoặc lấy trước lúc Mở lại — khoa.luc) thì không tính (có thể là lần 'da_chot').
+export function gioFile({ at = '', lay = '', khoa = null, khop } = {}) {
+  if (khop !== undefined) return [String(at || ''), String(khop || '')].filter(Boolean).sort().pop() || '';
   const l = String(lay || ''), ok = !!l && (!khoa?.qua_han || (!!khoa?.mo && l > String(khoa?.luc || '')));
   return [String(at || ''), ok ? l : ''].filter(Boolean).sort().pop() || '';
 }
+// tinh_khop của nhật ký máy một tháng (nk = nk_thang[tháng] của app_bln_thang): máy chủ chưa có tệp 370 (không có khoá) → undefined — gioFile dùng luật cũ;
+//   có khoá mà null → null (gioFile chỉ dùng giờ lưu file)
+export const tinhKhopOf = (nk) => (nk && typeof nk === 'object' && 'tinh_khop' in nk ? nk.tinh_khop : undefined);
 // file HRM trang đang so lấy SAU lúc máy báo lỗi việc s (rà soát lần 8) — chỉ khi đó số HRM trong file mới nói được HRM sau lần lỗi.
 //   Máy chủ ghi lúc lỗi: 'loi' → lam_luc, 'loi_xoa' → xoa_luc (tệp 312 / 317 / 328, dạng vn_now_text như giờ file). Thiếu một trong hai giờ → false (coi như file cũ)
 export const fileSau = (o, s) => { const a = String(o?.at || ''), l = String((s?.trang === 'loi_xoa' ? s?.xoa_luc : s?.lam_luc) || '');
@@ -490,20 +500,28 @@ export function cachLoi(s, viec = [], o = {}) {
 }
 // chữ dẫn của việc lỗi (cach 'thu' chỉ có chữ khi tháng đã Chốt tháng — còn lại nút / lời Thử lại do trang vẽ). o.thang = tháng đã Chốt tháng (máy không làm gì nữa)
 const daGo = (s) => (Array.isArray(s?.go) && s.go.length ? ` (đã gỡ: ${s.go.map((h) => h?.ca || '?').join(', ')})` : '');
+// rà soát lần 9 + 10: việc anh làm tay trên HRM thì web chỉ thấy khi máy Tính lại lương rồi lấy file HRM SAU lúc đó (lượt máy lỗi dừng — không Tính lại, không lấy
+//   file mới) — mọi lời "anh … trên HRM" kèm cách cho web thấy. Nút "Lấy lại số liệu HRM" (khung "Tự lấy từ HRM" đầu trang) chỉ có ở máy Mac cài tiện ích HRM — máy
+//   khác khung đó ghi "máy này chưa cài tiện ích" (lần 10 ghi rõ trong lời dẫn). Tháng chưa Chốt tháng: tiện ích bấm Tính lại lương rồi lấy file (tinh_khop của tệp 370).
+//   Tháng đã Chốt tháng (o.thang): tiện ích KHÔNG Tính lại (choTinhLai, hrm_may.js) nên file lấy về vẫn là số lần Tính lại cũ, web không thấy việc anh sửa (lần 9 khuyên
+//   bấm nút cả lúc này — việc vẫn đỏ mãi) → Chủ Mở lại tháng rồi mới bấm, xong Chốt tháng lại
+const LAY_LAI = 'bấm "Lấy lại số liệu HRM" ở đầu trang (máy Mac có tiện ích HRM) để web thấy';
+const layLai = (o) => (o?.thang ? `Chủ Mở lại tháng, ${LAY_LAI} rồi Chốt tháng lại — tháng đang Chốt tháng thì máy không Tính lại lương trên HRM nên lấy file chưa thấy việc anh sửa`
+  : LAY_LAI);
 export const chuLoi = (cach, s, o = {}) => ({
   // o.chua = ngày chưa chốt mà việc không ở dòng khoá (nút Thử lại chỉ có sau khi Chốt ngày)
-  thu: o?.thang ? (o?.chua ? 'tháng đã Chốt tháng nên chưa Chốt ngày được, máy không làm lại — muốn máy làm: Chủ Mở lại tháng, Chốt ngày rồi bấm Thử lại ở mục "Việc máy lỗi" của ngày; hoặc anh sửa tay trên HRM'
-    : 'tháng đã Chốt tháng nên máy không làm lại — muốn máy làm: Chủ Mở lại tháng rồi bấm Thử lại; hoặc anh sửa tay trên HRM') : '',
-  godo: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi — máy không làm lại được: anh gỡ nốt trên HRM`,
-  go_lai: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, mà dòng nay không còn cho máy gỡ (HRM vẫn phạt ở quán này) — giữ phạt HRM thì anh thêm lại trên HRM các ca máy đã gỡ; muốn gỡ hết thì anh gỡ nốt trên HRM`,
+  thu: o?.thang ? (o?.chua ? `tháng đã Chốt tháng nên chưa Chốt ngày được, máy không làm lại — muốn máy làm: Chủ Mở lại tháng, Chốt ngày rồi bấm Thử lại ở mục "Việc máy lỗi" của ngày; hoặc anh sửa tay trên HRM rồi ${layLai(o)}`
+    : `tháng đã Chốt tháng nên máy không làm lại — muốn máy làm: Chủ Mở lại tháng rồi bấm Thử lại; hoặc anh sửa tay trên HRM rồi ${layLai(o)}`) : '',
+  godo: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi — máy không làm lại được: anh gỡ nốt trên HRM, gỡ xong thì ${layLai(o)}`,
+  go_lai: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, mà dòng nay không còn cho máy gỡ (theo file HRM đang so, quán này vẫn còn phạt) — giữ phạt HRM thì anh thêm lại trên HRM các ca máy đã gỡ; muốn gỡ hết thì anh gỡ nốt trên HRM; làm xong (hoặc đã làm rồi) thì ${layLai(o)}`,
   go_xong: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, nay HRM không còn phạt ở quán này (đã gỡ hết) — không phải làm gì`,
   go_du: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, nay HRM đã phạt lại đủ như trước (đã thêm lại các ca máy gỡ) — không phải làm gì`,
-  xem: 'máy hoàn lại lỗi, mà dòng nay lại cần đúng việc này — không Thử lại (Thử lại là máy xoá việc đó trên HRM), máy cũng không tự lập lại: anh xem trên HRM — thiếu thì lập tay; đã có thì lấy lại số liệu HRM để web thấy',
+  xem: `máy hoàn lại lỗi, mà dòng nay lại cần đúng việc này — không Thử lại (Thử lại là máy xoá việc đó trên HRM), máy cũng không tự lập lại: anh xem trên HRM — thiếu thì lập tay; lập xong (hoặc HRM đã có) thì ${layLai(o)}`,
   da_co: 'máy hoàn lại lỗi, nay dòng lại cần đúng việc này và HRM vẫn có đúng việc đó — không phải làm gì',
-  cu: 'việc lỗi là số cũ, dòng nay cần số khác — máy không tự làm số mới: anh sửa tay trên HRM',
-  doi: o?.thang ? 'số nay khác số của việc lỗi — không Thử lại; tháng đã Chốt tháng: muốn máy làm theo số mới, Chủ Mở lại tháng, Mở lại ngày rồi Chốt ngày lại; hoặc anh sửa tay trên HRM'
+  cu: `việc lỗi là số cũ, dòng nay cần số khác — máy không tự làm số mới: anh sửa tay trên HRM, sửa xong thì ${layLai(o)}`,
+  doi: o?.thang ? `số nay khác số của việc lỗi — không Thử lại; tháng đã Chốt tháng: muốn máy làm theo số mới, Chủ Mở lại tháng, Mở lại ngày rồi Chốt ngày lại; hoặc anh sửa tay trên HRM rồi ${layLai(o)}`
     : 'số nay khác số của việc lỗi — không Thử lại; muốn máy làm theo số mới: Chủ Mở lại ngày rồi Chốt ngày lại',
-  hoan: o?.thang ? 'số đã khác / dòng nay không cần việc này — tháng đã Chốt tháng nên chưa Chốt ngày được: muốn máy hoàn lại, Chủ Mở lại tháng rồi Chốt ngày; hoặc anh sửa tay trên HRM'
+  hoan: o?.thang ? `số đã khác / dòng nay không cần việc này — tháng đã Chốt tháng nên chưa Chốt ngày được: muốn máy hoàn lại, Chủ Mở lại tháng rồi Chốt ngày; hoặc anh sửa tay trên HRM rồi ${layLai(o)}`
     : 'số đã khác / dòng nay không cần việc này — sau khi Chốt ngày máy hoàn lại việc lỗi, không phải bấm gì',
   khong: 'dòng nay không cần việc này nữa (hoặc HRM đã có) — không Thử lại, không phải làm gì',
 }[cach] || '');

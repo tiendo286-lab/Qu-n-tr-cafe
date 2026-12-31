@@ -4,7 +4,7 @@ import './_dem_jsc.js';   // jsc không có console / process
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
   nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh, khoaBuCa,
-  LOI_CAN, cachLoi, chuLoi, goMotPhan, loiNgay, mayDem, viecNgayTt, loiChot, fileSau, gioFile,
+  LOI_CAN, cachLoi, chuLoi, goMotPhan, loiNgay, mayDem, viecNgayTt, loiChot, fileSau, gioFile, tinhKhopOf,
 } from '../docs/js/bln_ngay_tinh.js';
 import { viecKieuB, viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 import { soSauChot, tenViec } from '../docs/js/bln_sau_tinh.js';
@@ -535,13 +535,50 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
       gioFile({ at: null, lay: null, khoa: null })],
       [LAY, LAY, A, LAY, '', '', A, LAY, A, LAY, ''],
       'LO1d4. gioFile: muộn hơn giữa giờ file và lần lấy cuối · tháng đang chốt bảng công → bỏ lần lấy · đã Mở lại → chỉ lần lấy sau lúc Mở lại'); }
+  // LO1d5 (rà soát lần 9 + 10 — máy chủ tệp 370). khop = nk_thang[tháng].tinh_khop (lần máy Tính lại lương cuối mà sau đó máy lấy file khớp file trên web) có thì
+  //       dùng nó, cả lúc tháng đang chốt bảng công — KHÔNG dùng giờ lấy (lay) nữa; null / rỗng = chưa có → chỉ giờ file; undefined (máy chủ cũ) → luật lần 8
+  { const A = '2026-12-08 09:00:00', LAY = '2026-12-09 08:31:00', TK = '2026-12-08 20:00:00', KH = { qua_han: true, mo: false };
+    eq([gioFile({ at: A, lay: LAY, khop: TK }), gioFile({ at: A, lay: LAY, khop: null }), gioFile({ at: A, lay: LAY, khop: LAY, khoa: KH }),
+      gioFile({ at: A, lay: LAY, khop: TK, khoa: KH }), gioFile({ at: LAY, khop: A }), gioFile({ khop: TK }), gioFile({ at: A, lay: LAY, khoa: KH, khop: undefined }),
+      gioFile({ at: A, lay: LAY, khop: '' })],
+      [TK, A, LAY, TK, LAY, TK, A, A],
+      'LO1d5. gioFile với tinh_khop (tệp 370): dùng tinh_khop cả lúc tháng đang chốt bảng công, không dùng giờ lấy · null / rỗng → giờ file · không có khoá → luật cũ');
+    ok(tinhKhopOf({ lay: LAY, tinh_khop: TK }) === TK && tinhKhopOf({ lay: LAY, tinh_khop: null }) === null && tinhKhopOf({ lay: LAY }) === undefined
+      && tinhKhopOf({ lay: LAY, lay_ghi: LAY }) === undefined && tinhKhopOf(undefined) === undefined && tinhKhopOf(null) === undefined && tinhKhopOf('x') === undefined,
+      'LO1d5b. tinhKhopOf: có khoá tinh_khop → giá trị (null giữ null) · không khoá / khoá lay_ghi của bản 370 lần 9 / không phải object → undefined'); }
+  // LO1d6 (rà soát lần 10 — tình huống của vòng soát): file lưu 02/01 08:33; máy gỡ một phần rồi lỗi 02/01 10:00 (gq) / hoàn lại lỗi cùng lúc (HRM vẫn có đúng việc —
+  //       V.khop); tháng đã Chốt tháng (máy không Tính lại lương):
+  //   (a) lần Tính lại cuối 02/01 08:31 (trước lỗi), sau Chốt tháng lấy "HRM không đổi" 03/01 08:34 → tinh_khop vẫn 02/01 08:31 → go_lai / xem
+  //       (lần 9 lấy giờ lấy 03/01 → go_du / da_co "không phải làm gì" sai: file y hệt số lần Tính lại TRƯỚC lúc lỗi)
+  //   (b) Tính lại 02/01 20:00 (sau lỗi, tháng còn mở) rồi lấy khớp, sau Chốt tháng lấy "HRM không đổi" 05/01 → tinh_khop 02/01 20:00 → go_du / da_co (lý do lần 9: không đỏ lại)
+  //   (c) máy chủ cũ (không có khoá) tháng đang chốt → bỏ lần lấy → go_lai / xem
+  { const AT = '2027-01-02 08:33:00', LUC = '2027-01-02 10:00:00', KH = { qua_han: true, mo: false };
+    const at = (nk) => gioFile({ at: AT, lay: nk.lay, khop: tinhKhopOf(nk), khoa: KH });
+    const go = (nk) => cachLoi(sQ([{ ca: 'Sáng' }], { lam_luc: LUC }), [], { V: { viec: [], bo: [{ ...boB, tien: 400000 }], khop: [] }, at: at(nk) });
+    const xo = (nk) => cachLoi(sx({ trang: 'loi_xoa', xoa_luc: LUC }), [], { V: { viec: [], bo: [], khop: [job()] }, at: at(nk) });
+    const a = { tinh: '2027-01-02 08:31:00', lay: '2027-01-03 08:34:00', tinh_khop: '2027-01-02 08:31:00' },
+      b = { tinh: '2027-01-02 20:00:00', lay: '2027-01-05 08:34:00', tinh_khop: '2027-01-02 20:00:00' }, c = { tinh: '2027-01-02 20:00:00', lay: '2027-01-05 08:34:00' };
+    eq([go(a), xo(a), go(b), xo(b), go(c), xo(c), at(a), at(b)], ['go_lai', 'xem', 'go_du', 'da_co', 'go_lai', 'xem', AT, b.tinh_khop],
+      'LO1d6. tháng đã Chốt tháng: lần Tính lại cuối trước lúc lỗi, lấy "HRM không đổi" sau đó (không Tính lại) → go_lai / xem · Tính lại sau lỗi rồi lấy khớp → go_du / da_co (giữ sau Chốt tháng) · máy chủ cũ → go_lai / xem'); }
   ok(goMotPhan(sQ([{ ca: 'Sáng' }])) && !goMotPhan(sQ([])) && !goMotPhan(sQ([{ ca: 'Sáng' }], { trang: 'cho' })) && !goMotPhan(sx({ go: [{ ca: 'Sáng' }] })), 'LO1e. goMotPhan chỉ cho việc gq lỗi đã gỡ một phần');
   ok(['thu', 'godo', 'go_lai', 'xem', 'cu', 'doi'].every((c) => LOI_CAN.has(c)) && ['khong', 'hoan', 'go_xong', 'go_du', 'da_co'].every((c) => !LOI_CAN.has(c)), 'LO1f. việc anh phải làm: thu, godo, go_lai, xem, cu, doi (không: khong, hoan, go_xong, go_du, da_co)');
   ok(['godo', 'go_lai', 'go_xong', 'go_du', 'xem', 'da_co', 'cu', 'doi', 'hoan', 'khong'].every((c) => chuLoi(c, sQ([{ ca: 'Chiều' }])).length > 20) && /đã gỡ: Chiều/.test(chuLoi('godo', sQ([{ ca: 'Chiều' }]))) && /gỡ nốt trên HRM/.test(chuLoi('godo', {}))
     && /thêm lại trên HRM/.test(chuLoi('go_lai', {})) && ['go_xong', 'go_du', 'da_co'].every((c) => /không phải làm gì/.test(chuLoi(c, {}))) && /không Thử lại/.test(chuLoi('khong', {})) && chuLoi('thu', {}) === ''
-    && /anh xem trên HRM/.test(chuLoi('xem', {})) && /thiếu thì lập tay/.test(chuLoi('xem', {})) && /lấy lại số liệu HRM/.test(chuLoi('xem', {})) && !/HRM đang thiếu/.test(chuLoi('xem', {}))
+    && /anh xem trên HRM/.test(chuLoi('xem', {})) && /thiếu thì lập tay/.test(chuLoi('xem', {})) && /lập xong \(hoặc HRM đã có\)/.test(chuLoi('xem', {})) && !/HRM đang thiếu/.test(chuLoi('xem', {}))
     && /Chủ Mở lại ngày rồi Chốt ngày lại/.test(chuLoi('doi', {})),
-    'LO1g. chữ dẫn cho mọi cách khác Thử lại; gỡ một phần ghi ca đã gỡ; xem → anh xem trên HRM (thiếu thì lập tay, đã có thì lấy lại số liệu — rà soát lần 8: không khẳng định HRM thiếu); số khác → Chủ Mở lại ngày');
+    'LO1g. chữ dẫn cho mọi cách khác Thử lại; gỡ một phần ghi ca đã gỡ; xem → anh xem trên HRM (thiếu thì lập tay — rà soát lần 8: không khẳng định HRM thiếu); số khác → Chủ Mở lại ngày');
+  // LO1g2 (rà soát lần 9 + 10). mọi lời bảo anh làm tay trên HRM kèm cách cho web thấy — tháng còn mở: bấm "Lấy lại số liệu HRM" ở đầu trang (máy Mac có tiện ích HRM);
+  //       tháng đã Chốt tháng (o.thang): máy không Tính lại lương nên Chủ Mở lại tháng trước rồi mới bấm, xong Chốt tháng lại (lần 9 bảo bấm luôn — file không đổi, việc
+  //       vẫn đỏ). go_lai không khẳng định "HRM vẫn phạt" (file đang so có thể từ trước lúc máy lỗi); lời "không phải làm gì" / doi, hoan, thu tháng còn mở không kèm
+  { const LL = /bấm "Lấy lại số liệu HRM" ở đầu trang \(máy Mac có tiện ích HRM\) để web thấy/,
+      KL = /Chủ Mở lại tháng, bấm "Lấy lại số liệu HRM" ở đầu trang \(máy Mac có tiện ích HRM\) để web thấy rồi Chốt tháng lại — tháng đang Chốt tháng thì máy không Tính lại lương trên HRM/,
+      t = (c, o) => chuLoi(c, sQ([{ ca: 'Chiều' }]), o), K = { thang: true };
+    const mo = [t('godo'), t('go_lai'), t('xem'), t('cu')], khoa = [t('godo', K), t('go_lai', K), t('xem', K), t('cu', K), t('thu', K), t('thu', { thang: true, chua: true }), t('doi', K), t('hoan', K)],
+      khong = [t('go_xong'), t('go_du'), t('da_co'), t('khong'), t('doi'), t('hoan'), t('thu'), t('go_xong', K), t('go_du', K), t('da_co', K), t('khong', K)];
+    ok(mo.every((x) => LL.test(x) && !/Mở lại tháng/.test(x)) && khoa.every((x) => KL.test(x)) && !khong.some((x) => LL.test(x))
+      && /gỡ xong thì bấm/.test(t('godo')) && /gỡ xong thì Chủ Mở lại tháng/.test(t('godo', K)) && /làm xong \(hoặc đã làm rồi\) thì bấm/.test(t('go_lai'))
+      && /sửa xong thì bấm/.test(t('cu')) && /theo file HRM đang so, quán này vẫn còn phạt/.test(t('go_lai')) && !/\(HRM vẫn phạt ở quán này\)/.test(t('go_lai')),
+      `LO1g2. làm tay trên HRM → tháng mở: "bấm Lấy lại số liệu HRM… để web thấy" · tháng đã chốt: "Chủ Mở lại tháng, bấm … rồi Chốt tháng lại" (thiếu mở: ${mo.filter((x) => !LL.test(x) || /Mở lại tháng/.test(x)).length}, thiếu chốt: ${khoa.filter((x) => !KL.test(x)).map((x) => x.slice(0, 50)).join(' | ') || 0}; thừa: ${khong.filter((x) => LL.test(x)).length})`); }
   // LO1h. tháng đã Chốt tháng (rà soát lần 6): chữ dẫn không bảo bấm Thử lại / Chốt ngày khi máy chủ chặn — Chủ Mở lại tháng trước, hoặc sửa tay trên HRM
   { const t = (c, o) => chuLoi(c, {}, o);
     ok(/Mở lại tháng rồi bấm Thử lại/.test(t('thu', { thang: true })) && /Mở lại tháng, Chốt ngày rồi bấm Thử lại/.test(t('thu', { thang: true, chua: true })) && /sửa tay trên HRM/.test(t('thu', { thang: true }))

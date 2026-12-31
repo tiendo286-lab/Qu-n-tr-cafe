@@ -53,7 +53,8 @@ export function makeBln(T, me, CA) {
     app_bln_thang({ p_month }) {
       if (!xem()) throw new Error('Chỉ Chủ / Quản lý tổng xem đối soát lương HRM.');
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(p_month || '')) throw new Error('Tháng không hợp lệ (dạng 2026-11).');
-      return { la_chu: me.role === 'chu', hom_nay: homNay(), nk_thang: {}, thang_chot: !thangMo(`${p_month}-01`), ngay: cacNgay(p_month).map(muc) };
+      // nk_thang: nhật ký máy theo tháng (tệp 312 / 370 — tinh, lay, tinh_khop); bài thử đặt window.__BLN.nk = { 'YYYY-MM': { … } } (rà soát lần 10)
+      return { la_chu: me.role === 'chu', hom_nay: homNay(), nk_thang: JSON.parse(JSON.stringify(S().nk || {})), thang_chot: !thangMo(`${p_month}-01`), ngay: cacNgay(p_month).map(muc) };
     },
     // tệp 341 (23/12/2026): người mới — 2 ngày đi làm đầu tiên (chỉ đọc); bài thử đặt window.__BLN.moi = { id người: [ngày 1, ngày 2] }
     app_bln_nguoi_moi({ p_month }) {

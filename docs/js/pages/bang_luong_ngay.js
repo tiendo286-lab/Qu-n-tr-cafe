@@ -13,7 +13,7 @@ import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuHrm, phieuTrangThai }
 import { CUOI_CSS, apDungGhep, canGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.30.4';
 import { boFile, buoc7, buocCuoi, csNhieu, maHrm, ngayCuoi, oKhoan } from '../bln_cuoi_tinh.js?v=2026.12.30.4';
 import { bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.30.4';
-import { gioFile, khoaBoTich, mayDem, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.30.4';
+import { gioFile, khoaBoTich, mayDem, sauTinh, tinhKhopOf, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.30.4';
 import { NGAY_CSS, cacTrang, daiHtml, goiChot, goiSuaSom, ngayHtml, ngayMo, tienDoHtml, viecNayHtml } from '../bln_ngay.js?v=2026.12.30.4';
 import { kiemThang } from '../bln_kiem.js?v=2026.12.30.4';
 import { LOAI_CSS, hopHtml, loaiHtml, nhomDau } from '../bln_loai.js?v=2026.12.30.4';
@@ -187,9 +187,10 @@ export async function render({ params, me }) {
   const nhMa = (x) => { const g = (G || []).find((y) => Number(y.e) === Number(x?.employee_id)); return g ? { ...x, maWeb: x.code, code: g.ma } : x; };
   const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, moi: MOI, dem: B, can: CAN, V: viecNgay(V, d), hoan: (HS?.so || []).filter((s) => String(s.ngay) === String(d)),
     nh: NH.filter((x) => String(x.date) === String(d)).map(nhMa), ...(V0 ? { V0: viecNgay(V0, d) } : {}), fileAt: fileLuc() });   // nh: ca Nghỉ hẳn của ngày — chưa chọn tiền thì ngày Cần xử lý (trangNgay), khung chọn ở đầu ngày (ngayHtml)
-  // fileAt (rà soát lần 8): giờ số HRM trong file trang đang so còn đúng với HRM (gioFile: giờ lưu file / lần máy lấy file cuối của tháng, trừ lần lấy lúc tháng đang chốt
-  //   bảng công) — việc máy lỗi chỉ kết luận "HRM đã đủ / vẫn có, không phải làm gì" khi giờ này SAU lúc máy báo lỗi (cachLoi)
-  const fileLuc = () => gioFile({ at: meta?.at, lay: BT?.nk_thang?.[month]?.lay, khoa: D?.khoa });
+  // fileAt (rà soát lần 8): giờ số HRM trong file trang đang so còn đúng với HRM (gioFile: giờ lưu file / lần máy Tính lại lương cuối mà sau đó máy lấy file khớp —
+  //   tinh_khop của máy chủ tệp 370, rà soát lần 9 + 10; máy chủ cũ thì lần lấy cuối trừ lần lấy lúc tháng đang chốt bảng công) — việc máy lỗi chỉ kết luận
+  //   "HRM đã đủ / vẫn có, không phải làm gì" khi giờ này SAU lúc máy báo lỗi (cachLoi). BT.nk_thang chỉ thay cùng lúc đọc lại được file (napThangLai / soLai — lần 9)
+  const fileLuc = () => { const nk = BT?.nk_thang?.[month]; return gioFile({ at: meta?.at, lay: nk?.lay, khop: tinhKhopOf(nk), khoa: D?.khoa }); };
   // docOf: sổ máy của ngày đã chốt (đã đọc) — để đếm "máy lỗi" chỉ những việc anh phải làm (loiChot; chưa đọc / sổ cũ thì đếm theo máy chủ — rà soát lần 6)
   const trangAll = () => (B ? cacTrang({ ds, homNay, muc: (d) => MUC.get(d), rowsOf, ctxOf: ctxNgay, docOf: (d) => DOC.get(d) }) : []);
   tinh();
@@ -221,7 +222,7 @@ export async function render({ params, me }) {
         B, F: FX, L, ngayDo: ds.filter((d) => B.ngay[d]?.lech), tich: T ? phieuTich(P, T, XF) : null, nMau })}`; };
   const fileHtml = () => (!L ? html`<div class="alert warn" id="bln-f-chua">Chưa có file Báo cáo lương HRM tháng ${ml} — bảng dưới mới có số của web. Anh chọn file để so.</div>`
     : !L.coTien ? html`<div class="alert warn" id="bln-f-cu">File HRM đang lưu ("${meta?.ten || ''}") được đọc trước khi có bảng này nên <strong>chưa có phần tiền</strong> (lương từng ca, phạt, phụ cấp). Bảng dưới mới so được ca và giờ — anh chọn lại file Báo cáo lương tháng ${ml} một lần là đủ.</div>`
-    : html`<div class="bln-fline" id="bln-f-ok">File HRM: "${meta?.ten || ''}"${meta?.at ? html` · lấy lúc <strong>${luc(meta.at)}</strong>` : ''} — có đủ phần tiền.${L.coQuen ? '' : html` <span class="cam" id="bln-f-quen">Chưa tách phạt Thiếu check in / Thiếu check out — tải lại file Báo cáo lương một lần.</span>`}</div>`);
+    : html`<div class="bln-fline" id="bln-f-ok" data-fileat="${fileLuc()}">File HRM: "${meta?.ten || ''}"${meta?.at ? html` · lấy lúc <strong>${luc(meta.at)}</strong>` : ''} — có đủ phần tiền.${L.coQuen ? '' : html` <span class="cam" id="bln-f-quen">Chưa tách phạt Thiếu check in / Thiếu check out — tải lại file Báo cáo lương một lần.</span>`}</div>`);
   let xem = params.xem === 'nv' ? 'nv' : params.xem === 'loai' ? 'loai' : ['cuoi', 'phieu'].includes(params.xem) ? 'cuoi' : 'ngay';   // 'phieu' = thẻ Phiếu sẽ tải cũ, nay ở thẻ Cuối tháng
   // thẻ Theo loại việc (anh Tiến chốt 30/12/2026): nhóm đang xem · người đang lọc (mã gọn / e<mã số web>) · phần của nhóm Nghỉ & x2 — nhớ trên địa chỉ trang (&loai= &ai= &sub=)
   let loaiK = NHOM.some(([k]) => k === params.loai) ? params.loai : null, loaiAi = params.ai ? String(params.ai) : null, loaiSub = ['chon', 'may', 'xong'].includes(params.sub) ? params.sub : 'chon', QL = null;
@@ -443,11 +444,17 @@ export async function render({ params, me }) {
         const [D2, X2, K2, F2, H2, W2, BU2, T2, NH2] = await Promise.all([rpc('app_bang_cong', { p_month: month }), rpc('app_bc_hrm', { p_month: month }), rpc('app_bc_hrm_khoan', { p_month: month }), nhoDoc(month),
           rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bc_luong_ngay', { p_month: month }), rpc('app_bc_hrm_bu_ds', { p_month: month }).catch(() => BU), rpc('app_bln_thang', { p_month: month }),
           rpc('app_cv_nghi_han_ds', { p_from: `${month}-01`, p_to: ds[ds.length - 1] }).then(nhDs).catch((e) => (nhCu(e) ? [] : null))]);
+        // không đọc lại được file HRM (nhoDoc lỗi trả null): không chốt / không gửi máy theo file có thể đã cũ — người gọi báo "chưa tải lại được…" (chọn tiền nghỉ hẳn:
+        //   bỏ qua như lỗi tải khác). Báo TRƯỚC khi thay số của trang (rà soát lần 10): lần 9 báo sau khi đã thay hết → trang vẫn vẽ số cũ mà bên trong là số mới,
+        //   lần bấm Chốt ngày sau lấy "số trước khi tải lại" từ số mới chưa vẽ → không bắt được "Số liệu ngày … vừa đổi", chốt luôn số anh chưa thấy
+        if (!F2) throw Error('chưa đọc lại được file HRM');
         if (NH2) { NH = NH2; loiNH = ''; }
         D = D2; X = X2; if (Array.isArray(K2)) KTs = K2; W = W2 || []; loiW = ''; BU = BU2; HS = H2; loiHS = ''; apDungGhep(W, D, G);
-        if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; }
+        // nk_thang (nhật ký máy: tinh_khop — lần Tính lại cuối mà sau đó lấy file khớp) chỉ thay cùng file vừa đọc lại (rà soát lần 9): giữ file cũ mà nhận nhật ký mới
+        //   thì trang tưởng file cũ còn đúng tới lần lấy mới (việc máy lỗi thành "không phải làm gì" sai)
+        if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; if (BT && T2?.nk_thang) BT = { ...BT, nk_thang: T2.nk_thang }; }
         duyet.clear(); for (const k of X?.xong || []) if (/^bl[ntcdhv]:/.test(String(k))) duyet.add(k);
-        XONG = new Set((X?.xong || []).map(String)); for (const x of T2?.ngay || []) MUC.set(x.d, x); if (BT && T2?.nk_thang) BT = { ...BT, nk_thang: T2.nk_thang };
+        XONG = new Set((X?.xong || []).map(String)); for (const x of T2?.ngay || []) MUC.set(x.d, x);
         tinh(); };
       const goiCua = (d, doc) => goiChot({ d, rows: rowsOf(d), ctx: ctxNgay(d), doc });
       // trả { xong: [ngày đã chốt], doi: ngày số vừa đổi (dừng ở đó) | null, loi: chữ lỗi | '' }
@@ -485,10 +492,12 @@ export async function render({ params, me }) {
           return; }
         const bh = t.closest('#bln-chot-het'); if (bh) { const cac = TT.filter((x) => x.trang === 'san_sang').map((x) => x.d); if (!cac.length) return;
           if (!window.confirm(`Chốt ${cac.length} ngày sẵn sàng (${cac.map(dmN).join(', ')})?\n\nMỗi ngày chốt một lần; gặp ngày lỗi thì dừng.`)) return;
-          bh.disabled = true; let k = { xong: [], doi: null, loi: '' };
-          try { k = await chotCac(cac); } catch (e) { k.loi = `chưa tải lại được số liệu — ${e.message}`; }
+          bh.disabled = true; let k = { xong: [], doi: null, loi: '' }, taiLoi = '';
+          // tải lại số liệu trước khi chốt lỗi (rà soát lần 10 — trước ghép vào "Dừng ở ngày …": "Dừng ở ngày chưa tải lại được số liệu — …"): chưa chốt ngày nào
+          try { k = await chotCac(cac); } catch (e) { taiLoi = e.message || String(e); }
           const { xong, doi: dd, loi } = k, y = scrollY; ve(); scrollTo(0, y);
-          baoK(html`<div class="alert ${loi ? 'error' : dd ? 'warn' : 'ok'}" id="bln-chot-het-kq">${xong.length ? `Đã chốt ${xong.length} ngày: ${xong.map(dmN).join(', ')}.` : 'Chưa chốt được ngày nào.'}${loi ? ` Dừng ở ngày ${loi}` : ''}${dd ? ` Dừng ở ngày ${dmN(dd)}: số liệu vừa đổi (có người sửa, hoặc file HRM mới) — em đã tải lại, anh xem lại rồi bấm lần nữa.` : ''}</div>`);
+          baoK(html`<div class="alert ${loi || taiLoi ? 'error' : dd ? 'warn' : 'ok'}" id="bln-chot-het-kq">${taiLoi ? `Chưa chốt được ngày nào: chưa tải lại được số liệu (${taiLoi}) — anh thử lại sau ít phút.`
+            : xong.length ? `Đã chốt ${xong.length} ngày: ${xong.map(dmN).join(', ')}.` : 'Chưa chốt được ngày nào.'}${loi ? ` Dừng ở ngày ${loi}` : ''}${dd ? ` Dừng ở ngày ${dmN(dd)}: số liệu vừa đổi (có người sửa, hoặc file HRM mới) — em đã tải lại, anh xem lại rồi bấm lần nữa.` : ''}</div>`);
           docNgay(ngay); return; }
         // ---- ngày đã chốt (phần việc 8): Kiểm tra · Cho máy sửa lại theo số đã chốt (Chủ) · Anh tự sửa trên HRM / Hoàn tác · Thử lại việc lỗi (Chủ) · Lịch sử HRM ca này
         const bk = t.closest('#bln-kiem'); if (bk) { if (bk.disabled) return; const dd = ngay; bk.disabled = true;
@@ -667,13 +676,18 @@ export async function render({ params, me }) {
       const soLai = async (vi = '', ct = '') => { let loi = '';
         try { const [F2, K2, H2, T2] = await Promise.all([nhoDoc(month), rpc('app_bc_hrm_khoan', { p_month: month }), rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bln_thang', { p_month: month })]);
           if (!song) return;
-          if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; } if (Array.isArray(K2)) KTs = K2; HS = H2; loiHS = ''; for (const x of T2?.ngay || []) MUC.set(x.d, x);
-          if (BT && T2?.nk_thang) BT = { ...BT, nk_thang: T2.nk_thang }; }   // lần lấy "HRM không đổi" chỉ ghi nhật ký máy (không lưu lại file) — fileLuc cần lần lấy mới nhất
+          // lần lấy "HRM không đổi" chỉ ghi nhật ký máy (không lưu lại file) — fileLuc cần nhật ký mới nhất (tinh_khop); nhưng chỉ thay cùng file vừa đọc lại (rà soát
+          //   lần 9: nhoDoc lỗi trả null → giữ file cũ, không nhận nhật ký mới, báo chưa so lại được)
+          if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; if (BT && T2?.nk_thang) BT = { ...BT, nk_thang: T2.nk_thang }; } else if (!F2) loi = 'chưa đọc lại được file HRM';
+          if (Array.isArray(K2)) KTs = K2; HS = H2; loiHS = ''; for (const x of T2?.ngay || []) MUC.set(x.d, x); }
         catch (e) { loi = e.message || String(e); }
         if (!song) return;
         KIEM = `${kiemDau(vi, ct)}${loi ? `chưa so lại được: ${loi}` : L ? `đã so lại tháng ${ml} với file HRM lấy lúc ${luc(meta?.at) || '?'}` : `chưa có file Báo cáo lương HRM tháng ${ml} nên chưa so được`}${(vi === 'ban' || vi === 'loi_gui') && !loi ? '; lát nữa bấm Kiểm tra lại' : ''}.`;
         KIEM = KIEM.charAt(0).toUpperCase() + KIEM.slice(1);
-        const y = scrollY; tinh(); ve(); scrollTo(0, y); };
+        const y = scrollY; tinh(); ve(); scrollTo(0, y);
+        // so lại lỗi mà đang xem thẻ khác (rà soát lần 10): KIEM chỉ vẽ ở thẻ Cuối tháng (bước 7) — thẻ Theo ngày / Theo loại việc / Theo nhân viên không báo gì, việc máy
+        //   lỗi vẫn đỏ, đầu trang ghi lần lấy "HRM không đổi" như đã xong → báo ở khung câu báo đầu trang (ngoài phần vẽ lại)
+        if (loi && xem !== 'cuoi') bao(html`<div class="alert warn" id="bln-solai-loi">Chưa so lại được với file HRM (${loi}) — anh tải lại trang rồi xem lại.</div>`); };
       // tiện ích vừa lưu số HRM mới của tháng này: vẽ lại cả trang như cũ — khung thêm / sửa khoản (bước 6) đang mở thì hoãn tới khi anh Lưu / Huỷ khoản
       //   (trước: vẽ lại ngay, khung khoản mất cùng chữ đang gõ, trang nhảy lên đầu)
       // hoanSo (rà soát lần 7) = kết quả lượt trang nhờ mà không có số mới (HRM không đổi / tháng đã chốt bảng công / lỗi) đến lúc khung khoản đang mở → khung đóng thì
