@@ -145,20 +145,22 @@ export default async ({ sleep, out }) => {
       $('#blc-kiem')?.click(); await wait(() => /Đã so lại/.test(txt($('#blc-kiem-kq'))), 60);
       ok(/Chưa so lại được: chưa đọc lại được file HRM/.test(t1) && !/Đã so lại/.test(t1) && /Đã so lại tháng \d\d\/\d{4} với file HRM lấy lúc/.test(txt($('#blc-kiem-kq'))),
         `B4b. đọc lại file HRM không được → "Chưa so lại được: chưa đọc lại được file HRM"; đọc được lại → so lại (${t1} · ${txt($('#blc-kiem-kq'))})`); }
-    // B4c (rà soát lần 10): giờ số HRM còn đúng của trang (ctx.fileAt — #bln-f-ok data-fileat): muộn hơn giữa giờ lưu file và tinh_khop của nhật ký máy (lần máy Tính lại
-    //   lương cuối mà sau đó lấy file khớp — tệp 370), cả lúc tháng đã Chốt tháng (KHÔNG dùng giờ lấy: tháng đã chốt máy không Tính lại); tinh_khop null → giờ file;
-    //   máy chủ cũ (không khoá) → lần lấy cuối, trừ lúc tháng đang chốt bảng công
+    // B4c (rà soát lần 10 + 11): giờ số HRM còn đúng của trang (ctx.fileAt — #bln-f-ok data-fileat) = tinh_khop của nhật ký máy (lần máy Tính lại lương cuối mà sau
+    //   đó lấy file khớp — tệp 370), cả lúc tháng đã Chốt tháng, KHÔNG lấy giờ lưu file / giờ lấy — và chỉ khi file trang đang so đúng là file của nhật ký (file_at =
+    //   giờ file đang lưu): tinh_khop null / file_at khác (file tải tay, hai lần đọc lệch nhau) / máy chủ chưa có tệp 370 / không có nhật ký → rỗng (coi như file cũ)
     { const AT = `${ng(22)} 08:31:00`, T1 = `${ng(23)} 08:29:00`, T2 = `${ng(24)} 08:29:00`, LAY = `${ng(25)} 08:31:00`, fa = () => $('#bln-f-ok')?.dataset.fileat;
       window.__LUONG = window.__LUONG || {}; const L0 = window.__LUONG[month];
       const traL = () => { if (L0 === undefined) delete window.__LUONG[month]; else window.__LUONG[month] = L0; };
       const xemF = async (nk, khoa) => { window.__BLN.nk = nk === undefined ? {} : { [month]: nk }; if (khoa) window.__LUONG[month] = { qua_han: true, mo: false }; else traL();
         await di(url, '#blc-kiem'); await wait('#bln-f-ok', 40); return fa(); };
-      const a = [await xemF({ tinh: T1, lay: LAY, tinh_khop: T1 }), await xemF({ tinh: T1, lay: LAY, tinh_khop: T1 }, true), await xemF({ tinh: T1, lay: LAY, tinh_khop: null }, true),
-        await xemF({ tinh: T1, lay: LAY }), await xemF({ tinh: T1, lay: LAY }, true)];
-      ok(a.join('|') === [T1, T1, AT, LAY, AT].join('|'),
-        `B4c. giờ số HRM của trang: tinh_khop (cả lúc tháng đã Chốt tháng, không dùng giờ lấy) · null → giờ file · máy chủ cũ → lần lấy cuối / tháng đang chốt → giờ file (${a.join(' · ')})`);
+      const fat = window.__BCH_FILE?.[month]?.luong?.at;
+      const a = [await xemF({ tinh: T1, lay: LAY, tinh_khop: T1, file_at: AT }), await xemF({ tinh: T1, lay: LAY, tinh_khop: T1, file_at: AT }, true),
+        await xemF({ tinh: T1, lay: LAY, tinh_khop: null, file_at: AT }, true), await xemF({ tinh: T1, lay: LAY, tinh_khop: T1, file_at: LAY }),
+        await xemF({ tinh: T1, lay: LAY, tinh_khop: T1 }), await xemF({ tinh: T1, lay: LAY }), await xemF(undefined)];
+      ok(fat === AT && a.join('|') === [T1, T1, '', '', '', '', ''].join('|'),
+        `B4c. giờ số HRM của trang = tinh_khop khi file trang đang so là file của nhật ký (cả lúc tháng đã Chốt tháng) · null / file khác / máy chủ chưa có file_at / máy chủ cũ / không có nhật ký → rỗng (file ${fat} · ${a.map((x) => x || '∅').join(' · ')})`);
       // B4d: Kiểm tra mà đọc lại file HRM lỗi → giữ giờ cũ (không nhận nhật ký mới cho file cũ); đọc được → nhận lần Tính lại mới
-      await xemF({ tinh: T1, lay: LAY, tinh_khop: T1 }); window.__BLN.nk = { [month]: { tinh: T2, lay: LAY, tinh_khop: T2 } };
+      await xemF({ tinh: T1, lay: LAY, tinh_khop: T1, file_at: AT }); window.__BLN.nk = { [month]: { tinh: T2, lay: LAY, tinh_khop: T2, file_at: AT } };
       window.__BCH_FILE_CU = true; $('#blc-kiem')?.click(); await wait(() => /chưa đọc lại được file HRM/.test(txt($('#blc-kiem-kq'))), 60); const b1 = fa(); delete window.__BCH_FILE_CU;
       $('#blc-kiem')?.click(); await wait(() => /Đã so lại/.test(txt($('#blc-kiem-kq'))) && fa() === T2, 60); const b2 = fa();
       ok(b1 === T1 && b2 === T2, `B4d. Kiểm tra mà đọc lại file HRM lỗi → giữ giờ số HRM cũ (${b1}); đọc được → nhận lần Tính lại mới của nhật ký máy (${b2})`);
@@ -175,6 +177,12 @@ export default async ({ sleep, out }) => {
         ok(/Tiện ích đang lấy số liệu HRM/.test(k1) && !!$('#bln-ngay') && /Chưa so lại được với file HRM \(chưa đọc lại được file HRM\)/.test(t1),
           `B4e. lượt tiện ích xong "HRM không đổi" lúc đang xem thẻ Theo ngày, đọc lại file lỗi → báo ở đầu trang (${k1.slice(0, 70)} · ${t1 || 'không báo'})`);
         delete window.__BCH_FILE_CU; delete window.chrome; }
+      // B4f (rà soát lần 11): lần so lại sau được (không lỗi) → câu "Chưa so lại được với file HRM…" cũ ở đầu trang tự mất (trước: còn mãi tới khi tải lại trang,
+      //   cạnh kết quả so mới)
+      { const co0 = !!$('#bln-solai-loi'); $('#bln-xem-cuoi')?.click(); await wait('#blc-kiem', 60); await sleep(200);
+        $('#blc-kiem')?.click(); await wait(() => /[Đđ]ã so lại/.test(txt($('#blc-kiem-kq'))) && !$('#bln-solai-loi'), 60); await sleep(200);
+        ok(co0 && !$('#bln-solai-loi') && /[Đđ]ã so lại/.test(txt($('#blc-kiem-kq'))),
+          `B4f. lần so lại sau được → câu "Chưa so lại được…" cũ tự mất (${co0 ? 'có câu cũ' : 'không có câu cũ'} · ${$('#bln-solai-loi') ? 'vẫn còn' : 'đã mất'} · ${txt($('#blc-kiem-kq')).slice(0, 90)})`); }
       window.__BLN.nk = {}; traL(); await di(url, '#blc-kiem'); }
     // ================= Q2b. Xoá khoản đã lên HRM: hỏi "Anh đã tự xoá phiếu trên HRM chưa?" =================
     { hoi.length = 0; const n = goi('app_bc_hrm_khoan_del').length; $('button[data-blcxoa="951"]')?.click(); await wait(() => goi('app_bc_hrm_khoan_del').length > n && !dongK(K1), 60); await sleep(200);

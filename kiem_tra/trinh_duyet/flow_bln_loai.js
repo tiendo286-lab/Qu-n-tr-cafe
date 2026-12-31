@@ -243,6 +243,45 @@ export default async ({ sleep, out }) => {
           `L11b. máy chủ báo lỗi: gọi đúng một lần, hộp đóng, báo lỗi ở đầu trang, dòng H chưa khoá (${txt($('#blo-gui-kq')).slice(0, 120)})`);
         $('#blo-may')?.click(); await wait(() => $('dialog[open] #blo-hop-f'), 50);
         ok(!!$('dialog[open] #blo-hop-f'), 'L11c. gửi xong (kể cả lỗi): mở lại hộp được'); $('dialog[open] [data-x]')?.click(); await sleep(150); }
+      // ================= L11e. (rà soát lần 11) Cho máy sửa cả loạt: tải lại số liệu xong rồi đọc lại sổ máy lỗi → chưa gửi ngày nào, thẻ vẽ lại theo số vừa tải
+      //   (trước: giữ danh sách cũ mà bên trong là số mới). Người khác bỏ tích việc máy của H giữa lúc anh mở hộp → sau lỗi, dòng H rời phần máy làm =================
+      { await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'));
+        const tkG = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`)?.dataset.tich, { khoaBoTich } = await import('../js/bln_ngay_tinh.js');
+        await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, H), 40); await sleep(200);
+        const g0 = !!dong(D, H), m0 = txt($('#blo-may'));
+        $('#blo-may')?.click(); await wait(() => $('dialog[open] #blo-hop-f'), 50);
+        const fG = $('dialog[open] #blo-hop-f'), cG = [...(fG?.querySelectorAll('input[name=blo-dg]') || [])].find((c) => nhan(c).includes(`${H.code} –`)); cG?.click(); await sleep(150);
+        if (tkG) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkG), p_xong: true });
+        // chỉ lần đọc sổ của lượt gửi này lỗi (hộp đang gửi)
+        let nemG = 0; window.__RPC_HOOK = (n) => { if (n === 'app_bln_ngay_doc' && $('dialog[open]')?.dataset.dang === '1' && !nemG++) throw new Error('Lỗi thử đọc sổ cả loạt lần 11'); };
+        const nG = goi('app_bln_sua_som').length; fG?.requestSubmit();
+        await wait(() => /Lỗi thử đọc sổ cả loạt lần 11/.test(txt($('dialog[open] #blo-hop-loi'))), 60); await sleep(200); window.__RPC_HOOK = null;
+        const g1 = !!dong(D, H), m1 = txt($('#blo-may'));
+        ok(!!tkG && g0 && !!cG && nemG === 1 && goi('app_bln_sua_som').length === nG && !!$('dialog[open] #blo-hop-f')
+            && /Chưa tải lại được số liệu — chưa gửi ngày nào: Lỗi thử đọc sổ cả loạt lần 11/.test(txt($('dialog[open] #blo-hop-loi'))) && !g1,
+          `L11e. cả loạt: tải lại xong rồi đọc sổ lỗi → không gửi, báo trong hộp, thẻ vẽ lại theo số mới — dòng H rời phần máy làm (H trước ${g0 ? 'có' : 'không'} · nay ${g1 ? 'vẫn còn — hình cũ' : 'đã rời'} · nút ${m0} → ${m1} · ${txt($('dialog[open] #blo-hop-loi')).slice(0, 90)})`);
+        $('dialog[open] [data-x]')?.click(); await sleep(150);
+        if (tkG) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkG), p_xong: false }); }
+      // ================= L11f. (rà soát lần 12) Cho máy sửa cả loạt: anh đóng hộp lúc máy đang gửi (Esc hai lần) rồi bấm "Mở ngày" sang thẻ Theo ngày; người khác bỏ tích
+      //   việc máy của H → số đổi, không gửi. Xong lượt gửi phải vẽ lại THẺ ĐANG XEM (lần 11 chỉ vẽ thẻ Theo loại việc → thẻ Theo ngày giữ số cũ mà bên trong là số mới,
+      //   Chốt ngày sau không báo "vừa đổi", chốt số anh chưa thấy) =================
+      { await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'));
+        const tkJ = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`)?.dataset.tich, { khoaBoTich } = await import('../js/bln_ngay_tinh.js');
+        await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, H), 40); await sleep(200);
+        $('#blo-may')?.click(); await wait(() => $('dialog[open] #blo-hop-f'), 50);
+        const fJ = $('dialog[open] #blo-hop-f'), dJ = fJ?.closest('dialog'), cJ = [...(fJ?.querySelectorAll('input[name=blo-dg]') || [])].find((c) => nhan(c).includes(`${H.code} –`));
+        cJ?.click(); await sleep(150);
+        if (tkJ) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkJ), p_xong: true });
+        window.__CHAM = { ...(window.__CHAM || {}), app_bln_thang: 2000 };   // tải lại chậm: kịp đóng hộp, sang thẻ Theo ngày trước khi số mới về
+        const nJ = goi('app_bln_sua_som').length; fJ?.requestSubmit(); await sleep(150);
+        dJ?.close(); await sleep(100);   // như anh bấm Esc hai lần: hộp đóng, máy vẫn gửi
+        sec(D)?.querySelector('a[data-den]')?.click(); await wait(() => $('#bln-ngay')?.dataset.d === D, 40); await sleep(150);
+        const j0 = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`)?.checked;   // vẽ lúc số mới chưa về: ô H còn tích (số cũ)
+        await wait(() => /số liệu vừa đổi/.test(txt($('#blo-gui-kq'))), 80); await sleep(300); delete window.__CHAM.app_bln_thang;
+        const cJ1 = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`);
+        ok(!!tkJ && !!cJ && j0 === true && goi('app_bln_sua_som').length === nJ && $('#bln-ngay')?.dataset.d === D && /số liệu vừa đổi/.test(txt($('#blo-gui-kq'))) && !!cJ1 && cJ1.checked === false,
+          `L11f. cả loạt: đóng hộp lúc đang gửi, sang thẻ Theo ngày; số đổi → không gửi, thẻ đang xem (Theo ngày) vẽ lại theo số mới — việc máy của H hiện bỏ tích (lúc sang thẻ ${j0 === true ? 'còn tích' : j0 === false ? 'đã bỏ — số mới về sớm, bài chưa thử được' : 'không thấy'} · nay ${cJ1 ? (cJ1.checked ? 'vẫn tích — hình cũ' : 'bỏ tích') : 'không thấy'} · ${txt($('#blo-gui-kq')).slice(0, 90)})`);
+        if (tkJ) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkJ), p_xong: false }); }
       // ================= L12. sổ còn việc CŨ cùng khoá mà khác nội dung (Chốt ngày rồi Mở lại ngày, anh đổi cách chọn): không gửi sớm — để Chốt ngày =================
       { const soA = (window.__BLN.may[D] || []).find((x) => x.k === jobA[0]?.k), iA = (window.__BLN.khoa[D] || []).findIndex((y) => y.dong === dgA);
         const cu = soA ? { ...soA } : null, khoaA = iA >= 0 ? window.__BLN.khoa[D].splice(iA, 1)[0] : null;
@@ -319,7 +358,59 @@ export default async ({ sleep, out }) => {
         await wait(() => /Lỗi thử gửi máy/.test(txt($('dialog[open] [data-err]'))), 60); await sleep(200);
         delete window.__CHAM.app_bln_sua_som; window.__RPC_HOOK = null;
         ok(/Lỗi thử gửi máy/.test(txt($('dialog[open] [data-err]'))) && goi('app_bln_sua_som').length === nT + 1, `L16d. máy chủ báo lỗi: báo trong hộp, gọi máy chủ đúng một lần (${txt($('dialog[open] [data-err]'))})`);
-        $('dialog[open] [data-x]')?.click(); await sleep(150); }
+        $('dialog[open] [data-x]')?.click(); await sleep(150);
+        // e. (rà soát lần 11) tải lại số liệu xong rồi mới lỗi gửi máy: trang vẽ lại ngày theo số vừa tải (trước: giữ hình cũ mà bên trong là số mới → lần bấm Chốt ngày
+        //    sau không báo "vừa đổi", chốt số anh chưa thấy). Anh bỏ tích dòng H trong hộp (gửi dòng khác); người khác bỏ tích việc máy của H; gửi lỗi →
+        //    ô tích việc máy của H trên trang đã theo số mới (bỏ tích)
+        await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'));
+        const cE0 = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`), tkE = cE0?.dataset.tich, e0 = !!cE0?.checked;
+        $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150);
+        const fE = $('dialog[open] #bln-som-f'), cbE = [...(fE?.querySelectorAll('input[name=dg]') || [])], cbEH = cbE.find((c) => txt(c.closest('label')).includes(`${H.code} –`));
+        if (cbEH) cbEH.checked = false;
+        if (tkE) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkE), p_xong: true });
+        window.__RPC_HOOK = (n) => { if (n === 'app_bln_sua_som') throw new Error('Lỗi thử gửi máy lần 11'); };
+        const nE = goi('app_bln_sua_som').length; fE?.requestSubmit();
+        await wait(() => /Lỗi thử gửi máy lần 11/.test(txt($('dialog[open] [data-err]'))), 60); await sleep(200); window.__RPC_HOOK = null;
+        const cE1 = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`);
+        ok(cbE.length >= 2 && !!cbEH && !!tkE && e0 && goi('app_bln_sua_som').length === nE + 1 && !!$('dialog[open] #bln-som-f') && !!cE1 && cE1.checked === false,
+          `L16e. tải lại xong rồi gửi máy lỗi: trang vẽ lại ngày theo số mới — việc máy của H người khác vừa bỏ tích hiện bỏ tích (${cbE.length} dòng trong hộp · ô H trước ${e0 ? 'tích' : 'bỏ'} · nay ${cE1 ? (cE1.checked ? 'vẫn tích — hình cũ' : 'bỏ tích') : 'không thấy'})`);
+        $('dialog[open] [data-x]')?.click(); await sleep(150);
+        if (tkE) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkE), p_xong: false });
+        // f. (rà soát lần 11) tải lại số liệu xong rồi đọc lại sổ máy của ngày lỗi (chỗ bắt lỗi thứ nhất của hộp): cũng vẽ lại ngày theo số vừa tải, không gửi máy
+        await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'));
+        const cF0 = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`), tkF = cF0?.dataset.tich, f0 = !!cF0?.checked;
+        $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150);
+        const fF = $('dialog[open] #bln-som-f');
+        if (tkF) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkF), p_xong: true });
+        // chỉ lần đọc sổ của lượt gửi này lỗi (hộp đang gửi), lần đọc tự động khác của trang không bị ảnh hưởng
+        let nemF = 0; window.__RPC_HOOK = (n) => { if (n === 'app_bln_ngay_doc' && $('dialog[open]')?.dataset.dang === '1' && !nemF++) throw new Error('Lỗi thử đọc sổ lần 11'); };
+        const nF = goi('app_bln_sua_som').length; fF?.requestSubmit();
+        await wait(() => /Lỗi thử đọc sổ lần 11/.test(txt($('dialog[open] [data-err]'))), 60); await sleep(200); window.__RPC_HOOK = null;
+        const cF1 = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`);
+        ok(!!tkF && f0 && nemF === 1 && /Chưa tải lại được số liệu — chưa gửi: Lỗi thử đọc sổ lần 11/.test(txt($('dialog[open] [data-err]'))) && goi('app_bln_sua_som').length === nF
+            && !!$('dialog[open] #bln-som-f') && !!cF1 && cF1.checked === false,
+          `L16f. tải lại xong rồi đọc lại sổ máy lỗi: không gửi máy, báo trong hộp, trang vẽ lại ngày theo số mới — việc máy của H hiện bỏ tích (ô H trước ${f0 ? 'tích' : 'bỏ'} · nay ${cF1 ? (cF1.checked ? 'vẫn tích — hình cũ' : 'bỏ tích') : 'không thấy'} · ${txt($('dialog[open] [data-err]')).slice(0, 90)})`);
+        $('dialog[open] [data-x]')?.click(); await sleep(150);
+        if (tkF) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkF), p_xong: false });
+        // g. (rà soát lần 12) anh đóng hộp lúc máy đang gửi (Esc hai lần) rồi sang thẻ Theo loại việc; người khác bỏ tích việc máy của H → số đổi, không gửi; xong lượt gửi
+        //    phải vẽ lại THẺ ĐANG XEM (lần 11 chỉ vẽ thẻ Theo ngày → thẻ Theo loại việc giữ số cũ: dòng H còn ở phần máy làm)
+        await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'));
+        const tkK = $(`#bln-ngay tr.bln-dong[data-nv="${H.code}"] input[data-tich]`)?.dataset.tich;
+        $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150);
+        const fK = $('dialog[open] #bln-som-f'), dK = fK?.closest('dialog'), cbKH = [...(fK?.querySelectorAll('input[name=dg]') || [])].find((c) => txt(c.closest('label')).includes(`${H.code} –`));
+        if (tkK) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkK), p_xong: true });
+        window.__CHAM = { ...(window.__CHAM || {}), app_bln_thang: 2000 };   // tải lại chậm: kịp đóng hộp, sang thẻ Theo loại việc trước khi số mới về
+        const nK = goi('app_bln_sua_som').length, hK = !!cbKH?.checked; fK?.requestSubmit(); await sleep(150);
+        dK?.close(); await sleep(100);   // như anh bấm Esc hai lần: hộp đóng, máy vẫn gửi
+        $('#bln-xem-loai')?.click(); await wait(() => $('#blo'), 40); await sleep(150);
+        nut('nghi')?.click(); await wait(() => $('#blo')?.dataset.k === 'nghi', 20); await sleep(100);
+        $('#blo-sub button[data-sub="may"]')?.click(); await wait(() => $('#blo-sub button[data-sub="may"]')?.classList.contains('on'), 30); await sleep(150);
+        const k0 = !!dong(D, H);   // vẽ lúc số mới chưa về: dòng H còn ở phần máy làm (số cũ)
+        await wait(() => /vừa đổi/.test(txt($('#bln-som-doi'))), 80); await sleep(300); delete window.__CHAM.app_bln_thang;
+        const k1 = !!dong(D, H);
+        ok(!!tkK && hK && k0 && goi('app_bln_sua_som').length === nK && !!$('#blo') && /vừa đổi/.test(txt($('#bln-som-doi'))) && !k1,
+          `L16g. đóng hộp lúc đang gửi, sang thẻ Theo loại việc; số đổi → không gửi, thẻ đang xem (Theo loại việc) vẽ lại theo số mới — dòng H rời phần máy làm (lúc sang thẻ ${k0 ? 'còn' : 'đã rời — số mới về sớm, bài chưa thử được'} · nay ${k1 ? 'vẫn còn — hình cũ' : 'đã rời'} · ${txt($('#bln-som-doi')).slice(0, 80)})`);
+        if (tkK) await rpc('app_bc_hrm_xong', { p_month: month, p_k: khoaBoTich(D, tkK), p_xong: false }); }
       // ================= L17. trang ngày: sổ máy của ngày chưa đọc xong → thanh "Đang đọc sổ máy…" (chưa đếm dòng mời) · Mở lại ngày → đọc lại sổ (rà soát lần 3) =================
       { window.__CHAM = { ...(window.__CHAM || {}), app_bln_ngay_doc: 1500 };
         location.hash = '#/__tam'; await sleep(300); location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`;

@@ -4,7 +4,7 @@ import './_dem_jsc.js';   // jsc không có console / process
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
   nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh, khoaBuCa,
-  LOI_CAN, cachLoi, chuLoi, goMotPhan, loiNgay, mayDem, viecNgayTt, loiChot, fileSau, gioFile, tinhKhopOf,
+  LOI_CAN, cachLoi, chuLoi, goMotPhan, loiNgay, mayDem, viecNgayTt, loiChot, fileSau, gioFile,
 } from '../docs/js/bln_ngay_tinh.js';
 import { viecKieuB, viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 import { soSauChot, tenViec } from '../docs/js/bln_sau_tinh.js';
@@ -526,40 +526,33 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
     && fileSau({ at: '2026-12-08 09:00:00' }, { trang: 'loi_xoa', xoa_luc: '2026-12-08 08:00:00', lam_luc: '2026-12-08 10:00:00' }) && !fileSau({ at: '2026-12-08 09:00:00' }, { trang: 'loi_xoa', lam_luc: '2026-12-08 08:00:00' })
     && !fileSau({ at: '2026-12-08 09:00:00' }, { trang: 'loi', xoa_luc: '2026-12-08 08:00:00' }) && !fileSau({}, { trang: 'loi', lam_luc: '2026-12-08 08:00:00' }) && !fileSau(null, null),
     'LO1d3. fileSau: lỗi so với lam_luc, hoàn lại lỗi so với xoa_luc; bằng giờ / thiếu giờ → false');
-  // LO1d4 (rà soát lần 8). gioFile: muộn hơn giữa giờ lưu file và lần máy lấy file cuối (lấy mà HRM không đổi thì không lưu lại file); tháng đang chốt bảng công → bỏ lần
-  //       lấy (có thể là 'da_chot': HRM đã khác mà không ghi đè); đã Mở lại → chỉ tính lần lấy SAU lúc Mở lại
-  { const A = '2026-12-08 09:00:00', LAY = '2026-12-09 08:31:00';
-    eq([gioFile({ at: A, lay: LAY }), gioFile({ at: LAY, lay: A }), gioFile({ at: A }), gioFile({ lay: LAY }), gioFile({}), gioFile(),
-      gioFile({ at: A, lay: LAY, khoa: { qua_han: true, mo: false } }), gioFile({ at: A, lay: LAY, khoa: { qua_han: true, mo: true, luc: '2026-12-09 07:00:00' } }),
-      gioFile({ at: A, lay: LAY, khoa: { qua_han: true, mo: true, luc: '2026-12-09 10:00:00' } }), gioFile({ at: A, lay: LAY, khoa: { qua_han: false, mo: false } }),
-      gioFile({ at: null, lay: null, khoa: null })],
-      [LAY, LAY, A, LAY, '', '', A, LAY, A, LAY, ''],
-      'LO1d4. gioFile: muộn hơn giữa giờ file và lần lấy cuối · tháng đang chốt bảng công → bỏ lần lấy · đã Mở lại → chỉ lần lấy sau lúc Mở lại'); }
-  // LO1d5 (rà soát lần 9 + 10 — máy chủ tệp 370). khop = nk_thang[tháng].tinh_khop (lần máy Tính lại lương cuối mà sau đó máy lấy file khớp file trên web) có thì
-  //       dùng nó, cả lúc tháng đang chốt bảng công — KHÔNG dùng giờ lấy (lay) nữa; null / rỗng = chưa có → chỉ giờ file; undefined (máy chủ cũ) → luật lần 8
-  { const A = '2026-12-08 09:00:00', LAY = '2026-12-09 08:31:00', TK = '2026-12-08 20:00:00', KH = { qua_han: true, mo: false };
-    eq([gioFile({ at: A, lay: LAY, khop: TK }), gioFile({ at: A, lay: LAY, khop: null }), gioFile({ at: A, lay: LAY, khop: LAY, khoa: KH }),
-      gioFile({ at: A, lay: LAY, khop: TK, khoa: KH }), gioFile({ at: LAY, khop: A }), gioFile({ khop: TK }), gioFile({ at: A, lay: LAY, khoa: KH, khop: undefined }),
-      gioFile({ at: A, lay: LAY, khop: '' })],
-      [TK, A, LAY, TK, LAY, TK, A, A],
-      'LO1d5. gioFile với tinh_khop (tệp 370): dùng tinh_khop cả lúc tháng đang chốt bảng công, không dùng giờ lấy · null / rỗng → giờ file · không có khoá → luật cũ');
-    ok(tinhKhopOf({ lay: LAY, tinh_khop: TK }) === TK && tinhKhopOf({ lay: LAY, tinh_khop: null }) === null && tinhKhopOf({ lay: LAY }) === undefined
-      && tinhKhopOf({ lay: LAY, lay_ghi: LAY }) === undefined && tinhKhopOf(undefined) === undefined && tinhKhopOf(null) === undefined && tinhKhopOf('x') === undefined,
-      'LO1d5b. tinhKhopOf: có khoá tinh_khop → giá trị (null giữ null) · không khoá / khoá lay_ghi của bản 370 lần 9 / không phải object → undefined'); }
-  // LO1d6 (rà soát lần 10 — tình huống của vòng soát): file lưu 02/01 08:33; máy gỡ một phần rồi lỗi 02/01 10:00 (gq) / hoàn lại lỗi cùng lúc (HRM vẫn có đúng việc —
-  //       V.khop); tháng đã Chốt tháng (máy không Tính lại lương):
-  //   (a) lần Tính lại cuối 02/01 08:31 (trước lỗi), sau Chốt tháng lấy "HRM không đổi" 03/01 08:34 → tinh_khop vẫn 02/01 08:31 → go_lai / xem
-  //       (lần 9 lấy giờ lấy 03/01 → go_du / da_co "không phải làm gì" sai: file y hệt số lần Tính lại TRƯỚC lúc lỗi)
-  //   (b) Tính lại 02/01 20:00 (sau lỗi, tháng còn mở) rồi lấy khớp, sau Chốt tháng lấy "HRM không đổi" 05/01 → tinh_khop 02/01 20:00 → go_du / da_co (lý do lần 9: không đỏ lại)
-  //   (c) máy chủ cũ (không có khoá) tháng đang chốt → bỏ lần lấy → go_lai / xem
-  { const AT = '2027-01-02 08:33:00', LUC = '2027-01-02 10:00:00', KH = { qua_han: true, mo: false };
-    const at = (nk) => gioFile({ at: AT, lay: nk.lay, khop: tinhKhopOf(nk), khoa: KH });
-    const go = (nk) => cachLoi(sQ([{ ca: 'Sáng' }], { lam_luc: LUC }), [], { V: { viec: [], bo: [{ ...boB, tien: 400000 }], khop: [] }, at: at(nk) });
-    const xo = (nk) => cachLoi(sx({ trang: 'loi_xoa', xoa_luc: LUC }), [], { V: { viec: [], bo: [], khop: [job()] }, at: at(nk) });
-    const a = { tinh: '2027-01-02 08:31:00', lay: '2027-01-03 08:34:00', tinh_khop: '2027-01-02 08:31:00' },
-      b = { tinh: '2027-01-02 20:00:00', lay: '2027-01-05 08:34:00', tinh_khop: '2027-01-02 20:00:00' }, c = { tinh: '2027-01-02 20:00:00', lay: '2027-01-05 08:34:00' };
-    eq([go(a), xo(a), go(b), xo(b), go(c), xo(c), at(a), at(b)], ['go_lai', 'xem', 'go_du', 'da_co', 'go_lai', 'xem', AT, b.tinh_khop],
-      'LO1d6. tháng đã Chốt tháng: lần Tính lại cuối trước lúc lỗi, lấy "HRM không đổi" sau đó (không Tính lại) → go_lai / xem · Tính lại sau lỗi rồi lấy khớp → go_du / da_co (giữ sau Chốt tháng) · máy chủ cũ → go_lai / xem'); }
+  // LO1d4 (rà soát lần 11 — thay luật lần 8 → 10). gioFile({ at = giờ lưu file trang đang so (meta.at), nk = nk_thang[tháng] của máy chủ tệp 370 }):
+  //       chỉ tinh_khop (lần máy Tính lại lương cuối mà sau đó máy lấy file khớp), và chỉ khi file trang đang so đúng là file máy chủ đang lưu (nk.file_at = at);
+  //       KHÔNG lấy giờ lưu file / giờ lấy — kể cả khi tinh_khop sớm hơn giờ lưu (máy Tính lại 07:00, lưu 07:00:40 → 07:00); lệch / thiếu / máy chủ cũ → ''
+  { const A = '2026-12-08 07:00:40', TK = '2026-12-08 07:00:00', B2 = '2026-12-08 11:30:00';
+    eq([gioFile({ at: A, nk: { tinh_khop: TK, file_at: A } }), gioFile({ at: A, nk: { tinh: TK, lay: B2, tinh_khop: TK, file_at: A } }),
+      gioFile({ at: B2, nk: { tinh_khop: TK, file_at: A } }), gioFile({ at: A, nk: { tinh_khop: null, file_at: A } }), gioFile({ at: A, nk: { tinh_khop: '', file_at: A } }),
+      gioFile({ at: A, nk: { tinh_khop: TK } }), gioFile({ at: A, nk: { tinh: TK, lay: B2 } }), gioFile({ at: A, nk: null }), gioFile({ at: A }), gioFile({ at: A, nk: 'x' }),
+      gioFile({ at: '', nk: { tinh_khop: TK, file_at: '' } }), gioFile({ nk: { tinh_khop: TK, file_at: A } }), gioFile({}), gioFile()],
+      [TK, TK, '', '', '', '', '', '', '', '', '', '', '', ''],
+      'LO1d4. gioFile = tinh_khop khi file trang đang so là file máy chủ đang lưu (file_at = giờ file), không lấy giờ lưu / giờ lấy · lệch file / tinh_khop null / máy chủ chưa có file_at / không có nhật ký → rỗng (coi như file cũ)'); }
+  // LO1d6 (rà soát lần 10 + 11 — tình huống của các vòng soát): file máy lưu 02/01 08:33; máy gỡ một phần rồi lỗi 02/01 10:00 (gq) / hoàn lại lỗi cùng lúc (HRM vẫn có
+  //       đúng việc — V.khop):
+  //   (a) lần Tính lại cuối 02/01 08:31 (trước lỗi), tháng đã Chốt tháng, lấy "HRM không đổi" sau đó (không Tính lại) → tinh_khop 08:31 → go_lai / xem
+  //   (b) Tính lại 02/01 20:00 (sau lỗi), lưu file 20:00:40 rồi lấy khớp → tinh_khop 20:00 → go_du / da_co (giữ cả sau Chốt tháng)
+  //   (c) máy chủ chưa có tệp 370 (không có tinh_khop / file_at) → go_lai / xem
+  //   (d) lần 11: anh tải tay lên 02/01 11:30 file xuất mà HRM chưa Tính lại (số trước lúc lỗi) — máy chủ: file lưu sau lần lấy khớp cuối → tinh_khop null → go_lai / xem
+  //       (lần 10 lấy giờ lưu file 11:30 > lúc lỗi → go_du / da_co "không phải làm gì" sai)
+  //   (e) lần 11: trang còn file 08:33 mà nhật ký đọc sau lúc máy lưu file mới 20:00:40 (hai lần đọc lệch nhau) → file_at khác → go_lai / xem (không lấy tinh_khop 20:00)
+  { const AT = '2027-01-02 08:33:00', LUC = '2027-01-02 10:00:00', TAY = '2027-01-02 11:30:00', MOI = '2027-01-02 20:00:40';
+    const go = (at, nk) => cachLoi(sQ([{ ca: 'Sáng' }], { lam_luc: LUC }), [], { V: { viec: [], bo: [{ ...boB, tien: 400000 }], khop: [] }, at: gioFile({ at, nk }) });
+    const xo = (at, nk) => cachLoi(sx({ trang: 'loi_xoa', xoa_luc: LUC }), [], { V: { viec: [], bo: [], khop: [job()] }, at: gioFile({ at, nk }) });
+    const a = { tinh: '2027-01-02 08:31:00', lay: '2027-01-03 08:34:00', tinh_khop: '2027-01-02 08:31:00', file_at: AT },
+      b = { tinh: '2027-01-02 20:00:00', lay: '2027-01-05 08:34:00', tinh_khop: '2027-01-02 20:00:00', file_at: MOI },
+      c = { tinh: '2027-01-02 20:00:00', lay: '2027-01-05 08:34:00' }, d = { tinh: '2027-01-02 08:31:00', lay: '2027-01-02 08:33:01', tinh_khop: null, file_at: TAY };
+    eq([go(AT, a), xo(AT, a), go(MOI, b), xo(MOI, b), go(AT, c), xo(AT, c), go(TAY, d), xo(TAY, d), go(AT, b), xo(AT, b), gioFile({ at: AT, nk: a }), gioFile({ at: MOI, nk: b })],
+      ['go_lai', 'xem', 'go_du', 'da_co', 'go_lai', 'xem', 'go_lai', 'xem', 'go_lai', 'xem', a.tinh_khop, b.tinh_khop],
+      'LO1d6. Tính lại cuối trước lúc lỗi → go_lai / xem · Tính lại sau lỗi rồi lấy khớp → go_du / da_co · máy chủ cũ → go_lai / xem · file tải tay chưa Tính lại (lần 11) → go_lai / xem · file trang khác file của nhật ký (lần 11) → go_lai / xem'); }
   ok(goMotPhan(sQ([{ ca: 'Sáng' }])) && !goMotPhan(sQ([])) && !goMotPhan(sQ([{ ca: 'Sáng' }], { trang: 'cho' })) && !goMotPhan(sx({ go: [{ ca: 'Sáng' }] })), 'LO1e. goMotPhan chỉ cho việc gq lỗi đã gỡ một phần');
   ok(['thu', 'godo', 'go_lai', 'xem', 'cu', 'doi'].every((c) => LOI_CAN.has(c)) && ['khong', 'hoan', 'go_xong', 'go_du', 'da_co'].every((c) => !LOI_CAN.has(c)), 'LO1f. việc anh phải làm: thu, godo, go_lai, xem, cu, doi (không: khong, hoan, go_xong, go_du, da_co)');
   ok(['godo', 'go_lai', 'go_xong', 'go_du', 'xem', 'da_co', 'cu', 'doi', 'hoan', 'khong'].every((c) => chuLoi(c, sQ([{ ca: 'Chiều' }])).length > 20) && /đã gỡ: Chiều/.test(chuLoi('godo', sQ([{ ca: 'Chiều' }]))) && /gỡ nốt trên HRM/.test(chuLoi('godo', {}))

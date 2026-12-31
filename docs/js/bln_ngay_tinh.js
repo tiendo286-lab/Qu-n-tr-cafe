@@ -465,24 +465,20 @@ export const LOI_CAN = new Set(['thu', 'godo', 'go_lai', 'xem', 'cu', 'doi']);  
 export const goMotPhan = (s) => s?.trang === 'loi' && (String(s?.nguon ?? '') === 'gq' || /^gq:/.test(String(s?.k ?? ''))) && Array.isArray(s?.go) && s.go.length > 0;
 // o = { V (việc máy của ngày: viec / bo / khop), boTich (khoá blb Chủ đã bỏ tích), d, at (giờ số HRM trong file trang đang so còn đúng — ctx.fileAt, gioFile) } — thiếu V thì chỉ so với viec
 const daBoTich = (o, k) => !!o?.boTich && [k, banViec(k)].filter(Boolean).some((x) => o.boTich.has(khoaBoTich(o.d, x)));
-// giờ số HRM trong file trang đang so còn đúng với HRM (rà soát lần 8 — ctx.fileAt của trang, cho fileSau): muộn hơn giữa giờ lưu file (at = meta.at) và giờ số HRM
-//   của lần máy lấy file cuối mà file trên web KHỚP HRM (lấy mà HRM không đổi thì web không lưu lại file — chỉ ghi nhật ký máy). Cùng dạng 'YYYY-MM-DD HH:MM:SS'.
-//   Máy chủ tệp 370 (rà soát lần 9 + lần 10): khop = app_bln_thang.nk_thang[tháng].tinh_khop = lần máy bấm Tính lại lương cuối mà SAU đó máy lấy file khớp
-//     ("đã lưu số liệu mới" / "HRM không đổi so với bản đang lưu"; bỏ "tháng đã chốt bảng công — không ghi đè": HRM đã KHÁC mà web không lưu file, hrm_nap.js).
-//     Giờ Tính lại chứ không phải giờ lấy: HRM chỉ đổi số Báo cáo lương khi Tính lại lương, mà tháng đã Chốt tháng thì máy không Tính lại (choTinhLai, hrm_may.js)
-//     — lần 9 tính giờ lấy: tháng đã chốt, lấy "HRM không đổi" không Tính lại cũng thành "file sau lúc lỗi" → 'go_du' / 'da_co' ("không phải làm gì") sai.
-//     Vẫn tính cả lúc tháng đang chốt (lần 8 bỏ mọi lần lấy của tháng đang chốt → việc lỗi đã thành 'da_co' / 'go_du' nhờ Tính lại + lấy khớp trước Chốt tháng
-//     lại đỏ sau Chốt tháng). null = máy chủ có khoá mà chưa lần Tính lại nào được lấy file khớp sau đó → chỉ giờ lưu file.
-//   Máy chủ cũ (không có khoá tinh_khop — khop undefined): như lần 8 — lay = lần lấy cuối (mọi kết quả); tháng đang chốt bảng công (khoa = app_bang_cong.khoa:
-//     qua_han mà chưa Mở lại, hoặc lấy trước lúc Mở lại — khoa.luc) thì không tính (có thể là lần 'da_chot').
-export function gioFile({ at = '', lay = '', khoa = null, khop } = {}) {
-  if (khop !== undefined) return [String(at || ''), String(khop || '')].filter(Boolean).sort().pop() || '';
-  const l = String(lay || ''), ok = !!l && (!khoa?.qua_han || (!!khoa?.mo && l > String(khoa?.luc || '')));
-  return [String(at || ''), ok ? l : ''].filter(Boolean).sort().pop() || '';
+// giờ số HRM trong file trang đang so còn đúng với HRM (ctx.fileAt của trang, cho fileSau — rà soát lần 8 → 11): lần máy bấm Tính lại lương cuối mà SAU đó
+//   máy lấy file thấy khớp file đang lưu (máy chủ tệp 370: nk = app_bln_thang.nk_thang[tháng], nk.tinh_khop — lần lấy "đã lưu số liệu mới" / "HRM không đổi so
+//   với bản đang lưu"; bỏ "tháng đã chốt bảng công — không ghi đè": HRM đã KHÁC mà web không lưu file, hrm_nap.js). Cùng dạng 'YYYY-MM-DD HH:MM:SS'.
+//   Giờ Tính lại chứ không phải giờ lấy hay giờ lưu file: HRM chỉ đổi số Báo cáo lương khi Tính lại lương — tháng đã Chốt tháng máy không Tính lại (choTinhLai,
+//   hrm_may.js), máy bấm mà lỗi / quá 5 phút vẫn lấy file, anh tải file tay lên mà chưa Tính lại → file lưu SAU lúc máy lỗi vẫn có số TRƯỚC lúc lỗi
+//   (lần 9 tính giờ lấy, lần 10 còn lấy giờ lưu file meta.at → 'go_du' / 'da_co' "không phải làm gì" sai — rà soát lần 10, 11).
+//   Chỉ khi file trang đang so ĐÚNG là file máy chủ đang lưu lúc đọc nhật ký (nk.file_at = meta.at = at): file tải tay / lưu sau lần lấy khớp cuối (máy chủ trả
+//   tinh_khop null), hay hai lần đọc lệch nhau (máy vừa lưu file mới giữa lúc trang đọc file và đọc nhật ký — rà soát lần 11) → '' = coi như file cũ.
+//   Không có nk (chưa đọc được trạng thái tháng) / máy chủ chưa có tệp 370 (không có file_at) → '' — thà báo đỏ: việc lỗi giữ lời dẫn bảo anh làm gì.
+export function gioFile({ at = '', nk = null } = {}) {
+  const a = String(at || '');
+  if (!a || !nk || typeof nk !== 'object' || String(nk.file_at ?? '') !== a) return '';
+  return String(nk.tinh_khop || '');
 }
-// tinh_khop của nhật ký máy một tháng (nk = nk_thang[tháng] của app_bln_thang): máy chủ chưa có tệp 370 (không có khoá) → undefined — gioFile dùng luật cũ;
-//   có khoá mà null → null (gioFile chỉ dùng giờ lưu file)
-export const tinhKhopOf = (nk) => (nk && typeof nk === 'object' && 'tinh_khop' in nk ? nk.tinh_khop : undefined);
 // file HRM trang đang so lấy SAU lúc máy báo lỗi việc s (rà soát lần 8) — chỉ khi đó số HRM trong file mới nói được HRM sau lần lỗi.
 //   Máy chủ ghi lúc lỗi: 'loi' → lam_luc, 'loi_xoa' → xoa_luc (tệp 312 / 317 / 328, dạng vn_now_text như giờ file). Thiếu một trong hai giờ → false (coi như file cũ)
 export const fileSau = (o, s) => { const a = String(o?.at || ''), l = String((s?.trang === 'loi_xoa' ? s?.xoa_luc : s?.lam_luc) || '');

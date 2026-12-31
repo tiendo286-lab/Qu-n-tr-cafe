@@ -1,6 +1,7 @@
--- Bài thử tệp 370 (rà soát 31/12/2026 lần 9 + lần 10): app__hrm_nk_thang() thêm 'tinh_khop' = lần máy bấm Tính lại lương cuối cùng mà SAU đó máy lấy
---   file HRM khớp file trên web ("đã lưu số liệu mới" / "HRM không đổi so với bản đang lưu"; bỏ "tháng đã chốt bảng công — không ghi đè"); 'tinh', 'lay' giữ nguyên.
--- Chạy trên CSDL cục bộ (bản sao) sau khi chạy tệp 370, hoặc chạy thử trên máy chủ thật: dựng nhật ký giả ở tháng 2099-0x rồi RAISE 'REPORT>>' — tự hoàn tác.
+-- Bài thử tệp 370 (rà soát 31/12/2026 lần 9 + 10 + 11): app__hrm_nk_thang() thêm 'tinh_khop' = lần máy bấm Tính lại lương cuối cùng mà SAU đó máy lấy
+--   file HRM khớp file trên web ("đã lưu số liệu mới" / "HRM không đổi so với bản đang lưu"; bỏ "tháng đã chốt bảng công — không ghi đè") — chỉ khi file đang
+--   lưu là file lần lấy khớp đó đã thấy (lưu không muộn hơn lần lấy khớp cuối) — và 'file_at' = giờ lưu file Báo cáo lương đang lưu; 'tinh', 'lay' giữ nguyên.
+-- Chạy trên CSDL cục bộ (bản sao) sau khi chạy tệp 370, hoặc chạy thử trên máy chủ thật: dựng nhật ký + file giả ở tháng 2099-xx rồi RAISE 'REPORT>>' — tự hoàn tác.
 do $test$
 declare r jsonb; m jsonb; rep text[] := '{}'; bad int := 0;
   quyen_ok boolean;
@@ -35,12 +36,28 @@ begin
     ('2099-05-02 07:10:00', 'lay_file', '2099-05', null),
     ('2099-05-02 07:20:00', 'loi', '2099-05', 'Lỗi thử'),
   -- 2099-06: lấy khớp mà chưa có lần Tính lại nào (vd chỉ lấy lúc tháng đã chốt) → tinh_khop null
-    ('2099-06-05 08:31:00', 'lay_file', '2099-06', 'Lấy file HRM tháng 06/2099: HRM không đổi so với bản đang lưu.');
+    ('2099-06-05 08:31:00', 'lay_file', '2099-06', 'Lấy file HRM tháng 06/2099: HRM không đổi so với bản đang lưu.'),
+  -- 2099-07 (rà soát lần 11): máy Tính lại 07:00 + lưu file 07:05; ngày 02 11:30 anh tải file tay lên (không có dòng nhật ký) → file lưu SAU lần lấy khớp cuối → null
+    ('2099-07-01 07:00:00', 'tinh_lai', '2099-07', 'Máy bấm Tính lại lương tháng 07/2099 trước khi lấy file.'),
+    ('2099-07-01 07:05:00', 'lay_file', '2099-07', 'Lấy file HRM tháng 07/2099: đã lưu số liệu mới.'),
+  -- 2099-09 (lần 11): máy lưu file cùng giây với dòng "đã lưu" → vẫn là file lần lấy đó đã thấy
+    ('2099-09-01 07:00:00', 'tinh_lai', '2099-09', 'Máy bấm Tính lại lương tháng 09/2099 trước khi lấy file.'),
+    ('2099-09-01 07:05:00', 'lay_file', '2099-09', 'Lấy file HRM tháng 09/2099: đã lưu số liệu mới.'),
+  -- 2099-10 (lần 11): có nhật ký mà web không còn file đang lưu → file_at / tinh_khop null
+    ('2099-10-01 07:00:00', 'tinh_lai', '2099-10', 'Máy bấm Tính lại lương tháng 10/2099 trước khi lấy file.'),
+    ('2099-10-01 07:05:00', 'lay_file', '2099-10', 'Lấy file HRM tháng 10/2099: đã lưu số liệu mới.');
+  -- file Báo cáo lương đang lưu của các tháng giả (giờ lưu: máy lưu trước dòng nhật ký "đã lưu"; 07, 08 tải tay)
+  insert into public.bc_hrm_file(month, loai, data, ten, n, at) values
+    ('2099-01', 'luong', '{}'::jsonb, 'thử', 1, '2099-01-05 07:59:59'), ('2099-02', 'luong', '{}'::jsonb, 'thử', 1, '2099-02-05 07:00:30'),
+    ('2099-03', 'luong', '{}'::jsonb, 'thử', 1, '2099-03-02 08:30:59'), ('2099-04', 'luong', '{}'::jsonb, 'thử', 1, '2099-04-02 08:30:59'),
+    ('2099-05', 'luong', '{}'::jsonb, 'thử', 1, '2099-05-01 07:04:59'), ('2099-06', 'luong', '{}'::jsonb, 'thử', 1, '2099-06-01 08:00:00'),
+    ('2099-07', 'luong', '{}'::jsonb, 'thử', 1, '2099-07-02 11:30:00'), ('2099-08', 'luong', '{}'::jsonb, 'thử', 1, '2099-08-01 09:00:00'),
+    ('2099-09', 'luong', '{}'::jsonb, 'thử', 1, '2099-09-01 07:05:00'), ('2099-08', 'cc', '[]'::jsonb, 'thử', 1, '2099-08-02 09:00:00');
   r := public.app__hrm_nk_thang();
   m := r->'2099-01';
-  rep := rep || format('%s 1. đủ kiểu lấy + Tính lại sau lần lấy khớp cuối: tinh %s · lay %s · tinh_khop %s (lần Tính lại trước lần khớp 09:00) · không còn khoá lay_ghi',
-    case when m->>'tinh' = '2099-01-05 11:00:00' and m->>'lay' = '2099-01-05 10:00:00' and m->>'tinh_khop' = '2099-01-05 07:00:00' and not (m ? 'lay_ghi')
-      then 'ĐẠT' else 'LỖI' end, m->>'tinh', m->>'lay', m->>'tinh_khop');
+  rep := rep || format('%s 1. đủ kiểu lấy + Tính lại sau lần lấy khớp cuối: tinh %s · lay %s · tinh_khop %s (lần Tính lại trước lần khớp 09:00) · file_at %s · không còn khoá lay_ghi',
+    case when m->>'tinh' = '2099-01-05 11:00:00' and m->>'lay' = '2099-01-05 10:00:00' and m->>'tinh_khop' = '2099-01-05 07:00:00' and m->>'file_at' = '2099-01-05 07:59:59'
+      and not (m ? 'lay_ghi') then 'ĐẠT' else 'LỖI' end, m->>'tinh', m->>'lay', m->>'tinh_khop', m->>'file_at');
   m := r->'2099-02';
   rep := rep || format('%s 2. chỉ có lần không ghi đè: lay %s · có khoá tinh_khop = null (%s)',
     case when m->>'lay' = '2099-02-05 10:00:00' and m ? 'tinh_khop' and jsonb_typeof(m->'tinh_khop') = 'null' then 'ĐẠT' else 'LỖI' end, m->>'lay', m->'tinh_khop');
@@ -57,15 +74,33 @@ begin
   m := r->'2099-06';
   rep := rep || format('%s 6. lấy khớp mà chưa có lần Tính lại: tinh_khop = null (%s)',
     case when m ? 'tinh_khop' and jsonb_typeof(m->'tinh_khop') = 'null' then 'ĐẠT' else 'LỖI' end, m->'tinh_khop');
-  -- 7. tháng thật: tinh_khop không muộn hơn tinh / lay; có tinh_khop thì sau nó có lần lấy khớp và không có lần Tính lại nào giữa nó với lần lấy khớp cuối
+  m := r->'2099-07';
+  rep := rep || format('%s 6b. file tải tay SAU lần lấy khớp cuối (lần 11): tinh_khop = null (%s) · file_at %s · tinh %s · lay %s giữ nguyên',
+    case when m ? 'tinh_khop' and jsonb_typeof(m->'tinh_khop') = 'null' and m->>'file_at' = '2099-07-02 11:30:00' and m->>'tinh' = '2099-07-01 07:00:00'
+      and m->>'lay' = '2099-07-01 07:05:00' then 'ĐẠT' else 'LỖI' end, m->'tinh_khop', m->>'file_at', m->>'tinh', m->>'lay');
+  m := r->'2099-08';
+  rep := rep || format('%s 6c. tháng chỉ có file (không nhật ký — vd quá 60 ngày): có mục, file_at %s (file Báo cáo lương, không lấy Bảng chấm công), tinh / lay / tinh_khop null',
+    case when m is not null and m->>'file_at' = '2099-08-01 09:00:00' and m ? 'tinh_khop' and jsonb_typeof(m->'tinh_khop') = 'null'
+      and jsonb_typeof(m->'tinh') = 'null' and jsonb_typeof(m->'lay') = 'null' then 'ĐẠT' else 'LỖI' end, m->>'file_at');
+  m := r->'2099-09';
+  rep := rep || format('%s 6d. máy lưu file cùng giây với dòng "đã lưu": tinh_khop %s · file_at %s',
+    case when m->>'tinh_khop' = '2099-09-01 07:00:00' and m->>'file_at' = '2099-09-01 07:05:00' then 'ĐẠT' else 'LỖI' end, m->>'tinh_khop', m->>'file_at');
+  m := r->'2099-10';
+  rep := rep || format('%s 6e. có nhật ký mà không còn file đang lưu: file_at / tinh_khop null (%s / %s) · tinh %s',
+    case when m ? 'file_at' and jsonb_typeof(m->'file_at') = 'null' and m ? 'tinh_khop' and jsonb_typeof(m->'tinh_khop') = 'null' and m->>'tinh' = '2099-10-01 07:00:00'
+      then 'ĐẠT' else 'LỖI' end, m->'file_at', m->'tinh_khop', m->>'tinh');
+  -- 7. tháng thật: tinh_khop không muộn hơn tinh / lay; có tinh_khop thì có file đang lưu, file lưu không muộn hơn một lần lấy khớp sau tinh_khop;
+  --    file_at = giờ file Báo cáo lương đang lưu
   select count(*) into bad from jsonb_each(r) e
    where e.key !~ '^2099-' and (coalesce(e.value->>'tinh_khop', '') > coalesce(e.value->>'tinh', '') or coalesce(e.value->>'tinh_khop', '') > coalesce(e.value->>'lay', '')
+     or coalesce(e.value->>'file_at', '') is distinct from coalesce((select f.at from public.bc_hrm_file f where f.month = e.key and f.loai = 'luong'), '')
      or (e.value->>'tinh_khop' is not null and not exists (select 1 from public.hrm_may_nk n where n.thang = e.key and n.loai = 'lay_file' and n.luc >= e.value->>'tinh_khop'
+           and n.luc >= e.value->>'file_at'
            and (strpos(coalesce(n.ghi, ''), 'đã lưu số liệu mới') > 0 or strpos(coalesce(n.ghi, ''), 'HRM không đổi so với bản đang lưu') > 0))));
-  rep := rep || format('%s 7. tháng thật (%s tháng): tinh_khop không muộn hơn tinh / lay, sau nó có lần lấy khớp (%s tháng sai)',
+  rep := rep || format('%s 7. tháng thật (%s tháng): tinh_khop không muộn hơn tinh / lay, file đang lưu không muộn hơn lần lấy khớp sau nó, file_at đúng file đang lưu (%s tháng sai)',
     case when bad = 0 then 'ĐẠT' else 'LỖI' end, (select count(*) from jsonb_each(r) e where e.key !~ '^2099-'), bad);
-  rep := rep || (select coalesce(array_agg(format('   tháng %s: tinh %s · lay %s · tinh_khop %s', e.key, e.value->>'tinh', e.value->>'lay', e.value->>'tinh_khop') order by e.key), '{}')
-                   from jsonb_each(r) e where e.key !~ '^2099-');
+  rep := rep || (select coalesce(array_agg(format('   tháng %s: tinh %s · lay %s · tinh_khop %s · file_at %s', e.key, e.value->>'tinh', e.value->>'lay', e.value->>'tinh_khop',
+                   e.value->>'file_at') order by e.key), '{}') from jsonb_each(r) e where e.key !~ '^2099-');
   -- 8. quyền: web (anon / authenticated) không gọi thẳng được hàm nội bộ
   quyen_ok := not has_function_privilege('anon', 'public.app__hrm_nk_thang()', 'execute')
               and not has_function_privilege('authenticated', 'public.app__hrm_nk_thang()', 'execute');
