@@ -137,7 +137,7 @@ export default async ({ sleep, out }) => {
       const a = goi('app_bln_khoan_day').slice(-1)[0] || {};
       ok(a.p_id === 954 && a.p_bat === true && a.p_viec?.ma === '00' + M.code && tren(K4) === 'máy sẽ lập ở lượt kế tiếp', `B3. tích → app_bln_khoan_day(954, bật, mã HRM) (${JSON.stringify(a)} · ${tren(K4)})`); }
     // ---- Kiểm tra (máy không có tiện ích): so lại với file HRM đang lưu
-    { $('#blc-kiem')?.click(); await wait(() => /Đã so lại/.test(txt($('#blc-kiem-kq'))), 60); ok(/Đã so lại với file HRM lấy lúc/.test(txt($('#blc-kiem-kq'))), `B4. Kiểm tra: so lại với file HRM đang lưu (${txt($('#blc-kiem-kq'))})`); }
+    { $('#blc-kiem')?.click(); await wait(() => /Đã so lại/.test(txt($('#blc-kiem-kq'))), 60); ok(/Đã so lại tháng \d\d\/\d{4} với file HRM lấy lúc/.test(txt($('#blc-kiem-kq'))), `B4. Kiểm tra: so lại với file HRM đang lưu (${txt($('#blc-kiem-kq'))})`); }
     // ================= Q2b. Xoá khoản đã lên HRM: hỏi "Anh đã tự xoá phiếu trên HRM chưa?" =================
     { hoi.length = 0; const n = goi('app_bc_hrm_khoan_del').length; $('button[data-blcxoa="951"]')?.click(); await wait(() => goi('app_bc_hrm_khoan_del').length > n && !dongK(K1), 60); await sleep(200);
       ok(hoi.some((m) => m.includes('Anh đã tự xoá phiếu trên HRM chưa?')) && goi('app_bc_hrm_khoan_del').slice(-1)[0]?.p_id === 951 && !dongK(K1),

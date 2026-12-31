@@ -1,8 +1,8 @@
 // Bài thử hàm thuần docs/js/bln_loai_tinh.js (Đối soát lương HRM — thẻ "Theo loại việc", anh Tiến chốt 30/12/2026). Mã, tên, số tiền đều giả.
 // Chạy: node kiem_tra/bln_loai_tinh.mjs
 import './_dem_jsc.js';   // jsc không có console / process
-import { HOP_KHOA_CHON, MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, nguoiLoai, nguoiNh, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
-import { SUA_SOM_XUNG, SUA_SOM_XUNG_SAP, goiSuaSom, khoaBuCa, khoaGiuPhat, soChot, suaSom, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
+import { HOP_KHOA_CHON, MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, laNghiX2, loiDs, nguoiLoai, nguoiNh, nhomCho, quaTai, quetLoai, soSanh } from '../docs/js/bln_loai_tinh.js';
+import { SUA_SOM_XUNG, SUA_SOM_XUNG_SAP, goiSuaSom, khoaBoTich, khoaBuCa, khoaGiuPhat, soChot, suaSom, trangNgay, viecNgay } from '../docs/js/bln_ngay_tinh.js';
 import { khoaDuyet, khoaNghiViec, khoaThu } from '../docs/js/bang_luong_ngay_tinh.js';
 import { viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 
@@ -331,6 +331,45 @@ eq(hopLoai(Q, 'gio'), { ngay: [], n: 0, xam: [], chua: 0 }, 'L6l. nhóm không c
     ok(ids(za.bo) === '71' && za.conViec, `L19a. việc máy đã làm mà dòng nay không cần → ghi (${ids(za.bo)})`);
     ok(!ids(zb.bo), `L19b. việc chỉ chờ Chốt ngày → không ghi (${ids(zb.bo)})`);
     ok(ids(zc.bo) === '71', `L19c. việc gửi sớm còn chờ (máy có thể làm trước Chốt ngày) → ghi (${ids(zc.bo)})`); } }
+
+// ---- L20–L24 (rà soát lần 5): việc máy lỗi xếp theo việc dòng NAY còn muốn — chỉ việc lỗi anh phải làm mới ở "Máy làm…" / khung Việc máy lỗi / ô Nhân viên
+{ const dh = dongOf(Q, rHo).dong, dq = dongOf(Q, rQuen).dong, M2 = new Map(MUC); M2.set(D1, { ...MUC.get(D1), may: { tong: 1 } });
+  const so = (o = {}) => ({ id: 31, k: 'x2:71', loai: 'cong', nguon: 'x2', e: 907, ma: '907', ten: 'Nhân viên Bảy', ngay: D1, ca: 'Tối', cs: 'LHP', tien: 99000, gc: 'ghi chú thử', trang: 'loi', som: false, loi: 'HRM báo lỗi', dong: dh, ...o });
+  const soQ = (o = {}) => ({ id: 61, k: vQuen.k, loai: 'gio', nguon: 'quen', e: 908, ma: '908', ngay: D1, ca: 'Sáng', cs: 'ĐK', tien: 20000, gio: vQuen.gio, trang: 'loi', som: false, loi: 'HRM báo lỗi', dong: dq, ...o });
+  const chay = (doc, duyet = new Set()) => { const cx = ctxOf(duyet), dc = { ls: [], khoa: [], may: [], ...doc };
+    return quetLoai({ B, ctx: cx, tt: M2, T: TT(cx), ds: DS, homNay: HOM, docs: new Map([[D1, dc]]) }); };
+  const loiId = (Qx) => loiDs(Qx).map((y) => `${y.s.id}:${y.cach}`).join();
+  // L20. (lỗi lần 4) bù giờ máy làm lỗi mà anh đã BỎ TÍCH ô bù giờ: Chốt ngày giữ việc lỗi, việc đó dòng không cần nữa → KHÔNG khuyên Thử lại (máy làm ngược ý anh),
+  //      không vào khung Việc máy lỗi, không đếm ở ô Nhân viên (trước: dòng ghi lỗi, "Chủ bấm Thử lại", người đếm 1 việc)
+  { const Qx = chay({ may: [soQ()] }, new Set([khoaBoTich(D1, vQuen.k)])), z = dongOf(Qx, rQuen);
+    ok(z.cach?.get('61') === 'khong' && z.loi === false && !loiId(Qx) && !nguoiLoai(Qx, { can: [] }).some((p) => p.g === '908'),
+      `L20. bù giờ lỗi đã bỏ tích → 'khong', không phải làm gì (${J({ cach: z.cach?.get('61'), loi: z.loi, loiDs: loiId(Qx), nguoi: nguoiLoai(Qx, { can: [] }).map((p) => p.g) })})`); }
+  // L20b. còn tích, cùng số → 'thu' (Chủ bấm Thử lại), có ở khung Việc máy lỗi, người đếm 1 việc
+  { const Qx = chay({ may: [soQ()] }), z = dongOf(Qx, rQuen), y = loiDs(Qx)[0];
+    ok(z.cach?.get('61') === 'thu' && z.loi === true && loiId(Qx) === '61:thu' && y?.z === z && y?.g === '908' && nguoiLoai(Qx, { can: [] }).find((p) => p.g === '908')?.n === 1,
+      `L20b. bù giờ lỗi còn tích → 'thu', khung Việc máy lỗi + ô Nhân viên (${J({ cach: z.cach?.get('61'), loiDs: loiId(Qx), n: nguoiLoai(Qx, { can: [] }).find((p) => p.g === '908')?.n })})`); }
+  // L21. bù giờ lỗi mà dòng nay cần giờ KHÁC: Chốt ngày giữ việc cũ, không làm số mới → 'cu' (anh sửa tay trên HRM), không Thử lại
+  { const Qx = chay({ may: [soQ({ gio: { ...vQuen.gio, gio: '12:00' } })] }), z = dongOf(Qx, rQuen);
+    ok(z.cach?.get('61') === 'cu' && z.loi === true && loiId(Qx) === '61:cu', `L21. bù giờ lỗi số cũ → 'cu' (${J({ cach: z.cach?.get('61'), loiDs: loiId(Qx) })})`); }
+  // L22. hoàn lại LỖI của việc dòng nay lại cần đúng như cũ → 'xem' (Thử lại là máy xoá việc đó trên HRM) — vẫn là việc anh phải xem
+  { const Qx = chay({ may: [so({ trang: 'loi_xoa' })] }), z = dongOf(Qx, rHo);
+    ok(z.vt?.get('x2:71')?.tt === 'loi' && z.cach?.get('31') === 'xem' && z.loi === true && loiId(Qx) === '31:xem', `L22. hoàn lại lỗi, dòng lại cần → 'xem' (${J({ tt: z.vt?.get('x2:71')?.tt, cach: z.cach?.get('31'), loiDs: loiId(Qx) })})`); }
+  // L23. việc lỗi của dòng nay KHÔNG CÒN trên bảng (người đã ghép mã khác / ca đã bỏ — khoá dòng trong sổ không khớp dòng nào): vẫn ở khung Việc máy lỗi (z = null,
+  //      người theo mã trong sổ) và ô Nhân viên (trước: không hiện ở đâu)
+  { const mo = so({ id: 81, k: 'tru:55', loai: 'tru', nguon: 'tru', e: 999, emp: 999, ma: '999', ten: 'Nhân viên Chín Chín', tien: 30000, trang: 'loi_xoa', dong: '999||LHP|Tối|nghi' });
+    const Qx = chay({ may: [mo] }), y = loiDs(Qx).find((q) => q.s.id === 81), p = nguoiLoai(Qx, { can: [] }).find((q) => q.g === '999');
+    ok(y && y.cach === 'thu' && y.z === null && y.g === '999' && p?.n === 1 && loiDs(Qx, { ai: '999' }).length === 1 && !loiDs(Qx, { ai: '907' }).length,
+      `L23. việc lỗi mồ côi → khung Việc máy lỗi + ô Nhân viên, lọc theo người (${J({ y: y && [y.cach, y.g, y.z], p })})`); }
+  // L24. việc lỗi Chốt ngày hoàn lại (số nay khác — 'hoan') không phải việc anh làm: không ở khung Việc máy lỗi, dòng không ghi lỗi
+  { const Qx = chay({ may: [so({ tien: 120000 })] }), z = dongOf(Qx, rHo);
+    ok(z.cach?.get('31') === 'hoan' && z.loi === false && !loiId(Qx), `L24. việc lỗi Chốt ngày hoàn lại → không ở khung lỗi (${J({ cach: z.cach?.get('31'), loi: z.loi, loiDs: loiId(Qx) })})`); }
+  // L25 (rà soát lần 6 — N2). khoá dòng ghi trong sổ trống (sổ thời Chốt tuần) / cũ (dòng đổi ca sau lúc gửi máy) mà việc lỗi vẫn là việc của dòng (theo khoá việc):
+  //      khung Việc máy lỗi gắn đúng dòng (trước: "dòng này nay không còn trên bảng") và ô Nhân viên đếm 1 việc (trước: 2 — một lần ở dòng, một lần như việc mồ côi)
+  for (const [ten, dg] of [['khoá dòng trống', null], ['khoá dòng cũ', '907||LHP|Sáng|lam']]) {
+    const Qx = chay({ may: [so({ dong: dg })] }), z = dongOf(Qx, rHo), y = loiDs(Qx).find((q) => q.s.id === 31), p = nguoiLoai(Qx, { can: [] }).find((q) => q.g === '907');
+    ok(z.loi === true && y?.cach === 'thu' && y?.z === z && p?.n === 1, `L25. ${ten}: việc lỗi gắn đúng dòng, ô Nhân viên đếm 1 (${J({ z: y?.z ? y.z.r.code : null, n: p?.n })})`); }
+  { const Qx = chay({ may: [soQ({ dong: null })] }), z = dongOf(Qx, rQuen), y = loiDs(Qx).find((q) => q.s.id === 61), p = nguoiLoai(Qx, { can: [] }).find((q) => q.g === '908');
+    ok(z.loi === true && y?.z === z && p?.n === 1, `L25b. bù giờ lỗi khoá dòng trống: gắn đúng dòng, đếm 1 (${J({ z: y?.z ? y.z.r.code : null, n: p?.n })})`); } }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

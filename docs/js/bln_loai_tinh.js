@@ -6,7 +6,8 @@
 // ngày còn ca chưa chọn thì Cần xử lý, máy chủ chặn Chốt ngày; rà soát 31/12). Định biên theo ca × cơ sở (không theo người).
 // Hộp "Cho máy sửa cả loạt" lấy đúng các dòng mà "Sửa các dòng đã chọn" (goiSuaSom — tệp 363) của ngày đó mời, chỉ ngày Cần xử lý / Sẵn sàng chốt.
 import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.30.4';
-import { dongKhoa, goiChot, nhomNgay, suaSom, trangNgay } from './bln_ngay_tinh.js?v=2026.12.30.4';
+import { CON_MAY, LOI_CAN, dongKhoa, nhomNgay, suaSom, trangNgay, viecNgayTt } from './bln_ngay_tinh.js?v=2026.12.30.4';
+export { viecNgayTt };   // rà soát lần 5: chuyển sang bln_ngay_tinh.js (trang ngày dùng chung)
 
 export const NHOM = [['ghep', 'Ghép mã với HRM'], ['ca_hrm', 'Ca thiếu trên HRM'], ['ca_web', 'Ca thiếu / sai trên web'], ['gio', 'Giờ'], ['nghi', 'Nghỉ & x2'],
   ['phat', 'Phạt & phiếu'], ['dinh', 'Định biên'], ['tra', 'Trả ngoài']];
@@ -30,36 +31,19 @@ const mucOf = (tt) => { const m = tt instanceof Map ? tt : new Map((tt || []).fi
 const cuaAi = (ai) => (z) => ai == null || z.g === ai;
 const laBuGio = (v) => !!v && (v.loai === 'gio' || v.nguon === 'quen') && v.gio?.ben !== 'ca';   // bù giờ vào / ra (quên check in / check out), không phải bù cả ca
 
-// ---- việc máy của một ngày so với sổ máy (rà soát 31/12 lần 3): Chốt ngày sẽ làm gì với từng việc — dùng nguyên goiChot của trang ngày, không tự so.
-//      may = dòng sổ của ngày (app_bln_ngay_doc().may; [] = ngày chưa có việc nào trong sổ). Trả { tt: Map khoá việc → { tt, v, s }, hoan: Map khoá dòng → [dòng sổ] }:
-//      'moi' = Chốt ngày gửi máy (chưa có trong sổ) · 'doi' = sổ còn việc cũ cùng khoá mà khác số → Chốt ngày huỷ / hoàn lại rồi gửi việc mới (s = dòng sổ cũ)
-//      · 'cho' = đã trong sổ, chờ Chốt ngày (lần Chốt ngày trước rồi Mở lại ngày) · 'loi' = máy làm LỖI (lỗi / hoàn lại lỗi): Chốt ngày giữ nguyên, máy không tự làm lại —
-//      Chủ bấm Thử lại (rà soát lần 4: trước xếp "Đã khớp") · 'so' = máy đã nhận việc sớm (Sửa các dòng đã chọn) / đã làm / đã hoàn lại (s = dòng sổ).
-//      hoan = Map khoá dòng → [dòng sổ máy đã nhận / đã làm mà nay không cần nữa] → Chốt ngày huỷ / hoàn lại trên HRM (cả việc cũ cùng khoá khác số — 'doi').
-//      loi = Map khoá dòng → [dòng sổ máy làm LỖI mà Chốt ngày để nguyên] — như mục "Việc máy lỗi" của trang ngày (cả hoàn lại lỗi, bù giờ / gỡ lịch lỗi máy giữ
-//      dù dòng nay không cần, việc lỗi cũ đã có việc mới cùng khoá): dòng đó chưa xong phần máy, Chủ phải Thử lại (rà soát lần 4)
-const LOI = new Set(['loi', 'loi_xoa']);
-export function viecNgayTt({ d, rows = [], ctx = {}, may = [] }) {
-  const g = goiChot({ d, rows, ctx, doc: { may } }), xoa = new Set(g.p_xoa.map(String)), tt = new Map(), hoan = new Map(), loi = new Map(), cu = new Map(), so = new Map();
-  const them = (M, s) => { const dg = String(s.dong); (M.get(dg) || M.set(dg, []).get(dg)).push(s); };
-  for (const s of may || []) { const k = String(s.k);
-    if (xoa.has(String(s.id))) { cu.set(k, s); if (s.trang !== 'cho' || s.som) them(hoan, s); }
-    else { if (LOI.has(s.trang)) them(loi, s); if (s.trang !== 'huy' && s.trang !== 'lam_lai') so.set(k, s); } }   // sổ xếp theo thứ tự ghi: dòng sau là việc mới nhất của khoá đó
-  for (const v of g.p_moi) tt.set(String(v.k), cu.has(String(v.k)) ? { tt: 'doi', v, s: cu.get(String(v.k)) } : { tt: 'moi', v, s: null });
-  for (const [k, s] of so) if (!tt.has(k)) tt.set(k, { tt: s.trang === 'cho' && !s.som ? 'cho' : LOI.has(s.trang) ? 'loi' : 'so', v: null, s });
-  return { tt, hoan, loi };
-}
-const CON_MAY = new Set(['moi', 'doi', 'cho']);   // việc Chốt ngày còn phải làm trên HRM (việc lỗi không tự làm lại — đếm riêng, z.loi)
 
 // ---- quét tháng: { ngay: [{ d, t (trangNgay), san (Cần xử lý / Sẵn sàng chốt), vi, rows, c (ngữ cảnh ngày), doc (sổ ngày đã nạp), canDoc, docLoi, dong: [Dg], db: [Db],
 //      nh: [ca Nghỉ hẳn của ngày — c.nh] }] }
 //      Dg = { r, x (xuLy), dong (khoá dòng như số lúc chốt), g (người), nhom: Set nhóm có chỗ cần chọn, mo: Set nhóm còn chỗ CHƯA chọn, nghi, may (có việc máy),
 //             buGio: [ô tím bù giờ đang tích mà Chốt ngày máy mới bù], khoa (máy đã nhận việc — Sửa các dòng đã chọn),
-//             vt (Map khoá việc của dòng → { tt, v, s } của viecNgayTt; null = chưa đọc được sổ máy của ngày), conViec (Chốt ngày máy còn việc trên HRM ở dòng này),
-//             loi (sổ có việc máy LỖI của dòng — Chủ phải Thử lại), conMay = conViec || loi (dòng chưa xong phần máy — rà soát lần 4),
+//             vt (Map khoá việc của dòng → { tt, v, s, cach? } của viecNgayTt; null = chưa đọc được sổ máy của ngày), conViec (Chốt ngày máy còn việc trên HRM ở dòng này),
+//             loi (sổ có việc máy LỖI của dòng mà anh phải làm — Thử lại / sửa trên HRM: cách LOI_CAN, rà soát lần 5; việc lỗi dòng nay không cần thì không tính),
+//             conMay = conViec || loi (dòng chưa xong phần máy — rà soát lần 4),
 //             bo (dòng sổ máy đã nhận / đã làm mà dòng nay không cần — Chốt ngày huỷ / hoàn lại; không gồm việc cũ cùng khoá khác số đã ghi ở vt 'doi'),
-//             loiS (dòng sổ máy làm LỖI của dòng mà vt chưa ghi — viecNgayTt().loi) }
+//             loiS (dòng sổ máy làm LỖI của dòng mà vt chưa ghi — viecNgayTt().loi, cả việc dòng nay không cần), cach (Map id dòng sổ → cách của việc lỗi — cachLoi) }
 //      · Db = { ca, cs, db (định biên có nút Đồng ý) }
+//      · loi (của ngày, rà soát lần 5) = [{ s, cach, z }]: việc lỗi anh phải làm của ngày (LOI_CAN) — z = dòng của việc (theo khoá dòng lúc gửi máy), null = dòng nay
+//        không còn trên bảng; khung "Việc máy lỗi" ở đầu thẻ ghi mọi việc này (cả dòng không thuộc nhóm nào)
 //      ctx(d) = ngữ cảnh ngày như trang (ctxNgay) · tt = mục ngày máy chủ (Map / mảng) · T = trạng thái mọi ngày (cacTrang) — thiếu thì tự tính ·
 //      docs = Map ngày → app_bln_ngay_doc (ngày chưa chốt có việc máy đã gửi trước) · canDoc = ngày có việc máy mà chưa đọc sổ (docLoi = đọc lỗi)
 export function quetLoai({ B = null, ctx = null, tt = [], T = null, ds = null, homNay = '', docs = null } = {}) {
@@ -73,6 +57,7 @@ export function quetLoai({ B = null, ctx = null, tt = [], T = null, ds = null, h
     const canDoc = Number(m?.may?.tong) > 0 && !doc;   // ngày có việc trong sổ máy mà chưa đọc được sổ → chưa biết việc nào máy đã nhận
     const VT = canDoc ? null : viecNgayTt({ d, rows, ctx: c, may: doc ? (doc.may || []).map((s) => ({ ...s })) : [] });
     const jobs = new Map((c.V?.viec || []).map((v) => [String(v.k), v])), dem = new Map(), dong = [], db = [];
+    const idZ = new Map();   // id dòng sổ của việc lỗi → dòng có việc đó (theo khoá việc / loiS — rà soát lần 6: khoá dòng trong sổ có thể trống / cũ)
     for (const b of nhomNgay(rows, c)) for (const k of b.cs) {
       if (k.db?.xl) db.push({ ca: b.ca, cs: k.cs, db: k.db });
       k.rows.forEach((r, i) => {
@@ -86,18 +71,29 @@ export function quetLoai({ B = null, ctx = null, tt = [], T = null, ds = null, h
         const bo = VT ? (VT.hoan.get(key) || []).filter((s) => !ks.includes(String(s.k))) : [];
         // việc máy lỗi của dòng mà vt chưa ghi (khoá việc nay không còn ở dòng, việc lỗi cũ đã có việc mới cùng khoá, hoàn lại lỗi) — ô Xử lý ghi riêng từng việc
         const vS = new Set(vt ? [...vt.values()].map((y) => y.s).filter(Boolean) : []), loiS = VT ? (VT.loi.get(key) || []).filter((s) => !vS.has(s)) : [];
-        const conViec = vt ? [...vt.values()].some((y) => CON_MAY.has(y.tt)) || VT.hoan.has(key) : may, loi = !!vt && ([...vt.values()].some((y) => y.tt === 'loi') || loiS.length > 0);
+        // việc lỗi anh phải làm (rà soát lần 5): bỏ việc lỗi dòng nay không cần (cach 'khong' — Thử lại là máy làm ngược ý anh); việc của ô tích đôi cũng tính (vt)
+        const canL = (s) => LOI_CAN.has(VT?.cach.get(String(s?.id)));
+        const conViec = vt ? [...vt.values()].some((y) => CON_MAY.has(y.tt)) || VT.hoan.has(key) : may, loi = !!vt && ([...vt.values()].some((y) => y.tt === 'loi' && canL(y.s)) || loiS.some(canL));
         const conK = (kk) => !vt || CON_MAY.has(vt.get(String(kk))?.tt);
-        dong.push({ r, x, dong: key, g: nguoiCua(r), nhom, mo, nghi: laNghiX2(r), may, vt, conViec, loi, conMay: conViec || loi, bo, loiS,
-          buGio: x.tich.filter((y) => y.bat && y.ks.some((kk) => laBuGio(jobs.get(String(kk))) && conK(kk))), khoa: kh }); }); }
-    ngay.push({ d, t, san: SAN.includes(t.trang), vi: t.vi || '', rows, c, doc, canDoc, docLoi: !!d0?.loi, dong, db,
+        const z = { r, x, dong: key, g: nguoiCua(r), nhom, mo, nghi: laNghiX2(r), may, vt, conViec, loi, conMay: conViec || loi, bo, loiS, cach: VT?.cach || null,
+          buGio: x.tich.filter((y) => y.bat && y.ks.some((kk) => laBuGio(jobs.get(String(kk))) && conK(kk))), khoa: kh };
+        dong.push(z);
+        for (const y of vt ? vt.values() : []) if (y.tt === 'loi' && y.s) idZ.set(String(y.s.id), z);
+        for (const s0 of loiS) idZ.set(String(s0.id), z); }); }
+    // việc lỗi của ngày → dòng: trước theo việc của dòng (idZ), không có thì theo khoá dòng ghi trong sổ (sổ thời Chốt tuần không có khoá dòng; dòng đổi ca / quán sau lúc
+    //   gửi máy → khoá cũ) — trước chỉ theo khoá dòng: khung ghi "dòng này nay không còn trên bảng" dù dòng còn, ô Nhân viên đếm một việc hai lần (rà soát lần 6)
+    const byDong = new Map(dong.map((z) => [z.dong, z]));
+    const loi = VT ? [...VT.loi.values()].flat().filter((s) => LOI_CAN.has(VT.cach.get(String(s.id))))
+      .map((s) => ({ s, cach: VT.cach.get(String(s.id)), z: idZ.get(String(s.id)) || byDong.get(String(s.dong)) || null })) : [];
+    ngay.push({ d, t, san: SAN.includes(t.trang), vi: t.vi || '', rows, c, doc, canDoc, docLoi: !!d0?.loi, dong, db, loi,
       nh: (Array.isArray(c.nh) ? c.nh : []).filter(Boolean) });
   }
   return { ngay };
 }
 
 // phần của nhóm Nghỉ & x2: 'chon' = Anh phải chọn (dòng có chỗ cần chọn, cả chỗ đã chọn ✓) · 'may' = Máy làm sau khi Chốt ngày (không còn chỗ chưa chọn, Chốt ngày
-//                         máy còn việc trên HRM ở dòng này — theo từng việc so với sổ máy, rà soát 31/12 lần 3; hoặc việc máy LỖI chờ Chủ Thử lại — rà soát lần 4)
+//                         máy còn việc trên HRM ở dòng này — theo từng việc so với sổ máy, rà soát 31/12 lần 3; hoặc việc máy LỖI anh phải làm — Thử lại / sửa
+//                         trên HRM: rà soát lần 4, lần 5 bỏ việc lỗi dòng nay không cần)
 //                         · 'xong' = Đã khớp / không phải làm (không còn chỗ chưa chọn; không có việc máy, hoặc máy đã nhận việc sớm / đã làm hết)
 const choMay = (z) => !z.x.con && z.conMay;
 const hopSub = (z, sub) => (sub === 'may' ? choMay(z) : sub === 'xong' ? !z.x.con && !choMay(z) : z.x.cho.length > 0);
@@ -137,14 +133,21 @@ export function dsLoai(Q, k, { ai = null, sub = 'chon' } = {}) {
 // ---- dòng có ô tím bù giờ đang tích (quên check out / check in — máy tự bù khi Chốt ngày): [{ d, dg }]
 export const gioMayDs = (Q, { ai = null } = {}) => (Q?.ngay || []).flatMap((N) => N.dong.filter((z) => z.buGio.length && cuaAi(ai)(z)).map((dg) => ({ d: N.d, dg })));
 
+// ---- khung "Việc máy lỗi" ở đầu thẻ (rà soát 31/12 lần 5): việc máy lỗi anh phải làm của mọi ngày chưa chốt [{ d, s, cach, z, g }] — cả dòng không thuộc nhóm nào
+//      (bù giờ, tiền ăn thông ca) và việc của dòng nay không còn trên bảng (người theo mã / mã số trong sổ máy); theo người đang lọc
+export const nguoiSo = (s) => nguoiCua({ code: s?.ma, e: s?.emp });
+export const loiDs = (Q, { ai = null } = {}) => (Q?.ngay || []).flatMap((N) => (N.loi || []).map((y) => ({ d: N.d, ...y, g: y.z ? y.z.g : nguoiSo(y.s) })))
+  .filter((y) => ai == null || y.g === ai);
+
 // ---- ô Nhân viên: người còn việc [{ g, ma, ten, n }], n = số việc trên các nút nhóm (Nghỉ & x2 chỉ đếm phần máy làm — phần anh chọn đã nằm ở nhóm khác —
 //      và ca Nghỉ hẳn chưa chọn tiền),
 //      xếp theo mã. giu = người đang lọc: vẫn giữ trong danh sách dù hết việc.
 export function nguoiLoai(Q, { can = [], giu = null } = {}) {
   const m = new Map(), them = (g, ma, ten) => m.get(g) || m.set(g, { g, ma: String(ma ?? ''), ten: String(ten ?? ''), n: 0 }).get(g);
   for (const N of Q?.ngay || []) for (const z of N.dong) {
-    const k = z.mo.size + (z.nghi && choMay(z) ? 1 : 0);
+    const k = z.mo.size + (z.nghi && choMay(z) ? 1 : 0) + (z.loi && !(z.nghi && choMay(z)) ? 1 : 0);   // + việc máy lỗi anh phải làm (khung Việc máy lỗi — rà soát lần 5)
     if (k || z.g === giu) them(z.g, z.r.code, z.r.name).n += k; }
+  for (const N of Q?.ngay || []) for (const y of N.loi || []) if (!y.z) them(nguoiSo(y.s), y.s.ma, y.s.ten).n += 1;   // việc lỗi của dòng nay không còn trên bảng
   for (const N of Q?.ngay || []) for (const x of N.nh || []) { const g = nguoiNh(x); if (nhChua(x) || g === giu) them(g, x.code, x.name).n += nhChua(x) ? 1 : 0; }
   for (const c of can || []) them(nguoiCua(c), c.code, c.name).n += 1;
   return [...m.values()].filter((p) => p.n > 0 || p.g === giu).sort((a, b) => a.ma.localeCompare(b.ma, 'vi', { numeric: true }) || a.g.localeCompare(b.g));

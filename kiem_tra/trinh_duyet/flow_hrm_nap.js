@@ -54,6 +54,73 @@ export default async ({ sleep, out }) => {
     const t3 = cauTrangThai({ enabled: true, status: 'success', last: { [month]: { at: 3, trang: 'giong', loiAt: 2, loi: 'cũ' } } }, month);
     ok(t1.loi && /chưa lấy được — HRM chưa đăng nhập/.test(t1.chu) && /ĐANG TẮT/.test(t2.chu) && /chưa lấy tháng/.test(t2.chu) && !t3.loi && /không đổi/.test(t3.chu), '9. câu trạng thái: lỗi mới nhất báo đỏ, lịch tắt ghi ĐANG TẮT, lỗi cũ hơn lần lấy được thì thôi báo');
     tran('7');
+    // 10) (rà soát 31/12 lần 5) nút Kiểm tra ở bước 7 thẻ Cuối tháng: trước bấm hộ nút Lấy lại bằng .click() — tiện ích chỉ nhận bấm thật nên không chạy mà trang vẫn
+    //     báo "Đã nhờ tiện ích…". Nay gọi thẳng tiện ích kèm cú bấm thật; bấm hộ (bài thử / mã khác — không phải bấm thật) thì không gửi lệnh, trang so lại với file đang lưu
+    { await di(`${url}&xem=cuoi`, '#blc-kiem'); await wait(() => $('#hrm-sync')?.dataset.ket === 'co', 120);
+      const g0 = gui.length; $('#hrm-sync-chay')?.click(); await sleep(300);
+      ok(!gui.slice(g0).some(([, m]) => m.type === 'run'), '10a. bấm hộ nút Lấy lại số liệu HRM (không phải bấm thật): không gửi lệnh chạy cho tiện ích');
+      const g1 = gui.length; $('#blc-kiem')?.click(); await wait(() => /Đã so lại|Chưa có file|Chưa so lại|Đã nhờ/.test(txt($('#blc-kiem-kq'))), 60);
+      ok(!gui.slice(g1).some(([, m]) => m.type === 'run') && /Đã so lại tháng \d\d\/\d{4} với file HRM lấy lúc|[Cc]hưa có file Báo cáo lương HRM/.test(txt($('#blc-kiem-kq'))) && !/Đã nhờ tiện ích/.test(txt($('#blc-kiem-kq'))),
+        `10b. bấm hộ nút Kiểm tra: không gửi lệnh, không báo "Đã nhờ tiện ích" — so lại với file đang lưu (${txt($('#blc-kiem-kq'))})`); }
+    // 11) cú bấm thật (giả bằng sự kiện có isTrusted) → gửi lệnh chạy đúng tháng, trả 'gui'; anh bấm Huỷ ở câu hỏi → 'huy', không gửi; không phải bấm thật → 'khong'
+    { location.hash = '#/__tam'; await wait(() => !$('#bln'), 40); await sleep(300);
+      const { mountHrmSync, hrmSyncHtml } = await import('../js/hrm_sync.js'); const { str } = await import('../js/ui.js');
+      const w = document.createElement('div'); w.id = 'thu-hrm-sync'; w.innerHTML = str(hrmSyncHtml()); document.body.append(w);
+      const stop = mountHrmSync(month, () => {}); await wait(() => $('#hrm-sync')?.dataset.ket === 'co' && !$('#hrm-sync-chay').disabled, 80);
+      const g0 = gui.length, k1 = await stop.chay?.({ isTrusted: false });
+      window.confirm = () => false; const k2 = await stop.chay?.({ isTrusted: true }); window.confirm = () => true;
+      const g2 = gui.length, k3 = await stop.chay?.({ isTrusted: true }), chy = gui.slice(g2).filter(([, m]) => m.type === 'run');
+      ok(k1 === 'khong' && k2 === 'huy' && !gui.slice(g0, g2).some(([, m]) => m.type === 'run') && k3 === 'gui' && chy.length === 1 && chy[0][0] === 'hlkhaikhddgbbdpkddmlbgoddobofejb'
+        && chy[0][1].month === month && chy[0][1].v === 1,
+        `11. Lấy lại số liệu HRM: cú bấm thật → gửi lệnh chạy tháng ${month} ('${k3}'); bấm Huỷ → '${k2}', không gửi; không phải bấm thật → '${k1}' (${JSON.stringify(chy)})`);
+      if (typeof stop === 'function') stop(); w.remove(); }
+    // 12–14 (rà soát lần 6) tiện ích nhận lệnh 'run' nhưng BỎ khi đang bận (lượt máy sửa HRM / đang lấy tháng khác) mà vẫn trả trạng thái như thường → trước trang báo
+    //     "Đã nhờ tiện ích…" mà không lượt nào chạy. Nay chỉ 'gui' khi trạng thái là đang lấy ĐÚNG tháng này; không thì 'ban' + câu bận ở khung. Lượt trang nhờ xong:
+    //     số mới (lần lấy từ lúc lượt bắt đầu) → onSaved; HRM không đổi / lỗi → onKet (lượt lỗi giữ "đã lưu" của lần trước: không vẽ lại như có số mới)
+    { const { mountHrmSync, hrmSyncHtml } = await import('../js/hrm_sync.js'); const { str } = await import('../js/ui.js');
+      let s2 = { bridgeVersion: 1, enabled: true, status: 'success', month, started: 1000, finished: 2000, message: 'xong', last: { [month]: { at: 2000, trang: 'da_luu' } } }, nhan = false;
+      window.chrome = { runtime: { lastError: null, sendMessage: (id, m, cb) => { gui.push([id, m]); if (m.type === 'run' && nhan) s2 = { ...s2, status: 'running', month, started: Date.now(), message: 'Đang bắt đầu…' }; setTimeout(() => cb({ state: s2 }), 20); } } };
+      const w = document.createElement('div'); w.id = 'thu-hrm-sync2'; w.innerHTML = str(hrmSyncHtml()); document.body.append(w);
+      const sv = [], kt = []; const stop = mountHrmSync(month, () => sv.push(1), (k) => kt.push(k));
+      await wait(() => $('#hrm-sync')?.dataset.ket === 'co' && !$('#hrm-sync-chay').disabled, 80);
+      const k1 = await stop.chay?.({ isTrusted: true });
+      ok(k1 === 'ban' && /đang bận/.test(txt($('#hrm-sync-tt'))) && !$('#hrm-sync-chay').disabled && !sv.length && !kt.length,
+        `12. tiện ích bận (bỏ lệnh, trả trạng thái cũ): 'ban', khung ghi tiện ích đang bận, nút sáng lại, không báo xong (${k1} · ${txt($('#hrm-sync-tt'))})`);
+      // 13. lượt của trang lỗi — lần trước 'da_luu' (tiện ích giữ trang cũ, thêm loi) → không onSaved; onKet({ trang: 'loi' })
+      nhan = true; const k2 = await stop.chay?.({ isTrusted: true }); nhan = false; const st0 = s2.started;
+      s2 = { ...s2, status: 'error', finished: st0 + 5000, message: 'Chưa lấy được: HRM chưa đăng nhập', last: { [month]: { at: 2000, trang: 'da_luu', loiAt: st0 + 5000, loi: 'HRM chưa đăng nhập' } } };
+      await wait(() => kt.length || sv.length, 90);
+      ok(k2 === 'gui' && !sv.length && kt.length === 1 && kt[0].trang === 'loi' && /chưa đăng nhập/.test(kt[0].loi),
+        `13. lượt trang nhờ bị lỗi (lần trước "đã lưu"): không vẽ lại như có số mới, báo lỗi cho trang (${k2} · onSaved ${sv.length} · ${JSON.stringify(kt)})`);
+      // 14. lượt xong, HRM không đổi → onKet giong; lượt xong có số mới → onSaved
+      nhan = true; await stop.chay?.({ isTrusted: true }); nhan = false;
+      s2 = { ...s2, status: 'success', finished: s2.started + 5000, last: { [month]: { at: s2.started + 4000, trang: 'giong' } } }; await wait(() => kt.length > 1, 90);
+      nhan = true; await stop.chay?.({ isTrusted: true }); nhan = false;
+      s2 = { ...s2, status: 'success', finished: s2.started + 5000, last: { [month]: { at: s2.started + 4000, trang: 'da_luu' } } }; await wait(() => sv.length, 90);
+      ok(kt.length === 2 && kt[1].trang === 'giong' && sv.length === 1, `14. lượt xong: HRM không đổi → báo trang so lại (giong); có số mới → vẽ lại trang (onSaved) (${JSON.stringify(kt[1])} · onSaved ${sv.length})`);
+      if (typeof stop === 'function') stop(); w.remove(); }
+    // 15. (rà soát lần 6) tiện ích lưu số HRM mới lúc khung thêm khoản (bước 6) đang mở → không vẽ lại cả trang (trước: khung mất cùng chữ đang gõ, trang nhảy lên đầu);
+    //     báo "lưu hoặc huỷ khoản rồi trang tự so lại"; anh bấm Huỷ khoản → trang vẽ lại lấy số mới
+    { let s3 = { bridgeVersion: 1, enabled: true, status: 'success', month, started: 1000, finished: 2000, message: 'xong', last: { [month]: { at: 2000, trang: 'giong' } } };
+      window.chrome = { runtime: { lastError: null, sendMessage: (id, m, cb) => { gui.push([id, m]); setTimeout(() => cb({ state: s3 }), 20); } } };
+      await di(`${url}&xem=cuoi`, '#blc-them'); await wait(() => $('#hrm-sync')?.dataset.ket === 'co', 120);
+      $('#blc-them')?.click(); await wait('#blc-f', 30);
+      const tien = $('#blc-tien'); if (tien) { tien.value = '45000'; tien.dispatchEvent(new Event('input', { bubbles: true })); }
+      const nd = $('#blc-nd'); if (nd) { nd.value = 'Khoản đang gõ dở'; nd.dispatchEvent(new Event('input', { bubbles: true })); }
+      const bln0 = $('#bln'); bln0.dataset.cu = '1';
+      s3 = { ...s3, status: 'running', started: Date.now(), message: 'Đang bắt đầu…' }; await sleep(4600);   // lần hỏi kế tiếp (4 giây) thấy đang lấy tháng này
+      s3 = { ...s3, status: 'success', finished: s3.started + 9000, last: { [month]: { at: s3.started + 8000, trang: 'da_luu' } } };
+      await wait('#bln-hrm-hoan', 90);
+      ok(!!$('#bln-hrm-hoan') && $('#bln')?.dataset.cu === '1' && !!$('#blc-f') && /Khoản đang gõ dở/.test($('#blc-nd')?.value || '') && /45\.000/.test($('#blc-tien')?.value || '') && /lưu hoặc huỷ khoản/.test(txt($('#blc-kiem-kq'))),
+        `15a. số HRM mới lúc khung khoản đang mở: không vẽ lại trang, khung giữ chữ đang gõ, báo lưu / huỷ khoản rồi trang tự so lại (${txt($('#bln-hrm-hoan'))})`);
+      $('#blc-huy')?.click(); await wait(() => $('#bln') && $('#bln').dataset.cu !== '1', 60);
+      ok(!!$('#bln') && $('#bln').dataset.cu !== '1' && !$('#blc-f') && !$('#bln-hrm-hoan'), '15b. bấm Huỷ khoản: trang vẽ lại lấy số mới');
+      // 15c. khung khoản không mở: số mới → vẽ lại cả trang như cũ
+      await wait('#blc-them', 60); await wait(() => $('#hrm-sync')?.dataset.ket === 'co', 120); $('#bln').dataset.cu = '2';
+      s3 = { ...s3, status: 'running', started: Date.now(), message: 'Đang bắt đầu…' }; await sleep(4600);
+      s3 = { ...s3, status: 'success', finished: s3.started + 9000, last: { [month]: { at: s3.started + 8000, trang: 'da_luu' } } };
+      await wait(() => $('#bln') && $('#bln').dataset.cu !== '2', 90);
+      ok(!!$('#bln') && $('#bln').dataset.cu !== '2', '15c. khung khoản không mở: số HRM mới → vẽ lại cả trang như cũ'); }
     delete window.chrome;
   } catch (e) { r.push('LỖI ngoại lệ: ' + (e.message || e)); }
   out.push({ route: 'hrm_nap ' + role, title: `${r.filter((x) => x.startsWith('ĐẠT')).length}/${r.length} ý đạt · ` + r.join(' || '), len: 0, errs: [...window.__ERR, ...r.filter((x) => x.startsWith('LỖI'))] });

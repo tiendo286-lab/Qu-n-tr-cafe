@@ -198,8 +198,30 @@ export default async ({ sleep, out }) => {
     ok(role === 'chu' ? !!$('#bln-mo') && /Mở lại ngày/.test(txt($('#bln-mo'))) : !$('#bln-mo'), `F11a. ${role === 'chu' ? 'Chủ thấy nút Mở lại ngày' : 'Quản lý tổng không thấy nút Mở lại ngày'}`);
     if (role === 'chu') { $('#bln-mo').click(); await wait(() => $('dialog[open] #bln-mongay-f'), 30);
       const f = $('dialog[open] #bln-mongay-f'); ok(!!f, 'F11b. bấm Mở lại ngày: hỏi lý do');
-      if (f) { f.querySelector('[name=why]').value = 'Sửa nghỉ của ca chiều'; f.querySelector('[type=submit]').click(); await wait(() => goi('app_bln_ngay_mo').length && $('#bln-ngay')?.dataset.trang !== 'da_chot' && $('#bln-ngay')?.dataset.trang !== 'khop', 60);
-        const m = goi('app_bln_ngay_mo')[0] || {}; ok(m.p_ngay === D && m.p_ly_do === 'Sửa nghỉ của ca chiều' && $('#bln-ngay')?.dataset.trang === 'san_sang' && !!$('#bln-chot'), `F11c. mở lại có lý do: ngày về "Sẵn sàng chốt", có lại nút Chốt ngày (${JSON.stringify(m)})`); } }
+      if (f) { f.querySelector('[name=why]').value = 'Sửa nghỉ của ca chiều';
+        // F11b2 (rà soát lần 6): đang gửi Mở lại ngày (máy chủ trả lời chậm) → Esc / Huỷ không đóng hộp (trước: hộp đóng mà ngày vẫn mở lại; lỗi thì mất câu báo)
+        window.__CHAM = { ...(window.__CHAM || {}), app_bln_ngay_mo: 1200 }; f.querySelector('[type=submit]').click(); await sleep(150);
+        { const dg = f.closest('dialog'), ev = new Event('cancel', { cancelable: true }); dg?.dispatchEvent(ev); dg?.querySelector('[data-x]')?.click(); await sleep(60);
+          ok(!!dg && ev.defaultPrevented && dg.open && !!dg.querySelector('[data-x]')?.disabled, `F11b2. đang gửi Mở lại ngày: Esc / Huỷ không đóng hộp (Esc chặn: ${ev.defaultPrevented} · hộp mở: ${dg?.open})`); }
+        delete window.__CHAM.app_bln_ngay_mo;
+        await wait(() => goi('app_bln_ngay_mo').length && $('#bln-ngay')?.dataset.trang !== 'da_chot' && $('#bln-ngay')?.dataset.trang !== 'khop', 60);
+        const m = goi('app_bln_ngay_mo')[0] || {}; ok(m.p_ngay === D && m.p_ly_do === 'Sửa nghỉ của ca chiều' && $('#bln-ngay')?.dataset.trang === 'san_sang' && !!$('#bln-chot'), `F11c. mở lại có lý do: ngày về "Sẵn sàng chốt", có lại nút Chốt ngày (${JSON.stringify(m)})`);
+        // F11e (rà soát 31/12 lần 5): ngày mở lại còn việc máy LỖI (việc của lần chốt trước — ngày nay vẫn cần đúng việc đó) → Chốt ngày hỏi lại có câu
+        //      "Còn 1 việc máy lỗi — máy không tự làm lại", số việc máy không đếm việc lỗi; anh bấm Huỷ thì không chốt
+        { const so = (window.__BLN.may[D] || []).find((s) => s.trang === 'cho'), cu = so ? { ...so } : null; if (so) Object.assign(so, { trang: 'loi', loi: 'Lỗi thử lúc chốt' });
+          await di(`${url}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-chot') && $('#bln-som-w') && !$('#bln-som-doc'));
+          const nC = goi('app_bln_ngay_chot').length, cf0 = window.confirm; let cau = null; window.confirm = (q) => { cau = String(q); return false; };
+          $('#bln-chot')?.click(); await sleep(400); window.confirm = cf0;
+          ok(!!so && cau !== null && /Máy làm \d+ việc đã tích trên HRM/.test(cau) && /Còn 1 việc máy lỗi — máy không tự làm lại, Chốt ngày để nguyên/.test(cau) && goi('app_bln_ngay_chot').length === nC
+            && $('#bln-ngay')?.dataset.trang === 'san_sang',
+            `F11e. ngày mở lại còn 1 việc máy lỗi: Chốt ngày hỏi lại có "Còn 1 việc máy lỗi — máy không tự làm lại"; bấm Huỷ thì không chốt (${cau === null ? `không hỏi — nút ${$('#bln-chot') ? ($('#bln-chot').disabled ? 'mờ' : 'có') : 'không có'} · sổ ${so ? so.k : 'không có việc chờ'}` : cau.replace(/\s+/g, ' ').slice(-220)})`);
+          // F11f (rà soát lần 6): câu hỏi chỉ tới chỗ thật có cách làm — mục "Việc máy lỗi" ngay trên nút Chốt ngày (trước: "cột Xử lý của dòng", mà dòng không khoá không ghi gì);
+          //       mục đó ghi việc, lý do lỗi và cách làm (việc còn cần → Chốt ngày để nguyên, sau khi Chốt ngày Chủ bấm Thử lại); dòng thanh Chốt ngày có id riêng (không trùng câu lỗi Chốt)
+          { const mo = $('#bln-mayloi-mo'), dg = mo?.querySelector(`[data-loiid="${so?.id}"]`), sp = $('#bln-chot-mayloi'), sau = mo && $('#bln-chot-w') && (mo.compareDocumentPosition($('#bln-chot-w')) & Node.DOCUMENT_POSITION_FOLLOWING);
+            ok(!!so && /cách làm ghi ở mục "Việc máy lỗi", ngay trên nút Chốt ngày/.test(cau || '') && !!mo && mo.dataset.can === '1' && mo.classList.contains('do') && !!dg && dg.dataset.loicach === 'thu'
+              && /Lỗi thử lúc chốt/.test(txt(dg)) && /Chốt ngày để nguyên việc này — sau khi Chốt ngày: Chủ bấm Thử lại/.test(txt(dg)) && !!sau && !!sp && /1 việc máy lỗi/.test(txt(sp)) && !$('#bln-chot-loi'),
+              `F11f. ngày chưa chốt còn việc máy lỗi: mục "Việc máy lỗi" ngay trên Chốt ngày ghi lý do + cách làm, câu hỏi chỉ tới mục đó (${txt(mo).slice(0, 160)} · ${txt(sp)})`); }
+          if (so) Object.assign(so, cu); await di(`${url}&ngay=${D}`, '#bln-ngay'); } } }
     // ---- F12: không còn khung Chốt tuần; đường cũ ?xem=tuan vẫn mở trang này
     ok(!$('#bln-tuan') && !/Chốt tuần/.test(txt($('#bln'))) && !$('#bln-cal'), 'F12a. trang không còn khung Chốt tuần, không còn lịch 31 ô kiểu cũ');
     await di('#/quan-ly/duyet-buoi?xem=tuan', () => $('#bln-ngay') || $('#db-page'));

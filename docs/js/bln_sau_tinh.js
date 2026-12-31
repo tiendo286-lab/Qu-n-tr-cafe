@@ -27,6 +27,9 @@ const giong = (a, b) => SO6.every((f) => bang1(f, a, b));
 const lech = (bay, dich) => DICH5.filter((f) => (f === 'gio' ? Math.abs(bay.gio - dich.gio) >= GIO_KHOP - 1e-9 : bay[f] !== dich[f])).map((f) => TEN[f]);
 // việc máy của một dòng: khoá có trong viec lúc chốt, hoặc việc mang khoá dòng (việc làm lại sau chốt)
 const viecCua = (may, s) => (may || []).filter((m) => (s?.viec || []).includes(m.k) || (m.dong && m.dong === s?.dong));
+// dòng "máy đang sửa" mà việc máy chưa xong của dòng đều LỖI (máy không tự làm lại) — chỉ để ghi nhãn "Máy lỗi" thay "Máy đang sửa lại" (rà soát lần 6);
+// trạng thái dòng / ngày (dang_sua) không đổi
+export const chiLoiMay = (may, s) => { const v = viecCua(may, s).filter((m) => MAY_DANG.includes(m.trang)); return v.length > 0 && v.every((m) => m.trang === 'loi'); };
 
 // tên ngắn một việc máy cho lịch sử ("máy bù giờ ra 22:00", "máy gỡ lịch lại") · lai = làm lại sau khi HRM đổi
 export const tenViec = (m, lai = false) => {

@@ -177,5 +177,26 @@ const chua = { B: BB(dong({ hsCoKh: false })), T: new Map([['kt:41', { tien: 500
   eq(D.covers.map((c) => [c.absent, c.helper]), [['991 – Người thử', '005 – Người khác'], ['005 – Người khác', '991 – Người thử'], [null, '991 – Người thử']], 'C17b. người nghỉ / người làm thay đã ghép → mã HRM, người khác giữ nguyên');
   eq([D.covers[0].absentWeb, D.covers[1].helperWeb, D.covers[1].absentWeb], ['TV91 – Người thử', 'TV91 – Người thử', undefined], 'C17c. giữ chữ cũ (mã TV) để tra lại'); }
 
+// ---- C8 (rà soát 31/12 lần 5). ngày đã chốt còn việc máy LỖI: máy chủ vẫn ghi "khớp" khi không còn việc chờ → không đếm ngày khớp, ghi "máy lỗi dd/mm";
+//      "máy đang sửa" chỉ còn ngày có việc chờ (trước: ngày toàn việc lỗi hiện "khớp", hoặc "máy đang sửa" mãi)
+{ const tL = (d, trang, may) => TT(d, { trang, may: { tong: 0, cho: 0, xong: 0, loi: 0, ...may } });
+  const a = buocCuoi({ tt: [tL(D1, 'khop', { tong: 2, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false });
+  eq(a.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · máy lỗi 01/12', 'C8a. "khớp" mà còn việc lỗi → không khớp, ghi máy lỗi');
+  const b = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 3, cho: 1, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false });
+  eq(b.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · máy đang sửa 01/12 · máy lỗi 01/12', 'C8b. còn việc chờ + việc lỗi → cả hai');
+  const c = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false });
+  eq(c.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · máy lỗi 01/12', 'C8c. chỉ còn việc lỗi → không ghi "máy đang sửa"');
+  const d = buocCuoi({ tt: [tL(D1, 'doi', { tong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false });
+  ok(/HRM đổi sau chốt 01\/12/.test(d.dong) && !/máy lỗi/.test(d.dong), `C8d. ngày HRM đổi sau chốt: ghi đổi, không ghi thêm máy lỗi (${d.dong})`);
+  // rà soát lần 6: loi = số việc lỗi ANH PHẢI LÀM của ngày (trang theo sổ máy — loiChot); việc lỗi không phải làm gì không giữ ngày ở "máy lỗi" mãi. Ngày không có trong loi → số máy chủ
+  const L = (n) => new Map([[D1, n]]);
+  const e = buocCuoi({ tt: [tL(D1, 'khop', { tong: 2, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: L(0) });
+  eq(e.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 1 ngày khớp', 'C8e. việc lỗi không phải làm (loi 0) → ngày khớp, không ghi máy lỗi');
+  const f = buocCuoi({ tt: [tL(D1, 'khop', { tong: 2, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: L(1) });
+  const g = buocCuoi({ tt: [tL(D1, 'khop', { tong: 2, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: new Map([['2026-12-09', 0]]) });
+  ok(f.dong === a.dong && g.dong === a.dong, `C8f. còn việc anh phải làm (loi 1) / ngày không có trong loi (chưa đọc sổ) → máy lỗi như số máy chủ (${f.dong} | ${g.dong})`);
+  const h = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 3, cho: 1, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: L(0) });
+  eq(h.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · máy đang sửa 01/12', 'C8g. còn việc chờ + việc lỗi không phải làm → chỉ máy đang sửa (việc chờ vẫn trừ mọi việc lỗi)'); }
+
 console.log(hong.length ? `HỎNG ${hong.length}/${n} ý:\n  - ${hong.join('\n  - ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

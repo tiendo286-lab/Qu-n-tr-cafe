@@ -4,6 +4,7 @@ import './_dem_jsc.js';   // jsc không có console / process
 import {
   GIO_HOI, dongKhoa, khoaTuSua, khoaGiuPhat, khoaGoLich, khoaPhieuGiu, khoaKhongTm, khoaBoTich, chuThieu, viecNgay, xuLy, ghiChu, tienTc, tienDong,
   nhomNgay, trangNgay, congNgay, soChot, goiChot, sauTinh, khoaBuCa,
+  LOI_CAN, cachLoi, chuLoi, goMotPhan, loiNgay, mayDem, viecNgayTt, loiChot,
 } from '../docs/js/bln_ngay_tinh.js';
 import { viecKieuB, viecBuCa } from '../docs/js/hrm_tuan_tinh.js';
 import { soSauChot, tenViec } from '../docs/js/bln_sau_tinh.js';
@@ -214,7 +215,13 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   { const q0 = T({}), q2 = T({ tt: { ...tt0, chua_duyet: 2 } }), qk = T({ tt: { ...tt0, chot, trang: 'khop', chua_duyet: 1 } }), qf = T({ fileMoi: false, tt: { ...tt0, chua_duyet: 3 } });
     ok(q0.n.qlt === 0 && q2.n.qlt === 2 && qk.n.qlt === 1 && qf.n.qlt === 3, `N7q. số buổi Quản lý tổng chưa duyệt có ở mọi trạng thái ngày (kể cả ngày đã chốt) — để dải ngày ghi QLT ✓ / QLT còn N (${[q0, q2, qk, qf].map((x) => x.n.qlt).join(',')})`); }
   const i = T({ tt: { ...tt0, chot, trang: 'khop' } }); ok(i.trang === 'khop', 'N7i. đã chốt, khớp → ✅');
-  const j = T({ tt: { ...tt0, chot, trang: 'dang_sua', may: { tong: 3, cho: 1, xong: 1, loi: 1 } } }); ok(j.trang === 'da_chot' && j.n.dang === 2, `N7j. đã chốt, máy còn 2 việc chưa xong (${J(j)})`);
+  // N7j (rà soát 31/12 lần 5): việc máy lỗi đếm riêng — máy không tự làm lại; n.dang chỉ còn việc chờ (trước: 2 = chờ + lỗi)
+  const j = T({ tt: { ...tt0, chot, trang: 'dang_sua', may: { tong: 3, cho: 1, xong: 1, loi: 1 } } });
+  ok(j.trang === 'da_chot' && j.n.dang === 1 && j.n.loi === 1 && j.vi === 'Đã chốt · máy đang sửa 1 · máy lỗi 1', `N7j. đã chốt, máy còn 1 việc chờ + 1 việc lỗi (${J(j)})`);
+  // N7t. máy chủ ghi "khớp" khi không còn việc chờ, kể cả còn việc LỖI → web không ghi Khớp (trước: ✅ Khớp, việc lỗi khuất)
+  const jr = T({ tt: { ...tt0, chot, trang: 'khop', may: { tong: 2, cho: 0, xong: 1, loi: 1 } } });
+  ok(jr.trang === 'da_chot' && jr.n.loi === 1 && jr.n.dang === 0 && jr.vi === 'Đã chốt · máy lỗi 1', `N7t. "khớp" mà còn việc lỗi → Đã chốt · máy lỗi 1 (${J(jr)})`);
+  const js = T({ tt: { ...tt0, chot, trang: 'doi', do_n: 1, may: { tong: 1, loi: 1 } } }); ok(js.trang === 'doi', `N7u. HRM đổi sau chốt vẫn đứng trước việc lỗi (${J(js)})`);
   const k = T({ tt: { ...tt0, chot, trang: null } }); ok(k.trang === 'da_chot', 'N7k. vừa chốt, chưa có kết quả → 🔒');
   // N7n. ca Nghỉ hẳn Chủ chưa chọn tiền (anh Tiến 30/12/2026): ngày Cần xử lý (đếm chung số chỗ cần), chọn rồi thì Sẵn sàng chốt; còn buổi chưa duyệt thì vẫn Chờ duyệt
   { const nh = (c, id = 1) => ({ id, date: D, nh_chon: c });
@@ -489,6 +496,78 @@ const boB = { k: 'gq:902:20261207:LHP', nguon: 'gq', e: 902, ma: '902', ten: 'Nh
   const rows = [R({ web: W0({ luong: 115000 }), hrm: H0({ luong: 100000, thuc: 100000 }) }), ft], N = nhomNgay(rows, C0()), c = congNgay(rows, C0()), s = N.find((b) => b.ca === 'Sáng').dau;
   ok(s.web === 115000 && s.hrm === 100000 && s.chenh === -15000 && s.ftNguoi === 1 && s.ftHrm === 241379 && s.nguoi === 2, 'FT1. đầu ca: chênh chỉ so lương giờ, lương tháng ghi riêng');
   ok(c.web === 115000 && c.hrm === 100000 && c.chenh === -15000 && c.ftNguoi === 1 && c.ftHrm === 241379 && c.nguoi === 2 && c.cs.find((x) => x.cs === 'LHP').hrm === 100000, 'FT2. cả ngày + theo cơ sở: lương tháng không vào chênh'); }
+
+// ---- LO. việc máy LỖI (rà soát 31/12 lần 5): xếp theo việc ngày đó NAY còn muốn — chỉ 'thu' mới Thử lại; gỡ lịch một phần → anh làm trên HRM;
+//      việc dòng không cần nữa → không phải làm gì. Số việc máy của ngày chưa chốt tính theo sổ máy (không đếm việc máy đã làm / đã nhận sớm / lỗi)
+{ const sx = (o = {}) => ({ id: 31, k: 'x2:71', loai: 'cong', nguon: 'x2', e: 901, ma: '901', ten: 'Nhân viên Một', ngay: D, ca: 'Sáng', cs: 'LHP', tien: 99000, gc: 'ghi chú thử', trang: 'loi', som: false, loi: 'HRM báo lỗi', ...o });
+  const v = [job()], vG = (gio) => job({ k: 'gio:501:901', loai: 'gio', nguon: 'quen', tien: 20000, gio: { ben: 'ra', gio, cu: '', ca_hrm: 'Ca Sáng' } });
+  const sG = (gio, o = {}) => sx({ id: 32, k: 'gio:501:901', loai: 'gio', nguon: 'quen', tien: 20000, gio: { ben: 'ra', gio, cu: '', ca_hrm: 'Ca Sáng' }, ...o });
+  const sQ = (go, o = {}) => sx({ id: 33, k: boB.k, loai: 'lich', nguon: 'gq', e: 902, ma: '902', ca: '', tien: 200000, go, ...o });
+  // LO1. cách của từng việc lỗi
+  eq([cachLoi(sx(), v), cachLoi(sx({ tien: 120000 }), v), cachLoi(sx(), []), cachLoi(sx({ k: 'tru:9', loai: 'tru', nguon: 'tru' }), v)], ['thu', 'doi', 'khong', 'khong'],
+    'LO1a. lỗi: còn cần cùng số → thu · số khác → doi · dòng không cần → khong');
+  eq([cachLoi(sx({ trang: 'loi_xoa' }), v), cachLoi(sx({ trang: 'loi_xoa' }), []), cachLoi(sx({ trang: 'loi_xoa', tien: 5000 }), v)], ['xem', 'thu', 'thu'],
+    'LO1b. hoàn lại lỗi: dòng lại cần đúng việc đó → xem · không cần / cần số khác → thu');
+  eq([cachLoi(sG('12:00'), [vG('12:30')]), cachLoi(sG('12:30'), [vG('12:30')]), cachLoi(sG('12:00'), [])], ['cu', 'thu', 'khong'], 'LO1c. bù giờ lỗi: dòng cần giờ khác → cu (Chốt ngày giữ việc cũ) · cùng → thu · bỏ tích → khong');
+  const vq = [viecKieuB(boB)];
+  // rà soát lần 6: dòng không còn cho máy gỡ mà HRM vẫn phạt ở quán (việc gq ở "bỏ qua" — anh chọn Giữ phạt HRM / Máy gỡ lịch) → go_lai; HRM không còn phạt (gỡ hết) → go_xong
+  eq([cachLoi(sQ([{ ca: 'Sáng' }]), vq), cachLoi(sQ([{ ca: 'Sáng' }]), [], { V: { viec: [], bo: [boB], khop: [] } }), cachLoi(sQ([{ ca: 'Sáng' }]), [], { V: { viec: [viecKieuB(boB)], bo: [], khop: [] } }),
+    cachLoi(sQ([{ ca: 'Sáng' }]), []), cachLoi(sQ([]), vq), cachLoi(sQ([]), [])], ['godo', 'go_lai', 'go_lai', 'go_xong', 'thu', 'khong'],
+    'LO1d. gỡ mọi lịch: đã gỡ một phần rồi lỗi → godo (còn cần) / go_lai (dòng nay không cho máy gỡ mà HRM vẫn phạt) / go_xong (HRM không còn phạt) · chưa gỡ ca nào → thu / khong');
+  ok(goMotPhan(sQ([{ ca: 'Sáng' }])) && !goMotPhan(sQ([])) && !goMotPhan(sQ([{ ca: 'Sáng' }], { trang: 'cho' })) && !goMotPhan(sx({ go: [{ ca: 'Sáng' }] })), 'LO1e. goMotPhan chỉ cho việc gq lỗi đã gỡ một phần');
+  ok(['thu', 'godo', 'go_lai', 'xem', 'cu', 'doi'].every((c) => LOI_CAN.has(c)) && !LOI_CAN.has('khong') && !LOI_CAN.has('hoan') && !LOI_CAN.has('go_xong'), 'LO1f. việc anh phải làm: thu, godo, go_lai, xem, cu, doi (không: khong, hoan, go_xong)');
+  ok(['godo', 'go_lai', 'go_xong', 'xem', 'cu', 'doi', 'hoan', 'khong'].every((c) => chuLoi(c, sQ([{ ca: 'Chiều' }])).length > 20) && /đã gỡ: Chiều/.test(chuLoi('godo', sQ([{ ca: 'Chiều' }]))) && /gỡ nốt trên HRM/.test(chuLoi('godo', {}))
+    && /thêm lại trên HRM/.test(chuLoi('go_lai', {})) && /không phải làm gì/.test(chuLoi('go_xong', {})) && /không Thử lại/.test(chuLoi('khong', {})) && chuLoi('thu', {}) === '', 'LO1g. chữ dẫn cho mọi cách khác Thử lại; gỡ một phần ghi ca đã gỡ');
+  // LO1h. tháng đã Chốt tháng (rà soát lần 6): chữ dẫn không bảo bấm Thử lại / Chốt ngày khi máy chủ chặn — Chủ Mở lại tháng trước, hoặc sửa tay trên HRM
+  { const t = (c, o) => chuLoi(c, {}, o);
+    ok(/Mở lại tháng rồi bấm Thử lại/.test(t('thu', { thang: true })) && /Mở lại tháng, Chốt ngày rồi bấm Thử lại/.test(t('thu', { thang: true, chua: true })) && /sửa tay trên HRM/.test(t('thu', { thang: true }))
+      && /Mở lại tháng, Mở lại ngày/.test(t('doi', { thang: true })) && !/Mở lại tháng/.test(t('doi', {})) && /Mở lại tháng rồi Chốt ngày/.test(t('hoan', { thang: true })) && /không phải bấm gì/.test(t('hoan', {})),
+    `LO1h. tháng đã Chốt tháng: chữ dẫn Thử lại / số khác / hoàn lại ghi Chủ Mở lại tháng trước (${t('thu', { thang: true, chua: true })})`); }
+  // LO1i. hoàn lại lỗi mà dòng lại cần đúng việc đó (rà soát lần 6 — F1): trên trang việc đó KHÔNG nằm trong danh sách gửi máy (HRM còn phiếu → V.khop; HRM thiếu phiếu →
+  //       ô tích bị ctx.hoan đánh dấu hoàn lại) → xét cả V.viec / V.khop: 'xem' (Thử lại = máy xoá phiếu dòng đang cần); Chủ đã bỏ tích ô đó / số khác → 'thu'
+  { const sL = sx({ trang: 'loi_xoa' }), Vk = { viec: [], bo: [], khop: [job()] }, Vv = { viec: [job()], bo: [], khop: [] };
+    eq([cachLoi(sL, [], { V: Vk, d: D }), cachLoi(sL, [], { V: Vv, d: D }), cachLoi(sL, [], { V: Vv, d: D, boTich: new Set([khoaBoTich(D, 'x2:71')]) }), cachLoi(sx({ trang: 'loi_xoa', tien: 5000 }), [], { V: Vk, d: D }), cachLoi(sL, [], { V: { viec: [], bo: [], khop: [] }, d: D })],
+      ['xem', 'xem', 'thu', 'thu', 'thu'], 'LO1i. hoàn lại lỗi: HRM còn phiếu (V.khop) / việc còn trong V.viec → xem · Chủ bỏ tích / số khác / không còn → thu'); }
+  // LO2. ngày CHƯA chốt (sổ của ngày): viecNgayTt / loiNgay / mayDem
+  const cx = C0({ V: { viec: [job()], bo: [], khop: [] } }), rows = [rX2()], dg = soChot(rows, cx)[0].dong, may = (L) => ({ ls: [], khoa: [], may: L.map((x) => ({ dong: dg, ...x })) });
+  const M = (L, c = cx) => mayDem({ d: D, rows, ctx: c, doc: may(L), nCu: 7 }), Lo = (L, c = cx, chot = false) => loiNgay({ d: D, rows, ctx: c, doc: may(L), chot }).map((y) => `${y.s.id}:${y.cach}`).join();
+  eq([M([]), M([sx({ trang: 'cho' })]), M([sx({ trang: 'cho', som: true })]), M([sx({ trang: 'da_lam' })])].map((m) => m.may), [1, 1, 0, 0],
+    'LO2a. việc máy của ngày: chưa vào sổ / chờ Chốt ngày → 1 · máy đã nhận sớm / đã làm → 0');
+  const m1 = M([sx()]); ok(m1.so && m1.may === 0 && m1.loi === 1 && Lo([sx()]) === '31:thu', `LO2b. việc lỗi cùng số: không đếm vào việc máy sẽ làm, đếm 1 việc lỗi, Thử lại (${J(m1)})`);
+  const m2 = M([sx({ tien: 120000 })]); ok(m2.may === 2 && m2.loi === 0 && Lo([sx({ tien: 120000 })]) === '31:hoan', `LO2c. việc lỗi số khác: Chốt ngày hoàn lại + làm việc mới (2 việc máy), không phải việc anh làm (${J(m2)})`);
+  const cB = C0({ V: { viec: [job()], bo: [], khop: [] }, boTich: new Set([khoaBoTich(D, 'x2:71')]) });
+  const m3 = M([sx()], cB); ok(m3.may === 1 && m3.loi === 0 && Lo([sx()], cB) === '31:hoan', `LO2d. bỏ tích việc lỗi: Chốt ngày hoàn lại (${J(m3)})`);
+  const T2 = viecNgayTt({ d: D, rows, ctx: cx, may: may([sx()]).may });
+  ok(T2.tt.get('x2:71')?.tt === 'loi' && T2.tt.get('x2:71')?.cach === 'thu' && T2.cach.get('31') === 'thu', `LO2e. viecNgayTt ghi cách của việc lỗi (${J([...T2.tt.values()].map((y) => [y.tt, y.cach]))})`);
+  eq(mayDem({ d: D, rows, ctx: cx, doc: null, nCu: 7 }), { so: false, may: 7, loi: 0 }, 'LO2f. chưa đọc sổ → số cũ (nCu), không đếm lỗi');
+  eq(mayDem({ d: D, rows, ctx: cx, doc: { loi: 'mất mạng' }, nCu: 3 }), { so: false, may: 3, loi: 0 }, 'LO2g. đọc sổ lỗi → số cũ');
+  ok(!loiNgay({ d: D, rows, ctx: cx, doc: null }).length && !loiNgay({ d: D, rows, ctx: cx, doc: { loi: 'x' } }).length && !loiNgay({ d: D, rows, ctx: cx, doc: may([sx({ trang: 'da_lam' })]) }).length, 'LO2h. không sổ / sổ lỗi / không việc lỗi → []');
+  // LO3. ngày ĐÃ chốt: mọi việc lỗi xếp theo việc ngày đó nay còn muốn (không còn Chốt ngày để hoàn lại)
+  eq([Lo([sx()], cx, true), Lo([sx({ tien: 120000 })], cx, true), Lo([sx()], cB, true), Lo([sx({ trang: 'loi_xoa' })], cx, true)], ['31:thu', '31:doi', '31:khong', '31:xem'],
+    'LO3. ngày đã chốt: cùng số → thu · số khác → doi (Mở lại ngày) · bỏ tích → khong · hoàn lại lỗi mà lại cần → xem');
+  // LO3b. như trang thật (rà soát lần 6 — F1): ctx.hoan có chính dòng hoàn lại lỗi (ctxNgay lấy sổ của ngày) → ô tích hoàn lại, việc không ở danh sách gửi máy;
+  //       HRM còn phiếu → việc ở V.khop. Cả hai: 'xem', không phải 'thu'
+  { const sL = sx({ trang: 'loi_xoa', dong: dg }), cH = C0({ V: { viec: [job()], bo: [], khop: [] }, hoan: [sL] }), cK = C0({ V: { viec: [], bo: [], khop: [job()] } });
+    eq([Lo([sx({ trang: 'loi_xoa' })], cH, true), Lo([sx({ trang: 'loi_xoa' })], cK, true), Lo([sx({ trang: 'loi_xoa' })], cK, false)], ['31:xem', '31:xem', '31:xem'],
+      'LO3b. hoàn lại lỗi mà dòng còn cần: ctx.hoan có dòng sổ đó / HRM còn phiếu (V.khop) → xem (ngày đã chốt và chưa chốt)'); }
+  // LO3c. tháng đã Chốt tháng (rà soát lần 6): V dồn mọi việc sang "bỏ qua" → xếp theo ctx.V0 (việc như tháng chưa khoá); không có V0 thì như cũ
+  { const bo = [{ ...job(), vi: 'Tháng 12/2026 đã Chốt tháng — máy không sửa' }], cL = C0({ V: { viec: [], bo, khop: [] } }), cL0 = C0({ V: { viec: [], bo, khop: [] }, V0: { viec: [job()], bo: [], khop: [] } });
+    eq([Lo([sx()], cL, true), Lo([sx()], cL0, true), Lo([sx()], cL0, false), Lo([sx({ tien: 120000 })], cL0, true)], ['31:khong', '31:thu', '31:thu', '31:doi'],
+      'LO3c. tháng khoá: xếp việc lỗi theo V0 (cùng số → thu, số khác → doi) — trước: mọi việc "dòng không cần" (khong)'); }
+  // LO4. ngày ĐÃ chốt: số việc lỗi anh phải làm (loiChot — dải ngày, Việc hôm nay, Cuối tháng): đếm theo sổ (LOI_CAN); chưa đọc / sổ lỗi / sổ cũ (số việc lỗi khác máy chủ) → null
+  { const tt = (n) => ({ chot: true, trang: 'khop', may: { tong: 2, xong: 1, loi: n } }), dK = may([sx({ k: 'tru:9', loai: 'tru', nguon: 'tru' })]), dT = may([sx()]);
+    eq([loiChot({ d: D, rows, ctx: cx, doc: dT, tt: { chot: false, may: { loi: 1 } } }), loiChot({ d: D, rows, ctx: cx, doc: dT, tt: tt(0) }), loiChot({ d: D, rows, ctx: cx, doc: null, tt: tt(1) }),
+      loiChot({ d: D, rows, ctx: cx, doc: { loi: 'mất mạng' }, tt: tt(1) }), loiChot({ d: D, rows, ctx: cx, doc: dT, tt: tt(2) }), loiChot({ d: D, rows, ctx: cx, doc: dK, tt: tt(1) }), loiChot({ d: D, rows, ctx: cx, doc: dT, tt: tt(1) })],
+      [null, 0, null, null, null, 0, 1], 'LO4a. loiChot: chưa chốt → null · máy chủ 0 lỗi → 0 · chưa đọc / sổ lỗi / sổ cũ → null · việc lỗi dòng không cần → 0 · việc còn cần → 1');
+    const T = (loiCan, tt0) => trangNgay({ d: D, homNay: HOM, tt: tt0, rows: [], ctx: C0(), loiCan });
+    const a = T(0, tt(1)), b = T(1, tt(1)), c = T(null, tt(1)), e = T(0, { chot: true, trang: 'dang_sua', may: { tong: 3, xong: 1, loi: 1 } }), f = T(0, { chot: true, trang: 'dang_sua', may: { tong: 2, xong: 1, loi: 1 } });
+    ok(a.trang === 'khop' && a.vi === 'Khớp' && a.n.loi === 0 && a.n.loiCu === 1 && b.trang === 'da_chot' && /máy lỗi 1/.test(b.vi) && c.trang === 'da_chot' && /máy lỗi 1/.test(c.vi)
+      && e.trang === 'da_chot' && e.vi === 'Đã chốt · máy đang sửa 1' && f.trang === 'da_chot' && /1 việc máy lỗi không phải làm lại/.test(f.vi),
+      `LO4b. trangNgay ngày đã chốt: việc lỗi không phải làm (loiCan 0) → Khớp; còn việc phải làm / chưa đọc sổ → máy lỗi; còn việc chờ → máy đang sửa (${J([a.vi, b.vi, c.vi, e.vi, f.vi])})`); }
+  // LO5. mayDem.dong (rà soát lần 6 — chip đầu khối ca): số việc máy sẽ làm theo từng dòng (khoá dòng); chưa đọc sổ → không có
+  { const m0 = M([]), m1b = M([sx({ trang: 'cho', som: true })]), mN = mayDem({ d: D, rows, ctx: cx, doc: null, nCu: 7 });
+    ok(m0.dong instanceof Map && m0.dong.get(String(dg)) === 1 && m1b.dong instanceof Map && !m1b.dong.get(String(dg)) && mN.dong === undefined,
+      `LO5. mayDem.dong: việc chờ Chốt ngày → 1 ở dòng đó · máy đã nhận sớm → 0 · chưa đọc sổ → không có (${J([...(m0.dong || [])])})`); } }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n}:\n- ${hong.join('\n- ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

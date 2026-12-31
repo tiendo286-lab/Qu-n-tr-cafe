@@ -140,15 +140,42 @@ export default async ({ sleep, out }) => {
       { const gon = $$('#bln-ngay .bln-kb tr.bln-csk'); ok(gon.every((x) => /không có ai ca này/.test(txt(x))) && $$('#bln-ngay .bln-kb td.cs .bln-csx[data-db]').length >= 12,
         `A5f. bấm Hiện: không còn dòng "khớp hết (đang ẩn)", ô cơ sở vẫn ghi định biên (${gon.map(txt).join(' | ')})`); }
       ok(/Lúc chốt \(HRM\)/.test(th) && /Bây giờ \(HRM\)/.test(th) && /Số đã chốt/.test(th) && /Trạng thái/.test(th), `A5d. bảng ngày đã chốt có cột Lúc chốt · Bây giờ · Số đã chốt · Trạng thái như bản vẽ (${th})`); }
-    // ---- A9: việc máy lỗi — dòng đỏ ghi lý do; Thử lại (chỉ Chủ) → app_bln_viec(d, [], [], [id])
-    window.__BLN.may[D].push({ id: 969001, k: `tru:${S1.id * 10 + 7}`, loai: 'tru', nguon: 'tru', e: H.id, emp: H.id, ma: H.code, ten: 'Hrm', ngay: D, ca: 'Sáng', cs: 'LHP', tien: 50000, gc: '', trang: 'loi', loi: 'Chưa có mã HRM của người này', dong: dH });
+    // ---- A9: việc máy lỗi — dòng đỏ ghi lý do; Thử lại (chỉ Chủ) → app_bln_viec(d, [], [], [id]). Rà soát lần 5: chỉ việc ngày đó NAY còn cần, cùng số (gỡ lịch A)
+    //      mới có Thử lại; việc dòng nay không cần (phiếu trừ của H) → không Thử lại (máy làm ngược ý anh), ghi "không phải làm gì"
+    const vA = (window.__BLN.may[D] || []).find((s) => s.k === kA);
+    window.__BLN.may[D].push({ ...vA, id: 969001, trang: 'loi', loi: 'Chưa có mã HRM của người này', lam_luc: null },
+      { id: 969002, k: `tru:${S1.id * 10 + 7}`, loai: 'tru', nguon: 'tru', e: H.id, emp: H.id, ma: H.code, ten: 'Hrm', ngay: D, ca: 'Sáng', cs: 'LHP', tien: 50000, gc: '', trang: 'loi', loi: 'Lỗi thử việc không cần', dong: dH });
     await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-mayloi', 40);
-    { const d = $('#bln-mayloi [data-loiid="969001"]');
-      ok(!!d && /Chưa có mã HRM của người này/.test(txt(d)) && /Việc máy lỗi \(1\)/.test(txt($('#bln-mayloi'))), `A9a. việc máy lỗi: dòng đỏ ghi lý do (${txt($('#bln-mayloi'))})`);
-      if (role === 'chu') { const n0 = goi('app_bln_viec').length; d?.querySelector('button[data-thulai]')?.click(); await wait(() => goi('app_bln_viec').length > n0 && !$('#bln-mayloi'), 60);
+    { let d = $('#bln-mayloi [data-loiid="969001"]'); const d2 = $('#bln-mayloi [data-loiid="969002"]');
+      ok(!!d && /Chưa có mã HRM của người này/.test(txt(d)) && d.dataset.loicach === 'thu' && /Việc máy lỗi \(2\)/.test(txt($('#bln-mayloi'))), `A9a. việc máy lỗi: dòng đỏ ghi lý do (${txt($('#bln-mayloi'))})`);
+      ok(!!d2 && d2.dataset.loicach === 'khong' && !d2.querySelector('button[data-thulai]') && /không cần việc này nữa/.test(txt(d2)) && /không Thử lại/.test(txt(d2)),
+        `A9c. việc lỗi dòng nay không cần: không có nút Thử lại, ghi "không phải làm gì" (${txt(d2).slice(0, 200)})`);
+      // A9d (lần 5): còn việc lỗi → dòng Kiểm tra ghi số việc lỗi, không ✓ xanh (máy không tự làm lại). Lần 6: chỉ đếm việc anh phải làm (969001); việc dòng nay
+      //      không cần (969002) ghi riêng "không phải làm lại" (trước: "2 việc lỗi")
+      { const km = $('#bln-kiem-may');
+        ok(!!km && /· 1 việc lỗi/.test(txt(km)) && /1 việc lỗi không phải làm lại/.test(txt(km)) && !/2 việc lỗi/.test(txt(km)) && !km.classList.contains('ok') && !/✓/.test(txt(km)),
+          `A9d. 1 việc lỗi phải làm + 1 việc lỗi không cần: dòng Kiểm tra ghi "1 việc lỗi … 1 việc lỗi không phải làm lại", không ✓ xanh (${txt(km)} · ${km?.className})`); }
+      // A9e (lần 5): máy chủ ghi ngày "khớp" (không còn việc chờ) mà còn việc lỗi → dải ngày ghi "Lỗi", không "Khớp". Lần 6: số theo sổ máy — chỉ việc anh phải làm ("Lỗi · 1")
+      { const nD = window.__BLN.ngay[D], tr0 = nD?.trang; if (nD) nD.trang = 'khop';
+        await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-mayloi', 40);
+        const oD = $(`.bln-dai [data-d="${D}"]`);
+        ok(!!nD && oD?.dataset.trang === 'da_chot' && /Lỗi · 1/.test(txt(oD)) && !/Khớp/.test(txt(oD)) && /máy lỗi 1/.test(oD?.getAttribute('title') || ''),
+          `A9e. máy chủ ghi ngày khớp mà còn 1 việc lỗi phải làm (+1 không cần): dải ngày ghi "Lỗi · 1", không "Khớp" (${txt(oD)} · ${oD?.getAttribute('title')})`);
+        // A9f (lần 6): chỉ còn việc lỗi dòng nay không cần (máy chủ vẫn đếm 1) → không đỏ mãi: dải ngày không "Lỗi", khung Việc máy lỗi ghi "không việc nào anh phải làm",
+        //      dòng Kiểm tra xám — trước: ngày đỏ "Lỗi · 1" mãi vì việc đó không gỡ khỏi sổ được
+        const s1 = window.__BLN.may[D].find((s) => s.id === 969001), t1 = s1?.trang; if (s1) s1.trang = 'da_lam';
+        await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-mayloi', 40);
+        { const o2 = $(`.bln-dai [data-d="${D}"]`), ml = $('#bln-mayloi'), km = $('#bln-kiem-may');
+          ok(!!s1 && !/Lỗi/.test(txt(o2)) && !/máy lỗi/.test(o2?.getAttribute('title') || '') && !!ml && !ml.classList.contains('do') && /không việc nào anh phải làm/.test(txt(ml))
+            && !km?.classList.contains('do') && /1 việc lỗi không phải làm lại/.test(txt(km)) && !ml.querySelector('button[data-thulai]'),
+            `A9f. chỉ còn việc lỗi không phải làm: không đỏ ở dải ngày / khung Việc máy lỗi / dòng Kiểm tra (${txt(o2)} · ${o2?.getAttribute('title')} · ${txt(ml).slice(0, 80)} · ${txt(km)})`); }
+        if (s1) s1.trang = t1;
+        if (nD) nD.trang = tr0; await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-mayloi', 40); d = $('#bln-mayloi [data-loiid="969001"]'); }
+      if (role === 'chu') { const n0 = goi('app_bln_viec').length; d?.querySelector('button[data-thulai]')?.click(); await wait(() => goi('app_bln_viec').length > n0 && !$('#bln-mayloi [data-loiid="969001"]'), 60);
         const p = goi('app_bln_viec').slice(n0)[0] || {};
-        ok(p.p_ngay === D && Array.isArray(p.p_moi) && !p.p_moi.length && Array.isArray(p.p_xoa) && !p.p_xoa.length && JSON.stringify(p.p_lai) === '[969001]' && !$('#bln-mayloi'), `A9b. Chủ bấm Thử lại: app_bln_viec(d, [], [], [id]), việc về chờ máy (${JSON.stringify(p)})`); }
+        ok(p.p_ngay === D && Array.isArray(p.p_moi) && !p.p_moi.length && Array.isArray(p.p_xoa) && !p.p_xoa.length && JSON.stringify(p.p_lai) === '[969001]' && !$('#bln-mayloi [data-loiid="969001"]'), `A9b. Chủ bấm Thử lại: app_bln_viec(d, [], [], [id]), việc về chờ máy (${JSON.stringify(p)})`); }
       else ok(!d?.querySelector('button[data-thulai]'), 'A9b. Quản lý tổng: không có nút Thử lại'); }
+    window.__BLN.may[D] = window.__BLN.may[D].filter((s) => s.id !== 969002);   // dọn: việc không cần
     // ---- A4: Kiểm tra — mờ khi còn việc chờ máy ("Máy đang làm k/N việc"), sáng khi xong; bấm → app_bln_kiem_yc, "Đã gửi — …"
     if (role !== 'chu') jA.trang = 'cho';   // Quản lý tổng không có nút sửa lại: giả máy còn việc
     await di(`${url}&ngay=${D}`, '#bln-ngay'); await wait('#bln-kiem', 40);

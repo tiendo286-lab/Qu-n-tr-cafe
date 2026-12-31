@@ -19,6 +19,8 @@
 // Rà soát lần 4 (Chủ): L20 trang tự vẽ lại lúc hộp đang mở / đang gửi → hộp làm tiếp, kết quả báo ở trang mới; chuyển trang → hộp chưa gửi đóng có báo, hộp không mở
 // trên trang khác · L21 trang ngày: báo lỗi ca nghỉ hẳn tự hết sau khi gửi · L22 dòng không khoá còn việc gửi sớm khác số → để Chốt ngày (không Mở lại dòng) ·
 // L23 việc máy lỗi → "Máy làm…" + cách Thử lại, hoàn lại lỗi của việc dòng nay không còn cũng ghi.
+// Rà soát lần 5 (Chủ): L23c/L23d mục "Việc máy lỗi" ở đầu thẻ; bấm ngày → trang ngày có Thử lại, Chốt ngày hỏi lại có số việc lỗi · L24 hộp đang gửi mà chuyển
+// trang → kết quả ghi trong hộp · L25 hộp mở lúc trang đang tự vẽ lại mà chuyển trang → hộp đóng có báo · L26 Mở lại dòng lúc trang tự vẽ lại → báo ở trang mới.
 // role=qlt: như Chủ, không có hộp gửi máy · role=ql: không vào được trang. Chạy cả test/phone.html?... (390px)
 export default async ({ sleep, out }) => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], txt = (e) => (e?.textContent || '').replace(/\s+/g, ' ').trim();
@@ -361,6 +363,15 @@ export default async ({ sleep, out }) => {
         await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => dong(D, A), 40); await sleep(200);
         ok(!!soA && dong(D, A)?.dataset.khoa === '1' && !!xl(D, A)?.querySelector('[data-vtloi="som"]') && /Lỗi: HRM báo lỗi thử/.test(txt(xl(D, A))) && /Mở ngày → Thử lại việc lỗi/.test(txt(xl(D, A))),
           `L23a. việc gửi sớm của dòng A lỗi: dòng ở "Máy làm sau khi Chốt ngày", ghi "Lỗi: …" + "Mở ngày → Thử lại việc lỗi" (${txt(xl(D, A)).slice(0, 220)} · ${txt($('#blo-sub'))})`);
+        // c. (lần 5) mục "Việc máy lỗi" ở đầu thẻ: việc lỗi của dòng A — người, lỗi, cách làm (dòng khoá: Mở ngày → Thử lại việc lỗi), nút ngày;
+        //    bấm ngày → trang ngày: dòng A khoá có nút Thử lại việc lỗi; Chốt ngày hỏi lại có câu "Còn 1 việc máy lỗi — máy không tự làm lại"
+        { const kh = $('#blo-loi'), dg = kh?.querySelector(`.blo-loi-dg[data-loiid="${soA?.id}"]`);
+          ok(!!dg && dg.dataset.loicach === 'thu' && dg.dataset.d === D && /Việc máy lỗi \(1\) — máy không tự làm lại/.test(txt(kh?.querySelector('h3'))) && txt(dg).includes(`${A.code} –`)
+            && /Lỗi: HRM báo lỗi thử/.test(txt(dg)) && /Mở ngày → bấm "Thử lại việc lỗi" ở dòng khoá/.test(txt(dg)) && !!dg.querySelector(`a[data-den="${D}"]`),
+            `L23c. mục "Việc máy lỗi" ở đầu thẻ: việc lỗi của dòng A, ghi lỗi + "Mở ngày → bấm Thử lại việc lỗi ở dòng khoá", có nút ngày (${txt(kh).slice(0, 260)})`);
+          dg?.querySelector(`a[data-den="${D}"]`)?.click(); await wait(() => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'), 60); await sleep(300);
+          ok($('#bln-ngay')?.dataset.d === D && !!$(`#bln-ngay button[data-thulaisom="${soA?.id}"]`),
+            `L23c2. bấm ngày ở mục "Việc máy lỗi": sang trang ngày ${dm(D)}, dòng A khoá có nút Thử lại việc lỗi (${$('#bln-ngay')?.dataset.d} · ${txt($(`#bln-ngay tr.bln-dong[data-nv="${A.code}"]`)).slice(0, 160)})`); }
         // ngày Mở lại sau Chốt ngày: dòng không khoá, việc của lần chốt trước lỗi + một hoàn lại lỗi của việc dòng nay không còn
         const iA = (window.__BLN.khoa[D] || []).findIndex((y) => y.dong === dgA), khoaA = iA >= 0 ? window.__BLN.khoa[D].splice(iA, 1)[0] : null; if (soA) soA.som = false;
         const soX = { id: 969900, k: 'tru:96990', loai: 'tru', nguon: 'tru', e: A.id, ma: A.code, ten: A.name, ngay: D, ca: 'Sáng', cs: 'LHP', tien: 1000, trang: 'loi_xoa', loi: 'HRM báo lỗi xoá', som: false, dong: dgA, tao_luc: `${D} 23:00:00` };
@@ -369,6 +380,10 @@ export default async ({ sleep, out }) => {
         ok(!!khoaA && !dong(D, A)?.dataset.khoa && !!xl(D, A)?.querySelector('[data-vtloi="chot"]') && /Chủ bấm Thử lại ở mục "Việc máy lỗi"/.test(txt(xl(D, A)))
           && !!xl(D, A)?.querySelector(`[data-vtloicu="${soX.id}"]`) && /Xoá lỗi: HRM báo lỗi xoá/.test(txt(xl(D, A))),
           `L23b. dòng A không khoá: việc lỗi ghi "sau khi Chốt ngày …: Chủ bấm Thử lại ở mục Việc máy lỗi"; hoàn lại lỗi của việc dòng nay không còn cũng ghi (${txt(xl(D, A)).slice(0, 280)})`);
+        { const kh = $('#blo-loi'), a1 = kh?.querySelector(`.blo-loi-dg[data-loiid="${soA?.id}"]`), x1 = kh?.querySelector(`.blo-loi-dg[data-loiid="${soX.id}"]`);
+          ok(!!a1 && !!x1 && a1.dataset.loicach === 'thu' && x1.dataset.loicach === 'thu' && /Việc máy lỗi \(2\)/.test(txt(kh?.querySelector('h3')))
+            && txt(a1).includes(`Sau khi Chốt ngày ${dm(D)}: Chủ bấm Thử lại ở mục "Việc máy lỗi" của trang ngày`) && /Hoàn lại lỗi: HRM báo lỗi xoá/.test(txt(x1)),
+            `L23d. mục "Việc máy lỗi": việc lỗi của dòng A (Thử lại sau khi Chốt ngày) + hoàn lại lỗi của việc dòng nay không còn (${txt(kh).slice(0, 300)})`); }
         window.__BLN.may[D] = window.__BLN.may[D].filter((x) => x !== soX); if (soA) Object.assign(soA, cu); if (khoaA) window.__BLN.khoa[D].push(khoaA); }   // dọn: như sau L5
       // ================= L20. trang vẽ lại giữa lúc hộp đang mở / đang gửi (tiện ích HRM lưu số mới → vẽ lại cả trang; anh bấm quay lại): kết quả không mất,
       //                    hộp không mở trên trang khác, rời trang thì hộp chưa gửi đóng có báo (rà soát lần 4) =================
@@ -413,6 +428,15 @@ export default async ({ sleep, out }) => {
         ok(!$('dialog[open]') && /hộp đang mở ở trang Đối soát lương HRM đã đóng — chưa lưu, chưa gửi gì/.test(flashT()) && goi('app_bln_sua_som').length === n3,
           `L20d. hộp đang mở mà chuyển trang: hộp đóng, trang mới báo, không gửi gì (${$('dialog[open]') ? 'hộp còn mở' : 'hộp đã đóng'} · ${flashT().slice(0, 120)})`);
         dongHop();
+        // f. (rà soát lần 6) hộp đang mở (chưa gửi) mà anh đổi sang THÁNG KHÁC ngay trên trang Đối soát lương HRM → hộp đóng, trang tháng kia báo, không gửi gì
+        //    (trước: chỉ xét đường dẫn — hộp của tháng này còn mở trên trang tháng kia, bấm gửi được)
+        { const m2 = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7);
+          await vaoNgay(); $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); const coHop = !!$('dialog[open] #bln-som-f');
+          const n5 = goi('app_bln_sua_som').length; location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${m2}`;
+          await wait(() => $('#bln') && !$('dialog[open]') && /đổi tháng\) nên hộp đang mở/.test(flashT()), 80); await sleep(300);
+          ok(coHop && !$('dialog[open]') && /hộp đang mở ở trang Đối soát lương HRM đã đóng — chưa lưu, chưa gửi gì/.test(flashT()) && goi('app_bln_sua_som').length === n5,
+            `L20f. hộp đang mở mà đổi sang tháng ${m2.slice(5)}/${m2.slice(0, 4)}: hộp đóng, trang tháng kia báo, không gửi gì (${coHop ? 'có hộp' : 'không mở được hộp'} · ${$('dialog[open]') ? 'hộp còn mở' : 'hộp đã đóng'} · ${flashT().slice(0, 120)})`);
+          dongHop(); }
         // e. bấm Sửa các dòng đã chọn rồi chuyển trang ngay (máy chủ đọc sổ chậm) → hộp không mở trên trang mới
         await vaoNgay(); window.__CHAM = { ...(window.__CHAM || {}), app_bln_ngay_doc: 1200 }; const r4 = goi('app_bln_ngay_doc').length;
         $('#bln-suasom')?.click(); await wait(() => goi('app_bln_ngay_doc').length > r4, 30);
@@ -427,6 +451,40 @@ export default async ({ sleep, out }) => {
         $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); chiH($('dialog[open] #bln-som-f'));
         $('dialog[open] #bln-som-f')?.requestSubmit(); await wait('#bln-som-ok', 80); await sleep(300);
         ok(coLoi && !!$('#bln-som-ok') && !$('#bln-nh-doc-loi'), `L21. trang ngày: báo "Chưa lấy được các ca nghỉ hẳn" tự hết sau khi Sửa các dòng đã chọn tải lại được (${coLoi ? 'có báo lúc đầu' : 'không có báo lúc đầu'} · ${txt($('#bln-nh-doc-loi')).slice(0, 80)})`);
+        dongHop(); donH(dH);
+        // ================= rà soát lần 5: kết quả nút bấm không mất =================
+        // L24. hộp Sửa các dòng đã chọn ĐANG GỬI (máy chủ chậm) mà anh chuyển sang trang khác → hộp chạy cho xong, kết quả ghi ngay trong hộp ở trang mới
+        //      (trước: hộp đóng, câu báo để dành tới lần chuyển trang sau — anh không thấy)
+        await vaoNgay(); $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); chiH($('dialog[open] #bln-som-f'));
+        window.__CHAM = { ...(window.__CHAM || {}), app_bln_sua_som: 1500 }; const n5 = goi('app_bln_sua_som').length;
+        $('dialog[open] #bln-som-f')?.requestSubmit(); await wait(() => goi('app_bln_sua_som').length > n5, 60);
+        location.hash = '#/__tam'; await wait(() => !$('#bln'), 40);
+        await wait(() => $('dialog[open] #bln-ket'), 60); await sleep(200); delete window.__CHAM.app_bln_sua_som;
+        { const hk = $('dialog[open] #bln-ket')?.closest('dialog');
+          ok(!!hk && hk.dataset.ket === '1' && /Đã giao máy sửa 1 dòng của ngày/.test(txt($('#bln-ket-chu'))) && !!hk.querySelector('[data-ketdong]') && !sessionStorage.getItem('flash')
+            && !String(location.hash).startsWith('#/quan-ly/chot-thang/luong-ngay') && !$('#bln'),
+            `L24. hộp đang gửi mà chuyển trang: kết quả ghi ngay trong hộp ở trang mới, không để dành (${txt($('dialog[open]')).slice(0, 160) || 'không có hộp'} · để dành: ${sessionStorage.getItem('flash') || 'không'})`);
+          hk?.querySelector('[data-ketdong]')?.click(); await sleep(200);
+          ok(!!hk && !$('dialog[open]'), 'L24b. bấm Đóng ở hộp kết quả: hộp đóng'); }
+        dongHop(); donH(dH);
+        // L25. hộp đang mở (chưa gửi), trang đang tự vẽ lại (máy chủ chậm) mà anh chuyển sang trang khác → hộp đóng, trang mới báo, không gửi gì
+        //      (trước: trang cũ đã dọn, trang mới chưa dựng xong nên không ai đóng hộp — hộp còn mở trên trang khác)
+        await vaoNgay(); $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150);
+        window.__CHAM = { ...(window.__CHAM || {}), app_bang_cong: 1500 }; const n6 = goi('app_bln_sua_som').length, b6 = goi('app_bang_cong').length;
+        veLai(); await wait(() => goi('app_bang_cong').length > b6, 30); location.hash = '#/__tam';
+        await wait(() => !$('#bln') && !String(location.hash).startsWith('#/quan-ly/chot-thang/luong-ngay'), 40); await sleep(2000); delete window.__CHAM.app_bang_cong;
+        ok(!$('dialog[open]') && /hộp đang mở ở trang Đối soát lương HRM đã đóng — chưa lưu, chưa gửi gì/.test(flashT()) && goi('app_bln_sua_som').length === n6 && !$('#bln'),
+          `L25. hộp đang mở, trang đang tự vẽ lại mà chuyển trang: hộp đóng, trang mới báo, không gửi gì (${$('dialog[open]') ? 'hộp còn mở' : 'hộp đã đóng'} · ${flashT().slice(0, 120)})`);
+        dongHop();
+        // L26. nút không có hộp (Mở lại dòng): máy chủ chậm, trang tự vẽ lại giữa chừng → câu báo ở đầu trang mới, trang vẽ lại thấy dòng đã mở
+        //      (trước: câu báo mất, trang mới vẫn vẽ dòng khoá)
+        await vaoNgay(); $('#bln-suasom')?.click(); await wait(() => $('dialog[open] #bln-som-f'), 40); await sleep(150); chiH($('dialog[open] #bln-som-f'));
+        $('dialog[open] #bln-som-f')?.requestSubmit(); await wait(() => hDong()?.querySelector('[data-som]') && !$('dialog[open]'), 80); await sleep(300);
+        { const bMo = $(`#bln-ngay button[data-modong="${dH}"]`); window.__CHAM = { ...(window.__CHAM || {}), app_bln_dong_mo: 1500 }; const m0 = goi('app_bln_dong_mo').length;
+          bMo?.click(); await wait(() => goi('app_bln_dong_mo').length > m0, 30); const cu = $('#bln'); veLai();
+          await wait(() => /Đã mở lại dòng\./.test(flashT()) && $('#bln') && $('#bln') !== cu && hDong() && !hDong().querySelector('[data-som]'), 80); await sleep(300); delete window.__CHAM.app_bln_dong_mo;
+          ok(!!bMo && /Đã mở lại dòng\./.test(flashT()) && !!hDong() && !hDong().querySelector('[data-som]') && !(window.__BLN.khoa[D] || []).some((y) => y.dong === dH),
+            `L26. Mở lại dòng lúc trang tự vẽ lại: báo "Đã mở lại dòng." ở đầu trang mới, dòng H hết khoá (${flashT().slice(0, 120)} · ${hDong()?.querySelector('[data-som]') ? 'dòng còn khoá' : 'dòng mở'})`); }
         dongHop(); donH(dH);
         await di(`${url}&loai=gio`, '#blo'); }
     }
