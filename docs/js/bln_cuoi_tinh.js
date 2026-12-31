@@ -111,7 +111,9 @@ const viKhoan = (k) => { const t = `${k.cong ? 'Phiếu cộng' : 'Phiếu trừ
 // ---- bước 7. ctx = (d) → ngữ cảnh ngày như trang (duyet, boTich, V = việc máy của ngày, dem, can, thuKhac); tt = mục ngày của tháng (app_bln_thang.ngay)
 //      Trả { quan: [{ cs, nguoi, gio, cong, tru, phat, vi, ok, xem? }], cong: dòng Cộng (không Lela Box), khopHet, kh: trạng thái từng khoản (bước 6) }
 //      ô giờ = { web, hrm, khop } · ô phiếu = { web: { n, tien }, hrm: { n, tien }, khop } · Lela Box: chỉ gio.hrm, các ô khác null.
-export function buoc7({ B = null, ctx = null, ngayChot = new Set(), tt = [], khoan = [], xong = new Set(), so = [], P = null, T = null } = {}) {
+// fileAt (rà soát 31/12 lần 7) = giờ lấy của file HRM trang đang so (meta.at): việc khoản máy đã thấy trên HRM (da_thay) mà file này cũ hơn lúc máy thấy → 'lap'
+//   (máy đã lập, chờ file mới) — không báo "Không còn trên HRM" (trước: lượt máy 15 phút lưu file mới, trang còn file cũ → báo động giả, bước 6 đếm "chưa lên HRM")
+export function buoc7({ B = null, ctx = null, ngayChot = new Set(), tt = [], khoan = [], xong = new Set(), so = [], P = null, T = null, fileAt = '' } = {}) {
   const chot = ngayChot instanceof Set ? ngayChot : new Set(ngayChot || []), tich = xong instanceof Set ? xong : new Set(xong || []);
   const cx = typeof ctx === 'function' ? ctx : () => ctx || {};
   const Q = new Map(), quan = (cs) => Q.get(cs) || Q.set(cs, moiQuan(cs)).get(cs), csNgay = new Map();
@@ -136,7 +138,8 @@ export function buoc7({ B = null, ctx = null, ngayChot = new Set(), tt = [], kho
     const p = ten.get(Number(k.e)), s = T?.get?.(`kt:${k.id}`) || null, job = soCua(so, `kh:${k.id}`, null);
     // 'lap' = máy đã lập trên HRM (đã làm), file HRM đang lưu chưa thấy — bước 6 coi là đã lên HRM, bước 7 chờ file mới (phần việc 12)
     const trang = tmE.has(Number(k.e)) ? 'tm' : s?.trang === 'co' ? 'co' : s?.trang === 'thieu' ? 'thieu' : job?.trang === 'da_lam' ? 'lap' : job && MAY.includes(job.trang) ? 'may'
-      : job && LOI.includes(job.trang) ? 'loi' : job?.trang === 'da_thay' ? 'mat' : tich.has(`dkt:${k.id}`) ? 'chua' : 'chua_tich';
+      : job && LOI.includes(job.trang) ? 'loi' : job?.trang === 'da_thay' ? (fileAt && job.thay_luc && String(fileAt) < String(job.thay_luc) ? 'lap' : 'mat')
+      : tich.has(`dkt:${k.id}`) ? 'chua' : 'chua_tich';
     const o = { id: k.id, e: Number(k.e), d: k.d, cs: k.cs, cong: !!k.cong, tien: num(k.tien), nd: `${k.ly_do || ''}${p ? ` (${p.code} – ${p.name})` : ''}`.trim(), trang, vi: s?.vi || '',
       viec: job?.trang || null, luc: job?.lam_luc || null, loi: job?.loi || null };
     kh.push(o);
@@ -179,24 +182,37 @@ export function oChu(o, loai) {
 //      tt = mục ngày của tháng · b7 = buoc7(...) · so = sổ máy của tháng · thangChot = đã Chốt tháng · homNay: chỉ đếm ngày đã qua là "chưa chốt"
 //      mau: tim = còn việc của máy / khoản chưa lên HRM · cam = còn chênh · xam = chưa tới · xanh = xong
 //      loi (rà soát lần 6) = Map ngày → số việc lỗi anh phải làm (trangNgay().n.loi của trang — đếm theo sổ, bỏ việc lỗi dòng nay không cần); thiếu ngày → số máy chủ
+//      ngayCon (rà soát lần 7) = số ngày đã chốt còn chưa xong (máy đang sửa / còn dòng chưa khớp HRM / máy lỗi / HRM đổi sau chốt) — hộp Chốt tháng liệt kê dòng Hằng ngày
+//      cả khi mọi ngày đã chốt (dấu ✓ chỉ là "đã chốt hết")
 export function buocCuoi({ tt = [], b7 = null, khoan = [], so = [], thangChot = false, homNay = '', loi = null } = {}) {
   // rà soát 31/12 lần 5: ngày đã chốt còn việc máy LỖI (máy không tự làm lại; máy chủ vẫn ghi "khớp" khi không còn việc chờ) → không đếm "ngày khớp",
   //   ghi riêng "máy lỗi dd/mm"; "máy đang sửa" chỉ còn ngày có việc chờ (không gồm việc lỗi). Lần 6: chỉ việc lỗi anh phải làm (loi) — việc lỗi không phải làm gì
   //   không giữ ngày ở "máy lỗi" mãi; số việc chờ vẫn trừ MỌI việc lỗi (máy chủ đếm)
   const tat = (m) => num(m.may?.loi), loiN = (m) => (loi instanceof Map && loi.has(m.d) ? Math.min(tat(m), num(loi.get(m.d))) : tat(m));
+  const choN = (m) => num(m.may?.tong) - num(m.may?.xong) - tat(m) > 0;   // còn việc máy chờ (cho / cho_xoa — số máy chủ; việc đã làm chờ file tính là xong)
   const T0 = (tt || []).filter(Boolean), x = T0.filter((m) => m.chot).length, y = T0.length, z = T0.filter((m) => m.chot && m.trang === 'khop' && !loiN(m)).length;
   const doi = T0.filter((m) => m.chot && m.trang === 'doi').map((m) => m.d), loiD = T0.filter((m) => m.chot && m.trang !== 'doi' && loiN(m) > 0).map((m) => m.d);
-  const dang = T0.filter((m) => m.chot && m.trang !== 'khop' && m.trang !== 'doi' && (num(m.may?.tong) - num(m.may?.xong) - tat(m) > 0 || (m.trang === 'dang_sua' && !tat(m)))).map((m) => m.d);
+  const dang = T0.filter((m) => m.chot && m.trang !== 'khop' && m.trang !== 'doi' && choN(m)).map((m) => m.d);
+  // rà soát lần 7: ngày "đang sửa" mà không còn việc máy chờ, không còn việc lỗi anh phải làm (dòng chờ anh tự sửa trên HRM · việc máy đã làm chờ file HRM mới ·
+  //   việc lỗi dòng nay không cần mà HRM vẫn khác số lúc chốt) → ghi riêng "còn dòng chưa khớp HRM dd/mm". Lần 6 làm mất ngày này khỏi dòng (không khớp, không
+  //   máy đang sửa, không máy lỗi); trước nữa ghi "máy đang sửa" dù máy không còn việc gì
+  const chuaK = T0.filter((m) => m.chot && m.trang === 'dang_sua' && !choN(m) && !loiN(m)).map((m) => m.d);
   const chua = T0.filter((m) => !m.chot && (!homNay || String(m.d) < String(homNay))).length;
-  const dong = `${y && x === y ? '✓' : '•'} Hằng ngày (bước 1 – 5): ${x} / ${y} ngày đã chốt · ${z} ngày khớp${dang.length ? ` · máy đang sửa ${dang.map(dm).join(', ')}` : ''}${loiD.length ? ` · máy lỗi ${loiD.map(dm).join(', ')}` : ''}${doi.length ? ` · HRM đổi sau chốt ${doi.map(dm).join(', ')}` : ''}`;
+  const dong = `${y && x === y ? '✓' : '•'} Hằng ngày (bước 1 – 5): ${x} / ${y} ngày đã chốt · ${z} ngày khớp${dang.length ? ` · máy đang sửa ${dang.map(dm).join(', ')}` : ''}${chuaK.length ? ` · còn dòng chưa khớp HRM ${chuaK.map(dm).join(', ')}` : ''}${loiD.length ? ` · máy lỗi ${loiD.map(dm).join(', ')}` : ''}${doi.length ? ` · HRM đổi sau chốt ${doi.map(dm).join(', ')}` : ''}`;
+  const ngayCon = dang.length + chuaK.length + loiD.length + doi.length;
   const khCon = b7 ? (b7.kh || []).filter((k) => !['co', 'tm', 'lap'].includes(k.trang)).length : (khoan || []).length;   // 'lap': máy đã lập trên HRM, chờ file mới (bước 7)
-  const dangLam = (s) => [...MAY, ...LOI].includes(s.trang), may = (so || []).filter((s) => s.nguon !== 'kh' && dangLam(s)).length, mayKh = (so || []).filter((s) => s.nguon === 'kh' && dangLam(s) && s.trang !== 'da_lam').length;
+  // rà soát lần 7: "máy còn N việc" chỉ đếm việc máy còn làm (chờ / đã làm chờ file / chờ hoàn lại); việc lỗi của ngày đã chốt đếm riêng theo loiN (chỉ việc anh phải
+  //   làm) — trước đếm mọi dòng lỗi của sổ: việc lỗi không phải làm gì (anh đã sửa tay trên HRM…) không bao giờ đổi trạng thái nên "Cuối tháng còn N việc" không về 0.
+  //   Việc lỗi của ngày chưa chốt đã nằm trong số ngày chưa chốt. Ngày còn dòng chưa khớp HRM đếm một việc (trừ ngày còn việc máy — đã đếm ở "máy còn")
+  const dangLam = (s) => [...MAY, ...LOI].includes(s.trang), may = (so || []).filter((s) => s.nguon !== 'kh' && MAY.includes(s.trang)).length, mayKh = (so || []).filter((s) => s.nguon === 'kh' && dangLam(s) && s.trang !== 'da_lam').length;
+  const loiPhai = T0.filter((m) => m.chot && m.trang !== 'doi').reduce((a, m) => a + loiN(m), 0);
+  const coMay = new Set((so || []).filter((s) => s.nguon !== 'kh' && MAY.includes(s.trang)).map((s) => String(s.ngay ?? s.d ?? ''))), chuaKCon = chuaK.filter((d) => !coMay.has(String(d))).length;
   const lech = (b7?.quan || []).filter((q) => !q.xem && !q.ok).map((q) => q.cs), khop = !!b7?.khopHet;
   const b9 = { so: 9, mau: 'xam', chu: 'Anh tự bấm Gửi phiếu lương trên HRM — máy không bao giờ bấm.' };
-  if (thangChot) return { con: 0, dong, buoc: [{ so: 6, mau: 'xanh', chu: 'Xong' }, { so: 7, mau: 'xanh', chu: 'Xong' }, { so: 8, mau: 'xanh', chu: 'Đã Chốt tháng' }, b9] };
-  const b6 = khCon || may || mayKh ? [khCon ? `${khCon} khoản chưa lên HRM` : '', may ? `máy còn ${may} việc` : ''].filter(Boolean).join(' · ') || 'máy đang lập khoản' : 'Khoản ngoài ca đã lên HRM đủ';
-  return { con: chua + doi.length + khCon + may + lech.length, dong, buoc: [
-    { so: 6, mau: khCon || may || mayKh ? 'tim' : 'xanh', chu: b6 },
+  if (thangChot) return { con: 0, ngayCon: 0, dong, buoc: [{ so: 6, mau: 'xanh', chu: 'Xong' }, { so: 7, mau: 'xanh', chu: 'Xong' }, { so: 8, mau: 'xanh', chu: 'Đã Chốt tháng' }, b9] };
+  const b6 = khCon || may || mayKh || loiPhai ? [khCon ? `${khCon} khoản chưa lên HRM` : '', may ? `máy còn ${may} việc` : '', loiPhai ? `${loiPhai} việc máy lỗi anh phải làm` : ''].filter(Boolean).join(' · ') || 'máy đang lập khoản' : 'Khoản ngoài ca đã lên HRM đủ';
+  return { con: chua + doi.length + khCon + may + loiPhai + chuaKCon + lech.length, ngayCon, dong, buoc: [
+    { so: 6, mau: khCon || may || mayKh || loiPhai ? 'tim' : 'xanh', chu: b6 },
     { so: 7, mau: khop ? 'xanh' : 'cam', chu: khop ? 'Khớp hết' : lech.length ? `Còn chênh ở ${lech.join(', ')}` : 'Chưa có số để so' },
     { so: 8, mau: 'xam', chu: khop ? 'Sẵn sàng — Chủ bấm Chốt tháng' : 'Chờ bước 7 khớp hết' }, b9] };
 }

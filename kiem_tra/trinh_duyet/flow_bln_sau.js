@@ -106,6 +106,8 @@ export default async ({ sleep, out }) => {
         `A2c. sau khi bấm: dòng A "Máy đang sửa lại", còn 1 dòng đỏ; sổ: việc cũ thành làm lại, việc mới chờ máy (${(window.__BLN.may[D] || []).map((s) => s.k + ':' + s.trang).join(', ')})`);
     } else {
       ok(!$('#bln-doi button[data-sualai]') && !!nutTu(dA) && !!nutTu(dM) && !$('#bln-doi button[data-mongay]'), 'A2a. Quản lý tổng: không có "Cho máy sửa lại", không có Mở lại ngày; có "Anh tự sửa trên HRM"');
+      // A2d (rà soát 31/12 lần 7): Quản lý tổng không có nút Mở lại ngày → chữ ghi rõ Chủ mở (trước: "Nếu web sai thì Mở lại ngày." như bảo họ bấm)
+      ok(/Nếu web sai thì Chủ Mở lại ngày/.test(txt($('#bln-doi'))), `A2d. Quản lý tổng: khối đỏ ghi "Nếu web sai thì Chủ Mở lại ngày" (${txt($('#bln-doi .st-meta')).slice(0, 120)})`);
       ok(await chan('app_bln_viec', { p_ngay: D, p_moi: [], p_xoa: [], p_lai: null }, /Chỉ Chủ/), 'A2b. máy chủ chặn Quản lý tổng cho máy sửa lại');
     }
     { const n0 = goi('app_bln_dong_tu_sua').length; nutTu(dM)?.click(); await wait(() => sd(dM)?.dataset.trang === 'cho_anh', 80);
@@ -174,7 +176,8 @@ export default async ({ sleep, out }) => {
       if (role === 'chu') { const n0 = goi('app_bln_viec').length; d?.querySelector('button[data-thulai]')?.click(); await wait(() => goi('app_bln_viec').length > n0 && !$('#bln-mayloi [data-loiid="969001"]'), 60);
         const p = goi('app_bln_viec').slice(n0)[0] || {};
         ok(p.p_ngay === D && Array.isArray(p.p_moi) && !p.p_moi.length && Array.isArray(p.p_xoa) && !p.p_xoa.length && JSON.stringify(p.p_lai) === '[969001]' && !$('#bln-mayloi [data-loiid="969001"]'), `A9b. Chủ bấm Thử lại: app_bln_viec(d, [], [], [id]), việc về chờ máy (${JSON.stringify(p)})`); }
-      else ok(!d?.querySelector('button[data-thulai]'), 'A9b. Quản lý tổng: không có nút Thử lại'); }
+      else ok(!d?.querySelector('button[data-thulai]') && d?.querySelector('[data-loily="thu"]')?.textContent === 'Chủ bấm Thử lại',
+        `A9b. Quản lý tổng: không có nút Thử lại, ghi "Chủ bấm Thử lại" (rà soát lần 7 — trước không ghi gì) (${txt(d).slice(0, 160)})`); }
     window.__BLN.may[D] = window.__BLN.may[D].filter((s) => s.id !== 969002);   // dọn: việc không cần
     // ---- A4: Kiểm tra — mờ khi còn việc chờ máy ("Máy đang làm k/N việc"), sáng khi xong; bấm → app_bln_kiem_yc, "Đã gửi — …"
     if (role !== 'chu') jA.trang = 'cho';   // Quản lý tổng không có nút sửa lại: giả máy còn việc

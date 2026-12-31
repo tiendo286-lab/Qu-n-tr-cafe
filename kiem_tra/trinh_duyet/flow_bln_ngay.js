@@ -186,6 +186,19 @@ export default async ({ sleep, out }) => {
       ok(kb.length > 0 && !!$('#bln-chot-doi') && goi('app_bln_ngay_chot').length === n0 && $('#bln-ngay')?.dataset.trang !== 'da_chot' && $$('#bln-ngay td.bln-xl button[data-chon]').some((x) => !x.dataset.link),
         `F8h. số vừa đổi sau khi mở trang → không chốt, báo xem lại, chỗ cam hiện lại (${txt($('#bln-chot-doi')).slice(0, 80)})`);
       for (let i = 0; i < 20; i++) { const b = $$('#bln-ngay tr.bln-dong[data-nhom="b"] td.bln-xl button[data-chon]').find((x) => !x.dataset.link); if (!b) break; b.click(); await sleep(500); } }
+    // F8j (rà soát 31/12 lần 7): dấu đã chọn của tháng riêng cho từng lần dựng trang — bấm Chốt ngày rồi đổi sang tháng trước lúc trang còn đọc sổ: việc chốt dùng
+    //   đúng dấu tháng này (trước: trang tháng kia dựng xong gán dấu của nó cho cả tệp → gói lúc đầu khác gói sau khi tải lại → dừng oan "số liệu vừa đổi"). Xong trả lại như cũ
+    { const m2 = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7), n0 = goi('app_bln_ngay_chot').length;
+      const goc = JSON.stringify({ B: window.__BLN, X: window.__BCH_XONG });
+      window.__CHAM = { ...(window.__CHAM || {}), app_bln_ngay_doc: 1500 };
+      $('#bln-chot').click(); await sleep(300);
+      location.hash = `#/quan-ly/chot-thang/luong-ngay?thang=${m2}`;
+      await wait(() => goi('app_bln_ngay_chot').length > n0 || /vừa đổi/.test(document.body.textContent || ''), 80); await sleep(500);
+      const p = goi('app_bln_ngay_chot').slice(n0)[0], doiOan = /vừa đổi/.test(document.body.textContent || '');
+      ok(p?.p_ngay === D && !doiOan, `F8j. bấm Chốt ngày rồi đổi sang tháng ${m2.slice(5)}/${m2.slice(0, 4)} lúc đang đọc sổ: ngày ${D.slice(8)} vẫn chốt theo dấu tháng này, không dừng oan "số liệu vừa đổi" (${p?.p_ngay || 'không chốt'}${doiOan ? ' · báo vừa đổi' : ''})`);
+      delete window.__CHAM.app_bln_ngay_doc; for (const x of [...document.querySelectorAll('dialog[open]')]) x.close();
+      const g0 = JSON.parse(goc); window.__BLN = g0.B; window.__BCH_XONG = g0.X;
+      await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-ngay')?.dataset.trang === 'san_sang'); await sleep(300); }
     { const dong = $$('#bln-ngay tr.bln-dong').length, tich = $$('#bln-ngay input[data-tich]:checked').map((x) => x.dataset.ks.split(',')).flat(), n0 = goi('app_bln_ngay_chot').length;
       $('#bln-chot').click(); await wait(() => goi('app_bln_ngay_chot').length > n0 && $('#bln-ngay')?.dataset.trang !== 'san_sang', 80);
       const p = goi('app_bln_ngay_chot').slice(n0)[0] || {};
@@ -226,6 +239,12 @@ export default async ({ sleep, out }) => {
     ok(!$('#bln-tuan') && !/Chốt tuần/.test(txt($('#bln'))) && !$('#bln-cal'), 'F12a. trang không còn khung Chốt tuần, không còn lịch 31 ô kiểu cũ');
     await di('#/quan-ly/duyet-buoi?xem=tuan', () => $('#bln-ngay') || $('#db-page'));
     ok(location.hash.startsWith('#/quan-ly/chot-thang/luong-ngay') && !!$('#bln'), `F12b. đường cũ ?xem=tuan mở trang Đối soát lương HRM (${location.hash})`);
+    // F12c (rà soát 31/12 lần 7): mở từ menu (địa chỉ chưa có tháng) → trang ghi tháng đang xem vào địa chỉ, chỉ tháng (không ghi ngày) — qua 00:00 ngày 1 trang
+    //   không tự coi như "đã đổi tháng" (trước: tháng tính lại theo giờ mỗi lần hỏi → hộp đang mở bị đóng kèm câu báo sai, Ghép mã xong không vẽ lại)
+    { await di('#/quan-ly/chot-thang/luong-ngay', '#bln'); await sleep(300);
+      const q = new URLSearchParams(location.hash.split('?')[1] || '');
+      ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(q.get('thang') || '') && !q.has('ngay') && location.hash.startsWith('#/quan-ly/chot-thang/luong-ngay?'),
+        `F12c. mở trang không có tháng: địa chỉ thêm tháng đang xem (không thêm ngày) (${location.hash})`); }
 
     // ==== Phần G — các phần trang giữ nguyên (chuyển từ bài trang cũ flow_bln304; thẻ Cuối tháng / Theo nhân viên làm lại ở phần việc 12, 13)
     const D12 = ng(12), xlD = (e, c) => $$(`#bln-ngay tr.bln-dong[data-nv="${e.code}"]`).find((x) => !c || x.closest('.bln-ca')?.dataset.ca === c)?.querySelector('td.bln-xl');

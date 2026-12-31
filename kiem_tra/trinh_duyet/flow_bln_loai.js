@@ -372,6 +372,27 @@ export default async ({ sleep, out }) => {
           dg?.querySelector(`a[data-den="${D}"]`)?.click(); await wait(() => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc'), 60); await sleep(300);
           ok($('#bln-ngay')?.dataset.d === D && !!$(`#bln-ngay button[data-thulaisom="${soA?.id}"]`),
             `L23c2. bấm ngày ở mục "Việc máy lỗi": sang trang ngày ${dm(D)}, dòng A khoá có nút Thử lại việc lỗi (${$('#bln-ngay')?.dataset.d} · ${txt($(`#bln-ngay tr.bln-dong[data-nv="${A.code}"]`)).slice(0, 160)})`); }
+        // c3, c4 (rà soát lần 7) tháng đã Chốt tháng, dòng A khoá: "Muốn đổi" ghi phải Chủ Mở lại tháng trước (trang ngày của tháng khoá không có nút Mở lại dòng, máy chủ
+        //     từ chối); trang ngày: không ghi "N việc máy sẽ làm…" / "N máy sẽ sửa" (không Chốt ngày được nên máy không làm việc nào)
+        { const L0 = window.__LUONG?.[month]; window.__LUONG = { ...(window.__LUONG || {}), [month]: { qua_han: true, mo: false } };
+          // tháng khoá: việc của tháng sang "bỏ qua" nên dòng có thể ở phần khác của nhóm (đã thấy: "Anh phải chọn") — tìm dòng A ở cả ba phần
+          let t1 = '', sbA = '';
+          for (const sb of ['may', 'chon', 'xong']) { await di(`${url}&loai=nghi&sub=${sb}`, '#blo'); await wait(() => dong(D, A), 15); await sleep(150); if (dong(D, A)) { t1 = txt(xl(D, A)); sbA = sb; break; } }
+          ok(/Muốn đổi: tháng đã Chốt tháng — Chủ Mở lại tháng rồi Mở lại dòng ở trang ngày/.test(t1) && !/Mở ngày → Mở lại dòng/.test(t1),
+            `L23c3. tháng đã Chốt tháng: dòng khoá ghi "Muốn đổi: tháng đã Chốt tháng — Chủ Mở lại tháng rồi Mở lại dòng…" (phần ${sbA || 'không thấy dòng'} · ${t1.slice(0, 240)})`);
+          await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-chot-w')); await sleep(300);
+          const th = txt($('#bln-ngay .bln-th-r')), ct = txt($('#bln-chot-w')), cd = $$('#bln-ngay .bln-ca-dau').map(txt).join(' | ');
+          ok(!/việc máy sẽ làm/.test(`${th} ${ct}`) && !/máy sẽ sửa/.test(cd) && /tháng đã Chốt tháng — máy không làm việc nào/.test(ct),
+            `L23c4. tháng đã Chốt tháng, ngày chưa chốt: không ghi "N việc máy sẽ làm" / "N máy sẽ sửa"; thanh Chốt ngày ghi máy không làm việc nào (${ct.slice(0, 200)} · ${cd.slice(0, 160)})`);
+          if (L0 === undefined) delete window.__LUONG[month]; else window.__LUONG[month] = L0; }
+        // c5. (rà soát lần 7) khoá dòng của việc lỗi không còn là dòng nào trên bảng (ca đổi sau khi gửi máy): trang ngày không bảo bấm "Thử lại việc lỗi ở dòng khoá"
+        //     (không có nút ở dòng nào) — ghi để Chốt ngày rồi Thử lại, như thẻ Theo loại việc
+        { const dgCu = soA?.dong, mc = 'X|mồ côi'; if (soA) soA.dong = mc; (window.__BLN.khoa[D] ||= []).push({ dong: mc, ks: [], luc: `${D} 23:00:00`, boi_ten: 'Chủ thử' });
+          await di(`#/quan-ly/chot-thang/luong-ngay?thang=${month}&ngay=${D}`, () => $('#bln-ngay')?.dataset.d === D && $('#bln-som-w') && !$('#bln-som-doc')); await sleep(300);
+          const it = $(`#bln-mayloi-mo [data-loiid="${soA?.id}"]`);
+          ok(!!soA && !!it && !/ở dòng khoá/.test(txt(it)) && /sau khi Chốt ngày: Chủ bấm Thử lại/.test(txt(it)) && !$(`#bln-ngay button[data-thulaisom="${soA?.id}"]`),
+            `L23c5. khoá dòng của việc lỗi không còn trên bảng: không bảo bấm Thử lại ở dòng khoá, ghi để Chốt ngày rồi Thử lại (${txt(it).slice(0, 220)})`);
+          if (soA) soA.dong = dgCu; window.__BLN.khoa[D] = window.__BLN.khoa[D].filter((y) => y.dong !== mc); }
         // ngày Mở lại sau Chốt ngày: dòng không khoá, việc của lần chốt trước lỗi + một hoàn lại lỗi của việc dòng nay không còn
         const iA = (window.__BLN.khoa[D] || []).findIndex((y) => y.dong === dgA), khoaA = iA >= 0 ? window.__BLN.khoa[D].splice(iA, 1)[0] : null; if (soA) soA.som = false;
         const soX = { id: 969900, k: 'tru:96990', loai: 'tru', nguon: 'tru', e: A.id, ma: A.code, ten: A.name, ngay: D, ca: 'Sáng', cs: 'LHP', tien: 1000, trang: 'loi_xoa', loi: 'HRM báo lỗi xoá', som: false, dong: dgA, tao_luc: `${D} 23:00:00` };
@@ -384,6 +405,15 @@ export default async ({ sleep, out }) => {
           ok(!!a1 && !!x1 && a1.dataset.loicach === 'thu' && x1.dataset.loicach === 'thu' && /Việc máy lỗi \(2\)/.test(txt(kh?.querySelector('h3')))
             && txt(a1).includes(`Sau khi Chốt ngày ${dm(D)}: Chủ bấm Thử lại ở mục "Việc máy lỗi" của trang ngày`) && /Hoàn lại lỗi: HRM báo lỗi xoá/.test(txt(x1)),
             `L23d. mục "Việc máy lỗi": việc lỗi của dòng A (Thử lại sau khi Chốt ngày) + hoàn lại lỗi của việc dòng nay không còn (${txt(kh).slice(0, 300)})`); }
+        // e. (rà soát lần 6) tháng đã Chốt tháng: mục "Việc máy lỗi" ghi phải Chủ Mở lại tháng, Chốt ngày rồi Thử lại (máy không làm lại) — trước: vẫn ghi
+        //    "Sau khi Chốt ngày …: Chủ bấm Thử lại" (tháng khoá thì không Chốt ngày được)
+        { const L0 = window.__LUONG?.[month]; window.__LUONG = { ...(window.__LUONG || {}), [month]: { qua_han: true, mo: false } };
+          await di(`${url}&loai=nghi&sub=may`, '#blo'); await wait(() => $('#blo-loi'), 40); await sleep(200);
+          const kh = $('#blo-loi'), a1 = kh?.querySelector(`.blo-loi-dg[data-loiid="${soA?.id}"]`), x1 = kh?.querySelector(`.blo-loi-dg[data-loiid="${soX.id}"]`);
+          ok(!!a1 && !!x1 && [a1, x1].every((g) => /Tháng đã Chốt tháng nên chưa Chốt ngày được, máy không làm lại — muốn máy làm: Chủ Mở lại tháng, Chốt ngày rồi bấm Thử lại/.test(txt(g)))
+            && !/Sau khi Chốt ngày/.test(txt(kh)),
+            `L23e. tháng đã Chốt tháng: mục "Việc máy lỗi" ghi phải Chủ Mở lại tháng, Chốt ngày rồi Thử lại; không còn "Sau khi Chốt ngày" (${txt(kh).slice(0, 320) || 'không có mục'})`);
+          if (L0 === undefined) delete window.__LUONG[month]; else window.__LUONG[month] = L0; }
         window.__BLN.may[D] = window.__BLN.may[D].filter((x) => x !== soX); if (soA) Object.assign(soA, cu); if (khoaA) window.__BLN.khoa[D].push(khoaA); }   // dọn: như sau L5
       // ================= L20. trang vẽ lại giữa lúc hộp đang mở / đang gửi (tiện ích HRM lưu số mới → vẽ lại cả trang; anh bấm quay lại): kết quả không mất,
       //                    hộp không mở trên trang khác, rời trang thì hộp chưa gửi đóng có báo (rà soát lần 4) =================

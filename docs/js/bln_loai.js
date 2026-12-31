@@ -91,9 +91,11 @@ const lyO = (z) => { const { r, x } = z, da = new Set();
 //      khoá mọi dòng; Mở lại ngày không khoá lại), dòng khác thì việc cũ chờ Chốt ngày huỷ / hoàn lại (rà soát lần 4).
 const xlO = (z, d, o, doc) => { const { x } = z, khoa = o.khoaThang || z.khoa, da = [];
   for (const c of x.cho) if (c.xong && !da.some((b) => b.k === c.xong.k && b.chu === c.xong.chu)) da.push(c.xong);
-  const st = (s) => ttSo({ ...s, d: s.ngay }), tk = new Set([...x.tich.flatMap((t) => t.ks), ...x.goi.map((v) => v.k)].map(String)), moDong = o.chu ? 'Mở ngày → Mở lại dòng' : 'Chủ mở lại dòng ở trang ngày';
+  const st = (s) => ttSo({ ...s, d: s.ngay }), tk = new Set([...x.tich.flatMap((t) => t.ks), ...x.goi.map((v) => v.k)].map(String)), moDong = o.khoaThang
+    ? 'tháng đã Chốt tháng — Chủ Mở lại tháng rồi Mở lại dòng ở trang ngày' : o.chu ? 'Mở ngày → Mở lại dòng' : 'Chủ mở lại dòng ở trang ngày';   // rà soát lần 7: tháng khoá không có nút Mở lại dòng
   const huyHoan = (s) => (s?.trang !== 'cho' ? 'hoàn lại' : s?.som ? 'huỷ hoặc hoàn lại' : 'huỷ');   // việc máy nhận sớm còn chờ: máy có thể làm trước khi Chốt ngày → hoàn lại
-  const thuSom = (s) => s?.trang === 'loi' && s?.som && z.khoa;   // nút Thử lại việc lỗi chỉ có ở dòng khoá của trang ngày (somXl); việc lỗi khác: sau khi Chốt ngày, mục Việc máy lỗi
+  // nút Thử lại việc lỗi chỉ có ở dòng khoá của trang ngày (somXl — khoá dòng của việc là khoá dòng HIỆN TẠI, rà soát lần 7); việc lỗi khác: sau khi Chốt ngày, mục Việc máy lỗi
+  const thuSom = (s) => s?.trang === 'loi' && s?.som && z.khoa && String(s?.dong) === String(z.dong);
   // rà soát lần 5: chỉ khuyên Thử lại khi việc còn cần và máy chủ cho làm (cachLoi 'thu'); việc khác ghi anh phải làm gì (chuLoi) — dòng nay không cần thì chữ mờ
   //   Tháng đã Chốt tháng (rà soát lần 6): không Chốt ngày, không Thử lại được tới khi Chủ Mở lại tháng — ghi cách làm theo tháng khoá
   const thuLai = (s) => { const c = z.cach?.get(String(s?.id)) || 'thu';
@@ -161,8 +163,9 @@ const SUB = [['chon', 'Anh phải chọn'], ['may', 'Máy làm sau khi Chốt ng
 // ---- khung "Việc máy lỗi" ở đầu thẻ (rà soát 31/12 lần 5): mọi việc máy lỗi anh phải làm của các ngày chưa chốt (loiDs — cả dòng không thuộc nhóm nào, việc của dòng
 //      nay không còn trên bảng), theo người đang lọc. Máy không tự làm lại: mỗi việc ghi anh làm gì — Thử lại (ở trang ngày) hoặc sửa trên HRM; bấm ngày để mở trang ngày.
 const hoa = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-const loiLam = (y, chu, khoaThang = false) => (y.cach !== 'thu' || khoaThang ? hoa(chuLoi(y.cach, y.s, { thang: khoaThang, chua: !(y.s.trang === 'loi' && y.s.som && y.z?.khoa) }))
-  : y.s.trang === 'loi' && y.s.som && y.z?.khoa ? (chu ? 'Mở ngày → bấm "Thử lại việc lỗi" ở dòng khoá' : 'Chủ bấm "Thử lại việc lỗi" ở dòng khoá của trang ngày')
+const somKhoa = (y) => y.s.trang === 'loi' && y.s.som && y.z?.khoa && String(y.s.dong) === String(y.z.dong);   // như somXl của trang ngày (rà soát lần 7)
+const loiLam = (y, chu, khoaThang = false) => (y.cach !== 'thu' || khoaThang ? hoa(chuLoi(y.cach, y.s, { thang: khoaThang, chua: !somKhoa(y) }))
+  : somKhoa(y) ? (chu ? 'Mở ngày → bấm "Thử lại việc lỗi" ở dòng khoá' : 'Chủ bấm "Thử lại việc lỗi" ở dòng khoá của trang ngày')
   : `Sau khi Chốt ngày ${dm(y.d)}: Chủ bấm Thử lại ở mục "Việc máy lỗi" của trang ngày`);
 const loiKhung = (L, chu, khoaThang = false) => (!L.length ? '' : html`<div class="bln-khoi do" id="blo-loi"><h3>Việc máy lỗi (${L.length}) — máy không tự làm lại</h3>
   <div class="st-meta">Các ngày chưa chốt. Mỗi việc ghi anh cần làm gì; bấm ngày để mở trang ngày.</div>${L.map((y) => html`<div class="blo-loi-dg" data-loiid="${y.s.id}" data-loicach="${y.cach}" data-d="${y.d}">

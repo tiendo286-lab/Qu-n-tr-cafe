@@ -149,7 +149,15 @@ const chua = { B: BB(dong({ hsCoKh: false })), T: new Map([['kt:41', { tien: 500
   ok(mau[6] === 'xanh' && mau[7] === 'cam', `C13h. khoản máy đã lập: bước 6 xanh, bước 7 cam tới khi file HRM mới thấy (${J(cl.buoc)})`);
   eq(oKhoan(khOf({ ...chua, so: SO('da_thay', { lam_luc: '2026-12-03 08:40:00' }) })), { tich: true, khoa: true, tren: true, chu: 'Không còn trên HRM — máy đã lập 03/12, file HRM mới không thấy; anh xem lại trên HRM', mau: 'do', lai: false }, 'C13i. máy đã lập mà file HRM mới không còn');
   eq(oKhoan(khOf({ P: { hrm: [], tm: [{ employee_id: 903, code: '903', name: 'Nhân viên Ba', items: [] }] } })), { tich: false, khoa: true, tren: false, chu: 'trả ngoài — không lên HRM', mau: 'xam', lai: false, khongO: true }, 'C13j. người trả ngoài: không có ô tích');
-  eq(oKhoan(khOf({ so: SO('cho'), T: new Map([['kt:41', { tien: 50000, trang: 'thieu', vi: 'không có mã 903 trong file HRM' }]]) })), { tich: true, khoa: false, tren: false, chu: 'không có mã 903 trong file HRM', mau: 'do', lai: false }, 'C13k. web chưa tính được (không có mã trên HRM)'); }
+  eq(oKhoan(khOf({ so: SO('cho'), T: new Map([['kt:41', { tien: 50000, trang: 'thieu', vi: 'không có mã 903 trong file HRM' }]]) })), { tich: true, khoa: false, tren: false, chu: 'không có mã 903 trong file HRM', mau: 'do', lai: false }, 'C13k. web chưa tính được (không có mã trên HRM)');
+  // C13l (rà soát 31/12 lần 7): lượt máy 15 phút lập phiếu, lưu file mới lên web rồi đánh "đã thấy" (da_thay) — trang còn file cũ hơn lúc máy thấy → máy đã lập, chờ file mới
+  //   (trước: "Không còn trên HRM…" đỏ + bước 6 đếm "1 khoản chưa lên HRM" — báo động giả); file trang đang so mới hơn lúc máy thấy mà không có phiếu → vẫn báo đỏ
+  { const th = SO('da_thay', { lam_luc: '2026-12-03 08:40:00', thay_luc: '2026-12-03 08:41:00' }), K = (fileAt) => buoc7({ ...goc({ ...chua, so: th }), fileAt }).kh[0];
+    const a = K('2026-12-03 08:00:00'), b = K('2026-12-03 09:00:00'), c = K(''), d = buoc7({ ...goc({ ...chua, so: SO('da_thay', { lam_luc: '2026-12-03 08:40:00' }) }), fileAt: '2026-12-03 08:00:00' }).kh[0];
+    eq([a.trang, oKhoan(a).chu, b.trang, c.trang, d.trang], ['lap', '✓ đã có trên HRM · máy lập 03/12', 'mat', 'mat', 'mat'],
+      'C13l. máy đã thấy phiếu mà file trang đang so cũ hơn lúc máy thấy → "đã có trên HRM" (không báo mất); file mới hơn / không biết giờ → như cũ');
+    const cl = buocCuoi({ tt: [TT(D1)], b7: buoc7({ ...goc({ ...chua, so: th }), fileAt: '2026-12-03 08:00:00' }), khoan: [KH], so: th, thangChot: false });
+    ok(!/chưa lên HRM/.test(cl.buoc.find((x) => x.so === 6).chu), `C13m. bước 6 không đếm khoản đó là "chưa lên HRM" (${cl.buoc.find((x) => x.so === 6).chu})`); } }
 
 // ---- C14. file dự phòng bỏ mọi phiếu máy đang lập / đã lập / lỗi (R10, mở rộng cho việc theo ngày); việc đã huỷ, đã hoàn lại thì không bỏ
 { const so = [['x2:71', 'cho'], ['tru:72', 'loi'], ['lich:73', 'da_lam'], ['bu:74', 'cho_xoa'], ['tc:905:20261201:505', 'da_thay'], ['kh:41', 'cho'], ['kh:42', 'huy'], ['x2:75', 'da_hoan'], ['gio:507:907', 'cho'], ['go:76', 'cho'], ['kh:43', 'loi_xoa']]
@@ -196,7 +204,27 @@ const chua = { B: BB(dong({ hsCoKh: false })), T: new Map([['kt:41', { tien: 500
   const g = buocCuoi({ tt: [tL(D1, 'khop', { tong: 2, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: new Map([['2026-12-09', 0]]) });
   ok(f.dong === a.dong && g.dong === a.dong, `C8f. còn việc anh phải làm (loi 1) / ngày không có trong loi (chưa đọc sổ) → máy lỗi như số máy chủ (${f.dong} | ${g.dong})`);
   const h = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 3, cho: 1, xong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: L(0) });
-  eq(h.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · máy đang sửa 01/12', 'C8g. còn việc chờ + việc lỗi không phải làm → chỉ máy đang sửa (việc chờ vẫn trừ mọi việc lỗi)'); }
+  eq(h.dong, '✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · máy đang sửa 01/12', 'C8g. còn việc chờ + việc lỗi không phải làm → chỉ máy đang sửa (việc chờ vẫn trừ mọi việc lỗi)');
+  // rà soát lần 7: ngày "đang sửa" không còn việc máy chờ, chỉ còn việc lỗi KHÔNG phải làm (dòng chờ anh sửa trên HRM / HRM khác số lúc chốt) → lần 6 mất khỏi dòng Hằng ngày
+  const i = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 1, loi: 1 })], b7: b1, khoan: [], so: [], thangChot: false, loi: L(0) });
+  eq([i.dong, i.ngayCon], ['✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · còn dòng chưa khớp HRM 01/12', 1], 'C8h. đang sửa + chỉ việc lỗi không phải làm → "còn dòng chưa khớp HRM 01/12" (không mất ngày)');
+  const j = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 1, xong: 1 })], b7: b1, khoan: [], so: [], thangChot: false });
+  eq([j.dong, j.con], ['✓ Hằng ngày (bước 1 – 5): 1 / 1 ngày đã chốt · 0 ngày khớp · còn dòng chưa khớp HRM 01/12', 1], 'C8i. đang sửa, máy không còn việc chờ → "còn dòng chưa khớp HRM" (không "máy đang sửa"), đếm một việc');
+  eq([a.ngayCon, e.ngayCon, buocCuoi({ tt: [tL(D1, 'khop', {})], b7: b1, khoan: [], so: [], thangChot: false }).ngayCon, buocCuoi({ tt: [tL(D1, 'doi', {})], b7: b1, khoan: [], so: [], thangChot: true }).ngayCon],
+    [1, 0, 0, 0], 'C8j. ngayCon: ngày đã chốt còn chưa xong (hộp Chốt tháng liệt kê dòng Hằng ngày dù đã chốt hết) · khớp → 0 · tháng đã chốt → 0'); }
+
+// ---- C8k (rà soát lần 7). bước 6 "máy còn N việc" chỉ đếm việc máy còn làm; việc lỗi của ngày đã chốt chỉ đếm việc anh phải làm (Map loi) — trước đếm mọi dòng lỗi
+//      của sổ: việc lỗi không phải làm (anh đã sửa tay trên HRM) không bao giờ đổi trạng thái → "Cuối tháng còn 1 việc" mãi
+{ const tL = (d, trang, may) => TT(d, { trang, may: { tong: 0, cho: 0, xong: 0, loi: 0, ...may } }), L = (n) => new Map([[D1, n]]), m6 = (b) => b.buoc.find((x) => x.so === 6);
+  const sL = [{ id: 40, k: 'gio:7', loai: 'gio', nguon: 'gio', emp: 901, ma: '901', ngay: D1, cs: 'LHP', trang: 'loi', loi: 'Không lưu được' }];
+  const a = buocCuoi({ tt: [tL(D1, 'khop', { tong: 1, loi: 1 })], b7: b1, khoan: [], so: sL, thangChot: false, loi: L(0) });
+  eq([a.con, m6(a).mau, m6(a).chu], [0, 'xanh', 'Khoản ngoài ca đã lên HRM đủ'], 'C8k. việc lỗi không phải làm (anh đã sửa tay) → không còn việc, bước 6 xanh');
+  const b = buocCuoi({ tt: [tL(D1, 'khop', { tong: 1, loi: 1 })], b7: b1, khoan: [], so: sL, thangChot: false, loi: L(1) });
+  eq([b.con, m6(b).mau, m6(b).chu], [1, 'tim', '1 việc máy lỗi anh phải làm'], 'C8l. việc lỗi anh phải làm → còn 1 việc, bước 6 tím "1 việc máy lỗi anh phải làm"');
+  const c = buocCuoi({ tt: [tL(D1, 'khop', { tong: 1, loi: 1 })], b7: b1, khoan: [], so: sL, thangChot: false });
+  eq([c.con, m6(c).chu], [1, '1 việc máy lỗi anh phải làm'], 'C8m. chưa đọc sổ (không có Map) → theo số máy chủ');
+  const sC = [{ ...sL[0], id: 41, trang: 'da_lam' }], d = buocCuoi({ tt: [tL(D1, 'dang_sua', { tong: 1, xong: 1 })], b7: b1, khoan: [], so: sC, thangChot: false });
+  eq([d.con, m6(d).chu, /còn dòng chưa khớp HRM 01\/12/.test(d.dong)], [1, 'máy còn 1 việc', true], 'C8n. việc máy đã làm chờ file: đếm một lần ở "máy còn" (ngày chưa khớp không đếm thêm)'); }
 
 console.log(hong.length ? `HỎNG ${hong.length}/${n} ý:\n  - ${hong.join('\n  - ')}` : `ĐẠT ${n}/${n} ý`);
 process.exit(hong.length ? 1 : 0);

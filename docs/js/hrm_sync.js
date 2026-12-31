@@ -23,11 +23,14 @@ const hienNut = (b, co) => { if (!b) return; b.hidden = !co; b.style.display = c
 
 // onSaved = lượt lấy tháng này vừa lưu số liệu mới · onKet({ trang: 'giong' | 'da_chot' | 'loi', loi }) = lượt CHÍNH trang này nhờ (chay) xong mà không có số mới
 const BAN = 'Tự lấy từ HRM: tiện ích đang bận (máy đang sửa HRM, hoặc đang lấy tháng khác) nên chưa lấy lại được — lát nữa bấm lại.';
+const LOI_GUI = 'Tự lấy từ HRM: chưa nhờ được tiện ích (tiện ích không trả lời) — lát nữa bấm lại.';
 const ngu = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 export function mountHrmSync(month, onSaved, onKet) {
   const rt = globalThis.chrome?.runtime;
-  // cho = lúc bắt đầu (started) của lượt trang này vừa nhờ · banLuc = lúc tiện ích bỏ lệnh vì đang bận (hiện câu bận ~15 giây)
-  let alive = true, found = null, timer = null, dangChay = false, cho = null, banLuc = 0;
+  // cho = lúc bắt đầu (started) của lượt trang này vừa nhờ · banLuc = lúc tiện ích bỏ lệnh vì đang bận (hiện câu bận ~15 giây) · guiLuc = lúc gửi lệnh không được
+  // atDa / loiDa (rà soát 31/12 lần 7) = lần lấy / lần lỗi của THÁNG NÀY đã xét (mốc lấy ở lần hỏi đầu) · sCuoi = trạng thái lần hỏi cuối
+  // daCo (rà soát lần 8) = tiện ích đã trả lời ít nhất một lần ở trang này (máy có cài) — sau đó không trả lời thì báo "không trả lời", không báo "chưa cài"
+  let alive = true, found = null, timer = null, cho = null, banLuc = 0, guiLuc = 0, atDa = null, loiDa = null, sCuoi = null, daCo = false;
   const ask = (id, msg) => new Promise((ok, no) => {
     if (!rt?.sendMessage) { no(Error('NO_EXTENSION')); return; }
     let xong = false;
@@ -45,25 +48,37 @@ export function mountHrmSync(month, onSaved, onKet) {
   };
   const ve = (s) => {
     const o = $('#hrm-sync'); if (!alive || !o) return;
-    const c = cauTrangThai(s, month), ban = !c.chay && !!banLuc && Date.now() - banLuc < 15000;
-    o.dataset.ket = 'co'; $('#hrm-sync-tt').textContent = ban ? BAN : c.chu; $('#hrm-sync-tt').className = c.loi ? 'red' : ban ? 'vang' : 'st-meta';
+    sCuoi = s; daCo = true;
+    const c = cauTrangThai(s, month), ban = !c.chay && !!banLuc && Date.now() - banLuc < 15000, lg = !c.chay && !!guiLuc && Date.now() - guiLuc < 15000;
+    o.dataset.ket = 'co'; $('#hrm-sync-tt').textContent = lg ? LOI_GUI : ban ? BAN : c.chu; $('#hrm-sync-tt').className = c.loi || lg ? 'red' : ban ? 'vang' : 'st-meta';
     const b = $('#hrm-sync-chay'); hienNut(b, true); b.disabled = c.chay;
-    // lượt của tháng này vừa xong (lần hỏi trước thấy đang chạy, hoặc lượt chính trang này nhờ — kể cả lúc thẻ ẩn không hỏi): xét kết quả CỦA LƯỢT ĐÓ — lượt lỗi giữ
-    //   trang cũ của lần trước nên chỉ tính lần lấy từ lúc lượt bắt đầu (rà soát lần 6: trước lượt lỗi mà lần trước "đã lưu" vẫn vẽ lại trang như vừa có số mới)
-    if (!c.chay && s.month === month && s.started && (dangChay || (cho && cho === s.started))) {
-      const x = s.last?.[month] || {}, moi = !!x.at && x.at >= s.started, cua = cho === s.started; cho = null;
-      if (moi && x.trang === 'da_luu') onSaved?.();   // vừa lưu số liệu mới → vẽ lại trang
-      else if (cua) onKet?.({ trang: moi ? x.trang || 'giong' : 'loi', loi: moi ? '' : x.loi || s.message || '' });
-    }
-    dangChay = c.chay;
+    // kết quả của THÁNG NÀY (s.last[month]) mới hơn lần đã xét — rà soát 31/12 lần 7: trước chỉ xét lượt đang ghi ở s.run (s.month, s.started): lượt tự chạy 08:30
+    //   ngày 1–5 lấy [tháng trước, tháng này] mà s.month là tháng này → trang tháng trước không bao giờ vẽ lại; lượt trang nhờ bị lượt khác chèn lên lúc thẻ ẩn (tiện ích
+    //   bật thẻ HRM, trang chỉ hỏi khi thẻ hiện) → s.started đã khác, mất kết quả, bước 7 ghi mãi "Đã nhờ tiện ích…". Lượt lỗi giữ lần lấy cũ, chỉ thêm loiAt (lần 6)
+    const x = s.last?.[month] || {}, at = Number(x.at) || 0, loiAt = Number(x.loiAt) || 0;
+    if (atDa == null) { atDa = at; loiDa = loiAt; }   // lần hỏi đầu: mốc (lần lấy đã có lúc mở trang không tính là mới)
+    if (c.chay) return;
+    if (at > atDa) { atDa = at; const cua = !!cho && at >= cho; if (cua) cho = null;
+      if (x.trang === 'da_luu') { onSaved?.(); return; }   // vừa lưu số liệu mới (lượt nào cũng vậy) → vẽ lại trang
+      if (cua) onKet?.({ trang: x.trang || 'giong', loi: '' }); }
+    if (loiAt > loiDa) { loiDa = loiAt; if (cho && loiAt >= cho) { cho = null; onKet?.({ trang: 'loi', loi: x.loi || s.message || '' }); } }
+    // lượt trang nhờ đã ngừng (tới đây tiện ích không còn chạy) mà tháng này không có kết quả mới → báo trang như lượt lỗi (trang so lại với file đang lưu).
+    //   Rà soát lần 8: trước chỉ khi lượt có giờ xong (finished) hoặc lượt khác đã chạy sau → lượt bị ngắt (tiện ích tải lại / Chrome tắt: tiện ích ghi 'error' + "Lượt trước
+    //   bị ngắt…", giữ started, không có finished) làm trang chờ mãi; lượt khác chạy sau thì lấy lời báo của lượt KIA làm lý do. Lời báo chỉ dùng khi đúng lượt trang nhờ
+    if (cho) { const cua = s.started === cho; cho = null; onKet?.({ trang: 'loi', loi: (cua && s.message) || 'lượt lấy đã dừng mà chưa có kết quả' }); }
   };
   const khongCo = () => { const o = $('#hrm-sync'); if (!alive || !o) return; o.dataset.ket = 'khong'; hienNut($('#hrm-sync-chay'), false);
     $('#hrm-sync-tt').textContent = 'Tự lấy từ HRM: chạy trên máy Mac ở quán mỗi sáng 08:30 (máy này chưa cài tiện ích).'; };
-  const lamMoi = async () => { try { ve(await hoi({ v: 1, type: 'state' })); } catch (_) { khongCo(); } };
+  // tiện ích đã trả lời ở trang này mà nay không trả lời (đang tải lại, bị tắt, thợ nền treo): báo đúng như vậy, giữ nút (rà soát lần 8 — trước khongCo() ghi "máy này
+  //   chưa cài tiện ích" và ẩn nút, đè câu "chưa nhờ được tiện ích" của nút Lấy lại ngay lần hỏi sau). Tiện ích trả lời lại thì ve() vẽ như thường
+  const imLang = () => { const o = $('#hrm-sync'); if (!alive || !o) return; o.dataset.ket = 'co'; const b = $('#hrm-sync-chay'); hienNut(b, true); if (b) b.disabled = false;
+    const t = $('#hrm-sync-tt'); t.textContent = 'Tự lấy từ HRM: tiện ích không trả lời (đang tải lại hoặc bị tắt?) — lát nữa bấm lại.'; t.className = 'red'; };
+  const lamMoi = async () => { try { ve(await hoi({ v: 1, type: 'state' })); } catch (_) { if (daCo) imLang(); else khongCo(); } };
   // Lấy lại số liệu HRM — nút của khung này và nút Kiểm tra ở bước 7 thẻ Cuối tháng (rà soát 31/12 lần 5: nút đó trước bấm hộ bằng .click(), bị chặn vì không phải
   // bấm thật nên tiện ích không chạy mà trang vẫn báo đã nhờ). Chỉ nhận cú bấm thật của người dùng (ev.isTrusted — bài thử / mã khác bấm hộ thì bỏ qua).
   // Trả 'gui' = tiện ích đã nhận lượt lấy tháng này · 'huy' = anh bấm Huỷ · 'ban' = tiện ích bỏ lệnh vì đang bận (máy đang sửa HRM / đang lấy tháng khác — tiện ích vẫn
-  //   trả lời như thường, rà soát lần 6) · 'khong' = chưa gửi được (không phải bấm thật, máy chưa cài / tiện ích không trả lời, tiện ích đang chạy)
+  //   trả lời như thường, rà soát lần 6) · 'loi_gui' = anh đã OK mà gửi lệnh không được (tiện ích không trả lời — rà soát lần 7: trước 'khong' + khung báo "máy này chưa
+  //   cài tiện ích") · 'khong' = chưa gửi (không phải bấm thật, máy chưa cài tiện ích, tiện ích đang chạy)
   const chay = async (ev) => {
     const b = $('#hrm-sync-chay'); if (!ev?.isTrusted || !alive || !b || b.hidden || b.disabled) return 'khong';
     if (!confirm(`Lấy lại Báo cáo lương HRM tháng ${month.slice(5)}/${month.slice(0, 4)}?\n\nMáy cài tiện ích sẽ mở HRM, bấm Tính lại lương (khi tháng chưa Chốt tháng và HRM chưa gửi phiếu lương), bấm Xuất (khoảng 2–5 phút) rồi lưu lên web, thay file đang lưu. Không sửa lịch / phiếu trên HRM.`)) return 'huy';
@@ -71,13 +86,21 @@ export function mountHrmSync(month, onSaved, onKet) {
     try { const nhan = (x) => x?.status === 'running' && x.month === month;
       let s = await hoi({ v: 1, type: 'run', month });
       if (!nhan(s)) { await ngu(1000); if (!alive) return 'khong'; s = await hoi({ v: 1, type: 'state' }); }   // tiện ích ghi trạng thái chậm: hỏi lại một lần
-      if (nhan(s)) { cho = s.started || null; banLuc = 0; } else banLuc = Date.now();
+      if (nhan(s)) { cho = s.started || null; banLuc = 0; guiLuc = 0; } else banLuc = Date.now();
       ve(s); return nhan(s) ? 'gui' : 'ban'; }
-    catch (_) { khongCo(); return 'khong'; }
+    catch (_) { if (!alive) return 'khong'; guiLuc = Date.now(); b.disabled = false; const t = $('#hrm-sync-tt'); if (t) { t.textContent = LOI_GUI; t.className = 'red'; } return 'loi_gui'; }
   };
+  // nút Kiểm tra (bước 7) lúc nút Lấy lại đang mờ: tiện ích đang lấy ĐÚNG tháng này (lần hỏi cuối) → nhận lượt đó như lượt trang nhờ (lấy xong trang tự so lại); true = đã nhận.
+  //   Rà soát lần 8: lượt tự chạy ngày 1–5 lấy [tháng trước, tháng này] mà s.month chỉ là tháng cuối → nhận thêm khi lời báo tiến độ của tiện ích ("Tháng MM/YYYY: …",
+  //   tháng đang lấy) là tháng này (trước: trang tháng trước báo "đang bận / đang lấy tháng khác" dù tiện ích đang lấy đúng tháng đó). Lượt vừa bắt đầu chưa có lời báo
+  //   tháng → vẫn báo bận
+  const nhanLuot = () => { const s = sCuoi; if (!alive || s?.status !== 'running' || !s.started) return false;
+    if (s.month !== month && !String(s.message || '').startsWith(`Tháng ${month.slice(5)}/${month.slice(0, 4)}:`)) return false;
+    cho = s.started; return true; };
   $('#hrm-sync-chay').onclick = (ev) => { chay(ev); };
   lamMoi(); timer = setInterval(() => { if (!document.hidden) lamMoi(); }, 4000);
   const dung = () => { alive = false; clearInterval(timer); };
   dung.chay = chay;   // trang lương gọi cho nút Kiểm tra (bước 7)
+  dung.nhanLuot = nhanLuot;
   return dung;
 }

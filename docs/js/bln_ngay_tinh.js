@@ -372,7 +372,10 @@ export function trangNgay({ d, homNay, tt = {}, fileMoi = false, rows = [], ctx 
     if (tt.trang === 'doi') return { trang: 'doi', vi: `HRM đổi sau chốt · ${n.do}`, n };
     if (n.loi) return { trang: 'da_chot', vi: `Đã chốt · ${n.dang ? `máy đang sửa ${n.dang} · ` : ''}máy lỗi ${n.loi}`, n };
     if (tt.trang === 'khop') return { trang: 'khop', vi: 'Khớp', n };
-    return { trang: 'da_chot', vi: n.dang || !n.loiCu ? `Đã chốt · máy đang sửa ${n.dang}` : `Đã chốt · ${n.loiCu} việc máy lỗi không phải làm lại`, n }; }
+    // rà soát lần 7: không còn việc máy chờ (dòng chờ anh tự sửa trên HRM · việc máy đã làm chờ file HRM mới · việc lỗi dòng nay không cần mà HRM vẫn khác số lúc chốt)
+    //   → "còn dòng chưa khớp HRM" (lần 6 ghi mỗi "N việc máy lỗi không phải làm lại" — che mất dòng còn lệch; trước nữa "máy đang sửa 0")
+    const cu = n.loiCu ? ` · ${n.loiCu} việc máy lỗi không phải làm lại` : '';
+    return { trang: 'da_chot', vi: n.dang ? `Đã chốt · máy đang sửa ${n.dang}` : tt.trang === 'dang_sua' ? `Đã chốt · còn dòng chưa khớp HRM${cu}` : `Đã chốt${cu}`, n }; }
   if (String(d) >= String(homNay)) return { trang: 'cho_duyet', vi: 'Ngày chưa qua', n };
   if (num(tt?.chua_duyet) > 0) return { trang: 'cho_duyet', vi: `còn ${num(tt.chua_duyet)} buổi chưa duyệt`, n };
   if (!fileMoi) return { trang: 'cho_duyet', vi: `Chờ file HRM được Tính lại lương sau ngày ${dm(d)}`, n };
@@ -441,8 +444,16 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
 //        'go_lai' — như trên mà dòng nay không còn cho máy gỡ, HRM vẫn phạt ở quán đó (anh chọn Giữ phạt HRM / bỏ tích / máy nay bỏ qua) → giữ phạt thì anh thêm lại
 //                   trên HRM các ca máy đã gỡ, muốn gỡ hết thì anh gỡ nốt (rà soát lần 6: trước gặp cả lúc HRM đã hết phạt — anh đã gỡ nốt → khuyên thêm lại, sai)
 //        'go_xong'— như trên mà HRM nay không còn phạt ở quán đó (đã gỡ hết — anh gỡ nốt theo lời 'godo') → không phải làm gì (không phải việc anh làm)
-//        'xem'    — hoàn lại lỗi mà dòng nay lại cần đúng việc đó (đang tích, ô tích "đã Hoàn lại", hoặc HRM đã có — V.khop; Chủ không bỏ tích việc đó)
-//                   → không Thử lại (Thử lại là máy xoá việc đó trên HRM); anh xem trên HRM. Rà soát lần 6: trước chỉ so với việc sẽ gửi nên trên trang thật không bao giờ ra 'xem'
+//        'go_du'  — như 'go_lai' mà HRM nay phạt lại đủ như lúc gửi máy (tiền mục gq ≥ tiền việc lỗi — anh đã thêm lại các ca máy gỡ) → không phải làm gì
+//                   (rà soát lần 7: trước vẫn 'go_lai' — ngày đỏ mãi dù anh đã làm đúng lời dẫn). Chỉ khi file HRM trang đang so lấy SAU lúc máy báo lỗi (fileSau)
+//        'xem'    — hoàn lại lỗi mà dòng nay lại cần đúng việc đó (việc đang tích, ô tích "đã Hoàn lại" — V.viec; hoặc V.khop mà file HRM lấy TRƯỚC lúc máy lỗi;
+//                   Chủ không bỏ tích việc đó) → không Thử lại (Thử lại là máy xoá việc đó trên HRM); Chốt ngày cũng không gửi lại (sổ đã có dòng hoàn lại) →
+//                   anh xem trên HRM: thiếu thì lập tay, đã có thì lấy lại số liệu HRM. Rà soát lần 6: trước chỉ so với việc sẽ gửi nên trên trang thật không bao giờ ra 'xem'
+//        'da_co'  — hoàn lại lỗi mà dòng nay lại cần đúng việc đó và HRM vẫn CÓ đúng việc đó (V.khop) theo file lấy SAU lúc máy lỗi → không phải làm gì
+//                   (rà soát lần 7: trước 'xem' — ngày đỏ mãi, không có lối ra: lời dẫn bảo xem trên HRM mà HRM đã đúng)
+//      Rà soát lần 8: lượt máy lỗi thì dừng, không lấy file HRM mới → file trên web thường là file từ TRƯỚC lúc máy gỡ dở / hoàn lại; số trong file đó không nói được
+//        HRM sau lần lỗi (lần 7 kết luận nhầm "HRM đã đủ / vẫn có — không phải làm gì"). go_du / da_co chỉ khi o.at (= ctx.fileAt của trang — gioFile) > lúc máy báo lỗi
+//        (lam_luc của 'loi', xoa_luc của 'loi_xoa' — cùng dạng 'YYYY-MM-DD HH:MM:SS'); không biết giờ file → coi như file cũ (go_lai / xem — việc anh phải xem)
 //        'cu'     — bù giờ / gỡ lịch lỗi mà dòng nay cần số khác: Chốt ngày giữ việc cũ, không làm số mới → không Thử lại (máy làm số cũ); anh sửa tay trên HRM
 //        'doi'    — (ngày đã chốt) việc lỗi khác số với việc dòng nay cần → không Thử lại; muốn máy làm theo số mới: Mở lại ngày rồi Chốt ngày lại
 //        'hoan'   — (ngày chưa chốt) số đã khác / dòng không cần nữa: Chốt ngày hoàn lại việc lỗi (rồi làm việc mới nếu có) — không phải bấm gì
@@ -452,13 +463,27 @@ export function goiChot({ d, rows = [], ctx = {}, doc = null }) {
 export const LOI_SO = new Set(['loi', 'loi_xoa']);
 export const LOI_CAN = new Set(['thu', 'godo', 'go_lai', 'xem', 'cu', 'doi']);   // việc lỗi anh phải làm (Thử lại / sửa trên HRM / mở lại ngày)
 export const goMotPhan = (s) => s?.trang === 'loi' && (String(s?.nguon ?? '') === 'gq' || /^gq:/.test(String(s?.k ?? ''))) && Array.isArray(s?.go) && s.go.length > 0;
-// o = { V (việc máy của ngày: viec / bo / khop), boTich (khoá blb Chủ đã bỏ tích), d } — thiếu thì chỉ so với viec (việc ngày đó sẽ gửi)
+// o = { V (việc máy của ngày: viec / bo / khop), boTich (khoá blb Chủ đã bỏ tích), d, at (giờ số HRM trong file trang đang so còn đúng — ctx.fileAt, gioFile) } — thiếu V thì chỉ so với viec
 const daBoTich = (o, k) => !!o?.boTich && [k, banViec(k)].filter(Boolean).some((x) => o.boTich.has(khoaBoTich(o.d, x)));
+// giờ số HRM trong file trang đang so còn đúng với HRM (rà soát lần 8 — ctx.fileAt của trang, cho fileSau): muộn hơn giữa giờ lưu file (at = meta.at) và lần máy lấy
+//   file cuối của tháng (lay = app_bln_thang.nk_thang[tháng].lay — lấy mà HRM không đổi thì web không lưu lại file, như bln_kiem.js). Lần lấy lúc tháng đang chốt bảng
+//   công (khoa = app_bang_cong.khoa: qua_han mà chưa Mở lại, hoặc lấy trước lúc Mở lại — khoa.luc) có thể là lượt tự chạy 'da_chot' (HRM đã KHÁC mà không ghi đè,
+//   hrm_nap.js) → không tính. Cùng dạng 'YYYY-MM-DD HH:MM:SS' (vn_now_text) nên so chuỗi được
+export function gioFile({ at = '', lay = '', khoa = null } = {}) {
+  const l = String(lay || ''), ok = !!l && (!khoa?.qua_han || (!!khoa?.mo && l > String(khoa?.luc || '')));
+  return [String(at || ''), ok ? l : ''].filter(Boolean).sort().pop() || '';
+}
+// file HRM trang đang so lấy SAU lúc máy báo lỗi việc s (rà soát lần 8) — chỉ khi đó số HRM trong file mới nói được HRM sau lần lỗi.
+//   Máy chủ ghi lúc lỗi: 'loi' → lam_luc, 'loi_xoa' → xoa_luc (tệp 312 / 317 / 328, dạng vn_now_text như giờ file). Thiếu một trong hai giờ → false (coi như file cũ)
+export const fileSau = (o, s) => { const a = String(o?.at || ''), l = String((s?.trang === 'loi_xoa' ? s?.xoa_luc : s?.lam_luc) || '');
+  return !!a && !!l && a > l; };
 export function cachLoi(s, viec = [], o = {}) {
-  const k = String(s?.k ?? ''), sd = { ...s, d: s?.d ?? s?.ngay }, V = o?.V || {};
+  const k = String(s?.k ?? ''), sd = { ...s, d: s?.d ?? s?.ngay }, V = o?.V || {}, cungK = (x) => String(x.k) === k && cungViec(x, sd);
   const v = (viec || []).find((x) => String(x.k) === k), cung = !!v && cungViec(v, sd);
-  if (s?.trang === 'loi_xoa') return (cung || [...(V.viec || []), ...(V.khop || [])].some((x) => String(x.k) === k && cungViec(x, sd))) && !daBoTich(o, k) ? 'xem' : 'thu';
-  if (goMotPhan(s)) return v ? 'godo' : [...(V.viec || []), ...(V.bo || [])].some((x) => String(x.k) === k) ? 'go_lai' : 'go_xong';
+  if (s?.trang === 'loi_xoa') { if (daBoTich(o, k)) return 'thu'; const co = (V.khop || []).some(cungK);
+    return co && fileSau(o, s) ? 'da_co' : co || cung || (V.viec || []).some(cungK) ? 'xem' : 'thu'; }
+  if (goMotPhan(s)) { if (v) return 'godo'; const x = [...(V.viec || []), ...(V.bo || [])].find((y) => String(y.k) === k);
+    return !x ? 'go_xong' : num(x.tien) > 0 && num(s.tien) > 0 && num(x.tien) >= num(s.tien) && fileSau(o, s) ? 'go_du' : 'go_lai'; }
   if (cung) return 'thu';
   if (v) return s?.loai === 'gio' || laGo(s) ? 'cu' : 'doi';
   return 'khong';
@@ -472,10 +497,12 @@ export const chuLoi = (cach, s, o = {}) => ({
   godo: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi — máy không làm lại được: anh gỡ nốt trên HRM`,
   go_lai: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, mà dòng nay không còn cho máy gỡ (HRM vẫn phạt ở quán này) — giữ phạt HRM thì anh thêm lại trên HRM các ca máy đã gỡ; muốn gỡ hết thì anh gỡ nốt trên HRM`,
   go_xong: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, nay HRM không còn phạt ở quán này (đã gỡ hết) — không phải làm gì`,
-  xem: 'máy hoàn lại lỗi, mà dòng nay lại cần đúng việc này — không Thử lại (Thử lại là máy xoá việc đó trên HRM); anh xem trên HRM',
+  go_du: `máy đã gỡ một phần lịch${daGo(s)} rồi lỗi, nay HRM đã phạt lại đủ như trước (đã thêm lại các ca máy gỡ) — không phải làm gì`,
+  xem: 'máy hoàn lại lỗi, mà dòng nay lại cần đúng việc này — không Thử lại (Thử lại là máy xoá việc đó trên HRM), máy cũng không tự lập lại: anh xem trên HRM — thiếu thì lập tay; đã có thì lấy lại số liệu HRM để web thấy',
+  da_co: 'máy hoàn lại lỗi, nay dòng lại cần đúng việc này và HRM vẫn có đúng việc đó — không phải làm gì',
   cu: 'việc lỗi là số cũ, dòng nay cần số khác — máy không tự làm số mới: anh sửa tay trên HRM',
   doi: o?.thang ? 'số nay khác số của việc lỗi — không Thử lại; tháng đã Chốt tháng: muốn máy làm theo số mới, Chủ Mở lại tháng, Mở lại ngày rồi Chốt ngày lại; hoặc anh sửa tay trên HRM'
-    : 'số nay khác số của việc lỗi — không Thử lại; muốn máy làm theo số mới: Mở lại ngày rồi Chốt ngày lại',
+    : 'số nay khác số của việc lỗi — không Thử lại; muốn máy làm theo số mới: Chủ Mở lại ngày rồi Chốt ngày lại',
   hoan: o?.thang ? 'số đã khác / dòng nay không cần việc này — tháng đã Chốt tháng nên chưa Chốt ngày được: muốn máy hoàn lại, Chủ Mở lại tháng rồi Chốt ngày; hoặc anh sửa tay trên HRM'
     : 'số đã khác / dòng nay không cần việc này — sau khi Chốt ngày máy hoàn lại việc lỗi, không phải bấm gì',
   khong: 'dòng nay không cần việc này nữa (hoặc HRM đã có) — không Thử lại, không phải làm gì',
@@ -496,7 +523,7 @@ const ctxLoi = (ctx) => (ctx?.V0 ? { ...ctx, V: ctx.V0 } : ctx);
 //      tháng đã Chốt tháng thì xếp như tháng chưa khoá (ctx.V0 — ctxLoi).
 export function viecNgayTt({ d, rows = [], ctx = {}, may = [] }) {
   const cL = ctxLoi(ctx), { viec, V } = chotTinh({ d, rows, ctx: cL }), { moi, xoa: X } = soVoiSo(viec, (may || []).map((s) => ({ ...s, d: s.ngay })), V), xoa = new Set(X.map((s) => String(s.id)));
-  const tt = new Map(), hoan = new Map(), loi = new Map(), cu = new Map(), so = new Map(), cach = new Map(), oL = { V, boTich: cL?.boTich, d };
+  const tt = new Map(), hoan = new Map(), loi = new Map(), cu = new Map(), so = new Map(), cach = new Map(), oL = { V, boTich: cL?.boTich, d, at: cL?.fileAt };
   const them = (M, s) => { const dg = String(s.dong); (M.get(dg) || M.set(dg, []).get(dg)).push(s); };
   for (const s of may || []) { const k = String(s.k), xo = xoa.has(String(s.id));
     if (LOI_SO.has(s.trang)) cach.set(String(s.id), xo ? 'hoan' : cachLoi(s, viec, oL));
@@ -512,7 +539,7 @@ export const CON_MAY = new Set(['moi', 'doi', 'cho']);   // việc Chốt ngày 
 //      ngày chưa chốt: viecNgayTt (cach 'hoan' = Chốt ngày hoàn lại). doc = app_bln_ngay_doc (null / lỗi → []).
 export function loiNgay({ d, rows = [], ctx = {}, doc = null, chot = false }) {
   const may = doc && !doc.loi ? doc.may || [] : [], ds = may.filter((s) => LOI_SO.has(s.trang)); if (!ds.length) return [];
-  if (chot) { const cL = ctxLoi(ctx), { viec, V } = chotTinh({ d, rows, ctx: cL }), oL = { V, boTich: cL?.boTich, d }; return ds.map((s) => ({ s, cach: cachLoi(s, viec, oL) })); }
+  if (chot) { const cL = ctxLoi(ctx), { viec, V } = chotTinh({ d, rows, ctx: cL }), oL = { V, boTich: cL?.boTich, d, at: cL?.fileAt }; return ds.map((s) => ({ s, cach: cachLoi(s, viec, oL) })); }
   const T = viecNgayTt({ d, rows, ctx, may }); return ds.map((s) => ({ s, cach: T.cach.get(String(s.id)) || 'khong' }));
 }
 

@@ -13,7 +13,7 @@ import { docLuongHrm, docMauHrm, dyK, fileHrm, maGon, phieuHrm, phieuTrangThai }
 import { CUOI_CSS, apDungGhep, canGhep, cuoiHtml, dsPhieu, ganBu, ghepHtml, phieuTaiHtml, phieuTich, sach, taiVe } from '../bln_cuoi.js?v=2026.12.30.4';
 import { boFile, buoc7, buocCuoi, csNhieu, maHrm, ngayCuoi, oKhoan } from '../bln_cuoi_tinh.js?v=2026.12.30.4';
 import { bangLuongNgay, thongCaChotHrm, THU_TOI_DA, khoaThua, tepSo } from '../bang_luong_ngay_tinh.js?v=2026.12.30.4';
-import { khoaBoTich, mayDem, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.30.4';
+import { gioFile, khoaBoTich, mayDem, sauTinh, viecNgay, viecThang } from '../bln_ngay_tinh.js?v=2026.12.30.4';
 import { NGAY_CSS, cacTrang, daiHtml, goiChot, goiSuaSom, ngayHtml, ngayMo, tienDoHtml, viecNayHtml } from '../bln_ngay.js?v=2026.12.30.4';
 import { kiemThang } from '../bln_kiem.js?v=2026.12.30.4';
 import { LOAI_CSS, hopHtml, loaiHtml, nhomDau } from '../bln_loai.js?v=2026.12.30.4';
@@ -106,9 +106,6 @@ const thang = (p) => { const nay = new Date(Date.now() + 7 * 3600e3), truoc = ne
 const cacNgay = (m) => { const [y, mm] = m.split('-').map(Number), n = new Date(y, mm, 0).getDate(); return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`); };
 const dmN = (d) => `${d.slice(8)}/${d.slice(5, 7)}`;
 
-let XONG = new Set(), CAN_BU = false;   // XONG = mọi dấu đã tích của tháng (ô "đồng ý lập" = dyK); CAN_BU = được Bù vào web (tệp 303)
-// MAY = phiếu x2 / trừ / phạt của tuần đã Chốt tuần do máy lo trên HRM (phần 3, mayLo): k → { lop, chu, giu }. giu = máy bỏ qua → vẫn có ô tích (anh tự lập như cũ).
-let MAY = new Map();
 // mã HRM anh đã chọn ở ô Ghép mà chưa bấm Ghép (mã số web → mã HRM): giữ qua mọi lần vẽ lại — cả tải lại trang sau Ghép / Bỏ ghép người khác, đổi lọc người
 // (rà soát 31/12 lần 3: trước chỉ giữ khi vẽ lại thẻ, Ghép người khác xong ô quay về mã gợi ý trùng tên → nút Ghép lưu nhầm mã)
 const GHEP_CHON = new Map();
@@ -144,7 +141,11 @@ export async function render({ params, me }) {
   let KTs = KT, P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KTs });
   let L = F?.luong?.data || null, meta = F?.luong || null, B = null;
   const duyet = new Set((X?.xong || []).filter((k) => /^bl[ntcdhv]:/.test(String(k))));   // ca lệch giờ / lương anh đã bấm Duyệt
-  XONG = new Set((X?.xong || []).map(String));
+  // XONG = mọi dấu đã tích của tháng (ô "đồng ý lập" = dyK); CAN_BU = được Bù vào web (tệp 303)
+  // MAY = phiếu x2 / trừ / phạt của tuần đã Chốt tuần do máy lo trên HRM (phần 3, mayLo): k → { lop, chu, giu }. giu = máy bỏ qua → vẫn có ô tích (anh tự lập như cũ).
+  // rà soát 31/12 lần 7: riêng cho từng lần dựng trang (như MUC / DOC) — trước là biến chung của tệp: anh đổi tháng khi việc của trang tháng cũ còn chạy (Chốt mọi ngày,
+  //   hộp Sửa các dòng đã chọn / Cho máy sửa cả loạt…) thì việc đó gán lại dấu tháng cũ, hai trang dùng lẫn dấu của nhau (dừng oan "số liệu vừa đổi", mất dấu đã chọn)
+  let XONG = new Set((X?.xong || []).map(String)), CAN_BU = false, MAY = new Map();
   let mau = {}, nMau = 0, FX = null;   // file mẫu HRM (email nhân viên) anh chọn để xuất file phiếu — chỉ trên máy này; FX = các file phiếu (fileHrm)
   // Định biên cần của từng ca lấy từ app_cv_thang (tệp 229, Cài đặt › Định biên). Số người CÓ MẶT lấy theo HRM (anh Tiến 10/12: "người đi làm lấy dữ liệu theo hrm"):
   // người có chấm công vào trên HRM ở ca đó + người trả ngoài web ghi đi làm (anh chọn "Tính cả người trả ngoài") + người anh đã tích Thử việc ở ca đó (anh: "vẫn phải tính đủ định biên chứ"). Chưa có file HRM thì không so.
@@ -185,7 +186,10 @@ export async function render({ params, me }) {
   // ca Nghỉ hẳn của người đã ghép mã thử việc: hiện / gom theo mã HRM như dòng bảng (apDungGhep) — không thì lọc người ở thẻ Theo loại việc tách làm hai (rà soát 31/12)
   const nhMa = (x) => { const g = (G || []).find((y) => Number(y.e) === Number(x?.employee_id)); return g ? { ...x, maWeb: x.code, code: g.ma } : x; };
   const ctxNgay = (d) => ({ d, duyet: XONG, boTich: XONG, thuKhac: thuKhac || {}, moi: MOI, dem: B, can: CAN, V: viecNgay(V, d), hoan: (HS?.so || []).filter((s) => String(s.ngay) === String(d)),
-    nh: NH.filter((x) => String(x.date) === String(d)).map(nhMa), ...(V0 ? { V0: viecNgay(V0, d) } : {}) });   // nh: ca Nghỉ hẳn của ngày — chưa chọn tiền thì ngày Cần xử lý (trangNgay), khung chọn ở đầu ngày (ngayHtml)
+    nh: NH.filter((x) => String(x.date) === String(d)).map(nhMa), ...(V0 ? { V0: viecNgay(V0, d) } : {}), fileAt: fileLuc() });   // nh: ca Nghỉ hẳn của ngày — chưa chọn tiền thì ngày Cần xử lý (trangNgay), khung chọn ở đầu ngày (ngayHtml)
+  // fileAt (rà soát lần 8): giờ số HRM trong file trang đang so còn đúng với HRM (gioFile: giờ lưu file / lần máy lấy file cuối của tháng, trừ lần lấy lúc tháng đang chốt
+  //   bảng công) — việc máy lỗi chỉ kết luận "HRM đã đủ / vẫn có, không phải làm gì" khi giờ này SAU lúc máy báo lỗi (cachLoi)
+  const fileLuc = () => gioFile({ at: meta?.at, lay: BT?.nk_thang?.[month]?.lay, khoa: D?.khoa });
   // docOf: sổ máy của ngày đã chốt (đã đọc) — để đếm "máy lỗi" chỉ những việc anh phải làm (loiChot; chưa đọc / sổ cũ thì đếm theo máy chủ — rà soát lần 6)
   const trangAll = () => (B ? cacTrang({ ds, homNay, muc: (d) => MUC.get(d), rowsOf, ctxOf: ctxNgay, docOf: (d) => DOC.get(d) }) : []);
   tinh();
@@ -203,10 +207,10 @@ export async function render({ params, me }) {
     for (const r of D?.rows || []) them(r.employee_id, r.code, r.name); for (const w of W || []) them(w.e, w.code, w.name);
     for (const p of [...(P?.hrm || []), ...(P?.tm || [])]) them(p.employee_id, p.code, p.name); return m; };
   const trangT = () => (L ? phieuTrangThai(P, L, mau, B?.tu).T : null);
-  const khOf = (k) => buoc7({ khoan: [k], so: HS?.so || [], P, T: trangT(), xong: XONG }).kh[0];   // trạng thái một khoản (bước 6) — để hỏi lại khi xoá, ô tích khi sửa
+  const khOf = (k) => buoc7({ khoan: [k], so: HS?.so || [], P, T: trangT(), xong: XONG, fileAt: meta?.at || '' }).kh[0];   // trạng thái một khoản (bước 6) — để hỏi lại khi xoá, ô tích khi sửa
   const cuoi = () => { if (!B) return html`<div class="st-meta" id="bln-trong">Chưa có bảng ca của tháng ${ml}.</div>`;
     const T = trangT(), tt = ds.map((d) => MUC.get(d)).filter(Boolean), so = HS?.so || [], NG = nguoiDs();
-    const b7 = buoc7({ B, ctx: ctxNgay, ngayChot: new Set(ds.filter((d) => MUC.get(d)?.chot)), tt, khoan: KTs, xong: XONG, so, P, T });
+    const b7 = buoc7({ B, ctx: ctxNgay, ngayChot: new Set(ds.filter((d) => MUC.get(d)?.chot)), tt, khoan: KTs, xong: XONG, so, P, T, fileAt: meta?.at || '' });
     BC = buocCuoi({ tt, b7, khoan: KTs, so, thangChot: khoaThang, homNay, loi: new Map(TT.filter((t) => t.n?.loi != null).map((t) => [t.d, t.n.loi])) });   // việc máy lỗi anh phải làm (trangNgay — rà soát lần 6)
     const coViec = TT.some((t) => ['can_xu_ly', 'doi', 'san_sang', 'da_chot'].includes(t.trang));
     const dangMo = document.querySelector('#blc-xuat'); if (dangMo) xuatMo = dangMo.open;   // vẽ lại không gập khung dự phòng anh đang mở
@@ -231,7 +235,7 @@ export async function render({ params, me }) {
   const nvTinh = () => { QN = null; NV = []; KH = []; if (!B) return;
     const ls = new Map(DOCN); for (const [d, x] of DOC) if (x && !x.loi) ls.set(d, x);
     QN = quetThang({ B, ctx: ctxNgay, tt: MUC, ls, coFile: !!L?.coTien, ds }); NV = dsNguoi({ q: QN, homNay, so: HS?.so || [] });
-    KH = KTs.length ? buoc7({ khoan: KTs, so: HS?.so || [], P, T: trangT(), xong: XONG }).kh : [];
+    KH = KTs.length ? buoc7({ khoan: KTs, so: HS?.so || [], P, T: trangT(), xong: XONG, fileAt: meta?.at || '' }).kh : [];
     nvG = (nvG == null ? null : NV.find((x) => x.g === nvG || x.g === maGon(nvG))?.g) ?? NV[0]?.g ?? null; };
   const nvP = () => (QN && nvG != null ? motNguoi({ q: QN, g: nvG, homNay, so: HS?.so || [], khoan: KTs, kh: KH }) : null);
   const nvTab = () => { if (!B) return html`<div class="st-meta" id="bln-trong">Chưa có bảng ca của tháng ${ml}.</div>`; nvTinh();
@@ -286,6 +290,10 @@ export async function render({ params, me }) {
       // song = trang này còn đang mở: rời trang / đổi tháng (app.js gọi hàm dọn ở cuối mount) thì các việc chạy nền (đọc sổ máy, gửi máy, chọn nghỉ hẳn…)
       // không vẽ lại / không ghi địa chỉ trang nữa — trước: chúng ghi lại địa chỉ trang lương lên trang vừa mở (rà soát 31/12 lần 3)
       let song = true;
+      // mở từ menu (địa chỉ chưa có tháng): ghi tháng đang xem vào địa chỉ — chỉ tháng, không ghi ngày (rà soát 31/12 lần 7: trước tháng của trang tính lại theo giờ
+      //   mỗi lần hỏi → qua 00:00 ngày 1 trang tự coi như "đã đổi tháng": hộp đang mở bị đóng kèm câu báo sai, Ghép mã xong không vẽ lại, lần vẽ lại sang tháng mới)
+      { const h = String(location.hash), q = new URLSearchParams(h.split('?')[1] || '');
+        if (h.startsWith('#/quan-ly/chot-thang/luong-ngay') && q.get('thang') !== month) { q.set('thang', month); history.replaceState(null, '', `#/quan-ly/chot-thang/luong-ngay?${q}`); } }
       // ô Ghép: giữ mã HRM anh đã chọn (GHEP_CHON) sau mỗi lần vẽ — kể cả trang vẽ lại sau Ghép / Bỏ ghép, đổi lọc người (rà soát 31/12 lần 2–3)
       const giuGhep = () => { for (const c of document.querySelectorAll('#bln select[data-ghepma]')) { const v = GHEP_CHON.get(String(c.dataset.ghepma));
         if (v != null && v !== c.value && [...c.options].some((op) => op.value === v)) c.value = v; } };
@@ -439,7 +447,7 @@ export async function render({ params, me }) {
         D = D2; X = X2; if (Array.isArray(K2)) KTs = K2; W = W2 || []; loiW = ''; BU = BU2; HS = H2; loiHS = ''; apDungGhep(W, D, G);
         if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; }
         duyet.clear(); for (const k of X?.xong || []) if (/^bl[ntcdhv]:/.test(String(k))) duyet.add(k);
-        XONG = new Set((X?.xong || []).map(String)); for (const x of T2?.ngay || []) MUC.set(x.d, x);
+        XONG = new Set((X?.xong || []).map(String)); for (const x of T2?.ngay || []) MUC.set(x.d, x); if (BT && T2?.nk_thang) BT = { ...BT, nk_thang: T2.nk_thang };
         tinh(); };
       const goiCua = (d, doc) => goiChot({ d, rows: rowsOf(d), ctx: ctxNgay(d), doc });
       // trả { xong: [ngày đã chốt], doi: ngày số vừa đổi (dừng ở đó) | null, loi: chữ lỗi | '' }
@@ -652,30 +660,38 @@ export async function render({ params, me }) {
       // ---- nút Kiểm tra (bước 7) + lượt tiện ích lấy số HRM (rà soát lần 6)
       // so lại với file HRM đang lưu: đọc lại file, khoản, sổ máy, mục ngày rồi vẽ lại. Chỉ đọc, không lưu gì → trang đã vẽ lại / rời trang / đổi tháng giữa chừng thì
       //   bỏ, không báo (trước: báo "Đã so lại…" ở trang khác, ở trang tháng khác như thể tháng đó vừa được so). vi = vì sao không lấy số HRM mới: '' (máy không có tiện ích) ·
-      //   ban (tiện ích đang bận) · giong (HRM không đổi) · da_chot (tháng đã chốt bảng công) · loi (tiện ích lỗi — ct = chữ lỗi)
+      //   ban (tiện ích đang bận) · giong (HRM không đổi) · da_chot (tháng đã chốt bảng công) · loi (tiện ích lỗi — ct = chữ lỗi) · loi_gui (gửi lệnh không được — lần 7)
       const kiemDau = (vi, ct) => ({ ban: 'Tiện ích đang bận (máy đang sửa HRM, hoặc đang lấy tháng khác) nên chưa lấy lại số HRM — ', giong: 'Tiện ích đã lấy lại: HRM không đổi so với file đang lưu — ',
-        da_chot: 'Tháng đã chốt bảng công nên tiện ích không ghi đè file — ', loi: `Tiện ích chưa lấy được số HRM${ct ? ` (${ct})` : ''} — ` }[vi] || '');
+        da_chot: 'Tháng đã chốt bảng công nên tiện ích không ghi đè file — ', loi: `Tiện ích chưa lấy được số HRM${ct ? ` (${ct})` : ''} — `,
+        loi_gui: 'Chưa nhờ được tiện ích (tiện ích không trả lời) — ' }[vi] || '');
       const soLai = async (vi = '', ct = '') => { let loi = '';
         try { const [F2, K2, H2, T2] = await Promise.all([nhoDoc(month), rpc('app_bc_hrm_khoan', { p_month: month }), rpc('app_hrm_so_thang', { p_month: month }), rpc('app_bln_thang', { p_month: month })]);
           if (!song) return;
-          if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; } if (Array.isArray(K2)) KTs = K2; HS = H2; loiHS = ''; for (const x of T2?.ngay || []) MUC.set(x.d, x); }
+          if (F2?.luong?.data) { L = F2.luong.data; meta = F2.luong; } if (Array.isArray(K2)) KTs = K2; HS = H2; loiHS = ''; for (const x of T2?.ngay || []) MUC.set(x.d, x);
+          if (BT && T2?.nk_thang) BT = { ...BT, nk_thang: T2.nk_thang }; }   // lần lấy "HRM không đổi" chỉ ghi nhật ký máy (không lưu lại file) — fileLuc cần lần lấy mới nhất
         catch (e) { loi = e.message || String(e); }
         if (!song) return;
-        KIEM = `${kiemDau(vi, ct)}${loi ? `chưa so lại được: ${loi}` : L ? `đã so lại tháng ${ml} với file HRM lấy lúc ${luc(meta?.at) || '?'}` : `chưa có file Báo cáo lương HRM tháng ${ml} nên chưa so được`}${vi === 'ban' && !loi ? '; lát nữa bấm Kiểm tra lại' : ''}.`;
+        KIEM = `${kiemDau(vi, ct)}${loi ? `chưa so lại được: ${loi}` : L ? `đã so lại tháng ${ml} với file HRM lấy lúc ${luc(meta?.at) || '?'}` : `chưa có file Báo cáo lương HRM tháng ${ml} nên chưa so được`}${(vi === 'ban' || vi === 'loi_gui') && !loi ? '; lát nữa bấm Kiểm tra lại' : ''}.`;
         KIEM = KIEM.charAt(0).toUpperCase() + KIEM.slice(1);
         const y = scrollY; tinh(); ve(); scrollTo(0, y); };
       // tiện ích vừa lưu số HRM mới của tháng này: vẽ lại cả trang như cũ — khung thêm / sửa khoản (bước 6) đang mở thì hoãn tới khi anh Lưu / Huỷ khoản
       //   (trước: vẽ lại ngay, khung khoản mất cùng chữ đang gõ, trang nhảy lên đầu)
-      let hoanVe = false;
-      const sauLay = () => { if (!song) return; if (!FORM) { rerender(); return; } hoanVe = true;
+      // hoanSo (rà soát lần 7) = kết quả lượt trang nhờ mà không có số mới (HRM không đổi / tháng đã chốt bảng công / lỗi) đến lúc khung khoản đang mở → khung đóng thì
+      //   so lại với file đang lưu (trước: chỉ ghi chữ, đóng khung xong không so lại — bước 7 so mãi với file lúc mở trang dù web đã có file mới hơn)
+      let hoanVe = false, hoanSo = null;
+      const sauLay = () => { if (!song) return; if (!FORM) { rerender(); return; } hoanVe = true; hoanSo = null;
         KIEM = 'Tiện ích vừa lấy số HRM mới — anh lưu hoặc huỷ khoản đang nhập ở bước 6 rồi trang tự so lại.'; const kq = $('#blc-kiem-kq'); if (kq) kq.textContent = KIEM;
         bao(html`<div class="alert warn" id="bln-hrm-hoan">${KIEM}</div>`); };
       // khung khoản vừa đóng (Lưu / Huỷ / xoá khoản đang sửa): có số HRM mới đang hoãn → vẽ lại cả trang, câu báo của nút chuyển lên đầu trang mới. true = đã vẽ lại
-      const veHoan = (h = '') => { if (!hoanVe || FORM || !song) return false; hoanVe = false; const c = chuBao(h); if (c.chu) flash(c.chu, c.kind); rerender(); return true; };
+      const veHoan = (h = '') => { if (FORM || !song) return false;
+        if (hoanVe) { hoanVe = false; hoanSo = null; const c = chuBao(h); if (c.chu) flash(c.chu, c.kind); rerender(); return true; }
+        if (hoanSo) { const k = hoanSo; hoanSo = null; soLai(k.trang, k.loi); }   // so lại ở nền, tự vẽ lại (giữ chỗ cuộn); câu báo của nút vẫn hiện như thường
+        return false; };
       // lượt tiện ích chính trang này nhờ xong mà không có số mới (HRM không đổi / tháng đã chốt bảng công / lỗi): so lại với file đang lưu, ghi kết quả ở bước 7
       //   (trước: bước 7 ghi mãi "Đã nhờ tiện ích… lấy xong trang tự so lại"). Khung khoản đang mở: chỉ ghi chữ, không vẽ lại
-      const ketLay = (k) => { if (!song) return; if (!FORM) { soLai(k?.trang, k?.loi); return; }
-        KIEM = `${kiemDau(k?.trang, k?.loi)}bước 7 vẫn so với file HRM lấy lúc ${luc(meta?.at) || '?'}.`; const kq = $('#blc-kiem-kq'); if (kq) kq.textContent = KIEM; };
+      const ketLay = (k) => { if (!song) return; if (!FORM) { soLai(k?.trang, k?.loi); return; } if (!hoanVe) hoanSo = { trang: k?.trang, loi: k?.loi };
+        KIEM = `${kiemDau(k?.trang, k?.loi)}anh lưu hoặc huỷ khoản đang nhập ở bước 6 rồi trang tự so lại.`; KIEM = KIEM.charAt(0).toUpperCase() + KIEM.slice(1);
+        const kq = $('#blc-kiem-kq'); if (kq) kq.textContent = KIEM; };
       const napSo = async () => { try { HS = await rpc('app_hrm_so_thang', { p_month: month }); loiHS = ''; } catch (e) { loiHS = e.message || String(e); } const y = scrollY; tinh(); ve(); scrollTo(0, y); };   // sổ máy đổi (việc khoản) → so lại
       const ktDoc = async () => { KTs = await rpc('app_bc_hrm_khoan', { p_month: month }).then((r) => (Array.isArray(r) ? r : KTs)).catch(() => KTs); P = phieuHrm(D, { ...(X || {}), ngoai: NN, khoan: KTs }); await napSo(); };
       // sau khi lưu một khoản: sửa thì máy chủ đã huỷ việc máy còn chờ / lỗi + bỏ dấu (tệp C); ô Đẩy lên HRM tích → giao máy lập (người trả ngoài: không lên HRM). Trả lời nhắc thêm ('' = không có)
@@ -796,16 +812,22 @@ export async function render({ params, me }) {
         // Kiểm tra (bước 7): máy có tiện ích → nhờ tiện ích lấy số HRM ngay (lấy xong trang tự vẽ lại); không có → đọc lại file HRM đang lưu, khoản, sổ máy, mục ngày rồi so lại.
         // Lần 5: trước bấm hộ nút Lấy lại bằng .click() — tiện ích chỉ nhận bấm thật nên không chạy mà trang vẫn báo đã nhờ; nay gọi thẳng (dungHrm.chay, kèm cú bấm thật này)
         if (b.id === 'blc-kiem') { const c = $('#hrm-sync-chay'); let vi = '';
-          if (c && !c.hidden && !c.disabled && typeof dungHrm?.chay === 'function') { b.disabled = true; let kq0 = 'khong';
+          // rà soát lần 7: nút Lấy lại đang mờ = tiện ích đang chạy một lượt — lượt của đúng tháng này thì nhận lượt đó (lấy xong trang tự so lại), lượt khác thì báo bận
+          //   (trước: so lại với file cũ, ghi "Đã so lại…" như máy không có tiện ích)
+          if (c && !c.hidden && c.disabled) { if (typeof dungHrm?.nhanLuot === 'function' && dungHrm.nhanLuot()) {
+            KIEM = `Tiện ích đang lấy số liệu HRM tháng ${ml} — lấy xong trang tự so lại.`; const kq = $('#blc-kiem-kq'); if (kq) kq.textContent = KIEM; return; }
+            vi = 'ban'; }
+          else if (c && !c.hidden && typeof dungHrm?.chay === 'function') { b.disabled = true; let kq0 = 'khong';
             try { kq0 = await dungHrm.chay(ev); } catch (_) { /* coi như chưa gửi được */ } b.disabled = false;
             if (kq0 === 'huy' || !song) return;   // anh bấm Huỷ ở câu hỏi · trang đã vẽ lại / rời trang lúc chờ tiện ích: lượt (nếu có) báo ở khung Tự lấy từ HRM
             if (kq0 === 'gui') { KIEM = `Đã nhờ tiện ích lấy lại số liệu HRM tháng ${ml} — lấy xong trang tự so lại.`; const kq = $('#blc-kiem-kq'); if (kq) kq.textContent = KIEM; return; }
-            if (kq0 === 'ban') vi = 'ban'; }
+            if (kq0 === 'ban' || kq0 === 'loi_gui') vi = kq0; }
           // không nhờ được tiện ích (máy chưa cài, tiện ích không trả lời / đang bận / đang chạy, bấm hộ): so lại với file đang lưu
           b.disabled = true; await soLai(vi); return; }
         // Chốt tháng (bước 8, chỉ Chủ — máy chủ kiểm): bước 7 còn chênh thì nút mờ nhưng vẫn bấm được, hỏi lại kèm những chỗ còn chưa xong
         if (b.id === 'blc-chot') { const con = [];
-          if (BC) { if (!String(BC.dong).startsWith('✓')) con.push(String(BC.dong).replace(/^• /, '')); for (const x of BC.buoc) if (x.so <= 7 && x.mau !== 'xanh') con.push(`Bước ${x.so}: ${x.chu}`); }
+          // rà soát lần 7: dòng Hằng ngày vào hộp cả khi mọi ngày đã chốt mà còn ngày chưa xong (máy đang sửa / còn dòng chưa khớp HRM / máy lỗi / HRM đổi sau chốt)
+          if (BC) { if (!String(BC.dong).startsWith('✓') || BC.ngayCon) con.push(String(BC.dong).replace(/^[•✓] /, '')); for (const x of BC.buoc) if (x.so <= 7 && x.mau !== 'xanh') con.push(`Bước ${x.so}: ${x.chu}`); }
           if (!window.confirm(`Chốt tháng ${ml}?\n\nChốt rồi thì không ai sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt, khoản ngoài ca của tháng này. Cần sửa thì Chủ bấm Mở lại.${con.length ? `\n\nCòn chưa xong:\n- ${con.join('\n- ')}` : ''}`)) return;
           b.disabled = true; try { await rpc('app_luong_khoa', { p_month: month }); baoVe(`Đã chốt tháng ${ml}.`); } catch (e) { b.disabled = false; baoK(html`<div class="alert error" id="bln-chot-loi">${e.message}</div>`); } return; }
         if (b.id === 'bln-chot-mo') { const d = hop(html`<form class="stack" id="bln-mo-f" style="gap:10px"><h2 style="margin:0">Mở lại tháng ${ml}</h2><div>Mở rồi thì sửa được nghỉ, làm thay, x2, giờ công, ghép tiền mặt, khoản ngoài ca của tháng này. Sửa xong bấm Chốt tháng ở thẻ Cuối tháng.</div>
