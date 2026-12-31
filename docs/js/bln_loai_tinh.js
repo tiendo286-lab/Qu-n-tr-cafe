@@ -5,8 +5,8 @@
 // Nghỉ & x2 gom dòng nghỉ / làm hộ x2 / có trừ / phạt (dòng đó vẫn nằm ở nhóm việc của nó) + ca Nghỉ hẳn Chủ chưa chọn tiền (ctx.nh — trangNgay đếm n.nh:
 // ngày còn ca chưa chọn thì Cần xử lý, máy chủ chặn Chốt ngày; rà soát 31/12). Định biên theo ca × cơ sở (không theo người).
 // Hộp "Cho máy sửa cả loạt" lấy đúng các dòng mà "Sửa các dòng đã chọn" (goiSuaSom — tệp 363) của ngày đó mời, chỉ ngày Cần xử lý / Sẵn sàng chốt.
-import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.30.4';
-import { CON_MAY, LOI_CAN, dongKhoa, nhomNgay, suaSom, trangNgay, viecNgayTt } from './bln_ngay_tinh.js?v=2026.12.30.4';
+import { maGon } from './bang_cong_hrm_tinh.js?v=2026.12.31.1';
+import { CON_MAY, LOI_CAN, dongKhoa, nhomNgay, suaSom, trangNgay, viecNgayTt } from './bln_ngay_tinh.js?v=2026.12.31.1';
 export { viecNgayTt };   // rà soát lần 5: chuyển sang bln_ngay_tinh.js (trang ngày dùng chung)
 
 export const NHOM = [['ghep', 'Ghép mã với HRM'], ['ca_hrm', 'Ca thiếu trên HRM'], ['ca_web', 'Ca thiếu / sai trên web'], ['gio', 'Giờ'], ['nghi', 'Nghỉ & x2'],

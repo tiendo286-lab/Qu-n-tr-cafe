@@ -2,12 +2,12 @@
 // Chỉ vẽ: phép tính ở bln_loai_tinh.js (gom việc của mọi ngày chưa chốt đã qua theo nhóm — dùng nguyên xuLy / goiSuaSom của trang ngày, KHÔNG tính lại luật lương).
 // Mỗi dòng có đúng các nút chọn của trang ngày (nutChon / nutHoan — cùng khoá lưu app_bc_hrm_xong); ô tím việc máy chỉ xem (bỏ tích ở trang ngày).
 // Trang gọi: pages/bang_luong_ngay.js (thẻ #bln-xem-loai, vùng #blo).
-import { GIO_HOI, LOI_CAN, chuLoi, chuThieu, ghiChu, soHrm } from './bln_ngay_tinh.js?v=2026.12.30.4';
-import { nhHtml, nutChon, nutHoan } from './bln_ngay.js?v=2026.12.30.4';
-import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, loiDs, nguoiCua, nguoiLoai } from './bln_loai_tinh.js?v=2026.12.30.4';
-import { ttSo } from './bln_may.js?v=2026.12.30.4';
-import { tenViec } from './bln_sau_tinh.js?v=2026.12.30.4';
-import { html } from './ui.js?v=2026.12.30.4';
+import { GIO_HOI, LOI_CAN, chuLoi, chuThieu, ghiChu, soHrm } from './bln_ngay_tinh.js?v=2026.12.31.1';
+import { nhHtml, nutChon, nutHoan } from './bln_ngay.js?v=2026.12.31.1';
+import { MAY_NHOM, NHOM, demLoai, dsLoai, gioMayDs, hopLoai, loiDs, nguoiCua, nguoiLoai } from './bln_loai_tinh.js?v=2026.12.31.1';
+import { ttSo } from './bln_may.js?v=2026.12.31.1';
+import { tenViec } from './bln_sau_tinh.js?v=2026.12.31.1';
+import { html } from './ui.js?v=2026.12.31.1';
 
 const vnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
 const h2 = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 });

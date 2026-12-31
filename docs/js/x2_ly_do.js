@@ -1,7 +1,7 @@
 // x2 luôn có lý do (anh Tiến 30/12/2026) — ở Duyệt theo buổi: tích ô x2 là hiện ngay dòng "Lý do x2 (web tự ghi): …" dưới ô.
 // Ô x2 có data-x2ly thì lấy chữ đó (khung Sửa tự tính); không có thì đọc từ bảng: người nghỉ + lý do đang chọn của khung đó,
 // hoặc người làm ngoài lịch không thay ai → "QL yêu cầu làm thêm". Chỉ hiện chữ, không đổi gì được lưu.
-import { lyDoX2 } from './x2_ly_do_tinh.js?v=2026.12.30.4';
+import { lyDoX2 } from './x2_ly_do_tinh.js?v=2026.12.31.1';
 
 export const X2LY_CSS = `.x2-ly{grid-column:1/-1;flex-basis:100%;background:#e8f3ea;border:1px solid #9cc9a5;color:#1d5b2c;border-radius:8px;padding:4px 8px;font-size:13px;line-height:1.35}.x2-ly b{color:#14532d}`;
 
